@@ -61,6 +61,7 @@ import { useVisitDraft } from "./visitDraft";
 import { VISIT_DRAFT_COPY } from "./nowV41Copy";
 import { daysUntil, inDaysLabel } from "../care/CareVisitHead";
 import { dayPart } from "./rightNowModel";
+import { dayCardNoticeId, waitingNoticeRows } from "./rightNowTonight";
 import NowPlanFrame, { type NowPlanKind } from "./NowPlanFrame";
 import NowPlanBody from "./NowPlanBody";
 import NowGuideReader from "./NowGuideReader";
@@ -315,7 +316,6 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const pauseUntil = arborPause.record?.until
     ? t("companion.pause.until", { when: fmtDay(arborPause.record.until, uiLang) })
     : t("companion.pause.untilYou");
-  const showNotice = lead !== "notice" && loop.plan.order.includes("notice") && loop.blockNotices.length > 0;
   // v10.1: Tonight's row stands in Coming up whenever tonight has questions and another lead holds the stage
   // (morning: the pointer; evening: behind a step, a record question or a visit), so the full flow is one tap away.
   const showPointer = lead !== "tonight" && loop.tonightHasQuestions && (loop.plan.tonightPointer || loop.evening);
@@ -394,6 +394,13 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     onWrite: () => openTonight(2),
     onOpenAll: () => openTonight(),
   } : null;
+  // B-DESIGN-05 R1: a milestone the day card holds (Right now tonight, or Tonight leading) is not asked again in "Waiting for you".
+  const noticeRows = waitingNoticeRows(loop.blockNotices, dayCardNoticeId({
+    rightNowShown: showRightNow, evening: part === "evening", rightNowNotice: rightNowTonight?.notice,
+    tonightLeadNotice: lead === "tonight" ? loop.tonight.notice?.milestone : null,
+  }));
+  const noticeLoop = noticeRows.length === loop.blockNotices.length ? loop : { ...loop, blockNotices: noticeRows };
+  const showNotice = lead !== "notice" && loop.plan.order.includes("notice") && noticeRows.length > 0;
   const visitInRightNow = !!rightNowVisit && part === "midday";
   const planQuestion = shownLead === "step" && chosen && topic && chosen.topicId === topic.id ? topic.title
     : (shownLead === "practice" || shownLead === "notice") && questionGuided ? topic.title : null;
@@ -503,14 +510,14 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // ── stop 2: what waits. Now (did you notice), Tonight (the Challenge plan), Later (the notebook). ──
   // v4: the say-back question and "Arbor noticed" are Notice today's last rows; with no notice rows today they stand
   // alone — except beside the urgent help lines, which stand alone (B-TODAY-38).
-  const noticeStep = showNotice ? <div data-module="today-notice"><NowNoticeBlock loop={loop} name={name} practiceLeads={lead === "practice"}
+  const noticeStep = showNotice ? <div data-module="today-notice"><NowNoticeBlock loop={noticeLoop} name={name} practiceLeads={lead === "practice"}
     extras={<NowNoticeExtras keepsakeDocs={loop.keepsakeDocs} now={loop.now} isReturning={isReturning} suppressSayBack={lead === "record"} />} /></div>
     : lead !== "urgent" ? <NowNoticeExtras keepsakeDocs={loop.keepsakeDocs} now={loop.now} isReturning={isReturning} suppressSayBack={lead === "record"} /> : null;
   // With no plan running, Tonight is one door line to Challenge Plans (the chooser and the composer live on Now › Plans).
   const plansDoor = lead !== "urgent" && !plan ? <NowRow icon="auto_stories" testId="now-challenge-door" className="now-challenge-door"
     title={planString("section.hard", lang)} sub={planString("section.title", lang)} onOpen={() => openPattern("")} /> : null;
   const waiting: WaitingStep[] = [];
-  if (noticeStep) waiting.push({ key: "now", when: v10.whenNow, sub: showNotice ? v10.oneQuestion(loop.blockNotices.filter(c => !c.milestone.observationStatus).length || loop.blockNotices.length) : null, current: true, grow: 1, body: noticeStep });
+  if (noticeStep) waiting.push({ key: "now", when: v10.whenNow, sub: showNotice ? v10.oneQuestion(noticeRows.filter(c => !c.milestone.observationStatus).length || noticeRows.length) : null, current: true, grow: 1, body: noticeStep });
   if (lead !== "urgent" && plan) waiting.push({ key: "tonight", when: v10.whenTonight, sub: v10.whenTonightSub, current: !showNotice, grow: 2, body:
     <NowChallengePlan plan={plan} lang={lang} childName={name} now={now} evening={loop.evening} copy={v10}
       onNight={(happened) => { if (happened) void planRows.upsert(recordNight(plan.doc, now)); }}

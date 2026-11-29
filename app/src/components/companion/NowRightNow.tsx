@@ -12,6 +12,8 @@ import { milestoneText } from "../../lib/milestoneData";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { dayKey } from "../../lib/programs/enrolment";
 import { practiceText } from "../loop/PracticeCard";
+import type { ObserveStatus } from "../../lib/milestones/observe";
+import { SegmentedAnswers } from "../ui/SegmentedAnswers";
 import { answerTonight, readTonightProgress, tonightQueue, writeTonightProgress, type TonightProgress, type TonightQuestion } from "./rightNowTonight";
 import { HeroAvatar } from "../ui/HeroAvatar";
 import Icon from "../ui/Icon";
@@ -53,7 +55,8 @@ export interface RightNowTonight {
   notice: Milestone | null;
   dayQuestion: { key: string; vars: Record<string, string> } | null;
   onPractice: (answer: "did" | "not_today") => void;
-  onNotice: (status: "yes" | "not_yet") => Promise<unknown> | unknown;
+  /** The milestone's canonical three answers (SegmentedAnswers: Seen it / Not yet / Not sure). */
+  onNotice: (status: ObserveStatus) => Promise<unknown> | unknown;
   /** Opens the full evening at its words step (the reviewed field writes). */
   onWrite: () => void;
   onOpenAll: () => void;
@@ -174,8 +177,11 @@ function RightNowShell({ now, part, copy, children }: { now: Date; part: DayPart
   </section>;
 }
 
-/* One question at a time, two answers each; the words question hands over to
-   the full evening at its words step. Answers go through Tonight's own seams. */
+/* One question at a time; the words question hands over to the full evening at
+   its words step. Answers go through Tonight's own seams. The practice and the
+   words take two answers; the milestone takes the canonical three
+   (SegmentedAnswers, as on the Notice card, Milestones and Tonight's own notice
+   step), so the same question never carries two answer sets (B-DESIGN-05 R1). */
 export function TonightAsk({ tonight, lang, t, queue, kept, busy, failed, copy, onDone, setBusy, setFailed }: {
   tonight: RightNowTonight;
   lang: "en" | "he";
@@ -206,6 +212,7 @@ export function TonightAsk({ tonight, lang, t, queue, kept, busy, failed, copy, 
   let no = "";
   let onYes: () => void = () => {};
   let onNo: () => void = () => {};
+  let onNotice: ((status: ObserveStatus) => void) | null = null;
   if (question === "practice" && tonight.practice) {
     head = t("elev.loop.tonight.practice.q");
     detail = practiceText(tonight.practice, "do", lang, tonight.gender) || practiceText(tonight.practice, "say", lang, tonight.gender);
@@ -216,9 +223,7 @@ export function TonightAsk({ tonight, lang, t, queue, kept, busy, failed, copy, 
   } else if (question === "notice" && tonight.notice) {
     head = copy.tonightNoticeQ;
     detail = milestoneText(tonight.notice, "title", t, { gender: tonight.gender ?? null });
-    yes = t("ms.observe.yes");
-    no = t("ms.observe.notYet");
-    const answer = (status: "yes" | "not_yet") => {
+    onNotice = (status: ObserveStatus) => {
       if (busy) return;
       setBusy(true);
       setFailed(false);
@@ -227,8 +232,6 @@ export function TonightAsk({ tonight, lang, t, queue, kept, busy, failed, copy, 
         .then(() => onDone("notice", true), () => setFailed(true))
         .finally(() => setBusy(false));
     };
-    onYes = () => answer("yes");
-    onNo = () => answer("not_yet");
   } else if (question === "words" && tonight.dayQuestion) {
     head = g(t(tonight.dayQuestion.key, { ...tonight.dayQuestion.vars, name }));
     yes = copy.tonightWrite;
@@ -240,10 +243,11 @@ export function TonightAsk({ tonight, lang, t, queue, kept, busy, failed, copy, 
     <p className="now-right-now-head" dir="auto" data-testid="now-right-now-question" data-question={question}>{head}</p>
     {detail && <p className="now-right-now-detail" dir="auto">{detail}</p>}
     <p className="now-right-now-sub" dir="auto">{copy.tonightAsk(queue.index, queue.total)}</p>
-    <div className="now-right-now-answers" role="group" aria-label={head} aria-busy={busy || undefined}>
-      <button type="button" className="now-right-now-cta arbor-press" data-testid="now-right-now-yes" disabled={busy} onClick={onYes}>{yes}</button>
-      <button type="button" className="now-right-now-alt arbor-press" data-testid="now-right-now-no" disabled={busy} onClick={onNo}>{no}</button>
-    </div>
+    {onNotice ? <SegmentedAnswers onAnswer={onNotice} disabled={busy} ariaLabel={head} className="mt-2" attrs={{ "data-testid": "now-right-now-notice-answers" }} />
+      : <div className="now-right-now-answers" role="group" aria-label={head} aria-busy={busy || undefined}>
+        <button type="button" className="now-right-now-cta arbor-press" data-testid="now-right-now-yes" disabled={busy} onClick={onYes}>{yes}</button>
+        <button type="button" className="now-right-now-alt arbor-press" data-testid="now-right-now-no" disabled={busy} onClick={onNo}>{no}</button>
+      </div>}
     {failed && <p role="alert" className="now-right-now-sub" data-testid="now-right-now-failed">{copy.tonightFailed}</p>}
     {all}
   </>;

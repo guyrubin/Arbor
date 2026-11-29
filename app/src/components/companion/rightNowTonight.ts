@@ -75,3 +75,25 @@ export function tonightQueue(available: Readonly<Record<TonightQuestion, boolean
   const next = open[0] ?? null;
   return { next, index: progress.done.length + 1, total, finished: !next && progress.done.length > 0 };
 }
+
+/**
+ * B-DESIGN-05 R1 — the same milestone is asked once per screen. The milestone
+ * the day card holds, by id: Right now's tonight question (drawn only in the
+ * evening, where selectRightNow puts tonight first; held whether it is asked
+ * now or after the practice), or Tonight's own notice step when Tonight leads
+ * Now (then Right now is not asked). Null at any other time or state.
+ */
+export function dayCardNoticeId(input: {
+  rightNowShown: boolean;
+  evening: boolean;
+  rightNowNotice: { id: string } | null | undefined;
+  tonightLeadNotice: { id: string } | null | undefined;
+}): string | null {
+  if (input.tonightLeadNotice) return input.tonightLeadNotice.id;
+  return input.rightNowShown && input.evening && input.rightNowNotice ? input.rightNowNotice.id : null;
+}
+
+/** "Waiting for you"'s notice rows without the one Right now holds (by milestone id), order kept. */
+export function waitingNoticeRows<T extends { milestone: { id: string } }>(rows: readonly T[], heldId: string | null): T[] {
+  return heldId ? rows.filter((row) => row.milestone.id !== heldId) : [...rows];
+}

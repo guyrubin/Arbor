@@ -38,7 +38,9 @@ import ThenAndNow, { thenAndNowPairs } from "./ThenAndNow";
 import { RIGHT_NOW_COPY, THEN_NOW_COPY, VISIT_DRAFT_COPY } from "./nowV41Copy";
 import { PRACTICES } from "../../content/practices";
 import { childScopedKey } from "../../lib/childLocalState";
-import { tonightQueue, type TonightQuestion } from "./rightNowTonight";
+import { dayCardNoticeId, tonightQueue, waitingNoticeRows, type TonightQuestion } from "./rightNowTonight";
+import { SegmentedAnswers } from "../ui/SegmentedAnswers";
+import { NOTICE_ANSWER_KEYS } from "../loop/NoticeCard";
 import type { Milestone } from "../../types";
 
 const at = (day: number, hour: number, minute: number) => new Date(2026, 10, day, hour, minute);
@@ -251,7 +253,8 @@ function ask(tonight: RightNowTonight, done: TonightQuestion[] = [], extra: { fa
     return [el, ...React.Children.toArray(el.props.children).flatMap(walk)];
   };
   const byId = (id: string) => walk(tree).find((el) => el.props["data-testid"] === id)?.props;
-  return { tree, byId, onDone, setBusy, setFailed };
+  const segmented = () => walk(tree).find((el) => el.type === SegmentedAnswers)?.props;
+  return { tree, byId, segmented, onDone, setBusy, setFailed };
 }
 
 describe("Right now · tonight's answers go through Tonight's own seams", () => {
@@ -269,17 +272,31 @@ describe("Right now · tonight's answers go through Tonight's own seams", () => 
   it("the notice answer moves on only once it is saved; a failed save stays and says so", async () => {
     const tonight = tonightProps();
     const a = ask(tonight, ["practice"]);
-    a.byId("now-right-now-yes").onClick();
+    a.segmented().onAnswer("yes");
     await vi.waitFor(() => expect(a.onDone).toHaveBeenCalledWith("notice", true));
     expect(tonight.onNotice).toHaveBeenCalledWith("yes");
     expect(a.setBusy).toHaveBeenLastCalledWith(false);
     const failing = tonightProps({ onNotice: vi.fn(async () => { throw new Error("offline"); }) });
     const b = ask(failing, ["practice"]);
-    b.byId("now-right-now-no").onClick();
+    b.segmented().onAnswer("not_yet");
     await vi.waitFor(() => expect(b.setFailed).toHaveBeenLastCalledWith(true));
     expect(failing.onNotice).toHaveBeenCalledWith("not_yet");
     expect(b.onDone).not.toHaveBeenCalled();
     expect(ask(failing, ["practice"], { failed: true }).byId("now-right-now-failed")).toBeTruthy();
+  });
+
+  it("the milestone takes the canonical three answers (SegmentedAnswers), never a second two-answer set", () => {
+    const a = ask(tonightProps(), ["practice"]);
+    expect(a.byId("now-right-now-question")["data-question"]).toBe("notice");
+    expect(a.segmented()).toBeTruthy();
+    expect(a.byId("now-right-now-yes")).toBeUndefined();
+    expect(a.byId("now-right-now-no")).toBeUndefined();
+    harness.locale = "en";
+    const html = render(<SegmentedAnswers onAnswer={() => {}} ariaLabel="q" />);
+    for (const key of Object.values(NOTICE_ANSWER_KEYS)) expect(html).toContain(translate("en", key));
+    // The practice and the words keep their own two answers.
+    expect(ask(tonightProps()).segmented()).toBeUndefined();
+    expect(ask(tonightProps(), ["practice", "notice"]).segmented()).toBeUndefined();
   });
 
   it("Now hands Tonight's own seams to Right now, and Write it down opens the full evening at step 2", () => {
@@ -309,5 +326,41 @@ describe("Right now · tonight's answers go through Tonight's own seams", () => 
     expect(tonight.onWrite).toHaveBeenCalledTimes(1);
     ask(tonight).byId("now-right-now-tonight-all").onClick();
     expect(tonight.onOpenAll).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("B-DESIGN-05 R1 · one ask per screen", () => {
+  const row = (id: string) => ({ milestone: { id }, shelf: "move" });
+  const held = (over: Partial<Parameters<typeof dayCardNoticeId>[0]> = {}) => dayCardNoticeId({
+    rightNowShown: true, evening: true, rightNowNotice: { id: "m-clothes" }, tonightLeadNotice: null, ...over,
+  });
+
+  it("in the evening, Waiting for you drops the milestone Right now holds, first or second in its rows", () => {
+    expect(held()).toBe("m-clothes");
+    expect(waitingNoticeRows([row("m-clothes"), row("m-ball")], held()).map((r) => r.milestone.id)).toEqual(["m-ball"]);
+    expect(waitingNoticeRows([row("m-ball"), row("m-clothes")], held()).map((r) => r.milestone.id)).toEqual(["m-ball"]);
+    expect(waitingNoticeRows([row("m-clothes")], held())).toEqual([]);
+  });
+
+  it("by day (Right now is not tonight), or with Right now hidden, Waiting for you keeps every row", () => {
+    expect(held({ evening: false })).toBeNull();
+    expect(held({ rightNowShown: false })).toBeNull();
+    expect(held({ rightNowNotice: null })).toBeNull();
+    const rows = [row("m-clothes"), row("m-ball")];
+    expect(waitingNoticeRows(rows, held({ evening: false }))).toEqual(rows);
+    expect(waitingNoticeRows(rows, null)).not.toBe(rows);
+  });
+
+  it("when Tonight leads Now, its own notice step holds the milestone, whatever Right now says", () => {
+    expect(held({ rightNowShown: false, rightNowNotice: null, tonightLeadNotice: { id: "m-ball" } })).toBe("m-ball");
+    expect(held({ evening: false, tonightLeadNotice: { id: "m-ball" } })).toBe("m-ball");
+    expect(waitingNoticeRows([row("m-clothes"), row("m-ball")], held({ tonightLeadNotice: { id: "m-ball" } })).map((r) => r.milestone.id)).toEqual(["m-clothes"]);
+  });
+
+  it("Now feeds Waiting for you the de-duplicated rows, by the time Right now itself uses", () => {
+    const view = readFileSync(path.resolve(__dirname, "NowView.tsx"), "utf8");
+    expect(view).toContain('rightNowShown: showRightNow, evening: part === "evening", rightNowNotice: rightNowTonight?.notice,');
+    expect(view).toContain("<NowNoticeBlock loop={noticeLoop}");
+    expect(view).toMatch(/const showNotice = [^;]*noticeRows\.length > 0;/);
   });
 });

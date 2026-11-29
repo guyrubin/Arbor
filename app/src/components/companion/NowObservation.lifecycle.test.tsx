@@ -12,6 +12,7 @@ import { urgentSetupToday } from "../../lib/onboardingFirstRun";
 import { renderToStaticMarkup } from "react-dom/server";
 import { UrgentSupport } from "../safety/UrgentSupport";
 import { dayPart } from "./rightNowModel";
+import { dayCardNoticeId, waitingNoticeRows } from "./rightNowTonight";
 import { VISIT_DRAFT_COPY } from "./nowV41Copy";
 import { daysUntil, inDaysLabel } from "../care/CareVisitHead";
 import { NOW_V10_COPY } from "./now10/nowV10Copy";
@@ -61,6 +62,8 @@ function setup(lang: "en" | "he" = "en") {
     PlansSection: "plans-section", usePlanVisibility: () => null, openPrintablePlan: vi.fn(), keepPlan: (d: any) => d, closePlan: (d: any) => d,
     // v4.1: Right now (its own render tests: nowV41.test).
     dayPart, NowRightNow: "now-right-now",
+    // B-DESIGN-05 R1: one ask per screen (its own tests: nowV41.test).
+    dayCardNoticeId, waitingNoticeRows,
     // v10.1 (N-Now): the composition's primitives and objects (their own render tests: now10/now10.test).
     NOW_V10_COPY, planString, clock24, EVENING_FROM_HOUR, EVENING_TO_HOUR, useComposition: () => "phone",
     loadPrefs: () => ({ types: { guidance: true, moments: true }, quietStart: 21, quietEnd: 8, calmWindowOnly: false }), shownNudgesToday: () => [],

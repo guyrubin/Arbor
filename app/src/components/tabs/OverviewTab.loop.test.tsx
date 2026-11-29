@@ -72,7 +72,9 @@ describe("OverviewTab — three blocks and one door (source pins)", () => {
     expect(OV).toContain('tonight: loop.plan.order[0] === "tonight",');
     expect(OV).toContain("recordPending: record.saving || record.error,");
     expect(OV).toContain("onOpen={() => { loop.setTonightEarly(true); setTonightOpen(true); }}");
-    expect(OV).toContain('const showNotice = lead !== "notice" && loop.plan.order.includes("notice") && loop.blockNotices.length > 0;');
+    // B-DESIGN-05 R1: the rows Waiting for you asks are blockNotices less the one the day card holds.
+    expect(OV).toContain("const noticeRows = waitingNoticeRows(loop.blockNotices, dayCardNoticeId({");
+    expect(OV).toContain('const showNotice = lead !== "notice" && loop.plan.order.includes("notice") && noticeRows.length > 0;');
     expect(strip(todayFile("NowView.tsx")).match(/data-primary-move/g)?.length).toBe(1);
     expect(strip(todayFile("NowLoopBlocks.tsx")).match(/data-primary-move/g)?.length).toBe(1);
     expect(OV).toContain('const stamp = { "data-primary-move": MOVE } as const;');
