@@ -31,32 +31,34 @@ describe("B-SHELL-23 · one SettingsModal", () => {
     expect(mounts).toEqual(["components/layout/Shell.tsx"]);
   });
 
-  // v3 F-SHELL-2 re-pin (critic ruling 12): the popover is gone; the account
-  // row itself is the one button, and it calls the settings bus directly.
-  it("the Sidebar account row opens Settings through the settings bus, not its own modal", () => {
-    expect(sidebar).not.toContain("import SettingsModal");
-    expect(sidebar).not.toMatch(/showSettings|setShowSettings/);
-    expect(sidebar).toContain('import { requestOpenSettings } from "./settingsBus";');
-    expect(sidebar).toMatch(/onClick=\{\(\) => requestOpenSettings\(\)\}/);
+  // B-SHELL-35 re-pin: the account row left the sidebar; Settings is the avatar menu's row,
+  // and it calls the settings bus (Shell's one SettingsModal), never a modal of its own.
+  it("the avatar menu's Settings row opens Settings through the settings bus, not its own modal", () => {
+    const menu = read("components/layout/AccountMenu.tsx");
+    for (const src of [sidebar, menu]) {
+      expect(src).not.toContain("import SettingsModal");
+      expect(src).not.toMatch(/showSettings|setShowSettings/);
+    }
+    expect(menu).toContain('import { requestOpenSettings } from "./settingsBus";');
+    expect(menu).toContain('else if (row === "settings") requestOpenSettings();');
   });
 });
 
 describe("B-SHELL-23 · targets, tokens and comments", () => {
-  // v3 F-SHELL-2 re-pin (critic ruling 12): the two popover menuitems this
-  // pinned left with the popover. What replaces them: ONE account button that
-  // clears the 44 px floor, with no menu, no email and no Sign out in chrome
-  // (Sign out lives in SettingsModal).
-  it("the account row is one 44 px button: no menu, no email, no Sign out in chrome", () => {
-    const at = sidebar.indexOf('data-testid="sidebar-account"');
-    expect(at).toBeGreaterThan(-1);
-    const button = sidebar.slice(sidebar.lastIndexOf("<button", at), sidebar.indexOf("</button>", at));
-    expect(button).toMatch(/className="[^"]*\bmin-h-11\b/);
-    expect(button).toContain('<Icon name="tune" size={18}');
-    expect(button).not.toContain('<Icon name="settings"');
-    expect(button).toContain('t("nav.popover.settings")');
-    expect(sidebar).not.toContain('role="menu"');
-    expect(sidebar).not.toContain('role="menuitem"');
-    expect(sidebar).not.toMatch(/user\??\.email/);
+  // B-SHELL-35 re-pin: the account row left the chrome. Everything personal sits behind the
+  // identity chip (AccountMenu): every row a 44 px button, no email in chrome, and Sign out —
+  // the AuthContext call Settings also makes — only when signed in.
+  it("the avatar menu: 44 px rows, no email in chrome, Sign out only when signed in", () => {
+    const menu = read("components/layout/AccountMenu.tsx");
+    expect(sidebar).not.toContain('data-testid="sidebar-account"');
+    expect(menu).toMatch(/function MenuRow[\s\S]*?minHeight: "44px"/);
+    expect(menu).toContain('ACCOUNT_MENU_ROWS.filter((row) => row !== "sign-out" || signedIn)');
+    expect(menu).toContain("signedIn={Boolean(firebaseEnabled && user)}");
+    for (const src of [sidebar, menu]) {
+      expect(src).not.toContain('role="menu"');
+      expect(src).not.toContain('role="menuitem"');
+      expect(src).not.toMatch(/user\??\.email/);
+    }
     expect(sidebar).not.toContain("signOut");
     expect(read("components/layout/SettingsModal.tsx")).toContain("signOut");
   });

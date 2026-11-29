@@ -41,12 +41,12 @@ describe("GP-29 · the dead assign control is gone from the surface", () => {
 
   it("the Kid Mode hand-off it faked is no longer imported here", () => {
     // Routines had the ONLY openKidMode call that promised a transfer. The
-    // real doors are untouched (shell KidModeButton, MobileNav, Practice
-    // Studio), so Kid Mode stays reachable — law 6.
+    // real doors are untouched (B-SHELL-35: Together's hand-over and the
+    // in-context world doors), so Kid Mode stays reachable — law 6.
     expect(TAB).not.toContain("useKidMode");
     expect(TAB).not.toContain("openKidMode");
     expect(read("components/kidmode/useKidModeEntry.tsx")).toContain("openKidMode(target)");
-    expect(read("components/layout/KidModeButton.tsx")).toContain("useKidModeEntry");
+    expect(read("components/together/PlayStudio.tsx")).toContain("useKidModeEntry");
     // v10.1: Together's hand-over into Kid Mode moved to Together › Play.
     expect(read("components/together/PlayStudio.tsx")).toContain("requestKidMode(");
   });

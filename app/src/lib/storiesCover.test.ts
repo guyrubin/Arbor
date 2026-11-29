@@ -408,12 +408,12 @@ describe("W2-SHELLPLAY r2 · #/stories — one filled button, honest 'starring',
     expect(read("components/layout/Shell.tsx")).not.toContain('t("nav.sub." + hubSubKey');
     // v3 F-SHELL-2 re-pin (critic ruling 6): the header's hub sentence is
     // deleted everywhere, so no chrome can say "starring" before a hero exists:
-    // the Topbar prints only the home's name (#/stories reads Together).
+    // B-SHELL-35: the Topbar prints no title at all now (the page's H1 says where you are).
     for (const f of ["components/layout/Topbar.tsx"]) {
       const src = read(f);
       expect(src, f).not.toContain("hubSubKey");
       expect(src, f).not.toContain('t("nav.sub."');
-      expect(src, f).toContain("const home = homeForTab(activeTab);");
+      expect(src, f).not.toContain("topbar-home-title");
     }
     // NEGATIVE CONTROL: a shell that keys the sub-line on section.id alone (no hero check) is caught
     expect('t("nav.sub." + section.id, { name: childProfile.name })').not.toContain('t("nav.sub." + hubSubKey');

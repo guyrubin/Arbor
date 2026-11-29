@@ -18,15 +18,14 @@ import Sidebar from "./Sidebar";
 import CompanionWorkspace from "../companion/CompanionWorkspace";
 import { requestCompanionConversation } from "../../lib/companionConversation";
 import Topbar from "./Topbar";
-import KidModeButton from "./KidModeButton";
 // IA-01 / IA-18: the Safety life-ring takes the strip slot the duplicate Ask
 // door used to hold (Ask is already a primary MobileNav tab 8mm below).
 import SafetyRing from "./SafetyRing";
 import ChildContextHeader from "./ChildContextHeader";
 import MobileNav from "./MobileNav";
 import PlanSheetEnsurer from "./PlanSheetEnsurer";
+import HeroSheetEnsurer from "./HeroSheetEnsurer";
 import { ErrorBoundary } from "../ErrorBoundary";
-import { ArborMark } from "../ui/ArborMark";
 import { TabSkeleton } from "../ui/Skeleton";
 import SearchModal, { SEARCH_OPEN_EVENT, requestOpenSearch, type SearchOpenSurface } from "../search/SearchModal";
 import { SEARCH_FIELD_FOCUS_EVENT, SEARCH_FIELD_MIN_WIDTH } from "../search/searchSections";
@@ -58,10 +57,10 @@ import PostCaptureCoachStrip from "../overview/PostCaptureCoachStrip";
 import SyncStatusBanner from "../ui/SyncStatusBanner";
 // BD-53 follow-up: the calm pre-expiry trial notice, mounted beside it.
 import TrialNoticeBanner from "../billing/TrialNoticeBanner";
-// IA-04 / IA-17 / B-SHELL-38: ONE child switcher per viewport — the sidebar
-// identity line on lg+ (ProfileSwitcher), the same component in the mobile
-// strip identity slot below lg. It prints name + age; the strip does not repeat it.
-import TopbarKidSwitcher from "./TopbarKidSwitcher";
+// IA-04 / IA-17 / B-SHELL-38 / B-SHELL-35: ONE identity chip per viewport — the
+// sidebar's on lg+, the strip's below lg. It is the avatar menu (AccountMenu): the
+// children, Add a child, Edit details, Reminders, Your plan, Your data, Settings, Sign out.
+import AccountMenu from "./AccountMenu";
 import { SETTINGS_OPEN_EVENT } from "./settingsBus";
 // FEAT-05: the one door into the question sheet; Shell holds its only listener.
 import { FAMILY_TOPIC_SHEET_EVENT, type FamilyTopicSheetRequest } from "../companion/familyTopicEvents";
@@ -422,58 +421,23 @@ export default function Shell() {
           <Topbar />
           {/* v3 F-SHELL-3 (IA-03): the phone header no longer scrolls away. It
               sits in the column between the (desktop-only) Topbar and the
-              workspace, outside <main>, so the child chip, Safety, Search and
-              Kid Mode stay on screen at every scroll position, as in the mock.
-              Its Working on button is gone: the family question already rides
-              the launcher topic line and the Now question row.
+              workspace, outside <main>, so it stays on screen at every scroll
+              position. IA-03 / IA-16 / MOB-26: ONE 44 px strip, not three rows.
 
-              IA-03 / IA-16 / MOB-26 — ONE mobile chrome strip, not three rows.
-              The separate 34 px brand row is GONE: the 28 px mark folds into
-              the strip below, which is where the eye already goes. The strip
-              itself is one 44 px row (the accessory buttons' own height), so
-              the whole stack above the hub's h1 fits the ≤ 200 px budget it
-              blew by 60 px. Settings moved into the More-sheet header, which
-              already hosts Safety and Search — the sheet is reachable from
-              every scroll position, the strip is not (IA-24, same defect).
-
-              IA-04 / IA-17 — the identity slot IS the child switcher now.
-              Mobile had no way to switch child at all while desktop had two;
-              TopbarKidSwitcher already renders avatar + name + the whole
-              ProfileContext popover, so mounting it here removes a read-only
-              "Caring for {name}" line and adds the missing capability in the
-              same width. Capped at 128 px so a long name cannot push the
-              accessories past 390. */}
+              B-SHELL-35: identity chip · Safety · Search, nothing else. The chip
+              is the avatar menu (a Sheet below lg); the ArborMark and the Kid
+              Mode square left the strip — Kid Mode opens only from Together's
+              hand-over. The chip takes its natural width and shrinks only when
+              the row is full; the name keeps priority inside it (P5-LOOP c2 r1). */}
           <ChildContextHeader
             className="lg:hidden"
-            identity={<>
-              <ArborMark size={28} />
-              {/* IA-25: no pulsing "live" dot — nothing here is live, and a
-                  pulse reads as presence (law 4). The child avatar is the mark. */}
-              {/* P5-LOOP c2 r1: no fixed cap (128 px cut the name to "D.."); the
-                  switcher takes its natural width and shrinks only when the
-                  row is full — the name keeps priority inside it. */}
-              <TopbarKidSwitcher shrink />
-              {/* GP-01: the months-precise age label, still on the strip — but
-                  only from `sm` up. At 390 the row is mark + switcher + three
-                  44 px accessories and there is no width left for it; the age
-                  is one tap away in the switcher's own popover (profile.ageLine)
-                  and on the Profile hub, so nothing is lost on a phone. */}
-              {/* B-SHELL-38: the age is IN the identity line (the switcher prints
-                  name over "22 months"), so the strip no longer repeats it. */}
-            </>}
+            identity={<AccountMenu placement="strip" />}
             actions={<div className="flex items-center gap-2">
               {/* IA-01: Safety life-ring — first accessory, one tap from every hub. */}
               <SafetyRing />
-              {/* Capture ("log a moment") is NOT a global chrome button — it has
-                  two canonical homes: the Behaviors hub composer and the Journal
-                  compose card, both one tap away in the bottom nav. Duplicating it
-                  here put the same action on every screen; removed. */}
-              {/* UC-1 + main consolidation: the whole-app language switch is canonical
-                  inside Settings ONLY (see languageSettingsCanonical guard test). On
-                  desktop it lives in the sidebar account-row popover; on mobile the
-                  More-sheet Settings row opens the same SettingsModal language panel
-                  — so the mobile language path is preserved without a duplicate
-                  in-content toggle. */}
+              {/* The whole-app language switch is canonical inside Settings ONLY
+                  (languageSettingsCanonical guard); Settings opens from the
+                  identity chip's menu at every width. */}
               <button
                 onClick={() => requestOpenSearch("mobile")}
                 aria-label={t("top.search")}
@@ -483,7 +447,6 @@ export default function Shell() {
               >
                 <Icon name="search" size={18} />
               </button>
-              <KidModeButton compact />
             </div>
           }/>
         {/* arbor-parent: scopes the flat-white clinical token overrides to the parent
@@ -655,6 +618,8 @@ export default function Shell() {
 
       {/* B-BOOK-75 follow-up: the child's shared plan sheet, ensured from the parent shell (renders nothing). */}
       <PlanSheetEnsurer />
+      {/* K1 (moved from the retired chrome Kid Mode door, B-SHELL-35): the hero's pose sheet, ensured from the parent shell (renders nothing). */}
+      <HeroSheetEnsurer />
       <MobileNav />
       {/* The question sheet mounts outside main's boundary; its own boundary keeps
           a failed chunk (a release replaced it) from blanking the whole app. */}
@@ -687,8 +652,8 @@ export default function Shell() {
         />
       )}
       {/* AP-048: Kid Mode full-screen overlay — rendered at z-70, above everything.
-          Desktop-only entry point (Topbar button starts at lg). The overlay
-          itself is responsive; MobileNav is byte-unchanged. */}
+          B-SHELL-35: its parent doors are Together's hand-over and the
+          in-context world doors; the chrome carries none. */}
       <LikenessCeremonyHost />
       <KidModeOverlay />
       {/* E0: full-screen wow-onboarding overlay (z-45 — under the reused

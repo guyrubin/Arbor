@@ -1,8 +1,10 @@
 /**
- * v3 IA-01 — the desktop Sidebar is three places (Now · My child · Together)
- * and, under a hairline, three doors (Talk with Arbor · For you, the parent ·
- * Care, together). Exactly ONE of the six is current on every route: the
- * route's home in table A (lib/companionPlaces homeForTab).
+ * v3 IA-01 → B-SHELL-35 — the desktop Sidebar shows the phone bar's four places
+ * (Now · My child · Together · Menu, B-DESIGN-05) and "Tell Arbor or ask". Menu
+ * opens, in place, the rows the phone's Menu sheet holds (For you, the parent ·
+ * Care, together · Pause Arbor). Exactly ONE entry is current on every route:
+ * the route's home in table A (lib/companionPlaces homeForTab) — a place lights
+ * itself, a Menu door lights Menu (and its own row while the rows are open).
  *
  * Before IA-01 the places resolved through placeForTab while the doors matched
  * the tab exactly, so #/consult lit My child AND Care, #/masterclasses lit Now
@@ -13,9 +15,9 @@
  * home's own route (a place, or coach / masterclasses / consult) has no Back.
  *
  * v3 F-SHELL-2 (critic ruling 10): Talk is a panel over a page, never a place.
- * The Talk door opens the conversation through requestCompanionConversation
- * and is never the current row; on #/coach and #/scholar the page under the
- * panel is Now, so Now is lit (litHomeIdOf below).
+ * "Tell Arbor or ask" opens the conversation through requestCompanionConversation
+ * and is never current; on #/coach and #/scholar the page under the panel is Now,
+ * so Now is lit (litHomeIdOf below).
  *
  * Rendered with renderToStaticMarkup (the vitest environment is node-only);
  * the 1280 px rendered sweep repeats the one-current check in a browser.
@@ -25,6 +27,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ROUTE_IDS, type ActiveTab } from "../../lib/routes";
+import { translate } from "../../lib/i18n";
 import { COMPANION_DOORS, COMPANION_PLACES, backTargetFor, homeForTab, placeForTab } from "../../lib/companionPlaces";
 
 const state = vi.hoisted(() => ({ lang: "en" as "en" | "he", activeTab: "overview" as string, setActiveTab: vi.fn() }));
@@ -34,11 +37,11 @@ vi.mock("../../context/LanguageContext", async () => {
   const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
   return { useLanguage: () => ({ uiLang: state.lang, t: (key: string, vars?: Record<string, string | number>) => translate(state.lang, key, vars) }) };
 });
-vi.mock("../profile/ProfileSwitcher", () => ({ default: () => null }));
-const convo = vi.hoisted(() => ({ request: vi.fn() }));
+vi.mock("./AccountMenu", () => ({ default: () => null }));
+const convo = vi.hoisted(() => ({ request: vi.fn(), settings: vi.fn() }));
 vi.mock("../../lib/companionConversation", () => ({ requestCompanionConversation: convo.request }));
-// The plan line is pinned in sidebarAccount.test.tsx; here the plan is still loading.
-vi.mock("../../hooks/useEntitlement", () => ({ useEntitlement: () => ({ entitlement: { plan: "free", enforced: true }, loading: true, isFallback: true }) }));
+vi.mock("./settingsBus", () => ({ requestOpenSettings: convo.settings }));
+vi.mock("../../lib/pauseArborStore", () => ({ useArborPause: () => ({ paused: false }) }));
 // Capture each <button>'s props as React builds it, so a row's onClick can be
 // called (a static render drops handlers). Same seam as parentRecordHierarchy.
 const captured = vi.hoisted(() => ({ buttons: [] as Record<string, unknown>[] }));
@@ -53,16 +56,27 @@ vi.mock("react/jsx-dev-runtime", async (original) => {
   const runtime = await original<typeof import("react/jsx-dev-runtime")>();
   return { ...runtime, jsxDEV: (...a: Parameters<typeof runtime.jsxDEV>) => { capture(a[0], a[1]); return runtime.jsxDEV(...a); } };
 });
-import Sidebar from "./Sidebar";
+import Sidebar, { SidebarMenuRows } from "./Sidebar";
+import { chromeLitHome, MENU_DOOR_IDS } from "../../lib/companionPlaces";
 
 beforeEach(() => { vi.clearAllMocks(); state.lang = "en"; state.activeTab = "overview"; captured.buttons = []; });
 
 type Lang = "en" | "he";
 type Row = { home: string; current: boolean; open: string; style: string; body: string; text: string };
 const HOMES = [...COMPANION_PLACES, ...COMPANION_DOORS];
+const MENU_DOORS = MENU_DOOR_IDS.map((id) => COMPANION_DOORS.find((d) => d.id === id)!);
 const homeIdOf = (tab: ActiveTab) => { const h = homeForTab(tab); return h.kind === "place" ? h.place.id : h.door.id; };
-/** v3 F-SHELL-2: the row the Sidebar lights. Talk's routes light Now. */
-const litHomeIdOf = (tab: ActiveTab) => (homeIdOf(tab) === "talk" ? "now" : homeIdOf(tab));
+/** v3 F-SHELL-2: the row the Sidebar lights. Talk's routes light Now; a Menu door lights Menu. */
+const litHomeIdOf = (tab: ActiveTab) => {
+  const id = homeIdOf(tab) === "talk" ? "now" : homeIdOf(tab);
+  return (MENU_DOOR_IDS as readonly string[]).includes(id) ? "menu" : id;
+};
+/** The open Menu rows for a route. */
+function renderRows(tab: ActiveTab, lang: Lang = "en"): string {
+  state.activeTab = tab;
+  state.lang = lang;
+  return renderToStaticMarkup(React.createElement(SidebarMenuRows, { lit: chromeLitHome(homeForTab(tab)) }));
+}
 
 function render(tab: ActiveTab, lang: Lang = "en"): string {
   state.activeTab = tab;
@@ -84,75 +98,104 @@ function rows(html: string): Row[] {
 }
 const fillOf = (body: string) => /FILL(?:&#x27;|')\s*([01])/.exec(body)?.[1];
 
-describe("v3 IA-01 · three places and three doors, nothing else", () => {
-  it.each(["en", "he"] as const)("lists Now, My child, Together, then Talk, For you, Care in %s, each with its own name", (lang) => {
-    const list = rows(render("overview", lang));
-    expect(list.map((r) => r.home)).toEqual(["now", "child", "together", "talk", "learn", "care"]);
-    for (const [i, home] of HOMES.entries()) {
-      const name = lang === "he" ? home.he : home.en;
-      expect(list[i].text, home.id).toContain(name);
+describe("B-SHELL-35 · the four places and the ask button, nothing else", () => {
+  it.each(["en", "he"] as const)("lists Now, My child, Together, Menu in %s, each with its own name", (lang) => {
+    const html = render("overview", lang);
+    const list = rows(html);
+    expect(list.map((r) => r.home)).toEqual(["now", "child", "together", "menu"]);
+    for (const [i, place] of COMPANION_PLACES.entries()) {
+      const name = lang === "he" ? place.he : place.en;
+      expect(list[i].text, place.id).toContain(name);
       // The glyph is the first thing in the row: inline-start in both directions.
-      expect(list[i].body.startsWith('<span class="msr"'), home.id).toBe(true);
-      expect(list[i].body.indexOf(`>${home.icon}</span>`), home.id).toBeGreaterThan(-1);
-      if (lang === "he") expect(name, home.id).not.toMatch(/[A-Za-z]/);
+      expect(list[i].body.startsWith('<span class="msr"'), place.id).toBe(true);
+      expect(list[i].body.indexOf(`>${place.icon}</span>`), place.id).toBeGreaterThan(-1);
+      if (lang === "he") expect(name, place.id).not.toMatch(/[A-Za-z]/);
     }
-    expect(list.slice(3).map((r) => r.text)).toEqual(COMPANION_DOORS.map((d) => d.icon + (lang === "he" ? d.he : d.en)));
+    expect(list[3].text).toContain(translate(lang, "nav.short.menu"));
+    // the doors are behind Menu; Talk is the ask button
+    for (const door of COMPANION_DOORS) expect(html).not.toContain(`data-home="${door.id}"`);
+    const ask = /<button\b([^>]*data-testid="sidebar-ask"[^>]*)>([\s\S]*?)<\/button>/.exec(html);
+    expect(ask).toBeTruthy();
+    expect(ask![2].replace(/<[^>]+>/g, "")).toBe("forum" + translate(lang, "nav.tellOrAsk"));
+    // B-SHELL-35 acceptance: 4 place buttons, 1 "Tell Arbor", 1 chip (AccountMenu, mocked here)
+    expect((html.match(/<button\b/g) ?? []).length).toBe(5);
   });
 
-  it("every row keeps the 44 px floor", () => {
+  it("every row keeps the 44 px floor, the Menu rows included", () => {
     for (const row of rows(render("overview"))) expect(row.open, row.home).toMatch(/class="[^"]*\bmin-h-11\b/);
+    for (const row of [...renderRows("overview").matchAll(/<button\b([^>]*)>/g)]) expect(row[1]).toMatch(/class="[^"]*\bmin-h-11\b/);
+    expect(render("overview")).toMatch(/data-testid="sidebar-ask"[^>]*class="[^"]*\bmin-h-11\b|class="[^"]*\bmin-h-11\b[^"]*"[^>]*data-testid="sidebar-ask"/);
   });
 
-  // v3 F-SHELL-2 re-pin (critic ruling 10, shared contract 2): the Talk door
-  // no longer routes to #/coach; it opens the conversation panel over the
-  // current page through requestCompanionConversation. Every other row still
-  // opens its own route.
-  it("each row opens its own route: a place its landing tab, a door its route; Talk opens the panel", () => {
+  it("each place opens its landing tab; Menu toggles its rows and changes no route; ask opens the panel", () => {
     render("weekly");
     const byHome = new Map(captured.buttons.filter((b) => b["data-home"]).map((b) => [b["data-home"] as string, b] as const));
-    expect([...byHome.keys()]).toEqual(HOMES.map((h) => h.id));
-    for (const home of HOMES) {
+    expect([...byHome.keys()]).toEqual(["now", "child", "together", "menu"]);
+    for (const place of COMPANION_PLACES) {
       state.setActiveTab.mockClear();
-      convo.request.mockClear();
-      (byHome.get(home.id)!.onClick as () => void)();
-      if (home.id === "talk") {
-        expect(convo.request).toHaveBeenCalledExactlyOnceWith({ source: "sidebar" });
-        expect(state.setActiveTab).not.toHaveBeenCalled();
-      } else {
-        expect(state.setActiveTab).toHaveBeenLastCalledWith(home.tab);
-        expect(convo.request).not.toHaveBeenCalled();
-      }
+      (byHome.get(place.id)!.onClick as () => void)();
+      expect(state.setActiveTab).toHaveBeenLastCalledWith(place.tab);
     }
-    expect(HOMES.map((h) => h.tab)).toEqual(["overview", "development", "practice", "coach", "masterclasses", "consult"]);
+    state.setActiveTab.mockClear();
+    expect(byHome.get("menu")!["aria-expanded"]).toBe(false);
+    expect(byHome.get("menu")!["aria-controls"]).toBe("sidebar-menu-rows");
+    const ask = captured.buttons.find((b) => b["data-testid"] === "sidebar-ask")!;
+    (ask.onClick as () => void)();
+    expect(convo.request).toHaveBeenCalledExactlyOnceWith({ source: "sidebar" });
+    expect(state.setActiveTab).not.toHaveBeenCalled();
+    expect(COMPANION_PLACES.map((p) => p.tab)).toEqual(["overview", "development", "practice"]);
   });
 
-  it("the Talk door announces a dialog and is never the current row (v3 F-SHELL-2)", () => {
-    for (const tab of ROUTE_IDS) {
-      const talk = rows(render(tab)).find((r) => r.home === "talk")!;
-      expect(talk.open, tab).toContain('aria-haspopup="dialog"');
-      expect(talk.current, tab).toBe(false);
+  it("the Menu rows are the phone sheet's: For you, the parent · Care, together · Pause Arbor, each opening its door", () => {
+    for (const lang of ["en", "he"] as const) {
+      const html = renderRows("overview", lang);
+      const doors = [...html.matchAll(/<button\b[^>]*data-home="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
+      expect(doors.map((m) => m[1])).toEqual(["learn", "care"]);
+      for (const [i, door] of MENU_DOORS.entries()) expect(doors[i][2].replace(/<[^>]+>/g, "")).toBe(door.icon + (lang === "he" ? door.he : door.en));
+      expect(html).toContain('data-testid="sidebar-pause"');
+      expect(html).toContain(translate(lang, "companion.pause.more"));
     }
-    // Only Talk opens a dialog; the other five rows are plain navigation.
-    for (const row of rows(render("overview"))) if (row.home !== "talk") expect(row.open, row.home).not.toContain("aria-haspopup");
+    captured.buttons = [];
+    renderRows("overview");
+    for (const door of MENU_DOORS) {
+      state.setActiveTab.mockClear();
+      (captured.buttons.find((b) => b["data-home"] === door.id)!.onClick as () => void)();
+      expect(state.setActiveTab).toHaveBeenLastCalledWith(door.tab);
+    }
+    (captured.buttons.find((b) => b["data-testid"] === "sidebar-pause")!.onClick as () => void)();
+    expect(convo.settings).toHaveBeenCalledExactlyOnceWith({ focus: "pause-arbor" });
+  });
+
+  it("the ask button announces a dialog and is never current (v3 F-SHELL-2)", () => {
+    for (const tab of ROUTE_IDS) {
+      const html = render(tab);
+      const ask = /<button\b([^>]*data-testid="sidebar-ask"[^>]*)>/.exec(html)![1];
+      expect(ask, tab).toContain('aria-haspopup="dialog"');
+      expect(ask, tab).not.toContain("aria-current");
+    }
+    for (const row of rows(render("overview"))) expect(row.open, row.home).not.toContain("aria-haspopup");
   });
 });
 
 describe("v3 IA-01 · exactly one current entry on every route, from table A", () => {
-  it.each(["en", "he"] as const)("all 44 routes in %s: one aria-current, and it is the route's home", (lang) => {
+  it.each(["en", "he"] as const)("all 44 routes in %s: one aria-current, and it is the route's home (a Menu door lights Menu)", (lang) => {
     expect(ROUTE_IDS).toHaveLength(44);
     for (const tab of ROUTE_IDS) {
       const html = render(tab, lang);
       expect((html.match(/aria-current="page"/g) ?? []).length, tab).toBe(1);
       const current = rows(html).filter((r) => r.current);
-      // v3 F-SHELL-2 re-pin: Talk's routes light Now (the page under the panel).
       expect(current.map((r) => r.home), tab).toEqual([litHomeIdOf(tab)]);
+      // with the rows open, the door itself is marked inside them, and only there
+      const open = renderRows(tab, lang);
+      const marked = [...open.matchAll(/<button\b([^>]*)>/g)].filter((m) => /aria-current="page"/.test(m[1])).map((m) => /data-home="([^"]+)"/.exec(m[1])?.[1]);
+      expect(marked, tab).toEqual(litHomeIdOf(tab) === "menu" ? [homeIdOf(tab)] : []);
     }
   });
 
   it("the routes the audit named light the right row and only that row", () => {
     const expected: Partial<Record<ActiveTab, string>> = {
-      consult: "care", "school-brief": "care", appointments: "care", sharing: "care", safety: "care", reports: "care", handoff: "care", "care-team": "care",
-      masterclasses: "learn", learn: "learn",
+      consult: "menu", "school-brief": "menu", appointments: "menu", sharing: "menu", safety: "menu", reports: "menu", handoff: "menu", "care-team": "menu",
+      masterclasses: "menu", learn: "menu",
       // v10: Family formation is a Stories ritual (Together › Stories).
       family: "together",
       // v3 F-SHELL-2 re-pin: Talk is a panel over Now, so its routes light Now.
@@ -166,6 +209,8 @@ describe("v3 IA-01 · exactly one current entry on every route, from table A", (
     for (const [tab, home] of Object.entries(expected) as [ActiveTab, string][]) {
       expect(rows(render(tab)).filter((r) => r.current).map((r) => r.home), tab).toEqual([home]);
     }
+    expect(homeIdOf("consult")).toBe("care");
+    expect(homeIdOf("learn")).toBe("learn");
   });
 
   it("the current row is the only one with the clay-dim wash and a filled glyph", () => {
@@ -182,11 +227,10 @@ describe("v3 IA-01 · exactly one current entry on every route, from table A", (
     }
   });
 
-  it("the Talk door shows no count, on its own route or any other (B-SHELL-26)", () => {
+  it("the ask button shows no count, on any route (B-SHELL-26)", () => {
     for (const tab of ["coach", "overview"] as const) {
-      const talk = rows(render(tab)).find((r) => r.home === "talk")!;
-      expect(talk.text).toBe("forum" + COMPANION_DOORS[0].en);
-      expect(talk.text).not.toMatch(/\d/);
+      const ask = /data-testid="sidebar-ask"[^>]*>([\s\S]*?)<\/button>/.exec(render(tab))![1].replace(/<[^>]+>/g, "");
+      expect(ask).not.toMatch(/\d/);
     }
   });
 
@@ -199,10 +243,10 @@ describe("v3 IA-01 · exactly one current entry on every route, from table A", (
     expect(shipped("masterclasses")).toEqual(["now", "learn"]);
     expect(shipped("school-brief")).toEqual(["child"]);
     expect(shipped("learn")).toEqual(["now"]);
-    // The rendered Sidebar does not: one row, the door.
+    // The rendered Sidebar does not: one row, Menu, and inside it the door.
     for (const tab of ["consult", "masterclasses", "school-brief", "learn"] as const) {
       const current = rows(render(tab)).filter((r) => r.current).map((r) => r.home);
-      expect(current, tab).toEqual([homeIdOf(tab)]);
+      expect(current, tab).toEqual(["menu"]);
       expect(current, tab).not.toEqual(shipped(tab));
     }
   });
@@ -251,24 +295,24 @@ describe("v3 IA-01 · Back returns to the home", () => {
 describe("v3 IA-01 · the Sidebar source", () => {
   const strip = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const code = strip(readFileSync(new URL("./Sidebar.tsx", import.meta.url), "utf8"));
-  const doorsAt = code.indexOf("COMPANION_DOORS.map(");
+  const doorsAt = code.indexOf("MENU_DOOR_IDS.map(");
   const doors = code.slice(doorsAt, code.indexOf("})}", doorsAt));
 
-  it("reads the one home resolver and renders the doors from COMPANION_DOORS, after the places", () => {
-    // v3 F-SHELL-2 re-pin: the resolver's answer passes through chromeLitHome
-    // (Talk lights Now; the Topbar names the same home); there is still
-    // exactly one resolver.
+  it("reads the one home resolver; the Menu rows come from MENU_DOOR_IDS; ask opens the shared seam", () => {
     expect(code).toContain("const lit = chromeLitHome(homeForTab(activeTab));");
-    expect(code).toContain('onClick={() => (isTalk ? requestCompanionConversation({ source: "sidebar" }) : setActiveTab(door.tab))}');
+    expect(code).toContain('onClick={() => requestCompanionConversation({ source: "sidebar" })}');
     expect(code).not.toContain('setActiveTab("coach")');
-    expect(doorsAt).toBeGreaterThan(code.indexOf("})}", code.indexOf("COMPANION_PLACES.map(")));
+    expect(doorsAt).toBeGreaterThan(-1);
     expect(code).not.toContain("placeForTab");
     expect(code).not.toContain('activeTab !== "coach"');
+    // no account row, no plan line, no Kid Mode door (B-SHELL-35)
+    expect(code).not.toMatch(/sidebar-account|sidebar-plan|useEntitlement|KidModeButton|useKidModeEntry/);
   });
 
   it("holds no door label, no Hebrew and no badge of its own", () => {
     for (const door of COMPANION_DOORS) expect(code).not.toContain(door.en);
     expect(code).not.toContain("Talk with Arbor");
+    expect(code).not.toContain("Tell Arbor");
     expect(code).not.toMatch(/\p{Script=Hebrew}/u);
     expect(doors).toContain("{he ? door.he : door.en}");
     expect(doors).not.toMatch(/badge/i);

@@ -1,6 +1,10 @@
-/** Actual React entry hook/button and narration builder, with synthetic
+/** Actual React entry hook and narration builder, with synthetic
  * profile/lock/authoring/I/O boundaries. No cloud, real child, image generation
- * or audio synthesis. Tests admission and lifecycle, not private likeness. */
+ * or audio synthesis. Tests admission and lifecycle, not private likeness.
+ * B-SHELL-35: the chrome Kid Mode button is gone (Kid Mode opens from Together's
+ * hand-over), so the door here is a fixture shaped like that hand-over: the real
+ * age gate (kidModeOpenFor) and the real entry seam, mounted twice to keep the
+ * two-doors-coexist case. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -26,13 +30,14 @@ const stubs = {
 };
 const fixture = `
 import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
-import KidModeButton from './src/components/layout/KidModeButton';
 import {useKidModeEntry} from './src/components/kidmode/useKidModeEntry';
+import {kidModeOpenFor} from './src/lib/age/playGate';
 const e=window.evidence;
+function Door({onBeforeOpen}){const {request,step}=useKidModeEntry(onBeforeOpen);if(e.child&&!kidModeOpenFor(e.child))return <>{step}</>;return <>{step}<button onClick={()=>request()}>Start playing</button></>;}
 function Direct(){const {request,step}=useKidModeEntry();return <>{step}<button id="direct" onClick={()=>request({view:'journeys'})}>Direct stories</button></>;}
 function Fixture(){const [,tick]=useState(0);e.refresh=()=>tick(n=>n+1);return <>
- {e.showButton&&<div id="door"><KidModeButton onBeforeOpen={()=>{if(e.closeOnOpen){e.showButton=false;e.refresh();}}}/></div>}
- <div id="compact"><KidModeButton compact/></div><Direct/>
+ {e.showButton&&<div id="door"><Door onBeforeOpen={()=>{if(e.closeOnOpen){e.showButton=false;e.refresh();}}}/></div>}
+ <div id="compact"><Door/></div><Direct/>
  <output id="mode">{e.locked?'kids':'parent'}</output>
  </>;}
 createRoot(document.getElementById('root')).render(<React.StrictMode><Fixture/></React.StrictMode>);
@@ -120,7 +125,7 @@ try {
     }
     await context.close();
   }
-  const evidence = {fixture:'actual entry hook/button/builder; synthetic profile, lock and I/O boundaries; no real synthesis',passed:true,cases:results.length,results};
+  const evidence = {fixture:'actual entry hook/builder and age gate behind a Together-shaped door; synthetic profile, lock and I/O boundaries; no real synthesis',passed:true,cases:results.length,results};
   await fs.writeFile(path.join(output,'results.json'),JSON.stringify(evidence,null,2));
   console.log(JSON.stringify(evidence,null,2));
 } catch(error) { console.error(JSON.stringify({error:String(error),pageErrors:debugErrors,state:await debugPage?.evaluate(()=>({requests:window.evidence?.requests,locked:window.evidence?.locked,events:window.evidence?.events,child:window.evidence?.child,body:document.body.innerText}))},null,2)); throw error; } finally { await browser.close(); }

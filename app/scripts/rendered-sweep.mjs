@@ -880,18 +880,19 @@ async function consultPediatrician(h) {
   await h.click("[data-module=consult-packet] [role=radio] >> nth=0", [], "the Pediatrician audience");
 }
 
-/** Settings modal, from the shell's own door (375: More sheet; 1280: account row).
- *  v3 F-SHELL-2: the desktop account popover is gone; the Sidebar's account row
- *  opens Settings in one click. The split is lg (1024), where the Sidebar
- *  replaces the bottom nav. */
+/** The avatar menu, from the shell's one identity chip (B-SHELL-35): the phone strip's chip
+ *  below lg (a Sheet), the sidebar's at lg and up (a popover). `first` picks the visible one. */
+async function openAccountMenu(h) {
+  await h.click("[data-testid=account-menu-trigger]", [], "the identity chip");
+  return h.need("[data-testid=account-menu]", "the avatar menu");
+}
+
+/** Settings modal, from the shell's own door: the avatar menu's Settings row at every width
+ *  (B-SHELL-35; the More sheet's Settings row and the sidebar's account row are gone). */
 async function openSettings(h) {
   const anchor = "[role=dialog] [data-testid=settings-data-row]";
-  if (h.vp.w < 1024) {
-    await h.click("nav button[aria-expanded]", [h.tr("nav.short.more")], "the More tab");
-    await h.click("[role=dialog] button:has(.msr:text-is('settings')), [role=dialog] button[aria-label='Settings']", [], "the Settings door in the More sheet");
-  } else {
-    await h.click("[data-testid=sidebar-account]", [], "the account row");
-  }
+  await openAccountMenu(h);
+  await h.click("[data-testid=account-menu-settings]", [], "the avatar menu's Settings row");
   return h.need(anchor, "the Settings modal");
 }
 
@@ -1616,7 +1617,7 @@ const STATES = {
       // The sandbox is Plus/beta_unenforced and Settings' upgrade buttons start CHECKOUT
       // (useCheckout.startCheckout), not the paywall — never tapped. This context instead
       // reads a free, enforced entitlement (one child) and opens the paywall from the
-      // shell's own door: kid switcher → Add child → See Arbor Plus.
+      // shell's own door: identity chip → Add a child → See Arbor Plus.
       setup: async (context) => {
         await context.route(/\/api\/entitlement(\?|$)/, (route) =>
           route.fulfill({
@@ -1631,11 +1632,11 @@ const STATES = {
         );
       },
       run: async (h) => {
-        await h.click("button[aria-haspopup=listbox]", [], "the child switcher");
-        await h.click([], [h.tr("ac.add")], "the Add child row");
+        await openAccountMenu(h);
+        await h.click("[data-testid=account-menu-add]", [], "the Add a child row");
         await h.click([], [h.tr("elev.storeshell.ac.seePlus")], "See Arbor Plus");
         await h.need("[data-testid=paywall-cta]", "the paywall");
-        return { via: "child switcher → Add child → See Arbor Plus (entitlement read as free/enforced in this context only)" };
+        return { via: "identity chip → Add a child → See Arbor Plus (entitlement read as free/enforced in this context only)" };
       },
     },
     {
@@ -1663,12 +1664,21 @@ const STATES = {
       },
     },
     {
-      name: "kid-door",
+      // B-SHELL-35: the avatar menu open — the children, Add a child, Edit details, Reminders,
+      // Your plan, Your data, Settings, Sign out (signed in only).
+      name: "account-menu",
       from: "overview",
+      run: async (h) => { await openAccountMenu(h); },
+    },
+    {
+      // B-SHELL-35: Kid Mode leaves the chrome; its parent door is Together's hand-over
+      // (Together › Play › Start playing). The demo's active child decides whether the door
+      // shows (from 3) or the card says "From 3, …".
+      name: "kid-door",
+      from: "daily-play",
       run: async (h) => {
-        const k = h.tr("aria.kidMode") ?? "Kid Mode";
-        const kl = h.tr("aria.launchKidMode") ?? "Launch Kid Mode";
-        await h.click([`button[aria-label^="${kl}"]`, `button[aria-label^="${k}"]`], [], "the Kid Mode door");
+        if (!(await h.has("[data-testid=together-start-playing]", 6_000))) h.skip("the active demo child is under three: the hand-over shows the from-three line");
+        await h.click("[data-testid=together-start-playing]", [], "Together's Start playing");
         await h.need("[role=dialog]", "the Kid Mode door sheet");
       },
     },

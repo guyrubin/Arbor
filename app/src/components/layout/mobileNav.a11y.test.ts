@@ -114,26 +114,25 @@ describe("IA-16 — the unread coach count reaches the tab that opens the coach"
   });
 });
 
-describe("v10 — the Menu sheet: four rows; the strip keeps Safety, search and Kid Mode", () => {
+describe("v10 / B-SHELL-35 — the Menu sheet: three rows; the strip keeps the chip, Safety and search", () => {
   const sheet = nav.slice(nav.indexOf("<Sheet"), nav.indexOf("</Sheet>"));
 
-  // v10 re-pin (was IA-24 / IA-03: the More sheet header held Kid Mode and
-  // Settings because the strip scrolled away). The strip now sits outside
-  // <main> and never scrolls away (F-SHELL-3), so Kid Mode stays there and in
-  // the top bar; Settings is a Menu row.
-  it("Kid Mode is not repeated in the sheet: its doors are the strip and the top bar", () => {
-    expect(nav).not.toContain('import KidModeButton from "./KidModeButton";');
+  // B-SHELL-35 (decision 28 Nov): Kid Mode opens only from Together's hand-over — no strip
+  // square, no top-bar pill, no Menu door. Settings moved behind the identity chip.
+  it("Kid Mode is in neither the sheet nor the strip", () => {
+    expect(nav).not.toContain("KidModeButton");
     expect(sheet).not.toContain("<KidModeButton");
     const shell = stripComments(read("Shell.tsx"));
-    expect(shell).toContain("<KidModeButton compact />");
+    expect(shell).not.toContain("KidModeButton");
+    expect(shell).not.toMatch(/useKidModeEntry\(|openKidMode\(/);
   });
 
-  it("Settings is a Menu row that asks the shell, which owns the state", () => {
-    expect(nav).toContain('import { requestOpenSettings } from "./settingsBus";');
-    expect(sheet).toContain('data-testid="menu-settings"');
-    expect(sheet).toContain('t("aria.settings")');
-    // …and it closes the sheet on the way, like every other row here.
-    expect(sheet).toContain("setMoreOpen(false); requestOpenSettings()");
+  it("Settings is not a Menu row: the strip's identity chip opens the avatar menu, which holds it", () => {
+    expect(sheet).not.toContain('data-testid="menu-settings"');
+    expect(sheet).not.toContain('t("aria.settings")');
+    const shell = stripComments(read("Shell.tsx"));
+    expect(shell).toContain('identity={<AccountMenu placement="strip" />}');
+    expect(read("AccountMenu.tsx")).toContain('else if (row === "settings") requestOpenSettings();');
   });
 
   it("Shell no longer mounts a Settings button in the in-content strip", () => {
@@ -145,10 +144,10 @@ describe("v10 — the Menu sheet: four rows; the strip keeps Safety, search and 
 
   it("every Menu row is a real button at the design system's 64 px row height", () => {
     const rows = sheet.split("<button").slice(1);
-    expect(rows.length).toBe(3); // the mapped door row, Settings, Pause Arbor
+    expect(rows.length).toBe(2); // the mapped door row, Pause Arbor
     for (const row of rows) expect(row.slice(0, row.indexOf(">\n") + 1 || row.length)).toMatch(/type="button"/);
     expect(sheet).toMatch(/className=\{on \? "ds-menurow on" : "ds-menurow"\}/);
-    expect((sheet.match(/className="ds-menurow"/g) ?? []).length).toBe(2);
+    expect((sheet.match(/className="ds-menurow"/g) ?? []).length).toBe(1);
     const css = readFileSync(path.join(here, "..", "..", "design", "ds.css"), "utf8");
     expect(css).toMatch(/\.ds \.ds-menurow \{[^}]*min-height: 64px/);
   });

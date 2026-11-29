@@ -1,8 +1,10 @@
 /**
  * B-PLAY-24 guard — the Kid Mode door is hidden (never removed) under three:
- * a 22-month-old is not handed Pattern Power. The button renders for a
- * five-year-old and when no child profile is in scope (unchanged behaviour);
- * Tonight for a toddler offers the parent's question, not a story.
+ * a 22-month-old is not handed Pattern Power. B-SHELL-35: the door is
+ * Together's hand-over (Together › Play, PlayHandOver) — the chrome carries
+ * none. "Start playing" renders for a five-year-old; for a toddler the card
+ * says "From 3, {name} can play on her own" instead. Tonight for a toddler
+ * offers the parent's question, not a story.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -28,28 +30,34 @@ vi.mock("../kidmode/useKidModeEntry", () => ({ useKidModeEntry: () => ({ request
 vi.mock("../kidmode/parentGate", () => ({ readParentPin: () => "" }));
 vi.mock("../../lib/analytics", () => ({ track: () => undefined }));
 
-import KidModeButton from "./KidModeButton";
+import { PlayHandOver, type PlayStudio } from "../together/PlayStudio";
 import TonightCard from "../overview/TonightCard";
+import { kidModeOpenFor } from "../../lib/age/playGate";
 
-const button = (child: ChildProfile | null, compact: boolean) => {
+const handOver = (child: ChildProfile) => {
   ui.child = child;
-  return renderToStaticMarkup(React.createElement(KidModeButton, { compact }));
+  const studio = { kidAvailable: kidModeOpenFor(child), requestKidMode: () => undefined } as unknown as PlayStudio;
+  return renderToStaticMarkup(React.createElement(PlayHandOver, { studio, composition: "phone" }));
 };
 
-describe("B-PLAY-24 · the Kid Mode door by age", () => {
-  for (const compact of [false, true]) {
-    it(`${compact ? "phone" : "desktop"}: hidden for Leni (22 m), shown for Dylan (5 y) and with no profile`, () => {
-      expect(button(LENI, compact)).not.toContain("<button");
-      expect(button(DYLAN, compact)).toContain("<button");
-      expect(button(null, compact)).toContain("<button");
+describe("B-PLAY-24 · the Kid Mode door by age (Together's hand-over)", () => {
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang}: no Start playing for Leni (22 m); shown for Dylan (5 y)`, () => {
+      ui.lang = lang;
+      const leni = handOver(LENI);
+      expect(leni).not.toContain('data-testid="together-start-playing"');
+      expect(leni).toContain('data-testid="together-gate"');
+      expect(handOver(DYLAN)).toContain('data-testid="together-start-playing"');
     });
   }
 
-  it("hidden, not removed: the component and its mounts stay; the gate is the band", () => {
-    const src = readFileSync(path.join(__dirname, "KidModeButton.tsx"), "utf8");
-    expect(src).toMatch(/if \(child && !kidModeOpenFor\(child\)\) return <>\{step\}<\/>;/);
-    const shell = readFileSync(path.join(__dirname, "Shell.tsx"), "utf8");
-    expect(shell).toContain("<KidModeButton compact />");
+  it("hidden, not removed: the gate is the age band, and the chrome carries no Kid Mode door", () => {
+    const studio = readFileSync(path.join(__dirname, "../together/PlayStudio.tsx"), "utf8");
+    expect(studio).toContain("const kidAvailable = kidModeOpenFor(childProfile);");
+    expect(studio).toMatch(/if \(!studio\.kidAvailable\) \{/);
+    for (const f of ["Shell.tsx", "Topbar.tsx", "Sidebar.tsx", "MobileNav.tsx"]) {
+      expect(readFileSync(path.join(__dirname, f), "utf8"), f).not.toMatch(/<KidModeButton\b|useKidModeEntry\(/);
+    }
   });
 });
 

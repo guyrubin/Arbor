@@ -22,6 +22,10 @@ export const COMPANION_DOORS = [
   { id: "care", tab: "consult", icon: "diversity_1", en: companionEn["companion.door.care"], he: companionHe["companion.door.care"] },
 ] as const;
 export type CompanionDoor = typeof COMPANION_DOORS[number];
+/** v10 / B-SHELL-35 — the doors the Menu holds, at both widths (the phone bar's Menu sheet
+ *  and the sidebar's Menu rows): the two doors with no slot of their own. Talk is the bar's
+ *  Talk slot and the sidebar's "Tell Arbor or ask". */
+export const MENU_DOOR_IDS = ["learn", "care"] as const satisfies readonly CompanionDoor["id"][];
 export type CompanionHome = { kind: "place"; place: CompanionPlace } | { kind: "door"; door: CompanionDoor };
 
 /** Each home id as its place or door; a Record, so a seventh home id or a

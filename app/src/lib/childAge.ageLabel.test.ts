@@ -175,11 +175,10 @@ describe("GP-01 — source scan: no parent-facing .tsx renders the whole-years `
 
   it("the nine GP-01 sites in lane G's files call ageLabel()", () => {
     // B-SHELL-38: Shell no longer prints the age itself — the identity line
-    // (TopbarKidSwitcher ChildIdentity) does, so Shell left this list.
+    // (AccountMenu ChildIdentity) does, so Shell left this list.
     for (const rel of [
-      "components/layout/TopbarKidSwitcher.tsx",
-      // v10 (canvas V77): ProfileSwitcher is the switcher alone and prints no age of its own.
-      "components/profile/FamilyGlanceCard.tsx",
+      "components/layout/AccountMenu.tsx",
+      // B-SHELL-35: ProfileSwitcher and the unmounted FamilyGlanceCard are deleted; the chip is the one age line.
       // v10: About's identity line lives in the child's tile.
       "components/about/AboutChildTile.tsx",
       "components/sections/Screening.tsx",

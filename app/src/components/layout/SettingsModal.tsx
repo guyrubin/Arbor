@@ -433,7 +433,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         {/* Plan — read from the real entitlement endpoint (MON-1 / MON-2 billing) */}
         {/* m3-hex-sweep (resolved): the old green-tinted #eef6f1 wash now has a sapphire
             token — --arbor-paper-tinted — so the insight well sits in the 2035 chrome. */}
-        <div className="set-plan">
+        <div className="set-plan" data-testid="settings-plan-row">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl flex-shrink-0" style={{ background: T.paperElevated, color: "var(--arbor-clay-deep)" }}><Icon name="auto_awesome" size={18} /></span>

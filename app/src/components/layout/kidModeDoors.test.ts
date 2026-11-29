@@ -1,7 +1,8 @@
-// B-SHELL-35 (agent half) — consolidate, never add: the Kid Mode doors are a closed inventory.
-// v3 keeps one chrome door per surface (the phone strip, the desktop top bar, the More sheet's
-// header) plus Together's hand-over and the in-context world doors. Whether Kid Mode leaves the
-// chrome for Together alone (P4) is Guy's open decision; until then no NEW door may appear.
+// B-SHELL-35 — consolidate, never add: the Kid Mode doors are a closed inventory.
+// Decision (Guy delegated it, 28 Nov): Kid Mode leaves the chrome. No top-bar pill, no phone-strip
+// square, no Menu door: the parent hands over from Together's hand-over (Together › Play) and the
+// in-context world doors below. The chrome Kid Mode button (KidModeButton) is deleted; its one
+// side effect (K1, ensure the hero's pose sheet) moved to the shell's HeroSheetEnsurer.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,10 +22,8 @@ const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\
 const rel = (f: string) => path.relative(src, f).split(path.sep).join("/");
 const using = (pattern: RegExp, list = files) => list.filter((f) => pattern.test(strip(readFileSync(f, "utf8")))).map(rel).sort();
 
-/** Chrome doors: the KidModeButton mounts. */
-/** v10: the phone strip (Shell) and the desktop top bar; the Menu sheet no
- *  longer repeats Kid Mode (the strip never scrolls away). */
-export const CHROME_KID_DOORS = ["components/layout/Shell.tsx", "components/layout/Topbar.tsx"];
+/** Chrome doors: none (B-SHELL-35). */
+export const CHROME_KID_DOORS: string[] = [];
 /** Content doors: Together › Play's hand-over (v10.1: PlayStudio, moved from
  *  TogetherView), the Challenge plan's book on Stories (StoriesPlanBook, moved
  *  from TogetherView's Stories filter) and the worlds a parent hands over from inside a tool. */
@@ -39,12 +38,16 @@ export const CONTENT_KID_DOORS = [
 ];
 
 describe("B-SHELL-35 — the Kid Mode doors are a closed inventory", () => {
-  it("KidModeButton mounts only in the phone strip and the top bar", () => {
+  it("no chrome file mounts a Kid Mode door, and the chrome button is gone", () => {
     expect(using(/<KidModeButton\b/)).toEqual(CHROME_KID_DOORS);
+    expect(files.map(rel)).not.toContain("components/layout/KidModeButton.tsx");
+    const chrome = files.filter((f) => /components\/layout\/(Shell|Topbar|Sidebar|MobileNav|AccountMenu|ChildContextHeader)\.tsx$/.test(rel(f)));
+    expect(chrome).toHaveLength(6);
+    expect(using(/\buseKidModeEntry\(|\bopenKidMode\(/, chrome)).toEqual([]);
   });
 
-  it("the entry seam has only the named content doors (plus KidModeButton itself)", () => {
-    expect(using(/\buseKidModeEntry\(\)/).filter((f) => f !== "components/layout/KidModeButton.tsx")).toEqual(CONTENT_KID_DOORS);
+  it("the entry seam has only the named content doors", () => {
+    expect(using(/\buseKidModeEntry\(/).filter((f) => f !== "components/kidmode/useKidModeEntry.tsx")).toEqual(CONTENT_KID_DOORS);
   });
 
   it("NEGATIVE CONTROL: a door added to the Sidebar is caught", () => {

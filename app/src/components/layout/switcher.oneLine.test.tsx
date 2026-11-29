@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ChildIdentity } from "./TopbarKidSwitcher";
+import { ChildIdentity } from "./AccountMenu";
 import { translate } from "../../lib/i18n";
 import type { ChildProfile } from "../../types";
 
@@ -16,7 +16,7 @@ import type { ChildProfile } from "../../types";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DYLAN = { id: "c1", name: "Dylan", birthDate: "2023-08-01", ageMonths: 38, age: 3 } as unknown as ChildProfile;
 
-describe("TopbarKidSwitcher — name and age on ONE line", () => {
+describe("AccountMenu chip — name and age on ONE line", () => {
   for (const lang of ["en", "he"] as const) {
     it(`${lang}: one row (flex-direction: row), the name can shrink but never to zero, the age never wraps`, () => {
       const html = renderToStaticMarkup(<ChildIdentity child={DYLAN} t={(k, v) => translate(lang, k, v)} />);
@@ -32,7 +32,7 @@ describe("TopbarKidSwitcher — name and age on ONE line", () => {
     });
   }
   it("the identity slot grows; the closed trigger carries a 6 px Demo dot, never the text chip (c2 r1)", () => {
-    const src = readFileSync(path.join(here, "TopbarKidSwitcher.tsx"), "utf8");
+    const src = readFileSync(path.join(here, "AccountMenu.tsx"), "utf8");
     expect(src).toContain('<span data-identity-slot style={{ flex: "1 1 auto", minWidth: "4ch", overflow: "hidden", display: "flex" }}>');
     expect(src).toContain("{activeChild.demo === true && <DemoDot t={t} />}");
     expect(src).not.toContain("{activeChild.demo === true && <DemoChip t={t} />}");

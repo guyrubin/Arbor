@@ -51,11 +51,11 @@ describe("B-DESIGN-03 · chrome glass on the sticky top bar and the dock only", 
     expect(bar).not.toMatch(/fill=\{/);
   });
 
-  it("top-bar icons: the switcher chevron, the search glyph, the safety ring and the Kid Mode door are chrome icons", () => {
-    expect(code(read("components/layout/TopbarKidSwitcher.tsx"))).toMatch(/name="expand_more"\s+size=\{16\}\s+chrome/);
+  // B-SHELL-35: the Kid Mode door left the top bar; the identity chip is the avatar menu's.
+  it("top-bar icons: the identity chip's chevron, the search glyph and the safety ring are chrome icons", () => {
+    expect(code(read("components/layout/AccountMenu.tsx"))).toMatch(/name="expand_more"\s+size=\{16\}\s+chrome/);
     expect(code(read("components/search/TopbarSearch.tsx"))).toMatch(/name="search"\s+size=\{18\}\s+chrome\s+active=\{open\}/);
     expect(code(read("components/layout/SafetyRing.tsx"))).toContain('<Icon name="support" size={20} chrome active={on} />');
-    const kid = code(read("components/layout/KidModeButton.tsx"));
-    expect(kid.match(/<Icon name="sports_esports" size=\{1[68]\} chrome \/>/g)).toHaveLength(2);
+    expect(code(read("components/layout/Topbar.tsx"))).not.toContain("sports_esports");
   });
 });
