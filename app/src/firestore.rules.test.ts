@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 
 const describeRules = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
 
@@ -68,6 +68,71 @@ describeRules("Firestore security rules", () => {
   it("the family-scoped child tree: a family member may, a non-member may not", async () => {
     await assertSucceeds(setDoc(doc(testEnv.authenticatedContext("u1").firestore(), "children/c1/familyPlanDates/d2"), { id: "d2" }));
     await assertFails(getDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/familyPlanDates/d2")));
+  });
+
+  /* ── B-PLAY-20: learnReads — card id + read time, nothing else ───────── */
+
+  const READ = { id: "serve-and-return", cardId: "serve-and-return", readAt: "2026-11-28T09:30:00.000Z" };
+
+  it("lets the owner write, read and delete their child's Learn read in shape", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const ref = doc(db, "users/u1/children/c1/learnReads/serve-and-return");
+    await assertSucceeds(setDoc(ref, READ));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref, { ...READ, readAt: "2026-11-28T10:00:00.000Z" }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it("refuses a Learn read with any extra field (no free text, no reflection, no pulse)", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const ref = doc(db, "users/u1/children/c1/learnReads/serve-and-return");
+    await assertFails(setDoc(ref, { ...READ, reflection: "synthetic private note" }));
+    await assertFails(setDoc(ref, { ...READ, helpful: 1 }));
+    await assertFails(setDoc(ref, { ...READ, kind: "card" }));
+  });
+
+  it("refuses a Learn read with a missing field, a wrong type, an id mismatch or a bad shape", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const ref = doc(db, "users/u1/children/c1/learnReads/serve-and-return");
+    await assertFails(setDoc(ref, { id: READ.id, cardId: READ.cardId }));
+    await assertFails(setDoc(ref, { ...READ, readAt: 1764322200000 }));
+    await assertFails(setDoc(ref, { ...READ, readAt: "yesterday" }));
+    await assertFails(setDoc(ref, { ...READ, cardId: "another-card" }));
+    await assertFails(setDoc(ref, { ...READ, id: "another-card" }));
+    const long = "a".repeat(65);
+    await assertFails(setDoc(doc(db, `users/u1/children/c1/learnReads/${long}`), { id: long, cardId: long, readAt: READ.readAt }));
+    await assertFails(setDoc(doc(db, "users/u1/children/c1/learnReads/Not_A_Card"), { id: "Not_A_Card", cardId: "Not_A_Card", readAt: READ.readAt }));
+    await assertFails(setDoc(doc(db, "users/u1/children/c1/learnReads/serve-and-return/deeper/x"), { note: "x" }));
+  });
+
+  it("DENIES another account reading or writing the owner's Learn reads", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/u1/children/c1/learnReads/serve-and-return"), READ);
+    });
+    const db = testEnv.authenticatedContext("u2").firestore();
+    const ref = doc(db, "users/u1/children/c1/learnReads/serve-and-return");
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, READ));
+    await assertFails(deleteDoc(ref));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), "users/u1/children/c1/learnReads/serve-and-return")));
+  });
+
+  it("the owner's other per-child collections and account documents keep their open owner rule", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    await assertSucceeds(setDoc(doc(db, "users/u1/children/c1"), { id: "c1", name: "Synthetic" }));
+    await assertSucceeds(setDoc(doc(db, "users/u1/children/c1/savedLearn/serve-and-return"), { id: "serve-and-return", savedAt: READ.readAt, any: "shape" }));
+    await assertSucceeds(setDoc(doc(db, "users/u1/familyWay/current"), { charter: [] }));
+    await assertSucceeds(setDoc(doc(db, "users/u1"), { displayName: "Synthetic" }));
+    await assertFails(setDoc(doc(testEnv.authenticatedContext("u2").firestore(), "users/u1/familyWay/current"), { charter: [] }));
+  });
+
+  it("the family-scoped child tree: members write learnReads only in shape; non-members never", async () => {
+    const member = testEnv.authenticatedContext("u1").firestore();
+    await assertSucceeds(setDoc(doc(member, "children/c1/learnReads/serve-and-return"), READ));
+    await assertSucceeds(getDoc(doc(member, "children/c1/learnReads/serve-and-return")));
+    await assertFails(setDoc(doc(member, "children/c1/learnReads/serve-and-return"), { ...READ, note: "free text" }));
+    await assertFails(getDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/learnReads/serve-and-return")));
+    await assertFails(setDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/learnReads/serve-and-return"), READ));
   });
 
   /* ── N1-05: the cohort read lane's own collections ───────────────────── */

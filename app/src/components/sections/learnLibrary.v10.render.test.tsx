@@ -37,6 +37,8 @@ vi.mock("../../context/ArborContext", () => ({
     acceptTodayAction: async () => {},
     actionLoop: [],
     activeFamilyTopic: null,
+    learnReadIds: [],
+    markLearnRead: () => {},
   }),
 }));
 vi.mock("../../context/LanguageContext", () => ({

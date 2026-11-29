@@ -57,6 +57,10 @@ const getStore = (): ReadStateStore | null => {
   }
 };
 
+const safeLocal = (): Storage | null => {
+  try { return localStorage; } catch { return null; }
+};
+
 /**
  * The card ids this parent has opened for this child, most recent first.
  * Returns `[]` for every failure mode — that is the unmarked library.
@@ -112,6 +116,23 @@ export function markLearnCardRead(
     }
   }
   return next;
+}
+
+/**
+ * B-PLAY-20: drop this child's device ledger once every id in it has been
+ * written to the synced `learnReads` collection (learn/useLearnReads.ts). A
+ * failed remove leaves it; the next lift finds nothing new to write.
+ */
+export function clearLearnReadLedger(
+  childId: string,
+  store: Pick<Storage, "removeItem"> | null = typeof localStorage === "undefined" ? null : safeLocal(),
+): void {
+  if (!childId || !store) return;
+  try {
+    store.removeItem(learnReadKey(childId));
+  } catch {
+    /* blocked storage — the lift is idempotent */
+  }
 }
 
 /** True when this card is one the parent has already opened. */

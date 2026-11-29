@@ -31,7 +31,7 @@ import { track } from "../../lib/analytics";
 import { concernsForBehaviors } from "../../content/selectCards";
 import { recentBehaviorTypes } from "../../content/hardMomentSurface";
 import { readLearnFeedback, setLearnFeedback, type LearnFeedback } from "../../learn/learnFeedback";
-import { learnReadCount, markLearnCardRead, readLearnReadIds } from "../../learn/learnReadState";
+import { learnReadCount } from "../../learn/learnReadState";
 import {
   LEARN_CATEGORIES,
   concernsContributed,
@@ -92,6 +92,8 @@ export default function LearnLibrary() {
     acceptTodayAction,
     actionLoop,
     activeFamilyTopic,
+    learnReadIds,
+    markLearnRead,
   } = useArbor();
   const { t, uiLang, aiLang } = useLanguage();
   const composition = useComposition();
@@ -109,15 +111,13 @@ export default function LearnLibrary() {
   const [openCourseId, setOpenCourseId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<LearnFeedback>(() => readLearnFeedback());
 
-  // LC-21 — reads the parent has already opened, on this device, for THIS
-  // child (the shelf is child-scoped throughout: age window, ranking, saved).
-  // Storage that is unavailable or cleared yields [], which renders the same
-  // correct, unmarked library the surface shipped with.
-  const [readIds, setReadIds] = useState<string[]>(() => readLearnReadIds(childProfile.id));
-  useEffect(() => {
-    setReadIds(readLearnReadIds(childProfile.id));
-  }, [childProfile.id]);
-  const markRead = (cardId: string) => setReadIds(markLearnCardRead(childProfile.id, cardId));
+  // LC-21 — reads the parent has already opened for THIS child (the shelf is
+  // child-scoped throughout: age window, ranking, saved). B-PLAY-20: the
+  // registered `learnReads` collection, so a read on one signed-in device
+  // shows on the other; signed out it is the device's own copy. Nothing read
+  // yet renders the same correct, unmarked library the surface shipped with.
+  const readIds = learnReadIds;
+  const markRead = markLearnRead;
 
   // LL — deep-link seam: another surface asked for one read or one shelf.
   useEffect(() => {

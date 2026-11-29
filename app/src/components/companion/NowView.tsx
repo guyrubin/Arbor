@@ -12,7 +12,6 @@ import { programWeekLessonOn, weekLessonBrief } from "../../lib/programs/weekLes
 import WeekLessonCard from "./WeekLessonCard";
 import { programSharedObjectOn } from "../../lib/programs/sharedObject";
 import ProgramBookHandback from "../program/ProgramBookHandback";
-import { readLearnReadIds } from "../../learn/learnReadState";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { planString } from "../../lib/plans/planStrings";
 import { leadPlan, nightMomentText, recordNight, unrecordNight } from "../../lib/plans/planWeek";
@@ -132,7 +131,7 @@ const LIFECYCLE_NOTE: Partial<Record<string, string>> = {
 
 function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewProps) {
   const { childProfile, actionLoop, approvedMemoryItems, seedCoach, setActiveTab, openCaptureSheet,
-    saveTodayOutcome, saveTodayObservation, requestJournalFocus, pendingCaptureMode, consumeCaptureRequest, addMoment, requestLearnRead, pendingMemoryItems } = useArbor();
+    saveTodayOutcome, saveTodayObservation, requestJournalFocus, pendingCaptureMode, consumeCaptureRequest, addMoment, requestLearnRead, pendingMemoryItems, learnReadIds } = useArbor();
   const { t, uiLang } = useLanguage();
   const arborPause = useArborPause();
   const he = uiLang === "he";
@@ -162,7 +161,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // v4: the agenda row says where the family is in it ("Week 2 of 4"), counts only.
   const programWeeks = Array.isArray(program?.program.weeks) ? program.program.weeks.length : 0;
   // B-PROG-14: the week's one Learn read, until the parent opens it (their own read state, per child).
-  const weekLesson = useMemo(() => (program ? weekLessonDoor(program.content, readLearnReadIds(childProfile.id)) : null), [program, childProfile.id]);
+  const weekLesson = useMemo(() => (program ? weekLessonDoor(program.content, learnReadIds) : null), [program, learnReadIds]);
   // The four-line face is dark until B-GA-02. A week with no Learn read still shows it; a read week hides once the parent opens the read.
   const namedLesson = program ? programWeekLesson(program.content) : null;
   const lessonFace = program && programWeekLessonOn() ? weekLessonBrief(program.program.id, program.content) : null;

@@ -33,6 +33,7 @@ import { useFamilyWaySync } from "../hooks/useFamilyWaySync";
 import { chooseFamilyLens } from "../lib/familyWay";
 import { api, ApiError, authHeaders, EscalationRequiredError, getAiLanguage, PaywallError, streamCouncil } from "../lib/api";
 import { isArborPaused } from "../lib/pauseArbor";
+import { useLearnReads } from "../learn/useLearnReads";
 import { useChildCollection, type ChildWriteOptions } from "../hooks/useChildCollection";
 import { useFamilyTopics } from "../hooks/useFamilyTopics";
 import type { ExplainAnswer } from "../lib/explainAnswer";
@@ -431,6 +432,10 @@ function useArborState() {
     max: 60,
   });
 
+  // B-PLAY-20: what the parent opened in Learn — the registered `learnReads`
+  // child collection (card id + read time only), lifted once from the old
+  // device ledger. One reader for the Library and Now.
+  const { readIds: learnReadIds, markRead: markLearnRead } = useLearnReads(childProfile.id);
   const savedLearnIds = useMemo(() => savedLearnCol.items.map((s) => s.id), [savedLearnCol.items]);
   const toggleSavedLearn = (cardId: string) => {
     if (savedLearnCol.items.some((s) => s.id === cardId)) {
@@ -2075,6 +2080,8 @@ function useArborState() {
     seedCoach,
     savedLearnIds,
     toggleSavedLearn,
+    learnReadIds,
+    markLearnRead,
     pendingLearnRequest,
     requestLearnRead,
     consumeLearnRequest,

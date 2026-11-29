@@ -160,7 +160,9 @@ describe("B-PLAY-21 · where it lives: export holds both, account deletion remov
 
   it("the owner alone reads and writes it (firestore.rules users/{uid}/**)", () => {
     const rules = readFileSync(path.join(REPO, "firestore.rules"), "utf8");
-    expect(rules).toMatch(/match \/users\/\{userId\} \{[\s\S]*?match \/\{document=\*\*\} \{\s*allow read, write: if signedIn\(\) && request\.auth\.uid == userId;/);
+    // B-PLAY-20: the account tree outside children/ is one owner-only match.
+    expect(rules).toMatch(/function isOwner\(userId\) \{\s*return signedIn\(\) && request\.auth\.uid == userId;/);
+    expect(rules).toMatch(/match \/users\/\{userId\} \{[\s\S]*?match \/\{top\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && top != 'children';/);
   });
 
   it("every child's data export carries both fields", () => {

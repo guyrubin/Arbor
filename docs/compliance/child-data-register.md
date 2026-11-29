@@ -31,6 +31,7 @@ This file has one line for every place Arbor keeps data about one child. Export 
 | `firestore:playLogs` | Play activities done and the parent's notes | |
 | `firestore:actionLoops` | Today actions the parent accepted and the reported outcomes | |
 | `firestore:savedLearn` | Library bookmarks (card id, saved time) | |
+| `firestore:learnReads` | The Learn cards the parent opened: card id and the time of the latest open, one document per card. Purpose: show the same read as read on the parent's other signed-in device. Never free text, the helpfulness pulse, course progress or the parent's course reflections (those stay on the device) | B-PLAY-20 (Guy §7, delegated 28 Nov). Lawful basis and retention as every line: kept with the child record, erased with the child or the account. Rules hold each document to exactly `{id, cardId, readAt}`. The old device ledger `arbor.learn.read.<childId>` is lifted into it once and then removed. Export and erase |
 | `firestore:screenings` | Screening answers per age band | Parent answers; never a verdict |
 | `firestore:devScoreSnapshots` | Legacy weekly snapshots | No writer since B-GROWTH-06; kept for export and erase |
 | `firestore:routines` | Routines and their completion | |

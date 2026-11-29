@@ -45,6 +45,10 @@ export const CHILD_SUBCOLLECTIONS = [
   // Learn Library bookmarks (card id + savedAt only) — still per-child data,
   // so it rides the same export/erasure sweep.
   "savedLearn",
+  // B-PLAY-20 (Guy §7, 28 Nov): the Learn cards the parent opened — card id
+  // and the time of the latest open only (learn/learnReads.ts), so the read
+  // shows on the parent's other device. Export + erase.
+  "learnReads",
   "screenings",
   "devScoreSnapshots",
   "routines",

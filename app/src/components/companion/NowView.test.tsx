@@ -29,7 +29,7 @@ const state = vi.hoisted(() => ({
   buttons: [] as { children?: React.ReactNode; onClick?: () => void; className?: string; "data-answer"?: string; "data-testid"?: string; "data-primary-move"?: string }[],
 }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
-  ...state, playLogs: [], milestones: [], pendingCaptureMode: null, consumeCaptureRequest: vi.fn(),
+  ...state, learnReadIds: state.readIds, playLogs: [], milestones: [], pendingCaptureMode: null, consumeCaptureRequest: vi.fn(),
   milestonesLoaded: true, milestonesConfirmed: true,
   activeTodayAction: null, setMilestoneObservation: vi.fn(), restoreMilestone: vi.fn(), removeTodayAction: vi.fn(), addMoment: vi.fn(async () => null),
 }) }));
@@ -55,7 +55,6 @@ vi.mock("./NowGuideReader", () => ({ default: (props: unknown) => { state.reader
 vi.mock("../../lib/programs/enrolment", () => ({ activeProgramWeek: () => state.program, chooserProgram: () => null, dayKey: (d: Date) => d.toISOString().slice(0, 10) }));
 vi.mock("../../lib/timeOfDay", () => ({ bedtimeDoorOpen: () => state.evening }));
 // B-PROG-14: the parent's Learn read state (per child) decides whether the week's door shows.
-vi.mock("../../learn/learnReadState", () => ({ readLearnReadIds: () => state.readIds }));
 vi.mock("../../lib/programs/measures", () => ({ programWeekDays: () => ({ from: "2026-10-05", to: "2026-10-11" }) }));
 // A known-age child whose catalogue has nothing for today: the fallbacks lead.
 vi.mock("../../lib/practice/choosePractice", async (original) => {
