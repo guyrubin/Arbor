@@ -83,4 +83,4 @@ Kids Studio wears the v30 kit register (Horizon Valley: a white and glass garden
 
 ## RTL
 
-`html[lang="he"]` swaps the display face (the body stack is shared) and mirrors the shell; card roots set `dir`, content text `dir="auto"`; use logical properties (ms-/ps-/text-start); directional icons `rtl:-scale-x-100`. The icon class `.msr` sets `direction: ltr`: a glyph positioned with `inset-inline-*` (the shelf-page bleed glyph) needs `direction: inherit`.
+`html[lang="he"]` swaps the display face (the body stack is shared), mirrors the shell and sets no `text-transform` anywhere in the app (Hebrew has no case; an upper-case kicker would only shout a Latin name; one rule in `index.css`); card roots set `dir`, content text `dir="auto"`; use logical properties (ms-/ps-/text-start); directional icons `rtl:-scale-x-100`. The icon class `.msr` sets `direction: ltr`: a glyph positioned with `inset-inline-*` (the shelf-page bleed glyph) needs `direction: inherit`.

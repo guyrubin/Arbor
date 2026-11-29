@@ -573,6 +573,10 @@ html[lang="he"] .arbor-app :is(.arbor-type-hero, .arbor-type-title) { letter-spa
 @media (min-width: 640px) { .t-tile-name { font-size: var(--t-md); } }
 html[lang="he"] .arbor-app .arbor-type-say { font-size-adjust: none; }
 html[lang="he"] .arbor-app .arbor-type-kicker { letter-spacing: 0; text-transform: none; }
+/* B-DESIGN-05 (28 Nov): Hebrew has no case, and DESIGN.md says "HE … no uppercase". The v10
+   design system's kickers, tags and day heads set text-transform: uppercase, which in Hebrew
+   only shouts the Latin child name ("הערב, דבר אחד עם DYLAN"). One rule for every HE surface. */
+html[lang="he"] .arbor-app, html[lang="he"] .arbor-app * { text-transform: none !important; }
 /* The one warm accent per screen: the family's words, editorial face, 2 px ink rule. */
 .arbor-app .arbor-accent-rule { padding-inline-start: 14px; border-inline-start: 2px solid var(--arbor-ink); }
 /* Numerals: times and counts align (tabular, lining) wherever numbers render. */
