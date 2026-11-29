@@ -1,6 +1,6 @@
 {
-  "generatedFrom": "weight-p1",
-  "generatedAt": "2026-10-06T02:03:00.545Z",
+  "generatedFrom": "weight-v3",
+  "generatedAt": "2026-11-29T00:35:08.284Z",
   "note": "B-INF-06 ratchet baseline: a later sweep may only be lighter. Lower by hand when a screen gets lighter; never raise.",
   "metrics": [
     "tappableAboveFold",
@@ -11,303 +11,428 @@
     "gradients",
     "screens"
   ],
+  "rebaseline": {
+    "date": "2026-11-29",
+    "item": "B-DESIGN-05 (G0/G1 review of the five V3 hubs)",
+    "from": "weight-p1 (6 Oct, pre-V3, 39 cells) -> weight-v3: rendered sweep at 667bcadd + the B-DESIGN-05 fixes, MODEL_PROVIDER=mock, demo seed 2026-11-16.1 applied 2026-11-29T00:1xZ, release matrix 375x812/1280x800 EN+HE, 12 routes (the 11 weight-p1 routes + masterclasses, For you), journal capture-open from the same run; sweep run 00:15-00:35Z (Now in its evening part of day)",
+    "fixedNotRaised": "Hebrew upper case (one app-wide rule, DESIGN.md RTL): 5 hard-cap failures gone; Now part-of-day badge gradient -> flat fill (overview gradients 13 -> 12); Together routine step pips (overlap/overflow, not a weight metric)",
+    "raisedWhy": {
+      "screens, tappable, tappableAboveFold, textSizes": "V3 hubs are consolidated places (Now, My child, Together) and door homes (Care, For you) that hold what several pre-V3 routes held; page length and control count are the V3 design, not a regression. Hard caps stay; where the V3 measure breaks one it is a todo naming the number.",
+      "uppercase (EN only)": "DESIGN.md Typography (7 Oct, after B-INF-06) specifies the kicker as 12 px uppercase tracked in EN (HE no uppercase); the v10.1 design system (src/design/ds.css) ports it to kickers, tags, day heads and dates. The 0-uppercase hard cap is NOT loosened: it stays a todo until Guy rules between DESIGN.md and B-INF-06 (residue).",
+      "gradients": "V3 draws with repeating-linear-gradient (the pencil dash = Arbor suggests, hatched future days, the legend line) and the Living Forms orbs; the decorative colour gradient found (Now badge) was fixed. The 0-gradient hard cap stays a todo."
+    },
+    "clock": "Weights on overview and weekly depend on the time of day and the seed day (the sweep does not pin the base-cell clock): a sweep in another part of the day can read heavier. Re-sweep at the same hour or pin the clock before reading a red ratchet as a regression.",
+    "previous": {
+      "generatedFrom": "weight-p1",
+      "generatedAt": "2026-10-06T02:03:00.545Z",
+      "added": [
+        {
+          "rows": "B-INF-08 (29 Oct): development and practice at 375/1280 EN+HE, and journal capture-open (the capture sheet, weighed in its dialog)",
+          "from": "rendered sweep on claude/consolidation-2026-10-28 at 44a5a5bc (demo seed applied 2026-10-29T05:10Z, sweep 05:10-05:17Z, release matrix); re-measured in round 2 because the 1d763e2 rows depended on the seed day and clock (development@1280 read tappable 15, screens 1.7 on main)"
+        }
+      ]
+    },
+    "changedFromWeightP1": {
+      "behaviors|1280x800|en": {
+        "tappableAboveFold": "20→16",
+        "tappable": "40→25",
+        "textSizes": "11→12",
+        "under12": "39→0",
+        "gradients": "8→4",
+        "screens": "2.2→1.9"
+      },
+      "behaviors|375x812|en": {
+        "tappableAboveFold": "14→15",
+        "tappable": "44→25",
+        "textSizes": "11→10",
+        "under12": "42→0",
+        "uppercase": "2→3",
+        "gradients": "8→4",
+        "screens": "2.9→2.8"
+      },
+      "behaviors|375x812|he": {
+        "tappableAboveFold": "14→15",
+        "tappable": "44→25",
+        "textSizes": "11→10",
+        "under12": "42→0",
+        "uppercase": "2→0",
+        "gradients": "8→4",
+        "screens": "2.8→2.7"
+      },
+      "consult|1280x800|en": {
+        "tappableAboveFold": "14→19",
+        "tappable": "41→56",
+        "textSizes": "6→10",
+        "uppercase": "22→3",
+        "gradients": "2→5"
+      },
+      "consult|375x812|en": {
+        "tappableAboveFold": "16→14",
+        "tappable": "46→50",
+        "textSizes": "8→9",
+        "under12": "3→0",
+        "uppercase": "22→2",
+        "gradients": "2→5",
+        "screens": "5.8→4.6"
+      },
+      "consult|375x812|he": {
+        "tappableAboveFold": "16→14",
+        "tappable": "46→51",
+        "textSizes": "8→9",
+        "under12": "3→0",
+        "uppercase": "22→0",
+        "gradients": "2→5",
+        "screens": "5.6→4.5"
+      },
+      "development|1280x800|en": {
+        "tappableAboveFold": "8→19",
+        "tappable": "15→47",
+        "textSizes": "8→11",
+        "uppercase": "3→10",
+        "gradients": "0→6",
+        "screens": "1.7→2.8"
+      },
+      "development|1280x800|he": {
+        "tappableAboveFold": "9→19",
+        "tappable": "15→47",
+        "textSizes": "7→11",
+        "uppercase": "3→0",
+        "gradients": "0→6",
+        "screens": "1.7→2.6"
+      },
+      "development|375x812|en": {
+        "tappableAboveFold": "12→19",
+        "tappable": "14→47",
+        "textSizes": "6→9",
+        "uppercase": "1→10",
+        "gradients": "0→5",
+        "screens": "1.6→4.1"
+      },
+      "development|375x812|he": {
+        "tappableAboveFold": "12→19",
+        "tappable": "14→47",
+        "textSizes": "5→9",
+        "uppercase": "1→0",
+        "gradients": "0→5",
+        "screens": "1.5→3.8"
+      },
+      "journal|1280x800|en": {
+        "tappableAboveFold": "18→15",
+        "tappable": "46→20",
+        "gradients": "24→0",
+        "screens": "5.1→1.2"
+      },
+      "journal|375x812|en": {
+        "tappableAboveFold": "19→13",
+        "tappable": "50→20",
+        "textSizes": "8→5",
+        "under12": "3→0",
+        "gradients": "24→0",
+        "screens": "6→1.6"
+      },
+      "journal|375x812|he": {
+        "tappableAboveFold": "19→13",
+        "tappable": "50→20",
+        "textSizes": "8→5",
+        "under12": "3→0",
+        "gradients": "24→0",
+        "screens": "5.9→1.5"
+      },
+      "milestones|1280x800|en": {
+        "tappableAboveFold": "15→25",
+        "tappable": "15→41",
+        "textSizes": "8→10",
+        "under12": "6→0",
+        "uppercase": "0→6",
+        "gradients": "1→4",
+        "screens": "1→2.4"
+      },
+      "milestones|375x812|en": {
+        "tappableAboveFold": "12→22",
+        "tappable": "19→41",
+        "textSizes": "9→10",
+        "under12": "9→0",
+        "uppercase": "0→6",
+        "gradients": "1→3",
+        "screens": "2→4.4"
+      },
+      "milestones|375x812|he": {
+        "tappableAboveFold": "12→22",
+        "tappable": "19→41",
+        "under12": "9→0",
+        "gradients": "1→3",
+        "screens": "1.9→4"
+      },
+      "overview|1280x800|en": {
+        "tappableAboveFold": "12→23",
+        "tappable": "12→38",
+        "textSizes": "7→11",
+        "under12": "1→0",
+        "uppercase": "0→28",
+        "gradients": "1→12",
+        "screens": "0.9→2.6"
+      },
+      "overview|375x812|en": {
+        "tappableAboveFold": "14→13",
+        "tappable": "14→38",
+        "textSizes": "9→11",
+        "under12": "8→0",
+        "uppercase": "0→28",
+        "gradients": "1→12",
+        "screens": "1→3.9"
+      },
+      "overview|375x812|he": {
+        "tappableAboveFold": "14→13",
+        "tappable": "14→38",
+        "textSizes": "9→11",
+        "under12": "8→0",
+        "gradients": "1→12",
+        "screens": "1→3.8"
+      },
+      "practice|1280x800|en": {
+        "tappableAboveFold": "14→12",
+        "tappable": "22→26",
+        "textSizes": "5→10",
+        "uppercase": "0→4",
+        "screens": "1.3→1.9"
+      },
+      "practice|1280x800|he": {
+        "tappableAboveFold": "20→12",
+        "tappable": "22→26",
+        "textSizes": "5→10",
+        "screens": "1.3→1.8"
+      },
+      "practice|375x812|en": {
+        "tappableAboveFold": "7→12",
+        "tappable": "19→26",
+        "textSizes": "5→10",
+        "uppercase": "0→4",
+        "gradients": "1→2",
+        "screens": "2→3"
+      },
+      "practice|375x812|he": {
+        "tappableAboveFold": "7→12",
+        "tappable": "19→26",
+        "textSizes": "5→10",
+        "gradients": "1→2",
+        "screens": "2→2.9"
+      },
+      "profile|1280x800|en": {
+        "tappableAboveFold": "7→17",
+        "tappable": "9→38",
+        "textSizes": "9→10",
+        "uppercase": "0→5",
+        "gradients": "1→4",
+        "screens": "1.6→2.2"
+      },
+      "profile|375x812|en": {
+        "tappableAboveFold": "10→17",
+        "tappable": "13→37",
+        "textSizes": "11→9",
+        "under12": "3→0",
+        "uppercase": "0→4",
+        "gradients": "1→4",
+        "screens": "2.2→3.4"
+      },
+      "profile|375x812|he": {
+        "tappableAboveFold": "10→17",
+        "tappable": "13→37",
+        "textSizes": "11→9",
+        "under12": "3→0",
+        "gradients": "1→4",
+        "screens": "2.2→3.3"
+      },
+      "safety|1280x800|en": {
+        "tappableAboveFold": "7→6",
+        "tappable": "7→6",
+        "textSizes": "6→7",
+        "gradients": "1→0"
+      },
+      "safety|375x812|en": {
+        "tappableAboveFold": "11→6",
+        "tappable": "11→6",
+        "textSizes": "7→6",
+        "under12": "2→0",
+        "gradients": "1→0"
+      },
+      "safety|375x812|he": {
+        "tappableAboveFold": "11→6",
+        "tappable": "11→6",
+        "under12": "2→0",
+        "gradients": "1→0",
+        "screens": "1→0.9"
+      },
+      "screening|1280x800|en": {
+        "tappableAboveFold": "6→8",
+        "tappable": "6→8",
+        "under12": "1→0",
+        "uppercase": "0→1",
+        "gradients": "1→3",
+        "screens": "0.9→1.1"
+      },
+      "screening|375x812|en": {
+        "tappableAboveFold": "10→7",
+        "tappable": "10→8",
+        "textSizes": "8→6",
+        "under12": "4→0",
+        "uppercase": "0→1",
+        "gradients": "1→3",
+        "screens": "1.5→1.9"
+      },
+      "screening|375x812|he": {
+        "tappableAboveFold": "10→7",
+        "tappable": "10→8",
+        "textSizes": "8→6",
+        "under12": "4→0",
+        "gradients": "1→3",
+        "screens": "1.4→1.7"
+      },
+      "weekly|1280x800|en": {
+        "tappableAboveFold": "8→13",
+        "tappable": "11→20",
+        "textSizes": "4→11",
+        "under12": "3→0",
+        "uppercase": "2→26",
+        "gradients": "1→12",
+        "screens": "1.3→2.5"
+      },
+      "weekly|375x812|en": {
+        "tappableAboveFold": "10→12",
+        "tappable": "13→20",
+        "textSizes": "5→9",
+        "under12": "6→0",
+        "uppercase": "2→26",
+        "gradients": "1→11",
+        "screens": "1.5→2.9"
+      },
+      "weekly|375x812|he": {
+        "tappableAboveFold": "10→12",
+        "tappable": "13→20",
+        "textSizes": "5→9",
+        "under12": "6→0",
+        "uppercase": "2→0",
+        "gradients": "1→11",
+        "screens": "1.5→2.8"
+      }
+    }
+  },
   "cells": {
     "behaviors|1280x800|en": {
-      "tappableAboveFold": 20,
-      "tappable": 40,
-      "textSizes": 11,
-      "under12": 39,
-      "uppercase": 2,
-      "gradients": 8,
-      "screens": 2.2
-    },
-    "behaviors|375x812|en": {
-      "tappableAboveFold": 14,
-      "tappable": 44,
-      "textSizes": 11,
-      "under12": 42,
-      "uppercase": 2,
-      "gradients": 8,
-      "screens": 2.9
-    },
-    "behaviors|375x812|he": {
-      "tappableAboveFold": 14,
-      "tappable": 44,
-      "textSizes": 11,
-      "under12": 42,
-      "uppercase": 2,
-      "gradients": 8,
-      "screens": 2.8
-    },
-    "consult|1280x800|en": {
-      "tappableAboveFold": 14,
-      "tappable": 41,
-      "textSizes": 6,
-      "under12": 0,
-      "uppercase": 22,
-      "gradients": 2,
-      "screens": 3.9
-    },
-    "consult|375x812|en": {
       "tappableAboveFold": 16,
-      "tappable": 46,
-      "textSizes": 8,
-      "under12": 3,
-      "uppercase": 22,
-      "gradients": 2,
-      "screens": 5.8
-    },
-    "consult|375x812|he": {
-      "tappableAboveFold": 16,
-      "tappable": 46,
-      "textSizes": 8,
-      "under12": 3,
-      "uppercase": 22,
-      "gradients": 2,
-      "screens": 5.6
-    },
-    "journal|1280x800|en": {
-      "tappableAboveFold": 18,
-      "tappable": 46,
-      "textSizes": 6,
+      "tappable": 25,
+      "textSizes": 12,
       "under12": 0,
-      "uppercase": 0,
-      "gradients": 24,
-      "screens": 5.1
-    },
-    "journal|375x812|en": {
-      "tappableAboveFold": 19,
-      "tappable": 50,
-      "textSizes": 8,
-      "under12": 3,
-      "uppercase": 0,
-      "gradients": 24,
-      "screens": 6
-    },
-    "journal|375x812|he": {
-      "tappableAboveFold": 19,
-      "tappable": 50,
-      "textSizes": 8,
-      "under12": 3,
-      "uppercase": 0,
-      "gradients": 24,
-      "screens": 5.9
-    },
-    "milestones|1280x800|en": {
-      "tappableAboveFold": 15,
-      "tappable": 15,
-      "textSizes": 8,
-      "under12": 6,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 1
-    },
-    "milestones|375x812|en": {
-      "tappableAboveFold": 12,
-      "tappable": 19,
-      "textSizes": 9,
-      "under12": 9,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 2
-    },
-    "milestones|375x812|he": {
-      "tappableAboveFold": 12,
-      "tappable": 19,
-      "textSizes": 9,
-      "under12": 9,
-      "uppercase": 0,
-      "gradients": 1,
+      "uppercase": 2,
+      "gradients": 4,
       "screens": 1.9
     },
-    "overview|1280x800|en": {
-      "tappableAboveFold": 12,
-      "tappable": 12,
-      "textSizes": 7,
-      "under12": 1,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 0.9
-    },
-    "overview|375x812|en": {
-      "tappableAboveFold": 14,
-      "tappable": 14,
-      "textSizes": 9,
-      "under12": 8,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 1
-    },
-    "overview|375x812|he": {
-      "tappableAboveFold": 14,
-      "tappable": 14,
-      "textSizes": 9,
-      "under12": 8,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 1
-    },
-    "profile|1280x800|en": {
-      "tappableAboveFold": 7,
-      "tappable": 9,
-      "textSizes": 9,
-      "under12": 0,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 1.6
-    },
-    "profile|375x812|en": {
-      "tappableAboveFold": 10,
-      "tappable": 13,
-      "textSizes": 11,
-      "under12": 3,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 2.2
-    },
-    "profile|375x812|he": {
-      "tappableAboveFold": 10,
-      "tappable": 13,
-      "textSizes": 11,
-      "under12": 3,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 2.2
-    },
-    "safety|1280x800|en": {
-      "tappableAboveFold": 7,
-      "tappable": 7,
-      "textSizes": 6,
-      "under12": 0,
-      "uppercase": 1,
-      "gradients": 1,
-      "screens": 0.9
-    },
-    "safety|375x812|en": {
-      "tappableAboveFold": 11,
-      "tappable": 11,
-      "textSizes": 7,
-      "under12": 2,
-      "uppercase": 1,
-      "gradients": 1,
-      "screens": 1.1
-    },
-    "safety|375x812|he": {
-      "tappableAboveFold": 11,
-      "tappable": 11,
-      "textSizes": 7,
-      "under12": 2,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 1
-    },
-    "screening|1280x800|en": {
-      "tappableAboveFold": 6,
-      "tappable": 6,
-      "textSizes": 6,
-      "under12": 1,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 0.9
-    },
-    "screening|375x812|en": {
-      "tappableAboveFold": 10,
-      "tappable": 10,
-      "textSizes": 8,
-      "under12": 4,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 1.5
-    },
-    "screening|375x812|he": {
-      "tappableAboveFold": 10,
-      "tappable": 10,
-      "textSizes": 8,
-      "under12": 4,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 1.4
-    },
-    "weekly|1280x800|en": {
-      "tappableAboveFold": 8,
-      "tappable": 11,
-      "textSizes": 4,
-      "under12": 3,
-      "uppercase": 2,
-      "gradients": 1,
-      "screens": 1.3
-    },
-    "weekly|375x812|en": {
-      "tappableAboveFold": 10,
-      "tappable": 13,
-      "textSizes": 5,
-      "under12": 6,
-      "uppercase": 2,
-      "gradients": 1,
-      "screens": 1.5
-    },
-    "weekly|375x812|he": {
-      "tappableAboveFold": 10,
-      "tappable": 13,
-      "textSizes": 5,
-      "under12": 6,
-      "uppercase": 2,
-      "gradients": 1,
-      "screens": 1.5
-    },
-    "journal|375x812|en|capture-open": {
+    "behaviors|1280x800|he": {
       "tappableAboveFold": 16,
-      "tappable": 22,
-      "textSizes": 3,
+      "tappable": 25,
+      "textSizes": 12,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 0,
-      "screens": 1.5
+      "gradients": 4,
+      "screens": 1.8
+    },
+    "behaviors|375x812|en": {
+      "tappableAboveFold": 15,
+      "tappable": 25,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 3,
+      "gradients": 4,
+      "screens": 2.8
+    },
+    "behaviors|375x812|he": {
+      "tappableAboveFold": 15,
+      "tappable": 25,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 4,
+      "screens": 2.7
+    },
+    "consult|1280x800|en": {
+      "tappableAboveFold": 19,
+      "tappable": 56,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 3,
+      "gradients": 5,
+      "screens": 3.9
+    },
+    "consult|1280x800|he": {
+      "tappableAboveFold": 21,
+      "tappable": 57,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 5,
+      "screens": 3.5
+    },
+    "consult|375x812|en": {
+      "tappableAboveFold": 14,
+      "tappable": 50,
+      "textSizes": 9,
+      "under12": 0,
+      "uppercase": 2,
+      "gradients": 5,
+      "screens": 4.6
+    },
+    "consult|375x812|he": {
+      "tappableAboveFold": 14,
+      "tappable": 51,
+      "textSizes": 9,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 5,
+      "screens": 4.5
+    },
+    "development|1280x800|en": {
+      "tappableAboveFold": 19,
+      "tappable": 47,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 10,
+      "gradients": 6,
+      "screens": 2.8
+    },
+    "development|1280x800|he": {
+      "tappableAboveFold": 19,
+      "tappable": 47,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 6,
+      "screens": 2.6
     },
     "development|375x812|en": {
-      "tappableAboveFold": 12,
-      "tappable": 14,
-      "textSizes": 6,
+      "tappableAboveFold": 19,
+      "tappable": 47,
+      "textSizes": 9,
       "under12": 0,
-      "uppercase": 1,
-      "gradients": 0,
-      "screens": 1.6
+      "uppercase": 10,
+      "gradients": 5,
+      "screens": 4.1
     },
-    "practice|375x812|en": {
-      "tappableAboveFold": 7,
-      "tappable": 19,
-      "textSizes": 5,
+    "development|375x812|he": {
+      "tappableAboveFold": 19,
+      "tappable": 47,
+      "textSizes": 9,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 1,
-      "screens": 2
+      "gradients": 5,
+      "screens": 3.8
     },
-    "journal|375x812|he|capture-open": {
-      "tappableAboveFold": 20,
-      "tappable": 22,
-      "textSizes": 3,
+    "journal|1280x800|en": {
+      "tappableAboveFold": 15,
+      "tappable": 20,
+      "textSizes": 6,
       "under12": 0,
       "uppercase": 0,
       "gradients": 0,
       "screens": 1.2
-    },
-    "development|375x812|he": {
-      "tappableAboveFold": 12,
-      "tappable": 14,
-      "textSizes": 5,
-      "under12": 0,
-      "uppercase": 1,
-      "gradients": 0,
-      "screens": 1.5
-    },
-    "practice|375x812|he": {
-      "tappableAboveFold": 7,
-      "tappable": 19,
-      "textSizes": 5,
-      "under12": 0,
-      "uppercase": 0,
-      "gradients": 1,
-      "screens": 2
     },
     "journal|1280x800|en|capture-open": {
       "tappableAboveFold": 21,
@@ -318,23 +443,14 @@
       "gradients": 0,
       "screens": 1.2
     },
-    "development|1280x800|en": {
-      "tappableAboveFold": 8,
-      "tappable": 15,
-      "textSizes": 8,
-      "under12": 0,
-      "uppercase": 3,
-      "gradients": 0,
-      "screens": 1.7
-    },
-    "practice|1280x800|en": {
-      "tappableAboveFold": 14,
-      "tappable": 22,
-      "textSizes": 5,
+    "journal|1280x800|he": {
+      "tappableAboveFold": 15,
+      "tappable": 20,
+      "textSizes": 6,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 2,
-      "screens": 1.3
+      "gradients": 0,
+      "screens": 1.2
     },
     "journal|1280x800|he|capture-open": {
       "tappableAboveFold": 21,
@@ -345,29 +461,329 @@
       "gradients": 0,
       "screens": 1.1
     },
-    "development|1280x800|he": {
-      "tappableAboveFold": 9,
-      "tappable": 15,
-      "textSizes": 7,
-      "under12": 0,
-      "uppercase": 3,
-      "gradients": 0,
-      "screens": 1.7
-    },
-    "practice|1280x800|he": {
-      "tappableAboveFold": 20,
-      "tappable": 22,
+    "journal|375x812|en": {
+      "tappableAboveFold": 13,
+      "tappable": 20,
       "textSizes": 5,
       "under12": 0,
       "uppercase": 0,
+      "gradients": 0,
+      "screens": 1.6
+    },
+    "journal|375x812|en|capture-open": {
+      "tappableAboveFold": 16,
+      "tappable": 22,
+      "textSizes": 3,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 0,
+      "screens": 1.5
+    },
+    "journal|375x812|he": {
+      "tappableAboveFold": 13,
+      "tappable": 20,
+      "textSizes": 5,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 0,
+      "screens": 1.5
+    },
+    "journal|375x812|he|capture-open": {
+      "tappableAboveFold": 20,
+      "tappable": 22,
+      "textSizes": 3,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 0,
+      "screens": 1.2
+    },
+    "masterclasses|1280x800|en": {
+      "tappableAboveFold": 19,
+      "tappable": 24,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 2,
+      "gradients": 5,
+      "screens": 1.8
+    },
+    "masterclasses|1280x800|he": {
+      "tappableAboveFold": 20,
+      "tappable": 24,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 5,
+      "screens": 1.7
+    },
+    "masterclasses|375x812|en": {
+      "tappableAboveFold": 11,
+      "tappable": 23,
+      "textSizes": 8,
+      "under12": 0,
+      "uppercase": 1,
+      "gradients": 5,
+      "screens": 2.5
+    },
+    "masterclasses|375x812|he": {
+      "tappableAboveFold": 11,
+      "tappable": 23,
+      "textSizes": 8,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 5,
+      "screens": 2.4
+    },
+    "milestones|1280x800|en": {
+      "tappableAboveFold": 25,
+      "tappable": 41,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 6,
+      "gradients": 4,
+      "screens": 2.4
+    },
+    "milestones|1280x800|he": {
+      "tappableAboveFold": 25,
+      "tappable": 41,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 4,
+      "screens": 2.3
+    },
+    "milestones|375x812|en": {
+      "tappableAboveFold": 22,
+      "tappable": 41,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 6,
+      "gradients": 3,
+      "screens": 4.4
+    },
+    "milestones|375x812|he": {
+      "tappableAboveFold": 22,
+      "tappable": 41,
+      "textSizes": 9,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 3,
+      "screens": 4
+    },
+    "overview|1280x800|en": {
+      "tappableAboveFold": 23,
+      "tappable": 38,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 28,
+      "gradients": 12,
+      "screens": 2.6
+    },
+    "overview|1280x800|he": {
+      "tappableAboveFold": 23,
+      "tappable": 38,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 12,
+      "screens": 2.6
+    },
+    "overview|375x812|en": {
+      "tappableAboveFold": 13,
+      "tappable": 38,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 28,
+      "gradients": 12,
+      "screens": 3.9
+    },
+    "overview|375x812|he": {
+      "tappableAboveFold": 13,
+      "tappable": 38,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 12,
+      "screens": 3.8
+    },
+    "practice|1280x800|en": {
+      "tappableAboveFold": 12,
+      "tappable": 26,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 4,
       "gradients": 2,
-      "screens": 1.3
+      "screens": 1.9
+    },
+    "practice|1280x800|he": {
+      "tappableAboveFold": 12,
+      "tappable": 26,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 2,
+      "screens": 1.8
+    },
+    "practice|375x812|en": {
+      "tappableAboveFold": 12,
+      "tappable": 26,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 4,
+      "gradients": 2,
+      "screens": 3
+    },
+    "practice|375x812|he": {
+      "tappableAboveFold": 12,
+      "tappable": 26,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 2,
+      "screens": 2.9
+    },
+    "profile|1280x800|en": {
+      "tappableAboveFold": 17,
+      "tappable": 38,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 5,
+      "gradients": 4,
+      "screens": 2.2
+    },
+    "profile|1280x800|he": {
+      "tappableAboveFold": 17,
+      "tappable": 38,
+      "textSizes": 10,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 4,
+      "screens": 2.2
+    },
+    "profile|375x812|en": {
+      "tappableAboveFold": 17,
+      "tappable": 37,
+      "textSizes": 9,
+      "under12": 0,
+      "uppercase": 4,
+      "gradients": 4,
+      "screens": 3.4
+    },
+    "profile|375x812|he": {
+      "tappableAboveFold": 17,
+      "tappable": 37,
+      "textSizes": 9,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 4,
+      "screens": 3.3
+    },
+    "safety|1280x800|en": {
+      "tappableAboveFold": 6,
+      "tappable": 6,
+      "textSizes": 7,
+      "under12": 0,
+      "uppercase": 1,
+      "gradients": 0,
+      "screens": 0.9
+    },
+    "safety|1280x800|he": {
+      "tappableAboveFold": 6,
+      "tappable": 6,
+      "textSizes": 7,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 0,
+      "screens": 0.9
+    },
+    "safety|375x812|en": {
+      "tappableAboveFold": 6,
+      "tappable": 6,
+      "textSizes": 6,
+      "under12": 0,
+      "uppercase": 1,
+      "gradients": 0,
+      "screens": 1.1
+    },
+    "safety|375x812|he": {
+      "tappableAboveFold": 6,
+      "tappable": 6,
+      "textSizes": 7,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 0,
+      "screens": 0.9
+    },
+    "screening|1280x800|en": {
+      "tappableAboveFold": 8,
+      "tappable": 8,
+      "textSizes": 6,
+      "under12": 0,
+      "uppercase": 1,
+      "gradients": 3,
+      "screens": 1.1
+    },
+    "screening|1280x800|he": {
+      "tappableAboveFold": 8,
+      "tappable": 8,
+      "textSizes": 6,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 3,
+      "screens": 1
+    },
+    "screening|375x812|en": {
+      "tappableAboveFold": 7,
+      "tappable": 8,
+      "textSizes": 6,
+      "under12": 0,
+      "uppercase": 1,
+      "gradients": 3,
+      "screens": 1.9
+    },
+    "screening|375x812|he": {
+      "tappableAboveFold": 7,
+      "tappable": 8,
+      "textSizes": 6,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 3,
+      "screens": 1.7
+    },
+    "weekly|1280x800|en": {
+      "tappableAboveFold": 13,
+      "tappable": 20,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 26,
+      "gradients": 12,
+      "screens": 2.5
+    },
+    "weekly|1280x800|he": {
+      "tappableAboveFold": 13,
+      "tappable": 20,
+      "textSizes": 11,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 12,
+      "screens": 2.4
+    },
+    "weekly|375x812|en": {
+      "tappableAboveFold": 12,
+      "tappable": 20,
+      "textSizes": 9,
+      "under12": 0,
+      "uppercase": 26,
+      "gradients": 11,
+      "screens": 2.9
+    },
+    "weekly|375x812|he": {
+      "tappableAboveFold": 12,
+      "tappable": 20,
+      "textSizes": 9,
+      "under12": 0,
+      "uppercase": 0,
+      "gradients": 11,
+      "screens": 2.8
     }
-  },
-  "added": [
-    {
-      "rows": "B-INF-08 (29 Oct): development and practice at 375/1280 EN+HE, and journal capture-open (the capture sheet, weighed in its dialog)",
-      "from": "rendered sweep on claude/consolidation-2026-10-28 at 44a5a5bc (demo seed applied 2026-10-29T05:10Z, sweep 05:10-05:17Z, release matrix); re-measured in round 2 because the 1d763e2 rows depended on the seed day and clock (development@1280 read tappable 15, screens 1.7 on main)"
-    }
-  ]
+  }
 }

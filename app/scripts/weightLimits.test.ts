@@ -233,6 +233,17 @@ describe("B-INF-08 — the capped routes and the capture sheet (fixtures)", () =
     for (const vp of ["375x812", "1280x800"]) for (const lang of ["en", "he"]) expect(base.cells[`journal|${vp}|${lang}|capture-open`]).toBeTruthy();
   });
 
+  it("the baseline writer weighs the same measured states as this ratchet", () => {
+    const writer = fs.readFileSync(path.resolve(__dirname, "weight-baseline.mjs"), "utf8");
+    expect(writer).toContain(`const MEASURED_STATES = ${JSON.stringify(MEASURED_STATES)};`);
+  });
+
+  it("B-DESIGN-05: the V3 baseline weighs the five hubs (Now, My child, Together, For you, Care) at 375 and 1280, EN and HE", () => {
+    const base = JSON.parse(fs.readFileSync(BASELINE_FILE, "utf8")) as Baseline;
+    expect(base.generatedFrom).toBe("weight-v3");
+    for (const route of ["overview", "development", "practice", "masterclasses", "consult"]) for (const vp of ["375x812", "1280x800"]) for (const lang of ["en", "he"]) expect(base.cells[`${route}|${vp}|${lang}`], `${route} ${vp} ${lang}`).toBeTruthy();
+  });
+
   it("fails when one count line lands on an area row of My child", async () => {
     const { verdictTextTokens } = await import("./capture/verdict-tokens.mjs");
     const row = ["Talking & understanding", "Last moment · 12 Oct"];

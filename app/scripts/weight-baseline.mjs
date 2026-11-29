@@ -3,8 +3,9 @@
  *
  *   node scripts/weight-baseline.mjs <sweep.json> [--out scripts/weight-baseline.json]
  *
- * Takes the BASE cells (state "base" or no state) that carry a `weight` block and records,
- * per route × viewport × lang, the seven metrics. The ratchet (scripts/weightLimits.test.ts)
+ * Takes the BASE cells (state "base" or no state) and the weighed MEASURED_STATES cells
+ * (B-INF-08: `capture-open`, keyed route|viewport|lang|state) that carry a `weight` block and
+ * records, per key, the seven metrics. The ratchet (scripts/weightLimits.test.ts)
  * fails when a later sweep is heavier on any metric. The baseline is written once from a
  * real sweep (Law 9: numbers come from the built artefact) and only ever LOWERED by hand.
  */
@@ -13,6 +14,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const METRICS = ["tappableAboveFold", "tappable", "textSizes", "under12", "uppercase", "gradients", "screens"];
+/** Mirrors MEASURED_STATES in scripts/weightLimits.test.ts (a guard test there pins the two equal). */
+const MEASURED_STATES = ["capture-open"];
 
 const args = process.argv.slice(2);
 const src = args.find((a) => !a.startsWith("--"));
@@ -25,8 +28,9 @@ if (!src) {
 const sweep = JSON.parse(fs.readFileSync(src, "utf8"));
 const cells = {};
 for (const c of sweep.cells ?? []) {
-  if ((c.state ?? "base") !== "base" || !c.weight || c.mounted === false) continue;
-  cells[`${c.route}|${c.viewport}|${c.lang}`] = Object.fromEntries(METRICS.map((m) => [m, c.weight[m]]));
+  const state = c.state ?? "base";
+  if ((state !== "base" && !MEASURED_STATES.includes(state)) || !c.weight || c.mounted === false) continue;
+  cells[`${c.route}|${c.viewport}|${c.lang}${state === "base" ? "" : `|${state}`}`] = Object.fromEntries(METRICS.map((m) => [m, c.weight[m]]));
 }
 if (Object.keys(cells).length === 0) {
   console.error(`no base cell with a weight block in ${src} — run the sweep with the B-INF-06 rendered-sweep.mjs`);

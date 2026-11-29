@@ -183,6 +183,15 @@
 .ds .dm-pm .dm-c .tg-steps i{width:12px;height:12px}
 .ds .dm-pm .dm-c .tg-steps i+i{margin-inline-start:8px}
 .ds .dm-pm .dm-c .go{grid-column:3;grid-row:1 / span 2;padding:0;white-space:nowrap}
+/* B-DESIGN-05 (28 Nov): the step strip never covers the time and never leaves its card. At 1280
+   a five-step strip at 14 px + 14 px ran past the tile edge; on the phone row it shared row 2
+   with "10 min" and sat on it. Smaller pips everywhere; the phone row puts them on a row of their own. */
+.ds .dm-c .tg-steps i{width:12px;height:12px}
+.ds .dm-c .tg-steps i+i{margin-inline-start:8px}
+.ds .dm-c .tg-steps i+i::before{top:5px;width:8px}
+.ds .dm-pm .dm-c .face{grid-row:span 3}
+.ds .dm-pm .dm-c .tg-steps{grid-row:3;justify-self:start;padding:2px 0 0}
+.ds .dm-pm .dm-c .go{grid-row:1 / span 3}
 .ds .dm-pm .dm-x{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}
 .ds .dm-pm .dm-x .top{display:flex;align-items:center;gap:12px}
 .ds .dm-pm .dm-x .face{width:64px;height:64px;border-radius:14px;grid-row:auto}
