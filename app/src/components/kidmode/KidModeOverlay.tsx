@@ -220,7 +220,22 @@ export default function KidModeOverlay() {
       setArcadeWorldId(asked === "home" ? null : p.worldId ?? null);
       if (p.book) { setOpenBookId(p.book); setReadTogether(p.together === true); }
     }
+    // B-SHELL-35: on a real open→closed transition (the grown-up gate), the
+    // focused control left with the overlay. Kid Mode now opens from a page
+    // (Together's hand-over), not the chrome, so hand the keyboard back to the
+    // parent page itself (#main, tabIndex -1, the skip link's target) once its
+    // shield is lifted, instead of leaving it on <body> past the document end.
+    let frame = 0;
+    if (!isKidModeOpen && wasOpenRef.current) {
+      frame = window.requestAnimationFrame(() => {
+        const main = document.getElementById("main");
+        const active = document.activeElement;
+        const stranded = !active || active === document.body || !active.isConnected;
+        if (stranded && main && !main.closest("[inert]")) main.focus({ preventScroll: true });
+      });
+    }
     wasOpenRef.current = isKidModeOpen;
+    return () => window.cancelAnimationFrame(frame);
   }, [isKidModeOpen]);
 
   // B-KID-74: a game's finish screen offers Home through the ONE overlay home.

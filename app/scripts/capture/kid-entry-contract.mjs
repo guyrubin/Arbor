@@ -1,4 +1,8 @@
 /** Additive, synthetic-only entry verification. No app/browser/network imports. */
+/** B-SHELL-35: the one parent route Kid Mode opens from (Together › Play's hand-over). */
+export const KID_ENTRY_PLAY_ROUTE = 'daily-play';
+/** The Studio V2 kid home's header (greeting + Hold to exit), inside the keyed home view. */
+export const KID_ENTRY_HOME_HEADER = '[data-kid-view="home"] [data-studio-home] > header';
 export const KID_ENTRY_STATES = Object.freeze([
   'hero-first', 'creator-open', 'creator-cancel', 'step-cancel',
   'same-session-entry', 'lock-escape', 'lock-reload', 'gate-hold', 'gate-wrong',
@@ -80,10 +84,10 @@ export function observeKidEntry({ selector, contentSelector = null, childId, out
 
 const common = ['ACTUAL_SETTLED_DESTINATION_BODY', 'PROFILE_IDENTITY_AGE_HERO_AND_OTHER_FIELDS_UNCHANGED', 'VISIT_STAMP_TRANSITIONS_ACCOUNTED', 'CHILD_COLLECTIONS_UNCHANGED', 'NO_GENERATION_OR_MUTATION_DISPATCH', 'SYNTHETIC_ONLINE', 'NO_PROHIBITED_ACTIONS'];
 const entered = ['ACTUAL_HOME_GREETING_NAMES_CURRENT_CHILD', 'EXACT_CURRENT_CHILD_HOME_AND_PARENT_SHIELD', 'NO_RETIRED_STEP_OR_CREATOR', 'KEYBOARD_FOCUS_INSIDE_KID_OVERLAY'];
-const parent = ['PARENT_BODY_UNLOCKED_WITHOUT_RETIRED_MODAL', 'PARENT_HEADING_NAMES_CURRENT_CHILD'];
+const parent = ['PARENT_BODY_UNLOCKED_WITHOUT_RETIRED_MODAL', 'PLAY_HEADING_AND_AVATAR_CHIP_NAME_CURRENT_CHILD', 'PLAY_HANDOVER_OR_FROM_THREE_LINE_MATCHES_AGE'];
 const switched = ['ACTUAL_VISIBLE_CHILD_IDENTITY', 'ACTUAL_KEYBOARD_CHILD_PICKER_OPEN'];
 export const KID_ENTRY_REQUIRED_ASSERTIONS = Object.freeze({
-  'hero-first': [...parent, 'CURRENT_CHILD_HERO_FIRST_BEFORE_ENTRY', 'FOCUS_TRAPPED_IN_PARENT_HERO_MODAL'],
+  'hero-first': [...parent, 'ACTUAL_TOGETHER_PLACE_THEN_PLAY_PILL', 'CURRENT_CHILD_HERO_FIRST_BEFORE_ENTRY', 'FOCUS_TRAPPED_IN_PARENT_HERO_MODAL'],
   'creator-open': ['ACTUAL_DESCRIPTOR_CREATOR_WITHOUT_GENERATION'],
   'creator-cancel': ['CREATOR_REMOVED_PARENT_STEP_RESTORED'],
   'step-cancel': [...parent, 'CANCEL_REMOVES_CURRENT_STEP_AND_RESTORES_DOOR_FOCUS'],
@@ -99,7 +103,7 @@ export const KID_ENTRY_REQUIRED_ASSERTIONS = Object.freeze({
   'sibling-sprout-entry': entered,
   'sibling-parent-return': [...parent, ...switched, 'PARENT_KEYBOARD_FOCUS_REACHABLE_AFTER_GATE'],
   'under-three-child-switch': [...parent, ...switched, 'UNDER_THREE_HAS_NO_ENTRY_DOOR_OR_OLD_MODAL', 'INELIGIBLE_CHILD_NOT_MARKED_OFFERED'],
-  'child-aba-return': [...parent, ...switched, 'SAME_PERSISTENT_DOOR_AFTER_ELIGIBLE_A_B_A', 'A_UNDER_THREE_A_DOES_NOT_REVIVE_CANCELLED_STEP'],
+  'child-aba-return': [...parent, ...switched, 'PLAY_ROUTE_REKEYED_PER_CHILD_AFTER_ELIGIBLE_A_B_A', 'A_UNDER_THREE_A_DOES_NOT_REVIVE_CANCELLED_STEP'],
   'current-child-entry': entered,
 });
 export function kidEntryRequiredAssertions(state) {
@@ -122,7 +126,22 @@ export function observeKidEntryPicker(picker) {
   return { picker: box, skipLink: bounds(skip), skipLinkFocused: document.activeElement === skip,
     pickerFocused: document.activeElement === picker, pickerInert: !!picker.closest('[inert]'), focusedTag: document.activeElement?.tagName ?? null,
     centerHitOwner: !hit ? 'none' : picker === hit || picker.contains(hit) ? 'picker' : skip && (skip === hit || skip.contains(hit)) ? 'skip-link' : 'other',
-    expanded: picker.getAttribute('aria-expanded') === 'true', visibleListboxCount: [...document.querySelectorAll('[role="listbox"]')].filter(visible).length };
+    expanded: picker.getAttribute('aria-expanded') === 'true', visibleListboxCount: [...document.querySelectorAll('[role="listbox"]')].filter(visible).length,
+    visibleMenuCount: [...document.querySelectorAll('[data-testid="account-menu"]')].filter(visible).length,
+    // The Sheet's own header (title, close) sits outside the menu body: count its dialog.
+    focusInMenu: [...document.querySelectorAll('[data-testid="account-menu"]')].some(menu => (menu.closest('[role="dialog"]') ?? menu).contains(document.activeElement)) };
+}
+
+/** Passive facts about the Play route's stage: the hand-over (heading + Start
+ * playing) for a child of three or more, the from-three line under three. */
+export function observeKidEntryPlayGate({ selector }) {
+  const route = document.querySelector(selector);
+  const visible = node => { const box = node.getBoundingClientRect(); const style = getComputedStyle(node); return box.width > 0 && box.height > 0 && !node.closest('[hidden], [inert]') && style.display !== 'none' && style.visibility !== 'hidden'; };
+  const within = query => route ? [...route.querySelectorAll(query)].filter(visible) : [];
+  const gates = within('[data-testid="together-gate"]');
+  return { routeCount: document.querySelectorAll(selector).length, gateCount: gates.length, gateText: gates[0]?.textContent?.trim() ?? '',
+    handOverHeading: !!gates[0]?.querySelector('#play-handover-title'), doorCount: within('[data-testid="together-start-playing"]').length,
+    documentDoorCount: document.querySelectorAll('[data-testid="together-start-playing"]').length };
 }
 
 
@@ -130,7 +149,7 @@ export function observeKidEntryPicker(picker) {
 export function kidEntryHomeFacts(frame) {
   return { open: frame.state?.open === true, home: frame.state?.view === 'home',
     noWorld: !!frame.state && (!Object.hasOwn(frame.state, 'worldId') || frame.state.worldId === null),
-    oneOverlay: frame.overlayCount === 1, parentInert: frame.mainInert === true, parentRoute: frame.hash === '#/overview' };
+    oneOverlay: frame.overlayCount === 1, parentInert: frame.mainInert === true, parentRoute: frame.hash === `#/${KID_ENTRY_PLAY_ROUTE}` };
 }
 
 /** Compare every synthetic profile field. Only the source-defined useLastVisit

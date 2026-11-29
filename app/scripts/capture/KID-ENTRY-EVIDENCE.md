@@ -9,13 +9,11 @@ lifetime correction `616237baf3c3bdd472dfe1678cb9a681282583e3` cherry-picked as
 authorized pre-paint lock correction follows the reproduced reload failure below.
 No held Kids feature is imported.
 
-**Current result: release blocked.** The later owner-run four-variant Kids subset
-accepts 67/72 states. First-ready reload shielding now passes in every variant;
-mobile EN fails before sibling selection with a focused skip link covering the
-picker. The capture-only keyboard correction below still needs real recapture
-of all four variants. The full release run remains the owner's responsibility.
-No local browser, Docker run, typecheck, provider call or publication was
-performed by this author.
+**Current result (B-SHELL-35, 29 Nov 2026):** the group is re-pointed at the
+B-SHELL-35 shell — Kid Mode opens only from Together › Play's hand-over, and the
+child list lives in the avatar menu. A local loopback-only run of all four
+release cells accepts **72/72** (see the last section). Arbor capture on the
+pushed SHA is still the evidence of record. History below is retained as written.
 
 ## Additive matrix
 
@@ -34,8 +32,10 @@ are enforced by the existing workflow/aggregate. No font binaries are exported.
 
 `kid-entry-states.mjs` uses ordinary actionable clicks and keyboard/pointer input:
 
-1. Persistent shell door → first child's hero offer → actual descriptor creator
-   → creator Cancel → parent-step Cancel, with whole modal removal and focus.
+1. Now → the Together place (sidebar row at lg, dock place below) → the Play
+   pill → `#/daily-play`'s hand-over **Start playing** (`together-start-playing`)
+   → first child's hero offer → actual descriptor creator → creator Cancel →
+   parent-step Cancel, with whole modal removal and focus back on Start playing.
 2. Reopen after Cancel without a repeated offer; Escape remains locked; a real
    reload preserves the app-written home lock. The initialization fixture does
    not rewrite an existing lock for this group (all Parent defaults stay intact).
@@ -43,15 +43,19 @@ are enforced by the existing workflow/aggregate. No font binaries are exported.
    a wrong answer and dismissal remain locked. The visible arithmetic question
    is answered through its real input/submit control to return to the parent.
 4. Reopen after a parent reload in the same tab; exit normally; switch to the
-   second eligible child through the real switcher; that child gets their own
+   second eligible child through the avatar menu (`account-menu-trigger`, real
+   keyboard Enter, `switcher-list` listbox); that child gets their own
    offer and enters with the actual Continue with Sprout control.
-5. Normal parent return, under-three switch with no door, eligible A→B→A and
-   A→under-three→A, then accepted entry for the current eligible child.
+5. Normal parent return, under-three switch (no hand-over anywhere; the
+   from-three line instead), eligible A→B→A and A→under-three→A, then accepted
+   entry for the current eligible child.
 
 Ordinary switches retain the outgoing DOM handle and wait for its retirement,
 the settled current route body, current child and visible identity. Rapid ABA
-waits for the final body but allows legitimate reuse of A's original node. The
-same persistent door node is compared across eligible ABA. Hash alone never
+waits for the final body but allows legitimate reuse of A's original node.
+There is no persistent door any more: the Play route is keyed on the child, so
+settled A→B→A must retire A's and B's hand-over nodes and mount a third, with
+exactly one door in the document. Hash alone never
 constitutes arrival evidence. Every state compares every invented profile field and unchanged child collection
 storage. Only separately validated source-defined visit-stamp transitions on
 actually selected synthetic IDs are accepted; local mode/session writes are
@@ -293,3 +297,62 @@ unchanged evidence and its source, rather than relabel the failed attempt.
 ## Four-viewport correction verification
 
 The diagnostic branch now selects existing `kid-entry-only` (72 cells) after the mobile-English keyboard-opener correction. The full b1a9dde 930-cell run and every failure remain historical evidence; this bounded run cannot itself assert that all Parent cells passed. App source is unchanged. Font resource preflight remains unchanged and fail-closed; rejected public-resource shape diagnostics omit credentials, query values, unknown hosts and raw CSS.
+
+## B-SHELL-35 rework: door through Together › Play, picker in the avatar menu
+
+B-SHELL-35 (`723f6ecb`) deleted the chrome Kid Mode door (`KidModeButton`) and
+turned the child switcher into the avatar menu (`AccountMenu`). The group's
+door (`/^(Launch Kid Mode|Kid Mode) —/` on `#/overview`) and picker
+(`button[aria-haspopup="listbox"]`) no longer exist, so every state timed out.
+
+**What changed in the capture**
+
+- Picker: `[data-testid="account-menu-trigger"]:visible`, still focused and
+  opened with real Enter. The list is `[data-testid="account-menu"]
+  [data-testid="switcher-list"][role="listbox"]`. At lg the popover leaves focus
+  on the live chip; below lg the Sheet is modal, so the chip is shielded and
+  focus must be inside the Sheet's dialog. The receipt adds the visible menu
+  count and `focusInMenu`.
+- Door: reached through the real controls (Now → Together place → Play pill,
+  asserted as `ACTUAL_TOGETHER_PLACE_THEN_PLAY_PILL`), then `together-start-playing`.
+  Later reloads stay on `#/daily-play`.
+- Parent destination: `#main [data-route="daily-play"]`; the parent hash and
+  `kidEntryHomeFacts.parentRoute` are `#/daily-play`.
+- Heading: the Play `h1` is today's idea (for example "Superhero rescue team")
+  or "Play ideas for {name}", so it does not reliably name the child. The check
+  `PLAY_HEADING_AND_AVATAR_CHIP_NAME_CURRENT_CHILD` requires the route's one
+  `h1 #play-title` plus the avatar chip's one visible name for that child id.
+- Stage: `PLAY_HANDOVER_OR_FROM_THREE_LINE_MATCHES_AGE` on every parent frame
+  (`observeKidEntryPlayGate`). From three: one `together-gate` with the hand-over
+  heading and exactly one Start playing in the document. Under three: the
+  from-three line (English names the child; the ungendered Hebrew line does not)
+  and no Start playing anywhere.
+- `SAME_PERSISTENT_DOOR_AFTER_ELIGIBLE_A_B_A` is replaced by
+  `PLAY_ROUTE_REKEYED_PER_CHILD_AFTER_ELIGIBLE_A_B_A` (see the sequence above).
+- Kid home: the Studio V2 home replaced the old dashboard, so the header is
+  `[data-kid-view="home"] [data-studio-home] > header`
+  (`KID_ENTRY_HOME_HEADER`) and its exit is HoldExitButton's default name,
+  "Hold to exit Kid Mode". The greeting check ("Hi Noa!") is unchanged.
+
+Every no-generation, profile-unchanged, visit-stamp, collections-unchanged,
+lock, gate and focus assertion is kept.
+
+**App finding fixed (one change, `KidModeOverlay`).** After the gate returned the
+parent, one Tab left focus on `<body>` in all three gate-return states
+(`PARENT_KEYBOARD_FOCUS_REACHABLE_AFTER_GATE`). The focused control left with the
+overlay, which mounts at the end of the Shell, so Tab ran past the end of the
+document. Nothing restores focus on exit. The old chrome door did not either,
+so this may predate B-SHELL-35; this group had drifted, so it was not observed.
+On a real open→closed transition, if focus was lost, the overlay now focuses
+`#main` (already `tabIndex=-1`, the skip link's target) on the next frame, once
+the shield is lifted. The assertion is unchanged; Tab now lands on a parent
+control in `#main`.
+
+**Local verification (not CI).** Each of the four release cells ran
+`run-release.mjs` unchanged from a copy laid out like the capture image, inside
+a loopback-only Linux network namespace, with `MODEL_PROVIDER=mock` and the
+demo sandbox seed. Two local-only adaptations: no Docker daemon was available,
+so an empty `/.dockerenv` marker was created; the local Chromium build reports
+`158.0.8127.36`, so the scratch font manifest was aligned to it. Results:
+desktop EN 18/18, desktop HE 18/18, mobile EN 18/18, mobile HE 18/18 (72/72,
+`completed: true`, no missing evidence). `captureKidEntry.test.ts` passes 27/27.

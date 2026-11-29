@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { KID_ENTRY_STATES, KID_ENTRY_LIMITATIONS, KID_ENTRY_REQUIRED_ASSERTIONS, kidEntryRequiredAssertions, kidEntryFixture, kidEntryApiDisposition, validKidEntryCell, observeKidEntry, observeKidEntryPicker, kidEntryHomeFacts, compareKidEntryProfiles } from './capture/kid-entry-contract.mjs';
-import { openKidEntryPicker } from './capture/kid-entry-states.mjs';
+import { KID_ENTRY_STATES, KID_ENTRY_LIMITATIONS, KID_ENTRY_REQUIRED_ASSERTIONS, KID_ENTRY_PLAY_ROUTE, KID_ENTRY_HOME_HEADER, kidEntryRequiredAssertions, kidEntryFixture, kidEntryApiDisposition, validKidEntryCell, observeKidEntry, observeKidEntryPicker, observeKidEntryPlayGate, kidEntryHomeFacts, compareKidEntryProfiles } from './capture/kid-entry-contract.mjs';
+import { openKidEntryPicker, KID_ENTRY_PICKER_TRIGGER, KID_ENTRY_PICKER_LIST } from './capture/kid-entry-states.mjs';
 import { initializeSyntheticOnline } from './capture/small-state.mjs';
 import { releaseMatrix, releaseCell } from './capture/release-config.mjs';
 import { expectedReleaseInteractionStates, missingReleaseInteractionEvidence } from './capture/release-interactions.mjs';
@@ -24,7 +24,10 @@ const observation = (args: Parameters<typeof observeKidEntry>[0]) => {
 
 // Synthetic control boundary: the focused skip link covers the mouse center.
 // Execute the real opener/observer, not a replacement app selection callback.
-function pickerHarness({ focusWorks = true, opens = true, expandedOnly = false, inert = false } = {}) {
+// B-SHELL-35: the trigger is the avatar chip; the list lives in the account menu
+// (a popover at lg that leaves focus on the chip, a modal Sheet below lg that
+// shields the chip and takes focus into its dialog).
+function pickerHarness({ focusWorks = true, opens = true, expandedOnly = false, noMenu = false, inert = false, sheet = false, sheetFocus = true } = {}) {
   type Rect = { x: number; y: number; width: number; height: number };
   type Control = { tagName: string; getBoundingClientRect(): Rect; getAttribute(name: string): string | null; closest(selector: string): object | null; contains(node: unknown): boolean };
   const pickerRect = { x: 50, y: 20, width: 128, height: 44 }, skipRect = { x: 8, y: 8, width: 128, height: 44 };
@@ -32,13 +35,18 @@ function pickerHarness({ focusWorks = true, opens = true, expandedOnly = false, 
   const events: string[] = [];
   const base = (tagName: string, rect: Rect): Control => ({ tagName, getBoundingClientRect: () => rect, getAttribute: () => null, closest: () => null, contains: () => false });
   const skip = base('A', skipRect), picker = base('BUTTON', pickerRect), listbox = base('DIV', { x: 50, y: 72, width: 200, height: 160 });
+  const menu = base('DIV', { x: 50, y: 72, width: 200, height: 320 }), sheetClose = base('BUTTON', { x: 300, y: 60, width: 44, height: 44 });
+  const dialog = { contains: (node: unknown) => node === sheetClose || node === menu };
+  menu.closest = (selector: string) => sheet && selector === '[role="dialog"]' ? dialog : null;
+  menu.contains = () => false;
   let active: Control = skip;
   picker.getAttribute = name => name === 'aria-expanded' ? String(expanded) : null;
-  picker.closest = () => inert ? {} : null;
+  picker.closest = () => inert || (sheet && expanded) ? {} : null;
   skip.getBoundingClientRect = () => active === skip ? skipRect : { x: 0, y: 0, width: 1, height: 1 };
   vi.stubGlobal('document', { get activeElement() { return active; },
     querySelector: (selector: string) => selector === '[data-testid="skip-to-content"]' ? skip : null,
-    querySelectorAll: (selector: string) => selector === '[role="listbox"]' && expanded && !expandedOnly ? [listbox] : [],
+    querySelectorAll: (selector: string) => selector === '[role="listbox"]' && expanded && !expandedOnly ? [listbox]
+      : selector === '[data-testid="account-menu"]' && expanded && !expandedOnly && !noMenu ? [menu] : [],
     elementFromPoint: (x: number, y: number) => active === skip && x >= skipRect.x && x <= skipRect.x + skipRect.width && y >= skipRect.y && y <= skipRect.y + skipRect.height ? skip : picker,
   });
   vi.stubGlobal('getComputedStyle', () => ({ display: 'block', visibility: 'visible' }));
@@ -48,9 +56,12 @@ function pickerHarness({ focusWorks = true, opens = true, expandedOnly = false, 
     click: async () => { events.push('mouse-click'); if (observeKidEntryPicker(picker).centerHitOwner === 'skip-link') throw new Error('SKIP_LINK_INTERCEPTS_POINTER'); },
   };
   const page = {
-    locator: (selector: string) => { expect(selector).toBe('button[aria-haspopup="listbox"]:visible'); return { first: () => locator }; },
-    keyboard: { press: async (key: string) => { events.push(`key-${key}`); expect(key).toBe('Enter'); expect(active).toBe(picker); if (opens) expanded = true; } },
-    getByRole: (role: string) => { expect(role).toBe('listbox'); return { waitFor: async (options: { state: string }) => { events.push('visible-listbox'); expect(options).toEqual({ state: 'visible' }); } }; },
+    locator: (selector: string) => {
+      if (selector === KID_ENTRY_PICKER_TRIGGER) return { first: () => locator };
+      expect(selector).toBe(KID_ENTRY_PICKER_LIST);
+      return { waitFor: async (options: { state: string }) => { events.push('visible-listbox'); expect(options).toEqual({ state: 'visible' }); } };
+    },
+    keyboard: { press: async (key: string) => { events.push(`key-${key}`); expect(key).toBe('Enter'); expect(active).toBe(picker); if (opens) { expanded = true; if (sheet) active = sheetFocus ? sheetClose : skip; } } },
   };
   const cell: { pickerOpens?: unknown[]; assertions: { id: string; passed: boolean }[] } = { assertions: [] };
   const check = (_cell: typeof cell, id: string, passed: boolean) => { cell.assertions.push({ id, passed }); };
@@ -82,6 +93,11 @@ describe('bounded Kids entry capture contract, no browser or provider', () => {
     }
     expect(validKidEntryCell({ state: 'made-up' })).toBe(false);
   });
+  it('opens the avatar menu, not a retired listbox switcher', () => {
+    expect(KID_ENTRY_PICKER_TRIGGER).toBe('[data-testid="account-menu-trigger"]:visible');
+    expect(KID_ENTRY_PICKER_LIST).toBe('[data-testid="account-menu"] [data-testid="switcher-list"][role="listbox"]');
+    expect(source()).not.toContain('aria-haspopup="listbox"');
+  });
   it('continues from a focused occluding skip link through the actual keyboard picker helper', async () => {
     const harness = pickerHarness();
     expect(observeKidEntryPicker(harness.picker)).toMatchObject({ skipLinkFocused: true, pickerFocused: false, centerHitOwner: 'skip-link', expanded: false, visibleListboxCount: 0 });
@@ -92,12 +108,12 @@ describe('bounded Kids entry capture contract, no browser or provider', () => {
     expect(harness.cell.pickerOpens).toEqual([{
       before: expect.objectContaining({ picker: harness.pickerRect, skipLink: harness.skipRect, skipLinkFocused: true, pickerFocused: false, centerHitOwner: 'skip-link' }),
       focused: expect.objectContaining({ skipLinkFocused: false, pickerFocused: true, centerHitOwner: 'picker' }),
-      opened: expect.objectContaining({ pickerFocused: true, expanded: true, visibleListboxCount: 1 }),
+      opened: expect.objectContaining({ pickerFocused: true, expanded: true, visibleListboxCount: 1, visibleMenuCount: 1 }),
     }]);
     expect(harness.cell.assertions).toEqual([{ id: 'ACTUAL_KEYBOARD_CHILD_PICKER_OPEN', passed: true }]);
     const src = source();
     expect(src).toContain("'PARENT_KEYBOARD_FOCUS_REACHABLE_AFTER_GATE'");
-    expect(src.indexOf('await openKidEntryPicker({ page, cell, check });')).toBeLessThan(src.indexOf("await page.getByRole('listbox').getByRole('option')"));
+    expect(src.indexOf('await openKidEntryPicker({ page, cell, check });')).toBeLessThan(src.indexOf("await page.locator(KID_ENTRY_PICKER_LIST).getByRole('option')"));
     for (const state of ['sibling-hero-first', 'sibling-parent-return', 'under-three-child-switch', 'child-aba-return']) expect(kidEntryRequiredAssertions(state)).toContain('ACTUAL_KEYBOARD_CHILD_PICKER_OPEN');
     expect(src).not.toMatch(/force:\s*true|\.blur\(|waitForTimeout/);
   });
@@ -107,7 +123,13 @@ describe('bounded Kids entry capture contract, no browser or provider', () => {
     expect(harness.events).not.toContain('key-Enter');
     expect(harness.cell.assertions).toEqual([{ id: 'ACTUAL_KEYBOARD_CHILD_PICKER_OPEN', passed: false }]);
   });
-  it.each([{ opens: false }, { expandedOnly: true }])('rejects an Enter that does not produce both expanded state and a visible listbox: %j', async options => {
+  it('accepts the phone Sheet: the shielded chip hands focus into the menu dialog', async () => {
+    const harness = pickerHarness({ sheet: true });
+    await openKidEntryPicker(harness);
+    expect(harness.cell.pickerOpens).toEqual([expect.objectContaining({ opened: expect.objectContaining({ pickerInert: true, pickerFocused: false, focusInMenu: true, expanded: true, visibleListboxCount: 1, visibleMenuCount: 1 }) })]);
+    expect(harness.cell.assertions).toEqual([{ id: 'ACTUAL_KEYBOARD_CHILD_PICKER_OPEN', passed: true }]);
+  });
+  it.each([{ opens: false }, { expandedOnly: true }, { noMenu: true }, { sheet: true, sheetFocus: false }])('rejects an Enter that does not produce expanded state, a visible listbox in the menu and held focus: %j', async options => {
     const harness = pickerHarness(options);
     await expect(openKidEntryPicker(harness)).rejects.toThrow('CHILD_PICKER_KEYBOARD_OPEN_MISSING');
     expect(harness.cell.assertions).toEqual([{ id: 'ACTUAL_KEYBOARD_CHILD_PICKER_OPEN', passed: false }]);
@@ -201,7 +223,8 @@ describe('bounded Kids entry capture contract, no browser or provider', () => {
     vi.stubGlobal('getComputedStyle', (el: any) => styles.get(el));
     vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'arbor.activeChildId' ? 'child-a' : '{"open":true,"view":"home","worldId":null}' });
     vi.stubGlobal('sessionStorage', { getItem: () => '[]' }); vi.stubGlobal('location', { hash: '#/overview' }); vi.stubGlobal('innerWidth', 375);
-    const args = { selector: '#kid', contentSelector: '[data-kid-view="home"] > div > header', childId: 'child-a' };
+    expect(KID_ENTRY_HOME_HEADER).toBe('[data-kid-view="home"] [data-studio-home] > header');
+    const args = { selector: '#kid', contentSelector: KID_ENTRY_HOME_HEADER, childId: 'child-a' };
     expect(observation({ ...args, contentSelector: null }).ready).toBe(true);
     expect(observation(args).ready).toBe(false);
     styles.set(view, normal); expect(observeKidEntry(args)).toMatchObject({ ready: true, text: 'Hi Noa!', contentCount: 1 });
@@ -209,16 +232,18 @@ describe('bounded Kids entry capture contract, no browser or provider', () => {
     expect(source()).toContain("selector === parentSelector ? 'h1'");
     expect(source()).toContain("'ACTUAL_HOME_GREETING_NAMES_CURRENT_CHILD'");
     for (const state of ['sibling-hero-first', 'sibling-parent-return', 'under-three-child-switch', 'child-aba-return']) expect(kidEntryRequiredAssertions(state)).toContain('ACTUAL_VISIBLE_CHILD_IDENTITY');
+    expect(source()).toContain("'Hold to exit Kid Mode'");
   });
   it('matches the actual mode serializer but never accepts a named world or a missing parent shield', () => {
     const state = JSON.parse(serializeKidModeState({ open: true, view: 'home', worldId: null }));
     expect(Object.hasOwn(state, 'worldId')).toBe(false);
-    const frame = { state, overlayCount: 1, mainInert: true, hash: '#/overview' };
+    const frame = { state, overlayCount: 1, mainInert: true, hash: '#/daily-play' };
     expect(Object.values(kidEntryHomeFacts(frame)).every(Boolean)).toBe(true);
     expect(Object.values(kidEntryHomeFacts({ ...frame, state: { ...state, worldId: null } })).every(Boolean)).toBe(true);
     for (const worldId of ['sneak', '', false, 0]) expect(kidEntryHomeFacts({ ...frame, state: { ...state, worldId } }).noWorld).toBe(false);
     expect(kidEntryHomeFacts({ ...frame, mainInert: false }).parentInert).toBe(false);
     expect(kidEntryHomeFacts({ ...frame, state: { open: false, view: 'home' } }).open).toBe(false);
+    expect(kidEntryHomeFacts({ ...frame, hash: '#/overview' }).parentRoute).toBe(false);
     expect(source()).toContain("phase: 'first-ready-home-body'");
     expect(source()).toContain("phase: 'after-real-tab'");
     expect(source()).not.toContain('waitForTimeout');
@@ -252,6 +277,40 @@ describe('bounded Kids entry capture contract, no browser or provider', () => {
     expect(compare(base, [base[1], base[0]]).passed).toBe(false);
     expect(compare(base, [...base, { id: 'unexpected' }]).passed).toBe(false);
     expect(compare(base, [{ age: 4, name: 'Noa', id: 'a', avatar: base[0].avatar }, base[1]]).passed).toBe(true);
+  });
+  it('enters only from Together › Play: the real place and pill, the hand-over door, no chrome door', () => {
+    const src = source();
+    expect(KID_ENTRY_PLAY_ROUTE).toBe('daily-play');
+    expect(src).toContain('const parentSelector = `#main [data-route="${KID_ENTRY_PLAY_ROUTE}"]`');
+    expect(src).toContain('[data-testid="together-start-playing"]');
+    expect(src).toContain('[data-home="together"]'); expect(src).toContain("getByRole('tab', { name: he ? 'משחק' : 'Play', exact: true })");
+    expect(src.indexOf('await togetherPlace().click()')).toBeLessThan(src.indexOf('await playPill().click()'));
+    expect(src.indexOf('await playPill().click()')).toBeLessThan(src.indexOf('opener = await door().elementHandle(); await door().click();'));
+    expect(src).not.toMatch(/Launch Kid Mode|כניסה למצב ילדים|data-route="overview"|SAME_PERSISTENT_DOOR/);
+    expect(kidEntryRequiredAssertions('hero-first')).toContain('ACTUAL_TOGETHER_PLACE_THEN_PLAY_PILL');
+    expect(Object.values(KID_ENTRY_REQUIRED_ASSERTIONS).flat()).not.toContain('SAME_PERSISTENT_DOOR_AFTER_ELIGIBLE_A_B_A');
+    expect(kidEntryRequiredAssertions('child-aba-return')).toContain('PLAY_ROUTE_REKEYED_PER_CHILD_AFTER_ELIGIBLE_A_B_A');
+    for (const { state } of KID_ENTRY_STATES) for (const id of ['CHILD_COLLECTIONS_UNCHANGED', 'NO_GENERATION_OR_MUTATION_DISPATCH', 'PROFILE_IDENTITY_AGE_HERO_AND_OTHER_FIELDS_UNCHANGED', 'VISIT_STAMP_TRANSITIONS_ACCOUNTED']) expect(kidEntryRequiredAssertions(state)).toContain(id);
+    for (const state of ['hero-first', 'step-cancel', 'gate-return', 'same-session-reload-entry', 'sibling-hero-first', 'sibling-parent-return', 'under-three-child-switch', 'child-aba-return']) {
+      expect(kidEntryRequiredAssertions(state)).toContain('PLAY_HANDOVER_OR_FROM_THREE_LINE_MATCHES_AGE');
+      expect(kidEntryRequiredAssertions(state)).toContain('PLAY_HEADING_AND_AVATAR_CHIP_NAME_CURRENT_CHILD');
+    }
+  });
+  it('reads the Play stage: the hand-over from three, the from-three line under three, never both', () => {
+    const visibleBox = { width: 300, height: 80 };
+    const el = (attrs: Record<string, any> = {}): any => ({ getBoundingClientRect: () => visibleBox, closest: () => null, querySelector: () => null, textContent: '', ...attrs });
+    let gates: any[] = [], doors: any[] = [], documentDoors: any[] = [];
+    const route = { querySelectorAll: (selector: string) => selector === '[data-testid="together-gate"]' ? gates : selector === '[data-testid="together-start-playing"]' ? doors : [] };
+    vi.stubGlobal('getComputedStyle', () => ({ display: 'block', visibility: 'visible' }));
+    vi.stubGlobal('document', { querySelector: () => route, querySelectorAll: (selector: string) => selector === '#route' ? [route] : selector === '[data-testid="together-start-playing"]' ? documentDoors : [] });
+    const door = el(); const handOver = el({ textContent: 'Hand over Start playing', querySelector: (selector: string) => selector === '#play-handover-title' ? {} : null });
+    gates = [handOver]; doors = [door]; documentDoors = [door];
+    expect(observeKidEntryPlayGate({ selector: '#route' })).toEqual({ routeCount: 1, gateCount: 1, gateText: 'Hand over Start playing', handOverHeading: true, doorCount: 1, documentDoorCount: 1 });
+    gates = [el({ textContent: 'From 3, Tal can play on their own' })]; doors = []; documentDoors = [];
+    expect(observeKidEntryPlayGate({ selector: '#route' })).toMatchObject({ gateCount: 1, handOverHeading: false, doorCount: 0, documentDoorCount: 0, gateText: 'From 3, Tal can play on their own' });
+    // A door outside the route (a stale node) is counted, never hidden.
+    documentDoors = [door]; expect(observeKidEntryPlayGate({ selector: '#route' }).documentDoorCount).toBe(1);
+    gates = [el({ closest: () => ({}) })]; expect(observeKidEntryPlayGate({ selector: '#route' }).gateCount).toBe(0);
   });
   it('retains both reviewed kid-entry and practice harness seams without cross-applying their fixtures', () => {
     const collector = read('./capture/release-interactions.mjs');
