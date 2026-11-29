@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { translate, type UiLang } from "../../lib/i18n";
 import { formatAgeMonths, formatChildAge } from "../../lib/age/format";
-import { SwitcherChildOption } from "./TopbarKidSwitcher";
+import { SwitcherChildOption } from "./AccountMenu";
 import type { ChildProfile } from "../../types";
 
 const NOW_ISO = new Date().toISOString().slice(0, 10);
@@ -59,8 +59,8 @@ describe("B-INF-10 · the switcher prints months under three, years from three",
   it("the switcher, Today's Picked line, Profile and the packet all read lib/age/format", () => {
     const SRC = path.resolve(__dirname, "../..");
     for (const rel of [
-      "components/layout/TopbarKidSwitcher.tsx",
-      // v10: ProfileSwitcher is the switcher alone now; it prints no age of its own.
+      "components/layout/AccountMenu.tsx",
+      // B-SHELL-35: the switcher is the avatar menu (AccountMenu); the sidebar prints no age of its own.
       // Re-pin (F-NOW-1): the age left Now's header for the plan card's Picked line.
       "components/companion/NowRecommendation.tsx",
       // v10: About's identity line lives in the child's tile.
@@ -71,7 +71,7 @@ describe("B-INF-10 · the switcher prints months under three, years from three",
       expect(src, rel).toMatch(/from "\.\.\/(\.\.\/)?lib\/age\/format"/);
       expect(src, rel).toMatch(/\bformat(ChildAge|AgeMonths)\(/);
     }
-    const sw = readFileSync(path.join(SRC, "components/layout/TopbarKidSwitcher.tsx"), "utf8");
+    const sw = readFileSync(path.join(SRC, "components/layout/AccountMenu.tsx"), "utf8");
     expect(sw).toMatch(/<SwitcherChildOption\s/);
     expect(sw).not.toMatch(/fontSize: "1[01]px"/);
   });

@@ -1,5 +1,5 @@
 /**
- * B-SHELL-38 guard — the active child is unmistakable.
+ * B-SHELL-38 / B-SHELL-35 guard — the active child is unmistakable, and shown once.
  *  · ONE identity line (picture · name · "22 months" / "5 years") and it IS
  *    the switcher: the phone strip mounts it (lg:hidden), the desktop sidebar
  *    mounts it (lg-only); the top-right chip and the "All children" glance
@@ -33,9 +33,16 @@ vi.mock("../../context/ProfileContext", () => ({
 }));
 vi.mock("../profile/AddChildModal", () => ({ default: () => null }));
 vi.mock("../profile/ProfileEditDrawer", () => ({ default: () => null }));
+vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ activeTab: "overview", setActiveTab: () => undefined }) }));
+vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null, signOut: () => undefined, firebaseEnabled: false }) }));
+vi.mock("../../lib/pauseArborStore", () => ({ useArborPause: () => ({ paused: false }) }));
+vi.mock("../search/TopbarSearch", () => ({ default: () => null }));
+vi.mock("./SafetyRing", () => ({ default: () => null }));
+vi.mock("../ui/OfflineChip", () => ({ default: () => null }));
 
-import { ChildIdentity } from "./TopbarKidSwitcher";
-import ProfileSwitcher from "../profile/ProfileSwitcher";
+import AccountMenu, { ChildIdentity } from "./AccountMenu";
+import Sidebar from "./Sidebar";
+import Topbar from "./Topbar";
 
 const tFor = (lang: UiLang) => (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/[‎‏⁦-⁩]/g, "").replace(/\s+/g, " ").trim();
@@ -68,7 +75,7 @@ describe("B-SHELL-38 · the desktop sidebar: the child once, as the switcher (v1
     it(`${child.name} · ${lang}`, () => {
       state.lang = lang;
       state.active = child;
-      const html = renderToStaticMarkup(React.createElement(ProfileSwitcher));
+      const html = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "sidebar" }));
       const words = text(html);
       // the name and the age render once, in the one identity line that IS the switcher
       expect(html.match(/data-identity-name/g)?.length).toBe(1);
@@ -77,7 +84,8 @@ describe("B-SHELL-38 · the desktop sidebar: the child once, as the switcher (v1
       expect(words).not.toContain(oldCaption);
       expect(words).not.toMatch(/content for children|year-olds|\bAge\b/);
       expect(html).not.toMatch(/family\.glance|data-testid="family-glance"/);
-      expect(html).toContain('aria-haspopup="listbox"'); // the identity IS the switcher
+      expect(html).toMatch(/data-testid="account-menu-trigger"[^>]*aria-controls="[^"]+"[^>]*aria-expanded="false"/); // the identity IS the avatar menu's door
+      expect(html).toContain('data-testid="account-menu-trigger"');
     });
   }
 
@@ -86,32 +94,46 @@ describe("B-SHELL-38 · the desktop sidebar: the child once, as the switcher (v1
   });
 });
 
+describe("B-SHELL-35 · at 1280 the child's name appears exactly once in the chrome (aside + header)", () => {
+  for (const lang of ["en", "he"] as const) {
+    for (const [label, active] of [["one child", LENI], ["two children: the active one", DYLAN]] as const) {
+      it(`${lang} · ${label}`, () => {
+        state.lang = lang;
+        state.active = active;
+        const chrome = text(renderToStaticMarkup(React.createElement(React.Fragment, null, React.createElement(Sidebar), React.createElement(Topbar))));
+        expect(chrome.split(active.name).length - 1).toBe(1);
+        const other = active === LENI ? DYLAN : LENI;
+        expect(chrome).not.toContain(other.name); // the family list is inside the closed menu
+      });
+    }
+  }
+});
 
 describe("B-SHELL-38 · one identity per screen (source pins)", () => {
   const shell = code(read("components/layout/Shell.tsx"));
   const topbar = code(read("components/layout/Topbar.tsx"));
-  const sidebarCard = code(read("components/profile/ProfileSwitcher.tsx"));
-  const sw = read("components/layout/TopbarKidSwitcher.tsx");
+  const sidebarCard = code(read("components/layout/Sidebar.tsx"));
+  const sw = read("components/layout/AccountMenu.tsx");
 
   it("phone: the strip mounts the identity switcher and does not repeat the age", () => {
     const strip = shell.slice(shell.indexOf("<ChildContextHeader"), shell.indexOf("actions={"));
     expect(strip).toContain('className="lg:hidden"');
     // P5-LOOP c2 r1: no fixed 128 px cap (it cut the name to "D.."); natural width, shrinks in the row
-    expect(strip).toContain("<TopbarKidSwitcher shrink />");
+    expect(strip).toContain('identity={<AccountMenu placement="strip" />}');
     expect(strip).not.toMatch(/maxWidth="128px"/);
     expect(strip).not.toMatch(/ageLabel\(|formatChildAge\(/);
   });
 
-  it("desktop: no top-right chip; the sidebar card mounts the switcher full width; no glance card", () => {
-    expect(topbar).not.toContain("<TopbarKidSwitcher");
-    expect(topbar).not.toContain("import TopbarKidSwitcher");
-    expect(sidebarCard).toContain("<TopbarKidSwitcher maxWidth=\"100%\" fullWidth />");
+  it("desktop: no top-right chip; the sidebar mounts the one chip full width; no glance card", () => {
+    expect(topbar).not.toContain("<AccountMenu");
+    expect(topbar).not.toContain("import AccountMenu");
+    expect(sidebarCard).toContain('<AccountMenu placement="sidebar" />');
     expect(sidebarCard).not.toContain("<FamilyGlanceCard");
     expect(sidebarCard).not.toContain("elev.growthTruth.agechip.switcher");
   });
 
   it("the one motion: a 200 ms crossfade keyed on the child, and the hub re-mounts per child", () => {
-    const identity = sw.slice(sw.indexOf("export function ChildIdentity"), sw.indexOf("/**\n * AP-047"));
+    const identity = sw.slice(sw.indexOf("export function ChildIdentity"), sw.indexOf("/** One row of the avatar menu"));
     expect(identity).toMatch(/key=\{child\.id\}/);
     expect(identity).toMatch(/duration: 0\.2/);
     expect(identity).not.toMatch(/\by:|scale|rotate/);
@@ -119,7 +141,7 @@ describe("B-SHELL-38 · one identity per screen (source pins)", () => {
   });
 
   it("tokens only, nothing under 12 px in the identity line and the caption", () => {
-    const identity = sw.slice(sw.indexOf("export function ChildIdentity"), sw.indexOf("/**\n * AP-047"));
+    const identity = sw.slice(sw.indexOf("export function ChildIdentity"), sw.indexOf("/** One row of the avatar menu"));
     expect(identity).not.toMatch(/#[0-9a-fA-F]{3,8}\b|fontSize: "(?:[0-9]|1[01])px"/);
     expect(sidebarCard).not.toMatch(/text-\[(?:[0-9]|1[01])px\]|uppercase|gradient/);
   });

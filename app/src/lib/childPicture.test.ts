@@ -32,8 +32,10 @@ describe("B-SHELL-27 — resolver order: hero render → uploaded photo → init
 describe("B-SHELL-27 — every mount reads the one resolver (the same URL everywhere)", () => {
   it("sidebar switcher, top-bar switcher, My Child, Stories and Today", () => {
     // B-SHELL-38: the sidebar card mounts the switcher itself (one identity line), so its picture IS the chip's.
-    expect(read("../components/profile/ProfileSwitcher.tsx")).toContain("<TopbarKidSwitcher maxWidth=\"100%\" fullWidth />");
-    const top = read("../components/layout/TopbarKidSwitcher.tsx");
+    // B-SHELL-35: the sidebar and the phone strip mount the one chip (AccountMenu).
+    expect(read("../components/layout/Sidebar.tsx")).toContain('<AccountMenu placement="sidebar" />');
+    expect(read("../components/layout/Shell.tsx")).toContain('<AccountMenu placement="strip" />');
+    const top = read("../components/layout/AccountMenu.tsx");
     expect(top).toContain("photoURL={childPicture(activeChild).url}");
     expect(top).toContain("photoURL={childPicture(p).url}");
     expect(top).not.toMatch(/photoURL=\{[a-zA-Z]+\.photoUrl\}/);

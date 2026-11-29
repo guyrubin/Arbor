@@ -50,12 +50,13 @@ export const HARD_CAPS: { metric: Metric; max: number; at375?: boolean }[] = [
  * naming the number and the decision that owns it — never a loosened cap.
  */
 export const CHROME_CAPS = CAPS_OF_RECORD as readonly { metric: ChromeMetric; max: number }[]; // one home: scripts/capture/chrome-weight.mjs
-/** Measured 29 Oct (sweep at 1d763e2): the v3 chrome keeps doors P4 would remove. B-SHELL-35's
- *  open decision (Kid Mode in the strip/top bar; the sidebar's child row + profile edit) owns them. */
-export const CHROME_KNOWN_OVER: Readonly<Record<string, Partial<Record<ChromeMetric, number>>>> = {
-  "375x812": { tappable: 9 },
-  "1280x800": { tappable: 12 },
-};
+/** Measured 29 Oct (sweep at 1d763e2): 9 tappable on the phone, 12 on the desktop. B-SHELL-35
+ *  (decision 28 Nov: Kid Mode leaves the chrome; everything personal behind the identity chip; the
+ *  sidebar is the phone bar's four places + "Tell Arbor or ask"; the top bar is Safety · offline ·
+ *  search) removed the doors, so CHROME_CAPS_ON: no known overage remains and every cap is a
+ *  hard test. A new overage is fixed in the chrome, never re-listed here. */
+export const CHROME_CAPS_ON = true;
+export const CHROME_KNOWN_OVER: Readonly<Record<string, Partial<Record<ChromeMetric, number>>>> = {};
 
 /** Chrome caps on one base cell: the broken caps, as "chrome metric value > max". */
 export const chromeCapViolations = (cell: Cell): string[] => violationsOf(cell);
@@ -180,6 +181,18 @@ describe.skipIf(!sweep)(`B-INF-08 — no verdict on a capped route, in any cell$
   it("verdictTokens is 0 on every My child and Together cell (base and states)", () => {
     const graded = (sweep?.cells ?? []).filter((c) => ["development", "practice"].includes(c.route) && (c.weight?.verdictTokens ?? 0) > 0);
     expect(graded.map(keyOf)).toEqual([]);
+  });
+});
+
+describe("B-INF-09 / B-SHELL-35 — the chrome caps are on", () => {
+  it("CHROME_CAPS_ON: no viewport carries a known chrome overage, so every cap is enforced", () => {
+    expect(CHROME_CAPS_ON).toBe(true);
+    expect(CHROME_KNOWN_OVER).toEqual({});
+    expect(CHROME_CAPS.find((c) => c.metric === "tappable")?.max).toBe(8);
+  });
+  it("NEGATIVE CONTROL: a 9-tappable phone cell breaks the cap", () => {
+    const cell: Cell = { route: "overview", viewport: "375x812", lang: "en", state: "base", mounted: true, chromeWeight: { tappable: 9, textSizes: 2, under12: 0, uppercase: 0, gradients: 0, sub44: 0 } };
+    expect(chromeCapViolations(cell)).toEqual(["chrome tappable 9 > 8"]);
   });
 });
 

@@ -122,11 +122,11 @@ describe('observed first-run child narration refusal', () => {
     expect(h.apiState).toMatchObject({ firstRunNarrationRefusals: 1, firstRunDeniedWrites: 0, mockRequests: 0 });
     // Mounting this shell control must not synthesize narration. The shared
     // explicit-entry seam invokes the same builder tested above after handover.
-    expect(read('../src/components/layout/KidModeButton.tsx')).not.toContain('ensureBookNarration');
+    expect(read('../src/components/layout/HeroSheetEnsurer.tsx')).not.toContain('ensureBookNarration');
     const entry = read('../src/components/kidmode/useKidModeEntry.tsx');
     expect(entry).toContain('if (isKidModeActive()) prepare?.();');
     expect(entry).toContain('m.ensureBookNarration(snapshot, folder, undefined, undefined, { ownerKey, isCurrent })');
-    expect(read('../src/components/layout/Shell.tsx')).toContain('<KidModeButton compact />');
+    expect(read('../src/components/layout/Shell.tsx')).toContain('<HeroSheetEnsurer />');
   });
   it('records the child scope only after real form, identity and unchanged-baseline assertions', () => {
     const source = read('./capture/first-run-preview-states.mjs');

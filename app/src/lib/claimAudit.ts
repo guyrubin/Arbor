@@ -178,6 +178,8 @@ export const CLAIM_REGISTRY: Readonly<Record<string, ClaimBasis>> = {
   "elev.sidebar.plan.plus": fact("a plan name"),
   "elev.sidebar.plan.family": fact("a plan name"),
   "set.plan.free": fact("a plan name"),
+  // B-SHELL-35: the avatar menu's door to Settings › Subscription; it names no price, trial or offer.
+  "nav.account.plan": fact("a door to the subscription section"),
   "elev.storeshell.pw.purchaseFailed": fact("a purchase status"),
   "set.plan.manage": fact("where to manage the subscription"),
   // v10 (COPY-RULES: Settings "Plan" → "Subscription"): the group title names the subscription the card under it manages.

@@ -574,17 +574,19 @@ describe("B-SHELL-23 — no English title= literal in the shell chrome or the pr
     ...fs.readdirSync(path.join(COMPONENTS, "layout"))
       .filter((f) => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f))
       .map((f) => "components/layout/" + f),
-    "components/profile/ProfileSwitcher.tsx",
   ];
 
-  it("every title attribute in components/layout/*.tsx and ProfileSwitcher resolves through t()", () => {
+  it("every title attribute in components/layout/*.tsx (the avatar menu included) resolves through t()", () => {
     expect(files.length).toBeGreaterThan(5);
     const offenders = files
       .filter((f) => !FOUNDER_ONLY.has(f))
       .flatMap((f) => stripComments(readSrc(f)).split("\n").filter((l) => TITLE_LITERAL.test(l)).map((l) => `${f}: ${l.trim()}`));
     expect(offenders).toEqual([]);
     expect(readSrc("components/layout/Shell.tsx")).toContain('title={t("top.searchHint")}');
-    expect(readSrc("components/layout/TopbarKidSwitcher.tsx")).toContain('title={t("aria.editChildProfile")}');
+    // B-SHELL-35: the old switcher's edit row (title={t("aria.editChildProfile")}) is the avatar menu's
+    // "Edit {name}'s details" row, labelled through t() and visible, so it needs no title.
+    expect(files).toContain("components/layout/AccountMenu.tsx");
+    expect(readSrc("components/layout/AccountMenu.tsx")).toContain('edit: { icon: "edit", key: "nav.account.edit", vars: { name } },');
   });
 
   it("NEGATIVE CONTROL: the two pre-fix literals are caught by the scan", () => {

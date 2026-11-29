@@ -17,7 +17,9 @@ import path from "node:path";
 
 const SRC = path.resolve(__dirname, "../..");
 const FOLDERS = ["components/layout", "components/places", "components/search", "components/capture"];
-const EXTRA = ["components/profile/ProfileSwitcher.tsx", "components/profile/FamilyGlanceCard.tsx"];
+// B-SHELL-35: the two profile files once mounted in the chrome (ProfileSwitcher, FamilyGlanceCard)
+// are deleted — the identity chip is components/layout/AccountMenu.tsx, inside the walk.
+const EXTRA: string[] = [];
 const BASELINE = path.join(__dirname, "chromeStyle.baseline.json");
 
 export const RULES: Record<string, RegExp> = {
@@ -83,8 +85,29 @@ describe("B-INF-09 chrome style guard (source)", () => {
 
   it("files fixed in the B-INF-09 slice stay at zero", () => {
     const now = scan();
-    for (const f of ["components/search/SearchModal.tsx", "components/search/TopbarSearch.tsx", "components/layout/KidModeButton.tsx"]) {
+    for (const f of ["components/search/SearchModal.tsx", "components/search/TopbarSearch.tsx"]) {
       expect(now[f] ?? {}).toEqual({});
     }
+  });
+
+  // B-SHELL-35 REBUILT: every chrome file this item rebuilt is held to zero.
+  it("files rebuilt by B-SHELL-35 stay at zero", () => {
+    const now = scan();
+    const REBUILT = [
+      "components/layout/Sidebar.tsx", "components/layout/Topbar.tsx", "components/layout/AccountMenu.tsx",
+      "components/layout/Shell.tsx", "components/layout/MobileNav.tsx", "components/layout/ChildContextHeader.tsx",
+      "components/layout/HeroSheetEnsurer.tsx",
+    ];
+    for (const f of REBUILT) {
+      expect(existsSync(path.join(SRC, f)), f).toBe(true);
+      expect(now[f] ?? {}, f).toEqual({});
+    }
+  });
+
+  it("NEGATIVE CONTROLS: an upper-case label in the Sidebar and a lucide import in a layout file are caught", () => {
+    const sidebar = readFileSync(path.join(SRC, "components/layout/Sidebar.tsx"), "utf8");
+    expect(countHits(sidebar.replace('className="text-[24px] font-semibold', 'className="uppercase text-[24px] font-semibold'))).toMatchObject({ uppercase: 1 });
+    const topbar = readFileSync(path.join(SRC, "components/layout/Topbar.tsx"), "utf8");
+    expect(countHits(`import { Search } from "lucide-react";\n${topbar}`)).toMatchObject({ lucide: 1 });
   });
 });

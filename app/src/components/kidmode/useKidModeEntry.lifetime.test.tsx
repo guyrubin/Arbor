@@ -1,4 +1,4 @@
-/** Executes the actual entry hook and button with deterministic React hook slots.
+/** Executes the actual entry hook and the shell's hero-sheet ensurer with deterministic React hook slots.
  * SDK, hero generation, narration and persistence boundaries are synthetic.
  * This proves callback/lifetime behavior, not browser focus or rendering. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -55,7 +55,7 @@ vi.mock("../profile/heroPersistence", () => ({ persistHero: h.persist }));
 
 import { useKidModeEntry } from "./useKidModeEntry";
 import { resetHeroStepMemory, wasHeroStepOffered } from "./heroPromptGate";
-import KidModeButton from "../layout/KidModeButton";
+import HeroSheetEnsurer from "../layout/HeroSheetEnsurer";
 import HeroCreateDialog from "../profile/HeroCreateDialog";
 
 const child = (id: string, age = 5, photoUrl?: string): ChildProfile => ({
@@ -174,27 +174,27 @@ describe("entry lifetime and final admission", () => {
   });
 });
 
-describe("actual persistent parent button", () => {
-  it("cannot retain A's hero step when the live button hides for toddler B", () => {
-    h.cursor = 0; const first = KidModeButton({ compact: false }); commit();
-    elements(first).find(element => element.type === "button").props.onClick();
-    h.cursor = 0; const pending = elements(KidModeButton({ compact: false })).find(element => element.props?.onEnterKidMode);
-    expect(pending.props.open).toBe(true);
-    h.child = child("child-b", 2); h.cursor = 0; const next = KidModeButton({ compact: false });
-    expect(elements(next).some(element => element.type === "button")).toBe(false);
-    expect(elements(next).some(element => element.props?.open)).toBe(false);
-    pending.props.onEnterKidMode(); expect(h.open).not.toHaveBeenCalled();
+describe("a persistent door whose child becomes a toddler", () => {
+  // B-SHELL-35: the chrome button is gone; the property it carried — a pending hero step for A
+  // can never hand B (22 months) over — is the seam's own, exercised here through the hook.
+  it("cannot retain A's hero step when the child switches to toddler B", () => {
+    const entry = render(); commit(); entry.request();
+    const pending = props(render().step)!;
+    expect(pending.open).toBe(true);
+    h.child = child("child-b", 2); const next = render(); commit();
+    expect(props(next.step)?.open ?? false).toBe(false);
+    pending.onEnterKidMode(); expect(h.open).not.toHaveBeenCalled();
   });
 });
 
-
 describe("B-BOOK-74: deliberate parent narration preparation", () => {
   const settle = async () => { await vi.dynamicImportSettled(); await flush(); };
-  it("parent button mount/rerender never prepares named narration", async () => {
+  it("the shell's hero-sheet ensurer: mount/rerender starts the sheet once per child and never prepares named narration", async () => {
     h.child = child("with-hero", 5, "synthetic-hero");
-    h.cursor = 0; KidModeButton({ compact: false }); commit();
-    h.cursor = 0; KidModeButton({ compact: false }); commit();
+    h.cursor = 0; HeroSheetEnsurer(); commit();
+    h.cursor = 0; HeroSheetEnsurer(); commit();
     await settle(); expect(h.narration).not.toHaveBeenCalled();
+    expect(h.sheet).toHaveBeenCalledTimes(1);
   });
   it("a restored Kids session and calls made while locked do no preparation", async () => {
     gate(true); const entry = render(); commit(); entry.request();

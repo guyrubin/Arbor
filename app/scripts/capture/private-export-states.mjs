@@ -87,14 +87,10 @@ export async function collectPrivateExportStates({ page, fixture, viewport, apiS
     await screen('shell', 'settings-entry', async cell => {
       await load('overview');
       await page.waitForFunction(id => localStorage.getItem('arbor.activeChildId') === id, fixture.childId);
-      if (viewport.w < 1024) {
-        await page.locator('nav button[aria-expanded]').last().click();
-        await page.getByRole('button', { name: he ? 'הגדרות' : 'Settings', exact: true }).click();
-      } else {
-        // v3 F-SHELL-2: the Sidebar's account row opens Settings directly
-        // (the account popover and its menu items are gone).
-        await page.locator('[data-testid=sidebar-account]').click();
-      }
+      // B-SHELL-35: Settings is the avatar menu's row at every width (the identity chip:
+      // the phone strip's below lg, the sidebar's at lg and up).
+      await page.locator('[data-testid=account-menu-trigger]:visible').first().click();
+      await page.locator('[data-testid=account-menu-settings]:visible').first().click();
       await opener().scrollIntoViewIfNeeded();
       baselineRecords = await records();
       check(cell, 'REAL_SETTINGS_ENTRY', await opener().isVisible());

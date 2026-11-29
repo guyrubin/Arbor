@@ -326,7 +326,7 @@ describe("B-DIST-01 · every egress carries the demo header (EN + HE)", () => {
   });
 
   it("the switcher chip: shown only for the demo child, tokens only, inside ≥44 px rows", () => {
-    const src = readFileSync(path.join(SRC, "components/layout/TopbarKidSwitcher.tsx"), "utf8");
+    const src = readFileSync(path.join(SRC, "components/layout/AccountMenu.tsx"), "utf8");
     // P5-LOOP c2 r1: the closed trigger carries a 6 px dot (named), the family list the chip
     expect(src).toMatch(/activeChild\.demo === true && <DemoDot t=\{t\} \/>/);
     const dot = src.slice(src.indexOf("function DemoDot"), src.indexOf("export function SwitcherChildOption"));
@@ -334,7 +334,7 @@ describe("B-DIST-01 · every egress carries the demo header (EN + HE)", () => {
     expect(dot).toMatch(/background: "var\(--arbor-muted\)"/);
     expect(dot).not.toMatch(/#[0-9a-fA-F]{3,8}\b|green|amber|coral|red/);
     expect(src).toMatch(/p\.demo === true && <DemoChip t=\{t\} \/>/);
-    const chip = src.slice(src.indexOf("function DemoChip"), src.indexOf("export default function"));
+    const chip = src.slice(src.indexOf("function DemoChip"), src.indexOf("function DemoDot"));
     expect(chip).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(chip).toMatch(/var\(--arbor-muted\)/);
     expect(chip).not.toMatch(/green|amber|coral|red/);

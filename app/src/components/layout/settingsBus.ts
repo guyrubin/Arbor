@@ -14,7 +14,7 @@
 export const SETTINGS_OPEN_EVENT = "arbor:open-settings";
 
 /** A Settings row a caller can ask to land on (B-PLAY-06). */
-export type SettingsFocus = "pin" | "data" | "pause-arbor";
+export type SettingsFocus = "pin" | "data" | "pause-arbor" | "plan";
 
 /** The anchor each focus scrolls into view — a data-testid inside SettingsModal. */
 export const SETTINGS_FOCUS_ANCHOR: Record<SettingsFocus, string> = {
@@ -24,6 +24,8 @@ export const SETTINGS_FOCUS_ANCHOR: Record<SettingsFocus, string> = {
   data: "settings-data-row",
   // Pause Arbor. Hyphenated so the icon-font guard does not read it as a glyph.
   "pause-arbor": "settings-pause-arbor",
+  // B-SHELL-35: the avatar menu's "Your plan" lands on the Subscription section.
+  plan: "settings-plan-row",
 };
 
 let pendingFocus: SettingsFocus | null = null;

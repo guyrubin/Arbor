@@ -101,7 +101,7 @@ describe("K2 2c: the narration builder", () => {
   it("wired: the book sheet hands over after a commit; the parent shell runs it for the folder the child hears", () => {
     const sheet = readFileSync(path.join(here, "buildBookSheet.ts"), "utf8");
     expect(sheet).toContain('if (r.status === "complete" || r.status === "already") void import("./buildBookNarration").then((m) => m.afterBookSheet(childId))');
-    const door = readFileSync(path.join(here, "..", "..", "layout", "KidModeButton.tsx"), "utf8");
+    const door = readFileSync(path.join(here, "..", "..", "layout", "HeroSheetEnsurer.tsx"), "utf8");
     expect(door).not.toContain("ensureBookNarration");
     const entry = readFileSync(path.join(here, "..", "useKidModeEntry.tsx"), "utf8");
     expect(entry).toContain('import("./hero/buildBookNarration")');

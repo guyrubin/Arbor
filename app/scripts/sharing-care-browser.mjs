@@ -170,13 +170,14 @@ try {
   for (const cell of SWITCHER_CELLS) {
     const { context, page } = await openPage(browser, cell, 'overview');
     try {
-      const chip = page.locator('button[aria-haspopup=listbox]:visible').first();
+      // B-SHELL-35: the switcher is the identity chip's avatar menu (its first group is the family list).
+      const chip = page.locator('[data-testid=account-menu-trigger]:visible').first();
       await chip.click();
-      await page.waitForSelector('[data-testid=switcher-list]', { timeout: 10_000 });
+      await page.waitForSelector('[data-testid=switcher-list]', { state: 'visible', timeout: 10_000 });
       const measure = await page.evaluate(() => {
-        const list = document.querySelector('[data-testid=switcher-list]');
+        const list = [...document.querySelectorAll('[data-testid=switcher-list]')].find((el) => el.getClientRects().length > 0);
         const box = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10 }; };
-        const chipEl = list.parentElement.querySelector('button[aria-haspopup=listbox]');
+        const chipEl = [...document.querySelectorAll('[data-testid=account-menu-trigger]')].find((el) => el.getClientRects().length > 0) ?? null;
         const controls = [...list.querySelectorAll('[role=option], button')].filter((el, i, all) => !all.some((o) => o !== el && o.contains(el))).map((el) => {
           const b = box(el);
           const hitEl = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);

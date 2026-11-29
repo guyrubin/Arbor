@@ -24,7 +24,7 @@
  * the orchestrator's. The proxy is what a repo test can actually hold.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { contractFor } from "./surfaceContract";
@@ -542,7 +542,6 @@ describe("B-PLAY-05 + W2-SHELLPLAY critic r1 — ONE sentence on the Practice do
 describe("W2-SHELLPLAY r2 · practice — the door tells the truth about the gate and the tiles", () => {
   // v10.1: the gate card and the tiles moved to Together › Play (PlayStudio.tsx).
   const studio = PLAY_STUDIO;
-  const button = stripComments(read("components/layout/KidModeButton.tsx"));
   const CANT_EXIT = /can't exit|cannot exit|לא יכול לצאת|לא יכולה לצאת/;
 
   it("G0: no can't-exit claim renders while no PIN is set (door sub, chip, topbar pill)", () => {
@@ -558,7 +557,9 @@ describe("W2-SHELLPLAY r2 · practice — the door tells the truth about the gat
     // v3 F-TOG-1 re-pin: the Kid Mode chips moved to Settings › PIN.
     expect(stripComments(read("components/layout/ParentalGatePanel.tsx"))).toContain('pinSet ? "elev.practice.door.locked" : "elev.practice.door.gated"');
     expect(studio).toContain("const pinSet = Boolean(readParentPin());");
-    expect(button).toContain('t(readParentPin() ? "elev.kidmode.locked" : "elev.kidmode.gated")');
+    // B-SHELL-35: the top-bar pill that printed elev.kidmode.* is gone; Together's hand-over
+    // (above) is the door, and it names the PIN only once one is set.
+    expect(existsSync(path.join(SRC, "components/layout/KidModeButton.tsx"))).toBe(false);
     // NEGATIVE CONTROL: the locked variants DO carry the claim — rendering them
     // unconditionally is exactly the defect.
     expect(translate("en", "practice.studio.kidmode.subLocked")).toMatch(CANT_EXIT);

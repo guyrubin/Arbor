@@ -1,7 +1,8 @@
 /**
  * v10 (design system v10.1) — the phone dock is Now · My child · Together ·
- * Talk · Menu, and Menu is four rows: For you, the parent; Care, together;
- * Settings; Pause Arbor. (v3 F-SHELL-3's More sheet indexed fifteen entries:
+ * Talk · Menu, and Menu is three rows: For you, the parent; Care, together;
+ * Pause Arbor (B-SHELL-35: Settings moved behind the identity chip, into the
+ * avatar menu). (v3 F-SHELL-3's More sheet indexed fifteen entries:
  * the doors, Search and every place's pages; the pills are the shell's row now
  * and Search, Safety and Kid Mode stay in the top strip.)
  *
@@ -172,18 +173,20 @@ describe("v10 — the dock: Now · My child · Together · Talk · Menu", () => 
   });
 });
 
-describe("v10 — Menu: four rows (For you, Care, Settings, Pause Arbor)", () => {
+describe("v10 / B-SHELL-35 — Menu: three rows (For you, Care, Pause Arbor)", () => {
   const sheetOf = (html: string) => html.slice(html.indexOf('data-testid="more-sheet"'));
   const rowsOfSheet = (html: string) => sheetOf(html).split("<button").slice(1).map((row) => "<button" + row.slice(0, row.indexOf("</button>")));
 
-  it.each(["en", "he"] as const)("titled Menu, the two doors without a slot, then Settings and Pause Arbor (%s)", (lang) => {
+  it.each(["en", "he"] as const)("titled Menu, the two doors without a slot, then Pause Arbor (%s)", (lang) => {
     const html = render("overview", lang);
     const sheet = sheetOf(html);
     expect(sheet).toContain(translate(lang, "nav.popover.menu"));
     const rows = rowsOfSheet(html);
     const titles = rows.map((row) => /<b>([^<]*)<\/b>/.exec(row)?.[1]);
     const door = (id: string) => name(COMPANION_DOORS.find((d) => d.id === id)!, lang);
-    expect(titles).toEqual([door("learn"), door("care"), translate(lang, "aria.settings"), translate(lang, "companion.pause.more")]);
+    expect(titles).toEqual([door("learn"), door("care"), translate(lang, "companion.pause.more")]);
+    // B-SHELL-35: Settings is the avatar menu's row now, never the sheet's.
+    expect(sheet).not.toContain('data-testid="menu-settings"');
     // Search, Safety and Kid Mode stay in the top strip: the sheet never repeats them.
     expect(sheet).not.toContain("data-sheet-header");
     expect(sheet).not.toContain('data-testid="more-search"');
@@ -194,12 +197,12 @@ describe("v10 — Menu: four rows (For you, Care, Settings, Pause Arbor)", () =>
   it.each(["en", "he"] as const)("each row names what is inside it, in the parent's language (%s)", (lang) => {
     const rows = rowsOfSheet(render("overview", lang));
     const subs = rows.map((row) => /<span class="small">([^<]*)<\/span>/.exec(row)?.[1]);
-    expect(subs).toEqual(["nav.menu.learn.sub", "nav.menu.care.sub", "nav.menu.settings.sub", "nav.menu.pause.sub"].map((k) => translate(lang, k)));
+    expect(subs).toEqual(["nav.menu.learn.sub", "nav.menu.care.sub", "nav.menu.pause.sub"].map((k) => translate(lang, k)));
     for (const sub of subs) expect(sub).toBeTruthy();
     if (lang === "he") for (const sub of subs) expect(sub).not.toMatch(/[A-Za-z]/);
   });
 
-  it("For you and Care open their homes; Settings and Pause ask the shell for the settings sheet", () => {
+  it("For you and Care open their homes; Pause asks the shell for the settings sheet at its row", () => {
     render("overview");
     const learn = state.buttons.find((b) => b["data-more-door"] === "learn") as Props;
     const care = state.buttons.find((b) => b["data-more-door"] === "care") as Props;
@@ -207,12 +210,10 @@ describe("v10 — Menu: four rows (For you, Care, Settings, Pause Arbor)", () =>
     care.onClick();
     expect(state.setActiveTab).toHaveBeenNthCalledWith(1, "masterclasses");
     expect(state.setActiveTab).toHaveBeenNthCalledWith(2, "consult");
-    const settings = state.buttons.find((b) => b["data-testid"] === "menu-settings") as Props;
+    expect(state.buttons.find((b) => b["data-testid"] === "menu-settings")).toBeUndefined();
     const pause = state.buttons.find((b) => b["data-testid"] === "more-pause") as Props;
-    settings.onClick();
     pause.onClick();
-    expect(settingsBus.open).toHaveBeenNthCalledWith(1);
-    expect(settingsBus.open).toHaveBeenNthCalledWith(2, { focus: "pause-arbor" });
+    expect(settingsBus.open).toHaveBeenCalledExactlyOnceWith({ focus: "pause-arbor" });
     expect(conversation.request).not.toHaveBeenCalled();
   });
 
@@ -226,25 +227,25 @@ describe("v10 — Menu: four rows (For you, Care, Settings, Pause Arbor)", () =>
 
   it.each(["en", "he"] as const)("navigating rows end in a chevron that flips in Hebrew; Pause Arbor has none (%s)", (lang) => {
     const rows = rowsOfSheet(render("overview", lang));
-    for (const row of rows.slice(0, 3)) {
+    for (const row of rows.slice(0, 2)) {
       expect(row).toContain(">chevron_right</span>");
       expect(row).toContain("rtl:-scale-x-100");
       expect(row).not.toContain("chevron_left");
     }
-    expect(rows[3]).not.toContain("chevron_right");
+    expect(rows[2]).not.toContain("chevron_right");
   });
 
   it("every dock button and menu row keeps the 44 px floor", () => {
     const html = render("overview");
     const classes = [...html.matchAll(/<button[^>]*class="([^"]*)"/g)].map((m) => m[1]);
-    expect(classes.length).toBe(5 + 4);
+    expect(classes.length).toBe(5 + 3);
     for (const cls of classes) expect(cls).toMatch(/min-h-\[64px\]|ds-menurow/);
     const css = fs.readFileSync(path.resolve(__dirname, "../../design/ds.css"), "utf8");
     expect(css).toMatch(/\.ds \.ds-menurow \{[^}]*min-height: 64px/);
   });
 
   it("the new keys exist in both languages; the Hebrew has no Latin words", () => {
-    for (const key of ["nav.short.menu", "nav.popover.menu", "nav.menu.learn.sub", "nav.menu.care.sub", "nav.menu.settings.sub", "nav.menu.pause.sub"]) {
+    for (const key of ["nav.short.menu", "nav.popover.menu", "nav.menu.learn.sub", "nav.menu.care.sub", "nav.menu.pause.sub"]) {
       expect(translate("en", key), key).not.toBe(key);
       expect(translate("he", key), key).not.toBe(key);
       expect(translate("he", key)).not.toMatch(/[A-Za-z]/);

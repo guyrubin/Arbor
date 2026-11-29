@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { SECTIONS, primaryTabOf } from "../../lib/navigation";
-import { COMPANION_PLACES, COMPANION_DOORS, homeForTab, chromeLitHome, type CompanionDoor } from "../../lib/companionPlaces";
+import { COMPANION_PLACES, COMPANION_DOORS, MENU_DOOR_IDS, homeForTab, chromeLitHome, type CompanionDoor } from "../../lib/companionPlaces";
 import { requestCompanionConversation } from "../../lib/companionConversation";
 import { Icon } from "../ui/Icon";
 import { selectionHaptic } from "../../lib/native";
 import { Sheet } from "../ui/Sheet";
-import { requestOpenSettings } from "./settingsBus"; // IA-03: Settings moved out of the mobile strip
+import { requestOpenSettings } from "./settingsBus"; // Pause Arbor lands on its Settings row
 import { useArborPause } from "../../lib/pauseArborStore";
 import { badgeText } from "./Sidebar"; // IA-16: ONE badge derivation, shared with the sidebar
 
@@ -24,13 +24,12 @@ const TALK_DOOR: Extract<CompanionDoor, { id: "talk" }> = COMPANION_DOORS[0];
  *  iconFontSubset.test.ts reads every quoted lowercase word in src/. */
 const DOCK_TALK_SOURCE = "mobile-dock";
 
-/** v10 (design system v10.1): slot five is Menu, four rows instead of the
- *  fifteen-entry More sheet. The two doors that have no slot in the bar (For
- *  you, the parent; Care, together) each name their pills under them; then
- *  Settings and Pause Arbor. Search, Safety and Kid Mode stay in the top strip,
- *  so the sheet never repeats them; the places' pills are the shell's pill row,
- *  so the sheet no longer indexes them. */
-const MENU_DOOR_IDS = ["learn", "care"] as const;
+/** v10 (design system v10.1): slot five is Menu. The two doors that have no slot in the bar
+ *  (For you, the parent; Care, together — lib/companionPlaces MENU_DOOR_IDS, the same rows the
+ *  desktop sidebar's Menu holds) each name their pills under them; then Pause Arbor.
+ *  B-SHELL-35: Settings left the sheet for the avatar menu (the strip's identity chip,
+ *  AccountMenu), and Kid Mode opens only from Together's hand-over. Search and Safety stay
+ *  in the top strip, so the sheet never repeats them. */
 
 export default function MobileNav() {
   const { activeTab, setActiveTab, milestones, actionPlans, pendingReviewCount, childProfile } = useArbor();
@@ -183,8 +182,7 @@ export default function MobileNav() {
         returnFocusRef={moreTriggerRef}
         title={t("nav.popover.menu")}
       >
-        {/* v10: four rows. Each door names its pills; Settings and Pause Arbor
-            follow. Rows are 64 px with a glyph chip, a title, the line under it
+        {/* v10: the rows. Each door names its pills; Pause Arbor follows. Rows are 64 px with a glyph chip, a title, the line under it
             and a chevron that points to the inline end (flips in Hebrew). */}
         <div className="ds" data-testid="menu-rows">
           <div className="ds-menu" role="list">
@@ -207,18 +205,6 @@ export default function MobileNav() {
                 </div>
               );
             })}
-            <div role="listitem">
-              <button
-                type="button"
-                data-testid="menu-settings"
-                onClick={() => { void selectionHaptic(); setMoreOpen(false); requestOpenSettings(); }}
-                className="ds-menurow"
-              >
-                <span className="gi" aria-hidden="true"><Icon name="settings" size={18} /></span>
-                <span className="ds-menurow-text"><b>{t("aria.settings")}</b><span className="small">{t("nav.menu.settings.sub")}</span></span>
-                <Icon name="chevron_right" size={18} className="rtl:-scale-x-100" style={{ color: "var(--arbor-muted)" }} />
-              </button>
-            </div>
             <div role="listitem">
               <button
                 type="button"

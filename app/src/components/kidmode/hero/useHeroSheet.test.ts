@@ -168,10 +168,12 @@ describe("B-BOOK-71 / B-GAME-35: no production child id in the public source", (
     walk(root);
     expect(hits).toEqual([]);
   });
-  it("the parent door starts ensureHeroSheet for every child (a complete sheet of the current hero is never redrawn)", async () => {
+  it("the parent shell starts ensureHeroSheet for every child (a complete sheet of the current hero is never redrawn)", async () => {
     const { readFileSync } = await import("node:fs");
     const path = await import("node:path");
-    const src = readFileSync(path.resolve(__dirname, "../../layout/KidModeButton.tsx"), "utf8");
+    // B-SHELL-35: the chrome Kid Mode door is gone; the shell's HeroSheetEnsurer kept its K1 job.
+    const src = readFileSync(path.resolve(__dirname, "../../layout/HeroSheetEnsurer.tsx"), "utf8");
+    expect(readFileSync(path.resolve(__dirname, "../../layout/Shell.tsx"), "utf8")).toContain("<HeroSheetEnsurer />");
     expect(src).toMatch(/if \(child\) void ensureHeroSheet\(child\);/);
     expect((src.match(/ensureHeroSheet\(/g) ?? []).length).toBe(1);
   });

@@ -852,7 +852,7 @@ describe("rgba-creep ratchet — src/**/*.{ts,tsx,css} may only shrink", () => {
   it("NEGATIVE CONTROL (B-INF-13): one rgba() added to real source is caught, listed file or not", () => {
     const grown = recount(ADD_CHILD, (text) => `${text}\nconst creep = "rgba(0, 0, 0, 0.1)";\n`);
     expect(growthOf(grown)).toEqual([`${ADD_CHILD}: ${RGBA_BASELINE[ADD_CHILD] + 1} > baseline ${RGBA_BASELINE[ADD_CHILD]}`]);
-    const UNLISTED = "components/layout/TopbarKidSwitcher.tsx";
+    const UNLISTED = "components/layout/AccountMenu.tsx";
     expect(RGBA_BASELINE[UNLISTED]).toBeUndefined();
     const fresh = recount(UNLISTED, (text) => `${text}\nconst creep = "rgba(0, 0, 0, 0.1)";\n`);
     expect(growthOf(fresh)).toEqual([`${UNLISTED}: 1 > baseline 0`]);

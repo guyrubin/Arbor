@@ -48,11 +48,12 @@ describe("B-SHELL-02 — no bell, no notification centre", () => {
     expect(existsSync(path.join(SRC_ROOT, "components", "layout", "TopbarBell.tsx"))).toBe(false);
     expect(existsSync(path.join(SRC_ROOT, "hooks", "useNotifications.ts"))).toBe(false);
   });
-  it("the topbar band mounts Safety · Search · Kid Mode and no Notifications control (B-SHELL-38: no child chip)", () => {
-    const band = stripComments(topbar.slice(topbar.lastIndexOf("Right zone")));
-    for (const c of ["<SafetyRing", "<TopbarSearch", "<KidModeButton"]) expect(band).toContain(c);
-    // B-SHELL-38: the child appears once on desktop — the sidebar identity line is the switcher.
-    expect(band).not.toContain("<TopbarKidSwitcher");
+  it("the topbar band mounts Safety · Search and no Notifications control (B-SHELL-38: no child chip; B-SHELL-35: no Kid Mode)", () => {
+    const band = stripComments(topbar);
+    for (const c of ["<SafetyRing", "<TopbarSearch"]) expect(band).toContain(c);
+    // B-SHELL-38: the child appears once on desktop — the sidebar identity chip.
+    expect(band).not.toContain("<AccountMenu");
+    expect(band).not.toContain("KidModeButton");
     expect(band).not.toMatch(/TopbarBell|aria\.notifications|Notifications/);
   });
 });
@@ -63,7 +64,6 @@ const shell = readFileSync(path.join(here, "Shell.tsx"), "utf8");
 const mobileNav = readFileSync(path.join(here, "MobileNav.tsx"), "utf8");
 const safetyRing = readFileSync(path.join(here, "SafetyRing.tsx"), "utf8");
 const childContextHeader = readFileSync(path.join(here, "ChildContextHeader.tsx"), "utf8");
-const profileSwitcher = readFileSync(path.join(here, "..", "profile", "ProfileSwitcher.tsx"), "utf8");
 const indexCss = readFileSync(path.join(here, "..", "..", "index.css"), "utf8");
 const dsCss = readFileSync(path.join(here, "..", "..", "design", "ds.css"), "utf8");
 // Drop comments so prose about a banned pattern cannot trip (or satisfy) a scan.
@@ -83,10 +83,10 @@ describe("IA-01 — the Safety life-ring is mounted in both chrome homes", () =>
   });
 
   it("Topbar: the ring is the FIRST control in the band, in a non-shrinking wrapper", () => {
-    const band = stripComments(topbar.slice(topbar.lastIndexOf("Right zone")));
+    const band = stripComments(topbar);
     const ring = band.indexOf("<SafetyRing");
     expect(ring).toBeGreaterThan(-1);
-    for (const later of ["<OfflineChip", "<TopbarSearch", "<KidModeButton"]) {
+    for (const later of ["<OfflineChip", "<TopbarSearch"]) {
       expect(band.indexOf(later), `${later} renders before the Safety ring`).toBeGreaterThan(ring);
     }
     expect(/flex-shrink-0|flex-none/.test(band.slice(Math.max(0, ring - 120), ring))).toBe(true);
@@ -146,41 +146,27 @@ describe("IA-25 — no fake presence in the shell chrome", () => {
   });
 });
 
-describe("UC-8a — the topbar title always gets usable width", () => {
+describe("UC-8a → B-SHELL-35 — the topbar band: no title to starve, search gives up width first", () => {
   const bandMatch = topbar.match(/<div className="flex min-w-0 ([a-z-]+) items-center gap-2\.5">/);
 
-  it("the right control band is found by the guard (guard stays honest)", () => {
-    expect(bandMatch, "topbar right control band not found — update this guard").toBeTruthy();
+  it("the control band is found by the guard (guard stays honest)", () => {
+    expect(bandMatch, "topbar control band not found — update this guard").toBeTruthy();
   });
 
-  it("the control band can shrink", () => {
-    expect(bandMatch![1]).not.toBe("flex-shrink-0");
-    expect(bandMatch![1]).toMatch(/^shrink$/);
+  it("the control band can shrink, and sits at the inline end", () => {
+    expect(bandMatch![1]).toBe("shrink");
+    expect(topbar).toMatch(/className="arbor-chrome-glass [^"]*justify-end/);
   });
 
-  it("the title zone declares a minimum inline size", () => {
-    const titleZone = topbar.slice(topbar.lastIndexOf("Left zone"), topbar.lastIndexOf("Right zone"));
-    expect(titleZone).toMatch(/minInlineSize:\s*"[^"]+"/);
-    expect(titleZone).toContain("flex-1");
+  it("B-SHELL-35: the title zone is gone (the page's H1 says where you are)", () => {
+    expect(stripComments(topbar)).not.toMatch(/Left zone|topbar-home-title|minInlineSize: "min\(11rem/);
   });
 
-  it("search is the only control that gives up width", () => {
-    const band = topbar.slice(topbar.lastIndexOf("Right zone"));
-    // the search box shrinks, with a floor
-    expect(band).toMatch(/flex:\s*"0 1 \d+px"/);
-    expect(band).toMatch(/minInlineSize:\s*"[\d.]+rem"/);
-    // …and every other control in the band keeps its intrinsic size, so no
-    // control can be squeezed to unreachable.
-    for (const control of ["KidModeButton"]) { // B-SHELL-38: the child chip left the band
-      const idx = band.indexOf(`<${control}`);
-      expect(idx, `${control} not found in the topbar control band`).toBeGreaterThan(-1);
-      const wrapper = band.slice(Math.max(0, idx - 220), idx);
-      expect(
-        /flex-shrink-0|flex-none/.test(wrapper),
-        `${control} sits in a shrinkable wrapper — it can be squeezed narrower than its content`,
-      ).toBe(true);
-    }
-    // B-SHELL-01: the rail toggle (which carried its own flex-shrink-0) is gone.
+  it("search is the only control that gives up width; Safety keeps its size", () => {
+    expect(topbar).toMatch(/flex:\s*"0 1 \d+px"/);
+    expect(topbar).toMatch(/minInlineSize:\s*"[\d.]+rem"/);
+    const ring = topbar.indexOf("<SafetyRing");
+    expect(/flex-shrink-0|flex-none/.test(topbar.slice(Math.max(0, ring - 120), ring))).toBe(true);
     expect(topbar).not.toMatch(/2xl:inline-flex[^"]*flex-shrink-0/);
   });
 });
@@ -249,11 +235,11 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
     expect(preFix).toMatch(/<div className="flex lg:hidden items-center gap-2\.5 mb-5">/);
   });
 
-  it("the 28 px mark folds into the strip's identity slot instead", () => {
+  it("B-SHELL-35: the mark left the strip too — the identity slot is the chip alone", () => {
     const src = stripComments(shell);
     const identity = src.slice(src.indexOf("identity={"), src.indexOf("actions={"));
-    expect(identity).toContain("<ArborMark size={28} />");
-    expect(src.match(/<ArborMark/g) ?? []).toHaveLength(1);
+    expect(identity).toBe('identity={<AccountMenu placement="strip" />}\n            ');
+    expect(src).not.toContain("<ArborMark");
   });
 
   it("ChildContextHeader renders ONE row at every width (it stacked below sm)", () => {
@@ -264,12 +250,13 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
     expect("flex flex-col sm:flex-row sm:items-center").toContain("flex-col sm:flex-row");
   });
 
-  it("the strip keeps exactly its two accessories — Settings left for the sheet", () => {
+  it("the strip keeps exactly its two accessories — Safety and search (B-SHELL-35: no Kid Mode; Settings is the chip's)", () => {
     const src = stripComments(shell);
     const actions = src.slice(src.indexOf("actions={"), src.indexOf("}/>"));
     expect(actions).toContain("<SafetyRing />");
-    expect(actions).toContain("<KidModeButton compact />");
+    expect(actions).not.toContain("KidModeButton");
     expect(actions).toContain('requestOpenSearch("mobile")');
+    expect((actions.match(/<button\b/g) ?? []).length).toBe(1);
     expect(actions).not.toContain("setSettingsOpen(true)");
   });
 
@@ -282,14 +269,13 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
 
 /* ── IA-04 / IA-17 · one child switcher per viewport ─────────────────────── */
 
-describe("IA-04 / IA-17 — exactly one child switcher at every width", () => {
-  it("the mobile strip's identity slot IS the switcher (mobile had none)", () => {
+describe("IA-04 / IA-17 → B-SHELL-35 — exactly one identity chip (the avatar menu) at every width", () => {
+  it("the mobile strip's identity slot IS the chip", () => {
     const src = stripComments(shell);
-    expect(src).toContain('import TopbarKidSwitcher from "./TopbarKidSwitcher";');
+    expect(src).toContain('import AccountMenu from "./AccountMenu";');
     const identity = src.slice(src.indexOf("identity={"), src.indexOf("actions={"));
-    // P5-LOOP c2 r1: natural width, shrinks in the row (the 128 px cap cut the name to "D..")
-    expect(identity).toContain("<TopbarKidSwitcher shrink />");
-    // the read-only "Caring for {name}" line it replaces is gone
+    expect(identity).toContain('<AccountMenu placement="strip" />');
+    // the read-only "Caring for {name}" line it replaced is gone
     expect(src).not.toContain('t("top.caringFor")');
   });
 
@@ -297,36 +283,23 @@ describe("IA-04 / IA-17 — exactly one child switcher at every width", () => {
     const src = stripComments(shell);
     const header = src.slice(src.indexOf("<ChildContextHeader"), src.indexOf("}/>"));
     expect(header).toContain('className="lg:hidden"');
-    // B-SHELL-38: the desktop switcher is the sidebar identity line (Sidebar is hidden lg:flex).
     const sidebar = stripComments(readFileSync(path.join(here, "Sidebar.tsx"), "utf8"));
     expect(sidebar).toMatch(/className="hidden lg:flex/);
-    expect(sidebar).toContain("<ProfileSwitcher />");
-    expect(stripComments(profileSwitcher)).toContain("<TopbarKidSwitcher maxWidth=\"100%\" fullWidth />");
-    expect(stripComments(topbar)).not.toContain("<TopbarKidSwitcher");
+    expect(sidebar).toContain('<AccountMenu placement="sidebar" />');
+    expect(stripComments(topbar)).not.toContain("<AccountMenu");
+    expect(existsSync(path.join(here, "..", "profile", "ProfileSwitcher.tsx"))).toBe(false);
+    expect(existsSync(path.join(here, "..", "profile", "FamilyGlanceCard.tsx"))).toBe(false);
   });
 
-  it("the sidebar card IS the one desktop switcher (B-SHELL-38) — no second popover over the same context", () => {
-    const src = stripComments(profileSwitcher);
-    expect(src).not.toContain("setActiveChild");
-    expect(src).not.toContain("AddChildModal");
-    expect(src).not.toContain("ChevronDown");
-    // …while the capabilities that were NOT duplicated stay put (law 6): editing,
-    // and the family list — now the switcher's own dropdown (B-SHELL-38), so the
-    // separate glance card is not mounted.
-    // v10 (canvas V77): editing moved into the switcher's own menu, beside Add child.
-    expect(stripComments(readFileSync(path.join(here, "TopbarKidSwitcher.tsx"), "utf8"))).toContain("<ProfileEditDrawer");
-    expect(src).toContain("<TopbarKidSwitcher");
-    expect(src).not.toContain("<FamilyGlanceCard />");
-    // B-SHELL-18: the glance card is identity only — exactly one control
-    // switches child (the chip below), the card has no handler and no button.
-    const glance = stripComments(readFileSync(path.join(here, "..", "profile", "FamilyGlanceCard.tsx"), "utf8"));
-    expect(glance).not.toMatch(/onClick/);
-    expect(glance).not.toMatch(/<button\b/);
-    expect(glance).not.toContain("setActiveChild");
-    // negative control: switching and add-child live in the surviving switcher.
-    const chip = stripComments(readFileSync(path.join(here, "TopbarKidSwitcher.tsx"), "utf8"));
-    expect(chip).toContain("setActiveChild(p.id)");
+  it("the chip's menu holds switching, adding and editing — no second popover over the same context", () => {
+    const chip = stripComments(readFileSync(path.join(here, "AccountMenu.tsx"), "utf8"));
+    expect(chip).toContain("setActiveChild(id); close();");
     expect(chip).toContain("<AddChildModal");
+    expect(chip).toContain("<ProfileEditDrawer");
+    const sidebar = stripComments(readFileSync(path.join(here, "Sidebar.tsx"), "utf8"));
+    expect(sidebar).not.toContain("setActiveChild");
+    expect(sidebar).not.toContain("AddChildModal");
+    expect(sidebar).not.toContain("<FamilyGlanceCard");
   });
 });
 
@@ -340,10 +313,9 @@ describe("hub context belongs to the desktop topbar, not a duplicate page preamb
   // v3 F-SHELL-2 re-pin (critic ruling 6): the header title is the route's
   // home name (place or door) on every route, and the nav.sub.<hub> subtitle
   // is deleted everywhere, so the topbar no longer prints a hub sentence at all.
-  it("the topbar prints the home's name and no hub sentence (v3 F-SHELL-2)", () => {
+  it("the topbar prints no title and no hub sentence (B-SHELL-35: the page's H1 says where you are)", () => {
     const bare = stripComments(topbar);
-    expect(bare).toContain("const home = homeForTab(activeTab);");
-    expect(bare).toContain("{uiLang === \"he\" ? named.he : named.en}");
+    expect(bare).not.toContain("homeForTab");
     expect(bare).not.toContain("nav.sub.");
     expect(bare).not.toContain("nav.title.");
     expect(bare).not.toContain("hubSubKey");
