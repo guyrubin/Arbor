@@ -10,6 +10,7 @@
  *        [--matrix release|device|design] [--viewport <id>[,<id>…]]   (device = the matrix of record,
  *        DEVICE_VIEWPORTS; design = B-DESIGN-05's cells, scripts/capture/route-accounting.mjs)
  *        [--deadline <minutes>]   (B-INF-11: the run's bound; default = warm-up + 30 s per cell)
+ *        [--clock HH:MM|<ISO>|real]   (B-DESIGN-05 R10: the pinned page clock, below; default 10:30)
  *        [--report-only]   (AR-REL-1: exit 3 = SWEEP-LAW FAIL — an unmounted, unready, shotless or MISSING
  *        base cell, or any rendered cell with a console error or horizontal overflow;
  *        scripts/capture/sweep-law.mjs; --report-only keeps 0)
@@ -52,6 +53,22 @@
  * overflowCells · occludedCells · chrome (B-INF-09: scripts/capture/chrome-weight.mjs — weighed/mounted base cells,
  * missing keys, worst per metric, cells over each cap). Stdout: one `SWEEP …` line; `--diff` adds `DIFF changed=<n> cells` + one line
  * per changed field; `--runs 2` re-runs (run2/ subdir, no shots) and prints STABLE | UNSTABLE <n>.
+ *
+ * B-DESIGN-05 R10 — THE PINNED CLOCK. Now's and This week's weights follow the time of day and
+ * the seed day, so an unpinned sweep read 1–2 heavier per weekly metric (screens ±0.1) between
+ * runs 30 min apart and could turn scripts/weightLimits.test.ts red with no code change. Every
+ * cell whose state names no `now` of its own (every base cell, and states such as journal
+ * capture-open) loads at the PINNED clock through the same dev-only hook (`/?now=`,
+ * lib/devClock): `--clock HH:MM` (default SWEEP_CLOCK = "10:30", a weekday-neutral daytime
+ * moment: the morning part of the day, before the evening door can open) on THE SEED'S OWN DAY
+ * — the UTC calendar day of the bundle's seededAt, the day demoFamily.ts counts `daysAgo`
+ * from — as a local time in the page's zone (PAGE_TZ, Asia/Jerusalem). With --seed day0 the
+ * day is today's in PAGE_TZ. `--clock <ISO>` pins an exact instant; `--clock real` turns the
+ * pin off. Named states keep their own `now` (loop-morning 07:30, loop-tonight 21:00, …).
+ * Recorded as sweep.json `clock` and per cell `clock`. The weight baseline
+ * (scripts/weight-baseline.json) is measured at the default pin; a seed applied on another
+ * day can still move This week's counts (re-seed and re-sweep the same day before reading a
+ * red ratchet as a regression).
  *
  * How the critics use it: the validator diffs the wave's sweep against the previous baseline
  * (`--diff`), reads totals for the laws (pct = clinical firewall, latinHE = both locales,
@@ -100,6 +117,7 @@ import { CELL_BOUND_MS, SETTLE_BUDGET_MS, WARMUP_BOUND_MS, raceBound, settleOver
 import { VERDICT_TEXT_PATTERNS } from "./capture/verdict-tokens.mjs";
 import { chromeSummary, chromeWeightTotals } from "./capture/chrome-weight.mjs";
 import { DESIGN_VIEWPORT_IDS } from "./capture/route-accounting.mjs";
+import { PAGE_TZ, SWEEP_CLOCK, sweepClock } from "./capture/sweep-clock.mjs";
 import { captureFontContextOptions, installOfflineFonts, captureScreenshot } from "./capture/font-runtime.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -120,10 +138,11 @@ const QUIET_MS = 500;
 const SERVER_BUDGET_MS = 60_000;
 const STATE_BUDGET_MS = 15_000;
 const SHELL = "shell";
+let BASE_CLOCK = null; // set once in main() from --clock and the seed
 
 /* ── args ─────────────────────────────────────────────────────────────────── */
 function parseArgs(argv) {
-  const out = { base: "http://localhost:4805", shots: true, apiCache: true, runs: 1, routes: null, diff: null, out: null, seed: "demo", states: null, viewport: null, matrix: "release", reportOnly: false, deadline: null };
+  const out = { base: "http://localhost:4805", shots: true, apiCache: true, runs: 1, routes: null, diff: null, out: null, seed: "demo", states: null, viewport: null, matrix: "release", reportOnly: false, deadline: null, clock: SWEEP_CLOCK };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => {
@@ -146,6 +165,10 @@ function parseArgs(argv) {
     else if (a === "--matrix") {
       out.matrix = next();
       if (!["release", "device", "design"].includes(out.matrix)) fail(`--matrix must be release, device or design (got ${out.matrix})`);
+    }
+    else if (a === "--clock") {
+      out.clock = next();
+      if (sweepClock(out.clock, null) === undefined) fail(`--clock takes HH:MM, an ISO date-time or "real" (got ${out.clock})`);
     }
     else if (a === "--diff") out.diff = next();
     else if (a === "--no-shots") out.shots = false;
@@ -1711,8 +1734,10 @@ async function visit(context, base, route, vp, allowLatin, shotPath, run = null)
   const conversationComposer = '.companion-conversation:not([hidden]) [data-testid="companion-composer"] textarea';
   const conversationError = '.companion-conversation:not([hidden]) [role="alert"]';
   // B-LOOP-17: a state's page clock (`now`: "HH:MM" local or ISO) rides the query, before the
-  // hash — lib/devClock honours it on the dev server only.
-  const clockQuery = run?.state.now ? `&now=${encodeURIComponent(run.state.now)}` : "";
+  // hash — lib/devClock honours it on the dev server only. B-DESIGN-05 R10: every other cell
+  // loads at the pinned BASE_CLOCK (--clock; the seed's day at SWEEP_CLOCK by default).
+  const clock = run?.state.now ?? BASE_CLOCK;
+  const clockQuery = clock ? `&now=${encodeURIComponent(clock)}` : "";
   const page = await context.newPage();
   const errors = new Set();
   const api = [];
@@ -1873,6 +1898,7 @@ async function visit(context, base, route, vp, allowLatin, shotPath, run = null)
     viewport: `${vp.w}x${vp.h}`,
     lang: vp.lang,
     ...seedRec,
+    ...(clock ? { clock } : {}),
     ...stateRec,
     ...rec,
     consoleErrors: [...errors],
@@ -2000,7 +2026,7 @@ async function newSweepContext(browser, vp, opts, apiCache, setup = null) {
     deviceScaleFactor: 1,
     reducedMotion: "reduce",
     locale: vp.lang === "he" ? "he-IL" : "en-US",
-    timezoneId: "Asia/Jerusalem",
+    timezoneId: PAGE_TZ,
     serviceWorkers: "block",
     permissions: [],
     ...captureFontContextOptions(),
@@ -2062,6 +2088,7 @@ async function sweep(browser, opts, routes, outDir, withShots, allowLatin, tr) {
       ...(gitSha() !== sha ? { shaEnd: gitSha() } : {}),
       seed: SEED.seed,
       ...(SEED.info ? { seedBundle: SEED.info } : {}),
+      clock: BASE_CLOCK ?? "real",
       states: opts.states,
       shots: withShots,
       expected: { routes: pageRoutes, viewports: opts.viewports.map((vp) => vp.id), cells: expected },
@@ -2231,6 +2258,7 @@ async function main() {
   if (opts.seed === "demo") checkSeedFresh();
   await waitForServer(opts.base);
   SEED = await loadSeed(opts.base, opts.seed);
+  BASE_CLOCK = sweepClock(opts.clock, SEED.info?.seededAt);
   const allowLatin = [...new Set(["Arbor", seededChildName(), SEED.info?.childName].filter(Boolean))];
   const tr = opts.states ? await loadTranslate() : () => null;
   const { browser, channel } = await launchBrowser();

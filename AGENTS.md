@@ -36,7 +36,7 @@ npm start                   # node dist/server.cjs (after build)
 
 - `npm test` includes `src/firestore.rules.test.ts`, which only runs when `FIRESTORE_EMULATOR_HOST` is set and is skipped otherwise.
 - `MODEL_PROVIDER` is `gemini_dev` (local, needs `GEMINI_API_KEY`), `vertex` or `mock`. `mock` returns deterministic fixtures and makes no outbound model, speech-recognition or TTS calls; production refuses it.
-- Rendered sweep: `npm run seed:demo -- --apply` writes the synthetic demo family, then `npm run sweep -- --out <dir>` renders every route against a running server (`--base`, default `http://localhost:4805`; it never starts one). Output goes to the git-ignored `sweeps/`. Viewport sizes are defined only in `app/scripts/capture/release-config.mjs`.
+- Rendered sweep: `npm run seed:demo -- --apply` writes the synthetic demo family, then `npm run sweep -- --out <dir>` renders every route against a running server (`--base`, default `http://localhost:4805`; it never starts one). Output goes to the git-ignored `sweeps/`. Every cell without its own state clock loads at a pinned page clock, 10:30 on the seed's day (`--clock`, `scripts/capture/sweep-clock.mjs`), so the weight baseline does not follow the hour. Viewport sizes are defined only in `app/scripts/capture/release-config.mjs`.
 - Live AI evals (`npm run eval:judge -- <suite>`, `eval:loop`, `eval:voice-live`, the `*-smoke.mts` scripts) call real models and spend tokens; CI does not run them. Use synthetic profiles only.
 - Mobile: `VITE_API_BASE=<origin> npm run build && npx cap sync`, then `npx cap open android|ios` (iOS needs macOS).
 

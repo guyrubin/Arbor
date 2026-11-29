@@ -1,7 +1,8 @@
 {
-  "generatedFrom": "weight-v3",
-  "generatedAt": "2026-11-29T00:35:08.284Z",
+  "generatedFrom": "weight-v3-clock",
+  "generatedAt": "2026-11-29T02:04:06.519Z",
   "note": "B-INF-06 ratchet baseline: a later sweep may only be lighter. Lower by hand when a screen gets lighter; never raise.",
+  "clock": "2026-11-29T10:30:00",
   "metrics": [
     "tappableAboveFold",
     "tappable",
@@ -21,7 +22,7 @@
       "uppercase (EN only)": "DESIGN.md Typography (7 Oct, after B-INF-06) specifies the kicker as 12 px uppercase tracked in EN (HE no uppercase); the v10.1 design system (src/design/ds.css) ports it to kickers, tags, day heads and dates. The 0-uppercase hard cap is NOT loosened: it stays a todo until Guy rules between DESIGN.md and B-INF-06 (residue).",
       "gradients": "V3 draws with repeating-linear-gradient (the pencil dash = Arbor suggests, hatched future days, the legend line) and the Living Forms orbs; the decorative colour gradient found (Now badge) was fixed. The 0-gradient hard cap stays a todo."
     },
-    "clock": "Weights on overview and weekly depend on the time of day and the seed day (the sweep does not pin the base-cell clock): a sweep in another part of the day can read heavier. Re-sweep at the same hour or pin the clock before reading a red ratchet as a regression.",
+    "clock": "Superseded by repin below (B-DESIGN-05 R10): the sweep now pins the base-cell clock. Before it, weights on overview and weekly followed the time of day and the seed day.",
     "previous": {
       "generatedFrom": "weight-p1",
       "generatedAt": "2026-10-06T02:03:00.545Z",
@@ -314,7 +315,15 @@
         "gradients": "1→11",
         "screens": "1.5→2.8"
       }
-    }
+    },
+    "repin": [
+      {
+        "date": "2026-11-29",
+        "item": "B-DESIGN-05 R10 (pin the sweep clock)",
+        "from": "weight-v3 (evening, unpinned) -> weight-v3-clock: rendered sweep at ad7352f (B-DESIGN-05 R1 on the release branch), MODEL_PROVIDER=mock, demo seed 2026-11-16.1 applied 2026-11-29T01:44Z, release matrix EN+HE, the same 12 routes + journal capture-open, sweep 01:51-02:03Z; every cell without its own state clock at ?now=2026-11-29T10:30:00 (rendered-sweep.mjs --clock default: 10:30 on the seed's UTC day, Asia/Jerusalem page zone)",
+        "changed": "only overview moved, all lighter (Now in the morning part of the day instead of the evening): tappable 38->35, textSizes 11->10, screens 2.6->2.3 (1280 EN+HE), 3.9->3.6 (375 EN), 3.8->3.5 (375 HE); weekly and every other cell unchanged; no metric raised, no cap touched"
+      }
+    ]
   },
   "cells": {
     "behaviors|1280x800|en": {
@@ -571,39 +580,39 @@
     },
     "overview|1280x800|en": {
       "tappableAboveFold": 23,
-      "tappable": 38,
-      "textSizes": 11,
+      "tappable": 35,
+      "textSizes": 10,
       "under12": 0,
       "uppercase": 28,
       "gradients": 12,
-      "screens": 2.6
+      "screens": 2.3
     },
     "overview|1280x800|he": {
       "tappableAboveFold": 23,
-      "tappable": 38,
-      "textSizes": 11,
+      "tappable": 35,
+      "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
       "gradients": 12,
-      "screens": 2.6
+      "screens": 2.3
     },
     "overview|375x812|en": {
       "tappableAboveFold": 13,
-      "tappable": 38,
-      "textSizes": 11,
+      "tappable": 35,
+      "textSizes": 10,
       "under12": 0,
       "uppercase": 28,
       "gradients": 12,
-      "screens": 3.9
+      "screens": 3.6
     },
     "overview|375x812|he": {
       "tappableAboveFold": 13,
-      "tappable": 38,
-      "textSizes": 11,
+      "tappable": 35,
+      "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
       "gradients": 12,
-      "screens": 3.8
+      "screens": 3.5
     },
     "practice|1280x800|en": {
       "tappableAboveFold": 12,

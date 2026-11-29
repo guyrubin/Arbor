@@ -8,6 +8,10 @@
  * records, per key, the seven metrics. The ratchet (scripts/weightLimits.test.ts)
  * fails when a later sweep is heavier on any metric. The baseline is written once from a
  * real sweep (Law 9: numbers come from the built artefact) and only ever LOWERED by hand.
+ * The sweep must run at its pinned clock (B-DESIGN-05 R10: rendered-sweep.mjs --clock, default
+ * 10:30 on the seed's day; the sweep's `clock` is recorded here). A `rebaseline` block already in
+ * the --out file (the history of why the numbers moved) is carried over unchanged: add the new
+ * entry to it by hand.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -36,11 +40,17 @@ if (Object.keys(cells).length === 0) {
   console.error(`no base cell with a weight block in ${src} — run the sweep with the B-INF-06 rendered-sweep.mjs`);
   process.exit(1);
 }
+let rebaseline;
+try {
+  rebaseline = JSON.parse(fs.readFileSync(out, "utf8")).rebaseline;
+} catch { /* a first baseline has no history */ }
 const body = {
   generatedFrom: path.basename(path.dirname(path.resolve(src))),
   generatedAt: new Date().toISOString(),
   note: "B-INF-06 ratchet baseline: a later sweep may only be lighter. Lower by hand when a screen gets lighter; never raise.",
+  ...(sweep.clock ? { clock: sweep.clock } : {}),
   metrics: METRICS,
+  ...(rebaseline ? { rebaseline } : {}),
   cells: Object.fromEntries(Object.entries(cells).sort(([a], [b]) => a.localeCompare(b))),
 };
 fs.writeFileSync(out, `${JSON.stringify(body, null, 2)}\n`);

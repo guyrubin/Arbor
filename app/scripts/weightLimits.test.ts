@@ -253,7 +253,9 @@ describe("B-INF-08 — the capped routes and the capture sheet (fixtures)", () =
 
   it("B-DESIGN-05: the V3 baseline weighs the five hubs (Now, My child, Together, For you, Care) at 375 and 1280, EN and HE", () => {
     const base = JSON.parse(fs.readFileSync(BASELINE_FILE, "utf8")) as Baseline;
-    expect(base.generatedFrom).toBe("weight-v3");
+    // B-DESIGN-05 R10: the V3 baseline re-measured at the sweep's pinned clock (weight-v3 -> weight-v3-clock).
+    expect(base.generatedFrom).toBe("weight-v3-clock");
+    expect((base as Baseline & { clock?: string }).clock).toMatch(/T10:30:00$/);
     for (const route of ["overview", "development", "practice", "masterclasses", "consult"]) for (const vp of ["375x812", "1280x800"]) for (const lang of ["en", "he"]) expect(base.cells[`${route}|${vp}|${lang}`], `${route} ${vp} ${lang}`).toBeTruthy();
   });
 
