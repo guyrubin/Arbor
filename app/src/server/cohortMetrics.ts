@@ -1061,14 +1061,15 @@ export type CohortReport = {
  * the internal ones. Events of an internal uid are dropped with them, so the
  * funnels, activation and census exclude the same accounts the retention does.
  */
-export function excludeInternal<E extends { uid: string }>(
-  rollups: readonly StoredRollup[],
+export function excludeInternal<E extends { uid: string }, R extends Pick<StoredRollup, "uid" | "cohort"> = StoredRollup>(
+  rollups: readonly R[],
   events: readonly E[],
   includeInternal = false,
-): { rollups: StoredRollup[]; events: E[]; excluded: number; demoExcluded: number } {
+): { rollups: R[]; events: E[]; excluded: number; demoExcluded: number } {
   // B-DIST-01: a demo family is never a family — out even when internal is kept.
+  // (B-PROG-12: the program pilot reader drops the same families through this helper.)
   const dropped = new Set<string>();
-  const kept: StoredRollup[] = [];
+  const kept: R[] = [];
   let demoExcluded = 0;
   for (const r of rollups) {
     const drop = r.cohort === "demo" || (!includeInternal && r.cohort === "internal");

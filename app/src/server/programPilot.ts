@@ -43,7 +43,10 @@
  * The family is the unit: one row per family (its FIRST enrolment by start
  * day), so a family with two enrolled children is counted once. Internal and
  * demo families (the rollup's `cohort` tag, B-MEAS-01 / B-DIST-01) are
- * excluded — demo always, internal unless the caller keeps it.
+ * excluded — demo always, internal unless the caller keeps it — through the
+ * cohort report's own `excludeInternal` (server/cohortMetrics.ts), so both
+ * readers drop exactly the same accounts. `eligibility` states each row's
+ * denominator and window in words, so a read-out never has to guess them.
  *
  * PRIVACY — the ONE cohort reader that touches child sub-collections, and only
  * these four, projected at the egress of the store: `programs` (programId,
@@ -66,6 +69,7 @@ import { programById } from "../content/programs/index.js";
 import { daysBetween, validEnrolments, type ProgramEnrolment } from "../lib/programs/enrolment.js";
 import { programWeekMeasures, type ProgramMeasureInputs } from "../lib/programs/measures.js";
 import { eligibleForDay, returnedOnDay, type RetentionRollup } from "../lib/retention.js";
+import { excludeInternal } from "./cohortMetrics.js";
 
 /** One enrolled child's projected ledgers (what the store returns). */
 export type PilotEnrolmentRecord = {
@@ -93,12 +97,25 @@ export type PilotCount = { count: number; eligible: number; share: number | null
 export const PROGRAM_PILOT_METRIC_VERSION = "program-pilot-v1 · 2026-10-28";
 export type PilotWeekRow = PilotCount & { week: number };
 
+/** B-PROG-12 (1 Dec): each row's denominator and window, stated in the response itself. */
+export const PROGRAM_PILOT_ELIGIBILITY = {
+  cohort: "one row per family, its first enrolment by start day; demo families always out, internal families out unless includeInternal; a family without a retention rollup stays in (and is missing for D30)",
+  d7FullLoop: "eligible once enrolment day 7 has come; counted when a completed program step in enrolment days 0 to 6 was answered at night (helped or a little)",
+  programDose4plus: "per program week n: eligible once week n has ended; counted at 4 or more step days in that week; week 4 is enrolment days 21 to 27 (the 22nd to the 28th day)",
+  parentProxyMoved: "eligible once week 6 (or the program's last week, if shorter) has ended and both that week and week 1 are readable; counted when the later week is above the family's own week 1",
+  kidProxyMoved: "eligible once week 8 (or the program's last week, if shorter) has ended with a baseline and a week value; counted when the later week is above the family's own baseline",
+  bridgePacketSent: "every family in the summary is eligible (no maturity window); counted when a professional share was granted on or after the enrolment day",
+  d30Active: "eligible once day 30 from first access has come (retention rollup); counted when the family was active that day",
+  paidRenewal: "not measured here: an actual second charge is billing's record and is never inferred from use",
+} as const;
+
 export type ProgramPilotSummary = {
   /** Families in the summary (after exclusions), and per program. */
   families: number;
   byProgram: Record<string, number>;
   metricVersion: string;
   asOfDay: string;
+  eligibility: typeof PROGRAM_PILOT_ELIGIBILITY;
   /** D7: a practice in enrolment days 0–6 answered at night (helped / a little) — the full Parent loop. */
   d7FullLoop: PilotCount;
   programDose4plus: { byWeek: PilotWeekRow[]; week4: PilotCount };
@@ -133,15 +150,19 @@ export function summariseProgramPilot(
 ): ProgramPilotSummary {
   const cohortOf = new Map<string, PilotRollup>();
   for (const r of rollups) if (r.uid) cohortOf.set(r.uid, r);
+  // The cohort report's own exclusion (demo always, internal unless kept).
+  const kept = new Set(excludeInternal(rollups, [], opts.includeInternal === true).rollups.map((r) => r.uid));
 
   // One row per family: its first enrolment (by start day) with a known program.
   const firstByUid = new Map<string, PilotEnrolmentRecord>();
   const excludedUids = { internal: new Set<string>(), demo: new Set<string>() };
   for (const rec of records) {
     if (!validEnrolments([rec.enrolment]).length) continue;
-    const tag = cohortOf.get(rec.uid)?.cohort;
-    if (tag === "demo") { excludedUids.demo.add(rec.uid); continue; }
-    if (tag === "internal" && !opts.includeInternal) { excludedUids.internal.add(rec.uid); continue; }
+    const rollup = cohortOf.get(rec.uid);
+    if (rollup && !kept.has(rec.uid)) {
+      (rollup.cohort === "demo" ? excludedUids.demo : excludedUids.internal).add(rec.uid);
+      continue;
+    }
     const prev = firstByUid.get(rec.uid);
     if (!prev || rec.enrolment.startedAt < prev.enrolment.startedAt) firstByUid.set(rec.uid, rec);
   }
@@ -238,6 +259,7 @@ export function summariseProgramPilot(
   return {
     metricVersion: PROGRAM_PILOT_METRIC_VERSION,
     asOfDay: opts.asOfDay,
+    eligibility: PROGRAM_PILOT_ELIGIBILITY,
     families: fams.length,
     byProgram,
     d7FullLoop: count(lDone, lEligible, lNotYet),

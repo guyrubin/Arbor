@@ -277,4 +277,38 @@ jobs:
             fi
             echo "attempt $attempt failed"; sleep 20
           done
-          echo "::error::Production voice or AI check failed after release $GITHUB_SHA: see the rows above (probe, read-aloud en/he, Live token, Live audio)"; exit 1
+          echo "::error::Production voice or AI check failed after release $GITHUB_SHA: see the rows above (probe, read-aloud en/he, describe question en/he, Live token, Live audio)"; exit 1
+
+      # B-SHELL-40: the describe conversation's spoken question in a real
+      # Chromium against production (its own disposable synthetic account,
+      # erased at the end): phone and desktop, EN and HE, a mic answer's next
+      # question read aloud once by the production voice, a typed answer
+      # silent, a mic tap stopping playback. NON-BLOCKING while it proves
+      # itself stable: a red here is a warning on a release that is already
+      # live, not a failed deploy. The recognizer is synthetic (headless
+      # Chromium has no speech service); the blocking server half (describe
+      # question → screened token → production MP3, EN and HE) is in the step above.
+      - name: Install Chromium for the spoken describe question
+        continue-on-error: true
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify the spoken describe question in a browser (non-blocking)
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: app
+        env:
+          DESCRIBE_VOICE_EVIDENCE_DIR: ${{ runner.temp }}/describe-voice
+        run: |
+          if ! npx tsx scripts/describe-voice-production.mts "$GITHUB_SHA" "$RUNNER_TEMP/describe-voice/production.json"; then
+            echo "::warning::The spoken describe question failed in a browser on production $GITHUB_SHA (see the rows above and the describe-voice-production artifact)"; exit 1
+          fi
+
+      - name: Retain spoken describe question evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: describe-voice-production
+          path: ${{ runner.temp }}/describe-voice
+          retention-days: 14
