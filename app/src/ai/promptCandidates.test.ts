@@ -123,6 +123,13 @@ describe("B-AIOPS-04 · the switch is eval-only", () => {
     expect(prod).not.toContain("ARBOR_PROMPT_CANDIDATES");
     const evalWorkflow = readFileSync(new URL("../../../.github/workflows/arbor-ai-evaluate.yml", import.meta.url), "utf8");
     expect(evalWorkflow).toContain("ARBOR_PROMPT_CANDIDATES: ${{ inputs.prompt_candidates }}");
+    // The live eval shares production's model quota: it refuses to start, and
+    // stops between entries, while Arbor Deploy runs; repeat is capped at 3.
+    expect(evalWorkflow).toContain("name: Refuse to start while Arbor Deploy runs");
+    expect(evalWorkflow).toContain("actions/workflows/arbor-deploy.yml/runs?status=$status");
+    expect(evalWorkflow).toContain('if deploy_busy; then echo "::error::Arbor Deploy started');
+    expect(evalWorkflow).toContain('if [ "$REPEAT" -gt 3 ]; then');
+    expect(evalWorkflow.indexOf("Refuse to start while Arbor Deploy runs")).toBeLessThan(evalWorkflow.indexOf("google-github-actions/auth"));
     const deploy = readFileSync(new URL("../../../.github/workflows/arbor-deploy.yml", import.meta.url), "utf8");
     expect(deploy).not.toContain("ARBOR_PROMPT_CANDIDATES");
   });

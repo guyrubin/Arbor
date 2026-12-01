@@ -20,7 +20,7 @@ Arbor is not a diagnostic tool, doctor, therapist, or emergency service. It is p
 - [German Markdown summary](https://arborparentingapp.com/marketing/arbor-de.md): Clean machine-readable German summary.
 - [Dutch Markdown summary](https://arborparentingapp.com/marketing/arbor-nl.md): Clean machine-readable Dutch summary.
 - [French Markdown summary](https://arborparentingapp.com/marketing/arbor-fr.md): Clean machine-readable French summary.
-- [Application](https://arborparentingapp.com/): Private beta application.
+- [Application](https://arborparentingapp.com/): The Arbor web app, open sign-up with email or Google.
 
 ## Intent Pages
 

@@ -1016,7 +1016,7 @@ function useArborState() {
   // per-answer provenance, the Ask lane's item); drop its stored flag once.
   useEffect(() => { try { localStorage.removeItem("arbor.aiRail"); } catch { /* ignore */ } }, []);
   useEffect(() => writeLS("arbor.lens", selectedLens), [selectedLens]);
-  // B-PLAY-21 (dark, arbor.flags.familyWaySync): the tone and the charter
+  // B-PLAY-21 (on; a device opts out with arbor.flags.familyWaySync=0): the tone and the charter
   // follow the account. The parent's own choice stamps the change (never a
   // load), so the newest device wins; a newer account copy sets the tone here.
   useFamilyWaySync(setSelectedLens);

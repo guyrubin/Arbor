@@ -78,7 +78,7 @@ export const en: Dict = {
   "elev.words.send.error": "Sharing did not open. Copy the words above instead.",
   "elev.words.send.closingNoName": "From Arbor — {parent}'s notes",
   "elev.words.invite.title": "Know a parent who'd like this?",
-  "elev.words.invite.sub": "Send them a free month of Arbor, and you get one too. The link carries nothing about {name}.",
+  "elev.words.invite.sub": "Send them your link. When they create their child's first plan, you each get a month of Plus. The link carries nothing about {name}.",
   // B-RESID-05: Share with no share sheet copies the message and the link together.
   "elev.words.invite.copied": "Message and link copied",
 
@@ -188,8 +188,8 @@ export const he: Dict = {
   "elev.words.send.send": "לשלוח",
   "elev.words.send.error": "השיתוף לא נפתח. אפשר להעתיק את המילים למעלה.",
   "elev.words.send.closingNoName": "מתוך ארבור — הרשימות של {parent}",
-  "elev.words.invite.title": "מכירים הורה שזה יתאים לו?",
-  "elev.words.invite.sub": "שלחו לו חודש חינם בארבור, וגם אתם תקבלו חודש. בקישור אין שום דבר על {name}.",
+  "elev.words.invite.title": "מכירים הורים שזה יתאים להם?",
+  "elev.words.invite.sub": "שלחו להם את הקישור. כשהם יוצרים את התוכנית הראשונה לילד, גם אתם וגם הם מקבלים חודש Plus. בקישור אין שום דבר על {name}.",
   "elev.words.invite.copied": "ההודעה והקישור הועתקו",
 
   "elev.words.plans.willAsk": "ארבור תשאל איך זה הלך.",

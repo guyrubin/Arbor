@@ -257,10 +257,6 @@ export function marketingPrices(html: string): string[] {
  * is right is his). SHRINK-ONLY: a fixed page fails until its line goes.
  */
 export const KNOWN_PRICE_DISCREPANCIES: Readonly<Record<string, { prices: readonly string[]; guy: string }>> = {
-  "arbor-il.html": {
-    prices: ["₪49.00", "₪449.00"],
-    guy: "Guy: the IL page sells Plus at ₪49 / ₪449; lib/pricing.ts (BD-53), the HE landing page and marketing/index.html say ₪69.90 / ₪549. Which is right is Guy's; then this page or the code changes.",
-  },
 };
 
 export type ClaimRow = { key: string; topics: ClaimTopic[]; en: string; he: string; basis: ClaimBasis | null; knownFalse: string | null; denied: string[] };
