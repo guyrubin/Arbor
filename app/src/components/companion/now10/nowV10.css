@@ -130,6 +130,9 @@
 .ds .nw-quiet { fill: none; stroke: #8fa0bd; stroke-linecap: butt; stroke-dasharray: 3 5; }
 .ds .nw-quiet-label { text-anchor: middle; }
 .ds .nw-arc .nowt { z-index: 2; }
+/* B-DESIGN-09 R3: in the arc's first or last hour the pill sits under the baseline at the drawing's own edge (where the end label was), clear of the knob and the face. */
+.ds .nw-arc .nowt.nowt-end { left: auto !important; right: 0; transform: translateY(-50%); }
+.ds .nw-arc .nowt.nowt-start { left: 0 !important; transform: translateY(-50%); }
 .ds .nw-arc-face { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: -26%; padding: 0 20px; pointer-events: none; }
 .ds-phone .nw-arc-face { margin-top: -27%; padding: 0 8px; }
 .ds .nw-arc-face button, .ds .nw-arc-face a { pointer-events: auto; }
@@ -326,6 +329,10 @@ html[lang="he"] .ds .nw-face .now-plan-say { font-style: normal; }
 /* The face stays inside the bowl: clear of the rail on both sides, whatever the title's length or language. */
 .ds-desk .nw-stage .nw-arc > .nw-arc-face { padding-inline: 15%; }
 /* Notebook: what is already remembered sits at the row's end, a check token and its count. */
+/* B-DESIGN-09 R3: the notebook's marks take their own row under its words at every width (at 1280 they ran over "Arbor's notebook"). */
+.ds .nw-badge { flex-wrap: wrap; row-gap: 6px; }
+.ds .nw-badge .fig { flex: 1; min-width: 0; }
+.ds .nw-badge .mini { order: 3; flex-basis: 100%; flex-wrap: wrap; margin: 0; }
 .ds .nw-badge .fig .nw-remembered { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 400 !important; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
 .ds .nw-actionplan .nw-plan-name { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
 /* Phone week head: title and range share the line, the report link closes it. */

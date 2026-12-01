@@ -93,6 +93,14 @@ describe("NowDayArc", () => {
       const midday = words(renderToStaticMarkup(<NowDayArc composition="phone" variant="reminders" now={new Date(2026, 10, 16, 13, 10)} quietStart={21} quietEnd={8} evening={false} copy={copy} />));
       expect(midday).not.toContain("13:30");
       expect(midday).toContain("21:00");
+      // B-DESIGN-09 R3: in the evening the end label would sit under the knob and its pill: it gives way (the pill names the time).
+      const evening = renderToStaticMarkup(<NowDayArc composition="desk" now={new Date(2026, 10, 16, 20, 30)} quietStart={21} quietEnd={8} evening copy={copy} />);
+      expect(words(evening)).not.toContain("21:00");
+      expect(words(evening)).toContain("6:00");
+      expect(evening).toContain('class="at nowt nowt-end"');
+      const dawn = renderToStaticMarkup(<NowDayArc composition="phone" now={new Date(2026, 10, 16, 6, 40)} quietStart={21} quietEnd={8} evening={false} copy={copy} />);
+      expect(words(dawn)).not.toContain("6:00");
+      expect(words(dawn)).toContain("21:00");
       expect(words(desk)).not.toMatch(/\d\s*%/);
     });
   }

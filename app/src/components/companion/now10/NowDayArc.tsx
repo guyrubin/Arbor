@@ -40,6 +40,8 @@ export default function NowDayArc({ composition, now, quietStart, quietEnd, even
   const nowLabel = copy.nowAt(clock24(minute));
   const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(2)}%`;
   const labelY = g.cy + (desk ? -8 : 18);
+  const nearStart = minute - ARC_START_HOUR * 60 <= 60;
+  const nearEnd = ARC_END_HOUR * 60 - minute <= 60;
   const quietEndLabel = quiet.find((s) => s.edge === "start");
   // The drawing (svg, sun, clock label) and the face share one grid cell: the cell is as tall as the taller of the two,
   // so whatever follows the arc never rises into the drawing, whatever the face's length or language.
@@ -64,8 +66,9 @@ export default function NowDayArc({ composition, now, quietStart, quietEnd, even
           {variant === "now" && h % 3 === 0 && h < EVENING_FROM_HOUR && Math.abs(h * 60 - minute) > 60 && <text className="g-hr" x={l.x.toFixed(1)} y={l.y.toFixed(1)}>{clock24(h * 60)}</text>}
         </React.Fragment>;
       })}
-      <text className="g-hr" x={desk ? left.x - 30 : left.x} y={labelY}>{clock24(ARC_START_HOUR * 60)}</text>
-      <text className="g-hr" x={desk ? right.x + 32 : right.x} y={labelY}>{clock24(ARC_END_HOUR * 60)}</text>
+      {/* B-DESIGN-09 R3: the arc's two ends, like every hour label, never under the clock now (the knob and its pill name the time there). */}
+      {!nearStart && <text className="g-hr" data-arc-end="start" x={desk ? left.x - 30 : left.x} y={labelY}>{clock24(ARC_START_HOUR * 60)}</text>}
+      {!nearEnd && <text className="g-hr" data-arc-end="end" x={desk ? right.x + 32 : right.x} y={labelY}>{clock24(ARC_END_HOUR * 60)}</text>}
       {/* The midday mark over the top of the arc: on the phone arc, and on the reminders arc at both sizes; like every hour label, never under the clock now. */}
       {(variant === "reminders" || !desk) && Math.abs(((ARC_START_HOUR + ARC_END_HOUR) / 2) * 60 - minute) > 60 && (() => {
         const top = arcPoint(g, 0.5);
@@ -78,7 +81,10 @@ export default function NowDayArc({ composition, now, quietStart, quietEnd, even
       })()}
     </svg>
     <span className={desk ? "at sun" : "at sun sm"} style={{ left: pct(sun.x, g.w), top: pct(sun.y, g.h) }} aria-hidden="true" />
-    <span className="at nowt" style={{ left: pct(sun.x, g.w), top: pct(Math.max(12, sun.y - (desk ? 44 : 34)), g.h) }}>{nowLabel}</span>
+    {/* B-DESIGN-09 R3: within the last (or first) hour of the arc the knob sits on the baseline's end, where the end label was; the pill
+        takes that label's place under the baseline, leaning inward, clear of the knob and of the lead's face in the bowl. */}
+    <span className={nearEnd ? "at nowt nowt-end" : nearStart ? "at nowt nowt-start" : "at nowt"}
+      style={{ left: pct(sun.x, g.w), top: pct(nearEnd || nearStart ? g.cy + (desk ? 34 : 26) : Math.max(12, sun.y - (desk ? 44 : 34)), g.h) }}>{nowLabel}</span>
     </div>
     {children && <div className="nw-arc-face">{children}</div>}
   </div>;
