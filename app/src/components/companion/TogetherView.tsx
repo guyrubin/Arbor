@@ -226,7 +226,7 @@ function ScopedTogetherView() {
           <section className="rsec" id="times" aria-labelledby={routinesId}>
             <span className="rstop on" style={{ top: 14 }} aria-hidden="true">1</span>
             <div className={short ? "scene now compact-band" : "scene now"} style={{ padding: phone ? (short ? "12px 12px 10px" : "16px 14px 14px") : (short ? "16px 24px 14px" : "22px 28px 18px"), gap: short ? 10 : phone ? 12 : 16 }}>
-              <i className="orb" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
+              <i className="orb" aria-hidden="true" data-art="living-forms" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
               <FrameHead
                 phone={phone}
                 kicker={copy.routinesKicker}

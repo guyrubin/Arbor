@@ -80,7 +80,7 @@ export default function NowDayArc({ composition, now, quietStart, quietEnd, even
         return <text className="g-hr nw-quiet-hour" x={(p.x + (desk ? 14 : 14)).toFixed(1)} y={(p.y + (desk ? 30 : 6)).toFixed(1)}>{desk ? copy.quietUntil(clock24(quietEnd * 60)) : clock24(quietEnd * 60)}</text>;
       })()}
     </svg>
-    <span className={desk ? "at sun" : "at sun sm"} style={{ left: pct(sun.x, g.w), top: pct(sun.y, g.h) }} aria-hidden="true" />
+    <span data-art="day-arc" className={desk ? "at sun" : "at sun sm"} style={{ left: pct(sun.x, g.w), top: pct(sun.y, g.h) }} aria-hidden="true" />
     {/* B-DESIGN-09 R3: within the last (or first) hour of the arc the knob sits on the baseline's end, where the end label was; the pill
         takes that label's place under the baseline, leaning inward, clear of the knob and of the lead's face in the bowl. */}
     <span className={nearEnd ? "at nowt nowt-end" : nearStart ? "at nowt nowt-start" : "at nowt"}

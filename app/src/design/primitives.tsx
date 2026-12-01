@@ -274,6 +274,7 @@ export function Scene({
         <i
           key={i}
           aria-hidden="true"
+          data-art="living-forms"
           className={cx("orb", o.b && "b")}
           style={{ width: o.size, height: o.size, left: o.left, right: o.right, top: o.top, bottom: o.bottom, opacity: o.opacity }}
         />

@@ -582,7 +582,11 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
   //                     (the nearest section, [data-module] or aside) holds at most one. Stray = upper-cased
   //                     text with a cased letter outside any kicker + every kicker beyond a section's first.
   //                     Digits alone ("28" under a day head) have no case and are not counted here.
-  //   gradients         elements whose computed background-image contains "gradient"
+  //   gradients         elements whose computed background-image paints a colour gradient: a non-repeating
+  //                     linear/radial/conic gradient with two or more distinct colours. B-DESIGN-09 R7 (cap ruling):
+  //                     not a gradient FILL, and not counted — a repeating gradient (a drawn pattern: the pencil
+  //                     dash, hatched days, the guide and legend lines), a one-colour gradient (a flat fill), and
+  //                     declared artwork, any element inside [data-art] (the Living Forms orbs, the day arc's sun).
   //   screens           main's height / viewport height, one decimal
   //   verdictTokens     B-INF-08: percentages, achievement ratios, graded words (the pattern
   //                     sources come from scripts/capture/verdict-tokens.mjs), progress bars,
@@ -603,6 +607,12 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
     const CONTROL = 'a, button, [role="button"], input:not([type="hidden"]), select, textarea';
     let tappable = 0, tappableAboveFold = 0, under12 = 0, uppercase = 0, gradients = 0, uppercaseLoose = 0;
     const KICKER = ".kicker, .arbor-type-kicker";
+    // B-DESIGN-09 R7: a colour gradient fill = a non-repeating gradient with two or more distinct colours.
+    const paintsGradientFill = (bg) => {
+      if (!/(^|[\s,(])(linear|radial|conic)-gradient\(/.test(bg)) return false;
+      const colours = new Set((bg.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi) || []).map((c) => c.replace(/\s+/g, "")));
+      return colours.size >= 2;
+    };
     const kickersBySection = new Map();
     const cased = /[\p{Lu}\p{Ll}]/u;
     for (const el of region.querySelectorAll(`${CONTROL}, [tabindex]`)) {
@@ -619,7 +629,7 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
     for (const el of region.querySelectorAll("*")) {
       if (SKIP.has(el.tagName)) continue;
       const cs = getComputedStyle(el);
-      if ((cs.backgroundImage || "").includes("gradient") && visible(el) && hasBox(el)) gradients++;
+      if (paintsGradientFill(cs.backgroundImage || "") && !el.closest("[data-art]") && visible(el) && hasBox(el)) gradients++;
       if (!holdsText(el) || iconFontEl(el) || !visible(el) || !hasBox(el)) continue;
       const px = parseFloat(cs.fontSize);
       if (Number.isFinite(px)) {

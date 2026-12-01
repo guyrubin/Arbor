@@ -28,7 +28,15 @@ type Weight = Partial<Record<Metric, number>> & Record<Exclude<Metric, "verdictT
 type ChromeMetric = "tappable" | "uppercase" | "gradients" | "under12" | "sub44";
 type ChromeWeight = Record<ChromeMetric | "textSizes", number> & { regions?: string[] };
 type Cell = { route: string; viewport: string; lang: string; state?: string; mounted?: boolean; weight?: Weight; chromeWeight?: ChromeWeight };
-type Baseline = { generatedFrom?: string; cells: Record<string, Weight> };
+/** B-DESIGN-09 R7: a recorded cap ruling, keyed `route|metric` (every viewport/lang of the route) or `route|viewport|metric`. */
+type CapRuling = { date: string; item: string; reason: string };
+type Baseline = { generatedFrom?: string; cells: Record<string, Weight>; capRulings?: Record<string, CapRuling> };
+
+/** The ruling that covers a baseline cell's broken cap, if one is recorded. */
+export function capRulingFor(baseline: Pick<Baseline, "capRulings">, key: string, metric: Metric): CapRuling | null {
+  const [route, viewport] = key.split("|");
+  return baseline.capRulings?.[`${route}|${viewport}|${metric}`] ?? baseline.capRulings?.[`${route}|${metric}`] ?? null;
+}
 
 const METRICS: Metric[] = ["tappableAboveFold", "tappable", "textSizes", "under12", "uppercase", "uppercaseStray", "gradients", "screens", "verdictTokens"];
 export const REDESIGNED = ["overview", "behaviors", "journal", "profile", "milestones", "consult", "development", "practice"] as const;
@@ -142,9 +150,11 @@ describe.skipIf(!ready)(`B-INF-06 — hard caps on the redesigned routes${ready 
       for (const cap of HARD_CAPS.filter((c) => (!c.at375 || viewport.startsWith("375x")) && (!c.lang || c.lang === lang))) {
         const label = `${key} ${cap.metric} ≤ ${cap.max}`;
         if ((base[cap.metric] ?? 0) > cap.max) {
-          // The measured baseline already breaks the cap: the cap is NOT loosened; the screen's
-          // own item owes the fix. Recorded with the number.
-          it.todo(`${label} — baseline measured ${base[cap.metric]} (screen owes the fix)`);
+          // The measured baseline already breaks the cap: the cap is NOT loosened. Either a recorded
+          // cap ruling owns it (B-DESIGN-09 R7: weight-baseline.json capRulings, with its reason), or
+          // the screen's own item owes the fix. Recorded with the number either way.
+          const ruling = capRulingFor(baseline!, key, cap.metric);
+          it.todo(ruling ? `${label} — baseline measured ${base[cap.metric]} (ruled ${ruling.date}, ${ruling.item}: ${ruling.reason})` : `${label} — baseline measured ${base[cap.metric]} (screen owes the fix)`);
           continue;
         }
         it(label, () => {
@@ -244,11 +254,58 @@ describe("B-INF-06 — the ratchet mechanism (fixture)", () => {
     expect(capViolations({ ...cell, viewport: "1280x800", weight: busy })).toEqual([]);
   });
 
+  it("B-DESIGN-09 R7: a drawn pattern, a flat fill and declared artwork are not gradient fills; art is aria-hidden", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "rendered-sweep.mjs"), "utf8");
+    // the sweep's own classifier, evaluated here on the computed values the review found
+    const body = /const paintsGradientFill = \(bg\) => \{([\s\S]*?)\n {4}\};/.exec(src)?.[1];
+    expect(body, "paintsGradientFill in rendered-sweep.mjs").toBeTruthy();
+    const fill = new Function("bg", body!) as (bg: string) => boolean;
+    expect(fill("repeating-linear-gradient(90deg, rgb(207, 216, 227) 0px, rgb(207, 216, 227) 6px, rgba(0, 0, 0, 0) 6px)")).toBe(false); // the pencil dash
+    expect(fill("linear-gradient(rgb(26, 46, 74), rgb(26, 46, 74)), none")).toBe(false); // a flat fill
+    expect(fill("none")).toBe(false);
+    // NEGATIVE CONTROLS: a two-colour wash is a gradient fill, alone or after a pattern
+    expect(fill("linear-gradient(160deg, rgb(211, 224, 248) 0%, rgb(157, 185, 236) 100%)")).toBe(true);
+    expect(fill("repeating-linear-gradient(90deg, rgb(1, 2, 3) 0px, rgb(1, 2, 3) 4px), radial-gradient(circle, rgb(255, 183, 161), rgb(240, 105, 79) 72%)")).toBe(true);
+    expect(src).toContain('!el.closest("[data-art]")');
+    // [data-art] marks decorative artwork only: every use is aria-hidden on the same element
+    const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(path.join(dir, d.name)) : /\.tsx$/.test(d.name) && !/\.test\./.test(d.name) ? [path.join(dir, d.name)] : []);
+    const uses = walk(path.resolve(__dirname, "..", "src")).flatMap((f) => {
+      const text = fs.readFileSync(f, "utf8");
+      return [...text.matchAll(/<(?:i|span)\b[^>]*data-art=[^>]*>/g)].map((m) => ({ f: path.basename(f), tag: m[0] }));
+    });
+    expect(uses.length).toBeGreaterThan(0);
+    expect(uses.filter((u) => !u.tag.includes('aria-hidden="true"')).map((u) => u.f)).toEqual([]);
+  });
+
   it("every metric of the sweep's weight block is ratcheted", () => {
     const src = fs.readFileSync(path.resolve(__dirname, "rendered-sweep.mjs"), "utf8");
     for (const m of METRICS) expect(src).toContain(m);
     expect(src).toMatch(/^\s+weight,$/m);
     expect(src).toMatch(/^\s+chromeWeight,$/m);
+  });
+});
+
+describe("B-DESIGN-09 R7 — cap rulings (fixtures and the recorded set)", () => {
+  it("a ruling is found by route|viewport|metric first, then route|metric; an unruled cap has none", () => {
+    const r = { date: "2026-12-01", item: "X", reason: "why" };
+    const b = { capRulings: { "practice|375x812|tappableAboveFold": r, "overview|screens": { ...r, item: "Y" } } };
+    expect(capRulingFor(b, "practice|375x812|en", "tappableAboveFold")).toBe(r);
+    expect(capRulingFor(b, "practice|1280x800|en", "tappableAboveFold")).toBeNull();
+    expect(capRulingFor(b, "overview|1280x800|he", "screens")?.item).toBe("Y");
+    expect(capRulingFor(b, "overview|1280x800|he", "textSizes")).toBeNull();
+  });
+  it("every recorded ruling names a capped metric and a measured cell that breaks it, with a dated reason", () => {
+    const base = JSON.parse(fs.readFileSync(BASELINE_FILE, "utf8")) as Baseline;
+    for (const [k, ruling] of Object.entries(base.capRulings ?? {})) {
+      const parts = k.split("|");
+      const metric = parts[parts.length - 1] as Metric;
+      const cap = HARD_CAPS.find((c) => c.metric === metric);
+      expect(cap, k).toBeTruthy();
+      expect(ruling.reason.length, k).toBeGreaterThan(40);
+      expect(ruling.date, k).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const cells = Object.entries(base.cells).filter(([key]) => key.startsWith(`${parts[0]}|`) && (parts.length === 2 || key.split("|")[1] === parts[1]));
+      expect(cells.some(([, w]) => (w[metric] ?? 0) > cap!.max), `${k} rules a cap no cell breaks`).toBe(true);
+    }
   });
 });
 
@@ -272,8 +329,8 @@ describe("B-INF-08 — the capped routes and the capture sheet (fixtures)", () =
 
   it("B-DESIGN-05: the V3 baseline weighs the five hubs (Now, My child, Together, For you, Care) at 375 and 1280, EN and HE", () => {
     const base = JSON.parse(fs.readFileSync(BASELINE_FILE, "utf8")) as Baseline;
-    // B-DESIGN-05 R10: the V3 baseline re-measured at the sweep's pinned clock (weight-v3 -> weight-v3-clock).
-    expect(base.generatedFrom).toBe("weight-v3-clock");
+    // B-DESIGN-05 R10: the V3 baseline re-measured at the sweep's pinned clock (weight-v3 -> weight-v3-clock); B-DESIGN-09 re-measured it at the same seed instant (weight-v3-design09).
+    expect(base.generatedFrom).toBe("weight-v3-design09");
     expect((base as Baseline & { clock?: string }).clock).toMatch(/T10:30:00$/);
     for (const route of ["overview", "development", "practice", "masterclasses", "consult"]) for (const vp of ["375x812", "1280x800"]) for (const lang of ["en", "he"]) expect(base.cells[`${route}|${vp}|${lang}`], `${route} ${vp} ${lang}`).toBeTruthy();
   });
