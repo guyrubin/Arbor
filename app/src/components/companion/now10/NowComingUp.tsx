@@ -69,7 +69,7 @@ export function NowActionPlan({ composition, copy, plansLabel, nextLine, onOpen,
   return <Tile icon="check" kind="plan" title={copy.actionPlan} titleId={titleId} className={desk ? "x4 nw-actionplan" : "nw-actionplan"}
     link={<MoreLink onClick={onOpen}>{plansLabel}</MoreLink>}>
     <p className="nw-plan-name" dir="auto" data-testid="now-actionplan-title">{plan.title}</p>
-    {done > 0 && <div className="line"><Fig size="md" n={done} unit={copy.stepsDone(done)} sub={nextIndex > 0 ? copy.nextIsStep(nextIndex) : undefined} /></div>}
+    {done > 0 && <div className="line"><Fig size="text" n={done} unit={copy.stepsDone(done)} sub={nextIndex > 0 ? copy.nextIsStep(nextIndex) : undefined} /></div>}
     <span className="line nw-trail" role="img" aria-label={copy.planTrailAria(done, flat.length)}>
       {flat.map((s) => {
         const here = s.phaseIdx === step.phaseIdx && s.stepIdx === step.stepIdx;

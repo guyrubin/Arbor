@@ -85,6 +85,12 @@
   --shadow-primary: var(--arbor-shadow-primary);
   --shadow-tile: var(--arbor-shadow-tile);
   --font-editorial-q: var(--font-editorial, var(--font-display));
+  /* B-DESIGN-09 R9: the V3 ports' own drawn lines and washes (Together, Now), named here so their stylesheets carry no hex */
+  --shade: #14225a; --shade-teal: #084646;          /* shadow inks, mixed to their alpha where used */
+  --hair-step: #a9b6cc; --hair-link: #c9d3e3; --hair-switch-off: #c5cedc; --hair-seg: #dcd8f0; --hair-dash: #c3cde0;
+  --when-ring: #8fa5cf; --ask-ring: #dbe6f7; --ask-rule: #c9d8f0; --badge-hover: #dbe8fb;
+  --arc-sky-a: #cfe0fa; --arc-sky-b: #f7faff; --arc-base: #b9c6dc; --quiet-hatch: #8fa0bd; --quiet-hatch-gap: #e7ecf5;
+  --together-ground: #f2f5fd; --together-edge: #dfe6f6; --game-win: #dfeef0; --game-win-ring: #cfe6e3;
   /* the sun, the evening window and the five scene orbs (Living Forms colours) */
   --sun-a: #ffb7a1; --sun-b: #f0694f; --win: #f9c9bd;
   --o-sapphire: linear-gradient(160deg, #d3e0f8 0%, #9db9ec 100%);
@@ -240,7 +246,7 @@
 
 /* ---------- canvas sheets (foundations, objects, map) ---------- */
 .ds .cols { display: grid; gap: 24px; }
-.ds .st { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 700 !important; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.ds .st { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 700 !important; letter-spacing: 0; white-space: nowrap; }
 .ds .st.live { background: var(--ink); color: #fff; }
 .ds .st.finish { background: var(--tint-2); color: var(--sapphire-deep); box-shadow: inset 0 0 0 1.5px var(--sapphire); }
 .ds .st.new { background: var(--card); color: var(--ink); outline: 1.5px dashed var(--ink-soft); outline-offset: -1.5px; }
@@ -652,6 +658,12 @@
 .ds .fig > span small { display: block; font-size: 13px; font-weight: 400 !important; color: var(--ink-soft); }
 .ds .fig.xl > b { font-size: 96px; } .ds .fig.md > b { font-size: 56px; } .ds .fig.sm > b { font-size: 40px; }
 .ds .fig.md > span, .ds .fig.sm > span { font-size: 13px; }
+/* B-DESIGN-09 R5 — DESIGN.md: "a count is never a big numeral". The hubs' counts read as running text: the number and its
+   words on one line in the body face ("4 moments"), the sub-line under it. */
+.ds .fig.text { display: block; min-width: 0; }
+.ds .fig.text > b { display: inline; font-family: var(--font-sans) !important; font-weight: 600 !important; font-size: 14px; line-height: 1.3; letter-spacing: 0; }
+.ds .fig.text > span { display: inline; font-size: 14px; line-height: 1.3; padding-bottom: 0; }
+.ds .fig.text > span small { margin-top: 2px; }
 
 /* ---- the route: the guide's numbers again, as stops on a line down the gutter ---- */
 .ds .dbody.routed { padding-inline-start: 66px; }
@@ -701,7 +713,7 @@
 .ds .wk7::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; border-radius: 4px; background: #d5deee; }
 .ds .wk7::after { content: ""; position: absolute; left: 0; bottom: 0; height: 8px; border-radius: 4px; background: var(--sapphire); width: var(--done, 0%); }
 .ds .wd { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.ds .wd .dh { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 700 !important; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); line-height: 1.2; }
+.ds .wd .dh { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 700 !important; letter-spacing: 0; color: var(--muted); line-height: 1.2; }
 .ds .wd .dh b { font-family: var(--font-display) !important; font-weight: 600 !important; font-size: 22px; letter-spacing: 0; color: var(--ink); font-variant-numeric: lining-nums; }
 .ds .wd .col { align-self: stretch; flex: 1; min-height: 150px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); padding: 8px 4px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
 .ds .wd.today .dh { color: var(--sapphire-deep); }

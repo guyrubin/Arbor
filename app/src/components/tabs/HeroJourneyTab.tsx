@@ -1059,7 +1059,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
         <RouteSection id="tonight" n={1} on>
         {/* V77: the header band, as on Now and My child — the page's h1, the books figure and (desk) the chain. */}
         <div className={shortViewport ? "scene now compact-band" : "scene now"} style={{ padding: composition === "phone" ? (shortViewport ? "10px 12px 8px" : "14px 14px 12px") : (shortViewport ? "16px 24px 14px" : "22px 28px 18px"), gap: shortViewport ? 6 : composition === "phone" ? 10 : 16 }}>
-          <i className="orb" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
+          <i className="orb" aria-hidden="true" data-art="living-forms" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
           <FrameHead
             phone={composition === "phone"}
             kicker={tCopy.storiesKicker}

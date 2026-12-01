@@ -118,13 +118,13 @@
 .ds-desk .mcst .area-detail-skill > :not(.area-detail-skill-open):not([data-testid="segmented-answers"]) { grid-column: 1 / -1; }
 .ds .mcst .area-detail-skill-title { font-family: var(--font-display) !important; font-style: italic; font-size: 19px; line-height: 1.2; }
 [dir="rtl"] .ds .mcst .area-detail-skill-title { font-style: normal; }
-.ds .mcst .area-detail-band { font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.ds .mcst .area-detail-band { font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
 [dir="rtl"] .ds .mcst .area-detail-band { letter-spacing: 0; }
 
 /* ── the rail: the reading key, Arbor suggests, focus and the check ─────── */
 .ds .mcc { display: flex; flex-direction: column; gap: 8px; padding: 13px 15px 11px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule-strong); min-width: 0; }
 .ds .mcc.ai { background: #eaf2ffe6; box-shadow: none; border: 2px dashed var(--pencil); }
-.ds .mcc .ch { display: flex; align-items: center; gap: 8px; min-height: 26px; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.ds .mcc .ch { display: flex; align-items: center; gap: 8px; min-height: 26px; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
 [dir="rtl"] .ds .mcc .ch { letter-spacing: 0; }
 .ds .mcc .ch .tg { width: 32px; height: 32px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--well); color: var(--sapphire-deep); }
 .ds .mcc .ch .mr { margin-inline-start: auto; text-transform: none; letter-spacing: 0; font-weight: 600 !important; font-size: 13px; color: var(--ink-soft); }
@@ -152,7 +152,7 @@
 .ds button.mcrow-btn:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; border-radius: 10px; }
 .ds .mcrow-btn .tg { width: 32px; height: 32px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--well); color: var(--sapphire-deep); }
 .ds .mcrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ds .mcrow-text .ok { margin: 0; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.ds .mcrow-text .ok { margin: 0; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
 [dir="rtl"] .ds .mcrow-text .ok { letter-spacing: 0; }
 .ds .mcrow-text .ol { font-family: var(--font-display) !important; font-style: italic; font-size: 17px; line-height: 1.2; }
 [dir="rtl"] .ds .mcrow-text .ol { font-style: normal; }
@@ -166,7 +166,7 @@
 .ds .obj { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 12px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow-tile); min-width: 0; color: var(--ink); }
 .ds .obj .oh { display: flex; align-items: center; gap: 10px; }
 .ds .obj .ogi { width: 32px; height: 32px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--tint-2); color: var(--sapphire-deep); }
-.ds .obj .ok { margin: 0; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.ds .obj .ok { margin: 0; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
 [dir="rtl"] .ds .obj .ok { letter-spacing: 0; }
 .ds .obj .ol { margin: 0; font-family: var(--font-display) !important; font-style: italic; font-size: 19px; line-height: 1.22; text-wrap: balance; flex: 1; }
 [dir="rtl"] .ds .obj .ol { font-style: normal; }
@@ -253,10 +253,12 @@
 .ds-desk .ms-objs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ds .ms-objs .portrait-cards { display: contents; }
 .ds .obj .obj-when { margin: 0; display: flex; align-items: baseline; gap: 8px; color: var(--ink-soft); font-size: 13px; }
-.ds .obj .obj-when b { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 34px; line-height: 1.05; color: var(--ink); }
-.ds-phone .obj .obj-when { order: 3; }
-.ds-phone .obj .obj-when b { font-family: var(--font-sans) !important; font-size: 13px; font-weight: 600 !important; color: var(--ink-soft); }
-.ds-phone .obj .oa { order: 4; }
+/* B-DESIGN-09 R6: the family's words lead and the day follows them, at every width (at 1280 the date was the 34 px headline and the words
+   came second): the day under the words in the body face, the words at the family's-words step (DESIGN.md --t-say). */
+.ds .obj .obj-when { order: 3; }
+.ds .obj .obj-when b { font-family: var(--font-sans) !important; font-size: 13px; line-height: 1.3; font-weight: 600 !important; color: var(--ink-soft); }
+.ds-desk .obj .ol { font-size: var(--t-say); line-height: 1.18; }
+.ds .obj .oa { order: 4; }
 .ds .ms-know { min-width: 0; display: flex; }
 .ds .ms-know > * { flex: 1; }
 /* the check: its question line, and Start as the tonal button the boards draw */
@@ -304,7 +306,7 @@
 .ds-desk.ms-list .msl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ds.ms-list .msl-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 14px 6px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule-strong); }
 .ds.ms-list .msl-chip { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
-.ds.ms-list .msl-chip b { font-weight: 700 !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.ds.ms-list .msl-chip b { font-weight: 700 !important; letter-spacing: 0; color: var(--ink); }
 [dir="rtl"] .ds.ms-list .msl-chip b { letter-spacing: 0; }
 .ds.ms-list .msl-card .notice-object { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .ds.ms-list .msl-card .notice-object-art, .ds.ms-list .msl-card .notice-object-prompt, .ds.ms-list .msl-card [data-testid="notice-age-line"] { display: none; }

@@ -385,7 +385,7 @@ function ScopedDailyPlayTab() {
   const bandIdea = dailyPlan ? localizeActivity(dailyPlan.scoredActivity.activity, uiLang) : null;
   const headerBand = (
     <div className="scene now" style={{ padding: phone ? "16px 14px 14px" : "22px 28px 18px", gap: phone ? 12 : 16 }}>
-      <i className="orb" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
+      <i className="orb" aria-hidden="true" data-art="living-forms" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
       {/* V77: the band's hero is today's play idea itself — its title, "We did this" (primary)
           and "Coach me on this", and the minutes; the card below draws neither (each once).
           No idea yet: the library title and its line. */}

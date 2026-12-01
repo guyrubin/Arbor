@@ -145,6 +145,7 @@
 .ds.care-v10 .care-runway .rd { height: 14px; border-radius: 7px; }
 .ds-phone.care-v10 .care-runway .rd { height: 12px; border-radius: 6px; }
 .ds.care-v10 .care-packed { gap: 8px; }
+.ds.care-v10 .care-packed-k { font-size: 13px; font-weight: 600 !important; line-height: 1.2; color: var(--ink-soft); }
 .ds.care-v10 .care-packed .pk { padding: 10px 12px; gap: 10px; }
 .ds.care-v10 .care-packed .pk b { display: block; line-height: 1; }
 .ds.care-v10 .care-packed .pk small { display: block; font-weight: 400 !important; color: var(--ink-soft); font-size: 12px; }

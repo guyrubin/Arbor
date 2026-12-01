@@ -67,7 +67,7 @@ function setup(lang: "en" | "he" = "en") {
     // v10.1 (N-Now): the composition's primitives and objects (their own render tests: now10/now10.test).
     NOW_V10_COPY, planString, clock24, EVENING_FROM_HOUR, EVENING_TO_HOUR, useComposition: () => "phone",
     loadPrefs: () => ({ types: { guidance: true, moments: true }, quietStart: 21, quietEnd: 8, calmWindowOnly: false }), shownNudgesToday: () => [],
-    eveningMoments: () => ({ inBand: 0, total: 0 }), useFamilyPlanDatesForNow: () => [], NowStageContext: React.createContext(null),
+    eveningMoments: () => ({ inBand: 0, total: 0 }), useFamilyPlanDatesForNow: () => [], withoutVisitTwin: (lines: unknown[]) => lines, NowStageContext: React.createContext(null),
     DsRoot: "ds-root", Guide: "guide", LivingForm: "living-form", MoreLink: "more-link", Route: "route", RouteSection: "route-section", Row12: "row12", Scene: "scene", StartHere: "start-here", Tile: "tile",
     NowDayArc: "day-arc", NowWaiting: "now-waiting", NowChallengePlan: "challenge-plan", NowNotebookBadge: "notebook-badge", NowThisWeek: "this-week", NowWorthKnowing: "worth-knowing", NowActionPlan: "action-plan", NowRow: "now-row",
     // v4.1 (12 Nov): the drafted visit summary (its own tests: visitDraft.test, nowV41.test).

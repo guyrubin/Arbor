@@ -40,7 +40,7 @@
  * sub44AboveFold {tag,text,w,h,y,inMain} (+sub44Count; inMain=false = shell chrome) ·
  * consoleErrors (429s counted apart as rateLimited) · overflow {scrollWidth,clientWidth} ·
  * apiRequests (/api calls, "(cache)" marked — the model-spend evidence) · loadMs · shot ·
- * weight {tappableAboveFold, tappable, textSizes, under12, uppercase, gradients, screens}
+ * weight {tappableAboveFold, tappable, textSizes, under12, uppercase, uppercaseStray, gradients, screens}
  * (B-INF-06: measured in <main>, visible elements only, icon-font spans excluded; ratchet =
  * scripts/weightLimits.test.ts against scripts/weight-baseline.json).
  * chromeWeight {regions, tappable, textSizes, under12, uppercase, gradients, sub44} (B-INF-09:
@@ -576,7 +576,17 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
   //   textSizes         distinct computed font-size values on elements holding visible text
   //   under12           elements holding visible text with a computed font-size < 12 px
   //   uppercase         elements holding visible text with text-transform: uppercase
-  //   gradients         elements whose computed background-image contains "gradient"
+  //   uppercaseStray    B-DESIGN-09 R2 (29 Nov ruling: DESIGN.md's 12 px tracked EN kicker wins over a 0 cap):
+  //                     upper case outside the kicker is stray. A kicker is `.kicker` (src/design/ds.css) or
+  //                     `.arbor-type-kicker` (DESIGN.md Typography), text inside one counts as it; a section
+  //                     (the nearest section, [data-module] or aside) holds at most one. Stray = upper-cased
+  //                     text with a cased letter outside any kicker + every kicker beyond a section's first.
+  //                     Digits alone ("28" under a day head) have no case and are not counted here.
+  //   gradients         elements whose computed background-image paints a colour gradient: a non-repeating
+  //                     linear/radial/conic gradient with two or more distinct colours. B-DESIGN-09 R7 (cap ruling):
+  //                     not a gradient FILL, and not counted — a repeating gradient (a drawn pattern: the pencil
+  //                     dash, hatched days, the guide and legend lines), a one-colour gradient (a flat fill), and
+  //                     declared artwork, any element inside [data-art] (the Living Forms orbs, the day arc's sun).
   //   screens           main's height / viewport height, one decimal
   //   verdictTokens     B-INF-08: percentages, achievement ratios, graded words (the pattern
   //                     sources come from scripts/capture/verdict-tokens.mjs), progress bars,
@@ -595,7 +605,16 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
       return false;
     };
     const CONTROL = 'a, button, [role="button"], input:not([type="hidden"]), select, textarea';
-    let tappable = 0, tappableAboveFold = 0, under12 = 0, uppercase = 0, gradients = 0;
+    let tappable = 0, tappableAboveFold = 0, under12 = 0, uppercase = 0, gradients = 0, uppercaseLoose = 0;
+    const KICKER = ".kicker, .arbor-type-kicker";
+    // B-DESIGN-09 R7: a colour gradient fill = a non-repeating gradient with two or more distinct colours.
+    const paintsGradientFill = (bg) => {
+      if (!/(^|[\s,(])(linear|radial|conic)-gradient\(/.test(bg)) return false;
+      const colours = new Set((bg.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi) || []).map((c) => c.replace(/\s+/g, "")));
+      return colours.size >= 2;
+    };
+    const kickersBySection = new Map();
+    const cased = /[\p{Lu}\p{Ll}]/u;
     for (const el of region.querySelectorAll(`${CONTROL}, [tabindex]`)) {
       if (el.getAttribute("tabindex") === "-1" && !el.matches(CONTROL)) continue;
       if (el.closest('[aria-hidden="true"], [inert]')) continue;
@@ -610,14 +629,23 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
     for (const el of region.querySelectorAll("*")) {
       if (SKIP.has(el.tagName)) continue;
       const cs = getComputedStyle(el);
-      if ((cs.backgroundImage || "").includes("gradient") && visible(el) && hasBox(el)) gradients++;
+      if (paintsGradientFill(cs.backgroundImage || "") && !el.closest("[data-art]") && visible(el) && hasBox(el)) gradients++;
       if (!holdsText(el) || iconFontEl(el) || !visible(el) || !hasBox(el)) continue;
       const px = parseFloat(cs.fontSize);
       if (Number.isFinite(px)) {
         sizes.add(cs.fontSize);
         if (px < 12) under12++;
       }
-      if (cs.textTransform === "uppercase") uppercase++;
+      if (cs.textTransform === "uppercase") {
+        uppercase++;
+        const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent || "").join("");
+        const kicker = el.closest(KICKER);
+        if (kicker && region.contains(kicker)) {
+          const section = kicker.closest("section, [data-module], aside") || region;
+          if (!kickersBySection.has(section)) kickersBySection.set(section, new Set());
+          kickersBySection.get(section).add(kicker);
+        } else if (cased.test(ownText)) uppercaseLoose++;
+      }
       const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent || "").join(" ");
       if (verdictPatterns.some((re) => re.test(own))) verdictTokens++;
     }
@@ -629,8 +657,11 @@ function collect({ lang, allowLatin, verdict = [], region: regionKind = "main" }
       .filter((el) => visible(el)).map((el) => { const cs = getComputedStyle(el); return `${cs.backgroundColor}|${cs.backgroundImage}`; }));
     if (rowPaint.size > 1) verdictTokens++;
     const height = Math.max(region.scrollHeight || 0, region.getBoundingClientRect().height || 0);
+    let surplusKickers = 0;
+    for (const set of kickersBySection.values()) surplusKickers += Math.max(0, set.size - 1);
+    const uppercaseStray = uppercaseLoose + surplusKickers;
     return {
-      tappableAboveFold, tappable, textSizes: sizes.size, under12, uppercase, gradients,
+      tappableAboveFold, tappable, textSizes: sizes.size, under12, uppercase, uppercaseStray, gradients,
       screens: Math.round((height / vh) * 10) / 10,
       verdictTokens,
       ...(dialogRegion ? { region: "dialog" } : {}),

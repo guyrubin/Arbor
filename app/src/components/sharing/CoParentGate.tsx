@@ -84,7 +84,15 @@ function CoParentSession({ children }: { children: React.ReactNode }) {
           setWorkspace(next); setSelected(match.id);
         }
       }
-    } catch (e) { failure(e, ticket); }
+    } catch (e) {
+      // B-RESID-06: without an invite link this read only DISCOVERS invitations
+      // for a new account. A refusal (403 verify_email: every e-mail sign-up is
+      // unverified until its link is clicked) or an outage means "none to show",
+      // never the join screen: the new parent goes on to their own onboarding.
+      // With a link (`?family-invite=`), the verified-email rule and its message stand.
+      if (!requested) { if (requests.current.latest(ticket)) { setShares([]); setError(null); } }
+      else failure(e, ticket);
+    }
     finally { if (requests.current.latest(ticket)) { setLoading(false); setChecked(true); } }
   }, [requested, user?.uid, preview, uiLang]);
   useEffect(() => { if (active && !profileLoading) void load(); }, [active, profileLoading, load]);

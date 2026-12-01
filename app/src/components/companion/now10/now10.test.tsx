@@ -7,7 +7,7 @@ import { ARC_DESK, arcFraction, arcPoint, clock24, EVENING_FROM_HOUR, eveningMom
 import { NOW_V10_COPY } from "./nowV10Copy";
 import NowDayArc from "./NowDayArc";
 import NowWaiting, { NowNotebookBadge } from "./NowWaiting";
-import { familyPlanLinesForNow, NOW_FAMILY_PLAN_ROWS } from "./familyPlanSlot";
+import { familyPlanLinesForNow, NOW_FAMILY_PLAN_ROWS, withoutVisitTwin } from "./familyPlanSlot";
 import type { FamilyPlanDate } from "../../../lib/familyPlan/model";
 
 vi.mock("../../../context/ArborContext", () => ({ useArbor: () => ({ actionLoop: [], actionPlans: [] }) }));
@@ -93,6 +93,14 @@ describe("NowDayArc", () => {
       const midday = words(renderToStaticMarkup(<NowDayArc composition="phone" variant="reminders" now={new Date(2026, 10, 16, 13, 10)} quietStart={21} quietEnd={8} evening={false} copy={copy} />));
       expect(midday).not.toContain("13:30");
       expect(midday).toContain("21:00");
+      // B-DESIGN-09 R3: in the evening the end label would sit under the knob and its pill: it gives way (the pill names the time).
+      const evening = renderToStaticMarkup(<NowDayArc composition="desk" now={new Date(2026, 10, 16, 20, 30)} quietStart={21} quietEnd={8} evening copy={copy} />);
+      expect(words(evening)).not.toContain("21:00");
+      expect(words(evening)).toContain("6:00");
+      expect(evening).toContain('class="at nowt nowt-end"');
+      const dawn = renderToStaticMarkup(<NowDayArc composition="phone" now={new Date(2026, 10, 16, 6, 40)} quietStart={21} quietEnd={8} evening={false} copy={copy} />);
+      expect(words(dawn)).not.toContain("6:00");
+      expect(words(dawn)).toContain("21:00");
       expect(words(desk)).not.toMatch(/\d\s*%/);
     });
   }
@@ -114,7 +122,7 @@ describe("NowThisWeek (counts, never verdicts)", () => {
     expect(html).toContain('data-testid="now-week-report"');
     expect(html.match(/class="wd/g)).toHaveLength(7);
     expect(html.match(/class="tok moment md"/g)).toHaveLength(2);
-    expect(words(html)).toContain("2 Moments");
+    expect(words(html)).toContain("2 moments");
     expect(html).toContain(`aria-label="${NOW_V10_COPY.en.weekStripAria}"`);
     expect(words(html)).not.toMatch(/\d\s*%|\d\s*\/\s*\d|score|level/i);
   });
@@ -167,7 +175,8 @@ describe("Waiting for you", () => {
       const element = <NowNotebookBadge waiting={4} copy={copy} notebook="Arbor’s notebook" label="4 notes waiting for you" onOpen={onOpen} />;
       const html = renderToStaticMarkup(element);
       expect(html).toContain('data-testid="now-notebook-badge"');
-      expect(html).toContain("<b>4</b>");
+      // B-DESIGN-09 R5: the count in running text, never a big numeral.
+      expect(html).toContain(`<span class="fig text"><b class="arbor-num">4</b> <span>${copy.notesWaiting(4)}`);
       expect(html).toContain(copy.notesWaiting(4));
       expect(html.match(/<button/g)).toHaveLength(1);
       expect(html).not.toMatch(/That.s right|Not quite|Remember|Not this/);
@@ -211,6 +220,18 @@ describe("Coming up's Family plan slot (synthetic dates)", () => {
     const [line] = familyPlanLinesForNow([date("x", "2026-11-18")], "2026-11-16", "he", "parent-a", onOpen);
     expect(line.sub).toBe(NOW_V10_COPY.he.familyPlanWho(NOW_V10_COPY.he.familyPlanNobody));
     expect(/[\u0590-\u05FF]/.test(line.weekday)).toBe(true);
+  });
+
+  it("B-DESIGN-09 R4: a date kept for the visit Now already draws is not drawn twice (one home: the visit row)", () => {
+    const lines = familyPlanLinesForNow([
+      date("speech", "2026-11-18", { time: "10:00" }), date("form", "2026-11-18"), date("visit-day-other-time", "2026-11-18", { time: "15:00" }), date("other", "2026-11-19", { time: "10:00" }),
+    ], "2026-11-16", "en", "parent-a", onOpen);
+    expect(lines).toHaveLength(3);
+    // the twin (same day and time) goes; an untimed date that day (a form to return) and another time that day stay
+    expect(withoutVisitTwin(lines, "2026-11-18T10:00:00").map((l) => l.id)).toEqual(["form", "visit-day-other-time"]);
+    // NEGATIVE CONTROL: no visit drawn -> every line stays; a repeated id is drawn once
+    expect(withoutVisitTwin(lines, null).map((l) => l.id)).toEqual(lines.map((l) => l.id));
+    expect(withoutVisitTwin([...lines, lines[0]], undefined)).toHaveLength(3);
   });
 
   it("NEGATIVE CONTROL: past, done and cancelled dates never reach Now", () => {
