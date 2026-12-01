@@ -48,6 +48,14 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
       IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.arborparenting.app' }}
+      # B-GA-19 native sign-in. The Firebase iOS app's GoogleService-Info.plist (base64) as a
+      # SECRET (kept out of this public repo); IOS_SIGN_IN_WITH_APPLE=true once the App ID has
+      # the Sign in with Apple capability. Apple sign-in is required on iOS whenever Google is
+      # offered (App Review guideline 4.8), so set both together. Without them the build keeps
+      # the web sign-in path (scripts/native-auth-ios.sh).
+      IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+      IOS_SIGN_IN_WITH_APPLE: ${{ vars.IOS_SIGN_IN_WITH_APPLE || '' }}
+      VITE_AUTH_APPLE_ENABLED: ${{ vars.IOS_SIGN_IN_WITH_APPLE || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26 (Swift 6.2 — required by Capacitor 8)
@@ -66,6 +74,10 @@ jobs:
         run: npm run build
       - name: Native checkout scan (STORE-2 G3 — no hosted-checkout URLs in the bundle)
         run: node scripts/native-checkout-scan.mjs
+      - name: Native sign-in config (B-GA-19; no-op until its secret is set)
+        run: |
+          if [ -n "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" ] || [ -z "$ASC_KEY_ID" ]; then gem install xcodeproj --no-document --user-install; fi
+          bash scripts/native-auth-ios.sh
       - name: Sync Capacitor (iOS)
         run: npx cap sync ios
       - name: Set unique build number (CFBundleVersion)

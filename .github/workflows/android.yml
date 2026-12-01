@@ -43,6 +43,9 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # B-GA-19 native Google sign-in: the Firebase Android app's google-services.json (base64)
+      # as a SECRET (kept out of this public repo). Without it the build keeps the web path.
+      ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,6 +66,21 @@ jobs:
         run: npm run build
       - name: Native checkout scan (STORE-2 G3 — no hosted-checkout URLs in the bundle)
         run: node scripts/native-checkout-scan.mjs
+      - name: Native sign-in config (B-GA-19; no-op until its secret is set)
+        run: |
+          if [ -z "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+              echo "::warning::ANDROID_GOOGLE_SERVICES_JSON_BASE64 not set: this signed binary has no native Google sign-in (B-GA-19)."
+              exit 0
+            fi
+            # Unsigned preflight only: a SYNTHETIC config so Gradle compiles and links the plugin.
+            # These artifacts cannot sign in natively and are never uploaded to Play.
+            printf '%s' '{"project_info":{"project_number":"000000000000","project_id":"compile-probe","storage_bucket":"compile-probe.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"com.arborparenting.app"}},"oauth_client":[],"api_key":[{"current_key":"compile-probe"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}' > android/app/google-services.json
+            echo "::warning::Compile probe: unsigned build with a SYNTHETIC Firebase config (no native sign-in). Set ANDROID_GOOGLE_SERVICES_JSON_BASE64 for real builds (B-GA-19)."
+            exit 0
+          fi
+          echo "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
+          node -e 'const j=require("./android/app/google-services.json");const want="com.arborparenting.app";const ok=(j.client||[]).some(c=>c.client_info?.android_client_info?.package_name===want);if(!ok){console.error("::error::google-services.json has no client for "+want);process.exit(1)}console.log("native auth: google-services.json installed for "+want)'
       - name: Sync Capacitor (Android)
         run: npx cap sync android
       - name: Decode upload keystore (only when the secret is set)
