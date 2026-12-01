@@ -198,6 +198,8 @@ describe.each(['en', 'he'] as const)('Rover Delivery (%s)', lang => {
     expect(one(tree, 'the rug', classed('rover-goal')).props).toMatchObject({ 'data-cell': 2, role: 'img', 'aria-label': w.goal });
     expect(one(tree, 'Pep on the rug', classed('rover-pep')).props).toMatchObject({ 'aria-hidden': 'true', style: { '--rover-col': 2, '--rover-row': 0 } });
     expect(pep(tree).props.mood).toBe('idle'); expect(nodes(tree).some(n => n.props.name === 'pep-happy')).toBe(true);
+    // B-GAME-46: the parcel rides on the rover's roof, and nothing is on the rug yet.
+    expect(nodes(one(tree, 'the rover', classed('rover-car'))).filter(n => n.props.name === 'rover-parcel')).toHaveLength(1); expect(nodes(tree).filter(classed('rover-delivered'))).toEqual([]);
     // The hero stands beside one start button, off the floor.
     expect(hero(tree).props).toMatchObject({ pose: 'idle', kick: 0, celebrate: false }); expect(nodes(board(tree)).some(n => n.type === StudioPlayHero)).toBe(false);
     expect(startButton(tree, w).props).toMatchObject({ type: 'button', disabled: false, 'aria-disabled': false, 'aria-label': w.start });
@@ -212,6 +214,9 @@ describe.each(['en', 'he'] as const)('Rover Delivery (%s)', lang => {
       expect(nodes(render()).filter(classed('rover-swirl'))).toHaveLength(turned);
       const sent = send(level, w); tree = sent.tree;
       expect(sent.run.end).toBe('goal'); expect(phase(tree)).toBe('arrived'); expect(heading(tree)).toBe(w.arrived); expect(status(tree)).toBe(''); expect(shell(tree).props.hearIt).toBe(w.arrived);
+      // The parcel leaves the roof and is set down on the rug beside Pep.
+      expect(nodes(one(tree, 'the rover', classed('rover-car'))).filter(n => n.props.name === 'rover-parcel')).toEqual([]);
+      expect(one(tree, 'the parcel on the rug', classed('rover-delivered')).props).toMatchObject({ 'aria-hidden': 'true', style: { '--rover-col': level.goal % level.size, '--rover-row': Math.floor(level.goal / level.size) } });
       expect(at(tree)).toBe(level.goal); expect(done(tree)).toBe(round + 1); expect(trail(tree)).toEqual(ordered(sent.run.path));
       // Pep's welcome is a wag and a hop, never a word; the hero joins in.
       expect(pep(tree).props.mood).toBe('happy'); expect(hero(tree).props.celebrate).toBe(true);

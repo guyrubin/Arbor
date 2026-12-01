@@ -43,10 +43,11 @@ describe.each(LANGS)('Wobbly Delivery voice lines (%s)', lang => {
   });
 
   it('has a line for every other prompt the game speaks, word for word from the copy', () => {
-    expect(lines).toMatchObject({ 'line-ready': w.ready, 'fetch-next': w.fetchNext, 'fetch-last': w.fetchLast, 'not-yet': w.notYet, 'good-asking': w.goodAsking });
+    expect(lines).toMatchObject({ 'line-ready': w.ready, 'fetch-next': w.fetchNext, 'fetch-last': w.fetchLast, 'not-yet': w.notYet, 'not-on-list': w.notOnList, 'good-asking': w.goodAsking, bloom: w.bloom });
     DELIVERY_FRIENDS.forEach((name, friend) => expect(lines[`fetch-first-${name}`]).toBe(w.fetchFirst[friend]));
-    // 5 prompts, 3 first questions, a first part per friend and thing, a middle and a last part per thing.
-    expect(Object.keys(lines)).toHaveLength(5 + 3 + 3 * DELIVERY_ITEMS.length + 2 * DELIVERY_ITEMS.length);
+    DELIVERY_FRIENDS.forEach((name, friend) => expect(lines[`thanks-${name}`]).toBe(w.thanks[friend]));
+    // 7 prompts, 3 first questions, 3 thanks, a first part per friend and thing, a middle and a last part per thing.
+    expect(Object.keys(lines)).toHaveLength(7 + 3 + 3 + 3 * DELIVERY_ITEMS.length + 2 * DELIVERY_ITEMS.length);
   });
 
   it('ships a clip with a length for every line, and no other', () => {

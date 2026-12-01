@@ -125,7 +125,7 @@ function act(tree: unknown, w: Words, mind: Mind, how: Play): void {
   const next = mind.request[landed(tree).length];
   if (!next || (how.ask && !mind.asked)) { mind.asked = true; askAgain(tree).props.onClick!(); return; }
   const other = onShelf(tree).find(item => item !== next && !landed(tree).includes(item))!;
-  shelfItem(tree, how.fumble && status(tree) !== w.notYet ? other : next).props.onClick!();
+  shelfItem(tree, how.fumble && status(tree) !== w.notYet && status(tree) !== w.notOnList ? other : next).props.onClick!();
 }
 function playOut(w: Words, seen?: (tree: unknown) => void, how: Play = {}) {
   const mind: Mind = { request: [], asked: false };
@@ -329,17 +329,18 @@ describe.each(['en', 'he'] as const)('Wobbly Delivery (%s)', lang => {
     h.sound.mockClear(); h.say.mockClear();
     shelfItem(tree, spare[0]).props.onClick!(); tree = render();
     expect(phase(tree)).toBe('fetch'); expect(landed(tree)).toEqual([]); expect(steps(tree).done).toBe(0); expect(finish(tree)).toBeUndefined();
-    expect(status(tree)).toBe(w.notYet); expect(heading(tree)).toBe(w.fetchFirst[0]); expect(shell(tree).props.hearIt).toBe(w.notYet);
+    // B-GAME-46: a thing that is not asked for at all is "not on the list".
+    expect(status(tree)).toBe(w.notOnList); expect(heading(tree)).toBe(w.fetchFirst[0]); expect(shell(tree).props.hearIt).toBe(w.notOnList);
     expect(shelfItem(tree, spare[0]).props['data-wobble']).toBe(true); expect(shelfItem(tree, request[0]).props['data-wobble']).toBe(false);
     expect(hero(tree).props.pose).toBe('oops'); expect(heroStop(tree)).toBe(0); expect(sounds()).toEqual(['tryAgain']); expect(h.tones.play).not.toHaveBeenCalled();
     // Nothing locks and nothing is taken away: the shelf stays live, and Ask again is pointed out.
     expect(shelfItems(tree).every(n => n.props.disabled === false && n.props['aria-disabled'] === false)).toBe(true);
     expect(askAgain(tree).props).toMatchObject({ disabled: false, 'aria-disabled': false, 'data-hint': true });
     expect(pictures(tree)).toEqual([null, null]);
-    vi.advanceTimersByTime(180); expect(h.say.mock.calls).toEqual([['child-a', w.notYet, lang]]);
+    vi.advanceTimersByTime(180); expect(h.say.mock.calls).toEqual([['child-a', w.notOnList, lang]]);
     vi.advanceTimersByTime(OOPS_MS - 180 - 1); expect(hero(render()).props.pose).toBe('oops');
     vi.advanceTimersByTime(1); tree = render();
-    expect(hero(tree).props.pose).toBe('idle'); expect(shelfItem(tree, spare[0]).props['data-wobble']).toBe(false); expect(status(tree)).toBe(w.notYet); expect(phase(tree)).toBe('fetch');
+    expect(hero(tree).props.pose).toBe('idle'); expect(shelfItem(tree, spare[0]).props['data-wobble']).toBe(false); expect(status(tree)).toBe(w.notOnList); expect(phase(tree)).toBe('fetch');
     // The right thing still works.
     tree = carry(request[0]);
     expect(landed(tree)).toEqual([request[0]]); expect(status(tree)).toBe(''); expect(askAgain(tree).props['data-hint']).toBe(false);
@@ -360,11 +361,25 @@ describe.each(['en', 'he'] as const)('Wobbly Delivery (%s)', lang => {
       shelfItem(render(), item).props.onClick!(); vi.advanceTimersByTime(tap % 2 ? 50 : OOPS_MS);
     }
     vi.advanceTimersByTime(120_000); tree = render();
-    expect(phase(tree)).toBe('fetch'); expect(landed(tree)).toEqual([]); expect(steps(tree).done).toBe(1); expect(finish(tree)).toBeUndefined(); expect(status(tree)).toBe(w.notYet);
+    expect(phase(tree)).toBe('fetch'); expect(landed(tree)).toEqual([]); expect(steps(tree).done).toBe(1); expect(finish(tree)).toBeUndefined(); expect([w.notYet, w.notOnList]).toContain(status(tree));
     expect(shelfItems(tree).every(n => n.props.disabled === false && n.props['aria-disabled'] === false)).toBe(true);
     expect(sounds()).toHaveLength(12 * 3); expect(sounds().every(name => name === 'tryAgain')).toBe(true);
     for (const item of second) tree = carry(item);
     expect(phase(tree)).toBe('thanks'); expect(steps(tree).done).toBe(2); expect(landed(tree)).toEqual(second);
+  });
+
+  it('tells a thing asked for later ("not yet") from one not asked for at all (B-GAME-46)', () => {
+    seeded(11);
+    button(render(), w.start).props.onClick!();
+    const request = watch(); let tree = render();
+    const spare = shelfFor('gentle', 0).find(item => !request.includes(item))!;
+    h.sound.mockClear();
+    shelfItem(tree, request[1]).props.onClick!(); tree = render();
+    expect(status(tree)).toBe(w.notYet); expect(landed(tree)).toEqual([]); expect(phase(tree)).toBe('fetch'); expect(askAgain(tree).props['data-hint']).toBe(true);
+    vi.advanceTimersByTime(OOPS_MS); shelfItem(render(), spare).props.onClick!(); tree = render();
+    expect(status(tree)).toBe(w.notOnList); expect(landed(tree)).toEqual([]); expect(askAgain(tree).props['data-hint']).toBe(true);
+    expect(sounds()).toEqual(['tryAgain', 'tryAgain']);
+    tree = carry(request[0]); expect(landed(tree)).toEqual([request[0]]); expect(status(tree)).toBe('');
   });
 
   it('finishes a whole game with another thing tapped before every right one', () => {
@@ -402,7 +417,7 @@ describe.each(['en', 'he'] as const)('Wobbly Delivery (%s)', lang => {
     const spare = shelfFor('gentle', 0).filter(item => !request.includes(item));
     shelfItem(tree, spare[0]).props.onClick!(); tree = render(); expect(pictures(tree)).toEqual([request[0], null]);
     shelfItem(tree, spare[1]).props.onClick!(); tree = render();
-    expect(pictures(tree)).toEqual(request); expect(cards(tree).map(card => card.props['data-up'])).toEqual([true, true]); expect(status(tree)).toBe(w.notYet); expect(phase(tree)).toBe('fetch');
+    expect(pictures(tree)).toEqual(request); expect(cards(tree).map(card => card.props['data-up'])).toEqual([true, true]); expect(status(tree)).toBe(w.notOnList); expect(phase(tree)).toBe('fetch');
     expect(cards(tree).map(card => card.props['aria-label'])).toEqual(request.map((item, at) => `${w.card} ${at + 1}: ${w.items[item]}`));
     vi.advanceTimersByTime(60_000); expect(pictures(render())).toEqual(request);
     // Asking is still there, and the cards are still up afterwards.
@@ -581,20 +596,20 @@ describe.each(['en', 'he'] as const)('Wobbly Delivery (%s)', lang => {
     vi.advanceTimersByTime(up - VOICE_DELAY_MS - plan.starts[1] - 1); expect(phase(render())).toBe('ask');
     vi.advanceTimersByTime(1); tree = render(); expect(phase(tree)).toBe('fetch'); expect(pictures(tree)).toEqual([null, null]);
     vi.advanceTimersByTime(VOICE_DELAY_MS); expect(h.played.at(-1)).toEqual([`fetch-first-${DELIVERY_FRIENDS[0]}`, 'cut']);
-    // Another thing: "not that one yet", from the files too; the heading's hear-it says it again at once.
+    // Another thing: "not on the list", from the files too; the heading's hear-it says it again at once.
     const spare = shelfFor('gentle', 0).find(item => !planned.includes(item))!;
-    shelfItem(tree, spare).props.onClick!(); tree = render(); expect(status(tree)).toBe(w.notYet);
-    vi.advanceTimersByTime(VOICE_DELAY_MS); expect(h.played.at(-1)).toEqual(['not-yet', 'cut']);
+    shelfItem(tree, spare).props.onClick!(); tree = render(); expect(status(tree)).toBe(w.notOnList);
+    vi.advanceTimersByTime(VOICE_DELAY_MS); expect(h.played.at(-1)).toEqual(['not-on-list', 'cut']);
     const before = h.played.length; h.stopFiles.mockClear();
     headingNode(tree).props.onHear(); vi.advanceTimersByTime(0);
-    expect(h.stopFiles).toHaveBeenCalled(); expect(h.played.slice(before)).toEqual([['not-yet', 'cut']]);
+    expect(h.stopFiles).toHaveBeenCalled(); expect(h.played.slice(before)).toEqual([['not-on-list', 'cut']]);
     // The shared voice said nothing after the opening line.
     expect(h.say.mock.calls).toEqual([['child-a', w.ready, lang]]);
     // The whole game plays through on the files (this child taps at once, so the short prompts never start).
     tree = playOut(w, undefined, { ask: true, fumble: true });
     expect(finish(tree)).toBeDefined(); expect(h.say.mock.calls).toEqual([['child-a', w.ready, lang]]);
     for (const name of DELIVERY_FRIENDS) expect(h.played.some(([id, mode]) => id.startsWith(`${name}-item-`) && mode === 'cut'), name).toBe(true);
-    expect(h.played.every(([id]) => /^(?:line-ready|fetch-(?:next|last|first-\w+)|not-yet|good-asking|\w+-item-[\w]+|then-item-\w+|last-item-\w+)$/.test(id))).toBe(true);
+    expect(h.played.every(([id]) => /^(?:line-ready|fetch-(?:next|last|first-\w+)|not-yet|not-on-list|good-asking|bloom|thanks-\w+|\w+-item-[\w]+|then-item-\w+|last-item-\w+)$/.test(id))).toBe(true);
   });
 
   it('asks again from the files: the request, then "good asking"', () => {
@@ -657,15 +672,15 @@ describe('Wobbly Delivery words', () => {
     expect(en.title).toBe('Wobbly Delivery'); expect(en.description).toBe('Listen. Remember. Deliver.');
     expect(en.instruction).toBe('Listen to what a friend needs, then bring each thing in order.');
     expect(en.finishTitle).toBe('Delivered!'); expect(en.transfer).toBe('Away from the screen: ask a grown-up for two things to bring, and carry them in order.');
-    expect(en.notYet).toBe('Not that one yet. You can ask again.'); expect(en.askAgain).toBe('Ask again'); expect(en.goodAsking).toBe('Good asking.');
+    expect(en.notYet).toBe('Not yet. That one comes later.'); expect(en.notOnList).toBe('That one is not on the list. You can ask again.'); expect(en.askAgain).toBe('Ask again'); expect(en.goodAsking).toBe('Good asking.');
     expect(en.description.length).toBeLessThanOrEqual(32); expect(he.description.length).toBeLessThanOrEqual(32);
   });
   it('writes a request as one sentence, in the order to bring it', () => {
     expect(requestLine(en, 0, ['item-can', 'item-lamp'])).toBe('Aya needs the watering can, then the lamp.');
     expect(requestLine(en, 1, ['item-band', 'item-cushion', 'item-disc'])).toBe('Pep needs the flower band, then the cushion, then the blue disc.');
-    expect(requestLine(en, 2, ['item-journal', 'item-disc', 'item-can', 'item-lamp'])).toBe('Chock needs the journal, then the blue disc, then the watering can, then the lamp.');
+    expect(requestLine(en, 2, ['item-journal', 'item-disc', 'item-can', 'item-lamp'])).toBe('Chock needs the drawing book, then the blue disc, then the watering can, then the lamp.');
     expect(requestLine(he, 0, ['item-can', 'item-lamp'])).toBe('מביאים לאיה את המשפך, ואחר כך את המנורה.');
-    expect(requestLine(he, 2, ['item-journal', 'item-disc', 'item-cushion'])).toBe('מביאים לצ׳וק את היומן, ואחר כך את העיגול הכחול, ואחר כך את הכרית.');
+    expect(requestLine(he, 2, ['item-journal', 'item-disc', 'item-cushion'])).toBe('מביאים לצ׳וק את מחברת הציור, ואחר כך את העיגול הכחול, ואחר כך את הכרית.');
   });
   it('keeps to a game with nothing to earn and nothing to lose', () => {
     for (const value of leaves(en)) expect(value, value).not.toMatch(/\b(scores?|stars?|points?|streaks?|timers?|wins?|winner|loses?|lost|prizes?|coins?|gems?|levels?|training|improves?|measures?|tests?|wrong|fail(ed|s)?)\b/i);
