@@ -89,6 +89,6 @@ describe("B-ASKJB-35 · mock mode answers a plan request with the prepared plan"
   it("route half (stays here): the signs-it's-working list never reaches the parent, though the fixture carries one", async () => {
     const { body } = await plan("en");
     expect(body.successIndicators).toEqual([]);
-    expect(PROMPT_VERSIONS.generate_plan.version).toBe("1.2.1");
+    expect(PROMPT_VERSIONS.generate_plan.version).toBe("1.3.0");
   });
 });
