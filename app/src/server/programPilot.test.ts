@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createTestConfig } from "../testConfig.js";
 import { createProgramPilotRouter } from "./programPilotRoute.js";
-import { scanForbiddenKeys, type CohortMetricsStore, type StoredRollup } from "./cohortMetrics.js";
+import { excludeInternal, scanForbiddenKeys, type CohortMetricsStore, type StoredRollup } from "./cohortMetrics.js";
 import {
-  PROGRAM_PILOT_METRIC_VERSION, projectEnrolment, projectPracticeRow, summariseProgramPilot,
+  PROGRAM_PILOT_ELIGIBILITY, PROGRAM_PILOT_METRIC_VERSION, projectEnrolment, projectPracticeRow, summariseProgramPilot,
   type PilotEnrolmentRecord, type ProgramPilotStore,
 } from "./programPilot.js";
 import type { ActionLoopEntry } from "../actionLoop/model.js";
@@ -139,6 +139,44 @@ describe("B-PROG-12 — the ten-family fixture reproduces the five rows (and the
     const all = summariseProgramPilot(RECORDS, ROLLUPS, { asOfDay: AS_OF, includeInternal: true });
     expect(all.families).toBe(11);
     expect(all.excluded).toEqual({ internal: 0, demo: 1 });
+  });
+  it("1 Dec: all five original measures are present by their pack names (childProxyMoved = kidProxyMoved), each a count over an explicit denominator", () => {
+    for (const k of ["programDose4plus", "parentProxyMoved", "kidProxyMoved", "bridgePacketSent", "d30Active"] as const) expect(out).toHaveProperty(k);
+    for (const row of [out.d7FullLoop, out.programDose4plus.week4, out.parentProxyMoved, out.kidProxyMoved, out.bridgePacketSent, out.d30Active]) {
+      expect(Object.keys(row).sort()).toEqual(["count", "eligible", "missing", "notYetEligible", "share"]);
+      expect(row.count).toBeLessThanOrEqual(row.eligible);
+    }
+    // week 4 is the byWeek row, never a second computation
+    const w4 = out.programDose4plus.byWeek.find((w) => w.week === 4)!;
+    expect(out.programDose4plus.week4).toEqual({ count: w4.count, eligible: w4.eligible, share: w4.share, notYetEligible: w4.notYetEligible, missing: 0 });
+    // every family is accounted for in each windowed row: eligible + not yet + missing = families
+    for (const row of [out.d7FullLoop, out.parentProxyMoved, out.kidProxyMoved, out.d30Active, out.programDose4plus.week4]) {
+      expect(row.eligible + row.notYetEligible + row.missing).toBe(out.families);
+    }
+  });
+  it("1 Dec: eligibility is explicit in the response — D7, week 4, D30 and paid renewal each name their own window, and paid renewal is not inferred", () => {
+    expect(out.eligibility).toEqual(PROGRAM_PILOT_ELIGIBILITY);
+    expect(Object.keys(out.eligibility).sort()).toEqual(["bridgePacketSent", "cohort", "d30Active", "d7FullLoop", "kidProxyMoved", "paidRenewal", "parentProxyMoved", "programDose4plus"]);
+    expect(out.eligibility.d7FullLoop).toMatch(/day 7/);
+    expect(out.eligibility.programDose4plus).toMatch(/week 4 is enrolment days 21 to 27/);
+    expect(out.eligibility.d30Active).toMatch(/day 30 from first access/);
+    expect(out.eligibility.paidRenewal).toMatch(/not measured.*never inferred/);
+    expect(out.eligibility.cohort).toMatch(/demo families always out, internal families out unless includeInternal/);
+    // counts, never verdicts: no grade, score, percentile or traffic-light word in the stated contract
+    expect(JSON.stringify(out.eligibility)).not.toMatch(/\b(score|percentile|red|amber|green|pass|fail|good|bad)\b/i);
+  });
+  it("1 Dec: the exclusion is the cohort report's own helper (excludeInternal) — one definition of demo / internal for both readers", () => {
+    const src = readFileSync(path.join(__dirname, "programPilot.ts"), "utf8");
+    expect(src).toContain('import { excludeInternal } from "./cohortMetrics.js";');
+    expect(src).toContain("excludeInternal(rollups, [], opts.includeInternal === true)");
+    // same verdict as the cohort report on the same rollups
+    const kept = excludeInternal(ROLLUPS, [], false).rollups.map((r) => r.uid);
+    expect(kept).not.toContain("d1");
+    expect(kept).not.toContain("i1");
+    // a family with no rollup at all is a family (counted, and missing for D30 only)
+    const noRollup = summariseProgramPilot([RECORDS.find((r) => r.uid === "u10")!], [], { asOfDay: AS_OF });
+    expect(noRollup.families).toBe(1);
+    expect(noRollup.d30Active).toMatchObject({ eligible: 0, missing: 1 });
   });
   it("an immature cohort answers 'not yet', never 0 %", () => {
     const young = summariseProgramPilot([RECORDS[4]], ROLLUPS, { asOfDay: AS_OF });
