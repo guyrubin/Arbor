@@ -20,3 +20,7 @@ public/mediapipe/wasm/
 # B-BOOK-01: DEV-only book art (placeholder plates, hero sheets that may be a real
 # child's likeness, narration drafts) - never committed, never shipped
 public/_dev/
+
+# B-GA-19: Firebase native app config is written by CI from secrets; never commit it (public repo).
+ios/App/App/GoogleService-Info.plist
+android/app/google-services.json

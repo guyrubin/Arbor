@@ -15,7 +15,7 @@ on:
   push:
     # claude/store-2-native-iap: branch verification for the native IAP work —
     # drop from this list once STORE-2 merges.
-    branches: [ main, exec-blueprint-wave0, claude/store-2-native-iap ]
+    branches: [ main, exec-blueprint-wave0, claude/store-2-native-iap, claude/native-signin-store ]
     paths:
       - 'app/**'
       - '.github/workflows/android.yml'
@@ -43,6 +43,9 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # B-GA-19 native Google sign-in: the Firebase Android app's google-services.json (base64)
+      # as a SECRET (kept out of this public repo). Without it the build keeps the web path.
+      ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,6 +66,14 @@ jobs:
         run: npm run build
       - name: Native checkout scan (STORE-2 G3 — no hosted-checkout URLs in the bundle)
         run: node scripts/native-checkout-scan.mjs
+      - name: Native sign-in config (B-GA-19; no-op until its secret is set)
+        run: |
+          if [ -z "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::warning::ANDROID_GOOGLE_SERVICES_JSON_BASE64 not set: this binary has no native Google sign-in (B-GA-19)."
+            exit 0
+          fi
+          echo "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
+          node -e 'const j=require("./android/app/google-services.json");const want="com.arborparenting.app";const ok=(j.client||[]).some(c=>c.client_info?.android_client_info?.package_name===want);if(!ok){console.error("::error::google-services.json has no client for "+want);process.exit(1)}console.log("native auth: google-services.json installed for "+want)'
       - name: Sync Capacitor (Android)
         run: npx cap sync android
       - name: Decode upload keystore (only when the secret is set)
