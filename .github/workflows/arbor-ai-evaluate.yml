@@ -30,6 +30,14 @@ on:
         description: "Times each custom entry is judged"
         required: false
         default: '1'
+      prompt_candidates:
+        description: "ARBOR_PROMPT_CANDIDATES: dark prompt candidates to render (e.g. askjb44,askjb45,askjb35; empty = production prompts)"
+        required: false
+        default: ''
+      program_script_in_coach:
+        description: "ARBOR_PROGRAM_SCRIPT_IN_COACH for the run (B-PROG-04 dark flag; production: false)"
+        required: false
+        default: 'false'
 permissions:
   contents: read
   id-token: write
@@ -57,6 +65,9 @@ jobs:
       VERTEX_MODEL_CHAT: ${{ matrix.model }}
       VERTEX_MODEL_ANALYSIS: ${{ matrix.analysis }}
       VERTEX_MODEL_HANDOFF: ${{ matrix.analysis }}
+      # B-AIOPS-04: eval-only switches; env.ts refuses the candidates in prod.
+      ARBOR_PROMPT_CANDIDATES: ${{ inputs.prompt_candidates }}
+      ARBOR_PROGRAM_SCRIPT_IN_COACH: ${{ inputs.program_script_in_coach || 'false' }}
       TTS_DISABLED: 'true'
       LIVE_ENABLED: 'false'
     steps:

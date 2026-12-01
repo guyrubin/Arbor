@@ -605,8 +605,9 @@ export const scrubHypothesisConfidence = <T extends Pick<CoachResponse, "nonDiag
 };
 
 /**
- * B-ASKJB-44 (coach_chat 1.10.0) — the deterministic floor under the
- * handoffNotes field rule: a teacher or professional note never carries an
+ * B-ASKJB-44 — the deterministic floor on handoffNotes, live on every
+ * coach_chat version (the matching field rule, coach_chat 1.10.0, is the dark
+ * prompt candidate askjb44 until its live run passes): a teacher or professional note never carries an
  * invented finding ("no evidence of …", "shows no signs of …", "was
  * observed", EN + HE; lib/clinicalScan withoutHandoffFindings). The matching
  * sentence is dropped and the rest kept; an emptied note is hidden by

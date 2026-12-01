@@ -52,8 +52,8 @@ describe("program echo — prompt identity (no prompt or context change)", () =>
     expect(buildChatPrompt({ ...base, activeProgram })).not.toContain("Active program:");
     expect(programEcho(blank, activeProgram)).toBeUndefined();
   });
-  it("the coach_chat prompt version is unchanged by the echo (no eval triggered; 1.10.0 is B-ASKJB-44's handoff-notes rule)", () => {
-    expect(PROMPT_VERSIONS.coach_chat.version).toBe("1.10.0");
+  it("the coach_chat prompt version is unchanged (no eval triggered)", () => {
+    expect(PROMPT_VERSIONS.coach_chat.version).toBe("1.9.0");
   });
   it("the /chat route renders and echoes the SAME object (no second lookup)", () => {
     const src = readFileSync(new URL("../routes/api.ts", import.meta.url), "utf8");

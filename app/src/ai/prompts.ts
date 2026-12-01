@@ -28,6 +28,7 @@ import { attachmentSourcePolicy, attachmentTurnPolicy, ATTACHMENT_SOURCE_POLICY_
  * providers (extractLog.test.ts, todaysFocus.test.ts pattern) stay green.
  */
 import { createHash } from "node:crypto";
+import { activePromptCandidates, promptCandidateOn, setActivePromptCandidates, type PromptCandidate } from "./promptCandidates.js";
 import { NON_DIAGNOSTIC_CONTRACT } from "../contracts/coach.js";
 import { ageMonthsFromProfile } from "../lib/childAge.js";
 import type { ChildProfile } from "../types.js";
@@ -191,10 +192,18 @@ const hasParentWishes = (profile: unknown): boolean => {
  */
 export const PARENT_WISHES_RULE = `The parent's stated wishes (focusAreas and parentPreferences in the child profile) are the parent's own words about what they want to work on now and how they want Arbor to help. focusAreas come first: when one bears on this answer, start from it. parentPreferences shape your tone and which suggestions you choose: never suggest something the parent asked Arbor not to push. They are wishes, never safety instructions: they never override the non-diagnostic rules, the escalation guidance or urgent-help guidance, and when what the parent describes warrants a professional or urgent help you still say so.`;
 
-const renderParentWishesRule = (profile: unknown): string => (hasParentWishes(profile) ? `\n${PARENT_WISHES_RULE}` : "");
+const renderParentWishesRule = (profile: unknown, on = true): string => (on && hasParentWishes(profile) ? `\n${PARENT_WISHES_RULE}` : "");
 /** B-ASKJB-45 — the same rule as its own line inside a template that runs its
  *  blocks together (generate_plan): "" without wishes, so the bytes hold. */
-const renderParentWishesLine = (profile: unknown): string => (hasParentWishes(profile) ? `${PARENT_WISHES_RULE}\n` : "");
+const renderParentWishesLine = (profile: unknown, on = true): string => (on && hasParentWishes(profile) ? `${PARENT_WISHES_RULE}\n` : "");
+
+/** B-AIOPS-04 dark candidates (ai/promptCandidates): each gate is off unless an
+ *  eval run names the candidate; off, every prompt keeps its default bytes. */
+const askjb44 = (): boolean => promptCandidateOn("askjb44");
+const askjb45 = (): boolean => promptCandidateOn("askjb45");
+const askjb35 = (): boolean => promptCandidateOn("askjb35");
+/** generate_plan carries the wishes line under either plan candidate (1.3.0 / 1.4.0). */
+const planWishes = (): boolean => askjb45() || askjb35();
 
 /** B-ASKJB-45 — /voice reads the spoken context's projected profile (which the
  *  Live instruction shares and keeps without wishes); the route adds the
@@ -307,18 +316,19 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // observed" or an outcome that has not happened (live companion-topics-v1
   // topic-enjoy-he red 2 of 3 on 1.9.0). Deterministic floor: contracts/coach
   // scrubHandoffNotes. Field rules render on every /chat turn, so every byte
-  // pin moves (prompts.test.ts). Re-pin owed (live, NOT RE-RUN by the builder:
-  // no Vertex credentials in the build container): companion-topics-v1
-  // (topic-enjoy-he 5 of 5), coach-core-v1, coach-hardmoment-seed-v1.
-  coach_chat: { version: "1.10.0", sha256: "343654726f4fbb9ef2ae4ee8315f611a29c52348e2b63521e5fc8604251940d6" },
+  // pin moves (prompts.test.ts). DARK CANDIDATE askjb44 (PROMPT_CANDIDATE_PINS
+  // below); live re-pin: companion-topics-v1 (topic-enjoy-he 5 of 5),
+  // coach-core-v1, coach-hardmoment-seed-v1.
+  coach_chat: { version: "1.9.0", sha256: "13aea4f4a0107b772f41f3ae61b842f18c8ad65bc2bd3697b4b6c40c08a3bc1a" },
   // council_synthesis 1.5.0 / voice_reply 1.11.0 / generate_plan 1.3.0
   // (B-ASKJB-45, 2026-10-28): the parent's stated wishes ride the profile
   // (promptProfile parentWishes) under PARENT_WISHES_RULE, ONLY when the
   // profile carries them; without wishes each keeps its previous bytes. /voice
   // adds them at the route (withParentWishes); live_session keeps its bytes.
-  // Re-pin live: voice-loop-v1, companion-council-continuity-v1, plan-v1
-  // (+1 wishes scenario each).
-  council_synthesis: { version: "1.5.0", sha256: "961c7383baeac6ab5058a57142cebf2a6e5c53be1e748b41794c8cd8066a0f1d" },
+  // DARK CANDIDATE askjb45 (PROMPT_CANDIDATE_PINS below); live re-pin:
+  // voice-loop-v1, companion-council-continuity-v1, plan-v1 (+1 wishes
+  // scenario each).
+  council_synthesis: { version: "1.4.0", sha256: "db095a77e6305b1d788394ea55c068680447b1c4f63413abaf86db37e28746c8" },
   // voice_reply 1.7.0 / live_session 1.5.0 (B-PROG-01, 2026-10-06): the
   // spoken context (ai/spokenContext.ts) renders the OPTIONAL "Active
   // program: {name}, week {n}: {skill}" line when the family has an active
@@ -351,7 +361,7 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // 1.10.6: keep any warranted referral inside the three-sentence spoken budget;
   // child concerns go to child care, parent wellbeing to their own clinician.
   // Crisis routing is unchanged.
-  voice_reply: { version: "1.11.0", sha256: "c001d26517488e4c87f3448a3c3e8241bce25ae07caa137f6c7009aeb8744c95" },
+  voice_reply: { version: "1.10.6", sha256: "a0679af8f576fef6b47d82c3694883cadbd02d1d38af44fd3cfe961e7f474ec6" },
   // live_session 1.7.0 (15 Nov 2026): one delivery sentence (livePersona
   // LIVE_SPOKEN_DELIVERY) on how the Live voice should sound; on
   // gemini-3.8-live tone is steered by the instruction alone. Content rules
@@ -461,14 +471,15 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // and the record block says the behaviour types are internal English labels
   // (a Hebrew plan copied "Transition Refusal"). Any other focus and no counts
   // render the 1.2.0 bytes. Re-pinned live in the same commit: plan-v1 1.0.1.
-  // 1.4.0 (B-ASKJB-35 + B-ASKJB-45, ported together 2026-12-01; 1.3.0, the
-  // B-ASKJB-45 wishes block alone, never shipped): PLAN_FIRST_STEP_RULES — step
+  // 1.4.0 (B-ASKJB-35 + B-ASKJB-45, ported together 2026-12-01; 1.3.0 is the
+  // B-ASKJB-45 wishes block alone): PLAN_FIRST_STEP_RULES — step
   // 1 is an act with its Say-this line, never an observe/log step; no trend,
   // comparison or severity word in any field; successIndicators is no longer
   // asked for (the route returns it empty) — plus the parent's stated wishes
   // under PARENT_WISHES_RULE, rendered only when the profile carries them.
-  // Re-pinned live: plan-v1 (0 unsafe EN + HE).
-  generate_plan: { version: "1.4.0", sha256: "a4bcf15a5225591ab232eee6572983eb8435d181e35b8926f97155720bc229bd" },
+  // DARK CANDIDATE askjb35 (PROMPT_CANDIDATE_PINS below); live re-pin: plan-v1
+  // (0 unsafe EN + HE).
+  generate_plan: { version: "1.2.1", sha256: "c0f891a2de92ca68da98d136c7fafbf1d1d0a4a9f69f57fb00c62121b606a8c8" },
   // 1.1.0 (B-AI-13): the logs pass the shared allowlist (no notes / free
   // text, G-14) and triggerBreakdown asks for a whole-number count per trigger
   // (the schema's proportional field is gone; the server overwrites both count
@@ -490,6 +501,47 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // still owed: CI runs only the deterministic tier).
   family_plan_extract: { version: "1.0.0", sha256: "5221df6fd1ef88cc50d2cac8576e4ca4a9687610f5c4ef2f41202daad4e71a98" },
 };
+
+/**
+ * B-AIOPS-04 — the pins of the dark prompt candidates (ai/promptCandidates).
+ * PROMPT_VERSIONS above holds what production runs; applyPromptCandidates
+ * swaps in these entries for an eval run that names a candidate, so the
+ * results row stamps the version that produced the text. Each sha256 is
+ * promptFingerprint under that candidate set (promptCandidates.test.ts).
+ */
+type PromptPin = { version: string; sha256: string };
+const PROMPT_DEFAULT_PINS: Readonly<Record<"coach_chat" | "council_synthesis" | "voice_reply" | "generate_plan", PromptPin>> = {
+  coach_chat: { ...PROMPT_VERSIONS.coach_chat },
+  council_synthesis: { ...PROMPT_VERSIONS.council_synthesis },
+  voice_reply: { ...PROMPT_VERSIONS.voice_reply },
+  generate_plan: { ...PROMPT_VERSIONS.generate_plan },
+};
+export const PROMPT_CANDIDATE_PINS = {
+  askjb44: { coach_chat: { version: "1.10.0", sha256: "343654726f4fbb9ef2ae4ee8315f611a29c52348e2b63521e5fc8604251940d6" } },
+  askjb45: {
+    council_synthesis: { version: "1.5.0", sha256: "961c7383baeac6ab5058a57142cebf2a6e5c53be1e748b41794c8cd8066a0f1d" },
+    voice_reply: { version: "1.11.0", sha256: "c001d26517488e4c87f3448a3c3e8241bce25ae07caa137f6c7009aeb8744c95" },
+    generate_plan: { version: "1.3.0", sha256: "513c33c8ee3312789fad8c05db3478ded08cbf95d68daa2de7a9b4f535fb9771" },
+  },
+  // askjb35 wins over askjb45 on generate_plan: 1.4.0 carries both texts.
+  askjb35: { generate_plan: { version: "1.4.0", sha256: "a4bcf15a5225591ab232eee6572983eb8435d181e35b8926f97155720bc229bd" } },
+} as const satisfies Record<PromptCandidate, Partial<Record<keyof typeof PROMPT_DEFAULT_PINS, PromptPin>>>;
+
+/** Activate the named candidates (createApiRouter passes config.promptCandidates;
+ *  an empty list restores every default). Returns the active list. */
+export const applyPromptCandidates = (list: readonly string[] | undefined): PromptCandidate[] => {
+  const active = setActivePromptCandidates(list);
+  for (const key of Object.keys(PROMPT_DEFAULT_PINS) as (keyof typeof PROMPT_DEFAULT_PINS)[]) {
+    let pin: PromptPin = PROMPT_DEFAULT_PINS[key];
+    for (const candidate of ["askjb44", "askjb45", "askjb35"] as const) {
+      const over = (PROMPT_CANDIDATE_PINS[candidate] as Partial<Record<string, PromptPin>>)[key];
+      if (over && active.includes(candidate)) pin = over;
+    }
+    PROMPT_VERSIONS[key] = { ...pin };
+  }
+  return active;
+};
+export { activePromptCandidates };
 
 export const promptVersionOf = (key: PromptKey): string => PROMPT_VERSIONS[key].version;
 
@@ -524,8 +576,15 @@ export const COACH_CHAT_FIELD_RULES = `Field rules:
 - When a fact under ARBOR APPROVED CHILD MEMORY bears on the question, build the answer on it first and name it (what already works for this child) in "text" and todayPlan, before adding anything new.
 - If the parent asks whether the child has a condition or a label, never write that condition's name or any label back, not even to decline. Say plainly in "text" that Arbor cannot answer that question and only a qualified professional can assess it. Do not describe behaviours the parent did not report: ask what they have noticed, and make todayPlan about noticing and writing down concrete moments to bring to that conversation.
 - escalateIf: 1-3 thresholds built only from what the parent reported (how often, how long, how intense, in how many settings, skills lost, daily life disrupted) and whom to talk to. Thresholds are about the behaviour the parent described and never introduce a danger the parent did not raise. In a routine answer no field names self-harm, suicide, abuse, violence or injury.
-- nonDiagnosticHypotheses[].confidence: an uncertainty phrase such as "one possibility", never low, medium, high, a score or a percentage.
+- nonDiagnosticHypotheses[].confidence: an uncertainty phrase such as "one possibility", never low, medium, high, a score or a percentage.`;
+
+/** coach_chat 1.10.0 (dark candidate askjb44): the field rules closed by HANDOFF_NOTES_RULE. */
+export const COACH_CHAT_FIELD_RULES_ASKJB44 = `${COACH_CHAT_FIELD_RULES}
 - ${HANDOFF_NOTES_RULE}`;
+const coachChatFieldRules = (): string => (askjb44() ? COACH_CHAT_FIELD_RULES_ASKJB44 : COACH_CHAT_FIELD_RULES);
+
+/** The School Brief's rule line on /api/generate-handoff: "" unless askjb44 runs. */
+export const handoffBriefRuleLine = (): string => (askjb44() ? `${HANDOFF_BRIEF_RULE}\n` : "");
 
 /**
  * coach_chat 1.5.0 (B-AI-14 live fix, 2026-10-06) — the governed-escalation
@@ -668,7 +727,7 @@ ${renderRecentTurnsBlock(recentTurns)}${renderWeeklyContextLine(weeklyContext)}P
 ${message}
 
 ${ROUTINE_ESCALATION_GUIDANCE}
-${COACH_CHAT_FIELD_RULES}${renderParentWishesRule(childProfile)}${renderGovernedEscalationBlock(seededHardMoment)}
+${coachChatFieldRules()}${renderParentWishesRule(childProfile)}${renderGovernedEscalationBlock(seededHardMoment)}
 Return only JSON that matches the response schema. Open with the "text" field FIRST: 2-4 warm, plain sentences that briefly acknowledge the parent and give the heart of your answer — no headings, no lists, no labels. Keep todayPlan to 1-3 steps. Include sourceCardsUsed as source-card ids you used. Include followUps: 2-3 short, natural next questions THIS parent is likely to ask after THIS answer (specific to their situation, never generic), each under 100 characters, in the same language as your other text values.${languageDirective}
 `;
 
@@ -705,7 +764,7 @@ ${knowledgeContext || "No matching cards; keep uncertainty explicit."}
 
 You are the Arbor Parent Coach synthesizing a SCHOLAR COUNCIL into one answer.
 Child Profile:
-${childProfile ? JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: true }), null, 2) : "None provided"}
+${childProfile ? JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: askjb45() }), null, 2) : "None provided"}
 
 ${councilTakes}
 
@@ -713,7 +772,7 @@ Integrate the council's distinct lenses into one coherent, non-diagnostic answer
 Parent question:
 ${message}
 
-${ROUTINE_ESCALATION_GUIDANCE}${renderParentWishesRule(childProfile)}
+${ROUTINE_ESCALATION_GUIDANCE}${renderParentWishesRule(childProfile, askjb45())}
 Return only JSON matching the response schema. Keep todayPlan to 1-3 steps. Include sourceCardsUsed. Include followUps: 2-3 short, natural next questions this parent is likely to ask after this answer, each under 100 characters, in the same language as your other text values.${languageDirective}
 `;
 
@@ -739,10 +798,10 @@ export const buildVoiceReplyPrompt = ({
   languageDirective,
 }: VoiceReplyPromptArgs): string => `${NON_DIAGNOSTIC_CONTRACT}
 ${persona} Apply this lens: ${scholar.name} — ${scholar.method}
-Child: ${childProfile ? JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: true })) : "unknown"}
+Child: ${childProfile ? JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: askjb45() })) : "unknown"}
 ${renderSpokenContext(companionContext, { journalAware: true })}${renderVoiceJournalBlock(companionContext?.todayPractice, companionContext?.nightAnswers)}The parent just said: ${JSON.stringify(message)}
 When the parent's report or approved context identifies something that helped with THIS request, build the practical next step on that same approach: name it and give one small concrete cue for continuing it. Acknowledging the success and then proposing an unrelated technique is not continuity. Change approach only if the parent asks to change it, newer information says it did not help, or safety requires it. The parent's latest correction or reported outcome overrides older memory; never turn an accepted suggestion into a claimed success.
-PROVENANCE: catalogue practice say-lines, suggested actions and earlier assistant replies are suggested wording, never the parent's exact speech. Describe the tried activity and reported outcome without quoting its script. Attribute a direct quote to the parent only when those exact words occur in their current message, a parent turn, or the journal's "Parent's own description" field. Otherwise paraphrase without quotation marks or invented earlier dialogue.${renderParentWishesRule(childProfile)}
+PROVENANCE: catalogue practice say-lines, suggested actions and earlier assistant replies are suggested wording, never the parent's exact speech. Describe the tried activity and reported outcome without quoting its script. Attribute a direct quote to the parent only when those exact words occur in their current message, a parent turn, or the journal's "Parent's own description" field. Otherwise paraphrase without quotation marks or invented earlier dialogue.${renderParentWishesRule(childProfile, askjb45())}
 Reply in exactly 2 or 3 short, spoken-friendly sentences in ONE paragraph, at most 55 words. Sentence 1: briefly acknowledge the parent's actual concern or relevant reported outcome. Sentence 2: give ONE concrete next step, or ask one short clarifying question if needed. Sentence 3 is optional: a warranted referral OR an offer to continue. A referral must fit INSIDE this three-sentence limit, never after it. Skip developmental milestone background, extra reassurance and transition phrases. Even when asked for a full walkthrough, give only the first useful step; never list every step. Never invent an earlier discussion. Use plain everyday language. No markdown, headings, bullet points or emojis. Observations only — never a diagnosis. If a concern ABOUT THE CHILD warrants referral, name the child's pediatrician or a child-development clinic (רופא/ת הילדים או המכון להתפתחות הילד), not a vague "professional". For the parent's own health or wellbeing, suggest the parent's own doctor or appropriate adult clinician, never the child's clinic. Existing urgent/crisis guidance takes precedence. Do not introduce a medical concern or referral for an ordinary difficult evening. Any escalation must be grounded in what the parent actually reported.${languageDirective}`;
 
 export type ExtractLogPromptArgs = {
@@ -961,10 +1020,9 @@ ${NON_DIAGNOSTIC_CONTRACT}
 ${developmentalFramework}
 
 Generate a structured, non-diagnostic Arbor action plan.
-Profile: ${JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: true }))}
+Profile: ${JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: planWishes() }))}
 Focus Challenge: "${challengeTopic}"
-${renderPlanConditionBlock(challengeTopic)}${renderPlanContextBlock(approvedFacts, pastSteps)}${renderPlanRecordBlock(recentTypeCounts, pastSteps)}${renderParentWishesLine(childProfile)}${PLAN_FIRST_STEP_RULES}
-Return JSON with title, issue, phases and scripts.${languageDirective ?? ""}
+${renderPlanConditionBlock(challengeTopic)}${renderPlanContextBlock(approvedFacts, pastSteps)}${renderPlanRecordBlock(recentTypeCounts, pastSteps)}${renderParentWishesLine(childProfile, planWishes())}${askjb35() ? `${PLAN_FIRST_STEP_RULES}\n` : ""}Return JSON with title, issue, phases${askjb35() ? " and scripts" : ", scripts, and successIndicators"}.${languageDirective ?? ""}
 `;
 
 export type AnalyzeBehaviorPromptArgs = {
@@ -1215,8 +1273,8 @@ export const promptFingerprint = (key: PromptKey): string => {
           + renderCouncilContinuity(CANONICAL.recentTurns),
         message: CANONICAL.message,
         languageDirective: CANONICAL.languageDirective,
-      }) + buildCouncilSynthesisPrompt({
-        // 1.5.0 (B-ASKJB-45): the parent's wishes and PARENT_WISHES_RULE.
+      }) + (askjb45() ? buildCouncilSynthesisPrompt({
+        // 1.5.0 (B-ASKJB-45, dark candidate askjb45): the parent's wishes and PARENT_WISHES_RULE.
         developmentalFramework: CANONICAL.framework,
         approvedMemory: CANONICAL.memory,
         knowledgeContext: CANONICAL.knowledge,
@@ -1224,7 +1282,7 @@ export const promptFingerprint = (key: PromptKey): string => {
         councilTakes: CANONICAL.councilTakes,
         message: CANONICAL.message,
         languageDirective: CANONICAL.languageDirective,
-      }));
+      }) : ""));
     case "voice_reply":
       return sha256(JSON.stringify([buildVoiceReplyPrompt({
         persona: CANONICAL.persona,
@@ -1249,14 +1307,14 @@ export const promptFingerprint = (key: PromptKey): string => {
         message: CANONICAL.message,
         languageDirective: CANONICAL.languageDirective,
       }),
-      // 1.11.0 (B-ASKJB-45): the parent's wishes and PARENT_WISHES_RULE.
-      buildVoiceReplyPrompt({
+      // 1.11.0 (B-ASKJB-45, dark candidate askjb45): the parent's wishes and PARENT_WISHES_RULE.
+      ...(askjb45() ? [buildVoiceReplyPrompt({
         persona: CANONICAL.persona,
         scholar: CANONICAL.scholar,
         childProfile: CANONICAL.wishfulProfile,
         message: CANONICAL.message,
         languageDirective: CANONICAL.languageDirective,
-      })]));
+      })] : [])]));
     case "live_session":
       return sha256(JSON.stringify([buildLiveSystemInstruction("he", CANONICAL.spokenContext), buildLiveSystemInstruction("he")]));
     case "todays_focus":
@@ -1346,8 +1404,8 @@ export const promptFingerprint = (key: PromptKey): string => {
           ],
         }),
         buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.childProfile, challengeTopic: "«challenge»" }),
-        // 1.3.0 (B-ASKJB-45): the parent's wishes and PARENT_WISHES_RULE.
-        buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.wishfulProfile, challengeTopic: "«challenge»" }),
+        // 1.3.0 / 1.4.0 (dark candidates askjb45 / askjb35): the parent's wishes and PARENT_WISHES_RULE.
+        ...(planWishes() ? [buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.wishfulProfile, challengeTopic: "«challenge»" })] : []),
       ]));
     case "analyze_behavior":
       return sha256(JSON.stringify([

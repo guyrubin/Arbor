@@ -1,10 +1,12 @@
-/* B-ASKJB-35 (generate_plan 1.4.0, parked) — mock mode (sandbox, demo,
- * capture) must answer a plan request with the PREPARED plan. The mock
- * provider picks its fixture by the route schema's required keys
- * (ai/mockProvider CURATED signature); 1.4.0's schema drops successIndicators,
- * so the fixture's signature moves with it. Without that move every field read
- * the generic schema filler ("A calm, ordinary moment to notice.") — the
- * round-1 regression. Synthetic data. */
+/* B-ASKJB-35 round 2 (critic P1) — mock mode (sandbox, demo, capture) must
+ * answer a plan request with the PREPARED plan. The mock provider picks its
+ * fixture by the route schema's required keys (ai/mockProvider CURATED
+ * signature); when the plan schema dropped successIndicators without the
+ * fixture following, every field read the generic schema filler ("A calm,
+ * ordinary moment to notice."). This pins the pairing through the real route
+ * and the real mock provider, and the route-only half that stays here: the
+ * "signs it's working" list never reaches the parent (prompt and schema are
+ * main's generate_plan 1.2.1; the prompt half is parked). Synthetic data. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import express from "express";
 import type { Server } from "node:http";
@@ -66,9 +68,12 @@ describe("B-ASKJB-35 · mock mode answers a plan request with the prepared plan"
   it("the schema the route sends is the one the plan fixture is keyed on (fails on the broken pairing)", async () => {
     await plan("en");
     expect(mockFixtureIdFor(seen.schema)).toBe("generate_plan");
+    // The fixture is keyed on the four keys both plan schemas ask for (the
+    // default, and dark candidate askjb35 without successIndicators —
+    // promptCandidates.test.ts runs that one). NEGATIVE CONTROL: a plan schema
+    // missing one of the four keys matches no fixture.
     const s = seen.schema as { required: string[] };
-    expect(s.required).not.toContain("successIndicators");
-    // NEGATIVE CONTROL: a plan schema missing one of the four keys matches no fixture.
+    expect(mockFixtureIdFor({ ...s, required: s.required.filter((k) => k !== "successIndicators") })).toBe("generate_plan");
     expect(mockFixtureIdFor({ ...s, required: s.required.filter((k) => k !== "scripts") })).toBeNull();
     expect(seen.version).toBe(PROMPT_VERSIONS.generate_plan.version);
   });
@@ -84,9 +89,9 @@ describe("B-ASKJB-35 · mock mode answers a plan request with the prepared plan"
     expect(JSON.stringify([en.body, he.body])).not.toContain("A calm, ordinary moment to notice.");
   });
 
-  it("the signs-it's-working list never reaches the parent", async () => {
+  it("route half (stays here): the signs-it's-working list never reaches the parent, though the model may write one", async () => {
     const { body } = await plan("en");
     expect(body.successIndicators).toEqual([]);
-    expect(PROMPT_VERSIONS.generate_plan.version).toBe("1.4.0");
+    expect(PROMPT_VERSIONS.generate_plan.version).toBe("1.2.1");
   });
 });
