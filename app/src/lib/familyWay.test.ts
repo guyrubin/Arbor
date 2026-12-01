@@ -2,7 +2,7 @@
  * B-PLAY-21 — the charter and the "How should Arbor talk with you?" choice as
  * family-level fields: set on one device, they appear on a second signed-in
  * device (newest change wins); the export holds both; account deletion
- * removes both; no child erase touches them. Dark behind a device flag.
+ * removes both; no child erase touches them. On by default; a device opts out.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -76,11 +76,14 @@ describe("B-PLAY-21 · the family way follows the account", () => {
     expect(normalizeFamilyWay({ charter: [" Courage ", "courage", 4], lens: "x".repeat(65), updatedAt: "nope" })).toEqual({ charter: ["Courage"], lens: null, updatedAt: "" });
   });
 
-  it("is dark: the sync runs only with the device flag", () => {
+  it("is on by default (exposed 1 Dec); a device opts out with \"0\"; no store, no sync", () => {
     const s = store();
-    expect(familyWaySyncOn(s)).toBe(false);
+    expect(familyWaySyncOn(s)).toBe(true);
     s.setItem(FAMILY_WAY_SYNC_FLAG, "1");
     expect(familyWaySyncOn(s)).toBe(true);
+    s.setItem(FAMILY_WAY_SYNC_FLAG, "0");
+    expect(familyWaySyncOn(s)).toBe(false);
+    expect(familyWaySyncOn(null)).toBe(false);
     const hook = readFileSync(path.join(SRC, "hooks", "useFamilyWaySync.ts"), "utf8");
     expect(hook).toContain('if (!uid || uid === "local-sandbox" || !firebaseEnabled || !db || !familyWaySyncOn()) return undefined;');
   });
@@ -158,11 +161,13 @@ describe("B-PLAY-21 · where it lives: export holds both, account deletion remov
     for (const key of [FAMILY_CHARTER_KEY, LENS_KEY, FAMILY_WAY_STAMP_KEY, FAMILY_WAY_SYNC_FLAG]) expect(ACCOUNT_DEVICE_KEYS[key], key).toBeTruthy();
   });
 
-  it("the owner alone reads and writes it (firestore.rules users/{uid}/**)", () => {
+  it("the owner alone reads and writes it, in shape (firestore.rules validFamilyWay)", () => {
     const rules = readFileSync(path.join(REPO, "firestore.rules"), "utf8");
-    // B-PLAY-20: the account tree outside children/ is one owner-only match.
     expect(rules).toMatch(/function isOwner\(userId\) \{\s*return signedIn\(\) && request\.auth\.uid == userId;/);
-    expect(rules).toMatch(/match \/users\/\{userId\} \{[\s\S]*?match \/\{top\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && top != 'children';/);
+    // The open account match excludes familyWay, which has its own strict match.
+    expect(rules).toMatch(/match \/\{top\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && top != 'children' && top != 'familyWay';/);
+    expect(rules).toMatch(/match \/familyWay\/\{docId\} \{\s*allow read, delete: if isOwner\(userId\);\s*allow create, update: if isOwner\(userId\) && docId == 'current' && validFamilyWay\(\);/);
+    expect(rules).toContain("d.keys().hasOnly(['charter', 'lens', 'updatedAt'])");
   });
 
   it("every child's data export carries both fields", () => {

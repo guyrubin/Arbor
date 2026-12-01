@@ -19,9 +19,11 @@
  *  · Export: every child's data export carries `familyWay` (both fields),
  *    read from this device's store.
  *
- * DARK: the cross-device sync runs only with the device flag
- * `arbor.flags.familyWaySync` = "1" (the house flag pattern). Off, nothing
- * reads or writes Firestore and the app behaves exactly as before.
+ * ON by default since 1 Dec (B-PLAY-21 exposure; Guy §8 / G-57 default yes,
+ * open product calls delegated 28 Nov): a signed-in account syncs. A device
+ * opts out with `arbor.flags.familyWaySync` = "0" (the studioNext pattern);
+ * opted out, or without browser storage, nothing reads or writes Firestore.
+ * The account document holds a strict shape (firestore.rules validFamilyWay).
  *
  * Pure: the Firestore read/write is injected (`FamilyWayIO`), so the merge
  * rule is tested without a database. Newest change wins, by an ISO stamp the
@@ -36,6 +38,9 @@ export const FAMILY_WAY_STAMP_KEY = "arbor.familyWay.updatedAt";
 export const LENS_KEY = "arbor.lens";
 /** Dispatched on window when the parent changes a field (the sync pushes). */
 export const FAMILY_WAY_EVENT = "arbor:family-way-changed";
+/** Dispatched on window when a newer account copy was applied to this device
+ *  (an open Family page reloads its charter from the store). */
+export const FAMILY_WAY_APPLIED_EVENT = "arbor:family-way-applied";
 
 /** The account collection (registered: lib/childDataSinks OTHER_FIRESTORE_COLLECTIONS). */
 export const FAMILY_WAY_COLLECTION = "familyWay";
@@ -113,8 +118,9 @@ export function chooseFamilyLens(lens: string, store: Store | null = deviceStore
   noteFamilyWayChange(store, now);
 }
 
+/** On unless this device opted out ("0"); off without a store. */
 export function familyWaySyncOn(store: Pick<Storage, "getItem"> | null = deviceStore()): boolean {
-  try { return store?.getItem(FAMILY_WAY_SYNC_FLAG) === "1"; } catch { return false; }
+  try { return !!store && store.getItem(FAMILY_WAY_SYNC_FLAG) !== "0"; } catch { return false; }
 }
 
 /** What the data export carries (both fields, family-level). */

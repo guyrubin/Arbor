@@ -312,3 +312,34 @@ jobs:
           name: describe-voice-production
           path: ${{ runner.temp }}/describe-voice
           retention-days: 14
+
+      # B-RESID-06: one signed-in pass on production, a dated receipt per
+      # release. Each release cell (phone and desktop, EN and HE; the minimum
+      # pair runs first) gets its OWN disposable synthetic account, signs in
+      # through the app's e-mail form, and walks: empty-account first run,
+      # goal save, kept capture, private export (the downloaded JSON holds the
+      # one child and the kept moment, nothing else) and an infant profile
+      # (first-year milestones, its age in months, no verdict token). The
+      # account's entitlement must read a new account's trial, never a comp
+      # or the admin. Every account is erased at its cell's end (receipt
+      # asserted). NON-blocking like the step above: a red here is a warning
+      # on a release that is already live. Chromium is installed above.
+      - name: Signed-in production pass (non-blocking)
+        continue-on-error: true
+        timeout-minutes: 11
+        working-directory: app
+        env:
+          SIGNED_IN_PASS_EVIDENCE_DIR: ${{ runner.temp }}/signed-in-pass
+        run: |
+          if ! npx tsx scripts/signed-in-production.mts "$GITHUB_SHA" "$RUNNER_TEMP/signed-in-pass/production.json"; then
+            echo "::warning::The signed-in production pass failed on $GITHUB_SHA (see the rows above and the signed-in-pass-production artifact)"; exit 1
+          fi
+
+      - name: Retain signed-in pass evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-in-pass-production
+          path: ${{ runner.temp }}/signed-in-pass
+          retention-days: 14

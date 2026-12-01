@@ -209,12 +209,13 @@ describe("BD-13 · 4 · the shipped marketing pages", () => {
       for (const p of d.prices) expect(shown.has(p), `${rel} no longer shows ${p} — delete it from KNOWN_PRICE_DISCREPANCIES`).toBe(true);
       expect(d.guy).toMatch(/^Guy: /);
     }
-    expect(Object.keys(KNOWN_PRICE_DISCREPANCIES).length).toBeLessThanOrEqual(1);
+    // B-RESID-05: the IL page now shows lib/pricing.ts's ₪69.90 / ₪549, so none is pinned.
+    expect(Object.keys(KNOWN_PRICE_DISCREPANCIES).length).toBe(0);
   });
 
   it("structured data offers no 0 price for a trial, and every ILS offer is a price the page shows", () => {
-    // Round 4: no page carries Offer markup while the IL price is unsettled
-    // (KNOWN_PRICE_DISCREPANCIES); the rule still holds for any that returns.
+    // Round 4: no page carries Offer markup (pinned at 0 since the IL price
+    // was unsettled; B-RESID-05 settled it); the rule still holds for any that returns.
     let offersSeen = 0;
     for (const rel of pages.filter((r) => r.endsWith(".html"))) {
       const html = readFileSync(path.join(MARKETING, rel), "utf8");
@@ -237,7 +238,7 @@ describe("BD-13 · 4 · the shipped marketing pages", () => {
         }
       }
     }
-    expect(offersSeen, "an Offer returned to a marketing page: settle the IL price first (KNOWN_PRICE_DISCREPANCIES)").toBe(0);
+    expect(offersSeen, "an Offer returned to a marketing page: check its price against lib/pricing.ts, then raise this pin").toBe(0);
   });
 
   it("negative controls: the IL page's old tiers are caught", () => {

@@ -4151,7 +4151,7 @@ export const he: Dict = {
   "set.referral.signin": "התחברו כדי לקבל קישור הזמנה",
   "set.referral.error": "לא הצלחנו לטעון את קישור ההזמנה — נסו שוב.",
   "set.referral.retry": "נסו שוב",
-  "set.referral.shareText": "אני משתמש בארבור כדי להבין את ההתפתחות של הילד שלי. הנה חודש Plus חינם 🌱",
+  "set.referral.shareText": "אנחנו משתמשים בארבור כדי להבין את ההתפתחות של הילד שלנו. הנה חודש Plus חינם 🌱",
   "set.referral.code.label": "קיבלתם קוד מהורה אחר?",
   "set.referral.code.sub": "הזינו אותו כדי לקבל חודש פלוס חינם. כל משפחה יכולה להשתמש בהזמנה אחת.",
   "set.referral.code.input": "קוד הזמנה",

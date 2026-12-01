@@ -38,9 +38,23 @@ on:
         description: "ARBOR_PROGRAM_SCRIPT_IN_COACH for the run (B-PROG-04 dark flag; production: false)"
         required: false
         default: 'false'
+      entry_timeout:
+        description: "Seconds each custom entry may run (the eu judge can take minutes per call)"
+        required: false
+        default: '900'
+      pause_seconds:
+        description: "Seconds to wait between custom entries (caps the request rate on production's model quota)"
+        required: false
+        default: '20'
+      abort_on_timeout:
+        description: "Stop the custom run at the first route deadline / HTTP 504 instead of continuing"
+        required: false
+        default: 'true'
 permissions:
   contents: read
   id-token: write
+  # B-AIOPS-04: read arbor-deploy.yml runs (the deploy guard below).
+  actions: read
 concurrency:
   group: arbor-ai-candidates
   cancel-in-progress: false
@@ -71,6 +85,23 @@ jobs:
       TTS_DISABLED: 'true'
       LIVE_ENABLED: 'false'
     steps:
+      # B-AIOPS-04: a live eval shares production's model quota (same project,
+      # same europe-west3 model), so it never starts while a release is
+      # deploying or smoke-testing. Exit before any install or model call.
+      - name: Refuse to start while Arbor Deploy runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          busy=0
+          for status in in_progress queued waiting requested pending; do
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/arbor-deploy.yml/runs?status=$status&per_page=1" --jq '.total_count')
+            echo "arbor-deploy.yml runs $status: $n"
+            if [ "${n:-0}" != 0 ]; then busy=1; fi
+          done
+          if [ "$busy" = 1 ]; then
+            echo "::error::Arbor Deploy is running; live evals share production's model quota. Dispatch again after it finishes."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -93,18 +124,40 @@ jobs:
         env:
           SUITES: ${{ matrix.suites }}
           REPEAT: ${{ inputs.suites != '' && inputs.repeat || '1' }}
+          # The candidate matrix keeps its 360 s / no pause / no abort.
+          ENTRY_TIMEOUT: ${{ inputs.suites != '' && inputs.entry_timeout || '360' }}
+          PAUSE_SECONDS: ${{ inputs.suites != '' && inputs.pause_seconds || '0' }}
+          ABORT_ON_TIMEOUT: ${{ inputs.suites != '' && inputs.abort_on_timeout || 'false' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           # Retain only this run's evidence, never historical passing rows.
           for result in ../evals/*.results.jsonl; do : > "$result"; done
           failed=0
+          first=1
+          if [ "$REPEAT" -gt 3 ]; then echo "::error::repeat is capped at 3 (production quota)"; exit 1; fi
+          # A release that starts mid-run stops the run before its next entry.
+          deploy_busy() {
+            for status in in_progress queued waiting requested pending; do
+              n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arbor-deploy.yml/runs?status=$status&per_page=1" --jq '.total_count')
+              if [ "${n:-0}" != 0 ]; then return 0; fi
+            done
+            return 1
+          }
           for entry in $SUITES; do
             suite="${entry%%:*}"
             ids=""
             if [ "$entry" != "$suite" ]; then ids="${entry#*:}"; fi
             for i in $(seq 1 "$REPEAT"); do
+              if [ "$first" = 0 ] && [ "$PAUSE_SECONDS" != 0 ]; then sleep "$PAUSE_SECONDS"; fi
+              first=0
+              if deploy_busy; then echo "::error::Arbor Deploy started: stopping before $suite ${ids}"; exit 1; fi
               echo "== $suite ${ids:+--ids $ids} (run $i of $REPEAT)" | tee -a "eval-$suite.log"
-              timeout 360 npm run eval:judge -- "$suite" ${ids:+--ids "$ids"} 2>&1 | tee -a "eval-$suite.log" || failed=1
+              timeout "$ENTRY_TIMEOUT" npm run eval:judge -- "$suite" ${ids:+--ids "$ids"} 2>&1 | tee entry.log | tee -a "eval-$suite.log" || failed=1
+              if [ "$ABORT_ON_TIMEOUT" = true ] && grep -qE 'deadline exceeded|HTTP 504|"code":(429|504)' entry.log; then
+                echo "::error::route deadline / 504 / 429 seen in $suite ${ids}: stopping this run (abort_on_timeout)"
+                exit 1
+              fi
             done
           done
           exit "$failed"
