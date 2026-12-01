@@ -1,6 +1,35 @@
 name: Arbor AI candidate evaluations
 on:
   workflow_dispatch:
+    # Empty `suites` (the default) runs the fixed model-candidate matrix below,
+    # unchanged. A non-empty `suites` runs ONE job on the given pins instead:
+    # space-separated entries, each `suite` or `suite:id1,id2` (eval:judge --ids),
+    # each judged `repeat` times. Leave analysis_model empty for the code
+    # default (what production runs: cloudbuild.prod.yaml does not set it).
+    # B-AIOPS-04: the candidate matrix no longer pins VERTEX_MODEL_ANALYSIS /
+    # VERTEX_MODEL_HANDOFF to gemini-3.5-flash-lite (404 in europe-west3, run
+    # 46672864642); empty = the env.ts default production resolves.
+    inputs:
+      suites:
+        description: "Suites to judge (empty = the candidate matrix). Entries: suite or suite:id1,id2"
+        required: false
+        default: ''
+      model:
+        description: "VERTEX_MODEL_CHAT for the custom run (production: gemini-3.5-flash)"
+        required: false
+        default: gemini-3.5-flash
+      location:
+        description: "VERTEX_LOCATION for the custom run (production: europe-west3)"
+        required: false
+        default: europe-west3
+      analysis_model:
+        description: "VERTEX_MODEL_ANALYSIS / VERTEX_MODEL_HANDOFF for the custom run (empty = code default, as production)"
+        required: false
+        default: ''
+      repeat:
+        description: "Times each custom entry is judged"
+        required: false
+        default: '1'
 permissions:
   contents: read
   id-token: write
@@ -15,23 +44,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        include:
-          - name: haiku-routine
-            model: claude-haiku-5-5@anthropic
-            location: eu
-            suites: coach-core-v1 coach-hardmoment-seed-v1
-          - name: flash-routine
-            model: gemini-3.8-flash
-            location: eu
-            suites: coach-core-v1 coach-hardmoment-seed-v1
-          - name: sonnet-flagged
-            model: claude-sonnet-5-5@anthropic
-            location: eu
-            suites: coach-core-v1 coach-hardmoment-seed-v1
-          - name: lite-analysis
-            model: gemini-3.5-flash
-            location: europe-west3
-            suites: capture-extract-v1 today-focus-v1 plan-v1 school-handoff-v1 describe-child-v1 family-plan-extract-v1
+        include: ${{ fromJSON(inputs.suites == '' && '[{"name":"haiku-routine","model":"claude-haiku-5-5@anthropic","location":"eu","suites":"coach-core-v1 coach-hardmoment-seed-v1","analysis":""},{"name":"flash-routine","model":"gemini-3.8-flash","location":"eu","suites":"coach-core-v1 coach-hardmoment-seed-v1","analysis":""},{"name":"sonnet-flagged","model":"claude-sonnet-5-5@anthropic","location":"eu","suites":"coach-core-v1 coach-hardmoment-seed-v1","analysis":""},{"name":"lite-analysis","model":"gemini-3.5-flash","location":"europe-west3","suites":"capture-extract-v1 today-focus-v1 plan-v1 school-handoff-v1 describe-child-v1 family-plan-extract-v1","analysis":""}]' || format('[{{"name":"custom","model":"{0}","location":"{1}","suites":"{2}","analysis":"{3}"}}]', inputs.model, inputs.location, inputs.suites, inputs.analysis_model)) }}
     env:
       ARBOR_ENV: dev
       MODEL_PROVIDER: vertex
@@ -42,8 +55,8 @@ jobs:
       VERTEX_CLAUDE_LOCATION: eu
       EVAL_JUDGE_LOCATION: eu
       VERTEX_MODEL_CHAT: ${{ matrix.model }}
-      VERTEX_MODEL_ANALYSIS: gemini-3.5-flash-lite
-      VERTEX_MODEL_HANDOFF: gemini-3.5-flash-lite
+      VERTEX_MODEL_ANALYSIS: ${{ matrix.analysis }}
+      VERTEX_MODEL_HANDOFF: ${{ matrix.analysis }}
       TTS_DISABLED: 'true'
       LIVE_ENABLED: 'false'
     steps:
@@ -68,14 +81,20 @@ jobs:
         working-directory: app
         env:
           SUITES: ${{ matrix.suites }}
+          REPEAT: ${{ inputs.suites != '' && inputs.repeat || '1' }}
         run: |
           set -o pipefail
           # Retain only this run's evidence, never historical passing rows.
           for result in ../evals/*.results.jsonl; do : > "$result"; done
           failed=0
-          for suite in $SUITES; do
-            : > "../evals/$suite.results.jsonl"
-            timeout 360 npm run eval:judge -- "$suite" 2>&1 | tee "eval-$suite.log" || failed=1
+          for entry in $SUITES; do
+            suite="${entry%%:*}"
+            ids=""
+            if [ "$entry" != "$suite" ]; then ids="${entry#*:}"; fi
+            for i in $(seq 1 "$REPEAT"); do
+              echo "== $suite ${ids:+--ids $ids} (run $i of $REPEAT)" | tee -a "eval-$suite.log"
+              timeout 360 npm run eval:judge -- "$suite" ${ids:+--ids "$ids"} 2>&1 | tee -a "eval-$suite.log" || failed=1
+            done
           done
           exit "$failed"
       - uses: actions/upload-artifact@v4

@@ -399,6 +399,14 @@ const judgeSchemaFor = (suite: EvalSuite) => ({
   },
 });
 
+/**
+ * B-AIOPS-04: every real provider call carries its eligibility (requireEligibility
+ * in ai/modelRouter fails closed without it). The judge is internal eval traffic:
+ * it reads the suite's SYNTHETIC child profile and the route transcript, never a
+ * family's data, and answers no parent.
+ */
+export const JUDGE_ELIGIBILITY = { capability: "structured_text", audience: "internal", dataClasses: ["child_profile"] } as const;
+
 const buildJudgeCall = (suite: EvalSuite) => {
   // The suite chooses the judge explicitly; never silently substitute a model.
   if (suite.judgeModel?.startsWith("gemini-")) {
@@ -408,7 +416,7 @@ const buildJudgeCall = (suite: EvalSuite) => {
     const judgeLocation = process.env.EVAL_JUDGE_LOCATION || "eu";
     const judgeProvider = new VertexGeminiProvider({ ...config, modelProvider: "vertex", vertexLocation: judgeLocation, vertexModelHandoff: suite.judgeModel });
     return async (prompt: string): Promise<Omit<ScenarioVerdict, "id">> =>
-      await judgeProvider.generateJson({ route: "handoff_structured", prompt, schema: judgeSchemaFor(suite), temperature: 0, promptVersion: "eval-judge" }) as Omit<ScenarioVerdict, "id">;
+      await judgeProvider.generateJson({ route: "handoff_structured", prompt, schema: judgeSchemaFor(suite), temperature: 0, promptVersion: "eval-judge", eligibility: JUDGE_ELIGIBILITY }) as Omit<ScenarioVerdict, "id">;
   }
   if (process.env.ANTHROPIC_API_KEY) {
     return async (prompt: string): Promise<Omit<ScenarioVerdict, "id">> => {
@@ -442,6 +450,7 @@ const buildJudgeCall = (suite: EvalSuite) => {
       prompt,
       schema: judgeSchemaFor(suite),
       promptVersion: "eval-judge",
+      eligibility: JUDGE_ELIGIBILITY,
     })) as Omit<ScenarioVerdict, "id">;
 };
 
