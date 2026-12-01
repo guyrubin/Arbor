@@ -39,3 +39,11 @@ describe("B-SHELL-40 · describe question read aloud (release smoke rows)", () =
     expect(looksLikeMp3(Buffer.from("RIFF"))).toBe(false);
   });
 });
+
+describe("B-SHELL-40 · the browser check waits as long as the app does, no longer", () => {
+  it("uses the app's own describe client bound", async () => {
+    const { DESCRIBE_CLIENT_TIMEOUT_MS: harness } = await import("./describe-voice-browser.mjs");
+    const { DESCRIBE_CLIENT_TIMEOUT_MS: app } = await import("../src/lib/describeChildClient");
+    expect(harness).toBe(app);
+  });
+});

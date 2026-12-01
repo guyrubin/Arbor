@@ -48,6 +48,15 @@ import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 
 const FIXTURE_PATH = '/__arbor-describe-voice-check';
 const WAIT_MS = 30_000;
+/** The app's own bound on one describe call (lib/describeChildClient
+ *  DESCRIBE_CLIENT_TIMEOUT_MS: the route's 15 s model deadline plus its output
+ *  screen and the network), plus a render margin. Past it the app itself has
+ *  given up, so waiting longer proves nothing. */
+export const DESCRIBE_CLIENT_TIMEOUT_MS = 25_000;
+const DESCRIBE_WAIT_MS = DESCRIBE_CLIENT_TIMEOUT_MS + 3_000;
+/** A describe call that failed for capacity (5xx, deadline, the client's own
+ *  timeout) is sent once more, as a parent would tap again; recorded. */
+const retryable = (row) => !row || row.failure || row.status >= 500;
 
 /** Synthetic opening and answers; no real family. */
 export const DESCRIBE_SCRIPT = {
@@ -173,7 +182,9 @@ const played = (page) => page.evaluate(() => window.__media.events.filter((e) =>
  * assertion (with the cell named). `token` signs /api calls; `liveTts` leaves
  * /api/tts to the server (production) instead of the synthetic WAV.
  */
-export async function runDescribeVoiceCheck({ base, token = null, liveTts = false, child, out = process.env.DESCRIBE_VOICE_EVIDENCE_DIR || 'sweeps/describe-voice', viewports = RELEASE_VIEWPORTS }) {
+export async function runDescribeVoiceCheck({ base, token = null, liveTts = false, child, out = process.env.DESCRIBE_VOICE_EVIDENCE_DIR || 'sweeps/describe-voice', viewports = RELEASE_VIEWPORTS, describeFault = null }) {
+  // Local proof of the retry/diagnostics path only: answer describe calls with this status.
+  if (describeFault && liveTts) throw new Error('describeFault is for local servers only');
   await fs.mkdir(out, { recursive: true });
   const origin = new URL(base).origin;
   const fixtureBundle = await bundle();
@@ -196,6 +207,16 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
       page.on('pageerror', (error) => errors.push(error.message));
       const tts = [];
       const describeCalls = [];
+      /** Every describe outcome the page saw: status + error fields, or a network failure. */
+      const describeResponses = [];
+      const consoleErrors = [];
+      page.on('console', (message) => { if (message.type() === 'error' || message.type() === 'warning') consoleErrors.push(message.text().slice(0, 300)); });
+      let faultsLeft = describeFault ? describeFault.times : 0;
+      if (describeFault) {
+        await page.route(`${origin}/api/describe-child`, (route) => (faultsLeft-- > 0
+          ? route.fulfill({ status: describeFault.status, contentType: 'application/json', body: JSON.stringify({ error: 'Synthetic fault (local check)' }) })
+          : route.continue()));
+      }
       await page.route(`${origin}${FIXTURE_PATH}`, (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
       if (!liveTts) {
         await page.route(`${origin}/api/tts`, async (route) => {
@@ -208,6 +229,22 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
         if (url.origin !== origin) return;
         if (url.pathname === '/api/tts' && request.method() === 'POST') tts.push({ body: request.postDataJSON() });
         if (url.pathname === '/api/describe-child') describeCalls.push(request.postDataJSON());
+      });
+      const started = new Map();
+      page.on('request', (request) => { if (new URL(request.url()).pathname === '/api/describe-child') started.set(request, Date.now()); });
+      page.on('requestfailed', (request) => {
+        if (new URL(request.url()).pathname !== '/api/describe-child') return;
+        describeResponses.push({ failure: request.failure()?.errorText || 'failed', ms: Date.now() - (started.get(request) ?? Date.now()) });
+      });
+      page.on('response', async (response) => {
+        if (new URL(response.url()).pathname !== '/api/describe-child') return;
+        const row = { status: response.status(), ms: Date.now() - (started.get(response.request()) ?? Date.now()) };
+        if (!response.ok()) {
+          try { const body = await response.json(); for (const key of ['error', 'code', 'details', 'outputBlocked', 'blockedCategory', 'escalationCategory']) if (body?.[key] !== undefined) row[key] = typeof body[key] === 'string' ? body[key].slice(0, 200) : body[key]; } catch { /* non-JSON */ }
+        } else {
+          try { const body = await response.json(); row.question = typeof body?.nextQuestion === 'string' && !!body.nextQuestion.trim(); row.token = !!body?.nextQuestionToken; } catch { /* unreadable */ }
+        }
+        describeResponses.push(row);
       });
       page.on('response', async (response) => {
         const url = new URL(response.url());
@@ -222,7 +259,33 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
       const step = async (name, fn) => {
         try { return await fn(); } catch (error) {
           await page.screenshot({ path: path.join(out, `${viewport.id}-failed.png`), fullPage: true }).catch(() => {});
-          throw new Error(`${viewport.id} · ${name}: ${error instanceof Error ? error.message : error}`);
+          const diagnostics = { viewport: viewport.id, step: name, describeResponses, consoleErrors: consoleErrors.slice(-20), pageErrors: errors, tts: tts.map((r) => ({ lang: r.body?.language, chars: r.body?.text?.length, status: r.status, bytes: r.bytes })) };
+          await fs.writeFile(path.join(out, `${viewport.id}-diagnostics.json`), JSON.stringify(diagnostics, null, 2)).catch(() => {});
+          throw new Error(`${viewport.id} · ${name}: ${error instanceof Error ? error.message : error} · describe responses ${JSON.stringify(describeResponses)}${consoleErrors.length ? ` · console ${JSON.stringify(consoleErrors.slice(-3))}` : ''}`);
+        }
+      };
+      cell.describeRetries = 0;
+      /** Tap `button` (Continue / Answer) and wait for the describe call's
+       *  outcome: the next question's mic (`next`) or the app's own failure.
+       *  One retry on a capacity failure; anything else fails with its status. */
+      const submit = async (button, next) => {
+        for (let attempt = 1; ; attempt++) {
+          const before = describeResponses.length;
+          await page.getByTestId(button).click();
+          const deadline = Date.now() + DESCRIBE_WAIT_MS;
+          while (describeResponses.length <= before && Date.now() < deadline) await page.waitForTimeout(100);
+          const row = describeResponses[before];
+          if (row && !row.failure && row.status === 200) {
+            await page.getByTestId(next).waitFor({ timeout: 5_000 }).catch(() => { throw new Error(`describe answered 200 (${JSON.stringify(row)}) but the next question did not open: the conversation ended or was cut short`); });
+            return row;
+          }
+          const why = row ? JSON.stringify(row) : `no response within the app's ${DESCRIBE_CLIENT_TIMEOUT_MS / 1000} s describe bound`;
+          if (attempt >= 2 || !retryable(row)) throw new Error(`describe-child failed (attempt ${attempt}): ${why}`);
+          cell.describeRetries++;
+          console.log(JSON.stringify({ viewport: viewport.id, describeRetry: why }));
+          // The app shows its failure line and keeps the words; wait for the button to come back.
+          await page.getByTestId(button).waitFor({ timeout: DESCRIBE_WAIT_MS });
+          await page.waitForFunction((id) => !document.querySelector(`[data-testid="${id}"]`)?.disabled, button, { timeout: DESCRIBE_WAIT_MS });
         }
       };
       try {
@@ -243,8 +306,7 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
           await page.getByTestId('describe-mic-recording').getByRole('button').click();
           await page.waitForFunction((text) => document.querySelector('[data-testid="describe-text"]')?.value.includes(text.slice(0, 20)), say.opening, { timeout: WAIT_MS });
           assert.equal(tts.length, 0, 'nothing is spoken before the answer is sent');
-          await page.getByTestId('describe-play-back').click();
-          await page.getByTestId('describe-answer-mic-q1').waitFor({ timeout: WAIT_MS });
+          await submit('describe-play-back', 'describe-answer-mic-q1');
           await page.waitForFunction(() => window.__media.events.some((e) => e.type === 'playing' && e.src), null, { timeout: WAIT_MS });
         });
         const q1 = (await page.locator('.describe-turn[data-status="open"] .describe-ask').innerText()).replace(/^.*?:\s*/, '').trim();
@@ -279,8 +341,7 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
         // 3. A typed answer → the next question is silent.
         await step('typed answer stays silent', async () => {
           await page.getByTestId('describe-answer-text').fill(say.typed);
-          await page.getByTestId('describe-answer-send').click();
-          await page.getByTestId('describe-answer-mic-q2').waitFor({ timeout: WAIT_MS });
+          await submit('describe-answer-send', 'describe-answer-mic-q2');
           await page.waitForTimeout(2500);
           assert.equal(tts.length, 1, 'no /api/tts call after a typed answer');
           assert.equal(await played(page), 1, 'no playback after a typed answer');
@@ -293,8 +354,7 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
           await page.evaluate((text) => window.__say(text), say.spoken);
           await page.getByTestId('describe-answer-mic-q2-recording').getByRole('button').click();
           await page.waitForFunction((text) => document.querySelector('[data-testid="describe-answer-text"]')?.value.includes(text.slice(0, 20)), say.spoken, { timeout: WAIT_MS });
-          await page.getByTestId('describe-answer-send').click();
-          await page.getByTestId('describe-answer-mic-q3').waitFor({ timeout: WAIT_MS });
+          await submit('describe-answer-send', 'describe-answer-mic-q3');
           await page.waitForFunction(() => window.__media.events.filter((e) => e.type === 'playing' && e.src).length >= 2, null, { timeout: WAIT_MS });
           const q3 = (await page.locator('.describe-turn[data-status="open"] .describe-ask').innerText()).replace(/^.*?:\s*/, '').trim();
           await page.waitForTimeout(3000);
@@ -311,6 +371,7 @@ export async function runDescribeVoiceCheck({ base, token = null, liveTts = fals
           assert.deepEqual(errors, []);
         });
         cell.describeCalls = describeCalls.length;
+        cell.describe = describeResponses.map((r) => (r.failure ? { failure: r.failure, ms: r.ms } : { status: r.status, ms: r.ms }));
         cell.tts = tts.map((r) => ({ lang: r.body.language, chars: r.body.text.length, token: !!r.body.screenedToken, ...(liveTts ? { status: r.status, mimeType: r.mimeType, bytes: r.bytes } : {}) }));
         if (liveTts) for (const row of cell.tts) assert.ok(row.status === 200 && row.mimeType === 'audio/mpeg' && row.bytes >= 4096, `${viewport.id}: production audio ${JSON.stringify(row)}`);
         cell.result = 'passed';
@@ -353,7 +414,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
       server = spawn(process.execPath, ['dist/server.cjs'], { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, PORT: port, MODEL_PROVIDER: 'mock', MEMORY_ADAPTER: 'local', ENABLE_LOCAL_MEMORY_ADAPTER: 'true', REQUIRE_AUTH: 'false', ARBOR_ENV: 'local', NODE_ENV: 'production', TTS_PROVIDER: '', APP_URL: base, CORS_ORIGINS: base } });
     }
     await waitForServer(base);
-    const report = await runDescribeVoiceCheck({ base, child: { id: 'synthetic-describe-child', name: 'Noa', strengths: [], challenges: [], interests: [] } });
+    // --fault-describe 504x1: answer the first describe call(s) with that status (proves the retry and its diagnostics).
+    const fault = /^(\d{3})x(\d+)$/.exec(arg('--fault-describe') || '');
+    // The production run's child carries kept items (strengths, challenges); so does this one.
+    const report = await runDescribeVoiceCheck({ base, child: { id: 'synthetic-describe-child', name: 'Noa', age: 4, strengths: ['building blocks'], challenges: ['leaving the playground'], interests: [] },
+      ...(fault ? { describeFault: { status: Number(fault[1]), times: Number(fault[2]) } } : {}) });
     console.log(JSON.stringify({ result: report.result, scope: report.scope, cells: report.cells.length }));
   } finally {
     clearTimeout(watchdog);
