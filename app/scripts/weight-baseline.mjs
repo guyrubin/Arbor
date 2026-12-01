@@ -5,7 +5,7 @@
  *
  * Takes the BASE cells (state "base" or no state) and the weighed MEASURED_STATES cells
  * (B-INF-08: `capture-open`, keyed route|viewport|lang|state) that carry a `weight` block and
- * records, per key, the seven metrics. The ratchet (scripts/weightLimits.test.ts)
+ * records, per key, the eight metrics (uppercaseStray: B-DESIGN-09 R2). The ratchet (scripts/weightLimits.test.ts)
  * fails when a later sweep is heavier on any metric. The baseline is written once from a
  * real sweep (Law 9: numbers come from the built artefact) and only ever LOWERED by hand.
  * The sweep must run at its pinned clock (B-DESIGN-05 R10: rendered-sweep.mjs --clock, default
@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const METRICS = ["tappableAboveFold", "tappable", "textSizes", "under12", "uppercase", "gradients", "screens"];
+const METRICS = ["tappableAboveFold", "tappable", "textSizes", "under12", "uppercase", "uppercaseStray", "gradients", "screens"];
 /** Mirrors MEASURED_STATES in scripts/weightLimits.test.ts (a guard test there pins the two equal). */
 const MEASURED_STATES = ["capture-open"];
 

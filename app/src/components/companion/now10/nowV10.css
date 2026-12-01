@@ -19,7 +19,7 @@
 .ds .nw-row:first-child{border-top:0}
 .ds .nw-row .t{display:block;font-size:14px;font-weight:600 !important;line-height:1.25}
 .ds .nw-row .s{display:block;font-size:13px;line-height:1.3;color:var(--ink-soft)}
-.ds .nw-date{width:52px;height:52px;border-radius:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--k-date);color:#fff;font:700 12px/1 var(--font-sans) !important;letter-spacing:.06em;text-transform:uppercase}
+.ds .nw-date{width:52px;height:52px;border-radius:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--k-date);color:#fff;font:700 12px/1 var(--font-sans) !important;letter-spacing:0}
 .ds .nw-date i{font-family:var(--font-display) !important;font-style:normal;font-weight:600 !important;font-size:19px;letter-spacing:0;line-height:1;font-variant-numeric:lining-nums}
 .ds .nw-date.none{background:var(--card);color:var(--ink);border:2px dashed var(--ink-soft)}
 .ds .nw-ico{width:52px;height:52px;border-radius:14px;background:var(--tint-2);color:var(--sapphire-deep);display:flex;align-items:center;justify-content:center}
@@ -36,7 +36,7 @@
 .ds .nw-step{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ds .nw-step.g1{flex:1}
 .ds .nw-step.g2{flex:1.18}
-.ds .nw-when{position:relative;display:flex;align-items:center;gap:6px;min-height:18px;font:600 12px/1 var(--font-sans) !important;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft)}
+.ds .nw-when{position:relative;display:flex;align-items:center;gap:6px;min-height:18px;font:600 12px/1 var(--font-sans) !important;letter-spacing:0;color:var(--ink-soft)}
 .ds .nw-when::before{content:"";position:absolute;inset-inline-start:-22px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;box-sizing:border-box;background:var(--card);box-shadow:inset 0 0 0 2.5px #8fa5cf}
 .ds .nw-step.nw-now .nw-when::before{background:var(--sapphire);box-shadow:0 0 0 4px var(--tint-2)}
 .ds .nw-when b{color:var(--sapphire-deep);font-weight:700 !important}

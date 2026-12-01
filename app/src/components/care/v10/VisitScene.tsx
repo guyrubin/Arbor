@@ -107,7 +107,8 @@ export default function VisitScene({ composition, visit, heading, packed, build,
 
       {tiles.length > 0 && desk && (
         <div className="stack care-packed">
-          <span className="kicker">{c.packed}</span>
+          {/* B-DESIGN-09 R2: the stage's one kicker is its head; this is a label in sentence case. */}
+          <span className="care-packed-k">{c.packed}</span>
           <div className="packed" role="group" aria-label={c.packed} style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
             {tiles.map((x) => (
               <span key={x.sub} className="pk">

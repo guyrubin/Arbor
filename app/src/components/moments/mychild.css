@@ -159,7 +159,7 @@
 /* the standard object of this group: glyph, kicker, one line, one action */
 .ds-mychild .mcc { display: flex; flex-direction: column; gap: 8px; padding: 13px 15px 11px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule-strong); min-width: 0; }
 .ds-mychild .mcc.pp { background: var(--paper); }
-.ds-mychild .mcc .ch { display: flex; align-items: center; gap: 8px; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); min-height: 26px; }
+.ds-mychild .mcc .ch { display: flex; align-items: center; gap: 8px; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); min-height: 26px; }
 .ds-mychild .mcc .ch .tg { width: 28px; height: 28px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--well); color: var(--sapphire-deep); }
 .ds-mychild .mcc .ch .tg .ic { width: 15px; height: 15px; stroke-width: 2; }
 .ds-mychild .mcc .ch .mr { margin-inline-start: auto; text-transform: none; letter-spacing: 0; font-weight: 600 !important; font-size: 12px; color: var(--ink-soft); }
@@ -449,7 +449,7 @@
 .ds-mychild .hm-pat-acts { gap: 8px; align-items: center; }
 .ds-mychild .hm-pat-acts .ds-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600 !important; font-size: 13px; color: var(--sapphire-deep); }
 .ds-mychild .hm-counts { padding: 4px 16px; }
-.ds-mychild .hm-counts-s { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.ds-mychild .hm-counts-s { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
 .ds-mychild .hm-counts[open] { padding-bottom: 14px; }
 .ds-mychild .hm-guides { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ds-mychild .hm-guides .rhead { display: flex; align-items: baseline; gap: 10px; min-height: 30px; flex-wrap: wrap; }

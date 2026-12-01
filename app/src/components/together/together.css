@@ -104,7 +104,7 @@
 .ds .chn-n.arbor{--cc:var(--pencil);--cw:var(--tint-2);border:1.5px dashed var(--pencil);border-inline-start-width:1.5px}
 .ds .chn-n.kid{--cc:var(--k-kid);--cw:var(--k-kid-w)}
 .ds .chn-n.back{--cc:var(--sapphire);--cw:var(--k-moment-w)}
-.ds .chn-tag{display:flex;align-items:center;gap:6px;font:700 12px/1.15 var(--font-sans) !important;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);min-width:0}
+.ds .chn-tag{display:flex;align-items:center;gap:6px;font:700 12px/1.15 var(--font-sans) !important;letter-spacing:0;color:var(--ink-soft);min-width:0}
 .ds .chn-n.arbor .chn-tag{color:var(--sapphire-deep)}
 .ds .chn-n.kid .chn-tag{color:var(--k-kid-i)}
 .ds .chn-n.back .chn-tag{color:var(--sapphire-deep)}
@@ -145,7 +145,7 @@
 .ds .tgbh em{margin-inline-start:auto;font-style:normal;font-size:13px;font-weight:600 !important;color:var(--ink-soft)}
 .ds .tgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
 .ds .tgdone{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:18px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
-.ds .tgdone .ct{display:flex;align-items:center;gap:8px;font:700 12px/1.2 var(--font-sans) !important;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.ds .tgdone .ct{display:flex;align-items:center;gap:8px;font:700 12px/1.2 var(--font-sans) !important;letter-spacing:0;color:var(--ink-soft)}
 .ds .tg-covs.flat.sh .tg-cov{aspect-ratio:7/5}
 
 /* Routines (v11): neutral cards on the shared frame. Prefix dm- */

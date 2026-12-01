@@ -23,23 +23,30 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CHROME_CAPS as CAPS_OF_RECORD, chromeCapViolations as violationsOf, chromeSummary, chromeWeightTotals } from "./capture/chrome-weight.mjs";
 
-type Metric = "tappableAboveFold" | "tappable" | "textSizes" | "under12" | "uppercase" | "gradients" | "screens" | "verdictTokens";
-type Weight = Partial<Record<Metric, number>> & Record<Exclude<Metric, "verdictTokens">, number>;
+type Metric = "tappableAboveFold" | "tappable" | "textSizes" | "under12" | "uppercase" | "uppercaseStray" | "gradients" | "screens" | "verdictTokens";
+type Weight = Partial<Record<Metric, number>> & Record<Exclude<Metric, "verdictTokens" | "uppercaseStray">, number>;
 type ChromeMetric = "tappable" | "uppercase" | "gradients" | "under12" | "sub44";
 type ChromeWeight = Record<ChromeMetric | "textSizes", number> & { regions?: string[] };
 type Cell = { route: string; viewport: string; lang: string; state?: string; mounted?: boolean; weight?: Weight; chromeWeight?: ChromeWeight };
 type Baseline = { generatedFrom?: string; cells: Record<string, Weight> };
 
-const METRICS: Metric[] = ["tappableAboveFold", "tappable", "textSizes", "under12", "uppercase", "gradients", "screens", "verdictTokens"];
+const METRICS: Metric[] = ["tappableAboveFold", "tappable", "textSizes", "under12", "uppercase", "uppercaseStray", "gradients", "screens", "verdictTokens"];
 export const REDESIGNED = ["overview", "behaviors", "journal", "profile", "milestones", "consult", "development", "practice"] as const;
 /** B-INF-08: named states weighed like a route (keyed route|viewport|lang|state). */
 export const MEASURED_STATES = ["capture-open"] as const;
-/** Hard caps; `at375` = the cap applies to the 375-wide cells only. */
-export const HARD_CAPS: { metric: Metric; max: number; at375?: boolean }[] = [
+/**
+ * Hard caps; `at375` = the cap applies to the 375-wide cells only; `lang` = to that language's cells only.
+ * B-DESIGN-09 R2 (decided 29 Nov, Claude under Guy's delegation): DESIGN.md's 12 px tracked EN kicker wins over
+ * B-INF-06's 0-uppercase cap. EN: upper case only on kicker elements (`.kicker`, `.arbor-type-kicker`), at most
+ * one kicker per section — `uppercaseStray` (non-kicker upper case + surplus kickers) must be 0. HE: no upper
+ * case at all (DESIGN.md RTL), the raw `uppercase` count stays capped at 0.
+ */
+export const HARD_CAPS: { metric: Metric; max: number; at375?: boolean; lang?: "en" | "he" }[] = [
   { metric: "tappableAboveFold", max: 7, at375: true },
   { metric: "textSizes", max: 4 },
   { metric: "under12", max: 0 },
-  { metric: "uppercase", max: 0 },
+  { metric: "uppercase", max: 0, lang: "he" },
+  { metric: "uppercaseStray", max: 0 },
   { metric: "gradients", max: 0 },
   { metric: "screens", max: 2 },
   { metric: "verdictTokens", max: 0 },
@@ -84,8 +91,8 @@ export function weightViolations(cells: readonly Cell[], baseline: Baseline): st
 /** Hard caps on one cell: the broken caps, as "metric value > max". */
 export function capViolations(cell: Cell): string[] {
   if (!cell.weight) return [];
-  return HARD_CAPS.filter((cap) => !cap.at375 || cell.viewport.startsWith("375x"))
-    .filter((cap) => cell.weight![cap.metric] > cap.max)
+  return HARD_CAPS.filter((cap) => (!cap.at375 || cell.viewport.startsWith("375x")) && (!cap.lang || cap.lang === cell.lang))
+    .filter((cap) => (cell.weight![cap.metric] ?? 0) > cap.max)
     .map((cap) => `${cap.metric} ${cell.weight![cap.metric]} > ${cap.max}`);
 }
 
@@ -132,7 +139,7 @@ describe.skipIf(!ready)(`B-INF-06 — hard caps on the redesigned routes${ready 
   for (const route of REDESIGNED) {
     for (const [key, base] of Object.entries(baseline!.cells).filter(([k]) => k.startsWith(`${route}|`))) {
       const [, viewport, lang] = key.split("|");
-      for (const cap of HARD_CAPS.filter((c) => !c.at375 || viewport.startsWith("375x"))) {
+      for (const cap of HARD_CAPS.filter((c) => (!c.at375 || viewport.startsWith("375x")) && (!c.lang || c.lang === lang))) {
         const label = `${key} ${cap.metric} ≤ ${cap.max}`;
         if ((base[cap.metric] ?? 0) > cap.max) {
           // The measured baseline already breaks the cap: the cap is NOT loosened; the screen's
@@ -210,7 +217,19 @@ describe("B-INF-06 — the ratchet mechanism (fixture)", () => {
   it("fails when the screen gains one upper-case label", () => {
     const heavier = { ...cell, weight: { ...w, uppercase: 1 } };
     expect(weightViolations([heavier], base)).toEqual(["journal|375x812|en uppercase: 1 > baseline 0"]);
-    expect(capViolations(heavier)).toEqual(["uppercase 1 > 0"]);
+    // B-DESIGN-09 R2: in EN an upper-case kicker is not a cap breach; a stray one is
+    expect(capViolations(heavier)).toEqual([]);
+    expect(capViolations({ ...heavier, weight: { ...w, uppercase: 1, uppercaseStray: 1 } })).toEqual(["uppercaseStray 1 > 0"]);
+  });
+
+  it("B-DESIGN-09 R2: EN keeps one kicker per section; HE keeps no upper case at all", () => {
+    const en = { ...cell, weight: { ...w, uppercase: 3, uppercaseStray: 0 } };
+    expect(capViolations(en)).toEqual([]);
+    expect(capViolations({ ...cell, lang: "he", weight: { ...w, uppercase: 1, uppercaseStray: 0 } })).toEqual(["uppercase 1 > 0"]);
+    expect(HARD_CAPS.filter((c) => c.metric === "uppercase")).toEqual([{ metric: "uppercase", max: 0, lang: "he" }]);
+    expect(HARD_CAPS.find((c) => c.metric === "uppercaseStray")).toEqual({ metric: "uppercaseStray", max: 0 });
+    const src = fs.readFileSync(path.resolve(__dirname, "rendered-sweep.mjs"), "utf8");
+    expect(src).toContain('const KICKER = ".kicker, .arbor-type-kicker";');
   });
 
   it("a lighter screen passes; state cells and other routes are not compared", () => {
