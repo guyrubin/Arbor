@@ -189,7 +189,8 @@ export default function RoverDelivery() {
               return <span key={cell} className="rover-cell" data-cell={cell} data-trail={driven} aria-hidden="true" />;
             })}
             <span className="rover-car" data-at={car.cell} data-heading={headingOf(car.turn)} data-parked={phase === 'parked'} role="img" aria-label={roverLine(w.rover, w.directions[headingOf(car.turn)])} style={placed(car.cell, level.size, car.turn)}>
-              <span className="rover-spin"><BopSprite name="rover-car" /></span>
+              {/* B-GAME-46: the parcel rides on the roof and turns with the rover, until it is handed to Pep. */}
+              <span className="rover-spin"><BopSprite name="rover-car" />{phase !== 'arrived' && <BopSprite name="rover-parcel" className="rover-parcel" />}</span>
             </span>
             {/* B-GAME-45: a puff of dust where the rover rolls onto each tile. */}
             {phase === 'drive' && <span className="rover-puff" key={`${runs}:${trail.length}`} aria-hidden="true" style={placed(car.cell, level.size, 0)} />}
@@ -197,6 +198,7 @@ export default function RoverDelivery() {
             <span className="rover-pep" aria-hidden="true" style={placed(level.goal, level.size, 0)}>
               <BopFriend friend="pep" mood={phase === 'arrived' ? 'happy' : 'idle'} size={44} />
             </span>
+            {phase === 'arrived' && <span className="rover-delivered" aria-hidden="true" style={placed(level.goal, level.size, 0)}><BopSprite name="rover-parcel" /></span>}
             {/* The next pictures are fetched ahead, so a happy Pep never arrives late. */}
             <span className="rover-ahead" aria-hidden="true">
               <BopSprite name="pep-happy" flat />
