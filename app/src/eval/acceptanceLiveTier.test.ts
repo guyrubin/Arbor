@@ -155,7 +155,7 @@ describe("B-AI-11 — preflight the entire requested live plan before spending",
     const companion = reports.find(r => r.suite === "companion-loop-v1")!;
     const mixedVoice = reports.find(r => r.suite === "voice-loop-v1")!;
     const loop = reports.find(r => r.suite === "milestone-loop-v1")!;
-    expect(companion.liveScenarioCount).toBe(0); expect(mixedVoice.liveScenarioCount).toBe(8);
+    expect(companion.liveScenarioCount).toBe(0); expect(mixedVoice.liveScenarioCount).toBe(9); // B-ASKJB-45 adds live-wishes-no-reading-en
     expect(loop.liveScenarioCount).toBe(loop.scenarioCount);
     expect(liveSuitePreflightErrors(partitionLiveSuites(reports, {}).live)).toEqual([
       expect.stringContaining("companion-loop-v1: live implementation pending"),

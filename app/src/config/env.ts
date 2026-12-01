@@ -1,4 +1,5 @@
 import { liveExceptionFromEnv } from "../ai/liveResidency.js";
+import { parsePromptCandidates, type PromptCandidate } from "../ai/promptCandidates.js";
 
 export type ArborEnvironment = "local" | "dev" | "stage" | "prod";
 /** B-INF-04: "mock" = deterministic fixtures for the sandbox audit lanes
@@ -142,6 +143,11 @@ export type ArborConfig = {
    *  /voice answer opens with the active program week's coach script,
    *  verbatim (`ARBOR_PROGRAM_SCRIPT_IN_COACH`, default off). */
   programScriptInCoach?: boolean;
+  /** B-AIOPS-04: dark prompt candidates an EVAL run renders
+   *  (ARBOR_PROMPT_CANDIDATES, ai/promptCandidates). Empty = every default
+   *  prompt; refused when ARBOR_ENV=prod. Optional so hand-built test
+   *  configs stay valid (absent = none). */
+  promptCandidates?: PromptCandidate[];
 };
 
 const boolFromEnv = (value: string | undefined, fallback: boolean) => {
@@ -314,6 +320,7 @@ export const loadConfig = (): ArborConfig => {
     opsAlertWebhookUrl: opsWebhookUrl(process.env.OPS_ALERT_WEBHOOK_URL),
     aiPrepayLedger: parsePrepayLedger(process.env.AI_PREPAY_LEDGER),
     programScriptInCoach: boolFromEnv(process.env.ARBOR_PROGRAM_SCRIPT_IN_COACH, false),
+    promptCandidates: parsePromptCandidates(process.env.ARBOR_PROMPT_CANDIDATES),
   };
 
   if (config.arborEnv === "prod") {
@@ -330,6 +337,11 @@ export const loadConfig = (): ArborConfig => {
     }
     if (!config.gcpProjectId || !config.firebaseProjectId) {
       throw new Error("Production Arbor requires GCP_PROJECT_ID and FIREBASE_PROJECT_ID.");
+    }
+    // B-AIOPS-04: a dark prompt candidate is eval-only; a family never gets an
+    // unevaluated prompt.
+    if (config.promptCandidates?.length) {
+      throw new Error("Production Arbor cannot set ARBOR_PROMPT_CANDIDATES (dark prompt candidates are eval-only).");
     }
   }
 

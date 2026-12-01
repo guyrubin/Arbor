@@ -23,8 +23,12 @@ import { abortableIterate, raceWithAbort, isTransientModelError } from "../ai/mo
 import type { MemoryStore } from "../memory/types.js";
 import { createCoachResponseGeminiSchema, createSeededCoachResponseGeminiSchema, createSeededFollowUpCoachResponseGeminiSchema, createFileTurnCoachResponseGeminiSchema, toFileTurnContract, renderFileDeclinedResponse, coachResponseZodSchema, coachSeededResponseZodSchema, toSeededFollowUpContract, renderCoachFollowUpResponse, NON_DIAGNOSTIC_CONTRACT, renderCoachResponse, resolveCitedSources, scrubHypothesisConfidence, withEscalateIfFallback, type CoachResponse } from "../contracts/coach.js";
 import { PROMPT_VERSIONS, buildAnalyzeBehaviorPrompt, buildChatPrompt, buildCouncilSynthesisPrompt, buildDescribeChildPrompt, buildExtractLogPrompt, buildFamilyPlanExtractPrompt, buildGeneratePlanPrompt, buildTodaysFocusPrompt, jsonLanguageDirective, buildVoiceReplyPrompt, promptProfile, ROUTINE_ESCALATION_GUIDANCE, renderCouncilContinuity } from "../ai/prompts.js";
+// B-ASKJB-45 (dark candidate askjb45): /voice adds the parent's wishes to the spoken reply's profile.
+import { withParentWishes, applyPromptCandidates, handoffBriefRuleLine } from "../ai/prompts.js";
+// B-AIOPS-04: dark prompt candidates, named only by an eval run (config.promptCandidates).
+import { promptCandidateOn } from "../ai/promptCandidates.js";
 // B-ASKJB-44: no invented finding reaches a handoff note or the School Brief
-// (the matching prompt rules are parked on claude/askjb44-prompt-bump-2026-10-28).
+// (the prompt rules HANDOFF_NOTES_RULE / HANDOFF_BRIEF_RULE are dark candidate askjb44).
 import { scrubHandoffNotes } from "../contracts/coach.js";
 import { scrubHandoffBriefFindings } from "../lib/clinicalScan.js";
 // Masterplan 1.3 — server-defensive sanitizers for the two OPTIONAL /chat body
@@ -471,6 +475,9 @@ const escalationFallbackLogged = (parsed: unknown, language: "en" | "he", req: P
 
 export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter }: ApiDeps) => {
   const router = express.Router();
+  // B-AIOPS-04: activate the eval-only dark prompt candidates (none in production:
+  // config/env refuses ARBOR_PROMPT_CANDIDATES when ARBOR_ENV=prod).
+  applyPromptCandidates(config.promptCandidates ?? []);
   // B-AIOPS-01: paid routes only. A lookup failure still serves the request.
   router.use(bindFamilyForCost(memoryStore));
   const liveUsage = createLiveUsageStore(config);
@@ -1797,7 +1804,10 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       const prompt = buildVoiceReplyPrompt({
         persona: SPOKEN_COACH_PERSONA,
         scholar,
-        childProfile: companionContext.profile,
+        // B-ASKJB-45 (dark candidate askjb45, voice_reply 1.11.0): the parent's
+        // stated wishes join the spoken reply under PARENT_WISHES_RULE; the Live
+        // instruction keeps its bytes.
+        childProfile: promptCandidateOn("askjb45") ? withParentWishes(companionContext.profile, childProfile) : companionContext.profile,
         companionContext,
         message,
         languageDirective
@@ -3799,7 +3809,9 @@ RULES:
         promptVersion: PROMPT_VERSIONS.generate_plan.version,
         schema: {
           type: Type.OBJECT,
-          required: ["title", "issue", "phases", "scripts", "successIndicators"],
+          // B-ASKJB-35 (dark candidate askjb35, generate_plan 1.4.0): no
+          // successIndicators asked for; without the candidate the schema keeps it.
+          required: ["title", "issue", "phases", "scripts", ...(promptCandidateOn("askjb35") ? [] : ["successIndicators"])],
           properties: {
             title: { type: Type.STRING },
             issue: { type: Type.STRING },
@@ -3837,14 +3849,12 @@ RULES:
                 }
               }
             },
-            successIndicators: { type: Type.ARRAY, items: { type: Type.STRING } }
+            ...(promptCandidateOn("askjb35") ? {} : { successIndicators: { type: Type.ARRAY, items: { type: Type.STRING } } })
           }
         }
       });
-      // B-ASKJB-35 (route half; the prompt half is parked on
-      // claude/askjb35-prompt-bump-2026-10-28): the "signs it's working" list
-      // (child outcomes to watch for, verdict-shaped) never reaches the parent
-      // — empty whatever the model returns. The prompt and schema are unchanged.
+      // B-ASKJB-35: the "signs it's working" list (child outcomes to watch
+      // for) never reaches the parent — empty whatever the model returns.
       await sendScreenedJson(res, { ...(privacy.restoreDeep(response) as Record<string, unknown>), successIndicators: [] });
     } catch (error: any) {
       logger.error("Arbor Action Plan Error", error, { requestId: requestIdOf(req) });
@@ -4282,7 +4292,7 @@ Key Logged Behaviors: ${JSON.stringify(logs)}
 Milestone Context: ${JSON.stringify(milestones)}
 ${ROUTINE_ESCALATION_GUIDANCE}
 When no crisis has been reported, crisisEscalationTrigger should contain only a relevant routine threshold for professional advice; do not invent a crisis scenario.
-Return JSON with title, date, overview, keyStrengths, classroomChallenges, languageSupportPlan, suggestedTeacherStrategies, crisisEscalationTrigger.${handoffLanguageDirective}
+${handoffBriefRuleLine()}Return JSON with title, date, overview, keyStrengths, classroomChallenges, languageSupportPlan, suggestedTeacherStrategies, crisisEscalationTrigger.${handoffLanguageDirective}
 `;
       const privacy = createRedaction(childProfile?.name);
       const brief = privacy.restoreDeep(await modelProvider.generateJson({
