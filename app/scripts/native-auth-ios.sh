@@ -26,8 +26,30 @@ if [ -n "${IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
   # Add the plist to the App target's resources so it ships in the bundle.
   ruby scripts/native-auth-ios-xcode.rb
   echo "native auth: GoogleService-Info.plist installed for $BUNDLE"
+elif [ -z "${ASC_KEY_ID:-}" ]; then
+  # Unsigned preflight only: a SYNTHETIC config so the archive compiles and links the plugin.
+  # This archive is a compile check; it is never signed or uploaded and cannot sign in natively.
+  cat > "$PLIST_OUT" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>API_KEY</key><string>compile-probe</string>
+<key>BUNDLE_ID</key><string>${IOS_BUNDLE_ID:-com.arborparenting.app}</string>
+<key>CLIENT_ID</key><string>000000000000-compileprobe.apps.googleusercontent.com</string>
+<key>REVERSED_CLIENT_ID</key><string>com.googleusercontent.apps.000000000000-compileprobe</string>
+<key>GCM_SENDER_ID</key><string>000000000000</string>
+<key>GOOGLE_APP_ID</key><string>1:000000000000:ios:0000000000000000</string>
+<key>PROJECT_ID</key><string>compile-probe</string>
+</dict></plist>
+PLIST
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$INFO" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$INFO"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$INFO"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.000000000000-compileprobe" "$INFO"
+  ruby scripts/native-auth-ios-xcode.rb
+  echo "::warning::Compile probe: unsigned archive built with a SYNTHETIC Firebase config (no native sign-in). Set IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 for real builds (B-GA-19)."
 else
-  echo "::warning::IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 not set: this binary has no native Google/Apple sign-in (B-GA-19)."
+  echo "::warning::IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 not set: this signed binary has no native Google/Apple sign-in (B-GA-19)."
 fi
 
 if [ "${IOS_SIGN_IN_WITH_APPLE:-}" = "true" ]; then

@@ -76,7 +76,7 @@ jobs:
         run: node scripts/native-checkout-scan.mjs
       - name: Native sign-in config (B-GA-19; no-op until its secret is set)
         run: |
-          if [ -n "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then gem install xcodeproj --no-document --user-install; fi
+          if [ -n "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" ] || [ -z "$ASC_KEY_ID" ]; then gem install xcodeproj --no-document --user-install; fi
           bash scripts/native-auth-ios.sh
       - name: Sync Capacitor (iOS)
         run: npx cap sync ios
