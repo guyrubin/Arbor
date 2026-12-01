@@ -3,6 +3,7 @@
  * in a real Chromium, through the shipped app at the release phone and desktop
  * cells (scripts/capture/release-config.mjs), EN and HE. Per cell:
  *  0. sign-in: the app's own LoginScreen, "Continue with email", the
+ *     (unverified, as every fresh e-mail sign-up is until its link is clicked)
  *     disposable account's address and password (production only);
  *  1. empty-account first run: the fresh account lands on onboarding step 1
  *     (no app shell, no child, empty name field), the three steps are
@@ -240,7 +241,12 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
             if ((await submit.innerText()).trim() !== t('auth.signIn')) throw new Error(`the e-mail form is not in sign-in mode: ${await submit.innerText()}`);
             await submit.click();
             await byId('onboarding-about').waitFor({ timeout: WAIT_MS });
-            return { via: 'LoginScreen e-mail form', uid: account.uid };
+            // A fresh e-mail sign-up is unverified until its link is clicked; it must reach
+            // onboarding as it is (the co-parent discovery read refusing it is "no invitation").
+            const emailVerified = account.emailVerified ? await account.emailVerified() : null;
+            if (emailVerified === true) throw new Error('the disposable account is verified; the pass must prove the unverified path');
+            const invitations = api.filter((r) => r.path === '/api/co-parent/invitations').map((r) => r.status ?? r.failure);
+            return { via: 'LoginScreen e-mail form', uid: account.uid, emailVerified, coParentDiscovery: invitations };
           });
         } else {
           record({ cell: viewport.id, step: 'sign-in', ok: true, notApplicable: 'local sandbox: no Firebase config, no login screen' });

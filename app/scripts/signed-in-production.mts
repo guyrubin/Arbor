@@ -67,6 +67,13 @@ try {
     created.push(record);
     return {
       email, password, uid,
+      // Identity Toolkit lookup of this account only: the pass proves the UNVERIFIED sign-up path.
+      emailVerified: async () => {
+        const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(config.apiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }), signal: AbortSignal.timeout(20000) });
+        const data = await lookup.json();
+        if (!lookup.ok || !Array.isArray(data.users) || data.users[0]?.localId !== uid) throw new Error(`Synthetic account lookup HTTP ${lookup.status}`);
+        return data.users[0].emailVerified === true;
+      },
       entitlement: async () => { const r = await call(idToken, "entitlement"); if (r.status !== 200) throw new Error(`/api/entitlement HTTP ${r.status}`); return r.data; },
       erase: record.erase,
     };

@@ -373,3 +373,45 @@ describe("E-Invite: who invited you", () => {
     expect(t).not.toContain("invited you to Arbor");
   });
 });
+
+describe("B-RESID-06: a new account without an invite link goes to its own onboarding", () => {
+  const noLink = () => vi.stubGlobal("window", {
+    location: { search: "", href: "https://example.test/#/overview" },
+    history: { replaceState: vi.fn() },
+    addEventListener: (event: string, callback: () => void) => { if (event === "focus") h.focus.add(callback); },
+    removeEventListener: (event: string, callback: () => void) => { if (event === "focus") h.focus.delete(callback); },
+    setInterval: vi.fn(() => 1), clearInterval: vi.fn(),
+  });
+  it.each([
+    ["an unverified e-mail account (403 verify_email)", new CoParentError(403, "verify_email")],
+    ["a sharing outage (503)", new CoParentError(503, "sharing_unavailable")],
+    ["a network failure", new TypeError("Failed to fetch")],
+  ])("%s: the discovery read passes through to onboarding, EN and HE", async (_label, error) => {
+    for (const lang of ["en", "he"] as const) {
+      unmount(); h.mountKey = ""; h.lang = lang; noLink();
+      h.api.invitations.mockReset().mockRejectedValue(error);
+      gate(); await settle();
+      const t = text(gate());
+      expect(t).toContain("Own family");
+      expect(t).not.toContain(coParentCopy[lang].verify);
+      expect(t).not.toContain(coParentCopy[lang].heading);
+      expect(h.api.invitations).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("negative control: an invite link with an unverified account still says to verify, and never shows onboarding", async () => {
+    h.api.invitations.mockRejectedValue(new CoParentError(403, "verify_email"));
+    gate(); await settle();
+    const t = text(gate());
+    expect(t).toContain(coParentCopy.en.verify);
+    expect(t).not.toContain("Own family");
+  });
+  it("negative control: without a link, a verified account that HAS an invitation still sees it", async () => {
+    noLink();
+    h.api.invitations.mockResolvedValue({ shares: [{ id: "grant-a", childId: "child-a", childName: "Private child", ownerEmail: "maya@example.test" }] });
+    gate(); await settle();
+    const t = text(gate());
+    expect(t).toContain("Private child");
+    expect(t).toContain(coParentCopy.en.join);
+    expect(t).not.toContain("Own family");
+  });
+});
