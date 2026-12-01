@@ -49,6 +49,12 @@
 .rover-car .bop-sprite { inline-size: 62%; block-size: 70%; filter: drop-shadow(0 0 4px var(--bop-shade)); }
 .rover-car[data-parked=true] .bop-sprite { animation: rover-nudge .42s var(--studio-ease-soft); }
 .rover-pep { z-index: 4; justify-items: center; align-items: end; }
+/* B-GAME-46: the parcel on the roof, then set down beside Pep on the rug. */
+.rover-spin > .bop-sprite { grid-area: 1 / 1; }
+.rover-car .rover-parcel { inline-size: 27%; block-size: auto; filter: drop-shadow(0 1px 1px var(--bop-shade)); }
+.rover-delivered { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 5; display: grid; justify-items: end; align-items: end; inline-size: calc(100% / var(--rover-n, 3)); block-size: calc(100% / var(--rover-n, 3)); pointer-events: none; transform: translate(calc(var(--rover-col, 0) * 100%), calc(var(--rover-row, 0) * 100%)); }
+.rover-delivered > .bop-sprite { inline-size: 34%; margin: 0 4% 6%; filter: drop-shadow(0 2px 2px var(--bop-shade)); animation: rover-set-down .5s var(--studio-ease-soft) both; }
+@keyframes rover-set-down { from { opacity: 0; transform: translateY(-70%) scale(.7); } 60% { opacity: 1; transform: translateY(6%) scale(1.04); } to { opacity: 1; transform: none; } }
 .rover-pep > .bop-friend { margin-block-end: 7px; }
 .rover-pep .bop-sprite { filter: drop-shadow(0 3px 2px var(--bop-shade)); }
 .rover-ahead { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1px; block-size: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
@@ -97,7 +103,7 @@
   .adventure--rover .rover-stage { inline-size: min(100%, max(248px, calc(100vh - 452px))); inline-size: min(100%, max(248px, calc(100dvh - 452px))); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rover-cell::before, .rover-spin, .rover-car, .rover-car > .rover-spin, .rover-car .bop-sprite { animation: none !important; transition: none !important; }
+  .rover-cell::before, .rover-spin, .rover-car, .rover-car > .rover-spin, .rover-car .bop-sprite, .rover-delivered > .bop-sprite { animation: none !important; transition: none !important; }
 }
 @media (forced-colors: active) {
   .rover-cell::before, .rover-mat { border: 1px solid ButtonText; outline: none; }

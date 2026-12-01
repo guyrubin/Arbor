@@ -29,6 +29,10 @@ export const VOICE_DELAY_MS = 180;
 export const VOICE_GAP_MS = 160;
 /** The cards stay up this long after the last word. */
 export const VOICE_HOLD_MS = 700;
+/** B-GAME-46: a friend's thanks and the bloom are spoken this long after the
+ * cheer's chime, and their beat lasts until the line has been heard. */
+export const CHEER_VOICE_MS = 450;
+export const CHEER_HOLD_MS = 450;
 
 /** The clip ids of one request, in the order they are spoken. */
 export function requestClips(friend: number, request: readonly DeliveryItem[]): string[] {
@@ -42,10 +46,11 @@ export function voiceLines(words: WobblyDeliveryWords): Record<string, string> {
   const then = words.then.replace(/^[,\s]+/, '');
   const lines: Record<string, string> = {
     'line-ready': words.ready, 'fetch-next': words.fetchNext, 'fetch-last': words.fetchLast,
-    'not-yet': words.notYet, 'good-asking': words.goodAsking,
+    'not-yet': words.notYet, 'not-on-list': words.notOnList, 'good-asking': words.goodAsking, bloom: words.bloom,
   };
   DELIVERY_FRIENDS.forEach((name, friend) => {
     lines[`fetch-first-${name}`] = words.fetchFirst[friend];
+    lines[`thanks-${name}`] = words.thanks[friend];
     for (const item of DELIVERY_ITEMS) lines[`${name}-${item}`] = `${words.asks[friend]}${words.things[item]}${comma}`;
   });
   for (const item of DELIVERY_ITEMS) {

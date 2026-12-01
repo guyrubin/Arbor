@@ -15,7 +15,7 @@ import { BopCheer, BopFriend, BopScene, BopSprite } from './BopArt';
 import { createBopTones, type BopTones } from './bopTones';
 import { WOBBLY_DELIVERY_COPY, requestLine, type WobblyDeliveryWords } from './wobblyDeliveryCopy';
 import { ASK_CARD_MS, BLOOM_MS, CARRY_MS, CARRY_STEP_MS, DELIVERY_FRIENDS, DELIVERY_ROUNDS, DELIVERY_TILES, OOPS_MS, THANKS_MS, askMs, cardsStayUp, deliveryPick, requestFor, shelfFor, tileTone, type DeliveryItem } from './wobblyDeliveryRules';
-import { VOICE_DELAY_MS, VOICE_HOLD_MS, createWobblyVoice, requestClips, type WobblyVoice } from './wobblyDeliveryVoice';
+import { CHEER_HOLD_MS, CHEER_VOICE_MS, VOICE_DELAY_MS, VOICE_HOLD_MS, createWobblyVoice, requestClips, type WobblyVoice } from './wobblyDeliveryVoice';
 import './wobblyDelivery.css';
 
 type Phase = 'ready' | 'ask' | 'fetch' | 'carry' | 'thanks' | 'bloom' | 'done';
@@ -137,16 +137,23 @@ export default function WobblyDelivery() {
     if (phaseRef.current !== 'fetch') return;
     void selectionHaptic(); kidSfx('tap'); voice.current?.unlock(); setTurn(count => count + 1); showRequest(requestRef.current, true);
   };
+  /** B-GAME-46: a friend's thanks and the bloom are spoken from files, after
+   * the chime; the beat holds until the line is heard. Without files (or with
+   * sound off) the beat keeps its own length and the picture carries it. */
+  const cheer = (id: string, ms: number) => {
+    const said = mutedRef.current ? null : sayFiles([id], CHEER_VOICE_MS);
+    return said ? Math.max(ms, CHEER_VOICE_MS + said.endMs + CHEER_HOLD_MS) : ms;
+  };
   const afterThanks = () => {
     const at = roundRef.current + 1;
-    if (at >= DELIVERY_ROUNDS) { setPhase('bloom'); later(() => setPhase('done'), BLOOM_MS); return; }
+    if (at >= DELIVERY_ROUNDS) { setPhase('bloom'); later(() => setPhase('done'), cheer('bloom', BLOOM_MS)); return; }
     const items = requestFor(challengeRef.current, at);
     setPlan(challengeRef.current, at, items); showRequest(items, false);
   };
   const land = (item: DeliveryItem, last: boolean) => {
     setCarried(null); setDelivered([...deliveredRef.current, item]);
     if (!last) { setStop(HOME); setPhase('fetch'); return; }
-    kidSfx('correct'); setRoundsDone(roundRef.current + 1); setPhase('thanks'); later(afterThanks, THANKS_MS);
+    kidSfx('correct'); setRoundsDone(roundRef.current + 1); setPhase('thanks'); later(afterThanks, cheer(`thanks-${DELIVERY_FRIENDS[roundRef.current]}`, THANKS_MS));
   };
   const pick = (item: DeliveryItem) => {
     if (phaseRef.current !== 'fetch') return;
@@ -157,8 +164,9 @@ export default function WobblyDelivery() {
     if (result === 'other') {
       // Nothing is lost and nothing locks: the toy wobbles, the hero shrugs
       // it off, and the same request is still waiting.
+      // B-GAME-46: a thing that comes later is "not yet"; one that is not asked for at all is "not on the list".
       setOthers(othersRef.current + 1);
-      kidSfx('tryAgain'); setStatus(w.notYet); setTurn(count => count + 1); setWobble(item); setOops(true);
+      kidSfx('tryAgain'); setStatus(requestRef.current.includes(item) ? w.notYet : w.notOnList); setTurn(count => count + 1); setWobble(item); setOops(true);
       if (oopsTimer.current !== null) clearTimeout(oopsTimer.current);
       oopsTimer.current = setTimeout(() => { oopsTimer.current = null; setOops(false); setWobble(null); }, OOPS_MS);
       return;
@@ -188,7 +196,7 @@ export default function WobblyDelivery() {
     : delivered.length === 0 ? w.fetchFirst[round] : left === 1 ? w.fetchLast : w.fetchNext;
   const narration = status || cue;
   // The same line as clips: a request is stitched from its parts, the rest are whole lines.
-  const clips = status ? (status === w.notYet ? ['not-yet'] : status === w.goodAsking ? ['good-asking'] : [])
+  const clips = status ? (status === w.notYet ? ['not-yet'] : status === w.notOnList ? ['not-on-list'] : status === w.goodAsking ? ['good-asking'] : [])
     : phase === 'ready' ? ['line-ready'] : phase === 'ask' ? requestClips(round, request)
     : phase === 'fetch' ? [delivered.length === 0 ? `fetch-first-${friend}` : left === 1 ? 'fetch-last' : 'fetch-next'] : [];
   const cueKey = `${round}:${phase}:${turn}:${status}`;
@@ -266,7 +274,7 @@ export default function WobblyDelivery() {
         <div className="adventure-actions">
           {phase === 'ready'
             ? <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary adventure-go" aria-label={w.start} onClick={begin}><Play size={21} aria-hidden="true" />{w.start}</button>
-            : <button type="button" className="studio-game-button-v2 delivery-ask" aria-label={w.askAgain} data-hint={phase === 'fetch' && status === w.notYet} disabled={phase !== 'fetch' && phase !== 'carry'} aria-disabled={phase !== 'fetch'} onClick={askAgain}><Ear size={20} aria-hidden="true" />{w.askAgain}</button>}
+            : <button type="button" className="studio-game-button-v2 delivery-ask" aria-label={w.askAgain} data-hint={phase === 'fetch' && (status === w.notYet || status === w.notOnList)} disabled={phase !== 'fetch' && phase !== 'carry'} aria-disabled={phase !== 'fetch'} onClick={askAgain}><Ear size={20} aria-hidden="true" />{w.askAgain}</button>}
         </div>
       </section>}
   </GameShell>;
