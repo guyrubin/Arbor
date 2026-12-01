@@ -121,9 +121,63 @@ describeRules("Firestore security rules", () => {
     const db = testEnv.authenticatedContext("u1").firestore();
     await assertSucceeds(setDoc(doc(db, "users/u1/children/c1"), { id: "c1", name: "Synthetic" }));
     await assertSucceeds(setDoc(doc(db, "users/u1/children/c1/savedLearn/serve-and-return"), { id: "serve-and-return", savedAt: READ.readAt, any: "shape" }));
-    await assertSucceeds(setDoc(doc(db, "users/u1/familyWay/current"), { charter: [] }));
     await assertSucceeds(setDoc(doc(db, "users/u1"), { displayName: "Synthetic" }));
-    await assertFails(setDoc(doc(testEnv.authenticatedContext("u2").firestore(), "users/u1/familyWay/current"), { charter: [] }));
+  });
+
+  /* ── B-PLAY-21: the family's way, owner-only and in shape ─────────────── */
+
+  const WAY = { charter: ["Courage", "Honesty"], lens: "Gentle Coach", updatedAt: "2026-12-01T10:00:00.000Z" };
+
+  it("lets the owner write and read the family's way in shape (nulls allowed)", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const ref = doc(db, "users/u1/familyWay/current");
+    await assertSucceeds(setDoc(ref, WAY));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref, { charter: null, lens: "Gentle Coach", updatedAt: WAY.updatedAt }));
+    await assertSucceeds(setDoc(ref, { charter: ["Courage"], lens: null, updatedAt: WAY.updatedAt }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it("DENIES a family's way out of shape: extra field, missing field, long charter, long tone, bad stamp, other doc id", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const ref = doc(db, "users/u1/familyWay/current");
+    await assertFails(setDoc(ref, { ...WAY, note: "free text" }));
+    await assertFails(setDoc(ref, { charter: WAY.charter, lens: WAY.lens }));
+    await assertFails(setDoc(ref, { ...WAY, charter: Array.from({ length: 13 }, (_, i) => `v${i}`) }));
+    await assertFails(setDoc(ref, { ...WAY, charter: "Courage" }));
+    await assertFails(setDoc(ref, { ...WAY, lens: "x".repeat(65) }));
+    await assertFails(setDoc(ref, { ...WAY, lens: "" }));
+    await assertFails(setDoc(ref, { ...WAY, updatedAt: "yesterday" }));
+    await assertFails(setDoc(doc(db, "users/u1/familyWay/other"), WAY));
+    await assertFails(setDoc(doc(db, "users/u1/familyWay/current/deeper/x"), { note: "x" }));
+  });
+
+  it("DENIES another account or a signed-out reader the owner's family way", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/u1/familyWay/current"), WAY);
+    });
+    const other = testEnv.authenticatedContext("u2").firestore();
+    await assertFails(getDoc(doc(other, "users/u1/familyWay/current")));
+    await assertFails(setDoc(doc(other, "users/u1/familyWay/current"), WAY));
+    await assertFails(deleteDoc(doc(other, "users/u1/familyWay/current")));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), "users/u1/familyWay/current")));
+  });
+
+  it("account deletion's real users/{uid} executor removes the family's way (the erase of both fields)", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/u9"), { displayName: "Synthetic" });
+      await setDoc(doc(context.firestore(), "users/u9/familyWay/current"), WAY);
+    });
+    const { createFirestoreDeletionOps } = await import("./server/accountDeletion");
+    const { createTestConfig } = await import("./testConfig");
+    const ops = createFirestoreDeletionOps(
+      createTestConfig({ firebaseProjectId: "arbor-rules-test", firestoreDatabaseId: "(default)" }),
+      { eraseChild: async () => 0, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined },
+    );
+    await ops.userTree("u9");
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      expect((await getDoc(doc(context.firestore(), "users/u9/familyWay/current"))).exists()).toBe(false);
+    });
   });
 
   it("the family-scoped child tree: members write learnReads only in shape; non-members never", async () => {

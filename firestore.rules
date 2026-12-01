@@ -39,16 +39,34 @@ service cloud.firestore {
         && d.readAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$');
     }
 
+    // B-PLAY-21: the family's way (users/{uid}/familyWay/current) is exactly
+    // { charter, lens, updatedAt }: the charter a list of at most 12 values
+    // (lib/familyCharter MAX_CHARTER_VALUES) or null, the tone a lens id of at
+    // most 64 characters or null, and the ISO stamp of the parent's change.
+    function validFamilyWay() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['charter', 'lens', 'updatedAt'])
+        && d.keys().hasAll(['charter', 'lens', 'updatedAt'])
+        && (d.charter == null || (d.charter is list && d.charter.size() <= 12))
+        && (d.lens == null || (d.lens is string && d.lens.size() >= 1 && d.lens.size() <= 64))
+        && d.updatedAt is string
+        && d.updatedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$');
+    }
+
     function isOwner(userId) {
       return signedIn() && request.auth.uid == userId;
     }
 
     match /users/{userId} {
       allow read, write: if isOwner(userId);
-      // Everything under the account except the per-child tree, which has its
-      // own match below so that learnReads can hold a strict shape.
+      // Everything under the account except the per-child tree (so that
+      // learnReads can hold a strict shape) and the family's way (B-PLAY-21).
       match /{top}/{rest=**} {
-        allow read, write: if isOwner(userId) && top != 'children';
+        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay';
+      }
+      match /familyWay/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && docId == 'current' && validFamilyWay();
       }
       match /children/{childId} {
         allow read, write: if isOwner(userId);

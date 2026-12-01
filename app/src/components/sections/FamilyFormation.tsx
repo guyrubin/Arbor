@@ -8,7 +8,7 @@ import { PendingLine, Receipt } from "../ui/Receipt";
 import { FAMILY_RITUALS, type FamilyRitual } from "../../lib/familyRituals";
 import RitualTurnCard from "../nextopen/RitualTurnCard";
 import { hasSavedFamilyCharter, initialCharterValues, saveFamilyCharter } from "../../lib/familyCharter";
-import { noteFamilyWayChange } from "../../lib/familyWay";
+import { FAMILY_WAY_APPLIED_EVENT, noteFamilyWayChange } from "../../lib/familyWay";
 // B-PLAY-21: the ONE tone sheet (B-ASKJB-12's) — same component, same store
 // (selectedLens → the prompt's lens). No lens bodies are imported here.
 import ToneSheet, { toneLabel } from "../coach/ToneSheet";
@@ -76,6 +76,14 @@ export default function FamilyFormation({ embedded = false }: { embedded?: boole
   const commit = (next: string[]) => { setValues(saveFamilyCharter(next)); setSaved(true); noteFamilyWayChange(); };
   const add = () => { const v = input.trim(); if (v && !values.includes(v)) { commit([...values, v]); setInput(""); } };
   const remove = (v: string) => commit(values.filter((x) => x !== v));
+  // B-PLAY-21: a newer charter from another signed-in device lands in the
+  // store after this page mounted; show it without a reload.
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const reload = () => { setValues(initialCharterValues(undefined, uiLang)); setSaved(hasSavedFamilyCharter()); };
+    window.addEventListener(FAMILY_WAY_APPLIED_EVENT, reload);
+    return () => window.removeEventListener(FAMILY_WAY_APPLIED_EVENT, reload);
+  }, [uiLang]);
 
   /** The ritual's first step, in the family's language — the thing to do next. */
   const firstStep = (r: FamilyRitual) => ((he ? r.stepsHe : r.steps)[0] ?? "").trim();
