@@ -9,27 +9,29 @@
  * set by cloudbuild.prod.yaml). After the candidate passes live, a follow-up
  * commit makes it the default and removes the switch for that row.
  *
- *   askjb44 — coach_chat 1.10.0 (HANDOFF_NOTES_RULE) + the School Brief's
- *             HANDOFF_BRIEF_RULE on /api/generate-handoff
- *   askjb45 — voice_reply 1.11.0, council_synthesis 1.5.0 and generate_plan
- *             1.3.0 carry the parent's wishes (PARENT_WISHES_RULE)
- *   askjb35 — generate_plan 1.4.0: PLAN_FIRST_STEP_RULES, no successIndicators
- *             asked for, plus the wishes line (one plan version for both rows)
+ * Open candidates:
+ *   askjb45 — council_synthesis 1.5.0 carries the parent's wishes (B-ASKJB-45's
+ *             council half; its live wishes case timed out on the council
+ *             deadline on 1 Dec, B-AIOPS-07)
+ *   askjb35 — generate_plan 1.4.1: B-ASKJB-35's first-step rules + B-ASKJB-45's
+ *             wishes line (1.4.0 ran live 1 Dec: one trend restated, fixed)
+ * askjb44 (coach_chat 1.10.0 + the School Brief rule) and voice_reply 1.11.0
+ * passed live on 1 Dec 2026 and are the defaults; askjb44 is refused now.
  *
  * The state is module-level: createApiRouter applies the config's list once
  * (ai/prompts applyPromptCandidates); with the list empty every prompt, pin
  * and schema is byte-identical to the defaults.
  */
-export const PROMPT_CANDIDATES = ["askjb44", "askjb45", "askjb35"] as const;
-export type PromptCandidate = (typeof PROMPT_CANDIDATES)[number];
+export const PROMPT_CANDIDATES: readonly string[] = ["askjb45", "askjb35"];
+export type PromptCandidate = string;
 
-const isCandidate = (value: string): value is PromptCandidate => (PROMPT_CANDIDATES as readonly string[]).includes(value);
+const isCandidate = (value: string): value is PromptCandidate => PROMPT_CANDIDATES.includes(value);
 
 /** ARBOR_PROMPT_CANDIDATES — a comma list; an unknown name throws (a typo never reads as a candidate run). */
 export const parsePromptCandidates = (value: string | undefined): PromptCandidate[] => {
   const names = (value ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
   const unknown = names.filter((name) => !isCandidate(name));
-  if (unknown.length) throw new Error(`Unknown ARBOR_PROMPT_CANDIDATES ${unknown.join(", ")}. Known: ${PROMPT_CANDIDATES.join(", ")}.`);
+  if (unknown.length) throw new Error(`Unknown ARBOR_PROMPT_CANDIDATES ${unknown.join(", ")}. Known: ${PROMPT_CANDIDATES.join(", ") || "none"}.`);
   return PROMPT_CANDIDATES.filter((c) => names.includes(c));
 };
 

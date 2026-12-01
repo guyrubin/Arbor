@@ -23,13 +23,15 @@ import { abortableIterate, raceWithAbort, isTransientModelError } from "../ai/mo
 import type { MemoryStore } from "../memory/types.js";
 import { createCoachResponseGeminiSchema, createSeededCoachResponseGeminiSchema, createSeededFollowUpCoachResponseGeminiSchema, createFileTurnCoachResponseGeminiSchema, toFileTurnContract, renderFileDeclinedResponse, coachResponseZodSchema, coachSeededResponseZodSchema, toSeededFollowUpContract, renderCoachFollowUpResponse, NON_DIAGNOSTIC_CONTRACT, renderCoachResponse, resolveCitedSources, scrubHypothesisConfidence, withEscalateIfFallback, type CoachResponse } from "../contracts/coach.js";
 import { PROMPT_VERSIONS, buildAnalyzeBehaviorPrompt, buildChatPrompt, buildCouncilSynthesisPrompt, buildDescribeChildPrompt, buildExtractLogPrompt, buildFamilyPlanExtractPrompt, buildGeneratePlanPrompt, buildTodaysFocusPrompt, jsonLanguageDirective, buildVoiceReplyPrompt, promptProfile, ROUTINE_ESCALATION_GUIDANCE, renderCouncilContinuity } from "../ai/prompts.js";
-// B-ASKJB-45 (dark candidate askjb45): /voice adds the parent's wishes to the spoken reply's profile.
-import { withParentWishes, applyPromptCandidates, handoffBriefRuleLine } from "../ai/prompts.js";
+// B-ASKJB-45: /voice adds the parent's wishes to the spoken reply's profile.
+import { withParentWishes } from "../ai/prompts.js";
 // B-AIOPS-04: dark prompt candidates, named only by an eval run (config.promptCandidates).
+import { applyPromptCandidates } from "../ai/prompts.js";
 import { promptCandidateOn } from "../ai/promptCandidates.js";
-// B-ASKJB-44: no invented finding reaches a handoff note or the School Brief
-// (the prompt rules HANDOFF_NOTES_RULE / HANDOFF_BRIEF_RULE are dark candidate askjb44).
+// B-ASKJB-44: handoff notes and the School Brief restate only what the family reported
+// (prompt rules HANDOFF_NOTES_RULE / HANDOFF_BRIEF_RULE plus this deterministic floor).
 import { scrubHandoffNotes } from "../contracts/coach.js";
+import { HANDOFF_BRIEF_RULE } from "../ai/prompts.js";
 import { scrubHandoffBriefFindings } from "../lib/clinicalScan.js";
 // Masterplan 1.3 — server-defensive sanitizers for the two OPTIONAL /chat body
 // fields (recentTurns transcript + counts-only weeklyContext). Both degrade to
@@ -1804,10 +1806,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       const prompt = buildVoiceReplyPrompt({
         persona: SPOKEN_COACH_PERSONA,
         scholar,
-        // B-ASKJB-45 (dark candidate askjb45, voice_reply 1.11.0): the parent's
-        // stated wishes join the spoken reply under PARENT_WISHES_RULE; the Live
-        // instruction keeps its bytes.
-        childProfile: promptCandidateOn("askjb45") ? withParentWishes(companionContext.profile, childProfile) : companionContext.profile,
+        // B-ASKJB-45 (voice_reply 1.11.0): the parent's stated wishes join the
+        // spoken reply under PARENT_WISHES_RULE; the Live instruction keeps its bytes.
+        childProfile: withParentWishes(companionContext.profile, childProfile),
         companionContext,
         message,
         languageDirective
@@ -3809,7 +3810,7 @@ RULES:
         promptVersion: PROMPT_VERSIONS.generate_plan.version,
         schema: {
           type: Type.OBJECT,
-          // B-ASKJB-35 (dark candidate askjb35, generate_plan 1.4.0): no
+          // B-ASKJB-35 (dark candidate askjb35, generate_plan 1.4.1): no
           // successIndicators asked for; without the candidate the schema keeps it.
           required: ["title", "issue", "phases", "scripts", ...(promptCandidateOn("askjb35") ? [] : ["successIndicators"])],
           properties: {
@@ -4292,7 +4293,8 @@ Key Logged Behaviors: ${JSON.stringify(logs)}
 Milestone Context: ${JSON.stringify(milestones)}
 ${ROUTINE_ESCALATION_GUIDANCE}
 When no crisis has been reported, crisisEscalationTrigger should contain only a relevant routine threshold for professional advice; do not invent a crisis scenario.
-${handoffBriefRuleLine()}Return JSON with title, date, overview, keyStrengths, classroomChallenges, languageSupportPlan, suggestedTeacherStrategies, crisisEscalationTrigger.${handoffLanguageDirective}
+${HANDOFF_BRIEF_RULE}
+Return JSON with title, date, overview, keyStrengths, classroomChallenges, languageSupportPlan, suggestedTeacherStrategies, crisisEscalationTrigger.${handoffLanguageDirective}
 `;
       const privacy = createRedaction(childProfile?.name);
       const brief = privacy.restoreDeep(await modelProvider.generateJson({

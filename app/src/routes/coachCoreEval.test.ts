@@ -670,4 +670,8 @@ describe("B-ASKJB-44 · /api/chat handoff notes carry no invented finding", () =
     const { events } = await postChatStreamed({ message: "What can we do in five minutes?", childProfile: { id: "c1", name: "Mia" } });
     expect(coachResponseZodSchema.parse(doneOf(events)?.contract).handoffNotes).toEqual({ teacher: "The parent says a two-minute warning helps.", professional: "" });
   });
+  it("the /chat prompt carries the handoff-notes rule", async () => {
+    await postChatStreamed({ message: "What can we do in five minutes?", childProfile: { id: "c1", name: "Mia" } });
+    expect(lastChatPrompt).toContain("handoffNotes (teacher, professional): restate only what the parent reported");
+  });
 });

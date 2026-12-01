@@ -94,7 +94,9 @@ jobs:
         run: |
           busy=0
           for status in in_progress queued waiting requested pending; do
-            n=$(gh api "repos/${{ github.repository }}/actions/workflows/arbor-deploy.yml/runs?status=$status&per_page=1" --jq '.total_count')
+            # Count the listed runs that are not completed: total_count can lag
+            # a just-finished run (46721676214 saw 3 with none listed).
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/arbor-deploy.yml/runs?status=$status&per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
             echo "arbor-deploy.yml runs $status: $n"
             if [ "${n:-0}" != 0 ]; then busy=1; fi
           done
@@ -139,7 +141,7 @@ jobs:
           # A release that starts mid-run stops the run before its next entry.
           deploy_busy() {
             for status in in_progress queued waiting requested pending; do
-              n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arbor-deploy.yml/runs?status=$status&per_page=1" --jq '.total_count')
+              n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arbor-deploy.yml/runs?status=$status&per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
               if [ "${n:-0}" != 0 ]; then return 0; fi
             done
             return 1
