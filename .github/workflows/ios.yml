@@ -16,7 +16,7 @@ on:
   push:
     # claude/store-2-native-iap: branch verification for the native IAP work —
     # drop from this list once STORE-2 merges.
-    branches: [ main, exec-blueprint-wave0, claude/store-2-native-iap, claude/native-signin-store ]
+    branches: [ main, exec-blueprint-wave0, claude/store-2-native-iap ]
     paths:
       - 'app/**'
       - '.github/workflows/ios.yml'
