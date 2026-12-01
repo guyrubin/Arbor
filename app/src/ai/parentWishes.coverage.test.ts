@@ -29,8 +29,8 @@ type Coverage = { kind: "wishes" } | { kind: "pending"; row: string; parked: str
 const PARENT_WISHES_COVERAGE: Readonly<Record<string, Coverage>> = {
   "ai/prompts.ts:buildChatPrompt": { kind: "wishes" },
   "ai/prompts.ts:buildTodaysFocusPrompt": { kind: "wishes" },
-  // B-ASKJB-45: voice_reply 1.11.0 (default since 1 Dec); council_synthesis 1.5.0
-  // and generate_plan 1.4.1 opt in behind the dark candidates askjb45 / askjb35.
+  // B-ASKJB-45: voice_reply 1.11.0 and council_synthesis 1.5.0 (defaults since 1 Dec);
+  // generate_plan 1.4.2 opts in behind the dark candidate askjb35.
   "ai/prompts.ts:buildCouncilSynthesisPrompt": { kind: "wishes" },
   "ai/prompts.ts:buildVoiceReplyPrompt": { kind: "wishes" },
   "ai/prompts.ts:buildGeneratePlanPrompt": { kind: "wishes" },
@@ -126,8 +126,8 @@ describe("B-ASKJB-45 · every prompt that meets a child profile is classified fo
     expect(plain).not.toContain(PARENT_WISHES_RULE);
   });
 
-  it("B-ASKJB-45: voice, council (dark candidate askjb45) and plans (dark candidate askjb35) carry the words and the rule; without wishes no rule renders", () => {
-    applyPromptCandidates(["askjb45", "askjb35"]);
+  it("B-ASKJB-45: voice, council and plans (dark candidate askjb35) carry the words and the rule; without wishes no rule renders", () => {
+    applyPromptCandidates(["askjb35"]);
     const wishful = { id: "c", name: "N", age: 4, parentPreferences: [{ words: "Don't push reading" }], focusAreas: [{ words: "Calmer mornings", domainId: "feelings" }] };
     const plainProfile = { id: "c", name: "N", age: 4 };
     const council = (childProfile: unknown) => buildCouncilSynthesisPrompt({ developmentalFramework: "F", approvedMemory: "", knowledgeContext: "", childProfile, councilTakes: "T", message: "m", languageDirective: "" });
@@ -146,9 +146,9 @@ describe("B-ASKJB-45 · every prompt that meets a child profile is classified fo
     expect(withParentWishes(null, wishful)).toBeNull();
     expect(withParentWishes(promptProfile(plainProfile), plainProfile)).toEqual(promptProfile(plainProfile));
     applyPromptCandidates([]);
-    // Off (production): voice keeps the wishes (its 1.11.0 default); council 1.4.0 and plan 1.2.1 do not.
-    expect(voice(wishful)).toContain(PARENT_WISHES_RULE);
-    for (const build of [council, plan]) expect(build(wishful)).not.toContain(PARENT_WISHES_RULE);
+    // Off (production): voice 1.11.0 and council 1.5.0 keep the wishes; plan 1.2.1 does not.
+    for (const build of [council, voice]) expect(build(wishful)).toContain(PARENT_WISHES_RULE);
+    expect(plan(wishful)).not.toContain(PARENT_WISHES_RULE);
   });
 
   it("the rule keeps safety above the wishes", () => {

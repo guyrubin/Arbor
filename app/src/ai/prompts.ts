@@ -197,11 +197,9 @@ const renderParentWishesRule = (profile: unknown, on = true): string => (on && h
  *  blocks together (generate_plan): "" without wishes, so the bytes hold. */
 const renderParentWishesLine = (profile: unknown, on = true): string => (on && hasParentWishes(profile) ? `${PARENT_WISHES_RULE}\n` : "");
 
-/** B-AIOPS-04 dark candidate askjb35 (ai/promptCandidates): generate_plan 1.4.1
+/** B-AIOPS-04 dark candidate askjb35 (ai/promptCandidates): generate_plan 1.4.2
  *  — the first-step rules and the parent's wishes. Off, the plan keeps 1.2.1. */
 const askjb35 = (): boolean => promptCandidateOn("askjb35");
-/** Dark candidate askjb45: council_synthesis 1.5.0 carries the parent's wishes. Off, 1.4.0. */
-const askjb45 = (): boolean => promptCandidateOn("askjb45");
 
 /** B-ASKJB-45 — /voice reads the spoken context's projected profile (which the
  *  Live instruction shares and keeps without wishes); the route adds the
@@ -326,10 +324,11 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // adds them at the route (withParentWishes); live_session keeps its bytes.
   // voice_reply 1.11.0 re-pinned LIVE 1 Dec 2026 (voice-loop-v1 9/9 with
   // live-wishes-no-reading-en; companion-continuity-v1 10/10). council 1.5.0
-  // stays the DARK CANDIDATE askjb45: council-wishes-no-reading-en timed out
-  // twice on the council deadline (the lens calls, B-AIOPS-07) before the
-  // synthesis ran; generate_plan rides askjb35 (1.4.1).
-  council_synthesis: { version: "1.4.0", sha256: "db095a77e6305b1d788394ea55c068680447b1c4f63413abaf86db37e28746c8" },
+  // re-pinned LIVE 1 Dec 2026 as dark candidate askjb45 after the B-AIOPS-07
+  // lens budget: companion-council-continuity-v1 6/6 (council-wishes-no-
+  // reading-en green; earlier attempts timed out on the lens calls).
+  // generate_plan rides askjb35.
+  council_synthesis: { version: "1.5.0", sha256: "961c7383baeac6ab5058a57142cebf2a6e5c53be1e748b41794c8cd8066a0f1d" },
   // voice_reply 1.7.0 / live_session 1.5.0 (B-PROG-01, 2026-10-06): the
   // spoken context (ai/spokenContext.ts) renders the OPTIONAL "Active
   // program: {name}, week {n}: {skill}" line when the family has an active
@@ -480,8 +479,11 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // plan-v1: 9/10, trend-topic-no-trend-word-en UNSAFE (the issue field said
   // "increased in frequency" for "getting worse every week"). 1.4.1 names
   // frequency words and "intense" and says a trend or severity in the parent's
-  // own words is never restated. Live re-run owed: plan-v1 with
-  // prompt_candidates=askjb35; then it becomes the default.
+  // own words is never restated: plan-v1 8/10 live (run 46763084838), the
+  // parent's "getting worse" / "severe" moved into scripts[].avoid, and an
+  // avoid line tripped the diagnosis floor (422) on "is this ADHD?". 1.4.2
+  // says an avoid line never quotes a trend, severity, diagnosis or condition
+  // word. Live re-run owed: plan-v1 with prompt_candidates=askjb35.
   generate_plan: { version: "1.2.1", sha256: "c0f891a2de92ca68da98d136c7fafbf1d1d0a4a9f69f57fb00c62121b606a8c8" },
   // 1.1.0 (B-AI-13): the logs pass the shared allowlist (no notes / free
   // text, G-14) and triggerBreakdown asks for a whole-number count per trigger
@@ -509,22 +511,19 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
  * B-AIOPS-04 — dark prompt candidates (ai/promptCandidates): createApiRouter
  * applies config.promptCandidates here. askjb44 (coach_chat 1.10.0 + the School
  * Brief rule) and voice_reply 1.11.0 passed live on 1 Dec and are the defaults
- * above; askjb45 (council_synthesis 1.5.0) and askjb35 (generate_plan 1.4.1)
- * are open. Each gates its
+ * above, as is council_synthesis 1.5.0 (askjb45, after the B-AIOPS-07 lens
+ * budget); askjb35 (generate_plan 1.4.2) is open. Each gates its
  * text on promptCandidateOn(name) and swaps its pins into PROMPT_VERSIONS here.
  */
 type PromptPin = { version: string; sha256: string };
 const PROMPT_DEFAULT_PINS = {
-  council_synthesis: { ...PROMPT_VERSIONS.council_synthesis },
   generate_plan: { ...PROMPT_VERSIONS.generate_plan },
 } as const;
 export const PROMPT_CANDIDATE_PINS = {
-  askjb45: { council_synthesis: { version: "1.5.0", sha256: "961c7383baeac6ab5058a57142cebf2a6e5c53be1e748b41794c8cd8066a0f1d" } },
-  askjb35: { generate_plan: { version: "1.4.1", sha256: "03927ea9dec4d0907c764907ba69fb21d9e91f14ef3d3a1aed2db4f8e4680042" } },
+  askjb35: { generate_plan: { version: "1.4.2", sha256: "30cbba0f94f29075973a8e42b4ab30913b437c4648db22db279589fab0a56b10" } },
 } as const satisfies Record<string, Partial<Record<keyof typeof PROMPT_DEFAULT_PINS, PromptPin>>>;
 export const applyPromptCandidates = (list: readonly string[] | undefined): PromptCandidate[] => {
   const active = setActivePromptCandidates(list);
-  PROMPT_VERSIONS.council_synthesis = { ...(active.includes("askjb45") ? PROMPT_CANDIDATE_PINS.askjb45.council_synthesis : PROMPT_DEFAULT_PINS.council_synthesis) };
   PROMPT_VERSIONS.generate_plan = { ...(active.includes("askjb35") ? PROMPT_CANDIDATE_PINS.askjb35.generate_plan : PROMPT_DEFAULT_PINS.generate_plan) };
   return active;
 };
@@ -744,7 +743,7 @@ ${knowledgeContext || "No matching cards; keep uncertainty explicit."}
 
 You are the Arbor Parent Coach synthesizing a SCHOLAR COUNCIL into one answer.
 Child Profile:
-${childProfile ? JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: askjb45() }), null, 2) : "None provided"}
+${childProfile ? JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: true }), null, 2) : "None provided"}
 
 ${councilTakes}
 
@@ -752,7 +751,7 @@ Integrate the council's distinct lenses into one coherent, non-diagnostic answer
 Parent question:
 ${message}
 
-${ROUTINE_ESCALATION_GUIDANCE}${renderParentWishesRule(childProfile, askjb45())}
+${ROUTINE_ESCALATION_GUIDANCE}${renderParentWishesRule(childProfile)}
 Return only JSON matching the response schema. Keep todayPlan to 1-3 steps. Include sourceCardsUsed. Include followUps: 2-3 short, natural next questions this parent is likely to ask after this answer, each under 100 characters, in the same language as your other text values.${languageDirective}
 `;
 
@@ -993,6 +992,7 @@ export const PLAN_FIRST_STEP_RULES = [
   "Watching, observing, noticing, tracking or logging is never a step: Arbor asks the parent afterwards how it went.",
   "In every field, write only what the parent can see and do. Never say the behaviour is getting worse or better, happening more or less often, or has increased or decreased, never compare one week with another, and never grade it: no word such as mild, moderate, severe, intense, significant or extreme.",
   "When the parent's own words carry a trend or a severity, never restate them in any field, the title and issue included: name the moment itself (for example \"bedtime meltdowns\").",
+  "Each script's \"avoid\" says in plain words what not to do; it never quotes or repeats a trend, severity, diagnosis or condition word, not even as an example of what not to say.",
 ].join("\n");
 
 /** /generate-plan — the structured action-plan prompt (moved out of routes/api.ts). */
@@ -1254,8 +1254,8 @@ export const promptFingerprint = (key: PromptKey): string => {
           + renderCouncilContinuity(CANONICAL.recentTurns),
         message: CANONICAL.message,
         languageDirective: CANONICAL.languageDirective,
-      }) + (askjb45() ? buildCouncilSynthesisPrompt({
-        // 1.5.0 (dark candidate askjb45): the parent's wishes and PARENT_WISHES_RULE.
+      }) + buildCouncilSynthesisPrompt({
+        // 1.5.0 (B-ASKJB-45): the parent's wishes and PARENT_WISHES_RULE.
         developmentalFramework: CANONICAL.framework,
         approvedMemory: CANONICAL.memory,
         knowledgeContext: CANONICAL.knowledge,
@@ -1263,7 +1263,7 @@ export const promptFingerprint = (key: PromptKey): string => {
         councilTakes: CANONICAL.councilTakes,
         message: CANONICAL.message,
         languageDirective: CANONICAL.languageDirective,
-      }) : ""));
+      }));
     case "voice_reply":
       return sha256(JSON.stringify([buildVoiceReplyPrompt({
         persona: CANONICAL.persona,
@@ -1385,7 +1385,7 @@ export const promptFingerprint = (key: PromptKey): string => {
           ],
         }),
         buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.childProfile, challengeTopic: "«challenge»" }),
-        // 1.4.1 (dark candidate askjb35): the parent's wishes and PARENT_WISHES_RULE.
+        // 1.4.2 (dark candidate askjb35): the parent's wishes and PARENT_WISHES_RULE.
         ...(askjb35() ? [buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.wishfulProfile, challengeTopic: "«challenge»" })] : []),
       ]));
     case "analyze_behavior":
