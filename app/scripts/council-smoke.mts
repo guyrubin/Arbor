@@ -27,7 +27,8 @@ const run = async () => {
   console.log("[council-smoke] council:", council.map((s) => s.name).join(", "));
 
   const message = "Every morning Dylan refuses to get dressed for school and it ends in a meltdown.";
-  const takes = await runScholarTakes(provider, council, { message, childProfile });
+  const { takes, missing } = await runScholarTakes(provider, council, { message, childProfile });
+  if (missing.length) console.log("[council-smoke] missing lenses:", missing.map((m) => `${m.scholarId}:${m.reason}`).join(", "));
 
   for (const t of takes) console.log(`\n• ${t.name} (${t.concept})\n  takeaway: ${t.takeaway}\n  suggestion: ${t.suggestion}`);
 

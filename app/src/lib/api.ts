@@ -405,12 +405,21 @@ export async function streamVoice(
   }
 }
 
+export type CouncilCoverage = {
+  convened: number;
+  answered: number;
+  missing: { scholarId: string; name: string; reason: "timeout" | "unavailable" }[];
+};
+
 /** AI-07: the settled `/api/council` answer, on either transport. */
 export type CouncilPayload = {
   text: string;
   contract?: CoachContract;
   council?: CouncilTake[];
   memoryReviewItems?: MemoryReviewItem[];
+  /** B-AIOPS-07: lenses convened vs answered; a lens that missed its
+   *  sub-deadline (or failed) is listed here, never invented. */
+  councilCoverage?: CouncilCoverage;
   /** Set when the server's output screen flagged the answer — the caller must
    *  RETRACT any streamed prose and render `text` (blocked/crisis markdown)
    *  instead, never a merge of the two. */
@@ -607,7 +616,7 @@ export const api = {
   scoreUtterance: (payload: { target: string; sound: string; level: string; audio: { dataUrl: string; mimeType?: string } }) =>
     post<{ configured: boolean; result?: "got" | "almost" | "missed"; heard?: string; confidence?: number; provider?: string }>("/api/score-utterance", payload),
   council: (payload: { topicId?: string; message: string; childProfile: ChildProfile; scholarLens?: string; language?: "en" | "he"; recentTurns?: { role: "parent" | "coach"; text: string }[]; contextChildId?: string }) =>
-    post<{ text: string; contract?: CoachContract; council?: CouncilTake[]; memoryReviewItems?: MemoryReviewItem[] }>("/api/council", payload),
+    post<{ text: string; contract?: CoachContract; council?: CouncilTake[]; memoryReviewItems?: MemoryReviewItem[]; councilCoverage?: CouncilCoverage }>("/api/council", payload),
   // Co-parent / trusted sharing (server-enforced expiry).
   createShare: (payload: { childId: string; childName?: string; recipientEmail: string; role?: ShareRole; scopes?: string[]; duration?: string; domains?: string[] }) =>
     post<ShareGrant>("/api/shares", payload),
