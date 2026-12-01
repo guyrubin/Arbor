@@ -55,7 +55,7 @@ export default function NowThisWeek({ composition, observations, actionLoop, now
   const link = <button type="button" className="ds-link" data-testid="now-week-report" onClick={onReport}>{reportLabel}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" /></button>;
   // Steps marked "not this time" are a count under the helped figure (board N-Now), never a share of it.
   const notThisTime = week.perDay.filter((day) => day.outcome === "not-this-time").length;
-  const figs = (keys: WeekCountKey[]) => keys.map((key) => <Fig key={key} size="md" n={week.counts[key]} unit={labels[key]} className={`now-week-${key}`}
+  const figs = (keys: WeekCountKey[]) => keys.map((key) => <Fig key={key} size="text" n={week.counts[key]} unit={copy.weekCount[key](week.counts[key]) || labels[key]} className={`now-week-${key}`}
     sub={key === "helped" && notThisTime > 0 ? <span data-testid="now-week-not-this-time">{copy.notThisTime(notThisTime)}</span> : undefined} />);
   const body = tiles.length ? <>
     <div className="nw-week-figs">

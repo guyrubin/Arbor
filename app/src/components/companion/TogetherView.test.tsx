@@ -122,7 +122,7 @@ describe("Together › Routines, the page (v10.1)", () => {
     expect(html).toContain(`aria-label="${esc(copy.chainLabel("Noa"))}" data-testid="together-chain"`);
     // Guide → #times (kicker, the one h1, the figure, the index of the four bands, the chain) → #routines (the module, then the rail: read guide, doors).
     const order = [
-      'class="guide', '<section class="rsec" id="times"', `<span class="kicker">${esc(copy.routinesKicker)}</span>`, '<h1 class="hero">', '<div class="fig md">',
+      'class="guide', '<section class="rsec" id="times"', `<span class="kicker">${esc(copy.routinesKicker)}</span>`, '<h1 class="hero">', '<div class="fig text">',
       'data-testid="together-index-morning"', 'data-testid="together-chain"', '<section class="rsec" id="routines"', '<div data-module="together-routines">',
       `<h3 class="h3">${esc(copy.howToRead)}</h3>`, '<section class="vt" id="doors" data-module="together-doors"',
     ].map((mark) => html.indexOf(mark));

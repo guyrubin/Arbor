@@ -1046,7 +1046,8 @@ export default function AskSpecialist({ primaryMoveStamp, anchorAudience, intake
           data-testid="consult-reason-input"
           value={reason}
           onChange={(e) => { approval.current = null; setReviewed(false); setReason(e.target.value); }}
-          rows={layout ? 1 : 2}
+          // B-DESIGN-09 R8: two rows in both layouts: at one row the placeholder wrapped and its second line was clipped.
+          rows={2}
           dir="auto"
           placeholder={t("elev.learnCare.reason.placeholder")}
           className="w-full t-base leading-relaxed rounded-[13px] px-3 py-2.5 mt-2 resize-y min-h-[56px]"

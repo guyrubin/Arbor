@@ -170,8 +170,8 @@ export default function PlanComposer({ def, child, onSaved, onClose, onSafety, o
         {state.stage === "door" && (
           <section data-plan-stage="door" className="stack ds-col" style={{ gap: 14 }}>
             <div className="scene plan" style={{ padding: 18, gap: 14 }}>
-              <i className="orb" aria-hidden="true" style={{ width: 240, height: 240, left: -150, bottom: -150, opacity: 0.55 }} />
-              <i className="orb b" aria-hidden="true" style={{ width: 220, height: 220, right: -120, top: -130, opacity: 0.75 }} />
+              <i className="orb" aria-hidden="true" data-art="living-forms" style={{ width: 240, height: 240, left: -150, bottom: -150, opacity: 0.55 }} />
+              <i className="orb b" aria-hidden="true" data-art="living-forms" style={{ width: 220, height: 220, right: -120, top: -130, opacity: 0.75 }} />
               <span className="kicker">{s("stage.door.kicker")}</span>
               <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 14, alignItems: "center" }}>
                 <ChallengeBook title={title} width={92} label={c.book(title)} />

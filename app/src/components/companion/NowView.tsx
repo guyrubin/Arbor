@@ -76,7 +76,7 @@ import NowWaiting, { NowChallengePlan, NowNotebookBadge, type WaitingStep } from
 import NowThisWeek from "./now10/NowThisWeek";
 import NowWorthKnowing from "./now10/NowWorthKnowing";
 import { NowActionPlan, NowRow } from "./now10/NowComingUp";
-import { useFamilyPlanDatesForNow } from "./now10/familyPlanSlot";
+import { useFamilyPlanDatesForNow, withoutVisitTwin } from "./now10/familyPlanSlot";
 import { loadPrefs, shownNudgesToday } from "../../growth/jitaiPrefs";
 import "./now10/nowV10.css";
 export interface NowViewProps {
@@ -546,7 +546,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     {visit && visitDay && lead !== "visit" && !visitInRightNow && <NowRow className="now-glance-visit" date={{ weekday: visitDay.toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "short" }), day: visitDay.getDate() }}
       title={copy.visitTitle(appointmentRoleLabel(visit, t), visitDate)} sub={<span data-testid="now-glance-visit-line">{visitDraft && visitWhen ? draftCopy.glance(visitWhen) : visitWhen ?? copy.visitPrep}</span>}
       action={visitDraft ? draftCopy.cta : copy.visitPrep} onOpen={openVisit} />}
-    {familyDates.map(date => <NowRow key={date.id} date={{ weekday: date.weekday, day: date.day, none: date.nobody }} title={date.title} sub={date.sub} onOpen={date.onOpen} />)}
+    {withoutVisitTwin(familyDates, visit?.whenIso).map(date => <NowRow key={date.id} date={{ weekday: date.weekday, day: date.day, none: date.nobody }} title={date.title} sub={date.sub} onOpen={date.onOpen} />)}
     {showPointer && <NowTonightPointer onOpen={() => { loop.setTonightEarly(true); setTonightOpen(true); }} />}
     {/* B-PROG-03: the program is Today's frame: one line beside the practice, never a second lead. */}
     {program && lead !== "program" && <NowRow icon="menu_book" testId="now-program-line" className="now-program-line" title={copy.programLabel} sub={programSkill} onOpen={openProgram}

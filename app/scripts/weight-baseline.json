@@ -1,6 +1,6 @@
 {
-  "generatedFrom": "weight-v3-clock",
-  "generatedAt": "2026-11-29T02:04:06.519Z",
+  "generatedFrom": "weight-v3-design09",
+  "generatedAt": "2026-12-01T18:27:22.876Z",
   "note": "B-INF-06 ratchet baseline: a later sweep may only be lighter. Lower by hand when a screen gets lighter; never raise.",
   "clock": "2026-11-29T10:30:00",
   "metrics": [
@@ -9,6 +9,7 @@
     "textSizes",
     "under12",
     "uppercase",
+    "uppercaseStray",
     "gradients",
     "screens"
   ],
@@ -35,285 +36,285 @@
     },
     "changedFromWeightP1": {
       "behaviors|1280x800|en": {
-        "tappableAboveFold": "20→16",
-        "tappable": "40→25",
-        "textSizes": "11→12",
-        "under12": "39→0",
-        "gradients": "8→4",
-        "screens": "2.2→1.9"
+        "tappableAboveFold": "20\u219216",
+        "tappable": "40\u219225",
+        "textSizes": "11\u219212",
+        "under12": "39\u21920",
+        "gradients": "8\u21924",
+        "screens": "2.2\u21921.9"
       },
       "behaviors|375x812|en": {
-        "tappableAboveFold": "14→15",
-        "tappable": "44→25",
-        "textSizes": "11→10",
-        "under12": "42→0",
-        "uppercase": "2→3",
-        "gradients": "8→4",
-        "screens": "2.9→2.8"
+        "tappableAboveFold": "14\u219215",
+        "tappable": "44\u219225",
+        "textSizes": "11\u219210",
+        "under12": "42\u21920",
+        "uppercase": "2\u21923",
+        "gradients": "8\u21924",
+        "screens": "2.9\u21922.8"
       },
       "behaviors|375x812|he": {
-        "tappableAboveFold": "14→15",
-        "tappable": "44→25",
-        "textSizes": "11→10",
-        "under12": "42→0",
-        "uppercase": "2→0",
-        "gradients": "8→4",
-        "screens": "2.8→2.7"
+        "tappableAboveFold": "14\u219215",
+        "tappable": "44\u219225",
+        "textSizes": "11\u219210",
+        "under12": "42\u21920",
+        "uppercase": "2\u21920",
+        "gradients": "8\u21924",
+        "screens": "2.8\u21922.7"
       },
       "consult|1280x800|en": {
-        "tappableAboveFold": "14→19",
-        "tappable": "41→56",
-        "textSizes": "6→10",
-        "uppercase": "22→3",
-        "gradients": "2→5"
+        "tappableAboveFold": "14\u219219",
+        "tappable": "41\u219256",
+        "textSizes": "6\u219210",
+        "uppercase": "22\u21923",
+        "gradients": "2\u21925"
       },
       "consult|375x812|en": {
-        "tappableAboveFold": "16→14",
-        "tappable": "46→50",
-        "textSizes": "8→9",
-        "under12": "3→0",
-        "uppercase": "22→2",
-        "gradients": "2→5",
-        "screens": "5.8→4.6"
+        "tappableAboveFold": "16\u219214",
+        "tappable": "46\u219250",
+        "textSizes": "8\u21929",
+        "under12": "3\u21920",
+        "uppercase": "22\u21922",
+        "gradients": "2\u21925",
+        "screens": "5.8\u21924.6"
       },
       "consult|375x812|he": {
-        "tappableAboveFold": "16→14",
-        "tappable": "46→51",
-        "textSizes": "8→9",
-        "under12": "3→0",
-        "uppercase": "22→0",
-        "gradients": "2→5",
-        "screens": "5.6→4.5"
+        "tappableAboveFold": "16\u219214",
+        "tappable": "46\u219251",
+        "textSizes": "8\u21929",
+        "under12": "3\u21920",
+        "uppercase": "22\u21920",
+        "gradients": "2\u21925",
+        "screens": "5.6\u21924.5"
       },
       "development|1280x800|en": {
-        "tappableAboveFold": "8→19",
-        "tappable": "15→47",
-        "textSizes": "8→11",
-        "uppercase": "3→10",
-        "gradients": "0→6",
-        "screens": "1.7→2.8"
+        "tappableAboveFold": "8\u219219",
+        "tappable": "15\u219247",
+        "textSizes": "8\u219211",
+        "uppercase": "3\u219210",
+        "gradients": "0\u21926",
+        "screens": "1.7\u21922.8"
       },
       "development|1280x800|he": {
-        "tappableAboveFold": "9→19",
-        "tappable": "15→47",
-        "textSizes": "7→11",
-        "uppercase": "3→0",
-        "gradients": "0→6",
-        "screens": "1.7→2.6"
+        "tappableAboveFold": "9\u219219",
+        "tappable": "15\u219247",
+        "textSizes": "7\u219211",
+        "uppercase": "3\u21920",
+        "gradients": "0\u21926",
+        "screens": "1.7\u21922.6"
       },
       "development|375x812|en": {
-        "tappableAboveFold": "12→19",
-        "tappable": "14→47",
-        "textSizes": "6→9",
-        "uppercase": "1→10",
-        "gradients": "0→5",
-        "screens": "1.6→4.1"
+        "tappableAboveFold": "12\u219219",
+        "tappable": "14\u219247",
+        "textSizes": "6\u21929",
+        "uppercase": "1\u219210",
+        "gradients": "0\u21925",
+        "screens": "1.6\u21924.1"
       },
       "development|375x812|he": {
-        "tappableAboveFold": "12→19",
-        "tappable": "14→47",
-        "textSizes": "5→9",
-        "uppercase": "1→0",
-        "gradients": "0→5",
-        "screens": "1.5→3.8"
+        "tappableAboveFold": "12\u219219",
+        "tappable": "14\u219247",
+        "textSizes": "5\u21929",
+        "uppercase": "1\u21920",
+        "gradients": "0\u21925",
+        "screens": "1.5\u21923.8"
       },
       "journal|1280x800|en": {
-        "tappableAboveFold": "18→15",
-        "tappable": "46→20",
-        "gradients": "24→0",
-        "screens": "5.1→1.2"
+        "tappableAboveFold": "18\u219215",
+        "tappable": "46\u219220",
+        "gradients": "24\u21920",
+        "screens": "5.1\u21921.2"
       },
       "journal|375x812|en": {
-        "tappableAboveFold": "19→13",
-        "tappable": "50→20",
-        "textSizes": "8→5",
-        "under12": "3→0",
-        "gradients": "24→0",
-        "screens": "6→1.6"
+        "tappableAboveFold": "19\u219213",
+        "tappable": "50\u219220",
+        "textSizes": "8\u21925",
+        "under12": "3\u21920",
+        "gradients": "24\u21920",
+        "screens": "6\u21921.6"
       },
       "journal|375x812|he": {
-        "tappableAboveFold": "19→13",
-        "tappable": "50→20",
-        "textSizes": "8→5",
-        "under12": "3→0",
-        "gradients": "24→0",
-        "screens": "5.9→1.5"
+        "tappableAboveFold": "19\u219213",
+        "tappable": "50\u219220",
+        "textSizes": "8\u21925",
+        "under12": "3\u21920",
+        "gradients": "24\u21920",
+        "screens": "5.9\u21921.5"
       },
       "milestones|1280x800|en": {
-        "tappableAboveFold": "15→25",
-        "tappable": "15→41",
-        "textSizes": "8→10",
-        "under12": "6→0",
-        "uppercase": "0→6",
-        "gradients": "1→4",
-        "screens": "1→2.4"
+        "tappableAboveFold": "15\u219225",
+        "tappable": "15\u219241",
+        "textSizes": "8\u219210",
+        "under12": "6\u21920",
+        "uppercase": "0\u21926",
+        "gradients": "1\u21924",
+        "screens": "1\u21922.4"
       },
       "milestones|375x812|en": {
-        "tappableAboveFold": "12→22",
-        "tappable": "19→41",
-        "textSizes": "9→10",
-        "under12": "9→0",
-        "uppercase": "0→6",
-        "gradients": "1→3",
-        "screens": "2→4.4"
+        "tappableAboveFold": "12\u219222",
+        "tappable": "19\u219241",
+        "textSizes": "9\u219210",
+        "under12": "9\u21920",
+        "uppercase": "0\u21926",
+        "gradients": "1\u21923",
+        "screens": "2\u21924.4"
       },
       "milestones|375x812|he": {
-        "tappableAboveFold": "12→22",
-        "tappable": "19→41",
-        "under12": "9→0",
-        "gradients": "1→3",
-        "screens": "1.9→4"
+        "tappableAboveFold": "12\u219222",
+        "tappable": "19\u219241",
+        "under12": "9\u21920",
+        "gradients": "1\u21923",
+        "screens": "1.9\u21924"
       },
       "overview|1280x800|en": {
-        "tappableAboveFold": "12→23",
-        "tappable": "12→38",
-        "textSizes": "7→11",
-        "under12": "1→0",
-        "uppercase": "0→28",
-        "gradients": "1→12",
-        "screens": "0.9→2.6"
+        "tappableAboveFold": "12\u219223",
+        "tappable": "12\u219238",
+        "textSizes": "7\u219211",
+        "under12": "1\u21920",
+        "uppercase": "0\u219228",
+        "gradients": "1\u219212",
+        "screens": "0.9\u21922.6"
       },
       "overview|375x812|en": {
-        "tappableAboveFold": "14→13",
-        "tappable": "14→38",
-        "textSizes": "9→11",
-        "under12": "8→0",
-        "uppercase": "0→28",
-        "gradients": "1→12",
-        "screens": "1→3.9"
+        "tappableAboveFold": "14\u219213",
+        "tappable": "14\u219238",
+        "textSizes": "9\u219211",
+        "under12": "8\u21920",
+        "uppercase": "0\u219228",
+        "gradients": "1\u219212",
+        "screens": "1\u21923.9"
       },
       "overview|375x812|he": {
-        "tappableAboveFold": "14→13",
-        "tappable": "14→38",
-        "textSizes": "9→11",
-        "under12": "8→0",
-        "gradients": "1→12",
-        "screens": "1→3.8"
+        "tappableAboveFold": "14\u219213",
+        "tappable": "14\u219238",
+        "textSizes": "9\u219211",
+        "under12": "8\u21920",
+        "gradients": "1\u219212",
+        "screens": "1\u21923.8"
       },
       "practice|1280x800|en": {
-        "tappableAboveFold": "14→12",
-        "tappable": "22→26",
-        "textSizes": "5→10",
-        "uppercase": "0→4",
-        "screens": "1.3→1.9"
+        "tappableAboveFold": "14\u219212",
+        "tappable": "22\u219226",
+        "textSizes": "5\u219210",
+        "uppercase": "0\u21924",
+        "screens": "1.3\u21921.9"
       },
       "practice|1280x800|he": {
-        "tappableAboveFold": "20→12",
-        "tappable": "22→26",
-        "textSizes": "5→10",
-        "screens": "1.3→1.8"
+        "tappableAboveFold": "20\u219212",
+        "tappable": "22\u219226",
+        "textSizes": "5\u219210",
+        "screens": "1.3\u21921.8"
       },
       "practice|375x812|en": {
-        "tappableAboveFold": "7→12",
-        "tappable": "19→26",
-        "textSizes": "5→10",
-        "uppercase": "0→4",
-        "gradients": "1→2",
-        "screens": "2→3"
+        "tappableAboveFold": "7\u219212",
+        "tappable": "19\u219226",
+        "textSizes": "5\u219210",
+        "uppercase": "0\u21924",
+        "gradients": "1\u21922",
+        "screens": "2\u21923"
       },
       "practice|375x812|he": {
-        "tappableAboveFold": "7→12",
-        "tappable": "19→26",
-        "textSizes": "5→10",
-        "gradients": "1→2",
-        "screens": "2→2.9"
+        "tappableAboveFold": "7\u219212",
+        "tappable": "19\u219226",
+        "textSizes": "5\u219210",
+        "gradients": "1\u21922",
+        "screens": "2\u21922.9"
       },
       "profile|1280x800|en": {
-        "tappableAboveFold": "7→17",
-        "tappable": "9→38",
-        "textSizes": "9→10",
-        "uppercase": "0→5",
-        "gradients": "1→4",
-        "screens": "1.6→2.2"
+        "tappableAboveFold": "7\u219217",
+        "tappable": "9\u219238",
+        "textSizes": "9\u219210",
+        "uppercase": "0\u21925",
+        "gradients": "1\u21924",
+        "screens": "1.6\u21922.2"
       },
       "profile|375x812|en": {
-        "tappableAboveFold": "10→17",
-        "tappable": "13→37",
-        "textSizes": "11→9",
-        "under12": "3→0",
-        "uppercase": "0→4",
-        "gradients": "1→4",
-        "screens": "2.2→3.4"
+        "tappableAboveFold": "10\u219217",
+        "tappable": "13\u219237",
+        "textSizes": "11\u21929",
+        "under12": "3\u21920",
+        "uppercase": "0\u21924",
+        "gradients": "1\u21924",
+        "screens": "2.2\u21923.4"
       },
       "profile|375x812|he": {
-        "tappableAboveFold": "10→17",
-        "tappable": "13→37",
-        "textSizes": "11→9",
-        "under12": "3→0",
-        "gradients": "1→4",
-        "screens": "2.2→3.3"
+        "tappableAboveFold": "10\u219217",
+        "tappable": "13\u219237",
+        "textSizes": "11\u21929",
+        "under12": "3\u21920",
+        "gradients": "1\u21924",
+        "screens": "2.2\u21923.3"
       },
       "safety|1280x800|en": {
-        "tappableAboveFold": "7→6",
-        "tappable": "7→6",
-        "textSizes": "6→7",
-        "gradients": "1→0"
+        "tappableAboveFold": "7\u21926",
+        "tappable": "7\u21926",
+        "textSizes": "6\u21927",
+        "gradients": "1\u21920"
       },
       "safety|375x812|en": {
-        "tappableAboveFold": "11→6",
-        "tappable": "11→6",
-        "textSizes": "7→6",
-        "under12": "2→0",
-        "gradients": "1→0"
+        "tappableAboveFold": "11\u21926",
+        "tappable": "11\u21926",
+        "textSizes": "7\u21926",
+        "under12": "2\u21920",
+        "gradients": "1\u21920"
       },
       "safety|375x812|he": {
-        "tappableAboveFold": "11→6",
-        "tappable": "11→6",
-        "under12": "2→0",
-        "gradients": "1→0",
-        "screens": "1→0.9"
+        "tappableAboveFold": "11\u21926",
+        "tappable": "11\u21926",
+        "under12": "2\u21920",
+        "gradients": "1\u21920",
+        "screens": "1\u21920.9"
       },
       "screening|1280x800|en": {
-        "tappableAboveFold": "6→8",
-        "tappable": "6→8",
-        "under12": "1→0",
-        "uppercase": "0→1",
-        "gradients": "1→3",
-        "screens": "0.9→1.1"
+        "tappableAboveFold": "6\u21928",
+        "tappable": "6\u21928",
+        "under12": "1\u21920",
+        "uppercase": "0\u21921",
+        "gradients": "1\u21923",
+        "screens": "0.9\u21921.1"
       },
       "screening|375x812|en": {
-        "tappableAboveFold": "10→7",
-        "tappable": "10→8",
-        "textSizes": "8→6",
-        "under12": "4→0",
-        "uppercase": "0→1",
-        "gradients": "1→3",
-        "screens": "1.5→1.9"
+        "tappableAboveFold": "10\u21927",
+        "tappable": "10\u21928",
+        "textSizes": "8\u21926",
+        "under12": "4\u21920",
+        "uppercase": "0\u21921",
+        "gradients": "1\u21923",
+        "screens": "1.5\u21921.9"
       },
       "screening|375x812|he": {
-        "tappableAboveFold": "10→7",
-        "tappable": "10→8",
-        "textSizes": "8→6",
-        "under12": "4→0",
-        "gradients": "1→3",
-        "screens": "1.4→1.7"
+        "tappableAboveFold": "10\u21927",
+        "tappable": "10\u21928",
+        "textSizes": "8\u21926",
+        "under12": "4\u21920",
+        "gradients": "1\u21923",
+        "screens": "1.4\u21921.7"
       },
       "weekly|1280x800|en": {
-        "tappableAboveFold": "8→13",
-        "tappable": "11→20",
-        "textSizes": "4→11",
-        "under12": "3→0",
-        "uppercase": "2→26",
-        "gradients": "1→12",
-        "screens": "1.3→2.5"
+        "tappableAboveFold": "8\u219213",
+        "tappable": "11\u219220",
+        "textSizes": "4\u219211",
+        "under12": "3\u21920",
+        "uppercase": "2\u219226",
+        "gradients": "1\u219212",
+        "screens": "1.3\u21922.5"
       },
       "weekly|375x812|en": {
-        "tappableAboveFold": "10→12",
-        "tappable": "13→20",
-        "textSizes": "5→9",
-        "under12": "6→0",
-        "uppercase": "2→26",
-        "gradients": "1→11",
-        "screens": "1.5→2.9"
+        "tappableAboveFold": "10\u219212",
+        "tappable": "13\u219220",
+        "textSizes": "5\u21929",
+        "under12": "6\u21920",
+        "uppercase": "2\u219226",
+        "gradients": "1\u219211",
+        "screens": "1.5\u21922.9"
       },
       "weekly|375x812|he": {
-        "tappableAboveFold": "10→12",
-        "tappable": "13→20",
-        "textSizes": "5→9",
-        "under12": "6→0",
-        "uppercase": "2→0",
-        "gradients": "1→11",
-        "screens": "1.5→2.8"
+        "tappableAboveFold": "10\u219212",
+        "tappable": "13\u219220",
+        "textSizes": "5\u21929",
+        "under12": "6\u21920",
+        "uppercase": "2\u21920",
+        "gradients": "1\u219211",
+        "screens": "1.5\u21922.8"
       }
     },
     "repin": [
@@ -323,7 +324,19 @@
         "from": "weight-v3 (evening, unpinned) -> weight-v3-clock: rendered sweep at ad7352f (B-DESIGN-05 R1 on the release branch), MODEL_PROVIDER=mock, demo seed 2026-11-16.1 applied 2026-11-29T01:44Z, release matrix EN+HE, the same 12 routes + journal capture-open, sweep 01:51-02:03Z; every cell without its own state clock at ?now=2026-11-29T10:30:00 (rendered-sweep.mjs --clock default: 10:30 on the seed's UTC day, Asia/Jerusalem page zone)",
         "changed": "only overview moved, all lighter (Now in the morning part of the day instead of the evening): tappable 38->35, textSizes 11->10, screens 2.6->2.3 (1280 EN+HE), 3.9->3.6 (375 EN), 3.8->3.5 (375 HE); weekly and every other cell unchanged; no metric raised, no cap touched"
       }
-    ]
+    ],
+    "design09": {
+      "date": "2026-12-01",
+      "item": "B-DESIGN-09 (the V3 hub residues of the 29 Nov G0/G1 review)",
+      "from": "weight-v3-clock -> weight-v3-design09: rendered sweep at 7d425112 (branch claude/arbor-design09-2026-12-01 on main 0d60f9de0), MODEL_PROVIDER=mock, demo seed applied with --now 2026-11-29T01:44:00Z (the baseline's own seed instant, so This week's counts match), release matrix 375x812/1280x800 EN+HE, the same 12 routes (--no-states) + journal capture-open (a --states run of journal, its four capture-open cells merged in), clock pinned 2026-11-29T10:30:00",
+      "newMetric": "uppercaseStray (R2): upper-cased text with a cased letter outside .kicker/.arbor-type-kicker, plus every kicker beyond a section's first. Hard caps now: uppercaseStray 0 (EN and HE), raw uppercase 0 in HE only (DESIGN.md's 12 px tracked EN kicker wins over B-INF-06's 0 cap, decided 29 Nov). Raw uppercase is still ratcheted.",
+      "gradientsReclassified": "R7 cap ruling made measurable: the sweep counts a gradient FILL only (a non-repeating gradient with two or more colours, outside [data-art]). Not counted: repeating gradients (the pencil dash, hatched future days, the guide and legend lines: drawn patterns), one-colour gradients (a flat fill) and declared artwork ([data-art], aria-hidden: the Living Forms orbs, the day arc's sun). Every V3 hub reads 0 gradients; screening keeps 1 (not a redesigned route).",
+      "lowered": "uppercase (EN): overview 28->2, development 10->2, practice 4->1, milestones 6->0, behaviors 2->1 / 3->2, consult 3->2, weekly 26->25 (R2 sentence-case labels); gradients: every route (reclassification above); textSizes: overview 10->8, development 11->10 / 9->8, milestones 10->9 / 9->8 (R5 counts in running text, R6); overview screens 2.3->2.2 (1280), development 4.1->4.0, milestones 4.4->4.3 (375 EN); consult tappableAboveFold 21->20 / 14->13",
+      "raised": {
+        "consult|375x812|en screens 4.6->4.7": "R8: Care's reason field takes two rows so its placeholder is not clipped (the second line was cut at one row). The only number raised."
+      },
+      "unchangedNote": "Everything else equal at the baseline's seed instant. Seeded on the sweep's own day instead (2026-12-01) This week moves weekly (tappable 20->24, screens up to 3.6) and overview 375 screens 3.6->3.7 with no code change: re-seed with --now before reading a red ratchet."
+    }
   },
   "cells": {
     "behaviors|1280x800|en": {
@@ -331,8 +344,9 @@
       "tappable": 25,
       "textSizes": 12,
       "under12": 0,
-      "uppercase": 2,
-      "gradients": 4,
+      "uppercase": 1,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 1.9
     },
     "behaviors|1280x800|he": {
@@ -341,7 +355,8 @@
       "textSizes": 12,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 4,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 1.8
     },
     "behaviors|375x812|en": {
@@ -349,8 +364,9 @@
       "tappable": 25,
       "textSizes": 10,
       "under12": 0,
-      "uppercase": 3,
-      "gradients": 4,
+      "uppercase": 1,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.8
     },
     "behaviors|375x812|he": {
@@ -359,7 +375,8 @@
       "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 4,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.7
     },
     "consult|1280x800|en": {
@@ -367,35 +384,39 @@
       "tappable": 56,
       "textSizes": 10,
       "under12": 0,
-      "uppercase": 3,
-      "gradients": 5,
+      "uppercase": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3.9
     },
     "consult|1280x800|he": {
-      "tappableAboveFold": 21,
+      "tappableAboveFold": 20,
       "tappable": 57,
       "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 5,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3.5
     },
     "consult|375x812|en": {
-      "tappableAboveFold": 14,
+      "tappableAboveFold": 13,
       "tappable": 50,
       "textSizes": 9,
       "under12": 0,
       "uppercase": 2,
-      "gradients": 5,
-      "screens": 4.6
+      "uppercaseStray": 0,
+      "gradients": 0,
+      "screens": 4.7
     },
     "consult|375x812|he": {
-      "tappableAboveFold": 14,
+      "tappableAboveFold": 13,
       "tappable": 51,
       "textSizes": 9,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 5,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 4.5
     },
     "development|1280x800|en": {
@@ -403,35 +424,39 @@
       "tappable": 47,
       "textSizes": 11,
       "under12": 0,
-      "uppercase": 10,
-      "gradients": 6,
+      "uppercase": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.8
     },
     "development|1280x800|he": {
       "tappableAboveFold": 19,
       "tappable": 47,
-      "textSizes": 11,
+      "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 6,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.6
     },
     "development|375x812|en": {
       "tappableAboveFold": 19,
       "tappable": 47,
-      "textSizes": 9,
+      "textSizes": 8,
       "under12": 0,
-      "uppercase": 10,
-      "gradients": 5,
-      "screens": 4.1
+      "uppercase": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
+      "screens": 4
     },
     "development|375x812|he": {
       "tappableAboveFold": 19,
       "tappable": 47,
-      "textSizes": 9,
+      "textSizes": 8,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 5,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3.8
     },
     "journal|1280x800|en": {
@@ -440,6 +465,7 @@
       "textSizes": 6,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.2
     },
@@ -449,6 +475,7 @@
       "textSizes": 3,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.2
     },
@@ -458,6 +485,7 @@
       "textSizes": 6,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.2
     },
@@ -467,6 +495,7 @@
       "textSizes": 3,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.1
     },
@@ -476,6 +505,7 @@
       "textSizes": 5,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.6
     },
@@ -485,6 +515,7 @@
       "textSizes": 3,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.5
     },
@@ -494,6 +525,7 @@
       "textSizes": 5,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.5
     },
@@ -503,6 +535,7 @@
       "textSizes": 3,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 1.2
     },
@@ -512,7 +545,8 @@
       "textSizes": 10,
       "under12": 0,
       "uppercase": 2,
-      "gradients": 5,
+      "uppercaseStray": 1,
+      "gradients": 0,
       "screens": 1.8
     },
     "masterclasses|1280x800|he": {
@@ -521,7 +555,8 @@
       "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 5,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 1.7
     },
     "masterclasses|375x812|en": {
@@ -530,7 +565,8 @@
       "textSizes": 8,
       "under12": 0,
       "uppercase": 1,
-      "gradients": 5,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.5
     },
     "masterclasses|375x812|he": {
@@ -539,79 +575,88 @@
       "textSizes": 8,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 5,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.4
     },
     "milestones|1280x800|en": {
       "tappableAboveFold": 25,
       "tappable": 41,
-      "textSizes": 10,
+      "textSizes": 9,
       "under12": 0,
-      "uppercase": 6,
-      "gradients": 4,
+      "uppercase": 0,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.4
     },
     "milestones|1280x800|he": {
       "tappableAboveFold": 25,
       "tappable": 41,
-      "textSizes": 10,
+      "textSizes": 9,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 4,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.3
     },
     "milestones|375x812|en": {
       "tappableAboveFold": 22,
       "tappable": 41,
-      "textSizes": 10,
+      "textSizes": 9,
       "under12": 0,
-      "uppercase": 6,
-      "gradients": 3,
-      "screens": 4.4
+      "uppercase": 0,
+      "uppercaseStray": 0,
+      "gradients": 0,
+      "screens": 4.3
     },
     "milestones|375x812|he": {
       "tappableAboveFold": 22,
       "tappable": 41,
-      "textSizes": 9,
+      "textSizes": 8,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 3,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 4
     },
     "overview|1280x800|en": {
       "tappableAboveFold": 23,
       "tappable": 35,
-      "textSizes": 10,
+      "textSizes": 8,
       "under12": 0,
-      "uppercase": 28,
-      "gradients": 12,
-      "screens": 2.3
+      "uppercase": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
+      "screens": 2.2
     },
     "overview|1280x800|he": {
       "tappableAboveFold": 23,
       "tappable": 35,
-      "textSizes": 10,
+      "textSizes": 8,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 12,
-      "screens": 2.3
+      "uppercaseStray": 0,
+      "gradients": 0,
+      "screens": 2.2
     },
     "overview|375x812|en": {
       "tappableAboveFold": 13,
       "tappable": 35,
-      "textSizes": 10,
+      "textSizes": 8,
       "under12": 0,
-      "uppercase": 28,
-      "gradients": 12,
+      "uppercase": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3.6
     },
     "overview|375x812|he": {
       "tappableAboveFold": 13,
       "tappable": 35,
-      "textSizes": 10,
+      "textSizes": 8,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 12,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3.5
     },
     "practice|1280x800|en": {
@@ -619,8 +664,9 @@
       "tappable": 26,
       "textSizes": 10,
       "under12": 0,
-      "uppercase": 4,
-      "gradients": 2,
+      "uppercase": 1,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 1.9
     },
     "practice|1280x800|he": {
@@ -629,7 +675,8 @@
       "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 1.8
     },
     "practice|375x812|en": {
@@ -637,8 +684,9 @@
       "tappable": 26,
       "textSizes": 10,
       "under12": 0,
-      "uppercase": 4,
-      "gradients": 2,
+      "uppercase": 1,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3
     },
     "practice|375x812|he": {
@@ -647,7 +695,8 @@
       "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.9
     },
     "profile|1280x800|en": {
@@ -655,8 +704,9 @@
       "tappable": 38,
       "textSizes": 10,
       "under12": 0,
-      "uppercase": 5,
-      "gradients": 4,
+      "uppercase": 2,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.2
     },
     "profile|1280x800|he": {
@@ -665,7 +715,8 @@
       "textSizes": 10,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 4,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.2
     },
     "profile|375x812|en": {
@@ -673,8 +724,9 @@
       "tappable": 37,
       "textSizes": 9,
       "under12": 0,
-      "uppercase": 4,
-      "gradients": 4,
+      "uppercase": 1,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3.4
     },
     "profile|375x812|he": {
@@ -683,7 +735,8 @@
       "textSizes": 9,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 4,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 3.3
     },
     "safety|1280x800|en": {
@@ -692,6 +745,7 @@
       "textSizes": 7,
       "under12": 0,
       "uppercase": 1,
+      "uppercaseStray": 1,
       "gradients": 0,
       "screens": 0.9
     },
@@ -701,6 +755,7 @@
       "textSizes": 7,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 0.9
     },
@@ -710,6 +765,7 @@
       "textSizes": 6,
       "under12": 0,
       "uppercase": 1,
+      "uppercaseStray": 1,
       "gradients": 0,
       "screens": 1.1
     },
@@ -719,6 +775,7 @@
       "textSizes": 7,
       "under12": 0,
       "uppercase": 0,
+      "uppercaseStray": 0,
       "gradients": 0,
       "screens": 0.9
     },
@@ -728,7 +785,8 @@
       "textSizes": 6,
       "under12": 0,
       "uppercase": 1,
-      "gradients": 3,
+      "uppercaseStray": 0,
+      "gradients": 1,
       "screens": 1.1
     },
     "screening|1280x800|he": {
@@ -737,7 +795,8 @@
       "textSizes": 6,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 3,
+      "uppercaseStray": 0,
+      "gradients": 1,
       "screens": 1
     },
     "screening|375x812|en": {
@@ -746,7 +805,8 @@
       "textSizes": 6,
       "under12": 0,
       "uppercase": 1,
-      "gradients": 3,
+      "uppercaseStray": 0,
+      "gradients": 1,
       "screens": 1.9
     },
     "screening|375x812|he": {
@@ -755,7 +815,8 @@
       "textSizes": 6,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 3,
+      "uppercaseStray": 0,
+      "gradients": 1,
       "screens": 1.7
     },
     "weekly|1280x800|en": {
@@ -763,8 +824,9 @@
       "tappable": 20,
       "textSizes": 11,
       "under12": 0,
-      "uppercase": 26,
-      "gradients": 12,
+      "uppercase": 25,
+      "uppercaseStray": 16,
+      "gradients": 0,
       "screens": 2.5
     },
     "weekly|1280x800|he": {
@@ -773,7 +835,8 @@
       "textSizes": 11,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 12,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.4
     },
     "weekly|375x812|en": {
@@ -781,8 +844,9 @@
       "tappable": 20,
       "textSizes": 9,
       "under12": 0,
-      "uppercase": 26,
-      "gradients": 11,
+      "uppercase": 25,
+      "uppercaseStray": 16,
+      "gradients": 0,
       "screens": 2.9
     },
     "weekly|375x812|he": {
@@ -791,8 +855,36 @@
       "textSizes": 9,
       "under12": 0,
       "uppercase": 0,
-      "gradients": 11,
+      "uppercaseStray": 0,
+      "gradients": 0,
       "screens": 2.8
+    }
+  },
+  "capRulings": {
+    "overview|screens": {
+      "date": "2026-12-01",
+      "item": "B-DESIGN-09 R7",
+      "reason": "Now: a V3 hub is a consolidated place (DESIGN-05 rebaseline raisedWhy): it holds what several pre-V3 routes held, in numbered stops; its length is the design, not a regression. No safe cut exists inside this row (cutting a stop is a product decision); the ratchet still holds the measured length (2.2 at 1280, 3.6-3.7 at 375)."
+    },
+    "development|screens": {
+      "date": "2026-12-01",
+      "item": "B-DESIGN-09 R7",
+      "reason": "My child: a V3 hub is a consolidated place (DESIGN-05 rebaseline raisedWhy): it holds what several pre-V3 routes held, in numbered stops; its length is the design, not a regression. No safe cut exists inside this row (cutting a stop is a product decision); the ratchet still holds the measured length (2.6-2.8 at 1280, 3.8-4.0 at 375)."
+    },
+    "milestones|screens": {
+      "date": "2026-12-01",
+      "item": "B-DESIGN-09 R7",
+      "reason": "Milestones list: every area's milestones on one page is the list's purpose (the Map is the short view); a V3 hub is a consolidated place (DESIGN-05 rebaseline raisedWhy): it holds what several pre-V3 routes held, in numbered stops; its length is the design, not a regression. No safe cut exists inside this row (cutting a stop is a product decision); the ratchet still holds the measured length."
+    },
+    "practice|375x812|screens": {
+      "date": "2026-12-01",
+      "item": "B-DESIGN-09 R7",
+      "reason": "Together at 375: the four bands' routines stacked one column (1.9 at 1280, under the cap); a V3 hub is a consolidated place (DESIGN-05 rebaseline raisedWhy): it holds what several pre-V3 routes held, in numbered stops; its length is the design, not a regression. No safe cut exists inside this row (cutting a stop is a product decision); the ratchet still holds the measured length."
+    },
+    "practice|375x812|tappableAboveFold": {
+      "date": "2026-12-01",
+      "item": "B-DESIGN-09 R7",
+      "reason": "Together at 375 reads 12 above the fold: the guide's 2 stops, the Routines/Play/Stories pills (3), the four band tiles (4) and the first routines' own controls. Each is the screen's own index (the pills are the hub's places, the bands its contents); removing any is an IA decision outside this row, and the 1280 cells are uncapped. Held by the ratchet at 12."
     }
   }
 }

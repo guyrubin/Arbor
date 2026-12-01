@@ -221,7 +221,7 @@ for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's Routines
     expect(drawn.flatMap((b) => b.ids)).toHaveLength(10);
     expect([...html.matchAll(/data-testid="together-index-([a-z]+)"/g)].map((m) => m[1])).toEqual(["morning", "afternoon", "evening", "anytime"]);
     // The header figure: the number of routines offered, in words (never a share).
-    expect(html).toContain(`<div class="fig md"><b class="arbor-num">10</b><span>${esc(copy.routinesFigure)}<small>${esc(copy.routinesFigureSub)}</small></span></div>`);
+    expect(html).toContain(`<div class="fig text"><b class="arbor-num">10</b> <span>${esc(copy.routinesFigure)}<small>${esc(copy.routinesFigureSub)}</small></span></div>`);
     // At 07:30 the morning band is the one marked.
     at(7, 30);
     const morning = page();

@@ -26,6 +26,9 @@ export interface FamilyPlanDateLine {
   nobody: boolean;
   title: string;
   sub?: string;
+  /** The date's own day (YYYY-MM-DD) and time (HH:MM): what makes it the same thing as a visit (B-DESIGN-09 R4). */
+  date?: string;
+  time?: string;
   /** Marked New since the parent last looked. */
   isNew?: boolean;
   onOpen: () => void;
@@ -53,6 +56,8 @@ export function familyPlanLinesForNow(
       const who = d.holder ? adultLabel(d.holder, meUid, c) : NOW_V10_COPY[lang].familyPlanNobody;
       return {
         id: d.id,
+        date: d.date,
+        ...(d.time ? { time: d.time } : {}),
         weekday: weekdayShort(d.date, lang),
         day: Number(dayNum(d.date)),
         nobody: !d.holder,
@@ -62,6 +67,25 @@ export function familyPlanLinesForNow(
         onOpen,
       };
     });
+}
+
+/**
+ * B-DESIGN-09 R4 — one home per thing on Coming up. A family-plan date kept for the
+ * very visit Now already draws (the visit row, the visit lead or Right now) is the
+ * same appointment: the same local day and the same time (an untimed date that day,
+ * a form to return, is another thing and stays).
+ * The visit keeps its line (it carries Prepare); the twin date is not drawn again.
+ * Lines are also unique by id. Pure.
+ */
+export function withoutVisitTwin(lines: readonly FamilyPlanDateLine[], visitWhenIso: string | null | undefined): FamilyPlanDateLine[] {
+  const seen = new Set<string>();
+  const unique = lines.filter((line) => (seen.has(line.id) ? false : (seen.add(line.id), true)));
+  const at = visitWhenIso ? new Date(visitWhenIso) : null;
+  if (!at || !Number.isFinite(at.getTime())) return unique;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const day = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return unique.filter((line) => !(line.date === day && line.time === time));
 }
 
 export function useFamilyPlanDatesForNow(): FamilyPlanDateLine[] {

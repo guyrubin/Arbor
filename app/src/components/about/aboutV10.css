@@ -84,7 +84,7 @@
 .ds-about .mcst .mcsh .tg .ic { width: 20px; height: 20px; stroke-width: 2; }
 .ds-about .mcst .mcsh .tt { font-family: var(--font-display) !important; font-weight: 600 !important; font-size: 22px; line-height: 1.15; }
 .ds-about .mcst .mcsh .mr { margin-inline-start: auto; text-align: right; font-size: 13px; line-height: 1.3; color: var(--ink-soft); }
-.ds-about .mcst .lab { font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.ds-about .mcst .lab { font: 700 12px/1.2 var(--font-sans) !important; letter-spacing: 0; color: var(--ink-soft); }
 .ds-about .mcst .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 /* dated axis: leaves placed where their date falls */
 
