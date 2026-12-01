@@ -34,7 +34,7 @@ const result=await build({stdin:{contents:fixture,resolveDir:process.cwd(),loade
  p.onResolve({filter:/\/(AuthContext|ArborContext|LanguageContext|useChildCollection|bookAssets|LibraryBookCover|usePracticeData|useKidModeEntry|parentGate|kpiEvents|settingsBus|familyTopicEvents)$/},a=>({path:a.path.split('/').pop(),namespace:'synthetic-parent'}));
  p.onLoad({filter:/.*/,namespace:'synthetic-parent'},a=>({contents:modules[a.path],loader:'tsx',resolveDir:process.cwd()}));
  p.onLoad({filter:/parentBookLibrary\.ts$/},async a=>({contents:(await readFile(a.path,'utf8')).replace('bindings = REVIEWED_CANONICAL_BINDINGS','bindings = (window.fixture.reviewed ? window.bindings : REVIEWED_CANONICAL_BINDINGS)'),loader:'tsx'}));
- p.onLoad({filter:/sharedObject\.ts$/},async a=>({contents:(await readFile(a.path,'utf8')).replace('return store?.getItem(PROGRAM_SHARED_OBJECT_FLAG) === "1";','return window.fixture.flag;'),loader:'tsx'}));
+ p.onLoad({filter:/sharedObject\.ts$/},async a=>({contents:(await readFile(a.path,'utf8')).replace('return pilotFlagOn(store?.getItem(PROGRAM_SHARED_OBJECT_FLAG), now);','return window.fixture.flag;'),loader:'tsx'}));
 }}]});
 const js=result.outputFiles.find(f=>f.path.endsWith('.js')).text,css=result.outputFiles.find(f=>f.path.endsWith('.css'))?.text??'';
 if(process.argv.includes('--build-only')){console.log('Parent book library regression bundle built.');process.exit(0);}
