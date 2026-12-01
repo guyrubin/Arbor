@@ -253,10 +253,12 @@
 .ds-desk .ms-objs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ds .ms-objs .portrait-cards { display: contents; }
 .ds .obj .obj-when { margin: 0; display: flex; align-items: baseline; gap: 8px; color: var(--ink-soft); font-size: 13px; }
-.ds .obj .obj-when b { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 34px; line-height: 1.05; color: var(--ink); }
-.ds-phone .obj .obj-when { order: 3; }
-.ds-phone .obj .obj-when b { font-family: var(--font-sans) !important; font-size: 13px; font-weight: 600 !important; color: var(--ink-soft); }
-.ds-phone .obj .oa { order: 4; }
+/* B-DESIGN-09 R6: the family's words lead and the day follows them, at every width (at 1280 the date was the 34 px headline and the words
+   came second): the day under the words in the body face, the words at the family's-words step (DESIGN.md --t-say). */
+.ds .obj .obj-when { order: 3; }
+.ds .obj .obj-when b { font-family: var(--font-sans) !important; font-size: 13px; line-height: 1.3; font-weight: 600 !important; color: var(--ink-soft); }
+.ds-desk .obj .ol { font-size: var(--t-say); line-height: 1.18; }
+.ds .obj .oa { order: 4; }
 .ds .ms-know { min-width: 0; display: flex; }
 .ds .ms-know > * { flex: 1; }
 /* the check: its question line, and Start as the tonal button the boards draw */
