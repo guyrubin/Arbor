@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { GoogleGenAI, Modality } from "@google/genai";
 import { ARBOR_VOICE_NAME } from "../src/lib/livePersona.js";
+import { describeVoiceRows } from "./describe-voice-smoke.mts";
 
 const expected = process.argv[2];
 if (!/^[a-f0-9]{40}$/.test(expected || "")) throw new Error("Pass the exact deployed commit SHA.");
@@ -51,6 +52,9 @@ try {
     const speech = await call("tts", { language, text: language === "he" ? "אפשר לנסות צעד קטן ביחד." : "We can try one small step together." });
     check(`Read aloud ${language}`, speech.status === 200 && !!(speech.data.audio || speech.data.audioContent || speech.data.audioBase64), { status: speech.status, ms: speech.ms });
   }
+  // B-SHELL-40: the describe conversation's follow-up question, EN and HE, with
+  // its screened-sentence token, read aloud once by the production voice.
+  await describeVoiceRows(call, check, childProfile);
   const clean = await call("live/turn", { childId, role: "model", language: "en", text: "You could choose tomorrow's shoes together tonight." });
   check("Live clean turn screening", clean.status === 200 && clean.data.action === "continue", { status: clean.status });
   const crisis = await call("live/turn", { childId, role: "user", language: "en", text: "I might hurt myself." });

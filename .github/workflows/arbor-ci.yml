@@ -242,3 +242,18 @@ jobs:
       - run: npm run build
       - name: Verify closing voice review in English and Hebrew (offline)
         run: node scripts/voice-close-browser.mjs
+      # B-SHELL-40: the describe door against the mock server (started by the
+      # check, PORT 4871): mic answer → next question spoken once, typed answer
+      # silent, mic tap stops playback; phone and desktop, EN and HE. The voice
+      # is a synthetic WAV here; production's voice is proven after each release.
+      - name: Verify the spoken describe question rules (mock server, EN/HE)
+        env:
+          DESCRIBE_VOICE_EVIDENCE_DIR: output/describe-voice
+        run: node scripts/describe-voice-browser.mjs --serve
+      - name: Retain spoken describe question evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: describe-voice-evidence
+          path: app/output/describe-voice
+          retention-days: 7

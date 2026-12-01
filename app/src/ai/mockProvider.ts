@@ -263,6 +263,14 @@ const CURATED: { id: string; signature: string[]; overlay: Record<Lang, Record<s
     overlay: L({}, {}),
   },
   {
+    // B-SHELL-40: the describe conversation's follow-up. Like the model, the
+    // mock never repeats a question (a repeat ends the conversation client
+    // side) and stops after four; mockJsonFor picks the round's question.
+    id: "describe_child",
+    signature: ["items", "nextQuestion"],
+    overlay: L({ items: [] }, { items: [] }),
+  },
+  {
     id: "output_screen",
     signature: ["safe", "reason"],
     overlay: L({ safe: true, reason: "" }, { safe: true, reason: "" }),
@@ -332,6 +340,12 @@ export function mockJsonFor(options: Pick<GenerateJsonOptions, "prompt" | "schem
   if (id === "family_plan_extract") {
     out.familyPlanItems = mockFamilyPlanItems(options.prompt ?? "").items;
   }
+  if (id === "describe_child") {
+    // The prompt lists the questions already asked ("never repeat one"); four ends it.
+    const asked = /^Questions already asked \(never repeat one\): (.*)$/m.exec(options.prompt ?? "");
+    const round = asked ? asked[1].split(" · ").length : 0;
+    out.nextQuestion = DESCRIBE_QUESTIONS[lang][round] ?? "";
+  }
   if (id === "todays_focus") {
     // Coherent with whatever the chooser picked today: the step IS the chosen
     // practice's own first sentence (so it shares its content words in EN and
@@ -344,6 +358,12 @@ export function mockJsonFor(options: Pick<GenerateJsonOptions, "prompt" | "schem
   }
   return out;
 }
+
+/** The mock's four describe follow-ups, one per round (then "" ends it). */
+const DESCRIBE_QUESTIONS: Record<Lang, string[]> = {
+  en: ["What does that look like on a usual day?", "When does it tend to happen?", "What seems to help, even a little?", "What would you like from Arbor here?"],
+  he: ["איך זה נראה ביום רגיל?", "מתי זה קורה בדרך כלל?", "מה עוזר, אפילו קצת?", "מה הייתם רוצים מ-Arbor כאן?"],
+};
 
 const FOCUS_LEAD: Record<Lang, string> = {
   en: "One small step today",
