@@ -114,7 +114,7 @@ describe("routeDecisionFor over a list, weighted by entitlement", () => {
     try {
       const provider = new VertexModelProvider(createTestConfig({ vertexModelChat: "claude-sonnet-5@anthropic" }));
       expect(provider.routeDecision("coach_high_stakes").model).toBe("claude-opus-5-5@anthropic");
-      await provider.generateJson({ route: "coach_high_stakes", prompt: "x" } as never).catch(() => undefined);
+      await provider.generateJson({ route: "coach_high_stakes", prompt: "x", eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] } } as never).catch(() => undefined);
       expect(urls[0]).toContain("/publishers/anthropic/models/claude-opus-5-5:rawPredict");
     } finally {
       globalThis.fetch = realFetch;

@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { createTestConfig } from "../testConfig";
-import { candidatesFor } from "./capabilities/candidates";
+import { candidatesFor, imageCandidateFor } from "./capabilities/candidates";
 import { routePolicyFor, selectProvider, type ProviderCandidate, type RoutePolicy } from "./capabilities/policy";
 import { AiProviderError, type AiAudience, type AiCapability, type AiDataClass, type CapabilityRequest } from "./capabilities/contracts";
 import type { ModelRoute } from "./modelRouter";
@@ -37,7 +37,7 @@ const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8");
 
 /** Exact, shrink-only: rows whose true request the current decision does not
  *  evaluate. A new gap fails; a closed gap fails until this number drops. */
-const GAP_ROWS_BASELINE = 14;
+const GAP_ROWS_BASELINE = 4;
 /** Exact, both ways: the rows that carry a parent's or child's words or voice
  *  (Text in) and run no crisis screen (Crisis screen starts with "no"). */
 const CRISIS_SCREEN_GAPS = ["api POST /score-utterance", "server/childAsr.ts", "server/planNarration.ts"];
@@ -158,13 +158,14 @@ const PROBE: ProviderCandidate = {
 function decisionInputs(row: Row): { candidates: ProviderCandidate[]; policy: RoutePolicy } | null {
   switch (row.Decision) {
     case "routeDecisionFor": return { candidates: candidatesFor(PROD, row["Model route"] as ModelRoute, {}), policy: routePolicyFor(PROD) };
+    case "imageCandidate": return { candidates: [imageCandidateFor(PROD, PROD.vertexImageRegions[0] ?? "europe-west4")], policy: routePolicyFor(PROD) };
     case "synthesizeSpeech": return { candidates: [ttsCandidateFor(PROD)], policy: routePolicyFor(PROD) };
     case "own selectProvider": return { candidates: [bookTtsCandidate("https://eu-texttospeech.googleapis.com")], policy: routePolicyFor(PROD) };
     case "liveDecision": {
       const live = { ...PROD, liveEnabled: true, geminiApiKey: "synthetic-key", liveModel: PINNED.auxiliary[0], liveGlobalExceptionUntil: "2027-03-31" };
       return { candidates: liveCandidatesFor(live), policy: realtimePolicyFor(live, AUDIT_MS) };
     }
-    default: return null; // imageRegions, registry adapter: no selectProvider step
+    default: return null; // registry adapter: no selectProvider step
   }
 }
 
@@ -190,6 +191,15 @@ function trueRequestResult(row: Row): string {
 
 const OUTPUT_SCREENS = /\b(screenModelOutput|screenStructuredModelOutput|screenModelOutputLexical|screenAndSynthesizeSpeech|sendScreenedJson|createScreenedProseRelay)\(/;
 const KILL_SWITCH_SOURCES = ["config/env.ts", "server/imageQuota.ts", "safety/outputScreen.ts"].map(read).join("\n");
+
+/** Where a row's real request is written. ASR routes call scoreGemini; plan plates declare it in the painter. */
+function eligibilitySource(row: Row): string {
+  if (row.Key === "api POST /score-utterance" || row.Key === "api narrationCheck" || row.Key === "server/childAsr.ts") return read("server/childAsr.ts");
+  if (row.Key === "api use createPlanPlatesRouter") return read("server/planPlates.ts");
+  const handler = HANDLERS.get(row.Key);
+  if (handler) return handler.text;
+  return moduleSource(row.Key);
+}
 
 /** A module row's source: the file named by its key (non-route rows only). */
 function moduleSource(key: string): string {
@@ -265,14 +275,32 @@ describe("B-AIOPS-08 — AI caller inventory matches the source and the policy",
     expect(inventoryErrors(DOC, HANDLERS, OTHERS)).toEqual([]);
   });
 
-  it("the text-route gaps exist because routeDecisionFor evaluates one fixed request", () => {
-    // When this changes (each caller passes its true request), the rejects
-    // rows above must be re-decided and the table updated in the same change.
+  it("an omitted eligibility still decides the historical parent request", () => {
+    // routeDecisionFor(config, route) and routeDecisionFor(config, route, "free"|"paid")
+    // stay on this request so entitlement weights keep their comparison. A real
+    // provider call that omits eligibility is policy_denied (childEligibility.test.ts).
     const router = read("ai/modelRouter.ts");
     const fixed = router.slice(router.indexOf("export const routeDecisionFor"), router.indexOf("export const toAnthropicVertexModelId"));
     expect(fixed).toMatch(/audience: "parent"/);
     expect(fixed).toMatch(/dataClasses: \["child_profile"\]/);
     expect(fixed).toMatch(/locale: "en"/);
+  });
+
+  it("every text, vision and image caller passes the row's request", () => {
+    const rows = inventory(DOC).filter((row) => row.Decision === "routeDecisionFor" || row.Decision === "imageCandidate");
+    expect(rows.length).toBeGreaterThan(10);
+    for (const row of rows) {
+      const classes = list(row["Data classes"]).map((c) => `"${c}"`).join(", ");
+      const source = eligibilitySource(row);
+      expect(source, row.Key).toContain(`capability: "${row.Capability}"`);
+      expect(source, row.Key).toContain(`audience: "${row.Audience}"`);
+      expect(source, row.Key).toContain(`dataClasses: [${classes}]`);
+    }
+    const asr = read("server/childAsr.ts");
+    const whisper = asr.slice(asr.indexOf("async function scoreWhisper"), asr.indexOf("async function scoreSoapbox"));
+    const soapbox = asr.slice(asr.indexOf("async function scoreSoapbox"), asr.indexOf("async function scoreGemini"));
+    expect(whisper).not.toContain("selectProvider");
+    expect(soapbox).not.toContain("selectProvider");
   });
 
   it("read-aloud declares account and child_profile; a candidate that omits the child class is denied", () => {
@@ -355,10 +383,10 @@ describe("B-AIOPS-08 — negative controls", () => {
   });
 
   it("a gap written down as eligible fails", () => {
-    const lied = DOC.replace("| imageRegions | no shared decision |", "| imageRegions | eligible |")
-      .replace("| routeDecisionFor | rejects: audience |", "| routeDecisionFor | eligible |");
+    const lied = DOC.replace("| registry adapter | no shared decision |", "| registry adapter | eligible |")
+      .replace("| routeDecisionFor | rejects: capability, data_class |", "| routeDecisionFor | eligible |");
     const errors = inventoryErrors(lied, HANDLERS, OTHERS);
-    expect(errors.some((e) => e.endsWith(`reads "eligible", the policy decides "rejects: audience"`))).toBe(true);
+    expect(errors.some((e) => e.endsWith(`reads "eligible", the policy decides "rejects: capability, data_class"`))).toBe(true);
     expect(errors.some((e) => e.endsWith(`reads "eligible", the policy decides "no shared decision"`))).toBe(true);
   });
 
@@ -371,7 +399,13 @@ describe("B-AIOPS-08 — negative controls", () => {
   });
 
   it("a closed gap fails until the baseline is lowered (the lock is exact)", () => {
-    const closed = DOC.replace(/(\| api POST \/generate-adventure \| structured_text \| )child( \|[^\n]*\| routeDecisionFor \| )rejects: audience( \|)/, "$1parent$2eligible$3");
+    const closed = DOC.replace(
+      "| server/childAsr.ts | speech_recognition | child | child_voice |",
+      "| server/childAsr.ts | structured_text | parent | child_profile |",
+    ).replace(
+      /(\| server\/childAsr\.ts \|[^\n]*\| routeDecisionFor \| )rejects: capability, data_class( \|)/,
+      "$1eligible$2",
+    );
     expect(closed).not.toBe(DOC);
     expect(inventoryErrors(closed, HANDLERS, OTHERS)).toContain(`${GAP_ROWS_BASELINE - 1} gap rows: a gap closed, lower GAP_ROWS_BASELINE to ${GAP_ROWS_BASELINE - 1} (shrink-only lock)`);
   });

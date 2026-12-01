@@ -1204,6 +1204,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // provider that ignores the signal cannot outlive the budget.
       for await (const chunk of abortableIterate(modelProvider.generateJsonStream({
         route: "coach_high_stakes",
+        eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["account", "child_profile", "child_image"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         ...(attachments.length ? { images: attachments.map(a => ({ mimeType: a.mimeType, data: a.dataUrl.split(",")[1] })) } : {}),
         schema: seededFollowUp ? seededFollowUpCoachResponseSchema : seededEscalation ? seededCoachResponseSchema : attachments.length ? fileTurnCoachResponseSchema : coachResponseSchema,
@@ -1592,6 +1593,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // what makes a council answer genuinely cancellable, not just hidden.
       for await (const chunk of abortableIterate(modelProvider.generateJsonStream({
         route: "coach_high_stakes",
+        eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["account", "child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         schema: coachResponseSchema,
         temperature: 0.4,
@@ -1816,7 +1818,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // /api/tts can skip ONLY the model re-screen for text that /voice
       // already screened (its lexical floor still runs unconditionally).
       const ttsLang = language === "he" ? "he" : "en";
-      const streamRequest = { route: "analysis_structured" as const, prompt: privacy.redact(prompt) + (companionContext.profile?.name ? REDACTION_DIRECTIVE : ""), temperature: 0.6, budget: budget.budget, promptVersion: PROMPT_VERSIONS.voice_reply.version };
+      const streamRequest = { route: "analysis_structured" as const, eligibility: { capability: "text_stream" as const, audience: "parent" as const, dataClasses: ["account", "child_profile"] as const }, prompt: privacy.redact(prompt) + (companionContext.profile?.name ? REDACTION_DIRECTIVE : ""), temperature: 0.6, budget: budget.budget, promptVersion: PROMPT_VERSIONS.voice_reply.version };
 
       // Flagged-output SSE tail, shared by both delivery paths — payloads are
       // byte-identical to the pre-cadence SAFE-V1 behavior.
@@ -2347,6 +2349,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       const privacy = createRedaction(childProfile?.name);
       const draft = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["account", "child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.2,
         budget: budget.budget,
@@ -2437,6 +2440,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       const privacy = createRedaction(typeof childName === "string" ? childName : undefined);
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.1,
         budget: budget.budget,
@@ -2524,6 +2528,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       const privacy = createRedaction(childProfile?.name);
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.1,
         budget: budget.budget,
@@ -2617,7 +2622,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
     const budget = createRouteBudget(res, "analysis");
     try {
       const raw = await raceWithAbort(modelProvider.generateJson({
-        route: "analysis_structured", prompt, temperature: 0.1, budget: budget.budget,
+        route: "analysis_structured", eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["account", "child_profile"] }, prompt, temperature: 0.1, budget: budget.budget,
         promptVersion: "harbor-conversation-proposals-v1",
         schema: { type: Type.OBJECT, required: ["proposals"], properties: { proposals: { type: Type.ARRAY, items: {
           type: Type.OBJECT, required: ["target", "summary", "sourceExcerpt", "confidence"], properties: {
@@ -2772,6 +2777,7 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
       const privacy = createRedaction(childProfile?.name);
       const draft = (await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.5,
         budget: budget.budget,
@@ -2982,6 +2988,7 @@ Return only JSON matching the schema.`;
       const privacy = createRedaction(childProfile?.name);
       const draft = (await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.5,
         budget: budget.budget,
@@ -3065,7 +3072,7 @@ Return only JSON matching the schema.`;
       catch { res.status(400).json({ error: "Use a PNG, JPEG, WebP or PDF up to 4 MB." }); return; }
       try {
         const result = await modelProvider.generateJson({
-          route: "analysis_structured", prompt: PROGRAM_IMPORT_PROMPT,
+          route: "analysis_structured", eligibility: { capability: "vision_understanding", audience: "parent", dataClasses: ["child_image"] }, prompt: PROGRAM_IMPORT_PROMPT,
           promptVersion: PROGRAM_IMPORT_VERSION, temperature: 0,
           images: [document],
           schema: { type: Type.OBJECT, required: ["sourceText", "recommendations", "unreadable", "offTopic"], properties: {
@@ -3159,6 +3166,7 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
       const privacy = createRedaction(childProfile?.name);
       const result = await modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "vision_understanding", audience: "parent", dataClasses: ["child_image"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.3,
         schema,
@@ -3369,7 +3377,8 @@ Framing: head-and-shoulders portrait, centered, simple soft background, warm and
       const image = await raceWithAbort(modelProvider.generateImage({
         prompt,
         images: referenceImage ? [referenceImage] : undefined,
-        budget: budget.budget
+        budget: budget.budget,
+        eligibility: { capability: "image_generation", audience: "child", dataClasses: ["child_image"] },
       }), budget.signal);
       budget.settle();
       // The reference photo (referenceImage) is intentionally discarded here — it is
@@ -3413,7 +3422,7 @@ Framing: head-and-shoulders portrait, centered, simple soft background, warm and
     generate: async (_req, res, input) => {
       const budget = createRouteBudget(res, "image");
       try {
-        return await raceWithAbort(modelProvider.generateImage({ prompt: input.prompt, images: input.images, budget: budget.budget }), budget.signal);
+        return await raceWithAbort(modelProvider.generateImage({ prompt: input.prompt, images: input.images, budget: budget.budget, eligibility: { capability: "image_generation", audience: "child", dataClasses: ["child_profile", "child_image"] } }), budget.signal);
       } finally {
         budget.settle();
       }
@@ -3486,7 +3495,8 @@ Friendly lighting and a readable composition. Gentle, non-scary, non-violent and
       const image = await raceWithAbort(modelProvider.generateImage({
         prompt,
         images: referenceImage ? [referenceImage] : undefined,
-        budget: budget.budget
+        budget: budget.budget,
+        eligibility: { capability: "image_generation", audience: "child", dataClasses: ["child_profile"] },
       }), budget.signal);
       budget.settle();
       res.json({ dataUrl: `data:${image.mimeType};base64,${image.data}` });
@@ -3590,7 +3600,8 @@ Wholesome and age-appropriate for young children: confident, joyful and exciting
       const image = await raceWithAbort(modelProvider.generateImage({
         prompt,
         images: referenceImage ? [referenceImage] : undefined,
-        budget: budget.budget
+        budget: budget.budget,
+        eligibility: { capability: "image_generation", audience: "child", dataClasses: ["child_profile"] },
       }), budget.signal);
       budget.settle();
       res.json({ dataUrl: `data:${image.mimeType};base64,${image.data}` });
@@ -3725,6 +3736,7 @@ RULES:
       const privacy = createRedaction(name);
       const raw = privacy.restoreDeep(await raceWithAbort(modelProvider.generateJson({
         route: "creative_low_risk",
+        eligibility: { capability: "structured_text", audience: "child", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.8,
         schema,
@@ -3782,6 +3794,7 @@ RULES:
       const privacy = createRedaction(childProfile?.name);
       const response = await modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         promptVersion: PROMPT_VERSIONS.generate_plan.version,
         schema: {
@@ -3913,6 +3926,7 @@ ${languageDirective}`;
       const privacy = createRedaction(childName);
       const render = privacy.restoreDeep(await raceWithAbort(modelProvider.generateJson({
         route: "creative_low_risk",
+        eligibility: { capability: "structured_text", audience: "child", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.7,
         budget: budget.budget,
@@ -4065,6 +4079,7 @@ ${languageDirective}`;
       // Redact child PII, call model, restore PII in output.
       const result = privacy.restoreDeep(await raceWithAbort(modelProvider.generateJson({
         route: "creative_low_risk",
+        eligibility: { capability: "structured_text", audience: "child", dataClasses: ["child_profile"] },
         prompt: privacy.redact(fullPrompt) + REDACTION_DIRECTIVE,
         budget: budget.budget,
         schema: {
@@ -4141,6 +4156,7 @@ ${languageDirective}`;
       const privacy = createRedaction(childProfile?.name);
       const analysis = privacy.restoreDeep(await modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["account", "child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         promptVersion: PROMPT_VERSIONS.analyze_behavior.version,
         // B-AI-02: no `intensityTrend` — a trend on child data with 0 render sites.
@@ -4271,6 +4287,7 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
       const privacy = createRedaction(childProfile?.name);
       const brief = privacy.restoreDeep(await modelProvider.generateJson({
         route: "handoff_structured",
+        eligibility: { capability: "structured_text", audience: "professional", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         schema: {
           type: Type.OBJECT,
@@ -4604,6 +4621,7 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
       });
       const narrative = privacy.restoreDeep(await modelProvider.generateJson({
         route: "analysis_structured",
+        eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
         prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.5,
         promptVersion: PROMPT_VERSIONS.weekly_digest.version,

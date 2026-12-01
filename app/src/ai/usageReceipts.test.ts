@@ -127,7 +127,7 @@ describe("B-AIOPS-01 — a stream that stops early still leaves one receipt", ()
     it(`Vertex ${method}: the consumer stops after the first chunk → one receipt, endedEarly, tokens seen so far`, async () => {
       const spy = vi.spyOn(logger, "info").mockImplementation(() => {});
       const provider = new VertexGeminiProvider(createTestConfig(), vertexStreamFactory(ITEMS, FINAL));
-      for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic", promptVersion: "1.10.6" } as any)) break;
+      for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic", promptVersion: "1.10.6" } as any)) break;
       const lines = usageLines(spy);
       expect(lines).toHaveLength(1);
       expect(lines[0]).toMatchObject({ endedEarly: true, promptTokens: 700, outputTokens: 4, promptVersion: "1.10.6" });
@@ -137,7 +137,7 @@ describe("B-AIOPS-01 — a stream that stops early still leaves one receipt", ()
       const spy = vi.spyOn(logger, "info").mockImplementation(() => {});
       const provider = new VertexGeminiProvider(createTestConfig(), vertexStreamFactory(ITEMS.map(({ text }) => ({ text })), FINAL));
       const out: string[] = [];
-      for await (const t of provider[method]({ route: "analysis_structured", prompt: "synthetic" } as any)) out.push(t);
+      for await (const t of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" } as any)) out.push(t);
       expect(out).toHaveLength(3);
       const lines = usageLines(spy);
       expect(lines).toHaveLength(1);
@@ -151,7 +151,7 @@ describe("B-AIOPS-01 — a stream that stops early still leaves one receipt", ()
     const controller = new AbortController();
     const provider = new VertexGeminiProvider(createTestConfig(), vertexStreamFactory(ITEMS, FINAL));
     const run = async () => {
-      for await (const _ of provider.streamText({ route: "analysis_structured", prompt: "synthetic", budget: { signal: controller.signal, deadlineAt: Date.now() + 60_000, totalMs: 60_000 } } as any)) controller.abort();
+      for await (const _ of provider.streamText({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic", budget: { signal: controller.signal, deadlineAt: Date.now() + 60_000, totalMs: 60_000 } } as any)) controller.abort();
     };
     await expect(run()).rejects.toThrow();
     const lines = usageLines(spy);
@@ -183,7 +183,7 @@ describe("B-AIOPS-01 — a stream that stops early still leaves one receipt", ()
     });
     globalThis.fetch = (async () => ({ ok: true, body })) as unknown as typeof fetch;
     const provider = new ClaudeVertexProvider(createTestConfig());
-    for await (const _ of provider.generateJsonStream({ route: "coach_high_stakes", prompt: "synthetic", schema: { type: Type.OBJECT, properties: { text: { type: Type.STRING } } } })) break;
+    for await (const _ of provider.generateJsonStream({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "coach_high_stakes", prompt: "synthetic", schema: { type: Type.OBJECT, properties: { text: { type: Type.STRING } } } })) break;
     const lines = usageLines(spy);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ endedEarly: true, provider: "vertex_claude", promptTokens: 321 });
@@ -207,7 +207,7 @@ describe("B-AIOPS-01 — a stream that stops early still leaves one receipt", ()
     });
     globalThis.fetch = (async () => ({ ok: true, body })) as unknown as typeof fetch;
     const provider = new ClaudeVertexProvider(createTestConfig());
-    const iterator = provider.generateJsonStream({ route: "coach_high_stakes", prompt: "synthetic" })[Symbol.asyncIterator]();
+    const iterator = provider.generateJsonStream({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "coach_high_stakes", prompt: "synthetic" })[Symbol.asyncIterator]();
     await iterator.next();
     void iterator.return?.(undefined); // the consumer stops; the cancel hangs
     await new Promise((resolve) => setTimeout(resolve, 20));

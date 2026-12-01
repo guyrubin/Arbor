@@ -357,6 +357,22 @@ Re-run / update this DPIA when any of the following occur:
 
 ---
 
+## 13.1 Controller approval — child-audience processing on the existing EU Vertex Gemini processor (24 Nov 2026)
+
+Guy Rubin, controller, approved this on 24 Nov 2026. It is a declaration of processing the production service already performs. It does not add a vendor, flip a model, or change what families see, other than that a call outside this declaration now fails closed.
+
+**Processor.** The existing EU Vertex Gemini processor already deployed: no training on customer content, retention 0, EU regions already pinned in `cloudbuild.prod.yaml` (`VERTEX_LOCATION=europe-west3`, image regions `europe-west4`, `europe-west1`, `europe-west3`).
+
+**Approved scope.**
+
+- Child-audience text: audience `child` with data class `child_profile` (adventures, hero journeys, bedtime stories).
+- Child images: data class `child_image`, including a photo on `POST /chat` and `POST /vision`.
+- Image generation: capability `image_generation` on the same processor (the image model, not the text model).
+
+**Not approved, and not declared.** Whisper and Soapbox stay off (`CHILD_ASR_PROVIDER=none`) and undeclared. `child_voice` and `speech_recognition` are not on the Vertex Gemini candidate, so a Gemini ASR call is `policy_denied` before audio leaves. Claude on Vertex and the AI Studio developer key do not receive this audience, this data class, or image generation. Locale is not an eligibility input (still open).
+
+The June 2026 draft above is not re-signed by this note, and its model ids are not re-audited here. The operational record of which caller passes which request is `docs/architecture/ai-caller-inventory.md`.
+
 ## 14. References (grounding)
 
 - Build-ready spec: `docs/architecture/migration-2026-06-17/spec-G-compliance.md` (CMP-1…CMP-7)

@@ -215,7 +215,7 @@ describe("production provider identity", () => {
     const vertex = vi.spyOn(VertexGeminiProvider.prototype, "generateImage").mockResolvedValue(image);
     const developer = vi.spyOn(GeminiDevProvider.prototype, "generateImage").mockRejectedValue(new Error("quota exhausted"));
     try {
-      const options = { prompt: "A synthetic fox illustration" };
+      const options = { prompt: "A synthetic fox illustration", eligibility: { capability: "image_generation" as const, audience: "child" as const, dataClasses: ["child_profile"] as const } };
       await expect(new VertexModelProvider(createTestConfig()).generateImage(options)).resolves.toEqual(image);
       expect(vertex).toHaveBeenCalledWith(options);
       expect(developer).not.toHaveBeenCalled();

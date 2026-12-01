@@ -113,6 +113,7 @@ Listen to the attached audio and judge whether the child said the target:
 Reply with ONLY compact JSON: {"result":"got"|"almost"|"missed","heard":"<best transcription of what was said, or empty string>"}`;
   const raw = (await modelProvider.generateJson({
     route: "analysis_structured",
+    eligibility: { capability: "speech_recognition", audience: "child", dataClasses: ["child_voice"] },
     prompt,
     temperature: 0,
     images: [{ data: input.audio.data, mimeType: input.audio.mimeType }],

@@ -5,8 +5,8 @@ import { ClaudeVertexProvider } from "./claudeVertexProvider.js";
 import { abortableIterate, isAbortError, isTransientModelError, newRetryAccounting, raceWithAbort, usageFromError, withModelRetry, type ModelCallBudget } from "./modelRetry.js";
 import { recordChargedFailures, recordUsage, startCallTimer, type UsageMeta } from "./usage.js";
 import { providerRegion, routePolicyFor, selectProvider, type ProviderCandidate } from "./capabilities/policy.js";
-import { AiProviderError, type AiEntitlement, type CapabilityRequest } from "./capabilities/contracts.js";
-import { buildCandidate, candidatesFor, defaultCandidateFor } from "./capabilities/candidates.js";
+import { AiProviderError, type AiAudience, type AiCapability, type AiDataClass, type AiEntitlement, type CapabilityRequest } from "./capabilities/contracts.js";
+import { buildCandidate, candidatesFor, defaultCandidateFor, imageCandidateFor } from "./capabilities/candidates.js";
 import { MockModelProvider } from "./mockProvider.js";
 import { vertexApiEndpoint } from "./vertexEndpoint.js";
 
@@ -21,6 +21,18 @@ export type ModelRoute =
 /** An inline image part (base64 data without the `data:` prefix). VIS-1. */
 export type ImagePart = { data: string; mimeType: string };
 
+/** The request a caller really makes. Real providers refuse a call that omits
+ *  it (policy_denied) before any network hop. `routeDecisionFor(config, route)`
+ *  and `routeDecisionFor(config, route, "free"|"paid")` keep the historical
+ *  parent / child_profile request so routing weights stay comparable. */
+export type CallEligibility = {
+  capability: AiCapability;
+  audience: AiAudience;
+  dataClasses: readonly AiDataClass[];
+  locale?: "en" | "he";
+  entitlement?: AiEntitlement;
+};
+
 export type GenerateJsonOptions = {
   route: ModelRoute;
   prompt: string;
@@ -33,6 +45,8 @@ export type GenerateJsonOptions = {
   /** EVAL-6: PROMPT_VERSIONS version of the prompt behind this call — stamped
    *  into the ai.usage telemetry event so eval results tie to the prompt. */
   promptVersion?: string;
+  /** Audience, data classes and capability this call actually carries. */
+  eligibility?: CallEligibility;
 };
 
 /** Options for image GENERATION (Gemini 2.5 Flash Image). No JSON schema; optional
@@ -42,6 +56,8 @@ export type GenerateImageOptions = {
   images?: ImagePart[];
   /** AIR-9: route deadline budget — aborts/frees the upstream call. */
   budget?: ModelCallBudget;
+  /** Audience, data classes and capability this image call actually carries. */
+  eligibility?: CallEligibility;
 };
 
 /**
@@ -147,6 +163,8 @@ export type StreamTextOptions = {
   budget?: ModelCallBudget;
   /** EVAL-6: prompt version stamped into the ai.usage event (see prompts.ts). */
   promptVersion?: string;
+  /** Audience, data classes and capability this call actually carries. */
+  eligibility?: CallEligibility;
 };
 
 export type ModelProvider = {
@@ -175,14 +193,38 @@ export const structuredTextCandidateFor = (config: ArborConfig, route: ModelRout
 
 /** Policy-enforced model id for a route (throws policy_denied when the
  *  configured provider violates the route policy — fail closed). */
-export const modelForRoute = (config: ArborConfig, route: ModelRoute) =>
-  routeDecisionFor(config, route).model;
+export const modelForRoute = (config: ArborConfig, route: ModelRoute, eligibility?: CallEligibility) =>
+  routeDecisionFor(config, route, eligibility).model;
 
 const isClaudeVertexModel = (model: string) => /^claude-/i.test(model);
+const isEntitlement = (value: unknown): value is AiEntitlement => value === "free" || value === "paid";
 
-export const modelForGeminiRequest = (config: ArborConfig, route: ModelRoute, images?: ImagePart[]) => {
-  const routeModel = modelForRoute(config, route);
-  if (!images?.length || !isClaudeVertexModel(routeModel)) return routeModel;
+/** A real provider call with no audience, data class or capability fails
+ *  closed before any SDK or fetch. The fixtures provider does not egress, so
+ *  it does not run this. */
+const requireEligibility = (options: { eligibility?: CallEligibility }): CallEligibility => {
+  const eligibility = options.eligibility;
+  if (!eligibility?.capability || !eligibility.audience || !eligibility.dataClasses?.length) {
+    throw new AiProviderError("policy_denied", "A model call needs its audience, data classes and capability", false);
+  }
+  return eligibility;
+};
+
+const requestFor = (route: ModelRoute, eligibility: CallEligibility): CapabilityRequest => ({
+  capability: eligibility.capability,
+  route,
+  audience: eligibility.audience,
+  locale: eligibility.locale ?? "en",
+  dataClasses: eligibility.dataClasses,
+  risk: route === "coach_high_stakes" ? "high" : "moderate",
+  ...(eligibility.entitlement ? { entitlement: eligibility.entitlement } : {}),
+});
+
+export const modelForGeminiRequest = (config: ArborConfig, route: ModelRoute, images?: ImagePart[], eligibility?: CallEligibility) => {
+  const configured = modelForRoute(config, route);
+  if (!images?.length || !isClaudeVertexModel(configured)) {
+    return eligibility ? modelForRoute(config, route, eligibility) : configured;
+  }
 
   const multimodalModel = [
     config.vertexModelAnalysis,
@@ -194,43 +236,68 @@ export const modelForGeminiRequest = (config: ArborConfig, route: ModelRoute, im
   if (!multimodalModel) {
     throw new Error("No Gemini model is configured for multimodal image requests.");
   }
-  // B-AIOPS-08 gap 5: the swap is a new provider choice. It runs the same
-  // fixed request as routeDecisionFor (gap 1 still owns the true image
-  // request) and fails closed. Production chat is Gemini, so this does not
-  // run until a Claude route carries an image.
+  // B-AIOPS-08 gap 5: an image on a Claude route is a new provider choice.
+  // The swap uses the caller's real request when one is passed, and the
+  // historical parent / child_profile request otherwise. A non-EU Gemini
+  // location, or a request the Gemini candidate does not admit, is
+  // policy_denied before the swap. Production chat is Gemini, so this does
+  // not run until a Claude route carries an image.
   if (config.modelProvider !== "vertex") {
     throw new AiProviderError("policy_denied", "Multimodal fallback is only eligible on the Vertex Gemini provider", false);
   }
+  const request: CapabilityRequest = eligibility
+    ? requestFor(route, eligibility)
+    : {
+        capability: "structured_text",
+        route,
+        audience: "parent",
+        locale: "en",
+        dataClasses: ["child_profile"],
+        risk: route === "coach_high_stakes" ? "high" : "moderate",
+      };
   const decision = selectProvider(
-    {
-      capability: "structured_text",
-      route,
-      audience: "parent",
-      locale: "en",
-      dataClasses: ["child_profile"],
-      risk: route === "coach_high_stakes" ? "high" : "moderate",
-    },
-    routePolicyFor(config),
+    request,
+    routePolicyFor(config, request),
     [buildCandidate(config, "vertex_gemini", multimodalModel)],
   );
   return decision.selected.ref.model;
 };
 
-/** B-PROV-07: policy-enforced decision over the route's candidate list;
- *  `entitlement` weights the choice between eligible candidates (free → cost,
- *  paid → quality); absent → today's unweighted policy. */
-export const routeDecisionFor = (config: ArborConfig, route: ModelRoute, entitlement?: AiEntitlement): RouteDecision => {
-  const request: CapabilityRequest<"structured_text"> = {
-    capability: "structured_text",
-    route,
-    audience: "parent",
-    locale: "en",
-    dataClasses: ["child_profile"],
-    risk: route === "coach_high_stakes" ? "high" : "moderate",
-    ...(entitlement ? { entitlement } : {})
-  };
+/** B-PROV-07: policy-enforced decision over the route's candidate list.
+ *  The third argument is either an entitlement (`"free"` | `"paid"`, which
+ *  only weights eligible candidates) or the caller's real eligibility.
+ *  Omitted, the decision stays the historical parent / child_profile request. */
+export const routeDecisionFor = (config: ArborConfig, route: ModelRoute, eligibilityOrEntitlement?: AiEntitlement | CallEligibility): RouteDecision => {
+  const passed = eligibilityOrEntitlement && !isEntitlement(eligibilityOrEntitlement) ? eligibilityOrEntitlement : undefined;
+  const entitlement = isEntitlement(eligibilityOrEntitlement) ? eligibilityOrEntitlement : passed?.entitlement;
+  const request: CapabilityRequest = passed
+    ? requestFor(route, { ...passed, ...(entitlement ? { entitlement } : {}) })
+    : {
+        capability: "structured_text",
+        route,
+        audience: "parent",
+        locale: "en",
+        dataClasses: ["child_profile"],
+        risk: route === "coach_high_stakes" ? "high" : "moderate",
+        ...(entitlement ? { entitlement } : {}),
+      };
   const decision = selectProvider(request, routePolicyFor(config, request), candidatesFor(config, route));
   return { route, provider: decision.selected.ref.provider as ProviderId, model: decision.selected.ref.model };
+};
+
+const imageRequestFor = (eligibility: CallEligibility): CapabilityRequest<"image_generation"> => {
+  if (eligibility.capability !== "image_generation") {
+    throw new AiProviderError("policy_denied", "Image generation requires the image_generation capability", false);
+  }
+  return {
+    capability: "image_generation",
+    route: "creative_low_risk",
+    audience: eligibility.audience,
+    locale: eligibility.locale ?? "en",
+    dataClasses: eligibility.dataClasses,
+    risk: "low",
+    ...(eligibility.entitlement ? { entitlement: eligibility.entitlement } : {}),
+  };
 };
 
 export const toAnthropicVertexModelId = (model: string) => {
@@ -259,8 +326,9 @@ export class GeminiDevProvider implements ModelProvider {
   }
 
   async generateJson(options: GenerateJsonOptions) {
+    const eligibility = requireEligibility(options);
     this.assertApiKey();
-    const model = modelForGeminiRequest(this.config, options.route, options.images);
+    const model = modelForGeminiRequest(this.config, options.route, options.images, eligibility);
     const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, model);
     const accounting = newRetryAccounting();
@@ -294,8 +362,9 @@ export class GeminiDevProvider implements ModelProvider {
   }
 
   async *generateJsonStream(options: GenerateJsonOptions) {
+    const eligibility = requireEligibility(options);
     this.assertApiKey();
-    const model = modelForGeminiRequest(this.config, options.route, options.images);
+    const model = modelForGeminiRequest(this.config, options.route, options.images, eligibility);
     const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, model);
     const accounting = newRetryAccounting();
@@ -339,8 +408,9 @@ export class GeminiDevProvider implements ModelProvider {
   }
 
   async *streamText(options: StreamTextOptions) {
+    const eligibility = requireEligibility(options);
     this.assertApiKey();
-    const model = modelForRoute(this.config, options.route);
+    const model = modelForRoute(this.config, options.route, eligibility);
     const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, model);
     const accounting = newRetryAccounting();
@@ -381,6 +451,9 @@ export class GeminiDevProvider implements ModelProvider {
   }
 
   async generateImage(options: GenerateImageOptions): Promise<GeneratedImage> {
+    const eligibility = requireEligibility(options);
+    // AI Studio is not the processor approved for image generation (Guy, 24 Nov 2026).
+    selectProvider(imageRequestFor(eligibility), routePolicyFor(this.config), [buildCandidate(this.config, "gemini_dev", this.config.geminiImageModel)]);
     this.assertApiKey();
     const timer = startCallTimer();
     const accounting = newRetryAccounting();
@@ -516,8 +589,9 @@ export class VertexGeminiProvider {
   }
 
   async generateJson(options: GenerateJsonOptions) {
-    const modelId = modelForGeminiRequest(this.config, options.route, options.images);
-    const model = await this.getModel(options.route, options.images);
+    const eligibility = requireEligibility(options);
+    const modelId = modelForGeminiRequest(this.config, options.route, options.images, eligibility);
+    const model = await this.getModel(options.route, options.images, eligibility);
     const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, modelId);
     const accounting = newRetryAccounting();
@@ -553,8 +627,9 @@ export class VertexGeminiProvider {
   }
 
   async *generateJsonStream(options: GenerateJsonOptions) {
-    const modelId = modelForGeminiRequest(this.config, options.route, options.images);
-    const model = await this.getModel(options.route, options.images);
+    const eligibility = requireEligibility(options);
+    const modelId = modelForGeminiRequest(this.config, options.route, options.images, eligibility);
+    const model = await this.getModel(options.route, options.images, eligibility);
     const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, modelId);
     const accounting = newRetryAccounting();
@@ -585,8 +660,9 @@ export class VertexGeminiProvider {
   }
 
   async *streamText(options: StreamTextOptions) {
-    const modelId = modelForRoute(this.config, options.route);
-    const model = await this.getModel(options.route);
+    const eligibility = requireEligibility(options);
+    const modelId = modelForRoute(this.config, options.route, eligibility);
+    const model = await this.getModel(options.route, undefined, eligibility);
     const timer = startCallTimer();
     const thinking = thinkingConfigForRoute(options.route, modelId);
     const accounting = newRetryAccounting();
@@ -614,7 +690,13 @@ export class VertexGeminiProvider {
   }
 
   async generateImage(options: GenerateImageOptions): Promise<GeneratedImage> {
+    const eligibility = requireEligibility(options);
     const regions = this.imageRegions();
+    if (!regions.length) {
+      throw new AiProviderError("policy_denied", "No image region is eligible for this request", false);
+    }
+    // Guy, 24 Nov 2026: image generation is admitted only on EU Vertex Gemini.
+    selectProvider(imageRequestFor(eligibility), routePolicyFor(this.config), [imageCandidateFor(this.config, regions[0])]);
     const parts = buildVertexParts(options.prompt, options.images);
     const accounting = newRetryAccounting();
     let lastErr: unknown;
@@ -660,9 +742,9 @@ export class VertexGeminiProvider {
     throw lastErr;
   }
 
-  private async getModel(route: ModelRoute, images?: ImagePart[]) {
+  private async getModel(route: ModelRoute, images?: ImagePart[], eligibility?: CallEligibility) {
     const vertex = await this.getVertex(this.config.vertexLocation);
-    return vertex.getGenerativeModel({ model: modelForGeminiRequest(this.config, route, images) });
+    return vertex.getGenerativeModel({ model: modelForGeminiRequest(this.config, route, images, eligibility) });
   }
 
   private async getImageModel(location: string) {
@@ -699,11 +781,13 @@ export class VertexModelProvider implements ModelProvider {
   }
 
   streamText(options: StreamTextOptions) {
+    requireEligibility(options);
     // Plain-text voice streaming always uses the Gemini provider.
     return this.gemini.streamText(options);
   }
 
   generateImage(options: GenerateImageOptions) {
+    requireEligibility(options);
     // A Live API key must not silently move images to another quota pool or
     // global endpoint. Respect MODEL_PROVIDER=vertex for image generation too.
     return this.gemini.generateImage(options);
@@ -714,8 +798,9 @@ export class VertexModelProvider implements ModelProvider {
   }
 
   private providerFor(options: GenerateJsonOptions) {
+    const eligibility = requireEligibility(options);
     if (options.images?.length) return this.gemini;
-    return isClaudeVertexModel(modelForRoute(this.config, options.route)) ? this.claude : this.gemini;
+    return isClaudeVertexModel(modelForRoute(this.config, options.route, eligibility)) ? this.claude : this.gemini;
   }
 }
 

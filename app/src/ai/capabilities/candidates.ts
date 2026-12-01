@@ -42,6 +42,16 @@ const CANDIDATE_CAPABILITIES = ["structured_text", "text_stream"] as const;
 const CANDIDATE_AUDIENCES = ["parent", "professional", "internal"] as const;
 const CANDIDATE_DATA_CLASSES = ["public", "account", "child_profile"] as const;
 
+/**
+ * Guy Rubin, 24 Nov 2026: the existing EU Vertex Gemini processor (no
+ * training, retention 0, EU regions) may receive child-audience text,
+ * child images (including /chat photos and /vision) and vision. Not
+ * child voice. Claude, AI Studio and the fixtures do not gain this.
+ */
+const VERTEX_GEMINI_CAPABILITIES = [...CANDIDATE_CAPABILITIES, "vision_understanding"] as const;
+const VERTEX_GEMINI_AUDIENCES = [...CANDIDATE_AUDIENCES, "child"] as const;
+const VERTEX_GEMINI_DATA_CLASSES = [...CANDIDATE_DATA_CLASSES, "child_image"] as const;
+
 type Score = ProviderCandidate["score"];
 const NEUTRAL_SCORE: Score = { quality: 3, safety: 3, reliability: 3, latencyFitness: 3, costFitness: 3 };
 
@@ -87,11 +97,25 @@ const dispatchable = (config: ArborConfig): readonly CandidateProviderId[] =>
 
 export const buildCandidate = (config: ArborConfig, provider: CandidateProviderId, model: string): ProviderCandidate => ({
   ref: { provider, model, region: declaredRegion(config, provider) },
-  capabilities: [...CANDIDATE_CAPABILITIES],
-  audiences: [...CANDIDATE_AUDIENCES],
-  dataClasses: [...CANDIDATE_DATA_CLASSES],
+  capabilities: provider === "vertex_gemini" ? [...VERTEX_GEMINI_CAPABILITIES] : [...CANDIDATE_CAPABILITIES],
+  audiences: provider === "vertex_gemini" ? [...VERTEX_GEMINI_AUDIENCES] : [...CANDIDATE_AUDIENCES],
+  dataClasses: provider === "vertex_gemini" ? [...VERTEX_GEMINI_DATA_CLASSES] : [...CANDIDATE_DATA_CLASSES],
   ...PROVIDER_POSTURE[provider],
   score: provider === "mock" ? NEUTRAL_SCORE : modelScore(model),
+});
+
+/** Image generation is a different model from the text routes. Same processor
+ *  approval (Guy, 24 Nov 2026): EU Vertex Gemini, no training, retention 0.
+ *  `location` is one entry of vertexImageRegions; its region is declared, not
+ *  assumed, so a non-EU location fails the prod policy. */
+export const imageCandidateFor = (config: ArborConfig, location: string): ProviderCandidate => ({
+  ref: { provider: "vertex_gemini", model: config.vertexModelImage, region: providerRegion(location) },
+  capabilities: ["image_generation"],
+  audiences: ["child", "internal"],
+  dataClasses: ["public", "child_profile", "child_image"],
+  trainsOnCustomerData: false,
+  retentionDays: 0,
+  score: modelScore(config.vertexModelImage),
 });
 
 /** Today's single candidate for a route: the configured provider + model. */

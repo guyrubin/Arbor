@@ -75,6 +75,7 @@ Give one short takeaway (a possibility from your lens) and one concrete, doable 
       try {
         const r = (await provider.generateJson({
           route: "creative_low_risk",
+          eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["account", "child_profile"] },
           prompt,
           schema: TAKE_SCHEMA,
           temperature: 0.5,

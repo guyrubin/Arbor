@@ -31,7 +31,10 @@ describe("B-AIOPS-01 abandoned Vertex unary calls", () => {
         let request!: Promise<unknown>;
         requestContextMiddleware({ arborRequestId: "request-a", user: { uid: "parent-a" } } as never, {} as never, () => {
           bindFamilyId("family-a");
-          request = provider[method]({ route: "analysis_structured", prompt: "synthetic private text", budget: { signal: abort.signal } } as never);
+          const eligibility = method === "generateImage"
+            ? { capability: "image_generation" as const, audience: "child" as const, dataClasses: ["child_profile"] as const }
+            : { capability: "structured_text" as const, audience: "parent" as const, dataClasses: ["child_profile"] as const };
+          request = provider[method]({ eligibility, route: "analysis_structured", prompt: "synthetic private text", budget: { signal: abort.signal } } as never);
         });
         await started.promise;
         const rejection = expect(request).rejects.toMatchObject({ name: "AbortError" });
@@ -62,7 +65,10 @@ describe("B-AIOPS-01 abandoned Vertex unary calls", () => {
       const spy = vi.spyOn(logger, "info").mockImplementation(() => {});
       const abort = new AbortController();
       const provider = new VertexGeminiProvider(createTestConfig(), async () => ({ getGenerativeModel: () => ({ generateContent: async () => result }) }));
-      await provider[method]({ route: "analysis_structured", prompt: "synthetic", budget: { signal: abort.signal } } as never);
+      const eligibility = method === "generateImage"
+        ? { capability: "image_generation" as const, audience: "child" as const, dataClasses: ["child_profile"] as const }
+        : { capability: "structured_text" as const, audience: "parent" as const, dataClasses: ["child_profile"] as const };
+      await provider[method]({ eligibility, route: "analysis_structured", prompt: "synthetic", budget: { signal: abort.signal } } as never);
       abort.abort(); await flush();
       const lines = spy.mock.calls.filter((c) => c[0] === "ai.usage");
       expect(lines).toHaveLength(1);

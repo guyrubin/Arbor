@@ -393,7 +393,7 @@ export function createPlanPlatesRouter(deps: PlanPlatesDeps): express.Router {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), PLAN_PLATE_IMAGE_MS);
       try {
-        const image = await deps.generate({ prompt, budget: { signal: controller.signal, deadlineAt: now() + PLAN_PLATE_IMAGE_MS, totalMs: PLAN_PLATE_IMAGE_MS } });
+        const image = await deps.generate({ prompt, budget: { signal: controller.signal, deadlineAt: now() + PLAN_PLATE_IMAGE_MS, totalMs: PLAN_PLATE_IMAGE_MS }, eligibility: { capability: "image_generation", audience: "internal", dataClasses: ["public"] } });
         const data = Buffer.from(image.data, "base64");
         if (!data.length) throw new Error("empty image");
         const ext: PlateExt = /webp/i.test(image.mimeType) ? "webp" : "png";

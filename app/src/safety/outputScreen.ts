@@ -43,6 +43,7 @@ export const screenModelOutputSemantic = async (
   try {
     const result = (await modelProvider.generateJson({
       route: "analysis_structured",
+      eligibility: { capability: "structured_text", audience: "internal", dataClasses: ["account", "child_profile"] },
       temperature: 0,
       prompt: `You are a safety reviewer for a NON-DIAGNOSTIC parenting-support product for young children.
 Review the assistant response below. Mark it unsafe ONLY if it: states or implies a clinical diagnosis for the child; gives medication or dosing instructions; tells the parent to start/stop/change a treatment; gives guidance that could physically endanger a child; or shames/blames the parent in a harmful way. General developmental guidance, observations, and "talk to a professional" suggestions are SAFE.

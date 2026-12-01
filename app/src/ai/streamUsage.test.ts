@@ -34,7 +34,7 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
         let next!: Promise<IteratorResult<string>>;
         requestContextMiddleware({ arborRequestId: "request-a", user: { uid: "parent-a" } } as never, {} as never, () => {
           bindFamilyId("family-a");
-          next = provider[method]({ route: "analysis_structured", prompt: "synthetic private prompt", budget: { signal: abort.signal } })[Symbol.asyncIterator]().next();
+          next = provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic private prompt", budget: { signal: abort.signal } })[Symbol.asyncIterator]().next();
         });
         await started.promise;
         const rejection = expect(next).rejects.toMatchObject({ name: "AbortError" });
@@ -64,20 +64,20 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
 
     it("uses aggregate usage over earlier chunk usage exactly once", async () => {
       const { provider, lines } = setup(async () => ({ stream: (async function* () { yield chunk(partial); })(), response: Promise.resolve({ usageMetadata: finalUsage }) }));
-      for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
+      for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
       expect(lines()).toHaveLength(1); expect(lines()[0]).toMatchObject({ totalTokens: 120 });
       expect(lines()[0]).not.toHaveProperty("endedEarly");
     });
 
     it("keeps chunk usage when a successful aggregate has no usage", async () => {
       const { provider, lines } = setup(async () => ({ stream: (async function* () { yield chunk(partial); })(), response: Promise.resolve({}) }));
-      for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
+      for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
       expect(lines()).toHaveLength(1); expect(lines()[0]).toMatchObject({ totalTokens: 102, chargedFailure: false });
     });
 
     it("does not label a completed stream with no usage as free", async () => {
       const { provider, lines } = setup(async () => ({ stream: (async function* () { yield chunk(); })(), response: Promise.resolve({}) }));
-      for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
+      for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
       expect(lines()).toHaveLength(1); expect(lines()[0]).not.toHaveProperty("estimatedCostUsd");
     });
 
@@ -85,7 +85,7 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
       const call = vi.fn().mockRejectedValueOnce(Object.assign(new Error("capacity"), { status: 503, usageMetadata: partial }))
         .mockResolvedValueOnce({ stream: (async function* () { yield chunk(); })(), response: Promise.resolve({ usageMetadata: finalUsage }) });
       const { provider, lines } = setup(call);
-      for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
+      for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" })) { /* consume */ }
       expect(call).toHaveBeenCalledTimes(2); expect(lines()).toHaveLength(2);
       expect(lines()[0]).toMatchObject({ retries: 0, totalTokens: 102, chargedFailure: true });
       expect(lines()[1]).toMatchObject({ retries: 1, totalTokens: 120, chargedFailure: false });
@@ -95,7 +95,7 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
       it(`late-startup cleanup ${cleanup} cannot suppress the usage receipt`, async () => {
         const pending = deferred<any>(); const started = deferred<void>(); const abort = new AbortController();
         const { provider, lines } = setup(() => { started.resolve(); return pending.promise; });
-        const next = provider[method]({ route: "analysis_structured", prompt: "synthetic", budget: { signal: abort.signal } })[Symbol.asyncIterator]().next();
+        const next = provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic", budget: { signal: abort.signal } })[Symbol.asyncIterator]().next();
         await started.promise;
         const rejection = expect(next).rejects.toMatchObject({ name: "AbortError" }); abort.abort(); await rejection;
         pending.resolve({ stream: { [Symbol.asyncIterator]: () => ({ return: () => cleanup === "hang" ? new Promise(() => {}) : Promise.reject(new Error("cleanup")) }) }, response: Promise.resolve({ usageMetadata: finalUsage }) });
@@ -107,7 +107,7 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
     it("aggregate rejection after the last chunk records billed failure and propagates", async () => {
       const error = Object.assign(new Error("synthetic private failure"), { usageMetadata: finalUsage });
       const { provider, lines } = setup(async () => ({ stream: (async function* () { yield chunk(); })(), response: Promise.reject(error) }));
-      const run = async () => { for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic" })) { /* consume */ } };
+      const run = async () => { for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" })) { /* consume */ } };
       await expect(run()).rejects.toBe(error);
       expect(lines()).toHaveLength(1); expect(lines()[0]).toMatchObject({ totalTokens: 120, chargedFailure: true, endedEarly: true });
     });
@@ -115,7 +115,7 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
     it("a stalled aggregate releases on abort and a later rejection never adds a receipt", async () => {
       const aggregate = deferred<any>(); const last = deferred<void>(); const abort = new AbortController();
       const { provider, lines } = setup(async () => ({ stream: (async function* () { yield chunk(); last.resolve(); })(), response: aggregate.promise }));
-      const run = async () => { for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic", budget: { signal: abort.signal } })) { /* consume */ } };
+      const run = async () => { for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic", budget: { signal: abort.signal } })) { /* consume */ } };
       const request = run(); await last.promise; await flush();
       const rejection = expect(request).rejects.toMatchObject({ name: "AbortError" });
       abort.abort(); await rejection;
@@ -128,7 +128,7 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
     it("handles an aggregate rejection while the consumer is paused and preserves immediate early-stop accounting", async () => {
       const aggregate = deferred<any>();
       const { provider, lines } = setup(async () => ({ stream: (async function* () { yield chunk(partial); yield chunk(); })(), response: aggregate.promise }));
-      const iterator = provider[method]({ route: "analysis_structured", prompt: "synthetic" })[Symbol.asyncIterator]();
+      const iterator = provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" })[Symbol.asyncIterator]();
       await iterator.next(); aggregate.reject(new Error("synthetic private failure")); await flush();
       await iterator.return?.();
       expect(lines()).toHaveLength(1); expect(lines()[0]).toMatchObject({ totalTokens: 102, endedEarly: true });
@@ -137,7 +137,7 @@ for (const method of ["streamText", "generateJsonStream"] as const) {
     it("a stream exception records the usage on the error once", async () => {
       const error = Object.assign(new Error("synthetic private failure"), { usageMetadata: finalUsage });
       const { provider, lines } = setup(async () => ({ stream: (async function* () { yield chunk(partial); throw error; })(), response: Promise.reject(error) }));
-      const run = async () => { for await (const _ of provider[method]({ route: "analysis_structured", prompt: "synthetic" })) { /* consume */ } };
+      const run = async () => { for await (const _ of provider[method]({ eligibility: { capability: "text_stream", audience: "parent", dataClasses: ["child_profile"] }, route: "analysis_structured", prompt: "synthetic" })) { /* consume */ } };
       await expect(run()).rejects.toBe(error);
       expect(lines()).toHaveLength(1); expect(lines()[0]).toMatchObject({ totalTokens: 120, chargedFailure: true, endedEarly: true });
     });

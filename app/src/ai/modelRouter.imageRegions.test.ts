@@ -10,6 +10,7 @@ const factoryFor = (perRegion: Record<string, () => Promise<any>>, calls: string
 });
 const quiet = () => { vi.spyOn(console, "warn").mockImplementation(() => {}); vi.spyOn(console, "info").mockImplementation(() => {}); };
 const budget = (ms = 60000) => ({ signal: AbortSignal.timeout(ms), deadlineAt: Date.now() + ms, totalMs: ms });
+const eligibility = { capability: "image_generation" as const, audience: "child" as const, dataClasses: ["child_profile"] as const };
 
 describe("Vertex image generation — EU regional fallback (22 Sep 2026 europe-west4 saturation)", () => {
   beforeEach(() => vi.restoreAllMocks());
@@ -21,7 +22,7 @@ describe("Vertex image generation — EU regional fallback (22 Sep 2026 europe-w
       "europe-west4": () => Promise.reject(saturated()),
       "europe-west1": () => Promise.resolve(ok)
     }, calls));
-    await expect(provider.generateImage({ prompt: "a garden", budget: budget() })).resolves.toEqual(image);
+    await expect(provider.generateImage({ prompt: "a garden", budget: budget(), eligibility })).resolves.toEqual(image);
     // two bounded attempts in the primary region, then one success in the fallback
     expect(calls).toEqual(["europe-west4", "europe-west4", "europe-west1"]);
   });
@@ -30,7 +31,7 @@ describe("Vertex image generation — EU regional fallback (22 Sep 2026 europe-w
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const calls: string[] = [];
     const provider = new VertexGeminiProvider(createTestConfig(), factoryFor({ "europe-west4": () => Promise.resolve(ok) }, calls));
-    await expect(provider.generateImage({ prompt: "a garden", budget: budget() })).resolves.toEqual(image);
+    await expect(provider.generateImage({ prompt: "a garden", budget: budget(), eligibility })).resolves.toEqual(image);
     expect(calls).toEqual(["europe-west4"]);
     expect(info).not.toHaveBeenCalledWith("Arbor Image Region", expect.anything());
   });
@@ -48,7 +49,7 @@ describe("Vertex image generation — EU regional fallback (22 Sep 2026 europe-w
       "europe-west4": () => Promise.resolve(blocked),
       "europe-west1": () => Promise.resolve(ok)
     }, calls));
-    await expect(provider.generateImage({ prompt: "x", budget: budget() })).rejects.toThrow(/no image/i);
+    await expect(provider.generateImage({ prompt: "x", budget: budget(), eligibility })).rejects.toThrow(/no image/i);
     expect(calls).toEqual(["europe-west4"]);
   });
 
@@ -60,7 +61,7 @@ describe("Vertex image generation — EU regional fallback (22 Sep 2026 europe-w
       "europe-west1": () => Promise.reject(saturated()),
       "europe-west3": () => Promise.reject(saturated())
     }, calls));
-    await expect(provider.generateImage({ prompt: "x", budget: budget() })).rejects.toMatchObject({ status: 429 });
+    await expect(provider.generateImage({ prompt: "x", budget: budget(), eligibility })).rejects.toMatchObject({ status: 429 });
     expect(calls.filter((c) => c === "europe-west3").length).toBe(3);
   });
 
@@ -73,7 +74,7 @@ describe("Vertex image generation — EU regional fallback (22 Sep 2026 europe-w
       "europe-west1": () => Promise.reject(notFound),
       "europe-west3": () => Promise.resolve(ok)
     }, calls));
-    await expect(provider.generateImage({ prompt: "x", budget: budget() })).resolves.toEqual(image);
+    await expect(provider.generateImage({ prompt: "x", budget: budget(), eligibility })).resolves.toEqual(image);
     expect(calls.at(-1)).toBe("europe-west3");
   });
 });

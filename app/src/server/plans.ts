@@ -157,6 +157,7 @@ export function createPlansRouter(deps: PlansRouterDeps): express.Router {
       try {
         const raw = await deps.modelProvider!.generateJson({
           route: "analysis_structured",
+          eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
           temperature: 0.2,
           prompt: [
             "You phrase ONE step of a parent's plan into a short line of a first-person picture book a young child (3-8) will hear.",

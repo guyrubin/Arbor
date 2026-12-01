@@ -18,6 +18,8 @@ const imageFactory = (perRegion: Record<string, () => Promise<unknown>>, calls: 
 const budget = (ms = 60_000) => ({ signal: AbortSignal.timeout(ms), deadlineAt: Date.now() + ms, totalMs: ms });
 const quiet = () => { vi.spyOn(console, "warn").mockImplementation(() => {}); vi.spyOn(console, "info").mockImplementation(() => {}); };
 const PROMPT = "CHILD-NAME-מאיה-SECRET";
+const textCall = { capability: "structured_text" as const, audience: "parent" as const, dataClasses: ["child_profile"] as const };
+const imageCall = { capability: "image_generation" as const, audience: "child" as const, dataClasses: ["child_profile"] as const };
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -30,7 +32,7 @@ describe("B-AIOPS-01 retries, fallbacks, charged failures", () => {
       if (n === 1) throw Object.assign(new Error("429"), { status: 429 });
       return { response: { candidates: [{ content: { parts: [{ text: "{\"ok\":true}" }] } }], usageMetadata: usage(3, 2) } };
     }));
-    await expect(provider.generateJson({ route: "analysis_structured", prompt: PROMPT, promptVersion: "1.2.3" })).resolves.toEqual({ ok: true });
+    await expect(provider.generateJson({ route: "analysis_structured", eligibility: textCall, prompt: PROMPT, promptVersion: "1.2.3" })).resolves.toEqual({ ok: true });
     const lines = linesOf(spy);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ retries: 1, fallback: false, chargedFailure: false, promptTokens: 3, outputTokens: 2, promptVersion: "1.2.3" });
@@ -46,7 +48,7 @@ describe("B-AIOPS-01 retries, fallbacks, charged failures", () => {
       if (n === 1) throw Object.assign(new Error("503"), { status: 503, usageMetadata: usage(8, 1) });
       return { response: { candidates: [{ content: { parts: [{ text: "{\"ok\":true}" }] } }], usageMetadata: usage(8, 4) } };
     }));
-    await expect(provider.generateJson({ route: "analysis_structured", prompt: PROMPT })).resolves.toEqual({ ok: true });
+    await expect(provider.generateJson({ route: "analysis_structured", eligibility: textCall, prompt: PROMPT })).resolves.toEqual({ ok: true });
     const lines = linesOf(spy);
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatchObject({ chargedFailure: true, retries: 0, promptTokens: 8, outputTokens: 1 });
@@ -61,7 +63,7 @@ describe("B-AIOPS-01 retries, fallbacks, charged failures", () => {
       n += 1;
       return { response: { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "not-json מאיה" }] } }], usageMetadata: usage(11, 4) } };
     }));
-    await expect(provider.generateJson({ route: "analysis_structured", prompt: PROMPT })).rejects.toThrow(/malformed JSON/i);
+    await expect(provider.generateJson({ route: "analysis_structured", eligibility: textCall, prompt: PROMPT })).rejects.toThrow(/malformed JSON/i);
     expect(n).toBe(1);
     const lines = linesOf(spy);
     expect(lines).toHaveLength(1);
@@ -81,7 +83,7 @@ describe("B-AIOPS-01 retries, fallbacks, charged failures", () => {
       "europe-west4": () => Promise.reject(saturated()),
       "europe-west1": () => Promise.resolve(ok),
     }, calls));
-    await expect(provider.generateImage({ prompt: PROMPT, budget: budget() })).resolves.toEqual(image);
+    await expect(provider.generateImage({ prompt: PROMPT, budget: budget(), eligibility: imageCall })).resolves.toEqual(image);
     expect(calls).toEqual(["europe-west4", "europe-west4", "europe-west1"]);
     const lines = linesOf(spy);
     expect(lines).toHaveLength(1);
@@ -98,7 +100,7 @@ describe("B-AIOPS-01 retries, fallbacks, charged failures", () => {
       "europe-west4": () => Promise.resolve(blocked),
       "europe-west1": () => Promise.resolve(blocked),
     }, calls));
-    await expect(provider.generateImage({ prompt: PROMPT, budget: budget() })).rejects.toThrow(/no image/i);
+    await expect(provider.generateImage({ prompt: PROMPT, budget: budget(), eligibility: imageCall })).rejects.toThrow(/no image/i);
     expect(calls).toEqual(["europe-west4"]);
     const lines = linesOf(spy);
     expect(lines).toHaveLength(1);
