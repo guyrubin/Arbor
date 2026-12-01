@@ -106,7 +106,7 @@ describe("B-ASKJB-38 · the new sets are complete drafts with sources", () => {
       expect(HARD_MOMENT_PILOT.entries[c.id], c.id).toBe(computePilotDigest(c));
       const months = toddlerIds.has(c.id) ? 22 : 84;
       expect(hardMomentPublication(c, { locale: "en", ageMonths: months, now: NOW })).toBe("editorial-pilot");
-      expect(hardMomentPublication(c, { locale: "en", ageMonths: months, now: new Date("2026-12-04T00:00:00.000Z") })).toBeNull();
+      expect(hardMomentPublication(c, { locale: "en", ageMonths: months, now: new Date("2027-03-02T00:00:00.000Z") })).toBeNull();
       expect(hardMomentPublication(c, { locale: "en", ageMonths: months, now: NOW, release: { ...HARD_MOMENT_PILOT, withdrawnIds: [c.id] } })).toBeNull();
     }
     // the 25 keep their release digests (explicit bands, same values)

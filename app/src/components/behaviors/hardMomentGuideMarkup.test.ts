@@ -18,7 +18,7 @@ import { HardMomentGuideContent } from "./HardMomentsSection";
 import { availableHardMomentCards } from "../../content/selectCards";
 import type { HardMomentContext } from "../../content/pilotRelease";
 
-/** Inside the live pilot window (availableFrom 2026-09-04 → expires 2026-12-03). */
+/** Inside the live pilot window (availableFrom 2026-09-04 → expires PILOT_BETA_UNTIL, 2027-03-01). */
 const NOW = new Date("2026-10-01T09:00:00.000Z");
 /** 3y0m — inside the 2-5 band that carries the bulk of the catalogue. */
 const AGE_MONTHS = 36;

@@ -1,3 +1,4 @@
+import { PILOT_BETA_UNTIL } from "../content/pilotWindow";
 /**
  * Learn Library editorial-pilot release (LL-B4).
  *
@@ -35,7 +36,8 @@ export const LEARN_PILOT: LearnPilotRelease = Object.freeze({
   // on the wall clock at import. Expiry stays a real lever: if the pilot is not
   // renewed, these cards go dark on the next load.
   availableFrom: "2026-09-04T00:00:00.000+02:00",
-  expiresAt: "2026-12-03T00:00:00.000+02:00",
+  // Originally 2026-12-03; extended to the pilot beta window (content/pilotWindow.ts, Guy 1 Dec).
+  expiresAt: PILOT_BETA_UNTIL,
   entries: Object.freeze({
     // batch 4a — minds · language · feelings · behavior
     "cognitive-flexibility": "fnv1a64:05af7a650390d9c0",

@@ -20,7 +20,7 @@ describe("public hard-moment guides retain the content release boundary", () => 
   it("does not publish the draft pilot before its release or at/after expiry", () => {
     expect(publicGuideCards(query, new Date("2026-09-03T23:59:59Z"))).toEqual([]);
     expect(publicGuideCards(query, new Date(HARD_MOMENT_PILOT.expiresAt))).toEqual([]);
-    expect(publicGuideCards(query, new Date("2027-01-01"))).toEqual([]);
+    expect(publicGuideCards(query, new Date("2027-04-01"))).toEqual([]);
   });
 
   it("withdrawal removes the card and withdrawal of the pack removes all cards", () => {

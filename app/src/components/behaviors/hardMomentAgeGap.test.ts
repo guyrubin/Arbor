@@ -21,7 +21,7 @@ import { fitsHardMomentAge, parseHardMomentAgeBand } from "../../content/pilotRe
 import { availableHardMomentCards } from "../../content/selectCards";
 import HardMomentsSection from "./HardMomentsSection";
 
-/** Inside the live pilot window (availableFrom 2026-09-04 → expires 2026-12-03). */
+/** Inside the live pilot window (availableFrom 2026-09-04 → expires PILOT_BETA_UNTIL, 2027-03-01). */
 const NOW = new Date("2026-10-01T09:00:00.000Z");
 const ctx = (ageMonths: number | null) => ({ locale: "en" as const, now: NOW, ageMonths });
 
@@ -129,7 +129,8 @@ describe("HardMomentsSection explains itself instead of vanishing", () => {
     // The release window is the incident lever. Once it closes, nothing
     // publishes at ANY age, so the surface must not leave an explanation of
     // guides that are no longer available.
-    const past = new Date("2027-01-05T09:00:00.000Z");
+    // After the pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027).
+    const past = new Date("2027-03-05T09:00:00.000Z");
     const expired = { locale: "en" as const, now: past, ageMonths: 18 };
     expect(availableHardMomentCards(expired)).toHaveLength(0);
     expect(hardMomentAgeCoverage(expired)).toBeNull();

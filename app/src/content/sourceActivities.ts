@@ -1,3 +1,4 @@
+import { PILOT_BETA_UNTIL } from "./pilotWindow";
 import type { LocalizedText } from "./governance";
 import type { PlayActivity, PlayDomain } from "../playbank/content";
 
@@ -39,7 +40,7 @@ export const SOURCE_ACTIVITIES: readonly SourceActivity[] = [
 ];
 
 export function availableSourceActivities(months: number | null, now = new Date()): SourceActivity[] {
-  if (months == null || !Number.isFinite(months) || now < new Date("2026-10-08T00:00:00Z") || now >= new Date("2026-12-03T00:00:00Z")) return [];
+  if (months == null || !Number.isFinite(months) || now < new Date("2026-10-08T00:00:00Z") || now >= new Date(PILOT_BETA_UNTIL)) return [];
   return SOURCE_ACTIVITIES.filter(a => a.reviewStatus === "draft" && months >= a.minMonths && months <= a.maxMonths);
 }
 export const sourceActivityForLog = (a: SourceActivity, lang: "en" | "he"): PlayActivity => ({

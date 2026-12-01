@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildPublicGuidePages, renderPublicGuidePreview } from "./build-public-guides";
+import { PILOT_BETA_UNTIL } from "../src/content/pilotWindow";
 
 const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -13,7 +14,7 @@ describe("public guide social previews", () => {
     expect(html).toContain('<meta property="og:url" content="https://arborparentingapp.com/guides/waiting" />');
     expect(html).toContain('rel="canonical"');
     expect(html).toContain('src="/src/main.tsx"');
-    expect(html).toContain("2026-12-03");
+    expect(html).toContain("2027-03-01");
     expect(html).toContain("Pilot availability is checked when you open the guide.");
     expect(html).not.toContain('<title>Arbor — your child');
   });
@@ -43,6 +44,6 @@ describe("public guide social previews", () => {
   it("generates no individual pilot previews after release expiry", () => {
     const dist = mkdtempSync(join(tmpdir(), "arbor-public-guide-expired-"));
     writeFileSync(join(dist, "index.html"), shell);
-    expect(buildPublicGuidePages(dist, new Date("2026-12-03"))).toBe(1);
+    expect(buildPublicGuidePages(dist, new Date(PILOT_BETA_UNTIL))).toBe(1);
   });
 });

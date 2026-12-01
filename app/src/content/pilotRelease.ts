@@ -1,6 +1,7 @@
 import { isPublishableContent, type ContentLocale, type ContentPublicationKind } from "./governance";
 import type { HardMomentCard } from "./hardMomentCards";
 import { fitsMonths, rangeOfNotation } from "../lib/age/forChild";
+import { PILOT_BETA_UNTIL } from "./pilotWindow";
 
 /** Editorial release evidence is separate from an individual clinical review. */
 export interface PilotRelease {
@@ -18,7 +19,8 @@ export const HARD_MOMENT_PILOT: PilotRelease = Object.freeze({
   kind: "editorial-pilot",
   status: "active",
   availableFrom: "2026-09-04T00:00:00.000Z",
-  expiresAt: "2026-12-03T00:00:00.000Z",
+  // Originally 2026-12-03; extended to the pilot beta window (pilotWindow.ts, Guy 1 Dec).
+  expiresAt: PILOT_BETA_UNTIL,
   // Fixed release digests, never computed from the catalog at runtime.
   entries: Object.freeze({
     "tantrum": "fnv1a64:9beddf630cc61060",

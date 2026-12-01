@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { availableSourceActivities, SOURCE_ACTIVITIES, sourceActivityForLog } from "./sourceActivities";
 import { fitsTomorrowKit, TOMORROW_KITS } from "./tomorrowTogether";
+import { PILOT_BETA_UNTIL, PILOT_ORIGINAL_EXPIRY } from "./pilotWindow";
 
 const NOW = new Date("2026-10-08T12:00:00Z");
 describe("source-based editorial pilot", () => {
@@ -21,7 +22,10 @@ describe("source-based editorial pilot", () => {
     expect(availableSourceActivities(36, NOW)).toHaveLength(7);
     expect(availableSourceActivities(48, NOW)).toHaveLength(6);
     for (const m of [null, NaN, -1, 23, 60]) expect(availableSourceActivities(m, NOW)).toEqual([]);
-    expect(availableSourceActivities(36, new Date("2026-12-03T00:00:00Z"))).toEqual([]);
+    // Guy 1 Dec: the pilot runs as beta to PILOT_BETA_UNTIL; the old 3 Dec expiry no longer closes it.
+    expect(availableSourceActivities(36, new Date(PILOT_ORIGINAL_EXPIRY))).toHaveLength(7);
+    expect(availableSourceActivities(36, new Date(new Date(PILOT_BETA_UNTIL).getTime() - 1))).toHaveLength(7);
+    expect(availableSourceActivities(36, new Date(PILOT_BETA_UNTIL))).toEqual([]);
   });
   it("passes the selected content's identity and language into the existing play log contract", () => {
     const card = SOURCE_ACTIVITIES[8];

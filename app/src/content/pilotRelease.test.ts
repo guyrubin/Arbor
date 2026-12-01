@@ -116,7 +116,7 @@ describe("arbor-pilot-2026-09-04 — separate, bounded editorial release", () =>
 
   it("does not release early, with a bad clock, or from a forged/withdrawn release", () => {
     const card = find("hitting");
-    for (const now of [new Date("2026-09-03"), new Date(HARD_MOMENT_PILOT.expiresAt), new Date("2027-01-01"), new Date(NaN)]) {
+    for (const now of [new Date("2026-09-03"), new Date(HARD_MOMENT_PILOT.expiresAt), new Date("2027-04-01"), new Date(NaN)]) {
       expect(hardMomentPublication(card, { ...context(), now })).toBeNull();
     }
     for (const release of [
