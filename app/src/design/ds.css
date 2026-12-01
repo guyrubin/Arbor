@@ -85,6 +85,12 @@
   --shadow-primary: var(--arbor-shadow-primary);
   --shadow-tile: var(--arbor-shadow-tile);
   --font-editorial-q: var(--font-editorial, var(--font-display));
+  /* B-DESIGN-09 R9: the V3 ports' own drawn lines and washes (Together, Now), named here so their stylesheets carry no hex */
+  --shade: #14225a; --shade-teal: #084646;          /* shadow inks, mixed to their alpha where used */
+  --hair-step: #a9b6cc; --hair-link: #c9d3e3; --hair-switch-off: #c5cedc; --hair-seg: #dcd8f0; --hair-dash: #c3cde0;
+  --when-ring: #8fa5cf; --ask-ring: #dbe6f7; --ask-rule: #c9d8f0; --badge-hover: #dbe8fb;
+  --arc-sky-a: #cfe0fa; --arc-sky-b: #f7faff; --arc-base: #b9c6dc; --quiet-hatch: #8fa0bd; --quiet-hatch-gap: #e7ecf5;
+  --together-ground: #f2f5fd; --together-edge: #dfe6f6; --game-win: #dfeef0; --game-win-ring: #cfe6e3;
   /* the sun, the evening window and the five scene orbs (Living Forms colours) */
   --sun-a: #ffb7a1; --sun-b: #f0694f; --win: #f9c9bd;
   --o-sapphire: linear-gradient(160deg, #d3e0f8 0%, #9db9ec 100%);

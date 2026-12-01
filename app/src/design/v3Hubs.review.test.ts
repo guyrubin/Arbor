@@ -35,3 +35,24 @@ describe("B-DESIGN-05 — V3 hub review fixes", () => {
     expect(5 * 12 + 4 * 8).toBeLessThanOrEqual(104);
   });
 });
+
+/* B-DESIGN-09 R9 — the V3 CSS ports carry tokens, never hex: their drawn lines and washes are named in
+   design/ds.css (the tokens' one home), their alphas a color-mix of the token. */
+describe("B-DESIGN-09 R9: no hex literal in the V3 ports", () => {
+  for (const rel of ["components/together/together.css", "components/companion/now10/nowV10.css"]) {
+    it(`${rel} names its colours by token`, () => {
+      const css = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
+      expect(css.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
+    });
+  }
+  it("every token the two ports use is defined", () => {
+    const ds = fs.readFileSync(path.resolve(__dirname, "ds.css"), "utf8") + fs.readFileSync(path.resolve(__dirname, "..", "index.css"), "utf8");
+    for (const rel of ["components/together/together.css", "components/companion/now10/nowV10.css"]) {
+      const css = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
+      const used = [...new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
+      const local = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+      const missing = used.filter((v) => !local.has(v) && !new RegExp(`${v}\\s*:`).test(ds));
+      expect(missing, rel).toEqual([]);
+    }
+  });
+});
