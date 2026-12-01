@@ -7,7 +7,7 @@ import { ARC_DESK, arcFraction, arcPoint, clock24, EVENING_FROM_HOUR, eveningMom
 import { NOW_V10_COPY } from "./nowV10Copy";
 import NowDayArc from "./NowDayArc";
 import NowWaiting, { NowNotebookBadge } from "./NowWaiting";
-import { familyPlanLinesForNow, NOW_FAMILY_PLAN_ROWS } from "./familyPlanSlot";
+import { familyPlanLinesForNow, NOW_FAMILY_PLAN_ROWS, withoutVisitTwin } from "./familyPlanSlot";
 import type { FamilyPlanDate } from "../../../lib/familyPlan/model";
 
 vi.mock("../../../context/ArborContext", () => ({ useArbor: () => ({ actionLoop: [], actionPlans: [] }) }));
@@ -219,6 +219,18 @@ describe("Coming up's Family plan slot (synthetic dates)", () => {
     const [line] = familyPlanLinesForNow([date("x", "2026-11-18")], "2026-11-16", "he", "parent-a", onOpen);
     expect(line.sub).toBe(NOW_V10_COPY.he.familyPlanWho(NOW_V10_COPY.he.familyPlanNobody));
     expect(/[\u0590-\u05FF]/.test(line.weekday)).toBe(true);
+  });
+
+  it("B-DESIGN-09 R4: a date kept for the visit Now already draws is not drawn twice (one home: the visit row)", () => {
+    const lines = familyPlanLinesForNow([
+      date("speech", "2026-11-18", { time: "10:00" }), date("form", "2026-11-18"), date("visit-day-other-time", "2026-11-18", { time: "15:00" }), date("other", "2026-11-19", { time: "10:00" }),
+    ], "2026-11-16", "en", "parent-a", onOpen);
+    expect(lines).toHaveLength(3);
+    // the twin (same day and time) goes; an untimed date that day (a form to return) and another time that day stay
+    expect(withoutVisitTwin(lines, "2026-11-18T10:00:00").map((l) => l.id)).toEqual(["form", "visit-day-other-time"]);
+    // NEGATIVE CONTROL: no visit drawn -> every line stays; a repeated id is drawn once
+    expect(withoutVisitTwin(lines, null).map((l) => l.id)).toEqual(lines.map((l) => l.id));
+    expect(withoutVisitTwin([...lines, lines[0]], undefined)).toHaveLength(3);
   });
 
   it("NEGATIVE CONTROL: past, done and cancelled dates never reach Now", () => {
