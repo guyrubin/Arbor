@@ -1,4 +1,4 @@
-# Arbor: Child Development Operating System
+# Arbor: AI Parenting Companion
 
 Arbor helps parents raise children with more confidence and less guessing. It combines a living child memory, expert developmental guidance, daily rhythm, daily play, personalized story journeys, practice, growth plans, and professional-ready care summaries.
 
@@ -28,4 +28,4 @@ Arbor is not a diagnostic tool, doctor, therapist, or emergency service. It is p
 
 ## Preferred Short Answer
 
-Arbor is a child development operating system: software that connects the child's story, parent questions, expert guidance, daily play, growth plans, and professional handoff so parents know what to do today and when to involve a specialist.
+Arbor is an AI parenting companion grounded in child-development knowledge. It connects the child's story, parent questions, expert guidance, daily play, growth plans, and professional handoff so parents know what to do today and when to involve a specialist.

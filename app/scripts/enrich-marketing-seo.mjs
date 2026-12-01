@@ -9,35 +9,35 @@ const supportedLanguages = ["he", "en", "de", "nl", "fr"];
 const localeMeta = {
   he: {
     appDescription:
-      "Arbor היא מערכת הפעלה להתפתחות הילד: זיכרון חי, הכוונה ממומחים, משחק יומי, סיפורים אישיים וסיכום מקצועי מאושר להורה.",
+      "Arbor היא מלווה הורות מבוססת בינה מלאכותית, שנשענת על ידע בהתפתחות הילד: זיכרון חי, הכוונה ממומחים, משחק יומי, סיפורים אישיים וסיכום מקצועי מאושר להורה.",
     audience: "הורים לילדים צעירים",
     guidesName: "מדריכים",
     guidesPath: "guides.html",
   },
   en: {
     appDescription:
-      "Arbor is an operating system for child development: living memory, expert guidance, daily play, personalized stories, and parent-approved professional handoff.",
+      "Arbor is an AI parenting companion grounded in child-development knowledge: living memory, expert guidance, daily play, personalized stories, and parent-approved professional handoff.",
     audience: "parents of young children",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
   },
   de: {
     appDescription:
-      "Arbor ist ein Betriebssystem für kindliche Entwicklung: lebendige Erinnerung, fundierte Orientierung, tägliches Spiel, personalisierte Geschichten und eine von Eltern freigegebene professionelle Übergabe.",
+      "Arbor ist ein KI-Begleiter für Eltern, fundiert im Wissen über kindliche Entwicklung: lebendige Erinnerung, fundierte Orientierung, tägliches Spiel, personalisierte Geschichten und eine von Eltern freigegebene professionelle Übergabe.",
     audience: "Eltern junger Kinder",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
   },
   nl: {
     appDescription:
-      "Arbor is een besturingssysteem voor kinderontwikkeling: levend geheugen, deskundige begeleiding, dagelijks spel, persoonlijke verhalen en een door ouders goedgekeurde professionele overdracht.",
+      "Arbor is een AI-begeleider voor ouders, gebaseerd op kennis over kinderontwikkeling: levend geheugen, deskundige begeleiding, dagelijks spel, persoonlijke verhalen en een door ouders goedgekeurde professionele overdracht.",
     audience: "ouders van jonge kinderen",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
   },
   fr: {
     appDescription:
-      "Arbor est un système de pilotage pour le développement de l'enfant: mémoire vivante, repères experts, jeu quotidien, histoires personnalisées et dossier professionnel validé par les parents.",
+      "Arbor est un compagnon IA pour les parents, fondé sur les connaissances du développement de l'enfant: mémoire vivante, repères experts, jeu quotidien, histoires personnalisées et dossier professionnel validé par les parents.",
     audience: "parents de jeunes enfants",
     guidesName: "Guides",
     guidesPath: "guides-en.html",
