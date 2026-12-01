@@ -233,7 +233,7 @@ function ScopedTogetherView() {
                 startHere={copy.startHere}
                 title={<span id={routinesId}>{t("companion.together-view.routines-title")}</span>}
                 sub={t("companion.together-view.routines-sub")}
-                figure={<FrameFigure n={templates.length} unit={copy.routinesFigure} sub={copy.routinesFigureSub} />}
+                figure={<FrameFigure text n={templates.length} unit={copy.routinesFigure} sub={copy.routinesFigureSub} />}
               />
               <IndexRow phone={phone} label={copy.timesOfDay} items={indexItems} />
               {chainStrip}

@@ -28,6 +28,14 @@ export const NOW_V10_COPY = {
     weekStripAria: "This week so far, one column per day. Each mark is one thing you recorded.",
     weekDayAria: (day: string, n: number) => (n === 0 ? `${day}: nothing recorded` : n === 1 ? `${day}: 1 thing recorded` : `${day}: ${n} things recorded`),
     tok: { moments: "moment you kept", helped: "step you marked helped", notThisTime: "step, not this time", milestones: "milestone you noticed", words: "word you kept", kid: "in Kid Mode" },
+    /** B-DESIGN-09 R5: This week's counts as running text ("4 moments", "1 milestone"). */
+    weekCount: {
+      moments: (n: number) => (n === 1 ? "moment" : "moments"),
+      helped: (n: number) => (n === 1 ? "step that helped" : "steps that helped"),
+      milestones: (n: number) => (n === 1 ? "milestone" : "milestones"),
+      words: (n: number) => (n === 1 ? "word kept" : "words kept"),
+      kid: (_n: number) => "in Kid Mode",
+    },
     stepsDone: (n: number) => (n === 1 ? "step done" : "steps done"),
     planTrailAria: (done: number, total: number) => `${total} steps in the plan, ${done} done`,
     planStepDone: "step done",
@@ -93,6 +101,13 @@ export const NOW_V10_COPY = {
     weekStripAria: "השבוע עד עכשיו, עמודה לכל יום. כל סימן הוא דבר אחד ששמרתם.",
     weekDayAria: (day: string, n: number) => (n === 0 ? `${day}: לא נשמר דבר` : n === 1 ? `${day}: דבר אחד נשמר` : `${day}: ${n} דברים נשמרו`),
     tok: { moments: "רגע ששמרתם", helped: "צעד שסימנתם שעזר", notThisTime: "צעד, לא הפעם", milestones: "אבן דרך ששמתם לב אליה", words: "מילה ששמרתם", kid: "במצב ילדים" },
+    weekCount: {
+      moments: (n: number) => (n === 1 ? "רגע" : "רגעים"),
+      helped: (n: number) => (n === 1 ? "צעד שעזר" : "צעדים שעזרו"),
+      milestones: (n: number) => (n === 1 ? "אבן דרך" : "אבני דרך"),
+      words: (n: number) => (n === 1 ? "מילה ששמרתם" : "מילים ששמרתם"),
+      kid: (_n: number) => "במצב ילד",
+    },
     stepsDone: (n: number) => (n === 1 ? "צעד הושלם" : "צעדים הושלמו"),
     planTrailAria: (done: number, total: number) => `${total} צעדים בתוכנית, ${done} הושלמו`,
     planStepDone: "צעד שהושלם",

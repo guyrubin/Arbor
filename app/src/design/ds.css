@@ -652,6 +652,12 @@
 .ds .fig > span small { display: block; font-size: 13px; font-weight: 400 !important; color: var(--ink-soft); }
 .ds .fig.xl > b { font-size: 96px; } .ds .fig.md > b { font-size: 56px; } .ds .fig.sm > b { font-size: 40px; }
 .ds .fig.md > span, .ds .fig.sm > span { font-size: 13px; }
+/* B-DESIGN-09 R5 — DESIGN.md: "a count is never a big numeral". The hubs' counts read as running text: the number and its
+   words on one line in the body face ("4 moments"), the sub-line under it. */
+.ds .fig.text { display: block; min-width: 0; }
+.ds .fig.text > b { display: inline; font-family: var(--font-sans) !important; font-weight: 600 !important; font-size: 14px; line-height: 1.3; letter-spacing: 0; }
+.ds .fig.text > span { display: inline; font-size: 14px; line-height: 1.3; padding-bottom: 0; }
+.ds .fig.text > span small { margin-top: 2px; }
 
 /* ---- the route: the guide's numbers again, as stops on a line down the gutter ---- */
 .ds .dbody.routed { padding-inline-start: 66px; }

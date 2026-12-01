@@ -93,13 +93,14 @@ export function Fig({
   n: number | string;
   unit: React.ReactNode;
   sub?: React.ReactNode;
-  size?: "sm" | "md" | "base" | "xl";
+  /** "text": the count in running text ("4 moments"), DESIGN.md "a count is never a big numeral" (B-DESIGN-09 R5). */
+  size?: "sm" | "md" | "base" | "xl" | "text";
   className?: string;
   style?: React.CSSProperties;
 }) {
   return (
     <div className={cx("fig", size !== "base" && size, className)} style={style}>
-      <b>{n}</b>
+      <b className={size === "text" ? "arbor-num" : undefined}>{n}</b>{size === "text" ? " " : null}
       <span>
         {unit}
         {sub != null && sub !== "" && <small>{sub}</small>}

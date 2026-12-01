@@ -57,10 +57,10 @@ export function FrameHead({ phone, kicker, startHere, title, sub, switcher, acti
 }
 
 /** A figure with its unit in words (never a score). */
-export function FrameFigure({ n, unit, sub }: { n: number; unit: ReactNode; sub?: ReactNode }) {
+export function FrameFigure({ n, unit, sub, text = false }: { n: number; unit: ReactNode; sub?: ReactNode; /** B-DESIGN-09 R5: the count in running text, not a big numeral. */ text?: boolean }) {
   return (
-    <div className="fig md">
-      <b className="arbor-num">{n}</b>
+    <div className={text ? "fig text" : "fig md"}>
+      <b className="arbor-num">{n}</b>{text ? " " : null}
       <span>{unit}{sub != null && sub !== "" && <small>{sub}</small>}</span>
     </div>
   );

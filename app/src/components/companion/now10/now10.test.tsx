@@ -122,7 +122,7 @@ describe("NowThisWeek (counts, never verdicts)", () => {
     expect(html).toContain('data-testid="now-week-report"');
     expect(html.match(/class="wd/g)).toHaveLength(7);
     expect(html.match(/class="tok moment md"/g)).toHaveLength(2);
-    expect(words(html)).toContain("2 Moments");
+    expect(words(html)).toContain("2 moments");
     expect(html).toContain(`aria-label="${NOW_V10_COPY.en.weekStripAria}"`);
     expect(words(html)).not.toMatch(/\d\s*%|\d\s*\/\s*\d|score|level/i);
   });
@@ -175,7 +175,8 @@ describe("Waiting for you", () => {
       const element = <NowNotebookBadge waiting={4} copy={copy} notebook="Arbor’s notebook" label="4 notes waiting for you" onOpen={onOpen} />;
       const html = renderToStaticMarkup(element);
       expect(html).toContain('data-testid="now-notebook-badge"');
-      expect(html).toContain("<b>4</b>");
+      // B-DESIGN-09 R5: the count in running text, never a big numeral.
+      expect(html).toContain(`<span class="fig text"><b class="arbor-num">4</b> <span>${copy.notesWaiting(4)}`);
       expect(html).toContain(copy.notesWaiting(4));
       expect(html.match(/<button/g)).toHaveLength(1);
       expect(html).not.toMatch(/That.s right|Not quite|Remember|Not this/);
