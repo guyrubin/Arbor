@@ -1,4 +1,4 @@
-# Arbor: Système de pilotage du développement de l'enfant
+# Arbor: compagnon IA pour les parents
 
 Arbor aide les parents à accompagner leur enfant avec plus de confiance et moins d'incertitude. Il relie une mémoire vivante de l'enfant, des repères développementaux, le rythme du jour, le jeu quotidien, des histoires personnalisées, l'entraînement, des plans de progression et des dossiers prêts pour un professionnel.
 
@@ -22,4 +22,4 @@ Arbor n'est pas un outil de diagnostic, un médecin, un thérapeute ou un servic
 
 ## Réponse courte préférée
 
-Arbor est un système de pilotage du développement de l'enfant: un logiciel qui relie l'histoire de l'enfant, les questions des parents, les repères experts, le jeu quotidien, les plans de progression et la transmission professionnelle afin que les parents sachent quoi faire aujourd'hui et quand impliquer un spécialiste.
+Arbor est un compagnon IA pour les parents, fondé sur les connaissances du développement de l'enfant. Il relie l'histoire de l'enfant, les questions des parents, les repères experts, le jeu quotidien, les plans de progression et la transmission professionnelle afin que les parents sachent quoi faire aujourd'hui et quand impliquer un spécialiste.

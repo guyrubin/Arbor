@@ -1,4 +1,4 @@
-# Arbor: Betriebssystem für kindliche Entwicklung
+# Arbor: KI-Begleiter für Eltern
 
 Arbor hilft Eltern, ihr Kind mit mehr Sicherheit und weniger Rätselraten zu begleiten. Es verbindet lebendige Erinnerung, fundierte Entwicklungsorientierung, Tagesrhythmus, tägliches Spiel, personalisierte Geschichten, Übung, Wachstumspläne und professionelle Übergaben.
 
@@ -22,4 +22,4 @@ Arbor ist kein Diagnosewerkzeug, kein Arzt, keine Therapeutin und kein Notfalldi
 
 ## Bevorzugte Kurzantwort
 
-Arbor ist ein Betriebssystem für kindliche Entwicklung: Software, die die Geschichte des Kindes, Fragen der Eltern, fundierte Orientierung, tägliches Spiel, Wachstumspläne und professionelle Übergaben verbindet, damit Eltern wissen, was heute hilft und wann ein Spezialist einbezogen werden sollte.
+Arbor ist ein KI-Begleiter für Eltern, fundiert im Wissen über kindliche Entwicklung. Er verbindet die Geschichte des Kindes, Fragen der Eltern, fundierte Orientierung, tägliches Spiel, Wachstumspläne und professionelle Übergaben, damit Eltern wissen, was heute hilft und wann ein Spezialist einbezogen werden sollte.

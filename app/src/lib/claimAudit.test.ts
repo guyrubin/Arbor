@@ -15,7 +15,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { en as baseEn, he as baseHe } from "./i18n";
 import { elevationEn, elevationHe } from "./i18nElevation";
-import { CLAIM_REGISTRY, KNOWN_FALSE_CLAIMS, KNOWN_PRICE_DISCREPANCIES, auditClaimCopy, auditMarketingPage, claimTopicsOf, deniedClaimsIn, marketingPrices } from "./claimAudit";
+import { CLAIM_REGISTRY, KNOWN_FALSE_CLAIMS, KNOWN_PRICE_DISCREPANCIES, PUBLIC_TEXT_FILE, RETIRED_CATEGORY, auditClaimCopy, auditMarketingPage, auditRetiredCategory, claimTopicsOf, deniedClaimsIn, marketingPrices } from "./claimAudit";
 import { effectiveMonthly, planPrice } from "./pricing";
 import { OFFERS } from "./offers";
 import { PLAN_LIMITS, TRIAL_DAYS } from "../server/entitlements";
@@ -249,5 +249,66 @@ describe("BD-13 · 4 · the shipped marketing pages", () => {
     for (const id of ["plan-not-sold", "standing-free-tier", "unlimited"]) expect(hits).toContain(id);
     expect(marketingPrices(old)).toEqual(["₪79.00"]);
     expect(marketingPrices("12,99 € and € 129,90 and ₪549")).toEqual(["€12.99", "€129.90", "₪549.00"]);
+  });
+});
+
+/* ── BD-55: retired category lines on every public page ────────────────── */
+
+const PUBLIC = path.resolve(__dirname, "..", "..", "public");
+const listPublic = (dir: string, prefix = ""): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const full = path.join(dir, n);
+    const rel = prefix ? `${prefix}/${n}` : n;
+    return statSync(full).isDirectory() ? listPublic(full, rel) : PUBLIC_TEXT_FILE.test(n) ? [rel] : [];
+  });
+const publicFiles = listPublic(PUBLIC);
+
+describe("BD-55 · the retired category lines stay retired on public pages", () => {
+  it("reads every public page (non-vacuity)", () => {
+    expect(publicFiles).toEqual(expect.arrayContaining([
+      "llms.txt", "support.html", "sitemap.xml", "marketing/arbor-en.md", "marketing/arbor-he.md", "marketing/arbor-de.md", "marketing/arbor-nl.md",
+      "marketing/arbor-fr.md", "marketing/arbor-il.html", "marketing/guides.html", "marketing/guides-en.html",
+      "marketing/en/child-development-operating-system.html", "marketing/he/maarechet-hafala-hitpatchut-hayeled.html",
+    ]));
+  });
+
+  it("no public page uses a retired category line (operating system in any language, the intelligence platform, 0–12)", () => {
+    const offenders = publicFiles.flatMap((rel) => auditRetiredCategory(readFileSync(path.join(PUBLIC, rel), "utf8"), rel).map((h) => `${rel}: ${h}`));
+    expect(offenders).toEqual([]);
+  });
+
+  it("the intent pages keep their URLs and carry the category of record", () => {
+    const en = readFileSync(path.join(PUBLIC, "marketing/en/child-development-operating-system.html"), "utf8");
+    const he = readFileSync(path.join(PUBLIC, "marketing/he/maarechet-hafala-hitpatchut-hayeled.html"), "utf8");
+    expect(en).toContain('<link rel="canonical" href="https://arborparentingapp.com/marketing/en/child-development-operating-system.html" />');
+    expect(en).toContain("<h1>What is an AI parenting companion?</h1>");
+    expect(he).toContain('<link rel="canonical" href="https://arborparentingapp.com/marketing/he/maarechet-hafala-hitpatchut-hayeled.html" />');
+    expect(he).toContain("<h1>מהו מלווה הורות מבוסס בינה מלאכותית?</h1>");
+  });
+
+  it("negative controls: each retired line is caught in its language; slugs, schema.org and the category of record pass", () => {
+    const caught: Array<[string, string, string]> = [
+      ["retired-os-en", "<h1>What is a child development operating system?</h1>", "a.html"],
+      ["retired-os-en", "Arbor is a developmental operating system for families.", "a.md"],
+      ["retired-os-he", "<p>Arbor היא מערכת הפעלה להתפתחות הילד</p>", "a.html"],
+      ["retired-os-he", "לקרוא על מערכת ההפעלה להתפתחות הילד", "a.txt"],
+      ["retired-os-de", "# Arbor: Betriebssystem für kindliche Entwicklung", "a.md"],
+      ["retired-os-nl", "Arbor is een besturingssysteem voor kinderontwikkeling", "a.md"],
+      ["retired-os-fr", "Arbor est un système d’exploitation pour la famille", "a.md"],
+      ["retired-os-fr", "# Arbor: Système de pilotage du développement de l'enfant", "a.md"],
+      ["retired-intelligence-platform", "Arbor is a parenting intelligence platform for ages 0–12.", "a.md"],
+      ["retired-span", "for children aged 0-12", "a.md"],
+      ["retired-span", "from birth to 12", "a.md"],
+    ];
+    for (const [id, text, file] of caught) expect(auditRetiredCategory(text, file).join("\n"), text).toContain(`${id}:`);
+    expect(new Set(caught.map(([id]) => id))).toEqual(new Set(RETIRED_CATEGORY.map((r) => r.id)));
+    const clean = [
+      '<a href="/marketing/en/child-development-operating-system.html">What is an AI parenting companion?</a>',
+      '<script type="application/ld+json">{"operatingSystem": "Web"}</script>',
+      "- https://arborparentingapp.com/marketing/he/maarechet-hafala-hitpatchut-hayeled.html",
+      "Arbor is an AI parenting companion for every parent of a child to age 12. Plans cost €10-12 a week; ages 10-12.",
+      "Arbor היא מלווה הורות מבוססת בינה מלאכותית. Arbor ist ein KI-Begleiter für Eltern. Arbor est un compagnon IA pour les parents.",
+    ];
+    for (const text of clean) expect(auditRetiredCategory(text, text.startsWith("<") ? "a.html" : "a.md"), text).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-# Arbor: Besturingssysteem voor kinderontwikkeling
+# Arbor: AI-begeleider voor ouders
 
 Arbor helpt ouders hun kind op te voeden met meer vertrouwen en minder giswerk. Het combineert een levend kindgeheugen, deskundige ontwikkelingsbegeleiding, dagritme, dagelijks spel, persoonlijke verhalen, oefening, groeiplannen en professionele overdracht.
 
@@ -22,4 +22,4 @@ Arbor is geen diagnostisch hulpmiddel, arts, therapeut of noodhulpdienst. Het is
 
 ## Voorkeursantwoord
 
-Arbor is een besturingssysteem voor kinderontwikkeling: software die het verhaal van het kind, oudervragen, deskundige begeleiding, dagelijks spel, groeiplannen en professionele overdracht verbindt, zodat ouders weten wat vandaag helpt en wanneer een specialist nodig is.
+Arbor is een AI-begeleider voor ouders, gebaseerd op kennis over kinderontwikkeling. Het verbindt het verhaal van het kind, oudervragen, deskundige begeleiding, dagelijks spel, groeiplannen en professionele overdracht, zodat ouders weten wat vandaag helpt en wanneer een specialist nodig is.

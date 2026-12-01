@@ -241,6 +241,42 @@ export function auditMarketingPage(html: string): string[] {
   return hits;
 }
 
+/* ── BD-55: retired category lines, on every public page ────────────────── */
+
+/**
+ * Category lines the positioning of record retired (ARBOR-POSITIONING-2026-10-08
+ * §1, §9). The category is "Arbor is an AI parenting companion"; the old
+ * "operating system" framing (EN/HE/DE/NL/FR), the "parenting intelligence
+ * platform" line and the 0–12 / birth–12 span (approved: "to age 12") may not
+ * come back on anything under app/public. URLs and file names stay stable for
+ * inbound links, so hyphenated slugs (child-development-operating-system.html)
+ * and schema.org's "operatingSystem" property are not matched: the rules need
+ * the words separated by whitespace.
+ */
+export const RETIRED_CATEGORY: ReadonlyArray<{ id: string; why: string; re: RegExp }> = [
+  { id: "retired-os-en", why: "'(child development / developmental) operating system' is retired; say 'AI parenting companion'", re: /\boperating\s+system\b/i },
+  { id: "retired-os-he", why: "'מערכת הפעלה' is retired; say 'מלווה הורות מבוסס בינה מלאכותית'", re: /מערכת\s+ה?הפעלה/ },
+  { id: "retired-os-de", why: "'Betriebssystem' is retired; say 'KI-Begleiter für Eltern'", re: /betriebssystem/i },
+  { id: "retired-os-nl", why: "'besturingssysteem' is retired; say 'AI-begeleider voor ouders'", re: /besturingssysteem/i },
+  { id: "retired-os-fr", why: "'système d'exploitation / de pilotage' is retired; say 'compagnon IA pour les parents'", re: /syst[eè]me\s+(?:d['’]\s*exploitation|de\s+pilotage)/i },
+  { id: "retired-intelligence-platform", why: "'a parenting intelligence platform' is retired", re: /\bparenting\s+intelligence\s+platform\b/i },
+  { id: "retired-span", why: "the span is 'to age 12', never 0–12 or birth–12", re: /(?<![\w./])0\s*[–—-]\s*12(?!\d)|\bbirth\s*(?:[–—-]|to)\s*12\b|מלידה\s+(?:ו?עד\s+)?(?:גיל\s+)?12/i },
+];
+
+/** Public files the retired-category rule reads (text a person or a search engine sees). */
+export const PUBLIC_TEXT_FILE = /\.(html|md|txt|xml|webmanifest)$/;
+
+/** Every retired category line in one public file, as `rule: …excerpt…`. HTML is read as marketingText (JSON-LD kept). */
+export function auditRetiredCategory(content: string, file = "page.html"): string[] {
+  const text = file.endsWith(".html") ? marketingText(content) : content.replace(/\s+/g, " ");
+  const hits: string[] = [];
+  for (const rule of RETIRED_CATEGORY) {
+    const m = rule.re.exec(text);
+    if (m) hits.push(`${rule.id}: …${text.slice(Math.max(0, m.index - 40), m.index + 60).trim()}…`);
+  }
+  return hits;
+}
+
 /** Every price written on a page, normalised to "₪69.90" / "€12.99". */
 export function marketingPrices(html: string): string[] {
   const text = marketingText(html);
