@@ -3,7 +3,7 @@
  * (example, words, reason, fallback), each one a sentence that week already
  * carries. The face stays dark until B-GA-02 reviews the mapping.
  */
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { TALK_TOGETHER } from "../../content/programs/talkTogether";
 import { STEADY_NIGHTS } from "../../content/programs/steadyNights";
 import { PRACTICES } from "../../content/practices";
@@ -11,6 +11,11 @@ import type { LocalizedText } from "../../content/governance";
 import type { Program, ProgramWeek } from "../../content/programs/types";
 import { ACCOUNT_DEVICE_KEYS } from "../childDataSinks";
 import { PROGRAM_WEEK_LESSON_FLAG, programWeekLessonOn, weekLessonBrief } from "./weekLessonBrief";
+
+// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
+// fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const PROGRAMS = [TALK_TOGETHER, STEADY_NIGHTS] as const;
 

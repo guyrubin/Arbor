@@ -18,6 +18,7 @@ import { loopFirewallHits } from "../lib/loop/firewall";
 import type { BehaviorLog, Milestone } from "../types";
 import type { ActionLoopEntry } from "../actionLoop/model";
 
+
 /* B-LOOP-12 — buildIntakePacket(profession): only the domains the profession
    owns in the registry; "not seen yet" rows carry the sourced age line and no
    count; the redaction step removes a line before egress; the demo header
@@ -71,7 +72,8 @@ describe("buildIntakePacket — one profession's domains only", () => {
     expect(ids).not.toContain("intake-moment-m1");
     expect(ids).not.toContain("intake-moment-f1");
     expect(ids).not.toContain("intake-practice-moving");
-    expect(p.sections.map((s) => s.id)).toEqual(["intake-seen", "intake-not-yet", "intake-moments", "intake-practice", "intake-questions"]);
+    // Pilot beta window (content/pilotWindow.ts): the unsigned SLP intake schema leads the packet until 1 Mar 2027.
+    expect(p.sections.map((s) => s.id)).toEqual(["intake-slp-schema", "intake-seen", "intake-not-yet", "intake-moments", "intake-practice", "intake-questions"]);
   });
 
   it("every chip resolves to registry domains and an existing consult audience", () => {

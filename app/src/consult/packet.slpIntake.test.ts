@@ -15,7 +15,10 @@ import { translate } from "../lib/i18n";
 import { loopFirewallHits } from "../lib/loop/firewall";
 import type { Milestone } from "../types";
 
+
 const NOW = new Date(2026, 9, 20, 12).getTime();
+/** After the pilot beta window (content/pilotWindow.ts): an unsigned schema is dark again. */
+const AFTER_PILOT = Date.parse("2027-03-02T00:00:00Z");
 const SIGNED: SlpIntakeSchema = { ...SLP_INTAKE_SCHEMA, signedBy: "Reviewer (synthetic)", signedOn: "2026-10-28" };
 const ms = (id: string, observationStatus: Milestone["observationStatus"], at?: string): Milestone => {
   const row = (ALL_MILESTONES as Milestone[]).find((m) => m.id === id)!;
@@ -35,13 +38,13 @@ describe("B-CAREPRO-39 · dark until signed", () => {
   it("the shipped schema is unsigned, so the SLP packet carries no Intake section", () => {
     expect(SLP_INTAKE_SCHEMA.signedBy).toBeNull();
     expect(slpIntakeSigned()).toBe(false);
-    expect(intake(buildIntakePacket("slp", input()))).toBeUndefined();
+    expect(intake(buildIntakePacket("slp", input({ nowMs: AFTER_PILOT })))).toBeUndefined();
   });
   it("a half signature (name without date, or a bad date) stays dark", () => {
     expect(slpIntakeSigned({ signedBy: "R", signedOn: null })).toBe(false);
     expect(slpIntakeSigned({ signedBy: " ", signedOn: "2026-10-28" })).toBe(false);
     expect(slpIntakeSigned({ signedBy: "R", signedOn: "soon" })).toBe(false);
-    expect(intake(buildIntakePacket("slp", input({ slpIntakeSchema: { ...SIGNED, signedOn: null } })))).toBeUndefined();
+    expect(intake(buildIntakePacket("slp", input({ slpIntakeSchema: { ...SIGNED, signedOn: null }, nowMs: AFTER_PILOT })))).toBeUndefined();
   });
   it("signed, it is the speech therapist's only: no other profession's packet carries it", () => {
     for (const p of ["ot", "pt", "psychology", "pediatrician"] as const) expect(intake(buildIntakePacket(p, input({ slpIntakeSchema: SIGNED })))).toBeUndefined();

@@ -30,6 +30,7 @@ import type { PatternDef } from "../library/plans/patterns";
 import type { BookLabel, BookLine } from "../library/types";
 import type { ShelfId } from "../shelves/registry";
 import { ledgerFinishes } from "../bookReads";
+import { pilotFlagOn } from "../../content/pilotWindow";
 
 export const PROGRAM_SHARED_OBJECT_FLAG = "arbor.flags.programSharedObject";
 
@@ -44,10 +45,11 @@ const deviceStorage = (): StorageLike => {
 };
 
 /** Off unless the pilot flag says "1". Fails closed. */
-export function programSharedObjectOn(storage?: StorageLike): boolean {
+/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): on until PILOT_BETA_UNTIL unless this device set "0". */
+export function programSharedObjectOn(storage?: StorageLike, now: Date = new Date()): boolean {
   const store = storage === undefined ? deviceStorage() : storage;
   try {
-    return store?.getItem(PROGRAM_SHARED_OBJECT_FLAG) === "1";
+    return pilotFlagOn(store?.getItem(PROGRAM_SHARED_OBJECT_FLAG), now);
   } catch {
     return false;
   }

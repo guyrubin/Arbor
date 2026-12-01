@@ -9,9 +9,14 @@
  */
 import express, { type RequestHandler } from "express";
 import type { AddressInfo } from "node:net";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createPlansRouter, mockPhrase, screenPhrasedLine, viewerOf } from "./plans";
 import { PLAN_POO_SIT } from "../lib/library/plans/patterns/planPooSit";
+
+// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
+// fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
+afterAll(() => { vi.useRealTimers(); });
 
 type Cfg = Parameters<typeof createPlansRouter>[0]["config"];
 

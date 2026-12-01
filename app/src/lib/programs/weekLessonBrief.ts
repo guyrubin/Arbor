@@ -17,6 +17,7 @@
 import { PRACTICES } from "../../content/practices";
 import type { LocalizedText } from "../../content/governance";
 import type { ProgramWeek } from "../../content/programs/types";
+import { pilotFlagOn } from "../../content/pilotWindow";
 
 export const PROGRAM_WEEK_LESSON_FLAG = "arbor.flags.programWeekLesson";
 
@@ -31,10 +32,11 @@ const deviceStorage = (): StorageLike => {
 };
 
 /** Off unless the pilot flag says "1". Fails closed. */
-export function programWeekLessonOn(storage?: StorageLike): boolean {
+/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): on until PILOT_BETA_UNTIL unless this device set "0". */
+export function programWeekLessonOn(storage?: StorageLike, now: Date = new Date()): boolean {
   const store = storage === undefined ? deviceStorage() : storage;
   try {
-    return store?.getItem(PROGRAM_WEEK_LESSON_FLAG) === "1";
+    return pilotFlagOn(store?.getItem(PROGRAM_WEEK_LESSON_FLAG), now);
   } catch {
     return false;
   }

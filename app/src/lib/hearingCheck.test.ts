@@ -12,7 +12,7 @@
  *  5. Wording: no verdict, no risk word; "Not sure" points to a nurse or the
  *     paediatrician.
  */
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +28,11 @@ import { translate } from "./i18n";
 import { buildIntakePacket, serializeForExport, type IntakePacketInput } from "../consult/packet";
 import { MODEL_PROFILE_FIELDS, promptProfile } from "../ai/prompts";
 import { ACCOUNT_DEVICE_KEYS } from "./childDataSinks";
+
+// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
+// fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(here, "..");

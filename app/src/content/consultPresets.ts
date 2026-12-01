@@ -1,3 +1,4 @@
+import { pilotBetaOpen } from "./pilotWindow";
 /**
  * B-CAREPRO-42 — "therapist" splits into OT, PT and psychology presets.
  *
@@ -128,6 +129,10 @@ export const SLP_INTAKE_SCHEMA: SlpIntakeSchema = {
   ],
 };
 
-/** Lit only by the reviewer's signature (both fields). */
+/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): lit when signed, or for the pilot until PILOT_BETA_UNTIL. */
+export const slpIntakeLit = (schema: Pick<SlpIntakeSchema, "signedBy" | "signedOn"> = SLP_INTAKE_SCHEMA, now?: Date): boolean =>
+  slpIntakeSigned(schema) || pilotBetaOpen(now);
+
+/** Signed by the reviewer (both fields). */
 export const slpIntakeSigned = (schema: Pick<SlpIntakeSchema, "signedBy" | "signedOn"> = SLP_INTAKE_SCHEMA): boolean =>
   !!schema.signedBy?.trim() && !!schema.signedOn && Number.isFinite(Date.parse(schema.signedOn));

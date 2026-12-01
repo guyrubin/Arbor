@@ -3,7 +3,7 @@
  * HE, with a useful fallback; the next-day handback is cover, tomorrow and
  * ask-after. A choice or a score never arrives.
  */
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { authoredPatterns } from "../library/plans/planBooks";
 import { loopFirewallHits } from "../loop/firewall";
 import { childScopedKey } from "../childLocalState";
@@ -18,6 +18,11 @@ import {
   readDismissedHandbacks,
   type SharedObject,
 } from "./sharedObject";
+
+// Pilot beta window (content/pilotWindow.ts, ends 1 Mar 2027): these cases pin the
+// fail-closed behaviour once it ends; pilotWindow.test.ts and pilotBeta.test.ts cover it open.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-03-02T00:00:00Z")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const NOW = new Date(2026, 9, 29, 9, 0, 0);
 const YDAY = new Date(2026, 9, 28, 20, 0, 0).toISOString();

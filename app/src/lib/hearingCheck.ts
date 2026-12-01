@@ -14,6 +14,7 @@
  * pattern, cf. lib/entitlementsGuided). Off, nothing renders and nothing is
  * written. Pure: no React, no Firebase.
  */
+import { pilotFlagOn } from "../content/pilotWindow";
 
 export const HEARING_QUESTION_FLAG_KEY = "arbor.flags.hearingQuestion";
 
@@ -37,10 +38,11 @@ const deviceStorage = (): StorageLike => {
 };
 
 /** Is the hearing question on for this device? Off unless the pilot flag says "1". Fails closed. */
-export function hearingQuestionOn(storage?: StorageLike): boolean {
+/** Pilot beta (content/pilotWindow.ts, Guy 1 Dec): on until PILOT_BETA_UNTIL unless this device set "0". */
+export function hearingQuestionOn(storage?: StorageLike, now: Date = new Date()): boolean {
   const store = storage === undefined ? deviceStorage() : storage;
   try {
-    return store?.getItem(HEARING_QUESTION_FLAG_KEY) === "1";
+    return pilotFlagOn(store?.getItem(HEARING_QUESTION_FLAG_KEY), now);
   } catch {
     return false;
   }

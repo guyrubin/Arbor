@@ -28,7 +28,7 @@ import { milestoneAgeLine } from "../lib/milestoneAgeLine";
 import { resolveHebrewSlash } from "../lib/hebrewSlashGender";
 import type { BehaviorLog, Milestone } from "../types";
 import type { ActionLoopEntry } from "../actionLoop/model";
-import { SLP_INTAKE_SCHEMA, SPLIT_CLINICIAN_PRESETS, slpIntakeSigned, type SlpIntakeSchema } from "../content/consultPresets";
+import { SLP_INTAKE_SCHEMA, SPLIT_CLINICIAN_PRESETS, slpIntakeLit, type SlpIntakeSchema } from "../content/consultPresets";
 import { programPacketLine, type ProgramPageModel } from "../lib/programPage";
 import { activeGoals, goalForPacket, goalParentLine, type FamilyGoal } from "../lib/goals";
 import { activeHomeEnrolmentFor, activeHomeEnrolments, homeAdherence, homeProgramGoals, homeProgramProfession, type HomeProfession } from "../content/programs/homeProgram";
@@ -2013,11 +2013,11 @@ export function buildIntakePacket(profession: IntakeProfession, input: IntakePac
   }
 
   // · Intake — B-CAREPRO-39: the speech therapist's intake questions, each
-  //   answered from the record or "Not recorded yet". DARK: only a SIGNED
-  //   schema renders (content/consultPresets slpIntakeSigned).
+  //   answered from the record or "Not recorded yet". A SIGNED schema renders,
+  //   or any schema during the pilot beta window (content/consultPresets slpIntakeLit).
   if (profession === "slp") {
     const schema = input.slpIntakeSchema ?? SLP_INTAKE_SCHEMA;
-    if (slpIntakeSigned(schema)) section("intake-slp-schema", "elev.words.consult.slp.intake.title", slpIntakePacketItems(schema, input), "elev.words.consult.slp.intake.note");
+    if (slpIntakeLit(schema, new Date(input.nowMs))) section("intake-slp-schema", "elev.words.consult.slp.intake.title", slpIntakePacketItems(schema, input), "elev.words.consult.slp.intake.note");
   }
 
   // · Seen — the parent's "yes", dated, oldest first
