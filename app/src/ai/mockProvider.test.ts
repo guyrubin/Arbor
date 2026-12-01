@@ -32,6 +32,7 @@ import { stepFitsPractice } from "./journalContext.js";
 import { practiceMaterial } from "../server/companionContext.js";
 import { PRACTICES } from "../content/practices.js";
 import type { ArborConfig } from "../config/env.js";
+import { buildDescribeChildPrompt } from "./prompts.js";
 
 const config: ArborConfig = { ...createTestConfig(), modelProvider: "mock" };
 let provider: ModelProvider;
@@ -128,6 +129,26 @@ describe("B-INF-04 · the mock provider", () => {
     expect(await mock.generateJson(opts)).toEqual(await mock.generateJson(opts));
     expect(mock.calls).toBe(2);
   });
+});
+
+describe("B-SHELL-40 · the mock describe conversation asks a new question each round", () => {
+  const schema = { type: "OBJECT", required: ["items", "nextQuestion"], properties: { items: { type: "ARRAY", items: { type: "STRING" } }, nextQuestion: { type: "STRING" } } };
+  for (const language of ["en", "he"] as const) {
+    it(`four distinct follow-ups, then none (${language})`, () => {
+      expect(mockFixtureIdFor(schema)).toBe("describe_child");
+      const asked: string[] = [];
+      for (let round = 0; round < 4; round++) {
+        const prompt = buildDescribeChildPrompt({ ageLabel: null, text: "Synthetic words.", keptItems: [], question: asked.at(-1) ?? null, askedQuestions: asked, language });
+        const next = (mockJsonFor({ prompt, schema }) as { nextQuestion: string }).nextQuestion;
+        expect(next).toBeTruthy();
+        expect(HEBREW.test(next)).toBe(language === "he");
+        expect(asked).not.toContain(next);
+        asked.push(next);
+      }
+      const last = buildDescribeChildPrompt({ ageLabel: null, text: "Synthetic words.", keptItems: [], question: asked.at(-1), askedQuestions: asked, language });
+      expect((mockJsonFor({ prompt: last, schema }) as { nextQuestion: string }).nextQuestion).toBe("");
+    });
+  }
 });
 
 describe("B-INF-04 · a Today / Ask / Kid pass answers every AI route with zero outbound calls", () => {
