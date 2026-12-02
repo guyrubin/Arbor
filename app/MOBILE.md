@@ -119,6 +119,129 @@ panel and the paywall footer.
   (Android back → previous tab via hash history, exit at root; iOS edge-swipe-back
   left unblocked) together make the chrome native-grade. All no-ops on web.
 
+## Keep to Arbor, voice keeps and app links (H26, H30, B-RESID-02)
+
+One route takes words from outside the app: `arbor://keep[/plan|/voice]?text=…`, or the same path on `https://arborparentingapp.com/keep…`. `src/lib/keepInbound.ts` parses it and holds the words in the tab; `components/keep/KeepInboundGate.tsx` opens them for a parent only (never in Kid Mode, and only when the way in is switched on in Settings › On your phone). A share becomes family-plan drafts (Family › Inbox, the review sheet reads it; nothing joins the plan until **Keep**). `/voice` opens the "Keep in Arbor" sheet (CAP-Device 1): the words as heard, in pencil, Keep or Another area. `/plan` goes to the family plan.
+
+| Way in | Where it is |
+|---|---|
+| Web / installed PWA share sheet | `public/manifest.webmanifest` `share_target` → `GET /keep?title&text&url` (Android Chrome shows "Arbor" in the share sheet once the PWA is installed) |
+| Android share sheet | `AndroidManifest.xml` `ACTION_SEND text/plain` filter; `MainActivity.java` rewrites it to `arbor://keep?text=…` (Capacitor reports only VIEW intents as `appUrlOpen`) |
+| Google Assistant | `res/xml/shortcuts.xml` App Action `actions.intent.CREATE_THING` → `arbor://keep/voice{?text}`. Needs the release uploaded to Play and the App Actions test tool to try before review |
+| Siri / Shortcuts | `ios/App/App/AppDelegate.swift`: `KeepInArborIntent`, `AddToFamilyPlanIntent`, `ArborAppShortcuts` (iOS 16+, AppIntents weak-linked so iOS 15 still launches). English phrases only; Hebrew phrases need an `AppShortcuts.xcstrings` added to the App target in Xcode |
+| Product-domain links | Android `autoVerify` filter on `/`, `/app`, `/keep*`; iOS `applinks:arborparentingapp.com` in `App.entitlements` (kept when the build sets `IOS_ASSOCIATED_DOMAINS=true`). The association files come from the API (`src/server/appLinks.ts`, rewritten in `firebase.json`) once `APPLE_TEAM_ID` and `ANDROID_APP_CERT_SHA256` are set on the service (`docs/architecture/environment-variables.md`) |
+
+Try it without a store build: `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Trip forms back by Wednesday" com.arborparenting.app`, `adb shell am start -a android.intent.action.VIEW -d "arbor://keep/voice?text=he%20jumped"`, or on iOS Simulator `xcrun simctl openurl booted "arbor://keep/voice?text=he%20jumped"`. On the web, open `/keep?text=…`.
+
+### iOS Share Extension (needs Xcode; not in the project yet)
+
+iOS lists an app in the share sheet only through a Share Extension, a second target that cannot be added safely without Xcode (it changes `project.pbxproj`, signing and the App Store record). The web and URL side is ready, so the extension only has to hand the text to the keep route:
+
+1. Xcode › File › New › Target › **Share Extension**, name `KeepToArbor`, bundle id `com.arborparenting.app.KeepToArbor`, deployment target iOS 15, embedded in App. Display name "Keep to Arbor" (Hebrew `InfoPlist.strings`: "לשמור ב-Arbor").
+2. `Info.plist` › `NSExtension` › `NSExtensionAttributes` › `NSExtensionActivationRule`: `NSExtensionActivationSupportsText = YES` (add `NSExtensionActivationSupportsWebURLWithMaxCount = 1` to accept a shared link). No images: photos of notes are text-only (D4) and go through the app.
+3. Replace the template's `ShareViewController` with a plain `UIViewController` (no compose sheet; nothing is written by the extension):
+   ```swift
+   import UIKit
+   import UniformTypeIdentifiers
+   final class ShareViewController: UIViewController {
+       override func viewDidAppear(_ animated: Bool) {
+           super.viewDidAppear(animated)
+           let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
+           let provider = items.flatMap { $0.attachments ?? [] }.first { $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) || $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }
+           let type = provider?.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) == true ? UTType.plainText.identifier : UTType.url.identifier
+           provider?.loadItem(forTypeIdentifier: type) { item, _ in
+               let text = (item as? String) ?? (item as? URL)?.absoluteString ?? ""
+               var c = URLComponents(); c.scheme = "arbor"; c.host = "keep"
+               c.queryItems = [URLQueryItem(name: "text", value: String(text.prefix(4000))), URLQueryItem(name: "via", value: "share")]
+               DispatchQueue.main.async { self.open(c.url!) }
+           }
+       }
+       /// Extensions have no UIApplication.shared; walk the responder chain to the host app's openURL.
+       private func open(_ url: URL) {
+           var r: UIResponder? = self
+           while let next = r { if let app = next as? UIApplication { app.open(url); break }; r = next.next }
+           extensionContext?.completeRequest(returningItems: nil)
+       }
+   }
+   ```
+4. Add the target to `ios.yml` signing (`fastlane` match / the ASC key covers the new bundle id once it is registered) and to `STORE-SUBMISSION.md`. The app side is already done: `arbor` is in `CFBundleURLTypes`, and `lib/keepInbound.ts` handles `arbor://keep?text=…`.
+
+## Lock screen and widgets (H27, H28)
+
+Two surfaces outside the app, both **off until the parent turns them on** in
+Settings › On your phone, and showing **no child's name unless chosen** (D2):
+
+- **H27 Live bedtime card**, 19:30–21:00: tonight's night of the plan book or
+  the bedtime routine's steps, a countdown to the family's bedtime when one is
+  set (Settings › Kid Mode), and Arbor's one question with answers in place.
+- **H28 Widgets** (small and medium): tonight's one-tap question and the newest
+  leaf. Answering does not open Arbor; the tap waits on the phone and Arbor
+  applies it through its own seams the next time Now opens, only if it still
+  answers the question Now holds.
+
+The web app builds one JSON snapshot (`src/lib/phoneSnapshot.ts`, pure and
+tested) and hands it to Arbor's own native plugin `ArborPhone`
+(`src/lib/phoneSurfaces.ts`, inert on the web; Web/PWA has neither surface).
+The native copy is the registered sink `device:phoneSurfaces`; the child's
+erase and turning both switches off clear it.
+
+### Android (built by android.yml as is)
+
+`android/app/src/main/java/com/arborparenting/app/phone/`: `ArborPhonePlugin`
+(registered in `MainActivity`), `PhoneStore` (app-private SharedPreferences
+`arbor_phone`), `TonightNotifier` (the "Tonight" channel: ongoing, silent,
+posted by an inexact alarm at 19:30, timed out at 21:00, answers as
+notification actions), `PhoneAnswerReceiver`, `TonightWidgetMedium` /
+`TonightWidgetSmall` + `TonightWidgets` (layouts `arbor_widget_*.xml`). The
+manifest adds the receivers and `POST_NOTIFICATIONS`, asked only when the
+parent turns the lock-screen card on. Known limit: after a reboot the 19:30
+alarm returns when Arbor next opens.
+
+### iOS (one-time Xcode setup; until then ios.yml builds the app without them)
+
+The sources live in `ios/ArborWidgets/`, outside the App target, so the
+current project and `ios.yml` are unchanged until these steps are done on a
+Mac (Xcode 26):
+
+1. **Apple Developer portal:** create the App Group `group.com.arborparenting.app`;
+   enable it on the App ID `com.arborparenting.app`; create the App ID
+   `com.arborparenting.app.widgets` with the same App Group. Fastlane `match`/
+   the ASC API key then needs a profile for the extension's bundle id too
+   (`ios/App/fastlane/Fastfile`: add it to the signing identifiers).
+2. Open `ios/App/App.xcodeproj`. **File › New › Target… › Widget Extension**;
+   Product Name `ArborWidgets`; bundle id `com.arborparenting.app.widgets`;
+   tick **Include Live Activity**, untick Include Configuration App Intent;
+   Embed in Application `App`. Delete the template's generated Swift files and
+   its Info.plist, keep the target.
+3. Drag `ios/ArborWidgets/Extension/` into the `ArborWidgets` group
+   (**Create groups**, target membership `ArborWidgets` only). Set the
+   target's **Info.plist File** to `../ArborWidgets/Extension/Info.plist`,
+   **Code Signing Entitlements** to `../ArborWidgets/Extension/ArborWidgets.entitlements`,
+   **iOS Deployment Target** to 16.2, **Swift Language Version** to 5.
+4. Drag `ios/ArborWidgets/Shared/` into the project with target membership
+   **both** `App` and `ArborWidgets` (the snapshot model, the App Group store,
+   the Live Activity attributes, the answer intent, the refresh).
+5. Drag `ios/ArborWidgets/App/` (`ArborPhonePlugin.swift`,
+   `ArborBridgeViewController.swift`) into the `App` group, target `App` only.
+6. `App/Base.lproj/Main.storyboard`: select the Bridge View Controller and set
+   **Custom Class** to `ArborBridgeViewController`, Module `App` (it registers
+   the plugin in `capacitorDidLoad`).
+7. App target › **Signing & Capabilities**: add **App Groups** →
+   `group.com.arborparenting.app` (Xcode writes it to `App/App.entitlements`;
+   `scripts/native-auth-ios.sh` keeps attaching that file).
+   `App/Info.plist`: add `NSSupportsLiveActivities` = YES.
+8. Build the `App` scheme for a device, turn both switches on in Settings ›
+   On your phone, add the widget, and check at 19:30 that the card appears,
+   an answer in place says "Kept", and Arbor applies it on the next open.
+   Then commit the project changes; `ios.yml` archives the extension with the
+   app (unsigned builds need no extra profile).
+
+Known iOS limits: an app cannot start a Live Activity from the background
+without push-to-start, so the card starts when Arbor is open or brought to the
+foreground inside 19:30–21:00 (and is marked stale at 21:00, ended on the next
+open); interactive answers need iOS 17 (on iOS 16 the widget shows the
+question and opens Arbor when tapped).
+
 ## Phone alerts (H29)
 
 Family-plan asks, answers and reminders reach the phone as push. The server half is done and shared by every platform: one account record per adult (`server/pushTokens.ts`, `pushTokenIndex/{uid}`), the FCM sender (`server/phoneAlertSender.ts`, firebase-admin messaging) and the job Cloud Scheduler calls every 15 minutes (`server/phoneAlertsJob.ts`, `infra/scheduler-phone-alerts.yaml`). Quiet hours (Gentle reminders), two a day and no child's name are decided on the server (`lib/phoneAlerts.ts`), so a native phone gets exactly what the web gets.

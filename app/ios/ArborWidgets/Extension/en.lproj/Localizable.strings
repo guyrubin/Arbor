@@ -1,0 +1,4 @@
+/* H28: the widget gallery and the widget with its switch off (before the app writes a snapshot). */
+"widget.name" = "Arbor tonight";
+"widget.description" = "Tonight’s one-tap question and the newest leaf. Answer without opening Arbor.";
+"widget.off" = "Turn on in Arbor › Settings › On your phone.";

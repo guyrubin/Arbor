@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- H28: the medium Arbor widget. Updated by the app (ArborPhonePlugin) and at 19:30; the period is a fallback. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/arbor_widget_medium"
+    android:description="@string/arbor_widget_description"
+    android:widgetCategory="home_screen" />

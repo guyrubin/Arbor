@@ -48,6 +48,16 @@ Runbook: `docs/ops/incident-alerts.md`.
 |---|---|
 | `VITE_AUTH_APPLE_ENABLED` | B-GA-19: `true` offers "Continue with Apple" on the login screen (`app/src/lib/nativeSignIn.ts`, `appleSignInOffered`). Set it only once the `apple.com` provider is enabled in Firebase Authentication and the Apple developer account (Services ID, key). On the web it uses the Firebase popup (redirect when blocked); in a native shell it is offered on iOS only, and only when the binary ships the native `FirebaseAuthentication` plugin. Unset or any other value: no Apple button. Vite inlines it at build time, so a change needs a rebuild. |
 
+## App links: product-domain links open the app (B-RESID-02 / H26, optional)
+
+Set on the Cloud Run service (`cloudbuild.prod.yaml` uses `--update-env-vars`, so a value set on the service stays). `app/src/server/appLinks.ts` serves the two association files that `firebase.json` rewrites to the service; each answers 404 until its value is set.
+
+| Variable | Purpose |
+|---|---|
+| `APPLE_TEAM_ID` | The Apple developer Team ID (10 characters). Serves `/.well-known/apple-app-site-association` for `<TEAM>.<IOS_BUNDLE_ID>` on `/`, `/app`, `/keep*`. The App ID also needs the Associated Domains capability and the build `IOS_ASSOCIATED_DOMAINS=true` (`app/scripts/native-auth-ios.sh`). |
+| `ANDROID_APP_CERT_SHA256` | The Play **app-signing** certificate SHA-256 (Play Console › App integrity), `AA:BB:…`, comma-separated for more than one (e.g. the upload key for sideloaded test builds). Serves `/.well-known/assetlinks.json`; Android verifies the `autoVerify` App Links filter in `AndroidManifest.xml` against it. |
+| `IOS_BUNDLE_ID` / `ANDROID_PACKAGE_NAME` | Default `com.arborparenting.app`. |
+
 ## Phone alerts (H29, Release 3)
 
 | Variable | Purpose |

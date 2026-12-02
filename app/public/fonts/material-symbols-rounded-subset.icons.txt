@@ -262,6 +262,7 @@ resize
 restart_alt
 restaurant
 restaurant_menu
+resume
 robot
 rocket
 rocket_launch

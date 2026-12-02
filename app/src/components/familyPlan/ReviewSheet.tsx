@@ -63,7 +63,12 @@ function DateFields({ row, onChange, c, withKind = true }: { row: { title: strin
 const keepable = (r: ReviewRow) => r.kind !== "note" && isDay(r.date) && (!r.time || isTime(r.time)) && r.title.trim().length > 0;
 
 /** "Add a school message": paste → Arbor's draft → the parent keeps, edits or drops each item. */
-export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety }: { open: boolean; onClose: () => void; plan: FamilyPlanApi; childName?: string; lang: Lang; c: FamilyPlanCopy; onSafety: () => void }) {
+export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety, inbound = null }: {
+  open: boolean; onClose: () => void; plan: FamilyPlanApi; childName?: string; lang: Lang; c: FamilyPlanCopy; onSafety: () => void;
+  /** H26 / H30: words shared from a chat app or heard by the voice assistant. The sheet opens with
+   *  them as they came in and Arbor reads them at once; nothing joins the plan until "Keep". */
+  inbound?: { text: string; via: "share" | "voice"; at: number } | null;
+}) {
   const [text, setText] = useState("");
   const [phase, setPhase] = useState<Phase>({ at: "paste" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
@@ -76,13 +81,21 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
   useEffect(() => {
     if (!open) { setText(""); setPhase({ at: "paste" }); setRows([]); setEditing(null); setEditAll(false); setPrepFor({}); setResolved({}); }
   }, [open]);
+  // H26: a shared message is read as it arrives (the share is the parent's ask); the words stay visible above.
+  const inboundAt = open && inbound ? inbound.at : null;
+  useEffect(() => {
+    if (inboundAt == null || !inbound) return;
+    setText(inbound.text);
+    void read(inbound.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inboundAt]);
 
-  const read = async () => {
-    if (!text.trim()) return;
+  const read = async (words: string = text) => {
+    if (!words.trim()) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setPhase({ at: "error", message: c.reviewOffline }); return; }
     setPhase({ at: "reading" });
     try {
-      const result = await api.extractFamilyPlan({ text, language: lang, today: dayKey(new Date()), ...(childName ? { childName } : {}) });
+      const result = await api.extractFamilyPlan({ text: words, language: lang, today: dayKey(new Date()), ...(childName ? { childName } : {}) });
       const next = result.items.map((it: FamilyPlanExtractItem): ReviewRow => {
         const match = it.kind === "note" || !isDay(it.date) ? ({ kind: "new" } as const) : matchDraft({ title: it.title, date: it.date, time: it.time || undefined }, plan.all);
         return { ...it, match, keep: it.kind !== "note" && isDay(it.date) && match.kind === "new" };
@@ -129,7 +142,7 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
     }));
     // A change the parent did not decide here is held on its date ("One change to review").
     for (const r of rows) if (r.match.kind === "change" && !resolved[r.id] && keepable(r)) await plan.hold(r.match.existing.id, { date: r.date, time: r.time || undefined, sourceLine: r.sourceLine });
-    const res = keep.length ? await plan.addDates(keep, "message") : { added: 0 };
+    const res = keep.length ? await plan.addDates(keep, "message", inbound?.via === "share" ? "share" : undefined) : { added: 0 };
     if (res.added || !keep.length) onClose();
   };
 
@@ -147,7 +160,7 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
       {(phase.at === "paste" || phase.at === "reading" || phase.at === "error") && (
         <>
           <label className="fp-field" htmlFor="fp-message">
-            {c.reviewPaste}
+            {inbound ? c.inboundLabel[inbound.via] : c.reviewPaste}
             <textarea id="fp-message" dir="auto" rows={8} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={phase.at === "reading"} aria-describedby="fp-message-hint" />
           </label>
           <span id="fp-message-hint" className="small">{c.reviewPasteHint}</span>

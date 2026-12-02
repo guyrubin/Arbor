@@ -22,6 +22,20 @@
         }
       },
       {
+        "source": "/.well-known/apple-app-site-association",
+        "run": {
+          "serviceId": "arbor-api",
+          "region": "europe-west4"
+        }
+      },
+      {
+        "source": "/.well-known/assetlinks.json",
+        "run": {
+          "serviceId": "arbor-api",
+          "region": "europe-west4"
+        }
+      },
+      {
         "source": "/webhooks/**",
         "run": {
           "serviceId": "arbor-api",

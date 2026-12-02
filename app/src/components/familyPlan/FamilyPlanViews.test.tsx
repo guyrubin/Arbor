@@ -206,6 +206,14 @@ describe("H05 — the inbox", () => {
     expect(verdictHits(t)).toEqual([]);
   });
 
+  it("H26: a message shared from a chat app says so in the list (EN and HE)", () => {
+    const shared = createDate({ id: "sh", kind: "deadline", title: "Trip form", date: day(2), origin: "message", messageId: "shared-1", sourceLine: "Reminder: trip forms back by Wednesday too.", sourceLineNo: 4 }, me.uid, ISO);
+    h.rows = [...seed(), shared];
+    expect(text(render())).toContain("Shared from a chat ·");
+    h.lang = "he";
+    expect(text(render())).toContain("שותף מצ׳אט ·");
+  });
+
   it("HE: the inbox's own words are Hebrew", () => {
     h.lang = "he";
     const t = text(render());

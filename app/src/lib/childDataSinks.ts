@@ -126,6 +126,13 @@ export const OTHER_CHILD_SINKS = [
     erasedBy: "purgeBookAssets(childId)",
   },
   {
+    id: "device:phoneSurfaces",
+    kind: "device",
+    where: "native shells only (H27/H28): Android SharedPreferences arbor_phone, iOS App Group UserDefaults; the active child's evening snapshot (plan or routine titles, tonight's question, the newest moment's words, never the name unless chosen) and answers tapped on the lock screen or a widget",
+    exportedAs: "not exported: a display copy of registered records; a queued answer lands in its collection when Arbor next opens",
+    erasedBy: "clearPhoneSurfaces (lib/phoneSurfaces.ts)",
+  },
+  {
     id: "device:firestoreCache",
     kind: "device",
     where: "IndexedDB firestore/[DEFAULT]/{project}/main (the Firestore SDK's offline cache)",
@@ -233,6 +240,7 @@ export const INDEXED_DB_DATABASES: Readonly<Record<string, OtherChildSinkId>> = 
 export const CACHE_STORAGE_CACHES: Readonly<Record<string, string>> = {
   "arbor-shell-": "public shell only: /index.html, the icon font and same-origin public GETs",
   "arbor-kid-art-": "public art only: /visuals/*.webp (isKidArt)",
+  "arbor-kid-audio-": "H31 (Kids T15): public, name-free narration and cue sidecars only: /audio/** (isKidAudio); a name-bearing file is never on a public path",
 };
 
 /**
@@ -296,7 +304,9 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.kidmode.session": "session start time and an activity count (no content)",
   "arbor.kidmode.studio": "H24: the Kids Studio sheet's session while Kid Mode is open (lib/kidsStudioSession.ts): opened world ids, the minutes, the start time, whether the hello was seen and finished-sitting counts per world; no child id, no content; removed when Kid Mode closes",
   "arbor.kidmode.sitting": "this tab's last game sitting (lib/gameSittings.ts, sessionStorage): a catalogue game id, a time and whether a grown-up's door opened it; no child id, no content",
+  "arbor.keepInbound": "H26 / H30 (lib/keepInbound.ts, sessionStorage): the one message shared to Arbor or the words said to the voice assistant, held in this tab until a parent reviews them (30 minutes at most); removed when opened; never in Kid Mode",
   "arbor.lastBilledPlan": "billing transition marker",
+  "arbor.lastSyncedAt": "H31: when this device last had data from the server (lib/offline/freshnessStore.ts), a time only; no child record",
   "arbor.learnFeedback": "feedback on library cards",
   "arbor.lens": "tone preference",
   "arbor.masterclasses.done": "course progress (the parent's)",

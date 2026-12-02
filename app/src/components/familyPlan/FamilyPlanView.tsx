@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useComposition } from "../../design/useComposition";
@@ -23,6 +23,7 @@ import { NextTwoWeeksList } from "./NextTwoWeeksList";
 import { FamilyInbox } from "./FamilyInbox";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import { useVisitPlanSync } from "../care/r2/useVisitPlanSync";
+import { KEEP_PLAN_EVENT, takeAdmittedPlan, type KeepInbound } from "../../lib/keepInbound";
 import "./familyPlan.css";
 
 /** Arbor 2.0 R1: the plan's three views, one route (`#/family-plan`, `?view=weeks`, `?view=inbox`). */
@@ -74,11 +75,25 @@ export default function FamilyPlanView() {
   const [sheet, setSheet] = useState<null | { at: "message" } | { at: "manual" } | { at: "date"; id: string } | { at: "ask"; id: string }>(null);
   const [calendar, setCalendar] = useState<null | "download" | "native_share" | "unavailable">(null);
   const view = familyPlanViewOf(useHashQuery());
+  // H26 / H30: words shared from a chat app (or said to the voice assistant) open the review
+  // sheet once KeepInboundGate admits them; Arbor reads them and nothing joins until kept.
+  const [inbound, setInbound] = useState<KeepInbound | null>(null);
+  useEffect(() => {
+    const take = () => {
+      const item = takeAdmittedPlan();
+      if (!item) return;
+      setInbound(item);
+      setSheet({ at: "message" });
+    };
+    take();
+    window.addEventListener(KEEP_PLAN_EVENT, take);
+    return () => window.removeEventListener(KEEP_PLAN_EVENT, take);
+  }, []);
 
   const byId = (id: string) => plan.all.find((d) => d.id === id) ?? null;
   const openDate = (id: string) => setSheet({ at: "date", id });
   const ask = (id: string) => setSheet({ at: "ask", id });
-  const close = () => setSheet(null);
+  const close = () => { setSheet(null); setInbound(null); };
 
   const addToCalendar = async (items: FamilyPlanDate[]) => {
     const file = familyPlanToIcs(items.filter((d) => d.status === "open"), Date.now());
@@ -184,7 +199,7 @@ export default function FamilyPlanView() {
       )}
       {receipt}
 
-      <ReviewSheet open={sheet?.at === "message"} onClose={close} plan={plan} childName={childProfile.name} lang={lang} c={c} onSafety={() => setActiveTab("safety")} />
+      <ReviewSheet open={sheet?.at === "message"} onClose={close} plan={plan} childName={childProfile.name} lang={lang} c={c} onSafety={() => setActiveTab("safety")} inbound={inbound ? { text: inbound.text, via: inbound.via, at: inbound.at } : null} />
       <AddDateSheet open={sheet?.at === "manual"} onClose={close} plan={plan} lang={lang} c={c} />
       <DateSheet item={sheet?.at === "date" ? byId(sheet.id) : null} onClose={close} plan={plan} lang={lang} c={c} onAsk={ask} onCalendar={(items) => void addToCalendar(items)} />
       <AskSheet childName={childProfile.name} childId={childProfile.id} item={sheet?.at === "ask" ? byId(sheet.id) : null} onClose={close} plan={plan} lang={lang} c={c} onInvite={() => { close(); setActiveTab("sharing"); }} />

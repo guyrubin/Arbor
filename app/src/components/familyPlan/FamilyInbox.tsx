@@ -3,7 +3,7 @@ import type { Composition } from "../../design/useComposition";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { track } from "../../lib/analytics";
 import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
-import { addDays, dayKey, type FamilyPlanDate } from "../../lib/familyPlan/model";
+import { addDays, dayKey, isSharedMessageId, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { REMINDER_HOUR, fortnightState } from "../../lib/familyPlan/week";
 import { Icon } from "../ui/Icon";
 import { ThreadLine } from "./ReviewSheet";
@@ -52,8 +52,8 @@ export function eveningLine(plan: Pick<FamilyPlanApi, "all" | "window" | "fortni
  * the dates added by hand), what Arbor read from the selected one (each item
  * with its kind label, its line, who has it and its state; a thing to bring
  * rides its date), the evening line, and what Arbor never does with the
- * weekly time-saved tap. Paste is the only way in until the share target,
- * photos and forwarding pass their gates (D4, G-PRIV); kind labels are
+ * weekly time-saved tap. Paste and H26's share to Arbor are the ways in
+ * (photos and forwarding follow, D4); kind labels are
  * derived on the device (lib/familyPlan/kindLabel), never by a new prompt.
  */
 export function FamilyInbox({ plan, lang, c, composition, onOpen, onAddMessage }: {
@@ -94,9 +94,10 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAddMessage }
             {groups.map((g) => (
               <li key={g.id}>
                 <button type="button" className="fi-src" aria-pressed={selected?.id === g.id} onClick={() => setPicked(g.id)} data-testid="family-inbox-source">
-                  <span className="ic" aria-hidden="true"><Icon name={g.byHand ? "edit" : "description"} size={18} /></span>
+                  <span className="ic" aria-hidden="true"><Icon name={g.byHand ? "edit" : isSharedMessageId(g.id) ? "share" : "description"} size={18} /></span>
                   <span>
-                    <b>{g.byHand ? c.inboxByHand : c.inboxPasted(momentLabel(g.createdAt, lang))}</b>
+                    {/* H26: a message shared from a chat app says so. */}
+                    <b>{g.byHand ? c.inboxByHand : isSharedMessageId(g.id) ? c.inboxShared(momentLabel(g.createdAt, lang)) : c.inboxPasted(momentLabel(g.createdAt, lang))}</b>
                     <span className="s">{status(g)}</span>
                   </span>
                 </button>
