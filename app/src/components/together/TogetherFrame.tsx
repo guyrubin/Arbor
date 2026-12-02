@@ -273,7 +273,7 @@ function WeekPanel({ c, lang, name, now, plans, runs, playLogs, programs, title 
               <tr key={r.key} data-row={r.kind}>
                 <th scope="row" dir="auto">{r.label}</th>
                 {r.days.map((on, i) => (
-                  <td key={i}>{on ? <i className={`dot ${r.kind}`} role="img" aria-label={c.dayDone(dm.format(strip.days[i].date), r.label)} /> : <i className="none" aria-hidden="true" />}</td>
+                  <td key={i}>{on ? <i className={`dot ${r.kind}`} role="img" aria-label={c.dayDone(dm.format(strip.days[i].date), r.label)} /> : <i className={i === 6 ? "open" : "none"} aria-hidden="true" />}</td>
                 ))}
               </tr>
             ))}
