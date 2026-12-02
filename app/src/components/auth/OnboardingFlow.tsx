@@ -30,6 +30,7 @@ import { routineToPlan } from "../../lib/routineTemplates";
 import { firstAnswer, firstNoticePicks, talkRoutine } from "../../lib/onboardingFirstAnswer";
 import { StepFirstAnswer } from "./StepFirstAnswer";
 import { StepNotice } from "./StepNotice";
+import { TalkProfilePanel } from "./TalkProfilePanel";
 import type { ActionPlan } from "../../types";
 import "./onboardingFirstRun.css";
 import { screenForImmediateEscalation } from "../../safety/escalation";
@@ -452,6 +453,7 @@ export default function OnboardingFlow() {
       {state.step === 3 && !tap && card && <StepReady state={state} card={card} onWorry={worry => controller.worry(worry)} onSubmit={() => void finishTalk(card)} ready={collectionsReady}
         describe={controller.describe} profile={profiles.find(child => child.id === state.childId) ?? null} onDiscard={() => controller.describeDiscard()}
         starts={ui.starts} onStarts={starts => uiStore.patch({ starts })} routine={routine} />}
+      {!tap && state.step >= 2 && state.describe.items.length > 0 && <TalkProfilePanel state={state} />}
       {(state.error || ui.failed) && <p role="alert" className="first-run-error">{t("ob.fail")}</p>}
     </div>
   </main>;

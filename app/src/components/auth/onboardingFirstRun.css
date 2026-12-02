@@ -82,3 +82,10 @@ html[lang="he"] .first-run-kicker, .first-run[dir="rtl"] .first-run-kicker { tex
 .first-run-start-title { font-size: 15px; font-weight: 700; line-height: 1.35; }
 .first-run-segmented-open { margin-block-end: 12px; }
 @media (prefers-reduced-motion: reduce) { .first-run *, .first-run *::before, .first-run *::after { transition: none !important; animation: none !important; } }
+/* H10: the profile building beside the talk (collapsible on every width). */
+.first-run-profile { margin-block-start: 12px; border: 1px solid var(--arbor-rule); border-radius: 14px; background: var(--arbor-paper-elevated); }
+.first-run-profile summary { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.first-run-profile dl { margin: 0; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.first-run-profile dt { font-size: 13px; font-weight: 700; color: var(--arbor-muted); }
+.first-run-profile dd { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; }
+.first-run-kept-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--arbor-ink); color: var(--arbor-ink); font-size: 12px; font-weight: 600; }

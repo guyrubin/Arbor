@@ -39,6 +39,7 @@ import { captureTrialEntry } from "../../lib/trialEntry";
 import { UrgentSupport } from "../safety/UrgentSupport";
 import { StepFirstAnswer } from "./StepFirstAnswer";
 import { StepNotice } from "./StepNotice";
+import { TalkProfilePanel } from "./TalkProfilePanel";
 import { firstAnswer, firstNoticePicks } from "../../lib/onboardingFirstAnswer";
 import { FIRST_TOPICS, topicChoice, type FirstTopic } from "../../lib/onboardingFirstRun";
 const NOW = new Date("2026-10-09T12:00:00Z");
@@ -276,5 +277,23 @@ describe("Arbor 2.0 sign-up screens (H10/H11)", () => {
     expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
     state.buttons.find(button => button["data-testid"] === "onboarding-kept-undo")!.onClick(); expect(undo).toHaveBeenCalledOnce();
     state.buttons.find(button => button.className === "first-run-primary")!.onClick(); expect(done).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Arbor 2.0 H10: the profile building beside the talk", () => {
+  const rows = [
+    { id: "r0-a", kind: "interest" as const, text: "Trains", quote: "loves trains", op: "add" as const, keep: true, round: 0 },
+    { id: "r0-b", kind: "worry" as const, text: "Hard mornings", quote: "mornings are hard", op: "add" as const, keep: false, round: 0 },
+  ];
+  it.each(["en", "he"] as const)("drafted rows are pencil; once kept, only the kept rows show, counted (%s)", lang => {
+    state.lang = lang;
+    const drafting = { ...base(), describe: { ...base().describe, status: "ready" as const, items: rows } };
+    const pencil = renderToStaticMarkup(<TalkProfilePanel state={drafting} />);
+    expect((pencil.match(/class="ds-pencil"/g) ?? [])).toHaveLength(2);
+    expect(pencil).toContain(escapedText(translate(lang, "ob.talk.profile", { name: "Noa", n: 0 })));
+    const kept = renderToStaticMarkup(<TalkProfilePanel state={{ ...drafting, describe: { ...drafting.describe, status: "kept" } }} />);
+    expect(kept).not.toContain("ds-pencil"); expect(kept).toContain("Trains"); expect(kept).not.toContain("Hard mornings");
+    expect(kept).toContain(escapedText(translate(lang, "ob.talk.profile", { name: "Noa", n: 1 })));
+    expect(kept).not.toMatch(/People|Care|אנשים|טיפול/);
   });
 });

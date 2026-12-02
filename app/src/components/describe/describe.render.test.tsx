@@ -74,6 +74,17 @@ describe.each(["en", "he"] as const)("describe surface (%s)", (lang) => {
     expect((html.match(/data-testid="describe-keep-these"/g) ?? [])).toHaveLength(1);
     expect(html.replace(/speech delay/g, "")).not.toMatch(VERDICT);
   });
+  it("H10 sign-up: 'Here's what I heard', one 'That's right, keep it' and 'Fix something'", async () => {
+    h.lang = lang;
+    const session = new DescribeSession(svc({ items: [{ id: "i0", kind: "strength", text: "Funny", quote: "she is funny", op: "add" }], nextQuestion: null }));
+    await session.start("she is funny");
+    const html = renderToStaticMarkup(<DescribeReadback name="Noa" session={session} profile={session.services.profile()} heard />);
+    expect(html).toContain(translate(lang, "elev.describe.readback.heard").replace(/'/g, "&#x27;"));
+    expect(html).toContain(translate(lang, "elev.describe.keepRight").replace(/'/g, "&#x27;"));
+    expect((html.match(/data-testid="describe-keep-these"/g) ?? [])).toHaveLength(1);
+    expect(html).toContain('data-testid="describe-fix"');
+    expect(html).toContain('data-testid="describe-ai-line"');
+  });
   it("the thread shows Arbor's question, the parent's answer and one open question with Answer, Skip and Done", async () => {
     h.lang = lang;
     const session = new DescribeSession(svc({ items: [{ id: "i0", kind: "strength", text: "Funny", quote: "she is funny", op: "add" }], nextQuestion: "What makes her laugh?" }));
