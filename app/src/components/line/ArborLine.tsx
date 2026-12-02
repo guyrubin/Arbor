@@ -52,6 +52,7 @@ export default function ArborLine({
   onKnows,
 }: {
   uiLang: "en" | "he";
+  /** The measured box: the whole Line (crisis card + bar), for the page's clearance. */
   rootRef?: React.Ref<HTMLDivElement>;
   inputRef: React.RefObject<HTMLInputElement | null>;
   hardMomentDoor: boolean;
@@ -72,7 +73,15 @@ export default function ArborLine({
   const knows = scope.knows || childProfile.name || "";
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  // Critic r1: rootRef is the whole wrap (the crisis card above the bar included), so the
+  // workspace's --companion-launcher-height reserves room for the helplines too. The results
+  // list is absolutely positioned and never adds to it.
+  const setWrap = (el: HTMLDivElement | null) => {
+    boxRef.current = el;
+    if (typeof rootRef === "function") rootRef(el);
+    else if (rootRef) (rootRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+  };
   const listId = useId().replace(/:/g, "") + "-line-results";
   const crisis = useLineCrisis(childProfile.id);
   const copy = NOW_COPY[uiLang];
@@ -157,7 +166,7 @@ export default function ArborLine({
   const optionId = (i: number) => `${listId}-${i}`;
   const placeholder = t(scope.placeholderKey, scope.vars);
   return (
-    <div ref={boxRef} className="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
+    <div ref={setWrap} className="arbor-line-wrap" data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
       {crisis && (
         <div className="arbor-line-crisis" data-testid="line-crisis">
           <UrgentSupport
@@ -213,7 +222,7 @@ export default function ArborLine({
           ))}
         </div>
       )}
-      <div ref={rootRef} className={`arbor-line${open ? " is-open" : ""}`} data-testid="arbor-line">
+      <div className={`arbor-line${open ? " is-open" : ""}`} data-testid="arbor-line">
         <span className="arbor-line-spark" aria-hidden="true"><Icon name="auto_awesome" size={18} /></span>
         <input
           ref={inputRef}
@@ -244,6 +253,9 @@ export default function ArborLine({
         {hardMomentDoor && (
           <button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment" onClick={onHardMoment} aria-label={translate(uiLang, "companion.input.hard-moment-aria")} title={translate(uiLang, "companion.input.hard-moment")}>
             <Icon name="favorite" size={20} />
+            {/* B-ASKJB-39 kept "as is" at desktop width: the words beside the heart. Below 1024 px
+                the door is the icon alone (the 390 px row has no room; G-HE / design to confirm). */}
+            <span className="arbor-line-hard-label" aria-hidden="true">{translate(uiLang, "companion.input.hard-moment")}</span>
           </button>
         )}
         <button type="button" className="arbor-line-voice" data-testid="line-voice" onClick={onVoice} aria-label={t("companion.line.talk-aria")} title={t("companion.line.talk-aria")}>

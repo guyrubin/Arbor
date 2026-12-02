@@ -17,6 +17,11 @@
 .arbor-line-knows:hover .arbor-line-knows-pill { background: var(--arbor-paper-deep); }
 .arbor-line-hard { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; color: var(--arbor-clay-deep); background: transparent; }
 .arbor-line-hard:hover { background: var(--arbor-paper-deep); }
+.arbor-line-hard-label { display: none; }
+@media (min-width: 1024px) {
+  .arbor-line-hard { inline-size: auto; gap: 6px; padding-inline: 10px 12px; }
+  .arbor-line-hard-label { display: inline; font-size: 13px; font-weight: 600; white-space: nowrap; }
+}
 .arbor-line-voice { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; background: var(--arbor-clay); color: var(--arbor-on-accent); transition: background-color 150ms ease, transform 150ms ease; }
 @media (min-width: 1024px) { .arbor-line-voice { inline-size: 48px; block-size: 48px; } }
 .arbor-line-voice:hover { background: var(--arbor-clay-deep); }

@@ -14,6 +14,12 @@ describe("H03 · consumeConversationSendRequest", () => {
     requestCompanionConversation({ source: "line", send: true }, 0);
     expect(consumeConversationSendRequest(CONVERSATION_VOICE_REQUEST_TTL_MS + 1)).toBe(false);
   });
+  it("a child switch or Kid Mode (both call dropQueuedConversationVoice) leaves nothing for another door to send", () => {
+    requestCompanionConversation({ source: "line", send: true }, 0);
+    dropQueuedConversationVoice(); // what CompanionWorkspace's child-switch and kidLocked effects call
+    requestCompanionConversation({ source: "first-steps" }, 1); // another door opens it within the window
+    expect(consumeConversationSendRequest(2)).toBe(false);
+  });
   it("is dropped on close, on a dropped door, and by any later request without it", () => {
     requestCompanionConversation({ source: "line", send: true }, 0);
     requestCompanionClose();
@@ -47,5 +53,12 @@ describe("H03 · consumeConversationSendRequest", () => {
     // A hidden conversation drops it (CompanionWorkspace: close, child switch, Kid Mode).
     const ws = readFileSync(path.resolve(__dirname, "../components/companion/CompanionWorkspace.tsx"), "utf8");
     expect(ws).toContain("useEffect(() => { if (!visible) dropQueuedConversationVoice(); }, [visible]);");
+    // Critic r1: and explicitly on a child switch and on Kid Mode, whatever the panel's state.
+    const childSwitch = ws.slice(ws.indexOf("previousChild.current = childProfile.id;"), ws.indexOf("}, [childProfile.id]);"));
+    expect(childSwitch).toContain("dropQueuedConversationVoice();");
+    expect(ws).toContain("useEffect(() => { if (kidLocked) { dropQueuedConversationVoice(); setOpen(false); } }, [kidLocked]);");
+    // NEGATIVE CONTROL: the same slice of a copy without the drop fails the check.
+    const mutated = ws.replace(/(previousChild\.current = childProfile\.id;[\s\S]*?)dropQueuedConversationVoice\(\);/, "$1");
+    expect(mutated.slice(mutated.indexOf("previousChild.current = childProfile.id;"), mutated.indexOf("}, [childProfile.id]);"))).not.toContain("dropQueuedConversationVoice();");
   });
 });

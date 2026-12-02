@@ -1,4 +1,3 @@
-import { useComposition } from "../../design/useComposition";
 import { translate as inputText } from "../../lib/i18n";
 import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
@@ -15,7 +14,7 @@ import { availableHardMomentCards } from "../../content/selectCards";
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { openFamilyTopicSheet } from "./familyTopicEvents";
 import CompanionPanelMenu, { type CompanionPanelAction } from "./CompanionPanelMenu";
-import ArborLine from "../line/ArborLine";
+import ArborLine, { LINE_FOCUS_EVENT, requestLineFocus } from "../line/ArborLine";
 import "./companionWorkspace.css";
 
 const CoachTab = lazy(() => import("../tabs/CoachTab"));
@@ -227,12 +226,39 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
     window.addEventListener(COMPANION_CLOSE_EVENT, stepAside);
     return () => window.removeEventListener(COMPANION_CLOSE_EVENT, stepAside);
   }, []);
+  // H03 (critic r1): search lives in the Line, and the Line is mounted only while the
+  // conversation is hidden. Ctrl/Cmd-K, every old search door (Shell re-dispatches them as
+  // requestLineFocus) and the docked panel's own search button therefore step the panel
+  // aside (thread and draft stay mounted, as for "What Arbor remembers") and focus the Line
+  // once it has mounted. Safety has no Line (COPY-RULES 8): the hotkey is a no-op there.
+  const lineFocusPending = useRef(false);
+  useEffect(() => {
+    const toLine = () => {
+      if (kidLockedRef.current || !openRef.current || activeTabRef.current === "safety") return;
+      closeFocus.current = null;
+      opener.current = null;
+      openRef.current = false;
+      lineFocusPending.current = true;
+      setOpen(false);
+    };
+    window.addEventListener(LINE_FOCUS_EVENT, toLine);
+    return () => window.removeEventListener(LINE_FOCUS_EVENT, toLine);
+  }, []);
+  useEffect(() => {
+    if (visible || !lineFocusPending.current) return;
+    lineFocusPending.current = false;
+    // The Line's own listener registered in its mount effect (children first), so it hears this.
+    if (!kidLocked && activeTab !== "safety") requestLineFocus();
+  }, [visible, kidLocked, activeTab]);
   useEffect(() => {
     if (previousChild.current === childProfile.id) return;
     previousChild.current = childProfile.id;
+    // H03 (line.md Risks): a Line send or voice tap still waiting for the conversation is
+    // dropped explicitly on a child switch and on Kid Mode, even if the panel was already hidden.
+    dropQueuedConversationVoice();
     setOpen(false); setMounted(false); setExpanded(false);
   }, [childProfile.id]);
-  useEffect(() => { if (kidLocked) setOpen(false); }, [kidLocked]);
+  useEffect(() => { if (kidLocked) { dropQueuedConversationVoice(); setOpen(false); } }, [kidLocked]);
   // B-VOICE-08 round 4: the conversation is NOT mounted ahead of a tap. A page
   // the parent has not asked to talk on carries none of its DOM (no module or
   // primary-move stamp, nothing to count or focus): the one-primary-move law.
@@ -297,6 +323,10 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
               </button>}
           </div>
         </div>
+        {/* H03 (critic r1): while the conversation is shown the Line is not, so search keeps a
+            door here at every width (docked at >= 1280 px included). It steps the panel aside
+            and focuses the Line; Ctrl/Cmd-K does the same. */}
+        {activeTab !== "safety" && <button type="button" className="companion-chrome-button" data-testid="conversation-search" onClick={requestLineFocus} aria-label={inputText(uiLang, "top.searchHint")} title={inputText(uiLang, "top.searchHint")}><Icon name="search" size={22} /></button>}
         <CompanionPanelMenu uiLang={uiLang === "he" ? "he" : "en"} panelVisible={visible} wide={wide} expanded={expanded} onSelect={panelAction} />
         <button type="button" className="companion-chrome-button" onClick={close} aria-label={inputText(uiLang, "companion.input.close-conversation-and-return-to-the-page")}><Icon name="close" size={22} /></button>
       </header>

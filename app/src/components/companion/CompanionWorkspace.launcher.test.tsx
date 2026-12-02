@@ -143,14 +143,17 @@ describe("H03 · the single global entry is the Arbor Line", () => {
   it("remeasures the actual Line and nav boxes after wrapping, safe-area and viewport changes", () => {
     render();
     const workspace = state.nodes.find(n => String(n.props.className).startsWith("companion-workspace"))!.props;
-    const launcher = node("arbor-line")!;
+    // Critic r1: the measured box is the whole Line wrap (the crisis helplines card sits above
+    // the bar in it), not the bar alone, so the page reserves room for the card on a phone.
+    const wrap = node("arbor-line-wrap")!;
+    expect(node("arbor-line")!.ref).toBeUndefined();
     let launcherHeight = 54, navigationHeight = 65;
     const setProperty = vi.fn();
     const navElement = { getBoundingClientRect: () => ({ height: navigationHeight }) };
     const launchElement = { getBoundingClientRect: () => ({ height: launcherHeight }) };
     const querySelector = vi.fn(() => navElement);
     workspace.ref.current = { style: { setProperty }, closest: vi.fn(() => ({ querySelector })) };
-    launcher.ref.current = launchElement;
+    wrap.ref(launchElement); // ArborLine's wrap ref hands the element to the workspace's rootRef
     const addEventListener = vi.fn(), removeEventListener = vi.fn(), observe = vi.fn(), disconnect = vi.fn();
     let resized: () => void = () => {};
     vi.stubGlobal("window", { addEventListener, removeEventListener });
@@ -180,6 +183,47 @@ describe("H03 · the single global entry is the Arbor Line", () => {
     if (typeof cleanup === "function") cleanup();
     expect(disconnect).toHaveBeenCalledOnce();
     expect(removeEventListener.mock.calls.map(([event]) => event)).toEqual(["resize"]);
+  });
+});
+
+// H03 (critic r1): search lives in the Line, and the Line is hidden while the conversation is
+// shown. At >= 1280 px the panel docks beside the page and stays open across navigation, so the
+// panel itself must carry a search entry, and Ctrl/Cmd-K must step it aside to the Line.
+describe("H03 · search stays reachable while the conversation is shown (docked at lg)", () => {
+  const searchEntries = (html: string) => (html.match(/data-testid="(?:line-input|conversation-search)"/g) || []).length;
+  const wideWindow = () => vi.stubGlobal("window", { matchMedia: () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }) });
+
+  it.each(["en", "he"] as const)("at lg the docked panel is a complementary region with a search door, and no Line (%s)", lang => {
+    state.lang = lang;
+    wideWindow();
+    state.activeTab = "coach"; // a conversation route opens the panel; wide → docked, not modal
+    const html = render();
+    expect(html).toContain('role="complementary"');
+    expect(html).not.toContain('data-testid="line-input"');
+    expect(searchEntries(html)).toBeGreaterThanOrEqual(1);
+    const door = node("conversation-search")!;
+    expect(door["aria-label"]).toBe(translate(lang, "top.searchHint"));
+    expect(door.onClick).toBeTypeOf("function");
+  });
+
+  it("NEGATIVE CONTROL: the same count finds no entry on a real render without either door (Kid Mode)", () => {
+    wideWindow();
+    state.activeTab = "coach";
+    expect(searchEntries(render(true))).toBe(0);
+  });
+
+  it("Ctrl/Cmd-K and the old search doors step the panel aside and focus the Line once it mounts; never on Safety", () => {
+    const source = readFileSync(new URL("./CompanionWorkspace.tsx", import.meta.url), "utf8");
+    const listener = source.slice(source.indexOf("const toLine = () =>"), source.indexOf("window.removeEventListener(LINE_FOCUS_EVENT, toLine)"));
+    expect(listener).toContain('activeTabRef.current === "safety") return;');
+    expect(listener).toContain("lineFocusPending.current = true;");
+    expect(listener).toContain("setOpen(false);");
+    expect(listener).toContain("window.addEventListener(LINE_FOCUS_EVENT, toLine)");
+    const refocus = source.slice(source.indexOf("if (visible || !lineFocusPending.current) return;"));
+    expect(refocus.slice(0, 300)).toContain("requestLineFocus();");
+    // Shell sends the hotkey and SEARCH_OPEN_EVENT / SEARCH_FIELD_FOCUS_EVENT to the same event.
+    const shell = readFileSync(new URL("../layout/Shell.tsx", import.meta.url), "utf8");
+    expect((shell.match(/requestLineFocus\(\);/g) || []).length).toBeGreaterThanOrEqual(2);
   });
 });
 

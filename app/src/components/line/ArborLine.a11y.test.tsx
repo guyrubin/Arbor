@@ -46,6 +46,20 @@ describe("H03 · the Line's anatomy", () => {
     expect(html.slice(html.indexOf("line-knows"), html.indexOf("line-voice"))).not.toMatch(/\d/);
   });
 
+  it.each(["en", "he"] as const)("WCAG 2.5.3 label in name (%s): the Knows chip's and the hard-moment door's names start with their visible words", (lang) => {
+    render(lang, true);
+    const visibleKnows = translate(lang, "companion.line.knows", { scope: "Dylan" });
+    const knowsName = translate(lang, "companion.line.knows-aria", { scope: "Dylan" });
+    expect(knowsName.startsWith(visibleKnows)).toBe(true);
+    // NEGATIVE CONTROL: the r1 name ("What Arbor knows here: …") did not carry the visible words.
+    expect("What Arbor knows here: Dylan. Open what Arbor uses".startsWith(translate("en", "companion.line.knows", { scope: "Dylan" }))).toBe(false);
+    const hardName = translate(lang, "companion.input.hard-moment-aria");
+    expect(hardName.startsWith(translate(lang, "companion.input.hard-moment"))).toBe(true);
+    const html = render(lang, true);
+    expect(html).toContain(`<span class="arbor-line-hard-label" aria-hidden="true">${translate(lang, "companion.input.hard-moment")}</span>`);
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.arbor-line-hard \{[^}]*\}\s*\.arbor-line-hard-label \{ display: inline;/);
+  });
+
   it("one filled button (the microphone); the hard-moment door only while its gate shows it, quiet", () => {
     expect(render("en")).not.toContain("launcher-hard-moment");
     expect(render("en", true)).toContain('data-testid="launcher-hard-moment"');

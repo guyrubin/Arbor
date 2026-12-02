@@ -24,7 +24,7 @@ describe("H03 · lineScopeFor", () => {
       expect(translate("en", k)).not.toBe(k);
       expect(translate("he", k).replace(/\{name\}/g, "")).not.toMatch(/[A-Za-z]/);
     }
-    expect(translate("he", "companion.line.placeholder.child", { name: "אלכסנדרה-רוז" })).toBe("לשאול או לשמור על אלכסנדרה-רוז…");
+    expect(translate("he", "companion.line.placeholder.child", { name: "אלכסנדרה-רוז" })).toBe("לשאול או לשמור משהו על אלכסנדרה-רוז…");
     expect(translate("en", "companion.line.knows", { scope: "Dylan" })).toBe("Knows: Dylan");
     expect(translate("he", "companion.line.knows", { scope: "דילן" })).toBe("יודע: דילן");
   });
