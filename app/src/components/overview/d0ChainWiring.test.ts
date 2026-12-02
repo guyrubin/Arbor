@@ -140,9 +140,8 @@ describe("ENG-L2 — a captured interest actually reaches play selection", () =>
     // to Daily Play left Now's dissolved "More for today" for Together's Play
     // filter ("More ideas"), where play is chosen.
     expect(OVERVIEW).not.toContain("today-door-play");
-    // H19 (Arbor 2.0 R2): Routines' in-page doors left; Play is Together's own pill.
-    const nav = read("lib/navigation.ts");
-    expect(nav).toMatch(/together: \[[\s\S]*?\{ tab: "daily-play", label: "Play"/);
+    const together = read("components/companion/TogetherView.tsx");
+    expect(together).toContain('setActiveTab("daily-play")');
   });
 
   it("NEGATIVE CONTROL — the shipped dep list would have failed before the fix", () => {

@@ -1,4 +1,4 @@
-import { fmtDayMonthLongV10, fmtDayV10 } from "../../lib/formatDate";
+import { fmtDayV10 } from "../../lib/formatDate";
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { celebrate } from "../../lib/celebrate";
@@ -41,13 +41,6 @@ import { useComposition } from "../../design/useComposition";
 import { forYouCopy } from "../foryou/forYouCopy";
 import { AreaForm } from "../foryou/AreaForm";
 import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } from "../foryou/ForYouPrograms";
-import YourPlaybook from "../foryou/YourPlaybook";
-import { CheckIn, CoachEntry, parentHelpLine, ForYouViews, NextForYou, ScriptCard, WeekRead, YourPath, forYouViewOf, weekSignals } from "../foryou/ForYouWeek";
-import { FOR_YOU_WEEK_COPY } from "../foryou/forYouWeekCopy";
-import { briefSources } from "../../learn/briefSources";
-import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
-import "../foryou/forYouWeek.css";
-import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
 import "../foryou/foryou.css";
 
 const FRAME_TONE: Record<FrameId, PastelKey> = {
@@ -67,6 +60,10 @@ const MASTERCLASS_VIRTUES: Record<string, DevelopmentMetricId[]> = {
   "raising-courage-without-harshness": ["courage", "resilience"],
 };
 
+/** How many course rows the rail shows before the parent asks for all of them. */
+const RAIL_COURSES = 3;
+/** V77 N-ForYou-M: the phone lists two courses before "All N courses". */
+const PHONE_COURSES = 2;
 
 const DONE_KEY = "arbor.masterclasses.done";
 export const loadDone = (): Record<string, boolean> => {
@@ -79,6 +76,16 @@ const loadReflection = (): Record<string, string> => {
   try { return JSON.parse(localStorage.getItem(REFLECT_KEY) || "{}"); } catch { return {}; }
 };
 
+/** The thread's connector between two knots (ink from the parent's note, pencil after Arbor's). */
+function Thr({ ai }: { ai?: boolean }) {
+  return (
+    <span className="thr" aria-hidden="true">
+      <svg viewBox="0 0 48 28" preserveAspectRatio="none">
+        <path className={ai ? "g-ai" : "g-ink"} d="M0 14 C16 0, 32 28, 48 14" style={ai ? { strokeWidth: 3.5 } : undefined} />
+      </svg>
+    </span>
+  );
+}
 
 /** For you, the parent › For you — today's pick tied to what the parent wrote,
  *  courses by area, the family's program, and the doors to the Library and a
@@ -86,11 +93,7 @@ const loadReflection = (): Record<string, string> => {
  *  lessons that build the parent's own competence. Text-first, bilingual. */
 export default function Masterclasses() {
   const { t, aiLang, uiLang } = useLanguage();
-  const arbor = useArbor();
-  const { childProfile, behaviorLogs, savedLearnIds, requestLearnRead, setActiveTab, activeFamilyTopic, seedCoach } = arbor;
-  const query = useHashQuery();
-  // H22: the brief's sources list (page state only).
-  const [srcOpen, setSrcOpen] = useState(false);
+  const { childProfile, behaviorLogs, savedLearnIds, requestLearnRead, setActiveTab, activeFamilyTopic } = useArbor();
   const he = aiLang === "he";
   const copy = forYouCopy(uiLang);
   const composition = useComposition();
@@ -101,6 +104,7 @@ export default function Masterclasses() {
   const [feedback, setFeedback] = useState<LearnFeedback>(() => readLearnFeedback());
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [reflection, setReflection] = useState<Record<string, string>>({});
+  const [allCourses, setAllCourses] = useState(false);
   // LC-04: the same shared dev-score derivation the Learn Library ranks on.
   const devScore = useDevScore();
   // B-PROG-05: the family's program, read through the program page's own model.
@@ -108,15 +112,24 @@ export default function Masterclasses() {
 
   // W0.7 — default the catalog to the child's age band; "Show all ages"
   // (persisted per surface) keeps every course reachable (UC-1 rule).
-  // H22: For you lists no catalogue; the preference still decides which course is "next" on Your path.
-  const [showAllAges] = useState<boolean>(() => loadShowAllAges("masterclasses"));
+  const [showAllAges, setShowAllAges] = useState<boolean>(() => loadShowAllAges("masterclasses"));
+  // v3 EXTRA-FORYOU: the "Courses by area" filter (null = every area). Page state only.
+  const [activeArea, setActiveArea] = useState<DomainId | null>(null);
   const childMonths = ageMonthsFromProfile(childProfile);
-  const { visible: ageVisible } = filterByAge(
+  const { visible: ageVisible, hidden: ageHidden, fits: ageFits } = filterByAge(
     MASTERCLASSES,
     (m) => windowFromYears(m.ageMinYears, m.ageMaxYears),
     childMonths,
   );
   const catalog = showAllAges ? MASTERCLASSES : ageVisible;
+  const toggleShowAllAges = () => {
+    setShowAllAges((prev) => {
+      const next = !prev;
+      saveShowAllAges("masterclasses", next);
+      track("agefilter_toggle", { surface: "masterclasses", showAll: next });
+      return next;
+    });
+  };
 
   useEffect(() => { setDone(loadDone()); setReflection(loadReflection()); }, []);
   const markDone = (id: string) => {
@@ -135,6 +148,14 @@ export default function Masterclasses() {
   };
 
   const open = openId ? MASTERCLASSES.find((m) => m.id === openId) ?? null : null;
+
+  // D3: recommend the masterclasses that build the family's chosen virtues.
+  // W0.7: the strip draws from the age-visible catalog, so a course written
+  // for ages 4–8 is never "recommended" to a baby's parent by default.
+  const aims = aimVirtues(loadCharter());
+  const recommended = aims.length
+    ? catalog.filter((m) => (MASTERCLASS_VIRTUES[m.id] || []).some((v) => aims.includes(v)))
+    : [];
 
   // ── Reader ───────────────────────────────────────────────────────────────
   if (open) return <MasterclassReader m={open} isDone={!!done[open.id]} onDone={() => markDone(open.id)} onBack={() => setOpenId(null)} reflection={reflection[open.id] || ""} onReflect={(val) => saveReflection(open.id, val)} />;
@@ -198,147 +219,333 @@ export default function Masterclasses() {
   // words, quoted (bidi-isolated), never paraphrased.
   const pickTopic = todaysRead?.fromTopic && activeFamilyTopic ? activeFamilyTopic.title : null;
 
+  // v10: the parent's own words (a note or the open question) in ink, then
+  // Arbor's match in pencil, then this week's program practice when one runs.
+  const practice = programWeekLine(program.model);
+  const youKnot = todaysRead && (pickTopic || pickMoment) ? (
+    <div className="knot you">
+      <span className="by">{pickTopic ? t("elev.learnCare.shortReads.matched") : pickMomentLead}</span>
+      <span className="q" dir="auto">“<bdi>{pickTopic ?? pickMoment!.text}</bdi>”</span>
+    </div>
+  ) : null;
+  const aiKnot = todaysRead ? (
+    <div className="knot ai">
+      <span className="by" style={{ color: "var(--sapphire-deep)" }}><Icon name="edit" size={14} />{copy.arborSuggests}</span>
+      {pickTopic ? (
+        <b data-testid="academy-pick-topic">{t("elev.learnCare.pick.topicTag")}</b>
+      ) : (
+        <b data-testid="academy-pick-why" data-why={pickMoment ? "moment" : undefined} dir="auto">{pickMoment ? t("elev.learnCare.pick.moment.tail") : pickWhy}</b>
+      )}
+    </div>
+  ) : null;
+  const practiceKnot = practice && program.model ? (
+    <div className="knot sets fy-practice">
+      <span className="by"><Icon name="calendar_month" size={15} />{copy.yourProgram}</span>
+      <b dir="auto">{copy.practiceLine(program.model.name, program.model.week)}</b>
+    </div>
+  ) : null;
+  const knots = [youKnot, aiKnot, practiceKnot].filter(Boolean) as React.ReactElement[];
+  const threadCols = knots.map((_, i) => (i === 0 && youKnot ? "minmax(0, 1.1fr)" : "minmax(0, 1fr)")).join(" 48px ");
 
-  // H22 (Arbor 2.0): For you has two tabs (This week · Your playbook) and no
-  // generic library — the courses-by-area catalogue, the Library door and the
-  // ritual door left this place. A course is reached from Your path (its next
-  // lesson) and #/learn still opens a read from the brief.
+  // v3 EXTRA-FORYOU: courses by area — catalogue counts of the courses the
+  // parent can see (plain integers, never progress). A filter left on an area
+  // the age switch has since emptied falls back to every area.
+  const areaCounts = courseAreaCounts(catalog);
+  // V77: the areas with the most courses lead (N-ForYou-D/M).
+  const areaTiles = [...areaCounts].sort((a, b) => b.count - a.count);
+  const selectedArea = activeArea && areaCounts.some((a) => a.area === activeArea) ? activeArea : null;
+  const courseList = catalog.filter((c) => !selectedArea || courseArea(c.id) === selectedArea);
+  const firstCourses = desk ? RAIL_COURSES : PHONE_COURSES;
+  const shownCourses = allCourses ? courseList : courseList.slice(0, firstCourses);
+
   const goProgram = () => openProgramPage(setActiveTab as never);
-  const fy = FOR_YOU_WEEK_COPY[uiLang === "he" ? "he" : "en"];
-  const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
-  // H22 (fix): the parent line "I need help" dials, from the market order Safety uses.
-  const helpLine = parentHelpLine(uiLang);
-  const view = forYouViewOf(query);
-  const savedAnswers = arbor.savedAnswers ?? [];
+  const openLibrary = () => requestLearnRead({ source: "foryou-library" });
 
   const pickTitle = todaysRead ? (he ? todaysRead.card.title.he : todaysRead.card.title.en) : nextCourse ? (he ? nextCourse.titleHe : nextCourse.title) : null;
   const pickArt = todaysRead ? DOMAIN_ART[readArea(todaysRead.card.category)] : nextCourse ? DOMAIN_ART[courseArea(nextCourse.id) ?? "family"] : null;
-  const pickArea = todaysRead ? readArea(todaysRead.card.category) : nextCourse ? courseArea(nextCourse.id) : null;
-  const sources = todaysRead ? briefSources(todaysRead.card.category) : [];
 
-  // ── 1 · Arbor's read on your week (the parent's own signals, never another family's) ──
-  const signals = weekSignals({ now: new Date(), savedAnswers, behaviorLogs, actionPlans: arbor.actionPlans ?? [], program: program.model, briefTitle: pickTitle });
-  const openBook = (id?: string) => goToRoute("masterclasses", { view: "playbook", ...(id ? { sit: id } : {}) });
+  // V77: the desk reads pick, courses (the rail), programs, more; the phone
+  // reads pick, programs, courses, more, with the boards' one-word stops.
+  const stopToday: GuideStop = { id: "fy-today", title: desk ? copy.guideToday : copy.stopPick, sub: pickMinutes != null ? copy.guideTodaySub : copy.guideTodayNone };
+  const stopCourses: GuideStop = { id: "fy-courses", title: desk ? copy.guideCourses : copy.stopCourses, sub: copy.guideCoursesSub };
+  const stopPrograms: GuideStop = { id: "fy-programs", title: desk ? copy.guidePrograms : copy.stopPrograms, sub: program.models.length ? copy.guideProgramsSub(program.models.map((m) => m.name).join(", ")) : copy.guideProgramsNone };
+  const stopMore: GuideStop = { id: "fy-more", title: desk ? copy.guideMore : copy.stopMore, sub: copy.guideMoreSub };
+  const stops: GuideStop[] = desk ? [stopToday, stopCourses, stopPrograms, stopMore] : [stopToday, stopPrograms, stopCourses, stopMore];
 
-  // ── 2 · This week's focus: the brief, with sources ──────────────────────
-  const listenText = todaysRead ? [he ? todaysRead.card.title.he : todaysRead.card.title.en, ...(todaysRead.card.keyPoints ?? []).map((k) => (he ? k.he : k.en))].join(". ") : "";
-  const askChips = todaysRead ? [he ? todaysRead.card.ask.he : todaysRead.card.ask.en, fy.askStart, fy.askNotWorking] : [];
+  // ── 1 · For today: the pick, tied to what the parent wrote ──────────────
   const pickScene = (
-    <section className="fyw-brief" data-testid="academy-hub-hero" aria-labelledby="fy-pick-title">
-      {pickArt && <AreaForm art={pickArt} width={desk ? 150 : 96} ratio={desk ? 1 : 0.8} zoom={1.13} className="fyw-brief-art" />}
-      <div className="fyw-col" style={{ gap: 10, minWidth: 0 }}>
-        <div className="fyw-row">
-          {pickMinutes != null && <span className="fyw-ai" data-testid="academy-pick-minutes">{todaysRead ? fy.briefKicker(pickMinutes, sources.length + 1) : copy.pickKickerCourse(pickMinutes)}</span>}
-          {pickArea && <span className="fyw-area" title={domainName(pickArea, t)}>{TOGETHER_FRAME_COPY[lang].areas[pickArea]}{todaysRead ? ` · ${fy.ages(todaysRead.card.ageMin, todaysRead.card.ageMax)}` : ""}</span>}
+    <Scene
+      as="section"
+      field="now"
+      className={`fy-scene${desk ? " x8" : ""}`}
+      data-module="academy-today"
+      data-testid="academy-hub-hero"
+      aria-labelledby="fy-pick-title"
+      orbs={desk ? [{ size: 400, left: -230, bottom: -250, opacity: 0.6 }, { size: 320, right: -150, top: -210, opacity: 0.65, b: true }] : [{ size: 260, left: -150, bottom: -170, opacity: 0.55 }, { size: 200, right: -100, top: -130, opacity: 0.6, b: true }]}
+    >
+      <div className="line between" style={{ flexWrap: "wrap", gap: 8 }}>
+        <span className="gsec">
+          {pickMinutes != null && (
+            <span className="kicker" data-testid="academy-pick-minutes">{todaysRead ? (desk ? copy.pickKicker(pickMinutes) : copy.pickKickerShort(pickMinutes)) : copy.pickKickerCourse(pickMinutes)}</span>
+          )}
+          <StartHere>{copy.startHere}</StartHere>
+        </span>
+        <span className="fy-meta">
+          <EvidenceChip />
+          {!desk && <TrustLink surface="foryou-pick" />}
+        </span>
+      </div>
+      <div className="fy-pick-head" style={pickArt && desk ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}>
+        <div className="stack fy-col" style={{ gap: 8 }}>
+          <h1 className="hero" id="fy-pick-title" dir="auto">{pickTitle ?? t("elev.hero.academy.title")}</h1>
+          {desk && todaysRead && <p className="fy-pick-hook" dir="auto">{he ? todaysRead.card.hook.he : todaysRead.card.hook.en}</p>}
+          {!pickTitle && <p className="fy-pick-hook">{t("elev.hero.academy.sub")}</p>}
         </div>
-        <h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">{pickTitle ?? fy.briefNone}</h2>
-        {todaysRead && (
-          <span className="fyw-why" dir="auto">
-            <b>{fy.briefWhy}</b>{" "}
-            {pickTopic ? <b data-testid="academy-pick-topic">{t("elev.learnCare.pick.topicTag")}</b> : <span data-testid="academy-pick-why" data-why={pickMoment ? "moment" : undefined}>{pickMoment ? t("elev.learnCare.pick.moment.tail") : pickWhy}</span>}
-            {(pickTopic || pickMoment) && <> {pickTopic ? "" : pickMomentLead} “<bdi>{pickTopic ?? pickMoment!.text}</bdi>”</>}
-          </span>
-        )}
-        {(todaysRead || nextCourse) && (
-          <div className="fyw-row">
-            {todaysRead && <span className="fyw-speak"><SpeakButton text={listenText} lang={uiLang} label={fy.listen} size="md" /></span>}
-            <button
-              type="button"
-              data-primary-move="open-todays-pick"
-              data-testid="academy-hero-cta"
-              className="fyw-btn pri"
-              onClick={() => todaysRead ? requestLearnRead({ cardId: todaysRead.card.id, source: "learn-hub-todays-pick" }) : setOpenId(nextCourse!.id)}
-            >
-              <Icon name="menu_book" size={16} />{todaysRead ? fy.read : t("elev.hero.academy.cta")}
+        {pickArt && desk && <AreaForm art={pickArt} width={210} ratio={0.57} zoom={1.13} />}
+      </div>
+      {knots.length > 0 && (
+        <div className="thread fy-thread" style={{ gridTemplateColumns: threadCols }}>
+          {knots.map((k, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <Thr ai={knots[i - 1] === aiKnot} />}
+              {k}
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+      {desk && todaysRead && (
+        <div className="fy-try">
+          <span className="kicker">{t("learn.tryToday")}</span>
+          <p dir="auto">{he ? todaysRead.card.tryToday.he : todaysRead.card.tryToday.en}</p>
+        </div>
+      )}
+      {(todaysRead || nextCourse) && (
+        <div className="fy-cta">
+          <button
+            type="button"
+            data-primary-move="open-todays-pick"
+            data-testid="academy-hero-cta"
+            className="btn primary"
+            onClick={() => todaysRead ? requestLearnRead({ cardId: todaysRead.card.id, source: "learn-hub-todays-pick" }) : setOpenId(nextCourse!.id)}
+          >
+            <Icon name="menu_book" size={18} />{t(todaysRead ? "elev.learnCare.pick.cta" : "elev.hero.academy.cta")}
+          </button>
+          {todaysRead && (
+            <button type="button" className="ghostb fy-notthis" data-testid="academy-pick-not-this" onClick={() => setFeedback(setLearnFeedback(todaysRead.card.id, -1))}>
+              {copy.notThisOne}
             </button>
-            {todaysRead && <button type="button" className="fyw-btn" aria-expanded={srcOpen} onClick={() => setSrcOpen((v) => !v)}>{fy.sources(sources.length + 1)}</button>}
-            {todaysRead && (
-              <button type="button" className="fyw-q fy-notthis" data-testid="academy-pick-not-this" onClick={() => setFeedback(setLearnFeedback(todaysRead.card.id, -1))}>
-                {copy.notThisOne}
+          )}
+          {desk && <TrustLink surface="foryou-pick" className="fy-trust" />}
+        </div>
+      )}
+    </Scene>
+  );
+
+  // ── 2 · Courses by area ──────────────────────────────────────────────────
+  const ageSwitch = (ageHidden.length > 0 || showAllAges) ? (
+    <button type="button" role="switch" aria-checked={showAllAges} onClick={toggleShowAllAges} data-testid="agefilter-toggle-masterclasses" className="fy-switch">
+      {showAllAges && <Icon name="check" size={16} />}
+      {agefilterText("elev.agefilter.showAll", he)}
+      {!showAllAges && <Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />}
+    </button>
+  ) : null;
+  const coursesBody = (
+    <>
+      <div className="fy-areas">
+        <span className="small">
+          {showAllAges ? copy.coursesAll(catalog.length) : copy.coursesForAge(catalog.length, firstName)}
+          {!showAllAges && ageHidden.length > 0 && <> · {agefilterText("elev.agefilter.hiddenCount", he, { n: ageHidden.length })}</>}
+        </span>
+        {areaCounts.length > 1 && (
+          <div className="fy-area-grid" role="group" aria-label={t("elev.learnCare.byArea")} data-testid="academy-by-area">
+            {areaTiles.map(({ area, count }) => (
+              <button
+                key={area}
+                type="button"
+                data-area={area}
+                aria-pressed={selectedArea === area}
+                onClick={() => setActiveArea(selectedArea === area ? null : area)}
+                className={`topic${selectedArea === area ? " on" : ""}`}
+              >
+                <b>{count}</b><span>{domainName(area, t)}</span>
+              </button>
+            ))}
+            {selectedArea && (
+              <button type="button" aria-pressed={false} onClick={() => setActiveArea(null)} className="topic all">
+                {t("elev.learnCare.byArea.all")}
               </button>
             )}
           </div>
         )}
-        {srcOpen && todaysRead && (
-          <ul className="fyw-sources" data-testid="foryou-brief-sources">
-            {sources.map((s) => <li key={s.title}><b>{s.org}</b><span dir="auto">{s.title}{s.year ? ` (${s.year})` : ""}</span></li>)}
-            <li><b>{fy.arborSummary}</b><span>{fy.arborSummaryT}</span></li>
-          </ul>
-        )}
-        {askChips.length > 0 && (
-          <div className="fyw-col fyw-asks">
-            <span className="fyw-ai">{fy.askAbout}</span>
-            <div className="fyw-row">{askChips.map((a) => <button key={a} type="button" className="fyw-q" dir="auto" onClick={() => seedCoach?.({ prompt: a, source: "foryou-brief" })}>{a}</button>)}</div>
-          </div>
-        )}
-        {!desk && <TrustLink surface="foryou-pick" />}
       </div>
-    </section>
+      {shownCourses.map((c) => {
+        const art = DOMAIN_ART[courseArea(c.id) ?? "family"];
+        const isCardDone = !!done[c.id];
+        // W0.7: out-of-band courses (reachable via "Show all ages") carry a
+        // small age chip so the parent knows why they were tucked away.
+        const outOfBand = ageFits.get(c) === "out";
+        // Lesson count = number of authored sections (an honest catalog fact).
+        // A finished course fills its marks; nothing finer is recorded.
+        const lessons = c.sections.length;
+        return (
+          <button key={c.id} type="button" className="crs fy-crs" data-testid="academy-course" onClick={() => setOpenId(c.id)}>
+            <AreaForm art={art} width={60} ratio={0.66} zoom={1.22} />
+            <span className="nm" dir="auto">
+              {he ? c.titleHe : c.title}
+              <small>{he ? FRAME_LABELS[c.frame].he : FRAME_LABELS[c.frame].en} · {c.durationMin} {t("master.min")}</small>
+              {outOfBand && c.ageMinYears != null && (
+                <span className="agechip">
+                  {c.ageMaxYears != null
+                    ? agefilterText("elev.agefilter.chip", he, { min: c.ageMinYears, max: c.ageMaxYears })
+                    : agefilterText("elev.agefilter.chipPlus", he, { min: c.ageMinYears })}
+                </span>
+              )}
+              <span className="pips">
+                {Array.from({ length: Math.min(lessons, 6) }, (_, i) => <i key={i} className={`pip${isCardDone ? " on" : ""}`} aria-hidden="true" />)}
+                <span className="small">{t("academy.lessons", { n: lessons })}</span>
+              </span>
+            </span>
+            <span className="go">
+              {isCardDone ? <><Icon name="check" size={15} />{t("master.done")}</> : <><span className="fy-go-t">{t("master.read")}</span><Icon name="chevron_right" size={16} className="rtl:-scale-x-100" /></>}
+            </span>
+          </button>
+        );
+      })}
+      {!desk && <p className="small fy-legend">{copy.pipsLegend}</p>}
+      {courseList.length > firstCourses && (
+        <MoreLink onClick={() => setAllCourses((v) => !v)}>{allCourses ? copy.fewerCourses : copy.allCourses(courseList.length)}</MoreLink>
+      )}
+      {/* D3: courses that build the family's chosen virtues (Family Charter). */}
+      {recommended.length > 0 && (
+        <div className="stack fy-col" style={{ gap: 8 }}>
+          <span className="kicker">{t("master.rec")}</span>
+          <div className="fy-rec">
+            {recommended.map((c) => (
+              <button key={c.id} type="button" className="chip line" onClick={() => setOpenId(c.id)} dir="auto">
+                {he ? c.titleHe : c.title}
+                {done[c.id] && <Icon name="check" size={15} />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 
-  // ── 3 · Your path: programs and courses, one line each ──────────────────
-  const doneCount = MASTERCLASSES.filter((m) => done[m.id]).length;
-  const lastDone = MASTERCLASSES.find((m) => done[m.id]);
-  const pathCourses = {
-    done: doneCount,
-    total: catalog.length,
-    name: lastDone ? (he ? lastDone.titleHe : lastDone.title) : null,
-    next: nextCourse ? { title: he ? nextCourse.titleHe : nextCourse.title, min: nextCourse.durationMin } : null,
-  };
-  const programDays = program.models.reduce((n, m) => n + (m.counts.find((x) => x.id === "dose")?.value ?? 0), 0);
-
-  // ── 4 · Next for you: a course lesson, the program's week, the Sunday of a try ──
-  const today = new Date();
-  const nextItems = [
-    ...(signals.trying ? (() => {
-      const a = savedAnswers.flatMap((r) => (r.journey?.attempts ?? []).filter((x) => !x.decision && !x.stoppedAt)).sort((x, y) => y.startedAt.localeCompare(x.startedAt))[0];
-      const [y, m, d] = (a?.endsOn ?? "").split("-").map(Number);
-      return a ? [{ day: new Date(y, (m || 1) - 1, d || 1), kind: fy.nextTry, title: signals.trying!.text, go: () => openBook(signals.trying!.row.id) }] : [];
-    })() : []),
-    ...(nextCourse ? [{ day: today, kind: fy.nextCourse, title: he ? nextCourse.titleHe : nextCourse.title, go: () => setOpenId(nextCourse.id) }] : []),
-    ...(program.model && program.model.status === "active" ? [{ day: today, kind: fy.nextProgram, title: copy.practiceLine(program.model.name, program.model.week), go: goProgram }] : []),
-  ].slice(0, 3);
-
-  const head = (
-    <div className="fyw-head">
-      <div className="fyw-col" style={{ gap: 6 }}>
-        <span className="fyw-row" style={{ gap: 10 }}>
-          <span className="fyw-scope"><span className="av" aria-hidden="true">{(fy.scope[0] ?? "").toLocaleUpperCase()}</span>{fy.scope}</span>
-          <span className="fyw-eyebrow">{fy.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(today))}</span>
-        </span>
-        <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>
-      </div>
-      <ForYouViews view={view} c={fy} count={savedAnswers.length} />
+  // One catalogue block for both compositions: the rail's own head carries the
+  // title on a desk; on a phone the block brings its numbered heading.
+  const coursesBlock = (
+    <div data-module="academy-catalogue" data-testid="academy-courses" className="stack fy-col" style={{ gap: 12 }}>
+      {!desk && <RouteHead id="fy-courses-title" title={t("elev.learnCare.byArea")} sub={copy.coursesForAgeShort(catalog.length, firstName)} />}
+      {!desk && ageSwitch && <div className="fy-switchrow">{ageSwitch}</div>}
+      {coursesBody}
     </div>
+  );
+
+  // ── 4 · More to read, and the Learning Map rail behind one disclosure ────
+  // W2-SHELLPLAY critic r2 (G0): the rail heading claims a match only where
+  // one exists (inside the signal branch, "Picked for {name}"); with no
+  // noticed milestone one muted door to Milestones stands in for both cards.
+  const railStack = (
+    <>
+      {devMapHasSignal(devScore) ? (
+        <>
+          <p data-testid="academy-rail-title" className="h3" dir="auto">
+            {t("academy.learnMap.title", { name: childName })}
+          </p>
+          {/* AP-053: Academy "For You" — the copilot pick (pure frontend join). */}
+          <AcademyForYou />
+          {/* AP-055: Scholar Hub — one developmental concept per week. */}
+          <ScholarHubCard />
+        </>
+      ) : (
+        <MoreLink onClick={() => setActiveTab("milestones")} className="fy-nosignal">
+          <span data-testid="academy-rail-nosignal" dir="auto">{t("elev.growthTruth.learn.rail.noSignal", { name: childName })}</span>
+        </MoreLink>
+      )}
+    </>
+  );
+  const moreTiles = (
+    <>
+      <Tile className={desk ? "x6" : undefined} icon="local_library" title={copy.libraryTitle} titleId="fy-library-title">
+        <div className="fy-door">
+          <AreaForm art={EMPTY_ART.learn} width={desk ? 104 : 84} ratio={0.62} zoom={1.05} />
+          <p dir="auto">{copy.librarySub(firstName)}</p>
+        </div>
+        <MoreLink onClick={openLibrary} className="fy-library-open">
+          <span data-testid="academy-library-open">{t("elev.learnCare.library.open")}</span>
+        </MoreLink>
+      </Tile>
+      {/* v3 EXTRA-FORYOU: family formation as a door; #/family opens Together › Stories, where the parent chooses the ritual. */}
+      <Tile className={desk ? "x6" : undefined} icon="menu_book" title={t("elev.learnCare.family.title")} titleId="fy-family-title">
+        <div className="fy-door">
+          <AreaForm art={TOGETHER_ART} width={desk ? 104 : 84} ratio={0.66} zoom={1.05} />
+          <p dir="auto">{t("elev.learnCare.family.sub")}</p>
+        </div>
+        <MoreLink onClick={() => setActiveTab("family")}>
+          <span data-testid="academy-family-door">{t("elev.learnCare.family.cta")}</span>
+        </MoreLink>
+      </Tile>
+    </>
+  );
+
+  // Your programs: section 3 on a desk, section 2 on a phone (the boards' order).
+  const programsSection = (
+    <RouteSection id="fy-programs" n={desk ? 3 : 2} stopTop={desk ? 0 : 4} aria-labelledby="fy-programs-title">
+      <div data-module="academy-programs" className="stack fy-col" style={{ gap: 12 }}>
+        <RouteHead id="fy-programs-title" title={copy.guidePrograms} sub={program.model ? (desk ? copy.programsRunningSub : undefined) : t("elev.program.none.title")} />
+        <ForYouPrograms state={program} copy={copy} composition={composition} onOpen={goProgram} />
+      </div>
+    </RouteSection>
   );
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mx-auto w-full min-w-0 max-w-[1180px]">
-      <DsRoot composition={composition} className="stack fy-col fy-page fyw" style={{ gap: desk ? 20 : 14 }} data-testid="foryou-page" data-view={view} dir={he ? "rtl" : "ltr"}>
-        {head}
-        {view === "playbook" ? (
-          <div className="fyw-book">
-            <YourPlaybook />
-          </div>
-        ) : (
-          <div className={desk ? "fyw-grid" : "fyw-stack"}>
-            <div className="fyw-col" style={{ gap: 16, minWidth: 0 }}>
-              <div data-module="academy-today" className="fyw-col" style={{ gap: 16 }}>
-                <WeekRead c={fy} name={firstName} signals={signals} onOpenBook={() => openBook(signals.focusRow?.id)} />
+      <DsRoot composition={composition} className="stack fy-col fy-page" style={{ gap: desk ? 22 : 14 }} data-testid="foryou-page">
+        <Guide stops={stops} mini={!desk} label={copy.onThisPage} />
+        <Route composition={composition} className="fy-route">
+          {desk ? (
+            <RouteSection id="fy-today" n={1} on>
+              <Row12>
                 {pickScene}
-              </div>
-              <div data-module="foryou-made" className={desk ? "fyw-pair" : "fyw-col"} style={desk ? undefined : { gap: 16 }}>
-                <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} compact={!desk} lang={lang} />
-                <YourPath c={fy} programs={program.models} courses={pathCourses} programDays={programDays} onOpenPrograms={() => setActiveTab("programs" as never)} onOpenCourse={nextCourse ? () => setOpenId(nextCourse.id) : null} />
-              </div>
+                {/* The rail (SideRail's markup): its head carries the age switch, which belongs to this list. */}
+                <aside className="siderail cards x4" id="fy-courses" aria-labelledby="fy-courses-title">
+                  <div className="rh fy-railhead">
+                    <span className="rstop inline" aria-hidden="true">2</span>
+                    <h2 className="h3" id="fy-courses-title">{t("elev.learnCare.byArea")}</h2>
+                    {ageSwitch}
+                  </div>
+                  {coursesBlock}
+                </aside>
+              </Row12>
+            </RouteSection>
+          ) : (
+            <>
+              <RouteSection id="fy-today" n={1} on>
+                {pickScene}
+              </RouteSection>
+              {programsSection}
+              <RouteSection id="fy-courses" n={3} stopTop={4} aria-labelledby="fy-courses-title">
+                {coursesBlock}
+              </RouteSection>
+            </>
+          )}
+          {desk && programsSection}
+
+          <RouteSection id="fy-more" n={4} stopTop={desk ? 0 : 4} aria-labelledby="fy-more-title">
+            <div data-module="academy-more" data-module-demoted className="stack fy-col" style={{ gap: 12 }}>
+              <RouteHead id="fy-more-title" title={copy.guideMore} />
+              {desk ? <Row12>{moreTiles}</Row12> : moreTiles}
+              <details data-module-disclosure="academy-rail" data-testid="academy-rail" className="fy-rail-more">
+                <summary style={{ minHeight: 44 }}>
+                  <Icon name="expand_more" size={18} />
+                  {t("academy.rail.more")}
+                </summary>
+                <div className="fy-rail-body">{railStack}</div>
+              </details>
             </div>
-            <aside data-module="foryou-aside" className="fyw-col fyw-aside" style={{ gap: 14 }} aria-label={fy.h1Week}>
-              <CheckIn c={fy} lang={lang} onSafety={() => setActiveTab("safety")} helpLine={helpLine} helpWords={{ call: t("elev.carehonesty.safety.callPrimary", { number: helpLine.entry.number }), name: t(`elev.safety.helpline.${helpLine.entry.id}`), find: fy.helpFind }} />
-              <NextForYou c={fy} lang={lang} items={nextItems} />
-              <CoachEntry c={fy} onOpen={goProgram} />
-            </aside>
-          </div>
-        )}
+          </RouteSection>
+        </Route>
       </DsRoot>
     </motion.div>
   );

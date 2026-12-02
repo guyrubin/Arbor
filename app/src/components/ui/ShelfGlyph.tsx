@@ -1,8 +1,6 @@
 import React from "react";
 import { Icon } from "./Icon";
 import { shelfDef, type ShelfId, type ShelfTint } from "../../lib/shelves/registry";
-import { DOMAIN_IDS } from "../../lib/domains/registry";
-import { domainHue, domainInk, domainSoft } from "../../lib/domains/visuals";
 
 /**
  * B-DESIGN-02 (P7-DESIGN framer decision, 7 Oct; DESIGN.md §Components) — the
@@ -19,16 +17,23 @@ import { domainHue, domainInk, domainSoft } from "../../lib/domains/visuals";
  */
 export type ShelfTone = { jewel: string; soft: string; ink: string; wash: string };
 
-/** Per registry tint (each area is its own tint, polish 2 Dec): the board hue
- *  (fill layer + the 96 px bleed), the area's soft chip, its AA ink outline,
- *  and the fixed-strength wash (the same board tint). Tokens only. */
-export const SHELF_TONE: Readonly<Record<ShelfTint, ShelfTone>> = Object.fromEntries(
-  DOMAIN_IDS.map((d) => [d, { jewel: domainHue(d), soft: domainSoft(d), ink: domainInk(d), wash: domainSoft(d) }]),
-) as Record<ShelfTint, ShelfTone>;
+/** Per registry tint: the jewel (fill layer + the 96 px bleed), the -soft chip,
+ *  the AA -ink outline, and the fixed-strength wash. "deep" (body) = the paper
+ *  well with ink (option-ab-blend.html `.t-deep`). Tokens only. */
+export const SHELF_TONE: Readonly<Record<ShelfTint, ShelfTone>> = {
+  sapphire: { jewel: "var(--arbor-clay)", soft: "var(--arbor-clay-dim)", ink: "var(--arbor-clay)", wash: "var(--arbor-paper-tinted)" },
+  sky: { jewel: "var(--arbor-sky)", soft: "var(--arbor-sky-soft)", ink: "var(--arbor-sky-ink)", wash: "var(--arbor-sky-wash)" },
+  yellow: { jewel: "var(--arbor-yellow)", soft: "var(--arbor-yellow-soft)", ink: "var(--arbor-yellow-ink)", wash: "var(--arbor-yellow-wash)" },
+  lav: { jewel: "var(--arbor-lav)", soft: "var(--arbor-lav-soft)", ink: "var(--arbor-lav-ink)", wash: "var(--arbor-lav-wash)" },
+  pink: { jewel: "var(--arbor-pink)", soft: "var(--arbor-pink-soft)", ink: "var(--arbor-pink-ink)", wash: "var(--arbor-pink-wash)" },
+  green: { jewel: "var(--arbor-sage)", soft: "var(--arbor-green-soft)", ink: "var(--arbor-green-ink)", wash: "var(--arbor-green-wash)" },
+  peach: { jewel: "var(--arbor-peach)", soft: "var(--arbor-peach-soft)", ink: "var(--arbor-peach-ink)", wash: "var(--arbor-peach-wash)" },
+  deep: { jewel: "var(--arbor-clay)", soft: "var(--arbor-paper-deep)", ink: "var(--arbor-ink)", wash: "var(--arbor-paper-deep)" },
+};
 
 /** The shelf's tone pair, read from the registry tint. */
 export function shelfTone(shelf: ShelfId): ShelfTone {
-  return SHELF_TONE[shelfDef(shelf).tint] ?? SHELF_TONE.body;
+  return SHELF_TONE[shelfDef(shelf).tint] ?? SHELF_TONE.deep;
 }
 
 /** Glyph px per chip size (the mock's 23 px in 44, 19 px in 36). */

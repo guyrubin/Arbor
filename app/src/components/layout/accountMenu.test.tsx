@@ -1,10 +1,10 @@
 /**
- * B-SHELL-35 → H07 (Arbor 2.0) — the avatar menu (AccountMenu), behind the ONE scope chip. The
- * menu lists, in order: the children (switch) · Add a child · Edit {name}'s details · Care (phone
- * only: the rail holds it at lg) · Reminders · Your plan · Your data · Settings · Pause Arbor
- * (moved from the retired Menu) · Sign out (only when signed in), each a 44 px row, in English and
- * Hebrew. Every row delegates to an existing home. Like SettingsModal, nothing of the menu mounts
- * while Kid Mode is open.
+ * B-SHELL-35 — the avatar menu (AccountMenu). The sidebar's account row, its plan line and the
+ * Settings row of the phone's Menu sheet are gone; everything personal sits behind the ONE
+ * identity chip. The menu lists, in order: the children (switch) · Add a child · Edit {name}'s
+ * details · Reminders · Your plan · Your data · Settings · Sign out (only when signed in), each a
+ * 44 px row, in English and Hebrew. Every row delegates to an existing home. Like SettingsModal,
+ * nothing of the menu mounts while Kid Mode is open.
  *
  * The family is invented (Leni, Dylan, "Alexandra-Rose Cohen"); the repo is public.
  */
@@ -34,15 +34,14 @@ vi.mock("./settingsBus", () => ({ requestOpenSettings: h.settings }));
 vi.mock("../../lib/kidModeGate", () => ({ isKidModeActive: () => h.locked, subscribeKidMode: () => () => undefined }));
 vi.mock("../profile/AddChildModal", () => ({ default: () => React.createElement("i", { "data-mock": "add-child-modal" }) }));
 vi.mock("../profile/ProfileEditDrawer", () => ({ default: () => React.createElement("i", { "data-mock": "profile-edit-drawer" }) }));
-vi.mock("../../lib/pauseArborStore", () => ({ useArborPause: () => ({ paused: false }) }));
 
 import AccountMenu, { ACCOUNT_MENU_ROWS, AccountMenuBody } from "./AccountMenu";
 
 const tFor = (lang: UiLang) => (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
-const body = (lang: UiLang, signedIn: boolean, onAction = vi.fn(), onPick = vi.fn(), compact = true) =>
-  AccountMenuBody({ profiles: [LENI, LONG], activeChild: LENI, t: tFor(lang), signedIn, compact, onPick, onAction });
-const html = (lang: UiLang, signedIn: boolean, compact = true) => renderToStaticMarkup(body(lang, signedIn, vi.fn(), vi.fn(), compact));
+const body = (lang: UiLang, signedIn: boolean, onAction = vi.fn(), onPick = vi.fn()) =>
+  AccountMenuBody({ profiles: [LENI, LONG], activeChild: LENI, t: tFor(lang), signedIn, onPick, onAction });
+const html = (lang: UiLang, signedIn: boolean) => renderToStaticMarkup(body(lang, signedIn));
 const rowsOf = (markup: string) => [...markup.matchAll(/<button\b[^>]*data-testid="account-menu-([a-z-]+)"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => ({ id: m[1], text: text(m[2]) }));
 
 beforeEach(() => {
@@ -50,13 +49,13 @@ beforeEach(() => {
   h.lang = "en"; h.active = LENI; h.profiles = [LENI, LONG]; h.locked = false; h.user = { displayName: "Sam Example" };
 });
 
-describe("H07 · the scope chip's menu: the children, then its rows, in order", () => {
+describe("B-SHELL-35 · the avatar menu's eight rows, in order", () => {
   const LABEL: Record<string, string> = {
-    add: "nav.account.add", edit: "nav.account.edit", care: "nav.account.care", reminders: "nav.account.reminders", plan: "nav.account.plan",
-    data: "nav.account.data", settings: "nav.account.settings", pause: "companion.pause.more", "sign-out": "nav.account.signOut",
+    add: "nav.account.add", edit: "nav.account.edit", reminders: "nav.account.reminders", plan: "nav.account.plan",
+    data: "nav.account.data", settings: "nav.account.settings", "sign-out": "nav.account.signOut",
   };
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: the children first, then the nine rows (phone); each a 44 px row`, () => {
+    it(`${lang}: the children first, then the seven rows; each a 44 px row`, () => {
       const markup = html(lang, true);
       // 1 · the children, as options (switch)
       expect((markup.match(/role="option"/g) ?? []).length).toBe(2);
@@ -75,18 +74,6 @@ describe("H07 · the scope chip's menu: the children, then its rows, in order", 
   it("Sign out appears only when signed in", () => {
     expect(rowsOf(html("en", false)).map((r) => r.id)).toEqual(ACCOUNT_MENU_ROWS.filter((r) => r !== "sign-out"));
     expect(rowsOf(html("en", true)).map((r) => r.id)).toContain("sign-out");
-  });
-
-  it("Care is a row only below lg (the rail holds Care at lg); it opens the consult route", () => {
-    expect(ACCOUNT_MENU_ROWS).toEqual(["add", "edit", "care", "reminders", "plan", "data", "settings", "pause", "sign-out"]);
-    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toEqual(ACCOUNT_MENU_ROWS.filter((r) => r !== "care"));
-    expect(rowsOf(html("en", true, true)).map((r) => r.id)).toContain("care");
-    const src = readFileSync(path.join(__dirname, "AccountMenu.tsx"), "utf8");
-    expect(src).toContain('else if (row === "care") setActiveTab(CARE_DOOR.tab);');
-    expect(src).toContain('else if (row === "pause") requestOpenSettings({ focus: "pause-arbor" });');
-    // Pause reads "Arbor is paused" while it is
-    const paused = renderToStaticMarkup(AccountMenuBody({ profiles: [LENI], activeChild: LENI, t: tFor("en"), signedIn: true, paused: true, onPick: vi.fn(), onAction: vi.fn() }));
-    expect(text(paused)).toContain(translate("en", "companion.pause.moreOn"));
   });
 
   it("a long name reads in full in the menu (it may wrap; it never ellipsizes there)", () => {
@@ -129,15 +116,11 @@ describe("B-SHELL-35 · every row delegates to its existing home", () => {
   });
 });
 
-describe("H07 · the scope chip, and Kid Mode", () => {
+describe("B-SHELL-35 · the chip, and Kid Mode", () => {
   it.each(["en", "he"] as const)("the closed chip names the child once and is the menu's door (%s)", (lang) => {
     h.lang = lang;
-    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "sidebar" }));
     expect(markup).toContain('data-testid="account-menu-trigger"');
-    // H07: the screen's one scope marker; the honesty gate keeps it the child's (the dark chip).
-    expect(markup).toContain("data-scope-chip");
-    expect(markup).toContain('data-scope="child"');
-    expect(markup).not.toMatch(/Family ·|You ·/);
     // at lg the menu is a disclosure popover (aria-controls); below lg a Sheet (aria-haspopup="dialog")
     expect(markup).toMatch(/aria-controls="[^"]+"/);
     expect(markup).toContain('aria-expanded="false"');
@@ -150,7 +133,7 @@ describe("H07 · the scope chip, and Kid Mode", () => {
 
   it("a long name ellipsizes inside the chip", () => {
     h.active = LONG;
-    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "sidebar" }));
     expect(markup).toMatch(/data-identity-name[^>]*text-overflow:ellipsis/);
   });
 

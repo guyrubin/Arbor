@@ -277,15 +277,3 @@ describe("the record lead on the stage (N-Now V77)", () => {
     expect(card).toContain('data-testid="today-record-question"');
   });
 });
-
-describe("H08 — Coming up keeps three plan rows and opens Next two weeks", () => {
-  it("a 'Next two weeks' link under the plan rows goes to #/family-plan?view=weeks, in EN and HE", async () => {
-    const fs = await import("node:fs");
-    const path = await import("node:path");
-    const src = fs.readFileSync(path.resolve(__dirname, "..", "NowView.tsx"), "utf8");
-    expect(src).toMatch(/familyLines\.length > 0 && <span className="nw-fp-more" data-testid="now-family-plan-weeks"><MoreLink onClick=\{\(\) => goToRoute\("family-plan", \{ view: "weeks" \}\)\}/);
-    expect(NOW_FAMILY_PLAN_ROWS).toBe(3);
-    expect(NOW_V10_COPY.en.familyPlanNextTwoWeeks).toBe("Next two weeks");
-    expect(NOW_V10_COPY.he.familyPlanNextTwoWeeks).toBe("השבועיים הקרובים");
-  });
-});

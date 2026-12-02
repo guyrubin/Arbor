@@ -373,10 +373,6 @@ Guy Rubin, controller, approved this on 24 Nov 2026. It is a declaration of proc
 
 The June 2026 draft above is not re-signed by this note, and its model ids are not re-audited here. The operational record of which caller passes which request is `docs/architecture/ai-caller-inventory.md`.
 
-## 13.2 Controller approval — child voice for the clip coach only (2 Dec 2026)
-
-Guy Rubin, controller, 2 Dec 2026: "Approve child_voice for the clip coach, ship it." The same EU Vertex Gemini processor (no training, retention 0) may receive `child_voice` for ONE purpose: the parent-initiated 2-minute play clip in Care › Speech (`POST /api/speech/clip-coach`, capability `clip_coach`), returning a transcript, counts and one line about the parent's turns. Audio is never stored (D7); the transcript is kept only when the parent keeps it and is deleted when voice consent is revoked. Every other capability with `child_voice` stays `policy_denied`; Whisper, Soapbox, Claude and the AI Studio key are outside this approval. Record: `docs/adr/0006-child-voice-clip-coach.md`.
-
 ## 14. References (grounding)
 
 - Build-ready spec: `docs/architecture/migration-2026-06-17/spec-G-compliance.md` (CMP-1…CMP-7)

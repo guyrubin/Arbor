@@ -195,8 +195,7 @@ describe("ENG-20(b) — birthdays no longer pass silently", () => {
 
   it("does not fire before the birthday has happened this year", () => {
     expect(daysSinceBirthday("2022-12-25", at(2026, 9, 4))).toBeNull();
-    // H11 re-pin: the base fixture is day 0, so the first evening is marked seen to isolate the rule.
-    expect(resolve({ birthDate: "2022-12-25", seen: ["first-evening"] }).moment).toBeNull();
+    expect(resolve({ birthDate: "2022-12-25" }).moment).toBeNull();
   });
 
   it("does not fire before the child was born", () => {
@@ -215,7 +214,7 @@ describe("ENG-20(b) — birthdays no longer pass silently", () => {
   it("is keyed by YEAR, so it can recur next year but not this week", () => {
     const m = resolve({ birthDate: "2022-09-04" }).moment!;
     expect(m.key).toBe("birthday.2026");
-    expect(resolve({ birthDate: "2022-09-04", seen: [m.key, "first-evening"] }).moment).toBeNull();
+    expect(resolve({ birthDate: "2022-09-04", seen: [m.key] }).moment).toBeNull();
     expect(resolve({ birthDate: "2022-09-04", seen: [m.key], now: at(2027, 9, 4) }).moment?.key)
       .toBe("birthday.2027");
   });
@@ -231,11 +230,11 @@ describe("ENG-20(c) — an age-band change is noticed", () => {
   it("a FIRST sighting is not a transition (no recorded band → nothing)", () => {
     // Otherwise every brand-new parent is greeted with "moved into a new stage"
     // about a child who has not moved.
-    expect(resolve({ band: "preschool", recordedBand: null, seen: ["first-evening"] }).moment).toBeNull();
+    expect(resolve({ band: "preschool", recordedBand: null }).moment).toBeNull();
   });
 
   it("no change, no moment", () => {
-    expect(resolve({ band: "preschool", recordedBand: "preschool", seen: ["first-evening"] }).moment).toBeNull();
+    expect(resolve({ band: "preschool", recordedBand: "preschool" }).moment).toBeNull();
   });
 });
 
@@ -249,29 +248,14 @@ describe("ENG-L0 — the first captured moment", () => {
     expect(m.counts.total).toBe(1);
   });
 
-  // H11 (Arbor 2.0) re-pin: day 0 with nothing captured is no longer bare —
-  // it is the first evening's close. Still never the first-moment payoff.
-  it("never fires before the first capture — day 0 with no data is the first evening instead", () => {
-    expect(resolve({ totalMoments: 0 }).moment?.kind).toBe("first-evening");
-    expect(resolve({ totalMoments: 0, seen: ["first-evening"] }).moment).toBeNull();
+  it("never fires before the first capture — day 0 with no data stays bare", () => {
+    expect(resolve({ totalMoments: 0 }).moment).toBeNull();
   });
 
   it("stops being offered after day 1", () => {
     expect(
       resolve({ onboardingCompletedAt: iso(2026, 9, 2, 8), totalMoments: 1 }).moment?.kind,
     ).not.toBe("first-moment");
-  });
-});
-
-describe("H11 — the first evening, the day sign-up ends", () => {
-  it("fires once on day 0 with counts only; a first capture outranks it", () => {
-    const m = resolve({ totalMoments: 0 }).moment!;
-    expect(m).toMatchObject({ kind: "first-evening", key: "first-evening", counts: { total: 0, week: 0, noticed: 0 } });
-    expect(resolve({ totalMoments: 1, weekMoments: 1 }).moment?.kind).toBe("first-moment");
-  });
-  it("never on day 1, and never on a legacy account with no anchor", () => {
-    expect(resolve({ onboardingCompletedAt: iso(2026, 9, 3, 8) }).moment?.kind).not.toBe("first-evening");
-    expect(resolve({ onboardingCompletedAt: null }).moment?.kind).not.toBe("first-evening");
   });
 });
 

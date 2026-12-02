@@ -146,11 +146,10 @@ describe("#/weekly — the ONE stamp lives in the carry band (v3 F-NOW-3 re-pin 
     expect([...marks].sort((a, b) => a - b)).toEqual(marks);
   });
 
-  it("the kicker is the canvas kicker over the child's h2 (H14: the one h1 is the family's, in WeekAtGlance); the counts line shows at every width", () => {
+  it("the kicker is the canvas kicker over the one h1; the counts line shows at every width", () => {
     const eyebrowTag = /<span data-testid="weekly-eyebrow"[^>]*>/.exec(TAB)?.[0] ?? "";
     expect(eyebrowTag).toContain('className="kicker"');
-    expect(TAB.match(/<h1\b/g)).toBeNull();
-    expect(TAB.match(/<h2 id="weekly-title"/g)).toHaveLength(1);
+    expect(TAB.match(/<h1\b/g)).toHaveLength(1);
     const subTag = /<p data-testid="weekly-glance-sub"[^>]*>/.exec(TAB)?.[0] ?? "";
     expect(subTag).not.toBe("");
     expect(subTag).not.toMatch(/\bhidden\b/);
@@ -182,10 +181,7 @@ describe("#/weekly — the ONE stamp lives in the carry band (v3 F-NOW-3 re-pin 
       expect(kicker).not.toContain(translate(lang, "elev.wk.kicker", { range: "" }).replace(/\s*·\s*$/, ""));
       // Negative control: the en-dash range the release shipped no longer renders.
       expect(kicker).not.toMatch(/[–-]/);
-      // H14: the page's one h1 is "Your week, at a glance"; the child's week is its h2.
-      expect(html.match(/<h1\b/g)).toHaveLength(1);
-      expect(/<h1 [^>]*data-testid="week-title"[^>]*>/.test(html)).toBe(true);
-      expect(/<h2 [^>]*data-testid="weekly-title"[^>]*>([^<]*)<\/h2>/.exec(html)?.[1]).toBe(translate(lang, "elev.wk.headline", { first: "Noa" }));
+      expect(/<h1 [^>]*data-testid="weekly-title"[^>]*>([^<]*)<\/h1>/.exec(html)?.[1]).toBe(translate(lang, "elev.wk.headline", { first: "Noa" }));
       expect(/<p data-testid="weekly-glance-sub"[^>]*>([^<]*)<\/p>/.exec(html)?.[1]).toBe(translate(lang, "elev.wk.glance.sub"));
     });
 

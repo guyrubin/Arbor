@@ -370,7 +370,7 @@ export default function AskSpecialist({ primaryMoveStamp, anchorAudience, intake
     try {
       window.location.href = href;
       trackShareCompleted("story", "email");
-      recordExport(childProfile.id, audience, undefined, "mail");
+      recordExport(childProfile.id, audience);
     }
     catch { toast(t("elev.packet.copyFailed"), "error"); }
   };
@@ -616,7 +616,7 @@ export default function AskSpecialist({ primaryMoveStamp, anchorAudience, intake
       await navigator.clipboard.writeText(exportText);
       if (!canExportCurrent()) return;
       trackShareCompleted("story", "clipboard");
-      recordExport(childProfile.id, audience, undefined, "copy");
+      recordExport(childProfile.id, audience);
       copyReceipt.show({ text: t("elev.packet.copied") });
     }
     catch { if (canExportCurrent()) toast(t("elev.packet.copyFailed"), "error"); }

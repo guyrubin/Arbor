@@ -14,11 +14,6 @@ import ProfileEditDrawer from "../profile/ProfileEditDrawer";
 // B-INF-10: the ONE child-age formatter (months under 3, years from 3).
 import { formatChildAge } from "../../lib/age/format";
 import { childPicture } from "../../lib/childPicture";
-import { homeIdForTab } from "../../lib/navigation";
-import { CARE_DOOR } from "../../lib/companionPlaces";
-import { scopeLabel, scopeShownFor } from "../../lib/scope";
-import { useArborPause } from "../../lib/pauseArborStore";
-import "./shellChrome.css";
 import type { ChildProfile } from "../../types";
 
 /**
@@ -148,11 +143,8 @@ export function SwitcherChildOption({
  * the age is not in the switcher at all (`max-lg:hidden`: the phone strip;
  * the page H1 carries it).
  */
-export function ChildIdentity({ child, t, onDark = false }: { child: ChildProfile; t: (key: string, vars?: Record<string, string | number>) => string; onDark?: boolean }) {
+export function ChildIdentity({ child, t }: { child: ChildProfile; t: (key: string, vars?: Record<string, string | number>) => string }) {
   const age = formatChildAge(child, t);
-  // H07: the scope chip on a child place is the dark ink chip; its words take the on-dark inks.
-  const nameInk = onDark ? "var(--arbor-on-accent)" : "var(--arbor-ink)";
-  const ageInk = onDark ? "var(--arbor-on-accent)" : "var(--arbor-muted)";
   return (
     <motion.span
       key={child.id}
@@ -165,12 +157,12 @@ export function ChildIdentity({ child, t, onDark = false }: { child: ChildProfil
       <span
         dir="auto"
         data-identity-name
-        style={{ fontSize: "var(--t-sm)", fontWeight: 700, color: nameInk, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: "4ch", maxWidth: "100%", flex: "0 1 auto" }}
+        style={{ fontSize: "var(--t-sm)", fontWeight: 700, color: "var(--arbor-ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: "4ch", maxWidth: "100%", flex: "0 1 auto" }}
       >
         {child.name}
       </span>
       {age && (
-        <span data-age-unit className="max-lg:hidden" style={{ fontSize: "12px", color: ageInk, whiteSpace: "nowrap", flex: "0 0 auto" }}>
+        <span data-age-unit className="max-lg:hidden" style={{ fontSize: "12px", color: "var(--arbor-muted)", whiteSpace: "nowrap", flex: "0 0 auto" }}>
           <span aria-hidden="true">·</span>{" "}
           <span dir="auto" data-identity-age>{age}</span>
         </span>
@@ -180,7 +172,7 @@ export function ChildIdentity({ child, t, onDark = false }: { child: ChildProfil
 }
 
 /** One row of the avatar menu: glyph · label, a 44 px target, the inline-end chevron-free row. */
-function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; label: string; onClick: () => void; row: AccountMenuRow; tone?: "ink" | "muted" }) {
+function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; label: string; onClick: () => void; row: (typeof ACCOUNT_MENU_ROWS)[number]; tone?: "ink" | "muted" }) {
   return (
     <button
       type="button"
@@ -212,20 +204,16 @@ function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; la
   );
 }
 
-/** The rows of the avatar menu, in the order H07 fixes (from B-SHELL-35): the children (switch) ·
- *  Add a child · Edit {name}'s details · Care (phone only: the rail holds it at lg) · Reminders ·
- *  Your plan · Your data · Settings · Pause Arbor (moved here from the retired Menu) · Sign out
- *  (only when signed in). Exported so the order renders in a static test. */
-export const ACCOUNT_MENU_ROWS = ["add", "edit", "care", "reminders", "plan", "data", "settings", "pause", "sign-out"] as const;
-export type AccountMenuRow = (typeof ACCOUNT_MENU_ROWS)[number];
+/** The rows of the avatar menu, in the order B-SHELL-35 fixes: the children (switch) · Add a
+ *  child · Edit {name}'s details · Reminders · Your plan · Your data · Settings · Sign out (only
+ *  when signed in). Exported so the order renders in a static test. */
+export const ACCOUNT_MENU_ROWS = ["add", "edit", "reminders", "plan", "data", "settings", "sign-out"] as const;
 
 export function AccountMenuBody({
   profiles,
   activeChild,
   t,
   signedIn,
-  compact = false,
-  paused = false,
   onPick,
   onAction,
 }: {
@@ -233,23 +221,17 @@ export function AccountMenuBody({
   activeChild: ChildProfile;
   t: (key: string, vars?: Record<string, string | number>) => string;
   signedIn: boolean;
-  /** Below lg: the menu also holds Care (the rail's Care row is lg-only). */
-  compact?: boolean;
-  /** Pause Arbor's row reads "Arbor is paused" while it is. */
-  paused?: boolean;
   onPick: (id: string) => void;
-  onAction: (row: AccountMenuRow) => void;
+  onAction: (row: (typeof ACCOUNT_MENU_ROWS)[number]) => void;
 }) {
   const name = activeChild.name?.trim().split(/\s+/)[0] || activeChild.name;
-  const ROW: Record<AccountMenuRow, { icon: string; key: string; vars?: Record<string, string> }> = {
+  const ROW: Record<(typeof ACCOUNT_MENU_ROWS)[number], { icon: string; key: string; vars?: Record<string, string> }> = {
     add: { icon: "add", key: "nav.account.add" },
     edit: { icon: "edit", key: "nav.account.edit", vars: { name } },
-    care: { icon: CARE_DOOR.icon, key: "nav.account.care" },
     reminders: { icon: "notifications", key: "nav.account.reminders" },
     plan: { icon: "workspace_premium", key: "nav.account.plan" },
     data: { icon: "database", key: "nav.account.data" },
     settings: { icon: "settings", key: "nav.account.settings" },
-    pause: { icon: "pause", key: paused ? "companion.pause.moreOn" : "companion.pause.more" },
     "sign-out": { icon: "logout", key: "nav.account.signOut" },
   };
   return (
@@ -261,7 +243,7 @@ export function AccountMenuBody({
         ))}
       </div>
       <div style={{ borderTop: "1px solid var(--arbor-rule)", marginBlock: "4px" }} />
-      {ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (row !== "care" || compact)).map((row) => (
+      {ACCOUNT_MENU_ROWS.filter((row) => row !== "sign-out" || signedIn).map((row) => (
         <MenuRow
           key={row}
           row={row}
@@ -276,33 +258,29 @@ export function AccountMenuBody({
 }
 
 /**
- * H07 (Arbor 2.0; from B-SHELL-35's avatar menu) — the SCOPE CHIP. One per viewport: the desktop
- * band's inline start (above every title) at lg and up, the phone header row's inline start below
- * lg. It names the screen's one scope (lib/scope): the child in view ("Dylan · 3 years", the dark
- * ink chip that switches the child), the family ("Family · Dylan and Leni") or the parent ("You ·
- * Maya") — today always the child, because the honesty gate (LIVE_SCOPE) holds the family and You
- * markers until their data stops following the child. It is "the one place the child is
- * switched; the markers open it": the children (switch), Add a child, Edit {name}'s details, Care
- * (phone; the rail holds it at lg), Reminders, Your plan, Your data, Settings, Pause Arbor and
- * Sign out. At lg it is a popover under the chip; below lg the same rows as a Sheet. Like
- * SettingsModal, nothing of it is mounted while Kid Mode is open.
+ * B-SHELL-35 — the avatar menu. The ONE identity chip (picture · name · her own age, once per
+ * screen: B-SHELL-38) opens everything personal: the children (switch), Add a child, Edit
+ * {name}'s details, Reminders, Your plan, Your data, Settings and Sign out. Built from the old
+ * child switcher's popover. At lg and up it is a popover under the sidebar chip; below lg the
+ * phone strip's chip opens the same rows as a Sheet. Like SettingsModal, nothing of it is
+ * mounted while Kid Mode is open (the module gate, read outside the KidModeProvider).
  *
  * Every row delegates to an existing home — no new data path: switching and adding go through
- * ProfileContext (AddChildModal), editing through ProfileEditDrawer, Care is the consult route,
- * Reminders is #/smart-reminders, Your plan / Your data / Settings / Pause Arbor open Shell's one
- * SettingsModal through the settings bus. Sign out is the AuthContext call Settings also makes.
+ * ProfileContext (AddChildModal), editing through ProfileEditDrawer, Reminders is the
+ * #/smart-reminders route, and Your plan / Your data / Settings open Shell's one SettingsModal
+ * through the settings bus (Your data lands on the data row and opens YourDataSheet there).
+ * Sign out is the AuthContext call Settings also makes.
  *
- * CLINICAL FIREWALL: the chip carries names and an age only — never a count or a verdict.
  * RTL: logical properties only; no raw hex.
  */
-export default function AccountMenu({ placement }: { placement: "topbar" | "strip" }) {
+export default function AccountMenu({ placement }: { placement: "sidebar" | "strip" }) {
   const { profiles, activeChild, setActiveChild } = useProfile();
-  const { activeTab, setActiveTab } = useArbor();
+  const { setActiveTab } = useArbor();
   const { user, signOut, firebaseEnabled } = useAuth();
-  const { t, uiLang } = useLanguage();
+  const { t } = useLanguage();
   const compact = useCompactSurface();
   const kidLocked = useSyncExternalStore(subscribeKidMode, isKidModeActive, isKidModeActive);
-  const arborPause = useArborPause();
+  const fullWidth = placement === "sidebar";
   const [open, setOpen] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
@@ -310,13 +288,6 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
   const triggerRef = useRef<HTMLButtonElement>(null);
   const asSheet = compact;
   const menuId = useId();
-  const lang = uiLang === "he" ? "he" : "en";
-  // H07: the screen's one scope marker (the honesty gate keeps it the child today).
-  const scope = scopeShownFor(homeIdForTab(activeTab ?? "overview"), activeTab);
-  const scopeText = scope === "child" ? "" : scopeLabel(scope, {
-    profiles, childLine: activeChild.name, parentName: user?.displayName ?? null, lang, t,
-  });
-  const dark = scope === "child";
 
   // KID-LOCK: a menu left open when Kid Mode engages must not reappear over the kid surface.
   useEffect(() => {
@@ -341,16 +312,14 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
   }, [open, asSheet, handleOutside]);
 
   const close = () => setOpen(false);
-  const onAction = (row: AccountMenuRow) => {
+  const onAction = (row: (typeof ACCOUNT_MENU_ROWS)[number]) => {
     close();
     if (row === "add") setShowAdd(true);
     else if (row === "edit") setShowEdit(true);
-    else if (row === "care") setActiveTab(CARE_DOOR.tab);
     else if (row === "reminders") setActiveTab("smart-reminders");
     else if (row === "plan") requestOpenSettings({ focus: "plan" });
     else if (row === "data") requestOpenSettings({ focus: "data" });
     else if (row === "settings") requestOpenSettings();
-    else if (row === "pause") requestOpenSettings({ focus: "pause-arbor" });
     else if (row === "sign-out") void signOut();
   };
   const body = (
@@ -359,51 +328,46 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
       activeChild={activeChild}
       t={t}
       signedIn={Boolean(firebaseEnabled && user)}
-      compact={compact}
-      paused={arborPause.paused}
       onPick={(id) => { setActiveChild(id); close(); }}
       onAction={onAction}
     />
   );
 
   return (
-    <div ref={containerRef} data-placement={placement} style={{ position: "relative", flex: "0 1 auto", minWidth: 0 }}>
-      {/* The scope chip — on a child place the dark chip: picture · name · age (B-SHELL-38); the
-          name ellipsizes here and reads in full in the menu. */}
+    <div ref={containerRef} style={fullWidth ? { position: "relative" } : { position: "relative", flex: "0 1 auto", minWidth: 0 }}>
+      {/* The identity chip — picture · name · age (B-SHELL-38); the name ellipsizes here and
+          reads in full in the menu. */}
       <button
         ref={triggerRef}
         type="button"
         data-testid="account-menu-trigger"
-        data-scope-chip
-        data-scope={scope}
-        className={dark ? "scope-chip is-dark" : "scope-chip"}
         onClick={() => setOpen((o) => !o)}
         /* Below lg the menu is a Sheet (a dialog); at lg it is a disclosure popover the chip
            controls, not a modal — so it says so instead of claiming a dialog. */
         aria-haspopup={asSheet ? "dialog" : undefined}
         aria-controls={asSheet ? undefined : menuId}
         aria-expanded={open}
-        aria-label={t("nav.account.aria", { name: scope === "child" ? activeChild.name : scopeText })}
+        aria-label={t("nav.account.aria", { name: activeChild.name })}
         style={{
-          display: "inline-flex",
+          display: fullWidth ? "flex" : "inline-flex",
+          width: fullWidth ? "100%" : undefined,
           alignItems: "center",
           gap: "6px",
-          paddingBlock: "4px",
-          paddingInlineStart: "4px",
-          paddingInlineEnd: "10px",
-          borderRadius: "999px",
+          padding: "4px 10px",
+          borderRadius: "12px",
+          background: "var(--arbor-paper-elevated)",
+          border: "1px solid var(--arbor-rule)",
           cursor: "pointer",
+          color: "var(--arbor-muted)",
           minWidth: "44px",      /* WCAG AA touch target */
           minHeight: "44px",
           maxWidth: "100%",
           boxSizing: "border-box",
         }}
       >
-        <Avatar name={activeChild.name} photoURL={childPicture(activeChild).url} size={placement === "topbar" ? 30 : 28} />
+        <Avatar name={activeChild.name} photoURL={childPicture(activeChild).url} size={fullWidth ? 32 : 24} />
         <span data-identity-slot style={{ flex: "1 1 auto", minWidth: "4ch", overflow: "hidden", display: "flex" }}>
-          {scope === "child"
-            ? <ChildIdentity child={activeChild} t={t} onDark={dark} />
-            : <span dir="auto" data-scope-label style={{ fontSize: "var(--t-sm)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{scopeText}</span>}
+          <ChildIdentity child={activeChild} t={t} />
         </span>
         {activeChild.demo === true && <DemoDot t={t} />}
         <Icon
@@ -433,25 +397,25 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
 }
 
 /**
- * B-SHELL-42 r3 — the open family list fits its row. H07: the chip sits at the band's inline
- * START (the desktop scope chip; the phone strip's chip opens the same rows as a Sheet), so the
- * popover hangs from the chip's START edge and grows toward the inline end, inside the band. The
- * old end-edge anchor (from the old top-right chip) pushed a 200 px list past the screen edge
- * from a narrow chip at the start: off the right edge in Hebrew, the left in English. The max
- * width keeps it inside the 16 px gutters whatever the chip's width.
+ * B-SHELL-42 r3 — the open family list fits its row. B-SHELL-35: the popover is the lg+
+ * sidebar's (the phone strip's chip opens the same rows as a Sheet); it hangs from the
+ * chip's START edge and spans the chip. The
+ * old end-edge anchor (from the old top-right chip) pushed a 200 px list past the
+ * screen edge from a narrow chip at the start: off the right edge in Hebrew, the left in
+ * English. The max width keeps it inside the 16 px gutters whatever the chip's width.
  * Exported so the layout guard reads the shipped style, not a copy.
  */
-export const SWITCHER_LIST_MIN_WIDTH_PX = 260;
+export const SWITCHER_LIST_MIN_WIDTH_PX = 200;
 export const SWITCHER_LIST_STYLE: React.CSSProperties = Object.freeze({
   position: "absolute",
   top: "calc(100% + 8px)",
   /* logical property: hangs from the chip's start edge under both LTR and RTL */
   insetInlineStart: 0,
+  /* B-SHELL-35: as wide as the sidebar chip it hangs from, so it never leaves the sidebar. */
+  insetInlineEnd: 0,
   zIndex: 50,
   minWidth: `${SWITCHER_LIST_MIN_WIDTH_PX}px`,
-  /* H07: the menu reads a long name in full; it is never narrower than its rows need. */
-  width: "max-content",
-  maxWidth: "min(360px, calc(100vw - 32px))",
+  maxWidth: "calc(100vw - 32px)",
   boxSizing: "border-box",
   borderRadius: "16px",
   padding: "6px",

@@ -314,7 +314,7 @@ describe("B-DESIGN-04 · the shelf page header and sections", () => {
       const html = renderToStaticMarkup(
         <ShelfPage shelf="sleep" childName="Dylan" count={0} practice={null} onTryToday={() => undefined} notice={null} noticeHandlers={{ onAnswer: () => undefined }} groups={[]} onOpenEntry={() => undefined} onBack={() => undefined} onAdd={() => undefined} />,
       );
-      expect(html).toMatch(/data-testid="shelf-page-hero"[^>]*style="background:var\(--arbor-domain-body-soft\)/); // polish 2 Dec: Body's board tint
+      expect(html).toMatch(/data-testid="shelf-page-hero"[^>]*style="background:var\(--arbor-paper-deep\)/);
       expect(html).toMatch(/data-testid="shelf-page-bleed"[^>]*>bedtime</);
       expect(html.match(/data-testid="shelf-glyph-duotone"/g)).toHaveLength(1);
     });

@@ -133,23 +133,3 @@ describe("B-SHELL-15 · the front door promises the companion first", () => {
     expect(login.indexOf("<LegalLinks", card)).toBeGreaterThan(card);
   });
 });
-
-// Arbor 2.0 H11: nothing about Plus before day 11. The landing → login trial
-// copy says "fourteen days of everything, no card", never the plan's name.
-describe("H11 · the trial door names no plan before day 11", () => {
-  it("renders the trial promise and its steps in the trial branch", () => {
-    expect(login).toContain('t("elev.auth.trial.promise")');
-    expect(login).toContain('t("elev.auth.trial.steps")');
-  });
-  it("the trial copy carries no Plus or upgrade word, EN and HE", () => {
-    for (const key of ["elev.auth.trial.headline", "elev.auth.trial.promise", "elev.auth.trial.steps", "elev.auth.trial.existing"]) {
-      for (const dict of [authEn, authHe]) {
-        expect(dict[key], key).toBeTruthy();
-        expect(dict[key], key).not.toMatch(/\bplus\b|פלוס|upgrade|שדרוג/i);
-      }
-    }
-    expect(authEn["elev.auth.trial.promise"]).toMatch(/14 days of everything/);
-    // Negative control: the pre-change promise fails the rule.
-    expect("Your account starts with 14 days of Plus").toMatch(/\bplus\b/i);
-  });
-});

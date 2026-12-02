@@ -7,15 +7,13 @@ import { kidModeOpenFor, TOGETHER_CARDS } from "../../lib/age/playGate";
 import { genderedKey } from "../../lib/today/fromRecord";
 import { SINCE_LAST_PLAY_FALLBACK_MS } from "../../lib/kidExitRecap";
 import { lastKidSessionStartedAt } from "../../lib/kidModeGate";
-import { trackKidsStudioOpen, trackPracticeStudioOpen, trackPracticeTogetherDid } from "../../lib/kpiEvents";
+import { trackPracticeStudioOpen, trackPracticeTogetherDid } from "../../lib/kpiEvents";
 import { TOGETHER_ART } from "../../lib/parentArt";
 import { usePracticeData } from "../../practice/usePracticeData";
 import { parentDoorTarget } from "../kidmode/studioV2/studioCatalog";
 import { useKidModeEntry } from "../kidmode/useKidModeEntry";
 import { readParentPin } from "../kidmode/parentGate";
 import { requestOpenSettings } from "../layout/settingsBus";
-// H13: Together is the second door to the ONE Kids Studio sheet (the first is the button, top right).
-import { requestKidsStudio } from "../../lib/kidsStudioBus";
 import { opensInKidMode, studioCountKey, studioCountsSince, studioWorldsForChild, worksInLanguage, type StudioWorld } from "../practice/studioWorlds";
 import { OFFSCREEN_IDEAS, worldArtSrc } from "../companion/companionChoices";
 import Icon from "../ui/Icon";
@@ -194,7 +192,7 @@ export function PlayHandOver({ studio, composition }: { studio: PlayStudio; comp
         <h2 className="pl-k" id="play-handover-title" style={{ margin: 0 }}><span className="pl-ico"><Icon name="arrow_forward" size={17} className="rtl:-scale-x-100" /></span>{copy.handOver}</h2>
         <p className="pl-p">{pinSet ? t("companion.together-view.you-choose-when-to-enter-play-your-pin-pro") : t("companion.together-view.play-opens-in-the-child-area-set-a-pin-to")}</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
-          <button type="button" className="pl-btn ink" data-testid="together-start-playing" aria-haspopup="dialog" onClick={() => { trackKidsStudioOpen("together"); requestKidsStudio({ source: "together" }); }}><Icon name="play_arrow" size={18} />{t("companion.together-view.start-playing")}</button>
+          <button type="button" className="pl-btn ink" data-testid="together-start-playing" onClick={() => { trackPracticeStudioOpen("kidmode", "hero"); studio.requestKidMode(); }}><Icon name="play_arrow" size={18} />{t("companion.together-view.start-playing")}</button>
           {!pinSet && <button type="button" className="pl-btn ghost" data-testid="together-gate-pin" onClick={() => requestOpenSettings({ focus: "pin" })}><Icon name="lock" size={16} />{t("companion.together-view.set-a-pin")}</button>}
         </div>
       </section>

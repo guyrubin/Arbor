@@ -249,10 +249,6 @@ const PRESET_SEAM = "components/sections/Reports.tsx";
 // all. Nothing else may open a printable directly.
 const PRINT_SHELL_ALLOWLIST = new Set([
   PRESET_SEAM,
-  // H35 (Arbor 2.0 R2): the Care visit screen's PDF prints counted lines with
-  // authored labels ONLY — its doc builder `visitScreenPrintDoc` takes rows of
-  // { n, t, s } and nothing else (no record, plan or free text; asserted below).
-  "components/care/r2/VisitScreenCard.tsx",
   "components/sections/Screening.tsx",
   "components/sections/SchoolBrief.tsx",
   // B-GROWTH-37: the "Things {name} said" month page prints the child's kept
@@ -304,9 +300,6 @@ describe("Wave-4 (c) — single-serializer seam (static source scan over src/com
     // The said page's printable must come from its quotes-only builder.
     const said = COMPONENT_FILES.find((f) => f.rel === "components/growth/SaidPage.tsx")!.code;
     expect(said).toMatch(/openPrintableReport\(saidPrintDoc\(/);
-    const visitScreen = COMPONENT_FILES.find((f) => f.rel === "components/care/r2/VisitScreenCard.tsx")!.code;
-    expect(visitScreen).toMatch(/openPrintableReport\(visitScreenPrintDoc\(/);
-    expect(visitScreen).not.toMatch(/buildReport|ReportContext|behaviorLogs|memoryFacts|diagnosis/);
     const kept = COMPONENT_FILES.find((f) => f.rel === "components/kept/KeptMonthPage.tsx")!.code;
     expect(kept).toMatch(/openPrintableReport\(monthPageDoc\(/);
     expect(kept).toContain('presentation: "kept-month"');

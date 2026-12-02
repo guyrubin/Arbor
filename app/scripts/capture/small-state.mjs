@@ -35,7 +35,7 @@ export const SMALL_STATES = Object.freeze([
   ['overview', 'now'], ['shell', 'launcher-open'], ['shell', 'structured-answer'],
   ['shell', 'report-understanding'], ['shell', 'report-next'],
   ['practice', 'together-first-ready'], ['practice', 'together-after-3s'],
-  ['journal', 'journal'], ['timeline', 'timeline'], ['shell', 'mobile-scope-menu'],
+  ['journal', 'journal'], ['timeline', 'timeline'], ['shell', 'mobile-more'],
 ]);
 
 export function missingSmallEvidence(cells) {

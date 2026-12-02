@@ -3,11 +3,11 @@ import Icon from "../ui/Icon";
 import { guideFaceFor } from "./nowGuideFace";
 import { useNowStage } from "./now10/nowStage";
 
-export type NowPlanKind = "urgent" | "routine" | "practice" | "step" | "recommendation" | "program" | "plan" | "record" | "visit" | "tonight" | "notice";
+export type NowPlanKind = "urgent" | "practice" | "step" | "recommendation" | "program" | "plan" | "record" | "visit" | "tonight" | "notice";
 
 const PLAN_ICON: Record<NowPlanKind, string> = {
   practice: "lightbulb", step: "flag", recommendation: "auto_awesome", program: "menu_book", plan: "auto_stories",
-  routine: "routine", record: "edit_note", visit: "event", tonight: "bedtime", notice: "visibility", urgent: "gpp_maybe",
+  record: "edit_note", visit: "event", tonight: "bedtime", notice: "visibility", urgent: "gpp_maybe",
 };
 
 /**

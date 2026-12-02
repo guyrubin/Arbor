@@ -16,7 +16,6 @@
  */
 import { NON_DIAGNOSTIC_CONTRACT } from "../contracts/coach.js";
 import { renderSpokenContext, type SpokenContext } from "../ai/spokenContext.js";
-import { isArborVoice } from "./arborVoices.js";
 
 export type SpokenLanguage = "en" | "he";
 
@@ -67,8 +66,7 @@ export const ARBOR_VOICE_NAME = "Sulafat";
  * for the session language, pinned into the token constraints at mint time so
  * a Hebrew-mode parent's "HD" session speaks Hebrew, not English.
  */
-export const liveSpeechConfig = (language: unknown, voice?: unknown) => ({
+export const liveSpeechConfig = (language: unknown) => ({
   languageCode: toSpokenLanguage(language) === "he" ? "he-IL" : "en-US",
-  // H32: the parent's voice from Settings › On your phone, allow-listed; Sulafat otherwise.
-  voiceConfig: { prebuiltVoiceConfig: { voiceName: (isArborVoice(voice) ? voice : ARBOR_VOICE_NAME) as string } },
+  voiceConfig: { prebuiltVoiceConfig: { voiceName: ARBOR_VOICE_NAME } },
 });

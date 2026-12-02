@@ -46,8 +46,7 @@ afterEach(() => vi.unstubAllGlobals());
 for (const lang of ["en", "he"] as const) describe(`Current Parent routes · ${lang}`, () => {
   beforeEach(() => { h.lang = lang; });
   // v3 F-CHILD-3 re-pin: goals left About (#/profile); Milestones and Daily play carry the line.
-  // H15 (Release 2): the goal card left My child › Portrait (not on B-Portrait-D); Daily Play keeps the goal picker.
-  it.each([["daily-play", DailyPlayTab, "daily-play-goals-edit"]] as const)("%s renders one newest-goal line from a stored three-goal profile", (_, Component, id) => {
+  it.each([["daily-play", DailyPlayTab, "daily-play-goals-edit"], ["development", ChildPortrait, "portrait-goals-edit"]] as const)("%s renders one newest-goal line from a stored three-goal profile", (_, Component, id) => {
     const html = renderToStaticMarkup(<Component />);
     const line = html.match(new RegExp(`<button[^>]*data-testid="${id}"[\\s\\S]*?</button>`))?.[0];
     expect(line).toBeTruthy();
@@ -57,7 +56,7 @@ for (const lang of ["en", "he"] as const) describe(`Current Parent routes · ${l
     expect(visibleText(html)).not.toMatch(/\bfocus(?:es)?\b|מיקוד/i);
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
   });
-  it.each([["daily-play", DailyPlayTab]] as const)("%s keeps the empty-goal invitation optional and uses the same plain words", (_, Component) => {
+  it.each([["daily-play", DailyPlayTab], ["development", ChildPortrait]] as const)("%s keeps the empty-goal invitation optional and uses the same plain words", (_, Component) => {
     h.goals = [];
     const html = renderToStaticMarkup(<Component />);
     expect(visibleText(html)).toContain(translate(lang, "elev.goal.profile.empty"));
@@ -88,7 +87,7 @@ describe("current architecture boundaries", () => {
     expect(read("../../ai/prompts.ts")).not.toContain("focusGoal");
     for (const file of ["../companion/NowView.tsx", "../companion/useNowLoop.ts", "../../lib/practice/choosePractice.ts"]) expect(read(file)).not.toContain("focusGoal");
     expect(read("../tabs/DailyPlayTab.tsx")).toContain("activeGoals: displayGoals");
-    for (const route of ["../tabs/DailyPlayTab.tsx"]) { // H15: the portrait no longer hosts the goal builder
+    for (const route of ["../tabs/DailyPlayTab.tsx", "../companion/ChildPortrait.tsx"]) {
       expect(read(route)).toContain("<GoalBuilderModal");
       expect(read(route)).not.toMatch(/updateChild\([^\n]*activeGoals/);
     }

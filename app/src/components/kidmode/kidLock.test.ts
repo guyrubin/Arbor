@@ -275,21 +275,17 @@ describe("LEAK 4: parent-register toasts never paint over the kid surface", () =
 describe("LEAK 5: Ctrl/Cmd+K and body-portal modals are sealed in Kid Mode", () => {
   const src = readSrc("components", "layout", "Shell.tsx");
 
-  // H03 re-pin: the hotkey focuses the Arbor Line (search folded into it); the gate still comes first.
-  it("the Ctrl/Cmd+K handler early-returns on the gate before focusing the Line's search", () => {
+  it("the Ctrl/Cmd+K handler early-returns on the gate before toggling search", () => {
     const comboAt = src.indexOf('e.key.toLowerCase() === "k"');
     expect(comboAt).toBeGreaterThan(-1);
     const guardAt = src.indexOf("if (isKidModeActive()) return;", comboAt);
-    const toggleAt = src.indexOf("requestLineFocus();", comboAt);
+    const toggleAt = src.indexOf("setSearchOpen((s) => !s)", comboAt);
     expect(guardAt).toBeGreaterThan(-1);
     expect(guardAt).toBeLessThan(toggleAt);
   });
 
-  // H03 re-pin: SearchModal is no longer mounted at all (the Line is the one search, and the
-  // Line itself is not mounted in Kid Mode: CompanionWorkspace renders it only when !kidLocked).
-  it("SettingsModal and PaywallModal are unmounted while locked; SearchModal is never mounted; the Line hides", () => {
-    expect(src).not.toContain("<SearchModal");
-    expect(readSrc("components", "companion", "CompanionWorkspace.tsx")).toMatch(/\{!visible && !kidLocked && activeTab !== "safety" && <div[^>]*companion-line-rail/);
+  it("SearchModal, SettingsModal and PaywallModal are unmounted while locked", () => {
+    expect(src).toContain("{!kidLocked && <SearchModal");
     expect(src).toContain("{!kidLocked && <SettingsModal");
     expect(src).toContain("{!kidLocked && <PaywallModal");
   });
@@ -299,7 +295,7 @@ describe("LEAK 5: Ctrl/Cmd+K and body-portal modals are sealed in Kid Mode", () 
   });
 
   it("open modal flags are dropped when the lock engages", () => {
-    expect(src).toMatch(/if \(!kidLocked\) return;\s*\n\s*setSettingsOpen\(false\);/);
+    expect(src).toMatch(/if \(!kidLocked\) return;\s*\n\s*setSearchOpen\(false\);\s*\n\s*setSettingsOpen\(false\);/);
   });
 });
 

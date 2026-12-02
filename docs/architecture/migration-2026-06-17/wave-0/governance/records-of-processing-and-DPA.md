@@ -110,8 +110,6 @@ Legend — **Status:** `LIVE` = receives data in prod today · `GATED` = code pa
 
 > **Approval 24 Nov 2026 (row 4, Guy Rubin, controller).** The existing EU Vertex Gemini processor — no training, retention 0, EU regions already in `cloudbuild.prod.yaml` — may receive child-audience text (audience `child`, data class `child_profile`), child images (`child_image`, including `POST /chat` photos and `POST /vision`), and image generation. This declares processing production already does. It does not add a subprocessor and it does not flip a model. Claude, the AI Studio key, Whisper and Soapbox are outside this approval. Rows 9 and 10 stay GATED. `child_voice` is not approved. Recorded in the DPIA §13.1 and in `docs/architecture/ai-caller-inventory.md`.
 
-> **Approval 2 Dec 2026 (Guy Rubin, controller).** `child_voice` is approved on the same EU Vertex Gemini processor for the clip coach only: the parent-initiated 2-minute play clip in Care › Speech (`POST /api/speech/clip-coach`). Audio is never stored; a transcript and counts return and are kept only when the parent keeps them. No other capability receives child voice. Recorded in the DPIA §13.2 and `docs/adr/0006-child-voice-clip-coach.md`.
-
 > **Note on #7:** `lib/analytics.ts` explicitly states "no third-party scripts, no cross-site tracking." This is a **privacy strength** — record it as a differentiator for B2G procurement. There is **no** Segment/Amplitude/Mixpanel/GA pixel in the data plane.
 
 ### 3.2 GATED subprocessors (code path exists; NOT enabled in prod — must clear the change-control gate in §7 before going live)

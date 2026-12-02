@@ -84,7 +84,7 @@ import ChildPortrait from "./ChildPortrait";
 import TogetherView from "./TogetherView";
 import { NowWeekSoFar } from "./NowDayPanels";
 import { NOW_COPY } from "./nowViewCopy";
-import { portraitRingsCopy } from "./portrait/portraitRingsCopy";
+import { milestonesV10Copy } from "./milestonesV10Copy";
 import { translate } from "../../lib/i18n";
 
 const LANGS = ["en", "he"] as const;
@@ -116,27 +116,35 @@ beforeEach(() => {
    Keep a moment is gone, because the page's first-time state is the page
    itself. Was: one picture, one sentence, one Keep a moment. Now: the cards
    and the rows say what is not told yet, in words, and count nothing. */
-/* H15 (Arbor 2.0) RE-PIN: My child is the Portrait (B-Portrait-D). Its
-   first-time state is still the page itself: eight areas on the ring, each
-   saying "nothing yet" in words, the centre saying "Nothing yet", and the open
-   area saying "Nothing recorded here yet" and that it says nothing about what
-   the child can do. Nothing in numbers. Was (v3 F-CHILD-1): the portrait
-   cards' Not told yet and the areas table. */
-describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
+describe("VIS-07 · My child: the first-time Milestones page (v3 F-CHILD-1)", () => {
+  /** Text a parent reads, without the icon ligatures (a glyph name is not copy). */
   const readText = (html: string) => textOf(html.replace(/<span class="msr[^"]*"[^>]*>[^<]*<\/span>/g, " "));
-  it.each(LANGS)("%s: every area says nothing yet in words, the open area says so plainly, nothing in numbers", (lang) => {
+  it.each(LANGS)("%s: the cards say Not told yet, every row says No record yet, nothing in numbers", (lang) => {
     state.lang = lang;
     const html = renderToStaticMarkup(<ChildPortrait />);
-    const c = portraitRingsCopy(lang);
-    const rings = branch(html, /<figure class="pr-rings[^"]*" data-testid="growth-rings"[\s\S]*?<\/figure>/);
-    expect(occurrences(rings, 'data-testid="dev-map-tile"')).toBe(8);
-    expect(occurrences(rings, 'data-tone="quiet"')).toBe(8);
-    expect(occurrences(readText(rings), c.nothingYet)).toBe(8);
-    expect(readText(rings)).toContain(c.centreNone);
-    const area = branch(html, /<section class="pr-area" data-testid="ms-open-area"[\s\S]*?<\/section>/);
-    expect(readText(area)).toContain(c.noneTitle);
-    expectNoNumbers(readText(rings));
-    expectNoNumbers(readText(area));
+    const cards = branch(html, /<div class="portrait-cards" data-testid="portrait-cards">[\s\S]*?<\/button><\/article><\/div>/);
+    // v10.1: the eight areas are territories on the map (a list), not rows.
+    // v10.1: the eight areas are the index's segments (a list).
+    const rows = branch(html, /<ul class="mci[^"]*" role="list"[^>]*>[\s\S]*?<\/ul>/);
+    expect(occurrences(readText(cards), t("companion.milestones.notTold"))).toBe(2);
+    // v10.1: the goal invitation is the rail's focus row.
+    expect(readText(html.slice(html.indexOf('data-testid="portrait-goals-edit"')))).toContain(t("elev.goal.profile.empty"));
+    expect(occurrences(rows, 'data-testid="dev-map-tile"')).toBe(8);
+    // V77: the boards' "Nothing recorded yet" on every area.
+    expect(occurrences(readText(rows), milestonesV10Copy(lang).nothingYet)).toBe(8);
+    expect(occurrences(readText(rows), t("companion.devMap.none"))).toBe(0);
+    expect(html).not.toContain('data-testid="dev-map-seen"');
+    expect(html).not.toContain('data-testid="dev-map-last"');
+    expectNoNumbers(readText(cards));
+    expectNoNumbers(readText(rows));
+  });
+  it.each(LANGS)("%s: the kept-moment card's Tell Arbor opens the capture sheet, once", (lang) => {
+    state.lang = lang;
+    renderToStaticMarkup(<ChildPortrait />);
+    const tell = state.buttons.filter((button) => button["data-testid"] === "portrait-card-kept-tell");
+    expect(tell).toHaveLength(1);
+    tell[0].onClick();
+    expect(state.openCaptureSheet).toHaveBeenCalledOnce();
   });
 });
 
@@ -144,13 +152,11 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
    routines, which always exist at every age, so the first-time empty branch
    (picture, "A good moment needs no other reason.", one Keep a moment) was
    dropped on purpose: like My child, the first-time state is the page itself.
-   H19 (Arbor 2.0 R2): the doors left; the frame's cards are ready-made and say
-   so, and the catalog under it is open.
-   What stays pinned: the first visit renders the routines, says
+   What stays pinned: the first visit renders the routines and the doors, says
    nothing it cannot back up (no empty sentence, no stand-in CTA), writes
    nothing, and a pending or failed read never blanks the page. */
 describe("VIS-07 · Together: the first-time Routines page is the routines (v10.1)", () => {
-  it.each(LANGS)("%s: nothing on record still draws every routine (catalog open), with no empty branch and no Keep a moment", (lang) => {
+  it.each(LANGS)("%s: nothing on record still draws every routine and the doors, with no empty branch and no Keep a moment", (lang) => {
     state.lang = lang;
     const html = renderTogether();
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
@@ -163,9 +169,8 @@ describe("VIS-07 · Together: the first-time Routines page is the routines (v10.
     // Each routine card carries the route's one declared move, and only those.
     expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles.length);
     expect(html.match(/data-primary-move=/g)).toHaveLength(tiles.length);
-    expect(html.match(/data-module=/g)).toHaveLength(2); // H19: the Together frame and the catalog
-    expect(html).toMatch(/<details[^>]*data-testid="together-catalog" open=""/);
-    expect(html).not.toContain('data-testid="together-door-story"');
+    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html).toContain('data-testid="together-door-story"');
     // Nothing ticked this week: no "Done together this week" line.
     expect(html).not.toContain('data-testid="together-done-week"');
     // Seeing the page writes nothing and opens nothing.

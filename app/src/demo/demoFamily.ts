@@ -61,7 +61,7 @@ import type { KeepsakeDoc } from "../lib/firstsKeepsake";
 import { resolveHebrewSlash } from "../lib/hebrewSlashGender";
 import type { FamilyPlanAdult, FamilyPlanDate } from "../lib/familyPlan/model";
 
-export const DEMO_FAMILY_VERSION = "2026-12-02.1";
+export const DEMO_FAMILY_VERSION = "2026-11-16.1";
 export const DEMO_FAMILY_LABEL = { en: "Demo family", he: "משפחת הדגמה" } as const;
 /** The demo child IS the sandbox's synthetic child, so `npm run seed:demo` populates it. */
 export const DEMO_CHILD_ID = defaultChildProfile.id;
@@ -558,9 +558,7 @@ function buildFamilyPlan(now: number, lang: DemoLang): FamilyPlanDate[] {
       history: [added(FP_OWNER.uid), { at: at(now, 0, 8), kind: "asked", by: FP_OWNER.uid, who: coparent.uid, version: 1 }],
     },
     {
-      // The Care visit's own plan date (H20 mirror, lib/care/visitPlanSync): the same id and
-      // apptId the sync would write, so Family shows the visit once (polish 2 Dec).
-      ...base, id: "visit-demo-appt-2", origin: "visit", apptId: "demo-appt-2", messageId: undefined, kind: "event", title: t(L("Speech therapist", "קלינאית התקשורת")), date: fpDay(now, 9), time: "10:00",
+      ...base, id: "demo-fp-speech", origin: "manual", messageId: undefined, kind: "event", title: t(L("Speech therapist", "קלינאית התקשורת")), date: fpDay(now, 9), time: "10:00",
       holder: FP_OWNER, request: null,
       history: [added(FP_OWNER.uid), { at: created, kind: "took", by: FP_OWNER.uid, version: 1 }],
     },

@@ -21,58 +21,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <!-- H26 Keep to Arbor: text shared from any chat app. MainActivity turns it into
-                 arbor://keep?text=… so the web app receives it as appUrlOpen (lib/keepInbound.ts);
-                 it becomes family-plan drafts and nothing joins the plan until a parent keeps it. -->
-            <intent-filter android:label="@string/keep_to_arbor">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-
-            <!-- H26 / H30: Arbor's own keep route (the share rewrite above, the App Actions in
-                 res/xml/shortcuts.xml): arbor://keep, arbor://keep/plan, arbor://keep/voice. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="arbor" android:host="keep" />
-            </intent-filter>
-
-            <!-- B-RESID-02: product-domain App Links open the app. Verified against
-                 https://arborparentingapp.com/.well-known/assetlinks.json (server/appLinks.ts);
-                 only the paths the app handles, so /privacy, /guides and /api stay in the browser. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="arborparentingapp.com" />
-                <data android:path="/" />
-                <data android:path="/app" />
-                <data android:pathPrefix="/keep" />
-            </intent-filter>
-
-            <!-- H30 Keep by voice assistant: Google Assistant App Actions. -->
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
-
-        <!-- H27/H28: the lock-screen bedtime card and the widgets (phone/; src/lib/phoneSurfaces.ts). -->
-        <receiver android:name=".phone.PhoneAnswerReceiver" android:exported="false" />
-        <receiver android:name=".phone.TonightAlarmReceiver" android:exported="false" />
-        <receiver android:name=".phone.TonightWidgetMedium" android:label="@string/arbor_widget_medium_label" android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/arbor_widget_medium_info" />
-        </receiver>
-        <receiver android:name=".phone.TonightWidgetSmall" android:label="@string/arbor_widget_small_label" android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/arbor_widget_small_info" />
-        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -89,6 +38,4 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- H27: the Tonight card is a notification (asked only when the parent turns it on). -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

@@ -102,7 +102,6 @@ done
 door_open
 download
 draft
-draw
 eco
 edit
 edit_note
@@ -212,6 +211,7 @@ no_photography
 note
 notes
 notifications
+notifications_off
 open_in_new
 overview
 owl
@@ -223,7 +223,6 @@ password
 pattern
 pause
 pending
-people
 person
 person_add
 person_remove
@@ -235,14 +234,12 @@ photo_library
 pill
 pin
 place
-planet
 play_arrow
 play_lesson
 playing_cards
 playlist_add
 portrait
 preview
-print
 privacy
 problem
 progress_activity
@@ -262,8 +259,6 @@ resize
 restart_alt
 restaurant
 restaurant_menu
-resume
-robot
 rocket
 rocket_launch
 route
@@ -305,7 +300,6 @@ steps
 stethoscope
 stop
 stop_circle
-storage
 store
 straighten
 strategy
@@ -352,13 +346,11 @@ warning
 wash
 watch
 water
-waves
 waving_hand
 wb_sunny
 wc
 web
 weekend
-widgets
 window
 workspace_premium
 yard

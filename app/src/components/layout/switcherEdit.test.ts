@@ -24,14 +24,10 @@ describe("the avatar menu carries profile editing; the sidebar shows the child o
     expect(menu).toContain("<ProfileEditDrawer open={showEdit}");
   });
 
-  // H07 re-pin: the identity chip left the rail for the band (the scope chip, above every title).
-  it("the band mounts only the scope chip: no pencil, no repeated name-and-age caption; the rail has no chip", () => {
-    const topbar = code("components/layout/Topbar.tsx");
-    expect(topbar).toContain('<AccountMenu placement="topbar" />');
-    expect(topbar.match(/<AccountMenu\b/g)).toHaveLength(1);
-    expect(topbar).not.toContain("ProfileEditDrawer");
-    expect(topbar).not.toContain("elev.ages.shell.showing");
-    expect(sidebar).not.toContain("<AccountMenu");
+  it("the sidebar mounts only the full-width chip: no pencil, no repeated name-and-age caption", () => {
+    const identity = sidebar.slice(sidebar.indexOf('data-testid="sidebar-identity"'), sidebar.indexOf("</div>", sidebar.indexOf('data-testid="sidebar-identity"')));
+    expect(identity).toContain('<AccountMenu placement="sidebar" />');
+    expect(identity).not.toMatch(/<button/);
     expect(sidebar).not.toContain("ProfileEditDrawer");
     expect(sidebar).not.toContain("elev.ages.shell.showing");
   });

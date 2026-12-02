@@ -182,10 +182,7 @@ describe("B-SHELL-09 — four onboarding steps; a new child meets the hero quest
   });
 
   it("B-SHELL-36: three steps and no new journey flag writes", () => {
-    // Arbor 2.0 H09/H10/H11: the child paths keep three steps; the (dark)
-    // family opening has its own four-step bar.
-    expect(flow).toContain("aria-valuemax={progress.total}");
-    expect(flow).toContain("{ step: state.step, total: 3 }");
+    expect(flow).toContain("aria-valuemax={3}");
     expect(flow).not.toMatch(/StepAvatar|AvatarCreator|markWowPending|setCoachSeed/);
     expect(journey).not.toMatch(/export function (markAvatarSkipped|clearAvatarSkipped)/);
   });

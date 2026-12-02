@@ -24,7 +24,7 @@ export function observeReportCloseDestination(waitUntilReady = false) {
     routeIsNow: location.hash === '#/overview', routeMounted: !!route, nowMounted: !!page,
     heading: measure(heading), lead: measure(lead), mainScrollTop: main?.scrollTop ?? null,
     panelClosed: !document.querySelector('.companion-conversation:not([hidden])'),
-    focusOnLauncher: document.activeElement?.matches('[data-testid=line-input]') === true,
+    focusOnLauncher: document.activeElement?.matches('.companion-launch-main') === true,
   };
   frame.ready = frame.routeIsNow && frame.routeMounted && frame.nowMounted && frame.panelClosed
     && [frame.heading, frame.lead].every(part => part.visible && part.settled && part.unoccluded);

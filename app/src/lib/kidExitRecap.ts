@@ -166,12 +166,8 @@ export function kidExitRecapWithBook(
   t: Translate,
   childName: string,
   book: { title: string; question: string } | null,
-  /** H24: parts named before the book (a Kids Studio session's per-world
-   *  counts), so the studio recap composes its book line through this helper. */
-  opts: { extraParts?: readonly string[] } = {},
 ): string | null {
-  const extraParts = [...(opts.extraParts ?? []), ...(book ? [t("elev.learnCare.kidExit.book", { title: book.title })] : [])];
-  const strip = kidExitRecapLine(counts, t, childName, extraParts.length ? { extraParts } : {});
+  const strip = kidExitRecapLine(counts, t, childName, book ? { extraParts: [t("elev.learnCare.kidExit.book", { title: book.title })] } : {});
   return strip && book?.question ? `${strip}. ${t("elev.learnCare.kidExit.askAfter", { question: book.question })}` : strip;
 }
 

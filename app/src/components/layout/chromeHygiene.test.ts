@@ -52,8 +52,7 @@ describe("B-SHELL-23 · targets, tokens and comments", () => {
     const menu = read("components/layout/AccountMenu.tsx");
     expect(sidebar).not.toContain('data-testid="sidebar-account"');
     expect(menu).toMatch(/function MenuRow[\s\S]*?minHeight: "44px"/);
-    // H07: Care is a row of the menu only below lg (the rail holds it at lg).
-    expect(menu).toContain('ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (row !== "care" || compact))');
+    expect(menu).toContain('ACCOUNT_MENU_ROWS.filter((row) => row !== "sign-out" || signedIn)');
     expect(menu).toContain("signedIn={Boolean(firebaseEnabled && user)}");
     for (const src of [sidebar, menu]) {
       expect(src).not.toContain('role="menu"');
@@ -65,9 +64,7 @@ describe("B-SHELL-23 · targets, tokens and comments", () => {
   });
 
   it("active navigation and sandbox contrast use tokens — no raw hex in either file", () => {
-    // H07: the rail's current place is the white tile, set by class from token rules (shellChrome.css).
-    expect(sidebar).toMatch(/rail-place[^`]*\$\{active \? " is-on" : ""\}/);
-    expect(read("components/layout/shellChrome.css")).not.toMatch(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/);
+    expect(sidebar).toContain('color: active ? "var(--arbor-clay-deep)" : "var(--arbor-ink)"');
     expect(shell).toContain('background: "var(--arbor-peach-ink)", color: "var(--arbor-on-accent)"');
     for (const src of [shell, sidebar]) expect(src).not.toMatch(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/);
   });
@@ -169,9 +166,7 @@ describe("persistent companion · mobile chrome", () => {
     // F-TALK-1 review r1 re-pin: under Kid Mode (prop or gate) the route is
     // held instead, because setActiveTab is frozen and a half conversion left
     // activeTab on "coach" with no page under the overlay.
-    // H03 re-pin: the capture <details> menu left with the dock (the Arbor Line replaced it),
-    // so the effect no longer has a capture dismissal to run first.
-    const routeEffect = /useLayoutEffect\(\(\) => \{\s*if \(routeIsConversation\) \{ if \(kidLocked \|\| isKidModeActive\(\)\) heldByKid\.current = true; else \{ show\("route"\); setExpanded\(false\); returnToPlace\(\); \} \}\s*else \{([\s\S]*?)\}\s*\}, \[activeTab\]\);/;
+    const routeEffect = /useLayoutEffect\(\(\) => \{\s*if \(captureRef\.current\) captureRef\.current\.open = false;\s*if \(routeIsConversation\) \{ if \(kidLocked \|\| isKidModeActive\(\)\) heldByKid\.current = true; else \{ show\("route"\); setExpanded\(false\); returnToPlace\(\); \} \}\s*else \{([\s\S]*?)\}\s*\}, \[activeTab\]\);/;
     const effect = routeEffect.exec(workspace);
     expect(effect, "the activeTab effect in CompanionWorkspace").toBeTruthy();
     expect(effect![1]).toContain("returnTab.current = activeTab; setExpanded(false);");
@@ -180,7 +175,8 @@ describe("persistent companion · mobile chrome", () => {
     expect(routeEffect.test(workspace.replace('show("route"); setExpanded(false); returnToPlace();', 'show("route"); setExpanded(true);'))).toBe(false);
     // Closing never unmounts: the draft, thread and microphone survive.
     expect(effect![1]).not.toContain("setMounted(false)");
-    // A narrow-screen close that goes missing must not satisfy the guard.
+    // A missing capture dismissal or narrow-screen close must not satisfy the guard.
+    expect(routeEffect.test(workspace.replace("if (captureRef.current) captureRef.current.open = false;\n    if (routeIsConversation)", "if (routeIsConversation)"))).toBe(false);
     const withoutClose = routeEffect.exec(workspace.replace("if (!arrived && !wide) setOpen(false);", ""));
     expect(withoutClose?.[1]).not.toContain("if (!arrived && !wide) setOpen(false);");
     // The pre-review effect (no Kid Mode hold) no longer satisfies the guard.
@@ -211,20 +207,21 @@ describe("persistent companion · mobile chrome", () => {
     expect(workspace).not.toContain('hash.includes("?")');
   });
 
-  // H03 re-pin: the dock's label/arrow/save layout is gone; the Arbor Line replaced it. The same
-  // hazard holds for the Line — Icon renders a span, so no Line rule may style child spans of its
-  // buttons broadly, and every Line control keeps a 44 px box.
-  it("the Arbor Line styles its own parts, never every span inside its buttons", () => {
+  it("styles launcher labels separately so mobile keeps both the arrow and accessible save icon", () => {
+    // Icon itself renders a span: broad child-span rules flexed the arrow and
+    // hid the only visible save affordance when the text label was removed.
     expect(read("components/ui/Icon.tsx")).toMatch(/return\s*\(\s*<span/);
-    const lineCss = read("components/line/arborLine.css");
-    const affectsIconSpans = (css: string) => /\.arbor-line-(?:voice|knows|hard)(?:\s*>\s*|\s+)span\b/.test(css);
-    expect(affectsIconSpans(lineCss)).toBe(false);
-    expect(affectsIconSpans(".arbor-line-voice > span { display: none; }")).toBe(true);
-    for (const part of ["voice", "hard", "crisis-close"]) {
-      expect(lineCss, part).toMatch(new RegExp(`\\.arbor-line-${part}\\s*\\{[^}]*inline-size:\\s*44px;[^}]*block-size:\\s*44px;`));
-    }
-    expect(lineCss).toMatch(/\.arbor-line-knows\s*\{[^}]*min-inline-size:\s*44px;[^}]*min-block-size:\s*44px;/);
-    expect(workspace).not.toContain("companion-launch-copy");
-    expect(workspace).not.toContain("<summary");
+    expect(workspace).toMatch(/<span className="companion-launch-copy">[\s\S]*?<\/span><Icon name="arrow_forward"/);
+    expect(workspaceCss).toMatch(/\.companion-launch-copy\s*\{[^}]*flex:\s*1;/);
+    expect(workspaceCss).toMatch(/@media\s*\(max-width:\s*520px\)\s*\{\s*\.companion-launch-save-label\s*\{\s*display:\s*none;/);
+    const affectsIconSpans = (css: string) => /\.companion-launch-(?:main|save)(?:\s*>\s*|\s+)span\b/.test(css);
+    expect(affectsIconSpans(workspaceCss)).toBe(false);
+    expect(affectsIconSpans(".companion-launch-main > span { flex: 1; }")).toBe(true);
+    expect(affectsIconSpans(".companion-launch-save > span { display: none; }")).toBe(true);
+    const saveButton = /<summary\b[^>]*className="companion-launch-save"[\s\S]*?<\/summary>/.exec(workspace)?.[0];
+    expect(saveButton).toBeTruthy();
+    expect(saveButton).toContain('aria-label={inputText(uiLang, "companion.input.just-keep-a-moment")}');
+    expect(saveButton).toMatch(/<Icon name="edit_note"[^>]*\/><span className="companion-launch-save-label">/);
+    expect(workspaceCss).toMatch(/\.companion-launch-save\s*\{[^}]*min-inline-size:\s*48px;/);
   });
 });

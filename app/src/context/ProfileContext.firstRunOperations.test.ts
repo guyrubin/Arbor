@@ -110,8 +110,7 @@ function mountController(h: ReturnType<typeof harness>, accept = async () => {})
   });
   return { controller, complete, close: () => { mounted = false; } };
 }
-// Arbor 2.0 H10: the talk path's "who" turn (the tap path also needs a topic).
-function fillAbout(c: FirstRunController) { c.setMode("talk"); c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true }); }
+function fillAbout(c: FirstRunController) { c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true }); }
 const provisionedIds = (h: ReturnType<typeof harness>) => h.calls.fetch.filter(call => call.url === "/api/onboarding/family-child").map(call => JSON.parse(String(call.opts.body)).childId);
 /** B-DATA-15: the first create first asks the server for the child's id, so its
  *  document write is issued a few microtasks after the tap, not inside it. */

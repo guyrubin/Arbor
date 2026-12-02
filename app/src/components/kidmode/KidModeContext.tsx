@@ -20,9 +20,7 @@
  *    within the same tick as the click, before React re-renders.
  */
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { isKidModeActive, setKidModeActive, subscribeKidActivity, writeKidModeState } from "../../lib/kidModeGate";
-// H24: the Kids Studio sheet's session (who, what is open, how long).
-import { clearStudioSession, endStudioSession, noteStudioSitting, startStudioSession, type KidsStudioPlan } from "../../lib/kidsStudioSession";
+import { isKidModeActive, setKidModeActive, writeKidModeState } from "../../lib/kidModeGate";
 // KID-12: the parent strip on EXIT. Mounted only while Kid Mode is open, so
 // the practice listeners live exactly as long as the child's session; the
 // component renders nothing and reads only (the no-write contract holds).
@@ -43,8 +41,6 @@ export interface KidModeTarget {
   /** B-BOOK-46: open this library book on arrival; `together` = a grown-up reads with the child. */
   book?: string;
   together?: boolean;
-  /** H24: the Kids Studio sheet's plan (the worlds opened and the minutes). */
-  studio?: KidsStudioPlan;
 }
 
 interface KidModeContextValue {
@@ -65,8 +61,6 @@ export function KidModeProvider({ children }: { children: React.ReactNode }) {
   const [isKidModeOpen, setIsKidModeOpen] = useState<boolean>(isKidModeActive);
 
   const openKidMode = (target?: KidModeTarget) => {
-    // H24: a sheet hand-over starts its session; every other door plays as before.
-    if (target?.studio) startStudioSession(target.studio); else clearStudioSession();
     setKidModeActive(true); // gate first — non-React guards see it this tick
     writeKidModeState({ open: true, view: target?.view ?? "home", worldId: target?.worldId ?? null });
     // B-BOOK-46: a grown-up's door may open straight into a book, read Together.
@@ -75,8 +69,6 @@ export function KidModeProvider({ children }: { children: React.ReactNode }) {
   };
   // Exit makes no Firestore call and mutates no child record.
   const closeKidMode = () => {
-    // H24: the session ends with the gate; its counts wait for the exit recap.
-    endStudioSession();
     setKidModeActive(false);
     writeKidModeState({ open: false });
     setIsKidModeOpen(false);
@@ -87,8 +79,6 @@ export function KidModeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setKidModeActive(isKidModeOpen);
   }, [isKidModeOpen]);
-  // H24: a finished sitting counts once for the world in view (counts only).
-  useEffect(() => subscribeKidActivity(noteStudioSitting), []);
 
   return (
     <KidModeContext.Provider value={{ isKidModeOpen, openKidMode, closeKidMode }}>

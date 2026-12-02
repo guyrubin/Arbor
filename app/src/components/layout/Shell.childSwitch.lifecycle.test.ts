@@ -67,8 +67,7 @@ async function mountedRouteProof() {
     "../../context/LanguageContext": { useLanguage: () => ({ t, uiLang: "en" }) },
     "../../context/ToastContext": { useToast: () => ({ toast: noOp }) },
     "../../hooks/useHashQuery": { useHashQuery: () => new URLSearchParams("view=all"), goToRoute: noOp },
-    // H07: the phone header row names the place (chromeLitHome(homeForTab(tab))).
-    "../../lib/companionPlaces": { isCompanionHome: () => true, homeForTab: () => ({ kind: "place", place: { en: "Now", he: "Now" } }), chromeLitHome: home => home },
+    "../../lib/companionPlaces": { isCompanionHome: () => true },
     "../../lib/navigation": { sectionForTab: () => ({}), pillRowFor: () => empty },
     "../../lib/surfaceContract": { contractFor: () => undefined },
     "../../lib/shellSlots": { useShellSlots: () => ({ crumb: null, rowEnd: null }) },

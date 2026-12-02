@@ -116,8 +116,6 @@ describe("CHILD_SUBCOLLECTIONS registry pin — the seed invented NO new sink", 
       "studioCreations", // B-GA-09: the child's saved studio toys (kid mode), found by the sink sweep
       "bookReads", // B-BOOK-51: the one finished-book ledger (catalogue id, language, time; no path or choice)
       "familyPlanDates", // Family plan v1: kindergarten dates, who has each, requests between the family's adults, history
-      "lookBacks", // H04 Phase B (Release 2): the Sunday look-back word, one row per week
-      "talkClips", // H18 (Release 2): the clip coach's kept notes (no audio)
     ]);
   });
 });

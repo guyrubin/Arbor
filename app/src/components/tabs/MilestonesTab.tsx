@@ -1392,7 +1392,7 @@ export default function MilestonesTab() {
               list's own jump rail is its index of areas, so the band carries no
               second one and the first Seen it stays above the fold on a desk. */}
           <MilestonesBand composition={composition} kicker={v10.kicker} title={desk ? bandTitle : t("ms.title")} titleId="ms-list-title"
-            current="list" totals={{ ...seenTotals(milestones), since: recordSinceDay }} compact>
+            current="milestones" totals={{ ...seenTotals(milestones), since: recordSinceDay }} compact>
             {/* The fold law: the list's first answer stays above the Ask bar, so
                 the band is the compact one and the tiles carry the hint on a desk only. */}
             <DevelopmentMap milestones={milestones} observations={observations} openDomain={listArea === "all" ? null : listArea}

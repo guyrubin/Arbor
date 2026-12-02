@@ -8,11 +8,7 @@ const source = readFileSync(new URL('./capture/release-report-states.mjs', impor
 
 describe('release report disclosure contracts, no browser or provider', () => {
   it('exercises every named disclosure closed and open in all focused viewport/language cells', () => {
-    // H01: the read and "When to ask someone" are visible headers now; the
-    // sources sit behind "See them" (report-sources-closed/open).
-    expect(REPORT_DISCLOSURES).toEqual(['understanding', 'details', 'document', 'actions', 'council']);
-    for (const suffix of ['closed', 'open']) expect(REPORT_CAPTURE_STATES).toContain(`report-sources-${suffix}`);
-    expect(REPORT_CAPTURE_STATES).toContain('report-buttons');
+    expect(REPORT_DISCLOSURES).toEqual(['opening', 'understanding', 'details', 'document', 'help', 'actions', 'council', 'sources']);
     for (const lang of ['en', 'he']) for (const w of [375, 1280]) {
       const states = expectedReleaseInteractionStates('focused', { w, h: w === 375 ? 812 : 800, lang }).map(item => item.state);
       for (const state of REPORT_CAPTURE_STATES) expect(states.filter(item => item === state)).toHaveLength(1);
@@ -59,10 +55,7 @@ describe('release report disclosure contracts, no browser or provider', () => {
   });
 
   it('requires real disclosed content, once-only fields and ungated urgent/text-only explanations', () => {
-    // H01: ONLY_FIRST_STEP_LEADS became STEPS_VISIBLE_MAX_THREE + FIRST_STEP_FILLED;
-    // the buttons, the rail and the calm safety line have their own checks.
-    expect(source).not.toContain('ONLY_FIRST_STEP_LEADS');
-    for (const required of ['STEPS_VISIBLE_MAX_THREE', 'FIRST_STEP_FILLED', 'HEADERS_ON_ONE_RAIL', 'ASK_SOMEONE_VISIBLE', 'THREE_BUTTONS_ONE_FILLED', 'SAVE_LAST', 'BUTTONS_MIN_44', 'RECEIPT_AFTER_SAVE_WITH_UNDO', 'NO_NAVIGATION_ON_BUTTON', 'SAFETY_LINE_PRECEDES_SAY', 'SAFETY_LINE_INK', 'SCRIPT_INITIALLY_VISIBLE', 'DISCLOSURE_PANEL_ID_PRESENT', 'DISCLOSURE_EXPANDED_STATE', 'DISCLOSURE_CONTENT_VISIBILITY', 'ALL_REMAINING_STEPS_VISIBLE', 'EVERY_SUPPLIED_VISIBLE_FIELD_ONCE', 'URGENT_HELP_PRECEDES_FIRST_STEP', 'URGENT_HELP_NO_DISCLOSURE_GATE', 'ROUTINE_HELP_NOT_DUPLICATED', 'TEXT_ONLY_NO_DISCLOSURE_GATE', 'NO_INVENTED_STEP']) expect(source).toContain(required);
+    for (const required of ['ONLY_FIRST_STEP_LEADS', 'SCRIPT_INITIALLY_VISIBLE', 'DISCLOSURE_PANEL_ID_PRESENT', 'DISCLOSURE_EXPANDED_STATE', 'DISCLOSURE_CONTENT_VISIBILITY', 'ALL_REMAINING_STEPS_VISIBLE', 'EVERY_SUPPLIED_VISIBLE_FIELD_ONCE', 'URGENT_HELP_PRECEDES_FIRST_STEP', 'URGENT_HELP_NO_DISCLOSURE_GATE', 'ROUTINE_HELP_NOT_DUPLICATED', 'TEXT_ONLY_NO_DISCLOSURE_GATE', 'NO_INVENTED_STEP']) expect(source).toContain(required);
     expect(source).toContain('evidence.every(field => field.exactMatch), evidence');
     expect(source).toContain('ALL_${section.toUpperCase()}_EXPOSED');
     expect(source).not.toMatch(/setContent|innerHTML\s*=|addStyleTag|\.coach-report__council/);

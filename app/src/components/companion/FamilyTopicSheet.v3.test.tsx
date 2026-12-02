@@ -124,11 +124,11 @@ describe("v3 All questions sheet", () => {
     let html = renderToStaticMarkup(<FamilyTopicSheet onClose={() => {}} />);
     expect(html.indexOf('data-testid="sheet-crumb"')).toBeGreaterThan(-1);
     expect(html.indexOf('data-testid="sheet-crumb"')).toBeLessThan(html.indexOf('class="topic-sheet"'));
-    expect(crumbOf(html).labels).toEqual(["Now", "Today", MORNINGS.title]); // H14: the crumb names Now › Today (AB-Phone)
+    expect(crumbOf(html).labels).toEqual(["Now", MORNINGS.title]);
     expect(crumbOf(html).nav).toContain('aria-label="Location"');
     state.lang = "he";
     html = renderToStaticMarkup(<FamilyTopicSheet onClose={() => {}} />);
-    expect(crumbOf(html).labels).toEqual(["עכשיו", "היום", MORNINGS.title]);
+    expect(crumbOf(html).labels).toEqual(["עכשיו", MORNINGS.title]);
     expect(crumbOf(html).nav).toContain('aria-label="נתיב ניווט"');
   });
 

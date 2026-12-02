@@ -27,13 +27,13 @@ function records() {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe('bounded existing first-run DEV preview evidence', () => {
-  it('adds exactly four preview shards and 140 cells (H11: +9 tap-path states) without changing the 24-shard parent release', () => {
+  it('adds exactly four preview shards and 104 cells without changing the 24-shard parent release', () => {
     expect(releaseMatrix('first-run-preview-only')).toHaveLength(4);
-    expect(FIRST_RUN_PREVIEW_STATES).toHaveLength(35);
-    expect(new Set(FIRST_RUN_PREVIEW_STATES.map((row: any) => row.state)).size).toBe(35);
+    expect(FIRST_RUN_PREVIEW_STATES).toHaveLength(26);
+    expect(new Set(FIRST_RUN_PREVIEW_STATES.map((row: any) => row.state)).size).toBe(26);
     expect(releaseMatrix('parent-kid-release')).toHaveLength(24);
     expect(releaseMatrix('parent-kid-release').some((row: any) => row.group === 'first-run-preview')).toBe(false);
-    for (const viewport of RELEASE_VIEWPORTS) expect(expectedReleaseInteractionStates('first-run-preview', viewport)).toHaveLength(35);
+    for (const viewport of RELEASE_VIEWPORTS) expect(expectedReleaseInteractionStates('first-run-preview', viewport)).toHaveLength(26);
   });
   it('keeps other runners in production with unchanged mock/network/credential isolation', () => {
     for (const group of ['base', 'record', 'kid-entry', 'kept-search', 'focused', undefined]) expect(releaseEnvironment(identity.sourceSha, group).NODE_ENV).toBe('production');
@@ -57,7 +57,7 @@ describe('bounded existing first-run DEV preview evidence', () => {
     expect(validFirstRunPreviewCell({ state: 'made-up' })).toBe(false);
   });
   it('requires source identity, DEV boundary, exact fonts and PNGs in the aggregate', () => {
-    expect(summarizeRelease(records(), identity, 'first-run-preview-only')).toMatchObject({ completed: true, expectedShards: 4, interactionCells: 140, baseCells: 0, screenshots: 140 });
+    expect(summarizeRelease(records(), identity, 'first-run-preview-only')).toMatchObject({ completed: true, expectedShards: 4, interactionCells: 104, baseCells: 0, screenshots: 104 });
     for (const change of [
       (r: any[]) => { r[0].capture.clientMode = 'vite-production-build'; },
       (r: any[]) => { r[0].capture.serverMode = 'unknown'; },
@@ -81,12 +81,12 @@ describe('bounded existing first-run DEV preview evidence', () => {
     expect(source).toContain("if (firstRunPreview && process.env.NODE_ENV !== 'development')");
   });
 
-  it('requires 140 distinct canonical primary PNGs even if aliased or unlabelled files have passing font records', () => {
+  it('requires 104 distinct canonical primary PNGs even if aliased or unlabelled files have passing font records', () => {
     const rebuildFiles = (record: any) => {
       record.shotNames = [...new Set(record.evidence.cells.map((cell: any) => cell.shot.split('/').pop()))];
       record.fonts.shots = record.shotNames.map((shot: string) => ({ shot, passed: true, rendered: [{ custom: true }] }));
     };
-    expect(summarizeRelease(records(), identity, 'first-run-preview-only')).toMatchObject({ completed: true, primaryScreenshots: 140, expectedPrimaryScreenshots: 140 });
+    expect(summarizeRelease(records(), identity, 'first-run-preview-only')).toMatchObject({ completed: true, primaryScreenshots: 104, expectedPrimaryScreenshots: 104 });
     const aliased = records();
     for (const record of aliased) { for (const cell of record.evidence.cells) cell.shot = record.evidence.cells[0].shot; rebuildFiles(record); }
     expect(summarizeRelease(aliased, identity, 'first-run-preview-only')).toMatchObject({ completed: false, screenshots: 4 });
@@ -113,7 +113,7 @@ describe('bounded existing first-run DEV preview evidence', () => {
     ]) { const input = records(); mutate(input[0]); expect(summarizeRelease(input, identity, 'first-run-preview-only').completed).toBe(false); }
     const withDiagnostic = records();
     withDiagnostic[0].shotNames.push('diagnostic.dev-only.png');
-    expect(summarizeRelease(withDiagnostic, identity, 'first-run-preview-only')).toMatchObject({ completed: true, primaryScreenshots: 140, screenshots: 141 });
+    expect(summarizeRelease(withDiagnostic, identity, 'first-run-preview-only')).toMatchObject({ completed: true, primaryScreenshots: 104, screenshots: 105 });
     withDiagnostic[0].shotNames.shift();
     expect(summarizeRelease(withDiagnostic, identity, 'first-run-preview-only').completed).toBe(false);
   });

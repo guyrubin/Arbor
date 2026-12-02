@@ -444,13 +444,7 @@ export class DescribeSession {
   private listeners = new Set<() => void>();
   /** Bumped by reset(): a reply from an abandoned request is dropped. */
   private generation = 0;
-  /** H10: the client-side cap on follow-ups (onboarding asks "who" first, so
-   *  it passes 3 to keep the whole talk to five questions). The server cap
-   *  stays MAX_FOLLOW_UPS. */
-  readonly maxFollowUps: number;
-  constructor(public services: DescribeServices, options: { maxFollowUps?: number } = {}) {
-    this.maxFollowUps = Math.max(0, Math.min(MAX_FOLLOW_UPS, options.maxFollowUps ?? MAX_FOLLOW_UPS));
-  }
+  constructor(public services: DescribeServices) {}
   snapshot = () => this.state;
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   private put(next: Partial<DescribeSessionState>) { this.state = { ...this.state, ...next }; this.listeners.forEach((fn) => fn()); }
@@ -466,7 +460,7 @@ export class DescribeSession {
   private next(draft: DescribeDraft, round: number, items: ReadbackItem[], thread: ThreadTurn[]): DescribeOutcome {
     const question = typeof draft.nextQuestion === "string" ? draft.nextQuestion.trim() : "";
     const already = new Set(thread.map((turn) => normalize(turn.question)));
-    if (question && thread.length - 1 < this.maxFollowUps && !already.has(normalize(question))) {
+    if (question && thread.length - 1 < MAX_FOLLOW_UPS && !already.has(normalize(question))) {
       const turn: ThreadTurn = { id: `q${round + 1}`, question, status: "open", ...(draft.nextQuestionLang ? { lang: draft.nextQuestionLang } : {}), ...(draft.nextQuestionToken ? { ttsToken: draft.nextQuestionToken } : {}) };
       this.put({ status: "asking", items, thread: [...thread, turn], error: "" });
       return "asking";

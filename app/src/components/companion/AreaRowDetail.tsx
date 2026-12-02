@@ -1,4 +1,3 @@
-import { areaCopy } from "../areas/areaCopy";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import type { DomainId } from "../../lib/domains/registry";
@@ -138,8 +137,6 @@ export interface AreaRowDetailProps {
   onCheck: () => void;
   onExplore: () => void;
   onOpenMoments: () => void;
-  /** H17: opens the area's page, its six ways to help (#/development?view=area). */
-  onOpenWays?: () => void;
   /** The id the open row's button points at (aria-controls). */
   id?: string;
   /** The area's newest moment (the sheet's opening line); absent inline. */
@@ -151,7 +148,7 @@ export interface AreaRowDetailProps {
 
 export default function AreaRowDetail({
   domain, milestones, currentBandMonths, confirmed = true, gender = null, onAnswer, onKeep, onOpenObservation, onAddOwn, watch = null, onUndoWatch = null,
-  onCheck, onExplore, onOpenMoments, onOpenWays, id, lastMoment = null, v10 = false,
+  onCheck, onExplore, onOpenMoments, id, lastMoment = null, v10 = false,
 }: AreaRowDetailProps) {
   const { t, uiLang } = useLanguage();
   const copy = PARENT_RECORD_COPY[uiLang === "he" ? "he" : "en"];
@@ -381,12 +378,6 @@ export default function AreaRowDetail({
           <Icon name="photo_library" size={18} />
           <span>{t("companion.devMap.moments")}</span>
         </button>
-        {onOpenWays && (
-          <button type="button" className="area-detail-moments" data-testid="area-detail-ways" onClick={onOpenWays}>
-            <Icon name="eco" size={18} />
-            <span>{areaCopy(uiLang).door}</span>
-          </button>
-        )}
       </div>
     </div>
   );

@@ -8,7 +8,6 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { useKidTheme } from "../../../hooks/useKidTheme";
 import { BOP_SCENE_SIZES, isStudioCoverId, kidArt, kidArtSrcSet, studioNextCover, studioNextScene } from "../../../lib/kidThemeManifest";
 import { noteKidActivity } from "../../../lib/kidModeGate";
-import { noteStudioFinish } from "../../../lib/kidsStudioSession";
 import { localizedMimicPacks } from "../../../practice/mimicContent";
 import { HeroAvatar } from "../../ui/HeroAvatar";
 import { KidStageFallback } from "../KidStageFallback";
@@ -145,8 +144,6 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
     setPhase("result");
   }, [round]);
   useEffect(() => { if (phase === "result") kidSfx("finish"); }, [phase]);
-  // H24: a Kids Studio session counts this result once for its world (counts only).
-  useEffect(() => { if (phase === "result") noteStudioFinish(activityId); }, [phase, round, activityId]);
   // B-GAME-18: ONE analytics event per sitting — each start or Play again of a
   // game. Sneak & Freeze counts its own sittings (it has its own Play again and
   // a second host), so it is skipped here. The game id, whether it is a replay
