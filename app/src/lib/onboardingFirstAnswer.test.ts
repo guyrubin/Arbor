@@ -49,7 +49,8 @@ describe("H11 first answer: existing reviewed content only", () => {
       expect(answer.steps).toEqual([translate("en", "elev.journal.compose.ask", { name: "Dylan" })]);
       expect(answer.card.key).toBe(firstRunCard(tap(topic), "en", NOW).key);
     }
-    expect(firstAnswer(tap("know"), "en", NOW).title).toBe("Start with one thing Dylan loves");
+    // The existing "one thing they love" ask, reused (no new copy for Know).
+    expect(firstAnswer(tap("know"), "en", NOW).title).toBe(translate("en", "elev.lifecycle.loves.title", { name: "Dylan" }));
   });
   it("Big feelings shows a reviewed hard-moment guide with its escalation, or the Feelings fallback", () => {
     const c = new FirstRunController(null, { addChild: async input => ({ ...input, id: "c1" }), updateChild: async () => true, accept: async () => {}, lang: () => "en", now: () => NOW });
@@ -109,6 +110,17 @@ describe("H10/H11 controller: tap is the default child entry", () => {
     expect(h.c.snapshot().step).toBe(2);
     expect(h.profiles[0].onboardingDraft).toMatchObject({ mode: "tap", topic: "mornings", step: 2 });
     h.c.setMode("talk"); expect(h.c.snapshot().mode).toBe("tap");
+  });
+  it("talk starts with no area pre-selected; the topic is fixed once past the first screen", async () => {
+    const h = harness();
+    h.c.setTopic("mornings"); h.c.setMode("talk");
+    // Critic round 1: Mornings → Feelings was derived, never tapped on talk.
+    expect(h.c.snapshot().worry).toMatchObject({ choice: "nothing" });
+    expect(h.c.snapshot().worry.topic).toBeUndefined(); expect(h.c.snapshot().worry.choices).toBeUndefined();
+    h.c.setMode("tap"); h.c.setTopic("sleep");
+    h.c.edit({ name: "Dylan", birthMonth: "2023-06", languages: ["English"], consent: true });
+    await h.c.next(); h.c.setTopic("words");
+    expect(h.c.snapshot().worry.topic).toBe("sleep");
   });
   it("Save it for later completes with no action; a kept card is accepted once", async () => {
     for (const [kept, accepted] of [["none", 0], ["card", 1]] as const) {

@@ -248,7 +248,10 @@ export class FirstRunController {
   /** H10/H11: tap ⇄ talk on the first screen (before a child exists). */
   setMode(mode: FirstRunMode) {
     if (this.state.busy || this.state.complete || this.state.step !== 1 || this.state.mode === mode) return;
-    this.put({ mode, worry: mode === "tap" ? this.state.worry : { ...this.state.worry, topic: undefined }, error: false });
+    // Talk starts clean: the area a tap topic derived (Mornings → Feelings)
+    // was never tapped on the talk screen, so it is not pre-selected there.
+    const { words } = this.state.worry;
+    this.put({ mode, worry: mode === "tap" ? this.state.worry : { ...blankWorry(), words }, error: false });
   }
   /** H09: the child or family opening (family only while its flag is on). */
   setOpening(opening: FirstRunOpening) {
@@ -257,7 +260,7 @@ export class FirstRunController {
   }
   /** H11: one topic; it also sets the reviewed card area that topic borrows. */
   setTopic(topic: FirstTopic) {
-    if (this.state.busy || this.state.complete || !isFirstTopic(topic)) return;
+    if (this.state.busy || this.state.complete || this.state.step !== 1 || !isFirstTopic(topic)) return;
     const choice = topicChoice(topic);
     this.put({ worry: { ...this.state.worry, topic, choice, choices: [choice], hardMomentId: "", quote: "", kept: undefined }, error: false });
   }

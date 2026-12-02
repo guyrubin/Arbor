@@ -306,11 +306,16 @@ describe("B-RESID-05 · a new e-mail account is told about its confirmation link
 });
 
 describe("Arbor 2.0 H11: the tap path (topic → first answer → three things to notice)", () => {
-  async function toAnswer(topic: "mornings" | "words") {
+  async function toAnswer(topic: "mornings" | "words" | "sleep") {
     const about = step(StepChild); expect(about.state.mode).toBe("tap");
     about.onTopic(topic); step(StepChild).onEdit({ name: "Noa", birthMonth: "2022-04", consent: true });
     step(StepChild).onNext(); await flush(); return step(StepFirstAnswer);
   }
+  it("Talk to Arbor leads with the mic where the device can listen, else with typing", () => {
+    expect(step(StepChild).voice).toBe(false); unmount();
+    vi.stubGlobal("window", { webkitSpeechRecognition: function Recognition() {}, location: { hash: "#/setup" } });
+    expect(step(StepChild).voice).toBe(true);
+  });
   it("languages are prefilled from the screen's language, once", () => {
     h.lang = "he"; render(); expect(step(StepChild).state.languages).toEqual(["Hebrew"]);
     step(StepChild).onEdit({ languages: [] }); render(); expect(step(StepChild).state.languages).toEqual([]);
@@ -340,4 +345,27 @@ describe("Arbor 2.0 H11: the tap path (topic → first answer → three things t
     expect(h.write).toHaveBeenCalledOnce(); expect(h.plans.get("A:A-child") ?? []).toEqual([]);
     expect(h.destinations).toEqual(["#/overview"]);
   });
+  // Critic round 1: the written routine is tied to its board. Back, another
+  // topic or another keep removes it, so the receipt always matches the plans.
+  const back = async () => { nodes(render()).find(el => el.props["data-testid"] === "onboarding-back")!.props.onClick(); await flush(); };
+  it("Back → another topic → Make it a routine leaves exactly the new routine and names it", async () => {
+    (await toAnswer("mornings")).onKeep("routine"); await flush();
+    expect(h.plans.get("A:A-child")).toHaveLength(1);
+    await back(); expect(h.plans.get("A:A-child")).toEqual([]);
+    await back(); expect(step(StepChild).state.step).toBe(1);
+    step(StepChild).onTopic("sleep"); step(StepChild).onNext(); await flush();
+    step(StepFirstAnswer).onKeep("routine"); await flush();
+    const plans = h.plans.get("A:A-child") ?? [];
+    expect(plans).toHaveLength(1); expect(plans[0].id).toMatch(/^plan-routine-bedtime-/);
+    expect(step(StepNotice).receipt).toBe(translate("en", "ob.kept.routine", { title: plans[0].title }));
+  });
+  it("Back → Save it for later removes the routine; the receipt says nothing was added", async () => {
+    (await toAnswer("mornings")).onKeep("routine"); await flush();
+    await back(); step(StepFirstAnswer).onKeep("none"); await flush();
+    expect(h.plans.get("A:A-child")).toEqual([]);
+    const notice = step(StepNotice);
+    expect(notice.receipt).toBe(translate("en", "ob.kept.later")); expect(notice.onUndo).toBeUndefined();
+    notice.onDone(); await flush(); expect(h.write).not.toHaveBeenCalled(); expect(h.plans.get("A:A-child")).toEqual([]);
+  });
+
 });

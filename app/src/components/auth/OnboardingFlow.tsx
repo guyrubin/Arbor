@@ -36,6 +36,7 @@ import { familyFirstEnabled } from "../../lib/familyFirst";
 import type { ActionPlan } from "../../types";
 import "./onboardingFirstRun.css";
 import { screenForImmediateEscalation } from "../../safety/escalation";
+import { speechSupported } from "../../lib/speech";
 
 import { UrgentSupport } from "../safety/UrgentSupport";
 import DescribeChild from "../describe/DescribeChild";
@@ -63,9 +64,14 @@ export function OnboardingOpening({ opening, onOpening, disabled }: { opening: F
 
 /** Flow-only UI state outside React state (the flow's tests drive it as a
  * plain function): talk/type, the ticked starts and the routine written. */
-interface FlowUi { familyPhase: FamilyPhase; voice: boolean; starts: TalkStarts; routinePlanId: string | null; routineTitle: string; failed: boolean; prefilled: boolean }
+interface FlowUi { familyPhase: FamilyPhase; voice: boolean; starts: TalkStarts;
+  /** The one routine plan this session wrote, and the routine board it came
+   *  from: a different routine, a Back or another keep removes it first. */
+  routinePlanId: string | null; routineId: string | null; routineTitle: string; failed: boolean; prefilled: boolean }
 function createFlowUi() {
-  let value: FlowUi = { familyPhase: "share", voice: false, starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineTitle: "", failed: false, prefilled: false };
+  // H10: "Talk to Arbor" leads with the mic where the device can listen;
+  // without device speech it opens on "Type instead".
+  let value: FlowUi = { familyPhase: "share", voice: speechSupported(), starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineId: null, routineTitle: "", failed: false, prefilled: false };
   const listeners = new Set<() => void>();
   return {
     get: () => value,
@@ -146,7 +152,7 @@ export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoi
       <ArborMark size={36} />
       <div><h1 className="first-run-bubble">{t("ob.talk.hi")}</h1><p className="first-run-hint">{t("ob.talk.sub")}</p></div>
     </div>
-    {onVoice && <div className="first-run-segmented" role="group" aria-label={t("ob.talk.hi")}>
+    {onVoice && <div className="first-run-segmented" role="group" aria-label={t("ob.talk.how")}>
       <button type="button" aria-pressed={!!voice} onClick={() => onVoice(true)} data-testid="onboarding-talk-voice"><Icon name="mic" size={18} /><span>{t("ob.talk.talk")}</span></button>
       <button type="button" aria-pressed={!voice} onClick={() => onVoice(false)} data-testid="onboarding-talk-type"><Icon name="keyboard" size={18} /><span>{t("ob.talk.type")}</span></button>
     </div>}
@@ -375,24 +381,39 @@ export default function OnboardingFlow() {
         opening: state.opening, mode: state.mode, topic: state.worry.topic });
     },
   };
-  /** One routine plan per session, written before the step that names it. */
+  /** H10/H11: removes the routine plan this session wrote (Back, another
+   *  topic, another keep, or an unticked start). True when none is left. */
+  const dropRoutine = async (): Promise<boolean> => {
+    const id = uiStore.get().routinePlanId, current = collection.current;
+    if (!id) return true;
+    if (current.childId !== state.childId) return false;
+    try { await current.plans.remove(id); uiStore.patch({ routinePlanId: null, routineId: null, routineTitle: "", failed: false }); return true; }
+    catch { uiStore.patch({ failed: true }); return false; }
+  };
+  /** One routine plan per session, tied to its routine board: the same board
+   *  reuses it; a different board replaces it (never two, never the wrong one). */
   const startRoutine = async (routine: Routine): Promise<boolean> => {
     const current = collection.current, childId = state.childId;
-    if (uiStore.get().routinePlanId) return true;
+    const written = uiStore.get();
+    if (written.routinePlanId && written.routineId === routine.id) return true;
+    if (written.routinePlanId && !(await dropRoutine())) return false;
     if (!childId || !mounted.current || current.owner !== originalOwner.current || current.childId !== childId || !current.plans.loaded || current.plans.error || !isCurrentSession()) return false;
     const plan = routineToPlan(routine, lang, state.name.trim(), Date.now());
     try {
       await current.plans.upsert(plan);
       if (!mounted.current || collection.current.childId !== childId) return false;
-      uiStore.patch({ routinePlanId: plan.id, routineTitle: plan.title, failed: false });
+      uiStore.patch({ routinePlanId: plan.id, routineId: routine.id, routineTitle: plan.title, failed: false });
       return true;
     } catch { uiStore.patch({ failed: true }); return false; }
   };
   const undoRoutine = async () => {
-    const id = uiStore.get().routinePlanId, current = collection.current;
-    if (!id || current.childId !== state.childId) return;
-    try { await current.plans.remove(id); uiStore.patch({ routinePlanId: null, failed: false }); controller.worry({ kept: "none" }); }
-    catch { uiStore.patch({ failed: true }); }
+    if (!uiStore.get().routinePlanId) return;
+    if (await dropRoutine()) controller.worry({ kept: "none" });
+  };
+  /** Back never leaves a routine behind that the next step would not name. */
+  const goBack = async () => {
+    if (state.busy || !(await dropRoutine())) return;
+    controller.back();
   };
   // B-RESID-05: a new e-mail account lands here (the login screen is gone), so
   // the confirmation-link line is said here, on the first step only.
@@ -434,19 +455,20 @@ export default function OnboardingFlow() {
   const routine = !tap && state.step === 3 ? talkRoutine(state, state.describe.items) : null;
   const collectionsReady = actions.loaded && !actions.error && plans.loaded && !plans.error;
   const keepAnswer = async (kept: FirstAnswerKept) => {
-    if (kept === "routine" && answer?.routine && !(await startRoutine(answer.routine))) return;
+    if (kept === "routine" && answer?.routine ? !(await startRoutine(answer.routine)) : !(await dropRoutine())) return;
     await controller.keepAnswer(kept);
   };
   const receipt = state.worry.kept === "routine" ? t("ob.kept.routine", { title: ui.routineTitle || (answer?.title ?? "") })
     : state.worry.kept === "card" ? t("ob.kept.card") : t("ob.kept.later");
   const canUndo = state.worry.kept === "card" || (state.worry.kept === "routine" && !!ui.routinePlanId);
   const finishTalk = async (rendered: FirstRunCard) => {
-    if (!rendered.urgent && routine && ui.starts.routine && !(await startRoutine(routine))) return;
+    const wantRoutine = !rendered.urgent && routine && ui.starts.routine;
+    if (wantRoutine && routine ? !(await startRoutine(routine)) : !(await dropRoutine())) return;
     await controller.finish(rendered, { accept: ui.starts.card });
   };
   return <main className="arbor-app first-run" dir={uiLang === "he" ? "rtl" : "ltr"}>
     <div className="first-run-shell"><header className="first-run-header">
-      {state.step > 1 ? <button type="button" className="touch-target" onClick={() => controller.back()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
+      {state.step > 1 ? <button type="button" className="touch-target" onClick={() => void goBack()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
       <div role="progressbar" aria-valuemin={1} aria-valuemax={progress.total} aria-valuenow={progress.step} aria-label={t("ob.progress.step", progress)} className="first-run-progress">
         {Array.from({ length: progress.total }, (_, i) => i + 1).map(step => <span key={step} data-active={step === progress.step} />)}
       </div>

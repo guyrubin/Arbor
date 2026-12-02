@@ -87,7 +87,7 @@ export function firstAnswer(state: FirstRunState, lang: UiLang, now = new Date()
   }
   // Words, Know, and any topic whose reviewed content is unavailable at this
   // age: the first-run card's question (neutral until its notice is reviewed).
-  const title = topic === "know" ? tr("ob.answer.knowTitle", { name }) : tr(`ob.topic.${topic}`, { name });
+  const title = topic === "know" ? tr("elev.lifecycle.loves.title", { name }) : tr(`ob.topic.${topic}`, { name });
   return { ...base, title, steps: [card.notice], primaryKey: routineId ? "ob.answer.watch" : TOPIC_PRIMARY[topic], kept: "card" };
 }
 
