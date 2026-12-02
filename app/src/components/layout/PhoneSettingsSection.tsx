@@ -118,6 +118,8 @@ export default function PhoneSettingsSection({ native = isNativePlatform }: { na
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let live = true;
+    // A link shown to one account never stays on screen for the next one.
+    setLinkUrl(null);
     calendarLinkActive().then((a) => { if (live) setLinkActive(a); }, () => { if (live) setLinkActive(false); });
     return () => { live = false; };
   }, [user?.uid]);

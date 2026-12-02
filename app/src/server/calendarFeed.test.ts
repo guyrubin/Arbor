@@ -82,3 +82,14 @@ describe("H32 calendar subscription", () => {
     expect((await fetch(`${base}${CALENDAR_ICS_PATH}/${token}.ics`)).status).toBe(404);
   });
 });
+
+describe("H32 the token never reaches a request log", () => {
+  it("the request logger writes the ICS path as a template", async () => {
+    const { loggableUrl } = await import("./logger");
+    const { token } = mintCalendarToken("u1");
+    const logged = loggableUrl(`${CALENDAR_ICS_PATH}/${token}.ics`);
+    expect(logged).toBe(`${CALENDAR_ICS_PATH}/:token`);
+    expect(logged).not.toContain(token.split(".")[1]);
+    expect(loggableUrl("/api/children/c1")).toBe("/api/children/c1");
+  });
+});

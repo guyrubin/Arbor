@@ -18,7 +18,7 @@
  * Pure: no Firebase, no React, no Node built-ins (the server and the client
  * both import it).
  */
-import { addDays, type FamilyPlanDate } from "./familyPlan/model.js";
+import { addDays, isDay, type FamilyPlanDate } from "./familyPlan/model.js";
 import type { CalendarKind } from "./phoneSettings.js";
 
 export interface CalendarChild {
@@ -42,21 +42,42 @@ const COPY: Record<Lang, { calName: string; bedtime: string; takes: (who: string
   he: { calName: "ארבור · תאריכי המשפחה", bedtime: "שעת שינה", takes: (who) => `${who} לוקח/ת` },
 };
 
-const esc = (v: string): string => v.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+// RFC 5545 §3.3.11 TEXT: backslash, semicolon, comma and every line break
+// (CRLF, a bare CR or LF, and the Unicode separators) are escaped, and other
+// control characters dropped, so a title can never start a property of its own.
+const esc = (v: string): string =>
+  v
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r\n|[\r\n\u2028\u2029]/g, "\\n")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+/** Only well-shaped values reach a property that is not escaped TEXT. */
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const uidPart = (id: string) => id.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 200);
 const day = (d: string) => d.replace(/-/g, "");
 const time = (t: string) => `${t.replace(":", "")}00`;
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-/** RFC 5545 §3.1: fold lines longer than 75 octets (approximated by UTF-16
- *  units, conservative for ASCII and safe for Hebrew, which is 2 bytes). */
+/** RFC 5545 §3.1: fold lines longer than 75 octets, counted in UTF-8 and
+ *  never splitting a character (a Hebrew letter or an emoji stays whole). */
 function fold(line: string): string {
   const out: string[] = [];
-  let rest = line;
-  const max = /[^\x00-\x7f]/.test(line) ? 36 : 74;
-  while (rest.length > max) {
-    out.push(rest.slice(0, max));
-    rest = " " + rest.slice(max);
+  let cur = "";
+  let octets = 0;
+  for (const ch of line) {
+    const cp = ch.codePointAt(0) ?? 0;
+    const n = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    // The first line holds 75 octets; a continuation's leading space takes one.
+    if (octets + n > 75) {
+      out.push(cur);
+      cur = " ";
+      octets = 1;
+    }
+    cur += ch;
+    octets += n;
   }
-  out.push(rest);
+  out.push(cur);
   return out.join("\r\n");
 }
 
@@ -69,7 +90,9 @@ export function calendarDates(dates: readonly FamilyPlanDate[], choice: Calendar
   const from = addDays(today, -14);
   const to = addDays(today, 365);
   return dates
-    .filter((d) => d.status === "open" && d.date >= from && d.date <= to && choice.kinds[kindOfDate(d)])
+    .filter((d) => d.status === "open" && isDay(d.date) && (!d.time || (typeof d.time === "string" && TIME_RE.test(d.time)))
+      && typeof d.title === "string" && typeof d.id === "string"
+      && d.date >= from && d.date <= to && choice.kinds[kindOfDate(d)])
     .sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? "")));
 }
 
@@ -97,8 +120,8 @@ export function buildFamilyCalendar(children: readonly CalendarChild[], choice: 
       lines.push(
         "BEGIN:VEVENT",
         // Stable per date, so a moved date (a new version) updates the event.
-        `UID:family-plan-${d.id}@arbor`,
-        `SEQUENCE:${Math.max(0, (d.version ?? 1) - 1)}`,
+        `UID:family-plan-${uidPart(d.id)}@arbor`,
+        `SEQUENCE:${Math.max(0, Math.floor(Number(d.version) || 1) - 1)}`,
         `DTSTAMP:${stamp(opts.nowMs)}`,
         ...when,
         `SUMMARY:${esc(named(child, d.title))}`,
@@ -107,11 +130,11 @@ export function buildFamilyCalendar(children: readonly CalendarChild[], choice: 
         "END:VEVENT",
       );
     }
-    if (choice.kinds.routines && child.bedtimeFrom && /^([01]\d|2[0-3]):[0-5]\d$/.test(child.bedtimeFrom)) {
+    if (choice.kinds.routines && child.bedtimeFrom && TIME_RE.test(child.bedtimeFrom)) {
       // One daily event per child; the uid keeps two children's bedtimes apart.
       lines.push(
         "BEGIN:VEVENT",
-        `UID:bedtime-${child.id}@arbor`,
+        `UID:bedtime-${uidPart(child.id)}@arbor`,
         `DTSTAMP:${stamp(opts.nowMs)}`,
         `DTSTART:${day(opts.today)}T${time(child.bedtimeFrom)}`,
         "DURATION:PT30M",
@@ -128,5 +151,5 @@ export function buildFamilyCalendar(children: readonly CalendarChild[], choice: 
 
 /** How many events the calendar holds (Settings' "N dates go" line). */
 export function calendarEventCount(children: readonly CalendarChild[], choice: CalendarChoice, today: string): number {
-  return children.reduce((n, ch) => n + calendarDates(ch.dates, choice, today).length + (choice.kinds.routines && ch.bedtimeFrom ? 1 : 0), 0);
+  return children.reduce((n, ch) => n + calendarDates(ch.dates, choice, today).length + (choice.kinds.routines && ch.bedtimeFrom && TIME_RE.test(ch.bedtimeFrom) ? 1 : 0), 0);
 }
