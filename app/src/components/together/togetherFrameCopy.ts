@@ -5,6 +5,10 @@
 import { isolate } from "../../lib/i18n";
 
 const en = {
+  areas: { talking: "Talking", moving: "Moving", hands: "Hands", thinking: "Thinking", playing: "Playing", feelings: "Feelings", body: "Body", family: "Family" },
+  eyebrow: (day: string) => `Together · ${day}`,
+  dispLead: "Together,",
+  dispTail: "this week",
   tonight: "Tonight",
   tonightInOrder: (n: number) => (n === 1 ? "One thing tonight" : `${n} things, in order`),
   tonightEmpty: "Nothing set for tonight yet",
@@ -95,6 +99,10 @@ const en = {
 export type TogetherFrameCopy = typeof en;
 
 const he: TogetherFrameCopy = {
+  areas: { talking: "דיבור", moving: "תנועה", hands: "ידיים", thinking: "חשיבה", playing: "משחק", feelings: "רגשות", body: "גוף", family: "משפחה" },
+  eyebrow: (day: string) => `ביחד · ${day}`,
+  dispLead: "ביחד,",
+  dispTail: "השבוע",
   tonight: "הערב",
   tonightInOrder: (n: number) => (n === 1 ? "דבר אחד הערב" : `${n} דברים, לפי הסדר`),
   tonightEmpty: "עוד אין משהו לערב הזה",
@@ -120,7 +128,7 @@ const he: TogetherFrameCopy = {
   lede: {
     routines: "צעדים שעושים באותה דרך ובאותה שעה. כל אחת הגיעה מתשובה או משגרה מוכנה שהתחלתם.",
     play: (name: string) => `משחקים קצרים בשביל ${name || "הילד"}, בלי מסך. כל אחד אומר באיזה תחום הוא נוגע; העיקר לשחק, התיעוד לבחירתכם.`,
-    stories: (name: string) => `ספרים ש${name ? `${name} הגיבור שלהם` : "הילד הגיבור שלהם"}, בקריאה שלכם או בקול של Arbor.`,
+    stories: (name: string) => `ספרים שבהם ${name || "הילד"} בתפקיד הראשי, בקריאה שלכם או בקול של Arbor.`,
     programs: (name: string) => `כמה שבועות של מיומנות אחת בשבילכם, חמש דקות ביום. כל תוכנית סופרת ימים שתרגלתם, אף פעם לא איך ${name || "הילד"} מתקדם.`,
   },
   ai: {

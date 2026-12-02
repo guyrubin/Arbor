@@ -8,6 +8,8 @@ import { isolate } from "../../lib/i18n";
 
 const en = {
   h1Lead: "For you,",
+  eyebrow: (day: string) => `For you · ${day}`,
+  ages: (a: number, b: number) => `ages ${a}–${b}`,
   h1Week: "this week",
   h1Book: "your playbook",
   scope: "You",
@@ -196,6 +198,8 @@ export type ForYouWeekCopy = typeof en;
 
 const he: ForYouWeekCopy = {
   h1Lead: "בשבילכם,",
+  eyebrow: (day: string) => `בשבילכם · ${day}`,
+  ages: (a: number, b: number) => `גילאי ${a}–${b}`,
   h1Week: "השבוע",
   h1Book: "המדריך שלכם",
   scope: "אתם",

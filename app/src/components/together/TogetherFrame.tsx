@@ -131,7 +131,7 @@ export default function TogetherFrame({ tab, cards, aiAction }: { tab: TogetherT
       <div className="tgf-tonight-main">
         <div className="tgf-tonight-head">
           <span className="tgf-eyebrow">{c.tonight}</span>
-          <h2 id="tgf-tonight-h" className="tgf-tonight-title">{hasRoutine ? c.tonightInOrder(items.length) : c.tonightEmpty}</h2>
+          <h2 id="tgf-tonight-h" className="tgf-tonight-title">{items.length > 0 ? c.tonightInOrder(items.length) : c.tonightEmpty}</h2>
         </div>
         <ol className="tgf-line" aria-label={c.tonightLabel}>
           {items.map((it) => (
@@ -159,7 +159,7 @@ export default function TogetherFrame({ tab, cards, aiAction }: { tab: TogetherT
         <p className="tgf-empty" data-testid="together-cards-empty">{c.emptyCards[tab]}</p>
       ) : (
         <ul className="tgf-cards" aria-label={c.cardsLabel(tabName)} data-testid="together-cards">
-          {cards.map((card) => <CardView key={card.key} card={card} t={t} />)}
+          {cards.map((card) => <CardView key={card.key} card={card} t={t} areas={c.areas} />)}
         </ul>
       )}
       <div className="tgf-ai">
@@ -180,6 +180,10 @@ export default function TogetherFrame({ tab, cards, aiAction }: { tab: TogetherT
 
   return (
     <section className={`tgf${phone ? " m" : ""}`} data-module="together-tonight" data-testid="together-frame" data-tab={tab} dir={lang === "he" ? "rtl" : "ltr"}>
+      <div className="tgf-head">
+        <span className="tgf-eyebrow">{c.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now))}</span>
+        <p className="tgf-disp">{c.dispLead} <i>{c.dispTail}</i></p>
+      </div>
       {tonight}
       <div className="tgf-body">
         {cardsNode}
@@ -201,12 +205,12 @@ function lastStoryTitle(runs: readonly HeroJourneyRun[]): string | null {
   return best?.title || null;
 }
 
-function CardView({ card, t }: { card: TogetherCard; t: (k: string) => string }) {
+function CardView({ card, t, areas }: { card: TogetherCard; t: (k: string) => string; areas: TogetherFrameCopy["areas"] }) {
   return (
     <li className={`tgf-card${card.action.done ? " is-done" : ""}`} data-card={card.key}>
       {card.art && <img src={card.art} alt="" className="tgf-card-art" loading="lazy" decoding="async" />}
       <div className="tgf-card-top">
-        {card.areas.map((a) => <span key={a} className="tgf-area">{domainName(a, t)}</span>)}
+        {card.areas.map((a) => <span key={a} className="tgf-area" title={domainName(a, t)}>{areas[a]}</span>)}
         <span className="tgf-meta">{card.meta}</span>
       </div>
       <h3 className="tgf-card-title" dir="auto">{card.title}</h3>

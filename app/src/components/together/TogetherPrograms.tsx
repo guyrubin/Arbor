@@ -84,8 +84,9 @@ function ScopedPrograms() {
       <div className="tg-stack" style={{ gap: composition === "phone" ? 12 : 16 }}>
         <TogetherFrame tab="programs" cards={cards} />
         <section data-module="together-programs" aria-labelledby="tgp-all" className="stack fy-col" style={{ gap: 12 }}>
-          <h1 className="h3" id="tgp-all">{TOGETHER_FRAME_COPY[lang].programsT}</h1>
-          <ForYouPrograms state={state} copy={forYouCopy(uiLang)} composition={composition} onOpen={open} />
+          {/* The running programs' weeks in full; with none running the cards above already offer them. */}
+          <h1 className={state.models.length > 0 ? "h3" : "sr-only"} id="tgp-all">{TOGETHER_FRAME_COPY[lang].programsT}</h1>
+          {state.models.length > 0 && <ForYouPrograms state={state} copy={forYouCopy(uiLang)} composition={composition} onOpen={open} />}
         </section>
       </div>
     </DsRoot>

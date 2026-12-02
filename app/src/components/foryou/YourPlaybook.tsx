@@ -53,10 +53,11 @@ export default function YourPlaybook() {
   const sitParam = query.get("sit");
   const [addText, setAddText] = useState("");
   useEffect(() => {
-    if (view !== "playbook" || !root.current || typeof root.current.scrollIntoView !== "function") return;
+    // H22: the playbook is its own tab now; only a link to one page (&sit=) scrolls to it.
+    if (view !== "playbook" || !sitParam || !root.current || typeof root.current.scrollIntoView !== "function") return;
     const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     root.current.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-  }, [view]);
+  }, [view, sitParam]);
 
   // Pages: the moment being tried leads, then the newest saved.
   const rows = [...savedAnswers].sort((a, b) => {

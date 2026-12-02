@@ -1,4 +1,4 @@
-import { fmtDayV10 } from "../../lib/formatDate";
+import { fmtDayMonthLongV10, fmtDayV10 } from "../../lib/formatDate";
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { celebrate } from "../../lib/celebrate";
@@ -47,6 +47,7 @@ import { FOR_YOU_WEEK_COPY } from "../foryou/forYouWeekCopy";
 import { briefSources } from "../../learn/briefSources";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import "../foryou/forYouWeek.css";
+import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
 import "../foryou/foryou.css";
 
 const FRAME_TONE: Record<FrameId, PastelKey> = {
@@ -226,8 +227,7 @@ export default function Masterclasses() {
       <div className="fyw-col" style={{ gap: 10, minWidth: 0 }}>
         <div className="fyw-row">
           {pickMinutes != null && <span className="fyw-ai" data-testid="academy-pick-minutes">{todaysRead ? fy.briefKicker(pickMinutes, sources.length + 1) : copy.pickKickerCourse(pickMinutes)}</span>}
-          {pickArea && <span className="fyw-area">{domainName(pickArea, t)}</span>}
-          <EvidenceChip />
+          {pickArea && <span className="fyw-area" title={domainName(pickArea, t)}>{TOGETHER_FRAME_COPY[lang].areas[pickArea]}{todaysRead ? ` · ${fy.ages(todaysRead.card.ageMin, todaysRead.card.ageMax)}` : ""}</span>}
         </div>
         <h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">{pickTitle ?? fy.briefNone}</h2>
         {todaysRead && (
@@ -239,7 +239,7 @@ export default function Masterclasses() {
         )}
         {(todaysRead || nextCourse) && (
           <div className="fyw-row">
-            {todaysRead && <SpeakButton text={listenText} lang={uiLang} label={fy.listen} />}
+            {todaysRead && <span className="fyw-speak"><SpeakButton text={listenText} lang={uiLang} label={fy.listen} size="md" /></span>}
             <button
               type="button"
               data-primary-move="open-todays-pick"
@@ -299,8 +299,13 @@ export default function Masterclasses() {
 
   const head = (
     <div className="fyw-head">
-      <span className="fyw-scope"><span className="av" aria-hidden="true">{(fy.scope[0] ?? "").toLocaleUpperCase()}</span>{fy.scope}</span>
-      <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>
+      <div className="fyw-col" style={{ gap: 6 }}>
+        <span className="fyw-row" style={{ gap: 10 }}>
+          <span className="fyw-scope"><span className="av" aria-hidden="true">{(fy.scope[0] ?? "").toLocaleUpperCase()}</span>{fy.scope}</span>
+          <span className="fyw-eyebrow">{fy.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(today))}</span>
+        </span>
+        <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>
+      </div>
       <ForYouViews view={view} c={fy} count={savedAnswers.length} />
     </div>
   );

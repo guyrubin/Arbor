@@ -102,7 +102,7 @@ export function weekReadText(s: WeekSignals, c: ForYouWeekCopy): string | null {
   ].filter((x): x is string => !!x);
   if (parts.length === 0 && !s.trying) return null;
   const list = parts.join(", ");
-  return [list ? c.readThisWeek(list) : null, s.trying ? c.readTrying(s.trying.text) : null, s.focus ? c.readSo(`“${s.focus}”`) : null].filter(Boolean).join(" ");
+  return [list ? c.readThisWeek(list) : null, s.trying ? c.readTrying(s.trying.text.replace(/[.!?。]+$/, "")) : null, s.focus && s.focusRow ? c.readSo(/["“”״]/.test(s.focus) ? s.focus : `“${s.focus}”`) : null].filter(Boolean).join(" ");
 }
 
 export function WeekRead({ c, name, signals, onOpenBook }: { c: ForYouWeekCopy; name: string; signals: WeekSignals; onOpenBook: () => void }) {
@@ -135,10 +135,10 @@ export function WeekRead({ c, name, signals, onOpenBook }: { c: ForYouWeekCopy; 
         <p className="fyw-read-text" dir="auto">{aside ? c.readSetAside : text ?? c.readEmpty}</p>
         <div className="fyw-from">
           {chips.length > 0 && <span className="lbl">{c.readFrom}</span>}
-          {chips.map((g) => <span key={g} className="chip">{g}</span>)}
+          {chips.map((g) => <span key={g} className="fyw-sig">{g}</span>)}
           <span className="never">{c.readNever}</span>
           {text && !aside && <button type="button" className="fyw-q" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{c.readNotRight}</button>}
-          {signals.focusRow && <button type="button" className="fyw-q" onClick={onOpenBook}>{c.readOpenBook} ›</button>}
+          {signals.focusRow && <button type="button" className="fyw-q fyw-open" onClick={onOpenBook}>{c.readOpenBook} ›</button>}
         </div>
         {open && !aside && (
           <div className="fyw-off" role="group" aria-label={c.readWhatsOff}>
