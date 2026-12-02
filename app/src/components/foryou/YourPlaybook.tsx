@@ -7,7 +7,7 @@ import {
   activeAttempt, activeCorrection, approaches, correct, decide, journeyCounts, journeyOf, journeyStage, nextAfterKeep, notForUs,
   proposal, reflect, restore, stepIndex, stopTrying, suggestions, tryIt, undoCorrection, type CorrectionKind,
 } from "../../lib/playbookJourney";
-import { ReceiptNoteLine, undoThen, useReceiptNote } from "../ui/Receipt";
+import { ReceiptNoteLine, undoThen, useReceiptNote, type ShownReceiptNote } from "../ui/Receipt";
 import Icon from "../ui/Icon";
 import type { InsightRecord, PlaybookJourney, PlaybookReflection } from "../../types";
 import { FOR_YOU_WEEK_COPY, type ForYouWeekCopy } from "./forYouWeekCopy";
@@ -47,6 +47,9 @@ export default function YourPlaybook() {
   const c = FOR_YOU_WEEK_COPY[lang];
   const name = (arbor.childProfile?.name || "").split(" ")[0];
   const receipt = useReceiptNote();
+  // H33 fix: the receipt (and its Undo) draws beside the control that wrote — Remove's in the
+  // list column, a correction's under Arbor's reading, every journey write under the journey panel.
+  const [receiptAt, setReceiptAt] = useState<ReceiptSlot>("list");
   const root = useRef<HTMLElement | null>(null);
   const query = useHashQuery();
   const view = query.get("view");
@@ -69,20 +72,20 @@ export default function YourPlaybook() {
 
   const remove = (row: InsightRecord) => {
     const write = Promise.resolve(arbor.unsaveAnswer?.(row.id));
-    void write.then(() => receipt.show({
+    void write.then(() => { setReceiptAt("list"); receipt.show({
       text: t("answer.playbook.removed"),
       undo: { label: t("coach.tryIt.undo"), onUndo: undoThen(() => arbor.restoreSavedAnswer?.(row), receipt.clear) },
-    }), () => undefined);
+    }); }, () => undefined);
   };
 
   /** One journey write with one receipt and Undo (the previous journey written back). */
-  const write = (row: InsightRecord, next: PlaybookJourney, text: string) => {
+  const write = (row: InsightRecord, next: PlaybookJourney, text: string, at: ReceiptSlot) => {
     const prev = journeyOf(row);
     const run = arbor.updateSavedAnswerJourney;
     if (!run) return;
     void Promise.resolve(run(row, next)).then(
-      () => receipt.show({ text, undo: { label: c.undo, onUndo: undoThen(() => run({ ...row, journey: next }, prev), receipt.clear) } }),
-      () => receipt.show({ text: c.receipt.failed }),
+      () => { setReceiptAt(at); receipt.show({ text, undo: { label: c.undo, onUndo: undoThen(() => run({ ...row, journey: next }, prev), receipt.clear) } }); },
+      () => { setReceiptAt(at); receipt.show({ text: c.receipt.failed }); },
     );
   };
 
@@ -96,7 +99,7 @@ export default function YourPlaybook() {
   return (
     <section ref={root} id="fy-playbook" className="fy-playbook" data-testid="your-playbook" aria-labelledby="fy-playbook-title" dir={lang === "he" ? "rtl" : "ltr"}>
       <h2 className="sr-only" id="fy-playbook-title">{t("answer.playbook.title")}</h2>
-      <ReceiptNoteLine note={receipt.note} testId="playbook-receipt" size="sm" />
+      {receiptAt === "list" && <ReceiptNoteLine note={receipt.note} testId="playbook-receipt" size="sm" />}
       <div className="fyb">
         <div className="fyb-list">
           <p className="fyw-p">{c.bookLede}</p>
@@ -131,7 +134,8 @@ export default function YourPlaybook() {
         </div>
         {current && (
           <SituationPage key={current.id} row={current} c={c} lang={lang} name={name} t={t}
-            onWrite={(next, text) => write(current, next, text)}
+            receipt={receiptAt === "list" ? null : receipt.note} receiptAt={receiptAt}
+            onWrite={(next, text, at = "journey") => write(current, next, text, at)}
             onAsk={(prompt) => arbor.seedCoach?.({ prompt, source: "playbook" })}
             onRemove={() => remove(current)} />
         )}
@@ -140,10 +144,15 @@ export default function YourPlaybook() {
   );
 }
 
-function SituationPage({ row, c, lang, name, t, onWrite, onAsk, onRemove }: {
+type ReceiptSlot = "list" | "reading" | "journey";
+
+function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onAsk, onRemove }: {
   row: InsightRecord; c: ForYouWeekCopy; lang: "en" | "he"; name: string; t: (k: string) => string;
-  onWrite: (next: PlaybookJourney, receipt: string) => void; onAsk: (prompt: string) => void; onRemove: () => void;
+  /** The last write's receipt, drawn in `receiptAt` (next to the control that wrote). */
+  receipt: ShownReceiptNote | null; receiptAt: ReceiptSlot;
+  onWrite: (next: PlaybookJourney, receipt: string, at?: ReceiptSlot) => void; onAsk: (prompt: string) => void; onRemove: () => void;
 }) {
+  const receiptLine = (at: ReceiptSlot) => (receiptAt === at ? <ReceiptNoteLine note={receipt} testId="playbook-receipt" size="sm" /> : null);
   const j = journeyOf(row);
   const stage = journeyStage(row, j);
   const ci = stepIndex(stage);
@@ -201,13 +210,13 @@ function SituationPage({ row, c, lang, name, t, onWrite, onAsk, onRemove }: {
           <div className="fyw-row">
             {correction && <span className="fyw-small on-dark">{c.readCorrected}</span>}
             <button type="button" className="fyw-q on-dark" aria-expanded={correction ? undefined : corOpen}
-              onClick={() => (correction ? onWrite(undoCorrection(j), c.receipt.uncorrected) : setCorOpen((v) => !v))}>
+              onClick={() => (correction ? onWrite(undoCorrection(j), c.receipt.uncorrected, "reading") : setCorOpen((v) => !v))}>
               {correction ? c.readingUndo : c.readNotRight}
             </button>
           </div>
           {corOpen && !correction && (
             <div className="fyw-row" role="group" aria-label={c.readWhatsOff}>
-              {CORRECTIONS.map((k) => <button key={k} type="button" className="fyw-q on-dark" onClick={() => { setCorOpen(false); onWrite(correct(j, k, now()), c.receipt.corrected); }}>{c.readOpts[k]}</button>)}
+              {CORRECTIONS.map((k) => <button key={k} type="button" className="fyw-q on-dark" onClick={() => { setCorOpen(false); onWrite(correct(j, k, now()), c.receipt.corrected, "reading"); }}>{c.readOpts[k]}</button>)}
             </div>
           )}
         </section>
@@ -219,6 +228,8 @@ function SituationPage({ row, c, lang, name, t, onWrite, onAsk, onRemove }: {
           <span className="fyw-small">{c.wordsNote(name)}</span>
         </section>
       </div>
+      {/* A correction's receipt, directly under Arbor's reading (kept off the dark panel). */}
+      {receiptLine("reading")}
       <div className="fyb-two">
         <section className="fyb-tools" aria-label={c.toolsKicker}>
           <span className="fyw-hd"><i aria-hidden="true" />{c.toolsKicker}</span>
@@ -287,6 +298,7 @@ function SituationPage({ row, c, lang, name, t, onWrite, onAsk, onRemove }: {
               <div className="fyw-row"><button type="button" className="fyw-btn pri" onClick={() => onWrite(nextAfterKeep(j), c.receipt.reflected)}>{c.nextSuggestion}</button></div>
             </div>
           )}
+          {receiptLine("journey")}
           {j.declined.length > 0 && (
             <div className="fyw-col fyb-no">
               <span className="fyw-small">{c.noList(j.declined.map((d) => `“${d.text}”`).join(", "))}</span>
