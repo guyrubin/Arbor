@@ -9,6 +9,7 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultInitial, adultLabel, dayNum, daysFrom, momentLabel, weekdayShort, whenLabel, type Lang } from "./format";
 import { HeldChangeCard } from "./PlanChange";
 import { dayKey } from "../../lib/familyPlan/model";
+import VisitPlanSource from "../care/r2/VisitPlanSource";
 import { fortnightState, type FortnightState } from "../../lib/familyPlan/week";
 
 /** H06: the date's state as a chip: drawn by shape and word, never a verdict colour. */
@@ -140,6 +141,8 @@ export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar }: {
           <StateChip state={fortnightState(item, plan.clash?.get(item.id))} c={c} />
         </div>
       </div>
+      {/* polish 2 Dec: a Care visit says where it came from and opens Care. */}
+      {item.origin === "visit" && <VisitPlanSource title={item.title} />}
       <AskLines item={item} plan={plan} lang={lang} c={c} />
       <YesSteps item={item} c={c} lang={lang} meUid={plan.me.uid} />
       {open && item.pendingChange && <ChangeConsequences item={item} plan={plan} lang={lang} c={c} onAsk={onAsk} />}
