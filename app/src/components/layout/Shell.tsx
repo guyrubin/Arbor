@@ -109,6 +109,8 @@ const DevelopmentTab = lazy(() => import("../companion/ChildPortrait"));
 /** H15: which #/milestones addresses still open the list (MilestonesTab). */
 const milestonesList = (query: URLSearchParams) => query.get("view") === "list" || query.has("shelf") || query.has("q") || query.has("search");
 const ProgramPage = lazy(() => import("../program/ProgramPage"));
+// H17 (Arbor 2.0): My child › an area — #/development?view=area&area=<domain>.
+const AreaPage = lazy(() => import("../areas/AreaPage"));
 const FamilyTopicSheet = lazy(() => import("../companion/FamilyTopicSheet"));
 const DailyPlayTab = lazy(() => import("../tabs/DailyPlayTab"));
 // IA fix (AR-IA): the parent #/practice route hosts the PARENT-register
@@ -583,7 +585,7 @@ export default function Shell() {
                         so the coach arm renders nothing of its own. */}
                     {activeTab === "coach" || activeTab === "scholar" ? null
                       : activeTab === "overview" ? <OverviewTab topic={activeFamilyTopic} onTopicCreate={createTopic} onTopicOpen={openTopic} onTalkOpen={(prompt) => requestCompanionConversation({ prompt, source: "now" })}/>
-                      : activeTab === "development" ? (query.get("view") === "program" ? <ProgramPage/> : <DevelopmentTab key={childProfile.id} onDiscuss={(prompt, childId) => { if (childId === childProfile.id) requestCompanionConversation({ prompt, source: "child-portrait" }); }}/>)
+                      : activeTab === "development" ? (query.get("view") === "program" ? <ProgramPage/> : query.get("view") === "area" ? <AreaPage key={childProfile.id}/> : <DevelopmentTab key={childProfile.id} onDiscuss={(prompt, childId) => { if (childId === childProfile.id) requestCompanionConversation({ prompt, source: "child-portrait" }); }}/>)
                       // H15 (Arbor 2.0): #/milestones is the milestone map (the Portrait's Milestones tab);
                       // the list keeps #/milestones?view=list, and its own ?shelf= / ?q= links.
                       : activeTab === "milestones" && !milestonesList(query) ? <DevelopmentTab key={childProfile.id} lens="map" onDiscuss={(prompt, childId) => { if (childId === childProfile.id) requestCompanionConversation({ prompt, source: "child-portrait" }); }}/>

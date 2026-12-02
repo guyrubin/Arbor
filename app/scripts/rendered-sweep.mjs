@@ -1707,6 +1707,10 @@ const STATES = {
       },
     },
     { name: "prog-steady-nights", from: "development?view=program", writes: PROGRAM_STATE_WRITES, run: async (h) => { await programState(h, "prog-steady-nights"); } },
+    // H17 (Arbor 2.0): My child › an area — the six lanes (Talking first, full to its sources; Body with its story lane).
+    { name: "area-talking", from: "development?view=area&area=talking", writes: "none", run: async (h) => { await h.top(await h.need("[data-testid=area-page] [data-lane=notice]", "the area page's Notice lane")); } },
+    { name: "area-talking-full", from: "development?view=area&area=talking", writes: "none", run: async (h) => { await h.top(await h.need("#ar-full", "Do today, in full (H37)")); } },
+    { name: "area-body", from: "development?view=area&area=body", writes: "none", run: async (h) => { await h.top(await h.need("[data-testid=area-page] [data-lane=notice]", "the Body area page")); } },
     {
       name: "prog-coach",
       from: "development?view=program",
