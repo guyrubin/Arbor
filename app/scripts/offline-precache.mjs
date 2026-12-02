@@ -80,16 +80,17 @@ export function collectOfflinePrecache(bundle, { root, placeModules = OFFLINE_PL
   const found = new Set();
   const shell = new Set();
   const places = new Set();
+  // A module lives in exactly one chunk: its own (a lazy route's facade) or,
+  // when something else imports it statically, the chunk it was merged into.
+  const idsOf = (c) => [c.facadeModuleId, ...(c.moduleIds ?? [])].filter(Boolean).map(norm);
+  const holds = (c, want) => idsOf(c).filter((id) => want.has(id));
   for (const c of chunks) {
-    const id = c.facadeModuleId ? norm(c.facadeModuleId) : "";
-    if (c.isEntry || wantShell.has(id)) closure(c, shell);
-    if (wantShell.has(id) || wantPlaces.has(id)) found.add(id);
+    const inShell = holds(c, wantShell);
+    if (c.isEntry || inShell.length) closure(c, shell);
+    for (const id of [...inShell, ...holds(c, wantPlaces)]) found.add(id);
   }
   for (const f of publicFiles) shell.add(f);
-  for (const c of chunks) {
-    const id = c.facadeModuleId ? norm(c.facadeModuleId) : "";
-    if (wantPlaces.has(id)) closure(c, places);
-  }
+  for (const c of chunks) if (holds(c, wantPlaces).length) closure(c, places);
   for (const f of shell) places.delete(f);
   const missing = [...wantShell, ...wantPlaces].filter((m) => !found.has(m)).map((m) => norm(path.relative(root, m)));
   return { shell: [...shell].sort(), places: [...places].sort(), missing };

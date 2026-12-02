@@ -27,6 +27,12 @@ describe("collectOfflinePrecache", () => {
     expect(out.places).not.toContain("/assets/CoachTab-5.js"); // answers need a connection
     expect(out.missing).toEqual([]);
   });
+  it("finds a place merged into another chunk (imported statically elsewhere)", () => {
+    const merged = { ...bundle, "assets/Hub-7.js": { ...chunk("assets/Hub-7.js", { facade: "src/components/x/Hub.tsx", imports: ["assets/shared-4.js"] }), moduleIds: [path.join(ROOT, "src/components/x/Hub.tsx"), path.join(ROOT, "src/components/sections/Masterclasses.tsx")] } };
+    const out = collectOfflinePrecache(merged, { root: ROOT, placeModules: ["src/components/sections/Masterclasses.tsx"], shellModules: [] });
+    expect(out.missing).toEqual([]);
+    expect(out.places).toEqual(["/assets/Hub-7.js", "/assets/shared-4.js"]);
+  });
   it("names a place whose chunk is gone (the build fails instead of dropping it)", () => {
     const out = collectOfflinePrecache(bundle, { root: ROOT, placeModules: ["src/components/care/r2/CareHome.tsx"], shellModules: [] });
     expect(out.missing).toEqual(["src/components/care/r2/CareHome.tsx"]);
