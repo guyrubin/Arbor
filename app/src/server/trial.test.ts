@@ -309,7 +309,7 @@ describe("D3: deferred 402 (crisis first) and governed Right-now turns after the
   });
 
   it("a governed seed (EN title, then HE title) passes and is marked right_now", async () => {
-    // The exemption is off by default (RIGHT_NOW_FREE_AFTER_TRIAL; aiQuota.ts) until a governed entry exists.
+    // H01 (Release 2): the exemption is on by default (RIGHT_NOW_FREE_AFTER_TRIAL=false is the kill switch); set explicitly here.
     process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "true";
     try {
     for (const title of [card.title.en, card.title.he]) {
@@ -386,7 +386,7 @@ describe("D3: deferred 402 (crisis first) and governed Right-now turns after the
   });
 
   it("accepted bound: a client-forged opening seed passes, but only up to the day's cap", async () => {
-    // The exemption is off by default (RIGHT_NOW_FREE_AFTER_TRIAL; aiQuota.ts) until a governed entry exists.
+    // H01 (Release 2): the exemption is on by default (RIGHT_NOW_FREE_AFTER_TRIAL=false is the kill switch); set explicitly here.
     process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "true";
     try {
     const counters = new MemoryCounterStore();

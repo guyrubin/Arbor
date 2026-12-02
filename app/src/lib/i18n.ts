@@ -811,6 +811,8 @@ export const en: Dict = {
   "hm.now.else": "Something else",
   "hm.now.tryTonight": "Try this tonight",
   "hm.now.talk": "Talk it through with Arbor",
+  // H01 (Release 2): the parent's bubble for the governed Right-now seed.
+  "hm.now.talkSent": "A hard moment: {title}",
   "hm.now.none": "No guide fits right now. The Safety page is always one tap away.",
   "hm.ref.eyebrow": "The guide you opened",
   "hm.ref.note": "Shown for you only — it is not sent with your question.",
@@ -1209,6 +1211,8 @@ export const en: Dict = {
   "sec.sharing.audit.revokeError": "Could not end the share. Please try again.",
   "share.role.co_parent": "Co-parent",
   "share.role.viewer": "Viewer",
+  // H36 (Release 2): an adult who is not a parent, asked for one task.
+  "share.role.carer": "Carer, one task",
   "share.role.professional": "Professional",
   "share.scope.story_timeline": "Story timeline",
   "share.scope.weekly_insight": "Weekly Insight",
@@ -3592,6 +3596,7 @@ export const he: Dict = {
   "hm.now.else": "משהו אחר",
   "hm.now.tryTonight": "לנסות את זה הערב",
   "hm.now.talk": "לדבר על זה עם ארבור",
+  "hm.now.talkSent": "רגע קשה: {title}",
   "hm.now.none": "אין כרגע מדריך שמתאים. עמוד הבטיחות תמיד במרחק נגיעה אחת.",
   "hm.ref.eyebrow": "המדריך שפתחתם",
   "hm.ref.note": "מוצג רק לכם — הוא לא נשלח עם השאלה שלכם.",
@@ -3980,6 +3985,7 @@ export const he: Dict = {
   "sec.sharing.audit.revokeError": "לא ניתן היה לבטל את השיתוף. נסו שוב.",
   "share.role.co_parent": "הורה שותף",
   "share.role.viewer": "צופה",
+  "share.role.carer": "מטפל או מטפלת, משימה אחת",
   "share.role.professional": "איש/אשת מקצוע",
   "share.scope.story_timeline": "ציר הסיפור",
   "share.scope.weekly_insight": "תובנה שבועית",

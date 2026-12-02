@@ -18,6 +18,7 @@ import { fnv1a } from "./promptBank";
 import { hasOnboardingNoticeReview } from "../content/onboardingNoticeRelease";
 import { screenForImmediateEscalation } from "../safety/escalation";
 import { DescribeSession, describedWorries, emptyDescribeState, type DescribeServices, type DescribeSessionState } from "./describeChild";
+import type { FamilyPlanExtractItem } from "./familyPlan/draft";
 
 export type OnboardingChoice = DomainId | "hard-moment" | "nothing";
 /** H11 (Arbor 2.0): the five first-week topics on the tap path's first screen. */
@@ -26,7 +27,7 @@ export type FirstTopic = typeof FIRST_TOPICS[number];
 export const isFirstTopic = (value: unknown): value is FirstTopic => typeof value === "string" && (FIRST_TOPICS as readonly string[]).includes(value);
 /** H10/H11: tap (pick a topic) or talk (tell Arbor, in your words). */
 export type FirstRunMode = "tap" | "talk";
-/** H09/H10: the two openings on the first screen. Family is dark until B-GA-08/09. */
+/** H09/H10: the two openings on the first screen (both open, Release 2). */
 export type FirstRunOpening = "child" | "family";
 /** H11: each topic reuses one existing reviewed card area, so old readers of
  *  `choice` (firstRunCard, onboardingChallenges) keep working unchanged. */
@@ -51,7 +52,15 @@ export interface OnboardingDraft {
   words: string;
   quote: string;
   hardMomentId: string;
+  /** H09 (Release 2): the family opening's path, kept on the child the moment
+   *  it is created, so a reload resumes on the family path. */
+  opening?: "family";
+  /** H09 (Release 2): the rows the parent kept from the message, held until
+   *  they are written to the first child's plan (a reload keeps them). */
+  family?: FamilyHeld;
 }
+/** H09: the kept rows and when the message was read (stable row ids per read). */
+export interface FamilyHeld { items: FamilyPlanExtractItem[]; readAt: number }
 export interface FirstRunState {
   step: 1 | 2 | 3;
   childId: string | null;
@@ -86,7 +95,7 @@ export function initialFirstRunState(child?: ChildProfile | null): FirstRunState
   return { step: child && ageMonthsFromBirthMonth(birthMonth) !== null ? worry.step : 1,
     childId: child?.id ?? null, name: child?.name ?? "", birthMonth, exactBirthDate: child?.birthDate,
     languages: child?.languages ?? [], consent: !!child, worry, busy: false, error: false, complete: false, describe: emptyDescribeState(),
-    mode, opening: "child" };
+    mode, opening: child && draft?.opening === "family" ? "family" : "child" };
 }
 export function firstRunAgeMonths(state: Pick<FirstRunState, "birthMonth" | "exactBirthDate">, now = new Date()): number | null {
   return ageMonthsFromProfile({ age: Number.NaN, birthDate: state.exactBirthDate, birthMonth: state.birthMonth }, now);
@@ -256,7 +265,20 @@ export class FirstRunController {
   /** H09: the child or family opening (family only while its flag is on). */
   setOpening(opening: FirstRunOpening) {
     if (this.state.busy || this.state.complete || this.state.step !== 1 || this.state.childId) return;
+    // Release 2 (critic): back on the child path, no held family rows ride along into the child's draft.
+    if (opening === "child" && (this.state.worry.family || this.state.worry.opening)) {
+      const { family: _f, opening: _o, ...worry } = this.state.worry;
+      this.put({ opening, worry, error: false });
+      return;
+    }
     this.put({ opening, error: false });
+  }
+  /** H09: hold the kept family rows on the draft (written with the child, so a
+   *  reload after the child exists keeps them); null drops them (Undo all). */
+  holdFamily(held: FamilyHeld | null) {
+    if (this.state.busy || this.state.complete || this.state.opening !== "family") return;
+    const { family: _drop, ...worry } = this.state.worry;
+    this.put({ worry: held ? { ...worry, opening: "family", family: held } : { ...worry, opening: "family" }, error: false });
   }
   /** H11: one topic; it also sets the reviewed card area that topic borrows. */
   setTopic(topic: FirstTopic) {
@@ -369,7 +391,7 @@ export class FirstRunController {
     this.worry({ words: "" });
     return this.next();
   }
-  /** H09 (dark behind familyFirstEnabled until B-GA-08/09): the family
+  /** H09: the family
    *  opening completes once its first child exists and the kept dates are
    *  written — no card and no action; the child's own first run is the
    *  describe door from the plan. */

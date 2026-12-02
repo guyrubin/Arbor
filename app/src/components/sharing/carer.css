@@ -1,0 +1,36 @@
+/* H36 (Release 2): the caregiver's one ask, phone first (AB-FamilyWeek-Phone 4).
+   Tokens only, logical properties, 44px targets, one filled button at a time. */
+.carer-page { min-height: 100vh; padding: 24px 16px 40px; background: var(--arbor-paper); color: var(--arbor-ink); }
+.carer-shell { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.carer-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--arbor-muted); }
+.carer-page[lang="he"] .carer-kicker { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.carer-head { display: flex; flex-direction: column; gap: 8px; }
+.carer-from { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.carer-av { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--arbor-clay); color: var(--arbor-on-accent); font-weight: 700; }
+.carer-q { margin: 0; font-size: 15px; color: var(--arbor-ink-soft, var(--arbor-ink)); }
+.carer-title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(24px, 6vw, 30px); line-height: 1.15; }
+.carer-when { margin: 0; font-size: 15px; color: var(--arbor-muted); }
+.carer-note { margin: 0; padding: 12px 14px; border-inline-start: 3px solid var(--arbor-rule-strong); background: var(--arbor-paper-deep); border-radius: 10px; font-size: 15px; line-height: 1.45; }
+.carer-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: var(--arbor-paper-elevated); border: 1px solid var(--arbor-rule); }
+.carer-h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.carer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.4; }
+.carer-list li { display: flex; gap: 8px; align-items: flex-start; }
+.carer-actions { display: flex; flex-direction: column; gap: 8px; }
+.carer-primary, .carer-secondary { min-height: 48px; padding: 10px 16px; border-radius: 14px; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.carer-primary { background: var(--arbor-clay); color: var(--arbor-on-accent); border: 0; }
+.carer-secondary { background: var(--arbor-paper); color: var(--arbor-ink); border: 1px solid var(--arbor-rule-strong); }
+.carer-block { width: 100%; }
+.carer-muted { margin: 0; font-size: 13px; line-height: 1.45; color: var(--arbor-muted); }
+.carer-done { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--arbor-paper-deep); font-size: 15px; font-weight: 600; }
+.carer-foot { display: flex; gap: 8px; flex-wrap: wrap; padding-block-start: 12px; border-block-start: 1px solid var(--arbor-rule); }
+.carer-text { min-height: 44px; padding: 0 8px; background: none; border: 0; color: var(--arbor-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.carer-page button:disabled { opacity: .6; cursor: wait; }
+.carer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.carer-asked-by { color: var(--arbor-ink); }
+.carer-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.carer-h2-need, .carer-h2-changes { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.carer-h2-need { color: var(--arbor-green-ink); }
+.carer-h2-changes { color: var(--arbor-clay-deep, var(--arbor-ink)); }
+.carer-page[lang="he"] .carer-h2-need, .carer-page[lang="he"] .carer-h2-changes { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.carer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; border-radius: 12px; background: var(--arbor-paper-deep); font-size: 14px; font-weight: 600; }
+.carer-link { min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--arbor-clay-deep, var(--arbor-ink)); font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

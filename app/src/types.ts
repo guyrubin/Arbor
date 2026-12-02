@@ -198,7 +198,8 @@ export interface MemoryReviewItem {
   latestEventId: string;
 }
 
-export type ShareRole = 'co_parent' | 'viewer' | 'professional';
+/** H36 (Release 2): `carer` sees one family-plan ask (taskId) and nothing else. */
+export type ShareRole = 'co_parent' | 'viewer' | 'professional' | 'carer';
 export interface ShareGrant {
   id: string;
   ownerUid: string;
@@ -218,6 +219,8 @@ export interface ShareGrant {
   accessMode?: "family_workspace";
   recipientUid?: string;
   acceptedAt?: string;
+  /** H36: a carer grant's one family-plan date. */
+  taskId?: string;
 }
 
 /** CARE-2: the read-only shared view a share RECIPIENT sees — grant metadata

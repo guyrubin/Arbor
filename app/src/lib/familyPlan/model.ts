@@ -21,7 +21,8 @@ export const FAMILY_PLAN_COLLECTION = "familyPlanDates";
 export type FamilyPlanKind = "deadline" | "event" | "join";
 export const FAMILY_PLAN_KINDS: readonly FamilyPlanKind[] = ["deadline", "event", "join"];
 
-export type FamilyPlanRole = "owner" | "co_parent";
+/** H36 (Release 2): a carer is an adult who is not a parent (uid `carer:<grantId>` in the plan). */
+export type FamilyPlanRole = "owner" | "co_parent" | "carer";
 
 /** An adult in the family: the owner, or a co-parent who joined on a grant. */
 export interface FamilyPlanAdult {
@@ -379,7 +380,7 @@ export function applyChange(
   const holder = item.holder ?? null;
   const asked = item.request && (item.request.status === "asked" || item.request.status === "accepted") ? item.request : null;
   const reaskTo: FamilyPlanAdult | null =
-    holder && holder.uid !== byUid ? holder : asked && asked.toUid !== byUid ? { uid: asked.toUid, role: "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
+    holder && holder.uid !== byUid ? holder : asked && asked.toUid !== byUid ? { uid: asked.toUid, role: asked.toUid.startsWith("carer:") ? "carer" : "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
   if (item.request && item.request.status === "asked") lines.push({ at: nowIso, kind: "request_closed", version: item.version, who: item.request.toUid });
   const sourceLine = clean(change.sourceLine, SOURCE_LINE_MAX);
   let next: FamilyPlanDate = {
@@ -454,4 +455,43 @@ export function editDate(
     next = withHistory(next, { at: nowIso, kind: "edited", by: byUid, version: next.version }, { title, kind });
   }
   return next;
+}
+
+/* ── D5 (Arbor 2.0 Release 2, H05/H06/H08): each adult's usual week ───────────
+   The optional usual-availability line for each adult ("free Thursday
+   mornings"), typed by a parent and NEVER inferred: no calendar is read and
+   nothing is guessed from who took which date. It is held on ONE record of the
+   existing per-child plan collection (`familyPlanDates/usual-week`, kind
+   "usual"), so it is exported and erased with the plan and needs no migration.
+   Every date reader filters it out (isPlanDate); the co-parent server reads
+   dates by `date`, which this record does not have. */
+export const USUAL_WEEK_ID = "usual-week";
+export const USUAL_MAX = 120;
+
+export interface FamilyUsualWeek {
+  id: typeof USUAL_WEEK_ID;
+  kind: "usual";
+  /** uid → the adult's usual week, as a parent typed it. */
+  usual: Record<string, string>;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+/** A dated plan row (every row of the collection but the usual-week record). */
+export function isPlanDate(row: unknown): row is FamilyPlanDate {
+  const r = row as Partial<FamilyPlanDate> | null;
+  return !!r && typeof r === "object" && FAMILY_PLAN_KINDS.includes(r.kind as FamilyPlanKind) && typeof r.date === "string";
+}
+
+export function isUsualWeek(row: unknown): row is FamilyUsualWeek {
+  const r = row as Partial<FamilyUsualWeek> | null;
+  return !!r && typeof r === "object" && r.id === USUAL_WEEK_ID && r.kind === "usual" && !!r.usual && typeof r.usual === "object";
+}
+
+/** Set (or, with blank text, clear) one adult's usual week. Pure. */
+export function setUsualWeek(prev: FamilyUsualWeek | null, uid: string, text: string, by: string, at: string): FamilyUsualWeek {
+  const usual = { ...(prev?.usual ?? {}) };
+  const line = text.replace(/\s+/g, " ").trim().slice(0, USUAL_MAX);
+  if (line) usual[uid] = line; else delete usual[uid];
+  return { id: USUAL_WEEK_ID, kind: "usual", usual, updatedAt: at, updatedBy: by };
 }
