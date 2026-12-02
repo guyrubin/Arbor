@@ -105,6 +105,8 @@ export const HASH_ALIASES: Readonly<Record<string, ActiveTab>> = {
   "child-memory": "memory",
   "the-science": "science",
   "weekly-report": "weekly",
+  // H14: Now › Week is the weekly route; its own name is typeable too.
+  week: "weekly",
   "practice-studio": "practice",
   "trusted-sharing": "sharing",
   "my-care-team": "care-team",
