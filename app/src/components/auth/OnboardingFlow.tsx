@@ -83,8 +83,6 @@ function createFlowUi() {
 /** The epoch a routine plan's id ends with (`plan-routine-<id>-<ms>`); newest first. */
 const routineWrittenAt = (plan: Pick<ActionPlan, "id">) => Number(plan.id.slice(plan.id.lastIndexOf("-") + 1)) || 0;
 
-/** H11: the five first-week topics, each with a glyph from the shared set. */
-const TOPIC_ICONS: Record<FirstTopic, string> = { mornings: "wb_sunny", sleep: "bedtime", words: "forum", feelings: "volunteer_activism", know: "favorite" };
 const uiLanguage = (uiLang: string) => uiLang === "he" ? "Hebrew" : "English";
 
 /** Name, birth month and year, languages and consent: the same fields on the
@@ -106,14 +104,14 @@ export function AboutFields({ state, onEdit, nameLabel }: { state: FirstRunState
     <fieldset disabled={state.busy || !!state.exactBirthDate} aria-describedby="birth-hint">
       <legend>{t("ob.first.birthMonth")}</legend>
       <div className="first-run-birth-fields">
-        <label className="first-run-field">{t("ob.first.month")}<select value={month} required data-testid="onboarding-birth-month"
+        <label className="first-run-field"><span className="sr-only">{t("ob.first.month")}</span><select value={month} required data-testid="onboarding-birth-month"
           onChange={e => onEdit({ birthMonth: `${year}-${e.target.value}` })}>
           <option value="">{t("ob.first.chooseMonth")}</option>
           {Array.from({ length: 12 }, (_, i) => <option key={i} value={String(i + 1).padStart(2, "0")}>
             {new Intl.DateTimeFormat(uiLang, { month: "long" }).format(new Date(2020, i, 1))}
           </option>)}
         </select></label>
-        <label className="first-run-field">{t("ob.first.year")}<input type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+        <label className="first-run-field"><span className="sr-only">{t("ob.first.year")}</span><input type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
           value={year} placeholder={t("ob.first.yearPlaceholder")} required data-testid="onboarding-birth-year" aria-invalid={invalidBirth}
           onChange={e => onEdit({ birthMonth: `${e.target.value.replace(/\D/g, "").slice(0, 4)}-${month}` })} /></label>
       </div>
@@ -175,7 +173,9 @@ export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoi
       {FIRST_TOPICS.map(topic => {
         const on = state.worry.topic === topic;
         return <button type="button" key={topic} data-topic={topic} aria-pressed={on} disabled={state.busy} onClick={() => onTopic?.(topic)}>
-          <span data-selection-check={on ? "" : undefined} aria-hidden="true"><Icon name={on ? "check" : TOPIC_ICONS[topic]} size={20} /></span>
+          {/* Polish 2 Dec (AB-Onboard): topics are pills with no glyph; the pressed one
+              keeps its visible check beside the navy fill (never colour alone). */}
+          {on && <span data-selection-check="" aria-hidden="true"><Icon name="check" size={18} /></span>}
           <span>{topic === "know" ? (name ? t("ob.topic.know", { name }) : t("ob.topic.knowPlain")) : t(`ob.topic.${topic}`)}</span>
         </button>;
       })}
