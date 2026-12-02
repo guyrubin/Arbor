@@ -140,7 +140,7 @@ export function firstRunPreviewText(lang) {
       ? { routine: 'להפוך לשגרה', watch: 'לשים לב לזה', before: 'לשים לב מה קורה לפני', portrait: 'להתחיל את הדיוקן' }
       : { routine: 'Make it a routine', watch: 'Watch for this', before: 'Watch what comes before', portrait: 'Start the portrait' },
     noticeDone: lang === 'he' ? 'סיימנו להיום' : 'Done for today',
-    keptLater: lang === 'he' ? 'נשמר להמשך · לא נוסף דבר' : 'Saved for later · nothing added',
+    keptLater: lang === 'he' ? 'לא נוסף דבר בינתיים' : 'Nothing added for now',
     keptPrefix: lang === 'he' ? 'נשמר · ' : 'Kept · ',
     about: lang === 'he' ? 'מה מביא אתכם לכאן?' : 'What brings you here?', neutral: lang === 'he' ? `מה קרה היום עם ${name}?` : `What happened with ${name} today?` };
 }

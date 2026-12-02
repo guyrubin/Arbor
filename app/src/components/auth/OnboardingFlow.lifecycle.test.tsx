@@ -367,5 +367,29 @@ describe("Arbor 2.0 H11: the tap path (topic → first answer → three things t
     expect(notice.receipt).toBe(translate("en", "ob.kept.later")); expect(notice.onUndo).toBeUndefined();
     notice.onDone(); await flush(); expect(h.write).not.toHaveBeenCalled(); expect(h.plans.get("A:A-child")).toEqual([]);
   });
+  // Critic round 2: the plan id lived only in this mount's memory. A reload
+  // after "Make it a routine" reads the written plan back from the child's plans.
+  it("reload after Make it a routine: the receipt and Undo still name it; Back → keep again leaves one plan", async () => {
+    (await toAnswer("mornings")).onKeep("routine"); await flush();
+    const first = (h.plans.get("A:A-child") ?? [])[0]; expect(first).toBeDefined();
+    unmount();
+    const notice = step(StepNotice);
+    expect(notice.receipt).toBe(translate("en", "ob.kept.routine", { title: first.title })); expect(notice.onUndo).toBeTypeOf("function");
+    await back(); step(StepFirstAnswer).onKeep("routine"); await flush();
+    expect(h.plans.get("A:A-child")).toHaveLength(1);
+  });
+  it("reload → Back → Save it for later removes the plan the first mount wrote", async () => {
+    (await toAnswer("mornings")).onKeep("routine"); await flush();
+    unmount();
+    await back(); expect(h.plans.get("A:A-child")).toEqual([]);
+    step(StepFirstAnswer).onKeep("none"); await flush();
+    expect(h.plans.get("A:A-child")).toEqual([]); expect(step(StepNotice).receipt).toBe(translate("en", "ob.kept.later"));
+  });
+  it("reload → Undo removes the plan the first mount wrote", async () => {
+    (await toAnswer("mornings")).onKeep("routine"); await flush();
+    unmount();
+    step(StepNotice).onUndo(); await flush();
+    expect(h.plans.get("A:A-child")).toEqual([]); expect(step(StepNotice).state.worry.kept).toBe("none");
+  });
 
 });

@@ -81,6 +81,16 @@ describe("H09: nothing is kept before a child exists; kept rows land on the firs
     await saveFamilyOpening({ ...base, now: new Date(NOW.getTime() + 60_000), upsert });
     expect([...written.keys()]).toHaveLength(2);
   });
+  // Critic round 2: a save that fails after some rows were written must not say "nothing was kept".
+  it("a failed save says some items may already be saved (EN + HE); the read failure keeps its own line", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("./FamilyOpening.tsx", import.meta.url), "utf8");
+    const saveSection = src.slice(src.indexOf('data-phase={phase}'));
+    expect(saveSection).toContain('t("fp.open.saveError")'); expect(saveSection).not.toContain('t("fp.open.error")');
+    expect(translate("en", "fp.open.saveError")).toMatch(/may already be saved/);
+    expect(translate("he", "fp.open.saveError")).toMatch(/כבר נשמרו/);
+    expect(translate("he", "fp.open.saveError")).not.toBe(translate("en", "fp.open.saveError"));
+  });
   it("a date that is not written completes nothing", async () => {
     const finish = vi.fn(async () => {}), createShare = vi.fn(async () => ({}));
     await expect(saveFamilyOpening({ items: ITEMS, uid: "owner", childId: "c1", childName: "Dylan", invite: "", now: NOW, readAt: NOW.getTime(),

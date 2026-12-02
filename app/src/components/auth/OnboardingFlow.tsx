@@ -26,7 +26,7 @@ import { Icon } from "../ui/Icon";
 import { ArborMark } from "../ui/ArborMark";
 import { languageName } from "../../lib/languageName";
 import { localized, type Routine } from "../../lib/routines";
-import { routineToPlan } from "../../lib/routineTemplates";
+import { routineIdOfPlan, routineToPlan } from "../../lib/routineTemplates";
 import { firstAnswer, firstNoticePicks, talkRoutine } from "../../lib/onboardingFirstAnswer";
 import { StepFirstAnswer } from "./StepFirstAnswer";
 import { StepNotice } from "./StepNotice";
@@ -79,6 +79,9 @@ function createFlowUi() {
     subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
   };
 }
+
+/** The epoch a routine plan's id ends with (`plan-routine-<id>-<ms>`); newest first. */
+const routineWrittenAt = (plan: Pick<ActionPlan, "id">) => Number(plan.id.slice(plan.id.lastIndexOf("-") + 1)) || 0;
 
 /** H11: the five first-week topics, each with a glyph from the shared set. */
 const TOPIC_ICONS: Record<FirstTopic, string> = { mornings: "wb_sunny", sleep: "bedtime", words: "forum", feelings: "volunteer_activism", know: "favorite" };
@@ -381,22 +384,49 @@ export default function OnboardingFlow() {
         opening: state.opening, mode: state.mode, topic: state.worry.topic });
     },
   };
+  /** H10/H11 (critic r2): the routine plans a first run wrote for its child.
+   *  `routinePlanId` lives only in this mount's FlowUi, so a reload mid-run
+   *  forgets it; the plans themselves are server state. The child is the
+   *  flow's own until it completes, so every routine plan on it is one this
+   *  flow wrote. Plans this mount already removed are excluded while the
+   *  collection's snapshot catches up. */
+  const removedRoutines = useRef(new Set<string>());
+  const writtenRoutines = (): ActionPlan[] => {
+    const current = collection.current;
+    if (!state.childId || current.childId !== state.childId || !current.plans.loaded || current.plans.error) return [];
+    return current.plans.items.filter(plan => routineIdOfPlan(plan) !== null && !removedRoutines.current.has(plan.id))
+      .sort((a, b) => routineWrittenAt(b) - routineWrittenAt(a));
+  };
   /** H10/H11: removes the routine plan this session wrote (Back, another
-   *  topic, another keep, or an unticked start). True when none is left. */
+   *  topic, another keep, or an unticked start), and any a reload forgot.
+   *  True when none is left. */
   const dropRoutine = async (): Promise<boolean> => {
-    const id = uiStore.get().routinePlanId, current = collection.current;
-    if (!id) return true;
-    if (current.childId !== state.childId) return false;
-    try { await current.plans.remove(id); uiStore.patch({ routinePlanId: null, routineId: null, routineTitle: "", failed: false }); return true; }
-    catch { uiStore.patch({ failed: true }); return false; }
+    const current = collection.current, known = uiStore.get().routinePlanId;
+    if (current.childId !== state.childId) return !known;
+    // Before the child's plans have loaded, a forgotten routine cannot be seen: wait.
+    if (state.childId && !current.plans.loaded && !current.plans.error) return false;
+    const ids = [...new Set([known, ...writtenRoutines().map(plan => plan.id)].filter((id): id is string => !!id))];
+    if (!ids.length) return true;
+    try {
+      for (const id of ids) { await current.plans.remove(id); removedRoutines.current.add(id); }
+      uiStore.patch({ routinePlanId: null, routineId: null, routineTitle: "", failed: false }); return true;
+    } catch { uiStore.patch({ failed: true }); return false; }
   };
   /** One routine plan per session, tied to its routine board: the same board
-   *  reuses it; a different board replaces it (never two, never the wrong one). */
+   *  reuses it (a reload adopts the one it wrote); a different board replaces
+   *  it (never two, never the wrong one). */
   const startRoutine = async (routine: Routine): Promise<boolean> => {
     const current = collection.current, childId = state.childId;
     const written = uiStore.get();
     if (written.routinePlanId && written.routineId === routine.id) return true;
-    if (written.routinePlanId && !(await dropRoutine())) return false;
+    if (!written.routinePlanId) {
+      const left = writtenRoutines();
+      if (left.length === 1 && routineIdOfPlan(left[0]) === routine.id) {
+        uiStore.patch({ routinePlanId: left[0].id, routineId: routine.id, routineTitle: left[0].title, failed: false });
+        return true;
+      }
+    }
+    if (!(await dropRoutine())) return false;
     if (!childId || !mounted.current || current.owner !== originalOwner.current || current.childId !== childId || !current.plans.loaded || current.plans.error || !isCurrentSession()) return false;
     const plan = routineToPlan(routine, lang, state.name.trim(), Date.now());
     try {
@@ -407,7 +437,7 @@ export default function OnboardingFlow() {
     } catch { uiStore.patch({ failed: true }); return false; }
   };
   const undoRoutine = async () => {
-    if (!uiStore.get().routinePlanId) return;
+    if (!uiStore.get().routinePlanId && !writtenRoutines().length) return;
     if (await dropRoutine()) controller.worry({ kept: "none" });
   };
   /** Back never leaves a routine behind that the next step would not name. */
@@ -458,9 +488,11 @@ export default function OnboardingFlow() {
     if (kept === "routine" && answer?.routine ? !(await startRoutine(answer.routine)) : !(await dropRoutine())) return;
     await controller.keepAnswer(kept);
   };
-  const receipt = state.worry.kept === "routine" ? t("ob.kept.routine", { title: ui.routineTitle || (answer?.title ?? "") })
+  // After a reload the routine this run wrote is read back from the plans (critic r2).
+  const shownRoutine = ui.routinePlanId ? null : state.worry.kept === "routine" ? writtenRoutines()[0] ?? null : null;
+  const receipt = state.worry.kept === "routine" ? t("ob.kept.routine", { title: ui.routineTitle || shownRoutine?.title || (answer?.title ?? "") })
     : state.worry.kept === "card" ? t("ob.kept.card") : t("ob.kept.later");
-  const canUndo = state.worry.kept === "card" || (state.worry.kept === "routine" && !!ui.routinePlanId);
+  const canUndo = state.worry.kept === "card" || (state.worry.kept === "routine" && (!!ui.routinePlanId || !!shownRoutine));
   const finishTalk = async (rendered: FirstRunCard) => {
     const wantRoutine = !rendered.urgent && routine && ui.starts.routine;
     if (wantRoutine && routine ? !(await startRoutine(routine)) : !(await dropRoutine())) return;

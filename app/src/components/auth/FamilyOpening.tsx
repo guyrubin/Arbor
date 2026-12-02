@@ -165,7 +165,7 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
     <label className="first-run-field">{t("fp.open.invite")}
       <input type="email" autoComplete="off" value={invite} maxLength={200} onChange={e => setInvite(e.target.value)} disabled={phase === "saving"} aria-describedby="family-invite-hint" /></label>
     <p id="family-invite-hint" className="first-run-hint">{t("fp.open.inviteHint")}</p>
-    {failed && <p role="alert" className="first-run-error">{t("fp.open.error")}</p>}
+    {failed && <p role="alert" className="first-run-error">{t("fp.open.saveError")}</p>}
     {inviteFailed !== null && <p role="status" className="first-run-hint" data-testid="family-invite-failed">{t("fp.open.inviteFailed")}</p>}
     <div className="first-run-footer"><button type="button" className="first-run-primary" disabled={phase === "saving" || state.busy || !validAbout(state)} aria-busy={phase === "saving"} onClick={() => void toNames()}>
       {phase === "saving" ? t("fp.open.saving") : inviteFailed !== null && invite.trim() === inviteFailed ? t("fp.open.continueNoInvite") : t("fp.open.done")}

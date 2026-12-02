@@ -74,7 +74,7 @@ export const en: Record<string, string> = {
   "ob.notice.done": "Done for today",
   "ob.kept.routine": "Kept · {title}, ready on Now",
   "ob.kept.card": "Kept · on Now for today",
-  "ob.kept.later": "Saved for later · nothing added",
+  "ob.kept.later": "Nothing added for now",
   "ob.kept.undo": "Undo",
   "ob.talk.hi": "Hi, I'm Arbor. Tell me about your child, in your own words.",
   "ob.talk.sub": "I listen only while my mark moves. The audio isn't kept; your words are, once you keep them. Hebrew or English, or both.",
@@ -123,6 +123,8 @@ export const en: Record<string, string> = {
   "fp.open.done": "That's everyone for now",
   "fp.open.saving": "Saving the plan…",
   "fp.open.error": "That didn't work, and nothing was kept. Try again.",
+  // H09 (critic r2): a save that fails part-way may have kept some rows; the ids are stable, so a retry repairs them.
+  "fp.open.saveError": "That didn't finish. Some of these may already be saved; try again and nothing is added twice.",
   "fp.open.inviteFailed": "The plan is saved. The invite didn't go; you can invite from the plan.",
   "fp.open.continueNoInvite": "Continue without the invite",
 };
@@ -201,7 +203,7 @@ export const he: Record<string, string> = {
   "ob.notice.done": "סיימנו להיום",
   "ob.kept.routine": "נשמר · {title}, מוכן במסך עכשיו",
   "ob.kept.card": "נשמר · במסך עכשיו להיום",
-  "ob.kept.later": "נשמר להמשך · לא נוסף דבר",
+  "ob.kept.later": "לא נוסף דבר בינתיים",
   "ob.kept.undo": "ביטול",
   "ob.talk.hi": "היי, אני ארבור. ספרו לי על הילד שלכם, במילים שלכם.",
   "ob.talk.sub": "אני מקשיב רק כשהסימן שלי זז. ההקלטה לא נשמרת; המילים שלכם כן, ברגע שתשמרו אותן. עברית או אנגלית, או שתיהן.",
@@ -249,6 +251,7 @@ export const he: Record<string, string> = {
   "fp.open.done": "זה כולם בינתיים",
   "fp.open.saving": "שומרים את התוכנית…",
   "fp.open.error": "זה לא הצליח, ושום דבר לא נשמר. נסו שוב.",
+  "fp.open.saveError": "זה לא הסתיים. ייתכן שחלק מהפריטים כבר נשמרו; נסו שוב, ושום דבר לא יתווסף פעמיים.",
   "fp.open.inviteFailed": "התוכנית נשמרה. ההזמנה לא נשלחה; אפשר להזמין מתוך התוכנית.",
   "fp.open.continueNoInvite": "להמשיך בלי ההזמנה",
 };
