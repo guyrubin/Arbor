@@ -523,6 +523,61 @@
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
    }
+  },
+  {
+   "path": "/audio/kid/studio3-music/workshop.m4a",
+   "sha256": "216938289420179584d473fb41631be43ae083c9bf5035b00a6e7b63fb915399",
+   "what": "workshop room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "85611c6d-0ed0-4fc0-9ee2-e725d39a364e",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/story.m4a",
+   "sha256": "34c98b22b5064c600531dfa0c378671093a99f8c7b66c346a23f02ec5ccb5ef7",
+   "what": "story room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "f011e8f1-c38f-42f7-bfbf-f0f9894388b4",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/sound.m4a",
+   "sha256": "f70ce2b4b4037cc19b323cc038e149894d507f0052782c84ab54695c22bb4c1d",
+   "what": "sound room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "af886811-bc15-41a1-9ba7-4cb9f8278d0d",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/trail.m4a",
+   "sha256": "ddecd54c1d8fec08d7921e172c29dc84f9c46d3c091b8f9135d528bb3067cba7",
+   "what": "trail room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "ea3ee56d-54b4-4534-b7aa-83a8a0d8d685",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/cozy.m4a",
+   "sha256": "3fc1fbe0475b00082eb6ada6a5f1aebd8d1fa606d6685e1a380407d2ce4b9511",
+   "what": "cozy room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "e8025ddb-57ce-4200-91d1-f155cc66ab9b",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   }
   }
  ],
  "rooms_v2": {
@@ -535,7 +590,7 @@
    "cozy: rooms/feelings"
   ],
   "kept_on_disk": "the replaced plates stay until the art review chooses; film/ and rooms/ files are used elsewhere",
-  "credits": "146.27 Higgsfield credits for the four rooms (cap 400); room music and sound effects were generated but are not shipped: the kid audio register is synthesised-only (kidAudio, B-KID-73) until a music-bus decision",
+  "credits": "146.27 Higgsfield credits for the four rooms (cap 400); room music ships with the music bus (kidMusic.ts, branch claude/kids-studio-3-music-bus); the eight room sound effects are generated, not shipped",
   "review": {
    "status": "pending art and rights review before the flag widens",
    "owner": "Guy (art), per B-KID-179/180"
