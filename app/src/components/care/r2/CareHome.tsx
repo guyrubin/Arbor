@@ -57,11 +57,18 @@ const DAY = 86_400_000;
 /** H21 (Arbor 2.0 R2): #/consult — Care's landing — is the circle and its one
  *  visit screen. Every address the landing used to answer keeps its home: a
  *  visit-anchored summary (?appointment=), the professional view's intake
- *  packet (?intake=) and a notice's care target (?notice=) open the existing
+ *  packet (?intake=), a notice's care target (?notice=) and a pending
+ *  "prepare a visit" prefill (requestConsultPrefill) open the existing
  *  builder (ConsultTab), as do #/handoff and #/school-brief. */
 export default function CareRoute() {
   const query = useHashQuery();
-  if (query.has("appointment") || query.has("intake") || query.has("notice")) return <ConsultTab />;
+  const { pendingConsultPrefill } = useArbor();
+  // A "prepare a visit" hand-off (Safety's signs, a screening result, a teacher
+  // note, Appointments' Prepare, Reports) sets a prefill and opens #/consult: it
+  // goes to the builder, which consumes it. Stay on the builder after it does.
+  const [prefilled, setPrefilled] = useState(() => pendingConsultPrefill != null);
+  if (pendingConsultPrefill != null && !prefilled) setPrefilled(true);
+  if (prefilled || query.has("appointment") || query.has("intake") || query.has("notice")) return <ConsultTab />;
   return <CareHome />;
 }
 

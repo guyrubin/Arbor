@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../../lib/i18n";
 
 const DAY = 86_400_000;
-const h = vi.hoisted(() => ({ locale: "en" as "en" | "he", composition: "desk" as "desk" | "phone", query: "", cols: {} as Record<string, unknown[]> }));
+const h = vi.hoisted(() => ({ locale: "en" as "en" | "he", composition: "desk" as "desk" | "phone", query: "", cols: {} as Record<string, unknown[]>, prefill: null as null | Record<string, unknown> }));
 
 vi.mock("../../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.query) }));
 vi.mock("../../tabs/ConsultTab", () => ({ default: () => <div data-testid="the-builder" /> }));
@@ -21,6 +21,7 @@ vi.mock("../../../context/ArborContext", () => ({
   useArbor: () => ({
     childProfile: { id: "c-syn", name: "Dylan", age: 3, birthDate: new Date(Date.now() - 3.2 * 365 * DAY).toISOString().slice(0, 10), languages: ["English"] },
     behaviorLogs: [], milestones: [], actionLoop: [], setActiveTab: vi.fn(), recordPracticeDose: vi.fn(), removeTodayAction: vi.fn(),
+    pendingConsultPrefill: h.prefill,
   }),
 }));
 vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
@@ -60,7 +61,7 @@ function seed() {
 }
 
 beforeEach(() => {
-  h.locale = "en"; h.composition = "desk"; h.query = "";
+  h.locale = "en"; h.composition = "desk"; h.query = ""; h.prefill = null;
   const store = new Map<string, string>();
   (globalThis as unknown as { localStorage: Storage }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); }, clear: () => store.clear(), key: () => null, get length() { return store.size; } } as Storage;
   seed();
@@ -99,6 +100,12 @@ describe("H21 Care: the circle and one visit screen", () => {
       h.query = q;
       expect(renderToStaticMarkup(<CareRoute />), q).toContain('data-testid="the-builder"');
     }
+  });
+  it("a pending 'prepare a visit' prefill (Safety, Screening, Coach, Appointments, Reports) opens the builder that consumes it", () => {
+    h.prefill = { reason: "x" };
+    const html = renderToStaticMarkup(<CareRoute />);
+    expect(html).toContain('data-testid="the-builder"');
+    expect(html).not.toContain('data-testid="care-home"');
   });
 });
 
