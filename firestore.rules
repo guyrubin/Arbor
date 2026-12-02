@@ -62,7 +62,14 @@ service cloud.firestore {
       // Everything under the account except the per-child tree (so that
       // learnReads can hold a strict shape) and the family's way (B-PLAY-21).
       match /{top}/{rest=**} {
-        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay';
+        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay' && top != 'calendarFeed';
+      }
+      // H32: the calendar subscription's record (the SHA-256 of the link
+      // secret and the parent's choice) is read and written ONLY by the server
+      // (server/calendarFeed.ts through /api/calendar/feed). No client reads
+      // the hash or plants one.
+      match /calendarFeed/{rest=**} {
+        allow read, write: if false;
       }
       match /familyWay/{docId} {
         allow read, delete: if isOwner(userId);

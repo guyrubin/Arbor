@@ -47,6 +47,11 @@ export const requestIdOf = (req: { headers: Record<string, unknown> } & Record<s
  * `X-Request-Id`, and logs method/path/status/latency on completion.
  * AI endpoint bodies are never logged — only route names and metadata.
  */
+/** H32: a path that carries a secret in its own segment (the calendar
+ *  subscription's token) is logged as its template, never the value. */
+export const loggableUrl = (url: string | undefined): string | undefined =>
+  url?.replace(/^(\/api\/calendar\/ics\/)[^?#]*/, "$1:token");
+
 export const requestObservability: RequestHandler = (req, res, next) => {
   const incoming = req.headers["x-request-id"];
   const requestId = (typeof incoming === "string" && incoming.slice(0, 64)) || randomUUID();
@@ -60,16 +65,17 @@ export const requestObservability: RequestHandler = (req, res, next) => {
       requestId,
       httpRequest: {
         requestMethod: req.method,
-        requestUrl: req.originalUrl?.split("?")[0],
+        requestUrl: loggableUrl(req.originalUrl?.split("?")[0]),
         status: res.statusCode,
         latency: `${(latencyMs / 1000).toFixed(3)}s`,
       },
       latencyMs,
       userUid: (req as any).user?.uid || null,
     };
-    if (res.statusCode >= 500) emit("ERROR", `${req.method} ${req.originalUrl} → ${res.statusCode}`, fields);
-    else if (res.statusCode >= 400) emit("WARNING", `${req.method} ${req.originalUrl} → ${res.statusCode}`, fields);
-    else emit("INFO", `${req.method} ${req.originalUrl} → ${res.statusCode}`, fields);
+    const url = loggableUrl(req.originalUrl);
+    if (res.statusCode >= 500) emit("ERROR", `${req.method} ${url} → ${res.statusCode}`, fields);
+    else if (res.statusCode >= 400) emit("WARNING", `${req.method} ${url} → ${res.statusCode}`, fields);
+    else emit("INFO", `${req.method} ${url} → ${res.statusCode}`, fields);
   });
 
   next();

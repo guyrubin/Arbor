@@ -183,8 +183,8 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   referralCodes: "account: referral code per uid",
   referralGrants: "account: referral ledger per uid",
   waitlist: "account: email waitlist",
-  pushTokens: "account: device push tokens per uid",
-  pushTokenIndex: "account: push token index",
+  pushTokens: "account: H29 one phone's FCM token hash → its account (a phone belongs to one account); removed with the device and by account deletion",
+  pushTokenIndex: "account: H29 phone alerts per uid (devices with FCM tokens, time zone, language, quiet hours, hashed sent log and daily counts; no child data); exported as serverData.phoneAlerts with tokens masked, removed by alerts Off and account deletion",
   retentionRollups: "account: per-family counts for the cohort report",
   digestOptIn: "account: weekly digest mailing consent",
   familyWay: "account: the family's charter and the parent's 'How should Arbor talk with you?' choice (B-PLAY-21, lib/familyWay.ts) at users/{uid}/familyWay/current: family-level, never per child, so no child erase touches it; carried in every child's data export (familyWay) and removed by account deletion's recursive delete of users/{uid}",
@@ -193,6 +193,7 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   familyCostDaily: "account: per-family daily AI cost (ids, tokens, prices; no child content)",
   opsLedger: "aggregate: AI Studio prepay reserved milliseconds since a top-up date (server/prepayBalance.ts), no uid or child",
   studioCostLedger: "aggregate: B-KID-150 production cost per SHARED kid asset (plates, overlays, shared narration, video, music; server/studioCostLedger.ts), no uid, family or child",
+  calendarFeed: "account: H32 the family's calendar subscription at users/{uid}/calendarFeed/current (a SHA-256 of the link secret, the chosen kinds, the names choice and language; no child data: the feed reads the live dates at each refresh, so a child's erase drops them); removed by account deletion's recursive delete of users/{uid} and by DELETE /api/calendar/feed",
   offerRedemptions: "account: the family's one offer redemption per uid (B-GROWTH-43: offer id, version, link or typed, date; no child data); removed by account deletion",
 };
 
@@ -305,6 +306,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.ownershipProvisioned.": "prefix: session marker per account",
   "arbor.parentPin": "the parent gate PIN",
   "arbor.pause": "this device's Pause Arbor flag (a stretch and an end instant; no child record)",
+  "arbor.push.token": "H29: this phone's FCM web token (lib/push.ts), so turning alerts off removes only this phone; an account-level device id, no child data",
   "arbor.phone": "H32: Settings › On your phone (lib/phoneSettings.ts), per account uid on this device: voice, translation, calendar kinds, alerts and quiet hours, lock-screen card, widgets, share, voice assistant, offline; preferences only, no child id, name or content",
   "arbor.pendingErase": "an erase still to finish (lib/pendingErase.ts), per account: the uid that started it, the erased child's id and the receipt so far (counts and per-place ledger); read back only by that uid, kept across its sign-out, cleared when a retry completes",
   "arbor.plan.previewDismissed": "UI marker",
