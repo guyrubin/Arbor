@@ -66,6 +66,15 @@ self.addEventListener("fetch", event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api")) return;
 
+  /* H26: the share target opens /keep?text=… with a message from a family chat.
+     Never send those words to the network (Hosting request logs, and the Referer
+     of every asset request the page then makes): move them into the fragment,
+     which stays on the device; lib/keepInbound.ts reads `/#/keep?…`. */
+  if (req.mode === "navigate" && /^\/keep(\/|$)/i.test(url.pathname)) {
+    event.respondWith(Response.redirect(`${self.location.origin}/#${url.pathname}${url.search}`, 303));
+    return;
+  }
+
   if (req.mode === "navigate") {
     const response = fetch(req);
     event.respondWith(response.catch(async () => await caches.match("/index.html", { ignoreVary: true }) || Response.error()));

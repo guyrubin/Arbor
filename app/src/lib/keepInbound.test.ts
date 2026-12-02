@@ -9,6 +9,7 @@ import {
   getPhoneSetting,
   handleInboundUrl,
   holdKeepInbound,
+  installKeepInbound,
   joinShared,
   keepDecision,
   keepSwitchOn,
@@ -139,5 +140,28 @@ describe("handleInboundUrl — the native way in", () => {
     expect(went).toEqual(["/#/family-plan?view=inbox"]);
     expect(handleInboundUrl("https://example.org/", { now: NOW })).toBe("ignored");
     vi.unstubAllGlobals();
+  });
+});
+
+describe("H26 the PWA share target keeps the words off the network", () => {
+  afterEach(() => { clearKeepInbound(); vi.unstubAllGlobals(); });
+  it("reads the fragment form public/sw.js redirects to, and clears the address", () => {
+    const replaced: string[] = [];
+    vi.stubGlobal("window", {
+      location: { origin: "https://arborparentingapp.com", pathname: "/", search: "", hash: "#/keep?text=trip%20forms%20by%20Wednesday&title=Class%20chat", href: "https://arborparentingapp.com/#/keep?text=trip%20forms%20by%20Wednesday&title=Class%20chat" },
+      history: { replaceState: (_s: unknown, _t: string, u: string) => void replaced.push(u) },
+      dispatchEvent: () => true,
+    });
+    installKeepInbound();
+    const item = peekKeepInbound();
+    expect(item?.to).toBe("plan");
+    expect(item?.text).toBe("trip forms by Wednesday\nClass chat");
+    expect(replaced).toEqual(["/#/family-plan?view=inbox"]);
+  });
+  it("sw.js answers a /keep navigation with a redirect into the fragment, never a fetch", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sw = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
+    expect(sw).toMatch(/req\.mode === "navigate" && \/\^\\\/keep/);
+    expect(sw).toContain("Response.redirect(`${self.location.origin}/#${url.pathname}${url.search}`, 303)");
   });
 });

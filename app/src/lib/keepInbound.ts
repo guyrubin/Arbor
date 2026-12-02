@@ -250,8 +250,11 @@ export function handleInboundUrl(raw: string, deps: { now?: number; navigate?: (
 export function installKeepInbound(): void {
   if (typeof window === "undefined") return;
   const here = window.location;
-  if (/^\/keep(\/|$)/i.test(here.pathname)) {
-    const item = parseKeepUrl(here.href);
+  // public/sw.js moves a share-target launch (`/keep?text=…`) into the fragment
+  // (`/#/keep?text=…`) so the shared words never reach the network: read both forms.
+  const inHash = /^#\/keep(\/|\?|$)/i.test(here.hash);
+  if (inHash || /^\/keep(\/|$)/i.test(here.pathname)) {
+    const item = parseKeepUrl(inHash ? `${here.origin}${here.hash.slice(1)}` : here.href);
     if (item) holdKeepInbound(item);
     try { window.history.replaceState({}, "", `/${item ? (item.to === "plan" ? "#/family-plan?view=inbox" : "") : ""}`); } catch { /* ignore */ }
   }
