@@ -33,22 +33,11 @@
 .companion-chrome-button:hover { background: var(--arbor-paper-deep); }
 .companion-workspace-backdrop { position: fixed; inset: 0; z-index: 45; background: color-mix(in srgb,var(--arbor-ink) 22%,transparent); }
 .companion-loading { padding: 24px; }
-.companion-launcher { display: flex; align-items: stretch; gap: 2px; position: relative; z-index: 29; inline-size: 100%; border: 1px solid var(--arbor-rule-strong); border-radius: var(--r-xl); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-primary); max-inline-size: 560px; margin-inline: auto; padding: 4px; }
-.companion-launch-main { display: flex; align-items: center; gap: 8px; flex: 1; min-inline-size: 0; padding: 6px 8px; min-block-size: 44px; text-align: start; color: var(--arbor-ink); border-radius: var(--r-lg); }
-.companion-launch-copy { flex: 1; min-inline-size: 0; font-size: var(--t-sm); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.companion-launch-save { display: flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 48px; min-block-size: 44px; padding: 6px 10px; border-inline-start: 1px solid var(--arbor-rule); color: var(--arbor-clay-deep); font-size: 13px; }
-.companion-launch-main:hover, .companion-launch-save:hover { background: var(--arbor-paper-deep); }
 .companion-workspace button:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
-@media (max-width: 520px) { .companion-launch-save-label { display: none; } }
-/* B-VOICE-08: Now's one-tap voice door sits beside Ask at the 44 px floor,
-   icon-only at every width like the composer's own Talk button. On phones
-   Ask's mark (its own wrapper, so no inline style is fought) steps aside for
-   it (the arrow stays), and on the narrowest the bar tightens, so Ask keeps
-   its two lines in Hebrew at 375 px. */
-.companion-launch-mark { display: flex; flex: none; }
-.companion-launch-voice { min-inline-size: 44px; padding-inline: 4px; }
-/* v10 (canvas V77): the bar reads "Ask Arbor", so the mark keeps its place beside the voice door on phones. */
-@media (max-width: 380px) { .companion-launcher.has-voice .companion-launch-main { padding-inline: 4px; gap: 6px; } }
+/* H03: the Arbor Line sits in the launcher's row — 12 px from each edge on a phone,
+   centred on the content column (max 760 px) at every width. */
+.companion-line-rail { position: relative; z-index: 30; padding-inline: 12px; }
+@media (min-width: 1024px) { .companion-line-rail { padding-inline: 24px; } }
 /* F-TALK-2 / MOB-03: the full-screen panel ends where the phone's keyboard
    begins (useVisualViewportInset publishes the covered height). */
 @media (max-width: 1279.98px) { .companion-conversation { inset-block-end: var(--companion-keyboard-inset, 0px); } }
@@ -62,26 +51,9 @@
 
 .companion-panel-layer { display: contents; }
 
-.companion-capture-menu { position: relative; display: flex; }
-.companion-capture-menu > summary { block-size: 100%; cursor: pointer; list-style: none; border-radius: var(--r-sm); }
-.companion-capture-menu > summary::-webkit-details-marker { display: none; }
-.companion-capture-menu > summary:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
-.companion-capture-options { position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 12px); inline-size: min(280px, calc(100vw - 32px)); padding: 8px; border: 1px solid var(--arbor-rule-strong); border-radius: var(--r-lg); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-primary); }
-.companion-capture-options button { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 48px; padding: 10px 12px; text-align: start; color: var(--arbor-ink); border-radius: var(--r-sm); font-size: var(--t-sm); }
-.companion-capture-options button:hover { background: var(--arbor-paper-deep); }
-.companion-capture-menu .companion-launch-save-label { display: inline; }
-@media (max-width: 300px) {
-  .companion-launcher { flex-wrap: wrap; }
-  .companion-launch-main { flex-basis: 100%; }
-}
-
-/* FEAT-01 — the Ask Arbor bar carries the family question as one quiet line,
-   "On: <question>", and the conversation header gathers its options in one
-   menu. Text only: never a count, dot or badge. The line never wraps: a long
-   question ends in an ellipsis at the inline end.
-   Logical properties only, so Hebrew mirrors; every item keeps the 44 px floor. */
-.companion-launch-topic { display: block; min-inline-size: 0; max-inline-size: 100%; margin-block-start: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--arbor-muted); font-size: 12px; font-weight: 500; line-height: 1.35; }
-.companion-launch-topic-text { color: var(--arbor-ink-soft); font-weight: 600; }
+/* FEAT-01 — the conversation header gathers its options in one menu. Text only:
+   never a count, dot or badge. Logical properties only, so Hebrew mirrors; every
+   item keeps the 44 px floor. */
 .companion-panel-menu-wrap { position: relative; display: flex; flex: none; }
 .companion-panel-menu-wrap > [aria-expanded="true"] { background: var(--arbor-paper-deep); color: var(--arbor-ink); }
 .companion-panel-menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 40; display: flex; flex-direction: column; gap: 2px; inline-size: min(280px, calc(100vw - 32px)); padding: 6px; border: 1px solid var(--arbor-rule-strong); border-radius: var(--r-lg); background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-primary); }

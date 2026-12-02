@@ -48,7 +48,8 @@ import { UrgentSupport } from "../safety/UrgentSupport";
 import { screenForImmediateEscalation } from "../../safety/escalation";
 import type { ComposerAttachment } from "../../lib/companionAttachments";
 import { requestCompanionConsentReview } from "../../lib/companionConsent";
-import { COMPANION_CONVERSATION_EVENT, consumeConversationPanelRequest, consumeConversationVoiceRequest, conversationVoiceRequestPending, type CompanionConversationRequest } from "../../lib/companionConversation";
+import { raiseLineCrisis } from "../../lib/lineCrisis";
+import { COMPANION_CONVERSATION_EVENT, consumeConversationPanelRequest, consumeConversationSendRequest, consumeConversationVoiceRequest, conversationVoiceRequestPending, type CompanionConversationRequest } from "../../lib/companionConversation";
 import { api, streamVoice, getAiLanguage, ApiError, EscalationRequiredError, PaywallError, isLiveResting, isLiveRenewalInvalid, VoiceNoticeRequiredError } from "../../lib/api";
 import { acknowledgeVoiceNotice, liveNoticeIdFrom, runtimeVoiceNoticeId, voiceNoticeAcknowledged, voiceNoticeShortLine, voiceNoticeTap } from "../../lib/voiceProviderNotice";
 import { behaviorTypeLabel } from "../../content/behaviorTaxonomy";
@@ -633,7 +634,7 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
       // Extraction failure is non-blocking: conversation continues and
       // nothing is saved. B-ASKJB-49: a 409 is not a failure, it is the
       // crisis card in the review (helplines in the request's language).
-      if (error instanceof EscalationRequiredError) setProposalCrisis(true);
+      if (error instanceof EscalationRequiredError) { setProposalCrisis(true); raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() }); }
       else {
         setProposalFailed(true);
         console.warn("Harbor proposal extraction unavailable", error);
@@ -1164,6 +1165,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                 appendVoiceAiDelta(
                   v.resourcesMarkdown ?? renderEscalationMarkdown(escalationMatchForCategory(v.category)),
                 );
+                // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line once the panel closes.
+                raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
                 finalizeVoiceAiTurn();
                 if (v.spokenText) speak(v.spokenText);
                 setVoicePhase("off");
@@ -1300,10 +1303,20 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
       const detail = (event as CustomEvent<CompanionConversationRequest>).detail;
       if (detail?.voice) setVoiceAsk((n) => n + 1);
       if (detail?.panel) setPanelAsk((n) => n + 1);
+      if (detail?.send) setSendAsk((n) => n + 1);
     };
     window.addEventListener(COMPANION_CONVERSATION_EVENT, onAsk);
     return () => window.removeEventListener(COMPANION_CONVERSATION_EVENT, onAsk);
   }, []);
+  // H03: the Arbor Line's explicit send (Enter in the Line, or its Ask row)
+  // sends the Line's draft once the conversation is shown — once, never on
+  // any other door (lib/companionConversation consumeConversationSendRequest).
+  const [sendAsk, setSendAsk] = useState(0);
+  useEffect(() => {
+    if (!visible || !sendAsk) return;
+    if (consumeConversationSendRequest() && chatInput.trim() && !isChatLoading) void handleChatSend();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, sendAsk]);
   useEffect(() => {
     if (!visible) return;
     const panel = consumeConversationPanelRequest();

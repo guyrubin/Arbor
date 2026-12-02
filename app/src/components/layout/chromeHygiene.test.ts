@@ -52,7 +52,8 @@ describe("B-SHELL-23 · targets, tokens and comments", () => {
     const menu = read("components/layout/AccountMenu.tsx");
     expect(sidebar).not.toContain('data-testid="sidebar-account"');
     expect(menu).toMatch(/function MenuRow[\s\S]*?minHeight: "44px"/);
-    expect(menu).toContain('ACCOUNT_MENU_ROWS.filter((row) => row !== "sign-out" || signedIn)');
+    // H07: Care is a row of the menu only below lg (the rail holds it at lg).
+    expect(menu).toContain('ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (row !== "care" || compact))');
     expect(menu).toContain("signedIn={Boolean(firebaseEnabled && user)}");
     for (const src of [sidebar, menu]) {
       expect(src).not.toContain('role="menu"');
@@ -64,7 +65,9 @@ describe("B-SHELL-23 · targets, tokens and comments", () => {
   });
 
   it("active navigation and sandbox contrast use tokens — no raw hex in either file", () => {
-    expect(sidebar).toContain('color: active ? "var(--arbor-clay-deep)" : "var(--arbor-ink)"');
+    // H07: the rail's current place is the white tile, set by class from token rules (shellChrome.css).
+    expect(sidebar).toMatch(/rail-place[^`]*\$\{active \? " is-on" : ""\}/);
+    expect(read("components/layout/shellChrome.css")).not.toMatch(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/);
     expect(shell).toContain('background: "var(--arbor-peach-ink)", color: "var(--arbor-on-accent)"');
     for (const src of [shell, sidebar]) expect(src).not.toMatch(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/);
   });

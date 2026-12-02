@@ -524,7 +524,8 @@ export function trackLoopContinued(source: string): void {
  * could be read. One family, ids only, the same allow-list law as above.
  * Kid Mode never emits (kid egress gate). */
 export const COMPANION_PLACE_IDS = ["now", "child", "together"] as const;
-export const COMPANION_PANEL_VIA = ["launcher", "seed", "route"] as const;
+// H03: "line" is the Arbor Line; "launcher" stays accepted for the series history.
+export const COMPANION_PANEL_VIA = ["launcher", "seed", "route", "line"] as const;
 export const PRACTICE_OPEN_VIA = ["kidmode", "direct", "hero", "kids-studio"] as const;
 
 export function trackCompanionPlaceOpen(place: string): void {

@@ -11,3 +11,39 @@
 .kids-studio-sprout { display: inline-flex; align-items: center; justify-content: center; inline-size: 34px; block-size: 34px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-green-ink); flex: none; }
 .kids-studio-button.is-round .kids-studio-sprout { inline-size: 36px; block-size: 36px; }
 @media (prefers-reduced-motion: reduce) { .kids-studio-button { transition: none; } .kids-studio-button:active { transform: none; } }
+
+/* ── H07 · the scope chip (above every title: the band's start; the phone row's start) ── */
+.scope-chip { background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); transition: background-color 150ms ease; }
+.scope-chip:hover { background: var(--arbor-paper-deep); }
+/* On a child place the chip is dark ink: "Dylan, 3 ▾", the child switch. */
+.scope-chip.is-dark { background: var(--arbor-ink); color: var(--arbor-on-accent); box-shadow: none; }
+.scope-chip.is-dark:hover { background: var(--arbor-clay-deep); }
+.scope-chip:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .scope-chip { transition: none; } }
+
+/* ── H07 · the desktop rail: five places, a divider, Care, Safety at the foot ── */
+.shell-rail { background: var(--arbor-paper); }
+.rail-place, .rail-care { color: var(--arbor-ink); background: transparent; transition: background-color 150ms ease, box-shadow 150ms ease; }
+.rail-place:hover, .rail-care:hover { background: var(--arbor-paper-deep); }
+/* The current place is the white tile (hairline ring + one lift), never a colour. */
+.rail-place.is-on, .rail-care.is-on { background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+.rail-detail { color: var(--arbor-muted); }
+.rail-divider { display: block; block-size: 1px; margin-block: 8px; margin-inline: 12px; background: var(--arbor-rule-strong); }
+/* Safety keeps its warning ink on every screen: a way to help, never a grade. */
+.rail-safety { color: var(--arbor-peach-ink); background: transparent; transition: background-color 150ms ease; }
+.rail-safety:hover { background: var(--arbor-peach-soft); }
+.rail-safety.is-on { background: var(--arbor-peach-soft); }
+.rail-place:focus-visible, .rail-care:focus-visible, .rail-safety:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rail-place, .rail-care, .rail-safety { transition: none; } }
+
+/* ── H07 · the phone's five tabs (A-System §3): the current one is the dark pill ── */
+.phone-tabs-bar { border-block-start: 1px solid var(--arbor-rule); padding-inline: 8px; padding-block-start: 6px; }
+.phone-tabs { display: flex; gap: 2px; inline-size: 100%; padding: 4px; padding-block-end: 6px; }
+.phone-tab { border-radius: 19px; color: var(--arbor-muted); white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
+.phone-tab-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.phone-tab.is-on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.phone-tab:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .phone-tab { transition: none; } }
+
+/* ── H07 · the phone header row: the place's name between the chip and the buttons ── */
+.strip-place { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--arbor-muted); }
