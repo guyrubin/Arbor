@@ -78,6 +78,7 @@ import NowWorthKnowing from "./now10/NowWorthKnowing";
 import { NowActionPlan, NowRow } from "./now10/NowComingUp";
 import { useFamilyPlanDatesForNow, withoutVisitTwin } from "./now10/familyPlanSlot";
 import { loadPrefs, shownNudgesToday } from "../../growth/jitaiPrefs";
+import PlusMomentCard, { usePlusMoment } from "../billing/PlusMomentCard";
 import "./now10/nowV10.css";
 export interface NowViewProps {
   topic?: { id: string; title: string; intent?: string } | null;
@@ -291,7 +292,9 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const openTonight = (step?: TonightStep) => { setTonightStep(step); loop.setTonightEarly(true); setTonightOpen(true); };
   // ── Return hooks (parity 9 Oct): the visit stamp, a lifecycle note, the offer. ──
   const { previousVisitAt, isReturning } = useLastVisit(childProfile);
-  const lifecycle = useLifecycleMoment({ previousVisitAt, now: now.getTime() });
+  // H12: the day-11 Plus moment takes this open's ONE lifecycle/offer slot (never beside the help lines).
+  const plusMoment = usePlusMoment({ lead: urgentSetupToday(childProfile, now) ? "urgent" : null, now });
+  const lifecycle = useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active });
   const todayOffer = useCompanionOffer("today", { now, whatChanged: lifecycle.moment ? { id: lifecycle.moment.kind } : null });
   const visit = todayOffer.appointment;
   // v4.1: the visit summary Care has drafted from the record (null: nothing kept since the anchor).
@@ -505,6 +508,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           onOpenFact={(factId) => goToRoute("memory", { fact: factId })}
         />}
         {lifecycleNote && lead !== "practice" && <p className="now-lifecycle-note" role="note">{lifecycleNote}</p>}
+        {/* H12: one moment per open; when H04 lands a look-back, this sits directly under it. */}
+        {plusMoment.active && <PlusMomentCard moment={plusMoment} name={name} />}
   </div>;
 
   // ── stop 2: what waits. Now (did you notice), Tonight (the Challenge plan), Later (the notebook). ──
@@ -561,7 +566,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     {showLessonFace && lessonFace && <WeekLessonCard face={lessonFace} lang={lang} gender={childProfile.gender}
       readTitle={weekLesson ? weekLesson.title[lang] : undefined}
       onOpen={weekLesson ? () => requestLearnRead({ cardId: weekLesson.id, source: "now-week-lesson" }) : undefined} />}
-    <NowAgendaExtras evening={loop.evening} storyFits={loop.storyFits} todayOffer={todayOffer} suppressVisit={lead === "visit" || !!visit} storyRow={!showPointer} />
+    <NowAgendaExtras evening={loop.evening} storyFits={loop.storyFits} todayOffer={todayOffer} suppressVisit={lead === "visit" || !!visit} suppressOffer={plusMoment.active} storyRow={!showPointer} />
   </>;
   const aheadTitleId = `${id}-ahead`;
   const actionPlan = <NowActionPlan composition={composition} copy={v10} plansLabel={t("nav.tab.plans")} nextLine={copy.nextStep} onOpen={() => setActiveTab("plans")} titleId={`${id}-actionplan`} />;

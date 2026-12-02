@@ -79,7 +79,8 @@ describe("ENG-09 — the lifecycle module is wired into Today", () => {
   it("mounts the hook; the moment is the practice header's note, never a card", () => {
     expect(overview).not.toMatch(/import LifecycleMomentCard/);
     expect(overview).toContain("const now = useNowClock();");
-    expect(overview).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime() })");
+    // H12: the Plus moment may hold this open\'s slot (hold), so the moment waits, never burns.
+    expect(overview).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active })");
     expect((overview.match(/<LifecycleMomentCard/g) ?? []).length).toBe(0);
     expect(overview).toContain("headerNote={lifecycleNote}");
   });
@@ -327,7 +328,8 @@ describe("one open burns ONE moment, never the whole queue", () => {
     expect(hook).toMatch(/ledgerRef\.current\?\.id !== childId/);
     expect(hook).not.toMatch(/setLedger\(/);
     // What hides the acted-on card is local state, not a re-resolve.
-    expect(hook).toMatch(/const moment = settled \? null : state\.moment/);
+    // H12: a held open (the Plus moment holds the slot) shows and retires nothing.
+    expect(hook).toMatch(/const moment = settled \|\| input\.hold \? null : state\.moment/);
   });
 });
 

@@ -97,18 +97,20 @@ export function NowNoticeExtras({ keepsakeDocs, now, isReturning, suppressSayBac
 }
 
 /** The offer, the sibling lines and the evening story: agenda rows. */
-export function NowAgendaExtras({ evening, storyFits, todayOffer, suppressVisit = false, storyRow = true }: {
+export function NowAgendaExtras({ evening, storyFits, todayOffer, suppressVisit = false, suppressOffer = false, storyRow = true }: {
   evening: boolean;
   storyFits: boolean;
   todayOffer: ReturnType<typeof useCompanionOffer>;
   suppressVisit?: boolean;
+  /** H12: the Plus moment holds this open's offer slot (one moment per open). */
+  suppressOffer?: boolean;
   /** False while the Tonight pointer already stands in the agenda. */
   storyRow?: boolean;
 }) {
   const { childProfile, setActiveTab } = useArbor();
   const { t } = useLanguage();
   return <div className="now-glance-extras" data-testid="now-agenda-extras">
-    {!(suppressVisit && todayOffer.offer?.kind === "appointment") && <CompanionOfferSlot surface="today" offer={todayOffer.offer} controls={todayOffer} placement="under-step" />}
+    {!suppressOffer && !(suppressVisit && todayOffer.offer?.kind === "appointment") && <CompanionOfferSlot surface="today" offer={todayOffer.offer} controls={todayOffer} placement="under-step" />}
     <FamilyOfferLines activeChildId={childProfile.id} />
     {storyRow && evening && storyFits && <button type="button" className="now-weekly-door now-agenda-row" data-testid="today-agenda-story" onClick={() => setActiveTab("bedtime-stories")}>
       <BrandChip icon="auto_stories" tone="lav" shape="arch" />

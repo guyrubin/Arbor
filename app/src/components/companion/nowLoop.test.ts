@@ -81,7 +81,8 @@ describe("every loop seam has a live caller", () => {
   });
   it("return hooks: the visit stamp, a lifecycle note and the ONE today offer", () => {
     expect(now).toContain("useLastVisit(childProfile)");
-    expect(now).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime() })");
+    // H12: the Plus moment may hold this open\'s slot (hold), so the moment waits, never burns.
+    expect(now).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active })");
     expect(now).toContain('useCompanionOffer("today",');
     expect(more).toContain('<CompanionOfferSlot surface="today"');
     expect(more).toContain("<WhatChanged");

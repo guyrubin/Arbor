@@ -88,6 +88,8 @@ export function useLifecycleMoment(input: {
   previousVisitAt: string | null;
   /** Explicit clock, for tests. */
   now?: number;
+  /** H12: another moment holds this open's slot (the Plus moment); nothing surfaces or retires. */
+  hold?: boolean;
 }): LifecycleMomentState {
   const { childProfile, behaviorLogs, playLogs, checkedMilestones, updateChild } = useArbor();
   const childId = childProfile.id;
@@ -145,7 +147,8 @@ export function useLifecycleMoment(input: {
     [childProfile, input.previousVisitAt, band, ledger, counts, checkedMilestones, dayBucket],
   );
 
-  const moment = settled ? null : state.moment;
+  // H12: a held open shows nothing and marks nothing seen; the moment waits for the next open.
+  const moment = settled || input.hold ? null : state.moment;
   const momentKey = moment?.key ?? null;
   const momentKind = moment?.kind ?? null;
 

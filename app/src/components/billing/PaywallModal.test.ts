@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildPlanRows, paywallCta, disclosureText, storeLabelKey, paywallBody, PAYWALL_FEATURES, type Tr } from "./paywallModel";
 import * as planclarity from "../../lib/i18nElevation/planclarity";
+import * as plusMomentCopy from "../../lib/i18nElevation/plusMoment";
 import { en as baseEn, he as baseHe } from "../../lib/i18n";
 import { en as shellEn, he as shellHe } from "../../lib/i18nElevation/storeShell";
 import type { NativePriceMap } from "../../lib/nativeBilling";
@@ -154,14 +155,15 @@ describe("B-SHELL-11 · one body per trigger, a plain kept count", () => {
     const ref = paywallBody(feature);
     const dict = ref.source === "planclarity"
       ? (lang === "he" ? planclarity.he : planclarity.en)[`elev.plan.${ref.key}`]
-      : (lang === "he" ? baseHe : baseEn)[ref.key];
+      // H12: the plus_moment body lives in the elevation module (elev.plusMoment.sheet.body).
+      : (lang === "he" ? baseHe : baseEn)[ref.key] ?? (lang === "he" ? plusMomentCopy.he : plusMomentCopy.en)[ref.key];
     return fill(dict ?? "", { name: lang === "he" ? "מיה" : "Mia" });
   };
 
-  it("enumerates exactly the ten trigger ids (BD-53 added trial_ended and trial_ending)", () => {
+  it("enumerates exactly the eleven trigger ids (BD-53 added trial_ended and trial_ending; H12 plus_moment)", () => {
     expect([...PAYWALL_FEATURES].sort()).toEqual([
       "advancedPlans", "adventureGenerate", "avatarGenerate", "coParentSeats",
-      "coach_unlimited", "heroComic", "maxChildren", "professionalReports", "trial_ended", "trial_ending",
+      "coach_unlimited", "heroComic", "maxChildren", "plus_moment", "professionalReports", "trial_ended", "trial_ending",
     ]);
   });
 

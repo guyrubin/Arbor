@@ -125,7 +125,7 @@ export function plusMomentRecord(input: PlusMomentRecordInput): PlusMomentRow[] 
     const top = routines.reduce((best, r) => (r.days > best.days ? r : best), routines[0]);
     rows.push({
       id: "routines",
-      icon: "event_repeat",
+      icon: "repeat",
       line: { key: plural("elev.plusMoment.row.routines", routines.length), vars: { n: routines.length } },
       detail: { key: plural("elev.plusMoment.row.routines.detail", top.days), vars: { routine: top.plan.title, days: top.days } },
     });
