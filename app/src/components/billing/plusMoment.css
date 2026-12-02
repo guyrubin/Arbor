@@ -24,3 +24,12 @@
 .plan-compare-col { justify-self: center; text-align: center; }
 .plan-compare-mark { display: inline-flex; color: var(--arbor-ink); }
 .plan-compare-mark[data-included="false"] { color: var(--arbor-muted); }
+/* After the trial: the calm ask card in the thread (TrialEndedAskCard). */
+.plus-ask { padding: 4px 0; color: var(--arbor-ink); }
+.plus-ask-title { margin-block-start: 4px; font-weight: 600; font-size: var(--t-base, 16px); color: var(--arbor-ink); }
+.plus-ask-doors { margin-block-start: 14px; padding-block-start: 12px; border-block-start: 1px solid var(--arbor-rule); display: grid; gap: 8px; }
+.plus-ask-door { display: flex; align-items: center; gap: 12px; min-block-size: 44px; inline-size: 100%; padding: 10px 12px; border-radius: var(--r); background: var(--arbor-paper-deep); border: 1px solid var(--arbor-rule); color: var(--arbor-ink); text-align: start; }
+.plus-ask-door-text { display: grid; flex: 1; gap: 2px; font-size: var(--t-sm); line-height: 1.35; }
+.plus-ask-door-text span { color: var(--arbor-muted); }
+.plus-ask-safety { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; font-size: var(--t-sm); font-weight: 600; color: var(--arbor-clay-deep); text-decoration: underline; text-underline-offset: 2px; }
+.plus-ask-safety:hover { text-decoration: none; }

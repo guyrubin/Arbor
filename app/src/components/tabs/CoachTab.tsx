@@ -98,6 +98,8 @@ import { LEARN_CARDS } from "../../learn/learnCards";
 import { availableHardMomentCards, concernsForBehaviors } from "../../content/selectCards";
 import { ageMonthsFromProfile, ageYearsFromProfile } from "../../lib/childAge";
 import { locText } from "../../content/hardMomentSurface";
+import TrialEndedAskCard from "../billing/TrialEndedAskCard";
+import { useEntitlement } from "../../hooks/useEntitlement";
 import { speak, stopSpeaking, ttsSupported } from "../../lib/tts";
 import { voiceState } from "../../lib/voice";
 // AI-V5: screened-sentence tokens + next-sentence audio prefetch keep the
@@ -173,7 +175,7 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
   const {
     selectedLens,
     setSelectedLens,
-    chatMessages,
+    chatMessages: threadMessages,
     isChatLoading,
     chatStreamStatus,
     handleCancelChat,
@@ -217,7 +219,15 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     openCaptureSheet,
     askHardMomentRef,
     setAskHardMomentRef,
+    showTrialEndedAsk,
   } = useArbor();
+  // H12: the after-trial ask card shows only while access has actually ended
+  // (a stale card in a thread is never drawn once the family subscribes).
+  const { entitlement: planEntitlement } = useEntitlement();
+  const accessEnded = planEntitlement.accessEnded === true;
+  // The thread is the conversation; the after-trial ask card is drawn after it, only while access has ended.
+  const chatMessages = useMemo(() => threadMessages.filter((m) => m.kind !== "trialEndedAsk"), [threadMessages]);
+  const trialAsk = accessEnded ? threadMessages.find((m) => m.kind === "trialEndedAsk") ?? null : null;
   // F-TALK-1: the coordinator's continuation offer (carry-over ask, tomorrow's
   // reason) and the JITAI cue belong to Now (NowView's one slot), never to the
   // Talk panel: nothing sits between the panel header and the thread.
@@ -310,6 +320,7 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     return availableHardMomentCards({ now, ageMonths: ageMonthsFromProfile(childProfile, now), locale: uiLang === "he" ? "he" : "en" });
   })();
   const askRefCard = askHardMomentRef ? hardMomentGuides.find((card) => card.id === askHardMomentRef) ?? null : null;
+
   // Parent-register copy; module not yet in the i18nElevation index (owned by
   // a parallel stream) so it resolves through its own lookup, same semantics.
   const tcc = (key: string, params?: Record<string, string | number>) =>
@@ -1203,7 +1214,9 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
         if (err instanceof PaywallError) {
           attempt.end();
           setVoicePhase("off");
-          openPaywall(err.feature || "coach_unlimited", err.plan);
+          // H12: after the trial, the calm card joins the thread — never a modal.
+          if (err.feature === "trial_ended") showTrialEndedAsk(lastUserText ?? "");
+          else openPaywall(err.feature || "coach_unlimited", err.plan);
           return;
         }
         // B-PROV-12: the server's route changed since the probe (a new
@@ -1796,6 +1809,12 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                 style={msg.sender === "user"
                   ? { background: "var(--talk-you-bg, var(--arbor-ink))", color: "var(--talk-you-fg, var(--arbor-on-accent))", borderEndEndRadius: "var(--talk-you-tail, 6px)" }
                   : { background: T.paperElevated, color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)", borderEndStartRadius: 6, boxShadow: "var(--shadow-sm)" }}>
+                {/* H12 · D3: a governed Right-now answer says it stays free. */}
+                {msg.sender === "ai" && msg.answerKind === "right_now" && (
+                  <span data-testid="coach-right-now-badge" className="text-[12px] font-bold px-2 py-0.5 rounded-full mb-3 inline-block" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
+                    {t("elev.plusMoment.rightNow.badge")}
+                  </span>
+                )}
                 {msg.sender === "ai" && !msg.contract && msg.lens && msg.lens !== "Integrated Balanced" && (
                   <span className="text-[12px] font-bold px-2 py-0.5 rounded-full mb-3 inline-block" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
                     {t("coach.alignedWith", { lens: lensDisplay(msg.lens) })}
@@ -1982,6 +2001,15 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             </div>
             </React.Fragment>
           ))}
+          {/* H12 (board AB-Plus screen 3): after the trial, an everyday question gets the calm card in Arbor's place — never a modal. */}
+          {trialAsk && (
+            <div data-companion-message="ai" className="flex gap-3 me-auto w-full">
+              <div className="flex h-8 w-6 flex-shrink-0 items-start pt-1" title="Arbor"><ArborMark size={24} /></div>
+              <div className="min-w-0 flex-1 p-4 rounded-[18px] text-sm leading-[1.55]" style={{ background: T.paperElevated, color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)", borderEndStartRadius: 6, boxShadow: "var(--shadow-sm)" }}>
+                <TrialEndedAskCard question={trialAsk.question ?? ""} name={childFirst || t("learn.yourChild")} />
+              </div>
+            </div>
+          )}
 
           {showFollowUps && (() => {
             // ASK-4: the answer's own anticipated followUps lead (localized by

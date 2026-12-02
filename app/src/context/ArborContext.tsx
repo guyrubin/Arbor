@@ -66,6 +66,7 @@ import { appendVoiceUser, applyVoiceDelta, settleVoiceTurn } from "../lib/voiceT
 import type { ConversationChangeRecord, ConversationProposal } from "../lib/conversationProposals";
 import { restorableMilestone } from "../lib/conversationProposals";
 import { appendChatUser, appendChatAck, applyChatDelta, settleChatTurn, abortChatStream, hasUserTurn } from "../lib/chatStream";
+import { appendTrialEndedAsk, markLastAnswerRightNow, removeTrialEndedAsk } from "../lib/trialEndedAsk";
 import { buildChatContext, readWeeklyContextConsent } from "../ai/chatContext";
 import { buildJournalRequest } from "../ai/journalContext";
 import { readTodayPin } from "../lib/practice/todayPin";
@@ -216,6 +217,13 @@ export type ChatMessage = {
   /** F-TALK-2: on a USER turn, when the parent spoke (ISO). The thread draws
    *  one date line per day from it; turns saved before it existed carry none. */
   at?: string;
+  /** H12: an AI-side card, not an answer. "trialEndedAsk" is the calm card
+   *  that answers an everyday question after the trial (never persisted). */
+  kind?: "trialEndedAsk";
+  /** H12: on a trialEndedAsk card, the parent's question (for "Keep as a moment"). */
+  question?: string;
+  /** H12 · D3: the server marked this answer a governed Right-now answer (X-Arbor-Answer-Kind). */
+  answerKind?: "right_now";
 };
 export type ChatResponsePayload = { attachmentContext?: AttachmentContext; text: string; memoryReviewItems?: MemoryReviewItem[]; contract?: CoachContract; council?: CouncilTake[] };
 export type Conversation = { topicId?: string; id: string; title: string; messages: ChatMessage[]; updatedAt: string };
@@ -900,7 +908,8 @@ function useArborState() {
       id: activeConversationId,
       ...(conversationTopicRef.current ? { topicId: conversationTopicRef.current } : {}),
       title,
-      messages: chatMessages.slice(-30),
+      // H12: the after-trial card is a UI moment, never part of the saved thread.
+      messages: chatMessages.filter((m) => m.kind !== "trialEndedAsk").slice(-30),
       updatedAt: new Date().toISOString(),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -914,6 +923,8 @@ function useArborState() {
   const appendVoiceUserTurn = (text: string) => {
     if (!text.trim()) return;
     prepareTopicConversation();
+    // H12: a new spoken turn retires an earlier after-trial ask card.
+    setChatMessages(removeTrialEndedAsk);
     setChatMessages((prev) => appendVoiceUser(prev, text, selectedLens, new Date().toISOString()));
   };
   const appendVoiceAiDelta = (delta: string) => {
@@ -1254,6 +1265,8 @@ function useArborState() {
     setChatStreamStatus(t("coach.status.connecting"));
 
 
+    // H12: a new question retires an earlier after-trial ask card (the thread keeps the question).
+    setChatMessages(removeTrialEndedAsk);
     // ASK-1: the user turn + an IMMEDIATE locally-rendered acknowledgment
     // bubble — the parent sees a response begin the moment they send, then the
     // first screened streamed sentence replaces the ack copy.
@@ -1331,6 +1344,14 @@ function useArborState() {
         // inline instead of an error.
         if (res.status === 402) {
           if (sentDraft) setChatInput(current => current.trim() ? current : sentDraft);
+          // H12 (board AB-Plus, "Calm, never a wall"): after the trial an
+          // everyday question gets the calm card in the thread — the question
+          // kept, a door to plans, to keeping it as a moment, and to the free
+          // hard-moment guides — never a modal over the conversation.
+          if (errData?.upgrade?.feature === "trial_ended") {
+            setChatMessages((prev) => appendTrialEndedAsk(abortChatStream(prev), opts?.displayText || promptValue));
+            return false;
+          }
           openPaywall(errData?.upgrade?.feature || "coach_unlimited", errData?.upgrade?.plan === "family" ? "family" : "plus");
           // ASK-5: the meter bubble is localized like every other injected
           // message — never the server's English `details` string.
@@ -1352,6 +1373,8 @@ function useArborState() {
         );
       }
 
+      // H12 · D3: a governed Right-now answer is marked by the server; the thread shows "Right now · free".
+      const rightNow = res.headers.get("X-Arbor-Answer-Kind") === "right_now";
       const data = await readChatPayload(res, isCurrent);
       if (!isCurrent()) return false;
       // Attachment analysis deliberately returns no memory proposals; an empty
@@ -1362,7 +1385,10 @@ function useArborState() {
       // ASK-1/AIR-1: settle the live bubble with the final payload. On a
       // done-time output-screen flag (payload.outputBlocked) this RETRACTS the
       // streamed prose and replaces it with the blocked/crisis markdown.
-      setChatMessages((prev) => settleChatTurn(prev, data, selectedLens));
+      setChatMessages((prev) => {
+        const settled = settleChatTurn(prev, data, selectedLens);
+        return rightNow ? markLastAnswerRightNow(settled) : settled;
+      });
       track("coach_message", { lens: selectedLens });
       return true;
     } catch (err: any) {
@@ -1468,7 +1494,11 @@ function useArborState() {
         setChatMessages((prev) => abortChatStream(prev));
         return;
       }
-      if (err instanceof PaywallError) {
+      if (err instanceof PaywallError && err.feature === "trial_ended") {
+        // H12: the council asks the same calm card as /chat after the trial.
+        setChatMessages((prev) => appendTrialEndedAsk(abortChatStream(prev), promptValue));
+        return;
+      } else if (err instanceof PaywallError) {
         openPaywall(err.feature, err.plan);
       } else {
         // ASK-8: the calm retry card is the single error affordance — no
@@ -2100,6 +2130,9 @@ function useArborState() {
     requestConsultPrefill,
     consumeConsultPrefill,
     chatMessages,
+    // H12: the after-trial ask card ("Not now" removes it; voice adds it).
+    dismissTrialEndedAsk: () => setChatMessages((prev) => removeTrialEndedAsk(prev)),
+    showTrialEndedAsk: (question: string) => setChatMessages((prev) => appendTrialEndedAsk(prev, question)),
     conversations,
     activeConversationId,
     conversationRevision,

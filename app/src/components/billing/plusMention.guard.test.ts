@@ -41,6 +41,7 @@ const ALLOWED: Record<string, "home" | "ask" | "gated" | "component"> = {
   "components/layout/SettingsModal.tsx": "home",        // Settings shows plans for anyone who looks
   "components/billing/ValuePreview.tsx": "ask",         // only on a metered free plan, never during the trial
   "components/profile/AddChildModal.tsx": "ask",        // only once the child limit is reached (asking for a seventh)
+  "components/tabs/CoachTab.tsx": "ask",                // the Right-now badge (D3, only on a server-marked answer after the trial) and the ask card mount
   "components/ui/PlanBadge.tsx": "component",           // the chip itself; its call sites are what count
   "components/sections/SchoolBrief.tsx": "gated",       // the AI-draft "Plus" chip
   "components/tabs/WeeklyTab.tsx": "gated",             // the "month of Plus" invite line

@@ -139,6 +139,26 @@ const SERVER_BUDGET_MS = 60_000;
 const STATE_BUDGET_MS = 15_000;
 const SHELL = "shell";
 let BASE_CLOCK = null; // set once in main() from --clock and the seed
+/** H12: an entitlement for the Plus-moment cells, relative to the pinned page clock. A running
+ *  trial four calendar days before its end (day 11 of 14), or one that has ended. */
+function plusTrialEntitlement({ ended = false } = {}) {
+  const DAY = 86_400_000;
+  const clockMs = BASE_CLOCK && Number.isFinite(Date.parse(BASE_CLOCK)) ? Date.parse(BASE_CLOCK) : Date.now();
+  const trialEndsAt = new Date(ended ? clockMs - 3 * DAY : clockMs + 4 * DAY + 2 * 3_600_000).toISOString();
+  return {
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      plan: ended ? "free" : "plus",
+      limits: ended
+        ? { coachMessagesPerDay: 5, maxChildren: 1, professionalReports: false, advancedPlans: false, coParentSeats: 0 }
+        : { coachMessagesPerDay: null, maxChildren: 6, professionalReports: true, advancedPlans: true, coParentSeats: 0 },
+      source: ended ? "default" : "trial", enforced: true, usage: { coachMessagesToday: 0 }, status: ended ? "active" : "in_trial",
+      provider: null, currentPeriodEnd: trialEndsAt, willRenew: null, isAdmin: false, cohort: "family",
+      trialEndsAt, trialDays: 14, accessEnded: ended,
+    }),
+  };
+}
 
 /* ── args ─────────────────────────────────────────────────────────────────── */
 function parseArgs(argv) {
@@ -1006,6 +1026,27 @@ const STATES = {
         await h.top(await h.need("[data-testid=coach-answer-cards]", "the structured answer (the coach report)", 12_000));
       },
     },
+    // H12 — asking after the trial: calm, never a wall. This context reads an ended trial and
+    // /api/chat answers the server's 402 trial_ended body (no model call); the thread shows
+    // the calm card in Arbor's place, never the modal.
+    {
+      name: "ask-after-trial",
+      writes: "none (POST /api/chat is answered 402 trial_ended in this context)",
+      setup: async (context) => {
+        await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement({ ended: true })));
+        await context.route(/\/api\/chat(\?|$)/, (route) => route.fulfill({
+          status: 402, contentType: "application/json",
+          body: JSON.stringify({ error: "Your Arbor trial has ended", details: "Subscribe to Arbor Plus to keep Arbor's answers coming.", upgrade: { feature: "trial_ended", plan: "plus" } }),
+        }));
+      },
+      run: async (h) => {
+        const box = await h.need([".companion-conversation:not([hidden]) [data-testid=companion-composer] textarea", "[data-primary-move=ask] textarea"], "the Ask composer");
+        await box.fill(ASK_Q[h.lang]);
+        await h.click([".companion-conversation:not([hidden]) [data-testid=coach-send]", "[data-testid=coach-send]"], [], "the send button");
+        await h.top(await h.need("[data-testid=trial-ended-ask]", "the calm after-trial card", 12_000));
+        return { via: "entitlement read as an ended trial; /api/chat → 402 trial_ended (this context only)" };
+      },
+    },
     {
       name: "tone-sheet",
       run: async (h) => {
@@ -1691,6 +1732,29 @@ const STATES = {
         await h.click([], [h.tr("elev.storeshell.ac.seePlus")], "See Arbor Plus");
         await h.need("[data-testid=paywall-cta]", "the paywall");
         return { via: "identity chip → Add a child → See Arbor Plus (entitlement read as free/enforced in this context only)" };
+      },
+    },
+    // H12 — the Plus moment (board AB-Plus). The entitlement is overridden in THIS context
+    // only: a running trial on its day 11 (four calendar days left, trialDays 14), so Now
+    // draws the day-11 card from the demo family's own record; the card's device ledger
+    // starts empty in the throwaway context.
+    {
+      name: "plus-moment",
+      from: "overview",
+      setup: async (context) => { await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement())); },
+      run: async (h) => {
+        await h.top(await h.need("[data-testid=plus-moment]", "the day-11 Plus moment"));
+        return { via: "entitlement read as a running trial on day 11 (this context only)" };
+      },
+    },
+    {
+      name: "plus-sheet",
+      from: "overview",
+      setup: async (context) => { await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement())); },
+      run: async (h) => {
+        await h.click("[data-testid=plus-moment-open]", [], "See what Plus adds");
+        await h.need("[data-testid=plan-comparison]", "the What Arbor Plus adds sheet");
+        return { via: "day-11 card → See what Plus adds" };
       },
     },
     {
