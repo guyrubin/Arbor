@@ -14,7 +14,7 @@ import { routeHash } from "../../../lib/routes";
 import { Receipt, undoThen } from "../../ui/Receipt";
 import { SegmentedAnswers } from "../../ui/SegmentedAnswers";
 import { useNoticeActions } from "../../../hooks/useNoticeActions";
-import { areaInk, placePattern, recordSummary, recordWeeks, type LeavesByDomain } from "./portraitRings";
+import { HARD_MARK, areaHue, placePattern, recordSummary, recordWeeks, type LeavesByDomain } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 import { readReading, writeReading, type ReadingAnswer } from "./readingStore";
 import { resolveHebrewSlash } from "../../../lib/hebrewSlashGender";
@@ -99,7 +99,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
               <span className="pr-week-d">{fmtDayMonth(`${w.start}T12:00:00`, lang)}</span>
               {w.leaves.length ? (
                 <span className="pr-week-dots" aria-hidden="true">
-                  {w.leaves.slice(0, 12).map((l) => <i key={l.id} style={{ background: l.kind === "hard" ? "var(--arbor-pink-ink)" : areaInk(l.domain) }} />)}
+                  {w.leaves.slice(0, 12).map((l) => <i key={l.id} style={{ background: l.kind === "hard" ? HARD_MARK : areaHue(l.domain) }} />)}
                 </span>
               ) : <em className="pr-week-none">{copy.weekNone}</em>}
               <b className="pr-week-n arbor-num">{w.leaves.length}</b>
@@ -108,7 +108,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
         </ol>
         {weekAreas.length > 0 && (
           <ul className="pr-week-key" aria-hidden="true">
-            {weekAreas.map((d) => <li key={d}><i style={{ background: areaInk(d) }} />{area(d)}</li>)}
+            {weekAreas.map((d) => <li key={d}><i style={{ background: areaHue(d) }} />{area(d)}</li>)}
           </ul>
         )}
         <p className="pr-foot">{fill(copy.weeksFoot, { name: firstName }, gender)}</p>

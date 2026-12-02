@@ -11,7 +11,7 @@ import { BODY_ONLY_SHELF, shelvesOfDomain, type ShelfId } from "../../../lib/she
 import { routeHash } from "../../../lib/routes";
 import type { BehaviorLog, Milestone } from "../../../types";
 import { Icon } from "../../ui/Icon";
-import { areaInk, type PortraitLeaf } from "./portraitRings";
+import { HARD_MARK, areaHue, type PortraitLeaf } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 
 /** What the page shows after a leaf action, with its Undo (H16). */
@@ -191,7 +191,7 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
           <div className="pr-move-areas">
             {DOMAIN_IDS.filter((d) => d !== leaf.domain).map((d) => (
               <button key={d} type="button" className="pr-move-area" data-domain={d} onClick={() => move(d)} disabled={busy}>
-                <span className="pr-dot" aria-hidden="true" style={{ background: areaInk(d) }} />{domainShortName(d, t)}
+                <span className="pr-dot" aria-hidden="true" style={{ background: areaHue(d) }} />{domainShortName(d, t)}
               </button>
             ))}
           </div>

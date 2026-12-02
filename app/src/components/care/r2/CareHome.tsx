@@ -156,6 +156,21 @@ export function CareHome() {
   const awaiting = recent && (!lastFollow || !!lastFollow.outcome?.steps.some((s) => s.state === "open"));
   const phase = (person && phaseBy[person.key]) || (awaiting ? "after" : "before");
   const setPhase = (p: "before" | "after") => person && setPhaseBy({ ...phaseBy, [person.key]: p });
+  // polish 2 Dec — AB-Care-Phone: on the phone, Before is two steps: prepare (who and when, the
+  // fortnight, their sheet and your questions), then the visit screen on its own.
+  const [step, setStep] = useState<"prep" | "screen">("prep");
+  const stepKey = `${person?.key ?? ""}|${phase}`;
+  const [stepFor, setStepFor] = useState(stepKey);
+  if (stepFor !== stepKey) { setStepFor(stepKey); setStep("prep"); }
+  const onScreen = phone && phase === "before" && step === "screen";
+  // A step change starts at its top (the phone keeps the scroll otherwise).
+  const stepMounted = React.useRef(false);
+  useEffect(() => {
+    if (!stepMounted.current) { stepMounted.current = true; return; }
+    if (!phone) return;
+    const el = document.getElementById(step === "screen" ? "c2-screen-t" : "consult-h1");
+    el?.scrollIntoView?.({ block: "start" });
+  }, [step, phone]);
 
   const roleLabel = role ? t(PROFESSION_KEY[role]) : "";
   const fmtD = (ms: number) => fmtDayV10(new Date(ms).toISOString(), lang, new Date(nowMs));
@@ -226,6 +241,7 @@ export function CareHome() {
   };
 
   const [homeOpen, setHomeOpen] = useState(false);
+  const [qsOpen, setQsOpen] = useState(false);
   const saveHomeProgram = async (w: Extract<EntryWrites, { ok: true }>) => {
     const before = w.superseded.map((old) => programsCol.items.find((p) => p.id === old.id)).filter((p): p is HomeProgramEnrolment => !!p);
     await writeEnrolments([...w.superseded, w.enrolment]);
@@ -304,7 +320,9 @@ export function CareHome() {
   const stripCard = person && (
     <section className="c2-card" aria-labelledby="c2-strip-t" data-testid="care-strip">
       <div className="c2-between">
-        <h3 id="c2-strip-t" className="c2-hd kicker"><i aria-hidden="true" />{c.strip.title(fromLabel, toLabel)}</h3>
+        {phone
+          ? <h3 id="c2-strip-t" className="c2-strip-t" aria-label={c.strip.title(fromLabel, toLabel)}>{c.phone.between}</h3>
+          : <h3 id="c2-strip-t" className="c2-hd kicker"><i aria-hidden="true" />{c.strip.title(fromLabel, toLabel)}</h3>}
         <span className="c2-small" data-testid="care-strip-note">{c.strip.note(strip.practiced, strip.toGo)}</span>
       </div>
       <ol className="c2-strip" aria-label={c.strip.label}>
@@ -370,13 +388,8 @@ export function CareHome() {
     </section>
   );
 
-  const before = person && role && (
+  const practiceParts = person && role && (
     <>
-      <VisitScreenCard childId={childId} childName={name} who={role} roleLabel={roleLabel} dateLabel={nextLabel}
-        kind={role === "teacher" ? "sent" : "shown"} lines={lines} switches={roleSwitches}
-        onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
-        ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} primaryMoveStamp={moveStamp} />
-      {fromSide}
       {prof && (homeOpen ? (
         <section className="c2-card">
           <HomeProgramEntry key={childId} childId={childId} profession={prof} nextVisit={nextIso ? nextIso.slice(0, 10) : null} rows={programsCol.items} existingGoals={goalsCol.items} onConfirm={saveHomeProgram} onCancel={() => setHomeOpen(false)} />
@@ -388,6 +401,16 @@ export function CareHome() {
       ))}
       {role === "slp" && <TalkTogetherPath programs={programsCol.items} />}
       {role === "slp" && <ClipCoach />}
+    </>
+  );
+  const before = person && role && (
+    <>
+      <VisitScreenCard childId={childId} childName={name} who={role} roleLabel={roleLabel} dateLabel={nextLabel}
+        kind={role === "teacher" ? "sent" : "shown"} lines={lines} switches={roleSwitches}
+        onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
+        ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} primaryMoveStamp={moveStamp} />
+      {fromSide}
+      {practiceParts}
     </>
   );
 
@@ -435,6 +458,51 @@ export function CareHome() {
       <p className="c2-lede">{c.lede}</p>
     </header>
   );
+  /* polish 2 Dec — AB-Care-Phone step 1 (Before): the next visit as a navy card, the fortnight,
+     their sheet and your questions in short, then one filled move to the visit screen. */
+  const phoneHead = person && (
+    <section className="c2-band c2-band-phone" aria-labelledby="c2-person-t" data-testid="care-person" data-role={person.role}>
+      <h2 id="c2-person-t" className="sr-only" dir="auto">{personName(person, t)}</h2>
+      <span className="k">{c.phone.nextVisit}</span>
+      <b className="d" data-testid="care-person-next">{nextIso ? fmtDayTimeV10(nextIso, lang, new Date(nowMs)) : c.circle.noVisit}</b>
+      {ownerLine
+        ? <button type="button" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
+        : <button type="button" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
+      <p>{c.circle.access}</p>
+    </section>
+  );
+  const openQs = roleQuestions.filter((q) => !q.answeredAt);
+  const phoneSummary = person && role && (
+    <>
+      {active?.home.source && (
+        <section className="c2-card c2-from pro" aria-label={c.from.pro} data-testid="care-from">
+          <span className="c2-chip pro" style={{ alignSelf: "flex-start" }}>{c.from.pro}</span>
+          <p dir="auto"><b>{fmtDayV10(active.home.source.confirmedAt, lang, new Date(nowMs))}</b> · {active.home.exercises.map((e) => e.text).join(" · ")}</p>
+        </section>
+      )}
+      <button type="button" className="c2-card c2-qsum" onClick={() => setQsOpen(!qsOpen)} aria-expanded={qsOpen} data-testid="care-questions-summary">
+        <b>{c.phone.questions(openQs.length)}</b>
+        <span className="c2-small" dir="auto">{openQs.length ? openQs.map((q) => q.text).join(" · ") : c.questions.empty}</span>
+      </button>
+      {qsOpen && <section className="c2-card"><QuestionsCard role={role} all={questionsCol.items} onWrite={writeQuestions} bare /></section>}
+    </>
+  );
+  const phoneBefore = person && role && (step === "screen" ? (
+    <VisitScreenCard childId={childId} childName={name} who={role} roleLabel={roleLabel} dateLabel={nextLabel}
+      kind={role === "teacher" ? "sent" : "shown"} lines={lines} switches={roleSwitches}
+      onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
+      ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} primaryMoveStamp={moveStamp}
+      phone onBack={() => setStep("prep")} />
+  ) : (
+    <>
+      {phoneHead}
+      {stripCard}
+      {phoneSummary}
+      <button type="button" className="c2-btn fill wide c2-prep" onClick={() => setStep("screen")} data-testid="care-prepare-screen" {...moveStamp}>{c.phone.prepare}</button>
+      {practiceParts}
+    </>
+  ));
+
   const main = (
     <>
       {head}
@@ -453,9 +521,12 @@ export function CareHome() {
           {header}
           {/* Needs someone now comes first, as on the desktop's right column: a
               parent who lands here in a worry never scrolls for the number. */}
-          {safety}
-          {circle}
-          {main}
+          {onScreen ? null : safety}
+          {onScreen ? null : circle}
+          {onScreen ? null : phaseRow}
+          {phase === "before" ? phoneBefore : after}
+          {onScreen ? safety : null}
+          {!person && <section className="c2-card"><p className="c2-body">{c.circle.empty(name)}</p></section>}
           {since}
           {ledgerCard}
           {calendar}

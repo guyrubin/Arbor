@@ -6,7 +6,7 @@ import { fmtDayMonth, fmtDayV10 as fmtDay } from "../../../lib/formatDate";
 import { routeHash } from "../../../lib/routes";
 import { Icon } from "../../ui/Icon";
 import { leafStory } from "./LeafSource";
-import { areaAngle, areaInk, areaWash, type PortraitLeaf } from "./portraitRings";
+import { HARD_MARK, areaAngle, areaHue, areaInk, areaWash, type PortraitLeaf } from "./portraitRings";
 import AreaHelp from "./AreaHelp";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 
@@ -117,7 +117,7 @@ export default function AreaPanel({ domain, leaves, name, copy, onLeaf, onExplor
               return (
                 <li key={leaf.id}>
                   <button type="button" className={`pr-item${hard ? " hard" : ""}`} data-testid="area-item" data-leaf={leaf.id} onClick={() => onLeaf(leaf)}>
-                    <span className="pr-dot" aria-hidden="true" style={{ background: hard ? "var(--arbor-pink-ink)" : areaInk(domain) }} />
+                    <span className="pr-dot" aria-hidden="true" style={{ background: hard ? HARD_MARK : areaHue(domain) }} />
                     <time className="pr-item-d" dateTime={leaf.at}>{fmtDay(leaf.at, lang)}</time>
                     <span className="pr-item-main">
                       <span className="pr-item-t" dir="auto">{story.words && leaf.kind !== "seen" ? story.words : story.title}</span>
