@@ -48,6 +48,8 @@ export interface KidsStudioCopy {
   };
 }
 
+const EN_AGES: Record<number, string> = { 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight" };
+const HE_AGES: Record<number, string> = { 3: "שלוש", 4: "ארבע", 5: "חמש", 6: "שש", 7: "שבע", 8: "שמונה" };
 const unitEn = (u: KidWorldUnit, n: number) => u === "stories" ? (n === 1 ? "1 story" : `${n} stories`) : u === "tries" ? (n === 1 ? "1 try" : `${n} tries`) : (n === 1 ? "1 round" : `${n} rounds`);
 const unitHe = (u: KidWorldUnit, n: number) => u === "stories" ? (n === 1 ? "סיפור אחד" : `${n} סיפורים`) : u === "tries" ? (n === 1 ? "ניסיון אחד" : `${n} ניסיונות`) : (n === 1 ? "סבב אחד" : `${n} סבבים`);
 
@@ -55,7 +57,7 @@ const en: KidsStudioCopy = {
   sheet: {
     who: "Who is playing?",
     fromThree: (name) => `${name} · from age 3`,
-    open: (age) => age && age >= 3 ? `Open today, made for ${age}-year-olds:` : "Open today:",
+    open: (age) => age && age >= 3 ? `Open today, made for ${EN_AGES[age] ?? age}-year-olds:` : "Open today:",
     counted: (u) => `counted in ${u === "stories" ? "stories" : u === "tries" ? "tries" : "rounds"}`,
     what: { adventures: "stories", pose: "moving", beat: "rhythm", memory: "memory", feelings: "feelings", mimic: "faces", pattern: "patterns", reading: "letters" },
     forLabel: "For",
@@ -73,8 +75,8 @@ const en: KidsStudioCopy = {
     pinHint: "A 4-digit PIN can replace the sum.",
   },
   kid: {
-    hello: (name) => name ? `Hi ${name}! I’m Sprout.` : "Hi! I’m Sprout.",
-    shallWe: "Shall we play?",
+    hello: (name) => name ? `Hi ${name}!` : "Hi!",
+    shallWe: "I’m Sprout. Shall we play?",
     go: "Let’s go!",
     grownUpTitle: "For the grown-up, before you hand over",
     grownUpLine: "To come back: hold the leaf in the corner for 3 seconds, then answer a sum or your PIN.",
@@ -95,7 +97,7 @@ const he: KidsStudioCopy = {
   sheet: {
     who: "תור מי לשחק?",
     fromThree: (name) => `${name} · מגיל 3`,
-    open: (age) => age && age >= 3 ? `פתוח היום, מותאם לגיל ${age}:` : "פתוח היום:",
+    open: (age) => age && age >= 3 ? `פתוח היום, מותאם לגיל ${HE_AGES[age] ?? age}:` : "פתוח היום:",
     counted: (u) => `נספר ב${u === "stories" ? "סיפורים" : u === "tries" ? "ניסיונות" : "סבבים"}`,
     what: { adventures: "סיפורים", pose: "תנועה", beat: "קצב", memory: "זיכרון", feelings: "רגשות", mimic: "פרצופים", pattern: "תבניות", reading: "אותיות" },
     forLabel: "למשך",
@@ -113,8 +115,8 @@ const he: KidsStudioCopy = {
     pinHint: "קוד בן 4 ספרות יכול להחליף את תרגיל החשבון.",
   },
   kid: {
-    hello: (name) => name ? `היי ${name}! אני נבט.` : "היי! אני נבט.",
-    shallWe: "נשחק?",
+    hello: (name) => name ? `היי ${name}!` : "היי!",
+    shallWe: "אני נבט. נשחק?",
     go: "יוצאים לדרך!",
     grownUpTitle: "למבוגר, לפני שמעבירים",
     grownUpLine: "כדי לחזור: מחזיקים את העלה בפינה 3 שניות, ואז עונים על תרגיל חשבון או מקלידים את הקוד שלכם.",

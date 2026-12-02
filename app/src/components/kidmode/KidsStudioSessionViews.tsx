@@ -19,6 +19,7 @@ import { HoldExitButton } from "./HoldExitButton";
 import { StudioSprout } from "./studioV2/StudioSprout";
 import { ArborMascot } from "../ui/ArborMascot";
 import { studioCopy } from "./studioV2/studioCopy";
+import { KID_WORLDS } from "./kidWorlds";
 import { KIDS_STUDIO_WORLD_MARK } from "./KidsStudioSheet";
 import { kidsStudioCopy } from "./kidsStudioCopy";
 import "./kidsStudioSession.css";
@@ -71,7 +72,7 @@ export function KidsStudioHello({ name, onGo }: { name: string; onGo: () => void
   return (
     <section className="ks-kid ks-hello" data-kids-studio-hello="" dir={lang === "he" ? "rtl" : "ltr"}>
       <ArborMascot size={170} mood="wave" animate={false} />
-      <h1 className="ks-hello-title"><bdi>{copy.hello(name)}</bdi></h1>
+      <p className="ks-hello-title" role="heading" aria-level={1}><bdi>{copy.hello(name)}</bdi></p>
       <p className="ks-hello-sub">{copy.shallWe}</p>
       <button type="button" className="ks-go" data-kids-studio-go="" onClick={onGo}>{copy.go}</button>
       <aside className="ks-grownup" data-kids-studio-grownup="">
@@ -91,11 +92,19 @@ export function KidsStudioMap({ session, now, onOpen, onExit }: { session: KidsS
   const copy = kidsStudioCopy(lang).kid;
   // The island carries the name the game's own card shows the child.
   const studio = studioCopy(lang);
+  const { t } = useLanguage();
+  // The world's kid name (Story Quest, Hero Pose, Beat Keeper); a tile the next
+  // Studio games renamed (Mind Vault, Pattern Power) takes the name its card shows.
+  const islandName = (id: KidsStudioWorldId) => {
+    const world = KID_WORLDS.find((w) => w.worldId === id);
+    const renamed = (id === "memory" || id === "pattern") && studio.activities[id].title !== (world ? t(world.nameKey) : "");
+    return world && !renamed ? t(world.nameKey) : studio.activities[id].title;
+  };
   return (
     <section className="ks-kid ks-map" data-kids-studio-map="" dir={lang === "he" ? "rtl" : "ltr"}>
       <header className="ks-map-head">
         <span className="ks-map-sprout"><StudioSprout size={44} label={copy.whereTo} onTap={() => copy.whereTo} /></span>
-        <h1 className="ks-map-title">{copy.whereTo}</h1>
+        <p className="ks-map-title" role="heading" aria-level={1}>{copy.whereTo}</p>
         <StudioSun fraction={sunFraction(session, now)} label={copy.sunLabel} />
       </header>
       <svg className="ks-map-path" viewBox="0 0 370 560" preserveAspectRatio="none" aria-hidden="true"><path d="M90 90 C 220 120, 260 200, 260 250 S 120 360, 110 430" /></svg>
@@ -106,7 +115,7 @@ export function KidsStudioMap({ session, now, onOpen, onExit }: { session: KidsS
           return (
             <button key={id} type="button" className="ks-island" data-kids-studio-island={id} style={{ insetBlockStart: place.top, insetInlineStart: place.start }} onClick={() => onOpen(id)}>
               <span className={`ks-island-disc tone-${mark.tone}`} aria-hidden="true"><mark.Icon size={44} strokeWidth={2} /></span>
-              <b>{studio.activities[id].title}</b>
+              <b>{islandName(id)}</b>
             </button>
           );
         })}
@@ -123,7 +132,7 @@ export function KidsStudioGoodbye({ name, onExit }: { name: string; onExit: () =
   return (
     <section className="ks-kid ks-bye" data-kids-studio-goodbye="" dir={lang === "he" ? "rtl" : "ltr"} aria-live="polite">
       <ArborMascot size={110} mood="calm" animate={false} />
-      <h1 className="ks-bye-title">{copy.sleepy}</h1>
+      <p className="ks-bye-title" role="heading" aria-level={1}>{copy.sleepy}</p>
       <p className="ks-bye-sub"><bdi>{copy.bye(name)}</bdi> {copy.seeYou}</p>
       <div className="ks-bye-gate"><HoldExitButton onExit={onExit} /></div>
     </section>

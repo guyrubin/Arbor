@@ -68,7 +68,6 @@ export default function HeroPoseWorld() {
   const adaptedCue = isHebrew ? pose.adaptedCueHe : pose.adaptedCue;
   // KID-09: the read-aloud control speaks the invitation AND this pose's cue,
   // so a pre-reader can play without a grown-up reading the card out.
-  const poseSay = t("elev.kids.pose.say");
   const storyLine = story.steps[idx]?.line[storyLang] ?? "";
   const didIt = () => {
     log("pose", "social", { correct: true, meta: pose.id });
@@ -83,7 +82,8 @@ export default function HeroPoseWorld() {
     <GameShell
       worldId="pose"
       title={t("elev.kids.pose.title")}
-      instruction={poseSay}
+      // H23: the story names the sitting (four poses, not "six").
+      instruction={storyTitle}
       hearIt={`${storyLine} ${poseCue} ${adaptedCue}`}
       eyebrow={storyTitle}
       mood="cheer"

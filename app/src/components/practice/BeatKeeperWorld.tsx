@@ -154,7 +154,6 @@ export default function BeatKeeperWorld() {
     return (
       <GameShell worldId="beat" title={t("elev.play.beat.title")} instruction={own === "copy" ? words.copying : `${words.invite} ${words.tap}`} mood="happy">
         <div data-beat-own={own} className="flex flex-col items-center gap-4">
-          <MascotSay mood="proud" tone="clay">{own === "copy" ? words.copying : words.invite}</MascotSay>
           <div className="studio-beat-own" role="group" aria-label={words.tap}>
             {[0, 1, 2, 3].map((pad) => (
               <button

@@ -5,7 +5,6 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useProfileOptional } from "../../context/ProfileContext";
 import { kidModeOpenFor } from "../../lib/age/playGate";
 import { ageYearsOf } from "../../lib/age/forChild";
-import { formatChildAge } from "../../lib/age/format";
 import { genderedKey } from "../../lib/today/fromRecord";
 import { KIDS_STUDIO_OPEN_EVENT, type KidsStudioRequest } from "../../lib/kidsStudioBus";
 import { isKidModeActive } from "../../lib/kidModeGate";
@@ -109,7 +108,8 @@ export function KidsStudioSheetBody({
           const fits = kidModeOpenFor(k);
           const selected = k.id === child.id;
           const kName = firstName(k, t);
-          const age = formatChildAge(k, t);
+          // The board's chip: "Dylan, 3" (whole years).
+          const age = ageYearsOf(k);
           if (!fits) {
             return (
               <span key={k.id} className="ks-chip is-off" data-kids-studio-child={k.id} aria-disabled="true">
