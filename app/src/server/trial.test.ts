@@ -363,6 +363,39 @@ describe("D3: deferred 402 (crisis first) and governed Right-now turns after the
     expect(okNext).toHaveBeenCalledOnce();
   });
 
+  // H12 critic: the exemption reads client-supplied history, so it cannot tell
+  // a real seeded conversation from a forged one. Chosen behaviour: the seed
+  // must OPEN the conversation (first parent turn), the conversation stays
+  // short, and the day's cap bounds the rest (documented in gatePassThrough.ts).
+  it("the seed must be the first parent turn: a seed after other parent turns is not Right now", async () => {
+    const midSeed = [{ role: "parent", text: "He wakes at 5" }, { role: "arbor", text: "ok" }, { role: "parent", text: seed(card.title.en) }];
+    for (const body of [
+      { message: "still hard", recentTurns: midSeed },
+      { message: seed(card.title.en), recentTurns: [{ role: "parent", text: "He wakes at 5" }] },
+    ]) {
+      const res = fakeRes();
+      const req = on("/api/chat", body);
+      await gate()(req as any, res, vi.fn());
+      expect(trialEndedDeferred(req)).toBe(true);
+      expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
+    }
+  });
+
+  it("accepted bound: a client-forged opening seed passes, but only up to the day's cap", async () => {
+    const counters = new MemoryCounterStore();
+    const forged = { message: "Any everyday question", recentTurns: [{ role: "parent", text: `I want to talk through a hard moment: "${card.title.en}".` }] };
+    for (let i = 0; i < RIGHT_NOW_FREE_PER_DAY; i += 1) {
+      const res = fakeRes();
+      await gate(counters)(on("/api/chat", forged) as any, res, vi.fn());
+      expect(res.headers[ANSWER_KIND_HEADER]).toBe("right_now");
+    }
+    const req = on("/api/chat", forged);
+    const res = fakeRes();
+    await gate(counters)(req as any, res, vi.fn());
+    expect(trialEndedDeferred(req)).toBe(true);
+    expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
+  });
+
   it("council with a seed is not Right now (Right now is a /chat answer; deferred to the handler's 402)", async () => {
     const res = fakeRes();
     const next = vi.fn();

@@ -1,4 +1,4 @@
-import { seededCard } from "./seededEscalation.js";
+import { cardFromSeedText, seededCard } from "./seededEscalation.js";
 import type { HardMomentCard } from "../content/hardMomentCards.js";
 import type { ContentLocale } from "../content/governance.js";
 
@@ -50,19 +50,29 @@ export const gatedRouteOf = (req: { originalUrl?: unknown; baseUrl?: unknown; pa
 export const RIGHT_NOW_MAX_PARENT_TURNS = 4;
 
 /**
- * The governed card of a short seeded conversation, or null. "Short" counts
- * the parent turns in `recentTurns` plus the current message.
+ * The governed card of a short seeded conversation, or null. The seed must be
+ * the conversation's FIRST parent turn (the product shape: the guide is shared,
+ * then up to three follow-ups) — a seed pasted mid-conversation, or a later
+ * message that is itself a seed after other turns, is not Right now. "Short"
+ * counts the parent turns in `recentTurns` plus the current message.
+ *
+ * Accepted bound (H12 critic, 2 Dec 2026): `recentTurns` is client-supplied
+ * and the seed line is public, so the server cannot tell a real seeded
+ * conversation from a forged one. A forger gets at most RIGHT_NOW_FREE_PER_DAY
+ * (6) /chat turns a day, each in the evaled seeded hard-moment mode with the
+ * governed escalation line — not the open coach. Tighter proof (a server-issued
+ * conversation token) waits on H01's answer-kind classifier.
  */
 export function rightNowSeed(body: unknown): { card: HardMomentCard; locale: ContentLocale } | null {
   if (!body || typeof body !== "object") return null;
   const { message, recentTurns } = body as { message?: unknown; recentTurns?: unknown };
   if (typeof message !== "string" || !message.trim()) return null;
   if (recentTurns !== undefined && !Array.isArray(recentTurns)) return null;
-  const hit = seededCard(message, recentTurns);
-  if (!hit) return null;
-  const priorParentTurns = Array.isArray(recentTurns)
-    ? recentTurns.filter((t) => t && typeof t === "object" && (t as { role?: unknown }).role === "parent").length
-    : 0;
-  if (priorParentTurns + 1 > RIGHT_NOW_MAX_PARENT_TURNS) return null;
-  return hit;
+  const parentTurns = Array.isArray(recentTurns)
+    ? recentTurns.filter((t): t is { role: string; text?: unknown } => !!t && typeof t === "object" && (t as { role?: unknown }).role === "parent")
+    : [];
+  if (parentTurns.length + 1 > RIGHT_NOW_MAX_PARENT_TURNS) return null;
+  const opening = parentTurns.length > 0 ? parentTurns[0].text : message;
+  if (!cardFromSeedText(opening)) return null;
+  return seededCard(message, recentTurns);
 }
