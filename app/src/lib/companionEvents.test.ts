@@ -78,7 +78,9 @@ describe("companion events — the call sites are live", () => {
 
   it("the panel reports every way it opens, once per opening", () => {
     expect(workspace).toContain("if (!openRef.current) trackCompanionPanelOpen(via);");
-    for (const via of ["route", "seed", "launcher"]) expect(workspace).toContain(`show("${via}")`);
+    // H03 re-pin: the launcher's opening is the Arbor Line's ("launcher" stays in COMPANION_PANEL_VIA for history).
+    for (const via of ["route", "seed", "line"]) expect(workspace).toContain(`show("${via}")`);
+    expect(workspace).not.toContain('show("launcher")');
   });
 
   it("Now re-emits the funnel's offered step for each distinct AI step", () => {

@@ -425,7 +425,7 @@ export default function Shell() {
           <ChildContextHeader
             className="lg:hidden"
             identity={<AccountMenu placement="strip" />}
-            place={<span className="strip-place" data-testid="strip-place">{pillRowHomeName(activeTab === "safety" ? "safety" : activeTab, uiLang, t)}</span>}
+            place={<span className="strip-place" data-testid="strip-place">{pillRowHomeName(activeTab, uiLang, t)}</span>}
             actions={<div className="flex items-center gap-2">
               {/* IA-01: Safety life-ring — one tap from every screen. */}
               <SafetyRing />

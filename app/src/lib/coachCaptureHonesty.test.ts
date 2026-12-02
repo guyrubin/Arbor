@@ -109,7 +109,9 @@ describe("COACH-8 — Behaviors capture is an honest launcher (critic r2)", () =
     expect(code).toContain('data-testid="behaviors-log-hard" onClick={() => openCaptureSheet({ mode: "text" })}');
     // N-Hard V77: "A hard moment?" is the dock's (same handler, same guide gate); the page keeps one way to log.
     expect(code).not.toContain('data-testid="behaviors-hard-now"');
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain('data-testid="launcher-hard-moment" onClick={() => openHardMomentNow()}');
+    // H03 re-pin: the dock is the Arbor Line; its door keeps the testid and opens the ONE sheet.
+    expect(read("components/companion/CompanionWorkspace.tsx")).toContain("onHardMoment={() => openHardMomentNow()}");
+    expect(read("components/line/ArborLine.tsx")).toContain('data-testid="launcher-hard-moment" onClick={onHardMoment}');
     expect(code).not.toContain('id="behaviors-capture-text"');
     expect(code).not.toMatch(/onChange=\{\(e\) => \{ setBarText\(e\.target\.value\); openFromBar/);
     // NEGATIVE CONTROL (B-INF-13): the shipped r1 trap, put back into the real BehaviorsTab

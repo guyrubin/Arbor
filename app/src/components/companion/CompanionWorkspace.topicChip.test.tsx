@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * FEAT-01 — the Ask Arbor bar on every screen. The bar carries the active
- * family question as one quiet caption line, "On: <question>" (FEAT-05 owns the chip that opens
+ * FEAT-01 — the Ask Arbor bar on every screen. H03 re-pin: the bar is the Arbor Line, and the
+ * active family question rides in its Knows chip, "Knows: Noa · <question>" (the request carries
+ * it: /chat sends its topicId). Before H03 it was one quiet caption line, "On: <question>" (FEAT-05 owns the chip that opens
  * the question sheet; the bar consumes it and never adds a second door), and
  * the conversation header gathers its options in one menu whose items reach
  * controls that already exist.
@@ -29,6 +30,8 @@ vi.mock("react", async (original) => {
   };
 });
 vi.mock("../../lib/kpiEvents", () => ({ trackCompanionPanelOpen: vi.fn() }));
+// H03: the Line's search rows are out of scope here (the one result model has its own tests).
+vi.mock("../search/useSearchResults", () => ({ useSearchResults: () => ({ ordered: [], kindLabel: () => "" }) }));
 vi.mock("../../design/useComposition", () => ({ useComposition: () => state.composition }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
   activeTab: state.activeTab, chatInput: state.chatInput, activeFamilyTopic: state.topic,
@@ -65,8 +68,8 @@ const TOPIC = { id: "topic-a", title: "How could mornings feel easier?" };
 const renderWorkspace = (kidLocked = false) => renderToStaticMarkup(<CompanionWorkspace kidLocked={kidLocked}><main>Page content</main></CompanionWorkspace>);
 const renderMenu = (overrides: any = {}) => renderToStaticMarkup(<CompanionPanelMenu uiLang={state.lang} panelVisible wide={false} expanded={false} onSelect={vi.fn()} {...overrides} />);
 const node = (match: (n: Captured) => boolean) => state.nodes.find(match);
-const caption = () => node(n => n.props.className === "companion-launch-topic");
-const ask = () => node(n => n.type === "button" && n.props.className === "companion-launch-main")!.props;
+const knows = () => node(n => n.type === "button" && n.props["data-testid"] === "line-knows");
+const topicWords = () => node(n => n.props.className === "arbor-line-knows-topic");
 const trigger = () => node(n => n.type === "button" && n.props["data-testid"] === "companion-panel-menu")!.props;
 const menu = () => node(n => n.type === "div" && n.props.role === "menu")!.props;
 const wrap = () => node(n => n.type === "div" && n.props.className === "companion-panel-menu-wrap")!.props;
@@ -81,75 +84,43 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe("FEAT-01 — the Ask bar carries the active question as one quiet line", () => {
-  it.each(["en", "he"] as const)("renders the caption as a span inside Ask reading 'On: <question>', text only (%s)", lang => {
+describe("FEAT-01 → H03 — the Line's Knows chip carries the active question", () => {
+  it.each(["en", "he"] as const)("reads 'Knows: Noa · <question>', the words in their own bdi, text only (%s)", lang => {
     state.lang = lang; state.topic = TOPIC;
     const html = renderWorkspace();
-    const line = caption();
-    expect(line?.type).toBe("span");
-    expect(line!.props.id).toBe("companion-launch-topic");
-    expect(line!.props.onClick).toBeUndefined();
-    expect(ask()["aria-describedby"]).toBe("companion-launch-topic");
-    // F-TALK-1 re-pin: the bar's name is its visible label, "Ask Arbor - text, photo or voice".
-    expect(ask()["aria-label"]).toBe(translate(lang, "companion.launcher.label"));
-    // v10 (canvas V77): the bar shows the short "Ask Arbor"; the full label stays its name.
-    expect(node(n => n.props.className === "companion-launch-copy")!.props.children[0]).toBe(translate(lang, "companion.launcher.short"));
-    const words = node(n => n.props.className === "companion-launch-topic-text")!;
+    const chip = knows()!;
+    expect(chip.props["aria-label"]).toBe(translate(lang, "companion.line.knows-aria", { scope: `Noa · ${TOPIC.title}` }));
+    const words = topicWords()!;
     expect(words.type).toBe("bdi");
     expect(words.props.dir).toBe("auto");
     expect(words.props.children).toBe(TOPIC.title);
-    // The visible line is the translated "On: {title}" with the words in their
-    // own bdi: no glyph, no screen-reader-only prefix, never a count, dot or badge.
-    const template = translate(lang, "companion.launcher.topic");
-    expect(template).toContain("{title}");
-    expect(template.split("{title}")[0].trim().length).toBeGreaterThan(0);
-    expect(line!.props.children[0]).toBe(template.split("{title}")[0]);
-    const markup = html.match(/<span id="companion-launch-topic"[\s\S]*?<\/bdi><\/span>/)?.[0] ?? "";
-    expect(textOf(markup)).toBe(template.replace("{title}", TOPIC.title));
+    const markup = html.match(/<button[^>]*data-testid="line-knows"[\s\S]*?<\/button>/)?.[0] ?? "";
+    expect(textOf(markup)).toBe(`${translate(lang, "companion.line.knows", { scope: "" }).trim()} Noa · ${TOPIC.title}`);
     expect(markup).not.toMatch(/sr-only|class="msr/);
     expect(textOf(markup)).not.toMatch(/\d/);
-    expect(html).not.toContain("<small");
-    // v4 re-pin (blueprint decision 6): the hard-moment door is on the rail on
-    // EVERY parent screen, the overview included — beside the question line,
-    // never inside it (the caption above is text only).
+    // The hard-moment door is the Line's own, beside the chip, never inside it.
     expect(markup).not.toContain('data-testid="launcher-hard-moment"');
   });
 
-  it.each(["en", "he"] as const)("V77: desktop shows the full words, the phone the short ones; the name is the full label at both (%s)", (lang) => {
-    state.lang = lang;
-    state.composition = "desk";
+  it("names the child alone without a question or for a blank one; never in Kid Mode", () => {
     renderWorkspace();
-    expect(node(n => n.props.className === "companion-launch-copy")!.props.children[0]).toBe(translate(lang, "companion.launcher.label"));
-    expect(ask()["aria-label"]).toBe(translate(lang, "companion.launcher.label"));
-    expect(translate("en", "companion.launcher.label")).toBe("Ask Arbor: text, photo or voice");
-    // Negative control: the phone keeps the board's short "Ask Arbor".
-    state.nodes = [];
-    state.composition = "phone";
-    renderWorkspace();
-    expect(node(n => n.props.className === "companion-launch-copy")!.props.children[0]).toBe(translate(lang, "companion.launcher.short"));
-    expect(ask()["aria-label"]).toBe(translate(lang, "companion.launcher.label"));
-  });
-
-  it("is absent without a question, for a blank question, beside a draft and in Kid Mode", () => {
-    renderWorkspace();
-    expect(caption()).toBeUndefined();
-    expect(ask()["aria-describedby"]).toBeUndefined();
+    expect(knows()!.props["aria-label"]).toBe(translate("en", "companion.line.knows-aria", { scope: "Noa" }));
+    expect(topicWords()).toBeUndefined();
 
     state.topic = { id: "topic-b", title: "   " }; state.nodes = [];
     renderWorkspace();
-    expect(caption()).toBeUndefined();
+    expect(topicWords()).toBeUndefined();
 
+    // Beside a draft the question still rides: the request still carries it.
     state.topic = TOPIC; state.chatInput = "A question in progress"; state.nodes = [];
-    let html = renderWorkspace();
-    expect(html).toContain(translate("en", "companion.input.continue-your-draft"));
-    expect(caption()).toBeUndefined();
-    expect(html).not.toContain(TOPIC.title);
+    renderWorkspace();
+    expect(topicWords()!.props.children).toBe(TOPIC.title);
 
     state.chatInput = ""; state.nodes = [];
-    html = renderWorkspace(true);
-    expect(html).not.toContain('data-testid="companion-launcher"');
+    const html = renderWorkspace(true);
+    expect(html).not.toContain('data-testid="arbor-line"');
     expect(html).not.toContain(TOPIC.title);
-    expect(caption()).toBeUndefined();
+    expect(knows()).toBeUndefined();
   });
 
   it("consumes FEAT-05's chip and never duplicates it: one chip, in the conversation header only", () => {

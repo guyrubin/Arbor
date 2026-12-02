@@ -77,17 +77,18 @@ describe("CR-03 actual consumer wiring", () => {
       expect(source).toContain("createPortal");
     });
   }
-  it("MobileNav delegates Menu state to the shared Sheet rather than becoming a second dialog owner", () => {
+  // H07 re-pin: the phone's Menu sheet is gone (five tabs); its rows live in the scope chip's
+  // menu, which below lg is the shared Sheet — never a second dialog owner.
+  it("the scope chip's phone menu delegates to the shared Sheet rather than becoming a second dialog owner", () => {
     const nav = read("layout/MobileNav.tsx");
-    expect(nav).toContain('import { Sheet } from "../ui/Sheet";');
-    expect(nav).toContain("<Sheet");
-    expect(nav).toContain("open={moreOpen}");
-    expect(nav).toContain("onClose={() => setMoreOpen(false)}");
-    expect(nav).toContain("returnFocusRef={moreTriggerRef}");
-    // v10: the Menu sheet has a title and four rows; no header actions.
-    expect(nav).toContain('title={t("nav.popover.menu")}');
+    expect(nav).not.toContain("<Sheet");
     expect(nav).not.toContain("useDialog");
     expect(nav).not.toContain("createPortal");
+    const menu = read("layout/AccountMenu.tsx");
+    expect(menu).toContain('import { Sheet, useCompactSurface } from "../ui/Sheet";');
+    expect(menu).toContain('<Sheet open={open} onClose={close} title={t("nav.account.title")} returnFocusRef={triggerRef}>');
+    expect(menu).not.toContain("useDialog");
+    expect(menu).not.toContain("createPortal");
     expect(nav).not.toContain('role="dialog"');
   });
   it("rejects an import-only fix, wrong ref, always-open hidden form and missing immersive role", () => {
@@ -124,13 +125,13 @@ describe("new portals retain their original register and scrim styles", () => {
     });
   }
   it("Sheet keeps app scope on a nonvisual wrapper while it owns one dialog layer", () => {
-    const sheet = read("ui/Sheet.tsx"), nav = read("layout/MobileNav.tsx"), found = contract(sheet);
+    const sheet = read("ui/Sheet.tsx"), nav = read("layout/AccountMenu.tsx"), found = contract(sheet);
     expect(sheet).toContain('className="arbor-app" style={{ display: "contents" }}');
     expect(found.layers).toBe(1);
     expect(found.layerResetsAppScope).toBe(false);
     expect(sheet).toContain("returnFocusRef?: React.RefObject<HTMLElement | null>");
     expect(sheet).toContain("useDialog({ open, onClose, returnFocusRef })");
-    expect(nav).toContain("returnFocusRef={moreTriggerRef}");
+    expect(nav).toContain("returnFocusRef={triggerRef}");
   });
   it("rejects the pre-review scope-on-scrim regression", () => {
     // fixture moved off MilestonesTab (its overlay is retired, P5 critic r2 P1-4)

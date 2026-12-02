@@ -86,7 +86,10 @@ describe("B-TODAY-10 · gating and opener", () => {
     // the Today hub); B-ASKJB-31: it opens the ONE "Hard moment now" sheet.
     const RAIL = strip(read("components/companion/CompanionWorkspace.tsx"));
     expect(RAIL).toMatch(/availableHardMomentCards\(\{ now: at, ageMonths: ageMonthsFromProfile\(childProfile, at\), locale: uiLang === "he" \? "he" : "en" \}\)\.length > 0/);
-    expect(RAIL).toContain('{hardMomentDoor && <button type="button" className="companion-launch-save companion-launch-hard" data-testid="launcher-hard-moment" onClick={() => openHardMomentNow()}');
+    // H03 re-pin: the rail is the Arbor Line; the gate stays in CompanionWorkspace and the door
+    // (same testid, the ONE sheet) is the Line's quiet button.
+    expect(RAIL).toContain("onHardMoment={() => openHardMomentNow()}");
+    expect(strip(read("components/line/ArborLine.tsx"))).toContain('<button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment" onClick={onHardMoment}');
     expect(TODAY).not.toContain("openHardMomentNow");
   });
 
@@ -119,7 +122,8 @@ describe("NEXTLEVEL critic r1 · Today at 1280 is two tracks, not a stretched ph
     // v10.1 (N-Now): the lead column sits in the stage (stop 1); the day's context follows as numbered stops.
     expect(TODAY.indexOf('<div className="now-main-column">')).toBeLessThan(TODAY.indexOf('<RouteSection id="now-week"'));
     expect(TODAY).not.toContain('<section className="now-capture"');
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain('className="companion-capture-options"');
+    // H03 re-pin: the capture choices moved from the dock's menu to the Arbor Line's quick rows.
+    expect(read("components/line/ArborLine.tsx")).toContain('data-line-quick={row.id}');
     expect(read("components/companion/nowView.css")).toMatch(/\.now-plan \{[^}]*grid-template-columns: minmax\(0, 1\.25fr\) minmax\(0, 1fr\)/);
     expect(read("components/companion/now10/nowV10.css")).toMatch(/\.ds \.g12 > \.nw-ahead \{ grid-column: span 8; \}/);
     expect(TODAY).not.toContain("<QuickCaptureBar");

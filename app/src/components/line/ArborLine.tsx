@@ -3,7 +3,7 @@ import { useArbor } from "../../context/ArborContext";
 import { translate } from "../../lib/i18n";
 import { track } from "../../lib/analytics";
 import { getAiLanguage } from "../../lib/api";
-import { lineScopeFor } from "../../lib/lineScope";
+import { knowsScope, lineScopeFor } from "../../lib/lineScope";
 import { clearLineCrisis, useLineCrisis } from "../../lib/lineCrisis";
 import { useSearchResults, type SearchRow } from "../search/useSearchResults";
 import { CRUMB_SPOKEN_SEPARATOR, glyphMirror, searchSections } from "../search/searchSections";
@@ -64,9 +64,11 @@ export default function ArborLine({
   /** Open "What Arbor uses" (the coach's data contract, in its one home). */
   onKnows: () => void;
 }) {
-  const { activeTab, childProfile, chatInput, setChatInput, openCaptureSheet, setActiveTab } = useArbor();
+  const { activeTab, childProfile, chatInput, setChatInput, openCaptureSheet, setActiveTab, activeFamilyTopic } = useArbor();
   const t = (key: string, vars?: Record<string, string | number>) => translate(uiLang, key, vars);
-  const scope = lineScopeFor({ tab: activeTab, childName: childProfile.name });
+  // FEAT-01 folded into the Knows chip: the active question rides with the child, because /chat
+  // carries it (its topicId); words in their own bdi so a Latin title keeps its order in Hebrew.
+  const scope = lineScopeFor({ tab: activeTab, childName: childProfile.name, topicTitle: activeFamilyTopic?.title });
   const knows = scope.knows || childProfile.name || "";
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -77,7 +79,8 @@ export default function ArborLine({
 
   const term = chatInput;
   const typing = term.trim().length > 0;
-  const { ordered, kindLabel } = useSearchResults(term, { enabled: open && typing, catalogLimit: 8, recordLimit: 8 });
+  // The draft is searched only while the results are open: a closed Line never walks the records.
+  const { ordered, kindLabel } = useSearchResults(open ? term : "", { enabled: open && typing, catalogLimit: 12, recordLimit: 12 });
   const sections = typing ? searchSections(ordered) : [];
   const results: SearchRow[] = sections.flatMap((s) => s.rows);
   const quick: QuickRow[] = [
@@ -234,8 +237,8 @@ export default function ArborLine({
         />
         {knows && (
           <button type="button" className="arbor-line-knows" data-testid="line-knows" onClick={onKnows}
-            aria-label={t("companion.line.knows-aria", { scope: knows })}>
-            <span className="arbor-line-knows-pill">{t("companion.line.knows", { scope: "" }).trim()} <bdi dir="auto">{knows}</bdi></span>
+            aria-label={t("companion.line.knows-aria", { scope: knowsScope({ knows, topic: scope.topic }) })}>
+            <span className="arbor-line-knows-pill">{t("companion.line.knows", { scope: "" }).trim()} <bdi dir="auto">{knows}</bdi>{scope.topic && <> · <bdi dir="auto" className="arbor-line-knows-topic">{scope.topic}</bdi></>}</span>
           </button>
         )}
         {hardMomentDoor && (

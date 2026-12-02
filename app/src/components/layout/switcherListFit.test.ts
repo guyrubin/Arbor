@@ -21,25 +21,32 @@ const sidebar = read("Sidebar.tsx");
 /** Tailwind spacing step → px (the 4 px scale). */
 const tw = (cls: string, src: string) => Number(new RegExp(`\\b${cls}-(\\d+)\\b`).exec(src)![1]) * 4;
 
-describe("B-SHELL-35 — the avatar menu fits: a Sheet below lg, a chip-wide popover at lg", () => {
+describe("B-SHELL-35 → H07 — the scope chip's menu fits: a Sheet below lg, a start-anchored popover at lg", () => {
   it("below lg the menu is the shared Sheet (useCompactSurface), never the absolute popover", () => {
     expect(menu).toContain("const compact = useCompactSurface();");
     expect(menu).toMatch(/!kidLocked && asSheet && \(\s*<Sheet open=\{open\}/);
     expect(menu).toMatch(/!kidLocked && !asSheet && open && \(\s*<div id=\{menuId\} role="group"[^>]*style=\{SWITCHER_LIST_STYLE\}/);
   });
 
-  it("the popover hangs from the chip's start edge and spans it (logical insets)", () => {
+  // H07 re-pin: the chip is the band's scope chip at the inline START, so the popover hangs from
+  // its start edge and grows toward the inline end, inside the band; it reads a long name in full
+  // (max-content) and never passes the 16 px gutters (max width).
+  it("the popover hangs from the chip's start edge and grows inward (logical insets)", () => {
     expect(SWITCHER_LIST_STYLE.insetInlineStart).toBe(0);
-    expect(SWITCHER_LIST_STYLE.insetInlineEnd).toBe(0);
+    expect(SWITCHER_LIST_STYLE).not.toHaveProperty("insetInlineEnd");
     expect(SWITCHER_LIST_STYLE).not.toHaveProperty("left");
     expect(SWITCHER_LIST_STYLE).not.toHaveProperty("right");
+    expect(SWITCHER_LIST_STYLE.width).toBe("max-content");
+    expect(SWITCHER_LIST_STYLE.maxWidth).toBe("min(360px, calc(100vw - 32px))");
   });
 
-  it("the narrowest sidebar chip is still wider than the popover's minimum", () => {
-    const narrowest = Number(/lg:grid-cols-\[(\d+)px_/.exec(shell)![1]);
-    const pad = tw("px", /className="hidden lg:flex[^"]*"/.exec(sidebar)![0]);
-    expect([narrowest, pad]).toEqual([248, 16]);
-    expect(narrowest - 2 * pad).toBeGreaterThanOrEqual(SWITCHER_LIST_MIN_WIDTH_PX);
+  it("the chip sits first in the band, so the popover's minimum always fits the content column", () => {
+    const topbar = read("Topbar.tsx");
+    expect(topbar.indexOf('<AccountMenu placement="topbar" />')).toBeLessThan(topbar.indexOf("<OfflineChip"));
+    const rail = Number(/lg:grid-cols-\[(\d+)px_/.exec(shell)![1]);
+    // The narrowest lg viewport (1024) less the rail still holds the minimum list with its gutters.
+    expect(1024 - rail - 32).toBeGreaterThanOrEqual(SWITCHER_LIST_MIN_WIDTH_PX);
+    expect(sidebar).not.toContain("<AccountMenu");
   });
 
   it("NEGATIVE CONTROL: an end-edge anchor would be caught", () => {

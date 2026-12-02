@@ -1,6 +1,8 @@
 /**
- * B-SHELL-35 — the desktop top bar holds only the Safety ring, the offline chip and the search
- * field, on every route, in English and Hebrew. The home's title and its breadcrumb left (the
+ * H07 / H13 / H03 re-pin (Arbor 2.0, A-System §2) — the desktop top bar holds the scope chip at
+ * the inline start, then the offline chip and the Kids Studio button at the inline end, on every
+ * route, in English and Hebrew. Safety moved to the foot of the rail (sidebarHomes.test pins it);
+ * search folded into the Arbor Line (H03). Before H07 (B-SHELL-35): Safety · offline · search. The home's title and its breadcrumb left (the
  * page's own H1 says where you are; the sidebar lights the place), the child chip lives once in
  * the sidebar (B-SHELL-38) and Kid Mode opens only from Together's hand-over.
  *
@@ -26,6 +28,8 @@ vi.mock("../../context/LanguageContext", async () => {
 });
 vi.mock("../search/TopbarSearch", () => ({ default: () => React.createElement("i", { "data-band": "search" }) }));
 vi.mock("./SafetyRing", () => ({ default: () => React.createElement("i", { "data-band": "safety" }) }));
+// H07: the scope chip (AccountMenu) opens the band at its inline start.
+vi.mock("./AccountMenu", () => ({ default: () => React.createElement("i", { "data-band": "scope" }) }));
 vi.mock("../ui/OfflineChip", () => ({ default: () => React.createElement("i", { "data-band": "offline" }) }));
 // H13: the Kids Studio button is the band's last control (top right; mirrored in Hebrew).
 vi.mock("./KidsStudioButton", () => ({ default: () => React.createElement("i", { "data-band": "kids" }) }));
@@ -38,11 +42,11 @@ function band(tab: ActiveTab, lang: "en" | "he"): string {
 }
 const text = (html: string) => html.replace(/<[^>]+>/g, "").trim();
 
-describe("B-SHELL-35 · the top bar: Safety · offline · search, nothing else", () => {
-  it.each(["en", "he"] as const)("all routes in %s: the three controls in order, no title, no crumb, no child, no Kid Mode", (lang) => {
+describe("H07 · the top bar: scope chip · offline · Kids Studio, nothing else", () => {
+  it.each(["en", "he"] as const)("all routes in %s: the controls in order, no title, no crumb, no search, no Safety", (lang) => {
     for (const tab of ROUTE_IDS) {
       const html = band(tab, lang);
-      expect([...html.matchAll(/data-band="([a-z]+)"/g)].map((m) => m[1]), tab).toEqual(["safety", "offline", "search", "kids"]);
+      expect([...html.matchAll(/data-band="([a-z]+)"/g)].map((m) => m[1]), tab).toEqual(["scope", "offline", "kids"]);
       expect(text(html), tab).toBe("");
       expect(html, tab).not.toMatch(/topbar-home-title|topbar-crumb|<button|<h1|Sam/);
       for (const home of [...COMPANION_PLACES, ...COMPANION_DOORS]) expect(html).not.toContain(lang === "he" ? home.he : home.en);
@@ -58,14 +62,14 @@ describe("B-SHELL-35 · the top bar: Safety · offline · search, nothing else",
     }
   });
 
-  it("the source: the band is a 64 px glass header with the data-chrome stamp; Safety first and fixed", () => {
+  it("the source: the band is a 64 px glass header with the data-chrome stamp; the scope chip first", () => {
     const src = readFileSync(new URL("./Topbar.tsx", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
     expect(src).toContain('data-chrome="topbar"');
     expect(src).toContain('height: "64px"');
-    expect(src).not.toMatch(/KidModeButton\b|AccountMenu|homeForTab|shellCrumbFor|useShellSlots/);
-    expect(src.indexOf("<TopbarSearch")).toBeLessThan(src.indexOf("<KidsStudioButton"));
-    expect(src.indexOf("<SafetyRing")).toBeLessThan(src.indexOf("<OfflineChip"));
-    expect(src.indexOf("<OfflineChip")).toBeLessThan(src.indexOf("<TopbarSearch"));
-    expect(src.slice(src.indexOf("<SafetyRing") - 80, src.indexOf("<SafetyRing"))).toMatch(/flex-shrink-0/);
+    expect(src).not.toMatch(/KidModeButton\b|homeForTab|shellCrumbFor|useShellSlots|<TopbarSearch|<SafetyRing/);
+    expect(src.match(/<AccountMenu\b/g)).toHaveLength(1);
+    expect(src.indexOf('<AccountMenu placement="topbar" />')).toBeLessThan(src.indexOf("<OfflineChip"));
+    expect(src.indexOf("<OfflineChip")).toBeLessThan(src.indexOf("<KidsStudioButton"));
+    expect(src.slice(src.indexOf("<KidsStudioButton") - 80, src.indexOf("<KidsStudioButton"))).toMatch(/flex-shrink-0/);
   });
 });

@@ -236,7 +236,9 @@ describe("CONT-2/CODEX-5 — surfaces consume gated selectors and existing seams
     expect(code).not.toMatch(/handleAddLog|upsert|firestore|setDoc/i);
     const overview = stripComments(todayLiveSource());
     expect(overview).not.toContain("openHardMomentNow()");
-    expect(stripComments(read("components/companion/CompanionWorkspace.tsx"))).toContain('data-testid="launcher-hard-moment" onClick={() => openHardMomentNow()}');
+    // H03 re-pin: the rail is the Arbor Line; the same testid and the ONE sheet.
+    expect(stripComments(read("components/companion/CompanionWorkspace.tsx"))).toContain("onHardMoment={() => openHardMomentNow()}");
+    expect(stripComments(read("components/line/ArborLine.tsx"))).toContain('data-testid="launcher-hard-moment" onClick={onHardMoment}');
     expect(overview).not.toContain("HardMomentTodayOffer");
     expect(stripComments(read("components/overview/CompanionOfferSlot.tsx"))).toMatch(/if \(offer\.kind === "grounded-step" && surface === "today"\) return null;/);
   });

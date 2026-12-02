@@ -58,6 +58,12 @@ async function mountedCloseProof() {
     if (name === "../../lib/childAge") return { ageMonthsFromProfile: () => 48 };
     if (name === "./nowViewCopy") return { NOW_COPY: { en: { talk: "Ask", captureShort: "Keep" } } };
     if (name === "./familyTopicEvents") return { openFamilyTopicSheet() {} };
+    // H03: the Arbor Line is the launcher. Its field is the focus-return target; an empty
+    // Enter (onOpen) opens the conversation, as the dock's Ask did.
+    if (name === "../line/ArborLine") return { __esModule: true, default: props => {
+      callbacks.launch = props.onOpen;
+      return React.createElement("div", { ref: props.rootRef }, React.createElement("input", { ref: props.inputRef, className: "arbor-line-input" }));
+    } };
     if (name === "./CompanionPanelMenu") return { __esModule: true, default: props => { callbacks.menu = props.onSelect; return null; } };
     if (name === "../ui/Icon") return { __esModule: true, default: () => null };
     if (name === "../ui/ArborMark") return { ArborMark: () => null };
@@ -80,7 +86,7 @@ async function mountedCloseProof() {
       return React.createElement(Context.Provider, { value }, React.createElement(component.exports.default, { kidLocked: state.kidLocked }, React.createElement("main", null, "Page")));
     }
     flushSync(() => root.render(React.createElement(Driver)));
-    const launcher = () => Array.from(container.getElementsByTagName("button")).find((el: any) => el.getAttribute("class") === "companion-launch-main");
+    const launcher = () => Array.from(container.getElementsByTagName("input")).find((el: any) => el.getAttribute("class") === "arbor-line-input");
     return {
       update: patch => flushSync(() => update(patch)),
       close: () => flushSync(() => callbacks.close()), launch: () => flushSync(() => callbacks.launch()),

@@ -24,16 +24,24 @@ export type LineScope = {
   vars: Record<string, string>;
   /** The scope the Knows chip names: the child the request carries. */
   knows: string;
+  /** The active family question the request also carries ("" without one). */
+  topic: string;
 };
 
 const firstName = (name: string | undefined): string => (name ?? "").trim().split(/\s+/)[0] ?? "";
 
-export function lineScopeFor({ tab, childName, conversationShown = false }: { tab: ActiveTab; childName?: string; conversationShown?: boolean }): LineScope {
+export function lineScopeFor({ tab, childName, topicTitle, conversationShown = false }: { tab: ActiveTab; childName?: string; topicTitle?: string | null; conversationShown?: boolean }): LineScope {
   const name = firstName(childName);
   const knows = name;
-  if (conversationShown && name) return { placeholderKey: "companion.line.placeholder.followup", vars: { name }, knows };
+  const topic = name ? (topicTitle ?? "").trim() : "";
+  if (conversationShown && name) return { placeholderKey: "companion.line.placeholder.followup", vars: { name }, knows, topic };
   const place = placeForTab(tab).id;
-  if (place === "learn") return { placeholderKey: "companion.line.placeholder.you", vars: {}, knows };
-  if ((place === "child" || place === "together") && name) return { placeholderKey: "companion.line.placeholder.child", vars: { name }, knows };
-  return { placeholderKey: "companion.line.placeholder.now", vars: {}, knows };
+  if (place === "learn") return { placeholderKey: "companion.line.placeholder.you", vars: {}, knows, topic };
+  if ((place === "child" || place === "together") && name) return { placeholderKey: "companion.line.placeholder.child", vars: { name }, knows, topic };
+  return { placeholderKey: "companion.line.placeholder.now", vars: {}, knows, topic };
+}
+
+/** The Knows chip's scope words: "Dylan", or "Dylan · <question>" while a question is active. */
+export function knowsScope(scope: { knows: string; topic: string }): string {
+  return scope.topic ? `${scope.knows} · ${scope.topic}` : scope.knows;
 }
