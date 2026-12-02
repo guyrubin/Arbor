@@ -1,6 +1,7 @@
 import React from "react";
 import type { Composition } from "../../design/useComposition";
 import { Fig, MoreLink, PencilChip, Tile, Token } from "../../design/primitives";
+import { PhoneAlertsStatus } from "../phone/PhoneAlertsStatus";
 import { Icon } from "../ui/Icon";
 import { stateOf, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { standing } from "../../lib/familyPlan/week";
@@ -177,7 +178,8 @@ export function RequestsTile({ plan, lang, c, onOpen, figures = false, children 
           ))}
         </ol>
       )}
-      <p className="small">{c.inAppOnly}</p>
+      {/* H29: the honest phone-alert line (Settings › On your phone holds the switch). */}
+      <PhoneAlertsStatus lang={lang} />
       {children}
     </Tile>
   );

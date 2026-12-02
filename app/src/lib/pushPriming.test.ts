@@ -83,9 +83,12 @@ describe("ENG-23 — the card never promises what it cannot deliver", () => {
     const copy = pushPrimingCopy(inputs({ capable: false }));
     const body = en[copy.bodyKey];
     expect(body).toBeTruthy();
-    expect(body).toMatch(/does not send/i);
+    // H29: Arbor now sends family-plan alerts (one switch, in Settings), so the
+    // card says it sends no daily nudge and points to where the switch lives.
+    expect(body).toMatch(/sends no daily nudge/i);
+    expect(body).toMatch(/wait here/i);
     expect(copy.noteKey).toBeTruthy();
-    expect(en[copy.noteKey]).toBeTruthy();
+    expect(en[copy.noteKey]).toMatch(/Settings › On your phone/);
   });
 
   it("every key the card can ask for exists in EN and HE", () => {
@@ -137,9 +140,10 @@ describe("ENG-23 → B-GROWTH-03 — #/smart-reminders mounts the primed card, n
     expect(src).toContain("const push = usePushPriming();");
     const growth = ["ChildPortrait.tsx", "PortraitWatchRow.tsx", "PortraitKeepsakes.tsx", ...MILESTONES_PARTS].map((f) => read(`../components/companion/${f}`)).join("\n");
     expect(growth).not.toMatch(/<PushPrimingCard|import[^;]*(PushPrimingCard|usePushPriming|readPushPermission)/);
+    // H29: the card never holds a second phone switch: its hook is never capable.
     const hook = read("../hooks/usePushPriming.ts");
-    expect(hook).toContain('import("../lib/push.js")');
-    expect(hook).toContain("pushCapable()");
+    expect(hook).toContain("capable: false");
+    expect(hook).not.toMatch(/registerPush|requestPermission/);
   });
 
   it("the unprimed toggle is gone and PushPrimingCard is mounted with real props", () => {

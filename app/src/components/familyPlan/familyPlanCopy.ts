@@ -5,7 +5,8 @@
  * yet"; a message to another adult is a request, to yourself a reminder;
  * Arbor's reading of a message is "Arbor draft · you decide" until kept.
  * Counts are figures with units, never a verdict, and nothing describes the
- * child. Reminders are in the app only in v1 (no phone alert).
+ * child. Reminders show in the app; H29 also sends asks and reminders to the
+ * phone (lib/phoneAlerts, the line in components/phone/PhoneAlertsStatus).
  */
 type Fn<A extends unknown[] = []> = (...a: A) => string;
 
@@ -65,7 +66,6 @@ export interface FamilyPlanCopy {
   alineReminder: Fn<[string, string]>;
   askedNoAnswer: string;
   whatChanged: string;
-  inAppOnly: string;
   noReminders: string;
   forYou: string;
   forAdult: Fn<[string]>;
@@ -385,7 +385,6 @@ const en: FamilyPlanCopy = {
   alineReminder: (title, forWho) => `reminder for ${title}, ${forWho}`,
   askedNoAnswer: "Asked, no answer yet.",
   whatChanged: "What changed",
-  inAppOnly: "Reminders show here in Arbor. No phone alert is sent.",
   noReminders: "No reminders queued.",
   forYou: "for you",
   forAdult: (who) => `for ${who}`,
@@ -722,7 +721,6 @@ const he: FamilyPlanCopy = {
   alineReminder: (title, forWho) => `תזכורת ל${title}, ${forWho}`,
   askedNoAnswer: "נשלחה בקשה, עוד אין תשובה.",
   whatChanged: "מה השתנה",
-  inAppOnly: "התזכורות מופיעות כאן ב-Arbor. לא נשלחת התראה לטלפון.",
   noReminders: "אין תזכורות ממתינות.",
   forYou: "בשבילך",
   forAdult: (who) => `בשביל ${who}`,
