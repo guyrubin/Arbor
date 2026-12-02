@@ -6,7 +6,8 @@ import { api, ApiError, EscalationRequiredError } from "../../../../lib/api";
 import { fmtDayV10 } from "../../../../lib/formatDate";
 import { clipConsentState, voiceConsentState, VOICE_CONSENT_PURPOSE, type VoiceConsentState } from "../../../practice/speechConsentGate";
 import { tryNextKey, turnNotes, type Turn as ClipTurn, type TurnNotes } from "../../../../lib/care/turnAnalysis";
-import { barTurns, isClipCoachResponse, newChildWords, parentRunOf, type ClipLine, type ClipCoachResponse } from "../../../../lib/care/clipCoachNotes";
+import { barTurns, isClipCoachResponse, lineWords, newChildWords, parentRunOf, type ClipLine, type ClipCoachResponse } from "../../../../lib/care/clipCoachNotes";
+import type { LangObservation } from "../../../../growth/vocabAgg";
 import { RecordingLine } from "../../../ui/RecordingIndicator";
 import { UrgentSupport } from "../../../safety/UrgentSupport";
 import AiDisclosureLine from "../../../companion/AiDisclosureLine";
@@ -80,6 +81,22 @@ async function decode(blob: Blob): Promise<{ data: Float32Array; rate: number } 
 
 const MAX_SEC = 120;
 
+/** polish 2 Dec (CAP-Speech): a "What you did" line leads with its count, in bold. */
+export function countLine(text: string): React.ReactNode {
+  const m = /\d+/.exec(text);
+  if (!m) return text;
+  return [text.slice(0, m.index), <b key="n" className="c2-num">{m[0]}</b>, text.slice(m.index + m[0].length)];
+}
+
+/** The child's words in a transcript, once each, in the order heard (the chips; at most 8). */
+export function heardWords(lines: readonly ClipLine[], max = 8): string[] {
+  const out: string[] = [];
+  for (const l of lines) if (l.who === "child") for (const w of lineWords(l.text)) if (!out.includes(w)) out.push(w);
+  return out.slice(0, max);
+}
+/** A kept word's Words-shelf row id: one per clip and word, so keeping twice writes once. */
+export const keptWordId = (clipId: string, word: string) => `clipword-${clipId}-${word}`;
+
 export function TurnBar({ turns, label }: { turns: readonly ClipTurn[]; label: string }) {
   const end = Math.max(1, ...turns.map((t) => t.endSec));
   const W = 340;
@@ -131,6 +148,8 @@ export default function ClipCoach() {
   const c = careR2Copy(uiLang).clip;
   const name = (childProfile.name || "").split(" ")[0];
   const clips = useChildCollection<TalkClipDoc>(childProfile.id, "talkClips");
+  // CAP-Speech: "Kept words go to the Words shelf" — the parent's own word list (langObs).
+  const shelf = useChildCollection<LangObservation>(childProfile.id, "langObs");
   const [consent, setConsent] = useState<VoiceConsentState>("unknown");
   const [consentTick, setConsentTick] = useState(false);
   const [consentBusy, setConsentBusy] = useState(false);
@@ -318,6 +337,14 @@ export default function ClipCoach() {
   const tryLine = !last ? "" : last.source === "arbor" && last.coachingLine
     ? last.coachingLine
     : c.tryLines[(last.tryKey in c.tryLines ? last.tryKey : "keep") as keyof typeof c.tryLines];
+  const words = careR2Copy(uiLang).words;
+  const shelfLang = (childProfile as { languages?: string[] }).languages?.[0] || (lang === "he" ? "Hebrew" : "English");
+  const keptIds = new Set(shelf.items.map((o) => o.id));
+  const toggleWord = (clipId: string, word: string) => {
+    const id = keptWordId(clipId, word);
+    if (keptIds.has(id)) void shelf.remove(id);
+    else void shelf.upsert({ id, timestamp: new Date().toISOString(), language: shelfLang, phrase: word.slice(0, 120) });
+  };
   const speaker = (who: ClipLine["who"]) => (who === "parent" ? c.you : who === "child" ? c.child(name) : c.other);
 
   return (
@@ -359,30 +386,49 @@ export default function ClipCoach() {
             <span><i style={{ background: "var(--arbor-green-ink)" }} />{c.child(name)}</span>
             <span><i style={{ background: "var(--arbor-rule-strong)" }} />{c.waited}</span>
           </div>
-          <h4 className="c2-hd c2-clip-hd did"><i aria-hidden="true" />{c.did}</h4>
-          <ul className="flex flex-col gap-1 c2-body" style={{ margin: 0, paddingInlineStart: 18 }}>
-            <li>{c.waits(last.waits)}</li>
-            {last.source === "arbor" && <li>{c.added(last.addedWords ?? 0)}</li>}
-            {last.source === "arbor" && (last.questionRun ?? 0) >= 2 && <li>{c.questions(last.questionRun ?? 0)}</li>}
-            <li>{c.turnsLine(counts.you, counts.child)}</li>
-            {last.source !== "arbor" && last.parentRun >= 3 && <li>{c.run(last.parentRun)}</li>}
-          </ul>
+          {/* CAP-Speech (polish 2 Dec): "What you did" is a card; each line leads with its count in bold. */}
+          <div className="c2-clip-card" data-testid="care-clip-did">
+            <h4 className="c2-hd c2-clip-hd did"><i aria-hidden="true" />{c.did}</h4>
+            <ul className="c2-did">
+              <li>{countLine(c.waits(last.waits))}</li>
+              {last.source === "arbor" && <li>{countLine(c.added(last.addedWords ?? 0))}</li>}
+              {last.source === "arbor" && (last.questionRun ?? 0) >= 2 && <li>{countLine(c.questions(last.questionRun ?? 0))}</li>}
+              <li>{countLine(c.turnsLine(counts.you, counts.child))}</li>
+              {last.source !== "arbor" && last.parentRun >= 3 && <li>{countLine(c.run(last.parentRun))}</li>}
+            </ul>
+          </div>
           {/* CAP-Speech: "Try next time" sits in the lavender panel, plain body text. */}
           <div className="c2-clip-try">
             <h4 className="c2-hd c2-clip-hd try"><i aria-hidden="true" />{c.tryHead}</h4>
             <p className="c2-body" dir="auto" data-testid="care-clip-try">{tryLine}</p>
           </div>
           {last.source === "arbor" && last.transcript?.length ? (
-            <>
+            <div className="c2-clip-card" data-testid="care-clip-heard">
               <h4 className="c2-hd c2-clip-hd heard"><i aria-hidden="true" />{c.heardHead}</h4>
-              <ol className="c2-heard" data-testid="care-clip-transcript">
-                {last.transcript.map((l, i) => (
-                  <li key={i} className={`c2-heard-line ${l.who}`}><b>{speaker(l.who)}</b><span dir="auto">{l.text}</span></li>
-                ))}
-              </ol>
+              {/* CAP-Speech: the child's words as chips; the parent decides what is theirs, and a kept word goes to the Words shelf. */}
+              <div className="c2-wchips" role="group" aria-label={c.heardHead}>
+                {heardWords(last.transcript).map((w) => {
+                  const kept = keptIds.has(keptWordId(last.id, w));
+                  return (
+                    <span key={w} className={`c2-wd${kept ? " kept" : ""}`} data-testid="care-clip-word">
+                      <span dir="auto">{w}</span>
+                      <button type="button" aria-pressed={kept} aria-label={kept ? words.unkeepLabel(w) : words.keepLabel(w, name)} onClick={() => toggleWord(last.id, w)} data-testid="care-clip-word-keep"><span className="p">{kept ? words.kept : words.mine(name)}</span></button>
+                    </span>
+                  );
+                })}
+              </div>
+              <p className="c2-small">{words.note(name)}</p>
+              <details className="c2-said">
+                <summary>{words.whoSaid}</summary>
+                <ol className="c2-heard" data-testid="care-clip-transcript">
+                  {last.transcript.map((l, i) => (
+                    <li key={i} className={`c2-heard-line ${l.who}`}><b>{speaker(l.who)}</b><span dir="auto">{l.text}</span></li>
+                  ))}
+                </ol>
+              </details>
               <p className="c2-small">{c.childWords(name, last.childWords ?? 0, last.newWords ?? 0)}</p>
               {draft && <p className="c2-small">{c.heardNote}</p>}
-            </>
+            </div>
           ) : null}
           {draft ? (
             <div className="c2-row">
