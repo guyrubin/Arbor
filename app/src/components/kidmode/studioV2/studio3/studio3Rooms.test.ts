@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, studioActivity } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3Spots } from "./studio3Rooms";
@@ -44,7 +44,8 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
       expect(s.x, `${room}/${s.key}`).toBeGreaterThanOrEqual(0); expect(s.x).toBeLessThanOrEqual(100);
       expect(s.y).toBeGreaterThan(0); expect(s.y).toBeLessThanOrEqual(100);
       expect(s.h).toBeGreaterThanOrEqual(8);
-      if (!s.toy) expect(s.w ?? 0).toBeGreaterThanOrEqual(5);
+      if (!s.toy && !s.sprite) expect(s.w ?? 0).toBeGreaterThanOrEqual(5);
+      expect(s.toy && s.sprite, `${room}/${s.key} is a still toy or a looping one, not both`).toBeFalsy();
     }
   });
   it("an activity the catalogue would not offer is left out of the picture (not shown locked)", () => {
@@ -66,12 +67,19 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
   it("plates, portals, valley, toys, rover and parts are on disk", () => {
     const paths = [
       ...Object.values(STUDIO3_ROOM_PLATES).flatMap((p) => [p.src800, p.srcLarge]),
-      ...Object.values(STUDIO3_PORTALS).map((p) => p.src), ...Object.values(STUDIO3_VALLEY), ...Object.values(STUDIO3_TOYS),
+      ...Object.values(STUDIO3_PORTALS).map((p) => p.src), ...Object.values(STUDIO3_VALLEY), ...Object.values(STUDIO3_TOYS), ...Object.values(STUDIO3_SPRITES).map((s) => s.src),
       STUDIO3_GARAGE.plate.src800, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src, STUDIO3_GARAGE.course.src1000, STUDIO3_GARAGE.rover,
       ...Object.values(STUDIO3_GARAGE.wheels), ...Object.values(STUDIO3_GARAGE.addons),
       ...STUDIO3_ROOM_ORDER.flatMap((r) => { const h = studio3Host(r); return [h.src, h.src480, h.cheer]; }),
     ];
     for (const p of paths) expect(onDisk(p), p).toBe(true);
+  });
+  it("every toy (still or looping) has a spoken name in both languages", () => {
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "toy" && (s.toy || s.sprite) && s.key !== "ball") {
+      expect(en.spotNames[s.key], s.key).toBeTruthy();
+      expect(he.spotNames[s.key], s.key).toMatch(HEBREW);
+    }
   });
   it("hosts are the crew (never Bebe or GobGob)", () => {
     for (const r of STUDIO3_ROOM_ORDER) expect(["chock", "pep", "aya"]).toContain(studio3Host(r).crew);
@@ -80,6 +88,13 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
     const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-3-art.json"), "utf8"));
     const listed = new Set(record.files.map((f: { path: string }) => f.path));
     for (const p of [...Object.values(STUDIO3_TOYS), STUDIO3_GARAGE.rover, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src]) expect(listed.has(p), p).toBe(true);
+    // rooms v2: every new plate and looping toy is recorded with its generation job
+    const v2 = [...(["story", "sound", "trail", "cozy"] as const).flatMap((r) => [STUDIO3_ROOM_PLATES[r].src800, STUDIO3_ROOM_PLATES[r].srcLarge]), ...Object.values(STUDIO3_SPRITES).map((s) => s.src)];
+    for (const p of v2) {
+      const f = record.files.find((x: { path: string }) => x.path === p);
+      expect(f, p).toBeTruthy();
+      expect(f.source?.job, p).toMatch(/^[0-9a-f-]{36}$/);
+    }
   });
 });
 
