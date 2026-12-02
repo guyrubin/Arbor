@@ -1,0 +1,133 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   H17 · H37 — My child › an area (board CAP-Areas). Tokens only (ds.css canvas
+   names), logical properties only (mirrors in RTL), 44 px floors on every
+   control, motion only through the app's reduced-motion switch. The area's
+   tint names the area (lib/domains/visuals), never how much it holds.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ds.ar { --ar-ink: var(--sapphire-deep); --ar-soft: var(--tint); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding-block-end: 32px; }
+.ds [data-tint="sky"], .ds.ar[data-tint="sky"] { --ar-ink: var(--arbor-sky-ink); --ar-soft: var(--arbor-sky-soft); }
+.ds [data-tint="green"], .ds.ar[data-tint="green"] { --ar-ink: var(--arbor-green-ink); --ar-soft: var(--arbor-green-soft); }
+.ds [data-tint="yellow"], .ds.ar[data-tint="yellow"] { --ar-ink: var(--arbor-yellow-ink); --ar-soft: var(--arbor-yellow-soft); }
+.ds [data-tint="lav"], .ds.ar[data-tint="lav"] { --ar-ink: var(--arbor-lav-ink); --ar-soft: var(--arbor-lav-soft); }
+.ds [data-tint="pink"], .ds.ar[data-tint="pink"] { --ar-ink: var(--arbor-pink-ink); --ar-soft: var(--arbor-pink-soft); }
+.ds [data-tint="peach"], .ds.ar[data-tint="peach"] { --ar-ink: var(--arbor-peach-ink); --ar-soft: var(--arbor-peach-soft); }
+.ds [data-tint="deep"], .ds.ar[data-tint="deep"] { --ar-ink: var(--ink); --ar-soft: var(--well); }
+.ds [data-tint="sapphire"], .ds.ar[data-tint="sapphire"] { --ar-ink: var(--sapphire-deep); --ar-soft: var(--tint); }
+
+/* The areas: one row of eight (phone scrolls sideways; desk sits in a column). */
+.ds .ar-top { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ds .ar-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-block-size: 44px; padding: 0 4px; border: 0; background: none; color: var(--sapphire-deep); font-weight: 600 !important; font-size: 14px; }
+.ds .ar-areas { list-style: none; margin: 0; padding: 2px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; }
+.ds .ar-area-btn { display: flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 6px 12px 6px 6px; padding-inline: 6px 12px; border: 0; border-radius: 16px; background: transparent; color: var(--ink); white-space: nowrap; text-align: start; }
+.ds .ar-area-btn[aria-pressed="true"] { background: var(--card); box-shadow: var(--shadow-tile); }
+.ds .ar-area-ic { flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 10px; background: var(--ar-soft); color: var(--ar-ink); }
+.ds .ar-area-btn[aria-pressed="true"] .ar-area-ic { background: var(--ar-ink); color: var(--card); }
+.ds .ar-area-name { font-size: 14px; font-weight: 600 !important; }
+.ds .ar-area-count { font-size: 12px; color: var(--ink-soft); }
+.ds .ar-area-btn:focus-visible, .ds .ar-back:focus-visible, .ds .ar-btn:focus-visible, .ds .ar-pill:focus-visible, .ds .ar-link:focus-visible, .ds .ar-link-btn:focus-visible, .ds .ar-undo:focus-visible, .ds .ar-src:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+
+@media (min-width: 900px) {
+  .ds.ar { grid-template-columns: 260px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .ds.ar > * { grid-column: 2; }
+  .ds.ar > .ar-top { grid-column: 1; grid-row: 1 / span 6; position: sticky; inset-block-start: 16px; }
+  .ds .ar-areas { flex-direction: column; overflow: visible; }
+  .ds .ar-area-btn { inline-size: 100%; white-space: normal; }
+  .ds .ar-area-name { flex: 1; }
+}
+
+/* The header: the area on its tint, the definition, the sub-areas, the count. */
+.ds .ar-head { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); min-width: 0; }
+.ds .ar-kicker { margin: 0; font-size: 12px; font-weight: 600 !important; color: var(--ink-soft); }
+.ds .ar-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+.ds .ar-glyph { flex: none; display: grid; place-items: center; inline-size: 54px; block-size: 54px; border-radius: 18px; background: var(--ar-ink); color: var(--card); }
+.ds .ar-title-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ds .ar-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--t-title, 22px); line-height: 1.15; color: var(--ink); }
+@media (min-width: 900px) { .ds .ar-title { font-size: var(--t-hero, 34px); } }
+.ds .ar-def { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-count { margin: 0; font-size: 14px; font-weight: 600 !important; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.ds .ar-subs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ds .ar-subs li { display: inline-flex; align-items: center; min-block-size: 28px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600 !important; background: var(--well); color: var(--ink-soft); }
+.ds .ar-subs li.has { background: var(--ar-soft); color: var(--ar-ink); }
+
+/* Arbor heard: the moment offered to the area (pencil until kept). */
+.ds .ar-heard { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--pencil), var(--shadow-tile); min-width: 0; }
+.ds .ar-heard.kept { background: var(--well); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.ds .ar-heard-ic { flex: none; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 14px; background: var(--well); color: var(--ink); }
+.ds .ar-heard-text { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
+.ds .ar-heard-label { margin: 0; font-size: 12px; font-weight: 600 !important; color: var(--ink-soft); }
+.ds .ar-heard-q { margin: 0; font-family: var(--font-editorial-q) !important; font-size: 18px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-heard-line { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.ds .ar-heard-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
+.ds .ar-heard-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* The six lanes: one column on a phone, two on a desk (Notice spans both). */
+.ds .ar-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 900px) { .ds .ar-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .ds .ar-lanes > .ar-notice { grid-column: 1 / -1; } }
+.ds .ar-lane { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
+.ds .ar-lane-quiet { background: var(--well); box-shadow: inset 0 0 0 1.5px var(--rule); }
+.ds .ar-lane-h { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-sans) !important; font-size: 13px; font-weight: 700 !important; line-height: 1.3; color: var(--ar-ink); letter-spacing: 0; text-transform: none; }
+.ds .ar-item-title { margin: 0; font-size: 17px; font-weight: 600 !important; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-item-line { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-meta { margin: 0; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums lining-nums; }
+.ds .ar-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-empty { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-foot { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-after { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--well); font-size: 13px; color: var(--ink); }
+.ds .ar-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ds .ar-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Controls: one filled button per card (the heard card's Keep here); the rest are outline. */
+.ds .ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: flex-start; min-block-size: 44px; padding: 0 16px; border: 1.5px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 600 !important; }
+.ds .ar-btn.primary { border-color: transparent; background: var(--sapphire-deep); color: var(--arbor-on-accent, #fff); }
+.ds .ar-link, .ds .ar-link-btn { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-block-size: 44px; padding: 0 2px; border: 0; background: none; color: var(--sapphire-deep); font-size: 14px; font-weight: 600 !important; }
+.ds .ar-rot { transform: rotate(180deg); }
+.ds .ar-pill { min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--well); color: var(--ink); font-size: 13px; font-weight: 600 !important; }
+.ds .ar-pill[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.ds .ar-undo { min-block-size: 44px; align-self: flex-start; padding: 0 4px; border: 0; background: none; color: var(--sapphire-deep); font-size: 13px; font-weight: 600 !important; }
+.ds .ar-undo.inline { min-block-size: 44px; }
+
+/* 1 · Notice: three items, each its own small card. */
+.ds .ar-notice-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 900px) { .ds .ar-notice-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ds .ar-notice-item { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--rule-strong); min-width: 0; }
+.ds .ar-notice-item.kept { background: var(--tint); box-shadow: none; }
+.ds .ar-notice-title { margin: 0; font-size: 15px; font-weight: 600 !important; line-height: 1.35; color: var(--ink); }
+.ds .ar-notice-src { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--ink-soft); }
+.ds .ar-src { display: inline-flex; align-items: center; gap: 4px; color: var(--sapphire-deep); font-weight: 600 !important; overflow-wrap: anywhere; }
+.ds .ar-answers { margin-block-start: 4px; }
+.ds .ar-listen { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.ds .ar-ai { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; color: var(--ink); }
+
+/* 4 · Program: the week trail (a count of weeks, never a progress bar). */
+.ds .ar-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.ds .ar-dots i { display: block; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--well); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.ds .ar-dots i.past { background: var(--k-plan); box-shadow: none; }
+.ds .ar-dots i.here { background: var(--card); box-shadow: inset 0 0 0 2.5px var(--k-plan); }
+
+/* 2 · Do today, in full (H37): steps and the say line beside the five fields. */
+.ds .ar-full { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); min-width: 0; scroll-margin-block-start: 80px; }
+.ds .ar-full.compact { padding: 14px 0 0; border-radius: 0; background: none; box-shadow: none; border-block-start: 1px solid var(--rule); }
+.ds .ar-full-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--t-title, 22px); line-height: 1.2; color: var(--ink); }
+.ds .ar-full-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { .ds .ar-full:not(.compact) .ar-full-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; } }
+.ds .ar-field-k { margin: 0; font-family: var(--font-sans) !important; font-size: 12px; font-weight: 700 !important; color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
+.ds .ar-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ds .ar-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: var(--ink); }
+.ds .ar-steps .n { flex: none; display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--ink); color: var(--card); font-size: 11px; font-weight: 700 !important; font-variant-numeric: lining-nums; }
+.ds .ar-say { margin-block-start: 12px; padding: 10px 12px; border-radius: 12px; background: var(--well); box-shadow: inset 3px 0 0 var(--ink); }
+[dir="rtl"] .ds .ar-say, .ds[dir="rtl"] .ar-say { box-shadow: inset -3px 0 0 var(--ink); }
+.ds .ar-say p { margin: 4px 0 0; font-family: var(--font-editorial-q) !important; font-size: 17px; line-height: 1.4; color: var(--ink); }
+.ds .ar-fields { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.ds .ar-field { display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border-radius: 12px; background: var(--well); }
+.ds .ar-field dt { font-size: 12px; font-weight: 700 !important; color: var(--ink-soft); }
+.ds .ar-field dd { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-field dd.gap { color: var(--ink-soft); font-style: italic; }
+.ds .ar-field-note { font-size: 12.5px; color: var(--ink-soft); }
+.ds .ar-tried { display: flex; flex-direction: column; gap: 6px; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }
+.ds .ar-tried-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds .ar-next { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+
+/* 6 · With others. */
+.ds .ar-others-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.ds .ar-others-row > div { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
