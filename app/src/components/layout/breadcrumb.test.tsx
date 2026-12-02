@@ -264,8 +264,8 @@ describe("IA-06 · crumb levels follow the route's home and its pill row", () =>
   const t = (lang: "en" | "he") => (key: string) => translate(lang, key);
   it.each([
     ["overview", ["Now", QUESTION]],
-    // v4: #/development is My child's "Milestones" reading.
-    ["development", ["My child", "Milestones", QUESTION]],
+    // H15 (Arbor 2.0): #/development is My child's "Portrait" reading; #/milestones its own "Milestones" pill.
+    ["development", ["My child", "Portrait", QUESTION]],
     ["milestones", ["My child", "Milestones", QUESTION]],
     ["coach", ["Talk with Arbor", QUESTION]],
   ] as const)("EN %s", (tab, expected) => {
@@ -273,7 +273,7 @@ describe("IA-06 · crumb levels follow the route's home and its pill row", () =>
   });
 
   it("HE: the same levels in Hebrew", () => {
-    expect(crumbLevelsFor("development", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["הילד שלי", "אבני דרך", QUESTION]);
+    expect(crumbLevelsFor("development", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["הילד שלי", "דיוקן", QUESTION]);
     expect(crumbLevelsFor("overview", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["עכשיו", QUESTION]);
   });
 
@@ -474,10 +474,10 @@ describe("IA-06 · useSheetHistory owns one history entry", () => {
 });
 
 describe("IA-06 · the sheet's crumb", () => {
-  it("#/development with a selection open: My child › Milestones › its title", () => {
+  it("#/development with a selection open: My child › Portrait › its title (H15)", () => {
     state.activeTab = "development";
     const html = renderToStaticMarkup(<SheetBreadcrumb label="Mornings at home" close={vi.fn()} />);
-    expect(levelsOf(html).map(l => l.label)).toEqual(["My child", "Milestones", "Mornings at home"]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(["My child", "Portrait", "Mornings at home"]);
   });
 
   it("#/overview with the question sheet open: Now › the question (the Now pill is not repeated)", () => {
@@ -488,7 +488,7 @@ describe("IA-06 · the sheet's crumb", () => {
     state.lang = "he"; state.activeTab = "development";
     const html = renderToStaticMarkup(<SheetBreadcrumb label="בוקר בבית" close={vi.fn()} />);
     expect(html).toContain('aria-label="נתיב ניווט"');
-    expect(levelsOf(html).map(l => l.label)).toEqual(["הילד שלי", "אבני דרך", "בוקר בבית"]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(["הילד שלי", "דיוקן", "בוקר בבית"]);
   });
 
   it("is always the compact crumb, pulled up under the dialog title", () => {
@@ -563,7 +563,7 @@ describe("IA-06 · the crumb renders inside the open dialog, under its title", (
       </Modal>,
     );
     expectInDialog(html, lang, 'class="portrait-evidence"');
-    expect(levelsOf(html).map(l => l.label)).toEqual(lang === "he" ? ["הילד שלי", "אבני דרך", "Mornings at home"] : ["My child", "Milestones", "Mornings at home"]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(lang === "he" ? ["הילד שלי", "דיוקן", "Mornings at home"] : ["My child", "Portrait", "Mornings at home"]);
   });
 
   it("with no sheet open, no crumb renders", () => {

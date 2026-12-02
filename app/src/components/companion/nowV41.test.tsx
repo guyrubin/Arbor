@@ -210,9 +210,14 @@ describe("v4.1 wiring", () => {
     expect(stage.indexOf("<NowRightNow")).toBeGreaterThan(stage.indexOf("{leadChain}"));
     expect(stage.indexOf("<NowRightNow")).toBeLessThan(stage.indexOf("<NowQuestionRow"));
   });
-  it("puts Then and now under the portrait cards on My child", () => {
+  // H15 (Arbor 2.0) RE-PIN: the Portrait is the growth rings beside the open
+  // area (B-Portrait-D); the portrait cards and Then and now leave My child,
+  // and on a phone the record week by week takes "over time" (H25).
+  it("My child draws the record over time as the rings and, on a phone, week by week (H15/H25)", () => {
     const portrait = read("ChildPortrait.tsx");
-    expect(portrait.indexOf("<ThenAndNow")).toBeGreaterThan(portrait.indexOf("<PortraitCards"));
+    expect(portrait).not.toContain("<ThenAndNow");
+    expect(portrait).toContain("<GrowthRings ");
+    expect(portrait).toContain("<MyChildPhone ");
   });
   it("lets Together open a routine by address and drops it on close", () => {
     const src = read("TogetherRoutines.tsx");

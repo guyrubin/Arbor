@@ -23,7 +23,7 @@ import { bandForAgeMonths as screeningBand } from "../../lib/screening";
 import AreaRowDetail, { areaRowIds } from "./AreaRowDetail";
 import DevelopmentCheckCard from "./DevelopmentCheckCard";
 import DevelopmentMap from "./DevelopmentMap";
-import NoticeNext, { splitPicks, NoticePickCard, useNoticePicks } from "./NoticeNext";
+import NoticeNext, { splitPicks, NoticePickCard, useNoticePicks, type NoticePick } from "./NoticeNext";
 import NoticeObjectDetail from "./NoticeObjectDetail";
 import { CUSTOM_MILESTONE_DOMAIN, areaFromQuery, watchDomain } from "./milestonesModel";
 
@@ -58,6 +58,15 @@ export interface MilestoneAreaParts {
   suggest: React.ReactNode;
   next: React.ReactNode;
   openDomain: DomainId;
+  /** H15: open an area (a ring label, a map wedge). */
+  onOpen: (domain: DomainId) => void;
+  /** H15: the kept-words detail (?notice=) on its own, for pages without the area rows. */
+  detail: React.ReactNode;
+  /** H15: Arbor's next-to-notice picks (one per area at most), and their answer. */
+  picks: readonly NoticePick[];
+  answer: (milestoneId: string, status: ObserveStatus) => Promise<void> | undefined;
+  holdPicks: () => void;
+  comparisonMonths: number;
 }
 
 export interface MilestoneAreasProps {
@@ -175,6 +184,11 @@ export default function MilestoneAreas({ observations, momentText, primaryMovePr
       questions={checkQuestions}
     />
   );
+  const detail = noticeTarget ? <NoticeObjectDetail
+    key={`${notices.scopeKey}:${noticeTarget.milestoneId}`}
+    target={noticeTarget} editEvidence={query.get("evidence") === "edit"} observations={observations}
+    onClose={() => closeNoticeDetail(query)}
+  /> : null;
   const area = (
     <>
       <AreaRowDetail
@@ -195,11 +209,7 @@ export default function MilestoneAreas({ observations, momentText, primaryMovePr
         onExplore={() => onExplore(openDomain)}
         onOpenMoments={() => goToRoute("timeline", { view: "areas", area: openDomain })}
       />
-      {noticeTarget && <NoticeObjectDetail
-        key={`${notices.scopeKey}:${noticeTarget.milestoneId}`}
-        target={noticeTarget} editEvidence={query.get("evidence") === "edit"} observations={observations}
-        onClose={() => closeNoticeDetail(query)}
-      />}
+      {detail}
     </>
   );
   // "Arbor suggests" (the rail) is Arbor's pick in the open area, else its
@@ -209,5 +219,5 @@ export default function MilestoneAreas({ observations, momentText, primaryMovePr
   const { first, rest } = splitPicks(notice.picks, openDomain, listed);
   const suggest = first ? <NoticePickCard pick={first} gender={gender} suggested onAnswer={answer} onHold={notice.hold} milestones={milestones} /> : null;
   const next = <NoticeNext picks={rest} gender={gender} onAnswer={answer} onHold={notice.hold} milestones={milestones} />;
-  return <>{children({ map, check, area, suggest, next, openDomain })}</>;
+  return <>{children({ map, check, area, suggest, next, openDomain, onOpen: open, detail, picks: notice.picks, answer, holdPicks: notice.hold, comparisonMonths })}</>;
 }

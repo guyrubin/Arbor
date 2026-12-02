@@ -293,7 +293,7 @@ export async function collectRecordStates({ page, context, fixture, viewport, ou
     await expose(byId('said-sheet'));
   });
   await screen('milestones', 'preserved-milestone-editor', async cell => {
-    await load('milestones'); await visible(cell, 'EXISTING_MILESTONE_MAP', byId('ms-shelf-map'));
+    await load('milestones?view=list'); await visible(cell, 'EXISTING_MILESTONE_MAP', byId('ms-shelf-map'));
     const headerText = await byId('ms-header').innerText();
     const quoteState = recordQuoteProjection(headerText, fixture);
     check(cell, 'MILESTONE_CONTEXT_EXCLUDES_GENERATED_QUOTE', quoteState.generatedAbsent && quoteState.negativeFixtureIntact, quoteState);

@@ -70,7 +70,8 @@ describe("1 · each home's row, in the target's order", () => {
   });
 
   it("My child: Milestones · Moments · About", () => {
-    expect(tabsOf(HOME_PILLS.child)).toEqual(["development", "timeline", "profile"]);
+    // H15 (Arbor 2.0): My child is Portrait · Milestones · Moments · About (B-Portrait-D).
+    expect(tabsOf(HOME_PILLS.child)).toEqual(["development", "milestones", "timeline", "profile"]);
   });
 
   it("Together: Routines · Play · Stories (its in-page filter row became the shell's)", () => {
@@ -85,7 +86,8 @@ describe("1 · each home's row, in the target's order", () => {
 
   it("fifteen pills (Family plan joined with its route), at most four a row, none twice", () => {
     const all = HOMES.flatMap((h) => tabsOf(HOME_PILLS[h]));
-    expect(all.length).toBe(15);
+    // H15: sixteen — #/milestones (the milestone map) is a pill of its own now.
+    expect(all.length).toBe(16);
     expect(new Set(all).size).toBe(all.length);
     for (const home of HOMES) expect(HOME_PILLS[home].length, home).toBeLessThanOrEqual(4);
   });
@@ -120,7 +122,7 @@ describe("2 · pillRowFor: the home's row on the home and on every route it hold
   it("every folded route lights the pill it folds into, in its own row", () => {
     const expected: Record<string, string> = {
       "day-windows": "weekly", "smart-reminders": "overview", routines: "plans",
-      milestones: "development", screening: "development", copilot: "development",
+      screening: "development", copilot: "development",
       journal: "timeline", behaviors: "timeline", language: "timeline",
       memory: "profile", strengths: "profile", science: "profile",
       journey: "practice", speech: "daily-play", mimic: "daily-play", feelings: "daily-play", adventures: "daily-play",
@@ -144,7 +146,8 @@ describe("2 · pillRowFor: the home's row on the home and on every route it hold
 
   it("isPillReading: a pill is a reading of its home; a folded route is not", () => {
     for (const tab of ["weekly", "plans", "timeline", "profile", "daily-play", "learn", "reports"] as const) expect(isPillReading(tab), tab).toBe(true);
-    for (const tab of ["milestones", "language", "day-windows", "handoff", "comics", "safety"] as const) expect(isPillReading(tab), tab).toBe(false);
+    for (const tab of ["language", "day-windows", "handoff", "comics", "safety"] as const) expect(isPillReading(tab), tab).toBe(false);
+    expect(isPillReading("milestones")).toBe(true); // H15: the milestone map is a pill
   });
 
   it("NEGATIVE CONTROL: the v4 rule gave Together and the doors no row, and the v3 rule used hub rows", () => {
@@ -174,7 +177,7 @@ describe("3 · the breadcrumb: place › pill › view", () => {
   it("a folded route adds its own view after the pill it lights", () => {
     expect(shellCrumbFor("day-windows")).toEqual({ pill: "weekly", view: "day-windows" });
     expect(shellCrumbFor("behaviors")).toEqual({ pill: "timeline", view: "behaviors" });
-    expect(shellCrumbFor("milestones")).toEqual({ pill: "development", view: "milestones" });
+    expect(shellCrumbFor("milestones")).toEqual({ pill: "milestones", view: null }); // H15: its own pill
     expect(shellCrumbFor("school-brief")).toEqual({ pill: "consult", view: "school-brief" });
     expect(shellCrumbFor("smart-reminders")).toEqual({ pill: null, view: "smart-reminders" });
   });
@@ -233,7 +236,7 @@ describe("4 · glyphs: shipped, one per destination, and `history` stays Talk's"
 
   it("NEGATIVE CONTROL: a duplicated glyph is caught", () => {
     const dup = HOME_PILLS.child.map((it) => (it.tab === "profile" ? { ...it, msIcon: "map" } : it));
-    expect(sharedGlyphs([HOME_PILLS.now, dup])).toEqual(["map: development, profile"]);
+    expect(sharedGlyphs([HOME_PILLS.now, dup])).toEqual(["map: milestones, profile"]); // H15: map is the Milestones pill
     expect(subset.has("not_a_shipped_glyph")).toBe(false);
   });
 });
@@ -255,11 +258,11 @@ describe("5 · every pill label exists in EN and HE", () => {
     expect(HOME_PILLS.family.map((it) => label("en", it))).toEqual(["Family plan"]);
     expect(HOME_PILLS.now.slice(1).map((it) => label("he", it))).toEqual([translate("he", "nav.pill.weekly"), "תוכניות"]);
     expect(HOME_PILLS.family.map((it) => label("he", it))).toEqual(["תוכנית משפחתית"]);
-    expect(HOME_PILLS.child.map((it) => label("en", it))).toEqual(["Milestones", "Moments", "About"]);
+    expect(HOME_PILLS.child.map((it) => label("en", it))).toEqual(["Portrait", "Milestones", "Moments", "About"]); // H15
     expect(HOME_PILLS.together.map((it) => label("en", it))).toEqual(["Routines", "Play", "Stories"]);
     expect(HOME_PILLS.learn.map((it) => label("en", it))).toEqual(["For you", "Library"]);
     expect(HOME_PILLS.care.map((it) => label("en", it))).toEqual(["Visits", "People", "Records"]);
-    expect(HOME_PILLS.child.map((it) => label("he", it))).toEqual(["אבני דרך", "רגעים", "אודות"]);
+    expect(HOME_PILLS.child.map((it) => label("he", it))).toEqual(["דיוקן", "אבני דרך", "רגעים", "אודות"]); // H15
     expect(HOME_PILLS.together.map((it) => label("he", it))).toEqual(["שגרות", "משחק", "סיפורים"]);
     expect(translate("en", "nav.pill.profile.named", { name: "Mia" })).toBe("About Mia");
     expect(translate("he", "nav.pill.profile.named", { name: "מיה" })).toBe("על מיה");

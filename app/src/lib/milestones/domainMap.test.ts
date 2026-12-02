@@ -57,7 +57,9 @@ describe("noticedByDomain — Seen it per domain, nothing else", () => {
   });
 
   it("exports no not-yet reader, no denominator and no ranking", () => {
-    expect(Object.keys(domainMap).sort()).toEqual(["lastMomentByDomain", "noticedByDomain"]);
+    // H15 (Arbor 2.0): the growth rings read the same filing (quotedDomains, isParentWorded,
+    // milestoneShelfIndex); none of them is a not-yet reader, a denominator or a ranking.
+    expect(Object.keys(domainMap).sort()).toEqual(["isParentWorded", "lastMomentByDomain", "milestoneShelfIndex", "noticedByDomain", "quotedDomains"]);
     expect(SOURCE).not.toMatch(/not_yet|not_sure|notYet|\btotal\b|%|\.sort\(|DOMAIN_COUNT/);
   });
 });

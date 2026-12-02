@@ -416,7 +416,9 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
     { tab: "family-plan", label: "Family plan", msIcon: "groups", labelKey: "nav.pill.family-plan" },
   ],
   child: [
-    { tab: "development", label: "Milestones", msIcon: "map", labelKey: "nav.pill.development" },
+    // H15 (Arbor 2.0): Portrait · Milestones · Moments · About (B-Portrait-D tabs).
+    { tab: "development", label: "Portrait", msIcon: "yard", labelKey: "nav.pill.development" },
+    { tab: "milestones", label: "Milestones", msIcon: "map", labelKey: "nav.pill.milestones" },
     { tab: "timeline", label: "Moments", msIcon: "photo_library", labelKey: "nav.pill.portrait" },
     { tab: "profile", label: "About", msIcon: "person", labelKey: "nav.pill.profile" },
   ],
@@ -451,7 +453,7 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   "smart-reminders": "overview",
   routines: "plans",
   // My child
-  milestones: "development",
+  // H15: #/milestones is its own pill now (the milestone map).
   screening: "development",
   copilot: "development",
   journal: "timeline",

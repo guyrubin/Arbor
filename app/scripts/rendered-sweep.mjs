@@ -1339,9 +1339,11 @@ const STATES = {
   // titles only) and the word search. Every answer is undone through the
   // card's own Undo (restores the pre-answer document); the throwaway
   // context discards the kept line's keepsake.
+  // H15 (Arbor 2.0): #/milestones is the milestone map; these states drive the list at ?view=list.
   milestones: [
     {
       name: "notice-seen",
+      from: "milestones?view=list",
       writes: "one milestone answer in the local record; the card's Undo restores the pre-answer document after the shot (cell.undone = the first card asks again)",
       run: async (h) => {
         await h.click("[data-testid=ms-shelf-map] [data-primary-move] [data-answer=yes]", [], "the first Notice card's Seen it");
@@ -1358,6 +1360,7 @@ const STATES = {
     },
     {
       name: "not-yet",
+      from: "milestones?view=list",
       writes: "one milestone answer in the local record; the card's Undo restores it after the shot",
       run: async (h) => {
         await h.click("[data-testid=ms-shelf-map] [data-primary-move] [data-answer=not_yet]", [], "the first Notice card's Not yet");
@@ -1373,6 +1376,7 @@ const STATES = {
     },
     {
       name: "notice-kept",
+      from: "milestones?view=list",
       writes: "one milestone answer + one keepsake line in the local record; Undo restores the milestone, the throwaway context drops the keepsake",
       run: async (h) => {
         await h.click("[data-testid=ms-shelf-map] [data-primary-move] [data-answer=yes]", [], "the first Notice card's Seen it");
@@ -1391,6 +1395,7 @@ const STATES = {
     },
     {
       name: "not-sure",
+      from: "milestones?view=list",
       writes: "one milestone answer in the local record; the card's Undo restores it after the shot",
       run: async (h) => {
         // B-DESIGN-03 (a962f4fa): the stamp rides the stamped NoticeCard's SegmentedAnswers
@@ -1410,12 +1415,14 @@ const STATES = {
     },
     {
       name: "quiet-shelves",
+      from: "milestones?view=list",
       run: async (h) => {
         await h.top(await h.need("[data-testid=ms-quiet-shelves]", "the quiet shelves (shelf-level practices)"));
       },
     },
     {
       name: "door-open",
+      from: "milestones?view=list",
       run: async (h) => {
         const words = await h.first("[data-testid=ms-shelf][data-shelf=words] [data-testid=ms-shelf-door]", 3_000);
         if (words) await words.click({ timeout: 5_000 });
@@ -1425,6 +1432,7 @@ const STATES = {
     },
     {
       name: "search",
+      from: "milestones?view=list",
       run: async (h) => {
         // V77 list: a desk shows the search field beside the area; a phone opens it from the icon leading the tiles.
         if (!(await h.first("[data-testid=ms-search]", 1_500))) await h.click("[data-testid=ms-search-open]", [], "the search icon");
@@ -1437,6 +1445,7 @@ const STATES = {
     {
       // B-LOOP-17: a fresh child (0 observations) — every shelf in its empty-but-not-"0" form.
       name: "loop-first-open",
+      from: "milestones?view=list",
       writes: FIRST_OPEN_WRITES,
       run: async (h) => {
         return firstOpen(h, "[data-testid=ms-shelf-map]", "the shelf map on first open");
