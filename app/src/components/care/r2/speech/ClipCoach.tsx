@@ -94,7 +94,9 @@ export default function ClipCoach() {
     return () => { live = false; };
   }, [childProfile.id]);
 
-  // Revoking voice consent deletes the clip notes (B-PROG-08).
+  // Revoking voice consent deletes the clip notes (B-PROG-08): the consent routes
+  // delete them on the server (server/voiceClipPurge); this also clears any left
+  // on the device (the local sandbox) once the card sees the grant is gone.
   useEffect(() => {
     if (consent !== "absent" || !clips.loaded || !clips.items.length) return;
     for (const doc of clips.items) void clips.remove(doc.id);
