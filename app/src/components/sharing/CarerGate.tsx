@@ -88,15 +88,22 @@ export const CARER_COPY = {
 
 const PARAM = "carer-ask";
 
+/** Invented, synthetic preview content (DEV-only QA states below). */
+const PREVIEW = {
+  en: { child: "Dylan", by: "Maya", title: "Early pickup, staff day", note: "Kindergarten closes early (staff day). Yoav is busy until 15:00.",
+    lines: ["Sunflower group, gate B. Teacher Hila knows you’re coming.", "Lunch: he eats at kindergarten at 11:30, so a snack at home is enough."] },
+  he: { child: "דילן", by: "מאיה", title: "איסוף מוקדם, יום צוות", note: "הגן נסגר מוקדם (יום צוות). יואב עסוק עד 15:00.",
+    lines: ["קבוצת החמניות, שער ב׳. הגננת הילה יודעת שאתם מגיעים.", "ארוחת צהריים: הוא אוכל בגן ב־11:30, אז חטיף בבית מספיק."] },
+} as const;
+
 /** Labelled, invented QA states (`?carer-preview=asked|accepted|done`); removed from production builds. */
 function CarerPreview({ state }: { state: string }) {
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
-  const he = lang === "he";
-  const task: CarerTask = { grantId: "preview", childFirstName: he ? "דילן" : "Dylan", askedBy: he ? "מאיה" : "Maya", title: he ? "איסוף מוקדם, יום צוות" : "Early pickup, staff day",
+  const p = PREVIEW[lang];
+  const task: CarerTask = { grantId: "preview", childFirstName: p.child, askedBy: p.by, title: p.title,
     date: "2026-11-24", time: "13:00", version: 1, status: state === "done" ? "done" : state === "accepted" ? "accepted" : "asked",
-    note: he ? "הגן נסגר מוקדם (יום צוות). יואב עסוק עד 15:00." : "Kindergarten closes early (staff day). Yoav is busy until 15:00.",
-    instructions: he ? ["קבוצת החמניות, שער ב׳. הגננת הילה יודעת שאתם מגיעים.", "ארוחת צהריים: הוא אוכל בגן ב־11:30, אז חטיף בבית מספיק."] : ["Sunflower group, gate B. Teacher Hila knows you’re coming.", "Lunch: he eats at kindergarten at 11:30, so a snack at home is enough."],
+    note: p.note, instructions: [...p.lines],
     ...(state === "done" ? { doneAt: "2026-11-24T11:04:00.000Z" } : {}), endsAt: "2026-11-26T00:00:00.000Z" };
   const noop = () => {};
   return <CarerTaskBody task={task} failure={null} busy={false} lang={lang} c={CARER_COPY[lang]} onYes={noop} onNo={noop} onPickedUp={noop} onHandBack={noop} onRetry={noop} onClose={noop} onSignOut={noop} />;
@@ -184,7 +191,7 @@ export function CarerTaskBody({ task, failure, busy, lang, c, onYes, onNo, onPic
         </section>}
         {(task.status === "accepted" || task.status === "done") && <section className="carer-card" aria-labelledby="carer-need">
           <h2 id="carer-need" className="carer-h2 carer-h2-need">{c.need}</h2>
-          {task.instructions.length ? <ul className="carer-list">{task.instructions.map((line, i) => <li key={i} dir="auto"><Icon name="check" size={18} />{line}</li>)}</ul> : <p className="carer-muted">{c.noNotes}</p>}
+          {task.instructions.length ? <ul className="carer-list">{task.instructions.map((line, i) => <li key={i}><Icon name="check" size={18} /><span dir="auto">{line}</span></li>)}</ul> : <p className="carer-muted">{c.noNotes}</p>}
         </section>}
         {task.status === "accepted" && <>
           <button type="button" className="carer-primary carer-block" disabled={busy} onClick={onPickedUp} data-testid="carer-picked-up"><Icon name="check" size={20} />{busy ? c.saving : c.pickedUp}</button>

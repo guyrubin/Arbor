@@ -542,7 +542,7 @@ const en: FamilyPlanCopy = {
   usualNote: "Each adult's usual week, as it was entered here. Arbor never reads a calendar and never guesses.",
   usualAdd: "Add their usual week",
   usualEdit: "Change",
-  usualField: (name) => `${name}'s usual week`,
+  usualField: (name) => `Usual week · ${name}`,
   usualHint: "For example: free Thursday mornings, and pickups on Sundays",
   usualSave: "Save",
   usualClear: "Remove it",

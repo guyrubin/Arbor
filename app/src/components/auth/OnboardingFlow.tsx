@@ -448,6 +448,8 @@ export default function OnboardingFlow() {
   };
   /** Back never leaves a routine behind that the next step would not name. */
   const goBack = async () => {
+    // H09 (Release 2): on the family path Back walks the family phases.
+    if (familyBack) { familyBack(); return; }
     if (state.busy || !(await dropRoutine())) return;
     controller.back();
   };
@@ -510,7 +512,7 @@ export default function OnboardingFlow() {
   };
   return <main className="arbor-app first-run" dir={uiLang === "he" ? "rtl" : "ltr"}>
     <div className="first-run-shell"><header className="first-run-header">
-      {(family ? !!familyBack : state.step > 1) ? <button type="button" className="touch-target" onClick={() => { if (familyBack) familyBack(); else void goBack(); }} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
+      {(family ? !!familyBack : state.step > 1) ? <button type="button" className="touch-target" onClick={() => void goBack()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
       <div role="progressbar" aria-valuemin={1} aria-valuemax={progress.total} aria-valuenow={progress.step} aria-label={t("ob.progress.step", progress)} className="first-run-progress">
         {Array.from({ length: progress.total }, (_, i) => i + 1).map(step => <span key={step} data-active={step === progress.step} />)}
       </div>
