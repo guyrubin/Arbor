@@ -89,6 +89,13 @@ describe("H21 Care: the circle and one visit screen", () => {
     const html = renderToStaticMarkup(<CareHome />);
     for (const card of cards(html)) expect((card.split(/class="c2-card|class="c2-pv/)[0].match(/c2-btn fill/g) ?? []).length).toBeLessThanOrEqual(1);
   });
+  it("the primary-move stamp sits on one control (Show in the room), never on the page", () => {
+    const html = renderToStaticMarkup(<CareHome />);
+    const stamps = html.match(/data-primary-move="show-visit-screen"/g) ?? [];
+    expect(stamps).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*data-testid="care-show-room"[^>]*data-primary-move="show-visit-screen"/);
+    expect(html).not.toMatch(/data-testid="care-home"[^>]*data-primary-move/);
+  });
   it("the phone draws the circle as one row of chips", () => {
     h.composition = "phone";
     const html = renderToStaticMarkup(<CareHome />);

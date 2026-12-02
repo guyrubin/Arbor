@@ -27,7 +27,7 @@
 .c2 .c2-btn.ok { background: var(--arbor-green-soft); color: var(--arbor-green-ink); }
 .c2 .c2-btn.sent { background: var(--arbor-lav-soft); color: var(--arbor-lav-ink); }
 .c2 .c2-btn:disabled { opacity: .55; cursor: default; }
-.c2 .c2-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; background: none; border: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--arbor-clay); cursor: pointer; text-align: start; }
+.c2 .c2-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 2px; background: none; border: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--arbor-clay); cursor: pointer; text-align: start; }
 .c2 .c2-btn:focus-visible, .c2 .c2-link:focus-visible, .c2 button:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
 
 /* chips (sentence case, one per state) */
