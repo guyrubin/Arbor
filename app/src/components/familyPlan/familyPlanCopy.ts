@@ -200,7 +200,17 @@ export interface FamilyPlanCopy {
   versionLabel: Fn<[number]>;
   wasTime: Fn<[string]>;
   // receipts
-  receipt: Record<"added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn", Fn<[number]>>;
+  receipt: Record<"added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn" | "usual", Fn<[number]>>;
+  // D5 (Release 2): each adult's usual week, entered by a parent, never inferred
+  usualLabel: string;
+  usualNote: string;
+  usualAdd: string;
+  usualEdit: string;
+  usualField: Fn<[string]>;
+  usualHint: string;
+  usualSave: string;
+  usualClear: string;
+  usualCancel: string;
   duplicatesSkipped: Fn<[number]>;
   undo: string;
   saveError: string;
@@ -517,7 +527,17 @@ const en: FamilyPlanCopy = {
     undone: () => "Undone",
     kept_note: () => "Kept as prep",
     withdrawn: () => "Ask withdrawn",
+    usual: () => "Usual week saved",
   },
+  usualLabel: "Usually",
+  usualNote: "Each adult's usual week, as it was entered here. Arbor never reads a calendar and never guesses.",
+  usualAdd: "Add their usual week",
+  usualEdit: "Change",
+  usualField: (name) => `${name}'s usual week`,
+  usualHint: "For example: free Thursday mornings, and pickups on Sundays",
+  usualSave: "Save",
+  usualClear: "Remove it",
+  usualCancel: "Cancel",
   duplicatesSkipped: (n) => (n === 1 ? "1 was already in your plan" : `${n} were already in your plan`),
   undo: "Undo",
   saveError: "That did not save. Try again.",
@@ -836,7 +856,17 @@ const he: FamilyPlanCopy = {
     undone: () => "בוטל",
     kept_note: () => "נשמר כהכנה",
     withdrawn: () => "הבקשה בוטלה",
+    usual: () => "השבוע הרגיל נשמר",
   },
+  usualLabel: "בדרך כלל",
+  usualNote: "השבוע הרגיל של כל מבוגר, כפי שהוזן כאן. ארבור אף פעם לא קורא יומן ואף פעם לא מנחש.",
+  usualAdd: "להוסיף שבוע רגיל",
+  usualEdit: "לשנות",
+  usualField: (name) => `השבוע הרגיל של ${name}`,
+  usualHint: "למשל: בקרים של יום חמישי פנויים, ואיסוף מהגן בימי ראשון",
+  usualSave: "לשמור",
+  usualClear: "להסיר",
+  usualCancel: "ביטול",
   duplicatesSkipped: (n) => (n === 1 ? "אחד כבר היה בתוכנית" : `${n} כבר היו בתוכנית`),
   undo: "ביטול",
   saveError: "זה לא נשמר. נסו שוב.",

@@ -19,8 +19,8 @@ import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { track } from "../lib/analytics";
 import {
-  FAMILY_PLAN_COLLECTION, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
-  type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type NewDateInput,
+  FAMILY_PLAN_COLLECTION, USUAL_WEEK_ID, isPlanDate, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
+  type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type FamilyUsualWeek, type NewDateInput,
 } from "../lib/familyPlan/model";
 import {
   adultCounts, caughtCounts, clashes, datesInWindow, fortnight, lanes, openRequests, planCounts, planWindow, prepByDay, reminders,
@@ -55,6 +55,9 @@ export interface FamilyPlanWeek {
   counts: PlanCounts;
   reminders: PlanReminder[];
   openRequests: FamilyPlanDate[];
+  /** D5: each adult's usual week as a parent entered it (uid → line); never inferred. */
+  usual: Record<string, string>;
+  usualRecord: FamilyUsualWeek | null;
 }
 
 /** The week's dates and states for one child (cheap: one cached child-collection listener). */
@@ -62,13 +65,16 @@ export function useFamilyPlanDates(childId: string): FamilyPlanWeek & { collecti
   const collection = useChildCollection<FamilyPlanDate>(childId, FAMILY_PLAN_COLLECTION, { trackConfirmation: true });
   const now = useMinuteClock();
   const minute = Math.floor(now.getTime() / 60_000);
+  // D5: the usual-week record shares the collection; every date reader sees dates only.
+  const all = useMemo(() => collection.items.filter(isPlanDate), [collection.items]);
+  const usualRecord = useMemo(() => (collection.items as unknown[]).find(isUsualWeek) ?? null, [collection.items]);
   const derived = useMemo(() => {
     const w = planWindow(now);
-    const dates = datesInWindow(collection.items, w);
+    const dates = datesInWindow(all, w);
     return { window: w, dates, counts: planCounts(dates), reminders: reminders(dates, now), openRequests: openRequests(dates) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [collection.items, minute]);
-  return { loaded: collection.loaded, all: collection.items, ...derived, collection, now };
+  }, [all, minute]);
+  return { loaded: collection.loaded, all, ...derived, usual: usualRecord?.usual ?? {}, usualRecord, collection, now };
 }
 
 export type FamilyPlanAdults = { state: "loading" | "ready" | "failed" | "signed-out"; adults: FamilyPlanAdult[]; invited: ShareGrant[] };
@@ -100,7 +106,7 @@ export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: Famil
 export interface FamilyPlanReceipt {
   id: number;
   /** What happened, as a copy key the screen renders. */
-  kind: "added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn";
+  kind: "added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn" | "usual";
   count: number;
   undo?: () => Promise<void>;
 }
@@ -280,6 +286,36 @@ export function useFamilyPlan(childId: string) {
     return commit("withdrawn", [withdrawAsk(item, me.uid, new Date().toISOString())], 1);
   }, [commit, me.uid]);
 
+  /** D5: a parent enters (or clears) one adult's usual week. One receipt with Undo. */
+  const usualRef = useRef(week.usualRecord);
+  usualRef.current = week.usualRecord;
+  const setUsual = useCallback(async (uid: string, text: string) => {
+    const before = usualRef.current;
+    const next = setUsualWeek(before, uid, text, me.uid, new Date().toISOString());
+    setBusy(true);
+    setError(false);
+    try {
+      await collection.upsert(plain(next) as unknown as FamilyPlanDate);
+      track("family_plan_usual_set", { cleared: !next.usual[uid] });
+      setReceipt({
+        id: ++seq.current, kind: "usual", count: 1,
+        undo: async () => {
+          setBusy(true);
+          try {
+            if (before) await collection.upsert(plain(before) as unknown as FamilyPlanDate); else await collection.remove(USUAL_WEEK_ID);
+            setReceipt({ id: ++seq.current, kind: "undone", count: 1 });
+          } finally { setBusy(false); }
+        },
+      });
+      return true;
+    } catch {
+      setError(true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [collection, me.uid]);
+
   const laneList: Lane[] = useMemo(() => lanes(week.dates, roster.adults), [week.dates, roster.adults]);
   // H06 / H08: the fourteen days from today, the clashes in them, get-ready by day, and what Arbor caught this week.
   const two = useMemo(() => {
@@ -319,6 +355,7 @@ export function useFamilyPlan(childId: string) {
     prep,
     tickPrep,
     withdraw,
+    setUsual,
   };
 }
 

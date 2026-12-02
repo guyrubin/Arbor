@@ -455,3 +455,42 @@ export function editDate(
   }
   return next;
 }
+
+/* ── D5 (Arbor 2.0 Release 2, H05/H06/H08): each adult's usual week ───────────
+   The optional usual-availability line for each adult ("free Thursday
+   mornings"), typed by a parent and NEVER inferred: no calendar is read and
+   nothing is guessed from who took which date. It is held on ONE record of the
+   existing per-child plan collection (`familyPlanDates/usual-week`, kind
+   "usual"), so it is exported and erased with the plan and needs no migration.
+   Every date reader filters it out (isPlanDate); the co-parent server reads
+   dates by `date`, which this record does not have. */
+export const USUAL_WEEK_ID = "usual-week";
+export const USUAL_MAX = 120;
+
+export interface FamilyUsualWeek {
+  id: typeof USUAL_WEEK_ID;
+  kind: "usual";
+  /** uid → the adult's usual week, as a parent typed it. */
+  usual: Record<string, string>;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+/** A dated plan row (every row of the collection but the usual-week record). */
+export function isPlanDate(row: unknown): row is FamilyPlanDate {
+  const r = row as Partial<FamilyPlanDate> | null;
+  return !!r && typeof r === "object" && FAMILY_PLAN_KINDS.includes(r.kind as FamilyPlanKind) && typeof r.date === "string";
+}
+
+export function isUsualWeek(row: unknown): row is FamilyUsualWeek {
+  const r = row as Partial<FamilyUsualWeek> | null;
+  return !!r && typeof r === "object" && r.id === USUAL_WEEK_ID && r.kind === "usual" && !!r.usual && typeof r.usual === "object";
+}
+
+/** Set (or, with blank text, clear) one adult's usual week. Pure. */
+export function setUsualWeek(prev: FamilyUsualWeek | null, uid: string, text: string, by: string, at: string): FamilyUsualWeek {
+  const usual = { ...(prev?.usual ?? {}) };
+  const line = text.replace(/\s+/g, " ").trim().slice(0, USUAL_MAX);
+  if (line) usual[uid] = line; else delete usual[uid];
+  return { id: USUAL_WEEK_ID, kind: "usual", usual, updatedAt: at, updatedBy: by };
+}

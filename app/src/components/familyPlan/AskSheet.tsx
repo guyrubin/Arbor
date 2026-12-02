@@ -64,7 +64,8 @@ export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName }: 
             <button key={a.uid} type="button" aria-pressed={pick?.uid === a.uid} onClick={() => setPick(a)}>
               <span className="av lg b" aria-hidden="true">{adultInitial(name)}</span>
               <b dir="auto">{name}</b>
-              <small>{c.coParent}</small>
+              {/* D5: their usual week, as a parent entered it (never inferred). */}
+              <small>{plan.usual[a.uid] ? <bdi dir="auto">{`${c.usualLabel}: ${plan.usual[a.uid]}`}</bdi> : c.coParent}</small>
             </button>
           );
         })}

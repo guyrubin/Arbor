@@ -9,6 +9,7 @@ import { ThreadLine } from "./ReviewSheet";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultInitial, adultLabel, dayNum, dayShort, rangeLabel, weekdayShort, whenLabel, type Lang } from "./format";
 import { StateMark, coveredLine, reasonLine, stateWord } from "./weekParts";
+import { UsualWeek } from "./UsualWeek";
 
 export interface WeekViewProps {
   plan: FamilyPlanApi;
@@ -45,7 +46,9 @@ export function FortnightFigs({ plan, c, size }: { plan: FamilyPlanApi; c: Famil
  * asked adult's lane AND in Nobody yet: asked is not accepted. Beside the
  * grid, the selected date; below it, what needs someone (the one primary:
  * "Who takes this?"), get ready by day, and what Arbor caught this week.
- * No suggestion of who: usual availability (D5) is gated.
+ * D5 (Release 2): each adult's usual week, as a parent entered it, sits under
+ * their count in "Who's carrying the fortnight"; never inferred, never a
+ * calendar read, and Arbor does not pick a person from it.
  */
 export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessage }: WeekViewProps) {
   const f = plan.fortnight;
@@ -188,14 +191,18 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
         <h3 className="h3" style={{ fontSize: 15, marginBlockStart: 8 }}>{c.carryTitle}</h3>
         <ul className="fp-col" style={{ gap: 4, margin: 0, padding: 0, listStyle: "none" }}>
           {plan.carry.map((a) => (
-            <li key={a.adult.uid} className="line" style={{ gap: 8, alignItems: "center" }}>
-              <span className="av sm" aria-hidden="true">{adultInitial(adultLabel(a.adult, plan.me.uid, c))}</span>
-              <bdi className="small" style={{ fontWeight: 600, color: "var(--ink)" }}>{adultLabel(a.adult, plan.me.uid, c)}</bdi>
-              <Fig size="text" n={a.dates} unit={c.figDates(a.dates)} />
+            <li key={a.adult.uid} className="fp-col" style={{ gap: 2 }}>
+              <span className="line" style={{ gap: 8, alignItems: "center" }}>
+                <span className="av sm" aria-hidden="true">{adultInitial(adultLabel(a.adult, plan.me.uid, c))}</span>
+                <bdi className="small" style={{ fontWeight: 600, color: "var(--ink)" }}>{adultLabel(a.adult, plan.me.uid, c)}</bdi>
+                <Fig size="text" n={a.dates} unit={c.figDates(a.dates)} />
+              </span>
+              <UsualWeek plan={plan} adult={a.adult} c={c} compact />
             </li>
           ))}
         </ul>
         <p className="small">{c.carryNote}</p>
+        {Object.keys(plan.usual).length > 0 && <p className="small">{c.usualNote}</p>}
       </section>
     </div>
   );

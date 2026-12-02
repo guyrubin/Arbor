@@ -10,6 +10,7 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { FortnightFigs } from "./FamilyWeek";
 import { adultLabel, dayNum, weekdayShort, type Lang } from "./format";
 import { StateMark, coveredLine, reasonLine, rowBelongsTo, stateWord } from "./weekParts";
+import { UsualWeek } from "./UsualWeek";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -35,7 +36,8 @@ export function visitsInFortnight(appts: readonly Appointment[], days: readonly 
  * Plan dates and the child's visits merge into one list; a plan date kept
  * for the same visit (the same day and time) is drawn once, as the plan date
  * (the B-DESIGN-09 R4 one-home rule). Plan steps stay on Now. One chip per
- * adult filters the list to the dates that adult has or was asked; every row
+ * adult filters the list to the dates that adult has or was asked, with that
+ * adult's usual week where a parent entered it (D5); every row
  * opens the date. The one primary: "Who takes this?" for the first date that
  * needs someone. Reminders are in the app only.
  */
@@ -98,6 +100,8 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
 
       <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list" aria-labelledby={needs.length > 0 ? "nw-needs" : undefined}>
         {who && <h2 className="h3" style={{ fontSize: 17 }}>{c.onlyWhose(whoName)}</h2>}
+        {/* D5 (Release 2): one person's view shows their usual week as a parent entered it (AB-FamilyWeek-Phone 3). */}
+        {who && <UsualWeek plan={plan} adult={plan.roster.adults.find((a) => a.uid === who) ?? { uid: who, role: "co_parent" }} c={c} />}
         {empty ? <p className="small">{c.fortnightEmpty}</p> : who && needs.length + coming.length === 0 ? <p className="small">{c.filterEmpty}</p> : null}
         {needs.length > 0 && (
           <>
