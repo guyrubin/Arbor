@@ -2688,7 +2688,10 @@ export const en: Dict = {
   // v3 IA-02 — the place pill rows (lib/navigation PLACE_PILLS labelKey): short
   // pill names where nav.tab.<tab> is long or repeats the place, and the
   // row's tablist name ({place} is the place or door it belongs to).
-  "nav.pill.weekly": "Weekly report",
+  // H14 (Arbor 2.0, AB-Week-D): Now's tabs read "Today · Week".
+  "nav.pill.weekly": "Week",
+  "nav.pill.today": "Today",
+  "nav.pill.weekly.badge": "{n} need you",
   "nav.pill.day-windows": "Day windows",
   "nav.pill.reminders": "Reminders",
   "nav.pill.development": "Milestones",
@@ -5358,7 +5361,9 @@ export const he: Dict = {
   "privacy.analytics.body": "כשהאפשרות פעילה, ארבור רושם באילו חלקים של האפליקציה השתמשתם, באילו ימים, ואיך הגעתם לארבור לראשונה. אף פעם לא את מה שכתבתם, ואף פעם לא את השם או ההערות על ילדכם.",
   "privacy.analytics.saveFailed": "נשמר במכשיר הזה. לא הצלחנו להגיע לחשבון שלכם, ולכן ההגדרה חלה כאן בינתיים.",
   // v3 IA-02 — שורות הכפתורים של כל מקום (PLACE_PILLS): שמות קצרים לכפתורים, ושם רשימת הכרטיסיות.
-  "nav.pill.weekly": "דוח שבועי",
+  "nav.pill.weekly": "שבוע",
+  "nav.pill.today": "היום",
+  "nav.pill.weekly.badge": "{n} מחכים לכם",
   "nav.pill.day-windows": "חלונות היום",
   "nav.pill.reminders": "תזכורות",
   "nav.pill.development": "אבני דרך",

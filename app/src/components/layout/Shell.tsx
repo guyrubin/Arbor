@@ -7,6 +7,7 @@ import { useToast } from "../../context/ToastContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { backTargetFor, chromeLitHome, homeForTab, isCompanionHome, placeForTab } from "../../lib/companionPlaces";
 import { useHashQuery } from "../../hooks/useHashQuery";
+import WeekPillBadge from "../week/WeekPillBadge";
 import { sectionForTab, pillRowFor, litPillFor } from "../../lib/navigation";
 import { useComposition } from "../../design/useComposition";
 import { NewTag } from "../../design/primitives";
@@ -472,12 +473,14 @@ export default function Shell() {
                       onClick={() => { void selectionHaptic(); setActiveTab(it.tab); }}
                       className={on ? "pill on" : "pill"}
                     >
-                      {it.tab === "overview"
+                      {it.tab === "overview" && !it.labelKey
                         ? (uiLang === "he" ? placeForTab(it.tab).he : placeForTab(it.tab).en)
                         : it.tab === "profile" && childFirstName
                           ? t("nav.pill.profile.named", { name: childFirstName })
                           : t(it.labelKey ?? "nav.tab." + it.tab)}
                       {(it.tab as string) === "family-plan" && <NewTag>{t("nav.pill.new")}</NewTag>}
+                      {/* H14: the needs-you count, the one badge DS-Objects draws (the Week tab). */}
+                      {it.tab === "weekly" && <WeekPillBadge />}
                     </button>
                   );
                 })}

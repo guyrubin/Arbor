@@ -1,0 +1,106 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   H14 — Now › Week, the family half (board AB-Week-D). Tokens only (ds.css
+   names), logical properties only (mirrors in RTL), 44 px floors on every
+   control, no motion of its own. One filled button: the queue's first row.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ds .wk14 { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.ds .wk14-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.ds .wk14-headtext { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 320px; }
+.ds .wk14-headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ds .wk14-family { display: inline-flex; align-items: center; gap: 8px; min-block-size: 30px; padding-block: 0; padding-inline: 4px 12px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--rule-strong); color: var(--ink); font-size: 12px; font-weight: 600 !important; white-space: nowrap; }
+.ds .wk14-faces { display: flex; }
+.ds .wk14-faces i { display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--tint-2); color: var(--ink); font: 700 10.5px/1 var(--font-sans) !important; font-style: normal; box-shadow: 0 0 0 2px var(--card); }
+.ds .wk14-faces i + i { margin-inline-start: -6px; }
+.ds .wk14-title { margin: 0; font-size: 34px; line-height: 1.08; }
+.ds .wk14-title i { font-family: var(--font-editorial-q) !important; font-style: italic; font-weight: 400 !important; }
+@media (min-width: 900px) { .ds .wk14-title { font-size: 50px; } }
+
+.ds .wk14-range { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow-tile); margin-inline-start: auto; }
+.ds .wk14-range button { min-block-size: 44px; padding-inline: 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font: 600 13px/1 var(--font-sans) !important; cursor: pointer; white-space: nowrap; }
+.ds .wk14-range button.on { background: var(--arbor-subtab-active, var(--ink)); color: var(--arbor-subtab-on-ink, #fff); }
+.ds .wk14-range button:focus-visible, .ds .wk14-act:focus-visible, .ds .wk14-line-open:focus-visible, .ds .wk14-tile:focus-visible, .ds .wk14-link:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+
+/* Arbor's summary: the dark band. */
+.ds .wk14-brief { display: flex; align-items: center; gap: 14px; margin: 0; padding: 14px 20px; border-radius: 20px; background: var(--ink); color: var(--arbor-subtab-on-ink, #fff); }
+.ds .wk14-brief-icon { flex: none; color: var(--arbor-subtab-on-ink, #fff); }
+.ds .wk14-brief-text { flex: 1; min-width: 0; font-family: var(--font-display) !important; font-size: 18px; line-height: 1.35; }
+.ds .wk14-brief-label { flex: none; max-inline-size: 160px; font-size: 12px; line-height: 1.3; text-align: end; color: var(--arbor-subtab-on-ink, #fff); }
+
+/* The two cards. */
+.ds .wk14-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (min-width: 900px) { .ds .wk14-pair { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.ds .wk14-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
+.ds .wk14-cardhead, .ds .wk14-placeshead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ds .wk14-hd { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 12px/1.2 var(--font-sans) !important; color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
+.ds .wk14-hd i { display: block; inline-size: 3px; block-size: 12px; border-radius: 2px; background: var(--ink); }
+.ds .wk14-hd-needs { color: var(--peach-ink); }
+.ds .wk14-hd-needs i { background: var(--peach-ink); }
+.ds .wk14-hd-coming { color: var(--sky-ink); }
+.ds .wk14-hd-coming i { background: var(--sky-ink); }
+.ds .wk14-count { margin-inline-start: auto; font-size: 12px; color: var(--ink-soft); }
+.ds .wk14-link { display: inline-flex; align-items: center; gap: 2px; min-block-size: 44px; margin-inline-start: auto; font-size: 13px; font-weight: 600 !important; color: var(--sapphire-deep); }
+.ds .wk14-empty { margin: 0; padding-block: 10px; font-size: 14px; color: var(--ink-soft); }
+
+.ds .wk14-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ds .wk14-q { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-block: 11px; border-block-start: 1px solid var(--rule); }
+.ds .wk14-q.wk14-c { grid-template-columns: 64px minmax(0, 1fr) auto; }
+.ds .wk14-ic { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 11px; background: var(--tint-2); color: var(--ink); }
+.ds .wk14-ic.warn { background: var(--peach-wash); color: var(--peach-ink); }
+.ds .wk14-qtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ds .wk14-qt { font-size: 14px; font-weight: 600 !important; color: var(--ink); overflow-wrap: anywhere; }
+.ds .wk14-qs { font-size: 12.5px; line-height: 1.35; color: var(--ink-soft); overflow-wrap: anywhere; }
+.ds .wk14-act { min-block-size: 44px; white-space: nowrap; }
+.ds .wk14-day { font-size: 13px; font-weight: 700 !important; color: var(--ink-soft); font-variant-numeric: tabular-nums lining-nums; }
+.ds .wk14-who { display: inline-flex; align-items: center; min-block-size: 24px; padding-inline: 9px; border-radius: 999px; background: var(--tint-2); color: var(--ink); font-size: 12px; font-weight: 600 !important; white-space: nowrap; }
+.ds .wk14-who.nobody { background: var(--card); color: var(--peach-ink); box-shadow: inset 0 0 0 1.5px var(--peach-ink); }
+.ds .wk14-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 14px; background: var(--well); color: var(--ink); font-size: 13px; }
+.ds .wk14-receipt-text { flex: 1; min-width: 0; }
+.ds .wk14-undo { min-block-size: 44px; font-weight: 600 !important; color: var(--sapphire-deep); }
+.ds .wk14-cover { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--green-wash); color: var(--ink); font-size: 13px; line-height: 1.4; }
+.ds .wk14-cover-n { flex: none; font-family: var(--font-display) !important; font-size: 20px; color: var(--green-ink); font-variant-numeric: lining-nums; }
+
+/* The children, one line each. */
+.ds .wk14-children { display: flex; flex-direction: column; gap: 8px; }
+.ds .wk14-hd-plain { color: var(--ink-soft); }
+.ds .wk14-lines { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 900px) { .ds .wk14-lines { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ds .wk14-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; padding: 8px 8px 8px 16px; padding-inline: 16px 8px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-tile); }
+.ds .wk14-line-name { font-size: 15px; font-weight: 600 !important; color: var(--ink); }
+.ds .wk14-line-text { flex: 1 1 200px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
+.ds .wk14-quote { font-family: var(--font-editorial-q) !important; color: var(--ink); }
+.ds .wk14-line-needs { color: var(--peach-ink); font-weight: 600 !important; }
+.ds .wk14-line-open { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; min-inline-size: 44px; padding: 0 4px; border: 0; background: none; color: var(--sapphire-deep); font: 600 13px/1.2 var(--font-sans) !important; cursor: pointer; }
+
+/* Every place: five tiles, six weekly bars each, this week solid. */
+.ds .wk14-places { display: flex; flex-direction: column; gap: 10px; }
+.ds .wk14-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 1100px) { .ds .wk14-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ds .wk14-tile { --tc: var(--sapphire-deep); --tw: var(--tint-2); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 18px; border: 0; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); color: var(--ink); text-align: start; font: inherit; cursor: pointer; }
+.ds .wk14-tile.t-together { --tc: var(--green-ink); --tw: var(--green-wash); }
+.ds .wk14-tile.t-family { --tc: var(--sky-ink); --tw: var(--sky-wash); }
+.ds .wk14-tile.t-care { --tc: var(--sky-ink); --tw: var(--well); }
+.ds .wk14-tile.t-foryou { --tc: var(--lav-ink); --tw: var(--lav-wash); }
+.ds .wk14-tile.warn { --tc: var(--peach-ink); box-shadow: inset 0 0 0 1.5px var(--peach-wash), var(--shadow-tile); }
+.ds .wk14-tile-top { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.ds .wk14-tile-ic { display: grid; place-items: center; flex: none; inline-size: 36px; block-size: 36px; border-radius: 12px; background: var(--tw); color: var(--tc); }
+.ds .wk14-tile-big { display: flex; align-items: baseline; gap: 8px; }
+.ds .wk14-tile-n { font-family: var(--font-display) !important; font-size: 30px; line-height: 1; color: var(--ink); font-variant-numeric: lining-nums; }
+.ds .wk14-tile.warn .wk14-tile-n { color: var(--peach-ink); }
+.ds .wk14-tile-u { font-size: 12.5px; line-height: 1.3; color: var(--ink-soft); }
+.ds .wk14-bars { display: flex; align-items: flex-end; gap: 4px; block-size: 34px; }
+.ds .wk14-bars i { display: block; flex: 1; border-start-start-radius: 3px; border-start-end-radius: 3px; background: var(--tc); opacity: .35; }
+.ds .wk14-bars i.now { opacity: 1; }
+.ds .wk14-tile-line { font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); overflow-wrap: anywhere; }
+.ds .wk14-tile-go { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-block-start: auto; padding-block-start: 10px; min-block-size: 34px; border-block-start: 1px solid var(--rule); font-size: 12.5px; font-weight: 600 !important; color: var(--tc); }
+.ds .wk14-tile.t-child .wk14-tile-go, .ds .wk14-tile.t-together .wk14-tile-go, .ds .wk14-tile.t-care .wk14-tile-go, .ds .wk14-tile.t-foryou .wk14-tile-go { color: var(--sapphire-deep); }
+
+/* Phone (390): one column, the brief's label under its sentence. */
+.ds .wk14[data-composition="phone"] .wk14-brief { flex-wrap: wrap; }
+.ds .wk14[data-composition="phone"] .wk14-brief-label { max-inline-size: none; text-align: start; }
+.ds .wk14[data-composition="phone"] .wk14-range { margin-inline-start: 0; }
+
+/* The child's week below the family: its headline is the page's second level (h2). */
+.ds .wk10-childtitle { font-size: 28px; }
+@media (min-width: 900px) { .ds .wk10-childtitle { font-size: 34px; } }

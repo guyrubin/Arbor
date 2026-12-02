@@ -88,7 +88,8 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "day-windows", hub: "today", depth: 1,
     job: "See when today is likely calm and when it is likely tricky.",
-    primaryMove: "accept-recap-recommendation", moduleBudget: 4, demotionTarget: "disclosure",
+    primaryMove: "accept-recap-recommendation", moduleBudget: 5, demotionTarget: "disclosure",
+    // H14: shares Now › Week's leaf and so its budget (4 → 5, the family glance).
     // AP-051: read-only over lib/jitai.ts predictRhythm — deliberately no write.
     // v10: the route folds into Weekly report and renders its leaf
     // (WeeklyTab), scrolled to "Your day at a glance"; it shares that leaf's
@@ -117,8 +118,11 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   },
   {
     route: "weekly", hub: "today", depth: 1,
-    job: "Read this week's story and take one thing from it into today.",
-    primaryMove: "accept-recap-recommendation", moduleBudget: 4, demotionTarget: "overview",
+    job: "See what needs you and what is coming across the family, then read this week's story and take one thing from it into today.",
+    primaryMove: "accept-recap-recommendation", moduleBudget: 5, demotionTarget: "overview",
+    // H14 (Arbor 2.0, board AB-Week-D): Now › Week opens on the family —
+    // `week-family` (needs you, coming up, one line per child, every place) —
+    // so the budget is 4 → 5 by design; the child's four stops follow.
     // Re-homed Profile → Today (Heartwood D3: the recap is a ritual, not a
     // settings page). Accepting the last card feeds Today, not the timeline —
     // no such source id exists in buildTimeline; "none" is honest.

@@ -405,8 +405,9 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
   now: [
     // The home pill is drawn from lib/companionPlaces (the place's own glyph
     // and name); this glyph only keeps the row's one-glyph check whole.
-    { tab: "overview", label: "Now", msIcon: "home" },
-    { tab: "weekly", label: "Weekly report", msIcon: "bar_chart", labelKey: "nav.pill.weekly" },
+    // H14 (Arbor 2.0, AB-Now-D / AB-Week-D): Now's two tabs are Today and Week.
+    { tab: "overview", label: "Today", msIcon: "home", labelKey: "nav.pill.today" },
+    { tab: "weekly", label: "Week", msIcon: "bar_chart", labelKey: "nav.pill.weekly" },
     { tab: "plans", label: "Plans", msIcon: "tune", labelKey: "nav.pill.plans" },
   ],
   // H07 (Arbor 2.0): Family is a place of its own; its pill is the Family plan the
