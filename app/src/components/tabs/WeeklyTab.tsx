@@ -40,6 +40,8 @@ import { weekRowEndText } from "../weekly/v10/rowEnd";
 import { useShellRowEnd } from "../../lib/shellSlots";
 import { weeklyCopy } from "../weekly/v10/weeklyCopy";
 import InviteCard from "../referral/InviteCard";
+import { useEntitlement } from "../../hooks/useEntitlement";
+import { inQuietTrialDays } from "../billing/plusMoment";
 import "../weekly/v10/weeklyV10.css";
 
 /* B-OCCL-02 (6 Oct): the route's ONE data-primary-move literal, spread on the
@@ -110,6 +112,8 @@ export default function WeeklyTab() {
   const nextId = at > 0 ? chipIds[at - 1] : null;
 
   const first = childProfile.name.split(" ")[0];
+  const { entitlement } = useEntitlement();
+  const quietTrial = inQuietTrialDays(entitlement, Date.now());
   const parentFirst = (user?.displayName || t("nav.parent")).split(" ")[0];
   const locale = he ? "he" : "en";
   const dateLocale = he ? "he-IL" : "en-GB";
@@ -564,7 +568,8 @@ export default function WeeklyTab() {
                   </summary>
                   <div data-module="weekly-invite" data-module-demoted className="wk10-invite-body">
                     <section data-testid="weekly-invite" aria-labelledby="weekly-invite-title">
-                      <p className="small">{t("elev.words.invite.sub", { name: first })}</p>
+                      {/* H12: days 1–10 of the trial say nothing about Plus; inviting is free either way. */}
+                      <p className="small">{t(quietTrial ? "elev.plusMoment.invite.trialSub" : "elev.words.invite.sub", { name: first })}</p>
                       <InviteCard />
                     </section>
                   </div>

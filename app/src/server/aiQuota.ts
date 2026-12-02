@@ -1,8 +1,8 @@
 import type { RequestHandler } from "express";
 import { isQuotaStoreUnavailable, sendQuotaUnavailable, type UsageCounterStore } from "./quotaStore.js";
-import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, entitlementForRequest, type EntitlementStore } from "./entitlements.js";
+import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, deferTrialEnded, entitlementForRequest, trialEndedDeferred, type EntitlementStore } from "./entitlements.js";
 import { logger, requestIdOf } from "./logger.js";
-import { seededCard } from "../safety/seededEscalation.js";
+import { gatedRouteOf, rightNowSeed } from "../safety/gatePassThrough.js";
 
 /**
  * Per-user hourly cap on AI-generating endpoints. Guards against runaway cost
@@ -14,6 +14,24 @@ import { seededCard } from "../safety/seededEscalation.js";
 const WINDOW_MS = 60 * 60 * 1000;
 const LIMIT = Number(process.env.AI_USER_HOURLY_LIMIT || 80);
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** H12 · D3: governed Right-now turns a family past its trial gets per day (right_now_daily). */
+export const RIGHT_NOW_METER = "right_now_daily";
+export const RIGHT_NOW_FREE_PER_DAY = Number(process.env.RIGHT_NOW_FREE_PER_DAY || 6);
+/** H01/H12 · D3 integration (2 Dec 2026): the Right-now exemption is OFF unless
+ *  RIGHT_NOW_FREE_AFTER_TRIAL=true — no production door sends the governed seed
+ *  yet (B-ASKJB-31 clinical veto; components/coach/answerModel
+ *  RIGHT_NOW_ENTRY_POINT). The crisis deferral below is always on. */
+export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() === "true";
+export const rightNowFreePerDay = (): number => {
+  const n = Number(process.env.RIGHT_NOW_FREE_PER_DAY);
+  return Number.isFinite(n) && n >= 0 && process.env.RIGHT_NOW_FREE_PER_DAY !== undefined && process.env.RIGHT_NOW_FREE_PER_DAY !== "" ? Math.floor(n) : 6;
+};
+/** Pure: is this request a governed Right-now turn on /api/chat? */
+export function isRightNowRequest(req: { baseUrl?: string; originalUrl?: string; path?: string; body?: unknown }): boolean {
+  return gatedRouteOf(req) === "/api/chat" && rightNowSeed(req.body) !== null;
+}
+/** H12 · D3: the response header that marks a Right-now answer for the client badge. */
+export const ANSWER_KIND_HEADER = "X-Arbor-Answer-Kind";
 
 /** AIR-6: /api/tts is char-metered (Cloud TTS bills per character), NOT
  *  model-call-metered — spoken sentences must never starve the parent's hourly
@@ -84,7 +102,9 @@ export const createAiQuota = (counters: UsageCounterStore, opts: { exempt?: bool
     next();
     return;
   }
-  if (opts.exempt) {
+  // H12 · D3: a deferred trial_ended request makes no model call (its handler
+  // answers a crisis or the 402), so it is not charged, as before the deferral.
+  if (opts.exempt || trialEndedDeferred(req)) {
     next();
     return;
   }
@@ -95,43 +115,6 @@ export const createAiQuota = (counters: UsageCounterStore, opts: { exempt?: bool
   if (rejectOverHourlyQuota(res, count, resetAt)) return;
   next();
 });
-
-/**
- * D3 (Arbor 2.0 decision, 1 Dec; H01): Right-now answers stay free after the
- * trial — short and safety-first. Once BD-53's trial has ended with nothing
- * paid, /api/chat still answers a conversation the SERVER recognises as a
- * governed hard moment (`seededCard`: the message or an earlier parent turn
- * carries a governed hard-moment card's seed, safety/seededEscalation.ts),
- * which the coach answers in the short governed shape with the card's
- * escalation sentence verbatim. Never /api/council; never a free-typed
- * question (a model-chosen "right now" kind is gated: G-EVAL + G-CLIN).
- *
- * Bounded: at most RIGHT_NOW_FREE_PER_DAY such answers per account per UTC
- * day (default 6), counted on the `right_now_daily` meter; past that, the
- * usual 402 trial_ended. GATED: off unless RIGHT_NOW_FREE_AFTER_TRIAL=true
- * (below) — no production door sends the seed yet; BD-01 / G-COMMERCE owns
- * the proof on a real expired account. A store error fails closed through the gate's wrapper (503).
- */
-export const RIGHT_NOW_METER = "right_now_daily";
-const RIGHT_NOW_PATH = /^\/api\/chat(?:$|[/?])/;
-/** OFF unless RIGHT_NOW_FREE_AFTER_TRIAL=true (critic r1): no production
- *  caller sends the governed seed yet (B-ASKJB-31 clinical veto; see
- *  components/coach/answerModel RIGHT_NOW_ENTRY_POINT), so on by default the
- *  exemption would serve only a hand-typed seed. Switch it on with the
- *  governed entry point, keyed then on a server-validated card reference for
- *  the CURRENT turn rather than any earlier turn's text. */
-export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() === "true";
-export const rightNowFreePerDay = (): number => {
-  const n = Number(process.env.RIGHT_NOW_FREE_PER_DAY);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 6;
-};
-/** Pure: is this request a governed Right-now turn on /api/chat? */
-export function isRightNowRequest(req: { baseUrl?: string; originalUrl?: string; body?: unknown }): boolean {
-  const path = String(req.baseUrl || req.originalUrl || "");
-  if (!RIGHT_NOW_PATH.test(path)) return false;
-  const body = (req.body ?? {}) as { message?: unknown; recentTurns?: unknown };
-  return seededCard(body.message, body.recentTurns) !== null;
-}
 
 /**
  * AIR-7: ONE combined gate for /chat and /council, replacing the serial
@@ -164,19 +147,32 @@ export const createCoachGate = (
   }
 
   // BD-53: the trial is over and nothing is paid — the coach answers with the paywall,
-  // except a governed Right-now turn within its daily cap (D3, above).
+  // with the two D3 exemptions (H12, 1 Dec 2026; safety/gatePassThrough.ts):
   if (accessEnded(entitlement)) {
-    if (rightNowFreeEnabled() && isRightNowRequest(req as any)) {
+    const route = gatedRouteOf(req);
+    // 1. A short, governed hard-moment conversation (Right now) stays free on
+    //    /chat only, capped per day; the coach meter is untouched. The counter
+    //    fails closed (503) like every other meter.
+    if (rightNowFreeEnabled() && route === "/api/chat" && rightNowSeed((req as any).body)) {
       const limit = rightNowFreePerDay();
       const { count } = await counters.increment(RIGHT_NOW_METER, actor.uid, DAY_MS, { limit });
-      if (count <= limit) {
-        logGateDuration(req, "coach_gate", startedAt);
-        res.setHeader("X-Arbor-Answer-Kind", "right_now");
+      logGateDuration(req, "coach_gate", startedAt);
+      if (count > limit) {
+        // Over the day's cap: the ordinary after-trial answer, deferred like every
+        // /chat turn so a crisis inside it still gets the helplines first.
+        deferTrialEnded(req);
         next();
         return;
       }
+      res.setHeader(ANSWER_KIND_HEADER, "right_now");
+      next();
+      return;
     }
     logGateDuration(req, "coach_gate", startedAt);
+    // 2. Never the paywall in a crisis: the 402 is deferred to the handler,
+    //    which answers a crisis in-band with the helplines first and then
+    //    sends the 402 itself (sendDeferredTrialEnded), before any model call.
+    if (deferTrialEnded(req)) { next(); return; }
     res.status(402).json(TRIAL_ENDED_BODY);
     return;
   }

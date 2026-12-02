@@ -372,6 +372,27 @@ describe("gates fail closed on a counter-store error (B-AIOPS-01)", () => {
     expectCalm503(res);
   });
 
+  it("H12 · D3: the right_now_daily meter fails closed (503) after the trial, never a silent pass", async () => {
+    // The exemption is off by default (RIGHT_NOW_FREE_AFTER_TRIAL; aiQuota.ts) until a governed entry exists.
+    process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "true";
+    try {
+    process.env.ENFORCE_ENTITLEMENTS = "true";
+    vi.resetModules();
+    const { createCoachGate } = await import("./aiQuota.js");
+    const { hardMomentCards } = await import("../content/hardMomentCards.js");
+    const DAY = 24 * 60 * 60 * 1000;
+    const endedStore = { getPlan: async () => null, getRecord: async () => null, accountCreatedAt: async () => Date.now() - 40 * DAY } as any;
+    const res = makeRes();
+    let passed = false;
+    const body = { message: `I want to talk through a hard moment: "${hardMomentCards[0].title.en}".` };
+    await createCoachGate(await brokenStore() as any, endedStore, { exemptHourly: true })(
+      { user: { uid: "outage-user" }, originalUrl: "/api/chat", body } as any, res as any, () => { passed = true; },
+    );
+    expect(passed).toBe(false);
+    expectCalm503(res);
+    } finally { delete process.env.RIGHT_NOW_FREE_AFTER_TRIAL; }
+  });
+
   it("TTS character meter: 503 retryable, not the 'voice is resting' 429", async () => {
     process.env.TTS_DAILY_CHAR_LIMIT = "150000";
     vi.resetModules();

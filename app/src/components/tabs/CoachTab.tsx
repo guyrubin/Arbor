@@ -101,6 +101,9 @@ import { LEARN_CARDS } from "../../learn/learnCards";
 import { availableHardMomentCards, concernsForBehaviors } from "../../content/selectCards";
 import { ageMonthsFromProfile, ageYearsFromProfile } from "../../lib/childAge";
 import { locText } from "../../content/hardMomentSurface";
+import TrialEndedAskCard from "../billing/TrialEndedAskCard";
+import { refreshEntitlement, useEntitlement } from "../../hooks/useEntitlement";
+import { findTrialEndedAsk, trialAskLifted } from "../../lib/trialEndedAsk";
 import { speak, stopSpeaking, ttsSupported } from "../../lib/tts";
 import { voiceState } from "../../lib/voice";
 // AI-V5: screened-sentence tokens + next-sentence audio prefetch keep the
@@ -176,7 +179,7 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
   const {
     selectedLens,
     setSelectedLens,
-    chatMessages,
+    chatMessages: threadMessages,
     isChatLoading,
     chatStreamStatus,
     handleCancelChat,
@@ -224,7 +227,24 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     unsaveAnswer,
     startRoutinePlan,
     deletePlan,
+    showTrialEndedAsk,
+    dismissTrialEndedAsk,
   } = useArbor();
+  // H12: the server's 402 trial_ended is the authority. The after-trial ask
+  // card is drawn whenever it is in the thread — a cached "trial running" or a
+  // client-fallback read never hides it (the trial can end while the app is
+  // open). It leaves without a tap only when a NEWER verified entitlement says
+  // access is open again (the family subscribed): trialAskLifted.
+  const { entitlement: planEntitlement } = useEntitlement();
+  // The thread is the conversation; the after-trial ask card is drawn after it.
+  const chatMessages = useMemo(() => threadMessages.filter((m) => m.kind !== "trialEndedAsk"), [threadMessages]);
+  const trialAsk = findTrialEndedAsk(threadMessages);
+  const entitlementWithTrialAsk = useRef<typeof planEntitlement | null>(null);
+  useEffect(() => {
+    if (!trialAsk) { entitlementWithTrialAsk.current = null; return; }
+    if (!entitlementWithTrialAsk.current) { entitlementWithTrialAsk.current = planEntitlement; return; }
+    if (trialAskLifted(planEntitlement, entitlementWithTrialAsk.current)) dismissTrialEndedAsk();
+  }, [trialAsk, planEntitlement, dismissTrialEndedAsk]);
   // F-TALK-1: the coordinator's continuation offer (carry-over ask, tomorrow's
   // reason) and the JITAI cue belong to Now (NowView's one slot), never to the
   // Talk panel: nothing sits between the panel header and the thread.
@@ -317,6 +337,7 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     return availableHardMomentCards({ now, ageMonths: ageMonthsFromProfile(childProfile, now), locale: uiLang === "he" ? "he" : "en" });
   })();
   const askRefCard = askHardMomentRef ? hardMomentGuides.find((card) => card.id === askHardMomentRef) ?? null : null;
+
   // Parent-register copy; module not yet in the i18nElevation index (owned by
   // a parallel stream) so it resolves through its own lookup, same semantics.
   const tcc = (key: string, params?: Record<string, string | number>) =>
@@ -1265,7 +1286,12 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
         if (err instanceof PaywallError) {
           attempt.end();
           setVoicePhase("off");
-          openPaywall(err.feature || "coach_unlimited", err.plan);
+          // H12: after the trial, the calm card joins the thread — never a modal.
+          // The 402 here comes from the voice START (live token / Live start),
+          // before the parent has said anything: no question is kept, so the
+          // card names voice instead (never an older typed question).
+          if (err.feature === "trial_ended") { showTrialEndedAsk(""); void refreshEntitlement(); }
+          else openPaywall(err.feature || "coach_unlimited", err.plan);
           return;
         }
         // B-PROV-12: the server's route changed since the probe (a new
@@ -1871,6 +1897,12 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                 style={msg.sender === "user"
                   ? { background: "var(--talk-you-bg, var(--arbor-ink))", color: "var(--talk-you-fg, var(--arbor-on-accent))", borderEndEndRadius: "var(--talk-you-tail, 6px)" }
                   : { background: T.paperElevated, color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)", borderEndStartRadius: 6, boxShadow: "var(--shadow-sm)" }}>
+                {/* H12 · D3: a governed Right-now answer says it stays free. */}
+                {msg.sender === "ai" && msg.answerKind === "right_now" && (
+                  <span data-testid="coach-right-now-badge" className="text-[12px] font-bold px-2 py-0.5 rounded-full mb-3 inline-block" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
+                    {t("elev.plusMoment.rightNow.badge")}
+                  </span>
+                )}
                 {msg.sender === "ai" && !msg.contract && msg.lens && msg.lens !== "Integrated Balanced" && (
                   <span className="text-[12px] font-bold px-2 py-0.5 rounded-full mb-3 inline-block" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
                     {t("coach.alignedWith", { lens: lensDisplay(msg.lens) })}
@@ -2063,6 +2095,15 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             </div>
             </React.Fragment>
           ))}
+          {/* H12 (board AB-Plus screen 3): after the trial, an everyday question gets the calm card in Arbor's place — never a modal. */}
+          {trialAsk && (
+            <div data-companion-message="ai" className="flex gap-3 me-auto w-full">
+              <div className="flex h-8 w-6 flex-shrink-0 items-start pt-1" title="Arbor"><ArborMark size={24} /></div>
+              <div className="min-w-0 flex-1 p-4 rounded-[18px] text-sm leading-[1.55]" style={{ background: T.paperElevated, color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)", borderEndStartRadius: 6, boxShadow: "var(--shadow-sm)" }}>
+                <TrialEndedAskCard question={trialAsk.question ?? ""} name={childFirst || t("learn.yourChild")} />
+              </div>
+            </div>
+          )}
 
           {showFollowUps && (() => {
             // ASK-4: the answer's own anticipated followUps lead (localized by

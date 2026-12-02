@@ -72,6 +72,8 @@ function setup(lang: "en" | "he" = "en") {
     NowDayArc: "day-arc", NowWaiting: "now-waiting", NowChallengePlan: "challenge-plan", NowNotebookBadge: "notebook-badge", NowThisWeek: "this-week", NowWorthKnowing: "worth-knowing", NowActionPlan: "action-plan", NowRow: "now-row",
     // v4.1 (12 Nov): the drafted visit summary (its own tests: visitDraft.test, nowV41.test).
     useVisitDraft: () => null, VISIT_DRAFT_COPY, daysUntil, inDaysLabel,
+    // H12: the Plus moment (its own tests: billing/plusMoment.test, PlusMomentCard.render.test) stays inactive here.
+    usePlusMoment: () => ({ active: false }), PlusMomentCard: "plus-moment",
   };
   const renderContent = new Function(...Object.keys(env), code)(...Object.values(env));
   let tree: React.ReactNode;

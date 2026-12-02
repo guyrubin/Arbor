@@ -772,6 +772,8 @@ export type EntitlementInfo = {
   imageAllowance?: { perDay: number; perMonth: number; heroPer30Days: number };
   /** BD-53: ISO end of the 14-day trial (running or past); null when unknown. */
   trialEndsAt?: string | null;
+  /** H12: the trial's length in days (server TRIAL_DAYS). */
+  trialDays?: number;
   /** BD-53: true once the trial is over and nothing is paid — AI answers 402. */
   accessEnded?: boolean;
   /** BD-53/P2: checkout currencies the server offers (BILLING_CURRENCIES); € always. */

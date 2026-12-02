@@ -55,7 +55,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
   // Now prints: how many were shown today and when quiet hours start); the
   // controls live only on the Gentle reminders page.
   const reminderState = NOW_V10_COPY[uiLang === "he" ? "he" : "en"].remindersSub(shownNudgesToday().length, clock24(loadPrefs().quietStart * 60));
-  const { setActiveTab, pendingMemoryItems, approvedMemoryItems, selectedLens, setSelectedLens, childProfile, updateChild } = useArbor();
+  const { setActiveTab, pendingMemoryItems, approvedMemoryItems, selectedLens, setSelectedLens, childProfile, updateChild, openPaywall } = useArbor();
   // B-KID-70 (R-5): the active child's Kid Mode look; the row exists only when
   // more than one theme covers every slot the app renders (the lib/theme.ts rule).
   const kidLooks = selectableThemes();
@@ -512,6 +512,11 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           )}
           {!isPaid && !entitlementUnverified && (
             <>
+              {/* H12: the plans are in Settings whenever the parent wants them — the "What Arbor Plus adds" sheet. */}
+              <button type="button" data-testid="plan-see-plus" onClick={() => openPaywall("plus_moment", "plus")}
+                className="mt-2 inline-flex items-center gap-1 min-h-11 text-xs font-bold underline-offset-2 hover:underline" style={{ color: "var(--arbor-clay)" }}>
+                {t("elev.plusMoment.sheet.open")}
+              </button>
               {coachLimit !== null && !isTrial && !trialEnded && typeof entitlement.usage.coachMessagesToday === "number" && (
                 <p className="text-xs mt-2" style={{ color: "var(--arbor-muted)" }}>
                   {t("set.plan.coachToday", { used: entitlement.usage.coachMessagesToday, limit: coachLimit })}
@@ -531,7 +536,8 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
                 <p className="font-semibold">{t("elev.storeshell.pw.billingChoice")}</p>
               </div>
               <div className="flex items-center gap-1 rounded-xl p-1 mt-3 w-fit" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
-                {(["monthly", "annual"] as const).map((c) => (
+                {/* H12: yearly first (and preselected, DEFAULT_CADENCE), then monthly. */}
+                {(["annual", "monthly"] as const).map((c) => (
                   <button key={c} type="button" aria-pressed={cadence === c} disabled={busy} onClick={() => setCadence(c)} className="px-3 min-h-11 rounded-lg text-xs font-bold transition"
                     style={cadence === c ? { background: "var(--arbor-clay)", color: T.onAccent } : { color: "var(--arbor-muted)" }}>
                     {t(c === "monthly" ? "set.plan.monthly" : "set.plan.annual")}

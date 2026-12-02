@@ -13,7 +13,7 @@
  * point exists; the default is pinned off.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TRIAL_ENDED_BODY, type EntitlementStore } from "./entitlements.js";
+import { TRIAL_ENDED_BODY, sendDeferredTrialEnded, trialEndedDeferred, type EntitlementStore } from "./entitlements.js";
 import { RIGHT_NOW_METER, createCoachGate, isRightNowRequest, rightNowFreePerDay } from "./aiQuota.js";
 import { MemoryCounterStore } from "./quotaStore.js";
 import { hardMomentCards } from "../content/hardMomentCards.js";
@@ -45,6 +45,13 @@ async function call(gate: ReturnType<typeof createCoachGate>, r: ReturnType<type
   const res = fakeRes();
   const next = vi.fn();
   await gate(r as any, res, next);
+  // H12 integration: on /chat and /council the gate DEFERS its 402 to the
+  // handler (crisis screen first, then sendDeferredTrialEnded). Play the
+  // handler's non-crisis path here, so "passed" still means "answered".
+  if (next.mock.calls.length === 1 && trialEndedDeferred(r)) {
+    sendDeferredTrialEnded(r, res);
+    return { res, passed: false };
+  }
   return { res, passed: next.mock.calls.length === 1 };
 }
 
