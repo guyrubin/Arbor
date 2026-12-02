@@ -942,7 +942,7 @@ const he: FamilyPlanCopy = {
   historyWithdrawn: (who, to) => `הבקשה ל${to} בוטלה (${who})`,
   coCanYouTake: (title) => `אפשר לקחת את ${title}?`,
   coHandBack: "להחזיר את זה",
-  coHandBackNote: (owner) => `החזרה מעבירה את זה ל״עוד אף אחד״, ו${owner} רואים את זה מיד.`,
+  coHandBackNote: (owner) => `החזרה מעבירה את זה ל״עוד אף אחד״, וזה מופיע מיד אצל ${owner}.`,
   coHandedBack: (owner) => `הוחזר. אצל ${owner} זה מופיע כ״עוד אף אחד״.`,
   coOnlyWhatYouNeed: "אחרי אישור, רק מה שצריך",
   coOnlyThis: (child) => `רואים כאן את התאריך הזה, לא את הרשומה של ${child}.`,

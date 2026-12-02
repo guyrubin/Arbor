@@ -318,7 +318,7 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
 .answer-form__actions > .answer-btn { flex: 1 1 160px; }
 .answer-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .answer-field > span, .answer-field > legend { font-size: var(--t-sm); font-weight: 600; color: var(--arbor-ink); margin-block-end: 6px; }
-.answer-field :is(input[type="text"], input[type="time"], input[type="datetime-local"], textarea) { inline-size: 100%; min-block-size: var(--touch-min); padding: 8px 12px; border: 1px solid var(--arbor-rule-strong); border-radius: var(--r-sm); background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: var(--t-base); }
+.answer-field :is(input[type="text"], input[type="time"], input[type="datetime-local"], textarea) { inline-size: 100%; min-block-size: var(--touch-min); padding: 8px 12px; border: 1px solid var(--arbor-rule-strong); border-radius: var(--r-sm); background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: max(16px, var(--t-base)); }
 .answer-field > input + input { margin-block-start: 6px; }
 .answer-check { display: flex; align-items: flex-start; gap: 10px; min-block-size: var(--touch-min); padding-block: 8px; font-size: var(--t-base); line-height: 1.45; }
 .answer-check > input { inline-size: 20px; block-size: 20px; margin-block-start: 2px; flex: none; accent-color: var(--arbor-clay); }

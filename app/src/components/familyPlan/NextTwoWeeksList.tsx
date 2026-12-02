@@ -96,7 +96,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
         )}
       </section>
 
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list" aria-labelledby="nw-needs">
+      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list" aria-labelledby={needs.length > 0 ? "nw-needs" : undefined}>
         {who && <h2 className="h3" style={{ fontSize: 17 }}>{c.onlyWhose(whoName)}</h2>}
         {empty ? <p className="small">{c.fortnightEmpty}</p> : who && needs.length + coming.length === 0 ? <p className="small">{c.filterEmpty}</p> : null}
         {needs.length > 0 && (

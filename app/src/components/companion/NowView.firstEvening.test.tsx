@@ -92,4 +92,17 @@ describe("H11: the first evening's close does not wait on the proactive slot", (
     renderToStaticMarkup(<Probe />);
     expect(got!.moment).toBeNull();
   });
+  it("integration review: on the urgent-setup day nothing is drawn beside the help lines (B-TODAY-38)", () => {
+    state.actionPlans = [{ id: `plan-routine-morning-${SIGNED_UP.getTime()}`, title: "Calm morning" }];
+    state.childProfile = { ...state.childProfile, onboardingUrgentNoticeAt: SIGNED_UP.toISOString() };
+    const html = renderToStaticMarkup(<NowView />).replace(/&#x27;/g, "'");
+    expect(html).toContain('data-module="now-urgent"');
+    expect(html).not.toContain('data-testid="now-first-evening"');
+    expect(html).not.toContain("Two minutes in"); // the H11 close's opening line (the hour list keeps its own end word)
+    // Held, not spent: the moment is still there for a later open.
+    expect(readLifecycleLedger("child-a").seen).not.toContain("first-evening");
+    // Negative control: the same evening without the urgent notice draws the close.
+    state.childProfile = { ...state.childProfile, onboardingUrgentNoticeAt: undefined };
+    expect(renderToStaticMarkup(<NowView />)).toContain('data-testid="now-first-evening"');
+  });
 });

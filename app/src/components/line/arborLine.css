@@ -9,7 +9,7 @@
   .arbor-line { min-block-size: 64px; padding-inline: 20px 8px; background: color-mix(in srgb, var(--arbor-paper-elevated) 92%, transparent); -webkit-backdrop-filter: blur(var(--arbor-chrome-blur, 14px)); backdrop-filter: blur(var(--arbor-chrome-blur, 14px)); box-shadow: 0 0 0 1px var(--arbor-rule-strong), var(--arbor-shadow-primary); }
 }
 .arbor-line-spark { display: inline-flex; flex: none; color: var(--arbor-clay); }
-.arbor-line-input { flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px; border: 0; outline: none; background: transparent; color: var(--arbor-ink); font-size: 15px; text-overflow: ellipsis; }
+.arbor-line-input { flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px; border: 0; outline: none; background: transparent; color: var(--arbor-ink); font-size: 16px; text-overflow: ellipsis; }
 .arbor-line-input::placeholder { color: var(--arbor-muted); opacity: 1; }
 /* The Knows chip: an 11–12 px pill inside a 44 px hit area. */
 .arbor-line-knows { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 auto; min-inline-size: 44px; min-block-size: 44px; max-inline-size: 40%; padding: 0; background: transparent; color: var(--arbor-ink); }

@@ -80,7 +80,7 @@ describe("ENG-09 — the lifecycle module is wired into Today", () => {
     expect(overview).not.toMatch(/import LifecycleMomentCard/);
     expect(overview).toContain("const now = useNowClock();");
     // H12: the Plus moment may hold this open\'s slot (hold), so the moment waits, never burns.
-    expect(overview).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active })");
+    expect(overview).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active || urgentSetupToday(childProfile, now) })");
     expect((overview.match(/<LifecycleMomentCard/g) ?? []).length).toBe(0);
     expect(overview).toContain("headerNote={lifecycleNote}");
   });
