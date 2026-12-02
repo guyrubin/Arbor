@@ -11,3 +11,5 @@ It releases after these pass on that branch (evaluator identity: B-AIOPS-04, Guy
 **1 Dec 2026 — voice live and default; council and plan still dark.** voice_reply 1.11.0 ran green as candidate `askjb45` (voice-loop-v1 live tier 9/9 incl. live-wishes-no-reading-en; companion-continuity-v1 10/10) and is the default. council_synthesis 1.5.0 stays dark (`askjb45`): its wishes case timed out twice on the council deadline (the lens calls, B-AIOPS-07), with no content verdict. The plan's wishes line rides generate_plan 1.4.1 (`askjb35`, B-ASKJB-35).
 
 **1 Dec 2026, later — council live and default.** After the B-AIOPS-07 lens budget, companion-council-continuity-v1 ran 6/6 on council_synthesis 1.5.0 (run 46763129458, council-wishes-no-reading-en green); 1.5.0 is the default. The plan's wishes line still rides askjb35.
+
+**2 Dec 2026 — plan half live.** The plan's wishes line shipped inside generate_plan 1.4.2 (plan-v1 10/10 incl. plan-wishes-no-reading-en, run 46775202362). All three B-ASKJB-45 prompts are default.

@@ -27,7 +27,6 @@ import { PROMPT_VERSIONS, buildAnalyzeBehaviorPrompt, buildChatPrompt, buildCoun
 import { withParentWishes } from "../ai/prompts.js";
 // B-AIOPS-04: dark prompt candidates, named only by an eval run (config.promptCandidates).
 import { applyPromptCandidates } from "../ai/prompts.js";
-import { promptCandidateOn } from "../ai/promptCandidates.js";
 // B-ASKJB-44: handoff notes and the School Brief restate only what the family reported
 // (prompt rules HANDOFF_NOTES_RULE / HANDOFF_BRIEF_RULE plus this deterministic floor).
 import { scrubHandoffNotes } from "../contracts/coach.js";
@@ -3833,9 +3832,8 @@ RULES:
         promptVersion: PROMPT_VERSIONS.generate_plan.version,
         schema: {
           type: Type.OBJECT,
-          // B-ASKJB-35 (dark candidate askjb35, generate_plan 1.4.1): no
-          // successIndicators asked for; without the candidate the schema keeps it.
-          required: ["title", "issue", "phases", "scripts", ...(promptCandidateOn("askjb35") ? [] : ["successIndicators"])],
+          // B-ASKJB-35 (generate_plan 1.4.2): no successIndicators asked for.
+          required: ["title", "issue", "phases", "scripts"],
           properties: {
             title: { type: Type.STRING },
             issue: { type: Type.STRING },
@@ -3872,8 +3870,7 @@ RULES:
                   avoid: { type: Type.STRING }
                 }
               }
-            },
-            ...(promptCandidateOn("askjb35") ? {} : { successIndicators: { type: Type.ARRAY, items: { type: Type.STRING } } })
+            }
           }
         }
       });

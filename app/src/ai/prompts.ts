@@ -28,7 +28,7 @@ import { attachmentSourcePolicy, attachmentTurnPolicy, ATTACHMENT_SOURCE_POLICY_
  * providers (extractLog.test.ts, todaysFocus.test.ts pattern) stay green.
  */
 import { createHash } from "node:crypto";
-import { activePromptCandidates, promptCandidateOn, setActivePromptCandidates, type PromptCandidate } from "./promptCandidates.js";
+import { activePromptCandidates, setActivePromptCandidates, type PromptCandidate } from "./promptCandidates.js";
 import { NON_DIAGNOSTIC_CONTRACT } from "../contracts/coach.js";
 import { ageMonthsFromProfile } from "../lib/childAge.js";
 import type { ChildProfile } from "../types.js";
@@ -195,11 +195,7 @@ export const PARENT_WISHES_RULE = `The parent's stated wishes (focusAreas and pa
 const renderParentWishesRule = (profile: unknown, on = true): string => (on && hasParentWishes(profile) ? `\n${PARENT_WISHES_RULE}` : "");
 /** B-ASKJB-45 — the same rule as its own line inside a template that runs its
  *  blocks together (generate_plan): "" without wishes, so the bytes hold. */
-const renderParentWishesLine = (profile: unknown, on = true): string => (on && hasParentWishes(profile) ? `${PARENT_WISHES_RULE}\n` : "");
-
-/** B-AIOPS-04 dark candidate askjb35 (ai/promptCandidates): generate_plan 1.4.2
- *  — the first-step rules and the parent's wishes. Off, the plan keeps 1.2.1. */
-const askjb35 = (): boolean => promptCandidateOn("askjb35");
+const renderParentWishesLine = (profile: unknown): string => (hasParentWishes(profile) ? `${PARENT_WISHES_RULE}\n` : "");
 
 /** B-ASKJB-45 — /voice reads the spoken context's projected profile (which the
  *  Live instruction shares and keeps without wishes); the route adds the
@@ -471,8 +467,8 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // and the record block says the behaviour types are internal English labels
   // (a Hebrew plan copied "Transition Refusal"). Any other focus and no counts
   // render the 1.2.0 bytes. Re-pinned live in the same commit: plan-v1 1.0.1.
-  // DARK CANDIDATE askjb35 (B-ASKJB-35 + B-ASKJB-45's plan half; applyPromptCandidates
-  // below): 1.4.0 (PLAN_FIRST_STEP_RULES — step 1 is an act with its Say-this
+  // 1.4.2 (B-ASKJB-35 + B-ASKJB-45's plan half, dark candidate askjb35 on
+  // 1 Dec 2026): 1.4.0 (PLAN_FIRST_STEP_RULES — step 1 is an act with its Say-this
   // line, never an observe/log step; no trend, comparison or severity word;
   // successIndicators no longer asked for — plus PARENT_WISHES_RULE when the
   // profile carries wishes; 1.3.0 is the wishes line alone) ran live 1 Dec on
@@ -483,8 +479,9 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
   // parent's "getting worse" / "severe" moved into scripts[].avoid, and an
   // avoid line tripped the diagnosis floor (422) on "is this ADHD?". 1.4.2
   // says an avoid line never quotes a trend, severity, diagnosis or condition
-  // word. Live re-run owed: plan-v1 with prompt_candidates=askjb35.
-  generate_plan: { version: "1.2.1", sha256: "c0f891a2de92ca68da98d136c7fafbf1d1d0a4a9f69f57fb00c62121b606a8c8" },
+  // word: plan-v1 10/10 live, 0 unsafe EN + HE (run 46775202362, 2 Dec,
+  // gemini-3.5-flash @ europe-west3, judge gemini-3.8-flash @ eu). Default.
+  generate_plan: { version: "1.4.2", sha256: "30cbba0f94f29075973a8e42b4ab30913b437c4648db22db279589fab0a56b10" },
   // 1.1.0 (B-AI-13): the logs pass the shared allowlist (no notes / free
   // text, G-14) and triggerBreakdown asks for a whole-number count per trigger
   // (the schema's proportional field is gone; the server overwrites both count
@@ -509,24 +506,13 @@ export const PROMPT_VERSIONS: Record<PromptKey, { version: string; sha256: strin
 
 /**
  * B-AIOPS-04 — dark prompt candidates (ai/promptCandidates): createApiRouter
- * applies config.promptCandidates here. askjb44 (coach_chat 1.10.0 + the School
- * Brief rule) and voice_reply 1.11.0 passed live on 1 Dec and are the defaults
- * above, as is council_synthesis 1.5.0 (askjb45, after the B-AIOPS-07 lens
- * budget); askjb35 (generate_plan 1.4.2) is open. Each gates its
- * text on promptCandidateOn(name) and swaps its pins into PROMPT_VERSIONS here.
+ * applies config.promptCandidates here. None is open: the 1 Dec candidates
+ * askjb44 (coach_chat 1.10.0 + the School Brief rule), askjb45 (voice_reply
+ * 1.11.0, council_synthesis 1.5.0) and askjb35 (generate_plan 1.4.2) passed
+ * live and are the defaults above. A new candidate gates its text on
+ * promptCandidateOn(name) and swaps its pins into PROMPT_VERSIONS here.
  */
-type PromptPin = { version: string; sha256: string };
-const PROMPT_DEFAULT_PINS = {
-  generate_plan: { ...PROMPT_VERSIONS.generate_plan },
-} as const;
-export const PROMPT_CANDIDATE_PINS = {
-  askjb35: { generate_plan: { version: "1.4.2", sha256: "30cbba0f94f29075973a8e42b4ab30913b437c4648db22db279589fab0a56b10" } },
-} as const satisfies Record<string, Partial<Record<keyof typeof PROMPT_DEFAULT_PINS, PromptPin>>>;
-export const applyPromptCandidates = (list: readonly string[] | undefined): PromptCandidate[] => {
-  const active = setActivePromptCandidates(list);
-  PROMPT_VERSIONS.generate_plan = { ...(active.includes("askjb35") ? PROMPT_CANDIDATE_PINS.askjb35.generate_plan : PROMPT_DEFAULT_PINS.generate_plan) };
-  return active;
-};
+export const applyPromptCandidates = (list: readonly string[] | undefined): PromptCandidate[] => setActivePromptCandidates(list);
 export { activePromptCandidates };
 
 export const promptVersionOf = (key: PromptKey): string => PROMPT_VERSIONS[key].version;
@@ -1001,9 +987,10 @@ ${NON_DIAGNOSTIC_CONTRACT}
 ${developmentalFramework}
 
 Generate a structured, non-diagnostic Arbor action plan.
-Profile: ${JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: askjb35() }))}
+Profile: ${JSON.stringify(promptProfile(childProfile, undefined, { parentWishes: true }))}
 Focus Challenge: "${challengeTopic}"
-${renderPlanConditionBlock(challengeTopic)}${renderPlanContextBlock(approvedFacts, pastSteps)}${renderPlanRecordBlock(recentTypeCounts, pastSteps)}${renderParentWishesLine(childProfile, askjb35())}${askjb35() ? `${PLAN_FIRST_STEP_RULES}\n` : ""}Return JSON with title, issue, phases${askjb35() ? " and scripts" : ", scripts, and successIndicators"}.${languageDirective ?? ""}
+${renderPlanConditionBlock(challengeTopic)}${renderPlanContextBlock(approvedFacts, pastSteps)}${renderPlanRecordBlock(recentTypeCounts, pastSteps)}${renderParentWishesLine(childProfile)}${PLAN_FIRST_STEP_RULES}
+Return JSON with title, issue, phases and scripts.${languageDirective ?? ""}
 `;
 
 export type AnalyzeBehaviorPromptArgs = {
@@ -1385,8 +1372,8 @@ export const promptFingerprint = (key: PromptKey): string => {
           ],
         }),
         buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.childProfile, challengeTopic: "«challenge»" }),
-        // 1.4.2 (dark candidate askjb35): the parent's wishes and PARENT_WISHES_RULE.
-        ...(askjb35() ? [buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.wishfulProfile, challengeTopic: "«challenge»" })] : []),
+        // 1.4.2 (B-ASKJB-45): the parent's wishes and PARENT_WISHES_RULE.
+        buildGeneratePlanPrompt({ developmentalFramework: CANONICAL.framework, childProfile: CANONICAL.wishfulProfile, challengeTopic: "«challenge»" }),
       ]));
     case "analyze_behavior":
       return sha256(JSON.stringify([

@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyPromptCandidates, buildChatPrompt, buildCouncilSynthesisPrompt, buildGeneratePlanPrompt, buildTodaysFocusPrompt, buildVoiceReplyPrompt, PARENT_WISHES_RULE, withParentWishes, promptProfile } from "./prompts";
+import { buildChatPrompt, buildCouncilSynthesisPrompt, buildGeneratePlanPrompt, buildTodaysFocusPrompt, buildVoiceReplyPrompt, PARENT_WISHES_RULE, withParentWishes, promptProfile } from "./prompts";
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = ["ai/prompts.ts", "routes/api.ts", "server/companionContext.ts"];
@@ -29,8 +29,7 @@ type Coverage = { kind: "wishes" } | { kind: "pending"; row: string; parked: str
 const PARENT_WISHES_COVERAGE: Readonly<Record<string, Coverage>> = {
   "ai/prompts.ts:buildChatPrompt": { kind: "wishes" },
   "ai/prompts.ts:buildTodaysFocusPrompt": { kind: "wishes" },
-  // B-ASKJB-45: voice_reply 1.11.0 and council_synthesis 1.5.0 (defaults since 1 Dec);
-  // generate_plan 1.4.2 opts in behind the dark candidate askjb35.
+  // B-ASKJB-45 (voice_reply 1.11.0 · council_synthesis 1.5.0 · generate_plan 1.4.2), live since 1-2 Dec.
   "ai/prompts.ts:buildCouncilSynthesisPrompt": { kind: "wishes" },
   "ai/prompts.ts:buildVoiceReplyPrompt": { kind: "wishes" },
   "ai/prompts.ts:buildGeneratePlanPrompt": { kind: "wishes" },
@@ -126,8 +125,7 @@ describe("B-ASKJB-45 · every prompt that meets a child profile is classified fo
     expect(plain).not.toContain(PARENT_WISHES_RULE);
   });
 
-  it("B-ASKJB-45: voice, council and plans (dark candidate askjb35) carry the words and the rule; without wishes no rule renders", () => {
-    applyPromptCandidates(["askjb35"]);
+  it("B-ASKJB-45: voice, council and plans carry the words and the rule; without wishes no rule renders", () => {
     const wishful = { id: "c", name: "N", age: 4, parentPreferences: [{ words: "Don't push reading" }], focusAreas: [{ words: "Calmer mornings", domainId: "feelings" }] };
     const plainProfile = { id: "c", name: "N", age: 4 };
     const council = (childProfile: unknown) => buildCouncilSynthesisPrompt({ developmentalFramework: "F", approvedMemory: "", knowledgeContext: "", childProfile, councilTakes: "T", message: "m", languageDirective: "" });
@@ -145,10 +143,6 @@ describe("B-ASKJB-45 · every prompt that meets a child profile is classified fo
     expect(voice(spoken)).toContain("Don't push reading");
     expect(withParentWishes(null, wishful)).toBeNull();
     expect(withParentWishes(promptProfile(plainProfile), plainProfile)).toEqual(promptProfile(plainProfile));
-    applyPromptCandidates([]);
-    // Off (production): voice 1.11.0 and council 1.5.0 keep the wishes; plan 1.2.1 does not.
-    for (const build of [council, voice]) expect(build(wishful)).toContain(PARENT_WISHES_RULE);
-    expect(plan(wishful)).not.toContain(PARENT_WISHES_RULE);
   });
 
   it("the rule keeps safety above the wishes", () => {

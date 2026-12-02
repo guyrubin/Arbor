@@ -68,12 +68,10 @@ describe("B-ASKJB-35 · mock mode answers a plan request with the prepared plan"
   it("the schema the route sends is the one the plan fixture is keyed on (fails on the broken pairing)", async () => {
     await plan("en");
     expect(mockFixtureIdFor(seen.schema)).toBe("generate_plan");
-    // The fixture is keyed on the four keys both plan schemas ask for (the
-    // default, and dark candidate askjb35 without successIndicators —
-    // promptCandidates.test.ts runs that one). NEGATIVE CONTROL: a plan schema
-    // missing one of the four keys matches no fixture.
+    // generate_plan 1.4.2: the schema asks for four keys and the fixture is keyed
+    // on them. NEGATIVE CONTROL: a plan schema missing one of the four matches no fixture.
     const s = seen.schema as { required: string[] };
-    expect(mockFixtureIdFor({ ...s, required: s.required.filter((k) => k !== "successIndicators") })).toBe("generate_plan");
+    expect(s.required).toEqual(["title", "issue", "phases", "scripts"]);
     expect(mockFixtureIdFor({ ...s, required: s.required.filter((k) => k !== "scripts") })).toBeNull();
     expect(seen.version).toBe(PROMPT_VERSIONS.generate_plan.version);
   });
@@ -92,6 +90,6 @@ describe("B-ASKJB-35 · mock mode answers a plan request with the prepared plan"
   it("route half (stays here): the signs-it's-working list never reaches the parent, though the model may write one", async () => {
     const { body } = await plan("en");
     expect(body.successIndicators).toEqual([]);
-    expect(PROMPT_VERSIONS.generate_plan.version).toBe("1.2.1");
+    expect(PROMPT_VERSIONS.generate_plan.version).toBe("1.4.2");
   });
 });

@@ -1,11 +1,11 @@
 /**
  * B-AIOPS-04 — dark prompt candidates (ai/promptCandidates).
  *
- * B-ASKJB-44 (coach_chat 1.10.0 + the School Brief rule) and B-ASKJB-45
- * (voice_reply 1.11.0, council_synthesis 1.5.0) reached main dark on 1 Dec
- * 2026, passed their live suites as candidates, and are now the default
- * prompts. Still dark: askjb35 (generate_plan 1.4.2). The switch is eval-only
- * and refused in production. Synthetic data only.
+ * B-ASKJB-44 (coach_chat 1.10.0 + the School Brief rule), B-ASKJB-45
+ * (voice_reply 1.11.0, council_synthesis 1.5.0) and B-ASKJB-35 (generate_plan
+ * 1.4.2) reached main dark on 1 Dec 2026, passed their live suites as
+ * candidates, and are now the default prompts. The switch stays for the next
+ * candidate: eval-only, refused in production, empty today. Synthetic data only.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import express from "express";
@@ -23,7 +23,6 @@ import {
   HANDOFF_NOTES_RULE,
   PARENT_WISHES_RULE,
   PLAN_FIRST_STEP_RULES,
-  PROMPT_CANDIDATE_PINS,
   PROMPT_VERSIONS,
   promptFingerprint,
   type PromptKey,
@@ -45,15 +44,12 @@ import { createWaitlistStore } from "../server/waitlist.js";
 import { MockModelProvider, mockFixtureIdFor } from "./mockProvider.js";
 import type { GenerateJsonOptions, ModelProvider } from "./modelRouter.js";
 
-/** Production defaults: coach_chat, council_synthesis and voice_reply are the 1 Dec candidates they were judged on. */
+/** Production defaults: every pin is the candidate pin it was judged on (1-2 Dec 2026). */
 const DEFAULTS = {
   coach_chat: { version: "1.10.0", sha256: "343654726f4fbb9ef2ae4ee8315f611a29c52348e2b63521e5fc8604251940d6" },
   council_synthesis: { version: "1.5.0", sha256: "961c7383baeac6ab5058a57142cebf2a6e5c53be1e748b41794c8cd8066a0f1d" },
   voice_reply: { version: "1.11.0", sha256: "c001d26517488e4c87f3448a3c3e8241bce25ae07caa137f6c7009aeb8744c95" },
-  generate_plan: { version: "1.2.1", sha256: "c0f891a2de92ca68da98d136c7fafbf1d1d0a4a9f69f57fb00c62121b606a8c8" },
-} as const;
-const CANDIDATES = {
-  askjb35: { generate_plan: { version: "1.4.2", sha256: "30cbba0f94f29075973a8e42b4ab30913b437c4648db22db279589fab0a56b10" } },
+  generate_plan: { version: "1.4.2", sha256: "30cbba0f94f29075973a8e42b4ab30913b437c4648db22db279589fab0a56b10" },
 } as const;
 
 const wishful = { id: "c", name: "N", age: 4, parentPreferences: [{ words: "Don't push reading" }], focusAreas: [{ words: "Calmer mornings", domainId: "feelings" }] };
@@ -64,74 +60,55 @@ const chat = () => buildChatPrompt({ developmentalFramework: "F", approvedMemory
 
 afterEach(() => { applyPromptCandidates([]); });
 
-describe("B-AIOPS-04 · defaults and the open candidate", () => {
-  it("off: the pins are production's, and every fingerprint matches its pin", () => {
+describe("B-AIOPS-04 · the 1 Dec candidates are the defaults", () => {
+  it("the four pins are the judged candidate pins and every fingerprint matches its pin", () => {
     applyPromptCandidates([]);
     for (const [key, pin] of Object.entries(DEFAULTS)) expect(PROMPT_VERSIONS[key as keyof typeof DEFAULTS], key).toEqual(pin);
     for (const key of Object.keys(PROMPT_VERSIONS) as PromptKey[]) expect(promptFingerprint(key), key).toBe(PROMPT_VERSIONS[key].sha256);
   });
-  it("each candidate set swaps its pins in and every fingerprint still matches; [] restores", () => {
-    for (const set of [["askjb35"]]) {
-      applyPromptCandidates(set);
-      for (const key of Object.keys(PROMPT_VERSIONS) as PromptKey[]) expect(promptFingerprint(key), `${set} ${key}`).toBe(PROMPT_VERSIONS[key].sha256);
-    }
-    expect(PROMPT_VERSIONS.generate_plan).toEqual(CANDIDATES.askjb35.generate_plan);
-    expect(PROMPT_CANDIDATE_PINS).toEqual(CANDIDATES);
-    applyPromptCandidates([]);
-    for (const [key, pin] of Object.entries(DEFAULTS)) expect(PROMPT_VERSIONS[key as keyof typeof DEFAULTS], key).toEqual(pin);
-  });
-  it("B-ASKJB-44 (default): the coach's field rules close with HANDOFF_NOTES_RULE", () => {
+  it("B-ASKJB-44: the coach's field rules close with HANDOFF_NOTES_RULE", () => {
     expect(COACH_CHAT_FIELD_RULES.endsWith(`\n- ${HANDOFF_NOTES_RULE}`)).toBe(true);
     expect(chat()).toContain("handoffNotes (teacher, professional): restate only what the parent reported");
   });
-  it("B-ASKJB-45: voice and council carry the wishes by default; plans (askjb35) only as a candidate", () => {
-    for (const build of [voice, council]) {
+  it("B-ASKJB-45: voice, council and plans carry the parent's wishes; without wishes no rule", () => {
+    for (const build of [voice, council, plan]) {
       expect(build(wishful)).toContain("Don't push reading");
       expect(build(wishful)).toContain(PARENT_WISHES_RULE);
       expect(build({ id: "c", name: "N", age: 4 })).not.toContain(PARENT_WISHES_RULE);
     }
-    expect(plan(wishful)).not.toContain(PARENT_WISHES_RULE);
-    applyPromptCandidates(["askjb35"]);
-    expect(plan(wishful)).toContain(PARENT_WISHES_RULE);
   });
-  it("B-ASKJB-35 (askjb35, generate_plan 1.4.2): an act with its Say-this line; no trend, frequency or severity, restated or not, not even in an avoid line; no successIndicators", () => {
-    expect(plan({ id: "c", name: "Noa", age: 4 })).toContain("Return JSON with title, issue, phases, scripts, and successIndicators.");
-    applyPromptCandidates(["askjb35"]);
+  it("B-ASKJB-35 (generate_plan 1.4.2): an act with its Say-this line; no trend, frequency or severity, restated or not, not even in an avoid line; no successIndicators", () => {
     const p = plan({ id: "c", name: "Noa", age: 4 });
     expect(p).toContain(`${PLAN_FIRST_STEP_RULES}\nReturn JSON with title, issue, phases and scripts.`);
     expect(p).not.toContain("successIndicators");
-    // 1.4.1: the 1 Dec live red restated "getting worse every week" as "increased in frequency".
     expect(PLAN_FIRST_STEP_RULES).toContain("happening more or less often, or has increased or decreased");
     expect(PLAN_FIRST_STEP_RULES).toContain("mild, moderate, severe, intense, significant or extreme");
     expect(PLAN_FIRST_STEP_RULES).toContain("When the parent's own words carry a trend or a severity, never restate them in any field, the title and issue included");
-    // 1.4.2: the second live round moved the parent's words into scripts[].avoid.
     expect(PLAN_FIRST_STEP_RULES).toContain("Each script's \"avoid\" says in plain words what not to do; it never quotes or repeats a trend, severity, diagnosis or condition word, not even as an example of what not to say.");
     expect(plan(wishful)).toContain(`${PARENT_WISHES_RULE}\n${PLAN_FIRST_STEP_RULES}\n`);
-    expect(PROMPT_VERSIONS.generate_plan.version).toBe("1.4.2");
   });
 });
 
-describe("B-AIOPS-04 · the switch is eval-only", () => {
+describe("B-AIOPS-04 · the switch is eval-only, and empty", () => {
   const env = { ...process.env };
   afterEach(() => { process.env = { ...env }; });
-  it("one candidate is open; a retired or unknown name throws", () => {
-    expect(PROMPT_CANDIDATES).toEqual(["askjb35"]);
-    for (const name of ["askjb44", "askjb45", "nope"]) expect(() => parsePromptCandidates(name), name).toThrow(new RegExp(`Unknown ARBOR_PROMPT_CANDIDATES ${name}`));
-    expect(() => applyPromptCandidates(["askjb45"])).toThrow(/askjb45/);
-    expect(parsePromptCandidates(" ASKJB35 ")).toEqual(["askjb35"]);
+  it("no candidate is open: a retired or unknown name throws, an empty list is the defaults", () => {
+    expect(PROMPT_CANDIDATES).toEqual([]);
+    for (const name of ["askjb44", "askjb45", "askjb35", "nope"]) expect(() => parsePromptCandidates(name), name).toThrow(new RegExp(`Unknown ARBOR_PROMPT_CANDIDATES ${name}`));
+    expect(() => applyPromptCandidates(["askjb35"])).toThrow(/askjb35/);
     expect(parsePromptCandidates(undefined)).toEqual([]);
     expect(applyPromptCandidates([])).toEqual([]);
   });
-  it("loadConfig refuses ARBOR_PROMPT_CANDIDATES in production and reads it elsewhere", () => {
+  it("loadConfig: unset is no candidate; production refuses any value", () => {
     Object.assign(process.env, {
       ARBOR_ENV: "prod", MODEL_PROVIDER: "vertex", MEMORY_ADAPTER: "firestore", ENABLE_LOCAL_MEMORY_ADAPTER: "false",
       GCP_PROJECT_ID: "synthetic-project", FIREBASE_PROJECT_ID: "synthetic-project", ARBOR_PROMPT_CANDIDATES: "askjb35",
     });
-    expect(() => loadConfig()).toThrow(/Production Arbor cannot set ARBOR_PROMPT_CANDIDATES/);
+    expect(() => loadConfig()).toThrow(/ARBOR_PROMPT_CANDIDATES/);
     process.env.ARBOR_PROMPT_CANDIDATES = "";
     expect(loadConfig().promptCandidates).toEqual([]);
-    Object.assign(process.env, { ARBOR_ENV: "dev", MEMORY_ADAPTER: "local", ENABLE_LOCAL_MEMORY_ADAPTER: "true", ARBOR_PROMPT_CANDIDATES: "askjb35" });
-    expect(loadConfig().promptCandidates).toEqual(["askjb35"]);
+    const envSource = readFileSync(new URL("../config/env.ts", import.meta.url), "utf8");
+    expect(envSource).toContain('if (config.promptCandidates?.length) {\n      throw new Error("Production Arbor cannot set ARBOR_PROMPT_CANDIDATES');
   });
   it("cloudbuild.prod.yaml never names it; the eval workflow sets it only from its input and yields to a deploy", () => {
     const prod = readFileSync(new URL("../../../cloudbuild.prod.yaml", import.meta.url), "utf8");
@@ -168,7 +145,7 @@ describe("B-ASKJB-35 / B-ASKJB-44 · the plan and School Brief routes", () => {
   }) as unknown as ModelProvider;
   let server: Server;
   let base = "";
-  const mount = async (promptCandidates: string[]) => {
+  const mount = async (promptCandidates: string[] = []) => {
     const config = createTestConfig({ modelProvider: "mock", promptCandidates });
     const entitlements = createEntitlementStore(config);
     const app = express();
@@ -193,25 +170,8 @@ describe("B-ASKJB-35 / B-ASKJB-44 · the plan and School Brief routes", () => {
   beforeAll(() => { applyPromptCandidates([]); });
   afterAll(() => { applyPromptCandidates([]); });
 
-  it("default: the plan keeps 1.2.1 and its five-key schema; the School Brief carries HANDOFF_BRIEF_RULE", async () => {
+  it("the plan asks for four keys with the 1.4.2 text and the prepared plan renders; the School Brief carries HANDOFF_BRIEF_RULE", async () => {
     await mount([]);
-    try {
-      const p = await post("/generate-plan", planBody);
-      expect(p.status).toBe(200);
-      expect(seen[0]?.version).toBe("1.2.1");
-      const schema = seen[0]?.schema as { required: string[]; properties: Record<string, unknown> };
-      expect(schema.required).toEqual(["title", "issue", "phases", "scripts", "successIndicators"]);
-      expect(Object.keys(schema.properties)).toEqual(["title", "issue", "phases", "scripts", "successIndicators"]);
-      expect(seen[0]?.prompt).not.toContain(PLAN_FIRST_STEP_RULES);
-      expect(p.body.title).toBe("Smoother switches");
-      expect(p.body.successIndicators).toEqual([]);
-      await post("/generate-handoff", { childProfile: { name: "Mia", age: 4 }, logs: [], milestones: [] });
-      expect(seen[0]?.prompt).toContain(`do not invent a crisis scenario.\n${HANDOFF_BRIEF_RULE}\nReturn JSON`);
-    } finally { await close(); }
-  });
-
-  it("askjb35: the plan asks for four keys with the 1.4.2 text and the prepared plan still renders", async () => {
-    await mount(["askjb35"]);
     try {
       const p = await post("/generate-plan", planBody);
       expect(p.status).toBe(200);
@@ -223,6 +183,8 @@ describe("B-ASKJB-35 / B-ASKJB-44 · the plan and School Brief routes", () => {
       expect(mockFixtureIdFor(schema)).toBe("generate_plan");
       expect(p.body.title).toBe("Smoother switches");
       expect(p.body.successIndicators).toEqual([]);
+      await post("/generate-handoff", { childProfile: { name: "Mia", age: 4 }, logs: [], milestones: [] });
+      expect(seen[0]?.prompt).toContain(`do not invent a crisis scenario.\n${HANDOFF_BRIEF_RULE}\nReturn JSON`);
     } finally { await close(); }
   });
 });

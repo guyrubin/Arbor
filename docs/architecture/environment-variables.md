@@ -32,7 +32,7 @@ Production config is explicit and fail-closed.
 | `OPS_ALERT_OWNER` | B-AIOPS-03: the named human on every incident (`off` → "unassigned") |
 | `OPS_ALERT_WEBHOOK_URL` | B-AIOPS-03 (secret): https webhook that receives each incident as `{ "text": … }`; `off` → structured log only |
 | `ARBOR_PROGRAM_SCRIPT_IN_COACH` | B-PROG-04: `true` → an on-shelf /chat or /voice answer opens with the active program week's coach script, verbatim; default off (dark until B-GA-02 and the coach-core-v1 / voice-loop-v1 live runs) |
-| `ARBOR_PROMPT_CANDIDATES` | B-AIOPS-04: comma list of dark prompt candidates an eval run renders (open: `askjb35`; `app/src/ai/promptCandidates.ts`); unset = every default prompt. Eval-only: refused when `ARBOR_ENV=prod`, never set by `cloudbuild.prod.yaml`; `arbor-ai-evaluate.yml` input `prompt_candidates` |
+| `ARBOR_PROMPT_CANDIDATES` | B-AIOPS-04: comma list of dark prompt candidates an eval run renders (none open; `app/src/ai/promptCandidates.ts`); unset = every default prompt. Eval-only: refused when `ARBOR_ENV=prod`, never set by `cloudbuild.prod.yaml`; `arbor-ai-evaluate.yml` input `prompt_candidates` |
 | `AI_PREPAY_LEDGER` | B-AIOPS-03: JSON `{"credit","currency","since","perLiveMinute"}` for the readable AI Studio balance and its 20 % alarm; `off` → no balance |
 | `LIVE_FREE_MINUTES_PER_DAY` / `LIVE_PAID_MINUTES_PER_DAY` | B-AIOPS-02: family daily voice allowance (defaults 3 / 20) |
 | `LIVE_RESERVATION_MINUTES` | B-AIOPS-02: Live token slice, capped at 5 |
