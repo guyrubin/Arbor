@@ -7,6 +7,7 @@ import { fmtDayV10 } from "../../../../lib/formatDate";
 import { voiceConsentState, VOICE_CONSENT_PURPOSE, type VoiceConsentState } from "../../../practice/speechConsentGate";
 import { tryNextKey, turnNotes, type Turn as ClipTurn, type TurnNotes } from "../../../../lib/care/turnAnalysis";
 import { RecordingLine } from "../../../ui/RecordingIndicator";
+import { TrustPanel } from "../../../ui/TrustPanel";
 import { careR2Copy } from "../careR2Copy";
 
 /* H18 — "Your turns, played back" (CAP-Speech): a 2-minute play clip coaches
@@ -68,14 +69,43 @@ export function TurnBar({ turns, label }: { turns: readonly ClipTurn[]; label: s
   );
 }
 
+/** H18 fix: the voice_processing grant also opens Speech Coach's platform
+ *  recognizer (speechConsentGate.platformAsrAllowed) and /api/score-utterance,
+ *  so it is never one tap: it needs the parent's tick under the full
+ *  uses/stores/controls disclosure. Returns whether it granted. */
+export async function grantClipConsent(checked: boolean, grant: () => Promise<unknown>): Promise<boolean> {
+  if (!checked) return false;
+  await grant();
+  return true;
+}
+
+/** The consent block: the disclosure, the parent's tick, and the one button, disabled until ticked. */
+export function ClipConsent({ name, checked, busy, onCheck, onAllow }: { name: string; checked: boolean; busy: boolean; onCheck: (v: boolean) => void; onAllow: () => void }) {
+  const { uiLang, t } = useLanguage();
+  const c = careR2Copy(uiLang).clip;
+  return (
+    <div className="flex flex-col gap-2" data-testid="care-clip-consent">
+      <p className="c2-small">{c.consent}</p>
+      <TrustPanel tone="panel" uses={[...c.consentUses]} stores={[c.consentStores]} controls={[c.consentControls]} />
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 8, minHeight: 44, cursor: "pointer" }}>
+        <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)} style={{ marginTop: 3, width: 20, height: 20, accentColor: "var(--arbor-clay)" }} data-testid="care-clip-consent-tick" />
+        <span className="c2-body">{t("prac.speech.voiceConsent.checkbox", { name })}</span>
+      </label>
+      <button type="button" className="c2-btn fill" style={{ alignSelf: "flex-start" }} disabled={!checked || busy} onClick={onAllow} data-testid="care-clip-allow">{c.allow}</button>
+    </div>
+  );
+}
+
 export default function ClipCoach() {
   const { childProfile } = useArbor();
-  const { uiLang } = useLanguage();
+  const { uiLang, t } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const c = careR2Copy(uiLang).clip;
   const name = (childProfile.name || "").split(" ")[0];
   const clips = useChildCollection<TalkClipDoc>(childProfile.id, "talkClips");
   const [consent, setConsent] = useState<VoiceConsentState>("unknown");
+  const [consentTick, setConsentTick] = useState(false);
+  const [consentBusy, setConsentBusy] = useState(false);
   const [phase, setPhase] = useState<"idle" | "recording" | "recorded" | "coaching">("idle");
   // B-VOICE-04: the notes stay in pencil until the parent keeps them.
   const [draft, setDraft] = useState<TalkClipDoc | null>(null);
@@ -171,7 +201,15 @@ export default function ClipCoach() {
     }
   };
   const allow = async () => {
-    try { await api.grantConsent({ childId: childProfile.id, purpose: VOICE_CONSENT_PURPOSE }); setConsent("granted"); } catch { setError(c.consent); }
+    setConsentBusy(true);
+    setError(null);
+    try {
+      if (await grantClipConsent(consentTick, () => api.grantConsent({ childId: childProfile.id, purpose: VOICE_CONSENT_PURPOSE }))) setConsent("granted");
+    } catch {
+      setError(t("prac.speech.voiceConsent.error"));
+    } finally {
+      setConsentBusy(false);
+    }
   };
 
   const keep = async () => { if (!draft) return; await clips.upsert(draft); setDraft(null); };
@@ -185,10 +223,7 @@ export default function ClipCoach() {
       <h3 id="c2-clip-t" className="c2-t">{c.title}</h3>
       <p className="c2-body">{c.intro(name)}</p>
       {consent === "absent" ? (
-        <>
-          <p className="c2-small">{c.consent}</p>
-          <button type="button" className="c2-btn fill" style={{ alignSelf: "flex-start" }} onClick={() => void allow()}>{c.allow}</button>
-        </>
+        <ClipConsent name={name} checked={consentTick} busy={consentBusy} onCheck={setConsentTick} onAllow={() => void allow()} />
       ) : (
         <div className="c2-row">
           {phase === "recording" ? (

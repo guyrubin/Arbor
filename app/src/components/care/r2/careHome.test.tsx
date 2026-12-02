@@ -37,6 +37,7 @@ vi.mock("../../../hooks/useChildCollection", () => ({
 
 import CareRoute, { CareHome } from "./CareHome";
 import { careR2Copy } from "./careR2Copy";
+import { ClipConsent, grantClipConsent } from "./speech/ClipCoach";
 
 const at = (days: number) => { const d = new Date(); d.setHours(10, 0, 0, 0); d.setDate(d.getDate() + days); return d.toISOString(); };
 const dayKeyOf = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -118,6 +119,23 @@ describe("H18 speech between visits on the speech therapist's screen", () => {
     expect(html).toContain(c.home.d4);
     expect(html).toContain('data-testid="care-clip-coach"');
     expect(html).toContain(c.clip.privacy);
+  });
+  // H18 fix: voice_processing also opens Speech Coach's cloud recognizer, so the
+  // clip coach never grants it in one tap — disclosure, tick, then the button.
+  it.each(["en", "he"] as const)("%s: the clip consent shows uses/stores/controls and the button cannot grant without the tick", async (lang) => {
+    h.locale = lang;
+    const c = careR2Copy(lang).clip;
+    const unticked = renderToStaticMarkup(<ClipConsent name="Dylan" checked={false} busy={false} onCheck={() => {}} onAllow={() => {}} />);
+    for (const line of [...c.consentUses, c.consentStores, c.consentControls]) expect(unticked).toContain(line.replace(/'/g, "&#x27;"));
+    expect(unticked).toContain(translate(lang, "prac.speech.voiceConsent.checkbox", { name: "Dylan" }).replace(/'/g, "&#x27;"));
+    expect(unticked).toMatch(/<button[^>]*disabled=""[^>]*data-testid="care-clip-allow"/);
+    const ticked = renderToStaticMarkup(<ClipConsent name="Dylan" checked busy={false} onCheck={() => {}} onAllow={() => {}} />);
+    expect(ticked).not.toMatch(/<button[^>]*disabled=""[^>]*data-testid="care-clip-allow"/);
+    const grant = vi.fn(async () => {});
+    expect(await grantClipConsent(false, grant)).toBe(false);
+    expect(grant).not.toHaveBeenCalled();
+    expect(await grantClipConsent(true, grant)).toBe(true);
+    expect(grant).toHaveBeenCalledTimes(1);
   });
 });
 
