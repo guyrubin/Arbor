@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useArbor } from "../../context/ArborContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { Icon } from "../ui/Icon";
 import type { AreaActivity } from "../../lib/areas/activity";
 import { changeOrder, lastTried, triedItEntry, triedToday, TRIED_IT, type TriedIt } from "../../lib/areas/triedIt";
@@ -15,6 +16,7 @@ import type { AreaCopy } from "./areaCopy";
  */
 export default function ActivityFull({ activity, copy, id, compact = false }: { activity: AreaActivity; copy: AreaCopy; id?: string; compact?: boolean }) {
   const { childProfile, actionLoop, recordPracticeDose, removeTodayAction } = useArbor();
+  const { t } = useLanguage();
   const [now] = useState(() => new Date());
   const saved = triedToday(actionLoop, childProfile.id, activity.id, now);
   const [local, setLocal] = useState<TriedIt | null | undefined>(undefined);
@@ -47,10 +49,14 @@ export default function ActivityFull({ activity, copy, id, compact = false }: { 
 
   return (
     <section className={`ar-full${compact ? " compact" : ""}`} id={id} aria-labelledby={`${id ?? activity.id}-h`} data-activity={activity.id} data-kind={activity.kind}>
-      {!compact && <p className="ar-lane-h">{copy.full.title}</p>}
-      {!compact && <Title id={`${id ?? activity.id}-h`} className="ar-full-title" dir="auto">{activity.title}</Title>}
+      {!compact && (
+        <div className="ar-full-head">
+          <p className="ar-lane-h">{copy.full.title}</p>
+          <Title id={`${id ?? activity.id}-h`} className="ar-full-title" dir="auto">{activity.title}</Title>
+          {activity.source && <p className="ar-meta" dir="auto">{activity.source.label}</p>}
+        </div>
+      )}
       {compact && <Title id={`${id ?? activity.id}-h`} className="ar-sr">{activity.title}</Title>}
-      {activity.source && !compact && <p className="ar-meta" dir="auto">{activity.source.label}</p>}
       <div className="ar-full-grid">
         <div className="ar-full-main">
           <H className="ar-field-k">{copy.full.steps}</H>
@@ -60,7 +66,7 @@ export default function ActivityFull({ activity, copy, id, compact = false }: { 
           {activity.say && (
             <div className="ar-say">
               <H className="ar-field-k">{copy.full.say}</H>
-              <p dir="auto">“{activity.say}”</p>
+              <p dir="auto">{t("elev.loop.ms.quoted", { text: activity.say })}</p>
             </div>
           )}
         </div>
@@ -89,15 +95,15 @@ export default function ActivityFull({ activity, copy, id, compact = false }: { 
         </dl>
       </div>
       <div className="ar-tried" role="group" aria-label={copy.tried.question}>
-        <p className="ar-field-k">{copy.tried.question}</p>
         <div className="ar-tried-row">
+          <p className="ar-tried-q">{copy.tried.question}</p>
           {TRIED_IT.map((a) => (
             <button key={a} type="button" className="ar-pill" aria-pressed={answer === a} onClick={() => tap(a)} data-tried={a}>{copy.tried[a]}</button>
           ))}
+          <p className="ar-note" role="status">{note}{answer && <> <button type="button" className="ar-undo inline" onClick={undo}>{copy.tried.undo}</button></>}</p>
+          <p className="ar-next"><b>{copy.full.next}</b> <span dir="auto">{activity.next ?? copy.full.noNext}</span></p>
         </div>
-        <p className="ar-note" role="status">{note}{answer && <> <button type="button" className="ar-undo inline" onClick={undo}>{copy.tried.undo}</button></>}</p>
       </div>
-      <p className="ar-next"><span className="ar-field-k">{copy.full.next}</span> <span dir="auto">{activity.next ?? copy.full.noNext}</span></p>
     </section>
   );
 }

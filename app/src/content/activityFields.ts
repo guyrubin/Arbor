@@ -40,7 +40,7 @@ export const TECHNIQUE_FIELDS: Readonly<Record<PracticeTechnique, TechniqueField
   dialogic_reading: {
     purpose: L("Your child becomes the storyteller, and the book becomes a conversation.", "הילד/ה נעשה/ית המספר/ת, והספר הופך לשיחה."),
     easier: L("Point and name one picture; that is enough today.", "הצביעו ותנו שם לתמונה אחת; זה מספיק להיום."),
-    harder: L("Ask one “what happens next?” and wait for the answer.", "שאלו פעם אחת \"מה יקרה עכשיו?\" וחכו לתשובה."),
+    harder: L("Ask one “what happens next?” and wait for the answer.", "שאלו פעם אחת ״מה יקרה עכשיו?״ וחכו לתשובה."),
   },
   serve_and_return: {
     purpose: L("Back-and-forth turns, where you answer what your child starts.", "תורות הלוך ושוב, שבהם אתם עונים למה שהילד/ה מתחיל/ה."),
@@ -100,7 +100,7 @@ export const FEATURED_FIELDS: Readonly<Record<string, FeaturedFields>> = {
   "pr-words-07": {
     purpose: L("Your child hears the word the usual way, inside your reply, without being corrected.", "הילד/ה שומע/ת את המילה בצורה הרגילה, בתוך התשובה שלכם, בלי תיקון."),
     easier: L("Just smile and say the word back.", "פשוט חייכו ואמרו את המילה בחזרה."),
-    harder: L("Add one word to it (Talk Together week 5, “Add one word”).", "הוסיפו לה מילה אחת (מדברים ביחד, שבוע 5, \"מוסיפים מילה\")."),
+    harder: L("Add one word to it (Talk Together week 5, “Add one word”).", "הוסיפו לה מילה אחת (מדברים ביחד, שבוע 5, ״מוסיפים מילה״)."),
     step: L("Then carry on; never ask your child to repeat it.", "ואז המשיכו; אל תבקשו לחזור על המילה."),
     notice: L("New words this week: the program counts them in your words.", "מילים חדשות השבוע: התוכנית סופרת אותן במילים שלכם."),
     next: L("Talk Together, week 5: Add one word", "מדברים ביחד, שבוע 5: מוסיפים מילה"),
@@ -114,7 +114,7 @@ export const FEATURED_FIELDS: Readonly<Record<string, FeaturedFields>> = {
   "motor-thread-the-pasta": {
     easier: L("Big rigatoni and a stiff lace.", "פסטה גדולה ושרוך קשיח."),
     harder: L("A pattern, two colours in turn.", "דוגמה, שני צבעים לסירוגין."),
-    notice: L("It matches the milestone “strings things together”: tap Seen it there.", "זה מתאים לאבן הדרך \"משחיל/ה חרוזים\": הקישו שם ראיתי."),
+    notice: L("It matches the milestone “strings things together”: tap Seen it there.", "זה מתאים לאבן הדרך ״משחיל/ה חרוזים״: הקישו שם ראיתי."),
     next: L("Notice: strings large beads or pasta", "לשים לב: משחיל/ה חרוזים גדולים או פסטה"),
   },
   // Thinking · The silly two-step mission.

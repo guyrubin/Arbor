@@ -17,6 +17,9 @@ export interface AreaCopy {
   nothingYet: string;
   keptHere: Fn1;
   nothingHere: string;
+  keptWord: string;
+  today: string;
+  keptBetween: (area: string, n: string, from: string) => string;
   subAreas: string;
   lane: { notice: string; doToday: string; play: string; program: string; ai: string; others: string };
   heard: {
@@ -35,7 +38,7 @@ export interface AreaCopy {
     week: Fn2; paused: Fn2; open: string; planDay: Fn2; planOpen: string; startWeeks: Fn1; startOpen: string;
     noneTitle: string; noneLine: Fn1; noneFamilyTitle: string; noneFamilyLine: string; olderTitle: Fn1; olderLine: string; forYou: string;
   };
-  ai: { ask: Fn1; foot: Fn1 };
+  ai: { foot: Fn1 };
   full: {
     title: string; steps: string; say: string; why: string; need: string; change: string; notice: string; source: string;
     easier: Fn1; harder: Fn1; noWhy: string; noChange: string; noSource: string; next: string; noNext: string;
@@ -58,6 +61,9 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     nothingYet: "nothing yet",
     keptHere: (n) => `${n} kept here`,
     nothingHere: "Nothing kept here yet",
+    keptWord: "kept here",
+    today: "today",
+    keptBetween: (area, n, from) => `${area}: ${n} kept between ${from} and today`,
     subAreas: "What this area covers",
     lane: { notice: "1 · Notice", doToday: "2 · Do today", play: "3 · Play it", program: "4 · Program", ai: "5 · Arbor’s AI here", others: "6 · With others" },
     heard: {
@@ -119,7 +125,6 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       forYou: "For you",
     },
     ai: {
-      ask: (area) => `Ask about ${area}`,
       foot: (name) => `It works from what you kept and tell it. It never reads ${name} and never compares areas.`,
     },
     full: {
@@ -168,6 +173,9 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     nothingYet: "עוד אין",
     keptHere: (n) => `${n} נשמרו כאן`,
     nothingHere: "עוד לא נשמר כאן דבר",
+    keptWord: "נשמרו כאן",
+    today: "היום",
+    keptBetween: (area, n, from) => `${area}: ${n} נשמרו בין ${from} להיום`,
     subAreas: "מה התחום הזה כולל",
     lane: { notice: "1 · לשים לב", doToday: "2 · לעשות היום", play: "3 · לשחק", program: "4 · תוכנית", ai: "5 · הבינה של ארבור כאן", others: "6 · עם אחרים" },
     heard: {
@@ -229,7 +237,6 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       forYou: "בשבילכם",
     },
     ai: {
-      ask: (area) => `לשאול על ${area}`,
       foot: (name) => `היא עובדת ממה ששמרתם וסיפרתם. היא אף פעם לא מעריכה את ${name} ולא משווה בין תחומים.`,
     },
     full: {

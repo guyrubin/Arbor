@@ -63,10 +63,10 @@ export default function MomentOfferCard({ domain, copy }: { domain: DomainId; co
 
   return (
     <section className={`ar-heard${stage.kind === "kept" ? " kept" : ""}`} aria-labelledby="ar-heard-h" data-testid="area-heard" data-stage={stage.kind}>
-      <span className="ar-heard-ic" aria-hidden="true"><Icon name="record_voice_over" size={20} /></span>
+      <span className="ar-heard-ic" aria-hidden="true"><Icon name="auto_awesome" size={20} /></span>
       <div className="ar-heard-text">
         <p id="ar-heard-h" className="ar-heard-label">{label}</p>
-        <p className="ar-heard-q" dir="auto">“{offer.words}”</p>
+        <p className="ar-heard-q" dir="auto">{t("elev.loop.ms.quoted", { text: offer.words })}</p>
         <p className="ar-heard-line" role="status">{line}</p>
         {stage.kind === "failed" && <p className="ar-heard-line" role="alert">{copy.heard.failed}</p>}
         {stage.kind === "picking" && (
@@ -82,10 +82,10 @@ export default function MomentOfferCard({ domain, copy }: { domain: DomainId; co
           <>
             <button type="button" className="ar-btn primary" onClick={() => keep(domain)} data-testid="area-heard-keep">{copy.heard.keep}</button>
             <button type="button" className="ar-btn" onClick={() => setStage({ kind: "picking" })} data-testid="area-heard-another">{copy.heard.another}</button>
-            <button type="button" className="ar-btn" onClick={skip} data-testid="area-heard-skip">{copy.heard.notThis}</button>
+            <button type="button" className="ar-link-btn" onClick={skip} data-testid="area-heard-skip">{copy.heard.notThis}</button>
           </>
         )}
-        {done && <button type="button" className="ar-btn" onClick={undo} data-testid="area-heard-undo">{copy.heard.undo}</button>}
+        {done && <button type="button" className="ar-link-btn" onClick={undo} data-testid="area-heard-undo">{copy.heard.undo}</button>}
       </div>
     </section>
   );

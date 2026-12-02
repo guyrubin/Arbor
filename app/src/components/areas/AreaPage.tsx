@@ -21,8 +21,6 @@ import { milestoneText } from "../../lib/milestoneData";
 import { milestoneAgeLine, milestoneSource } from "../../lib/milestoneAgeLine";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { isolate } from "../../lib/bidi";
-import { requestCompanionConversation } from "../../lib/companionConversation";
-import { portraitDiscussionPrompt } from "../companion/portraitModel";
 import { challengePlanHref } from "../../lib/plans/challengeLinks";
 import { isPatternId } from "../../lib/library/plans/planVisibility";
 import type { ObserveStatus } from "../../lib/milestones/observe";
@@ -89,7 +87,7 @@ export default function AreaPage() {
   const count = counts[domain];
   const def = resolveHebrewSlash(AREA_DEFINITION[domain][lang], gender);
 
-  const ask = () => requestCompanionConversation({ prompt: portraitDiscussionPrompt([domain], (d) => domainName(d, t), lang === "he"), source: "area" });
+  const days = useMemo(() => keptDays(observations, domain), [observations, domain]);
   const others = lanes.others;
   const openOthers = () => {
     if (others.door.kind === "pro") goToRoute("journal", { view: "pro", for: others.door.for });
@@ -118,20 +116,23 @@ export default function AreaPage() {
       </nav>
 
       <header className="ar-head">
-        <p className="ar-kicker">{copy.kicker}</p>
-        <div className="ar-title-row">
+        <div className="ar-head-main">
           <span className="ar-glyph" aria-hidden="true"><Icon name={DOMAIN_ICONS[domain]} size={26} /></span>
           <div className="ar-title-text">
+            <p className="ar-kicker">{copy.kicker}</p>
             <h1 className="ar-title">{area}</h1>
             <p className="ar-def">{def}</p>
+            <ul className="ar-subs" role="list" aria-label={copy.subAreas}>
+              {domainDef(domain).subAreas.map((id) => (
+                <li key={id} className={subs[id] ? "has" : undefined}>{SUB_AREA_NAME[id]?.[lang] ?? id}{subs[id] ? ` · ${subs[id]}` : ""}</li>
+              ))}
+            </ul>
           </div>
-          <p className="ar-count" data-testid="area-count">{count ? copy.keptHere(String(count)) : copy.nothingHere}</p>
         </div>
-        <ul className="ar-subs" role="list" aria-label={copy.subAreas}>
-          {domainDef(domain).subAreas.map((id) => (
-            <li key={id} className={subs[id] ? "has" : undefined}>{SUB_AREA_NAME[id]?.[lang] ?? id}{subs[id] ? ` · ${subs[id]}` : ""}</li>
-          ))}
-        </ul>
+        <div className="ar-head-count" data-testid="area-count">
+          {count ? <p className="ar-count"><span className="ar-count-n">{count}</span> {copy.keptWord}</p> : <p className="ar-count">{copy.nothingHere}</p>}
+          {days.length > 0 && <KeptLine days={days} now={now} lang={lang} copy={copy} area={area} />}
+        </div>
       </header>
 
       <MomentOfferCard key={`${childProfile.id}:${domain}`} domain={domain} copy={copy} />
@@ -145,7 +146,7 @@ export default function AreaPage() {
             <>
               <p className="ar-item-title" dir="auto">{lanes.doToday.title}</p>
               <p className="ar-item-line" dir="auto">{lanes.doToday.line}</p>
-              <p className="ar-meta">{copy.doToday.minutes(String(lanes.doToday.minutes))}{lanes.doToday.things ? ` · ${lanes.doToday.things}` : ""}</p>
+              <p className="ar-meta chip">{copy.doToday.minutes(String(lanes.doToday.minutes))}{lanes.doToday.things ? ` · ${lanes.doToday.things}` : ""}</p>
               <a className="ar-link" href="#ar-full" onClick={(e) => { e.preventDefault(); document.getElementById("ar-full")?.scrollIntoView({ block: "start" }); }}>{copy.doToday.below}</a>
             </>
           ) : <p className="ar-empty" data-testid="area-empty-do">{copy.doToday.empty}</p>}
@@ -160,7 +161,6 @@ export default function AreaPage() {
           <ul className="ar-ai" role="list">
             {lanes.ai.map((line, i) => <li key={i}>{resolveHebrewSlash(line[lang], gender)}</li>)}
           </ul>
-          <button type="button" className="ar-btn" onClick={ask} data-testid="area-ask">{copy.ai.ask(area)}</button>
           <p className="ar-foot">{copy.ai.foot(name)}</p>
         </section>
       </div>
@@ -178,6 +178,26 @@ export default function AreaPage() {
         </div>
       </section>
     </DsRoot>
+  );
+}
+
+/** The kept dates on the area's shelves (a dot each on a line to today): presence, never a measure. */
+export function keptDays(observations: readonly Pick<Observation, "shelf" | "at">[], domain: DomainId): number[] {
+  const shelves = new Set<string>(areaShelves(domain));
+  return observations.filter((o) => !!o.shelf && shelves.has(o.shelf)).map((o) => Date.parse(o.at)).filter(Number.isFinite).sort((a, b) => a - b);
+}
+
+function KeptLine({ days, now, lang, copy, area }: { days: number[]; now: Date; lang: "en" | "he"; copy: AreaCopy; area: string }) {
+  const from = days[0];
+  const span = Math.max(1, now.getTime() - from);
+  const first = new Date(from).toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "short" });
+  return (
+    <div className="ar-kept-line">
+      <div className="ar-kept-track" role="img" aria-label={copy.keptBetween(area, String(days.length), first)}>
+        {days.map((d, i) => <i key={i} style={{ insetInlineStart: `${Math.min(100, ((d - from) / span) * 100)}%` }} />)}
+      </div>
+      <p className="ar-kept-ends" aria-hidden="true"><span>{first}</span><span>{copy.today}</span></p>
+    </div>
   );
 }
 
@@ -200,11 +220,13 @@ function NoticeSection({ lane, domain, copy, name, area, count, onKeepWords }: {
     : count > 0 ? copy.notice.head : copy.notice.headNothing;
   return (
     <section className="ar-lane ar-notice" aria-labelledby="ar-lane-notice" data-lane="notice">
-      <h2 id="ar-lane-notice" className="ar-lane-h"><Icon name="visibility" size={16} aria-hidden />{copy.lane.notice}</h2>
+      <div className="ar-notice-head">
+        <h2 id="ar-lane-notice" className="ar-lane-h"><Icon name="visibility" size={16} aria-hidden />{copy.lane.notice}</h2>
+        {lane.kind !== "empty" && <p className="ar-item-title">{head}</p>}
+        {lane.kind !== "empty" && <p className="ar-note ar-notice-note">{lane.kind === "listen" ? copy.notice.listenNote : routine ? copy.notice.routineNote : copy.notice.ageNote}</p>}
+      </div>
       {lane.kind === "catalogue" && (
         <>
-          <p className="ar-item-title">{head}</p>
-          <p className="ar-note">{routine ? copy.notice.routineNote : copy.notice.ageNote}</p>
           <ul className="ar-notice-list" role="list">
             {items.map((m, i) => {
               const actions = notices.forMilestone(m);
@@ -240,8 +262,6 @@ function NoticeSection({ lane, domain, copy, name, area, count, onKeepWords }: {
       )}
       {lane.kind === "listen" && (
         <>
-          <p className="ar-item-title">{head}</p>
-          <p className="ar-note">{copy.notice.listenNote}</p>
           <ul className="ar-listen" role="list">
             {lane.items.map((x, i) => <li key={i}>{resolveHebrewSlash(x[lang], childProfile.gender ?? null)}</li>)}
           </ul>
@@ -272,7 +292,7 @@ function PlaySection({ lane, domain, copy, name }: { lane: PlayLane; domain: Dom
         <>
           <p className="ar-item-title" dir="auto">{lane.activity.title}</p>
           <p className="ar-item-line" dir="auto">{lane.activity.line}</p>
-          <p className="ar-meta">{copy.doToday.minutes(String(lane.activity.minutes))} · {copy.play.where}</p>
+          <p className="ar-meta chip">{copy.doToday.minutes(String(lane.activity.minutes))} · {copy.play.where}</p>
           <div className="ar-row">
             <button type="button" className="ar-btn" onClick={() => goToRoute("daily-play")}>{copy.play.open}</button>
             <button type="button" className="ar-link-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>

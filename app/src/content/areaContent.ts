@@ -100,10 +100,10 @@ export const AREA_AI: Readonly<Record<DomainId, readonly LocalizedText[]>> = {
   ],
   hands: [
     L("Keeps a zip, a button or a drawing you tell it, filed here", "שומרת רוכסן, כפתור או ציור שמספרים לה, מתויקים כאן"),
-    L("Turns “won't put shoes on” into one practice to try", "הופכת \"לא מוכן/ה לנעול נעליים\" לתרגול אחד לנסות"),
+    L("Turns “won't put shoes on” into one practice to try", "הופכת ״לא מוכן/ה לנעול נעליים״ לתרגול אחד לנסות"),
   ],
   thinking: [
-    L("Answers a “why” question in words your child can follow", "עונה על שאלת \"למה\" במילים שהילד/ה יכול/ה לעקוב אחריהן"),
+    L("Answers a “why” question in words your child can follow", "עונה על שאלת ״למה״ במילים שהילד/ה יכול/ה לעקוב אחריהן"),
     L("Picks the next practice here from what you kept", "בוחרת את התרגול הבא כאן ממה ששמרתם"),
   ],
   playing: [
