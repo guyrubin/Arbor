@@ -13,8 +13,8 @@
    and a pinned eval (G-EVAL) plus clinical review (G-CLIN). Until then:
      · right_now  ONLY when the server stamped governedEscalation (the governed
                   hard-moment seed, safety/seededEscalation.ts);
-     · care       the answer carries questions for a professional, or a
-                  professional note with no step to try;
+     · care       no step to try, and questions for a professional or a
+                  professional note (a step always leads when there is one);
      · understand nothing to try today, something to notice;
      · try        everything else (Play falls back here).
    Header labels are fixed per role and kind; a slot whose capability is gated
@@ -59,8 +59,11 @@ export function careQuestions(contract: Pick<CoachContract, "document" | "fileDe
 export function answerKindOf(contract: CoachContract): AnswerKind {
   if (typeof contract.governedEscalation === "string" && contract.governedEscalation.trim()) return "right_now";
   const steps = nonEmpty(contract.todayPlan);
-  if (careQuestions(contract).length > 0) return "care";
-  if (contract.handoffNotes?.professional?.trim() && steps.length === 0) return "care";
+  // A step Arbor offers always leads: an answer with something to try is a
+  // Try answer even on a document turn (its questions stay in the document
+  // panel). Care is the answer whose action IS the visit.
+  if (steps.length === 0 && careQuestions(contract).length > 0) return "care";
+  if (steps.length === 0 && contract.handoffNotes?.professional?.trim()) return "care";
   if (steps.length === 0 && nonEmpty(contract.observe).length > 0) return "understand";
   return "try";
 }

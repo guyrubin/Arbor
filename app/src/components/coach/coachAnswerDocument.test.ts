@@ -51,12 +51,7 @@ function expectClosedPanel(markup: string): void {
 
 describe("the document block", () => {
   for (const lang of ["en", "he"] as const) {
-    // H01: a document turn with questions for a professional is a Care
-    // answer — "What to ask" (the questions) and "What to bring" (the note to
-    // share) are headers on the reading path; the rest of the document (key
-    // points, facts to propose) stays in its closed linked panel. Every value
-    // still renders exactly once.
-    it(`[${lang}] preserves all document values once: the asks on the path, the rest in a closed linked panel`, () => {
+    it(`[${lang}] preserves all document values once in a closed linked panel after the first action and script`, () => {
       const doc = lang === "he" ? { documentType: "פתק מהגן", keyPoints: ["להציע בחירה בין שני ספרים.", "לא לבקש מהילד לחזור על מילים."], questionsForProfessional: ["מה מתרגלים בקבוצה?"], handoffNote: "הגן מציע שני ספרים.", suggestedMemory: ["משתתף בקבוצת שפה ביום שלישי"] } : DOC;
       const script = lang === "he" ? "אפשר לבחור אחד משני הספרים." : "You can choose either book.";
       const html = render(base({ document: doc, parentScript: script }), { lang, onProposeMemory: async () => {} });
@@ -67,22 +62,15 @@ describe("the document block", () => {
       expect(html.indexOf('data-testid="coach-report-next"')).toBeLessThan(html.indexOf('data-testid="say-this"'));
       expect(html.indexOf('data-testid="say-this"')).toBeLessThan(html.indexOf('data-testid="coach-report-document"'));
       expect(panel).toContain(translate(lang, "coach.doc.titleTyped", { type: doc.documentType }));
-      expect(html).toContain('data-answer-kind="care"');
-      const asks = section(html, "coach-report-next");
-      const bring = section(html, "coach-report-help");
-      expect(asks).toContain(escapeHtml(translate(lang, "answer.h.ask")));
-      expect(bring).toContain(escapeHtml(translate(lang, "answer.h.bring")));
-      for (const value of doc.questionsForProfessional) expect(asks, value).toContain(escapeHtml(value));
-      expect(bring).toContain(escapeHtml(doc.handoffNote));
-      for (const value of [...doc.keyPoints, ...doc.suggestedMemory]) expect(panel, value).toContain(escapeHtml(value));
       for (const value of [...doc.keyPoints, ...doc.questionsForProfessional, doc.handoffNote, ...doc.suggestedMemory]) {
+        expect(panel, value).toContain(escapeHtml(value));
         expect(html.split(escapeHtml(value)), value).toHaveLength(2);
       }
       expect(actions).toContain('data-testid="coach-doc-handoff"');
       expect(actions).toContain(translate(lang, "coach.doc.toConsult"));
       expect(panel).not.toContain('data-testid="coach-doc-handoff"');
       const other = lang === "he" ? en : he;
-      for (const key of ["coach.doc.keyPoints", "coach.doc.remember", "coach.doc.save", "coach.doc.pendingNote"]) {
+      for (const key of ["coach.doc.keyPoints", "coach.doc.askPro", "coach.doc.remember", "coach.doc.save", "coach.doc.pendingNote"]) {
         expect(panel).toContain(escapeHtml(translate(lang, key)));
         expect(panel).not.toContain(escapeHtml(other[key]));
       }

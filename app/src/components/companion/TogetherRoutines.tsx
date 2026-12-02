@@ -12,6 +12,10 @@ import Icon from "../ui/Icon";
 import { LivingForm } from "../../design/primitives";
 import type { Composition } from "../../design/useComposition";
 import RoutineRunSheet, { type RoutineStart } from "./RoutineRunSheet";
+import RoutineRunBoard from "../plans/RoutineRunBoard";
+import { Sheet, useCompactSurface } from "../ui/Sheet";
+import { Modal } from "../ui/Modal";
+import { daysLabel } from "../coach/answerModel";
 import { routineSlot, todaysRhythm, type RhythmCard, type RhythmSlot } from "./togetherRhythm";
 import { FITS_COPY } from "./nowV41Copy";
 import { clockOf, dayPart, routineForPart } from "./rightNowModel";
@@ -139,7 +143,49 @@ export default function TogetherRoutines({ composition, headingId, primaryMovePr
     );
   };
 
-  if (templates.length === 0) return null;
+  // H01: routines made from Arbor's answers ("Make it a routine",
+  // plan-routine-answer-<ms>) are listed here too, with their days and time,
+  // and run on the same board (RoutineRunBoard) as every routine.
+  const answerRoutines = actionPlans.filter((p) => routineIdOfPlan(p) === "answer");
+  const [openAnswerId, setOpenAnswerId] = useState<string | null>(null);
+  const openAnswer = answerRoutines.find((p) => p.id === openAnswerId) ?? null;
+  const compact = useCompactSurface();
+  const AnswerSurface = compact ? Sheet : Modal;
+  const scheduleLine = (plan: ActionPlan) => {
+    const sched = plan.routineSchedule;
+    if (!sched) return "";
+    const days = daysLabel(sched.days ?? [], lang, t);
+    return sched.time ? `${days}, ${sched.time}` : days;
+  };
+  const fromAnswers = answerRoutines.length > 0 && (
+    <section className="tgb" id="band-answers" aria-labelledby={`${headingId ?? "routines"}-band-answers`} data-band="answers" data-testid="together-answer-routines">
+      <div className="tgbh">
+        <i className="tg" aria-hidden="true"><Icon name="forum" size={18} /></i>
+        <b id={`${headingId ?? "routines"}-band-answers`} role="heading" aria-level={3}>{t("answer.routines.fromAnswers")}</b>
+      </div>
+      <ul className="tgg">
+        {answerRoutines.map((plan) => (
+          <li key={plan.id}>
+            <button type="button" className="dm-c" data-answer-routine={plan.id} aria-haspopup="dialog" onClick={() => setOpenAnswerId(plan.id)}>
+              <span className="nm" dir="auto">{plan.title}</span>
+              {plan.routineSchedule && <span className="meta">{scheduleLine(plan)}</span>}
+              <span className="go"><Icon name="play_arrow" size={14} />{t("answer.routines.open")}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {openAnswer && (
+        <AnswerSurface open onClose={() => setOpenAnswerId(null)} title={openAnswer.title}>
+          <div className="companion-preview together-routine-sheet" data-testid="together-answer-routine-sheet" dir={lang === "he" ? "rtl" : "ltr"}>
+            {openAnswer.routineSchedule && <p className="companion-caption">{scheduleLine(openAnswer)}</p>}
+            <RoutineRunBoard plan={openAnswer} />
+          </div>
+        </AnswerSurface>
+      )}
+    </section>
+  );
+
+  if (templates.length === 0) return fromAnswers ? <div className="tg-stack" style={{ gap: 14 }} data-testid="together-routines" data-mode="answers">{fromAnswers}</div> : null;
   const cardOf = new Map<string, RhythmCard>(rhythm.map((card) => [card.routine.id, card]));
   const bandName: Record<Band, string> = { morning: copy.bandMorning, afternoon: copy.bandAfternoon, evening: copy.bandEvening, anytime: copy.bandAnytime };
 
@@ -244,6 +290,7 @@ export default function TogetherRoutines({ composition, headingId, primaryMovePr
           </section>
         );
       })}
+      {fromAnswers}
       {opened && (
         <RoutineRunSheet
           routine={opened}

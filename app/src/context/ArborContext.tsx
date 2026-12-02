@@ -1869,6 +1869,8 @@ function useArborState() {
   };
   /** H02: Undo / Remove for a saved answer. Returns the write (honest undo). */
   const unsaveAnswer = (id: string) => insightsCol.remove(id);
+  /** H02: Undo for Remove in Your playbook — the same row back, unchanged. */
+  const restoreSavedAnswer = (row: InsightRecord) => (row.kind === "saved-answer" ? insightsCol.upsert(row) : Promise.resolve());
   const savedAnswers = useMemo(() => insightsCol.items.filter((r) => r.kind === "saved-answer" && Array.isArray(r.lines) && r.lines.length > 0), [insightsCol.items]);
 
   // Mark a behavior log resolved / unresolved
@@ -2187,6 +2189,7 @@ function useArborState() {
     keptInsights,
     saveAnswer,
     unsaveAnswer,
+    restoreSavedAnswer,
     savedAnswers,
     isAnalyzingBehavior,
     memoryReviewItems,

@@ -41,6 +41,7 @@ import { useComposition } from "../../design/useComposition";
 import { forYouCopy } from "../foryou/forYouCopy";
 import { AreaForm } from "../foryou/AreaForm";
 import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } from "../foryou/ForYouPrograms";
+import YourPlaybook from "../foryou/YourPlaybook";
 import "../foryou/foryou.css";
 
 const FRAME_TONE: Record<FrameId, PastelKey> = {
@@ -534,6 +535,8 @@ export default function Masterclasses() {
 
           <RouteSection id="fy-more" n={4} stopTop={desk ? 0 : 4} aria-labelledby="fy-more-title">
             <div data-module="academy-more" data-module-demoted className="stack fy-col" style={{ gap: 12 }}>
+              {/* H02: the answers saved from Arbor land here (#/masterclasses?view=playbook). */}
+              <YourPlaybook />
               <RouteHead id="fy-more-title" title={copy.guideMore} />
               {desk ? <Row12>{moreTiles}</Row12> : moreTiles}
               <details data-module-disclosure="academy-rail" data-testid="academy-rail" className="fy-rail-more">

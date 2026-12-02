@@ -65,3 +65,14 @@ describe("B-AI-04 — SC-4: the source is registered and wired", () => {
     expect(call).toMatch(/\bkeptInsights,/);
   });
 });
+
+describe("H02 — an answer saved to Your playbook is not a thread row", () => {
+  it("a saved-answer row (Arbor's words, saved for the parent) is never folded into the record", () => {
+    const saved: InsightRecord = {
+      id: "saved-answer-1", kind: "saved-answer", dateKey: "2026-10-01", createdAt: "2026-10-01T09:00:00.000Z",
+      title: "Mornings at the door", lines: [{ field: "todayPlan", text: "Give a two-minute heads-up." }],
+    };
+    expect(buildTimeline({ keptInsights: [saved] })).toHaveLength(0);
+    expect(buildTimeline({ keptInsights: [saved, kept("kept-1", "x")] }).map((r) => r.id)).toEqual(["kept-kept-1"]);
+  });
+});

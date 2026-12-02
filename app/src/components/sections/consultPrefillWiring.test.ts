@@ -82,10 +82,17 @@ describe("B-CAREPRO-13 · every caller goes through the widened seam", () => {
     ]);
   });
 
-  it("every call passes an object literal and then routes to #/consult", () => {
+  it("every call passes an object literal and then routes to #/consult (H01: Arbor's answer stays in place, its receipt links there)", () => {
     for (const c of CALLS) {
       expect(c.arg.trim(), `${c.rel}: ${c.arg}`).toMatch(OBJECT_ARG);
       const after = c.src.slice(c.at, c.at + 400);
+      // H01: the answer's hand-off never leaves the screen; its one receipt
+      // line names Care › Visits and links to #/consult (Open), with Undo.
+      if (c.rel === "components/tabs/CoachTab.tsx") {
+        expect(after).not.toContain('setActiveTab("consult")');
+        expect(after).toContain('href: `#${routeHash("consult")}`');
+        continue;
+      }
       expect(after, `${c.rel} routes to consult`).toContain('setActiveTab("consult")');
     }
     // NEGATIVE CONTROL: the pre-change string shapes fail the same rule.
@@ -95,7 +102,7 @@ describe("B-CAREPRO-13 · every caller goes through the widened seam", () => {
   it("each caller sets the field it knows", () => {
     const coach = read("components/tabs/CoachTab.tsx");
     expect(coach).toContain('requestConsultPrefill({ note, audience });'); // teacher (default) / professional note
-    expect(coach).toContain('onAddToHandoff={(note, audience = "teacher") => {');
+    expect(coach).toContain('onAddToHandoff={(note, audience = "teacher") => handOffInPlace(idx, note, audience)}'); // H01
     expect(coach).not.toContain("<ArborVision"); // attached media stays in the unified conversation
     expect(read("components/sections/Screening.tsx")).toContain("requestConsultPrefill({ reason: visitPrefillReason(watchAreas, t) });");
     expect(read("components/tabs/SafetyTab.tsx")).toContain('requestConsultPrefill({ reason: t("elev.safety.signs.consultReason", { labels }) });');

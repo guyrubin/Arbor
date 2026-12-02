@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { useDialog } from "../../hooks/useDialog";
 import { isActive, speakText, stopVoice, subscribeVoice } from "../../lib/voice";
 import type { ConversationProposal } from "../../lib/conversationProposals";
+import { translate } from "../../lib/i18n";
+import { AnswerSectionFrame } from "./AnswerParts";
 
 export const VOICE_CLOSE_COPY = {
   en: {
@@ -118,14 +120,17 @@ export default function VoiceCloseCard({ sessionId, proposals, language, pending
     </div>
     <div className="min-h-0 overflow-y-auto">
       {children}
-      {nextStep && <div data-testid="voice-next-step" className="mt-3 border-t pt-3" style={{ borderColor: "var(--arbor-rule)" }}>
-        <p className="text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{copy.next}</p>
+      {/* H01: the voice wrap-up's next step reads under the same "Try this"
+          header as Arbor's typed answer (one header family, one rail). */}
+      {nextStep && <div data-testid="voice-next-step" className="answer mt-3 border-t pt-3" style={{ borderColor: "var(--arbor-rule)" }}>
+        <AnswerSectionFrame role="do" title={translate(language, "answer.h.try")}>
         <p className="my-1 text-sm leading-relaxed"><bdi dir="auto">{nextStep.text}</bdi></p>
         {nextStepFailed && !nextStepKept && <p role="status" data-testid="voice-next-step-failed" className="mb-1 text-sm">{copy.nextFailed}</p>}
         {nextStepKept
           ? <p role="status" data-testid="voice-next-step-kept" className="text-sm font-bold" style={{ color: "var(--arbor-green-ink)" }}>{copy.nextKept}</p>
           : onKeepNextStep && <button type="button" data-testid="voice-next-step-keep" disabled={busy || nextStepBusy} onClick={onKeepNextStep}
             className="min-h-11 rounded-xl px-4 text-xs font-extrabold disabled:opacity-50" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>{copy.keepNext}</button>}
+        </AnswerSectionFrame>
       </div>}
     </div>
     <button type="button" disabled={busy} onClick={requestClose} className="mt-3 min-h-11 shrink-0 rounded-xl px-4 text-sm font-bold disabled:opacity-50"
