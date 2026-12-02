@@ -107,7 +107,7 @@ describe("domain attribution chips", () => {
   it("renders each model-provided domain once before applying the three-chip limit", () => {
     const domains: CoachContract["domains"] = ["attachment_regulation", "attachment_regulation", "language_communication", "cognition_executive_function", "ecosystem_stressors"];
     const html = renderToStaticMarkup(React.createElement(CoachAnswerCards, {
-      contract: { ...makeContract("low"), domains }, onSaveToPlan: noop, onAddToHandoff: noop, lang: "en",
+      contract: { ...makeContract("low"), domains }, onAddToHandoff: noop, lang: "en",
     }));
     const chip = (domain: string) => renderToStaticMarkup(React.createElement("span", null, domainChipLabel(domain, "en"))).replace("<span>", ">");
     for (const domain of [domains[0], domains[2], domains[3]]) expect(html.split(chip(domain)).length - 1, domain).toBe(1);
@@ -121,7 +121,7 @@ function renderCards(riskLevel: string): string {
   return renderToStaticMarkup(
     React.createElement(CoachAnswerCards, {
       contract: makeContract(riskLevel),
-      onSaveToPlan: noop,
+     
       onAddToHandoff: noop,
     })
   );
@@ -199,7 +199,7 @@ describe("citation drawer rendering (COACH-6)", () => {
     return renderToStaticMarkup(
       React.createElement(CoachAnswerCards, {
         contract,
-        onSaveToPlan: noop,
+       
         onAddToHandoff: noop,
       })
     );
@@ -222,14 +222,20 @@ describe("citation drawer rendering (COACH-6)", () => {
 });
 
 describe("escalation footer rendering", () => {
-  it("low risk: escalateIf content is present in the DOM inside the quiet disclosure", () => {
+  // H01: the quiet tier is no longer a collapsed "help" disclosure — low-risk
+  // escalation is the answer's visible Ask-someone header ("When to ask
+  // someone"), calm ink, last on the reading rail. Only the framing changed;
+  // the lines still render verbatim and never as the urgent panel.
+  it("low risk: escalateIf content is visible under the Ask-someone header, not the urgent line", () => {
     const html = renderCards("low");
     expect(html).toContain(ESCALATE_ITEM);
-    expect(html).toContain("When to seek help");
+    expect(html).toContain("When to ask someone");
+    expect(html).toMatch(/data-testid="coach-report-help"[^>]*>|data-answer-role="ask"/);
     expect(html).not.toContain("Reach out for help if");
-    // Collapsed by default — hidden, never unmounted.
-    expect(html).toContain("hidden");
-    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('data-testid="coach-report-urgent-help"');
+    const ask = html.slice(html.indexOf('data-answer-role="ask"'));
+    expect(ask.slice(0, ask.indexOf("</section>"))).toContain(ESCALATE_ITEM);
+    expect(ask.slice(0, ask.indexOf("</section>"))).not.toContain(" hidden");
   });
 
   it("moderate risk: escalateIf content is present in the full warning panel", () => {
@@ -259,7 +265,7 @@ describe("B-AI-14 — the escalation slot renders governedEscalation verbatim", 
     governedEscalation: line,
   });
   const render = (contract: CoachContract, lang: "en" | "he" = "en") =>
-    renderToStaticMarkup(React.createElement(CoachAnswerCards, { contract, lang, onSaveToPlan: noop, onAddToHandoff: noop }));
+    renderToStaticMarkup(React.createElement(CoachAnswerCards, { contract, lang, onAddToHandoff: noop }));
   /** The text React escapes in markup (quotes, apostrophes, ampersands). */
   const escapeHtml = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
@@ -330,7 +336,7 @@ function renderCardsHe(riskLevel: string): string {
       lens: "Dr. Becky Kennedy",
       council: [{ scholarId: "s1", name: "Dr. Ross Greene", concept: "CPS", takeaway: "Skill, not will.", suggestion: "Solve it together." }],
       lang: "he",
-      onSaveToPlan: noop,
+     
       onAddToHandoff: noop,
     })
   );
@@ -340,8 +346,10 @@ describe("COACH-1 — uiLang=he renders zero English chrome", () => {
   const HE_CHROME = [
     "המועצה התייעצה",        // council panel title
     "למה זה אולי קורה",       // why this might be happening (ASK-3 disclosure)
-    "לנסות היום",             // try today
-    "להפוך לתוכנית",          // turn into a plan (B-ASKJB-05: the ONE plan door)
+    // H01: the four headers of Arbor's answer replace "Try today"; the
+    // "Turn into a plan" door is retired (its buttons act in place).
+    "כדאי לנסות",             // Try this
+    "מתי לפנות למישהו",       // When to ask someone (the quiet tier, visible)
     "אפשר להגיד",             // say this
     "ממה להימנע",             // avoid
     "למה לשים לב",            // watch for
@@ -364,12 +372,17 @@ describe("COACH-1 — uiLang=he renders zero English chrome", () => {
     "Reach out for help if",
     "When to seek help",
     "Aligned with",
+    "What's going on",
+    "Try this",
+    "When to ask someone",
+    "See them",
+    "Arbor's answer",
   ];
 
   it("quiet tier (low risk): every panel title and action renders in Hebrew", () => {
     const html = renderCardsHe("low");
     for (const s of HE_CHROME) expect(html, `missing HE chrome "${s}"`).toContain(s);
-    expect(html).toContain("מתי כדאי לפנות לעזרה"); // quiet escalation disclosure title
+    expect(html).not.toContain("להפוך לתוכנית"); // H01: no plan door
     for (const s of EN_CHROME) expect(html, `EN chrome "${s}" leaked into HE render`).not.toContain(s);
   });
 
@@ -385,11 +398,13 @@ describe("COACH-1 — uiLang=he renders zero English chrome", () => {
       React.createElement(CoachAnswerCards, {
         contract: makeFullContract("low"),
         lang: "en",
-        onSaveToPlan: noop,
+       
         onAddToHandoff: noop,
       })
     );
-    for (const s of ["Why this might be happening", "Try today", "Say this", "Watch for", "Turn into a plan", "Teacher note"]) {
+    // H01: the four headers replace "Try today"; no "Turn into a plan" door.
+    expect(html).not.toContain("Turn into a plan");
+    for (const s of ["Why this might be happening", "Try this", "Say this", "When to ask someone", "Watch for", "Teacher note"]) {
       expect(html, `missing EN chrome "${s}"`).toContain(s);
     }
   });
@@ -435,7 +450,7 @@ describe("ASK-6 — memory footer rendering", () => {
       React.createElement(CoachAnswerCards, {
         contract: { ...makeContract("low"), ...overrides },
         lang,
-        onSaveToPlan: noop,
+       
         onAddToHandoff: noop,
         onManageMemory: noop,
       })
@@ -498,7 +513,7 @@ describe("Structured report — first action and script before optional reasonin
       React.createElement(CoachAnswerCards, {
         contract: makeFullContract("low"),
         lang: "en",
-        onSaveToPlan: noop,
+       
         onAddToHandoff: noop,
       })
     );
@@ -585,35 +600,45 @@ describe("Structured report — complete depth without duplicate advice", () => 
   function render(contract: CoachContract, lang: "en" | "he" = "en", props: Partial<Parameters<typeof CoachAnswerCards>[0]> = {}): string {
     return renderToStaticMarkup(React.createElement(CoachAnswerCards, {
       contract, lang, lens: "Dr. Becky Kennedy",
-      onSaveToPlan: noop, onAddToHandoff: noop, onManageMemory: noop, onGoDeeper: noop,
+      onAddToHandoff: noop, onManageMemory: noop, onGoDeeper: noop,
       onTryIt: noop, onUndoTryIt: noop, todayStep: null,
       ...props,
     }));
   }
 
   for (const lang of ["en", "he"] as const) {
-    it("[" + lang + "] owns the short lead once, then first action and script before optional depth", () => {
+    // H01: one reading path — What's going on → Try this (≤3 steps, all
+    // visible, step 1 filled) → Say this → When to ask someone — then the
+    // closed optional depth. Every step still renders exactly once.
+    it("[" + lang + "] owns the short lead once, then the steps, the words and who to ask before optional depth", () => {
       const contract = full("low");
       const html = render(contract, lang);
       expect(html.split(contract.text!).length - 1).toBe(1);
       expect(html).toContain('dir="' + (lang === "he" ? "rtl" : "ltr") + '"');
-      const ids = ["coach-report-opening", "coach-report-next", "say-this", "coach-report-understanding", "coach-report-details"];
+      const ids = ["coach-report-opening", "coach-report-next", "say-this", "coach-report-help", "coach-report-understanding", "coach-report-details"];
       const positions = ids.map(id => html.indexOf('data-testid="' + id + '"'));
       expect(positions.every(position => position >= 0)).toBe(true);
       expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-      const first = html.slice(positions[1], positions[2]);
-      expect(first).toContain(contract.todayPlan[0]);
-      expect(first).not.toContain(contract.todayPlan[1]);
-      expect(first).not.toContain('hidden=""');
-      expect(first).toContain("<ol");
+      const steps = html.slice(positions[1], positions[2]);
+      for (const step of contract.todayPlan) expect(steps).toContain(step);
+      expect(steps).not.toContain('hidden=""');
+      expect(steps).toContain('<ol class="answer-steps"');
+      expect(steps.split('answer-step__n is-first').length - 1).toBe(1);
       expect(html.split('data-testid="coach-try-it"').length - 1).toBe(1);
       for (const step of contract.todayPlan) expect(html.split(step).length - 1).toBe(1);
-      expect(html).toContain('<ol class="coach-report__steps" start="2">');
-      const details = html.slice(positions[4], html.indexOf('data-testid="coach-report-help"'));
+      const details = html.slice(positions[5]);
       expect(details).toContain('aria-expanded="false"');
       expect(details).toContain('hidden=""');
-      expect(details.indexOf(contract.todayPlan[1])).toBeLessThan(details.indexOf(contract.todayPlan[2]));
       expect(html).not.toContain("PRIVATE FACT");
+    });
+
+    it("[" + lang + "] a fourth step waits in the closed details, numbered on from three", () => {
+      const contract = full("low", { todayPlan: ["One.", "Two.", "Three.", "Four, later."] });
+      const html = render(contract, lang);
+      const steps = html.slice(html.indexOf('data-testid="coach-report-next"'), html.indexOf('data-testid="say-this"'));
+      expect(steps).not.toContain("Four, later.");
+      expect(html).toContain('<ol class="coach-report__steps" start="4">');
+      expect(html.split("Four, later.").length - 1).toBe(1);
     });
 
     it("[" + lang + "] urgent governed help precedes even the lead; no diagnosis grade is exposed", () => {
@@ -624,9 +649,10 @@ describe("Structured report — complete depth without duplicate advice", () => 
       expect(html).not.toContain("(possible)");
     });
 
-    it("[" + lang + "] keeps one plan door, teacher handoff and optional council", () => {
+    // H01: the plan door that left the screen is retired (B-ASKJB-04/05).
+    it("[" + lang + "] keeps no plan door, the teacher handoff and optional council", () => {
       const html = render(full("low"), lang);
-      expect(html.split('data-testid="coach-plan-door"').length - 1).toBe(1);
+      expect(html).not.toContain('data-testid="coach-plan-door"');
       expect(html).toContain(lang === "he" ? "פתק למורה" : "Teacher note");
       expect(html).toContain('data-testid="coach-go-deeper"');
       const withCouncil = render(full("low"), lang, { council: [{ scholarId: "s1", name: "Dr. Ross Greene", concept: "CPS", takeaway: "Skill, not will.", suggestion: "Solve it together." }] });
@@ -683,7 +709,9 @@ describe("Structured report — complete depth without duplicate advice", () => 
       it(`[${lang}] long text-only ${fileDeclined ? "declined-file" : "follow-up"} prose stays exposed without a fabricated primary action`, () => {
         const text = lang === "he" ? "אפשר להקשיב בקצב שמתאים לכם ולחזור לנושא כשיהיה זמן. ".repeat(15).trim() : "You can take time to listen and return to this conversation when you are ready. ".repeat(12).trim();
         const html = render({ ...makeContract("low"), text, fileDeclined, escalateIf: [] }, lang, { onGoDeeper: undefined });
-        const opening = html.slice(html.indexOf('<header class="coach-report__opening"'), html.indexOf("</header>") + "</header>".length);
+        // H01: the read is the "What's going on" section of the reading path.
+        const from = html.indexOf('data-testid="coach-report-opening"');
+        const opening = html.slice(from, html.indexOf("</section>", from));
         expect(opening).toContain(text);
         expect(opening).not.toContain('hidden=""');
         expect(opening).not.toContain("aria-expanded");
@@ -694,7 +722,7 @@ describe("Structured report — complete depth without duplicate advice", () => 
     }
 
     it(`[${lang}] static rendering never accepts, saves, proposes, hands off or opens another flow`, () => {
-      const callbacks = { onSaveToPlan: vi.fn(), onAddToHandoff: vi.fn(), onManageMemory: vi.fn(), onGoDeeper: vi.fn(), onTryIt: vi.fn(), onUndoTryIt: vi.fn(), onProposeMemory: vi.fn(async () => {}) };
+      const callbacks = { onAddToHandoff: vi.fn(), onManageMemory: vi.fn(), onGoDeeper: vi.fn(), onTryIt: vi.fn(), onUndoTryIt: vi.fn(), onProposeMemory: vi.fn(async () => {}) };
       const contract = full("low", { handoffNotes: { teacher: "Exact teacher prefill", professional: "Exact professional prefill" } });
       const before = JSON.stringify(contract);
       render(contract, lang, callbacks);

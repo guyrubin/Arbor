@@ -103,6 +103,10 @@ export const KpiEvent = {
   BookFinished: "book_finished",
   /** One game sitting began (a start, or a Play again). */
   GameSitting: "game_sitting",
+  /* ── Arbor's answer (H01, Arbor 2.0) ─────────────────────────────────── */
+  /** One of the three buttons under an answer was tapped: the answer kind,
+   *  which slot (primary · second · save) and the surface. Never text. */
+  AnswerButtonTap: "answer_button_tap",
 } as const;
 
 /** The capture entry modes (mirrors ArborContext's CaptureMode union). */
@@ -613,4 +617,19 @@ export function trackBookFinished(args: { bookId: string; lang: string; hero: Bo
 export function trackGameSitting(args: { game: string; replay: boolean; prompted?: boolean }): void {
   const game = catalogueId(args.game);
   if (game) track(KpiEvent.GameSitting, { game, replay: args.replay === true, prompted: args.prompted === true });
+}
+
+/* ── H01: the three buttons under Arbor's answer ─────────────────────────── */
+export const ANSWER_KINDS = ["right_now", "try", "understand", "care"] as const;
+export const ANSWER_SLOTS = ["primary", "second", "save"] as const;
+export const ANSWER_SURFACES = ["coach", "council"] as const;
+
+/** A button under Arbor's answer was tapped (the primary-tap rate is
+ *  slot == "primary"). Allow-listed ids only: no answer text, no question. */
+export function trackAnswerButtonTap(args: { kind: string; slot: string; surface: string }): void {
+  track(KpiEvent.AnswerButtonTap, {
+    kind: oneOf(ANSWER_KINDS, args.kind),
+    slot: oneOf(ANSWER_SLOTS, args.slot),
+    surface: oneOf(ANSWER_SURFACES, args.surface),
+  });
 }

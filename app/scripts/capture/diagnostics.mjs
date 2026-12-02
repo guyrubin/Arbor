@@ -85,14 +85,19 @@ export async function collectDiagnostics(output, bundle) {
                   await block.scrollIntoViewIfNeeded();
                 });
               }
-              for (const disclosure of ['help', 'sources']) {
-                await record(`report-${disclosure}-open`, async () => {
-                  const button = page.locator(`[data-testid=coach-report-${disclosure}] button[aria-expanded]`).last();
-                  await button.waitFor({ state: 'visible' });
-                  if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
-                  await button.scrollIntoViewIfNeeded();
-                });
-              }
+              // H01: "When to ask someone" is a visible header on the answer's
+              // reading path; the sources open behind "See them".
+              await record('report-help-open', async () => {
+                const block = page.locator('[data-testid=coach-report-help]').last();
+                await block.waitFor({ state: 'visible' });
+                await block.scrollIntoViewIfNeeded();
+              });
+              await record('report-sources-open', async () => {
+                const button = page.locator('[data-testid=answer-see-them]').last();
+                await button.waitFor({ state: 'visible' });
+                if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
+                await button.scrollIntoViewIfNeeded();
+              });
               if (vp.width >= 1280) await record('panel-expanded', async () => {
                 // FEAT-01: Expand lives in the header's options menu.
                 await page.locator('[data-testid=companion-panel-menu]').click();

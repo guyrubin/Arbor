@@ -304,7 +304,9 @@ describe("B-ASKJB-08 · the Ask secondary row promises no human", () => {
     expect(en["coach.specialist.cta"]).toBe("Build a summary");
     expect(he["coach.specialist.lead"]).toBe("נפגשים עם איש מקצוע?");
     expect(he["coach.specialist.cta"]).toBe("להכין סיכום");
-    expect(read("components/tabs/CoachTab.tsx")).toMatch(/setActiveTab\("consult"\); toast\(t\("coach\.specialist\.toast"\)/);
+    // H01: "Prepare for a visit" opens Care › Visits at its real address
+    // (Back returns) instead of a tab switch plus an info toast.
+    expect(read("components/tabs/CoachTab.tsx")).toMatch(/onPrepareVisit=\{\(\) => goToRoute\("consult"\)\}/);
   });
 });
 

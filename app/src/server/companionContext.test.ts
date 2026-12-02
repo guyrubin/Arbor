@@ -166,6 +166,16 @@ describe("B-AI-01 — ledger projections", () => {
     const out = projectKeptInsights(rows);
     expect(out.map((k) => k.text)).toEqual(["kept 0", "kept 1", "kept 2", "kept 3", "kept 4"]);
   });
+
+  it("H02: an answer saved to Your playbook (saved-answer) never reaches the prompt", () => {
+    const rows = [
+      { kind: "saved-answer", text: "SAVED_TEXT", title: "SAVED_TITLE", lines: [{ field: "todayPlan", text: "SAVED_LINE" }], createdAt: iso(DAY) },
+      { kind: "kept-insight", text: "kept", createdAt: iso(2 * DAY) },
+    ];
+    const out = projectKeptInsights(rows);
+    expect(out.map((k) => k.text)).toEqual(["kept"]);
+    expect(JSON.stringify(out)).not.toMatch(/SAVED_/);
+  });
 });
 
 /** The pre-B-AI-01 assembler, verbatim — the byte-stability reference. */

@@ -572,3 +572,28 @@ for (const lang of ["en", "he"] as const) describe(`FEAT-07 · starting a routin
     expect(find(inside(sheet().props), "together-routine-failed")).toBeDefined();
   });
 });
+
+/* H01 — a routine made from Arbor's answer ("Make it a routine",
+   plan-routine-answer-<ms>) is listed on Together › Routines with the days and
+   time the parent chose, and opens on the same run board as every routine. */
+for (const lang of ["en", "he"] as const) describe(`H01 · routines from Arbor's answers · ${lang}`, () => {
+  const answerPlan = (): ActionPlan => ({
+    id: `plan-routine-answer-${Date.now() - 3_600_000}`, title: lang === "he" ? "יציאה מהבית" : "Out the door", issue: "",
+    phases: [{ name: "x", description: "", steps: [{ text: "Heads-up", completed: false }, { text: "Song", completed: false }] }],
+    scripts: [], successIndicators: [], routineSchedule: { days: lang === "he" ? [0, 1, 2, 3, 4] : [1, 2, 3, 4, 5], time: "07:30" },
+  });
+  it("lists it once under its own heading with its schedule; none → no block", () => {
+    state.lang = lang;
+    expect(desk()).not.toContain('data-testid="together-answer-routines"');
+    state.actionPlans = [answerPlan()];
+    const html = desk();
+    expect(html).toContain('data-testid="together-answer-routines"');
+    expect(html).toContain(translate(lang, "answer.routines.fromAnswers").replace(/'/g, "&#x27;"));
+    expect(html.split(`data-answer-routine="${state.actionPlans[0].id}"`).length - 1).toBe(1);
+    expect(html).toContain(lang === "he" ? "ראשון עד חמישי" : "Mon to Fri");
+    expect(html).toContain("07:30");
+    // a template routine's plan is never listed here
+    state.actionPlans = [started("bedtime", lang)];
+    expect(desk()).not.toContain('data-testid="together-answer-routines"');
+  });
+});

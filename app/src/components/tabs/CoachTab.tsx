@@ -12,7 +12,7 @@ import { motion } from "motion/react";
 import Icon from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useToast } from "../../context/ToastContext";
-import { ReceiptNoteLine, useReceiptNote } from "../ui/Receipt";
+import { ReceiptNoteLine, undoThen, useReceiptNote } from "../ui/Receipt";
 import { routeHash } from "../../lib/routes";
 import { useLanguage } from "../../context/LanguageContext";
 import { ArborMark } from "../ui/ArborMark";
@@ -32,7 +32,9 @@ import { useChildCollection } from "../../hooks/useChildCollection";
 import { basedOnLines, TALK_MAX_FACTS } from "../../lib/basedOn";
 import type { BasedOnModel } from "../trust/BasedOnReceipt";
 import { T } from "../../lib/tokens";
-import CoachAnswerCards from "../coach/CoachAnswerCards";
+import CoachAnswerCards, { type AnswerHost } from "../coach/CoachAnswerCards";
+import { AnswerLive } from "../coach/AnswerParts";
+import { appointmentStartMs, sortAppointments, type Appointment } from "../../lib/careTrack";
 import ToneSheet, { toneLabel } from "../coach/ToneSheet";
 // ENG-21: the in-context value preview — the quiet, dismissible free-vs-Plus
 // card shown BEFORE the coach meter's 402, never after it. Placement, timing
@@ -82,7 +84,7 @@ import { liveUnavailableReason, trackLiveUnavailable } from "../../lib/kpiEvents
 // offline) to the honest, ACTIONABLE thing to say — never a generic retry.
 import { browserOnline, classifyAiFailure, type AiFailureCopy } from "../../lib/aiErrorCopy";
 import { attachProposalConflicts, noteKeepCommitted, normalizeConversationProposals, type ConversationProposal } from "../../lib/conversationProposals";
-import { markPlanSeededFromAnswer } from "../../lib/captureProposals";
+import { markPlanSeededFromAnswer, notePlanCreatedFromAnswer } from "../../lib/captureProposals";
 // AI-V3: recognition restart with backoff + circuit breaker lives in the pure
 // dictation loop, so the phase label is always truthful (see lib/dictationLoop).
 import { createDictationLoop, type DictationLoop } from "../../lib/dictationLoop";
@@ -218,6 +220,10 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     openCaptureSheet,
     askHardMomentRef,
     setAskHardMomentRef,
+    saveAnswer,
+    unsaveAnswer,
+    startRoutinePlan,
+    deletePlan,
   } = useArbor();
   // F-TALK-1: the coordinator's continuation offer (carry-over ask, tomorrow's
   // reason) and the JITAI cue belong to Now (NowView's one slot), never to the
@@ -451,6 +457,55 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
   // success toasts.
   const copyReceipt = useReceiptNote();
   const [copyReceiptIdx, setCopyReceiptIdx] = useState<number | null>(null);
+  // H01 (critic r1): the visit buttons under Arbor's answer write each
+  // question the parent confirmed to the durable Care list (the registered
+  // `apptQuestions` collection: Care › Visits › Questions for the next visit,
+  // the list the consult summary reads). One row per line, so two hand-offs
+  // both survive a reload and Undo removes only its own rows. The note
+  // hand-offs (teacher / professional / document) still open Consult with the
+  // note prefilled — that seam holds ONE in-memory item, so it must not stay
+  // behind a receipt.
+  const visitQuestionsCol = useChildCollection<{ id: string; text: string }>(childProfile.id, "apptQuestions");
+  const addVisitQuestions = async (lines: string[]): Promise<string[]> => {
+    const stamp = Date.now();
+    const rows = lines.map((text, i) => ({ id: `q${stamp}-a${String(i).padStart(2, "0")}`, text }));
+    await Promise.all(rows.map((row) => visitQuestionsCol.upsert(row)));
+    return rows.map((row) => row.id);
+  };
+  const removeVisitQuestions = (ids: string[]) => Promise.all(ids.map((id) => visitQuestionsCol.remove(id)));
+  // H01 "Add to calendar" on a care answer: the next DATED visit, if any.
+  const apptsCol = useChildCollection<Appointment>(childProfile.id, "appointments");
+  const nextVisit = useMemo(
+    () => sortAppointments(apptsCol.items, Date.now()).upcoming.find((a) => appointmentStartMs(a) !== null) ?? null,
+    [apptsCol.items],
+  );
+  /** H01: the three buttons' host for one SETTLED answer (never a live one). */
+  const answerHostFor = (idx: number, msg: ChatMessage): AnswerHost | undefined => {
+    if (msg.chatLive || msg.voiceLive) return undefined;
+    const prior = chatMessages.slice(0, idx).reverse().find((m) => m.sender === "user");
+    const surface = msg.council && msg.council.length > 0 ? "council" : "coach";
+    return {
+      surface,
+      question: (prior?.displayText || prior?.text || "").replace(/[#*]/g, "").trim(),
+      saveAnswer,
+      unsaveAnswer,
+      // N1-01-R3: a routine made from an answer still counts as a plan
+      // created from an answer (the door it replaced armed this latch) —
+      // emitted only once the plan row is persisted.
+      startRoutine: async (plan) => {
+        await startRoutinePlan(plan);
+        markPlanSeededFromAnswer(surface);
+        notePlanCreatedFromAnswer();
+      },
+      deleteRoutine: deletePlan,
+      addVisitQuestions,
+      removeVisitQuestions,
+      // Keep the moment: the capture sheet IS the form, with the parent's own
+      // words (never Arbor's) and its own receipt and Undo.
+      keepMoment: (text) => openCaptureSheet({ mode: "text", initialText: text, initialTextParentWritten: true, hardMoment: true }),
+      appointment: nextVisit,
+    };
+  };
   const proposalReceipt = useReceiptNote();
   // B-ASKJB-12: the lens is chosen in ONE sheet ("How should Arbor talk with
   // you?"). F-TALK-1: it opens from the tone chip in the composer foot (label
@@ -1842,15 +1897,11 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                       onManageMemory={() => setActiveTab("memory")}
                       // OWN-1: no review invite while the ledger is unreadable.
                       reviewUnavailable={memoryReviewError}
-                      onSaveToPlan={(topic) => {
-                        setPlanChallengeTopic((topic || msg.text).replace(/[#*]/g, "").slice(0, 140));
-                        // N1-01-R3: step one of a two-step conversion. This ARMS
-                        // the latch; ArborContext's actionPlans write consumes it.
-                        // Emitting here would measure intent, not a plan.
-                        markPlanSeededFromAnswer("coach");
-                        setActiveTab("plans");
-                        toast(t("coach.toast.planSeeded"), "info");
-                      }}
+                      // H01: the "Turn into a plan" door is retired (it left the
+                      // screen, B-ASKJB-04/05): the answer's own buttons start a
+                      // routine or save it in place, through this host.
+                      host={answerHostFor(idx, msg)}
+                      childFirstName={childFirst || undefined}
                       // B-ASKJB-05: "Go deeper" (inside More, only while no
                       // council exists) convenes the council on this question.
                       onGoDeeper={() => handleCouncilSend(undefined, { answerIndex: idx })}
@@ -1861,6 +1912,9 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                       // for ArborVision's handoff. Same seam, same contract.
                       // B-CAREPRO-13: the note is FOR a teacher, so the
                       // audience lands on "teacher" (not the stored default).
+                      // H01 (critic r1): this note rides the ONE in-memory prefill
+                      // slot, so it still opens Consult rather than staying behind
+                      // a receipt a reload or a second hand-off would make untrue.
                       onAddToHandoff={(note, audience = "teacher") => {
                         requestConsultPrefill({ note, audience });
                         setActiveTab("consult");
@@ -1870,7 +1924,9 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                       onProposeMemory={(fact) => proposeMemory(fact, { source: "document", prompt: "companion:document" })}
                       // F-TALK-2: the visit handoff (ia-b6) left the row under the
                       // thread for the answer's actions, next to Teacher note.
-                      onPrepareVisit={() => { setActiveTab("consult"); toast(t("coach.specialist.toast"), "info"); }}
+                      // H01: a real address (Back returns), never a toast — it
+                      // prefills nothing, so leaving the screen loses nothing.
+                      onPrepareVisit={() => goToRoute("consult")}
                       // LL-A1: the settled last answer carries its Go deeper reads.
                       goDeeperReads={idx === chatMessages.length - 1 && goDeeperReads.length > 0
                         ? goDeeperReads.map((card) => ({ id: card.id, title: aiLang === "he" ? card.title.he : card.title.en }))
@@ -1885,10 +1941,15 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                       provenance={!msg.chatLive && !msg.voiceLive ? { topic: askedWithTopic(chatMessages, idx) } : undefined}
                     />
                     </>
+                  ) : msg.chatLive ? (
+                    // H01 "Arriving": the typed answer streams into the header
+                    // scaffold (What's going on, then the quiet Try this / Say
+                    // this headers), so nothing moves when it settles; the
+                    // buttons arrive only with the settled answer.
+                    <AnswerLive text={msg.text} lang={uiLang} />
                   ) : (
-                    // ASK-1: no fake typewriter — a live bubble (voice caption
-                    // or ask stream) grows with its real deltas; settled text
-                    // renders complete immediately.
+                    // ASK-1: no fake typewriter — a live voice caption grows
+                    // with its real deltas; settled text renders complete.
                     <MarkdownBlock text={msg.text} />
                   )
                 ) : (
@@ -2009,7 +2070,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             // screened — they are appended to renderCoachResponse so
             // screenModelOutput covered every string shown here). The static
             // trio is only the fallback when the contract carries none.
-            const anticipated = lastMessage?.contract?.followUps?.filter((q) => q.trim()) ?? [];
+            // H01 "Tell me more": at most two suggested follow-ups, then the Ask line.
+            const anticipated = (lastMessage?.contract?.followUps?.filter((q) => q.trim()) ?? []).slice(0, 2);
             const chips = anticipated.length > 0
               ? anticipated.map((q) => ({ key: q, label: q, prompt: q }))
               : FOLLOW_UPS.map((q) => ({ key: q.labelKey, label: t(q.labelKey, { name: childFirst || t("learn.yourChild") }), prompt: q.prompt }));
@@ -2116,6 +2178,9 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                 <p className="text-xs leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink)" }}>
                   {t(failureCopy.bodyKey, failureCopy.bodyParams)}
                 </p>
+                {lastUserText?.trim() && failureCopy.kind !== "consent" && (
+                  <p className="text-xs leading-relaxed" data-testid="coach-failure-kept" style={{ color: "var(--arbor-ink)" }}>{t("answer.failed.kept")}</p>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   {failureCopy.retryable && lastUserText && ![...chatMessages].reverse().find(m => m.sender === "user")?.attachments?.length && (
                     <button
@@ -2125,6 +2190,21 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                       style={{ background: T.paperElevated, border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
                     >
                       <Icon name="sync" size={14} /> {t("elev.aierrors.retry")}
+                    </button>
+                  )}
+                  {/* H01 "Couldn't answer" / "Offline": the parent's words are
+                      never lost — they stay in the thread, and one tap keeps
+                      them as a moment (the capture sheet, the parent's own
+                      words, its own receipt and Undo). Nothing is sent. */}
+                  {lastUserText?.trim() && failureCopy.kind !== "consent" && (
+                    <button
+                      type="button"
+                      data-testid="coach-failure-keep-words"
+                      onClick={() => openCaptureSheet({ initialText: lastUserText.trim(), initialTextParentWritten: true })}
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
+                      style={{ background: T.paperElevated, border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
+                    >
+                      <Icon name="edit_note" size={14} /> {t("answer.failed.keepWords")}
                     </button>
                   )}
                   {failureCopy.actionKey && (failureCopy.actionRoute || fileConsentFailure) && (

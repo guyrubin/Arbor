@@ -37,6 +37,8 @@ Production config is explicit and fail-closed.
 | `LIVE_FREE_MINUTES_PER_DAY` / `LIVE_PAID_MINUTES_PER_DAY` | B-AIOPS-02: family daily voice allowance (defaults 3 / 20) |
 | `LIVE_RESERVATION_MINUTES` | B-AIOPS-02: Live token slice, capped at 5 |
 | `LIVE_RECONCILE_CREDIT` | B-AIOPS-02: `observed` opts into expiry credit; default charges the full slice |
+| `RIGHT_NOW_FREE_AFTER_TRIAL` | H01 / D3: Right-now answers free after the BD-53 trial. **Gated, off unless set to `true`**: no production door sends the governed hard-moment seed yet (B-ASKJB-31 clinical veto; `app/src/components/coach/answerModel.ts` `RIGHT_NOW_ENTRY_POINT`). When on, once the trial has ended with nothing paid, `/api/chat` (never `/api/council`) still answers a conversation the server recognises as a governed hard moment (`safety/seededEscalation.ts` `seededCard`), marked `X-Arbor-Answer-Kind: right_now`; everything else answers 402 `trial_ended`. Turn it on only with a governed entry point keyed on a server-validated card reference for the current turn (G-CLIN; BD-01 / G-COMMERCE owns the proof on a real expired account) |
+| `RIGHT_NOW_FREE_PER_DAY` | H01 / D3: the cap on those answers per account per UTC day (default 6), counted on the `right_now_daily` meter (`server/aiQuota.ts`); past it, the usual 402 |
 
 Runbook: `docs/ops/incident-alerts.md`.
 

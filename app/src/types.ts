@@ -586,6 +586,12 @@ export interface ActionPlan {
    */
   routineCelebratedOn?: string;
   /**
+   * H01: a routine made from Arbor's answer ("Make it a routine",
+   * plan-routine-answer-<ms>) carries the days the parent chose (0 = Sunday)
+   * and an optional start time ("07:30"). Template routines carry none.
+   */
+  routineSchedule?: { days: number[]; time?: string };
+  /**
    * B-DATA-14 (wave 4): steps ticked on a phone while it was offline, by local
    * day then step index. Written alone (a merge write of one step), so a second
    * phone's run survives; folded into `routineRuns` on the next confirmed read
@@ -768,7 +774,7 @@ export interface BehaviorAnalysis {
  *  and is ignored by every reader here. */
 export interface InsightRecord {
   id: string;
-  kind: "behavior-analysis" | "kept-insight";
+  kind: "behavior-analysis" | "kept-insight" | "saved-answer";
   /** YYYY-MM-DD local day the row was produced. */
   dateKey: string;
   createdAt: string;
@@ -781,6 +787,17 @@ export interface InsightRecord {
   text?: string;
   /** kept-insight only: the analysis row it was kept from. */
   sourceId?: string;
+  /** H02 saved-answer only (For you › Your playbook): the parent's title for
+   *  it (prefilled from their own question, editable) and the answer lines
+   *  they chose to keep — ONLY the keepable contract fields (todayPlan,
+   *  parentScript, observe), never risk, domains, hypotheses, escalation or
+   *  avoid. Arbor's own words, saved for the parent: never read into a prompt
+   *  (the server reads kind == "kept-insight" only) and never a child record. */
+  title?: string;
+  lines?: { field: "todayPlan" | "parentScript" | "observe"; text: string }[];
+  answerKind?: "right_now" | "try" | "understand" | "care";
+  promptKey?: string;
+  promptVersion?: string;
 }
 
 export interface SchoolBrief {

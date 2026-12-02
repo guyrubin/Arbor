@@ -44,7 +44,7 @@ import { runInstrumented } from "../hooks/useAsyncAction";
 import { trackFirstPlan, trackPlayCompleted } from "../lib/loopEvents";
 import { trackCaptureStarted, trackCaptureSaved, trackPlanGenerated } from "../lib/kpiEvents";
 import { todayOutcomeProps, type TodayOutcomeVia } from "../lib/loopEvents";
-import { notePlanCreatedFromAnswer } from "../lib/captureProposals";
+import { KEEPABLE_CONTRACT_FIELDS, notePlanCreatedFromAnswer } from "../lib/captureProposals";
 import { activateCapturedReferral } from "../lib/referralActivation";
 import { refreshEntitlement } from "../hooks/useEntitlement";
 import { takeCoachSeed } from "../lib/onboardingJourney";
@@ -232,6 +232,9 @@ export type Conversation = { topicId?: string; id: string; title: string; messag
  * previously inlined in App.tsx. Exposed via ArborProvider / useArbor so the
  * decomposed tab + layout components can consume state without prop drilling.
  */
+/** H02: the `insights` read window (analyses, kept lines and saved answers). */
+const INSIGHTS_READ_WINDOW = 300;
+
 function useArborState() {
   const showSandboxBanner = import.meta.env.VITE_HAS_GEMINI_API !== "true";
   // ASK-1: honest streaming statuses + the acknowledgment bubble are localized
@@ -427,10 +430,15 @@ function useArborState() {
   // so GDPR export/erasure already cover it). Ordered by createdAt, which the
   // useTodaysFocus `todaysFocus` doc in the same collection does not carry —
   // that doc therefore never enters this list.
+  // H02 (critic r1): saved answers (kind "saved-answer", For you › Your
+  // playbook) share this read window with the analyses and kept lines, so the
+  // window is the hook's own 300 (was 60) — a heavy saver's older playbook
+  // rows must not silently drop out. One reader only: a second hook on the
+  // same collection would race this one's sandbox localStorage mirror.
   const insightsCol = useChildCollection<InsightRecord>(childProfile.id, "insights", {
     orderByField: "createdAt",
     orderDir: "desc",
-    max: 60,
+    max: INSIGHTS_READ_WINDOW,
   });
 
   // B-PLAY-20: what the parent opened in Learn — the registered `learnReads`
@@ -1690,8 +1698,8 @@ function useArborState() {
   //  - `coRegulationScript` (B-DATA-16): opened from a hard-moment guide's
   //    "I used these words" — the hard-moment form opens with that guide named
   //    and removable; Save stores the card id on the row.
-  const [captureSheet, setCaptureSheet] = useState<{ open: boolean; mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string }>({ open: false });
-  const openCaptureSheet = (opts: { mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string } = {}) => {
+  const [captureSheet, setCaptureSheet] = useState<{ open: boolean; mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string; hardMoment?: boolean }>({ open: false });
+  const openCaptureSheet = (opts: { mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string; hardMoment?: boolean } = {}) => {
     if (opts.editLogId) startEditLog(opts.editLogId, opts.editLog);
     else {
       if (!opts.review) resetLogForm();
@@ -1850,6 +1858,39 @@ function useArborState() {
    *  write, so a failed undo keeps its receipt (Receipt's undo is honest). */
   const unkeepBehaviorInsight = (id: string) => insightsCol.remove(id);
   const keptInsights = useMemo(() => insightsCol.items.filter((r) => r.kind === "kept-insight"), [insightsCol.items]);
+  /** H02 — Save on Arbor's answer: the parent's chosen answer lines go to For
+   *  you › Your playbook as ONE `insights` row of kind "saved-answer" (the
+   *  registered child collection, so export + erasure cover it; no new sink).
+   *  Only the keepable contract fields pass (lib/captureProposals allow-list);
+   *  the server never reads this kind into a prompt (kept-insight only).
+   *  Returns the write, so the receipt only follows a persisted row. */
+  const saveAnswer = (input: { title: string; lines: { field: string; text: string }[]; answerKind?: InsightRecord["answerKind"]; promptKey?: string; promptVersion?: string }): { id: string; write: Promise<unknown> } | null => {
+    const title = input.title.replace(/\s+/g, " ").trim().slice(0, 120);
+    const lines = input.lines
+      .filter((l): l is { field: "todayPlan" | "parentScript" | "observe"; text: string } => (KEEPABLE_CONTRACT_FIELDS as readonly string[]).includes(l.field))
+      .map((l) => ({ field: l.field, text: l.text.replace(/\s+/g, " ").trim().slice(0, 600) }))
+      .filter((l) => l.text.length > 0);
+    if (!title || lines.length === 0) return null;
+    const now = new Date().toISOString();
+    const row: InsightRecord = {
+      id: `saved-answer-${Date.now()}`,
+      kind: "saved-answer",
+      dateKey: now.slice(0, 10),
+      createdAt: now,
+      lang: getAiLanguage(),
+      title,
+      lines,
+      ...(input.answerKind ? { answerKind: input.answerKind } : {}),
+      ...(input.promptKey ? { promptKey: input.promptKey } : {}),
+      ...(input.promptVersion ? { promptVersion: input.promptVersion } : {}),
+    };
+    return { id: row.id, write: Promise.resolve(insightsCol.upsert(row)) };
+  };
+  /** H02: Undo / Remove for a saved answer. Returns the write (honest undo). */
+  const unsaveAnswer = (id: string) => insightsCol.remove(id);
+  /** H02: Undo for Remove in Your playbook — the same row back, unchanged. */
+  const restoreSavedAnswer = (row: InsightRecord) => (row.kind === "saved-answer" ? insightsCol.upsert(row) : Promise.resolve());
+  const savedAnswers = useMemo(() => insightsCol.items.filter((r) => r.kind === "saved-answer" && Array.isArray(r.lines) && r.lines.length > 0), [insightsCol.items]);
 
   // Mark a behavior log resolved / unresolved
   const toggleLogResolved = (id: string) => {
@@ -2165,6 +2206,10 @@ function useArborState() {
     keepBehaviorInsight,
     unkeepBehaviorInsight,
     keptInsights,
+    saveAnswer,
+    unsaveAnswer,
+    restoreSavedAnswer,
+    savedAnswers,
     isAnalyzingBehavior,
     memoryReviewItems,
     memoryReviewLoaded,

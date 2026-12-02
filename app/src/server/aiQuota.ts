@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { isQuotaStoreUnavailable, sendQuotaUnavailable, type UsageCounterStore } from "./quotaStore.js";
 import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, entitlementForRequest, type EntitlementStore } from "./entitlements.js";
 import { logger, requestIdOf } from "./logger.js";
+import { seededCard } from "../safety/seededEscalation.js";
 
 /**
  * Per-user hourly cap on AI-generating endpoints. Guards against runaway cost
@@ -96,6 +97,43 @@ export const createAiQuota = (counters: UsageCounterStore, opts: { exempt?: bool
 });
 
 /**
+ * D3 (Arbor 2.0 decision, 1 Dec; H01): Right-now answers stay free after the
+ * trial — short and safety-first. Once BD-53's trial has ended with nothing
+ * paid, /api/chat still answers a conversation the SERVER recognises as a
+ * governed hard moment (`seededCard`: the message or an earlier parent turn
+ * carries a governed hard-moment card's seed, safety/seededEscalation.ts),
+ * which the coach answers in the short governed shape with the card's
+ * escalation sentence verbatim. Never /api/council; never a free-typed
+ * question (a model-chosen "right now" kind is gated: G-EVAL + G-CLIN).
+ *
+ * Bounded: at most RIGHT_NOW_FREE_PER_DAY such answers per account per UTC
+ * day (default 6), counted on the `right_now_daily` meter; past that, the
+ * usual 402 trial_ended. GATED: off unless RIGHT_NOW_FREE_AFTER_TRIAL=true
+ * (below) — no production door sends the seed yet; BD-01 / G-COMMERCE owns
+ * the proof on a real expired account. A store error fails closed through the gate's wrapper (503).
+ */
+export const RIGHT_NOW_METER = "right_now_daily";
+const RIGHT_NOW_PATH = /^\/api\/chat(?:$|[/?])/;
+/** OFF unless RIGHT_NOW_FREE_AFTER_TRIAL=true (critic r1): no production
+ *  caller sends the governed seed yet (B-ASKJB-31 clinical veto; see
+ *  components/coach/answerModel RIGHT_NOW_ENTRY_POINT), so on by default the
+ *  exemption would serve only a hand-typed seed. Switch it on with the
+ *  governed entry point, keyed then on a server-validated card reference for
+ *  the CURRENT turn rather than any earlier turn's text. */
+export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() === "true";
+export const rightNowFreePerDay = (): number => {
+  const n = Number(process.env.RIGHT_NOW_FREE_PER_DAY);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 6;
+};
+/** Pure: is this request a governed Right-now turn on /api/chat? */
+export function isRightNowRequest(req: { baseUrl?: string; originalUrl?: string; body?: unknown }): boolean {
+  const path = String(req.baseUrl || req.originalUrl || "");
+  if (!RIGHT_NOW_PATH.test(path)) return false;
+  const body = (req.body ?? {}) as { message?: unknown; recentTurns?: unknown };
+  return seededCard(body.message, body.recentTurns) !== null;
+}
+
+/**
  * AIR-7: ONE combined gate for /chat and /council, replacing the serial
  * aiQuota → coachMeter middleware pair (which cost 4-6 sequential Firestore
  * round-trips before any model token). The hourly-quota increment and the
@@ -125,8 +163,19 @@ export const createCoachGate = (
     return;
   }
 
-  // BD-53: the trial is over and nothing is paid — the coach answers with the paywall.
+  // BD-53: the trial is over and nothing is paid — the coach answers with the paywall,
+  // except a governed Right-now turn within its daily cap (D3, above).
   if (accessEnded(entitlement)) {
+    if (rightNowFreeEnabled() && isRightNowRequest(req as any)) {
+      const limit = rightNowFreePerDay();
+      const { count } = await counters.increment(RIGHT_NOW_METER, actor.uid, DAY_MS, { limit });
+      if (count <= limit) {
+        logGateDuration(req, "coach_gate", startedAt);
+        res.setHeader("X-Arbor-Answer-Kind", "right_now");
+        next();
+        return;
+      }
+    }
     logGateDuration(req, "coach_gate", startedAt);
     res.status(402).json(TRIAL_ENDED_BODY);
     return;
