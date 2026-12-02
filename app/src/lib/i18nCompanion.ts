@@ -617,6 +617,8 @@ export const companionEn = {
   "companion.line.placeholder.now.sunday": "Ask about the week, or keep something",
   "companion.line.photo-aria": "Add a photo",
   "companion.line.listening": "Listening… words appear as I hear them",
+  // polish 2 Dec (AB-Week-D): Now › Week's own prompt.
+  "companion.line.placeholder.week": "Ask about your week, or anything in Arbor",
   "companion.line.knows": "Knows: {scope}",
   "companion.line.knows-aria": "Knows: {scope}. Open what Arbor uses",
   "companion.line.talk-aria": "Talk to Arbor",
@@ -1246,6 +1248,7 @@ export const companionHe = {
   "companion.line.placeholder.now.sunday": "לשאול על השבוע, או לשמור משהו",
   "companion.line.photo-aria": "להוסיף תמונה",
   "companion.line.listening": "מקשיבים… המילים יופיעו כאן תוך כדי דיבור",
+  "companion.line.placeholder.week": "לשאול על השבוע שלכם, או על כל דבר בארבור",
   "companion.line.knows": "יודע: {scope}",
   "companion.line.knows-aria": "יודע: {scope}. לפתוח את מה שארבור משתמש בו",
   "companion.line.talk-aria": "לדבר עם ארבור",

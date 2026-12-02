@@ -71,9 +71,14 @@ describe("H17 · My child › an area", () => {
     expect((html.match(/class="ar-notice-item/g) ?? []).length).toBe(3);
     expect(html).toContain("Source: ");
     expect(html).toContain('id="ar-full"');
-    for (const k of ["Why", "You need", "Change it", "Source", "How did it go?", "Did it", "Easier", "Same", "Harder", "Next:"]) expect(html, k).toContain(k);
+    // polish 2 Dec (CAP-Areas render): Purpose · Age · Time and things | Change it · Notice · Source.
+    for (const k of ["Purpose", "Time and things", "Change it", "Source", "How did it go?", "Did it", "Easier", "Same", "Harder", "Next:"]) expect(html, k).toContain(k);
     expect((html.match(/data-primary-move="notice-in-area"/g) ?? []).length).toBe(1);
     expect(html).toContain("Talk Together");
+    // polish 2 Dec: Seen it is each notice card's one filled pill; Not yet and Not sure sit beside it as text.
+    expect((html.match(/class="ar-seen"/g) ?? []).length).toBe(3);
+    expect((html.match(/class="ar-later"/g) ?? []).length).toBe(6);
+    expect(html).toContain("most children by");
   });
 
   it("an empty lane says so in one line (Family: no game, no program)", () => {

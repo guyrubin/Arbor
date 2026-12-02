@@ -9,6 +9,7 @@ import {
 } from "../../lib/playbookJourney";
 import { ReceiptNoteLine, undoThen, useReceiptNote, type ShownReceiptNote } from "../ui/Receipt";
 import Icon from "../ui/Icon";
+import { SpeakButton } from "../ui/SpeakButton";
 import type { InsightRecord, PlaybookJourney, PlaybookReflection } from "../../types";
 import { FOR_YOU_WEEK_COPY, type ForYouWeekCopy } from "./forYouWeekCopy";
 
@@ -203,7 +204,7 @@ function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onA
           );
         })}
       </ol>
-      <div className="fyb-two">
+      <div className="fyb-two fyb-rw">
         <section className="fyb-reading" aria-label={c.readingKicker}>
           <span className="fyw-ai on-dark">{c.readingKicker}</span>
           <p dir="auto">{reading}</p>
@@ -233,17 +234,17 @@ function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onA
       <div className="fyb-two">
         <section className="fyb-tools" aria-label={c.toolsKicker}>
           <span className="fyw-hd"><i aria-hidden="true" />{c.toolsKicker}</span>
-          <ul className="fy-playbook__lines">
+          {/* polish 2 Dec (AB-ForYou-D): each tool is a row with its kind, where it stands and its own action. */}
+          <ul className="fyb-toolrows" data-testid="playbook-tools">
             {(row.lines ?? []).map((line, i) => (
-              <li key={i}>
-                <span className="fy-playbook__field">{t(FIELD_KEY[line.field] ?? "answer.h.try")}</span>
-                <span dir="auto">{line.text}</span>
-              </li>
+              <ToolRow key={i} kind={line.field} label={t(FIELD_KEY[line.field] ?? "answer.h.try")} text={line.text} c={c} lang={lang}
+                where={active && active.text === line.text ? c.toolTrying(fmtDayV10(active.endsOn, lang)) : c.toolSaved(day(row.createdAt))} />
             ))}
             {j.kept.map((k, i) => (
-              <li key={`k${i}`}><span className="fy-playbook__field">{c.toolKept}</span><span dir="auto">{k.text}</span></li>
+              <ToolRow key={`k${i}`} kind="kept" label={c.toolKept.split(" · ")[0]} text={k.text} c={c} lang={lang} where={c.toolKeptOn(day(k.at))} />
             ))}
           </ul>
+          <span className="fyw-small">{c.toolsNote}</span>
         </section>
         <section className="fyb-journey" aria-label={c.steps.join(", ")} data-testid="playbook-journey">
           {stage === "choose" && sugg[0] && (
@@ -318,6 +319,37 @@ function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onA
         </section>
       </div>
     </article>
+  );
+}
+
+const TOOL_ICON: Record<string, string> = { todayPlan: "lightbulb", parentScript: "chat_bubble", observe: "visibility", kept: "bookmark" };
+
+/** One tool: its kind, the line, where it stands, and its own action (Send for the words, Listen for the rest). */
+function ToolRow({ kind, label, text, where, c, lang }: { kind: string; label: string; text: string; where: string; c: ForYouWeekCopy; lang: "en" | "he" }) {
+  const [sent, setSent] = useState(false);
+  const send = async () => {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") await navigator.share({ text });
+      else await navigator.clipboard?.writeText(text);
+      setSent(true);
+    } catch { /* the share sheet was closed: nothing was sent */ }
+  };
+  return (
+    <li className={`fyb-tool k-${kind}`} data-tool={kind}>
+      <span className="ic" aria-hidden="true"><Icon name={TOOL_ICON[kind] ?? "lightbulb"} size={16} /></span>
+      <span className="fyw-col tx">
+        <span className="k">{label}</span>
+        <b dir="auto">{text}</b>
+        <span className="w" dir="auto">{where}</span>
+      </span>
+      {kind === "parentScript" ? (
+        <button type="button" className={`fyb-tool-go${sent ? " on" : ""}`} aria-pressed={sent} data-testid="playbook-tool-send" onClick={() => { void send(); }}>
+          {sent && <Icon name="check" size={14} />}{sent ? c.toolSent : c.toolSend}
+        </button>
+      ) : (
+        <span className="fyb-tool-go speak"><SpeakButton text={text} lang={lang} label={c.toolListen} size="sm" /></span>
+      )}
+    </li>
   );
 }
 

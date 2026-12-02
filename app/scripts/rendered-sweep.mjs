@@ -1618,6 +1618,8 @@ const STATES = {
       name: "room-open",
       writes: "none (the room is page state; closing it would add a device ledger row, so the sweep leaves it open)",
       run: async (h) => {
+        // polish 2 Dec (AB-Care-Phone): on the phone the visit screen is its own step.
+        if (await h.has("[data-testid=care-prepare-screen]")) await h.click("[data-testid=care-prepare-screen]", [], "Prepare the visit screen");
         const show = await h.need("[data-testid=care-show-room]", "Show it in the room");
         await show.click({ timeout: 5_000 });
         await h.need("[data-testid=care-room]", "the room (temporary full screen)");

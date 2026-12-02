@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { Icon } from "../ui/Icon";
+import { useComposition } from "../../design/useComposition";
 import { DOMAIN_IDS, domainName, type DomainId } from "../../lib/domains/registry";
 import { momentOfferFor, readDismissedOffers, shelfForArea, writeDismissedOffers, type MomentOffer } from "../../lib/areas/momentOffer";
 import type { BehaviorLog } from "../../types";
@@ -20,6 +21,7 @@ type Stage = { kind: "open" } | { kind: "picking" } | { kind: "kept"; to: Domain
 export default function MomentOfferCard({ domain, copy }: { domain: DomainId; copy: AreaCopy }) {
   const { childProfile, behaviorLogs, fileMomentOnShelf, restoreLog } = useArbor();
   const { t } = useLanguage();
+  const phone = useComposition() === "phone";
   const [dismissed, setDismissed] = useState(() => readDismissedOffers(childProfile.id));
   // The offer is held once shown, so a keep or a skip does not swap in the next moment under the finger.
   const live = useMemo(() => momentOfferFor(domain, behaviorLogs, dismissed), [domain, behaviorLogs, dismissed]);
@@ -56,7 +58,7 @@ export default function MomentOfferCard({ domain, copy }: { domain: DomainId; co
   };
 
   const done = stage.kind === "kept" || stage.kind === "skipped";
-  const label = stage.kind === "kept" ? copy.heard.keptLabel : stage.kind === "skipped" ? copy.heard.skippedLabel : copy.heard.label;
+  const label = stage.kind === "kept" ? copy.heard.keptLabel : stage.kind === "skipped" ? copy.heard.skippedLabel : phone ? copy.phone.heard : copy.heard.label;
   const line = stage.kind === "kept" ? copy.heard.kept(domainName(stage.to, t))
     : stage.kind === "skipped" ? copy.heard.skipped
     : copy.heard.thinks(domainName(offer.guess, t));
