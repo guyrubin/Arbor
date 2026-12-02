@@ -244,7 +244,9 @@ export default function AdventuresTab() {
               style={{ color: "var(--arbor-muted)" }}
             >
               {/* B-KID-74: in Kid Mode this is the story picker, not "All worlds". */}
-              <Icon name="arrow_back" size={16} style={isRtl ? { transform: "scaleX(-1)" } : undefined} /> {kidMode ? t("elev.practice.adventures.more") : t("elev.play.arcade.allWorlds")}
+              {/* Polish 2 Dec: on a phone in Kid Mode the arrow alone (named for screen
+                  readers) so the story's name keeps one line beside it. */}
+              <Icon name="arrow_back" size={16} style={isRtl ? { transform: "scaleX(-1)" } : undefined} /> <span className={kidMode ? "sr-only sm:not-sr-only" : undefined}>{kidMode ? t("elev.practice.adventures.more") : t("elev.play.arcade.allWorlds")}</span>
             </button>
           </div>
 

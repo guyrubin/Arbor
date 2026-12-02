@@ -59,13 +59,14 @@
 /* H23 — Beat Keeper's own beat: four drums the child plays, Sprout copies back.
    Tokens only; ≥ 64 px targets; the lit drum is a colour change, never motion
    under reduced motion. */
-.studio-beat-own { display: grid; grid-template-columns: repeat(2, minmax(72px, 112px)); gap: 14px; justify-content: center; }
-.studio-beat-own-pad { aspect-ratio: 1; min-block-size: 72px; border-radius: 50%; border: 4px solid var(--arbor-paper-elevated); box-shadow: 0 8px 0 color-mix(in oklab, var(--arbor-ink) 22%, transparent); transition: transform 120ms ease, filter 120ms ease; }
-.studio-beat-own-pad:nth-child(1) { background: var(--arbor-peach); }
-.studio-beat-own-pad:nth-child(2) { background: var(--arbor-sky); }
-.studio-beat-own-pad:nth-child(3) { background: var(--arbor-lav); }
-.studio-beat-own-pad:nth-child(4) { background: var(--arbor-yellow); }
+/* Polish 2 Dec (KS-Studio, Beat Keeper): four soft pads in one row on Sprout's night panel. */
+.studio-beat-own { display: grid; grid-template-columns: repeat(4, minmax(56px, 96px)); gap: 8px; justify-content: center; padding: 14px; border-radius: 20px; background: var(--arbor-ink); }
+.studio-beat-own-pad { min-block-size: 72px; border-radius: 14px; border: 0; box-shadow: inset 0 -5px 0 color-mix(in oklab, var(--arbor-ink) 18%, transparent); transition: transform 120ms ease, filter 120ms ease; }
+.studio-beat-own-pad:nth-child(1) { background: color-mix(in srgb, var(--arbor-peach) 60%, var(--arbor-paper-elevated)); }
+.studio-beat-own-pad:nth-child(2) { background: color-mix(in srgb, var(--arbor-sage) 50%, var(--arbor-paper-elevated)); }
+.studio-beat-own-pad:nth-child(3) { background: color-mix(in srgb, var(--arbor-clay) 40%, var(--arbor-paper-elevated)); }
+.studio-beat-own-pad:nth-child(4) { background: color-mix(in srgb, var(--arbor-pink) 55%, var(--arbor-paper-elevated)); }
 .studio-beat-own-pad[data-lit] { filter: brightness(1.25) saturate(1.2); transform: scale(1.06); box-shadow: 0 0 0 8px color-mix(in oklab, var(--arbor-yellow) 45%, transparent); }
 .studio-beat-own-pad:disabled { cursor: default; }
-.studio-beat-own-pad:focus-visible { outline: 3px solid var(--arbor-ink); outline-offset: 4px; }
+.studio-beat-own-pad:focus-visible { outline: 3px solid var(--arbor-paper-elevated); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .studio-beat-own-pad { transition: none; } .studio-beat-own-pad[data-lit] { transform: none; } }

@@ -19,6 +19,9 @@ import "./studioPractice.css";
    beginning, a middle and an end ("Be a tree in the wind"); Play again opens the
    next story. No stars: the end is the story's own last line. */
 
+/** Polish 2 Dec: the four step colours of KS-Studio's pose strip (green, blue, violet, navy). */
+const POSE_STRIP_TONES = ["var(--arbor-green-ink)", "var(--arbor-clay)", "var(--arbor-lav-ink)", "var(--arbor-ink)"] as const;
+
 export default function HeroPoseWorld() {
   const { first, log } = useArcadeLogger();
   const { t, uiLang } = useLanguage();
@@ -89,9 +92,33 @@ export default function HeroPoseWorld() {
       mood="cheer"
       heroDecorative
       action={<SpeakButton text={`${storyLine} ${poseCue} ${adaptedCue}`} lang={uiLang} label={t("elev.play.speak.label")} size="md" className="min-w-[44px] min-h-[44px] justify-center" />}
-      progress={{ index: idx, total: poses.length }}
+      // Polish 2 Dec: in Kid Mode the pose strip below carries the place in the story.
+      progress={kid ? undefined : { index: idx, total: poses.length }}
     >
       {!kid && <ProgressPips total={poses.length} current={idx} tone="sky" />}
+      {/* Polish 2 Dec (KS-Studio, Hero Pose): the story's four poses in a row, as the
+          board draws them — each pose's picture on its own colour (never a numeral:
+          kid progress is pictures and dots), the one to do now ringed. */}
+      {kid && (
+        <ol data-pose-strip="" aria-hidden="true" className="grid grid-cols-4 gap-1.5 list-none m-0 rounded-[20px] px-2 py-3" style={{ background: "color-mix(in srgb, var(--arbor-sky) 10%, var(--arbor-paper-elevated))" }}>
+          {poses.map((p, i) => (
+            <li key={`${p.id}-${i}`} className="flex flex-col items-center gap-1" style={{ opacity: i > idx ? 0.55 : 1 }}>
+              <span
+                className="grid place-items-center rounded-full text-[22px] leading-none"
+                style={{
+                  width: 44,
+                  height: 44,
+                  background: POSE_STRIP_TONES[i % POSE_STRIP_TONES.length],
+                  boxShadow: i === idx ? "0 0 0 3px var(--arbor-paper-elevated), 0 0 0 6px var(--arbor-clay)" : undefined,
+                }}
+              >
+                {p.emoji}
+              </span>
+              <span dir="auto" className="text-center text-[11.5px] font-bold leading-tight" style={{ color: "var(--studio-graphite)" }}>{isHebrew ? p.nameHe : p.name}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div className={kid ? "studio-practice-stage studio-practice-stage--pose" : "rounded-[var(--play-radius)] p-6 text-center comic-panel"} style={kid ? undefined : { background: "var(--arbor-sky-soft)" }}>
         {/* M1 — the hero DEMONSTRATES the pose. This pairing (hero beside the

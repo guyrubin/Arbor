@@ -11,7 +11,7 @@ export const en: Record<string, string> = {
   "elev.kids.pose.say": "Copy six hero poses. You can use the comfy version whenever you like.",
   "elev.kids.pose.done.title": "Super moves, {name}!",
   "elev.kids.pose.done.sub": "That is the end of this set. Rest, or choose six more.",
-  "elev.kids.pose.again": "Choose six more",
+  "elev.kids.pose.again": "Another story", // polish 2 Dec: a pose run is one four-pose story (H23), never "six"
   "elev.kids.pose.didIt": "We did it!",
   "elev.kids.pose.skip": "Skip",
   "elev.kids.pose.cheer": "Amazing pose, {name}! High five!",
@@ -79,7 +79,7 @@ export const he: Record<string, string> = {
   "elev.kids.pose.say": "מחקים שש תנוחות גיבורים. תמיד אפשר לבחור בגרסה הנוחה.",
   "elev.kids.pose.done.title": "תנועות מעולות, {name}!",
   "elev.kids.pose.done.sub": "זה סוף הסט הזה. אפשר לנוח, או לבחור עוד שש.",
-  "elev.kids.pose.again": "לבחור עוד שש",
+  "elev.kids.pose.again": "עוד סיפור",
   "elev.kids.pose.didIt": "הצלחנו!",
   "elev.kids.pose.skip": "לדלג",
   "elev.kids.pose.cheer": "תנוחה נהדרת, {name}! כיף!",

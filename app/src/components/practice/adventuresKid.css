@@ -4,3 +4,11 @@
   min-inline-size: min-content;
   overflow-wrap: normal;
 }
+
+/* Polish 2 Dec (KS-Studio, Story Quest): the three choices sit side by side on a
+   phone too, as the board draws them; each keeps the shared coin size (the
+   shared grid's 12 px gap left a 302 px panel one coin short). */
+.arbor-play .grid[data-adventure-choices]:has(> .kid-piece) {
+  grid-template-columns: repeat(3, var(--piece));
+  gap: clamp(4px, 1.5vw, 24px);
+}
