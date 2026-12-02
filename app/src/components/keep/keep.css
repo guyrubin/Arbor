@@ -16,3 +16,4 @@
 .ds.kp .kp-plan { align-self: center; white-space: normal; text-align: center; margin-block: -4px; }
 .ds.kp .kp-foot { text-align: center; font-size: 12px; }
 .ds.kp .kp-err { color: var(--ink); }
+.ds.kp .kp-draft.kept .kp-leaf path { fill: var(--arbor-pencil); stroke-dasharray: none; }

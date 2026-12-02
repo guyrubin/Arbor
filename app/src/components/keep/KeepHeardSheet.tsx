@@ -61,10 +61,12 @@ export function KeepHeardSheet({ words, at, onClose, onToPlan }: { words: string
     <DsRoot composition={compact ? "phone" : "desk"} className="kp">
       <div className="kp-card" data-testid="keep-heard" data-stage={stage.at}>
         {/* The sheet's title already names Arbor (board: "Arbor · in pencil until you keep it"). */}
-        <div className="kp-head">
-          <span className="small">{c.pencil}</span>
-        </div>
-        <div className="kp-draft">
+        {!kept && (
+          <div className="kp-head">
+            <span className="small">{c.pencil}</span>
+          </div>
+        )}
+        <div className={kept ? "kp-draft kept" : "kp-draft"}>
           <PencilLeaf />
           <div className="kp-draft-text">
             <span className="kp-meta">{guess ? c.meta(domainName(guess, t), time) : c.noArea(time)}</span>
