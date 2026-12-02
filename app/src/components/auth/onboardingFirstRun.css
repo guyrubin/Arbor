@@ -93,3 +93,13 @@ html[lang="he"] .first-run-kicker, .first-run[dir="rtl"] .first-run-kicker { tex
 .first-run-looks ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
 .first-run-looks li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
 .first-run-step > .ds-pencil { align-self: flex-start; }
+/* H09 (Release 2): a kept family row is changed in place — tap the row, edit its
+   title, day and time, or remove it. Inputs stay 16px (no iOS zoom). */
+.first-run .first-run-leaf-button { width: 100%; min-height: 44px; padding: 0; text-align: start; background: none; border: 0; box-shadow: none; color: var(--arbor-ink); font-weight: 400; cursor: pointer; }
+.first-run-leaves li[data-editing] { border-style: solid; }
+.first-run-row-edit { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; }
+.first-run-row-edit input { font-size: 16px; min-height: 44px; }
+.first-run-row-edit-when { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.first-run-secondary { min-height: 44px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--arbor-rule-strong); background: var(--arbor-paper); color: var(--arbor-ink); font-size: 14px; font-weight: 700; }
+.first-run-row-edit .first-run-footer-pair { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.first-run-row-edit .first-run-footer-pair .first-run-text { width: auto; margin: 0; }

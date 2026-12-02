@@ -50,9 +50,9 @@ const LANGUAGES = ["Hebrew", "English", "Arabic", "Russian", "French", "Other"];
 export const ONBOARDING_CHOICES: readonly OnboardingChoice[] = [...DOMAIN_IDS, "hard-moment", "nothing"];
 
 
-/** H09/H10: the two openings on the first screen. Rendered only while the
- * family opening is released (familyFirstEnabled; dark until B-GA-08/09):
- * with one opening there is nothing to choose. */
+/** H09/H10: the two openings on the first screen (AB-Onboard-Family: "chosen
+ * on the same first screen as the child one"). The family opening is released
+ * (familyFirstEnabled, Release 2); closed again, there is nothing to choose. */
 export function OnboardingOpening({ opening, onOpening, disabled }: { opening: FirstRunOpening; onOpening: (opening: FirstRunOpening) => void; disabled?: boolean }) {
   const { t } = useLanguage();
   if (!familyFirstEnabled()) return null;
@@ -344,7 +344,13 @@ export default function OnboardingFlow() {
   // Flow-only UI (no child data): talk/type, the ticked starts, the routine
   // this session wrote (for Undo and a retry that must not write it twice).
   const uiRef = useRef<ReturnType<typeof createFlowUi> | null>(null);
-  if (!uiRef.current) uiRef.current = createFlowUi();
+  if (!uiRef.current) {
+    uiRef.current = createFlowUi();
+    // H09 (Release 2): a reload after the family path created its child resumes
+    // on "Who are these for?" with the kept rows the draft holds.
+    const resumed = controller.snapshot();
+    if (resumed.opening === "family" && resumed.childId) uiRef.current.patch({ familyPhase: resumed.worry.family?.items.length ? "names" : "share" });
+  }
   const uiStore = uiRef.current;
   const ui = useSyncExternalStore(uiStore.subscribe, uiStore.get, uiStore.get);
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
@@ -474,8 +480,12 @@ export default function OnboardingFlow() {
     if (ok) { clearSituationKept(); situationRef.current?.patch({ exampleSettled: true, busy: false }); }
     else situationRef.current?.patch({ phase: "unavailable", busy: false });
   };
-  // H09: the family opening has its own four-step bar (dark until its gate).
+  // H09: the family opening has its own four-step bar.
   const family = state.opening === "family" && familyFirstEnabled();
+  // H09 (Release 2): Back on the family path walks its own phases (names → the
+  // kept rows, which stay held; review → the message). Saving has no Back.
+  const familyBack = family && (ui.familyPhase === "names" || ui.familyPhase === "review")
+    ? () => uiStore.patch({ familyPhase: ui.familyPhase === "names" ? "review" : "share" }) : null;
   const progress = family ? { step: FAMILY_PHASE_STEP[ui.familyPhase], total: 4 } : { step: state.step, total: 3 };
   const tap = state.mode === "tap";
   const card = state.step === 3 || (tap && state.step === 2) ? firstRunCard(state, lang) : null;
@@ -500,7 +510,7 @@ export default function OnboardingFlow() {
   };
   return <main className="arbor-app first-run" dir={uiLang === "he" ? "rtl" : "ltr"}>
     <div className="first-run-shell"><header className="first-run-header">
-      {state.step > 1 ? <button type="button" className="touch-target" onClick={() => void goBack()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
+      {(family ? !!familyBack : state.step > 1) ? <button type="button" className="touch-target" onClick={() => { if (familyBack) familyBack(); else void goBack(); }} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
       <div role="progressbar" aria-valuemin={1} aria-valuemax={progress.total} aria-valuenow={progress.step} aria-label={t("ob.progress.step", progress)} className="first-run-progress">
         {Array.from({ length: progress.total }, (_, i) => i + 1).map(step => <span key={step} data-active={step === progress.step} />)}
       </div>

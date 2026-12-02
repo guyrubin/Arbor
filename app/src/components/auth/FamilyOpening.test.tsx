@@ -1,6 +1,7 @@
-/** Arbor 2.0 H09: the family-first opening, dark behind familyFirstEnabled()
- * until the child-data gate B-GA-08/09. Nothing is written before a child
- * exists; kept rows land on the first child's existing familyPlanDates. */
+/** Arbor 2.0 H09: the family-first opening, ON since Release 2 (the gates
+ * B-GA-08/09, G-EVAL, G-HE, G-PRIV were lifted 2 Dec 2026). Nothing is written
+ * before a child exists; kept rows land on the first child's existing
+ * familyPlanDates; a reload keeps the held rows; rows change in place. */
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,10 +13,10 @@ vi.mock("../../context/LanguageContext", async () => {
   const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
   return { useLanguage: () => ({ uiLang: h.lang, t: (key: string, vars?: Record<string, string | number>) => translate(h.lang, key, vars) }) };
 });
-vi.mock("../../lib/familyFirst", () => ({ familyFirstEnabled: () => h.family, FAMILY_FIRST_RELEASE: false }));
+vi.mock("../../lib/familyFirst", async () => ({ ...(await vi.importActual<object>("../../lib/familyFirst")), familyFirstEnabled: () => h.family }));
 vi.mock("../../hooks/useChildCollection", () => ({ useChildCollection: () => ({ items: [], loaded: false, error: false, upsert: vi.fn() }) }));
 vi.mock("../billing/LegalLinks", () => ({ LegalLinks: () => null }));
-import { FamilyOpening, familyDates, keepableItem, saveFamilyOpening } from "./FamilyOpening";
+import { FamilyOpening, editHeldItem, familyDates, keepableItem, saveFamilyOpening } from "./FamilyOpening";
 import { OnboardingOpening } from "./OnboardingFlow";
 import { FAMILY_FIRST_RELEASE } from "../../lib/familyFirst";
 import { FirstRunController, initialFirstRunState } from "../../lib/onboardingFirstRun";
@@ -29,9 +30,12 @@ const ITEMS = [item({ id: "a" }), item({ id: "b", kind: "deadline", title: "Gard
 beforeEach(() => { h.lang = "en"; h.family = false; vi.stubGlobal("fetch", vi.fn(() => { throw new Error("No network"); })); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe("H09 family opening: dark until its gate", () => {
-  it("the release is a source constant that is off; with one opening there is nothing to choose", () => {
-    expect(FAMILY_FIRST_RELEASE).toBe(false);
+const CONTROLLER = { next: async () => {}, finishFamily: async () => {}, snapshot: () => initialFirstRunState(), holdFamily: () => {} };
+
+describe("H09 family opening: released (Release 2)", () => {
+  // H09 (Release 2): the guard flips from "dark" to "on" deliberately; closed, there is nothing to choose.
+  it("the release is a source constant that is ON; closed, with one opening there is nothing to choose", () => {
+    expect(FAMILY_FIRST_RELEASE).toBe(true);
     expect(renderToStaticMarkup(<OnboardingOpening opening="child" onOpening={() => {}} />)).toBe("");
   });
   it.each(["en", "he"] as const)("once released: two 44px pills with aria-pressed (%s)", lang => {
@@ -43,7 +47,7 @@ describe("H09 family opening: dark until its gate", () => {
   });
   it.each(["en", "he"] as const)("share: the message, what Arbor looks for, the AI line and one Read it (%s)", lang => {
     h.lang = lang;
-    const html = renderToStaticMarkup(<FamilyOpening state={{ ...initialFirstRunState(), opening: "family", mode: "talk" }} controller={{ next: async () => {}, finishFamily: async () => {}, snapshot: () => initialFirstRunState() }}
+    const html = renderToStaticMarkup(<FamilyOpening state={{ ...initialFirstRunState(), opening: "family", mode: "talk" }} controller={CONTROLLER}
       uid="owner" fields={null} phase="share" onPhase={() => {}} />);
     expect(html).toContain('data-testid="family-opening-text"'); expect(html).toContain("data-ai-disclosure");
     expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
@@ -110,5 +114,54 @@ describe("H09: nothing is kept before a child exists; kept rows land on the firs
     await c.finishFamily();
     expect(profiles[0]).toMatchObject({ onboardingComplete: true }); expect(profiles[0].onboardingDraft).toBeUndefined();
     expect(accept).not.toHaveBeenCalled(); expect(onComplete).toHaveBeenCalledOnce();
+  });
+});
+
+describe("H09 (Release 2): the recorded deviations are fixed", () => {
+  it("a reload after the child is created keeps the held family items and resumes on the family path", async () => {
+    const profiles: ChildProfile[] = [];
+    const services = { accept: vi.fn(async () => {}), lang: () => "en" as const, now: () => NOW,
+      addChild: async (input: Omit<ChildProfile, "id">) => { const child = JSON.parse(JSON.stringify({ ...input, id: "c1" })) as ChildProfile; profiles.push(child); return child; },
+      updateChild: async (id: string, patch: Partial<ChildProfile>) => { Object.assign(profiles.find(p => p.id === id)!, JSON.parse(JSON.stringify(patch))); return true; } };
+    const c = new FirstRunController(null, services);
+    c.setOpening("family"); c.setMode("talk");
+    const held = { items: ITEMS.filter(keepableItem), readAt: NOW.getTime() };
+    c.holdFamily(held);
+    c.edit({ name: "Dylan", birthMonth: "2023-06", languages: ["English"], consent: true });
+    await c.next();
+    // The child doc carries the held rows (written with the child, not after it).
+    expect(profiles[0].onboardingDraft).toMatchObject({ opening: "family", family: held });
+    // The reload: a new controller from the stored child.
+    const resumed = initialFirstRunState(profiles[0]);
+    expect(resumed.opening).toBe("family");
+    expect(resumed.childId).toBe("c1");
+    expect(resumed.worry.family?.items.map(i => i.id)).toEqual(["a", "b"]);
+    const html = renderToStaticMarkup(<FamilyOpening state={resumed} controller={CONTROLLER} uid="owner" fields={null} phase="names" onPhase={() => {}} />);
+    expect(html).toContain("Kept · 2 for the plan");
+    // Undo all drops the hold.
+    const again = new FirstRunController(profiles[0], services);
+    again.holdFamily(null);
+    expect(again.snapshot().worry.family).toBeUndefined();
+    expect(again.snapshot().worry.opening).toBe("family");
+  });
+  it("a child-path draft never resumes on the family path", () => {
+    expect(initialFirstRunState({ id: "c2", name: "Noa", birthMonth: "2023-01", onboardingDraft: { step: 2, choice: "nothing", words: "", quote: "", hardMomentId: "" } } as ChildProfile).opening).toBe("child");
+  });
+  it("rows change in place: one row's title, day and time, or removed; the others untouched", () => {
+    const rows = ITEMS.filter(keepableItem);
+    const changed = editHeldItem(rows, "a", { title: "Science garden visit", date: "2026-10-16", time: "11:30" });
+    expect(changed.map(r => [r.id, r.title, r.date, r.time])).toEqual([["a", "Science garden visit", "2026-10-16", "11:30"], ["b", "Garden entry", "2026-10-14", ""]]);
+    expect(changed[0].sourceLine).toBe(rows[0].sourceLine);
+    expect(editHeldItem(rows, "a", null).map(r => r.id)).toEqual(["b"]);
+    expect(keepableItem({ ...rows[0], date: "2026-02-31" })).toBe(false);
+  });
+  it.each(["en", "he"] as const)("review: rows are buttons that open their own editor; Change something first opens the first row, never the paste step (%s)", lang => {
+    h.lang = lang;
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "FamilyOpening.tsx"), "utf8") as string;
+    const review = src.slice(src.indexOf('data-phase="review"'), src.indexOf("data-phase={phase}"));
+    expect(review).toContain("setEditing(items[0].id)");
+    expect(review).not.toMatch(/onClick=\{\(\) => onPhase\("share"\)\}>\{t\("fp.open.change"\)/);
+    expect(translate(lang, "fp.open.tap")).not.toBe("fp.open.tap");
+    expect(translate(lang, "fp.open.edit.remove")).not.toBe("fp.open.edit.remove");
   });
 });

@@ -97,7 +97,7 @@ export const en: Record<string, string> = {
   "ob.starts.portraitSub": "Pencil leaves, nothing to test",
   "ob.starts.go": "Start with {n}",
   "ob.starts.none": "Start with nothing for now",
-  // H09 family opening (dark until B-GA-08/09)
+  // H09 family opening (on since Release 2)
   "fp.open.title": "Share a message from school or the class chat.",
   "fp.open.sub": "Paste it, or share it here from WhatsApp or an email. Arbor turns it into a plan before asking anything else.",
   "fp.open.label": "The message",
@@ -127,6 +127,15 @@ export const en: Record<string, string> = {
   "fp.open.saveError": "That didn't finish. Some of these may already be saved; try again and nothing is added twice.",
   "fp.open.inviteFailed": "The plan is saved. The invite didn't go; you can invite from the plan.",
   "fp.open.continueNoInvite": "Continue without the invite",
+  // H09 (Release 2): each kept row changes in place.
+  "fp.open.tap": "Tap any item to change it.",
+  "fp.open.changeRow": "Change {title}",
+  "fp.open.edit.title": "What",
+  "fp.open.edit.date": "Day",
+  "fp.open.edit.time": "Time (optional)",
+  "fp.open.edit.done": "Done",
+  "fp.open.edit.remove": "Remove this one",
+  "fp.open.another": "Try another message",
 };
 export const he: Record<string, string> = {
   "ob.first.loadError": "לא הצלחנו לטעון את פרטי הילדים. נסו שוב.",
@@ -254,4 +263,12 @@ export const he: Record<string, string> = {
   "fp.open.saveError": "זה לא הסתיים. ייתכן שחלק מהפריטים כבר נשמרו; נסו שוב, ושום דבר לא יתווסף פעמיים.",
   "fp.open.inviteFailed": "התוכנית נשמרה. ההזמנה לא נשלחה; אפשר להזמין מתוך התוכנית.",
   "fp.open.continueNoInvite": "להמשיך בלי ההזמנה",
+  "fp.open.tap": "אפשר להקיש על כל פריט כדי לשנות אותו.",
+  "fp.open.changeRow": "לשנות את {title}",
+  "fp.open.edit.title": "מה",
+  "fp.open.edit.date": "יום",
+  "fp.open.edit.time": "שעה (לא חובה)",
+  "fp.open.edit.done": "סיום",
+  "fp.open.edit.remove": "להסיר את הפריט",
+  "fp.open.another": "לנסות הודעה אחרת",
 };

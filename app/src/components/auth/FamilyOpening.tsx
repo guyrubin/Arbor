@@ -1,12 +1,15 @@
 /** H09 (Arbor 2.0) "Help me with my family": a plan before any questions, one
- * account after. DARK: shown only while familyFirstEnabled() is on, which
- * waits for the child-data gate B-GA-08/09 (plus G-EVAL, G-HE, G-PRIV).
+ * account after. ON since Release 2 (familyFirstEnabled; B-GA-08/09, G-EVAL,
+ * G-HE and G-PRIV lifted 2 Dec 2026).
  *
  *  1. Share — the parent pastes a message from school or the class chat. The
  *     existing extract endpoint reads it (auth required: sign-in stays first,
  *     the gated safe default). A crisis screen answer (409) shows UrgentSupport.
- *  2. Suggested · not saved — each item quotes its line (ThreadLine). The rows
- *     stay in this component's memory: nothing is written before a child exists.
+ *  2. Suggested · not saved — each item quotes its line (ThreadLine). Any row
+ *     is changed in place (title, day, time, or removed); "Change something
+ *     first" opens the first one. Nothing is written before a child exists:
+ *     the kept rows are held on the first-run draft, which is written with
+ *     the child, so a reload after the child exists keeps them (Release 2).
  *  3. Who are these for? — a first name and a birthday (the same fields and
  *     consent as the child path) create the first child; then the kept rows are
  *     written to that child's existing `familyPlanDates` (no household model,
@@ -69,8 +72,34 @@ export async function saveFamilyOpening(input: {
   return "saved";
 }
 
+/** H09 (Release 2): one row changed in place; the rest of the list is untouched. */
+export function editHeldItem(items: readonly FamilyPlanExtractItem[], id: string, patch: Partial<Pick<FamilyPlanExtractItem, "title" | "date" | "time">> | null): FamilyPlanExtractItem[] {
+  return patch === null ? items.filter(item => item.id !== id) : items.map(item => item.id === id ? { ...item, ...patch } : item);
+}
+
+/** H09 (Release 2): the review row's in-place editor. "Done" closes it only
+ *  while the row can join the plan (a title, a real day, a valid time). */
+function RowEditor({ item, onChange, onRemove, onDone }: { item: FamilyPlanExtractItem; onChange: (patch: Partial<Pick<FamilyPlanExtractItem, "title" | "date" | "time">>) => void; onRemove: () => void; onDone: () => void }) {
+  const { t } = useLanguage();
+  const base = `family-row-${item.id}`;
+  return <div className="first-run-row-edit" data-testid="family-opening-row-edit">
+    <label className="first-run-field" htmlFor={`${base}-title`}>{t("fp.open.edit.title")}
+      <input id={`${base}-title`} type="text" dir="auto" maxLength={120} value={item.title} onChange={e => onChange({ title: e.target.value })} /></label>
+    <div className="first-run-row-edit-when">
+      <label className="first-run-field" htmlFor={`${base}-date`}>{t("fp.open.edit.date")}
+        <input id={`${base}-date`} type="date" value={item.date} onChange={e => onChange({ date: e.target.value })} /></label>
+      <label className="first-run-field" htmlFor={`${base}-time`}>{t("fp.open.edit.time")}
+        <input id={`${base}-time`} type="time" value={item.time} onChange={e => onChange({ time: e.target.value })} /></label>
+    </div>
+    <div className="first-run-footer-pair">
+      <button type="button" className="first-run-secondary" disabled={!keepableItem(item)} onClick={onDone}>{t("fp.open.edit.done")}</button>
+      <button type="button" className="first-run-text" onClick={onRemove}>{t("fp.open.edit.remove")}</button>
+    </div>
+  </div>;
+}
+
 export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }: {
-  state: FirstRunState; controller: Pick<FirstRunController, "next" | "finishFamily" | "snapshot">; uid: string;
+  state: FirstRunState; controller: Pick<FirstRunController, "next" | "finishFamily" | "snapshot" | "holdFamily">; uid: string;
   /** The child path's own name, birthday, languages and consent fields. */
   fields: React.ReactNode;
   phase: FamilyPhase; onPhase: (phase: FamilyPhase) => void;
@@ -81,11 +110,13 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
   const [reading, setReading] = useState(false);
   const [crisis, setCrisis] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [items, setItems] = useState<FamilyPlanExtractItem[]>([]);
+  // A reload after the child exists resumes with the rows held on the draft.
+  const [items, setItems] = useState<FamilyPlanExtractItem[]>(() => state.worry.family?.items ?? []);
+  const [editing, setEditing] = useState<string | null>(null);
   const [invite, setInvite] = useState("");
   /** The address whose invite did not go: unchanged, the next save skips it. */
   const [inviteFailed, setInviteFailed] = useState<string | null>(null);
-  const [readAt, setReadAt] = useState(0);
+  const [readAt, setReadAt] = useState(() => state.worry.family?.readAt ?? 0);
   // The literal name keeps the CHILD_SUBCOLLECTIONS sink scan exact (FAMILY_PLAN_COLLECTION).
   const dates = useChildCollection<FamilyPlanDate>(state.childId ?? "", "familyPlanDates");
   const saving = useRef(false);
@@ -96,7 +127,7 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
     setReading(true); setFailed(false); setCrisis(false);
     try {
       const result = await api.extractFamilyPlan({ text, language: lang, today: dayKey(new Date()) });
-      setItems(result.items); setReadAt(Date.now()); onPhase("review");
+      setItems(result.items.filter(keepableItem)); setEditing(null); setReadAt(Date.now()); onPhase("review");
     } catch (error) {
       if (error instanceof EscalationRequiredError) setCrisis(true); else setFailed(true);
     } finally { setReading(false); }
@@ -138,27 +169,39 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
     </button></div>
   </section>;
 
+  const keepAll = () => {
+    if (!kept.length || editing) return;
+    controller.holdFamily({ items: kept, readAt: readAt || Date.now() });
+    onPhase("names");
+  };
   if (phase === "review") return <section className="first-run-step" data-testid="onboarding-family" data-phase="review">
     <PencilChip>{t("fp.open.suggested")}</PencilChip>
-    <h1>{kept.length ? t("fp.open.things", { n: kept.length }) : t("fp.open.none")}</h1>
+    <h1>{items.length ? t("fp.open.things", { n: items.length }) : t("fp.open.none")}</h1>
+    {items.length > 0 && <p className="first-run-hint">{t("fp.open.tap")}</p>}
     <ul className="first-run-leaves" data-testid="family-opening-rows">
-      {kept.map(item => <li key={item.id} data-kind={item.kind}>
-        <span className="first-run-leaf-body">
-          <span className="first-run-leaf-title" dir="auto">{item.title}</span>
-          <span className="first-run-hint"><time dateTime={item.date}>{item.date}</time>{item.time ? ` · ${item.time}` : ""}</span>
-          <ThreadLine n={item.line} line={item.sourceLine} quote={item.quote} />
-        </span>
+      {items.map(item => <li key={item.id} data-kind={item.kind} data-editing={editing === item.id || undefined}>
+        {editing === item.id
+          ? <RowEditor item={item} onChange={patch => setItems(list => editHeldItem(list, item.id, patch))}
+              onRemove={() => { setItems(list => editHeldItem(list, item.id, null)); setEditing(null); }} onDone={() => setEditing(null)} />
+          : <button type="button" className="first-run-leaf-body first-run-leaf-button" disabled={editing !== null} onClick={() => setEditing(item.id)}
+              aria-label={t("fp.open.changeRow", { title: item.title })}>
+              <span className="first-run-leaf-title" dir="auto">{item.title}</span>
+              <span className="first-run-hint"><time dateTime={item.date}>{item.date}</time>{item.time ? ` · ${item.time}` : ""}</span>
+              <ThreadLine n={item.line} line={item.sourceLine} quote={item.quote} />
+            </button>}
       </li>)}
     </ul>
     <div className="first-run-footer first-run-footer-pair">
-      {kept.length > 0 && <button type="button" className="first-run-primary" onClick={() => onPhase("names")}>{t("fp.open.keepAll", { n: kept.length })}</button>}
-      <button type="button" className="first-run-text" onClick={() => onPhase("share")}>{t("fp.open.change")}</button>
+      {kept.length > 0 && <button type="button" className="first-run-primary" disabled={editing !== null} onClick={keepAll}>{t("fp.open.keepAll", { n: kept.length })}</button>}
+      {items.length > 0
+        ? editing === null && <button type="button" className="first-run-text" data-testid="family-opening-change" onClick={() => setEditing(items[0].id)}>{t("fp.open.change")}</button>
+        : <button type="button" className="first-run-text" onClick={() => onPhase("share")}>{t("fp.open.another")}</button>}
     </div>
   </section>;
 
   return <section className="first-run-step" data-testid="onboarding-family" data-phase={phase}>
     <p className="first-run-receipt" role="status"><Icon name="check_circle" size={18} /><span>{t("fp.open.kept", { n: kept.length })}</span>
-      {phase === "names" && <button type="button" className="first-run-link" onClick={() => onPhase("review")}>{t("fp.open.undo")}</button>}</p>
+      {phase === "names" && <button type="button" className="first-run-link" onClick={() => { controller.holdFamily(null); onPhase("review"); }}>{t("fp.open.undo")}</button>}</p>
     <h1>{t("fp.open.who")}</h1>
     <p className="first-run-hint">{t("fp.open.whoSub")}</p>
     {fields}
