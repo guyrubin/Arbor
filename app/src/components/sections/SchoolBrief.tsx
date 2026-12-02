@@ -4,6 +4,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { Icon } from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
+import { useEntitlement } from "../../hooks/useEntitlement";
+import { inQuietTrialDays } from "../billing/plusMoment";
 import { useToast } from "../../context/ToastContext";
 import { ReceiptNoteLine, useReceiptNote } from "../ui/Receipt";
 import { api, PaywallError, EscalationRequiredError } from "../../lib/api";
@@ -121,6 +123,9 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
   const { childProfile, behaviorLogs, milestones, actionPlans, setActiveTab, openPaywall } = useArbor();
   const { t, uiLang } = useLanguage();
   const { toast } = useToast();
+  // H12: days 1–10 of the trial say nothing about Plus (the chip returns from day 11 and after the trial).
+  const { entitlement } = useEntitlement();
+  const plusChip = !inQuietTrialDays(entitlement, Date.now());
   // B-STATUS-01: an approved print answers under the actions row it came from.
   const printReceipt = useReceiptNote();
   const reduceMotion = useReducedMotion();
@@ -447,7 +452,7 @@ export default function SchoolBrief({ embedded = false, teacherNote, primaryMove
               {generating
                 ? (<><Icon name="progress_activity" size={16} className="animate-spin" /> {t("schoolBrief.generating")}</>)
                 : (<><Icon name="auto_awesome" size={16} className="hidden sm:inline-block" /> {t("elev.learnCare.brief.aiDraft")}
-                    <span className="text-[12px] font-extrabold rounded-full px-2 py-0.5" style={{ background: "var(--arbor-lav-wash)", color: "var(--arbor-lav-ink)" }}>{t("elev.learnCare.brief.plus")}</span></>)}
+                    {plusChip && <span className="text-[12px] font-extrabold rounded-full px-2 py-0.5" style={{ background: "var(--arbor-lav-wash)", color: "var(--arbor-lav-ink)" }}>{t("elev.learnCare.brief.plus")}</span>}</>)}
             </button>
           </div>
           <ReceiptNoteLine note={printReceipt.note} testId="school-brief-receipt" size="sm" />

@@ -582,7 +582,9 @@ describe("B-SHELL-23 — no English title= literal in the shell chrome or the pr
       .filter((f) => !FOUNDER_ONLY.has(f))
       .flatMap((f) => stripComments(readSrc(f)).split("\n").filter((l) => TITLE_LITERAL.test(l)).map((l) => `${f}: ${l.trim()}`));
     expect(offenders).toEqual([]);
-    expect(readSrc("components/layout/Shell.tsx")).toContain('title={t("top.searchHint")}');
+    // H03: the strip's magnifier (title={t("top.searchHint")}) left with search; the Kids Studio
+    // button's title goes through t() as well.
+    expect(readSrc("components/layout/Shell.tsx")).not.toContain('title={t("top.searchHint")}');
     // B-SHELL-35: the old switcher's edit row (title={t("aria.editChildProfile")}) is the avatar menu's
     // "Edit {name}'s details" row, labelled through t() and visible, so it needs no title.
     expect(files).toContain("components/layout/AccountMenu.tsx");
@@ -689,14 +691,16 @@ describe("W2-SHELLPLAY r1 — Cognitive Adventures speaks the parent's language,
   });
 
   it("law 2: the stored child-addressed intro renders only in Kid Mode; the parent reads a line ABOUT the story", () => {
-    expect(adv).toMatch(/\{kidMode \? \(\s*<p[^>]*>\{fillTemplate\(s\.intro, vars\)\}<\/p>\s*\) : CURATED_IDS\.has\(s\.id\) \? \(/);
+    // H23: the intro is bilingual now (L picks the app's language).
+    expect(adv).toMatch(/\{kidMode \? \(\s*<p[^>]*>\{fillTemplate\(L\(s\.intro\), vars\)\}<\/p>\s*\) : CURATED_IDS\.has\(s\.id\) \? \(/);
     expect(adv).toContain("t(`elev.practice.adventures.parent.${s.id}`, { name: first })");
   });
 
   it("every key is bilingual, the HE values carry no slash-gendering", () => {
     const keys = Object.keys(doorsEn).filter((k) => k.startsWith("elev.practice.adventures."));
     // 28 + 5 (955941c, B-PLAY-09 door: door.title/.last/.last.one/.pick/.cta), each EN + HE
-    expect(keys.length).toBe(33);
+    // H23: + endings.many ("3 endings, no wrong picks")
+    expect(keys.length).toBe(34);
     expectBilingual(keys, doorsEn, doorsHe, "adventures");
     for (const k of keys) expect(doorsHe[k], k).not.toMatch(/\/ה\b|\/ת\b/);
   });

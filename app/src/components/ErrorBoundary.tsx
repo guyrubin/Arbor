@@ -3,6 +3,7 @@ import { Icon } from "./ui/Icon";
 import { track } from "../lib/analytics";
 import { statesText } from "../lib/i18nElevation/states";
 import { isStaleBuildError, reloadIntoCurrentBuild } from "../lib/staleBuild";
+import { en as syncEn, he as syncHe } from "../lib/i18nElevation/syncstatus";
 
 /**
  * Catches render errors in the tab subtree below the app providers instead of
@@ -40,12 +41,21 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     });
     this.languageObserver = observer;
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    // H31: the offline card turns into Reload when the connection returns.
+    if (typeof window !== "undefined") window.addEventListener("online", this.onConnection);
+    if (typeof window !== "undefined") window.addEventListener("offline", this.onConnection);
   }
 
   componentWillUnmount() {
     this.languageObserver?.disconnect();
     this.languageObserver = undefined;
+    if (typeof window !== "undefined") window.removeEventListener("online", this.onConnection);
+    if (typeof window !== "undefined") window.removeEventListener("offline", this.onConnection);
   }
+
+  onConnection = () => {
+    if (this.state.hasError && this.state.staleBuild) this.forceUpdate();
+  };
 
   static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
     return isStaleBuildError(error) ? { hasError: true, staleBuild: true } : { hasError: true };
@@ -82,6 +92,13 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     window.location.reload();
   };
 
+  /** H31: offline, a reload cannot help; Today is kept, so go there in place. */
+  offlineToToday = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    window.location.hash = "#/overview";
+    this.reset();
+  };
+
   render() {
     const { hasError, staleBuild } = this.state;
 
@@ -91,6 +108,43 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       const lang = typeof document === "undefined" ? "en" : document.documentElement.lang;
       const baseLang = lang.toLowerCase().split("-")[0];
       const heMode = baseLang === "he" || baseLang === "iw";
+      // H31: a page this phone has not kept, opened with no signal. Say so
+      // plainly and offer Today (kept); Reload comes back with the connection.
+      const offline = !!staleBuild && typeof navigator !== "undefined" && navigator.onLine === false;
+      if (offline) {
+        const s = heMode ? syncHe : syncEn;
+        const offlineCard = (
+          <div
+            role="alert"
+            lang={heMode ? "he" : "en"}
+            dir={heMode ? "rtl" : "ltr"}
+            data-offline-not-kept
+            className={`rounded-3xl p-6 sm:p-8 text-center space-y-4 w-full min-w-0 max-w-md mx-auto${this.props.floating ? "" : " mt-10"}`}
+            style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)", boxShadow: "var(--shadow-xs)" }}
+          >
+            <div aria-hidden="true" className="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center" style={{ background: "var(--arbor-paper)" }}>
+              <Icon name="cloud_off" size={24} style={{ color: "var(--arbor-ink)" }} />
+            </div>
+            <h3 dir="auto" className="text-lg font-extrabold [overflow-wrap:anywhere]" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
+              {s["elev.sync.notKeptHead"]}
+            </h3>
+            <p dir="auto" className="text-sm leading-relaxed [overflow-wrap:anywhere]" style={{ color: "var(--arbor-muted)" }}>
+              {s["elev.sync.notKeptBody"]}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a href="#/overview" onClick={this.offlineToToday} className={PRIMARY_CLASS} style={PRIMARY_STYLE}>
+                <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{statesText("elev.states.error.today", heMode)}</span>
+              </a>
+            </div>
+          </div>
+        );
+        if (!this.props.floating) return offlineCard;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "color-mix(in srgb, var(--arbor-ink) 28%, transparent)" }}>
+            {offlineCard}
+          </div>
+        );
+      }
       const card = (
         <div
           role="alert"

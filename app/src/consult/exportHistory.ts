@@ -12,6 +12,8 @@
  * does not render, and an export is never blocked on bookkeeping.
  */
 
+import { appendLedger } from "../lib/care/shareLedger";
+
 type ExportHistory = Partial<Record<string, string>>;
 
 const storageKey = (childId: string) => `arbor.consultExports.${childId}`;
@@ -58,8 +60,12 @@ export function listExports(childId: string): { audience: string; at: string }[]
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 }
 
-/** Record a successful export to this audience. Never throws. */
-export function recordExport(childId: string, audience: string, when: string = new Date().toISOString()): void {
+/** Record a successful export to this audience. Never throws.
+ *  H35: every export also lands in the ONE share ledger (lib/care/shareLedger)
+ *  with its kind: a PDF made on the phone, or sent once (copied, mailed or
+ *  handed to the share sheet). */
+export function recordExport(childId: string, audience: string, when: string = new Date().toISOString(), how: "file" | "copy" | "mail" | "share" = "file"): void {
+  appendLedger(childId, { kind: how === "file" ? "pdf" : "sent", at: when, who: audience, what: audience === "teacher" ? "brief" : audience.startsWith("reports") ? "record" : "summary", how });
   const store = getStore();
   if (!store || !childId) return;
   try {

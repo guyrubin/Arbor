@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { RETIRED_ROUTES, ROUTE_IDS, type ActiveTab } from "./routes";
 import { COMPANION_DOORS, COMPANION_PLACES, homeForTab, placeForTab } from "./companionPlaces";
 import { homeIdForTab, type HomeId } from "./navigation";
-describe("three places, complete route coverage", () => {
+// H07 (Arbor 2.0) re-pin: five places (Now · Family · My child · Together · For you) and two doors
+// (Talk, a panel; Care, its own entry below the divider). For you is a place now, so its routes
+// stay in it; the family plan is the Family place.
+describe("five places, complete route coverage", () => {
   it("keeps every deep link in a named place", () => {
-    expect(ROUTE_IDS).toHaveLength(44);
+    expect(ROUTE_IDS).toHaveLength(45); // H19 (Arbor 2.0 R2): + Together › Programs
     for (const tab of ROUTE_IDS) expect(COMPANION_PLACES).toContain(placeForTab(tab));
   });
   it("keeps family care with the child and play with Together", () => {
@@ -12,7 +15,11 @@ describe("three places, complete route coverage", () => {
     expect(placeForTab("memory").id).toBe("child");
     expect(placeForTab("stories").id).toBe("together");
     expect(placeForTab("daily-play").id).toBe("together");
-    expect(placeForTab("masterclasses").id).toBe("now");
+    expect(placeForTab("masterclasses").id).toBe("learn");
+    expect(placeForTab("learn").id).toBe("learn");
+    expect(placeForTab("family-plan").id).toBe("family");
+    // #/family stays Family formation (a Stories ritual), never the Family place.
+    expect(placeForTab("family").id).toBe("together");
   });
 });
 
@@ -23,7 +30,9 @@ describe("three places, complete route coverage", () => {
  *  and Family formation is a Stories ritual in Together. */
 const TABLE_A: Record<ActiveTab, HomeId> = {
   // Today → Now
-  overview: "now", "day-windows": "now", "smart-reminders": "now", weekly: "now", "family-plan": "now",
+  overview: "now", "day-windows": "now", "smart-reminders": "now", weekly: "now",
+  // H07: the family plan is the Family place
+  "family-plan": "family",
   // Growth → My child
   development: "child", milestones: "child", language: "child", screening: "child", copilot: "child",
   // Journal / Profile → My child (strengths is retired to profile)
@@ -32,6 +41,8 @@ const TABLE_A: Record<ActiveTab, HomeId> = {
   behaviors: "child", plans: "now", routines: "now",
   // Practice → Together (journey is retired to practice; Daily Play is play the family shares)
   practice: "together", speech: "together", mimic: "together", feelings: "together", adventures: "together", journey: "together", "daily-play": "together",
+  // H19 (Arbor 2.0 R2): Together › Programs
+  programs: "together",
   // Stories → Together
   stories: "together", comics: "together", "bedtime-stories": "together",
   // Ask Arbor → the Talk door (scholar is retired to coach)
@@ -41,7 +52,7 @@ const TABLE_A: Record<ActiveTab, HomeId> = {
   // Care Network → Care, together (find-pro is retired to consult; attribution is admin-only, under Care)
   consult: "care", safety: "care", "school-brief": "care", sharing: "care", "care-team": "care", appointments: "care", reports: "care", handoff: "care", "find-pro": "care", attribution: "care",
 };
-const HOME_IDS: readonly HomeId[] = ["now", "child", "together", "talk", "learn", "care"];
+const HOME_IDS: readonly HomeId[] = ["now", "family", "child", "together", "learn", "talk", "care"];
 
 describe("v3 IA-04 · every route has exactly one home, a place or a door (table A)", () => {
   it("the fixture covers the 43 routes, no more and no fewer", () => {
@@ -67,7 +78,7 @@ describe("v3 IA-04 · every route has exactly one home, a place or a door (table
     }
   });
 
-  it("the homes are exactly the three places and the three doors, and each is used", () => {
+  it("the homes are exactly the five places and the two doors, and each is used", () => {
     expect([...COMPANION_PLACES.map((p) => p.id), ...COMPANION_DOORS.map((d) => d.id)]).toEqual([...HOME_IDS]);
     expect(new Set(ROUTE_IDS.map(homeIdForTab))).toEqual(new Set(HOME_IDS));
   });
@@ -82,8 +93,14 @@ describe("v3 IA-04 · every route has exactly one home, a place or a door (table
   it("each door opens on a route that lives behind it, with its own glyph from the shipped set", () => {
     expect(COMPANION_DOORS.map((d) => [d.id, d.tab, d.icon])).toEqual([
       ["talk", "coach", "forum"],
-      ["learn", "masterclasses", "school"],
       ["care", "consult", "diversity_1"],
+    ]);
+    expect(COMPANION_PLACES.map((p) => [p.id, p.tab, p.icon])).toEqual([
+      ["now", "overview", "home"],
+      ["family", "family-plan", "groups"],
+      ["child", "development", "eco"],
+      ["together", "practice", "interests"],
+      ["learn", "masterclasses", "school"],
     ]);
     for (const door of COMPANION_DOORS) expect(homeForTab(door.tab)).toEqual({ kind: "door", door });
     for (const place of COMPANION_PLACES) expect(homeForTab(place.tab)).toEqual({ kind: "place", place });
@@ -91,9 +108,10 @@ describe("v3 IA-04 · every route has exactly one home, a place or a door (table
     expect(new Set(glyphs).size).toBe(glyphs.length);
   });
 
-  it("each door is named in EN and HE, the Hebrew with no Latin letters", () => {
-    expect(COMPANION_DOORS.map((d) => d.en)).toEqual(["Talk with Arbor", "For you, the parent", "Care, together"]);
-    for (const door of COMPANION_DOORS) {
+  it("each door and place is named in EN and HE, the Hebrew with no Latin letters", () => {
+    expect(COMPANION_DOORS.map((d) => d.en)).toEqual(["Talk with Arbor", "Care, together"]);
+    expect(COMPANION_PLACES.map((p) => p.en)).toEqual(["Now", "Family", "My child", "Together", "For you"]);
+    for (const door of [...COMPANION_DOORS, ...COMPANION_PLACES]) {
       expect(door.he, door.id).toBeTruthy();
       expect(door.he, door.id).not.toMatch(/[A-Za-z]/);
       expect(door.he, door.id).not.toBe(door.en);
@@ -103,7 +121,7 @@ describe("v3 IA-04 · every route has exactly one home, a place or a door (table
 
 describe("v3 IA-04 · Back returns to a place", () => {
   it("a place route returns to its own place; a door route to the place its door belongs to", () => {
-    const doorReturn: Record<string, string> = { talk: "now", learn: "now", care: "child" };
+    const doorReturn: Record<string, string> = { talk: "now", care: "child" };
     for (const tab of ROUTE_IDS) {
       const home = homeForTab(tab);
       expect(placeForTab(tab).id, tab).toBe(home.kind === "place" ? home.place.id : doorReturn[home.door.id]);

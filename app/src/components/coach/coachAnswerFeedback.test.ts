@@ -75,7 +75,7 @@ const renderCards = (lang: "en" | "he" = "en") =>
       contract,
       lens: "Attachment",
       lang,
-      onSaveToPlan: noop,
+     
       onAddToHandoff: noop,
     }),
   );

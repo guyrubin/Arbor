@@ -67,7 +67,9 @@ describe("masterplan 1.5 — SpineRibbon mounts", () => {
 describe("B-SHELL-36 supersedes the first-run promise tour", () => {
   it("Ready is the authored card with one accept; the summary and promise modules are retired", () => {
     expect(onboarding).toContain("export function StepReady");
-    expect(onboarding).toContain('t("ob.first.try")');
+    // Arbor 2.0 H10: the authored card is now one of the talk path's
+    // pre-ticked starts, under one filled "Start with {n}".
+    expect(onboarding).toContain('t("ob.starts.go", { n })');
     expect(onboarding).not.toMatch(/PromiseCard|promiseText|promise_shown|ob.step.ready.labelDomains/);
   });
   it("no AI-powered claim is introduced", () => {

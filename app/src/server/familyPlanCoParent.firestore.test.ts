@@ -8,7 +8,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createTestConfig } from "../testConfig.js";
 import { buildGrant, type ShareGrant } from "../sharing/shares.js";
 import { askAdult, createDate } from "../lib/familyPlan/model.js";
-import { coParentAnswer } from "../lib/familyPlan/coParentView.js";
+import { coParentAnswer, coParentHandBack } from "../lib/familyPlan/coParentView.js";
 
 const db = vi.hoisted(() => ({ rows: new Map<string, Record<string, unknown>>(), writes: [] as string[] }));
 vi.mock("firebase-admin/app", () => ({ getApps: () => [{}], initializeApp: vi.fn(), applicationDefault: vi.fn() }));
@@ -61,6 +61,19 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     db.rows.set(`shares/${grant.id}`, { ...grant, revokedAt: NOW } as unknown as Record<string, unknown>);
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
     await expect(source.mutate(grant, co, "visit", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW))).rejects.toBeInstanceOf(PlanError);
+    expect(db.writes).toEqual([]);
+  });
+
+  it("H36: a hand-back runs inside the transaction on the owner's row; a revoked grant writes nothing", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    await source.mutate(grant, co, "visit", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));
+    db.writes.length = 0;
+    const view = await source.mutate(grant, co, "visit", (item, adult) => coParentHandBack(item, adult.uid, NOW));
+    expect(view).toMatchObject({ state: "none", holderIsYou: false });
+    expect(db.writes).toEqual([`users/${owner.uid}/children/child-1/familyPlanDates/visit`]);
+    db.writes.length = 0;
+    db.rows.set(`shares/${grant.id}`, { ...grant, revokedAt: NOW } as unknown as Record<string, unknown>);
+    await expect(source.mutate(grant, co, "visit", (item, adult) => coParentHandBack(item, adult.uid, NOW))).rejects.toBeInstanceOf(PlanError);
     expect(db.writes).toEqual([]);
   });
 

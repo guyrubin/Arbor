@@ -36,9 +36,9 @@ describe("TJB-08 — voice captures on Today, not on Behaviors", () => {
 
   it("every mode (B-TODAY-19: voice AND photo) opens the capture sheet in place and never switches hub", () => {
     // The persistent launcher owns general capture; Now retains contextual requests.
-    const launcher = strip(read("components/companion/CompanionWorkspace.tsx"));
-    for (const mode of ["text", "voice", "photo"]) expect(launcher).toContain(`capture("${mode}")`);
-    expect(launcher).toContain("openCaptureSheet({ mode });");
+    // H03 re-pin: the Arbor Line (the launcher's successor) owns general capture: its quick rows.
+    const launcher = strip(read("components/line/ArborLine.tsx"));
+    for (const mode of ["text", "voice", "photo"]) expect(launcher).toContain(`openCaptureSheet({ mode: "${mode}" })`);
     expect((overview.match(/setActiveTab\("behaviors"\)/g) ?? []).length).toBe(0);
   });
 

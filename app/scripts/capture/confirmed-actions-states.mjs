@@ -61,7 +61,7 @@ export async function collectConfirmedActionStates(helpers) {
       localStorage.setItem('arbor.activeChildId', id);
     }, { id: fixture.childId, siblingId: fixture.siblingId, collections });
     await load(route);
-    if (settleRoute) await waitFrame(null, { routeName: route, childId: fixture.childId }, 'reset-route-ready');
+    if (settleRoute) await waitFrame(null, { routeName: route.split('?')[0], childId: fixture.childId }, 'reset-route-ready');
   };
   const fault = async (cell, kind, action) => {
     await page.evaluate(installConfirmedStorageFault, { childId: fixture.childId, kind });

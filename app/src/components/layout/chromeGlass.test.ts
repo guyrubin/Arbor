@@ -45,9 +45,10 @@ describe("B-DESIGN-03 · chrome glass on the sticky top bar and the dock only", 
   it("dock icons: 300 outline at rest, filled when active (never a hand-set fill)", () => {
     const src = code(read("components/layout/MobileNav.tsx"));
     const bar = src.slice(src.indexOf("<nav"), src.indexOf("</nav>"));
-    expect(bar).toContain("<Icon name={place?.icon ?? sec.msIcon} size={emphasized ? 21 : 18} chrome active={on} />");
-    // v10: slot five is Menu.
-    expect(bar).toContain('<Icon name="menu" size={21} chrome active={overflowActive} />');
+    // H07 re-pin: the five tabs are the five places; each glyph comes from lib/companionPlaces.
+    expect(bar).toContain("<Icon name={place.icon} size={21} chrome active={on} />");
+    // The Menu slot is gone (Care, Pause Arbor and settings live in the scope chip's menu).
+    expect(bar).not.toContain('name="menu"');
     expect(bar).not.toMatch(/fill=\{/);
   });
 

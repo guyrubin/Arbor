@@ -21,7 +21,8 @@ export const FAMILY_PLAN_COLLECTION = "familyPlanDates";
 export type FamilyPlanKind = "deadline" | "event" | "join";
 export const FAMILY_PLAN_KINDS: readonly FamilyPlanKind[] = ["deadline", "event", "join"];
 
-export type FamilyPlanRole = "owner" | "co_parent";
+/** H36 (Release 2): a carer is an adult who is not a parent (uid `carer:<grantId>` in the plan). */
+export type FamilyPlanRole = "owner" | "co_parent" | "carer";
 
 /** An adult in the family: the owner, or a co-parent who joined on a grant. */
 export interface FamilyPlanAdult {
@@ -124,8 +125,11 @@ export interface FamilyPlanDate {
   pendingChange?: FamilyPlanPendingChange | null;
   /** Groups the dates kept from one pasted message. */
   messageId?: string;
-  /** "message" when kept from a reviewed school message, "manual" when typed. */
-  origin: "message" | "manual";
+  /** "message" when kept from a reviewed school message, "manual" when typed,
+   *  "visit" when it mirrors a Care visit (H20: lib/care/visitPlanSync). */
+  origin: "message" | "manual" | "visit";
+  /** H20: the appointment a "visit" date mirrors. */
+  apptId?: string;
   version: number;
   previous?: FamilyPlanVersion[];
   holder?: FamilyPlanAdult | null;
@@ -205,10 +209,28 @@ export const bySoonest = (a: FamilyPlanDate, b: FamilyPlanDate): number =>
 /** has = an adult has it · asked = asked, no answer yet · none = nobody yet. */
 export type FamilyPlanState = "has" | "asked" | "none";
 
+/** A holder whose yes was for an older version of the date (H06: never counted as cover). */
+function staleHolder(item: FamilyPlanDate): boolean {
+  const req = item.request;
+  return !!item.holder && !!req && req.status === "accepted" && req.toUid === item.holder.uid && req.forVersion !== item.version;
+}
+
 export function stateOf(item: FamilyPlanDate): FamilyPlanState {
-  if (item.holder) return "has";
+  if (item.holder && !staleHolder(item)) return "has";
   if (item.request?.status === "asked") return "asked";
   return "none";
+}
+
+/**
+ * H06 — the one rule for "covered": an adult HAS the open date. Asked,
+ * declined, withdrawn, handed back or re-asked after a change is not
+ * covered, and neither is a done or cancelled date (it needs nobody now).
+ * A holder whose yes was for an older version than the date's (a stale
+ * accept) is not covered either; applyChange already clears such a holder,
+ * this guards rows written any other way.
+ */
+export function isCovered(item: FamilyPlanDate): boolean {
+  return item.status === "open" && !!item.holder && !staleHolder(item);
 }
 
 /* ── transitions ──────────────────────────────────────────────────────────── */
@@ -220,6 +242,10 @@ const withHistory = (item: FamilyPlanDate, line: FamilyPlanHistory, patch: Parti
   updatedAt: line.at,
 });
 
+/** H26: the messageId prefix of a message shared to Arbor from a chat app (no schema change: the id names it). */
+export const SHARED_MESSAGE_PREFIX = "shared";
+export const isSharedMessageId = (id: string | undefined): boolean => !!id && id.startsWith(`${SHARED_MESSAGE_PREFIX}-`);
+
 export interface NewDateInput {
   id: string;
   kind: FamilyPlanKind;
@@ -229,7 +255,9 @@ export interface NewDateInput {
   sourceLine?: string;
   sourceLineNo?: number;
   messageId?: string;
-  origin: "message" | "manual";
+  origin: "message" | "manual" | "visit";
+  /** H20: the appointment a "visit" date mirrors. */
+  apptId?: string;
   prep?: string[];
 }
 
@@ -251,6 +279,7 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
     ...(sourceLine ? { sourceLine } : {}),
     ...(sourceLine && input.sourceLineNo && input.sourceLineNo > 0 ? { sourceLineNo: Math.trunc(input.sourceLineNo) } : {}),
     ...(input.messageId ? { messageId: input.messageId } : {}),
+    ...(input.apptId ? { apptId: input.apptId } : {}),
     origin: input.origin,
     version: 1,
     holder: null,
@@ -283,6 +312,21 @@ export function askAdult(item: FamilyPlanDate, from: string, to: FamilyPlanAdult
     status: "asked",
   };
   return withHistory(item, { at: nowIso, kind: "asked", by: from, who: to.uid, version: item.version }, { request, holder: null });
+}
+
+/**
+ * H06 — the asker withdraws an unanswered request. The request closes, nobody
+ * has the date (it was never theirs: asked is not accepted), and the history
+ * says who withdrew it from whom. A no-op unless the request is still asked.
+ */
+export function withdrawAsk(item: FamilyPlanDate, byUid: string, nowIso: string): FamilyPlanDate {
+  const req = item.request;
+  if (!req || req.status !== "asked") return item;
+  return withHistory(
+    item,
+    { at: nowIso, kind: "request_closed", by: byUid, who: req.toUid, version: item.version },
+    { request: { ...req, status: "closed", answeredAt: nowIso }, holder: null },
+  );
 }
 
 export type AnswerError = "not_asked" | "not_for_you" | "date_changed";
@@ -346,7 +390,7 @@ export function applyChange(
   const holder = item.holder ?? null;
   const asked = item.request && (item.request.status === "asked" || item.request.status === "accepted") ? item.request : null;
   const reaskTo: FamilyPlanAdult | null =
-    holder && holder.uid !== byUid ? holder : asked && asked.toUid !== byUid ? { uid: asked.toUid, role: "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
+    holder && holder.uid !== byUid ? holder : asked && asked.toUid !== byUid ? { uid: asked.toUid, role: asked.toUid.startsWith("carer:") ? "carer" : "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
   if (item.request && item.request.status === "asked") lines.push({ at: nowIso, kind: "request_closed", version: item.version, who: item.request.toUid });
   const sourceLine = clean(change.sourceLine, SOURCE_LINE_MAX);
   let next: FamilyPlanDate = {
@@ -421,4 +465,43 @@ export function editDate(
     next = withHistory(next, { at: nowIso, kind: "edited", by: byUid, version: next.version }, { title, kind });
   }
   return next;
+}
+
+/* ── D5 (Arbor 2.0 Release 2, H05/H06/H08): each adult's usual week ───────────
+   The optional usual-availability line for each adult ("free Thursday
+   mornings"), typed by a parent and NEVER inferred: no calendar is read and
+   nothing is guessed from who took which date. It is held on ONE record of the
+   existing per-child plan collection (`familyPlanDates/usual-week`, kind
+   "usual"), so it is exported and erased with the plan and needs no migration.
+   Every date reader filters it out (isPlanDate); the co-parent server reads
+   dates by `date`, which this record does not have. */
+export const USUAL_WEEK_ID = "usual-week";
+export const USUAL_MAX = 120;
+
+export interface FamilyUsualWeek {
+  id: typeof USUAL_WEEK_ID;
+  kind: "usual";
+  /** uid → the adult's usual week, as a parent typed it. */
+  usual: Record<string, string>;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+/** A dated plan row (every row of the collection but the usual-week record). */
+export function isPlanDate(row: unknown): row is FamilyPlanDate {
+  const r = row as Partial<FamilyPlanDate> | null;
+  return !!r && typeof r === "object" && FAMILY_PLAN_KINDS.includes(r.kind as FamilyPlanKind) && typeof r.date === "string";
+}
+
+export function isUsualWeek(row: unknown): row is FamilyUsualWeek {
+  const r = row as Partial<FamilyUsualWeek> | null;
+  return !!r && typeof r === "object" && r.id === USUAL_WEEK_ID && r.kind === "usual" && !!r.usual && typeof r.usual === "object";
+}
+
+/** Set (or, with blank text, clear) one adult's usual week. Pure. */
+export function setUsualWeek(prev: FamilyUsualWeek | null, uid: string, text: string, by: string, at: string): FamilyUsualWeek {
+  const usual = { ...(prev?.usual ?? {}) };
+  const line = text.replace(/\s+/g, " ").trim().slice(0, USUAL_MAX);
+  if (line) usual[uid] = line; else delete usual[uid];
+  return { id: USUAL_WEEK_ID, kind: "usual", usual, updatedAt: at, updatedBy: by };
 }

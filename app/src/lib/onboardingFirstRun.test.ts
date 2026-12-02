@@ -25,7 +25,9 @@ function harness(resume?: ChildProfile, lang: "en" | "he" = "en") {
   const controller = new FirstRunController(resume, services);
   return { controller, services, profiles, rows, addChild, updateChild, upsert, accepted, onComplete };
 }
-function about(c: FirstRunController) { c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true }); }
+// Arbor 2.0 H10/H11: tap (pick a topic) is now the default child entry; these
+// cases pin the talk path, which keeps today's worry → readback → card steps.
+function about(c: FirstRunController) { c.setMode("talk"); c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true }); }
 function failCompletionOnce(h: ReturnType<typeof harness>) {
   const persist = h.updateChild.getMockImplementation()!; let failed = false;
   h.updateChild.mockImplementation(async (id, patch) => {
@@ -297,5 +299,64 @@ describe("birth-month precision", () => {
   });
   it("a later explicit age edit clears stale month precision as well as the exact birthday", () => {
     const updated = { ...child(), ...agePatchFromMonths(20, NOW) }; expect(updated.birthMonth).toBeUndefined(); expect(ageMonthsFromProfile(updated, NOW)).toBe(20);
+  });
+});
+
+// Arbor 2.0 H11 (critic round 2): the resilience cases above pin the talk path;
+// these run them on the default tap path (topic → keepAnswer → finish).
+describe("H11: the tap path keeps the first run's resilience", () => {
+  async function tapAnswer(h = harness(), topic: "words" | "mornings" = "words") {
+    expect(h.controller.snapshot().mode).toBe("tap");
+    h.controller.setTopic(topic); h.controller.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
+    await h.controller.next(); expect(h.controller.snapshot().step).toBe(2); return h;
+  }
+  it("a double tap on the keep advances once and checkpoints the draft once", async () => {
+    const h = await tapAnswer(); const before = h.updateChild.mock.calls.length;
+    await Promise.all([h.controller.keepAnswer("card"), h.controller.keepAnswer("card")]);
+    expect(h.controller.snapshot()).toMatchObject({ step: 3, error: false });
+    expect(h.updateChild).toHaveBeenCalledTimes(before + 1);
+    expect(h.updateChild.mock.calls.at(-1)?.[1].onboardingDraft).toMatchObject({ kept: "card", topic: "words", mode: "tap" });
+  });
+  it("a failed keep stays on the answer, retryable", async () => {
+    const h = await tapAnswer(); h.updateChild.mockResolvedValueOnce(false);
+    await h.controller.keepAnswer("card"); expect(h.controller.snapshot()).toMatchObject({ step: 2, error: true });
+    await h.controller.keepAnswer("card"); expect(h.controller.snapshot()).toMatchObject({ step: 3, error: false });
+  });
+  it.each([true, false] as const)("completion that fails once is retried (accept %s): one action at most, one completion", async accept => {
+    const h = await tapAnswer(); await h.controller.keepAnswer(accept ? "card" : "none");
+    const card = firstRunCard(h.controller.snapshot(), "en", NOW);
+    failCompletionOnce(h); await Promise.all([h.controller.finish(card, { accept }), h.controller.finish(card, { accept })]);
+    expect(h.controller.snapshot()).toMatchObject({ step: 3, error: true, complete: false });
+    expect(h.rows).toHaveLength(accept ? 1 : 0);
+    // A reload resumes the tap draft at step 3 and finishes it once.
+    const resumed = new FirstRunController(h.profiles[0], h.services);
+    expect(resumed.snapshot()).toMatchObject({ step: 3, mode: "tap" }); expect(resumed.snapshot().worry.kept).toBe(accept ? "card" : "none");
+    await resumed.finish(card, { accept }); await resumed.finish(card, { accept });
+    expect(h.rows).toHaveLength(accept ? 1 : 0); expect(h.onComplete).toHaveBeenCalledOnce();
+    expect(h.profiles[0]).toMatchObject({ onboardingComplete: true }); expect(h.profiles[0].onboardingDraft).toBeUndefined();
+  });
+  it("an owner change while the keep is saving stops it: no step, no write with the new owner's callbacks", async () => {
+    const h = await tapAnswer(); let resolve!: (v: boolean) => void;
+    const persist = h.updateChild.getMockImplementation()!;
+    h.updateChild.mockImplementationOnce(() => new Promise<boolean>(done => { resolve = done; }));
+    const pending = h.controller.keepAnswer("card");
+    for (let i = 0; i < 5 && !resolve; i++) await Promise.resolve();
+    expect(resolve).toBeDefined();
+    const bUpdate = vi.fn(async () => true), bComplete = vi.fn();
+    h.controller.services = { ...h.services, sessionKey: {}, updateChild: bUpdate, onComplete: bComplete };
+    resolve(true); await pending; h.updateChild.mockImplementation(persist);
+    expect(h.controller.snapshot().step).toBe(2); expect(bUpdate).not.toHaveBeenCalled(); expect(bComplete).not.toHaveBeenCalled();
+  });
+  it("an owner change between the keep and Done stops completion under the old owner", async () => {
+    const h = await tapAnswer(); await h.controller.keepAnswer("card"); h.controller.services = { ...h.services, sessionKey: {} };
+    let resolve!: () => void; h.accepted.mockImplementationOnce(() => new Promise<void>(done => { resolve = done; }));
+    const card = firstRunCard(h.controller.snapshot(), "en", NOW);
+    const pending = h.controller.finish(card, { accept: true });
+    for (let i = 0; i < 5 && !resolve; i++) await Promise.resolve();
+    const bUpdate = vi.fn(async () => true), bComplete = vi.fn();
+    h.controller.services = { ...h.services, sessionKey: {}, updateChild: bUpdate, onComplete: bComplete };
+    resolve(); await pending;
+    expect(bUpdate).not.toHaveBeenCalled(); expect(bComplete).not.toHaveBeenCalled(); expect(h.onComplete).not.toHaveBeenCalled();
+    expect(h.controller.snapshot().complete).toBe(false);
   });
 });

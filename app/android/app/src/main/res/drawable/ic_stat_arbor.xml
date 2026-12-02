@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- H27: the Tonight card's status-bar icon (a leaf; monochrome, as Android requires). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M19,3C11,3 5,7.5 5,14c0,1.6 0.4,3 1.1,4.2L4,20.3 5.4,21.7 7.5,19.6C8.8,20.5 10.3,21 12,21c6.5,0 9,-7 7,-18zM12,19c-1.1,0 -2.1,-0.3 -3,-0.8l6.3,-6.3 -1.4,-1.4 -6.3,6.3C7.2,15.9 7,15 7,14c0,-4.6 4.2,-8.3 10.2,-9C18.4,13.4 16.4,19 12,19z" />
+</vector>

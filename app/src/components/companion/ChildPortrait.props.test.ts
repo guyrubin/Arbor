@@ -16,8 +16,9 @@ describe("F-INT-1 — ChildPortrait's unread onSaveQuestion is gone", () => {
   it("ChildPortrait declares only the prop it reads", () => {
     const portrait = code(read("./ChildPortrait.tsx"));
     expect(portrait).not.toContain("onSaveQuestion");
-    expect(portrait).toMatch(/export interface ChildPortraitProps \{\s*onDiscuss\?: \(prompt: string, childId: string\) => void;\s*\}/);
-    expect(portrait).toContain("export default function ChildPortrait({ onDiscuss }: ChildPortraitProps)");
+    // H15 (Arbor 2.0): one more prop, the lens (Portrait rings or the milestone map).
+    expect(portrait).toMatch(/export interface ChildPortraitProps \{\s*onDiscuss\?: \(prompt: string, childId: string\) => void;\s*lens\?: "rings" \| "map";\s*\}/);
+    expect(portrait).toContain('export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortraitProps)');
     // Compile-time pin (CI's lint step type-checks tests): the key no longer exists.
     // @ts-expect-error onSaveQuestion is not a ChildPortrait prop
     const stale: ChildPortraitProps = { onSaveQuestion: () => undefined };

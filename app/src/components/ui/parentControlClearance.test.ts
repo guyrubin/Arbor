@@ -38,6 +38,8 @@ function renderComponent(path: string, rows: Record<string, any>[] = []) {
     "../ui/Modal": { Modal: "Modal" },
     "./useSearchResults": { useSearchResults: () => ({ indexReady: true, ordered: rows, kindLabel: (kind: string) => kind }) },
     "./searchSections": searchSections,
+    // H03: the open-request event moved to its own module (SearchModal re-exports it).
+    "./searchEvents": { SEARCH_OPEN_EVENT: "arbor:search:open", requestOpenSearch: () => undefined },
   };
   const code = ts.transpileModule(source(path), { compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true,

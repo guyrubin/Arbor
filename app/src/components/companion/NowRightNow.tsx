@@ -5,8 +5,8 @@ import { availableHardMomentCards } from "../../content/selectCards";
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { goToRoute } from "../../hooks/useHashQuery";
 import { localized } from "../../lib/routines";
-import { routineDayKey, routineIdOfPlan, routineTemplatesForAge } from "../../lib/routineTemplates";
-import type { ActionPlan, Milestone } from "../../types";
+import { routineDayKey } from "../../lib/routineTemplates";
+import type { Milestone } from "../../types";
 import type { Practice } from "../../content/practices";
 import { milestoneText } from "../../lib/milestoneData";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
@@ -18,8 +18,8 @@ import { answerTonight, readTonightProgress, tonightQueue, writeTonightProgress,
 import { HeroAvatar } from "../ui/HeroAvatar";
 import Icon from "../ui/Icon";
 import { RIGHT_NOW_COPY } from "./nowV41Copy";
-import { clockOf, dayPart, hardWindowNow, routineForPart, selectRightNow, type DayPart } from "./rightNowModel";
-import { todaysRhythm } from "./togetherRhythm";
+import { clockOf, dayPart, hardWindowNow, selectRightNow, type DayPart } from "./rightNowModel";
+import { useRoutineNow } from "./hour/useRoutineNow";
 import "./nowV41.css";
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -63,20 +63,15 @@ export interface RightNowTonight {
 }
 
 export default function NowRightNow({ now, lang, visit, tonight }: NowRightNowProps) {
-  const { childProfile, actionPlans = [], behaviorLogs = [], openHardMomentNow } = useArbor();
+  const { childProfile, behaviorLogs = [], openHardMomentNow } = useArbor();
   const { uiLang, t } = useLanguage();
   const copy = RIGHT_NOW_COPY[lang];
   const part = dayPart(now.getHours());
   const minuteKey = Math.floor(now.getTime() / 60_000);
   const months = ageMonthsFromProfile(childProfile, now);
-  const templates = useMemo(() => routineTemplatesForAge(months), [months]);
   const day = routineDayKey(now);
-  const routine = useMemo(() => {
-    // Only a stored plan is part of the rhythm (Together's rule): the newest
-    // plan started from each routine, by its plan id.
-    const planFor = (routineId: string): ActionPlan | null => actionPlans.find((plan) => routineIdOfPlan(plan) === routineId) ?? null;
-    return routineForPart(todaysRhythm(templates, planFor, day, lang), part);
-  }, [templates, actionPlans, day, lang, part]);
+  // H04: the routine of this part of the day, shared with Now by the hour.
+  const routine = useRoutineNow(now, lang);
   // Read once a minute (useNowClock's tick), not per render.
   const hard = useMemo(() => hardWindowNow(behaviorLogs, now), [behaviorLogs, minuteKey]);
   const hardDoor = useMemo(
@@ -251,4 +246,38 @@ export function TonightAsk({ tonight, lang, t, queue, kept, busy, failed, copy, 
     {failed && <p role="alert" className="now-right-now-sub" data-testid="now-right-now-failed">{copy.tonightFailed}</p>}
     {all}
   </>;
+}
+
+/** H04: tonight's one-tap questions as an hour item (TonightAsk unchanged, the
+ *  same device progress per child and day). Null when nothing is left to ask. */
+export function TonightAskItem({ now, lang, tonight }: { now: Date; lang: "en" | "he"; tonight: RightNowTonight }) {
+  const { childProfile } = useArbor();
+  const { t } = useLanguage();
+  const copy = RIGHT_NOW_COPY[lang];
+  const today = dayKey(now);
+  const [progress, setProgress] = useState<TonightProgress>(() => readTonightProgress(childProfile.id, today));
+  useEffect(() => { setProgress(readTonightProgress(childProfile.id, today)); }, [childProfile.id, today]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const todays = progress.day === today ? progress : { day: today, done: [], kept: 0 };
+  const queue = tonightQueue({ practice: !!tonight.practice, notice: !!tonight.notice, words: !!tonight.dayQuestion }, todays);
+  return <div className="nh-tonight" data-module="now-right-now" data-state="tonight">
+    <TonightAsk tonight={tonight} lang={lang} t={t} queue={queue} kept={todays.kept} busy={busy} failed={failed} copy={copy}
+      onDone={(question, kept) => {
+        const next = answerTonight(todays, question, kept);
+        writeTonightProgress(childProfile.id, next);
+        setProgress(next);
+      }}
+      setBusy={setBusy} setFailed={setFailed} />
+  </div>;
+}
+
+/** H04: whether tonight still has a question to ask on this device (the item's availability). */
+export function tonightLeft(childId: string, now: Date, tonight: RightNowTonight | null): boolean {
+  if (!tonight) return false;
+  const today = dayKey(now);
+  const progress = readTonightProgress(childId, today);
+  const todays = progress.day === today ? progress : { day: today, done: [], kept: 0 };
+  const queue = tonightQueue({ practice: !!tonight.practice, notice: !!tonight.notice, words: !!tonight.dayQuestion }, todays);
+  return queue.total > 0 && !queue.finished;
 }

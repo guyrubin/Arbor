@@ -22,6 +22,19 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- H26 / H30: Arbor's keep route, arbor://keep[/plan|/voice]?text=… (lib/keepInbound.ts).
+	     scripts/native-auth-ios.sh adds Google Sign-In's scheme beside it, never in its place. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.arborparenting.app.keep</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>arbor</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

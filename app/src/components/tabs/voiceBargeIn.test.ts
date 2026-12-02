@@ -200,8 +200,11 @@ describe("S5 — every Talk tap paints a visible outcome", () => {
     expect(toggle).toMatch(/if \(liveClosed\) \{ ctl\.stop\(\); attempt\.end\(\); return; \}/);
     expect(toggle).toMatch(/catch \(err\) \{\s*releaseMic\(\);\s*if \(!attempt\.isCurrent\(\)\) return;\s*clearLiveRefs\(\);/);
   });
-  it("terminal path: quota/paywall ends visible (paywall opens, phase off)", () => {
-    expect(toggle).toMatch(/err instanceof PaywallError[\s\S]{0,200}setVoicePhase\("off"\);\s*openPaywall\(/);
+  // H12 re-pin: after the trial (trial_ended) the visible outcome is the calm
+  // ask card in the thread, not the modal; every other 402 still opens it.
+  it("terminal path: quota/paywall ends visible (phase off; the ask card after the trial, else the paywall)", () => {
+    // H12 critic: the voice-start 402 keeps no question (empty card) and re-reads the plan.
+    expect(toggle).toMatch(/err instanceof PaywallError[\s\S]{0,200}setVoicePhase\("off"\);[\s\S]{0,400}if \(err\.feature === "trial_ended"\) \{ showTrialEndedAsk\(""\); void refreshEntitlement\(\); \}\s*else openPaywall\(/);
   });
 
   it("terminal path: Live start failure stays visible AND falls back to the browser loop", () => {

@@ -22,6 +22,10 @@ const firebaseConfig = {
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  // H29: FCM web (phone alerts) needs the sender id: the project number, which
+  // is also the second field of the app id ("1:<number>:web:<hash>").
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID
+    || (String(import.meta.env.VITE_FIREBASE_APP_ID ?? "").split(":")[1] || undefined),
 };
 
 const requiredClientConfig = {

@@ -33,6 +33,8 @@ vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: 
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: h.account } }) }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: "en", t: translate }) }));
+// H12: SchoolBrief reads the plan to keep the "Plus" chip quiet on trial days 1–10; no network here.
+vi.mock("../../hooks/useEntitlement", () => ({ useEntitlement: () => ({ entitlement: { source: "client_fallback" }, loading: false }) }));
 vi.mock("../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.query) }));
 vi.mock("../../hooks/useDialog", () => ({ useDialog: () => ({ ref: { current: null }, requestClose: noop, onBackdropClick: noop }) }));
 vi.mock("../kidmode/useKidModeEntry", () => ({ useKidModeEntry: () => ({ request: noop, step: null }) }));

@@ -371,7 +371,9 @@ describe("R25 — every leaf renders within its declared moduleBudget", () => {
     // Consult leaf (like #/handoff), which stays inside the same budget of 2.
     const findPro = countModules(leaves.get("find-pro")!);
     expect(findPro.topLevel).toBeLessThanOrEqual(2);
-    expect(leaves.get("find-pro")).toBe(leaves.get("consult"));
+    // H21 (Arbor 2.0 R2): #/consult's seat is CareRoute (the circle and the visit
+    // screen); the builder find-pro renders is the one #/handoff renders.
+    expect(leaves.get("find-pro")).toBe(leaves.get("handoff"));
     // B-GROWTH-22: #/copilot is retired to development — its seat renders the
     // My child leaf inside that leaf's own budget, and no copilot leaf remains.
     expect(leaves.get("copilot")).toBe(leaves.get("development"));

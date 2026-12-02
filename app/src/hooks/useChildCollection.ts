@@ -3,6 +3,7 @@ import { collection, deleteDoc, doc, limit as fbLimit, onSnapshot, orderBy, quer
 import { db, firebaseEnabled } from "../lib/firebase";
 import { useAuth } from "../context/AuthContext";
 import { clearSyncError, getSyncSnapshot, reportSyncError, subscribeSyncStatus } from "../lib/syncStore";
+import { markSynced, trackPendingWrite } from "../lib/offline/freshnessStore";
 import { settleOrQueue, snapshotWritesConfirmed } from "../lib/firestoreWrite";
 import { sameLocalHistoryRows } from "../lib/historyWindow";
 
@@ -158,6 +159,8 @@ export function useChildCollection<T extends WithId>(
         // two lines above are byte-identical to the pre-W0.5 happy path).
         setError(false);
         clearSyncError(name, childId);
+        // H31: a server answer (not the phone's cache) is the freshness time.
+        if (!snap.metadata.fromCache) markSynced();
       };
       const onError = () => {
         if (!active || scopeRef.current !== scope) return;
@@ -211,6 +214,7 @@ export function useChildCollection<T extends WithId>(
       if (remote && db && uid) {
         const ref = doc(db, `users/${uid}/children/${childId}/${name}`, item.id);
         const write = options?.merge ? setDoc(ref, item as Record<string, unknown>, { merge: true }) : setDoc(ref, item as Record<string, unknown>);
+        trackPendingWrite(write); // H31: "N saved on this phone · will sync"
         // Existing callers retain queued-write semantics. A receipt that claims
         // acknowledgement opts in and stays pending while offline — unless it
         // also takes the B-DATA-14 bounded answer (`offline`).
@@ -251,6 +255,7 @@ export function useChildCollection<T extends WithId>(
       if (scopeRef.current !== scope) throw new Error("The active child changed");
       if (remote && db && uid) {
         const write = deleteDoc(doc(db, `users/${uid}/children/${childId}/${name}`, id));
+        trackPendingWrite(write);
         if (options?.awaitServer) await write;
         else await settleOrQueue(write, options);
         if (scopeRef.current !== scope) throw new Error("The active child changed");

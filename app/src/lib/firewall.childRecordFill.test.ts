@@ -178,4 +178,24 @@ describe("B-GROWTH-07 — no proportional fill of a child record", () => {
     ].join("\n");
     expect(FILL_PATTERNS.every(([, re]) => re.test(pre))).toBe(true);
   });
+
+  /* H15 / H16 / H25 (Arbor 2.0) — the growth rings, the leaf's source, the
+     milestone map and My child on the phone. The rings are drawn (an <svg> of
+     eight EQUAL wedges, never sized by what they hold), so the svg ban moves to
+     these rules: no fill or progress, no total, no share, no ordering by count. */
+  it("covers the growth rings, the leaf, the milestone map and the phone record", () => {
+    for (const rel of [
+      "components/companion/portrait/portraitRings.ts", "components/companion/portrait/milestoneMap.ts",
+      "components/companion/portrait/GrowthRings.tsx", "components/companion/portrait/AreaPanel.tsx",
+      "components/companion/portrait/LeafSource.tsx", "components/companion/portrait/MilestoneMapView.tsx",
+      "components/companion/portrait/MyChildPhone.tsx",
+    ]) {
+      const src = stripComments(read(rel));
+      for (const [name, re] of FILL_PATTERNS) expect(src, `${rel}: ${name}`).not.toMatch(re);
+      expect(src, rel).not.toMatch(/\btotal\b|Chart|percent/i);
+      expect(src, rel).not.toMatch(/sort\([^)]*(count|length)/);
+    }
+    // The wedge is the same annular sector for every area: its radii are constants.
+    expect(stripComments(read("components/companion/portrait/GrowthRings.tsx"))).toMatch(/wedgePath\(d\)/);
+  });
 });

@@ -44,6 +44,27 @@
   --arbor-note-ink:        #6b4a05;
   --arbor-mark-hi:         #fff3c4;   /* a highlighted line in a drawn message */
   --arbor-shadow-tile: 0 0 0 1px var(--arbor-rule), 0 1px 2px #14225a0a, 0 14px 28px -22px #14225a38;
+  /* H01 (Arbor 2.0) — Arbor's answer: the four header families. Categorical:
+     the colour names the KIND of line (explains · to do · to say · ask
+     someone), never good or bad, and sits on the header and its icon only; the
+     text stays ink. Each ink holds 4.5:1 on paper and on its own wash
+     (answerModel.test pins the arithmetic). */
+  --arbor-a-explain: var(--arbor-clay);    --arbor-a-explain-w: #e8f0fc;
+  --arbor-a-do:      var(--arbor-lav-ink); --arbor-a-do-w:      #f1ebfd;
+  --arbor-a-say:     #0b766e;              --arbor-a-say-w:     #e3f4f2;
+  --arbor-a-ask:     var(--arbor-sky-ink); --arbor-a-ask-w:     #e4f1f8;
+  /* polish 2 Dec (palette) — the boards' foundations as named tokens
+     (AB-Foundations › 5 Space, shape, depth, motion; arbor2030.css). */
+  --arbor-e1: 0 0 0 1px #14225a0f, 0 1px 2px #14225a0d;                                       /* tile */
+  --arbor-e2: 0 0 0 1px #14225a0f, 0 12px 32px -18px #14225a47;                               /* floating */
+  --arbor-e3: 0 0 0 1px #14225a0d, 0 40px 80px -40px #14225a73, 0 8px 20px -12px #14225a2e;   /* focus */
+  --r-control: 14px; --r-tile: 22px; --r-glass: 24px; --r-focus: 28px; --r-pill: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --t-tap: 120ms; --t-keep: 280ms; --t-open: 520ms;
+  --ease-out: cubic-bezier(.2,.8,.2,1); --ease-spring: cubic-bezier(.34,1.4,.64,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root, .arbor-app, .arbor-parent { --t-keep: 120ms; --t-open: 120ms; --ease-spring: var(--ease-out); }
 }
 
 /* ── the .ds root: canvas names → production tokens ────────────────────────── */
@@ -84,6 +105,8 @@
   --shadow-card: var(--arbor-shadow-card);
   --shadow-primary: var(--arbor-shadow-primary);
   --shadow-tile: var(--arbor-shadow-tile);
+  --e1: var(--arbor-e1); --e2: var(--arbor-e2); --e3: var(--arbor-e3);
+  --z0: var(--arbor-paper); --z1: var(--arbor-paper-elevated);
   --font-editorial-q: var(--font-editorial, var(--font-display));
   /* B-DESIGN-09 R9: the V3 ports' own drawn lines and washes (Together, Now), named here so their stylesheets carry no hex */
   --shade: #14225a; --shade-teal: #084646;          /* shadow inks, mixed to their alpha where used */
@@ -165,8 +188,8 @@
 .ds .ctx { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 999px; background: var(--tint); color: var(--sapphire-deep); font-size: 12px; font-weight: 600 !important; }
 
 /* ---------- surfaces ---------- */
-.ds .card { background: var(--card); border-radius: var(--r-lg); padding: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 12px; }
-.ds .card.primary { box-shadow: var(--shadow-primary); }
+.ds .card { background: var(--card); border-radius: var(--r-tile); padding: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 12px; }
+.ds .card.primary { box-shadow: var(--shadow-primary); border-radius: var(--r-focus); }
 .ds .card.well { background: var(--well); box-shadow: none; }
 .ds .card.tight { padding: 14px 16px; gap: 8px; }
 .ds .card.pad0 { padding: 0; gap: 0; overflow: hidden; }

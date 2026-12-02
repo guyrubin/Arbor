@@ -1,9 +1,11 @@
 /** Actual React entry hook and narration builder, with synthetic
  * profile/lock/authoring/I/O boundaries. No cloud, real child, image generation
  * or audio synthesis. Tests admission and lifecycle, not private likeness.
- * B-SHELL-35: the chrome Kid Mode button is gone (Kid Mode opens from Together's
- * hand-over), so the door here is a fixture shaped like that hand-over: the real
- * age gate (kidModeOpenFor) and the real entry seam, mounted twice to keep the
+ * H13 (re-pinned from B-SHELL-35): both parent doors (the Kids Studio button, top
+ * right, and Together's Start playing) open ONE sheet, KidsStudioSheet, whose Start
+ * playing calls the entry seam with the sheet's close as onBeforeOpen. The door here
+ * is a fixture shaped like that sheet: the real age gate (kidModeOpenFor), the real
+ * entry seam, and a close-on-hand-over (closeOnOpen) — mounted twice to keep the
  * two-doors-coexist case. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';

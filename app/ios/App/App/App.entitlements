@@ -9,5 +9,14 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- B-RESID-02 (H26): product-domain universal links open the app; the domain serves
+	     /.well-known/apple-app-site-association (server/appLinks.ts, APPLE_TEAM_ID).
+	     Kept only when IOS_ASSOCIATED_DOMAINS is 'true' (the App ID needs the
+	     Associated Domains capability, or a signed build fails); native-auth-ios.sh
+	     removes each key whose capability is not switched on. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:arborparentingapp.com</string>
+	</array>
 </dict>
 </plist>

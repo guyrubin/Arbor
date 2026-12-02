@@ -290,6 +290,12 @@ export const companionEn = {
   "companion.place.child.detail": "The whole picture, over time",
   "companion.place.together": "Together",
   "companion.place.together.detail": "Stories, play and imagination",
+  // H07 (Arbor 2.0): the Family and For you places, and Care's short row name.
+  "companion.place.family": "Family",
+  "companion.place.family.detail": "Who has what, the next two weeks",
+  "companion.place.learn": "For you",
+  "companion.place.learn.detail": "Your week and what you saved",
+  "companion.care.short": "Care",
   // FEAT-05: the question chip in the conversation header opens the question sheet.
   "companion.topic-chip.open": "Open our questions: {value0}",
   // VIS-07: Together's first-time empty state (one sentence; the action reuses companion.portrait.capture).
@@ -595,10 +601,21 @@ export const companionEn = {
   // three items a quiet second line; the history list opens from the menu.
   // Words only: never a count, dot or badge.
   "companion.input.foot": "Arbor is an AI companion, not a doctor. Files are analysed only when sent.",
-  "companion.launcher.label": "Ask Arbor: text, photo or voice",
-  "companion.launcher.short": "Ask Arbor",
   // B-VOICE-08: Now's one-tap voice door (its visible words are companion.input.talk).
-  "companion.launcher.voice-aria": "Talk it through by voice",
+  // H03 (Arbor 2.0): the Arbor Line — one bar at the foot of every adult screen.
+  "companion.line.aria": "Ask Arbor or keep something",
+  "companion.line.placeholder.now": "Ask or keep something…",
+  "companion.line.placeholder.child": "Ask or keep something about {name}…",
+  "companion.line.placeholder.you": "Ask anything about being a parent",
+  "companion.line.placeholder.followup": "Ask a follow-up about {name}",
+  // polish 2 Dec (AB-Week-D): Now › Week's own prompt.
+  "companion.line.placeholder.week": "Ask about your week, or anything in Arbor",
+  "companion.line.knows": "Knows: {scope}",
+  "companion.line.knows-aria": "Knows: {scope}. Open what Arbor uses",
+  "companion.line.talk-aria": "Talk to Arbor",
+  "companion.line.quick": "Keep a moment",
+  "companion.line.results": "Ask, keep or go",
+  "companion.line.crisis-close": "Close",
   "companion.panel.history": "History",
   "companion.panel.new.sub": "Keeps the question; starts a fresh thread",
   "companion.panel.history.sub": "Earlier conversations",
@@ -914,6 +931,11 @@ export const companionHe = {
   "companion.place.child.detail": "התמונה השלמה, לאורך זמן",
   "companion.place.together": "ביחד",
   "companion.place.together.detail": "סיפורים, משחק ודמיון",
+  "companion.place.family": "משפחה",
+  "companion.place.family.detail": "מי לוקח מה, בשבועיים הקרובים",
+  "companion.place.learn": "בשבילכם",
+  "companion.place.learn.detail": "השבוע שלכם ומה ששמרתם",
+  "companion.care.short": "טיפול ומלווים",
   // FEAT-05: the question chip in the conversation header opens the question sheet.
   "companion.topic-chip.open": "לפתוח את השאלות שלנו: {value0}",
   // VIS-07: Together's first-time empty state (one sentence; the action reuses companion.portrait.capture).
@@ -1205,9 +1227,18 @@ export const companionHe = {
   "companion.together-view.set-a-pin": "להגדיר קוד",
   // F-TALK-1: Talk is a panel over the place (see the English block).
   "companion.input.foot": "ארבור הוא מלווה בינה מלאכותית, לא רופא. קבצים מנותחים רק בשליחה.",
-  "companion.launcher.label": "שואלים את ארבור: טקסט, תמונה או קול",
-  "companion.launcher.short": "שואלים את ארבור",
-  "companion.launcher.voice-aria": "לדבר על זה בקול",
+  "companion.line.aria": "לשאול את ארבור או לשמור משהו",
+  "companion.line.placeholder.now": "לשאול או לשמור משהו…",
+  "companion.line.placeholder.child": "לשאול או לשמור משהו על {name}…",
+  "companion.line.placeholder.you": "לשאול כל דבר על הורות",
+  "companion.line.placeholder.followup": "לשאול עוד על {name}",
+  "companion.line.placeholder.week": "לשאול על השבוע שלכם, או על כל דבר בארבור",
+  "companion.line.knows": "יודע: {scope}",
+  "companion.line.knows-aria": "יודע: {scope}. לפתוח את מה שארבור משתמש בו",
+  "companion.line.talk-aria": "לדבר עם ארבור",
+  "companion.line.quick": "לשמור רגע",
+  "companion.line.results": "לשאול, לשמור או לעבור",
+  "companion.line.crisis-close": "סגירה",
   "companion.panel.history": "היסטוריה",
   "companion.panel.new.sub": "השאלה נשארת; שיחה חדשה מתחילה",
   "companion.panel.history.sub": "שיחות קודמות",
