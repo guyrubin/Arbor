@@ -120,3 +120,36 @@ describe("H03 · the Line's wiring", () => {
     } finally { state.crisis = null; }
   });
 });
+
+// polish 2 Dec (A-System §5.2): the listening state — presentation only.
+describe("the Line while the conversation listens", () => {
+  const listen = (lang: "en" | "he", words: string) => renderToStaticMarkup(React.createElement(ArborLine, {
+    uiLang: lang, inputRef: { current: null }, hardMomentDoor: true, listening: { words },
+    onOpen: () => undefined, onSend: () => undefined, onVoice: () => undefined, onHardMoment: () => undefined, onKnows: () => undefined,
+  }));
+  it.each(["en", "he"] as const)("%s: the bars and the parent's words as heard, announced politely; no field, no second draft, no button", (lang) => {
+    const html = listen(lang, "He sang the whole bath song");
+    expect(html).toContain('data-state="listening"');
+    expect(html).toContain("arbor-line-bars");
+    expect(html).toMatch(/role="status" aria-live="polite" data-testid="line-heard"/);
+    expect(html).toContain("He sang the whole bath song");
+    expect(html).not.toContain('data-testid="line-input"');
+    expect(html).not.toContain("<button");
+    expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
+  });
+  it("before the first words it says it is listening, in both languages", () => {
+    expect(listen("en", "  ")).toContain(translate("en", "companion.line.listening"));
+    expect(listen("he", "")).toContain(translate("he", "companion.line.listening"));
+  });
+  it("the crisis helplines still wait above the bar while it listens", () => {
+    state.crisis = { childId: "c1", requestLang: "en", at: 1 };
+    try {
+      const html = listen("en", "words");
+      expect(html).toContain('data-testid="line-crisis"');
+      expect(html.indexOf("line-crisis")).toBeLessThan(html.indexOf("line-heard"));
+    } finally { state.crisis = null; }
+  });
+  it("its bars stop under reduced motion", () => {
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.arbor-line-bars i \{ animation: none; \} \}/);
+  });
+});

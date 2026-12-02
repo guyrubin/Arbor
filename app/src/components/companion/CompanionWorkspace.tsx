@@ -4,6 +4,7 @@ import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useDialog } from "../../hooks/useDialog";
 import { useVisualViewportInset } from "../../hooks/useVisualViewportInset";
+import { lineListening, useLineVoice } from "../../lib/lineVoice";
 import { COMPANION_CLOSE_EVENT, COMPANION_CONVERSATION_EVENT, dropQueuedConversationVoice, registerConversationShown, requestCompanionConversation, startConversationVoice, type CompanionConversationRequest } from "../../lib/companionConversation";
 import { trackCompanionPanelOpen } from "../../lib/kpiEvents";
 import { isKidModeActive } from "../../lib/kidModeGate";
@@ -64,6 +65,8 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
   const launcherRef = useRef<HTMLDivElement>(null);
   const visible = open && !kidLocked;
   const modal = visible && (!wide || expanded);
+  const lineVoice = useLineVoice();
+  const lineHears = lineListening(lineVoice);
   const close = () => {
     closeFocus.current = { childId: childProfile.id, tab: activeTab };
     // B-VOICE-08: closed means closed, now: a door tap still queued for the
@@ -347,7 +350,9 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
         the Talk door. It shows only while the conversation is hidden, so its field and the
         composer (the same draft) are never on screen together. The rail keeps its testid
         for one release (companion-launcher-rail). */}
-    {!visible && !kidLocked && activeTab !== "safety" && <div className="arbor-parent companion-launcher-rail companion-line-rail" data-testid="companion-launcher-rail">
+    {/* Polish 2 Dec (A-System §5.2): while the docked conversation listens, the Line comes
+        back beside it in its listening state (bars and the words as heard, no field). */}
+    {(!visible || (lineHears && !modal)) && !kidLocked && activeTab !== "safety" && <div className="arbor-parent companion-launcher-rail companion-line-rail" data-testid="companion-launcher-rail">
       <ArborLine
         uiLang={uiLang === "he" ? "he" : "en"}
         rootRef={launcherRef}
@@ -358,6 +363,7 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
         onVoice={talkNow}
         onHardMoment={() => openHardMomentNow()}
         onKnows={() => { closeFocus.current = { childId: childProfile.id, tab: "memory" }; opener.current = null; setActiveTab("memory"); }}
+        listening={visible && lineHears ? { words: lineVoice.words } : null}
       />
     </div>}
   </div>;

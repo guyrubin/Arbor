@@ -56,6 +56,7 @@ export default function ArborLine({
   onVoice,
   onHardMoment,
   onKnows,
+  listening = null,
 }: {
   uiLang: "en" | "he";
   /** The measured box: the whole Line (crisis card + bar), for the page's clearance. */
@@ -70,6 +71,10 @@ export default function ArborLine({
   onHardMoment: () => void;
   /** Open "What Arbor uses" (the coach's data contract, in its one home). */
   onKnows: () => void;
+  /** Polish 2 Dec (A-System §5.2): while the conversation's microphone is open the Line
+   *  draws "Listening" — the bars and the parent's own words as heard. Presentation only:
+   *  the conversation owns the microphone; there is no field here, so no second draft. */
+  listening?: { words: string } | null;
 }) {
   const { activeTab, childProfile, chatInput, setChatInput, openCaptureSheet, setActiveTab, activeFamilyTopic } = useArbor();
   const t = (key: string, vars?: Record<string, string | number>) => translate(uiLang, key, vars);
@@ -234,7 +239,16 @@ export default function ArborLine({
           ))}
         </div>
       )}
-      <div className={`arbor-line${open ? " is-open" : ""}`} data-testid="arbor-line">
+      {listening ? (
+        <div className="arbor-line is-listening" data-testid="arbor-line" data-state="listening">
+          <span className="arbor-line-bars" aria-hidden="true"><i /><i /><i /><i /></span>
+          <p className="arbor-line-heard" role="status" aria-live="polite" data-testid="line-heard">
+            {listening.words.trim()
+              ? <span dir="auto">“{listening.words.trim()}…”</span>
+              : <span className="arbor-line-heard-hint">{t("companion.line.listening")}</span>}
+          </p>
+        </div>
+      ) : <div className={`arbor-line${open ? " is-open" : ""}`} data-testid="arbor-line">
         <span className="arbor-line-spark" aria-hidden="true"><Icon name="auto_awesome" size={18} /></span>
         <input
           ref={inputRef}
@@ -277,7 +291,7 @@ export default function ArborLine({
         <button type="button" className="arbor-line-voice" data-testid="line-voice" onClick={onVoice} aria-label={t("companion.line.talk-aria")} title={t("companion.line.talk-aria")}>
           <Icon name="mic" size={22} fill={1} />
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

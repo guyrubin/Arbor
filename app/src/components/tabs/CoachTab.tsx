@@ -106,6 +106,7 @@ import { refreshEntitlement, useEntitlement } from "../../hooks/useEntitlement";
 import { findTrialEndedAsk, trialAskLifted } from "../../lib/trialEndedAsk";
 import { speak, stopSpeaking, ttsSupported } from "../../lib/tts";
 import { voiceState } from "../../lib/voice";
+import { publishLineVoice } from "../../lib/lineVoice";
 // AI-V5: screened-sentence tokens + next-sentence audio prefetch keep the
 // neural pipeline gapless without weakening the /api/tts trust boundary.
 import { prefetchNaturalAudio, registerTtsToken } from "../../lib/naturalVoice";
@@ -618,6 +619,10 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     partialVoiceText.current = text;
     setVoiceInterimState(text);
   };
+  // Polish 2 Dec (A-System §5.2): the Arbor Line draws the listening state from
+  // this phase and the parent's own words (read-only; nothing else changes).
+  useEffect(() => { publishLineVoice({ phase: voicePhase, words: voiceInterim }); }, [voicePhase, voiceInterim]);
+  useEffect(() => () => publishLineVoice({ phase: "off", words: "" }), []);
   const stoppingDictation = useRef<VoiceAttempt | null>(null);
   // Render-tracked mirror of liveCtlRef: true while a Gemini Live session is
   // active (the overlay orb only offers tap-to-interrupt on the fallback loop;
