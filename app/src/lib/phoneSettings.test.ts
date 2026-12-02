@@ -48,9 +48,9 @@ describe("H32 phoneSettings", () => {
   });
 
   it("drops unknown voices and malformed values", () => {
-    const s = normalizePhoneSettings({ voice: "Evil", alerts: { quietFrom: "25:00" }, offline: { on: "yes" } });
+    const s = normalizePhoneSettings({ voice: "Evil", alerts: { on: 3 }, offline: { on: "yes" } });
     expect(s.voice).toBe(DEFAULT_PHONE_SETTINGS.voice);
-    expect(s.alerts.quietFrom).toBe("21:00");
+    expect(s.alerts).toEqual({ on: true });
     expect(s.offline.on).toBe(true);
   });
 
@@ -63,8 +63,8 @@ describe("H32 phoneSettings", () => {
     bindPhoneSettingsAccount(null);
   });
 
-  it("quiet hours wrap midnight", () => {
-    const s = { alerts: { on: true, quietFrom: "21:00", quietTo: "07:00" } };
+  it("quiet hours are the Gentle reminders' own, wrapping midnight", () => {
+    const s = { quietStart: 21, quietEnd: 7 };
     expect(inQuietHours(new Date(2026, 0, 1, 22, 0), s)).toBe(true);
     expect(inQuietHours(new Date(2026, 0, 1, 6, 59), s)).toBe(true);
     expect(inQuietHours(new Date(2026, 0, 1, 12, 0), s)).toBe(false);

@@ -23,6 +23,7 @@
  * (the hook lives in lib/usePhoneSettings.ts).
  */
 
+import { loadPrefs, type JitaiPrefs } from "../growth/jitaiPrefs";
 import { ARBOR_VOICES, DEFAULT_ARBOR_VOICE, isArborVoice, type ArborVoice } from "./arborVoices.js";
 
 export const PHONE_SETTINGS_KEY = "arbor.phone";
@@ -54,8 +55,9 @@ export interface PhoneSettings {
    *  stay off by default; no name unless chosen. */
   calendar: { kinds: Record<CalendarKind, boolean>; showChildName: boolean };
   /** H29 phone alerts: family-plan asks and reminders as push, at most two
-   *  name-free a day, silent in quiet hours (local "HH:MM", wraps midnight). */
-  alerts: { on: boolean; quietFrom: string; quietTo: string };
+   *  name-free a day. Quiet hours are NOT stored here: they are the Gentle
+   *  reminders' quiet hours (growth/jitaiPrefs, one home), read by inQuietHours. */
+  alerts: { on: boolean };
   /** H27 lock-screen bedtime card (Live Activity / ongoing notification),
    *  19:30–21:00. D2: off by default, no child's name unless chosen. */
   lockScreen: { on: boolean; showChildName: boolean };
@@ -74,7 +76,7 @@ export const DEFAULT_PHONE_SETTINGS: Readonly<PhoneSettings> = Object.freeze({
   voice: DEFAULT_PHONE_VOICE,
   translation: false,
   calendar: { kinds: { familyPlan: true, care: true, routines: false }, showChildName: false },
-  alerts: { on: true, quietFrom: "21:00", quietTo: "07:00" },
+  alerts: { on: true },
   lockScreen: { on: false, showChildName: false },
   widgets: { on: false, showChildName: false },
   share: { on: true },
@@ -120,7 +122,6 @@ const store = (s?: StorageLike | null): StorageLike | null => {
 };
 
 const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
-const hhmm = (v: unknown, d: string) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 /** Coerce anything stored into a full, valid PhoneSettings (unknown fields
@@ -144,7 +145,7 @@ export function normalizePhoneSettings(raw: unknown): PhoneSettings {
       },
       showChildName: bool(cal.showChildName, d.calendar.showChildName),
     },
-    alerts: { on: bool(al.on, d.alerts.on), quietFrom: hhmm(al.quietFrom, d.alerts.quietFrom), quietTo: hhmm(al.quietTo, d.alerts.quietTo) },
+    alerts: { on: bool(al.on, d.alerts.on) },
     lockScreen: { on: bool(ls.on, d.lockScreen.on), showChildName: bool(ls.showChildName, d.lockScreen.showChildName) },
     widgets: { on: bool(wd.on, d.widgets.on), showChildName: bool(wd.showChildName, d.widgets.showChildName) },
     share: { on: bool(obj(r.share).on, d.share.on) },
@@ -247,15 +248,14 @@ export function subscribePhoneSettings(onChange: () => void): () => void {
 
 /* ── Derived reads the other streams use ────────────────────────────────── */
 
-const minutes = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
-
-/** True when `at` (local time) falls inside the account's quiet hours. */
-export function inQuietHours(at: Date, s: Pick<PhoneSettings, "alerts"> = getPhoneSettings()): boolean {
-  const m = at.getHours() * 60 + at.getMinutes();
-  const from = minutes(s.alerts.quietFrom);
-  const to = minutes(s.alerts.quietTo);
+/** True when `at` (local time) falls inside the parent's quiet hours: the
+ *  Gentle reminders' quiet hours (growth/jitaiPrefs quietStart/quietEnd, whole
+ *  local hours, wrapping midnight), the one home for them. */
+export function inQuietHours(at: Date, prefs: Pick<JitaiPrefs, "quietStart" | "quietEnd"> = loadPrefs()): boolean {
+  const h = at.getHours();
+  const { quietStart: from, quietEnd: to } = prefs;
   if (from === to) return false;
-  return from < to ? m >= from && m < to : m >= from || m < to;
+  return from < to ? h >= from && h < to : h >= from || h < to;
 }
 
 /** The name a phone surface (lock screen, widget, calendar title) may show:
