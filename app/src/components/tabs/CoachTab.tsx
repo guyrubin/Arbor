@@ -1313,9 +1313,12 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
   // H03: the Arbor Line's explicit send (Enter in the Line, or its Ask row)
   // sends the Line's draft once the conversation is shown — once, never on
   // any other door (lib/companionConversation consumeConversationSendRequest).
+  // Claimed like the panel request: on the event while mounted, or on mount
+  // when the Enter landed while this conversation was still loading (the
+  // first open lazy-loads it, so the event fires before this listener exists).
   const [sendAsk, setSendAsk] = useState(0);
   useEffect(() => {
-    if (!visible || !sendAsk) return;
+    if (!visible) return;
     if (consumeConversationSendRequest() && chatInput.trim() && !isChatLoading) void handleChatSend();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, sendAsk]);

@@ -38,4 +38,14 @@ describe("H03 · consumeConversationSendRequest", () => {
     walk(src);
     expect(hits).toEqual(["components/companion/CompanionWorkspace.tsx"]);
   });
+  it("CoachTab claims it while shown, on the event or on mount (the first open lazy-loads the panel), and sends once", () => {
+    const coach = readFileSync(path.resolve(__dirname, "../components/tabs/CoachTab.tsx"), "utf8");
+    const effect = /useEffect\(\(\) => \{\s*if \(!visible\) return;\s*if \(consumeConversationSendRequest\(\) && chatInput\.trim\(\) && !isChatLoading\) void handleChatSend\(\);[\s\S]*?\}, \[visible, sendAsk\]\);/;
+    expect(coach).toMatch(effect);
+    // NEGATIVE CONTROL: an effect gated on the event count would never claim on the first (lazy) mount.
+    expect(coach.replace("if (!visible) return;\n    if (consumeConversationSendRequest()", "if (!visible || !sendAsk) return;\n    if (consumeConversationSendRequest()")).not.toMatch(effect);
+    // A hidden conversation drops it (CompanionWorkspace: close, child switch, Kid Mode).
+    const ws = readFileSync(path.resolve(__dirname, "../components/companion/CompanionWorkspace.tsx"), "utf8");
+    expect(ws).toContain("useEffect(() => { if (!visible) dropQueuedConversationVoice(); }, [visible]);");
+  });
 });
