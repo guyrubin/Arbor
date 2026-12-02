@@ -158,3 +158,68 @@
 .ds .fyw-call-name{font-weight:500;font-size:12px;line-height:1.3}
 .ds .fyw-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 13px var(--font-sans);color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .ds .fyw-call:focus-visible,.ds .fyw-link:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+
+/* polish 2 Dec (AB-ForYou-D / AB-ForYou-Phone) ─────────────────────────────── */
+/* the script: Arbor's draft in pencil (dashed, italic) until kept; kept is ink */
+.ds .fyw-script .fyw-quote{font-style:italic}
+.ds .fyw-script.kept{border-style:solid;border-color:var(--rule-strong);background:var(--card)}
+.ds .fyw-script.kept .fyw-quote{font-style:normal}
+.ds .fyw-script-from{margin-inline-start:auto}
+.ds .fyw-kept{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--k-plan-w);color:var(--k-plan-i)}
+/* the playbook page: Arbor's reading and the parent's words share one night card */
+.ds .fyb-two.fyb-rw{gap:0;border-radius:18px;overflow:hidden;background:linear-gradient(120deg, var(--k-date) 0%, var(--ink-deep) 100%);color:var(--card);grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.ds .fyb-rw .fyb-reading{background:none;border-radius:0;padding:16px 18px}
+.ds .fyb-rw .fyb-reading p{font-family:var(--font-display);font-size:18px;line-height:1.4}
+.ds .fyb-rw .fyb-words{background:color-mix(in srgb, var(--card) 7%, transparent);border-radius:0;padding:16px 18px;color:var(--card)}
+.ds .fyb-rw .fyb-words .fyw-ai{color:var(--k-plan-w)}
+.ds .fyb-rw .fyb-words .q{font-family:var(--font-sans);font-size:13px;line-height:1.4}
+.ds .fyb-rw .fyb-words .fyw-small{color:color-mix(in srgb, var(--card) 72%, var(--k-date))}
+/* the tools: one row each, its kind, where it stands, its own action */
+.ds .fyb-toolrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ds .fyb-tool{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;padding-inline-start:12px;border-radius:14px;background:var(--well)}
+.ds .fyb-tool .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--k-plan-w);color:var(--k-plan-i)}
+.ds .fyb-tool .tx{gap:2px}
+.ds .fyb-tool .k{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--k-plan-i)}
+.ds .fyb-tool b{font-size:13.5px;line-height:1.3}
+.ds .fyb-tool .w{font-size:11.5px;font-weight:600;color:var(--k-plan-i)}
+.ds .fyb-tool.k-parentScript .ic{background:var(--k-step-w);color:var(--k-step-i)}
+.ds .fyb-tool.k-parentScript .k{color:var(--k-step-i)}
+.ds .fyb-tool.k-observe .ic{background:var(--sky-wash);color:var(--sky-ink)}
+.ds .fyb-tool.k-observe .k{color:var(--sky-ink)}
+.ds .fyb-tool.k-kept .ic{background:var(--pink-wash);color:var(--pink-ink)}
+.ds .fyb-tool.k-kept .k{color:var(--pink-ink)}
+.ds .fyb-tool-go,.ds .fyb-tool-go.speak>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 12px;border-radius:999px;border:0;cursor:pointer;font:600 11.5px var(--font-sans) !important;white-space:nowrap;background:var(--card);color:var(--ink) !important;box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
+.ds .fyb-tool-go.speak{background:none;box-shadow:none;padding:0;min-height:0}
+.ds .fyb-tool-go.on,.ds .fyb-tool-go.speak>button[aria-pressed="true"]{background:var(--k-plan-w);color:var(--k-plan-i) !important;box-shadow:none}
+.ds .fyb-tool-go:focus-visible,.ds .fyb-tool-go.speak>button:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+/* the reflect row wraps instead of overflowing; the set-aside rows are warm */
+.ds .fyb-reflect .fyw-btn{flex:1 1 auto;min-width:0}
+.ds .fyb-aside .fyw-hd{color:var(--peach-ink)}
+.ds .fyb-aside .fyw-hd i{background:var(--peach-ink)}
+.ds .fyb-aside>.fyw-row{flex-wrap:nowrap;padding:6px 6px;padding-inline-start:10px;border-radius:12px;background:var(--peach-wash);font-size:12.5px;line-height:1.45;color:var(--ink-soft)}
+.ds .fyb-aside>.fyw-row>span{flex:1;min-width:0}
+.ds .fyb-aside>.fyw-row b{color:var(--ink)}
+.ds .fyb-aside>.fyw-row .fyw-q{background:var(--card);color:var(--peach-ink);box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
+@container fyw (max-width:720px){ .ds .fyb-two.fyb-rw{grid-template-columns:minmax(0,1fr)} }
+.ds.fyw[data-composition="phone"] .fyb-two.fyb-rw{grid-template-columns:minmax(0,1fr)}
+
+/* the phone: the brief's actions above the Arbor Line (AB-ForYou-Phone) — no display h1,
+   the switch at full width, a compact read with no mark, the brief without its art */
+.ds.fyw[data-composition="phone"] .fyw-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ds.fyw[data-composition="phone"] .fyw-head{align-items:stretch;flex-direction:column}
+.ds.fyw[data-composition="phone"] .fyw-views{display:grid;grid-template-columns:1fr 1fr}
+.ds.fyw[data-composition="phone"] .fyw-views button{justify-content:center}
+.ds.fyw[data-composition="phone"] .fyw-read{padding:14px 16px;gap:6px}
+.ds.fyw[data-composition="phone"] .fyw-read-mark{display:none}
+.ds.fyw[data-composition="phone"] .fyw-read-text{font-size:17px;line-height:1.35}
+.ds.fyw[data-composition="phone"] .fyw-from{gap:4px 6px}
+.ds.fyw[data-composition="phone"] .fyw-from .fyw-q{min-height:36px}
+.ds.fyw[data-composition="phone"] .fyw-read .fyw-open{display:none}
+.ds.fyw[data-composition="phone"] .fyw-brief{padding:14px 16px;gap:8px}
+.ds.fyw[data-composition="phone"] .fyw-brief-art{display:none}
+.ds.fyw[data-composition="phone"] .fyw-brief-t{font-size:21px;line-height:1.2}
+.ds.fyw[data-composition="phone"] .fyw-area{display:none}
+/* the brief's Listen: a pill beside Read (the board's navy fill would be a second filled button) */
+.ds .fyw-speak>button{display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--ink) !important;box-shadow:inset 0 0 0 1.5px var(--k-date);font:600 13px var(--font-sans)}
+.ds .fyw-speak>button[aria-pressed="true"]{background:var(--k-plan-w);color:var(--k-plan-i) !important;box-shadow:none}
+.ds .fyw-speak>button:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
