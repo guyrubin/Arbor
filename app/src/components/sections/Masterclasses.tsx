@@ -328,7 +328,7 @@ export default function Masterclasses() {
                 {pickScene}
               </div>
               <div data-module="foryou-made" className={desk ? "fyw-pair" : "fyw-col"} style={desk ? undefined : { gap: 16 }}>
-                <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} />
+                <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} compact={!desk} lang={lang} />
                 <YourPath c={fy} programs={program.models} courses={pathCourses} programDays={programDays} onOpenPrograms={() => setActiveTab("programs" as never)} onOpenCourse={nextCourse ? () => setOpenId(nextCourse.id) : null} />
               </div>
             </div>

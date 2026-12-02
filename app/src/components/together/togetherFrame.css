@@ -76,6 +76,8 @@
 .ds .tgf-grid .dot.story{background:var(--k-kid)}
 .ds .tgf-grid .dot.program{background:var(--k-plan)}
 .ds .tgf-grid .dot.play{background:var(--k-moment)}
+/* polish 2 Dec (AB-Together-D): today, not yet done, is an open ring — still to come, never a miss */
+.ds .tgf-grid .open{display:inline-block;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--sapphire);vertical-align:middle}
 .ds .tgf-grid .none{display:inline-block;width:8px;height:2px;background:var(--rule);vertical-align:middle}
 .ds .tgf-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding-top:10px;border-top:1px solid var(--rule)}
 .ds .tgf-totals div{display:flex;flex-direction:column-reverse;gap:1px}
