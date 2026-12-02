@@ -235,7 +235,6 @@ photo_library
 pill
 pin
 place
-planet
 play_arrow
 play_lesson
 playing_cards
@@ -263,7 +262,6 @@ restart_alt
 restaurant
 restaurant_menu
 resume
-robot
 rocket
 rocket_launch
 route
@@ -352,7 +350,6 @@ warning
 wash
 watch
 water
-waves
 waving_hand
 wb_sunny
 wc
