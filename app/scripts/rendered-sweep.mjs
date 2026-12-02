@@ -981,6 +981,58 @@ async function programState(h, name) {
 }
 
 /**
+ * H04 — Now by the hour (Arbor 2.0). Each hour state seeds what that hour's focus needs into
+ * this throwaway context's local record before a reload: a started morning routine (a
+ * `plan-routine-morning-<ms>` action plan built by lib/routineTemplates' own routineToPlan,
+ * nothing ticked today) and an active plan book (the drop-off pattern, approved eight days
+ * ago, tonight not yet kept). Then it reads the hour list: exactly one Focus
+ * ([data-hour-focus]), at most two items ([data-hour-item]) and the end line.
+ */
+const HOUR_STATE_WRITES = "a started morning routine (action plan) and an active plan book merged by id into the throwaway context's local record before a reload; nothing leaves the context";
+let routineTemplatesModule = null;
+async function hourState(h, hour) {
+  if (!routineTemplatesModule) {
+    const { tsImport } = await import("tsx/esm/api");
+    routineTemplatesModule = await tsImport(pathToFileURL(path.join(APP_DIR, "src", "lib", "routineTemplates.ts")).href, import.meta.url);
+  }
+  const childId = await h.page.evaluate(() => localStorage.getItem("arbor.activeChildId"));
+  if (!childId) skip("no active child in the sandbox record");
+  const routine = routineTemplatesModule.routineTemplatesForAge(36).find((r) => r.id === "morning");
+  const started = Date.now() - 14 * 86_400_000;
+  const plan = routine ? routineTemplatesModule.routineToPlan(routine, h.lang, "", started) : null;
+  const approved = new Date(Date.now() - 8 * 86_400_000).toISOString();
+  const book = { id: "plan-dropoff.sweep", bookId: "plan-dropoff.sweep", kind: "plan", pattern: "plan-dropoff", lang: h.lang,
+    stepMenuIds: ["goodbye-ritual", "thing-from-home", "door-opens-again"], minutes: 5, time: "evening", boxItemIds: ["book"], durationDays: 14,
+    approvedAt: approved, approvedBy: "sweep", createdAt: approved, updatedAt: approved, status: "active" };
+  await h.page.evaluate(({ id, collections }) => {
+    for (const [col, docs] of Object.entries(collections)) {
+      const key = `arbor.${col}.${id}`;
+      let old = [];
+      try { old = JSON.parse(localStorage.getItem(key) || "[]"); } catch { old = []; }
+      const ids = new Set(docs.map((d) => d.id));
+      localStorage.setItem(key, JSON.stringify([...(Array.isArray(old) ? old : []).filter((d) => !ids.has(d?.id)), ...docs]));
+    }
+  }, { id: childId, collections: { actionPlans: plan ? [plan] : [], books: [book] } });
+  await h.page.reload({ waitUntil: "domcontentloaded" });
+  const end = await h.need("main [data-testid=now-hour-end]", `the hour list's end line (${hour})`, 12_000);
+  const focus = await h.page.evaluate(() => [...document.querySelectorAll("main [data-hour-focus]")].map((el) => el.getAttribute("data-hour-focus")));
+  const items = await h.page.evaluate(() => [...document.querySelectorAll("main [data-hour-item]")].map((el) => el.getAttribute("data-hour-item")));
+  const shown = await h.page.evaluate(() => document.querySelector("main [data-testid=now-kicker]")?.getAttribute("data-hour") ?? null);
+  if (focus.length !== 1) throw new Error(`hour-${hour}: ${focus.length} [data-hour-focus] on Now, not exactly one`);
+  if (items.length > 2) throw new Error(`hour-${hour}: ${items.length} [data-hour-item] on Now (${items.join(",")}), more than two`);
+  if (shown !== hour) throw new Error(`hour-${hour}: the page reads the ${shown ?? "no"} hour`);
+  await h.top(end);
+  return { via: `hour ${hour} · focus ${focus[0]} · items ${items.join(",") || "none"}` };
+}
+/** The Sunday on or after today, 18:00 local (the look-back hour), as the page clock. */
+function sundayClock(realNow = Date.now()) {
+  const d = new Date(realNow);
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T18:00:00`;
+}
+
+/**
  * THE STATES TABLE. route → [{ name, run(h), from?, now?, only?(vp), writes? }].
  *  `from` = the hash the state loads (a route, or a route + query: "journal?view=all");
  *  `now` = the page clock, "HH:MM" local or ISO (B-LOOP-17: `/?now=` → lib/devClock, honoured
@@ -1015,6 +1067,11 @@ const STATES = {
     },
   ],
   overview: [
+    // H04 — Now by the hour: the board's four presets (AB-Now-D), each with the hour's sources seeded.
+    { name: "hour-morning", now: "07:41", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "morning") },
+    { name: "hour-day", now: "13:10", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "day") },
+    { name: "hour-evening", now: "19:40", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "evening") },
+    { name: "hour-sunday", get now() { return sundayClock(); }, writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "sunday") },
     // P5 critic r1 on #/overview (pass A9, 6 Oct): the loop's own states.
     // practice-did = loop-morning-did; practice-quotes = loop-quotes.
     // B-LOOP-17: `now` = the page clock (`/?now=HH:MM`, lib/devClock — dev server only);
