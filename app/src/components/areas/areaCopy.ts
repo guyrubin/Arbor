@@ -36,7 +36,7 @@ export interface AreaCopy {
   play: { where: string; open: string; storiesTitle: string; storiesLine: string; storiesOpen: string; storiesWhere: string; empty: string; emptyFamily: Fn1; details: string };
   program: {
     week: Fn2; paused: Fn2; open: string; planDay: Fn2; planOpen: string; startWeeks: Fn1; startOpen: string;
-    noneTitle: string; noneLine: Fn1; noneFamilyTitle: string; noneFamilyLine: string; olderTitle: Fn1; olderLine: string; forYou: string;
+    noneTitle: string; noneLine: Fn1; noneFamilyTitle: string; noneFamilyLine: string; olderTitle: Fn1; olderLine: string;
   };
   ai: { foot: Fn1 };
   full: {
@@ -48,7 +48,6 @@ export interface AreaCopy {
     question: string; did: string; easier: string; same: string; harder: string;
     idle: string; noteHarder: string; noteEasier: string; noteKept: string; undo: string; failed: string;
   };
-  others: { open: string };
   door: string;
 }
 
@@ -122,7 +121,6 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       noneFamilyLine: "Context makes the other areas’ answers fit your family.",
       olderTitle: (age) => `Programs for ${age}: not written yet`,
       olderLine: "Talk Together and Steady Nights are for younger children. This lane says so instead of disappearing.",
-      forYou: "For you",
     },
     ai: {
       foot: (name) => `It works from what you kept and tell it. It never reads ${name} and never compares areas.`,
@@ -162,7 +160,6 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       undo: "Undo",
       failed: "Not saved. Try again.",
     },
-    others: { open: "Open" },
     door: "Six ways to help",
   },
   he: {
@@ -234,7 +231,6 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       noneFamilyLine: "ההקשר עוזר לתשובות בתחומים האחרים להתאים למשפחה שלכם.",
       olderTitle: (age) => `תוכניות לגילאי ${age}: עוד לא נכתבו`,
       olderLine: "מדברים ביחד ולילות רגועים נועדו לילדים צעירים יותר. השורה הזאת אומרת זאת במקום להיעלם.",
-      forYou: "בשבילכם",
     },
     ai: {
       foot: (name) => `היא עובדת ממה ששמרתם וסיפרתם. היא אף פעם לא מעריכה את ${name} ולא משווה בין תחומים.`,
@@ -274,7 +270,6 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       undo: "ביטול",
       failed: "לא נשמר. נסו שוב.",
     },
-    others: { open: "לפתוח" },
     door: "שש דרכים לעזור",
   },
 };
