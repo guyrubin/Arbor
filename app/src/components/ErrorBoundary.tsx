@@ -42,15 +42,15 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     this.languageObserver = observer;
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
     // H31: the offline card turns into Reload when the connection returns.
-    window.addEventListener("online", this.onConnection);
-    window.addEventListener("offline", this.onConnection);
+    if (typeof window !== "undefined") window.addEventListener("online", this.onConnection);
+    if (typeof window !== "undefined") window.addEventListener("offline", this.onConnection);
   }
 
   componentWillUnmount() {
     this.languageObserver?.disconnect();
     this.languageObserver = undefined;
-    window.removeEventListener("online", this.onConnection);
-    window.removeEventListener("offline", this.onConnection);
+    if (typeof window !== "undefined") window.removeEventListener("online", this.onConnection);
+    if (typeof window !== "undefined") window.removeEventListener("offline", this.onConnection);
   }
 
   onConnection = () => {
