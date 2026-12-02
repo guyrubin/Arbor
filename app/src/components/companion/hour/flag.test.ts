@@ -3,7 +3,7 @@ import { NOW_BY_HOUR_FLAG, nowByHourOn } from "./flag";
 
 const store = (v: string | null) => ({ getItem: (k: string) => (k === NOW_BY_HOUR_FLAG ? v : null) });
 
-describe("H04 flag: off in production until G-HE, on in dev and the sweep", () => {
+describe("H04 flag: on by default in every build (Release 1), a device can opt out", () => {
   it("defaults to the environment: on in dev, off in a production build", () => {
     expect(nowByHourOn(store(null), true)).toBe(true);
     expect(nowByHourOn(store(null), false)).toBe(false);
@@ -18,7 +18,10 @@ describe("H04 flag: off in production until G-HE, on in dev and the sweep", () =
     expect(nowByHourOn(bad, false)).toBe(false);
     expect(nowByHourOn(bad, true)).toBe(true);
   });
-  it("vitest runs as dev, so the hour suites exercise the new path", () => {
+  it("Release 1: the default is ON in every build, production included", () => {
     expect(nowByHourOn(store(null))).toBe(true);
+    expect(nowByHourOn(null)).toBe(true);
+    // the opt-out still works
+    expect(nowByHourOn(store("0"))).toBe(false);
   });
 });
