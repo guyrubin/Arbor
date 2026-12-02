@@ -10,6 +10,7 @@ import Shell from "./components/layout/Shell";
 import LoginScreen from "./components/auth/LoginScreen";
 import OnboardingFlow from "./components/auth/OnboardingFlow";
 import CoParentGate from "./components/sharing/CoParentGate";
+import CarerGate from "./components/sharing/CarerGate";
 import PurchaseIntentGate from "./components/billing/PurchaseIntentGate";
 import { firebaseClientMisconfigured, missingFirebaseClientConfig } from "./lib/firebase";
 import { refreshEntitlement, markBillingReturn } from "./hooks/useEntitlement";
@@ -181,6 +182,8 @@ export default function App() {
             <BillingReturnWatcher />
             <ProfileProvider>
               <FamilyToastScope>
+              {/* H36 (Release 2): a carer's one ask opens before any child onboarding. */}
+              <CarerGate>
               <CoParentGate>
               <ProfileGate>
                 <ArborProvider>
@@ -189,6 +192,7 @@ export default function App() {
                 </ArborProvider>
               </ProfileGate>
               </CoParentGate>
+              </CarerGate>
               </FamilyToastScope>
             </ProfileProvider>
           </AuthGate>

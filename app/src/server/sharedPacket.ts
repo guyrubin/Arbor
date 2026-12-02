@@ -90,6 +90,8 @@ export async function resolveSharedPacket(opts: {
   // Collaborative invitations have a stricter UID-bound acceptance contract.
   // They must never fall back to the older email-only packet endpoint.
   if (grant.accessMode === "family_workspace") return { status: 403, error: "Open the shared family workspace to accept this invitation" };
+  // H36: a carer sees one ask through /carer, never a packet of the child's record.
+  if (grant.role === "carer") return { status: 403, error: "Open the ask you were sent" };
 
   // Recipient identity check — fails closed without an authenticated email.
   const email = (recipientEmail ?? "").trim().toLowerCase();

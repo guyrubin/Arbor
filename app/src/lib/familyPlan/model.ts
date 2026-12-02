@@ -21,7 +21,8 @@ export const FAMILY_PLAN_COLLECTION = "familyPlanDates";
 export type FamilyPlanKind = "deadline" | "event" | "join";
 export const FAMILY_PLAN_KINDS: readonly FamilyPlanKind[] = ["deadline", "event", "join"];
 
-export type FamilyPlanRole = "owner" | "co_parent";
+/** H36 (Release 2): a carer is an adult who is not a parent (uid `carer:<grantId>` in the plan). */
+export type FamilyPlanRole = "owner" | "co_parent" | "carer";
 
 /** An adult in the family: the owner, or a co-parent who joined on a grant. */
 export interface FamilyPlanAdult {

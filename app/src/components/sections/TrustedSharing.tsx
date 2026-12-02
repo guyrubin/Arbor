@@ -104,7 +104,7 @@ const SCOPE_OPTIONS: ShareScopeId[] = ["story_timeline", "weekly_insight", "beha
 // "term"/"revok" out of them); localized labels via share.duration.* keys.
 const DURATIONS = ["30d", "60d", "term", "until_revoked"] as const;
 const ROLES: ShareRole[] = ["co_parent", "viewer", "professional"];
-const ROLE_TONE: Record<ShareRole, PastelKey> = { co_parent: "mint", professional: "sky", viewer: "lav" };
+const ROLE_TONE: Record<ShareRole, PastelKey> = { co_parent: "mint", professional: "sky", viewer: "lav", carer: "lav" };
 
 /** Care Network › Trusted Sharing — the ONE roster surface (W4.4 merged the
  *  former My Care Team here): the people coordinating around the child, derived
@@ -131,7 +131,7 @@ export default function TrustedSharing() {
   const first = childProfile.name.split(" ")[0];
 
   // CARE-3: display resolvers — stable IDs → localized labels, at render only.
-  const roleLabel = (r: ShareRole) => t(`share.role.${ROLES.includes(r) ? r : "viewer"}`);
+  const roleLabel = (r: ShareRole) => t(`share.role.${ROLES.includes(r) || r === "carer" ? r : "viewer"}`);
   const scopesLabel = (scopes: string[]) => scopeDisplayLabels(scopes, t).join(", ");
   const expiryLabel = (g: ShareGrant) =>
     g.expiresAt ? t("sec.sharing.expires", { date: fmtDay(g.expiresAt, uiLang) }) : t("share.duration.until_revoked");

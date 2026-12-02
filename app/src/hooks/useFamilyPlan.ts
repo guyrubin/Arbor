@@ -28,6 +28,7 @@ import {
 } from "../lib/familyPlan/week";
 import { addDays, parseDay } from "../lib/familyPlan/model";
 import { matchDraft } from "../lib/familyPlan/match";
+import { carerUid } from "../lib/familyPlan/carerView";
 import type { ShareGrant } from "../types";
 
 /** Firestore refuses `undefined`; rows are plain JSON. */
@@ -99,7 +100,12 @@ export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: Famil
   const joined: FamilyPlanAdult[] = family
     .filter((g) => g.acceptedAt && g.recipientUid)
     .map((g) => ({ uid: g.recipientUid!, role: "co_parent", email: g.recipientEmail, grantId: g.id }));
-  return { state: roster.state, adults: [me, ...joined], invited: family.filter((g) => !g.acceptedAt), me };
+  // H36 (Release 2): a carer asked for one date is an adult in that date's lane, under a stable
+  // plan identity (carer:<grant>), live or not, so a done or handed-back date still names who.
+  const carers: FamilyPlanAdult[] = roster.grants
+    .filter((g) => g.role === "carer" && g.taskId)
+    .map((g) => ({ uid: carerUid(g.id), role: "carer", email: g.recipientEmail, grantId: g.id }));
+  return { state: roster.state, adults: [me, ...joined, ...carers], invited: family.filter((g) => !g.acceptedAt), me };
 }
 
 /** One receipt for the last parent action, with Undo. */

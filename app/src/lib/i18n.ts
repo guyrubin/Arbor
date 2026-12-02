@@ -1211,6 +1211,8 @@ export const en: Dict = {
   "sec.sharing.audit.revokeError": "Could not end the share. Please try again.",
   "share.role.co_parent": "Co-parent",
   "share.role.viewer": "Viewer",
+  // H36 (Release 2): an adult who is not a parent, asked for one task.
+  "share.role.carer": "Carer, one task",
   "share.role.professional": "Professional",
   "share.scope.story_timeline": "Story timeline",
   "share.scope.weekly_insight": "Weekly Insight",
@@ -3978,6 +3980,7 @@ export const he: Dict = {
   "sec.sharing.audit.revokeError": "לא ניתן היה לבטל את השיתוף. נסו שוב.",
   "share.role.co_parent": "הורה שותף",
   "share.role.viewer": "צופה",
+  "share.role.carer": "מטפל או מטפלת, משימה אחת",
   "share.role.professional": "איש/אשת מקצוע",
   "share.scope.story_timeline": "ציר הסיפור",
   "share.scope.weekly_insight": "תובנה שבועית",

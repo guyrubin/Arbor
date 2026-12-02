@@ -246,3 +246,7 @@
 .ds .fp-usual-edit { width: 100%; }
 .ds .fp-usual-input { width: 100%; min-height: 44px; font-size: 16px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--rule-strong, var(--arbor-rule-strong)); background: var(--paper, var(--arbor-paper)); color: var(--ink); }
 .ds .fp-usual-edit-btn { min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--sapphire-deep, var(--arbor-green-ink)); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* H36 (Release 2): asking a carer (not a parent) for one date. */
+.ds .fp-field #fp-carer-email { font-size: 16px; }
+.ds .fp-carer-sent { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: var(--ink); }
+.ds .fp-carer-link { display: block; padding: 10px 12px; border-radius: 10px; background: var(--paper, var(--arbor-paper-deep)); font-size: 13px; word-break: break-all; }

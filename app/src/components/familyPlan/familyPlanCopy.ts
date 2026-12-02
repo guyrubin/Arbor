@@ -211,6 +211,15 @@ export interface FamilyPlanCopy {
   usualSave: string;
   usualClear: string;
   usualCancel: string;
+  // H36 (Release 2): asking a carer who is not a parent
+  carerSomeone: string;
+  carerSomeoneSub: string;
+  carerEmail: string;
+  carerScope: string;
+  carerSent: Fn<[string]>;
+  carerCopy: string;
+  carerCopied: string;
+  carerDone: string;
   duplicatesSkipped: Fn<[number]>;
   undo: string;
   saveError: string;
@@ -538,6 +547,14 @@ const en: FamilyPlanCopy = {
   usualSave: "Save",
   usualClear: "Remove it",
   usualCancel: "Cancel",
+  carerSomeone: "Someone who isn't a parent",
+  carerSomeoneSub: "A grandparent or a sitter, for this one",
+  carerEmail: "Their email",
+  carerScope: "They see this one task, its instructions and \u201cPicked up\u201d, not your child's records, Care or the plan. Their access ends when it's done.",
+  carerSent: (name) => `Asked ${name}. Send them this link; it opens this one task after they sign in.`,
+  carerCopy: "Copy the link",
+  carerCopied: "Link copied",
+  carerDone: "Done",
   duplicatesSkipped: (n) => (n === 1 ? "1 was already in your plan" : `${n} were already in your plan`),
   undo: "Undo",
   saveError: "That did not save. Try again.",
@@ -867,6 +884,14 @@ const he: FamilyPlanCopy = {
   usualSave: "לשמור",
   usualClear: "להסיר",
   usualCancel: "ביטול",
+  carerSomeone: "מישהו שאינו הורה",
+  carerSomeoneSub: "סבא, סבתא או בייביסיטר, רק לזה",
+  carerEmail: "כתובת המייל",
+  carerScope: "הם רואים רק את המשימה הזאת, את ההנחיות ואת ״אספתי״, לא את הרשומות של הילד, לא את הטיפול ולא את התוכנית. הגישה מסתיימת כשהמשימה הושלמה.",
+  carerSent: (name) => `נשלחה בקשה אל ${name}. שלחו את הקישור הזה; הוא פותח את המשימה הזאת בלבד אחרי התחברות.`,
+  carerCopy: "להעתיק את הקישור",
+  carerCopied: "הקישור הועתק",
+  carerDone: "סיום",
   duplicatesSkipped: (n) => (n === 1 ? "אחד כבר היה בתוכנית" : `${n} כבר היו בתוכנית`),
   undo: "ביטול",
   saveError: "זה לא נשמר. נסו שוב.",
