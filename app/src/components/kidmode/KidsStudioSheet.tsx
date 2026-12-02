@@ -154,7 +154,7 @@ export function KidsStudioSheetBody({
                     <span className={`ks-world-mark tone-${mark.tone}`} aria-hidden="true"><mark.Icon size={22} strokeWidth={2} /></span>
                     <span className="ks-world-text">
                       <b>{label}</b>
-                      <span>{copy.sheet.what[w.id]} · {copy.sheet.counted(w.unit)}</span>
+                      <span>{copy.sheet.whatFor(w.id, child.gender)} · {copy.sheet.counted(w.unit)}</span>
                     </span>
                     <span className={`ks-switch${on ? " is-on" : ""}`} aria-hidden="true"><i /></span>
                   </button>
@@ -176,6 +176,8 @@ export function KidsStudioSheetBody({
             <p data-testid="kids-studio-no-mic"><MicOff size={18} aria-hidden="true" /><span><b>{copy.sheet.micOff}</b>{copy.sheet.micOffSub}</span></p>
             <p><ShieldCheck size={18} aria-hidden="true" /><span><b>{copy.sheet.gate}</b>{copy.sheet.gateSub}</span></p>
           </div>
+          {/* Polish 2 Dec (KS-Studio §1): the board's footnote under what happens. */}
+          <p className="ks-note" data-testid="kids-studio-same-sheet">{copy.sheet.sameSheet}</p>
           {!canStart && <p className="ks-line" role="status">{copy.sheet.noneOpen}</p>}
           <div className="ks-actions">
             <button type="button" className="ks-start" data-testid="kids-studio-start" disabled={!canStart} onClick={onStart}>

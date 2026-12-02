@@ -21,7 +21,8 @@ describe("H24 · the worlds a parent may open", () => {
     expect(worlds.slice(0, 3)).toEqual(["adventures", "pose", "beat"]);
     expect(worlds).not.toContain("speech");
     expect(worlds).not.toContain("reading"); // Spell Forge is made for five and up
-    expect(defaultOpenWorlds(kidsStudioWorldsFor(child(40), "en"))).toEqual(["adventures", "pose", "beat"]);
+    // Polish 2 Dec (KS-Studio §1): two worlds open by default, the third drawn off.
+    expect(defaultOpenWorlds(kidsStudioWorldsFor(child(40), "en"))).toEqual(["adventures", "pose"]);
   });
   it("a six-year-old in Hebrew gets Spell Forge too; a toddler gets none", () => {
     expect(kidsStudioWorldsFor(child(74), "he").map((w) => w.id)).toContain("reading");

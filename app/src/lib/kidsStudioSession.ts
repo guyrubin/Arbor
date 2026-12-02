@@ -60,9 +60,10 @@ export function kidsStudioWorldsFor(child: AgedChild | null | undefined, lang: "
   });
 }
 
-/** The worlds ticked when the sheet opens: the first three that fit. */
+/** The worlds ticked when the sheet opens: the first two that fit (polish 2 Dec,
+ *  KS-Studio §1 draws Story Quest and Hero Pose on, Beat Keeper off). */
 export function defaultOpenWorlds(worlds: readonly KidsStudioWorld[]): KidsStudioWorldId[] {
-  return worlds.slice(0, 3).map((w) => w.id);
+  return worlds.slice(0, 2).map((w) => w.id);
 }
 
 export interface KidsStudioPlan {

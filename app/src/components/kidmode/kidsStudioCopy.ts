@@ -15,6 +15,8 @@ export interface KidsStudioCopy {
     open: (age: number | null) => string;
     counted: (unit: KidWorldUnit) => string;
     what: Record<string, string>;
+    /** KS-Studio: Story Quest's line names whose stories they are ("his stories"). */
+    whatFor: (id: string, gender?: string) => string;
     forLabel: string;
     minutes: (n: number) => string;
     whatHappens: string;
@@ -26,6 +28,7 @@ export interface KidsStudioCopy {
     gateSub: string;
     handOver: (name: string) => string;
     noneOpen: string;
+    sameSheet: string;
     setPin: string;
     pinHint: string;
   };
@@ -40,6 +43,8 @@ export interface KidsStudioCopy {
     sleepy: string;
     bye: (name: string) => string;
     seeYou: string;
+    gateTitle: string;
+    gateLine: string;
   };
   recap: {
     unit: (unit: KidWorldUnit, n: number) => string;
@@ -60,17 +65,19 @@ const en: KidsStudioCopy = {
     open: (age) => age && age >= 3 ? `Open today, made for ${EN_AGES[age] ?? age}-year-olds:` : "Open today:",
     counted: (u) => `counted in ${u === "stories" ? "stories" : u === "tries" ? "tries" : "rounds"}`,
     what: { adventures: "stories", pose: "moving", beat: "rhythm", memory: "memory", feelings: "feelings", mimic: "faces", pattern: "patterns", reading: "letters" },
+    whatFor: (id, gender) => id === "adventures" && (gender === "boy" || gender === "girl") ? `${gender === "boy" ? "his" : "her"} stories` : en.sheet.what[id] ?? id,
     forLabel: "For",
     minutes: (n) => `${n} min`,
     whatHappens: "What happens",
     ends: (n) => `Ends after ${n} min`,
-    endsSub: " with Sprout’s goodbye; a sun slowly shrinks, no numbers on screen",
+    endsSub: " with Sprout’s goodbye; a sun shrinks, no countdown",
     micOff: "Microphone off",
     micOffSub: ", no ads, no links out",
     gate: "Back through the gate",
     gateSub: ": hold the leaf 3 s, then a sum or your PIN",
     handOver: (name) => `Hand the phone to ${name}`,
     noneOpen: "Open at least one world to start.",
+    sameSheet: "The same sheet opens from Together’s Kids Studio card.",
     setPin: "Set a PIN",
     pinHint: "A 4-digit PIN can replace the sum.",
   },
@@ -85,6 +92,8 @@ const en: KidsStudioCopy = {
     sleepy: "Sprout is getting sleepy.",
     bye: (name) => name ? `Bye, ${name}!` : "Bye-bye!",
     seeYou: "See you next time.",
+    gateTitle: "Grown-up gate",
+    gateLine: "Hold the leaf for 3 seconds, then answer a sum or your PIN.",
   },
   recap: {
     unit: unitEn,
@@ -100,17 +109,19 @@ const he: KidsStudioCopy = {
     open: (age) => age && age >= 3 ? `פתוח היום, מותאם לגיל ${HE_AGES[age] ?? age}:` : "פתוח היום:",
     counted: (u) => `נספר ב${u === "stories" ? "סיפורים" : u === "tries" ? "ניסיונות" : "סבבים"}`,
     what: { adventures: "סיפורים", pose: "תנועה", beat: "קצב", memory: "זיכרון", feelings: "רגשות", mimic: "פרצופים", pattern: "תבניות", reading: "אותיות" },
+    whatFor: (id, gender) => id === "adventures" && (gender === "boy" || gender === "girl") ? `הסיפורים ${gender === "boy" ? "שלו" : "שלה"}` : he.sheet.what[id] ?? id,
     forLabel: "למשך",
     minutes: (n) => `${n} דק׳`,
     whatHappens: "מה יקרה",
     ends: (n) => `מסתיים אחרי ${n} דק׳`,
-    endsSub: " בפרידה של נבט; שמש שמתכווצת לאט, בלי מספרים על המסך",
+    endsSub: " בפרידה של נבט; שמש שמתכווצת, בלי ספירה לאחור",
     micOff: "המיקרופון כבוי",
     micOffSub: ", בלי פרסומות, בלי קישורים החוצה",
     gate: "חוזרים דרך השער",
     gateSub: ": מחזיקים את העלה 3 שניות, ואז תרגיל חשבון או הקוד שלכם",
     handOver: (name) => `מעבירים את הטלפון ל${name}`,
     noneOpen: "פותחים לפחות עולם אחד כדי להתחיל.",
+    sameSheet: "אותו מסך נפתח גם מהכרטיס של הסטודיו לילדים ב„ביחד”.",
     setPin: "קביעת קוד",
     pinHint: "קוד בן 4 ספרות יכול להחליף את תרגיל החשבון.",
   },
@@ -125,6 +136,8 @@ const he: KidsStudioCopy = {
     sleepy: "נבט מתחיל להתעייף.",
     bye: (name) => name ? `ביי, ${name}!` : "ביי ביי!",
     seeYou: "נתראה בפעם הבאה.",
+    gateTitle: "שער המבוגרים",
+    gateLine: "מחזיקים את העלה 3 שניות, ואז עונים על תרגיל חשבון או מקלידים את הקוד שלכם.",
   },
   recap: {
     unit: unitHe,

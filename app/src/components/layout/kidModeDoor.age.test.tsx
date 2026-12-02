@@ -91,8 +91,10 @@ describe("H24 · the Kids Studio sheet: who plays, what is open, for how long (o
       expect(dylan).toContain(copy.sheet.fromThree("Leni"));
       expect(dylan).toMatch(/data-kids-studio-child="leni" aria-disabled="true"/);
       expect(dylan).toMatch(/role="radio" aria-checked="true"[^>]*data-kids-studio-child="dylan"/);
-      // What is open: Story Quest, Hero Pose, Beat Keeper ticked; never Sound Lab (D7).
-      for (const id of ["adventures", "pose", "beat"]) expect(dylan).toMatch(new RegExp(`role="switch" aria-checked="true"[^>]*data-kids-studio-world="${id}"`));
+      // What is open: Story Quest and Hero Pose ticked, Beat Keeper offered but off
+      // (polish 2 Dec, KS-Studio §1); never Sound Lab (D7).
+      for (const id of ["adventures", "pose"]) expect(dylan).toMatch(new RegExp(`role="switch" aria-checked="true"[^>]*data-kids-studio-world="${id}"`));
+      expect(dylan).toMatch(/role="switch" aria-checked="false"[^>]*data-kids-studio-world="beat"/);
       expect(dylan).not.toContain('data-kids-studio-world="speech"');
       // For how long: 10 / 15 / 20 min, 15 chosen; the rules name the goodbye and the microphone.
       for (const m of [10, 15, 20]) expect(dylan).toContain(`data-kids-studio-minutes="${m}"`);
@@ -100,6 +102,11 @@ describe("H24 · the Kids Studio sheet: who plays, what is open, for how long (o
       expect(dylan).toContain(copy.sheet.micOff);
       expect(dylan).toContain(copy.sheet.ends(15));
       if (lang === "he") expect(dylan).toContain('dir="rtl"');
+      // Polish 2 Dec (KS-Studio §1): Story Quest names whose stories ("his stories")
+      // and the footnote says Together's card opens the same sheet.
+      expect(dylan).toContain(copy.sheet.whatFor("adventures", "boy"));
+      expect(copy.sheet.whatFor("adventures", "boy")).not.toBe(copy.sheet.whatFor("adventures", "unspecified"));
+      expect(dylan).toContain('data-testid="kids-studio-same-sheet"');
     });
   }
   it("no score, grade or verdict on the sheet; the one filled button is the hand-over", () => {
