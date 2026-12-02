@@ -32,7 +32,8 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 vi.mock("motion/react", () => ({ motion: { div: "div" }, AnimatePresence: "fragment" }));
-vi.mock("lucide-react", () => ({ ChevronLeft: () => null }));
+// H24: the Kids Studio sheet and session views add their marks.
+vi.mock("lucide-react", () => ({ ChevronLeft: () => null, BookOpen: () => null, Brain: () => null, Clock: () => null, Drum: () => null, Heart: () => null, MicOff: () => null, PersonStanding: () => null, Shapes: () => null, ShieldCheck: () => null, Smile: () => null, Type: () => null, Leaf: () => null }));
 vi.mock("./KidModeContext", () => ({ useKidMode: () => ({ isKidModeOpen: h.open, closeKidMode: h.close }) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "synthetic-owner" } }) }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "synthetic-child" } }) }));
@@ -49,6 +50,8 @@ vi.mock("./audio/kidAudio", () => ({ closeKidAudio: vi.fn(), kidAudioVisibility:
 vi.mock("../../lib/heroRenderStore", () => ({ hydrateHeroRenders: h.hydrate }));
 vi.mock("./kidChrome", () => ({ setKidHome: vi.fn(), useKidStage: () => null }));
 vi.mock("./KidStage", () => ({ KidStage: () => null }));
+// H24: no Kids Studio session in these lifetimes (the views read a store).
+vi.mock("./KidsStudioSessionViews", () => ({ useStudioSession: () => null, useSessionOver: () => ({ over: false, now: 0 }), KidsStudioGoodbye: () => null, KidsStudioHello: () => null, KidsStudioMap: () => null, StudioSun: () => null }));
 vi.mock("./kidStageArt", () => ({ kidStageFor: () => "synthetic-stage" }));
 vi.mock("./kidWorlds", async (importOriginal) => ({ ...await importOriginal<typeof import("./kidWorlds")>(), SNEAK_FREEZE_WORLD: { worldId: "sneak-freeze" }, flaggedWorldNameKey: () => null, sneakFreezeFlagOn: () => false }));
 
