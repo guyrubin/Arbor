@@ -65,7 +65,7 @@ export const CHILD_DATA_ROWS: readonly ChildDataRow[] = [
   { id: "screening", icon: "fact_check", collections: ["screenings", "devScoreSnapshots", "bandSnapshots"] },
   { id: "coach", icon: "forum", collections: ["conversations", "conversationChanges", "familyTopics"] },
   { id: "memory", icon: "bookmark", collections: [], elsewhere: ["server-memory"] },
-  { id: "care", icon: "event", collections: ["appointments", "apptQuestions", "apptFollowUps", "contacts", "briefs"] },
+  { id: "care", icon: "event", collections: ["appointments", "apptQuestions", "apptFollowUps", "contacts", "briefs", "talkClips"] },
   { id: "sharing", icon: "share", collections: [], elsewhere: ["server-shares", "device-export-history"] },
 ];
 

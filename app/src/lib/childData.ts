@@ -127,6 +127,11 @@ export const CHILD_SUBCOLLECTIONS = [
   // requests between the family's adults and each date's history. The message
   // lines a date came from are kept; never the whole message. Export + erase.
   "familyPlanDates",
+  // H18 (Arbor 2.0 R2, D7): the notes of a parent's play clip, worked out on
+  // the phone — who spoke when (times only), the count of waits, the longest
+  // run of the parent's turns and the authored line to try. Never the audio,
+  // never words. Revoking voice consent deletes them. Export + erase.
+  "talkClips",
 ];
 
 const remoteActive = (uid?: string) =>
