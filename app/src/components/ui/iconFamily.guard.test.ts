@@ -150,6 +150,16 @@ describe("(b) the five places take their glyphs from companionPlaces.ts", () => 
     expect(hardcodedPlaceGlyphs(mobileNav)).toEqual([]);
   });
 
+  // polish 2 Dec: the week's place tiles draw the shell's glyphs too (they
+  // used to hardcode eco / interests / groups / diversity_1 / school).
+  it("the week at a glance takes its place tiles' glyphs from companionPlaces.ts", () => {
+    const week = read("components/week/WeekAtGlance.tsx");
+    expect(week).toContain('from "../../lib/companionPlaces"');
+    expect(week).not.toMatch(/PLACE_ICON\s*:/);
+    expect(hardcodedPlaceGlyphs(week)).toEqual([]);
+    for (const old of ['"interests"', '"school"']) expect(week).not.toContain(old);
+  });
+
   it("NEGATIVE CONTROL: a section glyph or a literal in the place block, and a hardcoded place glyph, are caught", () => {
     const ok = `{COMPANION_PLACES.map(place => { return <button><Icon name={place.icon} size={24} /></button>; })}`;
     expect(nonPlaceGlyphs(ok, ...SIDEBAR_BLOCK)).toEqual([]);
