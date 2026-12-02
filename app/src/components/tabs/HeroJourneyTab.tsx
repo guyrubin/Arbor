@@ -1288,8 +1288,9 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
           {t("elev.stories.more")}
         </summary>
         <section data-module="stories-catalogue" data-module-demoted className="space-y-6 mt-3">
-        {/* H23 (B-BOOK-23): print a shelf book — the consent line first, one tap per book. */}
-        <BookPrintCard child={childProfile} lang={he ? "he" : "en"} />
+        {/* H23 (B-BOOK-23): print a shelf book — the consent line first, one tap per book.
+            Parent register only: never in front of the child in Kid Mode. */}
+        {!kidMode && !isKidModeActive() && <BookPrintCard child={childProfile} lang={he ? "he" : "en"} />}
         {/* PACK FILTER — comic chips. Absent while the catalog is pinned to
             tonight's single story: there is nothing to filter. */}
         {!pinned && (
