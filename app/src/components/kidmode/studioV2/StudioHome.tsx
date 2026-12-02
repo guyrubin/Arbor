@@ -1,24 +1,16 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, Check, Sparkles, Sticker } from "lucide-react";
 import { useArbor } from "../../../context/ArborContext";
-import { useAuth } from "../../../context/AuthContext";
-import { useNowClock } from "../../companion/useNowClock";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useKidTheme } from "../../../hooks/useKidTheme";
-import { useChildCollection } from "../../../hooks/useChildCollection";
 import { kidArt, kidArtSrcSet, STUDIO_VALLEY_TALL } from "../../../lib/kidThemeManifest";
 import { HERO_NAME_FALLBACK } from "../../../lib/heroNameFallback";
-import { bedtimeDoorOpen } from "../../../lib/timeOfDay";
-import { heGender } from "../../../lib/library/bookText";
-import type { PlanBookDoc } from "../../../lib/library/plans/planBookDoc";
-import { dayKey, leadPlan, recordTry, tonightStepForChild, tryRecorded } from "../../../lib/plans/planWeek";
 import { ArborMascot } from "../../ui/ArborMascot";
 import { useStudioHero } from "./useStudioHero";
+import { useStudioPlanRail } from "./useStudioPlanRail";
 import { HoldExitButton } from "../HoldExitButton";
 import { prefetchKidSurfaces } from "../kidPrefetch";
 import { HeroFigure } from "../hero/HeroFigure";
-import { useChildLibraryBooks } from "../useChildLibraryBooks";
-import { kidSfx } from "../audio/kidAudio";
 import { STUDIO_V2_WORLDS, type StudioWorldId } from "./studioCatalog";
 
 /** B-KID-162 (round 2): the doors in reading order — the upper pair (Hero
@@ -59,7 +51,6 @@ export interface StudioHomeProps {
 }
 export default function StudioHome({ onWorld, onCollection, onQuest, onExit, onOpenBook }: StudioHomeProps) {
   const { childProfile } = useArbor();
-  const { user } = useAuth();
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -72,60 +63,10 @@ export default function StudioHome({ onWorld, onCollection, onQuest, onExit, onO
   const hasPose = !!hero.sheet;
   // ── S1 (surfacing): a running Everyday Plan takes the bottom rail (hero
   //    title · tonight's step in the child's words · Open my book · I tried!)
-  //    and, once the evening door is open, Sprout's line. "I tried!" writes
-  //    one LOCAL day key under the plan row's `tries` (a count, never a
-  //    streak, never "missed"). No plan → the rail is the cozy corner, unchanged.
-  const planRows = useChildCollection<PlanBookDoc>(childProfile.id, "books", { trackConfirmation: true, acceptCachedNoPendingWrites: true });
-  const now = useNowClock();
-  const plan = useMemo(() => leadPlan(planRows.items, now), [planRows.items, now]);
-  const books = useChildLibraryBooks(childProfile.id);
-  const planEntry = plan ? books.find((e) => e.book.id === plan.doc.bookId) : undefined;
-  const step = plan ? tonightStepForChild(plan.doc, lang, heGender(childProfile.gender)) : null;
-  // A pending Firestore snapshot is not an earned action. Never show
-  // "I tried tonight!" before confirmation or after an owner/child switch.
-  const tryScope = `${user?.uid ?? "signed-out"}:${childProfile.id}:${plan?.doc.id ?? "none"}:${dayKey(now)}`;
-  type TryGuard = { scope: string; busy: boolean; active: boolean };
-  const tryGuard = useRef<TryGuard>({ scope: tryScope, busy: false, active: true });
-  if (tryGuard.current.scope !== tryScope) {
-    tryGuard.current.active = false;
-    tryGuard.current = { scope: tryScope, busy: false, active: true };
-  }
-  const guard = tryGuard.current;
-  const useLifetimeEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-  useLifetimeEffect(() => { guard.active = true; return () => { guard.active = false; }; }, [guard]);
-  const latestRows = useRef(planRows);
-  latestRows.current = planRows;
-  const [trySave, setTrySave] = useState<{ guard: TryGuard; status: "saving" | "error" | "saved" } | null>(null);
-  const tryStatus = trySave?.guard === guard ? trySave.status : null;
-  const currentTry = () => guard.active && tryGuard.current === guard && dayKey(new Date()) === dayKey(now);
-  const tried = !!plan && ((planRows.confirmed && tryRecorded(plan.doc, now)) || tryStatus === "saved");
-  const tryPending = tryGuard.current.busy || tryStatus === "saving";
-  const tryReady = !!user && planRows.loaded && planRows.confirmed && !planRows.error && planRows.isCurrent();
-  const evening = bedtimeDoorOpen(now.getHours());
-  const openPlanBook = () => { if (planEntry && onOpenBook) onOpenBook(planEntry.book.id); else onWorld("stories"); };
-  const tryTonight = async () => {
-    if (!currentTry() || !plan || tried || guard.busy || !tryReady || !planRows.isCurrent()) return;
-    guard.busy = true;
-    setTrySave({ guard, status: "saving" });
-    const { tries, updatedAt } = recordTry(plan.doc, new Date());
-    // Sparse merge preserves the parent's concurrent approval, night
-    // confirmations and plan choices. No child score or observation is written.
-    const patch = { id: plan.doc.id, tries, updatedAt } as PlanBookDoc;
-    try {
-      await planRows.upsert(patch, { merge: true, requireAcknowledgement: true });
-      if (currentTry()) {
-        // A normal pending/ack snapshot retires the original read receipt.
-        // Settle this operation using the current read, never the captured one.
-        const confirmed = latestRows.current.isCurrent();
-        setTrySave(confirmed ? { guard, status: "saved" } : null);
-        if (confirmed) kidSfx("tap");
-      }
-    } catch {
-      if (currentTry()) setTrySave({ guard, status: "error" });
-    } finally {
-      if (currentTry()) guard.busy = false;
-    }
-  };
+  //    and, once the evening door is open, Sprout's line. The plan logic and
+  //    the single "I tried!" write live in useStudioPlanRail (shared with the
+  //    3.0 valley). No plan → the rail is the cozy corner, unchanged.
+  const { plan, step, evening, tried, tryPending, tryReady, tryStatus, loaded: planLoaded, openPlanBook, tryTonight } = useStudioPlanRail({ lang, onOpenBook, onWorld });
   const planLine = plan && step && evening ? copy.plan.bubble(step) : null;
   return <section className="studio-v2 studio-v2--home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="">
     <StudioSky />
@@ -155,7 +96,7 @@ export default function StudioHome({ onWorld, onCollection, onQuest, onExit, onO
           <button type="button" className="studio-v2__glass-button" data-kid-plan-tried={tried ? "tonight" : ""} aria-pressed={tried} aria-busy={tryPending} disabled={tryPending || (!tried && !tryReady)} onClick={() => { void tryTonight(); }}>{tried ? <Check size={20} aria-hidden="true" /> : <Sparkles size={20} aria-hidden="true" />}<span>{tried ? copy.plan.triedDone : tryPending ? copy.plan.triedSaving : tryStatus === "error" ? copy.plan.triedRetry : copy.plan.tried}</span></button>
         </div>
         {tryStatus === "error" && <p role="alert" className="studio-v2__list-hint">{copy.plan.triedError}</p>}
-        {!tried && !tryReady && planRows.loaded && <p role="status" className="studio-v2__list-hint">{copy.plan.triedUnavailable}</p>}
+        {!tried && !tryReady && planLoaded && <p role="status" className="studio-v2__list-hint">{copy.plan.triedUnavailable}</p>}
       </section>
     ) : (
       <section className="studio-v2__quest" aria-label={questCopy.title}>
