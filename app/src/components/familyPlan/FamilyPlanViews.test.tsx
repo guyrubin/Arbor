@@ -7,6 +7,7 @@
  * a clash names the other date; no percent, no "n of m <verb>", no progress
  * bar; Hebrew is Hebrew. The default `#/family-plan` stays the v10.1 week.
  */
+import { phoneAlertsCopy } from "../phone/phoneAlertsCopy";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -147,7 +148,8 @@ describe("H06 / H08 — Next two weeks", () => {
     expect(count(html, 'data-testid="family-week-row"')).toBe(5);
     // Filter chips: Everyone + one per adult, 44 px targets via .fw-chips.
     expect(html).toMatch(/aria-pressed="true"[^>]*>Everyone</);
-    expect(t).toContain(c.inAppOnly);
+    // H29: the honest phone-alert line replaces "No phone alert is sent".
+    expect(t).toContain(phoneAlertsCopy.en.line.unavailable);
   });
 
   it("empty: no zero figures; the primary falls back to Add a school message", () => {

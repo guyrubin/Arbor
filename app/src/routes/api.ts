@@ -42,6 +42,10 @@ import { renderActiveProgramLine } from "../ai/programContext.js";
 import { renderTodayPracticeLine } from "../ai/journalContext.js";
 import { assembleSpokenContext, liveContextWithoutNames, spokenChildId } from "../server/spokenContext.js";
 import { createDigestJobSource, createOidcJobVerifier, runWeeklyDigestJob, type DigestJobSource, type JobCallerVerifier } from "../server/digestJob.js";
+import { cleanPrefs, createPushTokenStore, isPushPlatform, isPushToken, phoneAlertsExport } from "../server/pushTokens.js";
+import { createPhoneAlertSenderFromEnv } from "../server/phoneAlertSender.js";
+import { createPlanDateSource, familyAdultsFromShares, runPhoneAlertsJob, type PlanDateSource } from "../server/phoneAlertsJob.js";
+import { TEST_ALERT_TEXT } from "../lib/phoneAlerts.js";
 import { assembleCompanionContext, createCompanionLedgerSource, lastRatedAction, practiceMaterial, practiceSayLine, programEcho, programPromptLine, renderWhyLine, renderApprovedFactLines, todayPracticeLine, type CompanionLedgerSource, type CompanionPurpose } from "../server/companionContext.js";
 import { firstSentence, gradesTheChild, oneSayableSentence, sanitizeJournalRequest, sayRelatesTo, stepFitsPractice, whyReasonFor } from "../ai/journalContext.js";
 import { buildDevelopmentalFrameworkPrompt, type FrameworkDefinition } from "../services/framework.js";
@@ -163,8 +167,14 @@ type ApiDeps = {
   adminMetrics: AdminMetricsStore;
   waitlistStore: WaitlistStore;
   waitlistNotifier?: WaitlistNotifier | null;
-  /** C2: push token store (FCM). Off-by-default client-side via VITE_FIREBASE_VAPID_KEY. */
+  /** H29: the account's phone-alert record (devices, quiet hours, sent log). */
   pushTokenStore?: import("../server/pushTokens.js").PushTokenStore;
+  /** H29: the env-gated FCM sender (no-op when unconfigured). Injectable for tests. */
+  phoneAlertSender?: import("../server/phoneAlertSender.js").PhoneAlertSender;
+  /** H29: the job's read of the family plan (collection group in prod). Injectable. */
+  planDateSource?: import("../server/phoneAlertsJob.js").PlanDateSource;
+  /** H29: Cloud Scheduler's OIDC check for /jobs/phone-alerts. Injectable. */
+  phoneAlertsJobVerifier?: JobCallerVerifier;
   /** CARE-2: read seam for the recipient shared view (injectable for tests);
    *  defaults to the Firestore/local source derived from config. */
   sharedChildSource?: SharedChildRecordSource;
@@ -483,7 +493,7 @@ const escalationFallbackLogged = (parsed: unknown, language: "en" | "he", req: P
   return value;
 };
 
-export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger }: ApiDeps) => {
+export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore: pushTokenStoreIn, phoneAlertSender: phoneAlertSenderIn, planDateSource: planDateSourceIn, phoneAlertsJobVerifier, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger }: ApiDeps) => {
   const router = express.Router();
   // B-AIOPS-04: activate the eval-only dark prompt candidates (none in production:
   // config/env refuses ARBOR_PROMPT_CANDIDATES when ARBOR_ENV=prod).
@@ -511,6 +521,15 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   // never calls the job never touches Firestore for it.
   let jobSource: DigestJobSource | null = digestJobSource ?? null;
   const verifyJobCaller = jobCallerVerifier ?? createOidcJobVerifier(process.env, `${config.appUrl}/api/jobs/weekly-digest`);
+  // H29: phone alerts. The store always exists (account deletion and export
+  // reach it); the sender is a no-op unless configured (server/phoneAlertSender).
+  const pushTokenStore = pushTokenStoreIn ?? createPushTokenStore(config);
+  const phoneAlertSender = phoneAlertSenderIn ?? createPhoneAlertSenderFromEnv(config);
+  let planDates: PlanDateSource | null = planDateSourceIn ?? null;
+  const verifyPhoneAlertsJob = phoneAlertsJobVerifier ?? createOidcJobVerifier(
+    { ARBOR_JOB_SA: process.env.ARBOR_JOB_SA, ARBOR_JOB_AUDIENCE: process.env.ARBOR_PHONE_ALERTS_JOB_AUDIENCE },
+    `${config.appUrl}/api/jobs/phone-alerts`,
+  );
   const developmentalFramework = buildDevelopmentalFrameworkPrompt(framework);
   const coachResponseSchema = createCoachResponseGeminiSchema(framework);
   // B-AI-14 (coach_chat 1.5.0): seeded hard-moment turns only.
@@ -5035,7 +5054,9 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         product: "Arbor",
         exportedAt: new Date().toISOString(),
         childId,
-        serverData: { memoryEvents, shares, consents, consultRequests },
+        // H29: the account's phone-alert record (devices masked), carried
+        // with every child's export like the family's charter.
+        serverData: { memoryEvents, shares, consents, consultRequests, phoneAlerts: phoneAlertsExport(await pushTokenStore.get(uid).catch(() => null)) },
       });
     } catch (error: any) {
       logger.error("Arbor Privacy Export Error", error, { requestId: requestIdOf(req) });
@@ -5234,55 +5255,116 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
     }
   });
 
-  // C2 — Background push (FCM) opt-in / opt-out + smoke-test send.
-  // OFF BY DEFAULT: routes only mounted when pushTokenStore is present; no VAPID
-  // key in the Vite build = pushCapable() false client-side = these are never called.
-  // AADC: no guilt/streak/child-data push. Parent channel only; explicit opt-in.
-  if (pushTokenStore) {
-    router.post("/push/register", async (req, res) => {
-      const { uid } = actorOf(req);
-      const { token } = req.body ?? {};
-      if (typeof token !== "string" || token.length < 10) {
-        res.status(400).json({ error: "A valid FCM registration token is required" });
+  // H29 — Phone alerts: family-plan asks and reminders as push. The switch is
+  // Settings › On your phone (lib/phoneSettings alerts); these routes keep the
+  // account's record in step with it. Parent channel only, explicit opt-in,
+  // never a child's name (lib/phoneAlerts builds every word).
+  router.get("/push/status", async (req, res) => {
+    const { uid } = actorOf(req);
+    try {
+      const rec = await pushTokenStore.get(uid);
+      res.json({ sender: phoneAlertSender.kind, enabled: phoneAlertSender.enabled, devices: rec?.devices.length ?? 0, quietFrom: rec?.quietFrom ?? null, quietTo: rec?.quietTo ?? null });
+    } catch (err) {
+      logger.error("Push status error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to read phone alerts" });
+    }
+  });
+
+  router.post("/push/register", async (req, res) => {
+    const { uid } = actorOf(req);
+    const { token, platform, prefs } = req.body ?? {};
+    if (!isPushToken(token)) {
+      res.status(400).json({ error: "A valid FCM registration token is required" });
+      return;
+    }
+    try {
+      const rec = await pushTokenStore.register(uid, token, isPushPlatform(platform) ? platform : "web", cleanPrefs(prefs));
+      res.json({ ok: true, enabled: phoneAlertSender.enabled, devices: rec.devices.length });
+    } catch (err) {
+      logger.error("Push register error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to register push token" });
+    }
+  });
+
+  // Off on this phone (with its token), or on every phone (no token).
+  router.delete("/push/register", async (req, res) => {
+    const { uid } = actorOf(req);
+    const token = req.body?.token;
+    try {
+      if (isPushToken(token)) await pushTokenStore.removeDevice(uid, token);
+      else await pushTokenStore.remove(uid);
+      res.json({ ok: true });
+    } catch (err) {
+      logger.error("Push unregister error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to unregister push token" });
+    }
+  });
+
+  // Quiet hours, time zone and language follow Settings on the phone.
+  router.put("/push/prefs", async (req, res) => {
+    const { uid } = actorOf(req);
+    try {
+      const rec = await pushTokenStore.get(uid);
+      if (!rec) {
+        res.status(404).json({ error: "No phone registered for alerts" });
         return;
       }
-      try {
-        await pushTokenStore.upsert(uid, token);
-        res.json({ ok: true });
-      } catch (err) {
-        logger.error("Push register error", err as Error, { requestId: requestIdOf(req) });
-        res.status(500).json({ error: "Failed to register push token" });
-      }
-    });
+      await pushTokenStore.setPrefs(uid, cleanPrefs(req.body?.prefs ?? req.body, rec));
+      res.json({ ok: true });
+    } catch (err) {
+      logger.error("Push prefs error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to save alert hours" });
+    }
+  });
 
-    router.delete("/push/register", async (req, res) => {
-      const { uid } = actorOf(req);
-      try {
-        await pushTokenStore.remove(uid);
-        res.json({ ok: true });
-      } catch (err) {
-        logger.error("Push unregister error", err as Error, { requestId: requestIdOf(req) });
-        res.status(500).json({ error: "Failed to unregister push token" });
+  // One generic alert to the caller's own phones: proves the path end to end.
+  router.post("/push/test-send", async (req, res) => {
+    const { uid } = actorOf(req);
+    try {
+      const rec = await pushTokenStore.get(uid);
+      if (!rec || rec.devices.length === 0) {
+        res.status(404).json({ error: "No push token for this user — enable push notifications first" });
+        return;
       }
-    });
+      if (!phoneAlertSender.enabled) {
+        res.status(503).json({ error: "Phone alerts are not configured on this server", sender: "none" });
+        return;
+      }
+      const result = await phoneAlertSender.send(rec.devices, { ...TEST_ALERT_TEXT[rec.locale], tag: "arbor-test", locale: rec.locale });
+      if (result.deadTokens.length) await pushTokenStore.dropTokens(uid, result.deadTokens);
+      res.json({ ok: result.delivered > 0, delivered: result.delivered, failed: result.failed });
+    } catch (err) {
+      logger.error("Push test-send error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Push test-send failed" });
+    }
+  });
 
-    // Self-only FCM path proof (before Cloud Scheduler is provisioned).
-    router.post("/push/test-send", async (req, res) => {
-      const { uid } = actorOf(req);
-      try {
-        const { sendNudgePush } = await import("../server/pushTokens.js");
-        const result = await sendNudgePush(uid, pushTokenStore);
-        if (result === "no-token") {
-          res.status(404).json({ error: "No push token for this user — enable push notifications first" });
-          return;
-        }
-        res.json({ ok: true, result });
-      } catch (err) {
-        logger.error("Push test-send error", err as Error, { requestId: requestIdOf(req) });
-        res.status(500).json({ error: "Push test-send failed" });
-      }
-    });
-  }
+  // H29: the phone-alerts job — Cloud Scheduler every 15 minutes
+  // (infra/scheduler-phone-alerts.yaml) with an OIDC token for ARBOR_JOB_SA;
+  // anything else is 401. `?dryRun=1` decides without sending or writing.
+  router.post("/jobs/phone-alerts", async (req, res) => {
+    if (!(await verifyPhoneAlertsJob(req.headers.authorization))) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    try {
+      planDates = planDates ?? createPlanDateSource(config);
+      const report = await runPhoneAlertsJob({
+        store: pushTokenStore,
+        source: planDates,
+        sender: phoneAlertSender,
+        now: Date.now(),
+        // Only the owner and the child's live co-parents are ever reached.
+        familyAdults: familyAdultsFromShares(shareStore),
+        dryRun: req.query.dryRun === "1" || req.query.dryRun === "true",
+      });
+      logger.info("Phone alerts job ran", { requestId: requestIdOf(req), ...report });
+      res.json(report);
+    } catch (error: any) {
+      logger.error("Phone alerts job failed", undefined, { requestId: requestIdOf(req), errorMessage: error?.message });
+      res.status(500).json({ error: "Phone alerts job failed" });
+    }
+  });
 
   return router;
 };

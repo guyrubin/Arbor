@@ -51,7 +51,7 @@ const PUBLIC_API_PATHS = new Set(["/waitlist"]);
  * token's audience and service account (server/digestJob.createOidcJobVerifier)
  * and answers 401 on anything else, so the path is never open.
  */
-export const JOB_API_PATHS = new Set(["/jobs/weekly-digest"]);
+export const JOB_API_PATHS = new Set(["/jobs/weekly-digest", "/jobs/phone-alerts"]);
 
 export const createAuthMiddleware = (config: ArborConfig): RequestHandler => {
   // B-RESID-05: production never answers a private route anonymously, even if
