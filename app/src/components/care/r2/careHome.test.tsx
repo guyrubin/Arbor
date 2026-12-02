@@ -37,6 +37,7 @@ vi.mock("../../../hooks/useChildCollection", () => ({
 
 import CareRoute, { CareHome } from "./CareHome";
 import { careR2Copy } from "./careR2Copy";
+import { ClipConsent, grantClipConsent } from "./speech/ClipCoach";
 
 const at = (days: number) => { const d = new Date(); d.setHours(10, 0, 0, 0); d.setDate(d.getDate() + days); return d.toISOString(); };
 const dayKeyOf = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -88,11 +89,26 @@ describe("H21 Care: the circle and one visit screen", () => {
     const html = renderToStaticMarkup(<CareHome />);
     for (const card of cards(html)) expect((card.split(/class="c2-card|class="c2-pv/)[0].match(/c2-btn fill/g) ?? []).length).toBeLessThanOrEqual(1);
   });
+  it("the primary-move stamp sits on one control (Show in the room), never on the page", () => {
+    const html = renderToStaticMarkup(<CareHome />);
+    const stamps = html.match(/data-primary-move="show-visit-screen"/g) ?? [];
+    expect(stamps).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*data-testid="care-show-room"[^>]*data-primary-move="show-visit-screen"/);
+    expect(html).not.toMatch(/data-testid="care-home"[^>]*data-primary-move/);
+  });
   it("the phone draws the circle as one row of chips", () => {
     h.composition = "phone";
     const html = renderToStaticMarkup(<CareHome />);
     expect(html).toContain("c2-chips");
     expect(html.match(/<h1/g)).toHaveLength(1);
+  });
+  it.each(["en", "he"] as const)("%s: on the phone, Needs someone now comes right after the header, before the circle; the call link is the 44px .call target", (lang) => {
+    h.composition = "phone"; h.locale = lang;
+    const html = renderToStaticMarkup(<CareHome />);
+    const at = (id: string) => html.indexOf(`data-testid="${id}"`);
+    expect(at("care-safety-now")).toBeGreaterThan(html.indexOf("<h1"));
+    expect(at("care-safety-now")).toBeLessThan(at("care-circle"));
+    expect(html).toMatch(/class="c2-link call"[^>]*data-testid="care-safety-call"/);
   });
   it("every current address still opens its home: the query addresses keep the builder", () => {
     expect(renderToStaticMarkup(<CareRoute />)).toContain('data-testid="care-home"');
@@ -118,6 +134,23 @@ describe("H18 speech between visits on the speech therapist's screen", () => {
     expect(html).toContain(c.home.d4);
     expect(html).toContain('data-testid="care-clip-coach"');
     expect(html).toContain(c.clip.privacy);
+  });
+  // H18 fix: voice_processing also opens Speech Coach's cloud recognizer, so the
+  // clip coach never grants it in one tap — disclosure, tick, then the button.
+  it.each(["en", "he"] as const)("%s: the clip consent shows uses/stores/controls and the button cannot grant without the tick", async (lang) => {
+    h.locale = lang;
+    const c = careR2Copy(lang).clip;
+    const unticked = renderToStaticMarkup(<ClipConsent name="Dylan" checked={false} busy={false} onCheck={() => {}} onAllow={() => {}} />);
+    for (const line of [...c.consentUses, c.consentStores, c.consentControls]) expect(unticked).toContain(line.replace(/'/g, "&#x27;"));
+    expect(unticked).toContain(translate(lang, "prac.speech.voiceConsent.checkbox", { name: "Dylan" }).replace(/'/g, "&#x27;"));
+    expect(unticked).toMatch(/<button[^>]*disabled=""[^>]*data-testid="care-clip-allow"/);
+    const ticked = renderToStaticMarkup(<ClipConsent name="Dylan" checked busy={false} onCheck={() => {}} onAllow={() => {}} />);
+    expect(ticked).not.toMatch(/<button[^>]*disabled=""[^>]*data-testid="care-clip-allow"/);
+    const grant = vi.fn(async () => {});
+    expect(await grantClipConsent(false, grant)).toBe(false);
+    expect(grant).not.toHaveBeenCalled();
+    expect(await grantClipConsent(true, grant)).toBe(true);
+    expect(grant).toHaveBeenCalledTimes(1);
   });
 });
 

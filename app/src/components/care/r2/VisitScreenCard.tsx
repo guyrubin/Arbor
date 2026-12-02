@@ -32,7 +32,7 @@ export function stateLine(row: LedgerEntry | null, c: CareR2Copy, lang: string):
   return { text: c.state.sent(fmtDayTimeV10(row.at, lang as "en")), cls: "sent" };
 }
 
-export default function VisitScreenCard({ childId, childName, who, roleLabel, dateLabel, kind, lines, switches, onSwitch, ledger, sinceIso, fromLabel, toLabel, sinceLabel, hasClips }: {
+export default function VisitScreenCard({ childId, childName, who, roleLabel, dateLabel, kind, lines, switches, onSwitch, ledger, sinceIso, fromLabel, toLabel, sinceLabel, hasClips, primaryMoveStamp }: {
   childId: string;
   childName: string;
   /** The ledger's who: the role id. */
@@ -49,6 +49,8 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
   toLabel: string;
   sinceLabel: string;
   hasClips: boolean;
+  /** The leaf's primary-move stamp: on the card's one filled action (Show in the room; the PDF for a teacher). */
+  primaryMoveStamp?: Readonly<Record<string, string>>;
 }) {
   const { uiLang } = useLanguage();
   const c = careR2Copy(uiLang);
@@ -134,9 +136,9 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
                 <span key={v.id} className="r"><b>{v.n}</b>{v.t}</span>
               ))}
             </div>
-            {kind === "shown" && <button type="button" className="c2-btn fill wide" disabled={shown.length === 0} onClick={openRoom} data-testid="care-show-room">{c.act.show}</button>}
+            {kind === "shown" && <button type="button" className="c2-btn fill wide" disabled={shown.length === 0} onClick={openRoom} data-testid="care-show-room" {...(room ? {} : primaryMoveStamp)}>{c.act.show}</button>}
             <div className="c2-row">
-              <button type="button" className={`c2-btn ${row?.kind === "pdf" ? "ok" : kind === "sent" ? "fill" : "line"}`} disabled={shown.length === 0} onClick={() => void makePdf()} data-testid="care-make-pdf">{row?.kind === "pdf" ? c.act.pdfMade : c.act.pdf}</button>
+              <button type="button" className={`c2-btn ${row?.kind === "pdf" ? "ok" : kind === "sent" ? "fill" : "line"}`} disabled={shown.length === 0} onClick={() => void makePdf()} data-testid="care-make-pdf" {...(kind === "sent" ? primaryMoveStamp : {})}>{row?.kind === "pdf" ? c.act.pdfMade : c.act.pdf}</button>
               <button type="button" className={`c2-btn ${row?.kind === "sent" ? "sent" : "line"}`} disabled={shown.length === 0} onClick={() => void send()} data-testid="care-send">{c.act.send}</button>
             </div>
             {pdfError && <p role="alert" className="c2-small">{c.act.pdfFailed}</p>}
@@ -144,14 +146,14 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
           </div>
         </div>
       </section>
-      {room && <Room childName={childName} title={whoLine} rows={shown} onClose={closeRoom} />}
+      {room && <Room childName={childName} title={whoLine} rows={shown} onClose={closeRoom} primaryMoveStamp={primaryMoveStamp} />}
     </>
   );
 }
 
 /** The room: temporary full screen on the shared dialog layer. Close, Escape,
  *  a lock (the page hides) or leaving the app closes it. */
-export function Room({ title, rows, onClose }: { childName: string; title: string; rows: readonly LineView[]; onClose: () => void }) {
+export function Room({ title, rows, onClose, primaryMoveStamp }: { childName: string; title: string; rows: readonly LineView[]; onClose: () => void; primaryMoveStamp?: Readonly<Record<string, string>> }) {
   const { uiLang } = useLanguage();
   const c = careR2Copy(uiLang);
   const closed = useRef(false);
@@ -179,7 +181,8 @@ export function Room({ title, rows, onClose }: { childName: string; title: strin
           {rows.map((r) => <li key={r.id}><b>{r.n}</b><span>{r.t}<br /><small style={{ fontSize: 14, color: "var(--arbor-paper-deep)" }}>{r.s}</small></span></li>)}
         </ul>
         <p>{c.room.foot}</p>
-        <button type="button" onClick={requestClose} data-testid="care-room-close">{c.room.close}</button>
+        {/* While the room is open the move lives on its one control (the button behind the layer is covered). */}
+        <button type="button" onClick={requestClose} data-testid="care-room-close" {...primaryMoveStamp}>{c.room.close}</button>
       </section>
     </div>,
     document.body,

@@ -137,19 +137,28 @@ export function splitLines(text: string): string[] {
     .slice(0, RECS_MAX);
 }
 
+/** Where this person's steps can land. H34 fix: a role with no home profession
+ *  (a teacher, an "other" contact) has no daily cards, so its recommendations
+ *  go to the record; a person with no visit role has no plan to place a date in. */
+export interface StepPlaces {
+  practice: boolean;
+  plan: boolean;
+}
+const ALL_PLACES: StepPlaces = { practice: true, plan: true };
+
 /** Arbor's draft steps (pencil): each recommendation to practice or record, and the next visit to the plan. */
-export function draftSteps(recs: readonly string[], nextVisit: string | undefined, nextLabel: string, idOf: (i: number) => string): OutcomeStep[] {
-  const steps: OutcomeStep[] = recs.map((r, i) => ({ id: idOf(i), place: NOTICE.test(r) ? "record" : "practice", text: r, state: "open" }));
-  if (nextVisit) steps.push({ id: idOf(steps.length), place: "plan", text: nextLabel, state: "open" });
+export function draftSteps(recs: readonly string[], nextVisit: string | undefined, nextLabel: string, idOf: (i: number) => string, places: StepPlaces = ALL_PLACES): OutcomeStep[] {
+  const steps: OutcomeStep[] = recs.map((r, i) => ({ id: idOf(i), place: places.practice && !NOTICE.test(r) ? "practice" : "record", text: r, state: "open" }));
+  if (nextVisit && places.plan) steps.push({ id: idOf(steps.length), place: "plan", text: nextLabel, state: "open" });
   return steps;
 }
 
-export function makeOutcome(input: { summary: string; recs: string; nextVisit?: string; nextLabel: string }, idOf: (i: number) => string, nowIso: string): VisitOutcome | null {
+export function makeOutcome(input: { summary: string; recs: string; nextVisit?: string; nextLabel: string }, idOf: (i: number) => string, nowIso: string, places: StepPlaces = ALL_PLACES): VisitOutcome | null {
   const summary = clean(input.summary, SUMMARY_MAX);
   const recs = splitLines(input.recs);
   if (!summary && !recs.length) return null;
   const next = input.nextVisit && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.nextVisit) ? input.nextVisit : undefined;
-  return { summary, recs, steps: draftSteps(recs, next, input.nextLabel, idOf), ...(next ? { nextVisit: next } : {}), at: nowIso };
+  return { summary, recs, steps: draftSteps(recs, next, input.nextLabel, idOf, places), ...(next ? { nextVisit: next } : {}), at: nowIso };
 }
 
 export function setStep(outcome: VisitOutcome, stepId: string, patch: Partial<Pick<OutcomeStep, "state" | "placedId" | "retired" | "planned" | "at">>): VisitOutcome {

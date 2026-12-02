@@ -37,7 +37,7 @@ const h = vi.hoisted(() => ({
   setActiveTab: vi.fn(),
 }));
 vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "synthetic-child", name: "Noa" }, setActiveTab: h.setActiveTab }) }));
-vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: "en" }) }));
+vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: "en", t: (k: string) => k }) }));
 vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: () => ({ items: h.items, loaded: true, upsert: h.upsert, remove: h.remove }) }));
 vi.mock("../../../../lib/api", async (original) => {
   const real = await original<typeof import("../../../../lib/api")>();
@@ -69,7 +69,7 @@ function text(node: React.ReactNode): string {
 const byId = (tree: React.ReactNode, id: string) => elements(tree).find((e) => e.props["data-testid"] === id);
 
 // Slots in the component's hook order.
-const S = { consent: 0, phase: 1, draft: 2, secs: 3, audioUrl: 4, error: 5, notice: 6, crisis: 7, undo: 8, blob: 9 };
+const S = { consent: 0, consentTick: 1, consentBusy: 2, phase: 3, draft: 4, secs: 5, audioUrl: 6, error: 7, notice: 8, crisis: 9, undo: 10, blob: 11 };
 function render() { hooks.cursor = 0; hooks.effects = []; return ClipCoach(); }
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); };
 

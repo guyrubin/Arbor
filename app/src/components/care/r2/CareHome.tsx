@@ -15,7 +15,7 @@ import { fmtDayTimeV10, fmtDayV10 } from "../../../lib/formatDate";
 import { ageYearsFromProfile } from "../../../lib/childAge";
 import { careSafetyLines } from "../../../safety/safetyLines";
 import { CIRCLE_EVENT, circlePeople, editContact, makeContact, readCircle, removeContact, writeCircle, type CircleContact } from "../../../lib/care/circle";
-import { betweenStrip, homeProfessionForRole, practiceDays, visitScreenLines } from "../../../lib/care/visitScreen";
+import { betweenStrip, homeProfessionForRole, practiceDays, stepPlacesForRole, visitScreenLines } from "../../../lib/care/visitScreen";
 import { listLedger, SHARE_LEDGER_EVENT, type LedgerEntry } from "../../../lib/care/shareLedger";
 import { latestOutcome, questionsFor, type OutcomeFollowUp, type OutcomeStep, type VisitOutcome, type VisitQuestion } from "../../../lib/care/visitOutcome";
 import { planDateForVisit, visitDateId } from "../../../lib/care/visitPlanSync";
@@ -279,7 +279,7 @@ export function CareHome() {
       {emergency && <p className="c2-body" style={{ fontSize: 15 }}>{c.safety.body(`${emergency.number} (${t(`elev.safety.helpline.${emergency.id}`)})`)}</p>}
       <div className="c2-row">
         <button type="button" className="c2-btn safe" onClick={() => setActiveTab("safety")} data-testid="care-safety-open">{c.safety.open}</button>
-        {emergency && <a className="c2-link" style={{ color: "var(--arbor-peach-ink)" }} href={`tel:${emergency.tel}`} data-testid="care-safety-call"><Icon name="call" size={16} />&nbsp;{emergency.number}</a>}
+        {emergency && <a className="c2-link call" style={{ color: "var(--arbor-peach-ink)" }} href={`tel:${emergency.tel}`} data-testid="care-safety-call"><Icon name="call" size={16} />&nbsp;{emergency.number}</a>}
       </div>
     </section>
   );
@@ -326,10 +326,15 @@ export function CareHome() {
       </div>
     </section>
   );
+  /* The one primary-move stamp of this leaf (surfaceContract "consult"). It sits
+     on a single control, never the page: Show in the room (or the teacher's
+     PDF) on the visit screen, and the Before tab back to it while After is open. */
+  const moveStamp = { "data-primary-move": "show-visit-screen" } as const;
+
   const phaseRow = person && (
     <div className="c2-phase">
       <div className="c2-seg" role="group" aria-label={c.phase.label}>
-        <button type="button" aria-pressed={phase === "before"} onClick={() => setPhase("before")} data-testid="care-phase-before">{c.phase.before}</button>
+        <button type="button" aria-pressed={phase === "before"} onClick={() => setPhase("before")} data-testid="care-phase-before" {...(phase === "after" ? moveStamp : {})}>{c.phase.before}</button>
         <button type="button" aria-pressed={phase === "after"} onClick={() => setPhase("after")} data-testid="care-phase-after">{c.phase.after}</button>
       </div>
       <span className="c2-small">{phase === "before" ? c.phase.noteBefore : person.last ? c.phase.noteAfter : c.phase.noteAfterNone}</span>
@@ -370,7 +375,7 @@ export function CareHome() {
       <VisitScreenCard childId={childId} childName={name} who={role} roleLabel={roleLabel} dateLabel={nextLabel}
         kind={role === "teacher" ? "sent" : "shown"} lines={lines} switches={roleSwitches}
         onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
-        ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} />
+        ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} primaryMoveStamp={moveStamp} />
       {fromSide}
       {prof && (homeOpen ? (
         <section className="c2-card">
@@ -389,7 +394,7 @@ export function CareHome() {
   const after = person && role && (
     <>
       <OutcomeCard roleLabel={roleLabel} last={person.last} followUp={lastFollow} questions={roleQuestions} nextVisit={person.next}
-        onSaveFollowUp={saveFollowUp} onSaveQuestions={writeQuestions} placer={placer} />
+        onSaveFollowUp={saveFollowUp} onSaveQuestions={writeQuestions} placer={placer} places={stepPlacesForRole(role)} />
       {role === "slp" && active && <CardUpdate enrolment={active} fromLabel={fmtDayV10(new Date(nowMs + DAY).toISOString(), lang, new Date(nowMs))} onKeep={keepCardChanges} />}
     </>
   );
@@ -441,18 +446,20 @@ export function CareHome() {
   );
 
   return (
-    <DsRoot composition={composition} className="c2" data-testid="care-home" data-module="care-home" data-primary-move="show-visit-screen" dir={lang === "he" ? "rtl" : "ltr"}>
+    <DsRoot composition={composition} className="c2" data-testid="care-home" data-module="care-home" dir={lang === "he" ? "rtl" : "ltr"}>
       <ReceiptNoteLine note={receipt.note} testId="care-receipt" />
       {phone ? (
         <>
           {header}
+          {/* Needs someone now comes first, as on the desktop's right column: a
+              parent who lands here in a worry never scrolls for the number. */}
+          {safety}
           {circle}
           {main}
           {since}
           {ledgerCard}
           {calendar}
           {worried}
-          {safety}
         </>
       ) : (
         <div className="c2-grid">

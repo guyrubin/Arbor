@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Appointment } from "../careTrack";
 import { circlePeople, editContact, makeContact, parseCircle, readCircle, removeContact, writeCircle, type CircleContact } from "./circle";
-import { betweenStrip, shownLines, visitScreenLines } from "./visitScreen";
+import { betweenStrip, shownLines, stepPlacesForRole, visitScreenLines } from "./visitScreen";
 import { appendLedger, listLedger, parseLedger, shareStateOf } from "./shareLedger";
 import { answerQuestion, draftSteps, makeOutcome, makeQuestion, moveQuestion, questionsFor, setStep, splitLines, undoStep, type VisitQuestion } from "./visitOutcome";
 import { cardDiff, changesIn, diffIsEmpty } from "./cardDiff";
@@ -106,6 +106,15 @@ describe("H34 the visit outcome in the parent's words", () => {
     const steps = draftSteps(["Snack game, daily", "Notice two-word asks", "שימו לב לבקשות של שתי מילים"], "2026-12-09T10:00", "Next visit Wed 9 Dec", (i) => `s${i}`);
     expect(steps.map((s) => s.place)).toEqual(["practice", "record", "record", "plan"]);
     expect(steps.every((s) => s.state === "open")).toBe(true);
+  });
+  it("a teacher or 'other' contact has no daily cards: recommendations go to the record, never practice (H34 fix)", () => {
+    expect(stepPlacesForRole("teacher")).toEqual({ practice: false, plan: true });
+    expect(stepPlacesForRole(null)).toEqual({ practice: false, plan: false });
+    expect(stepPlacesForRole("slp")).toEqual({ practice: true, plan: true });
+    const o = makeOutcome({ summary: "", recs: "Practise two-word asks at snack", nextVisit: "2026-12-09T10:00", nextLabel: "Next visit" }, (i) => `s${i}`, "t", stepPlacesForRole("teacher"))!;
+    expect(o.steps.map((s) => s.place)).toEqual(["record", "plan"]);
+    const none = makeOutcome({ summary: "", recs: "Practise two-word asks at snack", nextVisit: "2026-12-09T10:00", nextLabel: "Next visit" }, (i) => `s${i}`, "t", stepPlacesForRole(null))!;
+    expect(none.steps.map((s) => s.place)).toEqual(["record"]);
   });
   it("nothing to keep → null; approve, not now and Undo", () => {
     expect(makeOutcome({ summary: " ", recs: "", nextLabel: "" }, (i) => `s${i}`, "t")).toBeNull();

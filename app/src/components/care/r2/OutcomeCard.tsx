@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 import { fmtDayV10, fmtTimeV10, fmtDayTimeV10 } from "../../../lib/formatDate";
 import type { Appointment } from "../../../lib/careTrack";
-import { answerQuestion, makeOutcome, setStep, undoStep, outcomeFollowUp, SUMMARY_MAX, type OutcomeFollowUp, type OutcomeStep, type VisitOutcome, type VisitQuestion } from "../../../lib/care/visitOutcome";
+import { answerQuestion, makeOutcome, setStep, undoStep, outcomeFollowUp, SUMMARY_MAX, type OutcomeFollowUp, type OutcomeStep, type StepPlaces, type VisitOutcome, type VisitQuestion } from "../../../lib/care/visitOutcome";
 import type { StepPlaced } from "../../../lib/care/stepPlacement";
 import { careR2Copy } from "./careR2Copy";
 
@@ -14,6 +14,8 @@ import { careR2Copy } from "./careR2Copy";
 
 /** Thrown by place() when the daily cards already hold HOME_EXERCISES_MAX. */
 export const CARDS_FULL = "cards_full";
+/** The step's place took nothing (no daily cards or no plan for this person). */
+const NOT_PLACED = "not_placed";
 
 export type StepPlacer = {
   place: (step: OutcomeStep, outcome: VisitOutcome) => Promise<StepPlaced | undefined>;
@@ -22,7 +24,7 @@ export type StepPlacer = {
 
 const toLocalInput = (iso: string | undefined) => (iso ? iso.slice(0, 16) : "");
 
-export default function OutcomeCard({ roleLabel, last, followUp, questions, nextVisit, onSaveFollowUp, onSaveQuestions, placer }: {
+export default function OutcomeCard({ roleLabel, last, followUp, questions, nextVisit, onSaveFollowUp, onSaveQuestions, placer, places }: {
   roleLabel: string;
   last: Appointment | null;
   followUp: OutcomeFollowUp | null;
@@ -31,6 +33,8 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
   onSaveFollowUp: (f: OutcomeFollowUp) => Promise<void>;
   onSaveQuestions: (q: VisitQuestion[]) => Promise<void>;
   placer: StepPlacer;
+  /** Where this person's steps can land (lib/care/visitScreen stepPlacesForRole). */
+  places?: StepPlaces;
 }) {
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -40,7 +44,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
   const [next, setNext] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<false | "failed" | "full">(false);
+  const [error, setError] = useState<false | "failed" | "full" | "notPlaced">(false);
 
   if (!last) {
     return (
@@ -62,7 +66,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
     e.preventDefault();
     setError(false);
     const nowIso = new Date().toISOString();
-    const made = makeOutcome({ summary, recs, nextVisit: next || undefined, nextLabel: next ? c.nextLabel(nextDateLabel(next)) : "" }, (i) => `st-${Date.now().toString(36)}-${i}`, nowIso);
+    const made = makeOutcome({ summary, recs, nextVisit: next || undefined, nextLabel: next ? c.nextLabel(nextDateLabel(next)) : "" }, (i) => `st-${Date.now().toString(36)}-${i}`, nowIso, places);
     if (!made) return;
     setBusy("draft");
     try {
@@ -84,6 +88,9 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
       let nextOutcome: VisitOutcome;
       if (what === "approve") {
         const placed = await placer.place(step, outcome);
+        // H34 fix: a practice or plan step that wrote nothing is not approved —
+        // the receipt ("Added to the daily cards", "Asked …") would be false.
+        if (!placed && (step.place === "practice" || step.place === "plan")) throw new Error(NOT_PLACED);
         nextOutcome = setStep(outcome, step.id, { state: "approved", at: new Date().toISOString(), ...(placed ?? {}) });
       } else if (what === "notnow") {
         nextOutcome = setStep(outcome, step.id, { state: "notnow", at: new Date().toISOString() });
@@ -93,7 +100,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
       }
       await onSaveFollowUp({ ...followUp, outcome: nextOutcome });
     } catch (e) {
-      setError(e instanceof Error && e.message === CARDS_FULL ? "full" : "failed");
+      setError(e instanceof Error && e.message === CARDS_FULL ? "full" : e instanceof Error && e.message === NOT_PLACED ? "notPlaced" : "failed");
     } finally {
       setBusy(null);
     }
@@ -182,7 +189,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
           <p className="c2-small">{c.foot}</p>
         </>
       )}
-      {error && <p role="alert" className="c2-small" data-testid="care-outcome-error">{error === "full" ? c.cardsFull : c.failed}</p>}
+      {error && <p role="alert" className="c2-small" data-testid="care-outcome-error">{error === "full" ? c.cardsFull : error === "notPlaced" ? c.notPlaced : c.failed}</p>}
     </section>
   );
 }
