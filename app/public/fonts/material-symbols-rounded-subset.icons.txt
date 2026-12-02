@@ -304,6 +304,7 @@ steps
 stethoscope
 stop
 stop_circle
+storage
 store
 straighten
 strategy

@@ -1,6 +1,7 @@
 /**
  * H31 — the build's offline precache lists (scripts/offline-precache.mjs).
  */
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { collectOfflinePrecache, OFFLINE_PLACE_MODULES, OFFLINE_SHELL_MODULES, shellPublicFiles } from "./offline-precache.mjs";
@@ -48,6 +49,13 @@ describe("collectOfflinePrecache", () => {
   it("lists the places an adult reads offline, and the kid studio and reader", () => {
     for (const m of ["NowView", "WeeklyTab", "FamilyPlanView", "Masterclasses", "CareHome", "StudioHome", "KidBookReaderView"]) {
       expect(OFFLINE_PLACE_MODULES.some((p: string) => p.includes(`/${m}.tsx`))).toBe(true);
+    }
+  });
+  it("every listed offline module exists in the source tree (a rename fails here, before the build)", () => {
+    // H31: a parallel stream that renames a place must update the list; the
+    // build would stop with the same message.
+    for (const m of [...OFFLINE_PLACE_MODULES, ...OFFLINE_SHELL_MODULES]) {
+      expect(existsSync(path.join(__dirname, "..", m)), `${m}: update OFFLINE_PLACE_MODULES in scripts/offline-precache.mjs`).toBe(true);
     }
   });
   it("keeps Latin and Hebrew text fonts and the icon font", () => {

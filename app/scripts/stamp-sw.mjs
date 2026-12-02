@@ -22,7 +22,13 @@ if (!src.includes("__BUILD_ID__")) {
 
 src = src.replaceAll("__BUILD_ID__", buildId);
 if (existsSync(LISTS)) {
-  const lists = JSON.parse(readFileSync(LISTS, "utf8"));
+  const raw = JSON.parse(readFileSync(LISTS, "utf8"));
+  // Only files this build actually wrote: a URL that would 404 is a wasted
+  // request on every install (the worker skips it, but never needs it).
+  const written = (u) => existsSync(`dist${u}`);
+  const lists = { shell: (raw.shell ?? []).filter(written), places: (raw.places ?? []).filter(written) };
+  const dropped = [...(raw.shell ?? []), ...(raw.places ?? [])].filter((u) => !written(u));
+  if (dropped.length) console.warn(`[stamp-sw] offline: not in dist, left out: ${dropped.join(", ")}`);
   src = inlineOfflineLists(src, lists);
   console.log(`[stamp-sw] offline: ${lists.shell.length} shell files, ${lists.places.length} place files`);
 } else {

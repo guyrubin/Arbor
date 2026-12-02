@@ -39,19 +39,66 @@ export function tellWorkerOfflinePlaces(on: boolean, worker?: WorkerLike | null)
   }
 }
 
+/** The phone asked to save data (Data Saver / Low Data Mode): keep nothing extra. */
+export function saveDataOn(nav: unknown = globalThis.navigator): boolean {
+  try {
+    return (nav as { connection?: { saveData?: boolean } } | undefined)?.connection?.saveData === true;
+  } catch {
+    return false;
+  }
+}
+
+type IdleScheduler = (run: () => void) => () => void;
+
+/** After the page has loaded and gone idle: warming the places (several MB)
+ *  must never compete with the first paint or the first route's chunks. */
+export const afterLoadAndIdle: IdleScheduler = (run) => {
+  if (typeof window === "undefined") return () => {};
+  let cancelled = false;
+  let idleId: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const idle = () => {
+    if (cancelled) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (typeof w.requestIdleCallback === "function") idleId = w.requestIdleCallback(() => { if (!cancelled) run(); }, { timeout: 10_000 });
+    else timer = setTimeout(() => { if (!cancelled) run(); }, 3_000);
+  };
+  const loaded = typeof document === "undefined" || document.readyState === "complete";
+  if (loaded) idle();
+  else window.addEventListener("load", idle, { once: true });
+  return () => {
+    cancelled = true;
+    window.removeEventListener("load", idle);
+    if (idleId !== undefined) (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
+    if (timer !== undefined) clearTimeout(timer);
+  };
+};
+
 /**
- * Keep the worker in step with the setting: now, whenever a worker takes
+ * Keep the worker in step with the setting: on load, whenever a worker takes
  * control (a first visit, a new release), and whenever the setting changes.
+ * "Off" is told at once; "on" (a download) waits until the page has loaded
+ * and is idle, and is not sent while the phone asks to save data.
  * Returns the cleanup.
  */
-export function syncOfflineKeeping(uid: string | null): () => void {
+export function syncOfflineKeeping(uid: string | null, schedule: IdleScheduler = afterLoadAndIdle): () => void {
   setOfflineKeepingAccount(uid);
-  const tell = () => { tellWorkerOfflinePlaces(offlineKeepingOn(uid)); };
+  let cancelPending: (() => void) | null = null;
+  const tell = () => {
+    cancelPending?.();
+    cancelPending = null;
+    if (!offlineKeepingOn(uid)) { tellWorkerOfflinePlaces(false); return; }
+    cancelPending = schedule(() => {
+      cancelPending = null;
+      if (offlineKeepingOn(uid) && !saveDataOn()) tellWorkerOfflinePlaces(true);
+    });
+  };
   tell();
   const sw = (globalThis.navigator as Navigator | undefined)?.serviceWorker;
   sw?.addEventListener?.("controllerchange", tell);
   const unsub = subscribePhoneSettings(tell);
   return () => {
+    cancelPending?.();
     sw?.removeEventListener?.("controllerchange", tell);
     unsub();
   };

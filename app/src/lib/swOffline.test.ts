@@ -172,3 +172,38 @@ describe("sw.js — Kids T15: narration plays offline", () => {
     expect(w.cacheNames()).not.toContain("arbor-kid-audio-v0");
   });
 });
+
+describe("sw.js — H31 update safety (critic pass)", () => {
+  it("never keeps the SPA page under an /assets/ name, and a 404 does not fail install", async () => {
+    const w = worker((url) => (url.endsWith("index-a1.css") ? new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } }) : url.endsWith(".woff2") ? new Response("", { status: 404 }) : ok()));
+    await w.run("install");
+    const kept = w.stored("arbor-shell-");
+    expect(kept).toContain(`${ORIGIN}/assets/index-a1.js`);
+    expect(kept).not.toContain(`${ORIGIN}/assets/index-a1.css`);
+    expect(kept).not.toContain(`${ORIGIN}/fonts/text/heebo-normal-hebrew.woff2`);
+  });
+
+  it("drops the previous release's shell cache on activate", async () => {
+    const w = worker(() => ok());
+    w.caches.set("arbor-shell-oldbuild", new Map());
+    await w.run("activate");
+    expect(w.cacheNames()).not.toContain("arbor-shell-oldbuild");
+  });
+
+  it("concurrent range requests share one whole-file download", async () => {
+    const bytes = new Uint8Array(50);
+    const w = worker(() => new Response(bytes, { status: 200, headers: { "content-type": "audio/mpeg" } }));
+    const MP3 = "/audio/books/b/s/en/p1.mp3";
+    const [a, b] = await Promise.all([w.get(MP3, { range: "bytes=0-1" }), w.get(MP3, { range: "bytes=2-" })]);
+    expect(a.status).toBe(206);
+    expect(b.headers.get("content-range")).toBe("bytes 2-49/50");
+    expect(w.fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("a multi-range header is answered with the whole file, not refused", async () => {
+    const w = worker(() => new Response(new Uint8Array(10), { status: 200, headers: { "content-type": "audio/mpeg" } }));
+    const res = await w.get("/audio/books/b/s/en/p1.mp3", { range: "bytes=0-1,4-5" });
+    expect(res.status).toBe(200);
+    expect((await res.arrayBuffer()).byteLength).toBe(10);
+  });
+});

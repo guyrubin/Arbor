@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { asOfLabel, pendingLabel } from "./freshness";
-import { offlineKeepingOn, setOfflineKeepingAccount, tellWorkerOfflinePlaces } from "./offlineKeeping";
+import { offlineKeepingOn, saveDataOn, setOfflineKeepingAccount, syncOfflineKeeping, tellWorkerOfflinePlaces } from "./offlineKeeping";
 import { getPhoneSetting, PHONE_SETTINGS_KEY } from "./phoneSettingsShim";
 import { __resetFreshnessForTests as __resetSyncStoreForTests, getFreshnessSnapshot as getSyncSnapshot, markSynced, subscribeFreshness as subscribeSyncStatus, trackPendingWrite } from "./freshnessStore";
 import { reloadIntoCurrentBuild } from "../staleBuild";
@@ -135,5 +135,45 @@ describe("chunk recovery with no signal", () => {
     expect(reload).not.toHaveBeenCalled();
     expect(store.size).toBe(0); // the one-reload window is still there for when the signal returns
     expect(reloadIntoCurrentBuild({ ...env, online: () => true })).toBe(true);
+  });
+});
+
+describe("H31 — the offline places download waits for an idle page and respects Data Saver", () => {
+  const nav = globalThis.navigator as unknown as Record<string, unknown>;
+  const setNavigator = (value: unknown) => Object.defineProperty(globalThis, "navigator", { value, configurable: true, writable: true });
+  let original: unknown;
+  const local = new Map<string, string>();
+  const localStorage = { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => { local.set(k, v); }, removeItem: (k: string) => { local.delete(k); } };
+  beforeEach(() => { original = globalThis.navigator; local.clear(); vi.stubGlobal("localStorage", localStorage); });
+  afterEach(() => { setNavigator(original); vi.unstubAllGlobals(); });
+
+  it("tells 'on' only once the scheduler runs, and not under Data Saver; 'off' at once", () => {
+    const post = vi.fn();
+    const listeners: Record<string, () => void> = {};
+    const sw = { controller: { postMessage: post }, addEventListener: (t: string, f: () => void) => { listeners[t] = f; }, removeEventListener: vi.fn() };
+    setNavigator({ ...(nav ?? {}), serviceWorker: sw, connection: { saveData: false } });
+    let pending: (() => void) | null = null;
+    const cancel = vi.fn();
+    const stop = syncOfflineKeeping("u1", (run) => { pending = run; return cancel; });
+    expect(post).not.toHaveBeenCalled(); // nothing competes with the first paint
+    pending!();
+    expect(post).toHaveBeenCalledWith({ type: "offline-places", on: true });
+    post.mockReset();
+    // Data Saver: the idle run sends nothing.
+    setNavigator({ ...(nav ?? {}), serviceWorker: sw, connection: { saveData: true } });
+    listeners.controllerchange();
+    pending!();
+    expect(post).not.toHaveBeenCalled();
+    // Off is told at once, cancelling a pending 'on'.
+    localStorage.setItem(PHONE_SETTINGS_KEY, JSON.stringify({ u1: { offline: { on: false } } }));
+    listeners.controllerchange();
+    expect(post).toHaveBeenCalledWith({ type: "offline-places", on: false });
+    stop();
+  });
+
+  it("reads Data Saver defensively", () => {
+    expect(saveDataOn({ connection: { saveData: true } })).toBe(true);
+    expect(saveDataOn({})).toBe(false);
+    expect(saveDataOn(undefined)).toBe(false);
   });
 });

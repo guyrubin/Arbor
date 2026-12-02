@@ -111,13 +111,25 @@ export function offlinePrecache({ root = process.cwd() } = {}) {
   return {
     name: "arbor-offline-precache",
     apply: "build",
-    generateBundle(_options, bundle) {
-      const lists = collectOfflinePrecache(bundle, { root, publicFiles: shellPublicFiles(path.join(root, "public")) });
-      if (lists.missing.length) {
-        // A place renamed or no longer lazy would silently drop out of offline.
-        this.error(`[offline-precache] no chunk for: ${lists.missing.join(", ")} (update OFFLINE_PLACE_MODULES)`);
-      }
-      this.emitFile({ type: "asset", fileName: "offline-precache.json", source: JSON.stringify({ shell: lists.shell, places: lists.places }) });
+    enforce: "post",
+    generateBundle: {
+      // After Vite's CSS plugin has removed pure-CSS chunks (their .js names
+      // are never written) and moved their CSS onto the importers.
+      order: "post",
+      handler(_options, bundle) {
+        const lists = collectOfflinePrecache(bundle, { root, publicFiles: shellPublicFiles(path.join(root, "public")) });
+        if (lists.missing.length) {
+          // A place renamed, moved or deleted would silently drop out of
+          // offline, so the build stops and says exactly what to change.
+          this.error(
+            `[offline-precache] H31: no build chunk contains ${lists.missing.join(", ")}. ` +
+              `A listed offline place was renamed, moved or deleted. Fix: edit OFFLINE_PLACE_MODULES / OFFLINE_SHELL_MODULES ` +
+              `in app/scripts/offline-precache.mjs to the module's new path (or remove the entry), then rebuild. ` +
+              `scripts/offlinePrecache.test.ts checks the same list against the source tree.`,
+          );
+        }
+        this.emitFile({ type: "asset", fileName: "offline-precache.json", source: JSON.stringify({ shell: lists.shell, places: lists.places }) });
+      },
     },
   };
 }

@@ -34,6 +34,9 @@ async function rangeOf(res, range) {
   const size = buf.byteLength;
   const type = res.headers.get("content-type") || "audio/mpeg";
   const m = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+  // A multi-range or malformed header: a server may ignore Range (RFC 9110
+  // 14.2), so answer the whole file rather than refuse playback.
+  if (!m || (m[1] === "" && m[2] === "")) return new Response(buf, { status: 200, headers: { "Content-Type": type, "Content-Length": String(size), "Accept-Ranges": "bytes" } });
   let start = NaN, end = NaN;
   if (m && m[1] !== "") { start = Number(m[1]); end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1); }
   else if (m && m[2] !== "") { start = Math.max(0, size - Number(m[2])); end = size - 1; }
@@ -44,15 +47,22 @@ async function rangeOf(res, range) {
     "Content-Type": type, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1), "Accept-Ranges": "bytes",
   } });
 }
-/** The whole file: cached, else fetched without a Range and kept. */
+/** The whole file: cached, else fetched once without a Range and kept. An
+ *  <audio> element fires several range requests at once: they share one
+ *  download instead of each fetching (and storing) the whole file. */
+const audioInFlight = new Map();
 async function wholeAudio(cache, url) {
   const cached = await cache.match(url, { ignoreVary: true });
   if (cached) return cached;
-  const res = await fetch(url, { credentials: "same-origin" });
-  if (res.status === 200) {
-    try { await cache.put(url, res.clone()); await trimAudio(cache); } catch { /* Quota: still play online. */ }
+  if (!audioInFlight.has(url)) {
+    audioInFlight.set(url, fetch(url, { credentials: "same-origin" }).then(async res => {
+      if (res.status === 200) {
+        try { await cache.put(url, res.clone()); await trimAudio(cache); } catch { /* Quota: still play online. */ }
+      }
+      return res;
+    }).finally(() => audioInFlight.delete(url)));
   }
-  return res;
+  return (await audioInFlight.get(url)).clone();
 }
 async function audioResponse(req) {
   const cache = await caches.open(AUDIO_CACHE);
@@ -60,10 +70,19 @@ async function audioResponse(req) {
   const range = req.headers.get("range");
   return range && res.status === 200 ? rangeOf(res, range) : res;
 }
-/** Warm a list into a cache one file at a time (never a burst). */
+/** Warm a list into a cache one file at a time (never a burst). A file that
+ *  is missing, or that Hosting answers with the SPA page (an /assets/ name a
+ *  newer release removed), is skipped, never kept: a failed file must not fail
+ *  the install, or the update would wait forever behind the old worker. */
 async function warm(cache, urls) {
   for (const url of urls) {
-    try { if (!await cache.match(url, { ignoreVary: true })) await cache.add(url); } catch { /* Offline, or gone in a newer release. */ }
+    try {
+      if (await cache.match(url, { ignoreVary: true })) continue;
+      const res = await fetch(url, { credentials: "same-origin" });
+      if (!res.ok || res.status !== 200) continue;
+      if (url.startsWith("/assets/") && /^text\/html\b/i.test(res.headers.get("content-type") || "")) continue;
+      await cache.put(url, res);
+    } catch { /* Offline, or gone in a newer release. */ }
   }
   return cache;
 }
@@ -97,7 +116,9 @@ function refreshArt(cache, req) {
 self.addEventListener("install", event => {
   // H31: the page, then the app shell file by file (one missing font must not
   // leave the whole app unkept).
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE)).then(() => caches.open(CACHE)).then(cache => warm(cache, SHELL)).catch(() => undefined));
+  // Every step is tolerant (warm skips a failed file), so install never fails
+  // and never blocks the update; the page is fetched first, on its own.
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE).catch(() => warm(cache, PRECACHE)).then(() => warm(cache, SHELL))).catch(() => undefined));
   // Deliberately no forced activation: let the browser preserve existing clients.
 });
 

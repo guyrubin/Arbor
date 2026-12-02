@@ -46,7 +46,7 @@ function OfflineStrip({ lang, lastSyncedAt, pending, online }: { lang: "en" | "h
       aria-live="polite"
       data-offline-strip={online ? "sending" : "offline"}
       className="mb-6 flex min-h-[44px] items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
-      style={{ background: "var(--arbor-ink)", color: "#fff" }}
+      style={{ background: "var(--arbor-ink)", color: "var(--arbor-paper)" }}
     >
       <Icon name={online ? "sync" : "cloud_off"} size={18} className="flex-none" />
       <span className="min-w-0 flex-1 text-[13px] leading-[1.35] [overflow-wrap:anywhere]">
