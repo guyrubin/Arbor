@@ -217,13 +217,19 @@ export function keepDecision(item: KeepInbound | null, ctx: { kidMode: boolean; 
 
 /* ── Install (main.tsx) ──────────────────────────────────────────────────── */
 
-const seen = new Set<string>();
+/** The launch URL and the retained appUrlOpen event report the same open; a repeat
+ *  within this window is that echo. The same words shared again later still count. */
+const ECHO_MS = 10_000;
+const seen = new Map<string, number>();
 
 /** Handle one inbound URL (native appUrlOpen / launch URL). Returns what it did. */
 export function handleInboundUrl(raw: string, deps: { now?: number; navigate?: (path: string) => void } = {}): "keep" | "link" | "ignored" {
-  if (!raw || seen.has(raw)) return "ignored";
-  seen.add(raw);
-  const item = parseKeepUrl(raw, deps.now ?? Date.now());
+  const now = deps.now ?? Date.now();
+  if (!raw) return "ignored";
+  const last = seen.get(raw);
+  if (last !== undefined && now - last < ECHO_MS) return "ignored";
+  seen.set(raw, now);
+  const item = parseKeepUrl(raw, now);
   if (item) { holdKeepInbound(item); return "keep"; }
   const target = appLinkTarget(raw);
   if (target) {

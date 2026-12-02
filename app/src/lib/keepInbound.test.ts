@@ -7,6 +7,7 @@ import {
   cleanKeepText,
   clearKeepInbound,
   getPhoneSetting,
+  handleInboundUrl,
   holdKeepInbound,
   joinShared,
   keepDecision,
@@ -119,5 +120,24 @@ describe("H30 keepDecision — adults only, the switch decides", () => {
     expect(keepDecision({ ...item, to: "plan" }, { kidMode: false, switchOn: true })).toBe("plan");
     expect(keepDecision({ ...item, to: "plan", admitted: true }, { kidMode: false, switchOn: true })).toBe("wait");
     expect(keepDecision(null, { kidMode: false, switchOn: true })).toBe("wait");
+  });
+});
+
+describe("handleInboundUrl — the native way in", () => {
+  afterEach(() => clearKeepInbound());
+  it("holds a keep link once (the launch URL echo is ignored), and again when shared later", () => {
+    const url = "arbor://keep?text=trip%20forms%20by%20Wednesday";
+    expect(handleInboundUrl(url, { now: NOW })).toBe("keep");
+    expect(handleInboundUrl(url, { now: NOW + 500 })).toBe("ignored");
+    expect(peekKeepInbound(NOW + 500)?.text).toBe("trip forms by Wednesday");
+    expect(handleInboundUrl(url, { now: NOW + 60_000 })).toBe("keep");
+  });
+  it("other product-domain links open the same address in the app", () => {
+    const went: string[] = [];
+    vi.stubGlobal("window", { location: { pathname: "/", search: "", hash: "#/overview" }, dispatchEvent: () => true });
+    expect(handleInboundUrl("https://arborparentingapp.com/#/family-plan?view=inbox", { now: NOW, navigate: (p) => went.push(p) })).toBe("link");
+    expect(went).toEqual(["/#/family-plan?view=inbox"]);
+    expect(handleInboundUrl("https://example.org/", { now: NOW })).toBe("ignored");
+    vi.unstubAllGlobals();
   });
 });

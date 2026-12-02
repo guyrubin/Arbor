@@ -2,8 +2,8 @@
 .ds.kp .kp-card { display: flex; flex-direction: column; gap: 12px; }
 .ds.kp .kp-head { display: flex; align-items: center; gap: 8px; }
 .ds.kp .kp-head b { font-size: 14px; }
-.ds.kp .kp-head .small { margin-inline-start: auto; font-size: 12px; }
-.ds.kp .kp-draft { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--tint-2); }
+.ds.kp .kp-head .small { margin-inline-start: auto; font-size: 12px; margin-block-start: -6px; }
+.ds.kp .kp-draft { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--well); }
 .ds.kp .kp-leaf { flex: none; }
 .ds.kp .kp-leaf path { fill: var(--card); stroke: var(--arbor-pencil); stroke-width: 1.6; stroke-dasharray: 3 2; }
 .ds.kp .kp-draft-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

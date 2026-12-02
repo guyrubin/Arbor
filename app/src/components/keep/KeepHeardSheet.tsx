@@ -60,8 +60,8 @@ export function KeepHeardSheet({ words, at, onClose, onToPlan }: { words: string
   const body = (
     <DsRoot composition={compact ? "phone" : "desk"} className="kp">
       <div className="kp-card" data-testid="keep-heard" data-stage={stage.at}>
+        {/* The sheet's title already names Arbor (board: "Arbor · in pencil until you keep it"). */}
         <div className="kp-head">
-          <b>{c.arbor}</b>
           <span className="small">{c.pencil}</span>
         </div>
         <div className="kp-draft">

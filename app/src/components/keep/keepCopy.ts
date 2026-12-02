@@ -6,7 +6,6 @@
 export interface KeepCopy {
   /** The sheet's title (the voice keep, CAP-Device 1). */
   title: string;
-  arbor: string;
   pencil: string;
   /** "Moving · today 10:12" */
   meta: (area: string, time: string) => string;
@@ -32,7 +31,6 @@ export interface KeepCopy {
 export const keepCopy: Record<"en" | "he", KeepCopy> = {
   en: {
     title: "Keep in Arbor",
-    arbor: "Arbor",
     pencil: "in pencil until you keep it",
     meta: (area, time) => `${area} · ${time}`,
     noArea: (time) => `A moment · ${time}`,
@@ -57,7 +55,6 @@ export const keepCopy: Record<"en" | "he", KeepCopy> = {
   },
   he: {
     title: "לשמור ב-Arbor",
-    arbor: "Arbor",
     pencil: "בעיפרון עד שתשמרו",
     meta: (area, time) => `${area} · ${time}`,
     noArea: (time) => `רגע · ${time}`,
