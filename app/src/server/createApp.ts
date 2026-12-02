@@ -34,6 +34,7 @@ import { requestObservability, logger } from "./logger.js";
 import { requestContextMiddleware, bindUidToContext } from "./requestContext.js";
 import { createDemoFamilyRouter } from "./demoFamilyRoute.js";
 import { healthzHandler } from "./healthz.js";
+import { createAppLinksRouter } from "./appLinks.js";
 // B-PROG-12: the program pilot admin read-out router.
 import { createProgramPilotRouter } from "./programPilotRoute.js";
 
@@ -166,6 +167,9 @@ export const createApp = (config: ArborConfig) => {
   // OPS-A1: unauthenticated liveness + version probe, mounted before the /api auth
   // chain so deploys can be verified from outside (CI smoke / uptime / curl).
   app.get(["/api/health", "/healthz"], healthzHandler);
+  // B-RESID-02 (H26): the universal-link / App Links association files (firebase.json
+  // rewrites /.well-known/* here); unauthenticated, before helmet and CORS.
+  app.use(createAppLinksRouter());
 
   app.use(helmet({
     contentSecurityPolicy: config.arborEnv === "local" ? false : { directives: cspDirectives() },

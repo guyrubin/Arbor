@@ -118,3 +118,50 @@ panel and the paywall footer.
   section taps (`@capacitor/haptics`), and an `@capacitor/app` `backButton` listener
   (Android back → previous tab via hash history, exit at root; iOS edge-swipe-back
   left unblocked) together make the chrome native-grade. All no-ops on web.
+
+## Keep to Arbor, voice keeps and app links (H26, H30, B-RESID-02)
+
+One route takes words from outside the app: `arbor://keep[/plan|/voice]?text=…`, or the same path on `https://arborparentingapp.com/keep…`. `src/lib/keepInbound.ts` parses it and holds the words in the tab; `components/keep/KeepInboundGate.tsx` opens them for a parent only (never in Kid Mode, and only when the way in is switched on in Settings › On your phone). A share becomes family-plan drafts (Family › Inbox, the review sheet reads it; nothing joins the plan until **Keep**). `/voice` opens the "Keep in Arbor" sheet (CAP-Device 1): the words as heard, in pencil, Keep or Another area. `/plan` goes to the family plan.
+
+| Way in | Where it is |
+|---|---|
+| Web / installed PWA share sheet | `public/manifest.webmanifest` `share_target` → `GET /keep?title&text&url` (Android Chrome shows "Arbor" in the share sheet once the PWA is installed) |
+| Android share sheet | `AndroidManifest.xml` `ACTION_SEND text/plain` filter; `MainActivity.java` rewrites it to `arbor://keep?text=…` (Capacitor reports only VIEW intents as `appUrlOpen`) |
+| Google Assistant | `res/xml/shortcuts.xml` App Action `actions.intent.CREATE_THING` → `arbor://keep/voice{?text}`. Needs the release uploaded to Play and the App Actions test tool to try before review |
+| Siri / Shortcuts | `ios/App/App/AppDelegate.swift`: `KeepInArborIntent`, `AddToFamilyPlanIntent`, `ArborAppShortcuts` (iOS 16+, AppIntents weak-linked so iOS 15 still launches). English phrases only; Hebrew phrases need an `AppShortcuts.xcstrings` added to the App target in Xcode |
+| Product-domain links | Android `autoVerify` filter on `/`, `/app`, `/keep*`; iOS `applinks:arborparentingapp.com` in `App.entitlements` (kept when the build sets `IOS_ASSOCIATED_DOMAINS=true`). The association files come from the API (`src/server/appLinks.ts`, rewritten in `firebase.json`) once `APPLE_TEAM_ID` and `ANDROID_APP_CERT_SHA256` are set on the service (`docs/architecture/environment-variables.md`) |
+
+Try it without a store build: `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Trip forms back by Wednesday" com.arborparenting.app`, `adb shell am start -a android.intent.action.VIEW -d "arbor://keep/voice?text=he%20jumped"`, or on iOS Simulator `xcrun simctl openurl booted "arbor://keep/voice?text=he%20jumped"`. On the web, open `/keep?text=…`.
+
+### iOS Share Extension (needs Xcode; not in the project yet)
+
+iOS lists an app in the share sheet only through a Share Extension, a second target that cannot be added safely without Xcode (it changes `project.pbxproj`, signing and the App Store record). The web and URL side is ready, so the extension only has to hand the text to the keep route:
+
+1. Xcode › File › New › Target › **Share Extension**, name `KeepToArbor`, bundle id `com.arborparenting.app.KeepToArbor`, deployment target iOS 15, embedded in App. Display name "Keep to Arbor" (Hebrew `InfoPlist.strings`: "לשמור ב-Arbor").
+2. `Info.plist` › `NSExtension` › `NSExtensionAttributes` › `NSExtensionActivationRule`: `NSExtensionActivationSupportsText = YES` (add `NSExtensionActivationSupportsWebURLWithMaxCount = 1` to accept a shared link). No images: photos of notes are text-only (D4) and go through the app.
+3. Replace the template's `ShareViewController` with a plain `UIViewController` (no compose sheet; nothing is written by the extension):
+   ```swift
+   import UIKit
+   import UniformTypeIdentifiers
+   final class ShareViewController: UIViewController {
+       override func viewDidAppear(_ animated: Bool) {
+           super.viewDidAppear(animated)
+           let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
+           let provider = items.flatMap { $0.attachments ?? [] }.first { $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) || $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }
+           let type = provider?.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) == true ? UTType.plainText.identifier : UTType.url.identifier
+           provider?.loadItem(forTypeIdentifier: type) { item, _ in
+               let text = (item as? String) ?? (item as? URL)?.absoluteString ?? ""
+               var c = URLComponents(); c.scheme = "arbor"; c.host = "keep"
+               c.queryItems = [URLQueryItem(name: "text", value: String(text.prefix(4000))), URLQueryItem(name: "via", value: "share")]
+               DispatchQueue.main.async { self.open(c.url!) }
+           }
+       }
+       /// Extensions have no UIApplication.shared; walk the responder chain to the host app's openURL.
+       private func open(_ url: URL) {
+           var r: UIResponder? = self
+           while let next = r { if let app = next as? UIApplication { app.open(url); break }; r = next.next }
+           extensionContext?.completeRequest(returningItems: nil)
+       }
+   }
+   ```
+4. Add the target to `ios.yml` signing (`fastlane` match / the ASC key covers the new bundle id once it is registered) and to `STORE-SUBMISSION.md`. The app side is already done: `arbor` is in `CFBundleURLTypes`, and `lib/keepInbound.ts` handles `arbor://keep?text=…`.

@@ -3,7 +3,9 @@
 # Run from app/. Inputs (all optional; with none set this is a no-op and the build keeps
 # the web sign-in path, see capacitor.config.ts):
 #   IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64  the Firebase iOS app's GoogleService-Info.plist, base64
-#   IOS_SIGN_IN_WITH_APPLE=true           attach App.entitlements (the App ID must have the capability)
+#   IOS_SIGN_IN_WITH_APPLE=true           keep Sign in with Apple in App.entitlements and attach it
+#   IOS_ASSOCIATED_DOMAINS=true           keep applinks:arborparentingapp.com (B-RESID-02) and attach it
+#                                         (each needs the capability on the App ID)
 set -euo pipefail
 PLIST_OUT=ios/App/App/GoogleService-Info.plist
 INFO=ios/App/App/Info.plist
@@ -18,8 +20,8 @@ if [ -n "${IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
   fi
   # Google Sign-In returns to the app through its reversed client id URL scheme.
   REVERSED=$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" "$PLIST_OUT")
-  /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$INFO" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$INFO"
+  # H26: Info.plist already declares Arbor's own `arbor` scheme; Google's goes in beside it.
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$INFO" 2>/dev/null || true
   /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$INFO"
   /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$INFO"
   /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED" "$INFO"
@@ -52,9 +54,25 @@ else
   echo "::warning::IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 not set: this signed binary has no native Google/Apple sign-in (B-GA-19)."
 fi
 
+# App.entitlements holds every capability the app can use; each key stays only when its
+# capability is switched on for this build (the App ID must have it, or signing fails).
+ENT=ios/App/App/App.entitlements
+ATTACH=""
 if [ "${IOS_SIGN_IN_WITH_APPLE:-}" = "true" ]; then
+  ATTACH=1
+  echo "native auth: Sign in with Apple entitlement attached"
+else
+  /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.applesignin" "$ENT" 2>/dev/null || true
+fi
+# B-RESID-02 (H26): universal links on the product domain (Associated Domains capability).
+if [ "${IOS_ASSOCIATED_DOMAINS:-}" = "true" ]; then
+  ATTACH=1
+  echo "app links: associated domains entitlement attached"
+else
+  /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.associated-domains" "$ENT" 2>/dev/null || true
+fi
+if [ -n "$ATTACH" ]; then
   # Both App target configurations (Debug, Release) gain the entitlements file.
   sed -i '' 's#INFOPLIST_FILE = App/Info.plist;#CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\
 				INFOPLIST_FILE = App/Info.plist;#' "$PBX"
-  echo "native auth: Sign in with Apple entitlement attached"
 fi

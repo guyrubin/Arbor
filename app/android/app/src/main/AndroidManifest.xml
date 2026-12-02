@@ -21,6 +21,41 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- H26 Keep to Arbor: text shared from any chat app. MainActivity turns it into
+                 arbor://keep?text=… so the web app receives it as appUrlOpen (lib/keepInbound.ts);
+                 it becomes family-plan drafts and nothing joins the plan until a parent keeps it. -->
+            <intent-filter android:label="@string/keep_to_arbor">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- H26 / H30: Arbor's own keep route (the share rewrite above, the App Actions in
+                 res/xml/shortcuts.xml): arbor://keep, arbor://keep/plan, arbor://keep/voice. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="arbor" android:host="keep" />
+            </intent-filter>
+
+            <!-- B-RESID-02: product-domain App Links open the app. Verified against
+                 https://arborparentingapp.com/.well-known/assetlinks.json (server/appLinks.ts);
+                 only the paths the app handles, so /privacy, /guides and /api stay in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="arborparentingapp.com" />
+                <data android:path="/" />
+                <data android:path="/app" />
+                <data android:pathPrefix="/keep" />
+            </intent-filter>
+
+            <!-- H30 Keep by voice assistant: Google Assistant App Actions. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <provider
