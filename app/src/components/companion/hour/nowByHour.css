@@ -77,7 +77,7 @@
    sheet (white, radius 28, the large soft lift, 30 px in), the two items side by side, the
    end line centred, and the children's column (340 px) beside, its first card level with
    the sheet. */
-.ds.ds-desk.nh-desk { max-width: none; margin-inline: 0; padding-inline: 0; }
+.ds.ds-desk.nh-desk { max-width: none; margin-inline: 0; padding-inline: 0; container-type: inline-size; }
 .ds .nh-desk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 .ds .nh-desk-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .ds.nh-desk .nh-hello { font-size: 50px; font-weight: 500 !important; line-height: 1.02; letter-spacing: -0.015em; }
@@ -118,3 +118,13 @@
 .ds .nh-sheet-art { flex: none; inline-size: 210px; block-size: 280px; object-fit: cover; border-radius: 6px 16px 16px 6px; box-shadow: 0 30px 40px -24px color-mix(in srgb, var(--ink) 60%, transparent); }
 .ds.nh-phone .nh-sheet-face.has-art { gap: 14px; }
 .ds.nh-phone .nh-sheet-art { inline-size: 88px; block-size: 118px; }
+
+/* When the conversation docks beside the page the column narrows: the children go under
+   the hour, the greeting steps down, the items stack. */
+@container (max-width: 880px) {
+  .ds .nh-desk-grid { grid-template-columns: minmax(0, 1fr); }
+  .ds .nh-desk-children { margin-block-start: 0; }
+  .ds.nh-desk .nh-hello { font-size: 34px; }
+  .ds.nh-desk .nh-list { grid-template-columns: minmax(0, 1fr); }
+  .ds .nh-sheet-face.has-art { flex-direction: column; }
+}

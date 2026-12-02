@@ -288,7 +288,7 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
   .answer-buttons[data-count="2"] { grid-template-columns: 1.3fr 1fr; }
   .answer-buttons[data-count="1"] { grid-template-columns: minmax(0, 360px); }
   .answer-buttons > :first-child { grid-column: auto; }
-  .answer-btn { min-block-size: 52px; font-size: 15px; }
+  .answer-btn { min-block-size: 56px; font-size: 16px; } /* polish 2 Dec (T-Answer-D): the large pair, 56 px */
 }
 /* 8 · the receipt: one ink line, Undo as a text button. */
 .answer-receipt { display: grid; gap: 4px; padding: 6px 12px; border-radius: 16px; background: var(--arbor-paper-deep); }
