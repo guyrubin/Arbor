@@ -864,7 +864,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     // be PROVEN — an unverified token sees an empty inbound list.
     if (!email || emailVerified !== true) { res.json({ shares: [] }); return; }
     try {
-      res.json({ shares: await shareStore.listByRecipient(email) });
+      // H36: a carer's one ask is found through /api/carer, never in the shared-with-me list.
+      res.json({ shares: (await shareStore.listByRecipient(email)).filter((g) => g.role !== "carer") });
     } catch (error: any) {
       logger.error("Arbor Shared-With-Me Error", error, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Failed to list shares", details: error.message });

@@ -159,8 +159,10 @@ export const canAcceptCoParent = (g: ShareGrant, uid: string, email: string): bo
   && (!g.recipientUid || g.recipientUid === uid);
 
 /** H36: may this signed-in adult accept this carer ask? (Never a co-parent grant.) */
-export const canAcceptCarer = (g: ShareGrant, uid: string, email: string): boolean =>
-  g.role === "carer" && typeof g.taskId === "string" && isShareActive(g)
+export const canAcceptCarer = (g: ShareGrant, uid: string, email: string, endsAt?: string | null, now: number = Date.now()): boolean =>
+  g.role === "carer" && typeof g.taskId === "string" && !g.revokedAt
+  // The end follows the task's LIVE date when the caller passes it (server/carer.ts); else the stored expiry.
+  && isShareActive({ revokedAt: null, expiresAt: endsAt === undefined ? g.expiresAt : endsAt }, now)
   && g.ownerUid !== uid && g.recipientEmail === email.trim().toLowerCase()
   && (!g.recipientUid || g.recipientUid === uid);
 
@@ -173,13 +175,14 @@ export type ListByOwnerOptions = { includeInactive?: boolean };
 export interface ShareStore {
   create(grant: ShareGrant): Promise<ShareGrant>;
   listByOwner(ownerUid: string, childId?: string, opts?: ListByOwnerOptions): Promise<ShareGrant[]>;
-  listByRecipient(email: string): Promise<ShareGrant[]>;
+  /** `includeExpired`: also grants past their STORED expiry (never revoked ones) — H36 carer asks, whose end follows the live date. */
+  listByRecipient(email: string, opts?: { includeExpired?: boolean }): Promise<ShareGrant[]>;
   get(id: string): Promise<ShareGrant | null>;
   revoke(id: string, ownerUid: string): Promise<ShareGrant | null>;
   /** Caller supplies only server-verified identity, never values from the body. */
   acceptCoParent(id: string, uid: string, verifiedEmail: string): Promise<ShareGrant | null>;
   /** H36: bind a carer ask to the signed-in adult (server-verified identity only). */
-  acceptCarer(id: string, uid: string, verifiedEmail: string): Promise<ShareGrant | null>;
+  acceptCarer(id: string, uid: string, verifiedEmail: string, endsAt?: string | null): Promise<ShareGrant | null>;
   /** GDPR erasure: hard-delete every grant (active, expired, or revoked) the owner created for a child. */
   eraseByChild(ownerUid: string, childId: string): Promise<number>;
 }
@@ -204,10 +207,10 @@ export class LocalShareStore implements ShareStore {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async listByRecipient(email: string) {
+  async listByRecipient(email: string, opts?: { includeExpired?: boolean }) {
     const e = email.trim().toLowerCase();
     return [...this.grants.values()]
-      .filter((g) => g.recipientEmail === e && isShareActive(g))
+      .filter((g) => g.recipientEmail === e && (opts?.includeExpired ? !g.revokedAt : isShareActive(g)))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
@@ -221,10 +224,10 @@ export class LocalShareStore implements ShareStore {
     return accepted;
   }
 
-  async acceptCarer(id: string, uid: string, verifiedEmail: string) {
+  async acceptCarer(id: string, uid: string, verifiedEmail: string, endsAt?: string | null) {
     const grant = this.grants.get(id);
-    if (!grant || !canAcceptCarer(grant, uid, verifiedEmail)) return null;
-    const accepted = { ...grant, recipientUid: uid, acceptedAt: grant.acceptedAt ?? new Date().toISOString() };
+    if (!grant || !canAcceptCarer(grant, uid, verifiedEmail, endsAt)) return null;
+    const accepted = { ...grant, recipientUid: uid, acceptedAt: grant.acceptedAt ?? new Date().toISOString(), ...(endsAt !== undefined ? { expiresAt: endsAt } : {}) };
     this.grants.set(id, accepted);
     return accepted;
   }
@@ -291,11 +294,11 @@ export class FirestoreShareStore implements ShareStore {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async listByRecipient(email: string) {
+  async listByRecipient(email: string, opts?: { includeExpired?: boolean }) {
     const snap = await this.col().where("recipientEmail", "==", email.trim().toLowerCase()).get();
     return snap.docs
       .map((d) => d.data() as ShareGrant)
-      .filter((g) => isShareActive(g))
+      .filter((g) => (opts?.includeExpired ? !g.revokedAt : isShareActive(g)))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
@@ -317,14 +320,14 @@ export class FirestoreShareStore implements ShareStore {
     });
   }
 
-  async acceptCarer(id: string, uid: string, verifiedEmail: string) {
+  async acceptCarer(id: string, uid: string, verifiedEmail: string, endsAt?: string | null) {
     return this.db.runTransaction(async (tx) => {
       const ref = this.col().doc(id);
       const snap = await tx.get(ref);
       if (!snap.exists) return null;
       const grant = snap.data() as ShareGrant;
-      if (!canAcceptCarer(grant, uid, verifiedEmail)) return null;
-      const accepted = { ...grant, recipientUid: uid, acceptedAt: grant.acceptedAt ?? new Date().toISOString() };
+      if (!canAcceptCarer(grant, uid, verifiedEmail, endsAt)) return null;
+      const accepted = { ...grant, recipientUid: uid, acceptedAt: grant.acceptedAt ?? new Date().toISOString(), ...(endsAt !== undefined ? { expiresAt: endsAt } : {}) };
       tx.set(ref, accepted);
       return accepted;
     });

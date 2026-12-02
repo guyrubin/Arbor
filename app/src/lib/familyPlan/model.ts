@@ -380,7 +380,7 @@ export function applyChange(
   const holder = item.holder ?? null;
   const asked = item.request && (item.request.status === "asked" || item.request.status === "accepted") ? item.request : null;
   const reaskTo: FamilyPlanAdult | null =
-    holder && holder.uid !== byUid ? holder : asked && asked.toUid !== byUid ? { uid: asked.toUid, role: "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
+    holder && holder.uid !== byUid ? holder : asked && asked.toUid !== byUid ? { uid: asked.toUid, role: asked.toUid.startsWith("carer:") ? "carer" : "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
   if (item.request && item.request.status === "asked") lines.push({ at: nowIso, kind: "request_closed", version: item.version, who: item.request.toUid });
   const sourceLine = clean(change.sourceLine, SOURCE_LINE_MAX);
   let next: FamilyPlanDate = {

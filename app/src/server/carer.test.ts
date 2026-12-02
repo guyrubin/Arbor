@@ -10,19 +10,26 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { CarerFailure, carerAuthorized, createCarerRouter, type CarerSource } from "./carer.js";
+import { CarerFailure, carerAuthorized, createCarerRouter, liveEndOf, type CarerSource } from "./carer.js";
 import { createFamilyPlanCoParentRouter } from "./familyPlanCoParent.js";
 import { createCoParentRouter } from "./coParent.js";
 import { buildGrant, canAcceptCoParent, LocalShareStore, type ShareGrant } from "../sharing/shares.js";
 import { resolveSharedPacket } from "./sharedPacket.js";
 import { createTestConfig } from "../testConfig.js";
-import { addPrep, askAdult, createDate, type FamilyPlanDate } from "../lib/familyPlan/model.js";
-import { carerExpiry, carerTaskView, carerUid } from "../lib/familyPlan/carerView.js";
+import { addDays, addPrep, applyChange, askAdult, createDate, dayKey, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { carerEndsAt, carerTaskView, carerUid } from "../lib/familyPlan/carerView.js";
+import { afterEach, vi } from "vitest";
 
 const owner = { uid: "owner-1", email: "parent.one@example.test", emailVerified: true };
 const savta = { uid: "carer-1", email: "grandparent@example.test", emailVerified: true };
 const stranger = { uid: "x-1", email: "someone@example.test", emailVerified: true };
-const NOW = "2026-11-16T08:00:00.000Z";
+const NOW = new Date().toISOString();
+/** Dates relative to today: a carer is never asked for a past date. */
+const TODAY = dayKey(new Date());
+const PICKUP = addDays(TODAY, 5);
+const PARTY = addDays(TODAY, 10);
+/** Noon UTC on a day key, as an epoch (for the faked clock). */
+const noonOf = (day: string) => Date.parse(`${day}T12:00:00.000Z`);
 const store = new LocalShareStore();
 const rows = new Map<string, FamilyPlanDate>();
 /** The child's record, which must never reach the carer. */
@@ -32,12 +39,16 @@ const source: CarerSource = {
   date: async (_o, _c, id) => rows.get(id) ?? null,
   task: async (g) => carerTaskView(rows.get(g.taskId ?? "") ?? null, g, CHILD.name),
   mutate: async (g, actor, change) => {
+    // As the Firestore source: the end follows the LIVE row; the stored expiry follows it in the same write.
     const live = await store.get(g.id);
-    if (!live || !carerAuthorized(live, actor) || !live.taskId) throw new CarerFailure("access_ended");
-    const result = change(rows.get(live.taskId) ?? null);
+    const row = live?.taskId ? rows.get(live.taskId) ?? null : null;
+    if (!live || !live.taskId || !carerAuthorized(live, actor, liveEndOf(live, row))) throw new CarerFailure("access_ended");
+    const result = change(row);
     if ("error" in result) throw new CarerFailure(result.error);
     if (result.changed) rows.set(live.taskId, result.item);
-    const ended = result.ends ? (await store.revoke(live.id, live.ownerUid)) ?? live : live;
+    let ended: ShareGrant = { ...live, expiresAt: liveEndOf(live, result.item) ?? live.expiresAt };
+    (store as unknown as { grants: Map<string, ShareGrant> }).grants.set(live.id, ended);
+    if (result.ends) ended = (await store.revoke(live.id, live.ownerUid)) ?? ended;
     return carerTaskView(result.item, ended, CHILD.name);
   },
 };
@@ -73,9 +84,9 @@ afterAll(async () => { await new Promise<void>((resolve) => server.close(() => r
 let grant: ShareGrant;
 beforeEach(async () => {
   rows.clear();
-  const pickup = addPrep(createDate({ id: "pickup", kind: "join", title: "Early pickup", date: "2026-11-24", time: "13:00", origin: "message", sourceLine: "We close at 13:00" }, owner.uid, NOW), "Sunflower group, gate B", "p1", owner.uid, NOW);
+  const pickup = addPrep(createDate({ id: "pickup", kind: "join", title: "Early pickup", date: PICKUP, time: "13:00", origin: "message", sourceLine: "We close at 13:00" }, owner.uid, NOW), "Sunflower group, gate B", "p1", owner.uid, NOW);
   rows.set("pickup", pickup);
-  rows.set("party", createDate({ id: "party", kind: "event", title: "Noa's party", date: "2026-11-29", origin: "manual" }, owner.uid, NOW));
+  rows.set("party", createDate({ id: "party", kind: "event", title: "Noa's party", date: PARTY, origin: "manual" }, owner.uid, NOW));
   const res = await call(owner, "carer/invitations", { childId: "child-1", dateId: "pickup", recipientEmail: savta.email });
   expect(res.status).toBe(200);
   grant = res.body;
@@ -86,7 +97,7 @@ beforeEach(async () => {
 describe("H36 · the carer grant", () => {
   it("is a carer grant for ONE date: no scope, no domain, ends two days after the date", () => {
     expect(grant).toMatchObject({ role: "carer", taskId: "pickup", scopes: [], domains: [], recipientEmail: savta.email });
-    expect(grant.expiresAt).toBe(carerExpiry("2026-11-24", Date.parse(grant.createdAt)));
+    expect(grant.expiresAt).toBe(carerEndsAt(PICKUP, grant.createdAt));
     expect(grant.accessMode).toBeUndefined();
   });
   it("a carer role without a task is never built (falls back to viewer); a carer is never a co-parent", () => {
@@ -115,7 +126,7 @@ describe("H36 · read scope: the carer sees only their ask", () => {
     expect((await call(savta, `carer/${grant.id}/accept`, {})).status).toBe(200);
     const { status, body } = await call(savta, `carer/${grant.id}/task`);
     expect(status).toBe(200);
-    expect(body).toMatchObject({ grantId: grant.id, childFirstName: "Synthetic", title: "Early pickup", date: "2026-11-24", time: "13:00", status: "asked",
+    expect(body).toMatchObject({ grantId: grant.id, childFirstName: "Synthetic", title: "Early pickup", date: PICKUP, time: "13:00", status: "asked",
       note: "Can you pick him up? He eats lunch there.", instructions: ["Sunflower group, gate B"] });
     const flat = JSON.stringify(body);
     expect(flat).not.toMatch(/SECRET|Noa's party|party|sourceLine|history|holder|Child"/);
@@ -174,5 +185,57 @@ describe("H36 · yes, picked up, and access that ends", () => {
   });
   it("an expired grant ends access", () => {
     expect(carerAuthorized({ ...grant, recipientUid: savta.uid, expiresAt: "2026-01-01T00:00:00.000Z" }, savta)).toBe(false);
+  });
+});
+
+describe("H36 · the carer's access follows the LIVE date (security critic, MAJOR)", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const move = (to: string) => rows.set("pickup", applyChange(rows.get("pickup")!, { date: to, time: "13:00" }, owner.uid, new Date().toISOString(), "Moved, can you still?"));
+
+  it("a date moved 5 days later re-asks the carer as a carer; after the OLD end, task and answer still work", async () => {
+    await call(savta, `carer/${grant.id}/accept`, {});
+    const later = addDays(PICKUP, 5);
+    move(later);
+    // The re-ask keeps the carer's identity and role (minor 3).
+    expect(rows.get("pickup")!.request).toMatchObject({ toUid: carerUid(grant.id), status: "asked", forVersion: 2 });
+    // Past the end the invite day would have given (PICKUP + 2 days), before the new one.
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(noonOf(addDays(PICKUP, 3)));
+    const task = await call(savta, `carer/${grant.id}/task`);
+    expect(task.status).toBe(200);
+    expect(task.body).toMatchObject({ date: later, status: "asked", version: 2, endsAt: carerEndsAt(later, grant.createdAt) });
+    const yes = await call(savta, `carer/${grant.id}/answer`, { answer: "yes", version: 2 });
+    expect(yes.status).toBe(200);
+    expect(rows.get("pickup")!.holder).toMatchObject({ uid: carerUid(grant.id), role: "carer" });
+    // The stored expiry was extended with the write.
+    expect((await store.get(grant.id))!.expiresAt).toBe(carerEndsAt(later, grant.createdAt));
+  });
+
+  it("a date moved earlier ends access 2 days after the NEW date", async () => {
+    await call(savta, `carer/${grant.id}/accept`, {});
+    const earlier = addDays(TODAY, 1);
+    move(earlier);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(noonOf(addDays(earlier, 1)));
+    expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(200);
+    vi.setSystemTime(noonOf(addDays(earlier, 2)));
+    expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(403);
+    expect((await call(savta, `carer/${grant.id}/answer`, { answer: "yes", version: 2 })).status).toBe(403);
+  });
+
+  it("however far the date moves, access never lasts past 30 days from the ask", () => {
+    const created = "2026-12-02T08:00:00.000Z";
+    expect(carerEndsAt("2027-06-01", created)).toBe("2027-01-01T08:00:00.000Z");
+    expect(liveEndOf({ createdAt: created }, null)).toBeUndefined();
+  });
+
+  it("a date already past is never asked for (400)", async () => {
+    rows.set("old", createDate({ id: "old", kind: "join", title: "Last week's pickup", date: addDays(TODAY, -3), origin: "manual" }, owner.uid, NOW));
+    expect((await call(owner, "carer/invitations", { childId: "child-1", dateId: "old", recipientEmail: savta.email })).status).toBe(400);
+  });
+
+  it("GET /shared-with-me never lists a carer's ask (minor 4)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const api = readFileSync(new URL("../routes/api.ts", import.meta.url), "utf8");
+    expect(api).toMatch(/shareStore\.listByRecipient\(email\)\)\.filter\(\(g\) => g\.role !== "carer"\)/);
   });
 });

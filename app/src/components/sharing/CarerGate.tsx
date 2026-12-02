@@ -114,7 +114,8 @@ export default function CarerGate({ children }: { children: React.ReactNode }) {
   const [preview] = useState(() => (import.meta.env.DEV && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("carer-preview") : null));
   const [closed, setClosed] = useState(false);
   const { user } = useAuth();
-  if (preview) return <CarerPreview state={preview} />;
+  // `import.meta.env.DEV &&` here too, so production bundles drop the preview and its invented data.
+  if (import.meta.env.DEV && preview) return <CarerPreview state={preview} />;
   if (!grantId || closed || !user || user.uid === "local-sandbox") return <>{children}</>;
   return <CarerTaskPage key={`${user.uid}:${grantId}`} grantId={grantId} onClose={() => {
     const url = new URL(window.location.href); url.searchParams.delete(PARAM);

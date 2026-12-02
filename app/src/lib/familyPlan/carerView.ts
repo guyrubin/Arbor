@@ -106,10 +106,20 @@ export function carerHandBack(item: FamilyPlanDate | null, grant: { id: string; 
   };
 }
 
-/** A carer's access ends two days after the date (the server's rule), never later than 30 days from the ask. */
-export function carerExpiry(date: string, nowMs: number): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  const day = m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : nowMs;
-  const end = Math.min(day + 2 * 86_400_000, nowMs + 30 * 86_400_000);
-  return new Date(Math.max(end, nowMs + 3_600_000)).toISOString();
+const DAY_MS = 86_400_000;
+/** The longest a carer grant can live, from the ask, however far the date moves. */
+export const CARER_MAX_MS = 30 * DAY_MS;
+
+/**
+ * When a carer's access ends, from the LIVE date of their task: two days after
+ * the date (UTC day start + 2 days), never later than 30 days after the ask.
+ * The owner may move the date (applyChange re-asks the carer), so the end
+ * follows the row, not the day the grant was made. Null when the date is not a day.
+ */
+export function carerEndsAt(date: string | null | undefined, createdAt: string): string | null {
+  const m = typeof date === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
+  const created = Date.parse(createdAt);
+  if (!m || !Number.isFinite(created)) return null;
+  const day = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return new Date(Math.min(day + 2 * DAY_MS, created + CARER_MAX_MS)).toISOString();
 }

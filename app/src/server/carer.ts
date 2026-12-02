@@ -21,16 +21,21 @@ import express from "express";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
-import { buildGrant, canAcceptCarer, isShareActive, type ShareGrant, type ShareStore } from "../sharing/shares.js";
-import { FAMILY_PLAN_COLLECTION, isPlanDate, type FamilyPlanDate } from "../lib/familyPlan/model.js";
-import { carerAnswer, carerExpiry, carerHandBack, carerPickedUp, carerTaskView, type CarerError, type CarerTask } from "../lib/familyPlan/carerView.js";
+import { buildGrant, canAcceptCarer, type ShareGrant, type ShareStore } from "../sharing/shares.js";
+import { FAMILY_PLAN_COLLECTION, dayKey, isDay, isPlanDate, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { carerAnswer, carerEndsAt, carerHandBack, carerPickedUp, carerTaskView, type CarerError, type CarerTask } from "../lib/familyPlan/carerView.js";
 
 type Identity = { uid: string; email: string; emailVerified: boolean };
 type Outcome = ReturnType<typeof carerAnswer>;
 
-/** The signed-in adult is this grant's carer (verified email, bound uid). */
-export const carerAuthorized = (grant: ShareGrant, actor: Identity): boolean =>
-  actor.emailVerified && canAcceptCarer(grant, actor.uid, actor.email) && grant.recipientUid === actor.uid;
+/** The signed-in adult is this grant's carer (verified email, bound uid), and access has not ended.
+ *  `endsAt`: the end computed from the task's LIVE date (liveEnd); absent = the stored expiry. */
+export const carerAuthorized = (grant: ShareGrant, actor: Identity, endsAt?: string): boolean =>
+  actor.emailVerified && canAcceptCarer(grant, actor.uid, actor.email, endsAt) && grant.recipientUid === actor.uid;
+
+/** The access end from the live row: it follows the date when the owner moves it (re-asking the carer). */
+export const liveEndOf = (grant: Pick<ShareGrant, "createdAt">, row: Pick<FamilyPlanDate, "date"> | null): string | undefined =>
+  (row ? carerEndsAt(row.date, grant.createdAt) : null) ?? undefined;
 
 export interface CarerSource {
   /** The owner's date (null when it does not exist or is not a date). */
@@ -71,17 +76,23 @@ export class FirestoreCarerSource implements CarerSource {
     return this.db.runTransaction(async (tx) => {
       const grantRef = this.db.doc(`shares/${grant.id}`);
       const current = (await tx.get(grantRef)).data() as ShareGrant | undefined;
-      if (!current || !carerAuthorized(current, actor) || !current.taskId) throw new CarerFailure("access_ended");
+      if (!current || !current.taskId) throw new CarerFailure("access_ended");
       const ref = this.child(current).collection(FAMILY_PLAN_COLLECTION).doc(current.taskId);
       const childRef = this.child(current);
       const [row, child] = await Promise.all([tx.get(ref), tx.get(childRef)]);
-      if (!child.exists) throw new CarerFailure("access_ended");
       const data = row.exists ? row.data() : null;
-      const result = change(isPlanDate(data) ? data : null);
+      const live = isPlanDate(data) ? data : null;
+      // The end follows the LIVE date (a moved date re-asks the carer), capped 30 days from the ask.
+      if (!carerAuthorized(current, actor, liveEndOf(current, live))) throw new CarerFailure("access_ended");
+      if (!child.exists) throw new CarerFailure("access_ended");
+      const result = change(live);
       if ("error" in result) throw new CarerFailure(result.error);
       if (result.changed) tx.set(ref, JSON.parse(JSON.stringify(result.item)));
-      const ended = result.ends ? { ...current, revokedAt: current.revokedAt ?? new Date().toISOString() } : current;
-      if (result.ends && !current.revokedAt) tx.update(grantRef, { revokedAt: ended.revokedAt });
+      const end = liveEndOf(current, result.item) ?? current.expiresAt;
+      const ended = result.ends ? { ...current, expiresAt: end, revokedAt: current.revokedAt ?? new Date().toISOString() } : { ...current, expiresAt: end };
+      if (result.ends && !current.revokedAt) tx.update(grantRef, { revokedAt: ended.revokedAt, expiresAt: end });
+      // The stored expiry follows the live date in the same transaction (extended or shortened).
+      else if (end !== current.expiresAt) tx.update(grantRef, { expiresAt: end });
       return carerTaskView(result.item, ended, typeof child.data()?.name === "string" ? child.data()!.name : null);
     });
   }
@@ -116,28 +127,38 @@ export function createCarerRouter(deps: { config: ArborConfig; shareStore: Share
     }
     try {
       const now = Date.now();
-      let expiresAt: string;
+      const createdAt = new Date(now).toISOString();
+      let day: string;
       if (source) {
         const item = await source.date(actor.uid, childId, dateId);
         if (!item || item.status !== "open") { res.status(404).json({ error: "not_found" }); return; }
-        expiresAt = carerExpiry(item.date, now);
+        day = item.date;
       } else {
-        const day = typeof req.body?.date === "string" ? req.body.date : "";
-        expiresAt = carerExpiry(day, now);
+        day = typeof req.body?.date === "string" ? req.body.date : "";
       }
+      // A date already past is never asked for (minor 2).
+      if (!isDay(day) || day < dayKey(new Date(now))) { res.status(400).json({ error: "date_past" }); return; }
+      const expiresAt = carerEndsAt(day, createdAt)!;
       const ownerName = (req as express.Request & { user?: { name?: string } }).user?.name ?? null;
       const grant = await deps.shareStore.create(buildGrant({ ownerUid: actor.uid, ownerEmail: actor.email, ownerName, childId, childName: null, recipientEmail, role: "carer", taskId: dateId, expiresAt }, now));
       res.json(grant);
     } catch { res.status(503).json({ error: "sharing_unavailable" }); }
   });
 
+  /** The end from the task's live row (undefined = the stored expiry, e.g. no source). */
+  const liveEnd = async (grant: ShareGrant): Promise<string | undefined> =>
+    source && grant.taskId ? liveEndOf(grant, await source.date(grant.ownerUid, grant.childId, grant.taskId)) : undefined;
+
   router.get("/carer/invitations", async (req, res) => {
     const actor = identity(req);
     if (!actor.emailVerified) { res.status(403).json({ error: "verify_email" }); return; }
     try {
-      const grants = (await deps.shareStore.listByRecipient(actor.email)).filter((g) => canAcceptCarer(g, actor.uid, actor.email));
+      // listByRecipient drops grants past their STORED expiry; a moved date may have extended it, so read carers unfiltered by expiry here.
+      const all = (await deps.shareStore.listByRecipient(actor.email, { includeExpired: true })).filter((g) => g.role === "carer");
+      const live = await Promise.all(all.map(async (g) => ({ g, end: await liveEnd(g) })));
+      const asks = live.filter(({ g, end }) => canAcceptCarer(g, actor.uid, actor.email, end));
       // Only what finds the ask: the id and when access ends (no child or plan field).
-      res.json({ asks: grants.map((g) => ({ id: g.id, askedBy: g.ownerName || g.ownerEmail || "", endsAt: g.expiresAt })) });
+      res.json({ asks: asks.map(({ g, end }) => ({ id: g.id, askedBy: g.ownerName || g.ownerEmail || "", endsAt: end ?? g.expiresAt })) });
     } catch { res.status(503).json({ error: "sharing_unavailable" }); }
   });
 
@@ -146,7 +167,9 @@ export function createCarerRouter(deps: { config: ArborConfig; shareStore: Share
     if (!actor.emailVerified) { res.status(403).json({ error: "verify_email" }); return; }
     if (!validId(req.params.grantId)) { res.status(403).json({ error: "access_ended" }); return; }
     try {
-      const grant = await deps.shareStore.acceptCarer(req.params.grantId, actor.uid, actor.email);
+      const found = await deps.shareStore.get(req.params.grantId);
+      if (!found || found.role !== "carer") { res.status(403).json({ error: "access_ended" }); return; }
+      const grant = await deps.shareStore.acceptCarer(req.params.grantId, actor.uid, actor.email, await liveEnd(found));
       if (!grant) { res.status(403).json({ error: "access_ended" }); return; }
       res.json({ id: grant.id, endsAt: grant.expiresAt });
     } catch { res.status(503).json({ error: "sharing_unavailable" }); }
@@ -156,8 +179,11 @@ export function createCarerRouter(deps: { config: ArborConfig; shareStore: Share
     if (!validId(req.params.grantId)) { res.status(403).json({ error: "access_ended" }); return; }
     try {
       const grant = await deps.shareStore.get(req.params.grantId);
-      if (!grant || !isShareActive(grant) || !carerAuthorized(grant, identity(req))) { res.status(403).json({ error: "access_ended" }); return; }
-      res.locals.carerGrant = grant;
+      if (!grant || grant.role !== "carer") { res.status(403).json({ error: "access_ended" }); return; }
+      // The end follows the task's LIVE date: moved later, access lasts; moved earlier, it ends sooner.
+      const end = await liveEnd(grant);
+      if (!carerAuthorized(grant, identity(req), end)) { res.status(403).json({ error: "access_ended" }); return; }
+      res.locals.carerGrant = end ? { ...grant, expiresAt: end } : grant;
       next();
     } catch { res.status(503).json({ error: "sharing_unavailable" }); }
   });
