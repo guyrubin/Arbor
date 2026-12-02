@@ -4,11 +4,14 @@ import { defaultIcsEgressDeps, saveIcsFile } from "../../../lib/careTrack";
 import { familyPlanToIcs } from "../../../lib/familyPlan/ics";
 import { addDays, dayKey, type FamilyPlanAdult, type FamilyPlanDate } from "../../../lib/familyPlan/model";
 import { careR2Copy } from "./careR2Copy";
+import { usePhoneSettings } from "../../../lib/usePhoneSettings";
+import { requestOpenSettings } from "../../layout/settingsBus";
 
 /* H20 — "Visits in your own calendar" (CAP-Device): the family's dates and
    Care visits for the next two weeks as one calendar file for Google, Apple
    or Outlook, each with who takes it. The parent picks the kinds; titles
-   carry the child's name only when the parent turns it on. */
+   carry the child's name only when the parent turns it on. H32: those
+   choices live once, in Settings › On your phone; this card reads them. */
 
 export function calendarRows(dates: readonly FamilyPlanDate[], kinds: { plan: boolean; visits: boolean }, nowMs: number): FamilyPlanDate[] {
   const from = dayKey(new Date(nowMs));
@@ -26,9 +29,12 @@ export default function CalendarCard({ childName, dates, adults, meUid, nowMs }:
   const { uiLang } = useLanguage();
   const c = careR2Copy(uiLang).calendar;
   const you = careR2Copy(uiLang).person.you;
-  const [plan, setPlan] = useState(true);
-  const [visits, setVisits] = useState(true);
-  const [names, setNames] = useState(false);
+  // H32: the kinds and the name choice live once, in Settings › On your phone
+  // (lib/phoneSettings); this card reads them and links there to change them.
+  const { calendar: choice } = usePhoneSettings();
+  const plan = choice.kinds.familyPlan;
+  const visits = choice.kinds.care;
+  const names = choice.showChildName;
   const [state, setState] = useState<"idle" | "saved" | "none">("idle");
   const rows = calendarRows(dates, { plan, visits }, nowMs);
   const who = (d: FamilyPlanDate) => {
@@ -44,20 +50,17 @@ export default function CalendarCard({ childName, dates, adults, meUid, nowMs }:
     await saveIcsFile(file, defaultIcsEgressDeps());
     setState("saved");
   };
-  const toggle = (id: string, label: string, on: boolean, set: (v: boolean) => void, note?: string) => (
-    <div className="c2-between" style={{ flexWrap: "nowrap" }}>
-      <span className="min-w-0"><span className="c2-body">{label}</span>{note && <><br /><span className="c2-small">{note}</span></>}</span>
-      <button type="button" role="switch" aria-checked={on} aria-label={label} className="c2-tg" id={id} onClick={() => { set(!on); setState("idle"); }}><i aria-hidden="true" /></button>
-    </div>
-  );
+  const going = [plan && c.plan, visits && c.visits, choice.kinds.routines && c.routines].filter(Boolean).join(" · ");
   return (
     <section className="c2-card" aria-labelledby="c2-cal-t" data-testid="care-calendar">
       <h2 id="c2-cal-t" className="c2-hd kicker"><i aria-hidden="true" />{c.title}</h2>
       <p className="c2-small">{c.sub}</p>
-      {toggle("c2-cal-plan", c.plan, plan, setPlan)}
-      {toggle("c2-cal-visits", c.visits, visits, setVisits)}
-      {toggle("c2-cal-names", c.names(childName), names, setNames, c.namesNote(childName))}
-      <button type="button" className="c2-btn line" style={{ alignSelf: "flex-start" }} disabled={!plan && !visits} onClick={() => void save()} data-testid="care-calendar-save">{c.save}</button>
+      <p className="c2-body" data-testid="care-calendar-kinds">{going || c.nothingChosen}</p>
+      <p className="c2-small">{names ? c.namesOn(childName) : c.namesNote(childName)}</p>
+      <div className="c2-between">
+        <button type="button" className="c2-btn line" disabled={!plan && !visits} onClick={() => void save()} data-testid="care-calendar-save">{c.save}</button>
+        <button type="button" className="c2-btn line" onClick={() => requestOpenSettings({ focus: "phone" })} data-testid="care-calendar-settings">{c.change}</button>
+      </div>
       {state !== "idle" && <p role="status" className="c2-small">{state === "saved" ? c.saved : c.none}</p>}
     </section>
   );

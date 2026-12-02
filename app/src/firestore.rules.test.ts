@@ -70,6 +70,13 @@ describeRules("Firestore security rules", () => {
     await assertFails(getDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/familyPlanDates/d2")));
   });
 
+  it("H32: no client reads or writes the calendar subscription record (the owner included; the server owns it)", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const ref = doc(db, "users/u1/calendarFeed/current");
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, { tokenHash: "0".repeat(64) }));
+  });
+
   /* ── B-PLAY-20: learnReads — card id + read time, nothing else ───────── */
 
   const READ = { id: "serve-and-return", cardId: "serve-and-return", readAt: "2026-11-28T09:30:00.000Z" };

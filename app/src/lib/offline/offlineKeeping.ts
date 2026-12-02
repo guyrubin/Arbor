@@ -11,7 +11,7 @@
  *
  * Device-local only: the message carries a boolean, never a child's data.
  */
-import { getPhoneSetting, subscribePhoneSettings } from "./phoneSettingsShim";
+import { getPhoneSetting, subscribePhoneSettings } from "../phoneSettings";
 
 let account: string | null = null;
 

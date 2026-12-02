@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { asOfLabel, pendingLabel } from "./freshness";
 import { offlineKeepingOn, saveDataOn, setOfflineKeepingAccount, syncOfflineKeeping, tellWorkerOfflinePlaces } from "./offlineKeeping";
-import { getPhoneSetting, PHONE_SETTINGS_KEY } from "./phoneSettingsShim";
+import { getPhoneSetting, PHONE_SETTINGS_KEY } from "../phoneSettings";
 import { __resetFreshnessForTests as __resetSyncStoreForTests, getFreshnessSnapshot as getSyncSnapshot, markSynced, subscribeFreshness as subscribeSyncStatus, trackPendingWrite } from "./freshnessStore";
 import { reloadIntoCurrentBuild } from "../staleBuild";
 import { libraryBookNarrationUrls, precacheKidArt } from "../kidOfflineArt";
@@ -77,14 +77,14 @@ describe("syncStore — last sync and waiting writes", () => {
 });
 
 describe("Settings › On your phone › offline (H32 store, read here)", () => {
-  const storage = (value: unknown) => ({ getItem: (k: string) => (k === PHONE_SETTINGS_KEY ? JSON.stringify(value) : null) });
+  const storage = (value: unknown) => ({ getItem: (k: string) => (k === PHONE_SETTINGS_KEY ? JSON.stringify(value) : null), setItem: () => {} });
   it("is on by default and per account", () => {
-    expect(getPhoneSetting("offline", "u1", { getItem: () => null }).on).toBe(true);
+    expect(getPhoneSetting("offline", "u1", { getItem: () => null, setItem: () => {} }).on).toBe(true);
     const s = storage({ u1: { offline: { on: false } }, _: { offline: { on: true } } });
     expect(getPhoneSetting("offline", "u1", s).on).toBe(false);
     expect(getPhoneSetting("offline", "u2", s).on).toBe(true);
     expect(getPhoneSetting("offline", null, s).on).toBe(true);
-    expect(getPhoneSetting("offline", "u1", { getItem: () => "{not json" }).on).toBe(true);
+    expect(getPhoneSetting("offline", "u1", { getItem: () => "{not json", setItem: () => {} }).on).toBe(true);
   });
   it("tells the worker with a boolean only", () => {
     const worker = { postMessage: vi.fn() };

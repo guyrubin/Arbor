@@ -357,6 +357,7 @@ wb_sunny
 wc
 web
 weekend
+widgets
 window
 workspace_premium
 yard

@@ -2,6 +2,7 @@ import { authHeaders, getAiLanguage } from "./api";
 import { setDeviceVoiceAllowed, setNaturalSynth, setVoiceEngine, stopVoice, type NaturalSynth, type NaturalSynthHandle, type SpeakHandlers } from "./voice";
 import { isKidModeActive } from "./kidModeGate";
 import { kidVoiceElement } from "./kidVoicePlayer";
+import { getPhoneSetting } from "./phoneSettings";
 
 /**
  * Client neural-voice adapter (Epic A) — bridges the voice controller to the server
@@ -80,7 +81,8 @@ const TTS_REQUEST_TIMEOUT_MS = 15_000;
 
 /** B-BOOK-61: the prefetch cache is keyed by language as well as text
  *  (the two-letter prefix keeps the key unambiguous). */
-const cacheKey = (text: string, lang: "en" | "he") => `${lang}:${text}`;
+// H32: the voice is part of the key, so a new choice never replays the old voice.
+const cacheKey = (text: string, lang: "en" | "he") => `${getPhoneSetting("voice")}:${lang}:${text}`;
 
 function requestTtsAudio(text: string, lang: "en" | "he"): AudioRequest {
   const controller = new AbortController();
@@ -108,7 +110,7 @@ function requestTtsAudio(text: string, lang: "en" | "he"): AudioRequest {
       if (controller.signal.aborted) return;
       const res = await fetch("/api/tts", {
         method: "POST", headers, signal: controller.signal,
-        body: JSON.stringify({ text, language: lang, screenedToken: takeTtsToken(text) }),
+        body: JSON.stringify({ text, language: lang, screenedToken: takeTtsToken(text), voice: getPhoneSetting("voice") }),
       });
       if (!res.ok || controller.signal.aborted) { finish(null); return; }
       const { audio, mimeType } = (await res.json()) as { audio?: string; mimeType?: string };

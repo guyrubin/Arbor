@@ -7,6 +7,7 @@ import type { CapabilityRegistry } from "../ai/capabilities/registry.js";
 import { screenModelOutput, screenModelOutputLexical, type OutputScreenVerdict } from "../safety/outputScreen.js";
 import { logger } from "./logger.js";
 import { recordTtsUsage } from "../ai/ttsUsage.js";
+import { chirpVoiceFor } from "../lib/arborVoices.js";
 
 /**
  * Neural text-to-speech seam (Epic A) — synthesizes screened app text (story /
@@ -33,6 +34,9 @@ export type TtsLang = "en" | "he";
 export interface TtsInput {
   text: string;
   lang: TtsLang;
+  /** H32: the parent's voice (Settings › On your phone), allow-listed in
+   *  lib/arborVoices.ts; absent or unknown = the configured voice (Sulafat). */
+  voice?: string;
 }
 export interface TtsResult {
   audio: string; // base64, no `data:` prefix
@@ -89,7 +93,7 @@ async function synthesizeGoogle(config: ArborConfig, input: TtsInput): Promise<T
   if (!token) throw new Error("Could not obtain an ADC access token for Cloud Text-to-Speech.");
 
   const languageCode = LANGUAGE_CODE[input.lang] ?? LANGUAGE_CODE.en;
-  const voiceName = input.lang === "he" ? config.ttsVoiceHe : config.ttsVoiceEn;
+  const voiceName = chirpVoiceFor(input.lang === "he" ? config.ttsVoiceHe : config.ttsVoiceEn, input.voice);
 
   const startedAt = Date.now();
   const res = await fetch(`${ttsEndpointFor(config).host}/v1/text:synthesize`, {

@@ -48,6 +48,14 @@ Runbook: `docs/ops/incident-alerts.md`.
 |---|---|
 | `VITE_AUTH_APPLE_ENABLED` | B-GA-19: `true` offers "Continue with Apple" on the login screen (`app/src/lib/nativeSignIn.ts`, `appleSignInOffered`). Set it only once the `apple.com` provider is enabled in Firebase Authentication and the Apple developer account (Services ID, key). On the web it uses the Firebase popup (redirect when blocked); in a native shell it is offered on iOS only, and only when the binary ships the native `FirebaseAuthentication` plugin. Unset or any other value: no Apple button. Vite inlines it at build time, so a change needs a rebuild. |
 
+## Phone alerts (H29, Release 3)
+
+| Variable | Purpose |
+|---|---|
+| `VITE_FIREBASE_VAPID_KEY` | Build time, public: the Web Push certificate key pair's public key (Firebase console › Project settings › Cloud Messaging › Web configuration). Without it the PWA cannot subscribe and every alert surface says alerts cannot reach this phone (`app/src/lib/push.ts`). Set as the repo variable `VITE_FIREBASE_VAPID_KEY` (`arbor-deploy.yml`). |
+| `PHONE_ALERTS_SENDER` | Server. Unset: the FCM sender is on whenever `MEMORY_ADAPTER=firestore` (firebase-admin messaging with the Cloud Run service account; the Firebase Cloud Messaging API must be enabled). `off`: no-op sender, `/push/status` reports `sender: "none"` (`app/src/server/phoneAlertSender.ts`). |
+| `ARBOR_PHONE_ALERTS_JOB_AUDIENCE` | Server. The OIDC audience Cloud Scheduler signs for `POST /api/jobs/phone-alerts` (default `<APP_URL>/api/jobs/phone-alerts`); the caller must be `ARBOR_JOB_SA`. See `infra/scheduler-phone-alerts.yaml`. |
+
 ## M1 acceptance gates
 
 - `ARBOR_ENV=prod` rejects local memory.

@@ -343,6 +343,10 @@ const en = {
     saved: "Calendar file ready",
     none: "Nothing to add in the next two weeks.",
     takes: (who: string) => `${who} takes it`,
+    // H32: the choices moved to Settings › On your phone.
+    change: "Choose what goes",
+    nothingChosen: "Nothing chosen to go yet.",
+    namesOn: (name: string) => `Titles include ${isolate(name)}’s name.`,
   },
 };
 
@@ -682,6 +686,9 @@ const he: CareR2Copy = {
     saved: "קובץ היומן מוכן",
     none: "אין מה להוסיף בשבועיים הקרובים.",
     takes: (who) => `${who} לוקח/ת`,
+    change: "לבחור מה נכנס",
+    nothingChosen: "עוד לא נבחר מה ייכנס.",
+    namesOn: (name) => `הכותרות כוללות את השם של ${isolate(name)}.`,
   },
 };
 

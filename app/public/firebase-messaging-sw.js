@@ -1,60 +1,71 @@
 /**
- * C2 — FCM background push handler (service worker context).
+ * H29 — Arbor's phone-alert worker (Web Push through FCM).
  *
- * PRIVACY CONTRACT:
- *   - Notification body is ALWAYS generic. _payload is intentionally unused
- *     for display. No child name, milestone, score, or behavioral data ever
- *     appears in a shown notification.
- *   - Deep link is always "/" — never a child-scoped URL.
- *   - No child data is written to the SW cache or the Notifications API.
+ * Registered by lib/push.ts at its OWN scope (/firebase-cloud-messaging-push-scope),
+ * so it never replaces the app's offline worker (sw.js at "/").
  *
- * DEPLOY-INFRA — time-of-day trigger:
- *   The send-at-JITAI-hour loop is a Cloud Scheduler + Cloud Function, NOT a
- *   client timer. Steps once infra is ready:
- *   1. Deploy sendNudgePush (server/pushTokens.ts) as a Cloud Function.
- *   2. Create Cloud Scheduler job: schedule "0 * * * *", body {"window":"current"}.
- *   3. Grant Scheduler SA the Cloud Functions Invoker role.
- *   The /api/push/test-send route proves the full FCM path before that wiring.
+ * No remote scripts: the server sends a DATA-ONLY FCM message
+ * (server/phoneAlertSender.ts) and this worker shows exactly its words. Those
+ * words are built server-side from fixed, name-free templates
+ * (lib/phoneAlerts.ts alertText): a kind and a day/time, never a child's name,
+ * a date's title, a message line or a note. Anything else in a payload is
+ * ignored; a payload without text shows the generic line below.
+ *
+ * PRIVACY: nothing is cached or stored here. A tap opens the family plan.
  */
-importScripts("https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js");
-
-const params = new URL(self.location.href).searchParams;
-const firebaseConfig = {
-  apiKey:            params.get("apiKey")            || "",
-  authDomain:        params.get("authDomain")        || "",
-  projectId:         params.get("projectId")         || "",
-  storageBucket:     params.get("storageBucket")     || "",
-  messagingSenderId: params.get("messagingSenderId") || "",
-  appId:             params.get("appId")             || "",
+const FALLBACK = {
+  en: { title: "Arbor · Family plan", body: "Something in the family plan is waiting for you." },
+  he: { title: "Arbor · התוכנית המשפחתית", body: "משהו בתוכנית המשפחתית מחכה לך." },
 };
+const SAFE_LINK = /^\/(#\/[a-z0-9-]+)?$/;
 
-if (firebaseConfig.apiKey) {
-  firebase.initializeApp(firebaseConfig);
-  const messaging = firebase.messaging();
+const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 
-  messaging.onBackgroundMessage((_payload) => {
-    // _payload deliberately unused for display — generic message only.
-    self.registration.showNotification("Arbor has a moment for you", {
-      body: "Open Arbor to see what's ready for today.",
+function readPayload(event) {
+  if (!event.data) return {};
+  try {
+    const raw = event.data.json();
+    // FCM web delivers { data: {...}, from, ... }; also accept a bare object.
+    return (raw && typeof raw === "object" && raw.data && typeof raw.data === "object") ? raw.data : (raw || {});
+  } catch {
+    return {};
+  }
+}
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+self.addEventListener("push", (event) => {
+  const data = readPayload(event);
+  const lang = data.lang === "he" ? "he" : "en";
+  const title = text(data.title, 80) || FALLBACK[lang].title;
+  const body = text(data.body, 240) || FALLBACK[lang].body;
+  const link = SAFE_LINK.test(text(data.link, 64)) ? data.link : "/#/family-plan";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-96.png",
-      data: { url: "/" },
-      tag: "arbor-nudge",
-    });
-  });
+      tag: text(data.tag, 40) || "arbor-family-plan",
+      lang,
+      dir: lang === "he" ? "rtl" : "ltr",
+      data: { url: link },
+    }),
+  );
+});
 
-  self.addEventListener("notificationclick", (event) => {
-    event.notification.close();
-    event.waitUntil(
-      clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
-        for (const client of windowClients) {
-          if (client.url.startsWith(self.location.origin) && "focus" in client) {
-            return client.focus();
-          }
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/#/family-plan";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      for (const w of windows) {
+        if (w.url.startsWith(self.location.origin) && "focus" in w) {
+          if ("navigate" in w) w.navigate(url).catch(() => {});
+          return w.focus();
         }
-        if (clients.openWindow) return clients.openWindow("/");
-      }),
-    );
-  });
-}
+      }
+      return self.clients.openWindow ? self.clients.openWindow(url) : undefined;
+    }),
+  );
+});

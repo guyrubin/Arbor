@@ -184,6 +184,7 @@ function settings(source = settingsSource) {
     // B-PLAY-21: section 1 opens the ONE tone sheet (B-ASKJB-12's).
     "../coach/ToneSheet": { default: "ToneSheet", toneLabel: () => "", __esModule: true },
     "../trust/PauseArborControl": { default: () => null, __esModule: true },
+    "./PhoneSettingsSection": { default: () => null, __esModule: true },
     // V77: the Gentle reminders row reads the reminders' state (Now's own line).
     "../../growth/jitaiPrefs": { loadPrefs: () => ({ quietStart: 21 }), shownNudgesToday: () => [] },
     "../companion/now10/nowV10Copy": { NOW_V10_COPY: { en: { remindersSub: () => "None shown today." }, he: { remindersSub: () => "" } } },
