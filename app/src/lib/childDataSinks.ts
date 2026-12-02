@@ -272,6 +272,8 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.firstPlanTracked": "an analytics stamp",
   "arbor.firstSteps": "legacy onboarding marker (read once, then removed)",
   "arbor.flags.guidedTier": "feature flag",
+  "arbor.forYou.checkin": "H22: the parent's own private weekly check-in on this device (a week id, Okay / Stretched / I need help and when); never sent, never per child",
+  "arbor.forYou.readSetAside": "H22: the week id and the kind of the parent's correction of Arbor's read on their week (For you › This week); no child record",
   "arbor.flags.hearingQuestion": "feature flag (B-NEXT-01: the hearing question, dark until clinical review)",
   "arbor.flags.homeProgramLink": "feature flag",
   "arbor.flags.programPilot": "feature flag (B-PROG-15: show the pilot line)",

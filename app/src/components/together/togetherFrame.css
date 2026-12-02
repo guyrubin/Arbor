@@ -1,0 +1,126 @@
+/* H19 (Arbor 2.0) — the Together frame, ported from AB-Together-D (Tonight band, three cards, the rail).
+   Tokens only; the board's navy is --k-date, its violet action --k-step. */
+
+.ds .tgf{display:flex;flex-direction:column;gap:18px;min-width:0;color:var(--ink);container-type:inline-size;container-name:tgf}
+.ds .tgf-head{display:flex;flex-direction:column;gap:4px}
+.ds .tgf-disp{margin:0;font-family:var(--font-display);font-weight:500;font-size:60px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+.ds .tgf-disp i{font-style:italic;font-weight:400}
+.ds .tgf.m .tgf-disp{font-size:36px}
+.ds .tgf-eyebrow{margin:0;font-family:var(--font-sans) !important;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.ds .tgf-small{margin:0;font-size:12.5px;line-height:1.45;color:var(--ink-soft)}
+
+/* 1 · Tonight */
+.ds .tgf-tonight{display:flex;gap:14px;align-items:stretch;padding:16px 18px;border-radius:26px;background:var(--k-date);color:var(--card);box-shadow:var(--shadow-tile)}
+.ds .tgf-tonight-main{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.ds .tgf-tonight-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ds .tgf-tonight-head .tgf-eyebrow{color:color-mix(in srgb, var(--card) 70%, var(--k-date))}
+.ds .tgf-tonight-title{margin:0;font-family:var(--font-display);font-size:19px;font-weight:500;line-height:1.2;color:var(--card)}
+.ds .tgf-line{list-style:none;margin:0;display:flex;gap:6px;padding:8px;border-radius:16px;background:color-mix(in srgb, var(--card) 8%, transparent);min-width:0}
+.ds .tgf-seg{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb, var(--k-step) 60%, var(--k-date));box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--card) 18%, transparent);overflow:hidden}
+.ds .tgf-seg.moment{background:color-mix(in srgb, var(--k-moment) 65%, var(--k-date))}
+.ds .tgf-seg.date{background:color-mix(in srgb, var(--k-kid) 65%, var(--k-date))}
+.ds .tgf-seg.done{background:color-mix(in srgb, var(--k-plan) 70%, var(--k-date))}
+.ds .tgf-seg .ic{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:10px;background:color-mix(in srgb, var(--card) 18%, transparent);color:var(--card)}
+.ds .tgf-seg .tx{min-width:0;display:flex;flex-direction:column}
+.ds .tgf-seg .tx b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .tgf-seg .tx span{font-size:11.5px;color:color-mix(in srgb, var(--card) 86%, var(--k-date));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .tgf-tonight-go{flex:none;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;max-width:240px;padding:12px 16px;border-radius:18px;border:0;background:var(--card);color:var(--k-date);cursor:pointer;text-align:start;font:inherit}
+.ds .tgf-tonight-go b{font-size:14px;line-height:1.25}
+.ds .tgf-tonight-go span{font-size:11.5px;color:var(--ink-soft)}
+.ds .tgf-tonight-go:focus-visible,.ds .tgf-act:focus-visible,.ds .tgf-kids-go:focus-visible,.ds .tgf-link:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+
+/* 2 · the tab's cards and the rail */
+.ds .tgf-body{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+.ds .tgf-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ds .tgf-lede{margin:0;font-size:14px;line-height:1.5;color:var(--ink-soft)}
+.ds .tgf-empty{margin:0;padding:16px 18px;border-radius:20px;background:var(--card);box-shadow:var(--shadow-tile);font-size:14px;color:var(--ink-soft)}
+.ds .tgf-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ds .tgf-card{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
+.ds .tgf-card.is-done{box-shadow:inset 0 0 0 2px var(--k-plan),var(--shadow-tile)}
+.ds .tgf-card-art{display:block;width:100%;height:120px;object-fit:cover;border-radius:16px}
+.ds .tgf-card-top{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ds .tgf-area{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--k-moment-w);color:var(--k-moment-i)}
+.ds .tgf-meta{margin-inline-start:auto;font-size:12px;font-weight:600;color:var(--ink-soft)}
+.ds .tgf-card-title{margin:0;font-family:var(--font-display);font-size:21px;font-weight:500;line-height:1.25}
+.ds .tgf-card-desc{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-soft)}
+.ds .tgf-steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.ds .tgf-steps li{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--well);color:var(--ink-soft)}
+.ds .tgf-steps li b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--k-step);color:var(--card);font-size:10px}
+.ds .tgf-steps li.on{background:var(--k-plan-w);color:var(--k-plan-i)}
+.ds .tgf-steps li.on b{background:var(--k-plan)}
+.ds .tgf-stones{display:flex;gap:4px}
+.ds .tgf-stones i{display:block;height:6px;flex:1;border-radius:3px;background:var(--rule)}
+.ds .tgf-stones i.d{background:var(--k-plan)}
+.ds .tgf-stones i.n{background:var(--card);box-shadow:inset 0 0 0 2px var(--k-plan)}
+.ds .tgf-card-foot{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap;align-items:center}
+.ds .tgf-count{flex:1;min-width:120px;font-size:12px;line-height:1.4;color:var(--ink-soft)}
+.ds .tgf-act{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 16px;border-radius:999px;border:0;font:600 13px var(--font-sans);cursor:pointer;white-space:nowrap;background:var(--k-step);color:var(--card)}
+.ds .tgf-act.done{background:var(--k-plan-w);color:var(--k-plan-i)}
+.ds .tgf-act:disabled{opacity:.6;cursor:default}
+.ds .tgf-ai{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:20px;background:color-mix(in srgb, var(--card) 70%, transparent);box-shadow:inset 0 0 0 1.5px var(--k-step-w)}
+.ds .tgf-ai .ic{flex:none;color:var(--k-step)}
+.ds .tgf-ai .tx{flex:1;font-size:14px;line-height:1.45}
+.ds .tgf-ai-go{flex:none;min-height:44px}
+
+.ds .tgf-rail{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ds .tgf-side{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
+.ds .tgf-side-head{display:flex;align-items:baseline;gap:8px}
+.ds .tgf-side-head .tgf-small{margin-inline-start:auto;font-size:11.5px}
+.ds .tgf-grid{width:100%;border-collapse:collapse;table-layout:fixed}
+.ds .tgf-grid th{font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;padding:0 0 4px}
+.ds .tgf-grid th:first-child{width:92px}
+.ds .tgf-grid th.today{color:var(--sapphire-deep)}
+.ds .tgf-grid tbody th{font-size:12px;font-weight:600;color:var(--ink);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 4px 3px 0}
+.ds .tgf-grid td{text-align:center;padding:3px 0}
+.ds .tgf-grid .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--k-step)}
+.ds .tgf-grid .dot.story{background:var(--k-kid)}
+.ds .tgf-grid .dot.program{background:var(--k-plan)}
+.ds .tgf-grid .dot.play{background:var(--k-moment)}
+.ds .tgf-grid .none{display:inline-block;width:8px;height:2px;background:var(--rule);vertical-align:middle}
+.ds .tgf-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding-top:10px;border-top:1px solid var(--rule)}
+.ds .tgf-totals div{display:flex;flex-direction:column-reverse;gap:1px}
+.ds .tgf-totals dt{font-size:10.5px;line-height:1.25;color:var(--ink-soft)}
+.ds .tgf-totals dd{margin:0;font-family:var(--font-display);font-size:22px;font-weight:500;font-variant-numeric:lining-nums;line-height:1}
+.ds .tgf-who{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ds .tgf-who li{display:flex;gap:10px;align-items:center}
+.ds .tgf-who .av{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--lav-ink);color:var(--card);font-size:12px;font-weight:700}
+.ds .tgf-who li.nobody .av{background:var(--card);color:var(--ink-soft);box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
+.ds .tgf-who .tx{flex:1;font-size:13.5px;line-height:1.35;min-width:0}
+.ds .tgf-link{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;font:600 13px var(--font-sans);color:var(--sapphire-deep);cursor:pointer}
+.ds .tgf-kids{background:linear-gradient(160deg, var(--k-date) 0%, var(--ink-deep) 100%);color:var(--card)}
+.ds .tgf-kids .tgf-small{color:color-mix(in srgb, var(--card) 78%, var(--k-date))}
+.ds .tgf-eyebrow.kids{color:var(--note)}
+.ds .tgf-kids-title{margin:0;font-family:var(--font-display);font-size:21px;font-weight:500;line-height:1.25;color:var(--card)}
+.ds .tgf-kids-chips{display:flex;gap:6px;flex-wrap:wrap}
+.ds .tgf-kids-chips span{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:color-mix(in srgb, var(--card) 14%, transparent);font-size:12px;font-weight:600}
+.ds .tgf-kids p{margin:0;font-size:12.5px;line-height:1.45;color:color-mix(in srgb, var(--card) 86%, var(--k-date))}
+.ds .tgf-kids-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:0;background:var(--note);color:var(--ink-deep);font:700 14px var(--font-sans);cursor:pointer}
+.ds .tgf-kids-note{font-size:11.5px;color:color-mix(in srgb, var(--card) 72%, var(--k-date))}
+
+/* Phone and narrow desk: one column, the rail under the cards. */
+@container tgf (max-width:1080px){
+  .ds .tgf-body{grid-template-columns:minmax(0,1fr)}
+  .ds .tgf-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+}
+.ds .tgf.m .tgf-tonight{flex-direction:column;padding:14px;border-radius:22px}
+.ds .tgf.m .tgf-line{flex-direction:column}
+.ds .tgf.m .tgf-seg{flex:none}
+.ds .tgf.m .tgf-tonight-go{align-self:stretch;max-width:none}
+.ds .tgf.m .tgf-body{grid-template-columns:minmax(0,1fr);gap:14px}
+.ds .tgf.m .tgf-cards{grid-template-columns:minmax(0,1fr)}
+.ds .tgf.m .tgf-ai{flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){.ds .tgf *{transition:none !important;animation:none !important}}
+
+@container tgf (max-width:720px){.ds .tgf-cards{grid-template-columns:minmax(0,1fr)}}
+
+/* H19: Routines' one disclosure under the frame — "Start a ready-made routine" (the catalog by time of day). */
+.ds .tg-catalog{border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile)}
+.ds .tg-catalog-sum{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 20px;cursor:pointer;list-style:none}
+.ds .tg-catalog-sum::-webkit-details-marker{display:none}
+.ds .tg-catalog-sum:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px;border-radius:22px}
+.ds .tg-catalog-tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ds .tg-catalog-tx b{font-size:15px;font-weight:700;color:var(--ink)}
+.ds .tg-catalog-tx span{font-size:13px;color:var(--ink-soft)}
+.ds .tg-catalog-chev{flex:none;color:var(--ink-soft)}
+.ds .tg-catalog-body{padding:0 20px 18px}
+@media (prefers-reduced-motion:reduce){.ds .tg-catalog-chev{transition:none !important}}

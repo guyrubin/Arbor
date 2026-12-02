@@ -116,6 +116,7 @@ const DailyPlayTab = lazy(() => import("../tabs/DailyPlayTab"));
 // Practice Studio launcher; the kid-register Hero Arcade (PracticeHubTab)
 // now lives exclusively inside Kid Mode.
 const PracticeStudioTab = lazy(() => import("../companion/TogetherView"));
+const TogetherProgramsTab = lazy(() => import("../together/TogetherPrograms"));
 const ConsultTab = lazy(() => import("../tabs/ConsultTab"));
 // H21 (Arbor 2.0 R2): Care's landing is the circle and the visit screen; its query addresses keep the builder.
 const CareRoute = lazy(() => import("../care/r2/CareHome"));
@@ -202,6 +203,7 @@ const tabRegistry: Record<ActiveTab, React.ComponentType> = {
   "bedtime-stories": BedtimeStoriesTab, // AP-057: Bedtime Stories (day-rooted, generate-and-discard, escalation-gated)
   routines: RoutinesTab, // Wireframe: Ready-made Routines library (Growth › Routines)
   "family-plan": FamilyPlanView, // v10.1: Now › Family plan
+  programs: TogetherProgramsTab, // H19 (Arbor 2.0 R2): Together › Programs
 };
 
 /**

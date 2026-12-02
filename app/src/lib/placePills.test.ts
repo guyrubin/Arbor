@@ -9,9 +9,9 @@
  *               it had no link)
  *   - Family:   Family plan (H07: the Family place; one pill draws no row)
  *   - My child: Milestones · Moments · About <name>
- *   - Together: Routines · Play · Stories (the old in-page filter row)
+ *   - Together: Routines · Play · Stories · Programs (H19: Programs joins as the fourth tab)
  *   - Talk:     none (a panel over any page)
- *   - For you, the parent: For you · Library
+ *   - For you, the parent: For you (H22: This week · Your playbook are in-page tabs; no Library pill)
  *   - Care, together: Visits · People · Records (Safety keeps this row)
  *
  * History: v4 gave only Now (Now · Weekly report) and My child a row; Together
@@ -73,19 +73,22 @@ describe("1 · each home's row, in the target's order", () => {
     expect(tabsOf(HOME_PILLS.child)).toEqual(["development", "timeline", "profile"]);
   });
 
-  it("Together: Routines · Play · Stories (its in-page filter row became the shell's)", () => {
-    expect(tabsOf(HOME_PILLS.together)).toEqual(["practice", "daily-play", "stories"]);
+  // H19 (Arbor 2.0 R2): Programs is Together's fourth tab (AB-Together-D).
+  it("Together: Routines · Play · Stories · Programs (its in-page filter row became the shell's; H19 adds Programs)", () => {
+    expect(tabsOf(HOME_PILLS.together)).toEqual(["practice", "daily-play", "stories", "programs"]);
   });
 
-  it("the doors: For you · Library and Visits · People · Records; Talk has none", () => {
-    expect(tabsOf(HOME_PILLS.learn)).toEqual(["masterclasses", "learn"]);
+  // H22 (Arbor 2.0 R2): For you is one pill (no row); its two tabs live in the page.
+  it("the doors: For you (one pill, H22) and Visits · People · Records; Talk has none", () => {
+    expect(tabsOf(HOME_PILLS.learn)).toEqual(["masterclasses"]);
     expect(tabsOf(HOME_PILLS.care)).toEqual(["consult", "sharing", "reports"]);
     expect(HOME_PILLS.talk).toEqual([]);
   });
 
-  it("fifteen pills (Family plan joined with its route), at most four a row, none twice", () => {
+  // H19: sixteen with Together › Programs.
+  it("sixteen pills (Family plan joined with its route, H19 Programs), at most four a row, none twice", () => {
     const all = HOMES.flatMap((h) => tabsOf(HOME_PILLS[h]));
-    expect(all.length).toBe(15);
+    expect(all.length).toBe(15); // H19 + Programs, H22 − Library
     expect(new Set(all).size).toBe(all.length);
     for (const home of HOMES) expect(HOME_PILLS[home].length, home).toBeLessThanOrEqual(4);
   });
@@ -127,6 +130,8 @@ describe("2 · pillRowFor: the home's row on the home and on every route it hold
       "bedtime-stories": "stories", comics: "stories", family: "stories",
       handoff: "consult", "school-brief": "consult", "find-pro": "consult", appointments: "consult",
       "care-team": "sharing",
+      // H22: a read opened from the brief (#/learn) lights For you.
+      learn: "masterclasses",
     };
     expect(PILL_LIT).toEqual(expected);
     for (const [leaf, lit] of Object.entries(PILL_LIT)) {
@@ -143,8 +148,9 @@ describe("2 · pillRowFor: the home's row on the home and on every route it hold
   });
 
   it("isPillReading: a pill is a reading of its home; a folded route is not", () => {
-    for (const tab of ["weekly", "plans", "timeline", "profile", "daily-play", "learn", "reports"] as const) expect(isPillReading(tab), tab).toBe(true);
-    for (const tab of ["milestones", "language", "day-windows", "handoff", "comics", "safety"] as const) expect(isPillReading(tab), tab).toBe(false);
+    for (const tab of ["weekly", "plans", "timeline", "profile", "daily-play", "programs", "reports"] as const) expect(isPillReading(tab), tab).toBe(true);
+    // H22: #/learn is no longer a pill (the read folds into For you).
+    for (const tab of ["milestones", "language", "day-windows", "handoff", "comics", "safety", "learn"] as const) expect(isPillReading(tab), tab).toBe(false);
   });
 
   it("NEGATIVE CONTROL: the v4 rule gave Together and the doors no row, and the v3 rule used hub rows", () => {
@@ -257,11 +263,11 @@ describe("5 · every pill label exists in EN and HE", () => {
     expect(HOME_PILLS.now.slice(1).map((it) => label("he", it))).toEqual([translate("he", "nav.pill.weekly"), "תוכניות"]);
     expect(HOME_PILLS.family.map((it) => label("he", it))).toEqual(["תוכנית משפחתית"]);
     expect(HOME_PILLS.child.map((it) => label("en", it))).toEqual(["Milestones", "Moments", "About"]);
-    expect(HOME_PILLS.together.map((it) => label("en", it))).toEqual(["Routines", "Play", "Stories"]);
-    expect(HOME_PILLS.learn.map((it) => label("en", it))).toEqual(["For you", "Library"]);
+    expect(HOME_PILLS.together.map((it) => label("en", it))).toEqual(["Routines", "Play", "Stories", "Programs"]);
+    expect(HOME_PILLS.learn.map((it) => label("en", it))).toEqual(["For you"]);
     expect(HOME_PILLS.care.map((it) => label("en", it))).toEqual(["Visits", "People", "Records"]);
     expect(HOME_PILLS.child.map((it) => label("he", it))).toEqual(["אבני דרך", "רגעים", "אודות"]);
-    expect(HOME_PILLS.together.map((it) => label("he", it))).toEqual(["שגרות", "משחק", "סיפורים"]);
+    expect(HOME_PILLS.together.map((it) => label("he", it))).toEqual(["שגרות", "משחק", "סיפורים", "תוכניות תרגול"]);
     expect(translate("en", "nav.pill.profile.named", { name: "Mia" })).toBe("About Mia");
     expect(translate("he", "nav.pill.profile.named", { name: "מיה" })).toBe("על מיה");
   });

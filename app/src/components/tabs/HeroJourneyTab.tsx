@@ -59,6 +59,9 @@ import { kidArtSrcSet, storyCoverArt } from "../../lib/kidThemeManifest";
 import { storyBookArt, storyPageArt } from "../../lib/storyPlateArt";
 import { StoryArtwork } from "../stories/StoryArtwork";
 import { StoryCard, STORY_PACK_LABEL, STORY_PACK_SOFT } from "../stories/StoryCard";
+import TogetherFrame, { type TogetherCard } from "../together/TogetherFrame";
+import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
+import { storyAreas, storyNights } from "../together/togetherFrameModel";
 import { consumeStoryOpen } from "../../lib/storyOpenRequest";
 import { setKidSurfaceTitle } from "../kidmode/kidSurfaceTitle";
 import { pickTonightsStory, TONIGHT_AIM_REASON_KEY } from "../kidmode/tonightsStory";
@@ -987,6 +990,22 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
     </button>
     );
     const tonightTitle = tonightStory ? (he ? tonightStory.titleHe : tonightStory.title) : null;
+    // H19: tonight's book first, then two more from the shelf, as Together cards.
+    const cardCopy = TOGETHER_FRAME_COPY[he ? "he" : "en"].card;
+    const cardNow = new Date();
+    const storyCards: TogetherCard[] = [...(tonightStory ? [tonightStory] : []), ...displayStories.filter((st) => st.id !== tonightStory?.id)].slice(0, 3).map((st) => {
+      const read = storyNights(runs, st.id, cardNow);
+      const isTonight = st.id === tonightStory?.id;
+      return {
+        key: st.id,
+        areas: storyAreas(st.primaryMetric),
+        meta: isTonight ? cardCopy.tonightPick : (he ? STORY_PACK_LABEL[st.pack].he : STORY_PACK_LABEL[st.pack].en),
+        title: he ? st.titleHe : st.title,
+        art: storyCover(st.id)?.src,
+        count: cardCopy.nights(read.nights, read.thisWeek),
+        action: { label: isTonight ? cardCopy.readToday : cardCopy.read, disabled: !!loadingId, onClick: () => { if (!loadingId) void startJourney(st); }, testId: "together-card-story" },
+      };
+    });
     // B-PLAY-14: "From today" · "A hero adventure" — the two-option switch. V77: it sits in
     // the header band, where the board draws it (above the figure); "From today" takes you to
     // A story of your own (the shared bedtime body, generate-and-discard).
@@ -1046,6 +1065,8 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
     ) : (
       <DsRoot composition={composition} className="ds-mychild stories-v10" data-testid="stories-screen" dir={he ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: composition === "phone" ? 8 : 16 }}>
+        {/* H19: Tonight first, then this tab's cards and the seven days. */}
+        <TogetherFrame tab="stories" cards={storyCards} />
         <Guide
           label={tCopy.onThisPage}
           mini={composition === "phone"}

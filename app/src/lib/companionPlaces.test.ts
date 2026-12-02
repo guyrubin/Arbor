@@ -7,7 +7,7 @@ import { homeIdForTab, type HomeId } from "./navigation";
 // stay in it; the family plan is the Family place.
 describe("five places, complete route coverage", () => {
   it("keeps every deep link in a named place", () => {
-    expect(ROUTE_IDS).toHaveLength(44);
+    expect(ROUTE_IDS).toHaveLength(45); // H19 (Arbor 2.0 R2): + Together › Programs
     for (const tab of ROUTE_IDS) expect(COMPANION_PLACES).toContain(placeForTab(tab));
   });
   it("keeps family care with the child and play with Together", () => {
@@ -41,6 +41,8 @@ const TABLE_A: Record<ActiveTab, HomeId> = {
   behaviors: "child", plans: "now", routines: "now",
   // Practice → Together (journey is retired to practice; Daily Play is play the family shares)
   practice: "together", speech: "together", mimic: "together", feelings: "together", adventures: "together", journey: "together", "daily-play": "together",
+  // H19 (Arbor 2.0 R2): Together › Programs
+  programs: "together",
   // Stories → Together
   stories: "together", comics: "together", "bedtime-stories": "together",
   // Ask Arbor → the Talk door (scholar is retired to coach)
