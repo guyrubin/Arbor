@@ -52,7 +52,7 @@ export default function CalendarCard({ childName, dates, adults, meUid, nowMs }:
   );
   return (
     <section className="c2-card" aria-labelledby="c2-cal-t" data-testid="care-calendar">
-      <h2 id="c2-cal-t" className="c2-hd"><i aria-hidden="true" />{c.title}</h2>
+      <h2 id="c2-cal-t" className="c2-hd kicker"><i aria-hidden="true" />{c.title}</h2>
       <p className="c2-small">{c.sub}</p>
       {toggle("c2-cal-plan", c.plan, plan, setPlan)}
       {toggle("c2-cal-visits", c.visits, visits, setVisits)}

@@ -199,7 +199,7 @@ export function CareHome() {
       if (step.place === "plan" && outcome.nextVisit && role) {
         const id = `ap-${Date.now().toString(36)}`;
         const whenIso = new Date(outcome.nextVisit).toISOString();
-        await apptsCol.upsert({ id, who: person?.contact?.name ?? "", role: PROFESSION_ROLE_EN[role], profession: role, when: fmtDayTimeV10(whenIso, "en"), whenIso, mode: "In person", status: "confirmed" });
+        await apptsCol.upsert({ id, who: person?.contact?.name ?? "", role: PROFESSION_ROLE_EN[role], profession: role, when: "", whenIso, mode: "In person", status: "confirmed" });
         // The plan date mirrors it at once and asks the other adult, or is yours.
         const [date] = visitPlanWrites({ appts: [{ id, who: "", role: "", profession: role, when: "", whenIso, mode: "", status: "confirmed" }], dates: [], titleOf: () => roleLabel, byUid: roster.me.uid, nowMs: Date.now() });
         if (date) {
@@ -270,88 +270,100 @@ export function CareHome() {
   );
   const worried = (
     <section className="c2-card" aria-labelledby="c2-worried-t" data-testid="care-worried">
-      <h2 id="c2-worried-t" className="c2-t" style={{ fontSize: 18 }}>{c.worried.title(name)}</h2>
+      <h2 id="c2-worried-t" className="c2-hd kicker"><i aria-hidden="true" />{c.worried.title(name)}</h2>
       <p className="c2-body">{c.worried.body}</p>
       <button type="button" className="c2-btn line" style={{ alignSelf: "flex-start" }} onClick={() => setActiveTab("handoff")} data-testid="care-gather">{c.worried.cta}</button>
     </section>
   );
   const safety = (
-    <section className="c2-card" aria-labelledby="c2-safety-t" data-testid="care-safety-now" style={{ background: "var(--arbor-peach-soft)", boxShadow: "none" }}>
-      <h2 id="c2-safety-t" className="c2-hd"><Icon name="emergency" size={16} />{c.safety.title}</h2>
-      {emergency && <p className="c2-body">{c.safety.body(`${t(`elev.safety.helpline.${emergency.id}`)} ${emergency.number}`)}</p>}
+    <section className="c2-card c2-safe" aria-labelledby="c2-safety-t" data-testid="care-safety-now">
+      <h2 id="c2-safety-t" className="c2-hd kicker"><i aria-hidden="true" />{c.safety.title}</h2>
+      {emergency && <p className="c2-body" style={{ fontSize: 15 }}>{c.safety.body(`${emergency.number} (${t(`elev.safety.helpline.${emergency.id}`)})`)}</p>}
       <div className="c2-row">
-        {emergency && <a className="c2-btn line" href={`tel:${emergency.tel}`} data-testid="care-safety-call"><Icon name="call" size={16} />{emergency.number}</a>}
-        <button type="button" className="c2-link" onClick={() => setActiveTab("safety")}>{c.safety.open}</button>
+        <button type="button" className="c2-btn safe" onClick={() => setActiveTab("safety")} data-testid="care-safety-open">{c.safety.open}</button>
+        {emergency && <a className="c2-link" style={{ color: "var(--arbor-peach-ink)" }} href={`tel:${emergency.tel}`} data-testid="care-safety-call"><Icon name="call" size={16} />&nbsp;{emergency.number}</a>}
       </div>
     </section>
   );
 
+  /* AB-Care-D: the person is a navy band (who, their role line; the next visit and who takes the child at the end). */
   const head = person && (
-    <section className="c2-card" aria-labelledby="c2-person-t" data-testid="care-person" data-role={person.role}>
-      <div className="c2-person">
-        <span className="av" aria-hidden="true"><Icon name={ROLE_ICON[person.role]} size={26} /></span>
-        <div className="min-w-0">
-          <h2 id="c2-person-t" className="c2-t" dir="auto">{personName(person, t)}</h2>
-          <p className="c2-small">{c.circle.access}{person.last?.whenIso ? ` · ${c.person.since(fmtDayV10(person.last.whenIso, lang, new Date(nowMs)))}` : ""}</p>
-        </div>
+    <section className="c2-band" aria-labelledby="c2-person-t" data-testid="care-person" data-role={person.role}>
+      <span className="av" aria-hidden="true"><Icon name={ROLE_ICON[person.role]} size={24} /></span>
+      <div className="min-w-0">
+        <h2 id="c2-person-t" dir="auto">{personName(person, t)}</h2>
+        <p>{c.circle.access}{person.last?.whenIso ? ` · ${c.person.since(fmtDayV10(person.last.whenIso, lang, new Date(nowMs)))}` : ""}</p>
       </div>
-      <div className="c2-next" data-testid="care-person-next">
-        <span><b>{c.person.next}</b> {nextIso ? fmtDayTimeV10(nextIso, lang, new Date(nowMs)) : c.circle.noVisit}</span>
+      <div className="nx" data-testid="care-person-next">
+        <span className="k">{c.person.next}</span>
+        <b>{nextIso ? fmtDayTimeV10(nextIso, lang, new Date(nowMs)) : c.circle.noVisit}</b>
         {ownerLine
-          ? <button type="button" className="c2-link" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
-          : <button type="button" className="c2-link" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
-      </div>
-      <div className="flex flex-col gap-2" data-testid="care-strip">
-        <h3 className="c2-hd"><i aria-hidden="true" />{c.strip.title(fromLabel, toLabel)}</h3>
-        <ol className="c2-strip" aria-label={c.strip.label}>
-          {strip.days.map((d) => {
-            const what = d.mark === "practice" ? c.strip.practice : d.mark === "visit" ? c.strip.visit : d.mark === "next" ? c.strip.next : "";
-            const label = c.strip.day(fmtDayV10(`${d.key}T12:00:00`, lang, new Date(nowMs)), [what, d.today ? c.strip.today : ""].filter(Boolean).join(" · "));
-            return (
-              <li key={d.key} className="c2-day" aria-label={label} aria-current={d.today ? "date" : undefined}>
-                <span className={`l${d.today ? " today" : ""}`} aria-hidden="true">{d.today ? c.strip.today : new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "narrow" }).format(new Date(`${d.key}T12:00:00`))}</span>
-                <span className={`c ${d.mark ?? ""}${d.future && !d.mark ? " future" : ""}${d.today ? " today" : ""}`} aria-hidden="true">{d.n}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <div className="c2-legend">
-          {person.role === "slp" || strip.practiced > 0 ? <span><i className="practice" />{c.strip.practice}</span> : null}
-          {strip.hasLast && <span><i className="visit" />{c.strip.visit}</span>}
-          {person.next && <span><i className="next" />{c.strip.next}</span>}
-        </div>
-        <p className="c2-small" data-testid="care-strip-note">{c.strip.note(strip.practiced, strip.toGo)}</p>
-      </div>
-      <div className="c2-between">
-        <div className="c2-seg" role="group" aria-label={c.phase.label}>
-          <button type="button" aria-pressed={phase === "before"} onClick={() => setPhase("before")} data-testid="care-phase-before">{c.phase.before}</button>
-          <button type="button" aria-pressed={phase === "after"} onClick={() => setPhase("after")} data-testid="care-phase-after">{c.phase.after}</button>
-        </div>
-        <span className="c2-small">{phase === "before" ? c.phase.noteBefore : person.last ? c.phase.noteAfter : c.phase.noteAfterNone}</span>
+          ? <button type="button" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
+          : <button type="button" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
       </div>
     </section>
   );
+  const stripCard = person && (
+    <section className="c2-card" aria-labelledby="c2-strip-t" data-testid="care-strip">
+      <div className="c2-between">
+        <h3 id="c2-strip-t" className="c2-hd kicker"><i aria-hidden="true" />{c.strip.title(fromLabel, toLabel)}</h3>
+        <span className="c2-small" data-testid="care-strip-note">{c.strip.note(strip.practiced, strip.toGo)}</span>
+      </div>
+      <ol className="c2-strip" aria-label={c.strip.label}>
+        {strip.days.map((d) => {
+          const what = d.mark === "practice" ? c.strip.practice : d.mark === "visit" ? c.strip.visit : d.mark === "next" ? c.strip.next : "";
+          const label = c.strip.day(fmtDayV10(`${d.key}T12:00:00`, lang, new Date(nowMs)), [what, d.today ? c.strip.today : ""].filter(Boolean).join(" · "));
+          return (
+            <li key={d.key} className="c2-day" aria-label={label} aria-current={d.today ? "date" : undefined}>
+              <span className={`l${d.today ? " today" : ""}`} aria-hidden="true">{d.today ? c.strip.today : new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "narrow" }).format(new Date(`${d.key}T12:00:00`))}</span>
+              <span className={`c ${d.mark ?? ""}${d.future && !d.mark ? " future" : ""}${d.today ? " today" : ""}`} aria-hidden="true">{d.n}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="c2-legend">
+        {person.role === "slp" || strip.practiced > 0 ? <span><i className="practice" />{c.strip.practice}</span> : null}
+        {strip.hasLast && <span><i className="visit" />{c.strip.visit}</span>}
+        {person.next && <span><i className="next" />{c.strip.next}</span>}
+      </div>
+    </section>
+  );
+  const phaseRow = person && (
+    <div className="c2-phase">
+      <div className="c2-seg" role="group" aria-label={c.phase.label}>
+        <button type="button" aria-pressed={phase === "before"} onClick={() => setPhase("before")} data-testid="care-phase-before">{c.phase.before}</button>
+        <button type="button" aria-pressed={phase === "after"} onClick={() => setPhase("after")} data-testid="care-phase-after">{c.phase.after}</button>
+      </div>
+      <span className="c2-small">{phase === "before" ? c.phase.noteBefore : person.last ? c.phase.noteAfter : c.phase.noteAfterNone}</span>
+    </div>
+  );
 
-  const fromSide = person && (
+  /* AB-Care-D: "From their side" and "Your questions for them" share one card; its foot asks what changed. */
+  const fromSide = person && role && (
     <section className="c2-card" aria-labelledby="c2-from-t" data-testid="care-from">
-      <h3 id="c2-from-t" className="c2-hd"><i aria-hidden="true" />{c.from.title}</h3>
-      {active?.home.source && (
-        <div className="c2-from">
-          <span className="c2-chip pro" style={{ alignSelf: "flex-start" }}>{c.from.pro}</span>
-          <span className="c2-small">{c.from.sheet(fmtDayV10(active.home.source.confirmedAt, lang, new Date(nowMs)))}</span>
-          <p dir="auto">{active.home.exercises.map((e) => e.text).join(" · ")}</p>
+      <div className="c2-two tight">
+        <div className="flex flex-col gap-2 min-w-0">
+          <h3 id="c2-from-t" className="c2-hd kicker"><i aria-hidden="true" style={{ background: "var(--arbor-lav-ink)" }} />{c.from.title}</h3>
+          {active?.home.source && (
+            <div className="c2-from pro">
+              <span className="c2-row" style={{ gap: 6 }}><span className="c2-chip pro">{c.from.pro}</span><span className="c2-small"><b>{c.from.sheet(fmtDayV10(active.home.source.confirmedAt, lang, new Date(nowMs)))}</b></span></span>
+              <p dir="auto">{active.home.exercises.map((e) => e.text).join(" · ")}</p>
+            </div>
+          )}
+          {prevOutcome && (
+            <div className="c2-from">
+              <span className="c2-row" style={{ gap: 6 }}><span className="c2-chip you">{c.from.you}</span><span className="c2-small"><b>{fmtDayV10(prevOutcome.createdAt, lang, new Date(nowMs))}</b></span></span>
+              <p dir="auto">{prevOutcome.note}</p>
+            </div>
+          )}
+          {!active?.home.source && !prevOutcome && <p className="c2-small">{c.from.none}</p>}
         </div>
-      )}
-      {prevOutcome && (
-        <div className="c2-from">
-          <span className="c2-chip you" style={{ alignSelf: "flex-start" }}>{c.from.you}</span>
-          <span className="c2-small">{fmtDayV10(prevOutcome.createdAt, lang, new Date(nowMs))}</span>
-          <p dir="auto">{prevOutcome.note}</p>
-        </div>
-      )}
-      {!active?.home.source && !prevOutcome && <p className="c2-small">{c.from.none}</p>}
-      <button type="button" className="c2-btn line" style={{ alignSelf: "flex-start" }} onClick={() => setPhase("after")} data-testid="care-from-cta">{c.from.cta}</button>
-      <p className="c2-small">{person.role === "slp" ? c.from.ctaNoteSlp : c.from.ctaNote}</p>
+        <QuestionsCard role={role} all={questionsCol.items} onWrite={writeQuestions} bare />
+      </div>
+      <div className="c2-foot">
+        <button type="button" className="c2-btn line lav" onClick={() => setPhase("after")} data-testid="care-from-cta">{c.from.cta}</button>
+        <span className="c2-small">{person.role === "slp" ? c.from.ctaNoteSlp : c.from.ctaNote}</span>
+      </div>
     </section>
   );
 
@@ -361,10 +373,7 @@ export function CareHome() {
         kind={role === "teacher" ? "sent" : "shown"} lines={lines} switches={roleSwitches}
         onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
         ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} />
-      <div className="c2-two">
-        {fromSide}
-        <QuestionsCard role={role} all={questionsCol.items} onWrite={writeQuestions} />
-      </div>
+      {fromSide}
       {prof && (homeOpen ? (
         <section className="c2-card">
           <HomeProgramEntry key={childId} childId={childId} profession={prof} nextVisit={nextIso ? nextIso.slice(0, 10) : null} rows={programsCol.items} existingGoals={goalsCol.items} onConfirm={saveHomeProgram} onCancel={() => setHomeOpen(false)} />
@@ -389,8 +398,8 @@ export function CareHome() {
 
   const approved = prevOutcome?.outcome?.steps.filter((s) => s.state === "approved") ?? [];
   const since = person?.last && (
-    <section className="c2-card tint" aria-labelledby="c2-since-t" data-testid="care-since-last">
-      <h2 id="c2-since-t" className="c2-hd"><i aria-hidden="true" />{c.sinceLast.title(fmtDayV10(person.last.whenIso ?? new Date(nowMs).toISOString(), lang, new Date(nowMs)))}</h2>
+    <section className="c2-card" aria-labelledby="c2-since-t" data-testid="care-since-last">
+      <h2 id="c2-since-t" className="c2-hd kicker"><i aria-hidden="true" style={{ background: "var(--arbor-green-ink)" }} />{c.sinceLast.title(fmtDayV10(person.last.whenIso ?? new Date(nowMs).toISOString(), lang, new Date(nowMs)))}</h2>
       <p className="c2-small">{c.sinceLast.sub}</p>
       {approved.length === 0 ? <p className="c2-body">{c.sinceLast.none}</p> : (
         <ul className="flex flex-col gap-2" style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -416,20 +425,31 @@ export function CareHome() {
 
   const calendar = <CalendarCard childName={name} dates={plan.all} adults={roster.adults} meUid={roster.me.uid} nowMs={nowMs} />;
 
+  const header = (
+    <header className="c2-head">
+      <span className="c2-eyebrow">{c.eyebrow(name, age)}</span>
+      <h1 className="hero" id="consult-h1" tabIndex={-1} data-testid="care-h1">{c.title}</h1>
+      <p className="c2-lede">{c.lede}</p>
+    </header>
+  );
+  const main = (
+    <>
+      {head}
+      {stripCard}
+      {phaseRow}
+      {phase === "before" ? before : after}
+      {!person && <section className="c2-card"><p className="c2-body">{c.circle.empty(name)}</p></section>}
+    </>
+  );
+
   return (
     <DsRoot composition={composition} className="c2" data-testid="care-home" data-module="care-home" data-primary-move="show-visit-screen" dir={lang === "he" ? "rtl" : "ltr"}>
-      <header className="c2-head">
-        <span className="c2-eyebrow">{c.eyebrow(name, age)}</span>
-        <h1 className="hero" id="consult-h1" tabIndex={-1} data-testid="care-h1">{c.title}</h1>
-        <p className="c2-lede">{c.lede}</p>
-      </header>
       <ReceiptNoteLine note={receipt.note} testId="care-receipt" />
       {phone ? (
         <>
+          {header}
           {circle}
-          {head}
-          {phase === "before" ? before : after}
-          {!person && <p className="c2-body">{c.circle.empty(name)}</p>}
+          {main}
           {since}
           {ledgerCard}
           {calendar}
@@ -439,19 +459,16 @@ export function CareHome() {
       ) : (
         <div className="c2-grid">
           <div className="c2-side">
+            {header}
             {circle}
             {worried}
-            {safety}
-            {calendar}
           </div>
-          <div className="c2-main">
-            {head}
-            {phase === "before" ? before : after}
-            {!person && <section className="c2-card"><p className="c2-body">{c.circle.empty(name)}</p></section>}
-            <div className="c2-two">
-              {since}
-              {ledgerCard}
-            </div>
+          <div className="c2-main">{main}</div>
+          <div className="c2-side">
+            {safety}
+            {ledgerCard}
+            {since}
+            {calendar}
           </div>
         </div>
       )}

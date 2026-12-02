@@ -9,7 +9,9 @@ import { careR2Copy } from "./careR2Copy";
    parent's order (move up / down), ticked answered in the room; the open ones
    count on the visit screen and carry to the next visit. */
 
-export default function QuestionsCard({ role, all, onWrite }: {
+export default function QuestionsCard({ role, all, onWrite, bare = false }: {
+  /** Inside another card (AB-Care-D: beside "From their side"). */
+  bare?: boolean;
   role: AppointmentProfession;
   all: readonly VisitQuestion[];
   onWrite: (rows: VisitQuestion[]) => Promise<void> | void;
@@ -38,9 +40,9 @@ export default function QuestionsCard({ role, all, onWrite }: {
   };
 
   return (
-    <section className="c2-card" aria-labelledby="c2-q-t" data-testid="care-questions">
+    <section className={bare ? "flex flex-col gap-2 min-w-0" : "c2-card"} aria-labelledby="c2-q-t" data-testid="care-questions">
       <div className="c2-between">
-        <h3 id="c2-q-t" className="c2-hd"><i aria-hidden="true" />{c.title}</h3>
+        <h3 id="c2-q-t" className="c2-hd kicker"><i aria-hidden="true" />{c.title}</h3>
         {!adding && <button type="button" className="c2-link" onClick={() => setAdding(true)} data-testid="care-question-add">{c.add}</button>}
       </div>
       {adding && (

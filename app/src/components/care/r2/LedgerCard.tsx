@@ -47,7 +47,7 @@ export default function LedgerCard({ childName, rows, access, onStop, onPeople }
   return (
     <section className="c2-card" aria-labelledby="c2-ledger-t" data-testid="care-ledger">
       <div className="c2-between">
-        <h2 id="c2-ledger-t" className="c2-hd"><i aria-hidden="true" />{c.title(childName)}</h2>
+        <h2 id="c2-ledger-t" className="c2-hd kicker"><i aria-hidden="true" />{c.title(childName)}</h2>
         <span className="c2-small" data-testid="care-ledger-live">{c.live(live.length)}</span>
       </div>
       {live.map((g) => (

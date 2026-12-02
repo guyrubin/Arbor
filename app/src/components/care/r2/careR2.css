@@ -171,3 +171,94 @@
 .c2-room li span { font-size: 20px; }
 .c2-room p { margin: 0; font-size: 14px; color: var(--arbor-paper-deep); }
 .c2-room button { align-self: flex-start; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--arbor-paper-elevated); color: var(--arbor-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+/* ── AB-Care-D / AB-Care-Phone fidelity (2 Dec) ─────────────────────────── */
+.c2 { max-width: 1340px; gap: 16px; }
+@media (min-width: 1024px) { .c2 .c2-grid { grid-template-columns: 272px minmax(0, 1fr) 320px; gap: 20px; } }
+@media (min-width: 1024px) and (max-width: 1279px) { .c2 .c2-grid { grid-template-columns: 260px minmax(0, 1fr); } .c2 .c2-grid > .c2-side:last-child { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.c2 .c2-head { gap: 6px; padding-top: 4px; }
+.c2 .c2-head h1 { margin: 0; font-size: 52px; line-height: 1.05; }
+.c2 .c2-eyebrow { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; background: var(--arbor-ink); color: var(--arbor-on-accent); font-size: 13px; }
+.c2 .c2-lede { font-size: 14.5px; color: var(--arbor-ink-soft); }
+.ds.c2 .c2-hd.kicker { font-size: 11px; font-weight: 700 !important; letter-spacing: .09em; color: var(--arbor-ink); }
+[dir="rtl"].ds.c2 .c2-hd.kicker, [dir="rtl"] .ds.c2 .c2-hd.kicker { font-size: 13px; letter-spacing: 0; }
+.c2 .c2-hd i { background: var(--arbor-ink); }
+.c2 .c2-btn.fill { background: var(--arbor-sky-ink); }
+.c2 .c2-btn.fill:hover { background: var(--arbor-ink); }
+.c2 .c2-btn.wide { width: 100%; }
+.c2 .c2-btn.safe { background: var(--arbor-peach-ink); color: var(--arbor-on-accent); }
+.c2 .c2-btn.lav { color: var(--arbor-lav-ink); box-shadow: inset 0 0 0 1.5px var(--arbor-lav-soft), inset 0 0 0 2px var(--arbor-lav-ink); }
+.c2 .c2-link.warn { color: var(--arbor-peach-ink); }
+.c2 .c2-link.ink { color: var(--arbor-ink); }
+
+/* the circle: a list, the chosen person lifted */
+.c2 .c2-circle { display: flex; flex-direction: column; gap: 8px; }
+.c2 .c2-circle .c2-pp { padding: 14px; }
+.c2 .c2-circle .c2-pp .av { background: var(--arbor-lav-soft); color: var(--arbor-ink); }
+.c2 .c2-circle .c2-pp b { font-size: 15px; }
+
+/* the person: a navy band */
+.c2 .c2-band { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 22px 24px; border-radius: var(--r-xl); background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.c2 .c2-band .av { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--arbor-clay-deep); color: var(--arbor-on-accent); }
+.c2 .c2-band h2 { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 500; line-height: 1.15; color: var(--arbor-on-accent); }
+.c2 .c2-band p { margin: 2px 0 0; font-size: 13px; color: var(--arbor-paper-deep); }
+.c2 .c2-band .nx { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: end; }
+.c2 .c2-band .nx .k { font-size: 11px; font-weight: 700; letter-spacing: .09em; color: var(--arbor-paper-deep); }
+.c2 .c2-band .nx b { font-size: 18px; font-weight: 700; }
+.c2 .c2-band .nx button { min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--arbor-green-soft); cursor: pointer; text-align: end; }
+@media (max-width: 700px) {
+  .c2 .c2-band { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 18px; }
+  .c2 .c2-band .av { display: none; }
+  .c2 .c2-band .nx { order: -1; align-items: flex-start; text-align: start; }
+  .c2 .c2-band .nx b { font-family: var(--font-display); font-size: 28px; font-weight: 500; }
+  .c2 .c2-band h2 { font-size: 18px; }
+}
+
+/* before / after */
+.c2 .c2-phase { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.c2 .c2-phase .c2-seg { background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+
+/* the visit screen: the list beside what happens and what they will see */
+.c2 .c2-screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 760px) { .c2 .c2-screen { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.c2 .c2-pv-who { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.c2 .c2-pv-who i { display: block; width: 24px; height: 24px; border-radius: 6px; background: var(--arbor-ink); flex: none; }
+.c2 .c2-act { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.c2 .c2-see { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.c2 .c2-see .k { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--arbor-paper-deep); }
+.c2 .c2-see .r { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 13.5px; }
+.c2 .c2-see .r b { font-family: var(--font-display); font-size: 20px; font-weight: 500; }
+.c2 .c2-see .e { font-size: 13px; color: var(--arbor-paper-deep); }
+.c2 .c2-two.tight { gap: 20px; }
+.c2 .c2-from.pro { background: var(--arbor-lav-soft); }
+.c2 .c2-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--arbor-rule); }
+.c2 .c2-safe { background: var(--arbor-peach-soft); box-shadow: inset 0 0 0 1.5px var(--arbor-peach-soft), 0 0 0 1px var(--arbor-peach-ink); }
+.c2 .c2-safe .c2-hd i { background: var(--arbor-peach-ink); }
+.c2 .c2-safe .c2-hd.kicker { color: var(--arbor-peach-ink); }
+.c2 .c2-hd, .c2 .c2-hd.kicker { font-family: var(--font-sans); }
+@media (min-width: 1024px) { .c2 .c2-grid { grid-template-columns: 248px minmax(0, 1fr) 300px; } }
+.c2 .c2-main { container-type: inline-size; }
+.c2 .c2-band { display: flex; flex-wrap: wrap; }
+.c2 .c2-band > .min-w-0 { flex: 1 1 200px; }
+.c2 .c2-band .nx { flex: 0 1 auto; margin-inline-start: auto; }
+.c2 .c2-screen { grid-template-columns: minmax(0, 1fr); }
+.c2 .c2-two.tight { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 600px) {
+  .c2 .c2-screen { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .c2 .c2-two.tight { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 1023px) { .c2 .c2-screen { grid-template-columns: minmax(0, 1fr); } }
+.c2 .c2-hd { font-family: var(--font-sans) !important; }
+@container (min-width: 500px) { .c2 .c2-screen { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.c2 .c2-chips .c2-pp { width: auto; flex: none; }
+.c2 .c2-chips .c2-pp:not([aria-pressed="true"]) { background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); }
+@media (max-width: 700px) {
+  .c2 .c2-band { flex-direction: column; align-items: stretch; }
+  .c2 .c2-band .nx { margin-inline-start: 0; flex-basis: auto; }
+  .c2 .c2-band > .min-w-0 { flex: none; }
+  .c2 .c2-day .c { width: 22px; height: 22px; font-size: 10px; }
+  .c2 .c2-day .l { font-size: 9px; }
+  .c2 .c2-head h1 { font-size: 40px; }
+}
+.c2 .c2-band .nx button { min-height: 44px; }
+.c2 .c2-seg button { min-height: 44px; }

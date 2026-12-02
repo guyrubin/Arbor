@@ -108,15 +108,15 @@ export default function CircleCard({ childName, people, selected, onSelect, phon
   if (phone) return <div className="flex flex-col gap-2" data-testid="care-circle">{list}{formEl}</div>;
 
   return (
-    <section className="c2-card tint" aria-labelledby="c2-circle-t" data-testid="care-circle">
-      <h2 id="c2-circle-t" className="c2-hd"><i aria-hidden="true" />{c.title} <span className="c2-hd-sub">· {c.sub}</span></h2>
+    <section className="c2-circle" aria-labelledby="c2-circle-t" data-testid="care-circle">
+      <h2 id="c2-circle-t" className="c2-hd kicker">{c.title} · {c.sub}</h2>
       {people.length === 0 && !form && <p className="c2-body">{c.empty(childName)}</p>}
       {list}
       {!form && (
         <div className="c2-row">
-          <button type="button" className="c2-link" onClick={() => open("add")} data-testid="care-circle-add">{c.add}</button>
-          {sel?.contact && <button type="button" className="c2-link" onClick={() => open("edit")}>{c.edit}</button>}
-          {sel?.contact && <button type="button" className="c2-link" onClick={() => onRemove(sel.contact!.id)} data-testid="care-circle-remove">{c.remove}</button>}
+          <button type="button" className="c2-link" onClick={() => open("add")} data-testid="care-circle-add">+ {c.add}</button>
+          {sel?.contact && <button type="button" className="c2-link ink" onClick={() => open("edit")}>{c.edit}</button>}
+          {sel?.contact && <button type="button" className="c2-link warn" onClick={() => onRemove(sel.contact!.id)} data-testid="care-circle-remove">{c.remove}</button>}
           {sel?.contact?.phone && <a className="c2-link" href={`tel:${sel.contact.phone.replace(/[^\d+]/g, "")}`}>{c.call(sel.contact.name || t(PROFESSION_KEY[sel.role]))}</a>}
         </div>
       )}

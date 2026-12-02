@@ -69,6 +69,10 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
     appendLedger(childId, { kind: "shown", at: r.at, endAt: new Date().toISOString(), who, what: "visit-screen", lines: shown.length });
     setRoom(null);
   }, [childId, who, shown.length]);
+  // Leaving the app's Care screen while the room is open closes it (and records it).
+  const closeLatest = useRef(closeRoom);
+  closeLatest.current = closeRoom;
+  useEffect(() => () => closeLatest.current(), []);
 
   const makePdf = async () => {
     setPdfError(false);
@@ -93,47 +97,53 @@ export default function VisitScreenCard({ childId, childName, who, roleLabel, da
 
   return (
     <>
-      <div className="c2-two" data-testid="care-visit-screen">
-        <section className="c2-card primary" aria-labelledby="c2-screen-t">
-          <div className="c2-between">
-            <h3 id="c2-screen-t" className="c2-hd"><i aria-hidden="true" />{c.screen.title(dateLabel)}</h3>
+      <section className="c2-card" aria-labelledby="c2-screen-t" data-testid="care-visit-screen">
+        <div className="c2-between">
+          <span className="c2-row" style={{ gap: 10 }}>
+            <h3 id="c2-screen-t" className="c2-hd kicker"><i aria-hidden="true" />{c.screen.title(dateLabel)}</h3>
             <span className={`c2-chip ${kind === "sent" ? "sent" : "shown"}`}>{kind === "sent" ? c.screen.kindSent : c.screen.kindRoom}</span>
+          </span>
+          <span className="c2-small">{c.screen.hint}</span>
+        </div>
+        <div className="c2-screen">
+          <div className="c2-pv">
+            <div className="c2-between">
+              <b className="c2-pv-who"><i aria-hidden="true" />{whoLine}</b>
+              <span className="c2-small">{c.preview.nOfM(shown.length, views.length)}</span>
+            </div>
+            {views.length === 0 ? <p className="c2-body" data-testid="care-screen-none">{c.screen.none}</p> : (
+              <ul className="c2-lines">
+                {views.map((v) => (
+                  <li key={v.id} className={`c2-line${v.on ? "" : " off"}`} data-testid="care-screen-line" data-line={v.id}>
+                    <span className="n" aria-hidden="true">{v.n}</span>
+                    <span className="lt min-w-0"><b>{v.t}</b><span className="s">{v.on ? v.s : c.screen.notShown}</span></span>
+                    <button type="button" role="switch" aria-checked={v.on} aria-label={v.on ? c.screen.hide(v.t) : c.screen.show(v.t)} className="c2-tg" onClick={() => onSwitch(v.id, !v.on)}><i aria-hidden="true" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <p className="c2-small">{c.screen.hint}</p>
-          {views.length === 0 ? <p className="c2-body" data-testid="care-screen-none">{c.screen.none}</p> : (
-            <ul className="c2-lines">
-              {views.map((v) => (
-                <li key={v.id} className={`c2-line${v.on ? "" : " off"}`} data-testid="care-screen-line" data-line={v.id}>
-                  <span className="n" aria-hidden="true">{v.n}</span>
-                  <span className="lt min-w-0"><b>{v.t}</b><span className="s">{v.on ? v.s : c.screen.notShown}</span></span>
-                  <button type="button" role="switch" aria-checked={v.on} aria-label={v.on ? c.screen.hide(v.t) : c.screen.show(v.t)} className="c2-tg" onClick={() => onSwitch(v.id, !v.on)}><i aria-hidden="true" /></button>
-                </li>
+          <div className="c2-act">
+            <span className={`c2-state c2-chip ${st.cls}`} data-testid="care-share-state" data-state={row?.kind ?? "previewed"}>{st.text}</span>
+            <h4 className="c2-hd kicker" style={{ marginTop: 4 }}>{c.preview.happens}</h4>
+            <p className="c2-body">{kind === "shown" ? c.preview.shown : c.act.sendNote}</p>
+            {hasClips && <p className="c2-small">{c.preview.clips}</p>}
+            <div className="c2-see" data-testid="care-preview" aria-labelledby="c2-pv-t" role="group">
+              <span id="c2-pv-t" className="k">{c.preview.title}</span>
+              {shown.length === 0 ? <span className="e" data-testid="care-preview-empty">{c.preview.empty}</span> : shown.map((v) => (
+                <span key={v.id} className="r"><b>{v.n}</b>{v.t}</span>
               ))}
-            </ul>
-          )}
-          <span className={`c2-state c2-chip ${st.cls}`} data-testid="care-share-state" data-state={row?.kind ?? "previewed"}>{st.text}</span>
-          <div className="c2-row">
-            {kind === "shown" && <button type="button" className="c2-btn fill" disabled={shown.length === 0} onClick={openRoom} data-testid="care-show-room">{c.act.show}</button>}
-            <button type="button" className={`c2-btn ${row?.kind === "pdf" ? "ok" : kind === "sent" ? "fill" : "line"}`} disabled={shown.length === 0} onClick={() => void makePdf()} data-testid="care-make-pdf">{row?.kind === "pdf" ? c.act.pdfMade : c.act.pdf}</button>
-            <button type="button" className={`c2-btn ${row?.kind === "sent" ? "sent" : "line"}`} disabled={shown.length === 0} onClick={() => void send()} data-testid="care-send">{c.act.send}</button>
+            </div>
+            {kind === "shown" && <button type="button" className="c2-btn fill wide" disabled={shown.length === 0} onClick={openRoom} data-testid="care-show-room">{c.act.show}</button>}
+            <div className="c2-row">
+              <button type="button" className={`c2-btn ${row?.kind === "pdf" ? "ok" : kind === "sent" ? "fill" : "line"}`} disabled={shown.length === 0} onClick={() => void makePdf()} data-testid="care-make-pdf">{row?.kind === "pdf" ? c.act.pdfMade : c.act.pdf}</button>
+              <button type="button" className={`c2-btn ${row?.kind === "sent" ? "sent" : "line"}`} disabled={shown.length === 0} onClick={() => void send()} data-testid="care-send">{c.act.send}</button>
+            </div>
+            {pdfError && <p role="alert" className="c2-small">{c.act.pdfFailed}</p>}
+            <p className="c2-small">{c.act.sendNote}</p>
           </div>
-          {pdfError && <p role="alert" className="c2-small">{c.act.pdfFailed}</p>}
-          <p className="c2-small">{c.act.sendNote}</p>
-        </section>
-        <section className="c2-pv" aria-labelledby="c2-pv-t" data-testid="care-preview">
-          <div className="c2-between">
-            <h3 id="c2-pv-t" className="c2-hd"><i aria-hidden="true" />{c.preview.title}</h3>
-            <span className="c2-small">{c.preview.nOfM(shown.length, views.length)}</span>
-          </div>
-          <p className="c2-body"><b>{whoLine}</b></p>
-          {shown.length === 0 ? <p className="c2-small" data-testid="care-preview-empty">{c.preview.empty}</p> : shown.map((v) => (
-            <div key={v.id} className="r"><b>{v.n}</b><span><span className="c2-body">{v.t}</span><br /><span className="c2-small">{v.s}</span></span></div>
-          ))}
-          <div className="r" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
-            <p className="c2-small"><b>{c.preview.happens}</b> · {kind === "shown" ? c.preview.shown : c.act.sendNote}{hasClips ? ` ${c.preview.clips}` : ""}</p>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
       {room && <Room childName={childName} title={whoLine} rows={shown} onClose={closeRoom} />}
     </>
   );
@@ -151,10 +161,11 @@ export function Room({ title, rows, onClose }: { childName: string; title: strin
     const onHide = () => { if (document.visibilityState === "hidden") close(); };
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", close);
+    // Leaving the screen is handled by the owner (VisitScreenCard's unmount); a
+    // cleanup here would close the room on React's development double mount.
     return () => {
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", close);
-      close();
     };
   }, [close]);
   if (typeof document === "undefined") return null;
