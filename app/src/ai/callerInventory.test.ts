@@ -148,7 +148,8 @@ const REASON_ORDER = ["capability", "audience", "data_class", "region", "trainin
 /** Admits anything, so selectProvider returns the real candidates' rejection reasons instead of throwing. */
 const PROBE: ProviderCandidate = {
   ref: { provider: "probe", model: "probe", region: "eu" },
-  capabilities: ["structured_text", "text_stream", "realtime_audio", "speech_recognition", "speech_synthesis", "vision_understanding", "image_generation"],
+  // Guy 2 Dec 2026 child_voice approval, clip coach only: the probe admits the new capability too.
+  capabilities: ["structured_text", "text_stream", "realtime_audio", "speech_recognition", "speech_synthesis", "vision_understanding", "image_generation", "clip_coach"],
   audiences: ["parent", "child", "professional", "internal"],
   dataClasses: ["public", "account", "child_profile", "child_voice", "child_image"],
   trainsOnCustomerData: false, retentionDays: 0,

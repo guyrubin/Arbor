@@ -5,6 +5,12 @@
  * image generation. Every route production serves on that processor stays
  * eligible. A non-EU location, Claude, AI Studio, and child voice fail closed.
  * Whisper and Soapbox stay undeclared.
+ *
+ * Guy 2 Dec 2026 child_voice approval, clip coach only: the same EU Vertex
+ * Gemini processor admits `child_voice` for the single capability
+ * "clip_coach" (POST /api/speech/clip-coach, the parent's 2-minute play clip).
+ * Every other capability that carries child voice still fails closed; the
+ * negative controls below prove it.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -64,6 +70,8 @@ const servedImages: { name: string; eligibility: CallEligibility }[] = [
 
 const childStory = ask("structured_text", "child", ["child_profile"]);
 const childVoice = ask("speech_recognition", "child", ["child_voice"]);
+// Guy 2 Dec 2026 child_voice approval, clip coach only: the clip coach's true request.
+const clipCoach = ask("clip_coach", "parent", ["child_voice", "child_profile"]);
 
 describe("B-AIOPS-08 — production routes stay eligible on EU Vertex Gemini", () => {
   it("every text and vision route production serves selects vertex_gemini", () => {
@@ -135,7 +143,9 @@ describe("B-AIOPS-08 — undeclared processors and child voice fail closed", () 
     expect(buildCandidate(studio, "gemini_dev", studio.geminiImageModel).capabilities).not.toContain("image_generation");
   });
 
-  it("child voice is not approved, and Whisper and Soapbox stay without a decision", () => {
+  it("child voice is not approved outside the clip coach, and Whisper and Soapbox stay without a decision", () => {
+    // Guy 2 Dec 2026 child_voice approval, clip coach only: speech_recognition
+    // (the child ASR path) keeps failing closed.
     expect(() => routeDecisionFor(prod, "analysis_structured", childVoice)).toThrow(AiProviderError);
     try {
       routeDecisionFor(prod, "analysis_structured", childVoice);
@@ -149,5 +159,51 @@ describe("B-AIOPS-08 — undeclared processors and child voice fail closed", () 
     expect(soapbox).not.toContain("selectProvider");
     expect(asr).toContain('capability: "speech_recognition"');
     expect(asr).toContain('dataClasses: ["child_voice"]');
+  });
+});
+
+describe("H18 — Guy 2 Dec 2026 child_voice approval, clip coach only", () => {
+  it("the clip coach's true request selects the EU Vertex Gemini analysis model", () => {
+    expect(routeDecisionFor(prod, "analysis_structured", clipCoach)).toMatchObject({ provider: "vertex_gemini", model: PINNED.routes.analysis_structured.resolved });
+    expect(buildCandidate(prod, "vertex_gemini", "gemini-3.5-flash").dataClassScopes).toEqual({ child_voice: ["clip_coach"] });
+  });
+
+  it("negative control: child_voice under every other capability is policy_denied on the same processor", () => {
+    const others: AiCapability[] = ["structured_text", "text_stream", "realtime_audio", "speech_recognition", "speech_synthesis", "vision_understanding", "image_generation"];
+    for (const capability of others) {
+      for (const audience of ["parent", "child"] as const) {
+        let code: string | undefined;
+        try { routeDecisionFor(prod, "analysis_structured", ask(capability, audience, ["child_voice"])); } catch (error) { code = (error as AiProviderError).code; }
+        expect(code, `${capability}/${audience}`).toBe("policy_denied");
+      }
+    }
+    // The image candidate never admits child voice either.
+    expect(() => selectProvider(
+      { capability: "image_generation", route: "creative_low_risk", audience: "child", locale: "en", dataClasses: ["child_voice"], risk: "low" },
+      routePolicyFor(prod), [imageCandidateFor(prod, "europe-west4")],
+    )).toThrow(AiProviderError);
+  });
+
+  it("negative control: the scope is what holds — strip it and structured_text with child_voice would pass", () => {
+    const candidate = buildCandidate(prod, "vertex_gemini", PINNED.routes.analysis_structured.resolved);
+    const request = { capability: "structured_text" as const, route: "analysis_structured" as const, audience: "parent" as const, locale: "en" as const, dataClasses: ["child_voice"] as const, risk: "moderate" as const };
+    expect(() => selectProvider(request, routePolicyFor(prod), [candidate])).toThrow(AiProviderError);
+    const unscoped = { ...candidate, dataClassScopes: undefined };
+    expect(selectProvider(request, routePolicyFor(prod), [unscoped]).selected.ref.provider).toBe("vertex_gemini");
+  });
+
+  it("Claude, AI Studio, the fixtures and a non-EU location are not the clip coach's processor", async () => {
+    const claude = createTestConfig({ ...prod, vertexModelAnalysis: "claude-sonnet-5@anthropic" });
+    expect(() => routeDecisionFor(claude, "analysis_structured", clipCoach)).toThrow(AiProviderError);
+    const studio = createTestConfig({ modelProvider: "gemini_dev", geminiApiKey: "synthetic" });
+    expect(() => routeDecisionFor(studio, "analysis_structured", clipCoach)).toThrow(AiProviderError);
+    expect(buildCandidate(studio, "gemini_dev", studio.geminiModel).capabilities).not.toContain("clip_coach");
+    expect(buildCandidate(createTestConfig({ modelProvider: "mock" }), "mock", "mock-fixtures").dataClasses).not.toContain("child_voice");
+    const us = createTestConfig({ ...prod, vertexLocation: "us-central1" });
+    expect(() => routeDecisionFor(us, "analysis_structured", clipCoach)).toThrow(AiProviderError);
+    // A real Gemini call carrying the clip on a non-EU location never builds a client.
+    const factory = vi.fn();
+    await expect(new VertexGeminiProvider(us, factory).generateJson({ route: "analysis_structured", prompt: "synthetic", eligibility: clipCoach, images: [{ data: "AAAA", mimeType: "audio/webm" }] })).rejects.toMatchObject({ code: "policy_denied" });
+    expect(factory).not.toHaveBeenCalled();
   });
 });
