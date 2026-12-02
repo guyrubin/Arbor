@@ -15,7 +15,7 @@ import { fmtDayTimeV10, fmtDayV10 } from "../../../lib/formatDate";
 import { ageYearsFromProfile } from "../../../lib/childAge";
 import { careSafetyLines } from "../../../safety/safetyLines";
 import { CIRCLE_EVENT, circlePeople, editContact, makeContact, readCircle, removeContact, writeCircle, type CircleContact } from "../../../lib/care/circle";
-import { betweenStrip, homeProfessionForRole, practiceDays, visitScreenLines } from "../../../lib/care/visitScreen";
+import { betweenStrip, homeProfessionForRole, practiceDays, stepPlacesForRole, visitScreenLines } from "../../../lib/care/visitScreen";
 import { listLedger, SHARE_LEDGER_EVENT, type LedgerEntry } from "../../../lib/care/shareLedger";
 import { latestOutcome, questionsFor, type OutcomeFollowUp, type OutcomeStep, type VisitOutcome, type VisitQuestion } from "../../../lib/care/visitOutcome";
 import { planDateForVisit, visitDateId } from "../../../lib/care/visitPlanSync";
@@ -389,7 +389,7 @@ export function CareHome() {
   const after = person && role && (
     <>
       <OutcomeCard roleLabel={roleLabel} last={person.last} followUp={lastFollow} questions={roleQuestions} nextVisit={person.next}
-        onSaveFollowUp={saveFollowUp} onSaveQuestions={writeQuestions} placer={placer} />
+        onSaveFollowUp={saveFollowUp} onSaveQuestions={writeQuestions} placer={placer} places={stepPlacesForRole(role)} />
       {role === "slp" && active && <CardUpdate enrolment={active} fromLabel={fmtDayV10(new Date(nowMs + DAY).toISOString(), lang, new Date(nowMs))} onKeep={keepCardChanges} />}
     </>
   );

@@ -61,6 +61,12 @@ export function homeProfessionForRole(role: AppointmentProfession): HomeProfessi
   }
 }
 
+/** H34: where a person's outcome steps can land (lib/care/visitOutcome StepPlaces).
+ *  Daily cards only for a role with a home profession; a plan date only with a role. */
+export function stepPlacesForRole(role: AppointmentProfession | null): { practice: boolean; plan: boolean } {
+  return { practice: !!role && !!homeProfessionForRole(role), plan: !!role };
+}
+
 /** Every day key any exercise of this role's home programs was marked done. */
 export function practiceDays(programs: readonly HomeProgramEnrolment[], role: AppointmentProfession): Set<string> {
   const prof = homeProfessionForRole(role);
