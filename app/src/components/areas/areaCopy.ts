@@ -40,7 +40,7 @@ export interface AreaCopy {
   };
   ai: { foot: Fn1 };
   full: {
-    title: string; steps: string; say: string; why: string; age: string; ageFrom: Fn1; need: string; change: string; notice: string; source: string;
+    title: string; steps: string; say: string; why: string; ageLine: string; ageFrom: Fn1; need: string; change: string; notice: string; source: string;
     easier: Fn1; harder: Fn1; noWhy: string; noChange: string; noSource: string; next: string; noNext: string;
     needNothing: string; needLine: Fn2; lastHarder: string; lastEasier: string; openSource: Fn1;
   };
@@ -133,7 +133,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       steps: "Steps",
       say: "Say",
       why: "Purpose",
-      age: "Age",
+      ageLine: "Age",
       ageFrom: (n) => `From ${n} months`,
       need: "Time and things",
       change: "Change it",
@@ -258,7 +258,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       steps: "שלבים",
       say: "לומר",
       why: "מטרה",
-      age: "גיל",
+      ageLine: "גיל",
       ageFrom: (n) => `מגיל ${n} חודשים`,
       need: "זמן ודברים",
       change: "לשנות",

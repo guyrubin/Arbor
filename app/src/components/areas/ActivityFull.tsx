@@ -15,6 +15,8 @@ import type { AreaCopy } from "./areaCopy";
  * tap orders the variations (after "Harder" the easier version leads).
  */
 export default function ActivityFull({ activity, copy, id, compact = false }: { activity: AreaActivity; copy: AreaCopy; id?: string; compact?: boolean }) {
+  /** The activity's own lower age bound (months) — never the child's age (GP-01). */
+  const fromMonths = activity.ageMonths;
   const { childProfile, actionLoop, recordPracticeDose, removeTodayAction } = useArbor();
   const { t } = useLanguage();
   const [now] = useState(() => new Date());
@@ -72,7 +74,7 @@ export default function ActivityFull({ activity, copy, id, compact = false }: { 
         </div>
         <dl className="ar-fields">
           <div className="ar-field"><dt>{copy.full.why}</dt><dd className={activity.why ? undefined : "gap"} dir="auto">{activity.why ?? copy.full.noWhy}</dd></div>
-          {activity.ageMonths !== null && <div className="ar-field"><dt>{copy.full.age}</dt><dd dir="auto">{copy.full.ageFrom(String(activity.ageMonths))}</dd></div>}
+          {fromMonths !== null && <div className="ar-field"><dt>{copy.full.ageLine}</dt><dd dir="auto">{copy.full.ageFrom(String(fromMonths))}</dd></div>}
           <div className="ar-field"><dt>{copy.full.need}</dt><dd dir="auto">{need}</dd></div>
         </dl>
         <dl className="ar-fields">
