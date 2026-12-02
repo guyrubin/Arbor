@@ -28,7 +28,7 @@ import HomeProgramEntry, { type EntryWrites } from "../../program/HomeProgramEnt
 import CircleCard, { ROLE_ICON, personName } from "./CircleCard";
 import VisitScreenCard from "./VisitScreenCard";
 import QuestionsCard from "./QuestionsCard";
-import OutcomeCard, { CARDS_FULL, type StepPlacer } from "./OutcomeCard";
+import OutcomeCard, { CARDS_FULL, StepStop, type StepPlacer } from "./OutcomeCard";
 import LedgerCard, { type AccessState } from "./LedgerCard";
 import CalendarCard from "./CalendarCard";
 import { useVisitPlanSync } from "./useVisitPlanSync";
@@ -195,7 +195,7 @@ export function CareHome() {
         const made = placePractice(programsCol.items, prof, step.text, nextIso ? nextIso.slice(0, 10) : null);
         if ("reason" in made) {
           // Never retire a full program for a one-card one: the parent takes a card off first.
-          if (made.reason === "full") throw new Error(CARDS_FULL);
+          if (made.reason === "full") throw new StepStop(CARDS_FULL);
           return undefined;
         }
         await writeEnrolments(made.writes);
