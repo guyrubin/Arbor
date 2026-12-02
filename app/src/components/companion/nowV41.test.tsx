@@ -359,7 +359,8 @@ describe("B-DESIGN-05 R1 · one ask per screen", () => {
 
   it("Now feeds Waiting for you the de-duplicated rows, by the time Right now itself uses", () => {
     const view = readFileSync(path.resolve(__dirname, "NowView.tsx"), "utf8");
-    expect(view).toContain('rightNowShown: showRightNow, evening: part === "evening", rightNowNotice: rightNowTonight?.notice,');
+    // H04: by the hour, the day card's question is the tonightAsk item; the flag-off path keeps Right now's own rule.
+    expect(view).toContain('rightNowShown: byHour ? items.includes("tonightAsk") : showRightNow, evening: part === "evening", rightNowNotice: rightNowTonight?.notice,');
     expect(view).toContain("<NowNoticeBlock loop={noticeLoop}");
     expect(view).toMatch(/const showNotice = [^;]*noticeRows\.length > 0;/);
   });

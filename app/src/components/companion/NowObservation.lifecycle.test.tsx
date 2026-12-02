@@ -72,6 +72,12 @@ function setup(lang: "en" | "he" = "en") {
     NowDayArc: "day-arc", NowWaiting: "now-waiting", NowChallengePlan: "challenge-plan", NowNotebookBadge: "notebook-badge", NowThisWeek: "this-week", NowWorthKnowing: "worth-knowing", NowActionPlan: "action-plan", NowRow: "now-row",
     // v4.1 (12 Nov): the drafted visit summary (its own tests: visitDraft.test, nowV41.test).
     useVisitDraft: () => null, VISIT_DRAFT_COPY, daysUntil, inDaysLabel,
+    // H04 (Now by the hour): this harness pins the flag-off lifecycle; the hour path renders in hour/NowByHour.test.
+    nowByHourOn: () => false, nowHour: () => "day", hourItems: () => [], NOW_HOUR_COPY: {}, NowByHour: "now-by-hour",
+    useRoutineNow: () => null, useMorningRoutine: () => null, routineStartedAt: () => null, TonightAskItem: "tonight-ask", tonightLeft: () => false,
+    RoutineRunBoard: "routine-run-board", localized: (v: { en: string }) => v.en, useWorthKnowingPick: () => null, hardWindowNow: () => null, clockOf: () => "12:00",
+    comparisonAgeMonths: (m: number) => m, milestoneText: () => "", nextNoticeIds: () => [], RIGHT_NOW_COPY: {}, nightRecorded: () => false, isolate: (v: string) => v,
+    dayKey: () => "2026-10-10", milestones: [], resolveHebrewSlash: (v: string) => v,
   };
   const renderContent = new Function(...Object.keys(env), code)(...Object.values(env));
   let tree: React.ReactNode;

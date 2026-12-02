@@ -277,6 +277,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.flags.programSharedObject": "feature flag (B-PROG-16: shared-object handback, dark until a reviewed week map)",
   "arbor.flags.programWeekLesson": "feature flag (B-PROG-14: example, words, reason and fallback on the week door, dark until B-GA-02)",
   "arbor.flags.familyWaySync": "feature flag (B-PLAY-21: the charter and tone follow the account, on by default; 0 = this device only)",
+  "arbor.flags.nowByHour": "feature flag (H04: Now by the hour, on by default; 0 = the v10.1 Now on this device)",
   "arbor.flags.heroBand": "feature flag (Hero Band proof slice on the Sound Orbit tile, off by default)",
   "arbor.flags.sneakFreeze": "feature flag",
   "arbor.flags.studioNext": "feature flag (next Studio games: four Bop games on existing tiles, Hero Band and the makers, on by default; 0 opts a device out)",

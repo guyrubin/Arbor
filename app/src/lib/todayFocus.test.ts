@@ -123,7 +123,10 @@ describe("OverviewTab wiring (TODAY-1 + CODEX-2)", () => {
     expect(src).toContain("const now = useNowClock();");
     // v10.1 (N-Now): the stage's head line is the screen's h1 (the shell's top bar names the place).
     expect(todayFile("NowView.tsx")).toContain('<h1 className="kicker" data-testid="now-kicker">{copy.title(name)}</h1>');
-    expect(src).not.toContain('toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" })');
+    // H04 (Now by the hour, board AB-Now-D) re-pin: the date and the clock come back ONLY as the
+    // hour head's line (`hourWhen`); the hour's greeting lives in hour/nowHourCopy.ts, never hardcoded here.
+    expect(src.match(/toLocaleDateString\(he \? "he-IL" : "en-GB", \{ weekday: "long", day: "numeric", month: "long" \}\)/g) ?? []).toHaveLength(1);
+    expect(src).toContain('const hourWhen = `${now.toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}');
     expect(src).toContain("formatChildAge(childProfile, t, now)");
     // The loop and lifecycle share the clock that refreshes on re-entry.
     expect(src).toMatch(/useNowLoop\(\{\s*now,/);
