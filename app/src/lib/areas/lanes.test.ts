@@ -105,7 +105,7 @@ describe("H17 · the six lanes, every area", () => {
   it("no lane word is a verdict", () => {
     for (const d of DOMAIN_IDS) {
       const lanes = areaLanes(input(d, 40));
-      const words = [...lanes.ai.map((x) => x.en), lanes.others.what.en, lanes.doToday?.why ?? ""].join(" ");
+      const words = [...lanes.ai.map((x) => x.text.en), lanes.others.what.en, lanes.doToday?.why ?? ""].join(" ");
       expect(verdictTextTokens([words]), d).toBe(0);
     }
   });

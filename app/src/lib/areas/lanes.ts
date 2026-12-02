@@ -18,7 +18,7 @@
  */
 import type { Milestone } from "../../types";
 import { PRACTICES, type Practice } from "../../content/practices";
-import { AREA_AI, AREA_LISTEN_FOR, AREA_OTHERS, type AreaOthers, type OlderBand } from "../../content/areaContent";
+import { AREA_AI, AREA_LISTEN_FOR, AREA_OTHERS, type AreaAiLine, type AreaOthers, type OlderBand } from "../../content/areaContent";
 import { PLAY_ACTIVITIES, bandForAge, type PlayActivity, type PlayBand } from "../../playbank/content";
 import { PROGRAMS, programMeta } from "../../content/programs";
 import type { LocalizedText } from "../../content/governance";
@@ -69,7 +69,7 @@ export interface AreaLanes {
   doToday: AreaActivity | null;
   play: PlayLane;
   program: ProgramLane;
-  ai: readonly LocalizedText[];
+  ai: readonly AreaAiLine[];
   others: AreaOthers;
 }
 

@@ -12,7 +12,9 @@ const state = vi.hoisted(() => ({
   area: "talking",
   dob: "2023-08-01",
   logs: [] as unknown[],
+  comp: "desk" as "desk" | "phone",
 }));
+vi.mock("../../design/useComposition", () => ({ useComposition: () => state.comp }));
 
 vi.mock("../../context/LanguageContext", async () => {
   const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
@@ -93,6 +95,28 @@ describe("H17 · My child › an area", () => {
     state.area = "talking";
     expect(render()).not.toContain('data-testid="area-heard"');
     state.logs = [];
+  });
+
+  it("phone (CAP-Phone): Arbor heard, Notice, then Help in the area as ONE list with the AI inside each row", () => {
+    state.comp = "phone";
+    for (const lang of ["en", "he"] as const) for (const area of DOMAIN_IDS) {
+      state.lang = lang; state.area = area;
+      const html = render();
+      expect([...html.matchAll(/data-row="([a-z]+)"/g)].map((m) => m[1]), `${lang} ${area}`).toEqual(["do", "program", "play", "others"]);
+      expect(html).not.toContain('data-lane="ai"');
+      expect(html).not.toContain('data-lane="do"');
+      expect(html).not.toContain('id="ar-full"'); // opens from the Do today row
+      expect(html).toContain('data-testid="area-help"');
+      expect(html).toContain("ar-help-ai");
+      expect(verdictTextTokens([text(html)])).toBe(0);
+    }
+    state.lang = "en"; state.area = "talking";
+    const html = render();
+    expect(html).toContain("Help in Talking");
+    expect(html).toContain("tap for Seen it, Not yet, Not sure");
+    expect(html.indexOf('data-lane="notice"')).toBeLessThan(html.indexOf('data-testid="area-help"'));
+    expect((html.match(/data-primary-move="notice-in-area"/g) ?? []).length).toBe(1);
+    state.comp = "desk";
   });
 
   it("past the catalogue: things to listen for, programs not written yet", () => {

@@ -53,6 +53,7 @@ describe("H17 · area content over the registry", () => {
     for (const d of DOMAIN_IDS) {
       expect(AREA_DEFINITION[d].he).toMatch(/[֐-׿]/);
       expect(AREA_AI[d].length).toBeGreaterThan(0);
+      for (const x of AREA_AI[d]) expect(x.text.he).toMatch(/[֐-׿]/);
       expect(AREA_OTHERS[d].button.he).toMatch(/[֐-׿]/);
       for (const band of ["6-8", "9-12"] as const) expect(AREA_LISTEN_FOR[d][band]).toHaveLength(3);
     }

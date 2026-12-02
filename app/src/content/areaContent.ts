@@ -86,41 +86,46 @@ export const SUB_AREA_NAME: Readonly<Record<string, LocalizedText>> = {
   screen_time: L("Screens", "מסכים"),
 };
 
+/** Which help row an AI line sits inside on the phone (CAP-Phone: "Arbor's AI
+ *  sits inside each item, not as its own block"). */
+export type AiLane = "do" | "program" | "play" | "others";
+export interface AreaAiLine { lane: AiLane; text: LocalizedText }
+
 /** 5 · Arbor's AI here: what it does in this area, from what the parent kept.
  *  Only capabilities the app ships (the Line's answers and keeps, the capture
  *  sheet's filing, stories from kept moments, the visit packet, Family plan). */
-export const AREA_AI: Readonly<Record<DomainId, readonly LocalizedText[]>> = {
+export const AREA_AI: Readonly<Record<DomainId, readonly AreaAiLine[]>> = {
   talking: [
-    L("Keeps a new word you tell it, filed here with today's date, for you to check", "שומרת מילה חדשה שמספרים לה, מתויקת כאן עם התאריך, כדי שתבדקו"),
-    L("Turns what you kept into what to bring to the next speech visit", "הופכת את מה ששמרתם למה שמביאים לביקור הבא אצל קלינאי/ת התקשורת"),
+    { lane: "do", text: L("Keeps a new word you tell it, filed here with today's date, for you to check", "שומרת מילה חדשה שמספרים לה, מתויקת כאן עם התאריך, כדי שתבדקו") },
+    { lane: "others", text: L("Turns what you kept into what to bring to the next speech visit", "הופכת את מה ששמרתם למה שמביאים לביקור הבא אצל קלינאי/ת התקשורת") },
   ],
   moving: [
-    L("Keeps a climb or a jump you tell it, filed here, for you to check", "שומרת טיפוס או קפיצה שמספרים לה, מתויקים כאן, כדי שתבדקו"),
-    L("Picks the next practice here from what you kept", "בוחרת את התרגול הבא כאן ממה ששמרתם"),
+    { lane: "do", text: L("Keeps a climb or a jump you tell it, filed here, for you to check", "שומרת טיפוס או קפיצה שמספרים לה, מתויקים כאן, כדי שתבדקו") },
+    { lane: "program", text: L("Picks the next practice here from what you kept", "בוחרת את התרגול הבא כאן ממה ששמרתם") },
   ],
   hands: [
-    L("Keeps a zip, a button or a drawing you tell it, filed here", "שומרת רוכסן, כפתור או ציור שמספרים לה, מתויקים כאן"),
-    L("Turns “won't put shoes on” into one practice to try", "הופכת ״לא מוכן/ה לנעול נעליים״ לתרגול אחד לנסות"),
+    { lane: "do", text: L("Keeps a zip, a button or a drawing you tell it, filed here", "שומרת רוכסן, כפתור או ציור שמספרים לה, מתויקים כאן") },
+    { lane: "program", text: L("Turns “won't put shoes on” into one practice to try", "הופכת ״לא מוכן/ה לנעול נעליים״ לתרגול אחד לנסות") },
   ],
   thinking: [
-    L("Answers a “why” question in words your child can follow", "עונה על שאלת ״למה״ במילים שהילד/ה יכול/ה לעקוב אחריהן"),
-    L("Picks the next practice here from what you kept", "בוחרת את התרגול הבא כאן ממה ששמרתם"),
+    { lane: "do", text: L("Answers a “why” question in words your child can follow", "עונה על שאלת ״למה״ במילים שהילד/ה יכול/ה לעקוב אחריהן") },
+    { lane: "program", text: L("Picks the next practice here from what you kept", "בוחרת את התרגול הבא כאן ממה ששמרתם") },
   ],
   playing: [
-    L("Keeps who your child played with, filed here", "שומרת עם מי הילד/ה שיחק/ה, מתויק כאן"),
-    L("Gives you three lines to keep a pretend game going", "נותנת לכם שלושה משפטים כדי שמשחק הדמיון ימשיך"),
+    { lane: "do", text: L("Keeps who your child played with, filed here", "שומרת עם מי הילד/ה שיחק/ה, מתויק כאן") },
+    { lane: "play", text: L("Gives you three lines to keep a pretend game going", "נותנת לכם שלושה משפטים כדי שמשחק הדמיון ימשיך") },
   ],
   feelings: [
-    L("Gives you words for a hard moment, right now", "נותנת לכם מילים לרגע קשה, עכשיו"),
-    L("Writes a bedtime story with your child as the hero, from moments you kept", "כותבת סיפור לפני השינה שהילד/ה הגיבור/ה שלו, מרגעים ששמרתם"),
+    { lane: "do", text: L("Gives you words for a hard moment, right now", "נותנת לכם מילים לרגע קשה, עכשיו") },
+    { lane: "play", text: L("Writes a bedtime story with your child as the hero, from moments you kept", "כותבת סיפור לפני השינה שהילד/ה הגיבור/ה שלו, מרגעים ששמרתם") },
   ],
   body: [
-    L("Keeps a bedtime or a new food you tell it, filed here", "שומרת שעת שינה או מאכל חדש שמספרים לה, מתויקים כאן"),
-    L("Says plainly when a question belongs with your child's doctor", "אומרת בפשטות כששאלה שייכת לרופא/ת הילדים"),
+    { lane: "do", text: L("Keeps a bedtime or a new food you tell it, filed here", "שומרת שעת שינה או מאכל חדש שמספרים לה, מתויקים כאן") },
+    { lane: "others", text: L("Says plainly when a question belongs with your child's doctor", "אומרת בפשטות כששאלה שייכת לרופא/ת הילדים") },
   ],
   family: [
-    L("Turns a school message into dates and who takes them, in Family", "הופכת הודעה מבית הספר לתאריכים ולמי שלוקח אותם, במשפחה"),
-    L("Keeps the context you tell it private, unless you choose", "שומרת את ההקשר שמספרים לה בפרטיות, אלא אם תבחרו אחרת"),
+    { lane: "do", text: L("Turns a school message into dates and who takes them, in Family", "הופכת הודעה מבית הספר לתאריכים ולמי שלוקח אותם, במשפחה") },
+    { lane: "others", text: L("Keeps the context you tell it private, unless you choose", "שומרת את ההקשר שמספרים לה בפרטיות, אלא אם תבחרו אחרת") },
   ],
 };
 

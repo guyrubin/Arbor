@@ -13,7 +13,7 @@ import { DOMAIN_IDS, domainDef, domainName, type DomainId } from "../../lib/doma
 import { DOMAIN_ICONS } from "../../lib/domains/icons";
 import { DOMAIN_TINT } from "../../lib/domains/visuals";
 import { AREA_DEFINITION, SUB_AREA_NAME } from "../../content/areaContent";
-import { areaLanes, areaShelves, type NoticeLane, type PlayLane, type ProgramLane } from "../../lib/areas/lanes";
+import { areaLanes, areaShelves, type AreaLanes, type NoticeLane, type PlayLane, type ProgramLane } from "../../lib/areas/lanes";
 import { areaPageFromQuery, openAreaPage } from "../../lib/areas/areaRoute";
 import { comparisonMonthsOf } from "../../lib/age/forChild";
 import { ageMonthsFromProfile } from "../../lib/childAge";
@@ -95,6 +95,10 @@ export default function AreaPage() {
     else goToRoute("sharing");
   };
 
+  const phone = composition === "phone";
+  const subLine = domainDef(domain).subAreas.filter((id) => subs[id]).map((id) => `${SUB_AREA_NAME[id]?.[lang] ?? id} ${subs[id]}`).join(" · ");
+  const notice = <NoticeSection lane={lanes.notice} domain={domain} copy={copy} name={name} area={area} count={count} phone={phone} onKeepWords={() => openCaptureSheet({ mode: "text" })} />;
+
   return (
     <DsRoot composition={composition} className="ar" dir={lang === "he" ? "rtl" : "ltr"} data-area={domain} data-tint={DOMAIN_TINT[domain]} data-testid="area-page">
       <nav className="ar-top" aria-label={copy.areasNav}>
@@ -102,43 +106,61 @@ export default function AreaPage() {
           <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" aria-hidden />
           <span>{copy.back(name)}</span>
         </button>
-        <ul className="ar-areas" role="list">
-          {DOMAIN_IDS.map((d) => (
-            <li key={d}>
-              <button type="button" className="ar-area-btn" data-tint={DOMAIN_TINT[d]} aria-pressed={d === domain} onClick={() => openAreaPage(d)} data-testid={`area-tab-${d}`}>
-                <span className="ar-area-ic" aria-hidden="true"><Icon name={DOMAIN_ICONS[d]} size={16} /></span>
-                <span className="ar-area-name">{domainName(d, t)}</span>
-                <span className="ar-area-count">{counts[d] ? copy.kept(String(counts[d])) : copy.nothingYet}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {!phone && (
+          <ul className="ar-areas" role="list">
+            {DOMAIN_IDS.map((d) => (
+              <li key={d}>
+                <button type="button" className="ar-area-btn" data-tint={DOMAIN_TINT[d]} aria-pressed={d === domain} onClick={() => openAreaPage(d)} data-testid={`area-tab-${d}`}>
+                  <span className="ar-area-ic" aria-hidden="true"><Icon name={DOMAIN_ICONS[d]} size={16} /></span>
+                  <span className="ar-area-name">{domainName(d, t)}</span>
+                  <span className="ar-area-count">{counts[d] ? copy.kept(String(counts[d])) : copy.nothingYet}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </nav>
 
-      <header className="ar-head">
-        <div className="ar-head-main">
-          <span className="ar-glyph" aria-hidden="true"><Icon name={DOMAIN_ICONS[domain]} size={26} /></span>
-          <div className="ar-title-text">
-            <p className="ar-kicker">{copy.kicker}</p>
-            <h1 className="ar-title">{area}</h1>
-            <p className="ar-def">{def}</p>
-            <ul className="ar-subs" role="list" aria-label={copy.subAreas}>
-              {domainDef(domain).subAreas.map((id) => (
-                <li key={id} className={subs[id] ? "has" : undefined}>{SUB_AREA_NAME[id]?.[lang] ?? id}{subs[id] ? ` · ${subs[id]}` : ""}</li>
-              ))}
-            </ul>
+      {phone ? (
+        <header className="ar-head ar-head-phone">
+          <h1 className="ar-title">{area}</h1>
+          <p className="ar-count" data-testid="area-count">
+            {count ? <><span className="ar-count-n">{count}</span> <span>{copy.phone.kept(subLine)}</span></> : <span>{copy.phone.nothingYet}</span>}
+          </p>
+        </header>
+      ) : (
+        <header className="ar-head">
+          <div className="ar-head-main">
+            <span className="ar-glyph" aria-hidden="true"><Icon name={DOMAIN_ICONS[domain]} size={26} /></span>
+            <div className="ar-title-text">
+              <p className="ar-kicker">{copy.kicker}</p>
+              <h1 className="ar-title">{area}</h1>
+              <p className="ar-def">{def}</p>
+              <ul className="ar-subs" role="list" aria-label={copy.subAreas}>
+                {domainDef(domain).subAreas.map((id) => (
+                  <li key={id} className={subs[id] ? "has" : undefined}>{SUB_AREA_NAME[id]?.[lang] ?? id}{subs[id] ? ` · ${subs[id]}` : ""}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </div>
-        <div className="ar-head-count" data-testid="area-count">
-          {count ? <p className="ar-count"><span className="ar-count-n">{count}</span> {copy.keptWord}</p> : <p className="ar-count">{copy.nothingHere}</p>}
-          {days.length > 0 && <KeptLine days={days} now={now} lang={lang} copy={copy} area={area} />}
-        </div>
-      </header>
+          <div className="ar-head-count" data-testid="area-count">
+            {count ? <p className="ar-count"><span className="ar-count-n">{count}</span> {copy.keptWord}</p> : <p className="ar-count">{copy.nothingHere}</p>}
+            {days.length > 0 && <KeptLine days={days} now={now} lang={lang} copy={copy} area={area} />}
+          </div>
+        </header>
+      )}
 
       <MomentOfferCard key={`${childProfile.id}:${domain}`} domain={domain} copy={copy} />
 
+      {phone ? (
+        <>
+          {notice}
+          <HelpList lanes={lanes} copy={copy} area={area} name={name} onOthers={openOthers} />
+        </>
+      ) : (
+        <>
       <div className="ar-lanes">
-        <NoticeSection lane={lanes.notice} domain={domain} copy={copy} name={name} area={area} count={count} onKeepWords={() => openCaptureSheet({ mode: "text" })} />
+        {notice}
 
         <section className="ar-lane" aria-labelledby="ar-lane-do" data-lane="do">
           <h2 id="ar-lane-do" className="ar-lane-h"><Icon name="check" size={16} aria-hidden />{copy.lane.doToday}</h2>
@@ -159,7 +181,7 @@ export default function AreaPage() {
         <section className="ar-lane" aria-labelledby="ar-lane-ai" data-lane="ai">
           <h2 id="ar-lane-ai" className="ar-lane-h"><Icon name="auto_awesome" size={16} aria-hidden />{copy.lane.ai}</h2>
           <ul className="ar-ai" role="list">
-            {lanes.ai.map((line, i) => <li key={i}>{resolveHebrewSlash(line[lang], gender)}</li>)}
+            {lanes.ai.map((line, i) => <li key={i}>{resolveHebrewSlash(line.text[lang], gender)}</li>)}
           </ul>
           <p className="ar-foot">{copy.ai.foot(name)}</p>
         </section>
@@ -177,6 +199,8 @@ export default function AreaPage() {
           <button type="button" className="ar-btn" onClick={openOthers} data-testid="area-others">{others.button[lang]}</button>
         </div>
       </section>
+        </>
+      )}
     </DsRoot>
   );
 }
@@ -203,7 +227,7 @@ function KeptLine({ days, now, lang, copy, area }: { days: number[]; now: Date; 
 
 /* ── 1 · Notice ─────────────────────────────────────────────────────────── */
 
-function NoticeSection({ lane, domain, copy, name, area, count, onKeepWords }: { lane: NoticeLane; domain: DomainId; copy: AreaCopy; name: string; area: string; count: number; onKeepWords: () => void }) {
+function NoticeSection({ lane, domain, copy, name, area, count, phone = false, onKeepWords }: { lane: NoticeLane; domain: DomainId; copy: AreaCopy; name: string; area: string; count: number; phone?: boolean; onKeepWords: () => void }) {
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const { childProfile, milestones } = useArbor();
@@ -219,12 +243,16 @@ function NoticeSection({ lane, domain, copy, name, area, count, onKeepWords }: {
   const head = lane.kind === "listen" ? copy.notice.headListen(lane.band === "6-8" ? "6–8" : "9–12")
     : count > 0 ? copy.notice.head : copy.notice.headNothing;
   return (
-    <section className="ar-lane ar-notice" aria-labelledby="ar-lane-notice" data-lane="notice">
-      <div className="ar-notice-head">
-        <h2 id="ar-lane-notice" className="ar-lane-h"><Icon name="visibility" size={16} aria-hidden />{copy.lane.notice}</h2>
-        {lane.kind !== "empty" && <p className="ar-item-title">{head}</p>}
-        {lane.kind !== "empty" && <p className="ar-note ar-notice-note">{lane.kind === "listen" ? copy.notice.listenNote : routine ? copy.notice.routineNote : copy.notice.ageNote}</p>}
-      </div>
+    <section className={`ar-lane ar-notice${phone ? " ar-notice-phone" : ""}`} aria-labelledby="ar-lane-notice" data-lane="notice">
+      {phone ? (
+        <h2 id="ar-lane-notice" className="ar-lane-h ar-phone-h"><Icon name="visibility" size={16} aria-hidden />{lane.kind === "catalogue" ? `${head} · ${copy.phone.noticeHint}` : lane.kind === "listen" ? head : copy.lane.notice}</h2>
+      ) : (
+        <div className="ar-notice-head">
+          <h2 id="ar-lane-notice" className="ar-lane-h"><Icon name="visibility" size={16} aria-hidden />{copy.lane.notice}</h2>
+          {lane.kind !== "empty" && <p className="ar-item-title">{head}</p>}
+          {lane.kind !== "empty" && <p className="ar-note ar-notice-note">{lane.kind === "listen" ? copy.notice.listenNote : routine ? copy.notice.routineNote : copy.notice.ageNote}</p>}
+        </div>
+      )}
       {lane.kind === "catalogue" && (
         <>
           <ul className="ar-notice-list" role="list">
@@ -360,6 +388,73 @@ function ProgramSection({ lane, domain, copy }: { lane: ProgramLane; domain: Dom
           <p className="ar-empty" data-testid="area-empty-program">{domain === "family" ? copy.program.noneFamilyLine : copy.program.noneLine(String(lane.practices))}</p>
         </>
       )}
+    </section>
+  );
+}
+
+/* ── Phone (board CAP-Phone): "Help in {area}" as one list in the answer colours ── */
+
+type HelpRow = { key: "do" | "program" | "play" | "others"; label: string; title: string; sub?: string; onOpen?: () => void; expanded?: boolean };
+
+/**
+ * CAP-Phone "An area: one list, the answer colours. Arbor's AI sits inside each
+ * item, not as its own block": Do today · Program · Play · With others, one row
+ * each, with that row's AI line inside it. Do today opens the activity in full
+ * in place (H37); an empty lane's row says so in its one line and opens nothing.
+ */
+function HelpList({ lanes, copy, area, name, onOthers }: { lanes: AreaLanes; copy: AreaCopy; area: string; name: string; onOthers: () => void }) {
+  const { uiLang } = useLanguage();
+  const { childProfile } = useArbor();
+  const lang = uiLang === "he" ? "he" : "en";
+  const gender = childProfile.gender ?? null;
+  const [open, setOpen] = useState(false);
+  const d = lanes.doToday;
+  const p = lanes.program;
+  const pl = lanes.play;
+  const openProgram = () => { try { window.location.hash = "#/development?view=program"; } catch { /* SSR */ } };
+  const rows: HelpRow[] = [
+    d ? { key: "do", label: copy.lane.doToday.replace(/^\d · /, ""), title: copy.phone.doTitle(d.title, copy.doToday.minutes(String(d.minutes))), onOpen: () => setOpen((v) => !v), expanded: open }
+      : { key: "do", label: copy.lane.doToday.replace(/^\d · /, ""), title: copy.doToday.empty },
+    p.kind === "running" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: `${p.name} · ${p.paused ? copy.program.paused(String(p.week), String(p.weeks)) : copy.program.week(String(p.week), String(p.weeks))}`, onOpen: openProgram }
+      : p.kind === "plan" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: `${p.title} · ${copy.program.planDay(String(p.day), String(p.days))}`, onOpen: () => { try { window.location.hash = challengePlanHref(isPatternId(p.patternId) ? p.patternId : null); } catch { /* SSR */ } } }
+      : p.kind === "start" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: p.name, sub: copy.program.startWeeks(String(p.weeks)), onOpen: openProgram }
+      : p.kind === "older" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: copy.program.olderTitle(p.band === "6-8" ? "6–8" : "9–12") }
+      : { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: lanes.domain === "family" ? copy.program.noneFamilyTitle : copy.program.noneTitle, sub: lanes.domain === "family" ? copy.program.noneFamilyLine : copy.program.noneLine(String(p.practices)) },
+    pl.kind === "activity" ? { key: "play", label: copy.lane.play.replace(/^\d · /, ""), title: copy.phone.doTitle(pl.activity.title, copy.doToday.minutes(String(pl.activity.minutes))), onOpen: () => goToRoute("daily-play") }
+      : pl.kind === "stories" ? { key: "play", label: copy.lane.play.replace(/^\d · /, ""), title: copy.play.storiesTitle, onOpen: () => goToRoute("bedtime-stories") }
+      : { key: "play", label: copy.lane.play.replace(/^\d · /, ""), title: lanes.domain === "family" ? copy.play.emptyFamily(name) : copy.play.empty },
+    { key: "others", label: copy.lane.others.replace(/^\d · /, ""), title: resolveHebrewSlash(lanes.others.who[lang], gender), sub: lanes.others.button[lang], onOpen: onOthers },
+  ];
+  const ICON: Record<HelpRow["key"], string> = { do: "check", program: "route", play: "extension", others: "groups" };
+  return (
+    <section className="ar-help" aria-labelledby="ar-help-h" data-testid="area-help">
+      <h2 id="ar-help-h" className="ar-lane-h ar-phone-h ar-help-h">{copy.phone.helpIn(area)}</h2>
+      <ul className="ar-help-list" role="list">
+        {rows.map((r) => {
+          const ai = lanes.ai.filter((x) => x.lane === r.key);
+          const body = (
+            <>
+              <span className="ar-help-ic" aria-hidden="true"><Icon name={ICON[r.key]} size={18} /></span>
+              <span className="ar-help-text">
+                <span className="ar-help-k">{r.label}</span>
+                <b dir="auto">{r.title}</b>
+                {r.sub && <span className="ar-help-sub" dir="auto">{r.sub}</span>}
+                {ai.map((x, i) => <span key={i} className="ar-help-ai"><Icon name="auto_awesome" size={13} aria-hidden />{resolveHebrewSlash(x.text[lang], gender)}</span>)}
+              </span>
+              {r.onOpen && <Icon name={r.key === "do" ? "expand_more" : "chevron_right"} size={20} aria-hidden className={r.key === "do" ? (open ? "ar-rot" : undefined) : "rtl:-scale-x-100"} />}
+            </>
+          );
+          return (
+            <li key={r.key} className="ar-help-row" data-row={r.key}>
+              {r.onOpen
+                ? <button type="button" className="ar-help-btn" onClick={r.onOpen} {...(r.key === "do" ? { "aria-expanded": open, "aria-label": `${r.title} · ${open ? copy.phone.close : copy.phone.open}` } : {})} data-testid={`area-help-${r.key}`}>{body}</button>
+                : <div className="ar-help-btn static" data-testid={`area-help-${r.key}`}>{body}</div>}
+              {r.key === "do" && open && d && <ActivityFull activity={d} copy={copy} compact id="ar-full" />}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="ar-foot">{copy.ai.foot(name)}</p>
     </section>
   );
 }

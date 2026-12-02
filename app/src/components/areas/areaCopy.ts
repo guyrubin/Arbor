@@ -49,6 +49,7 @@ export interface AreaCopy {
     idle: string; noteHarder: string; noteEasier: string; noteKept: string; undo: string; failed: string;
   };
   door: string;
+  phone: { helpIn: Fn1; noticeHint: string; kept: Fn1; nothingYet: string; doTitle: Fn2; open: string; close: string };
 }
 
 export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
@@ -161,10 +162,19 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       failed: "Not saved. Try again.",
     },
     door: "Six ways to help",
+    phone: {
+      helpIn: (area) => `Help in ${area}`,
+      noticeHint: "tap for Seen it, Not yet, Not sure",
+      kept: (subs) => (subs ? `kept · ${subs}` : "kept"),
+      nothingYet: "nothing yet",
+      doTitle: (title, min) => `${title} · ${min}`,
+      open: "Show the full activity",
+      close: "Hide the full activity",
+    },
   },
   he: {
     back: (name) => `הדיוקן של ${name}`,
-    kicker: "הילד/ה שלי › תחום · שש דרכים לעזור",
+    kicker: "הילד שלי › תחום · שש דרכים לעזור",
     areasNav: "תחומים",
     kept: (n) => `${n} נשמרו`,
     nothingYet: "עוד אין",
@@ -197,7 +207,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       ageNote: "“רוב הילדים עד” הוא הגיל שבו בערך שלושה מכל ארבעה ילדים מגיעים לזה: השורה של המקור, אף פעם לא מצב.",
       routineNote: "אין כאן קו גיל: אלה שגרות לשים לב אליהן, לא אבני דרך.",
       keepWords: "לשמור במילים שלכם",
-      emptyNoAge: (name) => `הוסיפו את יום ההולדת של ${name} ב״על הילד/ה״, והפריטים לגיל הזה יופיעו כאן.`,
+      emptyNoAge: (name) => `הוסיפו את יום ההולדת של ${name} ב״אודות״, והפריטים לגיל הזה יופיעו כאן.`,
       emptyNone: "אין כאן פריטים מהקטלוג לגיל הזה. שמרו את מה שאתם שמים לב אליו, במילים שלכם.",
       emptyFamily: (name) => `לא אבני דרך: העולם שסביב ${name}. שמרו את מה שמשתנה, במילים שלכם.`,
       keptToday: "נשמר היום",
@@ -271,6 +281,15 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       failed: "לא נשמר. נסו שוב.",
     },
     door: "שש דרכים לעזור",
+    phone: {
+      helpIn: (area) => `עזרה ב${area}`,
+      noticeHint: "הקישו: ראיתי, עוד לא, לא בטוחים",
+      kept: (subs) => (subs ? `נשמרו · ${subs}` : "נשמרו"),
+      nothingYet: "עוד אין",
+      doTitle: (title, min) => `${title} · ${min}`,
+      open: "להציג את הפעילות המלאה",
+      close: "להסתיר את הפעילות המלאה",
+    },
   },
 };
 
