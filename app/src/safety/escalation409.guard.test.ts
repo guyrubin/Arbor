@@ -129,10 +129,6 @@ const SCREENED_409: Readonly<Record<string, { calls: readonly string[]; sites: R
     "components/familyPlan/ReviewSheet.tsx": { handling: "card",
       branch: { "components/familyPlan/ReviewSheet.tsx": "if (e instanceof EscalationRequiredError) { setPhase({ at: \"error\", message: c.reviewCrisis, crisis: true }); return; }" },
       render: { "components/familyPlan/ReviewSheet.tsx": "phase.at === \"error\" && phase.crisis &&" } },
-    // Arbor 2.0 H09: the family-first opening (dark until B-GA-08/09) reads the same message route.
-    "components/auth/FamilyOpening.tsx": { handling: "card",
-      branch: { "components/auth/FamilyOpening.tsx": "if (error instanceof EscalationRequiredError) setCrisis(true);" },
-      render: { "components/auth/FamilyOpening.tsx": "{crisis && <UrgentSupport" } },
   } },
   "/conversation/proposals": { calls: ["api.extractConversationProposals"], sites: {
     "components/tabs/CoachTab.tsx": { handling: "card",
@@ -181,12 +177,6 @@ const SCREENED_409: Readonly<Record<string, { calls: readonly string[]; sites: R
     "lib/plans/planApi.ts": { handling: "card",
       branch: { "components/plans/PlanComposer.tsx": "if (e instanceof PlanApiError && e.status === 409) { setCrisis(true); return; }" },
       render: { "components/plans/PlanComposer.tsx": 'data-plan-own-crisis=""' } },
-  } },
-  // H18 (Guy 2 Dec 2026 child_voice approval, clip coach only): the transcript is screened; the card shows the helplines.
-  "/speech/clip-coach": { calls: ["api.clipCoach"], sites: {
-    "components/care/r2/speech/ClipCoach.tsx": { handling: "card",
-      branch: { "components/care/r2/speech/ClipCoach.tsx": "if (e instanceof EscalationRequiredError) {" },
-      render: { "components/care/r2/speech/ClipCoach.tsx": "{crisis &&" } },
   } },
   "/generate-comic": { calls: ["api.generateComic"], sites: {
     "lib/heroComics.ts": { handling: "kid", why: "kid shelf comic pages: the screened theme and dialogue are the book's own catalogue text" },

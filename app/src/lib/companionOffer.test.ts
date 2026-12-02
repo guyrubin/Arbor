@@ -284,7 +284,7 @@ describe("B-AI-06 — render: exactly one proactive module", () => {
     // NOTE in the practice header, and it shows only when the coordinator
     // chose "what-changed" (still one proactive thing per open).
     expect((overview.match(/data-proactive=/g) ?? []).length).toBe(0);
-    expect(overview).toContain('lifecycle.moment && (firstEvening || todayOffer.offer?.kind === "what-changed") ? LIFECYCLE_NOTE[lifecycle.moment.kind] : undefined');
+    expect(overview).toContain('lifecycle.moment && todayOffer.offer?.kind === "what-changed" ? LIFECYCLE_NOTE[lifecycle.moment.kind] : undefined');
     const slot = read("components/overview/CompanionOfferSlot.tsx");
     expect(slot).toMatch(/if \(!offer \|\| offer\.kind === "what-changed"\) return null;/);
   });

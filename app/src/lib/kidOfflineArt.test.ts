@@ -146,15 +146,9 @@ describe("public/sw.js keeps kid art across deploys", () => {
 
 
 describe('session-safe worker updates and bounded public artwork', () => {
-  // H31 (works offline) changed this guard deliberately: activate now claims, so a FIRST
-  // visit's files are kept for the first night offline. It stays session-safe: there is
-  // still no skipWaiting, so activation waits until every page of the previous worker has
-  // closed and claim() can only adopt pages that no worker controls; nothing reloads.
-  it('never force-activates or reloads an active page; claims only once activated', async () => {
-    const w = bootWorker(); await w.run('install', {});
-    expect(w.self.clients.claim).not.toHaveBeenCalled();
-    await w.run('activate', {});
-    expect(w.self.skipWaiting).not.toHaveBeenCalled(); expect(w.self.clients.claim).toHaveBeenCalledTimes(1);
+  it('never force-activates, claims clients, or reloads an active page', async () => {
+    const w = bootWorker(); await w.run('install', {}); await w.run('activate', {});
+    expect(w.self.skipWaiting).not.toHaveBeenCalled(); expect(w.self.clients.claim).not.toHaveBeenCalled();
     const main = readFileSync(path.join(APP, 'src/main.tsx'), 'utf8');
     expect(main).not.toContain('window.location.reload()');
     expect(main).not.toContain("addEventListener('controllerchange'");
@@ -255,8 +249,7 @@ describe("B-BOOK-27: a library book's shared art is kept offline", () => {
   });
   it("the kid home hands the worker Tonight's and the last finished books, one message per book", () => {
     const dash = readFileSync(path.join(__dirname, "..", "components", "kidmode", "KidDashboard.tsx"), "utf8");
-    // H31 (Kids T15): each book's message also carries its shared narration.
-    expect(dash).toContain("offlineLibraryBooks(onOpenBook ? libraryBooks : [], bookReadsCol.items).map((e) => [...libraryBookArtUrls(e.book), ...libraryBookNarrationUrls(e.book, bookLang)].join(\"|\"))");
+    expect(dash).toContain("offlineLibraryBooks(onOpenBook ? libraryBooks : [], bookReadsCol.items).map((e) => libraryBookArtUrls(e.book).join(\"|\"))");
     expect(dash).toContain("useChildCollection<BookRead>(childProfile.id, BOOK_READS)");
     expect(dash).toMatch(/for \(const list of offlineBooksKey \? offlineBooksKey\.split\("\\n"\) : \[\]\) precacheKidArt\(/);
   });

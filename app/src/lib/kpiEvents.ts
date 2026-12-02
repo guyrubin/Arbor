@@ -90,8 +90,6 @@ export const KpiEvent = {
   PracticeStudioOpen: "practice_studio_open",
   /** Together: an away-from-the-screen idea was kept as a moment. */
   PracticeTogetherDid: "practice_together_did",
-  /** H13: the Kids Studio sheet was opened, and from which door (topbar · strip · together). */
-  KidsStudioOpen: "kids_studio_open",
   /* ── Everyday plans (BD-54, B-BOOK-77) ─────────────────────────────────── */
   /** "This is {name}'s plan": a parent approved an Everyday plan — the first
    *  useful action the BD-54 funnel reads. Pattern id and language only. */
@@ -103,10 +101,6 @@ export const KpiEvent = {
   BookFinished: "book_finished",
   /** One game sitting began (a start, or a Play again). */
   GameSitting: "game_sitting",
-  /* ── Arbor's answer (H01, Arbor 2.0) ─────────────────────────────────── */
-  /** One of the three buttons under an answer was tapped: the answer kind,
-   *  which slot (primary · second · save) and the surface. Never text. */
-  AnswerButtonTap: "answer_button_tap",
 } as const;
 
 /** The capture entry modes (mirrors ArborContext's CaptureMode union). */
@@ -137,15 +131,10 @@ export function trackBellItemTap(kind: BellItemKind, action: string): void {
 
 /** Setup completed. Counts and booleans only — never the child's name, age,
  *  or the concern domains' labels (those are free text once localized). */
-export function trackOnboardingCompleted(args: { domainCount: number; hasAvatar: boolean; opening?: "child" | "family"; mode?: "tap" | "talk"; topic?: string }): void {
-  // Arbor 2.0 (H09/H10/H11): the path is three closed ids, never words.
-  const topic = ["mornings", "sleep", "words", "feelings", "know"].includes(args.topic ?? "") ? args.topic : undefined;
+export function trackOnboardingCompleted(args: { domainCount: number; hasAvatar: boolean }): void {
   track(KpiEvent.OnboardingCompleted, {
     domain_count: Math.max(0, Math.trunc(args.domainCount) || 0),
     avatar: !!args.hasAvatar,
-    ...(args.opening === "child" || args.opening === "family" ? { opening: args.opening } : {}),
-    ...(args.mode === "tap" || args.mode === "talk" ? { mode: args.mode } : {}),
-    ...(topic ? { topic } : {}),
   });
 }
 
@@ -533,9 +522,8 @@ export function trackLoopContinued(source: string): void {
  * could be read. One family, ids only, the same allow-list law as above.
  * Kid Mode never emits (kid egress gate). */
 export const COMPANION_PLACE_IDS = ["now", "child", "together"] as const;
-// H03: "line" is the Arbor Line; "launcher" stays accepted for the series history.
-export const COMPANION_PANEL_VIA = ["launcher", "seed", "route", "line"] as const;
-export const PRACTICE_OPEN_VIA = ["kidmode", "direct", "hero", "kids-studio"] as const;
+export const COMPANION_PANEL_VIA = ["launcher", "seed", "route"] as const;
+export const PRACTICE_OPEN_VIA = ["kidmode", "direct", "hero"] as const;
 
 export function trackCompanionPlaceOpen(place: string): void {
   if (isKidModeActive()) return;
@@ -551,13 +539,6 @@ export function trackCompanionPanelOpen(via: string): void {
 export function trackPracticeStudioOpen(world: string, via: string): void {
   if (isKidModeActive()) return;
   track(KpiEvent.PracticeStudioOpen, { world: shortId(world), via: oneOf(PRACTICE_OPEN_VIA, via) });
-}
-
-/** H13: the Kids Studio sheet opened. `source` is the door, never the child. */
-export const KIDS_STUDIO_OPEN_VIA = ["topbar", "strip", "together"] as const;
-export function trackKidsStudioOpen(source: string): void {
-  if (isKidModeActive()) return;
-  track(KpiEvent.KidsStudioOpen, { via: oneOf(KIDS_STUDIO_OPEN_VIA, source) });
 }
 
 export function trackPracticeTogetherDid(card: string): void {
@@ -622,19 +603,4 @@ export function trackBookFinished(args: { bookId: string; lang: string; hero: Bo
 export function trackGameSitting(args: { game: string; replay: boolean; prompted?: boolean }): void {
   const game = catalogueId(args.game);
   if (game) track(KpiEvent.GameSitting, { game, replay: args.replay === true, prompted: args.prompted === true });
-}
-
-/* ── H01: the three buttons under Arbor's answer ─────────────────────────── */
-export const ANSWER_KINDS = ["right_now", "try", "understand", "care"] as const;
-export const ANSWER_SLOTS = ["primary", "second", "save"] as const;
-export const ANSWER_SURFACES = ["coach", "council"] as const;
-
-/** A button under Arbor's answer was tapped (the primary-tap rate is
- *  slot == "primary"). Allow-listed ids only: no answer text, no question. */
-export function trackAnswerButtonTap(args: { kind: string; slot: string; surface: string }): void {
-  track(KpiEvent.AnswerButtonTap, {
-    kind: oneOf(ANSWER_KINDS, args.kind),
-    slot: oneOf(ANSWER_SLOTS, args.slot),
-    surface: oneOf(ANSWER_SURFACES, args.surface),
-  });
 }

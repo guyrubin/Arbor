@@ -40,8 +40,6 @@ export const ROUTE_IDS = [
   "routines",
   // v10.1: Now › Family plan (who has what this week; new)
   "family-plan",
-  // Arbor 2.0 R2 (H19): Together › Programs, the fourth Together tab.
-  "programs",
 ] as const;
 
 /** The canonical leaf-view identifier. Every hash route is `#/<ActiveTab>`. */
@@ -107,8 +105,6 @@ export const HASH_ALIASES: Readonly<Record<string, ActiveTab>> = {
   "child-memory": "memory",
   "the-science": "science",
   "weekly-report": "weekly",
-  // H14: Now › Week is the weekly route; its own name is typeable too.
-  week: "weekly",
   "practice-studio": "practice",
   "trusted-sharing": "sharing",
   "my-care-team": "care-team",
@@ -118,10 +114,6 @@ export const HASH_ALIASES: Readonly<Record<string, ActiveTab>> = {
   now: "overview",
   together: "practice",
   talk: "coach",
-  // H07 (Arbor 2.0): the names of the new places a parent can type. "#/family" stays
-  // Family formation (a route id always wins), so the Family place's typed name is
-  // its plan (#/family-plan); For you is the masterclasses place.
-  "for-you": "masterclasses",
 };
 
 /**

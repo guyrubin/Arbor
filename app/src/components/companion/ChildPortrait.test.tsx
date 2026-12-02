@@ -4,15 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DomainId } from "../../lib/domains/registry";
 import type { Observation } from "../../lib/observations";
 import type { WatchFocus } from "../../lib/screeningWatch";
-import type { BehaviorLog, MemoryReviewItem, Milestone } from "../../types";
+import type { MemoryReviewItem, Milestone } from "../../types";
 
-/* H15 / H16 / H25 (Arbor 2.0) RE-PIN — My child › Portrait (#/development):
-   the growth rings beside the open area or one leaf traced to the parent's
-   words, and My child › Milestones (#/milestones): the milestone map. The old
-   one-scroll page (guide, index tiles, area rows, portrait cards) is replaced
-   by the boards (B-Portrait-D, AB-MyChild-Phone). Was v3 F-CHILD-1: My child,
-   the Milestones pill: the header, the three portrait cards and "Milestones
-   across areas", one scroll. Invented
+/* v3 F-CHILD-1 — My child, the Milestones pill (#/development): the header,
+   the three portrait cards and "Milestones across areas", one scroll. Invented
    names, words and catalogue rows only; no child data. A tiny stateful SSR
    harness carries state from one render into the next (as the area-row test),
    so a tap, a write and a stopped watch are followed through the page.
@@ -35,10 +30,6 @@ const state = vi.hoisted(() => ({
   watch: null as WatchFocus | null,
   celebrated: false,
   setActiveTab: vi.fn(), seedCoach: vi.fn(), openCaptureSheet: vi.fn(),
-  deleteLog: vi.fn((_id: string): Promise<void> => Promise.resolve()), restoreLog: vi.fn((_log: unknown): Promise<void> => Promise.resolve()),
-  fileMomentOnShelf: vi.fn((_id: string, _shelf: string, _m?: string, _log?: unknown): Promise<void> => Promise.resolve()),
-  restoreMilestone: vi.fn((_m: unknown): Promise<void> => Promise.resolve()), clearAnswer: vi.fn((_m: unknown): Promise<void> => Promise.resolve()),
-  logs: [] as BehaviorLog[],
   addCustomMilestone: vi.fn((_title: string, _domain: string): Promise<void> => Promise.resolve()),
   keepUpsert: vi.fn((_doc: unknown): Promise<void> => Promise.resolve()),
   keepRemove: vi.fn((_id: string): Promise<void> => Promise.resolve()),
@@ -62,9 +53,8 @@ vi.mock("react", async original => {
   } };
 });
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
-  childProfile: state.profile, milestones: state.milestones, behaviorLogs: state.logs, playLogs: [],
+  childProfile: state.profile, milestones: state.milestones, behaviorLogs: [], playLogs: [],
   setActiveTab: state.setActiveTab, seedCoach: state.seedCoach, openCaptureSheet: state.openCaptureSheet,
-  deleteLog: state.deleteLog, restoreLog: state.restoreLog, fileMomentOnShelf: state.fileMomentOnShelf, restoreMilestone: state.restoreMilestone,
   setMilestoneObservation: state.setMilestoneObservation, addCustomMilestone: state.addCustomMilestone,
   pendingMemoryItems: state.pending,
 }) }));
@@ -81,7 +71,7 @@ vi.mock("../../hooks/useChildCollection", async original => ({
 }));
 // The shared hook's acknowledged write / Undo lifecycle has its own suite.
 vi.mock("../../hooks/useNoticeActions", () => ({ useNoticeActions: () => ({
-  scopeKey: `account-a:${state.profile.id}`, confirmed: true, isCurrent: () => true, clearAnswer: state.clearAnswer,
+  scopeKey: `account-a:${state.profile.id}`, confirmed: true, isCurrent: () => true,
   keepsakes: { items: [], upsert: state.keepUpsert, remove: state.keepRemove },
   forMilestone: (milestone: Milestone) => ({ onAnswer: (status: Answer) => state.setMilestoneObservation(milestone.id, status, {}, { requireAcknowledgement: true }) }),
 }) }));
@@ -186,297 +176,443 @@ const button = (id: string) => state.buttons.find(b => b["data-testid"] === id);
 const tile = (domain: DomainId) => state.buttons.find(b => b["data-testid"] === "dev-map-tile" && b["data-domain"] === domain);
 /** v10.1: the territory a parent opened is pressed; its area fills section 3. */
 const pressed = (html: string) => [...html.matchAll(/data-testid="dev-map-tile" data-domain="([a-z]+)" data-tone="[a-z]+" aria-pressed="true"/g)].map(m => m[1]);
-const openArea = (html: string) => [...html.matchAll(/data-testid="ms-open-area" data-domain="([a-z]+)"/g)].map(m => m[1]);
+const openArea = (html: string) => [...html.matchAll(/data-testid="area-detail" data-domain="([a-z]+)"/g)].map(m => m[1]);
+const MODULES = ["child-milestones-areas", "child-milestones-area", "child-milestones-portrait"];
 const t = (lang: "en" | "he") => (key: string) => translate(lang, key);
 
 beforeEach(() => {
   vi.clearAllMocks();
   state.lang = "en"; state.compact = false; state.phone = false; state.sheetClose = null; state.query = ""; state.profile = profile(); state.milestones = catalogue();
   state.observations = []; state.sources = { behaviorLogs: [] }; state.screenings = []; state.pending = []; state.watch = null; state.celebrated = false; state.sheet = null;
-  state.setMilestoneObservation.mockImplementation(() => Promise.resolve()); state.logs = [];
+  state.setMilestoneObservation.mockImplementation(() => Promise.resolve());
   state.keepState = false; state.cursor = 0; state.hooks = []; state.buttons = []; state.segments = []; state.inputs = []; state.forms = [];
 });
 
-import { toObservations } from "../../lib/observations";
-import { portraitRingsCopy } from "./portrait/portraitRingsCopy";
-import { routeHash } from "../../lib/routes";
-
-/** Invented moments on the Words shelf (Talking), placed, in the last weeks. */
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
-const moment = (id: string, words: string, n: number, over: Partial<BehaviorLog> = {}): BehaviorLog => ({
-  id, timestamp: daysAgo(n), behaviorType: "Moment", durationMinutes: 0, trigger: words, shelf: "words", context: "Transit", ...over,
-});
-const withRecord = (logs: BehaviorLog[], milestones: Milestone[] = state.milestones) => {
-  state.logs = logs;
-  state.sources = { behaviorLogs: logs };
-  state.milestones = milestones;
-  state.observations = toObservations({ behaviorLogs: logs, milestones }, state.profile as { id: string });
-};
-const copyOf = (lang: "en" | "he") => portraitRingsCopy(lang);
-
-describe("H15 — the Portrait: the growth rings beside the open area", () => {
-  it.each(["en", "he"] as const)("eight equal areas in registry order, one h1, two modules on a desk, one primary move (%s)", lang => {
+describe("v3 F-CHILD-1 — the Milestones pill, one scroll", () => {
+  // v10.1 RE-PIN: the guide, then the areas (the band holds the header and
+  // the index), that area (stage and rail), In your words, notice next;
+  // three modules, one primary move.
+  it.each(["en", "he"] as const)("the guide, the band with the index, the open area with its rail, then the cards; three modules and one primary move (%s)", lang => {
     state.lang = lang;
-    withRecord([moment("l1", "Sang the whole bath song.", 3), moment("l2", "Asked where the bus goes.", 10)]);
     const html = render();
-    expect(html).toContain('data-testid="child-portrait"');
-    expect(html).toContain('data-lens="rings"');
+    expect(html).toContain(`data-testid="child-portrait"`);
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
+    // The header names the child through an isolated placeholder, never "{name}'s" in code.
+    expect(html).toContain(esc(milestonesV10Copy(lang).kicker));
+    expect(html).not.toContain(esc(translate(lang, "companion.milestones.kicker")));
+    const [before, after] = translate(lang, "companion.milestones.title").split("{name}");
+    expect(html).toContain(`<h1 class="title" id="ms-title">${esc(before)}<bdi dir="auto">Noa</bdi>${esc(after)}</h1>`);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    // The rings never mirror: the figure is always left to right.
-    expect(html).toMatch(/<figure class="pr-rings" data-testid="growth-rings" dir="ltr"/);
-    expect([...html.matchAll(/data-testid="dev-map-tile" data-domain="([a-z]+)"/g)].map(m => m[1])).toEqual([...DOMAIN_IDS]);
-    // Every wedge is the same annular sector: one path per area, none sized by its record.
-    expect(html.match(/data-wedge="/g)).toHaveLength(8);
-    expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(["child-portrait-rings", "child-portrait-area"]);
+    // The guide's four stops point at the four numbered sections, in order.
+    expect([...html.matchAll(/class="gstop[^"]*" href="#([a-z-]+)"/g)].map(m => m[1])).toEqual(["ms-areas", "ms-area", "ms-words", "ms-next"]);
+    for (const id of ["ms-areas", "ms-area", "ms-words", "ms-next"]) expect(html).toContain(`id="${id}"`);
+    // Order: band (h1, index) → that area → its rail (guide, Arbor suggests, focus + check) → cards.
+    expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(MODULES);
+    const at = (s: string) => html.indexOf(s);
+    const order = ["<h1", 'data-testid="dev-map"', 'data-testid="area-detail"', 'data-testid="ms-read-guide"', 'data-testid="portrait-goals-edit"', 'data-testid="dev-map-checkrow"', 'data-testid="portrait-cards"', 'id="ms-next"'].map(at);
+    expect(order.every(i => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The Map / List switch: the map is this page; the list is #/milestones.
+    expect(html).toContain('href="#/development" aria-current="page" data-testid="ms-view-development"');
+    expect(html).toContain('href="#/milestones" data-testid="ms-view-milestones"');
+    // The 5-minute check is the page's one primary move.
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
+    expect(html).toMatch(/data-testid="dev-map-check" data-primary-move="start-development-check"/);
+    // Eight territories in registry order; with nothing recorded the first area is open.
+    expect([...html.matchAll(/data-testid="dev-map-tile" data-domain="([a-z]+)"/g)].map(m => m[1])).toEqual([...DOMAIN_IDS]);
+    expect(pressed(html)).toEqual(["talking"]);
+    expect(openArea(html)).toEqual(["talking"]);
+    // The record tools, the moments views and the identity button left this page.
+    for (const gone of ["portrait-toolbar", "portrait-domain-view", "watch-row", "words-strip", "keepsakes-disclosure", "data-history-state", "<svg"]) expect(html, gone).not.toContain(gone);
     const text = words(html);
+    expect(text).not.toMatch(/companion\.|elev\./);
+  });
+
+  it.each(["en", "he"] as const)("CLINICAL FIREWALL: counts and the parent's words only — no share, no denominator, no 'n of m' (%s)", lang => {
+    state.lang = lang;
+    const by = groupMilestonesByShelf(catalogue());
+    const marked = new Set([...by.words.slice(0, 5), ...by.moving.slice(0, 2), ...by.food.slice(0, 1)].map(m => m.id));
+    state.milestones = catalogue().map(m => (marked.has(m.id) ? { ...m, checked: true, observationStatus: "yes" as const, observationUpdatedAt: new Date(Date.now() - 86_400_000).toISOString() } : { ...m, observationStatus: "not_yet" as const }));
+    state.query = "area=talking";
+    const text = words(render());
     expect(text).not.toMatch(/%/);
     expect(text).not.toMatch(/\d+\s*\/\s*\d+/);
+    expect(text).not.toMatch(/\bof\s+\d+|\d+\s+of\s+\d+|מתוך\s+\d+/);
   });
 
-  it("a recorded area carries its count of things recorded; an empty one says nothing yet in words", () => {
-    withRecord([moment("l1", "Sang the whole bath song.", 3), moment("l2", "Asked where the bus goes.", 10)]);
+  it("reads the same milestone documents the answers write: a Seen-it answer shows as pips on its own area only", () => {
+    const first = ALL_MILESTONES[0];
+    const marked = { ...first, checked: true, observationStatus: "yes" as const };
+    const area = DOMAIN_IDS.find(id => noticedByDomain([marked])[id] === 1)!;
+    expect(area).toBeDefined();
+    state.milestones = ALL_MILESTONES.map(m => (m.id === first.id ? marked : { ...m }));
     const html = render();
-    const c = copyOf("en");
-    const label = (d: DomainId) => html.slice(html.indexOf(`data-testid="dev-map-tile" data-domain="${d}"`), html.indexOf("</button>", html.indexOf(`data-testid="dev-map-tile" data-domain="${d}"`)));
-    expect(label("talking")).toContain('data-tone="recorded"');
-    expect(words(label("talking"))).toContain("Talking · 2");
-    for (const d of DOMAIN_IDS.filter(x => x !== "talking")) {
-      expect(label(d), d).toContain('data-tone="quiet"');
-      expect(words(label(d)), d).toContain(c.nothingYet);
-    }
-    // Two leaves on the ring, each a button to its own words.
-    expect(html.match(/data-testid="ring-leaf"/g)).toHaveLength(2);
-    expect(words(html)).toContain("2 things · 1 area");
+    // v10.1: the count sits on its own territory, with its leaves; the other seven say No record yet.
+    expect(html.match(/data-testid="dev-map-seen-area"/g)).toHaveLength(1);
+    const own = html.slice(html.indexOf(`data-testid="dev-map-tile" data-domain="${area}"`));
+    expect(own.slice(0, own.indexOf("</button>"))).toContain('data-testid="dev-map-seen-area"');
+    expect(html.match(/data-testid="dev-map-none"/g)).toHaveLength(7);
   });
 
-  it("the first area with something recorded opens; ?area= opens another; a label opens its area", () => {
-    withRecord([moment("l1", "Sang the whole bath song.", 3)]);
-    expect(openArea(render())).toEqual(["talking"]);
+  it("a segment dates the newest moment; the open area quotes it in the parent's own words", () => {
+    state.sources = { behaviorLogs: [{ id: "l1", timestamp: "2026-06-10T10:00:00.000Z", behaviorType: "Moment", durationMinutes: 0, trigger: "Sang the whole bath song" }] };
+    state.observations = [{ id: "behaviorLogs:l1", childId: "child-a", at: "2026-06-10T10:00:00.000Z", domains: ["talking"], kind: "moment", origin: "behaviorLogs", source: "parent_typed", value: { type: "moment", behaviorType: "Moment" }, ageAtObservationMonths: null, pretermCorrected: false }];
+    const html = render();
+    const talking = html.slice(html.indexOf('data-testid="dev-map-tile" data-domain="talking"'), html.indexOf('data-testid="dev-map-tile" data-domain="moving"'));
+    expect(talking).toContain('data-testid="dev-map-last"');
+    expect(talking).not.toContain("Sang the whole bath song");
+    const area = html.slice(html.indexOf('data-testid="area-detail"'));
+    expect(area.slice(0, area.indexOf('class="area-detail-why"'))).toContain("Sang the whole bath song");
+  });
+});
+
+describe("v3 F-CHILD-1 — the portrait cards", () => {
+  it.each(["en", "he"] as const)("a strength in the parent's words, a kept moment with its day, and what we're working on (%s)", lang => {
+    state.lang = lang;
+    state.sources = { behaviorLogs: [{ id: "l1", timestamp: "2026-06-10T10:00:00.000Z", behaviorType: "Moment", durationMinutes: 0, trigger: "Sang the whole bath song" }] };
+    const html = render();
+    const strength = html.slice(html.indexOf('data-testid="portrait-card-strength"'), html.indexOf('data-testid="portrait-card-kept"'));
+    expect(strength).toContain(esc(translate(lang, "companion.milestones.card.strength")));
+    expect(strength).toContain("Curiosity");
+    // A line with no record of its own is shown undated, never given an invented day.
+    expect(strength).toContain(esc(translate(lang, "companion.milestones.srcWordsUndated")));
+    const kept = html.slice(html.indexOf('data-testid="portrait-card-kept"'), html.indexOf('id="ms-next"'));
+    expect(kept).toContain(esc(translate(lang, "companion.milestones.card.kept")));
+    expect(kept).toContain("Sang the whole bath song");
+    // V77: the kept day in the boards' form, the day first ("10 Jun"); no "Parent · Jun 10, 2026".
+    expect(kept).toContain(fmtDayMonth("2026-06-10T10:00:00.000Z", lang));
+    expect(kept).not.toContain(esc(translate(lang, "companion.milestones.srcParent", { date: fmtDay("2026-06-10T10:00:00.000Z", lang) })));
+    expect(strength).toContain('data-testid="portrait-card-strength-open"');
+    const goal = html.slice(html.indexOf('data-testid="portrait-goals-edit"'), html.indexOf('data-testid="dev-map-checkrow"'));
+    expect(goal).toContain(esc(translate(lang, "elev.goal.profile.title")));
+    expect(goal).toContain(esc(translate(lang, "elev.goal.profile.empty")));
+    // The mock's card icon; the source line shows only once a goal is chosen.
+    expect(goal).toMatch(/<span class="msr[^"]*"[^>]*>flag<\/span>/);
+    expect(goal).not.toContain('data-testid="portrait-goal-src"');
+    // v10.1: two object cards; the goal is the rail's focus row (the picker's door).
+    expect(html.match(/class="obj[ "]/g)).toHaveLength(2);
+    expect(html).toContain('class="mcrow-btn ms-goal"');
+  });
+
+  it.each(["en", "he"] as const)("an empty card says Not told yet and offers Tell Arbor (%s)", lang => {
+    state.lang = lang;
+    state.keepState = true;
+    state.profile = profile({ strengths: [] });
+    let html = render();
+    expect(html.match(new RegExp(esc(translate(lang, "companion.milestones.notTold")), "g"))).toHaveLength(2);
+    expect(html.match(new RegExp(esc(translate(lang, "companion.milestones.tell")), "g"))).toHaveLength(2);
+    expect(html).not.toContain('data-testid="tell-arbor"');
+    button("portrait-card-strength-tell")!.onClick!();
+    html = render();
+    expect(html).toContain('data-testid="tell-arbor"');
+    button("portrait-card-kept-tell")!.onClick!();
+    expect(state.openCaptureSheet).toHaveBeenCalledOnce();
+  });
+
+  it("the goal card opens the goal picker the page owns, for this child", () => {
+    state.keepState = true;
+    let html = render();
+    expect(html).not.toContain('data-testid="goal-builder"');
+    button("portrait-goals-edit")!.onClick!();
+    html = render();
+    expect(html).toContain('data-testid="goal-builder" data-child="child-a"');
+    expect(html.match(/data-primary-move=/g)).toHaveLength(1);
+  });
+});
+
+// v10.1 RE-PIN: one area is always open, in its own section (desk and phone
+// alike, one tree); a territory tap opens another. No sheet, no closed state.
+describe("v10.1 — one open area", () => {
+  it.each(["en", "he"] as const)("?area= opens its area in section 3, and nothing else (%s)", lang => {
+    state.lang = lang;
     state.query = "area=moving";
     const html = render();
-    expect(openArea(html)).toEqual(["moving"]);
     expect(pressed(html)).toEqual(["moving"]);
-    expect(words(html)).toContain(copyOf("en").noneTitle);
-    // A label tap opens its area (the state host remembers the tap).
-    state.query = ""; state.keepState = true;
-    render();
+    expect(openArea(html)).toEqual(["moving"]);
+    expect(html).toContain(`<h2 class="tt" id="ms-area-title">${esc(domainName("moving", t(lang)))}</h2>`);
+    expect(html.indexOf('data-testid="area-detail"')).toBeGreaterThan(html.indexOf('id="ms-area"'));
+    expect(html).not.toContain('data-surface="sheet"');
+    expect(html.match(/data-primary-move=/g)).toHaveLength(1);
+  });
+
+  it("the old ?shelf= link opens the area that shelf sits on", () => {
+    state.query = "shelf=food";
+    expect(openArea(render())).toEqual(["body"]);
+  });
+
+  it("with no link, the first area with something recorded leads", () => {
+    const moving = groupMilestonesByShelf(catalogue()).moving[0];
+    state.milestones = catalogue().map(m => (m.id === moving.id ? { ...m, checked: true, observationStatus: "yes" as const } : m));
+    expect(openArea(render())).toEqual(["moving"]);
+  });
+
+  it("V77: the open area no longer repeats its newest moment; its tile still carries the day", () => {
+    state.query = "area=moving";
+    state.sources = { behaviorLogs: [{ id: "l2", timestamp: "2026-06-12T10:00:00.000Z", behaviorType: "Moment", durationMinutes: 0, trigger: "Climbed the big slide alone" }] };
+    state.observations = [{ id: "behaviorLogs:l2", childId: "child-a", at: "2026-06-12T10:00:00.000Z", domains: ["moving"], kind: "moment", origin: "behaviorLogs", source: "parent_typed", value: { type: "moment", behaviorType: "Moment" }, ageAtObservationMonths: null, pretermCorrected: false }];
+    const html = render();
+    const area = html.slice(html.indexOf('data-module="child-milestones-area"'), html.indexOf('data-module="child-milestones-portrait"'));
+    expect(area.length).toBeGreaterThan(100);
+    expect(area).not.toContain('data-testid="area-detail-last"');
+    expect(area).not.toContain("Climbed the big slide alone");
+    const tile = html.slice(html.indexOf('data-domain="moving"'), html.indexOf('data-domain="moving"') + 1500);
+    expect(tile).toContain('data-testid="dev-map-last"');
+  });
+
+  it.each([false, true])("a territory tap opens its area and another takes over; never two open, never none (phone %s)", phone => {
+    state.keepState = true;
+    state.phone = phone;
+    state.query = "area=talking";
+    let html = render();
+    expect(openArea(html)).toEqual(["talking"]);
+    tile("feelings")!.onClick!();
+    html = render();
+    expect(pressed(html)).toEqual(["feelings"]);
+    expect(openArea(html)).toEqual(["feelings"]);
     tile("feelings")!.onClick!();
     expect(openArea(render())).toEqual(["feelings"]);
+    tile("hands")!.onClick!();
+    expect(openArea(render())).toEqual(["hands"]);
   });
 
-  it("the open area lists every item with its date and how it got here; each opens its leaf", () => {
-    withRecord([moment("l1", "Sang the whole bath song.", 3), moment("l2", "Asked where the bus goes.", 10)]);
+  it("the card's check and the row's check both open the 5-minute check", () => {
+    state.query = "area=hands";
+    render();
+    button("dev-map-check")!.onClick!();
+    expect(state.setActiveTab).toHaveBeenLastCalledWith("screening");
+    state.setActiveTab.mockClear();
+    button("area-detail-check")!.onClick!();
+    expect(state.setActiveTab).toHaveBeenLastCalledWith("screening");
+  });
+
+  it("Explore this with Arbor asks about the area through Talk's door; without one the portrait seeds the coach", () => {
+    const onDiscuss = vi.fn();
+    state.query = "area=moving";
+    render({ onDiscuss });
+    button("area-detail-explore")!.onClick!();
+    expect(onDiscuss).toHaveBeenCalledOnce();
+    expect(onDiscuss).toHaveBeenCalledWith(portraitDiscussionPrompt(["moving"], d => domainName(d, t("en")), false), "child-a");
+    state.query = "area=feelings";
+    render();
+    button("area-detail-explore")!.onClick!();
+    expect(state.seedCoach).toHaveBeenCalledWith({ prompt: portraitDiscussionPrompt(["feelings"], d => domainName(d, t("en")), false), source: "child-portrait" });
+  });
+
+  it("Open the moments goes to the Moments pill, in the areas view, on this area", () => {
+    state.query = "area=playing";
+    render();
+    button("area-detail-moments")!.onClick!();
+    expect(state.goToRoute).toHaveBeenCalledWith("timeline", { view: "areas", area: "playing" });
+  });
+
+  it.each([["talking", "language_communication"], ["body", "health_sleep_feeding"]] as const)("Add your own on %s writes a custom row on the stored domain that files it back there", (area, stored) => {
+    state.keepState = true;
+    state.query = `area=${area}`;
+    render();
+    state.inputs.find(i => i["data-testid"] === "area-detail-add-input")!.onChange!({ target: { value: "Says hello to the cat" } });
+    render();
+    state.forms.find(f => f["data-testid"] === "area-detail-add")!.onSubmit!({ preventDefault: vi.fn() });
+    expect(state.addCustomMilestone).toHaveBeenCalledOnce();
+    expect(state.addCustomMilestone).toHaveBeenCalledWith("Says hello to the cat", stored);
+  });
+});
+
+describe("v3 F-CHILD-1 — answers, firsts and the chosen watch", () => {
+  it("a fresh Seen it writes through the one seam, celebrates once after it is stored, then offers the keepsake", async () => {
+    state.keepState = true;
+    state.query = "area=talking";
+    const html0 = render();
+    const id = html0.match(/data-testid="area-detail-skill" data-milestone="([^"]+)"/)![1];
+    state.segments[0].onAnswer("yes");
+    expect(state.setMilestoneObservation).toHaveBeenCalledWith(id, "yes", {}, { requireAcknowledgement: true });
+    expect(state.celebrate).not.toHaveBeenCalled();
+    await tick();
+    expect(state.celebrate).toHaveBeenCalledOnce();
+    expect(state.celebrate).toHaveBeenCalledWith({ kind: "milestone" });
+    expect(state.markCelebrated).toHaveBeenCalledWith("child-a", id);
     const html = render();
-    expect(html.match(/data-testid="area-item"/g)).toHaveLength(2);
-    // Oldest first.
-    expect(html.indexOf("Asked where the bus goes.")).toBeLessThan(html.indexOf("Sang the whole bath song."));
-    state.buttons.find(b => b["data-testid"] === "area-item")!.onClick!();
-    expect(state.goToRoute).toHaveBeenLastCalledWith("development", { area: "talking", leaf: "behaviorLogs:l2" });
+    expect(html).toContain('data-testid="area-detail-saved"');
+    expect(html).not.toContain('data-testid="keepsake-sheet"');
+    button("area-detail-keep")!.onClick!();
+    expect(state.goToRoute).toHaveBeenCalledWith("development", { child: "child-a", notice: id, evidence: "edit", return: null });
   });
 
-  it("the fixed Worried? line goes to Care, on the Portrait and on the map", () => {
-    withRecord([]);
-    for (const lens of ["rings", "map"] as const) {
-      const html = render({ lens });
-      expect(html.match(/data-testid="portrait-worried"/g), lens).toHaveLength(1);
-      expect(html).toContain(`href="#${routeHash("consult")}" data-testid="portrait-worried-care"`);
+  it("the canonical source route opens this child's exact shared detail and evidence editor", () => {
+    const id = NOW[0].id;
+    state.query = new URLSearchParams({ child: "child-a", notice: id, evidence: "edit" }).toString();
+    expect(render()).toContain(`data-testid="notice-detail" data-child="child-a" data-milestone="${id}"`);
+    expect(state.noticeTarget).toMatchObject({ target: { childId: "child-a", milestoneId: id }, editEvidence: true });
+    expect(state.setMilestoneObservation).not.toHaveBeenCalled();
+    expect(state.keepUpsert).not.toHaveBeenCalled();
+  });
+
+  it("a shared detail link cannot open the same catalogue id for a different child", () => {
+    state.query = new URLSearchParams({ child: "child-b", notice: NOW[0].id }).toString();
+    expect(render()).not.toContain('data-testid="notice-detail"');
+    expect(state.setMilestoneObservation).not.toHaveBeenCalled();
+  });
+
+  it("a skill already celebrated is not celebrated again; a failed write celebrates nothing", async () => {
+    state.query = "area=talking";
+    state.celebrated = true;
+    render();
+    state.segments[0].onAnswer("yes");
+    await tick();
+    expect(state.celebrate).not.toHaveBeenCalled();
+    state.celebrated = false;
+    state.setMilestoneObservation.mockImplementation(() => Promise.reject(new Error("offline")));
+    render();
+    state.segments[0].onAnswer("yes");
+    await tick();
+    expect(state.celebrate).not.toHaveBeenCalled();
+  });
+
+  it("with no watch, the Development Check's re-check date sits in the check row (v4)", () => {
+    state.screenings = [{ id: "s1", answeredAt: "2026-06-01T10:00:00.000Z", recheckDueAt: "2026-09-01T10:00:00.000Z" }];
+    const html = render();
+    expect(html).toContain('data-testid="dev-map-recheck"');
+    expect(html).toContain(esc(translate("en", "elev.growth.recheck.date", { date: fmtDayV10("2026-09-01T10:00:00.000Z", "en") })));
+  });
+
+  it("the chosen watch leads its own area with the re-check date; Stop watching offers Undo, and Undo restores it", () => {
+    state.keepState = true;
+    const skill = NOW[0];
+    state.watch = { milestoneId: skill.id, screenItemId: "", chosenAt: "2026-06-01T10:00:00.000Z" };
+    state.screenings = [{ id: "s1", answeredAt: "2026-06-01T10:00:00.000Z", recheckDueAt: "2026-09-01T10:00:00.000Z" }];
+    state.query = "area=talking";
+    let html = render();
+    expect(html).toContain('data-testid="area-detail-watch"');
+    expect(html).toContain('data-testid="area-detail-recheck"');
+    // The date shows once: in the watched skill, not again under the heading.
+    expect(html).not.toContain('data-testid="dev-map-recheck"');
+    expect(html.indexOf(`data-milestone="${skill.id}"`)).toBeGreaterThan(html.indexOf('data-testid="area-detail-watch"'));
+    button("area-detail-unwatch")!.onClick!();
+    expect(state.clearWatchFocus).toHaveBeenCalledWith("child-a");
+    html = render();
+    expect(html).not.toContain('data-testid="area-detail-watch"');
+    expect(html).toContain('data-testid="area-detail-watch-undo"');
+    button("area-detail-watch-undo")!.onClick!();
+    expect(state.writeWatchFocus).toHaveBeenCalledWith("child-a", { milestoneId: skill.id, screenItemId: "", chosenAt: "2026-06-01T10:00:00.000Z" });
+    html = render();
+    expect(html).toContain('data-testid="area-detail-watch"');
+    expect(html).not.toContain('data-testid="area-detail-watch-undo"');
+  });
+
+  it("a watch on another area leaves this row alone", () => {
+    const moving = groupMilestonesByShelf(catalogue()).moving.find(m => !m.checked)!;
+    state.watch = { milestoneId: moving.id, screenItemId: "", chosenAt: "2026-06-01T10:00:00.000Z" };
+    state.query = "area=talking";
+    expect(render()).not.toContain('data-testid="area-detail-watch"');
+  });
+});
+
+// v10.1 RE-PIN: the phone is the same objects in one column: the map (two
+// columns of territories, the count in the scene's head), In your words with
+// the check closing it, the open area, then What to notice next.
+describe("v10.1 — What to notice next", () => {
+  // V73/V75 (kept in V77): a skill shows once. Arbor suggests is the open
+  // area's pick unless the open area already lists it to mark; What to notice
+  // next is the OTHER areas only.
+  const suggestId = (html: string) => html.match(/data-testid="ms-suggest" data-milestone="([^"]+)"/)?.[1] ?? null;
+  const nextDomains = (html: string) => [...html.slice(html.indexOf('data-testid="ms-next"')).matchAll(/data-testid="ms-next-card" data-milestone="([^"]+)"/g)].map(m => m[1]);
+  it.each(["en", "he"] as const)("the open area's pick is already a row there: no suggestion, and notice next leaves the open area out (%s)", lang => {
+    state.lang = lang;
+    const html = render();
+    expect(openArea(html)).toEqual(["talking"]);
+    expect(html).not.toContain('data-testid="ms-suggest"');
+    const talking = new Set(groupMilestonesByShelf(ALL_MILESTONES.map(m => ({ ...m }))).words.map(m => m.id));
+    const ids = nextDomains(html);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      expect(talking.has(id), id).toBe(false);
+      expect(html.match(new RegExp(`data-milestone="${id}"`, "g")), id).toHaveLength(1);
     }
   });
 
-  it("the Time, Places and People lenses are not on the page (Moments covers time)", () => {
-    withRecord([moment("l1", "Sang the whole bath song.", 3)]);
-    const text = words(render());
-    for (const lens of ["Time", "Places", "People"]) expect(text).not.toMatch(new RegExp(`\\b${lens}\\b`));
+  it.each(["en", "he"] as const)("another area open: Arbor suggests in the rail, once, and never again in notice next (%s)", lang => {
+    state.lang = lang;
+    state.query = "area=family";
+    const html = render();
+    expect(openArea(html)).toEqual(["family"]);
+    expect(html.match(/data-testid="ms-next-suggests"/g)).toHaveLength(1);
+    const suggest = html.slice(html.indexOf('data-testid="ms-suggest"'), html.indexOf('data-testid="portrait-goals-edit"'));
+    expect(words(suggest)).toContain(lang === "he" ? "ארבור מציע" : "Arbor suggests");
+    const id = suggestId(html)!;
+    const next = html.slice(html.indexOf('data-testid="ms-next"'));
+    expect(next).not.toContain(`data-milestone="${id}"`);
+    expect(next).not.toContain("ms-next-suggests");
+  });
+
+  it("an answer on Arbor's pick writes through the one seam", () => {
+    state.query = "area=family";
+    const html = render();
+    const id = suggestId(html)!;
+    const suggest = html.slice(html.indexOf('data-testid="ms-suggest"'));
+    const title = suggest.match(/<p class="nm" dir="auto">([^<]+)<\/p>/)![1].replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+    const segs = state.segments.filter(sg => sg.ariaLabel === title);
+    expect(segs.length).toBeGreaterThan(0);
+    segs[segs.length - 1].onAnswer("not_sure");
+    expect(state.setMilestoneObservation).toHaveBeenCalledWith(id, "not_sure", {}, { requireAcknowledgement: true });
   });
 });
 
-describe("H16 — every leaf to the source", () => {
-  it.each(["en", "he"] as const)("area › thing › the parent's own words, with when, where and how it got here (%s)", lang => {
+describe("v10.1 — the Milestones pill on a phone, one stack", () => {
+  const phone = () => { state.phone = true; };
+
+  it.each(["en", "he"] as const)("the band first, then the open area, its rail, the cards and notice next; three modules, one primary move (%s)", lang => {
     state.lang = lang;
-    withRecord([moment("l1", "Sang the whole bath song.", 3), moment("l2", "Asked where the bus goes.", 10)]);
-    state.query = "area=talking&leaf=behaviorLogs:l1";
+    phone();
     const html = render();
-    const c = copyOf(lang);
-    expect(html).toContain('data-testid="leaf-source" data-leaf="behaviorLogs:l1" data-kind="moment"');
-    expect(html).toContain(esc(translate(lang, "elev.loop.ms.quoted", { text: "Sang the whole bath song." })));
-    const text = words(html);
-    expect(text).toContain(c.places.Transit);
-    expect(text).toContain(c.how_typed);
-    expect(text).toContain(c.inYourWords);
-    // The leaf is lit on the ring; the area panel gives way to the leaf.
-    expect(html).not.toContain('data-testid="ms-open-area"');
-    expect(html).toMatch(/data-testid="ring-leaf" data-domain="talking" aria-pressed="true"/);
-  });
-
-  it("Back returns to the rings with the area open; Older walks the area oldest first", () => {
-    withRecord([moment("l1", "Sang the whole bath song.", 3), moment("l2", "Asked where the bus goes.", 10)]);
-    state.query = "area=talking&leaf=behaviorLogs:l1";
-    render();
-    button("leaf-back")!.onClick!();
-    expect(state.goToRoute).toHaveBeenLastCalledWith("development", { area: "talking" });
-    button("leaf-older")!.onClick!();
-    expect(state.goToRoute).toHaveBeenLastCalledWith("development", { area: "talking", leaf: "behaviorLogs:l2" });
-  });
-
-  it("Edit the words opens the moment's own capture sheet", () => {
-    const log = moment("l1", "Sang the whole bath song.", 3);
-    withRecord([log]);
-    state.query = "area=talking&leaf=behaviorLogs:l1";
-    render();
-    button("leaf-edit")!.onClick!();
-    expect(state.openCaptureSheet).toHaveBeenCalledWith({ editLogId: "l1", editLog: log });
-  });
-
-  it("Remove deletes the moment, says so, and Undo puts it back as it was", async () => {
-    const log = moment("l1", "Sang the whole bath song.", 3);
-    withRecord([log]);
-    state.query = "area=talking&leaf=behaviorLogs:l1";
-    state.keepState = true;
-    render();
-    button("leaf-remove")!.onClick!();
-    await tick(); await tick();
-    expect(state.deleteLog).toHaveBeenCalledWith("l1");
-    expect(state.goToRoute).toHaveBeenLastCalledWith("development", { area: "talking" });
-    state.query = "area=talking";
-    const html = render();
-    expect(html).toContain('data-testid="leaf-receipt"');
-    expect(words(html)).toContain(copyOf("en").removed.replace("{name}", "Noa"));
-    button("leaf-undo")!.onClick!();
-    await tick(); await tick();
-    expect(state.restoreLog).toHaveBeenCalledWith(log);
-  });
-
-  it("Move to another area files the moment on that area's shelf, with Undo", async () => {
-    const log = moment("l1", "Sang the whole bath song.", 3);
-    withRecord([log]);
-    state.query = "area=talking&leaf=behaviorLogs:l1";
-    state.keepState = true;
-    render();
-    button("leaf-move")!.onClick!();
-    render();
-    const to = state.buttons.find(b => (b as { className?: string }).className === "pr-move-area" && b["data-domain"] === "feelings");
-    expect(to).toBeDefined();
-    to!.onClick!();
-    await tick(); await tick();
-    expect(state.fileMomentOnShelf).toHaveBeenCalledWith("l1", "feelings", undefined, log);
-  });
-
-  it("a thing seen can be taken off (the Seen it answer cleared), with Undo restoring the row", async () => {
-    const ms = catalogue();
-    const seen = WORDS[0];
-    const at = daysAgo(2);
-    const marked = ms.map(m => (m.id === seen.id ? { ...m, checked: true, observationStatus: "yes" as const, observationUpdatedAt: at, observedAt: at } : m));
-    withRecord([], marked);
-    state.query = `area=talking&leaf=milestones:${seen.id}`;
-    state.keepState = true;
-    const html = render();
-    expect(html).toContain('data-kind="seen"');
-    expect(words(html)).toContain(copyOf("en").how_seen);
-    button("leaf-remove")!.onClick!();
-    await tick(); await tick();
-    expect(state.clearAnswer).toHaveBeenCalledOnce();
-    state.query = "area=talking";
-    render();
-    button("leaf-undo")!.onClick!();
-    await tick(); await tick();
-    expect(state.restoreMilestone).toHaveBeenCalledWith(expect.objectContaining({ id: seen.id, observationStatus: "yes" }));
-  });
-});
-
-describe("H15 — the Milestones tab: the map at the child's age", () => {
-  it.each(["en", "he"] as const)("three age rings with a today line, numbered rows that match the map, no score (%s)", lang => {
-    state.lang = lang;
-    withRecord([]);
-    state.query = "area=talking";
-    const html = render({ lens: "map" });
-    expect(html).toContain('data-lens="map"');
-    expect(html).toContain('data-testid="milestone-map"');
-    expect(html).toContain('data-testid="map-today"');
-    expect(html.match(/data-band="(context|now|next)"/g)?.length).toBeGreaterThanOrEqual(2);
-    const rows = [...html.matchAll(/data-testid="map-row" data-n="(\d+)"/g)].map(m => Number(m[1]));
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows).toEqual(rows.map((_, i) => i + 1));
-    // The same numbers are drawn on the ring for the open area.
-    // Fidelity pass (H15): the numbers sit on their own leaves, not in badges.
-    expect(html.match(/class="pr-num-svg"/g)).toHaveLength(rows.length);
+    expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
+    expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(MODULES);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).toContain('class="mci m ds-snap-scroll"');
+    const map = html.indexOf('data-testid="dev-map"'), goal = html.indexOf('data-testid="portrait-goals-edit"'), check = html.indexOf('data-testid="dev-map-checkrow"'), area = html.indexOf('data-testid="area-detail"'), cards = html.indexOf('data-testid="portrait-cards"'), next = html.indexOf('id="ms-next"');
+    expect(area).toBeGreaterThan(map);
+    expect(goal).toBeGreaterThan(area);
+    expect(check).toBeGreaterThan(goal);
+    expect(cards).toBeGreaterThan(check);
+    expect(next).toBeGreaterThan(cards);
+    expect(html.match(/data-testid="dev-map-tile"/g)).toHaveLength(8);
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
-    expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(["child-milestone-map"]);
+    expect(html).toMatch(/data-testid="dev-map-check" data-primary-move="start-development-check"/);
+    expect(words(html)).not.toMatch(/companion\.|elev\./);
+  });
+
+  it.each(["en", "he"] as const)("CLINICAL FIREWALL at phone width: a territory is glyph, name and its count — no share, no denominator, no level word (%s)", lang => {
+    state.lang = lang;
+    phone();
+    const by = groupMilestonesByShelf(catalogue());
+    const marked = new Set([...by.words.slice(0, 5), ...by.moving.slice(0, 2), ...by.food.slice(0, 1)].map(m => m.id));
+    state.milestones = catalogue().map(m => (marked.has(m.id) ? { ...m, checked: true, observationStatus: "yes" as const, observationUpdatedAt: new Date(Date.now() - 86_400_000).toISOString() } : { ...m, observationStatus: "not_yet" as const }));
+    state.query = "area=talking";
+    const html = render();
     const text = words(html);
     expect(text).not.toMatch(/%/);
     expect(text).not.toMatch(/\d+\s*\/\s*\d+/);
-    expect(text).toContain(copyOf(lang).mapSource);
+    expect(text).not.toMatch(/\bof\s+\d+|\d+\s+of\s+\d+|מתוך\s+\d+/);
+    const start = html.indexOf('class="mci m ds-snap-scroll"');
+    const tiles = words(html.slice(start, html.indexOf("</ul>", start)));
+    expect(tiles).not.toMatch(/\b(low|medium|high|behind|ahead|on track|not yet)\b/i);
+    expect(html.match(/data-testid="dev-map-seen-area"/g)).toHaveLength(3);
   });
 
-  it("a row is seen, next to notice or not noticed yet; an answer writes through the one seam", () => {
-    withRecord([]);
-    state.query = "area=talking";
-    const html = render({ lens: "map" });
-    expect(html).toMatch(/data-testid="map-row" data-n="1" data-state="(next|open|seen)"/);
-    const seg = state.segments.at(-1)!;
-    seg.onAnswer("not_sure");
-    expect(state.setMilestoneObservation).toHaveBeenCalledWith(expect.any(String), "not_sure", {}, { requireAcknowledgement: true });
-  });
-
-  it("the Map / List switch: the map is #/milestones, the list #/milestones?view=list", () => {
-    withRecord([]);
-    const html = render({ lens: "map" });
-    expect(html).toContain(`href="#${routeHash("milestones")}" aria-current="page" data-testid="ms-view-development"`);
-    expect(html).toContain(`href="#${routeHash("milestones", { view: "list" })}" data-testid="ms-view-milestones"`);
-  });
-});
-
-describe("H25 — My child on the phone: record, reading, one next step", () => {
-  it.each(["en", "he"] as const)("week by week, newest first, an empty week said kindly (%s)", lang => {
-    state.lang = lang; state.phone = true;
-    withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 2)]);
+  // v4 re-pin: a waiting proposal is no longer named here behind a door; the
+  // What Arbor remembers card on About holds it (AboutMemoryCard).
+  it("a waiting proposal adds nothing to this pill: no door, no sentence, the same three modules and one primary move", () => {
+    phone();
+    state.pending = [{ memoryId: "p1", childId: "child-a", status: "pending", fact: "fact 1", source: "chat", retention: "standard", createdAt: "2026-10-06T10:00:00.000Z", latestEventId: "event-p1" }];
     const html = render();
-    const c = copyOf(lang);
-    expect(html).toContain('data-testid="mychild-phone"');
-    expect(html.match(/data-testid="phone-week"/g)).toHaveLength(6);
-    expect(words(html)).toContain(c.weekNone);
-    expect([...html.matchAll(/data-testid="phone-week" data-count="(\d+)"/g)].map(m => Number(m[1])).reduce((a, b) => a + b, 0)).toBe(2);
-    expect(words(html)).not.toMatch(/%/);
+    expect(html).not.toContain("child-door");
+    expect(html).not.toContain(esc(translate("en", "companion.about.memoryWaiting")));
+    expect(html.match(/data-primary-move=/g)).toHaveLength(1);
+    expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(MODULES);
   });
 
-  it("a pattern shows what was recorded first, then Arbor's reading marked a guess with another explanation", () => {
-    state.phone = true;
-    withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 4), moment("l3", "Named the red car.", 8), moment("l4", "Said hello to the dog.", 9, { context: "Home" })]);
+  it("a desk has the index in one row, no doors and a visible h1", () => {
     const html = render();
-    const c = copyOf("en");
-    const recorded = html.indexOf('data-testid="pattern-recorded"');
-    const reading = html.indexOf('data-testid="pattern-reading"');
-    expect(recorded).toBeGreaterThan(-1);
-    expect(reading).toBeGreaterThan(recorded);
-    const text = words(html.slice(reading));
-    expect(text).toContain(c.patternReading);
-    expect(text).toContain(c.patternGuess.Transit.replace("{name}", "Noa"));
-    expect(text).toContain(c.patternAlso);
-    expect(html).toContain('data-testid="pattern-right"');
-    expect(html).toContain('data-testid="pattern-not"');
-  });
-
-  it("with too little placed, no reading is made up", () => {
-    state.phone = true;
-    withRecord([moment("l1", "Sang the whole bath song.", 1)]);
-    const html = render();
-    expect(html).toContain('data-testid="pattern-none"');
-    expect(html).not.toContain('data-testid="pattern-reading"');
-  });
-
-  it("the desk shows no phone record", () => {
-    withRecord([moment("l1", "Sang the whole bath song.", 1)]);
-    expect(render()).not.toContain('data-testid="mychild-phone"');
-  });
-});
-
-describe("Explore stays a Talk door", () => {
-  it("Ask about the area opens Talk with the area", () => {
-    const onDiscuss = vi.fn();
-    withRecord([moment("l1", "Sang the whole bath song.", 1)]);
-    render({ onDiscuss });
-    button("area-explore")!.onClick!();
-    expect(onDiscuss).toHaveBeenCalledWith(portraitDiscussionPrompt(["talking"], area => domainName(area, t("en")), false), "child-a");
+    expect(html).toContain('class="mci"');
+    expect(html).not.toContain('data-testid="child-doors"');
+    expect(html).toContain('<h1 class="title"');
   });
 });

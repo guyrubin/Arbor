@@ -3,8 +3,6 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { defineConfig } from "vite";
 import { formatBuildVersion } from "./src/lib/buildVersion";
-// H31: the offline precache lists (shell + offline places), inlined into sw.js by stamp-sw.
-import { offlinePrecache } from "./scripts/offline-precache.mjs";
 
 export default defineConfig(() => {
   return {
@@ -14,7 +12,7 @@ export default defineConfig(() => {
     define: {
       __APP_VERSION__: JSON.stringify(formatBuildVersion(process.env.GITHUB_SHA)),
     },
-    plugins: [react(), tailwindcss(), offlinePrecache({ root: __dirname })],
+    plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "."),

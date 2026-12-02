@@ -15,7 +15,6 @@ import {
   TONES,
 } from "./tokens";
 import { DOMAIN_IDS } from "./domains/registry";
-import { DOMAIN_PALETTE } from "./domains/visuals";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const indexCss = readFileSync(path.join(here, "..", "index.css"), "utf8");
@@ -196,7 +195,6 @@ const HEX_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
 const HEX_ALLOWLIST: Record<string, readonly string[]> = {
   "components/auth/LoginScreen.tsx": ["#1976d2", "#4caf50", "#ff3d00", "#ffc107"], // Google logo SVG
   "components/kidmode/KidDashboard.tsx": ["#58a6ff"],
-  "components/kidmode/KidsStudioSessionViews.tsx": ["#14225a", "#3aa877", "#5cc28e", "#7fd1a8", "#ffb3a7"], // H24: Sprout SVG art, ported from the KS-Studio board's own drawing
   "components/layout/AdminDashboard.tsx": ["#fff"],
   "components/layout/SettingsModal.tsx": ["#eef6f1"],
   "components/overview/CourseCard.tsx": ["#fff"],
@@ -501,9 +499,8 @@ const B_DESIGN_02_TOKENS: Readonly<Record<string, string>> = {
   "--arbor-w-hero": "500",
   "--arbor-w-title": "600",
   "--arbor-editorial-adjust": "0.5",
-  // polish 2 Dec (palette): the boards' e1 (tile) and e3 (the one focus card).
-  "--arbor-shadow-card": "0 0 0 1px #14225a0f, 0 1px 2px #14225a0d",
-  "--arbor-shadow-primary": "0 0 0 1px #14225a0d, 0 40px 80px -40px #14225a73, 0 8px 20px -12px #14225a2e",
+  "--arbor-shadow-card": "0 0 0 1px var(--arbor-rule), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 4%, transparent)",
+  "--arbor-shadow-primary": "0 0 0 1px var(--arbor-rule), 0 22px 40px -28px color-mix(in srgb, var(--arbor-ink) 34%, transparent)",
   "--arbor-sky-wash": "#e9f7fd",
   "--arbor-green-wash": "#e9f9f4",
   "--arbor-yellow-wash": "#fff8e7",
@@ -513,7 +510,7 @@ const B_DESIGN_02_TOKENS: Readonly<Record<string, string>> = {
  *  paper #fbfaf7 at 80 % (= color-mix(paper 80%, transparent)) + blur 14 px.
  *  Framer decision 3 ("glass on chrome") taken. */
 const B_DESIGN_02_FLAT_CHROME: Readonly<Record<string, string>> = {
-  "--arbor-chrome-glass": "#f4f6fbcc",   // polish 2 Dec: the room (--z0) at 80 %
+  "--arbor-chrome-glass": "#fbfaf7cc",
   "--arbor-chrome-blur": "saturate(1.4) blur(14px)",
 };
 
@@ -524,30 +521,23 @@ const B_DESIGN_02_FLAT_CHROME: Readonly<Record<string, string>> = {
  *  tinted well; there is no clay wash). Body shares thinking's pair and family
  *  shares hands' ink (#92400e); the domain glyph and name disambiguate.
  *  Contrast-pinned per domain in tokens.contrast.test.ts. */
-const V3_DOMAIN_TOKENS: Readonly<Record<string, string>> = Object.fromEntries(
-  // polish 2 Dec (palette): the boards' eight area colours, exact (lib/domains/visuals
-  // DOMAIN_PALETTE). Hue literal; ink = the hue unless it fails 4.5:1 somewhere
-  // (Hands); soft = the board tint.
-  DOMAIN_IDS.flatMap((id) => {
-    const c = DOMAIN_PALETTE[id];
-    return [
-      [`--arbor-domain-${id}`, c.hue],
-      [`--arbor-domain-${id}-ink`, c.ink === c.hue ? `var(--arbor-domain-${id})` : c.ink],
-      [`--arbor-domain-${id}-soft`, c.soft],
-    ];
-  }),
-);
-
-/** polish 2 Dec (palette) — the app's ground, hairlines and secondary inks align
- *  with the boards (arbor2030.css / AB-Foundations › Colour by role). Flat scope
- *  (the app) only; contrast-pinned in tokens.contrast.test.ts. */
-const POLISH_2DEC_FLAT: Readonly<Record<string, string>> = {
-  "--arbor-paper": "#f4f6fb",
-  "--arbor-rule": "#e6ebf2",
-  "--arbor-rule-strong": "#cfd8e3",
-  "--arbor-ink-soft": "#2d3a66",
-  "--arbor-muted": "#4a5878",
-  "--glass-border": "1px solid #e6ebf2",
+const V3_DOMAIN_TOKENS: Readonly<Record<string, string>> = {
+  "--arbor-domain-talking-ink": "var(--arbor-clay)",
+  "--arbor-domain-moving-ink": "var(--arbor-green-ink)",
+  "--arbor-domain-hands-ink": "var(--arbor-yellow-ink)",
+  "--arbor-domain-thinking-ink": "var(--arbor-sky-ink)",
+  "--arbor-domain-playing-ink": "var(--arbor-pink-ink)",
+  "--arbor-domain-feelings-ink": "var(--arbor-lav-ink)",
+  "--arbor-domain-body-ink": "var(--arbor-sky-ink)",
+  "--arbor-domain-family-ink": "var(--arbor-peach-ink)",
+  "--arbor-domain-talking-soft": "var(--arbor-paper-tinted)",
+  "--arbor-domain-moving-soft": "var(--arbor-green-wash)",
+  "--arbor-domain-hands-soft": "var(--arbor-yellow-wash)",
+  "--arbor-domain-thinking-soft": "var(--arbor-sky-wash)",
+  "--arbor-domain-playing-soft": "var(--arbor-pink-wash)",
+  "--arbor-domain-feelings-soft": "var(--arbor-lav-wash)",
+  "--arbor-domain-body-soft": "var(--arbor-sky-wash)",
+  "--arbor-domain-family-soft": "var(--arbor-peach-wash)",
 };
 
 /** Exact replacements, not permission to change these tokens arbitrarily.
@@ -593,7 +583,6 @@ const CR01_APPROVED_FLAT: Readonly<Record<string, string>> = {
   ...B_DESIGN_02_TOKENS,
   ...B_DESIGN_02_FLAT_CHROME,
   ...V3_DOMAIN_TOKENS,
-  ...POLISH_2DEC_FLAT,
 };
 
 function tokenBaselineDrift(
@@ -698,21 +687,17 @@ describe("W4.1 token-leak freeze — flat block mirrors :root byte-for-byte", ()
       expect(tokenBaselineDrift(changed, PRE_CR01_ROOT_BASELINE, CR01_APPROVED_ROOT)).toHaveLength(1);
     }
   });
-  it("polish 2 Dec: every registry domain has its hue, ink and soft in :root and the flat block, the board palette exactly", () => {
-    const expected = DOMAIN_IDS.flatMap((id) => [`--arbor-domain-${id}`, `--arbor-domain-${id}-ink`, `--arbor-domain-${id}-soft`]);
+  it("v3 VIS-02: every registry domain has its ink/soft pair in :root and the flat block, as an alias (no new hex)", () => {
+    const expected = DOMAIN_IDS.flatMap((id) => [`--arbor-domain-${id}-ink`, `--arbor-domain-${id}-soft`]);
     expect(Object.keys(V3_DOMAIN_TOKENS).sort()).toEqual([...expected].sort());
     for (const name of expected) {
+      expect(V3_DOMAIN_TOKENS[name], name).toMatch(/^var\(--arbor-[a-z-]+\)$/);
       expect(rootDecls.get(name), `${name} in :root`).toBe(V3_DOMAIN_TOKENS[name]);
       expect(flatDecls.get(name), `${name} in the flat block`).toBe(V3_DOMAIN_TOKENS[name]);
+      const target = V3_DOMAIN_TOKENS[name].slice(4, -1);
+      expect(rootDecls.has(target) && flatDecls.has(target), `${name} aliases ${target}, declared in both scopes`).toBe(true);
     }
-    // The board hexes (AB-Foundations › The eight areas; arbor2030.css --a-* / --a-*-t).
-    expect(Object.fromEntries(DOMAIN_IDS.map((id) => [id, DOMAIN_PALETTE[id].hue]))).toEqual({
-      talking: "#1558c0", moving: "#0a7a55", hands: "#b45309", thinking: "#6d28d9",
-      playing: "#0b766e", feelings: "#be185d", body: "#4338ca", family: "#075985",
-    });
-    // Eight different hues: no two areas share a colour.
-    expect(new Set(DOMAIN_IDS.map((id) => DOMAIN_PALETTE[id].hue)).size).toBe(DOMAIN_IDS.length);
-    // No stray domain token outside the registry (a ninth area, or a renamed id).
+    // No stray domain token outside the registry (a ninth pair, or a renamed id).
     for (const decls of [rootDecls, flatDecls]) {
       expect([...decls.keys()].filter((k) => k.startsWith("--arbor-domain-")).sort()).toEqual([...expected].sort());
     }
@@ -885,8 +870,6 @@ const LIB_PRACTICE_HEX_ALLOWLIST: Record<string, readonly string[]> = {
   "lib/behaviorUtils.ts": ["#6f9e6f", "#9bbf5a", "#d7aa55", "#e08a3c", "#e2562d"],
   // B-ASKJB-14: the behaviour-log print CSS moved here from BehaviorsTab.
   "lib/behaviorExport.ts": ["#14160f", "#ccc", "#f0ece0"], // print-CSS template string
-  "lib/domains/visuals.ts": ["#075985", "#0a7068", "#0a7451", "#0a7a55", "#0b766e", "#1558c0", "#4338ca", "#6d28d9", "#a24b08", "#b45309", "#be185d", "#e4f1f8", "#e8f5f3", "#eaf6f0", "#eef3fb", "#efeefd", "#f3effd", "#fcedf4", "#fdf3e6"], // polish 2 Dec: the board area palette, mirrored from index.css (tokens.test pins them equal)
-  "lib/library/bookPrint.ts": ["#29333f", "#69747f", "#e8edea"], // H23: the parent-only printed book, same print-CSS palette as reportExport
   "lib/native.ts": ["#eef2ef"],
   "lib/plans/planPrint.ts": ["#1f8a5a", "#29333f", "#69747f", "#9aa0a8", "#e8edea"], // B-BOOK-79: the parent-only printed plan, same print-CSS palette as reportExport
   "lib/reportExport.ts": ["#1f8a5a", "#29333f", "#2a9c66", "#69747f", "#9aa0a8", "#e4f4ec", "#e8edea", "#fff"], // print-report CSS template

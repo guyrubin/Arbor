@@ -13,7 +13,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildPlanRows, paywallCta, disclosureText, storeLabelKey, paywallBody, PAYWALL_FEATURES, type Tr } from "./paywallModel";
 import * as planclarity from "../../lib/i18nElevation/planclarity";
-import * as plusMomentCopy from "../../lib/i18nElevation/plusMoment";
 import { en as baseEn, he as baseHe } from "../../lib/i18n";
 import { en as shellEn, he as shellHe } from "../../lib/i18nElevation/storeShell";
 import type { NativePriceMap } from "../../lib/nativeBilling";
@@ -155,15 +154,14 @@ describe("B-SHELL-11 · one body per trigger, a plain kept count", () => {
     const ref = paywallBody(feature);
     const dict = ref.source === "planclarity"
       ? (lang === "he" ? planclarity.he : planclarity.en)[`elev.plan.${ref.key}`]
-      // H12: the plus_moment body lives in the elevation module (elev.plusMoment.sheet.body).
-      : (lang === "he" ? baseHe : baseEn)[ref.key] ?? (lang === "he" ? plusMomentCopy.he : plusMomentCopy.en)[ref.key];
+      : (lang === "he" ? baseHe : baseEn)[ref.key];
     return fill(dict ?? "", { name: lang === "he" ? "מיה" : "Mia" });
   };
 
-  it("enumerates exactly the eleven trigger ids (BD-53 added trial_ended and trial_ending; H12 plus_moment)", () => {
+  it("enumerates exactly the ten trigger ids (BD-53 added trial_ended and trial_ending)", () => {
     expect([...PAYWALL_FEATURES].sort()).toEqual([
       "advancedPlans", "adventureGenerate", "avatarGenerate", "coParentSeats",
-      "coach_unlimited", "heroComic", "maxChildren", "plus_moment", "professionalReports", "trial_ended", "trial_ending",
+      "coach_unlimited", "heroComic", "maxChildren", "professionalReports", "trial_ended", "trial_ending",
     ]);
   });
 
@@ -192,11 +190,10 @@ describe("B-SHELL-11 · one body per trigger, a plain kept count", () => {
     for (const f of PAYWALL_FEATURES) expect(bodyText("en", f)).not.toMatch(/what changed|snapshot/i);
   });
 
-  // H12: the Free | Plus comparison table replaced the bullet lists, so the
-  // Plus lead line had no caller and was removed (both dictionaries).
-  it("the retired Plus lead line stays out of both dictionaries (H12)", () => {
-    expect(baseEn["pw.plusLead"]).toBeUndefined();
-    expect(baseHe["pw.plusLead"]).toBeUndefined();
+  it("the Plus lead line is plus.1's claim (the daily limit), named through the child", () => {
+    expect(baseEn["pw.plusLead"]).toMatch(/remember \{name\}/);
+    expect(baseEn["pw.plusLead"]).toMatch(/daily limit/);
+    expect(baseHe["pw.plusLead"]).toContain("המכסה היומית");
   });
 
   const modal = stripComments(read("PaywallModal.tsx"));
@@ -206,20 +203,10 @@ describe("B-SHELL-11 · one body per trigger, a plain kept count", () => {
     expect(modal).not.toMatch(/paywall\.feature === "advancedPlans"/);
   });
 
-  // H12 re-pin: the two bullet lists became one Free | Plus table (PlanComparison).
-  // Its Plus-only rows lead with the answers about the child, then school notes,
-  // plans, children — pinned in PlanComparison.test.ts; the modal mounts it
-  // before the cadence toggle, on every trigger.
-  it("the comparison table is the split, on every trigger, before the price", () => {
-    expect(modal).toContain("<PlanComparison name={name} />");
-    expect(modal.indexOf("<PlanComparison")).toBeLessThan(modal.indexOf("set.plan.monthly"));
-    expect(modal).not.toMatch(/list-disc/);
-  });
-
-  it("H12: yearly comes first in the cadence toggle, and the foot says where to manage", () => {
-    expect(modal).toContain('(["annual", "monthly"] as const).map((c) =>');
-    expect(modal).toContain('t("elev.plusMoment.sheet.foot")');
-    expect(modal).toContain('data-testid="paywall-cta"');
+  it("Plus lines lead with the remember line, then reports, plans, children", () => {
+    const lead = modal.indexOf('t("pw.plusLead", { name })');
+    expect(lead).toBeGreaterThan(-1);
+    expect(lead).toBeLessThan(modal.indexOf('(["plus.2", "plus.3", "plus.4"] as const)'));
   });
 
   it("the kept-count line is a plain count of approved memory, hidden at 0", () => {

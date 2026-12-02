@@ -9,22 +9,15 @@ import { en, he } from "../../lib/i18n";
  * screen through the floating launcher. It shares the gate every door uses
  * (a pilot guide fits this child and language), opens the ONE sheet (openHardMomentNow) and keeps the calm rules:
  * the launcher's neutral button style, no "SOS", no alarm colour.
- *
- * H03 re-pin: the launcher became the Arbor Line. The gate stays in CompanionWorkspace; the
- * door (same testid, same one sheet) is the Line's quiet button beside the Knows chip.
  */
 const src = readFileSync(path.resolve(__dirname, "CompanionWorkspace.tsx"), "utf8");
-const line = readFileSync(path.resolve(__dirname, "../line/ArborLine.tsx"), "utf8");
-const lineCss = readFileSync(path.resolve(__dirname, "../line/arborLine.css"), "utf8");
-const door = line.slice(line.indexOf('data-testid="launcher-hard-moment"') - 400, line.indexOf('data-testid="launcher-hard-moment"') + 400);
+const door = src.slice(src.indexOf('data-testid="launcher-hard-moment"') - 400, src.indexOf('data-testid="launcher-hard-moment"') + 600);
 
 describe("B-ASKJB-39 — the launcher's hard-moment door", () => {
   it("renders behind the shared gate on every parent screen, Now included (v4: one door, everywhere)", () => {
-    expect(line).toContain('data-testid="launcher-hard-moment"');
-    expect(src).toContain("hardMomentDoor={hardMomentDoor}");
-    expect(src).not.toContain("activeTab !== \"overview\" && hardMomentDoor");
+    expect(src).toContain('data-testid="launcher-hard-moment"');
     expect(src).toMatch(/availableHardMomentCards\(\{ now: at, ageMonths: ageMonthsFromProfile\(childProfile, at\)/);
-    expect(door).toMatch(/\{hardMomentDoor && \(\s*<button/);
+    expect(door).toMatch(/\{hardMomentDoor && <button/);
     expect(door).not.toContain('activeTab !== "overview"');
     // Now no longer duplicates it in its glance.
     const now = readFileSync(path.resolve(__dirname, "NowView.tsx"), "utf8");
@@ -32,14 +25,9 @@ describe("B-ASKJB-39 — the launcher's hard-moment door", () => {
   });
 
   it("opens the one shared sheet, in the launcher's neutral style, never 'SOS'", () => {
-    expect(src).toContain("onHardMoment={() => openHardMomentNow()}");
-    expect(door).toContain("onClick={onHardMoment}");
-    expect(door).toContain('className="arbor-line-hard"');
+    expect(door).toContain("onClick={() => openHardMomentNow()}");
+    expect(door).toContain('className="companion-launch-save companion-launch-hard"');
     expect(door).not.toMatch(/SOS|danger|alert|--arbor-(?:peach|pink|red)/i);
-    // Quiet: an outline glyph on no fill, never the Line's one filled button.
-    const rule = /\.arbor-line-hard \{[^}]*\}/.exec(lineCss)?.[0] ?? "";
-    expect(rule).toContain("background: transparent");
-    expect(rule).not.toMatch(/--arbor-(?:peach|pink|red)/);
     expect(en["companion.input.hard-moment"]).toBe("A hard moment?");
     expect(he["companion.input.hard-moment"]).toBe("רגע קשה?");
     expect(`${en["companion.input.hard-moment-aria"]} ${he["companion.input.hard-moment-aria"]}`).not.toMatch(/SOS/i);

@@ -65,7 +65,6 @@ import * as personal from "./personal";
 import * as pilotSix from "./pilotSix";
 import * as planclarity from "./planclarity";
 import * as plans from "./plans";
-import * as plusMoment from "./plusMoment";
 import * as practice from "./practice";
 import * as practiceAdaptation from "./practiceAdaptation";
 import * as practiceDoors from "./practiceDoors";
@@ -146,7 +145,6 @@ const MODULES: ReadonlyArray<{ en: Record<string, string>; he: Record<string, st
   pilotSix,
   planclarity,
   plans,
-  plusMoment,
   practice,
   practiceAdaptation,
   practiceDoors,

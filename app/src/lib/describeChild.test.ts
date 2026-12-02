@@ -141,19 +141,6 @@ describe("DescribeSession — one guided conversation", () => {
     expect(s.snapshot().thread).toHaveLength(MAX_FOLLOW_UPS + 1);
     expect(s.snapshot().status).toBe("ready");
   });
-  it("H10: onboarding's cap (who + opening + 3 follow-ups = five questions) stops asking after 3", async () => {
-    const replies = Array.from({ length: 8 }, (_, n) => ({ items: [item(`Thing ${n}`)], nextQuestion: `Question ${n}?` }));
-    const { svc } = services(replies);
-    const s = new DescribeSession(svc, { maxFollowUps: 3 });
-    await s.start("Opening words.");
-    let answered = 0;
-    while (s.snapshot().status === "asking") { await s.answer(`Answer ${answered}`); answered++; }
-    expect(answered).toBe(3);
-    expect(s.snapshot().thread).toHaveLength(4);
-    expect(s.snapshot().status).toBe("ready");
-    // The client cap never raises the server's.
-    expect(new DescribeSession(svc, { maxFollowUps: 9 }).maxFollowUps).toBe(MAX_FOLLOW_UPS);
-  });
   it("Skip and Done on an open question go to the readback with no further request", async () => {
     for (const end of ["skip", "done"] as const) {
       const { svc } = services([{ items: [item("Funny")], nextQuestion: "What makes her laugh?" }]);

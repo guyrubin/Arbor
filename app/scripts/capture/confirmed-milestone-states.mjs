@@ -36,7 +36,7 @@ export async function collectConfirmedMilestoneStates({ page, fixture, viewport,
     check(cell, id, after.calls === before.calls && after.clipboardCalls === before.clipboardCalls, { calls: after.calls, clipboardCalls: after.clipboardCalls });
   };
   await run('milestones', 'milestone-kept-parity', async cell => {
-    await reset('base', 'milestones?view=list'); await reveal();
+    await reset('base', 'milestones'); await reveal();
     check(cell, 'SAME_PARENT_KEPT_ROW_AND_ATTRIBUTION', await note().locator('[data-testid="kept-item"] .kept-words bdi').innerText() === fixture.text.first && (await note().innerText()).includes(he ? 'רשמתם את זה' : 'You noted this'));
     const text = await page.locator('#main').innerText();
     check(cell, 'AI_QUOTE_EXCLUDED_WITH_NEGATIVE_FIXTURE_RETAINED', !text.includes(fixture.text.forbidden[1]) && (await storage('keepsakes')).some(row => row.id === 'capture-record-ai' && row.source === 'ai_proposed_parent_confirmed' && row.note === fixture.text.forbidden[1]));
@@ -82,13 +82,13 @@ export async function collectConfirmedMilestoneStates({ page, fixture, viewport,
     await note(fixture.words.edited).waitFor({ state: 'visible' });
     check(cell, 'REAL_EDITOR_UPDATES_EXACT_LOCAL_NOTE', (await storage('keepsakes')).find(row => row.id === 'capture-record-first')?.note === fixture.words.edited);
     await noEgress(cell, 'EDITOR_SAVE_IS_NOT_SHARE', before);
-    await load('milestones?view=list'); await reveal(fixture.words.edited);
+    await load('milestones'); await reveal(fixture.words.edited);
     await note(fixture.words.edited).locator('[data-testid="kept-item-send"]').click(); await byId('send-sheet').waitFor({ state: 'visible' });
     check(cell, 'RELOADED_HISTORY_EXPORTS_EDITED_WORDS_ONLY', (await review().inputValue()).includes(fixture.words.edited) && !(await review().inputValue()).includes(fixture.text.first));
     await modalClose('send-sheet'); await expose(note(fixture.words.edited));
   });
   await run('milestones', 'milestone-stale-open', async cell => {
-    await reset('base', 'milestones?view=list'); await reveal(); const before = await sink();
+    await reset('base', 'milestones'); await reveal(); const before = await sink();
     await removeSavedNote(); await note().locator('[data-testid="kept-item-send"]').click();
     await byId('ms-kept-status').getByRole('status').waitFor({ state: 'visible' });
     check(cell, 'STALE_ROW_CANNOT_OPEN_REVIEW', await byId('send-sheet').count() === 0);
@@ -96,7 +96,7 @@ export async function collectConfirmedMilestoneStates({ page, fixture, viewport,
     cell.persistenceBoundary = 'same-document-synthetic-storage-deletion-real-beforeExport-guard';
   });
   await run('milestones', 'milestone-stale-final-send', async cell => {
-    await reset('base', 'milestones?view=list'); await reveal(); const before = await sink();
+    await reset('base', 'milestones'); await reveal(); const before = await sink();
     await note().locator('[data-testid="kept-item-send"]').click(); await byId('send-sheet').waitFor({ state: 'visible' });
     await removeSavedNote(); await byId('send-sheet-send').click(); await byId('send-sheet').waitFor({ state: 'detached' });
     await noEgress(cell, 'STALE_REVIEW_CANNOT_SEND', before);
@@ -104,7 +104,7 @@ export async function collectConfirmedMilestoneStates({ page, fixture, viewport,
     await expose(byId('ms-kept-status'));
   });
   await run('milestones', 'milestone-editor-stale-final-send', async cell => {
-    await reset('base', 'milestones?view=list'); await reveal(); const before = await sink();
+    await reset('base', 'milestones'); await reveal(); const before = await sink();
     await note().locator('[data-testid="ms-keepsake-edit"]').click(); await byId('first-keepsake-sheet').waitFor({ state: 'visible' }); await editorReady(cell);
     await editorShare().click(); await byId('send-sheet').waitFor({ state: 'visible' });
     check(cell, 'EDITOR_SHARE_REVIEW_USES_SAVED_PARENT_NOTE', (await review().inputValue()).includes(fixture.text.first));
@@ -114,7 +114,7 @@ export async function collectConfirmedMilestoneStates({ page, fixture, viewport,
     await modalClose('first-keepsake-sheet'); await expose(byId('ms-kept-status'));
   });
   await run('milestones', 'milestone-child-return', async cell => {
-    await reset('base', 'milestones?view=list'); await reveal();
+    await reset('base', 'milestones'); await reveal();
     await note().locator('[data-testid="ms-keepsake-edit"]').click(); await editorReady(cell); await byId('first-keepsake-note').fill(fixture.words.edited);
     // Close with the actual modal control, then use the real child switcher.
     await modalClose('first-keepsake-sheet');

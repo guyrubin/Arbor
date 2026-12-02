@@ -69,10 +69,6 @@ const DAY_MS = 86_400_000;
 export const LIFECYCLE_STICKY_KINDS: ReadonlySet<LifecycleMomentKind> = new Set<LifecycleMomentKind>([
   "interest-ask",
   "first-moment",
-  // H11 (Arbor 2.0): the first evening's close is marked seen only when Now
-  // actually draws it (markShown, from NowFirstEvening's mount), so an open
-  // that could not show it does not use it up.
-  "first-evening",
 ]);
 
 export interface LifecycleMomentState {
@@ -83,8 +79,6 @@ export interface LifecycleMomentState {
   stage: LifecycleStage;
   /** Retire this occurrence for good (the parent acted on it, or waved it away). */
   dismiss: () => void;
-  /** H11: record that a sticky moment was drawn — seen for the NEXT open, still shown on this one. */
-  markShown: () => void;
   /** ENG-L2: write the parent's answer to `interests[]` on the child profile. */
   saveInterests: (values: readonly string[]) => Promise<void>;
 }
@@ -94,8 +88,6 @@ export function useLifecycleMoment(input: {
   previousVisitAt: string | null;
   /** Explicit clock, for tests. */
   now?: number;
-  /** H12: another moment holds this open's slot (the Plus moment); nothing surfaces or retires. */
-  hold?: boolean;
 }): LifecycleMomentState {
   const { childProfile, behaviorLogs, playLogs, checkedMilestones, updateChild } = useArbor();
   const childId = childProfile.id;
@@ -153,8 +145,7 @@ export function useLifecycleMoment(input: {
     [childProfile, input.previousVisitAt, band, ledger, counts, checkedMilestones, dayBucket],
   );
 
-  // H12: a held open shows nothing and marks nothing seen; the moment waits for the next open.
-  const moment = settled || input.hold ? null : state.moment;
+  const moment = settled ? null : state.moment;
   const momentKey = moment?.key ?? null;
   const momentKind = moment?.kind ?? null;
 
@@ -183,10 +174,6 @@ export function useLifecycleMoment(input: {
     setSettled(true);
   }, [childId, momentKey, momentKind]);
 
-  const markShown = useCallback(() => {
-    if (momentKey) markLifecycleSeen(childId, momentKey);
-  }, [childId, momentKey]);
-
   const saveInterests = useCallback(
     async (values: readonly string[]) => {
       const cleaned = Array.from(
@@ -204,5 +191,5 @@ export function useLifecycleMoment(input: {
     [childId, updateChild, now, momentKey],
   );
 
-  return { moment, day: state.day, stage: state.stage, dismiss, markShown, saveInterests };
+  return { moment, day: state.day, stage: state.stage, dismiss, saveInterests };
 }

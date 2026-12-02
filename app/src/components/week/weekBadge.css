@@ -1,2 +1,0 @@
-/* H14 — the Week tab's needs-you count (AB-Now-D / AB-Week-D). White on peach ink (AA). */
-.ds .week-pill-badge { display: inline-grid; place-items: center; min-inline-size: 22px; block-size: 22px; margin-inline-start: 8px; padding-inline: 6px; border-radius: 999px; background: var(--peach-ink); color: #fff; font: 700 11.5px/1 var(--font-sans) !important; font-variant-numeric: tabular-nums lining-nums; }

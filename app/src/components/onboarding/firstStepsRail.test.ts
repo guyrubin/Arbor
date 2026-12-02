@@ -54,7 +54,7 @@ describe("B-TODAY-07 · rail order and capture target", () => {
     expect(rail).not.toContain('setActiveTab("coach")');
   });
 
-  it("Today keeps capture in place through the shared launcher (H03: the Arbor Line's Write row)", () => {
+  it("Today keeps capture in place through the shared launcher", () => {
     // B-TODAY-19 (07fea27): every capture door on Today goes through the ONE
     // in-place opener, startCapture(mode, promptKey?, hard?) — the same seam
     // the QuickCapture bar uses — which opens QuickLogModal on #/overview.
@@ -64,23 +64,12 @@ describe("B-TODAY-07 · rail order and capture target", () => {
     expect(overview).not.toContain("<FirstStepsRail");
     // Parity 9 Oct: Now's capture doors open the ONE sheet in place through the
     // context seam (openCaptureSheet) — the route stays #/overview.
-    // Arbor 2.0 H03: the companion launcher's capture <details> menu is gone;
-    // the shared text-capture door is now the Arbor Line's Write row
-    // (data-line-quick="write"), which opens the same sheet in place.
-    const line = read("../line/ArborLine.tsx");
-    const quick = line.slice(line.indexOf('{ id: "write"'), line.indexOf('{ id: "voice"'));
-    expect(quick).toContain('openCaptureSheet({ mode: "text" })');
-    expect(quick).not.toContain("setActiveTab(");
-    expect(line).toContain("data-line-quick={row.id}");
+    const launcher = read("../companion/CompanionWorkspace.tsx");
+    expect(launcher).toContain('capture("text")');
+    const capture = launcher.slice(launcher.indexOf("const capture ="), launcher.indexOf("const visible ="));
+    expect(capture).toContain("openCaptureSheet({ mode });");
+    expect(capture).not.toContain("setActiveTab(");
     expect(overview).not.toContain('setActiveTab("behaviors")');
     expect(overview).not.toMatch(/FirstStepsRail onCapture=\{\(\) => setActiveTab\(/);
-  });
-
-  it("negative control (H03): a Write row that routed to a tab would fail the guard", () => {
-    const line = read("../line/ArborLine.tsx");
-    const mutated = line.replace('go: () => openCaptureSheet({ mode: "text" })', 'go: () => setActiveTab("behaviors")');
-    const quick = mutated.slice(mutated.indexOf('{ id: "write"'), mutated.indexOf('{ id: "voice"'));
-    expect(quick).not.toContain('openCaptureSheet({ mode: "text" })');
-    expect(quick).toContain("setActiveTab(");
   });
 });

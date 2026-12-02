@@ -17,15 +17,6 @@ export const en: Record<string, string> = {
   "elev.domains.body": "Body, sleep & eating",
   "elev.domains.family": "Family & surroundings",
 
-  // H15 (Arbor 2.0): the short names the growth rings put on the ring.
-  "elev.domains.talking.short": "Talking",
-  "elev.domains.moving.short": "Moving",
-  "elev.domains.hands.short": "Hands",
-  "elev.domains.thinking.short": "Thinking",
-  "elev.domains.playing.short": "Playing",
-  "elev.domains.feelings.short": "Feelings",
-  "elev.domains.body.short": "Body",
-  "elev.domains.family.short": "Family",
   "elev.domains.talking.inline": "talking and understanding",
   "elev.domains.moving.inline": "moving",
   "elev.domains.hands.inline": "hands, senses and self-care",
@@ -51,15 +42,6 @@ export const he: Record<string, string> = {
   "elev.domains.body": "גוף, שינה ואכילה",
   "elev.domains.family": "משפחה וסביבה",
 
-  // H15 (Arbor 2.0): the short names the growth rings put on the ring.
-  "elev.domains.talking.short": "דיבור",
-  "elev.domains.moving.short": "תנועה",
-  "elev.domains.hands.short": "ידיים",
-  "elev.domains.thinking.short": "חשיבה",
-  "elev.domains.playing.short": "משחק",
-  "elev.domains.feelings.short": "רגשות",
-  "elev.domains.body.short": "גוף",
-  "elev.domains.family.short": "משפחה",
   "elev.domains.talking.inline": "דיבור והבנה",
   "elev.domains.moving.inline": "תנועה",
   "elev.domains.hands.inline": "ידיים, חושים ועצמאות",

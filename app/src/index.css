@@ -191,8 +191,8 @@
   /* Depth: a hairline ring + ONE neutral 2 px lift on every card; the deep
      shadow belongs to the screen's primary card ONLY. color-mix of the ink, so
      the flat scope resolves exactly rgba(20,34,90,.04 / .34) with no rgba literal. */
-  --arbor-shadow-card:    0 0 0 1px #14225a0f, 0 1px 2px #14225a0d;   /* board e1 (tile), polish 2 Dec */
-  --arbor-shadow-primary: 0 0 0 1px #14225a0d, 0 40px 80px -40px #14225a73, 0 8px 20px -12px #14225a2e;   /* board e3 (the one focus card), polish 2 Dec */
+  --arbor-shadow-card:    0 0 0 1px var(--arbor-rule), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 4%, transparent);
+  --arbor-shadow-primary: 0 0 0 1px var(--arbor-rule), 0 22px 40px -28px color-mix(in srgb, var(--arbor-ink) 34%, transparent);
   /* Fixed-strength shelf washes (Journal grid tiles + the shelf-page header ONLY;
      never Milestones rows; never varies with count or answers). Same formula as
      the shipped peach/lav/pink washes: color-mix(in srgb, var(--arbor-<jewel>)
@@ -202,42 +202,27 @@
   --arbor-green-wash:  #e9f9f4;
   --arbor-yellow-wash: #fff8e7;
   --arbor-glyph-chip:  44px;     /* shelf glyph chip (duotone) */
-  /* The eight areas (polish 2 Dec · palette): the board palette, exact
-     (AB-Foundations › Colour by role, arbor2030.css --a-* / --a-*-t; the same
-     hexes in B-Portrait-D, CAP-Areas, DS-Objects). One colour per AREA, its
-     identity, never the child's state: every area is the same strength.
-     --arbor-domain-<id>       the board hue: fills and marks (leaves, dots, chips, card edges)
-     --arbor-domain-<id>-soft  the board tint: card grounds only
-     --arbor-domain-<id>-ink   text. The hue itself wherever it clears 4.5:1 on every
-                               paper, the tinted well and its soft; three hues fall
-                               short on the sunk well (Hands 4.26, Moving 4.37,
-                               Playing 4.48) and take a slightly darker ink.
-     Mirror: lib/domains/visuals.ts DOMAIN_PALETTE. Both scopes byte-identical
-     (W4.1 freeze); contrast-pinned in tokens.contrast.test.ts. */
-  --arbor-domain-talking:  #1558c0;
-  --arbor-domain-moving:   #0a7a55;
-  --arbor-domain-hands:    #b45309;
-  --arbor-domain-thinking: #6d28d9;
-  --arbor-domain-playing:  #0b766e;
-  --arbor-domain-feelings: #be185d;
-  --arbor-domain-body:     #4338ca;
-  --arbor-domain-family:   #075985;
-  --arbor-domain-talking-ink:  var(--arbor-domain-talking);
-  --arbor-domain-moving-ink:   #0a7451;
-  --arbor-domain-hands-ink:    #a24b08;
-  --arbor-domain-thinking-ink: var(--arbor-domain-thinking);
-  --arbor-domain-playing-ink:  #0a7068;
-  --arbor-domain-feelings-ink: var(--arbor-domain-feelings);
-  --arbor-domain-body-ink:     var(--arbor-domain-body);
-  --arbor-domain-family-ink:   var(--arbor-domain-family);
-  --arbor-domain-talking-soft:  #eef3fb;
-  --arbor-domain-moving-soft:   #eaf6f0;
-  --arbor-domain-hands-soft:    #fdf3e6;
-  --arbor-domain-thinking-soft: #f3effd;
-  --arbor-domain-playing-soft:  #e8f5f3;
-  --arbor-domain-feelings-soft: #fcedf4;
-  --arbor-domain-body-soft:     #efeefd;
-  --arbor-domain-family-soft:   #e4f1f8;
+  /* v3 VIS-02: one ink/soft pair per registry domain (lib/domains/registry.ts).
+     Aliases of shipped AA tokens, so no new colour enters. A domain colour
+     names the AREA, never the child's state. Body shares thinking's pair and
+     family shares hands' ink; the glyph and the name disambiguate. Re-declared
+     byte-identical in the flat parent block (W4.1 freeze); contrast-pinned. */
+  --arbor-domain-talking-ink:  var(--arbor-clay);
+  --arbor-domain-moving-ink:   var(--arbor-green-ink);
+  --arbor-domain-hands-ink:    var(--arbor-yellow-ink);
+  --arbor-domain-thinking-ink: var(--arbor-sky-ink);
+  --arbor-domain-playing-ink:  var(--arbor-pink-ink);
+  --arbor-domain-feelings-ink: var(--arbor-lav-ink);
+  --arbor-domain-body-ink:     var(--arbor-sky-ink);
+  --arbor-domain-family-ink:   var(--arbor-peach-ink);
+  --arbor-domain-talking-soft:  var(--arbor-paper-tinted);
+  --arbor-domain-moving-soft:   var(--arbor-green-wash);
+  --arbor-domain-hands-soft:    var(--arbor-yellow-wash);
+  --arbor-domain-thinking-soft: var(--arbor-sky-wash);
+  --arbor-domain-playing-soft:  var(--arbor-pink-wash);
+  --arbor-domain-feelings-soft: var(--arbor-lav-wash);
+  --arbor-domain-body-soft:     var(--arbor-sky-wash);
+  --arbor-domain-family-soft:   var(--arbor-peach-wash);
 
   /* ── UC-1 layout foundation — page width + composition ───────────────────
      Centers the app on wide canvases (fixes the "full-width card desert" on
@@ -569,19 +554,12 @@ body {
 @media (min-width: 1280px) {
   :root { --t-hero: 2.75rem; }  /* H1 44 px at 1280 (the app scopes: after the flat block below) */
 }
-/* Display face (polish 2 Dec, the boards' `.disp`): Fraunces at SOFT 0, the
-   crisp default; optical size auto for titles, and the page's one display line
-   (H1, the hero step) cut at opsz 144 with -0.02em tracking, as AB-Foundations ›
-   Type sets it. FRL (Hebrew) has neither axis and ignores both. */
+/* Display face: Fraunces optical size auto + SOFT 40 (FRL has no SOFT axis and
+   ignores it). */
 .arbor-app :is(h1, h2, h3, .arbor-display-xl, .arbor-display-lg, .arbor-type-hero, .arbor-type-title):not(.arbor-play *) {
   font-optical-sizing: auto;
-  font-variation-settings: "SOFT" 0;
+  font-variation-settings: "SOFT" 40;
 }
-.arbor-app :is(h1, .arbor-display-xl, .arbor-type-hero, .ds .hero):not(.arbor-play *) {
-  font-variation-settings: "SOFT" 0, "opsz" 144;
-  letter-spacing: -0.02em;
-}
-html[lang="he"] .arbor-app :is(h1, .arbor-display-xl, .arbor-type-hero, .ds .hero) { letter-spacing: 0; }
 /* (0,2,0) !important beats the `.arbor-app h1` 600 !important above. */
 .arbor-app .arbor-type-hero  { font-family: var(--font-display) !important; font-weight: var(--arbor-w-hero) !important; font-size: var(--t-hero); line-height: 1.08; letter-spacing: -0.015em; }
 .arbor-app .arbor-type-title { font-family: var(--font-display) !important; font-weight: var(--arbor-w-title) !important; font-size: var(--t-title); line-height: 1.2; letter-spacing: -0.01em; }
@@ -1489,7 +1467,7 @@ html[lang="he"] .arbor-play,
      UC-2 visual-match: the app canvas warms from the cool #eef3fb to the mock's
      sage (#e7ece8) via a gentle vertical wash; panels/cards stay light (white +
      #eef3fb sapphire-tinted wells) so cards read as calm islands on the sage. */
-  --arbor-paper:            #f4f6fb;                          /* the room: board --z0 (polish 2 Dec; was #fbfaf7) */
+  --arbor-paper:            #fbfaf7;                          /* calm editorial canvas */
   --arbor-paper-elevated:   #ffffff;                          /* cards + panels */
   --arbor-paper-deep:       #eef3fb;                          /* recessed wells inside cards (sapphire-tinted) */
   --arbor-paper-sunk:       #e7eeea;                          /* deeper track backgrounds (sage well) */
@@ -1504,16 +1482,16 @@ html[lang="he"] .arbor-play,
 
   /* ── Glass: fully disabled ─────────────────────────────────────────────── */
   --glass-blur:   none;
-  --glass-border: 1px solid #e6ebf2;                          /* solid hairline */
+  --glass-border: 1px solid #e8eee9;                          /* solid hairline */
 
   /* ── Hairline borders ──────────────────────────────────────────────────── */
-  --arbor-rule:        #e6ebf2;   /* board --rule (polish 2 Dec) */
-  --arbor-rule-strong: #cfd8e3;   /* board --rule-strong (polish 2 Dec) */
+  --arbor-rule:        #e8eee9;
+  --arbor-rule-strong: #e8eef7;
 
   /* ── Ink & text ────────────────────────────────────────────────────────── */
   --arbor-ink:      #14225a;     /* navy — 14.9:1 on white (AAA) */
-  --arbor-ink-soft: #2d3a66;     /* board --ink-soft, 11.0:1 on white (polish 2 Dec) */
-  --arbor-muted:    #4a5878;   /* board --muted, 7.1:1 on white; AA on every deep/tinted surface (polish 2 Dec) */
+  --arbor-ink-soft: #1a2e4a;     /* near-navy sub-headings */
+  --arbor-muted:    #475569;   /* AA secondary text, including deep/tinted surfaces */
   --arbor-faint:    var(--arbor-muted);   /* legacy caption alias; hierarchy must not reduce contrast */
 
   /* ── Accent: sapphire brand ────────────────────────────────────────────── */
@@ -1655,8 +1633,8 @@ html[lang="he"] .arbor-play,
   /* Depth: a hairline ring + ONE neutral 2 px lift on every card; the deep
      shadow belongs to the screen's primary card ONLY. color-mix of the ink, so
      the flat scope resolves exactly rgba(20,34,90,.04 / .34) with no rgba literal. */
-  --arbor-shadow-card:    0 0 0 1px #14225a0f, 0 1px 2px #14225a0d;   /* board e1 (tile), polish 2 Dec */
-  --arbor-shadow-primary: 0 0 0 1px #14225a0d, 0 40px 80px -40px #14225a73, 0 8px 20px -12px #14225a2e;   /* board e3 (the one focus card), polish 2 Dec */
+  --arbor-shadow-card:    0 0 0 1px var(--arbor-rule), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 4%, transparent);
+  --arbor-shadow-primary: 0 0 0 1px var(--arbor-rule), 0 22px 40px -28px color-mix(in srgb, var(--arbor-ink) 34%, transparent);
   /* Fixed-strength shelf washes (Journal grid tiles + the shelf-page header ONLY;
      never Milestones rows; never varies with count or answers). Same formula as
      the shipped peach/lav/pink washes: color-mix(in srgb, var(--arbor-<jewel>)
@@ -1666,46 +1644,31 @@ html[lang="he"] .arbor-play,
   --arbor-green-wash:  #e9f9f4;
   --arbor-yellow-wash: #fff8e7;
   --arbor-glyph-chip:  44px;     /* shelf glyph chip (duotone) */
-  /* The eight areas (polish 2 Dec · palette): the board palette, exact
-     (AB-Foundations › Colour by role, arbor2030.css --a-* / --a-*-t; the same
-     hexes in B-Portrait-D, CAP-Areas, DS-Objects). One colour per AREA, its
-     identity, never the child's state: every area is the same strength.
-     --arbor-domain-<id>       the board hue: fills and marks (leaves, dots, chips, card edges)
-     --arbor-domain-<id>-soft  the board tint: card grounds only
-     --arbor-domain-<id>-ink   text. The hue itself wherever it clears 4.5:1 on every
-                               paper, the tinted well and its soft; three hues fall
-                               short on the sunk well (Hands 4.26, Moving 4.37,
-                               Playing 4.48) and take a slightly darker ink.
-     Mirror: lib/domains/visuals.ts DOMAIN_PALETTE. Both scopes byte-identical
-     (W4.1 freeze); contrast-pinned in tokens.contrast.test.ts. */
-  --arbor-domain-talking:  #1558c0;
-  --arbor-domain-moving:   #0a7a55;
-  --arbor-domain-hands:    #b45309;
-  --arbor-domain-thinking: #6d28d9;
-  --arbor-domain-playing:  #0b766e;
-  --arbor-domain-feelings: #be185d;
-  --arbor-domain-body:     #4338ca;
-  --arbor-domain-family:   #075985;
-  --arbor-domain-talking-ink:  var(--arbor-domain-talking);
-  --arbor-domain-moving-ink:   #0a7451;
-  --arbor-domain-hands-ink:    #a24b08;
-  --arbor-domain-thinking-ink: var(--arbor-domain-thinking);
-  --arbor-domain-playing-ink:  #0a7068;
-  --arbor-domain-feelings-ink: var(--arbor-domain-feelings);
-  --arbor-domain-body-ink:     var(--arbor-domain-body);
-  --arbor-domain-family-ink:   var(--arbor-domain-family);
-  --arbor-domain-talking-soft:  #eef3fb;
-  --arbor-domain-moving-soft:   #eaf6f0;
-  --arbor-domain-hands-soft:    #fdf3e6;
-  --arbor-domain-thinking-soft: #f3effd;
-  --arbor-domain-playing-soft:  #e8f5f3;
-  --arbor-domain-feelings-soft: #fcedf4;
-  --arbor-domain-body-soft:     #efeefd;
-  --arbor-domain-family-soft:   #e4f1f8;
+  /* v3 VIS-02: one ink/soft pair per registry domain (lib/domains/registry.ts).
+     Aliases of shipped AA tokens, so no new colour enters. A domain colour
+     names the AREA, never the child's state. Body shares thinking's pair and
+     family shares hands' ink; the glyph and the name disambiguate. Re-declared
+     byte-identical in the flat parent block (W4.1 freeze); contrast-pinned. */
+  --arbor-domain-talking-ink:  var(--arbor-clay);
+  --arbor-domain-moving-ink:   var(--arbor-green-ink);
+  --arbor-domain-hands-ink:    var(--arbor-yellow-ink);
+  --arbor-domain-thinking-ink: var(--arbor-sky-ink);
+  --arbor-domain-playing-ink:  var(--arbor-pink-ink);
+  --arbor-domain-feelings-ink: var(--arbor-lav-ink);
+  --arbor-domain-body-ink:     var(--arbor-sky-ink);
+  --arbor-domain-family-ink:   var(--arbor-peach-ink);
+  --arbor-domain-talking-soft:  var(--arbor-paper-tinted);
+  --arbor-domain-moving-soft:   var(--arbor-green-wash);
+  --arbor-domain-hands-soft:    var(--arbor-yellow-wash);
+  --arbor-domain-thinking-soft: var(--arbor-sky-wash);
+  --arbor-domain-playing-soft:  var(--arbor-pink-wash);
+  --arbor-domain-feelings-soft: var(--arbor-lav-wash);
+  --arbor-domain-body-soft:     var(--arbor-sky-wash);
+  --arbor-domain-family-soft:   var(--arbor-peach-wash);
   /* B-DESIGN-02: translucent STICKY CHROME only (top bar + dock); content stays
      opaque. = color-mix(in srgb, var(--arbor-paper) 80%, transparent), resolved
      so the contrast suite composites it. Flat scope only (the parent register). */
-  --arbor-chrome-glass: #f4f6fbcc;
+  --arbor-chrome-glass: #fbfaf7cc;
   --arbor-chrome-blur:  saturate(1.4) blur(14px);
   --page-max: 1480px;
   --content-max: 1040px;

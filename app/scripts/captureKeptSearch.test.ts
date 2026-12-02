@@ -84,7 +84,7 @@ describe('bounded additive kept capture and search contract, no browser', () => 
       expect(entry.sub[lang]).toBe(placeForTab(route as any)[lang]);
       expect(entry.title[lang]).toBe(translate(lang as any, key));
     }
-    expect(ROUTE_IDS).toHaveLength(45); // H19 (Arbor 2.0 R2): + programs
+    expect(ROUTE_IDS).toHaveLength(44);
     expect(getSearchIndex().filter(entry => entry.kind === 'route' && entry.tab in RETIRED_ROUTES)).toEqual([]);
   });
   it('reuses isolated exact-font CI and the shared fail-closed aggregate without deployment or font uploads', () => {
@@ -132,9 +132,8 @@ describe('bounded additive kept capture and search contract, no browser', () => 
   });
   it('source-selects both global controls and actual Journal/Learn destinations, never a Kids action', () => {
     const code = read('app/scripts/capture/normalized-search-states.mjs');
-    // H03 re-pin: the one global control is the Arbor Line's field and its listbox.
-    expect(code).toContain("page.locator('[data-testid=line-input]')");
-    expect(code).toContain("page.locator('[data-testid=line-results]')");
+    expect(code).toContain("page.keyboard.press('Control+k')");
+    expect(code).toContain('input[aria-controls="topbar-search-results"]');
     expect(code).toContain("'journal-search'");
     expect(code).toContain("'learn-reader-heading'");
     expect(code).toContain("history.state?.arborLearnCard");
@@ -182,13 +181,14 @@ describe('bounded additive kept capture and search contract, no browser', () => 
       expect(translate(lang, 'elev.consult.h1.audience', { audience: lang === 'en' ? audience.toLowerCase() : audience })).toBe(lang === 'en' ? 'Prepare for the pediatrician' : 'מתכוננים לפגישה עם רופא/ת ילדים');
     }
   });
-  // H03 re-pin: an empty Arbor Line offers its three Keep rows at every width (the old jump
-  // map belonged to the retired top-bar field and modal), and it never lists a record.
-  it('treats a truly empty input as the Line\'s Keep rows at every width, with no private record', () => {
+  // v10 re-pin: an empty field is the jump map on both sizes (the topbar keeps
+  // its overlay open; the phone keeps its dialog), and it never lists a record.
+  it('treats a truly empty input as the jump map on both sizes, with no private record', () => {
     const code = read('app/scripts/capture/normalized-search-states.mjs');
-    expect(code).toContain("'TRUE_EMPTY_SHOWS_KEEP_ROWS'");
+    expect(read('app/src/components/search/TopbarSearch.tsx')).toContain('const showOverlay = open;');
+    expect(code).toContain("'DESKTOP_TRUE_EMPTY_SHOWS_JUMP_MAP'");
     expect(code).toContain("const commands = surface();");
-    expect(code).toContain("'TRUE_EMPTY_LISTS_NO_PRIVATE_ROW'");
+    expect(code).toContain("'TRUE_EMPTY_PUBLIC_COMMANDS_KEEP_THREE_PLACES'");
     expect(code).toContain("fixture.collections.behaviorLogs.every(row => !publicText.includes(row.trigger))");
   });
   it('requires exact Journal fixture, demo plan and approved-memory identities before and after a marks-only query', () => {
@@ -260,12 +260,12 @@ describe('bounded additive kept capture and search contract, no browser', () => 
   });
   it('requires a visible global no-match state without a marks-only Ask prefill or fallback catalogue', () => {
     const code = read('app/scripts/capture/normalized-search-states.mjs');
-    expect(code).toContain("await results().count() === 0 && await byId('line-ask-row').count() === 0");
+    expect(code).toContain("await results().count() === 0 && await byId('search-ask-row').count() === 0");
     expect(code).toContain("'MARKS_ONLY_VISIBLE_NO_MATCH_STATE'");
     expect(code).toContain("surface().getByText(he ? 'אין התאמות.' : 'No matches.', { exact: true })");
     expect(code).toContain('fixture.collections.behaviorLogs.every(row => !text.includes(row.trigger))');
     expect(code).toContain("await globalInput().fill('')");
-    expect(code).toContain("'TRUE_EMPTY_SHOWS_KEEP_ROWS'");
+    expect(code).toContain("'TRUE_EMPTY_PUBLIC_COMMANDS_KEEP_THREE_PLACES'");
     expect(translate('en', 'sm.noMatches')).toBe('No matches.');
     expect(translate('he', 'sm.noMatches')).toBe('אין התאמות.');
   });

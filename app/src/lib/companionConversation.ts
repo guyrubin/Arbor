@@ -1,8 +1,4 @@
-/** One parent conversation door. Opening it never sends a message — with ONE
- *  exception (H03): the Arbor Line's own explicit Enter (or its Ask row) sets
- *  `send: true`, and the conversation then sends the draft the parent typed in
- *  the Line exactly once (consumeConversationSendRequest: one-shot, fresh for
- *  the same 15 s window, dropped on close). No other door sets it. It starts
+/** One parent conversation door. Opening it never sends a message. It starts
  *  the microphone only for `voice: true`, which only the parent's own tap on
  *  "Talk it through" sends (B-VOICE-06, the capture bar's Voice choice) — and
  *  then through the conversation's ONE Talk path (CoachTab toggleVoice), never
@@ -15,7 +11,7 @@ export const COMPANION_CLOSE_EVENT = "arbor:close-conversation";
  *  request it is held until claimed, so a choice made while the conversation is
  *  still loading is answered when it mounts, not dropped. */
 export type CompanionPanelRequest = "history" | "tone";
-export type CompanionConversationRequest = { prompt?: string; source?: string; voice?: boolean; panel?: CompanionPanelRequest; send?: true };
+export type CompanionConversationRequest = { prompt?: string; source?: string; voice?: boolean; panel?: CompanionPanelRequest };
 
 /** How long a spoken-conversation request stays claimable. The panel may still
  *  be loading when the tap lands; past this window the request is dropped, so
@@ -23,13 +19,10 @@ export type CompanionConversationRequest = { prompt?: string; source?: string; v
 export const CONVERSATION_VOICE_REQUEST_TTL_MS = 15_000;
 let voiceRequestedAt: number | null = null;
 let panelRequest: { panel: CompanionPanelRequest; at: number } | null = null;
-/** H03: the Line's explicit send, waiting for the conversation to claim it. */
-let sendRequestedAt: number | null = null;
 
 export function requestCompanionConversation(detail: CompanionConversationRequest = {}, now: number = Date.now()) {
   if (detail.voice) voiceRequestedAt = now;
   if (detail.panel) panelRequest = { panel: detail.panel, at: now };
-  sendRequestedAt = detail.send === true ? now : null;
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(COMPANION_CONVERSATION_EVENT, { detail }));
 }
 
@@ -37,7 +30,6 @@ export function requestCompanionConversation(detail: CompanionConversationReques
 export function requestCompanionClose(): void {
   voiceRequestedAt = null;
   panelRequest = null;
-  sendRequestedAt = null;
   queuedDoor = null;
   if (typeof window !== "undefined") window.dispatchEvent(new Event(COMPANION_CLOSE_EVENT));
 }
@@ -47,14 +39,6 @@ export function requestCompanionClose(): void {
 export function consumeConversationVoiceRequest(now: number = Date.now()): boolean {
   const at = voiceRequestedAt;
   voiceRequestedAt = null;
-  return at !== null && now - at >= 0 && now - at <= CONVERSATION_VOICE_REQUEST_TTL_MS;
-}
-
-/** H03: true once per explicit Line send, and only while it is fresh. Always
- *  clears the request, fresh or not, so a stale send can never fire later. */
-export function consumeConversationSendRequest(now: number = Date.now()): boolean {
-  const at = sendRequestedAt;
-  sendRequestedAt = null;
   return at !== null && now - at >= 0 && now - at <= CONVERSATION_VOICE_REQUEST_TTL_MS;
 }
 
@@ -113,7 +97,6 @@ export function conversationShown(): boolean {
 export function dropQueuedConversationVoice(): void {
   queuedDoor = null;
   voiceRequestedAt = null;
-  sendRequestedAt = null;
 }
 
 /** A door tap is waiting for the conversation (does not consume it). */

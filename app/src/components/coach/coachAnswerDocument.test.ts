@@ -19,7 +19,7 @@ const base = (over: Partial<CoachContract> = {}): CoachContract => ({
   memoryProposals: [], handoffNotes: { teacher: "", professional: "" }, ...over,
 });
 const render = (contract: CoachContract, extra: Record<string, unknown> = {}) => renderToStaticMarkup(React.createElement(CoachAnswerCards, {
-  contract, onAddToHandoff: () => {}, lang: "en", ...extra,
+  contract, onSaveToPlan: () => {}, onAddToHandoff: () => {}, lang: "en", ...extra,
 }));
 const DOC = { documentType: "daycare note", keyPoints: ["Offer a choice of two books.", "Do not ask the child to repeat words."], questionsForProfessional: ["What does the group practise?"], handoffNote: "The daycare suggests two books.", suggestedMemory: ["Attends a Tuesday speech group"] };
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
@@ -77,7 +77,7 @@ describe("the document block", () => {
     });
 
     it(`[${lang}] rendering does not save, approve, seed a plan or hand off a document`, () => {
-      const callbacks = { onProposeMemory: vi.fn(async () => {}), onAddToHandoff: vi.fn() };
+      const callbacks = { onProposeMemory: vi.fn(async () => {}), onAddToHandoff: vi.fn(), onSaveToPlan: vi.fn() };
       const contract = base({ document: DOC });
       const before = JSON.stringify(contract);
       const html = render(contract, { lang, ...callbacks });

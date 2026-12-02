@@ -30,9 +30,8 @@ export const en: Record<string, string> = {
   "elev.rh.push.title": "Reminders",
   // The honest default: no delivery path exists, so the card promises nothing.
   "elev.rh.push.inapp.body":
-    "These reminders wait here and are the first thing you see next time you open the app. Arbor sends no daily nudge.",
-  // H29: the one phone switch (family-plan asks and reminders) is in Settings.
-  "elev.rh.push.inapp.note": "Family-plan asks and reminders can come to your phone: Settings › On your phone.",
+    "Arbor does not send phone alerts. Anything worth your attention waits here and is the first thing you see next time you open the app.",
+  "elev.rh.push.inapp.note": "Nothing is sent to you, and nothing leaves this device unasked.",
   // The opt-in path — only in a build where the capability is really present.
   "elev.rh.push.offer.body":
     "Arbor can send one quiet reminder a day to this device. You choose it, and you can switch it off in one tap.",
@@ -117,8 +116,8 @@ export const he: Record<string, string> = {
   // ── ENG-23 ──────────────────────────────────────────────────────────────
   "elev.rh.push.title": "תזכורות",
   "elev.rh.push.inapp.body":
-    "התזכורות האלה ממתינות כאן, והן הדבר הראשון שתראו בפעם הבאה שתפתחו את האפליקציה. ארבור לא שולח תזכורת יומית.",
-  "elev.rh.push.inapp.note": "בקשות ותזכורות מתוכנית המשפחה יכולות להגיע לטלפון: הגדרות › בטלפון שלכם.",
+    "ארבור לא שולח התראות לטלפון. כל מה שראוי לתשומת לבכם ממתין כאן, והוא הדבר הראשון שתראו בפעם הבאה שתפתחו את האפליקציה.",
+  "elev.rh.push.inapp.note": "שום דבר לא נשלח אליכם, ושום דבר לא יוצא מהמכשיר הזה בלי שביקשתם.",
   "elev.rh.push.offer.body":
     "ארבור יכול לשלוח תזכורת שקטה אחת ביום למכשיר הזה. אתם בוחרים, ואפשר לכבות בלחיצה אחת.",
   "elev.rh.push.offer.point.one": "אחת ביום לכל היותר, אף פעם לא בלילה.",

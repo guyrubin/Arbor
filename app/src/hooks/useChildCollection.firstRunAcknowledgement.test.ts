@@ -25,7 +25,7 @@ function collectionHarness() {
       setDoc: (path: string, row: ActionLoopEntry) => { rows.set(row.id, row); return write(path, row); },
     },
     "../lib/firebase": { db: {}, firebaseEnabled: true }, "../context/AuthContext": { useAuth: () => ({ user: { uid: "owner" } }) },
-    "../lib/syncStore": {}, "../lib/offline/freshnessStore": { markSynced: () => {}, trackPendingWrite: () => {} }, /* H31: freshness labels */ "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
+    "../lib/syncStore": {}, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
   };
   const code = ts.transpileModule(readFileSync(new URL("./useChildCollection.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const module = { exports: {} as { useChildCollection: (child: string, name: string) => ChildCollection<ActionLoopEntry> } };

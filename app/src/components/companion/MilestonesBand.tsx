@@ -17,7 +17,7 @@ export interface MilestonesBandProps {
   title: React.ReactNode;
   titleId: string;
   sub?: React.ReactNode;
-  current: "development" | "milestones" | "list";
+  current: "development" | "milestones";
   totals: { seen: number; areas: number; since?: string | null };
   /** The index (DevelopmentMap) and anything under it; the list has none. */
   children?: React.ReactNode;

@@ -47,20 +47,10 @@ const CANDIDATE_DATA_CLASSES = ["public", "account", "child_profile"] as const;
  * training, retention 0, EU regions) may receive child-audience text,
  * child images (including /chat photos and /vision) and vision. Not
  * child voice. Claude, AI Studio and the fixtures do not gain this.
- *
- * Guy Rubin, 2 Dec 2026 ("Approve child_voice for the clip coach, ship it"):
- * the same processor may receive child voice for ONE purpose, the parent-
- * initiated 2-minute play clip in Care › Speech (capability "clip_coach",
- * POST /api/speech/clip-coach). `child_voice` is scoped to that capability:
- * speech_recognition (childAsr), Live, TTS and every other capability still
- * reject it ("data_class"). Claude, AI Studio and the fixtures do not gain it.
- * Record: docs/adr/0006-child-voice-clip-coach.md.
  */
-const VERTEX_GEMINI_CAPABILITIES = [...CANDIDATE_CAPABILITIES, "vision_understanding", "clip_coach"] as const;
+const VERTEX_GEMINI_CAPABILITIES = [...CANDIDATE_CAPABILITIES, "vision_understanding"] as const;
 const VERTEX_GEMINI_AUDIENCES = [...CANDIDATE_AUDIENCES, "child"] as const;
-const VERTEX_GEMINI_DATA_CLASSES = [...CANDIDATE_DATA_CLASSES, "child_image", "child_voice"] as const;
-/** child_voice is admitted for the clip coach and nothing else (Guy, 2 Dec 2026). */
-export const VERTEX_GEMINI_DATA_CLASS_SCOPES: NonNullable<ProviderCandidate["dataClassScopes"]> = { child_voice: ["clip_coach"] };
+const VERTEX_GEMINI_DATA_CLASSES = [...CANDIDATE_DATA_CLASSES, "child_image"] as const;
 
 type Score = ProviderCandidate["score"];
 const NEUTRAL_SCORE: Score = { quality: 3, safety: 3, reliability: 3, latencyFitness: 3, costFitness: 3 };
@@ -110,7 +100,6 @@ export const buildCandidate = (config: ArborConfig, provider: CandidateProviderI
   capabilities: provider === "vertex_gemini" ? [...VERTEX_GEMINI_CAPABILITIES] : [...CANDIDATE_CAPABILITIES],
   audiences: provider === "vertex_gemini" ? [...VERTEX_GEMINI_AUDIENCES] : [...CANDIDATE_AUDIENCES],
   dataClasses: provider === "vertex_gemini" ? [...VERTEX_GEMINI_DATA_CLASSES] : [...CANDIDATE_DATA_CLASSES],
-  ...(provider === "vertex_gemini" ? { dataClassScopes: { ...VERTEX_GEMINI_DATA_CLASS_SCOPES } } : {}),
   ...PROVIDER_POSTURE[provider],
   score: provider === "mock" ? NEUTRAL_SCORE : modelScore(model),
 });

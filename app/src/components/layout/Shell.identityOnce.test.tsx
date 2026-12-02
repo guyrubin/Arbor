@@ -1,10 +1,9 @@
 /**
  * B-SHELL-38 / B-SHELL-35 guard — the active child is unmistakable, and shown once.
  *  · ONE identity line (picture · name · "22 months" / "5 years") and it IS
- *    the switcher: the phone strip mounts it (lg:hidden); H07 (Arbor 2.0)
- *    moved the desktop mount from the sidebar to the band's inline start (the
- *    scope chip, above every title; lg-only band). The "All children" glance
- *    card is gone, the strip no longer repeats the age;
+ *    the switcher: the phone strip mounts it (lg:hidden), the desktop sidebar
+ *    mounts it (lg-only); the top-right chip and the "All children" glance
+ *    card are gone, the strip no longer repeats the age;
  *  · v10 (canvas V77): the sidebar card is the switcher alone. The old
  *    caption ("Showing Leni's app · 22 months") repeated the name and age the
  *    switcher already shows, so it is gone; never "content for children 5
@@ -39,8 +38,6 @@ vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null, sign
 vi.mock("../../lib/pauseArborStore", () => ({ useArborPause: () => ({ paused: false }) }));
 vi.mock("../search/TopbarSearch", () => ({ default: () => null }));
 vi.mock("./SafetyRing", () => ({ default: () => null }));
-vi.mock("./KidsStudioButton", () => ({ default: () => null }));
-vi.mock("../../lib/native", () => ({ selectionHaptic: async () => undefined }));
 vi.mock("../ui/OfflineChip", () => ({ default: () => null }));
 
 import AccountMenu, { ChildIdentity } from "./AccountMenu";
@@ -67,7 +64,7 @@ describe("B-SHELL-38 · the identity line prints name over her own age", () => {
   }
 });
 
-describe("B-SHELL-38 → H07 · the desktop scope chip: the child once, as the switcher (v10: no repeating caption)", () => {
+describe("B-SHELL-38 · the desktop sidebar: the child once, as the switcher (v10: no repeating caption)", () => {
   const cases: Array<[ChildProfile, UiLang, string, string]> = [
     [LENI, "en", "22 months", "Showing Leni's app"],
     [LENI, "he", "22 חודשים", "מוצגת האפליקציה"],
@@ -78,7 +75,7 @@ describe("B-SHELL-38 → H07 · the desktop scope chip: the child once, as the s
     it(`${child.name} · ${lang}`, () => {
       state.lang = lang;
       state.active = child;
-      const html = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+      const html = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "sidebar" }));
       const words = text(html);
       // the name and the age render once, in the one identity line that IS the switcher
       expect(html.match(/data-identity-name/g)?.length).toBe(1);
@@ -89,9 +86,6 @@ describe("B-SHELL-38 → H07 · the desktop scope chip: the child once, as the s
       expect(html).not.toMatch(/family\.glance|data-testid="family-glance"/);
       expect(html).toMatch(/data-testid="account-menu-trigger"[^>]*aria-controls="[^"]+"[^>]*aria-expanded="false"/); // the identity IS the avatar menu's door
       expect(html).toContain('data-testid="account-menu-trigger"');
-      // H07: the honesty gate keeps the marker the child's — the dark chip that switches the child.
-      expect(html).toContain('data-scope="child"');
-      expect(html).toMatch(/class="scope-chip is-dark"/);
     });
   }
 
@@ -130,11 +124,10 @@ describe("B-SHELL-38 · one identity per screen (source pins)", () => {
     expect(strip).not.toMatch(/ageLabel\(|formatChildAge\(/);
   });
 
-  it("desktop (H07): the band mounts the one chip at its inline start; the rail mounts none; no glance card", () => {
-    expect(topbar.match(/<AccountMenu\b/g)).toHaveLength(1);
-    expect(topbar).toContain('<AccountMenu placement="topbar" />');
-    expect(topbar.indexOf("<AccountMenu")).toBeLessThan(topbar.indexOf("<OfflineChip"));
-    expect(sidebarCard).not.toContain("<AccountMenu");
+  it("desktop: no top-right chip; the sidebar mounts the one chip full width; no glance card", () => {
+    expect(topbar).not.toContain("<AccountMenu");
+    expect(topbar).not.toContain("import AccountMenu");
+    expect(sidebarCard).toContain('<AccountMenu placement="sidebar" />');
     expect(sidebarCard).not.toContain("<FamilyGlanceCard");
     expect(sidebarCard).not.toContain("elev.growthTruth.agechip.switcher");
   });

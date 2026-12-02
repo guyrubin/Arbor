@@ -83,8 +83,7 @@ describe("the stage layer", () => {
   });
   it("the overlay keeps art below content and gives Studio, retained games and stories the pearl register", () => {
     expect(overlay).toContain('data-kid-staged=""');
-    // H24: the session's hello and goodbye stand without the bar.
-    expect(overlay.indexOf("<KidStage scene={stageScene} />")).toBeLessThan(overlay.indexOf('{view !== "home" && !sessionScreen && ('));
+    expect(overlay.indexOf("<KidStage scene={stageScene} />")).toBeLessThan(overlay.indexOf('{view !== "home" && ('));
     expect(overlay).toContain('const studioSkin = studioOpen || view === "arcade" || view === "journeys";');
     expect(overlay).toContain('const kidCanvas = studioSkin ? "var(--studio-pearl, var(--arbor-paper-elevated))" : "var(--arbor-ink)";');
     expect(overlay).toContain("zIndex: 69, background: kidCanvas");

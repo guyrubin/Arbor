@@ -52,18 +52,7 @@ export function trialDaysLeft(trialEndsAt: string | null | undefined, now: numbe
   return Math.max(0, Math.round((startOfLocalDay(end) - startOfLocalDay(now)) / DAY_MS));
 }
 
-/**
- * H12 (Arbor 2.0, "Fourteen days, one mention"): the Shell strip is retired.
- * The trial is simply the product; the ONE mention is the day-11 Plus moment
- * on Now (plusMoment.ts), then only Settings' days-left line and the calm card
- * when an answer is asked for after the trial. The rule below is kept, whole,
- * behind this switch so the BD-53 reminders can come back with one line if
- * Guy keeps them (H12 gated note); trialNotice.test pins both.
- */
-export const TRIAL_NOTICE_RETIRED = true;
-
-export function trialNotice(e: TrialFields, now: number = Date.now(), opts: { retired?: boolean } = {}): TrialNotice | null {
-  if (opts.retired ?? TRIAL_NOTICE_RETIRED) return null;
+export function trialNotice(e: TrialFields, now: number = Date.now()): TrialNotice | null {
   if (e.source === "client_fallback") return null;
   if (e.isAdmin === true) return null;
   if (e.accessEnded === true) return { kind: "ended" };

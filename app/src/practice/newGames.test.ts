@@ -88,31 +88,3 @@ describe("expanded deterministic game banks", () => {
     }
   });
 });
-
-import { POSE_STORIES, poseStoryCards, selectPoseStory } from "./newGames";
-import { ownBeatPlayback, OWN_BEAT_MAX_MS } from "./beatOwnCopy";
-
-describe("H23 · pose stories and the child's own beat", () => {
-  it("every pose story is four of the twelve poses, titled and ended in EN and HE", () => {
-    expect(POSE_STORIES.length).toBeGreaterThanOrEqual(4);
-    for (const story of POSE_STORIES) {
-      expect(story.steps).toHaveLength(4);
-      expect(poseStoryCards(story)).toHaveLength(4);
-      for (const field of [story.title, story.end, ...story.steps.map((s) => s.line)]) {
-        expect(field.en.trim()).not.toBe("");
-        expect(field.he).toMatch(/[֐-׿]/);
-        expect(field.he).not.toMatch(/[A-Za-z]|\//);
-      }
-    }
-  });
-  it("a sitting's story is stable for the seed and Play again opens the next", () => {
-    expect(selectPoseStory("2026-12-02:Aster").id).toBe(selectPoseStory("2026-12-02:Aster").id);
-    expect(selectPoseStory("2026-12-02:Aster", 1).id).not.toBe(selectPoseStory("2026-12-02:Aster", 0).id);
-  });
-  it("Sprout copies the child's beat at its own spacing, never longer than the cap", () => {
-    const plan = ownBeatPlayback([{ pad: 0, at: 1000 }, { pad: 2, at: 1300 }, { pad: 1, at: 9000 }]);
-    expect(plan.map((p) => p.pad)).toEqual([0, 2, 1]);
-    expect(plan[2].delay - plan[0].delay).toBeLessThanOrEqual(OWN_BEAT_MAX_MS);
-    expect(ownBeatPlayback([])).toEqual([]);
-  });
-});

@@ -4,6 +4,4 @@
     <string name="title_activity_main">Arbor</string>
     <string name="package_name">com.arborparenting.app</string>
     <string name="custom_url_scheme">com.arborparenting.app</string>
-    <!-- H26: the share sheet's name for Arbor. -->
-    <string name="keep_to_arbor">Keep to Arbor</string>
 </resources>

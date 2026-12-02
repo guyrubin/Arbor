@@ -170,7 +170,7 @@ describe("B-INF-16 · the per-IP limit does not break a normal page visit", () =
   });
 
   it("invites and exports are strict; the page's reads are not", () => {
-    for (const route of ["/shares", "/co-parent/invitations", "/digest/email-send", "/waitlist", "/push/test-send"]) expect(strictRouteGroup("POST", route), route).toBe("invite");
+    for (const route of ["/shares", "/co-parent/invitations", "/digest/email-send", "/waitlist"]) expect(strictRouteGroup("POST", route), route).toBe("invite");
     for (const route of ["/privacy/export/kid1", "/children/kid1/book-assets/export-manifest"]) expect(strictRouteGroup("GET", route), route).toBe("export");
     // Negative controls: the Sharing, Care team and Now reads, the TTS capability probe, a revoke.
     for (const [method, route] of [["GET", "/shares"], ["GET", "/shared-with-me"], ["GET", "/entitlement"], ["GET", "/tts"], ["GET", "/plans/visibility"],

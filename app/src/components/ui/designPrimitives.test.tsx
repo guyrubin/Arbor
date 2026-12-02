@@ -62,7 +62,7 @@ describe("ShelfGlyph — 44 px duotone, the tint names the shelf", () => {
     expect(decode(renderToStaticMarkup(<ShelfGlyph shelf="words" size={36} />))).toContain("width:36px;height:36px");
   });
 
-  it("every tint maps to declared tokens only (each area's own board colour, polish 2 Dec)", () => {
+  it("every tint maps to declared tokens only (wash per jewel; hands = the paper well)", () => {
     const css = readFileSync(path.join(here, "..", "..", "index.css"), "utf8");
     for (const tone of Object.values(SHELF_TONE)) {
       for (const v of Object.values(tone)) {
@@ -71,10 +71,8 @@ describe("ShelfGlyph — 44 px duotone, the tint names the shelf", () => {
         expect(css).toMatch(new RegExp(`${name}\\s*:`));
       }
     }
-    // polish 2 Dec (palette): the board tints, one per area; Playing is teal, not pink.
-    expect(shelfTone("hands").wash).toBe("var(--arbor-domain-hands-soft)");
-    expect(shelfTone("play").wash).toBe("var(--arbor-domain-playing-soft)");
-    expect(shelfTone("play").jewel).toBe("var(--arbor-domain-playing)");
+    expect(shelfTone("hands").wash).toBe("var(--arbor-yellow-wash)");
+    expect(shelfTone("play").wash).toBe("var(--arbor-pink-wash)");
   });
 
   it("carries no count, answer or state input (same chip whatever the record holds) and no raw hex", () => {

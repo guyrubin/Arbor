@@ -60,8 +60,7 @@ describe("B-DESIGN-03 · the header: H1 + ONE warm accent + ONE muted line", () 
     // one-line route title so the first answer stays above the Ask bar (the fold law).
     expect(MS).toContain('title={desk ? bandTitle : t("ms.title")} titleId="ms-list-title"');
     expect(MS).not.toContain('title={t("ms.title")} titleId="ms-list-title"');
-    // H15 (Arbor 2.0): the list is #/milestones?view=list; its switch marks List.
-    expect(MS).toContain('current="list"');
+    expect(MS).toContain('current="milestones"');
     const line = between('<p data-testid="ms-latest"', "</p>");
     expect(line).not.toMatch(/green-soft|green-ink|rounded-full|font-editorial/);
     expect(line).toContain('<time data-testid="ms-latest-date"');

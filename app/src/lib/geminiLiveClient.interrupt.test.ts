@@ -592,8 +592,6 @@ function productionCoachHarness() {
     setConversationProposals: (update: (current: unknown[]) => unknown[]) => { proposals = update(proposals); },
     EscalationRequiredError: class extends Error {},
     clearLiveRefs, setVoiceInterim, appendVoiceUserTurn, appendVoiceAiDelta, finalizeVoiceAiTurn,
-    // H03 · B-ASKJB-49: the crisis stop also raises the helplines on the Arbor Line.
-    raiseLineCrisis: vi.fn(),
     setVoiceNotice: vi.fn(), microphoneRecovery: () => "connection closed", uiLang: "en",
     voiceOnRef: { current: true }, speak,
     setVoicePhase: (phase: string) => phases.push({

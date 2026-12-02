@@ -7,25 +7,18 @@
  * screen): how many, how many have an adult, how many nobody has yet. An asked
  * date with no answer counts as nobody yet: "No answer is not covered".
  *
- * Reminders show in the app (H29 sends the same moments to the phone, through
- * lib/phoneAlerts and the server job): one per open date,
+ * Reminders are in the app only (v1 sends no phone alert): one per open date,
  * the evening before at 19:00, for the adult who has it (or for the family
  * when nobody does). They are derived from the date as it stands, so applying
  * a change re-derives the reminder for the new time and the old one stops
  * (the change also writes a "reminder stopped" history line).
  */
-import { ICS_DEFAULT_DURATION_MS } from "../careTrack";
-import { addDays, bySoonest, dayKey, isCovered, parseDay, startMs, stateOf, type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanPrep, type FamilyPlanState } from "./model";
+import { addDays, bySoonest, dayKey, parseDay, startMs, stateOf, type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanState } from "./model";
 
 export const RIBBON_BEFORE = 2;
 export const RIBBON_AFTER = 4;
 export const PLAN_AHEAD_DAYS = 14;
 export const REMINDER_HOUR = 19;
-/** H06: an unanswered ask tells the asker once, at 18:00 the day before the date. */
-export const ASK_REMINDER_HOUR = 18;
-/** H06: two timed dates for the same adult clash when they start within the
- *  calendar file's one-hour default (the plan stores no end time). */
-export const CLASH_WINDOW_MS = ICS_DEFAULT_DURATION_MS;
 
 export interface PlanWindow {
   today: string;
@@ -50,144 +43,11 @@ export interface PlanCounts {
   dates: number;
   withAdult: number;
   nobodyYet: number;
-  /** H06: open dates that clash with another date of the same adult. */
-  clash: number;
 }
 
 export function planCounts(items: readonly FamilyPlanDate[]): PlanCounts {
   const withAdult = items.filter((d) => stateOf(d) === "has").length;
-  return { dates: items.length, withAdult, nobodyYet: items.length - withAdult, clash: clashes(items).size };
-}
-
-/* ── H06 · clashes, the fortnight, get ready, what Arbor caught ──────────── */
-
-/** Whose the date is for a clash: the adult who has it, else the adult asked (an ask is a claim on their time). */
-export function responsibleUid(item: FamilyPlanDate): string | null {
-  if (item.holder) return item.holder.uid;
-  if (item.request?.status === "asked") return item.request.toUid;
-  return null;
-}
-
-export interface PlanClash {
-  /** The other date it clashes with. */
-  otherId: string;
-  /** The adult both dates are on. */
-  uid: string;
-}
-
-/**
- * Open, timed dates on the same day for the same adult whose starts fall
- * within one hour of each other. Both dates are marked, each naming the
- * other. Untimed dates never clash, and Arbor reads no one's calendar: a
- * clash is only ever between two dates already in this plan.
- */
-export function clashes(items: readonly FamilyPlanDate[]): Map<string, PlanClash> {
-  const out = new Map<string, PlanClash>();
-  const timed = items.filter((d) => d.status === "open" && !!d.time && responsibleUid(d)).sort(bySoonest);
-  for (let i = 0; i < timed.length; i += 1) {
-    for (let j = i + 1; j < timed.length; j += 1) {
-      const a = timed[i];
-      const b = timed[j];
-      if (a.date !== b.date) continue;
-      const uid = responsibleUid(a);
-      if (!uid || uid !== responsibleUid(b)) continue;
-      if (Math.abs(startMs(a) - startMs(b)) >= CLASH_WINDOW_MS) continue;
-      if (!out.has(a.id)) out.set(a.id, { otherId: b.id, uid });
-      if (!out.has(b.id)) out.set(b.id, { otherId: a.id, uid });
-    }
-  }
-  return out;
-}
-
-/** A date's state in the fortnight: drawn by shape and word, never a verdict colour. */
-export type FortnightState = "none" | "asked" | "clash" | "covered" | "done";
-
-export interface FortnightRow {
-  item: FamilyPlanDate;
-  state: FortnightState;
-  clash?: PlanClash;
-}
-
-export interface Fortnight {
-  /** The fourteen days from today, in order. */
-  days: string[];
-  /** Needs someone (nobody yet, asked with no answer, or a clash), soonest first. */
-  needs: FortnightRow[];
-  /** Covered (an adult has it) or done, soonest first. */
-  covered: FortnightRow[];
-}
-
-export function fortnightState(item: FamilyPlanDate, clash: PlanClash | undefined): FortnightState {
-  if (item.status === "done") return "done";
-  if (clash) return "clash";
-  if (isCovered(item)) return "covered";
-  if (item.request?.status === "asked") return "asked";
-  return "none";
-}
-
-/** The fourteen days from today: what needs someone first, then what is covered. Cancelled dates are left out. */
-export function fortnight(items: readonly FamilyPlanDate[], today: string): Fortnight {
-  const days = Array.from({ length: PLAN_AHEAD_DAYS }, (_, i) => addDays(today, i));
-  const last = days[days.length - 1];
-  const inside = items.filter((d) => d.status !== "cancelled" && d.date >= today && d.date <= last).sort(bySoonest);
-  const cl = clashes(inside);
-  const rows = inside.map((item): FortnightRow => {
-    const clash = cl.get(item.id);
-    return { item, state: fortnightState(item, clash), ...(clash ? { clash } : {}) };
-  });
-  return {
-    days,
-    needs: rows.filter((r) => r.state === "none" || r.state === "asked" || r.state === "clash"),
-    covered: rows.filter((r) => r.state === "covered" || r.state === "done"),
-  };
-}
-
-export interface PrepDay {
-  /** The day to get it ready: the day before the date (today when that has passed). */
-  day: string;
-  lines: { item: FamilyPlanDate; prep: FamilyPlanPrep }[];
-}
-
-/** "Get ready, by day": each open date's prep, due the day before the date, soonest first. */
-export function prepByDay(items: readonly FamilyPlanDate[], today: string): PrepDay[] {
-  const byDay = new Map<string, PrepDay["lines"]>();
-  for (const item of [...items].filter((d) => d.status === "open" && d.date >= today).sort(bySoonest)) {
-    const before = addDays(item.date, -1);
-    const day = before < today ? today : before;
-    for (const prep of item.prep ?? []) byDay.set(day, [...(byDay.get(day) ?? []), { item, prep }]);
-  }
-  return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, lines]) => ({ day, lines }));
-}
-
-export interface CaughtCounts {
-  /** Dates kept from a message in the period. */
-  datesKept: number;
-  /** Times a date moved (a change applied) in the period. */
-  timesChanged: number;
-  /** Things to bring on the dates kept in the period. */
-  toBring: number;
-}
-
-/**
- * "Arbor caught this week": counts of what the plan handled since `sinceMs`.
- * Only what the rows store: a duplicate the review skipped is not stored, so
- * it is not counted here.
- */
-export function caughtCounts(items: readonly FamilyPlanDate[], sinceMs: number): CaughtCounts {
-  const since = (iso: string | undefined) => !!iso && Date.parse(iso) >= sinceMs;
-  const kept = items.filter((d) => d.origin === "message" && d.status !== "cancelled" && since(d.createdAt));
-  return {
-    datesKept: kept.length,
-    timesChanged: items.reduce((n, d) => n + d.history.filter((h) => h.kind === "changed" && since(h.at)).length, 0),
-    toBring: kept.reduce((n, d) => n + (d.prep ?? []).length, 0),
-  };
-}
-
-/** "Who's carrying the fortnight": how many open, covered dates each adult has. A count, not a score. */
-export function adultCounts(items: readonly FamilyPlanDate[], adults: readonly FamilyPlanAdult[]): { adult: FamilyPlanAdult; dates: number }[] {
-  const n = new Map<string, number>();
-  for (const d of items) if (isCovered(d)) n.set(d.holder!.uid, (n.get(d.holder!.uid) ?? 0) + 1);
-  return adults.map((adult) => ({ adult, dates: n.get(adult.uid) ?? 0 }));
+  return { dates: items.length, withAdult, nobodyYet: items.length - withAdult };
 }
 
 export interface Lane {
@@ -231,8 +91,6 @@ export function lanes(items: readonly FamilyPlanDate[], adults: readonly FamilyP
 
 export interface PlanReminder {
   id: string;
-  /** evening = the evening-before reminder · ask_unanswered = H06: an ask with no answer, once, to the asker. */
-  kind: "evening" | "ask_unanswered";
   dateId: string;
   /** When the reminder shows in the app (local ms). */
   atMs: number;
@@ -253,41 +111,17 @@ export function reminderAt(item: Pick<FamilyPlanDate, "date" | "time">, now: Dat
   return morning.getTime();
 }
 
-/**
- * H06 — "No answer by 18:00 the day before, and Arbor tells you once": one
- * in-app reminder per unanswered request, to the adult who asked, for the
- * version asked. None when the ask came after that moment (it would only
- * nag), and none once the date has started. Never repeated: the id is the
- * request's, so a list keyed by id shows it once.
- */
-export function askReminderAt(item: Pick<FamilyPlanDate, "date">): number {
-  const eve = parseDay(addDays(item.date, -1));
-  eve.setHours(ASK_REMINDER_HOUR, 0, 0, 0);
-  return eve.getTime();
-}
-
-export function unansweredAskReminders(items: readonly FamilyPlanDate[], now: Date): PlanReminder[] {
-  const nowMs = now.getTime();
-  return items
-    .filter((d) => d.status === "open" && d.request?.status === "asked" && startMs(d) > nowMs)
-    .flatMap((item) => {
-      const atMs = askReminderAt(item);
-      if (Date.parse(item.request!.askedAt) >= atMs) return [];
-      return [{ id: `${item.id}@ask@v${item.request!.forVersion}`, kind: "ask_unanswered" as const, dateId: item.id, atMs, status: atMs > nowMs ? ("queued" as const) : ("due" as const), forUid: item.request!.fromUid, item }];
-    });
-}
-
-/** In-app reminders for the open dates that have not happened yet (and any unanswered ask), soonest first. */
+/** In-app reminders for the open dates that have not happened yet, soonest first. */
 export function reminders(items: readonly FamilyPlanDate[], now: Date): PlanReminder[] {
   const nowMs = now.getTime();
   const today = dayKey(now);
-  const evening = items
+  return items
     .filter((d) => d.status === "open" && d.date >= today && (d.date > today || !d.time || startMs(d) > nowMs))
     .map((item) => {
       const atMs = reminderAt(item, now);
-      return { id: `${item.id}@v${item.version}`, kind: "evening" as const, dateId: item.id, atMs, status: atMs > nowMs ? ("queued" as const) : ("due" as const), forUid: item.holder?.uid ?? null, item };
-    });
-  return [...evening, ...unansweredAskReminders(items, now)].sort((a, b) => a.atMs - b.atMs);
+      return { id: `${item.id}@v${item.version}`, dateId: item.id, atMs, status: atMs > nowMs ? ("queued" as const) : ("due" as const), forUid: item.holder?.uid ?? null, item };
+    })
+    .sort((a, b) => a.atMs - b.atMs);
 }
 
 /** Open requests (sent, no answer yet), oldest first. */

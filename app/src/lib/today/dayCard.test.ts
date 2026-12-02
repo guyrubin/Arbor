@@ -29,16 +29,6 @@ describe("Now's one-lead priority (B-TODAY-28/34)", () => {
     expect(selectNowLead({ ...loaded, urgent: false })).toBe("step");
     expect(selectNowLead(base)).toBe("practice");
   });
-  it("H04: without an hour the table above is exact; with one, the hour's order runs after the same precedence", () => {
-    // Absent hour (the flag-off Now): unchanged, whatever hour inputs are passed.
-    expect(selectNowLead({ ...base, routine: true, planNight: true, practice: true })).toBe("practice");
-    expect(selectNowLead({ ...base, tonight: true, record: true, planNight: true })).toBe("tonight");
-    // With an hour: morning's routine, evening's plan book; a chosen step and the urgent day still outrank them.
-    expect(selectNowLead({ ...base, hour: "morning", routine: true, practice: true })).toBe("routine");
-    expect(selectNowLead({ ...base, hour: "evening", planNight: true, tonight: true })).toBe("planNight");
-    expect(selectNowLead({ ...base, hour: "evening", planNight: true, chosen: true })).toBe("step");
-    expect(selectNowLead({ ...base, hour: "morning", routine: true, urgent: true })).toBe("urgent");
-  });
   it("has no Monday recap and leaves an empty child's existing fallback intact", () => {
     for (const fallback of ["practice", "notice", "program", "recommendation"] as const) expect(selectNowLead({ ...base, fallback })).toBe(fallback);
   });

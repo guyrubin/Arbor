@@ -3,13 +3,11 @@ import { api, ApiError, EscalationRequiredError, PaywallError } from "../../lib/
 import { track } from "../../lib/analytics";
 import { dayKey, isDay, isTime, type FamilyPlanKind, FAMILY_PLAN_KINDS } from "../../lib/familyPlan/model";
 import { matchDraft } from "../../lib/familyPlan/match";
-import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
 import type { FamilyPlanExtractItem, ReviewRow } from "../../lib/familyPlan/draft";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { Fig, Token, PencilChip } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
 import { UrgentSupport } from "../safety/UrgentSupport";
-import AiDisclosureLine from "../companion/AiDisclosureLine";
 import { FpDialog } from "./FpDialog";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, whenLabel, type Lang } from "./format";
@@ -63,39 +61,24 @@ function DateFields({ row, onChange, c, withKind = true }: { row: { title: strin
 const keepable = (r: ReviewRow) => r.kind !== "note" && isDay(r.date) && (!r.time || isTime(r.time)) && r.title.trim().length > 0;
 
 /** "Add a school message": paste → Arbor's draft → the parent keeps, edits or drops each item. */
-export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety, inbound = null }: {
-  open: boolean; onClose: () => void; plan: FamilyPlanApi; childName?: string; lang: Lang; c: FamilyPlanCopy; onSafety: () => void;
-  /** H26 / H30: words shared from a chat app or heard by the voice assistant. The sheet opens with
-   *  them as they came in and Arbor reads them at once; nothing joins the plan until "Keep". */
-  inbound?: { text: string; via: "share" | "voice"; at: number } | null;
-}) {
+export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety }: { open: boolean; onClose: () => void; plan: FamilyPlanApi; childName?: string; lang: Lang; c: FamilyPlanCopy; onSafety: () => void }) {
   const [text, setText] = useState("");
   const [phase, setPhase] = useState<Phase>({ at: "paste" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
-  // H05 "Edit first": every kept row opens its fields at once.
-  const [editAll, setEditAll] = useState(false);
   const [prepFor, setPrepFor] = useState<Record<string, string>>({});
   const [resolved, setResolved] = useState<Record<string, "applied" | "both" | "held">>({});
 
   useEffect(() => {
-    if (!open) { setText(""); setPhase({ at: "paste" }); setRows([]); setEditing(null); setEditAll(false); setPrepFor({}); setResolved({}); }
+    if (!open) { setText(""); setPhase({ at: "paste" }); setRows([]); setEditing(null); setPrepFor({}); setResolved({}); }
   }, [open]);
-  // H26: a shared message is read as it arrives (the share is the parent's ask); the words stay visible above.
-  const inboundAt = open && inbound ? inbound.at : null;
-  useEffect(() => {
-    if (inboundAt == null || !inbound) return;
-    setText(inbound.text);
-    void read(inbound.text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inboundAt]);
 
-  const read = async (words: string = text) => {
-    if (!words.trim()) return;
+  const read = async () => {
+    if (!text.trim()) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setPhase({ at: "error", message: c.reviewOffline }); return; }
     setPhase({ at: "reading" });
     try {
-      const result = await api.extractFamilyPlan({ text: words, language: lang, today: dayKey(new Date()), ...(childName ? { childName } : {}) });
+      const result = await api.extractFamilyPlan({ text, language: lang, today: dayKey(new Date()), ...(childName ? { childName } : {}) });
       const next = result.items.map((it: FamilyPlanExtractItem): ReviewRow => {
         const match = it.kind === "note" || !isDay(it.date) ? ({ kind: "new" } as const) : matchDraft({ title: it.title, date: it.date, time: it.time || undefined }, plan.all);
         return { ...it, match, keep: it.kind !== "note" && isDay(it.date) && match.kind === "new" };
@@ -142,7 +125,7 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
     }));
     // A change the parent did not decide here is held on its date ("One change to review").
     for (const r of rows) if (r.match.kind === "change" && !resolved[r.id] && keepable(r)) await plan.hold(r.match.existing.id, { date: r.date, time: r.time || undefined, sourceLine: r.sourceLine });
-    const res = keep.length ? await plan.addDates(keep, "message", inbound?.via === "share" ? "share" : undefined) : { added: 0 };
+    const res = keep.length ? await plan.addDates(keep, "message") : { added: 0 };
     if (res.added || !keep.length) onClose();
   };
 
@@ -160,12 +143,10 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
       {(phase.at === "paste" || phase.at === "reading" || phase.at === "error") && (
         <>
           <label className="fp-field" htmlFor="fp-message">
-            {inbound ? c.inboundLabel[inbound.via] : c.reviewPaste}
+            {c.reviewPaste}
             <textarea id="fp-message" dir="auto" rows={8} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={phase.at === "reading"} aria-describedby="fp-message-hint" />
           </label>
           <span id="fp-message-hint" className="small">{c.reviewPasteHint}</span>
-          {/* H09 / B-GA-11: the pasted message goes to Arbor's AI (family-plan extract). */}
-          <AiDisclosureLine language={lang} />
           {phase.at === "error" && phase.crisis && <UrgentSupport testId="family-plan-urgent-support" className="fp-col" requestLang={lang} lead={c.reviewCrisis} onSafety={() => { onClose(); onSafety(); }} />}
           {phase.at === "error" && !phase.crisis && <p role="alert" className="fp-err">{phase.message}</p>}
           <div className="fp-actions">
@@ -189,8 +170,6 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
                 {dated.length > 0 && <Fig size="md" n={dated.length} unit={c.figFound(dated.length)} />}
                 {notes.length > 0 && <Fig size="md" n={notes.length} unit={c.figNoDate(notes.length)} />}
               </div>
-              {/* H05: how many are new and how many are already planned (merged, not added twice). */}
-              {dupCount > 0 && <span className="small" style={{ fontWeight: 600, color: "var(--ink)" }}>{c.reviewSummary(rows.length - dupCount, dupCount)}</span>}
               <span className="small">{c.reviewTickHint}</span>
             </div>
           ) : <p className="h3" role="status">{c.reviewNothing}</p>}
@@ -202,8 +181,7 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
               <article key={r.id} className={`fp-row ${r.kind === "note" ? "nx-found nod" : "draft"}${isDup ? " dup" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14 }} aria-label={r.title}>
                 <div className="line between" style={{ gap: 8, flexWrap: "wrap" }}>
                   <PencilChip>{isChange ? c.reviewChange : c.reviewDraft}</PencilChip>
-                  {/* H05: the display label (Date / Bring / Pay / Form / Due), derived on the device, never stored. */}
-                  <span className="nx-tag" data-kind={itemKindLabel(r)}>{c.kindLabel[itemKindLabel(r)]}</span>
+                  <span className="nx-tag">{c.kindTags[r.kind]}</span>
                 </div>
                 <div className="line" style={{ gap: 12, alignItems: "center" }}>
                   {isDay(r.date)
@@ -231,11 +209,10 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
                   </div>
                 )}
                 <ThreadLine n={r.line} line={r.sourceLine} quote={r.quote} />
-                {isDup && <p className="small" role="note">{c.reviewMerged}</p>}
-                {itemKindLabel(r) === "pay" && !isDup && <p className="small">{c.payNote}</p>}
+                {isDup && <p className="small" role="note">{c.reviewDuplicate}</p>}
                 {applied && <p className="small" role="status">{c.receipt.changed(1)}</p>}
                 {resolved[r.id] === "held" && <p className="small" role="status">{c.receipt.held(1)}</p>}
-                {(editing === r.id || (editAll && r.kind !== "note" && !isDup)) && (
+                {editing === r.id && (
                   <DateFields row={r} c={c} onChange={(p) => patch(r.id, p)} />
                 )}
                 {isChange && r.match.kind === "change" && (
@@ -292,8 +269,7 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
           )}
           {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
           <div className="fp-actions">
-            <button type="button" className="btn primary grow" disabled={(!toAdd.length && !rows.some((r) => r.match.kind === "change" && !resolved[r.id])) || plan.busy} onClick={() => void add()}>{toAdd.length ? c.reviewKeepN(toAdd.length) : c.reviewLater}</button>
-            {dated.length > 0 && <button type="button" className="btn ghost" aria-pressed={editAll} onClick={() => setEditAll((v) => !v)}>{editAll ? c.reviewDone : c.reviewEditFirst}</button>}
+            <button type="button" className="btn primary grow" disabled={(!toAdd.length && !rows.some((r) => r.match.kind === "change" && !resolved[r.id])) || plan.busy} onClick={() => void add()}>{toAdd.length ? c.reviewAddN(toAdd.length) : c.reviewLater}</button>
             <button type="button" className="btn ghost" onClick={onClose}>{c.reviewNotNow}</button>
           </div>
         </>

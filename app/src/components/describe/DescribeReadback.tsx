@@ -34,16 +34,13 @@ const GROUP_KEY: Record<ReadbackGroup, string> = {
   milestones: "elev.describe.group.milestones",
 };
 
-function ItemRow({ item, session, kept, milestoneTitle, disabled, fixNonce = 0 }: {
+function ItemRow({ item, session, kept, milestoneTitle, disabled }: {
   item: ReadbackItem; session: DescribeSession; kept: ReturnType<typeof keptItemsFromProfile>;
   milestoneTitle?: (id: string) => string | undefined; disabled: boolean;
-  /** H10 "Fix something": each bump opens this row's own Edit (no model turn). */
-  fixNonce?: number;
 }) {
   const { t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(readbackWords(item));
-  useEffect(() => { if (fixNonce > 0) { setDraft(readbackWords(item)); setEditing(true); } }, [fixNonce]);
   const words = readbackWords(item);
   const target = item.itemId ? kept.find((k) => k.id === item.itemId) : undefined;
   const label = item.op === "replace" && target ? t("elev.describe.replace", { old: target.words, new: words })
@@ -86,15 +83,10 @@ export interface DescribeReadbackProps {
   milestoneTitle?: (id: string) => string | undefined;
   /** Onboarding: "Not now — keep nothing" closes the readback with no write. */
   onDiscard?: () => void;
-  /** H10 (Arbor 2.0) sign-up: "Here's what I heard", "That's right, keep it"
-   *  (the same keep and Undo) and "Fix something" (opens the first row's own
-   *  Edit; a spoken correction is gated on a new eval, so no model turn). */
-  heard?: boolean;
 }
 
-export default function DescribeReadback({ name, session, profile, milestoneTitle, onDiscard, heard = false }: DescribeReadbackProps) {
+export default function DescribeReadback({ name, session, profile, milestoneTitle, onDiscard }: DescribeReadbackProps) {
   const { t } = useLanguage();
-  const [fixNonce, setFixNonce] = useState(0);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -111,8 +103,6 @@ export default function DescribeReadback({ name, session, profile, milestoneTitl
   const wishesKept = kept.filter((k) => k.kind === "preference").length;
   const keptFocus = state.items.filter((i) => i.keep && i.kind === "focus" && i.op !== "remove").length;
   const keptWishes = state.items.filter((i) => i.keep && i.kind === "preference" && i.op !== "remove").length;
-  // The first row in reading order (groups in READBACK_GROUPS order).
-  const firstId = READBACK_GROUPS.flatMap((group) => state.items.filter((item) => groupOf(item.kind) === group))[0]?.id;
   if (done) {
     const canUndo = now < state.undoUntil;
     return <section className="describe-readback" data-testid="describe-kept" aria-live="polite">
@@ -122,15 +112,14 @@ export default function DescribeReadback({ name, session, profile, milestoneTitl
     </section>;
   }
   return <section className="describe-readback" data-testid="describe-readback" aria-labelledby="describe-readback-title">
-    <h2 id="describe-readback-title" className="describe-title">{heard ? t("elev.describe.readback.heard") : t("elev.describe.readback.title", { name })}</h2>
+    <h2 id="describe-readback-title" className="describe-title">{t("elev.describe.readback.title", { name })}</h2>
     <p className="describe-sub">{t("elev.describe.readback.sub")}</p>
     {READBACK_GROUPS.map((group) => {
       const items = state.items.filter((item) => groupOf(item.kind) === group);
       if (!items.length) return null;
       return <div className="describe-group" key={group} data-group={group}>
         <h3>{t(GROUP_KEY[group], { name })}</h3>
-        <ul>{items.map((item) => <ItemRow key={item.id} item={item} session={session} kept={kept} milestoneTitle={milestoneTitle} disabled={busy}
-          fixNonce={heard && item.id === firstId ? fixNonce : 0} />)}</ul>
+        <ul>{items.map((item) => <ItemRow key={item.id} item={item} session={session} kept={kept} milestoneTitle={milestoneTitle} disabled={busy} />)}</ul>
         {group === "focus" && focusKept + keptFocus > MAX_FOCUS_AREAS && <p className="describe-note">{t("elev.describe.focusFull")}</p>}
         {group === "help" && wishesKept + keptWishes > MAX_PARENT_PREFERENCES && <p className="describe-note">{t("elev.describe.wishesFull")}</p>}
       </div>;
@@ -139,9 +128,8 @@ export default function DescribeReadback({ name, session, profile, milestoneTitl
     {state.error === "keepFailed" && <p className="describe-note" role="alert">{t("elev.describe.commitFailed")}</p>}
     <p className="describe-ai-line" data-testid="describe-ai-line"><Icon name="info" size={16} /><span>{t("elev.describe.aiLine")}</span></p>
     <button type="button" className="describe-keep-these" disabled={busy || keepCount === 0} onClick={() => void session.keep()} data-testid="describe-keep-these">
-      {busy ? t("elev.describe.saving") : heard && keepCount ? t("elev.describe.keepRight") : keepCount ? t("elev.describe.keepCount", { n: keepCount }) : t("elev.describe.keepThese")}
+      {busy ? t("elev.describe.saving") : keepCount ? t("elev.describe.keepCount", { n: keepCount }) : t("elev.describe.keepThese")}
     </button>
-    {heard && !!firstId && <button type="button" className="describe-link" disabled={busy} onClick={() => setFixNonce((n) => n + 1)} data-testid="describe-fix">{t("elev.describe.fix")}</button>}
     {onDiscard && <button type="button" className="describe-link" disabled={busy} onClick={onDiscard} data-testid="describe-not-now">{t("elev.describe.notNow")}</button>}
   </section>;
 }

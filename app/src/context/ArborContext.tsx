@@ -32,7 +32,6 @@ import { useProfile } from "./ProfileContext";
 import { useFamilyWaySync } from "../hooks/useFamilyWaySync";
 import { chooseFamilyLens } from "../lib/familyWay";
 import { api, ApiError, authHeaders, EscalationRequiredError, getAiLanguage, PaywallError, streamCouncil } from "../lib/api";
-import { raiseLineCrisis, raiseLineCrisisForPayload } from "../lib/lineCrisis";
 import { isArborPaused } from "../lib/pauseArbor";
 import { useLearnReads } from "../learn/useLearnReads";
 import { useChildCollection, type ChildWriteOptions } from "../hooks/useChildCollection";
@@ -44,7 +43,7 @@ import { runInstrumented } from "../hooks/useAsyncAction";
 import { trackFirstPlan, trackPlayCompleted } from "../lib/loopEvents";
 import { trackCaptureStarted, trackCaptureSaved, trackPlanGenerated } from "../lib/kpiEvents";
 import { todayOutcomeProps, type TodayOutcomeVia } from "../lib/loopEvents";
-import { KEEPABLE_CONTRACT_FIELDS, notePlanCreatedFromAnswer } from "../lib/captureProposals";
+import { notePlanCreatedFromAnswer } from "../lib/captureProposals";
 import { activateCapturedReferral } from "../lib/referralActivation";
 import { refreshEntitlement } from "../hooks/useEntitlement";
 import { takeCoachSeed } from "../lib/onboardingJourney";
@@ -67,7 +66,6 @@ import { appendVoiceUser, applyVoiceDelta, settleVoiceTurn } from "../lib/voiceT
 import type { ConversationChangeRecord, ConversationProposal } from "../lib/conversationProposals";
 import { restorableMilestone } from "../lib/conversationProposals";
 import { appendChatUser, appendChatAck, applyChatDelta, settleChatTurn, abortChatStream, hasUserTurn } from "../lib/chatStream";
-import { appendTrialEndedAsk, markLastAnswerRightNow, removeTrialEndedAsk } from "../lib/trialEndedAsk";
 import { buildChatContext, readWeeklyContextConsent } from "../ai/chatContext";
 import { buildJournalRequest } from "../ai/journalContext";
 import { readTodayPin } from "../lib/practice/todayPin";
@@ -218,13 +216,6 @@ export type ChatMessage = {
   /** F-TALK-2: on a USER turn, when the parent spoke (ISO). The thread draws
    *  one date line per day from it; turns saved before it existed carry none. */
   at?: string;
-  /** H12: an AI-side card, not an answer. "trialEndedAsk" is the calm card
-   *  that answers an everyday question after the trial (never persisted). */
-  kind?: "trialEndedAsk";
-  /** H12: on a trialEndedAsk card, the parent's question (for "Keep as a moment"). */
-  question?: string;
-  /** H12 · D3: the server marked this answer a governed Right-now answer (X-Arbor-Answer-Kind). */
-  answerKind?: "right_now";
 };
 export type ChatResponsePayload = { attachmentContext?: AttachmentContext; text: string; memoryReviewItems?: MemoryReviewItem[]; contract?: CoachContract; council?: CouncilTake[] };
 export type Conversation = { topicId?: string; id: string; title: string; messages: ChatMessage[]; updatedAt: string };
@@ -240,9 +231,6 @@ export type Conversation = { topicId?: string; id: string; title: string; messag
  * previously inlined in App.tsx. Exposed via ArborProvider / useArbor so the
  * decomposed tab + layout components can consume state without prop drilling.
  */
-/** H02: the `insights` read window (analyses, kept lines and saved answers). */
-const INSIGHTS_READ_WINDOW = 300;
-
 function useArborState() {
   const showSandboxBanner = import.meta.env.VITE_HAS_GEMINI_API !== "true";
   // ASK-1: honest streaming statuses + the acknowledgment bubble are localized
@@ -438,15 +426,10 @@ function useArborState() {
   // so GDPR export/erasure already cover it). Ordered by createdAt, which the
   // useTodaysFocus `todaysFocus` doc in the same collection does not carry —
   // that doc therefore never enters this list.
-  // H02 (critic r1): saved answers (kind "saved-answer", For you › Your
-  // playbook) share this read window with the analyses and kept lines, so the
-  // window is the hook's own 300 (was 60) — a heavy saver's older playbook
-  // rows must not silently drop out. One reader only: a second hook on the
-  // same collection would race this one's sandbox localStorage mirror.
   const insightsCol = useChildCollection<InsightRecord>(childProfile.id, "insights", {
     orderByField: "createdAt",
     orderDir: "desc",
-    max: INSIGHTS_READ_WINDOW,
+    max: 60,
   });
 
   // B-PLAY-20: what the parent opened in Learn — the registered `learnReads`
@@ -582,8 +565,6 @@ function useArborState() {
   const recordPracticeDose = (entry: ActionLoopEntry) => {
     if (entry.source !== "practice") return;
     void actionLoopCol.upsert({ ...entry, ...(activeFamilyTopic ? { topicId: activeFamilyTopic.id } : {}) });
-    // H37: an area's "How did it go?" row (areaTry.*) is not the daily dose; it emits no practice_dose event.
-    if (entry.id.startsWith("areaTry.")) return;
     try { track("practice_dose", { answer: entry.outcome === "not_today" ? "not_today" : "did" }); } catch { /* noop */ }
   };
   // B-ASKJB-33 — the second tap ("And {name}? Calmer · Same · Harder"):
@@ -748,11 +729,7 @@ function useArborState() {
   // Held per child: another child's card never shows on this child's screen.
   const [escalation, setEscalation] = useState<{ childId: string; surface: "behaviors" | "plans" } | null>(null);
   const escalatedSurface = escalation?.childId === childProfile.id ? escalation.surface : null;
-  const setEscalatedSurface = (surface: "behaviors" | "plans" | null) => {
-    // H03 · B-ASKJB-49: a behaviors or plans crisis stop also waits on the Arbor Line.
-    if (surface) raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
-    setEscalation(surface ? { childId: childProfile.id, surface } : null);
-  };
+  const setEscalatedSurface = (surface: "behaviors" | "plans" | null) => setEscalation(surface ? { childId: childProfile.id, surface } : null);
 
   const [memoryReviewState, setMemoryReviewState] = useState<{ childId: string; items: MemoryReviewItem[] }>({ childId: childProfile.id, items: [] });
   const memoryReviewItems = memoryReviewState.childId === childProfile.id ? memoryReviewState.items : [];
@@ -809,8 +786,6 @@ function useArborState() {
     // B-ASKJB-49: the route's crisis screen answers 409 (lib/api DUX-032 contract).
     if (res.status === 409) {
       const body = await res.json().catch(() => null);
-      // H03 · B-ASKJB-49: the explainer's crisis stop also waits on the Arbor Line.
-      raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
       throw new EscalationRequiredError("Professional support recommended", { category: typeof body?.escalationCategory === "string" ? body.escalationCategory : undefined });
     }
     if (!res.ok) throw new Error((await res.text().catch(() => "")) || `Request failed (${res.status})`);
@@ -925,8 +900,7 @@ function useArborState() {
       id: activeConversationId,
       ...(conversationTopicRef.current ? { topicId: conversationTopicRef.current } : {}),
       title,
-      // H12: the after-trial card is a UI moment, never part of the saved thread.
-      messages: chatMessages.filter((m) => m.kind !== "trialEndedAsk").slice(-30),
+      messages: chatMessages.slice(-30),
       updatedAt: new Date().toISOString(),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -940,8 +914,6 @@ function useArborState() {
   const appendVoiceUserTurn = (text: string) => {
     if (!text.trim()) return;
     prepareTopicConversation();
-    // H12: a new spoken turn retires an earlier after-trial ask card.
-    setChatMessages(removeTrialEndedAsk);
     setChatMessages((prev) => appendVoiceUser(prev, text, selectedLens, new Date().toISOString()));
   };
   const appendVoiceAiDelta = (delta: string) => {
@@ -1282,8 +1254,6 @@ function useArborState() {
     setChatStreamStatus(t("coach.status.connecting"));
 
 
-    // H12: a new question retires an earlier after-trial ask card (the thread keeps the question).
-    setChatMessages(removeTrialEndedAsk);
     // ASK-1: the user turn + an IMMEDIATE locally-rendered acknowledgment
     // bubble — the parent sees a response begin the moment they send, then the
     // first screened streamed sentence replaces the ack copy.
@@ -1361,16 +1331,6 @@ function useArborState() {
         // inline instead of an error.
         if (res.status === 402) {
           if (sentDraft) setChatInput(current => current.trim() ? current : sentDraft);
-          // H12 (board AB-Plus, "Calm, never a wall"): after the trial an
-          // everyday question gets the calm card in the thread — the question
-          // kept, a door to plans, to keeping it as a moment, and to the free
-          // hard-moment guides — never a modal over the conversation.
-          if (errData?.upgrade?.feature === "trial_ended") {
-            setChatMessages((prev) => appendTrialEndedAsk(abortChatStream(prev), opts?.displayText || promptValue));
-            // The 402 is the authority; re-read the plan so every surface learns the trial ended.
-            void refreshEntitlement();
-            return false;
-          }
           openPaywall(errData?.upgrade?.feature || "coach_unlimited", errData?.upgrade?.plan === "family" ? "family" : "plus");
           // ASK-5: the meter bubble is localized like every other injected
           // message — never the server's English `details` string.
@@ -1392,8 +1352,6 @@ function useArborState() {
         );
       }
 
-      // H12 · D3: a governed Right-now answer is marked by the server; the thread shows "Right now · free".
-      const rightNow = res.headers.get("X-Arbor-Answer-Kind") === "right_now";
       const data = await readChatPayload(res, isCurrent);
       if (!isCurrent()) return false;
       // Attachment analysis deliberately returns no memory proposals; an empty
@@ -1404,12 +1362,7 @@ function useArborState() {
       // ASK-1/AIR-1: settle the live bubble with the final payload. On a
       // done-time output-screen flag (payload.outputBlocked) this RETRACTS the
       // streamed prose and replaces it with the blocked/crisis markdown.
-      setChatMessages((prev) => {
-        const settled = settleChatTurn(prev, data, selectedLens);
-        return rightNow ? markLastAnswerRightNow(settled) : settled;
-      });
-      // H03 · B-ASKJB-49: an in-band crisis answer also waits on the Arbor Line.
-      raiseLineCrisisForPayload(data, childProfile.id, getAiLanguage());
+      setChatMessages((prev) => settleChatTurn(prev, data, selectedLens));
       track("coach_message", { lens: selectedLens });
       return true;
     } catch (err: any) {
@@ -1440,30 +1393,6 @@ function useArborState() {
       }
     }
   };
-
-  // H01 (Release 2): the governed Right-now entry. The hard-moment door (on the
-  // Line and in Talk, one sheet) sends the catalogue card's governed seed as the
-  // OPENING parent turn of a fresh conversation, so the server stamps
-  // governedEscalation and the answer reads as Right now (Say this first). The
-  // bubble shows the parent's words ("A hard moment: {title}"), never the seed.
-  const [pendingRightNow, setPendingRightNow] = useState<{ prompt: string; displayText: string } | null>(null);
-  const talkThroughHardMoment = (seed: { prompt: string; displayText: string }): boolean => {
-    if (!seed.prompt.trim()) return false;
-    newConversation();
-    setAskHardMomentRef(null);
-    setPendingRightNow(seed);
-    requestCompanionConversation({ source: "hard-moment" });
-    try { track("coach_seed", { source: "hard-moment-governed" }); } catch { /* noop */ }
-    return true;
-  };
-  useEffect(() => {
-    // Sent once the fresh conversation has committed (no earlier turn rides along).
-    if (!pendingRightNow || isChatLoading || chatMessages.length > 0) return;
-    const seed = pendingRightNow;
-    setPendingRightNow(null);
-    void handleChatSend(seed.prompt, { displayText: seed.displayText });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingRightNow, isChatLoading, chatMessages.length]);
 
   // SAGE-2: convene the multi-agent scholar council (non-streaming orchestration).
   // ASK-4: with an empty composer the council RE-ASKS the parent's last
@@ -1528,8 +1457,6 @@ function useArborState() {
       // here instead would leave the streamed text standing next to the
       // blocked replacement.
       setChatMessages((prev) => settleChatTurn(prev, data, selectedLens));
-      // H03 · B-ASKJB-49: the council's in-band crisis answer also waits on the Arbor Line.
-      raiseLineCrisisForPayload(data, childProfile.id, getAiLanguage());
       track("coach_council", { lens: selectedLens, voices: data.council?.length || 0 });
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -1541,12 +1468,7 @@ function useArborState() {
         setChatMessages((prev) => abortChatStream(prev));
         return;
       }
-      if (err instanceof PaywallError && err.feature === "trial_ended") {
-        // H12: the council asks the same calm card as /chat after the trial.
-        setChatMessages((prev) => appendTrialEndedAsk(abortChatStream(prev), promptValue));
-        void refreshEntitlement();
-        return;
-      } else if (err instanceof PaywallError) {
+      if (err instanceof PaywallError) {
         openPaywall(err.feature, err.plan);
       } else {
         // ASK-8: the calm retry card is the single error affordance — no
@@ -1757,8 +1679,8 @@ function useArborState() {
   //  - `coRegulationScript` (B-DATA-16): opened from a hard-moment guide's
   //    "I used these words" — the hard-moment form opens with that guide named
   //    and removable; Save stores the card id on the row.
-  const [captureSheet, setCaptureSheet] = useState<{ open: boolean; mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string; hardMoment?: boolean }>({ open: false });
-  const openCaptureSheet = (opts: { mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string; hardMoment?: boolean } = {}) => {
+  const [captureSheet, setCaptureSheet] = useState<{ open: boolean; mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string }>({ open: false });
+  const openCaptureSheet = (opts: { mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string } = {}) => {
     if (opts.editLogId) startEditLog(opts.editLogId, opts.editLog);
     else {
       if (!opts.review) resetLogForm();
@@ -1917,43 +1839,6 @@ function useArborState() {
    *  write, so a failed undo keeps its receipt (Receipt's undo is honest). */
   const unkeepBehaviorInsight = (id: string) => insightsCol.remove(id);
   const keptInsights = useMemo(() => insightsCol.items.filter((r) => r.kind === "kept-insight"), [insightsCol.items]);
-  /** H02 — Save on Arbor's answer: the parent's chosen answer lines go to For
-   *  you › Your playbook as ONE `insights` row of kind "saved-answer" (the
-   *  registered child collection, so export + erasure cover it; no new sink).
-   *  Only the keepable contract fields pass (lib/captureProposals allow-list);
-   *  the server never reads this kind into a prompt (kept-insight only).
-   *  Returns the write, so the receipt only follows a persisted row. */
-  const saveAnswer = (input: { title: string; lines: { field: string; text: string }[]; answerKind?: InsightRecord["answerKind"]; promptKey?: string; promptVersion?: string }): { id: string; write: Promise<unknown> } | null => {
-    const title = input.title.replace(/\s+/g, " ").trim().slice(0, 120);
-    const lines = input.lines
-      .filter((l): l is { field: "todayPlan" | "parentScript" | "observe"; text: string } => (KEEPABLE_CONTRACT_FIELDS as readonly string[]).includes(l.field))
-      .map((l) => ({ field: l.field, text: l.text.replace(/\s+/g, " ").trim().slice(0, 600) }))
-      .filter((l) => l.text.length > 0);
-    if (!title || lines.length === 0) return null;
-    const now = new Date().toISOString();
-    const row: InsightRecord = {
-      id: `saved-answer-${Date.now()}`,
-      kind: "saved-answer",
-      dateKey: now.slice(0, 10),
-      createdAt: now,
-      lang: getAiLanguage(),
-      title,
-      lines,
-      ...(input.answerKind ? { answerKind: input.answerKind } : {}),
-      ...(input.promptKey ? { promptKey: input.promptKey } : {}),
-      ...(input.promptVersion ? { promptVersion: input.promptVersion } : {}),
-    };
-    return { id: row.id, write: Promise.resolve(insightsCol.upsert(row)) };
-  };
-  /** H02: Undo / Remove for a saved answer. Returns the write (honest undo). */
-  const unsaveAnswer = (id: string) => insightsCol.remove(id);
-  /** H02: Undo for Remove in Your playbook — the same row back, unchanged. */
-  const restoreSavedAnswer = (row: InsightRecord) => (row.kind === "saved-answer" ? insightsCol.upsert(row) : Promise.resolve());
-  /** H33: the parent's journey with a saved answer (attempts, "Not for us", set-asides,
-   *  corrections) written on the same row. Returns the write, so Undo is honest. */
-  const updateSavedAnswerJourney = (row: InsightRecord, journey: NonNullable<InsightRecord["journey"]>) =>
-    (row.kind === "saved-answer" ? insightsCol.upsert(plainJourneyRow({ ...row, journey })) : Promise.resolve());
-  const savedAnswers = useMemo(() => insightsCol.items.filter((r) => r.kind === "saved-answer" && Array.isArray(r.lines) && r.lines.length > 0), [insightsCol.items]);
 
   // Mark a behavior log resolved / unresolved
   const toggleLogResolved = (id: string) => {
@@ -2193,7 +2078,6 @@ function useArborState() {
     chatInput,
     setChatInput,
     seedCoach,
-    talkThroughHardMoment,
     savedLearnIds,
     toggleSavedLearn,
     learnReadIds,
@@ -2216,9 +2100,6 @@ function useArborState() {
     requestConsultPrefill,
     consumeConsultPrefill,
     chatMessages,
-    // H12: the after-trial ask card ("Not now" removes it; voice adds it).
-    dismissTrialEndedAsk: () => setChatMessages((prev) => removeTrialEndedAsk(prev)),
-    showTrialEndedAsk: (question: string) => setChatMessages((prev) => appendTrialEndedAsk(prev, question)),
     conversations,
     activeConversationId,
     conversationRevision,
@@ -2273,11 +2154,6 @@ function useArborState() {
     keepBehaviorInsight,
     unkeepBehaviorInsight,
     keptInsights,
-    saveAnswer,
-    unsaveAnswer,
-    restoreSavedAnswer,
-    updateSavedAnswerJourney,
-    savedAnswers,
     isAnalyzingBehavior,
     memoryReviewItems,
     memoryReviewLoaded,
@@ -2354,9 +2230,4 @@ export function useArbor(): ArborContextValue {
  */
 export function useArborOptional(): ArborContextValue | null {
   return useContext(ArborContext);
-}
-
-/** H33: Firestore refuses `undefined`; a journey row is plain JSON. */
-function plainJourneyRow(row: InsightRecord): InsightRecord {
-  return JSON.parse(JSON.stringify(row)) as InsightRecord;
 }

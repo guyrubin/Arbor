@@ -8,7 +8,6 @@
  *   GET  /co-parent/:grantId/family-plan                  the plan's dates (a projection)
  *   POST /co-parent/:grantId/family-plan/:dateId/answer   yes / no to a request addressed to them
  *   POST /co-parent/:grantId/family-plan/:dateId/done     done, for a date they have
- *   POST /co-parent/:grantId/family-plan/:dateId/handback hand back a date they have (H36)
  * Every write rechecks the live grant INSIDE the same transaction as the row
  * write (a revoked grant ends at once), answers only a request addressed to
  * the signed-in adult, and only for the version it was asked for (a changed
@@ -20,8 +19,8 @@ import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import type { ShareGrant, ShareStore } from "../sharing/shares.js";
 import { coParentAuthorized } from "./coParent.js";
-import { FAMILY_PLAN_COLLECTION, addDays, dayKey, isPlanDate, type FamilyPlanAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
-import { coParentAnswer, coParentDateView, coParentDone, coParentHandBack, type CoParentFamilyPlan, type CoParentPlanDate, type CoParentPlanError } from "../lib/familyPlan/coParentView.js";
+import { FAMILY_PLAN_COLLECTION, addDays, dayKey, type FamilyPlanAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { coParentAnswer, coParentDateView, coParentDone, type CoParentFamilyPlan, type CoParentPlanDate, type CoParentPlanError } from "../lib/familyPlan/coParentView.js";
 
 type Identity = { uid: string; email: string; emailVerified: boolean };
 
@@ -64,7 +63,7 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
     return {
       childName: text(child.data()?.name, 120),
       ownerEmail: grant.ownerEmail,
-      dates: rows.docs.map((d) => d.data()).filter(isPlanDate).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
+      dates: rows.docs.map((d) => d.data() as FamilyPlanDate).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
     };
   }
   async mutate(grant: ShareGrant, actor: Identity, dateId: string, change: Parameters<FamilyPlanCoParentSource["mutate"]>[3]): Promise<CoParentPlanDate> {
@@ -74,8 +73,7 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
       if (!current || !coParentAuthorized(current, actor)) throw new PlanError("access_ended");
       const ref = this.child(current).collection(FAMILY_PLAN_COLLECTION).doc(dateId);
       const row = await tx.get(ref);
-      // D5: the usual-week record is not a date; a co-parent can never answer or move it.
-      const result = change(row.exists && isPlanDate(row.data()) ? (row.data() as FamilyPlanDate) : null, adultOf(current, actor));
+      const result = change(row.exists ? (row.data() as FamilyPlanDate) : null, adultOf(current, actor));
       if ("error" in result) throw new PlanError(result.error);
       if (result.changed) tx.set(ref, JSON.parse(JSON.stringify(result.item)));
       return coParentDateView(result.item, actor.uid);
@@ -133,17 +131,6 @@ export function createFamilyPlanCoParentRouter(deps: { config: ArborConfig; shar
       if (!source) throw new Error("unavailable");
       const now = new Date().toISOString();
       const view = await source.mutate(res.locals.familyPlanGrant as ShareGrant, identity(req), req.params.dateId, (item, adult) => coParentDone(item, adult.uid, now));
-      res.json(view);
-    } catch (err) { fail(res, err); }
-  });
-  // H36: "Can't make it after all" — the date goes back to Nobody yet; the owner sees it with its history line.
-  // The same in-transaction grant recheck as answer and done; only a date this adult has.
-  router.post("/co-parent/:grantId/family-plan/:dateId/handback", async (req, res) => {
-    if (!validId(req.params.dateId)) { res.status(400).json({ error: "invalid_answer" }); return; }
-    try {
-      if (!source) throw new Error("unavailable");
-      const now = new Date().toISOString();
-      const view = await source.mutate(res.locals.familyPlanGrant as ShareGrant, identity(req), req.params.dateId, (item, adult) => coParentHandBack(item, adult.uid, now));
       res.json(view);
     } catch (err) { fail(res, err); }
   });

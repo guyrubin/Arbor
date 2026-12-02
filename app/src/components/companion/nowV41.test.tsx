@@ -210,14 +210,9 @@ describe("v4.1 wiring", () => {
     expect(stage.indexOf("<NowRightNow")).toBeGreaterThan(stage.indexOf("{leadChain}"));
     expect(stage.indexOf("<NowRightNow")).toBeLessThan(stage.indexOf("<NowQuestionRow"));
   });
-  // H15 (Arbor 2.0) RE-PIN: the Portrait is the growth rings beside the open
-  // area (B-Portrait-D); the portrait cards and Then and now leave My child,
-  // and on a phone the record week by week takes "over time" (H25).
-  it("My child draws the record over time as the rings and, on a phone, week by week (H15/H25)", () => {
+  it("puts Then and now under the portrait cards on My child", () => {
     const portrait = read("ChildPortrait.tsx");
-    expect(portrait).not.toContain("<ThenAndNow");
-    expect(portrait).toContain("<GrowthRings ");
-    expect(portrait).toContain("<MyChildPhone ");
+    expect(portrait.indexOf("<ThenAndNow")).toBeGreaterThan(portrait.indexOf("<PortraitCards"));
   });
   it("lets Together open a routine by address and drops it on close", () => {
     const src = read("TogetherRoutines.tsx");
@@ -364,8 +359,7 @@ describe("B-DESIGN-05 R1 · one ask per screen", () => {
 
   it("Now feeds Waiting for you the de-duplicated rows, by the time Right now itself uses", () => {
     const view = readFileSync(path.resolve(__dirname, "NowView.tsx"), "utf8");
-    // H04: by the hour, the day card's question is the tonightAsk item; the flag-off path keeps Right now's own rule.
-    expect(view).toContain('rightNowShown: byHour ? items.includes("tonightAsk") : showRightNow, evening: part === "evening", rightNowNotice: rightNowTonight?.notice,');
+    expect(view).toContain('rightNowShown: showRightNow, evening: part === "evening", rightNowNotice: rightNowTonight?.notice,');
     expect(view).toContain("<NowNoticeBlock loop={noticeLoop}");
     expect(view).toMatch(/const showNotice = [^;]*noticeRows\.length > 0;/);
   });

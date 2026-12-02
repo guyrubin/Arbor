@@ -126,13 +126,6 @@ export const OTHER_CHILD_SINKS = [
     erasedBy: "purgeBookAssets(childId)",
   },
   {
-    id: "device:phoneSurfaces",
-    kind: "device",
-    where: "native shells only (H27/H28): Android SharedPreferences arbor_phone, iOS App Group UserDefaults; the active child's evening snapshot (plan or routine titles, tonight's question, the newest moment's words, never the name unless chosen) and answers tapped on the lock screen or a widget",
-    exportedAs: "not exported: a display copy of registered records; a queued answer lands in its collection when Arbor next opens",
-    erasedBy: "clearPhoneSurfaces (lib/phoneSurfaces.ts)",
-  },
-  {
     id: "device:firestoreCache",
     kind: "device",
     where: "IndexedDB firestore/[DEFAULT]/{project}/main (the Firestore SDK's offline cache)",
@@ -190,8 +183,8 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   referralCodes: "account: referral code per uid",
   referralGrants: "account: referral ledger per uid",
   waitlist: "account: email waitlist",
-  pushTokens: "account: H29 one phone's FCM token hash → its account (a phone belongs to one account); removed with the device and by account deletion",
-  pushTokenIndex: "account: H29 phone alerts per uid (devices with FCM tokens, time zone, language, quiet hours, hashed sent log and daily counts; no child data); exported as serverData.phoneAlerts with tokens masked, removed by alerts Off and account deletion",
+  pushTokens: "account: device push tokens per uid",
+  pushTokenIndex: "account: push token index",
   retentionRollups: "account: per-family counts for the cohort report",
   digestOptIn: "account: weekly digest mailing consent",
   familyWay: "account: the family's charter and the parent's 'How should Arbor talk with you?' choice (B-PLAY-21, lib/familyWay.ts) at users/{uid}/familyWay/current: family-level, never per child, so no child erase touches it; carried in every child's data export (familyWay) and removed by account deletion's recursive delete of users/{uid}",
@@ -200,7 +193,6 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   familyCostDaily: "account: per-family daily AI cost (ids, tokens, prices; no child content)",
   opsLedger: "aggregate: AI Studio prepay reserved milliseconds since a top-up date (server/prepayBalance.ts), no uid or child",
   studioCostLedger: "aggregate: B-KID-150 production cost per SHARED kid asset (plates, overlays, shared narration, video, music; server/studioCostLedger.ts), no uid, family or child",
-  calendarFeed: "account: H32 the family's calendar subscription at users/{uid}/calendarFeed/current (a SHA-256 of the link secret, the chosen kinds, the names choice and language; no child data: the feed reads the live dates at each refresh, so a child's erase drops them); removed by account deletion's recursive delete of users/{uid} and by DELETE /api/calendar/feed",
   offerRedemptions: "account: the family's one offer redemption per uid (B-GROWTH-43: offer id, version, link or typed, date; no child data); removed by account deletion",
 };
 
@@ -240,7 +232,6 @@ export const INDEXED_DB_DATABASES: Readonly<Record<string, OtherChildSinkId>> = 
 export const CACHE_STORAGE_CACHES: Readonly<Record<string, string>> = {
   "arbor-shell-": "public shell only: /index.html, the icon font and same-origin public GETs",
   "arbor-kid-art-": "public art only: /visuals/*.webp (isKidArt)",
-  "arbor-kid-audio-": "H31 (Kids T15): public, name-free narration and cue sidecars only: /audio/** (isKidAudio); a name-bearing file is never on a public path",
 };
 
 /**
@@ -275,25 +266,19 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.demoFamily.seeded": "sandbox demo marker",
   "arbor.elev.celebrate.shown": "UI marker",
   "arbor.familyCharter": "family-level values, deliberately not per child (lib/familyCharter.ts)",
-  "arbor.familyPlan.timeSavedAskedWeek": "H05: the week id (a Monday's date) the weekly time-saved tap was last answered in, so it is asked once a week at most; no answer, names or text",
   "arbor.familyRituals.practised": "family ritual ids and times, not per child",
   "arbor.familyWay.updatedAt": "when this device last changed the family's charter or tone (B-PLAY-21 sync stamp), not per child",
   "arbor.firstPlanTracked": "an analytics stamp",
   "arbor.firstSteps": "legacy onboarding marker (read once, then removed)",
   "arbor.flags.guidedTier": "feature flag",
-  "arbor.forYou.checkin": "H22: the parent's own private weekly check-in on this device (a week id, Okay / Stretched / I need help and when); never sent, never per child",
-  "arbor.forYou.scriptKept": "polish 2 Dec: the lines of the drafted script the parent kept on For you › This week, and when; the parent's own words on this device, never sent, no child record",
-  "arbor.forYou.readSetAside": "H22: the week id and the kind of the parent's correction of Arbor's read on their week (For you › This week); no child record",
   "arbor.flags.hearingQuestion": "feature flag (B-NEXT-01: the hearing question, dark until clinical review)",
   "arbor.flags.homeProgramLink": "feature flag",
   "arbor.flags.programPilot": "feature flag (B-PROG-15: show the pilot line)",
   "arbor.flags.programSharedObject": "feature flag (B-PROG-16: shared-object handback, dark until a reviewed week map)",
   "arbor.flags.programWeekLesson": "feature flag (B-PROG-14: example, words, reason and fallback on the week door, dark until B-GA-02)",
   "arbor.flags.familyWaySync": "feature flag (B-PLAY-21: the charter and tone follow the account, on by default; 0 = this device only)",
-  "arbor.flags.nowByHour": "feature flag (H04: Now by the hour; on everywhere, production included; 1 = on, 0 = the v10.1 Now on this device)",
   "arbor.flags.heroBand": "feature flag (Hero Band proof slice on the Sound Orbit tile, off by default)",
   "arbor.flags.sneakFreeze": "feature flag",
-  "arbor.flags.studio3": "feature flag (Kids Studio 3.0: valley rooms and the Chaos Garage, off by default; ?studio3=1 opts a device in)",
   "arbor.flags.studioNext": "feature flag (next Studio games: four Bop games on existing tiles, Hero Band and the makers, on by default; 0 opts a device out)",
   "arbor.gate.mathExit": "parent gate state",
   "arbor.gate.pinNudgeShown": "parent gate marker",
@@ -303,11 +288,8 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.kidmode.active": "kid mode open flag and view id",
   "arbor.kidmode.heroStepOffered": "session marker",
   "arbor.kidmode.session": "session start time and an activity count (no content)",
-  "arbor.kidmode.studio": "H24: the Kids Studio sheet's session while Kid Mode is open (lib/kidsStudioSession.ts): opened world ids, the minutes, the start time, whether the hello was seen and finished-sitting counts per world; no child id, no content; removed when Kid Mode closes",
   "arbor.kidmode.sitting": "this tab's last game sitting (lib/gameSittings.ts, sessionStorage): a catalogue game id, a time and whether a grown-up's door opened it; no child id, no content",
-  "arbor.keepInbound": "H26 / H30 (lib/keepInbound.ts, sessionStorage): the one message shared to Arbor or the words said to the voice assistant, held in this tab until a parent reviews them (30 minutes at most); removed when opened; never in Kid Mode",
   "arbor.lastBilledPlan": "billing transition marker",
-  "arbor.lastSyncedAt": "H31: when this device last had data from the server (lib/offline/freshnessStore.ts), a time only; no child record",
   "arbor.learnFeedback": "feedback on library cards",
   "arbor.lens": "tone preference",
   "arbor.masterclasses.done": "course progress (the parent's)",
@@ -316,11 +298,8 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.ownershipProvisioned.": "prefix: session marker per account",
   "arbor.parentPin": "the parent gate PIN",
   "arbor.pause": "this device's Pause Arbor flag (a stretch and an end instant; no child record)",
-  "arbor.push.token": "H29: this phone's FCM web token (lib/push.ts), so turning alerts off removes only this phone; an account-level device id, no child data",
-  "arbor.phone": "H32: Settings › On your phone (lib/phoneSettings.ts), per account uid on this device: voice, translation, calendar kinds, alerts and quiet hours, lock-screen card, widgets, share, voice assistant, offline; preferences only, no child id, name or content",
   "arbor.pendingErase": "an erase still to finish (lib/pendingErase.ts), per account: the uid that started it, the erased child's id and the receipt so far (counts and per-place ledger); read back only by that uid, kept across its sign-out, cleared when a retry completes",
   "arbor.plan.previewDismissed": "UI marker",
-  "arbor.plusMoment": "H12: when this device showed the day-11 Plus card and whether it was dismissed (the trial end instant and a local day key; no child record)",
   "arbor.purchaseIntent.v1": "the plan a parent chose before checkout",
   "arbor.recap.emailOptIn": "mailing preference",
   "arbor.referralActivated": "referral marker",
@@ -347,8 +326,6 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
 export const CHILD_DEVICE_KEY_PREFIXES: readonly string[] = [
   "arbor.screen.draft", // lib/screeningDraft.ts: `${PREFIX}.${childId}.${bandId}` (sessionStorage)
   "arbor.screen.watch", // lib/screeningWatch.ts: `${PREFIX}.${childId}`
-  "arbor.portrait.reading", // H25 components/companion/portrait/readingStore.ts: `${PREFIX}.${childId}`
-  "arbor.areaOffer", // lib/areas/momentOffer.ts: `arbor.areaOffer.${childId}` (H17 "Not this" ids)
   "arbor.${name}.${id}", // lib/demoFamilyHydrate.ts: a registered collection of a demo child
 ];
 

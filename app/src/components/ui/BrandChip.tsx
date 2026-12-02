@@ -1,6 +1,5 @@
 import React from "react";
-import { DOMAIN_IDS, type DomainId } from "../../lib/domains/registry";
-import { domainHue, domainInk } from "../../lib/domains/visuals";
+import { DOMAIN_TINT, type DomainTint } from "../../lib/domains/visuals";
 import { Icon } from "./Icon";
 import "./brandChip.css";
 
@@ -19,8 +18,7 @@ import "./brandChip.css";
  * Decorative by default (aria-hidden): the row or button around it carries the
  * name.
  */
-/** The jewel tones, plus one tone per area (each area wears its board colour, polish 2 Dec). */
-export type BrandChipTone = "sapphire" | "lav" | "green" | "sky" | "peach" | "pink" | "navy" | "amber" | DomainId;
+export type BrandChipTone = "sapphire" | "lav" | "green" | "sky" | "peach" | "pink" | "navy" | "amber";
 export type BrandChipShape = "leaf" | "arch" | "drop";
 
 /** Each tone's ink: the dark end of the gradient (AA on white). */
@@ -33,7 +31,6 @@ export const BRAND_CHIP_INK: Readonly<Record<BrandChipTone, string>> = {
   pink: "var(--arbor-pink-ink)",
   navy: "var(--arbor-ink)",
   amber: "var(--arbor-yellow-ink)",
-  ...(Object.fromEntries(DOMAIN_IDS.map((d) => [d, domainInk(d)])) as Record<DomainId, string>),
 };
 
 /** Each tone's light end: its jewel washed toward the card. */
@@ -46,12 +43,15 @@ export const BRAND_CHIP_LIGHT: Readonly<Record<BrandChipTone, string>> = {
   pink: "color-mix(in srgb, var(--arbor-pink) 30%, var(--arbor-paper-elevated))",
   navy: "color-mix(in srgb, var(--arbor-clay) 55%, var(--arbor-paper-elevated))",
   amber: "color-mix(in srgb, var(--arbor-yellow) 45%, var(--arbor-paper-elevated))",
-  ...(Object.fromEntries(DOMAIN_IDS.map((d) => [d, `color-mix(in srgb, ${domainHue(d)} 30%, var(--arbor-paper-elevated))`])) as Record<DomainId, string>),
 };
 
-/** The eight development areas, each in its own board colour. */
+/** The eight development areas, each in its registry ink family. */
+const CHIP_TONE: Readonly<Record<DomainTint, BrandChipTone>> = {
+  sapphire: "sapphire", sky: "sky", yellow: "amber", lav: "lav",
+  pink: "pink", green: "green", peach: "peach", deep: "navy",
+};
 export const DOMAIN_CHIP_TONE: Readonly<Record<string, BrandChipTone>> = Object.fromEntries(
-  DOMAIN_IDS.map((domain) => [domain, domain]),
+  Object.entries(DOMAIN_TINT).map(([domain, tint]) => [domain, CHIP_TONE[tint]]),
 );
 
 const SHAPES: readonly BrandChipShape[] = ["leaf", "arch", "drop"];

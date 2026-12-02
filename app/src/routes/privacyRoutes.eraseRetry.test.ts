@@ -12,7 +12,6 @@
  * FamilyService and the REAL account-deletion executors on a path-keyed fake
  * of the Admin SDK, with a Storage bucket whose delete can fail. Synthetic ids.
  */
-import { LocalPushTokenStore } from "../server/pushTokens.js";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import { readFileSync } from "node:fs";
@@ -165,8 +164,7 @@ async function serve(storeFor: (config: ReturnType<typeof createTestConfig>) => 
     consultStore,
     adminMetrics: createAdminMetricsStore(createTestConfig({})),
     waitlistStore: createWaitlistStore(createTestConfig({})),
-    // H29: the phone-alert record store (no phone registered in this test).
-    pushTokenStore: new LocalPushTokenStore(),
+    pushTokenStore: { upsert: async () => undefined, remove: async () => undefined, getToken: async () => null },
     digestOptInStore: { get: async () => null, put: async () => undefined, remove: async () => undefined, markSent: async () => undefined },
   }));
   const server = await new Promise<Server>((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });

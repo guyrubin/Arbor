@@ -326,11 +326,6 @@ export function domainName(domain: DomainId, t: T): string {
   return t(domainDef(domain).labelKey);
 }
 
-/** H15: the area's one-word name, for the growth rings' labels and chips. */
-export function domainShortName(domain: DomainId, t: T): string {
-  return t(`${domainDef(domain).labelKey}.short`);
-}
-
 /** The lower-case, in-sentence form of one registry domain. */
 export function domainInline(domain: DomainId, t: T): string {
   return t(domainDef(domain).inlineKey);

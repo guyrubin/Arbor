@@ -92,8 +92,7 @@ describe("B-CAREPRO-17 · every Consult egress records the export for its audien
     ] as const) {
       const body = fnBody(name);
       expect(body, name).toContain(act);
-      // H35 (Arbor 2.0 R2): the call also names how it left (copy / mail; a PDF by default) for the one ledger.
-      expect(body, name).toMatch(/recordExport\(childProfile\.id, audience(, undefined, "(copy|mail)")?\);/);
+      expect(body, name).toContain("recordExport(childProfile.id, audience);");
       expect(body.indexOf(act), `${name} records only after the act`).toBeLessThan(body.indexOf("recordExport("));
     }
     // NEGATIVE CONTROL: the pre-change copy handler recorded nothing.

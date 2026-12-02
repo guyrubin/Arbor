@@ -34,17 +34,6 @@ const sectionSlice = (key: string) => {
 };
 
 describe("B-SHELL-13 · Settings section order", () => {
-  // H32: Settings › On your phone is its own group, last in the first column
-  // (after Kid Mode & PIN, before the plan); the v10.1 groups keep their order.
-  it("On your phone sits between Kid Mode & PIN and the plan", () => {
-    const pin = settings.indexOf('<Section title={t("set.section.kidModePin")}');
-    const phone = settings.indexOf("<PhoneSettingsSection />");
-    const plan = settings.indexOf('<Section title={t("set.section.billing")}');
-    expect(pin).toBeGreaterThan(-1);
-    expect(phone).toBeGreaterThan(pin);
-    expect(plan).toBeGreaterThan(phone);
-  });
-
   it("the sections render in the pinned order, companion first", () => {
     const at = SECTION_ORDER.map((k) => settings.indexOf(`<Section title={t("${k}")}`));
     for (const [i, pos] of at.entries()) expect(pos, SECTION_ORDER[i]).toBeGreaterThan(-1);

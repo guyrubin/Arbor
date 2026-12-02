@@ -176,13 +176,14 @@ describe("Pause Arbor — the wires stay the ones that already exist", () => {
     expect(now).toContain('data-primary-move');
   });
 
-  // H07 re-pin: the Menu sheet is gone; Pause Arbor is a row of the scope chip's menu (AccountMenu).
-  it("the scope chip's menu and Care open the same settings focus and do not call it Resume", () => {
-    const menu = read("src/components/layout/AccountMenu.tsx");
+  it("More and Care open the same settings focus and do not call it Resume", () => {
+    const more = read("src/components/layout/MobileNav.tsx");
     const care = read("src/components/care/CareAside.tsx");
-    expect(menu).toContain('pause: { icon: "pause", key: paused ? "companion.pause.moreOn" : "companion.pause.more" },');
-    expect(menu).toContain('else if (row === "pause") requestOpenSettings({ focus: "pause-arbor" });');
-    expect(menu).not.toContain("companion.pause.resume");
+    expect(more).toContain('data-testid="more-pause"');
+    expect(more).toContain('requestOpenSettings({ focus: "pause-arbor" })');
+    expect(more).not.toContain("companion.pause.resume");
+    const pauseButton = more.slice(more.indexOf('data-testid="more-pause"') - 80, more.indexOf("</button>", more.indexOf('data-testid="more-pause"')));
+    expect(pauseButton).not.toContain("chevron_right");
     expect(care).toContain('data-testid="care-pause-open"');
     expect(care).toContain('requestOpenSettings({ focus: "pause-arbor" })');
     expect(care).not.toContain("data-primary-move");

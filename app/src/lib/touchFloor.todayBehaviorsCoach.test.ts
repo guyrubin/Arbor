@@ -289,16 +289,6 @@ describe("B-DESIGN-04 · Today keeps its 44 px floors after the blend", () => {
     expect(css).toMatch(/\.now-week-changed-line \{[^}]*min-block-size: 44px/);
     expect(css).not.toContain(".now-more");
   });
-  it("H04 Now by the hour: every item action, the children's portrait doors and tomorrow's rows are 44 px", () => {
-    const css = read("components/companion/hour/nowByHour.css");
-    expect(css).toMatch(/\.ds \.nh-item-action \{[^}]*min-block-size: 44px/);
-    expect(css).toMatch(/\.ds \.nh-child-open \{[^}]*min-block-size: 44px; min-inline-size: 44px/);
-    expect(css).toMatch(/\.ds \.nh-rows li \{[^}]*min-block-size: 44px/);
-    // The Focus card's primary is the routine board's step (the touch floor) or the plan book's button.
-    expect(read("components/plans/RoutineRunBoard.tsx")).toContain('minBlockSize: "var(--touch-min)"');
-    // Logical properties only, so the list mirrors in Hebrew.
-    expect(css).not.toMatch(/(?:margin|padding|border)-(?:left|right)\b|(?<![-\w])(?:left|right):/);
-  });
   it("every Notice answer on Today is the segmented control; its cells are 44 px", () => {
     // v4 design re-pin: the slot card keeps the segmented control; Notice
     // today's compact rows answer inline at 44 x 44 (NowNoticeRow.lifecycle).

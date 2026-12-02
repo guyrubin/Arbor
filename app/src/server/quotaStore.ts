@@ -25,11 +25,6 @@
  *
  * AIR-6: `add(name, key, amount, windowMs)` supports amount-based meters (the
  * character-metered daily TTS cap) on the same window/rollover semantics.
- *
- * Meter names in use: `ai_hourly` (per-user hourly AI cap), `coach_daily`
- * (free-plan coach messages), `tts_chars_daily` (TTS characters) and, from
- * H01/D3, `right_now_daily` (governed Right-now answers after the trial,
- * RIGHT_NOW_FREE_PER_DAY per UTC day; server/aiQuota.ts).
  */
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
