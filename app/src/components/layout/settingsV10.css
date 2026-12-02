@@ -80,3 +80,6 @@
 .ds-settings .set-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 600 !important; color: var(--sapphire-deep); cursor: pointer; }
 .ds-settings .set-app-only { font-size: 13px; color: var(--ink-soft); text-align: end; max-width: 14em; }
 .ds-settings.ds-phone .set-app-only { text-align: start; max-width: none; }
+/* H32: on the phone a switch keeps its place at the row's end, as an action does */
+.ds-settings.ds-phone .set-row:has(> .set-row-act > [role="switch"]:only-child) { grid-template-columns: 36px minmax(0, 1fr) auto; }
+.ds-settings.ds-phone .set-row:has(> .set-row-act > [role="switch"]:only-child) > .set-row-act { grid-column: auto; align-items: flex-end; }
