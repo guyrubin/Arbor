@@ -4,6 +4,7 @@ import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
+import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import type { StudioActivityId } from "../studioCatalog";
@@ -59,6 +60,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     el.scrollLeft = (lang === "he" ? -1 : 1) * max * (room === "toybox" ? 0.3 : 0.5);
     readEdges();
   }, [room, lang]);
+  // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
+  useEffect(() => {
+    kidMusicPlay(room === "toybox" ? "workshop" : room);
+    return () => kidMusicStop();
+  }, [room]);
   useEffect(() => {
     if (!react) return;
     const id = setTimeout(() => setReact(null), 1100);

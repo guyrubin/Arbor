@@ -5,6 +5,7 @@ import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
 import { STUDIO3_GARAGE, studio3Host } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
+import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { prefersReducedMotion } from "../../hero/HeroFigure";
 import {
   GARAGE_ADDONS, GARAGE_ADDONS_YOUNG, GARAGE_RUN_MS, GARAGE_START, GARAGE_WHEELS,
@@ -53,6 +54,11 @@ export default function ChaosGarage({ onBack, secret = false }: ChaosGarageProps
   const [changed, setChanged] = useState(0);
   const outcome: GarageOutcome = useMemo(() => garageOutcome(build), [build]);
 
+  // B-KID-180: the garage keeps the toybox's workshop loop (unbroken across the door).
+  useEffect(() => {
+    kidMusicPlay("workshop");
+    return () => kidMusicStop();
+  }, []);
   useEffect(() => {
     if (!changed) return;
     const id = setTimeout(() => setChanged(0), 450);
