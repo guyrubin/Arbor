@@ -798,6 +798,48 @@ export interface InsightRecord {
   answerKind?: "right_now" | "try" | "understand" | "care";
   promptKey?: string;
   promptVersion?: string;
+  /** H33 (Arbor 2.0) — For you › Your playbook: the parent's journey with this
+   *  saved answer (understand, choose, try, reflect, adapt). Dated attempts,
+   *  what they said no to, what they set aside and their corrections of
+   *  Arbor's reading. The parent's own record on the same row (export/erase
+   *  already cover `insights`); never read into a prompt. */
+  journey?: PlaybookJourney;
+}
+
+/** H33 — how one week of trying went, in the parent's word. "did_not_happen" is
+ *  kept apart from the three about the approach: it never counts as not working. */
+export type PlaybookReflection = "easier" | "same" | "harder" | "did_not_happen";
+export interface PlaybookAttempt {
+  id: string;
+  /** The approach, in Arbor's saved words (one line of the answer). */
+  text: string;
+  /** ISO time the try started. */
+  startedAt: string;
+  /** LOCAL day (YYYY-MM-DD) the week ends and Sunday asks. */
+  endsOn: string;
+  /** A second week after "Adjust it". */
+  adjusted?: boolean;
+  /** ISO time the parent stopped trying (no decision). */
+  stoppedAt?: string;
+  reflection?: PlaybookReflection;
+  reflectedAt?: string;
+  decision?: "keep" | "adjusted" | "aside" | "again";
+  decidedAt?: string;
+}
+export interface PlaybookJourney {
+  attempts: PlaybookAttempt[];
+  /** "Not for us": never suggested again (restorable only by the parent). */
+  declined: { text: string; at: string }[];
+  /** Tried, and set aside after a week (with the parent's word). */
+  aside: { text: string; at: string; why?: PlaybookReflection }[];
+  /** Kept as one of the parent's tools. */
+  kept: { text: string; at: string }[];
+  /** The parent's corrections of Arbor's reading; the latest not undone wins. */
+  corrections: { at: string; kind: "wrong_reason" | "not_about_this" | "something_else"; undone?: boolean }[];
+  /** A set-aside or declined approach the parent brought back as a suggestion. */
+  restored?: string;
+  /** After a keep, the parent asked for the next suggestion. */
+  keptSeen?: boolean;
 }
 
 export interface SchoolBrief {
