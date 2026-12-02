@@ -304,6 +304,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.ownershipProvisioned.": "prefix: session marker per account",
   "arbor.parentPin": "the parent gate PIN",
   "arbor.pause": "this device's Pause Arbor flag (a stretch and an end instant; no child record)",
+  "arbor.push.token": "H29: this phone's FCM web token (lib/push.ts), so turning alerts off removes only this phone; an account-level device id, no child data",
   "arbor.phone": "H32: Settings › On your phone (lib/phoneSettings.ts), per account uid on this device: voice, translation, calendar kinds, alerts and quiet hours, lock-screen card, widgets, share, voice assistant, offline; preferences only, no child id, name or content",
   "arbor.pendingErase": "an erase still to finish (lib/pendingErase.ts), per account: the uid that started it, the erased child's id and the receipt so far (counts and per-place ledger); read back only by that uid, kept across its sign-out, cleared when a retry completes",
   "arbor.plan.previewDismissed": "UI marker",

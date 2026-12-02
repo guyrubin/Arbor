@@ -7,7 +7,8 @@
  * screen): how many, how many have an adult, how many nobody has yet. An asked
  * date with no answer counts as nobody yet: "No answer is not covered".
  *
- * Reminders are in the app only (v1 sends no phone alert): one per open date,
+ * Reminders show in the app (H29 sends the same moments to the phone, through
+ * lib/phoneAlerts and the server job): one per open date,
  * the evening before at 19:00, for the adult who has it (or for the family
  * when nobody does). They are derived from the date as it stands, so applying
  * a change re-derives the reminder for the new time and the old one stops

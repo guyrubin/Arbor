@@ -64,6 +64,9 @@ const cspDirectives = () => ({
     "https://firestore.googleapis.com",
     "https://generativelanguage.googleapis.com",
     "wss://generativelanguage.googleapis.com",
+    // H29: FCM web token registration (lib/push.ts getToken / deleteToken).
+    "https://fcmregistrations.googleapis.com",
+    "https://firebaseinstallations.googleapis.com",
   ],
   // Local PDF preview only; the importer validates PDF bytes and never loads remote URLs.
   frameSrc: ["'self'", "blob:", "https://*.firebaseapp.com", "https://accounts.google.com"],
