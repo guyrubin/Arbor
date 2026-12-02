@@ -19,7 +19,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { api, EscalationRequiredError } from "../../lib/api";
-import { createDate, dayKey, FAMILY_PLAN_COLLECTION, isDay, isTime, type FamilyPlanDate, type FamilyPlanKind } from "../../lib/familyPlan/model";
+import { createDate, dayKey, isDay, isTime, type FamilyPlanDate, type FamilyPlanKind } from "../../lib/familyPlan/model";
 import type { FamilyPlanExtractItem } from "../../lib/familyPlan/draft";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { validAbout, type FirstRunController, type FirstRunState } from "../../lib/onboardingFirstRun";
@@ -80,7 +80,8 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
   const [items, setItems] = useState<FamilyPlanExtractItem[]>([]);
   const [invite, setInvite] = useState("");
   const [inviteFailed, setInviteFailed] = useState(false);
-  const dates = useChildCollection<FamilyPlanDate>(state.childId ?? "", FAMILY_PLAN_COLLECTION);
+  // The literal name keeps the CHILD_SUBCOLLECTIONS sink scan exact (FAMILY_PLAN_COLLECTION).
+  const dates = useChildCollection<FamilyPlanDate>(state.childId ?? "", "familyPlanDates");
   const saving = useRef(false);
   const kept = items.filter(keepableItem);
 
