@@ -127,6 +127,10 @@ export const CHILD_SUBCOLLECTIONS = [
   // requests between the family's adults and each date's history. The message
   // lines a date came from are kept; never the whole message. Export + erase.
   "familyPlanDates",
+  // H04 Phase B (Release 2): the Sunday look-back, one row per week — the
+  // parent's one-tap word (easier / same / harder) about what they named
+  // (a routine or the week). Never a score. Export + erase.
+  "lookBacks",
   // H18 (Arbor 2.0 R2, D7): the notes of a parent's play clip, worked out on
   // the phone — who spoke when (times only), the count of waits, the longest
   // run of the parent's turns and the authored line to try. Never the audio,

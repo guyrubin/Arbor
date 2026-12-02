@@ -14,16 +14,17 @@ import { dayPart } from "../rightNowModel";
 
 export type NowHour = "morning" | "day" | "evening" | "sunday";
 
-/** The look-back weekday (0 = Sunday). One constant for both locales until Guy decides (spec: Gated). */
+/** The look-back weekday (0 = Sunday), for both locales (the boards draw Sunday in both). */
 export const LOOK_BACK_WEEKDAY = 0;
 /** The look-back leads from this hour on its day. */
 export const LOOK_BACK_FROM_HOUR = 16;
 
 /**
  * Which hour it is. The look-back hour ("sunday") is returned only when the
- * look-back can be drawn (`lookBack`: Phase B, gated); until then Sunday from
- * 16:00 is an ordinary day or evening, so the screen never promises a
- * look-back it cannot show and bedtime keeps its Focus (critic r1, H04).
+ * look-back can be drawn (`lookBack`: Phase B, built in Release 2 — the week
+ * has something in it, SundayLookBack); otherwise Sunday from 16:00 is an
+ * ordinary day or evening, so the screen never promises a look-back it
+ * cannot show and bedtime keeps its Focus (critic r1, H04).
  */
 export function nowHour(now: Date, opts: { lookBack?: boolean; lookBackDay?: number } = {}): NowHour {
   const h = now.getHours();

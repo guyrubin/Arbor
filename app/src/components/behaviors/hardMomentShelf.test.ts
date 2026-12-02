@@ -205,12 +205,17 @@ describe("B-ASKJB-31 — the Hard moment now sheet and its doors", async () => {
     }
   });
 
-  it("no seed and no request: opening or reading a card never reaches /chat; Ask gets a reference card", () => {
+  // H01 (Release 2, G-CLIN lifted): the guard flips deliberately. Opening or reading a card still
+  // sends nothing; only the guide's "Talk it through" sends the governed seed, through one seam.
+  it("opening or reading a card never reaches /chat; only the guide's Talk sends the governed seed", () => {
     for (const [name, code] of [["sheet", SHEET], ["shelf", SHELF]] as const) {
-      expect(code, name).not.toMatch(/seedCoach|buildHardMomentSeedPrompt|fetch\(|api\.|sendToCoach|handleChatSend/);
+      expect(code, name).not.toMatch(/seedCoach|fetch\(|api\.|sendToCoach|handleChatSend/);
     }
+    expect(SHELF).not.toContain("buildHardMomentSeedPrompt");
+    expect(SHEET.match(/buildHardMomentSeedPrompt\(/g)).toHaveLength(1);
     expect(COACH).not.toContain("buildHardMomentSeedPrompt");
     expect(COACH).not.toContain("publishedHardMomentCards");
+    // A card this age no longer publishes falls back to the reference card.
     expect(SHEET).toContain("setAskHardMomentRef(card.id);");
     expect(COACH).toContain('data-testid="coach-hard-moment-ref"');
     // The reference card is display-only: nothing on the send path reads it.

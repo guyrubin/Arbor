@@ -143,6 +143,7 @@ import { createSharedChildRecordSource, resolveSharedPacket, type SharedChildRec
 import { programWeekScript } from "../lib/programs/weekScript.js";
 import { createCoParentRouter } from "../server/coParent.js";
 import { createFamilyPlanCoParentRouter } from "../server/familyPlanCoParent.js";
+import { createCarerRouter } from "../server/carer.js";
 import { createVoiceClipPurger, type VoiceClipPurger } from "../server/voiceClipPurge.js";
 
 type ApiDeps = {
@@ -525,6 +526,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   router.use(createCoParentRouter({ config, shareStore, requireOwnership }));
   // Family plan v1: a co-parent answers a request on the same live grant.
   router.use(createFamilyPlanCoParentRouter({ config, shareStore }));
+  // H36 (Release 2): a carer sees one ask, its instructions and "Picked up"; access ends with the task.
+  router.use(createCarerRouter({ config, shareStore, requireOwnership }));
   // B-BOOK release: a child's private book files (hero sheet, prints, narration)
   // — read only through this owner-checked proxy (server/bookAssets.ts).
   // K2: the sandbox (MEMORY_ADAPTER=local, no Firebase) keeps them in a
@@ -886,7 +889,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     // be PROVEN — an unverified token sees an empty inbound list.
     if (!email || emailVerified !== true) { res.json({ shares: [] }); return; }
     try {
-      res.json({ shares: await shareStore.listByRecipient(email) });
+      // H36: a carer's one ask is found through /api/carer, never in the shared-with-me list.
+      res.json({ shares: (await shareStore.listByRecipient(email)).filter((g) => g.role !== "carer") });
     } catch (error: any) {
       logger.error("Arbor Shared-With-Me Error", error, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Failed to list shares", details: error.message });

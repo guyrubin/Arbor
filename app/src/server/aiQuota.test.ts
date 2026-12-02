@@ -373,7 +373,7 @@ describe("gates fail closed on a counter-store error (B-AIOPS-01)", () => {
   });
 
   it("H12 · D3: the right_now_daily meter fails closed (503) after the trial, never a silent pass", async () => {
-    // The exemption is off by default (RIGHT_NOW_FREE_AFTER_TRIAL; aiQuota.ts) until a governed entry exists.
+    // H01 (Release 2): the exemption is on by default (RIGHT_NOW_FREE_AFTER_TRIAL=false is the kill switch); set explicitly here.
     process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "true";
     try {
     process.env.ENFORCE_ENTITLEMENTS = "true";

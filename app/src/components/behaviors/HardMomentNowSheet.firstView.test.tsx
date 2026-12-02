@@ -34,6 +34,7 @@ const harness = vi.hoisted(() => ({
   requestLearnRead: vi.fn(),
   requestCompanionConversation: vi.fn(),
   startConversationVoice: vi.fn(() => true),
+  talkThroughHardMoment: vi.fn((_seed: { prompt: string; displayText: string }) => true),
   captured: [] as { type: unknown; props: Record<string, any> }[],
 }));
 
@@ -59,6 +60,7 @@ vi.mock("../../context/ArborContext", async (importOriginal) => ({
     requestLearnRead: harness.requestLearnRead,
     actionLoop: [],
     openCaptureSheet: harness.openCaptureSheet,
+    talkThroughHardMoment: harness.talkThroughHardMoment,
   }),
 }));
 // F-TALK-1: Talk opens the conversation panel over the place (never the coach page).
@@ -270,7 +272,11 @@ describe("FEAT-06 — the ways on (handlers)", () => {
     expect(SHEET).not.toContain('setActiveTab("coach")');
     expect(SHEET).toContain('onKeep={() => { closeHardMomentNow(); openCaptureSheet({ mode: "text" }); }}');
     expect(SHEET).toContain('onSafety={() => { closeHardMomentNow(); setActiveTab("safety"); }}');
-    expect(SHEET).not.toMatch(/seedCoach|buildHardMomentSeedPrompt|fetch\(|api\.|sendToCoach|handleChatSend/);
+    // H01 (Release 2): the guide's Talk sends the governed seed through the one context seam;
+    // the first view's three ways on still send nothing.
+    expect(SHEET).not.toMatch(/seedCoach|fetch\(|api\.|sendToCoach|handleChatSend/);
+    const firstView = SHEET.slice(SHEET.indexOf("<HardMomentFirstView"), SHEET.indexOf("picker={pickerFold}"));
+    expect(firstView).not.toMatch(/buildHardMomentSeedPrompt|talkThroughHardMoment/);
   });
 });
 
@@ -415,10 +421,12 @@ describe("F-TALK-2 — the hard sheet's surface, title and picker fold", () => {
 
 describe("B-VOICE-02 — a guide's \"Talk it through\" starts a spoken conversation that says the guide's words first", () => {
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: the tap keeps the guide as the reference card, closes the sheet and starts voice with the card's say-this words`, async () => {
+    // H01 (Release 2, G-CLIN lifted): the guard flips deliberately. The guide's Talk sends the
+    // governed seed for this catalogue card through talkThroughHardMoment, so the answer is
+    // Right now (Say this first); the parent's bubble names the moment, never the seed.
+    it(`${lang}: the tap closes the sheet and sends the card's governed seed as a Right-now conversation`, async () => {
       const { availableHardMomentCards } = await import("../../content/selectCards");
-      const { renderSayThis } = await import("../../content/hardMomentCards");
-      const { locText } = await import("../../content/hardMomentSurface");
+      const { buildHardMomentSeedPrompt, locText } = await import("../../content/hardMomentSurface");
       harness.lang = lang;
       const ageMonths = 48;
       const card = availableHardMomentCards({ now: inPilot, ageMonths, locale: lang })[0];
@@ -429,14 +437,15 @@ describe("B-VOICE-02 — a guide's \"Talk it through\" starts a spoken conversat
       expect(html).toContain(escapeHtml(translate(lang, "hm.now.talk")));
       const talk = harness.captured.find((c) => c.props?.["data-testid"] === "hard-moment-now-talk");
       talk!.props.onClick();
-      expect(harness.setAskHardMomentRef).toHaveBeenCalledExactlyOnceWith(card.id);
       expect(harness.closeHardMomentNow).toHaveBeenCalledOnce();
-      const words = locText(renderSayThis(card, "Mia"), lang);
-      expect(words.trim().length).toBeGreaterThan(0);
-      expect(harness.startConversationVoice).toHaveBeenCalledExactlyOnceWith({ source: "hard-moment", opening: words });
-      // The clinical veto holds: the words are never typed into the conversation.
-      expect(harness.requestCompanionConversation).not.toHaveBeenCalled();
-      expect(harness.closeHardMomentNow.mock.invocationCallOrder[0]).toBeLessThan(harness.startConversationVoice.mock.invocationCallOrder[0]);
+      expect(harness.talkThroughHardMoment).toHaveBeenCalledOnce();
+      const sent = harness.talkThroughHardMoment.mock.calls[0][0] as { prompt: string; displayText: string };
+      expect(sent.prompt.split("\n")[0]).toBe(buildHardMomentSeedPrompt(card, lang, "Mia", { ageMonths, now: inPilot }).split("\n")[0]);
+      expect(sent.prompt).toMatch(/^I want to talk through a hard moment: "/);
+      expect(sent.displayText).toBe(translate(lang, "hm.now.talkSent", { title: locText(card.title, lang) }));
+      // Sent, so no reference card and no voice fallback.
+      expect(harness.setAskHardMomentRef).not.toHaveBeenCalled();
+      expect(harness.startConversationVoice).not.toHaveBeenCalled();
     });
   }
 

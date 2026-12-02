@@ -20,7 +20,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import type { ShareGrant, ShareStore } from "../sharing/shares.js";
 import { coParentAuthorized } from "./coParent.js";
-import { FAMILY_PLAN_COLLECTION, addDays, dayKey, type FamilyPlanAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { FAMILY_PLAN_COLLECTION, addDays, dayKey, isPlanDate, type FamilyPlanAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
 import { coParentAnswer, coParentDateView, coParentDone, coParentHandBack, type CoParentFamilyPlan, type CoParentPlanDate, type CoParentPlanError } from "../lib/familyPlan/coParentView.js";
 
 type Identity = { uid: string; email: string; emailVerified: boolean };
@@ -64,7 +64,7 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
     return {
       childName: text(child.data()?.name, 120),
       ownerEmail: grant.ownerEmail,
-      dates: rows.docs.map((d) => d.data() as FamilyPlanDate).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
+      dates: rows.docs.map((d) => d.data()).filter(isPlanDate).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
     };
   }
   async mutate(grant: ShareGrant, actor: Identity, dateId: string, change: Parameters<FamilyPlanCoParentSource["mutate"]>[3]): Promise<CoParentPlanDate> {
@@ -74,7 +74,8 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
       if (!current || !coParentAuthorized(current, actor)) throw new PlanError("access_ended");
       const ref = this.child(current).collection(FAMILY_PLAN_COLLECTION).doc(dateId);
       const row = await tx.get(ref);
-      const result = change(row.exists ? (row.data() as FamilyPlanDate) : null, adultOf(current, actor));
+      // D5: the usual-week record is not a date; a co-parent can never answer or move it.
+      const result = change(row.exists && isPlanDate(row.data()) ? (row.data() as FamilyPlanDate) : null, adultOf(current, actor));
       if ("error" in result) throw new PlanError(result.error);
       if (result.changed) tx.set(ref, JSON.parse(JSON.stringify(result.item)));
       return coParentDateView(result.item, actor.uid);

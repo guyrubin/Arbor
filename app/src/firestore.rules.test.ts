@@ -223,6 +223,33 @@ describeRules("Firestore security rules", () => {
     await assertFails(getDoc(doc(db, "digestOptIn/u1")));
   });
 
+  /* ── H36 (Release 2): a carer sees only their ask, and only through the server ── */
+
+  it("H36: a carer (signed in, not a family member) cannot read the owner's plan, the child, or any grant", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "users/u1/children/c1/familyPlanDates/pickup"), { id: "pickup", title: "Synthetic pickup", date: "2026-11-24", status: "open" });
+      await setDoc(doc(db, "users/u1/children/c1/familyPlanDates/party"), { id: "party", title: "Synthetic party", date: "2026-11-29", status: "open" });
+      await setDoc(doc(db, "users/u1/children/c1"), { name: "Synthetic Child" });
+      await setDoc(doc(db, "shares/g-carer"), { id: "g-carer", role: "carer", taskId: "pickup", ownerUid: "u1", childId: "c1", recipientEmail: "carer@example.test", recipientUid: "carer-1" });
+    });
+    const db = testEnv.authenticatedContext("carer-1", { email: "carer@example.test", email_verified: true }).firestore();
+    // Not even their own ask directly: the projection is the server's.
+    await assertFails(getDoc(doc(db, "users/u1/children/c1/familyPlanDates/pickup")));
+    await assertFails(getDoc(doc(db, "users/u1/children/c1/familyPlanDates/party")));
+    await assertFails(getDoc(doc(db, "users/u1/children/c1")));
+    await assertFails(getDoc(doc(db, "children/c1")));
+    await assertFails(getDoc(doc(db, "shares/g-carer")));
+    await assertFails(setDoc(doc(db, "shares/g-carer"), { revokedAt: null }));
+    await assertFails(setDoc(doc(db, "families/f1/members/u1"), { userId: "carer-1" }));
+  });
+
+  it("H36: the owner cannot read or write share grants from the client either (server only)", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    await assertFails(getDoc(doc(db, "shares/g-carer")));
+    await assertFails(setDoc(doc(db, "shares/g-new"), { role: "carer" }));
+  });
+
   it("allows admin SDK bypass in test setup sanity path", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();

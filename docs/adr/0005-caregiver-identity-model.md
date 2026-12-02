@@ -198,3 +198,13 @@ New test module `app/src/sharing/grantMigration.test.ts` plus extensions to `sha
 | 7 | Migration test for existing shares | D4, D9 |
 
 Gate: GD-9 (approve/reject this design) + GDPR/DPIA sign-off (D7). Until both land, implementation is blocked.
+
+## Addendum (Arbor 2.0 Release 2, 2 Dec 2026): the carer role, one task (H36)
+
+**Accepted and built** (GD-9 lifted with the Release 2 gates, 2 Dec 2026). The narrow first step of this design, for the caregiver task view (board AB-FamilyWeek-Phone 4):
+
+- **Identity.** A carer signs in with their **own** Firebase account (D1). The invite is a `shares` grant with `role: "carer"` (sharing/shares.ts), addressed by email and bound to the signed-in uid on acceptance, only with a verified email that matches (`canAcceptCarer`, `acceptCarer`). In the family plan the carer's identity is `carer:<grantId>` (lib/familyPlan/carerView `carerUid`), stable before and after they sign in.
+- **Scope: one ask.** The grant names ONE family-plan date (`taskId`) and resolves **no scope and no domain** (`scopes: []`, `domains: []`), so the CARE-2 packet egress refuses it (and `resolveSharedPacket` refuses the role outright). A carer is never a `families/*/members` member, so `canReadChild` never admits them; `shares` is server-only in firestore.rules. They read a projection of that one date through `/api/carer/:grantId/task`: the child's first name, the title, day and time, the asker's note and the get-ready lines — never the record, portrait, Care or the rest of the plan.
+- **Actions.** Yes / Can't this time (for the version asked), Picked up (done, with the time the parent sees) and Hand it back (back to Nobody yet). Each write rechecks the live grant inside the same Firestore transaction as the row write (server/carer.ts).
+- **Access that ends.** The grant expires two days after the date (`carerExpiry`, server-decided), and is revoked in the same transaction when the carer says no, hands it back or marks it picked up.
+- **Not in this step:** the D2 family membership model, private adult AI history and migration of legacy grants stay as designed above.
