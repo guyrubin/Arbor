@@ -19,6 +19,8 @@ export interface CoParentPlanDate {
   sourceLine?: string;
   version: number;
   status: FamilyPlanDate["status"];
+  /** H36: when it was marked done (the "Done · 13:04" line). */
+  doneAt?: string;
   state: FamilyPlanState;
   holderIsYou: boolean;
   /** The sign-in email of the adult who has it, when it is not you. */
@@ -54,6 +56,7 @@ export function coParentDateView(item: FamilyPlanDate, actorUid: string): CoPare
     ...(item.sourceLine ? { sourceLine: item.sourceLine } : {}),
     version: item.version,
     status: item.status,
+    ...(item.status === "done" && item.doneAt ? { doneAt: item.doneAt } : {}),
     state: stateOf(item),
     holderIsYou: item.holder?.uid === actorUid,
     ...(item.holder && item.holder.uid !== actorUid ? { holderEmail: item.holder.email ?? null } : {}),
