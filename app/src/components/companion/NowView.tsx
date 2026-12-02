@@ -92,7 +92,7 @@ import { clockOf } from "./rightNowModel";
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { comparisonAgeMonths, milestoneText } from "../../lib/milestoneData";
 import { nextNoticeIds } from "../../lib/milestones/selectByShelf";
-import { nightRecorded } from "../../lib/plans/planWeek";
+import { usePlanNightFocus } from "./hour/usePlanNightFocus";
 import { isolate } from "../../lib/bidi";
 export interface NowViewProps {
   topic?: { id: string; title: string; intent?: string } | null;
@@ -325,7 +325,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const hc = NOW_HOUR_COPY[lang];
   // The routine of this part of the day; once finished from the Focus it holds briefly (the write lands first).
   const routineNow = useRoutineFocus(now, lang);
-  const planNightOpen = !!plan && !plan.review && !nightRecorded(plan.doc, now);
+  // Tonight's night of the plan book; once answered from the Focus it keeps the Focus for the evening (receipt and Undo in place).
+  const planNightOpen = usePlanNightFocus(plan, now);
   const lead = selectNowLead({
     hour: hour ?? undefined,
     routine: !!routineNow,

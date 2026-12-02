@@ -62,6 +62,13 @@ vi.mock("./useRoutineNow", async (original) => {
     return routine ? todaysRhythm([routine], () => plan, dayKey(now), lang)[0] ?? null : null;
   } };
 });
+// Likewise the plan-night hold (a night recorded from the Focus during this mount; usePlanNightFocus.test
+// covers the hook): this switch makes it hold for a static render.
+const nightHold = vi.hoisted(() => ({ on: false }));
+vi.mock("./usePlanNightFocus", async (original) => {
+  const real = await original<typeof import("./usePlanNightFocus")>();
+  return { usePlanNightFocus: (plan: { review: boolean } | null, now: Date) => real.usePlanNightFocus(plan as never, now) || (nightHold.on && !!plan && !plan.review) };
+});
 import NowView from "../NowView";
 
 const HOURS = {
@@ -175,11 +182,31 @@ describe("H04 · what leads at each hour", () => {
     expect(html).toContain('data-plan-trail=""');
     expect(words(html)).toContain(NOW_HOUR_COPY.en.nightOf(9, 14));
     expect(verdictTextTokens(texts(html))).toBe(0);
-    // A night already kept: the book leaves the Focus, its Undo stays in Waiting for you.
+    // A night already kept when Now opens (answered earlier or elsewhere, so no hold): the book leaves the Focus, its Undo stays in Waiting for you.
     state.books = [{ ...planDoc(), nights: ["2026-11-16"] }];
     const kept = renderToStaticMarkup(<NowView />);
     expect(kept).not.toContain('data-hour-focus="planNight"');
     expect(kept).toContain("data-plan-night-undo");
+  });
+
+  it("evening: a night recorded from the Focus keeps the Focus — receipt, Undo and journal in place, not redrawn in Waiting (critic r2)", () => {
+    vi.setSystemTime(HOURS.evening); state.evening = true;
+    state.books = [{ ...planDoc(), nights: ["2026-11-16"] }];
+    nightHold.on = true;
+    try {
+      const html = renderToStaticMarkup(<NowView />);
+      expect(html).toContain('data-hour-focus="planNight"');
+      const focus = html.slice(html.indexOf('data-module="now-plan-night"'));
+      const focusEnd = focus.indexOf("</section></section>");
+      const inFocus = focusEnd > 0 ? focus.slice(0, focusEnd) : focus;
+      expect(inFocus).toContain("data-plan-night-done");
+      expect(inFocus).toContain("data-plan-night-undo");
+      expect(inFocus).toContain("data-plan-night-journal");
+      // One home: the plan card is drawn once, its receipt once, one primary.
+      expect(count(html, /data-module="now-plan"/g)).toBe(1);
+      expect(count(html, /data-plan-night-done/g)).toBe(1);
+      expect(count(html, /data-primary-move=/g)).toBe(1);
+    } finally { nightHold.on = false; }
   });
 
   it("evening without a plan book: the record question leads, the parent's own words only", () => {

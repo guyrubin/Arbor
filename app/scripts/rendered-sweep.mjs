@@ -1079,7 +1079,9 @@ const STATES = {
     { name: "hour-morning", now: "07:41", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "morning") },
     { name: "hour-day", now: "13:10", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "day") },
     { name: "hour-evening", now: "19:40", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "evening") },
-    { name: "hour-sunday", get now() { return sundayClock(); }, writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "sunday") },
+    // PHASE B PLACEHOLDER, not Sunday coverage: until the look-back is built (H04 Gated) a Sunday evening
+    // renders as an ordinary evening, so this cell only proves Sunday does not break Now; it repeats hour-evening.
+    { name: "hour-sunday-phase-b-placeholder", get now() { return sundayClock(); }, writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "sunday") },
     // P5 critic r1 on #/overview (pass A9, 6 Oct): the loop's own states.
     // practice-did = loop-morning-did; practice-quotes = loop-quotes.
     // B-LOOP-17: `now` = the page clock (`/?now=HH:MM`, lib/devClock — dev server only);
