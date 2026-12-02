@@ -21,6 +21,7 @@
  * their query and hash) load the same address in the app's webview.
  */
 import { isNativePlatform } from "./runtime";
+import { isKidModeActive } from "./kidModeGate";
 
 export type KeepRoute = "plan" | "moment";
 export type KeepVia = "share" | "voice";
@@ -226,6 +227,8 @@ const seen = new Map<string, number>();
 export function handleInboundUrl(raw: string, deps: { now?: number; navigate?: (path: string) => void } = {}): "keep" | "link" | "ignored" {
   const now = deps.now ?? Date.now();
   if (!raw) return "ignored";
+  // Critic (2 Dec): no product-domain link navigates while Kid Mode is open; a keep waits in the gate.
+  const kidMode = isKidModeActive();
   const last = seen.get(raw);
   if (last !== undefined && now - last < ECHO_MS) return "ignored";
   seen.set(raw, now);
@@ -233,6 +236,7 @@ export function handleInboundUrl(raw: string, deps: { now?: number; navigate?: (
   if (item) { holdKeepInbound(item); return "keep"; }
   const target = appLinkTarget(raw);
   if (target) {
+    if (kidMode) return "ignored";
     const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (target !== here) (deps.navigate ?? ((p: string) => window.location.assign(p)))(target);
     return "link";
