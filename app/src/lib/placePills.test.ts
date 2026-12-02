@@ -254,7 +254,8 @@ describe("5 · every pill label exists in EN and HE", () => {
   });
 
   it("the rows read as the target table in English and Hebrew; About names the child", () => {
-    expect(HOME_PILLS.now.slice(1).map((it) => label("en", it))).toEqual(["Weekly report", "Plans"]);
+    // H14: Now › Week (AB-Week-D).
+    expect(HOME_PILLS.now.map((it) => label("en", it))).toEqual(["Today", "Week", "Plans"]);
     expect(HOME_PILLS.family.map((it) => label("en", it))).toEqual(["Family plan"]);
     expect(HOME_PILLS.now.slice(1).map((it) => label("he", it))).toEqual([translate("he", "nav.pill.weekly"), "תוכניות"]);
     expect(HOME_PILLS.family.map((it) => label("he", it))).toEqual(["תוכנית משפחתית"]);

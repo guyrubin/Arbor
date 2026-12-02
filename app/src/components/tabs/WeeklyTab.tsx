@@ -43,6 +43,8 @@ import InviteCard from "../referral/InviteCard";
 import { useEntitlement } from "../../hooks/useEntitlement";
 import { inQuietTrialDays } from "../billing/plusMoment";
 import "../weekly/v10/weeklyV10.css";
+import WeekAtGlance from "../week/WeekAtGlance";
+import { WEEK_COPY } from "../week/weekCopy";
 
 /* B-OCCL-02 (6 Oct): the route's ONE data-primary-move literal, spread on the
    control that performs the move, never on a wrapper.
@@ -62,10 +64,13 @@ const PLACE_KEY: Record<WeekPlace, string> = {
 };
 
 /** The stop ids, top to bottom; `day-windows` lands on the last. */
-const STOP = { week: "wk-stage", helped: "wk-helped", next: "wk-next", day: "wk-day" } as const;
+const STOP = { family: "wk-family", week: "wk-stage", helped: "wk-helped", next: "wk-next", day: "wk-day" } as const;
 
 /**
- * WeeklyTab — Now › Weekly report (design system v10.1, boards N-Week-D/M),
+ * WeeklyTab — Now › Week (H14, Arbor 2.0, board AB-Week-D): the family's week
+ * first (WeekAtGlance: "Your week, at a glance", needs you, coming up, the
+ * children one line each, every place), then the child's week below.
+ * Formerly Now › Weekly report (design system v10.1, boards N-Week-D/M),
  * and the `day-windows` route, which opens this page at "Your day at a glance".
  * Four numbered stops: (1) the week, drawn as an instrument of what the parent
  * recorded, with the headline "{first}'s week, at a glance." and "Counts, not
@@ -337,7 +342,10 @@ export default function WeeklyTab() {
     </div>
   );
 
+  // H14: Now › Week opens on the family (needs you, coming up, the children, every place); the child's week follows.
+  const weekCopy = WEEK_COPY[locale];
   const stops: GuideStop[] = [
+    { id: STOP.family, title: weekCopy.stopFamily, sub: weekCopy.stopFamilySub },
     { id: STOP.week, title: copy.stopWeek, sub: copy.stopWeekSubV },
     ...(dashboardShown ? [{ id: STOP.helped, title: copy.stopHelped, sub: copy.stopHelpedSubV }] : []),
     { id: STOP.next, title: copy.stopNext, sub: copy.stopNextSubV },
@@ -376,13 +384,20 @@ export default function WeeklyTab() {
     <DsRoot composition={composition} className="wk10" data-testid="weekly-v10">
       <Guide stops={stops} mini={phone} label={copy.onThisPage} current={activeTab === "day-windows" ? stops.length - 1 : 0} />
       <Route composition={composition} tight={phone}>
-        <RouteSection id={STOP.week} n={stopNo(STOP.week)} on aria-labelledby="weekly-title">
+        {/* H14 (AB-Week-D): the page's h1 and the family's week; the child's week below is its second stop. */}
+        <RouteSection id={STOP.family} n={stopNo(STOP.family)} on aria-labelledby="week-title">
+          <div data-module="week-family">
+            <WeekAtGlance phone={phone} />
+          </div>
+        </RouteSection>
+
+        <RouteSection id={STOP.week} n={stopNo(STOP.week)} stopTop={2} aria-labelledby="weekly-title">
           {wrapStage(
           <Scene field="now" className="wk10-scene" orbs={phone ? [{ size: 260, left: -170, top: -150, opacity: 0.5 }, { size: 200, right: -110, top: -120, opacity: 0.55, b: true }] : [{ size: 420, left: -250, top: -250, opacity: 0.55 }, { size: 300, right: -150, top: -190, opacity: 0.55, b: true }]}>
             <header className="wk10-head">
               <div className="stack wk10-headtext">
                 {kicker}
-                <h1 id="weekly-title" data-testid="weekly-title" className="hero">{t("elev.wk.headline", { first })}</h1>
+                <h2 id="weekly-title" data-testid="weekly-title" className="hero wk10-childtitle">{t("elev.wk.headline", { first })}</h2>
                 <p data-testid="weekly-glance-sub" className="wk10-sub">{t("elev.wk.glance.sub")}</p>
               </div>
               {(prevId || nextId) && (
