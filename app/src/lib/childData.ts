@@ -131,6 +131,11 @@ export const CHILD_SUBCOLLECTIONS = [
   // parent's one-tap word (easier / same / harder) about what they named
   // (a routine or the week). Never a score. Export + erase.
   "lookBacks",
+  // H18 (Arbor 2.0 R2, D7): the notes of a parent's play clip, worked out on
+  // the phone — who spoke when (times only), the count of waits, the longest
+  // run of the parent's turns and the authored line to try. Never the audio,
+  // never words. Revoking voice consent deletes them. Export + erase.
+  "talkClips",
 ];
 
 const remoteActive = (uid?: string) =>

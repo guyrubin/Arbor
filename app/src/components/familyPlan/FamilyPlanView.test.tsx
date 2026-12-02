@@ -21,6 +21,8 @@ vi.mock("../../context/LanguageContext", async () => {
   const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
   return { useLanguage: () => ({ t: (k: string, v?: Record<string, string | number>) => translate(h.lang, k, v), uiLang: h.lang }) };
 });
+// H20 (Arbor 2.0 R2): the visit→plan sync reads appointments; this screen test renders the plan it is given.
+vi.mock("../care/r2/useVisitPlanSync", () => ({ useVisitPlanSync: () => {} }));
 vi.mock("../../design/useComposition", () => ({ useComposition: () => h.composition }));
 // The dialogs portal to <body>; closed, they render nothing.
 vi.mock("./FpDialog", () => ({ FpDialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? <div data-fp-dialog="">{children}</div> : null) }));

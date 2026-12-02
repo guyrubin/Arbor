@@ -1949,6 +1949,10 @@ function useArborState() {
   const unsaveAnswer = (id: string) => insightsCol.remove(id);
   /** H02: Undo for Remove in Your playbook — the same row back, unchanged. */
   const restoreSavedAnswer = (row: InsightRecord) => (row.kind === "saved-answer" ? insightsCol.upsert(row) : Promise.resolve());
+  /** H33: the parent's journey with a saved answer (attempts, "Not for us", set-asides,
+   *  corrections) written on the same row. Returns the write, so Undo is honest. */
+  const updateSavedAnswerJourney = (row: InsightRecord, journey: NonNullable<InsightRecord["journey"]>) =>
+    (row.kind === "saved-answer" ? insightsCol.upsert(plainJourneyRow({ ...row, journey })) : Promise.resolve());
   const savedAnswers = useMemo(() => insightsCol.items.filter((r) => r.kind === "saved-answer" && Array.isArray(r.lines) && r.lines.length > 0), [insightsCol.items]);
 
   // Mark a behavior log resolved / unresolved
@@ -2272,6 +2276,7 @@ function useArborState() {
     saveAnswer,
     unsaveAnswer,
     restoreSavedAnswer,
+    updateSavedAnswerJourney,
     savedAnswers,
     isAnalyzingBehavior,
     memoryReviewItems,
@@ -2349,4 +2354,9 @@ export function useArbor(): ArborContextValue {
  */
 export function useArborOptional(): ArborContextValue | null {
   return useContext(ArborContext);
+}
+
+/** H33: Firestore refuses `undefined`; a journey row is plain JSON. */
+function plainJourneyRow(row: InsightRecord): InsightRecord {
+  return JSON.parse(JSON.stringify(row)) as InsightRecord;
 }

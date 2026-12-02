@@ -125,8 +125,11 @@ export interface FamilyPlanDate {
   pendingChange?: FamilyPlanPendingChange | null;
   /** Groups the dates kept from one pasted message. */
   messageId?: string;
-  /** "message" when kept from a reviewed school message, "manual" when typed. */
-  origin: "message" | "manual";
+  /** "message" when kept from a reviewed school message, "manual" when typed,
+   *  "visit" when it mirrors a Care visit (H20: lib/care/visitPlanSync). */
+  origin: "message" | "manual" | "visit";
+  /** H20: the appointment a "visit" date mirrors. */
+  apptId?: string;
   version: number;
   previous?: FamilyPlanVersion[];
   holder?: FamilyPlanAdult | null;
@@ -248,7 +251,9 @@ export interface NewDateInput {
   sourceLine?: string;
   sourceLineNo?: number;
   messageId?: string;
-  origin: "message" | "manual";
+  origin: "message" | "manual" | "visit";
+  /** H20: the appointment a "visit" date mirrors. */
+  apptId?: string;
   prep?: string[];
 }
 
@@ -270,6 +275,7 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
     ...(sourceLine ? { sourceLine } : {}),
     ...(sourceLine && input.sourceLineNo && input.sourceLineNo > 0 ? { sourceLineNo: Math.trunc(input.sourceLineNo) } : {}),
     ...(input.messageId ? { messageId: input.messageId } : {}),
+    ...(input.apptId ? { apptId: input.apptId } : {}),
     origin: input.origin,
     version: 1,
     holder: null,

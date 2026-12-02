@@ -144,6 +144,7 @@ import { programWeekScript } from "../lib/programs/weekScript.js";
 import { createCoParentRouter } from "../server/coParent.js";
 import { createFamilyPlanCoParentRouter } from "../server/familyPlanCoParent.js";
 import { createCarerRouter } from "../server/carer.js";
+import { createVoiceClipPurger, type VoiceClipPurger } from "../server/voiceClipPurge.js";
 
 type ApiDeps = {
   config: ArborConfig;
@@ -199,6 +200,9 @@ type ApiDeps = {
   /** B-GAME-13b: where /hero-pose reads the child's stored hero (Firestore in
    *  prod; locally, the heroes this server generated). Injectable for tests. */
   heroPoseSource?: HeroPoseSource;
+  /** H18 (Arbor 2.0 R2): deletes the child's clip notes when voice consent is
+   *  revoked (Firestore in prod, a no-op locally). Injectable for tests. */
+  voiceClipPurger?: VoiceClipPurger;
 };
 
 /** Redact PII from a profile object by round-tripping its JSON through the redactor. */
@@ -475,7 +479,7 @@ const escalationFallbackLogged = (parsed: unknown, language: "en" | "he", req: P
   return value;
 };
 
-export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter }: ApiDeps) => {
+export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger }: ApiDeps) => {
   const router = express.Router();
   // B-AIOPS-04: activate the eval-only dark prompt candidates (none in production:
   // config/env refuses ARBOR_PROMPT_CANDIDATES when ARBOR_ENV=prod).
@@ -667,6 +671,19 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
 
   // ── COPPA-2026 consent ledger ──────────────────────────────────────────────
   const VALID_PURPOSES: ConsentPurpose[] = ["face_processing", "voice_processing", "ai_training", "companion_attachments"];
+  // H18 (D7 / B-PROG-08): withdrawing voice consent deletes the clip notes, on the
+  // server, at the moment of withdrawal (the caller owns the child: both routes
+  // check ownership first). A failed delete answers 500 so the parent retries.
+  const clipPurger = voiceClipPurger ?? createVoiceClipPurger(config);
+  const purgeVoiceClips = async (req: express.Request, ownerUid: string, childId: string): Promise<boolean> => {
+    try {
+      await clipPurger.purge(ownerUid, childId);
+      return true;
+    } catch (error: any) {
+      logger.error("Voice clip purge failed", error, { requestId: requestIdOf(req) });
+      return false;
+    }
+  };
   // Grant / update a purpose-scoped consent for a child (parent-owner only).
   router.post("/consent", requireOwnership, async (req, res) => {
     const { childId, purpose, granted } = req.body ?? {};
@@ -676,6 +693,10 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     }
     const uid = (req as any).user?.uid || "local-sandbox";
     const grant = await consentStore.set(buildConsent({ childId: String(childId), purpose, granted: granted !== false, actorUid: uid }));
+    if (purpose === "voice_processing" && granted === false && !(await purgeVoiceClips(req, uid, String(childId)))) {
+      res.status(500).json({ error: "Voice consent was withdrawn, but the clip notes could not be deleted. Try again.", grant });
+      return;
+    }
     res.json({ grant });
   });
   // List a child's consent records (parent-owner only).
@@ -691,6 +712,10 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     if (!(await consentStore.list(childId)).some((g) => g.id === req.params.id)) { res.status(404).json({ error: "Consent grant not found" }); return; }
     const grant = await consentStore.revoke(req.params.id);
     if (!grant) { res.status(404).json({ error: "Consent grant not found" }); return; }
+    if (grant.purpose === "voice_processing" && !(await purgeVoiceClips(req, actorOf(req).uid, childId))) {
+      res.status(500).json({ error: "Voice consent was withdrawn, but the clip notes could not be deleted. Try again.", grant });
+      return;
+    }
     res.json({ grant });
   });
 
