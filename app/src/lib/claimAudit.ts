@@ -117,6 +117,8 @@ const fact = (note: string): ClaimBasis => ({ kind: "fact", note });
 export const CLAIM_REGISTRY: Readonly<Record<string, ClaimBasis>> = {
   // the trial (BD-53)
   "elev.auth.trial.promise": { kind: "trial" },
+  // H11 (Arbor 2.0): the first evening's close on Now, on a running trial only.
+  "elev.lifecycle.day.trial": { kind: "trial" },
   "elev.plan.plusTitleTrial": { kind: "trial" },
   "set.plan.trial": { kind: "trial" },
   "set.plan.trialDesc": { kind: "trial" },
