@@ -56,7 +56,17 @@ export interface OutcomeStep {
   state: StepState;
   /** What the approval wrote (a home-program exercise id, a family-plan date id). */
   placedId?: string;
+  /** Programs the approval retired, so Undo brings them back as they were (lib/care/stepPlacement). */
+  restore?: StepRestore[];
+  /** A plan step: the other adult was asked, or the parent takes it. */
+  planned?: "asked" | "yours";
   at?: string;
+}
+
+export interface StepRestore {
+  id: string;
+  status: "active" | "paused";
+  pausedAt?: string;
 }
 
 export interface VisitOutcome {
@@ -142,7 +152,7 @@ export function makeOutcome(input: { summary: string; recs: string; nextVisit?: 
   return { summary, recs, steps: draftSteps(recs, next, input.nextLabel, idOf), ...(next ? { nextVisit: next } : {}), at: nowIso };
 }
 
-export function setStep(outcome: VisitOutcome, stepId: string, patch: Partial<Pick<OutcomeStep, "state" | "placedId" | "at">>): VisitOutcome {
+export function setStep(outcome: VisitOutcome, stepId: string, patch: Partial<Pick<OutcomeStep, "state" | "placedId" | "restore" | "planned" | "at">>): VisitOutcome {
   return { ...outcome, steps: outcome.steps.map((s) => (s.id === stepId ? { ...s, ...patch } : s)) };
 }
 

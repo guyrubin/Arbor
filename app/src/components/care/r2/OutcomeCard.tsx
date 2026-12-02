@@ -3,6 +3,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { fmtDayV10, fmtTimeV10, fmtDayTimeV10 } from "../../../lib/formatDate";
 import type { Appointment } from "../../../lib/careTrack";
 import { answerQuestion, makeOutcome, setStep, undoStep, outcomeFollowUp, SUMMARY_MAX, type OutcomeFollowUp, type OutcomeStep, type VisitOutcome, type VisitQuestion } from "../../../lib/care/visitOutcome";
+import type { StepPlaced } from "../../../lib/care/stepPlacement";
 import { careR2Copy } from "./careR2Copy";
 
 /* H34 — the visit outcome in the parent's words (AB-Care-D "Visit outcome",
@@ -11,8 +12,11 @@ import { careR2Copy } from "./careR2Copy";
    by rule (lib/care/visitOutcome draftSteps); each waits for Approve or Not
    now, lands in its own place, and Undo takes it back out. */
 
+/** Thrown by place() when the daily cards already hold HOME_EXERCISES_MAX. */
+export const CARDS_FULL = "cards_full";
+
 export type StepPlacer = {
-  place: (step: OutcomeStep, outcome: VisitOutcome) => Promise<string | undefined>;
+  place: (step: OutcomeStep, outcome: VisitOutcome) => Promise<StepPlaced | undefined>;
   unplace: (step: OutcomeStep) => Promise<void>;
 };
 
@@ -36,7 +40,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
   const [next, setNext] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<false | "failed" | "full">(false);
 
   if (!last) {
     return (
@@ -66,7 +70,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
       const answered = questions.filter((q) => !q.answeredAt && answers[q.id]?.trim()).map((q) => answerQuestion(q, answers[q.id], last.id, nowIso));
       if (answered.length) await onSaveQuestions(answered);
     } catch {
-      setError(true);
+      setError("failed");
     } finally {
       setBusy(null);
     }
@@ -79,8 +83,8 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
     try {
       let nextOutcome: VisitOutcome;
       if (what === "approve") {
-        const placedId = await placer.place(step, outcome);
-        nextOutcome = setStep(outcome, step.id, { state: "approved", at: new Date().toISOString(), ...(placedId ? { placedId } : {}) });
+        const placed = await placer.place(step, outcome);
+        nextOutcome = setStep(outcome, step.id, { state: "approved", at: new Date().toISOString(), ...(placed ?? {}) });
       } else if (what === "notnow") {
         nextOutcome = setStep(outcome, step.id, { state: "notnow", at: new Date().toISOString() });
       } else {
@@ -88,8 +92,8 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
         nextOutcome = undoStep(outcome, step.id);
       }
       await onSaveFollowUp({ ...followUp, outcome: nextOutcome });
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(e instanceof Error && e.message === CARDS_FULL ? "full" : "failed");
     } finally {
       setBusy(null);
     }
@@ -166,7 +170,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
                       </span>
                     ) : (
                       <span className="c2-row" style={{ flexWrap: "nowrap" }}>
-                        <span className={`r ${s.state === "approved" ? "ok" : "no"}`}>{s.state === "approved" ? c.placed[s.place] : c.notNowLine}</span>
+                        <span className={`r ${s.state === "approved" ? "ok" : "no"}`}>{s.state === "approved" ? (s.place === "plan" ? (s.planned === "asked" ? c.placed.plan : s.planned === "yours" ? c.placed.planYours : c.placed.planAdded) : c.placed[s.place]) : c.notNowLine}</span>
                         <button type="button" className="c2-link" disabled={busy === s.id} onClick={() => void act(s, "undo")} data-testid="care-step-undo">{c.undo}</button>
                       </span>
                     )}
@@ -178,7 +182,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
           <p className="c2-small">{c.foot}</p>
         </>
       )}
-      {error && <p role="alert" className="c2-small">{c.failed}</p>}
+      {error && <p role="alert" className="c2-small" data-testid="care-outcome-error">{error === "full" ? c.cardsFull : c.failed}</p>}
     </section>
   );
 }

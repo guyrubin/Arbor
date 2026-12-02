@@ -18,9 +18,9 @@ import { CIRCLE_EVENT, circlePeople, editContact, makeContact, readCircle, remov
 import { betweenStrip, homeProfessionForRole, practiceDays, visitScreenLines } from "../../../lib/care/visitScreen";
 import { listLedger, SHARE_LEDGER_EVENT, type LedgerEntry } from "../../../lib/care/shareLedger";
 import { latestOutcome, questionsFor, type OutcomeFollowUp, type OutcomeStep, type VisitOutcome, type VisitQuestion } from "../../../lib/care/visitOutcome";
-import { planDateForVisit, visitPlanWrites } from "../../../lib/care/visitPlanSync";
-import { askAdult, takeIt } from "../../../lib/familyPlan/model";
-import { activeHomeEnrolmentFor, homeEnrolments, HOME_EXERCISES_MAX, HOME_PROFESSION_SHELF, startHomeProgram, toggleExerciseDay, type HomeProgramEnrolment } from "../../../content/programs/homeProgram";
+import { planDateForVisit, visitDateId } from "../../../lib/care/visitPlanSync";
+import { placePractice, placeVisitDate, unplacePractice } from "../../../lib/care/stepPlacement";
+import { activeHomeEnrolmentFor, homeEnrolments, startHomeProgram, toggleExerciseDay, type HomeProgramEnrolment } from "../../../content/programs/homeProgram";
 import type { FamilyGoal } from "../../../lib/goals";
 import type { LangObservation } from "../../../growth/vocabAgg";
 import type { SleepLogEntry } from "../../../types";
@@ -28,7 +28,7 @@ import HomeProgramEntry, { type EntryWrites } from "../../program/HomeProgramEnt
 import CircleCard, { ROLE_ICON, personName } from "./CircleCard";
 import VisitScreenCard from "./VisitScreenCard";
 import QuestionsCard from "./QuestionsCard";
-import OutcomeCard, { type StepPlacer } from "./OutcomeCard";
+import OutcomeCard, { CARDS_FULL, type StepPlacer } from "./OutcomeCard";
 import LedgerCard, { type AccessState } from "./LedgerCard";
 import CalendarCard from "./CalendarCard";
 import { useVisitPlanSync } from "./useVisitPlanSync";
@@ -192,44 +192,35 @@ export function CareHome() {
   const placer: StepPlacer = {
     place: async (step: OutcomeStep, outcome: VisitOutcome) => {
       if (step.place === "practice" && prof) {
-        const cur = activeHomeEnrolmentFor(programsCol.items, prof);
-        if (cur && cur.home.exercises.length < HOME_EXERCISES_MAX) {
-          const id = `ex-${cur.home.exercises.reduce((m, e) => Math.max(m, Number(e.id.slice(3)) || 0), 0) + 1}`;
-          await programsCol.upsert({ ...cur, home: { ...cur.home, exercises: [...cur.home.exercises, { id, text: step.text, shelf: HOME_PROFESSION_SHELF[prof] }] }, updatedAt: new Date().toISOString() });
-          return `${cur.id}#${id}`;
+        const made = placePractice(programsCol.items, prof, step.text, nextIso ? nextIso.slice(0, 10) : null);
+        if ("reason" in made) {
+          // Never retire a full program for a one-card one: the parent takes a card off first.
+          if (made.reason === "full") throw new Error(CARDS_FULL);
+          return undefined;
         }
-        const started = startHomeProgram(programsCol.items, { profession: prof, exercises: [{ text: step.text }], nextVisit: nextIso ? nextIso.slice(0, 10) : null });
-        if (!("enrolment" in started)) return undefined;
-        await writeEnrolments([...started.superseded, started.enrolment]);
-        return `${started.enrolment.id}#ex-1`;
+        await writeEnrolments(made.writes);
+        return made.placed;
       }
       if (step.place === "plan" && outcome.nextVisit && role) {
         const id = `ap-${Date.now().toString(36)}`;
         const whenIso = new Date(outcome.nextVisit).toISOString();
         await apptsCol.upsert({ id, who: person?.contact?.name ?? "", role: PROFESSION_ROLE_EN[role], profession: role, when: "", whenIso, mode: "In person", status: "confirmed" });
-        // The plan date mirrors it at once and asks the other adult, or is yours.
-        const [date] = visitPlanWrites({ appts: [{ id, who: "", role: "", profession: role, when: "", whenIso, mode: "", status: "confirmed" }], dates: [], titleOf: () => roleLabel, byUid: roster.me.uid, nowMs: Date.now() });
-        if (date) {
-          const other = roster.adults.find((a) => a.uid !== roster.me.uid);
-          const nowIso = new Date().toISOString();
-          await plan.collection.upsert(other ? askAdult(date, roster.me.uid, other, "", nowIso) : takeIt(date, roster.me, nowIso));
-        }
-        return id;
+        // The plan date mirrors it at once, however far away, and asks the other adult or is yours.
+        const { date, planned } = placeVisitDate({ apptId: id, whenIso, title: roleLabel, me: roster.me, adults: roster.adults, nowIso: new Date().toISOString() });
+        await plan.collection.upsert(date);
+        return { placedId: id, planned };
       }
       return undefined;
     },
     unplace: async (step: OutcomeStep) => {
       if (!step.placedId) return;
       if (step.place === "practice") {
-        const [enrolmentId, exId] = step.placedId.split("#");
-        const cur = programsCol.items.find((p) => p.id === enrolmentId);
-        if (!cur) return;
-        const rest = cur.home.exercises.filter((e) => e.id !== exId);
-        if (rest.length) await programsCol.upsert({ ...cur, home: { ...cur.home, exercises: rest }, updatedAt: new Date().toISOString() });
-        else await programsCol.remove(cur.id);
+        const undo = unplacePractice(programsCol.items, step);
+        if (undo.remove) await programsCol.remove(undo.remove);
+        await writeEnrolments(undo.upserts);
       } else if (step.place === "plan") {
         await apptsCol.remove(step.placedId);
-        await plan.collection.remove(`visit-${step.placedId}`);
+        await plan.collection.remove(visitDateId(step.placedId));
       }
     },
   };

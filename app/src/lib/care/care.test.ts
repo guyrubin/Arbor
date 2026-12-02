@@ -12,6 +12,8 @@ import { moveKeepingHolder, planDateForVisit, visitDateId, visitPlanWrites } fro
 import { createDate, takeIt, type FamilyPlanDate } from "../familyPlan/model";
 import { familyPlanToIcs } from "../familyPlan/ics";
 import { recordExport } from "../../consult/exportHistory";
+import { placePractice, placeVisitDate, unplacePractice } from "./stepPlacement";
+import { HOME_EXERCISES_MAX } from "../../content/programs/homeProgram";
 
 const NOW = new Date(2026, 10, 16, 10, 30).getTime(); // Mon 16 Nov 2026, local
 const at = (d: number, h = 10) => new Date(2026, 10, d, h, 0).toISOString();
@@ -202,5 +204,66 @@ describe("H18 the parent's turns, worked out on the phone (times and pitch only)
     expect(tryNextKey({ waits: 0, parentRun: 1, parentTurns: 1, childTurns: 0, twoVoices: false })).toBe("one");
     expect(turnNotes(new Float32Array(RATE), RATE).turns).toEqual([]);
     expect(tryNextKey({ waits: 0, parentRun: 5, parentTurns: 9, childTurns: 2, twoVoices: true })).toBe("fewer");
+  });
+});
+
+describe("H34 approved steps land and Undo takes them back out (stepPlacement)", () => {
+  const now = new Date(NOW);
+  const program = (id: string, n: number, status: "active" | "paused" = "active", extra: Record<string, unknown> = {}) => ({
+    id, programId: "home-slp", startedAt: "2026-11-01", enrolledAt: at(1), currentWeek: 1, status, baseline: { childProxy: null, capturedAt: null }, updatedAt: at(1), ...extra,
+    home: { profession: "slp", weeks: 2, nextVisit: null, proposedGoals: [], done: {}, exercises: Array.from({ length: n }, (_, i) => ({ id: `ex-${i + 1}`, text: `Card ${i + 1}`, shelf: "words" })) },
+  });
+  const apply = (rows: Record<string, unknown>[], writes: { id: string }[], remove?: string | null) => {
+    const m = new Map(rows.map((r) => [r.id as string, r]));
+    if (remove) m.delete(remove);
+    for (const w of writes) m.set(w.id, w as unknown as Record<string, unknown>);
+    return [...m.values()];
+  };
+
+  it("a full program refuses the approval and stays as it is (never retired for a one-card program)", () => {
+    const rows = [program("home-slp.full", HOME_EXERCISES_MAX)];
+    expect(placePractice(rows, "slp", "New card", null, now)).toEqual({ ok: false, reason: "full" });
+  });
+
+  it("a program with room gains the card; Undo removes only that card", () => {
+    const rows = [program("home-slp.a", 3)];
+    const made = placePractice(rows, "slp", "New card", null, now);
+    if (!("writes" in made)) throw new Error("expected writes");
+    expect(made.placed.placedId).toBe("home-slp.a#ex-4");
+    const after = apply(rows, made.writes);
+    const undo = unplacePractice(after, made.placed, now);
+    expect(undo.remove).toBeNull();
+    expect((undo.upserts[0] as unknown as { home: { exercises: unknown[] } }).home.exercises).toHaveLength(3);
+  });
+
+  it("a new program that retires a paused one: Undo removes the new one and brings the paused one back as it was", () => {
+    const rows = [program("home-slp.p", HOME_EXERCISES_MAX, "paused", { pausedAt: at(2) })];
+    const made = placePractice(rows, "slp", "New card", null, now);
+    if (!("writes" in made)) throw new Error("expected writes");
+    expect(made.placed.restore).toEqual([{ id: "home-slp.p", status: "paused", pausedAt: at(2) }]);
+    const after = apply(rows, made.writes) as unknown as { id: string; status: string }[];
+    expect(after.find((r) => r.id === "home-slp.p")?.status).toBe("done");
+    const undo = unplacePractice(after, made.placed, now);
+    const back = apply(after as unknown as Record<string, unknown>[], undo.upserts, undo.remove) as unknown as { id: string; status: string; pausedAt?: string; finishedAt?: string; home: { exercises: unknown[] } }[];
+    expect(back).toHaveLength(1);
+    expect(back[0]).toMatchObject({ id: "home-slp.p", status: "paused", pausedAt: at(2) });
+    expect(back[0].finishedAt).toBeUndefined();
+    expect(back[0].home.exercises).toHaveLength(HOME_EXERCISES_MAX);
+  });
+
+  it("a plan step 30 days out still writes its plan date, asks the other adult, and says 'yours' when there is none", () => {
+    const me = { uid: "u-me", role: "owner" as const };
+    const other = { uid: "u-co", role: "co_parent" as const, email: "co@example.test" };
+    const whenIso = new Date(NOW + 30 * 86_400_000).toISOString();
+    const asked = placeVisitDate({ apptId: "ap1", whenIso, title: "Speech therapist", me, adults: [me, other], nowIso: at(16) });
+    expect(asked.planned).toBe("asked");
+    expect(asked.date).toMatchObject({ id: visitDateId("ap1"), origin: "visit", apptId: "ap1" });
+    expect(asked.date.request?.status).toBe("asked");
+    expect(asked.date.request?.toUid).toBe("u-co");
+    const yours = placeVisitDate({ apptId: "ap1", whenIso, title: "Speech therapist", me, adults: [me], nowIso: at(16) });
+    expect(yours.planned).toBe("yours");
+    expect(yours.date.holder?.uid).toBe("u-me");
+    // The plan sync leaves a visit date beyond its horizon alone (never cancels the asked date).
+    expect(visitPlanWrites({ appts: [appt("ap1", "slp", whenIso)], dates: [asked.date], titleOf: () => "Speech therapist", byUid: "u-me", nowMs: NOW })).toEqual([]);
   });
 });
