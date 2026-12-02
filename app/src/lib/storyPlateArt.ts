@@ -48,10 +48,33 @@ export const JOSEPH_STORY_ART = {
   } satisfies Record<HeroBeatId, StoryPlateArt>,
 } as const;
 
+/** One complete, reviewed, child-free set: a cover and a plate for every beat. */
+export interface StoryBookArt {
+  readonly cover: StoryPlateArt;
+  readonly pages: Readonly<Record<HeroBeatId, StoryPlateArt>>;
+}
+
+/**
+ * H23 (B-BOOK-81/83): the ONE registry of painted shelf books. A book joins it
+ * only as a COMPLETE reviewed set (cover + all eight beats, child-free and
+ * text-free, files under /visuals/stories/v2/<id>/, made by the existing plate
+ * pipeline) — never partly painted, never a neighbouring scene. Adding a book is
+ * its files plus one entry here; storyPlateArt.test checks every entry.
+ */
+export const STORY_PLATE_SETS: Readonly<Record<string, StoryBookArt>> = {
+  [JOSEPH_STORY_ID]: JOSEPH_STORY_ART,
+};
+
+/** Which shelf stories are painted and which still wait for their plates. */
+export function shelfPaintStatus(storyIds: readonly string[]): { painted: string[]; awaiting: string[] } {
+  const painted = storyIds.filter((id) => Object.hasOwn(STORY_PLATE_SETS, id));
+  return { painted, awaiting: storyIds.filter((id) => !painted.includes(id)) };
+}
+
 /** A film set belongs to film3d. Missing/other themes retain their existing
  * authored fallback; no cross-theme or neighbouring-scene substitution. */
-export function storyBookArt(theme: KidThemeId, storyId: string | undefined): typeof JOSEPH_STORY_ART | null {
-  return theme === "film3d" && storyId === JOSEPH_STORY_ID ? JOSEPH_STORY_ART : null;
+export function storyBookArt(theme: KidThemeId, storyId: string | undefined): StoryBookArt | null {
+  return theme === "film3d" && storyId && Object.hasOwn(STORY_PLATE_SETS, storyId) ? STORY_PLATE_SETS[storyId] : null;
 }
 
 export function storyPageArt(theme: KidThemeId, storyId: string | undefined, beat: HeroBeatId): StoryPlateArt | null {
