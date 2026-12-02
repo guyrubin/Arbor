@@ -22,6 +22,7 @@ import { FamilyWeek } from "./FamilyWeek";
 import { NextTwoWeeksList } from "./NextTwoWeeksList";
 import { FamilyInbox } from "./FamilyInbox";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
+import { useVisitPlanSync } from "../care/r2/useVisitPlanSync";
 import "./familyPlan.css";
 
 /** Arbor 2.0 R1: the plan's three views, one route (`#/family-plan`, `?view=weeks`, `?view=inbox`). */
@@ -68,6 +69,8 @@ export default function FamilyPlanView() {
   const composition = useComposition();
   const desk = composition === "desk";
   const plan = useFamilyPlan(childProfile.id);
+  // H20 (Arbor 2.0 R2): Care visits join the plan as dates with who takes the child.
+  useVisitPlanSync(childProfile.id, plan);
   const [sheet, setSheet] = useState<null | { at: "message" } | { at: "manual" } | { at: "date"; id: string } | { at: "ask"; id: string }>(null);
   const [calendar, setCalendar] = useState<null | "download" | "native_share" | "unavailable">(null);
   const view = familyPlanViewOf(useHashQuery());

@@ -116,7 +116,10 @@ const DailyPlayTab = lazy(() => import("../tabs/DailyPlayTab"));
 // Practice Studio launcher; the kid-register Hero Arcade (PracticeHubTab)
 // now lives exclusively inside Kid Mode.
 const PracticeStudioTab = lazy(() => import("../companion/TogetherView"));
+const TogetherProgramsTab = lazy(() => import("../together/TogetherPrograms"));
 const ConsultTab = lazy(() => import("../tabs/ConsultTab"));
+// H21 (Arbor 2.0 R2): Care's landing is the circle and the visit screen; its query addresses keep the builder.
+const CareRoute = lazy(() => import("../care/r2/CareHome"));
 
 // P0-5: internal attribution + UTM funnel dashboard (admin-gated inside the view).
 const AttributionTab = lazy(() => import("../tabs/AttributionTab"));
@@ -188,7 +191,7 @@ const tabRegistry: Record<ActiveTab, React.ComponentType> = {
   development: DevelopmentTab,
   "daily-play": DailyPlayTab,
   practice: PracticeStudioTab,
-  consult: ConsultTab,
+  consult: CareRoute,
   attribution: AttributionTab,
   "day-windows": DayWindowsPanel,   // AP-051: Day Windows (read-only, from Today)
   "smart-reminders": SmartRemindersPanel, // AP-058: Smart Reminders parent settings
@@ -200,6 +203,7 @@ const tabRegistry: Record<ActiveTab, React.ComponentType> = {
   "bedtime-stories": BedtimeStoriesTab, // AP-057: Bedtime Stories (day-rooted, generate-and-discard, escalation-gated)
   routines: RoutinesTab, // Wireframe: Ready-made Routines library (Growth › Routines)
   "family-plan": FamilyPlanView, // v10.1: Now › Family plan
+  programs: TogetherProgramsTab, // H19 (Arbor 2.0 R2): Together › Programs
 };
 
 /**

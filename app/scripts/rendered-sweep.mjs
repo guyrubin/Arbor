@@ -1603,8 +1603,28 @@ const STATES = {
     },
   ],
   consult: [
+    // H21 (Arbor 2.0 R2): #/consult is the circle and the visit screen; the
+    // summary builder's states below run on #/handoff, its own address.
+    {
+      name: "room-open",
+      writes: "none (the room is page state; closing it would add a device ledger row, so the sweep leaves it open)",
+      run: async (h) => {
+        const show = await h.need("[data-testid=care-show-room]", "Show it in the room");
+        await show.click({ timeout: 5_000 });
+        await h.need("[data-testid=care-room]", "the room (temporary full screen)");
+        return { via: "#/consult · Show it in the room" };
+      },
+    },
+    {
+      name: "after",
+      run: async (h) => {
+        await h.click("[data-testid=care-phase-after]", [], "After the visit");
+        await h.top(await h.need("[data-testid=care-phase-after][aria-pressed=\"true\"]", "After the visit pressed"));
+      },
+    },
     {
       name: "step2",
+      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         // design v10.1: step 2 (What changed) is the reason section in Getting ready
@@ -1614,6 +1634,7 @@ const STATES = {
     },
     {
       name: "step3",
+      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         await h.click("[data-testid=consult-build]", [], "Build the one-page summary");
@@ -1624,6 +1645,7 @@ const STATES = {
     },
     {
       name: "preview-open",
+      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         await h.click("[data-testid=consult-build]", [], "Build the one-page summary");
@@ -1762,6 +1784,14 @@ const STATES = {
       // stamp, in the row just above the draft) if the draft itself were
       // scrolled to the top; the stamp's row leads and the draft follows it.
       run: async (h) => { await h.need("[data-module=brief-draft]", "the brief draft"); await h.top(await h.need("[data-testid=school-brief-actions]", "the brief's actions row")); },
+    },
+  ],
+  // Arbor 2.0 R2 (H22/H33): For you's second tab, Your playbook, lives on the same route (`?view=playbook`).
+  masterclasses: [
+    {
+      name: "playbook",
+      from: "masterclasses?view=playbook",
+      run: async (h) => { await h.need("[data-testid=your-playbook]", "For you › Your playbook"); },
     },
   ],
   // Arbor 2.0 R1 (H05/H06/H08): the Family plan's two new views live on the same route

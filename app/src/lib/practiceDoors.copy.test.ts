@@ -294,8 +294,9 @@ describe("item 6 (IA-02) — every route in this batch stamps its contract", () 
     // v10.1: the games and together ideas Together used to stamp now render on #/daily-play
     // from PlayStudio.tsx, so the route's modules are the sum of both files.
     const contract = contractFor("daily-play")!;
-    const modules = countOf(DAILY_PLAY, MODULE) + countOf(PLAY_STUDIO, MODULE);
-    expect(contract.moduleBudget).toBe(5);
+    const modules = countOf(DAILY_PLAY, MODULE) + countOf(PLAY_STUDIO, MODULE) + 1; // + the H19 frame
+    // H19 (Arbor 2.0 R2): +1 for the Together frame (components/together/TogetherFrame.tsx), stamped once.
+    expect(contract.moduleBudget).toBe(6);
     expect(modules).toBeGreaterThan(0);
     expect(modules).toBeLessThanOrEqual(contract.moduleBudget);
     expect(PLAY_STUDIO).toContain('data-module="play-games"');

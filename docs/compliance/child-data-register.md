@@ -52,8 +52,9 @@ This file has one line for every place Arbor keeps data about one child. Export 
 | `firestore:adventureResults` | Adventure outcomes | Kid mode |
 | `firestore:bandSnapshots` | Practice band snapshots | |
 | `firestore:appointments` | Appointments with professionals | |
-| `firestore:apptQuestions` | Questions prepared for an appointment | |
-| `firestore:apptFollowUps` | What the professional said, in the parent's words | LC-12 |
+| `firestore:apptQuestions` | Questions prepared for an appointment; H21 adds who it is for, the parent's order and the answer in the parent's words | H21 (Arbor 2.0 R2) |
+| `firestore:apptFollowUps` | What the professional said, in the parent's words; H34 adds the visit outcome (the parent's summary, what they noted was recommended, and each next step with its place and the parent's yes or not now) | LC-12, H34 (Arbor 2.0 R2) |
+| `firestore:talkClips` | Notes of a parent's play clip, worked out on the phone: who spoke when (times only, voices told apart by pitch), the count of waits and the longest run of the parent's turns, and the authored line for the parent to try. Never the audio and never words: the recording stays in the page's memory, is never uploaded and is gone within 24 hours (D7) | H18 (Arbor 2.0 R2). Revoking voice consent deletes the notes. Export and erase |
 | `firestore:wellness` | Legacy wellness entries | No live writer; kept for export and erase |
 | `firestore:savedComics` | Comic shelf metadata only (id, title, language, time) | Page art is device-only (`device:comicPages`) |
 | `firestore:keepsakes` | Keepsake notes on a noticed milestone (may hold a photo URL) | Photo bytes in `storage:photos` |

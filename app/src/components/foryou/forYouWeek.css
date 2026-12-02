@@ -1,0 +1,160 @@
+/* H22 · H33 (Arbor 2.0) — For you › This week and Your playbook, ported from AB-ForYou-D / AB-ForYou-Phone.
+   Tokens only: the read's night card is --k-date into --ink-deep, the pencil violet --k-step. */
+
+.ds.fyw{color:var(--ink);container-type:inline-size;container-name:fyw}
+.ds .fyw-speak button,.ds .fyw-speak>*{min-height:44px}
+.ds .fyw-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ds .fyw-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.ds .fyw-small{font-size:12px;line-height:1.45;color:var(--ink-soft)}
+.ds .fyw-p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-soft)}
+.ds .fyw-ai{margin:0;font-family:var(--font-sans) !important;display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--k-step)}
+.ds .fyw-hd{margin:0;font-family:var(--font-sans) !important;display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink)}
+.ds .fyw-hd i{display:block;width:3px;height:12px;border-radius:2px;background:var(--k-step)}
+.ds .fyw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:0;font:600 13px var(--font-sans);cursor:pointer;white-space:nowrap;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
+.ds .fyw-btn.pri{background:var(--k-step);color:var(--card);box-shadow:none}
+.ds .fyw-btn.missed{background:var(--well);box-shadow:inset 0 0 0 1.5px var(--rule-strong);color:var(--ink-soft)}
+.ds .fyw-btn:disabled{opacity:.55;cursor:default}
+.ds .fyw-q{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;border:0;font:600 12.5px var(--font-sans);cursor:pointer;background:var(--k-step-w);color:var(--k-step-i)}
+.ds .fyw-q.on-dark{background:color-mix(in srgb, var(--card) 12%, transparent);color:var(--card)}
+.ds .fyw-btn:focus-visible,.ds .fyw-q:focus-visible,.ds .fyw-views button:focus-visible,.ds .fyb-sit:focus-visible,.ds .fyw-mood:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+
+/* the head: scope chip, the display h1, the two tabs */
+.ds .fyw-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px}
+.ds .fyw-eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.ds .fyw-scope{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:0 12px 0 4px;border-radius:999px;font-size:12px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--rule-strong);color:var(--ink)}
+.ds .fyw-scope .av{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lav-ink);color:var(--card);font-size:10.5px;font-weight:700}
+.ds .fyw-h1{margin:0;font-family:var(--font-display);font-weight:500;font-size:52px;line-height:1.02;letter-spacing:-.02em}
+.ds .fyw-h1 i{font-style:italic;font-weight:400}
+.ds .fyw-views{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb, var(--card) 85%, transparent);box-shadow:var(--shadow-tile)}
+.ds .fyw-views button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font:600 14px var(--font-sans);white-space:nowrap;background:transparent;color:var(--ink)}
+.ds .fyw-views button[aria-pressed="true"]{background:var(--k-date);color:var(--card)}
+.ds .fyw-views .n{font-size:11px;font-weight:700;opacity:.7}
+
+/* the grid */
+.ds .fyw-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.ds .fyw-stack{display:flex;flex-direction:column;gap:16px}
+.ds .fyw-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ds .fyw-card{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
+.ds .fyw-card-t{margin:0;font-family:var(--font-sans) !important;font-size:14px;font-weight:700}
+
+/* 1 · Arbor's read */
+.ds .fyw-read{display:flex;gap:16px;align-items:flex-start;padding:16px 20px;border-radius:22px;background:linear-gradient(120deg, var(--k-date) 0%, var(--ink-deep) 100%);color:var(--card);box-shadow:var(--shadow-tile)}
+.ds .fyw-read-mark{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:color-mix(in srgb, var(--card) 12%, transparent)}
+.ds .fyw-read .fyw-ai{color:var(--k-step-w)}
+.ds .fyw-read-text{margin:0;font-family:var(--font-display);font-size:19px;line-height:1.4}
+.ds .fyw-from{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ds .fyw-from .lbl{font-size:11px;color:color-mix(in srgb, var(--card) 75%, var(--k-date))}
+.ds .fyw-from .fyw-sig{color:var(--card);display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:999px;background:color-mix(in srgb, var(--card) 12%, transparent);font-size:11.5px;font-weight:600}
+.ds .fyw-from .never{margin-inline-start:auto;font-size:11px;color:color-mix(in srgb, var(--card) 70%, var(--k-date))}
+.ds .fyw-read .fyw-q{background:transparent;color:var(--k-step-w);padding:0 4px}
+.ds .fyw-read .fyw-open{background:var(--card);color:var(--k-date);padding:0 12px}
+.ds .fyw-off{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:1px solid color-mix(in srgb, var(--card) 14%, transparent)}
+.ds .fyw-off .lbl{font-size:12px;color:color-mix(in srgb, var(--card) 86%, var(--k-date))}
+.ds .fyw-off-note{font-size:11.5px;color:color-mix(in srgb, var(--card) 70%, var(--k-date))}
+
+/* 2 · the brief */
+.ds .fyw-brief{display:flex;gap:18px;padding:18px 20px;border-radius:24px;background:var(--card);box-shadow:var(--shadow-tile);align-items:stretch;min-width:0}
+.ds .fyw-brief-art{flex:none;border-radius:18px;overflow:hidden}
+.ds .fyw-brief-t{margin:0;font-family:var(--font-display);font-size:26px;font-weight:500;line-height:1.15}
+.ds .fyw-area{margin-inline-start:auto;font-size:11.5px;color:var(--muted)}
+.ds .fyw-why{font-size:13px;line-height:1.5;color:var(--ink-soft)}
+.ds .fyw-why>b:first-child{color:var(--k-step)}
+.ds .fyw-sources{list-style:none;margin:0;display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:14px;background:var(--well)}
+.ds .fyw-sources li{display:flex;gap:8px;align-items:baseline;font-size:12.5px}
+.ds .fyw-sources li span{color:var(--ink-soft)}
+.ds .fyw-asks{padding-top:8px;border-top:1px solid var(--rule)}
+.ds .fyw-asks .fyw-ai{color:var(--muted)}
+
+/* 3 · the script and the path */
+.ds .fyw-script{border:1.5px dashed var(--k-step-w);box-shadow:none;background:color-mix(in srgb, var(--card) 96%, var(--k-step-w))}
+.ds .fyw-quote{margin:0;font-family:var(--font-display);font-size:18px;line-height:1.45}
+.ds .fyw-quote p{margin:0}
+.ds .fyw-stones{display:flex;gap:6px;flex-wrap:wrap}
+.ds .fyw-stones span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font:700 11px var(--font-sans);background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
+.ds .fyw-stones span.d{background:var(--k-plan);color:var(--card);box-shadow:none}
+.ds .fyw-stones span.n{background:var(--k-date);color:var(--card);box-shadow:0 0 0 3px var(--k-plan-w)}
+
+/* 4 · the aside: check-in, next, coach */
+.ds .fyw-moods{display:flex;gap:6px}
+.ds .fyw-mood{flex:1;min-height:44px;border-radius:14px;border:0;font:600 13px var(--font-sans);cursor:pointer;background:var(--well);color:var(--ink)}
+.ds .fyw-mood.help{background:var(--card);color:var(--sky-ink);box-shadow:inset 0 0 0 1.5px var(--sky-wash)}
+.ds .fyw-mood-done{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:var(--well)}
+.ds .fyw-mood-done.ok{background:var(--k-plan-w)}
+.ds .fyw-mood-done.stretched{background:var(--note)}
+.ds .fyw-mood-done.help{background:var(--sky-wash)}
+.ds .fyw-mood-done>span:not(.fyw-small){font-size:13px;line-height:1.45}
+.ds .fyw-mood-done .fyw-btn{align-self:flex-start}
+.ds .fyw-breath{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ds .fyw-breath-go{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;flex:none;background:var(--k-kid-w)}
+.ds .fyw-breath-go .dot{display:block;width:22px;height:22px;border-radius:50%;background:var(--k-kid)}
+.ds .fyw-breath-go .dot.on{width:44px;height:44px;opacity:.55;animation:fyw-brz 10s ease-in-out infinite}
+.ds .fyw-breath-note{flex-basis:100%}
+@keyframes fyw-brz{0%,100%{transform:scale(.55)}40%{transform:scale(1)}}
+.ds .fyw-next{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ds .fyw-next button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 4px;border:0;background:none;cursor:pointer;text-align:start;font:inherit;color:inherit;border-radius:12px}
+.ds .fyw-next .day{flex:none;min-width:52px;font-size:12px;font-weight:700;color:var(--sapphire-deep)}
+.ds .fyw-next .k{font-size:11px;color:var(--muted)}
+.ds .fyw-next .fyw-col{flex:1}
+
+/* the playbook */
+.ds .fyb{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.ds .fyb-list{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ds .fyb-sits{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ds .fyb-sit{display:flex;flex-direction:column;gap:3px;align-items:flex-start;width:100%;min-height:44px;text-align:start;padding:12px 14px;border-radius:16px;border:0;cursor:pointer;font-family:inherit;color:var(--ink);background:color-mix(in srgb, var(--card) 60%, transparent);box-shadow:inset 0 0 0 1px var(--rule)}
+.ds .fyb-sit.on{background:var(--card);box-shadow:inset 4px 0 0 var(--k-step),var(--shadow-tile)}
+.ds[dir="rtl"] .fyb-sit.on{box-shadow:inset -4px 0 0 var(--k-step),var(--shadow-tile)}
+.ds .fyb-sit .fyw-row{width:100%}
+.ds .fyb-tag{margin-inline-start:auto;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--k-plan-w);color:var(--k-plan-i)}
+.ds .fyb-tag.try{background:var(--k-step-w);color:var(--k-step-i)}
+.ds .fyb-add{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--rule-strong)}
+.ds .fyb-input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--rule-strong);background:var(--card);color:var(--ink);font:400 16px var(--font-sans)}
+.ds .fyb-page{display:flex;flex-direction:column;gap:14px;padding:18px 20px;border-radius:24px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
+.ds .fyb-head .fy-playbook__btn:first-of-type{margin-inline-start:auto}
+.ds .fyb-title{margin:0;display:inline-flex;align-items:center;min-height:30px;padding:0 14px;border-radius:999px;font:700 15px var(--font-sans);color:var(--card);background:var(--k-step)}
+.ds .fyb-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ds .fyb-steps li{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border-radius:12px;min-width:0;background:var(--well)}
+.ds .fyb-steps li.done{background:var(--k-plan-w)}
+.ds .fyb-steps li.cur{background:var(--k-step-w);box-shadow:inset 0 0 0 1.5px var(--k-step)}
+.ds .fyb-steps .n{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;flex:none;font:700 10px var(--font-sans);background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
+.ds .fyb-steps li.done .n{background:var(--k-plan);color:var(--card);box-shadow:none}
+.ds .fyb-steps li.cur .n{background:var(--k-step);color:var(--card);box-shadow:none}
+.ds .fyb-steps b{font-size:12.5px}
+.ds .fyb-steps .s{font-size:11px;line-height:1.3;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .fyb-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ds .fyb-reading{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:18px;background:linear-gradient(120deg, var(--k-date) 0%, var(--ink-deep) 100%);color:var(--card)}
+.ds .fyb-reading .fyw-ai{color:var(--k-step-w)}
+.ds .fyb-reading p{margin:0;font-size:14px;line-height:1.5}
+.ds .fyw-small.on-dark{color:color-mix(in srgb, var(--card) 80%, var(--k-date))}
+.ds .fyb-words{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:18px;background:var(--well)}
+.ds .fyb-words .fyw-ai{color:var(--muted)}
+.ds .fyb-words .q{font-family:var(--font-display);font-size:15px;line-height:1.35}
+.ds .fyb-tools,.ds .fyb-journey{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ds .fyb-panel{gap:8px;padding:14px 16px;border-radius:18px;background:var(--k-step-w)}
+.ds .fyb-panel>b{font-size:15px;line-height:1.35}
+.ds .fyb-reflect .fyw-btn{flex:1}
+.ds .fyb-apart{display:block;width:1px;align-self:stretch;background:var(--rule-strong);margin:0 2px}
+.ds .fyb-adapt{padding-top:8px;border-top:1px solid var(--rule)}
+.ds .fyb-aside,.ds .fyb-no{gap:6px}
+
+@container fyw (max-width:960px){
+  .ds .fyw-grid{grid-template-columns:minmax(0,1fr)}
+  .ds .fyb{grid-template-columns:minmax(0,1fr)}
+}
+.ds.fyw[data-composition="phone"] .fyw-h1{font-size:34px}
+.ds.fyw[data-composition="phone"] .fyw-pair,.ds.fyw[data-composition="phone"] .fyb-two{grid-template-columns:minmax(0,1fr)}
+.ds.fyw[data-composition="phone"] .fyw-brief{flex-direction:column}
+.ds.fyw[data-composition="phone"] .fyb-steps{grid-template-columns:repeat(5,minmax(56px,1fr));overflow-x:auto}
+.ds.fyw[data-composition="phone"] .fyw-read{flex-direction:column;gap:10px}
+@media (max-width:640px){
+  .ds .fyw-h1{font-size:34px}
+  .ds .fyw-pair,.ds .fyb-two{grid-template-columns:minmax(0,1fr)}
+  .ds .fyw-brief{flex-direction:column}
+  .ds .fyb-steps .s{display:none}
+}
+@media (prefers-reduced-motion:reduce){.ds .fyw *{animation:none !important;transition:none !important}}
+/* H22 (fix): the check-in's parent line — the help state's one filled control. */
+.ds .fyw-btn.fyw-call{justify-content:flex-start;gap:10px;min-height:52px;padding:6px 18px;text-decoration:none;white-space:normal;text-align:start}
+.ds .fyw-btn.fyw-call>span>span:first-child{font-weight:700;font-size:15px}
+.ds .fyw-call-name{font-weight:500;font-size:12px;line-height:1.3}
+.ds .fyw-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 13px var(--font-sans);color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.ds .fyw-call:focus-visible,.ds .fyw-link:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}

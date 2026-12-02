@@ -174,7 +174,8 @@ describe("B-PLAY-14 · the shared bedtime body", () => {
     expect(src).toContain('data-module={embedded ? undefined : "bedtime-day-events"}');
     expect(src).toContain('data-primary-move={embedded ? undefined : "generate-bedtime-story"}');
     const storiesContract = SURFACE_CONTRACTS.find((c) => c.route === "stories");
-    expect(storiesContract?.moduleBudget).toBe(3);
+    // H19 (Arbor 2.0 R2): +1 for the Together frame (Tonight first) on #/stories.
+    expect(storiesContract?.moduleBudget).toBe(4);
     expect(storiesContract?.primaryMove).toBe("read-tonights-story");
   });
 

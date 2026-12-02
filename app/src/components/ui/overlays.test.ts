@@ -19,6 +19,8 @@ const TARGETS = {
   "tabs/HeroJourneyTab.tsx": "Boolean(kidNav) && immersive && Boolean(activeStory && render)",
   // Parent likeness ceremony: one choice before a Kids Studio picture leaves.
   "trust/LikenessCeremony.tsx": "open",
+  // H21/H35 (Arbor 2.0 R2): "Show it in the room" — the visit screen as a temporary full screen.
+  "care/r2/VisitScreenCard.tsx": "true",
 };
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 function contract(source: string) {

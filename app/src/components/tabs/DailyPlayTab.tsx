@@ -12,6 +12,11 @@ import { useComposition } from "../../design/useComposition";
 import { ChainStrip, type ChainNode } from "../together/ChainStrip";
 import { PlayDidThere, PlayGames, PlayHandOver, PlayPreview, PlayTogetherIdeas, usePlayStudio } from "../together/PlayStudio";
 import { TOGETHER_COPY } from "../together/togetherCopy";
+import TogetherFrame, { type TogetherCard } from "../together/TogetherFrame";
+import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
+import { playsThisWeek } from "../together/togetherFrameModel";
+import { toDomains } from "../../lib/domains/registry";
+import { routineDayKey } from "../../lib/routineTemplates";
 import { useLanguage } from "../../context/LanguageContext";
 import DailyPlayCard from "../overview/DailyPlayCard";
 import SourceActivities from "../practice/SourceActivities";
@@ -68,7 +73,7 @@ export default function DailyPlayTab() {
 }
 
 function ScopedDailyPlayTab() {
-  const { behaviorLogs, childProfile, setActiveTab, logPlayCompletion, undoPlayCompletion, seedCoach, actionLoop } = useArbor();
+  const { behaviorLogs, childProfile, setActiveTab, logPlayCompletion, undoPlayCompletion, seedCoach, actionLoop, playLogs = [] } = useArbor();
   // B-STATUS-01: a logged play answers with ONE receipt line under the header
   // (where it went: the Journal), never a vanishing success toast. Critic r1:
   // the save is reversible, so the line carries Undo (the tap's own state
@@ -410,9 +415,29 @@ function ScopedDailyPlayTab() {
     </div>
   );
 
+  // H19: today's three games as Together cards (areas, plays this week, "We played it").
+  const cardCopy = TOGETHER_FRAME_COPY[uiLang === "he" ? "he" : "en"].card;
+  const nowDate = new Date();
+  const todayKey = routineDayKey(nowDate);
+  const frameCards: TogetherCard[] = picks.slice(0, 3).map((p) => {
+    const a = localizeActivity(p.activity, uiLang);
+    const playedToday = playLogs.some((l) => l.id === `${p.activity.id}.${todayKey}`);
+    return {
+      key: p.activity.id,
+      areas: toDomains("play", p.activity.domain).slice(0, 2),
+      meta: cardCopy.timesMin(p.activity.durationMin),
+      title: a.title,
+      desc: a.whatItBuilds,
+      count: cardCopy.played(playsThisWeek(playLogs, p.activity.id, nowDate)),
+      action: { label: playedToday ? cardCopy.playedToday : cardCopy.playNow, done: playedToday, disabled: playedToday, onClick: () => markDone(p), testId: "together-card-play" },
+    };
+  });
+
   return (
     <DsRoot composition={composition} className="ds-mychild play-v10" data-testid="play-screen" dir={uiLang === "he" ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: phone ? 12 : 16 }}>
+        {/* H19: Tonight first, then this tab's cards and the seven days. */}
+        <TogetherFrame tab="play" cards={frameCards} />
         <Guide label={copy.onThisPage} mini={phone} stops={stops} />
         <ReceiptNoteLine note={playReceipt.note} testId="play-receipt" />
         <Route composition={composition}>

@@ -354,6 +354,8 @@ export const TAB_SECTION_FALLBACK: Partial<Record<ActiveTab, HubId>> = {
   // deep link for its own doors (Overview Tonight card, search).
   "bedtime-stories": "stories",
   family: "learn",
+  // H19 (Arbor 2.0 R2): Together › Programs highlights the Practice hub, as Routines does.
+  programs: "practice",
 
   // Care — the former handoff/reports/find-pro doors live inside Consult; they
   // stay valid, deep-linkable routes mapped to Care so the sidebar highlights.
@@ -425,11 +427,15 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
     { tab: "practice", label: "Routines", msIcon: "extension", labelKey: "nav.pill.routines" },
     { tab: "daily-play", label: "Play", msIcon: "playing_cards", labelKey: "nav.pill.play" },
     { tab: "stories", label: "Stories", msIcon: "auto_stories", labelKey: "nav.pill.stories" },
+    // H19 (Arbor 2.0 R2): Programs is Together's fourth tab (the program page stays #/development?view=program).
+    { tab: "programs", label: "Programs", msIcon: "self_improvement", labelKey: "nav.pill.programs" },
   ],
   talk: [],
+  // H22 (Arbor 2.0 R2): For you is one place with two in-page tabs (This week ·
+  // Your playbook, `?view=playbook`), like Family's views; no generic library,
+  // so the Library pill left. #/learn still opens a read and lights For you.
   learn: [
     { tab: "masterclasses", label: "For you", msIcon: "school", labelKey: "nav.pill.foryou" },
-    { tab: "learn", label: "Library", msIcon: "local_library", labelKey: "nav.pill.library" },
   ],
   care: [
     { tab: "consult", label: "Visits", msIcon: "assessment", labelKey: "nav.pill.visits" },
@@ -470,6 +476,8 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   "bedtime-stories": "stories",
   comics: "stories",
   family: "stories",
+  // For you (H22): a read opened from This week's brief lights For you.
+  learn: "masterclasses",
   // Care, together
   handoff: "consult",
   "school-brief": "consult",
