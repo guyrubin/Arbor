@@ -235,7 +235,7 @@ describe("H04 · what leads at each hour", () => {
   // H04 Phase B (Release 2): the Sunday look-back is built and leads Sunday from 16:00.
   for (const lang of ["en", "he"] as const) {
     it(`${lang} Sunday look-back: the week leads, three answers, counts with units, one primary, no verdict`, async () => {
-      const { LOOK_BACK_COPY } = await import("./sundayLookBack");
+      const { LOOK_BACK_COPY } = await import("./lookBackModel");
       state.lang = lang; vi.setSystemTime(HOURS.sunday);
       state.behaviorLogs = [{ id: "m1", timestamp: new Date(2026, 10, 20, 8).toISOString(), behaviorType: "Moment", trigger: "Put shoes on.", notes: "", response: "" },
         { id: "m2", timestamp: new Date(2026, 10, 21, 8).toISOString(), behaviorType: "Moment", trigger: "Sang.", notes: "", response: "" }];

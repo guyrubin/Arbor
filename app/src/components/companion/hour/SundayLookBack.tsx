@@ -16,7 +16,7 @@ import { localized } from "../../../lib/routines";
 import {
   LOOK_BACK_COLLECTION, LOOK_BACK_COPY, lookBackAvailable, lookBackCounts, lookBackRow, lookBackWeekId, previousLookBack,
   type LookBackCounts, type LookBackFeel, type LookBackRow,
-} from "./sundayLookBack";
+} from "./lookBackModel";
 
 export interface SundayLookBackModel {
   available: boolean;
