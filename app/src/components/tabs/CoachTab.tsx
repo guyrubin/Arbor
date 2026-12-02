@@ -99,7 +99,8 @@ import { availableHardMomentCards, concernsForBehaviors } from "../../content/se
 import { ageMonthsFromProfile, ageYearsFromProfile } from "../../lib/childAge";
 import { locText } from "../../content/hardMomentSurface";
 import TrialEndedAskCard from "../billing/TrialEndedAskCard";
-import { useEntitlement } from "../../hooks/useEntitlement";
+import { refreshEntitlement, useEntitlement } from "../../hooks/useEntitlement";
+import { findTrialEndedAsk, trialAskLifted } from "../../lib/trialEndedAsk";
 import { speak, stopSpeaking, ttsSupported } from "../../lib/tts";
 import { voiceState } from "../../lib/voice";
 // AI-V5: screened-sentence tokens + next-sentence audio prefetch keep the
@@ -220,14 +221,23 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     askHardMomentRef,
     setAskHardMomentRef,
     showTrialEndedAsk,
+    dismissTrialEndedAsk,
   } = useArbor();
-  // H12: the after-trial ask card shows only while access has actually ended
-  // (a stale card in a thread is never drawn once the family subscribes).
+  // H12: the server's 402 trial_ended is the authority. The after-trial ask
+  // card is drawn whenever it is in the thread — a cached "trial running" or a
+  // client-fallback read never hides it (the trial can end while the app is
+  // open). It leaves without a tap only when a NEWER verified entitlement says
+  // access is open again (the family subscribed): trialAskLifted.
   const { entitlement: planEntitlement } = useEntitlement();
-  const accessEnded = planEntitlement.accessEnded === true;
-  // The thread is the conversation; the after-trial ask card is drawn after it, only while access has ended.
+  // The thread is the conversation; the after-trial ask card is drawn after it.
   const chatMessages = useMemo(() => threadMessages.filter((m) => m.kind !== "trialEndedAsk"), [threadMessages]);
-  const trialAsk = accessEnded ? threadMessages.find((m) => m.kind === "trialEndedAsk") ?? null : null;
+  const trialAsk = findTrialEndedAsk(threadMessages);
+  const entitlementWithTrialAsk = useRef<typeof planEntitlement | null>(null);
+  useEffect(() => {
+    if (!trialAsk) { entitlementWithTrialAsk.current = null; return; }
+    if (!entitlementWithTrialAsk.current) { entitlementWithTrialAsk.current = planEntitlement; return; }
+    if (trialAskLifted(planEntitlement, entitlementWithTrialAsk.current)) dismissTrialEndedAsk();
+  }, [trialAsk, planEntitlement, dismissTrialEndedAsk]);
   // F-TALK-1: the coordinator's continuation offer (carry-over ask, tomorrow's
   // reason) and the JITAI cue belong to Now (NowView's one slot), never to the
   // Talk panel: nothing sits between the panel header and the thread.
@@ -1215,7 +1225,10 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
           attempt.end();
           setVoicePhase("off");
           // H12: after the trial, the calm card joins the thread — never a modal.
-          if (err.feature === "trial_ended") showTrialEndedAsk(lastUserText ?? "");
+          // The 402 here comes from the voice START (live token / Live start),
+          // before the parent has said anything: no question is kept, so the
+          // card names voice instead (never an older typed question).
+          if (err.feature === "trial_ended") { showTrialEndedAsk(""); void refreshEntitlement(); }
           else openPaywall(err.feature || "coach_unlimited", err.plan);
           return;
         }

@@ -1350,6 +1350,8 @@ function useArborState() {
           // hard-moment guides — never a modal over the conversation.
           if (errData?.upgrade?.feature === "trial_ended") {
             setChatMessages((prev) => appendTrialEndedAsk(abortChatStream(prev), opts?.displayText || promptValue));
+            // The 402 is the authority; re-read the plan so every surface learns the trial ended.
+            void refreshEntitlement();
             return false;
           }
           openPaywall(errData?.upgrade?.feature || "coach_unlimited", errData?.upgrade?.plan === "family" ? "family" : "plus");
@@ -1497,6 +1499,7 @@ function useArborState() {
       if (err instanceof PaywallError && err.feature === "trial_ended") {
         // H12: the council asks the same calm card as /chat after the trial.
         setChatMessages((prev) => appendTrialEndedAsk(abortChatStream(prev), promptValue));
+        void refreshEntitlement();
         return;
       } else if (err instanceof PaywallError) {
         openPaywall(err.feature, err.plan);

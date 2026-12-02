@@ -11,7 +11,8 @@
  * number. No countdown, no "last chance", no "hurry".
  *
  * Hebrew = calm plural address (as planclarity.ts), gender-neutral; flagged
- * for arbor-localization native review (G-HE). */
+ * for arbor-localization native review (G-HE) — in particular the body line,
+ * the Keep button and the eyebrow (revised after the H12 critic pass). */
 
 export const en: Record<string, string> = {
   // ── The day-11 card on Now ─────────────────────────────────────────────────
@@ -62,6 +63,8 @@ export const en: Record<string, string> = {
   "elev.plusMoment.ask.body": "{name}'s record, routines and stories are all still here.",
   "elev.plusMoment.ask.plans": "See plans",
   "elev.plusMoment.ask.keep": "Keep as a moment",
+  // Voice: the 402 arrives before the parent has spoken, so nothing is kept.
+  "elev.plusMoment.ask.voice": "Arbor · talking out loud",
   "elev.plusMoment.ask.hard": "Something hard right now?",
   "elev.plusMoment.ask.hardSub": "Right-now help stays free",
   "elev.plusMoment.rightNow.badge": "Right now · free",
@@ -71,7 +74,7 @@ export const en: Record<string, string> = {
 };
 
 export const he: Record<string, string> = {
-  "elev.plusMoment.eyebrow": "תקופת הניסיון מסתיימת ב-{date}",
+  "elev.plusMoment.eyebrow": "תקופת הניסיון מסתיימת: {date}",
   "elev.plusMoment.title": "ב-{n} ימים עם {name} בניתם את כל זה.",
   "elev.plusMoment.recordAria": "מה שבניתם",
   "elev.plusMoment.row.routines.one": "שגרה אחת פועלת",
@@ -87,7 +90,7 @@ export const he: Record<string, string> = {
   "elev.plusMoment.row.knows.one": "ארבור יודע דבר אחד",
   "elev.plusMoment.row.knows": "ארבור יודע {n} דברים",
   "elev.plusMoment.row.knows.detail": "הכול מכם",
-  "elev.plusMoment.body": "כל זה נשאר שלכם גם אחרי תקופת הניסיון. פלוס שומר על ארבור עונה, מציע ומכין.",
+  "elev.plusMoment.body": "כל זה נשאר שלכם גם אחרי תקופת הניסיון. עם פלוס, ארבור ממשיך לענות, להציע ולהכין.",
   "elev.plusMoment.open": "מה פלוס מוסיף",
   "elev.plusMoment.notNow": "לא עכשיו",
   "elev.plusMoment.dismissed.title": "בסדר. ארבור לא יזכיר את זה שוב.",
@@ -115,7 +118,8 @@ export const he: Record<string, string> = {
   "elev.plusMoment.ask.title": "התשובות של ארבור הן חלק מפלוס.",
   "elev.plusMoment.ask.body": "התיעוד, השגרות והסיפורים של {name} עדיין כאן.",
   "elev.plusMoment.ask.plans": "לצפייה במסלולים",
-  "elev.plusMoment.ask.keep": "לשמור כרגע ביומן",
+  "elev.plusMoment.ask.keep": "לשמור ביומן",
+  "elev.plusMoment.ask.voice": "ארבור · שיחה בקול",
   "elev.plusMoment.ask.hard": "משהו קשה עכשיו?",
   "elev.plusMoment.ask.hardSub": "עזרה ברגע קשה נשארת בחינם",
   "elev.plusMoment.rightNow.badge": "עכשיו · חינם",

@@ -11,7 +11,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { translate } from "../../lib/i18n";
-import { appendTrialEndedAsk, markLastAnswerRightNow, removeTrialEndedAsk } from "../../lib/trialEndedAsk";
+import { appendTrialEndedAsk, findTrialEndedAsk, markLastAnswerRightNow, removeTrialEndedAsk, trialAskLifted } from "../../lib/trialEndedAsk";
+import type { EntitlementInfo } from "../../lib/api";
 import type { ChatMessage } from "../../context/ArborContext";
 
 const h = vi.hoisted(() => ({ locale: "en" as "en" | "he", kid: false, arbor: {} as Record<string, ReturnType<typeof vi.fn>> }));
@@ -30,13 +31,13 @@ const reset = () => {
   h.arbor = { openPaywall: vi.fn(), openCaptureSheet: vi.fn(), openHardMomentNow: vi.fn(), dismissTrialEndedAsk: vi.fn() };
 };
 /** Call the component as a function to reach its handlers (no hooks of its own beyond the mocked contexts). */
-const tree = () => (TrialEndedAskCard as unknown as (p: { question: string; name: string }) => React.ReactElement)({ question: QUESTION, name: "Dylan" });
+const tree = (question = QUESTION) => (TrialEndedAskCard as unknown as (p: { question: string; name: string }) => React.ReactElement)({ question, name: "Dylan" });
 const all = (node: unknown): React.ReactElement<any>[] => {
   if (!React.isValidElement(node)) return Array.isArray(node) ? node.flatMap(all) : [];
   const el = node as React.ReactElement<any>;
   return [el, ...React.Children.toArray(el.props.children).flatMap(all)];
 };
-const byTestId = (id: string) => all(tree()).find((el) => el.props["data-testid"] === id)!;
+const byTestId = (id: string, question = QUESTION) => all(tree(question)).find((el) => el.props["data-testid"] === id)!;
 
 describe("the after-trial ask card", () => {
   it.each(["en", "he"] as const)("%s: kept line, title, body; one filled button; the hard door and Safety", (lang) => {
@@ -75,6 +76,21 @@ describe("the after-trial ask card", () => {
     expect(h.arbor.dismissTrialEndedAsk).toHaveBeenCalled();
   });
 
+  // H12 critic: a 402 at the voice START comes before a word is spoken — the
+  // card never claims a question was kept, and never offers to keep an older one.
+  it.each(["en", "he"] as const)("%s: voice start (no question) names voice and offers no Keep", (lang) => {
+    reset();
+    h.locale = lang;
+    const html = renderToStaticMarkup(<TrialEndedAskCard question="" name="Dylan" />).replace(/&#x27;/g, "'");
+    expect(html).toContain(translate(lang, "elev.plusMoment.ask.voice"));
+    expect(html).not.toContain(translate(lang, "elev.plusMoment.ask.kept"));
+    expect(html).not.toContain("trial-ended-ask-keep");
+    expect(html).toContain("trial-ended-ask-plans");
+    expect(html).toContain("trial-ended-ask-hard");
+    expect(html.match(/companion-primary/g)?.length).toBe(1);
+    expect(byTestId("trial-ended-ask-keep", "   ")).toBeUndefined();
+  });
+
   it("nothing in kid mode", () => {
     reset();
     h.kid = true;
@@ -98,6 +114,31 @@ describe("thread reducers", () => {
   });
 });
 
+describe("the server's 402 is the authority (H12 critic)", () => {
+  const ent = (over: Partial<EntitlementInfo>): EntitlementInfo => ({
+    plan: "plus", limits: { coachMessagesPerDay: 10, maxChildren: 6, professionalReports: true, advancedPlans: true, coParentSeats: 2 },
+    source: "trial", enforced: true, usage: { coachMessagesToday: 0 }, status: "active", ...over,
+  } as EntitlementInfo);
+  const trialRunning = ent({ source: "trial", accessEnded: false });
+
+  it("the cached entitlement says the trial is running, a 402 trial_ended comes back: the card is still found", () => {
+    const thread: ChatMessage[] = [{ sender: "user", text: QUESTION }];
+    const after402 = appendTrialEndedAsk(thread, QUESTION);
+    expect(findTrialEndedAsk(after402)).toEqual({ sender: "ai", text: "", kind: "trialEndedAsk", question: QUESTION });
+    // The card renders from the thread alone: the same cached read never lifts it.
+    expect(trialAskLifted(trialRunning, trialRunning)).toBe(false);
+    expect(findTrialEndedAsk(thread)).toBeNull();
+  });
+
+  it("only a newer verified, non-trial, open entitlement lifts the card", () => {
+    expect(trialAskLifted(ent({ source: "trial", accessEnded: true }), trialRunning)).toBe(false);
+    expect(trialAskLifted(ent({ source: "trial", accessEnded: false }), trialRunning)).toBe(false);
+    expect(trialAskLifted(ent({ plan: "free", source: "client_fallback" }), trialRunning)).toBe(false);
+    expect(trialAskLifted(ent({ source: "stripe", accessEnded: false }), trialRunning)).toBe(true);
+    expect(trialAskLifted(ent({ source: "stripe" }), trialRunning)).toBe(true);
+  });
+});
+
 describe("wiring (source pins)", () => {
   const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
@@ -107,11 +148,22 @@ describe("wiring (source pins)", () => {
     expect(ctx).toMatch(/errData\?\.upgrade\?\.feature === "trial_ended"\) \{\s*setChatMessages\(\(prev\) => appendTrialEndedAsk\(/);
     expect(ctx).toMatch(/err instanceof PaywallError && err\.feature === "trial_ended"\) \{\s*setChatMessages\(\(prev\) => appendTrialEndedAsk\(/);
   });
+  it("every 402 trial_ended re-reads the plan; voice start keeps no question", () => {
+    expect(ctx).toMatch(/appendTrialEndedAsk\(abortChatStream\(prev\), opts\?\.displayText \|\| promptValue\)\);\s*void refreshEntitlement\(\);/);
+    expect(ctx).toMatch(/appendTrialEndedAsk\(abortChatStream\(prev\), promptValue\)\);\s*void refreshEntitlement\(\);/);
+    expect(coach).toContain('if (err.feature === "trial_ended") { showTrialEndedAsk(""); void refreshEntitlement(); }');
+    expect(coach).not.toContain("showTrialEndedAsk(lastUserText");
+  });
   it("the card is never saved with the conversation", () => {
     expect(ctx).toContain('messages: chatMessages.filter((m) => m.kind !== "trialEndedAsk").slice(-30)');
   });
-  it("the thread draws the card only while access has ended, and the Right-now badge on a marked answer", () => {
-    expect(coach).toContain('const trialAsk = accessEnded ? threadMessages.find((m) => m.kind === "trialEndedAsk") ?? null : null;');
+  // H12 critic: the card used to be drawn only while the cached entitlement
+  // said accessEnded — a trial ending with the app open showed nothing. Now
+  // the thread alone decides; a newer verified subscription lifts it.
+  it("the thread draws the card whenever the 402 put it there, and the Right-now badge on a marked answer", () => {
+    expect(coach).toContain("const trialAsk = findTrialEndedAsk(threadMessages);");
+    expect(coach).not.toMatch(/accessEnded \? threadMessages/);
+    expect(coach).toContain("if (trialAskLifted(planEntitlement, entitlementWithTrialAsk.current)) dismissTrialEndedAsk();");
     expect(coach).toContain('threadMessages.filter((m) => m.kind !== "trialEndedAsk")');
     expect(coach).toMatch(/\{trialAsk && \(/);
     expect(coach).toMatch(/msg\.answerKind === "right_now" && \(/);

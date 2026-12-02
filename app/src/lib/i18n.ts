@@ -1445,7 +1445,6 @@ export const en: Dict = {
   "pw.body.trialEnding": "Your Arbor Plus trial ends soon. Subscribe before it ends and Arbor's answers, plans and stories carry on without a gap. Everything you saved stays yours either way.",
   // The Plus list leads with what Arbor remembers — plus.1's claim (no daily
   // limit), said through what the parent gets; approved memory is real today.
-  "pw.plusLead": "Answers that remember {name}, without the daily limit",
   "pw.kept.one": "Arbor has kept 1 thing about {name}",
   "pw.kept.many": "Arbor has kept {n} things about {name}",
   "pw.maybeLater": "Maybe later",
@@ -4088,7 +4087,6 @@ export const he: Dict = {
   "pw.body.coParentSeats": "שיתוף עם ההורה השני זמין ללא תשלום בכל מסלול. פתחו את מסך השיתוף כדי להזמין אותו; ניתן לבטל את הגישה בכל רגע.",
   "pw.body.trialEnded": "14 הימים שלכם עם ארבור פלוס הסתיימו. כל מה ששמרתם נשאר שלכם, לקריאה ולייצוא. הצטרפו למנוי כדי להמשיך לקבל תשובות, תוכניות וסיפורים מארבור.",
   "pw.body.trialEnding": "תקופת הניסיון שלכם בארבור פלוס מסתיימת בקרוב. הצטרפו למנוי לפני שהיא מסתיימת, והתשובות, התוכניות והסיפורים של ארבור ימשיכו בלי הפסקה. כל מה ששמרתם נשאר שלכם בכל מקרה.",
-  "pw.plusLead": "תשובות שזוכרות את {name}, בלי המכסה היומית",
   "pw.kept.one": "ארבור שמר דבר אחד על {name}",
   "pw.kept.many": "ארבור שמר {n} דברים על {name}",
   "pw.maybeLater": "אולי מאוחר יותר",

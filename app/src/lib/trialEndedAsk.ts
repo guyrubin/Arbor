@@ -1,4 +1,5 @@
 import type { ChatMessage } from "../context/ArborContext";
+import type { EntitlementInfo } from "./api";
 
 /**
  * H12 (board AB-Plus, screen 3: "Calm, never a wall") — pure reducers for the
@@ -30,3 +31,20 @@ export const markLastAnswerRightNow = (msgs: ChatMessage[]): ChatMessage[] => {
   }
   return msgs;
 };
+
+/** The card in the thread, if any. The server's 402 trial_ended is the
+ *  authority: the card is drawn whenever it is in the thread, whatever the
+ *  cached entitlement says (a trial can end while the app is open, and a
+ *  fallback read knows nothing). */
+export const findTrialEndedAsk = (msgs: ChatMessage[]): ChatMessage | null =>
+  msgs.find((m) => m.kind === "trialEndedAsk") ?? null;
+
+/**
+ * H12: the one way the card leaves without a tap — a NEWER verified
+ * entitlement (not the one on screen when the card appeared) says access is
+ * open again because the family subscribed. A client fallback never lifts it;
+ * neither does a trial-source "still running" read, which contradicts the
+ * server's 402 and loses to it.
+ */
+export const trialAskLifted = (current: EntitlementInfo, seenWithCard: EntitlementInfo): boolean =>
+  current !== seenWithCard && current.source !== "client_fallback" && current.source !== "trial" && current.accessEnded !== true;

@@ -192,10 +192,11 @@ describe("B-SHELL-11 · one body per trigger, a plain kept count", () => {
     for (const f of PAYWALL_FEATURES) expect(bodyText("en", f)).not.toMatch(/what changed|snapshot/i);
   });
 
-  it("the Plus lead line is plus.1's claim (the daily limit), named through the child", () => {
-    expect(baseEn["pw.plusLead"]).toMatch(/remember \{name\}/);
-    expect(baseEn["pw.plusLead"]).toMatch(/daily limit/);
-    expect(baseHe["pw.plusLead"]).toContain("המכסה היומית");
+  // H12: the Free | Plus comparison table replaced the bullet lists, so the
+  // Plus lead line had no caller and was removed (both dictionaries).
+  it("the retired Plus lead line stays out of both dictionaries (H12)", () => {
+    expect(baseEn["pw.plusLead"]).toBeUndefined();
+    expect(baseHe["pw.plusLead"]).toBeUndefined();
   });
 
   const modal = stripComments(read("PaywallModal.tsx"));
