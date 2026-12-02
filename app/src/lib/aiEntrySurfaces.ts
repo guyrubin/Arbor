@@ -164,6 +164,12 @@ export const AI_CALLERS: Readonly<Record<string, { endpoints: readonly string[];
     endpoints: ["/book-narration"],
     surfaces: [{ file: "components/kidmode/hero/buildBookNarration.ts", kind: "kid", why: "book narration in the child's name" }],
   },
+  // H18 (Guy 2 Dec 2026: child_voice approved for the clip coach only): the
+  // parent's 2-minute play clip goes to Arbor's AI when they tap Get coaching.
+  "components/care/r2/speech/ClipCoach.tsx": {
+    endpoints: ["api.clipCoach"],
+    surfaces: [{ file: "components/care/r2/speech/ClipCoach.tsx", kind: "interaction", disclosure: "companion.input.foot", via: "AiDisclosureLine", inputs: ["care-clip-coach-go"] }],
+  },
   "lib/speechScorer.ts": {
     endpoints: ["api.scoreUtterance"],
     surfaces: [{ file: "lib/speechScorer.ts", kind: "kid", why: "child speech practice; off in production (CHILD_ASR_PROVIDER=none)" }],
@@ -180,7 +186,7 @@ export const AI_CLIENT_METHODS = [
   "analyzeBehavior", "generatePlan", "generateBedtimeStory", "generateHeroJourney", "generateBrief", "extractLog",
   "describeChild", "importHomeRecommendations", "vision", "generateAvatar", "generateScene", "generateComic",
   "generateAdventure", "scoreUtterance", "council", "extractConversationProposals", "liveToken", "liveTurn", "digest",
-  "extractFamilyPlan",
+  "extractFamilyPlan", "clipCoach",
 ] as const;
 export const AI_STREAM_HELPERS = ["streamVoice", "streamCouncil", "streamChat"] as const;
 export const AI_DIRECT_ROUTES = ["/api/chat", "/api/explain", "/api/todays-focus", "/api/tts", "/api/hero-pose", "/api/plans/phrase", "/book-narration", "/api/voice", "/api/council", "/api/live/token"] as const;

@@ -249,3 +249,30 @@ export function isLiveRenewalRequest(req: { method?: string; originalUrl?: strin
     && typeof (req.body as { renewOf?: unknown } | undefined)?.renewOf === "string";
 }
 
+
+/**
+ * H18: the clip coach's own DAILY meter (clip_coach_daily), on top of the
+ * hourly AI cap: each clip carries up to two minutes of audio, a pricier call
+ * than a text turn. Default 6 clips a day per parent (CLIP_COACH_DAILY_LIMIT).
+ * Over the cap: 429 with a calm line; the client coaches on the phone instead.
+ * The counter fails closed (503) like every other meter.
+ */
+export const CLIP_COACH_METER = "clip_coach_daily";
+export const clipCoachDailyLimit = (): number => {
+  const n = Number(process.env.CLIP_COACH_DAILY_LIMIT);
+  return Number.isFinite(n) && n >= 0 && process.env.CLIP_COACH_DAILY_LIMIT ? Math.floor(n) : 6;
+};
+export const createClipCoachMeter = (counters: UsageCounterStore): RequestHandler => failClosedOnStoreError("clip_coach_daily", async (req, res, next) => {
+  const startedAt = Date.now();
+  const limit = clipCoachDailyLimit();
+  const { count, resetAt } = await counters.increment(CLIP_COACH_METER, quotaKeyOf(req), DAY_MS, { limit });
+  res.setHeader("X-Clip-Coach-Limit", String(limit));
+  res.setHeader("X-Clip-Coach-Remaining", String(Math.max(0, limit - count)));
+  logGateDuration(req, "clip_coach_daily", startedAt);
+  if (count > limit) {
+    res.setHeader("Retry-After", String(Math.ceil((resetAt - Date.now()) / 1000)));
+    res.status(429).json({ error: "Daily clip limit reached", clipLimit: true, details: `Arbor coaches up to ${limit} clips a day. The phone still counts your turns.` });
+    return;
+  }
+  next();
+});

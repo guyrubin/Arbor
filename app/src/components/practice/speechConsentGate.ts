@@ -52,6 +52,26 @@ export function voiceConsentState(
   return isGrantActive(latest, now) ? "granted" : "absent";
 }
 
+/** H18: the clip coach's grant version (server: sharing/consent.ts VOICE_CLIP_CONSENT_POLICY_VERSION). */
+export const VOICE_CLIP_CONSENT_POLICY_VERSION = "2026-12-voice-clip-1";
+
+/**
+ * H18 (Guy, 2 Dec 2026): the clip coach needs a voice grant given under its own
+ * disclosure (the clip goes to the EU AI processor). An older grant, given under
+ * Speech Coach's copy, reads "absent" here, so the disclosure and tick show
+ * before any clip leaves the phone; the server refuses it the same way (451).
+ */
+export function clipConsentState(
+  grants: ConsentGrant[] | null | undefined,
+  now: number = Date.now(),
+): VoiceConsentState {
+  if (!grants) return "unknown";
+  const latest = grants
+    .filter((g) => g.purpose === VOICE_CONSENT_PURPOSE)
+    .sort((a, b) => b.grantedAt.localeCompare(a.grantedAt))[0];
+  return isGrantActive(latest, now) && latest?.policyVersion === VOICE_CLIP_CONSENT_POLICY_VERSION ? "granted" : "absent";
+}
+
 /**
  * THE GATE: may the platform recognizer start? Only under an active grant —
  * "unknown" and "absent" both mean no recognizer is constructed at all.

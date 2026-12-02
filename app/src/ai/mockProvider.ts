@@ -271,6 +271,41 @@ const CURATED: { id: string; signature: string[]; overlay: Record<Lang, Record<s
     overlay: L({ items: [] }, { items: [] }),
   },
   {
+    // H18: the clip coach's transcript and one line about the parent's turns
+    // (synthetic play with a toy train; the counts are worked out from these
+    // turns by server/clipCoach.ts: 3 waits, 1 added word, 3 questions in a row).
+    id: "clip_coach",
+    signature: ["clipTurns", "coachingLine"],
+    overlay: L(
+      {
+        clipTurns: [
+          { speaker: "parent", text: "Here comes the train.", startSec: 1, endSec: 2.5 },
+          { speaker: "child", text: "train", startSec: 4.5, endSec: 5.2 },
+          { speaker: "parent", text: "Long train.", startSec: 6, endSec: 7 },
+          { speaker: "child", text: "up hill", startSec: 9, endSec: 10 },
+          { speaker: "parent", text: "Where is it going?", startSec: 11, endSec: 12.2 },
+          { speaker: "parent", text: "Is it going up?", startSec: 12.8, endSec: 13.8 },
+          { speaker: "parent", text: "What colour is it?", startSec: 14.2, endSec: 15.3 },
+          { speaker: "child", text: "tunnel", startSec: 17.4, endSec: 18 },
+        ],
+        coachingLine: "Swap one question for a comment, like \"The train is going up the hill\", then wait five seconds.",
+      },
+      {
+        clipTurns: [
+          { speaker: "parent", text: "הנה מגיעה הרכבת.", startSec: 1, endSec: 2.5 },
+          { speaker: "child", text: "רכבת", startSec: 4.5, endSec: 5.2 },
+          { speaker: "parent", text: "רכבת ארוכה.", startSec: 6, endSec: 7 },
+          { speaker: "child", text: "למעלה", startSec: 9, endSec: 10 },
+          { speaker: "parent", text: "לאן היא נוסעת?", startSec: 11, endSec: 12.2 },
+          { speaker: "parent", text: "היא עולה?", startSec: 12.8, endSec: 13.8 },
+          { speaker: "parent", text: "איזה צבע היא?", startSec: 14.2, endSec: 15.3 },
+          { speaker: "child", text: "מנהרה", startSec: 17.4, endSec: 18 },
+        ],
+        coachingLine: "החליפו שאלה אחת בתיאור, כמו \"הרכבת עולה על הגבעה\", ואז חכו חמש שניות.",
+      },
+    ),
+  },
+  {
     id: "output_screen",
     signature: ["safe", "reason"],
     overlay: L({ safe: true, reason: "" }, { safe: true, reason: "" }),

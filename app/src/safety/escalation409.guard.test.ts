@@ -182,6 +182,12 @@ const SCREENED_409: Readonly<Record<string, { calls: readonly string[]; sites: R
       branch: { "components/plans/PlanComposer.tsx": "if (e instanceof PlanApiError && e.status === 409) { setCrisis(true); return; }" },
       render: { "components/plans/PlanComposer.tsx": 'data-plan-own-crisis=""' } },
   } },
+  // H18 (Guy 2 Dec 2026 child_voice approval, clip coach only): the transcript is screened; the card shows the helplines.
+  "/speech/clip-coach": { calls: ["api.clipCoach"], sites: {
+    "components/care/r2/speech/ClipCoach.tsx": { handling: "card",
+      branch: { "components/care/r2/speech/ClipCoach.tsx": "if (e instanceof EscalationRequiredError) {" },
+      render: { "components/care/r2/speech/ClipCoach.tsx": "{crisis &&" } },
+  } },
   "/generate-comic": { calls: ["api.generateComic"], sites: {
     "lib/heroComics.ts": { handling: "kid", why: "kid shelf comic pages: the screened theme and dialogue are the book's own catalogue text" },
     "lib/firstComic.ts": { handling: "fixed", why: "the first-run wow's page: the fixed first-story theme and line, never the parent's words" },

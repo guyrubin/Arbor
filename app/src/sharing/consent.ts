@@ -35,6 +35,15 @@ export type ConsentGrant = {
 
 export const CONSENT_POLICY_VERSION = "2026-06-coppa-1";
 export const COMPANION_CONSENT_POLICY_VERSION = "2026-10-companion-attachments-1";
+/**
+ * H18 (Guy, 2 Dec 2026): a voice_processing grant given from the clip coach's
+ * consent block, under its disclosure (the 2-minute clip, with the child's
+ * voice, goes once to the EU AI processor), carries this version. A voice grant
+ * given anywhere else (Speech Coach's on-device recogniser copy) never covered
+ * that, so the clip coach refuses it (451) and the parent sees the disclosure
+ * and ticks there.
+ */
+export const VOICE_CLIP_CONSENT_POLICY_VERSION = "2026-12-voice-clip-1";
 
 /** Active only while granted, unrevoked, and unexpired. */
 export const isConsentActive = (
@@ -47,20 +56,26 @@ export const isConsentActive = (
   return true;
 };
 
+const policyVersionFor = (input: NewConsent): string =>
+  input.purpose === "companion_attachments" ? COMPANION_CONSENT_POLICY_VERSION
+    : input.purpose === "voice_processing" && input.clipCoach ? VOICE_CLIP_CONSENT_POLICY_VERSION
+    : CONSENT_POLICY_VERSION;
+
 const DAY = 86_400_000;
 // Biometric-adjacent processing consents are time-boxed; ai_training is a
 // standing opt-in preference (no expiry).
 const defaultExpiry = (purpose: ConsentPurpose, now: number): string | null =>
   purpose === "ai_training" ? null : new Date(now + 365 * DAY).toISOString();
 
-export type NewConsent = { childId: string; purpose: ConsentPurpose; granted: boolean; actorUid: string };
+/** `clipCoach`: a voice grant given from the clip coach's own disclosure (H18). */
+export type NewConsent = { childId: string; purpose: ConsentPurpose; granted: boolean; actorUid: string; clipCoach?: boolean };
 
 export const buildConsent = (input: NewConsent, now: number = Date.now()): ConsentGrant => ({
   id: randomUUID(),
   childId: input.childId,
   purpose: input.purpose,
   granted: input.granted,
-  policyVersion: input.purpose === "companion_attachments" ? COMPANION_CONSENT_POLICY_VERSION : CONSENT_POLICY_VERSION,
+  policyVersion: policyVersionFor(input),
   actorUid: input.actorUid,
   grantedAt: new Date(now).toISOString(),
   expiresAt: input.granted ? defaultExpiry(input.purpose, now) : null,
@@ -72,6 +87,14 @@ const latestActive = (grants: ConsentGrant[], purpose: ConsentPurpose, now: numb
     .filter((g) => g.purpose === purpose)
     .sort((a, b) => b.grantedAt.localeCompare(a.grantedAt))[0];
   return isConsentActive(latest, now);
+};
+
+/** H18: is the child's latest voice_processing grant active AND given under the clip coach's disclosure? */
+export const voiceClipConsentCurrent = (grants: ConsentGrant[], now: number = Date.now()): boolean => {
+  const latest = grants
+    .filter((g) => g.purpose === "voice_processing")
+    .sort((a, b) => b.grantedAt.localeCompare(a.grantedAt))[0];
+  return isConsentActive(latest, now) && latest?.policyVersion === VOICE_CLIP_CONSENT_POLICY_VERSION;
 };
 
 export interface ConsentStore {

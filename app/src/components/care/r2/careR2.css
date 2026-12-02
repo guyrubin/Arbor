@@ -264,3 +264,20 @@
 }
 .c2 .c2-band .nx button { min-height: 44px; }
 .c2 .c2-seg button { min-height: 44px; }
+
+/* H18 clip coach: the words heard, as speaker turns (CAP-Speech). */
+.c2 .c2-heard { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.c2 .c2-heard-line { display: grid; grid-template-columns: minmax(56px, auto) 1fr; gap: 10px; font-size: 14px; line-height: 1.45; }
+.c2 .c2-heard-line b { font-size: 12px; font-weight: 700; padding-top: 2px; }
+.c2 .c2-heard-line.parent b { color: var(--arbor-lav-ink); }
+.c2 .c2-heard-line.child b { color: var(--arbor-green-ink); }
+.c2 .c2-heard-line.other b { color: var(--arbor-muted); }
+.c2 .c2-clip-hd.did { color: var(--arbor-sky-ink); }
+.c2 .c2-clip-hd.did i { background: var(--arbor-sky-ink); }
+.c2 .c2-clip-hd.try { color: var(--arbor-lav-ink); }
+.c2 .c2-clip-hd.try i { background: var(--arbor-lav-ink); }
+.c2 .c2-clip-hd.heard { color: var(--arbor-green-ink); }
+.c2 .c2-clip-hd.heard i { background: var(--arbor-green-ink); }
+.c2 .c2-clip-try { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r-lg, 16px); background: var(--arbor-lav-soft); }
+/* RTL: the clip runs right to left, like the reading order. */
+.c2 .c2-turns:dir(rtl) { transform: scaleX(-1); }
