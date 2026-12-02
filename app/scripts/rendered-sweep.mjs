@@ -1694,27 +1694,51 @@ const STATES = {
       },
     },
     {
+      // H03: search folded into the Arbor Line — the one field at the foot of every adult
+      // screen. Typing opens its results (the one result model) above the bar.
       name: "search",
       from: "overview",
       run: async (h) => {
-        const label = h.tr("top.search") ?? "Search";
-        await h.click([`header button[aria-label="${label}"]`, "input[role=combobox][type=search]"], [], "the search door");
-        let input = await h.first("[role=dialog] input", 3_000);
-        if (!input) {
-          await h.page.evaluate(() => window.dispatchEvent(new CustomEvent("arbor:search:open")));
-          input = await h.need("[role=dialog] input", "the search modal");
-        }
+        const input = await h.need("[data-testid=line-input]", "the Arbor Line");
+        await input.click();
         await input.fill(SHELL_SEARCH[h.lang]);
+        await h.need("[data-testid=line-results]", "the Line's results");
         await h.page.waitForTimeout(500);
       },
     },
     {
-      name: "more-sheet",
+      // H03: the Line focused and empty offers Write · Say it · Photo (the old Keep menu).
+      name: "line-keep",
       from: "overview",
-      only: (vp) => vp.w < 768,
       run: async (h) => {
-        await h.click("nav button[aria-expanded]", [h.tr("nav.short.more")], "the More tab");
-        await h.need("[role=dialog]", "the More sheet");
+        await h.click("[data-testid=line-input]", [], "the Arbor Line");
+        await h.need("[data-testid=line-results] [data-line-quick=write]", "the Line's Keep rows");
+      },
+    },
+    {
+      // H07: the phone's five tabs (no Menu, no Talk) with the scope chip and Kids Studio above.
+      name: "tabs",
+      from: "overview",
+      only: (vp) => vp.w < 1024,
+      run: async (h) => {
+        await h.need("[data-testid=phone-tabs]", "the five tabs");
+        const n = await h.page.locator("[data-testid=phone-tabs] button").count();
+        if (n !== 5) throw new StateTargetMissing(`the phone bar holds ${n} tabs, not five`);
+        await h.need("[data-testid=account-menu-trigger]", "the scope chip");
+        await h.need("[data-testid=kids-studio-button]", "the Kids Studio button");
+      },
+    },
+    {
+      // H07: the desktop rail — five places, a divider, Care, and Safety at the foot.
+      name: "rail",
+      from: "overview",
+      only: (vp) => vp.w >= 1024,
+      run: async (h) => {
+        await h.need("[data-testid=app-sidebar]", "the rail");
+        const homes = await h.page.locator("[data-testid=app-sidebar] nav [data-home]").evaluateAll((els) => els.map((e) => e.getAttribute("data-home")));
+        if (homes.join(",") !== "now,family,child,together,learn,care") throw new StateTargetMissing(`the rail reads ${homes.join(",")}`);
+        await h.need("[data-testid=rail-divider]", "the divider");
+        await h.need("[data-testid=sidebar-safety]", "Safety at the foot of the rail");
       },
     },
     {

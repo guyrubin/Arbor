@@ -26,7 +26,7 @@ describe("H03 · the crisis store", () => {
 describe("H03 · every existing crisis stop raises it", () => {
   it("CoachTab's proposals 409 and voice crisis stop, and the capture sheet's 409", () => {
     const coach = read("components/tabs/CoachTab.tsx");
-    expect(coach).toMatch(/if \(error instanceof EscalationRequiredError\) \{ setProposalCrisis\(true\); raiseLineCrisis\(/);
+    expect(coach).toMatch(/if \(error instanceof EscalationRequiredError\) raiseLineCrisis\(\{ childId: childProfile\.id, requestLang: getAiLanguage\(\) \}\);\s*if \(error instanceof EscalationRequiredError\) setProposalCrisis\(true\);/);
     expect(coach.slice(coach.indexOf("onCrisis: (v) =>"), coach.indexOf("onBlocked:", coach.indexOf("onCrisis: (v) =>")))).toContain("raiseLineCrisis(");
     const quick = read("components/overview/QuickLogModal.tsx");
     const branch = quick.slice(quick.indexOf("if (err instanceof EscalationRequiredError) {"), quick.indexOf("resetDraft();", quick.indexOf("if (err instanceof EscalationRequiredError) {")));

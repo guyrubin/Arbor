@@ -67,11 +67,12 @@ describe("B-TODAY-19 · every capture tile opens the one sheet in place", () => 
     expect(JOURNAL).toMatch(/setOpenSignal\(null\);\s*openCaptureSheet\(\{ editLogId: logId \}\);/);
   });
 
+  // H03 re-pin: the shared launcher is the Arbor Line; its quick rows open the three modes in place.
   it("the shared launcher opens all three capture modes in place on Today", () => {
-    const launcher = stripComments(read("components/companion/CompanionWorkspace.tsx"));
-    for (const mode of ["text", "voice", "photo"]) expect(launcher).toContain(`capture("${mode}")`);
-    const capture = launcher.slice(launcher.indexOf("const capture ="), launcher.indexOf("const visible ="));
-    expect(capture).toContain("openCaptureSheet({ mode });");
+    const launcher = stripComments(read("components/line/ArborLine.tsx"));
+    for (const mode of ["text", "voice", "photo"]) expect(launcher).toContain(`openCaptureSheet({ mode: "${mode}" })`);
+    const capture = launcher.slice(launcher.indexOf("const quick: QuickRow[] = ["), launcher.indexOf("const count ="));
+    expect(capture).toContain("openCaptureSheet({ mode:");
     expect(capture).not.toContain("setActiveTab(");
     expect(capture).not.toContain("requestCapture(");
     expect(TODAY).not.toContain("requestCapture(");

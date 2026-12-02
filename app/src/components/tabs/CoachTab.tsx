@@ -634,7 +634,9 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
       // Extraction failure is non-blocking: conversation continues and
       // nothing is saved. B-ASKJB-49: a 409 is not a failure, it is the
       // crisis card in the review (helplines in the request's language).
-      if (error instanceof EscalationRequiredError) { setProposalCrisis(true); raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() }); }
+      // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line once the panel closes.
+      if (error instanceof EscalationRequiredError) raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
+      if (error instanceof EscalationRequiredError) setProposalCrisis(true);
       else {
         setProposalFailed(true);
         console.warn("Harbor proposal extraction unavailable", error);
