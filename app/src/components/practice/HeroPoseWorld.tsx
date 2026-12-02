@@ -4,7 +4,7 @@ import { MascotSay, ProgressPips, PlayButton, Celebrate } from "../ui/playkit";
 import { GameFinish, GameShell } from "../kidmode/game/GameShell";
 import { HeroAvatar } from "../ui/HeroAvatar";
 import { useArcadeLogger } from "../../practice/useArcadeLogger";
-import { poseStoryCards, selectPoseStory } from "../../practice/newGames";
+import { selectPoseSession } from "../../practice/newGames";
 import { dayKey } from "../../practice/signals";
 import { SpeakButton } from "../ui/SpeakButton";
 import { useLanguage } from "../../context/LanguageContext";
@@ -14,10 +14,7 @@ import "./studioPractice.css";
 /* Hero Pose — copy the hero's action pose. A gross-motor / body-imitation game:
    the hero shows a pose, the child strikes it, the grown-up confirms. Logs a
    "pose" event (domain: social — imitation/body awareness). On-device camera
-   pose detection is a later enhancement; v1 is grown-up confirmed.
-   H23 (KS-Studio "Play depth"): a sitting is a POSE STORY — four poses with a
-   beginning, a middle and an end ("Be a tree in the wind"); Play again opens the
-   next story. No stars: the end is the story's own last line. */
+   pose detection is a later enhancement; v1 is grown-up confirmed. */
 
 export default function HeroPoseWorld() {
   const { first, log } = useArcadeLogger();
@@ -26,10 +23,10 @@ export default function HeroPoseWorld() {
   const [cheer, setCheer] = useState(false);
   const [sessionSeed, setSessionSeed] = useState(0);
   const advanceTimerRef = useRef<number | null>(null);
-  const story = useMemo(() => selectPoseStory(`${dayKey(new Date())}:${first}`, sessionSeed), [first, sessionSeed]);
-  const poses = useMemo(() => poseStoryCards(story), [story]);
-  const storyLang = uiLang === "he" ? "he" : "en";
-  const storyTitle = story.title[storyLang];
+  const poses = useMemo(
+    () => selectPoseSession(`${dayKey(new Date())}:${first}:${sessionSeed}`),
+    [first, sessionSeed],
+  );
 
   useEffect(() => () => {
     if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
@@ -44,8 +41,8 @@ export default function HeroPoseWorld() {
     return (
       <GameShell worldId="pose" title={t("elev.kids.pose.title")}>
         <GameFinish
-          title={storyTitle}
-          subtitle={story.end[storyLang]}
+          title={t("elev.kids.pose.done.title", { name: first })}
+          subtitle={t("elev.kids.pose.done.sub")}
           onPlayAgain={playAgain}
           playAgainLabel={t("elev.kids.pose.again")}
           homeLabel={t("kidGame.home")}
@@ -55,7 +52,7 @@ export default function HeroPoseWorld() {
   }
   if (done) {
     return (
-      <Celebrate title={storyTitle} subtitle={story.end[storyLang]}>
+      <Celebrate title={t("elev.kids.pose.done.title", { name: first })} subtitle={t("elev.kids.pose.done.sub")} stars={3} starsTotal={3}>
         <PlayButton onClick={() => { setSessionSeed((seed) => seed + 1); setIdx(0); setCheer(false); }}>{t("elev.kids.pose.again")}</PlayButton>
       </Celebrate>
     );
@@ -68,7 +65,7 @@ export default function HeroPoseWorld() {
   const adaptedCue = isHebrew ? pose.adaptedCueHe : pose.adaptedCue;
   // KID-09: the read-aloud control speaks the invitation AND this pose's cue,
   // so a pre-reader can play without a grown-up reading the card out.
-  const storyLine = story.steps[idx]?.line[storyLang] ?? "";
+  const poseSay = t("elev.kids.pose.say");
   const didIt = () => {
     log("pose", "social", { correct: true, meta: pose.id });
     // B-KID-51 (KC-08): ONE kid activity per finished sitting — the
@@ -82,13 +79,11 @@ export default function HeroPoseWorld() {
     <GameShell
       worldId="pose"
       title={t("elev.kids.pose.title")}
-      // H23: the story names the sitting (four poses, not "six").
-      instruction={storyTitle}
-      hearIt={`${storyLine} ${poseCue} ${adaptedCue}`}
-      eyebrow={storyTitle}
+      instruction={poseSay}
+      hearIt={`${poseSay} ${poseCue} ${adaptedCue}`}
       mood="cheer"
       heroDecorative
-      action={<SpeakButton text={`${storyLine} ${poseCue} ${adaptedCue}`} lang={uiLang} label={t("elev.play.speak.label")} size="md" className="min-w-[44px] min-h-[44px] justify-center" />}
+      action={<SpeakButton text={`${poseSay} ${poseCue} ${adaptedCue}`} lang={uiLang} label={t("elev.play.speak.label")} size="md" className="min-w-[44px] min-h-[44px] justify-center" />}
       progress={{ index: idx, total: poses.length }}
     >
       {!kid && <ProgressPips total={poses.length} current={idx} tone="sky" />}
@@ -103,8 +98,6 @@ export default function HeroPoseWorld() {
             ONE hero announced on this screen (the header cameo goes decorative
             above), and its accessible name is the instruction, not a second
             reading of the child's identity. */}
-        {/* H23: the story's own line for this pose — the beginning, middle or end. */}
-        <p data-pose-story-line="" dir="auto" className="text-[18px] font-extrabold mb-3" style={{ fontFamily: kid ? "var(--studio-font)" : "var(--font-display)", color: kid ? "var(--studio-graphite)" : "var(--arbor-ink)" }}>{storyLine}</p>
         <div className="flex flex-wrap items-center justify-center gap-4 mb-3">
           <HeroAvatar size={88} mood="cheer" alt={t("elev.kids.pose.heroAlt", { name: first, pose: poseName })} />
           <span className="text-[34px] leading-none" aria-hidden="true">{pose.emoji}</span>
