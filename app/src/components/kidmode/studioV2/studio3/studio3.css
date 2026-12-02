@@ -48,6 +48,12 @@
 .s3-spot{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:flex-end;justify-content:center;min-inline-size:56px;min-block-size:56px;border:0;background:none;padding:0;border-radius:18px}
 .s3-spot img{display:block;block-size:100%;inline-size:auto;filter:drop-shadow(0 10px 8px var(--studio-shade));pointer-events:none}
 .s3-spot[data-zone]{border-radius:24px}
+/* Rooms v2: a looping toy from a 4x4 sheet, played by two stepped animations (columns every
+   4 frames, rows every 16) at 12 fps. Reduced motion stops it on frame 1 (rule at the end). */
+.s3-sprite-wrap{display:block;block-size:100%;pointer-events:none}
+.s3-sprite{display:block;block-size:100%;aspect-ratio:var(--s3-cell,1);background-image:var(--s3-sheet);background-size:400% 400%;background-repeat:no-repeat;background-position:0 0;filter:drop-shadow(0 10px 8px var(--studio-shade));pointer-events:none;animation:s3-sheet-x .3333s steps(4,jump-none) infinite,s3-sheet-y 1.3333s steps(4,jump-none) infinite}
+@keyframes s3-sheet-x{from{background-position-x:0%}to{background-position-x:100%}}
+@keyframes s3-sheet-y{from{background-position-y:0%}to{background-position-y:100%}}
 .s3-room .s3-play[data-at=below]{transform:translate(-50%,10px)}
 .s3-pin{position:absolute;inset-block-start:-6px;inset-inline-start:50%;translate:-50% -100%;display:grid;place-items:center;inline-size:36px;block-size:36px;border-radius:50%;background:var(--studio-teal);color:var(--studio-surface);box-shadow:0 0 0 4px var(--studio-surface),0 6px 14px var(--studio-shade);animation:s3-pin 2.4s ease-in-out infinite;pointer-events:none}
 .s3-spot[data-zone] .s3-pin{inset-block-start:50%;translate:-50% -50%}

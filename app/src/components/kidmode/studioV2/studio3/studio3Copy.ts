@@ -37,7 +37,7 @@ const EN: Studio3Copy = {
   whereTo: "Where shall we go?",
   playThis: (title) => `Play ${title}`,
   toyLines: ["Boing! Again?", "Surprise!", "Crash! Stack it again?", "Zoom!", "Hear the gears?"],
-  spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad" },
+  spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad", flapbook: "Flappy book", rockboat: "Rocking boat", feltCrown: "Crown", drumtoy: "Little drum", chimes: "Chimes", maracas: "Maracas", butterfly: "Butterfly", sailboat: "Sailboat", magnifier: "Magnifying glass", cloud: "Cloud", horse: "Rocking horse", teacup: "Teacup" },
   look: { left: "Look left", right: "Look right" },
   garage: {
     title: "Chaos Garage", door: "Chaos Garage", wheels: "Wheels", wind: "Wind it", addon: "Add-on", undo: "Undo", testDrive: "Test drive!", go: "Go!", ready: "Ready?",
@@ -71,7 +71,7 @@ const HE: Studio3Copy = {
   whereTo: "לאן נלך?",
   playThis: (title) => `לשחק ב${title}`,
   toyLines: ["בוינג! עוד פעם?", "הפתעה!", "בום! לבנות שוב?", "זום!", "שומעים את הגלגלים?"],
-  spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה" },
+  spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה", flapbook: "ספר מתנפנף", rockboat: "סירה מתנדנדת", feltCrown: "כתר", drumtoy: "תוף קטן", chimes: "פעמונים", maracas: "מרקות", butterfly: "פרפר", sailboat: "סירת מפרש", magnifier: "זכוכית מגדלת", cloud: "ענן", horse: "סוס נדנדה", teacup: "ספל תה" },
   look: { left: "להסתכל שמאלה", right: "להסתכל ימינה" },
   garage: {
     title: "מוסך הבלגן", door: "מוסך הבלגן", wheels: "גלגלים", wind: "למתוח", addon: "תוספת", undo: "ביטול", testDrive: "נסיעת מבחן!", go: "סע!", ready: "מוכנים?",
