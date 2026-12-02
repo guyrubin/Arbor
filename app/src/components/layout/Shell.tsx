@@ -25,6 +25,9 @@ import ChildContextHeader from "./ChildContextHeader";
 import MobileNav from "./MobileNav";
 import PlanSheetEnsurer from "./PlanSheetEnsurer";
 import HeroSheetEnsurer from "./HeroSheetEnsurer";
+// H13: the Kids Studio button (chrome) and the ONE sheet both of its doors open.
+import KidsStudioButton from "./KidsStudioButton";
+import KidsStudioSheetHost from "../kidmode/KidsStudioSheet";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { TabSkeleton } from "../ui/Skeleton";
 import SearchModal, { SEARCH_OPEN_EVENT, requestOpenSearch, type SearchOpenSurface } from "../search/SearchModal";
@@ -447,6 +450,8 @@ export default function Shell() {
               >
                 <Icon name="search" size={18} />
               </button>
+              {/* H13: the round Kids Studio button, the row's last control (top right; mirrored in Hebrew). */}
+              <KidsStudioButton variant="round" source="strip" />
             </div>
           }/>
         {/* arbor-parent: scopes the flat-white clinical token overrides to the parent
@@ -620,6 +625,8 @@ export default function Shell() {
       <PlanSheetEnsurer />
       {/* K1 (moved from the retired chrome Kid Mode door, B-SHELL-35): the hero's pose sheet, ensured from the parent shell (renders nothing). */}
       <HeroSheetEnsurer />
+      {/* H13: the Kids Studio sheet's only host (the button and Together › Play ask for it). */}
+      {!kidLocked && <KidsStudioSheetHost />}
       <MobileNav />
       {/* The question sheet mounts outside main's boundary; its own boundary keeps
           a failed chunk (a release replaced it) from blanking the whole app. */}

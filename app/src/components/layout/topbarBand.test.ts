@@ -27,6 +27,8 @@ vi.mock("../../context/LanguageContext", async () => {
 vi.mock("../search/TopbarSearch", () => ({ default: () => React.createElement("i", { "data-band": "search" }) }));
 vi.mock("./SafetyRing", () => ({ default: () => React.createElement("i", { "data-band": "safety" }) }));
 vi.mock("../ui/OfflineChip", () => ({ default: () => React.createElement("i", { "data-band": "offline" }) }));
+// H13: the Kids Studio button is the band's last control (top right; mirrored in Hebrew).
+vi.mock("./KidsStudioButton", () => ({ default: () => React.createElement("i", { "data-band": "kids" }) }));
 import Topbar from "./Topbar";
 
 function band(tab: ActiveTab, lang: "en" | "he"): string {
@@ -40,7 +42,7 @@ describe("B-SHELL-35 · the top bar: Safety · offline · search, nothing else",
   it.each(["en", "he"] as const)("all routes in %s: the three controls in order, no title, no crumb, no child, no Kid Mode", (lang) => {
     for (const tab of ROUTE_IDS) {
       const html = band(tab, lang);
-      expect([...html.matchAll(/data-band="([a-z]+)"/g)].map((m) => m[1]), tab).toEqual(["safety", "offline", "search"]);
+      expect([...html.matchAll(/data-band="([a-z]+)"/g)].map((m) => m[1]), tab).toEqual(["safety", "offline", "search", "kids"]);
       expect(text(html), tab).toBe("");
       expect(html, tab).not.toMatch(/topbar-home-title|topbar-crumb|<button|<h1|Sam/);
       for (const home of [...COMPANION_PLACES, ...COMPANION_DOORS]) expect(html).not.toContain(lang === "he" ? home.he : home.en);
@@ -60,7 +62,8 @@ describe("B-SHELL-35 · the top bar: Safety · offline · search, nothing else",
     const src = readFileSync(new URL("./Topbar.tsx", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
     expect(src).toContain('data-chrome="topbar"');
     expect(src).toContain('height: "64px"');
-    expect(src).not.toMatch(/KidModeButton|AccountMenu|homeForTab|shellCrumbFor|useShellSlots/);
+    expect(src).not.toMatch(/KidModeButton\b|AccountMenu|homeForTab|shellCrumbFor|useShellSlots/);
+    expect(src.indexOf("<TopbarSearch")).toBeLessThan(src.indexOf("<KidsStudioButton"));
     expect(src.indexOf("<SafetyRing")).toBeLessThan(src.indexOf("<OfflineChip"));
     expect(src.indexOf("<OfflineChip")).toBeLessThan(src.indexOf("<TopbarSearch"));
     expect(src.slice(src.indexOf("<SafetyRing") - 80, src.indexOf("<SafetyRing"))).toMatch(/flex-shrink-0/);

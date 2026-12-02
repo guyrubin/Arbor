@@ -3,6 +3,7 @@ import TopbarSearch from "../search/TopbarSearch";
 import SafetyRing from "./SafetyRing"; // IA-01: canon Safety life-ring — first control in the band
 import OfflineChip from "../ui/OfflineChip"; // W0.6: renders only while offline
 import { useLanguage } from "../../context/LanguageContext";
+import KidsStudioButton from "./KidsStudioButton"; // H13: Kids Studio, top right of every adult screen
 
 /**
  * Desktop topbar — the lean control band (lg+). Hidden below lg, where the
@@ -56,6 +57,11 @@ export default function Topbar() {
           style={{ flex: "0 1 360px", minInlineSize: "2.75rem" }}
         >
           <TopbarSearch />
+        </div>
+        {/* H13: the Kids Studio button, the band's last control — top right in
+            English, mirrored to the top left in Hebrew. It opens the one sheet. */}
+        <div className="flex-shrink-0">
+          <KidsStudioButton variant="label" source="topbar" />
         </div>
       </div>
     </header>

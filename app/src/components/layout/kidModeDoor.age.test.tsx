@@ -1,10 +1,11 @@
 /**
  * B-PLAY-24 guard — the Kid Mode door is hidden (never removed) under three:
- * a 22-month-old is not handed Pattern Power. B-SHELL-35: the door is
- * Together's hand-over (Together › Play, PlayHandOver) — the chrome carries
- * none. "Start playing" renders for a five-year-old; for a toddler the card
- * says "From 3, {name} can play on her own" instead. Tonight for a toddler
- * offers the parent's question, not a story.
+ * a 22-month-old is not handed Pattern Power. H13 (re-pinned from B-SHELL-35):
+ * the hand-over lives in the ONE Kids Studio sheet (KidsStudioSheetBody), which
+ * both doors open — the Kids Studio button (the chrome's only Kid Mode door) and
+ * Together's hand-over (Together › Play, PlayHandOver). "Start playing" renders for
+ * a five-year-old; for a toddler the sheet and the card say "From 3, {name} can
+ * play on her own" instead. Tonight for a toddler offers the parent's question.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -31,6 +32,7 @@ vi.mock("../kidmode/parentGate", () => ({ readParentPin: () => "" }));
 vi.mock("../../lib/analytics", () => ({ track: () => undefined }));
 
 import { PlayHandOver, type PlayStudio } from "../together/PlayStudio";
+import { KidsStudioSheetBody } from "../kidmode/KidsStudioSheet";
 import TonightCard from "../overview/TonightCard";
 import { kidModeOpenFor } from "../../lib/age/playGate";
 
@@ -51,13 +53,42 @@ describe("B-PLAY-24 · the Kid Mode door by age (Together's hand-over)", () => {
     });
   }
 
-  it("hidden, not removed: the gate is the age band, and the chrome carries no Kid Mode door", () => {
+  it("hidden, not removed: the gate is the age band, and the chrome mounts only the Kids Studio button", () => {
     const studio = readFileSync(path.join(__dirname, "../together/PlayStudio.tsx"), "utf8");
     expect(studio).toContain("const kidAvailable = kidModeOpenFor(childProfile);");
     expect(studio).toMatch(/if \(!studio\.kidAvailable\) \{/);
     for (const f of ["Shell.tsx", "Topbar.tsx", "Sidebar.tsx", "MobileNav.tsx"]) {
-      expect(readFileSync(path.join(__dirname, f), "utf8"), f).not.toMatch(/<KidModeButton\b|useKidModeEntry\(/);
+      expect(readFileSync(path.join(__dirname, f), "utf8"), f).not.toMatch(/<KidModeButton\b|useKidModeEntry\(|openKidMode\(/);
     }
+    for (const f of ["Shell.tsx", "Topbar.tsx"]) expect(readFileSync(path.join(__dirname, f), "utf8"), f).toMatch(/<KidsStudioButton\b/);
+  });
+});
+
+describe("H13 · the Kids Studio sheet by age (one sheet, both doors)", () => {
+  const sheet = (child: ChildProfile, lang: "en" | "he", pinSet = false) => renderToStaticMarkup(React.createElement(KidsStudioSheetBody, {
+    child, lang, pinSet, t: (k: string, v?: Record<string, string | number>) => translate(lang, k, v), onStart: () => undefined, onSetPin: () => undefined,
+  }));
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang}: Leni (22 m) gets the from-three line and no Start; Dylan (5 y) gets one Start, the PIN door and the gate`, () => {
+      const leni = sheet(LENI, lang);
+      expect(leni).not.toContain('data-testid="kids-studio-start"');
+      expect(leni).toContain('data-testid="kids-studio-from-three"');
+      expect(leni.replace(/&#x27;/g, "'")).toContain(translate(lang, "elev.ages.practice.fromThree.girl", { name: "Leni" }));
+      const dylan = sheet(DYLAN, lang);
+      expect(dylan.match(/data-testid="kids-studio-start"/g)).toHaveLength(1);
+      expect(dylan).toContain('data-testid="kids-studio-pin"');
+      expect(dylan).toContain('data-testid="kids-studio-gate"');
+      expect(dylan).not.toContain('data-testid="kids-studio-from-three"');
+      expect(sheet(DYLAN, lang, true)).not.toContain('data-testid="kids-studio-pin"');
+      // Who is playing: the active child by name and her own age; never a score or a count.
+      expect(dylan).toContain(translate(lang, "kidsStudio.sheet.who"));
+      expect(dylan).toContain("Dylan");
+      if (lang === "he") expect(dylan).toContain('dir="rtl"');
+    });
+  }
+  it("the sheet claims nothing H24 owns: no minutes, no microphone line, no worlds list", () => {
+    const html = sheet(DYLAN, "en");
+    expect(html).not.toMatch(/\bmin\b|minutes|microphone|no ads/i);
   });
 });
 

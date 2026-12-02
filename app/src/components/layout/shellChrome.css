@@ -1,0 +1,13 @@
+/* Arbor 2.0 shell chrome (H07 · H13). Tokens only, logical properties only:
+   the whole row mirrors in Hebrew. Colours here are chrome, never about a child. */
+
+/* ── H13 · the Kids Studio button (top right of every adult screen) ───────── */
+.kids-studio-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; border-radius: 999px; background: var(--arbor-ink); color: var(--arbor-on-accent); font-size: var(--t-sm); font-weight: 700; line-height: 1; white-space: nowrap; transition: background-color 150ms ease, transform 150ms ease; }
+.kids-studio-button.is-label { padding-block: 4px; padding-inline: 4px 16px; }
+.kids-studio-button.is-round { inline-size: 44px; block-size: 44px; padding: 0; }
+.kids-studio-button:hover { background: var(--arbor-clay-deep); }
+.kids-studio-button:active { transform: scale(0.97); }
+.kids-studio-button:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
+.kids-studio-sprout { display: inline-flex; align-items: center; justify-content: center; inline-size: 34px; block-size: 34px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-green-ink); flex: none; }
+.kids-studio-button.is-round .kids-studio-sprout { inline-size: 36px; block-size: 36px; }
+@media (prefers-reduced-motion: reduce) { .kids-studio-button { transition: none; } .kids-studio-button:active { transform: none; } }

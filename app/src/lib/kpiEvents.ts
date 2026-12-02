@@ -90,6 +90,8 @@ export const KpiEvent = {
   PracticeStudioOpen: "practice_studio_open",
   /** Together: an away-from-the-screen idea was kept as a moment. */
   PracticeTogetherDid: "practice_together_did",
+  /** H13: the Kids Studio sheet was opened, and from which door (topbar · strip · together). */
+  KidsStudioOpen: "kids_studio_open",
   /* ── Everyday plans (BD-54, B-BOOK-77) ─────────────────────────────────── */
   /** "This is {name}'s plan": a parent approved an Everyday plan — the first
    *  useful action the BD-54 funnel reads. Pattern id and language only. */
@@ -523,7 +525,7 @@ export function trackLoopContinued(source: string): void {
  * Kid Mode never emits (kid egress gate). */
 export const COMPANION_PLACE_IDS = ["now", "child", "together"] as const;
 export const COMPANION_PANEL_VIA = ["launcher", "seed", "route"] as const;
-export const PRACTICE_OPEN_VIA = ["kidmode", "direct", "hero"] as const;
+export const PRACTICE_OPEN_VIA = ["kidmode", "direct", "hero", "kids-studio"] as const;
 
 export function trackCompanionPlaceOpen(place: string): void {
   if (isKidModeActive()) return;
@@ -539,6 +541,13 @@ export function trackCompanionPanelOpen(via: string): void {
 export function trackPracticeStudioOpen(world: string, via: string): void {
   if (isKidModeActive()) return;
   track(KpiEvent.PracticeStudioOpen, { world: shortId(world), via: oneOf(PRACTICE_OPEN_VIA, via) });
+}
+
+/** H13: the Kids Studio sheet opened. `source` is the door, never the child. */
+export const KIDS_STUDIO_OPEN_VIA = ["topbar", "strip", "together"] as const;
+export function trackKidsStudioOpen(source: string): void {
+  if (isKidModeActive()) return;
+  track(KpiEvent.KidsStudioOpen, { via: oneOf(KIDS_STUDIO_OPEN_VIA, source) });
 }
 
 export function trackPracticeTogetherDid(card: string): void {

@@ -1725,15 +1725,28 @@ const STATES = {
       run: async (h) => { await openAccountMenu(h); },
     },
     {
-      // B-SHELL-35: Kid Mode leaves the chrome; its parent door is Together's hand-over
-      // (Together › Play › Start playing). The demo's active child decides whether the door
-      // shows (from 3) or the card says "From 3, …".
+      // H13: the Kids Studio button, top right of every adult screen, opens the ONE sheet.
+      // The demo's active child decides whether it holds Start playing (from 3) or the
+      // "From 3, …" line.
+      name: "kids-studio",
+      from: "overview",
+      run: async (h) => {
+        await h.click("[data-testid=kids-studio-button]", [], "the Kids Studio button");
+        await h.need("[role=dialog] [data-testid=kids-studio-sheet]", "the Kids Studio sheet");
+        if (!(await h.has("[role=dialog] [data-testid=kids-studio-start]", 3_000))) h.skip("the active demo child is under three: the sheet shows the from-three line");
+      },
+    },
+    {
+      // H13 (re-pinned from B-SHELL-35): Together › Play's Start playing is the second door
+      // to the same sheet; its Start playing hands over (hero-first or Kid Mode's dialog).
       name: "kid-door",
       from: "daily-play",
       run: async (h) => {
         if (!(await h.has("[data-testid=together-start-playing]", 6_000))) h.skip("the active demo child is under three: the hand-over shows the from-three line");
         await h.click("[data-testid=together-start-playing]", [], "Together's Start playing");
-        await h.need("[role=dialog]", "the Kid Mode door sheet");
+        await h.need("[role=dialog] [data-testid=kids-studio-start]", "the Kids Studio sheet");
+        await h.click("[role=dialog] [data-testid=kids-studio-start]", [], "the sheet's Start playing");
+        await h.need("[role=dialog]", "the Kid Mode door (hero-first step or Kid Mode)");
       },
     },
   ],

@@ -38,7 +38,10 @@ vi.mock("../../lib/kidModeGate", () => ({ lastKidSessionStartedAt: () => null })
 vi.mock("../kidmode/useKidModeEntry", () => ({ useKidModeEntry: () => ({ request: state.requestKidMode, step: null }) }));
 vi.mock("../kidmode/parentGate", () => ({ readParentPin: () => state.pin }));
 vi.mock("../layout/settingsBus", async (original) => ({ ...(await original<typeof import("../layout/settingsBus")>()), requestOpenSettings: (...args: unknown[]) => state.openSettings(...args) }));
-vi.mock("../../lib/kpiEvents", () => ({ trackCompanionPlaceOpen: vi.fn(), trackPracticeStudioOpen: vi.fn(), trackPracticeTogetherDid: (...args: unknown[]) => state.togetherDid(...args) }));
+vi.mock("../../lib/kpiEvents", () => ({ trackCompanionPlaceOpen: vi.fn(), trackPracticeStudioOpen: vi.fn(), trackKidsStudioOpen: vi.fn(), trackPracticeTogetherDid: (...args: unknown[]) => state.togetherDid(...args) }));
+// H13: Together's Start playing is the second door to the ONE Kids Studio sheet.
+const kidsStudio = vi.hoisted(() => ({ requests: [] as unknown[] }));
+vi.mock("../../lib/kidsStudioBus", () => ({ requestKidsStudio: (r: unknown) => { kidsStudio.requests.push(r); } }));
 // v3 F-TOG-3: the preview picks `useCompactSurface() ? Sheet : Modal`; both record what they were handed.
 vi.mock("../ui/Modal", () => ({ Modal: (props: Record<string, any>) => { state.surfaces.push({ kind: "modal", props }); return null; } }));
 vi.mock("../ui/Sheet", () => ({ useCompactSurface: () => state.compact, Sheet: (props: Record<string, any>) => { state.surfaces.push({ kind: "sheet", props }); return null; } }));
@@ -372,7 +375,7 @@ describe("Together › Play keeps the games, the previews, the ideas and the gat
     expect(locked).not.toContain('data-testid="together-gate-pin"'); expect(locked).toContain('data-testid="together-start-playing"');
   });
 
-  it("the PIN ask is a 44 px button that opens Settings at the PIN; Start playing hands over; nothing is written", () => {
+  it("the PIN ask is a 44 px button that opens Settings at the PIN; Start playing opens the Kids Studio sheet (H13); nothing is written", () => {
     play();
     expect(state.saveMoment).not.toHaveBeenCalled(); expect(state.requestKidMode).not.toHaveBeenCalled(); expect(state.setActiveTab).not.toHaveBeenCalled();
     const pin = button("together-gate-pin")!;
@@ -381,7 +384,9 @@ describe("Together › Play keeps the games, the previews, the ideas and the gat
     const css = readFileSync(new URL("../together/together.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.ds \.pl-btn\{[^}]*min-height:44px/);
     pin.onClick(); expect(state.openSettings).toHaveBeenCalledWith({ focus: "pin" });
-    button("together-start-playing")!.onClick(); expect(state.requestKidMode).toHaveBeenCalledOnce(); expect(state.requestKidMode).toHaveBeenCalledWith();
+    // H13 (re-pinned): Start playing opens the Kids Studio sheet (which holds the hand-over), never Kid Mode directly.
+    kidsStudio.requests.length = 0;
+    button("together-start-playing")!.onClick(); expect(kidsStudio.requests).toEqual([{ source: "together" }]); expect(state.requestKidMode).not.toHaveBeenCalled();
     expect(state.saveMoment).not.toHaveBeenCalled();
   });
 
