@@ -330,6 +330,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
 export const CHILD_DEVICE_KEY_PREFIXES: readonly string[] = [
   "arbor.screen.draft", // lib/screeningDraft.ts: `${PREFIX}.${childId}.${bandId}` (sessionStorage)
   "arbor.screen.watch", // lib/screeningWatch.ts: `${PREFIX}.${childId}`
+  "arbor.areaOffer", // lib/areas/momentOffer.ts: `arbor.areaOffer.${childId}` (H17 "Not this" ids)
   "arbor.${name}.${id}", // lib/demoFamilyHydrate.ts: a registered collection of a demo child
 ];
 

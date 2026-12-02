@@ -194,6 +194,7 @@ export default function MilestoneAreas({ observations, momentText, primaryMovePr
         onCheck={toCheck}
         onExplore={() => onExplore(openDomain)}
         onOpenMoments={() => goToRoute("timeline", { view: "areas", area: openDomain })}
+        onOpenWays={() => goToRoute("development", { view: "area", area: openDomain })}
       />
       {noticeTarget && <NoticeObjectDetail
         key={`${notices.scopeKey}:${noticeTarget.milestoneId}`}

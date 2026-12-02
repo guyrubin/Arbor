@@ -1,0 +1,126 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { verdictTextTokens } from "../../../scripts/capture/verdict-tokens.mjs";
+
+/* H14 — Now › Week, the family half (AB-Week-D). Invented, synthetic family only. */
+
+const state = vi.hoisted(() => ({ lang: "en" as "en" | "he", fw: null as unknown }));
+vi.mock("../../context/LanguageContext", async () => {
+  const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
+  return { useLanguage: () => ({ t: (k: string, v?: Record<string, string | number>) => translate(state.lang, k, v), uiLang: state.lang }) };
+});
+vi.mock("../../lib/analytics", () => ({ track: () => undefined }));
+vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "c1", name: "Dylan" } }) }));
+vi.mock("../../context/ProfileContext", () => ({ useProfileOptional: () => null }));
+vi.mock("./useFamilyWeek", () => ({ useFamilyWeek: () => state.fw }));
+
+import WeekAtGlance from "./WeekAtGlance";
+import { WEEK_COPY } from "./weekCopy";
+import { familyWeek, type WeekChildInput } from "../../lib/week/weekAtGlance";
+import { createDate, takeIt, type FamilyPlanAdult } from "../../lib/familyPlan/model";
+import type { ChildProfile } from "../../types";
+
+const NOW = new Date(2026, 10, 18, 10, 30);
+const WEEK_START = new Date(2026, 10, 16).getTime();
+const ISO = "2026-11-10T09:00:00.000Z";
+const ME: FamilyPlanAdult = { uid: "local-sandbox", role: "owner", email: null };
+const CO: FamilyPlanAdult = { uid: "co", role: "co_parent", email: "yoav@example.test" };
+
+function fw(children: WeekChildInput[]) {
+  const model = familyWeek({ children, now: NOW, weekStartMs: WEEK_START, meUid: "local-sandbox" });
+  const profiles = children.map((c) => ({ id: c.id, name: c.name }) as ChildProfile);
+  return { model, children: profiles, planOf: () => null, meUid: "local-sandbox", now: NOW };
+}
+const kid = (o: Partial<WeekChildInput> & { id: string; name: string }): WeekChildInput => ({
+  active: false, plan: [], appointments: [], logs: [], practiceAts: [], routines: [], readAts: [], notesToCheck: 0, ...o,
+});
+const FAMILY = () => [
+  kid({
+    id: "c1", name: "Dylan", active: true,
+    plan: [
+      takeIt(createDate({ id: "f1", kind: "deadline", title: "Trip form", date: "2026-11-19", time: "08:00", origin: "manual" }, "me", ISO), ME, ISO),
+      createDate({ id: "f2", kind: "event", title: "Early pickup", date: "2026-11-24", time: "13:00", origin: "manual" }, "me", ISO),
+      takeIt(createDate({ id: "f3", kind: "event", title: "Group visit", date: "2026-11-19", time: "11:30", origin: "manual" }, "me", ISO), CO, ISO),
+    ],
+    logs: [{ id: "l1", timestamp: new Date(2026, 10, 17, 9).toISOString(), words: "the bath song" }],
+    notesToCheck: 1,
+  }),
+  kid({ id: "c2", name: "Leni", logs: [{ id: "l2", timestamp: new Date(2026, 10, 17, 18).toISOString(), words: "the sock" }] }),
+];
+
+const render = (lang: "en" | "he", children = FAMILY()) => {
+  state.lang = lang;
+  state.fw = fw(children);
+  return renderToStaticMarkup(<WeekAtGlance />);
+};
+const text = (html: string) => html.replace(/<span class="msr[^"]*"[^>]*>[a-z0-9_]+<\/span>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[#\w]+;/g, " ").replace(/\s+/g, " ");
+
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
+afterEach(() => { vi.useRealTimers(); });
+
+describe("H14 · Now › Week at a glance", () => {
+  for (const lang of ["en", "he"] as const) {
+    const c = WEEK_COPY[lang];
+    it(`${lang}: one h1, the range, the brief, needs you then coming up, the children, every place`, () => {
+      const html = render(lang);
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html).toContain(c.title.week[0]);
+      const order = ["week-eyebrow", "week-brief", "week-needs", "week-coming", "week-children", "week-places"].map((id) => html.indexOf(`data-testid="${id}"`));
+      expect(order.every((i) => i > 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      expect(html).toContain(c.needsTitle);
+      expect(html.match(/data-testid="week-child-line"/g)).toHaveLength(2);
+      expect(html.match(/data-testid="week-place"/g)).toHaveLength(5);
+      expect(html).toContain('aria-pressed="true"');
+    });
+
+    it(`${lang}: one filled button in the queue (its first row); every control is a 44 px control`, () => {
+      const html = render(lang);
+      const acts = [...html.matchAll(/<button[^>]*data-testid="week-need-act"[^>]*>/g)].map((m) => m[0]);
+      expect(acts.length).toBeGreaterThanOrEqual(3);
+      expect(acts.filter((a) => a.includes(" primary"))).toHaveLength(1);
+      expect(acts[0]).toContain(" primary");
+      expect(html).not.toContain("data-primary-move");
+    });
+
+    it(`${lang}: counts, never a grade — no percent, no verdict token, no score`, () => {
+      const html = text(render(lang));
+      expect(html).not.toMatch(/%|\bscore\b|ציון/i);
+      expect(verdictTextTokens(html.split(/(?<=[.:])\s/))).toBe(0);
+    });
+  }
+
+  it("the queue: my form this week (Mark done), a date nobody has (I'll take it), notes to check (Review)", () => {
+    const html = render("en");
+    const kinds = [...html.matchAll(/data-testid="week-need" data-kind="([a-z]+)"/g)].map((m) => m[1]);
+    expect(kinds).toEqual(["deadline", "nobody", "notes"]);
+    expect(text(html)).toContain("Trip form");
+    expect(text(html)).toContain("Mark done");
+    expect(text(html)).toContain("I’ll take it");
+    expect(text(html)).toContain("3 open");
+  });
+
+  it("coming up names who takes each date; an adult-less date reads Nobody yet", () => {
+    const html = render("en");
+    const who = [...html.matchAll(/data-who="([a-z]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
+    expect(who).toEqual([["adult", "You"], ["adult", "Yoav"], ["nobody", "Nobody yet"]]);
+    expect(text(html)).toContain("Nothing about Leni needs you.");
+    expect(text(html)).toContain("One date in the next two weeks still needs an adult.");
+  });
+
+  it("an empty family week says so in words", () => {
+    const html = render("en", [kid({ id: "c1", name: "Dylan", active: true })]);
+    expect(html).toContain('data-testid="week-needs-empty"');
+    expect(html).toContain('data-testid="week-coming-empty"');
+    expect(text(html)).toContain(WEEK_COPY.en.briefNoDates);
+    expect(text(html)).toContain(WEEK_COPY.en.coverageNone);
+  });
+
+  it("Hebrew: the page reads in Hebrew and isolates the Latin names", () => {
+    const html = render("he");
+    expect(text(html)).toContain("השבוע שלכם,");
+    expect(html).toContain("⁨Dylan⁩");
+  });
+});

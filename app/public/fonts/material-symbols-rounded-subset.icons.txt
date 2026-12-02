@@ -102,6 +102,7 @@ done
 door_open
 download
 draft
+draw
 eco
 edit
 edit_note
@@ -222,6 +223,7 @@ password
 pattern
 pause
 pending
+people
 person
 person_add
 person_remove
