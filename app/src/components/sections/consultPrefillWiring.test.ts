@@ -110,7 +110,9 @@ describe("B-CAREPRO-13 · every caller goes through the widened seam", () => {
       .filter((f) => readFileSync(f, "utf8").includes("pendingConsultPrefill"))
       .map((f) => path.relative(SRC, f).replace(/\\/g, "/"))
       .sort();
-    expect(readers).toEqual(["components/sections/AskSpecialist.tsx", "context/ArborContext.tsx"]);
+    // H21 (Release 2): CareHome only checks that a prefill is waiting, to route it to the builder (AskSpecialist), which alone consumes the fields.
+    expect(readers).toEqual(["components/care/r2/CareHome.tsx", "components/sections/AskSpecialist.tsx", "context/ArborContext.tsx"]);
+    expect(readFileSync(path.join(SRC, "components/care/r2/CareHome.tsx"), "utf8")).not.toMatch(/pendingConsultPrefill\??\.(reason|note|audience|preset)/);
   });
 });
 
