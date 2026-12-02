@@ -211,7 +211,6 @@ no_photography
 note
 notes
 notifications
-notifications_off
 open_in_new
 overview
 owl
@@ -234,6 +233,7 @@ photo_library
 pill
 pin
 place
+planet
 play_arrow
 play_lesson
 playing_cards
@@ -259,6 +259,7 @@ resize
 restart_alt
 restaurant
 restaurant_menu
+robot
 rocket
 rocket_launch
 route
@@ -346,6 +347,7 @@ warning
 wash
 watch
 water
+waves
 waving_hand
 wb_sunny
 wc
