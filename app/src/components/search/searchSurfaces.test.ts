@@ -53,8 +53,13 @@ describe("H03 · one search surface at every width: the Arbor Line", () => {
   });
 
   it("every old door routes through the ONE seam to the Line, after the kid gate", () => {
-    expect(searchModal).toContain('export const SEARCH_OPEN_EVENT = "arbor:search:open"');
-    expect(searchModal).toContain("export function requestOpenSearch");
+    // H03 (critic r1): the event lives in searchEvents.ts, so nothing mounted imports the
+    // retired SearchModal component; Shell's listener imports it from there.
+    const events = readSrc("components", "search", "searchEvents.ts");
+    expect(events).toContain('export const SEARCH_OPEN_EVENT = "arbor:search:open"');
+    expect(events).toContain("export function requestOpenSearch");
+    expect(shell).toContain('import { SEARCH_OPEN_EVENT } from "../search/searchEvents";');
+    expect(shell).not.toMatch(/from "\.\.\/search\/SearchModal"/);
     const listenerAt = shell.indexOf("const onOpenRequest");
     expect(listenerAt).toBeGreaterThan(-1);
     const guardAt = shell.indexOf("if (isKidModeActive()) return;", listenerAt);

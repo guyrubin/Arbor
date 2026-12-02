@@ -601,12 +601,8 @@ export const companionEn = {
   // three items a quiet second line; the history list opens from the menu.
   // Words only: never a count, dot or badge.
   "companion.input.foot": "Arbor is an AI companion, not a doctor. Files are analysed only when sent.",
-  "companion.launcher.label": "Ask Arbor: text, photo or voice",
-  "companion.launcher.short": "Ask Arbor",
   // B-VOICE-08: Now's one-tap voice door (its visible words are companion.input.talk).
-  "companion.launcher.voice-aria": "Talk it through by voice",
   // H03 (Arbor 2.0): the Arbor Line — one bar at the foot of every adult screen.
-  "companion.line.name": "Arbor Line",
   "companion.line.aria": "Ask Arbor or keep something",
   "companion.line.placeholder.now": "Ask or keep something…",
   "companion.line.placeholder.child": "Ask or keep something about {name}…",
@@ -615,8 +611,6 @@ export const companionEn = {
   "companion.line.knows": "Knows: {scope}",
   "companion.line.knows-aria": "Knows: {scope}. Open what Arbor uses",
   "companion.line.talk-aria": "Talk to Arbor",
-  "companion.line.keep": "Keep",
-  "companion.line.listening": "Listening…",
   "companion.line.quick": "Keep a moment",
   "companion.line.results": "Ask, keep or go",
   "companion.line.crisis-close": "Close",
@@ -1231,10 +1225,6 @@ export const companionHe = {
   "companion.together-view.set-a-pin": "להגדיר קוד",
   // F-TALK-1: Talk is a panel over the place (see the English block).
   "companion.input.foot": "ארבור הוא מלווה בינה מלאכותית, לא רופא. קבצים מנותחים רק בשליחה.",
-  "companion.launcher.label": "שואלים את ארבור: טקסט, תמונה או קול",
-  "companion.launcher.short": "שואלים את ארבור",
-  "companion.launcher.voice-aria": "לדבר על זה בקול",
-  "companion.line.name": "השורה של ארבור",
   "companion.line.aria": "לשאול את ארבור או לשמור משהו",
   "companion.line.placeholder.now": "לשאול או לשמור משהו…",
   "companion.line.placeholder.child": "לשאול או לשמור משהו על {name}…",
@@ -1243,8 +1233,6 @@ export const companionHe = {
   "companion.line.knows": "יודע: {scope}",
   "companion.line.knows-aria": "יודע: {scope}. לפתוח את מה שארבור משתמש בו",
   "companion.line.talk-aria": "לדבר עם ארבור",
-  "companion.line.keep": "לשמור",
-  "companion.line.listening": "מקשיב…",
   "companion.line.quick": "לשמור רגע",
   "companion.line.results": "לשאול, לשמור או לעבור",
   "companion.line.crisis-close": "סגירה",

@@ -32,7 +32,7 @@ import { ErrorBoundary } from "../ErrorBoundary";
 import { TabSkeleton } from "../ui/Skeleton";
 // H03: search folded into the Arbor Line. Old callers still dispatch the search event;
 // it (and Ctrl/Cmd-K) now focuses the Line, through the same kid gate.
-import { SEARCH_OPEN_EVENT } from "../search/SearchModal";
+import { SEARCH_OPEN_EVENT } from "../search/searchEvents";
 import { SEARCH_FIELD_FOCUS_EVENT } from "../search/searchSections";
 import { requestLineFocus } from "../line/ArborLine";
 import SettingsModal from "./SettingsModal";
