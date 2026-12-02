@@ -7,7 +7,7 @@ import { fmtDayV10 as fmtDay } from "../../../lib/formatDate";
 import { routeHash } from "../../../lib/routes";
 import { Icon } from "../../ui/Icon";
 import { leafStory } from "./LeafSource";
-import { areaInk, areaWash, type PortraitLeaf } from "./portraitRings";
+import { HARD_MARK, areaHue, areaInk, areaWash, type PortraitLeaf } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 
 /** The fixed "Worried?" line: always the same words, always to Care (H15). */
@@ -75,7 +75,7 @@ export default function AreaPanel({ domain, leaves, name, copy, onLeaf, onExplor
               return (
                 <li key={leaf.id}>
                   <button type="button" className={`pr-item${hard ? " hard" : ""}`} data-testid="area-item" data-leaf={leaf.id} onClick={() => onLeaf(leaf)}>
-                    <span className="pr-dot" aria-hidden="true" style={{ background: hard ? "var(--arbor-pink-ink)" : areaInk(domain) }} />
+                    <span className="pr-dot" aria-hidden="true" style={{ background: hard ? HARD_MARK : areaHue(domain) }} />
                     <span className="pr-item-main">
                       <span className="pr-item-t" dir="auto">{story.words && leaf.kind !== "seen" ? story.words : story.title}</span>
                       <span className="pr-item-s"><time dateTime={leaf.at}>{fmtDay(leaf.at, lang)}</time> · {hard ? copy.hardMoment : story.how}</span>

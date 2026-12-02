@@ -202,27 +202,42 @@
   --arbor-green-wash:  #e9f9f4;
   --arbor-yellow-wash: #fff8e7;
   --arbor-glyph-chip:  44px;     /* shelf glyph chip (duotone) */
-  /* v3 VIS-02: one ink/soft pair per registry domain (lib/domains/registry.ts).
-     Aliases of shipped AA tokens, so no new colour enters. A domain colour
-     names the AREA, never the child's state. Body shares thinking's pair and
-     family shares hands' ink; the glyph and the name disambiguate. Re-declared
-     byte-identical in the flat parent block (W4.1 freeze); contrast-pinned. */
-  --arbor-domain-talking-ink:  var(--arbor-clay);
-  --arbor-domain-moving-ink:   var(--arbor-green-ink);
-  --arbor-domain-hands-ink:    var(--arbor-yellow-ink);
-  --arbor-domain-thinking-ink: var(--arbor-sky-ink);
-  --arbor-domain-playing-ink:  var(--arbor-pink-ink);
-  --arbor-domain-feelings-ink: var(--arbor-lav-ink);
-  --arbor-domain-body-ink:     var(--arbor-sky-ink);
-  --arbor-domain-family-ink:   var(--arbor-peach-ink);
-  --arbor-domain-talking-soft:  var(--arbor-paper-tinted);
-  --arbor-domain-moving-soft:   var(--arbor-green-wash);
-  --arbor-domain-hands-soft:    var(--arbor-yellow-wash);
-  --arbor-domain-thinking-soft: var(--arbor-sky-wash);
-  --arbor-domain-playing-soft:  var(--arbor-pink-wash);
-  --arbor-domain-feelings-soft: var(--arbor-lav-wash);
-  --arbor-domain-body-soft:     var(--arbor-sky-wash);
-  --arbor-domain-family-soft:   var(--arbor-peach-wash);
+  /* The eight areas (polish 2 Dec · palette): the board palette, exact
+     (AB-Foundations › Colour by role, arbor2030.css --a-* / --a-*-t; the same
+     hexes in B-Portrait-D, CAP-Areas, DS-Objects). One colour per AREA, its
+     identity, never the child's state: every area is the same strength.
+     --arbor-domain-<id>       the board hue: fills and marks (leaves, dots, chips, card edges)
+     --arbor-domain-<id>-soft  the board tint: card grounds only
+     --arbor-domain-<id>-ink   text. The hue itself wherever it clears 4.5:1 on every
+                               paper, the tinted well and its soft; three hues fall
+                               short on the sunk well (Hands 4.26, Moving 4.37,
+                               Playing 4.48) and take a slightly darker ink.
+     Mirror: lib/domains/visuals.ts DOMAIN_PALETTE. Both scopes byte-identical
+     (W4.1 freeze); contrast-pinned in tokens.contrast.test.ts. */
+  --arbor-domain-talking:  #1558c0;
+  --arbor-domain-moving:   #0a7a55;
+  --arbor-domain-hands:    #b45309;
+  --arbor-domain-thinking: #6d28d9;
+  --arbor-domain-playing:  #0b766e;
+  --arbor-domain-feelings: #be185d;
+  --arbor-domain-body:     #4338ca;
+  --arbor-domain-family:   #075985;
+  --arbor-domain-talking-ink:  var(--arbor-domain-talking);
+  --arbor-domain-moving-ink:   #0a7451;
+  --arbor-domain-hands-ink:    #a24b08;
+  --arbor-domain-thinking-ink: var(--arbor-domain-thinking);
+  --arbor-domain-playing-ink:  #0a7068;
+  --arbor-domain-feelings-ink: var(--arbor-domain-feelings);
+  --arbor-domain-body-ink:     var(--arbor-domain-body);
+  --arbor-domain-family-ink:   var(--arbor-domain-family);
+  --arbor-domain-talking-soft:  #eef3fb;
+  --arbor-domain-moving-soft:   #eaf6f0;
+  --arbor-domain-hands-soft:    #fdf3e6;
+  --arbor-domain-thinking-soft: #f3effd;
+  --arbor-domain-playing-soft:  #e8f5f3;
+  --arbor-domain-feelings-soft: #fcedf4;
+  --arbor-domain-body-soft:     #efeefd;
+  --arbor-domain-family-soft:   #e4f1f8;
 
   /* ── UC-1 layout foundation — page width + composition ───────────────────
      Centers the app on wide canvases (fixes the "full-width card desert" on
@@ -1644,31 +1659,46 @@ html[lang="he"] .arbor-play,
   --arbor-green-wash:  #e9f9f4;
   --arbor-yellow-wash: #fff8e7;
   --arbor-glyph-chip:  44px;     /* shelf glyph chip (duotone) */
-  /* v3 VIS-02: one ink/soft pair per registry domain (lib/domains/registry.ts).
-     Aliases of shipped AA tokens, so no new colour enters. A domain colour
-     names the AREA, never the child's state. Body shares thinking's pair and
-     family shares hands' ink; the glyph and the name disambiguate. Re-declared
-     byte-identical in the flat parent block (W4.1 freeze); contrast-pinned. */
-  --arbor-domain-talking-ink:  var(--arbor-clay);
-  --arbor-domain-moving-ink:   var(--arbor-green-ink);
-  --arbor-domain-hands-ink:    var(--arbor-yellow-ink);
-  --arbor-domain-thinking-ink: var(--arbor-sky-ink);
-  --arbor-domain-playing-ink:  var(--arbor-pink-ink);
-  --arbor-domain-feelings-ink: var(--arbor-lav-ink);
-  --arbor-domain-body-ink:     var(--arbor-sky-ink);
-  --arbor-domain-family-ink:   var(--arbor-peach-ink);
-  --arbor-domain-talking-soft:  var(--arbor-paper-tinted);
-  --arbor-domain-moving-soft:   var(--arbor-green-wash);
-  --arbor-domain-hands-soft:    var(--arbor-yellow-wash);
-  --arbor-domain-thinking-soft: var(--arbor-sky-wash);
-  --arbor-domain-playing-soft:  var(--arbor-pink-wash);
-  --arbor-domain-feelings-soft: var(--arbor-lav-wash);
-  --arbor-domain-body-soft:     var(--arbor-sky-wash);
-  --arbor-domain-family-soft:   var(--arbor-peach-wash);
+  /* The eight areas (polish 2 Dec · palette): the board palette, exact
+     (AB-Foundations › Colour by role, arbor2030.css --a-* / --a-*-t; the same
+     hexes in B-Portrait-D, CAP-Areas, DS-Objects). One colour per AREA, its
+     identity, never the child's state: every area is the same strength.
+     --arbor-domain-<id>       the board hue: fills and marks (leaves, dots, chips, card edges)
+     --arbor-domain-<id>-soft  the board tint: card grounds only
+     --arbor-domain-<id>-ink   text. The hue itself wherever it clears 4.5:1 on every
+                               paper, the tinted well and its soft; three hues fall
+                               short on the sunk well (Hands 4.26, Moving 4.37,
+                               Playing 4.48) and take a slightly darker ink.
+     Mirror: lib/domains/visuals.ts DOMAIN_PALETTE. Both scopes byte-identical
+     (W4.1 freeze); contrast-pinned in tokens.contrast.test.ts. */
+  --arbor-domain-talking:  #1558c0;
+  --arbor-domain-moving:   #0a7a55;
+  --arbor-domain-hands:    #b45309;
+  --arbor-domain-thinking: #6d28d9;
+  --arbor-domain-playing:  #0b766e;
+  --arbor-domain-feelings: #be185d;
+  --arbor-domain-body:     #4338ca;
+  --arbor-domain-family:   #075985;
+  --arbor-domain-talking-ink:  var(--arbor-domain-talking);
+  --arbor-domain-moving-ink:   #0a7451;
+  --arbor-domain-hands-ink:    #a24b08;
+  --arbor-domain-thinking-ink: var(--arbor-domain-thinking);
+  --arbor-domain-playing-ink:  #0a7068;
+  --arbor-domain-feelings-ink: var(--arbor-domain-feelings);
+  --arbor-domain-body-ink:     var(--arbor-domain-body);
+  --arbor-domain-family-ink:   var(--arbor-domain-family);
+  --arbor-domain-talking-soft:  #eef3fb;
+  --arbor-domain-moving-soft:   #eaf6f0;
+  --arbor-domain-hands-soft:    #fdf3e6;
+  --arbor-domain-thinking-soft: #f3effd;
+  --arbor-domain-playing-soft:  #e8f5f3;
+  --arbor-domain-feelings-soft: #fcedf4;
+  --arbor-domain-body-soft:     #efeefd;
+  --arbor-domain-family-soft:   #e4f1f8;
   /* B-DESIGN-02: translucent STICKY CHROME only (top bar + dock); content stays
      opaque. = color-mix(in srgb, var(--arbor-paper) 80%, transparent), resolved
      so the contrast suite composites it. Flat scope only (the parent register). */
-  --arbor-chrome-glass: #fbfaf7cc;
+  --arbor-chrome-glass: #f4f6fbcc;
   --arbor-chrome-blur:  saturate(1.4) blur(14px);
   --page-max: 1480px;
   --content-max: 1040px;
