@@ -132,6 +132,8 @@ import { buildMilestoneCandidates, validateMilestoneMatch } from "../server/mile
 import { describeScreenable, finalizeDescribeDraft, sanitizeAskedQuestions, sanitizeKeptItems } from "../server/describeChild.js";
 import { DESCRIBE_KINDS, DESCRIBE_TEXT_MAX } from "../lib/describeChild.js";
 import { DRAFT_KINDS, finalizeFamilyPlanDraft, messageLines, MESSAGE_MAX, todayLine } from "../server/familyPlanExtract.js";
+import { CLIP_SPEAKERS, describesChild, finalizeClipCoach, parseClipAudio, parseClipDuration } from "../server/clipCoach.js";
+import { buildClipCoachPrompt } from "../ai/prompts.js";
 import { addDays as familyPlanAddDays, dayKey as familyPlanDayKey, isDay as familyPlanIsDay } from "../lib/familyPlan/model.js";
 import { DOMAIN_IDS } from "../lib/domains/registry.js";
 import { SHELF_IDS } from "../lib/shelves/registry.js";
@@ -348,7 +350,8 @@ const parseJson = <T>(value: unknown) => {
  * shape. Budgets are env-tunable (ARBOR_BUDGET_<KIND>_MS) so tests and ops can
  * adjust without code changes.
  */
-const ROUTE_BUDGET_DEFAULTS_MS = { coach: 45_000, analysis: 15_000, voice: 20_000, image: 60_000 } as const;
+// H18: a 2-minute clip is transcribed before it is coached, so the clip coach gets its own (longer) budget.
+const ROUTE_BUDGET_DEFAULTS_MS = { coach: 45_000, analysis: 15_000, voice: 20_000, image: 60_000, clip: 45_000 } as const;
 type RouteBudgetKind = keyof typeof ROUTE_BUDGET_DEFAULTS_MS;
 const routeBudgetMs = (kind: RouteBudgetKind): number => {
   const fromEnv = Number(process.env[`ARBOR_BUDGET_${kind.toUpperCase()}_MS`]);
@@ -3350,6 +3353,108 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
       if (error instanceof NotConfiguredError) { res.json({ configured: false }); return; }
       logger.error("Child ASR Error", error, { requestId: requestIdOf(req) });
       res.status(502).json({ error: "Couldn't score that recording", details: error.message });
+    }
+  });
+
+  // H18 — the clip coach (CAP-Speech "Your turns, played back"). Guy Rubin,
+  // 2 Dec 2026: "Approve child_voice for the clip coach, ship it." The
+  // parent-initiated 2-minute play clip goes to the EU Vertex Gemini processor
+  // (capability clip_coach, the ONLY capability admitted with child_voice;
+  // no training, retention 0) behind auth, child ownership, voice_processing
+  // consent, the paywall and the hourly + daily clip meters (createApp).
+  // D7: the audio is never stored — it lives in this request's memory for the
+  // one model call and is dropped; only the transcript and counts return, and
+  // the client keeps them only when the parent taps "Keep these notes". The
+  // crisis screen runs on the transcript before anything is returned; a
+  // coaching line that describes the child, or fails the output screen, is
+  // refused (422, fail closed). Counts are worked out from the transcript
+  // (server/clipCoach.ts), never judged by the model.
+  router.post("/speech/clip-coach", requireOwnership, requireConsent(consentStore, "voice_processing"), async (req, res) => {
+    const body = req.body ?? {};
+    const audio = parseClipAudio(body.audio);
+    // The data URL leaves the request body at once: nothing downstream (logs, errors) can carry it.
+    delete body.audio;
+    if ("error" in audio) {
+      if (audio.error === "size") { res.status(413).json({ error: "A clip is at most 2 minutes" }); return; }
+      res.status(400).json({ error: audio.error === "type" ? "Only audio is supported" : "An audio clip is required" });
+      return;
+    }
+    const durationSec = parseClipDuration(body.durationSec);
+    if (durationSec === null) { res.status(413).json({ error: "A clip is at most 2 minutes" }); return; }
+    const lang: "en" | "he" = body.language === "he" ? "he" : "en";
+    const privacy = createRedaction(typeof body.childName === "string" ? body.childName : undefined);
+    const budget = createRouteBudget(res, "clip");
+    const CLIP_TURN_SCHEMA = {
+      speaker: { type: Type.STRING, enum: [...CLIP_SPEAKERS] },
+      text: { type: Type.STRING },
+      startSec: { type: Type.NUMBER },
+      endSec: { type: Type.NUMBER },
+    };
+    try {
+      const raw = await raceWithAbort(modelProvider.generateJson({
+        route: "analysis_structured",
+        eligibility: { capability: "clip_coach", audience: "parent", dataClasses: ["child_voice", "child_profile"], locale: lang },
+        prompt: privacy.redact(buildClipCoachPrompt({ durationSec, language: lang })) + REDACTION_DIRECTIVE,
+        temperature: 0,
+        budget: budget.budget,
+        promptVersion: PROMPT_VERSIONS.clip_coach.version,
+        images: [{ data: audio.data, mimeType: audio.mimeType }],
+        schema: {
+          type: Type.OBJECT,
+          required: ["clipTurns", "coachingLine"],
+          properties: {
+            clipTurns: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                // Every turn field is required (read from the properties: the icon-font scan reads a quoted field name as an icon name).
+                required: Object.keys(CLIP_TURN_SCHEMA),
+                properties: CLIP_TURN_SCHEMA,
+              },
+            },
+            coachingLine: { type: Type.STRING },
+          },
+        },
+      }), budget.signal);
+      budget.settle();
+      const result = finalizeClipCoach(privacy.restoreDeep(raw), durationSec);
+      // Crisis screen on what was said, before anything is returned.
+      const escalationMatch = screenForImmediateEscalation({ message: result.turns.map((t) => t.text).join("\n") });
+      if (escalationMatch) {
+        res.status(409).json({ error: "Professional support recommended", escalationCategory: escalationMatch.category });
+        return;
+      }
+      if (!result.turns.length || !result.coachingLine) {
+        res.status(422).json({ error: "Arbor couldn't hear enough of the clip to coach it.", heardTooLittle: true });
+        return;
+      }
+      // Child-describing output fails closed, then the shared output screen on the one model-authored line.
+      if (describesChild(result.coachingLine)) {
+        res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: "child_describing" });
+        return;
+      }
+      const verdict = await screenStructuredModelOutput(modelProvider, [result.coachingLine]);
+      if (verdict.flagged) {
+        res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: verdict.category });
+        return;
+      }
+      res.json({ ...result, durationSec, promptVersion: PROMPT_VERSIONS.clip_coach.version });
+    } catch (error: any) {
+      budget.settle();
+      if (budget.clientGone()) return;
+      if (budget.timedOut || isAbortError(error)) {
+        logger.warn("Arbor clip coach deadline exceeded", { requestId: requestIdOf(req) });
+        res.status(504).json(DEADLINE_ERROR);
+        return;
+      }
+      if (error instanceof AiProviderError && error.code === "policy_denied") {
+        // The configured processor is not the approved one (not EU Vertex Gemini): the phone coaches instead.
+        res.status(503).json({ error: "Clip coaching is not available here", configured: false });
+        return;
+      }
+      // The clip and its words are private: the log carries the request id only.
+      logger.error("Arbor clip coach error", undefined, { requestId: requestIdOf(req), errorName: String(error?.name ?? ""), errorCode: String(error?.code ?? "") });
+      res.status(500).json({ error: "Arbor couldn't coach this clip" });
     }
   });
 

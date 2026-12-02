@@ -15,7 +15,7 @@ import { LocalConsentStore, FirestoreConsentStore } from "../sharing/consent.js"
 import { loadFramework } from "../services/framework.js";
 import { createApiRouter } from "../routes/api.js";
 import { createAuthMiddleware } from "./authMiddleware.js";
-import { aiHourlyExempt, createAiQuota, createCoachGate, createTtsQuota } from "./aiQuota.js";
+import { aiHourlyExempt, createAiQuota, createClipCoachMeter, createCoachGate, createTtsQuota } from "./aiQuota.js";
 import { createImageQuota } from "./imageQuota.js";
 import { createCounterStore } from "./quotaStore.js";
 import { createEntitlementStore, requireActiveAccess, requirePlusFeature } from "./entitlements.js";
@@ -202,6 +202,9 @@ export const createApp = (config: ArborConfig) => {
     ["/api/generate-scene", "/api/generate-comic", "/api/generate-avatar"],
     express.json({ limit: "12mb" }),
   );
+  // H18: the clip coach receives up to 2 minutes of audio as a data URL (the
+  // handler caps the clip at 3 MB and 2 minutes; nothing is stored).
+  app.use("/api/speech/clip-coach", express.json({ limit: "5mb" }));
   app.use(express.json({ limit: "250kb" }));
   app.use("/api", createAuthMiddleware(config));
   // B-INF-16: after auth, one budget per family member (keyed on the verified uid),
@@ -252,6 +255,8 @@ export const createApp = (config: ArborConfig) => {
     "/api/explain",
     // Family plan v1: reading a school message for its dates is a model call.
     "/api/family-plan/extract",
+    // H18: the clip coach transcribes a 2-minute play clip (plus its own daily meter below).
+    "/api/speech/clip-coach",
   ];
   // BD-53: once the 14-day trial is over and nothing is paid, every model
   // route answers 402 `trial_ended` (the paywall) BEFORE the hourly quota is
@@ -264,6 +269,8 @@ export const createApp = (config: ArborConfig) => {
   // character-based daily meter (Cloud TTS bills per character). The lexical
   // safety screen inside the /tts handler is untouched and unconditional.
   app.use("/api/tts", createTtsQuota(counters));
+  // H18: clips a day, per parent, after the paywall and the hourly cap.
+  app.use("/api/speech/clip-coach", createClipCoachMeter(counters));
   // S2: per-user DAILY image-generation cap + global circuit breaker. Closes the
   // unbounded-cost leak on the three image endpoints (avatar / scene / comic),
   // which previously had no quota at all.

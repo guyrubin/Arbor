@@ -416,3 +416,39 @@ describe("gates fail closed on a counter-store error (B-AIOPS-01)", () => {
     expect(res.headers["X-AI-Quota-Remaining"]).toBe("79");
   });
 });
+
+/** H18 — the clip coach's daily meter: clips a day per parent, 429 past it, fails closed on a store error. */
+describe("H18 · clip coach daily meter", () => {
+  const call = async (mw: any, uid: string) => {
+    const res = makeRes();
+    let passed = false;
+    await mw({ user: { uid }, body: {} } as any, res as any, () => { passed = true; });
+    return { res, passed };
+  };
+  it("lets the day's clips through, then 429s with a calm line", async () => {
+    const prior = process.env.CLIP_COACH_DAILY_LIMIT;
+    process.env.CLIP_COACH_DAILY_LIMIT = "2";
+    try {
+      const { createClipCoachMeter } = await import("./aiQuota.js");
+      const mw = createClipCoachMeter(new MemoryCounterStore());
+      expect((await call(mw, "clip-parent")).passed).toBe(true);
+      expect((await call(mw, "clip-parent")).passed).toBe(true);
+      const blocked = await call(mw, "clip-parent");
+      expect(blocked.passed).toBe(false);
+      expect(blocked.res.statusCode).toBe(429);
+      expect(blocked.res.body?.clipLimit).toBe(true);
+      expect(blocked.res.headers["X-Clip-Coach-Limit"]).toBe("2");
+      // Another parent has their own day.
+      expect((await call(mw, "other-parent")).passed).toBe(true);
+    } finally {
+      if (prior === undefined) delete process.env.CLIP_COACH_DAILY_LIMIT; else process.env.CLIP_COACH_DAILY_LIMIT = prior;
+    }
+  });
+  it("defaults to 6 a day", async () => {
+    const { clipCoachDailyLimit } = await import("./aiQuota.js");
+    const prior = process.env.CLIP_COACH_DAILY_LIMIT;
+    delete process.env.CLIP_COACH_DAILY_LIMIT;
+    expect(clipCoachDailyLimit()).toBe(6);
+    if (prior !== undefined) process.env.CLIP_COACH_DAILY_LIMIT = prior;
+  });
+});
