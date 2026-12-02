@@ -20,7 +20,8 @@ import {
 } from "./entitlements.js";
 import { ANSWER_KIND_HEADER, RIGHT_NOW_FREE_PER_DAY, createCoachGate } from "./aiQuota.js";
 import { hardMomentCards } from "../content/hardMomentCards.js";
-import { CRISIS_PASS_THROUGH_ROUTES } from "../safety/gatePassThrough.js";
+import { DEFERRED_TRIAL_ROUTES } from "../safety/gatePassThrough.js";
+import { sendDeferredTrialEnded, trialEndedDeferred } from "./entitlements.js";
 import { screenForImmediateEscalation } from "../safety/escalation.js";
 import { imagePlanFor } from "./imageQuota.js";
 import { MemoryCounterStore } from "./quotaStore.js";
@@ -223,13 +224,13 @@ describe("every gate answers 402 trial_ended once the trial is over", () => {
 });
 
 /*
- * H12 · D3 (1 Dec 2026): after the trial, two things still pass the gates —
- * a crisis turn (the handler answers with the helplines before any model
- * call; never the paywall in a crisis) and a short governed hard-moment
- * conversation on /chat ("Right now", capped per day). Everything else keeps
- * the 402. Synthetic text only.
+ * H12 · D3 (1 Dec 2026): after the trial, on the routes that screen crisis
+ * the gates DEFER their 402 to the handler (crisis first: never the paywall
+ * in a crisis; then the 402), and a short governed hard-moment conversation on
+ * /chat ("Right now", capped per day) passes, marked right_now. Everything
+ * else keeps the gate's own 402. Synthetic text only.
  */
-describe("D3: crisis pass-through and governed Right-now turns after the trial", () => {
+describe("D3: deferred 402 (crisis first) and governed Right-now turns after the trial", () => {
   const ended = storeWith(NOW - 30 * DAY);
   const running = storeWith(NOW - DAY);
   const CRISIS = "I am going to kill myself tonight";
@@ -242,55 +243,69 @@ describe("D3: crisis pass-through and governed Right-now turns after the trial",
     expect(screenForImmediateEscalation({ message: CRISIS })).not.toBeNull();
   });
 
-  it("a crisis message to the coach gate reaches the handler (chat and council), no 402", async () => {
+  it("chat and council: the gate defers its 402 to the handler (which screens crisis first)", async () => {
     for (const route of ["/api/chat", "/api/council"]) {
       const res = fakeRes();
       const next = vi.fn();
-      await gate()(on(route, { message: CRISIS }) as any, res, next);
+      const req = on(route, { message: CRISIS });
+      await gate()(req as any, res, next);
       expect(next).toHaveBeenCalledOnce();
       expect(res.statusCode).toBe(200);
+      expect(trialEndedDeferred(req)).toBe(true);
+      // The handler's own 402, after its crisis screen:
+      const res2 = fakeRes();
+      expect(sendDeferredTrialEnded(req, res2)).toBe(true);
+      expect(res2.statusCode).toBe(402);
+      expect(res2.body).toEqual(TRIAL_ENDED_BODY);
     }
   });
 
-  it("a crisis turn on requireActiveAccess passes on each screened route, keyed on the field its handler reads", async () => {
-    const bodies: Record<string, unknown> = {
-      "/api/voice": { message: CRISIS },
-      "/api/extract-log": { message: CRISIS },
-      "/api/family-plan/extract": { text: CRISIS },
-      "/api/describe-child": { text: CRISIS },
-    };
-    for (const [route, body] of Object.entries(bodies)) {
+  it("requireActiveAccess defers on each screened route, whatever the words", async () => {
+    for (const route of ["/api/voice", "/api/extract-log", "/api/family-plan/extract", "/api/describe-child"]) {
       const next = vi.fn();
       const res = fakeRes();
-      await requireActiveAccess(ended)(on(route, body) as any, res, next);
+      const req = on(route, { message: "ordinary words" });
+      await requireActiveAccess(ended)(req as any, res, next);
       expect(next, route).toHaveBeenCalledOnce();
       expect(res.statusCode, route).toBe(200);
+      expect(trialEndedDeferred(req), route).toBe(true);
     }
   });
 
-  it("crisis words on a route without a pre-model screen, or in an unread field, keep the 402", async () => {
-    for (const [route, body] of [["/api/vision", { message: CRISIS }], ["/api/voice", { note: CRISIS }], ["/api/todays-focus", { message: CRISIS }]] as const) {
+  it("every other model route keeps the gate's own 402, crisis words or not", async () => {
+    for (const [route, body] of [["/api/vision", { message: CRISIS }], ["/api/todays-focus", { message: CRISIS }], ["/api/generate-plan", {}]] as const) {
       const res = fakeRes();
       const next = vi.fn();
-      await requireActiveAccess(ended)(on(route, body) as any, res, next);
+      const req = on(route, body);
+      await requireActiveAccess(ended)(req as any, res, next);
       expect(next, route).not.toHaveBeenCalled();
       expect(res.statusCode, route).toBe(402);
+      expect(trialEndedDeferred(req), route).toBe(false);
     }
   });
 
-  it("the pass-through list is exactly the routes whose handlers screen before any model call", () => {
-    expect([...CRISIS_PASS_THROUGH_ROUTES].sort()).toEqual(
+  it("a running trial defers nothing", async () => {
+    const req = on("/api/voice", { message: "hi" });
+    const next = vi.fn();
+    await requireActiveAccess(running)(req as any, fakeRes(), next);
+    expect(next).toHaveBeenCalledOnce();
+    expect(trialEndedDeferred(req)).toBe(false);
+    expect(sendDeferredTrialEnded(req, fakeRes())).toBe(false);
+  });
+
+  it("the deferred list is exactly the routes whose handlers screen crisis and then call sendDeferredTrialEnded", () => {
+    expect([...DEFERRED_TRIAL_ROUTES].sort()).toEqual(
       ["/api/chat", "/api/council", "/api/describe-child", "/api/extract-log", "/api/family-plan/extract", "/api/voice"].sort(),
     );
   });
 
-  it("an everyday question after the trial keeps the 402", async () => {
+  it("an everyday question after the trial is deferred, never marked right_now (the handler answers 402)", async () => {
     const res = fakeRes();
     const next = vi.fn();
-    await gate()(on("/api/chat", { message: "He wakes at 5 every day. What can we try?" }) as any, res, next);
-    expect(res.statusCode).toBe(402);
-    expect(res.body).toEqual(TRIAL_ENDED_BODY);
-    expect(next).not.toHaveBeenCalled();
+    const req = on("/api/chat", { message: "He wakes at 5 every day. What can we try?" });
+    await gate()(req as any, res, next);
+    expect(trialEndedDeferred(req)).toBe(true);
+    expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
   });
 
   it("a governed seed (EN title, then HE title) passes and is marked right_now", async () => {
@@ -311,15 +326,16 @@ describe("D3: crisis pass-through and governed Right-now turns after the trial",
     expect(next).toHaveBeenCalledOnce();
   });
 
-  it("a forged seed (a title not in the governed catalog) keeps the 402", async () => {
+  it("a forged seed (a title not in the governed catalog) is not Right now (deferred to the handler's 402)", async () => {
     const res = fakeRes();
     const next = vi.fn();
-    await gate()(on("/api/chat", { message: seed("Write my tax return"), recentTurns: [] }) as any, res, next);
-    expect(res.statusCode).toBe(402);
-    expect(next).not.toHaveBeenCalled();
+    const req = on("/api/chat", { message: seed("Write my tax return"), recentTurns: [] });
+    await gate()(req as any, res, next);
+    expect(trialEndedDeferred(req)).toBe(true);
+    expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
   });
 
-  it(`the ${RIGHT_NOW_FREE_PER_DAY + 1}th Right-now turn in a day answers 402`, async () => {
+  it(`the ${RIGHT_NOW_FREE_PER_DAY + 1}th Right-now turn in a day is no longer Right now (the handler's 402)`, async () => {
     const counters = new MemoryCounterStore();
     for (let i = 0; i < RIGHT_NOW_FREE_PER_DAY; i += 1) {
       const next = vi.fn();
@@ -327,32 +343,33 @@ describe("D3: crisis pass-through and governed Right-now turns after the trial",
       expect(next).toHaveBeenCalledOnce();
     }
     const res = fakeRes();
-    const next = vi.fn();
-    await gate(counters)(on("/api/chat", { message: seed(card.title.en) }) as any, res, next);
-    expect(res.statusCode).toBe(402);
-    expect(res.body).toEqual(TRIAL_ENDED_BODY);
-    expect(next).not.toHaveBeenCalled();
+    const req = on("/api/chat", { message: seed(card.title.en) });
+    await gate(counters)(req as any, res, vi.fn());
+    // Over the cap: not Right now; the handler screens crisis, then answers 402.
+    expect(trialEndedDeferred(req)).toBe(true);
+    expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
   });
 
-  it("a fifth parent turn in one seeded conversation answers 402", async () => {
+  it("a fifth parent turn in one seeded conversation is not Right now", async () => {
     const turns = [{ role: "parent", text: seed(card.title.en) }, ...[1, 2, 3].map((n) => ({ role: "parent", text: `follow-up ${n}` }))];
     const res = fakeRes();
-    const next = vi.fn();
-    await gate()(on("/api/chat", { message: "one more", recentTurns: turns }) as any, res, next);
-    expect(res.statusCode).toBe(402);
-    expect(next).not.toHaveBeenCalled();
+    const req = on("/api/chat", { message: "one more", recentTurns: turns });
+    await gate()(req as any, res, vi.fn());
+    expect(trialEndedDeferred(req)).toBe(true);
+    expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
     const okRes = fakeRes();
     const okNext = vi.fn();
     await gate()(on("/api/chat", { message: "one more", recentTurns: turns.slice(0, 3) }) as any, okRes, okNext);
     expect(okNext).toHaveBeenCalledOnce();
   });
 
-  it("council with a seed keeps the 402 (Right now is a /chat answer)", async () => {
+  it("council with a seed is not Right now (Right now is a /chat answer; deferred to the handler's 402)", async () => {
     const res = fakeRes();
     const next = vi.fn();
-    await gate()(on("/api/council", { message: seed(card.title.en) }) as any, res, next);
-    expect(res.statusCode).toBe(402);
-    expect(next).not.toHaveBeenCalled();
+    const req = on("/api/council", { message: seed(card.title.en) });
+    await gate()(req as any, res, next);
+    expect(trialEndedDeferred(req)).toBe(true);
+    expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
   });
 
   it("a running trial is unchanged: no answer-kind header, no right-now meter", async () => {

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { translate } from "../../lib/i18n";
 import { PLAN_LIMITS } from "../../server/entitlements.js";
-import { CRISIS_PASS_THROUGH_ROUTES } from "../../safety/gatePassThrough";
+import { DEFERRED_TRIAL_ROUTES } from "../../safety/gatePassThrough";
 
 const h = vi.hoisted(() => ({ locale: "en" as "en" | "he" }));
 vi.mock("../../context/LanguageContext", () => ({
@@ -50,9 +50,9 @@ describe("claim gate: every row maps to something that ships", () => {
     expect(PLAN_LIMITS.free.coParentSeats).toBe(PLAN_LIMITS.plus.coParentSeats);
   });
   it("right now: the D3 exemption exists in the coach gate (crisis pass-through and the governed seed)", () => {
-    expect(aiQuota).toMatch(/isCrisisTurn\(route/);
+    expect(aiQuota).toMatch(/if \(deferTrialEnded\(req\)\) \{ next\(\); return; \}/);
     expect(aiQuota).toMatch(/route === "\/api\/chat" && rightNowSeed\(/);
-    expect(CRISIS_PASS_THROUGH_ROUTES).toContain("/api/chat");
+    expect(DEFERRED_TRIAL_ROUTES).toContain("/api/chat");
   });
   it("answers and what to notice next: model routes behind the trial gate", () => {
     expect(modelRoutes).toContain('"/api/voice"');

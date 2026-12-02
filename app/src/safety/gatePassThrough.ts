@@ -1,4 +1,3 @@
-import { screenForImmediateEscalation } from "./escalation.js";
 import { seededCard } from "./seededEscalation.js";
 import type { HardMomentCard } from "../content/hardMomentCards.js";
 import type { ContentLocale } from "../content/governance.js";
@@ -7,15 +6,15 @@ import type { ContentLocale } from "../content/governance.js";
  * H12 · D3 (1 Dec 2026): what the BD-53 trial gates let through once a
  * family's trial has ended and nothing is paid.
  *
- * 1. CRISIS PASS-THROUGH. The trial gates (aiQuota.ts createCoachGate,
- *    entitlements.ts requireActiveAccess) run BEFORE the route handler, so a
- *    crisis message after the trial used to get the 402 paywall instead of the
- *    helplines. A crisis turn now passes the gate; every route this is applied
- *    to answers crisis inside its handler BEFORE any model call (/chat and
- *    /council in-band with the resources; /voice speaks the redirect and
- *    sends the resources; /extract-log, /family-plan/extract and
- *    /describe-child answer 409). The screen lives here, in safety/, so the
- *    escalation409 guard's stray-screen rule (routes/ and server/ only) holds.
+ * 1. NEVER THE PAYWALL IN A CRISIS. The trial gates (aiQuota.ts
+ *    createCoachGate, entitlements.ts requireActiveAccess) run BEFORE the route
+ *    handler, so a crisis message after the trial used to get the 402 paywall
+ *    instead of the helplines. On the routes below the gate now DEFERS its 402
+ *    to the handler: the handler runs its own crisis screen first (in the
+ *    route, where B-GA-05's crisis matrix and the escalation409 guard see it),
+ *    answers a crisis with the helplines, and only then answers 402
+ *    (entitlements.ts sendDeferredTrialEnded) — before any model call, meter
+ *    or reservation. Nothing outside the routes screens (B-GA-05).
  *
  * 2. RIGHT-NOW SEED. A governed hard-moment conversation (the seed names a
  *    card in the governed catalog, checked on the server: a forged title is
@@ -28,18 +27,15 @@ import type { ContentLocale } from "../content/governance.js";
  * answer-kind classifier (G-EVAL, G-CLIN).
  */
 
-/** The fields each gated route screens, read exactly as its handler reads them. */
-const CRISIS_FIELDS: Record<string, readonly string[]> = {
-  "/api/chat": ["message"],
-  "/api/council": ["message"],
-  "/api/voice": ["message"],
-  "/api/extract-log": ["message"],
-  "/api/family-plan/extract": ["text"],
-  "/api/describe-child": ["text"],
-};
-
-/** Routes whose handler is proven to answer crisis before any model call (pinned by tests). */
-export const CRISIS_PASS_THROUGH_ROUTES = Object.freeze(Object.keys(CRISIS_FIELDS));
+/** Routes whose handler screens crisis first and then calls sendDeferredTrialEnded (pinned per route by tests). */
+export const DEFERRED_TRIAL_ROUTES: readonly string[] = Object.freeze([
+  "/api/chat",
+  "/api/council",
+  "/api/voice",
+  "/api/extract-log",
+  "/api/family-plan/extract",
+  "/api/describe-child",
+]);
 
 /** `/api/voice` for a request on that route, without the query string. */
 export const gatedRouteOf = (req: { originalUrl?: unknown; baseUrl?: unknown; path?: unknown }): string => {
@@ -49,23 +45,6 @@ export const gatedRouteOf = (req: { originalUrl?: unknown; baseUrl?: unknown; pa
   const route = raw.split("?")[0].replace(/\/+$/, "");
   return route || "/";
 };
-
-/**
- * True when this request is a crisis turn on a route that answers crisis
- * before any model call. Any other route (or a body without the screened
- * field) is false, so the gate keeps its 402.
- */
-export function isCrisisTurn(route: string, body: unknown): boolean {
-  const fields = CRISIS_FIELDS[route];
-  if (!fields || !body || typeof body !== "object") return false;
-  const screened: Record<string, unknown> = {};
-  for (const field of fields) {
-    const value = (body as Record<string, unknown>)[field];
-    if (typeof value === "string" && value.trim()) screened[field] = value;
-  }
-  if (Object.keys(screened).length === 0) return false;
-  return screenForImmediateEscalation(screened) !== null;
-}
 
 /** Parent turns a right-now conversation may hold: the seed and up to three follow-ups. */
 export const RIGHT_NOW_MAX_PARENT_TURNS = 4;

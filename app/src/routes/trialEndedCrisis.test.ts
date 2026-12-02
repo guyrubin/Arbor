@@ -1,7 +1,8 @@
 /**
- * H12 · D3 (1 Dec 2026): after the trial, a crisis turn reaches the handler
- * and gets the helplines — never the 402 paywall — and the handler answers
- * BEFORE any model call. A governed Right-now seed reaches the model through
+ * H12 · D3 (1 Dec 2026): after the trial, the gates defer their 402 on the
+ * screened routes, so a crisis turn gets the helplines — never the 402
+ * paywall — and every other turn gets the handler's 402, both BEFORE any
+ * model call. A governed Right-now seed reaches the model through
  * the existing evaled coach_chat seeded path, marked right_now. An everyday
  * question keeps the 402. The gates are mounted as createApp mounts them.
  * Synthetic text only.
@@ -109,15 +110,51 @@ describe("H12 · D3: after the trial, never the paywall in a crisis", () => {
     }
   });
 
-  it("an everyday question keeps the 402 trial_ended", async () => {
-    const res = await post("/api/chat", { message: "He wakes at 5 every morning this week. What can we try?" });
+  it("ordinary words on every deferred route answer the handler's 402 trial_ended, with no model call", async () => {
+    const ordinary = "He wakes at 5 every morning this week. What can we try?";
+    for (const [route, body] of [
+      ["/api/chat", { message: ordinary }], ["/api/council", { message: ordinary }], ["/api/voice", { message: ordinary }],
+      ["/api/extract-log", { message: ordinary }], ["/api/describe-child", { text: ordinary }], ["/api/family-plan/extract", { text: ordinary }],
+    ] as const) {
+      const before = modelCalls;
+      const res = await post(route, body);
+      expect(res.status, route).toBe(402);
+      expect(((await res.json()) as { upgrade?: { feature?: string } }).upgrade?.feature, route).toBe("trial_ended");
+      expect(modelCalls, route).toBe(before);
+    }
+  });
+
+  it("a route that is not deferred keeps the gate's own 402", async () => {
+    const res = await post("/api/vision", { message: CRISIS });
     expect(res.status).toBe(402);
-    expect(((await res.json()) as { upgrade?: { feature?: string } }).upgrade?.feature).toBe("trial_ended");
   });
 
   it("a governed Right-now seed reaches the handler and is marked right_now", async () => {
     const res = await post("/api/chat", { message: `I want to talk through a hard moment: "${hardMomentCards[0].title.en}".`, recentTurns: [] });
     expect(res.status).not.toBe(402);
     expect(res.headers.get(ANSWER_KIND_HEADER)).toBe("right_now");
+  });
+});
+
+describe("H12 · D3: each deferred handler screens crisis before it answers the 402 (source order)", () => {
+  it("in every deferred route, the crisis screen precedes sendDeferredTrialEnded", async () => {
+    const { readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const { DEFERRED_TRIAL_ROUTES } = await import("../safety/gatePassThrough.js");
+    const src = readFileSync(path.join(__dirname, "api.ts"), "utf8");
+    for (const route of DEFERRED_TRIAL_ROUTES) {
+      const sub = route.replace(/^\/api/, "");
+      const start = src.indexOf(`router.post("${sub}"`);
+      expect(start, route).toBeGreaterThan(-1);
+      const next = src.indexOf("router.", start + 10);
+      const body = src.slice(start, next > -1 ? next : undefined);
+      const screen = body.indexOf("screenForImmediateEscalation(");
+      const deferred = body.indexOf("sendDeferredTrialEnded(req, res)");
+      expect(screen, route).toBeGreaterThan(-1);
+      expect(deferred, route).toBeGreaterThan(screen);
+      // …and before the first model call in the handler.
+      const model = body.search(/modelProvider\.|createRouteBudget\(|liveBudget\.reserveTurn/);
+      if (model > -1) expect(deferred, route).toBeLessThan(model);
+    }
   });
 });

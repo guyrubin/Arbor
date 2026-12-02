@@ -1,8 +1,8 @@
 import type { RequestHandler } from "express";
 import { isQuotaStoreUnavailable, sendQuotaUnavailable, type UsageCounterStore } from "./quotaStore.js";
-import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, entitlementForRequest, type EntitlementStore } from "./entitlements.js";
+import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, deferTrialEnded, entitlementForRequest, trialEndedDeferred, type EntitlementStore } from "./entitlements.js";
 import { logger, requestIdOf } from "./logger.js";
-import { gatedRouteOf, isCrisisTurn, rightNowSeed } from "../safety/gatePassThrough.js";
+import { gatedRouteOf, rightNowSeed } from "../safety/gatePassThrough.js";
 
 /**
  * Per-user hourly cap on AI-generating endpoints. Guards against runaway cost
@@ -89,7 +89,9 @@ export const createAiQuota = (counters: UsageCounterStore, opts: { exempt?: bool
     next();
     return;
   }
-  if (opts.exempt) {
+  // H12 · D3: a deferred trial_ended request makes no model call (its handler
+  // answers a crisis or the 402), so it is not charged, as before the deferral.
+  if (opts.exempt || trialEndedDeferred(req)) {
     next();
     return;
   }
@@ -135,21 +137,17 @@ export const createCoachGate = (
   // with the two D3 exemptions (H12, 1 Dec 2026; safety/gatePassThrough.ts):
   if (accessEnded(entitlement)) {
     const route = gatedRouteOf(req);
-    // 1. A crisis turn always reaches the handler, which answers in-band with
-    //    the helplines before any model call. Never the paywall in a crisis.
-    if (isCrisisTurn(route, (req as any).body)) {
-      logGateDuration(req, "coach_gate", startedAt);
-      next();
-      return;
-    }
-    // 2. A short, governed hard-moment conversation (Right now) stays free on
+    // 1. A short, governed hard-moment conversation (Right now) stays free on
     //    /chat only, capped per day; the coach meter is untouched. The counter
     //    fails closed (503) like every other meter.
     if (route === "/api/chat" && rightNowSeed((req as any).body)) {
       const { count } = await counters.increment(RIGHT_NOW_METER, actor.uid, DAY_MS, { limit: RIGHT_NOW_FREE_PER_DAY });
       logGateDuration(req, "coach_gate", startedAt);
       if (count > RIGHT_NOW_FREE_PER_DAY) {
-        res.status(402).json(TRIAL_ENDED_BODY);
+        // Over the day's cap: the ordinary after-trial answer, deferred like every
+        // /chat turn so a crisis inside it still gets the helplines first.
+        deferTrialEnded(req);
+        next();
         return;
       }
       res.setHeader(ANSWER_KIND_HEADER, "right_now");
@@ -157,6 +155,10 @@ export const createCoachGate = (
       return;
     }
     logGateDuration(req, "coach_gate", startedAt);
+    // 2. Never the paywall in a crisis: the 402 is deferred to the handler,
+    //    which answers a crisis in-band with the helplines first and then
+    //    sends the 402 itself (sendDeferredTrialEnded), before any model call.
+    if (deferTrialEnded(req)) { next(); return; }
     res.status(402).json(TRIAL_ENDED_BODY);
     return;
   }

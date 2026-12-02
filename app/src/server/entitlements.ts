@@ -29,7 +29,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { isQuotaStoreUnavailable, sendQuotaUnavailable, type UsageCounterStore } from "./quotaStore.js";
 import { logger } from "./logger.js";
-import { gatedRouteOf, isCrisisTurn } from "../safety/gatePassThrough.js";
+import { DEFERRED_TRIAL_ROUTES, gatedRouteOf } from "../safety/gatePassThrough.js";
 
 export type Plan = "free" | "plus" | "family";
 
@@ -421,18 +421,46 @@ export const entitlementForRequest = (req: unknown, store: EntitlementStore): Pr
  * still apply their own fail-closed limits.
  *
  * D3 (H12, 1 Dec 2026): a crisis turn is never answered with the paywall. On
- * /voice, /extract-log, /family-plan/extract and /describe-child the handler
- * answers crisis (spoken resources, or 409 + escalationCategory) before any
- * model call, so the gate lets a crisis turn through after the trial too.
+ * /voice, /extract-log, /family-plan/extract and /describe-child the gate
+ * DEFERS its 402: the handler screens crisis first (spoken resources, or 409
+ * + escalationCategory) and then answers 402 through sendDeferredTrialEnded,
+ * before any model call (safety/gatePassThrough.ts).
  */
+/**
+ * H12 · D3: on a deferred route (safety/gatePassThrough.ts
+ * DEFERRED_TRIAL_ROUTES) mark the request and let it reach its handler.
+ * Returns false on every other route (the gate answers 402 itself).
+ */
+export function deferTrialEnded(req: unknown): boolean {
+  const r = req as { originalUrl?: unknown; baseUrl?: unknown; path?: unknown; trialEndedDeferred?: boolean };
+  if (!DEFERRED_TRIAL_ROUTES.includes(gatedRouteOf(r))) return false;
+  r.trialEndedDeferred = true;
+  return true;
+}
+
+/** True when a gate deferred its trial_ended 402 to this handler. */
+export const trialEndedDeferred = (req: unknown): boolean => (req as { trialEndedDeferred?: unknown })?.trialEndedDeferred === true;
+
+/**
+ * H12 · D3: a deferred route's handler calls this right AFTER its own crisis
+ * screen and BEFORE any model call, meter or reservation. It answers the
+ * BD-53 402 (the same body the gate sends) and returns true when the trial
+ * is over; false otherwise.
+ */
+export function sendDeferredTrialEnded(req: unknown, res: { status: (code: number) => { json: (body: unknown) => unknown } }): boolean {
+  if (!trialEndedDeferred(req)) return false;
+  res.status(402).json(TRIAL_ENDED_BODY);
+  return true;
+}
+
 export const requireActiveAccess = (store: EntitlementStore): RequestHandler => async (req, res, next) => {
   try {
     const entitlement = await entitlementForRequest(req, store);
     (req as any).entitlement = entitlement;
-    // H12 · D3 (1 Dec 2026): a crisis turn passes, never the paywall. Only on
-    // routes whose handler answers crisis before any model call
-    // (safety/gatePassThrough.ts CRISIS_PASS_THROUGH_ROUTES).
-    if (accessEnded(entitlement) && !isCrisisTurn(gatedRouteOf(req), (req as any).body)) {
+    if (accessEnded(entitlement)) {
+      // H12 · D3 (1 Dec 2026): never the paywall in a crisis. On these routes
+      // the 402 is deferred to the handler, which screens crisis first.
+      if (deferTrialEnded(req)) { next(); return; }
       res.status(402).json(TRIAL_ENDED_BODY);
       return;
     }

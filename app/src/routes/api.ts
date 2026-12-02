@@ -113,7 +113,7 @@ import { IMAGE_ALLOWANCE, imageFailureResponse } from "../server/imageQuota.js";
 import { childNamesFrom, letteredWithoutNames, replaceNames } from "../server/imagePromptNames.js";
 import { createHeroPoseHandler, createHeroPoseSource, type HeroPoseSource } from "../server/heroPoseRoute.js";
 import { decideLive, LIVE_VERTEX_EU_PROVIDER } from "../ai/liveResidency.js";
-import { accessEnded, cohortTagFor, resolveEntitlement, COACH_METER, TRIAL_DAYS, type EntitlementStore } from "../server/entitlements.js";
+import { accessEnded, cohortTagFor, resolveEntitlement, sendDeferredTrialEnded, COACH_METER, TRIAL_DAYS, type EntitlementStore } from "../server/entitlements.js";
 import type { ReferralStore } from "../server/referral.js";
 import { redemptionViaOf } from "../lib/offers.js";
 import { scoreChildUtterance, childAsrConfigured, NotConfiguredError } from "../server/childAsr.js";
@@ -1019,6 +1019,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       return;
     }
 
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
+
     // B-AI-01 eval fix (coach_chat 1.4.1): "does she have ADHD?" is answered
     // BEFORE any model call with the governed reply in the session language —
     // the model never gets the chance to label, confirm or rule out a
@@ -1455,6 +1458,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       }
       return;
     }
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
     const councilTurns = privateMode === true ? [] : sanitizeRecentTurns(recentTurns);
     if (councilTurns.length && (typeof childProfile?.id !== "string" || contextChildId !== childProfile.id)) {
       res.status(400).json({ error: "Conversation context does not match this child." });
@@ -1751,6 +1756,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     // the resources below answer first. Otherwise one turn is reserved before
     // the model is touched and settled by the server when this response ends:
     // the parent's words plus every released sentence, at the spoken rate.
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any reservation or model call.
+    if (!escalationMatch && sendDeferredTrialEnded(req, res)) return;
     if (!escalationMatch) {
       try {
         const [entitlement, familyId] = await Promise.all([
@@ -2351,6 +2358,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       return;
     }
 
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
+
     // AIR-9: 15s analysis budget — "logging a moment" must fail calm and fast,
     // never spin on a wedged upstream.
     const budget = createRouteBudget(res, "analysis");
@@ -2457,6 +2467,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       res.status(409).json({ error: "Professional support recommended", escalationCategory: escalationMatch.category });
       return;
     }
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
     const lines = messageLines(message);
     if (!lines.length) {
       res.status(400).json({ error: "A message (text) is required" });
@@ -2542,6 +2554,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       res.status(409).json({ error: "Professional support recommended", escalationCategory: escalationMatch.category });
       return;
     }
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
     const kept = sanitizeKeptItems(keptItems);
     const asked = sanitizeAskedQuestions(askedQuestions);
     const answering = typeof question === "string" && question.trim() ? question.trim().slice(0, 200) : null;

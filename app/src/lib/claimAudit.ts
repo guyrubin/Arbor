@@ -129,7 +129,7 @@ export const CLAIM_REGISTRY: Readonly<Record<string, ClaimBasis>> = {
   "elev.plusMoment.body": { kind: "trial" },
   "elev.plusMoment.sheet.caption": fact("the comparison's caption: the free plan and Plus, side by side; no number"),
   "elev.plusMoment.sheet.col.free": fact("the free plan's column heading"),
-  "elev.plusMoment.ask.hardSub": fact("D3: governed Right-now turns and crisis turns pass the trial gates (safety/gatePassThrough.ts, aiQuota createCoachGate); the hard-moment guides are static and free"),
+  "elev.plusMoment.ask.hardSub": fact("D3: governed Right-now turns pass the trial gate and crisis turns get the helplines before any trial 402 (safety/gatePassThrough.ts, aiQuota createCoachGate); the hard-moment guides are static and free"),
   "elev.plusMoment.rightNow.badge": fact("D3: marks an answer the server sent with X-Arbor-Answer-Kind: right_now (aiQuota createCoachGate exemption)"),
   "trial.notice.days": { kind: "trial" },
   "trial.notice.days.one": { kind: "trial" },
