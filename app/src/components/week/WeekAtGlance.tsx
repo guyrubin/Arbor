@@ -35,7 +35,8 @@ type Lang = "en" | "he";
 const plain = <T,>(row: T): T => JSON.parse(JSON.stringify(row)) as T;
 
 const NEED_ICON: Record<NeedItem["kind"], string> = {
-  nobody: "person_add", asked: "send", clash: "swap_horiz", change: "sync", deadline: "description", visit: "diversity_1", notes: "edit_note",
+  // polish 2 Dec (AB-Week-D render): the clash is the pickup's house, Arbor's notes the leaf of My child.
+  nobody: "person_add", asked: "send", clash: "home", change: "sync", deadline: "description", visit: "diversity_1", notes: "eco",
 };
 
 const PLACE_ROUTE: Record<PlaceId, ActiveTab> = { child: "timeline", together: "practice", family: "family-plan", care: "consult", foryou: "masterclasses" };
@@ -143,10 +144,13 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
 
   const whenOf = (at: number | null, timed: boolean) => (at === null ? "" : timed ? fmtDayTimeV10(at, lang, now) : fmtDayV10(at, lang, now));
   const needTitle = (n: NeedItem) =>
-    n.kind === "visit" && n.appointment ? c.visitTitle(appointmentRoleLabel(n.appointment, t)) : n.kind === "notes" ? c.notesTitle(n.count ?? 0) : n.title;
+    n.kind === "visit" && n.at !== null ? c.visitTitle(fmtDayV10(n.at, lang, now)) : n.kind === "notes" ? c.notesTitle(n.count ?? 0) : n.title;
+  /* polish 2 Dec (AB-Week-D): "Dylan · back by Wed 18, 08:00"; the visit's day is in its title. */
   const needSub = (n: NeedItem) => {
-    const kind = n.kind === "asked" ? c.sub.asked(n.askedTo ? adultName(n.askedTo, n.askedTo.includes("@") ? n.askedTo : null, meUid, c) : c.who.coParent) : c.sub[n.kind];
-    return [namesOf(n.childIds), whenOf(n.at, n.timed), kind].filter(Boolean).join(" · ");
+    const when = whenOf(n.at, n.timed);
+    if (n.kind === "deadline") return [namesOf(n.childIds), when ? c.sub.deadline(when) : ""].filter(Boolean).join(" · ");
+    const kind = n.kind === "asked" ? c.sub.asked(n.askedTo ? adultName(n.askedTo, n.askedTo.includes("@") ? n.askedTo : null, meUid, c) : c.who.coParent) : c.sub[n.kind as Exclude<NeedItem["kind"], "asked" | "deadline">];
+    return [namesOf(n.childIds), n.kind === "visit" && n.at !== null ? "" : when, kind].filter(Boolean).join(" · ");
   };
 
   const comingTitle = (x: ComingItem) => {
@@ -292,8 +296,20 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
         </section>
       </div>
 
+      <section className="wk14-places" aria-labelledby="week-places-title" data-testid="week-places">
+        <div className="wk14-placeshead">
+          <h2 id="week-places-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.placesTitle(c.placesWhen[range])}</h2>
+          <span className="wk14-count">{c.barsNote}</span>
+        </div>
+        <div className="wk14-tiles">
+          {model.places.map((p) => <Tile key={p.id} p={p} lang={lang} c={c} range={range} fw={fw} nameOf={nameOf} onOpen={() => (p.id === "care" && model.visit ? openFor(model.visit.childId, "consult") : goToRoute(PLACE_ROUTE[p.id], p.id === "family" ? { view: "weeks" } : {}))} />)}
+        </div>
+      </section>
+
+      {/* polish 2 Dec: AB-Week-D runs from the pair straight into every place; one line per child
+          (the H14 row) follows the tiles. */}
       <section className="wk14-children" aria-labelledby="week-children-title" data-testid="week-children">
-        <h2 id="week-children-title" className="wk14-hd wk14-hd-plain">{c.childrenTitle}</h2>
+        <h2 id="week-children-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.childrenTitle}</h2>
         <ul className="wk14-lines">
           {model.lines.map((l) => (
             <li key={l.id} className="wk14-line" data-testid="week-child-line" data-child-id={l.id}>
@@ -314,16 +330,6 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
           ))}
         </ul>
       </section>
-
-      <section className="wk14-places" aria-labelledby="week-places-title" data-testid="week-places">
-        <div className="wk14-placeshead">
-          <h2 id="week-places-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.placesTitle(c.placesWhen[range])}</h2>
-          <span className="wk14-count">{c.barsNote}</span>
-        </div>
-        <div className="wk14-tiles">
-          {model.places.map((p) => <Tile key={p.id} p={p} lang={lang} c={c} range={range} fw={fw} nameOf={nameOf} onOpen={() => (p.id === "care" && model.visit ? openFor(model.visit.childId, "consult") : goToRoute(PLACE_ROUTE[p.id], p.id === "family" ? { view: "weeks" } : {}))} />)}
-        </div>
-      </section>
     </div>
   );
 }
@@ -334,7 +340,9 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
   const name = placeName(p.id, lang);
   const max = Math.max(1, ...p.bars);
   const warn = p.id === "family" && (p.open ?? 0) > 0;
-  const unit = p.id === "family" ? c.unit.family(p.of ?? 0) : c.unit[p.id][range];
+  const unit = p.id === "family" ? c.unit.family : c.unit[p.id][range];
+  // polish 2 Dec (AB-Week-D): the family tile reads "6/9 dates covered" — adults' dates, never a child's.
+  const n = p.id === "family" && (p.of ?? 0) > 0 ? `${p.n}/${p.of}` : String(p.n);
   let line = "";
   let go = "";
   switch (p.id) {
@@ -364,7 +372,7 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
   return (
     <button type="button" className={`wk14-tile t-${p.id}${warn ? " warn" : ""}`} data-testid="week-place" data-place={p.id} onClick={onOpen}>
       <span className="wk14-tile-top"><span className="wk14-tile-ic" aria-hidden="true"><Icon name={PLACE_ICON[p.id]} size={19} /></span><b>{name}</b></span>
-      <span className="wk14-tile-big"><span className="wk14-tile-n">{p.n}</span><span className="wk14-tile-u">{unit}</span></span>
+      <span className="wk14-tile-big"><bdi className="wk14-tile-n" dir="ltr">{n}</bdi><span className="wk14-tile-u">{unit}</span></span>
       <span className="wk14-bars" role="img" aria-label={c.barsAria(name, p.bars.join(", "))}>
         {p.bars.map((v, i) => <i key={i} className={i === p.bars.length - 1 ? "now" : undefined} style={{ blockSize: `${Math.max(8, (v / max) * 100)}%` }} />)}
       </span>

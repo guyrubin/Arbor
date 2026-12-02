@@ -44,7 +44,6 @@ import { useEntitlement } from "../../hooks/useEntitlement";
 import { inQuietTrialDays } from "../billing/plusMoment";
 import "../weekly/v10/weeklyV10.css";
 import WeekAtGlance from "../week/WeekAtGlance";
-import { WEEK_COPY } from "../week/weekCopy";
 
 /* B-OCCL-02 (6 Oct): the route's ONE data-primary-move literal, spread on the
    control that performs the move, never on a wrapper.
@@ -343,9 +342,9 @@ export default function WeeklyTab() {
   );
 
   // H14: Now › Week opens on the family (needs you, coming up, the children, every place); the child's week follows.
-  const weekCopy = WEEK_COPY[locale];
+  // polish 2 Dec (AB-Week-D render): the page opens on the family glance with no guide above
+  // it; the guide and its numbered stops belong to the child's week that follows.
   const stops: GuideStop[] = [
-    { id: STOP.family, title: weekCopy.stopFamily, sub: weekCopy.stopFamilySub },
     { id: STOP.week, title: copy.stopWeek, sub: copy.stopWeekSubV },
     ...(dashboardShown ? [{ id: STOP.helped, title: copy.stopHelped, sub: copy.stopHelpedSubV }] : []),
     { id: STOP.next, title: copy.stopNext, sub: copy.stopNextSubV },
@@ -382,16 +381,13 @@ export default function WeeklyTab() {
 
   return (
     <DsRoot composition={composition} className="wk10" data-testid="weekly-v10">
+      {/* H14 (AB-Week-D): the page's h1 and the family's week, first; the child's week follows with its own guide. */}
+      <section id={STOP.family} className="wk14-lead" aria-labelledby="week-title" data-module="week-family">
+        <WeekAtGlance phone={phone} />
+      </section>
       <Guide stops={stops} mini={phone} label={copy.onThisPage} current={activeTab === "day-windows" ? stops.length - 1 : 0} />
       <Route composition={composition} tight={phone}>
-        {/* H14 (AB-Week-D): the page's h1 and the family's week; the child's week below is its second stop. */}
-        <RouteSection id={STOP.family} n={stopNo(STOP.family)} on aria-labelledby="week-title">
-          <div data-module="week-family">
-            <WeekAtGlance phone={phone} />
-          </div>
-        </RouteSection>
-
-        <RouteSection id={STOP.week} n={stopNo(STOP.week)} stopTop={2} aria-labelledby="weekly-title">
+        <RouteSection id={STOP.week} n={stopNo(STOP.week)} on stopTop={2} aria-labelledby="weekly-title">
           {wrapStage(
           <Scene field="now" className="wk10-scene" orbs={phone ? [{ size: 260, left: -170, top: -150, opacity: 0.5 }, { size: 200, right: -110, top: -120, opacity: 0.55, b: true }] : [{ size: 420, left: -250, top: -250, opacity: 0.55 }, { size: 300, right: -150, top: -190, opacity: 0.55, b: true }]}>
             <header className="wk10-head">

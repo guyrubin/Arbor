@@ -12,6 +12,8 @@ describe("H03 · lineScopeFor", () => {
     expect(lineScopeFor({ tab: "practice", childName: "Dylan" }).placeholderKey).toBe("companion.line.placeholder.child");
     expect(lineScopeFor({ tab: "masterclasses", childName: "Dylan" }).placeholderKey).toBe("companion.line.placeholder.you");
     expect(lineScopeFor({ tab: "overview", childName: "Dylan", conversationShown: true }).placeholderKey).toBe("companion.line.placeholder.followup");
+    // polish 2 Dec (AB-Week-D): Now › Week asks about the week.
+    expect(lineScopeFor({ tab: "weekly", childName: "Dylan" })).toMatchObject({ placeholderKey: "companion.line.placeholder.week", knows: "Dylan" });
   });
 
   it("the Knows chip always names the child the request carries (G-EVAL gate: no Family, no You, no area)", () => {
@@ -19,7 +21,7 @@ describe("H03 · lineScopeFor", () => {
   });
 
   it("EN and HE words; the Hebrew carries no Latin and a long Hebrew name fits the placeholder", () => {
-    for (const key of ["now", "child", "you", "followup"]) {
+    for (const key of ["now", "child", "you", "followup", "week"]) {
       const k = `companion.line.placeholder.${key}`;
       expect(translate("en", k)).not.toBe(k);
       expect(translate("he", k).replace(/\{name\}/g, "")).not.toMatch(/[A-Za-z]/);
