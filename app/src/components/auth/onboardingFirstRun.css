@@ -111,3 +111,100 @@ html[lang="he"] .first-run-kicker, .first-run[dir="rtl"] .first-run-kicker { tex
 .first-run-kept-when { color: var(--arbor-muted); }
 .first-run-kept-head .first-run-link { white-space: nowrap; }
 .first-run-secondary.first-run-wide { width: 100%; min-height: 48px; margin-block-start: 8px; }
+
+/* ═══ Polish 2 Dec (AB-Onboard, AB-TalkOnboard, AB-Onboard-Family): the sign-up as the
+   boards draw it. Board colours scoped to the first run (tokens live in ds/index.css,
+   owned by the palette stream): the room's blue wash, navy pills, white field boxes,
+   sapphire pill buttons. Logical properties only; 44 px targets; one filled button. */
+.arbor-app.first-run { --fr-room-top: #eaf0ff; --fr-room: #f4f6fb; --fr-navy: var(--arbor-ink); --fr-line: #cfd8e3; --fr-field: #e3e8f2; --fr-sapphire: var(--arbor-clay); --fr-link: var(--arbor-clay-deep);
+  background: linear-gradient(180deg, var(--fr-room-top) 0%, var(--fr-room) 45%) fixed !important; }
+.first-run-shell { border: 0; border-radius: 28px; background: color-mix(in srgb, var(--arbor-paper-elevated) 88%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 6%, transparent), 0 24px 60px -36px color-mix(in srgb, var(--arbor-ink) 35%, transparent); }
+@media (max-width: 520px) { .first-run { padding: 0; align-items: stretch; } .first-run-shell { max-height: 100dvh; min-height: 100dvh; border-radius: 0; background: transparent; box-shadow: none; padding: 16px 18px 20px; display: flex; flex-direction: column; } .first-run-shell > .first-run-step { flex: 1; } }
+.first-run-progress span { background: var(--fr-line); }
+.first-run-progress span[data-active="true"] { background: var(--fr-navy); }
+/* the headline: Fraunces 500 at 34 px, tight */
+.first-run-step h1 { font-size: clamp(28px, 8vw, 34px); font-weight: 500 !important; letter-spacing: -.02em; line-height: 1.08; color: var(--fr-navy); }
+.first-run-kicker { font-size: 11.5px; letter-spacing: .09em; }
+.first-run-hint { color: var(--arbor-ink-soft); }
+/* the two openings and talk/type: one white pill track, the chosen side navy */
+.first-run-segmented { display: grid; width: fit-content; max-width: 100%; margin-inline: auto; gap: 2px; padding: 4px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px #dfe5f0; }
+.first-run-segmented-open .msr { display: none; }
+.first-run-segmented button { min-height: 44px; padding-inline: 12px; white-space: nowrap; border-radius: 999px; border: 0; font-size: 13.5px; font-weight: 600; color: var(--fr-navy); }
+.first-run .first-run-segmented [aria-pressed="true"] { background: var(--fr-navy); color: var(--arbor-on-accent); border-color: transparent; box-shadow: none; font-weight: 600; }
+/* the tap topics: pills, white with a 1.5 px line; chosen = navy with its check */
+.first-run-choices.first-run-topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.first-run .first-run-topics button { min-height: 44px; width: auto; padding: 0 16px; gap: 6px; border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--fr-line); color: var(--fr-navy); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.first-run .first-run-topics button[aria-pressed="true"] { background: var(--fr-navy); color: var(--arbor-on-accent); box-shadow: none; }
+/* the talk path's area chips follow the same pill */
+.first-run .first-run-choices:not(.first-run-topics) button { border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--fr-line); color: var(--fr-navy); font-weight: 600; }
+.first-run .first-run-choices:not(.first-run-topics) button[aria-pressed="true"] { background: var(--fr-navy); color: var(--arbor-on-accent); box-shadow: none; }
+/* fields: a white box, the label small inside it, the value 16 px under it */
+.first-run-step > .first-run-field, .first-run-step > fieldset:has(.first-run-birth-fields), .first-run-step .first-run-row-edit .first-run-field { gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--fr-field); font-size: 12px; font-weight: 600; color: var(--arbor-muted); }
+.first-run-step > .first-run-field:focus-within, .first-run-step > fieldset:has(.first-run-birth-fields):focus-within { box-shadow: inset 0 0 0 2px var(--fr-sapphire); }
+.first-run .first-run-step > .first-run-field :is(input, textarea, select), .first-run .first-run-step > fieldset .first-run-birth-fields :is(input, select) { min-height: 32px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fr-navy); font-size: 16px; font-weight: 500; outline: none; }
+.first-run-step > fieldset:has(.first-run-birth-fields) legend { float: left; width: 100%; margin: 0 0 2px; font-size: 12px; font-weight: 600; color: var(--arbor-muted); }
+.first-run[dir="rtl"] .first-run-step > fieldset:has(.first-run-birth-fields) legend { float: right; }
+.first-run-birth-fields { clear: both; grid-template-columns: 3fr 2fr; gap: 12px; }
+.first-run-birth-fields .first-run-field { gap: 0; }
+#birth-hint { font-size: 12px; margin-block-start: -6px; }
+/* languages and consent: quiet lines, never a second card */
+.first-run-lang-line { font-size: 13px; color: var(--arbor-ink-soft); }
+.first-run-consent { padding: 0; border: 0; }
+.first-run-consent label { font-size: 13px; color: var(--arbor-ink-soft); }
+.first-run-consent input { accent-color: var(--fr-navy); }
+/* links: the board's sapphire, no underline until hover */
+.first-run .first-run-link { color: var(--fr-link); font-weight: 600; text-decoration: none; }
+.first-run .first-run-link:hover { text-decoration: underline; }
+.first-run-step > [data-testid="onboarding-mode-talk"], .first-run-step > [data-testid="onboarding-mode-tap"] { align-self: center; margin-block-start: auto; }
+/* the one filled button: a sapphire pill, 48 px; the footer sits on the room, not a white band */
+.first-run-footer { background: linear-gradient(transparent, var(--arbor-paper-elevated) 14px); padding-block: 14px 2px; }
+@media (max-width: 520px) { .first-run-footer { background: linear-gradient(transparent, var(--fr-room) 14px); } }
+.first-run-primary { min-height: 48px; border-radius: 999px; background: var(--fr-sapphire); font-size: 15px; font-weight: 600; box-shadow: 0 10px 22px -14px var(--fr-sapphire); }
+.first-run-primary:hover:not(:disabled) { background: var(--fr-link); }
+.first-run-skip, .first-run-secondary { border-radius: 999px; border: 0; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--fr-line); color: var(--fr-navy); font-weight: 600; }
+/* the talk: Arbor speaks in the display face, muted once answered; the parent's words are navy bubbles */
+.first-run-hello { align-items: center; }
+.first-run-step h1.first-run-bubble { font-family: var(--font-display) !important; font-weight: 400 !important; font-size: clamp(20px, 5.2vw, 22px); line-height: 1.3; letter-spacing: 0; color: var(--fr-navy); }
+.first-run-question { font-family: var(--font-display); font-size: 21px; font-weight: 500; line-height: 1.3; color: var(--fr-navy); }
+/* "Dylan's profile, building": caps keys, outline chips in sapphire, Heard (pencil) and Kept */
+.first-run-profile { border: 0; border-radius: 22px; background: var(--arbor-paper-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 5%, transparent); }
+.first-run-profile summary { min-height: 52px; padding: 12px 18px; font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-ink-soft); }
+.first-run[dir="rtl"] .first-run-profile summary { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.first-run-profile dl { padding: 0 18px 16px; gap: 0; }
+.first-run-profile dl > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; padding-block: 12px; border-block-start: 1px solid #e8edf5; }
+.first-run-profile dt { padding-top: 6px; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--arbor-ink-soft); }
+.first-run[dir="rtl"] .first-run-profile dt { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.first-run-profile dd { grid-column: 2; margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: var(--fr-link); }
+.first-run-profile dd > span:first-child { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--fr-sapphire); }
+.first-run-profile div:first-child > dd { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--fr-sapphire); }
+.first-run-kept-chip { box-shadow: none; background: var(--fr-sapphire); color: var(--arbor-on-accent); }
+@media (min-width: 1100px) {
+  /* beside the talk, the profile building sits in its own column (AB-TalkOnboard) */
+  .first-run-shell:has(> .first-run-profile) { max-width: 940px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 28px; align-content: start; }
+  .first-run-shell:has(> .first-run-profile) > * { grid-column: 1; }
+  .first-run-shell:has(> .first-run-profile) > .first-run-profile { grid-column: 2; grid-row: 1 / span 12; align-self: start; margin: 0; }
+}
+/* the family opening: "What Arbor looks for" as four soft tiles; kept rows dashed until kept */
+.first-run-looks { padding: 14px; border-radius: 18px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--fr-field); }
+.first-run-looks .first-run-subhead { font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-ink-soft); }
+.first-run[dir="rtl"] .first-run-looks .first-run-subhead { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.first-run-looks ul { grid-template-columns: 1fr 1fr; gap: 8px; }
+.first-run-looks li { min-height: 52px; padding: 8px 12px; border-radius: 14px; background: var(--fr-room); font-size: 13.5px; font-weight: 600; color: var(--fr-navy); }
+.first-run-looks li .msr { color: var(--fr-link); }
+.first-run-leaves li { border: 1.5px dashed #9cb8e8; background: #f7faff; }
+.first-run-receipt.first-run-kept { border-radius: 18px; background: #e8f5ef; box-shadow: inset 0 0 0 1.5px #bfe3d0; color: var(--arbor-green-ink); }
+/* the talk's turns (AB-TalkOnboard): Arbor's lines in the display face on the page, earlier
+   ones muted; the parent's words a navy bubble at the inline end. Scoped to the first run. */
+.first-run-step[data-testid="onboarding-worry"] > h1 { font-size: clamp(20px, 5.4vw, 23px); font-weight: 500 !important; letter-spacing: 0; line-height: 1.3; }
+.first-run .describe-turn .describe-ask { max-width: 100%; padding: 0; border-radius: 0; background: none; font-family: var(--font-display); font-size: clamp(19px, 5vw, 21px); font-weight: 500; line-height: 1.32; color: var(--fr-navy); }
+.first-run .describe-turn:not(:last-child) .describe-ask { color: var(--arbor-muted); }
+.first-run .describe-answer { max-width: 86%; padding: 12px 16px; border: 0; border-radius: 18px; background: var(--fr-navy); color: var(--arbor-on-accent); font-size: 15px; line-height: 1.45; }
+.first-run .describe-field textarea { border: 0; border-radius: 22px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--fr-field); padding: 12px 16px; }
+.first-run .describe-field textarea:focus { box-shadow: inset 0 0 0 2px var(--fr-sapphire); outline: none; }
+.first-run .describe-secondary { border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--fr-line); color: var(--fr-navy); font-weight: 600; }
+.first-run .describe-link { color: var(--fr-link); font-weight: 600; }
+.first-run .describe-keep-these { border-radius: 999px; background: var(--fr-sapphire); font-weight: 600; }
+/* the family opening's headings run smaller (AB-Onboard-Family): 26 px; the share step centred */
+.first-run-step[data-testid="onboarding-family"] > h1 { font-size: clamp(24px, 6.6vw, 27px); line-height: 1.15; }
+.first-run-step[data-testid="onboarding-family"][data-phase="share"] > h1 { text-align: center; }
+.first-run .first-run-looks .first-run-subhead { font-family: var(--font-sans) !important; font-weight: 700 !important; }

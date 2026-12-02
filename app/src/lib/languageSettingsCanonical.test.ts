@@ -109,7 +109,8 @@ describe("OBJ-SHELL-02 — setUiLang has exactly two homes in the whole tree", (
     // Settings row (the band's chip opens AccountMenu), and it opens Shell's one SettingsModal
     // through the settings bus (B-SHELL-23).
     const menu = src("components", "layout", "AccountMenu.tsx");
-    expect(src("components", "layout", "Topbar.tsx")).toContain('<AccountMenu placement="topbar" />');
+    // polish 2 Dec (AB-Now-D): the desktop chip sits in Shell's scope line, above the title.
+    expect(src("components", "layout", "Shell.tsx")).toContain('<AccountMenu placement="topbar" />');
     expect(menu).toContain('settings: { icon: "settings", key: "nav.account.settings" },');
     expect(menu).toContain('else if (row === "settings") requestOpenSettings();');
     expect(menu).not.toContain("setUiLang(");

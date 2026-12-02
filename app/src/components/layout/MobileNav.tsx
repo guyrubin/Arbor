@@ -50,7 +50,7 @@ export default function MobileNav() {
               data-home={place.id}
               onClick={() => go(place)}
               aria-current={on ? "page" : undefined}
-              className={`phone-tab min-h-[48px] min-w-0 flex-1 flex flex-col items-center justify-center gap-0.5 py-1 font-bold text-[12px]${on ? " is-on" : ""}`}
+              className={`phone-tab min-h-[48px] min-w-0 flex-1 flex flex-col items-center justify-center gap-0.5 py-1 font-semibold text-[12px]${on ? " is-on" : ""}`}
             >
               <Icon name={place.icon} size={21} chrome active={on} />
               <span className="phone-tab-label">{label}</span>

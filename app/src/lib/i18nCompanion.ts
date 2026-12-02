@@ -296,6 +296,8 @@ export const companionEn = {
   "companion.place.learn": "For you",
   "companion.place.learn.detail": "Your week and what you saved",
   "companion.care.short": "Care",
+  // polish 2 Dec (A-System §2): the rail's foot entry, its board name.
+  "companion.rail.safety": "Safety",
   // FEAT-05: the question chip in the conversation header opens the question sheet.
   "companion.topic-chip.open": "Open our questions: {value0}",
   // VIS-07: Together's first-time empty state (one sentence; the action reuses companion.portrait.capture).
@@ -608,6 +610,13 @@ export const companionEn = {
   "companion.line.placeholder.child": "Ask or keep something about {name}…",
   "companion.line.placeholder.you": "Ask anything about being a parent",
   "companion.line.placeholder.followup": "Ask a follow-up about {name}",
+  // Polish 2 Dec (AB-Now-D): on Now at desktop width the Line speaks to the hour.
+  "companion.line.placeholder.now.morning": "Ask or keep something about this morning",
+  "companion.line.placeholder.now.day": "Keep something from today, or ask a question",
+  "companion.line.placeholder.now.evening": "Ask Arbor, or keep a moment",
+  "companion.line.placeholder.now.sunday": "Ask about the week, or keep something",
+  "companion.line.photo-aria": "Add a photo",
+  "companion.line.listening": "Listening… words appear as I hear them",
   // polish 2 Dec (AB-Week-D): Now › Week's own prompt.
   "companion.line.placeholder.week": "Ask about your week, or anything in Arbor",
   "companion.line.knows": "Knows: {scope}",
@@ -936,6 +945,7 @@ export const companionHe = {
   "companion.place.learn": "בשבילכם",
   "companion.place.learn.detail": "השבוע שלכם ומה ששמרתם",
   "companion.care.short": "טיפול ומלווים",
+  "companion.rail.safety": "בטיחות",
   // FEAT-05: the question chip in the conversation header opens the question sheet.
   "companion.topic-chip.open": "לפתוח את השאלות שלנו: {value0}",
   // VIS-07: Together's first-time empty state (one sentence; the action reuses companion.portrait.capture).
@@ -1232,6 +1242,12 @@ export const companionHe = {
   "companion.line.placeholder.child": "לשאול או לשמור משהו על {name}…",
   "companion.line.placeholder.you": "לשאול כל דבר על הורות",
   "companion.line.placeholder.followup": "לשאול עוד על {name}",
+  "companion.line.placeholder.now.morning": "לשאול או לשמור משהו על הבוקר הזה",
+  "companion.line.placeholder.now.day": "לשמור משהו מהיום, או לשאול שאלה",
+  "companion.line.placeholder.now.evening": "לשאול את ארבור, או לשמור רגע",
+  "companion.line.placeholder.now.sunday": "לשאול על השבוע, או לשמור משהו",
+  "companion.line.photo-aria": "להוסיף תמונה",
+  "companion.line.listening": "מקשיבים… המילים יופיעו כאן תוך כדי דיבור",
   "companion.line.placeholder.week": "לשאול על השבוע שלכם, או על כל דבר בארבור",
   "companion.line.knows": "יודע: {scope}",
   "companion.line.knows-aria": "יודע: {scope}. לפתוח את מה שארבור משתמש בו",

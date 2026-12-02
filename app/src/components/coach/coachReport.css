@@ -230,6 +230,26 @@
 html[lang="he"] .answer .answer-sec__hd, [dir="rtl"] .answer .answer-sec__hd { font-size: 12px; letter-spacing: 0; text-transform: none; }
 .answer-sec.is-quiet .answer-sec__icon { opacity: 1; filter: saturate(.4); }
 .answer-sec.is-quiet .answer-sec__hd { color: var(--arbor-muted) !important; }
+/* Polish 2 Dec (T-Answer-D, T-Answer-Phone): the headers are h3s, so the app's display
+   face (forced on every .arbor-app h3) is overridden: caps sans, as the boards draw them. */
+.arbor-app .answer .answer-sec__hd { font-family: var(--font-sans) !important; font-weight: 700 !important; }
+/* the quiet "Anyone hurt? · Safety" line that opens a Right-now answer: one soft well, no dash */
+.answer-safety.answer-safety--quiet { padding: 6px 6px 6px 12px; padding-inline: 12px 6px; border: 0; background: var(--arbor-paper-deep); }
+.answer-safety--quiet .answer-safety__line { flex: 1 1 auto; font-size: 13px; font-weight: 500; color: var(--arbor-ink-soft); }
+/* Right now on a phone (T-Answer-Phone): no rail; each header a 4 px bar in its colour;
+   the steps at 17 px; Say this in the large display italic without a bubble. */
+@container (max-width: 599.98px) {
+  .answer[data-answer-kind="right_now"] .answer-sec { grid-template-columns: minmax(0, 1fr); }
+  .answer[data-answer-kind="right_now"] .answer-sec__rail { display: none; }
+  .answer[data-answer-kind="right_now"] .answer-sec__body { padding-block: 0 16px; }
+  .answer[data-answer-kind="right_now"] .answer-sec__hd { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .answer[data-answer-kind="right_now"] .answer-sec__hd::before { content: ""; display: block; flex: none; inline-size: 4px; block-size: 15px; border-radius: 2px; background: currentColor; }
+  .answer[data-answer-kind="right_now"] .answer-step__text { font-size: 17px; line-height: 1.45; font-weight: 400; }
+  .answer[data-answer-kind="right_now"] .answer-step:first-child .answer-step__text { font-weight: 400; }
+  .answer[data-answer-kind="right_now"] :is(.answer-say__bubble) { flex-direction: column; padding: 0; background: transparent; align-items: flex-start; gap: 6px; }
+  .answer[data-answer-kind="right_now"] .answer-say__words { font-size: 27px; font-weight: 400; line-height: 1.25; }
+  .answer[data-answer-kind="right_now"] .answer-lines { font-size: 15px; color: var(--arbor-ink-soft); }
+}
 @container (min-width: 600px) {
   .answer-sec { grid-template-columns: 38px minmax(0, 1fr); column-gap: 16px; }
   .answer-sec__icon { inline-size: 38px; block-size: 38px; }
@@ -288,7 +308,7 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
   .answer-buttons[data-count="2"] { grid-template-columns: 1.3fr 1fr; }
   .answer-buttons[data-count="1"] { grid-template-columns: minmax(0, 360px); }
   .answer-buttons > :first-child { grid-column: auto; }
-  .answer-btn { min-block-size: 52px; font-size: 15px; }
+  .answer-btn { min-block-size: 56px; font-size: 16px; } /* polish 2 Dec (T-Answer-D): the large pair, 56 px */
 }
 /* 8 · the receipt: one ink line, Undo as a text button. */
 .answer-receipt { display: grid; gap: 4px; padding: 6px 12px; border-radius: 16px; background: var(--arbor-paper-deep); }
@@ -325,6 +345,39 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
 .answer-days { display: flex; flex-wrap: wrap; gap: 6px; }
 .answer-day { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--arbor-outline); background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: var(--t-sm); font-weight: 600; }
 .answer-day[aria-pressed="true"] { background: var(--arbor-clay); color: var(--arbor-on-accent); box-shadow: none; }
+/* Polish 2 Dec (T-Answer-Phone, T-Answer-D): the short forms as the boards draw them.
+   The header is the form's eyebrow (a round arrow token, then the caps line); one
+   full-width filled button, "Not now" quiet beneath it. The routine continues "Try
+   this": its violet fills the days, rings the steps and fills the one button. */
+.answer-form { --af-ink: var(--arbor-clay); --af-wash: var(--arbor-a-explain-w); --af-well: var(--arbor-paper-deep); gap: 12px; }
+.answer-form[data-tone="do"] { --af-ink: var(--arbor-a-do); --af-wash: var(--arbor-a-do-w); }
+[role="dialog"]:has(.answer-form) h3[id] { display: flex; align-items: center; gap: 10px; font-family: var(--font-sans) !important; font-size: 11.5px !important; font-weight: 700 !important; letter-spacing: .09em !important; text-transform: uppercase; color: var(--arbor-muted) !important; }
+[role="dialog"]:has(.answer-form) h3[id]::before { content: "→"; display: inline-grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--arbor-clay); color: var(--arbor-on-accent); font-size: 13px; letter-spacing: 0; }
+[role="dialog"]:has(.answer-form[data-tone="do"]) h3[id]::before { background: var(--arbor-a-do); }
+html[dir="rtl"] [role="dialog"]:has(.answer-form) h3[id]::before { content: "←"; }
+html[lang="he"] [role="dialog"]:has(.answer-form) h3[id] { text-transform: none; letter-spacing: 0 !important; font-size: 13px !important; }
+.answer-form__lands { font-size: 12.5px; font-weight: 500; color: var(--arbor-muted); }
+.answer-form__actions { flex-direction: column; gap: 4px; margin-block-start: 4px; }
+.answer-form__actions > .answer-btn.answer-form__confirm { flex: none; inline-size: 100%; min-block-size: 52px; font-size: 16px; background: var(--af-ink); }
+.answer-form__actions > .answer-btn.answer-form__confirm:hover { background: color-mix(in srgb, var(--af-ink) 88%, black); }
+.answer-form__cancel { min-block-size: var(--touch-min); border: 0; background: none; color: var(--arbor-ink-soft); font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.answer-form__cancel:hover { color: var(--arbor-ink); text-decoration: underline; }
+.answer-field--name input[type="text"] { min-block-size: 48px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font-family: var(--font-display); font-size: 28px !important; font-weight: 500; line-height: 1.15; }
+.answer-form[data-form="routine"] .answer-days { flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
+.answer-form[data-tone="do"] .answer-day { box-shadow: none; background: var(--af-wash); color: var(--af-ink); font-weight: 700; }
+.answer-form[data-tone="do"] .answer-day[aria-pressed="true"] { background: var(--af-ink); color: var(--arbor-on-accent); }
+.answer-field--time { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 14px; background: var(--af-well); }
+.answer-field--time > span { flex: 1; margin: 0; font-size: 13px; font-weight: 500; color: var(--arbor-ink-soft); }
+.answer-field--time input[type="time"] { inline-size: auto; min-inline-size: 7.5ch; padding: 0 !important; border: 0 !important; background: transparent !important; text-align: end; font-size: 26px !important; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+.answer-field--steps { gap: 2px; }
+.answer-step-edit { display: flex; align-items: center; gap: 10px; }
+.answer-step-edit > i { display: inline-grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--af-ink); color: var(--af-ink); font: 700 12px var(--font-sans); font-style: normal; }
+.answer-step-edit > input[type="text"] { flex: 1; min-inline-size: 0; padding-inline: 4px !important; border: 0 !important; border-block-end: 1px solid transparent !important; border-radius: 0 !important; background: transparent !important; font-size: 16px !important; font-weight: 400; }
+.answer-step-edit > input[type="text"]:hover, .answer-step-edit > input[type="text"]:focus { border-block-end-color: var(--arbor-rule-strong) !important; }
+.answer-form[data-form="routine"] .answer-form__note, .answer-form[data-form="routine"] .answer-form__lands { border-block-start: 1px solid var(--arbor-rule); padding-block-start: 10px; }
+.answer-form[data-form="routine"] .answer-form__lands { order: 9; }
+.answer-form[data-form="routine"] .answer-form__note { order: 9; border: 0; padding: 0; }
+.answer-form[data-form="routine"] .answer-form__error, .answer-form[data-form="routine"] .answer-form__actions { order: 10; }
 
 /* the live scaffold (state "Arriving") */
 .answer--live { container-type: inline-size; color: var(--arbor-ink); }

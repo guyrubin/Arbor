@@ -86,6 +86,7 @@ import { nowByHourOn } from "./hour/flag";
 import { hourItems, nowHour, type HourAvailable, type HourFocus, type HourItem } from "./hour/nowHour";
 import { NOW_HOUR_COPY } from "./hour/nowHourCopy";
 import NowByHour, { type HourItemSpec } from "./hour/NowByHour";
+import NowChildLines from "./hour/NowChildLines";
 import { routineStartedAt, useMorningRoutine, useRoutineFocus } from "./hour/useRoutineNow";
 import { TonightAskItem, tonightLeft } from "./NowRightNow";
 import RoutineRunBoard from "../plans/RoutineRunBoard";
@@ -784,6 +785,56 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     <h2 className="h3" id={waitingTitleId}>{v10.stops.waiting}</h2>
     {thingsWaiting > 0 && <span className="small">{v10.things(thingsWaiting)}</span>}
   </div>;
+
+  // Polish 2 Dec (AB-Now-D): by the hour on desktop, Now is the board's page — the hour's
+  // greeting (the shell's scope line carries the day and the time above it), ONE focus sheet
+  // with the lead's face on white (no day arc), the hour's two items and its end line, and the
+  // children, one line each, beside them. The rest of the week follows below its own heading.
+  // The phone draws the same order in one column (AB-Phone): no arc, no four-stop strip.
+  if (hour) {
+    // The question's shipped guide picture, when there is one, stands beside the face as the
+    // board's book cover does (AB-Now-D: 210 px on desktop; AB-Phone: a small cover on the phone).
+    const plainStage: NowStage = { renderArc: (face, art) => <div className={art ? "nh-sheet-face has-art" : "nh-sheet-face"}>
+      {art && <img className="nh-sheet-art" src={art.src} srcSet={art.srcSet} alt="" width={desk ? 210 : 88} height={desk ? 280 : 118} loading="lazy" decoding="async" />}
+      <div className="nh-sheet-words">{face}</div>
+    </div> };
+    return <DsRoot composition={composition} className={`companion-page now-page now-v10 ${desk ? "nh-desk" : "nh-phone"}`} dir={he ? "rtl" : "ltr"}>
+      <div className="nh-desk-grid">
+        <div className="nh-desk-main">
+          <div className="nh-head">
+            <h1 className="nh-hello" data-testid="now-kicker" data-hour={hour}>{hc.hello[hour][0].replace("{name}", isolate(name, lang))} <i>{hc.hello[hour][1].replace("{name}", isolate(name, lang))}</i></h1>
+          </div>
+          <section className="nh-sheet" id="now-tonight" aria-label={hc.why[hour]}>
+            <NowStageContext.Provider value={plainStage}>{leadChain}</NowStageContext.Provider>
+          </section>
+          <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={!desk && lead !== "urgent"} />
+          {(topic || onTopicOpen) && <div className="nw-stage-q"><NowQuestionRow data-module="now-focus" lang={lang} topic={topic} onOpen={onTopicOpen} onCreate={onTopicCreate ? () => onTopicCreate("") : undefined} phone={!desk} /></div>}
+        </div>
+        {desk && lead !== "urgent" && <div className="nh-desk-children"><NowChildLines now={now} /></div>}
+      </div>
+      <h2 className="nh-kept" data-testid="now-hour-kept">{hc.keptSection}</h2>
+      <Route composition={composition} tight={!desk}>
+        {waiting.length > 0 && <RouteSection id="now-waiting" n={n("now-waiting")} aria-labelledby={waitingTitleId}>
+          {waitingHead(false)}
+          <NowWaiting composition={composition} steps={waiting} />
+        </RouteSection>}
+        <RouteSection id="now-week" n={n("now-week")} aria-labelledby={weekTitleId}>
+          {desk ? <Row12>{thisWeek}{worth}</Row12> : thisWeek}
+        </RouteSection>
+        <RouteSection id="now-ahead" n={n("now-ahead")} aria-labelledby={aheadTitleId}>
+          {desk ? <Row12>
+            {actionPlan}
+            <Tile icon="calendar_month" kind="date" title={v10.stops.ahead} titleId={aheadTitleId} className="nw-ahead"><div className="nw-rows">{comingRows}</div>{comingExtras}</Tile>
+          </Row12> : <>
+            <div className="rhead"><h2 className="h3" id={aheadTitleId}>{v10.stops.ahead}</h2></div>
+            {actionPlan}
+            <section className="vt nw-ahead"><div className="nw-rows">{comingRows}</div>{comingExtras}</section>
+            {worth}
+          </>}
+        </RouteSection>
+      </Route>
+    </DsRoot>;
+  }
 
   return <DsRoot composition={composition} className="companion-page now-page now-v10" dir={he ? "rtl" : "ltr"}>
     <Guide stops={stops} mini={!desk} label={v10.onThisPage} />

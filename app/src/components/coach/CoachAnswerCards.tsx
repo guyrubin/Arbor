@@ -709,6 +709,18 @@ export default function CoachAnswerCards({
         </section>
       )}
 
+      {/* Polish 2 Dec (T-Answer-Phone): a Right-now answer always opens on the calm
+          "Anyone hurt?" line with the way to Safety; the urgent tier above replaces it. */}
+      {!prominentHelp && kind === "right_now" && (
+        <div className="answer-safety answer-safety--quiet" data-testid="answer-safety-quiet">
+          <div className="answer-safety__row">
+            <Icon name="error" size={18} className="answer-safety__icon" />
+            <p className="answer-safety__line">{t("answer.safety.short")}</p>
+            <a className="answer-safety__open" href="#/safety" data-testid="answer-safety-open">{t("answer.safety.go")}</a>
+          </div>
+        </div>
+      )}
+
       <header className="answer-about" data-testid="answer-about">
         <span className="answer-about__mark" aria-hidden="true">
           <img src="/brand/arbor-mark-128.webp" srcSet="/brand/arbor-mark-128.webp 1x, /brand/arbor-mark-256.webp 2x" width={30} height={30} alt="" loading="lazy" decoding="async" draggable={false} />

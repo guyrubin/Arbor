@@ -109,7 +109,7 @@ describe('source-font cache contracts, stubbed fetch only', () => {
   it('samples real modal text but never the inherited font of an icon-only button', () => {
     const box = { width: 200, height: 100, left: 0, top: 0, right: 200, bottom: 100 };
     const scope: any = { tagName: 'DIV', parentElement: null, children: [], getBoundingClientRect: () => box };
-    const element = (tagName: string, childNodes: any[], excluded = false): any => ({ tagName, childNodes, parentElement: scope, closest: () => excluded ? {} : null });
+    const element = (tagName: string, childNodes: any[], excluded = false): any => ({ tagName, childNodes, parentElement: scope, closest: () => excluded ? {} : null, getBoundingClientRect: () => box });
     const iconParent = element('BUTTON', [{ nodeType: 1 }]);
     const icon = element('SPAN', [{ nodeType: 3, textContent: 'close' }], true);
     const text = element('SPAN', [{ nodeType: 3, textContent: 'Synthetic modal text' }]);
@@ -123,10 +123,31 @@ describe('source-font cache contracts, stubbed fetch only', () => {
       expect(JSON.stringify(collectFontSampleCandidates())).not.toContain('Synthetic modal text');
     } finally { vi.unstubAllGlobals(); }
   });
+  it('spends the scan budget on visible boxes only, so a deep-scrolled page still samples its on-screen text', () => {
+    // #/day-windows (1280): main is scrolled ~2500 px and its first visible glyph is element ~640.
+    const view = { width: 1000, height: 800, left: 0, top: 0, right: 1000, bottom: 800 };
+    const above = { width: 900, height: 20, left: 0, top: -2000, right: 900, bottom: -1980 };
+    const scope: any = { tagName: 'MAIN', parentElement: null, children: [], getBoundingClientRect: () => view };
+    const element = (text: string, rect: any): any => ({ tagName: 'SPAN', parentElement: scope, children: [], childNodes: [{ nodeType: 3, textContent: text, rect }], closest: () => null, getBoundingClientRect: () => rect });
+    const offscreen = Array.from({ length: 700 }, () => element('Scrolled past', above));
+    const visible = [element('On screen', view), element('Also on screen', view)];
+    scope.children = [...offscreen, ...visible]; scope.querySelectorAll = () => scope.children;
+    let node: any;
+    try {
+      vi.stubGlobal('document', { querySelectorAll: (selector: string) => selector === 'main' ? [scope] : [], createRange: () => ({ selectNodeContents(n: any) { node = n; }, getClientRects: () => [node.rect] }) });
+      vi.stubGlobal('Node', Object.assign(class {}, { TEXT_NODE: 3 })); vi.stubGlobal('innerHeight', 800); vi.stubGlobal('innerWidth', 1000);
+      vi.stubGlobal('getComputedStyle', () => ({ visibility: 'visible', display: 'block', fontFamily: 'Instrument Sans' }));
+      const samples = collectFontSampleCandidates();
+      expect(samples.map(s => s.selector)).toEqual(['main:nth-child(1) > span:nth-child(701)', 'main:nth-child(1) > span:nth-child(702)']);
+      // Visible boxes still spend the 600-element budget.
+      scope.children = Array.from({ length: 601 }, () => element('', view)).concat(visible);
+      expect(collectFontSampleCandidates()).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('rejects closed native disclosure contents despite nonzero text ranges, preserving summaries and reopened content', () => {
     const box = { width: 200, height: 100, left: 0, top: 0, right: 200, bottom: 100 };
     const scope: any = { tagName: 'MAIN', parentElement: null, children: [], getBoundingClientRect: () => box };
-    const element = (tagName: string, parentElement: any, text = ''): any => ({ tagName, parentElement, children: [], childNodes: text ? [{ nodeType: 3, textContent: text }] : [], closest: () => null,
+    const element = (tagName: string, parentElement: any, text = ''): any => ({ tagName, parentElement, children: [], childNodes: text ? [{ nodeType: 3, textContent: text }] : [], closest: () => null, getBoundingClientRect: () => box,
       contains(el: any) { for (let node = el; node; node = node.parentElement) if (node === this) return true; return false; } });
     const details = element('DETAILS', scope); details.open = false;
     const summary = element('SUMMARY', details, 'Words and details');
@@ -160,7 +181,7 @@ describe('source-font cache contracts, stubbed fetch only', () => {
     expect(read('app/src/components/practice/MimicStudioTab.tsx')).toContain('<span className="text-2xl">{p.emoji}</span>');
     const box = { width: 200, height: 100, left: 0, top: 0, right: 200, bottom: 100 };
     const scope: any = { tagName: 'MAIN', parentElement: null, children: [], getBoundingClientRect: () => box };
-    const element = (text: string, slot = true, children: any[] = []): any => ({ tagName: 'SPAN', parentElement: scope, children, childNodes: [{ nodeType: 3, textContent: text }], closest: () => null, matches: (selector: string) => slot && selector === SOURCE_PICTOGRAPH_RULES[0].selector });
+    const element = (text: string, slot = true, children: any[] = []): any => ({ tagName: 'SPAN', parentElement: scope, children, childNodes: [{ nodeType: 3, textContent: text }], closest: () => null, getBoundingClientRect: () => box, matches: (selector: string) => slot && selector === SOURCE_PICTOGRAPH_RULES[0].selector });
     scope.children = [element('🦁'), element('😜'), element('🦁 advice'), element('מילים 😜'), element('🦁', false), element('😜', true, [{}]), element('🐱')];
     scope.querySelectorAll = () => scope.children;
     let samples: any[];

@@ -4,26 +4,27 @@ import { companionEn, companionHe } from "./i18nCompanion";
 
 /** H07 (Arbor 2.0, A-System §1) — the FIVE places, in the one order every screen
  *  draws them: Now · Family · My child · Together · For you. The ONE source of their
- *  glyphs (Now `home`, Family `groups`, My child `eco`, Together `interests`, For you
- *  `school`): the desktop rail and the phone tabs both render `icon` from here, and
+ *  glyphs (polish 2 Dec, A-System §1's line glyphs in the one icon family: Now
+ *  `wb_twilight` the sunrise, Family `family_home`, My child `nest_eco_leaf` the ringed
+ *  seed, Together `psychiatry` the sprout, For you `eco` the leaf): the desktop rail and the phone tabs both render `icon` from here, and
  *  components/ui/iconFamily.guard.test.ts fails if either hardcodes another glyph.
  *  For you keeps the home id `learn` (its routes and pills are unchanged). */
 export const COMPANION_PLACES = [
-  { id: "now", tab: "overview", icon: "home", en: companionEn["companion.place.now"], he: companionHe["companion.place.now"], detailEn: companionEn["companion.place.now.detail"], detailHe: companionHe["companion.place.now.detail"] },
-  { id: "family", tab: "family-plan", icon: "groups", en: companionEn["companion.place.family"], he: companionHe["companion.place.family"], detailEn: companionEn["companion.place.family.detail"], detailHe: companionHe["companion.place.family.detail"] },
-  { id: "child", tab: "development", icon: "eco", en: companionEn["companion.place.child"], he: companionHe["companion.place.child"], detailEn: companionEn["companion.place.child.detail"], detailHe: companionHe["companion.place.child.detail"] },
-  { id: "together", tab: "practice", icon: "interests", en: companionEn["companion.place.together"], he: companionHe["companion.place.together"], detailEn: companionEn["companion.place.together.detail"], detailHe: companionHe["companion.place.together.detail"] },
-  { id: "learn", tab: "masterclasses", icon: "school", en: companionEn["companion.place.learn"], he: companionHe["companion.place.learn"], detailEn: companionEn["companion.place.learn.detail"], detailHe: companionHe["companion.place.learn.detail"] },
+  { id: "now", tab: "overview", icon: "wb_twilight", en: companionEn["companion.place.now"], he: companionHe["companion.place.now"], detailEn: companionEn["companion.place.now.detail"], detailHe: companionHe["companion.place.now.detail"] },
+  { id: "family", tab: "family-plan", icon: "family_home", en: companionEn["companion.place.family"], he: companionHe["companion.place.family"], detailEn: companionEn["companion.place.family.detail"], detailHe: companionHe["companion.place.family.detail"] },
+  { id: "child", tab: "development", icon: "nest_eco_leaf", en: companionEn["companion.place.child"], he: companionHe["companion.place.child"], detailEn: companionEn["companion.place.child.detail"], detailHe: companionHe["companion.place.child.detail"] },
+  { id: "together", tab: "practice", icon: "psychiatry", en: companionEn["companion.place.together"], he: companionHe["companion.place.together"], detailEn: companionEn["companion.place.together.detail"], detailHe: companionHe["companion.place.together.detail"] },
+  { id: "learn", tab: "masterclasses", icon: "eco", en: companionEn["companion.place.learn"], he: companionHe["companion.place.learn"], detailEn: companionEn["companion.place.learn.detail"], detailHe: companionHe["companion.place.learn.detail"] },
 ] as const;
 export type CompanionPlace = typeof COMPANION_PLACES[number];
 
 /** H07 — the two doors that are not places. Talk (`forum`) is a panel over the
- *  page (H03: the Arbor Line opens it; old Talk links still do). Care, together
- *  (`diversity_1`) is its own entry below the divider, scoped to one child: the
+ *  page (H03: the Arbor Line opens it; old Talk links still do). Care (`spa`, the
+ *  board's cupped seedling; polish 2 Dec) is its own entry below the divider, scoped to one child: the
  *  rail's Care row at lg, the avatar menu's Care row on the phone. */
 export const COMPANION_DOORS = [
   { id: "talk", tab: "coach", icon: "forum", en: companionEn["companion.door.talk"], he: companionHe["companion.door.talk"] },
-  { id: "care", tab: "consult", icon: "diversity_1", en: companionEn["companion.door.care"], he: companionHe["companion.door.care"] },
+  { id: "care", tab: "consult", icon: "spa", en: companionEn["companion.door.care"], he: companionHe["companion.door.care"] },
 ] as const;
 export type CompanionDoor = typeof COMPANION_DOORS[number];
 /** The Care entry (below the divider; the phone's avatar menu). `short` is its row name. */

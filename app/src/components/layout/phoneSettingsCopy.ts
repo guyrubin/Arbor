@@ -30,6 +30,7 @@ const en = {
   },
   calendar: {
     title: "Family dates in your calendar",
+    goes: "What goes to your calendar",
     sub: "Google, Apple or Outlook, as a read-only link. Arbor never reads your calendar.",
     plan: "Kindergarten and family-plan dates",
     care: "Care visits",
@@ -119,6 +120,7 @@ const he: PhoneSettingsCopy = {
   },
   calendar: {
     title: "תאריכי המשפחה ביומן שלכם",
+    goes: "מה נכנס ליומן שלכם",
     sub: "Google,‏ Apple או Outlook, כקישור לקריאה בלבד. ארבור אף פעם לא קורא את היומן שלכם.",
     plan: "תאריכים מהגן ומתוכנית המשפחה",
     care: "ביקורי טיפול",

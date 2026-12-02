@@ -9,7 +9,7 @@ import { track } from "../../lib/analytics";
 import { isolate } from "../../lib/bidi";
 import { fmtDayTimeV10, fmtDayV10, fmtTimeV10 } from "../../lib/formatDate";
 import { appointmentRoleLabel } from "../../lib/appointmentLabel";
-import { COMPANION_PLACES, CARE_SHORT } from "../../lib/companionPlaces";
+import { COMPANION_PLACES, CARE_DOOR, CARE_SHORT } from "../../lib/companionPlaces";
 import { markDone, stateOf, takeIt, type FamilyPlanAdult, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import type { ComingItem, NeedItem, PlaceId, PlaceTile, WeekRange } from "../../lib/week/weekAtGlance";
 import type { ActiveTab } from "../../lib/routes";
@@ -35,12 +35,15 @@ type Lang = "en" | "he";
 const plain = <T,>(row: T): T => JSON.parse(JSON.stringify(row)) as T;
 
 const NEED_ICON: Record<NeedItem["kind"], string> = {
-  // polish 2 Dec (AB-Week-D render): the clash is the pickup's house, Arbor's notes the leaf of My child.
-  nobody: "person_add", asked: "send", clash: "home", change: "sync", deadline: "description", visit: "diversity_1", notes: "eco",
+  // polish 2 Dec (AB-Week-D render): the clash is the pickup's house, Arbor's notes the leaf of My child —
+  // read from its one source (lib/companionPlaces), never a literal place glyph (iconFamily guard).
+  nobody: "person_add", asked: "send", clash: "home", change: "sync", deadline: "description", visit: "diversity_1",
+  notes: COMPANION_PLACES.find((x) => x.id === "child")!.icon,
 };
 
 const PLACE_ROUTE: Record<PlaceId, ActiveTab> = { child: "timeline", together: "practice", family: "family-plan", care: "consult", foryou: "masterclasses" };
-const PLACE_ICON: Record<PlaceId, string> = { child: "eco", together: "interests", family: "groups", care: "diversity_1", foryou: "school" };
+/** Polish 2 Dec: the shell's place glyphs, from their one source (lib/companionPlaces). */
+const placeIcon = (id: PlaceId): string => id === "care" ? CARE_DOOR.icon : COMPANION_PLACES.find((x) => x.id === (id === "foryou" ? "learn" : id))!.icon;
 
 function placeName(id: PlaceId, lang: Lang): string {
   if (id === "care") return CARE_SHORT[lang];
@@ -371,7 +374,7 @@ function Tile({ p, lang, c, range, fw, nameOf, onOpen }: { p: PlaceTile; lang: L
   }
   return (
     <button type="button" className={`wk14-tile t-${p.id}${warn ? " warn" : ""}`} data-testid="week-place" data-place={p.id} onClick={onOpen}>
-      <span className="wk14-tile-top"><span className="wk14-tile-ic" aria-hidden="true"><Icon name={PLACE_ICON[p.id]} size={19} /></span><b>{name}</b></span>
+      <span className="wk14-tile-top"><span className="wk14-tile-ic" aria-hidden="true"><Icon name={placeIcon(p.id)} size={19} /></span><b>{name}</b></span>
       <span className="wk14-tile-big"><bdi className="wk14-tile-n" dir="ltr">{n}</bdi><span className="wk14-tile-u">{unit}</span></span>
       <span className="wk14-bars" role="img" aria-label={c.barsAria(name, p.bars.join(", "))}>
         {p.bars.map((v, i) => <i key={i} className={i === p.bars.length - 1 ? "now" : undefined} style={{ blockSize: `${Math.max(8, (v / max) * 100)}%` }} />)}

@@ -99,3 +99,17 @@ describe("H32 · the phone switches have one home", () => {
     expect(writers.sort()).toEqual(["components/layout/PhoneSettingsSection.tsx", "lib/phoneSettings.ts"]);
   });
 });
+
+// polish 2 Dec (CAP-Device §3): the calendar kinds sit in one "What goes to your calendar" well.
+describe("the calendar well", () => {
+  it.each(["en", "he"] as const)("%s: a named group holds the kinds as pills, each with its switch", (lang) => {
+    h.lang = lang;
+    const m = html();
+    const card = m.slice(m.indexOf('data-testid="settings-phone-cal-card"'), m.indexOf("set-cal-acts"));
+    expect(m).toMatch(/role="group" aria-labelledby="settings-phone-cal-goes" data-testid="settings-phone-cal-card"/);
+    expect(card).toContain(phoneSettingsCopy(lang).calendar.goes);
+    for (const id of ["settings-phone-cal-plan", "settings-phone-cal-care", "settings-phone-cal-routines", "settings-phone-cal-names"]) expect(card).toContain(`data-testid="${id}"`);
+    const css = readFileSync(new URL("./settingsV10.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.set-cal-card \.set-sub-row \{[^}]*min-height: 48px/);
+  });
+});

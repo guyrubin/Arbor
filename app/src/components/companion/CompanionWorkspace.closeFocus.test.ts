@@ -56,6 +56,7 @@ async function mountedCloseProof() {
     if (name === "../../lib/kpiEvents") return { trackCompanionPanelOpen() {} };
     // H03 · B-ASKJB-49: the Line's crisis card store (cleared on child switch and at Safety).
     if (name === "../../lib/lineCrisis") return { clearLineCrisis() {} };
+    if (name === "../../lib/lineVoice") return { useLineVoice: () => ({ phase: "off", words: "" }), lineListening: () => false };
     if (name === "../../content/selectCards") return { availableHardMomentCards: () => [] };
     if (name === "../../lib/childAge") return { ageMonthsFromProfile: () => 48 };
     if (name === "./nowViewCopy") return { NOW_COPY: { en: { talk: "Ask", captureShort: "Keep" } } };

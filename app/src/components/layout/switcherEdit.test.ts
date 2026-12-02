@@ -25,10 +25,13 @@ describe("the avatar menu carries profile editing; the sidebar shows the child o
   });
 
   // H07 re-pin: the identity chip left the rail for the band (the scope chip, above every title).
-  it("the band mounts only the scope chip: no pencil, no repeated name-and-age caption; the rail has no chip", () => {
+  // polish 2 Dec: the desktop chip moved from the band to the scope line above the title (Shell).
+  it("the scope line mounts only the scope chip: no pencil, no repeated name-and-age caption; the rail has no chip", () => {
     const topbar = code("components/layout/Topbar.tsx");
-    expect(topbar).toContain('<AccountMenu placement="topbar" />');
-    expect(topbar.match(/<AccountMenu\b/g)).toHaveLength(1);
+    const shell = code("components/layout/Shell.tsx");
+    expect(shell.match(/<AccountMenu placement="topbar" \/>/g)).toHaveLength(1);
+    expect(topbar).not.toContain("<AccountMenu");
+    expect(shell).not.toContain("elev.ages.shell.showing");
     expect(topbar).not.toContain("ProfileEditDrawer");
     expect(topbar).not.toContain("elev.ages.shell.showing");
     expect(sidebar).not.toContain("<AccountMenu");

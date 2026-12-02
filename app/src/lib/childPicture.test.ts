@@ -33,7 +33,12 @@ describe("B-SHELL-27 — every mount reads the one resolver (the same URL everyw
   it("sidebar switcher, top-bar switcher, My Child, Stories and Today", () => {
     // B-SHELL-38: the sidebar card mounts the switcher itself (one identity line), so its picture IS the chip's.
     // B-SHELL-35 → H07: the desktop band (the scope chip) and the phone strip mount the one chip (AccountMenu).
-    expect(read("../components/layout/Topbar.tsx")).toContain('<AccountMenu placement="topbar" />');
+    // polish 2 Dec (AB-Now-D): the desktop scope chip left the band for the scope line above the
+    // page's title (Shell, desk composition only); it is still the one AccountMenu, mounted once.
+    const shellSrc = read("../components/layout/Shell.tsx");
+    expect(shellSrc).toMatch(/composition === "desk" && \(\s*<div className="shell-scope-line"[^>]*>\s*<AccountMenu placement="topbar" \/>/);
+    expect(shellSrc.split('<AccountMenu placement="topbar" />')).toHaveLength(2);
+    expect(read("../components/layout/Topbar.tsx")).not.toContain("<AccountMenu");
     expect(read("../components/layout/Shell.tsx")).toContain('<AccountMenu placement="strip" />');
     const top = read("../components/layout/AccountMenu.tsx");
     expect(top).toContain("photoURL={childPicture(activeChild).url}");

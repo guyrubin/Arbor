@@ -15,10 +15,13 @@ const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8");
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("B-DESIGN-03 · chrome glass on the sticky top bar and the dock only", () => {
-  it("the desktop top bar band is glass, no opaque band fill", () => {
+  // polish 2 Dec (AB-Now-D): the desktop band sits on the room — no glass, no hairline, no fill.
+  // Nothing scrolls under it (main is the scrollport below it), so glass had nothing to frost.
+  it("the desktop top bar band sits on the room: no glass, no opaque band fill", () => {
     const header = code(read("components/layout/Topbar.tsx")).match(/<header[\s\S]*?>/)![0];
-    expect(header).toContain("arbor-chrome-glass");
-    expect(header).not.toMatch(/background:/);
+    expect(header).toContain("shell-band");
+    expect(header).not.toContain("arbor-chrome-glass");
+    expect(header).not.toMatch(/background:|borderBottom/);
   });
 
   it("the bottom dock is glass, no bg-white", () => {
@@ -39,7 +42,7 @@ describe("B-DESIGN-03 · chrome glass on the sticky top bar and the dock only", 
       }
     };
     walk(SRC);
-    expect(hits.sort()).toEqual(["components/layout/MobileNav.tsx", "components/layout/Topbar.tsx"]);
+    expect(hits.sort()).toEqual(["components/layout/MobileNav.tsx"]); // polish 2 Dec: the band left the glass
   });
 
   it("dock icons: 300 outline at rest, filled when active (never a hand-set fill)", () => {

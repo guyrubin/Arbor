@@ -394,6 +394,46 @@ export default function Shell() {
   // bounded Retry available while the provider's webhook is still pending.
   useBillingReturn();
 
+  // v10 / polish 2 Dec: the home's ONE pill tablist (pillRowFor alone). One composition renders at a
+  // time: the phone sticks it under the strip; the desk sets it in the band (AB-Now-D, the white
+  // pill group). Never two copies of the row's markup.
+  const pillTabs = (
+    <div
+      role="tablist"
+      data-testid="secondary-sibling-nav"
+      aria-label={t("nav.pills.aria", { place: pillRowHomeName(activeTab, uiLang) })}
+      className="pills ds-pillrow no-scrollbar"
+      style={composition === "phone" ? { maskImage: PILL_EDGE_FADE, WebkitMaskImage: PILL_EDGE_FADE } : undefined}
+    >
+      {pillRow.map((it) => {
+        // B-ASKJB-36 (critic r1): the Kept reader is a mode of My child,
+        // not its Milestones reading — no pill reads selected there.
+        const on = it.tab === litPillFor(activeTab);
+        return (
+          <button
+            key={it.tab}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            ref={on ? activePillRef : undefined}
+            onClick={() => { void selectionHaptic(); setActiveTab(it.tab); }}
+            className={on ? "pill on" : "pill"}
+          >
+            {it.tab === "overview" && !it.labelKey
+              ? (uiLang === "he" ? placeForTab(it.tab).he : placeForTab(it.tab).en)
+              : it.tab === "profile" && childFirstName
+                ? t("nav.pill.profile.named", { name: childFirstName })
+                : t(it.labelKey ?? "nav.tab." + it.tab)}
+            {(it.tab as string) === "family-plan" && <NewTag>{t("nav.pill.new")}</NewTag>}
+            {/* H14: the needs-you count, the one badge DS-Objects draws (the Week tab). */}
+            {it.tab === "weekly" && <WeekPillBadge />}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const deskPills = <div className="ds shell-band-pills">{pillTabs}</div>;
+
   return (
     // AP-048: KidModeProvider wraps the shell so Topbar and KidModeOverlay share the same flag.
     // KidModeProvider is pure UI state — no Firestore write, no child-data mutation.
@@ -413,13 +453,13 @@ export default function Shell() {
       </a>
       <div
         // B-SHELL-01: two columns at every width — the third (AI rail) track is gone.
-        className="page-shell grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] h-full min-h-0 relative transition-all duration-300 max-w-full overflow-x-hidden"
+        className="page-shell grid grid-cols-1 lg:grid-cols-[100px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] h-full min-h-0 relative transition-all duration-300 max-w-full overflow-x-hidden"
       >
         <Sidebar />
 
         {/* The viewport-bounded column gives main and the launcher separate space at every width. */}
         <div className="flex flex-col min-h-0 min-w-0 h-full overflow-hidden">
-          <Topbar />
+          <Topbar pills={composition === "desk" && pillRow.length > 1 ? deskPills : null} />
           {/* v3 F-SHELL-3 (IA-03): the phone header no longer scrolls away. It
               sits in the column between the (desktop-only) Topbar and the
               workspace, outside <main>, so it stays on screen at every scroll
@@ -458,42 +498,18 @@ export default function Shell() {
               sideways and keeps the lit pill in view (IA-07). Sticky to the
               top of the scrollport; the mask only fades a pill that is
               actually scrolled past (14 px of scroll-padding). */}
-          {pillRow.length > 1 && (
+          {/* Polish 2 Dec (AB-Now-D, A-System §2): on desktop the home's pills sit in the band
+              (Topbar, above), and the page opens with the scope chip above the title, the day
+              and time beside it as the eyebrow. The phone keeps its sticky pill row here. */}
+          {composition === "desk" && (
+            <div className="shell-scope-line" data-testid="shell-scope-line">
+              <AccountMenu placement="topbar" />
+              <ShellRowEndView now={now} uiLang={uiLang} end={rowEnd} />
+            </div>
+          )}
+          {composition !== "desk" && pillRow.length > 1 && (
             <div className="ds ds-shellrow" data-composition={composition} ref={shellRowRef}>
-              <div
-                role="tablist"
-                data-testid="secondary-sibling-nav"
-                aria-label={t("nav.pills.aria", { place: pillRowHomeName(activeTab, uiLang) })}
-                className="pills ds-pillrow no-scrollbar"
-                style={composition === "phone" ? { maskImage: PILL_EDGE_FADE, WebkitMaskImage: PILL_EDGE_FADE } : undefined}
-              >
-                {pillRow.map((it) => {
-                  // B-ASKJB-36 (critic r1): the Kept reader is a mode of My child,
-                  // not its Milestones reading — no pill reads selected there.
-                  const on = it.tab === litPillFor(activeTab);
-                  return (
-                    <button
-                      key={it.tab}
-                      type="button"
-                      role="tab"
-                      aria-selected={on}
-                      ref={on ? activePillRef : undefined}
-                      onClick={() => { void selectionHaptic(); setActiveTab(it.tab); }}
-                      className={on ? "pill on" : "pill"}
-                    >
-                      {it.tab === "overview" && !it.labelKey
-                        ? (uiLang === "he" ? placeForTab(it.tab).he : placeForTab(it.tab).en)
-                        : it.tab === "profile" && childFirstName
-                          ? t("nav.pill.profile.named", { name: childFirstName })
-                          : t(it.labelKey ?? "nav.tab." + it.tab)}
-                      {(it.tab as string) === "family-plan" && <NewTag>{t("nav.pill.new")}</NewTag>}
-                      {/* H14: the needs-you count, the one badge DS-Objects draws (the Week tab). */}
-                      {it.tab === "weekly" && <WeekPillBadge />}
-                    </button>
-                  );
-                })}
-              </div>
-              {composition === "desk" && <ShellRowEndView now={now} uiLang={uiLang} end={rowEnd} />}
+              {pillTabs}
             </div>
           )}
 

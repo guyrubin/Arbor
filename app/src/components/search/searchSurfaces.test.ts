@@ -91,7 +91,9 @@ describe("H03 · one search surface at every width: the Arbor Line", () => {
   });
 
   it("the Line is not mounted in Kid Mode, nor on Safety", () => {
-    expect(workspace).toMatch(/\{!visible && !kidLocked && activeTab !== "safety" && <div className="arbor-parent companion-launcher-rail companion-line-rail"/);
+    // polish 2 Dec (A-System §5.2): the Line also shows (listening, no field) beside a docked
+    // conversation whose microphone is open; the Kid Mode and Safety seals still gate every mount.
+    expect(workspace).toMatch(/\{\(!visible \|\| \(lineHears && !modal\)\) && !kidLocked && activeTab !== "safety" && <div className="arbor-parent companion-launcher-rail companion-line-rail"/);
   });
 
   it("TopbarSearch never owned a duplicate Ctrl/Cmd+K listener (Shell is the one owner)", () => {

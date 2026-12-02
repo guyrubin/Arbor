@@ -90,7 +90,8 @@ describe("H07 · five places, a divider, Care, Safety at the foot — nothing el
     expect(divider).toBeGreaterThan(html.indexOf('data-home="learn"'));
     expect(divider).toBeLessThan(html.indexOf('data-home="care"'));
     expect(list[5].text).toBe(CARE_DOOR.icon + (lang === "he" ? CARE_SHORT.he : CARE_SHORT.en));
-    expect(list[6].text).toBe("support" + translate(lang, "nav.tab.safety"));
+    // polish 2 Dec (A-System §2): Safety's rail name is the board's short one; its full name is its label.
+    expect(list[6].text).toBe("gpp_maybe" + translate(lang, "companion.rail.safety"));
     // Safety is the last control in the rail
     expect(html.lastIndexOf("<button")).toBe(html.slice(0, html.indexOf('data-testid="sidebar-safety"')).lastIndexOf("<button"));
     // 5 places + Care + Safety; no Menu, no ask, no identity chip
@@ -101,8 +102,11 @@ describe("H07 · five places, a divider, Care, Safety at the foot — nothing el
   it("every row keeps the 44 px floor; Care is the smaller entry", () => {
     const list = rows(render("overview"));
     for (const row of list) expect(row.open, row.home).toMatch(/class="[^"]*\bmin-h-11\b/);
-    expect(list.find((r) => r.home === "care")!.open).toMatch(/text-\[14px\]/);
-    expect(list.find((r) => r.home === "now")!.body).toMatch(/text-\[15px\]/);
+    // polish 2 Dec (AB-Now-D): the rail is icon tiles, the names 12 px; Care is the smaller tile.
+    expect(list.find((r) => r.home === "care")!.open).toMatch(/\brail-care\b/);
+    const css = readFileSync(new URL("./shellChrome.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.rail-place \{[^}]*inline-size: 68px; min-block-size: 60px;[^}]*font-size: 12px/);
+    expect(css).toMatch(/\.rail-care \{ min-block-size: 52px;/);
   });
 
   it("each place opens its landing tab; Care opens consult; Safety opens safety", () => {
@@ -124,8 +128,9 @@ describe("H07 · five places, a divider, Care, Safety at the foot — nothing el
   it("no rail row announces a dialog; Safety wears its warning ink; the current place is the white tile", () => {
     for (const row of rows(render("overview"))) expect(row.open, row.home).not.toContain("aria-haspopup");
     const css = readFileSync(new URL("./shellChrome.css", import.meta.url), "utf8");
-    expect(css).toMatch(/\.rail-safety \{ color: var\(--arbor-peach-ink\)/);
-    expect(css).toMatch(/\.rail-place\.is-on, \.rail-care\.is-on \{ background: var\(--arbor-paper-elevated\); box-shadow: var\(--arbor-shadow-card\)/);
+    // polish 2 Dec: Safety sits at the foot (margin-block-start: auto) in its warning ink; the white tile.
+    expect(css).toMatch(/\.rail-safety \{ margin-block-start: auto; color: var\(--arbor-peach-ink\)/);
+    expect(css).toMatch(/\.rail-place\.is-on \{ background: var\(--arbor-paper-elevated\); color: var\(--arbor-ink\); box-shadow: var\(--arbor-shadow-card\)/);
   });
 });
 

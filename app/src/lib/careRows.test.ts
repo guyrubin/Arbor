@@ -154,7 +154,11 @@ describe("LC-28 / OBJ-CARE-02 · the packet, not the hero", () => {
 
 describe("CR-21 · the sidebar wordmark is not a page heading", () => {
   it("Sidebar renders <p>Arbor</p>, not <h1>", () => {
-    expect(SIDEBAR).toContain(">Arbor</p>");
+    // polish 2 Dec (A-System §2): the 100 px rail draws the mark alone. The brand stays a
+    // paragraph, never a heading: a <p> holding the mark, whose accessible name is "Arbor".
+    expect(SIDEBAR).toContain('<p className="rail-mark"><ArborMark size={40} /></p>');
+    expect(translate("en", "aria.arborMark")).toBe("Arbor");
+    expect(translate("he", "aria.arborMark")).toBe("Arbor");
     expect(SIDEBAR).not.toMatch(/<h1[\s>]/);
   });
 

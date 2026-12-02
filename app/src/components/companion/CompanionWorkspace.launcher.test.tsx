@@ -264,7 +264,11 @@ describe("B-VOICE-08 → H03 — the Line's microphone is one tap into a spoken 
 
   it("no !important in the workspace or Line styles", () => {
     expect(readFileSync(new URL("./companionWorkspace.css", import.meta.url), "utf8")).not.toContain("!important");
-    expect(readFileSync(new URL("../line/arborLine.css", import.meta.url), "utf8")).not.toContain("!important");
+    // polish 2 Dec: ONE exception — index.css paints every .arbor-app input with !important, and the
+    // Line's field is the bar itself (AB-Now-D), so its transparent fill must answer in kind.
+    const line = readFileSync(new URL("../line/arborLine.css", import.meta.url), "utf8");
+    const important = line.split("\n").filter((row) => row.includes("!important"));
+    expect(important).toEqual([".arbor-line .arbor-line-input, .arbor-parent .arbor-line .arbor-line-input { background: transparent !important; box-shadow: none !important; border: 0 !important; padding-inline: 0; }"]);
   });
 
   it("round 4: nothing of the conversation mounts ahead of a tap (no idle mount, no host-route footprint)", () => {
