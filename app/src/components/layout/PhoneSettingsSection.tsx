@@ -52,7 +52,7 @@ function Switch({ on, label, onChange, testId, describedBy }: { on: boolean; lab
       data-testid={testId}
       className="w-11 min-h-11 h-11 flex items-center justify-center relative flex-shrink-0"
     >
-      <span className="w-11 h-6 rounded-full transition block motion-reduce:transition-none" style={{ background: on ? "var(--arbor-clay)" : "var(--arbor-rule-strong)" }} />
+      <span className="w-11 h-6 rounded-full transition block motion-reduce:transition-none" style={{ background: on ? "var(--arbor-clay)" : "var(--set-switch-off, var(--arbor-rule-strong))" }} />
       <span className={`absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white transition-all motion-reduce:transition-none ${on ? "end-[2px]" : "start-[2px]"}`} />
     </button>
   );
@@ -75,7 +75,7 @@ function Row({ icon, title, sub, children, testId, subId }: { icon: string; titl
 function SubSwitch({ label, note, on, onChange, testId }: { label: string; note?: string; on: boolean; onChange: (v: boolean) => void; testId: string }) {
   const id = useId();
   return (
-    <div className="set-sub-row">
+    <div className="set-sub-row" data-on={on}>
       <span className="min-w-0">
         <span className="set-sub-label">{label}</span>
         {note && <span className="set-sub-note" id={id}>{note}</span>}
@@ -206,7 +206,10 @@ export default function PhoneSettingsSection({ native = isNativePlatform }: { na
 
       <GroupLabel>{c.group.calendar}</GroupLabel>
       <Row icon="calendar_month" title={c.calendar.title} sub={c.calendar.sub} testId="settings-phone-calendar" />
-      <div className="set-subs">
+      {/* Polish 2 Dec (CAP-Device §3): "What goes to your calendar" — one soft well, each kind
+          a white pill with its switch at the end; the read-only note closes it. */}
+      <div className="set-subs set-cal-card" role="group" aria-labelledby="settings-phone-cal-goes" data-testid="settings-phone-cal-card">
+        <p className="set-cal-head" id="settings-phone-cal-goes"><Icon name="calendar_month" size={18} />{c.calendar.goes}</p>
         <SubSwitch label={c.calendar.plan} on={s.calendar.kinds.familyPlan} onChange={(v) => kind("familyPlan", v)} testId="settings-phone-cal-plan" />
         <SubSwitch label={c.calendar.care} on={s.calendar.kinds.care} onChange={(v) => kind("care", v)} testId="settings-phone-cal-care" />
         <SubSwitch label={c.calendar.routines} note={c.calendar.routinesNote} on={s.calendar.kinds.routines} onChange={(v) => kind("routines", v)} testId="settings-phone-cal-routines" />

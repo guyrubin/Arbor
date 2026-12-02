@@ -76,6 +76,17 @@
 .ds-settings .set-sub-label { display: block; font-size: 14px; color: var(--ink); }
 .ds-settings .set-sub-note { display: block; margin: 0; font-size: 13px; line-height: 1.35; color: var(--ink-soft); }
 .ds-settings .set-cal-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; }
+/* Polish 2 Dec (CAP-Device §3): "What goes to your calendar" is one soft well (the board's
+   room colour, scoped here) holding a white pill per kind; switches off read #cfd8e3. */
+.ds-settings { --set-switch-off: #cfd8e3; --set-cal-well: #f4f6fb; }
+.ds-settings .set-subs.set-cal-card { gap: 8px; margin: 4px 0 12px; margin-inline-start: 52px; padding: 14px; border-radius: 20px; background: var(--set-cal-well); }
+.ds-settings.ds-phone .set-subs.set-cal-card { margin-inline-start: 0; }
+.ds-settings .set-cal-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700 !important; color: var(--ink); }
+.ds-settings .set-cal-head .msr { color: var(--sapphire); }
+.ds-settings .set-cal-card .set-sub-row { min-height: 48px; padding-block: 2px; padding-inline: 12px 6px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
+.ds-settings .set-cal-card .set-sub-label { font-weight: 600 !important; }
+.ds-settings .set-cal-card .set-cal-acts { padding-top: 2px; }
+.ds-settings .set-cal-card > .set-sub-note { font-size: 12px; }
 .ds-settings .set-act:disabled, .ds-settings .set-link:disabled, .ds-settings .set-danger:disabled { opacity: .5; cursor: default; }
 .ds-settings .set-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 600 !important; color: var(--sapphire-deep); cursor: pointer; }
 .ds-settings .set-app-only { font-size: 13px; color: var(--ink-soft); text-align: end; max-width: 14em; }
