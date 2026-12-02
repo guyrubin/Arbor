@@ -262,6 +262,7 @@ resize
 restart_alt
 restaurant
 restaurant_menu
+resume
 robot
 rocket
 rocket_launch
@@ -304,6 +305,7 @@ steps
 stethoscope
 stop
 stop_circle
+storage
 store
 straighten
 strategy
@@ -356,6 +358,7 @@ wb_sunny
 wc
 web
 weekend
+widgets
 window
 workspace_premium
 yard
