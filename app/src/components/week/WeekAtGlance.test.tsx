@@ -63,11 +63,12 @@ afterEach(() => { vi.useRealTimers(); });
 describe("H14 · Now › Week at a glance", () => {
   for (const lang of ["en", "he"] as const) {
     const c = WEEK_COPY[lang];
-    it(`${lang}: one h1, the range, the brief, needs you then coming up, the children, every place`, () => {
+    // polish 2 Dec (AB-Week-D render): every place follows the pair; the children's lines follow the tiles.
+    it(`${lang}: one h1, the range, the brief, needs you then coming up, every place, the children`, () => {
       const html = render(lang);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).toContain(c.title.week[0]);
-      const order = ["week-eyebrow", "week-brief", "week-needs", "week-coming", "week-children", "week-places"].map((id) => html.indexOf(`data-testid="${id}"`));
+      const order = ["week-eyebrow", "week-brief", "week-needs", "week-coming", "week-places", "week-children"].map((id) => html.indexOf(`data-testid="${id}"`));
       expect(order.every((i) => i > 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(html).toContain(c.needsTitle);

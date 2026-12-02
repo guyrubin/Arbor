@@ -48,7 +48,7 @@ vi.mock("../../../../lib/care/turnAnalysis", async (original) => ({
   turnNotes: () => ({ turns: [{ who: "parent", startSec: 0, endSec: 1 }, { who: "pause", startSec: 1, endSec: 3 }, { who: "child", startSec: 3, endSec: 4 }], waits: 1, parentRun: 1, parentTurns: 1, childTurns: 1, twoVoices: true }),
 }));
 
-import ClipCoach, { ClipConsent } from "./ClipCoach";
+import ClipCoach, { ClipConsent, countLine, keptWordId } from "./ClipCoach";
 import { ApiError, EscalationRequiredError } from "../../../../lib/api";
 import { UrgentSupport } from "../../../safety/UrgentSupport";
 import AiDisclosureLine from "../../../companion/AiDisclosureLine";
@@ -135,6 +135,31 @@ describe("H18 clip coach — Get coaching, pencil, keep, undo", () => {
     expect(text(tree)).toContain(c.pencil);
     expect(text(tree)).toContain(c.added(1));
     expect(h.upsert).not.toHaveBeenCalled();
+  });
+
+  // polish 2 Dec (CAP-Speech): "What you did" is a card whose lines lead with a bold count, and the
+  // child's words are chips; a chip the parent keeps goes to the Words shelf (langObs), once per clip and word.
+  it("What you did leads each line with a bold count; a word chip keeps the word on the Words shelf", async () => {
+    recorded();
+    h.clipCoach.mockResolvedValue(RESPONSE);
+    byId(render(), "care-clip-coach-go")!.props.onClick();
+    await settle();
+    const tree = render();
+    const did = elements(byId(tree, "care-clip-did")!);
+    expect(did.filter((e) => e.type === "b" && e.props.className === "c2-num").map((e) => text(e.props.children))).toEqual(["1", "1", "2"]);
+    const chips = elements(tree).filter((e) => e.props["data-testid"] === "care-clip-word");
+    expect(chips.map((e) => text(e.props.children[0]))).toEqual(["train"]);
+    const draftId = hooks.slots[S.draft].id;
+    byId(tree, "care-clip-word-keep")!.props.onClick();
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(h.upsert.mock.calls[0][0]).toMatchObject({ id: keptWordId(draftId, "train"), phrase: "train" });
+    // Kept: the chip says so, and a second tap takes it back.
+    h.items = [{ id: keptWordId(draftId, "train"), timestamp: "x", language: "English", phrase: "train" }];
+    const kept = render();
+    expect(byId(kept, "care-clip-word-keep")!.props["aria-pressed"]).toBe(true);
+    byId(kept, "care-clip-word-keep")!.props.onClick();
+    expect(h.remove).toHaveBeenCalledWith(keptWordId(draftId, "train"));
+    expect(countLine("No count here")).toBe("No count here");
   });
 
   it("Keep these notes keeps them with the transcript and counts; Undo takes them back to pencil", async () => {

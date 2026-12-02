@@ -8,14 +8,34 @@ Light only. No dark mode. Flat clinical surfaces; depth via a hairline ring + on
 
 ## Color
 
-- Canvas `--arbor-paper` #fbfaf7 · cards `--arbor-paper-elevated` #fff · recessed wells `--arbor-paper-deep` #eef3fb
-- Ink `--arbor-ink` #14225a (navy) · `--arbor-ink-soft` · `--arbor-muted` #475569 (AA on paper and tinted wells) · `--arbor-faint` / `--arbor-muted-alt` alias muted for existing captions
-- Hairlines `--arbor-rule` #e8eee9 · `--arbor-rule-strong`
+- The room (canvas) `--arbor-paper` #f4f6fb, the boards' `--z0` (polish 2 Dec; was #fbfaf7) · cards `--arbor-paper-elevated` #fff · recessed wells `--arbor-paper-deep` #eef3fb
+- Ink `--arbor-ink` #14225a (navy) · `--arbor-ink-soft` #2d3a66 · `--arbor-muted` #4a5878 (7.1:1 on white; AA on every paper and tinted well) · `--arbor-faint` / `--arbor-muted-alt` alias muted for existing captions (polish 2 Dec: soft and muted take the boards' values)
+- Hairlines `--arbor-rule` #e6ebf2 · `--arbor-rule-strong` #cfd8e3 (the boards' `--rule` / `--rule-strong`)
 - Primary sapphire `--arbor-clay` #1558c0 (normal text + solid CTA) · hover/ink `--arbor-clay-deep` #124da8 · `--arbor-clay-ink` aliases deep · tint `--arbor-clay-dim` · `--accent` aliases clay
 - Jewel accents, each `-soft` (tint bg) + `-ink` (AA text): green (success), peach, lav, yellow, pink, sky. CR-01 text inks: green #066446, peach/yellow #92400e, pink #9d174d, sky #075985; lavender #6d28d9 unchanged. Solid jewel accents remain decorative.
 - Primary gradients `--gradient-cta` / `--arbor-gradient-primary`: sapphire #1a6be8 → #1558c0 → #124da8, with `--arbor-on-accent` labels. `--arbor-green-cta-start` retains its legacy name. Hero/coach washes and decorative progress retain their existing values.
 - Shell chrome: active pill `--arbor-subtab-active` #14225a with `--arbor-subtab-on-ink` #fff
-- Shelf washes (fixed strength, flat): `--arbor-sky-wash` · `--arbor-green-wash` · `--arbor-peach-wash` · `--arbor-lav-wash` · `--arbor-pink-wash` = the jewel 9 % into `--arbor-paper-elevated`, `--arbor-yellow-wash` 11 %; Body, Sleep and Food (tint deep) use `--arbor-paper-deep`; Words uses `--arbor-paper-tinted`. The shared domain palette is `lib/domains/visuals.ts`; shelf and domain chips derive from it. Used on the Journal grid tiles and the shelf-page header ONLY: never on Milestones rows, never a strength chosen by count, answers or state. A glyph chip on a wash is a white chip. Contrast-pinned with muted / ink-soft / every -ink.
+- Shelf washes (fixed strength, flat): `--arbor-sky-wash` · `--arbor-green-wash` · `--arbor-peach-wash` · `--arbor-lav-wash` · `--arbor-pink-wash` = the jewel 9 % into `--arbor-paper-elevated`, `--arbor-yellow-wash` 11 %; Body, Sleep and Food (tint deep) use `--arbor-paper-deep`; Words uses `--arbor-paper-tinted`. Shelf tiles and the shelf-page header now take their area's board soft (below); these jewel washes remain for non-area surfaces. Used on the Journal grid tiles and the shelf-page header ONLY: never on Milestones rows, never a strength chosen by count, answers or state. A glyph chip on a wash is a white chip. Contrast-pinned with muted / ink-soft / every -ink.
+
+### The eight areas (polish 2 Dec)
+
+Each area has ONE colour everywhere (its icon, leaves, wedge, chip, card edge, glyph chip and the area page), the board palette exactly (AB-Foundations › Colour by role, arbor2030.css `--a-*` / `--a-*-t`; the same hexes run through B-Portrait-D, CAP-Areas and DS-Objects). Identity, never a grade: the eight are the same strength and nothing reads a count or an answer.
+
+| Area | Hue `--arbor-domain-<id>` (fills, marks) | Soft `-soft` (card grounds) | Ink `-ink` (text) |
+|---|---|---|---|
+| Talking | #1558c0 sapphire | #eef3fb | = hue |
+| Moving | #0a7a55 green | #eaf6f0 | #0a7451 |
+| Hands | #b45309 amber | #fdf3e6 | #a24b08 |
+| Thinking | #6d28d9 violet | #f3effd | = hue |
+| Playing | #0b766e teal | #e8f5f3 | #0a7068 |
+| Feelings | #be185d rose | #fcedf4 | = hue |
+| Body | #4338ca indigo | #efeefd | = hue |
+| Family | #075985 deep blue | #e4f1f8 | = hue |
+
+- The ink is the hue wherever it clears 4.5:1 on every paper, the tinted well and its own soft. Hands, Moving and Playing measure 4.26, 4.37 and 4.48 on the sunk well, so each takes a darker ink of the same hue (≤ 10 % darker); their fills and marks keep the board hue.
+- One source: `lib/domains/visuals.ts` (`DOMAIN_PALETTE`, `domainHue` / `domainInk` / `domainSoft`, `DOMAIN_TINT` = the area itself). Shelf glyph chips (`SHELF_TONE`), `BrandChip` area tones, `DOMAIN_VARS`, the portrait (`areaHue` for leaves and dots, `areaInk` for text, `areaWash` for grounds) and the area page (`--ar-hue` / `--ar-ink` / `--ar-soft`) all read it. tokens.test pins the CSS to the table; tokens.contrast.test pins every ink.
+- A hard moment is a KIND, not an area: its heart and dots take `--arbor-k-hard` #c2410c (the boards' `--k-hard`), its row the kind wash `--arbor-k-hard-w`. It used to share Playing's pink ink; no area colour marks a hard moment now.
+- Kind colours (`--arbor-k-*`, ds.css) and answer headers (`--arbor-a-*`) are unchanged and match the boards.
 
 ### CR-01 contrast contract (authorized 2026-09-03)
 
@@ -35,7 +55,7 @@ Practice Studio uses `--arbor-coach-grad` behind its small heading/caption and r
 
 Chosen 7 Oct (P7-DESIGN, Option A + three B elements; the 7 Oct design direction's option A+B blend, kept in the private product tree, is the design of record).
 
-- Display `--font-display` Fraunces variable, optical size auto + `"SOFT" 40` (HE: Frank Ruhl Libre variable 300–900) — h1–h3 automatic; H1 weight `--arbor-w-hero` 500, titles `--arbor-w-title` 600, quotes 400
+- Display `--font-display` Fraunces variable at `"SOFT" 0`, the boards' crisp cut (HE: Frank Ruhl Libre variable 300–900) — h1–h3 automatic, optical size auto; the page's one display line (h1, `.arbor-type-hero`, `.ds .hero`, `.arbor-display-xl`) is cut at `"opsz" 144` with −0.02em tracking (HE 0), as the boards' `.disp` (polish 2 Dec; was `"SOFT" 40`, opsz auto). H1 weight `--arbor-w-hero` 500, titles `--arbor-w-title` 600, quotes 400. The faces already match the boards (Fraunces / Instrument Sans; Frank Ruhl Libre / IBM Plex Sans Hebrew)
 - Body `--font-sans` **Instrument Sans / IBM Plex Sans Hebrew** — ONE Latin-first stack for both locales (a Latin name on a Hebrew page keeps the Latin face). The kid register (`.arbor-play`) keeps Nunito / Heebo; never cross them
 - Editorial accent `--font-editorial` Instrument Serif with `font-size-adjust` `--arbor-editorial-adjust` .5 (none in HE)
 - Scale: the bottom is unchanged (`--t-xs`…`--t-2xl`, utilities `.t-xs`…`.t-2xl`); the top opens to one loud step per screen: H1 `--t-hero` 34 px (44 px at ≥ 1280) · title `--t-title` 22 · the family's words `--t-say` 24 (HE 22) · kicker `--t-kicker` 12 uppercase tracked (HE 13, no uppercase). Upper case belongs to the kicker alone (`.kicker`, `.arbor-type-kicker`), at most one per section; labels, tags, chips, day heads and dates are sentence case (B-DESIGN-09 R2, ruled 29 Nov over B-INF-06's 0 cap; the sweep's `uppercaseStray` must be 0). Utilities `.arbor-type-hero` / `-title` / `-say` / `-kicker` bundle face, weight and size
@@ -45,8 +65,9 @@ Chosen 7 Oct (P7-DESIGN, Option A + three B elements; the 7 Oct design direction
 ## Shape & Space
 
 - Radii `--r-sm` 10px, `--r` 14px, `--r-lg` 18px, `--r-xl` 22px (Tailwind rounded-xl/2xl/3xl remapped to these)
+- The boards' foundations as named tokens (ds.css, polish 2 Dec): radii `--r-control` 14 · `--r-tile` 22 · `--r-glass` 24 · `--r-focus` 28 · `--r-pill`; elevation `--arbor-e1` tile · `--arbor-e2` floating · `--arbor-e3` focus (`--e1…3` inside `.ds`); space `--space-1…6` = 4 · 8 · 12 · 16 · 24 · 32; motion `--t-tap` 120 · `--t-keep` 280 · `--t-open` 520 ms, `--ease-out`, `--ease-spring` (reduced motion: keep and open fall to 120 ms, no spring). `.ds .card` takes the tile radius 22; `.ds .card.primary` the focus radius 28
 - Standard card chrome: `cardCls` from tokens.ts = white bg, 18px radius, `--arbor-rule` border, `--shadow-xs` (legacy; new cards take the depth below)
-- Depth: `--arbor-shadow-card` = hairline ring + one 2 px lift on every card (`.arbor-depth-card`); `--arbor-shadow-primary` (deep, `0 22 40 -28` ink at 34 %) on the screen's ONE primary card (`.arbor-depth-primary`), never two. Use the classes or an inline `boxShadow`: a Tailwind `shadow-*` class is remapped to `--shadow-sm` by index.css
+- Depth: `--arbor-shadow-card` = the boards' e1 (ink ring at 6 % + a 1 px lift) on every card (`.arbor-depth-card`); `--arbor-shadow-primary` = e3 (the focus sheet's long soft shadow) on the screen's ONE primary card (`.arbor-depth-primary`), never two (polish 2 Dec). Use the classes or an inline `boxShadow`: a Tailwind `shadow-*` class is remapped to `--shadow-sm` by index.css
 - Shadows `--shadow-xs`…`--shadow-xl` (neutral) · focus `--ring` · touch floor `--touch-min` 44px
 - Rhythm (8-pt): sections 32 · between cards 12 · card padding 20
 

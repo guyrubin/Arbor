@@ -11,13 +11,13 @@ type Fn2 = (a: string, b: string) => string;
 
 export interface AreaCopy {
   back: Fn1;
-  kicker: string;
   areasNav: string;
   kept: Fn1;
   nothingYet: string;
   keptHere: Fn1;
   nothingHere: string;
   keptWord: string;
+  keptIn: Fn1;
   today: string;
   keptBetween: (area: string, n: string, from: string) => string;
   subAreas: string;
@@ -28,8 +28,8 @@ export interface AreaCopy {
     kept: Fn1; skipped: string; undo: string; failed: string;
   };
   notice: {
-    head: string; headNothing: string; headListen: Fn1; listenNote: string; ageNote: string; routineNote: string;
-    keepWords: string; emptyNoAge: Fn1; emptyNone: string; emptyFamily: Fn1; keptToday: string; undo: string; source: string;
+    head: string; headAt: Fn1; headNothing: string; headListen: Fn1; listenNote: string; ageNote: string; routineNote: string;
+    keepWords: string; emptyNoAge: Fn1; emptyNone: string; emptyFamily: Fn1; keptToday: string; undo: string; source: string; mostBy: Fn1;
     after: Fn1;
   };
   doToday: { below: string; minutes: Fn1; empty: string };
@@ -40,7 +40,7 @@ export interface AreaCopy {
   };
   ai: { foot: Fn1 };
   full: {
-    title: string; steps: string; say: string; why: string; need: string; change: string; notice: string; source: string;
+    title: string; steps: string; say: string; why: string; ageLine: string; ageFrom: Fn1; need: string; change: string; notice: string; source: string;
     easier: Fn1; harder: Fn1; noWhy: string; noChange: string; noSource: string; next: string; noNext: string;
     needNothing: string; needLine: Fn2; lastHarder: string; lastEasier: string; openSource: Fn1;
   };
@@ -49,19 +49,19 @@ export interface AreaCopy {
     idle: string; noteHarder: string; noteEasier: string; noteKept: string; undo: string; failed: string;
   };
   door: string;
-  phone: { helpIn: Fn1; noticeHint: string; kept: Fn1; nothingYet: string; doTitle: Fn2; open: string; close: string };
+  phone: { helpIn: Fn1; heard: string; noticeAt: Fn1; noticeHint: string; kept: Fn1; nothingYet: string; doTitle: Fn2; open: string; close: string };
 }
 
 export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
   en: {
     back: (name) => `${name}’s portrait`,
-    kicker: "My child › an area · six ways to help",
     areasNav: "Areas",
     kept: (n) => `${n} kept`,
     nothingYet: "nothing yet",
     keptHere: (n) => `${n} kept here`,
     nothingHere: "Nothing kept here yet",
     keptWord: "kept here",
+    keptIn: (area) => `kept in ${area}`,
     today: "today",
     keptBetween: (area, n, from) => `${area}: ${n} kept between ${from} and today`,
     subAreas: "What this area covers",
@@ -82,6 +82,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     },
     notice: {
       head: "Three to notice now",
+      headAt: (age) => `Three to notice at ${age}`,
       headNothing: "Nothing yet. Three to start with",
       headListen: (age) => `Things to listen for at ${age}`,
       listenNote: "From six, Arbor listens for stories in your words instead of milestones, so nothing here has an age line.",
@@ -94,6 +95,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       keptToday: "Kept today",
       undo: "Undo",
       source: "Source",
+      mostBy: (age) => `most children by ${age}`,
       after: (area) => `Kept in ${area}, with today’s date.`,
     },
     doToday: { below: "The full activity is below ↓", minutes: (n) => `${n} min`, empty: "Nothing to do here for this age yet." },
@@ -130,8 +132,10 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       title: "2 · Do today, in full",
       steps: "Steps",
       say: "Say",
-      why: "Why",
-      need: "You need",
+      why: "Purpose",
+      ageLine: "Age",
+      ageFrom: (n) => `From ${n} months`,
+      need: "Time and things",
       change: "Change it",
       notice: "Notice",
       source: "Source",
@@ -164,6 +168,8 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     door: "Six ways to help",
     phone: {
       helpIn: (area) => `Help in ${area}`,
+      heard: "Arbor heard",
+      noticeAt: (age) => `Notice at ${age}`,
       noticeHint: "tap for Seen it, Not yet, Not sure",
       kept: (subs) => (subs ? `kept · ${subs}` : "kept"),
       nothingYet: "nothing yet",
@@ -174,13 +180,13 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
   },
   he: {
     back: (name) => `הדיוקן של ${name}`,
-    kicker: "הילד שלי › תחום · שש דרכים לעזור",
     areasNav: "תחומים",
     kept: (n) => `${n} נשמרו`,
     nothingYet: "עוד אין",
     keptHere: (n) => `${n} נשמרו כאן`,
     nothingHere: "עוד לא נשמר כאן דבר",
     keptWord: "נשמרו כאן",
+    keptIn: (area) => `נשמרו ב${area}`,
     today: "היום",
     keptBetween: (area, n, from) => `${area}: ${n} נשמרו בין ${from} להיום`,
     subAreas: "מה התחום הזה כולל",
@@ -201,6 +207,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     },
     notice: {
       head: "שלושה דברים לשים לב אליהם עכשיו",
+      headAt: (age) => `שלושה דברים לשים לב אליהם בגיל ${age}`,
       headNothing: "עוד אין. שלושה להתחלה",
       headListen: (age) => `דברים להקשיב להם בגיל ${age}`,
       listenNote: "מגיל שש ארבור מקשיבה לסיפורים במילים שלכם במקום לאבני דרך, ולכן אין כאן קו גיל.",
@@ -213,6 +220,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       keptToday: "נשמר היום",
       undo: "ביטול",
       source: "מקור",
+      mostBy: (age) => `רוב הילדים עד גיל ${age}`,
       after: (area) => `נשמר ב${area}, עם התאריך של היום.`,
     },
     doToday: { below: "הפעילות המלאה למטה ↓", minutes: (n) => `${n} דק׳`, empty: "עוד אין כאן מה לעשות לגיל הזה." },
@@ -249,8 +257,10 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       title: "2 · לעשות היום, במלואו",
       steps: "שלבים",
       say: "לומר",
-      why: "למה",
-      need: "מה צריך",
+      why: "מטרה",
+      ageLine: "גיל",
+      ageFrom: (n) => `מגיל ${n} חודשים`,
+      need: "זמן ודברים",
       change: "לשנות",
       notice: "לשים לב",
       source: "מקור",
@@ -283,6 +293,8 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     door: "שש דרכים לעזור",
     phone: {
       helpIn: (area) => `עזרה ב${area}`,
+      heard: "ארבור שמעה",
+      noticeAt: (age) => `לשים לב בגיל ${age}`,
       noticeHint: "הקישו: ראיתי, עוד לא, לא בטוחים",
       kept: (subs) => (subs ? `נשמרו · ${subs}` : "נשמרו"),
       nothingYet: "עוד אין",
@@ -292,5 +304,12 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     },
   },
 };
+
+/** CAP-Areas "Three to notice at three": the child's age in whole years, as a word (1–5); null = say "now". */
+const AGE_WORD = { en: ["", "one", "two", "three", "four", "five"], he: ["", "שנה", "שנתיים", "שלוש", "ארבע", "חמש"] } as const;
+export function ageInWords(lang: "en" | "he", months: number | null): string | null {
+  if (months === null || !Number.isFinite(months) || months < 12) return null;
+  return AGE_WORD[lang][Math.floor(months / 12)] || null;
+}
 
 export const areaCopy = (lang: string): AreaCopy => (lang === "he" ? AREA_COPY.he : AREA_COPY.en);

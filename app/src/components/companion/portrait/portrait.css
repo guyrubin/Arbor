@@ -66,7 +66,7 @@ html[lang="he"] .pr-learn-k, html[lang="he"] .pr-learn-head .pr-sub { letter-spa
 .pr-sub { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--arbor-ink); }
 .pr-items { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pr-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: var(--r, 14px); background: var(--arbor-paper-deep); color: var(--arbor-ink); text-align: start; cursor: pointer; font: inherit; }
-.pr-item.hard { background: var(--arbor-pink-soft); }
+.pr-item.hard { background: var(--arbor-k-hard-w); } /* polish 2 Dec: the hard-moment kind wash, not an area colour */
 .pr-item:focus-visible, .pr-act:focus-visible, .pr-link:focus-visible, .pr-pill:focus-visible, .pr-back:focus-visible, .pr-move-area:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
 .pr-item-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .pr-item-t { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
