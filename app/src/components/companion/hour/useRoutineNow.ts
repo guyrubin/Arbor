@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useArbor } from "../../../context/ArborContext";
 import { ageMonthsFromProfile } from "../../../lib/childAge";
-import { routineDayKey, routineIdOfPlan, routineTemplatesForAge } from "../../../lib/routineTemplates";
+import { isRoutineRunComplete, routineDayKey, routineIdOfPlan, routineTemplatesForAge } from "../../../lib/routineTemplates";
 import type { ActionPlan } from "../../../types";
 import { dayPart, routineForPart } from "../rightNowModel";
 import { todaysRhythm, type RhythmCard } from "../togetherRhythm";
@@ -41,4 +41,35 @@ export function useMorningRoutine(now: Date, lang: "en" | "he"): RhythmCard | nu
     const planFor = (routineId: string): ActionPlan | null => actionPlans.find((plan) => routineIdOfPlan(plan) === routineId) ?? null;
     return todaysRhythm(templates, planFor, day, lang).find((card) => card.slot === "morning") ?? null;
   }, [templates, actionPlans, day, lang]);
+}
+
+/** How long a routine finished from Now keeps the Focus (its last write, receipt and celebration land first). */
+export const ROUTINE_LEASE_MS = 90_000;
+
+/**
+ * H04: the routine the Focus card holds. While a step is open it is useRoutineNow's card;
+ * once the run finishes (its last tick written from the board in the Focus), the same
+ * routine keeps the Focus for ROUTINE_LEASE_MS, so the write in flight is never unmounted
+ * mid-save and its "done for today" receipt is read. Then it leaves the list.
+ */
+export function useRoutineFocus(now: Date, lang: "en" | "he"): RhythmCard | null {
+  const open = useRoutineNow(now, lang);
+  const { childProfile, actionPlans = [] } = useArbor();
+  const lease = useRef<{ childId: string; planId: string; doneAt: number | null } | null>(null);
+  if (open) {
+    lease.current = { childId: childProfile.id, planId: open.plan.id, doneAt: null };
+    return open;
+  }
+  const held = lease.current;
+  if (!held || held.childId !== childProfile.id) return null;
+  const plan = actionPlans.find((p) => p.id === held.planId);
+  const day = routineDayKey(now);
+  if (!plan || !isRoutineRunComplete(plan, day)) { lease.current = null; return null; }
+  const at = now.getTime();
+  if (held.doneAt === null) held.doneAt = at;
+  if (at - held.doneAt > ROUTINE_LEASE_MS) { lease.current = null; return null; }
+  const months = ageMonthsFromProfile(childProfile, now);
+  const routine = routineTemplatesForAge(months).find((r) => r.id === routineIdOfPlan(plan));
+  if (!routine) return null;
+  return todaysRhythm([routine], () => plan, day, lang)[0] ?? null;
 }

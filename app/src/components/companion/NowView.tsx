@@ -83,7 +83,7 @@ import { nowByHourOn } from "./hour/flag";
 import { hourItems, nowHour, type HourAvailable, type HourFocus, type HourItem } from "./hour/nowHour";
 import { NOW_HOUR_COPY } from "./hour/nowHourCopy";
 import NowByHour, { type HourItemSpec } from "./hour/NowByHour";
-import { routineStartedAt, useMorningRoutine, useRoutineNow } from "./hour/useRoutineNow";
+import { routineStartedAt, useMorningRoutine, useRoutineFocus } from "./hour/useRoutineNow";
 import { TonightAskItem, tonightLeft } from "./NowRightNow";
 import RoutineRunBoard from "../plans/RoutineRunBoard";
 import { localized } from "../../lib/routines";
@@ -321,7 +321,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const byHour = useMemo(() => nowByHourOn(), []);
   const hour = byHour ? nowHour(now) : null;
   const hc = NOW_HOUR_COPY[lang];
-  const routineNow = useRoutineNow(now, lang);
+  // The routine of this part of the day; once finished from the Focus it holds briefly (the write lands first).
+  const routineNow = useRoutineFocus(now, lang);
   const planNightOpen = !!plan && !plan.review && !nightRecorded(plan.doc, now);
   const lead = selectNowLead({
     hour: hour ?? undefined,
@@ -378,7 +379,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // H04: the routine's face names it and where the family is in it ("Out the door · step 2 of 4"), a position, never a verdict.
   const routineTitle = routineNow ? localized(routineNow.routine.title, lang) : "";
   const planTag = pausedLead ? t("companion.pause.on") : shownLead === "urgent" ? t("elev.safety.header.title")
-    : shownLead === "routine" && routineNow ? hc.routineEyebrow(routineTitle, hc.stepOf(routineNow.nextIndex + 1, routineNow.total))
+    : shownLead === "routine" && routineNow ? (routineNow.complete ? routineTitle : hc.routineEyebrow(routineTitle, hc.stepOf(routineNow.nextIndex + 1, routineNow.total)))
       : shownLead === "plan" && lead === "planNight" ? hc.planEyebrow : copy.planTag[shownLead];
   // v10.1 (N-Now): the record question rides the arc as the stage's title, the parent's words quoted under it.
   const recordFace = shownLead === "record" && !pausedLead && record.opener && !record.receipt ? record.opener : null;
@@ -395,7 +396,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     : shownLead === "step" && chosen ? <h2 ref={stepTitle} id={`${id}-step`} className="now-plan-title" dir="auto" style={observation ? { whiteSpace: "pre-wrap", scrollMarginBlockStart: "calc(var(--sticky-offset) + 12px)" } : undefined}>{receipt && !observation ? copy.finishedTitle : chosen.recommendation}</h2>
     : shownLead === "visit" && visit ? <h2 id={`${id}-visit`} className="now-plan-title" dir="auto">{copy.visitTitle(appointmentRoleLabel(visit, t), new Date(visit.whenIso!).toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "short" }))}</h2>
       : shownLead === "program" && program ? <h2 id={`${id}-program`} className="now-plan-title" dir="auto">{programSkill}</h2>
-      : shownLead === "routine" && routineNow ? <h2 id={`${id}-routine`} className="now-plan-title" dir="auto">{routineNow.nextStep}</h2>
+      : shownLead === "routine" && routineNow ? <h2 id={`${id}-routine`} className="now-plan-title" dir="auto">{routineNow.nextStep ?? t("elev.plans.routineRun.doneToday", { routine: routineTitle })}</h2>
       : shownLead === "plan" && plan ? <h2 id={`${id}-plan`} className="now-plan-title" dir="auto">{plan.def.title[lang]}</h2> : undefined;
   // The one plan body under every lead: why it was picked, always visible. The
   // practice says its own reason (the AI's sentence beside its own pick); the
