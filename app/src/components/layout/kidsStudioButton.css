@@ -1,0 +1,15 @@
+/* Polish 2 Dec (A-System §2, AB-Now-D, AB-Phone) — the Kids Studio button's own tokens, scoped
+   to the button: the night-violet fill, the peach words, the cream disc and the buddy's inks.
+   It is the door to the child's world, drawn in that world's colours; nothing here is about a
+   child. Every rule that uses them lives in shellChrome.css. Contrast: the peach words on the
+   night fill read at 9.8:1 or more. */
+.kids-studio-button {
+  --ks-night-a: #2b1f5c;
+  --ks-night-b: #1d2b6b;
+  --ks-words: #ffd9a8;
+  --ks-disc: #fff6df;
+  --ks-buddy: #7fd1a8;
+  --ks-leaf-a: #3aa877;
+  --ks-leaf-b: #5cc28e;
+  --ks-face: #14225a;
+}

@@ -4,6 +4,8 @@ import { translate } from "../../lib/i18n";
 import { track } from "../../lib/analytics";
 import { getAiLanguage } from "../../lib/api";
 import { knowsScope, lineScopeFor } from "../../lib/lineScope";
+import { placeForTab } from "../../lib/companionPlaces";
+const placeForTabId = (tab: Parameters<typeof placeForTab>[0]) => placeForTab(tab).id;
 import { clearLineCrisis, useLineCrisis } from "../../lib/lineCrisis";
 import { useSearchResults, type SearchRow } from "../search/useSearchResults";
 import { CRUMB_SPOKEN_SEPARATOR, glyphMirror, searchSections } from "../search/searchSections";
@@ -11,6 +13,8 @@ import { UrgentSupport } from "../safety/UrgentSupport";
 import { NOW_COPY } from "../companion/nowViewCopy";
 import Icon from "../ui/Icon";
 import { useOnline } from "../../hooks/useSyncStatus";
+import { useComposition } from "../../design/useComposition";
+import { nowHour } from "../companion/hour/nowHour";
 import "./arborLine.css";
 
 /** H03 — focus the Line and open its results (Ctrl/Cmd-K and every old search door). */
@@ -28,7 +32,8 @@ type QuickRow = { id: "write" | "voice" | "photo"; icon: string; label: string; 
  *
  * Anatomy, inline start to end: the sapphire spark · the field (the prompt in the place's
  * words) · the Knows chip (what the request actually carries: the child) · the hard-moment
- * door while its pilot gate shows it (B-ASKJB-39) · the round microphone, its ONE filled button.
+ * door while its pilot gate shows it (B-ASKJB-39) · the photo door (secondary, ringed; polish
+ * 2 Dec) · the round microphone, its ONE filled button.
  *
  * - The field IS the conversation's draft (ArborContext chatInput): never a second draft. It is
  *   mounted only while the conversation panel is hidden, so it and the composer never coexist.
@@ -167,7 +172,11 @@ export default function ArborLine({
   const optionId = (i: number) => `${listId}-${i}`;
   // H31 (CAP-Device): with no signal the Line says so in one line; keeping still works.
   const online = useOnline();
-  const placeholder = online ? t(scope.placeholderKey, scope.vars) : t("elev.sync.answersOffline");
+  // Polish 2 Dec (AB-Now-D): Now's desktop Line speaks to the hour; the phone keeps the short prompt.
+  const desk = useComposition() === "desk";
+  const key = desk && scope.placeholderKey === "companion.line.placeholder.now" && placeForTabId(activeTab) === "now"
+    ? `companion.line.placeholder.now.${nowHour(new Date())}` : scope.placeholderKey;
+  const placeholder = online ? t(key, scope.vars) : t("elev.sync.answersOffline");
   return (
     <div ref={setWrap} className="arbor-line-wrap" data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
       {crisis && (
@@ -256,12 +265,15 @@ export default function ArborLine({
         )}
         {hardMomentDoor && (
           <button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment" onClick={onHardMoment} aria-label={translate(uiLang, "companion.input.hard-moment-aria")} title={translate(uiLang, "companion.input.hard-moment")}>
+            {/* Polish 2 Dec (A-System §5, AB-Now-D): the boards draw the Line as spark · words ·
+                Knows · photo · microphone. The pilot's hard-moment door stays while its gate shows
+                it, as the heart alone at every width; its name is its label and its tooltip. */}
             <Icon name="favorite" size={20} />
-            {/* B-ASKJB-39 kept "as is" at desktop width: the words beside the heart. Below 1024 px
-                the door is the icon alone (the 390 px row has no room; G-HE / design to confirm). */}
-            <span className="arbor-line-hard-label" aria-hidden="true">{translate(uiLang, "companion.input.hard-moment")}</span>
           </button>
         )}
+        <button type="button" className="arbor-line-photo" data-testid="line-photo" onClick={() => { setOpen(false); openCaptureSheet({ mode: "photo" }); }} aria-label={t("companion.line.photo-aria")} title={t("companion.line.photo-aria")}>
+          <Icon name="photo_camera" size={21} />
+        </button>
         <button type="button" className="arbor-line-voice" data-testid="line-voice" onClick={onVoice} aria-label={t("companion.line.talk-aria")} title={t("companion.line.talk-aria")}>
           <Icon name="mic" size={22} fill={1} />
         </button>

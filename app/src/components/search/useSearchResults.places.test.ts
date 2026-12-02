@@ -88,19 +88,19 @@ describe("v3 IA-05 · a route row names its home and reads as a crumb", () => {
     expect(translate(lang, "companion.place.child")).toBe(home);
     expect(translate(lang, "nav.tab.milestones")).toBe(page);
     const milestones = row(render("milestones").catalog, "route:milestones");
-    expect(milestones.group).toEqual({ id: "child", label: home, icon: "eco" });
-    expect(milestones.icon).toBe("eco");
+    expect(milestones.group).toEqual({ id: "child", label: home, icon: "nest_eco_leaf" }); // polish 2 Dec glyphs
+    expect(milestones.icon).toBe("nest_eco_leaf");
     expect(milestones.label).toBe(page);
     expect(milestones.crumb).toEqual([home, page]);
   });
 
   it.each(["en", "he"] as const)("consult (%s) sits under Care, together and does not say the door again", (lang) => {
     h.lang = lang;
-    const care = { id: "care", label: translate(lang, "companion.door.care"), icon: "diversity_1" };
+    const care = { id: "care", label: translate(lang, "companion.door.care"), icon: "spa" }; // polish 2 Dec glyph
     expect(translate("en", "companion.door.care")).toBe("Care, together");
     const consult = row(render("consult").catalog, "route:consult");
     expect(consult.group).toEqual(care);
-    expect(consult.icon).toBe("diversity_1");
+    expect(consult.icon).toBe("spa");
     // IA-05r re-pin: the door's own route sits under the door's header, so it
     // has no crumb and no second line (it used to read [care.label] again).
     expect(consult.crumb).toBeUndefined();
@@ -180,8 +180,8 @@ describe("v3 IA-05 · a route row names its home and reads as a crumb", () => {
     expect(first.label).toBe(routines);
     // Together's own route sits under Together's header: no crumb repeats it.
     expect(first.crumb).toBeUndefined();
-    expect(first.group).toEqual({ id: "together", label: together, icon: "interests" });
-    expect(first.icon).toBe("interests");
+    expect(first.group).toEqual({ id: "together", label: together, icon: "psychiatry" });
+    expect(first.icon).toBe("psychiatry");
     // A plan record with no words of its own reads where plans live now.
     h.records = { ...empty(), actionPlans: [{ id: "p", title: "Invented kite routine", issue: "", phases: [], scripts: [], successIndicators: [] }] };
     expect(row(render("kite").record, "plan-p").crumb).toEqual(plansCrumb);
@@ -272,7 +272,7 @@ describe("v3 IA-05 · records name where they open", () => {
 });
 
 describe("v3 IA-05 · saved questions, this child's only", () => {
-  const now = (lang: "en" | "he") => ({ id: "now", label: translate(lang, "companion.place.now"), icon: "home" });
+  const now = (lang: "en" | "he") => ({ id: "now", label: translate(lang, "companion.place.now"), icon: "wb_twilight" });
 
   it.each(["en", "he"] as const)("a saved question matches on-device, leads the records and opens its sheet (%s)", async (lang) => {
     h.lang = lang;

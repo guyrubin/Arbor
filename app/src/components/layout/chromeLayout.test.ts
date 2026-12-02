@@ -50,9 +50,12 @@ describe("B-SHELL-02 — no bell, no notification centre", () => {
   });
   // H07 / H13 / H03 re-pin: the band is the scope chip · offline · Kids Studio. Safety moved to
   // the rail's foot, search into the Arbor Line.
-  it("the topbar band mounts the scope chip and Kids Studio and no Notifications control", () => {
+  // polish 2 Dec (AB-Now-D): the band holds the home's pills and Kids Studio; the scope chip opens
+  // the page, above its title (Shell's scope line).
+  it("the topbar band mounts the pills and Kids Studio and no Notifications control", () => {
     const band = stripComments(topbar);
-    for (const c of ["<AccountMenu", "<KidsStudioButton"]) expect(band).toContain(c);
+    for (const c of ["{pills}", "<KidsStudioButton"]) expect(band).toContain(c);
+    expect(stripComments(shell)).toMatch(/shell-scope-line[\s\S]{0,120}<AccountMenu placement="topbar" \/>/);
     expect(band).not.toContain("<TopbarSearch");
     expect(band).not.toContain("<SafetyRing");
     expect(band).not.toContain("KidModeButton");
@@ -91,7 +94,8 @@ describe("IA-01 / H07 — Safety is one tap from every screen, at both widths", 
     // Safety's own route, the last button of the rail, inside the mt-auto foot row.
     return button.includes('go("safety")')
       && rail.indexOf("<button", close) < 0
-      && rail.slice(0, open).lastIndexOf('className="mt-auto') > rail.slice(0, open).lastIndexOf("</div>");
+      // polish 2 Dec: the foot is the Safety tile's own margin-block-start: auto (.rail-safety).
+      && rail.slice(open, close).includes("rail-safety");
   };
 
   it("the rail's foot holds Safety; the phone strip mounts <SafetyRing; the band and the tabs do not repeat it", () => {
@@ -112,7 +116,8 @@ describe("IA-01 / H07 — Safety is one tap from every screen, at both widths", 
     expect(safetyAtRailFoot(sidebar.replace('onClick={() => go("safety")}', 'onClick={() => go("overview")}'))).toBe(false);
     const tail = sidebar.lastIndexOf("</button>") + "</button>".length;
     expect(safetyAtRailFoot(sidebar.slice(0, tail) + '\n<button type="button">After</button>' + sidebar.slice(tail))).toBe(false);
-    expect(safetyAtRailFoot(sidebar.replace('<div className="mt-auto pt-2">', '<div className="pt-2">'))).toBe(false);
+    // polish 2 Dec: the foot is the rail-safety tile's own margin; without the class it is not at the foot.
+    expect(safetyAtRailFoot(sidebar.replace("rail-place rail-safety", "rail-place"))).toBe(false);
   });
 
   it("the phone strip that holds the ring is outside <main>, so it never scrolls away", () => {
@@ -170,10 +175,10 @@ describe("UC-8a → H07 — the topbar band: no title to starve; the scope chip 
     expect(bandMatch, "topbar control band not found — update this guard").toBeTruthy();
   });
 
-  it("the control band can shrink, and sits at the inline end (the scope chip holds the start)", () => {
+  it("the control band can shrink, and sits at the inline end (the pills hold the start)", () => {
     expect(bandMatch![1]).toBe("shrink");
-    expect(topbar).toMatch(/className="arbor-chrome-glass [^"]*justify-between/);
-    expect(stripComments(topbar).indexOf("<AccountMenu")).toBeLessThan(stripComments(topbar).indexOf("<OfflineChip"));
+    expect(topbar).toMatch(/className="shell-band [^"]*justify-between/);
+    expect(stripComments(topbar).indexOf("{pills}")).toBeLessThan(stripComments(topbar).indexOf("<OfflineChip"));
   });
 
   it("B-SHELL-35: the title zone is gone (the page's H1 says where you are)", () => {
@@ -305,8 +310,11 @@ describe("IA-04 / IA-17 → H07 — exactly one identity chip (the scope chip) a
     const header = src.slice(src.indexOf("<ChildContextHeader"), src.indexOf("}/>"));
     expect(header).toContain('className="lg:hidden"');
     const band = stripComments(topbar);
-    expect(band).toMatch(/className="arbor-chrome-glass [^"]*hidden lg:flex/);
-    expect(band.match(/<AccountMenu\b/g)).toHaveLength(1);
+    expect(band).toMatch(/className="shell-band [^"]*hidden lg:flex/);
+    // polish 2 Dec: the desktop chip is the scope line's, mounted only for the desk composition.
+    expect(band).not.toContain("<AccountMenu");
+    expect(src.match(/<AccountMenu placement="topbar" \/>/g)).toHaveLength(1);
+    expect(src).toMatch(/composition === "desk" && \(\s*<div className="shell-scope-line"/);
     const sidebar = stripComments(readFileSync(path.join(here, "Sidebar.tsx"), "utf8"));
     expect(sidebar).not.toContain("<AccountMenu");
     expect(existsSync(path.join(here, "..", "profile", "ProfileSwitcher.tsx"))).toBe(false);
@@ -371,7 +379,7 @@ describe("OBJ-SHELL-01 — the focus label is a key, not an English literal", ()
   it("v3 F-SHELL-3: the phone header sits above the workspace, outside <main>, so it never scrolls away", () => {
     const src = stripComments(shell);
     const header = src.indexOf("<ChildContextHeader");
-    expect(header).toBeGreaterThan(src.indexOf("<Topbar />"));
+    expect(header).toBeGreaterThan(src.indexOf("<Topbar "));
     expect(header).toBeLessThan(src.indexOf("<CompanionWorkspace"));
     expect(header).toBeLessThan(src.indexOf('<main id="main"'));
     expect(src.match(/<ChildContextHeader/g) ?? []).toHaveLength(1);
@@ -404,7 +412,8 @@ describe("OBJ-SHELL-01 — the focus label is a key, not an English literal", ()
  */
 describe("IA-07 — the hub pill row tells you it scrolls, and lands on a pill", () => {
   const bare = stripComments(shell);
-  const row = bare.slice(bare.indexOf('role="tablist"') - 200, bare.indexOf("</div>", bare.indexOf('role="tablist"')));
+  // polish 2 Dec: the desktop band carries its own copy of the pills (deskPills); the phone row is the last tablist.
+  const row = bare.slice(bare.lastIndexOf('role="tablist"') - 200, bare.indexOf("</div>", bare.lastIndexOf('role="tablist"')));
 
   it("both edges fade, symmetrically (so RTL reads the same)", () => {
     expect(bare).toContain("const PILL_EDGE_FADE =");

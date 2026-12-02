@@ -120,6 +120,7 @@ extension
 eyebrow
 face
 fact_check
+family_home
 favorite
 feed
 feedback
@@ -206,6 +207,7 @@ moving
 museum
 music_note
 nearby
+nest_eco_leaf
 neurology
 nightlight
 no_photography
@@ -355,6 +357,7 @@ water
 waves
 waving_hand
 wb_sunny
+wb_twilight
 wc
 web
 weekend

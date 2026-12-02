@@ -92,7 +92,8 @@ describe("(a) lucide-react lives only in Kid Mode", () => {
 // ── (b) one glyph per place ─────────────────────────────────────────────────
 
 // H07 re-pin: five places (Family `groups`, For you `school` join).
-const PLACE_GLYPHS = { now: "home", family: "groups", child: "eco", together: "interests", learn: "school" } as const;
+// polish 2 Dec (A-System §1): the board's line glyphs, in the one icon family.
+const PLACE_GLYPHS = { now: "wb_twilight", family: "family_home", child: "nest_eco_leaf", together: "psychiatry", learn: "eco" } as const;
 const PLACE_TABS = COMPANION_PLACES.map((p) => p.tab as string);
 
 /** The `name` of every <Icon> in `src` between `start` and the first `end`
@@ -126,7 +127,7 @@ describe("(b) the five places take their glyphs from companionPlaces.ts", () => 
   // H07: the phone bar draws COMPANION_PLACES directly (the five tabs).
   const DOCK_BLOCK = ["COMPANION_PLACES.map(", "})}"] as const;
 
-  it("companionPlaces.ts: Now home · Family groups · My child eco · Together interests · For you school", () => {
+  it("companionPlaces.ts: Now wb_twilight · Family family_home · My child nest_eco_leaf · Together psychiatry · For you eco", () => {
     expect(Object.fromEntries(COMPANION_PLACES.map((p) => [p.id, p.icon]))).toEqual(PLACE_GLYPHS);
   });
 
@@ -158,7 +159,7 @@ describe("(b) the five places take their glyphs from companionPlaces.ts", () => 
     expect(nonPlaceGlyphs(literal, ...SIDEBAR_BLOCK)).toEqual(['"person"']);
     expect(nonPlaceGlyphs("{COMPANION_PLACES.map(() => { return null; })}", ...DOCK_BLOCK)).toEqual(["<no <Icon> in the place block>"]);
     expect(hardcodedPlaceGlyphs(`const links = [{ tab: "development", icon: "person" }];`)).toEqual(["development → person"]);
-    expect(hardcodedPlaceGlyphs(`<Icon name="interests" size={21} />`)).toEqual(['"interests"']);
+    expect(hardcodedPlaceGlyphs(`<Icon name="psychiatry" size={21} />`)).toEqual(['"psychiatry"']);
   });
 });
 

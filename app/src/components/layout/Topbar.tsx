@@ -1,6 +1,5 @@
 import React from "react";
 import OfflineChip from "../ui/OfflineChip"; // W0.6: renders only while offline
-import AccountMenu from "./AccountMenu"; // H07: the scope chip, above every title
 import KidsStudioButton from "./KidsStudioButton"; // H13: Kids Studio, top right of every adult screen
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -21,7 +20,7 @@ import { useLanguage } from "../../context/LanguageContext";
  * home's title stays the page's own H1; the language switch lives in Settings.
  * All tokens are sourced from index.css; no raw hex.
  */
-export default function Topbar() {
+export default function Topbar({ pills = null }: { pills?: React.ReactNode }) {
   const { t } = useLanguage();
   return (
     <header
@@ -31,17 +30,18 @@ export default function Topbar() {
       /* The glass establishes a stacking context. Lift that context above the
          later scrolling main, so the scope menu remains visible and
          clickable; keep it below modal sheets (50) and the skip link (80). */
-      className="arbor-chrome-glass relative z-30 hidden lg:flex items-center justify-between gap-4 px-5 xl:px-7 flex-none min-w-0"
+      className="shell-band relative z-30 hidden lg:flex items-center justify-between gap-4 flex-none min-w-0"
       style={{
-        // v3 F-SHELL-2: the 64 px band (index.css --shell-topbar-h mirrors it).
+        // v3 F-SHELL-2: the 64 px band (index.css --shell-topbar-h mirrors it); polish 2 Dec:
+        // no hairline and no glass, the band sits on the room as AB-Now-D draws it.
         height: "64px",
-        borderBottom: "1px solid var(--arbor-rule)",
       }}
       aria-label={t("aria.applicationTopbar")}
     >
-      {/* H07: the scope chip at the inline start — never the control that gives up width first. */}
+      {/* Polish 2 Dec (AB-Now-D): the home's pills at the inline start (the white pill group);
+          the scope chip moved under the band, above the page's title (Shell). */}
       <div className="flex min-w-0 items-center" style={{ flex: "0 1 auto" }}>
-        <AccountMenu placement="topbar" />
+        {pills}
       </div>
       {/* The control band: offline → Kids Studio, at the inline end. */}
       <div className="flex min-w-0 shrink items-center gap-2.5">

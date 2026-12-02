@@ -1,11 +1,11 @@
 import React, { useSyncExternalStore } from "react";
-import { Icon } from "../ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
 import { selectionHaptic } from "../../lib/native";
 import { isKidModeActive, subscribeKidMode } from "../../lib/kidModeGate";
 import { requestKidsStudio, type KidsStudioSource } from "../../lib/kidsStudioBus";
 import { trackKidsStudioOpen } from "../../lib/kpiEvents";
 import "./shellChrome.css";
+import "./kidsStudioButton.css";
 
 /**
  * H13 (Arbor 2.0; reverses B-SHELL-35) — the Kids Studio button, top right of every
@@ -39,8 +39,22 @@ export default function KidsStudioButton({ variant, source }: { variant: "round"
       title={variant === "round" ? label : undefined}
       className={`kids-studio-button min-h-11 min-w-11 ${variant === "round" ? "is-round" : "is-label"}`}
     >
-      <span className="kids-studio-sprout" aria-hidden="true"><Icon name="psychiatry" size={variant === "round" ? 20 : 18} fill={1} /></span>
+      <span className="kids-studio-sprout" aria-hidden="true"><KidsStudioBuddy size={variant === "round" ? 22 : 24} /></span>
       {variant === "label" && <span className="kids-studio-label">{label}</span>}
     </button>
   );
+}
+
+/** Polish 2 Dec (A-System §2, AB-Now-D): the Studio's buddy, the sprout-headed face the boards
+ *  draw on the button — an illustration of the child's world, not an interface glyph. Its
+ *  inks are the button's own scoped tokens (shellChrome.css .kids-studio-button). */
+export function KidsStudioBuddy({ size }: { size: number }) {
+  return <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false" className="kids-studio-buddy">
+    <ellipse cx="60" cy="74" rx="34" ry="30" fill="var(--ks-buddy, currentColor)" />
+    <path d="M60 46c-4-16 6-28 22-30-2 16-10 26-22 30z" fill="var(--ks-leaf-a, currentColor)" />
+    <path d="M58 46c-2-12-12-20-26-20 2 12 12 20 26 20z" fill="var(--ks-leaf-b, currentColor)" />
+    <circle cx="48" cy="72" r="6" fill="var(--ks-face, currentColor)" />
+    <circle cx="72" cy="72" r="6" fill="var(--ks-face, currentColor)" />
+    <path d="M50 86c6 6 14 6 20 0" stroke="var(--ks-face, currentColor)" strokeWidth="5" fill="none" strokeLinecap="round" />
+  </svg>;
 }

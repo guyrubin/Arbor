@@ -7,7 +7,7 @@ describe("desktop search stays above scrolling content", () => {
     const search = readFileSync(new URL("../search/TopbarSearch.tsx", import.meta.url), "utf8");
     const header = topbar.slice(topbar.indexOf("<header"), topbar.indexOf("aria-label="));
     const classes = header.match(/className="([^"]+)"/)?.[1].split(/\s+/) ?? [];
-    expect(classes).toEqual(expect.arrayContaining(["arbor-chrome-glass", "relative", "z-30"]));
+    expect(classes).toEqual(expect.arrayContaining(["shell-band", "relative", "z-30"]) /* polish 2 Dec: the band left the glass */);
     expect(classes).not.toContain("overflow-hidden");
     expect(classes).not.toContain("overflow-clip");
     expect(search).toContain('id="topbar-search-results"');

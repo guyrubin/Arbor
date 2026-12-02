@@ -106,7 +106,8 @@ describe("B-SHELL-35 · at 1280 the child's name appears exactly once in the chr
       it(`${lang} · ${label}`, () => {
         state.lang = lang;
         state.active = active;
-        const chrome = text(renderToStaticMarkup(React.createElement(React.Fragment, null, React.createElement(Sidebar), React.createElement(Topbar))));
+        // polish 2 Dec: the desktop chip is the scope line's (Shell), under the band.
+        const chrome = text(renderToStaticMarkup(React.createElement(React.Fragment, null, React.createElement(Sidebar), React.createElement(Topbar), React.createElement(AccountMenu, { placement: "topbar" }))));
         expect(chrome.split(active.name).length - 1).toBe(1);
         const other = active === LENI ? DYLAN : LENI;
         expect(chrome).not.toContain(other.name); // the family list is inside the closed menu
@@ -130,10 +131,10 @@ describe("B-SHELL-38 · one identity per screen (source pins)", () => {
     expect(strip).not.toMatch(/ageLabel\(|formatChildAge\(/);
   });
 
-  it("desktop (H07): the band mounts the one chip at its inline start; the rail mounts none; no glance card", () => {
-    expect(topbar.match(/<AccountMenu\b/g)).toHaveLength(1);
-    expect(topbar).toContain('<AccountMenu placement="topbar" />');
-    expect(topbar.indexOf("<AccountMenu")).toBeLessThan(topbar.indexOf("<OfflineChip"));
+  it("desktop (H07, polish 2 Dec): the scope line mounts the one chip above the title; the band and the rail mount none; no glance card", () => {
+    expect(topbar).not.toContain("<AccountMenu");
+    expect(shell.match(/<AccountMenu placement="topbar" \/>/g)).toHaveLength(1);
+    expect(shell.indexOf('className="shell-scope-line"')).toBeLessThan(shell.indexOf('<AccountMenu placement="topbar" />'));
     expect(sidebarCard).not.toContain("<AccountMenu");
     expect(sidebarCard).not.toContain("<FamilyGlanceCard");
     expect(sidebarCard).not.toContain("elev.growthTruth.agechip.switcher");

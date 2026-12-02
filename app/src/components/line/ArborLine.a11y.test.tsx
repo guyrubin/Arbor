@@ -41,9 +41,12 @@ describe("H03 · the Line's anatomy", () => {
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     expect(html.indexOf("arbor-line-spark")).toBeLessThan(html.indexOf("line-input"));
     expect(html.indexOf("line-input")).toBeLessThan(html.indexOf("line-knows"));
-    expect(html.indexOf("line-knows")).toBeLessThan(html.indexOf("line-voice"));
+    // polish 2 Dec (AB-Now-D): spark · words · Knows · photo · microphone.
+    expect(html.indexOf("line-knows")).toBeLessThan(html.indexOf("line-photo"));
+    expect(html.indexOf("line-photo")).toBeLessThan(html.indexOf("line-voice"));
+    expect(html).toContain(`aria-label="${translate(lang, "companion.line.photo-aria")}"`);
     // no count, no verdict in the chip
-    expect(html.slice(html.indexOf("line-knows"), html.indexOf("line-voice"))).not.toMatch(/\d/);
+    expect(html.slice(html.indexOf("line-knows"), html.indexOf("line-photo"))).not.toMatch(/\d/);
   });
 
   it.each(["en", "he"] as const)("WCAG 2.5.3 label in name (%s): the Knows chip's and the hard-moment door's names start with their visible words", (lang) => {
@@ -55,9 +58,11 @@ describe("H03 · the Line's anatomy", () => {
     expect("What Arbor knows here: Dylan. Open what Arbor uses".startsWith(translate("en", "companion.line.knows", { scope: "Dylan" }))).toBe(false);
     const hardName = translate(lang, "companion.input.hard-moment-aria");
     expect(hardName.startsWith(translate(lang, "companion.input.hard-moment"))).toBe(true);
+    // polish 2 Dec (A-System §5): the door is the heart alone at every width; its name is its label
+    // and its tooltip (no visible words, so 2.5.3 has nothing to contradict).
     const html = render(lang, true);
-    expect(html).toContain(`<span class="arbor-line-hard-label" aria-hidden="true">${translate(lang, "companion.input.hard-moment")}</span>`);
-    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.arbor-line-hard \{[^}]*\}\s*\.arbor-line-hard-label \{ display: inline;/);
+    expect(html).not.toContain("arbor-line-hard-label");
+    expect(html).toContain(`title="${translate(lang, "companion.input.hard-moment")}"`);
   });
 
   it("one filled button (the microphone); the hard-moment door only while its gate shows it, quiet", () => {
@@ -69,14 +74,14 @@ describe("H03 · the Line's anatomy", () => {
     expect(css).toMatch(/\.arbor-line-hard \{[^}]*background: transparent/);
   });
 
-  it("every control is a 44 px target; the bar is 54 px on a phone and 64 px on desktop", () => {
-    for (const cls of ["arbor-line-knows", "arbor-line-hard", "arbor-line-voice", "arbor-line-crisis-close"]) {
+  it("every control is a 44 px target; the bar is 54 px on a phone and 62 px on desktop (polish 2 Dec)", () => {
+    for (const cls of ["arbor-line-knows", "arbor-line-hard", "arbor-line-photo", "arbor-line-voice", "arbor-line-crisis-close"]) {
       const rule = new RegExp(`\\.${cls} \\{[^}]*(min-)?(inline-size|block-size): 44px`);
       expect(css, cls).toMatch(rule);
     }
     expect(css).toMatch(/\.arbor-line-input \{[^}]*min-block-size: 44px/);
     expect(css).toMatch(/\.arbor-line \{[^}]*min-block-size: 54px/);
-    expect(css).toMatch(/min-width: 1024px[\s\S]*\.arbor-line \{[^}]*min-block-size: 64px/);
+    expect(css).toMatch(/min-width: 1024px[\s\S]*\.arbor-line \{[^}]*min-block-size: 62px/);
     expect(css).toMatch(/\.arbor-line-row \{[^}]*min-block-size: 44px/);
     expect(css).toMatch(/prefers-reduced-motion: reduce/);
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba\(/);

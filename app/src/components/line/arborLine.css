@@ -2,14 +2,19 @@
    properties only (the whole row mirrors in Hebrew). The bar floats at the foot of the
    page: a white pill on the phone, glass over the page on desktop. One filled button: the
    microphone. Every control is a 44 px target; nothing moves under reduced motion. */
-.arbor-line-wrap { position: relative; inline-size: 100%; max-inline-size: 760px; margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
+.arbor-line-wrap { position: relative; inline-size: 100%; max-inline-size: 740px; margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
 .arbor-line { display: flex; align-items: center; gap: 6px; min-block-size: 54px; padding-block: 5px; padding-inline: 14px 5px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: 0 0 0 1px var(--arbor-rule-strong), var(--arbor-shadow-card); transition: box-shadow 150ms ease; }
 .arbor-line.is-open, .arbor-line:focus-within { box-shadow: 0 0 0 2px var(--arbor-clay), var(--arbor-shadow-card); }
+/* Polish 2 Dec (AB-Now-D): on desktop the glass pill, 62 px, 72 % white with the board's blur,
+   a hairline of ink and one long soft lift. */
 @media (min-width: 1024px) {
-  .arbor-line { min-block-size: 64px; padding-inline: 20px 8px; background: color-mix(in srgb, var(--arbor-paper-elevated) 92%, transparent); -webkit-backdrop-filter: blur(var(--arbor-chrome-blur, 14px)); backdrop-filter: blur(var(--arbor-chrome-blur, 14px)); box-shadow: 0 0 0 1px var(--arbor-rule-strong), var(--arbor-shadow-primary); }
+  .arbor-line { min-block-size: 62px; gap: 10px; padding-inline: 20px 8px; background: color-mix(in srgb, var(--arbor-paper-elevated) 72%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(22px); backdrop-filter: saturate(1.4) blur(22px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 8%, transparent), 0 24px 50px -20px color-mix(in srgb, var(--arbor-ink) 45%, transparent); }
 }
 .arbor-line-spark { display: inline-flex; flex: none; color: var(--arbor-clay); }
+/* index.css fills parent-mode inputs; the Line's field is the bar itself. */
+.arbor-line .arbor-line-input, .arbor-parent .arbor-line .arbor-line-input { background: transparent !important; box-shadow: none !important; border: 0 !important; padding-inline: 0; }
 .arbor-line-input { flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px; border: 0; outline: none; background: transparent; color: var(--arbor-ink); font-size: 16px; text-overflow: ellipsis; }
+@media (min-width: 1024px) { .arbor-line-input { font-size: 15px; } }
 .arbor-line-input::placeholder { color: var(--arbor-muted); opacity: 1; }
 /* The Knows chip: an 11–12 px pill inside a 44 px hit area. */
 .arbor-line-knows { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 auto; min-inline-size: 44px; min-block-size: 44px; max-inline-size: 40%; padding: 0; background: transparent; color: var(--arbor-ink); }
@@ -17,16 +22,16 @@
 .arbor-line-knows:hover .arbor-line-knows-pill { background: var(--arbor-paper-deep); }
 .arbor-line-hard { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; color: var(--arbor-clay-deep); background: transparent; }
 .arbor-line-hard:hover { background: var(--arbor-paper-deep); }
-.arbor-line-hard-label { display: none; }
-@media (min-width: 1024px) {
-  .arbor-line-hard { inline-size: auto; gap: 6px; padding-inline: 10px 12px; }
-  .arbor-line-hard-label { display: inline; font-size: 13px; font-weight: 600; white-space: nowrap; }
-}
+/* The photo door: the secondary round button (white, ringed), 46 px on desktop as drawn. */
+.arbor-line-photo { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: inset 0 0 0 1px var(--arbor-rule-strong); transition: background-color 150ms ease; }
+.arbor-line-photo:hover { background: var(--arbor-paper-deep); }
+@media (max-width: 1023.98px) { .arbor-line-photo { display: none; } }
 .arbor-line-voice { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; background: var(--arbor-clay); color: var(--arbor-on-accent); transition: background-color 150ms ease, transform 150ms ease; }
-@media (min-width: 1024px) { .arbor-line-voice { inline-size: 48px; block-size: 48px; } }
+@media (min-width: 1024px) { .arbor-line-voice, .arbor-line-photo { inline-size: 46px; block-size: 46px; } }
+.arbor-line-voice { box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--arbor-clay) 80%, transparent); }
 .arbor-line-voice:hover { background: var(--arbor-clay-deep); }
 .arbor-line-voice:active { transform: scale(0.96); }
-.arbor-line-knows:focus-visible, .arbor-line-hard:focus-visible, .arbor-line-voice:focus-visible, .arbor-line-crisis-close:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+.arbor-line-knows:focus-visible, .arbor-line-hard:focus-visible, .arbor-line-photo:focus-visible, .arbor-line-voice:focus-visible, .arbor-line-crisis-close:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
 
 /* The results open above the bar: one listbox, the same rows as the old search. */
 .arbor-line-results { position: absolute; inset-inline: 0; inset-block-end: calc(100% + 8px); z-index: 40; max-block-size: min(460px, calc(100dvh - 200px)); overflow-y: auto; padding: 6px; border-radius: var(--r-lg); background: var(--arbor-paper-elevated); box-shadow: 0 0 0 1px var(--arbor-rule-strong), var(--arbor-shadow-primary); }
