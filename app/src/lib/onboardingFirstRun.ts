@@ -265,6 +265,12 @@ export class FirstRunController {
   /** H09: the child or family opening (family only while its flag is on). */
   setOpening(opening: FirstRunOpening) {
     if (this.state.busy || this.state.complete || this.state.step !== 1 || this.state.childId) return;
+    // Release 2 (critic): back on the child path, no held family rows ride along into the child's draft.
+    if (opening === "child" && (this.state.worry.family || this.state.worry.opening)) {
+      const { family: _f, opening: _o, ...worry } = this.state.worry;
+      this.put({ opening, worry, error: false });
+      return;
+    }
     this.put({ opening, error: false });
   }
   /** H09: hold the kept family rows on the draft (written with the child, so a

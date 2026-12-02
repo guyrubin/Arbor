@@ -144,6 +144,14 @@ describe("H09 (Release 2): the recorded deviations are fixed", () => {
     expect(again.snapshot().worry.family).toBeUndefined();
     expect(again.snapshot().worry.opening).toBe("family");
   });
+  it("switching back to the child opening drops the held rows (they never reach the child's draft)", () => {
+    const c = new FirstRunController(null, { accept: vi.fn(async () => {}), lang: () => "en", now: () => NOW, addChild: vi.fn(), updateChild: vi.fn() });
+    c.setOpening("family"); c.holdFamily({ items: ITEMS.filter(keepableItem), readAt: 1 });
+    expect(c.snapshot().worry.family).toBeTruthy();
+    c.setOpening("child");
+    expect(c.snapshot().worry.family).toBeUndefined();
+    expect(c.snapshot().worry.opening).toBeUndefined();
+  });
   it("a child-path draft never resumes on the family path", () => {
     expect(initialFirstRunState({ id: "c2", name: "Noa", birthMonth: "2023-01", onboardingDraft: { step: 2, choice: "nothing", words: "", quote: "", hardMomentId: "" } } as ChildProfile).opening).toBe("child");
   });

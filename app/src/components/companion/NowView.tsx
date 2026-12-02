@@ -333,7 +333,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const byHour = useMemo(() => nowByHourOn(), []);
   // H04 Phase B (Release 2): the Sunday look-back leads Sunday from 16:00 once the week has something in it.
   const lookBack = useSundayLookBack(now, lang, name);
-  const lookBackAvailable = byHour && lookBack.available;
+  // A pause stops Arbor's questions too: no look-back while Arbor is paused.
+  const lookBackAvailable = byHour && lookBack.available && !arborPause.paused;
   const hour = byHour ? nowHour(now, { lookBack: lookBackAvailable }) : null;
   const hc = NOW_HOUR_COPY[lang];
   // The routine of this part of the day; once finished from the Focus it holds briefly (the write lands first).
