@@ -45,7 +45,7 @@ export const VOICE_ENTRIES: Readonly<Record<string, VoiceEntry>> = {
   "components/care/r2/speech/ClipCoach.tsx": {
     review: "clip-notes",
     evidence: {
-      "components/care/r2/speech/ClipCoach.tsx": ["setDraft(doc);", "const keep = async () => { if (!draft) return; await clips.upsert(draft);", "data-testid=\"care-clip-discard\""],
+      "components/care/r2/speech/ClipCoach.tsx": ["setDraft(doc);", "const keep = async () => {", "await clips.upsert(doc);", "data-testid=\"care-clip-discard\""],
     },
     why: "H18 a 2-minute play clip, read on the phone (D7): notes about the parent's turns wait in pencil until Keep",
   },
