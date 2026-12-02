@@ -114,6 +114,8 @@ const DailyPlayTab = lazy(() => import("../tabs/DailyPlayTab"));
 // now lives exclusively inside Kid Mode.
 const PracticeStudioTab = lazy(() => import("../companion/TogetherView"));
 const ConsultTab = lazy(() => import("../tabs/ConsultTab"));
+// H21 (Arbor 2.0 R2): Care's landing is the circle and the visit screen; its query addresses keep the builder.
+const CareRoute = lazy(() => import("../care/r2/CareHome"));
 
 // P0-5: internal attribution + UTM funnel dashboard (admin-gated inside the view).
 const AttributionTab = lazy(() => import("../tabs/AttributionTab"));
@@ -185,7 +187,7 @@ const tabRegistry: Record<ActiveTab, React.ComponentType> = {
   development: DevelopmentTab,
   "daily-play": DailyPlayTab,
   practice: PracticeStudioTab,
-  consult: ConsultTab,
+  consult: CareRoute,
   attribution: AttributionTab,
   "day-windows": DayWindowsPanel,   // AP-051: Day Windows (read-only, from Today)
   "smart-reminders": SmartRemindersPanel, // AP-058: Smart Reminders parent settings

@@ -1601,8 +1601,28 @@ const STATES = {
     },
   ],
   consult: [
+    // H21 (Arbor 2.0 R2): #/consult is the circle and the visit screen; the
+    // summary builder's states below run on #/handoff, its own address.
+    {
+      name: "room-open",
+      writes: "none (the room is page state; closing it would add a device ledger row, so the sweep leaves it open)",
+      run: async (h) => {
+        const show = await h.need("[data-testid=care-show-room]", "Show it in the room");
+        await show.click({ timeout: 5_000 });
+        await h.need("[data-testid=care-room]", "the room (temporary full screen)");
+        return { via: "#/consult · Show it in the room" };
+      },
+    },
+    {
+      name: "after",
+      run: async (h) => {
+        await h.click("[data-testid=care-phase-after]", [], "After the visit");
+        await h.top(await h.need("[data-testid=care-phase-after][aria-pressed=\"true\"]", "After the visit pressed"));
+      },
+    },
     {
       name: "step2",
+      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         // design v10.1: step 2 (What changed) is the reason section in Getting ready
@@ -1612,6 +1632,7 @@ const STATES = {
     },
     {
       name: "step3",
+      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         await h.click("[data-testid=consult-build]", [], "Build the one-page summary");
@@ -1622,6 +1643,7 @@ const STATES = {
     },
     {
       name: "preview-open",
+      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         await h.click("[data-testid=consult-build]", [], "Build the one-page summary");
