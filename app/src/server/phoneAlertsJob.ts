@@ -26,12 +26,32 @@ import {
   type PlanDateRef,
 } from "../lib/phoneAlerts.js";
 import type { PhoneAlertSender } from "./phoneAlertSender.js";
+import { logger } from "./logger.js";
 import { alertKey, type PushTokenStore } from "./pushTokens.js";
+import { isShareActive, type ShareStore } from "../sharing/shares.js";
 
 export interface PlanDateSource {
   /** Open family-plan dates whose day is within [fromDay, toDay]. */
   listPlanDates(fromDay: string, toDay: string, limit: number): Promise<PlanDateRef[]>;
 }
+
+/**
+ * The adults (besides the owner) who may be reached about one child's plan:
+ * co-parents on a LIVE family_workspace grant. The plan rows are owner-written
+ * (firestore.rules), so a `request.toUid` or `holder.uid` is only a claim: the
+ * job sends to a uid other than the owner only when this says it is theirs.
+ */
+export type FamilyAdultsOf = (ownerUid: string, childId: string) => Promise<ReadonlySet<string>>;
+
+/** Live co-parents of one child, from the owner's share grants. */
+export const familyAdultsFromShares = (shares: Pick<ShareStore, "listByOwner">): FamilyAdultsOf => async (ownerUid, childId) => {
+  const grants = await shares.listByOwner(ownerUid, childId);
+  return new Set(
+    grants
+      .filter((g) => g.role === "co_parent" && g.accessMode === "family_workspace" && isShareActive(g) && typeof g.recipientUid === "string" && g.recipientUid)
+      .map((g) => g.recipientUid as string),
+  );
+};
 
 export const PHONE_ALERT_RECIPIENT_LIMIT = 2000;
 export const PHONE_ALERT_DATE_LIMIT = 10_000;
@@ -45,6 +65,10 @@ export interface PhoneAlertsJobReport {
   sent: number;
   failed: number;
   deadTokens: number;
+  /** Alerts addressed to a uid that is not the owner or a live co-parent: dropped. */
+  unauthorized: number;
+  /** Adults whose run failed (the others still ran). */
+  errors: number;
 }
 
 export async function runPhoneAlertsJob(opts: {
@@ -53,13 +77,15 @@ export async function runPhoneAlertsJob(opts: {
   sender: PhoneAlertSender;
   now: number;
   dryRun?: boolean;
+  /** Who besides the owner may be alerted. Absent: the owner only (fail closed). */
+  familyAdults?: FamilyAdultsOf;
 }): Promise<PhoneAlertsJobReport> {
   const { store, source, sender, now } = opts;
   const dryRun = !!opts.dryRun;
   const report: PhoneAlertsJobReport = {
     dryRun, senderEnabled: sender.enabled, recipients: 0, dates: 0,
     decisions: { send: 0, not_due: 0, stale: 0, already: 0, quiet: 0, capped: 0 },
-    sent: 0, failed: 0, deadTokens: 0,
+    sent: 0, failed: 0, deadTokens: 0, unauthorized: 0, errors: 0,
   };
   const recipients = await store.list(PHONE_ALERT_RECIPIENT_LIMIT);
   report.recipients = recipients.length;
@@ -71,20 +97,49 @@ export async function runPhoneAlertsJob(opts: {
   const dates = await source.listPlanDates(shiftDay(todayUtc, -1), shiftDay(todayUtc, PHONE_ALERT_LOOKAHEAD_DAYS), PHONE_ALERT_DATE_LIMIT);
   report.dates = dates.length;
 
-  const candidates = alertCandidates(dates, (uid) => byUid.get(uid)?.timeZone ?? "UTC");
+  const tzOf = (uid: string) => byUid.get(uid)?.timeZone ?? "UTC";
+  // Security: a uid other than the plan's owner is reached only when it is a
+  // live co-parent of that child (the row's uids are the owner's own writes).
+  const adultsCache = new Map<string, Promise<ReadonlySet<string>>>();
+  const adultsOf = (ownerUid: string, childId: string): Promise<ReadonlySet<string>> => {
+    const key = `${ownerUid}/${childId}`;
+    let p = adultsCache.get(key);
+    if (!p) {
+      p = opts.familyAdults ? opts.familyAdults(ownerUid, childId).catch(() => new Set<string>()) : Promise.resolve(new Set<string>());
+      adultsCache.set(key, p);
+    }
+    return p;
+  };
   const perUid = new Map<string, PhoneAlertCandidate[]>();
-  for (const c of candidates) {
-    if (!byUid.has(c.toUid)) continue;
-    const list = perUid.get(c.toUid) ?? [];
-    list.push(c);
-    perUid.set(c.toUid, list);
+  for (const ref of dates) {
+    for (const c of alertCandidates([ref], tzOf)) {
+      if (!byUid.has(c.toUid)) continue;
+      if (c.toUid !== ref.ownerUid && !(await adultsOf(ref.ownerUid, ref.childId)).has(c.toUid)) {
+        report.unauthorized += 1;
+        continue;
+      }
+      const list = perUid.get(c.toUid) ?? [];
+      list.push(c);
+      perUid.set(c.toUid, list);
+    }
   }
 
   for (const [uid, list] of perUid) {
+    // One adult's failure (a store write, a bad record) never stops the others.
+    try {
+      await alertOneAdult(uid, list);
+    } catch (err) {
+      report.errors += 1;
+      logger.error("Phone alerts job: one adult failed", undefined, { errorMessage: (err as Error)?.message });
+    }
+  }
+  return report;
+
+  async function alertOneAdult(uid: string, list: PhoneAlertCandidate[]) {
     const rec = byUid.get(uid)!;
     const plan = planRecipient(list, rec, now, alertKey);
     for (const [k, n] of Object.entries(plan.counts)) report.decisions[k as AlertDecision] += n;
-    if (dryRun || !sender.enabled) continue;
+    if (dryRun || !sender.enabled) return;
     const handled: string[] = plan.consumed.map((c) => alertKey(c.id));
     let delivered = 0;
     let devices = rec.devices;
@@ -108,7 +163,6 @@ export async function runPhoneAlertsJob(opts: {
     }
     if (handled.length) await store.markSent(uid, handled, plan.day, delivered, now);
   }
-  return report;
 }
 
 /* ── Firestore source (Cloud Run ADC) ───────────────────────────────────── */

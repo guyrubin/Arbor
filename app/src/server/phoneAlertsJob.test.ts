@@ -35,6 +35,8 @@ const plan = (): PlanDateRef[] => {
   return [{ ownerUid: OWNER.uid, childId: "child-1", item: askAdult(d, OWNER.uid, CO, "for Dylan", "2026-11-16T07:00:00.000Z") }];
 };
 const source = (rows: PlanDateRef[]): PlanDateSource => ({ async listPlanDates() { return rows; } });
+/** CO is a live co-parent of child-1 (the job reaches no one else but the owner). */
+const familyAdults = async (ownerUid: string, childId: string) => new Set(ownerUid === OWNER.uid && childId === "child-1" ? [CO.uid] : []);
 
 function recordingSender(): PhoneAlertSender & { sent: Array<{ tokens: string[]; msg: PhoneAlertMessage }> } {
   const sent: Array<{ tokens: string[]; msg: PhoneAlertMessage }> = [];
@@ -59,13 +61,13 @@ describe("H29 phone-alerts job", () => {
     const store = await setup();
     const sender = recordingSender();
     const now = Date.parse("2026-11-16T07:05:00Z"); // 09:05 local
-    const r1 = await runPhoneAlertsJob({ store, source: source(plan()), sender, now });
+    const r1 = await runPhoneAlertsJob({ store, familyAdults, source: source(plan()), sender, now });
     expect(r1.sent).toBe(1);
     expect(sender.sent).toHaveLength(1);
     expect(sender.sent[0].tokens).toEqual([TOKEN_CO]);
     expect(sender.sent[0].msg.body).toBe("You’ve been asked to take something on Thu 19 Nov at 10:00. Open Arbor to answer.");
     expect(JSON.stringify(sender.sent)).not.toMatch(/Dylan|visit/);
-    const r2 = await runPhoneAlertsJob({ store, source: source(plan()), sender, now: now + 15 * 60_000 });
+    const r2 = await runPhoneAlertsJob({ store, familyAdults, source: source(plan()), sender, now: now + 15 * 60_000 });
     expect(r2.sent).toBe(0);
     expect(r2.decisions.already).toBe(1);
     expect((await store.get(CO.uid))?.sentCount["2026-11-16"]).toBe(1);
@@ -78,29 +80,56 @@ describe("H29 phone-alerts job", () => {
     const sender = recordingSender();
     const d = createDate({ id: "d2", kind: "event", title: "Pickup", date: "2026-11-19", time: "13:00", origin: "manual" }, OWNER.uid, "2026-11-15T10:00:00.000Z");
     const rows = [{ ownerUid: OWNER.uid, childId: "child-1", item: askAdult(d, OWNER.uid, CO, "", "2026-11-16T20:30:00.000Z") }]; // 22:30 local
-    const night = await runPhoneAlertsJob({ store, source: source(rows), sender, now: Date.parse("2026-11-16T20:35:00Z") });
+    const night = await runPhoneAlertsJob({ store, familyAdults, source: source(rows), sender, now: Date.parse("2026-11-16T20:35:00Z") });
     expect(night.sent).toBe(0);
     expect(night.decisions.quiet).toBe(1);
-    const morning = await runPhoneAlertsJob({ store, source: source(rows), sender, now: Date.parse("2026-11-17T06:05:00Z") }); // 08:05 local
+    const morning = await runPhoneAlertsJob({ store, familyAdults, source: source(rows), sender, now: Date.parse("2026-11-17T06:05:00Z") }); // 08:05 local
     expect(morning.sent).toBe(1);
   });
 
   it("dry run and an unconfigured sender send and write nothing", async () => {
     const store = await setup();
     const now = Date.parse("2026-11-16T07:05:00Z");
-    const dry = await runPhoneAlertsJob({ store, source: source(plan()), sender: recordingSender(), now, dryRun: true });
+    const dry = await runPhoneAlertsJob({ store, familyAdults, source: source(plan()), sender: recordingSender(), now, dryRun: true });
     expect(dry.decisions.send).toBe(1);
     expect(dry.sent).toBe(0);
-    const off = await runPhoneAlertsJob({ store, source: source(plan()), sender: noopPhoneAlertSender, now });
+    const off = await runPhoneAlertsJob({ store, familyAdults, source: source(plan()), sender: noopPhoneAlertSender, now });
     expect(off.senderEnabled).toBe(false);
     expect(off.sent).toBe(0);
     expect((await store.get(CO.uid))?.sent).toEqual({});
   });
 
+  it("an ask addressed to a uid that is not a live co-parent reaches nobody", async () => {
+    const store = await setup();
+    const sender = recordingSender();
+    const now = Date.parse("2026-11-16T07:05:00Z");
+    // Without the family check (no grants), the owner-written toUid is only a claim.
+    const r = await runPhoneAlertsJob({ store, source: source(plan()), sender, now });
+    expect(r.sent).toBe(0);
+    expect(r.unauthorized).toBe(1);
+    expect(sender.sent).toHaveLength(0);
+    // A grant for another child does not count either.
+    const other = await runPhoneAlertsJob({ store, source: source(plan()), sender, now, familyAdults: async () => new Set<string>() });
+    expect(other.sent).toBe(0);
+  });
+
+  it("one adult's failure never stops the others", async () => {
+    const store = await setup();
+    const sender = recordingSender();
+    const d = createDate({ id: "d3", kind: "event", title: "Swim", date: "2026-11-17", time: "10:00", origin: "manual" }, OWNER.uid, "2026-11-10T10:00:00.000Z");
+    const markSent = store.markSent.bind(store);
+    store.markSent = async (uid, ...rest) => { if (uid === CO.uid) throw new Error("boom"); return markSent(uid, ...rest); };
+    // 19:05 local: the owner's evening reminder for d3 is due, and so is CO's ask.
+    const r = await runPhoneAlertsJob({ store, familyAdults, source: source([...plan(), { ownerUid: OWNER.uid, childId: "child-1", item: d }]), sender, now: Date.parse("2026-11-16T17:05:00Z") });
+    expect(r.errors).toBe(1);
+    expect(sender.sent.map((x) => x.tokens[0]).sort()).toEqual([TOKEN_CO, TOKEN_OWNER].sort());
+    expect((await store.get(OWNER.uid))?.sentCount["2026-11-16"]).toBe(1);
+  });
+
   it("dead tokens are dropped from the account", async () => {
     const store = await setup();
     const sender: PhoneAlertSender = { enabled: true, kind: "fcm", async send(devices) { return { delivered: 0, failed: devices.length, deadTokens: devices.map((d) => d.token) }; } };
-    const r = await runPhoneAlertsJob({ store, source: source(plan()), sender, now: Date.parse("2026-11-16T07:05:00Z") });
+    const r = await runPhoneAlertsJob({ store, familyAdults, source: source(plan()), sender, now: Date.parse("2026-11-16T07:05:00Z") });
     expect(r.deadTokens).toBe(1);
     expect(await store.get(CO.uid)).toBeNull();
   });

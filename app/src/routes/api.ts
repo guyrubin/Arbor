@@ -44,7 +44,7 @@ import { assembleSpokenContext, liveContextWithoutNames, spokenChildId } from ".
 import { createDigestJobSource, createOidcJobVerifier, runWeeklyDigestJob, type DigestJobSource, type JobCallerVerifier } from "../server/digestJob.js";
 import { cleanPrefs, createPushTokenStore, isPushPlatform, isPushToken, phoneAlertsExport } from "../server/pushTokens.js";
 import { createPhoneAlertSenderFromEnv } from "../server/phoneAlertSender.js";
-import { createPlanDateSource, runPhoneAlertsJob, type PlanDateSource } from "../server/phoneAlertsJob.js";
+import { createPlanDateSource, familyAdultsFromShares, runPhoneAlertsJob, type PlanDateSource } from "../server/phoneAlertsJob.js";
 import { TEST_ALERT_TEXT } from "../lib/phoneAlerts.js";
 import { assembleCompanionContext, createCompanionLedgerSource, lastRatedAction, practiceMaterial, practiceSayLine, programEcho, programPromptLine, renderWhyLine, renderApprovedFactLines, todayPracticeLine, type CompanionLedgerSource, type CompanionPurpose } from "../server/companionContext.js";
 import { firstSentence, gradesTheChild, oneSayableSentence, sanitizeJournalRequest, sayRelatesTo, stepFitsPractice, whyReasonFor } from "../ai/journalContext.js";
@@ -5354,6 +5354,8 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         source: planDates,
         sender: phoneAlertSender,
         now: Date.now(),
+        // Only the owner and the child's live co-parents are ever reached.
+        familyAdults: familyAdultsFromShares(shareStore),
         dryRun: req.query.dryRun === "1" || req.query.dryRun === "true",
       });
       logger.info("Phone alerts job ran", { requestId: requestIdOf(req), ...report });
