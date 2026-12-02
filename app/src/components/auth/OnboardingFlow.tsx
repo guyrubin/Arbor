@@ -57,7 +57,7 @@ export function OnboardingOpening({ opening, onOpening, disabled }: { opening: F
   if (!familyFirstEnabled()) return null;
   return <div className="first-run-segmented first-run-segmented-open" role="group" aria-label={t("ob.open.label")} data-testid="onboarding-opening">
     {(["child", "family"] as const).map(value => <button type="button" key={value} aria-pressed={opening === value} disabled={disabled}
-      onClick={() => onOpening(value)} data-opening={value}><Icon name={value === "child" ? "child_care" : "family_restroom"} size={18} /><span>{t(`ob.open.${value}`)}</span></button>)}
+      onClick={() => onOpening(value)} data-opening={value}><Icon name={value === "child" ? "child_care" : "groups"} size={18} /><span>{t(`ob.open.${value}`)}</span></button>)}
   </div>;
 }
 

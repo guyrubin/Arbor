@@ -121,7 +121,7 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
         onChange={e => { setText(e.target.value); setCrisis(false); setFailed(false); }} /></label>
     <AiDisclosureLine language={lang} />
     <div className="first-run-looks"><h2 className="first-run-subhead">{t("fp.open.looks")}</h2>
-      <ul>{(["dates", "bring", "pay", "forms"] as const).map(key => <li key={key}><Icon name={{ dates: "event", bring: "backpack", pay: "payments", forms: "assignment" }[key]} size={18} /><span>{t(`fp.open.look.${key}`)}</span></li>)}</ul>
+      <ul>{(["dates", "bring", "pay", "forms"] as const).map(key => <li key={key}><Icon name={{ dates: "event", bring: "backpack", pay: "credit_card", forms: "assignment" }[key]} size={18} /><span>{t(`fp.open.look.${key}`)}</span></li>)}</ul>
       <p className="first-run-hint">{t("fp.open.quotes")}</p>
     </div>
     {crisis && <UrgentSupport testId="family-opening-urgent-support" requestLang={lang} />}

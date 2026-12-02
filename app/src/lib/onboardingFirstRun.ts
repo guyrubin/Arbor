@@ -91,7 +91,7 @@ export function initialFirstRunState(child?: ChildProfile | null): FirstRunState
 export function firstRunAgeMonths(state: Pick<FirstRunState, "birthMonth" | "exactBirthDate">, now = new Date()): number | null {
   return ageMonthsFromProfile({ age: Number.NaN, birthDate: state.exactBirthDate, birthMonth: state.birthMonth }, now);
 }
-export function validAbout(state: Pick<FirstRunState, "name" | "birthMonth" | "languages" | "consent"> & { mode?: FirstRunMode; worry?: Pick<OnboardingDraft, "topic"> }, now = new Date()): boolean {
+export function validAbout(state: Pick<FirstRunState, "name" | "birthMonth" | "languages" | "consent"> & { mode?: FirstRunMode; worry?: Partial<OnboardingDraft> }, now = new Date()): boolean {
   const months = ageMonthsFromBirthMonth(state.birthMonth, now);
   // H11: the tap path asks for one topic as well (talk asks in words instead).
   if (state.mode === "tap" && !isFirstTopic(state.worry?.topic)) return false;
