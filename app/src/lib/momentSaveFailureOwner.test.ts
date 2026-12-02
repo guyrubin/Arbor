@@ -25,6 +25,8 @@ const OWNS_FAILURE = [
   "components/program/ProgramBookHandback.tsx",
   // v10.1: Together's "We already tried it" (inline alert) moved from TogetherView to Together › Play.
   "components/together/PlayStudio.tsx",
+  // H30 (Arbor 2.0 R3): the voice-assistant keep sheet shows its own inline "didn't keep" alert.
+  "components/keep/KeepHeardSheet.tsx",
 ];
 const SEAM_TOASTS = [
   // Tonight's "What happened?" on Now (parity 9 Oct): TonightFlow has no inline error.
