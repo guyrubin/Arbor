@@ -77,100 +77,37 @@ const esc = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt
 const tr = (lang: "en" | "he", key: string, vars?: Record<string, string | number>) => esc(translate(lang, key, vars));
 const buttonMarkup = (html: string, testId: string) => html.match(new RegExp(`<button[^>]*data-testid="${testId}"[^>]*>[\\s\\S]*?</button>`))?.[0] ?? "";
 const button = (testId: string) => state.buttons.find((b) => b["data-testid"] === testId);
-const DOORS = [
-  ["together-door-story", "/visuals/worlds/v2/story-quest-v2-480.webp", "companion.together-view.door-create-story", (lang: "en" | "he") => TOGETHER_COPY[lang].doorStorySub("Noa")],
-  ["together-door-continue", "/visuals/worlds/v2/play-together-v2-480.webp", "companion.together-view.door-continue-favorite", (lang: "en" | "he") => TOGETHER_COPY[lang].doorContinueSub("Noa")],
-  ["together-door-find", "/visuals/worlds/v2/mood-mountain-v2-480.webp", "companion.together-view.door-find-play", // V77 board: the door counts the games the child is offered ("7 games, and a play idea for today").
-  (lang: "en" | "he") => TOGETHER_COPY[lang].doorFindSub(studioWorldsForChild(lang, state.childProfile as never).worlds.length)],
-] as const;
-/** Section 2: from its module to the end of the page. */
-const doorsSection = (html: string) => html.slice(html.indexOf('data-module="together-doors"'));
-
-for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's doors · ${lang}`, () => {
+/* H19 (Arbor 2.0 R2, AB-Together-D): the v10.1 doors (Create a story,
+   Continue a favorite, Find something to play) left Routines on purpose —
+   Play and Stories are the shell's pills, and the frame's rail holds the week,
+   who runs what and the Kids Studio door. The question row stays, between the
+   frame and the catalog. */
+for (const lang of ["en", "he"] as const) describe(`H19 · Together › Routines without the doors · ${lang}`, () => {
   beforeEach(() => { state.lang = lang; });
 
-  it("section 2 names itself and holds three doors, each a picture, a title, a line and a mirrored chevron", () => {
-    const html = render();
-    const doors = doorsSection(html);
-    expect(doors).toContain(`>${esc(TOGETHER_COPY[lang].doorsTitle)}</h2>`);
-    expect(doors).toContain(esc(TOGETHER_COPY[lang].doorsSub("Noa")));
-    DOORS.forEach(([testId, art, key, sub]) => {
-      const door = buttonMarkup(doors, testId);
-      expect(door, testId).toMatch(/^<button type="button" class="dm-door"/);
-      // The picture is decoration beside the words: empty alt.
-      expect(door, testId).toMatch(new RegExp(`<img src="${art}" alt="" width="64" height="64"`));
-      expect(door, testId).toContain(`<span class="nm">${tr(lang, key)}</span>`);
-      expect(door, testId).toContain(`<span class="s">${esc(sub(lang))}</span>`);
-      expect(door, testId).toMatch(/<span class="chev" aria-hidden="true"><span[^>]*class="[^"]*rtl:-scale-x-100[^"]*"[^>]*>chevron_right<\/span><\/span>/);
-    });
-    const order = DOORS.map(([testId]) => doors.indexOf(`data-testid="${testId}"`));
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // The doors come after the routines and carry no move of their own.
-    expect(html.indexOf('data-module="together-doors"')).toBeGreaterThan(html.indexOf('data-module="together-routines"'));
-    expect(doors).not.toContain("data-primary-move");
-    // Never a stand-in child: the doors name this child only.
-    expect(html).not.toMatch(/\bMia\b|(?<![֐-׿])מיה(?![֐-׿])/);
+  it("no door section, at any age; the frame and the catalog are the two modules", () => {
+    for (const age of [2, 4]) {
+      state.childProfile = { ...state.childProfile, age } as typeof state.childProfile;
+      const html = render();
+      for (const gone of ["together-doors", "together-door-story", "together-door-continue", "together-door-find", 'class="dm-door"']) expect(html, gone).not.toContain(gone);
+      expect(html.match(/data-module=/g)).toHaveLength(2);
+      // Never a stand-in child.
+      expect(html).not.toMatch(/\bMia\b|(?<![֐-׿])מיה(?![֐-׿])/);
+    }
   });
 
-  it("under three only the story door shows; the games doors go with the games", () => {
-    state.childProfile = { id: "child-a", name: "Noa", age: 2, interests: [], activeGoals: [] };
-    const html = render();
-    expect(html).toContain('data-testid="together-door-story"');
-    expect(html).not.toContain('data-testid="together-door-continue"');
-    expect(html).not.toContain('data-testid="together-door-find"');
-    expect(html.match(/data-module=/g)).toHaveLength(2);
-  });
-
-  // v10.1 re-pin: the question row now sits under the guide and before the
-  // chain strip and the routines (the hero and the filter row are gone).
-  it("the question row sits under the guide and before the routines, with the enjoy note beside the chip", () => {
+  it("the question row sits after the frame and before the catalog, with the enjoy note beside the chip", () => {
     state.topic = { id: "topic-a", title: "What helps mornings feel calmer?" };
     const html = render();
     const row = html.indexOf('data-testid="together-question-row"');
-    expect(row).toBeGreaterThan(html.indexOf("</nav>"));
-    expect(row).toBeLessThan(html.indexOf('data-testid="together-chain"'));
+    expect(row).toBeGreaterThan(html.indexOf('data-testid="together-frame"'));
     expect(row).toBeLessThan(html.indexOf('data-module="together-routines"'));
-    expect(html.slice(row, html.indexOf('data-testid="together-chain"'))).toContain(tr(lang, "companion.together-view.here-it-is-also-enough-just-to-enjoy"));
+    expect(html.slice(row, html.indexOf('data-module="together-routines"'))).toContain(tr(lang, "companion.together-view.here-it-is-also-enough-just-to-enjoy"));
     expect(html.match(/data-module=/g)).toHaveLength(2);
   });
 });
 
-describe("v3 F-TOG-1 · what the doors do (v10.1: they navigate)", () => {
-  it("Create a story opens the story maker; nothing is written and play does not start", () => {
-    render();
-    button("together-door-story")!.onClick();
-    expect(state.setActiveTab).toHaveBeenCalledWith("bedtime-stories");
-    expect(state.saveMoment).not.toHaveBeenCalled(); expect(state.requestKidMode).not.toHaveBeenCalled();
-  });
-
-  it("Find something to play opens Play, without starting Kids Studio", () => {
-    render();
-    button("together-door-find")!.onClick();
-    expect(state.setActiveTab).toHaveBeenCalledWith("daily-play");
-    expect(state.requestKidMode).not.toHaveBeenCalled();
-  });
-
-  it("Continue a favorite falls back to Play's games when nothing was played", () => {
-    render();
-    button("together-door-continue")!.onClick();
-    expect(location.hash).toBe(routeHash("daily-play", { section: "games" }));
-    expect(location.hash).toBe("/daily-play?section=games");
-    expect(state.requestKidMode).not.toHaveBeenCalled(); expect(state.setActiveTab).not.toHaveBeenCalled();
-  });
-
-  it("Continue a favorite opens the latest world's preview on Play, and nothing starts", () => {
-    // One record of a world this child is offered (an invented event).
-    const KIND: Record<string, string> = { "word-world": "lang-strategy", feelings: "emotion-id", memory: "memory", reading: "phonics", beat: "rhythm", pose: "pose", pattern: "pattern" };
-    const offered = studioWorldsForChild("en", state.childProfile as never).worlds.find((w) => KIND[w.id]);
-    expect(offered).toBeDefined();
-    state.events = [{ kind: KIND[offered!.id], timestamp: "2026-09-30T08:00:00.000Z" }];
-    expect(latestPlayedWorldId({ speech: { items: [] }, mimic: { items: [] }, adventures: { items: [] }, events: { items: state.events as never[] } }, studioWorldsForChild("en", state.childProfile as never).worlds)).toBe(offered!.id);
-    render();
-    button("together-door-continue")!.onClick();
-    expect(location.hash).toBe(routeHash("daily-play", { world: offered!.id }));
-    expect(state.requestKidMode).not.toHaveBeenCalled(); expect(state.setActiveTab).not.toHaveBeenCalled();
-  });
-
+describe("v3 F-TOG-1 · Play's favourite by address", () => {
   it("Play opens that preview once by address and drops it, and lands on the games for ?section=games", () => {
     const studio = readFileSync(new URL("../together/PlayStudio.tsx", import.meta.url), "utf8");
     expect(studio).toContain('const requestedWorld = useHashQuery().get("world");');
