@@ -21,13 +21,12 @@
    (Watch for this, Make it a story, the lock-screen items) is omitted, never
    replaced with a substitute.
 
-   NOT REACHABLE YET (critic r1): no production caller sends the governed
-   hard-moment seed — B-ASKJB-31's clinical veto retired every door that
-   wrote a card into the conversation (the hard-moment sheet sets a reference
-   card above the composer and starts voice). So a real family never gets a
-   right_now answer today; the render, its three buttons and the D3 meter are
-   built to the spec and wait for a governed entry point (G-CLIN), see
-   RIGHT_NOW_ENTRY_POINT and rightNowReachability.test.ts.
+   REACHABLE (Release 2, 2 Dec 2026; G-CLIN lifted): the hard-moment door on
+   the Line and in Talk (HardMomentNowSheet "Talk it through") sends the
+   governed seed of a catalogue card as the opening turn of a fresh
+   conversation (ArborContext.talkThroughHardMoment), so the server stamps
+   governedEscalation and the answer is right_now. See RIGHT_NOW_ENTRY_POINT
+   and rightNowReachability.test.ts.
 
    Counts, never verdicts: the header colours are categorical (what kind of
    line it is), never good/bad about a child. Green means only "a step tried".
@@ -63,11 +62,10 @@ export function careQuestions(contract: Pick<CoachContract, "document" | "fileDe
   return nonEmpty(contract.document?.questionsForProfessional);
 }
 
-/** H01 / D3 reachability, stated once: "none" while no production caller
- *  can make the server stamp governedEscalation (the governed seed). A guard
- *  test fails the moment this disagrees with the source tree, so the claim
- *  cannot drift from what ships. */
-export const RIGHT_NOW_ENTRY_POINT: "none" | "governed-seed" = "none";
+/** H01 / D3 reachability, stated once: "governed-seed" since Release 2 (the
+ *  hard-moment door sends the governed seed). A guard test fails the moment
+ *  this disagrees with the source tree, so the claim cannot drift. */
+export const RIGHT_NOW_ENTRY_POINT: "none" | "governed-seed" = "governed-seed";
 
 /** The deterministic answer kind (see the header for the rules). */
 export function answerKindOf(contract: CoachContract): AnswerKind {

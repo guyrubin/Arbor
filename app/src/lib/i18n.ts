@@ -811,6 +811,8 @@ export const en: Dict = {
   "hm.now.else": "Something else",
   "hm.now.tryTonight": "Try this tonight",
   "hm.now.talk": "Talk it through with Arbor",
+  // H01 (Release 2): the parent's bubble for the governed Right-now seed.
+  "hm.now.talkSent": "A hard moment: {title}",
   "hm.now.none": "No guide fits right now. The Safety page is always one tap away.",
   "hm.ref.eyebrow": "The guide you opened",
   "hm.ref.note": "Shown for you only — it is not sent with your question.",
@@ -3587,6 +3589,7 @@ export const he: Dict = {
   "hm.now.else": "משהו אחר",
   "hm.now.tryTonight": "לנסות את זה הערב",
   "hm.now.talk": "לדבר על זה עם ארבור",
+  "hm.now.talkSent": "רגע קשה: {title}",
   "hm.now.none": "אין כרגע מדריך שמתאים. עמוד הבטיחות תמיד במרחק נגיעה אחת.",
   "hm.ref.eyebrow": "המדריך שפתחתם",
   "hm.ref.note": "מוצג רק לכם — הוא לא נשלח עם השאלה שלכם.",

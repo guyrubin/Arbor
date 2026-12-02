@@ -1439,6 +1439,30 @@ function useArborState() {
     }
   };
 
+  // H01 (Release 2): the governed Right-now entry. The hard-moment door (on the
+  // Line and in Talk, one sheet) sends the catalogue card's governed seed as the
+  // OPENING parent turn of a fresh conversation, so the server stamps
+  // governedEscalation and the answer reads as Right now (Say this first). The
+  // bubble shows the parent's words ("A hard moment: {title}"), never the seed.
+  const [pendingRightNow, setPendingRightNow] = useState<{ prompt: string; displayText: string } | null>(null);
+  const talkThroughHardMoment = (seed: { prompt: string; displayText: string }): boolean => {
+    if (!seed.prompt.trim()) return false;
+    newConversation();
+    setAskHardMomentRef(null);
+    setPendingRightNow(seed);
+    requestCompanionConversation({ source: "hard-moment" });
+    try { track("coach_seed", { source: "hard-moment-governed" }); } catch { /* noop */ }
+    return true;
+  };
+  useEffect(() => {
+    // Sent once the fresh conversation has committed (no earlier turn rides along).
+    if (!pendingRightNow || isChatLoading || chatMessages.length > 0) return;
+    const seed = pendingRightNow;
+    setPendingRightNow(null);
+    void handleChatSend(seed.prompt, { displayText: seed.displayText });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingRightNow, isChatLoading, chatMessages.length]);
+
   // SAGE-2: convene the multi-agent scholar council (non-streaming orchestration).
   // ASK-4: with an empty composer the council RE-ASKS the parent's last
   // question — its most natural moment is right after an answer, when
@@ -2163,6 +2187,7 @@ function useArborState() {
     chatInput,
     setChatInput,
     seedCoach,
+    talkThroughHardMoment,
     savedLearnIds,
     toggleSavedLearn,
     learnReadIds,
