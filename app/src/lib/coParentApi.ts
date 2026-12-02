@@ -28,5 +28,7 @@ export const coParentApi = {
   familyPlan: (id: string) => request<CoParentFamilyPlan>(`${encodeURIComponent(id)}/family-plan`),
   answerFamilyPlan: (id: string, dateId: string, answer: "yes" | "no", version: number) => request<CoParentPlanDate>(`${encodeURIComponent(id)}/family-plan/${encodeURIComponent(dateId)}/answer`, { answer, version }),
   doneFamilyPlan: (id: string, dateId: string) => request<CoParentPlanDate>(`${encodeURIComponent(id)}/family-plan/${encodeURIComponent(dateId)}/done`, {}),
+  /** H36: hand back a date the co-parent has; it returns to Nobody yet for the owner. */
+  handBackFamilyPlan: (id: string, dateId: string) => request<CoParentPlanDate>(`${encodeURIComponent(id)}/family-plan/${encodeURIComponent(dateId)}/handback`, {}),
 };
 export const coParentLink = (id: string) => `${window.location.origin}/?family-invite=${encodeURIComponent(id)}`;

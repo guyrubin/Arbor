@@ -547,6 +547,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
       title={copy.visitTitle(appointmentRoleLabel(visit, t), visitDate)} sub={<span data-testid="now-glance-visit-line">{visitDraft && visitWhen ? draftCopy.glance(visitWhen) : visitWhen ?? copy.visitPrep}</span>}
       action={visitDraft ? draftCopy.cta : copy.visitPrep} onOpen={openVisit} />}
     {withoutVisitTwin(familyDates, visit?.whenIso).map(date => <NowRow key={date.id} date={{ weekday: date.weekday, day: date.day, none: date.nobody }} title={date.title} sub={date.sub} onOpen={date.onOpen} />)}
+    {/* H08: the plan's three rows here, the fourteen days in Next two weeks. */}
+    {familyDates.length > 0 && <span className="nw-fp-more" data-testid="now-family-plan-weeks"><MoreLink onClick={() => goToRoute("family-plan", { view: "weeks" })} className="nw-lnk">{v10.familyPlanNextTwoWeeks}</MoreLink></span>}
     {showPointer && <NowTonightPointer onOpen={() => { loop.setTonightEarly(true); setTonightOpen(true); }} />}
     {/* B-PROG-03: the program is Today's frame: one line beside the practice, never a second lead. */}
     {program && lead !== "program" && <NowRow icon="menu_book" testId="now-program-line" className="now-program-line" title={copy.programLabel} sub={programSkill} onOpen={openProgram}

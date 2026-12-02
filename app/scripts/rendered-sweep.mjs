@@ -1650,6 +1650,30 @@ const STATES = {
       run: async (h) => { await h.need("[data-module=brief-draft]", "the brief draft"); await h.top(await h.need("[data-testid=school-brief-actions]", "the brief's actions row")); },
     },
   ],
+  // Arbor 2.0 R1 (H05/H06/H08): the Family plan's two new views live on the same route
+  // (`?view=weeks`, `?view=inbox`); the default `#/family-plan` cell is unchanged.
+  "family-plan": [
+    {
+      name: "weeks",
+      from: "family-plan?view=weeks",
+      run: async (h) => { await h.need("[data-module^=family-week]", "the Next two weeks view (desk lanes / phone list)"); },
+    },
+    {
+      name: "inbox",
+      from: "family-plan?view=inbox",
+      run: async (h) => { await h.need("[data-module=family-inbox-list]", "the family inbox"); },
+    },
+    {
+      name: "date-open",
+      from: "family-plan?view=weeks",
+      run: async (h) => {
+        await h.need("[data-module^=family-week]", "the Next two weeks view");
+        await h.click(["main [data-testid=family-week-row]", "main .fw-ev"], [], "the first date in the fortnight");
+        const sel = await h.need(["[role=dialog]", "[data-testid=family-week-selected]"], "the date (sheet on the phone, the selected panel on desk)");
+        await h.top(sel);
+      },
+    },
+  ],
   [SHELL]: [
     {
       name: "settings",

@@ -110,6 +110,31 @@ describe("the co-parent's family plan routes", () => {
     expect(done).toMatchObject({ status: 200, body: { status: "done" } });
   });
 
+  it("H36: hand back a date you have — back to nobody yet, the request closes, a retry is the same answer", async () => {
+    expect((await call(co, `${grant.id}/family-plan/visit/handback`, {})).body.error).toBe("not_yours");
+    await call(co, `${grant.id}/family-plan/visit/answer`, { answer: "yes", version: 1 });
+    const back = await call(co, `${grant.id}/family-plan/visit/handback`, {});
+    expect(back).toMatchObject({ status: 200, body: { state: "none", holderIsYou: false, request: { status: "closed" } } });
+    expect(rows.get("visit")?.holder).toBeNull();
+    expect(rows.get("visit")?.history.at(-1)).toMatchObject({ kind: "declined", by: co.uid });
+    const again = await call(co, `${grant.id}/family-plan/visit/handback`, {});
+    expect(again.status).toBe(200);
+    expect(rows.get("visit")?.history.filter((x) => x.kind === "declined")).toHaveLength(1);
+    // Another adult's date cannot be handed back; an unknown one is 404.
+    expect((await call(co, `${grant.id}/family-plan/form/handback`, {})).status).toBe(409);
+    expect((await call(co, `${grant.id}/family-plan/nope/handback`, {})).status).toBe(404);
+  });
+
+  it("H36: a revoked grant cannot hand back", async () => {
+    const g3 = await store.create(buildGrant({ ownerUid: owner.uid, ownerEmail: owner.email, childId: "child-1", childName: null, recipientEmail: "fourth@example.test", role: "co_parent", scopes: ["story_timeline"], duration: "until_revoked", accessMode: "family_workspace" }));
+    const fourth = { uid: "fourth-1", email: "fourth@example.test", emailVerified: true };
+    await store.acceptCoParent(g3.id, fourth.uid, fourth.email);
+    rows.set("mine", takeIt(createDate({ id: "mine", kind: "event", title: "Pickup", date: "2026-11-24", time: "13:00", origin: "manual" }, owner.uid, NOW), { uid: fourth.uid, role: "co_parent", email: fourth.email, grantId: g3.id }, NOW));
+    await store.revoke(g3.id, owner.uid);
+    expect((await call(fourth, `${g3.id}/family-plan/mine/handback`, {})).status).toBe(403);
+    expect(rows.get("mine")?.holder?.uid).toBe(fourth.uid);
+  });
+
   it("bad input → 400; an unknown date → 404", async () => {
     expect((await call(co, `${grant.id}/family-plan/visit/answer`, { answer: "maybe", version: 1 })).status).toBe(400);
     expect((await call(co, `${grant.id}/family-plan/visit/answer`, { answer: "yes" })).status).toBe(400);

@@ -200,7 +200,7 @@ export interface FamilyPlanCopy {
   versionLabel: Fn<[number]>;
   wasTime: Fn<[string]>;
   // receipts
-  receipt: Record<"added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note", Fn<[number]>>;
+  receipt: Record<"added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn", Fn<[number]>>;
   duplicatesSkipped: Fn<[number]>;
   undo: string;
   saveError: string;
@@ -222,6 +222,94 @@ export interface FamilyPlanCopy {
   coDoneSaved: string;
   coError: string;
   coUnavailable: string;
+  /* ── Arbor 2.0 Release 1: H05 inbox, H06 family week, H08 next two weeks, H36 task card ── */
+  views: { label: string; overview: string; weeks: string; inbox: string };
+  crumb: Fn<[string]>;
+  weekTitle: string;
+  weekKicker: Fn<[string]>;
+  phoneWeekTitle: string;
+  figCovered: Fn<[number]>;
+  figNeed: Fn<[number]>;
+  figClash: Fn<[number]>;
+  legendWeek: string;
+  laneWho: string;
+  stateCovered: string;
+  stateAskedShort: string;
+  stateClash: string;
+  stateDoneShort: string;
+  clashWith: Fn<[string, string]>;
+  queueTitle: string;
+  queueNobody: string;
+  queueAsked: Fn<[string]>;
+  queueDeclined: Fn<[string]>;
+  queueEmpty: string;
+  selectedTitle: string;
+  selectedNone: string;
+  forChild: Fn<[string]>;
+  askedWaiting: Fn<[string, string]>;
+  askedRule: string;
+  declinedOpen: Fn<[string, string]>;
+  withdrawAsk: string;
+  askReminder: Fn<[string]>;
+  needsYou: Fn<[number]>;
+  comingUp: string;
+  everyone: string;
+  onlyWhose: Fn<[string]>;
+  adultHas: Fn<[string, number]>;
+  fortnightEmpty: string;
+  filterEmpty: string;
+  visitLine: Fn<[string]>;
+  getReady: string;
+  getReadyLeft: Fn<[number]>;
+  getReadyHint: string;
+  getReadyNone: string;
+  caughtTitle: string;
+  caught: { datesKept: Fn<[number]>; timesChanged: Fn<[number]>; toBring: Fn<[number]> };
+  caughtNone: string;
+  carryTitle: string;
+  carryNote: string;
+  openNextTwoWeeks: string;
+  kindLabel: Record<"date" | "bring" | "pay" | "form" | "due", string>;
+  payNote: string;
+  bringNote: string;
+  inboxTitle: string;
+  inboxLead: string;
+  inboxListTitle: string;
+  inboxPasted: Fn<[string]>;
+  inboxByHand: string;
+  inboxStatus: Fn<[number, number]>;
+  inboxEmpty: string;
+  inboxFoot: string;
+  itemsTitle: string;
+  itemsSub: string;
+  itemsEmpty: string;
+  briefingTitle: string;
+  briefingLabel: string;
+  briefingTomorrow: Fn<[string]>;
+  briefingTomorrowNone: string;
+  briefingNeeds: Fn<[number]>;
+  briefingNotDone: Fn<[string]>;
+  briefingRule: string;
+  neverTitle: string;
+  never: string[];
+  everyTick: string;
+  timeSavedTitle: string;
+  timeSavedBuckets: Record<"0" | "15" | "30" | "60", string>;
+  timeSavedNote: string;
+  timeSavedThanks: string;
+  reviewSummary: Fn<[number, number]>;
+  reviewMerged: string;
+  reviewKeepN: Fn<[number]>;
+  reviewEditFirst: string;
+  historyWithdrawn: Fn<[string, string]>;
+  coCanYouTake: Fn<[string]>;
+  coHandBack: string;
+  coHandBackNote: Fn<[string]>;
+  coHandedBack: Fn<[string]>;
+  coOnlyWhatYouNeed: string;
+  coOnlyThis: Fn<[string]>;
+  coDoneAt: Fn<[string]>;
+  coIfChanges: string;
 }
 
 const en: FamilyPlanCopy = {
@@ -428,6 +516,7 @@ const en: FamilyPlanCopy = {
     edited: () => "Date saved",
     undone: () => "Undone",
     kept_note: () => "Kept as prep",
+    withdrawn: () => "Ask withdrawn",
   },
   duplicatesSkipped: (n) => (n === 1 ? "1 was already in your plan" : `${n} were already in your plan`),
   undo: "Undo",
@@ -437,7 +526,7 @@ const en: FamilyPlanCopy = {
   coTitle: "Family plan",
   coAsksYou: (who) => `${who} asks you`,
   coTakeIt: "I'll take it",
-  coCant: "I can't",
+  coCant: "Can't this time",
   coYesMeans: "If the kindergarten changes it, Arbor asks you again.",
   coYesFor: (n) => `Your yes is for version ${n}.`,
   coAddCalendar: "Add it to my calendar when I say yes",
@@ -449,6 +538,97 @@ const en: FamilyPlanCopy = {
   coDoneSaved: "Marked as done",
   coError: "That did not save. Try again.",
   coUnavailable: "The family plan is not available right now.",
+  views: { label: "Family plan views", overview: "This week", weeks: "Next two weeks", inbox: "Inbox" },
+  crumb: (place) => `Family plan › ${place}`,
+  weekTitle: "The family week",
+  weekKicker: (range) => `Next two weeks · ${range}`,
+  phoneWeekTitle: "What needs you, then what's coming",
+  figCovered: () => "covered",
+  figNeed: () => "need someone",
+  figClash: (n) => (n === 1 ? "clash" : "clashes"),
+  legendWeek: "The row is the person; the mark is the state. Tap any date.",
+  laneWho: "Who",
+  stateCovered: "Covered",
+  stateAskedShort: "Asked",
+  stateClash: "Clash",
+  stateDoneShort: "Done",
+  clashWith: (title, who) => `Same time as ${title} (${who})`,
+  queueTitle: "Needs someone",
+  queueNobody: "Nobody has it yet",
+  queueAsked: (who) => `Asked ${who} · waiting for an answer`,
+  queueDeclined: (who) => `${who} said “not this one”`,
+  queueEmpty: "Every date in the next two weeks has an adult.",
+  selectedTitle: "The date",
+  selectedNone: "Tap a date in the week to see it here.",
+  forChild: (name) => `For ${name}`,
+  askedWaiting: (who, at) => `Asked ${who} · ${at}`,
+  askedRule: "Not theirs until they say yes, so the date still counts as open. No answer by 18:00 the day before, and Arbor tells you once.",
+  declinedOpen: (who, at) => `${who} said “not this one” at ${at}, so it is open again.`,
+  withdrawAsk: "Withdraw the ask",
+  askReminder: (title) => `No answer yet for ${title}`,
+  needsYou: (n) => `Needs you · ${n}`,
+  comingUp: "Coming up",
+  everyone: "Everyone",
+  onlyWhose: (who) => `Only ${who}'s`,
+  adultHas: (who, n) => `${who} has · ${n}`,
+  fortnightEmpty: "Nothing in the next two weeks yet.",
+  filterEmpty: "Nothing for this adult in the next two weeks.",
+  visitLine: (role) => `Visit · ${role}`,
+  getReady: "Get ready, by day",
+  getReadyLeft: (n) => `${n} to do`,
+  getReadyHint: "Tick it here or on the date.",
+  getReadyNone: "Nothing to get ready in the next two weeks.",
+  caughtTitle: "Arbor caught this week",
+  caught: {
+    datesKept: (n) => (n === 1 ? "date kept" : "dates kept"),
+    timesChanged: (n) => (n === 1 ? "time changed" : "times changed"),
+    toBring: (n) => (n === 1 ? "thing to bring" : "things to bring"),
+  },
+  caughtNone: "Nothing kept from a message this week.",
+  carryTitle: "Who's carrying the fortnight",
+  carryNote: "A count of dates each adult has taken, to plan fairly. Not a score.",
+  openNextTwoWeeks: "Next two weeks",
+  kindLabel: { date: "Date", bring: "Bring", pay: "Pay", form: "Form", due: "Due" },
+  payNote: "A reminder; Arbor never pays",
+  bringNote: "Goes with whoever takes it",
+  inboxTitle: "The family inbox",
+  inboxLead: "Paste a school message and Arbor drafts what to do from it, each item linked to its line. Nothing joins the plan until you keep it.",
+  inboxListTitle: "What came in",
+  inboxPasted: (at) => `Pasted message · ${at}`,
+  inboxByHand: "Added by hand",
+  inboxStatus: (kept, need) => (need ? `${kept} in the plan · ${need} need someone` : `${kept} in the plan`),
+  inboxEmpty: "Nothing has come in yet.",
+  inboxFoot: "Paste a message from the class chat or an email.",
+  itemsTitle: "What Arbor read",
+  itemsSub: "each item from its line",
+  itemsEmpty: "Pick a message to see its items.",
+  briefingTitle: "The evening line",
+  briefingLabel: "This evening, in Arbor",
+  briefingTomorrow: (list) => `Tomorrow: ${list}.`,
+  briefingTomorrowNone: "Nothing in the plan tomorrow.",
+  briefingNeeds: (n) => (n === 1 ? "1 date still needs someone." : `${n} dates still need someone.`),
+  briefingNotDone: (title) => `${title} isn't marked done yet.`,
+  briefingRule: "At most one a day, never between 21:00 and 07:00. In the app until phone alerts are on.",
+  neverTitle: "Arbor never",
+  never: ["Pays or moves money", "Writes to school for you", "Marks a thing done", "Invents a date"],
+  everyTick: "Every item links to its line; every tick names the adult and the time.",
+  timeSavedTitle: "Time it saved you this week",
+  timeSavedBuckets: { "0": "None", "15": "15 min", "30": "30 min", "60": "An hour or more" },
+  timeSavedNote: "One tap, once a week. Skipping is fine.",
+  timeSavedThanks: "Thanks. Asked once a week at most.",
+  reviewSummary: (n, m) => `${n} new ${n === 1 ? "thing" : "things"}, ${m} already planned`,
+  reviewMerged: "Already in your plan · not added twice",
+  reviewKeepN: (n) => (n === 1 ? "Keep it in the plan" : `Keep all ${n} in the plan`),
+  reviewEditFirst: "Edit first",
+  historyWithdrawn: (who, to) => `${who} withdrew the ask to ${to}`,
+  coCanYouTake: (title) => `Can you take ${title}?`,
+  coHandBack: "Hand it back",
+  coHandBackNote: (owner) => `Handing back returns it to Nobody yet, and ${owner} sees it at once.`,
+  coHandedBack: (owner) => `Handed back. ${owner} sees it as nobody yet.`,
+  coOnlyWhatYouNeed: "After yes, only what you need",
+  coOnlyThis: (child) => `You see this date, not ${child}'s record.`,
+  coDoneAt: (at) => `Done · ${at}`,
+  coIfChanges: "If something changes",
 };
 
 const he: FamilyPlanCopy = {
@@ -655,6 +835,7 @@ const he: FamilyPlanCopy = {
     edited: () => "התאריך נשמר",
     undone: () => "בוטל",
     kept_note: () => "נשמר כהכנה",
+    withdrawn: () => "הבקשה בוטלה",
   },
   duplicatesSkipped: (n) => (n === 1 ? "אחד כבר היה בתוכנית" : `${n} כבר היו בתוכנית`),
   undo: "ביטול",
@@ -664,7 +845,7 @@ const he: FamilyPlanCopy = {
   coTitle: "התוכנית המשפחתית",
   coAsksYou: (who) => `${who} מבקש ממך`,
   coTakeIt: "אני לוקח/ת",
-  coCant: "לא יכול/ה",
+  coCant: "לא הפעם",
   coYesMeans: "אם הגן ישנה אותו, Arbor ישאל אותך שוב.",
   coYesFor: (n) => `ה״כן״ שלך הוא לגרסה ${n}.`,
   coAddCalendar: "להוסיף ליומן שלי כשאני אומר/ת כן",
@@ -676,6 +857,97 @@ const he: FamilyPlanCopy = {
   coDoneSaved: "סומן שבוצע",
   coError: "זה לא נשמר. נסו שוב.",
   coUnavailable: "התוכנית המשפחתית לא זמינה כרגע.",
+  views: { label: "תצוגות התוכנית המשפחתית", overview: "השבוע", weeks: "השבועיים הקרובים", inbox: "הודעות שהגיעו" },
+  crumb: (place) => `התוכנית המשפחתית › ${place}`,
+  weekTitle: "השבוע המשפחתי",
+  weekKicker: (range) => `השבועיים הקרובים · ${range}`,
+  phoneWeekTitle: "מה מחכה לך, ואחר כך מה מגיע",
+  figCovered: () => "מכוסים",
+  figNeed: () => "צריכים מישהו",
+  figClash: (n) => (n === 1 ? "התנגשות" : "התנגשויות"),
+  legendWeek: "השורה היא האדם, הסימון הוא המצב. אפשר להקיש על כל תאריך.",
+  laneWho: "מי",
+  stateCovered: "מכוסה",
+  stateAskedShort: "נשלחה בקשה",
+  stateClash: "התנגשות",
+  stateDoneShort: "בוצע",
+  clashWith: (title, who) => `באותה שעה כמו ${title} (${who})`,
+  queueTitle: "צריך מישהו",
+  queueNobody: "עוד אף אחד לא לקח",
+  queueAsked: (who) => `נשלחה בקשה ל${who} · מחכים לתשובה`,
+  queueDeclined: (who) => `התקבלה תשובה ״לא הפעם״ מ${who}`,
+  queueEmpty: "לכל תאריך בשבועיים הקרובים יש מבוגר.",
+  selectedTitle: "התאריך",
+  selectedNone: "אפשר להקיש על תאריך בשבוע כדי לראות אותו כאן.",
+  forChild: (name) => `בשביל ${name}`,
+  askedWaiting: (who, at) => `נשלחה בקשה ל${who} · ${at}`,
+  askedRule: "זה לא אצלם עד שיאשרו, ולכן התאריך עדיין נספר כפתוח. אם אין תשובה עד 18:00 ביום שלפני, Arbor יזכיר לך פעם אחת.",
+  declinedOpen: (who, at) => `התקבלה תשובה ״לא הפעם״ מ${who} ב-${at}, ולכן זה שוב פתוח.`,
+  withdrawAsk: "ביטול הבקשה",
+  askReminder: (title) => `עוד אין תשובה לגבי ${title}`,
+  needsYou: (n) => `מחכה לך · ${n}`,
+  comingUp: "בקרוב",
+  everyone: "כולם",
+  onlyWhose: (who) => `רק של ${who}`,
+  adultHas: (who, n) => `אצל ${who} · ${n}`,
+  fortnightEmpty: "עוד אין כלום בשבועיים הקרובים.",
+  filterEmpty: "אין כלום אצל המבוגר הזה בשבועיים הקרובים.",
+  visitLine: (role) => `ביקור · ${role}`,
+  getReady: "מה להכין, לפי יום",
+  getReadyLeft: (n) => `${n} לעשות`,
+  getReadyHint: "אפשר לסמן כאן או בתאריך עצמו.",
+  getReadyNone: "אין מה להכין בשבועיים הקרובים.",
+  caughtTitle: "מה Arbor תפס השבוע",
+  caught: {
+    datesKept: (n) => (n === 1 ? "תאריך נשמר" : "תאריכים נשמרו"),
+    timesChanged: (n) => (n === 1 ? "שעה השתנתה" : "שעות השתנו"),
+    toBring: (n) => (n === 1 ? "דבר להביא" : "דברים להביא"),
+  },
+  caughtNone: "השבוע לא נשמר כלום מהודעה.",
+  carryTitle: "מי מחזיק את השבועיים",
+  carryNote: "ספירה של התאריכים שכל מבוגר לקח, כדי לחלק בהגינות. לא ציון.",
+  openNextTwoWeeks: "השבועיים הקרובים",
+  kindLabel: { date: "תאריך", bring: "להביא", pay: "תשלום", form: "טופס", due: "עד מועד" },
+  payNote: "תזכורת בלבד; Arbor אף פעם לא משלם",
+  bringNote: "הולך עם מי שלוקח את זה",
+  inboxTitle: "ההודעות של המשפחה",
+  inboxLead: "מדביקים הודעה מהגן ו-Arbor מנסח ממנה מה צריך לעשות, כל פריט מקושר לשורה שלו. שום דבר לא נכנס לתוכנית עד ששומרים.",
+  inboxListTitle: "מה הגיע",
+  inboxPasted: (at) => `הודעה שהודבקה · ${at}`,
+  inboxByHand: "נוסף ידנית",
+  inboxStatus: (kept, need) => (need ? `${kept} בתוכנית · ${need} צריכים מישהו` : `${kept} בתוכנית`),
+  inboxEmpty: "עוד לא הגיע כלום.",
+  inboxFoot: "אפשר להדביק הודעה מקבוצת הגן או ממייל.",
+  itemsTitle: "מה Arbor קרא",
+  itemsSub: "כל פריט מהשורה שלו",
+  itemsEmpty: "בוחרים הודעה כדי לראות את הפריטים שלה.",
+  briefingTitle: "שורת הערב",
+  briefingLabel: "הערב, ב-Arbor",
+  briefingTomorrow: (list) => `מחר: ${list}.`,
+  briefingTomorrowNone: "אין כלום בתוכנית מחר.",
+  briefingNeeds: (n) => (n === 1 ? "תאריך אחד עדיין צריך מישהו." : `${n} תאריכים עדיין צריכים מישהו.`),
+  briefingNotDone: (title) => `${title} עוד לא סומן שבוצע.`,
+  briefingRule: "לכל היותר אחת ביום, אף פעם לא בין 21:00 ל-07:00. בתוך האפליקציה עד שיופעלו התראות בטלפון.",
+  neverTitle: "Arbor אף פעם לא",
+  never: ["משלם או מעביר כסף", "כותב לגן בשמך", "מסמן משהו כבוצע", "ממציא תאריך"],
+  everyTick: "כל פריט מקושר לשורה שלו; כל סימון אומר מי ומתי.",
+  timeSavedTitle: "כמה זמן זה חסך לך השבוע",
+  timeSavedBuckets: { "0": "בכלל לא", "15": "15 דקות", "30": "30 דקות", "60": "שעה או יותר" },
+  timeSavedNote: "הקשה אחת, פעם בשבוע. אפשר לדלג.",
+  timeSavedThanks: "תודה. נשאל לכל היותר פעם בשבוע.",
+  reviewSummary: (n, m) => `${n === 1 ? "דבר חדש אחד" : `${n} דברים חדשים`}, ${m} כבר בתוכנית`,
+  reviewMerged: "כבר בתוכנית · לא נוסף פעמיים",
+  reviewKeepN: (n) => (n === 1 ? "לשמור בתוכנית" : `לשמור את כל ה-${n} בתוכנית`),
+  reviewEditFirst: "קודם לערוך",
+  historyWithdrawn: (who, to) => `${who} ביטל/ה את הבקשה ל${to}`,
+  coCanYouTake: (title) => `אפשר לקחת את ${title}?`,
+  coHandBack: "להחזיר את זה",
+  coHandBackNote: (owner) => `החזרה מעבירה את זה ל״עוד אף אחד״, ו${owner} רואים את זה מיד.`,
+  coHandedBack: (owner) => `הוחזר. אצל ${owner} זה מופיע כ״עוד אף אחד״.`,
+  coOnlyWhatYouNeed: "אחרי אישור, רק מה שצריך",
+  coOnlyThis: (child) => `רואים כאן את התאריך הזה, לא את הרשומה של ${child}.`,
+  coDoneAt: (at) => `בוצע · ${at}`,
+  coIfChanges: "אם משהו משתנה",
 };
 
 export const familyPlanCopy: Record<"en" | "he", FamilyPlanCopy> = { en, he };

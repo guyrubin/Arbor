@@ -18,7 +18,37 @@ import { scrollToSection, Tile } from "../../design/primitives";
 import { AddDateSheet, ReviewSheet } from "./ReviewSheet";
 import { AskSheet } from "./AskSheet";
 import { DateSheet } from "./DateSheet";
+import { FamilyWeek } from "./FamilyWeek";
+import { NextTwoWeeksList } from "./NextTwoWeeksList";
+import { FamilyInbox } from "./FamilyInbox";
+import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import "./familyPlan.css";
+
+/** Arbor 2.0 R1: the plan's three views, one route (`#/family-plan`, `?view=weeks`, `?view=inbox`). */
+export type FamilyPlanViewId = "overview" | "weeks" | "inbox";
+export const familyPlanViewOf = (q: URLSearchParams): FamilyPlanViewId => {
+  const v = q.get("view");
+  return v === "weeks" || v === "inbox" ? v : "overview";
+};
+
+/**
+ * The view switch: a segmented control inside the page (not a nav pill, so
+ * the shell's pills and their one-glyph rule are untouched). Each view is a
+ * real address, so Back returns and a link opens it; `#/family-plan` stays
+ * the v10.1 week screen. H07's Family place maps its pills to these params.
+ */
+export function FamilyPlanViews({ view, c }: { view: FamilyPlanViewId; c: { views: { label: string; overview: string; weeks: string; inbox: string } } }) {
+  const go = (v: FamilyPlanViewId) => goToRoute("family-plan", v === "overview" ? {} : { view: v });
+  return (
+    <div className="fp-viewbar">
+      <div className="fp-views" role="group" aria-label={c.views.label} data-testid="family-plan-views">
+        {(["overview", "weeks", "inbox"] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => go(v)}>{c.views[v]}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Now › Family plan (route `family-plan`, new in v10.1).
@@ -40,6 +70,7 @@ export default function FamilyPlanView() {
   const plan = useFamilyPlan(childProfile.id);
   const [sheet, setSheet] = useState<null | { at: "message" } | { at: "manual" } | { at: "date"; id: string } | { at: "ask"; id: string }>(null);
   const [calendar, setCalendar] = useState<null | "download" | "native_share" | "unavailable">(null);
+  const view = familyPlanViewOf(useHashQuery());
 
   const byId = (id: string) => plan.all.find((d) => d.id === id) ?? null;
   const openDate = (id: string) => setSheet({ at: "date", id });
@@ -141,8 +172,41 @@ export default function FamilyPlanView() {
     </div>
   ) : null;
 
+  const sheets = (
+    <>
+      {plan.error && !sheet && (
+        <p role="alert" className="fp-err">
+          {c.saveError} <button type="button" className="ds-link" onClick={plan.clearError}>{c.retry}</button>
+        </p>
+      )}
+      {receipt}
+
+      <ReviewSheet open={sheet?.at === "message"} onClose={close} plan={plan} childName={childProfile.name} lang={lang} c={c} onSafety={() => setActiveTab("safety")} />
+      <AddDateSheet open={sheet?.at === "manual"} onClose={close} plan={plan} lang={lang} c={c} />
+      <DateSheet item={sheet?.at === "date" ? byId(sheet.id) : null} onClose={close} plan={plan} lang={lang} c={c} onAsk={ask} onCalendar={(items) => void addToCalendar(items)} />
+      <AskSheet childName={childProfile.name} item={sheet?.at === "ask" ? byId(sheet.id) : null} onClose={close} plan={plan} lang={lang} c={c} onInvite={() => { close(); setActiveTab("sharing"); }} />
+    </>
+  );
+
+  // H06 (desk) / H08 (phone): Next two weeks · H05: the inbox. Each view has its own h1 and one primary.
+  if (view !== "overview") {
+    const addMsg = () => setSheet({ at: "message" });
+    return (
+      <DsRoot composition={composition} className="fp" data-testid="family-plan" data-view={view}>
+        <FamilyPlanViews view={view} c={c} />
+        <div className={desk ? undefined : "fp-col"} style={desk ? undefined : { marginInlineStart: 22 }}>
+          {view === "weeks" && desk && <FamilyWeek plan={plan} lang={lang} c={c} childName={childProfile.name} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} />}
+          {view === "weeks" && !desk && <NextTwoWeeksList plan={plan} lang={lang} c={c} childName={childProfile.name} childId={childProfile.id} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onVisit={() => setActiveTab("appointments")} />}
+          {view === "inbox" && <FamilyInbox plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAddMessage={addMsg} />}
+        </div>
+        {sheets}
+      </DsRoot>
+    );
+  }
+
   return (
     <DsRoot composition={composition} className="fp" data-testid="family-plan">
+      <FamilyPlanViews view={view} c={c} />
       <Guide stops={stops} mini={!desk} label={c.guideLabel} />
       <Route composition={composition} tight={!desk}>
         <RouteSection id="fp-who" n={1} on>
@@ -202,18 +266,7 @@ export default function FamilyPlanView() {
           </>
         )}
       </Route>
-
-      {plan.error && !sheet && (
-        <p role="alert" className="fp-err">
-          {c.saveError} <button type="button" className="ds-link" onClick={plan.clearError}>{c.retry}</button>
-        </p>
-      )}
-      {receipt}
-
-      <ReviewSheet open={sheet?.at === "message"} onClose={close} plan={plan} childName={childProfile.name} lang={lang} c={c} onSafety={() => setActiveTab("safety")} />
-      <AddDateSheet open={sheet?.at === "manual"} onClose={close} plan={plan} lang={lang} c={c} />
-      <DateSheet item={sheet?.at === "date" ? byId(sheet.id) : null} onClose={close} plan={plan} lang={lang} c={c} onAsk={ask} onCalendar={(items) => void addToCalendar(items)} />
-      <AskSheet childName={childProfile.name} item={sheet?.at === "ask" ? byId(sheet.id) : null} onClose={close} plan={plan} lang={lang} c={c} onInvite={() => { close(); setActiveTab("sharing"); }} />
+      {sheets}
     </DsRoot>
   );
 }
