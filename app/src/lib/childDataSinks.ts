@@ -283,6 +283,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.flags.nowByHour": "feature flag (H04: Now by the hour; on everywhere, production included; 1 = on, 0 = the v10.1 Now on this device)",
   "arbor.flags.heroBand": "feature flag (Hero Band proof slice on the Sound Orbit tile, off by default)",
   "arbor.flags.sneakFreeze": "feature flag",
+  "arbor.flags.studio3": "feature flag (Kids Studio 3.0: valley rooms and the Chaos Garage, off by default; ?studio3=1 opts a device in)",
   "arbor.flags.studioNext": "feature flag (next Studio games: four Bop games on existing tiles, Hero Band and the makers, on by default; 0 opts a device out)",
   "arbor.gate.mathExit": "parent gate state",
   "arbor.gate.pinNudgeShown": "parent gate marker",
