@@ -8,8 +8,8 @@ import type { AreaCopy } from "./areaCopy";
 
 /**
  * H37 (Arbor 2.0, board CAP-Areas "Do today, in full") — one activity with
- * every field it carries: steps and the say line, then Why · You need ·
- * Change it · Notice · Source, then "How did it go?" (Did it · Easier · Same ·
+ * every field it carries: steps and the say line, then Purpose · Age · Time
+ * and things | Change it · Notice · Source (polish 2 Dec: the board's three columns), then "How did it go?" (Did it · Easier · Same ·
  * Harder: one tap on its own actionLoops row, Undo after) and Next. A field
  * the content lacks says so in one line instead of disappearing. The previous
  * tap orders the variations (after "Harder" the easier version leads).
@@ -72,7 +72,10 @@ export default function ActivityFull({ activity, copy, id, compact = false }: { 
         </div>
         <dl className="ar-fields">
           <div className="ar-field"><dt>{copy.full.why}</dt><dd className={activity.why ? undefined : "gap"} dir="auto">{activity.why ?? copy.full.noWhy}</dd></div>
+          {activity.ageMonths !== null && <div className="ar-field"><dt>{copy.full.age}</dt><dd dir="auto">{copy.full.ageFrom(String(activity.ageMonths))}</dd></div>}
           <div className="ar-field"><dt>{copy.full.need}</dt><dd dir="auto">{need}</dd></div>
+        </dl>
+        <dl className="ar-fields">
           <div className="ar-field">
             <dt>{copy.full.change}</dt>
             {variations.length ? (
