@@ -356,7 +356,7 @@ export default function ClipCoach() {
             <span><i style={{ background: "var(--arbor-green-ink)" }} />{c.child(name)}</span>
             <span><i style={{ background: "var(--arbor-rule-strong)" }} />{c.waited}</span>
           </div>
-          <h4 className="c2-hd"><i aria-hidden="true" />{c.did}</h4>
+          <h4 className="c2-hd c2-clip-hd did"><i aria-hidden="true" />{c.did}</h4>
           <ul className="flex flex-col gap-1 c2-body" style={{ margin: 0, paddingInlineStart: 18 }}>
             <li>{c.waits(last.waits)}</li>
             {last.source === "arbor" && <li>{c.added(last.addedWords ?? 0)}</li>}
@@ -364,11 +364,14 @@ export default function ClipCoach() {
             <li>{c.turnsLine(counts.you, counts.child)}</li>
             {last.source !== "arbor" && last.parentRun >= 3 && <li>{c.run(last.parentRun)}</li>}
           </ul>
-          <h4 className="c2-hd"><i aria-hidden="true" />{c.tryHead}</h4>
-          <p className="c2-say" dir="auto" data-testid="care-clip-try">{tryLine}</p>
+          {/* CAP-Speech: "Try next time" sits in the lavender panel, plain body text. */}
+          <div className="c2-clip-try">
+            <h4 className="c2-hd c2-clip-hd try"><i aria-hidden="true" />{c.tryHead}</h4>
+            <p className="c2-body" dir="auto" data-testid="care-clip-try">{tryLine}</p>
+          </div>
           {last.source === "arbor" && last.transcript?.length ? (
             <>
-              <h4 className="c2-hd"><i aria-hidden="true" />{c.heardHead}</h4>
+              <h4 className="c2-hd c2-clip-hd heard"><i aria-hidden="true" />{c.heardHead}</h4>
               <ol className="c2-heard" data-testid="care-clip-transcript">
                 {last.transcript.map((l, i) => (
                   <li key={i} className={`c2-heard-line ${l.who}`}><b>{speaker(l.who)}</b><span dir="auto">{l.text}</span></li>
