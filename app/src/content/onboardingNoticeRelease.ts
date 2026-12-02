@@ -22,3 +22,12 @@ export function hasOnboardingNoticeReview(key: string, now = new Date()): boolea
     && Number.isFinite(now.getTime()) && Date.parse(review.reviewedAt) <= now.getTime()
     && Date.parse(review.reviewDueAt) > now.getTime() && review.digest === onboardingNoticeDigest(key);
 }
+
+/** H11 (Arbor 2.0): the board's per-topic "What's often going on" lines on the
+ * tap path's first answer are new clinical copy (G-CLIN, B-SHELL-36). A key
+ * ships only once a named reviewer lists it here; until then the first answer
+ * is built from existing reviewed content alone. Empty on purpose. */
+export const FIRST_ANSWER_REVIEWS: ReadonlySet<string> = Object.freeze(new Set<string>());
+export function hasFirstAnswerReview(key: string, _now = new Date()): boolean {
+  return FIRST_ANSWER_REVIEWS.has(key);
+}

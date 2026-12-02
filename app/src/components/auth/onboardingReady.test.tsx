@@ -37,8 +37,15 @@ import OnboardingFlow, { StepChild, StepDomains, StepReady, ONBOARDING_CHOICES }
 import { SignInSituation, SituationExampleReview } from "./SituationFirst";
 import { captureTrialEntry } from "../../lib/trialEntry";
 import { UrgentSupport } from "../safety/UrgentSupport";
+import { StepFirstAnswer } from "./StepFirstAnswer";
+import { StepNotice } from "./StepNotice";
+import { TalkProfilePanel } from "./TalkProfilePanel";
+import { firstAnswer, firstNoticePicks } from "../../lib/onboardingFirstAnswer";
+import { FIRST_TOPICS, topicChoice, type FirstTopic } from "../../lib/onboardingFirstRun";
 const NOW = new Date("2026-10-09T12:00:00Z");
-const base = () => ({ ...initialFirstRunState(), name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
+// Arbor 2.0 H10: these cases pin the talk path (worry → readback → starts);
+// the tap path (H11) has its own cases below.
+const base = () => ({ ...initialFirstRunState(), mode: "talk" as const, name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
 const nothing = () => {};
 const escapedText = (text: string) => renderToStaticMarkup(<span>{text}</span>).slice(6, -7);
 function expectCompleteUrgentAlert(html: string, lang: "en" | "he") {
@@ -117,13 +124,20 @@ describe("three-step authored first run", () => {
   it.each(["en", "he"] as const)("an area card has one primary accept, with no replay or model answer (%s)", lang => {
     state.lang = lang; const s = base(); s.worry.choice = "thinking"; const submit = vi.fn();
     const html = renderToStaticMarkup(<StepReady state={s} card={firstRunCard(s, lang, NOW)} onWorry={nothing} onSubmit={submit} ready />);
-    expect((html.match(/<button\b/g) ?? [])).toHaveLength(1); expect(html).toContain(translate(lang, "ob.first.notice").replace(/'/g, "&#x27;"));
-    state.buttons[0].onClick(); expect(submit).toHaveBeenCalledOnce();
+    // Arbor 2.0 H10: the card is one of the pre-ticked starts (card + portrait
+    // here, no routine for Thinking); still exactly one filled primary.
+    expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
+    expect(html).toContain(translate(lang, "ob.starts.go", { n: 2 }));
+    expect(state.buttons.filter(button => button["aria-pressed"] !== undefined)).toHaveLength(2);
+    expect(state.buttons.every(button => button["aria-pressed"] === undefined || button["aria-pressed"] === true)).toBe(true);
+    state.buttons.find(button => button.className === "first-run-primary")!.onClick(); expect(submit).toHaveBeenCalledOnce();
     expect(html).not.toMatch(/demo|AI-powered|1 of 4/i);
   });
   it.each(["en", "he"] as const)("selection has a visible check as well as aria-pressed (%s)", lang => {
     state.lang = lang;
-    for (const view of [<StepChild state={base()} onEdit={nothing} onNext={nothing} />, <StepDomains state={base()} onWorry={nothing} onNext={nothing} />]) {
+    // Arbor 2.0 H11: the tap screen's pressed topic carries the same check.
+    const tap = { ...base(), mode: "tap" as const, worry: { ...base().worry, topic: "sleep" as const } };
+    for (const view of [<StepChild state={tap} onEdit={nothing} onNext={nothing} />, <StepDomains state={base()} onWorry={nothing} onNext={nothing} />]) {
       const html = renderToStaticMarkup(view);
       const selected = html.match(/<button[^>]*aria-pressed="true"[^>]*>[\s\S]*?<\/button>/g) ?? [];
       expect(selected).toHaveLength(1);
@@ -168,7 +182,7 @@ describe("three-step authored first run", () => {
   });
   it.each(["en", "he"] as const)("an in-place step-3 Talking quote edit introduces one complete urgent alert (%s)", async lang => {
     state.lang = lang;
-    const c = new FirstRunController(null, { addChild: async input => ({ ...input, id: "new" }), updateChild: async () => true, accept: async () => {}, lang: () => lang, now: () => NOW });
+    const c = new FirstRunController(null, { addChild: async input => ({ ...input, id: "new" }), updateChild: async () => true, accept: async () => {}, lang: () => lang, now: () => NOW }); c.setMode("talk");
     c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
     await c.next(); c.worry({ choice: "talking", quote: "ball" }); await c.next();
     const render = () => {
@@ -207,12 +221,79 @@ describe("three-step authored first run", () => {
     const modules = readFileSync(new URL("../overview/todayModules.ts", import.meta.url), "utf8"); expect(modules).not.toMatch(/rail\??\s*:/);
   });
   it("controller callbacks behind the actual fields retain edits while going backward", async () => {
-    const c = new FirstRunController(null, { addChild: async input => ({ ...input, id: "new" }), updateChild: async () => true, accept: async () => {}, lang: () => "en", now: () => NOW });
+    const c = new FirstRunController(null, { addChild: async input => ({ ...input, id: "new" }), updateChild: async () => true, accept: async () => {}, lang: () => "en", now: () => NOW }); c.setMode("talk");
     c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
     renderToStaticMarkup(<StepChild state={c.snapshot()} onEdit={patch => c.edit(patch)} onNext={() => c.next()} />);
     await state.buttons.find(button => button.className === "first-run-primary")!.onClick();
     state.buttons = []; renderToStaticMarkup(<StepDomains state={c.snapshot()} onWorry={patch => c.worry(patch)} onNext={() => c.next()} />);
     state.buttons.find(button => button["data-choice"] === "body")!.onClick(); await state.buttons.find(button => button.className === "first-run-primary")!.onClick();
     expect(c.snapshot().step).toBe(3); c.back(); expect(c.snapshot().worry.choice).toBe("body"); c.back(); expect(c.snapshot().birthMonth).toBe("2022-04");
+  });
+});
+
+describe("Arbor 2.0 sign-up screens (H10/H11)", () => {
+  const tapState = (topic?: FirstTopic) => ({ ...base(), mode: "tap" as const, name: "Dylan",
+    worry: { ...base().worry, ...(topic ? { topic, choice: topicChoice(topic), choices: [topicChoice(topic)] } : {}) } });
+  it.each(["en", "he"] as const)("H11 first screen: five topics, a name, a birthday, one filled button, a door to talk (%s)", lang => {
+    state.lang = lang; const onMode = vi.fn();
+    const html = renderToStaticMarkup(<StepChild state={tapState()} onEdit={nothing} onNext={nothing} onTopic={nothing} onMode={onMode} />);
+    expect((html.match(/data-topic=/g) ?? [])).toHaveLength(FIRST_TOPICS.length);
+    expect(html).toContain(escapedText(translate(lang, "ob.tap.title"))); expect(html).toContain(escapedText(translate(lang, "ob.tap.allWeAsk")));
+    expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
+    expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(true);
+    // Languages collapse to one line once chosen; Change opens the chips.
+    expect(html).toContain('data-testid="onboarding-languages-line"'); expect(html).not.toContain("data-language=");
+    state.buttons.find(button => button["data-testid"] === "onboarding-mode-talk")!.onClick(); expect(onMode).toHaveBeenCalledWith("talk");
+    state.buttons = []; renderToStaticMarkup(<StepChild state={tapState("sleep")} onEdit={nothing} onNext={nothing} />);
+    expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(false);
+  });
+  it.each(["en", "he"] as const)("H10 hello: Arbor's words, Talk or Type, the who turn, no topic needed (%s)", lang => {
+    state.lang = lang; const onVoice = vi.fn();
+    const html = renderToStaticMarkup(<StepChild state={base()} onEdit={nothing} onNext={nothing} voice onVoice={onVoice} />);
+    expect(html).toContain('data-testid="onboarding-talk"'); expect(html).toContain(escapedText(translate(lang, "ob.talk.who")));
+    expect(html).not.toContain("data-topic=");
+    state.buttons.find(button => button["data-testid"] === "onboarding-talk-type")!.onClick(); expect(onVoice).toHaveBeenCalledWith(false);
+    expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
+  });
+  it.each(["en", "he"] as const)("H11 first answer: one filled button and Save it for later, for every topic (%s)", lang => {
+    state.lang = lang;
+    for (const topic of FIRST_TOPICS) {
+      state.buttons = []; const onKeep = vi.fn(), s = { ...tapState(topic), step: 2 as const };
+      const answer = firstAnswer(s, lang, NOW);
+      const html = renderToStaticMarkup(<StepFirstAnswer state={s} answer={answer} onKeep={onKeep} ready />);
+      expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
+      expect(html).toContain(escapedText(translate(lang, "ob.answer.general", { name: "Dylan" })));
+      expect(html).not.toMatch(/\bPlus\b|פלוס/);
+      state.buttons.find(button => button.className === "first-run-primary")!.onClick(); expect(onKeep).toHaveBeenLastCalledWith(answer.kept);
+      state.buttons.find(button => button["data-testid"] === "onboarding-answer-later")!.onClick(); expect(onKeep).toHaveBeenLastCalledWith("none");
+    }
+  });
+  it.each(["en", "he"] as const)("H11 notice: three pencil leaves, the receipt with Undo, Done for today (%s)", lang => {
+    state.lang = lang; const s = { ...tapState("words"), step: 3 as const }; s.worry.kept = "card";
+    const undo = vi.fn(), done = vi.fn();
+    const html = renderToStaticMarkup(<StepNotice state={s} picks={firstNoticePicks("words", 40)} receipt={translate(lang, "ob.kept.card")} onUndo={undo} onDone={done} ready />);
+    expect((html.match(/class="ds-pencil"/g) ?? [])).toHaveLength(3);
+    expect(html).not.toMatch(/%|percentile|אחוזון|behind|מאחור/);
+    expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
+    state.buttons.find(button => button["data-testid"] === "onboarding-kept-undo")!.onClick(); expect(undo).toHaveBeenCalledOnce();
+    state.buttons.find(button => button.className === "first-run-primary")!.onClick(); expect(done).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Arbor 2.0 H10: the profile building beside the talk", () => {
+  const rows = [
+    { id: "r0-a", kind: "interest" as const, text: "Trains", quote: "loves trains", op: "add" as const, keep: true, round: 0 },
+    { id: "r0-b", kind: "worry" as const, text: "Hard mornings", quote: "mornings are hard", op: "add" as const, keep: false, round: 0 },
+  ];
+  it.each(["en", "he"] as const)("drafted rows are pencil; once kept, only the kept rows show, counted (%s)", lang => {
+    state.lang = lang;
+    const drafting = { ...base(), describe: { ...base().describe, status: "ready" as const, items: rows } };
+    const pencil = renderToStaticMarkup(<TalkProfilePanel state={drafting} />);
+    expect((pencil.match(/class="ds-pencil"/g) ?? [])).toHaveLength(2);
+    expect(pencil).toContain(escapedText(translate(lang, "ob.talk.profile", { name: "Noa", n: 0 })));
+    const kept = renderToStaticMarkup(<TalkProfilePanel state={{ ...drafting, describe: { ...drafting.describe, status: "kept" } }} />);
+    expect(kept).not.toContain("ds-pencil"); expect(kept).toContain("Trains"); expect(kept).not.toContain("Hard mornings");
+    expect(kept).toContain(escapedText(translate(lang, "ob.talk.profile", { name: "Noa", n: 1 })));
+    expect(kept).not.toMatch(/People|Care|אנשים|טיפול/);
   });
 });

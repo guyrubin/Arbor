@@ -41,6 +41,7 @@ import BasedOnReceipt from "../trust/BasedOnReceipt";
 import FromRecordCard, { FromRecordReceipt, recordQuestion } from "../overview/FromRecordCard";
 import { useNowLoop } from "./useNowLoop";
 import { useLifecycleMoment } from "../overview/useLifecycleMoment";
+import { NowFirstEvening } from "./NowFirstEvening";
 import { useCompanionOffer } from "../overview/useCompanionOffer";
 import { practiceText, WHY_KEY } from "../loop/PracticeCard";
 import { shelfLabel } from "../../lib/shelves/registry";
@@ -148,10 +149,12 @@ const LIFECYCLE_NOTE: Partial<Record<string, string>> = {
   "first-week": "elev.lifecycle.week.title",
   "first-month": "elev.lifecycle.month.title",
   "first-moment": "elev.lifecycle.first.title",
+  // H11 (Arbor 2.0): the evening sign-up ends; its close lines follow the note.
+  "first-evening": "elev.lifecycle.day.title",
 };
 
 function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewProps) {
-  const { childProfile, actionLoop, approvedMemoryItems, seedCoach, setActiveTab, openCaptureSheet,
+  const { childProfile, actionLoop, actionPlans, approvedMemoryItems, seedCoach, setActiveTab, openCaptureSheet,
     saveTodayOutcome, saveTodayObservation, requestJournalFocus, pendingCaptureMode, consumeCaptureRequest, addMoment, requestLearnRead, pendingMemoryItems, learnReadIds,
     milestones = [] } = useArbor();
   const { t, uiLang } = useLanguage();
@@ -315,7 +318,10 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // H12: the day-11 Plus moment takes this open's ONE lifecycle/offer slot (never beside the help lines).
   const plusMoment = usePlusMoment({ lead: urgentSetupToday(childProfile, now) ? "urgent" : null, now });
   const lifecycle = useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active });
-  const todayOffer = useCompanionOffer("today", { now, whatChanged: lifecycle.moment ? { id: lifecycle.moment.kind } : null });
+  // H11 (Arbor 2.0): the first evening's close answers what the parent just did; it is not a
+  // nudge, so it never asks the proactive slot (quiet hours, the daily ceiling, a pending follow-up).
+  const firstEvening = lifecycle.moment?.kind === "first-evening";
+  const todayOffer = useCompanionOffer("today", { now, whatChanged: lifecycle.moment && !firstEvening ? { id: lifecycle.moment.kind } : null });
   const visit = todayOffer.appointment;
   // v4.1: the visit summary Care has drafted from the record (null: nothing kept since the anchor).
   const visitDraft = useVisitDraft(visit, now);
@@ -374,7 +380,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const shownLead: NowPlanKind = lead === "urgent" ? "urgent" : lead === "routine" && routineNow ? "routine" : lead === "planNight" && plan ? "plan" : lead === "record" ? "record" : lead === "visit" && visit ? "visit" : lead === "tonight" ? "tonight"
     : lead === "step" && chosen ? "step" : lead === "practice" && loop.pick ? "practice" : lead === "notice" ? "notice"
       : lead === "program" && program ? "program" : "recommendation";
-  const lifecycleKey = lifecycle.moment && todayOffer.offer?.kind === "what-changed" ? LIFECYCLE_NOTE[lifecycle.moment.kind] : undefined;
+  const lifecycleKey = lifecycle.moment && (firstEvening || todayOffer.offer?.kind === "what-changed") ? LIFECYCLE_NOTE[lifecycle.moment.kind] : undefined;
   const lifecycleNote = lifecycleKey ? t(lifecycleKey, { name }) : null;
   // v3 F-NOW-1: the plan card's face — the lead's own words when it has them
   // (the practice's say line, in the locale's quotes), else its one-liner; and
@@ -599,6 +605,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
         {lifecycleNote && lead !== "practice" && <p className="now-lifecycle-note" role="note">{lifecycleNote}</p>}
         {/* H12: one moment per open; when H04 lands a look-back, this sits directly under it. */}
         {plusMoment.active && <PlusMomentCard moment={plusMoment} name={name} />}
+        {lifecycleNote && firstEvening && <NowFirstEvening name={name} plans={actionPlans ?? []} completedAt={childProfile.onboardingCompletedAt} now={now} onShown={lifecycle.markShown} />}
   </div>;
 
   // ── stop 2: what waits. Now (did you notice), Tonight (the Challenge plan), Later (the notebook). ──

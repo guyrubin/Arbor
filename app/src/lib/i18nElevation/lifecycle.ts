@@ -103,6 +103,20 @@ export const en: Record<string, string> = {
   "elev.lifecycle.d1.body":
     "Twenty seconds is a full entry. One line about {name} is enough for today.",
   "elev.lifecycle.d1.cta": "Add today's moment",
+
+  // ── H11 (Arbor 2.0): the first evening, on Now, the day sign-up ends ─────
+  // Counts and plain facts only; no plan name and no upgrade word (guarded
+  // by components/billing/noPlusBeforeDay11.guard.test.ts).
+  "elev.lifecycle.day.eyebrow": "Your first evening",
+  "elev.lifecycle.day.title": "Two minutes in. That's a good start.",
+  "elev.lifecycle.day.body": "Everything you keep about {name} starts here.",
+  "elev.lifecycle.day.cta": "Add a moment",
+  "elev.lifecycle.day.kept": "Kept · {item}",
+  "elev.lifecycle.day.notice": "Three things to notice, in pencil, on {name}'s portrait",
+  "elev.lifecycle.day.trial": "Fourteen days of everything, no card",
+  "elev.lifecycle.day.next": "Next time · {when}",
+  "elev.lifecycle.day.end": "That's everything for tonight.",
+  "elev.lifecycle.day.aria": "Your first evening with Arbor",
 };
 
 export const he: Record<string, string> = {
@@ -172,4 +186,16 @@ export const he: Record<string, string> = {
   "elev.lifecycle.d1.body":
     "עשרים שניות הן רשומה שלמה. שורה אחת על {name} מספיקה להיום.",
   "elev.lifecycle.d1.cta": "להוסיף את הרגע של היום",
+
+  // ── H11: הערב הראשון ──────────────────────────────────────────────────────
+  "elev.lifecycle.day.eyebrow": "הערב הראשון שלכם",
+  "elev.lifecycle.day.title": "שתי דקות, וזו התחלה טובה.",
+  "elev.lifecycle.day.body": "כל מה שתשמרו על {name} מתחיל כאן.",
+  "elev.lifecycle.day.cta": "להוסיף רגע",
+  "elev.lifecycle.day.kept": "נשמר · {item}",
+  "elev.lifecycle.day.notice": "שלושה דברים לשים לב אליהם, בעיפרון, בדיוקן של {name}",
+  "elev.lifecycle.day.trial": "ארבעה עשר ימים של הכול, בלי כרטיס",
+  "elev.lifecycle.day.next": "בפעם הבאה · {when}",
+  "elev.lifecycle.day.end": "זה הכול להערב.",
+  "elev.lifecycle.day.aria": "הערב הראשון שלכם עם ארבור",
 };

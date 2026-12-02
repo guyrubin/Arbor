@@ -9,6 +9,7 @@ import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { Fig, Token, PencilChip } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
 import { UrgentSupport } from "../safety/UrgentSupport";
+import AiDisclosureLine from "../companion/AiDisclosureLine";
 import { FpDialog } from "./FpDialog";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, whenLabel, type Lang } from "./format";
@@ -150,6 +151,8 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
             <textarea id="fp-message" dir="auto" rows={8} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={phase.at === "reading"} aria-describedby="fp-message-hint" />
           </label>
           <span id="fp-message-hint" className="small">{c.reviewPasteHint}</span>
+          {/* H09 / B-GA-11: the pasted message goes to Arbor's AI (family-plan extract). */}
+          <AiDisclosureLine language={lang} />
           {phase.at === "error" && phase.crisis && <UrgentSupport testId="family-plan-urgent-support" className="fp-col" requestLang={lang} lead={c.reviewCrisis} onSafety={() => { onClose(); onSafety(); }} />}
           {phase.at === "error" && !phase.crisis && <p role="alert" className="fp-err">{phase.message}</p>}
           <div className="fp-actions">

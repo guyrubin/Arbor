@@ -129,6 +129,10 @@ const SCREENED_409: Readonly<Record<string, { calls: readonly string[]; sites: R
     "components/familyPlan/ReviewSheet.tsx": { handling: "card",
       branch: { "components/familyPlan/ReviewSheet.tsx": "if (e instanceof EscalationRequiredError) { setPhase({ at: \"error\", message: c.reviewCrisis, crisis: true }); return; }" },
       render: { "components/familyPlan/ReviewSheet.tsx": "phase.at === \"error\" && phase.crisis &&" } },
+    // Arbor 2.0 H09: the family-first opening (dark until B-GA-08/09) reads the same message route.
+    "components/auth/FamilyOpening.tsx": { handling: "card",
+      branch: { "components/auth/FamilyOpening.tsx": "if (error instanceof EscalationRequiredError) setCrisis(true);" },
+      render: { "components/auth/FamilyOpening.tsx": "{crisis && <UrgentSupport" } },
   } },
   "/conversation/proposals": { calls: ["api.extractConversationProposals"], sites: {
     "components/tabs/CoachTab.tsx": { handling: "card",
