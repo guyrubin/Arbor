@@ -279,7 +279,7 @@ export function CareHome() {
       {emergency && <p className="c2-body" style={{ fontSize: 15 }}>{c.safety.body(`${emergency.number} (${t(`elev.safety.helpline.${emergency.id}`)})`)}</p>}
       <div className="c2-row">
         <button type="button" className="c2-btn safe" onClick={() => setActiveTab("safety")} data-testid="care-safety-open">{c.safety.open}</button>
-        {emergency && <a className="c2-link" style={{ color: "var(--arbor-peach-ink)" }} href={`tel:${emergency.tel}`} data-testid="care-safety-call"><Icon name="call" size={16} />&nbsp;{emergency.number}</a>}
+        {emergency && <a className="c2-link call" style={{ color: "var(--arbor-peach-ink)" }} href={`tel:${emergency.tel}`} data-testid="care-safety-call"><Icon name="call" size={16} />&nbsp;{emergency.number}</a>}
       </div>
     </section>
   );
@@ -446,13 +446,15 @@ export function CareHome() {
       {phone ? (
         <>
           {header}
+          {/* Needs someone now comes first, as on the desktop's right column: a
+              parent who lands here in a worry never scrolls for the number. */}
+          {safety}
           {circle}
           {main}
           {since}
           {ledgerCard}
           {calendar}
           {worried}
-          {safety}
         </>
       ) : (
         <div className="c2-grid">

@@ -95,6 +95,14 @@ describe("H21 Care: the circle and one visit screen", () => {
     expect(html).toContain("c2-chips");
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
+  it.each(["en", "he"] as const)("%s: on the phone, Needs someone now comes right after the header, before the circle; the call link is the 44px .call target", (lang) => {
+    h.composition = "phone"; h.locale = lang;
+    const html = renderToStaticMarkup(<CareHome />);
+    const at = (id: string) => html.indexOf(`data-testid="${id}"`);
+    expect(at("care-safety-now")).toBeGreaterThan(html.indexOf("<h1"));
+    expect(at("care-safety-now")).toBeLessThan(at("care-circle"));
+    expect(html).toMatch(/class="c2-link call"[^>]*data-testid="care-safety-call"/);
+  });
   it("every current address still opens its home: the query addresses keep the builder", () => {
     expect(renderToStaticMarkup(<CareRoute />)).toContain('data-testid="care-home"');
     for (const q of ["appointment=s1", "intake=slp", "notice=n1"]) {
