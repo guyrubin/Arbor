@@ -10,7 +10,7 @@ import { DOMAIN_ICONS } from "../../lib/domains/icons";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { acceptTodayAction } from "../../actionLoop/accept";
 import type { ActionLoopEntry } from "../../actionLoop/model";
-import { choiceName, onboardingChoices, toggleOnboardingChoice, firstRunCard, firstRunAgeMonths, FirstRunController, validAbout, type FirstRunState, type FirstRunCard, type OnboardingChoice } from "../../lib/onboardingFirstRun";
+import { choiceName, onboardingChoices, toggleOnboardingChoice, firstRunCard, firstRunAgeMonths, FirstRunController, validAbout, FIRST_TOPICS, isFirstTopic, type FirstAnswerKept, type FirstRunState, type FirstRunCard, type OnboardingChoice, type FirstTopic, type FirstRunMode } from "../../lib/onboardingFirstRun";
 import { availableHardMomentCards } from "../../content/selectCards";
 import { locText, escalationText } from "../../content/hardMomentSurface";
 import { renderSayThis } from "../../content/hardMomentCards";
@@ -25,6 +25,12 @@ import { SituationExampleReview, SituationFirst, createSituationShell } from "./
 import { Icon } from "../ui/Icon";
 import { ArborMark } from "../ui/ArborMark";
 import { languageName } from "../../lib/languageName";
+import { localized, type Routine } from "../../lib/routines";
+import { routineToPlan } from "../../lib/routineTemplates";
+import { firstAnswer, firstNoticePicks, talkRoutine } from "../../lib/onboardingFirstAnswer";
+import { StepFirstAnswer } from "./StepFirstAnswer";
+import { StepNotice } from "./StepNotice";
+import type { ActionPlan } from "../../types";
 import "./onboardingFirstRun.css";
 import { screenForImmediateEscalation } from "../../safety/escalation";
 
@@ -40,17 +46,39 @@ const LANGUAGES = ["Hebrew", "English", "Arabic", "Russian", "French", "Other"];
 export const ONBOARDING_CHOICES: readonly OnboardingChoice[] = [...DOMAIN_IDS, "hard-moment", "nothing"];
 
 
-export function StepChild({ state, onEdit, onNext }: {
-  state: FirstRunState; onEdit: FirstRunController["edit"]; onNext: () => void;
-}) {
+/** Flow-only UI state outside React state (the flow's tests drive it as a
+ * plain function): talk/type, the ticked starts and the routine written. */
+interface FlowUi { voice: boolean; starts: TalkStarts; routinePlanId: string | null; routineTitle: string; failed: boolean; prefilled: boolean }
+function createFlowUi() {
+  let value: FlowUi = { voice: false, starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineTitle: "", failed: false, prefilled: false };
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    patch: (next: Partial<FlowUi>) => { value = { ...value, ...next }; listeners.forEach(fn => fn()); },
+    subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+  };
+}
+
+/** H11: the five first-week topics, each with a glyph from the shared set. */
+const TOPIC_ICONS: Record<FirstTopic, string> = { mornings: "wb_sunny", sleep: "bedtime", words: "forum", feelings: "volunteer_activism", know: "favorite" };
+const uiLanguage = (uiLang: string) => uiLang === "he" ? "Hebrew" : "English";
+
+/** Name, birth month and year, languages and consent: the same fields on the
+ * tap and talk paths. H11: languages collapse to one line, prefilled from the
+ * screen's language; "Change" opens the existing chips in place (a bilingual
+ * family adds the second language in one tap). */
+function AboutFields({ state, onEdit, nameLabel }: { state: FirstRunState; onEdit: FirstRunController["edit"]; nameLabel: string }) {
   const { t, uiLang } = useLanguage();
   const [year = "", month = ""] = state.birthMonth.split("-");
   const age = ageMonthsFromBirthMonth(state.birthMonth);
   const invalidBirth = year.length === 4 && !!month && (age === null || age >= 156);
-  return <section className="first-run-step" data-testid="onboarding-about">
-    <h1>{t("ob.first.about")}</h1>
-    <label className="first-run-field">{t("ob.name")}<input autoFocus autoComplete="off" value={state.name} maxLength={80}
-      onChange={e => onEdit({ name: e.target.value })} disabled={state.busy} required /></label>
+  const [opened, setLanguagesOpen] = useState(false);
+  // Collapsed once a language is chosen (prefilled from the screen's language).
+  const languagesOpen = opened || state.languages.length === 0;
+  const list = state.languages.map(language => language === "Other" ? t("ob.lang.other") : languageName(language, t)).join(" · ");
+  return <>
+    <label className="first-run-field">{nameLabel}<input autoFocus={state.mode === "tap" ? undefined : true} autoComplete="off" value={state.name} maxLength={80}
+      onChange={e => onEdit({ name: e.target.value })} disabled={state.busy} required data-testid="onboarding-name" /></label>
     <fieldset disabled={state.busy || !!state.exactBirthDate} aria-describedby="birth-hint">
       <legend>{t("ob.first.birthMonth")}</legend>
       <div className="first-run-birth-fields">
@@ -68,27 +96,86 @@ export function StepChild({ state, onEdit, onNext }: {
     </fieldset>
     <p id="birth-hint" className="first-run-hint">{t("ob.first.birthHint")}</p>
     {invalidBirth && <p role="alert" className="first-run-error">{t("ob.first.birthInvalid")}</p>}
-    <fieldset disabled={state.busy}><legend>{t("ob.first.languages")}</legend><div className="first-run-languages">
+    {!languagesOpen && <p className="first-run-lang-line" data-testid="onboarding-languages-line">
+      <span>{state.languages.length ? t("ob.tap.langLine", { list }) : t("ob.tap.langNone")}</span>
+      <button type="button" className="first-run-link" onClick={() => setLanguagesOpen(true)} disabled={state.busy} data-testid="onboarding-languages-change">{t("ob.tap.langChange")}</button>
+    </p>}
+    {languagesOpen && <fieldset disabled={state.busy}><legend>{t("ob.first.languages")}</legend><div className="first-run-languages">
       {LANGUAGES.map(language => <button type="button" key={language} data-language={language} aria-pressed={state.languages.includes(language)}
         onClick={() => onEdit({ languages: state.languages.includes(language) ? state.languages.filter(value => value !== language) : [...state.languages, language] })}>
         {state.languages.includes(language) && <span data-selection-check="" aria-hidden="true"><Icon name="check" size={16} /></span>}
         <span>{language === "Other" ? t("ob.lang.other") : languageName(language, t)}</span>
       </button>)}
-    </div></fieldset>
+    </div>
+      <button type="button" className="first-run-link" onClick={() => setLanguagesOpen(false)} data-testid="onboarding-languages-done">{t("ob.tap.langDone")}</button>
+    </fieldset>}
     <div className="first-run-consent"><label><input type="checkbox" checked={state.consent} disabled={state.busy}
       onChange={e => onEdit({ consent: e.target.checked })} /><span>{t("ob.consent.controller")}</span></label><LegalLinks /></div>
+  </>;
+}
+
+/** Step 1. H11 tap (the default child entry): "What brings you here?", one of
+ * five topics, a first name and a birthday. H10 talk: Arbor's hello and one
+ * deterministic "who" turn (question 1 of at most five). Sign-in stays first
+ * (the gated safe default); nothing here calls a model. */
+export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoice }: {
+  state: FirstRunState; onEdit: FirstRunController["edit"]; onNext: () => void;
+  onTopic?: (topic: FirstTopic) => void; onMode?: (mode: FirstRunMode) => void;
+  /** H10: "Talk" or "Type instead" for the conversation that follows. */
+  voice?: boolean; onVoice?: (voice: boolean) => void;
+}) {
+  const { t } = useLanguage();
+  const name = state.name.trim();
+  if (state.mode === "talk") return <section className="first-run-step" data-testid="onboarding-about" data-mode="talk">
+    <div className="first-run-hello" data-testid="onboarding-talk">
+      <ArborMark size={36} />
+      <div><h1 className="first-run-bubble">{t("ob.talk.hi")}</h1><p className="first-run-hint">{t("ob.talk.sub")}</p></div>
+    </div>
+    {onVoice && <div className="first-run-segmented" role="group" aria-label={t("ob.talk.hi")}>
+      <button type="button" aria-pressed={!!voice} onClick={() => onVoice(true)} data-testid="onboarding-talk-voice"><Icon name="mic" size={18} /><span>{t("ob.talk.talk")}</span></button>
+      <button type="button" aria-pressed={!voice} onClick={() => onVoice(false)} data-testid="onboarding-talk-type"><Icon name="keyboard" size={18} /><span>{t("ob.talk.type")}</span></button>
+    </div>}
+    <p className="first-run-question">{t("ob.talk.who")}</p>
+    <AboutFields state={state} onEdit={onEdit} nameLabel={t("ob.name")} />
+    <p className="first-run-hint">{t("ob.talk.questions")}</p>
+    {onMode && !state.childId && <button type="button" className="first-run-link" onClick={() => onMode("tap")} data-testid="onboarding-mode-tap">{t("ob.open.ratherTap")}</button>}
     <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={onNext} disabled={state.busy || !validAbout(state)} aria-busy={state.busy}>
       {state.busy ? t("ob.settingUp") : t("ob.step.continue")}
     </button></div>
   </section>;
+  return <section className="first-run-step" data-testid="onboarding-about" data-mode="tap">
+    <p className="first-run-kicker">{t("ob.tap.welcome")}</p>
+    <h1>{t("ob.tap.title")}</h1>
+    <p className="first-run-hint" id="onboarding-topic-hint">{t("ob.tap.pick")}</p>
+    <div className="first-run-choices first-run-topics" role="group" aria-label={t("ob.tap.title")} aria-describedby="onboarding-topic-hint">
+      {FIRST_TOPICS.map(topic => {
+        const on = state.worry.topic === topic;
+        return <button type="button" key={topic} data-topic={topic} aria-pressed={on} disabled={state.busy} onClick={() => onTopic?.(topic)}>
+          <span data-selection-check={on ? "" : undefined} aria-hidden="true"><Icon name={on ? "check" : TOPIC_ICONS[topic]} size={20} /></span>
+          <span>{topic === "know" ? (name ? t("ob.topic.know", { name }) : t("ob.topic.knowPlain")) : t(`ob.topic.${topic}`)}</span>
+        </button>;
+      })}
+    </div>
+    <AboutFields state={state} onEdit={onEdit} nameLabel={t("ob.tap.name")} />
+    <p className="first-run-hint">{t("ob.tap.allWeAsk")}</p>
+    {onMode && !state.childId && <button type="button" className="first-run-link" onClick={() => onMode("talk")} data-testid="onboarding-mode-talk">{t("ob.open.ratherTalk")}</button>}
+    <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={onNext} disabled={state.busy || !validAbout(state)} aria-busy={state.busy}>
+      {state.busy ? t("ob.settingUp") : t("ob.tap.show")}
+    </button></div>
+  </section>;
 }
 
-export function StepDomains({ state, onWorry, onNext, onSkip, describe, onAnswer, onFinish }: {
+/** Step 2 on the talk path (H10): "What's taking most of your energy?" in the
+ * parent's words, by voice or typing, with the existing one-tap areas beside
+ * it; the guided conversation follows (at most five questions in all). */
+export function StepDomains({ state, onWorry, onNext, onSkip, describe, onAnswer, onFinish, voice = false }: {
   state: FirstRunState; onWorry: FirstRunController["worry"]; onNext: () => void | Promise<void>;
   /** B-SHELL-39: one tap drops the description and takes today's path. */
   onSkip?: () => void;
   /** B-SHELL-39: the guided conversation (onboarding's controller owns it). */
   describe?: DescribeSession; onAnswer?: (text: string) => Promise<void>; onFinish?: () => Promise<void>;
+  /** H10: the parent chose "Talk" on the hello: the mic comes first. */
+  voice?: boolean;
 }) {
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -105,9 +192,12 @@ export function StepDomains({ state, onWorry, onNext, onSkip, describe, onAnswer
   const guides = availableHardMomentCards({ ageMonths: firstRunAgeMonths(state), locale: lang });
   const selectedChoices = onboardingChoices(state.worry);
   return <section className="first-run-step" data-testid="onboarding-worry">
-    <h1>{t("ob.first.worry", { name: state.name.trim() })}</h1>
-    <p className="first-run-hint">{t("ob.first.multiHint")}</p>
-    <div className="first-run-choices" role="group" aria-label={t("ob.first.worry", { name: state.name.trim() })}>
+    <h1>{t("ob.talk.energy", { name: state.name.trim() })}</h1>
+    {!conversing && <DescribeChild name={state.name.trim()} lang={lang} value={state.worry.words} disabled={state.busy} onChange={words => onWorry({ words })} onVoiceText={() => setViaMic(true)} voice={voice} />}
+    {conversing && <DescribeThread name={state.name.trim()} lang={lang} session={describe!} onAnswer={onAnswer} onSkip={onFinish} onDone={onFinish} primedVoice={primed} />}
+    {screenForImmediateEscalation({ message: state.worry.words, childQuote: state.worry.quote }) && <UrgentSupport />}
+    <p className="first-run-hint">{t("ob.talk.orTap")}</p>
+    <div className="first-run-choices" role="group" aria-label={t("ob.talk.energy", { name: state.name.trim() })}>
       {ONBOARDING_CHOICES.map(choice => <button type="button" key={choice} data-choice={choice} disabled={state.busy}
         aria-pressed={selectedChoices.includes(choice)} onClick={() => onWorry(toggleOnboardingChoice(state.worry, choice))}>
         <span data-selection-check={selectedChoices.includes(choice) ? "" : undefined} aria-hidden="true"><Icon name={selectedChoices.includes(choice) ? "check" : choice === "hard-moment" ? "volunteer_activism" : choice === "nothing" ? "wb_sunny" : DOMAIN_ICONS[choice]} size={20} /></span>
@@ -115,10 +205,6 @@ export function StepDomains({ state, onWorry, onNext, onSkip, describe, onAnswer
       </button>)}
     </div>
     {selectedChoices.length > 1 && <p className="first-run-hint" role="status">{t("ob.first.startWith", { topic: choiceName(state.worry.choice, lang) })}</p>}
-    {/* B-SHELL-39: the guided conversation replaces the one-line field. */}
-    {!conversing && <DescribeChild name={state.name.trim()} lang={lang} value={state.worry.words} disabled={state.busy} onChange={words => onWorry({ words })} onVoiceText={() => setViaMic(true)} />}
-    {conversing && <DescribeThread name={state.name.trim()} lang={lang} session={describe!} onAnswer={onAnswer} onSkip={onFinish} onDone={onFinish} primedVoice={primed} />}
-    {screenForImmediateEscalation({ message: state.worry.words, childQuote: state.worry.quote }) && <UrgentSupport />}
     {state.worry.choice === "hard-moment" && guides.length > 0 && <label className="first-run-field">{t("ob.first.pickMoment")}
       <select value={state.worry.hardMomentId} onChange={e => onWorry({ hardMomentId: e.target.value })} disabled={state.busy}>
         <option value="">{t("ob.first.pickMoment")}</option>{guides.map(card => <option key={card.id} value={card.id}>{locText(card.title, lang)}</option>)}
@@ -132,39 +218,77 @@ export function StepDomains({ state, onWorry, onNext, onSkip, describe, onAnswer
   </section>;
 }
 
-export function StepReady({ state, card, onWorry, onSubmit, ready, describe, profile, onDiscard }: {
+/** H10: the pre-ticked starts after "Here's what I heard". Each is easy to
+ * untick; unticking all of them still completes. */
+export interface TalkStarts { routine: boolean; card: boolean; portrait: boolean }
+export const ALL_STARTS: TalkStarts = { routine: true, card: true, portrait: true };
+export function startCount(starts: TalkStarts, routine: Routine | null, card: FirstRunCard): number {
+  return (routine && starts.routine ? 1 : 0) + (!card.urgent && starts.card ? 1 : 0) + (starts.portrait ? 1 : 0);
+}
+
+function StartToggle({ on, onToggle, title, sub, testId, children }: {
+  on: boolean; onToggle: () => void; title: string; sub?: string; testId: string; children?: React.ReactNode;
+}) {
+  return <li className="first-run-start" data-on={on}>
+    <button type="button" aria-pressed={on} onClick={onToggle} data-testid={testId} className="first-run-start-toggle">
+      <span data-selection-check={on ? "" : undefined} aria-hidden="true" className="first-run-start-box">{on && <Icon name="check" size={18} />}</span>
+      <span className="first-run-start-text"><span className="first-run-start-title" dir="auto">{title}</span>{sub && <span className="first-run-hint">{sub}</span>}</span>
+    </button>
+    {children}
+  </li>;
+}
+
+/** Step 3 on the talk path (H10): "Here's what I heard" (keep, or fix one row),
+ * then "Where shall we start?" with up to three pre-ticked starts: a routine
+ * board, today's authored card, and the portrait's three things to notice. */
+export function StepReady({ state, card, onWorry, onSubmit, ready, describe, profile, onDiscard, starts = ALL_STARTS, onStarts, routine = null }: {
   state: FirstRunState; card: FirstRunCard; onWorry: FirstRunController["worry"]; onSubmit: () => void; ready: boolean;
   /** B-SHELL-39: the readback session (onboarding's controller owns it). */
   describe?: DescribeSession; profile?: Partial<ChildProfile> | null; onDiscard?: () => void;
+  starts?: TalkStarts; onStarts?: (starts: TalkStarts) => void;
+  /** H10: the routine start, when what the parent said points at one. */
+  routine?: Routine | null;
 }) {
   const { t, uiLang } = useLanguage();
   const locale: "en" | "he" = uiLang === "he" ? "he" : "en";
   const context = { ageMonths: firstRunAgeMonths(state), locale };
   const pilot = card.guide && hardMomentPublication(card.guide, context) === "editorial-pilot";
   const readback = !!describe && ["ready", "committing", "kept"].includes(state.describe.status);
-  // The card waits until the readback is answered (Keep these, or Not now).
+  // The starts wait until the readback is answered (keep it, or Not now).
   const pending = readback && state.describe.status !== "kept";
+  const name = state.name.trim();
+  const n = startCount(starts, routine, card);
+  const toggle = (key: keyof TalkStarts) => onStarts?.({ ...starts, [key]: !starts[key] });
+  const authored = <div className="first-run-authored-card">
+    {card.urgent ? <div role="alert" className="flex flex-col gap-3.5">
+      <p className="first-run-notice" dir="auto">{card.notice}</p>
+      <UrgentSupport showInstructions={false} />
+    </div> : <p className="first-run-notice" dir="auto">{card.notice}</p>}
+    {card.guide && <><p className="first-run-say" dir="auto">{locText(renderSayThis(card.guide, name), locale)}</p>
+      {pilot && <p className="first-run-hint">{hardMomentPilotText(locale).status}: {hardMomentPilotText(locale).explanation}</p>}
+      <p className="first-run-hint" data-testid="onboarding-escalation">{escalationText(card.guide, locale)}</p>
+      <details><summary>{t("ob.first.details")}</summary><HardMomentGuideContent card={card.guide} context={context} childName={name} t={t} /></details>
+    </>}
+    {state.worry.choice === "talking" && <><label className="first-run-field">{t("ob.first.quote")}<input value={state.worry.quote} maxLength={160} onChange={e => onWorry({ quote: e.target.value })} disabled={state.busy} /></label>
+      {!card.urgent && (card.sayBack ? <div className="first-run-say"><p>{card.sayBack.heading}</p><p dir="auto">{card.sayBack.line}</p></div> : <p className="first-run-hint">{t("ob.first.whyQuote")}</p>)}
+    </>}
+  </div>;
   return <section className="first-run-step" data-testid="onboarding-card">
-    {readback && <DescribeReadback name={state.name.trim()} lang={locale} session={describe!} profile={profile ?? null} onDiscard={onDiscard} />}
+    {readback && <DescribeReadback name={name} lang={locale} session={describe!} profile={profile ?? null} onDiscard={onDiscard} heard />}
     {!card.urgent && state.describe.status === "failed" && state.describe.error === "model" && <p className="first-run-hint" role="status">{t("elev.describe.failedKept")}</p>}
-    <p className="first-run-hint">{t("ob.first.card")}</p><h1>{card.title}</h1>
-    <div className="first-run-authored-card">
-      {card.urgent ? <div role="alert" className="flex flex-col gap-3.5">
-        <p className="first-run-notice" dir="auto">{card.notice}</p>
-        <UrgentSupport showInstructions={false} />
-      </div> : <p className="first-run-notice" dir="auto">{card.notice}</p>}
-      {card.guide && <><p className="first-run-say" dir="auto">{locText(renderSayThis(card.guide, state.name.trim()), locale)}</p>
-        {pilot && <p className="first-run-hint">{hardMomentPilotText(locale).status}: {hardMomentPilotText(locale).explanation}</p>}
-        <p className="first-run-hint" data-testid="onboarding-escalation">{escalationText(card.guide, locale)}</p>
-        <details><summary>{t("ob.first.details")}</summary><HardMomentGuideContent card={card.guide} context={context} childName={state.name.trim()} t={t} /></details>
-      </>}
-      {state.worry.choice === "talking" && <><label className="first-run-field">{t("ob.first.quote")}<input value={state.worry.quote} maxLength={160} onChange={e => onWorry({ quote: e.target.value })} disabled={state.busy} /></label>
-        {!card.urgent && (card.sayBack ? <div className="first-run-say"><p>{card.sayBack.heading}</p><p dir="auto">{card.sayBack.line}</p></div> : <p className="first-run-hint">{t("ob.first.whyQuote")}</p>)}
-      </>}
-    </div>
-    <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={onSubmit} disabled={state.busy || !ready || pending} aria-busy={state.busy}>
-      {state.busy ? t("ob.settingUp") : card.urgent ? t("ob.step.continue") : card.observation ? t("ob.first.notice") : t("ob.first.try")}
-    </button></div>
+    {card.urgent ? <><p className="first-run-hint">{t("ob.first.card")}</p><h1>{card.title}</h1>{authored}</> : !pending && <>
+      <h1>{t("ob.starts.title")}</h1>
+      <ul className="first-run-starts" data-testid="onboarding-starts">
+        {routine && <StartToggle on={starts.routine} onToggle={() => toggle("routine")} testId="onboarding-start-routine"
+          title={t("ob.starts.routine", { title: localized(routine.title, locale), n: routine.steps.length })} sub={t("ob.starts.routineSub")} />}
+        <StartToggle on={starts.card} onToggle={() => toggle("card")} testId="onboarding-start-card" title={t("ob.starts.card", { title: card.title })}>{authored}</StartToggle>
+        <StartToggle on={starts.portrait} onToggle={() => toggle("portrait")} testId="onboarding-start-portrait"
+          title={t("ob.starts.portrait", { name })} sub={t("ob.starts.portraitSub")} />
+      </ul>
+    </>}
+    {!pending && <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={onSubmit} disabled={state.busy || !ready} aria-busy={state.busy}>
+      {state.busy ? t("ob.settingUp") : card.urgent ? t("ob.step.continue") : n ? t("ob.starts.go", { n }) : t("ob.starts.none")}
+    </button></div>}
   </section>;
 }
 
@@ -188,8 +312,24 @@ export default function OnboardingFlow() {
   const controller = controllerRef.current;
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot, controller.snapshot);
   const actions = useChildCollection<ActionLoopEntry>(state.childId ?? "", "actionLoops");
-  const collection = useRef({ actions, childId: state.childId, owner });
-  collection.current = { actions, childId: state.childId, owner };
+  // H10/H11: a routine start writes through the same seam RoutineTemplates
+  // uses (actionPlans), with this flow's owner and lifetime checks.
+  const plans = useChildCollection<ActionPlan>(state.childId ?? "", "actionPlans");
+  const collection = useRef({ actions, plans, childId: state.childId, owner });
+  collection.current = { actions, plans, childId: state.childId, owner };
+  // Flow-only UI (no child data): talk/type, the ticked starts, the routine
+  // this session wrote (for Undo and a retry that must not write it twice).
+  const uiRef = useRef<ReturnType<typeof createFlowUi> | null>(null);
+  if (!uiRef.current) uiRef.current = createFlowUi();
+  const uiStore = uiRef.current;
+  const ui = useSyncExternalStore(uiStore.subscribe, uiStore.get, uiStore.get);
+  const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  // H11: languages are prefilled from the screen's language, once.
+  useEffect(() => {
+    if (state.step === 1 && !state.childId && state.languages.length === 0 && !uiStore.get().prefilled) {
+      uiStore.patch({ prefilled: true }); controller.edit({ languages: [uiLanguage(uiLang)] });
+    }
+  }, [state.step, state.childId, uiLang]);
   const accepted = useRef<ActionLoopEntry | null>(null);
   controller.services = { sessionKey, captureLifetime: captureOnboardingLifetime, isCurrent: () => mounted.current && collection.current.owner === originalOwner.current && isCurrentSession(), addChild, updateChild, lang: () => uiLang === "he" ? "he" : "en",
     accept: async (childId, card, acceptanceKey, operationCurrent) => {
@@ -213,9 +353,31 @@ export default function OnboardingFlow() {
     }),
     onComplete: () => {
       if (state.childId) setActiveChild(state.childId);
-      window.location.hash = "#/overview";
-      trackOnboardingCompleted({ domainCount: onboardingChoices(state.worry).filter(choice => DOMAIN_IDS.includes(choice as typeof DOMAIN_IDS[number])).length, hasAvatar: false });
+      // H10: a talk sign-up with its portrait start opens on My child.
+      const done = controller.snapshot();
+      window.location.hash = done.mode === "talk" && uiStore.get().starts.portrait && !(done.step === 3 && firstRunCard(done, lang).urgent) ? "#/my-child" : "#/overview";
+      trackOnboardingCompleted({ domainCount: onboardingChoices(state.worry).filter(choice => DOMAIN_IDS.includes(choice as typeof DOMAIN_IDS[number])).length, hasAvatar: false,
+        opening: state.opening, mode: state.mode, topic: state.worry.topic });
     },
+  };
+  /** One routine plan per session, written before the step that names it. */
+  const startRoutine = async (routine: Routine): Promise<boolean> => {
+    const current = collection.current, childId = state.childId;
+    if (uiStore.get().routinePlanId) return true;
+    if (!childId || !mounted.current || current.owner !== originalOwner.current || current.childId !== childId || !current.plans.loaded || current.plans.error || !isCurrentSession()) return false;
+    const plan = routineToPlan(routine, lang, state.name.trim(), Date.now());
+    try {
+      await current.plans.upsert(plan);
+      if (!mounted.current || collection.current.childId !== childId) return false;
+      uiStore.patch({ routinePlanId: plan.id, routineTitle: plan.title, failed: false });
+      return true;
+    } catch { uiStore.patch({ failed: true }); return false; }
+  };
+  const undoRoutine = async () => {
+    const id = uiStore.get().routinePlanId, current = collection.current;
+    if (!id || current.childId !== state.childId) return;
+    try { await current.plans.remove(id); uiStore.patch({ routinePlanId: null, failed: false }); controller.worry({ kept: "none" }); }
+    catch { uiStore.patch({ failed: true }); }
   };
   // B-RESID-05: a new e-mail account lands here (the login screen is gone), so
   // the confirmation-link line is said here, on the first step only.
@@ -246,7 +408,24 @@ export default function OnboardingFlow() {
     if (ok) { clearSituationKept(); situationRef.current?.patch({ exampleSettled: true, busy: false }); }
     else situationRef.current?.patch({ phase: "unavailable", busy: false });
   };
-  const card = state.step === 3 ? firstRunCard(state, uiLang === "he" ? "he" : "en") : null;
+  const tap = state.mode === "tap";
+  const card = state.step === 3 || (tap && state.step === 2) ? firstRunCard(state, lang) : null;
+  const answer = tap && state.step >= 2 && isFirstTopic(state.worry.topic) ? firstAnswer(state, lang) : null;
+  const months = state.step >= 2 ? firstRunAgeMonths(state) : null;
+  const picks = tap && state.step === 3 && months !== null ? firstNoticePicks(state.worry.topic, months) : [];
+  const routine = !tap && state.step === 3 ? talkRoutine(state, state.describe.items) : null;
+  const collectionsReady = actions.loaded && !actions.error && plans.loaded && !plans.error;
+  const keepAnswer = async (kept: FirstAnswerKept) => {
+    if (kept === "routine" && answer?.routine && !(await startRoutine(answer.routine))) return;
+    await controller.keepAnswer(kept);
+  };
+  const receipt = state.worry.kept === "routine" ? t("ob.kept.routine", { title: ui.routineTitle || (answer?.title ?? "") })
+    : state.worry.kept === "card" ? t("ob.kept.card") : t("ob.kept.later");
+  const canUndo = state.worry.kept === "card" || (state.worry.kept === "routine" && !!ui.routinePlanId);
+  const finishTalk = async (rendered: FirstRunCard) => {
+    if (!rendered.urgent && routine && ui.starts.routine && !(await startRoutine(routine))) return;
+    await controller.finish(rendered, { accept: ui.starts.card });
+  };
   return <main className="arbor-app first-run" dir={uiLang === "he" ? "rtl" : "ltr"}>
     <div className="first-run-shell"><header className="first-run-header">
       {state.step > 1 ? <button type="button" className="touch-target" onClick={() => controller.back()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
@@ -258,16 +437,22 @@ export default function OnboardingFlow() {
       {state.step === 1 && !showSituation && trial && !trial.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t("elev.auth.trial.setup")}</p>}
       {state.step === 1 && !showSituation && trial?.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t(trial.kept ? "elev.situation.setup.kept" : "elev.situation.setup.moment")}</p>}
       {showSituation && trial?.moment && <SituationFirst moment={trial.moment} kept={!!trial.kept} onContinue={() => situationRef.current?.patch({ pastSituation: true })} />}
-      {state.step === 1 && !showSituation && <StepChild state={state} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()} />}
+      {state.step === 1 && !showSituation && <StepChild state={state} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()}
+        onTopic={topic => controller.setTopic(topic)} onMode={mode => controller.setMode(mode)} voice={ui.voice} onVoice={voice => uiStore.patch({ voice })} />}
       {showExample && trial?.moment && <SituationExampleReview name={state.name} moment={trial.moment} phase={situation.memoryId ? situation.phase : situation.phase === "pending" ? "loading" : situation.phase} busy={situation.busy}
         onRemember={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "approved").then(settleExample); }}
         onLeave={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "rejected").then(settleExample); }}
         onContinue={() => { clearSituationKept(); situationRef.current?.patch({ exampleSettled: true }); }} />}
-      {state.step === 2 && !showExample && <StepDomains state={state} onWorry={worry => controller.worry(worry)} onNext={() => controller.next()} onSkip={() => void controller.skipDescribe()}
-        describe={controller.describe} onAnswer={text => controller.describeAnswer(text)} onFinish={() => controller.describeFinish()} />}
-      {card && <StepReady state={state} card={card} onWorry={worry => controller.worry(worry)} onSubmit={() => void controller.finish(card)} ready={actions.loaded && !actions.error}
-        describe={controller.describe} profile={profiles.find(child => child.id === state.childId) ?? null} onDiscard={() => controller.describeDiscard()} />}
-      {state.error && <p role="alert" className="first-run-error">{t("ob.fail")}</p>}
+      {state.step === 2 && !showExample && tap && answer && <StepFirstAnswer state={state} answer={answer} ready={collectionsReady} onKeep={kept => void keepAnswer(kept)} />}
+      {state.step === 2 && !showExample && !tap && <StepDomains state={state} onWorry={worry => controller.worry(worry)} onNext={() => controller.next()} onSkip={() => void controller.skipDescribe()}
+        describe={controller.describe} onAnswer={text => controller.describeAnswer(text)} onFinish={() => controller.describeFinish()} voice={ui.voice} />}
+      {state.step === 3 && tap && card && <StepNotice state={state} picks={picks} receipt={receipt} ready={collectionsReady}
+        onUndo={canUndo ? () => { if (state.worry.kept === "routine") void undoRoutine(); else controller.worry({ kept: "none" }); } : undefined}
+        onDone={() => void controller.finish(card, { accept: state.worry.kept === "card" })} />}
+      {state.step === 3 && !tap && card && <StepReady state={state} card={card} onWorry={worry => controller.worry(worry)} onSubmit={() => void finishTalk(card)} ready={collectionsReady}
+        describe={controller.describe} profile={profiles.find(child => child.id === state.childId) ?? null} onDiscard={() => controller.describeDiscard()}
+        starts={ui.starts} onStarts={starts => uiStore.patch({ starts })} routine={routine} />}
+      {(state.error || ui.failed) && <p role="alert" className="first-run-error">{t("ob.fail")}</p>}
     </div>
   </main>;
 }

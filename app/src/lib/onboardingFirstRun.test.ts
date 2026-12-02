@@ -25,7 +25,9 @@ function harness(resume?: ChildProfile, lang: "en" | "he" = "en") {
   const controller = new FirstRunController(resume, services);
   return { controller, services, profiles, rows, addChild, updateChild, upsert, accepted, onComplete };
 }
-function about(c: FirstRunController) { c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true }); }
+// Arbor 2.0 H10/H11: tap (pick a topic) is now the default child entry; these
+// cases pin the talk path, which keeps today's worry → readback → card steps.
+function about(c: FirstRunController) { c.setMode("talk"); c.edit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true }); }
 function failCompletionOnce(h: ReturnType<typeof harness>) {
   const persist = h.updateChild.getMockImplementation()!; let failed = false;
   h.updateChild.mockImplementation(async (id, patch) => {

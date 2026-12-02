@@ -262,20 +262,26 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           if (empty.shell !== 0 || empty.name !== '' || empty.step !== '1') throw new Error(`not an empty first run: ${JSON.stringify(empty)}`);
           if (empty.dir !== (lang === 'he' ? 'rtl' : 'ltr')) throw new Error(`onboarding direction ${empty.dir}`);
           const now = new Date();
+          // Arbor 2.0 H11: the tap path — one topic, a first name, a birthday —
+          // then the first answer and the three things to notice.
+          await about.locator('[data-topic="words"]').click();
           await about.locator('input').first().fill(family.child);
           await byId('onboarding-birth-month').selectOption(String(now.getMonth() + 1).padStart(2, '0'));
           await byId('onboarding-birth-year').fill(String(now.getFullYear() - 3));
-          await about.locator(`[data-language="${family.language}"]`).click();
+          // Languages arrive prefilled from the screen's language; Change opens the chips.
+          if (await byId('onboarding-languages-change').count()) await byId('onboarding-languages-change').click();
+          const language = about.locator(`[data-language="${family.language}"]`);
+          if (await language.getAttribute('aria-pressed') !== 'true') await language.click();
           await about.locator('input[type="checkbox"]').check();
           await about.locator('.first-run-primary').click();
-          const worry = byId('onboarding-worry');
-          await worry.waitFor({ timeout: WAIT_MS });
-          await worry.locator('[data-choice="nothing"]').click();
-          await worry.locator('.first-run-primary').click();
-          const card = byId('onboarding-card');
-          await card.waitFor({ timeout: WAIT_MS });
-          await page.waitForFunction(() => !document.querySelector('[data-testid="onboarding-card"] .first-run-primary')?.disabled, null, { timeout: WAIT_MS });
-          await card.locator('.first-run-primary').click();
+          const answer = byId('onboarding-answer');
+          await answer.waitFor({ timeout: WAIT_MS });
+          await page.waitForFunction(() => !document.querySelector('[data-testid="onboarding-answer"] .first-run-primary')?.disabled, null, { timeout: WAIT_MS });
+          await answer.locator('.first-run-primary').click();
+          const notice = byId('onboarding-notice');
+          await notice.waitFor({ timeout: WAIT_MS });
+          await page.waitForFunction(() => !document.querySelector('[data-testid="onboarding-notice"] .first-run-primary')?.disabled, null, { timeout: WAIT_MS });
+          await notice.locator('.first-run-primary').click();
           if (production) await shellReady();
           else { await page.waitForFunction((name) => JSON.parse(localStorage.getItem('arbor.children') ?? '[]').some((c) => c.name === name && c.onboardingComplete === true), family.child, { timeout: WAIT_MS }); await go('#/overview'); }
           await shellReady();

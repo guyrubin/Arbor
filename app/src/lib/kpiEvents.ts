@@ -131,10 +131,15 @@ export function trackBellItemTap(kind: BellItemKind, action: string): void {
 
 /** Setup completed. Counts and booleans only — never the child's name, age,
  *  or the concern domains' labels (those are free text once localized). */
-export function trackOnboardingCompleted(args: { domainCount: number; hasAvatar: boolean }): void {
+export function trackOnboardingCompleted(args: { domainCount: number; hasAvatar: boolean; opening?: "child" | "family"; mode?: "tap" | "talk"; topic?: string }): void {
+  // Arbor 2.0 (H09/H10/H11): the path is three closed ids, never words.
+  const topic = ["mornings", "sleep", "words", "feelings", "know"].includes(args.topic ?? "") ? args.topic : undefined;
   track(KpiEvent.OnboardingCompleted, {
     domain_count: Math.max(0, Math.trunc(args.domainCount) || 0),
     avatar: !!args.hasAvatar,
+    ...(args.opening === "child" || args.opening === "family" ? { opening: args.opening } : {}),
+    ...(args.mode === "tap" || args.mode === "talk" ? { mode: args.mode } : {}),
+    ...(topic ? { topic } : {}),
   });
 }
 

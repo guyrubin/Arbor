@@ -34,13 +34,13 @@ export const FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS = Object.freeze({
   'about-back-retained': ['REAL_BACK_TO_ABOUT', 'FORM_VALUES_RETAINED', 'SAME_CHILD_NO_DUPLICATE'],
   'worry-repeat-same-child': ['SAME_CHILD_NO_DUPLICATE', 'WORRY_STEP_VISIBLE', 'NOTHING_SELECTION_CHECK_VISIBLE'],
   'worry-moving-selected': ['AREA_SELECTED_BY_REAL_KEYBOARD', 'MOVING_SELECTION_CHECK_VISIBLE', 'NOTHING_DESELECTED'],
-  'neutral-card': ['AREA_SELECTED_BY_REAL_KEYBOARD', 'NEUTRAL_NOTICE_EXACT', 'NOTICING_CTA_EXACT', 'LOCAL_DRAFT_CHECKPOINTED', 'PRIMARY_ACTION_REACHABLE'],
+  'neutral-card': ['AREA_SELECTED_BY_REAL_KEYBOARD', 'NEUTRAL_NOTICE_EXACT', 'STARTS_CTA_EXACT', 'LOCAL_DRAFT_CHECKPOINTED', 'PRIMARY_ACTION_REACHABLE'],
   'worry-card-back': ['REAL_BACK_TO_WORRY', 'CHOICE_RETAINED', 'SAME_CHILD_NO_DUPLICATE'],
-  'neutral-checkpoint-reload': ['RELOAD_RESUMES_LOCAL_STEP_THREE', 'NEUTRAL_NOTICE_EXACT', 'NOTICING_CTA_EXACT', 'SAME_CHILD_NO_DUPLICATE'],
-  'hard-moment-card': ['HARD_MOMENT_GUIDE_VISIBLE', 'HARD_MOMENT_CTA_UNCHANGED', 'NO_ACTION_ACCEPTED'],
+  'neutral-checkpoint-reload': ['RELOAD_RESUMES_LOCAL_STEP_THREE', 'NEUTRAL_NOTICE_EXACT', 'STARTS_CTA_EXACT', 'SAME_CHILD_NO_DUPLICATE'],
+  'hard-moment-card': ['HARD_MOMENT_GUIDE_VISIBLE', 'HARD_MOMENT_STARTS_CTA', 'NO_ACTION_ACCEPTED'],
   'urgent-card': ['EXISTING_URGENT_SUPPORT_VISIBLE', 'EXISTING_URGENT_PHONE_TARGETS', 'NO_ACTION_ACCEPTED'],
-  'talking-say-back-card': ['NEUTRAL_NOTICE_EXACT', 'FULL_SAY_BACK_VISIBLE', 'NOTICING_CTA_EXACT', 'SAME_CHILD_NO_DUPLICATE'],
-  'local-completion-repeat': ['LOCAL_COMPLETION_RECORDED', 'ONE_ACCEPTED_ACTION_EXACT', 'OBSERVATION_ACCEPTED_WITHOUT_EFFICACY', 'NOTICING_CTA_EXACT', 'REPEAT_DID_NOT_DUPLICATE', 'FORCED_PREVIEW_STILL_MOUNTED'],
+  'talking-say-back-card': ['NEUTRAL_NOTICE_EXACT', 'FULL_SAY_BACK_VISIBLE', 'STARTS_CTA_EXACT', 'SAME_CHILD_NO_DUPLICATE'],
+  'local-completion-repeat': ['LOCAL_COMPLETION_RECORDED', 'ONE_ACCEPTED_ACTION_EXACT', 'OBSERVATION_ACCEPTED_WITHOUT_EFFICACY', 'STARTS_CTA_EXACT', 'REPEAT_DID_NOT_DUPLICATE', 'FORCED_PREVIEW_STILL_MOUNTED'],
   'explicit-preview-exit-now': ['EXPLICIT_PREVIEW_REMOVAL', 'ACTUAL_NOW_DESTINATION', 'ACCEPTED_STEP_VISIBLE', 'SAME_CHILD_NO_DUPLICATE'],
   'browser-back-preview': ['REAL_BROWSER_BACK', 'COMPLETED_CHILD_NOT_REOPENED', 'SAME_CHILD_NO_DUPLICATE'],
   'browser-forward-now': ['REAL_BROWSER_FORWARD', 'ACTUAL_NOW_DESTINATION', 'ACCEPTED_STEP_VISIBLE', 'SAME_CHILD_NO_DUPLICATE'],
@@ -112,7 +112,11 @@ export function firstRunPreviewText(lang) {
     parentAuthor: lang === 'he' ? 'אתם' : 'You',
     history: lang === 'he' ? 'תיעדתם את מה ששמתם לב אליו' : 'You recorded what you noticed',
     try: lang === 'he' ? 'ננסה את זה היום' : "I'll try it today",
-    about: lang === 'he' ? 'קצת על הילד או הילדה' : 'About your child', neutral: lang === 'he' ? `מה קרה היום עם ${name}?` : `What happened with ${name} today?` };
+    // Arbor 2.0 H10/H11: the first screen is the tap path's "What brings you
+    // here?"; the card is one of the talk path's pre-ticked starts (card +
+    // portrait for these areas), so its one primary reads "Start with 2".
+    starts: lang === 'he' ? 'להתחיל עם 2' : 'Start with 2',
+    about: lang === 'he' ? 'מה מביא אתכם לכאן?' : 'What brings you here?', neutral: lang === 'he' ? `מה קרה היום עם ${name}?` : `What happened with ${name} today?` };
 }
 /** Baseline families are never edited by the collector or by first-run handlers. */
 export function firstRunPreviewProfileFacts(baseline, current, childId = null) {

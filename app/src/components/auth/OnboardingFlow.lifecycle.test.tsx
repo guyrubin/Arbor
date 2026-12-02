@@ -8,7 +8,7 @@ import type { ActionLoopEntry } from "../../actionLoop/model";
 const h = vi.hoisted(() => ({ at: 0, slots: [] as any[], effects: [] as (() => void)[], uid: "A", lang: "en" as "en" | "he",
   profiles: new Map<string, ChildProfile[]>(), rows: new Map<string, ActionLoopEntry[]>(), hash: "#/setup", destinations: [] as string[],
   add: vi.fn(), update: vi.fn(), write: vi.fn(), selected: vi.fn(), tracked: vi.fn(), profileSession: { active: true }, selection: {},
-  draft: vi.fn(), commit: vi.fn() }));
+  draft: vi.fn(), commit: vi.fn(), plans: new Map<string, any[]>() }));
 vi.mock("react", async original => ({ ...await original<typeof import("react")>(),
   useRef: (initial: unknown) => { const i = h.at++; return h.slots[i] ??= { current: initial }; },
   useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
@@ -29,8 +29,12 @@ vi.mock("../../context/LanguageContext", async () => {
   const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
   return { useLanguage: () => ({ uiLang: h.lang, t: (key: string, vars?: Record<string, string | number>) => translate(h.lang, key, vars) }) };
 });
-vi.mock("../../hooks/useChildCollection", () => ({ useChildCollection: (childId: string) => {
+vi.mock("../../hooks/useChildCollection", () => ({ useChildCollection: (childId: string, name: string) => {
   const owner = h.uid, key = `${owner}:${childId}`;
+  // Arbor 2.0 H10/H11: routine starts write actionPlans (a separate store).
+  if (name === "actionPlans") return { items: h.plans.get(key) ?? [], loaded: !!childId, error: false,
+    upsert: async (row: any) => { h.plans.set(key, [...(h.plans.get(key) ?? []).filter((p: any) => p.id !== row.id), row]); },
+    remove: async (id: string) => { h.plans.set(key, (h.plans.get(key) ?? []).filter((p: any) => p.id !== id)); } };
   return { items: h.rows.get(key) ?? [], loaded: !!childId, error: false,
     upsert: (row: ActionLoopEntry, options: unknown) => {
       const rows = h.rows.get(key) ?? [], found = rows.findIndex(item => item.id === row.id);
@@ -51,9 +55,14 @@ vi.mock("../../lib/describeChildClient", () => ({ describeServices: (deps: any) 
 }) }));
 vi.mock("../behaviors/HardMomentsSection", () => ({ HardMomentGuideContent: () => null }));
 import OnboardingFlow, { StepChild, StepDomains, StepReady } from "./OnboardingFlow";
+import { StepFirstAnswer } from "./StepFirstAnswer";
+import { StepNotice } from "./StepNotice";
 import { clearVerifySent, markVerifySent, verifySentPending } from "../../lib/signupNotice";
 import { translate } from "../../lib/i18n";
 
+// Arbor 2.0 H10: a talk sign-up with its (pre-ticked) portrait start opens on
+// My child; the tap path (H11) and the urgent notice land on Now.
+const TALK_HOME = "#/my-child";
 function unmount() { h.slots.forEach(slot => slot?.cleanup?.()); h.slots = []; h.effects = []; h.at = 0; }
 function nodes(node: React.ReactNode): React.ReactElement<any>[] {
   if (!React.isValidElement(node)) return [];
@@ -65,13 +74,14 @@ const step = (type: unknown) => nodes(render()).find(el => el.type === type)!.pr
 async function flush() { for (let i = 0; i < 20; i++) await Promise.resolve(); }
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(yes => { resolve = yes; }); return { promise, resolve }; }
 async function ready() {
-  const about = step(StepChild); about.onEdit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
+  // Arbor 2.0 H10: the talk path keeps today's worry → readback → card steps.
+  const about = step(StepChild); about.onMode("talk"); about.onEdit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
   about.onNext(); await flush();
   const worry = step(StepDomains); worry.onWorry({ choice: "talking", words: "Our own words", quote: "bus" });
   worry.onNext(); await flush(); return step(StepReady);
 }
 beforeEach(() => {
-  h.at = 0; h.slots = []; h.effects = []; h.uid = "A"; h.lang = "en"; h.profiles.clear(); h.rows.clear(); h.hash = "#/setup"; h.destinations = []; h.profileSession = { active: true }; h.selection = {};
+  h.at = 0; h.slots = []; h.effects = []; h.uid = "A"; h.lang = "en"; h.profiles.clear(); h.rows.clear(); h.plans.clear(); h.hash = "#/setup"; h.destinations = []; h.profileSession = { active: true }; h.selection = {};
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
   h.add = vi.fn(async (owner: string, input: Omit<ChildProfile, "id">) => {
     const child = { ...input, id: `${owner}-child` }; h.profiles.set(owner, [...(h.profiles.get(owner) ?? []), child]); return child;
@@ -100,12 +110,12 @@ describe("mounted authored first-run release seam", () => {
     expect(h.write.mock.calls[0][3]).toEqual({ requireAcknowledgement: true });
     expect(h.profiles.get("A")?.[0]).toMatchObject({ onboardingComplete: true, challenges: ["Our own words"] });
     expect(h.selected).toHaveBeenCalledExactlyOnceWith("A", "A-child");
-    expect(h.destinations).toEqual(["#/overview"]); expect(h.tracked).toHaveBeenCalledOnce();
+    expect(h.destinations).toEqual([TALK_HOME]); expect(h.tracked).toHaveBeenCalledOnce();
   });
   it("interrupted worry restores the exact draft without creating another child", async () => {
     await ready(); unmount();
     const restored = step(StepReady); expect(restored.state.worry).toMatchObject({ words: "Our own words", quote: "bus", choice: "talking" });
-    restored.onSubmit(); await flush(); expect(h.add).toHaveBeenCalledOnce(); expect(h.destinations).toEqual(["#/overview"]);
+    restored.onSubmit(); await flush(); expect(h.add).toHaveBeenCalledOnce(); expect(h.destinations).toEqual([TALK_HOME]);
   });
   it("completion failure stays on the card and retry confirms the same action ID", async () => {
     const card = await ready(), persist = h.update.getMockImplementation()!;
@@ -114,7 +124,7 @@ describe("mounted authored first-run release seam", () => {
     expect(step(StepReady).state).toMatchObject({ complete: false, error: true });
     step(StepReady).onSubmit(); await flush();
     expect(h.write).toHaveBeenCalledTimes(2); expect(h.write.mock.calls[1][2].id).toBe(h.write.mock.calls[0][2].id);
-    expect(h.destinations).toEqual(["#/overview"]); expect(h.add).toHaveBeenCalledOnce();
+    expect(h.destinations).toEqual([TALK_HOME]); expect(h.add).toHaveBeenCalledOnce();
   });
   it("rapid close/reopen retires the old pending action and only the new accept may finish", async () => {
     const card = await ready(), old = deferred(), newer = deferred();
@@ -122,7 +132,7 @@ describe("mounted authored first-run release seam", () => {
     card.onSubmit(); await flush(); unmount();
     const restored = step(StepReady); restored.onSubmit(); await flush();
     old.resolve(); await flush(); expect(h.destinations).toEqual([]); expect(h.profiles.get("A")?.[0].onboardingComplete).toBe(false);
-    newer.resolve(); await flush(); expect(h.destinations).toEqual(["#/overview"]);
+    newer.resolve(); await flush(); expect(h.destinations).toEqual([TALK_HOME]);
     expect(h.write.mock.calls[0][2].id).toBe(h.write.mock.calls[1][2].id); expect(h.add).toHaveBeenCalledOnce();
   });
   it("account A→B→A remount cannot let the original late response complete either session", async () => {
@@ -131,7 +141,7 @@ describe("mounted authored first-run release seam", () => {
     expect(step(StepChild).state.name).toBe(""); unmount(); h.uid = "A";
     expect(step(StepReady).state.name).toBe("Noa"); old.resolve(); await flush();
     expect(h.destinations).toEqual([]); expect(h.selected).not.toHaveBeenCalled();
-    step(StepReady).onSubmit(); await flush(); expect(h.destinations).toEqual(["#/overview"]);
+    step(StepReady).onSubmit(); await flush(); expect(h.destinations).toEqual([TALK_HOME]);
     expect(h.profiles.has("B")).toBe(false); expect(h.add).toHaveBeenCalledOnce();
   });
   it.each(["unmount", "raw-profile-session", "selection-return"] as const)("%s retires every unissued acceptance write after a pending superseded row", async boundary => {
@@ -161,7 +171,7 @@ describe("mounted authored first-run release seam", () => {
       if (patch.onboardingComplete) {
         expect(h.destinations).toEqual([]);
         options.onPersisted();
-        expect(h.destinations).toEqual(["#/overview"]);
+        expect(h.destinations).toEqual([TALK_HOME]);
         const saved = await persist(owner, id, patch, options);
         unmount(); // ProfileGate sees the published completed profile.
         return saved;
@@ -169,7 +179,7 @@ describe("mounted authored first-run release seam", () => {
       return persist(owner, id, patch, options);
     });
     card.onSubmit(); await flush();
-    expect(h.destinations).toEqual(["#/overview"]); expect(h.selected).toHaveBeenCalledOnce();
+    expect(h.destinations).toEqual([TALK_HOME]); expect(h.selected).toHaveBeenCalledOnce();
     expect(h.profiles.get("A")?.[0].onboardingComplete).toBe(true);
   });
 
@@ -178,7 +188,7 @@ describe("mounted authored first-run release seam", () => {
 describe("B-SHELL-39 — 'Tell Arbor about {name}' in step 2", () => {
   const TEXT = "Noa is funny. Mornings are hard, she won't get dressed. Please keep ideas short.";
   async function about() {
-    const first = step(StepChild); first.onEdit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
+    const first = step(StepChild); first.onMode("talk"); first.onEdit({ name: "Noa", birthMonth: "2022-04", languages: ["English"], consent: true });
     first.onNext(); await flush(); return step(StepDomains);
   }
   const patches = () => h.update.mock.calls.map(call => call[2]);
@@ -292,5 +302,42 @@ describe("B-RESID-05 · a new e-mail account is told about its confirmation link
     expect(verifySentPending()).toBe(false);
     unmount();
     expect(line()).toBeUndefined();
+  });
+});
+
+describe("Arbor 2.0 H11: the tap path (topic → first answer → three things to notice)", () => {
+  async function toAnswer(topic: "mornings" | "words") {
+    const about = step(StepChild); expect(about.state.mode).toBe("tap");
+    about.onTopic(topic); step(StepChild).onEdit({ name: "Noa", birthMonth: "2022-04", consent: true });
+    step(StepChild).onNext(); await flush(); return step(StepFirstAnswer);
+  }
+  it("languages are prefilled from the screen's language, once", () => {
+    h.lang = "he"; render(); expect(step(StepChild).state.languages).toEqual(["Hebrew"]);
+    step(StepChild).onEdit({ languages: [] }); render(); expect(step(StepChild).state.languages).toEqual([]);
+  });
+  it.each(["en", "he"] as const)("%s: Make it a routine writes one plan; Undo removes it; Done completes on Now with no action", async lang => {
+    h.lang = lang; const answer = await toAnswer("mornings");
+    expect(answer.answer).toMatchObject({ kept: "routine", topic: "mornings" });
+    answer.onKeep("routine"); await flush();
+    const plans = h.plans.get("A:A-child") ?? [];
+    expect(plans).toHaveLength(1); expect(plans[0].id).toMatch(/^plan-routine-morning-/);
+    let notice = step(StepNotice);
+    expect(notice.picks).toHaveLength(3); expect(notice.onUndo).toBeTypeOf("function");
+    expect(notice.receipt).toBe(translate(lang, "ob.kept.routine", { title: plans[0].title }));
+    notice.onUndo(); await flush();
+    expect(h.plans.get("A:A-child")).toEqual([]); notice = step(StepNotice);
+    expect(notice.state.worry.kept).toBe("none"); expect(notice.receipt).toBe(translate(lang, "ob.kept.later"));
+    notice.onDone(); await flush();
+    expect(h.write).not.toHaveBeenCalled();
+    expect(h.profiles.get("A")?.[0]).toMatchObject({ onboardingComplete: true });
+    expect(h.destinations).toEqual(["#/overview"]);
+    expect(h.tracked.mock.calls[0][0]).toMatchObject({ opening: "child", mode: "tap", topic: "mornings" });
+  });
+  it("Watch for this accepts the card once on Done; no routine is written", async () => {
+    const answer = await toAnswer("words"); expect(answer.answer.kept).toBe("card");
+    answer.onKeep("card"); await flush();
+    step(StepNotice).onDone(); await flush();
+    expect(h.write).toHaveBeenCalledOnce(); expect(h.plans.get("A:A-child") ?? []).toEqual([]);
+    expect(h.destinations).toEqual(["#/overview"]);
   });
 });

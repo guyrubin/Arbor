@@ -74,7 +74,13 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
   const ready = async locator => { await locator.waitFor({ state: 'visible', timeout: 45_000 }); await page.evaluate(() => document.fonts.ready); };
   const facts = async () => firstRunPreviewProfileFacts(baseline, await profiles(), childId);
   const sameChild = async cell => check(cell, 'SAME_CHILD_NO_DUPLICATE', (await facts()).sameChild);
-  const fill = async () => { await name().fill(text.name); await month().fill(birthMonth); await language().click(); await about().locator(`[data-language="${viewport.lang === 'he' ? 'English' : 'Hebrew'}"]`).click(); };
+  // Arbor 2.0 H10/H11: the first screen opens on the tap path; these states
+  // take its real "Talk to Arbor" door (today's worry → card steps). Languages
+  // arrive prefilled with the screen's language and collapsed to one line;
+  // the real Change control opens the chips.
+  const talkDoor = () => about().locator('[data-testid="onboarding-mode-talk"]');
+  const openLanguages = async () => { const change = about().locator('[data-testid="onboarding-languages-change"]'); if (await change.count()) await change.click(); };
+  const fill = async () => { if (await talkDoor().count()) await talkDoor().click(); await name().fill(text.name); await month().fill(birthMonth); await openLanguages(); await about().locator(`[data-language="${viewport.lang === 'he' ? 'English' : 'Hebrew'}"]`).click(); };
   const step = async expected => {
     await page.waitForFunction(value => document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') === value, String(expected));
   };
@@ -139,7 +145,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     check(cell, 'CREATED_CHILD_NARRATION_SCOPE', observed && recordCreatedChild(childId));
   });
   await run('about-back-retained', async cell => {
-    await back().click(); await step(1); await ready(about());
+    await back().click(); await step(1); await ready(about()); await openLanguages();
     check(cell, 'REAL_BACK_TO_ABOUT', await about().isVisible());
     check(cell, 'FORM_VALUES_RETAINED', await name().inputValue() === text.name && await month().inputValue() === birthMonth && await consent().isChecked() && await language().getAttribute('aria-pressed') === 'true');
     await sameChild(cell);
@@ -160,7 +166,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     check(cell, 'AREA_SELECTED_BY_REAL_KEYBOARD', await worry().locator('[data-choice="moving"]').getAttribute('aria-pressed') === 'true');
     await primary().click(); await step(3); await ready(card());
     check(cell, 'NEUTRAL_NOTICE_EXACT', await card().locator('.first-run-notice').innerText() === text.neutral);
-    check(cell, 'NOTICING_CTA_EXACT', await primary().innerText() === text.notice);
+    check(cell, 'STARTS_CTA_EXACT', await primary().innerText() === text.starts);
     check(cell, 'LOCAL_DRAFT_CHECKPOINTED', (await profiles()).find(child => child.id === childId)?.onboardingDraft?.step === 3);
     check(cell, 'PRIMARY_ACTION_REACHABLE', (await page.evaluate(observeFirstRunPreview, { selector: '.first-run', lang: viewport.lang })).primaryReachable);
   });
@@ -176,7 +182,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     await page.reload({ waitUntil: 'domcontentloaded' }); await ready(card()); await step(3);
     check(cell, 'RELOAD_RESUMES_LOCAL_STEP_THREE', await card().isVisible());
     check(cell, 'NEUTRAL_NOTICE_EXACT', await card().locator('.first-run-notice').innerText() === text.neutral);
-    check(cell, 'NOTICING_CTA_EXACT', await primary().innerText() === text.notice);
+    check(cell, 'STARTS_CTA_EXACT', await primary().innerText() === text.starts);
     await sameChild(cell);
   });
   await run('hard-moment-card', async cell => {
@@ -189,7 +195,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     const guideFrame = await element('[data-testid="onboarding-card"] .first-run-authored-card > details > summary');
     check(cell, 'HARD_MOMENT_GUIDE_VISIBLE', await card().locator('.first-run-say').isVisible() && await card().locator('[data-testid="onboarding-escalation"]').isVisible()
       && await guideSummary.count() === 1 && guideFrame.visible && guideFrame.reachable, guideFrame);
-    check(cell, 'HARD_MOMENT_CTA_UNCHANGED', await primary().innerText() === text.try);
+    check(cell, 'HARD_MOMENT_STARTS_CTA', await primary().innerText() === text.starts);
     check(cell, 'NO_ACTION_ACCEPTED', (await actions()).length === 0);
   });
   await run('urgent-card', async cell => {
@@ -207,7 +213,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     check(cell, 'NEUTRAL_NOTICE_EXACT', await card().locator('.first-run-notice').innerText() === text.neutral);
     const detail = await element('[data-testid="onboarding-card"] .first-run-say');
     check(cell, 'FULL_SAY_BACK_VISIBLE', detail.visible && (await card().locator('.first-run-say').innerText()).replace(/\s+/g, ' ') === text.sayBack, detail);
-    check(cell, 'NOTICING_CTA_EXACT', await primary().innerText() === text.notice); await sameChild(cell);
+    check(cell, 'STARTS_CTA_EXACT', await primary().innerText() === text.starts); await sameChild(cell);
   });
   await run('local-completion-repeat', async cell => {
     await primary().click();
@@ -217,7 +223,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     check(cell, 'ONE_ACCEPTED_ACTION_EXACT', accepted.length === 1 && accepted[0].status === 'accepted' && accepted[0].recommendation === text.recommendation && accepted[0].acceptanceKey?.startsWith(`onboarding-v1.${childId}.`));
     acceptedAction = accepted[0];
     check(cell, 'OBSERVATION_ACCEPTED_WITHOUT_EFFICACY', acceptedAction.observation === true && !Object.hasOwn(acceptedAction, 'outcome') && !Object.hasOwn(acceptedAction, 'outcomeAt'));
-    check(cell, 'NOTICING_CTA_EXACT', await primary().innerText() === text.notice);
+    check(cell, 'STARTS_CTA_EXACT', await primary().innerText() === text.starts);
     await primary().click();
     check(cell, 'REPEAT_DID_NOT_DUPLICATE', JSON.stringify(await actions()) === JSON.stringify(accepted) && (await facts()).sameChild);
     check(cell, 'FORCED_PREVIEW_STILL_MOUNTED', await card().isVisible() && new URL(page.url()).searchParams.has('onboarding'));

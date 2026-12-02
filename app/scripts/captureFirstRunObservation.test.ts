@@ -26,7 +26,9 @@ describe('fresh first-run observation capture evidence', () => {
     const card = firstRunCard(state, lang, new Date('2026-10-10T12:00:00Z'));
     expect(card).toMatchObject({ observation: true, recommendation: text.recommendation, notice: text.neutral });
     expect(`${card.sayBack!.heading} ${card.sayBack!.line}`).toBe(text.sayBack);
-    for (const [field, key] of Object.entries({ chosen: 'ob.first.observation.chosen', answer: 'ob.first.observation.answer', suggested: 'elev.closeloop.entry.suggested', parentAuthor: 'journal.manual', notice: 'ob.first.notice', keep: 'ob.first.observation.keep', purpose: 'ob.first.observation.purpose', receipt: 'ob.first.observation.saved', open: 'ob.first.observation.open', history: 'ob.first.observation.history.completed', try: 'ob.first.try' })) expect(text[field as keyof typeof text]).toBe(translate(lang, key));
+    for (const [field, key] of Object.entries({ chosen: 'ob.first.observation.chosen', answer: 'ob.first.observation.answer', suggested: 'elev.closeloop.entry.suggested', parentAuthor: 'journal.manual', notice: 'ob.first.notice', keep: 'ob.first.observation.keep', purpose: 'ob.first.observation.purpose', receipt: 'ob.first.observation.saved', open: 'ob.first.observation.open', history: 'ob.first.observation.history.completed', try: 'ob.first.try', about: 'ob.tap.title' })) expect(text[field as keyof typeof text]).toBe(translate(lang, key));
+    // Arbor 2.0 H10: the talk path's starts primary (card + portrait).
+    expect(text.starts).toBe(translate(lang, 'ob.starts.go', { n: 2 }));
   });
   it('accepts only one completed row with exact original identity, question and submitted words', () => {
     const words = 'He said ball.\nThen rolled it to me.';
