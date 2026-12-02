@@ -90,9 +90,10 @@ import NowRecommendation from "./NowRecommendation";
 import { clearAcceptFailed } from "./nowGuideAccept";
 import { todayFile } from "../../testTodaySource";
 
-/** H04 (Now by the hour) is on by default. The cases that pin the v10.1 fixed lead
- *  order, kicker and subtitle run the flag-off path (a device opt-out); the hour
- *  path has its own suite (hour/NowByHour.test.tsx). */
+/** H04 (Now by the hour) is on in dev and tests and off in production until G-HE
+ *  (hour/flag.ts). The cases that pin the v10.1 fixed lead order, kicker and
+ *  subtitle (production's Now today) run the flag-off path explicitly (a device
+ *  "0"); the hour path has its own suite (hour/NowByHour.test.tsx). */
 function legacyNow() {
   vi.stubGlobal("localStorage", { getItem: (key: string) => (key === NOW_BY_HOUR_FLAG ? "0" : null), setItem: () => {}, removeItem: () => {} });
 }

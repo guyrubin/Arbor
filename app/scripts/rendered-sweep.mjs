@@ -986,8 +986,14 @@ async function programState(h, name) {
  * `plan-routine-morning-<ms>` action plan built by lib/routineTemplates' own routineToPlan,
  * nothing ticked today) and an active plan book (the drop-off pattern, approved eight days
  * ago, tonight not yet kept). Then it reads the hour list: exactly one Focus
- * ([data-hour-focus]), at most two items ([data-hour-item]) and the end line.
+ * ([data-hour-focus]), at most two items ([data-hour-item]) and the end line, and checks the
+ * seeded object leads where the hour names one (07:41 the routine, 19:40 the plan book), so a
+ * wrong local key or a routine that did not take shows as a failure, not as the fallback.
+ * Sunday: the look-back is Phase B (gated), so Sunday 19:40 renders as an ordinary evening
+ * (HOUR_SHOWN) with the plan book leading, until the look-back is built.
  */
+const HOUR_SHOWN = { morning: "morning", day: "day", evening: "evening", sunday: "evening" };
+const HOUR_EXPECTED_FOCUS = { morning: "routine", evening: "planNight", sunday: "planNight" };
 const HOUR_STATE_WRITES = "a started morning routine (action plan) and an active plan book merged by id into the throwaway context's local record before a reload; nothing leaves the context";
 let routineTemplatesModule = null;
 async function hourState(h, hour) {
@@ -1020,16 +1026,18 @@ async function hourState(h, hour) {
   const shown = await h.page.evaluate(() => document.querySelector("main [data-testid=now-kicker]")?.getAttribute("data-hour") ?? null);
   if (focus.length !== 1) throw new Error(`hour-${hour}: ${focus.length} [data-hour-focus] on Now, not exactly one`);
   if (items.length > 2) throw new Error(`hour-${hour}: ${items.length} [data-hour-item] on Now (${items.join(",")}), more than two`);
-  if (shown !== hour) throw new Error(`hour-${hour}: the page reads the ${shown ?? "no"} hour`);
+  if (shown !== HOUR_SHOWN[hour]) throw new Error(`hour-${hour}: the page reads the ${shown ?? "no"} hour, not ${HOUR_SHOWN[hour]}`);
+  const expected = HOUR_EXPECTED_FOCUS[hour];
+  if (expected && focus[0] !== expected) throw new Error(`hour-${hour}: the focus is ${focus[0]}, not the seeded ${expected}`);
   await h.top(end);
   return { via: `hour ${hour} · focus ${focus[0]} · items ${items.join(",") || "none"}` };
 }
-/** The Sunday on or after today, 18:00 local (the look-back hour), as the page clock. */
+/** The Sunday on or after today, 19:40 local (the look-back hour once built; an evening until then), as the page clock. */
 function sundayClock(realNow = Date.now()) {
   const d = new Date(realNow);
   d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
   const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T18:00:00`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T19:40:00`;
 }
 
 /**

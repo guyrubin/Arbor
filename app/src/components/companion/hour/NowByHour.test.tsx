@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActionLoopEntry } from "../../../actionLoop/model";
 import { NOW_HOUR_COPY } from "./nowHourCopy";
 import { NOW_BY_HOUR_FLAG } from "./flag";
-import { routineTemplatesForAge, routineToPlan } from "../../../lib/routineTemplates";
+import { routineDayKey, routineTemplatesForAge, routineToPlan, toggleRoutineStep } from "../../../lib/routineTemplates";
 import type { PlanBookDoc } from "../../../lib/library/plans/planBookDoc";
 import { verdictTextTokens } from "../../../../scripts/capture/verdict-tokens.mjs";
 
@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   childProfile: { id: "child-a", name: "Noa", age: 4, interests: [], activeGoals: [] } as Record<string, unknown>,
   actionLoop: [] as ActionLoopEntry[], actionLoopReady: true,
   actionPlans: [] as unknown[], approvedMemoryItems: [] as unknown[], behaviorLogs: [] as unknown[],
-  appointments: [] as unknown[], books: [] as unknown[], evening: false,
+  appointments: [] as unknown[], books: [] as unknown[], evening: false, familyDates: [] as unknown[],
   openCaptureSheet: vi.fn(), seedCoach: vi.fn(), setActiveTab: vi.fn(), openHardMomentNow: vi.fn(), saveTodayOutcome: vi.fn(async () => {}),
   acceptTodayAction: vi.fn(async () => {}), recordPracticeDose: vi.fn(), requestLearnRead: vi.fn(),
 }));
@@ -38,19 +38,41 @@ vi.mock("../../../hooks/useObservations", () => ({ useObservations: () => [] }))
 vi.mock("../../../hooks/useLastVisit", () => ({ useLastVisit: () => ({ previousVisitAt: null, isReturning: false }) }));
 vi.mock("../../overview/useLifecycleMoment", () => ({ useLifecycleMoment: () => ({ moment: null }) }));
 vi.mock("../../overview/useCompanionOffer", () => ({ useCompanionOffer: () => ({ offer: null, appointment: state.appointments[0] ?? null, ledger: {}, snooze: vi.fn() }) }));
+vi.mock("../now10/familyPlanSlot", async (original) => {
+  const real = await original<typeof import("../now10/familyPlanSlot")>();
+  return { ...real, useFamilyPlanDatesForNow: () => state.familyDates };
+});
 vi.mock("../NowTodayLines", () => ({ NowAgendaExtras: () => null, NowNoticeExtras: () => null, NowWhatChangedLines: () => null }));
 vi.mock("../NowGuideReader", () => ({ default: () => null }));
 vi.mock("../../../lib/timeOfDay", () => ({ bedtimeDoorOpen: () => state.evening }));
 vi.mock("../../../hooks/useTodaysFocus", () => ({ useTodaysFocus: () => ({ focus: null, loading: false, error: false, regenerate: vi.fn() }) }));
 vi.mock("../../trust/TrustLink", () => ({ TrustLink: () => null }));
+// The lease window (a run finished from the Focus) cannot be reached by one static render; this switch
+// makes useRoutineFocus return today's complete card, as it does during ROUTINE_LEASE_MS.
+const leaseOverride = vi.hoisted(() => ({ on: false }));
+vi.mock("./useRoutineNow", async (original) => {
+  const real = await original<typeof import("./useRoutineNow")>();
+  const { todaysRhythm } = await import("../togetherRhythm");
+  const { routineTemplatesForAge: forAge, routineDayKey: dayKey, routineIdOfPlan } = await import("../../../lib/routineTemplates");
+  return { ...real, useRoutineFocus: (now: Date, lang: "en" | "he") => {
+    const open = real.useRoutineFocus(now, lang);
+    if (open || !leaseOverride.on) return open;
+    const plan = (state.actionPlans as { id: string }[])[0] as never;
+    const routine = forAge(48).find((r) => r.id === routineIdOfPlan(plan));
+    return routine ? todaysRhythm([routine], () => plan, dayKey(now), lang)[0] ?? null : null;
+  } };
+});
 import NowView from "../NowView";
 
 const HOURS = {
   morning: new Date(2026, 10, 16, 7, 41),
   day: new Date(2026, 10, 16, 13, 10),
   evening: new Date(2026, 10, 16, 19, 40),
-  sunday: new Date(2026, 10, 22, 18, 0),
+  // Sunday evening: until the look-back is built (Phase B, gated) Sunday is an ordinary evening.
+  sunday: new Date(2026, 10, 22, 19, 40),
 } as const;
+/** The hour each preset renders as (the look-back hour waits for Phase B). */
+const SHOWN = { morning: "morning", day: "day", evening: "evening", sunday: "evening" } as const;
 
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 /** The visible own-text strings of the page (each element's text run). */
@@ -69,7 +91,7 @@ const planDoc = (over: Partial<PlanBookDoc> = {}): PlanBookDoc => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
-  state.lang = "en"; state.actionLoop = []; state.actionPlans = []; state.behaviorLogs = []; state.appointments = []; state.books = []; state.evening = false;
+  state.lang = "en"; state.actionLoop = []; state.actionPlans = []; state.behaviorLogs = []; state.appointments = []; state.books = []; state.evening = false; state.familyDates = [];
   state.childProfile = { id: "child-a", name: "Noa", age: 4, interests: [], activeGoals: [] };
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -79,6 +101,7 @@ describe("H04 · Now by the hour, every hour, EN + HE", () => {
     for (const [hour, at] of Object.entries(HOURS) as [keyof typeof HOURS, Date][]) {
       it(`${lang} ${hour}: one focus, at most two items, the end line last, one primary, no verdict`, () => {
         state.lang = lang; vi.setSystemTime(at);
+        const shown = SHOWN[hour];
         const html = renderToStaticMarkup(<NowView />);
         const copy = NOW_HOUR_COPY[lang];
         expect(count(html, /data-hour-focus=/g)).toBe(1);
@@ -87,13 +110,17 @@ describe("H04 · Now by the hour, every hour, EN + HE", () => {
         expect(end).toBeGreaterThan(-1);
         expect(end).toBeGreaterThan(html.lastIndexOf("data-hour-item="));
         expect(end).toBeGreaterThan(html.indexOf("data-hour-focus="));
-        expect(words(html)).toContain(copy.end(copy.endWord[hour]));
+        expect(words(html)).toContain(copy.end(copy.endWord[shown]));
         expect(count(html, /data-primary-move=/g)).toBe(1);
         expect(verdictTextTokens(texts(html))).toBe(0);
         // The h1 is the hour's greeting (the guide's first stop carries the hour's reason on desktop).
         expect(count(html, /<h1/g)).toBe(1);
-        expect(html).toMatch(new RegExp(`data-testid="now-kicker" data-hour="${hour}"`));
-        expect(words(html)).toContain(copy.hello[hour][0]);
+        expect(html).toMatch(new RegExp(`data-testid="now-kicker" data-hour="${shown}"`));
+        expect(words(html)).toContain(copy.hello[shown][0]);
+        // A4: the end line closes the hour's list; a heading names the rest of the page.
+        const kept = html.indexOf('data-testid="now-hour-kept"');
+        expect(kept).toBeGreaterThan(end);
+        expect(words(html)).toContain(copy.keptSection);
         // Right now's standalone line is folded into the hour list.
         expect(html).not.toContain('class="now-right-now ');
         // Each item's line carries its direction on the text span, never on an icon's row.
@@ -164,14 +191,71 @@ describe("H04 · what leads at each hour", () => {
     expect(html).not.toContain("Never quote this generated response.");
   });
 
-  it("Sunday: an upcoming visit leads (the look-back waits for its own data); no visit drawn twice", () => {
+  it("Sunday evening without the look-back (Phase B): bedtime keeps the Focus, the hour is an ordinary evening", () => {
     vi.setSystemTime(HOURS.sunday);
-    state.appointments = [{ id: "visit-a", who: "", role: "Speech therapist", profession: "slp", when: "", whenIso: "2026-11-24T10:00:00", mode: "In person", status: "confirmed" }];
+    state.books = [planDoc({ approvedAt: new Date(2026, 10, 18, 18).toISOString(), createdAt: new Date(2026, 10, 18, 18).toISOString() })];
     const html = renderToStaticMarkup(<NowView />);
-    expect(html).toContain('data-hour-focus="visit"');
-    expect(html).not.toContain('data-hour-item="visit"');
-    expect(html).not.toContain("now-glance-visit");
+    expect(html).toContain('data-hour-focus="planNight"');
+    expect(html).toContain('data-hour="evening"');
+    expect(html).not.toContain('data-hour="sunday"');
+    expect(words(html)).not.toContain(NOW_HOUR_COPY.en.hello.sunday[0]);
+    expect(words(html)).not.toContain(NOW_HOUR_COPY.en.why.sunday);
+    expect(words(html)).not.toContain(NOW_HOUR_COPY.en.end(NOW_HOUR_COPY.en.endWord.sunday));
+    expect(count(html, /data-primary-move=/g)).toBe(1);
+  });
+
+  it("an upcoming visit is never drawn twice (the focus or an item, never again in Coming up)", () => {
+    vi.setSystemTime(HOURS.day);
+    state.appointments = [{ id: "visit-a", who: "", role: "Speech therapist", profession: "slp", when: "", whenIso: "2026-11-17T10:00:00", mode: "In person", status: "confirmed" }];
+    const html = renderToStaticMarkup(<NowView />);
+    // The day hour has no visit item: the visit leads, or keeps its one line in Coming up.
     expect(count(html, /Speech therapist/g)).toBe(1);
+  });
+
+  it("midday: a started nap routine stays on Now (an item after the hour's own notice or practice)", () => {
+    vi.setSystemTime(HOURS.day);
+    const nap = routineTemplatesForAge(24).find((r) => r.id === "nap")!;
+    state.childProfile = { ...state.childProfile, age: 2 };
+    state.actionPlans = [routineToPlan(nap, "en", "Noa", new Date(2026, 10, 2, 13).getTime())];
+    const html = renderToStaticMarkup(<NowView />);
+    // The day's own notice or practice leads; the nap is the first item, a glance that opens its board.
+    expect(html).toMatch(/data-hour-focus="(notice|practice)"/);
+    expect(html).toContain('data-hour-item="routine"');
+    expect(html).toContain('data-testid="now-hour-action-routine"');
+    expect(html).not.toContain('data-module="now-routine"');
+    expect(count(html, /data-primary-move=/g)).toBe(1);
+  });
+
+  it("evening: a started bedtime routine leads when no plan book is open; the plan book outranks it", () => {
+    vi.setSystemTime(HOURS.evening);
+    const bedtime = routineTemplatesForAge(48).find((r) => r.id === "bedtime")!;
+    state.actionPlans = [routineToPlan(bedtime, "en", "Noa", new Date(2026, 10, 2, 19).getTime())];
+    let html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="routine"');
+    expect(html).toContain('data-module="now-routine"');
+    expect(count(html, /data-primary-move=/g)).toBe(1);
+    state.books = [planDoc()];
+    html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="planNight"');
+    // The board's "Wind down" strip: the bedtime routine follows the book as the first item.
+    expect(html).toContain('data-hour-item="routine"');
+    expect(count(html, /data-primary-move=/g)).toBe(1);
+  });
+
+  it("Family plan dates: one drawn as an hour item is not listed again in Coming up", () => {
+    const line = (id: string, date: string, day: number, title: string) => ({ id, weekday: "Tue", day, nobody: false, title, date, onOpen: () => {} });
+    // Morning: the first date is the familyDate item.
+    vi.setSystemTime(HOURS.morning);
+    state.familyDates = [line("fd-tomorrow", "2026-11-17", 17, "Swim bag to school"), line("fd-later", "2026-11-19", 19, "Grandma picks up")];
+    let html = renderToStaticMarkup(<NowView />);
+    if (html.includes('data-hour-item="familyDate"')) expect(count(html, /Swim bag to school/g)).toBe(1);
+    expect(count(html, /Grandma picks up/g)).toBe(1);
+    // Evening: tomorrow's date is a Before tomorrow row, the later one stays in Coming up, each once.
+    vi.setSystemTime(HOURS.evening);
+    html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-item="beforeTomorrow"');
+    expect(count(html, /Swim bag to school/g)).toBe(1);
+    expect(count(html, /Grandma picks up/g)).toBe(1);
   });
 
   it("morning: a visit item is not drawn again in Coming up", () => {
@@ -182,6 +266,24 @@ describe("H04 · what leads at each hour", () => {
     expect(html).toContain('data-hour-focus="routine"');
     expect(html).toContain('data-hour-item="visit"');
     expect(html).not.toContain("now-glance-visit");
+  });
+
+  it("a routine just finished from the Focus (the lease) still has exactly one primary: the routine's door", () => {
+    vi.setSystemTime(HOURS.morning);
+    const plan = morningRoutine(new Date(2026, 10, 2, 7, 30).getTime());
+    state.actionPlans = [plan];
+    expect(renderToStaticMarkup(<NowView />)).toContain('data-hour-focus="routine"');
+    const day = routineDayKey(HOURS.morning);
+    const steps = routineTemplatesForAge(48).find((r) => r.id === "morning")!.steps;
+    state.actionPlans = [steps.reduce((p, _s, i) => toggleRoutineStep(p as never, day, i), plan)];
+    // A fresh static render has no lease (that is useRoutineFocus.test's); hold it by mocking the hook's open card as complete.
+    leaseOverride.on = true;
+    try {
+      const html = renderToStaticMarkup(<NowView />);
+      expect(html).toContain('data-hour-focus="routine"');
+      expect(count(html, /data-primary-move=/g)).toBe(1);
+      expect(html).toMatch(/data-testid="now-routine-open"[^>]*data-primary-move="choose-next-step"/);
+    } finally { leaseOverride.on = false; }
   });
 
   it("urgent: the help lines and the end line stand alone", () => {

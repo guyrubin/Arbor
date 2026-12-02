@@ -19,9 +19,15 @@ export const LOOK_BACK_WEEKDAY = 0;
 /** The look-back leads from this hour on its day. */
 export const LOOK_BACK_FROM_HOUR = 16;
 
-export function nowHour(now: Date, lookBackDay: number = LOOK_BACK_WEEKDAY): NowHour {
+/**
+ * Which hour it is. The look-back hour ("sunday") is returned only when the
+ * look-back can be drawn (`lookBack`: Phase B, gated); until then Sunday from
+ * 16:00 is an ordinary day or evening, so the screen never promises a
+ * look-back it cannot show and bedtime keeps its Focus (critic r1, H04).
+ */
+export function nowHour(now: Date, opts: { lookBack?: boolean; lookBackDay?: number } = {}): NowHour {
   const h = now.getHours();
-  if (now.getDay() === lookBackDay && h >= LOOK_BACK_FROM_HOUR) return "sunday";
+  if (opts.lookBack && now.getDay() === (opts.lookBackDay ?? LOOK_BACK_WEEKDAY) && h >= LOOK_BACK_FROM_HOUR) return "sunday";
   const part = dayPart(h);
   return part === "morning" ? "morning" : part === "midday" || part === "afternoon" ? "day" : "evening";
 }
@@ -32,6 +38,8 @@ export type HourFocus =
   | "notice" | "practice" | "program" | "recommendation";
 
 export type HourItem =
+  /** The started routine of this part of the day, when something else holds the Focus (a glance; its board is the routine's home). */
+  | "routine"
   | "sayAtDoor" | "familyDate" | "visit" | "keepMoment" | "worthKnowing" | "program"
   | "tonightAsk" | "beforeTomorrow" | "nextNotice"
   /** B-TODAY-27, HELD until the keep/defer review: reserved, never offered. */
@@ -40,16 +48,20 @@ export type HourItem =
 /** What may lead, in order, once the safety precedence has passed. */
 export const HOUR_FOCUS_ORDER: Readonly<Record<NowHour, readonly HourFocus[]>> = {
   morning: ["routine", "visit", "practice", "notice", "program", "recommendation"],
-  day: ["notice", "practice", "visit", "record", "program", "recommendation"],
-  evening: ["planNight", "tonight", "record", "visit", "practice", "recommendation"],
+  // A started routine of this part of the day (nap at midday; after-school, meal and tidy in the
+  // afternoon; bedtime in the evening) keeps its place on Now, as Right now's routine line did.
+  day: ["notice", "practice", "routine", "visit", "record", "program", "recommendation"],
+  evening: ["planNight", "routine", "tonight", "record", "visit", "practice", "recommendation"],
   sunday: ["lookBack", "visit", "tonight", "record", "recommendation"],
 };
 
 /** What may follow the focus, in order. (The hard-moment door is the launcher's, on every screen; Now has none of its own.) */
 export const HOUR_ITEM_ORDER: Readonly<Record<NowHour, readonly HourItem[]>> = {
-  morning: ["sayAtDoor", "familyDate", "visit"],
-  day: ["keepMoment", "worthKnowing", "program"],
-  evening: ["tonightAsk", "beforeTomorrow"],
+  // A started routine of this part of the day is never lost from Now (Right now's routine line, folded in):
+  // it leads at its hour, or is the first item when the hour's own object leads (the board's "Wind down" strip).
+  morning: ["routine", "sayAtDoor", "familyDate", "visit"],
+  day: ["routine", "keepMoment", "worthKnowing", "program"],
+  evening: ["routine", "tonightAsk", "beforeTomorrow"],
   sunday: ["visit", "nextNotice"],
 };
 
@@ -67,6 +79,7 @@ export interface HourSafety {
 
 /** An item that is the same object as the focus is never drawn twice (one home per thing). */
 const SAME_OBJECT: Partial<Record<HourItem, readonly HourFocus[]>> = {
+  routine: ["routine"],
   visit: ["visit"],
   tonightAsk: ["tonight", "planNight"],
   program: ["program"],

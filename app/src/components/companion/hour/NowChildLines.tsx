@@ -28,10 +28,13 @@ import { NOW_HOUR_COPY } from "./nowHourCopy";
  * included. Newest is the parent's OWN words of the newest moment (trigger or
  * notes, never a generated response), quoted in the locale's quotes, with its
  * day. Next is the next thing to notice from the catalogue (never "should",
- * never an age norm). A sibling's continuation (carry-over, tomorrow's reason;
+ * never an age norm; labelled "Next to notice", never a target, G-CLIN). A sibling's continuation (carry-over, tomorrow's reason;
  * B-TODAY-18 FamilyOfferLines) takes Next's place for that sibling. Counts
  * only, never a ratio. The line is a glance: it opens the child's portrait.
  */
+
+/** The newest moments read per child to find the parent's own words (a photo-only or structured moment has none). */
+export const NEWEST_LOOKBACK = 5;
 
 /** At most this many children get a line (two listeners each). */
 export const MAX_CHILD_LINES = 6;
@@ -86,7 +89,7 @@ function ChildLine({ profile, active, now, onOpen }: { profile: ChildProfile; ac
   const lang = uiLang === "he" ? "he" : "en";
   const copy = NOW_HOUR_COPY[lang];
   const name = (profile.name || "").split(" ")[0];
-  const logs = useChildCollection<BehaviorLog>(profile.id, "behaviorLogs", { orderByField: "timestamp", orderDir: "desc", max: 1 });
+  const logs = useChildCollection<BehaviorLog>(profile.id, "behaviorLogs", { orderByField: "timestamp", orderDir: "desc", max: NEWEST_LOOKBACK });
   // The active child's milestones are already held by the app; a sibling's are read here.
   // Read only: no seed is passed, so nothing is written to a sibling's collection (an empty one reads as the catalogue).
   const stored = useChildCollection<Milestone>(active ? "" : profile.id, "milestones");
@@ -107,13 +110,14 @@ function ChildLine({ profile, active, now, onOpen }: { profile: ChildProfile; ac
         {copy.openPortrait(isolate(name, lang))}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" />
       </button>
     </div>
-    <p className="nh-child-row" data-testid="now-child-newest">
+    {/* Moments kept without words (a photo, a structured answer) omit the row; "nothing kept" is said only when nothing is. */}
+    {(words || (logs.loaded && logs.items.length === 0)) && <p className="nh-child-row" data-testid="now-child-newest">
       <span className="nh-child-label">{copy.newest}</span>{" "}
       {words ? <><bdi dir="auto" className="nh-child-quote">{t("elev.loop.ms.quoted", { text: words })}</bdi>{newest?.timestamp && <span className="nh-child-day"> · {fmtDay(newest.timestamp, lang)}</span>}</>
         : <span>{copy.nothingKept}</span>}
-    </p>
+    </p>}
     {nextText && <p className="nh-child-row" data-testid="now-child-next" data-next={sibling ? "continuation" : "notice"}>
-      <span className="nh-child-label" aria-label={copy.nextAria}>{copy.next}</span>{" "}<bdi dir="auto">{nextText}</bdi>
+      <span className="nh-child-label">{sibling ? copy.nextUp : copy.next}</span>{" "}<bdi dir="auto">{nextText}</bdi>
     </p>}
   </li>;
 }

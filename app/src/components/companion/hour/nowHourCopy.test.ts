@@ -38,10 +38,12 @@ describe("H04 · Now by the hour copy", () => {
   it("the board's own words: the end line, the book and the greeting", () => {
     expect(NOW_HOUR_COPY.en.end(NOW_HOUR_COPY.en.endWord.evening)).toBe("That’s everything for tonight. Done things leave this list.");
     expect(NOW_HOUR_COPY.he.end(NOW_HOUR_COPY.he.endWord.evening).startsWith("זה הכול להערב.")).toBe(true);
-    expect(NOW_HOUR_COPY.he.openBook).toBe("לפתוח את הספר");
+    // The book's door is planStrings card.open ("לפתוח את הספר"); the hour copy keeps no dead keys.
+    for (const dead of ["openBook", "nextStep", "line", "focusRegion", "nextAria"]) expect(Object.keys(NOW_HOUR_COPY.en)).not.toContain(dead);
     expect(NOW_HOUR_COPY.en.hello.evening).toEqual(["Good evening.", "One thing before bed."]);
     // The child line's Next reads as what to notice, never a target.
-    expect(NOW_HOUR_COPY.en.nextAria).toBe("Next to notice");
+    expect(NOW_HOUR_COPY.en.next).toBe("Next to notice:");
+    expect(NOW_HOUR_COPY.he.next).toBe("הדבר הבא לשים לב אליו:");
     for (const lang of ["en", "he"] as const) expect(JSON.stringify(leaves(NOW_HOUR_COPY[lang]))).not.toMatch(/should|most children|רוב הילדים|צריך/i);
   });
 });

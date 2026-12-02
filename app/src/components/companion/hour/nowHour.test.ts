@@ -20,16 +20,23 @@ describe("H04 · which hour it is", () => {
     expect(nowHour(at(17, 2, 0))).toBe("evening");
     expect(nowHour(at(16, 5, 0))).toBe("morning");
   });
-  it("Sunday from 16:00 is the look-back; Sunday morning is a morning; Saturday evening is an evening", () => {
+  it("with the look-back available, Sunday from 16:00 is the look-back; Sunday morning is a morning; Saturday evening is an evening", () => {
     expect(LOOK_BACK_WEEKDAY).toBe(0);
     expect(at(22, 18).getDay()).toBe(0);
-    expect(nowHour(at(22, 18))).toBe("sunday");
-    expect(nowHour(at(22, 16))).toBe("sunday");
-    expect(nowHour(at(22, 15, 59))).toBe("day");
-    expect(nowHour(at(22, 10))).toBe("morning");
-    expect(nowHour(at(21, 19, 30))).toBe("evening");
+    const lb = { lookBack: true };
+    expect(nowHour(at(22, 18), lb)).toBe("sunday");
+    expect(nowHour(at(22, 16), lb)).toBe("sunday");
+    expect(nowHour(at(22, 15, 59), lb)).toBe("day");
+    expect(nowHour(at(22, 10), lb)).toBe("morning");
+    expect(nowHour(at(21, 19, 30), lb)).toBe("evening");
     // The look-back weekday is one constant: another day moves it (the HE week question stays open).
-    expect(nowHour(at(21, 18), 6)).toBe("sunday");
+    expect(nowHour(at(21, 18), { lookBack: true, lookBackDay: 6 })).toBe("sunday");
+  });
+  it("until the look-back is built (Phase B), Sunday afternoon and evening are an ordinary day and evening", () => {
+    expect(nowHour(at(22, 16))).toBe("day");
+    expect(nowHour(at(22, 18))).toBe("day");
+    expect(nowHour(at(22, 19, 40))).toBe("evening");
+    expect(nowHour(at(22, 19, 40), { lookBack: false })).toBe("evening");
   });
 });
 
@@ -39,7 +46,8 @@ describe("H04 · one focus, at most two items, by the hour", () => {
   const designItems: Record<NowHour, HourItem[]> = { morning: ["sayAtDoor", "familyDate"], day: ["keepMoment", "worthKnowing"], evening: ["beforeTomorrow"], sunday: ["visit", "nextNotice"] };
   for (const hour of ["morning", "day", "evening", "sunday"] as const) {
     it(`${hour}: with everything available the design's object leads and two items follow, never the focus's own object`, () => {
-      const { focus, items } = selectHourList({ hour, available: ALL, safety: SAFE });
+      // The board's presets have no routine running beside the focus (except the morning, where it is the focus).
+      const { focus, items } = selectHourList({ hour, available: hour === "morning" ? ALL : { ...ALL, routine: false }, safety: SAFE });
       expect(focus).toBe(designFocus[hour]);
       expect(items.length).toBeLessThanOrEqual(MAX_HOUR_ITEMS);
       expect(items).toEqual(designItems[hour]);
@@ -77,6 +85,18 @@ describe("H04 · one focus, at most two items, by the hour", () => {
     expect(selectHourList({ hour: "morning", available: ALL, safety: { ...SAFE, manualTonight: true } }).focus).toBe("tonight");
     expect(selectHourList({ hour: "morning", available: ALL, safety: { ...SAFE, manualTonight: true, chosen: true, chosenPending: true } }).focus).toBe("step");
     expect(selectHourList({ hour: "morning", available: ALL, safety: { ...SAFE, recordPending: true } }).focus).toBe("record");
+  });
+  it("a started routine of the part of the day keeps a place at midday and at bedtime, after the hour's own leads", () => {
+    expect(selectHourList({ hour: "day", available: { routine: true, visit: true }, safety: SAFE }).focus).toBe("routine");
+    expect(selectHourList({ hour: "day", available: { routine: true, notice: true }, safety: SAFE }).focus).toBe("notice");
+    expect(selectHourList({ hour: "evening", available: { routine: true, tonight: true }, safety: SAFE }).focus).toBe("routine");
+    expect(selectHourList({ hour: "evening", available: { routine: true, planNight: true }, safety: SAFE }).focus).toBe("planNight");
+  });
+  it("a started routine that does not lead is the first item, never lost from Now (not twice when it leads)", () => {
+    expect(selectHourList({ hour: "day", available: ALL, safety: SAFE })).toEqual({ focus: "notice", items: ["routine", "keepMoment"] });
+    expect(selectHourList({ hour: "evening", available: ALL, safety: SAFE })).toEqual({ focus: "planNight", items: ["routine", "beforeTomorrow"] });
+    expect(selectHourList({ hour: "morning", available: ALL, safety: { ...SAFE, chosen: true } }).items[0]).toBe("routine");
+    expect(selectHourList({ hour: "morning", available: ALL, safety: SAFE }).items).not.toContain("routine");
   });
   it("with nothing available the existing recommendation leads, with the hour's always-on item only", () => {
     expect(selectHourList({ hour: "day", available: {}, safety: SAFE })).toEqual({ focus: "recommendation", items: [] });

@@ -5,8 +5,9 @@
  * (plural address to the parent); a child's name is isolated by the caller.
  * No score, no percent, no "AI", no question mark: the one-tap question keeps
  * its own copy (RIGHT_NOW_COPY / the Tonight seams).
- * Hebrew strings other than the board's own ("זה הכול להערב.", "לפתוח את הספר")
- * are drafts for the G-HE review.
+ * Hebrew strings other than the board's own ("זה הכול להערב."; the book's
+ * "לפתוח את הספר" is planStrings card.open) are drafts for the G-HE review,
+ * which gates the production default (flag.ts).
  */
 import type { NowHour } from "./nowHour";
 
@@ -19,18 +20,15 @@ export const NOW_HOUR_COPY = {
     endWord: { morning: "this morning", day: "now", evening: "tonight", sunday: "this week" } satisfies Record<NowHour, string>,
     end: (w: string) => `That’s everything for ${w}. Done things leave this list.`,
     region: "Now, by the hour",
-    focusRegion: "The one thing now",
     stepOf: (i: number, n: number) => `step ${i} of ${n}`,
     routineEyebrow: (routine: string, step: string) => `${routine} · ${step}`,
     routineSub: "Tick each step as it happens. It starts fresh tomorrow.",
-    nextStep: "Next step",
     openRoutine: "Open the routine",
     fromRoutine: (d: string) => `your routine of ${d}`,
     fromPlan: (d: string) => `your plan of ${d}`,
     planEyebrow: "Tonight · the plan book",
     nightOf: (n: number, total: number) => `Night ${n} of ${total}`,
     nightsAria: (n: number, total: number) => `Night ${n} of ${total}`,
-    openBook: "Open the book",
     sayAtDoor: "Say at the door",
     readItToMe: "Read it to me",
     seeFamilyWeek: "See the family week",
@@ -51,12 +49,12 @@ export const NOW_HOUR_COPY = {
     tonightEyebrow: "One tap · tonight",
     children: "The children · one line each",
     newest: "Newest:",
-    next: "Next:",
-    nextAria: "Next to notice",
+    next: "Next to notice:",
+    /** A sibling's continuation (a carry-over, tomorrow's reason) in Next's place. */
+    nextUp: "Next:",
     nothingKept: "Nothing kept yet.",
     openPortrait: (name: string) => `Open ${name}’s portrait`,
-    line: { morning: "Ask or keep something about this morning", day: "Keep something from today, or ask a question", evening: "Ask Arbor, or keep a moment", sunday: "Ask about the week, or keep something" } satisfies Record<NowHour, string>,
-    keptSection: "This week",
+    keptSection: "The rest of the week",
   },
   he: {
     why: { morning: "היציאה מהבית קודמת", day: "רגע שקט: לשים לב לדבר אחד", evening: "השינה קודמת; השאר מחכה", sunday: "המבט לאחור קודם" } satisfies Record<NowHour, string>,
@@ -64,19 +62,16 @@ export const NOW_HOUR_COPY = {
     endWord: { morning: "לבוקר הזה", day: "לעכשיו", evening: "להערב", sunday: "לשבוע הזה" } satisfies Record<NowHour, string>,
     end: (w: string) => `זה הכול ${w}. מה שנעשה יורד מהרשימה.`,
     region: "עכשיו, לפי השעה",
-    focusRegion: "הדבר האחד עכשיו",
     stepOf: (i: number, n: number) => `צעד ${i} מתוך ${n}`,
     routineEyebrow: (routine: string, step: string) => `${routine} · ${step}`,
     routineSub: "מסמנים כל צעד כשהוא קורה. מחר מתחילים מחדש.",
-    nextStep: "הצעד הבא",
     openRoutine: "לפתוח את השגרה",
     fromRoutine: (d: string) => `השגרה שלכם מ־${d}`,
     fromPlan: (d: string) => `התוכנית שלכם מ־${d}`,
     planEyebrow: "הערב · ספר התוכנית",
     nightOf: (n: number, total: number) => `לילה ${n} מתוך ${total}`,
     nightsAria: (n: number, total: number) => `לילה ${n} מתוך ${total}`,
-    openBook: "לפתוח את הספר",
-    sayAtDoor: "לומר בדלת",
+    sayAtDoor: "מה לומר ביציאה",
     readItToMe: "להקריא לי",
     seeFamilyWeek: "לשבוע המשפחתי",
     keepMoment: "לשמור רגע",
@@ -86,22 +81,21 @@ export const NOW_HOUR_COPY = {
     readMinutes: (m: number) => `קריאה של ${m} דקות`,
     beforeTomorrow: "לפני מחר",
     tomorrowMorning: "מחר בבוקר",
-    seeWeek: "לשבוע",
+    seeWeek: "לכל השבוע",
     visit: "בקרוב",
     prepareVisit: "להכין את הביקור",
     program: "התוכנית שלכם",
     openProgram: "לפתוח את התוכנית",
     nextWeekNotice: "בשבוע הבא, לשים לב",
-    openArea: "לפתוח בילד שלי",
+    openArea: "לפתוח ב״הילד שלי״",
     tonightEyebrow: "הקשה אחת · הערב",
     children: "הילדים · שורה לכל אחד",
-    newest: "הכי חדש:",
-    next: "הבא:",
-    nextAria: "הדבר הבא לשים לב אליו",
+    newest: "האחרון:",
+    next: "הדבר הבא לשים לב אליו:",
+    nextUp: "הבא:",
     nothingKept: "עוד לא נשמר כלום.",
     openPortrait: (name: string) => `לדיוקן של ${name}`,
-    line: { morning: "לשאול או לשמור משהו על הבוקר", day: "לשמור משהו מהיום, או לשאול", evening: "לשאול את ארבור, או לשמור רגע", sunday: "לשאול על השבוע, או לשמור משהו" } satisfies Record<NowHour, string>,
-    keptSection: "השבוע",
+    keptSection: "שאר השבוע",
   },
 } as const;
 

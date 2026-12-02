@@ -70,6 +70,26 @@ describe("H04 · the children, one line each", () => {
     expect(html).not.toContain("Generated reply");
     expect(ownWords({ trigger: "", notes: "Her own note." })).toBe("Her own note.");
   });
+  it("the newest moment without words (a photo, a structured answer) does not hide an older one with words", () => {
+    state.logs["kid-a"] = [
+      { id: "m2", timestamp: "2026-11-16T09:00:00", behaviorType: "Moment", trigger: "", notes: "", photoUrl: "x" },
+      { id: "m1", timestamp: "2026-11-15T08:10:00", behaviorType: "Moment", trigger: "He zipped his coat.", notes: "" },
+    ];
+    const html = render();
+    const a = html.slice(html.indexOf('data-child-id="kid-a"'), html.indexOf('data-child-id="kid-b"'));
+    expect(a).toContain("“He zipped his coat.”");
+    expect(a).not.toContain(NOW_HOUR_COPY.en.nothingKept);
+  });
+  it("moments kept without any words omit the Newest row instead of saying nothing was kept", () => {
+    state.logs["kid-a"] = [{ id: "m2", timestamp: "2026-11-16T09:00:00", behaviorType: "Moment", trigger: "", notes: "" }];
+    const html = render();
+    const a = html.slice(html.indexOf('data-child-id="kid-a"'), html.indexOf('data-child-id="kid-b"'));
+    expect(a).not.toContain('data-testid="now-child-newest"');
+    expect(a).not.toContain(NOW_HOUR_COPY.en.nothingKept);
+    // A child with nothing kept still says so.
+    const b = html.slice(html.indexOf('data-child-id="kid-b"'));
+    expect(b).toContain(NOW_HOUR_COPY.en.nothingKept);
+  });
   it("Hebrew: the quote pair comes from elev.loop.ms.quoted; the line mirrors with the page", () => {
     state.lang = "he";
     state.logs["kid-a"] = [{ id: "m1", timestamp: "2026-11-15T08:10:00", behaviorType: "Moment", trigger: "סגר את המעיל לבד.", notes: "" }];
@@ -93,12 +113,16 @@ describe("H04 · the children, one line each", () => {
     const html = render();
     const b = html.slice(html.indexOf('data-child-id="kid-b"'));
     expect(b).toContain('data-next="continuation"');
+    expect(words(b)).toContain(NOW_HOUR_COPY.en.nextUp);
     const a = html.slice(html.indexOf('data-child-id="kid-a"'), html.indexOf('data-child-id="kid-b"'));
     expect(a).not.toContain('data-next="continuation"');
   });
   it("Next is the next thing to notice (labelled so), and no line carries a ratio or a percent", () => {
     const html = render();
-    expect(html).toContain(`aria-label="${NOW_HOUR_COPY.en.nextAria}"`);
+    // G-CLIN: the visible label says "to notice", so a catalogue title never reads as a target (no aria-label on a generic span).
+    expect(words(html)).toContain(NOW_HOUR_COPY.en.next);
+    expect(NOW_HOUR_COPY.en.next).toBe("Next to notice:");
+    expect(html).not.toMatch(/<span[^>]*aria-label=/);
     expect(html).toContain('data-next="notice"');
     expect(words(html)).not.toMatch(/\d+\s*(?:of|\/|מתוך)\s*\d+|\d\s*%/);
     expect(words(html)).not.toMatch(/should|most children/i);
