@@ -33,6 +33,11 @@ import { ChainStrip, type ChainNode } from "../together/ChainStrip";
 import { TOGETHER_COPY } from "../together/togetherCopy";
 import { routineStepsThisWeek } from "../together/routinesWeek";
 import "../together/together.css";
+import TogetherFrame, { routinePlanTitle, useRoutineBoard, type TogetherCard } from "../together/TogetherFrame";
+import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
+import { routineAreas, routineDaysThisWeek } from "../together/togetherFrameModel";
+import { routineRunToday, routineStepCount } from "../../lib/routineTemplates";
+import { RHYTHM_SLOTS } from "./togetherRhythm";
 // The question chip's phone rules (@container together) live here.
 import "./companionExperience.css";
 // FEAT-05: the shared question-chip rules (44px hit area, pill) live here.
@@ -122,6 +127,45 @@ function ScopedTogetherView() {
     { kind: "back", tag: copy.chainWeek, text: week.steps > 0 ? copy.doneSteps(week.steps) : copy.chainWeekCounted, sub: week.steps > 0 ? copy.doneDays(weekDays) : undefined },
   ];
 
+  // H19: the family's routines as Together cards (areas, what was ticked, one action).
+  const frameCopy = TOGETHER_FRAME_COPY[lang].card;
+  const board = useRoutineBoard(lang);
+  const todayKey = routineDayKey(now);
+  const routinePlans = actionPlans
+    .filter((p) => routineIdOfPlan(p) !== null)
+    .sort((a, b) => RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(a)!)) - RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(b)!)));
+  const frameCards: TogetherCard[] = routinePlans.length > 0
+    ? routinePlans.slice(0, 3).map((plan) => {
+      const rid = routineIdOfPlan(plan);
+      const template = templates.find((r) => r.id === rid);
+      const total = routineStepCount(plan);
+      const ticked = new Set(routineRunToday(plan, todayKey));
+      const planSteps = (plan.phases ?? []).flatMap((ph) => ph.steps ?? []);
+      const sched = plan.routineSchedule;
+      const meta = sched?.time ?? (template ? localized(template.time, lang) : "");
+      const complete = total > 0 && ticked.size >= total;
+      return {
+        key: plan.id,
+        areas: routineAreas(rid === "answer" ? null : rid),
+        meta,
+        title: routinePlanTitle(plan, lang),
+        desc: template ? localized(template.why, lang).replace(/\{name\}/g, name) : undefined,
+        steps: Array.from({ length: Math.min(total, 5) }, (_, i) => ({ label: template && template.steps.length === total ? localized(template.steps[i].label, lang) : planSteps[i]?.text ?? "", done: ticked.has(i) })),
+        count: frameCopy.daysThisWeek(routineDaysThisWeek(plan, now)),
+        action: { label: complete ? frameCopy.allDoneToday : frameCopy.openSteps, done: complete, onClick: () => board.open(plan.id), testId: "together-card-routine" },
+      };
+    })
+    : templates.filter((r) => BAND_OF[routineSlot(r.id)] === BAND_OF[DAY_PART_SLOT[dayPart(now.getHours())]]).concat(templates).filter((r, i, all) => all.indexOf(r) === i).slice(0, 3).map((r) => ({
+      key: r.id,
+      areas: routineAreas(r.id),
+      meta: localized(r.time, lang),
+      title: localized(r.title, lang),
+      desc: localized(r.why, lang).replace(/\{name\}/g, name),
+      steps: r.steps.slice(0, 5).map((st) => ({ label: localized(st.label, lang), done: false })),
+      count: frameCopy.readyMade,
+      action: { label: frameCopy.seeRoutine, onClick: () => scrollToSection(`band-${BAND_OF[routineSlot(r.id)]}`), testId: "together-card-routine" },
+    }));
+
   const routinesId = `${ids}-routines`;
   const doorsId = `${ids}-doors`;
   const door = (testId: string, art: string, title: string, sub: string, onClick: () => void) => (
@@ -206,6 +250,9 @@ function ScopedTogetherView() {
   return (
     <DsRoot composition={composition} className="ds-mychild together-v10" data-testid="together-routines-screen" dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: phone ? 12 : 16 }}>
+        {/* H19: Tonight first, then this tab's cards and the seven days. */}
+        <TogetherFrame tab="routines" cards={frameCards} />
+        {board.node}
         <Guide
           label={copy.onThisPage}
           mini={phone}

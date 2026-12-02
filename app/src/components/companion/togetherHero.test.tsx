@@ -118,7 +118,7 @@ for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's doors ·
     expect(html).toContain('data-testid="together-door-story"');
     expect(html).not.toContain('data-testid="together-door-continue"');
     expect(html).not.toContain('data-testid="together-door-find"');
-    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
   });
 
   // v10.1 re-pin: the question row now sits under the guide and before the
@@ -131,7 +131,7 @@ for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's doors ·
     expect(row).toBeLessThan(html.indexOf('data-testid="together-chain"'));
     expect(row).toBeLessThan(html.indexOf('data-module="together-routines"'));
     expect(html.slice(row, html.indexOf('data-testid="together-chain"'))).toContain(tr(lang, "companion.together-view.here-it-is-also-enough-just-to-enjoy"));
-    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
   });
 });
 

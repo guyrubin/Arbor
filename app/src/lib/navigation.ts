@@ -354,6 +354,8 @@ export const TAB_SECTION_FALLBACK: Partial<Record<ActiveTab, HubId>> = {
   // deep link for its own doors (Overview Tonight card, search).
   "bedtime-stories": "stories",
   family: "learn",
+  // H19 (Arbor 2.0 R2): Together › Programs highlights the Practice hub, as Routines does.
+  programs: "practice",
 
   // Care — the former handoff/reports/find-pro doors live inside Consult; they
   // stay valid, deep-linkable routes mapped to Care so the sidebar highlights.
@@ -424,6 +426,8 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
     { tab: "practice", label: "Routines", msIcon: "extension", labelKey: "nav.pill.routines" },
     { tab: "daily-play", label: "Play", msIcon: "playing_cards", labelKey: "nav.pill.play" },
     { tab: "stories", label: "Stories", msIcon: "auto_stories", labelKey: "nav.pill.stories" },
+    // H19 (Arbor 2.0 R2): Programs is Together's fourth tab (the program page stays #/development?view=program).
+    { tab: "programs", label: "Programs", msIcon: "self_improvement", labelKey: "nav.pill.programs" },
   ],
   talk: [],
   learn: [

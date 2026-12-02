@@ -9,7 +9,7 @@
  *               it had no link)
  *   - Family:   Family plan (H07: the Family place; one pill draws no row)
  *   - My child: Milestones · Moments · About <name>
- *   - Together: Routines · Play · Stories (the old in-page filter row)
+ *   - Together: Routines · Play · Stories · Programs (H19: Programs joins as the fourth tab)
  *   - Talk:     none (a panel over any page)
  *   - For you, the parent: For you · Library
  *   - Care, together: Visits · People · Records (Safety keeps this row)
@@ -73,8 +73,9 @@ describe("1 · each home's row, in the target's order", () => {
     expect(tabsOf(HOME_PILLS.child)).toEqual(["development", "timeline", "profile"]);
   });
 
-  it("Together: Routines · Play · Stories (its in-page filter row became the shell's)", () => {
-    expect(tabsOf(HOME_PILLS.together)).toEqual(["practice", "daily-play", "stories"]);
+  // H19 (Arbor 2.0 R2): Programs is Together's fourth tab (AB-Together-D).
+  it("Together: Routines · Play · Stories · Programs (its in-page filter row became the shell's; H19 adds Programs)", () => {
+    expect(tabsOf(HOME_PILLS.together)).toEqual(["practice", "daily-play", "stories", "programs"]);
   });
 
   it("the doors: For you · Library and Visits · People · Records; Talk has none", () => {
@@ -83,9 +84,10 @@ describe("1 · each home's row, in the target's order", () => {
     expect(HOME_PILLS.talk).toEqual([]);
   });
 
-  it("fifteen pills (Family plan joined with its route), at most four a row, none twice", () => {
+  // H19: sixteen with Together › Programs.
+  it("sixteen pills (Family plan joined with its route, H19 Programs), at most four a row, none twice", () => {
     const all = HOMES.flatMap((h) => tabsOf(HOME_PILLS[h]));
-    expect(all.length).toBe(15);
+    expect(all.length).toBe(16);
     expect(new Set(all).size).toBe(all.length);
     for (const home of HOMES) expect(HOME_PILLS[home].length, home).toBeLessThanOrEqual(4);
   });
@@ -256,11 +258,11 @@ describe("5 · every pill label exists in EN and HE", () => {
     expect(HOME_PILLS.now.slice(1).map((it) => label("he", it))).toEqual([translate("he", "nav.pill.weekly"), "תוכניות"]);
     expect(HOME_PILLS.family.map((it) => label("he", it))).toEqual(["תוכנית משפחתית"]);
     expect(HOME_PILLS.child.map((it) => label("en", it))).toEqual(["Milestones", "Moments", "About"]);
-    expect(HOME_PILLS.together.map((it) => label("en", it))).toEqual(["Routines", "Play", "Stories"]);
+    expect(HOME_PILLS.together.map((it) => label("en", it))).toEqual(["Routines", "Play", "Stories", "Programs"]);
     expect(HOME_PILLS.learn.map((it) => label("en", it))).toEqual(["For you", "Library"]);
     expect(HOME_PILLS.care.map((it) => label("en", it))).toEqual(["Visits", "People", "Records"]);
     expect(HOME_PILLS.child.map((it) => label("he", it))).toEqual(["אבני דרך", "רגעים", "אודות"]);
-    expect(HOME_PILLS.together.map((it) => label("he", it))).toEqual(["שגרות", "משחק", "סיפורים"]);
+    expect(HOME_PILLS.together.map((it) => label("he", it))).toEqual(["שגרות", "משחק", "סיפורים", "תוכניות תרגול"]);
     expect(translate("en", "nav.pill.profile.named", { name: "Mia" })).toBe("About Mia");
     expect(translate("he", "nav.pill.profile.named", { name: "מיה" })).toBe("על מיה");
   });

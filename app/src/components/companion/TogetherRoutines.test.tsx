@@ -150,9 +150,11 @@ const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's Routines, the day map · ${lang}`, () => {
   beforeEach(() => { state.lang = lang; at(13); });
 
-  it("nothing started: every routine for a 5-year-old once (10, no nap, no potty) on the four bands; 2 modules, the move on every card", () => {
+  // H19 (Arbor 2.0 R2): the Together frame (Tonight first) is the page's third module.
+  it("nothing started: every routine for a 5-year-old once (10, no nap, no potty) on the four bands; 3 modules, the move on every card", () => {
     const html = page();
-    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-module=/g)).toHaveLength(3);
+    expect(html).toContain('data-module="together-tonight"');
     expect(html).toContain('data-module="together-routines"');
     const block = routinesBlock(html);
     expect(block).toContain('data-mode="library"');

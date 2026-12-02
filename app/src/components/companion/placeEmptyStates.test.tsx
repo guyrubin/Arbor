@@ -169,7 +169,7 @@ describe("VIS-07 · Together: the first-time Routines page is the routines (v10.
     // Each routine card carries the route's one declared move, and only those.
     expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles.length);
     expect(html.match(/data-primary-move=/g)).toHaveLength(tiles.length);
-    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
     expect(html).toContain('data-testid="together-door-story"');
     // Nothing ticked this week: no "Done together this week" line.
     expect(html).not.toContain('data-testid="together-done-week"');

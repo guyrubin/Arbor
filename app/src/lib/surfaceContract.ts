@@ -271,7 +271,8 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "daily-play", hub: "growth", depth: 1,
     job: "Pick one good activity for today and play it together.",
-    primaryMove: "log-play", moduleBudget: 5, demotionTarget: "overview",
+    // H19 (Arbor 2.0 R2): +1 for the Together frame (Tonight, the cards, the seven days).
+    primaryMove: "log-play", moduleBudget: 6, demotionTarget: "overview",
     // play source → kind "play" with playDomain; hero pick also shows on Today.
     // v10.1: Together › Play also holds the games, the hand-over and the away
     // ideas that left #/practice's in-page filter (daily plan, together ideas,
@@ -313,12 +314,22 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "practice", hub: "practice", depth: 0,
     job: "Start a ready-made routine as a plan, by time of day.",
-    primaryMove: "start-routine", moduleBudget: 2, demotionTarget: "disclosure",
+    // H19 (Arbor 2.0 R2): +1 for the Together frame (Tonight, the cards, the seven days).
+    primaryMove: "start-routine", moduleBudget: 3, demotionTarget: "disclosure",
     // v10.1: Together › Routines — the day map of ready-made routines and the
     // ways into stories and games. Games, the hand-over and the away ideas
     // moved to Together › Play (#/daily-play); stories to Together › Stories.
     // Existing game routes retain their parent gates and practice event writes.
     threadWrite: "practiceEvents",
+  },
+  {
+    // H19 (Arbor 2.0 R2): Together › Programs — Tonight, one card per program the
+    // family runs (practice days, the parent's taps) and the programs to start.
+    // Enrolling, pausing and finishing stay on the program page; no write here.
+    route: "programs", hub: "practice", depth: 1,
+    job: "Practise this week's program skill, five minutes a day.",
+    primaryMove: "open-program-week", moduleBudget: 2, demotionTarget: "development",
+    threadWrite: "none",
   },
   {
     route: "speech", hub: "practice", depth: 1,
@@ -369,7 +380,8 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "stories", hub: "stories", depth: 0,
     job: "Tonight's story — starring her.",
-    primaryMove: "read-tonights-story", moduleBudget: 3, demotionTarget: "disclosure",
+    // H19 (Arbor 2.0 R2): +1 for the Together frame (Tonight, the cards, the seven days).
+    primaryMove: "read-tonights-story", moduleBudget: 4, demotionTarget: "disclosure",
     // ONE dominant personalized cover; evening = one pick, not a library —
     // filter rows/shelves demote behind disclosure. heroRuns fold on
     // completedAt || startedAt.

@@ -40,6 +40,8 @@ export const ROUTE_IDS = [
   "routines",
   // v10.1: Now › Family plan (who has what this week; new)
   "family-plan",
+  // Arbor 2.0 R2 (H19): Together › Programs, the fourth Together tab.
+  "programs",
 ] as const;
 
 /** The canonical leaf-view identifier. Every hash route is `#/<ActiveTab>`. */

@@ -141,7 +141,7 @@ describe("Together › Routines, the page (v10.1)", () => {
     expect(html).toContain(`<h2 class="h3" id="`);
     expect(html).toContain(esc(copy.doorsTitle));
     expect(html).toContain(esc(copy.doorsSub("Noa")));
-    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
     expect(tiles(html)).toBeGreaterThan(0);
     expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html));
     expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles(html));
@@ -257,7 +257,7 @@ describe("FEAT-05 — the question line on Together opens the question sheet", (
     const caption = translate(lang, "companion.together-view.here-it-is-also-enough-just-to-enjoy");
     expect(chipMarkup(html)).not.toContain(caption);
     expect(html).toContain(caption);
-    expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html)); expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html)); expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
     chip!.onClick();
     expect(state.openSheet).toHaveBeenCalledOnce();
     expect(state.openSheet).toHaveBeenCalledWith();
@@ -341,7 +341,7 @@ describe("v10.1 — Together › Routines on a phone", () => {
     expect(marks.every((m) => m >= 0), JSON.stringify(marks)).toBe(true); expect([...marks].sort((a, b) => a - b)).toEqual(marks);
     expect(rail.indexOf('data-module="together-routines"')).toBe(-1);
     // Two modules, and the move is only on the routine cards.
-    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
     expect(tiles(html)).toBeGreaterThan(0);
     expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles(html));
     expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html));

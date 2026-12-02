@@ -113,6 +113,7 @@ const DailyPlayTab = lazy(() => import("../tabs/DailyPlayTab"));
 // Practice Studio launcher; the kid-register Hero Arcade (PracticeHubTab)
 // now lives exclusively inside Kid Mode.
 const PracticeStudioTab = lazy(() => import("../companion/TogetherView"));
+const TogetherProgramsTab = lazy(() => import("../together/TogetherPrograms"));
 const ConsultTab = lazy(() => import("../tabs/ConsultTab"));
 
 // P0-5: internal attribution + UTM funnel dashboard (admin-gated inside the view).
@@ -197,6 +198,7 @@ const tabRegistry: Record<ActiveTab, React.ComponentType> = {
   "bedtime-stories": BedtimeStoriesTab, // AP-057: Bedtime Stories (day-rooted, generate-and-discard, escalation-gated)
   routines: RoutinesTab, // Wireframe: Ready-made Routines library (Growth › Routines)
   "family-plan": FamilyPlanView, // v10.1: Now › Family plan
+  programs: TogetherProgramsTab, // H19 (Arbor 2.0 R2): Together › Programs
 };
 
 /**
