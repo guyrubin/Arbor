@@ -8,7 +8,7 @@
  * answer a request addressed to them (yes / not this one) for the version it
  * was asked for, and mark done a date they have. Nothing else.
  */
-import { answerRequest, markDone, stateOf, type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanState } from "./model";
+import { HISTORY_MAX, answerRequest, markDone, stateOf, type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanState } from "./model";
 
 export interface CoParentPlanDate {
   id: string;
@@ -81,4 +81,34 @@ export function coParentDone(item: FamilyPlanDate | null, actorUid: string, nowI
   if (item.holder?.uid !== actorUid) return { ok: false, error: "not_yours" };
   if (item.status === "done") return { ok: true, item, changed: false };
   return { ok: true, item: markDone(item, actorUid, nowIso), changed: true };
+}
+
+/**
+ * H36 — the co-parent hands back a date they have ("Can't make it after
+ * all"). Nobody has it again, the request (if any) closes, and the history
+ * says they cannot take it (the existing "declined" line, so no new kind).
+ * The owner sees it in Nobody yet; nothing is sent outside Arbor.
+ */
+export function coParentHandBack(item: FamilyPlanDate | null, actorUid: string, nowIso: string):
+  { ok: true; item: FamilyPlanDate; changed: boolean } | { ok: false; error: CoParentPlanError } {
+  if (!item || item.status === "cancelled") return { ok: false, error: "not_found" };
+  if (item.status === "done") return { ok: false, error: "not_yours" };
+  if (item.holder?.uid !== actorUid) {
+    // Handing back twice is the same answer: already back with nobody, and the last line is this adult's.
+    const last = item.history[item.history.length - 1];
+    if (!item.holder && last?.kind === "declined" && last.by === actorUid) return { ok: true, item, changed: false };
+    return { ok: false, error: "not_yours" };
+  }
+  const request = item.request ? { ...item.request, status: "closed" as const, answeredAt: item.request.answeredAt ?? nowIso } : null;
+  return {
+    ok: true,
+    changed: true,
+    item: {
+      ...item,
+      holder: null,
+      request,
+      history: [...item.history, { at: nowIso, kind: "declined" as const, by: actorUid, version: item.version }].slice(-HISTORY_MAX),
+      updatedAt: nowIso,
+    },
+  };
 }

@@ -19,10 +19,14 @@ import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { track } from "../lib/analytics";
 import {
-  FAMILY_PLAN_COLLECTION, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep,
+  FAMILY_PLAN_COLLECTION, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
   type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type NewDateInput,
 } from "../lib/familyPlan/model";
-import { datesInWindow, lanes, openRequests, planCounts, planWindow, reminders, type PlanCounts, type PlanReminder, type PlanWindow, type Lane } from "../lib/familyPlan/week";
+import {
+  adultCounts, caughtCounts, clashes, datesInWindow, fortnight, lanes, openRequests, planCounts, planWindow, prepByDay, reminders,
+  type CaughtCounts, type Fortnight, type PlanClash, type PlanCounts, type PlanReminder, type PlanWindow, type PrepDay, type Lane,
+} from "../lib/familyPlan/week";
+import { addDays, parseDay } from "../lib/familyPlan/model";
 import { matchDraft } from "../lib/familyPlan/match";
 import type { ShareGrant } from "../types";
 
@@ -96,7 +100,7 @@ export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: Famil
 export interface FamilyPlanReceipt {
   id: number;
   /** What happened, as a copy key the screen renders. */
-  kind: "added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note";
+  kind: "added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn";
   count: number;
   undo?: () => Promise<void>;
 }
@@ -268,13 +272,35 @@ export function useFamilyPlan(childId: string) {
     try { await collection.upsert(plain(togglePrep(item, prepId, new Date().toISOString()))); } catch { setError(true); }
   }, [collection]);
 
+  /** H06: withdraw an unanswered ask; the date is open again (it was never theirs). */
+  const withdraw = useCallback(async (id: string) => {
+    const item = find(id);
+    if (!item || item.request?.status !== "asked") return false;
+    track("family_plan_withdrawn", {});
+    return commit("withdrawn", [withdrawAsk(item, me.uid, new Date().toISOString())], 1);
+  }, [commit, me.uid]);
+
   const laneList: Lane[] = useMemo(() => lanes(week.dates, roster.adults), [week.dates, roster.adults]);
+  // H06 / H08: the fourteen days from today, the clashes in them, get-ready by day, and what Arbor caught this week.
+  const two = useMemo(() => {
+    const f = fortnight(week.all, week.window.today);
+    const inside = [...f.needs, ...f.covered].map((r) => r.item);
+    return {
+      fortnight: f,
+      fortnightLanes: lanes(inside.filter((d) => d.status === "open"), roster.adults),
+      clash: clashes(inside),
+      prepDays: prepByDay(inside, week.window.today),
+      caught: caughtCounts(week.all, parseDay(addDays(week.window.today, -6)).getTime()),
+      carry: adultCounts(inside, roster.adults),
+    };
+  }, [week.all, week.window.today, roster.adults]);
 
   return {
     ...week,
     roster,
     me,
     lanes: laneList,
+    ...two,
     receipt,
     dismissReceipt: () => setReceipt(null),
     busy,
@@ -292,7 +318,10 @@ export function useFamilyPlan(childId: string) {
     cancel,
     prep,
     tickPrep,
+    withdraw,
   };
 }
+
+export type { CaughtCounts, Fortnight, PlanClash, PrepDay };
 
 export type FamilyPlanApi = ReturnType<typeof useFamilyPlan>;

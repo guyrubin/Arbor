@@ -205,10 +205,28 @@ export const bySoonest = (a: FamilyPlanDate, b: FamilyPlanDate): number =>
 /** has = an adult has it · asked = asked, no answer yet · none = nobody yet. */
 export type FamilyPlanState = "has" | "asked" | "none";
 
+/** A holder whose yes was for an older version of the date (H06: never counted as cover). */
+function staleHolder(item: FamilyPlanDate): boolean {
+  const req = item.request;
+  return !!item.holder && !!req && req.status === "accepted" && req.toUid === item.holder.uid && req.forVersion !== item.version;
+}
+
 export function stateOf(item: FamilyPlanDate): FamilyPlanState {
-  if (item.holder) return "has";
+  if (item.holder && !staleHolder(item)) return "has";
   if (item.request?.status === "asked") return "asked";
   return "none";
+}
+
+/**
+ * H06 — the one rule for "covered": an adult HAS the open date. Asked,
+ * declined, withdrawn, handed back or re-asked after a change is not
+ * covered, and neither is a done or cancelled date (it needs nobody now).
+ * A holder whose yes was for an older version than the date's (a stale
+ * accept) is not covered either; applyChange already clears such a holder,
+ * this guards rows written any other way.
+ */
+export function isCovered(item: FamilyPlanDate): boolean {
+  return item.status === "open" && !!item.holder && !staleHolder(item);
 }
 
 /* ── transitions ──────────────────────────────────────────────────────────── */
@@ -283,6 +301,21 @@ export function askAdult(item: FamilyPlanDate, from: string, to: FamilyPlanAdult
     status: "asked",
   };
   return withHistory(item, { at: nowIso, kind: "asked", by: from, who: to.uid, version: item.version }, { request, holder: null });
+}
+
+/**
+ * H06 — the asker withdraws an unanswered request. The request closes, nobody
+ * has the date (it was never theirs: asked is not accepted), and the history
+ * says who withdrew it from whom. A no-op unless the request is still asked.
+ */
+export function withdrawAsk(item: FamilyPlanDate, byUid: string, nowIso: string): FamilyPlanDate {
+  const req = item.request;
+  if (!req || req.status !== "asked") return item;
+  return withHistory(
+    item,
+    { at: nowIso, kind: "request_closed", by: byUid, who: req.toUid, version: item.version },
+    { request: { ...req, status: "closed", answeredAt: nowIso }, holder: null },
+  );
 }
 
 export type AnswerError = "not_asked" | "not_for_you" | "date_changed";
