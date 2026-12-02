@@ -36,6 +36,9 @@ const SURFACES = [
   "components/auth/FamilyOpening.tsx",
   "lib/onboardingFirstAnswer.ts",
   "lib/onboardingFirstRun.ts",
+  // Critic round 1: Now and the first evening's close on it (the day-one surface).
+  "components/companion/NowView.tsx",
+  "components/companion/NowFirstEvening.tsx",
 ];
 const en: Record<string, string> = { ...baseEn, ...elevationEn }, he: Record<string, string> = { ...baseHe, ...elevationHe };
 const BANNED = /\bplus\b|פלוס|upgrade|שדרוג/i;
@@ -52,7 +55,7 @@ const trialEntitlement = (): EntitlementInfo => ({
 function renderedKeys(source: string): string[] {
   const keys = new Set<string>();
   for (const m of source.matchAll(/\bt\(\s*"([a-zA-Z0-9_.-]+)"/g)) keys.add(m[1]);
-  for (const m of source.matchAll(/"((?:ob|elev\.describe|elev\.auth)\.[a-zA-Z0-9_.-]+)"/g)) keys.add(m[1]);
+  for (const m of source.matchAll(/"((?:ob|elev\.describe|elev\.auth|elev\.lifecycle)\.[a-zA-Z0-9_.-]+)"/g)) keys.add(m[1]);
   if (source.includes("ob.topic.${")) for (const k of Object.keys(en)) if (k.startsWith("ob.topic.")) keys.add(k);
   return [...keys].filter(key => key in en);
 }
@@ -73,6 +76,9 @@ describe("H11: nothing about Plus before day 11", () => {
     for (const file of SURFACES) for (const key of renderedKeys(readFileSync(path.join(src, file), "utf8"))) keys.add(key);
     expect(keys.size).toBeGreaterThan(60);
     expect(keys.has("ob.tap.show") && keys.has("ob.notice.done") && keys.has("ob.topic.mornings") && keys.has("ob.starts.go")).toBe(true);
+    // The first evening on Now: every line of the close, and the note above it.
+    for (const key of Object.keys(en).filter(k => k.startsWith("elev.lifecycle.day."))) keys.add(key);
+    expect(keys.has("elev.lifecycle.day.title") && keys.has("elev.lifecycle.day.trial") && keys.has("elev.lifecycle.day.end")).toBe(true);
     const offenders = [...keys].flatMap(key => [["en", en[key]], ["he", he[key]]].filter(([, text]) => BANNED.test(text ?? "")).map(([lang]) => `${lang}:${key}`));
     expect(offenders).toEqual([]);
     // Negative control: the scan does catch a Plus word when one is there.

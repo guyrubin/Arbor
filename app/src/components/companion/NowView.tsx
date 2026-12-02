@@ -41,6 +41,7 @@ import BasedOnReceipt from "../trust/BasedOnReceipt";
 import FromRecordCard, { FromRecordReceipt, recordQuestion } from "../overview/FromRecordCard";
 import { useNowLoop } from "./useNowLoop";
 import { useLifecycleMoment } from "../overview/useLifecycleMoment";
+import { NowFirstEvening } from "./NowFirstEvening";
 import { useCompanionOffer } from "../overview/useCompanionOffer";
 import { practiceText, WHY_KEY } from "../loop/PracticeCard";
 import { shelfLabel } from "../../lib/shelves/registry";
@@ -128,10 +129,12 @@ const LIFECYCLE_NOTE: Partial<Record<string, string>> = {
   "first-week": "elev.lifecycle.week.title",
   "first-month": "elev.lifecycle.month.title",
   "first-moment": "elev.lifecycle.first.title",
+  // H11 (Arbor 2.0): the evening sign-up ends; its close lines follow the note.
+  "first-evening": "elev.lifecycle.day.title",
 };
 
 function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewProps) {
-  const { childProfile, actionLoop, approvedMemoryItems, seedCoach, setActiveTab, openCaptureSheet,
+  const { childProfile, actionLoop, actionPlans, approvedMemoryItems, seedCoach, setActiveTab, openCaptureSheet,
     saveTodayOutcome, saveTodayObservation, requestJournalFocus, pendingCaptureMode, consumeCaptureRequest, addMoment, requestLearnRead, pendingMemoryItems, learnReadIds } = useArbor();
   const { t, uiLang } = useLanguage();
   const arborPause = useArborPause();
@@ -505,6 +508,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           onOpenFact={(factId) => goToRoute("memory", { fact: factId })}
         />}
         {lifecycleNote && lead !== "practice" && <p className="now-lifecycle-note" role="note">{lifecycleNote}</p>}
+        {lifecycleNote && lifecycle.moment?.kind === "first-evening" && <NowFirstEvening name={name} plans={actionPlans ?? []} completedAt={childProfile.onboardingCompletedAt} now={now} />}
   </div>;
 
   // ── stop 2: what waits. Now (did you notice), Tonight (the Challenge plan), Later (the notebook). ──
