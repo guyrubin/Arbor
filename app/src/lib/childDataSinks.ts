@@ -200,6 +200,7 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   familyCostDaily: "account: per-family daily AI cost (ids, tokens, prices; no child content)",
   opsLedger: "aggregate: AI Studio prepay reserved milliseconds since a top-up date (server/prepayBalance.ts), no uid or child",
   studioCostLedger: "aggregate: B-KID-150 production cost per SHARED kid asset (plates, overlays, shared narration, video, music; server/studioCostLedger.ts), no uid, family or child",
+  calendarFeed: "account: H32 the family's calendar subscription at users/{uid}/calendarFeed/current (a SHA-256 of the link secret, the chosen kinds, the names choice and language; no child data: the feed reads the live dates at each refresh, so a child's erase drops them); removed by account deletion's recursive delete of users/{uid} and by DELETE /api/calendar/feed",
   offerRedemptions: "account: the family's one offer redemption per uid (B-GROWTH-43: offer id, version, link or typed, date; no child data); removed by account deletion",
 };
 
