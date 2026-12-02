@@ -195,6 +195,7 @@ const HEX_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
 const HEX_ALLOWLIST: Record<string, readonly string[]> = {
   "components/auth/LoginScreen.tsx": ["#1976d2", "#4caf50", "#ff3d00", "#ffc107"], // Google logo SVG
   "components/kidmode/KidDashboard.tsx": ["#58a6ff"],
+  "components/kidmode/KidsStudioSessionViews.tsx": ["#14225a", "#3aa877", "#5cc28e", "#7fd1a8", "#ffb3a7"], // H24: Sprout SVG art, ported from the KS-Studio board's own drawing
   "components/layout/AdminDashboard.tsx": ["#fff"],
   "components/layout/SettingsModal.tsx": ["#eef6f1"],
   "components/overview/CourseCard.tsx": ["#fff"],
@@ -870,6 +871,7 @@ const LIB_PRACTICE_HEX_ALLOWLIST: Record<string, readonly string[]> = {
   "lib/behaviorUtils.ts": ["#6f9e6f", "#9bbf5a", "#d7aa55", "#e08a3c", "#e2562d"],
   // B-ASKJB-14: the behaviour-log print CSS moved here from BehaviorsTab.
   "lib/behaviorExport.ts": ["#14160f", "#ccc", "#f0ece0"], // print-CSS template string
+  "lib/library/bookPrint.ts": ["#29333f", "#69747f", "#e8edea"], // H23: the parent-only printed book, same print-CSS palette as reportExport
   "lib/native.ts": ["#eef2ef"],
   "lib/plans/planPrint.ts": ["#1f8a5a", "#29333f", "#69747f", "#9aa0a8", "#e8edea"], // B-BOOK-79: the parent-only printed plan, same print-CSS palette as reportExport
   "lib/reportExport.ts": ["#1f8a5a", "#29333f", "#2a9c66", "#69747f", "#9aa0a8", "#e4f4ec", "#e8edea", "#fff"], // print-report CSS template

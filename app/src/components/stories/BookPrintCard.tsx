@@ -7,7 +7,7 @@
  * print is child-free plates and words (lib/library/bookPrint).
  */
 import React, { useState } from "react";
-import { Printer } from "lucide-react";
+import { Icon } from "../ui/Icon";
 import { bandFor, fits } from "../../lib/age/forChild";
 import { BOOK_PRINT_COPY, openPrintableBook, printableBooks } from "../../lib/library/bookPrint";
 import { labelFor } from "../../lib/library/bookText";
@@ -37,12 +37,12 @@ export function BookPrintCard({ child, lang, onPrint = openPrintableBook }: {
             <li key={book.id} data-print-book={book.id} className="flex flex-wrap items-center gap-2">
               {!open ? (
                 <button type="button" data-print-ask={book.id} onClick={() => setAsking(book.id)} className="inline-flex items-center gap-2 min-h-11 px-4 rounded-full t-sm font-bold" style={{ color: "var(--arbor-ink)", boxShadow: "inset 0 0 0 1.5px var(--arbor-rule-strong)" }}>
-                  <Printer size={18} aria-hidden="true" /><bdi>{c.action(title)}</bdi>
+                  <Icon name="print" size={18} /><bdi>{c.action(title)}</bdi>
                 </button>
               ) : (
                 <>
                   <button type="button" data-print-confirm={book.id} onClick={() => { setAsking(null); void onPrint({ bookId: book.id, child, lang, now: new Date(), origin: typeof window !== "undefined" ? window.location.origin : "" }); }} className="inline-flex items-center gap-2 min-h-11 px-4 rounded-full t-sm font-bold" style={{ background: "var(--arbor-ink)", color: "var(--arbor-on-accent)" }}>
-                    <Printer size={18} aria-hidden="true" /><bdi>{c.confirm(title)}</bdi>
+                    <Icon name="print" size={18} /><bdi>{c.confirm(title)}</bdi>
                   </button>
                   <button type="button" onClick={() => setAsking(null)} className="min-h-11 px-3 t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{c.cancel}</button>
                 </>

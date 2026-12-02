@@ -240,6 +240,7 @@ playing_cards
 playlist_add
 portrait
 preview
+print
 privacy
 problem
 progress_activity

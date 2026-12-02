@@ -22,15 +22,17 @@ import { fillHero, heGender, labelFor, lineFor } from "./bookText";
 import { plateReviewed } from "./platePolicy";
 import type { Book, BookLang, BookReaderChild } from "./types";
 
+/** H23: every name is bidi-isolated here, for the paragraph's own direction,
+ *  so the print sheet and the Stories card both get it (display-time only). */
 export const BOOK_PRINT_COPY = {
   en: {
     action: (title: string) => `Print ${title}`,
     confirm: (title: string) => `Yes, print ${title}`,
     cancel: "Not now",
-    title: (name: string) => `${name}'s book`,
+    title: (name: string) => `${isolate(name)}'s book`,
     kicker: "Arbor · a parent copy",
-    watermark: (name: string) => `Parent copy · ${name}`,
-    consent: (name: string) => `Family data: ${name}'s book, printed by a parent from Arbor. The pictures are Arbor's own paintings with no child in them; no photo and no likeness of ${name} is printed. Share it only with people you trust with ${name}'s information. Each book is printed only with its own tap.`,
+    watermark: (name: string) => `Parent copy · ${isolate(name)}`,
+    consent: (name: string) => `Family data: ${isolate(name)}'s book, printed by a parent from Arbor. The pictures are Arbor's own paintings with no child in them; no photo and no likeness of ${isolate(name)} is printed. Share it only with people you trust with ${isolate(name)}'s information. Each book is printed only with its own tap.`,
     printed: (date: string) => `Printed on ${date}.`,
     footer: "Arbor · printed on this device; nothing was uploaded.",
     heading: "Print a book",
@@ -39,10 +41,10 @@ export const BOOK_PRINT_COPY = {
     action: (title: string) => `להדפיס את ${title}`,
     confirm: (title: string) => `כן, להדפיס את ${title}`,
     cancel: "לא עכשיו",
-    title: (name: string) => `הספר של ${name}`,
+    title: (name: string) => `הספר של ${isolate(name, "he")}`,
     kicker: "Arbor · עותק להורים",
-    watermark: (name: string) => `עותק להורים · ${name}`,
-    consent: (name: string) => `מידע משפחתי: הספר של ${name}, שהודפס על ידי הורה מ-Arbor. התמונות הן ציורים של Arbor שאין בהם ילדים; לא מודפסים תמונה או דמות של ${name}. שתפו אותו רק עם אנשים שאתם סומכים עליהם עם המידע של ${name}. כל ספר מודפס רק בלחיצה משלו.`,
+    watermark: (name: string) => `עותק להורים · ${isolate(name, "he")}`,
+    consent: (name: string) => `מידע משפחתי: הספר של ${isolate(name, "he")}, שהודפס על ידי הורה מ-Arbor. התמונות הן ציורים של Arbor שאין בהם ילדים; לא מודפסים תמונה או דמות של ${isolate(name, "he")}. שתפו אותו רק עם אנשים שאתם סומכים עליהם עם המידע של ${isolate(name, "he")}. כל ספר מודפס רק בלחיצה משלו.`,
     printed: (date: string) => `הודפס ב-${date}.`,
     footer: "Arbor · הודפס במכשיר הזה; שום דבר לא הועלה.",
     heading: "הדפסת ספר",
@@ -71,7 +73,8 @@ export function renderBookPrintHtml({ bookId, child, lang, now, origin }: BookPr
   if (!book) return null;
   const c = BOOK_PRINT_COPY[lang];
   const first = child.name?.trim().split(/\s+/)[0] || (lang === "he" ? "הילד" : "your child");
-  const name = isolate(first);
+  // The copy isolates the name for its own paragraph (EN: LTR, HE: RTL).
+  const name = first;
   const gender = heGender(child.gender);
   const dir = lang === "he" ? "rtl" : "ltr";
   const title = labelFor(book.title, lang);
