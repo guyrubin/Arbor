@@ -118,3 +118,79 @@ panel and the paywall footer.
   section taps (`@capacitor/haptics`), and an `@capacitor/app` `backButton` listener
   (Android back → previous tab via hash history, exit at root; iOS edge-swipe-back
   left unblocked) together make the chrome native-grade. All no-ops on web.
+
+## Lock screen and widgets (H27, H28)
+
+Two surfaces outside the app, both **off until the parent turns them on** in
+Settings › On your phone, and showing **no child's name unless chosen** (D2):
+
+- **H27 Live bedtime card**, 19:30–21:00: tonight's night of the plan book or
+  the bedtime routine's steps, a countdown to the family's bedtime when one is
+  set (Settings › Kid Mode), and Arbor's one question with answers in place.
+- **H28 Widgets** (small and medium): tonight's one-tap question and the newest
+  leaf. Answering does not open Arbor; the tap waits on the phone and Arbor
+  applies it through its own seams the next time Now opens, only if it still
+  answers the question Now holds.
+
+The web app builds one JSON snapshot (`src/lib/phoneSnapshot.ts`, pure and
+tested) and hands it to Arbor's own native plugin `ArborPhone`
+(`src/lib/phoneSurfaces.ts`, inert on the web; Web/PWA has neither surface).
+The native copy is the registered sink `device:phoneSurfaces`; the child's
+erase and turning both switches off clear it.
+
+### Android (built by android.yml as is)
+
+`android/app/src/main/java/com/arborparenting/app/phone/`: `ArborPhonePlugin`
+(registered in `MainActivity`), `PhoneStore` (app-private SharedPreferences
+`arbor_phone`), `TonightNotifier` (the "Tonight" channel: ongoing, silent,
+posted by an inexact alarm at 19:30, timed out at 21:00, answers as
+notification actions), `PhoneAnswerReceiver`, `TonightWidgetMedium` /
+`TonightWidgetSmall` + `TonightWidgets` (layouts `arbor_widget_*.xml`). The
+manifest adds the receivers and `POST_NOTIFICATIONS`, asked only when the
+parent turns the lock-screen card on. Known limit: after a reboot the 19:30
+alarm returns when Arbor next opens.
+
+### iOS (one-time Xcode setup; until then ios.yml builds the app without them)
+
+The sources live in `ios/ArborWidgets/`, outside the App target, so the
+current project and `ios.yml` are unchanged until these steps are done on a
+Mac (Xcode 26):
+
+1. **Apple Developer portal:** create the App Group `group.com.arborparenting.app`;
+   enable it on the App ID `com.arborparenting.app`; create the App ID
+   `com.arborparenting.app.widgets` with the same App Group. Fastlane `match`/
+   the ASC API key then needs a profile for the extension's bundle id too
+   (`ios/App/fastlane/Fastfile`: add it to the signing identifiers).
+2. Open `ios/App/App.xcodeproj`. **File › New › Target… › Widget Extension**;
+   Product Name `ArborWidgets`; bundle id `com.arborparenting.app.widgets`;
+   tick **Include Live Activity**, untick Include Configuration App Intent;
+   Embed in Application `App`. Delete the template's generated Swift files and
+   its Info.plist, keep the target.
+3. Drag `ios/ArborWidgets/Extension/` into the `ArborWidgets` group
+   (**Create groups**, target membership `ArborWidgets` only). Set the
+   target's **Info.plist File** to `../ArborWidgets/Extension/Info.plist`,
+   **Code Signing Entitlements** to `../ArborWidgets/Extension/ArborWidgets.entitlements`,
+   **iOS Deployment Target** to 16.2, **Swift Language Version** to 5.
+4. Drag `ios/ArborWidgets/Shared/` into the project with target membership
+   **both** `App` and `ArborWidgets` (the snapshot model, the App Group store,
+   the Live Activity attributes, the answer intent, the refresh).
+5. Drag `ios/ArborWidgets/App/` (`ArborPhonePlugin.swift`,
+   `ArborBridgeViewController.swift`) into the `App` group, target `App` only.
+6. `App/Base.lproj/Main.storyboard`: select the Bridge View Controller and set
+   **Custom Class** to `ArborBridgeViewController`, Module `App` (it registers
+   the plugin in `capacitorDidLoad`).
+7. App target › **Signing & Capabilities**: add **App Groups** →
+   `group.com.arborparenting.app` (Xcode writes it to `App/App.entitlements`;
+   `scripts/native-auth-ios.sh` keeps attaching that file).
+   `App/Info.plist`: add `NSSupportsLiveActivities` = YES.
+8. Build the `App` scheme for a device, turn both switches on in Settings ›
+   On your phone, add the widget, and check at 19:30 that the card appears,
+   an answer in place says "Kept", and Arbor applies it on the next open.
+   Then commit the project changes; `ios.yml` archives the extension with the
+   app (unsigned builds need no extra profile).
+
+Known iOS limits: an app cannot start a Live Activity from the background
+without push-to-start, so the card starts when Arbor is open or brought to the
+foreground inside 19:30–21:00 (and is marked stale at 21:00, ended on the next
+open); interactive answers need iOS 17 (on iOS 16 the widget shows the
+question and opens Arbor when tapped).
