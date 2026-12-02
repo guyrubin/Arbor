@@ -71,3 +71,28 @@
 .nh-lookback-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: 13px; color: var(--arbor-muted); }
 .nh-lookback-thread { display: inline-flex; align-items: center; gap: 6px; }
 .nh-lookback-thread b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: 12px; }
+
+/* ── Polish 2 Dec (AB-Now-D) · Now by the hour on desktop ────────────────────
+   The board's page: the greeting at 50 px (the italic half in the display face), ONE focus
+   sheet (white, radius 28, the large soft lift, 30 px in), the two items side by side, the
+   end line centred, and the children's column (340 px) beside, its first card level with
+   the sheet. */
+.ds.ds-desk.nh-desk { max-width: none; margin-inline: 0; padding-inline: 0; }
+.ds .nh-desk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.ds .nh-desk-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ds.nh-desk .nh-hello { font-size: 50px; font-weight: 500 !important; line-height: 1.02; letter-spacing: -0.015em; }
+.ds.nh-desk .nh-hello i { font-family: var(--font-display) !important; color: var(--ink); }
+.ds .nh-sheet { position: relative; padding: 30px; border-radius: 28px; background: var(--card); box-shadow: var(--shadow-primary, var(--shadow-card)); min-height: 280px; }
+.ds .nh-sheet .now-main-column { display: flex; flex-direction: column; gap: 14px; }
+.ds .nh-sheet-face { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ds.nh-desk .nh { margin-block-start: 0; }
+.ds.nh-desk .nh-item { padding: 18px 20px; box-shadow: var(--shadow-card); }
+.ds.nh-desk .nh-item-eyebrow { font-size: 12px; font-weight: 700 !important; }
+.ds.nh-desk .nh-end { text-align: center; font-family: var(--font-sans) !important; font-style: normal; font-size: 13px; color: var(--ink-soft); }
+.ds .nh-desk-children { margin-block-start: 74px; }
+.ds .nh-desk-children .nh-children { border: 0; padding: 0; gap: 12px; }
+.ds .nh-desk-children .nh-children-title { padding-inline-start: 4px; font-size: 13px; font-weight: 700 !important; color: var(--ink-soft); }
+.ds .nh-desk-children .nh-child { gap: 10px; padding: 18px 20px; border-radius: 22px; box-shadow: var(--shadow-card); }
+.ds .nh-desk-children .nh-child-name { font-size: 16px; }
+.ds .nh-desk-children .nh-child-age { font-size: 12px; }
+.ds .nh-desk-children .nh-child-quote { font-family: var(--font-display) !important; font-size: 16.5px; line-height: 1.35; }
