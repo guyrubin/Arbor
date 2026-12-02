@@ -145,9 +145,21 @@ function writeKidSession(value: { at: number; n: number } | null, deps: KidSessi
  */
 export function noteKidActivity(deps: KidSessionDeps = {}): void {
   if (!active) return;
+  // H24: the Kids Studio session counts the sitting for the world in view
+  // (lib/kidsStudioSession). Told before the stamp, whatever its storage does.
+  for (const listener of [...activityListeners]) {
+    try { listener(); } catch { /* one bad listener never blocks the rest */ }
+  }
   const session = readKidSession(deps);
   if (!session) return;
   writeKidSession({ at: session.at, n: session.n + 1 }, deps);
+}
+
+/** H24: listeners told of each finished sitting while Kid Mode is open. */
+const activityListeners = new Set<() => void>();
+export function subscribeKidActivity(listener: () => void): () => void {
+  activityListeners.add(listener);
+  return () => { activityListeners.delete(listener); };
 }
 
 const CLOSED: KidModeState = { open: false };

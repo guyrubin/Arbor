@@ -46,6 +46,10 @@ import { KidStage } from "./KidStage";
 import "./studioV2/studioBar.css";
 import { kidStageFor } from "./kidStageArt";
 import { SNEAK_FREEZE_WORLD, flaggedWorldNameKey, sneakFreezeFlagOn } from "./kidWorlds";
+// H24: a Kids Studio session (the sheet's plan): hello, the map, the sun, the goodbye.
+import { markStudioGreeted, setStudioCurrent, studioSessionAllows, sunFraction } from "../../lib/kidsStudioSession";
+import { KidsStudioGoodbye, KidsStudioHello, KidsStudioMap, StudioSun, useSessionOver, useStudioSession } from "./KidsStudioSessionViews";
+import { kidsStudioCopy } from "./kidsStudioCopy";
 
 // ── EXISTING surfaces — imported unchanged, never forked ──────────────────────
 const StudioHome = lazy(() => import("./studioV2/StudioHome"));
@@ -181,14 +185,18 @@ export default function KidModeOverlay() {
   };
 
   const openStudio = (next: StudioView, id?: string) => { setArcadeWorldId(id ?? null); setView(next); };
+  // H24: with a sheet session only the worlds the parent opened may open.
+  const studioSession = useStudioSession();
+  const { over: sessionOver, now: sessionNow } = useSessionOver(studioSession);
   const openActivity = (id: StudioActivityId) => {
+    if (!studioSessionAllows(studioSession, id)) return;
     if (!studioActivityFits(id, childProfile, uiLang === "he" ? "he" : "en", undefined, { sneakEnabled: sneakFreezeFlagOn() })) return;
     if (studioActivityView(id) === "arcade") openSurface("arcade", id);
     else openStudio("studio-game", id);
   };
   const studioBack = () => {
     const activity = arcadeWorldId ? studioActivity(arcadeWorldId) : undefined;
-    if (view === "studio-game" && activity) openStudio("studio-world", activity.worldId);
+    if (view === "studio-game" && activity && !studioSession) openStudio("studio-world", activity.worldId);
     else { setArcadeWorldId(null); setView("home"); }
   };
   const priorScope = useRef(scopeKey);
@@ -249,6 +257,16 @@ export default function KidModeOverlay() {
       closeKidAudio();
     };
   }, [isKidModeOpen, childProfile.id]);
+  // H24: a finished sitting counts for the world in view (counts only).
+  useEffect(() => {
+    if (!isKidModeOpen) return;
+    setStudioCurrent(view === "studio-game" || view === "arcade" ? arcadeWorldId : null, view === "studio-game" ? "studio" : view === "arcade" ? "arcade" : null);
+  }, [isKidModeOpen, view, arcadeWorldId, studioSession?.startedAt]);
+  // H24: a world outside the plan (a reload, a stale door) lands on the map.
+  useEffect(() => {
+    if (studioSession && (view === "studio-game" || view === "arcade") && arcadeWorldId && !studioSessionAllows(studioSession, arcadeWorldId)) { setArcadeWorldId(null); setView("home"); }
+    else if (studioSession && (view === "studio-world" || view === "studio-collection" || view === "studio-quest")) setView("home");
+  }, [studioSession, view, arcadeWorldId]);
   // Navigation cancels whatever was being said (the next view speaks its own).
   useEffect(() => { kidHush(); }, [view, arcadeWorldId]);
 
@@ -332,10 +350,13 @@ export default function KidModeOverlay() {
     return () => document.removeEventListener("keydown", onTab, true);
   }, [isKidModeOpen]);
 
+  const kidFirstName = (childProfile.name || "").trim().split(/\s+/)[0] ?? "";
+  // H24: the hello and the goodbye stand alone (no bar); the map is the home.
+  const sessionScreen = !!studioSession && (sessionOver || !studioSession.greeted);
   const surface = view === "home" || isStudioView(view) ? null : SURFACE_META[view];
   const studio = studioCopy(uiLang === "he" ? "he" : "en");
   const activity = arcadeWorldId ? studioActivity(arcadeWorldId) : undefined;
-  const studioOpen = view === "home" || isStudioView(view);
+  const studioOpen = view === "home" || isStudioView(view) || sessionScreen;
   const studioSkin = studioOpen || view === "arcade" || view === "journeys";
   // B-KID-133 (D-01): navy behind a stage, so a slow stage image never flashes white.
   // The v30 Studio sits on its own pearl, so no navy band frames it (DESIGN.md §Kid register).
@@ -407,7 +428,7 @@ export default function KidModeOverlay() {
           {/* B-KID-133 (D-01): the Stage — first child, under everything. */}
           {!studioOpen && <KidStage scene={stageScene} />}
           {/* ── Surface back-bar (only when a surface is open) ──────────────── */}
-          {view !== "home" && (
+          {view !== "home" && !sessionScreen && (
             <header
               className={studioSkin ? "studio-v2-bar" : undefined}
               data-kid-bar-float={sneakOpen ? "" : undefined}
@@ -486,6 +507,7 @@ export default function KidModeOverlay() {
                   side by side were ambiguous and squeezed the title. The bar
                   keeps ONE per-child Sound control (voice + effects), at the
                   far side beside the grown-ups exit. */}
+              {studioSession && <StudioSun fraction={sunFraction(studioSession, sessionNow)} label={kidsStudioCopy(uiLang === "he" ? "he" : "en").kid.sunLabel} size={44} />}
               <KidSoundToggle childId={childProfile.id} lang={uiLang === "he" ? "he" : "en"} />
               <HoldExitButton onExit={closeKidMode} idleLabel={t("kid.exit.backToParent")} ariaIdle={t("kid.exit.backToParentAria")} />
             </header>
@@ -532,7 +554,13 @@ export default function KidModeOverlay() {
                   transition={{ duration: 0.14 }}
                   style={sneakOpen ? { flex: 1, minBlockSize: 0, position: "relative" } : studioOpen ? { minHeight: "100%" } : undefined}
                 >
-                  {view === "home" ? (
+                  {studioSession && sessionOver ? (
+                    <KidsStudioGoodbye name={kidFirstName} onExit={closeKidMode} />
+                  ) : studioSession && !studioSession.greeted ? (
+                    <KidsStudioHello name={kidFirstName} onGo={markStudioGreeted} />
+                  ) : view === "home" && studioSession ? (
+                    <KidsStudioMap session={studioSession} now={sessionNow} onOpen={openActivity} onExit={closeKidMode} />
+                  ) : view === "home" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioHome onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onQuest={() => openStudio("studio-quest")} onExit={closeKidMode} onOpenBook={setOpenBookId} /></Suspense>
                   ) : view === "studio-world" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioWorld worldId={arcadeWorldId as StudioWorldId} onActivity={openActivity} onBooks={() => openSurface("journeys")} onOpenBook={setOpenBookId} /></Suspense>
@@ -561,7 +589,7 @@ export default function KidModeOverlay() {
                 </motion.div>
             </KidErrorBoundary>
           </div>
-          {openBookId && (
+          {openBookId && !sessionScreen && (
             <Suspense fallback={null}>
               <KidBookReaderView key={`${scopeKey}:${openBookId}:${readTogether ? "together" : "child"}`} bookId={openBookId} together={readTogether} onClose={() => { setOpenBookId(null); setReadTogether(false); }} />
             </Suspense>

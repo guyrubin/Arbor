@@ -42,10 +42,36 @@ import { useToast } from "../../context/ToastContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { usePracticeData } from "../../practice/usePracticeData";
 import { withChildSignals } from "../../lib/i18nElevation/childsignals";
-import { countsSince, kidActivityLedgers, kidExitRecapWithBook, makeKidExitRecapScopeGuard, type KidActivityLedgers } from "../../lib/kidExitRecap";
+import { countsSince, kidActivityLedgers, kidExitRecapLine, kidExitRecapWithBook, makeKidExitRecapScopeGuard, type KidActivityLedgers } from "../../lib/kidExitRecap";
+import { playedWorlds, takeEndedStudioSession, tomorrowWorld, type KidsStudioSession } from "../../lib/kidsStudioSession";
+import { KID_WORLDS } from "./kidWorlds";
+import { kidsStudioCopy } from "./kidsStudioCopy";
+import { kidsStudioWorldName } from "./KidsStudioSheet";
 import { offerSneakHandBack, reachedTheCatToday } from "./games/sneakFreeze/handBack";
 import { BOOK_READS, lastReadSince, type BookRead } from "../../lib/bookReads";
 import { bookAskAfter } from "../../lib/bookAskAfter";
+
+type Tr = (key: string, vars?: Record<string, string | number>) => string;
+/**
+ * H24: the exit line of a Kids Studio session — each world played as a count
+ * ("Story Quest, 2 stories · Hero Pose, 1 round"), a finished hero story, the
+ * finished book's title and its authored ask-after, then tomorrow's world.
+ * Parent register, counts only; null when nothing was played.
+ */
+export function kidsStudioRecapLine({ session, t, tt, lang, firstName, heroCount, book }: {
+  session: Pick<KidsStudioSession, "worlds" | "played">; t: Tr; tt: Tr; lang: "en" | "he"; firstName: string; heroCount: number;
+  book: { title: string; question: string } | null;
+}): string | null {
+  const copy = kidsStudioCopy(lang);
+  const unitOf = (id: string) => KID_WORLDS.find((w) => w.worldId === id)?.unit ?? "rounds";
+  const worldParts = playedWorlds(session).map(({ id, n }) => copy.recap.world(kidsStudioWorldName(id, t), copy.recap.unit(unitOf(id), n)));
+  const bookPart = book ? [t("elev.learnCare.kidExit.book", { title: book.title })] : [];
+  let line = kidExitRecapLine(heroCount ? { hero: heroCount } : {}, tt, firstName, { extraParts: [...worldParts, ...bookPart] });
+  if (line && book?.question) line = `${line}. ${t("elev.learnCare.kidExit.askAfter", { question: book.question })}`;
+  const next = tomorrowWorld(session);
+  if (line && next) line = `${line}${/[.?!]$/.test(line) ? "" : "."} ${copy.recap.tomorrow(kidsStudioWorldName(next, t))}`;
+  return line;
+}
 
 export default function KidExitRecap() {
   const { childProfile, addMoment } = useArbor();
@@ -85,7 +111,17 @@ export default function KidExitRecap() {
     const lang = uiLang === "he" ? "he" : "en";
     const lastRead = lastReadSince(readsRef.current, openedAtRef.current);
     const book = lastRead ? bookAskAfter(lastRead.bookId, lang, childProfile.gender, firstName) : null;
-    const line = kidExitRecapWithBook(counts, withChildSignals(t, uiLang === "he"), firstName, book);
+    // H24: a Kids Studio session names each world it played, as counts
+    // ("Story Quest, 2 stories · Hero Pose, 1 round"), then the finished book,
+    // its ask-after and tomorrow's world. Read once; counts only.
+    const studio = takeEndedStudioSession();
+    const tt = withChildSignals(t, uiLang === "he");
+    let line: string | null;
+    if (studio) {
+      line = kidsStudioRecapLine({ session: studio, t, tt, lang, firstName, heroCount: counts.hero ?? 0, book });
+    } else {
+      line = kidExitRecapWithBook(counts, tt, firstName, book);
+    }
     // Nothing happened → no strip. An empty toast is worse than silence.
     // B-SHELL-04: the toast carries a Keep action, so it stays until the
     // parent keeps it or dismisses it (ToastContext never auto-removes an
