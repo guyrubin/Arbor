@@ -4,6 +4,7 @@ import { PAYWALL_FEATURES, paywallBody } from "./paywallModel";
 import * as planclarity from "../../lib/i18nElevation/planclarity";
 import {
   TRIAL_NOTICE_DAYS,
+  TRIAL_NOTICE_RETIRED,
   trialDaysLeft,
   trialNotice,
   trialNoticeCopy,
@@ -23,6 +24,8 @@ import {
 const END = "2026-11-03T12:00:00.000Z";
 const at = (iso: string) => Date.parse(iso);
 const trial = (over: Partial<TrialFields> = {}): TrialFields => ({ source: "trial", trialEndsAt: END, accessEnded: false, isAdmin: false, ...over });
+// H12: the strip is retired by default (TRIAL_NOTICE_RETIRED); the BD-53 rule is pinned with the switch off.
+const LEGACY = { retired: false } as const;
 const fmt = (iso: string) => `<${iso.slice(0, 10)}>`;
 
 describe("trialDaysLeft: calendar days, not hours", () => {
@@ -49,16 +52,25 @@ describe("trialDaysLeft: calendar days, not hours", () => {
   });
 });
 
+describe("H12: one mention — the Shell strip is retired", () => {
+  it("never shows by default: not in the last three days, not after the end", () => {
+    expect(TRIAL_NOTICE_RETIRED).toBe(true);
+    expect(trialNotice(trial(), at("2026-11-02T12:00:00.000Z"))).toBeNull();
+    expect(trialNotice(trial(), at("2026-11-03T10:00:00.000Z"))).toBeNull();
+    expect(trialNotice({ source: "default", trialEndsAt: END, accessEnded: true, isAdmin: false }, at("2026-11-10T12:00:00.000Z"))).toBeNull();
+  });
+});
+
 describe("trialNotice: when the notice shows", () => {
   it("shows from TRIAL_NOTICE_DAYS days out, not before", () => {
     expect(TRIAL_NOTICE_DAYS).toBe(3);
-    expect(trialNotice(trial(), at("2026-10-30T12:00:00.000Z"))).toBeNull();
-    expect(trialNotice(trial(), at("2026-10-31T12:00:00.000Z"))).toEqual({ kind: "ending", daysLeft: 3, endsAt: END });
-    expect(trialNotice(trial(), at("2026-11-03T10:00:00.000Z"))).toEqual({ kind: "ending", daysLeft: 0, endsAt: END });
+    expect(trialNotice(trial(), at("2026-10-30T12:00:00.000Z"), LEGACY)).toBeNull();
+    expect(trialNotice(trial(), at("2026-10-31T12:00:00.000Z"), LEGACY)).toEqual({ kind: "ending", daysLeft: 3, endsAt: END });
+    expect(trialNotice(trial(), at("2026-11-03T10:00:00.000Z"), LEGACY)).toEqual({ kind: "ending", daysLeft: 0, endsAt: END });
   });
 
   it("shows 'ended' once the server says access ended", () => {
-    expect(trialNotice({ source: "default", trialEndsAt: "2026-11-03T12:00:00.000Z", accessEnded: true, isAdmin: false }, at("2026-11-10T12:00:00.000Z"))).toEqual({ kind: "ended" });
+    expect(trialNotice({ source: "default", trialEndsAt: "2026-11-03T12:00:00.000Z", accessEnded: true, isAdmin: false }, at("2026-11-10T12:00:00.000Z"), LEGACY)).toEqual({ kind: "ended" });
   });
 });
 
@@ -66,27 +78,27 @@ describe("trialNotice: hide rules", () => {
   const lastDay = at("2026-11-02T12:00:00.000Z");
 
   it("hides on an unverified (client fallback) entitlement, even one that looks ended", () => {
-    expect(trialNotice({ source: "client_fallback", trialEndsAt: END }, lastDay)).toBeNull();
-    expect(trialNotice({ source: "client_fallback", accessEnded: true }, lastDay)).toBeNull();
+    expect(trialNotice({ source: "client_fallback", trialEndsAt: END }, lastDay, LEGACY)).toBeNull();
+    expect(trialNotice({ source: "client_fallback", accessEnded: true }, lastDay, LEGACY)).toBeNull();
   });
 
   it("hides for the admin account, in trial or ended", () => {
-    expect(trialNotice(trial({ isAdmin: true }), lastDay)).toBeNull();
-    expect(trialNotice({ source: "default", trialEndsAt: END, accessEnded: true, isAdmin: true }, lastDay)).toBeNull();
+    expect(trialNotice(trial({ isAdmin: true }), lastDay, LEGACY)).toBeNull();
+    expect(trialNotice({ source: "default", trialEndsAt: END, accessEnded: true, isAdmin: true }, lastDay, LEGACY)).toBeNull();
   });
 
   it("hides for paying and comped accounts (source is not 'trial')", () => {
     for (const source of ["revenuecat", "stripe", "app_store", "play_store", "env", "beta", "referral"]) {
-      expect(trialNotice({ source, trialEndsAt: END, accessEnded: false }, lastDay), source).toBeNull();
+      expect(trialNotice({ source, trialEndsAt: END, accessEnded: false }, lastDay, LEGACY), source).toBeNull();
     }
   });
 
   it("hides on a plain free plan with no trial", () => {
-    expect(trialNotice({ source: "default", trialEndsAt: null, accessEnded: false }, lastDay)).toBeNull();
+    expect(trialNotice({ source: "default", trialEndsAt: null, accessEnded: false }, lastDay, LEGACY)).toBeNull();
   });
 
   it("hides a trial with no end date", () => {
-    expect(trialNotice(trial({ trialEndsAt: null }), lastDay)).toBeNull();
+    expect(trialNotice(trial({ trialEndsAt: null }), lastDay, LEGACY)).toBeNull();
   });
 });
 
