@@ -9,7 +9,8 @@ import { translate } from "./i18n";
 const state = vi.hoisted(() => ({ lang: "en" as "en" | "he" }));
 vi.mock("../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: state.lang, t: (k: string, v?: Record<string, string | number>) => translate(state.lang, k, v) }) }));
 import { UrgentSupport } from "../components/safety/UrgentSupport";
-import { clearLineCrisis, raiseLineCrisis, readLineCrisis } from "./lineCrisis";
+import { clearLineCrisis, raiseLineCrisis, raiseLineCrisisForPayload, readLineCrisis } from "./lineCrisis";
+import { handleVoiceDone } from "./voiceSafetyEvents";
 
 const read = (rel: string) => readFileSync(path.join(__dirname, "..", rel), "utf8");
 
@@ -43,6 +44,64 @@ describe("H03 · every existing crisis stop raises it", () => {
     expect(line).toContain("onSafety={() => { clearLineCrisis(); setActiveTab(\"safety\"); }}");
     const crisisBlock = line.slice(line.indexOf("{crisis && ("), line.indexOf("{open && ("));
     expect(crisisBlock).not.toMatch(/onVoice|startConversationVoice/);
+  });
+});
+
+// Critic r1: four more crisis stops raise the card, and it clears on child switch, account
+// change and any arrival at Safety. Each site runs the SAME check against the real source and
+// against a copy with the call removed (the negative control must fail it).
+const between = (src: string, from: string, to: string) => {
+  const i = src.indexOf(from);
+  return i < 0 ? "" : src.slice(i, src.indexOf(to, i + from.length));
+};
+const SITES: Array<{ name: string; file: string; from: string; to: string; call: RegExp }> = [
+  { name: "/voice fallback loop: handleVoiceDone's escalation hook (CoachTab)", file: "components/tabs/CoachTab.tsx", from: "handleVoiceDone(data, {", to: "});", call: /onEscalation: \(\) => raiseLineCrisis\(\{ childId: childProfile\.id, requestLang: getAiLanguage\(\) \}\)/ },
+  { name: "handleVoiceDone calls the hook in its escalation branch", file: "lib/voiceSafetyEvents.ts", from: "if (typeof data.escalation === \"string\" && data.escalation) {", to: "if (data.outputBlocked", call: /hooks\.onEscalation\?\.\(\);/ },
+  { name: "/chat in-band crisis answer (ArborContext)", file: "context/ArborContext.tsx", from: "const data = await readChatPayload(res, isCurrent);", to: "track(\"coach_message\"", call: /raiseLineCrisisForPayload\(data, childProfile\.id, getAiLanguage\(\)\);/ },
+  { name: "/council in-band crisis answer (ArborContext)", file: "context/ArborContext.tsx", from: "const data = await streamCouncil(", to: "track(\"coach_council\"", call: /raiseLineCrisisForPayload\(data, childProfile\.id, getAiLanguage\(\)\);/ },
+  { name: "explainer 409 (ArborContext explainViaApi)", file: "context/ArborContext.tsx", from: "if (res.status === 409) {", to: "throw new EscalationRequiredError", call: /raiseLineCrisis\(\{ childId: childProfile\.id, requestLang: getAiLanguage\(\) \}\);/ },
+  { name: "behaviors / plans 409 crisis card (ArborContext setEscalatedSurface)", file: "context/ArborContext.tsx", from: "const setEscalatedSurface = (surface", to: "setEscalation(surface ?", call: /if \(surface\) raiseLineCrisis\(/ },
+  { name: "clear on child switch (CompanionWorkspace)", file: "components/companion/CompanionWorkspace.tsx", from: "previousChild.current = childProfile.id;", to: "}, [childProfile.id]);", call: /clearLineCrisis\(\);/ },
+  { name: "clear on any arrival at Safety (CompanionWorkspace)", file: "components/companion/CompanionWorkspace.tsx", from: "useEffect(() => { if (activeTab === \"safety\")", to: "}, [activeTab]);", call: /clearLineCrisis\(\)/ },
+  { name: "clear on any account change (AuthContext onAuthStateChanged)", file: "context/AuthContext.tsx", from: "onAuthStateChanged(auth, (u) => {", to: "setEntitlementOwner(", call: /clearLineCrisis\(\);/ },
+  { name: "clear on sign-out (AuthContext signOut)", file: "context/AuthContext.tsx", from: "const signOut = async () => {", to: "purgeAllComicPages", call: /clearLineCrisis\(\);/ },
+];
+
+describe("H03 · critic r1: every crisis stop raises the card; every exit clears it", () => {
+  it.each(SITES.map(site => [site.name, site] as const))("%s", (_name, site) => {
+    const src = read(site.file);
+    const check = (source: string) => site.call.test(between(source, site.from, site.to));
+    expect(between(src, site.from, site.to)).not.toBe("");
+    expect(check(src)).toBe(true);
+    // NEGATIVE CONTROL: the same check on a copy with the call removed fails.
+    const slice = between(src, site.from, site.to);
+    const mutated = src.replace(slice, slice.replace(site.call, "/* removed */"));
+    expect(check(mutated)).toBe(false);
+  });
+
+  it("the Live path's server stop_crisis verdict and the lexical VC-8 hit both reach onCrisis (one wired site)", () => {
+    const guard = read("lib/liveTurnGuard.ts");
+    expect((guard.match(/verdict\.action === "stop_crisis"\) \{\s*stopWith\(\(\) => deps\.onCrisis\?\.\(verdict\)\);/g) || []).length).toBe(2);
+    expect(guard).toMatch(/lexical\.category === "crisis"[\s\S]{0,200}deps\.onCrisis\?\.\(/);
+  });
+
+  it("handleVoiceDone runs the hook on an escalation only, never on a calm or blocked turn", () => {
+    let raised = 0;
+    const hooks = { stopLoop: () => undefined, appendMarkdown: () => undefined, onEscalation: () => { raised += 1; } };
+    handleVoiceDone({ escalation: "caregiver_distress", resourcesMarkdown: "Call 112" }, hooks);
+    expect(raised).toBe(1);
+    handleVoiceDone({}, hooks);
+    handleVoiceDone({ outputBlocked: true, blockedMarkdown: "Blocked" }, hooks);
+    expect(raised).toBe(1);
+  });
+
+  it("an in-band crisis payload raises it for that child and language; a calm one does not", () => {
+    clearLineCrisis();
+    expect(raiseLineCrisisForPayload({ text: "calm", riskLevel: "low" }, "c1", "en")).toBe(false);
+    expect(readLineCrisis()).toBeNull();
+    expect(raiseLineCrisisForPayload({ text: "help", riskLevel: "urgent", escalationCategory: "self_harm" }, "c1", "he")).toBe(true);
+    expect(readLineCrisis()).toMatchObject({ childId: "c1", requestLang: "he" });
+    clearLineCrisis();
   });
 });
 

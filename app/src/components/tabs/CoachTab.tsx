@@ -765,6 +765,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             handleVoiceDone(data, {
               stopLoop: () => { voiceOnRef.current = false; },
               appendMarkdown: (md) => appendVoiceAiDelta(`\n\n${md}`),
+              // H03 · B-ASKJB-49: the /voice loop's server escalation also waits on the Line.
+              onEscalation: () => raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() }),
             });
           },
         },

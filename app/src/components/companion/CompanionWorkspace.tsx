@@ -15,6 +15,7 @@ import { ageMonthsFromProfile } from "../../lib/childAge";
 import { openFamilyTopicSheet } from "./familyTopicEvents";
 import CompanionPanelMenu, { type CompanionPanelAction } from "./CompanionPanelMenu";
 import ArborLine, { LINE_FOCUS_EVENT, requestLineFocus } from "../line/ArborLine";
+import { clearLineCrisis } from "../../lib/lineCrisis";
 import "./companionWorkspace.css";
 
 const CoachTab = lazy(() => import("../tabs/CoachTab"));
@@ -256,8 +257,13 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
     // H03 (line.md Risks): a Line send or voice tap still waiting for the conversation is
     // dropped explicitly on a child switch and on Kid Mode, even if the panel was already hidden.
     dropQueuedConversationVoice();
+    // H03 · B-ASKJB-49 (line.md PR-C): the helplines card is cleared on a child switch.
+    clearLineCrisis();
     setOpen(false); setMounted(false); setExpanded(false);
   }, [childProfile.id]);
+  // H03 · B-ASKJB-49: arriving at Safety by any route (the card's own door, the rail, a deep
+  // link) clears the card: Safety carries the helplines itself.
+  useEffect(() => { if (activeTab === "safety") clearLineCrisis(); }, [activeTab]);
   useEffect(() => { if (kidLocked) { dropQueuedConversationVoice(); setOpen(false); } }, [kidLocked]);
   // B-VOICE-08 round 4: the conversation is NOT mounted ahead of a tap. A page
   // the parent has not asked to talk on carries none of its DOM (no module or

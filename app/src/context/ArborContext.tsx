@@ -32,6 +32,7 @@ import { useProfile } from "./ProfileContext";
 import { useFamilyWaySync } from "../hooks/useFamilyWaySync";
 import { chooseFamilyLens } from "../lib/familyWay";
 import { api, ApiError, authHeaders, EscalationRequiredError, getAiLanguage, PaywallError, streamCouncil } from "../lib/api";
+import { raiseLineCrisis, raiseLineCrisisForPayload } from "../lib/lineCrisis";
 import { isArborPaused } from "../lib/pauseArbor";
 import { useLearnReads } from "../learn/useLearnReads";
 import { useChildCollection, type ChildWriteOptions } from "../hooks/useChildCollection";
@@ -729,7 +730,11 @@ function useArborState() {
   // Held per child: another child's card never shows on this child's screen.
   const [escalation, setEscalation] = useState<{ childId: string; surface: "behaviors" | "plans" } | null>(null);
   const escalatedSurface = escalation?.childId === childProfile.id ? escalation.surface : null;
-  const setEscalatedSurface = (surface: "behaviors" | "plans" | null) => setEscalation(surface ? { childId: childProfile.id, surface } : null);
+  const setEscalatedSurface = (surface: "behaviors" | "plans" | null) => {
+    // H03 · B-ASKJB-49: a behaviors or plans crisis stop also waits on the Arbor Line.
+    if (surface) raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
+    setEscalation(surface ? { childId: childProfile.id, surface } : null);
+  };
 
   const [memoryReviewState, setMemoryReviewState] = useState<{ childId: string; items: MemoryReviewItem[] }>({ childId: childProfile.id, items: [] });
   const memoryReviewItems = memoryReviewState.childId === childProfile.id ? memoryReviewState.items : [];
@@ -786,6 +791,8 @@ function useArborState() {
     // B-ASKJB-49: the route's crisis screen answers 409 (lib/api DUX-032 contract).
     if (res.status === 409) {
       const body = await res.json().catch(() => null);
+      // H03 · B-ASKJB-49: the explainer's crisis stop also waits on the Arbor Line.
+      raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
       throw new EscalationRequiredError("Professional support recommended", { category: typeof body?.escalationCategory === "string" ? body.escalationCategory : undefined });
     }
     if (!res.ok) throw new Error((await res.text().catch(() => "")) || `Request failed (${res.status})`);
@@ -1363,6 +1370,8 @@ function useArborState() {
       // done-time output-screen flag (payload.outputBlocked) this RETRACTS the
       // streamed prose and replaces it with the blocked/crisis markdown.
       setChatMessages((prev) => settleChatTurn(prev, data, selectedLens));
+      // H03 · B-ASKJB-49: an in-band crisis answer also waits on the Arbor Line.
+      raiseLineCrisisForPayload(data, childProfile.id, getAiLanguage());
       track("coach_message", { lens: selectedLens });
       return true;
     } catch (err: any) {
@@ -1457,6 +1466,8 @@ function useArborState() {
       // here instead would leave the streamed text standing next to the
       // blocked replacement.
       setChatMessages((prev) => settleChatTurn(prev, data, selectedLens));
+      // H03 · B-ASKJB-49: the council's in-band crisis answer also waits on the Arbor Line.
+      raiseLineCrisisForPayload(data, childProfile.id, getAiLanguage());
       track("coach_council", { lens: selectedLens, voices: data.council?.length || 0 });
     } catch (err: any) {
       if (!isCurrent()) return;

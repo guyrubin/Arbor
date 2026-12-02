@@ -26,6 +26,7 @@ import { purgeBookAssets } from "../lib/bookAssetStore";
 import { purgeAllStatuePictures } from "../components/kidmode/games/sneakFreeze/statueStore";
 import { clearPrewarmedComic } from "../lib/comicPrewarm";
 import { clearMathExit } from "../components/kidmode/parentGate";
+import { clearLineCrisis } from "../lib/lineCrisis";
 import { markVerifySent } from "../lib/signupNotice";
 import { appleProvider, isNativeCancel, nativeAppleSignIn, nativeGoogleSignIn, nativeSignInAvailable, nativeSignOut } from "../lib/nativeSignIn";
 
@@ -86,6 +87,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     const unsubscribe = onAuthStateChanged(auth, (u) => {
+      // H03 · B-ASKJB-49: a crisis stop never outlives its account (sign-out, account change).
+      clearLineCrisis();
       setEntitlementOwner(u?.uid ?? null);
       setUser(u ? toAuthUser(u) : null);
       setLoading(false);
@@ -201,6 +204,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    // H03 · B-ASKJB-49: the Line's helplines card leaves with the session, first.
+    clearLineCrisis();
     // AIX-S5 firewall condition: sign-out purges the device-local IndexedDB
     // comic-page store (all children) — child-derivative art never outlives
     // the session owner on a shared device. Best effort, before auth teardown,
