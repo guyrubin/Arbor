@@ -35,6 +35,8 @@ export interface PortraitRingsCopy {
   noneTitle: string;
   noneBody: string;
   nextToNotice: string;
+  learnTitle: string;
+  learnSub: string;
   allMilestones: string;
   askAbout: string;
   openMoments: string;
@@ -166,6 +168,8 @@ const EN: PortraitRingsCopy = {
   noneTitle: "Nothing recorded here yet",
   noneBody: "That is normal in a new record. It says nothing about what {name} can do. Notice one thing when it comes up, or skip this area.",
   nextToNotice: "Arbor suggests · next to notice",
+  learnTitle: "What {name} is learning now",
+  learnSub: "One thing per area, from {name}’s age and your record",
   allMilestones: "All milestones ›",
   askAbout: "Ask about {area}",
   openMoments: "Moments in {area}",
@@ -248,7 +252,7 @@ const EN: PortraitRingsCopy = {
   weekOf: "Week of {date}",
   weekNone: "nothing kept",
   weeksFoot: "What you kept, not how {name} is doing. An empty week is a busy week.",
-  patternTitle: "Where {area} happens",
+  patternTitle: "Where {area} comes up",
   patternRecorded: "What you recorded · {n} moments",
   patternReading: "Arbor’s reading · a guess, not a finding",
   patternGuess: {
@@ -299,6 +303,8 @@ const HE: PortraitRingsCopy = {
   noneTitle: "עדיין לא תועד כאן דבר",
   noneBody: "זה רגיל בתיעוד חדש. זה לא אומר דבר על מה ש{name} יכול/ה לעשות. שימו לב לדבר אחד כשהוא קורה, או דלגו על התחום הזה.",
   nextToNotice: "ארבור מציע · לשים לב בהמשך",
+  learnTitle: "מה {name} לומד/ת עכשיו",
+  learnSub: "דבר אחד בכל תחום, מתוך הגיל של {name} והתיעוד שלכם",
   allMilestones: "כל אבני הדרך ›",
   askAbout: "לשאול על {area}",
   openMoments: "רגעים ב{area}",
@@ -381,7 +387,7 @@ const HE: PortraitRingsCopy = {
   weekOf: "השבוע של {date}",
   weekNone: "לא נשמר דבר",
   weeksFoot: "מה ששמרתם, לא איך {name} מתפתח/ת. שבוע ריק הוא שבוע עמוס.",
-  patternTitle: "איפה {area} קורה",
+  patternTitle: "איפה {area} עולה",
   patternRecorded: "מה שתיעדתם · {n} רגעים",
   patternReading: "הקריאה של ארבור · ניחוש, לא ממצא",
   patternGuess: {

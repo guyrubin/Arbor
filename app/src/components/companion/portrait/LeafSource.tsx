@@ -96,7 +96,7 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
   const quote = story.words ? t("elev.loop.ms.quoted", { text: story.words }) : null;
   const whoSaid = story.log?.captureSource === "co_parent" ? copy.inYourWords
     : leaf.kind === "seen" && !story.words && story.how === copy.how_arbor ? copy.fromSuggestion
-    : story.log?.context === "School" ? copy.teacherWords : copy.inYourWords;
+    : copy.inYourWords;
 
   const act = async (write: () => Promise<unknown>, note: LeafNote) => {
     if (busy) return;
@@ -128,6 +128,8 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
       const before = structuredClone(keepDoc);
       return act(() => Promise.resolve(notices.keepsakes.remove(keepDoc.id)), { text: removed, undo: () => notices.keepsakes.upsert(before) });
     }
+    // Not loaded here (yet): the kept words' own detail has its Remove.
+    if (leaf.milestoneId) openNoticeDetail(childProfile.id, leaf.milestoneId);
     return undefined;
   };
   const move = (to: DomainId) => {

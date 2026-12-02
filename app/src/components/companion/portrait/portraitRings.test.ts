@@ -84,3 +84,13 @@ describe("copy (EN + HE)", () => {
     }
   });
 });
+
+describe("Hebrew slash forms resolve to one form for every profile gender", () => {
+  it("no slash survives fill(), for a girl, a boy and no gender", async () => {
+    const { fill } = await import("./portraitRingsCopy");
+    const flat = (o: unknown): string[] => (typeof o === "string" ? [o] : Object.values(o as object).flatMap(flat));
+    for (const s of flat(PORTRAIT_RINGS_COPY.he)) {
+      for (const g of ["girl", "boy", undefined]) expect(fill(s, { name: "Noa" }, g), `${g}: ${s}`).not.toMatch(/[א-ת]\/[א-ת]/);
+    }
+  });
+});

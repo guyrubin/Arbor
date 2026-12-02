@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { DsRoot } from "../../design/primitives";
+import { DsRoot, scrollToSection } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { useObservationRecord } from "../../hooks/useObservationRecord";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import { domainShortName, type DomainId } from "../../lib/domains/registry";
 import { fmtDayMonth } from "../../lib/formatDate";
-import { milestoneText } from "../../lib/milestoneData";
+import { bandForAgeMonths, milestoneBandLabel, milestoneText } from "../../lib/milestoneData";
 import { routeHash } from "../../lib/routes";
 import { trackCompanionPlaceOpen } from "../../lib/kpiEvents";
 import { Icon } from "../ui/Icon";
@@ -94,7 +94,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           const pickByDomain: Partial<Record<DomainId, string>> = {};
           for (const p of picks) if (!pickByDomain[p.domain]) pickByDomain[p.domain] = p.milestone.id;
           const heading = lens === "map"
-            ? fill(copy.mapTitle, { name, age: ageWords })
+            ? fill(copy.mapTitle, { name, age: milestoneBandLabel(bandForAgeMonths(Math.max(0, comparisonMonths)).months, t) })
             : fill(copy.titleSoFar, { name });
           const kicker = lens === "map" ? fill(copy.mapKicker, { age: ageWords })
             : summary.first ? fill(copy.kickerSince, { date: fmtDayMonth(summary.first, lang) }) : copy.kickerNew;
@@ -129,7 +129,8 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           const leafId = query.get("leaf");
           const leaf = findLeaf(leaves, leafId, openDomain);
           const shownDomain = leaf ? leaf.domain : openDomain;
-          const openLeaf = (l: PortraitLeaf) => goToRoute("development", { area: l.domain, leaf: l.id });
+          // On a phone the leaf opens below the rings: bring it into view.
+          const openLeaf = (l: PortraitLeaf) => { goToRoute("development", { area: l.domain, leaf: l.id }); if (!desk) scrollToSection("ms-area"); };
           const openArea = (d: DomainId) => { onOpen(d); if (leafId) goToRoute("development", { area: d }); };
           const back = () => goToRoute("development", { area: shownDomain });
           const pick = picks.find((p) => p.domain === shownDomain);
@@ -150,7 +151,11 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
                   <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
                   {desk && picks.length > 0 && (
                     <section className="pr-learn" aria-labelledby="pr-learn-title">
-                      <h2 className="pr-sub" id="pr-learn-title">{copy.nextToNotice}</h2>
+                      <div className="pr-learn-head">
+                        <h2 className="pr-sub" id="pr-learn-title">{fill(copy.learnTitle, { name }, gender)}</h2>
+                        <span className="pr-learn-s">{fill(copy.learnSub, { name })}</span>
+                        <a className="pr-link" href={`#${routeHash("milestones")}`}>{copy.allMilestones}</a>
+                      </div>
                       <ul>
                         {picks.map((p) => (
                           <li key={p.milestone.id}>

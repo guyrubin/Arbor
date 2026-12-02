@@ -276,7 +276,8 @@ export function placePattern(leaves: LeavesByDomain, logs: readonly BehaviorLog[
   let best: PlacePattern | null = null;
   for (const domain of DOMAIN_IDS) {
     const placed = leaves[domain]
-      .filter((l) => l.observation.origin === "behaviorLogs" && Date.parse(l.at) >= since && Date.parse(l.at) <= now.getTime())
+      // A hard moment is never read for a pattern here: "more of this" would read as a judgement.
+      .filter((l) => l.observation.origin === "behaviorLogs" && l.kind !== "hard" && Date.parse(l.at) >= since && Date.parse(l.at) <= now.getTime())
       .map((leaf) => ({ leaf, log: byId.get(leaf.id) }))
       .filter((x): x is { leaf: PortraitLeaf; log: BehaviorLog } => !!x.log?.context);
     if (placed.length < 3) continue;

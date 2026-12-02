@@ -86,6 +86,7 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
 
   return (
     <div className="pr-map-grid">
+      <div className="pr-map-col">
       <figure className="pr-rings pr-map" data-testid="milestone-map" dir="ltr" aria-label={label} style={{ aspectRatio: `${FRAME.w} / ${FRAME.h}` }}>
         <svg viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.w} ${FRAME.h}`} aria-hidden="true" focusable="false" className="pr-svg">
           {DOMAIN_IDS.map((d) => {
@@ -111,7 +112,7 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
               </g>
             );
           })}
-          <text x={RING.cx} y={RING.cy - 4} textAnchor="middle" className="pr-centre">{ageWords}</text>
+          <text x={RING.cx} y={RING.cy - 4} textAnchor="middle" className="pr-centre" direction={/[\u0590-\u05FF]/.test(ageWords) ? "rtl" : "ltr"}>{ageWords}</text>
           <text x={RING.cx} y={RING.cy + 16} textAnchor="middle" className="pr-centre-sub">CDC 2022</text>
         </svg>
         {model.rows.filter((r) => r.domain === open && r.n !== null).map((r) => {
@@ -149,12 +150,42 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
         <span><svg width="14" height="18" viewBox="-8 -12 16 24"><path d={LEAF_PATH} fill="var(--arbor-paper-elevated)" stroke="var(--arbor-muted)" strokeWidth={1.6} strokeDasharray="3 2" /></svg>{copy.mapKeyOpen}</span>
         <span className="pr-map-src">{copy.mapSource}</span>
       </div>
+      </div>
       <section className="pr-area pr-map-rows" data-testid="map-rows" data-domain={open} aria-labelledby="ms-area-title">
         <div className="pr-area-head">
           <span className="pr-area-glyph" aria-hidden="true" style={{ background: areaWash(open), color: areaInk(open) }}><Icon name={DOMAIN_ICONS[open]} size={22} /></span>
           <h2 className="pr-area-title" id="ms-area-title">{fill(copy.rowsTitle, { area: domainShortName(open, t) })}</h2>
         </div>
         {noLine && rows.length === 0 && <p className="pr-none-b" data-testid="map-no-age-line">{copy.noAgeLine}</p>}
+        {current && current.n !== null && (
+          <div className="pr-detail" data-testid="map-detail" data-milestone={current.milestone.id}>
+            <p className="pr-detail-state"><span className="pr-chip" style={{ background: areaInk(current.domain) }}>{domainShortName(current.domain, t)}</span> {stateLine(current)}</p>
+            <h3 className="pr-leaf-title" dir="auto">{milestoneText(current.milestone, "title", t, { gender })}</h3>
+            {current.state === "seen" ? (() => {
+              const leaf = seenLeaf(current);
+              return (
+                <>
+                  {leaf?.words && <blockquote className="pr-quote arbor-accent-rule" dir="auto">{t("elev.loop.ms.quoted", { text: leaf.words })}</blockquote>}
+                  {leaf && <button type="button" className="pr-link" data-testid="map-open-portrait" onClick={() => goToRoute("development", { area: current.domain, leaf: leaf.id })}>{copy.openInPortrait}</button>}
+                </>
+              );
+            })() : (
+              <>
+                <h4 className="pr-sub">{copy.whatItLooksLike}</h4>
+                <p className="pr-look" dir="auto">{milestoneText(current.milestone, "looks", t, { gender })}</p>
+              </>
+            )}
+            {receipt?.id === current.milestone.id ? (
+              <Receipt testId="map-receipt" tone="soft" undo={{ label: copy.undo, testId: "map-undo", onUndo: undoThen(() => restoreMilestone(receipt.before), () => setReceipt(null)) }}>
+                {receipt.status === "yes" ? copy.seenLine : receipt.status === "not_yet" ? copy.notYetLine : copy.notSureLine}
+              </Receipt>
+            ) : current.state !== "seen" && (
+              <SegmentedAnswers ariaLabel={milestoneText(current.milestone, "title", t, { gender })} selected={current.answer ?? null} disabled={pending}
+                attrs={{ "data-testid-row": current.milestone.id }} onAnswer={(status) => answer(current, status)} />
+            )}
+            <p className="pr-src">{[milestoneAgeLine(current.milestone, t), copy.guideNever].filter(Boolean).join(" · ")}</p>
+          </div>
+        )}
         {numbered.length > 0 && <p className="pr-note">{copy.numbersNote}</p>}
         {(["now", "next"] as const).map((band) => {
           const list = numbered.filter((r) => r.band === band);
@@ -187,35 +218,6 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
               {context.map((r) => <li key={r.milestone.id} dir="auto">{milestoneText(r.milestone, "title", t, { gender })}{r.state === "seen" ? ` · ${copy.mapKeySeen}` : ""}</li>)}
             </ul>
           </details>
-        )}
-        {current && current.n !== null && (
-          <div className="pr-detail" data-testid="map-detail" data-milestone={current.milestone.id}>
-            <p className="pr-detail-state"><span className="pr-chip" style={{ background: areaInk(current.domain) }}>{domainShortName(current.domain, t)}</span> {stateLine(current)}</p>
-            <h3 className="pr-leaf-title" dir="auto">{milestoneText(current.milestone, "title", t, { gender })}</h3>
-            {current.state === "seen" ? (() => {
-              const leaf = seenLeaf(current);
-              return (
-                <>
-                  {leaf?.words && <blockquote className="pr-quote arbor-accent-rule" dir="auto">{t("elev.loop.ms.quoted", { text: leaf.words })}</blockquote>}
-                  {leaf && <button type="button" className="pr-link" data-testid="map-open-portrait" onClick={() => goToRoute("development", { area: current.domain, leaf: leaf.id })}>{copy.openInPortrait}</button>}
-                </>
-              );
-            })() : (
-              <>
-                <h4 className="pr-sub">{copy.whatItLooksLike}</h4>
-                <p className="pr-look" dir="auto">{milestoneText(current.milestone, "looks", t, { gender })}</p>
-              </>
-            )}
-            {receipt?.id === current.milestone.id ? (
-              <Receipt testId="map-receipt" tone="soft" undo={{ label: copy.undo, testId: "map-undo", onUndo: undoThen(() => restoreMilestone(receipt.before), () => setReceipt(null)) }}>
-                {receipt.status === "yes" ? copy.seenLine : receipt.status === "not_yet" ? copy.notYetLine : copy.notSureLine}
-              </Receipt>
-            ) : current.state !== "seen" && (
-              <SegmentedAnswers ariaLabel={milestoneText(current.milestone, "title", t, { gender })} selected={current.answer ?? null} disabled={pending}
-                attrs={{ "data-testid-row": current.milestone.id }} onAnswer={(status) => answer(current, status)} />
-            )}
-            <p className="pr-src">{[milestoneAgeLine(current.milestone, t), copy.guideNever].filter(Boolean).join(" · ")}</p>
-          </div>
         )}
         {noLine && rows.length > 0 && <p className="pr-note">{copy.noAgeLine}</p>}
         <WorriedLine name={name} copy={copy} gender={gender} />

@@ -13,7 +13,7 @@ import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 /** The fixed "Worried?" line: always the same words, always to Care (H15). */
 export function WorriedLine({ name, copy, gender }: { name: string; copy: PortraitRingsCopy; gender?: string | null }) {
   return (
-    <aside className="pr-worried" data-testid="portrait-worried" aria-label={copy.worriedTitle.replace("{name}", name)}>
+    <aside className="pr-worried" data-testid="portrait-worried" aria-label={fill(copy.worriedTitle, { name }, gender)}>
       <Icon name="health_and_safety" size={20} />
       <div>
         <p className="pr-worried-t">{fill(copy.worriedTitle, { name }, gender)}</p>

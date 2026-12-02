@@ -65,7 +65,7 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
             </g>
           );
         }))}
-        <text x={RING.cx} y={RING.cy + 6} textAnchor="middle" className="pr-centre">{centre}</text>
+        <text x={RING.cx} y={RING.cy + 6} textAnchor="middle" className="pr-centre" direction={/[\u0590-\u05FF]/.test(centre) ? "rtl" : "ltr"}>{centre}</text>
       </svg>
       {drawn.map(({ d, drawn: list, slots }) => list.map((leaf, k) => {
         const spot = frameSpot(slots[k].x, slots[k].y);
