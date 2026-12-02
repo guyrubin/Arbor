@@ -47,7 +47,7 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "books", x: 50, y: 100, w: 64, h: 15, reaction: "glow", target: { kind: "books" } },
     { key: "flapbook", sprite: "book", x: 28, y: 84, h: 15, reaction: "bounce", target: { kind: "toy" } },
     { key: "rockboat", sprite: "rockboat", x: 39, y: 85, h: 15, reaction: "wobble", target: { kind: "toy" } },
-    { key: "crown", toy: "crown", x: 40, y: 58, h: 9, reaction: "spin", target: { kind: "toy" } },
+    { key: "feltCrown", toy: "feltCrown", x: 40, y: 58, h: 9, reaction: "spin", target: { kind: "toy" } },
   ],
   sound: [
     { key: "pad-amber", x: 25.5, y: 89, w: 22, h: 9, reaction: "bounce", target: { kind: "toy" } },

@@ -51,7 +51,7 @@ export function studio3Host(room: Studio3RoomId): { crew: CrewId; src: string; s
 /** Toys and prop sprites (transparent webp). Story props come from the shipped kit sheet in code (CSS crop is not used). */
 export const STUDIO3_TOYS = {
   ball: `${K3}/toy-ball.webp`, jack: `${K3}/toy-jack.webp`, blocks: `${K3}/toy-blocks.webp`, mouse: `${K3}/toy-mouse.webp`, crank: `${K3}/toy-crank.webp`,
-  crown: `${K3V2}/toy-crown.webp`, maracas: `${K3V2}/toy-maracas.webp`, magnifier: `${K3V2}/toy-magnifier.webp`, teacup: `${K3V2}/toy-teacup.webp`,
+  feltCrown: `${K3V2}/toy-crown.webp`, maracas: `${K3V2}/toy-maracas.webp`, magnifier: `${K3V2}/toy-magnifier.webp`, teacup: `${K3V2}/toy-teacup.webp`,
 } as const;
 export type Studio3ToyId = keyof typeof STUDIO3_TOYS;
 
