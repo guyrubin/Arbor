@@ -1228,7 +1228,7 @@ export const companionHe = {
   "companion.line.aria": "לשאול את ארבור או לשמור משהו",
   "companion.line.placeholder.now": "לשאול או לשמור משהו…",
   "companion.line.placeholder.child": "לשאול או לשמור משהו על {name}…",
-  "companion.line.placeholder.you": "לשאול כל דבר על להיות הורה",
+  "companion.line.placeholder.you": "לשאול כל דבר על הורות",
   "companion.line.placeholder.followup": "לשאול עוד על {name}",
   "companion.line.knows": "יודע: {scope}",
   "companion.line.knows-aria": "יודע: {scope}. לפתוח את מה שארבור משתמש בו",

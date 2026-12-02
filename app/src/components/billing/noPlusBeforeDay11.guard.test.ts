@@ -62,8 +62,11 @@ function renderedKeys(source: string): string[] {
 
 describe("H11: nothing about Plus before day 11", () => {
   it("(a) the trial notice is silent from 14 to 4 days left and speaks at 3", () => {
-    for (let daysLeft = 14; daysLeft >= 4; daysLeft--) expect(trialNotice(trial(), END - daysLeft * DAY)).toBeNull();
-    expect(trialNotice(trial(), END - 3 * DAY)).toMatchObject({ kind: "ending", daysLeft: 3 });
+    // H12 retired the strip (TRIAL_NOTICE_RETIRED): silent on every day of a running trial.
+    for (let daysLeft = 14; daysLeft >= 0; daysLeft--) expect(trialNotice(trial(), END - daysLeft * DAY)).toBeNull();
+    // The kept rule, if the BD-53 reminders come back, still waits for day 11.
+    for (let daysLeft = 14; daysLeft >= 4; daysLeft--) expect(trialNotice(trial(), END - daysLeft * DAY, { retired: false })).toBeNull();
+    expect(trialNotice(trial(), END - 3 * DAY, { retired: false })).toMatchObject({ kind: "ending", daysLeft: 3 });
   });
   it("(b) the value preview never shows on a running trial", () => {
     for (let daysLeft = 14; daysLeft >= 4; daysLeft--) {

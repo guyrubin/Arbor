@@ -283,7 +283,7 @@ describe("H08 — Coming up keeps three plan rows and opens Next two weeks", () 
     const fs = await import("node:fs");
     const path = await import("node:path");
     const src = fs.readFileSync(path.resolve(__dirname, "..", "NowView.tsx"), "utf8");
-    expect(src).toMatch(/familyDates\.length > 0 && <span className="nw-fp-more" data-testid="now-family-plan-weeks"><MoreLink onClick=\{\(\) => goToRoute\("family-plan", \{ view: "weeks" \}\)\}/);
+    expect(src).toMatch(/familyLines\.length > 0 && <span className="nw-fp-more" data-testid="now-family-plan-weeks"><MoreLink onClick=\{\(\) => goToRoute\("family-plan", \{ view: "weeks" \}\)\}/);
     expect(NOW_FAMILY_PLAN_ROWS).toBe(3);
     expect(NOW_V10_COPY.en.familyPlanNextTwoWeeks).toBe("Next two weeks");
     expect(NOW_V10_COPY.he.familyPlanNextTwoWeeks).toBe("השבועיים הקרובים");
