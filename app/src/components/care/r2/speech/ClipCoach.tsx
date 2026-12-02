@@ -2,25 +2,34 @@ import React, { useEffect, useRef, useState } from "react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useChildCollection } from "../../../../hooks/useChildCollection";
-import { api } from "../../../../lib/api";
+import { api, ApiError, EscalationRequiredError } from "../../../../lib/api";
 import { fmtDayV10 } from "../../../../lib/formatDate";
 import { voiceConsentState, VOICE_CONSENT_PURPOSE, type VoiceConsentState } from "../../../practice/speechConsentGate";
 import { tryNextKey, turnNotes, type Turn as ClipTurn, type TurnNotes } from "../../../../lib/care/turnAnalysis";
+import { barTurns, isClipCoachResponse, newChildWords, parentRunOf, type ClipLine, type ClipCoachResponse } from "../../../../lib/care/clipCoachNotes";
 import { RecordingLine } from "../../../ui/RecordingIndicator";
+import { UrgentSupport } from "../../../safety/UrgentSupport";
+import AiDisclosureLine from "../../../companion/AiDisclosureLine";
 import { careR2Copy } from "../careR2Copy";
 
 /* H18 — "Your turns, played back" (CAP-Speech): a 2-minute play clip coaches
    the PARENT's turns.
-   D7: the clip stays on the phone. The recording lives in this page's memory
-   only (never written to storage, never uploaded; gone when the page closes,
-   always within 24 hours, and dropped as soon as it is read). The turns,
-   waits and the one line to try are worked out ON THIS PHONE
-   (lib/care/turnAnalysis: times and voice pitch only), so nothing is sent to
-   any provider and nothing can train a model; the processor policy of 24 Nov
-   sends no child voice anywhere. The line to try is authored from the
-   parent's own counts — never a sentence about the child, so there is no
-   generated child-describing output to fail. What is kept is the notes
-   (`talkClips`). Revoking voice consent deletes them. */
+   Guy Rubin, 2 Dec 2026: "Approve child_voice for the clip coach, ship it."
+   When the parent taps "Get coaching", the clip goes ONCE to Arbor's EU
+   processor (POST /api/speech/clip-coach: voice consent, no training, nothing
+   stored) and comes back as the words heard (speaker turns), counts and one
+   line about the parent's turns. The line above the button says what leaves
+   the phone.
+   D7: the recording lives in this page's memory only (never written to
+   storage), is dropped as soon as it is written out or counted, and is gone
+   when the page closes, always within 24 hours. The notes stay in pencil
+   until "Keep these notes" (`talkClips`); Undo follows every keep, discard
+   and delete. Revoking voice consent deletes the notes (server/voiceClipPurge
+   and the clean-up below).
+   Offline fallback: when the server cannot coach (offline, not configured,
+   resting, an error), the phone counts the turns and waits itself
+   (lib/care/turnAnalysis: times and pitch only, no words). A crisis in the
+   transcript (409) shows the helplines and keeps nothing. */
 
 export interface TalkClipDoc {
   id: string;
@@ -29,9 +38,28 @@ export interface TalkClipDoc {
   turns: ClipTurn[];
   waits: number;
   parentRun: number;
-  /** The authored line to try (lib/care/turnAnalysis tryNextKey). */
+  /** The authored line to try (lib/care/turnAnalysis tryNextKey), for notes counted on the phone. */
   tryKey: string;
+  /** Where the notes were made: Arbor's transcript, or this phone's count (absent = phone, older notes). */
+  source?: "arbor" | "phone";
+  /** Arbor's transcript: who spoke, the words heard, when. */
+  transcript?: ClipLine[];
+  /** Arbor's one line about the parent's turns. */
+  coachingLine?: string;
+  addedWords?: number;
+  questionRun?: number;
+  childWords?: number;
+  /** The child's words no earlier kept clip held (a count). */
+  newWords?: number;
 }
+
+/** The clip as a data URL, read in memory. */
+const dataUrlOf = (blob: Blob): Promise<string> => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result || ""));
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
 
 /** Decode the clip on this phone. */
 async function decode(blob: Blob): Promise<{ data: Float32Array; rate: number } | null> {
@@ -69,7 +97,7 @@ export function TurnBar({ turns, label }: { turns: readonly ClipTurn[]; label: s
 }
 
 export default function ClipCoach() {
-  const { childProfile } = useArbor();
+  const { childProfile, setActiveTab } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const c = careR2Copy(uiLang).clip;
@@ -82,6 +110,10 @@ export default function ClipCoach() {
   const [secs, setSecs] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [crisis, setCrisis] = useState(false);
+  // Undo after every keep, discard and delete.
+  const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null);
   const blobRef = useRef<Blob | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const timer = useRef<number | null>(null);
@@ -96,9 +128,13 @@ export default function ClipCoach() {
 
   // Revoking voice consent deletes the clip notes (B-PROG-08): the consent routes
   // delete them on the server (server/voiceClipPurge); this also clears any left
-  // on the device (the local sandbox) once the card sees the grant is gone.
+  // on the device (the local sandbox) once the card sees the grant is gone, and
+  // drops a draft still in pencil.
   useEffect(() => {
-    if (consent !== "absent" || !clips.loaded || !clips.items.length) return;
+    if (consent !== "absent") return;
+    setDraft(null);
+    setUndo(null);
+    if (!clips.loaded || !clips.items.length) return;
     for (const doc of clips.items) void clips.remove(doc.id);
   }, [consent, clips.loaded, clips.items, clips]);
 
@@ -119,6 +155,9 @@ export default function ClipCoach() {
   };
   const record = async () => {
     setError(null);
+    setNotice(null);
+    setCrisis(false);
+    setUndo(null);
     dropAudio();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -146,21 +185,60 @@ export default function ClipCoach() {
       setError(c.mic);
     }
   };
+
+  /** Arbor's transcript → notes in pencil. */
+  const fromArbor = (r: ClipCoachResponse, durationSec: number): TalkClipDoc => {
+    const lines = r.turns.map((l) => ({ who: l.who, text: l.text, startSec: l.startSec, endSec: l.endSec }));
+    return {
+      id: `clip-${Date.now().toString(36)}`, at: new Date().toISOString(), durationSec,
+      turns: barTurns(lines), waits: r.counts.waits, parentRun: parentRunOf(lines), tryKey: "keep",
+      source: "arbor", transcript: lines, coachingLine: r.coachingLine,
+      addedWords: r.counts.addedWords, questionRun: r.counts.questionRun, childWords: r.counts.childWords,
+      newWords: newChildWords(lines, clips.items.map((d) => d.transcript ?? [])),
+    };
+  };
+  /** The offline fallback: this phone counts the turns (times and pitch only). */
+  const onPhone = async (blob: Blob, durationSec: number): Promise<TalkClipDoc | null> => {
+    const pcm = await decode(blob);
+    if (!pcm) return null;
+    const notes: TurnNotes = turnNotes(pcm.data, pcm.rate);
+    if (!notes.turns.length) return null;
+    return {
+      id: `clip-${Date.now().toString(36)}`, at: new Date().toISOString(), durationSec,
+      turns: notes.turns, waits: notes.waits, parentRun: notes.parentRun, tryKey: tryNextKey(notes), source: "phone",
+    };
+  };
   const coach = async () => {
     const blob = blobRef.current;
     if (!blob) return;
     setPhase("coaching");
     setError(null);
+    setNotice(null);
+    setCrisis(false);
+    const durationSec = Math.max(1, Math.min(MAX_SEC, secs));
     try {
-      const pcm = await decode(blob);
-      if (!pcm) { setError(c.failed); setPhase("recorded"); return; }
-      const notes: TurnNotes = turnNotes(pcm.data, pcm.rate);
-      if (!notes.turns.length) { setError(c.failed); setPhase("recorded"); return; }
-      const doc: TalkClipDoc = {
-        id: `clip-${Date.now().toString(36)}`, at: new Date().toISOString(), durationSec: Math.min(MAX_SEC, secs),
-        turns: notes.turns, waits: notes.waits, parentRun: notes.parentRun, tryKey: tryNextKey(notes),
-      };
+      let doc: TalkClipDoc | null = null;
+      try {
+        const r = await api.clipCoach({ childId: childProfile.id, audio: { dataUrl: await dataUrlOf(blob) }, durationSec, language: lang, childName: name || undefined });
+        if (isClipCoachResponse(r)) doc = fromArbor(r, durationSec);
+      } catch (e) {
+        if (e instanceof EscalationRequiredError) {
+          // A crisis in what was said: the helplines, and nothing is kept.
+          dropAudio();
+          setCrisis(true);
+          setPhase("idle");
+          return;
+        }
+        if (e instanceof ApiError && e.status === 451) { setConsent("absent"); dropAudio(); setPhase("idle"); return; }
+        setNotice(e instanceof ApiError && e.status === 429 ? c.resting : c.onPhone);
+      }
+      if (!doc) {
+        setNotice((n) => n ?? c.onPhone);
+        doc = await onPhone(blob, durationSec);
+      }
+      if (!doc) { setError(c.failed); setPhase("recorded"); return; }
       setDraft(doc);
+      setUndo(null);
       // The notes are made: the recording is not needed any more.
       dropAudio();
       setPhase("idle");
@@ -174,10 +252,32 @@ export default function ClipCoach() {
     try { await api.grantConsent({ childId: childProfile.id, purpose: VOICE_CONSENT_PURPOSE }); setConsent("granted"); } catch { setError(c.consent); }
   };
 
-  const keep = async () => { if (!draft) return; await clips.upsert(draft); setDraft(null); };
+  const keep = async () => {
+    if (!draft) return;
+    const doc = draft;
+    await clips.upsert(doc);
+    setDraft(null);
+    setNotice(null);
+    setUndo({ label: c.kept, run: () => { void clips.remove(doc.id); setDraft(doc); setUndo(null); } });
+  };
+  const discard = () => {
+    if (!draft) return;
+    const doc = draft;
+    setDraft(null);
+    setNotice(null);
+    setUndo({ label: c.notKept, run: () => { setDraft(doc); setUndo(null); } });
+  };
+  const remove = (doc: TalkClipDoc) => {
+    void clips.remove(doc.id);
+    setUndo({ label: c.removed, run: () => { void clips.upsert(doc); setUndo(null); } });
+  };
+
   const last = draft ?? [...clips.items].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
   const counts = last ? { you: last.turns.filter((t) => t.who === "parent").length, child: last.turns.filter((t) => t.who === "child").length } : { you: 0, child: 0 };
-  const tryLine = last ? c.tryLines[(last.tryKey in c.tryLines ? last.tryKey : "keep") as keyof typeof c.tryLines] : "";
+  const tryLine = !last ? "" : last.source === "arbor" && last.coachingLine
+    ? last.coachingLine
+    : c.tryLines[(last.tryKey in c.tryLines ? last.tryKey : "keep") as keyof typeof c.tryLines];
+  const speaker = (who: ClipLine["who"]) => (who === "parent" ? c.you : who === "child" ? c.child(name) : c.other);
 
   return (
     <section className="c2-card" aria-labelledby="c2-clip-t" data-testid="care-clip-coach">
@@ -189,51 +289,75 @@ export default function ClipCoach() {
           <p className="c2-small">{c.consent}</p>
           <button type="button" className="c2-btn fill" style={{ alignSelf: "flex-start" }} onClick={() => void allow()}>{c.allow}</button>
         </>
+      ) : phase === "recording" ? (
+        <div className="c2-row">
+          <RecordingLine label={c.recordingWord} testId="care-clip-recording" />
+          <button type="button" className="c2-btn fill" onClick={stop} data-testid="care-clip-stop">{c.stop}</button>
+        </div>
+      ) : phase === "recorded" || phase === "coaching" ? (
+        <>
+          {audioUrl && <audio controls src={audioUrl} style={{ maxWidth: "100%" }} />}
+          <p className="c2-small" data-testid="care-clip-leaves">{c.leaves}</p>
+          <div className="c2-row">
+            <button type="button" className="c2-btn fill" disabled={phase === "coaching"} onClick={() => void coach()} data-testid="care-clip-coach-go">{phase === "coaching" ? c.coaching : c.coach}</button>
+            <button type="button" className="c2-btn line" disabled={phase === "coaching"} onClick={() => { dropAudio(); setPhase("idle"); }}>{c.again}</button>
+          </div>
+          <AiDisclosureLine language={lang} />
+        </>
       ) : (
         <div className="c2-row">
-          {phase === "recording" ? (
-            <>
-              <RecordingLine label={c.recordingWord} testId="care-clip-recording" />
-              <button type="button" className="c2-btn fill" onClick={stop} data-testid="care-clip-stop">{c.stop}</button>
-            </>
-          ) : phase === "recorded" || phase === "coaching" ? (
-            <>
-              {audioUrl && <audio controls src={audioUrl} style={{ maxWidth: "100%" }} />}
-              <button type="button" className="c2-btn fill" disabled={phase === "coaching"} onClick={() => void coach()} data-testid="care-clip-coach-go">{phase === "coaching" ? c.coaching : c.coach}</button>
-              <button type="button" className="c2-btn line" disabled={phase === "coaching"} onClick={() => { dropAudio(); setPhase("idle"); }}>{c.again}</button>
-            </>
-          ) : (
-            <button type="button" className={`c2-btn ${last ? "line" : "fill"}`} disabled={consent === "unknown" || !!draft} onClick={() => void record()} data-testid="care-clip-record">{last ? c.again : c.record}</button>
-          )}
+          <button type="button" className={`c2-btn ${last ? "line" : "fill"}`} disabled={consent === "unknown" || !!draft} onClick={() => void record()} data-testid="care-clip-record">{last ? c.again : c.record}</button>
         </div>
       )}
       {error && <p role="alert" className="c2-small">{error}</p>}
-      {last && (
-        <div className="flex flex-col gap-2" data-testid="care-clip-notes">
+      {crisis && <UrgentSupport testId="care-clip-urgent-support" requestLang={lang} lead={c.crisisLead} onSafety={() => setActiveTab("safety")} />}
+      {notice && <p className="c2-small" role="status" data-testid="care-clip-notice">{notice}</p>}
+      {last && !crisis && (
+        <div className="flex flex-col gap-2" data-testid="care-clip-notes" data-source={last.source ?? "phone"}>
           <span className="c2-small">{c.lastNotes(fmtDayV10(last.at, lang))}</span>
+          <TurnBar turns={last.turns} label={c.barLabel(counts.you, counts.child, last.waits)} />
           <div className="c2-legend" aria-hidden="true">
             <span><i style={{ background: "var(--arbor-lav-ink)" }} />{c.you}</span>
             <span><i style={{ background: "var(--arbor-green-ink)" }} />{c.child(name)}</span>
             <span><i style={{ background: "var(--arbor-rule-strong)" }} />{c.waited}</span>
           </div>
-          <TurnBar turns={last.turns} label={c.barLabel(counts.you, counts.child, last.waits)} />
           <h4 className="c2-hd"><i aria-hidden="true" />{c.did}</h4>
           <ul className="flex flex-col gap-1 c2-body" style={{ margin: 0, paddingInlineStart: 18 }}>
-            <li>{c.turnsLine(counts.you, counts.child)}</li>
             <li>{c.waits(last.waits)}</li>
-            {last.parentRun >= 3 && <li>{c.run(last.parentRun)}</li>}
+            {last.source === "arbor" && <li>{c.added(last.addedWords ?? 0)}</li>}
+            {last.source === "arbor" && (last.questionRun ?? 0) >= 2 && <li>{c.questions(last.questionRun ?? 0)}</li>}
+            <li>{c.turnsLine(counts.you, counts.child)}</li>
+            {last.source !== "arbor" && last.parentRun >= 3 && <li>{c.run(last.parentRun)}</li>}
           </ul>
           <h4 className="c2-hd"><i aria-hidden="true" />{c.tryHead}</h4>
-          <p className="c2-say" dir="auto">{tryLine}</p>
+          <p className="c2-say" dir="auto" data-testid="care-clip-try">{tryLine}</p>
+          {last.source === "arbor" && last.transcript?.length ? (
+            <>
+              <h4 className="c2-hd"><i aria-hidden="true" />{c.heardHead}</h4>
+              <ol className="c2-heard" data-testid="care-clip-transcript">
+                {last.transcript.map((l, i) => (
+                  <li key={i} className={`c2-heard-line ${l.who}`}><b>{speaker(l.who)}</b><span dir="auto">{l.text}</span></li>
+                ))}
+              </ol>
+              <p className="c2-small">{c.childWords(name, last.childWords ?? 0, last.newWords ?? 0)}</p>
+              {draft && <p className="c2-small">{c.heardNote}</p>}
+            </>
+          ) : null}
           {draft ? (
             <div className="c2-row">
               <span className="c2-chip previewed">{c.pencil}</span>
               <button type="button" className="c2-btn fill" onClick={() => void keep()} data-testid="care-clip-keep">{c.keep}</button>
-              <button type="button" className="c2-btn line" onClick={() => setDraft(null)} data-testid="care-clip-discard">{c.discard}</button>
+              <button type="button" className="c2-btn line" onClick={discard} data-testid="care-clip-discard">{c.discard}</button>
             </div>
           ) : (
-            <button type="button" className="c2-link" onClick={() => void clips.remove(last.id)} data-testid="care-clip-remove">{c.remove}</button>
+            <button type="button" className="c2-link" onClick={() => remove(last)} data-testid="care-clip-remove">{c.remove}</button>
           )}
+        </div>
+      )}
+      {undo && (
+        <div className="c2-row" role="status" data-testid="care-clip-undo">
+          <span className="c2-small">{undo.label}</span>
+          <button type="button" className="c2-link" onClick={undo.run} data-testid="care-clip-undo-btn">{c.undo}</button>
         </div>
       )}
       <p className="c2-small">{c.privacy}</p>
