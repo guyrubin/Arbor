@@ -242,6 +242,10 @@ const withHistory = (item: FamilyPlanDate, line: FamilyPlanHistory, patch: Parti
   updatedAt: line.at,
 });
 
+/** H26: the messageId prefix of a message shared to Arbor from a chat app (no schema change: the id names it). */
+export const SHARED_MESSAGE_PREFIX = "shared";
+export const isSharedMessageId = (id: string | undefined): boolean => !!id && id.startsWith(`${SHARED_MESSAGE_PREFIX}-`);
+
 export interface NewDateInput {
   id: string;
   kind: FamilyPlanKind;

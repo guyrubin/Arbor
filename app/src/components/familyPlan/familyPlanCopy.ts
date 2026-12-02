@@ -296,6 +296,10 @@ export interface FamilyPlanCopy {
   inboxListTitle: string;
   inboxPasted: Fn<[string]>;
   inboxByHand: string;
+  /** H26: a message shared to Arbor from a chat app. */
+  inboxShared: Fn<[string]>;
+  /** H26 / H30: the words box's label when they came in from outside the app. */
+  inboundLabel: { share: string; voice: string };
   inboxStatus: Fn<[number, number]>;
   inboxEmpty: string;
   inboxFoot: string;
@@ -633,6 +637,8 @@ const en: FamilyPlanCopy = {
   inboxListTitle: "What came in",
   inboxPasted: (at) => `Pasted message · ${at}`,
   inboxByHand: "Added by hand",
+  inboxShared: (at) => `Shared from a chat · ${at}`,
+  inboundLabel: { share: "The message you shared", voice: "Your words, as heard" },
   inboxStatus: (kept, need) => (need ? `${kept} in the plan · ${need} need someone` : `${kept} in the plan`),
   inboxEmpty: "Nothing has come in yet.",
   inboxFoot: "Paste a message from the class chat or an email.",
@@ -970,6 +976,8 @@ const he: FamilyPlanCopy = {
   inboxListTitle: "מה הגיע",
   inboxPasted: (at) => `הודעה שהודבקה · ${at}`,
   inboxByHand: "נוסף ידנית",
+  inboxShared: (at) => `שותף מצ׳אט · ${at}`,
+  inboundLabel: { share: "ההודעה ששיתפתם", voice: "המילים שלכם, כפי שנשמעו" },
   inboxStatus: (kept, need) => (need ? `${kept} בתוכנית · ${need} צריכים מישהו` : `${kept} בתוכנית`),
   inboxEmpty: "עוד לא הגיע כלום.",
   inboxFoot: "אפשר להדביק הודעה מקבוצת הגן או ממייל.",

@@ -26,7 +26,7 @@ import {
   adultCounts, caughtCounts, clashes, datesInWindow, fortnight, lanes, openRequests, planCounts, planWindow, prepByDay, reminders,
   type CaughtCounts, type Fortnight, type PlanClash, type PlanCounts, type PlanReminder, type PlanWindow, type PrepDay, type Lane,
 } from "../lib/familyPlan/week";
-import { addDays, parseDay } from "../lib/familyPlan/model";
+import { addDays, parseDay, SHARED_MESSAGE_PREFIX } from "../lib/familyPlan/model";
 import { matchDraft } from "../lib/familyPlan/match";
 import { carerUid } from "../lib/familyPlan/carerView";
 import type { ShareGrant } from "../types";
@@ -179,9 +179,10 @@ export function useFamilyPlan(childId: string) {
   const find = (id: string) => allRef.current.find((d) => d.id === id) ?? null;
 
   /** Keep the reviewed rows. Duplicates of what is already in the plan are skipped (counted). */
-  const addDates = useCallback(async (rows: ReviewKeep[], origin: "message" | "manual") => {
+  const addDates = useCallback(async (rows: ReviewKeep[], origin: "message" | "manual", via?: "share") => {
     const now = new Date().toISOString();
-    const messageId = origin === "message" ? newId("msg") : undefined;
+    // H26: a message shared to Arbor from a chat app groups under a `shared` id (the inbox names it).
+    const messageId = origin === "message" ? newId(via === "share" ? SHARED_MESSAGE_PREFIX : "msg") : undefined;
     const fresh: FamilyPlanDate[] = [];
     let duplicates = 0;
     for (const r of rows) {
@@ -189,7 +190,7 @@ export function useFamilyPlan(childId: string) {
       const input: NewDateInput = { id: newId("fp"), kind: r.kind, title: r.title, date: r.date, time: r.time || undefined, sourceLine: r.sourceLine, sourceLineNo: r.sourceLineNo, messageId, origin, prep: r.prep };
       fresh.push(createDate(input, me.uid, now));
     }
-    track("family_plan_dates_added", { count: fresh.length, duplicates_skipped: duplicates, source: origin });
+    track("family_plan_dates_added", { count: fresh.length, duplicates_skipped: duplicates, source: via === "share" ? "share" : origin });
     if (!fresh.length) return { added: 0, duplicates };
     const ok = await commit("added", fresh);
     return { added: ok ? fresh.length : 0, duplicates };

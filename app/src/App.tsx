@@ -12,6 +12,7 @@ import OnboardingFlow from "./components/auth/OnboardingFlow";
 import CoParentGate from "./components/sharing/CoParentGate";
 import CarerGate from "./components/sharing/CarerGate";
 import PurchaseIntentGate from "./components/billing/PurchaseIntentGate";
+import KeepInboundGate from "./components/keep/KeepInboundGate";
 import { firebaseClientMisconfigured, missingFirebaseClientConfig } from "./lib/firebase";
 import { refreshEntitlement, markBillingReturn } from "./hooks/useEntitlement";
 import { recordBillingTransition } from "./lib/billingTransition";
@@ -188,6 +189,8 @@ export default function App() {
               <ProfileGate>
                 <ArborProvider>
                   <PurchaseIntentGate />
+                  {/* H26 / H30: words shared or spoken to Arbor from outside the app (never in Kid Mode). */}
+                  <KeepInboundGate />
                   <Shell />
                 </ArborProvider>
               </ProfileGate>
