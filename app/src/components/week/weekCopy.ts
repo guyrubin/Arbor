@@ -99,7 +99,7 @@ export const WEEK_COPY = {
     eyebrow: (span: string) => `עכשיו › שבוע · ${span}`,
     title: { week: ["השבוע שלכם,", "במבט אחד"], month: ["החודש שלכם,", "במבט אחד"] } satisfies Record<WeekRange, readonly [string, string]>,
     family: (names: string) => `המשפחה · ${names}`,
-    and: " ו",
+    and: " ו־",
     rangeAria: "טווח",
     range: { week: "השבוע", month: "4 השבועות האחרונים" } satisfies Record<WeekRange, string>,
     briefLabel: "הסיכום של ארבור · מהתיעוד שלכם",

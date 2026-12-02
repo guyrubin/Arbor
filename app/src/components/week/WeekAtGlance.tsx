@@ -219,7 +219,7 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
       <div className="wk14-pair">
         <section className="wk14-card" aria-labelledby="week-needs-title" data-testid="week-needs">
           <div className="wk14-cardhead">
-            <h2 id="week-needs-title" className="wk14-hd wk14-hd-needs"><i aria-hidden="true" />{c.needsTitle}</h2>
+            <h2 id="week-needs-title" className="kicker wk14-hd wk14-hd-needs"><i aria-hidden="true" />{c.needsTitle}</h2>
             <span className="wk14-count" data-testid="week-needs-count">{model.needs.length ? c.openN(model.needs.length) : c.allClear}</span>
           </div>
           {receipt && (
@@ -255,7 +255,7 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
 
         <section className="wk14-card" aria-labelledby="week-coming-title" data-testid="week-coming">
           <div className="wk14-cardhead">
-            <h2 id="week-coming-title" className="wk14-hd wk14-hd-coming"><i aria-hidden="true" />{c.comingTitle}</h2>
+            <h2 id="week-coming-title" className="kicker wk14-hd wk14-hd-coming"><i aria-hidden="true" />{c.comingTitle}</h2>
             <button type="button" className="ds-link wk14-link" data-testid="week-next-two" onClick={() => goToRoute("family-plan", { view: "weeks" })}>
               {c.nextTwoWeeks}<Icon name="chevron_right" size={16} className="rtl:-scale-x-100" />
             </button>
@@ -314,7 +314,7 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
 
       <section className="wk14-places" aria-labelledby="week-places-title" data-testid="week-places">
         <div className="wk14-placeshead">
-          <h2 id="week-places-title" className="wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.placesTitle(c.placesWhen[range])}</h2>
+          <h2 id="week-places-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.placesTitle(c.placesWhen[range])}</h2>
           <span className="wk14-count">{c.barsNote}</span>
         </div>
         <div className="wk14-tiles">

@@ -33,7 +33,8 @@
 @media (min-width: 900px) { .ds .wk14-pair { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 .ds .wk14-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
 .ds .wk14-cardhead, .ds .wk14-placeshead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.ds .wk14-hd { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 12px/1.2 var(--font-sans) !important; color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
+.ds .wk14-hd { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-sans) !important; font-weight: 700 !important; line-height: 1.2; color: var(--ink-soft); }
+.ds h2.wk14-hd:not(.kicker) { font-size: 13px; font-weight: 600 !important; }
 .ds .wk14-hd i { display: block; inline-size: 3px; block-size: 12px; border-radius: 2px; background: var(--ink); }
 .ds .wk14-hd-needs { color: var(--peach-ink); }
 .ds .wk14-hd-needs i { background: var(--peach-ink); }
@@ -97,9 +98,17 @@
 .ds .wk14-tile.t-child .wk14-tile-go, .ds .wk14-tile.t-together .wk14-tile-go, .ds .wk14-tile.t-care .wk14-tile-go, .ds .wk14-tile.t-foryou .wk14-tile-go { color: var(--sapphire-deep); }
 
 /* Phone (390): one column, the brief's label under its sentence. */
-.ds .wk14[data-composition="phone"] .wk14-brief { flex-wrap: wrap; }
-.ds .wk14[data-composition="phone"] .wk14-brief-label { max-inline-size: none; text-align: start; }
-.ds .wk14[data-composition="phone"] .wk14-range { margin-inline-start: 0; }
+@media (max-width: 699px) {
+  .ds .wk14-brief { flex-wrap: wrap; align-items: flex-start; padding: 14px 16px; }
+  .ds .wk14-brief-text { flex-basis: calc(100% - 34px); font-size: 17px; }
+  .ds .wk14-brief-label { max-inline-size: none; text-align: start; padding-inline-start: 34px; }
+  .ds .wk14-range { margin-inline-start: 0; }
+  .ds .wk14-card { padding: 16px; }
+  .ds .wk14-q { grid-template-columns: 34px minmax(0, 1fr); gap: 8px 12px; }
+  .ds .wk14-act { grid-column: 2; justify-self: start; }
+  .ds .wk14-q.wk14-c { grid-template-columns: 52px minmax(0, 1fr); }
+  .ds .wk14-q.wk14-c .wk14-who { grid-column: 2; justify-self: start; }
+}
 
 /* The child's week below the family: its headline is the page's second level (h2). */
 .ds .wk10-childtitle { font-size: 28px; }
