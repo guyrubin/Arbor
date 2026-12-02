@@ -96,6 +96,7 @@ import { ageMonthsFromProfile } from "../../lib/childAge";
 import { comparisonAgeMonths, milestoneText } from "../../lib/milestoneData";
 import { nextNoticeIds } from "../../lib/milestones/selectByShelf";
 import { usePlanNightFocus } from "./hour/usePlanNightFocus";
+import { usePhoneSurfaces } from "./hour/usePhoneSurfaces";
 import { isolate } from "../../lib/bidi";
 export interface NowViewProps {
   topic?: { id: string; title: string; intent?: string } | null;
@@ -454,6 +455,18 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     onWrite: () => openTonight(2),
     onOpenAll: () => openTonight(),
   } : null;
+  // H27/H28: the lock-screen bedtime card and the widgets read tonight from here (native shells only; off by default, D2).
+  usePhoneSurfaces({
+    now, lang, paused: arborPause.paused, plan, routine: routineNow, lookBack, lookBackOn: lookBackAvailable,
+    tonight: {
+      notice: loop.tonight?.notice?.milestone ?? null,
+      onNotice: (status) => loop.tonight?.onNotice(status),
+      practice: loop.pick && loop.practiceShown && !loop.doseAnswer ? loop.pick.practice : null,
+      practiceId: loop.pick && loop.practiceShown && !loop.doseAnswer ? loop.pick.practice.id : null,
+      onPractice: loop.answerPractice,
+      gender: childProfile.gender,
+    },
+  });
   // ── H04: the hour's items (at most two), each from the family's own record. ──
   const familyDates = useFamilyPlanDatesForNow();
   const familyLines = withoutVisitTwin(familyDates, visit?.whenIso);

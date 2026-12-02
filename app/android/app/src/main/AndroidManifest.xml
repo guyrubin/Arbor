@@ -23,6 +23,22 @@
             </intent-filter>
         </activity>
 
+        <!-- H27/H28: the lock-screen bedtime card and the widgets (phone/; src/lib/phoneSurfaces.ts). -->
+        <receiver android:name=".phone.PhoneAnswerReceiver" android:exported="false" />
+        <receiver android:name=".phone.TonightAlarmReceiver" android:exported="false" />
+        <receiver android:name=".phone.TonightWidgetMedium" android:label="@string/arbor_widget_medium_label" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/arbor_widget_medium_info" />
+        </receiver>
+        <receiver android:name=".phone.TonightWidgetSmall" android:label="@string/arbor_widget_small_label" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/arbor_widget_small_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -38,4 +54,6 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- H27: the Tonight card is a notification (asked only when the parent turns it on). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>
