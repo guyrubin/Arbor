@@ -87,7 +87,10 @@ describe("ENG-09 — the lifecycle module is wired into Today", () => {
   // B-LOOP-07 re-pin: the lifecycle moment is never a Today module any more —
   // it renders behind the "More for today" door, only when resolved.
   it("renders only when a moment was resolved AND the coordinator chose it (never a sibling module)", () => {
-    expect(overview).toContain('const lifecycleKey = lifecycle.moment && todayOffer.offer?.kind === "what-changed" ? LIFECYCLE_NOTE[lifecycle.moment.kind] : undefined;');
+    // H11 (Arbor 2.0): the one exemption is the first evening's close, which
+    // answers the sign-up the parent just finished and asks no proactive slot.
+    expect(overview).toContain('const lifecycleKey = lifecycle.moment && (firstEvening || todayOffer.offer?.kind === "what-changed") ? LIFECYCLE_NOTE[lifecycle.moment.kind] : undefined;');
+    expect(overview).toContain('const firstEvening = lifecycle.moment?.kind === "first-evening";');
     expect(overview).not.toMatch(/data-module="today-lifecycle"/);
   });
 
@@ -242,7 +245,12 @@ describe("ENG-L2 — the interests capture is wired to the field that already wo
     // assertions below actually protect: a kind is sticky only when it is an
     // open question or an unfinished walk, and everything else is marked seen
     // the first time it renders.
-    expect([...LIFECYCLE_STICKY_KINDS].sort()).toEqual(["first-moment", "interest-ask"]);
+    // H11 (Arbor 2.0) adds "first-evening": it is still retired after the
+    // render that draws it, but by NowFirstEvening's mount (markShown) rather
+    // than by this hook, so an open of Now that could not draw it (a higher
+    // lead, a paused Arbor) does not use it up unseen.
+    expect([...LIFECYCLE_STICKY_KINDS].sort()).toEqual(["first-evening", "first-moment", "interest-ask"]);
+    expect(hook).toMatch(/const markShown = useCallback\(\(\) => \{\s*if \(momentKey\) markLifecycleSeen\(childId, momentKey\);/);
     expect(hook).toMatch(
       /if \(!LIFECYCLE_STICKY_KINDS\.has\(momentKind\)\) markLifecycleSeen\(childId, momentKey\)/,
     );

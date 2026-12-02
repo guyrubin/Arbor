@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { cachedEntitlement } from "../../hooks/useEntitlement";
 import { ROUTINE_PLAN_PREFIX } from "../../lib/routineTemplates";
@@ -31,10 +31,14 @@ export function firstEveningTrial(e: Pick<EntitlementInfo, "source" | "accessEnd
  *  under the lifecycle note ("Two minutes in. That's a good start."). Plain
  *  lines and no counts of the child; nothing here can be tapped, so the
  *  plan card above keeps the one filled button. */
-export function NowFirstEvening({ name, plans, completedAt, now }: {
+export function NowFirstEvening({ name, plans, completedAt, now, onShown }: {
   name: string; plans: readonly Pick<ActionPlan, "id" | "title">[]; completedAt: string | null | undefined; now: Date;
+  /** Marks the moment seen once it has actually been drawn (it is sticky until then). */
+  onShown?: () => void;
 }) {
   const { t, uiLang } = useLanguage();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onShown?.(); }, []);
   const kept = firstEveningKept(plans, completedAt);
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const when = new Intl.DateTimeFormat(uiLang === "he" ? "he" : "en", { weekday: "long" }).format(tomorrow);

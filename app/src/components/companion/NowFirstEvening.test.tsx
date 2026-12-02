@@ -54,6 +54,8 @@ describe("H11 first evening on Now", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const now = readFileSync(path.join(here, "NowView.tsx"), "utf8");
     expect(now).toContain('"first-evening": "elev.lifecycle.day.title"');
-    expect(now).toMatch(/lifecycleNote && lifecycle\.moment\?\.kind === "first-evening" && <NowFirstEvening/);
+    // H11 r2: the close does not depend on the proactive slot, and marks itself seen when drawn.
+    expect(now).toMatch(/lifecycleNote && firstEvening && <NowFirstEvening[^>]*onShown=\{lifecycle\.markShown\}/);
+    expect(now).toMatch(/\(firstEvening \|\| todayOffer\.offer\?\.kind === "what-changed"\)/);
   });
 });
