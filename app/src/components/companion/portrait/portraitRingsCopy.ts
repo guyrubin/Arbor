@@ -143,6 +143,30 @@ export interface PortraitRingsCopy {
   makeRoutine: string;
   afterTry: string;
   nextFoot: string;
+  // Polish 2 Dec (B-Portrait-D, AB-MyChild-Phone)
+  helpIn: string;
+  helpInAria: string;
+  allSixWays: string;
+  overTime: string;
+  todayTick: string;
+  colArea: string;
+  colContext: string;
+  colContextSub: string;
+  colNow: string;
+  colNowSub: string;
+  colNext: string;
+  colNextSub: string;
+  todayChip: string;
+  ctxEarlier: string;
+  ctxHide: string;
+  nothingListed: string;
+  mapKeyCtx: string;
+  bandCdc: string;
+  nextNoticeK: string;
+  remindAt: string;
+  reminded: string;
+  remindFailed: string;
+  oneThing: string;
 }
 
 const EN: PortraitRingsCopy = {
@@ -163,8 +187,8 @@ const EN: PortraitRingsCopy = {
   legendNone: "Nothing yet",
   labelCount: "{area} · {n}",
   areaCrumb: "{name} › {area}",
-  thingsSeenOne: "thing recorded",
-  thingsSeenMany: "things recorded",
+  thingsSeenOne: "thing seen",
+  thingsSeenMany: "things seen",
   first: "First",
   latest: "Latest",
   everyItem: "Every item",
@@ -252,7 +276,7 @@ const EN: PortraitRingsCopy = {
   notSureLine: "Not sure. Arbor will describe it again another time.",
   guideNever: "a guide, never a test",
   weeksTitle: "{name}, week by week",
-  weeksSub: "{n} things kept since {date}, in {k} areas.",
+  weeksSub: "{n} things kept since {date}, in {k} of 8 areas.",
   weekOf: "Week of {date}",
   weekNone: "nothing kept",
   weeksFoot: "What you kept, not how {name} is doing. An empty week is a busy week.",
@@ -280,6 +304,29 @@ const EN: PortraitRingsCopy = {
   makeRoutine: "Make it a routine",
   afterTry: "After you try it",
   nextFoot: "Answers “{words}”. Nothing is compared and nothing is scored.",
+  helpIn: "Help in {area}",
+  helpInAria: "Help in {area} · six ways",
+  allSixWays: "All six ways",
+  overTime: "{area} over time, {date} to today",
+  todayTick: "today",
+  colArea: "Area",
+  colContext: "Around {age}",
+  colContextSub: "for context",
+  colNow: "By {age}",
+  colNowSub: "{name}’s year now",
+  colNext: "Around {age}",
+  colNextSub: "coming next",
+  todayChip: "today {age}",
+  ctxEarlier: "{n} earlier, for context ›",
+  ctxHide: "Hide the earlier ones",
+  nothingListed: "Nothing listed at {age}.",
+  mapKeyCtx: "Context, not asked",
+  bandCdc: "{band} · CDC 2022",
+  nextNoticeK: "Next to notice · {area}",
+  remindAt: "Remind me at {time}",
+  reminded: "Sent to your calendar for {time}.",
+  remindFailed: "That did not reach your calendar. Try again.",
+  oneThing: "one thing",
 };
 
 const HE: PortraitRingsCopy = {
@@ -300,8 +347,8 @@ const HE: PortraitRingsCopy = {
   legendNone: "עדיין אין",
   labelCount: "{area} · {n}",
   areaCrumb: "{name} › {area}",
-  thingsSeenOne: "דבר מתועד",
-  thingsSeenMany: "דברים מתועדים",
+  thingsSeenOne: "דבר שראיתם",
+  thingsSeenMany: "דברים שראיתם",
   first: "ראשון",
   latest: "אחרון",
   everyItem: "כל הפריטים",
@@ -389,7 +436,7 @@ const HE: PortraitRingsCopy = {
   notSureLine: "לא בטוחים. ארבור יתאר את זה שוב בפעם אחרת.",
   guideNever: "מדריך, אף פעם לא מבחן",
   weeksTitle: "{name}, שבוע אחרי שבוע",
-  weeksSub: "{n} דברים נשמרו מאז {date}, ב־{k} תחומים.",
+  weeksSub: "{n} דברים נשמרו מאז {date}, ב־{k} מתוך 8 תחומים.",
   weekOf: "השבוע של {date}",
   weekNone: "לא נשמר דבר",
   weeksFoot: "מה ששמרתם, לא איך {name} מתפתח/ת. שבוע ריק הוא שבוע עמוס.",
@@ -417,6 +464,29 @@ const HE: PortraitRingsCopy = {
   makeRoutine: "להפוך לשגרה",
   afterTry: "אחרי שניסיתם",
   nextFoot: "עונה על ״{words}״. שום דבר לא מושווה ושום דבר לא מקבל ציון.",
+  helpIn: "עזרה ב{area}",
+  helpInAria: "עזרה ב{area} · שש דרכים",
+  allSixWays: "כל שש הדרכים",
+  overTime: "{area} לאורך הזמן, מ־{date} עד היום",
+  todayTick: "היום",
+  colArea: "תחום",
+  colContext: "בסביבות {age}",
+  colContextSub: "להקשר",
+  colNow: "עד {age}",
+  colNowSub: "השנה של {name} עכשיו",
+  colNext: "בסביבות {age}",
+  colNextSub: "מה שבא אחר כך",
+  todayChip: "היום {age}",
+  ctxEarlier: "{n} מוקדמים יותר, להקשר ›",
+  ctxHide: "להסתיר את המוקדמים",
+  nothingListed: "לא רשום דבר בגיל {age}.",
+  mapKeyCtx: "הקשר, בלי שאלה",
+  bandCdc: "{band} · CDC 2022",
+  nextNoticeK: "לשים לב בהמשך · {area}",
+  remindAt: "להזכיר לי ב־{time}",
+  reminded: "נשלח ליומן שלכם ל־{time}.",
+  remindFailed: "זה לא הגיע ליומן. נסו שוב.",
+  oneThing: "דבר אחד",
 };
 
 export const PORTRAIT_RINGS_COPY: Readonly<Record<"en" | "he", PortraitRingsCopy>> = { en: EN, he: HE };

@@ -141,14 +141,12 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
   return (
     <article className="pr-leaf" data-testid="leaf-source" data-leaf={leaf.id} data-kind={leaf.kind} aria-labelledby="pr-leaf-title">
       <div className="pr-leaf-top">
-        <button type="button" className="pr-back" data-testid="leaf-back" onClick={onBack}>
-          <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />
-          <span>{copy.back}</span>
+        {/* Polish 2 Dec (B-Portrait-D): Back names the area it returns to; the crumb is an eyebrow beside it. */}
+        <button type="button" className="pr-back" data-testid="leaf-back" onClick={onBack} title={copy.back}>
+          <Icon name="chevron_left" size={18} className="rtl:-scale-x-100" />
+          <span>{area}</span>
         </button>
-        <p className="pr-crumb" dir={lang === "he" ? "rtl" : "ltr"}>
-          <span className="pr-dot" aria-hidden="true" style={{ background: leaf.kind === "hard" ? HARD_MARK : areaHue(leaf.domain) }} />
-          {fill(copy.leafCrumb, { name, area })}
-        </p>
+        <p className="pr-crumb" dir={lang === "he" ? "rtl" : "ltr"}>{fill(copy.leafCrumb, { name, area })}</p>
       </div>
       <h3 className="pr-leaf-title" id="pr-leaf-title" dir="auto">{story.title}</h3>
       <div className="pr-quote-box" data-testid="leaf-quote-box">

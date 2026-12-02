@@ -386,7 +386,7 @@ describe("H16 — every leaf to the source", () => {
 });
 
 describe("H15 — the Milestones tab: the map at the child's age", () => {
-  it.each(["en", "he"] as const)("three age rings with a today line, numbered rows that match the map, no score (%s)", lang => {
+  it.each(["en", "he"] as const)("three age bands with a today line, the open area's rows in order that match the map, no score (%s)", lang => {
     state.lang = lang;
     withRecord([]);
     state.query = "area=talking";
@@ -398,9 +398,9 @@ describe("H15 — the Milestones tab: the map at the child's age", () => {
     const rows = [...html.matchAll(/data-testid="map-row" data-n="(\d+)"/g)].map(m => Number(m[1]));
     expect(rows.length).toBeGreaterThan(0);
     expect(rows).toEqual(rows.map((_, i) => i + 1));
-    // The same numbers are drawn on the ring for the open area.
-    // Fidelity pass (H15): the numbers sit on their own leaves, not in badges.
-    expect(html.match(/class="pr-num-svg"/g)).toHaveLength(rows.length);
+    // Polish 2 Dec (B-Portrait-D): the map is a table of cells by age band, not
+    // wedges with numbered leaves; the open area's cells keep their order (data-n).
+    expect(html).toContain('data-band="next"');
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
     expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(["child-milestone-map"]);
     const text = words(html);
@@ -468,6 +468,39 @@ describe("H25 — My child on the phone: record, reading, one next step", () => 
   it("the desk shows no phone record", () => {
     withRecord([moment("l1", "Sang the whole bath song.", 1)]);
     expect(render()).not.toContain('data-testid="mychild-phone"');
+  });
+});
+
+describe("Polish 2 Dec — B-Portrait-D and AB-MyChild-Phone details", () => {
+  it("the open area carries its ring glyph, a dated line of dots, and a door to its area page", () => {
+    withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 2)]);
+    state.query = "area=talking";
+    const html = render();
+    expect(html).toContain('data-testid="area-mini-wedge"');
+    expect(html.match(/data-testid="area-timeline-dot"/g)).toHaveLength(2);
+    expect(html).toContain('href="#/development?view=area&amp;area=talking" data-testid="portrait-area-page"');
+    expect(html.match(/data-testid="ring-date-tick"/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("the map is a table by age band, with the today chip on the coming band", () => {
+    withRecord([]);
+    state.query = "area=talking";
+    const html = render({ lens: "map" });
+    expect(html).toContain('role="table" data-testid="milestone-map"');
+    expect(html).toMatch(/data-band="next"><span class="pr-th-row"><b>[^<]+<\/b><span class="pr-today-chip" data-testid="map-today">/);
+    expect(html).toContain('href="#/development?view=area&amp;area=talking" data-testid="portrait-area-page"');
+  });
+
+  it("the phone's next step: a routine, a reminder and the answers; the week card names what to notice next", () => {
+    state.phone = true;
+    withRecord([moment("l1", "Sang the whole bath song.", 1)]);
+    const html = render();
+    expect(html).toContain('data-testid="next-routine"');
+    expect(html).toContain('data-testid="next-remind"');
+    expect(html).toContain('data-testid="phone-next-notice"');
+    // One filled button in the card.
+    const card = html.slice(html.indexOf('data-testid="phone-next"'));
+    expect(card.match(/pr-btn filled/g)).toHaveLength(1);
   });
 });
 
