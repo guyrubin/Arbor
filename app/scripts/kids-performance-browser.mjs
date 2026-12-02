@@ -40,7 +40,7 @@ try {
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
   for (const width of [375, 1280]) for (const lang of ['en', 'he']) for (const game of games) {
-    const context = await browser.newContext({ viewport: { width, height: width === 375 ? 812 : 800 }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
+    const context = await browser.newContext({ viewport: { width, height: width === 375 ? 812 : 800 }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     await context.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
     await context.addInitScript(() => {
       Math.random = () => 0;
@@ -128,7 +128,7 @@ try {
   // isolated negative control, then check the live scene after a resize.
   const sneakCells = [...RELEASE_VIEWPORTS, ...DEVICE_VIEWPORTS.filter(cell => cell.id.startsWith('landscape-'))];
   for (const { id, w: width, h: height, lang } of sneakCells) {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     await context.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
     await context.addInitScript(() => {
       localStorage.setItem('arbor.flags.sneakFreeze', '1');

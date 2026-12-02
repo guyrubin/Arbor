@@ -45,7 +45,7 @@ export async function verifyStudioWorldPlates({ browser, base, output }) {
   for (const viewport of RELEASE_VIEWPORTS) {
     const context = await browser.newContext({
       viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce',
-    }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
+    }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);

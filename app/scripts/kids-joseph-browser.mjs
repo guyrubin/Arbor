@@ -23,7 +23,7 @@ export async function verifyJosephStory({ browser, base, output }) {
   const results = [];
   const failures = [];
   for (const cell of cells) {
-    const context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
+    const context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     const page = await context.newPage();
     const errors = [], unexpected = [], narrationReads = [], staticReads = [], screenshots = [], pages = [], outcomes = [], endings = [];
     const decodedAssets = new Map();
