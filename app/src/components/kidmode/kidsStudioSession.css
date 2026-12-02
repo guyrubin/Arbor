@@ -4,7 +4,10 @@
    the morning map and the evening goodbye. */
 /* KS-Studio's scene colours, mixed from the Arbor tokens (no raw colour in a kid stylesheet):
    the toy-voice brown of the hello and the islands, the sun's warm slice. */
-.ks-kid { --ks-brown: color-mix(in srgb, var(--arbor-peach-ink) 50%, black); --ks-sun: color-mix(in srgb, var(--arbor-yellow) 75%, var(--arbor-paper-elevated)); --ks-sun-sky: var(--arbor-yellow-wash); position: relative; box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; font-family: var(--font-sans); }
+/* Polish 2 Dec: the sun's colours ride on the sun too — in the game bar (outside .ks-kid) the
+   unset vars painted it black. */
+.ks-kid, .ks-sun { --ks-sun: color-mix(in srgb, var(--arbor-yellow) 75%, var(--arbor-paper-elevated)); --ks-sun-sky: var(--arbor-yellow-wash); }
+.ks-kid { --ks-brown: color-mix(in srgb, var(--arbor-peach-ink) 50%, black); position: relative; box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; font-family: var(--font-sans); }
 .ks-kid h1, .ks-kid p { font-family: var(--font-sans); letter-spacing: 0; }
 .ks-hello { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 70px 26px 28px; text-align: center;
   background: radial-gradient(120% 80% at 50% 20%, var(--arbor-yellow-wash) 0%, color-mix(in srgb, var(--arbor-peach) 20%, var(--arbor-paper-elevated)) 55%, color-mix(in srgb, var(--arbor-pink) 20%, var(--arbor-paper-elevated)) 100%); }
@@ -19,7 +22,7 @@
 .ks-map { overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--arbor-sky) 25%, var(--arbor-paper-elevated)) 0%, color-mix(in srgb, var(--arbor-sage) 15%, var(--arbor-paper-elevated)) 45%, color-mix(in srgb, var(--arbor-yellow) 25%, var(--arbor-paper-elevated)) 100%); }
 .ks-map-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 22px 18px 0; }
 .ks-map-sprout { display: grid; place-items: center; inline-size: 54px; block-size: 54px; border-radius: 50%; background: var(--arbor-paper-elevated); box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--arbor-ink) 40%, transparent); }
-.ks-kid .ks-map-title { margin: 0; font-weight: 800; font-size: 20px; color: var(--arbor-green-ink); }
+.ks-kid .ks-map-title { margin: 0; font-weight: 800; font-size: 20px; color: color-mix(in srgb, var(--arbor-green-ink) 55%, var(--arbor-ink)); }
 .ks-map-head .ks-sun { margin-inline-start: auto; flex: none; }
 .ks-map-path { position: absolute; inset-block-start: 110px; inset-inline: 0; inline-size: 100%; block-size: calc(100% - 170px); }
 .ks-map-path path { vector-effect: non-scaling-stroke; stroke: var(--arbor-paper-elevated); stroke-width: 16; fill: none; stroke-linecap: round; stroke-dasharray: 2 26; }
@@ -42,11 +45,17 @@
   background: radial-gradient(120% 80% at 50% 10%, color-mix(in oklab, var(--arbor-ink) 82%, var(--arbor-lav)) 0%, var(--arbor-ink) 60%); }
 .ks-kid .ks-bye-title { margin: 0; font-weight: 800; font-size: 26px; color: var(--arbor-yellow-wash); }
 .ks-kid .ks-bye-sub { margin: 0; font-weight: 600; font-size: 17px; color: var(--arbor-sky-soft); }
-.ks-bye-gate { margin-block-start: 28px; padding: 12px 20px 8px; border-radius: 24px; background: var(--arbor-paper-elevated); }
+/* Polish 2 Dec (KS-Studio §4): the gate is a white sheet rising from the bottom edge. */
+.ks-bye-gate { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 18px calc(22px + env(safe-area-inset-bottom, 0px)); border-radius: 30px 30px 0 0; background: var(--arbor-paper-elevated); }
+.ks-bye-handle { inline-size: 40px; block-size: 5px; border-radius: 3px; background: var(--arbor-rule-strong); }
+.ks-bye-gate-title { align-self: stretch; font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--arbor-muted); text-align: start; }
+.ks-bye-gate-line { align-self: stretch; margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--arbor-muted); text-align: start; }
 
 .ks-go:focus-visible, .ks-island:focus-visible { outline: 3px solid var(--arbor-ink); outline-offset: 4px; }
 @media (min-width: 900px) {
   .ks-islands, .ks-map-path { inset-inline: calc(50% - 300px); inline-size: 600px; }
+  .ks-map-head { max-inline-size: 600px; margin-inline: auto; }
+  .ks-bye-gate { inset-inline: calc(50% - 280px); }
   .ks-kid .ks-hello-title { font-size: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {

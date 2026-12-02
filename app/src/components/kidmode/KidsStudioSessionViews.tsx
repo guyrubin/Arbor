@@ -154,7 +154,12 @@ export function KidsStudioGoodbye({ name, onExit }: { name: string; onExit: () =
       <KidsStudioSprout size={110} />
       <p className="ks-bye-title" role="heading" aria-level={1}>{copy.sleepy}</p>
       <p className="ks-bye-sub"><bdi>{copy.bye(name)}</bdi> {copy.seeYou}</p>
-      <div className="ks-bye-gate"><HoldExitButton onExit={onExit} /></div>
+      <div className="ks-bye-gate" data-kids-studio-gate="">
+        <span className="ks-bye-handle" aria-hidden="true" />
+        <span className="ks-bye-gate-title">{copy.gateTitle}</span>
+        <HoldExitButton onExit={onExit} />
+        <p className="ks-bye-gate-line">{copy.gateLine}</p>
+      </div>
     </section>
   );
 }
