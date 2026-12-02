@@ -5,6 +5,7 @@ import {
   type LeavesByDomain, type PortraitLeaf,
 } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
+import { fmtDayMonth } from "../../../lib/formatDate";
 
 /**
  * H15 (Arbor 2.0) — the growth rings (B-Portrait-D). Eight wedges, the same
@@ -28,9 +29,10 @@ export interface GrowthRingsProps {
   onArea: (domain: DomainId) => void;
   onLeaf: (leaf: PortraitLeaf) => void;
   compact?: boolean;
+  lang?: "en" | "he";
 }
 
-export default function GrowthRings({ leaves, open, leafId, name, copy, t, onArea, onLeaf, compact = false }: GrowthRingsProps) {
+export default function GrowthRings({ leaves, open, leafId, name, copy, t, onArea, onLeaf, compact = false, lang = "en" }: GrowthRingsProps) {
   const ids = new Set<string>();
   let areas = 0;
   for (const d of DOMAIN_IDS) { if (leaves[d].length) areas++; for (const l of leaves[d]) ids.add(l.id); }
@@ -38,6 +40,21 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
   const centre = things === 0 ? copy.centreNone : fill(areas === 1 ? copy.centreOne : copy.centre, { n: things, k: areas });
   const label = fill(copy.ringsLabel, { name, area: domainName(open, t) });
   const drawn = DOMAIN_IDS.map((d) => ({ d, ...leafSlots(d, leaves[d]) }));
+  // Polish 2 Dec (B-Portrait-D): the open wedge carries its dates along its
+  // clockwise edge — the oldest leaf of each row, inside out — and "today" at the rim.
+  const ticks = ((): { r: number; text: string; today?: boolean }[] => {
+    const open_ = drawn.find((x) => x.d === open);
+    if (!open_ || open_.drawn.length === 0) return [];
+    const seen = new Map<number, string>();
+    open_.drawn.forEach((leaf, k) => {
+      const s = open_.slots[k];
+      const r = Math.round(Math.hypot(s.x - RING.cx, s.y - RING.cy));
+      if (!seen.has(r)) seen.set(r, leaf.at);
+    });
+    const rows = [...seen.entries()].sort((a, b) => a[0] - b[0]).map(([r, at]) => ({ r, text: fmtDayMonth(at, lang) as string }));
+    return [...rows, { r: RING.outer + 12, text: copy.todayTick, today: true }];
+  })();
+  const tickDeg = areaAngle(open) + 24;
 
   return (
     <figure className={`pr-rings${compact ? " compact" : ""}`} data-testid="growth-rings" dir="ltr" aria-label={label} style={{ aspectRatio: `${FRAME.w} / ${FRAME.h}` }}>
@@ -65,6 +82,13 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
         {DOMAIN_IDS.filter((d) => leaves[d].length === 0).map((d) => {
           const [x, y] = ringPoint((RING.inner + RING.outer) / 2 + 10, areaAngle(d));
           return <text key={`n:${d}`} x={x} y={y} textAnchor="middle" className="pr-wedge-none" data-testid="dev-map-none" direction={/[\u0590-\u05FF]/.test(copy.nothingYet) ? "rtl" : "ltr"}>{copy.nothingYet}</text>;
+        })}
+        {ticks.map((tk) => {
+          const [x, y] = ringPoint(tk.r, tickDeg + (tk.today ? 2 : 0));
+          return (
+            <text key={`t:${tk.r}`} x={x} y={y + 4} className={`pr-tick${tk.today ? " today" : ""}`} data-testid="ring-date-tick"
+              direction={lang === "he" ? "rtl" : "ltr"} textAnchor={(Math.cos((tickDeg * Math.PI) / 180) < -0.2) !== (lang === "he") ? "end" : "start"}>{tk.text}</text>
+          );
         })}
         <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 4} fill="var(--arbor-paper-elevated)" stroke="var(--pr-wedge-ink)" strokeOpacity={0.3} strokeWidth={1} />
         <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 22} fill="url(#pr-hub)" />
