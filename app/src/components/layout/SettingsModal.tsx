@@ -15,6 +15,7 @@ import AdminDashboard from "./AdminDashboard";
 import ParentalGatePanel from "./ParentalGatePanel";
 import { consumeSettingsFocus, SETTINGS_FOCUS_ANCHOR } from "./settingsBus";
 import PauseArborControl from "../trust/PauseArborControl";
+import PhoneSettingsSection from "./PhoneSettingsSection";
 import { loadPrefs, shownNudgesToday } from "../../growth/jitaiPrefs";
 import { NOW_V10_COPY } from "../companion/now10/nowV10Copy";
 import { clock24 } from "../companion/now10/dayArcModel";
@@ -426,6 +427,9 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         </div>
         )}
         </Section>
+
+        {/* H32: Settings › On your phone — every phone switch, once (lib/phoneSettings.ts). */}
+        <PhoneSettingsSection />
 
       </div>
       <div className="set-col">
