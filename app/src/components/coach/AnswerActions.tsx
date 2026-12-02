@@ -274,7 +274,7 @@ export default function AnswerActions({ contract, kind, lang, host }: {
 
       {open === "save" && formFor("save") && (
         <AnswerForm open title={t("answer.form.saveTitle")} lang={lang} lands={where("playbook")} confirmLabel={t("answer.form.save")}
-          onConfirm={() => void confirmSave()} onClose={close} busy={busy || !chosen.some(Boolean) || !saveTitle.trim()} error={error} testId="answer-save-sheet">
+          onConfirm={() => void confirmSave()} onClose={close} busy={busy || !chosen.some(Boolean) || !saveTitle.trim()} error={error} testId="answer-save-sheet" form="save">
           <label className="answer-field">
             <span>{t("answer.form.title")}</span>
             <input type="text" value={saveTitle} maxLength={120} dir="auto" onChange={(e) => setSaveTitle(e.target.value)} />
@@ -293,13 +293,13 @@ export default function AnswerActions({ contract, kind, lang, host }: {
 
       {open === "routine" && formFor("routine") && (
         <AnswerForm open title={t("answer.form.routineTitle")} lang={lang} lands={where("routines")} confirmLabel={t("answer.form.start")}
-          onConfirm={() => void confirmRoutine()} onClose={close} busy={busy || routineDays.length === 0 || !routineSteps.some((s) => s.trim())} error={error} testId="answer-routine-sheet">
-          <label className="answer-field">
-            <span>{t("answer.form.name")}</span>
+          onConfirm={() => void confirmRoutine()} onClose={close} busy={busy || routineDays.length === 0 || !routineSteps.some((s) => s.trim())} error={error} testId="answer-routine-sheet" form="routine" tone="do">
+          <label className="answer-field answer-field--name">
+            <span className="sr-only">{t("answer.form.name")}</span>
             <input type="text" value={routineName} maxLength={60} dir="auto" onChange={(e) => setRoutineName(e.target.value)} />
           </label>
           <fieldset className="answer-field">
-            <legend>{t("answer.form.days")}</legend>
+            <legend className="sr-only">{t("answer.form.days")}</legend>
             <div className="answer-days">
               {dayOrder.map((d) => (
                 <button key={d} type="button" className="answer-day" aria-pressed={routineDays.includes(d)} aria-label={t(`answer.dayName.${d}`)}
@@ -309,15 +309,18 @@ export default function AnswerActions({ contract, kind, lang, host }: {
               ))}
             </div>
           </fieldset>
-          <label className="answer-field">
+          <label className="answer-field answer-field--time">
             <span>{t("answer.form.startsAt")}</span>
             <input type="time" value={routineTime} onChange={(e) => setRoutineTime(e.target.value)} />
           </label>
-          <fieldset className="answer-field">
-            <legend>{t("answer.form.steps")}</legend>
+          <fieldset className="answer-field answer-field--steps">
+            <legend className="sr-only">{t("answer.form.steps")}</legend>
             {routineSteps.map((step, i) => (
-              <input key={i} type="text" value={step} dir="auto" maxLength={200} aria-label={t("answer.form.step", { n: i + 1 })}
-                onChange={(e) => setRoutineSteps((s) => s.map((v, j) => (j === i ? e.target.value : v)))} />
+              <span key={i} className="answer-step-edit">
+                <i aria-hidden="true">{i + 1}</i>
+                <input type="text" value={step} dir="auto" maxLength={200} aria-label={t("answer.form.step", { n: i + 1 })}
+                  onChange={(e) => setRoutineSteps((s) => s.map((v, j) => (j === i ? e.target.value : v)))} />
+              </span>
             ))}
           </fieldset>
         </AnswerForm>
@@ -325,7 +328,7 @@ export default function AnswerActions({ contract, kind, lang, host }: {
 
       {open === "remind" && formFor("remind") && (
         <AnswerForm open title={t("answer.form.remindTitle")} lang={lang} lands={where("calendar")} confirmLabel={t("answer.form.makeFile")}
-          onConfirm={() => void confirmRemind()} onClose={close} busy={busy || !remindAt} error={error} testId="answer-remind-sheet">
+          onConfirm={() => void confirmRemind()} onClose={close} busy={busy || !remindAt} error={error} testId="answer-remind-sheet" form="remind">
           <label className="answer-field">
             <span>{t("answer.form.what")}</span>
             <input type="text" value={remindWhat} maxLength={120} dir="auto" onChange={(e) => setRemindWhat(e.target.value)} />
@@ -340,7 +343,7 @@ export default function AnswerActions({ contract, kind, lang, host }: {
 
       {(open === "askVisit" || open === "visitNotes") && (formFor("askVisit") || formFor("visitNotes")) && (
         <AnswerForm open title={t(open === "askVisit" ? "answer.btn.askVisit" : "answer.form.visitTitle")} lang={lang} lands={where("visits")} confirmLabel={t("answer.form.visitAdd")}
-          onConfirm={() => void confirmVisit()} onClose={close} busy={busy || visitQuestionLines(visitNote).length === 0} error={error} testId="answer-visit-sheet">
+          onConfirm={() => void confirmVisit()} onClose={close} busy={busy || visitQuestionLines(visitNote).length === 0} error={error} testId="answer-visit-sheet" form="visit">
           <label className="answer-field">
             <span>{t("answer.form.visitLines")}</span>
             <textarea value={visitNote} rows={5} dir="auto" onChange={(e) => setVisitNote(e.target.value)} />
@@ -350,7 +353,7 @@ export default function AnswerActions({ contract, kind, lang, host }: {
 
       {open === "calendar" && formFor("calendar") && host.appointment && (
         <AnswerForm open title={t("answer.form.calendarTitle")} lang={lang} lands={where("calendar")} confirmLabel={t("answer.form.makeFile")}
-          onConfirm={() => void confirmCalendar()} onClose={close} busy={busy} error={error} testId="answer-calendar-sheet">
+          onConfirm={() => void confirmCalendar()} onClose={close} busy={busy} error={error} testId="answer-calendar-sheet" form="calendar">
           <p className="answer-form__hint" dir="auto">{[host.appointment.who, host.appointment.whenIso ? fmtDayTimeV10(host.appointment.whenIso, he ? "he" : "en") : host.appointment.when].filter(Boolean).join(" · ")}</p>
           <p className="answer-form__hint">{t("answer.form.remindNote")}</p>
         </AnswerForm>

@@ -66,11 +66,12 @@ describe("answerPlan — at most four headers, three steps, Right now leads with
     expect(plan.remainder.moreSteps).toEqual(["Step four."]);
     expect(plan.remainder.observe).toEqual(["Whether the song helps."]);
   });
-  it("right_now: say → do (Do now) → ask (If it gets worse), no explanation header; its prose stays in context", () => {
+  // polish 2 Dec (T-Answer-Phone): Right now reads Do now first, then Say this.
+  it("right_now: do (Do now) → say → ask (If it gets worse), no explanation header; its prose stays in context", () => {
     const plan = answerPlan(base({ governedEscalation: "GOVERNED LINE", escalateIf: [] }));
     expect(plan.kind).toBe("right_now");
-    expect(plan.sections.map((s) => s.role)).toEqual(["say", "do", "ask"]);
-    expect(plan.sections[1].headerKey).toBe("answer.h.doNow");
+    expect(plan.sections.map((s) => s.role)).toEqual(["do", "say", "ask"]);
+    expect(plan.sections[0].headerKey).toBe("answer.h.doNow");
     expect(plan.sections[2].headerKey).toBe("answer.h.worse");
     const ask = plan.sections[2];
     expect(ask.role === "ask" && ask.lines).toEqual(["GOVERNED LINE"]);
@@ -102,7 +103,10 @@ describe("answerPlan — at most four headers, three steps, Right now leads with
 
 describe("answerButtons — ≤3, one filled at index 0, Save last, each names where it lands", () => {
   const cases: [string, CoachContract, Parameters<typeof answerButtons>[2], string[]][] = [
-    ["right_now", base({ governedEscalation: "G" }), { speech: true, keepMoment: true }, ["read", "calm", "keepMoment"]],
+    // polish 2 Dec (T-Answer-Phone): Read it to me · Calm timer · Save; Keep the moment
+    // only when nothing in the answer can be saved.
+    ["right_now", base({ governedEscalation: "G" }), { speech: true, keepMoment: true }, ["read", "calm", "save"]],
+    ["right_now", base({ governedEscalation: "G", todayPlan: [], observe: [], parentScript: "" }), { speech: true, keepMoment: true }, ["calm", "keepMoment"]],
     ["try", base(), {}, ["routine", "remind", "save"]],
     ["understand", base({ todayPlan: [] }), {}, ["askVisit", "save"]],
     ["care", base({ todayPlan: [], document: DOC }), { appointment: true }, ["visitNotes", "calendar", "save"]],
@@ -128,7 +132,7 @@ describe("answerButtons — ≤3, one filled at index 0, Save last, each names w
     expect(answerButtons("care", base({ todayPlan: [], document: DOC }), { appointment: false }).map((b) => b.id)).toEqual(["visitNotes", "save"]);
     // no speech → Read is omitted and the next slot becomes the filled one
     const noSpeech = answerButtons("right_now", base({ governedEscalation: "G" }), { speech: false, keepMoment: true });
-    expect(noSpeech.map((b) => b.id)).toEqual(["calm", "keepMoment"]);
+    expect(noSpeech.map((b) => b.id)).toEqual(["calm", "save"]);
     expect(noSpeech[0].primary).toBe(true);
     // nothing to save → no Save
     expect(answerButtons("try", base({ todayPlan: [], observe: [], parentScript: "" })).map((b) => b.id)).toEqual([]);

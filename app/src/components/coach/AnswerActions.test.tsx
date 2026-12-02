@@ -106,12 +106,19 @@ describe("H01 · three buttons, only the first filled, Save last", () => {
     });
   }
 
-  it("Right now: Read it to me · Calm timer · Keep the moment; Keep the moment opens the capture sheet with the parent's words", () => {
+  // polish 2 Dec (T-Answer-Phone): Right now's third button is Save; Keep the moment
+  // remains the door when the answer holds nothing to save.
+  it("Right now: Read it to me · Calm timer · Save", () => {
+    const row = buttons(render({ contract: contract({ governedEscalation: "GOVERNED" }), kind: "right_now", lang: "en", host: host() }));
+    expect(row.map((b) => b.props["data-answer-button"])).toEqual(["read", "calm", "save"]);
+  });
+
+  it("Right now with nothing to save: Keep the moment opens the capture sheet with the parent's words", () => {
     const h = host();
-    const tree = render({ contract: contract({ governedEscalation: "GOVERNED" }), kind: "right_now", lang: "en", host: h });
+    const tree = render({ contract: contract({ governedEscalation: "GOVERNED", todayPlan: [], observe: [], parentScript: "" }), kind: "right_now", lang: "en", host: h });
     const row = buttons(tree);
-    expect(row.map((b) => b.props["data-answer-button"])).toEqual(["read", "calm", "keepMoment"]);
-    row[2].props.onClick();
+    expect(row.map((b) => b.props["data-answer-button"])).toEqual(["calm", "keepMoment"]);
+    row[1].props.onClick();
     expect(h.keepMoment).toHaveBeenCalledWith(h.question);
     expect(h.saveAnswer).not.toHaveBeenCalled();
   });
@@ -129,7 +136,7 @@ describe("H01 · three buttons, only the first filled, Save last", () => {
   it("no speech on this device → the Read slot is omitted, never replaced", () => {
     voice.voiceSupported.mockReturnValueOnce(false);
     const row = buttons(render({ contract: contract(), kind: "right_now", lang: "en", host: host() }));
-    expect(row.map((b) => b.props["data-answer-button"])).toEqual(["calm", "keepMoment"]);
+    expect(row.map((b) => b.props["data-answer-button"])).toEqual(["calm", "save"]);
     expect(row[0].props["data-primary"]).toBe("true");
   });
 

@@ -74,7 +74,7 @@ export function AnswerLive({ text, lang }: { text: string; lang: UiLang }) {
 /** The short prefilled form behind every answer button. Nothing happens until
  *  the parent confirms; the form names where the result lands and that
  *  nothing is sent. */
-export function AnswerForm({ open, title, lang, lands, confirmLabel, onConfirm, onClose, busy = false, error, testId, children }: {
+export function AnswerForm({ open, title, lang, lands, confirmLabel, onConfirm, onClose, busy = false, error, testId, form, tone, children }: {
   open: boolean;
   title: string;
   lang: UiLang;
@@ -86,6 +86,10 @@ export function AnswerForm({ open, title, lang, lands, confirmLabel, onConfirm, 
   busy?: boolean;
   error?: string | null;
   testId: string;
+  /** Polish 2 Dec (T-Answer-Phone): which short form, for its own layout. */
+  form?: "save" | "routine" | "remind" | "visit" | "calendar";
+  /** The header family the form continues (the routine is "Try this"'s violet). */
+  tone?: AnswerRole;
   children: React.ReactNode;
 }) {
   const compact = useCompactSurface();
@@ -94,6 +98,8 @@ export function AnswerForm({ open, title, lang, lands, confirmLabel, onConfirm, 
     <form
       className="answer-form"
       data-testid={testId}
+      data-form={form}
+      data-tone={tone}
       dir={lang === "he" ? "rtl" : "ltr"}
       onSubmit={(event) => { event.preventDefault(); if (!busy) onConfirm(); }}
     >
@@ -104,11 +110,13 @@ export function AnswerForm({ open, title, lang, lands, confirmLabel, onConfirm, 
       {children}
       <p className="answer-form__note">{t("answer.form.nothingSent")}</p>
       {error && <p role="alert" className="answer-form__error" data-testid={`${testId}-error`}>{error}</p>}
+      {/* Polish 2 Dec (T-Answer-Phone): one full-width filled button closes the form;
+          "Not now" is the quiet way out beneath it. */}
       <div className="answer-form__actions">
-        <button type="submit" className="answer-btn is-primary" data-testid={`${testId}-confirm`} disabled={busy} aria-busy={busy || undefined}>
+        <button type="submit" className="answer-btn is-primary answer-form__confirm" data-testid={`${testId}-confirm`} disabled={busy} aria-busy={busy || undefined}>
           {confirmLabel}
         </button>
-        <button type="button" className="answer-btn" onClick={onClose}>{t("answer.form.cancel")}</button>
+        <button type="button" className="answer-form__cancel" onClick={onClose}>{t("answer.form.cancel")}</button>
       </div>
     </form>
   );

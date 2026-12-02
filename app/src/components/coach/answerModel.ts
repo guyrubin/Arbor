@@ -116,7 +116,7 @@ export interface AnswerPlan {
  * The sections in reading order, at most four, empty ones omitted.
  * `prominent`: the urgent tier already shows the escalation lines under the
  * calm safety line at the top, so the Ask-someone section is not repeated.
- * Right now leads with Say this (backlog H01), then Do now, then If it gets
+ * Right now leads with Do now (T-Answer-Phone, polish 2 Dec), then Say this, then If it gets
  * worse; it carries no explanation header (its prose stays in the closed
  * context panel). Every other kind reads explain → do → say → ask.
  */
@@ -164,7 +164,8 @@ export function answerPlan(contract: CoachContract, opts: { prominent?: boolean;
     documentNoteShown = true;
   }
 
-  const ordered = kind === "right_now" ? [say, doSection, ask] : [explain, doSection, say, ask];
+  // Polish 2 Dec (T-Answer-Phone): Right now reads Do now → Say this → If it gets worse.
+  const ordered = kind === "right_now" ? [doSection, say, ask] : [explain, doSection, say, ask];
   const sections = ordered.filter((s): s is AnswerSection => s !== null).slice(0, ANSWER_MAX_SECTIONS);
   const stepsShown = doSection?.role === "do" && doSection.field === "todayPlan";
 
@@ -253,7 +254,10 @@ export function answerButtons(kind: AnswerKind, contract: CoachContract, caps: A
   if (kind === "right_now") {
     if (caps.speech !== false && (has.script || has.steps.length)) ids.push("read");
     ids.push("calm");
-    if (caps.keepMoment !== false) ids.push("keepMoment");
+    // Polish 2 Dec (T-Answer-Phone): the third is Save (Arbor's own words, DS-Words);
+    // Keep the moment stays the door when nothing in the answer can be saved.
+    if (has.saveable) ids.push("save");
+    else if (caps.keepMoment !== false) ids.push("keepMoment");
   } else if (kind === "try") {
     if (has.steps.length) ids.push("routine", "remind");
     if (has.saveable) ids.push("save");
