@@ -11,6 +11,15 @@ PLIST_OUT=ios/App/App/GoogleService-Info.plist
 INFO=ios/App/App/Info.plist
 PBX=ios/App/App.xcodeproj/project.pbxproj
 
+# Append one URL scheme to Info.plist's CFBundleURLTypes, beside Arbor's own `arbor` scheme (H26),
+# never in its place. `plutil -append` adds at the end whatever the array holds; a scheme already
+# there is left alone, so a second run changes nothing.
+add_url_scheme() {
+  if /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$INFO" 2>/dev/null | grep -qF "$1"; then return 0; fi
+  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$INFO" 2>/dev/null || true
+  plutil -insert CFBundleURLTypes -json "{\"CFBundleURLSchemes\":[\"$1\"]}" -append "$INFO"
+}
+
 if [ -n "${IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
   echo "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 -d > "$PLIST_OUT"
   plutil -lint "$PLIST_OUT"
@@ -20,11 +29,7 @@ if [ -n "${IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
   fi
   # Google Sign-In returns to the app through its reversed client id URL scheme.
   REVERSED=$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" "$PLIST_OUT")
-  # H26: Info.plist already declares Arbor's own `arbor` scheme; Google's goes in beside it.
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$INFO" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$INFO"
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$INFO"
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED" "$INFO"
+  add_url_scheme "$REVERSED"
   # Add the plist to the App target's resources so it ships in the bundle.
   ruby scripts/native-auth-ios-xcode.rb
   echo "native auth: GoogleService-Info.plist installed for $BUNDLE"
@@ -44,10 +49,7 @@ elif [ -z "${ASC_KEY_ID:-}" ]; then
 <key>PROJECT_ID</key><string>compile-probe</string>
 </dict></plist>
 PLIST
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$INFO" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$INFO"
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$INFO"
-  /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.000000000000-compileprobe" "$INFO"
+  add_url_scheme com.googleusercontent.apps.000000000000-compileprobe
   ruby scripts/native-auth-ios-xcode.rb
   echo "::warning::Compile probe: unsigned archive built with a SYNTHETIC Firebase config (no native sign-in). Set IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 for real builds (B-GA-19)."
 else
