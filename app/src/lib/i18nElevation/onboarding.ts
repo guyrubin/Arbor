@@ -97,7 +97,6 @@ export const en: Record<string, string> = {
   "ob.starts.portraitSub": "Pencil leaves, nothing to test",
   "ob.starts.go": "Start with {n}",
   "ob.starts.none": "Start with nothing for now",
-  "ob.done.portrait": "{name}'s portrait is open.",
   // H09 family opening (dark until B-GA-08/09)
   "fp.open.title": "Share a message from school or the class chat.",
   "fp.open.sub": "Paste it, or share it here from WhatsApp or an email. Arbor turns it into a plan before asking anything else.",
@@ -125,6 +124,7 @@ export const en: Record<string, string> = {
   "fp.open.saving": "Saving the plan…",
   "fp.open.error": "That didn't work, and nothing was kept. Try again.",
   "fp.open.inviteFailed": "The plan is saved. The invite didn't go; you can invite from the plan.",
+  "fp.open.continueNoInvite": "Continue without the invite",
 };
 export const he: Record<string, string> = {
   "ob.first.loadError": "לא הצלחנו לטעון את פרטי הילדים. נסו שוב.",
@@ -224,7 +224,6 @@ export const he: Record<string, string> = {
   "ob.starts.portraitSub": "עלים בעיפרון, בלי מבחן",
   "ob.starts.go": "להתחיל עם {n}",
   "ob.starts.none": "להתחיל בלי כלום בינתיים",
-  "ob.done.portrait": "הדיוקן של {name} פתוח.",
   "fp.open.title": "שתפו הודעה מהגן, מבית הספר או מקבוצת הכיתה.",
   "fp.open.sub": "הדביקו אותה, או שתפו לכאן מוואטסאפ או ממייל. ארבור הופך אותה לתוכנית לפני שהוא שואל משהו נוסף.",
   "fp.open.label": "ההודעה",
@@ -251,4 +250,5 @@ export const he: Record<string, string> = {
   "fp.open.saving": "שומרים את התוכנית…",
   "fp.open.error": "זה לא הצליח, ושום דבר לא נשמר. נסו שוב.",
   "fp.open.inviteFailed": "התוכנית נשמרה. ההזמנה לא נשלחה; אפשר להזמין מתוך התוכנית.",
+  "fp.open.continueNoInvite": "להמשיך בלי ההזמנה",
 };

@@ -62,18 +62,28 @@ describe("H09: nothing is kept before a child exists; kept rows land on the firs
     ]);
     expect(CHILD_SUBCOLLECTIONS).toContain("familyPlanDates");
   });
-  it("saves the dates, invites the co-parent, then completes; an invite failure keeps the plan", async () => {
-    for (const [share, outcome] of [[async () => ({}), "saved"], [async () => { throw new Error("403"); }, "invite-failed"]] as const) {
+  it("saves the dates, invites the co-parent, then completes; an invite failure keeps the plan and stays to say so", async () => {
+    for (const [share, outcome, finished] of [[async () => ({}), "saved", 1], [async () => { throw new Error("403"); }, "invite-failed", 0]] as const) {
       const upsert = vi.fn(async () => {}), finish = vi.fn(async () => {}), createShare = vi.fn(share);
-      expect(await saveFamilyOpening({ items: ITEMS, uid: "owner", childId: "c1", childName: "Dylan", invite: " yoav@example.test ", now: NOW, upsert, createShare, finish })).toBe(outcome);
+      expect(await saveFamilyOpening({ items: ITEMS, uid: "owner", childId: "c1", childName: "Dylan", invite: " yoav@example.test ", now: NOW, readAt: NOW.getTime(), upsert, createShare, finish })).toBe(outcome);
       expect(upsert).toHaveBeenCalledTimes(2);
       expect(createShare).toHaveBeenCalledWith({ childId: "c1", childName: "Dylan", recipientEmail: "yoav@example.test", role: "co_parent" });
-      expect(finish).toHaveBeenCalledOnce();
+      // Critic round 1: a failed invite is shown on this step, not lost behind navigation.
+      expect(finish).toHaveBeenCalledTimes(finished);
     }
+  });
+  it("a retry after a partial write rewrites the same rows (ids come from the read, not the attempt)", async () => {
+    const written = new Map<string, unknown>();
+    let calls = 0;
+    const upsert = vi.fn(async (row: { id: string }) => { if (++calls === 2) throw new Error("offline"); written.set(row.id, row); });
+    const base = { items: ITEMS, uid: "owner", childId: "c1", childName: "Dylan", invite: "", readAt: NOW.getTime(), createShare: vi.fn(), finish: vi.fn(async () => {}) };
+    await expect(saveFamilyOpening({ ...base, now: NOW, upsert })).rejects.toThrow();
+    await saveFamilyOpening({ ...base, now: new Date(NOW.getTime() + 60_000), upsert });
+    expect([...written.keys()]).toHaveLength(2);
   });
   it("a date that is not written completes nothing", async () => {
     const finish = vi.fn(async () => {}), createShare = vi.fn(async () => ({}));
-    await expect(saveFamilyOpening({ items: ITEMS, uid: "owner", childId: "c1", childName: "Dylan", invite: "", now: NOW,
+    await expect(saveFamilyOpening({ items: ITEMS, uid: "owner", childId: "c1", childName: "Dylan", invite: "", now: NOW, readAt: NOW.getTime(),
       upsert: async () => { throw new Error("offline"); }, createShare, finish })).rejects.toThrow();
     expect(finish).not.toHaveBeenCalled(); expect(createShare).not.toHaveBeenCalled();
   });

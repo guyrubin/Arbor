@@ -36,33 +36,37 @@ export const FAMILY_PHASE_STEP: Record<FamilyPhase, 1 | 2 | 3 | 4> = { share: 1,
 export const keepableItem = (item: FamilyPlanExtractItem): boolean =>
   item.kind !== "note" && isDay(item.date) && (!item.time || isTime(item.time)) && item.title.trim().length > 0;
 
-/** The held rows → the first child's plan dates (pure; byUid is the owner). */
-export function familyDates(items: readonly FamilyPlanExtractItem[], byUid: string, now: Date, newId: (i: number) => string): FamilyPlanDate[] {
-  const messageId = `msg-${now.getTime().toString(36)}`;
+/** The held rows → the first child's plan dates (pure; byUid is the owner).
+ *  `readAt` is the moment the message was read: ids derive from it once per
+ *  read, so a retry after a partial write overwrites the same rows. */
+export function familyDates(items: readonly FamilyPlanExtractItem[], byUid: string, now: Date, newId: (i: number) => string, readAt = now.getTime()): FamilyPlanDate[] {
+  const messageId = `msg-${readAt.toString(36)}`;
   return items.filter(keepableItem).map((item, i) => createDate({ id: newId(i), kind: item.kind as FamilyPlanKind, title: item.title, date: item.date,
     time: item.time || undefined, sourceLine: item.sourceLine, sourceLineNo: item.line, messageId, origin: "message" }, byUid, now.toISOString()));
 }
 
 /** After the first child exists: write the held rows to its plan, send the
- * optional co-parent invite (a failure there keeps the plan), then complete.
- * Resolves "invite-failed" when only the invite did not go. Throws when a date
+ * optional co-parent invite, then complete. Resolves "invite-failed" — and does
+ * NOT complete — when only the invite did not go, so the parent sees it on this
+ * step (the plan is kept; a retry rewrites the same rows). Throws when a date
  * was not written (the caller stays on the names step; nothing is completed). */
 export async function saveFamilyOpening(input: {
   items: readonly FamilyPlanExtractItem[]; uid: string; childId: string; childName: string; invite: string; now: Date;
+  /** When the message was read (stable row ids per read). */
+  readAt: number;
   upsert: (row: FamilyPlanDate) => Promise<void>;
   createShare: (payload: { childId: string; childName?: string; recipientEmail: string; role: "co_parent" }) => Promise<unknown>;
   finish: () => Promise<void>;
 }): Promise<"saved" | "invite-failed"> {
-  const rows = familyDates(input.items, input.uid, input.now, i => `fp-${input.now.getTime().toString(36)}-${i}`);
+  const rows = familyDates(input.items, input.uid, input.now, i => `fp-${input.readAt.toString(36)}-${i}`, input.readAt);
   for (const row of rows) await input.upsert(row);
-  let outcome: "saved" | "invite-failed" = "saved";
   const email = input.invite.trim();
   if (email) {
     try { await input.createShare({ childId: input.childId, childName: input.childName, recipientEmail: email, role: "co_parent" }); }
-    catch { outcome = "invite-failed"; }
+    catch { return "invite-failed"; }
   }
   await input.finish();
-  return outcome;
+  return "saved";
 }
 
 export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }: {
@@ -79,7 +83,9 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
   const [failed, setFailed] = useState(false);
   const [items, setItems] = useState<FamilyPlanExtractItem[]>([]);
   const [invite, setInvite] = useState("");
-  const [inviteFailed, setInviteFailed] = useState(false);
+  /** The address whose invite did not go: unchanged, the next save skips it. */
+  const [inviteFailed, setInviteFailed] = useState<string | null>(null);
+  const [readAt, setReadAt] = useState(0);
   // The literal name keeps the CHILD_SUBCOLLECTIONS sink scan exact (FAMILY_PLAN_COLLECTION).
   const dates = useChildCollection<FamilyPlanDate>(state.childId ?? "", "familyPlanDates");
   const saving = useRef(false);
@@ -90,7 +96,7 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
     setReading(true); setFailed(false); setCrisis(false);
     try {
       const result = await api.extractFamilyPlan({ text, language: lang, today: dayKey(new Date()) });
-      setItems(result.items); onPhase("review");
+      setItems(result.items); setReadAt(Date.now()); onPhase("review");
     } catch (error) {
       if (error instanceof EscalationRequiredError) setCrisis(true); else setFailed(true);
     } finally { setReading(false); }
@@ -100,9 +106,10 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
   useEffect(() => {
     if (phase !== "saving" || !state.childId || !dates.loaded || dates.error || saving.current) return;
     saving.current = true;
-    void saveFamilyOpening({ items: kept, uid, childId: state.childId, childName: state.name.trim(), invite, now: new Date(),
+    const skipInvite = inviteFailed !== null && invite.trim() === inviteFailed;
+    void saveFamilyOpening({ items: kept, uid, childId: state.childId, childName: state.name.trim(), invite: skipInvite ? "" : invite, now: new Date(), readAt: readAt || Date.now(),
       upsert: row => dates.upsert(row), createShare: payload => api.createShare(payload), finish: () => controller.finishFamily() })
-      .then(outcome => { if (outcome === "invite-failed") setInviteFailed(true); })
+      .then(outcome => { if (outcome === "invite-failed") { setInviteFailed(invite.trim()); saving.current = false; onPhase("names"); } })
       .catch(() => { setFailed(true); saving.current = false; onPhase("names"); });
   }, [phase, state.childId, dates.loaded, dates.error]);
 
@@ -159,9 +166,9 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
       <input type="email" autoComplete="off" value={invite} maxLength={200} onChange={e => setInvite(e.target.value)} disabled={phase === "saving"} aria-describedby="family-invite-hint" /></label>
     <p id="family-invite-hint" className="first-run-hint">{t("fp.open.inviteHint")}</p>
     {failed && <p role="alert" className="first-run-error">{t("fp.open.error")}</p>}
-    {inviteFailed && <p role="status" className="first-run-hint">{t("fp.open.inviteFailed")}</p>}
+    {inviteFailed !== null && <p role="status" className="first-run-hint" data-testid="family-invite-failed">{t("fp.open.inviteFailed")}</p>}
     <div className="first-run-footer"><button type="button" className="first-run-primary" disabled={phase === "saving" || state.busy || !validAbout(state)} aria-busy={phase === "saving"} onClick={() => void toNames()}>
-      {phase === "saving" ? t("fp.open.saving") : t("fp.open.done")}
+      {phase === "saving" ? t("fp.open.saving") : inviteFailed !== null && invite.trim() === inviteFailed ? t("fp.open.continueNoInvite") : t("fp.open.done")}
     </button></div>
   </section>;
 }

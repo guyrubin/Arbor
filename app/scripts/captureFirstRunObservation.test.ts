@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { firstRunObservationRecordMatches, observeFirstRunElement } from './capture/first-run-observation-evidence.mjs';
 import { FIRST_RUN_PREVIEW_BOUNDARY, FIRST_RUN_PREVIEW_LIMITATIONS, FIRST_RUN_PREVIEW_STATES, FIRST_RUN_TAP_TOPICS, FIRST_RUN_TAP_PRIMARY, firstRunPreviewRequiredAssertions, firstRunPreviewText } from './capture/first-run-preview-contract.mjs';
-import { firstRunCard, initialFirstRunState, topicChoice } from '../src/lib/onboardingFirstRun';
+import { firstRunCard, initialFirstRunState, topicChoice, type FirstTopic } from '../src/lib/onboardingFirstRun';
 import { firstAnswer } from '../src/lib/onboardingFirstAnswer';
 import { availableHardMomentCards } from '../src/content/selectCards';
 import { translate } from '../src/lib/i18n';
@@ -43,7 +43,7 @@ describe('fresh first-run observation capture evidence', () => {
     for (const key of ['routine', 'watch', 'before', 'portrait'] as const) expect(text.tapAnswer[key]).toBe(translate(lang, `ob.answer.${key}`));
     // Each topic's primary is what lib/onboardingFirstAnswer gives a four-year-old (the capture's age).
     const now = new Date('2026-10-10T12:00:00Z');
-    for (const topic of FIRST_RUN_TAP_TOPICS) {
+    for (const topic of FIRST_RUN_TAP_TOPICS as readonly FirstTopic[]) {
       const tapState = { ...initialFirstRunState(), mode: 'tap' as const, name: text.tapName, birthMonth: '2022-10', languages: ['English'], consent: true,
         worry: { ...initialFirstRunState().worry, topic, choice: topicChoice(topic), choices: [topicChoice(topic)] } };
       if (topic === 'feelings') tapState.worry.hardMomentId = availableHardMomentCards({ ageMonths: 48, locale: lang, now })[0]?.id ?? '';
