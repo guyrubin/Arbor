@@ -43,7 +43,7 @@ import { runInstrumented } from "../hooks/useAsyncAction";
 import { trackFirstPlan, trackPlayCompleted } from "../lib/loopEvents";
 import { trackCaptureStarted, trackCaptureSaved, trackPlanGenerated } from "../lib/kpiEvents";
 import { todayOutcomeProps, type TodayOutcomeVia } from "../lib/loopEvents";
-import { notePlanCreatedFromAnswer } from "../lib/captureProposals";
+import { KEEPABLE_CONTRACT_FIELDS, notePlanCreatedFromAnswer } from "../lib/captureProposals";
 import { activateCapturedReferral } from "../lib/referralActivation";
 import { refreshEntitlement } from "../hooks/useEntitlement";
 import { takeCoachSeed } from "../lib/onboardingJourney";
@@ -1839,6 +1839,37 @@ function useArborState() {
    *  write, so a failed undo keeps its receipt (Receipt's undo is honest). */
   const unkeepBehaviorInsight = (id: string) => insightsCol.remove(id);
   const keptInsights = useMemo(() => insightsCol.items.filter((r) => r.kind === "kept-insight"), [insightsCol.items]);
+  /** H02 — Save on Arbor's answer: the parent's chosen answer lines go to For
+   *  you › Your playbook as ONE `insights` row of kind "saved-answer" (the
+   *  registered child collection, so export + erasure cover it; no new sink).
+   *  Only the keepable contract fields pass (lib/captureProposals allow-list);
+   *  the server never reads this kind into a prompt (kept-insight only).
+   *  Returns the write, so the receipt only follows a persisted row. */
+  const saveAnswer = (input: { title: string; lines: { field: string; text: string }[]; answerKind?: InsightRecord["answerKind"]; promptKey?: string; promptVersion?: string }): { id: string; write: Promise<unknown> } | null => {
+    const title = input.title.replace(/\s+/g, " ").trim().slice(0, 120);
+    const lines = input.lines
+      .filter((l): l is { field: "todayPlan" | "parentScript" | "observe"; text: string } => (KEEPABLE_CONTRACT_FIELDS as readonly string[]).includes(l.field))
+      .map((l) => ({ field: l.field, text: l.text.replace(/\s+/g, " ").trim().slice(0, 600) }))
+      .filter((l) => l.text.length > 0);
+    if (!title || lines.length === 0) return null;
+    const now = new Date().toISOString();
+    const row: InsightRecord = {
+      id: `saved-answer-${Date.now()}`,
+      kind: "saved-answer",
+      dateKey: now.slice(0, 10),
+      createdAt: now,
+      lang: getAiLanguage(),
+      title,
+      lines,
+      ...(input.answerKind ? { answerKind: input.answerKind } : {}),
+      ...(input.promptKey ? { promptKey: input.promptKey } : {}),
+      ...(input.promptVersion ? { promptVersion: input.promptVersion } : {}),
+    };
+    return { id: row.id, write: Promise.resolve(insightsCol.upsert(row)) };
+  };
+  /** H02: Undo / Remove for a saved answer. Returns the write (honest undo). */
+  const unsaveAnswer = (id: string) => insightsCol.remove(id);
+  const savedAnswers = useMemo(() => insightsCol.items.filter((r) => r.kind === "saved-answer" && Array.isArray(r.lines) && r.lines.length > 0), [insightsCol.items]);
 
   // Mark a behavior log resolved / unresolved
   const toggleLogResolved = (id: string) => {
@@ -2154,6 +2185,9 @@ function useArborState() {
     keepBehaviorInsight,
     unkeepBehaviorInsight,
     keptInsights,
+    saveAnswer,
+    unsaveAnswer,
+    savedAnswers,
     isAnalyzingBehavior,
     memoryReviewItems,
     memoryReviewLoaded,

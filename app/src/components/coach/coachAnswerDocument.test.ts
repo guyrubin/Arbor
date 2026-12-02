@@ -19,7 +19,7 @@ const base = (over: Partial<CoachContract> = {}): CoachContract => ({
   memoryProposals: [], handoffNotes: { teacher: "", professional: "" }, ...over,
 });
 const render = (contract: CoachContract, extra: Record<string, unknown> = {}) => renderToStaticMarkup(React.createElement(CoachAnswerCards, {
-  contract, onSaveToPlan: () => {}, onAddToHandoff: () => {}, lang: "en", ...extra,
+  contract, onAddToHandoff: () => {}, lang: "en", ...extra,
 }));
 const DOC = { documentType: "daycare note", keyPoints: ["Offer a choice of two books.", "Do not ask the child to repeat words."], questionsForProfessional: ["What does the group practise?"], handoffNote: "The daycare suggests two books.", suggestedMemory: ["Attends a Tuesday speech group"] };
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
@@ -51,7 +51,12 @@ function expectClosedPanel(markup: string): void {
 
 describe("the document block", () => {
   for (const lang of ["en", "he"] as const) {
-    it(`[${lang}] preserves all document values once in a closed linked panel after the first action and script`, () => {
+    // H01: a document turn with questions for a professional is a Care
+    // answer — "What to ask" (the questions) and "What to bring" (the note to
+    // share) are headers on the reading path; the rest of the document (key
+    // points, facts to propose) stays in its closed linked panel. Every value
+    // still renders exactly once.
+    it(`[${lang}] preserves all document values once: the asks on the path, the rest in a closed linked panel`, () => {
       const doc = lang === "he" ? { documentType: "פתק מהגן", keyPoints: ["להציע בחירה בין שני ספרים.", "לא לבקש מהילד לחזור על מילים."], questionsForProfessional: ["מה מתרגלים בקבוצה?"], handoffNote: "הגן מציע שני ספרים.", suggestedMemory: ["משתתף בקבוצת שפה ביום שלישי"] } : DOC;
       const script = lang === "he" ? "אפשר לבחור אחד משני הספרים." : "You can choose either book.";
       const html = render(base({ document: doc, parentScript: script }), { lang, onProposeMemory: async () => {} });
@@ -62,22 +67,29 @@ describe("the document block", () => {
       expect(html.indexOf('data-testid="coach-report-next"')).toBeLessThan(html.indexOf('data-testid="say-this"'));
       expect(html.indexOf('data-testid="say-this"')).toBeLessThan(html.indexOf('data-testid="coach-report-document"'));
       expect(panel).toContain(translate(lang, "coach.doc.titleTyped", { type: doc.documentType }));
+      expect(html).toContain('data-answer-kind="care"');
+      const asks = section(html, "coach-report-next");
+      const bring = section(html, "coach-report-help");
+      expect(asks).toContain(escapeHtml(translate(lang, "answer.h.ask")));
+      expect(bring).toContain(escapeHtml(translate(lang, "answer.h.bring")));
+      for (const value of doc.questionsForProfessional) expect(asks, value).toContain(escapeHtml(value));
+      expect(bring).toContain(escapeHtml(doc.handoffNote));
+      for (const value of [...doc.keyPoints, ...doc.suggestedMemory]) expect(panel, value).toContain(escapeHtml(value));
       for (const value of [...doc.keyPoints, ...doc.questionsForProfessional, doc.handoffNote, ...doc.suggestedMemory]) {
-        expect(panel, value).toContain(escapeHtml(value));
         expect(html.split(escapeHtml(value)), value).toHaveLength(2);
       }
       expect(actions).toContain('data-testid="coach-doc-handoff"');
       expect(actions).toContain(translate(lang, "coach.doc.toConsult"));
       expect(panel).not.toContain('data-testid="coach-doc-handoff"');
       const other = lang === "he" ? en : he;
-      for (const key of ["coach.doc.keyPoints", "coach.doc.askPro", "coach.doc.remember", "coach.doc.save", "coach.doc.pendingNote"]) {
+      for (const key of ["coach.doc.keyPoints", "coach.doc.remember", "coach.doc.save", "coach.doc.pendingNote"]) {
         expect(panel).toContain(escapeHtml(translate(lang, key)));
         expect(panel).not.toContain(escapeHtml(other[key]));
       }
     });
 
     it(`[${lang}] rendering does not save, approve, seed a plan or hand off a document`, () => {
-      const callbacks = { onProposeMemory: vi.fn(async () => {}), onAddToHandoff: vi.fn(), onSaveToPlan: vi.fn() };
+      const callbacks = { onProposeMemory: vi.fn(async () => {}), onAddToHandoff: vi.fn() };
       const contract = base({ document: DOC });
       const before = JSON.stringify(contract);
       const html = render(contract, { lang, ...callbacks });

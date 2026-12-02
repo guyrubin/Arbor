@@ -88,7 +88,9 @@ describe("COACH-4 — CoachTab is one composer + one flowing thread", () => {
     // NEGATIVE: the old row's lead line and stethoscope are gone from the thread.
     expect(code).not.toContain('t("coach.specialist.lead")');
     expect(code).not.toContain('name="stethoscope"');
-    expect(code).toContain('onPrepareVisit={() => { setActiveTab("consult"); toast(t("coach.specialist.toast"), "info"); }}');
+    // H01: the same destination as a real address (Back returns), no toast.
+    expect(code).toContain('onPrepareVisit={() => goToRoute("consult")}');
+    expect(code).not.toContain('toast(t("coach.specialist.toast")');
     const cards = read("components/coach/CoachAnswerCards.tsx");
     expect(cards).toContain('data-testid="coach-prepare-visit"');
     expect(cards).toContain('{t("coach.specialist.cta")}');

@@ -1,5 +1,10 @@
 /**
- * Structured answer hierarchy: urgent help, a short lead, the first action and
+ * H01 re-pin (Arbor's answer, one reading path): the calm safety line on
+ * urgent signs, "Arbor, about {name} · See them", then at most four coloured
+ * headers on one rail — What's going on → Try this (≤3 steps, all visible) →
+ * Say this → When to ask someone — then the closed optional depth.
+ *
+ * Structured answer hierarchy (AI-17): urgent help, a short lead, the first action and
  * usable words lead. Optional depth and grouped secondary actions start closed;
  * their complete contents stay mounted once. Semantic assertions come before
  * snapshots, with mutated controls guarding visibility, linkage and flex width.
@@ -55,7 +60,7 @@ function render(props: Partial<Parameters<typeof CoachAnswerCards>[0]> = {}): st
   return renderToStaticMarkup(
     React.createElement(CoachAnswerCards, {
       contract,
-      onSaveToPlan: noop,
+     
       onAddToHandoff: noop,
       onManageMemory: noop,
       ...props,
@@ -149,30 +154,44 @@ function hasLinkedCollapsedPanel(markup: string): boolean {
 
 function assertInitialHierarchy(html: string, answer: CoachContract): void {
   expect(html.match(/data-testid="coach-answer-cards"/g)).toHaveLength(1);
-  const first = section(html, "coach-report-next");
-  expect(visibleText(first, escapeHtml(answer.todayPlan[0]))).toBe(true);
+  const steps = section(html, "coach-report-next");
+  // H01: up to three steps lead, all visible; step 1's number is filled.
+  for (const step of answer.todayPlan.slice(0, 3)) expect(visibleText(steps, escapeHtml(step)), step).toBe(true);
+  expect(steps.split("answer-step__n is-first").length - 1).toBe(1);
   expect(visibleText(html, escapeHtml(answer.parentScript))).toBe(true);
-  for (const id of ["coach-report-opening", "coach-report-next", "say-this", "coach-report-understanding"]) expect(html.indexOf(`data-testid="${id}"`), id).toBeGreaterThan(-1);
+  for (const id of ["answer-about", "coach-report-opening", "coach-report-next", "say-this", "coach-report-understanding"]) expect(html.indexOf(`data-testid="${id}"`), id).toBeGreaterThan(-1);
+  expect(html.indexOf('data-testid="answer-about"')).toBeLessThan(html.indexOf('data-testid="coach-report-opening"'));
   expect(html.indexOf('data-testid="coach-report-opening"')).toBeLessThan(html.indexOf('data-testid="coach-report-next"'));
   expect(html.indexOf('data-testid="coach-report-next"')).toBeLessThan(html.indexOf('data-testid="say-this"'));
   expect(html.indexOf('data-testid="say-this"')).toBeLessThan(html.indexOf('data-testid="coach-report-understanding"'));
   for (const value of [answer.text!, ...answer.todayPlan, answer.parentScript, ...answer.nonDiagnosticHypotheses.flatMap(item => [item.label, item.rationale]), ...answer.observe, ...answer.avoid]) {
     expect(html.split(escapeHtml(value)), value).toHaveLength(2);
   }
-  for (const value of [...answer.todayPlan.slice(1), ...answer.nonDiagnosticHypotheses.flatMap(item => [item.label, item.rationale]), ...answer.observe, ...answer.avoid]) {
+  for (const value of [...answer.todayPlan.slice(3), ...answer.nonDiagnosticHypotheses.flatMap(item => [item.label, item.rationale]), ...answer.observe, ...answer.avoid]) {
     expect(visibleText(html, escapeHtml(value)), value).toBe(false);
   }
-  for (const id of ["coach-report-understanding", "coach-report-details", "coach-report-actions", "coach-report-sources"]) {
+  for (const id of ["coach-report-understanding", "coach-report-details", "coach-report-actions"]) {
     expect(hasLinkedCollapsedPanel(section(html, id)), id).toBe(true);
   }
+  // "See them": what Arbor used, one tap away, closed until asked.
+  expect(hasLinkedCollapsedPanel(html.slice(html.indexOf('data-testid="answer-about"'))), "see them").toBe(true);
+  expect(visibleText(html, 'data-testid="coach-report-sources"')).toBe(false);
+  // The rail joins the headers: one line fewer than the sections.
+  const sections = (section(html, "answer-path").match(/data-answer-role="/g) ?? []).length;
+  expect((section(html, "answer-path").match(/data-answer-rail=""/g) ?? []).length).toBe(sections - 1);
+  expect(sections).toBeLessThanOrEqual(4);
   expect(html).not.toContain("Nap dropped at 3y2m");
   expect(html).not.toContain("confidence");
   if (answer.riskLevel === "moderate") {
-    expect(html.indexOf('data-testid="coach-report-urgent-help"')).toBeLessThan(html.indexOf('data-testid="coach-report-opening"'));
+    expect(html.indexOf('data-testid="coach-report-urgent-help"')).toBeLessThan(html.indexOf('data-testid="answer-about"'));
     expect(visibleText(html, answer.escalateIf[0])).toBe(true);
+    expect(html).not.toContain('data-testid="coach-report-help"');
   } else {
-    expect(hasLinkedCollapsedPanel(section(html, "coach-report-help"))).toBe(true);
-    expect(visibleText(html, answer.escalateIf[0])).toBe(false);
+    // H01: the quiet tier is the visible "When to ask someone" header.
+    const help = section(html, "coach-report-help");
+    expect(help).toContain('data-answer-role="ask"');
+    expect(visibleText(html, escapeHtml(answer.escalateIf[0]))).toBe(true);
+    expect(html.indexOf('data-testid="say-this"')).toBeLessThan(html.indexOf('data-testid="coach-report-help"'));
   }
 }
 
@@ -185,23 +204,26 @@ describe("AI-17 negative controls — the structural matchers reject a regressed
     expect(html).toContain("<div");
   });
 
+  // H01 re-pin: the say-quote became the say-bubble (T-Answer-System part 6).
   const quote = elementWithAttribute(html, "data-testid", "say-this");
 
-  it("a say-quote that fell back to the sans card face is rejected", () => {
-    expect(quote).toContain('data-presentation="quote"');
-    expect(quote).toMatch(/<blockquote [^>]*font-family:var\(--font-display\)/);
-    // Mutant: the card's body face, which the report used before F-TALK-2.
-    const mutant = quote.split(QUOTE_FACE).join("font-family:var(--font-sans)");
-    expect(mutant).not.toContain(QUOTE_FACE);
+  it("a say-bubble that fell back to the sans card face is rejected", () => {
+    expect(quote).toContain('data-presentation="bubble"');
+    expect(quote).toContain('class="answer-say__words"');
     expect(quote).not.toContain("var(--font-sans)");
+    expect(reportCss).toMatch(/\.answer-say__words \{[^}]*font-family: var\(--font-display\)/);
+    // Mutant: the card's body face is what this matcher has to reject.
+    const mutant = reportCss.replace(/(\.answer-say__words \{[^}]*)font-family: var\(--font-display\)/, "$1font-family: var(--font-sans)");
+    expect(mutant).not.toMatch(/\.answer-say__words \{[^}]*font-family: var\(--font-display\)/);
   });
 
-  it("a say-quote that lost its navy inline-start rule, or gained a card frame, is rejected", () => {
-    expect(quote).toContain(QUOTE_RULE);
-    const mutant = quote.split(QUOTE_RULE).join("border:1px solid var(--arbor-rule)");
-    expect(mutant).not.toContain(QUOTE_RULE);
+  it("a say-bubble that lost its short speaker corner or its wash is rejected", () => {
+    const rule = /\.answer-say__bubble \{([^}]+)\}/.exec(reportCss)?.[1] ?? "";
+    expect(rule).toContain("border-end-start-radius: 6px");
+    expect(rule).toContain("background: var(--arbor-a-say-w)");
+    const mutant = rule.replace("border-end-start-radius: 6px", "border-end-start-radius: 20px");
+    expect(mutant).not.toContain("border-end-start-radius: 6px");
     expect(quote).not.toContain('class="rounded-xl p-3.5 bg-white"');
-    expect(quote).not.toContain("text-[10px] font-extrabold uppercase tracking-wider");
   });
 
   it("report action doors retain an outline and accessible touch floor through their shared CSS", () => {
@@ -297,45 +319,51 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
 
   it("keeps the short lead, first action and script visible, with optional reasoning and detail mounted once", () => {
     assertInitialHierarchy(html, contract);
-    expect(html).toContain('<article class="coach-report"');
+    expect(html).toContain('<article class="coach-report answer"');
     expect(visibleText(html, contract.text!)).toBe(true);
     // Negative controls prove both the core-visibility and optional-depth checks.
     expect(visibleText(`<div hidden>${html}</div>`, contract.todayPlan[0])).toBe(false);
     expect(visibleText(html.replaceAll('hidden=""', ""), contract.nonDiagnosticHypotheses[0].rationale)).toBe(true);
   });
 
-  // F-TALK-2 re-pin: was the sans card ("font-family:var(--font-sans);font-style:normal").
-  it("renders the parent script as the say-quote: display face, navy inline-start rule, copyable", () => {
+  // H01 re-pin: was the say-quote (F-TALK-2), before that the sans card.
+  it("renders the parent script as the say-bubble under its Say this header, copyable", () => {
     expect(html).toContain('aria-label="Say this"');
     expect(html).toContain("“I am right here. I will check on you in two minutes.”");
-    expect(html).toContain("font-family:var(--font-display);border-inline-start:2px solid var(--arbor-ink)");
+    expect(html).toContain('data-presentation="bubble"');
+    expect(section(html, "coach-report-say")).toContain(">Say this</h3>");
     expect(html).toContain("Copy");
   });
 
-  it("keeps every suggested step once and in order, with only the first step initially exposed", () => {
-    expect(html).toContain("Try today");
+  // H01: up to three steps lead, all visible, in order, under "Try this".
+  it("keeps every suggested step once and in order, the first three exposed", () => {
+    expect(html).toContain("Try this");
+    expect(html).not.toContain("Try today");
+    const steps = section(html, "coach-report-next");
     const details = section(html, "coach-report-details");
     expect(hasLinkedCollapsedPanel(details)).toBe(true);
     for (const [index, step] of contract.todayPlan.entries()) {
       expect(html.split(step)).toHaveLength(2);
-      expect(visibleText(html, step)).toBe(index === 0);
-      if (index > 0) expect(details).toContain(step);
+      expect(visibleText(html, step)).toBe(true);
+      expect(steps).toContain(step);
+      if (index > 0) expect(steps.indexOf(contract.todayPlan[index - 1])).toBeLessThan(steps.indexOf(step));
+      expect(details).not.toContain(step);
     }
-    expect(details).not.toContain(contract.todayPlan[0]);
-    expect(details).toContain('<ol class="coach-report__steps" start="2">');
     // No ephemeral tick box: the step enters the loop through "I'll try it".
     expect(html).not.toContain('class="flex items-start gap-2 text-start w-full group"');
   });
 
-  it("groups the one plan door and explicit teacher-note action in closed secondary actions", () => {
+  // H01: the plan door that left the screen is retired; the teacher note
+  // stays in the closed "More ways to use this".
+  it("groups the teacher-note action in closed secondary actions, with no plan door", () => {
     const actions = section(html, "coach-report-actions");
     expect(hasLinkedCollapsedPanel(actions)).toBe(true);
-    expect(html.split('data-testid="coach-plan-door"').length - 1).toBe(1);
-    expect(actions).toContain("Turn into a plan");
+    expect(html).not.toContain('data-testid="coach-plan-door"');
+    expect(actions).toContain("More ways to use this");
     expect(actions).toContain("Teacher note");
+    expect(html).not.toContain("Turn into a plan");
     expect(html).not.toContain("Save to plan");
     expect(html).not.toContain("Save as plan");
-    expect(visibleText(html, "Turn into a plan")).toBe(false);
     expect(visibleText(html, "Teacher note")).toBe(false);
   });
 
@@ -343,7 +371,7 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
     for (const c of [contract, { ...contract, riskLevel: "moderate" }]) {
       const out = render({ lang: "en", contract: c });
       assertInitialHierarchy(out, c);
-      const ordered = ["coach-report-opening", "coach-report-next", "say-this", "coach-report-understanding", "coach-report-details", "coach-report-observe", "coach-plan-door", "coach-report-sources", "coach-answer-footer"];
+      const ordered = ["answer-about", "coach-report-sources", "coach-report-opening", "coach-report-next", "say-this", "coach-report-understanding", "coach-report-details", "coach-report-observe", "coach-report-actions", "coach-answer-footer"];
       const positions = ordered.map(id => out.indexOf(`data-testid="${id}"`));
       expect(positions.every(position => position >= 0)).toBe(true);
       expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -357,20 +385,21 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
       const observations = Array.from({ length: 6 }, (_, i) => lang === "he" ? `התבוננות מקורית מספר ${i + 1}.` : `Original observation ${i + 1}.`);
       const answer = { ...contract, text: longText, todayPlan: steps, observe: observations };
       const out = render({ lang, contract: answer });
-      const context = section(out, "coach-report-opening");
       const details = section(out, "coach-report-details");
-      expect(hasLinkedCollapsedPanel(context)).toBe(true);
-      expect(context).toContain(lang === "he" ? "רקע נוסף" : "More context");
-      expect(out.indexOf('data-testid="say-this"')).toBeLessThan(out.indexOf('data-testid="coach-report-opening"'));
+      // H01: the read stays on the path in full (no "More context" door for
+      // a Try answer); three steps lead, the rest wait in order in details.
+      expect(visibleText(out, longText)).toBe(true);
+      expect(out).not.toContain(lang === "he" ? "רקע נוסף" : "More context");
+      expect(out.indexOf('data-testid="coach-report-opening"')).toBeLessThan(out.indexOf('data-testid="say-this"'));
       expect(out.split(longText)).toHaveLength(2);
-      expect(visibleText(out, longText)).toBe(false);
       expect(visibleText(out, steps[0])).toBe(true);
       expect(visibleText(out, contract.parentScript)).toBe(true);
+      expect(details).toContain('<ol class="coach-report__steps" start="4">');
       for (const [index, step] of steps.entries()) {
         expect(out.split(step), step).toHaveLength(2);
-        expect(visibleText(out, step)).toBe(index === 0);
-        if (index > 0) expect(details).toContain(step);
-        if (index > 1) expect(details.indexOf(steps[index - 1])).toBeLessThan(details.indexOf(step));
+        expect(visibleText(out, step)).toBe(index < 3);
+        if (index >= 3) expect(details).toContain(step);
+        if (index > 3) expect(details.indexOf(steps[index - 1])).toBeLessThan(details.indexOf(step));
       }
       for (const observation of observations) {
         expect(out.split(observation), observation).toHaveLength(2);
@@ -384,7 +413,9 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
     it(`[${lang}] council/source detail stays attached and collapsed with readable titles and legacy fallback`, () => {
       const out = render({ lang, council, onGoDeeper: noop });
       expect(hasLinkedCollapsedPanel(section(out, "coach-report-council"))).toBe(true);
-      expect(hasLinkedCollapsedPanel(section(out, "coach-report-sources"))).toBe(true);
+      // H01: the sources sit behind "See them", closed until asked.
+      expect(hasLinkedCollapsedPanel(out.slice(out.indexOf('data-testid="answer-about"')))).toBe(true);
+      expect(visibleText(out, 'data-testid="coach-report-sources"')).toBe(false);
       for (const value of [council[0].name, council[0].concept, council[0].takeaway, council[0].suggestion, "Sleep-onset associations", "practice card", "separation protest"]) {
         expect(out.split(value), value).toHaveLength(2);
         expect(visibleText(out, value), value).toBe(false);
@@ -398,7 +429,9 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
 
   it("every disclosure is a native button linked both ways to a uniquely named mounted panel", () => {
     const out = render({ council, contract: { ...contract, text: "Long context retained without truncation. ".repeat(20), document: { documentType: "school note", keyPoints: ["One point"], questionsForProfessional: ["One question?"], handoffNote: "One note", suggestedMemory: [] } } });
-    const ids = ["coach-report-opening", "coach-report-understanding", "coach-report-details", "coach-report-document", "coach-report-help", "coach-report-actions", "coach-report-council", "coach-report-sources"];
+    // H01: the read, the asks and the help are headers on the path now; the
+    // sources sit behind "See them" (checked in assertInitialHierarchy).
+    const ids = ["coach-report-understanding", "coach-report-details", "coach-report-document", "coach-report-actions", "coach-report-council"];
     for (const id of ids) {
       const markup = section(out, id);
       expect(hasLinkedCollapsedPanel(markup), id).toBe(true);
@@ -412,7 +445,7 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
   });
 
   it("multiple historical answers have independent panel and advice IDs", () => {
-    const out = renderToStaticMarkup(React.createElement("div", null, ...[contract, { ...contract, text: "Another answer." }].map((answer, index) => React.createElement(CoachAnswerCards, { key: index, contract: answer, lang: "en", onSaveToPlan: noop, onAddToHandoff: noop }))));
+    const out = renderToStaticMarkup(React.createElement("div", null, ...[contract, { ...contract, text: "Another answer." }].map((answer, index) => React.createElement(CoachAnswerCards, { key: index, contract: answer, lang: "en", onAddToHandoff: noop }))));
     const ids = [...out.matchAll(/(?:\s)id="([^"]*)"/g)].map(match => match[1]);
     expect(ids.length).toBeGreaterThan(10);
     expect(new Set(ids).size).toBe(ids.length);
@@ -459,13 +492,13 @@ describe("absent Keep actions do not leave empty groups", () => {
     }
   });
 
-  it("all-null slots omit their rows, list and header while preserving real Plan/handoff actions", () => {
+  it("all-null slots omit their rows, list and header while preserving real handoff actions", () => {
     const out = render({ renderKeepAction: () => null });
     expect(out).not.toContain("coach-report__save-row");
     expect(out).not.toContain("coach-report__save-list");
     expect(out).not.toContain("coach-report__save-advice");
     expect(out).not.toContain("Keep or edit advice");
-    expect(section(out, "coach-report-actions")).toContain("Turn into a plan");
+    expect(section(out, "coach-report-actions")).not.toContain("Turn into a plan");
     expect(section(out, "coach-report-actions")).toContain("Teacher note");
   });
 
