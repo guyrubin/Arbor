@@ -74,6 +74,7 @@ export default function QuickLogModal({
   mode = "text",
   promptKey,
   hardMomentNow = false,
+  hardMomentForm = false,
   review,
   editLogId,
   shelf: openedShelf,
@@ -96,6 +97,10 @@ export default function QuickLogModal({
    *  the pilot guide matched to the parent's recent moments (say this ·
    *  do now · escalation, zero model calls), then the hard-moment form. */
   hardMomentNow?: boolean;
+  /** H01 "Keep the moment" (a Right-now answer): open straight into the
+   *  hard-moment form, without the guide lead (Arbor's answer already gave
+   *  the words). */
+  hardMomentForm?: boolean;
   /** B-ASKJB-30: the draft is already filled (an AI extraction) — open
    *  straight into ConfirmCaptureReview with this provenance. The only write
    *  is Confirm (fail-closed: an AI draft never saves unreviewed). */
@@ -336,8 +341,10 @@ export default function QuickLogModal({
     if (open && hardMomentNow) toggleHardMoment(true);
     // B-DATA-16: a guide's "I used these words" opens the hard-moment form.
     else if (open && !editLogId && !review && newLogScript) toggleHardMoment(true);
+    // H01: Keep the moment from a Right-now answer opens the hard-moment form.
+    else if (open && !editLogId && !review && hardMomentForm) toggleHardMoment(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, hardMomentNow]);
+  }, [open, hardMomentNow, hardMomentForm]);
   // B-DATA-16: the guide the parent said they used — its Say-this words,
   // quoted, and where they came from ("From the Refusal guide"); removable.
   const usedScript = newLogScript ? hardMomentCatalogue.find((card) => card.id === newLogScript) : undefined;

@@ -7,12 +7,13 @@ import { speakText, stopVoice, voiceSupported } from "../../lib/voice";
 import { appointmentToIcs, defaultIcsEgressDeps, saveIcsFile, type Appointment, type IcsEgressDeps, type IcsFile } from "../../lib/careTrack";
 import { fmtDayTimeV10, fmtDayV10 } from "../../lib/formatDate";
 import { trackAnswerButtonTap } from "../../lib/kpiEvents";
+import { routeHash } from "../../lib/routes";
 import type { ActionPlan, CoachContract } from "../../types";
 import { AnswerForm } from "./AnswerParts";
 import { CalmTimer } from "./CalmTimer";
 import {
   answerButtons, answerHas, answerRoutineId, clockMinutes, daysLabel, defaultRoutineDays, localInputValue,
-  nextReminderAt, reminderToIcs, routineNameFrom, saveTitleFrom, ANSWER_MAX_STEPS,
+  nextReminderAt, reminderToIcs, routineNameFrom, saveTitleFrom, visitQuestionLines, ANSWER_MAX_STEPS,
   type AnswerButton, type AnswerButtonId, type AnswerKind,
 } from "./answerModel";
 
@@ -27,8 +28,10 @@ import {
    toast is raised for any of these (lib/toastRatchet.guard).
 
    Nothing here navigates. "Make it a routine" starts the routine in place
-   (Together › Routines lists it); the visit buttons prefill Care › Visits in
-   place (the old "Turn into a plan" / "Prepare visit" doors left the screen).
+   (Together › Routines lists it); the visit buttons add each confirmed line
+   to the durable Care list (Care › Visits › Questions for the next visit, the
+   `apptQuestions` collection), so the receipt stays true across a reload and
+   a second hand-off, and Undo removes only its own rows.
 
    Save is the H02 keep offer under the answer: Arbor's own words, saved for
    the parent (DS-Words: "Save" is for Arbor's answers, "Keep" for things
@@ -47,10 +50,11 @@ export interface AnswerHost {
   startRoutine: (plan: ActionPlan) => unknown;
   /** ArborContext.deletePlan (the routine's Undo). */
   deleteRoutine: (id: string) => unknown;
-  /** Prefill Care › Visits in place (requestConsultPrefill, no navigation). */
-  prefillVisit: (note: string) => void;
-  /** Undo for the visit prefill (consumeConsultPrefill). */
-  clearVisitPrefill: () => void;
+  /** Care › Visits › Questions for the next visit: one durable `apptQuestions`
+   *  row per confirmed line (no navigation). Resolves to the new row ids. */
+  addVisitQuestions: (lines: string[]) => Promise<string[]>;
+  /** Undo for the visit questions: removes ONLY the rows this hand-off wrote. */
+  removeVisitQuestions: (ids: string[]) => unknown;
   /** Keep the moment: opens the capture sheet with the parent's own words. */
   keepMoment?: (text: string) => void;
   /** The next dated visit, when one exists (Add to calendar). */
@@ -221,13 +225,13 @@ export default function AnswerActions({ contract, kind, lang, host }: {
   });
 
   const confirmVisit = () => run(async () => {
-    const text = visitNote.trim();
-    if (!text) throw new Error("empty");
-    host.prefillVisit(text);
+    const questions = visitQuestionLines(visitNote);
+    if (!questions.length) throw new Error("empty");
+    const ids = await host.addVisitQuestions(questions);
     return {
       text: t("answer.receipt.visit"), testId: "answer-receipt",
-      link: { where: where("visits"), href: "#/consult" },
-      undo: { label: t("coach.tryIt.undo"), onUndo: undoThen(() => host.clearVisitPrefill(), clear) },
+      link: { where: where("visits"), href: `#${routeHash("appointments")}` },
+      undo: { label: t("coach.tryIt.undo"), onUndo: undoThen(() => host.removeVisitQuestions(ids), clear) },
     };
   });
 
@@ -336,7 +340,7 @@ export default function AnswerActions({ contract, kind, lang, host }: {
 
       {(open === "askVisit" || open === "visitNotes") && (formFor("askVisit") || formFor("visitNotes")) && (
         <AnswerForm open title={t(open === "askVisit" ? "answer.btn.askVisit" : "answer.form.visitTitle")} lang={lang} lands={where("visits")} confirmLabel={t("answer.form.visitAdd")}
-          onConfirm={() => void confirmVisit()} onClose={close} busy={busy || !visitNote.trim()} error={error} testId="answer-visit-sheet">
+          onConfirm={() => void confirmVisit()} onClose={close} busy={busy || visitQuestionLines(visitNote).length === 0} error={error} testId="answer-visit-sheet">
           <label className="answer-field">
             <span>{t("answer.form.visitLines")}</span>
             <textarea value={visitNote} rows={5} dir="auto" onChange={(e) => setVisitNote(e.target.value)} />

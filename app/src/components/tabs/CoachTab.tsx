@@ -83,7 +83,7 @@ import { liveUnavailableReason, trackLiveUnavailable } from "../../lib/kpiEvents
 // offline) to the honest, ACTIONABLE thing to say — never a generic retry.
 import { browserOnline, classifyAiFailure, type AiFailureCopy } from "../../lib/aiErrorCopy";
 import { attachProposalConflicts, noteKeepCommitted, normalizeConversationProposals, type ConversationProposal } from "../../lib/conversationProposals";
-import { markPlanSeededFromAnswer } from "../../lib/captureProposals";
+import { markPlanSeededFromAnswer, notePlanCreatedFromAnswer } from "../../lib/captureProposals";
 // AI-V3: recognition restart with backoff + circuit breaker lives in the pure
 // dictation loop, so the phase label is always truthful (see lib/dictationLoop).
 import { createDictationLoop, type DictationLoop } from "../../lib/dictationLoop";
@@ -202,7 +202,6 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     seedCoach,
     requestCapture,
     requestConsultPrefill,
-    consumeConsultPrefill,
     requestLearnRead,
     proposeMemory,
     memoryReviewError,
@@ -457,21 +456,22 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
   // success toasts.
   const copyReceipt = useReceiptNote();
   const [copyReceiptIdx, setCopyReceiptIdx] = useState<number | null>(null);
-  // H01: the note hand-offs stay on this screen. The note is prefilled in
-  // Care › Visits (one seam, requestConsultPrefill) and the answer it came
-  // from answers with ONE receipt line — where it went, Open, Undo — never a
-  // toast and never a tab switch (the old doors left the screen).
-  const handoffReceipt = useReceiptNote();
-  const [handoffReceiptIdx, setHandoffReceiptIdx] = useState<number | null>(null);
-  const handOffInPlace = (idx: number, note: string, audience: "teacher" | "pediatrician") => {
-    requestConsultPrefill({ note, audience });
-    setHandoffReceiptIdx(idx);
-    handoffReceipt.show({
-      text: t("coach.toast.handoffPrefilled"),
-      link: { where: t("answer.lands.visits"), href: `#${routeHash("consult")}` },
-      undo: { label: t("coach.tryIt.undo"), onUndo: undoThen(() => consumeConsultPrefill(), handoffReceipt.clear) },
-    });
+  // H01 (critic r1): the visit buttons under Arbor's answer write each
+  // question the parent confirmed to the durable Care list (the registered
+  // `apptQuestions` collection: Care › Visits › Questions for the next visit,
+  // the list the consult summary reads). One row per line, so two hand-offs
+  // both survive a reload and Undo removes only its own rows. The note
+  // hand-offs (teacher / professional / document) still open Consult with the
+  // note prefilled — that seam holds ONE in-memory item, so it must not stay
+  // behind a receipt.
+  const visitQuestionsCol = useChildCollection<{ id: string; text: string }>(childProfile.id, "apptQuestions");
+  const addVisitQuestions = async (lines: string[]): Promise<string[]> => {
+    const stamp = Date.now();
+    const rows = lines.map((text, i) => ({ id: `q${stamp}-a${String(i).padStart(2, "0")}`, text }));
+    await Promise.all(rows.map((row) => visitQuestionsCol.upsert(row)));
+    return rows.map((row) => row.id);
   };
+  const removeVisitQuestions = (ids: string[]) => Promise.all(ids.map((id) => visitQuestionsCol.remove(id)));
   // H01 "Add to calendar" on a care answer: the next DATED visit, if any.
   const apptsCol = useChildCollection<Appointment>(childProfile.id, "appointments");
   const nextVisit = useMemo(
@@ -482,18 +482,26 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
   const answerHostFor = (idx: number, msg: ChatMessage): AnswerHost | undefined => {
     if (msg.chatLive || msg.voiceLive) return undefined;
     const prior = chatMessages.slice(0, idx).reverse().find((m) => m.sender === "user");
+    const surface = msg.council && msg.council.length > 0 ? "council" : "coach";
     return {
-      surface: msg.council && msg.council.length > 0 ? "council" : "coach",
+      surface,
       question: (prior?.displayText || prior?.text || "").replace(/[#*]/g, "").trim(),
       saveAnswer,
       unsaveAnswer,
-      startRoutine: startRoutinePlan,
+      // N1-01-R3: a routine made from an answer still counts as a plan
+      // created from an answer (the door it replaced armed this latch) —
+      // emitted only once the plan row is persisted.
+      startRoutine: async (plan) => {
+        await startRoutinePlan(plan);
+        markPlanSeededFromAnswer(surface);
+        notePlanCreatedFromAnswer();
+      },
       deleteRoutine: deletePlan,
-      prefillVisit: (note) => handOffInPlace(idx, note, "pediatrician"),
-      clearVisitPrefill: () => { consumeConsultPrefill(); handoffReceipt.clear(); },
+      addVisitQuestions,
+      removeVisitQuestions,
       // Keep the moment: the capture sheet IS the form, with the parent's own
       // words (never Arbor's) and its own receipt and Undo.
-      keepMoment: (text) => openCaptureSheet({ initialText: text, initialTextParentWritten: true }),
+      keepMoment: (text) => openCaptureSheet({ mode: "text", initialText: text, initialTextParentWritten: true, hardMoment: true }),
       appointment: nextVisit,
     };
   };
@@ -1884,13 +1892,20 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                       // for ArborVision's handoff. Same seam, same contract.
                       // B-CAREPRO-13: the note is FOR a teacher, so the
                       // audience lands on "teacher" (not the stored default).
-                      // H01: in place — the note is prefilled, editable, in Care ›
-                      // Visits; nothing is copied or sent; one receipt with Undo.
-                      onAddToHandoff={(note, audience = "teacher") => handOffInPlace(idx, note, audience)}
+                      // H01 (critic r1): this note rides the ONE in-memory prefill
+                      // slot, so it still opens Consult rather than staying behind
+                      // a receipt a reload or a second hand-off would make untrue.
+                      onAddToHandoff={(note, audience = "teacher") => {
+                        requestConsultPrefill({ note, audience });
+                        setActiveTab("consult");
+                        // Nothing is copied: the note is prefilled, editable, in Consult.
+                        toast(t("coach.toast.handoffPrefilled"), "info");
+                      }}
                       onProposeMemory={(fact) => proposeMemory(fact, { source: "document", prompt: "companion:document" })}
                       // F-TALK-2: the visit handoff (ia-b6) left the row under the
                       // thread for the answer's actions, next to Teacher note.
-                      // H01: a real address (Back returns), never a toast.
+                      // H01: a real address (Back returns), never a toast — it
+                      // prefills nothing, so leaving the screen loses nothing.
                       onPrepareVisit={() => goToRoute("consult")}
                       // LL-A1: the settled last answer carries its Go deeper reads.
                       goDeeperReads={idx === chatMessages.length - 1 && goDeeperReads.length > 0
@@ -1931,7 +1946,6 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                 )}
 
                 {copyReceiptIdx === idx && <ReceiptNoteLine note={copyReceipt.note} testId="coach-copy-receipt" size="sm" className="mt-2" />}
-                {handoffReceiptIdx === idx && <ReceiptNoteLine note={handoffReceipt.note} testId="coach-handoff-receipt" size="sm" className="mt-2" />}
                 {msg.sender === "ai" && !msg.contract && !msg.voiceLive && !msg.chatLive && (
                   // F-TALK-2 (mock L400-404): a prose turn carries no toolbar.
                   // One quiet "More" at its end holds Copy, Keep, Plan and Share.

@@ -27,10 +27,7 @@ describe("AIX-S3(a) — attached media stays in the unified report and explicit 
   const composer = read("components/companion/CompanionComposer.tsx");
 
   it("the report receives the note argument and threads it into the same editable prefill seam", () => {
-    // H01: the hand-off stays in place — the same seam (requestConsultPrefill
-    // with the note and audience), answered by one receipt line with Undo.
-    expect(code).toMatch(/onAddToHandoff=\{\(note, audience = "teacher"\) => handOffInPlace\(idx, note, audience\)\}/);
-    expect(code).toMatch(/const handOffInPlace = \(idx: number, note: string, audience: "teacher" \| "pediatrician"\) => \{\s*requestConsultPrefill\(\{ note, audience \}\);/);
+    expect(code).toMatch(/onAddToHandoff=\{\(note, audience = "teacher"\) => \{\s*requestConsultPrefill\(\{ note, audience \}\);/);
     expect(code).not.toContain("<ArborVision");
   });
 

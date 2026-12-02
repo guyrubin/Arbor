@@ -644,6 +644,7 @@ export default function Shell() {
           initialText={captureSheet.initialText}
           initialTextParentWritten={captureSheet.initialTextParentWritten}
           initialPhoto={captureSheet.initialPhoto}
+          hardMomentForm={captureSheet.hardMoment === true}
           open={captureSheet.open}
           mode={captureSheet.mode}
           review={captureSheet.review}

@@ -51,22 +51,22 @@ export function AnswerSectionFrame({ role, title, next, testId, id, quiet = fals
 }
 
 /**
- * H01 state "Arriving": while Arbor's words stream, the header scaffold is
- * already in place — the words grow under "What's going on", and "Try this"
- * and "Say this" wait as quiet headers — so nothing moves under a thumb when
- * the answer settles. No buttons until it settles (they arrive last).
+ * H01 state "Arriving": while Arbor's words stream they grow under ONE header,
+ * "What's going on". Only that header shows (critic r1): the settled answer's
+ * later headers differ by kind (a Care answer has no "Say this"; Understand
+ * has no "Try this"), so promising them early would make the layout jump when
+ * it settles. Nothing sits below the stream to be pushed; no buttons until
+ * the answer settles (they arrive last).
  */
 export function AnswerLive({ text, lang }: { text: string; lang: UiLang }) {
   const t = (key: string) => translate(lang, key);
   return (
     <div className="answer answer--live" data-testid="answer-live" dir={lang === "he" ? "rtl" : "ltr"}>
-      <AnswerSectionFrame role="explain" title={t("answer.h.explain")} next="do">
+      <AnswerSectionFrame role="explain" title={t("answer.h.explain")}>
         {text.trim()
           ? <MarkdownBlock text={text} className="answer-read" />
           : <p className="answer-soft">{t("answer.live.waiting")}</p>}
       </AnswerSectionFrame>
-      <AnswerSectionFrame role="do" title={t("answer.h.try")} next="say" quiet />
-      <AnswerSectionFrame role="say" title={t("coach.cards.sayThis")} quiet />
     </div>
   );
 }

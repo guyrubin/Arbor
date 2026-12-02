@@ -79,10 +79,15 @@ describe("H02 · Your playbook", () => {
   it("For you mounts the playbook (#/masterclasses?view=playbook brings it into view)", () => {
     const src = readFileSync(path.resolve(__dirname, "../sections/Masterclasses.tsx"), "utf8");
     expect(src).toContain("<YourPlaybook />");
+    // critic r1: the playbook sits UNDER the More section's heading, never above it
+    expect(src.indexOf('<RouteHead id="fy-more-title"')).toBeGreaterThan(-1);
+    expect(src.indexOf("<YourPlaybook />")).toBeGreaterThan(src.indexOf('<RouteHead id="fy-more-title"'));
     const own = readFileSync(path.resolve(__dirname, "YourPlaybook.tsx"), "utf8");
     expect(own).toContain('view !== "playbook"');
     const actions = readFileSync(path.resolve(__dirname, "../coach/AnswerActions.tsx"), "utf8");
     expect(actions).toContain('href: "#/masterclasses?view=playbook"');
+    // the visit questions land in the durable Care list (#/appointments)
+    expect(actions).toContain('href: `#${routeHash("appointments")}`');
   });
 });
 
@@ -113,6 +118,17 @@ describe("H02 · a saved answer stays Arbor's words for the parent (privacy, neu
     expect(writer).toContain('kind: "saved-answer"');
     expect(writer).toContain("insightsCol.upsert(row)");
     expect(writer).not.toMatch(/logsCol|behaviorLogs|riskLevel/);
+  });
+
+  it("the playbook's read window is wide (critic r1): the shared `insights` reader keeps 300 rows, not 60, and there is ONE reader", () => {
+    const ctx = readFileSync(path.resolve(__dirname, "../../context/ArborContext.tsx"), "utf8");
+    expect(ctx).toMatch(/const INSIGHTS_READ_WINDOW = 300;/);
+    const reader = /useChildCollection<InsightRecord>\(childProfile\.id, "insights", \{([\s\S]{0,200}?)\}\);/.exec(ctx);
+    expect(reader).toBeTruthy();
+    expect(reader![1]).toContain("max: INSIGHTS_READ_WINDOW");
+    expect(reader![1]).not.toContain("max: 60");
+    // one reader: a second hook on the same collection would race the sandbox mirror
+    expect(ctx.match(/useChildCollection<[^>]+>\(childProfile\.id, "insights"/g)).toHaveLength(1);
   });
 
   it("no new child-data purpose: the `insights` collection is already registered", () => {

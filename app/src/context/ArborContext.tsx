@@ -231,6 +231,9 @@ export type Conversation = { topicId?: string; id: string; title: string; messag
  * previously inlined in App.tsx. Exposed via ArborProvider / useArbor so the
  * decomposed tab + layout components can consume state without prop drilling.
  */
+/** H02: the `insights` read window (analyses, kept lines and saved answers). */
+const INSIGHTS_READ_WINDOW = 300;
+
 function useArborState() {
   const showSandboxBanner = import.meta.env.VITE_HAS_GEMINI_API !== "true";
   // ASK-1: honest streaming statuses + the acknowledgment bubble are localized
@@ -426,10 +429,15 @@ function useArborState() {
   // so GDPR export/erasure already cover it). Ordered by createdAt, which the
   // useTodaysFocus `todaysFocus` doc in the same collection does not carry —
   // that doc therefore never enters this list.
+  // H02 (critic r1): saved answers (kind "saved-answer", For you › Your
+  // playbook) share this read window with the analyses and kept lines, so the
+  // window is the hook's own 300 (was 60) — a heavy saver's older playbook
+  // rows must not silently drop out. One reader only: a second hook on the
+  // same collection would race this one's sandbox localStorage mirror.
   const insightsCol = useChildCollection<InsightRecord>(childProfile.id, "insights", {
     orderByField: "createdAt",
     orderDir: "desc",
-    max: 60,
+    max: INSIGHTS_READ_WINDOW,
   });
 
   // B-PLAY-20: what the parent opened in Learn — the registered `learnReads`
@@ -1679,8 +1687,8 @@ function useArborState() {
   //  - `coRegulationScript` (B-DATA-16): opened from a hard-moment guide's
   //    "I used these words" — the hard-moment form opens with that guide named
   //    and removable; Save stores the card id on the row.
-  const [captureSheet, setCaptureSheet] = useState<{ open: boolean; mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string }>({ open: false });
-  const openCaptureSheet = (opts: { mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string } = {}) => {
+  const [captureSheet, setCaptureSheet] = useState<{ open: boolean; mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string; hardMoment?: boolean }>({ open: false });
+  const openCaptureSheet = (opts: { mode?: CaptureMode; review?: CaptureSource; editLogId?: string; editLog?: BehaviorLog; initialText?: string; initialTextParentWritten?: boolean; initialPhoto?: string; coRegulationScript?: string; hardMoment?: boolean } = {}) => {
     if (opts.editLogId) startEditLog(opts.editLogId, opts.editLog);
     else {
       if (!opts.review) resetLogForm();

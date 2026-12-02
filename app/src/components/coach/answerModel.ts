@@ -21,6 +21,14 @@
    (Watch for this, Make it a story, the lock-screen items) is omitted, never
    replaced with a substitute.
 
+   NOT REACHABLE YET (critic r1): no production caller sends the governed
+   hard-moment seed — B-ASKJB-31's clinical veto retired every door that
+   wrote a card into the conversation (the hard-moment sheet sets a reference
+   card above the composer and starts voice). So a real family never gets a
+   right_now answer today; the render, its three buttons and the D3 meter are
+   built to the spec and wait for a governed entry point (G-CLIN), see
+   RIGHT_NOW_ENTRY_POINT and rightNowReachability.test.ts.
+
    Counts, never verdicts: the header colours are categorical (what kind of
    line it is), never good/bad about a child. Green means only "a step tried".
    ════════════════════════════════════════════════════════════════════════════ */
@@ -54,6 +62,12 @@ export function careQuestions(contract: Pick<CoachContract, "document" | "fileDe
   if (contract.fileDeclined) return [];
   return nonEmpty(contract.document?.questionsForProfessional);
 }
+
+/** H01 / D3 reachability, stated once: "none" while no production caller
+ *  can make the server stamp governedEscalation (the governed seed). A guard
+ *  test fails the moment this disagrees with the source tree, so the claim
+ *  cannot drift from what ships. */
+export const RIGHT_NOW_ENTRY_POINT: "none" | "governed-seed" = "none";
 
 /** The deterministic answer kind (see the header for the rules). */
 export function answerKindOf(contract: CoachContract): AnswerKind {
@@ -330,7 +344,19 @@ export function saveTitleFrom(question: string, fallback: string): string {
    gated: H27/H28, G-PRIV). The parent's calendar app does the reminding. ── */
 
 const icsText = (v: string): string =>
-  v.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  v.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+
+/** H01 (critic r1): the visit form's lines as Care questions — one per line,
+ *  the "- " bullet the form prefills dropped, blanks out, at most
+ *  ANSWER_MAX_VISIT_QUESTIONS (each one durable `apptQuestions` row). */
+export const ANSWER_MAX_VISIT_QUESTIONS = 6;
+export function visitQuestionLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*[-•*]\s*/, "").replace(/\s+/g, " ").trim().slice(0, 300))
+    .filter(Boolean)
+    .slice(0, ANSWER_MAX_VISIT_QUESTIONS);
+}
 
 /** One reminder event with an alert at its start. `what` is the line the
  *  parent confirmed in the form (prefilled from step 1, editable). */

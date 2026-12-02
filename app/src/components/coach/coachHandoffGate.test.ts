@@ -45,11 +45,6 @@ const OLD_HANDOFF = `                      onAddToHandoff={() => {
 // Parity 9 Oct: the same seam carries the professional / document note, with
 // the teacher as the default audience.
 const HANDOFF_CONSUMES_NOTE = /onAddToHandoff=\{\(note, audience = "teacher"\) => \{[\s\S]{0,300}?requestConsultPrefill\(\{ note, audience \}\)/;
-/** H01 re-pin: the note hand-off stays on the screen. The card's callback
- *  binds the note and audience and hands them to ONE in-place seam,
- *  `handOffInPlace`, which prefills Care › Visits and answers with a receipt. */
-const HANDOFF_IN_PLACE = /onAddToHandoff=\{\(note, audience = "teacher"\) => handOffInPlace\(idx, note, audience\)\}/;
-const IN_PLACE_SEAM = /const handOffInPlace = \(idx: number, note: string, audience: "teacher" \| "pediatrician"\) => \{([\s\S]{0,700}?)\n  \};/;
 
 describe("AI-05(a) — the teacher note is consumed, not dropped", () => {
   it("negative control: the regex does NOT match the pre-fix zero-argument callback", () => {
@@ -62,27 +57,18 @@ describe("AI-05(a) — the teacher note is consumed, not dropped", () => {
     expect(cardsSrc).toMatch(/onAddToHandoff\(contract\.handoffNotes\.teacher\)/);
   });
 
-  it("CoachTab binds the note and prefills the Consult composer with it (H01: in place)", () => {
-    expect(coachSrc).toMatch(HANDOFF_IN_PLACE);
-    const seam = IN_PLACE_SEAM.exec(coachSrc);
-    expect(seam).toBeTruthy();
-    expect(seam![1]).toContain("requestConsultPrefill({ note, audience });");
+  it("CoachTab binds the note and prefills the Consult composer with it", () => {
+    expect(coachSrc).toMatch(HANDOFF_CONSUMES_NOTE);
     expect(coachSrc).not.toMatch(/onAddToHandoff=\{\(\) =>/);
-    // H01: the hand-off never leaves the screen.
-    expect(seam![1]).not.toContain("setActiveTab(");
-    expect(HANDOFF_IN_PLACE.test(OLD_HANDOFF)).toBe(false);
   });
 
-  it("the receipt says what happened: the note is PREFILLED in Care › Visits, with Open and Undo (H01: a receipt, not a toast)", () => {
-    const seam = IN_PLACE_SEAM.exec(coachSrc);
-    expect(seam).toBeTruthy();
-    expect(seam![1]).toContain('text: t("coach.toast.handoffPrefilled")');
-    expect(seam![1]).toContain('href: `#${routeHash("consult")}`');
-    expect(seam![1]).toContain("undoThen(() => consumeConsultPrefill(), handoffReceipt.clear)");
-    expect(seam![1]).not.toContain("toast(");
+  it("the toast says what happened: the note is PREFILLED in Consult, nothing was copied", () => {
+    const handler = /onAddToHandoff=\{\(note, audience = "teacher"\) => \{([\s\S]{0,400}?)\n\s*\}\}/.exec(coachSrc);
+    expect(handler).toBeTruthy();
+    expect(handler![1]).toContain('toast(t("coach.toast.handoffPrefilled"), "info");');
     // NEGATIVE CONTROL: the shipped toast claimed a clipboard copy that never happened.
     expect(OLD_HANDOFF).toContain("coach.toast.teacherNoteCopied");
-    expect(seam![1]).not.toContain("teacherNoteCopied");
+    expect(handler![1]).not.toContain("teacherNoteCopied");
   });
 
   it("the card offers the professional note through the same seam (pediatrician audience)", () => {
@@ -92,7 +78,7 @@ describe("AI-05(a) — the teacher note is consumed, not dropped", () => {
   it("the unified report has one explicit prefill seam, with no separate Vision handoff", () => {
     expect((coachSrc.match(/requestConsultPrefill\(/g) ?? []).length).toBe(1);
     expect(coachSrc).not.toContain("<ArborVision");
-    expect(coachSrc).toMatch(HANDOFF_IN_PLACE);
+    expect(coachSrc).toMatch(HANDOFF_CONSUMES_NOTE);
   });
 });
 

@@ -45,6 +45,41 @@ describe("H01 · the answer's states on the Ask surface", () => {
     expect(coach).not.toMatch(/onSaveToPlan=/);
     const card = coach.slice(coach.indexOf("<CoachAnswerCards"), coach.indexOf("/>", coach.indexOf("onRead={(cardId)")));
     expect(card).not.toContain('setActiveTab("plans")');
-    expect(card).not.toContain("toast(");
+    // critic r1: only the note hand-off (teacher / professional / document
+    // note) still opens Consult with its toast — the prefill slot is
+    // in-memory, so it never sits behind a receipt. Prepare visit is a real
+    // address with no toast.
+    expect(card.match(/toast\(/g) ?? []).toHaveLength(1);
+    expect(card).toContain('toast(t("coach.toast.handoffPrefilled"), "info");');
+    expect(card).toContain('onPrepareVisit={() => goToRoute("consult")}');
+  });
+
+  it("the visit buttons write durable Care questions (apptQuestions), and Undo removes only their own rows", () => {
+    const at = coach.indexOf("const addVisitQuestions = ");
+    expect(at).toBeGreaterThan(-1);
+    const seam = coach.slice(coach.indexOf("const visitQuestionsCol = "), coach.indexOf("const removeVisitQuestions = ") + 140);
+    expect(seam).toContain('useChildCollection<{ id: string; text: string }>(childProfile.id, "apptQuestions")');
+    expect(seam).toContain("visitQuestionsCol.upsert(row)");
+    expect(seam).toContain("ids.map((id) => visitQuestionsCol.remove(id))");
+    // NEGATIVE CONTROL: the in-memory prefill is not the answer buttons' sink
+    const host = coach.slice(coach.indexOf("const answerHostFor = "), coach.indexOf("const proposalReceipt = "));
+    expect(host).not.toContain("requestConsultPrefill");
+    expect(host).not.toContain("consumeConsultPrefill");
+    expect(host).toContain("addVisitQuestions,");
+    expect(host).toContain("removeVisitQuestions,");
+  });
+
+  it("Make it a routine still counts as a plan created from an answer (N1-01-R3), only after the row is written", () => {
+    const host = coach.slice(coach.indexOf("const answerHostFor = "), coach.indexOf("const proposalReceipt = "));
+    const routine = host.slice(host.indexOf("startRoutine: async (plan) => {"), host.indexOf("},", host.indexOf("startRoutine: async (plan) => {")));
+    expect(routine).toMatch(/await startRoutinePlan\(plan\);\s*markPlanSeededFromAnswer\(surface\);\s*notePlanCreatedFromAnswer\(\);/);
+  });
+
+  it("Keep the moment opens the capture sheet in hard-moment mode with the parent's own words", () => {
+    expect(coach).toContain('keepMoment: (text) => openCaptureSheet({ mode: "text", initialText: text, initialTextParentWritten: true, hardMoment: true }),');
+    const shell = fs.readFileSync(path.join(SRC_ROOT, "components/layout/Shell.tsx"), "utf8");
+    expect(shell).toContain("hardMomentForm={captureSheet.hardMoment === true}");
+    const modal = fs.readFileSync(path.join(SRC_ROOT, "components/overview/QuickLogModal.tsx"), "utf8");
+    expect(modal).toContain("else if (open && !editLogId && !review && hardMomentForm) toggleHardMoment(true);");
   });
 });

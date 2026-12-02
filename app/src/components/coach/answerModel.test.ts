@@ -22,7 +22,7 @@ import { en, he, translate } from "../../lib/i18n";
 import CoachAnswerCards from "./CoachAnswerCards";
 import {
   ANSWER_MAX_BUTTONS, ANSWER_MAX_SECTIONS, ANSWER_MAX_STEPS, answerButtons, answerKindOf, answerPlan, clockMinutes, cutAtWord,
-  daysLabel, defaultRoutineDays, nextReminderAt, reminderToIcs, routineNameFrom, saveTitleFrom,
+  daysLabel, defaultRoutineDays, nextReminderAt, reminderToIcs, routineNameFrom, saveTitleFrom, visitQuestionLines, ANSWER_MAX_VISIT_QUESTIONS,
 } from "./answerModel";
 
 const base = (over: Partial<CoachContract> = {}): CoachContract => ({
@@ -166,6 +166,17 @@ describe("prefill helpers", () => {
     expect(file.content.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(file.content.endsWith("\r\n")).toBe(true);
   });
+  it("RFC 5545 §3.3.11: semicolons, commas and backslashes in the text are escaped", () => {
+    const file = reminderToIcs({ what: "Heads-up; shoes, then \\ go", atMs: Date.UTC(2026, 11, 3, 5, 25), nowMs: Date.UTC(2026, 11, 2), id: "r2" });
+    expect(file.content).toContain("SUMMARY:Heads-up\\; shoes\\, then \\\\ go");
+    // negative control: no bare semicolon survives in the text value
+    expect(/SUMMARY:[^\r]*[^\\];/.test(file.content)).toBe(false);
+  });
+  it("the visit form's lines become one Care question each (bullets dropped, blanks out, capped)", () => {
+    expect(visitQuestionLines("- When it starts.\n\n•  What helps?\n  ")).toEqual(["When it starts.", "What helps?"]);
+    expect(visitQuestionLines(Array.from({ length: 9 }, (_, i) => `- q${i}`).join("\n"))).toHaveLength(ANSWER_MAX_VISIT_QUESTIONS);
+    expect(visitQuestionLines(" - \n")).toEqual([]);
+  });
 });
 
 /* ── contrast: the four header inks on paper and on their own wash ───────── */
@@ -283,5 +294,18 @@ describe("H01 · the Hebrew answer reads in Hebrew, mirrored", () => {
     for (const english of ["What's going on", "What&#x27;s going on", "Try this", "When to ask someone", "See them"]) expect(html).not.toContain(english);
     // history renders carry no buttons (only a settled answer with a host gets them)
     expect(html).not.toContain('data-testid="coach-answer-buttons"');
+  });
+});
+
+describe("H01 · Arriving: one header while the words stream (critic r1)", () => {
+  it("the live answer shows only \"What's going on\" — no later header is promised, so nothing jumps when it settles", async () => {
+    const { AnswerLive } = await import("./AnswerParts");
+    for (const lang of ["en", "he"] as const) {
+      const html = renderToStaticMarkup(React.createElement(AnswerLive, { text: "Leaving the house is the hard switch.", lang }));
+      expect(html).toContain(translate(lang, "answer.h.explain").replace(/'/g, "&#x27;"));
+      for (const key of ["answer.h.try", "coach.cards.sayThis", "answer.h.whenToAsk"]) expect(html, key).not.toContain(translate(lang, key));
+      expect(html).not.toContain("data-answer-rail");
+      expect(html).not.toContain('data-testid="coach-answer-buttons"');
+    }
   });
 });

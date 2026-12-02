@@ -108,13 +108,19 @@ export const createAiQuota = (counters: UsageCounterStore, opts: { exempt?: bool
  *
  * Bounded: at most RIGHT_NOW_FREE_PER_DAY such answers per account per UTC
  * day (default 6), counted on the `right_now_daily` meter; past that, the
- * usual 402 trial_ended. RIGHT_NOW_FREE_AFTER_TRIAL=false switches it off
- * without a deploy (BD-01 / G-COMMERCE owns the proof on a real expired
- * account). A store error fails closed through the gate's wrapper (503).
+ * usual 402 trial_ended. GATED: off unless RIGHT_NOW_FREE_AFTER_TRIAL=true
+ * (below) — no production door sends the seed yet; BD-01 / G-COMMERCE owns
+ * the proof on a real expired account. A store error fails closed through the gate's wrapper (503).
  */
 export const RIGHT_NOW_METER = "right_now_daily";
 const RIGHT_NOW_PATH = /^\/api\/chat(?:$|[/?])/;
-export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() !== "false";
+/** OFF unless RIGHT_NOW_FREE_AFTER_TRIAL=true (critic r1): no production
+ *  caller sends the governed seed yet (B-ASKJB-31 clinical veto; see
+ *  components/coach/answerModel RIGHT_NOW_ENTRY_POINT), so on by default the
+ *  exemption would serve only a hand-typed seed. Switch it on with the
+ *  governed entry point, keyed then on a server-validated card reference for
+ *  the CURRENT turn rather than any earlier turn's text. */
+export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() === "true";
 export const rightNowFreePerDay = (): number => {
   const n = Number(process.env.RIGHT_NOW_FREE_PER_DAY);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 6;

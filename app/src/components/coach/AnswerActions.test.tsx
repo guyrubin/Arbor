@@ -11,7 +11,9 @@
  *    For you › Your playbook, with Undo that removes the row;
  *  - Make it a routine starts a plan-routine-answer-<ms> plan with the days
  *    and time chosen; Undo deletes it;
- *  - the visit buttons prefill Care › Visits in place (no navigation);
+ *  - the visit buttons write each confirmed line to the durable Care list
+ *    (`apptQuestions`, Care › Visits › Questions for the next visit) in place;
+ *    two hand-offs both survive and Undo removes only its own rows;
  *  - telemetry carries ids only.
  * State/interaction unit evidence with stable hook slots (no DOM).
  */
@@ -75,7 +77,9 @@ function host(over: Partial<AnswerHost> = {}): AnswerHost {
     unsaveAnswer: vi.fn(async () => {}),
     startRoutine: vi.fn(async () => {}),
     deleteRoutine: vi.fn(async () => {}),
-    prefillVisit: vi.fn(), clearVisitPrefill: vi.fn(), keepMoment: vi.fn(),
+    addVisitQuestions: vi.fn(async (lines: string[]) => lines.map((_, i) => `q-${i}`)),
+    removeVisitQuestions: vi.fn(async () => {}),
+    keepMoment: vi.fn(),
     now: () => Date.parse("2026-12-02T09:00:00Z"),
     ...over,
   };
@@ -117,7 +121,7 @@ describe("H01 · three buttons, only the first filled, Save last", () => {
     buttons(tree)[0].props.onClick();
     expect(voice.speakText).toHaveBeenCalledWith(expect.stringMatching(/^Two more minutes, then shoes\.\. Give a two-minute/), expect.any(Object), "en");
     const receipt = byTestId(render({ contract: contract(), kind: "right_now", lang: "en", host: host() }), "answer-receipt")!;
-    expect(text(receipt.props.children)).toBe("Reading aloud on your phone");
+    expect(text(receipt.props.children)).toBe("Reading aloud");
     await receipt.props.undo.onUndo();
     expect(voice.stopVoice).toHaveBeenCalledOnce();
   });
@@ -243,9 +247,24 @@ describe("H01 · Make it a routine: a prefilled form, a routine in place, Undo d
   });
 });
 
-describe("H01 · the visit buttons prefill Care › Visits in place", () => {
-  it("Understand: Ask at the visit (filled) · Save — the form carries the lines; confirm prefills, never navigates; Undo clears", async () => {
-    const h = host();
+describe("H01 · the visit buttons add durable questions to Care › Visits, in place", () => {
+  /** A stand-in for the `apptQuestions` child collection (one row per line). */
+  function careList() {
+    const rows = new Map<string, string>();
+    let stamp = 0;
+    return {
+      rows,
+      addVisitQuestions: vi.fn(async (lines: string[]) => {
+        stamp += 1;
+        return lines.map((text, i) => { const id = `q${stamp}-a${i}`; rows.set(id, text); return id; });
+      }),
+      removeVisitQuestions: vi.fn(async (ids: string[]) => { for (const id of ids) rows.delete(id); }),
+    };
+  }
+
+  it("Understand: Ask at the visit (filled) · Save — the form carries the lines; confirm writes one row per line, never navigates; Undo removes them", async () => {
+    const list = careList();
+    const h = host(list);
     const c = contract({ todayPlan: [], observe: ["Whether he names the feeling.", "When it starts."] });
     const props: Props = { contract: c, kind: "understand", lang: "en", host: h };
     const row = buttons(render(props));
@@ -253,15 +272,47 @@ describe("H01 · the visit buttons prefill Care › Visits in place", () => {
     row[0].props.onClick();
     const form = byTestId(render(props), "answer-visit-sheet")!;
     expect(elements(form.props.children).find((e) => e.type === "textarea")!.props.value).toBe("- Whether he names the feeling.\n- When it starts.");
-    expect(h.prefillVisit).not.toHaveBeenCalled();
+    expect(list.addVisitQuestions).not.toHaveBeenCalled();
     form.props.onConfirm();
     await settle();
-    expect(h.prefillVisit).toHaveBeenCalledWith("- Whether he names the feeling.\n- When it starts.");
+    expect(list.addVisitQuestions).toHaveBeenCalledWith(["Whether he names the feeling.", "When it starts."]);
+    expect([...list.rows.values()]).toEqual(["Whether he names the feeling.", "When it starts."]);
     const receipt = byTestId(render(props), "answer-receipt")!;
-    expect(text(receipt.props.children)).toBe("Added to your visit notes · nothing sent");
-    expect(receipt.props.link.href).toBe("#/consult");
+    expect(text(receipt.props.children)).toBe("Added to your questions for the visit · nothing sent");
+    expect(receipt.props.link).toEqual({ where: "Care › Visits › Questions for the next visit", href: "#/appointments" });
     await receipt.props.undo.onUndo();
-    expect(h.clearVisitPrefill).toHaveBeenCalledOnce();
+    expect(list.removeVisitQuestions).toHaveBeenCalledWith(["q1-a0", "q1-a1"]);
+    expect(list.rows.size).toBe(0);
+  });
+
+  it("two hand-offs from two answers both survive; Undo on the first removes only its own rows", async () => {
+    const list = careList();
+    const first: Props = { contract: contract({ todayPlan: [], observe: ["When it starts."] }), kind: "understand", lang: "en", host: host(list) };
+    buttons(render(first))[0].props.onClick();
+    byTestId(render(first), "answer-visit-sheet")!.props.onConfirm();
+    await settle();
+    const firstUndo = byTestId(render(first), "answer-receipt")!.props.undo;
+
+    hooks.slots = [];
+    const second: Props = { contract: contract({ todayPlan: [], observe: ["What helps him settle."] }), kind: "understand", lang: "he", host: host(list) };
+    buttons(render(second))[0].props.onClick();
+    byTestId(render(second), "answer-visit-sheet")!.props.onConfirm();
+    await settle();
+    expect([...list.rows.values()]).toEqual(["When it starts.", "What helps him settle."]);
+    expect(text(byTestId(render(second), "answer-receipt")!.props.children)).toBe(translate("he", "answer.receipt.visit"));
+
+    await firstUndo.onUndo();
+    expect([...list.rows.values()]).toEqual(["What helps him settle."]);
+  });
+
+  it("a blank form writes nothing and cannot be confirmed", () => {
+    const list = careList();
+    const props: Props = { contract: contract({ todayPlan: [], observe: ["When it starts."] }), kind: "understand", lang: "en", host: host(list) };
+    buttons(render(props))[0].props.onClick();
+    const textarea = elements(byTestId(render(props), "answer-visit-sheet")!.props.children).find((e) => e.type === "textarea")!;
+    textarea.props.onChange({ target: { value: " - \n  " } });
+    expect(byTestId(render(props), "answer-visit-sheet")!.props.busy).toBe(true);
+    expect(list.addVisitQuestions).not.toHaveBeenCalled();
   });
 
   it("Care without a dated visit omits Add to calendar; with one it sits between the visit notes and Save", () => {

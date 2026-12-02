@@ -535,9 +535,10 @@ export default function Masterclasses() {
 
           <RouteSection id="fy-more" n={4} stopTop={desk ? 0 : 4} aria-labelledby="fy-more-title">
             <div data-module="academy-more" data-module-demoted className="stack fy-col" style={{ gap: 12 }}>
-              {/* H02: the answers saved from Arbor land here (#/masterclasses?view=playbook). */}
-              <YourPlaybook />
               <RouteHead id="fy-more-title" title={copy.guideMore} />
+              {/* H02: the answers saved from Arbor land here (#/masterclasses?view=playbook),
+                  under the section's own heading (critic r1: never above it). */}
+              <YourPlaybook />
               {desk ? <Row12>{moreTiles}</Row12> : moreTiles}
               <details data-module-disclosure="academy-rail" data-testid="academy-rail" className="fy-rail-more">
                 <summary style={{ minHeight: 44 }}>

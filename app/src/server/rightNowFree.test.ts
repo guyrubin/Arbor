@@ -5,6 +5,12 @@
  * /api/chat (the server recognises the seed against the governed catalog),
  * capped per account per UTC day; everything else answers 402 trial_ended.
  * Each rule carries a negative control.
+ *
+ * GATED (critic r1): the exemption is OFF unless RIGHT_NOW_FREE_AFTER_TRIAL
+ * is "true" — no production door sends the governed seed yet (B-ASKJB-31's
+ * clinical veto; components/coach/rightNowReachability.test.ts). The rules
+ * below are pinned with the switch on, as it will run once a governed entry
+ * point exists; the default is pinned off.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRIAL_ENDED_BODY, type EntitlementStore } from "./entitlements.js";
@@ -46,6 +52,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   process.env.ENFORCE_ENTITLEMENTS = "true";
+  process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "true";
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -107,12 +114,18 @@ describe("D3 · a governed Right-now turn passes after the trial", () => {
     expect(rightNowFreePerDay()).toBe(0);
   });
 
-  it("the switch: RIGHT_NOW_FREE_AFTER_TRIAL=false → 402 even for a governed seed", async () => {
-    process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "false";
-    const { res, passed } = await call(createCoachGate(new MemoryCounterStore(), ended, { exemptHourly: true }), req("/api/chat", { message: seed() }));
-    expect(passed).toBe(false);
-    expect(res.statusCode).toBe(402);
-  });
+  for (const value of [undefined, "", "false", "yes", "1"]) {
+    it(`the switch is OFF unless exactly "true" (RIGHT_NOW_FREE_AFTER_TRIAL=${JSON.stringify(value)}) → 402 even for a governed seed`, async () => {
+      if (value === undefined) delete process.env.RIGHT_NOW_FREE_AFTER_TRIAL;
+      else process.env.RIGHT_NOW_FREE_AFTER_TRIAL = value;
+      const counters = new MemoryCounterStore();
+      const { res, passed } = await call(createCoachGate(counters, ended, { exemptHourly: true }), req("/api/chat", { message: seed() }));
+      expect(passed).toBe(false);
+      expect(res.statusCode).toBe(402);
+      expect(res.headers["X-Arbor-Answer-Kind"]).toBeUndefined();
+      expect((await counters.peek(RIGHT_NOW_METER, "expired-family", DAY)).count).toBe(0);
+    });
+  }
 
   it("NEGATIVE: /api/council is never exempt", async () => {
     const { res, passed } = await call(createCoachGate(new MemoryCounterStore(), ended, { exemptHourly: true }), req("/api/council", { message: seed() }));
