@@ -36,7 +36,9 @@ export const KIDS_STUDIO_DEFAULT_MINUTES: KidsStudioMinutes = 15;
  */
 export const KIDS_STUDIO_WORLD_ORDER = ["adventures", "pose", "beat", "memory", "feelings", "mimic", "pattern", "reading"] as const;
 export type KidsStudioWorldId = (typeof KIDS_STUDIO_WORLD_ORDER)[number];
-/** Worlds that would open the microphone (or a camera stream): never offered. */
+/** Worlds that would open the microphone: never offered (D7). Mimic Studio's
+ *  mirror may ask for the camera (video only, never audio, on the device); the
+ *  microphone stays unreachable in a session. */
 export const KIDS_STUDIO_NO_MIC_EXCLUDED: readonly string[] = ["speech"];
 
 export interface KidsStudioWorld {

@@ -16,13 +16,33 @@ import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { readStudioSession, sessionOver, subscribeStudioSession, sunFraction, type KidsStudioSession, type KidsStudioWorldId } from "../../lib/kidsStudioSession";
 import { HoldExitButton } from "./HoldExitButton";
-import { StudioSprout } from "./studioV2/StudioSprout";
-import { ArborMascot } from "../ui/ArborMascot";
 import { studioCopy } from "./studioV2/studioCopy";
 import { KID_WORLDS } from "./kidWorlds";
 import { KIDS_STUDIO_WORLD_MARK } from "./KidsStudioSheet";
 import { kidsStudioCopy } from "./kidsStudioCopy";
 import "./kidsStudioSession.css";
+
+/**
+ * H24: Sprout as KS-Studio draws him for a Kids Studio session — the green
+ * sprout with two leaves and rosy cheeks, ported from the board's own SVG
+ * (viewBox 120). Decorative: the heading beside it says who is speaking.
+ * Illustration colours live in the drawing (as in ui/ArborMascot), never in
+ * a kid stylesheet.
+ */
+export function KidsStudioSprout({ size }: { size: number }) {
+  return (
+    <svg className="ks-sprout" width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false" data-kids-studio-sprout="">
+      <ellipse cx="60" cy="74" rx="34" ry="30" fill="#7fd1a8" />
+      <path d="M60 46c-4-16 6-28 22-30-2 16-10 26-22 30z" fill="#3aa877" />
+      <path d="M58 46c-2-12-12-20-26-20 2 12 12 20 26 20z" fill="#5cc28e" />
+      <circle cx="48" cy="72" r="5" fill="#14225a" />
+      <circle cx="72" cy="72" r="5" fill="#14225a" />
+      <path d="M50 86c6 6 14 6 20 0" stroke="#14225a" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <circle cx="40" cy="82" r="5" fill="#ffb3a7" opacity=".7" />
+      <circle cx="80" cy="82" r="5" fill="#ffb3a7" opacity=".7" />
+    </svg>
+  );
+}
 
 /** The live session (null when Kid Mode was opened by any other door). */
 export function useStudioSession(): KidsStudioSession | null {
@@ -71,7 +91,7 @@ export function KidsStudioHello({ name, onGo }: { name: string; onGo: () => void
   const copy = kidsStudioCopy(lang).kid;
   return (
     <section className="ks-kid ks-hello" data-kids-studio-hello="" dir={lang === "he" ? "rtl" : "ltr"}>
-      <ArborMascot size={170} mood="wave" animate={false} />
+      <KidsStudioSprout size={170} />
       <p className="ks-hello-title" role="heading" aria-level={1}><bdi>{copy.hello(name)}</bdi></p>
       <p className="ks-hello-sub">{copy.shallWe}</p>
       <button type="button" className="ks-go" data-kids-studio-go="" onClick={onGo}>{copy.go}</button>
@@ -103,7 +123,7 @@ export function KidsStudioMap({ session, now, onOpen, onExit }: { session: KidsS
   return (
     <section className="ks-kid ks-map" data-kids-studio-map="" dir={lang === "he" ? "rtl" : "ltr"}>
       <header className="ks-map-head">
-        <span className="ks-map-sprout"><StudioSprout size={44} label={copy.whereTo} onTap={() => copy.whereTo} /></span>
+        <span className="ks-map-sprout"><KidsStudioSprout size={44} /></span>
         <p className="ks-map-title" role="heading" aria-level={1}>{copy.whereTo}</p>
         <StudioSun fraction={sunFraction(session, now)} label={copy.sunLabel} />
       </header>
@@ -131,7 +151,7 @@ export function KidsStudioGoodbye({ name, onExit }: { name: string; onExit: () =
   const copy = kidsStudioCopy(lang).kid;
   return (
     <section className="ks-kid ks-bye" data-kids-studio-goodbye="" dir={lang === "he" ? "rtl" : "ltr"} aria-live="polite">
-      <ArborMascot size={110} mood="calm" animate={false} />
+      <KidsStudioSprout size={110} />
       <p className="ks-bye-title" role="heading" aria-level={1}>{copy.sleepy}</p>
       <p className="ks-bye-sub"><bdi>{copy.bye(name)}</bdi> {copy.seeYou}</p>
       <div className="ks-bye-gate"><HoldExitButton onExit={onExit} /></div>
