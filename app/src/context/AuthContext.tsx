@@ -29,6 +29,7 @@ import { clearPrewarmedComic } from "../lib/comicPrewarm";
 import { clearMathExit } from "../components/kidmode/parentGate";
 import { clearLineCrisis } from "../lib/lineCrisis";
 import { markVerifySent } from "../lib/signupNotice";
+import { clearPhoneSurfaces } from "../lib/phoneSurfaces";
 import { appleProvider, isNativeCancel, nativeAppleSignIn, nativeGoogleSignIn, nativeSignInAvailable, nativeSignOut } from "../lib/nativeSignIn";
 
 export type AuthUser = {
@@ -234,6 +235,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // The Sneak album is device-local child artwork: scrub both legacy
     // unowned and current owner-scoped keys before account handover.
     purgeAllStatuePictures();
+    // H27/H28: the lock screen and widgets never show the last account's evening (native only; no-op on the web).
+    await clearPhoneSurfaces();
     // B-GA-09 round 6: arbor.pendingErase is deliberately NOT purged here. Its
     // entries are per uid and nameless (lib/pendingErase), so the next account
     // never sees them, and the same account must find its Finish offer again

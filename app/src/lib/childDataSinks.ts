@@ -126,6 +126,13 @@ export const OTHER_CHILD_SINKS = [
     erasedBy: "purgeBookAssets(childId)",
   },
   {
+    id: "device:phoneSurfaces",
+    kind: "device",
+    where: "native shells only (H27/H28): Android SharedPreferences arbor_phone, iOS App Group UserDefaults; the active child's evening snapshot (plan or routine titles, tonight's question, the newest moment's words, never the name unless chosen) and answers tapped on the lock screen or a widget",
+    exportedAs: "not exported: a display copy of registered records; a queued answer lands in its collection when Arbor next opens",
+    erasedBy: "clearPhoneSurfaces (lib/phoneSurfaces.ts)",
+  },
+  {
     id: "device:firestoreCache",
     kind: "device",
     where: "IndexedDB firestore/[DEFAULT]/{project}/main (the Firestore SDK's offline cache)",

@@ -82,6 +82,8 @@ function setup(lang: "en" | "he" = "en") {
     RoutineRunBoard: "routine-run-board", localized: (v: { en: string }) => v.en, useWorthKnowingPick: () => null, hardWindowNow: () => null, clockOf: () => "12:00",
     comparisonAgeMonths: (m: number) => m, milestoneText: () => "", nextNoticeIds: () => [], RIGHT_NOW_COPY: {}, nightRecorded: () => false, usePlanNightFocus: (plan: { review?: boolean } | null) => !!plan && !plan.review, isolate: (v: string) => v,
     dayKey: () => "2026-10-10", milestones: [], resolveHebrewSlash: (v: string) => v,
+    // H27/H28: the phone surfaces (their own tests: lib/phoneSnapshot.test, hour/usePhoneSurfaces.test) are inert here.
+    usePhoneSurfaces: () => undefined,
   };
   const renderContent = new Function(...Object.keys(env), code)(...Object.values(env));
   let tree: React.ReactNode;
