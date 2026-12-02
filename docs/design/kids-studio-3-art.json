@@ -578,6 +578,127 @@
     "job": "e8025ddb-57ce-4200-91d1-f155cc66ab9b",
     "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
    }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/curtain.m4a",
+   "sha256": "27dcdb79db078e66f628b28b6592c9ad4ba821500f3358eed75ffc4baa9811d4",
+   "what": "curtain foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "20d794d6-4a51-4dbb-baf6-a2d7e9fc1a92",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/page.m4a",
+   "sha256": "694379f6eec5cb4b566a0f76c06f5c55f44897fd30629dcf5cc7d0bf0e5baafc",
+   "what": "page foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "0417d9fd-5a88-4257-a6f3-54f6e9d656bd",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/drum-tap.m4a",
+   "sha256": "521a6d7bd484f2cd857fc56f27bbf50bbe5a4633a01d52fea9722ec6e38cb18e",
+   "what": "drum-tap foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "3056082e-1915-41f8-8dae-b7dd9a106a01",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/chimes.m4a",
+   "sha256": "b5084886ae06ff23536a4f5eee2569c233c8ddc7db8be432a7b9a1569eab4199",
+   "what": "chimes foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "9a297711-bcac-44a3-8dc9-e36ede71b275",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/splash.m4a",
+   "sha256": "149411ea98895b2e098d83b0166bd2d864329e98316dab67b0ed3cfa183ee7e2",
+   "what": "splash foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "457cf386-e8a0-41a4-8cef-611bbf5017bf",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/bush.m4a",
+   "sha256": "c3b942339be0602eba16214f1cdc4a6d00f1efbef61ea84770451337575dc3c6",
+   "what": "bush foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "fd9950dd-effd-4f8f-83da-e47d76b28cac",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/pillow.m4a",
+   "sha256": "a3f0bfb5194cdcb1cb4c3eea2227e269357fc5954cdaeca5ed5e17ec2d1f9396",
+   "what": "pillow foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "51a5d4bb-8567-4c24-a748-cbd91c6a4c9b",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/bottle.m4a",
+   "sha256": "6d72ec307da7111cc88a8edd5ad446635e7902b07d2882124fd209440c4ebf5b",
+   "what": "bottle foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "01578d84-ab59-426b-80c8-32aab55d3851",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/ratchet.m4a",
+   "sha256": "cd5bf5482f04e580ba180fccef29f3a983489562d81b8067eda1d272aa1d6fc4",
+   "what": "ratchet foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "80632500-4394-494e-aa2a-c3cab2a5b26a",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/boing.m4a",
+   "sha256": "1d56685e36d39445ab750293995a15d2067a5edf9f3de5757f9a7cad132cf55a",
+   "what": "boing foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "70099bb1-467b-48e0-a028-2d800bed1c2d",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/tumble.m4a",
+   "sha256": "5b2dcf82a3406c4cf3cc87578ccd081dbb0434e01de9fdab0d63bbf96ffca716",
+   "what": "tumble foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "fe69eaa4-7c80-47f2-b2a2-ff541ef5a9a1",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   }
   }
  ],
  "rooms_v2": {
@@ -590,7 +711,7 @@
    "cozy: rooms/feelings"
   ],
   "kept_on_disk": "the replaced plates stay until the art review chooses; film/ and rooms/ files are used elsewhere",
-  "credits": "146.27 Higgsfield credits for the four rooms (cap 400); room music ships with the music bus (kidMusic.ts, branch claude/kids-studio-3-music-bus); the eight room sound effects are generated, not shipped",
+  "credits": "146.27 Higgsfield credits for the four rooms (cap 400); room music ships with the music bus (kidMusic.ts, branch claude/kids-studio-3-music-bus); the room sound effects ship as foley through the kid sound bank (studio3Sfx.ts)",
   "review": {
    "status": "pending art and rights review before the flag widens",
    "owner": "Guy (art), per B-KID-179/180"

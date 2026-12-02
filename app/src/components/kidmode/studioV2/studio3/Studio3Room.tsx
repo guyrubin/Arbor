@@ -5,6 +5,8 @@ import { useLanguage } from "../../../../context/LanguageContext";
 import { STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
+import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
+import { STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, studio3SpotSfx } from "./studio3Sfx";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import type { StudioActivityId } from "../studioCatalog";
@@ -60,6 +62,14 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     el.scrollLeft = (lang === "he" ? -1 : 1) * max * (room === "toybox" ? 0.3 : 0.5);
     readEdges();
   }, [room, lang]);
+  // B-KID-180: each object's own foley (file sound bank, one per mount; StrictMode-safe).
+  const bank = useRef<KidSoundBank | null>(null);
+  useEffect(() => {
+    const b = createKidSoundBank({ base: STUDIO3_SFX_BASE, lang });
+    bank.current = b;
+    void b.load();
+    return () => { b.dispose(); if (bank.current === b) bank.current = null; };
+  }, [lang]);
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
   useEffect(() => {
     kidMusicPlay(room === "toybox" ? "workshop" : room);
@@ -83,7 +93,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     return null;
   };
   const touch = (s: Studio3Spot, index: number) => {
-    kidSfx("tap");
+    const sfx = studio3SpotSfx(room, s.key);
+    bank.current?.unlock();
+    if (!(sfx && bank.current?.play(sfx, { rate: STUDIO3_SFX_RATE[s.key] ?? 1 }))) kidSfx("tap");
     setReact({ key: s.key, n: (react?.n ?? 0) + 1 });
     if (s.target.kind === "toy") {
       setChosen(null);
