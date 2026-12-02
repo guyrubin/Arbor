@@ -85,7 +85,8 @@ describe("the companion copy lives in the dictionaries (native review covers it)
       ...OFFSCREEN_IDEAS.flatMap((d) => [d.title, d.detail, d.say]),
       ...COMPANION_PLACES.flatMap((p) => [{ en: p.en, he: p.he }, { en: p.detailEn, he: p.detailHe }]),
     ];
-    expect(pairs).toHaveLength(4 * 2 + 3 * 3 + 3 * 2);
+    // H07: five places (each a name and a detail line).
+    expect(pairs).toHaveLength(4 * 2 + 3 * 3 + 5 * 2);
     for (const pair of pairs) {
       expect(pair.en).toBeTruthy();
       expect(pair.he).toBeTruthy();
@@ -94,7 +95,8 @@ describe("the companion copy lives in the dictionaries (native review covers it)
   });
   it("the moved keys exist in both dictionaries", () => {
     const moved = Object.keys(companionEn).filter((k) => /^companion\.(story|offscreen|place)\./.test(k));
-    expect(moved).toHaveLength(23);
+    // H07: + the Family and For you places (name and detail each).
+    expect(moved).toHaveLength(27);
     for (const key of moved) expect((companionHe as Record<string, string>)[key], key).toBeTruthy();
   });
 });

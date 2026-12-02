@@ -13,7 +13,9 @@ describe("B-ASKJB-23: one capture and one record", () => {
     // v10.1: one log button opens the one capture sheet; voice and photo are
     // the dock's (CompanionWorkspace), the same sheet in those modes.
     expect(behaviors).toContain('data-testid="behaviors-log-hard" onClick={() => openCaptureSheet({ mode: "text" })}');
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain("openCaptureSheet({ mode });");
+    // H03 re-pin: the dock is the Arbor Line; its quick rows open the same sheet in those modes.
+    expect(read("components/line/ArborLine.tsx")).toContain('openCaptureSheet({ mode: "voice" })');
+    expect(read("components/line/ArborLine.tsx")).toContain('openCaptureSheet({ mode: "photo" })');
   });
   it("opens Journal hard moments rather than the shelves landing", () => {
     expect(behaviors).toContain('requestJournalFilter("hard")');

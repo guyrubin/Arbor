@@ -5,7 +5,7 @@ import { CarriedReceiptLine, clearCarriedReceipt, useCarriedReceipt } from "../u
 import { useArbor, ActiveTab } from "../../context/ArborContext";
 import { useToast } from "../../context/ToastContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { backTargetFor, homeForTab, isCompanionHome, placeForTab } from "../../lib/companionPlaces";
+import { backTargetFor, chromeLitHome, homeForTab, isCompanionHome, placeForTab } from "../../lib/companionPlaces";
 import { useHashQuery } from "../../hooks/useHashQuery";
 import { sectionForTab, pillRowFor, litPillFor } from "../../lib/navigation";
 import { useComposition } from "../../design/useComposition";
@@ -25,11 +25,16 @@ import ChildContextHeader from "./ChildContextHeader";
 import MobileNav from "./MobileNav";
 import PlanSheetEnsurer from "./PlanSheetEnsurer";
 import HeroSheetEnsurer from "./HeroSheetEnsurer";
+// H13: the Kids Studio button (chrome) and the ONE sheet both of its doors open.
+import KidsStudioButton from "./KidsStudioButton";
+import KidsStudioSheetHost from "../kidmode/KidsStudioSheet";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { TabSkeleton } from "../ui/Skeleton";
-import SearchModal, { SEARCH_OPEN_EVENT, requestOpenSearch, type SearchOpenSurface } from "../search/SearchModal";
-import { SEARCH_FIELD_FOCUS_EVENT, SEARCH_FIELD_MIN_WIDTH } from "../search/searchSections";
-import { track } from "../../lib/analytics";
+// H03: search folded into the Arbor Line. Old callers still dispatch the search event;
+// it (and Ctrl/Cmd-K) now focuses the Line, through the same kid gate.
+import { SEARCH_OPEN_EVENT } from "../search/searchEvents";
+import { SEARCH_FIELD_FOCUS_EVENT } from "../search/searchSections";
+import { requestLineFocus } from "../line/ArborLine";
 import SettingsModal from "./SettingsModal";
 import PaywallModal from "../billing/PaywallModal";
 import HardMomentNowSheet from "../behaviors/HardMomentNowSheet";
@@ -204,8 +209,10 @@ const PILL_EDGE_FADE =
 
 /** v3 IA-02 — the name the pill row's tablist announces: its home, the place
  *  or the door the route belongs to, in the reader's language. */
-function pillRowHomeName(tab: ActiveTab, lang: string): string {
-  const home = homeForTab(tab);
+function pillRowHomeName(tab: ActiveTab, lang: string, t?: (key: string) => string): string {
+  // H07: Safety names itself (its page sits under Care, but it is its own entry).
+  if (tab === "safety" && t) return t("nav.tab.safety");
+  const home = chromeLitHome(homeForTab(tab));
   const named = home.kind === "place" ? home.place : home.door;
   return lang === "he" ? named.he : named.en;
 }
@@ -280,7 +287,6 @@ export default function Shell() {
   // v4: the About pill names the child ("About Mia"); without a name it is "About".
   const childFirstName = childProfile.name?.trim().split(/\s+/)[0] ?? "";
 
-  const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // F-02: <main> is the scrollport at every width, so a tab
   // switch kept the previous tab's scroll offset and showed the new tab
@@ -321,39 +327,24 @@ export default function Shell() {
   // pill may sit past either edge of the band. Scrolled to nearest, not
   // centred: a pill already in view must not jump.
   const activePillRef = useRef<HTMLButtonElement>(null);
-  // W2.4 analytics: mirror of searchOpen for the deps-free hotkey listener,
-  // so search_open fires only on the closed→open transition.
-  const searchOpenRef = useRef(false);
-  useEffect(() => { searchOpenRef.current = searchOpen; }, [searchOpen]);
   // KID-LOCK (W0.9, LEAK 5): live gate value for render-time modal gating.
   const kidLocked = useSyncExternalStore(subscribeKidMode, isKidModeActive);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        // KID-LOCK (W0.9, LEAK 5): SearchModal portals to document.body,
-        // outside the inert shield, steals focus, and Enter navigates parent
-        // tabs — the hotkey is a no-op while Kid Mode is open.
+        // KID-LOCK (W0.9, LEAK 5): the hotkey is a no-op while Kid Mode is open.
         if (isKidModeActive()) return;
-        // B-SHELL-37: one search surface per width. At lg+ the top-bar field is it, so
-        // the hotkey focuses the field (its own search_open fires there); below lg the
-        // hotkey toggles the modal the strip icon opens.
-        if (window.matchMedia?.(SEARCH_FIELD_MIN_WIDTH).matches && !searchOpenRef.current) {
-          window.dispatchEvent(new Event(SEARCH_FIELD_FOCUS_EVENT));
-          return;
-        }
-        if (!searchOpenRef.current) track("search_open", { surface: "desktop" });
-        setSearchOpen((s) => !s);
+        // H03 (B-SHELL-37 muscle memory kept): one search surface at every width — the
+        // Arbor Line. The hotkey focuses its field and opens its results.
+        requestLineFocus();
       }
     };
-    // W1.9 mobile entry points (accessories strip + MobileNav More sheet)
-    // signal via requestOpenSearch(); the gate is re-checked here so every
-    // path into SearchModal passes the same KID-LOCK guard as the hotkey.
-    const onOpenRequest = (e: Event) => {
+    // Every old search door (requestOpenSearch, the top-bar field focus event) lands on
+    // the Line too; the gate is re-checked here so every path passes the same KID-LOCK guard.
+    const onOpenRequest = () => {
       if (isKidModeActive()) return;
-      const surface = ((e as CustomEvent).detail?.surface ?? "mobile") as SearchOpenSurface;
-      if (!searchOpenRef.current) track("search_open", { surface });
-      setSearchOpen(true);
+      requestLineFocus();
     };
     // IA-03: the mobile Settings door lives in the More sheet now, which
     // cannot reach this state directly (Shell renders MobileNav). Same seam as
@@ -364,10 +355,12 @@ export default function Shell() {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener(SEARCH_OPEN_EVENT, onOpenRequest);
+    window.addEventListener(SEARCH_FIELD_FOCUS_EVENT, onOpenRequest);
     window.addEventListener(SETTINGS_OPEN_EVENT, onSettingsRequest);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(SEARCH_OPEN_EVENT, onOpenRequest);
+      window.removeEventListener(SEARCH_FIELD_FOCUS_EVENT, onOpenRequest);
       window.removeEventListener(SETTINGS_OPEN_EVENT, onSettingsRequest);
     };
   }, []);
@@ -385,7 +378,6 @@ export default function Shell() {
   // reappear beneath/over the kid surface — drop the local open flags.
   useEffect(() => {
     if (!kidLocked) return;
-    setSearchOpen(false);
     setSettingsOpen(false);
   }, [kidLocked]);
 
@@ -424,29 +416,21 @@ export default function Shell() {
               workspace, outside <main>, so it stays on screen at every scroll
               position. IA-03 / IA-16 / MOB-26: ONE 44 px strip, not three rows.
 
-              B-SHELL-35: identity chip · Safety · Search, nothing else. The chip
-              is the avatar menu (a Sheet below lg); the ArborMark and the Kid
-              Mode square left the strip — Kid Mode opens only from Together's
-              hand-over. The chip takes its natural width and shrinks only when
-              the row is full; the name keeps priority inside it (P5-LOOP c2 r1). */}
+              H07 / H13 / H03 (Arbor 2.0, A-System §3): the scope chip at the
+              inline start (it switches the child; its menu holds Care, Pause
+              Arbor and settings), the place's name, then Safety (one tap
+              reaches a human, IA-01) and the round Kids Studio button at the
+              inline end. Search left the row: it is the Arbor Line's. Hebrew
+              mirrors the whole row. */}
           <ChildContextHeader
             className="lg:hidden"
             identity={<AccountMenu placement="strip" />}
+            place={<span className="strip-place" data-testid="strip-place">{pillRowHomeName(activeTab, uiLang, t)}</span>}
             actions={<div className="flex items-center gap-2">
-              {/* IA-01: Safety life-ring — first accessory, one tap from every hub. */}
+              {/* IA-01: Safety life-ring — one tap from every screen. */}
               <SafetyRing />
-              {/* The whole-app language switch is canonical inside Settings ONLY
-                  (languageSettingsCanonical guard); Settings opens from the
-                  identity chip's menu at every width. */}
-              <button
-                onClick={() => requestOpenSearch("mobile")}
-                aria-label={t("top.search")}
-                title={t("top.searchHint")}
-                className="flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-xl transition bg-white"
-                style={{ color: "var(--arbor-muted)", border: "1px solid var(--arbor-rule)" }}
-              >
-                <Icon name="search" size={18} />
-              </button>
+              {/* H13: the round Kids Studio button, the row's last control (top right; mirrored in Hebrew). */}
+              <KidsStudioButton variant="round" source="strip" />
             </div>
           }/>
         {/* arbor-parent: scopes the flat-white clinical token overrides to the parent
@@ -620,17 +604,18 @@ export default function Shell() {
       <PlanSheetEnsurer />
       {/* K1 (moved from the retired chrome Kid Mode door, B-SHELL-35): the hero's pose sheet, ensured from the parent shell (renders nothing). */}
       <HeroSheetEnsurer />
+      {/* H13: the Kids Studio sheet's only host (the button and Together › Play ask for it). */}
+      {!kidLocked && <KidsStudioSheetHost />}
       <MobileNav />
       {/* The question sheet mounts outside main's boundary; its own boundary keeps
           a failed chunk (a release replaced it) from blanking the whole app. */}
       {!kidLocked && topicSheet?.childId === childProfile.id && <ErrorBoundary floating onReset={() => setTopicSheet(null)}><Suspense fallback={null}><FamilyTopicSheet key={childProfile.id} {...topicSheet} onClose={() => setTopicSheet(null)}/></Suspense></ErrorBoundary>}
-      {/* KID-LOCK (W0.9, LEAK 5): these three portal to document.body — outside
+      {/* KID-LOCK (W0.9, LEAK 5): these portal to document.body — outside
           the inert shield — so they are not MOUNTED while Kid Mode is open.
           PaywallModal's open state lives in ArborContext (openPaywall on 402s
           from kid-surface AI calls) and stays queued there; the modal renders
           after exit. Parent-mode rendering is byte-identical when the gate is
           off. */}
-      {!kidLocked && <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />}
       {!kidLocked && <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />}
       {!kidLocked && <PaywallModal />}
       {/* B-ASKJB-31: the ONE "Hard moment now" sheet; open state lives in

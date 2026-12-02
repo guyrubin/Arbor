@@ -2,41 +2,45 @@ import type { ActiveTab } from "./routes";
 import { homeIdForTab, type HomeId } from "./navigation";
 import { companionEn, companionHe } from "./i18nCompanion";
 
-/** The three companion places — the ONE source of their glyphs (Now `home`,
- *  My child `eco`, Together `interests`). The desktop Sidebar and the mobile
- *  dock both render `icon` from here; components/ui/iconFamily.guard.test.ts
- *  fails if either hardcodes another glyph for a place. */
+/** H07 (Arbor 2.0, A-System §1) — the FIVE places, in the one order every screen
+ *  draws them: Now · Family · My child · Together · For you. The ONE source of their
+ *  glyphs (Now `home`, Family `groups`, My child `eco`, Together `interests`, For you
+ *  `school`): the desktop rail and the phone tabs both render `icon` from here, and
+ *  components/ui/iconFamily.guard.test.ts fails if either hardcodes another glyph.
+ *  For you keeps the home id `learn` (its routes and pills are unchanged). */
 export const COMPANION_PLACES = [
   { id: "now", tab: "overview", icon: "home", en: companionEn["companion.place.now"], he: companionHe["companion.place.now"], detailEn: companionEn["companion.place.now.detail"], detailHe: companionHe["companion.place.now.detail"] },
+  { id: "family", tab: "family-plan", icon: "groups", en: companionEn["companion.place.family"], he: companionHe["companion.place.family"], detailEn: companionEn["companion.place.family.detail"], detailHe: companionHe["companion.place.family.detail"] },
   { id: "child", tab: "development", icon: "eco", en: companionEn["companion.place.child"], he: companionHe["companion.place.child"], detailEn: companionEn["companion.place.child.detail"], detailHe: companionHe["companion.place.child.detail"] },
   { id: "together", tab: "practice", icon: "interests", en: companionEn["companion.place.together"], he: companionHe["companion.place.together"], detailEn: companionEn["companion.place.together.detail"], detailHe: companionHe["companion.place.together.detail"] },
+  { id: "learn", tab: "masterclasses", icon: "school", en: companionEn["companion.place.learn"], he: companionHe["companion.place.learn"], detailEn: companionEn["companion.place.learn.detail"], detailHe: companionHe["companion.place.learn.detail"] },
 ] as const;
 export type CompanionPlace = typeof COMPANION_PLACES[number];
 
-/** v3 IA-04 — the three doors (Talk with Arbor `forum`, For you, the parent
- *  `school`, Care, together `diversity_1`): destinations a parent opens, not
- *  places they stand in. `tab` is the route the door opens on. */
+/** H07 — the two doors that are not places. Talk (`forum`) is a panel over the
+ *  page (H03: the Arbor Line opens it; old Talk links still do). Care, together
+ *  (`diversity_1`) is its own entry below the divider, scoped to one child: the
+ *  rail's Care row at lg, the avatar menu's Care row on the phone. */
 export const COMPANION_DOORS = [
   { id: "talk", tab: "coach", icon: "forum", en: companionEn["companion.door.talk"], he: companionHe["companion.door.talk"] },
-  { id: "learn", tab: "masterclasses", icon: "school", en: companionEn["companion.door.learn"], he: companionHe["companion.door.learn"] },
   { id: "care", tab: "consult", icon: "diversity_1", en: companionEn["companion.door.care"], he: companionHe["companion.door.care"] },
 ] as const;
 export type CompanionDoor = typeof COMPANION_DOORS[number];
-/** v10 / B-SHELL-35 — the doors the Menu holds, at both widths (the phone bar's Menu sheet
- *  and the sidebar's Menu rows): the two doors with no slot of their own. Talk is the bar's
- *  Talk slot and the sidebar's "Tell Arbor or ask". */
-export const MENU_DOOR_IDS = ["learn", "care"] as const satisfies readonly CompanionDoor["id"][];
+/** The Care entry (below the divider; the phone's avatar menu). `short` is its row name. */
+export const CARE_DOOR: Extract<CompanionDoor, { id: "care" }> = COMPANION_DOORS[1];
+export const CARE_SHORT = { en: companionEn["companion.care.short"], he: companionHe["companion.care.short"] } as const;
 export type CompanionHome = { kind: "place"; place: CompanionPlace } | { kind: "door"; door: CompanionDoor };
 
 /** Each home id as its place or door; a Record, so a seventh home id or a
  *  missing one fails the type check rather than resolving to nothing. */
 const HOMES: Record<HomeId, CompanionHome> = {
   now: { kind: "place", place: COMPANION_PLACES[0] },
-  child: { kind: "place", place: COMPANION_PLACES[1] },
-  together: { kind: "place", place: COMPANION_PLACES[2] },
+  family: { kind: "place", place: COMPANION_PLACES[1] },
+  child: { kind: "place", place: COMPANION_PLACES[2] },
+  together: { kind: "place", place: COMPANION_PLACES[3] },
+  learn: { kind: "place", place: COMPANION_PLACES[4] },
   talk: { kind: "door", door: COMPANION_DOORS[0] },
-  learn: { kind: "door", door: COMPANION_DOORS[1] },
-  care: { kind: "door", door: COMPANION_DOORS[2] },
+  care: { kind: "door", door: COMPANION_DOORS[1] },
 };
 
 /** The ONE home resolver (table A): the place or door every route belongs to.
@@ -45,12 +49,10 @@ export function homeForTab(tab: ActiveTab): CompanionHome {
   return HOMES[homeIdForTab(tab)];
 }
 
-/** The place a door's routes return to: talking and the parent's own learning
- *  start from Now; care is about the child. */
+/** The place a door's routes return to: talking starts from Now; care is about the child. */
 const DOOR_RETURN: Record<CompanionDoor["id"], CompanionPlace> = {
   talk: COMPANION_PLACES[0],
-  learn: COMPANION_PLACES[0],
-  care: COMPANION_PLACES[1],
+  care: COMPANION_PLACES[2],
 };
 
 /** The place a route sits in: its home when that is a place, otherwise the
@@ -65,8 +67,8 @@ export function isCompanionHome(tab: ActiveTab): boolean {
 }
 
 /** v3 IA-01 — where Back goes: the route's home, a place or a door (#/learn
- *  returns to For you, the parent; #/milestones to My child). A home's own
- *  route (the three places, and coach, masterclasses and consult) has no Back:
+ *  returns to For you; #/milestones to My child). A home's own
+ *  route (the five places, and coach and consult) has no Back:
  *  null. Shell's Back reads only this. */
 export function backTargetFor(tab: ActiveTab): CompanionPlace | CompanionDoor | null {
   const home = homeForTab(tab);

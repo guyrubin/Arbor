@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NOW_COPY } from "./nowViewCopy";
 
 type Captured = { type: unknown; props: Record<string, any> };
 const state = vi.hoisted(() => ({
@@ -23,7 +22,10 @@ vi.mock("../../lib/kpiEvents", () => ({ trackCompanionPanelOpen: vi.fn() }));
 vi.mock("../../lib/companionConversation", async (original) => ({
   ...(await original<typeof import("../../lib/companionConversation")>()),
   startConversationVoice: vi.fn(() => true),
+  requestCompanionConversation: vi.fn(),
 }));
+// H03: the Line's search is the one result model; its rows are out of scope here.
+vi.mock("../search/useSearchResults", () => ({ useSearchResults: () => ({ ordered: [], kindLabel: () => "" }) }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
   ...state, childProfile: { id: "child-a", name: "Noa", age: 4 }, activeFamilyTopic: state.topic,
   setActiveTab: vi.fn(), setChatInput: vi.fn(),
@@ -54,7 +56,7 @@ import CompanionWorkspace from "./CompanionWorkspace";
 import { trackCompanionPanelOpen } from "../../lib/kpiEvents";
 import { translate } from "../../lib/i18n";
 import { FAMILY_TOPIC_SHEET_EVENT } from "./familyTopicEvents";
-import { startConversationVoice } from "../../lib/companionConversation";
+import { requestCompanionConversation, startConversationVoice } from "../../lib/companionConversation";
 
 const render = (kidLocked = false) => renderToStaticMarkup(<CompanionWorkspace kidLocked={kidLocked}><main>Page content</main></CompanionWorkspace>);
 const button = (label: string) => state.nodes.find(n => n.type === "button" && React.Children.toArray(n.props.children).includes(label))!.props;
@@ -63,91 +65,67 @@ beforeEach(() => { vi.clearAllMocks(); state.nodes = []; state.effects = []; sta
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe("the compact, single global Ask and capture entry", () => {
-  it.each(["en", "he"] as const)("keeps all three explicit capture modes and a concise Ask label (%s)", lang => {
+// H03 re-pin (Arbor 2.0, D1): the capture dock (Ask · Talk · a hard moment · Keep) became the
+// Arbor Line — one field that asks, searches and keeps, the Knows chip and the microphone. The
+// three capture modes moved to the Line's quick rows (ArborLine.a11y.test pins them); the rules
+// below are the dock's, carried to the Line.
+const node = (testId: string) => state.nodes.find(n => n.props["data-testid"] === testId)?.props;
+
+describe("H03 · the single global entry is the Arbor Line", () => {
+  it.each(["en", "he"] as const)("names the field, the Knows chip and the microphone in the reader's language (%s)", lang => {
     state.lang = lang;
-    const copy = NOW_COPY[lang];
     const html = render();
-    expect(html).toContain(copy.talk);
-    // F-TALK-1: the full label is the bar's name. v10 (canvas V77): the bar SHOWS the
-    // boards' short "Ask Arbor", which starts that name, so sight and sound agree.
-    const label = translate(lang, "companion.launcher.label");
-    const shown = translate(lang, "companion.launcher.short");
-    expect(label.startsWith(copy.talk)).toBe(true);
-    expect(label.startsWith(shown)).toBe(true);
-    expect(shown.length).toBeLessThan(label.length);
-    const ask = state.nodes.find(n => n.props.className === "companion-launch-main")!.props;
-    expect(ask["aria-label"]).toBe(label);
-    expect(state.nodes.find(n => n.props.className === "companion-launch-copy")!.props.children[0]).toBe(shown);
-    if (lang === "he") expect(label).not.toMatch(/[A-Za-z]/);
-    // The Keep choices name themselves with a visible heading.
-    expect(state.nodes.find(n => n.props.className === "companion-capture-options")!.props["aria-labelledby"]).toBe("companion-capture-heading");
-    expect(state.nodes.find(n => n.props.id === "companion-capture-heading")!.props.children).toBe(copy.quickSave);
-    expect(html).not.toContain("What would you like to share?");
-    expect(html).not.toContain("<small>");
-    expect(html).toContain('class="companion-capture-menu"');
-    expect(html).not.toMatch(/<details[^>]*\bopen(?:=|>)/);
-    expect(html).toContain(copy.quickSave);
-    for (const label of [copy.write, copy.dictate, copy.photo]) button(label).onClick();
-    expect(state.openCaptureSheet.mock.calls.map(([args]) => args.mode)).toEqual(["text", "voice", "photo"]);
+    const input = node("line-input")!;
+    expect(input["aria-label"]).toBe(translate(lang, "companion.line.aria"));
+    expect(input.placeholder).toBe(translate(lang, "companion.line.placeholder.now"));
+    expect(node("line-knows")!["aria-label"]).toBe(translate(lang, "companion.line.knows-aria", { scope: "Noa" }));
+    expect(node("line-voice")!["aria-label"]).toBe(translate(lang, "companion.line.talk-aria"));
+    if (lang === "he") for (const v of [input["aria-label"], input.placeholder, node("line-voice")!["aria-label"]]) expect(v).not.toMatch(/[A-Za-z]/);
+    // The dock's pieces are gone: no capture <details>, no Ask button, no Keep summary.
+    expect(html).not.toContain("companion-capture-menu");
+    expect(html).not.toContain("companion-launch-main");
+    expect(state.nodes.some(n => n.type === "summary" || n.type === "details")).toBe(false);
+    expect(html).not.toContain('data-testid="dock-talk"');
   });
 
-  it("closes the choices and restores the visible summary before opening a capture sheet", () => {
-    render();
-    const menu = state.nodes.find(n => n.type === "details")!.props;
-    const summary = state.nodes.find(n => n.type === "summary")!.props;
-    const focus = vi.fn();
-    menu.ref.current = { open: true };
-    summary.ref.current = { focus };
-    button(NOW_COPY.en.photo).onClick();
-    expect(menu.ref.current.open).toBe(false);
-    expect(focus).toHaveBeenCalledOnce();
-    expect(focus.mock.invocationCallOrder[0]).toBeLessThan(state.openCaptureSheet.mock.invocationCallOrder[0]);
-  });
-
-  it("Escape closes only the capture choices and returns focus to the summary", () => {
-    render();
-    const menu = state.nodes.find(n => n.type === "details")!.props;
-    const summary = state.nodes.find(n => n.type === "summary")!.props;
-    const focus = vi.fn(), stopPropagation = vi.fn();
-    menu.ref.current = { open: true };
-    summary.ref.current = { focus };
-    menu.onKeyDown({ key: "Escape", stopPropagation });
-    expect(menu.ref.current.open).toBe(false);
-    expect(focus).toHaveBeenCalledOnce();
-    expect(stopPropagation).toHaveBeenCalledOnce();
-    expect(state.openCaptureSheet).not.toHaveBeenCalled();
-  });
-
-  it("retains a draft invitation and hides every parent launcher control in Kid Mode", () => {
+  it("the field IS the draft (one draft); Kid Mode hides every Line control", () => {
     state.chatInput = "A question in progress";
-    expect(render()).toContain("Continue your draft");
+    render();
+    expect(node("line-input")!.value).toBe("A question in progress");
     state.nodes = [];
-    expect(render(true)).not.toContain('data-testid="companion-launcher"');
-    expect(state.nodes.some(n => n.type === "summary")).toBe(false);
+    const html = render(true);
+    expect(html).not.toContain('data-testid="arbor-line"');
+    expect(html).not.toContain('data-testid="line-input"');
+    expect(html).not.toContain('data-testid="line-voice"');
   });
 
-  it("keeps the rail outside main, so page controls cannot scroll behind it", () => {
+  it("keeps the rail outside main, so page controls cannot scroll behind it; hidden on Safety", () => {
     render();
     const workspace = state.nodes.find(n => String(n.props.className).startsWith("companion-workspace"))!;
     const children = React.Children.toArray(workspace.props.children) as React.ReactElement<any>[];
     expect(children.some(child => child.type === "main")).toBe(true);
     const rail = children.find(child => child.props["data-testid"] === "companion-launcher-rail");
     expect(rail).toBeDefined();
-    expect(rail!.props.children.props["data-testid"]).toBe("companion-launcher");
+    expect(String(rail!.props.className)).toContain("companion-line-rail");
     expect(render(true)).not.toContain('data-testid="companion-launcher-rail"');
+    // v10 COPY-RULES 8: Safety has no Line (Guy's call pending; safe default).
+    state.activeTab = "safety";
+    expect(render()).not.toContain('data-testid="arbor-line"');
   });
 
-  it("Ask closes Keep choices and opens the existing conversation callback", () => {
+  it("Enter with words opens the conversation and asks it to send them once; an empty Enter only opens", () => {
+    state.chatInput = "Why won't she nap?";
     render();
-    const menu = state.nodes.find(n => n.type === "details")!.props;
-    menu.ref.current = { open: true };
-    const ask = state.nodes.find(n => n.props.className === "companion-launch-main")!.props;
-    ask.onClick();
-    expect(menu.ref.current.open).toBe(false);
-    expect(trackCompanionPanelOpen).toHaveBeenCalledExactlyOnceWith("launcher");
-    ask.onClick();
-    expect(trackCompanionPanelOpen).toHaveBeenCalledOnce();
+    const preventDefault = vi.fn();
+    node("line-input")!.onKeyDown({ key: "Enter", preventDefault });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(trackCompanionPanelOpen).toHaveBeenCalledExactlyOnceWith("line");
+    expect(requestCompanionConversation).toHaveBeenCalledExactlyOnceWith({ source: "line", send: true });
+    vi.clearAllMocks(); state.nodes = []; state.chatInput = "";
+    render();
+    node("line-input")!.onKeyDown({ key: "Enter", preventDefault });
+    expect(trackCompanionPanelOpen).toHaveBeenCalledExactlyOnceWith("line");
+    expect(requestCompanionConversation).not.toHaveBeenCalled();
     expect(state.openCaptureSheet).not.toHaveBeenCalled();
   });
 
@@ -162,17 +140,20 @@ describe("the compact, single global Ask and capture entry", () => {
     expect(state.openCaptureSheet).not.toHaveBeenCalled();
   });
 
-  it("remeasures actual launcher and nav boxes after wrapping, safe-area and viewport changes", () => {
+  it("remeasures the actual Line and nav boxes after wrapping, safe-area and viewport changes", () => {
     render();
     const workspace = state.nodes.find(n => String(n.props.className).startsWith("companion-workspace"))!.props;
-    const launcher = state.nodes.find(n => n.props["data-testid"] === "companion-launcher")!.props;
+    // Critic r1: the measured box is the whole Line wrap (the crisis helplines card sits above
+    // the bar in it), not the bar alone, so the page reserves room for the card on a phone.
+    const wrap = node("arbor-line-wrap")!;
+    expect(node("arbor-line")!.ref).toBeUndefined();
     let launcherHeight = 54, navigationHeight = 65;
     const setProperty = vi.fn();
     const navElement = { getBoundingClientRect: () => ({ height: navigationHeight }) };
     const launchElement = { getBoundingClientRect: () => ({ height: launcherHeight }) };
     const querySelector = vi.fn(() => navElement);
     workspace.ref.current = { style: { setProperty }, closest: vi.fn(() => ({ querySelector })) };
-    launcher.ref.current = launchElement;
+    wrap.ref(launchElement); // ArborLine's wrap ref hands the element to the workspace's rootRef
     const addEventListener = vi.fn(), removeEventListener = vi.fn(), observe = vi.fn(), disconnect = vi.fn();
     let resized: () => void = () => {};
     vi.stubGlobal("window", { addEventListener, removeEventListener });
@@ -194,76 +175,97 @@ describe("the compact, single global Ask and capture entry", () => {
     resized();
     expect(setProperty).toHaveBeenCalledWith("--companion-launcher-height", "92px");
     expect(setProperty).toHaveBeenCalledWith("--companion-navigation-height", "99px");
-    launcherHeight = 54;
+    launcherHeight = 64;
     navigationHeight = 0; // Nav is display:none at the desktop breakpoint.
     addEventListener.mock.calls.find(([event]) => event === "resize")![1]();
-    expect(setProperty).toHaveBeenCalledWith("--companion-launcher-height", "54px");
+    expect(setProperty).toHaveBeenCalledWith("--companion-launcher-height", "64px");
     expect(setProperty).toHaveBeenCalledWith("--companion-navigation-height", "0px");
     if (typeof cleanup === "function") cleanup();
     expect(disconnect).toHaveBeenCalledOnce();
-    expect(removeEventListener.mock.calls.map(([event]) => event)).toEqual(["resize", "pointerdown"]);
+    expect(removeEventListener.mock.calls.map(([event]) => event)).toEqual(["resize"]);
   });
 });
 
-describe("B-VOICE-08 — Now offers one tap into a spoken conversation", () => {
-  const door = () => state.nodes.find(n => n.type === "button" && n.props["data-testid"] === "launcher-voice")?.props;
+// H03 (critic r1): search lives in the Line, and the Line is hidden while the conversation is
+// shown. At >= 1280 px the panel docks beside the page and stays open across navigation, so the
+// panel itself must carry a search entry, and Ctrl/Cmd-K must step it aside to the Line.
+describe("H03 · search stays reachable while the conversation is shown (docked at lg)", () => {
+  const searchEntries = (html: string) => (html.match(/data-testid="(?:line-input|conversation-search)"/g) || []).length;
+  const wideWindow = () => vi.stubGlobal("window", { matchMedia: () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }) });
 
-  it.each(["en", "he"] as const)("Now's launcher carries the voice door, named for what it does (%s)", lang => {
+  it.each(["en", "he"] as const)("at lg the docked panel is a complementary region with a search door, and no Line (%s)", lang => {
+    state.lang = lang;
+    wideWindow();
+    state.activeTab = "coach"; // a conversation route opens the panel; wide → docked, not modal
+    const html = render();
+    expect(html).toContain('role="complementary"');
+    expect(html).not.toContain('data-testid="line-input"');
+    expect(searchEntries(html)).toBeGreaterThanOrEqual(1);
+    const door = node("conversation-search")!;
+    expect(door["aria-label"]).toBe(translate(lang, "top.searchHint"));
+    expect(door.onClick).toBeTypeOf("function");
+  });
+
+  it("NEGATIVE CONTROL: the same count finds no entry on a real render without either door (Kid Mode)", () => {
+    wideWindow();
+    state.activeTab = "coach";
+    expect(searchEntries(render(true))).toBe(0);
+  });
+
+  it("Ctrl/Cmd-K and the old search doors step the panel aside and focus the Line once it mounts; never on Safety", () => {
+    const source = readFileSync(new URL("./CompanionWorkspace.tsx", import.meta.url), "utf8");
+    const listener = source.slice(source.indexOf("const toLine = () =>"), source.indexOf("window.removeEventListener(LINE_FOCUS_EVENT, toLine)"));
+    expect(listener).toContain('activeTabRef.current === "safety") return;');
+    expect(listener).toContain("lineFocusPending.current = true;");
+    expect(listener).toContain("setOpen(false);");
+    expect(listener).toContain("window.addEventListener(LINE_FOCUS_EVENT, toLine)");
+    const refocus = source.slice(source.indexOf("if (visible || !lineFocusPending.current) return;"));
+    expect(refocus.slice(0, 300)).toContain("requestLineFocus();");
+    // Shell sends the hotkey and SEARCH_OPEN_EVENT / SEARCH_FIELD_FOCUS_EVENT to the same event.
+    const shell = readFileSync(new URL("../layout/Shell.tsx", import.meta.url), "utf8");
+    expect((shell.match(/requestLineFocus\(\);/g) || []).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("B-VOICE-08 → H03 — the Line's microphone is one tap into a spoken conversation", () => {
+  const door = () => state.nodes.find(n => n.type === "button" && n.props["data-testid"] === "line-voice")?.props;
+
+  it.each(["en", "he"] as const)("the microphone is the Line's last control, named for what it does (%s)", lang => {
     state.lang = lang;
     const html = render();
     expect(door()).toBeDefined();
-    const name = translate(lang, "companion.launcher.voice-aria");
-    expect(door()!["aria-label"]).toBe(name);
-    // Icon-only like the composer's Talk: the name says what it does; the hover title is Talk's own words.
-    expect(name).toContain(translate(lang, "companion.input.talk"));
-    expect(door()!.title).toBe(translate(lang, "companion.input.talk"));
-    expect(React.Children.toArray(door()!.children).some((c: any) => c?.props?.name === "graphic_eq")).toBe(true);
-    if (lang === "he") expect(name).not.toMatch(/[A-Za-z]/);
-    // The launcher's own 48 x 44 px door class (companionWorkspace.css), beside Ask.
-    expect(door()!.className).toBe("companion-launch-save companion-launch-voice");
-    expect(html.indexOf('data-testid="launcher-voice"')).toBeGreaterThan(html.indexOf('class="companion-launch-main"'));
+    expect(door()!["aria-label"]).toBe(translate(lang, "companion.line.talk-aria"));
+    expect(React.Children.toArray(door()!.children).some((c: any) => c?.props?.name === "mic")).toBe(true);
+    expect(door()!.className).toBe("arbor-line-voice");
+    expect(html.indexOf('data-testid="line-voice"')).toBeGreaterThan(html.indexOf('data-testid="line-input"'));
   });
 
   it("the tap opens the conversation and starts Talk inside the same call (no await, no timer)", () => {
     render();
-    const menu = state.nodes.find(n => n.type === "details")!.props;
-    menu.ref.current = { open: true };
     door()!.onClick();
-    expect(menu.ref.current.open).toBe(false);
-    expect(startConversationVoice).toHaveBeenCalledExactlyOnceWith({ source: "now-voice" });
+    expect(startConversationVoice).toHaveBeenCalledExactlyOnceWith({ source: "line-voice" });
     expect(state.openCaptureSheet).not.toHaveBeenCalled();
   });
 
-  it("Ask keeps its arrow beside the door (chromeHygiene); the launcher is marked for the phone layout", () => {
-    render();
-    const ask = state.nodes.find(n => n.props.className === "companion-launch-main")!.props;
-    const kids = React.Children.toArray(ask.children) as React.ReactElement<any>[];
-    expect(kids.some(k => k.props?.name === "arrow_forward")).toBe(true);
-    expect(state.nodes.find(n => n.props["data-testid"] === "companion-launcher")!.props.className).toBe("arbor-parent companion-launcher has-voice");
-    // The mark steps aside on phones through its own wrapper class, never by
-    // overriding ArborMark's inline display with !important.
-    expect(kids[0]?.props?.className).toBe("companion-launch-mark");
-    const workspaceCss = readFileSync(new URL("./companionWorkspace.css", import.meta.url), "utf8");
-    expect(workspaceCss).not.toContain("!important");
-    // v10 (canvas V77): with the short label the mark keeps its place on phones.
-    expect(workspaceCss).not.toMatch(/\.companion-launcher\.has-voice \.companion-launch-mark \{ display: none; \}/);
-  });
-
-  it("v10 (canvas V77): every parent place carries the voice door, with its own source", () => {
-    for (const tab of ["development", "together", "journal", "milestones", "consult"]) {
+  it("every parent place carries the microphone, with the Line's one source", () => {
+    for (const tab of ["overview", "development", "together", "journal", "milestones", "consult", "family-plan", "masterclasses"]) {
       state.nodes = [];
       state.activeTab = tab;
       render();
       expect(door(), tab).toBeDefined();
       door()!.onClick();
-      expect(startConversationVoice).toHaveBeenLastCalledWith({ source: "dock-voice" });
+      expect(startConversationVoice).toHaveBeenLastCalledWith({ source: "line-voice" });
     }
-    // NEGATIVE CONTROL: the open panel still has no launcher, so no door either.
+    // NEGATIVE CONTROL: Kid Mode has no Line, so no microphone either.
     state.nodes = [];
     state.activeTab = "overview";
-    expect(render(true)).not.toContain('data-testid="launcher-voice"');
+    expect(render(true)).not.toContain('data-testid="line-voice"');
   });
 
+  it("no !important in the workspace or Line styles", () => {
+    expect(readFileSync(new URL("./companionWorkspace.css", import.meta.url), "utf8")).not.toContain("!important");
+    expect(readFileSync(new URL("../line/arborLine.css", import.meta.url), "utf8")).not.toContain("!important");
+  });
 
   it("round 4: nothing of the conversation mounts ahead of a tap (no idle mount, no host-route footprint)", () => {
     const html = render();
@@ -273,7 +275,7 @@ describe("B-VOICE-08 — Now offers one tap into a spoken conversation", () => {
     expect(state.effects.some(effect => /requestIdleCallback|setMounted\(true\)/.test(String(effect)))).toBe(false);
     const source = readFileSync(new URL("./CompanionWorkspace.tsx", import.meta.url), "utf8");
     expect(source).not.toContain("requestIdleCallback");
-    // It mounts only through show() (a door, the launcher, a conversation route).
+    // It mounts only through show() (a door, the Line, a conversation route).
     expect((source.match(/setMounted\(true\)/g) || []).length).toBe(1);
     expect(source).toMatch(/const show = [^\n]*\n(?:[^\n]*\n){0,4}\s*setMounted\(true\); setOpen\(true\);/);
   });
@@ -382,8 +384,9 @@ const separateScrollport = (source: string) =>
   /overflow-y: auto/.test(rule(source, ".companion-workspace > main")) &&
   /grid-row: 1/.test(rule(source, ".companion-workspace > main")) &&
   /grid-row: 2/.test(rule(source, ".companion-launcher-rail")) &&
-  /position: relative/.test(rule(source, ".companion-launcher")) &&
-  !/position: (fixed|absolute)/.test(rule(source, ".companion-launcher"));
+  // H03 re-pin: the Line's rail is the in-flow row (it was the launcher's box).
+  /position: relative/.test(rule(source, ".companion-line-rail")) &&
+  !/position: (fixed|absolute)/.test(rule(source, ".companion-line-rail"));
 
 describe("launcher non-overlap layout contract (rendered acceptance remains required)", () => {
   it("uses independent content and intrinsic launcher rows without sidebar-offset guesses", () => {
@@ -394,7 +397,8 @@ describe("launcher non-overlap layout contract (rendered acceptance remains requ
     expect(css).toContain("var(--companion-navigation-height, calc(65px + env(safe-area-inset-bottom)))");
     expect(css).toMatch(/@media \(min-width: 1024px\) \{ \.companion-workspace \{ padding-block-end: 0;/);
     expect(css).toContain("scroll-padding-block-end: calc(var(--companion-launcher-height) + 24px)");
-    expect(css).toMatch(/\.companion-capture-options button \{[^}]*min-block-size: 48px/);
+    // H03: the Line's rows keep the 44 px floor (the old capture rows' 48 px moved to the Line's 44 px rows).
+    expect(readFileSync(new URL("../line/arborLine.css", import.meta.url), "utf8")).toMatch(/\.arbor-line-row \{[^}]*min-block-size: 44px/);
   });
 
   it("rejects the shipped fixed overlay plus bottom-padding workaround and missing scroll boundary", () => {
@@ -402,7 +406,7 @@ describe("launcher non-overlap layout contract (rendered acceptance remains requ
 .companion-workspace > main { padding-block-end: calc(var(--companion-launcher-height) + var(--companion-launcher-offset) + 24px); }
 .companion-launcher { position: fixed; inset-block-end: var(--companion-launcher-offset); }`;
     expect(separateScrollport(original)).toBe(false);
-    expect(separateScrollport(css.replace("position: relative; z-index: 29", "position: fixed; z-index: 29"))).toBe(false);
+    expect(separateScrollport(css.replace("position: relative; z-index: 30", "position: fixed; z-index: 30"))).toBe(false);
     expect(separateScrollport(css.replace("grid-row: 2", "grid-row: 1"))).toBe(false);
     expect(separateScrollport(css.replace("overflow-y: auto", "overflow-y: visible"))).toBe(false);
     expect(separateScrollport(css.replace("grid-template-rows: minmax(0,1fr) auto", "grid-template-rows: auto"))).toBe(false);

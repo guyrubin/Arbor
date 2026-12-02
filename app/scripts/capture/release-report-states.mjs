@@ -207,9 +207,9 @@ export async function collectReportStates(h, { closeOnly = false } = {}) {
   await screen('shell', 'report-close-return', async cell => {
     await checkConversationFrame(conversation(), cell, { check, baseline: frameBaseline, phase: 'BEFORE_CLOSE' });
     await closeConversation();
-    const launcher = byId('companion-launcher').locator('.companion-launch-main');
+    const launcher = byId('line-input');
     await visible(cell, 'REPORT_CLOSE_RETURNS_TO_LAUNCHER', launcher);
-    await page.waitForFunction(() => document.activeElement?.matches('.companion-launch-main'));
+    await page.waitForFunction(() => document.activeElement?.matches('[data-testid=line-input]'));
     check(cell, 'REPORT_CLOSE_FOCUS_RETURNS_TO_LAUNCHER', await launcher.evaluate(el => document.activeElement === el));
     check(cell, 'REPORT_PANEL_CLOSED', await conversation().count() === 0);
     await waitForReportCloseDestination(page, cell, { check });

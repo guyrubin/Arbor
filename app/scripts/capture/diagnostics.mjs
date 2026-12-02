@@ -64,9 +64,9 @@ export async function collectDiagnostics(output, bundle) {
         };
         try {
           await page.goto(`${BASE}/?capture=supplement#/overview`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-          await page.locator('[data-testid=companion-launcher]').waitFor({ state: 'visible' });
+          await page.locator('[data-testid=arbor-line]').waitFor({ state: 'visible' });
           const open = await record('launcher-open', async () => {
-            await page.locator('[data-testid=companion-launcher] .companion-launch-main').click();
+            await page.locator('[data-testid=line-input]').press('Enter');
             await page.locator('.companion-conversation [data-testid=companion-composer] textarea').waitFor({ state: 'visible' });
           }, true);
           if (open) {
@@ -115,11 +115,11 @@ export async function collectDiagnostics(output, bundle) {
               const layout = { route, viewport, lang, phase, reached: false, samples: [], fontLimitation: FONT_LIMITATION };
               try {
                 if (phase === 'dock-open') {
-                  await page.locator('[data-testid=companion-launcher] .companion-launch-main').click();
+                  await page.locator('[data-testid=line-input]').press('Enter');
                   await page.locator('.companion-conversation textarea').waitFor({ state: 'visible' });
                 } else if (phase === 'dock-closed') {
                   await page.locator('.companion-conversation-heading .companion-chrome-button').last().click();
-                  await page.locator('[data-testid=companion-launcher]').waitFor({ state: 'visible' });
+                  await page.locator('[data-testid=arbor-line]').waitFor({ state: 'visible' });
                 }
                 for (const delay of [0, 250, 750, 2000]) {
                   await page.waitForTimeout(delay);

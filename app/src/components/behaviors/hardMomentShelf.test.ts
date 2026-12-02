@@ -190,7 +190,9 @@ describe("B-ASKJB-31 — the Hard moment now sheet and its doors", async () => {
     // v4 re-pin (blueprint decision 6): Today's door is the launcher rail's
     // hard-moment button, on every screen, gated the same way; Now has none.
     const RAIL = strip(read("components/companion/CompanionWorkspace.tsx"));
-    expect(RAIL).toContain('{hardMomentDoor && <button type="button" className="companion-launch-save companion-launch-hard" data-testid="launcher-hard-moment" onClick={() => openHardMomentNow()}');
+    // H03 re-pin: the rail is the Arbor Line; the gate stays here and the door is the Line's.
+    expect(RAIL).toContain("onHardMoment={() => openHardMomentNow()}");
+    expect(strip(read("components/line/ArborLine.tsx"))).toContain('data-testid="launcher-hard-moment" onClick={onHardMoment}');
     expect(RAIL).toContain("availableHardMomentCards({ now: at, ageMonths: ageMonthsFromProfile(childProfile, at)");
     expect(TODAY).not.toContain("openHardMomentNow");
   });

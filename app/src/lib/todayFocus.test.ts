@@ -373,7 +373,9 @@ describe("mobile pinned capture bar exists as documented (TODAY-4)", () => {
     const src = todayLiveSource();
     expect(src).not.toMatch(/max-md:fixed|max-md:sticky/);
     expect(src).not.toContain('<section className="now-capture"');
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain('className="companion-capture-options"');
+    // H03 re-pin: the one shared launcher is the Arbor Line (its quick rows hold the capture modes).
+    expect(read("components/companion/CompanionWorkspace.tsx")).toContain("<ArborLine");
+    expect(read("components/line/ArborLine.tsx")).toContain("data-line-quick={row.id}");
     expect(read("components/companion/companionWorkspace.css")).toContain("var(--companion-launcher-height)");
     expect(src).not.toContain("order-last");
     expect(read("components/companion/nowView.css")).not.toMatch(/position:\s*(fixed|sticky)/);

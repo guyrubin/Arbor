@@ -242,7 +242,9 @@ describe("B-TODAY-12 — one step card: the hard-moment offer folds into it as '
     // v4 re-pin (blueprint decision 6): the hard-moment door is the launcher
     // rail's, on every screen (gated like every door, B-ASKJB-31); Now has none.
     expect(count(overview, /openHardMomentNow\(\)/g)).toBe(0);
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain('{hardMomentDoor && <button type="button" className="companion-launch-save companion-launch-hard"');
+    // H03 re-pin: the rail is the Arbor Line; its quiet door keeps the gate and the one sheet.
+    expect(read("components/companion/CompanionWorkspace.tsx")).toContain("onHardMoment={() => openHardMomentNow()}");
+    expect(read("components/line/ArborLine.tsx")).toContain('<button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment"');
     expect(overview).not.toContain("HardMomentTodayOffer");
     expect(existsSync(path.join(SRC_ROOT, "components/overview/HardMomentTodayOffer.tsx"))).toBe(false);
   });

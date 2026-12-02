@@ -58,7 +58,8 @@ describe("B-SHELL-42 r3 — no slash form in the strip, known gender or not", ()
       for (const gender of ["boy", "girl", undefined]) expect(resolveHebrewSlash(v, gender), `${k} ${gender}`).toBe(v);
     }
     const src = read("AccountMenu.tsx");
-    expect(src).toContain('aria-label={t("nav.account.aria", { name: activeChild.name })}');
+    // H07 re-pin: the scope chip names the child on a child scope, else its marker words.
+    expect(src).toContain('aria-label={t("nav.account.aria", { name: scope === "child" ? activeChild.name : scopeText })}');
     expect(src).toContain('aria-label={t("nav.account.children")}');
     // EN carries no pairs
     expect(translate("en", "nav.account.aria", { name: "Dylan" }).replace(/[\u2066-\u2069]/g, "")).toBe("Dylan. Your family and account");

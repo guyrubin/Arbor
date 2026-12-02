@@ -114,6 +114,10 @@ export const HASH_ALIASES: Readonly<Record<string, ActiveTab>> = {
   now: "overview",
   together: "practice",
   talk: "coach",
+  // H07 (Arbor 2.0): the names of the new places a parent can type. "#/family" stays
+  // Family formation (a route id always wins), so the Family place's typed name is
+  // its plan (#/family-plan); For you is the masterclasses place.
+  "for-you": "masterclasses",
 };
 
 /**

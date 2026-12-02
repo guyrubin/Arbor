@@ -14,6 +14,7 @@ import type { CaptureMode } from "../../context/ArborContext";
 import { useToast } from "../../context/ToastContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { api, EscalationRequiredError, getAiLanguage } from "../../lib/api";
+import { raiseLineCrisis } from "../../lib/lineCrisis";
 import { escalationCategories, renderEscalationMarkdown } from "../../safety/escalation";
 import { BEHAVIOR_TYPES, DEFAULT_BEHAVIOR_TYPE, EXTRACT_CONTEXTS, behaviorTypeLabel, extractionNeedsIncidentType, extractionOpensIncidentReview, isIncidentType, normalizeExtractedLog, validateLogDraft } from "../../content/behaviorTaxonomy";
 import type { BehaviorContext } from "../../types";
@@ -549,6 +550,8 @@ export default function QuickLogModal({
       // (an edit does not retire it), and writes no draft field.
       if (err instanceof EscalationRequiredError) {
         if (!screenCurrent()) return;
+        // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line after the sheet closes.
+        raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
         resetDraft();
         const match =
           escalationCategories.find((c) => c.category === err.category) ??

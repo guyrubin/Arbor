@@ -408,6 +408,11 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
     { tab: "overview", label: "Now", msIcon: "home" },
     { tab: "weekly", label: "Weekly report", msIcon: "bar_chart", labelKey: "nav.pill.weekly" },
     { tab: "plans", label: "Plans", msIcon: "tune", labelKey: "nav.pill.plans" },
+  ],
+  // H07 (Arbor 2.0): Family is a place of its own; its pill is the Family plan the
+  // Now row used to carry. One pill draws no row (Shell shows a row above one), so
+  // the place opens the plan itself until H05/H08 bring Inbox · Next two weeks.
+  family: [
     { tab: "family-plan", label: "Family plan", msIcon: "groups", labelKey: "nav.pill.family-plan" },
   ],
   child: [
@@ -491,7 +496,7 @@ export function litPillFor(tab: ActiveTab): ActiveTab | null {
 }
 
 /** Homes whose first pill is the home's own name ("Now", "For you"). */
-const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "learn"]);
+const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "family", "learn"]);
 
 /**
  * v10 — the top bar's breadcrumb after the home's title: place › pill › view.
@@ -542,7 +547,10 @@ export function sectionForTab(tab: ActiveTab): NavSection {
  * where a route belongs, not which hub highlights. v3 IA-02: the home also
  * picks the pill row (pillRowFor → PLACE_PILLS).
  */
-export type HomeId = "now" | "child" | "together" | "talk" | "learn" | "care";
+/** H07 (Arbor 2.0): five places (now · family · child · together · learn = For you),
+ *  then the two doors that are not places (talk, a panel; care, its own entry below
+ *  the divider). The id `learn` names For you, to keep its routes and pills unchurned. */
+export type HomeId = "now" | "family" | "child" | "together" | "talk" | "learn" | "care";
 const SECTION_HOME: Record<HubId, HomeId> = { today: "now", growth: "child", journal: "child", profile: "child", behaviors: "child", practice: "together", stories: "together", ask: "talk", learn: "learn", care: "care" };
 /** Daily Play is a Growth tool, but in v3 it is play the family shares, so it
  *  lives in Together. FEAT-07: plans (and the retired routines id, which still
@@ -557,6 +565,9 @@ const TAB_HOME: Partial<Record<ActiveTab, HomeId>> = {
   routines: "now",
   science: "child",
   family: "together",
+  // H07: the Family place. #/family stays Family formation (a Stories ritual); the
+  // Family PLACE is the family-plan route, never #/family.
+  "family-plan": "family",
 };
 
 export function homeIdForTab(tab: ActiveTab): HomeId {

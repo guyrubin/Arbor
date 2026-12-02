@@ -48,7 +48,8 @@ import { UrgentSupport } from "../safety/UrgentSupport";
 import { screenForImmediateEscalation } from "../../safety/escalation";
 import type { ComposerAttachment } from "../../lib/companionAttachments";
 import { requestCompanionConsentReview } from "../../lib/companionConsent";
-import { COMPANION_CONVERSATION_EVENT, consumeConversationPanelRequest, consumeConversationVoiceRequest, conversationVoiceRequestPending, type CompanionConversationRequest } from "../../lib/companionConversation";
+import { raiseLineCrisis } from "../../lib/lineCrisis";
+import { COMPANION_CONVERSATION_EVENT, consumeConversationPanelRequest, consumeConversationSendRequest, consumeConversationVoiceRequest, conversationVoiceRequestPending, type CompanionConversationRequest } from "../../lib/companionConversation";
 import { api, streamVoice, getAiLanguage, ApiError, EscalationRequiredError, PaywallError, isLiveResting, isLiveRenewalInvalid, VoiceNoticeRequiredError } from "../../lib/api";
 import { acknowledgeVoiceNotice, liveNoticeIdFrom, runtimeVoiceNoticeId, voiceNoticeAcknowledged, voiceNoticeShortLine, voiceNoticeTap } from "../../lib/voiceProviderNotice";
 import { behaviorTypeLabel } from "../../content/behaviorTaxonomy";
@@ -633,6 +634,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
       // Extraction failure is non-blocking: conversation continues and
       // nothing is saved. B-ASKJB-49: a 409 is not a failure, it is the
       // crisis card in the review (helplines in the request's language).
+      // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line once the panel closes.
+      if (error instanceof EscalationRequiredError) raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
       if (error instanceof EscalationRequiredError) setProposalCrisis(true);
       else {
         setProposalFailed(true);
@@ -762,6 +765,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             handleVoiceDone(data, {
               stopLoop: () => { voiceOnRef.current = false; },
               appendMarkdown: (md) => appendVoiceAiDelta(`\n\n${md}`),
+              // H03 · B-ASKJB-49: the /voice loop's server escalation also waits on the Line.
+              onEscalation: () => raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() }),
             });
           },
         },
@@ -1164,6 +1169,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                 appendVoiceAiDelta(
                   v.resourcesMarkdown ?? renderEscalationMarkdown(escalationMatchForCategory(v.category)),
                 );
+                // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line once the panel closes.
+                raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
                 finalizeVoiceAiTurn();
                 if (v.spokenText) speak(v.spokenText);
                 setVoicePhase("off");
@@ -1300,10 +1307,23 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
       const detail = (event as CustomEvent<CompanionConversationRequest>).detail;
       if (detail?.voice) setVoiceAsk((n) => n + 1);
       if (detail?.panel) setPanelAsk((n) => n + 1);
+      if (detail?.send) setSendAsk((n) => n + 1);
     };
     window.addEventListener(COMPANION_CONVERSATION_EVENT, onAsk);
     return () => window.removeEventListener(COMPANION_CONVERSATION_EVENT, onAsk);
   }, []);
+  // H03: the Arbor Line's explicit send (Enter in the Line, or its Ask row)
+  // sends the Line's draft once the conversation is shown — once, never on
+  // any other door (lib/companionConversation consumeConversationSendRequest).
+  // Claimed like the panel request: on the event while mounted, or on mount
+  // when the Enter landed while this conversation was still loading (the
+  // first open lazy-loads it, so the event fires before this listener exists).
+  const [sendAsk, setSendAsk] = useState(0);
+  useEffect(() => {
+    if (!visible) return;
+    if (consumeConversationSendRequest() && chatInput.trim() && !isChatLoading) void handleChatSend();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, sendAsk]);
   useEffect(() => {
     if (!visible) return;
     const panel = consumeConversationPanelRequest();
