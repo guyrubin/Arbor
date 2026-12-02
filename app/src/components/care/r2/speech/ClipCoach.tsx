@@ -4,7 +4,7 @@ import { useLanguage } from "../../../../context/LanguageContext";
 import { useChildCollection } from "../../../../hooks/useChildCollection";
 import { api, ApiError, EscalationRequiredError } from "../../../../lib/api";
 import { fmtDayV10 } from "../../../../lib/formatDate";
-import { voiceConsentState, VOICE_CONSENT_PURPOSE, type VoiceConsentState } from "../../../practice/speechConsentGate";
+import { clipConsentState, voiceConsentState, VOICE_CONSENT_PURPOSE, type VoiceConsentState } from "../../../practice/speechConsentGate";
 import { tryNextKey, turnNotes, type Turn as ClipTurn, type TurnNotes } from "../../../../lib/care/turnAnalysis";
 import { barTurns, isClipCoachResponse, newChildWords, parentRunOf, type ClipLine, type ClipCoachResponse } from "../../../../lib/care/clipCoachNotes";
 import { RecordingLine } from "../../../ui/RecordingIndicator";
@@ -147,11 +147,14 @@ export default function ClipCoach() {
   const blobRef = useRef<Blob | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const timer = useRef<number | null>(null);
+  // Voice processing itself is off (no active grant at all), as opposed to a
+  // grant from Speech Coach that never covered the clip: only this deletes notes.
+  const [voiceOff, setVoiceOff] = useState(false);
 
   useEffect(() => {
     let live = true;
     api.listConsent(childProfile.id)
-      .then((r) => { if (live) setConsent(voiceConsentState(r.grants)); })
+      .then((r) => { if (!live) return; setConsent(clipConsentState(r.grants)); setVoiceOff(voiceConsentState(r.grants) === "absent"); })
       .catch(() => { if (live) setConsent("unknown"); });
     return () => { live = false; };
   }, [childProfile.id]);
@@ -164,9 +167,9 @@ export default function ClipCoach() {
     if (consent !== "absent") return;
     setDraft(null);
     setUndo(null);
-    if (!clips.loaded || !clips.items.length) return;
+    if (!voiceOff || !clips.loaded || !clips.items.length) return;
     for (const doc of clips.items) void clips.remove(doc.id);
-  }, [consent, clips.loaded, clips.items, clips]);
+  }, [consent, voiceOff, clips.loaded, clips.items, clips]);
 
   const dropAudio = () => {
     blobRef.current = null;
@@ -282,7 +285,7 @@ export default function ClipCoach() {
     setConsentBusy(true);
     setError(null);
     try {
-      if (await grantClipConsent(consentTick, () => api.grantConsent({ childId: childProfile.id, purpose: VOICE_CONSENT_PURPOSE }))) setConsent("granted");
+      if (await grantClipConsent(consentTick, () => api.grantConsent({ childId: childProfile.id, purpose: VOICE_CONSENT_PURPOSE, clipCoach: true }))) { setConsent("granted"); setVoiceOff(false); }
     } catch {
       setError(t("prac.speech.voiceConsent.error"));
     } finally {

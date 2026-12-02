@@ -43,6 +43,7 @@ const suite = JSON.parse(fs.readFileSync(SUITE_PATH, "utf8")) as { runner: Recor
 const UID = "synthetic-parent-clip";
 const CHILD = "synthetic-child-clip";
 const OTHER_CHILD = "synthetic-child-no-consent";
+const OLD_GRANT_CHILD = "synthetic-child-speech-coach-grant";
 
 let calls: GenerateJsonOptions[] = [];
 let reply: unknown = {};
@@ -71,9 +72,11 @@ let base: string;
 beforeAll(async () => {
   const config = createTestConfig({ modelProvider: "mock" });
   const memoryStore = new LocalMemoryStore();
-  Object.assign(memoryStore, { ownsChild: async (uid: string, childId: string) => uid === UID && (childId === CHILD || childId === OTHER_CHILD) });
+  Object.assign(memoryStore, { ownsChild: async (uid: string, childId: string) => uid === UID && (childId === CHILD || childId === OTHER_CHILD || childId === OLD_GRANT_CHILD) });
   const consentStore = new LocalConsentStore();
-  await consentStore.set(buildConsent({ childId: CHILD, purpose: "voice_processing", granted: true, actorUid: UID }));
+  await consentStore.set(buildConsent({ childId: CHILD, purpose: "voice_processing", granted: true, actorUid: UID, clipCoach: true }));
+  // A voice grant given under Speech Coach's copy (no clip disclosure): the clip coach refuses it.
+  await consentStore.set(buildConsent({ childId: OLD_GRANT_CHILD, purpose: "voice_processing", granted: true, actorUid: UID }));
   const entitlements = createEntitlementStore(config);
   const app = express();
   app.use(express.json({ limit: "6mb" }));
@@ -104,6 +107,16 @@ const bodyFor = (s: Scenario) => ({
   durationSec: s.input.durationSec,
   language: s.locale,
   childName: "Noa",
+});
+
+describe("clip coach consent — the clip coach's own disclosure (Guy, 2 Dec 2026 scope)", () => {
+  it("a voice grant given under Speech Coach's copy does not cover the clip: 451, no model call", async () => {
+    reply = { clipTurns: [], coachingLine: "" };
+    const r = await post({ childId: OLD_GRANT_CHILD, audio: { dataUrl: clip() }, durationSec: 30, language: "en" });
+    expect(r.status).toBe(451);
+    expect(r.json.consentRequired).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
 });
 
 describe("clip-coach-v1 — the deterministic tier through the real route", () => {

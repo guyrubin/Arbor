@@ -644,7 +644,7 @@ export const api = {
   sharedPacket: (grantId: string, scope?: string) =>
     get<SharedPacketView>(`/api/shared/${encodeURIComponent(grantId)}/packet${scope ? `?scope=${encodeURIComponent(scope)}` : ""}`),
   // COPPA-2026 consent: grant/list/revoke purpose-scoped parental consent.
-  grantConsent: (payload: { childId: string; purpose: ConsentPurpose; granted?: boolean }) =>
+  grantConsent: (payload: { childId: string; purpose: ConsentPurpose; granted?: boolean; clipCoach?: boolean }) =>
     post<{ grant: ConsentGrant }>("/api/consent", payload),
   listConsent: (childId: string) =>
     get<{ grants: ConsentGrant[] }>(`/api/consent/${encodeURIComponent(childId)}`),

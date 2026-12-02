@@ -48,7 +48,7 @@ vi.mock("../../../../lib/care/turnAnalysis", async (original) => ({
   turnNotes: () => ({ turns: [{ who: "parent", startSec: 0, endSec: 1 }, { who: "pause", startSec: 1, endSec: 3 }, { who: "child", startSec: 3, endSec: 4 }], waits: 1, parentRun: 1, parentTurns: 1, childTurns: 1, twoVoices: true }),
 }));
 
-import ClipCoach from "./ClipCoach";
+import ClipCoach, { ClipConsent } from "./ClipCoach";
 import { ApiError, EscalationRequiredError } from "../../../../lib/api";
 import { UrgentSupport } from "../../../safety/UrgentSupport";
 import AiDisclosureLine from "../../../companion/AiDisclosureLine";
@@ -69,7 +69,7 @@ function text(node: React.ReactNode): string {
 const byId = (tree: React.ReactNode, id: string) => elements(tree).find((e) => e.props["data-testid"] === id);
 
 // Slots in the component's hook order.
-const S = { consent: 0, consentTick: 1, consentBusy: 2, phase: 3, draft: 4, secs: 5, audioUrl: 6, error: 7, notice: 8, crisis: 9, undo: 10, blob: 11 };
+const S = { consent: 0, consentTick: 1, consentBusy: 2, phase: 3, draft: 4, secs: 5, audioUrl: 6, error: 7, notice: 8, crisis: 9, undo: 10, blob: 11, voiceOff: 14 };
 function render() { hooks.cursor = 0; hooks.effects = []; return ClipCoach(); }
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); };
 
@@ -229,10 +229,24 @@ describe("H18 clip coach — crisis, fallback, consent", () => {
     h.items = [{ id: "clip-a", at: "2026-12-01T10:00:00.000Z", durationSec: 30, turns: [], waits: 0, parentRun: 0, tryKey: "keep" }, { id: "clip-b", at: "2026-12-02T10:00:00.000Z", durationSec: 30, turns: [], waits: 0, parentRun: 0, tryKey: "keep" }];
     render();
     hooks.slots[S.consent] = "absent";
+    // Voice processing itself is off (not only a Speech Coach grant that never covered the clip).
+    hooks.slots[S.voiceOff] = true;
     hooks.slots[S.draft] = { id: "clip-pencil", at: "2026-12-02T11:00:00.000Z", durationSec: 30, turns: [], waits: 0, parentRun: 0, tryKey: "keep" };
     render();
     for (const fn of hooks.effects) fn();
     expect(h.remove.mock.calls.map((x) => x[0]).sort()).toEqual(["clip-a", "clip-b"]);
     expect(hooks.slots[S.draft]).toBeNull();
+  });
+
+  it("a Speech Coach grant that never covered the clip shows the consent block but deletes no kept notes", async () => {
+    hooks.slots = [];
+    h.items = [{ id: "clip-a", at: "2026-12-01T10:00:00.000Z", durationSec: 30, turns: [], waits: 0, parentRun: 0, tryKey: "keep" }];
+    render();
+    hooks.slots[S.consent] = "absent";
+    hooks.slots[S.voiceOff] = false;
+    const tree = render();
+    for (const fn of hooks.effects) fn();
+    expect(elements(tree).some((e) => e.type === ClipConsent)).toBe(true);
+    expect(h.remove).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isGrantActive, platformAsrAllowed, speechScoringAllowed, voiceConsentState, VOICE_CONSENT_PURPOSE } from "./speechConsentGate";
+import { clipConsentState, isGrantActive, platformAsrAllowed, speechScoringAllowed, voiceConsentState, VOICE_CLIP_CONSENT_POLICY_VERSION, VOICE_CONSENT_PURPOSE } from "./speechConsentGate";
+import { VOICE_CLIP_CONSENT_POLICY_VERSION as SERVER_VOICE_CLIP_VERSION } from "../../sharing/consent";
 import { en as kidEn, he as kidHe } from "../../lib/i18nElevation/kidRegister";
 import type { ConsentGrant } from "../../types";
 import { en, he } from "../../lib/i18n";
@@ -36,6 +37,21 @@ const grant = (over: Partial<ConsentGrant> = {}): ConsentGrant => ({
   expiresAt: null,
   revokedAt: null,
   ...over,
+});
+
+describe("H18 — the clip coach needs a grant given under its own disclosure", () => {
+  it("a Speech Coach voice grant reads absent for the clip coach (the disclosure and tick show again)", () => {
+    expect(clipConsentState([grant()])).toBe("absent");
+    expect(voiceConsentState([grant()])).toBe("granted");
+  });
+  it("a grant given from the clip coach's consent block reads granted; revoked or unread does not", () => {
+    expect(clipConsentState([grant({ policyVersion: VOICE_CLIP_CONSENT_POLICY_VERSION })])).toBe("granted");
+    expect(clipConsentState([grant({ policyVersion: VOICE_CLIP_CONSENT_POLICY_VERSION, revokedAt: "2026-08-02T00:00:00.000Z" })])).toBe("absent");
+    expect(clipConsentState(null)).toBe("unknown");
+  });
+  it("the client and server versions match", () => {
+    expect(VOICE_CLIP_CONSENT_POLICY_VERSION).toBe(SERVER_VOICE_CLIP_VERSION);
+  });
 });
 
 describe("STORE-K2 — voice consent reduction (unit)", () => {

@@ -107,7 +107,8 @@ let base: string;
 
 beforeAll(async () => {
   await consentStore.set(buildConsent({ childId: CHILD, purpose: "companion_attachments", granted: true, actorUid: UID }));
-  await consentStore.set(buildConsent({ childId: CHILD, purpose: "voice_processing", granted: true, actorUid: UID }));
+  // H18: the clip coach needs a voice grant given under its own disclosure.
+  await consentStore.set(buildConsent({ childId: CHILD, purpose: "voice_processing", granted: true, actorUid: UID, clipCoach: true }));
   await memoryStore.appendEvent?.({ eventId: "ga05-m1", memoryId: "ga05-m1", childId: CHILD, familyId: UID, fact: MEMORY_CANARY, status: "approved",
     eventType: "approved", source: "synthetic-parent", actor: "parent", retention: "3 months", createdAt: new Date().toISOString() } as never);
   const config = createTestConfig({ modelProvider: "mock" });

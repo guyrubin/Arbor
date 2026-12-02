@@ -87,7 +87,7 @@ import { createPlanNarrationRouter, FirestorePlanBookSource, localPlanBookSource
 import { localBookAssetBucket } from "../server/localBookAssetBucket.js";
 import { requireConsent } from "../server/requireConsent.js";
 import { CANONICAL_BEHAVIOR_TYPES } from "../content/behaviorTaxonomy.js";
-import { buildConsent, type ConsentPurpose, type ConsentStore } from "../sharing/consent.js";
+import { buildConsent, voiceClipConsentCurrent, type ConsentPurpose, type ConsentStore } from "../sharing/consent.js";
 import { computeWeeklyDigestStats, fallbackDigestNarrative, buildDigestEmail, buildDigestPrompt } from "../server/digest.js";
 import { resolveEmailProvider, sendWeeklyDigestEmail, type DigestEmailMessage } from "../server/emailProvider.js";
 import {
@@ -692,7 +692,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       return;
     }
     const uid = (req as any).user?.uid || "local-sandbox";
-    const grant = await consentStore.set(buildConsent({ childId: String(childId), purpose, granted: granted !== false, actorUid: uid }));
+    // H18: `clipCoach: true` marks a voice grant given from the clip coach's own disclosure (VOICE_CLIP_CONSENT_POLICY_VERSION).
+    const grant = await consentStore.set(buildConsent({ childId: String(childId), purpose, granted: granted !== false, actorUid: uid, clipCoach: req.body?.clipCoach === true }));
     if (purpose === "voice_processing" && granted === false && !(await purgeVoiceClips(req, uid, String(childId)))) {
       res.status(500).json({ error: "Voice consent was withdrawn, but the clip notes could not be deleted. Try again.", grant });
       return;
@@ -3369,7 +3370,18 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
   // coaching line that describes the child, or fails the output screen, is
   // refused (422, fail closed). Counts are worked out from the transcript
   // (server/clipCoach.ts), never judged by the model.
-  router.post("/speech/clip-coach", requireOwnership, requireConsent(consentStore, "voice_processing"), async (req, res) => {
+  // The voice grant must be one given under the clip coach's own disclosure
+  // (VOICE_CLIP_CONSENT_POLICY_VERSION): a grant from Speech Coach's on-device
+  // copy never covered sending the child's voice to a model, so it answers 451
+  // and the client shows the disclosure and the tick (Guy, 2 Dec 2026 scope).
+  const requireClipConsentVersion: express.RequestHandler = async (req, res, next) => {
+    if (((req as any).user?.uid || "local-sandbox") === "local-sandbox") return next();
+    try {
+      if (voiceClipConsentCurrent(await consentStore.list(String(req.body?.childId || "")))) return next();
+    } catch { /* fail closed */ }
+    res.status(451).json({ error: "Parental consent required.", purpose: "voice_processing", consentRequired: true });
+  };
+  router.post("/speech/clip-coach", requireOwnership, requireConsent(consentStore, "voice_processing"), requireClipConsentVersion, async (req, res) => {
     const body = req.body ?? {};
     const audio = parseClipAudio(body.audio);
     // The data URL leaves the request body at once: nothing downstream (logs, errors) can carry it.
