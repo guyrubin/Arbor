@@ -191,8 +191,8 @@
   /* Depth: a hairline ring + ONE neutral 2 px lift on every card; the deep
      shadow belongs to the screen's primary card ONLY. color-mix of the ink, so
      the flat scope resolves exactly rgba(20,34,90,.04 / .34) with no rgba literal. */
-  --arbor-shadow-card:    0 0 0 1px var(--arbor-rule), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 4%, transparent);
-  --arbor-shadow-primary: 0 0 0 1px var(--arbor-rule), 0 22px 40px -28px color-mix(in srgb, var(--arbor-ink) 34%, transparent);
+  --arbor-shadow-card:    0 0 0 1px #14225a0f, 0 1px 2px #14225a0d;   /* board e1 (tile), polish 2 Dec */
+  --arbor-shadow-primary: 0 0 0 1px #14225a0d, 0 40px 80px -40px #14225a73, 0 8px 20px -12px #14225a2e;   /* board e3 (the one focus card), polish 2 Dec */
   /* Fixed-strength shelf washes (Journal grid tiles + the shelf-page header ONLY;
      never Milestones rows; never varies with count or answers). Same formula as
      the shipped peach/lav/pink washes: color-mix(in srgb, var(--arbor-<jewel>)
@@ -569,12 +569,19 @@ body {
 @media (min-width: 1280px) {
   :root { --t-hero: 2.75rem; }  /* H1 44 px at 1280 (the app scopes: after the flat block below) */
 }
-/* Display face: Fraunces optical size auto + SOFT 40 (FRL has no SOFT axis and
-   ignores it). */
+/* Display face (polish 2 Dec, the boards' `.disp`): Fraunces at SOFT 0, the
+   crisp default; optical size auto for titles, and the page's one display line
+   (H1, the hero step) cut at opsz 144 with -0.02em tracking, as AB-Foundations ›
+   Type sets it. FRL (Hebrew) has neither axis and ignores both. */
 .arbor-app :is(h1, h2, h3, .arbor-display-xl, .arbor-display-lg, .arbor-type-hero, .arbor-type-title):not(.arbor-play *) {
   font-optical-sizing: auto;
-  font-variation-settings: "SOFT" 40;
+  font-variation-settings: "SOFT" 0;
 }
+.arbor-app :is(h1, .arbor-display-xl, .arbor-type-hero, .ds .hero):not(.arbor-play *) {
+  font-variation-settings: "SOFT" 0, "opsz" 144;
+  letter-spacing: -0.02em;
+}
+html[lang="he"] .arbor-app :is(h1, .arbor-display-xl, .arbor-type-hero, .ds .hero) { letter-spacing: 0; }
 /* (0,2,0) !important beats the `.arbor-app h1` 600 !important above. */
 .arbor-app .arbor-type-hero  { font-family: var(--font-display) !important; font-weight: var(--arbor-w-hero) !important; font-size: var(--t-hero); line-height: 1.08; letter-spacing: -0.015em; }
 .arbor-app .arbor-type-title { font-family: var(--font-display) !important; font-weight: var(--arbor-w-title) !important; font-size: var(--t-title); line-height: 1.2; letter-spacing: -0.01em; }
@@ -1482,7 +1489,7 @@ html[lang="he"] .arbor-play,
      UC-2 visual-match: the app canvas warms from the cool #eef3fb to the mock's
      sage (#e7ece8) via a gentle vertical wash; panels/cards stay light (white +
      #eef3fb sapphire-tinted wells) so cards read as calm islands on the sage. */
-  --arbor-paper:            #fbfaf7;                          /* calm editorial canvas */
+  --arbor-paper:            #f4f6fb;                          /* the room: board --z0 (polish 2 Dec; was #fbfaf7) */
   --arbor-paper-elevated:   #ffffff;                          /* cards + panels */
   --arbor-paper-deep:       #eef3fb;                          /* recessed wells inside cards (sapphire-tinted) */
   --arbor-paper-sunk:       #e7eeea;                          /* deeper track backgrounds (sage well) */
@@ -1497,16 +1504,16 @@ html[lang="he"] .arbor-play,
 
   /* ── Glass: fully disabled ─────────────────────────────────────────────── */
   --glass-blur:   none;
-  --glass-border: 1px solid #e8eee9;                          /* solid hairline */
+  --glass-border: 1px solid #e6ebf2;                          /* solid hairline */
 
   /* ── Hairline borders ──────────────────────────────────────────────────── */
-  --arbor-rule:        #e8eee9;
-  --arbor-rule-strong: #e8eef7;
+  --arbor-rule:        #e6ebf2;   /* board --rule (polish 2 Dec) */
+  --arbor-rule-strong: #cfd8e3;   /* board --rule-strong (polish 2 Dec) */
 
   /* ── Ink & text ────────────────────────────────────────────────────────── */
   --arbor-ink:      #14225a;     /* navy — 14.9:1 on white (AAA) */
-  --arbor-ink-soft: #1a2e4a;     /* near-navy sub-headings */
-  --arbor-muted:    #475569;   /* AA secondary text, including deep/tinted surfaces */
+  --arbor-ink-soft: #2d3a66;     /* board --ink-soft, 11.0:1 on white (polish 2 Dec) */
+  --arbor-muted:    #4a5878;   /* board --muted, 7.1:1 on white; AA on every deep/tinted surface (polish 2 Dec) */
   --arbor-faint:    var(--arbor-muted);   /* legacy caption alias; hierarchy must not reduce contrast */
 
   /* ── Accent: sapphire brand ────────────────────────────────────────────── */
@@ -1648,8 +1655,8 @@ html[lang="he"] .arbor-play,
   /* Depth: a hairline ring + ONE neutral 2 px lift on every card; the deep
      shadow belongs to the screen's primary card ONLY. color-mix of the ink, so
      the flat scope resolves exactly rgba(20,34,90,.04 / .34) with no rgba literal. */
-  --arbor-shadow-card:    0 0 0 1px var(--arbor-rule), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 4%, transparent);
-  --arbor-shadow-primary: 0 0 0 1px var(--arbor-rule), 0 22px 40px -28px color-mix(in srgb, var(--arbor-ink) 34%, transparent);
+  --arbor-shadow-card:    0 0 0 1px #14225a0f, 0 1px 2px #14225a0d;   /* board e1 (tile), polish 2 Dec */
+  --arbor-shadow-primary: 0 0 0 1px #14225a0d, 0 40px 80px -40px #14225a73, 0 8px 20px -12px #14225a2e;   /* board e3 (the one focus card), polish 2 Dec */
   /* Fixed-strength shelf washes (Journal grid tiles + the shelf-page header ONLY;
      never Milestones rows; never varies with count or answers). Same formula as
      the shipped peach/lav/pink washes: color-mix(in srgb, var(--arbor-<jewel>)

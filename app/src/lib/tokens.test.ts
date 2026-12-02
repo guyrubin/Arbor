@@ -501,8 +501,9 @@ const B_DESIGN_02_TOKENS: Readonly<Record<string, string>> = {
   "--arbor-w-hero": "500",
   "--arbor-w-title": "600",
   "--arbor-editorial-adjust": "0.5",
-  "--arbor-shadow-card": "0 0 0 1px var(--arbor-rule), 0 1px 2px color-mix(in srgb, var(--arbor-ink) 4%, transparent)",
-  "--arbor-shadow-primary": "0 0 0 1px var(--arbor-rule), 0 22px 40px -28px color-mix(in srgb, var(--arbor-ink) 34%, transparent)",
+  // polish 2 Dec (palette): the boards' e1 (tile) and e3 (the one focus card).
+  "--arbor-shadow-card": "0 0 0 1px #14225a0f, 0 1px 2px #14225a0d",
+  "--arbor-shadow-primary": "0 0 0 1px #14225a0d, 0 40px 80px -40px #14225a73, 0 8px 20px -12px #14225a2e",
   "--arbor-sky-wash": "#e9f7fd",
   "--arbor-green-wash": "#e9f9f4",
   "--arbor-yellow-wash": "#fff8e7",
@@ -512,7 +513,7 @@ const B_DESIGN_02_TOKENS: Readonly<Record<string, string>> = {
  *  paper #fbfaf7 at 80 % (= color-mix(paper 80%, transparent)) + blur 14 px.
  *  Framer decision 3 ("glass on chrome") taken. */
 const B_DESIGN_02_FLAT_CHROME: Readonly<Record<string, string>> = {
-  "--arbor-chrome-glass": "#fbfaf7cc",
+  "--arbor-chrome-glass": "#f4f6fbcc",   // polish 2 Dec: the room (--z0) at 80 %
   "--arbor-chrome-blur": "saturate(1.4) blur(14px)",
 };
 
@@ -592,6 +593,7 @@ const CR01_APPROVED_FLAT: Readonly<Record<string, string>> = {
   ...B_DESIGN_02_TOKENS,
   ...B_DESIGN_02_FLAT_CHROME,
   ...V3_DOMAIN_TOKENS,
+  ...POLISH_2DEC_FLAT,
 };
 
 function tokenBaselineDrift(
