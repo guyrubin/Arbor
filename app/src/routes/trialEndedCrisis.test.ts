@@ -130,7 +130,7 @@ describe("H12 · D3: after the trial, never the paywall in a crisis", () => {
   });
 
   it("a governed Right-now seed reaches the handler and is marked right_now", async () => {
-    // The exemption is off by default (RIGHT_NOW_FREE_AFTER_TRIAL; aiQuota.ts) until a governed entry exists.
+    // H01 (Release 2): the exemption is on by default (RIGHT_NOW_FREE_AFTER_TRIAL=false is the kill switch); set explicitly here.
     process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "true";
     try {
     const res = await post("/api/chat", { message: `I want to talk through a hard moment: "${hardMomentCards[0].title.en}".`, recentTurns: [] });

@@ -33,6 +33,7 @@ vi.mock("../../lib/analytics", () => ({ track: () => undefined }));
 
 import { PlayHandOver, type PlayStudio } from "../together/PlayStudio";
 import { KidsStudioSheetBody } from "../kidmode/KidsStudioSheet";
+import { kidsStudioCopy } from "../kidmode/kidsStudioCopy";
 import TonightCard from "../overview/TonightCard";
 import { kidModeOpenFor } from "../../lib/age/playGate";
 
@@ -64,31 +65,47 @@ describe("B-PLAY-24 · the Kid Mode door by age (Together's hand-over)", () => {
   });
 });
 
-describe("H13 · the Kids Studio sheet by age (one sheet, both doors)", () => {
+describe("H24 · the Kids Studio sheet: who plays, what is open, for how long (one sheet, both doors)", () => {
+  // H24 re-pin (from H13): the sheet now carries the board's who / what / how long,
+  // the rules (Sprout's goodbye, microphone off, the gate) and "Hand the phone to {name}".
   const sheet = (child: ChildProfile, lang: "en" | "he", pinSet = false) => renderToStaticMarkup(React.createElement(KidsStudioSheetBody, {
-    child, lang, pinSet, t: (k: string, v?: Record<string, string | number>) => translate(lang, k, v), onStart: () => undefined, onSetPin: () => undefined,
+    child, childrenList: [DYLAN, LENI], lang, pinSet, t: (k: string, v?: Record<string, string | number>) => translate(lang, k, v), onStart: () => undefined, onSetPin: () => undefined,
   }));
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: Leni (22 m) gets the from-three line and no Start; Dylan (5 y) gets one Start, the PIN door and the gate`, () => {
+    it(`${lang}: Leni (22 m) gets the from-three line and no Start; Dylan (5 y) gets one Start, the PIN door and the rules`, () => {
+      const copy = kidsStudioCopy(lang);
       const leni = sheet(LENI, lang);
       expect(leni).not.toContain('data-testid="kids-studio-start"');
       expect(leni).toContain('data-testid="kids-studio-from-three"');
+      expect(leni).not.toContain('data-testid="kids-studio-worlds"');
       expect(leni.replace(/&#x27;/g, "'")).toContain(translate(lang, "elev.ages.practice.fromThree.girl", { name: "Leni" }));
       const dylan = sheet(DYLAN, lang);
       expect(dylan.match(/data-testid="kids-studio-start"/g)).toHaveLength(1);
+      expect(dylan).toContain(copy.sheet.handOver("Dylan"));
       expect(dylan).toContain('data-testid="kids-studio-pin"');
       expect(dylan).toContain('data-testid="kids-studio-gate"');
       expect(dylan).not.toContain('data-testid="kids-studio-from-three"');
       expect(sheet(DYLAN, lang, true)).not.toContain('data-testid="kids-studio-pin"');
-      // Who is playing: the active child by name and her own age; never a score or a count.
-      expect(dylan).toContain(translate(lang, "kidsStudio.sheet.who"));
-      expect(dylan).toContain("Dylan");
+      // Who is playing: every child; Leni is shown, never selectable, until three.
+      expect(dylan).toContain(copy.sheet.who);
+      expect(dylan).toContain(copy.sheet.fromThree("Leni"));
+      expect(dylan).toMatch(/data-kids-studio-child="leni" aria-disabled="true"/);
+      expect(dylan).toMatch(/role="radio" aria-checked="true"[^>]*data-kids-studio-child="dylan"/);
+      // What is open: Story Quest, Hero Pose, Beat Keeper ticked; never Sound Lab (D7).
+      for (const id of ["adventures", "pose", "beat"]) expect(dylan).toMatch(new RegExp(`role="switch" aria-checked="true"[^>]*data-kids-studio-world="${id}"`));
+      expect(dylan).not.toContain('data-kids-studio-world="speech"');
+      // For how long: 10 / 15 / 20 min, 15 chosen; the rules name the goodbye and the microphone.
+      for (const m of [10, 15, 20]) expect(dylan).toContain(`data-kids-studio-minutes="${m}"`);
+      expect(dylan).toMatch(/aria-checked="true"[^>]*data-kids-studio-minutes="15"/);
+      expect(dylan).toContain(copy.sheet.micOff);
+      expect(dylan).toContain(copy.sheet.ends(15));
       if (lang === "he") expect(dylan).toContain('dir="rtl"');
     });
   }
-  it("the sheet claims nothing H24 owns: no minutes, no microphone line, no worlds list", () => {
+  it("no score, grade or verdict on the sheet; the one filled button is the hand-over", () => {
     const html = sheet(DYLAN, "en");
-    expect(html).not.toMatch(/\bmin\b|minutes|microphone|no ads/i);
+    expect(html).not.toMatch(/score|percent|stars?\b|level|streak/i);
+    expect(html.match(/class="ks-start"/g)).toHaveLength(1);
   });
 });
 

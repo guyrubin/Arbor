@@ -6,8 +6,8 @@
  * No score, no percent, no "AI", no question mark: the one-tap question keeps
  * its own copy (RIGHT_NOW_COPY / the Tonight seams).
  * Hebrew strings other than the board's own ("זה הכול להערב."; the book's
- * "לפתוח את הספר" is planStrings card.open) are drafts for the G-HE review,
- * which gates the production default (flag.ts).
+ * "לפתוח את הספר" is planStrings card.open) ship as written (G-HE lifted,
+ * Release 2); native review continues on the live strings.
  */
 import type { NowHour } from "./nowHour";
 

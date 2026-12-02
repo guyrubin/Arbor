@@ -64,6 +64,7 @@ import { daysUntil, inDaysLabel } from "../care/CareVisitHead";
 import { dayPart } from "./rightNowModel";
 import { dayCardNoticeId, waitingNoticeRows } from "./rightNowTonight";
 import NowPlanFrame, { type NowPlanKind } from "./NowPlanFrame";
+import { SundayLookBack, useSundayLookBack } from "./hour/SundayLookBack";
 import NowPlanBody from "./NowPlanBody";
 import NowGuideReader from "./NowGuideReader";
 import { NowKidWorld } from "./NowDayPanels";
@@ -330,8 +331,10 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const draftCopy = VISIT_DRAFT_COPY[lang];
   // ── H04 Now by the hour: the hour decides what leads after the safety precedence. ──
   const byHour = useMemo(() => nowByHourOn(), []);
-  // The look-back (Sunday from 16:00) is Phase B, gated: until it can be drawn, Sunday is an ordinary day/evening.
-  const lookBackAvailable = false;
+  // H04 Phase B (Release 2): the Sunday look-back leads Sunday from 16:00 once the week has something in it.
+  const lookBack = useSundayLookBack(now, lang, name);
+  // A pause stops Arbor's questions too: no look-back while Arbor is paused.
+  const lookBackAvailable = byHour && lookBack.available && !arborPause.paused;
   const hour = byHour ? nowHour(now, { lookBack: lookBackAvailable }) : null;
   const hc = NOW_HOUR_COPY[lang];
   // The routine of this part of the day; once finished from the Focus it holds briefly (the write lands first).
@@ -516,7 +519,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const leadChain = <div className="now-main-column" data-hour-focus={hour ? lead : undefined}>
         {lead === "practice" && <PracticeFocus now={now} journal={loop.journal} onFocus={setFocus} onPending={setFocusPending} />}
         {/* The recommendation frames itself (its screened words ride the arc), so its frame here is bare. */}
-        <NowPlanFrame kind={shownLead} lang={lang} tag={recordFace ? v10.arborSuggests : planTag} say={planSay} quoted={(!!practiceSay || !!recordQuote) && !pausedLead} title={planTitle} meta={planMeta} question={topic?.title} bare={shownLead === "recommendation" && !pausedLead}>
+        {lead === "lookBack" ? <SundayLookBack model={lookBack} lang={lang} primaryAttrs={MOVE_STAMP} /> : <NowPlanFrame kind={shownLead} lang={lang} tag={recordFace ? v10.arborSuggests : planTag} say={planSay} quoted={(!!practiceSay || !!recordQuote) && !pausedLead} title={planTitle} meta={planMeta} question={topic?.title} bare={shownLead === "recommendation" && !pausedLead}>
         {lead === "urgent" ? <section className="now-loop-lead" data-module="now-urgent" aria-label={t("elev.safety.header.title")}>
           <UrgentSupport testId="now-urgent-setup-support" className="now-urgent-lead" />
         </section> : lead === "record" ? <section className="now-loop-lead" data-module="now-record" aria-label={t("today.record.aria")}>
@@ -597,7 +600,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           <button type="button" className="companion-text-button" onClick={() => goToRoute("memory")}>{t("companion.pause.notebook")}</button>
         </section> : <NowRecommendation name={name} onTalkOpen={talk} journal={loop.journal} />}
         {(pausedLead || (shownLead !== "recommendation" && shownLead !== "urgent")) && <div className="now-plan-foot"><NowPlanBody why={planWhy} time={pausedLead ? null : copy.planTime[shownLead]} size={pausedLead ? null : copy.planSize[shownLead]} question={planQuestion} /></div>}
-        </NowPlanFrame>
+        </NowPlanFrame>}
         {lead === "practice" && focus && loop.pick?.via === "ai" && <BasedOnReceipt
           model={{
             ...basedOnLines({ items: approvedMemoryItems, profile: childProfile, maxFacts: FOCUS_MAX_FACTS, reportedFactCount: focus.inputsUsed?.factCount, now: now.getTime() }),

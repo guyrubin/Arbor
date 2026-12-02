@@ -109,7 +109,8 @@ describe("Kids experience visual and session contract", () => {
     const memory = read("../practice/MemoryMatch.tsx");
 
     expect(pattern).toContain("selectPatternSession(");
-    expect(pose).toContain("selectPoseSession(");
+    // H23: a pose sitting is one pose story (four poses, a beginning and an end).
+    expect(pose).toContain("selectPoseStory(");
     expect(beat).toContain("BEAT_SETS.map");
     expect(beat).not.toContain("BEAT_ROUNDS");
     expect(feelings).toContain("scenario.textHe");

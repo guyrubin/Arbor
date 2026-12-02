@@ -1,0 +1,56 @@
+/* H24 — the child's side of a Kids Studio session (kid register, KS-Studio §2–§4).
+   Logical properties only (Hebrew mirrors); every target ≥ 44 px; motion off
+   under reduced motion. The scenes are the board's three skies: the warm hello,
+   the morning map and the evening goodbye. */
+/* KS-Studio's scene colours, mixed from the Arbor tokens (no raw colour in a kid stylesheet):
+   the toy-voice brown of the hello and the islands, the sun's warm slice. */
+.ks-kid { --ks-brown: color-mix(in srgb, var(--arbor-peach-ink) 50%, black); --ks-sun: color-mix(in srgb, var(--arbor-yellow) 75%, var(--arbor-paper-elevated)); --ks-sun-sky: var(--arbor-yellow-wash); position: relative; box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; font-family: var(--font-sans); }
+.ks-kid h1, .ks-kid p { font-family: var(--font-sans); letter-spacing: 0; }
+.ks-hello { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 70px 26px 28px; text-align: center;
+  background: radial-gradient(120% 80% at 50% 20%, var(--arbor-yellow-wash) 0%, color-mix(in srgb, var(--arbor-peach) 20%, var(--arbor-paper-elevated)) 55%, color-mix(in srgb, var(--arbor-pink) 20%, var(--arbor-paper-elevated)) 100%); }
+.ks-kid .ks-hello-title { margin: 0; font-weight: 800; font-size: 34px; line-height: 1.1; color: var(--ks-brown); }
+.ks-kid .ks-hello-sub { margin: 0; font-weight: 600; font-size: 20px; line-height: 1.3; color: var(--arbor-peach-ink); }
+.ks-kid .ks-go { font-family: var(--font-sans); margin-block-start: 10px; inline-size: 220px; min-block-size: 76px; border-radius: 999px; background: var(--arbor-peach); color: var(--arbor-ink); font-weight: 800; font-size: 26px; box-shadow: 0 10px 0 color-mix(in srgb, var(--arbor-peach) 70%, var(--arbor-peach-ink)); transition: transform 120ms ease, box-shadow 120ms ease; }
+.ks-go:active { transform: translateY(6px); box-shadow: 0 4px 0 color-mix(in srgb, var(--arbor-peach) 70%, var(--arbor-peach-ink)); }
+.ks-grownup { margin-block-start: auto; max-inline-size: 420px; padding: 12px 14px; border-radius: 16px; background: color-mix(in oklab, var(--arbor-paper-elevated) 75%, transparent); text-align: start; display: flex; flex-direction: column; gap: 2px; }
+.ks-grownup-title { font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--arbor-yellow-ink); }
+.ks-grownup-line { font-size: 12.5px; line-height: 1.4; color: var(--arbor-ink-soft); }
+
+.ks-map { overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--arbor-sky) 25%, var(--arbor-paper-elevated)) 0%, color-mix(in srgb, var(--arbor-sage) 15%, var(--arbor-paper-elevated)) 45%, color-mix(in srgb, var(--arbor-yellow) 25%, var(--arbor-paper-elevated)) 100%); }
+.ks-map-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 22px 18px 0; }
+.ks-map-sprout { display: grid; place-items: center; inline-size: 54px; block-size: 54px; border-radius: 50%; background: var(--arbor-paper-elevated); box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--arbor-ink) 40%, transparent); }
+.ks-kid .ks-map-title { margin: 0; font-weight: 800; font-size: 20px; color: var(--arbor-green-ink); }
+.ks-map-head .ks-sun { margin-inline-start: auto; flex: none; }
+.ks-map-path { position: absolute; inset-block-start: 110px; inset-inline: 0; inline-size: 100%; block-size: calc(100% - 170px); }
+.ks-map-path path { vector-effect: non-scaling-stroke; stroke: var(--arbor-paper-elevated); stroke-width: 16; fill: none; stroke-linecap: round; stroke-dasharray: 2 26; }
+[dir="rtl"] .ks-map-path { transform: scaleX(-1); }
+.ks-islands { position: absolute; inset-block: 96px 80px; inset-inline: 0; }
+.ks-island { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 8px; min-inline-size: 120px; padding: 6px; border-radius: 24px; color: var(--ks-brown); }
+.ks-island b { font-weight: 800; font-size: 15px; padding: 2px 10px; border-radius: 999px; text-shadow: 0 1px 0 var(--arbor-paper-elevated); background: none; }
+.ks-island-disc { display: grid; place-items: center; inline-size: 92px; block-size: 92px; border-radius: 50%; box-shadow: 0 14px 24px -12px color-mix(in oklab, var(--arbor-peach-ink) 45%, transparent), inset 0 -6px 0 color-mix(in oklab, var(--arbor-ink) 8%, transparent); transition: transform 150ms ease; }
+.ks-island:active .ks-island-disc { transform: scale(.96); }
+.ks-island-disc.tone-peach { background: color-mix(in srgb, var(--arbor-peach) 22%, var(--arbor-paper-elevated)); color: var(--arbor-peach-ink); }
+.ks-island-disc.tone-sky { background: color-mix(in srgb, var(--arbor-sky) 22%, var(--arbor-paper-elevated)); color: var(--arbor-sky-ink); }
+.ks-island-disc.tone-clay { background: color-mix(in srgb, var(--arbor-clay) 22%, var(--arbor-paper-elevated)); color: var(--arbor-clay-ink); }
+.ks-island-disc.tone-lav { background: color-mix(in srgb, var(--arbor-lav) 22%, var(--arbor-paper-elevated)); color: var(--arbor-lav-ink); }
+.ks-island-disc.tone-pink { background: color-mix(in srgb, var(--arbor-pink) 22%, var(--arbor-paper-elevated)); color: var(--arbor-pink-ink); }
+.ks-island-disc.tone-yellow { background: color-mix(in srgb, var(--arbor-yellow) 22%, var(--arbor-paper-elevated)); color: var(--arbor-yellow-ink); }
+.ks-island-disc.tone-green { background: color-mix(in srgb, var(--arbor-sage) 22%, var(--arbor-paper-elevated)); color: var(--arbor-green-ink); }
+.ks-map-exit { position: absolute; inset-block-end: 18px; inset-inline-end: 16px; z-index: 2; }
+
+.ks-bye { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 60px 26px 28px; text-align: center;
+  background: radial-gradient(120% 80% at 50% 10%, color-mix(in oklab, var(--arbor-ink) 82%, var(--arbor-lav)) 0%, var(--arbor-ink) 60%); }
+.ks-kid .ks-bye-title { margin: 0; font-weight: 800; font-size: 26px; color: var(--arbor-yellow-wash); }
+.ks-kid .ks-bye-sub { margin: 0; font-weight: 600; font-size: 17px; color: var(--arbor-sky-soft); }
+.ks-bye-gate { margin-block-start: 28px; padding: 12px 20px 8px; border-radius: 24px; background: var(--arbor-paper-elevated); }
+
+.ks-go:focus-visible, .ks-island:focus-visible { outline: 3px solid var(--arbor-ink); outline-offset: 4px; }
+@media (min-width: 900px) {
+  .ks-islands, .ks-map-path { inset-inline: calc(50% - 300px); inline-size: 600px; }
+  .ks-kid .ks-hello-title { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks-go, .ks-island-disc { transition: none; }
+  .ks-go:active { transform: none; }
+  .ks-island:active .ks-island-disc { transform: none; }
+}

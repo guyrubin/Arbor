@@ -3,9 +3,8 @@
  * guides with their pilot status, and the first-run card (firstRunCard, whose
  * clinical notice gate stays closed until ONBOARDING_NOTICE_REVIEWS lists it).
  *
- * The board's new per-topic "What's often going on" lines are clinical copy
- * (G-CLIN): one ships only when its key is listed in FIRST_ANSWER_REVIEWS,
- * which is empty, so no new sentence reaches a parent from this file.
+ * The board's per-topic "What's often going on" lines ship only when their key
+ * is listed in FIRST_ANSWER_REVIEWS (all five since Release 2, G-CLIN lifted).
  *
  * Pure: no network, no model, no writes. The age words reuse lib/childAge. */
 import { ageLabelForMonths } from "./childAge";
@@ -36,7 +35,7 @@ export interface FirstAnswer {
   /** "Arbor · at 3 years · Mornings" — the child's age and the topic, no verdict. */
   eyebrow: string;
   title: string;
-  /** "What's often going on": only a reviewed line (G-CLIN); absent today. */
+  /** "What's often going on": only a listed line (FIRST_ANSWER_REVIEWS). */
   going?: string;
   /** "Try this": the routine's steps, or the guide's do-now, or the question. */
   steps: string[];
@@ -57,7 +56,7 @@ export interface FirstAnswer {
   urgent?: true;
 }
 
-/** The "What's often going on" key for a topic (dark until reviewed). */
+/** The "What's often going on" key for a topic. */
 export const goingKey = (topic: FirstTopic): string => `ob.answer.going.${topic}`;
 
 export function firstAnswer(state: FirstRunState, lang: UiLang, now = new Date()): FirstAnswer {

@@ -16,7 +16,7 @@ import {
 } from "../../lib/familyPlan/week";
 import { VERDICT_TEXT_PATTERNS } from "../../../scripts/capture/verdict-tokens.mjs";
 
-const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", composition: "desk" as "desk" | "phone", rows: [] as unknown[], view: "weeks" as string | null, appts: [] as unknown[] }));
+const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", composition: "desk" as "desk" | "phone", rows: [] as unknown[], view: "weeks" as string | null, appts: [] as unknown[], usual: {} as Record<string, string> }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "c1", name: "Alex Example" }, setActiveTab: () => {} }) }));
 vi.mock("../../context/LanguageContext", async () => {
   const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
@@ -50,6 +50,7 @@ vi.mock("../../hooks/useFamilyPlan", () => ({
       addDates: async () => ({ added: 0, duplicates: 0 }), take: async () => true, ask: async () => true, change: async () => true, edit: async () => true,
       done: async () => true, cancel: async () => true, prep: async () => true, tickPrep: async () => {}, withdraw: async () => true,
       hold: async () => true, applyHeld: async () => true, keepBoth: async () => true,
+      usual: h.usual, usualRecord: null, setUsual: async () => true,
     };
   },
 }));
@@ -221,5 +222,29 @@ describe("the default address is unchanged", () => {
     expect(html).not.toContain('data-module="family-week-lanes"');
     expect(html).toMatch(/aria-pressed="true"[^>]*>This week</);
     expect(count(html, "data-primary-move=")).toBe(1);
+  });
+});
+
+// D5 (Release 2): each adult's usual week, entered by a parent and never inferred.
+describe("D5 · usual availability in the family week and the next two weeks", () => {
+  beforeEach(() => { h.usual = {}; h.view = "weeks"; });
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang} desk: the usual week shows under the adult where entered; an empty one offers to add it; one primary`, () => {
+      h.lang = lang; h.composition = "desk"; seed();
+      h.usual = { "co-1": lang === "he" ? "בקרים של יום חמישי" : "Thursday mornings" };
+      const html = renderToStaticMarkup(<FamilyPlanView />);
+      const c = familyPlanCopy[lang];
+      expect(html).toContain(h.usual["co-1"]);
+      expect(html).toContain(c.usualLabel);
+      expect(html).toContain(c.usualAdd);
+      expect(html.replace(/&#x27;/g, "'")).toContain(c.usualNote);
+      expect((html.match(/data-primary-move=/g) ?? []).length).toBe(1);
+    });
+  }
+  it("nothing is shown as a usual week unless a parent entered one (never inferred)", () => {
+    h.lang = "en"; h.composition = "desk"; seed();
+    const html = renderToStaticMarkup(<FamilyPlanView />);
+    expect(html).not.toContain('data-entered="true"');
+    expect(html.replace(/&#x27;/g, "'")).not.toContain(familyPlanCopy.en.usualNote);
   });
 });

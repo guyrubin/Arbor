@@ -20,12 +20,15 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); vi.stubGlobal("fet
 afterEach(() => { expect(globalThis.fetch).not.toHaveBeenCalled(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("H11 first answer: existing reviewed content only", () => {
-  it.each(["en", "he"] as const)("every topic yields an answer with one primary and no new clinical line (%s)", lang => {
-    expect(FIRST_ANSWER_REVIEWS.size).toBe(0);
+  // H11 (Release 2, G-CLIN lifted): the guard flips deliberately — every topic's "What's often going on" line ships.
+  it.each(["en", "he"] as const)("every topic yields an answer with one primary and its listed going line (%s)", lang => {
+    expect(FIRST_ANSWER_REVIEWS.size).toBe(FIRST_TOPICS.length);
     for (const topic of FIRST_TOPICS) {
       const answer = firstAnswer(tap(topic), lang, NOW);
-      expect(answer.going).toBeUndefined();
-      expect(hasFirstAnswerReview(goingKey(topic), NOW)).toBe(false);
+      expect(hasFirstAnswerReview(goingKey(topic), NOW)).toBe(true);
+      expect(answer.going).toBe(translate(lang, goingKey(topic), { name: "Dylan" }));
+      expect(answer.going).not.toMatch(/%|score|behind|ahead|delay|normal|should|עיכוב|ציון|תקין/i);
+      if (lang === "he") expect(answer.going!.replace(/Dylan/g, "")).not.toMatch(/[A-Za-z]/);
       expect(answer.steps.length).toBeGreaterThan(0);
       expect(answer.steps.every(step => step.trim().length > 0)).toBe(true);
       expect(translate(lang, answer.primaryKey)).not.toBe(answer.primaryKey);

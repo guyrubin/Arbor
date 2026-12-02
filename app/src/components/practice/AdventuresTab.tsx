@@ -3,29 +3,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { Icon } from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { ADVENTURE_SCENARIOS, fillTemplate, scenariosForAge, type AdventureScenario } from "../../practice/content";
+import { ADVENTURE_SCENARIOS, adventureEnding, adventurePage, adventureRunLength, fillTemplate, scenariosForAge, type AdventureScenario, type Bi } from "../../practice/content";
 import { usePracticeData } from "../../practice/usePracticeData";
 import type { AdventureResult } from "../../types";
 import { track } from "../../lib/analytics";
-import { RegisterShell, PlayButton, PlayPanel, ChoiceTile, ProgressPips, MascotSay, Celebrate } from "../ui/playkit";
+import { RegisterShell, PlayButton, PlayPanel, ChoiceTile, ProgressPips, MascotSay } from "../ui/playkit";
 import { GameFinish, GameShell } from "../kidmode/game/GameShell";
 import { SpeakButton } from "../ui/SpeakButton";
-import { useKidSafeNav } from "../kidmode/useKidSafeNav";
-import { isKidModeActive, subscribeKidMode } from "../../lib/kidModeGate";
+import { isKidModeActive, noteKidActivity, subscribeKidMode } from "../../lib/kidModeGate";
 import { parentDoorTarget } from "../kidmode/studioV2/studioCatalog";
 import { useKidModeEntry } from "../kidmode/useKidModeEntry";
 import { cardCls } from "../ui/kit";
 import { ageYearsOf } from "../../lib/age/forChild";
 import "./adventuresKid.css";
-
-/** W2-SHELLPLAY critic r1 (law 8): the skill chip is keyed (was English). */
-const SKILL_KEY: Record<string, string> = {
-  vocabulary: "elev.practice.adventures.skill.vocabulary",
-  logic: "elev.practice.adventures.skill.logic",
-  sequencing: "elev.practice.adventures.skill.sequencing",
-  instructions: "elev.practice.adventures.skill.instructions",
-  abstract: "elev.practice.adventures.skill.abstract",
-};
 
 /** W2-SHELLPLAY critic r1: the curated scenarios' titles and their PARENT-
  *  register lines, keyed by id (the stored intro addresses the child — law 2 —
@@ -34,17 +24,16 @@ const SKILL_KEY: Record<string, string> = {
 const CURATED_IDS: ReadonlySet<string> = new Set(ADVENTURE_SCENARIOS.map((s) => s.id));
 
 /**
- * Cognitive Adventures — MITA-style comprehension play wrapped in stories.
- * The child only ever experiences a story with choices; under the hood each
- * choice quietly logs an instruction/logic/sequencing/vocabulary signal.
- * Wrong answers get warm scaffolding and a retry — there is no "fail" state.
+ * Story Quest — H23 (KS-Studio "Play depth"): a picture story where every
+ * choice opens its own next page and each story has three endings. There are
+ * no wrong picks, so it never feels like a test; replay comes from the endings
+ * not yet found. Each page reads aloud. A pick is logged as a page played
+ * (a count), never as right or wrong.
  */
 export default function AdventuresTab() {
   const { childProfile } = useArbor();
   const { t, uiLang } = useLanguage();
   const isRtl = uiLang === "he";
-  // KID-05: the comic CTA on the win screen needs the parent shell; null in Kid Mode → not rendered.
-  const nav = useKidSafeNav();
   // OBJ-KID-04 / OBJ-KID-03: the child sees a kid-register answer; the parent
   // keeps the diagnostic string. Branch here, never inside ToastContext.
   const kidMode = useSyncExternalStore(subscribeKidMode, isKidModeActive, isKidModeActive);
@@ -65,56 +54,62 @@ export default function AdventuresTab() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const scenario: AdventureScenario | null = scenarios.find((s) => s.id === activeId) ?? null;
 
-  const [sceneIdx, setSceneIdx] = useState(0);
+  const L = (b: Bi) => (isRtl ? b.he : b.en);
+  const [pageId, setPageId] = useState("start");
+  const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
-  const [sessionCorrect, setSessionCorrect] = useState(0);
 
   const openScenario = (id: string) => {
+    const s = scenarios.find((x) => x.id === id);
     setActiveId(id);
-    setSceneIdx(0);
+    setPageId(s?.start ?? "start");
+    setStep(0);
     setPicked(null);
     setFinished(false);
-    setSessionCorrect(0);
     track("adventure_start", { scenario: id });
   };
 
-  const scene = scenario?.scenes[sceneIdx] ?? null;
-  const pickedChoice = scene?.choices.find((c) => c.id === picked) ?? null;
+  const page = scenario ? adventurePage(scenario, pageId) ?? null : null;
+  const ending = scenario && !page ? adventureEnding(scenario, pageId) ?? null : null;
+  const pickedChoice = page?.choices.find((c) => c.id === picked) ?? null;
+  const runLength = scenario ? adventureRunLength(scenario) : 0;
 
   const choose = (choiceId: string) => {
-    if (!scenario || !scene || picked === choiceId) return;
-    const choice = scene.choices.find((c) => c.id === choiceId);
+    if (!scenario || !page || picked !== null) return;
+    const choice = page.choices.find((c) => c.id === choiceId);
     if (!choice) return;
     setPicked(choiceId);
-    // First pick per scene is the recorded signal; retries are just play.
-    if (picked === null) {
-      const result: AdventureResult = {
-        id: `adv-${Date.now()}`,
-        scenarioId: scenario.id,
-        sceneId: scene.id,
-        skill: scene.skill,
-        correct: choice.correct,
-        timestamp: new Date().toISOString(),
-      };
-      void data.adventures.upsert(result);
-      if (choice.correct) setSessionCorrect((n) => n + 1);
-    }
+    // H23: every pick is a story path — logged as one page played, never graded.
+    // `correct` stays on the stored shape (true: there is no wrong pick); nothing reads it.
+    const result: AdventureResult = {
+      id: `adv-${Date.now()}`,
+      scenarioId: scenario.id,
+      sceneId: `${page.id}:${choice.id}`,
+      skill: page.skill,
+      correct: true,
+      timestamp: new Date().toISOString(),
+    };
+    void data.adventures.upsert(result);
   };
 
   const next = () => {
-    if (!scenario) return;
-    if (sceneIdx < scenario.scenes.length - 1) {
-      setSceneIdx((i) => i + 1);
-      setPicked(null);
-    } else {
-      setFinished(true);
-      track("adventure_done", { scenario: scenario.id, correct: sessionCorrect, scenes: scenario.scenes.length });
-    }
+    if (!pickedChoice) return;
+    setPageId(pickedChoice.next);
+    setStep((n) => n + 1);
+    setPicked(null);
+  };
+
+  const finishStory = () => {
+    if (!scenario || finished) return;
+    setFinished(true);
+    // B-KID-51 / H24: one finished sitting per story read to its end.
+    noteKidActivity();
+    track("adventure_done", { scenario: scenario.id, ending: ending?.id ?? "", scenes: step + 1 });
   };
 
   const playedCount = (s: AdventureScenario) =>
-    new Set(data.adventures.items.filter((r) => r.scenarioId === s.id).map((r) => r.sceneId)).size;
+    new Set(data.adventures.items.filter((r) => r.scenarioId === s.id).map((r) => r.sceneId.split(":")[0])).size;
 
   // OBJ-KID-03 (law 2): the sub is a PARENT explainer — "…quietly practices
   // logic, sequencing and word power. It never feels like a test." A child does
@@ -211,13 +206,13 @@ export default function AdventuresTab() {
                   {/* Law 2: the child-addressed intro is the KID register's; the
                       parent reads one line ABOUT the story (curated only). */}
                   {kidMode ? (
-                    <p className="text-[13px] mt-1 leading-relaxed font-medium" style={{ color: "var(--arbor-muted)" }}>{fillTemplate(s.intro, vars)}</p>
+                    <p className="text-[13px] mt-1 leading-relaxed font-medium" dir="auto" style={{ color: "var(--arbor-muted)" }}>{fillTemplate(L(s.intro), vars)}</p>
                   ) : CURATED_IDS.has(s.id) ? (
                     <p className="text-[13px] mt-1 leading-relaxed font-medium" dir="auto" style={{ color: "var(--arbor-muted)" }}>{t(`elev.practice.adventures.parent.${s.id}`, { name: first })}</p>
                   ) : null}
                   <div className="flex flex-wrap gap-2 mt-3">
                     <PlayPill tone="sky">{t("elev.practice.adventures.ages", { range: `${s.ageBand[0]}–${s.ageBand[1]}` })}</PlayPill>
-                    <PlayPill tone="lav">{t(s.scenes.length === 1 ? "elev.practice.adventures.choices.one" : "elev.practice.adventures.choices.many", { n: s.scenes.length })}</PlayPill>
+                    <PlayPill tone="lav">{t("elev.practice.adventures.endings.many", { n: s.endings.length })}</PlayPill>
                     {played && <PlayPill tone="clay">{t("elev.practice.adventures.played")}</PlayPill>}
                   </div>
                 </div>
@@ -232,8 +227,8 @@ export default function AdventuresTab() {
           world that is about stories. Mind Vault keeps it; Story Quest is only
           stories now. */}
 
-      {/* Active scene */}
-      {scenario && !finished && scene && (
+      {/* Active page: a choice page, or its own ending */}
+      {scenario && !finished && (page || ending) && (
         <section>
         <PlayPanel>
           <div className="flex items-center justify-between mb-5 gap-3">
@@ -253,20 +248,20 @@ export default function AdventuresTab() {
             </button>
           </div>
 
+          {/* H23: dots for the pages of this path — where you are, never how well. */}
           <div className="flex items-center gap-3 mb-6">
-            <ProgressPips total={scenario.scenes.length} current={sceneIdx} tone="lav" />
-            <span className="text-[12px] font-extrabold" style={{ color: "var(--arbor-lav-ink)" }}>{SKILL_KEY[scene.skill] ? t(SKILL_KEY[scene.skill]) : ""}</span>
+            <ProgressPips total={runLength} current={step} tone="lav" />
           </div>
 
           <AnimatePresence mode="wait">
-            <motion.div key={scene.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
+            <motion.div key={pageId} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
               <div className="flex items-start gap-2 mb-5">
-                <p data-adventure-prompt="" className="text-[22px] font-extrabold leading-snug max-w-2xl" style={{ fontFamily: kidMode ? "var(--studio-font)" : "var(--font-display)", color: kidMode ? "var(--studio-graphite)" : "var(--arbor-ink)" }}>
-                  {fillTemplate(scene.prompt, vars)}
+                <p data-adventure-prompt="" data-adventure-ending={ending ? ending.id : undefined} dir="auto" className="text-[22px] font-extrabold leading-snug max-w-2xl" style={{ fontFamily: kidMode ? "var(--studio-font)" : "var(--font-display)", color: kidMode ? "var(--studio-graphite)" : "var(--arbor-ink)" }}>
+                  {fillTemplate(L(page ? page.prompt : ending!.text), vars)}
                 </p>
-                {/* KID-09: every scenario prompt gets the read-aloud control. */}
+                {/* KID-09: every page gets the read-aloud control. */}
                 <SpeakButton
-                  text={fillTemplate(scene.prompt, vars)}
+                  text={fillTemplate(L(page ? page.prompt : ending!.text), vars)}
                   lang={uiLang}
                   label={t("elev.play.speak.label")}
                   size="md"
@@ -274,38 +269,36 @@ export default function AdventuresTab() {
                 />
               </div>
 
-              <div data-adventure-choices="" className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-                {scene.choices.map((c) => {
-                  const isPicked = picked === c.id;
-                  const reveal = picked !== null;
-                  const tileState = isPicked ? (c.correct ? "correct" : "wrong") : reveal && pickedChoice?.correct ? "dim" : "idle";
-                  return (
+              {page && (
+                <div data-adventure-choices="" className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                  {page.choices.map((c) => (
                     <ChoiceTile
                       key={c.id}
                       emoji={c.emoji}
-                      label={c.text}
+                      label={L(c.text)}
                       onClick={() => choose(c.id)}
-                      disabled={pickedChoice?.correct === true}
-                      state={tileState}
+                      disabled={picked !== null}
+                      // H23: the chosen picture lights up; the others rest. No "not yet".
+                      state={picked === c.id ? "correct" : picked !== null ? "dim" : "idle"}
                     />
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {pickedChoice && (
-                <div className="mt-5">
-                  <MascotSay mood={pickedChoice.correct ? "proud" : "think"} tone={pickedChoice.correct ? "clay" : "yellow"}>
-                    {fillTemplate(pickedChoice.feedback, vars)}
+                <div className="mt-5" data-adventure-line="">
+                  <MascotSay mood="proud" tone="clay">
+                    {fillTemplate(L(pickedChoice.line), vars)}
                   </MascotSay>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    {pickedChoice.correct ? (
-                      <PlayButton onClick={next} tone="clay">
-                        {sceneIdx < scenario.scenes.length - 1 ? t("elev.practice.adventures.keepGoing") : t("elev.practice.adventures.finish")}
-                      </PlayButton>
-                    ) : (
-                      <span className="text-[13px] font-bold" style={{ color: "var(--arbor-yellow-ink)" }}>{t("elev.practice.adventures.tryAnother")}</span>
-                    )}
+                    <PlayButton onClick={next} tone="clay">{t("elev.practice.adventures.keepGoing")}</PlayButton>
                   </div>
+                </div>
+              )}
+
+              {ending && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <PlayButton onClick={finishStory} tone="clay">{t("elev.practice.adventures.finish")}</PlayButton>
                 </div>
               )}
             </motion.div>
@@ -314,40 +307,15 @@ export default function AdventuresTab() {
         </section>
       )}
 
-      {/* Finished */}
-      {scenario && finished && kidMode && (
+      {/* Finished: Sprout's warm end, the story's name, play again for another ending */}
+      {scenario && finished && (
         <GameFinish
           title={t("elev.practice.adventures.done.title", { name: first, title: scenarioTitle(scenario) })}
-          subtitle={t("elev.play.adventures.done.sub", { n: scenario.scenes.length })}
+          subtitle={t("elev.play.adventures.done.sub", { n: step + 1 })}
           onPlayAgain={() => openScenario(scenario.id)}
           playAgainLabel={t("elev.practice.adventures.playAgain")}
           homeLabel={t("kidGame.home")}
         />
-      )}
-      {scenario && finished && !kidMode && (
-        <PlayPanel>
-          <Celebrate
-            title={t("elev.practice.adventures.done.title", { name: first, title: scenarioTitle(scenario) })}
-            // B-KID-04 (law 3): finishing the story lights every star.
-            stars={scenario.scenes.length}
-            starsTotal={scenario.scenes.length}
-            // KID-29 + B-KID-26 (law 3): kid-register finish — the child is never
-            // told they were measured: the line counts scenes finished, never right answers.
-            subtitle={t("elev.play.adventures.done.sub", { n: scenario.scenes.length })}
-          >
-            <PlayButton variant="soft" tone="lav" onClick={() => openScenario(scenario.id)}>
-              <Icon name="replay" size={16} /> {t("elev.practice.adventures.playAgain")}
-            </PlayButton>
-            <PlayButton variant="soft" tone="clay" onClick={() => setActiveId(null)}>
-              <Icon name="explore" size={16} /> {t("elev.practice.adventures.more")}
-            </PlayButton>
-            {nav && (
-              <PlayButton tone="lav" onClick={() => nav("comics")}>
-                <Icon name="auto_awesome" size={16} /> {t("elev.practice.adventures.comic")}
-              </PlayButton>
-            )}
-          </Celebrate>
-        </PlayPanel>
       )}
     </>
   );

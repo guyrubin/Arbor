@@ -1,8 +1,8 @@
 /** H11 (Arbor 2.0) step 2 on the tap path: the first useful answer, under two
  * minutes from the first screen. Built by lib/onboardingFirstAnswer.ts from
  * existing reviewed content only (routine boards, hard-moment guides, the
- * first-run question); the board's new "What's often going on" lines stay dark
- * until G-CLIN lists them. One filled button; "Save it for later" keeps nothing.
+ * first-run question), and the board's "What's often going on" line for the
+ * topic (FIRST_ANSWER_REVIEWS, on since Release 2). One filled button; "Save it for later" keeps nothing.
  * No Plus, plan or upgrade copy belongs on this surface (noPlusBeforeDay11). */
 import React from "react";
 import { useLanguage } from "../../context/LanguageContext";

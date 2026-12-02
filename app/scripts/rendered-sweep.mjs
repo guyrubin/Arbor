@@ -1009,11 +1009,11 @@ async function programState(h, name) {
  * ([data-hour-focus]), at most two items ([data-hour-item]) and the end line, and checks the
  * seeded object leads where the hour names one (07:41 the routine, 19:40 the plan book), so a
  * wrong local key or a routine that did not take shows as a failure, not as the fallback.
- * Sunday: the look-back is Phase B (gated), so Sunday 19:40 renders as an ordinary evening
- * (HOUR_SHOWN) with the plan book leading, until the look-back is built.
+ * Sunday (H04 Phase B, Release 2): a moment kept yesterday gives the week something, so Sunday
+ * 19:40 is the look-back hour and the look-back leads.
  */
-const HOUR_SHOWN = { morning: "morning", day: "day", evening: "evening", sunday: "evening" };
-const HOUR_EXPECTED_FOCUS = { morning: "routine", evening: "planNight", sunday: "planNight" };
+const HOUR_SHOWN = { morning: "morning", day: "day", evening: "evening", sunday: "sunday" };
+const HOUR_EXPECTED_FOCUS = { morning: "routine", evening: "planNight", sunday: "lookBack" };
 const HOUR_STATE_WRITES = "a started morning routine (action plan) and an active plan book merged by id into the throwaway context's local record before a reload; nothing leaves the context";
 let routineTemplatesModule = null;
 async function hourState(h, hour) {
@@ -1030,6 +1030,9 @@ async function hourState(h, hour) {
   const book = { id: "plan-dropoff.sweep", bookId: "plan-dropoff.sweep", kind: "plan", pattern: "plan-dropoff", lang: h.lang,
     stepMenuIds: ["goodbye-ritual", "thing-from-home", "door-opens-again"], minutes: 5, time: "evening", boxItemIds: ["book"], durationDays: 14,
     approvedAt: approved, approvedBy: "sweep", createdAt: approved, updatedAt: approved, status: "active" };
+  // H04 Phase B: one synthetic moment kept the day before the page clock, so the week has something in it.
+  const pageNow = await h.page.evaluate(() => Date.now());
+  const moment = { id: "sweep-week-moment", timestamp: new Date(pageNow - 86_400_000).toISOString(), behaviorType: "Moment", trigger: "Put his shoes on by the door.", notes: "", response: "" };
   await h.page.evaluate(({ id, collections }) => {
     for (const [col, docs] of Object.entries(collections)) {
       const key = `arbor.${col}.${id}`;
@@ -1038,7 +1041,7 @@ async function hourState(h, hour) {
       const ids = new Set(docs.map((d) => d.id));
       localStorage.setItem(key, JSON.stringify([...(Array.isArray(old) ? old : []).filter((d) => !ids.has(d?.id)), ...docs]));
     }
-  }, { id: childId, collections: { actionPlans: plan ? [plan] : [], books: [book] } });
+  }, { id: childId, collections: { actionPlans: plan ? [plan] : [], books: [book], ...(hour === "sunday" ? { behaviorLogs: [moment] } : {}) } });
   await h.page.reload({ waitUntil: "domcontentloaded" });
   const end = await h.need("main [data-testid=now-hour-end]", `the hour list's end line (${hour})`, 12_000);
   const focus = await h.page.evaluate(() => [...document.querySelectorAll("main [data-hour-focus]")].map((el) => el.getAttribute("data-hour-focus")));
@@ -1120,9 +1123,8 @@ const STATES = {
     { name: "hour-morning", now: "07:41", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "morning") },
     { name: "hour-day", now: "13:10", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "day") },
     { name: "hour-evening", now: "19:40", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "evening") },
-    // PHASE B PLACEHOLDER, not Sunday coverage: until the look-back is built (H04 Gated) a Sunday evening
-    // renders as an ordinary evening, so this cell only proves Sunday does not break Now; it repeats hour-evening.
-    { name: "hour-sunday-phase-b-placeholder", get now() { return sundayClock(); }, writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "sunday") },
+    // H04 Phase B (Release 2): the Sunday look-back leads.
+    { name: "hour-sunday", get now() { return sundayClock(); }, writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "sunday") },
     // P5 critic r1 on #/overview (pass A9, 6 Oct): the loop's own states.
     // practice-did = loop-morning-did; practice-quotes = loop-quotes.
     // B-LOOP-17: `now` = the page clock (`/?now=HH:MM`, lib/devClock — dev server only);

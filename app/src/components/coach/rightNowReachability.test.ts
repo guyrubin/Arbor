@@ -9,6 +9,9 @@
  * clinical veto retired every door that wrote a card into the conversation,
  * so today NO production caller can produce a right_now contract.
  *
+ * Release 2 (2 Dec 2026): the hard-moment sheet sends the governed seed, so
+ * the status is "governed-seed" and the D3 exemption defaults ON.
+ *
  * This test ties the stated status to the source tree:
  *  - while no production file (outside tests, the eval harness and the two
  *    files that define the seed) sends the seed, RIGHT_NOW_ENTRY_POINT must be
@@ -57,15 +60,28 @@ describe("H01 / D3 · Right-now reachability is stated honestly", () => {
     }
   });
 
-  it("with no entry point, the D3 exemption defaults OFF (no hand-typed seed rides free)", () => {
+  it("with no entry point the D3 exemption defaults OFF; with the governed entry it defaults ON and \"false\" is the kill switch", () => {
     delete process.env.RIGHT_NOW_FREE_AFTER_TRIAL;
-    if (RIGHT_NOW_ENTRY_POINT === "none") expect(rightNowFreeEnabled()).toBe(false);
+    expect(rightNowFreeEnabled()).toBe(RIGHT_NOW_ENTRY_POINT === "governed-seed");
+    process.env.RIGHT_NOW_FREE_AFTER_TRIAL = "false";
+    expect(rightNowFreeEnabled()).toBe(false);
   });
 
-  it("the hard-moment doors keep the clinical veto: a reference card, never the seed (so the guard above stays meaningful)", () => {
+  // H01 (Release 2): the guard flips deliberately — the clinical veto is lifted
+  // (G-CLIN, 2 Dec 2026); the ONE door that sends the seed is the hard-moment
+  // sheet, and only for a catalogue card through the governed builder.
+  it("the hard-moment door is the one production caller, and it sends the governed builder's seed for a catalogue card", () => {
+    expect(RIGHT_NOW_ENTRY_POINT).toBe("governed-seed");
+    expect(callers).toEqual(["components/behaviors/HardMomentNowSheet.tsx"]);
     const sheet = fs.readFileSync(path.join(SRC, "components/behaviors/HardMomentNowSheet.tsx"), "utf8");
-    expect(sheet).toContain("setAskHardMomentRef(card.id);");
-    for (const re of SEED_SENDERS) expect(re.test(sheet)).toBe(false);
+    expect(sheet).toMatch(/buildHardMomentSeedPrompt\(card, locale, childFirst, \{ ageMonths: context\.ageMonths/);
+    expect(sheet).toContain("talkThroughHardMoment({ prompt");
+    // Never a hand-typed opening line.
+    expect(sheet).not.toMatch(/I want to talk through a hard moment/);
+    const ctx = fs.readFileSync(path.join(SRC, "context/ArborContext.tsx"), "utf8");
+    // A fresh conversation: the seed is the OPENING parent turn the gate requires.
+    expect(ctx).toMatch(/const talkThroughHardMoment[\s\S]{0,400}newConversation\(\)/);
+    expect(ctx).toMatch(/chatMessages\.length > 0\) return;/);
   });
 
   it("NEGATIVE CONTROL: the scanner does find a caller when one is written", () => {

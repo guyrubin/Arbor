@@ -104,6 +104,16 @@ service cloud.firestore {
       }
     }
 
+    // H36 (Arbor 2.0 Release 2): share grants — co-parent invites and the
+    // carer's one-task grant — are written and read ONLY by the server (Admin
+    // SDK). A carer is never a family member (never under families/*/members),
+    // so canReadChild never admits them; they read their ONE ask through
+    // /api/carer/:grantId/task, a projection of that one date. Deny outright so
+    // no client can list grants, read a grant's task id or forge a recipient.
+    match /shares/{shareId} {
+      allow read, write: if false;
+    }
+
     match /aiRuns/{runId} {
       allow read: if signedIn() && resource.data.userId == request.auth.uid;
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;

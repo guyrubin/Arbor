@@ -75,10 +75,11 @@ const HOURS = {
   morning: new Date(2026, 10, 16, 7, 41),
   day: new Date(2026, 10, 16, 13, 10),
   evening: new Date(2026, 10, 16, 19, 40),
-  // Sunday evening: until the look-back is built (Phase B, gated) Sunday is an ordinary evening.
+  // Sunday evening. H04 Phase B (Release 2): the look-back leads once the week has something in it;
+  // the empty week of this preset keeps Sunday an ordinary evening (nothing is invented).
   sunday: new Date(2026, 10, 22, 19, 40),
 } as const;
-/** The hour each preset renders as (the look-back hour waits for Phase B). */
+/** The hour each preset renders as (an empty week has no look-back to draw). */
 const SHOWN = { morning: "morning", day: "day", evening: "evening", sunday: "evening" } as const;
 
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -218,7 +219,7 @@ describe("H04 · what leads at each hour", () => {
     expect(html).not.toContain("Never quote this generated response.");
   });
 
-  it("Sunday evening without the look-back (Phase B): bedtime keeps the Focus, the hour is an ordinary evening", () => {
+  it("Sunday evening with an empty week (no look-back to draw): bedtime keeps the Focus, the hour is an ordinary evening", () => {
     vi.setSystemTime(HOURS.sunday);
     state.books = [planDoc({ approvedAt: new Date(2026, 10, 18, 18).toISOString(), createdAt: new Date(2026, 10, 18, 18).toISOString() })];
     const html = renderToStaticMarkup(<NowView />);
@@ -230,6 +231,30 @@ describe("H04 · what leads at each hour", () => {
     expect(words(html)).not.toContain(NOW_HOUR_COPY.en.end(NOW_HOUR_COPY.en.endWord.sunday));
     expect(count(html, /data-primary-move=/g)).toBe(1);
   });
+
+  // H04 Phase B (Release 2): the Sunday look-back is built and leads Sunday from 16:00.
+  for (const lang of ["en", "he"] as const) {
+    it(`${lang} Sunday look-back: the week leads, three answers, counts with units, one primary, no verdict`, async () => {
+      const { LOOK_BACK_COPY } = await import("./sundayLookBack");
+      state.lang = lang; vi.setSystemTime(HOURS.sunday);
+      state.behaviorLogs = [{ id: "m1", timestamp: new Date(2026, 10, 20, 8).toISOString(), behaviorType: "Moment", trigger: "Put shoes on.", notes: "", response: "" },
+        { id: "m2", timestamp: new Date(2026, 10, 21, 8).toISOString(), behaviorType: "Moment", trigger: "Sang.", notes: "", response: "" }];
+      const html = renderToStaticMarkup(<NowView />);
+      const c = LOOK_BACK_COPY[lang], copy = NOW_HOUR_COPY[lang];
+      expect(html).toContain('data-hour-focus="lookBack"');
+      expect(html).toContain('data-hour="sunday"');
+      expect(html).toContain('data-module="now-look-back"');
+      expect(words(html)).toContain(c.eyebrow);
+      expect(words(html)).toContain(c.weekTitle);
+      expect(words(html)).toContain(`2 ${c.kept(2)}`);
+      expect(words(html)).toContain(c.feel.easier);
+      expect(words(html)).toContain(c.sameOrHarder);
+      expect(words(html)).toContain(copy.end(copy.endWord.sunday));
+      expect(count(html, /data-primary-move=/g)).toBe(1);
+      expect(verdictTextTokens(texts(html))).toBe(0);
+      expect(words(html)).not.toMatch(/%|\bscore\b/i);
+    });
+  }
 
   it("an upcoming visit is never drawn twice (the focus or an item, never again in Coming up)", () => {
     vi.setSystemTime(HOURS.day);
