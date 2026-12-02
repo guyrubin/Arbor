@@ -330,6 +330,29 @@ const en = {
     removed: "Notes deleted",
     lastNotes: (date: string) => `Your last clip · ${date}`,
   },
+  /* polish 2 Dec — AB-Care-Phone's step flow, and CAP-Speech's word chips. */
+  phone: {
+    nextVisit: "Next visit",
+    between: "Between visits",
+    questions: (n: number) => `Your questions · ${n}`,
+    prepare: "Prepare the visit screen",
+    back: "Before the visit",
+    screenTitle: "The visit screen",
+    roomNote: "Show it in the room: full screen on your phone; it closes on Close, lock or leaving the app. Nothing is sent to them or kept by them.",
+    menu: "My child · menu",
+  },
+  plan: {
+    from: (title: string) => `Care › ${title}. The visit screen and your questions are prepared there.`,
+    open: "Open in Care",
+  },
+  words: {
+    mine: (name: string) => `${isolate(name)}’s word`,
+    kept: "Kept",
+    keepLabel: (word: string, name: string) => `Keep “${word}” as ${isolate(name)}’s word`,
+    unkeepLabel: (word: string) => `“${word}” is kept. Tap to take it back`,
+    note: (name: string) => `Only you decide what’s ${isolate(name)}’s. Kept words go to the Words shelf.`,
+    whoSaid: "Who said what",
+  },
   calendar: {
     title: "Visits in your own calendar",
     sub: "Google, Apple or Outlook, as a calendar file you add once.",
@@ -672,6 +695,28 @@ const he: CareR2Copy = {
     discard: "לא לשמור",
     removed: "ההערות נמחקו",
     lastNotes: (date) => `הקטע האחרון שלכם · ${date}`,
+  },
+  phone: {
+    nextVisit: "הביקור הבא",
+    between: "בין הביקורים",
+    questions: (n) => `השאלות שלכם · ${n}`,
+    prepare: "להכין את מסך הביקור",
+    back: "לפני הביקור",
+    screenTitle: "מסך הביקור",
+    roomNote: "להראות בחדר: מסך מלא בטלפון שלכם; הוא נסגר בסגירה, בנעילה או ביציאה מהאפליקציה. שום דבר לא נשלח ושום דבר לא נשמר אצל איש המקצוע.",
+    menu: "הילד/ה שלי · תפריט",
+  },
+  plan: {
+    from: (title) => `טיפול › ${title}. מסך הביקור והשאלות שלכם מוכנים שם.`,
+    open: "לפתוח בטיפול",
+  },
+  words: {
+    mine: (name) => `המילה של ${isolate(name)}`,
+    kept: "נשמרה",
+    keepLabel: (word, name) => `לשמור את „${word}” כמילה של ${isolate(name)}`,
+    unkeepLabel: (word) => `„${word}” נשמרה. הקישו כדי לבטל`,
+    note: (name) => `רק אתם מחליטים אילו מילים הן של ${isolate(name)}. מילים ששמרתם עוברות למדף המילים.`,
+    whoSaid: "מי אמר מה",
   },
   calendar: {
     title: "ביקורים ביומן שלכם",

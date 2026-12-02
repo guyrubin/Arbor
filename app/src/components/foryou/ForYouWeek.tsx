@@ -159,15 +159,37 @@ export function WeekRead({ c, name, signals, onOpenBook }: { c: ForYouWeekCopy; 
 
 /* ── Made for you: the script ─────────────────────────────────────────────── */
 
-export function ScriptCard({ c, focusRow, briefTitle }: { c: ForYouWeekCopy; focusRow: InsightRecord | null; briefTitle: string | null }) {
+/** polish 2 Dec: the script the parent kept (its lines, and when). Device-only, like the check-in. */
+const SCRIPT_KEPT_KEY = "arbor.forYou.scriptKept";
+function readKept(): { text: string; at: string } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SCRIPT_KEPT_KEY) || "null");
+    return v && typeof v.text === "string" && typeof v.at === "string" ? v : null;
+  } catch { return null; }
+}
+
+export function ScriptCard({ c, focusRow, briefTitle, compact = false, lang = "en" }: {
+  c: ForYouWeekCopy; focusRow: InsightRecord | null; briefTitle: string | null;
+  /** The phone: the short "Keep" label (AB-ForYou-Phone). */
+  compact?: boolean; lang?: "en" | "he";
+}) {
   const { savedAnswers = [], seedCoach } = useArbor();
   const receipt = useReceiptNote();
   // The script: the focus page's own "Say this" lines, else the newest saved script.
   const pick = (row: InsightRecord | null) => (row?.lines ?? []).filter((l) => l.field === "parentScript").map((l) => l.text);
   const fromRow = pick(focusRow).length ? focusRow : [...savedAnswers].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).find((r) => pick(r).length > 0) ?? null;
   const lines = pick(fromRow);
+  const text = lines.join("\n");
+  // polish 2 Dec (AB-ForYou-D): Arbor's draft stays in pencil until the parent keeps it; Undo after.
+  const [kept, setKept] = useState(() => readKept());
+  const isKept = !!kept && kept.text === text && text.length > 0;
+  const keep = () => {
+    const prev = kept;
+    const next = { text, at: new Date().toISOString() };
+    setKept(next); writeStored(SCRIPT_KEPT_KEY, next);
+    receipt.show({ text: c.scriptKeptReceipt, undo: { label: c.undo, onUndo: undoThen(() => { setKept(prev); writeStored(SCRIPT_KEPT_KEY, prev); }, receipt.clear) } });
+  };
   const send = async () => {
-    const text = lines.join("\n");
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") { await navigator.share({ text }); receipt.show({ text: c.scriptSent }); return; }
       await navigator.clipboard?.writeText(text);
@@ -176,13 +198,25 @@ export function ScriptCard({ c, focusRow, briefTitle }: { c: ForYouWeekCopy; foc
   };
   const focus = focusRow?.title ?? briefTitle;
   return (
-    <section className="fyw-card fyw-script" aria-labelledby="fyw-script-t" data-testid="foryou-script">
-      <div className="fyw-row"><span className="fyw-ai">{c.scriptKicker}</span>{fromRow?.title && <span className="fyw-small" dir="auto">{c.scriptFrom(fromRow.title)}</span>}</div>
+    <section className={`fyw-card fyw-script${isKept ? " kept" : ""}`} aria-labelledby="fyw-script-t" data-testid="foryou-script" data-kept={isKept ? "true" : undefined}>
+      <div className="fyw-row"><span className="fyw-ai">{isKept ? c.scriptKeptKicker : c.scriptKicker}</span>{fromRow?.title && <span className="fyw-small fyw-script-from" dir="auto">{c.scriptFrom(fromRow.title)}</span>}</div>
       <h2 className="fyw-card-t" id="fyw-script-t">{c.scriptTitle}</h2>
       {lines.length > 0 ? (
         <>
           <blockquote className="fyw-quote" dir="auto">{lines.map((l, i) => <p key={i}>“{l}”</p>)}</blockquote>
-          <div className="fyw-row"><button type="button" className="fyw-btn pri" onClick={() => { void send(); }}>{c.scriptSend}</button></div>
+          <div className="fyw-row">
+            {isKept ? (
+              <>
+                <span className="fyw-kept" data-testid="foryou-script-kept"><Icon name="check" size={16} />{c.scriptKeptNote(fmtDayV10(kept!.at, lang))}</span>
+                <button type="button" className="fyw-btn pri" onClick={() => { void send(); }}>{c.scriptSend}</button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="fyw-btn pri" data-testid="foryou-script-keep" onClick={keep}>{compact ? c.scriptKeepShort : c.scriptKeep}</button>
+                <button type="button" className="fyw-btn" onClick={() => { void send(); }}>{c.scriptSend}</button>
+              </>
+            )}
+          </div>
           <span className="fyw-small">{c.scriptNever}</span>
         </>
       ) : (
@@ -210,7 +244,7 @@ export function YourPath({ c, programs, courses, programDays, onOpenPrograms, on
         <div key={m.programId} className="fyw-col" style={{ gap: 8 }}>
           <div className="fyw-row"><b dir="auto">{m.name}</b><span className="fyw-small">{c.pathWeek(m.week, m.weeks)}</span></div>
           <div className="fyw-stones" role="img" aria-label={c.pathWeek(m.week, m.weeks)}>
-            {Array.from({ length: m.weeks }, (_, i) => <span key={i} className={i < m.week - 1 ? "d" : i === m.week - 1 ? "n" : undefined}>{i < m.week - 1 ? "✓" : i + 1}</span>)}
+            {Array.from({ length: m.weeks }, (_, i) => <span key={i} className={i < m.week - 1 ? "d" : i === m.week - 1 ? "n" : undefined}>{i + 1}</span>)}
           </div>
         </div>
       ))}

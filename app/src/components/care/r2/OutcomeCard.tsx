@@ -111,12 +111,11 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
 
   return (
     <section className="c2-card primary" aria-labelledby="c2-out-t" data-testid="care-outcome">
-      <div className="c2-between">
-        <div>
-          <h3 id="c2-out-t" className="c2-t">{c.title}</h3>
-          <p className="c2-small">{c.sub(roleLabel, visitDate)}</p>
-        </div>
-        <span className="c2-chip you">{c.label}</span>
+      {/* AB-Care-Phone step 3 (polish 2 Dec): the title and visit, then the yellow "in your words" label. */}
+      <div className="flex flex-col gap-1">
+        <h3 id="c2-out-t" className="c2-t">{c.title}</h3>
+        <p className="c2-small">{c.sub(roleLabel, visitDate)}</p>
+        <span className="c2-chip label" style={{ alignSelf: "flex-start" }}>{c.label}</span>
       </div>
       {!outcome ? (
         <form className="c2-form" onSubmit={(e) => void draft(e)} data-testid="care-outcome-form">
@@ -138,8 +137,8 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
       ) : (
         <>
           {outcome.summary && (
-            <div className="flex flex-col gap-1">
-              <span className="c2-small">{c.summary(fmtTimeV10(outcome.at, lang))}</span>
+            <div className="c2-sum">
+              <span className="k">{c.summary(fmtTimeV10(outcome.at, lang))}</span>
               <p className="c2-say" dir="auto">“{outcome.summary}”</p>
             </div>
           )}
@@ -165,7 +164,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
           )}
           {outcome.steps.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h4 className="c2-hd"><i aria-hidden="true" />{c.steps}</h4>
+              <h4 className="c2-hd c2-hd-steps"><i aria-hidden="true" />{c.steps}</h4>
               <ul className="c2-steps">
                 {outcome.steps.map((s) => (
                   <li key={s.id} className="c2-step" data-testid="care-outcome-step" data-place={s.place} data-state={s.state}>

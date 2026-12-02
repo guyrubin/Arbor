@@ -15,7 +15,7 @@
  */
 import type { BehaviorLog, Milestone } from "../../../types";
 import { DOMAIN_IDS, type DomainId } from "../../../lib/domains/registry";
-import { DOMAIN_TINT } from "../../../lib/domains/visuals";
+import { domainHue, domainInk, domainSoft } from "../../../lib/domains/visuals";
 import { INCIDENT_TYPES } from "../../../content/behaviorTaxonomy";
 import { isParentWorded, milestoneShelfIndex, quotedDomains } from "../../../lib/milestones/domainMap";
 import type { Observation } from "../../../lib/observations";
@@ -176,21 +176,25 @@ export function frameSpot(x: number, y: number): { left: number; top: number } {
   return { left: ((x - FRAME.x) / FRAME.w) * 100, top: ((y - FRAME.y) / FRAME.h) * 100 };
 }
 
-/** The area's ink (production's one domain palette, lib/domains/visuals). */
+/** The area's text ink (lib/domains/visuals: the board palette, polish 2 Dec). */
 export function areaInk(domain: DomainId): string {
-  const tint = DOMAIN_TINT[domain];
-  if (tint === "sapphire") return "var(--arbor-clay)";
-  if (tint === "deep") return "var(--arbor-ink)";
-  return `var(--arbor-${tint}-ink)`;
+  return domainInk(domain);
 }
 
-/** The area's soft wash (the picked wedge only). */
-export function areaWash(domain: DomainId): string {
-  const tint = DOMAIN_TINT[domain];
-  if (tint === "sapphire") return "var(--arbor-clay-soft)";
-  if (tint === "deep") return "var(--arbor-paper-deep)";
-  return `var(--arbor-${tint}-soft)`;
+/** The area's board hue: leaves, dots and other marks. */
+export function areaHue(domain: DomainId): string {
+  return domainHue(domain);
 }
+
+/** The area's soft tint (the picked wedge, a glyph ground). */
+export function areaWash(domain: DomainId): string {
+  return domainSoft(domain);
+}
+
+/** A hard moment's mark: the kind colour (--k-hard on the boards), so a hard
+ *  moment never shares an area's colour (polish 2 Dec: it used to share
+ *  Playing's pink ink). */
+export const HARD_MARK = "var(--arbor-k-hard)";
 
 export const LEAF_PATH = "M0,-11 C7,-6 7,6 0,11 C-7,6 -7,-6 0,-11 Z";
 export const HEART_PATH = "M0,8 C-9,1 -8,-7 -3,-7 C-1.4,-7 0,-5.6 0,-4.4 C0,-5.6 1.4,-7 3,-7 C8,-7 9,1 0,8 Z";

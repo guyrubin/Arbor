@@ -1,7 +1,7 @@
 import React from "react";
 import { DOMAIN_IDS, domainName, domainShortName, type DomainId } from "../../../lib/domains/registry";
 import {
-  FRAME, HEART_PATH, LEAF_PATH, RING, areaAngle, areaInk, ringPoint, areaWash, frameSpot, labelSpot, leafSlots, wedgePath,
+  FRAME, HARD_MARK, HEART_PATH, LEAF_PATH, RING, areaAngle, areaHue, areaInk, ringPoint, areaWash, frameSpot, labelSpot, leafSlots, wedgePath,
   type LeavesByDomain, type PortraitLeaf,
 } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
@@ -74,7 +74,7 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
           const hard = leaf.kind === "hard";
           return (
             <g key={`${d}:${leaf.id}`} transform={`translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(hard ? 0 : s.rotate).toFixed(1)}) scale(${on ? 1.75 : 1.4})`} data-leaf={leaf.id} data-kind={leaf.kind}>
-              <path d={hard ? HEART_PATH : LEAF_PATH} fill={hard ? "var(--arbor-pink-ink)" : areaInk(d)} stroke={on ? "var(--arbor-ink)" : "var(--arbor-paper-elevated)"} strokeWidth={on ? 2 : 1} />
+              <path d={hard ? HEART_PATH : LEAF_PATH} fill={hard ? HARD_MARK : areaHue(d)} stroke={on ? "var(--arbor-ink)" : "var(--arbor-paper-elevated)"} strokeWidth={on ? 2 : 1} />
               {!hard && <path d="M0,-8 L0,8" stroke="var(--arbor-paper-elevated)" strokeWidth={0.9} strokeLinecap="round" opacity={0.7} />}
             </g>
           );
@@ -117,7 +117,7 @@ export function RingsLegend({ copy }: { copy: PortraitRingsCopy }) {
   return (
     <ul className="pr-legend" aria-hidden="true">
       <li><svg width="14" height="18" viewBox="-8 -12 16 24"><path d={LEAF_PATH} fill="var(--arbor-clay)" /></svg>{copy.legendLeaf}</li>
-      <li><svg width="16" height="16" viewBox="-10 -9 20 18"><path d={HEART_PATH} fill="var(--arbor-pink-ink)" /></svg>{copy.legendHard}</li>
+      <li><svg width="16" height="16" viewBox="-10 -9 20 18"><path d={HEART_PATH} fill={HARD_MARK} /></svg>{copy.legendHard}</li>
       <li><svg width="16" height="12" viewBox="0 0 16 12"><rect x="1" y="1" width="14" height="10" rx="3" fill="none" stroke="var(--arbor-muted)" strokeDasharray="3 2" /></svg>{copy.legendNone}</li>
     </ul>
   );

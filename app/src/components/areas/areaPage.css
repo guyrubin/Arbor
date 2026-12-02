@@ -5,16 +5,17 @@
    tint names the area (lib/domains/visuals), never how much it holds.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.ds.ar { --ar-ink: var(--sapphire-deep); --ar-soft: var(--tint); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding-block-end: 112px; }
+.ds.ar { --ar-hue: var(--sapphire); --ar-ink: var(--sapphire-deep); --ar-soft: var(--tint); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding-block-end: 112px; }
 @media (min-width: 1024px) { .ds.ar { padding-block-end: 40px; } }
-.ds [data-tint="sky"], .ds.ar[data-tint="sky"] { --ar-ink: var(--arbor-sky-ink); --ar-soft: var(--arbor-sky-soft); }
-.ds [data-tint="green"], .ds.ar[data-tint="green"] { --ar-ink: var(--arbor-green-ink); --ar-soft: var(--arbor-green-soft); }
-.ds [data-tint="yellow"], .ds.ar[data-tint="yellow"] { --ar-ink: var(--arbor-yellow-ink); --ar-soft: var(--arbor-yellow-soft); }
-.ds [data-tint="lav"], .ds.ar[data-tint="lav"] { --ar-ink: var(--arbor-lav-ink); --ar-soft: var(--arbor-lav-soft); }
-.ds [data-tint="pink"], .ds.ar[data-tint="pink"] { --ar-ink: var(--arbor-pink-ink); --ar-soft: var(--arbor-pink-soft); }
-.ds [data-tint="peach"], .ds.ar[data-tint="peach"] { --ar-ink: var(--arbor-peach-ink); --ar-soft: var(--arbor-peach-soft); }
-.ds [data-tint="deep"], .ds.ar[data-tint="deep"] { --ar-ink: var(--ink); --ar-soft: var(--well); }
-.ds [data-tint="sapphire"], .ds.ar[data-tint="sapphire"] { --ar-ink: var(--sapphire-deep); --ar-soft: var(--tint); }
+/* Each area wears its own board colour (palette stream, polish 2 Dec): --ar-hue for marks, --ar-ink for text, --ar-soft for grounds. */
+.ds [data-tint="talking"], .ds.ar[data-tint="talking"] { --ar-hue: var(--arbor-domain-talking); --ar-ink: var(--arbor-domain-talking-ink); --ar-soft: var(--arbor-domain-talking-soft); }
+.ds [data-tint="moving"], .ds.ar[data-tint="moving"] { --ar-hue: var(--arbor-domain-moving); --ar-ink: var(--arbor-domain-moving-ink); --ar-soft: var(--arbor-domain-moving-soft); }
+.ds [data-tint="hands"], .ds.ar[data-tint="hands"] { --ar-hue: var(--arbor-domain-hands); --ar-ink: var(--arbor-domain-hands-ink); --ar-soft: var(--arbor-domain-hands-soft); }
+.ds [data-tint="thinking"], .ds.ar[data-tint="thinking"] { --ar-hue: var(--arbor-domain-thinking); --ar-ink: var(--arbor-domain-thinking-ink); --ar-soft: var(--arbor-domain-thinking-soft); }
+.ds [data-tint="playing"], .ds.ar[data-tint="playing"] { --ar-hue: var(--arbor-domain-playing); --ar-ink: var(--arbor-domain-playing-ink); --ar-soft: var(--arbor-domain-playing-soft); }
+.ds [data-tint="feelings"], .ds.ar[data-tint="feelings"] { --ar-hue: var(--arbor-domain-feelings); --ar-ink: var(--arbor-domain-feelings-ink); --ar-soft: var(--arbor-domain-feelings-soft); }
+.ds [data-tint="body"], .ds.ar[data-tint="body"] { --ar-hue: var(--arbor-domain-body); --ar-ink: var(--arbor-domain-body-ink); --ar-soft: var(--arbor-domain-body-soft); }
+.ds [data-tint="family"], .ds.ar[data-tint="family"] { --ar-hue: var(--arbor-domain-family); --ar-ink: var(--arbor-domain-family-ink); --ar-soft: var(--arbor-domain-family-soft); }
 
 /* The areas: one row of eight (phone scrolls sideways; desk sits in a column). */
 .ds .ar-top { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

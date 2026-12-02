@@ -16,7 +16,8 @@ export type LinePlaceholderKey =
   | "companion.line.placeholder.now"
   | "companion.line.placeholder.child"
   | "companion.line.placeholder.you"
-  | "companion.line.placeholder.followup";
+  | "companion.line.placeholder.followup"
+  | "companion.line.placeholder.week";
 
 export type LineScope = {
   placeholderKey: LinePlaceholderKey;
@@ -38,6 +39,8 @@ export function lineScopeFor({ tab, childName, topicTitle, conversationShown = f
   const place = placeForTab(tab).id;
   if (place === "learn") return { placeholderKey: "companion.line.placeholder.you", vars: {}, knows, topic };
   if ((place === "child" || place === "together") && name) return { placeholderKey: "companion.line.placeholder.child", vars: { name }, knows, topic };
+  // polish 2 Dec (AB-Week-D): Now › Week asks about the week; the chip still names the child carried.
+  if (tab === "weekly") return { placeholderKey: "companion.line.placeholder.week", vars: {}, knows, topic };
   return { placeholderKey: "companion.line.placeholder.now", vars: {}, knows, topic };
 }
 
