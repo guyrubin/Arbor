@@ -30,7 +30,7 @@ vi.mock("react", async (importOriginal) => {
     useLayoutEffect: (effect: Effect, deps: readonly unknown[]) => register("layout", effect, deps),
   };
 });
-vi.mock("lucide-react", () => ({ Leaf: () => null }));
+vi.mock("lucide-react", () => ({ X: () => null }));
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock("./ParentChallenge", () => ({ ParentChallenge: () => null }));
 

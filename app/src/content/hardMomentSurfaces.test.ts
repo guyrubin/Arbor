@@ -236,21 +236,16 @@ describe("CONT-2/CODEX-5 — surfaces consume gated selectors and existing seams
     expect(code).not.toMatch(/handleAddLog|upsert|firestore|setDoc/i);
     const overview = stripComments(todayLiveSource());
     expect(overview).not.toContain("openHardMomentNow()");
-    // H03 re-pin: the rail is the Arbor Line; the same testid and the ONE sheet.
-    expect(stripComments(read("components/companion/CompanionWorkspace.tsx"))).toContain("onHardMoment={() => openHardMomentNow()}");
-    expect(stripComments(read("components/line/ArborLine.tsx"))).toContain('data-testid="launcher-hard-moment" onClick={onHardMoment}');
+    expect(stripComments(read("components/companion/CompanionWorkspace.tsx"))).toContain('data-testid="launcher-hard-moment" onClick={() => openHardMomentNow()}');
     expect(overview).not.toContain("HardMomentTodayOffer");
     expect(stripComments(read("components/overview/CompanionOfferSlot.tsx"))).toMatch(/if \(offer\.kind === "grounded-step" && surface === "today"\) return null;/);
   });
 
-  // H01 (Release 2, G-CLIN lifted): the guard flips deliberately — the sheet's "Talk it through" is the ONE
-  // governed entry (the seed opens a Right-now conversation); Ask's composer and the shelf still never seed.
-  it("H01: only the hard-moment sheet sends the governed seed; Ask and the shelf never do; a stale card keeps the reference card", () => {
-    for (const rel of ["components/tabs/CoachTab.tsx", "components/behaviors/HardMomentsSection.tsx"]) {
+  it("B-ASKJB-31 (clinical veto): no door seeds a card into the prompt; Ask gets a reference card", () => {
+    for (const rel of ["components/tabs/CoachTab.tsx", "components/behaviors/HardMomentsSection.tsx", "components/behaviors/HardMomentNowSheet.tsx"]) {
       const code = stripComments(read(rel));
       expect(code, `${rel} seeds a hard-moment card`).not.toContain("buildHardMomentSeedPrompt(");
     }
-    expect(stripComments(read("components/behaviors/HardMomentNowSheet.tsx")).match(/buildHardMomentSeedPrompt\(/g)).toHaveLength(1);
     expect(stripComments(read("components/behaviors/HardMomentNowSheet.tsx"))).toContain("setAskHardMomentRef(card.id);");
     // The governed seed builder itself is untouched (coach-hardmoment-seed-v1).
     expect(stripComments(read("content/hardMomentSurface.ts"))).toContain("export function buildHardMomentSeedPrompt");

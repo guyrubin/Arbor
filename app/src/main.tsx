@@ -20,7 +20,6 @@ import {hydrateDemoFamily} from './lib/demoFamilyHydrate';
 import {isPublicGuidePath} from './content/publicHardMoments';
 import {capturePurchaseIntent} from './lib/purchaseIntent';
 import {installStaleBuildRecovery} from './lib/staleBuild';
-import {installKeepInbound} from './lib/keepInbound';
 
 // Deploy skew: a tab opened before a release asks for chunks that release
 // removed; reload once into the current build instead of a dead screen.
@@ -36,8 +35,6 @@ capturePurchaseIntent();
 // before any fetch fires.
 installApiBaseShim();
 void initNativeShell();
-// H26 / H30 / B-RESID-02: the share target, Keep-in-Arbor shortcuts and product-domain links.
-installKeepInbound();
 
 // Growth loop: capture first-touch attribution (referral/utm/source/market) and
 // attach it to every analytics event, then emit install/app_open.

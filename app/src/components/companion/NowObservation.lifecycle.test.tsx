@@ -72,18 +72,6 @@ function setup(lang: "en" | "he" = "en") {
     NowDayArc: "day-arc", NowWaiting: "now-waiting", NowChallengePlan: "challenge-plan", NowNotebookBadge: "notebook-badge", NowThisWeek: "this-week", NowWorthKnowing: "worth-knowing", NowActionPlan: "action-plan", NowRow: "now-row",
     // v4.1 (12 Nov): the drafted visit summary (its own tests: visitDraft.test, nowV41.test).
     useVisitDraft: () => null, VISIT_DRAFT_COPY, daysUntil, inDaysLabel,
-    // H12: the Plus moment (its own tests: billing/plusMoment.test, PlusMomentCard.render.test) stays inactive here.
-    usePlusMoment: () => ({ active: false }), PlusMomentCard: "plus-moment",
-    // H04 (Now by the hour): this harness pins the flag-off lifecycle; the hour path renders in hour/NowByHour.test.
-    nowByHourOn: () => false, nowHour: () => "day",
-    // H04 Phase B (Release 2): the Sunday look-back (its own tests: hour/sundayLookBack.test, hour/NowByHour.test).
-    useSundayLookBack: () => ({ available: false }), SundayLookBack: "sunday-look-back", hourItems: () => [], NOW_HOUR_COPY: {}, NowByHour: "now-by-hour",
-    useRoutineFocus: () => null, useMorningRoutine: () => null, routineStartedAt: () => null, TonightAskItem: "tonight-ask", tonightLeft: () => false,
-    RoutineRunBoard: "routine-run-board", localized: (v: { en: string }) => v.en, useWorthKnowingPick: () => null, hardWindowNow: () => null, clockOf: () => "12:00",
-    comparisonAgeMonths: (m: number) => m, milestoneText: () => "", nextNoticeIds: () => [], RIGHT_NOW_COPY: {}, nightRecorded: () => false, usePlanNightFocus: (plan: { review?: boolean } | null) => !!plan && !plan.review, isolate: (v: string) => v,
-    dayKey: () => "2026-10-10", milestones: [], resolveHebrewSlash: (v: string) => v,
-    // H27/H28: the phone surfaces (their own tests: lib/phoneSnapshot.test, hour/usePhoneSurfaces.test) are inert here.
-    usePhoneSurfaces: () => undefined,
   };
   const renderContent = new Function(...Object.keys(env), code)(...Object.values(env));
   let tree: React.ReactNode;

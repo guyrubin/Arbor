@@ -9,43 +9,6 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultInitial, adultLabel, dayNum, daysFrom, momentLabel, weekdayShort, whenLabel, type Lang } from "./format";
 import { HeldChangeCard } from "./PlanChange";
 import { dayKey } from "../../lib/familyPlan/model";
-import { fortnightState, type FortnightState } from "../../lib/familyPlan/week";
-
-/** H06: the date's state as a chip: drawn by shape and word, never a verdict colour. */
-export function StateChip({ state, c }: { state: FortnightState; c: FamilyPlanCopy }) {
-  const word = state === "covered" ? c.stateCovered : state === "asked" ? c.stateAskedShort : state === "clash" ? c.stateClash : state === "done" ? c.stateDoneShort : c.stateNone;
-  return (
-    <span className={`fp-state ${state}`} data-state={state}>
-      <i aria-hidden="true" />{word.charAt(0).toLocaleUpperCase() + word.slice(1)}
-    </span>
-  );
-}
-
-/**
- * H06: the asked / declined / clash lines for one date. Asked is not
- * accepted: the line names who was asked and when, and the rule that it
- * still counts as open. A "not this one" names who said it and when.
- */
-export function AskLines({ item, plan, lang, c }: { item: FamilyPlanDate; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy }) {
-  const req = item.request;
-  const clash = plan.clash?.get(item.id);
-  const other = clash ? plan.all.find((d) => d.id === clash.otherId) : null;
-  const clashWho = clash ? adultLabel(plan.roster.adults.find((a) => a.uid === clash.uid) ?? (item.holder?.uid === clash.uid ? item.holder : { uid: clash.uid, email: req?.toEmail ?? null }), plan.me.uid, c) : "";
-  return (
-    <>
-      {other && <p className="small fp-clash" data-testid="family-plan-clash"><bdi>{c.clashWith(other.title, clashWho)}</bdi></p>}
-      {item.status === "open" && req?.status === "asked" && (
-        <div className="fp-col" style={{ gap: 4 }}>
-          <b className="small" style={{ color: "var(--ink)" }}><bdi>{c.askedWaiting(adultLabel({ uid: req.toUid, email: req.toEmail }, plan.me.uid, c), momentLabel(req.askedAt, lang))}</bdi></b>
-          <span className="small">{c.askedRule}</span>
-        </div>
-      )}
-      {item.status === "open" && !item.holder && req?.status === "declined" && req.answeredAt && (
-        <p className="small"><bdi>{c.declinedOpen(adultLabel({ uid: req.toUid, email: req.toEmail }, plan.me.uid, c), momentLabel(req.answeredAt, lang))}</bdi></p>
-      )}
-    </>
-  );
-}
 
 /** Asked → Accepted → Done for one date (the adult's actions, never the child). */
 export function YesSteps({ item, c, lang, meUid }: { item: FamilyPlanDate; c: FamilyPlanCopy; lang: Lang; meUid: string }) {
@@ -96,8 +59,7 @@ function historyText(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCo
     case "declined": return c.history.declined(who(h.by));
     case "changed": return c.history.changed(old);
     case "reminder_stopped": return c.history.reminder_stopped(old);
-    // H06: a withdrawn ask names who withdrew it and from whom; a closed-by-change line has no actor.
-    case "request_closed": return h.by && h.who ? c.historyWithdrawn(who(h.by), who(h.who)) : c.history.request_closed;
+    case "request_closed": return c.history.request_closed;
     case "prep_added": return c.history.prep_added(who(h.by));
     case "done": return c.history.done(who(h.by));
     case "cancelled": return c.history.cancelled(who(h.by));
@@ -133,14 +95,14 @@ export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar }: {
           <span className="small">{c.kinds[item.kind]} · {whenLabel(item, lang)}</span>
           {s === "has" ? (
             <span className="fp-chip"><span className="av sm" aria-hidden="true">{adultInitial(holder)}</span><bdi>{item.holder?.uid === plan.me.uid ? c.stateHasYou : c.hasIt(holder)}</bdi></span>
-          ) : s === "asked" ? null : (
+          ) : s === "asked" && item.request ? (
+            <span className="small">{c.askedAt(adultLabel({ uid: item.request.toUid, email: item.request.toEmail }, plan.me.uid, c), momentLabel(item.request.askedAt, lang))} {c.noAnswer}</span>
+          ) : (
             <span className="small" style={{ color: "var(--k-hard)", fontWeight: 600 }}>{c.stateNone}</span>
           )}
           {s === "has" && <span className="small">{c.confirmedFor(whenLabel(item, lang))}</span>}
-          <StateChip state={fortnightState(item, plan.clash?.get(item.id))} c={c} />
         </div>
       </div>
-      <AskLines item={item} plan={plan} lang={lang} c={c} />
       <YesSteps item={item} c={c} lang={lang} meUid={plan.me.uid} />
       {open && item.pendingChange && <ChangeConsequences item={item} plan={plan} lang={lang} c={c} onAsk={onAsk} />}
 
@@ -202,10 +164,7 @@ export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar }: {
 
       {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
       <div className="fp-actions">
-        {open && s === "none" && <button type="button" className="btn primary sm grow" onClick={() => onAsk(item.id)}>{c.whoTakes}</button>}
-        {/* H06 (AB-FamilyWeek-Phone): an asked date offers "I'll take it", then "Withdraw the ask". */}
-        {open && s === "asked" && <button type="button" className="btn primary sm grow" disabled={plan.busy} onClick={() => void plan.take(item.id)}>{c.takeButton}</button>}
-        {open && s === "asked" && <button type="button" className="btn ghost sm" disabled={plan.busy} onClick={() => void plan.withdraw(item.id)} data-testid="family-plan-withdraw">{c.withdrawAsk}</button>}
+        {open && s !== "has" && <button type="button" className="btn primary sm grow" onClick={() => onAsk(item.id)}>{c.whoTakes}</button>}
         {open && s === "has" && <button type="button" className="btn primary sm grow" disabled={plan.busy} onClick={() => void plan.done(item.id)}>{c.markDone}</button>}
         {open && s === "has" && <button type="button" className="btn ghost sm" onClick={() => onAsk(item.id)}>{c.askSomeone}</button>}
         {open && !editing && <button type="button" className="btn ghost sm" onClick={() => setEditing(true)}>{c.editDate}</button>}
@@ -228,7 +187,7 @@ function ChangeConsequences({ item, plan, lang, c, onAsk }: { item: FamilyPlanDa
   const asked = item.request?.status === "asked" ? adultLabel({ uid: item.request.toUid, email: item.request.toEmail }, plan.me.uid, c) : null;
   const holder = item.holder && item.holder.uid !== plan.me.uid ? adultLabel(item.holder, plan.me.uid, c) : null;
   const who = holder ?? asked;
-  const reminder = plan.reminders.find((r) => r.dateId === item.id && r.kind === "evening");
+  const reminder = plan.reminders.find((r) => r.dateId === item.id);
   const siblings = item.messageId ? plan.all.filter((d) => d.id !== item.id && d.messageId === item.messageId && d.status === "open") : [];
   const added = item.history.find((h) => h.kind === "added");
   return (

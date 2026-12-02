@@ -198,8 +198,7 @@ export interface MemoryReviewItem {
   latestEventId: string;
 }
 
-/** H36 (Release 2): `carer` sees one family-plan ask (taskId) and nothing else. */
-export type ShareRole = 'co_parent' | 'viewer' | 'professional' | 'carer';
+export type ShareRole = 'co_parent' | 'viewer' | 'professional';
 export interface ShareGrant {
   id: string;
   ownerUid: string;
@@ -219,8 +218,6 @@ export interface ShareGrant {
   accessMode?: "family_workspace";
   recipientUid?: string;
   acceptedAt?: string;
-  /** H36: a carer grant's one family-plan date. */
-  taskId?: string;
 }
 
 /** CARE-2: the read-only shared view a share RECIPIENT sees — grant metadata
@@ -589,12 +586,6 @@ export interface ActionPlan {
    */
   routineCelebratedOn?: string;
   /**
-   * H01: a routine made from Arbor's answer ("Make it a routine",
-   * plan-routine-answer-<ms>) carries the days the parent chose (0 = Sunday)
-   * and an optional start time ("07:30"). Template routines carry none.
-   */
-  routineSchedule?: { days: number[]; time?: string };
-  /**
    * B-DATA-14 (wave 4): steps ticked on a phone while it was offline, by local
    * day then step index. Written alone (a merge write of one step), so a second
    * phone's run survives; folded into `routineRuns` on the next confirmed read
@@ -777,7 +768,7 @@ export interface BehaviorAnalysis {
  *  and is ignored by every reader here. */
 export interface InsightRecord {
   id: string;
-  kind: "behavior-analysis" | "kept-insight" | "saved-answer";
+  kind: "behavior-analysis" | "kept-insight";
   /** YYYY-MM-DD local day the row was produced. */
   dateKey: string;
   createdAt: string;
@@ -790,59 +781,6 @@ export interface InsightRecord {
   text?: string;
   /** kept-insight only: the analysis row it was kept from. */
   sourceId?: string;
-  /** H02 saved-answer only (For you › Your playbook): the parent's title for
-   *  it (prefilled from their own question, editable) and the answer lines
-   *  they chose to keep — ONLY the keepable contract fields (todayPlan,
-   *  parentScript, observe), never risk, domains, hypotheses, escalation or
-   *  avoid. Arbor's own words, saved for the parent: never read into a prompt
-   *  (the server reads kind == "kept-insight" only) and never a child record. */
-  title?: string;
-  lines?: { field: "todayPlan" | "parentScript" | "observe"; text: string }[];
-  answerKind?: "right_now" | "try" | "understand" | "care";
-  promptKey?: string;
-  promptVersion?: string;
-  /** H33 (Arbor 2.0) — For you › Your playbook: the parent's journey with this
-   *  saved answer (understand, choose, try, reflect, adapt). Dated attempts,
-   *  what they said no to, what they set aside and their corrections of
-   *  Arbor's reading. The parent's own record on the same row (export/erase
-   *  already cover `insights`); never read into a prompt. */
-  journey?: PlaybookJourney;
-}
-
-/** H33 — how one week of trying went, in the parent's word. "did_not_happen" is
- *  kept apart from the three about the approach: it never counts as not working. */
-export type PlaybookReflection = "easier" | "same" | "harder" | "did_not_happen";
-export interface PlaybookAttempt {
-  id: string;
-  /** The approach, in Arbor's saved words (one line of the answer). */
-  text: string;
-  /** ISO time the try started. */
-  startedAt: string;
-  /** LOCAL day (YYYY-MM-DD) the week ends and Sunday asks. */
-  endsOn: string;
-  /** A second week after "Adjust it". */
-  adjusted?: boolean;
-  /** ISO time the parent stopped trying (no decision). */
-  stoppedAt?: string;
-  reflection?: PlaybookReflection;
-  reflectedAt?: string;
-  decision?: "keep" | "adjusted" | "aside" | "again";
-  decidedAt?: string;
-}
-export interface PlaybookJourney {
-  attempts: PlaybookAttempt[];
-  /** "Not for us": never suggested again (restorable only by the parent). */
-  declined: { text: string; at: string }[];
-  /** Tried, and set aside after a week (with the parent's word). */
-  aside: { text: string; at: string; why?: PlaybookReflection }[];
-  /** Kept as one of the parent's tools. */
-  kept: { text: string; at: string }[];
-  /** The parent's corrections of Arbor's reading; the latest not undone wins. */
-  corrections: { at: string; kind: "wrong_reason" | "not_about_this" | "something_else"; undone?: boolean }[];
-  /** A set-aside or declined approach the parent brought back as a suggestion. */
-  restored?: string;
-  /** After a keep, the parent asked for the next suggestion. */
-  keptSeen?: boolean;
 }
 
 export interface SchoolBrief {

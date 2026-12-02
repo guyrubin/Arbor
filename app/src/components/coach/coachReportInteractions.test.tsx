@@ -34,14 +34,13 @@ function contract(over: Partial<CoachContract> = {}): CoachContract {
 }
 type Props = React.ComponentProps<typeof CoachAnswerCards>;
 type El = React.ReactElement<Record<string, any>>;
-const setup = (extra: Partial<Props> = {}) => ({ contract: contract(), onAddToHandoff: vi.fn(), onTryIt: vi.fn(), onUndoTryIt: vi.fn(), onGoDeeper: vi.fn(), onProposeMemory: vi.fn(async () => {}), ...extra });
+const setup = (extra: Partial<Props> = {}) => ({ contract: contract(), onSaveToPlan: vi.fn(), onAddToHandoff: vi.fn(), onTryIt: vi.fn(), onUndoTryIt: vi.fn(), onGoDeeper: vi.fn(), onProposeMemory: vi.fn(async () => {}), ...extra });
 function render(props: Props) { hooks.cursor = 0; return CoachAnswerCards(props); }
 function elements(node: React.ReactNode): El[] {
   if (!React.isValidElement<Record<string, any>>(node)) return [];
   const e = node as El;
-  // ReportDisclosure and (H01) AnswerSectionFrame are hook-free; inspect
-  // their actual native controls and content.
-  if (typeof e.type === "function" && (e.props.onToggle || (e.type as { name?: string }).name === "AnswerSectionFrame")) return elements((e.type as (p: any) => React.ReactNode)(e.props));
+  // ReportDisclosure is hook-free; inspect its actual native controls.
+  if (typeof e.type === "function" && e.props.onToggle) return elements((e.type as (p: any) => React.ReactNode)(e.props));
   return [e, ...React.Children.toArray(e.props.children).flatMap(elements)];
 }
 function byId(tree: React.ReactNode, id: string) { const e = elements(tree).find(e => e.props["data-testid"] === id); expect(e, id).toBeDefined(); return e!; }
@@ -60,9 +59,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("disclosure callbacks", () => {
   it("every named native button controls a mounted panel, toggles independently and retains identity", () => {
     const props = setup({ contract: contract({ text: "Long context. ".repeat(60), riskLevel: "urgent", governedEscalation: "Governed help first" }), council: [{ scholarId: "one", name: "Council name", concept: "Council concept", takeaway: "Council takeaway", suggestion: "Council suggestion" }] });
-    // H01: an urgent governed answer (Right now) keeps its prose in the closed
-    // "context" panel; the sources moved behind "See them" (tested below).
-    for (const id of ["coach-report-context", "coach-report-understanding", "coach-report-details", "coach-report-document", "coach-report-actions", "coach-report-council"]) {
+    for (const id of ["coach-report-opening", "coach-report-understanding", "coach-report-details", "coach-report-document", "coach-report-actions", "coach-report-council", "coach-report-sources"]) {
       const tree = render(props); const button = buttonIn(tree, id); const panelId = button.props["aria-controls"];
       const panel = elements(tree).find(e => e.props.id === panelId)!;
       expect(button.props.type).toBe("button"); expect(button.props["aria-expanded"]).toBe(false);
@@ -77,24 +74,10 @@ describe("disclosure callbacks", () => {
       expect(elements(closed).find(e => e.props.id === panelId)!.props.hidden).toBe(true);
     }
   });
-  // H01: routine help is no longer a collapsed panel — it is the visible
-  // "When to ask someone" header, after the steps and the words.
-  it("routine help is visible beside the primary step, never collapsed", () => {
-    const props = setup({ contract: contract({ document: undefined }) }); const tree = render(props);
-    expect(text(byId(tree, "coach-report-help"))).toContain("Exact help threshold");
-    expect(elements(byId(tree, "coach-report-help")).some(e => e.props["aria-expanded"] !== undefined)).toBe(false);
-    expect(text(byId(tree, "coach-report-next"))).toContain("First exact step");
-  });
-  it("See them opens what Arbor used in place, and closes again", () => {
-    const props = setup(); const tree = render(props);
-    const see = byId(tree, "answer-see-them"); const panelId = see.props["aria-controls"];
-    expect(see.props["aria-expanded"]).toBe(false);
-    expect(elements(tree).find(e => e.props.id === panelId)!.props.hidden).toBe(true);
-    see.props.onClick();
-    const opened = render(props);
-    expect(byId(opened, "answer-see-them").props["aria-expanded"]).toBe(true);
-    expect(elements(opened).find(e => e.props.id === panelId)!.props.hidden).toBe(false);
-    expect(text(byId(opened, "coach-report-sources"))).toContain("one source");
+  it("routine help can open without hiding the primary step", () => {
+    const props = setup(); buttonIn(render(props), "coach-report-help").props.onClick();
+    expect(buttonIn(render(props), "coach-report-help").props["aria-expanded"]).toBe(true);
+    expect(text(byId(render(props), "coach-report-next"))).toContain("First exact step");
   });
   it("Keep/Edit slots remain present and source-associated through action-panel toggles", () => {
     const keep = vi.fn(); const edit = vi.fn();
@@ -107,7 +90,7 @@ describe("disclosure callbacks", () => {
     namedButton(rows()[0], "Keep this advice").props.onClick(); expect(keep).toHaveBeenCalledWith("First exact step");
     namedButton(rows()[3], "Edit").props.onClick(); expect(edit).toHaveBeenCalledWith("Exact usable words");
     buttonIn(tree, "coach-report-actions").props.onClick(); tree = render(props); expect(rows()).toHaveLength(5);
-    expect(props.onTryIt).not.toHaveBeenCalled();
+    expect(props.onTryIt).not.toHaveBeenCalled(); expect(props.onSaveToPlan).not.toHaveBeenCalled();
   });
   it("removing an earlier absent action preserves remaining row identity and exact source", () => {
     const hidden = new Set<string>();
@@ -180,16 +163,13 @@ describe("distinct action destinations", () => {
       namedButton(tree, lang === "he" ? "פתק למורה" : "Teacher note").props.onClick();
       expect(handoff.mock.calls).toEqual([["Teacher exact note"]]);
       expect(props.onProposeMemory).not.toHaveBeenCalled();
-     
+      expect(props.onSaveToPlan).not.toHaveBeenCalled();
       expect(props.onGoDeeper).not.toHaveBeenCalled();
     });
   }
-  // H01: the "Turn into a plan" door (it left the screen, B-ASKJB-04/05) is
-  // retired — the answer's own buttons start a routine or save it in place.
-  it("Go deeper invokes only its host callback; no plan door remains", () => {
-    const props = setup(); const tree = render(props); byId(tree, "coach-go-deeper").props.onClick();
-    expect(elements(tree).some(e => e.props["data-testid"] === "coach-plan-door")).toBe(false);
-    expect(props.onGoDeeper).toHaveBeenCalledOnce();
+  it("Plan and Go deeper invoke only their respective host callbacks", () => {
+    const props = setup(); const tree = render(props); byId(tree, "coach-plan-door").props.onClick(); byId(tree, "coach-go-deeper").props.onClick();
+    expect(props.onSaveToPlan).toHaveBeenCalledWith("Possible context"); expect(props.onGoDeeper).toHaveBeenCalledOnce();
     expect(props.onTryIt).not.toHaveBeenCalled(); expect(props.onAddToHandoff).not.toHaveBeenCalled(); expect(props.onProposeMemory).not.toHaveBeenCalled();
   });
   it("Try it, replacement and Undo preserve actions; a completed step cannot be replaced", () => {

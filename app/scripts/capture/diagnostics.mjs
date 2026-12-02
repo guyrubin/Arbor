@@ -64,9 +64,9 @@ export async function collectDiagnostics(output, bundle) {
         };
         try {
           await page.goto(`${BASE}/?capture=supplement#/overview`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-          await page.locator('[data-testid=arbor-line]').waitFor({ state: 'visible' });
+          await page.locator('[data-testid=companion-launcher]').waitFor({ state: 'visible' });
           const open = await record('launcher-open', async () => {
-            await page.locator('[data-testid=line-input]').press('Enter');
+            await page.locator('[data-testid=companion-launcher] .companion-launch-main').click();
             await page.locator('.companion-conversation [data-testid=companion-composer] textarea').waitFor({ state: 'visible' });
           }, true);
           if (open) {
@@ -85,19 +85,14 @@ export async function collectDiagnostics(output, bundle) {
                   await block.scrollIntoViewIfNeeded();
                 });
               }
-              // H01: "When to ask someone" is a visible header on the answer's
-              // reading path; the sources open behind "See them".
-              await record('report-help-open', async () => {
-                const block = page.locator('[data-testid=coach-report-help]').last();
-                await block.waitFor({ state: 'visible' });
-                await block.scrollIntoViewIfNeeded();
-              });
-              await record('report-sources-open', async () => {
-                const button = page.locator('[data-testid=answer-see-them]').last();
-                await button.waitFor({ state: 'visible' });
-                if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
-                await button.scrollIntoViewIfNeeded();
-              });
+              for (const disclosure of ['help', 'sources']) {
+                await record(`report-${disclosure}-open`, async () => {
+                  const button = page.locator(`[data-testid=coach-report-${disclosure}] button[aria-expanded]`).last();
+                  await button.waitFor({ state: 'visible' });
+                  if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
+                  await button.scrollIntoViewIfNeeded();
+                });
+              }
               if (vp.width >= 1280) await record('panel-expanded', async () => {
                 // FEAT-01: Expand lives in the header's options menu.
                 await page.locator('[data-testid=companion-panel-menu]').click();
@@ -120,11 +115,11 @@ export async function collectDiagnostics(output, bundle) {
               const layout = { route, viewport, lang, phase, reached: false, samples: [], fontLimitation: FONT_LIMITATION };
               try {
                 if (phase === 'dock-open') {
-                  await page.locator('[data-testid=line-input]').press('Enter');
+                  await page.locator('[data-testid=companion-launcher] .companion-launch-main').click();
                   await page.locator('.companion-conversation textarea').waitFor({ state: 'visible' });
                 } else if (phase === 'dock-closed') {
                   await page.locator('.companion-conversation-heading .companion-chrome-button').last().click();
-                  await page.locator('[data-testid=arbor-line]').waitFor({ state: 'visible' });
+                  await page.locator('[data-testid=companion-launcher]').waitFor({ state: 'visible' });
                 }
                 for (const delay of [0, 250, 750, 2000]) {
                   await page.waitForTimeout(delay);

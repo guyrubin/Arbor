@@ -26,8 +26,7 @@ describe("this week's family plan", () => {
 
   it("counts dates; an unanswered request is nobody yet", () => {
     const inWin = datesInWindow(all, planWindow(NOW));
-    // H06: the counts also carry clashes (none here).
-    expect(planCounts(inWin)).toEqual({ dates: 3, withAdult: 2, nobodyYet: 1, clash: 0 });
+    expect(planCounts(inWin)).toEqual({ dates: 3, withAdult: 2, nobodyYet: 1 });
   });
 
   it("lanes: one per adult, then nobody yet; an asked date is open in the asked lane and in nobody yet", () => {
@@ -39,8 +38,7 @@ describe("this week's family plan", () => {
   });
 
   it("in-app reminders: the evening before at 19:00, queued until then; done dates have none", () => {
-    // H06: the unanswered ask also tells the asker once, 18:00 the day before (kind ask_unanswered).
-    const rs = reminders([form, visit, markDone(later, owner.uid, ISO)], NOW).filter((r) => r.kind === "evening");
+    const rs = reminders([form, visit, markDone(later, owner.uid, ISO)], NOW);
     expect(rs.map((r) => r.dateId)).toEqual(["form", "visit"]);
     expect(new Date(rs[0].atMs)).toEqual(new Date(2026, 10, 17, 19, 0));
     expect(rs[0].status).toBe("queued");

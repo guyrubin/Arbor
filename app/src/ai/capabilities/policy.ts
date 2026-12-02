@@ -6,10 +6,6 @@ export interface ProviderCandidate {
   capabilities: readonly AiCapability[];
   audiences: readonly AiAudience[];
   dataClasses: readonly AiDataClass[];
-  /** A data class admitted for these capabilities ONLY. A request that carries
-   *  the class under any other capability is rejected for "data_class", even
-   *  though the class is listed above (H18: child_voice → clip_coach only). */
-  dataClassScopes?: Partial<Record<AiDataClass, readonly AiCapability[]>>;
   trainsOnCustomerData: boolean;
   retentionDays: number;
   score: { quality: number; safety: number; reliability: number; latencyFitness: number; costFitness: number };
@@ -59,17 +55,11 @@ export const routePolicyFor = (config: Pick<ArborConfig, "arborEnv">, request?: 
   };
 };
 
-/** Whether a listed data class is admitted for this capability (unscoped classes always are). */
-const inScope = (candidate: ProviderCandidate, value: AiDataClass, capability: AiCapability): boolean => {
-  const scope = candidate.dataClassScopes?.[value];
-  return !scope || scope.includes(capability);
-};
-
 const rejectionReasons = (request: CapabilityRequest, policy: RoutePolicy, candidate: ProviderCandidate): string[] => {
   const reasons: string[] = [];
   if (!candidate.capabilities.includes(request.capability)) reasons.push("capability");
   if (!candidate.audiences.includes(request.audience)) reasons.push("audience");
-  if (request.dataClasses.some((value) => !candidate.dataClasses.includes(value) || !inScope(candidate, value, request.capability))) reasons.push("data_class");
+  if (request.dataClasses.some((value) => !candidate.dataClasses.includes(value))) reasons.push("data_class");
   if (!candidate.ref.region || !policy.allowedRegions.includes(candidate.ref.region)) reasons.push("region");
   if (policy.requireNoTraining && candidate.trainsOnCustomerData) reasons.push("training");
   if (candidate.retentionDays > policy.maxRetentionDays) reasons.push("retention");

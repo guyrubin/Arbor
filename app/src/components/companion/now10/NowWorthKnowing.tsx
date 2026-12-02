@@ -26,12 +26,21 @@ export function useLearnCards(): LearnCard[] | null {
   return cards;
 }
 
-/** Today's one read (H04: also the day hour's "Worth knowing" item), or null until the catalogue loads. */
-export function useWorthKnowingPick({ now, topicText, cardId }: { now: Date; topicText?: string | null; cardId?: string }): { card: LearnCard } | null {
-  const { childProfile, behaviorLogs = [] } = useArbor();
+export default function NowWorthKnowing({ lang, kicker, readMinutes, topicText, composition, now, cardId, source = "now-worth-knowing" }: {
+  lang: "en" | "he";
+  /** A screen whose note has its own subject names the read (Gentle reminders: transitions and warnings). */
+  cardId?: string;
+  source?: string;
+  kicker: string;
+  readMinutes: (m: number) => string;
+  topicText?: string | null;
+  composition: "desk" | "phone";
+  now: Date;
+}) {
+  const { childProfile, behaviorLogs = [], requestLearnRead } = useArbor();
   const cards = useLearnCards();
   const day = pickDayKey(now);
-  return useMemo(() => {
+  const pick = useMemo(() => {
     if (!cards) return null;
     if (cardId) { const card = cards.find((c) => c.id === cardId); return card ? { card } : null; }
     return todaysLearnPick(cards, {
@@ -44,21 +53,6 @@ export function useWorthKnowingPick({ now, topicText, cardId }: { now: Date; top
     // The pick is per child and day; logs move it only through their behaviour types.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards, cardId, childProfile.id, day, behaviorLogs.length, topicText]);
-}
-
-export default function NowWorthKnowing({ lang, kicker, readMinutes, topicText, composition, now, cardId, source = "now-worth-knowing" }: {
-  lang: "en" | "he";
-  /** A screen whose note has its own subject names the read (Gentle reminders: transitions and warnings). */
-  cardId?: string;
-  source?: string;
-  kicker: string;
-  readMinutes: (m: number) => string;
-  topicText?: string | null;
-  composition: "desk" | "phone";
-  now: Date;
-}) {
-  const { requestLearnRead } = useArbor();
-  const pick = useWorthKnowingPick({ now, topicText, cardId });
   if (!pick) return null;
   const card = pick.card;
   const desk = composition === "desk";

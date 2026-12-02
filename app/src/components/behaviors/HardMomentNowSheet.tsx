@@ -5,7 +5,7 @@ import { Sheet, useCompactSurface } from "../ui/Sheet";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { renderSayThis, type HardMomentCard, type HardMomentCategory } from "../../content/hardMomentCards";
-import { HARD_MOMENT_CATEGORIES, buildHardMomentSeedPrompt, locText, recentBehaviorTypes } from "../../content/hardMomentSurface";
+import { HARD_MOMENT_CATEGORIES, locText, recentBehaviorTypes } from "../../content/hardMomentSurface";
 import { availableHardMomentCards, matchToRecentBehaviors } from "../../content/selectCards";
 import type { HardMomentContext } from "../../content/pilotRelease";
 import { ageMonthsFromProfile, ageYearsFromProfile } from "../../lib/childAge";
@@ -204,7 +204,7 @@ export default function HardMomentNowSheet() {
   const {
     hardMomentNow, closeHardMomentNow, childProfile, behaviorLogs,
     acceptTodayAction, activeTodayAction, setActiveTab, setAskHardMomentRef, requestLearnRead,
-    actionLoop, openCaptureSheet, talkThroughHardMoment,
+    actionLoop, openCaptureSheet,
   } = useArbor();
   const { t, uiLang } = useLanguage();
   const { user } = useAuth();
@@ -385,16 +385,14 @@ export default function HardMomentNowSheet() {
                 type="button"
                 data-testid="hard-moment-now-talk"
                 onClick={() => {
-                  // H01 (Release 2, G-CLIN lifted): the governed entry. The
-                  // catalogue card's governed seed opens a fresh conversation,
-                  // so the server stamps the card's escalation line and the
-                  // answer is a Right-now answer: Say this first, then Do now,
-                  // then If it gets worse (T-Answer-D "Screaming at the door").
-                  const prompt = buildHardMomentSeedPrompt(card, locale, childFirst, { ageMonths: context.ageMonths, now: new Date() });
-                  closeHardMomentNow();
-                  if (talkThroughHardMoment({ prompt, displayText: t("hm.now.talkSent", { title: locText(card.title, locale) }) })) return;
-                  // A card this age no longer publishes: the reference card and voice, as before.
+                  // Clinical veto: the card rides as a reference card above
+                  // the composer — nothing is written into the prompt.
                   setAskHardMomentRef(card.id);
+                  closeHardMomentNow();
+                  // F-TALK-1: Talk is a panel over this place, never a page.
+                  // B-VOICE-02: hands-free from this tap — Arbor says the
+                  // card's words first (text-to-speech, never the prompt),
+                  // then listens; the conversation's own urgent-help rules hold.
                   startConversationVoice({ source: "hard-moment", opening: locText(renderSayThis(card, childFirst), locale) });
                 }}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition"

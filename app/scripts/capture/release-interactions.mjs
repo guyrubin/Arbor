@@ -53,9 +53,7 @@ export const RELEASE_INTERACTION_STATES = Object.freeze({
     ...['milestones', 'daily-play'].flatMap(route => rows(route, ['initial', 'middle', 'last-action'].map(position => `${route}-scroll-${position}`))),
     ...rows('development', ['scroll-route-reset']),
     ...rows('timeline', ['recordnav-initial', 'recordnav-scrolled']),
-    // H07 / H03 re-pin: the phone's Menu sheet and the dock's Talk slot are gone. The phone shell
-    // cells are the five tabs, the scope chip's menu, and the Arbor Line's focus return.
-    ...rows('shell', ['five-tabs', 'scope-chip-menu', 'line-focus-return']).map(item => ({ ...item, mobileOnly: true })),
+    ...rows('shell', ['more-place-index', 'more-profile-current', 'dock-talk-return']).map(item => ({ ...item, mobileOnly: true })),
     ...rows('profile', ['record-profile']), ...rows('memory', ['record-memory']),
     ...rows('development', ['watch-chosen', 'watch-cleared', 'watch-undo']),
   ],
@@ -365,10 +363,10 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
     const dependent = reached => { if (!reached) throw new Error('DEPENDENT_STATE_UNREACHED'); };
     const rect = async locator => { await fontReady(); return locator.boundingBox(); };
     const openConversation = async () => {
-      if (!await conversation().isVisible()) { entryMode = 'launcher'; await byId('line-input').press('Enter'); }
+      if (!await conversation().isVisible()) { entryMode = 'launcher'; await byId('companion-launcher').locator('.companion-launch-main').click(); }
       await composer().locator('textarea').waitFor({ state: 'visible', timeout: 15000 });
     };
-    const closeConversation = async () => { await conversation().locator('.companion-conversation-heading > button').last().click(); await byId('arbor-line').waitFor({ state: 'visible' }); };
+    const closeConversation = async () => { await conversation().locator('.companion-conversation-heading > button').last().click(); await byId('companion-launcher').waitFor({ state: 'visible' }); };
     const clickWithEvidence = async target => {
       // Observation only: no preventDefault, state mutation or synthetic event.
       await target.evaluate(el => {
@@ -524,22 +522,18 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       await collectRecordStates(helpers);
       await collectBehaviorRecordStates(helpers);
     } else if (group === 'navigation') {
-      // H03 re-pin: Keep is the Arbor Line's. An empty, focused Line offers Write · Say it ·
-      // Photo (the old Keep menu's three choices); Escape closes them and keeps focus in the Line.
-      const lineInput = () => byId('line-input');
-      const lineResults = () => byId('line-results');
-      const quick = () => lineResults().locator('[data-line-quick]');
-      const launcherReady = await screen('shell', 'keep-closed', async cell => { await load('overview'); await visible(cell, 'LINE_INPUT_VISIBLE', lineInput()); check(cell, 'KEEP_INITIALLY_CLOSED', await lineResults().count() === 0); });
-      await screen('shell', 'keep-open', async cell => { dependent(launcherReady); await lineInput().click(); await visible(cell, 'LINE_RESULTS_VISIBLE', lineResults()); check(cell, 'KEEP_OPEN', await lineInput().getAttribute('aria-expanded') === 'true'); check(cell, 'THREE_KEEP_OPTIONS', await quick().count() === 3); });
-      await screen('shell', 'keep-toggle-closed', async cell => { if (await lineResults().count() === 0) throw new Error('DEPENDENT_STATE_UNREACHED'); await page.keyboard.press('Escape'); check(cell, 'KEEP_TOGGLE_CLOSED', await lineResults().count() === 0); });
-      await screen('shell', 'keep-escape', async cell => { dependent(launcherReady); await lineInput().focus(); await page.keyboard.press('ArrowDown'); await visible(cell, 'LINE_RESULTS_VISIBLE', lineResults()); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Escape'); check(cell, 'KEEP_ESCAPE_CLOSED', await lineResults().count() === 0); check(cell, 'KEEP_FOCUS_RETURNED', await lineInput().evaluate(el => document.activeElement === el)); });
-      await screen('shell', 'keep-write', async cell => { dependent(launcherReady); await lineInput().click(); await quick().first().click(); await visible(cell, 'WRITE_FORM_VISIBLE', byId('quicklog-moment-form')); await visible(cell, 'WRITE_INPUT_VISIBLE', page.locator('#quick-log-moment')); check(cell, 'KEEP_CLOSED_BEHIND_WRITE', await lineResults().count() === 0); check(cell, 'NO_RECORDING_STARTED', await byId('composer-listening').count() === 0); });
+      const menu = () => byId('companion-launcher').locator('.companion-capture-menu');
+      const launcherReady = await screen('shell', 'keep-closed', async cell => { await load('overview'); await visible(cell, 'KEEP_SUMMARY_VISIBLE', menu().locator('summary')); check(cell, 'KEEP_INITIALLY_CLOSED', !await menu().evaluate(el => el.open)); });
+      await screen('shell', 'keep-open', async cell => { dependent(launcherReady); await menu().locator('summary').click(); check(cell, 'KEEP_OPEN', await menu().evaluate(el => el.open)); check(cell, 'THREE_KEEP_OPTIONS', await menu().locator('.companion-capture-options button:visible').count() === 3); });
+      await screen('shell', 'keep-toggle-closed', async cell => { if (!await menu().evaluate(el => el.open)) throw new Error('DEPENDENT_STATE_UNREACHED'); await menu().locator('summary').click(); check(cell, 'KEEP_TOGGLE_CLOSED', !await menu().evaluate(el => el.open)); });
+      await screen('shell', 'keep-escape', async cell => { dependent(launcherReady); await menu().locator('summary').click(); await menu().locator('.companion-capture-options button').first().focus(); await page.keyboard.press('Escape'); check(cell, 'KEEP_ESCAPE_CLOSED', !await menu().evaluate(el => el.open)); check(cell, 'KEEP_FOCUS_RETURNED', await menu().locator('summary').evaluate(el => document.activeElement === el)); });
+      await screen('shell', 'keep-write', async cell => { dependent(launcherReady); await menu().locator('summary').click(); await menu().locator('.companion-capture-options button').first().click(); await visible(cell, 'WRITE_FORM_VISIBLE', byId('quicklog-moment-form')); await visible(cell, 'WRITE_INPUT_VISIBLE', page.locator('#quick-log-moment')); check(cell, 'KEEP_CLOSED_BEHIND_WRITE', !await menu().evaluate(el => el.open)); check(cell, 'NO_RECORDING_STARTED', await byId('composer-listening').count() === 0); });
 
       await screen('shell', 'keep-close-focus', async cell => {
         await visible(cell, 'WRITE_FORM_BEFORE_CLOSE', byId('quicklog-moment-form'));
         await page.keyboard.press('Escape'); await byId('quicklog-moment-form').waitFor({ state: 'hidden' });
-        await page.waitForFunction(() => document.activeElement?.matches('[data-testid=line-input]'), null, { timeout: 5000 }).catch(() => {});
-        check(cell, 'KEEP_CLOSE_RETURNS_TO_VISIBLE_LINE', await lineInput().isVisible() && await lineInput().evaluate(el => document.activeElement === el));
+        await page.waitForFunction(() => document.activeElement?.matches('.companion-capture-menu > summary'));
+        check(cell, 'KEEP_CLOSE_RETURNS_TO_VISIBLE_SUMMARY', await menu().locator('summary').isVisible() && await menu().locator('summary').evaluate(el => document.activeElement === el));
       });
 
       await collectPracticeStates({ page, fixture, load, screen, check, visible, byId });
@@ -600,7 +594,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       await screen('practice', 'together-dock-closed', async cell => {
         dependent(dock); await closeConversation(); await visible(cell, 'TOGETHER_REVEALED', invitation); await page.waitForTimeout(3000);
         const after = await togetherGeometry(); cell.geometryObservation = after; cell.geometry = after.geometry;
-        check(cell, 'DOCK_CLOSE_FOCUS_RETURNS_TO_LAUNCHER', await byId('line-input').evaluate(el => document.activeElement === el));
+        check(cell, 'DOCK_CLOSE_FOCUS_RETURNS_TO_LAUNCHER', await byId('companion-launcher').locator('.companion-launch-main').evaluate(el => document.activeElement === el));
         check(cell, 'TOGETHER_RESTORED_AFTER_DOCK', geometryStable(preDockGeometry.geometry, after.geometry), { before: preDockGeometry.geometry, after: after.geometry, tolerancePx: 2 });
         check(cell, 'TOGETHER_DOCK_SCROLL_RESTORED', togetherScrollStable(preDockGeometry.scrollOffsets, after.scrollOffsets), { before: preDockGeometry.scrollOffsets, after: after.scrollOffsets });
       });
@@ -655,43 +649,41 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       const record = await screen('timeline', 'recordnav-initial', async cell => { await load('timeline'); await recordNav(cell); });
       await screen('timeline', 'recordnav-scrolled', async cell => { dependent(record); cell.scroll = await page.evaluate(() => { const main = document.querySelector('#main'); const max = main.scrollHeight - main.clientHeight; main.scrollTop = Math.min(Math.max(100, main.clientHeight / 2), max); return { main: main.scrollTop, window: window.scrollY }; }); check(cell, 'RECORD_ACTUALLY_SCROLLED', cell.scroll.main > 0 && cell.scroll.window === 0); await recordNav(cell); });
 
-      // H07 re-pin: the phone bar is five places (no Menu sheet); Care, Pause Arbor and Settings
-      // are rows of the scope chip's menu. Profile is My child's About pill; memory is reached
-      // through the menu's Settings door ("What Arbor remembers").
+      const more = () => page.locator('nav button[aria-expanded]').last();
+      // v3 F-SHELL-3 (IA-03, critic ruling 14) re-pin: the More sheet is the
+      // three doors, Search, then the index of the three places. Profile is My
+      // child's "About <child>" row; #/memory has no sheet row any more, so it
+      // is reached through the sheet's Settings door ("What Arbor remembers").
+      const placeGroup = id => byId(`more-place-${id}-group`);
+      const aboutLink = () => placeGroup('child').locator('[data-more-destination="profile"]');
+      const aboutNamed = () => placeGroup('child').getByRole('button', { name: he ? /^על / : /^About / });
+      const sheetOrder = () => page.evaluate(() => {
+        const parts = ['more-doors-group', 'more-search', 'more-place-now-group', 'more-place-child-group', 'more-place-together-group'].map(id => document.querySelector(`[data-testid="${id}"]`));
+        return parts.every(Boolean) && parts.every((el, i) => i === 0 || (parts[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+      });
       if (viewport.w < 1024) {
-        const tabs = () => byId('phone-tabs').locator('button');
-        const tabsReady = await screen('shell', 'five-tabs', async cell => {
-          await load('overview'); await visible(cell, 'PHONE_TABS_VISIBLE', byId('phone-tabs'));
-          check(cell, 'FIVE_TABS', await tabs().count() === 5);
-          check(cell, 'ONE_TAB_CURRENT', await byId('phone-tabs').locator('[aria-current="page"]').count() === 1);
-          check(cell, 'NO_DOCK_TALK', await byId('dock-talk').count() === 0);
-          await visible(cell, 'KIDS_STUDIO_BUTTON_VISIBLE', page.locator('[data-testid=kids-studio-button]:visible').first());
-          await visible(cell, 'SCOPE_CHIP_VISIBLE', page.locator('[data-testid=account-menu-trigger]:visible').first());
-          await visible(cell, 'LINE_ABOVE_TABS', byId('arbor-line'));
+        const moreReady = await screen('shell', 'more-place-index', async cell => {
+          await load('overview'); await more().click();
+          await visible(cell, 'MORE_DOORS_VISIBLE', byId('more-doors-group')); await visible(cell, 'MORE_SEARCH_VISIBLE', byId('more-search'));
+          for (const id of ['now', 'child', 'together']) await visible(cell, `MORE_PLACE_${id.toUpperCase()}_VISIBLE`, placeGroup(id));
+          check(cell, 'MORE_DOORS_SEARCH_PLACES_ORDER', await sheetOrder());
+          await visible(cell, 'ABOUT_LINK_VISIBLE', aboutLink()); check(cell, 'ABOUT_LINK_NAMED', await aboutNamed().count() === 1);
+          check(cell, 'NO_MEMORY_ROW_IN_SHEET', await page.locator('[data-more-destination="memory"]').count() === 0);
         });
-        const profileReached = await screen('profile', 'record-profile', async cell => {
-          dependent(tabsReady); await tabs().nth(2).click(); await page.waitForFunction(() => location.hash.startsWith('#/development'));
-          await byId('secondary-sibling-nav').getByRole('tab', { name: he ? /^על / : /^About/ }).click();
-          await page.waitForFunction(() => location.hash.startsWith('#/profile')); await visible(cell, 'PROFILE_PAGE_VISIBLE', page.locator('main h1').first()); check(cell, 'PROFILE_DESTINATION', new URL(page.url()).hash.startsWith('#/profile'));
-        });
-        const scopeMenu = await screen('shell', 'scope-chip-menu', async cell => {
-          dependent(profileReached); await page.locator('[data-testid=account-menu-trigger]:visible').first().click();
-          await visible(cell, 'SCOPE_MENU_VISIBLE', byId('account-menu'));
-          await visible(cell, 'CARE_ROW_VISIBLE', byId('account-menu-care'));
-          await visible(cell, 'PAUSE_ROW_VISIBLE', byId('account-menu-pause'));
-          check(cell, 'ONE_SCOPE_CHIP', await page.locator('[data-testid=account-menu-trigger]:visible').count() === 1);
-        });
-        await screen('memory', 'record-memory', async cell => { dependent(scopeMenu); await byId('account-menu-settings').click(); await byId('settings-open-memory').click(); await page.waitForFunction(() => location.hash.startsWith('#/memory')); await visible(cell, 'MEMORY_PAGE_VISIBLE', page.locator('main h1').first()); check(cell, 'MEMORY_DESTINATION', new URL(page.url()).hash.startsWith('#/memory')); cell.interactionScope = 'scope chip menu Settings door, then What Arbor remembers'; });
-        // H03 (WCAG 2.4.3): Enter in the empty Line opens the conversation over the page (no
-        // route change), and an explicit close gives focus back to the Line's field.
-        await screen('shell', 'line-focus-return', async cell => {
-          await load('overview'); await byId('line-input').focus(); await page.keyboard.press('Escape'); await page.keyboard.press('Enter');
-          await visible(cell, 'LINE_OPENS_CONVERSATION', conversation());
-          check(cell, 'LINE_KEEPS_ROUTE', new URL(page.url()).hash.startsWith('#/overview'));
+        const profileReached = await screen('profile', 'record-profile', async cell => { dependent(moreReady); await aboutLink().click(); await page.waitForFunction(() => location.hash.startsWith('#/profile')); await visible(cell, 'PROFILE_PAGE_VISIBLE', page.locator('main h1').first()); check(cell, 'PROFILE_DESTINATION', new URL(page.url()).hash.startsWith('#/profile')); });
+        const profileCurrent = await screen('shell', 'more-profile-current', async cell => { dependent(profileReached); await more().click(); await visible(cell, 'ABOUT_LINK_VISIBLE', aboutLink()); check(cell, 'PROFILE_CURRENT_ONLY', await aboutLink().getAttribute('aria-current') === 'page' && await page.locator('[data-more-destination][aria-current="page"]').count() === 1); });
+        await screen('memory', 'record-memory', async cell => { dependent(profileCurrent); await page.getByRole('button', { name: he ? 'הגדרות' : 'Settings', exact: true }).click(); await byId('settings-open-memory').click(); await page.waitForFunction(() => location.hash.startsWith('#/memory')); await visible(cell, 'MEMORY_PAGE_VISIBLE', page.locator('main h1').first()); check(cell, 'MEMORY_DESTINATION', new URL(page.url()).hash.startsWith('#/memory')); cell.interactionScope = 'More sheet Settings door, then What Arbor remembers'; });
+        // v3 F-SHELL-3 (WCAG 2.4.3): the dock's Talk opens the conversation over the
+        // page (no route change), and an explicit close gives focus back to Talk.
+        // Keeps the Parent858 shape: it takes the dropped more-memory-current slot.
+        await screen('shell', 'dock-talk-return', async cell => {
+          await load('overview'); await byId('dock-talk').focus(); await page.keyboard.press('Enter');
+          await visible(cell, 'DOCK_TALK_OPENS_CONVERSATION', conversation());
+          check(cell, 'DOCK_TALK_KEEPS_ROUTE', new URL(page.url()).hash.startsWith('#/overview'));
           await conversation().locator('.companion-conversation-heading > button').last().click();
-          await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'line-input', null, { timeout: 5000 }).catch(() => {});
-          check(cell, 'LINE_FOCUS_RETURNED', await byId('line-input').evaluate(el => document.activeElement === el));
-          cell.interactionScope = 'the Arbor Line by keyboard, then the conversation close button';
+          await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'dock-talk', null, { timeout: 5000 }).catch(() => {});
+          check(cell, 'DOCK_TALK_FOCUS_RETURNED', await byId('dock-talk').evaluate(el => document.activeElement === el));
+          cell.interactionScope = 'dock Talk by keyboard, then the conversation close button';
         });
       } else {
         for (const route of ['profile', 'memory']) await screen(route, `record-${route}`, async cell => { await load(route); await visible(cell, 'DIRECT_RECORD_PAGE_VISIBLE', page.locator('main h1').first()); check(cell, 'DIRECT_RECORD_ROUTE', new URL(page.url()).hash.startsWith(`#/${route}`)); cell.interactionScope = 'direct route; mobile More does not exist at this viewport'; });
@@ -714,7 +706,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       const closeReview = () => consent().getByRole('button', { name: he ? 'חזרה לטיוטה' : 'Back to my draft', exact: true }).click();
       const draft = he ? 'זו טיוטת דוגמה מומצאת על בחירת ספר יחד.' : 'This is an invented draft about choosing a book together.';
       const launcherReady = await screen('shell', group === 'ask-diagnostic' ? 'launcher-composer' : 'tools-closed', async cell => {
-        await load('overview'); await visible(cell, 'LAUNCHER_VISIBLE', byId('arbor-line')); await openConversation(); await visible(cell, 'COMPOSER_VISIBLE', composer());
+        await load('overview'); await visible(cell, 'LAUNCHER_VISIBLE', byId('companion-launcher')); await openConversation(); await visible(cell, 'COMPOSER_VISIBLE', composer());
         // The narrow diagnostic deliberately works on the older baseline too.
         // It cannot depend on controls introduced by the release under test.
         if (group !== 'ask-diagnostic') check(cell, 'TOOLS_INITIALLY_COLLAPSED', await toggle().getAttribute('aria-expanded') === 'false' && !await tools().isVisible());
@@ -746,7 +738,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
         repeated.before = await page.evaluate(observeReactStage).catch(() => ({ unavailable: true }));
         try {
           await closeConversation();
-          repeated.closedToLauncher = await byId('arbor-line').isVisible();
+          repeated.closedToLauncher = await byId('companion-launcher').isVisible();
           await openConversation();
           repeated.reopenedWithComposer = await composer().locator('textarea').isVisible();
         } catch (error) { repeated.failures.push(knownFailure(error)); }

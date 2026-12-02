@@ -145,18 +145,12 @@ describe("source contracts (node env — same style as TrustPanel.test.ts)", () 
     expect(badge).toContain("PASTEL");
   });
 
-  // H12 re-pin: the split is the Free | Plus comparison table (PlanComparison),
-  // whose Plus-only rows carry plus.2–plus.4 (each pinned to its gate in
-  // PlanComparison.test.ts); the heading keeps plusTitle / plusTitleTrial.
   it("PaywallModal states the free/plus split plainly", () => {
-    expect(modal).toContain("pc(plusTitleKey(entitlement))");
-    expect(modal).toContain("<PlanComparison name={name} />");
-    const table = readFileSync(resolve(__dirname, "..", "billing", "PlanComparison.tsx"), "utf8");
-    for (const key of ["elev.plan.plus.2", "elev.plan.plus.3", "elev.plan.plus.4"]) {
-      expect(table, `PlanComparison missing planclarity row "${key}"`).toContain(key);
+    for (const key of ["freeTitle", "plusTitle", "free.1", "plus.1"]) {
+      expect(modal, `PaywallModal missing planclarity slot "${key}"`).toContain(key);
     }
     // Split renders BEFORE the cadence toggle / price block (clarity precedes the pitch).
-    expect(modal.indexOf("<PlanComparison")).toBeLessThan(modal.indexOf("set.plan.monthly"));
+    expect(modal.indexOf("freeTitle")).toBeLessThan(modal.indexOf("set.plan.monthly"));
   });
 
   it("PaywallModal offers only Plus now co-parent sharing is free", () => {

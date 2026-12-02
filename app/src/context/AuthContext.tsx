@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { bindPhoneSettingsAccount } from "../lib/phoneSettings";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -27,9 +26,7 @@ import { purgeBookAssets } from "../lib/bookAssetStore";
 import { purgeAllStatuePictures } from "../components/kidmode/games/sneakFreeze/statueStore";
 import { clearPrewarmedComic } from "../lib/comicPrewarm";
 import { clearMathExit } from "../components/kidmode/parentGate";
-import { clearLineCrisis } from "../lib/lineCrisis";
 import { markVerifySent } from "../lib/signupNotice";
-import { clearPhoneSurfaces } from "../lib/phoneSurfaces";
 import { appleProvider, isNativeCancel, nativeAppleSignIn, nativeGoogleSignIn, nativeSignInAvailable, nativeSignOut } from "../lib/nativeSignIn";
 
 export type AuthUser = {
@@ -86,15 +83,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!firebaseEnabled || !auth) {
       setEntitlementOwner(SANDBOX_USER.uid);
-      bindPhoneSettingsAccount(SANDBOX_USER.uid); // H32
       return;
     }
     const unsubscribe = onAuthStateChanged(auth, (u) => {
-      // H03 · B-ASKJB-49: a crisis stop never outlives its account (sign-out, account change).
-      clearLineCrisis();
       setEntitlementOwner(u?.uid ?? null);
-      // H32: Settings › On your phone are per account on this device.
-      bindPhoneSettingsAccount(u?.uid ?? null);
       setUser(u ? toAuthUser(u) : null);
       setLoading(false);
       // STORE-2: RevenueCat keys native purchases on its App User ID, and the
@@ -209,8 +201,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
-    // H03 · B-ASKJB-49: the Line's helplines card leaves with the session, first.
-    clearLineCrisis();
     // AIX-S5 firewall condition: sign-out purges the device-local IndexedDB
     // comic-page store (all children) — child-derivative art never outlives
     // the session owner on a shared device. Best effort, before auth teardown,
@@ -235,8 +225,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // The Sneak album is device-local child artwork: scrub both legacy
     // unowned and current owner-scoped keys before account handover.
     purgeAllStatuePictures();
-    // H27/H28: the lock screen and widgets never show the last account's evening (native only; no-op on the web).
-    await clearPhoneSurfaces();
     // B-GA-09 round 6: arbor.pendingErase is deliberately NOT purged here. Its
     // entries are per uid and nameless (lib/pendingErase), so the next account
     // never sees them, and the same account must find its Finish offer again

@@ -582,8 +582,7 @@ describe("Family plan v1 · the demo family's dates", () => {
       const fam = buildDemoFamily({ now: NOW, lang });
       const rows = fam.collections.familyPlanDates;
       expect(rows.map((d) => d.id)).toEqual(["demo-fp-form", "demo-fp-visit", "demo-fp-speech"]);
-      // H06: the counts carry clashes too (none in the demo week).
-      expect(planCounts(datesInWindow(rows, planWindow(new Date(NOW))))).toEqual({ dates: 3, withAdult: 2, nobodyYet: 1, clash: 0 });
+      expect(planCounts(datesInWindow(rows, planWindow(new Date(NOW))))).toEqual({ dates: 3, withAdult: 2, nobodyYet: 1 });
       const visit = rows[1];
       expect(stateOf(visit)).toBe("asked");
       expect(visit.time).toBe("10:00");

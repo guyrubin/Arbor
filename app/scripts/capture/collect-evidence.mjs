@@ -109,10 +109,10 @@ try {
       save();
       return cell.reached;
     };
-    await screen('overview', 'now', async () => { await load('overview'); await page.locator('[data-testid=arbor-line]').waitFor({ state: 'visible' }); });
+    await screen('overview', 'now', async () => { await load('overview'); await page.locator('[data-testid=companion-launcher]').waitFor({ state: 'visible' }); });
     const opened = await screen('shell', 'launcher-open', async (cell) => {
       const startedAt = Date.now();
-      await page.locator('[data-testid=line-input]').press('Enter');
+      await page.locator('[data-testid=companion-launcher] .companion-launch-main').click();
       const composer = page.locator('.companion-conversation [data-testid=companion-composer] textarea');
       try { await composer.waitFor({ state: 'visible', timeout: 8_000 }); }
       catch (error) {
@@ -147,10 +147,9 @@ try {
     await screen('practice', 'together-after-3s', async () => { if (!togetherReady) throw new Error('DEPENDENT_STATE_UNREACHED'); await page.waitForTimeout(3000); });
     await screen('journal', 'journal', async () => { await load('journal'); });
     await screen('timeline', 'timeline', async () => { await load('timeline'); });
-    // H07 re-pin: the phone's Menu sheet is gone; its rows are the scope chip's menu (a Sheet).
-    await screen('shell', 'mobile-scope-menu', async () => {
+    await screen('shell', 'mobile-more', async () => {
       await load('overview');
-      await page.locator('[data-testid=account-menu-trigger]:visible').first().click();
+      await page.locator('nav button[aria-expanded]').last().click();
       await page.locator('[role=dialog]').last().waitFor({ state: 'visible' });
     });
     await context.close();

@@ -37,22 +37,18 @@ export type StaleBuildEnv = {
   now: () => number;
   storage: ReloadStamp | null;
   reload: () => void;
-  /** H31: with no signal a chunk fails because this phone has not kept it,
-   *  not because a release replaced it: reloading would only fail again. */
-  online?: () => boolean;
 };
 
 function browserEnv(): StaleBuildEnv {
   let storage: ReloadStamp | null = null;
   try { storage = window.sessionStorage; } catch { /* storage blocked */ }
-  return { now: () => Date.now(), storage, reload: () => window.location.reload(), online: () => typeof navigator === "undefined" || navigator.onLine !== false };
+  return { now: () => Date.now(), storage, reload: () => window.location.reload() };
 }
 
 /** Reload into the current build at most once per window (per tab). Returns
  *  true when a reload was started. Without working storage there is no loop
  *  guard, so it never reloads by itself; the boundary offers Reload instead. */
 export function reloadIntoCurrentBuild(env: StaleBuildEnv = browserEnv()): boolean {
-  if (env.online && !env.online()) return false;
   const now = env.now();
   try {
     if (!env.storage) return false;

@@ -96,9 +96,7 @@ describe("B-GA-09 · server export and erase cover every server-held category ab
     const res = await fetch(`${base}/api/privacy/export/${CHILD}`);
     expect(res.status).toBe(200);
     const body = await res.json() as { serverData: Record<string, Array<Record<string, unknown>>> };
-    // H29: the account's phone-alert record rides along (null: no phone registered here).
-    expect(Object.keys(body.serverData).sort()).toEqual(["consents", "consultRequests", "memoryEvents", "phoneAlerts", "shares"]);
-    expect(body.serverData.phoneAlerts).toBeNull();
+    expect(Object.keys(body.serverData).sort()).toEqual(["consents", "consultRequests", "memoryEvents", "shares"]);
     expect(body.serverData.memoryEvents.map((e) => e.eventId)).toEqual(["e1"]);
     expect(body.serverData.shares.map((s) => s.id)).toEqual(["s1"]);
     expect(body.serverData.consents.map((c) => c.id)).toEqual(["c1"]);

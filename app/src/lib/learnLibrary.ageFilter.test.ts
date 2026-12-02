@@ -70,11 +70,10 @@ describe("OBJ-LEARN-01 · the age window is on by default", () => {
     expect(LEARN).toContain('role="switch"');
     expect(LEARN).toContain("aria-checked={showAllAges}");
     expect(LEARN).toContain('agefilterText("elev.agefilter.hiddenCount", he, { n: ageHidden.length })');
-    // The toggle renders only when it has something to say.
-    // H22 (Arbor 2.0 R2): For you lists no course catalogue any more ("no generic
-    // library"); every course stays reachable through the Library's Courses view.
+    // The toggle renders only when it has something to say — the same
+    // condition Masterclasses uses.
     expect(LEARN).toContain("(ageHidden.length > 0 || showAllAges)");
-    expect(MASTER).not.toContain('data-testid="agefilter-toggle-masterclasses"');
+    expect(MASTER).toContain("(ageHidden.length > 0 || showAllAges)");
   });
   it("the visible count reported to the parent is the count they can see", () => {
     expect(LEARN).toContain('t("learn.count", { n: inScope.length })');
@@ -117,13 +116,10 @@ describe("LC-05 / RUN-11 · the parent-learning hub carries no kid-register door
     expect(MASTER).not.toContain("Choose an Academy experience");
   });
 
-  // H22 (Arbor 2.0 R2): the brief and its why-line remain; the courses gallery left For you
-  // (no generic library) — the next course is on Your path and every course in the Library.
-  it("the brief and its why-line remain; the courses gallery is the Library's (law 6, H22)", () => {
+  it("the hero, the pick card and the courses gallery all remain (law 6)", () => {
     expect(MASTER).toContain('data-testid="academy-hub-hero"');
     expect(MASTER).toContain('data-testid="academy-pick-why"');
-    expect(MASTER).not.toContain('data-testid="academy-courses"');
-    expect(MASTER).toContain("<YourPath ");
+    expect(MASTER).toContain('data-testid="academy-courses"');
   });
 });
 

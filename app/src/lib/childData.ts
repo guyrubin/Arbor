@@ -4,7 +4,6 @@ import { api } from "./api";
 import { purgeComicPages } from "./comicPageStore";
 import { purgeHeroRenders } from "./heroRenderStore";
 import { purgeBookAssets } from "./bookAssetStore";
-import { clearPhoneSurfaces } from "./phoneSurfaces";
 import { exportPrivateBookAssets } from "./bookAssetExport";
 import { withChildExportSession } from "./childExportSession";
 import type { PortableBookAssets } from "./library/bookAssetExportContract";
@@ -128,15 +127,6 @@ export const CHILD_SUBCOLLECTIONS = [
   // requests between the family's adults and each date's history. The message
   // lines a date came from are kept; never the whole message. Export + erase.
   "familyPlanDates",
-  // H04 Phase B (Release 2): the Sunday look-back, one row per week — the
-  // parent's one-tap word (easier / same / harder) about what they named
-  // (a routine or the week). Never a score. Export + erase.
-  "lookBacks",
-  // H18 (Arbor 2.0 R2, D7): the notes of a parent's play clip, worked out on
-  // the phone — who spoke when (times only), the count of waits, the longest
-  // run of the parent's turns and the authored line to try. Never the audio,
-  // never words. Revoking voice consent deletes them. Export + erase.
-  "talkClips",
 ];
 
 const remoteActive = (uid?: string) =>
@@ -255,8 +245,6 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
   await purge("device:heroRenders", () => purgeHeroRenders(childId));
   // B-BOOK release: the device copy of the child's private book files.
   await purge("device:bookAssets", () => purgeBookAssets(childId));
-  // H27/H28: the lock-screen card and widgets' device copy of the evening (native shells; a no-op on the web).
-  await purge("device:phoneSurfaces", async () => { if (!(await clearPhoneSurfaces())) throw new Error("phone surfaces not cleared"); });
   if (remoteActive(uid) && db) {
     let cacheClean = true;
     for (const name of CHILD_SUBCOLLECTIONS) {

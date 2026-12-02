@@ -191,36 +191,21 @@ export const DOMAIN_META: Record<PracticeDomain, { color: string; soft: string }
   emotional: { color: "#bd4f74", soft: "#fce2ec" },
 };
 
-/* ---------------- Module D · Story Quest (H23: every choice is a story) ---------------- */
-
-/** H23 (KS-Studio "Play depth"): Story Quest has no wrong picks. Every choice
- *  opens its own next page, and each story has three endings — the first
- *  choice picks the path, the second colours it, the path ends its own way.
- *  Replay comes from the endings not yet found. Bilingual: the child reads
- *  (or hears) the page in the app's language. Third person and the child's
- *  name only, so the Hebrew reads the same for a boy and a girl. */
-export interface Bi { en: string; he: string }
+/* ---------------- Module D · Cognitive Adventures (MITA port) ---------------- */
 
 export interface AdventureChoice {
   id: string;
   emoji: string;
-  text: Bi;
-  /** What happens because of this choice (never "right" or "not yet"). */
-  line: Bi;
-  /** The next page or ending this choice opens. */
-  next: string;
+  text: string;
+  correct: boolean;
+  feedback: string;       // warm feedback either way — the child never "fails"
 }
 
-export interface AdventurePage {
+export interface AdventureScene {
   id: string;
   skill: AdventureSkill;
-  prompt: Bi;
+  prompt: string;          // {name} templated
   choices: AdventureChoice[];
-}
-
-export interface AdventureEnding {
-  id: string;
-  text: Bi;
 }
 
 export interface AdventureScenario {
@@ -228,164 +213,140 @@ export interface AdventureScenario {
   title: string;
   emoji: string;
   ageBand: [number, number];
-  intro: Bi;
-  /** The first page's id. */
-  start: string;
-  pages: AdventurePage[];
-  endings: AdventureEnding[];
+  intro: string;
+  scenes: AdventureScene[];
 }
-
-const c = (id: string, emoji: string, en: string, he: string, lineEn: string, lineHe: string, next: string): AdventureChoice =>
-  ({ id, emoji, text: { en, he }, line: { en: lineEn, he: lineHe }, next });
 
 export const ADVENTURE_SCENARIOS: AdventureScenario[] = [
   {
-    id: "hungry-lion", title: "The Hungry Lion", emoji: "🦁", ageBand: [2, 4], start: "start",
-    intro: { en: "Leo the lion woke up with a big rumbly tummy. Shall we help him, {name}?", he: "האריה ליאו התעורר עם בטן מקרקרת. נעזור לו, {name}?" },
-    pages: [
-      { id: "start", skill: "logic", prompt: { en: "Leo the lion is SO hungry. What does he find?", he: "האריה ליאו רעב מאוד. מה הוא מוצא?" }, choices: [
-        c("apple", "🍎", "An apple", "תפוח", "Crunch! A shiny red apple.", "קראנץ'! תפוח אדום ומבריק.", "apple"),
-        c("fish", "🐟", "A fish", "דג", "Splash! A fish jumps out of the river.", "שפריץ! דג קופץ מהנהר.", "fish"),
-        c("cake", "🎂", "A cake", "עוגה", "A big birthday cake, right there on the grass!", "עוגת יום הולדת גדולה, ממש על הדשא!", "cake"),
-      ] },
-      { id: "apple", skill: "vocabulary", prompt: { en: "Leo shares his apple. Who comes to eat with him?", he: "ליאו מתחלק בתפוח. מי בא לאכול איתו?" }, choices: [
-        c("monkey", "🐒", "A monkey", "קוף", "The monkey takes a tiny bite.", "הקוף נוגס ביס קטנטן.", "end-apple"),
-        c("bird", "🐦", "A bird", "ציפור", "The bird pecks one seed.", "הציפור מנקרת גרעין אחד.", "end-apple"),
-        c("elephant", "🐘", "An elephant", "פיל", "The elephant says thank you with its trunk.", "הפיל אומר תודה עם החדק.", "end-apple"),
-      ] },
-      { id: "fish", skill: "instructions", prompt: { en: "The fish is slippery! What does Leo do?", he: "הדג חלקלק! מה ליאו עושה?" }, choices: [
-        c("paws", "🐾", "Catch it with two paws", "תופס בשתי כפות", "Whoops, it wiggles away!", "אופס, הוא מתפתל ובורח!", "end-fish"),
-        c("swim", "💦", "Let it swim away", "נותן לו לשחות", "Bye-bye, fish!", "ביי ביי, דג!", "end-fish"),
-        c("bear", "🐻", "Ask the bear for help", "מבקש עזרה מהדוב", "The bear knows where the berries grow.", "הדוב יודע איפה גדלים פירות היער.", "end-fish"),
-      ] },
-      { id: "cake", skill: "abstract", prompt: { en: "Whose cake is it?", he: "של מי העוגה?" }, choices: [
-        c("rabbit", "🐰", "The rabbit's", "של הארנבת", "It's Rabbit's birthday today!", "היום יום ההולדת של הארנבת!", "end-cake"),
-        c("giraffe", "🦒", "The giraffe's", "של הג'ירפה", "Giraffe baked it all by herself.", "הג'ירפה אפתה אותה לבד.", "end-cake"),
-        c("everyone", "🎉", "Everyone's", "של כולם", "A cake for the whole jungle!", "עוגה לכל הג'ונגל!", "end-cake"),
-      ] },
-    ],
-    endings: [
-      { id: "end-apple", text: { en: "Leo and his friend sit in the sun with full tummies. The end.", he: "ליאו והחבר יושבים בשמש עם בטן מלאה. הסוף." } },
-      { id: "end-fish", text: { en: "Leo laughs by the river and eats sweet berries instead. The end.", he: "ליאו צוחק ליד הנהר ואוכל פירות יער מתוקים במקום. הסוף." } },
-      { id: "end-cake", text: { en: "Everyone sings, and Leo gets the first slice. The end.", he: "כולם שרים, וליאו מקבל את הפרוסה הראשונה. הסוף." } },
-    ],
-  },
-  {
-    id: "lost-mitten", title: "The Lost Mitten", emoji: "🧤", ageBand: [3, 5], start: "start",
-    intro: { en: "Mia the fox lost one red mitten in the snow. Shall we look together, {name}?", he: "השועלה מיה איבדה כפפה אדומה בשלג. נחפש יחד, {name}?" },
-    pages: [
-      { id: "start", skill: "logic", prompt: { en: "Mia lost her red mitten in the snow. Where does she look first?", he: "מיה איבדה את הכפפה האדומה בשלג. איפה היא מחפשת קודם?" }, choices: [
-        c("path", "👣", "Along her footprints", "לאורך העקבות", "Step, step, step in the snow.", "צעד, צעד, צעד בשלג.", "path"),
-        c("tree", "🌲", "Under the big tree", "מתחת לעץ הגדול", "Plop! Snow falls from a branch.", "פלופ! שלג נופל מענף.", "tree"),
-        c("owl", "🦉", "She asks the owl", "שואלת את הינשוף", "The owl opens one big eye.", "הינשוף פוקח עין אחת גדולה.", "owl"),
-      ] },
-      { id: "path", skill: "sequencing", prompt: { en: "The footprints lead up a little hill. What is on top?", he: "העקבות מובילות לגבעה קטנה. מה יש למעלה?" }, choices: [
-        c("snowman", "⛄", "A snowman", "איש שלג", "The snowman wears the red mitten as a hat!", "איש השלג חובש את הכפפה האדומה ככובע!", "end-path"),
-        c("sled", "🛷", "A sled", "מזחלת", "Wheee, all the way down!", "ויייי, עד למטה!", "end-path"),
-        c("hare", "🐇", "A hare", "ארנבת", "The hare was keeping it warm.", "הארנבת שמרה עליה חמימה.", "end-path"),
-      ] },
-      { id: "tree", skill: "vocabulary", prompt: { en: "Something is moving under the tree. What is it?", he: "משהו זז מתחת לעץ. מה זה?" }, choices: [
-        c("squirrel", "🐿️", "A squirrel", "סנאי", "It made a little bed in the mitten!", "הוא עשה מיטה קטנה בתוך הכפפה!", "end-tree"),
-        c("bird", "🐦", "A little bird", "ציפור קטנה", "Tweet! It found something red.", "ציוץ! היא מצאה משהו אדום.", "end-tree"),
-        c("wind", "🍂", "The wind", "הרוח", "Whoosh! The leaves dance.", "ווש! העלים רוקדים.", "end-tree"),
-      ] },
-      { id: "owl", skill: "instructions", prompt: { en: "The owl says: look where it is warm. Where is it warm?", he: "הינשוף אומר: לחפש איפה שחם. איפה חם?" }, choices: [
-        c("home", "🏠", "Mia's home", "הבית של מיה", "Cozy and warm inside.", "נעים וחם בפנים.", "end-owl"),
-        c("fire", "🔥", "By the campfire", "ליד המדורה", "Crackle, crackle.", "קראק, קראק.", "end-owl"),
-        c("sun", "☀️", "The sunny spot", "הפינה השמשית", "The sun peeks out.", "השמש מציצה.", "end-owl"),
-      ] },
-    ],
-    endings: [
-      { id: "end-path", text: { en: "Mia finds her mitten, and both paws are warm again. The end.", he: "מיה מוצאת את הכפפה, ושתי הכפות שוב חמות. הסוף." } },
-      { id: "end-tree", text: { en: "Mia and her new friend share the warm mitten. The end.", he: "מיה והחבר החדש מתחלקים בכפפה החמה. הסוף." } },
-      { id: "end-owl", text: { en: "There it is! Mia says thank you to the owl. The end.", he: "הנה היא! מיה אומרת תודה לינשוף. הסוף." } },
+    id: "hungry-lion", title: "The Hungry Lion", emoji: "🦁", ageBand: [2, 4],
+    intro: "Leo the lion woke up with a big rumbly tummy. Can you help him, {name}?",
+    scenes: [
+      {
+        id: "food", skill: "logic", prompt: "Leo the lion is SO hungry. What does he need?",
+        choices: [
+          { id: "meat", emoji: "🍖", text: "Some food", correct: true, feedback: "Yes! Hungry tummies need food. Leo says THANK YOU, {name}!" },
+          { id: "hat", emoji: "🎩", text: "A fancy hat", correct: false, feedback: "A hat is fun — but it won't fill a rumbly tummy! What fills a tummy?" },
+          { id: "nap", emoji: "😴", text: "A nap", correct: false, feedback: "Sleepy lions nap — but HUNGRY lions need something else first…" },
+        ],
+      },
+      {
+        id: "thirsty", skill: "vocabulary", prompt: "After eating, Leo feels thirsty. What does thirsty mean he wants?",
+        choices: [
+          { id: "water", emoji: "💧", text: "A drink of water", correct: true, feedback: "Exactly — thirsty means your body wants a drink. Gulp gulp gulp!" },
+          { id: "ball", emoji: "⚽", text: "A ball to play", correct: false, feedback: "Playing is great — but thirsty is about wanting a… drink!" },
+          { id: "blanket", emoji: "🛏️", text: "A cozy blanket", correct: false, feedback: "Blankets are for cold and sleepy — thirsty is about a drink." },
+        ],
+      },
+      {
+        id: "sequence", skill: "sequencing", prompt: "What did Leo do FIRST today?",
+        choices: [
+          { id: "ate", emoji: "🍖", text: "He ate food", correct: true, feedback: "Right! First he ate, THEN he drank water. You remembered the order!" },
+          { id: "drank", emoji: "💧", text: "He drank water", correct: false, feedback: "Close — the water came after. What did his rumbly tummy get FIRST?" },
+          { id: "flew", emoji: "✈️", text: "He flew a plane", correct: false, feedback: "Ha! No planes today — think about his rumbly tummy…" },
+        ],
+      },
     ],
   },
   {
-    id: "rocket-picnic", title: "Picnic on the Moon", emoji: "🚀", ageBand: [4, 7], start: "start",
-    intro: { en: "Astronaut Zoe is packing a rocket picnic. Shall we fly with her, {name}?", he: "האסטרונאוטית זואי אורזת פיקניק לטיסה. נטוס איתה, {name}?" },
-    pages: [
-      { id: "start", skill: "logic", prompt: { en: "Zoe is packing a picnic for the moon. What goes in the basket?", he: "זואי אורזת פיקניק לירח. מה נכנס לסל?" }, choices: [
-        c("sandwich", "🥪", "Sandwiches", "כריכים", "Two sandwiches, wrapped up tight.", "שני כריכים, עטופים היטב.", "sandwich"),
-        c("berries", "🍓", "Strawberries", "תותים", "Red and sweet.", "אדומים ומתוקים.", "berries"),
-        c("juice", "🧃", "Juice boxes", "קופסאות מיץ", "With bendy straws!", "עם קשים מתכופפים!", "juice"),
-      ] },
-      { id: "sandwich", skill: "abstract", prompt: { en: "On the moon, the sandwich floats up! Who catches it?", he: "על הירח, הכריך מרחף למעלה! מי תופס אותו?" }, choices: [
-        c("zoe", "👩‍🚀", "Zoe", "זואי", "Got it!", "נתפס!", "end-sandwich"),
-        c("robot", "🤖", "Robot Bip", "הרובוט ביפ", "Beep-boop, caught!", "ביפ-בופ, נתפס!", "end-sandwich"),
-        c("alien", "👽", "A friendly alien", "חייזר חביב", "It waves hello with three hands.", "הוא מנופף לשלום בשלוש ידיים.", "end-sandwich"),
-      ] },
-      { id: "berries", skill: "sequencing", prompt: { en: "The strawberries roll into a crater. How do they get them back?", he: "התותים מתגלגלים לתוך מכתש. איך מחזירים אותם?" }, choices: [
-        c("rope", "🪢", "Climb down a rope", "יורדים בחבל", "Slowly, slowly, down they go.", "לאט, לאט, יורדים למטה.", "end-berries"),
-        c("bounce", "🦘", "Bounce down", "קופצים למטה", "Boing! Moon jumps are huge.", "בוינג! קפיצות על הירח ענקיות.", "end-berries"),
-        c("scoop", "🧺", "Scoop with the basket", "גורפים עם הסל", "Scoop, scoop, all in!", "גרף, גרף, הכול בפנים!", "end-berries"),
-      ] },
-      { id: "juice", skill: "vocabulary", prompt: { en: "The juice makes a floating bubble! What does it look like?", he: "המיץ יוצר בועה מרחפת! למה היא דומה?" }, choices: [
-        c("planet", "🪐", "A tiny planet", "כוכב לכת קטנטן", "Round and wobbly.", "עגולה ומתנדנדת.", "end-juice"),
-        c("balloon", "🎈", "A balloon", "בלון", "It bobs up and down.", "היא עולה ויורדת.", "end-juice"),
-        c("fish", "🐟", "A fish", "דג", "It swims through the air!", "היא שוחה באוויר!", "end-juice"),
-      ] },
-    ],
-    endings: [
-      { id: "end-sandwich", text: { en: "They eat floating sandwiches and watch the Earth glow. The end.", he: "הם אוכלים כריכים מרחפים ומסתכלים על כדור הארץ זוהר. הסוף." } },
-      { id: "end-berries", text: { en: "Every strawberry is back, and the crater becomes the picnic spot. The end.", he: "כל התותים חזרו, והמכתש הופך למקום הפיקניק. הסוף." } },
-      { id: "end-juice", text: { en: "Zoe sips the bubble with her straw and laughs all the way home. The end.", he: "זואי שותה את הבועה בקש וצוחקת כל הדרך הביתה. הסוף." } },
+    id: "lost-mitten", title: "The Lost Mitten", emoji: "🧤", ageBand: [3, 5],
+    intro: "Mia the fox lost one red mitten in the snow. Help her think it through, {name}.",
+    scenes: [
+      {
+        id: "where", skill: "logic", prompt: "Mia's hands were warm at home. Outside in the snow, one hand got cold. Where should she look for the mitten?",
+        choices: [
+          { id: "path", emoji: "👣", text: "Along the snowy path she walked", correct: true, feedback: "Smart thinking! It must have dropped somewhere along the way." },
+          { id: "fridge", emoji: "🧊", text: "Inside the fridge", correct: false, feedback: "Brrr, the fridge is cold but the mitten never went there. Where DID she walk?" },
+          { id: "sky", emoji: "☁️", text: "Up in the clouds", correct: false, feedback: "Mittens can't fly! Think about where Mia's feet went." },
+        ],
+      },
+      {
+        id: "instruction", skill: "instructions", prompt: "Mia says: \"First look under the bench, THEN behind the tree.\" Where do we look first?",
+        choices: [
+          { id: "bench", emoji: "🪑", text: "Under the bench", correct: true, feedback: "You followed the instruction perfectly — FIRST the bench!" },
+          { id: "tree", emoji: "🌳", text: "Behind the tree", correct: false, feedback: "The tree comes second. What did Mia say to do FIRST?" },
+          { id: "pond", emoji: "🦆", text: "In the duck pond", correct: false, feedback: "The ducks haven't seen it! Listen again: first under the… bench!" },
+        ],
+      },
+      {
+        id: "feeling", skill: "abstract", prompt: "Mia found her mitten! Her eyes went wide and she jumped up and down. How does she feel?",
+        choices: [
+          { id: "happy", emoji: "😄", text: "Happy and excited", correct: true, feedback: "Yes! Jumping and wide eyes — that's what excited looks like!" },
+          { id: "angry", emoji: "😠", text: "Angry", correct: false, feedback: "Angry looks like a frowny face and stomping. Jumping with wide eyes means…" },
+          { id: "sleepy", emoji: "🥱", text: "Sleepy", correct: false, feedback: "Sleepy is yawns and slow blinks — this fox is bouncing!" },
+        ],
+      },
     ],
   },
   {
-    id: "bedtime-bear", title: "Bear Can't Sleep", emoji: "🐻", ageBand: [2, 5], start: "start",
-    intro: { en: "Bruno the bear can't fall asleep. Shall we help him, {name}?", he: "הדוב ברונו לא מצליח להירדם. נעזור לו, {name}?" },
-    pages: [
-      { id: "start", skill: "logic", prompt: { en: "Bruno the bear can't fall asleep. What would help?", he: "הדוב ברונו לא מצליח להירדם. מה יעזור?" }, choices: [
-        c("story", "📖", "A story", "סיפור", "Bruno picks his favorite book.", "ברונו בוחר את הספר האהוב עליו.", "story"),
-        c("cuddle", "🧸", "A cuddle", "חיבוק", "A big, soft bear hug.", "חיבוק דובי גדול ורך.", "cuddle"),
-        c("song", "🎵", "A song", "שיר", "La-la-loo, soft and slow.", "לה-לה-לו, רך ואיטי.", "song"),
-      ] },
-      { id: "story", skill: "sequencing", prompt: { en: "In the story, who goes to sleep first?", he: "בסיפור, מי הולך לישון ראשון?" }, choices: [
-        c("sheep", "🐑", "A sheep", "כבשה", "Baa… yawn.", "מֶה… פיהוק.", "end-story"),
-        c("owl", "🦉", "An owl", "ינשוף", "The owl says goodnight to the moon.", "הינשוף אומר לילה טוב לירח.", "end-story"),
-        c("snail", "🐌", "A snail", "חילזון", "Very, very slowly.", "לאט, לאט מאוד.", "end-story"),
-      ] },
-      { id: "cuddle", skill: "abstract", prompt: { en: "Who gives Bruno the cuddle?", he: "מי נותן לברונו את החיבוק?" }, choices: [
-        c("mama", "🐻", "Mama Bear", "אמא דובה", "Warm and safe.", "חם ובטוח.", "end-cuddle"),
-        c("brother", "🐻‍❄️", "His big brother", "האח הגדול", "A squeezy hug.", "חיבוק חזק.", "end-cuddle"),
-        c("teddy", "🧸", "His teddy", "הדובי שלו", "Soft and fuzzy.", "רך ופרוותי.", "end-cuddle"),
-      ] },
-      { id: "song", skill: "vocabulary", prompt: { en: "Bruno hums along. What does the song sound like?", he: "ברונו מזמזם יחד. איך נשמע השיר?" }, choices: [
-        c("rain", "🌧️", "Soft rain", "גשם רך", "Pitter-patter.", "טיף-טף.", "end-song"),
-        c("waves", "🌊", "Quiet waves", "גלים שקטים", "Shhh, shhh.", "שששש, שששש.", "end-song"),
-        c("moon", "🌙", "The moon humming", "הירח מזמזם", "Mmmm.", "ממממ.", "end-song"),
-      ] },
+    id: "rocket-picnic", title: "Picnic on the Moon", emoji: "🚀", ageBand: [4, 7],
+    intro: "Astronaut Zoe is packing a rocket picnic, {name}. She needs a sharp thinker like you.",
+    scenes: [
+      {
+        id: "packing", skill: "logic", prompt: "Zoe can bring ONE thing to eat on the moon. Which one makes sense?",
+        choices: [
+          { id: "sandwich", emoji: "🥪", text: "A sandwich", correct: true, feedback: "Good call — a sandwich travels well, even to the moon!" },
+          { id: "icecream-cone", emoji: "🍦", text: "An ice cream cone in her pocket", correct: false, feedback: "A pocket ice cream would be a melty disaster before liftoff! What travels better?" },
+          { id: "soup-bowl", emoji: "🥣", text: "An open bowl of soup", correct: false, feedback: "Whoosh — floating soup everywhere! Something that doesn't spill…" },
+        ],
+      },
+      {
+        id: "order", skill: "sequencing", prompt: "To fly: put on the suit, climb in the rocket, then press the button. Zoe pressed the button first. What went wrong?",
+        choices: [
+          { id: "skipped", emoji: "👩‍🚀", text: "She skipped the suit and the climbing in!", correct: true, feedback: "Exactly — the rocket left without her! Steps have an order for a reason." },
+          { id: "fine", emoji: "👍", text: "Nothing — any order works", correct: false, feedback: "Hmm — the rocket flew away while she stood there! Why does order matter?" },
+          { id: "button", emoji: "🔴", text: "The button was the wrong color", correct: false, feedback: "The button was fine — the problem was WHEN she pressed it." },
+        ],
+      },
+      {
+        id: "opposite", skill: "abstract", prompt: "On the moon everything floats UP. On Earth, things fall…",
+        choices: [
+          { id: "down", emoji: "⬇️", text: "Down", correct: true, feedback: "Up and down — opposites! You're thinking like a scientist." },
+          { id: "sideways", emoji: "➡️", text: "Sideways", correct: false, feedback: "Drop a spoon at home — which way does it go? Not sideways…" },
+          { id: "up-too", emoji: "⬆️", text: "Up too", correct: false, feedback: "If Earth things floated up, your breakfast would be on the ceiling!" },
+        ],
+      },
+      {
+        id: "word", skill: "vocabulary", prompt: "Zoe looks at Earth from the moon and says it looks 'enormous'. What does enormous mean?",
+        choices: [
+          { id: "big", emoji: "🌍", text: "Really, really big", correct: true, feedback: "Yes — enormous is a power word for HUGE!" },
+          { id: "small", emoji: "🐜", text: "Tiny like an ant", correct: false, feedback: "That would be 'tiny' — enormous is the opposite!" },
+          { id: "green", emoji: "🟢", text: "Very green", correct: false, feedback: "Enormous isn't a color — it's about SIZE. A whale is enormous…" },
+        ],
+      },
     ],
-    endings: [
-      { id: "end-story", text: { en: "Bruno's eyes close before the last page. Goodnight, Bruno. The end.", he: "העיניים של ברונו נעצמות לפני העמוד האחרון. לילה טוב, ברונו. הסוף." } },
-      { id: "end-cuddle", text: { en: "Snuggled up tight, Bruno starts to snore. The end.", he: "מכורבל חזק, ברונו מתחיל לנחור. הסוף." } },
-      { id: "end-song", text: { en: "The song ends, and Bruno is fast asleep. The end.", he: "השיר נגמר, וברונו ישן עמוק. הסוף." } },
+  },
+  {
+    id: "bedtime-bear", title: "Bear Can't Sleep", emoji: "🐻", ageBand: [2, 5],
+    intro: "Bruno the bear can't fall asleep. Figure out what he needs, {name}.",
+    scenes: [
+      {
+        id: "need", skill: "logic", prompt: "Bruno is rubbing his eyes and yawning, but the light is bright and music is LOUD. What should change?",
+        choices: [
+          { id: "quiet-dark", emoji: "🌙", text: "Turn the light off and the music down", correct: true, feedback: "Perfect — sleepy bears need dark and quiet. Shhh…" },
+          { id: "more-music", emoji: "📣", text: "Turn the music UP", correct: false, feedback: "Louder would wake him even more! What helps eyes close?" },
+          { id: "candy", emoji: "🍬", text: "Give him candy", correct: false, feedback: "Candy makes bears bouncy, not sleepy! Think dark and quiet…" },
+        ],
+      },
+      {
+        id: "routine", skill: "sequencing", prompt: "Bruno's bedtime steps: bath, then pajamas, then story. He just finished his bath. What's next?",
+        choices: [
+          { id: "pajamas", emoji: "🩳", text: "Pajamas", correct: true, feedback: "Right! Bath → pajamas → story. You know the routine!" },
+          { id: "story", emoji: "📖", text: "Story first", correct: false, feedback: "A wet bear on the storybook? Pajamas come before the story!" },
+          { id: "bath-again", emoji: "🛁", text: "Another bath", correct: false, feedback: "He's already squeaky clean! What comes after the bath?" },
+        ],
+      },
+      {
+        id: "kind", skill: "abstract", prompt: "Bruno's little sister is scared of the dark. Bruno gives her his teddy. Was that kind or unkind?",
+        choices: [
+          { id: "kind", emoji: "💛", text: "Kind", correct: true, feedback: "Very kind — he gave up his teddy to help her feel brave." },
+          { id: "unkind", emoji: "💢", text: "Unkind", correct: false, feedback: "Hmm — he GAVE her something to help. Helping someone feel safe is…" },
+          { id: "silly", emoji: "🤪", text: "Just silly", correct: false, feedback: "Maybe a little silly — but mostly it helped her feel safe. That's called…" },
+        ],
+      },
     ],
   },
 ];
-
-/** One page of a story, or undefined. */
-export function adventurePage(s: AdventureScenario, id: string): AdventurePage | undefined {
-  return s.pages.find((p) => p.id === id);
-}
-/** One ending of a story, or undefined. */
-export function adventureEnding(s: AdventureScenario, id: string): AdventureEnding | undefined {
-  return s.endings.find((e) => e.id === id);
-}
-/** How many pages one run reads: the choice pages on a path plus its ending. */
-export function adventureRunLength(s: AdventureScenario): number {
-  let n = 0;
-  let at: string | undefined = s.start;
-  const seen = new Set<string>();
-  while (at && !seen.has(at)) {
-    seen.add(at);
-    n += 1;
-    const page = adventurePage(s, at);
-    at = page?.choices[0]?.next;
-  }
-  return n;
-}
 
 /** Scenarios appropriate for the child's age (with a one-year grace each way). */
 export function scenariosForAge(age: number): AdventureScenario[] {

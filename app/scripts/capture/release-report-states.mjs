@@ -1,12 +1,9 @@
 import { scrollConversationTranscript, checkConversationFrame } from './conversation-frame.mjs';
 import { waitForReportCloseDestination } from './report-close-frame.mjs';
 
-/** Actual rendered disclosure checks. API fixtures are explicitly synthetic.
- * H01 (Arbor's answer): the read ("What's going on") and "When to ask
- * someone" are visible headers on the reading path, no longer disclosures;
- * the sources moved behind "See them" (its own closed/open states below). */
-export const REPORT_DISCLOSURES = ['understanding', 'details', 'document', 'actions', 'council'];
-export const REPORT_CAPTURE_STATES = ['report-fixture', ...REPORT_DISCLOSURES.flatMap(section => [`report-${section}-closed`, `report-${section}-open`]), 'report-headers', 'report-sources-closed', 'report-sources-open', 'report-all-fields-once', 'report-buttons', 'report-save-form', 'report-save-receipt', 'report-footer', 'report-go-deeper', 'report-urgent-priority', 'report-text-only', 'report-close-return'];
+/** Actual rendered disclosure checks. API fixtures are explicitly synthetic. */
+export const REPORT_DISCLOSURES = ['opening', 'understanding', 'details', 'document', 'help', 'actions', 'council', 'sources'];
+export const REPORT_CAPTURE_STATES = ['report-fixture', ...REPORT_DISCLOSURES.flatMap(section => [`report-${section}-closed`, `report-${section}-open`]), 'report-all-fields-once', 'report-footer', 'report-go-deeper', 'report-urgent-priority', 'report-text-only', 'report-close-return'];
 
 export function completeReportFixture(base, lang) {
   const result = structuredClone(base);
@@ -34,7 +31,7 @@ export function reportFieldGroups(response) {
   const group = (id, selector, expected) => ({ id, selector, expected });
   return [
     group('opening', '[data-testid="coach-report-opening"] .coach-report__lead', [c.text]),
-    group('steps', '.answer-step__text, .coach-report__step-content > p', c.todayPlan),
+    group('steps', '.coach-report__step-content > p', c.todayPlan),
     group('script', '[data-testid="say-this"] p', [`“${c.parentScript}”`]),
     group('hypothesis-labels', '[data-testid="coach-report-understanding"] li > strong', c.nonDiagnosticHypotheses.map(item => item.label)),
     group('hypothesis-reasons', '[data-testid="coach-report-understanding"] li > p', c.nonDiagnosticHypotheses.map(item => item.rationale).filter(Boolean)),
@@ -134,11 +131,7 @@ export async function collectReportStates(h, { closeOnly = false } = {}) {
     cell.fixture = 'bilingual-report-presentation-fixture';
     await visible(cell, 'FIRST_STEP_VISIBLE', report.locator('[data-testid="coach-report-next"]'));
     await visible(cell, 'SCRIPT_INITIALLY_VISIBLE', report.locator('[data-testid="say-this"]'));
-    // H01: up to three steps lead, all visible; only step 1's number is filled.
-    const leading = Math.min(3, fixture.contract.todayPlan.length);
-    check(cell, 'STEPS_VISIBLE_MAX_THREE', await report.locator('[data-testid="coach-report-next"] ol.answer-steps > li').count() === leading);
-    check(cell, 'FIRST_STEP_FILLED', await report.locator('[data-testid="coach-report-next"] .answer-step__n.is-first').count() === 1
-      && await report.locator('[data-testid="coach-report-next"] ol.answer-steps > li').first().locator('.answer-step__n.is-first').count() === 1);
+    check(cell, 'ONLY_FIRST_STEP_LEADS', await report.locator('[data-testid="coach-report-next"] ol > li').count() === 1);
     check(cell, 'REPORT_DIRECTION', await report.getAttribute('dir') === (he ? 'rtl' : 'ltr'));
     for (const section of REPORT_DISCLOSURES) check(cell, `INITIAL_${section.toUpperCase()}_COLLAPSED`, await report.locator(`[data-testid="coach-report-${section}"] > button`).getAttribute('aria-expanded') === 'false');
   });
@@ -158,95 +151,24 @@ export async function collectReportStates(h, { closeOnly = false } = {}) {
     check(cell, 'DISCLOSURE_EXPANDED_STATE', await toggle.getAttribute('aria-expanded') === String(open));
     check(cell, 'DISCLOSURE_CONTENT_VISIBILITY', await panel.isVisible() === open);
     if (open && section === 'details') {
-      check(cell, 'ALL_REMAINING_STEPS_VISIBLE', await panel.locator('ol > li').count() === Math.max(0, fixture.contract.todayPlan.length - 3));
+      check(cell, 'ALL_REMAINING_STEPS_VISIBLE', await panel.locator('ol > li').count() === fixture.contract.todayPlan.length - 1);
       await visible(cell, 'OBSERVE_REACHABLE', panel.locator('[data-testid="coach-report-observe"]'));
       await visible(cell, 'AVOID_REACHABLE', panel.locator('[data-testid="coach-report-avoid"]'));
     }
     if (open && section === 'actions') {
-      // H01: the plan door that left the screen is retired; the note hand-offs stay.
-      check(cell, 'PLAN_DOOR_RETIRED', await panel.locator('[data-testid="coach-plan-door"]').count() === 0);
-      for (const id of ['coach-professional-note', 'coach-doc-handoff']) await visible(cell, `ACTION_${id}_PRESERVED`, panel.locator(`[data-testid="${id}"]`));
+      for (const id of ['coach-plan-door', 'coach-professional-note', 'coach-doc-handoff']) await visible(cell, `ACTION_${id}_PRESERVED`, panel.locator(`[data-testid="${id}"]`));
       check(cell, 'KEEP_ROWS_PRESERVED', await panel.locator('.coach-report__save-row').count() > 0);
       check(cell, 'TEACHER_HANDOFF_PRESERVED', await panel.getByRole('button', { name: he ? /למורה/ : /teacher/i }).count() === 1);
     }
   });
-  // H01: the answer's headers read on one rail — at most four, one rail line
-  // fewer than the sections, "When to ask someone" visible on the path.
-  await reportScreen('shell', 'report-headers', async cell => {
-    if (!baseline) throw new Error('DEPENDENT_STATE_UNREACHED');
-    cell.fixture = 'bilingual-report-presentation-fixture';
-    const path = report.locator('[data-testid="answer-path"]');
-    await path.evaluate(scrollConversationTranscript);
-    const sections = await path.locator('[data-answer-role]').count();
-    check(cell, 'HEADERS_ON_ONE_RAIL', sections > 0 && sections <= 4 && await path.locator('[data-answer-rail]').count() === sections - 1);
-    await visible(cell, 'ASK_SOMEONE_VISIBLE', report.locator('[data-testid="coach-report-help"]'));
-  });
-  // H01: "See them" opens what Arbor used (the sources) in place.
-  for (const open of [false, true]) await reportScreen('shell', `report-sources-${open ? 'open' : 'closed'}`, async cell => {
-    if (!baseline) throw new Error('DEPENDENT_STATE_UNREACHED');
-    cell.fixture = 'bilingual-report-presentation-fixture';
-    const toggle = report.locator('[data-testid="answer-see-them"]');
-    await toggle.evaluate(scrollConversationTranscript);
-    const frame = await toggle.evaluate(reportControlFrame);
-    check(cell, 'DISCLOSURE_TOGGLE_IN_SCROLLPORT', frame.fullyWithinScrollport === true && frame.unoccluded === true);
-    if (open && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-    if (!open && await toggle.getAttribute('aria-expanded') === 'true') await toggle.click();
-    const panelId = await toggle.getAttribute('aria-controls');
-    const panel = report.locator('[data-testid="answer-used"]');
-    check(cell, 'DISCLOSURE_PANEL_ID_PRESENT', !!panelId && await panel.getAttribute('id') === panelId);
-    check(cell, 'DISCLOSURE_EXPANDED_STATE', await toggle.getAttribute('aria-expanded') === String(open));
-    check(cell, 'DISCLOSURE_CONTENT_VISIBILITY', await panel.isVisible() === open);
-    if (open) await visible(cell, 'SOURCES_REACHABLE', panel.locator('[data-testid="coach-report-sources"]'));
-  });
   await reportScreen('shell', 'report-all-fields-once', async cell => {
     if (!baseline) throw new Error('DEPENDENT_STATE_UNREACHED');
     for (const section of REPORT_DISCLOSURES) await visible(cell, `ALL_${section.toUpperCase()}_EXPOSED`, report.locator(`[data-testid="coach-report-${section}"] .coach-report__disclosure-body`));
-    await visible(cell, 'ALL_SOURCES_EXPOSED', report.locator('[data-testid="answer-used"]'));
     const groups = reportFieldGroups(fixture);
     // Text is compared transiently in memory, never added to the evidence JSON.
     const actual = await Promise.all(groups.map(group => report.locator(group.selector).allTextContents()));
     const evidence = reportFieldEvidence(groups, actual);
     check(cell, 'EVERY_SUPPLIED_VISIBLE_FIELD_ONCE', evidence.every(field => field.exactMatch), evidence);
-  });
-  // H01: three buttons, only the first filled, Save last, 44 px; a button
-  // opens a short form in place (no navigation); Save answers with one
-  // receipt line carrying Undo, and Undo takes the saved row back.
-  await reportScreen('shell', 'report-buttons', async cell => {
-    if (!baseline) throw new Error('DEPENDENT_STATE_UNREACHED');
-    cell.fixture = 'bilingual-report-presentation-fixture';
-    const row = report.locator('[data-testid="coach-answer-buttons"]');
-    await row.evaluate(scrollConversationTranscript);
-    const buttons = row.locator(':scope > button');
-    const count = await buttons.count();
-    check(cell, 'THREE_BUTTONS_ONE_FILLED', count > 0 && count <= 3 && await row.locator(':scope > button[data-primary="true"]').count() === 1
-      && await buttons.first().getAttribute('data-primary') === 'true');
-    check(cell, 'SAVE_LAST', await buttons.last().getAttribute('data-answer-button') === 'save');
-    const heights = await buttons.evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
-    check(cell, 'BUTTONS_MIN_44', heights.length === count && heights.every(h => h >= 44));
-  });
-  let hashBefore = null;
-  await reportScreen('shell', 'report-save-form', async cell => {
-    if (!baseline) throw new Error('DEPENDENT_STATE_UNREACHED');
-    cell.fixture = 'bilingual-report-presentation-fixture';
-    const buttons = report.locator('[data-testid="coach-answer-buttons"] > button');
-    hashBefore = await page.evaluate(() => location.hash);
-    await buttons.last().click();
-    const form = page.locator('[data-testid="answer-save-sheet"]');
-    await visible(cell, 'SAVE_FORM_OPENS', form);
-    check(cell, 'NO_NAVIGATION_ON_BUTTON', await page.evaluate(() => location.hash) === hashBefore);
-  });
-  await reportScreen('shell', 'report-save-receipt', async cell => {
-    if (!baseline || hashBefore === null) throw new Error('DEPENDENT_STATE_UNREACHED');
-    cell.fixture = 'bilingual-report-presentation-fixture';
-    const form = page.locator('[data-testid="answer-save-sheet"]');
-    await form.locator('[data-testid="answer-save-sheet-confirm"]').click();
-    const receipt = report.locator('[data-testid="answer-receipt"]');
-    await visible(cell, 'RECEIPT_AFTER_SAVE', receipt);
-    const undo = report.locator('[data-testid="answer-receipt-undo"]');
-    check(cell, 'RECEIPT_AFTER_SAVE_WITH_UNDO', await undo.count() === 1);
-    check(cell, 'NO_NAVIGATION_AFTER_SAVE', await page.evaluate(() => location.hash) === hashBefore);
-    await undo.click();
-    await receipt.waitFor({ state: 'detached', timeout: 10000 });
   });
   await reportScreen('shell', 'report-footer', async cell => { if (!baseline) throw new Error('DEPENDENT_STATE_UNREACHED'); const footer = report.locator('[data-testid="coach-answer-footer"]'); await footer.evaluate(scrollConversationTranscript); await visible(cell, 'FOOTER_PRESERVED', footer); });
   await reportScreen('shell', 'report-go-deeper', async cell => {
@@ -270,24 +192,6 @@ export async function collectReportStates(h, { closeOnly = false } = {}) {
       return !!help && !!next && !!(help.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING);
     }));
     check(cell, 'ROUTINE_HELP_NOT_DUPLICATED', await report.locator('[data-testid="coach-report-help"]').count() === 0);
-    // H01: the calm safety line leads (ahead of Say this) in ink — never a
-    // red or pink verdict colour, never "SOS".
-    check(cell, 'SAFETY_LINE_PRECEDES_SAY', await report.evaluate(el => {
-      const help = el.querySelector('[data-testid="coach-report-urgent-help"]');
-      const say = el.querySelector('[data-testid="say-this"]');
-      return !!help && !!say && !!(help.compareDocumentPosition(say) & Node.DOCUMENT_POSITION_FOLLOWING);
-    }));
-    check(cell, 'SAFETY_LINE_INK', await help.evaluate(el => {
-      const probe = el.ownerDocument.createElement('span');
-      probe.style.color = 'var(--arbor-ink)';
-      el.appendChild(probe);
-      const ink = getComputedStyle(probe).color;
-      probe.remove();
-      const line = el.querySelector('.answer-safety__line');
-      const style = getComputedStyle(el);
-      const reddish = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c); return !!m && +m[1] > 150 && +m[1] > +m[2] + 60 && +m[1] > +m[3] + 30; };
-      return !!line && getComputedStyle(line).color === ink && !reddish(style.borderTopColor) && !reddish(style.backgroundColor) && !/\bSOS\b/.test(el.textContent || '');
-    }));
   });
   }
   await reportScreen('shell', 'report-text-only', async cell => {
@@ -303,9 +207,9 @@ export async function collectReportStates(h, { closeOnly = false } = {}) {
   await screen('shell', 'report-close-return', async cell => {
     await checkConversationFrame(conversation(), cell, { check, baseline: frameBaseline, phase: 'BEFORE_CLOSE' });
     await closeConversation();
-    const launcher = byId('line-input');
+    const launcher = byId('companion-launcher').locator('.companion-launch-main');
     await visible(cell, 'REPORT_CLOSE_RETURNS_TO_LAUNCHER', launcher);
-    await page.waitForFunction(() => document.activeElement?.matches('[data-testid=line-input]'));
+    await page.waitForFunction(() => document.activeElement?.matches('.companion-launch-main'));
     check(cell, 'REPORT_CLOSE_FOCUS_RETURNS_TO_LAUNCHER', await launcher.evaluate(el => document.activeElement === el));
     check(cell, 'REPORT_PANEL_CLOSED', await conversation().count() === 0);
     await waitForReportCloseDestination(page, cell, { check });

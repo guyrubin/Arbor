@@ -1,5 +1,3 @@
-/* H03 (Arbor 2.0): RETIRED — not mounted since the Arbor Line became the one search surface.
- * Kept one release with SearchModal.tsx; remove both and their source guards by 2027-01-15. */
 /**
  * AP-045 + W2.4: Global search input for the Topbar right-zone (slot 1 of 3).
  *

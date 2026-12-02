@@ -81,8 +81,7 @@ describe("every loop seam has a live caller", () => {
   });
   it("return hooks: the visit stamp, a lifecycle note and the ONE today offer", () => {
     expect(now).toContain("useLastVisit(childProfile)");
-    // H12: the Plus moment may hold this open\'s slot (hold), so the moment waits, never burns.
-    expect(now).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active || urgentSetupToday(childProfile, now) })");
+    expect(now).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime() })");
     expect(now).toContain('useCompanionOffer("today",');
     expect(more).toContain('<CompanionOfferSlot surface="today"');
     expect(more).toContain("<WhatChanged");
@@ -101,9 +100,7 @@ describe("every loop seam has a live caller", () => {
   });
   it("v4: the hard-moment door is the launcher rail's, gated like every door to the sheet (B-ASKJB-31); Now has none of its own", () => {
     expect(launcher).toMatch(/availableHardMomentCards\(\{ now: at, ageMonths: ageMonthsFromProfile\(childProfile, at\), locale: uiLang === "he" \? "he" : "en" \}\)\.length > 0/);
-    // H03 re-pin: the launcher rail is the Arbor Line; its door keeps the testid and the gate.
-    expect(launcher).toContain("hardMomentDoor={hardMomentDoor}");
-    expect(read("components/line/ArborLine.tsx")).toContain('{hardMomentDoor && (\n          <button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment"');
+    expect(launcher).toContain('{hardMomentDoor && <button type="button" className="companion-launch-save companion-launch-hard"');
     expect(now).not.toContain("openHardMomentNow");
   });
   it("keeps the night's story to ONE door line (critic c2 r1)", () => {

@@ -44,12 +44,8 @@ type S = (key: PlanStringKey, vars?: Record<string, string | number>) => string;
  * on the parent's shelf (recordNight), never a rate or a verdict; it writes a
  * journal moment only on the explicit "Keep tonight in the journal".
  */
-export function NowChallengePlan({ plan, lang, childName, now, evening, onNight, onUndoNight, onJournal, onOpen, copy, primaryAttrs, trail }: {
+export function NowChallengePlan({ plan, lang, childName, now, evening, onNight, onUndoNight, onJournal, onOpen, copy }: {
   plan: ActivePlan;
-  /** H04: when the plan book is Now's Focus, "Open book" carries the screen's one primary stamp. */
-  primaryAttrs?: { [attr: `data-${string}`]: string };
-  /** H04: the night trail (a position along the plan, never a record of nights kept). */
-  trail?: { label: string; aria: string };
   copy: NowV10Copy;
   lang: "en" | "he";
   childName: string;
@@ -80,11 +76,7 @@ export function NowChallengePlan({ plan, lang, childName, now, evening, onNight,
         {book && <ol className="nw-plan-steps" data-plan-steps="">
           {book.parent.planSteps.map((line, i) => <li key={i} dir="auto"><span className="num">{i + 1}.</span><span>{line[lang]}</span></li>)}
         </ol>}
-        {trail && <span className="nh-trail" role="img" aria-label={trail.aria} data-plan-trail="">
-          {Array.from({ length: total }, (_, i) => <i key={i} className={i + 1 < night ? "past" : i + 1 === night ? "here" : undefined} />)}
-          <b aria-hidden="true">{trail.label}</b>
-        </span>}
-        <button type="button" className="btn primary sm" data-plan-open="" {...primaryAttrs} onClick={onOpen}><Icon name="menu_book" size={18} />{s("card.open")}</button>
+        <button type="button" className="btn primary sm" data-plan-open="" onClick={onOpen}><Icon name="menu_book" size={18} />{s("card.open")}</button>
       </span>
     </div>
     {evening && !recorded && !notTonight && <div className="ck" role="group" aria-labelledby={`plan-night-${plan.doc.id}`}>

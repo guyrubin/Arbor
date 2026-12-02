@@ -190,9 +190,7 @@ describe("B-ASKJB-31 — the Hard moment now sheet and its doors", async () => {
     // v4 re-pin (blueprint decision 6): Today's door is the launcher rail's
     // hard-moment button, on every screen, gated the same way; Now has none.
     const RAIL = strip(read("components/companion/CompanionWorkspace.tsx"));
-    // H03 re-pin: the rail is the Arbor Line; the gate stays here and the door is the Line's.
-    expect(RAIL).toContain("onHardMoment={() => openHardMomentNow()}");
-    expect(strip(read("components/line/ArborLine.tsx"))).toContain('data-testid="launcher-hard-moment" onClick={onHardMoment}');
+    expect(RAIL).toContain('{hardMomentDoor && <button type="button" className="companion-launch-save companion-launch-hard" data-testid="launcher-hard-moment" onClick={() => openHardMomentNow()}');
     expect(RAIL).toContain("availableHardMomentCards({ now: at, ageMonths: ageMonthsFromProfile(childProfile, at)");
     expect(TODAY).not.toContain("openHardMomentNow");
   });
@@ -205,17 +203,12 @@ describe("B-ASKJB-31 — the Hard moment now sheet and its doors", async () => {
     }
   });
 
-  // H01 (Release 2, G-CLIN lifted): the guard flips deliberately. Opening or reading a card still
-  // sends nothing; only the guide's "Talk it through" sends the governed seed, through one seam.
-  it("opening or reading a card never reaches /chat; only the guide's Talk sends the governed seed", () => {
+  it("no seed and no request: opening or reading a card never reaches /chat; Ask gets a reference card", () => {
     for (const [name, code] of [["sheet", SHEET], ["shelf", SHELF]] as const) {
-      expect(code, name).not.toMatch(/seedCoach|fetch\(|api\.|sendToCoach|handleChatSend/);
+      expect(code, name).not.toMatch(/seedCoach|buildHardMomentSeedPrompt|fetch\(|api\.|sendToCoach|handleChatSend/);
     }
-    expect(SHELF).not.toContain("buildHardMomentSeedPrompt");
-    expect(SHEET.match(/buildHardMomentSeedPrompt\(/g)).toHaveLength(1);
     expect(COACH).not.toContain("buildHardMomentSeedPrompt");
     expect(COACH).not.toContain("publishedHardMomentCards");
-    // A card this age no longer publishes falls back to the reference card.
     expect(SHEET).toContain("setAskHardMomentRef(card.id);");
     expect(COACH).toContain('data-testid="coach-hard-moment-ref"');
     // The reference card is display-only: nothing on the send path reads it.

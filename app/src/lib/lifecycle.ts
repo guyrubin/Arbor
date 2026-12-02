@@ -29,8 +29,6 @@
                       simply follows on a later open.
      5. first-week    the day-7 keepsake (ENG-L3).
      6. first-moment  the day-0/1 payoff for the very first capture (ENG-L0).
-     6a. first-evening H11 (Arbor 2.0): the close on the day sign-up ends,
-                      before anything is captured ("Two minutes in").
      7. interest-ask  the day-3 "tell Arbor one thing they love" (ENG-L2).
      8. day-one       the day-1 return (ENG-L1).
 
@@ -104,9 +102,7 @@ export type LifecycleMomentKind =
   | "first-week"
   | "first-moment"
   | "interest-ask"
-  | "day-one"
-  /** H11: the evening the first run ended (day 0, nothing captured yet). */
-  | "first-evening";
+  | "day-one";
 
 export interface LifecycleMoment {
   kind: LifecycleMomentKind;
@@ -319,13 +315,6 @@ export function resolveLifecycle(input: LifecycleInput): LifecycleState {
   // and tonight's story can be read from it.
   if (day !== null && day <= 1 && counts.total >= 1) {
     candidates.push(offer("first-moment", "first-moment"));
-  }
-
-  // 6a — H11 (Arbor 2.0). The close on the evening sign-up ends: what was
-  // kept, three things to notice in pencil, and "That's everything for
-  // tonight". A first capture outranks it (6 is the payoff for that).
-  if (day === 0 && counts.total === 0) {
-    candidates.push(offer("first-evening", "first-evening"));
   }
 
   // 7 — ENG-L2. Skipped for good once ANY interest is recorded (the profile is

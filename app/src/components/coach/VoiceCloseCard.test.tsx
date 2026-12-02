@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import VoiceCloseCard, { VOICE_CLOSE_COPY, voiceNextStepLine, voiceReadback } from "./VoiceCloseCard";
 import type { ConversationProposal } from "../../lib/conversationProposals";
-import { translate } from "../../lib/i18n";
 
 const draft = (target: ConversationProposal["target"]): ConversationProposal => ({
   id: target, sessionId: "session", turnId: "turn", childId: "child", target,
@@ -43,11 +42,7 @@ describe("B-VOICE-04 · the session's one next step rides the closing review", (
     const html = renderToStaticMarkup(<VoiceCloseCard sessionId="s" language={language} proposals={[]} pending={false} failed={false} busy={false}
       onClose={() => {}} nextStep={{ text: "Give a two-minute warning before the bath.", language: "en" }} onKeepNextStep={onKeep}>{null}</VoiceCloseCard>);
     expect(html).toContain('data-testid="voice-next-step"');
-    // H01: the visible heading is the answer's shared "Try this" header
-    // (one header family across coach, council and voice); the spoken line
-    // keeps "One thing to try".
-    expect(html).toContain(translate(language, "answer.h.try"));
-    expect(html).toContain('data-answer-role="do"');
+    expect(html).toContain(VOICE_CLOSE_COPY[language].next);
     expect(html).toContain("Give a two-minute warning before the bath.");
     expect(html).toContain(VOICE_CLOSE_COPY[language].keepNext);
     expect(html).toMatch(/data-testid="voice-next-step-keep"[^>]*class="min-h-11/);

@@ -63,7 +63,6 @@ const KIND_STYLE: Record<LifecycleMomentKind, { icon: string; soft: string; ink:
   "first-moment": { icon: "auto_stories", soft: "var(--arbor-peach-soft)", ink: "var(--arbor-peach-ink)" },
   "interest-ask": { icon: "interests", soft: "var(--arbor-yellow-soft)", ink: "var(--arbor-yellow-ink)" },
   "day-one": { icon: "edit_note", soft: "var(--arbor-green-soft)", ink: "var(--arbor-green-ink)" },
-  "first-evening": { icon: "bedtime", soft: "var(--arbor-green-soft)", ink: "var(--arbor-green-ink)" },
 };
 
 /** Copy prefix per kind, so one card body serves every moment. */
@@ -76,7 +75,6 @@ const KIND_KEY: Record<LifecycleMomentKind, string> = {
   "first-moment": "first",
   "interest-ask": "loves",
   "day-one": "d1",
-  "first-evening": "day",
 };
 
 /* ── ENG-L0: the day-0 chain ───────────────────────────────────────────────
@@ -202,7 +200,6 @@ export default function LifecycleMomentCard({
         // B-PLAY-14: tonight's story from today lives on the Stories cover.
         return () => { requestTonightMode("today"); go("stories"); };
       case "day-one":
-      case "first-evening":
         return () => {
           track("lifecycle_moment_action", { kind: moment.kind });
           onDismiss();

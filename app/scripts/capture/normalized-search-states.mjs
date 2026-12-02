@@ -30,15 +30,14 @@ export function observeKeptJournalInventory({ moments, approvedMemory, baseline 
 
 export async function collectNormalizedSearchStates(h) {
   const { page, fixture, viewport, load, run, reset, journalFeed, frame, pixels, check, byId, output, captureDiagnostics = () => null } = h;
-  const he = viewport.lang === 'he';
-  // H03: search is the Arbor Line's at every width (one field, one listbox of options).
-  const surface = () => page.locator('[data-testid=line-results]');
-  const globalInput = () => page.locator('[data-testid=line-input]');
-  const results = () => surface().getByRole('option');
+  const he = viewport.lang === 'he', mobile = viewport.w < 1024;
+  const surface = () => mobile ? page.getByRole('dialog') : page.locator('#topbar-search-results');
+  const globalInput = () => mobile ? surface().locator('input') : page.locator('input[aria-controls="topbar-search-results"]');
+  const results = () => mobile ? surface().locator('button.group') : surface().getByRole('option');
   const privateResult = () => results().filter({ has: page.getByText(fixture.words.search, { exact: true }) });
   const openGlobal = async query => {
     await load('overview');
-    await globalInput().click();
+    if (mobile) await page.keyboard.press('Control+k');
     await globalInput().fill(query);
     await surface().waitFor({ state: 'visible' });
   };
@@ -85,7 +84,7 @@ export async function collectNormalizedSearchStates(h) {
     await globalInput().fill(Q.latin); await privateResult().waitFor({ state: 'visible' });
     check(cell, 'GLOBAL_LATIN_ACCENT_CASE_MATCH_SAME_ROW', await privateResult().count() === 1);
     await frame(cell, 'GLOBAL_PRIVATE_RESULT_44PX', privateResult());
-    cell.searchSurface = 'arbor-line';
+    cell.searchSurface = mobile ? 'existing-search-modal' : 'existing-desktop-topbar';
   });
   await run('journal', 'search-private-arrival', async cell => {
     await arrive(cell, privateResult(), 'journal?view=all');
@@ -113,17 +112,19 @@ export async function collectNormalizedSearchStates(h) {
     await noMatches.waitFor({ state: 'visible' });
     const text = await surface().innerText();
     check(cell, 'MARKS_ONLY_NEVER_ENUMERATES_SYNTHETIC_PRIVATE_ROWS', fixture.collections.behaviorLogs.every(row => !text.includes(row.trigger)));
-    check(cell, 'MARKS_ONLY_HAS_NO_CATALOGUE_FALLBACK_ENUMERATION', await results().count() === 0 && await byId('line-ask-row').count() === 0);
+    check(cell, 'MARKS_ONLY_HAS_NO_CATALOGUE_FALLBACK_ENUMERATION', await results().count() === 0 && await byId('search-ask-row').count() === 0);
     check(cell, 'MARKS_ONLY_VISIBLE_NO_MATCH_STATE', await noMatches.isVisible());
     cell.normalizedEmptyBoundary = 'global-private-record-non-enumeration; normalized-empty-query-has-no-Ask-prefill';
     await globalInput().fill('');
-    // H03 re-pin: a truly empty Line offers its three Keep rows (Write · Say it · Photo), at
-    // every width. It lists no private record and no catalogue.
+    // v10 "Jump to or ask": a truly empty input is the jump map on both sizes
+    // (every pill of every home, as chips under its home): the topbar keeps its
+    // overlay open, the phone keeps its dialog. It lists no private record.
     const commands = surface();
-    await commands.locator('[data-line-quick]').first().waitFor({ state: 'visible' });
-    check(cell, 'TRUE_EMPTY_SHOWS_KEEP_ROWS', await globalInput().getAttribute('aria-expanded') === 'true' && await commands.locator('[data-line-quick]').count() === 3);
+    const visits = he ? 'ביקורים' : 'Visits';
+    await commands.getByText(visits, { exact: true }).first().waitFor({ state: 'visible' });
+    if (!mobile) check(cell, 'DESKTOP_TRUE_EMPTY_SHOWS_JUMP_MAP', await globalInput().getAttribute('aria-expanded') === 'true');
     const publicText = await commands.innerText();
-    check(cell, 'TRUE_EMPTY_LISTS_NO_PRIVATE_ROW', fixture.collections.behaviorLogs.every(row => !publicText.includes(row.trigger)));
+    check(cell, 'TRUE_EMPTY_PUBLIC_COMMANDS_KEEP_THREE_PLACES', (he ? ['עכשיו', 'הילד שלי', 'ביחד'] : ['Now', 'My child', 'Together']).every(label => publicText.includes(label)) && fixture.collections.behaviorLogs.every(row => !publicText.includes(row.trigger)));
     check(cell, 'NO_RETIRED_HUB_LABELS_IN_PUBLIC_COMMANDS', !/Journal & Memories|יומן וזיכרונות/.test(publicText));
     await globalInput().fill(Q.empty); await noMatches.waitFor({ state: 'visible' });
     await frame(cell, 'MARKS_ONLY_QUERY_INPUT_REACHABLE', globalInput());
@@ -137,7 +138,7 @@ export async function collectNormalizedSearchStates(h) {
       check(cell, 'EXACT_ONE_CURRENT_THREE_PLACE_ROUTE_RESULT', await row.count() === 1 && (await row.innerText()).includes(he ? 'הילד שלי' : 'My child'));
       check(cell, 'EXACT_INTENT_PROMOTES_CURRENT_ROUTE_FIRST', await results().first().innerText() === await row.innerText());
       await frame(cell, 'CURRENT_INTENT_ROUTE_44PX', row);
-      cell.destination = { query, currentRoute: route, currentLabel: label, place: 'child', surface: 'arbor-line' };
+      cell.destination = { query, currentRoute: route, currentLabel: label, place: 'child', surface: mobile ? 'modal' : 'desktop' };
     });
     await run(route, `search-${kind}-arrival`, async cell => {
       await arrive(cell, currentResult(label), route);

@@ -4,29 +4,22 @@ import { routeHash } from "../../lib/routes";
 import { milestonesV10Copy } from "./milestonesV10Copy";
 
 /**
- * v10.1 — the Map / List switch on My child › Milestones. Two links; the
- * current one is marked for assistive tech. Same words on desk and phone.
- * H15 (Arbor 2.0): the map is the milestone map at #/milestones (the Portrait
- * moved to #/development has its own tab), the list is #/milestones?view=list.
- * `current` keeps its old names: "milestones" is the map, "development" was
- * the old map and now also means the map; the list passes "list".
+ * v10.1 — the Map / List switch on My child › Milestones. Two links (the map
+ * is #/development, the list is #/milestones); the current one is marked for
+ * assistive tech. Same words on desk and phone.
  */
-export default function MilestonesViewSwitch({ current }: { current: "development" | "milestones" | "list" }) {
+export default function MilestonesViewSwitch({ current }: { current: "development" | "milestones" }) {
   const { uiLang } = useLanguage();
   const copy = milestonesV10Copy(uiLang);
-  const onMap = current !== "list";
-  const link = (view: "map" | "list", label: string) => {
-    const on = view === "map" ? onMap : !onMap;
-    return (
-      <a className={on ? "on" : undefined} href={`#${view === "map" ? routeHash("milestones") : routeHash("milestones", { view: "list" })}`} aria-current={on ? "page" : undefined} data-testid={`ms-view-${view === "map" ? "development" : "milestones"}`}>
-        {label}
-      </a>
-    );
-  };
+  const link = (route: "development" | "milestones", label: string) => (
+    <a className={current === route ? "on" : undefined} href={`#${routeHash(route)}`} aria-current={current === route ? "page" : undefined} data-testid={`ms-view-${route}`}>
+      {label}
+    </a>
+  );
   return (
     <nav className="vseg" aria-label={copy.viewLabel}>
-      {link("map", copy.map)}
-      {link("list", copy.list)}
+      {link("development", copy.map)}
+      {link("milestones", copy.list)}
     </nav>
   );
 }

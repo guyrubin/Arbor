@@ -9,12 +9,16 @@ import { useSearchResults, type SearchRow } from "./useSearchResults";
 // v3 IA-05: the sections and the mirror rule are shared with TopbarSearch.
 import { CRUMB_SPOKEN_SEPARATOR, glyphMirror, searchSections } from "./searchSections";
 
-/* H03 (Arbor 2.0): RETIRED — not mounted since the Arbor Line became the one search surface
- * (ArborLine + useSearchResults + searchSections carry its result model). Kept one release
- * so its guard tests keep pinning the shared row rules; remove this file, TopbarSearch.tsx
- * and their source guards by 2027-01-15. The open-request event moved to ./searchEvents
- * and is re-exported here only for those tests. */
-export { SEARCH_OPEN_EVENT, requestOpenSearch, type SearchOpenSurface } from "./searchEvents";
+/* ── Cross-surface open requests (W1.9 mobile entry points) ────────────────
+ * MobileNav's More sheet and Shell's accessories strip both open THIS modal.
+ * The open state lives in Shell (kid-lock gated there); they signal via a
+ * window event so neither needs Shell props or new context. Shell's listener
+ * re-checks the kid-mode gate before opening (LEAK 5 discipline). */
+export type SearchOpenSurface = "mobile" | "desktop" | "more";
+export const SEARCH_OPEN_EVENT = "arbor:search:open";
+export function requestOpenSearch(surface: SearchOpenSurface): void {
+  window.dispatchEvent(new CustomEvent(SEARCH_OPEN_EVENT, { detail: { surface } }));
+}
 
 /** Command palette + full-catalog search: jump to any section/capability,
  *  search every content library (Learn, Masterclasses, Routines, Scholars,

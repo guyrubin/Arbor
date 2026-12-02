@@ -242,9 +242,7 @@ describe("B-TODAY-12 — one step card: the hard-moment offer folds into it as '
     // v4 re-pin (blueprint decision 6): the hard-moment door is the launcher
     // rail's, on every screen (gated like every door, B-ASKJB-31); Now has none.
     expect(count(overview, /openHardMomentNow\(\)/g)).toBe(0);
-    // H03 re-pin: the rail is the Arbor Line; its quiet door keeps the gate and the one sheet.
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain("onHardMoment={() => openHardMomentNow()}");
-    expect(read("components/line/ArborLine.tsx")).toContain('<button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment"');
+    expect(read("components/companion/CompanionWorkspace.tsx")).toContain('{hardMomentDoor && <button type="button" className="companion-launch-save companion-launch-hard"');
     expect(overview).not.toContain("HardMomentTodayOffer");
     expect(existsSync(path.join(SRC_ROOT, "components/overview/HardMomentTodayOffer.tsx"))).toBe(false);
   });
@@ -287,9 +285,7 @@ describe("B-TODAY-17 — the drawer is gone: no feed, no check-in, no displaced 
     // Notice block and the conversation card; the pointer, doors and lines are chrome.
     const view = stripComments(todayFile("NowView.tsx"));
     const modules = new Set(view.match(/data-module="[a-z-]+"/g) ?? []);
-    // H04 (Now by the hour): two more lead branches — the morning routine and the plan book at bedtime —
-    // still ONE lead module rendered at a time (the hour list's items are chrome, not modules).
-    expect(modules).toEqual(new Set(['data-module="now-urgent"', 'data-module="now-record"', 'data-module="now-routine"', 'data-module="now-plan-night"', 'data-module="now-visit"', 'data-module="today-tonight"', 'data-module="now-step"', 'data-module="today-practice"', 'data-module="now-program"', 'data-module="today-notice"', 'data-module="now-focus"']));
+    expect(modules).toEqual(new Set(['data-module="now-urgent"', 'data-module="now-record"', 'data-module="now-visit"', 'data-module="today-tonight"', 'data-module="now-step"', 'data-module="today-practice"', 'data-module="now-program"', 'data-module="today-notice"', 'data-module="now-focus"']));
     expect(stripComments(todayFile("NowTodayLines.tsx"))).not.toMatch(/\bdata-module=/);
     const budget = read("components/overview/todayModules.ts").match(/TODAY_MODULE_BUDGET = (\d+)/)?.[1];
     expect(Number(budget)).toBe(3);

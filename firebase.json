@@ -22,20 +22,6 @@
         }
       },
       {
-        "source": "/.well-known/apple-app-site-association",
-        "run": {
-          "serviceId": "arbor-api",
-          "region": "europe-west4"
-        }
-      },
-      {
-        "source": "/.well-known/assetlinks.json",
-        "run": {
-          "serviceId": "arbor-api",
-          "region": "europe-west4"
-        }
-      },
-      {
         "source": "/webhooks/**",
         "run": {
           "serviceId": "arbor-api",
@@ -67,7 +53,6 @@
       { "source": "/sitemap.xml", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] },
       { "source": "/llms.txt", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] },
       { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-      { "source": "/firebase-messaging-sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/guides", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "/guides/**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

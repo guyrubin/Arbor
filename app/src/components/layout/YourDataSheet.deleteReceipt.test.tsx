@@ -125,9 +125,9 @@ describe.each(["en", "he"] as const)("delete receipt (%s)", (lang) => {
     expect(Object.keys(rows(tree))).toHaveLength(7);
     expect(rowValues(tree)).toContain(t("sec.sharing.receipt.body", { name: "Synthetic", date: "" }).split("{")[0].slice(0, 12));
     // The places, in plain words: the saved records stand for 3 places here
-    // (2 collections + the profile), the device for 6 (H27/H28: + device:phoneSurfaces).
+    // (2 collections + the profile), the device for 5.
     expect(notes(tree)[t("elev.learnCare.receipt.records")]).toBe(t("elev.learnCare.receipt.placesAll", { n: 3 }));
-    expect(notes(tree)[t("elev.learnCare.receipt.clientDocs")]).toBe(t("elev.learnCare.receipt.placesAll", { n: 6 }));
+    expect(notes(tree)[t("elev.learnCare.receipt.clientDocs")]).toBe(t("elev.learnCare.receipt.placesAll", { n: 5 }));
     expect(byTestId(tree, "delete-receipt-ledger")).toBeUndefined();
   });
 

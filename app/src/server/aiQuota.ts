@@ -1,8 +1,7 @@
 import type { RequestHandler } from "express";
 import { isQuotaStoreUnavailable, sendQuotaUnavailable, type UsageCounterStore } from "./quotaStore.js";
-import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, deferTrialEnded, entitlementForRequest, trialEndedDeferred, type EntitlementStore } from "./entitlements.js";
+import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, entitlementForRequest, type EntitlementStore } from "./entitlements.js";
 import { logger, requestIdOf } from "./logger.js";
-import { gatedRouteOf, rightNowSeed } from "../safety/gatePassThrough.js";
 
 /**
  * Per-user hourly cap on AI-generating endpoints. Guards against runaway cost
@@ -14,25 +13,6 @@ import { gatedRouteOf, rightNowSeed } from "../safety/gatePassThrough.js";
 const WINDOW_MS = 60 * 60 * 1000;
 const LIMIT = Number(process.env.AI_USER_HOURLY_LIMIT || 80);
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** H12 · D3: governed Right-now turns a family past its trial gets per day (right_now_daily). */
-export const RIGHT_NOW_METER = "right_now_daily";
-export const RIGHT_NOW_FREE_PER_DAY = Number(process.env.RIGHT_NOW_FREE_PER_DAY || 6);
-/** H01/H12 · D3 (Release 2, 2 Dec 2026): the Right-now exemption is ON by
- *  default — the hard-moment door sends the governed seed (components/coach/
- *  answerModel RIGHT_NOW_ENTRY_POINT). RIGHT_NOW_FREE_AFTER_TRIAL=false is the
- *  kill switch (any other value, or unset, keeps it on). The crisis deferral
- *  below is always on. */
-export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() !== "false";
-export const rightNowFreePerDay = (): number => {
-  const n = Number(process.env.RIGHT_NOW_FREE_PER_DAY);
-  return Number.isFinite(n) && n >= 0 && process.env.RIGHT_NOW_FREE_PER_DAY !== undefined && process.env.RIGHT_NOW_FREE_PER_DAY !== "" ? Math.floor(n) : 6;
-};
-/** Pure: is this request a governed Right-now turn on /api/chat? */
-export function isRightNowRequest(req: { baseUrl?: string; originalUrl?: string; path?: string; body?: unknown }): boolean {
-  return gatedRouteOf(req) === "/api/chat" && rightNowSeed(req.body) !== null;
-}
-/** H12 · D3: the response header that marks a Right-now answer for the client badge. */
-export const ANSWER_KIND_HEADER = "X-Arbor-Answer-Kind";
 
 /** AIR-6: /api/tts is char-metered (Cloud TTS bills per character), NOT
  *  model-call-metered — spoken sentences must never starve the parent's hourly
@@ -103,9 +83,7 @@ export const createAiQuota = (counters: UsageCounterStore, opts: { exempt?: bool
     next();
     return;
   }
-  // H12 · D3: a deferred trial_ended request makes no model call (its handler
-  // answers a crisis or the 402), so it is not charged, as before the deferral.
-  if (opts.exempt || trialEndedDeferred(req)) {
+  if (opts.exempt) {
     next();
     return;
   }
@@ -147,33 +125,9 @@ export const createCoachGate = (
     return;
   }
 
-  // BD-53: the trial is over and nothing is paid — the coach answers with the paywall,
-  // with the two D3 exemptions (H12, 1 Dec 2026; safety/gatePassThrough.ts):
+  // BD-53: the trial is over and nothing is paid — the coach answers with the paywall.
   if (accessEnded(entitlement)) {
-    const route = gatedRouteOf(req);
-    // 1. A short, governed hard-moment conversation (Right now) stays free on
-    //    /chat only, capped per day; the coach meter is untouched. The counter
-    //    fails closed (503) like every other meter.
-    if (rightNowFreeEnabled() && route === "/api/chat" && rightNowSeed((req as any).body)) {
-      const limit = rightNowFreePerDay();
-      const { count } = await counters.increment(RIGHT_NOW_METER, actor.uid, DAY_MS, { limit });
-      logGateDuration(req, "coach_gate", startedAt);
-      if (count > limit) {
-        // Over the day's cap: the ordinary after-trial answer, deferred like every
-        // /chat turn so a crisis inside it still gets the helplines first.
-        deferTrialEnded(req);
-        next();
-        return;
-      }
-      res.setHeader(ANSWER_KIND_HEADER, "right_now");
-      next();
-      return;
-    }
     logGateDuration(req, "coach_gate", startedAt);
-    // 2. Never the paywall in a crisis: the 402 is deferred to the handler,
-    //    which answers a crisis in-band with the helplines first and then
-    //    sends the 402 itself (sendDeferredTrialEnded), before any model call.
-    if (deferTrialEnded(req)) { next(); return; }
     res.status(402).json(TRIAL_ENDED_BODY);
     return;
   }
@@ -249,30 +203,3 @@ export function isLiveRenewalRequest(req: { method?: string; originalUrl?: strin
     && typeof (req.body as { renewOf?: unknown } | undefined)?.renewOf === "string";
 }
 
-
-/**
- * H18: the clip coach's own DAILY meter (clip_coach_daily), on top of the
- * hourly AI cap: each clip carries up to two minutes of audio, a pricier call
- * than a text turn. Default 6 clips a day per parent (CLIP_COACH_DAILY_LIMIT).
- * Over the cap: 429 with a calm line; the client coaches on the phone instead.
- * The counter fails closed (503) like every other meter.
- */
-export const CLIP_COACH_METER = "clip_coach_daily";
-export const clipCoachDailyLimit = (): number => {
-  const n = Number(process.env.CLIP_COACH_DAILY_LIMIT);
-  return Number.isFinite(n) && n >= 0 && process.env.CLIP_COACH_DAILY_LIMIT ? Math.floor(n) : 6;
-};
-export const createClipCoachMeter = (counters: UsageCounterStore): RequestHandler => failClosedOnStoreError("clip_coach_daily", async (req, res, next) => {
-  const startedAt = Date.now();
-  const limit = clipCoachDailyLimit();
-  const { count, resetAt } = await counters.increment(CLIP_COACH_METER, quotaKeyOf(req), DAY_MS, { limit });
-  res.setHeader("X-Clip-Coach-Limit", String(limit));
-  res.setHeader("X-Clip-Coach-Remaining", String(Math.max(0, limit - count)));
-  logGateDuration(req, "clip_coach_daily", startedAt);
-  if (count > limit) {
-    res.setHeader("Retry-After", String(Math.ceil((resetAt - Date.now()) / 1000)));
-    res.status(429).json({ error: "Daily clip limit reached", clipLimit: true, details: `Arbor coaches up to ${limit} clips a day. The phone still counts your turns.` });
-    return;
-  }
-  next();
-});

@@ -139,26 +139,6 @@ const SERVER_BUDGET_MS = 60_000;
 const STATE_BUDGET_MS = 15_000;
 const SHELL = "shell";
 let BASE_CLOCK = null; // set once in main() from --clock and the seed
-/** H12: an entitlement for the Plus-moment cells, relative to the pinned page clock. A running
- *  trial four calendar days before its end (day 11 of 14), or one that has ended. */
-function plusTrialEntitlement({ ended = false } = {}) {
-  const DAY = 86_400_000;
-  const clockMs = BASE_CLOCK && Number.isFinite(Date.parse(BASE_CLOCK)) ? Date.parse(BASE_CLOCK) : Date.now();
-  const trialEndsAt = new Date(ended ? clockMs - 3 * DAY : clockMs + 4 * DAY + 2 * 3_600_000).toISOString();
-  return {
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({
-      plan: ended ? "free" : "plus",
-      limits: ended
-        ? { coachMessagesPerDay: 5, maxChildren: 1, professionalReports: false, advancedPlans: false, coParentSeats: 0 }
-        : { coachMessagesPerDay: null, maxChildren: 6, professionalReports: true, advancedPlans: true, coParentSeats: 0 },
-      source: ended ? "default" : "trial", enforced: true, usage: { coachMessagesToday: 0 }, status: ended ? "active" : "in_trial",
-      provider: null, currentPeriodEnd: trialEndsAt, willRenew: null, isAdmin: false, cohort: "family",
-      trialEndsAt, trialDays: 14, accessEnded: ended,
-    }),
-  };
-}
 
 /* ── args ─────────────────────────────────────────────────────────────────── */
 function parseArgs(argv) {
@@ -1001,69 +981,6 @@ async function programState(h, name) {
 }
 
 /**
- * H04 — Now by the hour (Arbor 2.0). Each hour state seeds what that hour's focus needs into
- * this throwaway context's local record before a reload: a started morning routine (a
- * `plan-routine-morning-<ms>` action plan built by lib/routineTemplates' own routineToPlan,
- * nothing ticked today) and an active plan book (the drop-off pattern, approved eight days
- * ago, tonight not yet kept). Then it reads the hour list: exactly one Focus
- * ([data-hour-focus]), at most two items ([data-hour-item]) and the end line, and checks the
- * seeded object leads where the hour names one (07:41 the routine, 19:40 the plan book), so a
- * wrong local key or a routine that did not take shows as a failure, not as the fallback.
- * Sunday (H04 Phase B, Release 2): a moment kept yesterday gives the week something, so Sunday
- * 19:40 is the look-back hour and the look-back leads.
- */
-const HOUR_SHOWN = { morning: "morning", day: "day", evening: "evening", sunday: "sunday" };
-const HOUR_EXPECTED_FOCUS = { morning: "routine", evening: "planNight", sunday: "lookBack" };
-const HOUR_STATE_WRITES = "a started morning routine (action plan) and an active plan book merged by id into the throwaway context's local record before a reload; nothing leaves the context";
-let routineTemplatesModule = null;
-async function hourState(h, hour) {
-  if (!routineTemplatesModule) {
-    const { tsImport } = await import("tsx/esm/api");
-    routineTemplatesModule = await tsImport(pathToFileURL(path.join(APP_DIR, "src", "lib", "routineTemplates.ts")).href, import.meta.url);
-  }
-  const childId = await h.page.evaluate(() => localStorage.getItem("arbor.activeChildId"));
-  if (!childId) skip("no active child in the sandbox record");
-  const routine = routineTemplatesModule.routineTemplatesForAge(36).find((r) => r.id === "morning");
-  const started = Date.now() - 14 * 86_400_000;
-  const plan = routine ? routineTemplatesModule.routineToPlan(routine, h.lang, "", started) : null;
-  const approved = new Date(Date.now() - 8 * 86_400_000).toISOString();
-  const book = { id: "plan-dropoff.sweep", bookId: "plan-dropoff.sweep", kind: "plan", pattern: "plan-dropoff", lang: h.lang,
-    stepMenuIds: ["goodbye-ritual", "thing-from-home", "door-opens-again"], minutes: 5, time: "evening", boxItemIds: ["book"], durationDays: 14,
-    approvedAt: approved, approvedBy: "sweep", createdAt: approved, updatedAt: approved, status: "active" };
-  // H04 Phase B: one synthetic moment kept the day before the page clock, so the week has something in it.
-  const pageNow = await h.page.evaluate(() => Date.now());
-  const moment = { id: "sweep-week-moment", timestamp: new Date(pageNow - 86_400_000).toISOString(), behaviorType: "Moment", trigger: "Put his shoes on by the door.", notes: "", response: "" };
-  await h.page.evaluate(({ id, collections }) => {
-    for (const [col, docs] of Object.entries(collections)) {
-      const key = `arbor.${col}.${id}`;
-      let old = [];
-      try { old = JSON.parse(localStorage.getItem(key) || "[]"); } catch { old = []; }
-      const ids = new Set(docs.map((d) => d.id));
-      localStorage.setItem(key, JSON.stringify([...(Array.isArray(old) ? old : []).filter((d) => !ids.has(d?.id)), ...docs]));
-    }
-  }, { id: childId, collections: { actionPlans: plan ? [plan] : [], books: [book], ...(hour === "sunday" ? { behaviorLogs: [moment] } : {}) } });
-  await h.page.reload({ waitUntil: "domcontentloaded" });
-  const end = await h.need("main [data-testid=now-hour-end]", `the hour list's end line (${hour})`, 12_000);
-  const focus = await h.page.evaluate(() => [...document.querySelectorAll("main [data-hour-focus]")].map((el) => el.getAttribute("data-hour-focus")));
-  const items = await h.page.evaluate(() => [...document.querySelectorAll("main [data-hour-item]")].map((el) => el.getAttribute("data-hour-item")));
-  const shown = await h.page.evaluate(() => document.querySelector("main [data-testid=now-kicker]")?.getAttribute("data-hour") ?? null);
-  if (focus.length !== 1) throw new Error(`hour-${hour}: ${focus.length} [data-hour-focus] on Now, not exactly one`);
-  if (items.length > 2) throw new Error(`hour-${hour}: ${items.length} [data-hour-item] on Now (${items.join(",")}), more than two`);
-  if (shown !== HOUR_SHOWN[hour]) throw new Error(`hour-${hour}: the page reads the ${shown ?? "no"} hour, not ${HOUR_SHOWN[hour]}`);
-  const expected = HOUR_EXPECTED_FOCUS[hour];
-  if (expected && focus[0] !== expected) throw new Error(`hour-${hour}: the focus is ${focus[0]}, not the seeded ${expected}`);
-  await h.top(end);
-  return { via: `hour ${hour} · focus ${focus[0]} · items ${items.join(",") || "none"}` };
-}
-/** The Sunday on or after today, 19:40 local (the look-back hour once built; an evening until then), as the page clock. */
-function sundayClock(realNow = Date.now()) {
-  const d = new Date(realNow);
-  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T19:40:00`;
-}
-
-/**
  * THE STATES TABLE. route → [{ name, run(h), from?, now?, only?(vp), writes? }].
  *  `from` = the hash the state loads (a route, or a route + query: "journal?view=all");
  *  `now` = the page clock, "HH:MM" local or ISO (B-LOOP-17: `/?now=` → lib/devClock, honoured
@@ -1089,27 +1006,6 @@ const STATES = {
         await h.top(await h.need("[data-testid=coach-answer-cards]", "the structured answer (the coach report)", 12_000));
       },
     },
-    // H12 — asking after the trial: calm, never a wall. This context reads an ended trial and
-    // /api/chat answers the server's 402 trial_ended body (no model call); the thread shows
-    // the calm card in Arbor's place, never the modal.
-    {
-      name: "ask-after-trial",
-      writes: "none (POST /api/chat is answered 402 trial_ended in this context)",
-      setup: async (context) => {
-        await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement({ ended: true })));
-        await context.route(/\/api\/chat(\?|$)/, (route) => route.fulfill({
-          status: 402, contentType: "application/json",
-          body: JSON.stringify({ error: "Your Arbor trial has ended", details: "Subscribe to Arbor Plus to keep Arbor's answers coming.", upgrade: { feature: "trial_ended", plan: "plus" } }),
-        }));
-      },
-      run: async (h) => {
-        const box = await h.need([".companion-conversation:not([hidden]) [data-testid=companion-composer] textarea", "[data-primary-move=ask] textarea"], "the Ask composer");
-        await box.fill(ASK_Q[h.lang]);
-        await h.click([".companion-conversation:not([hidden]) [data-testid=coach-send]", "[data-testid=coach-send]"], [], "the send button");
-        await h.top(await h.need("[data-testid=trial-ended-ask]", "the calm after-trial card", 12_000));
-        return { via: "entitlement read as an ended trial; /api/chat → 402 trial_ended (this context only)" };
-      },
-    },
     {
       name: "tone-sheet",
       run: async (h) => {
@@ -1119,12 +1015,6 @@ const STATES = {
     },
   ],
   overview: [
-    // H04 — Now by the hour: the board's four presets (AB-Now-D), each with the hour's sources seeded.
-    { name: "hour-morning", now: "07:41", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "morning") },
-    { name: "hour-day", now: "13:10", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "day") },
-    { name: "hour-evening", now: "19:40", writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "evening") },
-    // H04 Phase B (Release 2): the Sunday look-back leads.
-    { name: "hour-sunday", get now() { return sundayClock(); }, writes: HOUR_STATE_WRITES, run: (h) => hourState(h, "sunday") },
     // P5 critic r1 on #/overview (pass A9, 6 Oct): the loop's own states.
     // practice-did = loop-morning-did; practice-quotes = loop-quotes.
     // B-LOOP-17: `now` = the page clock (`/?now=HH:MM`, lib/devClock — dev server only);
@@ -1341,11 +1231,9 @@ const STATES = {
   // titles only) and the word search. Every answer is undone through the
   // card's own Undo (restores the pre-answer document); the throwaway
   // context discards the kept line's keepsake.
-  // H15 (Arbor 2.0): #/milestones is the milestone map; these states drive the list at ?view=list.
   milestones: [
     {
       name: "notice-seen",
-      from: "milestones?view=list",
       writes: "one milestone answer in the local record; the card's Undo restores the pre-answer document after the shot (cell.undone = the first card asks again)",
       run: async (h) => {
         await h.click("[data-testid=ms-shelf-map] [data-primary-move] [data-answer=yes]", [], "the first Notice card's Seen it");
@@ -1362,7 +1250,6 @@ const STATES = {
     },
     {
       name: "not-yet",
-      from: "milestones?view=list",
       writes: "one milestone answer in the local record; the card's Undo restores it after the shot",
       run: async (h) => {
         await h.click("[data-testid=ms-shelf-map] [data-primary-move] [data-answer=not_yet]", [], "the first Notice card's Not yet");
@@ -1378,7 +1265,6 @@ const STATES = {
     },
     {
       name: "notice-kept",
-      from: "milestones?view=list",
       writes: "one milestone answer + one keepsake line in the local record; Undo restores the milestone, the throwaway context drops the keepsake",
       run: async (h) => {
         await h.click("[data-testid=ms-shelf-map] [data-primary-move] [data-answer=yes]", [], "the first Notice card's Seen it");
@@ -1397,7 +1283,6 @@ const STATES = {
     },
     {
       name: "not-sure",
-      from: "milestones?view=list",
       writes: "one milestone answer in the local record; the card's Undo restores it after the shot",
       run: async (h) => {
         // B-DESIGN-03 (a962f4fa): the stamp rides the stamped NoticeCard's SegmentedAnswers
@@ -1417,14 +1302,12 @@ const STATES = {
     },
     {
       name: "quiet-shelves",
-      from: "milestones?view=list",
       run: async (h) => {
         await h.top(await h.need("[data-testid=ms-quiet-shelves]", "the quiet shelves (shelf-level practices)"));
       },
     },
     {
       name: "door-open",
-      from: "milestones?view=list",
       run: async (h) => {
         const words = await h.first("[data-testid=ms-shelf][data-shelf=words] [data-testid=ms-shelf-door]", 3_000);
         if (words) await words.click({ timeout: 5_000 });
@@ -1434,7 +1317,6 @@ const STATES = {
     },
     {
       name: "search",
-      from: "milestones?view=list",
       run: async (h) => {
         // V77 list: a desk shows the search field beside the area; a phone opens it from the icon leading the tiles.
         if (!(await h.first("[data-testid=ms-search]", 1_500))) await h.click("[data-testid=ms-search-open]", [], "the search icon");
@@ -1447,7 +1329,6 @@ const STATES = {
     {
       // B-LOOP-17: a fresh child (0 observations) — every shelf in its empty-but-not-"0" form.
       name: "loop-first-open",
-      from: "milestones?view=list",
       writes: FIRST_OPEN_WRITES,
       run: async (h) => {
         return firstOpen(h, "[data-testid=ms-shelf-map]", "the shelf map on first open");
@@ -1612,28 +1493,8 @@ const STATES = {
     },
   ],
   consult: [
-    // H21 (Arbor 2.0 R2): #/consult is the circle and the visit screen; the
-    // summary builder's states below run on #/handoff, its own address.
-    {
-      name: "room-open",
-      writes: "none (the room is page state; closing it would add a device ledger row, so the sweep leaves it open)",
-      run: async (h) => {
-        const show = await h.need("[data-testid=care-show-room]", "Show it in the room");
-        await show.click({ timeout: 5_000 });
-        await h.need("[data-testid=care-room]", "the room (temporary full screen)");
-        return { via: "#/consult · Show it in the room" };
-      },
-    },
-    {
-      name: "after",
-      run: async (h) => {
-        await h.click("[data-testid=care-phase-after]", [], "After the visit");
-        await h.top(await h.need("[data-testid=care-phase-after][aria-pressed=\"true\"]", "After the visit pressed"));
-      },
-    },
     {
       name: "step2",
-      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         // design v10.1: step 2 (What changed) is the reason section in Getting ready
@@ -1643,7 +1504,6 @@ const STATES = {
     },
     {
       name: "step3",
-      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         await h.click("[data-testid=consult-build]", [], "Build the one-page summary");
@@ -1654,7 +1514,6 @@ const STATES = {
     },
     {
       name: "preview-open",
-      from: "handoff",
       run: async (h) => {
         await consultPediatrician(h);
         await h.click("[data-testid=consult-build]", [], "Build the one-page summary");
@@ -1731,10 +1590,6 @@ const STATES = {
       },
     },
     { name: "prog-steady-nights", from: "development?view=program", writes: PROGRAM_STATE_WRITES, run: async (h) => { await programState(h, "prog-steady-nights"); } },
-    // H17 (Arbor 2.0): My child › an area — the six lanes (Talking first, full to its sources; Body with its story lane).
-    { name: "area-talking", from: "development?view=area&area=talking", writes: "none", run: async (h) => { await h.top(await h.need("[data-testid=area-page] [data-lane=notice]", "the area page's Notice lane")); } },
-    { name: "area-talking-full", from: "development?view=area&area=talking", writes: "none", run: async (h) => { await h.top(await h.need("#ar-full", "Do today, in full (H37)")); } },
-    { name: "area-body", from: "development?view=area&area=body", writes: "none", run: async (h) => { await h.top(await h.need("[data-testid=area-page] [data-lane=notice]", "the Body area page")); } },
     {
       name: "prog-coach",
       from: "development?view=program",
@@ -1795,38 +1650,6 @@ const STATES = {
       run: async (h) => { await h.need("[data-module=brief-draft]", "the brief draft"); await h.top(await h.need("[data-testid=school-brief-actions]", "the brief's actions row")); },
     },
   ],
-  // Arbor 2.0 R2 (H22/H33): For you's second tab, Your playbook, lives on the same route (`?view=playbook`).
-  masterclasses: [
-    {
-      name: "playbook",
-      from: "masterclasses?view=playbook",
-      run: async (h) => { await h.need("[data-testid=your-playbook]", "For you › Your playbook"); },
-    },
-  ],
-  // Arbor 2.0 R1 (H05/H06/H08): the Family plan's two new views live on the same route
-  // (`?view=weeks`, `?view=inbox`); the default `#/family-plan` cell is unchanged.
-  "family-plan": [
-    {
-      name: "weeks",
-      from: "family-plan?view=weeks",
-      run: async (h) => { await h.need("[data-module^=family-week]", "the Next two weeks view (desk lanes / phone list)"); },
-    },
-    {
-      name: "inbox",
-      from: "family-plan?view=inbox",
-      run: async (h) => { await h.need("[data-module=family-inbox-list]", "the family inbox"); },
-    },
-    {
-      name: "date-open",
-      from: "family-plan?view=weeks",
-      run: async (h) => {
-        await h.need("[data-module^=family-week]", "the Next two weeks view");
-        await h.click(["main [data-testid=family-week-row]", "main .fw-ev"], [], "the first date in the fortnight");
-        const sel = await h.need(["[role=dialog]", "[data-testid=family-week-selected]"], "the date (sheet on the phone, the selected panel on desk)");
-        await h.top(sel);
-      },
-    },
-  ],
   [SHELL]: [
     {
       name: "settings",
@@ -1870,75 +1693,28 @@ const STATES = {
         return { via: "identity chip → Add a child → See Arbor Plus (entitlement read as free/enforced in this context only)" };
       },
     },
-    // H12 — the Plus moment (board AB-Plus). The entitlement is overridden in THIS context
-    // only: a running trial on its day 11 (four calendar days left, trialDays 14), so Now
-    // draws the day-11 card from the demo family's own record; the card's device ledger
-    // starts empty in the throwaway context.
     {
-      name: "plus-moment",
-      from: "overview",
-      setup: async (context) => { await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement())); },
-      run: async (h) => {
-        await h.top(await h.need("[data-testid=plus-moment]", "the day-11 Plus moment"));
-        return { via: "entitlement read as a running trial on day 11 (this context only)" };
-      },
-    },
-    {
-      name: "plus-sheet",
-      from: "overview",
-      setup: async (context) => { await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement())); },
-      run: async (h) => {
-        await h.click("[data-testid=plus-moment-open]", [], "See what Plus adds");
-        await h.need("[data-testid=plan-comparison]", "the What Arbor Plus adds sheet");
-        return { via: "day-11 card → See what Plus adds" };
-      },
-    },
-    {
-      // H03: search folded into the Arbor Line — the one field at the foot of every adult
-      // screen. Typing opens its results (the one result model) above the bar.
       name: "search",
       from: "overview",
       run: async (h) => {
-        const input = await h.need("[data-testid=line-input]", "the Arbor Line");
-        await input.click();
+        const label = h.tr("top.search") ?? "Search";
+        await h.click([`header button[aria-label="${label}"]`, "input[role=combobox][type=search]"], [], "the search door");
+        let input = await h.first("[role=dialog] input", 3_000);
+        if (!input) {
+          await h.page.evaluate(() => window.dispatchEvent(new CustomEvent("arbor:search:open")));
+          input = await h.need("[role=dialog] input", "the search modal");
+        }
         await input.fill(SHELL_SEARCH[h.lang]);
-        await h.need("[data-testid=line-results]", "the Line's results");
         await h.page.waitForTimeout(500);
       },
     },
     {
-      // H03: the Line focused and empty offers Write · Say it · Photo (the old Keep menu).
-      name: "line-keep",
+      name: "more-sheet",
       from: "overview",
+      only: (vp) => vp.w < 768,
       run: async (h) => {
-        await h.click("[data-testid=line-input]", [], "the Arbor Line");
-        await h.need("[data-testid=line-results] [data-line-quick=write]", "the Line's Keep rows");
-      },
-    },
-    {
-      // H07: the phone's five tabs (no Menu, no Talk) with the scope chip and Kids Studio above.
-      name: "tabs",
-      from: "overview",
-      only: (vp) => vp.w < 1024,
-      run: async (h) => {
-        await h.need("[data-testid=phone-tabs]", "the five tabs");
-        const n = await h.page.locator("[data-testid=phone-tabs] button").count();
-        if (n !== 5) throw new StateTargetMissing(`the phone bar holds ${n} tabs, not five`);
-        await h.need("[data-testid=account-menu-trigger]", "the scope chip");
-        await h.need("[data-testid=kids-studio-button]", "the Kids Studio button");
-      },
-    },
-    {
-      // H07: the desktop rail — five places, a divider, Care, and Safety at the foot.
-      name: "rail",
-      from: "overview",
-      only: (vp) => vp.w >= 1024,
-      run: async (h) => {
-        await h.need("[data-testid=app-sidebar]", "the rail");
-        const homes = await h.page.locator("[data-testid=app-sidebar] nav [data-home]").evaluateAll((els) => els.map((e) => e.getAttribute("data-home")));
-        if (homes.join(",") !== "now,family,child,together,learn,care") throw new StateTargetMissing(`the rail reads ${homes.join(",")}`);
-        await h.need("[data-testid=rail-divider]", "the divider");
-        await h.need("[data-testid=sidebar-safety]", "Safety at the foot of the rail");
+        await h.click("nav button[aria-expanded]", [h.tr("nav.short.more")], "the More tab");
+        await h.need("[role=dialog]", "the More sheet");
       },
     },
     {
@@ -1949,28 +1725,15 @@ const STATES = {
       run: async (h) => { await openAccountMenu(h); },
     },
     {
-      // H13: the Kids Studio button, top right of every adult screen, opens the ONE sheet.
-      // The demo's active child decides whether it holds Start playing (from 3) or the
-      // "From 3, …" line.
-      name: "kids-studio",
-      from: "overview",
-      run: async (h) => {
-        await h.click("[data-testid=kids-studio-button]", [], "the Kids Studio button");
-        await h.need("[role=dialog] [data-testid=kids-studio-sheet]", "the Kids Studio sheet");
-        if (!(await h.has("[role=dialog] [data-testid=kids-studio-start]", 3_000))) h.skip("the active demo child is under three: the sheet shows the from-three line");
-      },
-    },
-    {
-      // H13 (re-pinned from B-SHELL-35): Together › Play's Start playing is the second door
-      // to the same sheet; its Start playing hands over (hero-first or Kid Mode's dialog).
+      // B-SHELL-35: Kid Mode leaves the chrome; its parent door is Together's hand-over
+      // (Together › Play › Start playing). The demo's active child decides whether the door
+      // shows (from 3) or the card says "From 3, …".
       name: "kid-door",
       from: "daily-play",
       run: async (h) => {
         if (!(await h.has("[data-testid=together-start-playing]", 6_000))) h.skip("the active demo child is under three: the hand-over shows the from-three line");
         await h.click("[data-testid=together-start-playing]", [], "Together's Start playing");
-        await h.need("[role=dialog] [data-testid=kids-studio-start]", "the Kids Studio sheet");
-        await h.click("[role=dialog] [data-testid=kids-studio-start]", [], "the sheet's Start playing");
-        await h.need("[role=dialog]", "the Kid Mode door (hero-first step or Kid Mode)");
+        await h.need("[role=dialog]", "the Kid Mode door sheet");
       },
     },
   ],

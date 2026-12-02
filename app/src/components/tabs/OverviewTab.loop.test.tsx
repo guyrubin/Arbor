@@ -311,10 +311,9 @@ describe("B-DESIGN-04 · Today takes the blend frame", () => {
     // one lead renders, so one deep card is on screen.
     expect(strip(todayFile("NowLoopBlocks.tsx"))).not.toMatch(/arbor-depth-primary|--arbor-shadow-primary/);
     const view = strip(todayFile("NowView.tsx"));
-    // H04 (Now by the hour): the morning routine is a fourth deep lead card (the plan book at bedtime is a loop card).
-    expect(view.match(/arbor-depth-primary/g)).toHaveLength(4);
-    // These four deep cards are alternatives in the same lead expression.
-    for (const [lead, guard] of [["routine", "routineNow"], ["visit", "visit"], ["step", "chosen"], ["program", "program"]]) {
+    expect(view.match(/arbor-depth-primary/g)).toHaveLength(3);
+    // These three deep cards are alternatives in the same lead expression.
+    for (const [lead, guard] of [["visit", "visit"], ["step", "chosen"], ["program", "program"]]) {
       expect(view).toContain(`: lead === "${lead}" && ${guard} ? <section className="now-lead arbor-depth-primary" data-module="now-${lead}"`);
     }
     expect(view).toContain(': lead === "tonight" ? <section');

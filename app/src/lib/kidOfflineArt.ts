@@ -13,8 +13,6 @@ import { allBookPages } from "./library/bookShape";
 import { bookPlatesFor } from "./library/books";
 import { isPlanBook, type AnyBook } from "./library/types";
 import { lastFinishByBook } from "./bookReads";
-import { sharedNarrationUrls, type VoiceFolder } from "./library/narrationFiles";
-import { offlineKeepingOn } from "./offline/offlineKeeping";
 
 export const KID_RECENT_BOOKS = 3;
 /** The most art URLs the worker warms from one message (public/sw.js ART_MAX). */
@@ -66,34 +64,15 @@ export function kidOfflineArtUrls(theme: KidThemeId, tonightStoryId: string | nu
   return [...new Set(urls.filter(webp))];
 }
 
-const kidAudio = (u: string): boolean => /^\/audio\/[\w/.-]+\.(?:mp3|m4a|wav|json)$/.test(u) && !u.includes("..");
-
-/** Hand the list to the active service worker (no-op without one). Art goes to
- *  the kid-art cache; H31 (Kids T15): narration and cue sidecars (/audio/…) go
- *  to the kid-audio cache, which also answers the reader's range requests.
- *  Nothing is warmed while Settings › On your phone › offline is off. */
+/** Hand the list to the active service worker (no-op without one). */
 export function precacheKidArt(urls: readonly string[]): void {
   try {
     const controller = (globalThis.navigator as Navigator | undefined)?.serviceWorker?.controller;
-    if (!controller || urls.length === 0 || !offlineKeepingOn()) return;
-    const art = urls.filter(webp);
-    const audio = urls.filter(kidAudio);
-    if (art.length) controller.postMessage({ type: "kid-art-precache", urls: art });
-    if (audio.length) controller.postMessage({ type: "kid-audio-precache", urls: audio });
+    if (!controller || urls.length === 0) return;
+    controller.postMessage({ type: "kid-art-precache", urls: [...urls] });
   } catch {
     /* no service worker: the art simply loads online */
   }
-}
-
-/**
- * H31 (Kids T15, B-BOOK-35): a library book's SHARED narration for the
- * child's language — every name-free page file and its cue sidecar
- * (lib/library/narrationFiles). Name-bearing files are never public; they
- * stay in the child's private device copy (lib/bookAssetStore).
- */
-export function libraryBookNarrationUrls(book: AnyBook, lang: "en" | "he"): string[] {
-  const folders: VoiceFolder[] = lang === "he" ? ["he-m", "he-f"] : ["en"];
-  return [...new Set(folders.flatMap((f) => Object.values(sharedNarrationUrls(book, f))))].filter(kidAudio);
 }
 
 /**

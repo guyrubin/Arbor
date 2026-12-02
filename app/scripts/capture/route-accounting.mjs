@@ -27,7 +27,7 @@ export const ROUTE_ACCOUNT = Object.freeze({
   coach: 'parent',
   development: 'parent', milestones: 'parent', language: 'parent', screening: 'parent', timeline: 'parent', journal: 'parent', behaviors: 'parent',
   profile: 'parent', science: 'parent',
-  practice: 'parent', 'daily-play': 'parent', plans: 'parent', stories: 'parent', 'bedtime-stories': 'parent', comics: 'parent', programs: 'parent',
+  practice: 'parent', 'daily-play': 'parent', plans: 'parent', stories: 'parent', 'bedtime-stories': 'parent', comics: 'parent',
   speech: 'preview', mimic: 'preview', feelings: 'preview', adventures: 'preview',
   masterclasses: 'parent', learn: 'parent', family: 'parent',
   consult: 'parent', handoff: 'parent', safety: 'parent', 'care-team': 'parent', appointments: 'parent', sharing: 'parent', reports: 'parent', 'school-brief': 'parent',

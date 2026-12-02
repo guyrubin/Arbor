@@ -226,10 +226,6 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || format('{0}.firebasestorage.app', secrets.GCP_PROJECT_ID) }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-          # H29 phone alerts: the Web Push certificate's PUBLIC key (repo
-          # variable; unset = alerts say they cannot reach the phone; the
-          # sender id comes from the app id). infra/scheduler-phone-alerts.yaml step 1.
-          VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
         run: |
           npm run build
           rm -f dist/server.cjs dist/server.cjs.map

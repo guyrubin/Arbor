@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="arbor_widget_medium_label">Arbor הערב</string>
-    <string name="arbor_widget_small_label">Arbor שואל</string>
-    <string name="arbor_widget_description">השאלה של הערב בהקשה אחת והעלה החדש. עונים בלי לפתוח את Arbor.</string>
-    <string name="arbor_widget_off">אפשר להפעיל ב־Arbor › הגדרות › בטלפון.</string>
-</resources>

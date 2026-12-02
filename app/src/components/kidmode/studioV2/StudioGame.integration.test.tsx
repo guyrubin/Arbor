@@ -340,12 +340,6 @@ describe("existing mechanics keep answers local only inside V2", () => {
       vi.advanceTimersByTime(round.beats * round.intervalMs + 1);
       click(draw().find(node => node.type === ("play-button" as unknown)));
     }
-    // H23: no stars — the child's own beat on four drums, Sprout copies it, then the goodbye.
-    expect(draw().some(node => node.type === GameFinish)).toBe(false);
-    click(draw().find(node => node.props?.["data-beat-own-pad"] === 0));
-    click(draw().find(node => node.props?.["data-beat-own-pad"] === 2));
-    click(draw().find(node => node.type === ("play-button" as unknown)));
-    vi.advanceTimersByTime(6000);
     expect(draw().some(node => node.type === GameFinish)).toBe(true);
     expect(h.log).toHaveBeenCalledTimes(playOnly ? 0 : BEAT_SETS[0].rounds.length); expect(h.click).toHaveBeenCalled(); expect(h.note).toHaveBeenCalledOnce();
   });

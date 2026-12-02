@@ -44,15 +44,6 @@
   --arbor-note-ink:        #6b4a05;
   --arbor-mark-hi:         #fff3c4;   /* a highlighted line in a drawn message */
   --arbor-shadow-tile: 0 0 0 1px var(--arbor-rule), 0 1px 2px #14225a0a, 0 14px 28px -22px #14225a38;
-  /* H01 (Arbor 2.0) — Arbor's answer: the four header families. Categorical:
-     the colour names the KIND of line (explains · to do · to say · ask
-     someone), never good or bad, and sits on the header and its icon only; the
-     text stays ink. Each ink holds 4.5:1 on paper and on its own wash
-     (answerModel.test pins the arithmetic). */
-  --arbor-a-explain: var(--arbor-clay);    --arbor-a-explain-w: #e8f0fc;
-  --arbor-a-do:      var(--arbor-lav-ink); --arbor-a-do-w:      #f1ebfd;
-  --arbor-a-say:     #0b766e;              --arbor-a-say-w:     #e3f4f2;
-  --arbor-a-ask:     var(--arbor-sky-ink); --arbor-a-ask-w:     #e4f1f8;
 }
 
 /* ── the .ds root: canvas names → production tokens ────────────────────────── */

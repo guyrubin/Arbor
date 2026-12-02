@@ -293,7 +293,7 @@ export async function collectRecordStates({ page, context, fixture, viewport, ou
     await expose(byId('said-sheet'));
   });
   await screen('milestones', 'preserved-milestone-editor', async cell => {
-    await load('milestones?view=list'); await visible(cell, 'EXISTING_MILESTONE_MAP', byId('ms-shelf-map'));
+    await load('milestones'); await visible(cell, 'EXISTING_MILESTONE_MAP', byId('ms-shelf-map'));
     const headerText = await byId('ms-header').innerText();
     const quoteState = recordQuoteProjection(headerText, fixture);
     check(cell, 'MILESTONE_CONTEXT_EXCLUDES_GENERATED_QUOTE', quoteState.generatedAbsent && quoteState.negativeFixtureIntact, quoteState);
@@ -341,22 +341,22 @@ export async function collectRecordStates({ page, context, fixture, viewport, ou
 
   for (const entry of SEARCH_ROUTES) {
     const label = entry[viewport.lang];
-    // H03: search is the Arbor Line's at every width.
-    const searchSurface = () => page.locator('[data-testid=line-results]');
+    const searchSurface = () => viewport.w < 1024 ? page.getByRole('dialog') : page.locator('#topbar-search-results');
     // Catalogue results can repeat this text as a subtitle. Require the real
     // route's My child subtitle too, rather than choosing an arbitrary first.
-    const result = () => searchSurface().getByRole('option')
+    const result = () => searchSurface().getByRole(viewport.w < 1024 ? 'button' : 'option')
       .filter({ has: page.getByText(label, { exact: true }) })
       .filter({ has: page.getByText(he ? 'הילד שלי' : 'My child', { exact: true }) });
     await screen('shell', `search-${entry.route}-label`, async cell => {
       await load('overview');
-      await page.locator('[data-testid=line-input]').click(); await page.locator('[data-testid=line-input]').fill(label);
+      if (viewport.w < 1024) { await page.keyboard.press('Control+k'); await page.getByRole('dialog').locator('input').fill(label); }
+      else await page.locator('input[aria-controls="topbar-search-results"]').fill(label);
       await result().waitFor({ state: 'visible' });
       check(cell, 'EXACTLY_ONE_CURRENT_ROUTE_RESULT', await result().count() === 1);
       check(cell, 'CURRENT_MY_CHILD_PLACE_LABEL', (await result().innerText()).includes(he ? 'הילד שלי' : 'My child'));
       check(cell, 'NO_LEGACY_HUB_SUBTITLE', !/Growth|Journal & Memories|צמיחה|יומן וזיכרונות/.test(await result().innerText()));
       await reachable(cell, 'SEARCH_RESULT_REACHABLE', result());
-      cell.search = { route: entry.route, surface: 'arbor-line', expectedPlace: 'child' };
+      cell.search = { route: entry.route, surface: viewport.w < 1024 ? 'mobile-search-modal' : 'desktop-topbar-search', expectedPlace: 'child' };
     });
     await screen(entry.route, `search-${entry.route}-arrived`, async cell => {
       const outgoing = await page.locator('#main [data-route="overview"]').elementHandle();

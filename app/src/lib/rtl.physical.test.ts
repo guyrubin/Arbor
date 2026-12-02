@@ -276,10 +276,7 @@ describe("OBJ-SHELL-03 · no dir-keyed border override on the shell asides", () 
 describe("B-SHELL-07 · the onboarding Back control mirrors under RTL", () => {
   it("OnboardingFlow's back chevron carries the inline RTL mirror (rtl: variant is not emitted there)", () => {
     const flow = stripComments(fs.readFileSync(path.join(COMPONENTS, "auth", "OnboardingFlow.tsx"), "utf8"));
-    // H10/H11 re-pin: Back now runs goBack (it removes a routine the next step would not name).
-    const anchor = "onClick={() => void goBack()}";
-    expect(flow).toContain(anchor);
-    const back = flow.slice(flow.indexOf(anchor), flow.indexOf("</button>", flow.indexOf(anchor)));
+    const back = flow.slice(flow.indexOf("onClick={() => controller.back()}"), flow.indexOf("</button>", flow.indexOf("onClick={() => controller.back()}")));
     expect(back).toContain('<Icon name="chevron_left"');
     expect(back).toContain('style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined}');
     // negative control: the pre-fix glyph had no mirror hint

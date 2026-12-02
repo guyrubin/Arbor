@@ -142,56 +142,6 @@ export function selectPoseSession(seed = "pose-session", cards: PoseCard[] = POS
   return ordered.slice(0, Math.min(POSE_ROUNDS_PER_SESSION, cards.length));
 }
 
-/**
- * H23 (KS-Studio "Play depth"): Hero Pose runs as a POSE STORY — four poses
- * from the twelve above make one story with a beginning, a middle and an end
- * ("Be a tree in the wind": a seed, stand tall, the wind blows, still again).
- * A grown-up still confirms each pose; nothing is detected or graded. Lines are
- * third person (or "we"), so the Hebrew reads the same for every child.
- */
-export interface PoseStoryStep { poseId: PoseCard["id"]; line: { en: string; he: string } }
-export interface PoseStory { id: string; title: { en: string; he: string }; steps: PoseStoryStep[]; end: { en: string; he: string } }
-
-const ps = (poseId: string, en: string, he: string): PoseStoryStep => ({ poseId, line: { en, he } });
-export const POSE_STORIES: PoseStory[] = [
-  { id: "tree-wind", title: { en: "Be a tree in the wind", he: "להיות עץ ברוח" }, end: { en: "What a tall, calm tree!", he: "איזה עץ גבוה ורגוע!" }, steps: [
-    ps("seed", "First, a tiny seed sleeps in the ground.", "קודם, זרע קטן ישן באדמה."),
-    ps("tree", "The seed grows into a tall tree. Arms up!", "הזרע גדל לעץ גבוה. ידיים למעלה!"),
-    ps("river-balance", "The wind blows. The branches sway.", "הרוח נושבת. הענפים מתנדנדים."),
-    ps("balloon", "The wind stops. The tree is still again.", "הרוח נרגעת. העץ שוב שקט."),
-  ] },
-  { id: "zoo-walk", title: { en: "A walk at the zoo", he: "טיול בגן החיות" }, end: { en: "Bye-bye, zoo!", he: "ביי ביי, גן חיות!" }, steps: [
-    ps("flamingo", "The flamingo stands on one leg.", "הפלמינגו עומד על רגל אחת."),
-    ps("penguin", "The penguin waddles over to say hello.", "הפינגווין מתנודד להגיד שלום."),
-    ps("sleepy-cat", "A lion cub stretches like a sleepy cat.", "גור אריות מתמתח כמו חתול ישנוני."),
-    ps("butterfly", "Butterflies fly with us all the way home.", "פרפרים עפים איתנו כל הדרך הביתה."),
-  ] },
-  { id: "hero-day", title: { en: "A hero's day", he: "יום של גיבור" }, end: { en: "The hero's day is done.", he: "היום של הגיבור נגמר." }, steps: [
-    ps("star", "The hero wakes up big as a star.", "הגיבור מתעורר גדול כמו כוכב."),
-    ps("strong", "Strong arms lift a heavy box.", "ידיים חזקות מרימות ארגז כבד."),
-    ps("fly", "Whoosh! The hero flies to help a friend.", "ווש! הגיבור עף לעזור לחבר."),
-    ps("balloon", "A balloon floats down, and the hero rests.", "בלון מרחף למטה, והגיבור נח."),
-  ] },
-  { id: "rainy-garden", title: { en: "A rainy garden", he: "גינה בגשם" }, end: { en: "The garden is full of colour.", he: "הגינה מלאה צבעים." }, steps: [
-    ps("seed", "A little seed waits for the rain.", "זרע קטן מחכה לגשם."),
-    ps("rainbow-reach", "The rain stops. A rainbow!", "הגשם נגמר. קשת!"),
-    ps("butterfly", "A butterfly comes to visit.", "פרפר בא לבקר."),
-    ps("flamingo", "A bird stands in a puddle on one leg.", "ציפור עומדת בשלולית על רגל אחת."),
-  ] },
-];
-
-/** One pose story per sitting: stable for the day, the next one on Play again. */
-export function selectPoseStory(seed: string, turn = 0, stories: PoseStory[] = POSE_STORIES): PoseStory {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return stories[(h + turn) % stories.length];
-}
-
-/** The story's poses, in order (every step names one of the twelve cards). */
-export function poseStoryCards(story: PoseStory, cards: PoseCard[] = POSE_CARDS): PoseCard[] {
-  return story.steps.map((st) => cards.find((c) => c.id === st.poseId)!).filter(Boolean);
-}
-
 export interface BeatRound {
   beats: number;
   intervalMs: number;

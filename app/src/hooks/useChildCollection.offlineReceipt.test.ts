@@ -14,7 +14,6 @@ import type { ActionLoopEntry } from "../actionLoop/model";
 import { settleOrQueue, QUEUED_ACK_MS } from "../lib/firestoreWrite";
 import { sameLocalHistoryRows } from "../lib/historyWindow";
 import * as syncStore from "../lib/syncStore";
-import * as freshnessStore from "../lib/offline/freshnessStore";
 
 function collectionHarness() {
   const write = vi.fn<(path: string, row: ActionLoopEntry) => Promise<void>>().mockResolvedValue();
@@ -26,7 +25,7 @@ function collectionHarness() {
     react,
     "firebase/firestore": { doc: (_db: unknown, ...parts: string[]) => parts.join("/"), setDoc: (path: string, row: ActionLoopEntry) => write(path, row) },
     "../lib/firebase": { db: {}, firebaseEnabled: true }, "../context/AuthContext": { useAuth: () => ({ user: { uid: "owner" } }) },
-    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshnessStore, /* H31 */ "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
+    "../lib/syncStore": syncStore, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
   };
   const code = ts.transpileModule(readFileSync(new URL("./useChildCollection.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const module = { exports: {} as { useChildCollection: (child: string, name: string) => ChildCollection<ActionLoopEntry> } };
