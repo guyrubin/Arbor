@@ -263,7 +263,8 @@ describe("IA-06 · Breadcrumb markup", () => {
 describe("IA-06 · crumb levels follow the route's home and its pill row", () => {
   const t = (lang: "en" | "he") => (key: string) => translate(lang, key);
   it.each([
-    ["overview", ["Now", QUESTION]],
+    // H14 (AB-Phone "Now › Today", AB-Hebrew-Phone "עכשיו › היום"): Now's first tab is Today now.
+    ["overview", ["Now", "Today", QUESTION]],
     // v4: #/development is My child's "Milestones" reading.
     ["development", ["My child", "Milestones", QUESTION]],
     ["milestones", ["My child", "Milestones", QUESTION]],
@@ -274,7 +275,7 @@ describe("IA-06 · crumb levels follow the route's home and its pill row", () =>
 
   it("HE: the same levels in Hebrew", () => {
     expect(crumbLevelsFor("development", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["הילד שלי", "אבני דרך", QUESTION]);
-    expect(crumbLevelsFor("overview", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["עכשיו", QUESTION]);
+    expect(crumbLevelsFor("overview", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["עכשיו", "היום", QUESTION]);
   });
 
   it("ancestors carry their routes; the sheet level carries none", () => {
@@ -480,8 +481,8 @@ describe("IA-06 · the sheet's crumb", () => {
     expect(levelsOf(html).map(l => l.label)).toEqual(["My child", "Milestones", "Mornings at home"]);
   });
 
-  it("#/overview with the question sheet open: Now › the question (the Now pill is not repeated)", () => {
-    expect(levelsOf(renderToStaticMarkup(<SheetBreadcrumb label={QUESTION} close={vi.fn()} />)).map(l => l.label)).toEqual(["Now", QUESTION]);
+  it("#/overview with the question sheet open: Now › Today › the question (H14: the first tab is Today, not a second Now)", () => {
+    expect(levelsOf(renderToStaticMarkup(<SheetBreadcrumb label={QUESTION} close={vi.fn()} />)).map(l => l.label)).toEqual(["Now", "Today", QUESTION]);
   });
 
   it("Hebrew: the levels in Hebrew under the Hebrew landmark name", () => {
@@ -551,7 +552,7 @@ describe("IA-06 · the crumb renders inside the open dialog, under its title", (
       </Sheet>,
     );
     expectInDialog(html, lang, 'class="topic-sheet"');
-    expect(levelsOf(html).map(l => l.label)).toEqual([lang === "he" ? "עכשיו" : "Now", QUESTION]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(lang === "he" ? ["עכשיו", "היום", QUESTION] : ["Now", "Today", QUESTION]);
   });
 
   it.each(["en", "he"] as const)("the portrait selection on #/development (%s): the same, in the centred dialog", (lang) => {

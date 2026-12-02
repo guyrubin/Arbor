@@ -582,6 +582,8 @@ function useArborState() {
   const recordPracticeDose = (entry: ActionLoopEntry) => {
     if (entry.source !== "practice") return;
     void actionLoopCol.upsert({ ...entry, ...(activeFamilyTopic ? { topicId: activeFamilyTopic.id } : {}) });
+    // H37: an area's "How did it go?" row (areaTry.*) is not the daily dose; it emits no practice_dose event.
+    if (entry.id.startsWith("areaTry.")) return;
     try { track("practice_dose", { answer: entry.outcome === "not_today" ? "not_today" : "did" }); } catch { /* noop */ }
   };
   // B-ASKJB-33 — the second tap ("And {name}? Calmer · Same · Harder"):
