@@ -14,6 +14,8 @@ import { careR2Copy } from "./careR2Copy";
 
 /** Thrown by place() when the daily cards already hold HOME_EXERCISES_MAX. */
 export const CARDS_FULL = "cards_full";
+/** A step write that stops for a known reason carries it as a code, never as shown text. */
+export class StepStop extends Error { constructor(readonly code: string) { super(code); } }
 /** The step's place took nothing (no daily cards or no plan for this person). */
 const NOT_PLACED = "not_placed";
 
@@ -90,7 +92,7 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
         const placed = await placer.place(step, outcome);
         // H34 fix: a practice or plan step that wrote nothing is not approved —
         // the receipt ("Added to the daily cards", "Asked …") would be false.
-        if (!placed && (step.place === "practice" || step.place === "plan")) throw new Error(NOT_PLACED);
+        if (!placed && (step.place === "practice" || step.place === "plan")) throw new StepStop(NOT_PLACED);
         nextOutcome = setStep(outcome, step.id, { state: "approved", at: new Date().toISOString(), ...(placed ?? {}) });
       } else if (what === "notnow") {
         nextOutcome = setStep(outcome, step.id, { state: "notnow", at: new Date().toISOString() });
@@ -100,7 +102,8 @@ export default function OutcomeCard({ roleLabel, last, followUp, questions, next
       }
       await onSaveFollowUp({ ...followUp, outcome: nextOutcome });
     } catch (e) {
-      setError(e instanceof Error && e.message === CARDS_FULL ? "full" : e instanceof Error && e.message === NOT_PLACED ? "notPlaced" : "failed");
+      const code = e instanceof StepStop ? e.code : null;
+      setError(code === CARDS_FULL ? "full" : code === NOT_PLACED ? "notPlaced" : "failed");
     } finally {
       setBusy(null);
     }
