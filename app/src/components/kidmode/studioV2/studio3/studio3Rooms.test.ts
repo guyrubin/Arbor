@@ -103,7 +103,7 @@ describe("Kids Studio 3.0 copy: English and Hebrew, both whole", () => {
   });
 });
 
-describe("Kids Studio 3.0 switch (off by default; today's Studio unchanged)", () => {
+describe("Kids Studio 3.0 switch (on by default since Guy, 2 Dec 2026; a device can opt out)", () => {
   let store: Map<string, string>;
   const open = (search: string) => { vi.stubGlobal("location", { search }); resetStudio3FlagForTests(); };
   beforeEach(() => {
@@ -112,17 +112,18 @@ describe("Kids Studio 3.0 switch (off by default; today's Studio unchanged)", ()
     open("");
   });
   afterEach(() => { vi.unstubAllGlobals(); resetStudio3FlagForTests(); });
-  it("is off unless a device opts in", () => {
-    expect(studio3FlagOn()).toBe(false);
-    open("?studio3=1");
-    expect(studio3FlagOn()).toBe(true);
-    expect(store.get(STUDIO3_FLAG_KEY)).toBe("1");
-    open("");
+  it("is on unless a device opts out (Guy, 2 Dec 2026: on for everyone)", () => {
     expect(studio3FlagOn()).toBe(true);
     open("?studio3=0");
     expect(studio3FlagOn()).toBe(false);
+    expect(store.get(STUDIO3_FLAG_KEY)).toBe("0");
+    open("");
+    expect(studio3FlagOn()).toBe(false);
+    open("?studio3=1");
+    expect(studio3FlagOn()).toBe(true);
   });
   it("a saved room or garage restores only while the switch is on; otherwise home", () => {
+    open("?studio3=0");
     expect(restoredKidView("studio-room", "toybox")).toBe("home");
     expect(restoredKidView("studio-garage", null)).toBe("home");
     open("?studio3=1");

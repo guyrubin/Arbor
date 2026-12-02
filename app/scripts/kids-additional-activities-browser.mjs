@@ -522,7 +522,7 @@ export async function verifyAdditionalActivities({ browser, base, output }) {
   for (const { viewport, activity } of cells) {
     const phone = viewport.id.startsWith('mobile-');
     const nativeClock = activity.id === 'adventures';
-    const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce', hasTouch: phone, isMobile: phone });
+    const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce', hasTouch: phone, isMobile: phone }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
     const errors = [], brokenResources = [], unexpectedRequests = [], fixtureRequests = [], trace = [], targets = [];
     await context.route('**/*', route => {
       const url = new URL(route.request().url());

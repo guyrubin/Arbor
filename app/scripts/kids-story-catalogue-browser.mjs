@@ -247,7 +247,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
     };
     try {
       await mkdir(cellFolder, { recursive: true });
-      context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce' });
+      context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
       page = await context.newPage();
       page.setDefaultTimeout(12000);
       page.on('pageerror', error => errors.push(error.message));

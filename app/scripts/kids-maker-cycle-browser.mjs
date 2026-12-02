@@ -682,7 +682,7 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
     const started = Date.now();
     const phone = viewport.id.startsWith('mobile-') || viewport.id.startsWith('safari-');
     const nativeScene = nativeMakerScene(game.id), nativeClock = !!nativeScene;
-    const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce', hasTouch: phone, isMobile: phone });
+    const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce', hasTouch: phone, isMobile: phone }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
     const errors = [], brokenResources = [], unexpectedRequests = [], fixtureRequests = [];
     const stem = `${game.id}-${viewport.id}`;
     const record = { case: 'curated-maker-cycle', game: game.id, viewport: viewport.id, lang: viewport.lang,

@@ -21,7 +21,7 @@ export async function verifyBookPictureRecovery({ browser, base, output }) {
   const results = [];
   for (const cell of cells) for (const scenario of cases) {
     const label = `${cell.id}-${scenario.id}`;
-    const context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce' });
+    const context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce' }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
     const page = await context.newPage();
     const errors = [], requests = [], unexpected = [];
     let ready = false;

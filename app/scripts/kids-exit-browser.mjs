@@ -29,7 +29,7 @@ const browser = await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_
 const results=[];
 try {
  for(const cell of DEVICE_VIEWPORTS) {
-  const context=await browser.newContext({viewport:{width:cell.w,height:cell.h},reducedMotion:'reduce'});
+  const context=await browser.newContext({viewport:{width:cell.w,height:cell.h},reducedMotion:'reduce'}); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); // Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for
   await context.route('**/*',r=>r.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // Exercise the real wall-clock timer without sleeping three seconds per cell.
