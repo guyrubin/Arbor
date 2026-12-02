@@ -175,7 +175,7 @@ export default function ArborLine({
   // Polish 2 Dec (AB-Now-D): Now's desktop Line speaks to the hour; the phone keeps the short prompt.
   const desk = useComposition() === "desk";
   const key = desk && scope.placeholderKey === "companion.line.placeholder.now" && placeForTabId(activeTab) === "now"
-    ? `companion.line.placeholder.now.${nowHour(new Date())}` : scope.placeholderKey;
+    ? `companion.line.placeholder.now.${nowHour(new Date(), { lookBack: true })}` : scope.placeholderKey;
   const placeholder = online ? t(key, scope.vars) : t("elev.sync.answersOffline");
   return (
     <div ref={setWrap} className="arbor-line-wrap" data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>

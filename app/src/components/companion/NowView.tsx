@@ -790,9 +790,15 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // greeting (the shell's scope line carries the day and the time above it), ONE focus sheet
   // with the lead's face on white (no day arc), the hour's two items and its end line, and the
   // children, one line each, beside them. The rest of the week follows below its own heading.
-  if (desk && hour) {
-    const plainStage: NowStage = { renderArc: (face) => <div className="nh-sheet-face">{face}</div> };
-    return <DsRoot composition={composition} className="companion-page now-page now-v10 nh-desk" dir={he ? "rtl" : "ltr"}>
+  // The phone draws the same order in one column (AB-Phone): no arc, no four-stop strip.
+  if (hour) {
+    // The question's shipped guide picture, when there is one, stands beside the face as the
+    // board's book cover does (AB-Now-D: 210 px on desktop; AB-Phone: a small cover on the phone).
+    const plainStage: NowStage = { renderArc: (face, art) => <div className={art ? "nh-sheet-face has-art" : "nh-sheet-face"}>
+      {art && <img className="nh-sheet-art" src={art.src} srcSet={art.srcSet} alt="" width={desk ? 210 : 88} height={desk ? 280 : 118} loading="lazy" decoding="async" />}
+      <div className="nh-sheet-words">{face}</div>
+    </div> };
+    return <DsRoot composition={composition} className={`companion-page now-page now-v10 ${desk ? "nh-desk" : "nh-phone"}`} dir={he ? "rtl" : "ltr"}>
       <div className="nh-desk-grid">
         <div className="nh-desk-main">
           <div className="nh-head">
@@ -801,25 +807,30 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           <section className="nh-sheet" id="now-tonight" aria-label={hc.why[hour]}>
             <NowStageContext.Provider value={plainStage}>{leadChain}</NowStageContext.Provider>
           </section>
-          <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={false} />
-          {(topic || onTopicOpen) && <div className="nw-stage-q"><NowQuestionRow data-module="now-focus" lang={lang} topic={topic} onOpen={onTopicOpen} onCreate={onTopicCreate ? () => onTopicCreate("") : undefined} phone={false} /></div>}
+          <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={!desk && lead !== "urgent"} />
+          {(topic || onTopicOpen) && <div className="nw-stage-q"><NowQuestionRow data-module="now-focus" lang={lang} topic={topic} onOpen={onTopicOpen} onCreate={onTopicCreate ? () => onTopicCreate("") : undefined} phone={!desk} /></div>}
         </div>
-        {lead !== "urgent" && <div className="nh-desk-children"><NowChildLines now={now} /></div>}
+        {desk && lead !== "urgent" && <div className="nh-desk-children"><NowChildLines now={now} /></div>}
       </div>
       <h2 className="nh-kept" data-testid="now-hour-kept">{hc.keptSection}</h2>
-      <Route composition={composition} tight={false}>
+      <Route composition={composition} tight={!desk}>
         {waiting.length > 0 && <RouteSection id="now-waiting" n={n("now-waiting")} aria-labelledby={waitingTitleId}>
           {waitingHead(false)}
           <NowWaiting composition={composition} steps={waiting} />
         </RouteSection>}
         <RouteSection id="now-week" n={n("now-week")} aria-labelledby={weekTitleId}>
-          <Row12>{thisWeek}{worth}</Row12>
+          {desk ? <Row12>{thisWeek}{worth}</Row12> : thisWeek}
         </RouteSection>
         <RouteSection id="now-ahead" n={n("now-ahead")} aria-labelledby={aheadTitleId}>
-          <Row12>
+          {desk ? <Row12>
             {actionPlan}
             <Tile icon="calendar_month" kind="date" title={v10.stops.ahead} titleId={aheadTitleId} className="nw-ahead"><div className="nw-rows">{comingRows}</div>{comingExtras}</Tile>
-          </Row12>
+          </Row12> : <>
+            <div className="rhead"><h2 className="h3" id={aheadTitleId}>{v10.stops.ahead}</h2></div>
+            {actionPlan}
+            <section className="vt nw-ahead"><div className="nw-rows">{comingRows}</div>{comingExtras}</section>
+            {worth}
+          </>}
         </RouteSection>
       </Route>
     </DsRoot>;
