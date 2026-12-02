@@ -289,7 +289,9 @@ describe("LEAK 5: Ctrl/Cmd+K and body-portal modals are sealed in Kid Mode", () 
   // Line itself is not mounted in Kid Mode: CompanionWorkspace renders it only when !kidLocked).
   it("SettingsModal and PaywallModal are unmounted while locked; SearchModal is never mounted; the Line hides", () => {
     expect(src).not.toContain("<SearchModal");
-    expect(readSrc("components", "companion", "CompanionWorkspace.tsx")).toMatch(/\{!visible && !kidLocked && activeTab !== "safety" && <div[^>]*companion-line-rail/);
+    // polish 2 Dec (A-System §5.2): the Line may also show beside a docked conversation that is
+    // listening; the Kid Mode and Safety seals still gate every mount.
+    expect(readSrc("components", "companion", "CompanionWorkspace.tsx")).toMatch(/\{\(!visible \|\| \(lineHears && !modal\)\) && !kidLocked && activeTab !== "safety" && <div[^>]*companion-line-rail/);
     expect(src).toContain("{!kidLocked && <SettingsModal");
     expect(src).toContain("{!kidLocked && <PaywallModal");
   });

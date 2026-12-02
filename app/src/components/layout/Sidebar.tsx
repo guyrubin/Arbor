@@ -66,7 +66,7 @@ export default function Sidebar() {
       style={{ borderInlineEnd: "1px solid var(--arbor-rule)" }}
     >
       {/* 1 · the brand mark. CR-21: never a second <h1>; the name is the mark's label. */}
-      <div className="rail-mark"><ArborMark size={40} /></div>
+      <p className="rail-mark"><ArborMark size={40} /></p>
 
       {/* 2 · the five places; 3 · Care below the divider. */}
       <nav aria-label={t("elev.sidebar.nav.aria")} className="flex flex-col items-center gap-1.5">

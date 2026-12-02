@@ -294,7 +294,11 @@ describe("6 · Shell renders the row from pillRowFor alone", () => {
 
   it("the row shows wherever pillRowFor has more than one pill", () => {
     expect(shell).toContain("const pillRow = pillRowFor(section, activeTab);");
-    expect(shell).toContain("{pillRow.length > 1 && (");
+    // polish 2 Dec (AB-Now-D): the ONE tablist (pillTabs) sits in the band on desktop and under
+    // the strip on the phone; both mounts still show it only when pillRowFor has more than one pill.
+    expect(shell).toContain('<Topbar pills={composition === "desk" && pillRow.length > 1 ? deskPills : null} />');
+    expect(shell).toContain('{composition !== "desk" && pillRow.length > 1 && (');
+    expect(shell.match(/role="tablist"/g) ?? []).toHaveLength(1);
   });
 
   it("the tablist name is keyed, never the English hub label", () => {

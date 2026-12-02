@@ -35,8 +35,10 @@ type Lang = "en" | "he";
 const plain = <T,>(row: T): T => JSON.parse(JSON.stringify(row)) as T;
 
 const NEED_ICON: Record<NeedItem["kind"], string> = {
-  // polish 2 Dec (AB-Week-D render): the clash is the pickup's house, Arbor's notes the leaf of My child.
-  nobody: "person_add", asked: "send", clash: "home", change: "sync", deadline: "description", visit: "diversity_1", notes: "eco",
+  // polish 2 Dec (AB-Week-D render): the clash is the pickup's house, Arbor's notes the leaf of My child —
+  // read from its one source (lib/companionPlaces), never a literal place glyph (iconFamily guard).
+  nobody: "person_add", asked: "send", clash: "home", change: "sync", deadline: "description", visit: "diversity_1",
+  notes: COMPANION_PLACES.find((x) => x.id === "child")!.icon,
 };
 
 const PLACE_ROUTE: Record<PlaceId, ActiveTab> = { child: "timeline", together: "practice", family: "family-plan", care: "consult", foryou: "masterclasses" };

@@ -91,16 +91,17 @@ describe("v3 IA-04 · every route has exactly one home, a place or a door (table
   });
 
   it("each door opens on a route that lives behind it, with its own glyph from the shipped set", () => {
+    // polish 2 Dec (A-System §1): the board's line glyphs; the routes behind each home are unchanged.
     expect(COMPANION_DOORS.map((d) => [d.id, d.tab, d.icon])).toEqual([
       ["talk", "coach", "forum"],
-      ["care", "consult", "diversity_1"],
+      ["care", "consult", "spa"],
     ]);
     expect(COMPANION_PLACES.map((p) => [p.id, p.tab, p.icon])).toEqual([
-      ["now", "overview", "home"],
-      ["family", "family-plan", "groups"],
-      ["child", "development", "eco"],
-      ["together", "practice", "interests"],
-      ["learn", "masterclasses", "school"],
+      ["now", "overview", "wb_twilight"],
+      ["family", "family-plan", "family_home"],
+      ["child", "development", "nest_eco_leaf"],
+      ["together", "practice", "psychiatry"],
+      ["learn", "masterclasses", "eco"],
     ]);
     for (const door of COMPANION_DOORS) expect(homeForTab(door.tab)).toEqual({ kind: "door", door });
     for (const place of COMPANION_PLACES) expect(homeForTab(place.tab)).toEqual({ kind: "place", place });

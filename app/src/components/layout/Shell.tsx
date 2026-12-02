@@ -394,13 +394,16 @@ export default function Shell() {
   // bounded Retry available while the provider's webhook is still pending.
   useBillingReturn();
 
-  // Polish 2 Dec: the desktop band's copy of the home's pills (the white pill group, AB-Now-D).
-  const deskPills = <div className="ds shell-band-pills">
+  // v10 / polish 2 Dec: the home's ONE pill tablist (pillRowFor alone). One composition renders at a
+  // time: the phone sticks it under the strip; the desk sets it in the band (AB-Now-D, the white
+  // pill group). Never two copies of the row's markup.
+  const pillTabs = (
     <div
       role="tablist"
       data-testid="secondary-sibling-nav"
       aria-label={t("nav.pills.aria", { place: pillRowHomeName(activeTab, uiLang) })}
       className="pills ds-pillrow no-scrollbar"
+      style={composition === "phone" ? { maskImage: PILL_EDGE_FADE, WebkitMaskImage: PILL_EDGE_FADE } : undefined}
     >
       {pillRow.map((it) => {
         // B-ASKJB-36 (critic r1): the Kept reader is a mode of My child,
@@ -412,6 +415,7 @@ export default function Shell() {
             type="button"
             role="tab"
             aria-selected={on}
+            ref={on ? activePillRef : undefined}
             onClick={() => { void selectionHaptic(); setActiveTab(it.tab); }}
             className={on ? "pill on" : "pill"}
           >
@@ -427,7 +431,8 @@ export default function Shell() {
         );
       })}
     </div>
-  </div>;
+  );
+  const deskPills = <div className="ds shell-band-pills">{pillTabs}</div>;
 
   return (
     // AP-048: KidModeProvider wraps the shell so Topbar and KidModeOverlay share the same flag.
@@ -504,39 +509,7 @@ export default function Shell() {
           )}
           {composition !== "desk" && pillRow.length > 1 && (
             <div className="ds ds-shellrow" data-composition={composition} ref={shellRowRef}>
-              <div
-                role="tablist"
-                data-testid="secondary-sibling-nav"
-                aria-label={t("nav.pills.aria", { place: pillRowHomeName(activeTab, uiLang) })}
-                className="pills ds-pillrow no-scrollbar"
-                style={composition === "phone" ? { maskImage: PILL_EDGE_FADE, WebkitMaskImage: PILL_EDGE_FADE } : undefined}
-              >
-                {pillRow.map((it) => {
-                  // B-ASKJB-36 (critic r1): the Kept reader is a mode of My child,
-                  // not its Milestones reading — no pill reads selected there.
-                  const on = it.tab === litPillFor(activeTab);
-                  return (
-                    <button
-                      key={it.tab}
-                      type="button"
-                      role="tab"
-                      aria-selected={on}
-                      ref={on ? activePillRef : undefined}
-                      onClick={() => { void selectionHaptic(); setActiveTab(it.tab); }}
-                      className={on ? "pill on" : "pill"}
-                    >
-                      {it.tab === "overview" && !it.labelKey
-                        ? (uiLang === "he" ? placeForTab(it.tab).he : placeForTab(it.tab).en)
-                        : it.tab === "profile" && childFirstName
-                          ? t("nav.pill.profile.named", { name: childFirstName })
-                          : t(it.labelKey ?? "nav.tab." + it.tab)}
-                      {(it.tab as string) === "family-plan" && <NewTag>{t("nav.pill.new")}</NewTag>}
-                      {/* H14: the needs-you count, the one badge DS-Objects draws (the Week tab). */}
-                      {it.tab === "weekly" && <WeekPillBadge />}
-                    </button>
-                  );
-                })}
-              </div>
+              {pillTabs}
             </div>
           )}
 
