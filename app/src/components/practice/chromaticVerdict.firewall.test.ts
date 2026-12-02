@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DOMAIN_IDS } from "../../lib/domains/registry";
+import { SHELF_TONE } from "../ui/ShelfGlyph";
 
 /**
  * Clinical firewall — no CHROMATIC VERDICT on a parent surface.
@@ -329,9 +331,11 @@ describe("clinical firewall — #/journal shelf washes are identity, never a sta
   });
   it("the wash tokens are the shelves' fixed tints — never a state/verdict token (danger, success, warning)", () => {
     const glyph = readFileSync(path.join(componentsRoot, "ui", "ShelfGlyph.tsx"), "utf8");
-    const washes = [...glyph.matchAll(/wash: "(var\(--arbor-[a-z-]+\))"/g)].map((m) => m[1]);
-    expect(washes).toHaveLength(8);
-    for (const w of washes) expect(w).toMatch(/^var\(--arbor-(?:(?:sky|yellow|lav|pink|green|peach)-wash|paper-(?:deep|tinted))\)$/);
+    // polish 2 Dec (palette): one tint per area, derived from the registry — the wash is
+    // the area's board soft, never a state/verdict token.
+    expect(glyph).toMatch(/wash: domainSoft\(d\)/);
+    for (const d of DOMAIN_IDS) expect(SHELF_TONE[d].wash).toBe(`var(--arbor-domain-${d}-soft)`);
+    expect(Object.keys(SHELF_TONE)).toHaveLength(8);
     for (const rel of ["ShelfGrid.tsx", "ShelfPage.tsx"]) expect(read(rel)).not.toMatch(/--arbor-(?:danger|success|warning|error|amber|red)\b/);
   });
 });
