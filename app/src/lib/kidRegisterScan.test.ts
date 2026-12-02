@@ -639,12 +639,7 @@ describe("KID-17: achievements and monthly objectives key on effort only", () =>
 describe("B-KID-04 · flat stars on completion in the kid register", () => {
   it("Beat Keeper, Pattern Power, Mind Vault and Story Quest light every star on completion (0/6 Pattern → 3 of 3)", () => {
     const read = (rel: string) => stripParentOnly(stripComments(readFileSync(path.join(SRC, rel), "utf8")));
-    // H23 (KS-Studio "Play depth"): Beat Keeper has no stars at all — its end is the
-    // child's own beat and Sprout's goodbye — so it leaves this list for the check below.
-    const beat = read("components/practice/BeatKeeperWorld.tsx");
-    expect(beat).not.toMatch(/stars=\{/);
-    expect(beat).toContain("data-beat-own");
-    for (const rel of ["components/practice/PatternPowerWorld.tsx", "components/practice/MemoryMatch.tsx"]) {
+    for (const rel of ["components/practice/BeatKeeperWorld.tsx", "components/practice/PatternPowerWorld.tsx", "components/practice/MemoryMatch.tsx"]) {
       const src = read(rel);
       expect(src, rel).toMatch(/stars=\{3\}\s*starsTotal=\{3\}/);
       expect(src, rel).not.toContain("gradeStars");
@@ -653,8 +648,7 @@ describe("B-KID-04 · flat stars on completion in the kid register", () => {
     // B-KID-74: Story Quest's kid finish is the shell's GameFinish — no star
     // row at all (the parent door keeps its Celebrate).
     const sq = read("components/practice/AdventuresTab.tsx");
-    // H23: the parent page is a door only, so the one finish is GameFinish.
-    expect(sq).toContain("{scenario && finished && (\n        <GameFinish");
+    expect(sq).toContain("{scenario && finished && kidMode && (\n        <GameFinish");
     expect(RULES.gradedStars(sq)).toEqual([]);
   });
 

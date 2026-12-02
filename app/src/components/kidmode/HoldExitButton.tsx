@@ -25,7 +25,7 @@
  * (defaults included) — zero hardcoded English.
  */
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
-import { Leaf } from "lucide-react";
+import { X } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { holdProgress, resolveHoldOutcome, HOLD_MS } from "./parentGate";
 import { ParentChallenge } from "./ParentChallenge";
@@ -251,7 +251,7 @@ export function HoldExitButton({ onExit, idleLabel, ariaIdle }: HoldExitButtonPr
             style={{ transition: holding ? "none" : "stroke-dashoffset 200ms" }}
           />
         </svg>
-        <Leaf aria-hidden="true" style={{ width: "20px", height: "20px", pointerEvents: "none" }} />
+        <X aria-hidden="true" style={{ width: "20px", height: "20px", pointerEvents: "none" }} />
       </button>
       <span
         data-kid-exit-caption=""

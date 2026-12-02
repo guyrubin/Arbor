@@ -102,7 +102,11 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
               <header className="pr-head">
                 <div>
                   <p className="kicker">{kicker}</p>
-                  <h1 className="title" id="ms-title">{heading}</h1>
+                  <h1 className="title" id="ms-title">{(() => {
+                    // B-Portrait-D: "Dylan, so far" — the name upright, the rest in the display italic (English only).
+                    const cut = heading.indexOf(", ");
+                    return lang === "en" && cut > 0 ? <>{heading.slice(0, cut + 1)} <em className="pr-title-em">{heading.slice(cut + 2)}</em></> : heading;
+                  })()}</h1>
                 </div>
                 {lens === "map" && <div className="pr-head-end"><MilestonesViewSwitch current="milestones" /></div>}
               </header>
@@ -117,7 +121,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
                 {header}
                 <div data-module="child-milestone-map">
                   <MilestoneMapView model={model} open={openDomain} selected={selected} name={name} ageWords={ageWords} copy={copy} leaves={leaves}
-                    onArea={(d) => { setRow(null); onOpen(d); }} onRow={(r: MapRow) => { if (r.domain !== openDomain) onOpen(r.domain); setRow(r.milestone.id); }} />
+                    onArea={(d) => { setRow(null); onOpen(d); }} onRow={(r: MapRow) => { if (r.domain !== openDomain) onOpen(r.domain); setRow(r.milestone.id); }} compact={!desk} />
                   <div className="pr-check">{check}</div>
                 </div>
                 {detail}
@@ -138,14 +142,14 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
             <LeafSource key={leaf.id} leaf={leaf} siblings={leaves[leaf.domain]} name={name} copy={copy}
               onBack={back} onOpen={openLeaf} onDone={(n) => { setNote({ ...n, seq: Date.now() }); back(); }} />
           ) : (
-            <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} />
+            <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} since={summary.first} now={now} />
           );
           return (
             <>
               {header}
               <div className="pr-grid">
                 <div className="pr-left" data-module="child-portrait-rings">
-                  <GrowthRings leaves={leaves} open={shownDomain} leafId={leaf?.id ?? null} name={name} copy={copy} t={t} onArea={openArea} onLeaf={openLeaf} compact={!desk} />
+                  <GrowthRings leaves={leaves} open={shownDomain} leafId={leaf?.id ?? null} name={name} copy={copy} t={t} onArea={openArea} onLeaf={openLeaf} compact={!desk} lang={lang} />
                   <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
                   {desk && picks.length > 0 && (
                     <section className="pr-learn" aria-labelledby="pr-learn-title">

@@ -60,7 +60,7 @@ const browser = await chromium.launch({ headless: true,
 const results = []; let debugPage; let debugErrors;
 try {
   for (const width of [375, 1280]) for (const language of ['en', 'he']) {
-    const context = await browser.newContext({ viewport: { width, height: 812 } });
+    const context = await browser.newContext({ viewport: { width, height: 812 } }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     await context.route('**/*', route => route.abort());
     const page = await context.newPage(), errors = [];
     debugPage=page; debugErrors=errors; page.on('pageerror', error => errors.push(error.message));

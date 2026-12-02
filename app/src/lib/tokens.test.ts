@@ -196,7 +196,6 @@ const HEX_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
 const HEX_ALLOWLIST: Record<string, readonly string[]> = {
   "components/auth/LoginScreen.tsx": ["#1976d2", "#4caf50", "#ff3d00", "#ffc107"], // Google logo SVG
   "components/kidmode/KidDashboard.tsx": ["#58a6ff"],
-  "components/kidmode/KidsStudioSessionViews.tsx": ["#14225a", "#3aa877", "#5cc28e", "#7fd1a8", "#ffb3a7"], // H24: Sprout SVG art, ported from the KS-Studio board's own drawing
   "components/layout/AdminDashboard.tsx": ["#fff"],
   "components/layout/SettingsModal.tsx": ["#eef6f1"],
   "components/overview/CourseCard.tsx": ["#fff"],

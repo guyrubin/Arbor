@@ -303,7 +303,6 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.kidmode.active": "kid mode open flag and view id",
   "arbor.kidmode.heroStepOffered": "session marker",
   "arbor.kidmode.session": "session start time and an activity count (no content)",
-  "arbor.kidmode.studio": "H24: the Kids Studio sheet's session while Kid Mode is open (lib/kidsStudioSession.ts): opened world ids, the minutes, the start time, whether the hello was seen and finished-sitting counts per world; no child id, no content; removed when Kid Mode closes",
   "arbor.kidmode.sitting": "this tab's last game sitting (lib/gameSittings.ts, sessionStorage): a catalogue game id, a time and whether a grown-up's door opened it; no child id, no content",
   "arbor.keepInbound": "H26 / H30 (lib/keepInbound.ts, sessionStorage): the one message shared to Arbor or the words said to the voice assistant, held in this tab until a parent reviews them (30 minutes at most); removed when opened; never in Kid Mode",
   "arbor.lastBilledPlan": "billing transition marker",

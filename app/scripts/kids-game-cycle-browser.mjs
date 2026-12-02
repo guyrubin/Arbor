@@ -243,7 +243,7 @@ export async function verifyDefaultGameCycles({ browser, base, output }) {
   for (const viewport of RELEASE_VIEWPORTS) for (const game of GAMES) {
     const phone = viewport.id.startsWith('mobile-');
     const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h },
-      reducedMotion: 'reduce', hasTouch: phone, isMobile: phone });
+      reducedMotion: 'reduce', hasTouch: phone, isMobile: phone }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     const errors = [], brokenResources = [], unexpectedRequests = [], fixtureRequests = [], trace = [];
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
