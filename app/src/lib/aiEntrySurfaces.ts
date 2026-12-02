@@ -95,7 +95,7 @@ export const AI_CALLERS: Readonly<Record<string, { endpoints: readonly string[];
     ],
   },
   // H09 (Arbor 2.0): the family plan's message reader, from the plan's review
-  // sheet and (dark behind familyFirstEnabled) the family-first opening.
+  // sheet and the family-first opening (on since Release 2).
   "components/familyPlan/ReviewSheet.tsx": {
     endpoints: ["api.extractFamilyPlan"],
     surfaces: [{ file: "components/familyPlan/ReviewSheet.tsx", kind: "interaction", disclosure: "companion.input.foot", via: "AiDisclosureLine", inputs: ["fp-message"] }],

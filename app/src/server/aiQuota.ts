@@ -17,11 +17,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** H12 · D3: governed Right-now turns a family past its trial gets per day (right_now_daily). */
 export const RIGHT_NOW_METER = "right_now_daily";
 export const RIGHT_NOW_FREE_PER_DAY = Number(process.env.RIGHT_NOW_FREE_PER_DAY || 6);
-/** H01/H12 · D3 integration (2 Dec 2026): the Right-now exemption is OFF unless
- *  RIGHT_NOW_FREE_AFTER_TRIAL=true — no production door sends the governed seed
- *  yet (B-ASKJB-31 clinical veto; components/coach/answerModel
- *  RIGHT_NOW_ENTRY_POINT). The crisis deferral below is always on. */
-export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() === "true";
+/** H01/H12 · D3 (Release 2, 2 Dec 2026): the Right-now exemption is ON by
+ *  default — the hard-moment door sends the governed seed (components/coach/
+ *  answerModel RIGHT_NOW_ENTRY_POINT). RIGHT_NOW_FREE_AFTER_TRIAL=false is the
+ *  kill switch (any other value, or unset, keeps it on). The crisis deferral
+ *  below is always on. */
+export const rightNowFreeEnabled = (): boolean => (process.env.RIGHT_NOW_FREE_AFTER_TRIAL || "").trim().toLowerCase() !== "false";
 export const rightNowFreePerDay = (): number => {
   const n = Number(process.env.RIGHT_NOW_FREE_PER_DAY);
   return Number.isFinite(n) && n >= 0 && process.env.RIGHT_NOW_FREE_PER_DAY !== undefined && process.env.RIGHT_NOW_FREE_PER_DAY !== "" ? Math.floor(n) : 6;

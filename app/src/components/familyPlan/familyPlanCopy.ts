@@ -200,7 +200,26 @@ export interface FamilyPlanCopy {
   versionLabel: Fn<[number]>;
   wasTime: Fn<[string]>;
   // receipts
-  receipt: Record<"added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn", Fn<[number]>>;
+  receipt: Record<"added" | "took" | "asked" | "changed" | "held" | "done" | "cancelled" | "prep" | "edited" | "undone" | "kept_note" | "withdrawn" | "usual", Fn<[number]>>;
+  // D5 (Release 2): each adult's usual week, entered by a parent, never inferred
+  usualLabel: string;
+  usualNote: string;
+  usualAdd: string;
+  usualEdit: string;
+  usualField: Fn<[string]>;
+  usualHint: string;
+  usualSave: string;
+  usualClear: string;
+  usualCancel: string;
+  // H36 (Release 2): asking a carer who is not a parent
+  carerSomeone: string;
+  carerSomeoneSub: string;
+  carerEmail: string;
+  carerScope: string;
+  carerSent: Fn<[string]>;
+  carerCopy: string;
+  carerCopied: string;
+  carerDone: string;
   duplicatesSkipped: Fn<[number]>;
   undo: string;
   saveError: string;
@@ -517,7 +536,25 @@ const en: FamilyPlanCopy = {
     undone: () => "Undone",
     kept_note: () => "Kept as prep",
     withdrawn: () => "Ask withdrawn",
+    usual: () => "Usual week saved",
   },
+  usualLabel: "Usually",
+  usualNote: "Each adult's usual week, as it was entered here. Arbor never reads a calendar and never guesses.",
+  usualAdd: "Add their usual week",
+  usualEdit: "Change",
+  usualField: (name) => `Usual week · ${name}`,
+  usualHint: "For example: free Thursday mornings, and pickups on Sundays",
+  usualSave: "Save",
+  usualClear: "Remove it",
+  usualCancel: "Cancel",
+  carerSomeone: "Someone who isn't a parent",
+  carerSomeoneSub: "A grandparent or a sitter, for this one",
+  carerEmail: "Their email",
+  carerScope: "They see this one task, its instructions and \u201cPicked up\u201d, not your child's records, Care or the plan. Their access ends when it's done.",
+  carerSent: (name) => `Asked ${name}. Send them this link; it opens this one task after they sign in.`,
+  carerCopy: "Copy the link",
+  carerCopied: "Link copied",
+  carerDone: "Done",
   duplicatesSkipped: (n) => (n === 1 ? "1 was already in your plan" : `${n} were already in your plan`),
   undo: "Undo",
   saveError: "That did not save. Try again.",
@@ -836,7 +873,25 @@ const he: FamilyPlanCopy = {
     undone: () => "בוטל",
     kept_note: () => "נשמר כהכנה",
     withdrawn: () => "הבקשה בוטלה",
+    usual: () => "השבוע הרגיל נשמר",
   },
+  usualLabel: "בדרך כלל",
+  usualNote: "השבוע הרגיל של כל מבוגר, כפי שהוזן כאן. ארבור אף פעם לא קורא יומן ואף פעם לא מנחש.",
+  usualAdd: "להוסיף שבוע רגיל",
+  usualEdit: "לשנות",
+  usualField: (name) => `השבוע הרגיל של ${name}`,
+  usualHint: "למשל: בקרים של יום חמישי פנויים, ואיסוף מהגן בימי ראשון",
+  usualSave: "לשמור",
+  usualClear: "להסיר",
+  usualCancel: "ביטול",
+  carerSomeone: "מישהו שאינו הורה",
+  carerSomeoneSub: "סבא, סבתא או בייביסיטר, רק לזה",
+  carerEmail: "כתובת המייל",
+  carerScope: "הם רואים רק את המשימה הזאת, את ההנחיות ואת ״אספתי״, לא את הרשומות של הילד, לא את הטיפול ולא את התוכנית. הגישה מסתיימת כשהמשימה הושלמה.",
+  carerSent: (name) => `נשלחה בקשה אל ${name}. שלחו את הקישור הזה; הוא פותח את המשימה הזאת בלבד אחרי התחברות.`,
+  carerCopy: "להעתיק את הקישור",
+  carerCopied: "הקישור הועתק",
+  carerDone: "סיום",
   duplicatesSkipped: (n) => (n === 1 ? "אחד כבר היה בתוכנית" : `${n} כבר היו בתוכנית`),
   undo: "ביטול",
   saveError: "זה לא נשמר. נסו שוב.",

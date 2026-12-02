@@ -11,6 +11,7 @@ import { selectionHaptic } from "../../lib/native";
 import { isKidModeActive, noteKidActivity } from "../../lib/kidModeGate";
 import { beatClick, closeBeatAudio } from "../../practice/beatAudio";
 import { kidAudioAllowed, onKidHush } from "../kidmode/audio/kidAudio";
+import { BEAT_OWN_COPY, OWN_BEAT_MAX_TAPS, ownBeatPlayback } from "../../practice/beatOwnCopy";
 import "./studioPractice.css";
 
 /* Beat Keeper — tap on the beat. A rhythm/timing game (regulation): the drum
@@ -38,6 +39,13 @@ export default function BeatKeeperWorld() {
   const [flash, setFlash] = useState(false);
   const flashBeat = () => { setFlash(true); window.setTimeout(() => setFlash(false), 120); };
   const [scores, setScores] = useState<number[]>([]);
+  // H23: after the rounds, the child's own beat for Sprout to copy (no stars).
+  const [own, setOwn] = useState<"make" | "copy" | "bye">("make");
+  const [ownTaps, setOwnTaps] = useState<{ pad: number; at: number }[]>([]);
+  const [lit, setLit] = useState<number | null>(null);
+  const ownTimers = useRef<number[]>([]);
+  const clearOwnTimers = () => { ownTimers.current.forEach((id) => window.clearTimeout(id)); ownTimers.current = []; };
+  useEffect(() => () => clearOwnTimers(), []);
 
   const startRef = useRef(0);
   const tapsRef = useRef<number[]>([]);
@@ -104,27 +112,68 @@ export default function BeatKeeperWorld() {
   }
 
   const done = roundIdx >= rounds.length;
+  const resetOwn = () => { clearOwnTimers(); setOwn("make"); setOwnTaps([]); setLit(null); };
   if (done) {
-    // B-KID-04 (law 3): finishing IS the achievement — flat full stars, never
-    // a grade of how close the taps were to the beat.
-    const chooseAnother = () => { setSelectedSetId(null); setRoundIdx(0); setScores([]); setPhase("ready"); setPulse(-1); };
-    if (kid) {
+    // H23 (KS-Studio "Play depth"): no stars. The rounds end in the child's own
+    // beat — four drums, Sprout copies it back — and then Sprout's goodbye.
+    const words = BEAT_OWN_COPY[uiLang === "he" ? "he" : "en"];
+    const chooseAnother = () => { resetOwn(); setSelectedSetId(null); setRoundIdx(0); setScores([]); setPhase("ready"); setPulse(-1); };
+    if (own === "bye") {
+      if (kid) {
+        return (
+          <GameShell worldId="beat" title={t("elev.play.beat.title")}>
+            <GameFinish title={words.bye} subtitle={words.byeSub} onPlayAgain={chooseAnother} playAgainLabel={t("elev.kids.beat.choose.again")} homeLabel={t("kidGame.home")} />
+          </GameShell>
+        );
+      }
       return (
-        <GameShell worldId="beat" title={t("elev.play.beat.title")}>
-          <GameFinish
-            title={t("elev.play.beat.complete.title", { name: first })}
-            subtitle={t("elev.play.beat.complete.sub")}
-            onPlayAgain={chooseAnother}
-            playAgainLabel={t("elev.kids.beat.choose.again")}
-            homeLabel={t("kidGame.home")}
-          />
-        </GameShell>
+        <Celebrate title={words.bye} subtitle={words.byeSub}>
+          <PlayButton onClick={chooseAnother}>{t("elev.kids.beat.choose.again")}</PlayButton>
+        </Celebrate>
       );
     }
+    const hit = (pad: number) => {
+      if (own !== "make" || ownTaps.length >= OWN_BEAT_MAX_TAPS) return;
+      playBeat();
+      void selectionHaptic();
+      setLit(pad);
+      ownTimers.current.push(window.setTimeout(() => setLit(null), 160));
+      setOwnTaps((taps) => [...taps, { pad, at: Date.now() }]);
+    };
+    const sproutCopies = () => {
+      if (!ownTaps.length || own !== "make") return;
+      setOwn("copy");
+      const plan = ownBeatPlayback(ownTaps);
+      for (const step of plan) {
+        ownTimers.current.push(window.setTimeout(() => { setLit(step.pad); playBeat(); }, step.delay));
+        ownTimers.current.push(window.setTimeout(() => setLit(null), step.delay + 160));
+      }
+      const last = plan[plan.length - 1]?.delay ?? 0;
+      ownTimers.current.push(window.setTimeout(() => setOwn("bye"), last + 900));
+    };
     return (
-      <Celebrate title={t("elev.play.beat.complete.title", { name: first })} subtitle={t("elev.play.beat.complete.sub")} stars={3} starsTotal={3}>
-        <PlayButton onClick={() => { setSelectedSetId(null); setRoundIdx(0); setScores([]); setPhase("ready"); setPulse(-1); }}>{t("elev.kids.beat.choose.again")}</PlayButton>
-      </Celebrate>
+      <GameShell worldId="beat" title={t("elev.play.beat.title")} instruction={own === "copy" ? words.copying : `${words.invite} ${words.tap}`} mood="happy">
+        <div data-beat-own={own} className="flex flex-col items-center gap-4">
+          <div className="studio-beat-own" role="group" aria-label={words.tap}>
+            {[0, 1, 2, 3].map((pad) => (
+              <button
+                key={pad}
+                type="button"
+                className="studio-beat-own-pad"
+                data-beat-own-pad={pad}
+                data-lit={lit === pad ? "" : undefined}
+                aria-label={words.pad(pad + 1)}
+                disabled={own !== "make"}
+                onClick={() => hit(pad)}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            <span data-beat-own-copy=""><PlayButton onClick={sproutCopies} tone="clay" disabled={own !== "make" || ownTaps.length === 0}>{words.copy}</PlayButton></span>
+            {own === "make" && ownTaps.length > 0 && <PlayButton variant="ghost" onClick={() => setOwnTaps([])}>{words.again}</PlayButton>}
+          </div>
+        </div>
+      </GameShell>
     );
   }
 
