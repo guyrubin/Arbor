@@ -1,0 +1,230 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ActionLoopEntry } from "../../../actionLoop/model";
+import { NOW_HOUR_COPY } from "./nowHourCopy";
+import { NOW_BY_HOUR_FLAG } from "./flag";
+import { routineTemplatesForAge, routineToPlan } from "../../../lib/routineTemplates";
+import type { PlanBookDoc } from "../../../lib/library/plans/planBookDoc";
+import { verdictTextTokens } from "../../../../scripts/capture/verdict-tokens.mjs";
+
+/* H04 — Now by the hour, rendered through the real NowView (the NowView.test
+   harness: synthetic child, mocked app context, no model call). */
+
+const state = vi.hoisted(() => ({
+  lang: "en" as "en" | "he",
+  childProfile: { id: "child-a", name: "Noa", age: 4, interests: [], activeGoals: [] } as Record<string, unknown>,
+  actionLoop: [] as ActionLoopEntry[], actionLoopReady: true,
+  actionPlans: [] as unknown[], approvedMemoryItems: [] as unknown[], behaviorLogs: [] as unknown[],
+  appointments: [] as unknown[], books: [] as unknown[], evening: false,
+  openCaptureSheet: vi.fn(), seedCoach: vi.fn(), setActiveTab: vi.fn(), openHardMomentNow: vi.fn(), saveTodayOutcome: vi.fn(async () => {}),
+  acceptTodayAction: vi.fn(async () => {}), recordPracticeDose: vi.fn(), requestLearnRead: vi.fn(),
+}));
+vi.mock("../../../context/ArborContext", () => ({ useArbor: () => ({
+  ...state, learnReadIds: [], playLogs: [], milestones: [], pendingCaptureMode: null, consumeCaptureRequest: vi.fn(),
+  milestonesLoaded: true, milestonesConfirmed: true, plansConfirmed: true, setRoutineRun: vi.fn(), setRoutineRunStep: vi.fn(),
+  activeTodayAction: null, setMilestoneObservation: vi.fn(), restoreMilestone: vi.fn(), removeTodayAction: vi.fn(), addMoment: vi.fn(async () => null),
+}) }));
+vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "local-sandbox" } }) }));
+vi.mock("../../../context/LanguageContext", async () => {
+  const { translate } = await vi.importActual<typeof import("../../../lib/i18n")>("../../../lib/i18n");
+  return { useLanguage: () => ({ uiLang: state.lang, t: (key: string, vars?: Record<string, string | number>) => translate(state.lang, key, vars) }) };
+});
+vi.mock("../../../hooks/useChildCollection", () => ({ useChildCollection: (_id: string, collection: string) => ({
+  items: collection === "appointments" ? state.appointments : collection === "books" ? state.books : collection === "behaviorLogs" ? state.behaviorLogs : [],
+  loaded: true, confirmed: true, error: false, isCurrent: () => true, upsert: vi.fn(),
+}) }));
+vi.mock("../../../hooks/useObservations", () => ({ useObservations: () => [] }));
+vi.mock("../../../hooks/useLastVisit", () => ({ useLastVisit: () => ({ previousVisitAt: null, isReturning: false }) }));
+vi.mock("../../overview/useLifecycleMoment", () => ({ useLifecycleMoment: () => ({ moment: null }) }));
+vi.mock("../../overview/useCompanionOffer", () => ({ useCompanionOffer: () => ({ offer: null, appointment: state.appointments[0] ?? null, ledger: {}, snooze: vi.fn() }) }));
+vi.mock("../NowTodayLines", () => ({ NowAgendaExtras: () => null, NowNoticeExtras: () => null, NowWhatChangedLines: () => null }));
+vi.mock("../NowGuideReader", () => ({ default: () => null }));
+vi.mock("../../../lib/timeOfDay", () => ({ bedtimeDoorOpen: () => state.evening }));
+vi.mock("../../../hooks/useTodaysFocus", () => ({ useTodaysFocus: () => ({ focus: null, loading: false, error: false, regenerate: vi.fn() }) }));
+vi.mock("../../trust/TrustLink", () => ({ TrustLink: () => null }));
+import NowView from "../NowView";
+
+const HOURS = {
+  morning: new Date(2026, 10, 16, 7, 41),
+  day: new Date(2026, 10, 16, 13, 10),
+  evening: new Date(2026, 10, 16, 19, 40),
+  sunday: new Date(2026, 10, 22, 18, 0),
+} as const;
+
+const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+/** The visible own-text strings of the page (each element's text run). */
+const texts = (html: string) => html.split(/<[^>]+>/).map((s) => s.trim()).filter(Boolean);
+const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
+
+function morningRoutine(startedMs: number) {
+  const routine = routineTemplatesForAge(48).find((r) => r.id === "morning")!;
+  return routineToPlan(routine, "en", "Noa", startedMs);
+}
+const planDoc = (over: Partial<PlanBookDoc> = {}): PlanBookDoc => ({
+  id: "plan-dropoff.c1", bookId: "plan-dropoff.c1", kind: "plan", pattern: "plan-dropoff", lang: "en",
+  stepMenuIds: ["goodbye-ritual", "thing-from-home", "door-opens-again"], minutes: 5, time: "evening", boxItemIds: ["book"], durationDays: 14,
+  approvedAt: new Date(2026, 10, 8, 18).toISOString(), approvedBy: "p", createdAt: new Date(2026, 10, 8, 18).toISOString(), updatedAt: "t", status: "active", ...over,
+} as PlanBookDoc);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  state.lang = "en"; state.actionLoop = []; state.actionPlans = []; state.behaviorLogs = []; state.appointments = []; state.books = []; state.evening = false;
+  state.childProfile = { id: "child-a", name: "Noa", age: 4, interests: [], activeGoals: [] };
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe("H04 · Now by the hour, every hour, EN + HE", () => {
+  for (const lang of ["en", "he"] as const) {
+    for (const [hour, at] of Object.entries(HOURS) as [keyof typeof HOURS, Date][]) {
+      it(`${lang} ${hour}: one focus, at most two items, the end line last, one primary, no verdict`, () => {
+        state.lang = lang; vi.setSystemTime(at);
+        const html = renderToStaticMarkup(<NowView />);
+        const copy = NOW_HOUR_COPY[lang];
+        expect(count(html, /data-hour-focus=/g)).toBe(1);
+        expect(count(html, /data-hour-item=/g)).toBeLessThanOrEqual(2);
+        const end = html.indexOf('data-testid="now-hour-end"');
+        expect(end).toBeGreaterThan(-1);
+        expect(end).toBeGreaterThan(html.lastIndexOf("data-hour-item="));
+        expect(end).toBeGreaterThan(html.indexOf("data-hour-focus="));
+        expect(words(html)).toContain(copy.end(copy.endWord[hour]));
+        expect(count(html, /data-primary-move=/g)).toBe(1);
+        expect(verdictTextTokens(texts(html))).toBe(0);
+        // The h1 is the hour's greeting (the guide's first stop carries the hour's reason on desktop).
+        expect(count(html, /<h1/g)).toBe(1);
+        expect(html).toMatch(new RegExp(`data-testid="now-kicker" data-hour="${hour}"`));
+        expect(words(html)).toContain(copy.hello[hour][0]);
+        // Right now's standalone line is folded into the hour list.
+        expect(html).not.toContain('class="now-right-now ');
+        // Each item's line carries its direction on the text span, never on an icon's row.
+        for (const m of html.matchAll(/<li class="nh-item"[\s\S]*?<\/li>/g)) {
+          expect(m[0]).not.toMatch(/<span class="nh-tile[^"]*"[^>]*dir=/);
+          if (/nh-item-title/.test(m[0])) expect(m[0]).toMatch(/class="nh-item-title[^"]*"><span dir="auto">/);
+        }
+        // The child's line under the list.
+        expect(html).toContain('data-testid="now-child-line"');
+        expect(html.indexOf('data-testid="now-child-lines"')).toBeGreaterThan(end);
+        if (lang === "he") expect(html).toContain('dir="rtl"');
+      });
+    }
+  }
+});
+
+describe("H04 · what leads at each hour", () => {
+  it("morning: the started morning routine leads; its first open step is the one primary; the say line follows", () => {
+    vi.setSystemTime(HOURS.morning);
+    state.actionPlans = [morningRoutine(new Date(2026, 10, 2, 7, 30).getTime())];
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="routine"');
+    expect(html).toContain('data-module="now-routine"');
+    expect(html).toMatch(/data-testid="routine-run-step-0"[^>]*data-primary-move="choose-next-step"/);
+    expect(count(html, /data-primary-move=/g)).toBe(1);
+    // "step 1 of n" is a position, never an achievement ratio.
+    expect(words(html)).toMatch(/· step 1 of \d+/);
+    expect(verdictTextTokens(texts(html))).toBe(0);
+    // The source line names the routine's own start day.
+    expect(words(html)).toContain(NOW_HOUR_COPY.en.fromRoutine("Nov 2, 2026"));
+    expect(html).toContain('data-hour-item="sayAtDoor"');
+    expect(html).toContain('data-testid="now-routine-open"');
+  });
+
+  it("day: notice or practice leads, a moment to keep follows", () => {
+    vi.setSystemTime(HOURS.day);
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toMatch(/data-hour-focus="(notice|practice)"/);
+    expect(html).toContain('data-hour-item="keepMoment"');
+    expect(html).not.toContain('data-hour-item="sayAtDoor"');
+  });
+
+  it("evening: the plan book leads with the night trail, Open the book the one primary; Waiting does not repeat it", () => {
+    vi.setSystemTime(HOURS.evening); state.evening = true;
+    state.books = [planDoc()];
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="planNight"');
+    expect(html).toContain('data-module="now-plan-night"');
+    expect(html).toMatch(/data-plan-open=""[^>]*data-primary-move="choose-next-step"/);
+    expect(count(html, /data-primary-move=/g)).toBe(1);
+    expect(count(html, /data-module="now-plan"/g)).toBe(1);
+    expect(html).toContain('data-plan-trail=""');
+    expect(words(html)).toContain(NOW_HOUR_COPY.en.nightOf(9, 14));
+    expect(verdictTextTokens(texts(html))).toBe(0);
+    // A night already kept: the book leaves the Focus, its Undo stays in Waiting for you.
+    state.books = [{ ...planDoc(), nights: ["2026-11-16"] }];
+    const kept = renderToStaticMarkup(<NowView />);
+    expect(kept).not.toContain('data-hour-focus="planNight"');
+    expect(kept).toContain("data-plan-night-undo");
+  });
+
+  it("evening without a plan book: the record question leads, the parent's own words only", () => {
+    vi.setSystemTime(HOURS.evening);
+    state.behaviorLogs = [{ id: "parent-note", timestamp: "2026-07-09T08:10:00", behaviorType: "Moment", trigger: "Calmed and put shoes on within eight minutes.", notes: "", response: "Never quote this generated response." }];
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="record"');
+    expect(html).toContain('data-module="now-record"');
+    expect(html).not.toContain("Never quote this generated response.");
+  });
+
+  it("Sunday: an upcoming visit leads (the look-back waits for its own data); no visit drawn twice", () => {
+    vi.setSystemTime(HOURS.sunday);
+    state.appointments = [{ id: "visit-a", who: "", role: "Speech therapist", profession: "slp", when: "", whenIso: "2026-11-24T10:00:00", mode: "In person", status: "confirmed" }];
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="visit"');
+    expect(html).not.toContain('data-hour-item="visit"');
+    expect(html).not.toContain("now-glance-visit");
+    expect(count(html, /Speech therapist/g)).toBe(1);
+  });
+
+  it("morning: a visit item is not drawn again in Coming up", () => {
+    vi.setSystemTime(HOURS.morning);
+    state.actionPlans = [morningRoutine(new Date(2026, 10, 2, 7, 30).getTime())];
+    state.appointments = [{ id: "visit-a", who: "", role: "Speech therapist", profession: "slp", when: "", whenIso: "2026-11-17T10:00:00", mode: "In person", status: "confirmed" }];
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="routine"');
+    expect(html).toContain('data-hour-item="visit"');
+    expect(html).not.toContain("now-glance-visit");
+  });
+
+  it("urgent: the help lines and the end line stand alone", () => {
+    vi.setSystemTime(HOURS.day);
+    state.childProfile = { ...state.childProfile, onboardingUrgentNoticeAt: HOURS.day.toISOString() };
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="urgent"');
+    expect(html).not.toContain("data-hour-item=");
+    expect(html).toContain('data-testid="now-hour-end"');
+    expect(html).not.toContain('data-testid="now-child-lines"');
+  });
+
+  it("a chosen step outranks the evening's plan book (safety precedence)", () => {
+    vi.setSystemTime(HOURS.evening); state.books = [planDoc()];
+    state.actionLoop = [{ id: "step-a", recommendation: "Sit together for one page.", source: "coach", status: "accepted", acceptedAt: "2026-11-15T20:00:00", capacity: "tiny" } as ActionLoopEntry];
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).toContain('data-hour-focus="step"');
+    expect(count(html, /data-primary-move=/g)).toBe(1);
+  });
+});
+
+describe("H04 · a fresh child (no age, nothing kept)", () => {
+  for (const [hour, at] of Object.entries(HOURS) as [keyof typeof HOURS, Date][]) {
+    it(`${hour}: the existing recommendation (or tonight) leads, the list still ends, and no empty count is said`, () => {
+      vi.setSystemTime(at);
+      state.childProfile = { id: "child-new", name: "Mia", interests: [], activeGoals: [] };
+      const html = renderToStaticMarkup(<NowView />);
+      expect(count(html, /data-hour-focus=/g)).toBe(1);
+      expect(html).toContain('data-testid="now-hour-end"');
+      const list = html.slice(html.indexOf('<div class="nh"'), html.indexOf("</section>", html.indexOf('data-testid="now-child-lines"')));
+      expect(words(list)).not.toMatch(/(?<![\d:])0(?![\d:])/);
+      expect(count(html, /data-primary-move=/g)).toBe(1);
+    });
+  }
+});
+
+describe("H04 · the flag", () => {
+  it("arbor.flags.nowByHour = 0 brings back the v10.1 Now on this device", () => {
+    vi.setSystemTime(HOURS.evening);
+    vi.stubGlobal("localStorage", { getItem: (key: string) => (key === NOW_BY_HOUR_FLAG ? "0" : null), setItem: () => {}, removeItem: () => {} });
+    const html = renderToStaticMarkup(<NowView />);
+    expect(html).not.toContain("data-hour-focus=");
+    expect(html).not.toContain('data-testid="now-hour-end"');
+    expect(html).toContain('class="kicker" data-testid="now-kicker"');
+  });
+});
