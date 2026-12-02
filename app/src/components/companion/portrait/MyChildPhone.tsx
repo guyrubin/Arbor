@@ -133,7 +133,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
           <p className="pr-card-s">{fill(copy.nextFrom, { name: firstName })}</p>
           {practice && (
             <div className="pr-try">
-              <p className="pr-reading-k">{copy.tryThis} · {practice.minutes} min</p>
+              <p className="pr-reading-k">{copy.tryThis} · {fill(copy.minutes, { n: practice.minutes })}</p>
               <p className="pr-try-t" dir="auto">{practiceTryTitle(practice, lang, firstName, gender)}</p>
             </div>
           )}

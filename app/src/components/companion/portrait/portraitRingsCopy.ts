@@ -136,6 +136,7 @@ export interface PortraitRingsCopy {
   nextTitle: string;
   nextFrom: string;
   tryThis: string;
+  minutes: string;
   nextWhy: string;
   makeRoutine: string;
   afterTry: string;
@@ -271,6 +272,7 @@ const EN: PortraitRingsCopy = {
   nextTitle: "One thing for today",
   nextFrom: "From {name}’s age and what you kept.",
   tryThis: "Try this",
+  minutes: "{n} min",
   nextWhy: "Why: next to notice in {area}, “{words}”. Source: {source}.",
   makeRoutine: "Make it a routine",
   afterTry: "After you try it",
@@ -406,6 +408,7 @@ const HE: PortraitRingsCopy = {
   nextTitle: "דבר אחד להיום",
   nextFrom: "מתוך הגיל של {name} ומה ששמרתם.",
   tryThis: "לנסות",
+  minutes: "{n} דק׳",
   nextWhy: "למה: לשים לב בהמשך ב{area}, ״{words}״. מקור: {source}.",
   makeRoutine: "להפוך לשגרה",
   afterTry: "אחרי שניסיתם",
