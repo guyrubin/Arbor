@@ -232,6 +232,7 @@ export const INDEXED_DB_DATABASES: Readonly<Record<string, OtherChildSinkId>> = 
 export const CACHE_STORAGE_CACHES: Readonly<Record<string, string>> = {
   "arbor-shell-": "public shell only: /index.html, the icon font and same-origin public GETs",
   "arbor-kid-art-": "public art only: /visuals/*.webp (isKidArt)",
+  "arbor-kid-audio-": "H31 (Kids T15): public, name-free narration and cue sidecars only: /audio/** (isKidAudio); a name-bearing file is never on a public path",
 };
 
 /**
@@ -296,6 +297,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.kidmode.studio": "H24: the Kids Studio sheet's session while Kid Mode is open (lib/kidsStudioSession.ts): opened world ids, the minutes, the start time, whether the hello was seen and finished-sitting counts per world; no child id, no content; removed when Kid Mode closes",
   "arbor.kidmode.sitting": "this tab's last game sitting (lib/gameSittings.ts, sessionStorage): a catalogue game id, a time and whether a grown-up's door opened it; no child id, no content",
   "arbor.lastBilledPlan": "billing transition marker",
+  "arbor.lastSyncedAt": "H31: when this device last had data from the server (lib/offline/freshnessStore.ts), a time only; no child record",
   "arbor.learnFeedback": "feedback on library cards",
   "arbor.lens": "tone preference",
   "arbor.masterclasses.done": "course progress (the parent's)",
@@ -304,6 +306,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.ownershipProvisioned.": "prefix: session marker per account",
   "arbor.parentPin": "the parent gate PIN",
   "arbor.pause": "this device's Pause Arbor flag (a stretch and an end instant; no child record)",
+  "arbor.phone": "H32: Settings › On your phone (lib/phoneSettings.ts), per account uid on this device: voice, translation, calendar kinds, alerts and quiet hours, lock-screen card, widgets, share, voice assistant, offline; preferences only, no child id, name or content",
   "arbor.pendingErase": "an erase still to finish (lib/pendingErase.ts), per account: the uid that started it, the erased child's id and the receipt so far (counts and per-place ledger); read back only by that uid, kept across its sign-out, cleared when a retry completes",
   "arbor.plan.previewDismissed": "UI marker",
   "arbor.plusMoment": "H12: when this device showed the day-11 Plus card and whether it was dismissed (the trial end instant and a local day key; no child record)",
