@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { isQuotaStoreUnavailable, sendQuotaUnavailable, type UsageCounterStore } from "./quotaStore.js";
 import { COACH_METER, TRIAL_ENDED_BODY, accessEnded, entitlementForRequest, type EntitlementStore } from "./entitlements.js";
 import { logger, requestIdOf } from "./logger.js";
+import { gatedRouteOf, isCrisisTurn, rightNowSeed } from "../safety/gatePassThrough.js";
 
 /**
  * Per-user hourly cap on AI-generating endpoints. Guards against runaway cost
@@ -13,6 +14,11 @@ import { logger, requestIdOf } from "./logger.js";
 const WINDOW_MS = 60 * 60 * 1000;
 const LIMIT = Number(process.env.AI_USER_HOURLY_LIMIT || 80);
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** H12 · D3: governed Right-now turns a family past its trial gets per day (right_now_daily). */
+export const RIGHT_NOW_METER = "right_now_daily";
+export const RIGHT_NOW_FREE_PER_DAY = Number(process.env.RIGHT_NOW_FREE_PER_DAY || 6);
+/** H12 · D3: the response header that marks a Right-now answer for the client badge. */
+export const ANSWER_KIND_HEADER = "X-Arbor-Answer-Kind";
 
 /** AIR-6: /api/tts is char-metered (Cloud TTS bills per character), NOT
  *  model-call-metered — spoken sentences must never starve the parent's hourly
@@ -125,8 +131,31 @@ export const createCoachGate = (
     return;
   }
 
-  // BD-53: the trial is over and nothing is paid — the coach answers with the paywall.
+  // BD-53: the trial is over and nothing is paid — the coach answers with the paywall,
+  // with the two D3 exemptions (H12, 1 Dec 2026; safety/gatePassThrough.ts):
   if (accessEnded(entitlement)) {
+    const route = gatedRouteOf(req);
+    // 1. A crisis turn always reaches the handler, which answers in-band with
+    //    the helplines before any model call. Never the paywall in a crisis.
+    if (isCrisisTurn(route, (req as any).body)) {
+      logGateDuration(req, "coach_gate", startedAt);
+      next();
+      return;
+    }
+    // 2. A short, governed hard-moment conversation (Right now) stays free on
+    //    /chat only, capped per day; the coach meter is untouched. The counter
+    //    fails closed (503) like every other meter.
+    if (route === "/api/chat" && rightNowSeed((req as any).body)) {
+      const { count } = await counters.increment(RIGHT_NOW_METER, actor.uid, DAY_MS, { limit: RIGHT_NOW_FREE_PER_DAY });
+      logGateDuration(req, "coach_gate", startedAt);
+      if (count > RIGHT_NOW_FREE_PER_DAY) {
+        res.status(402).json(TRIAL_ENDED_BODY);
+        return;
+      }
+      res.setHeader(ANSWER_KIND_HEADER, "right_now");
+      next();
+      return;
+    }
     logGateDuration(req, "coach_gate", startedAt);
     res.status(402).json(TRIAL_ENDED_BODY);
     return;

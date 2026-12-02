@@ -29,6 +29,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { isQuotaStoreUnavailable, sendQuotaUnavailable, type UsageCounterStore } from "./quotaStore.js";
 import { logger } from "./logger.js";
+import { gatedRouteOf, isCrisisTurn } from "../safety/gatePassThrough.js";
 
 export type Plan = "free" | "plus" | "family";
 
@@ -418,12 +419,20 @@ export const entitlementForRequest = (req: unknown, store: EntitlementStore): Pr
  * plan is paid, the route answers 402 `trial_ended`, which the client turns
  * into the paywall. A failed resolution passes through: the gates downstream
  * still apply their own fail-closed limits.
+ *
+ * D3 (H12, 1 Dec 2026): a crisis turn is never answered with the paywall. On
+ * /voice, /extract-log, /family-plan/extract and /describe-child the handler
+ * answers crisis (spoken resources, or 409 + escalationCategory) before any
+ * model call, so the gate lets a crisis turn through after the trial too.
  */
 export const requireActiveAccess = (store: EntitlementStore): RequestHandler => async (req, res, next) => {
   try {
     const entitlement = await entitlementForRequest(req, store);
     (req as any).entitlement = entitlement;
-    if (accessEnded(entitlement)) {
+    // H12 · D3 (1 Dec 2026): a crisis turn passes, never the paywall. Only on
+    // routes whose handler answers crisis before any model call
+    // (safety/gatePassThrough.ts CRISIS_PASS_THROUGH_ROUTES).
+    if (accessEnded(entitlement) && !isCrisisTurn(gatedRouteOf(req), (req as any).body)) {
       res.status(402).json(TRIAL_ENDED_BODY);
       return;
     }

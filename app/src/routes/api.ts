@@ -113,7 +113,7 @@ import { IMAGE_ALLOWANCE, imageFailureResponse } from "../server/imageQuota.js";
 import { childNamesFrom, letteredWithoutNames, replaceNames } from "../server/imagePromptNames.js";
 import { createHeroPoseHandler, createHeroPoseSource, type HeroPoseSource } from "../server/heroPoseRoute.js";
 import { decideLive, LIVE_VERTEX_EU_PROVIDER } from "../ai/liveResidency.js";
-import { accessEnded, cohortTagFor, resolveEntitlement, COACH_METER, type EntitlementStore } from "../server/entitlements.js";
+import { accessEnded, cohortTagFor, resolveEntitlement, COACH_METER, TRIAL_DAYS, type EntitlementStore } from "../server/entitlements.js";
 import type { ReferralStore } from "../server/referral.js";
 import { redemptionViaOf } from "../lib/offers.js";
 import { scoreChildUtterance, childAsrConfigured, NotConfiguredError } from "../server/childAsr.js";
@@ -4407,6 +4407,8 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         imageAllowance: IMAGE_ALLOWANCE[accessEnded(entitlement) ? "signed_out" : entitlement.plan],
         // BD-53: the 14-day trial — when it ends, and whether it already has.
         trialEndsAt: entitlement.trialEndsAt ?? null,
+        // H12: the trial's length, so the client counts the day-11 Plus moment from the server's clock.
+        trialDays: TRIAL_DAYS,
         accessEnded: accessEnded(entitlement),
         // BD-53/P2: which checkout currencies are on sale (EUR always).
         currencies: offeredCurrencies(config),

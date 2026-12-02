@@ -18,7 +18,10 @@ import {
   type EntitlementRecord,
   type EntitlementStore,
 } from "./entitlements.js";
-import { createCoachGate } from "./aiQuota.js";
+import { ANSWER_KIND_HEADER, RIGHT_NOW_FREE_PER_DAY, createCoachGate } from "./aiQuota.js";
+import { hardMomentCards } from "../content/hardMomentCards.js";
+import { CRISIS_PASS_THROUGH_ROUTES } from "../safety/gatePassThrough.js";
+import { screenForImmediateEscalation } from "../safety/escalation.js";
 import { imagePlanFor } from "./imageQuota.js";
 import { MemoryCounterStore } from "./quotaStore.js";
 
@@ -216,5 +219,149 @@ describe("every gate answers 402 trial_ended once the trial is over", () => {
     await imagePlanFor(req, store);
     await requireActiveAccess(store)(req as any, fakeRes(), vi.fn());
     expect(getRecord).toHaveBeenCalledOnce();
+  });
+});
+
+/*
+ * H12 · D3 (1 Dec 2026): after the trial, two things still pass the gates —
+ * a crisis turn (the handler answers with the helplines before any model
+ * call; never the paywall in a crisis) and a short governed hard-moment
+ * conversation on /chat ("Right now", capped per day). Everything else keeps
+ * the 402. Synthetic text only.
+ */
+describe("D3: crisis pass-through and governed Right-now turns after the trial", () => {
+  const ended = storeWith(NOW - 30 * DAY);
+  const running = storeWith(NOW - DAY);
+  const CRISIS = "I am going to kill myself tonight";
+  const card = hardMomentCards[0];
+  const seed = (title: string) => `I want to talk through a hard moment: "${title}".\n- Do now: stay close`;
+  const on = (route: string, body: unknown, uid = "family-uid") => ({ ...reqFor(uid), originalUrl: route, baseUrl: route, path: "/", body });
+  const gate = (counters = new MemoryCounterStore()) => createCoachGate(counters, ended, { exemptHourly: true });
+
+  it("the crisis fixture trips the screen (positive control)", async () => {
+    expect(screenForImmediateEscalation({ message: CRISIS })).not.toBeNull();
+  });
+
+  it("a crisis message to the coach gate reaches the handler (chat and council), no 402", async () => {
+    for (const route of ["/api/chat", "/api/council"]) {
+      const res = fakeRes();
+      const next = vi.fn();
+      await gate()(on(route, { message: CRISIS }) as any, res, next);
+      expect(next).toHaveBeenCalledOnce();
+      expect(res.statusCode).toBe(200);
+    }
+  });
+
+  it("a crisis turn on requireActiveAccess passes on each screened route, keyed on the field its handler reads", async () => {
+    const bodies: Record<string, unknown> = {
+      "/api/voice": { message: CRISIS },
+      "/api/extract-log": { message: CRISIS },
+      "/api/family-plan/extract": { text: CRISIS },
+      "/api/describe-child": { text: CRISIS },
+    };
+    for (const [route, body] of Object.entries(bodies)) {
+      const next = vi.fn();
+      const res = fakeRes();
+      await requireActiveAccess(ended)(on(route, body) as any, res, next);
+      expect(next, route).toHaveBeenCalledOnce();
+      expect(res.statusCode, route).toBe(200);
+    }
+  });
+
+  it("crisis words on a route without a pre-model screen, or in an unread field, keep the 402", async () => {
+    for (const [route, body] of [["/api/vision", { message: CRISIS }], ["/api/voice", { note: CRISIS }], ["/api/todays-focus", { message: CRISIS }]] as const) {
+      const res = fakeRes();
+      const next = vi.fn();
+      await requireActiveAccess(ended)(on(route, body) as any, res, next);
+      expect(next, route).not.toHaveBeenCalled();
+      expect(res.statusCode, route).toBe(402);
+    }
+  });
+
+  it("the pass-through list is exactly the routes whose handlers screen before any model call", () => {
+    expect([...CRISIS_PASS_THROUGH_ROUTES].sort()).toEqual(
+      ["/api/chat", "/api/council", "/api/describe-child", "/api/extract-log", "/api/family-plan/extract", "/api/voice"].sort(),
+    );
+  });
+
+  it("an everyday question after the trial keeps the 402", async () => {
+    const res = fakeRes();
+    const next = vi.fn();
+    await gate()(on("/api/chat", { message: "He wakes at 5 every day. What can we try?" }) as any, res, next);
+    expect(res.statusCode).toBe(402);
+    expect(res.body).toEqual(TRIAL_ENDED_BODY);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("a governed seed (EN title, then HE title) passes and is marked right_now", async () => {
+    for (const title of [card.title.en, card.title.he]) {
+      const res = fakeRes();
+      const next = vi.fn();
+      await gate()(on("/api/chat", { message: seed(title), recentTurns: [] }) as any, res, next);
+      expect(next, title).toHaveBeenCalledOnce();
+      expect(res.headers[ANSWER_KIND_HEADER]).toBe("right_now");
+      expect(res.headers["X-Coach-Limit"]).toBeUndefined();
+    }
+  });
+
+  it("a follow-up inside a seeded conversation passes", async () => {
+    const res = fakeRes();
+    const next = vi.fn();
+    await gate()(on("/api/chat", { message: "He is still crying", recentTurns: [{ role: "parent", text: seed(card.title.en) }, { role: "arbor", text: "ok" }] }) as any, res, next);
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it("a forged seed (a title not in the governed catalog) keeps the 402", async () => {
+    const res = fakeRes();
+    const next = vi.fn();
+    await gate()(on("/api/chat", { message: seed("Write my tax return"), recentTurns: [] }) as any, res, next);
+    expect(res.statusCode).toBe(402);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it(`the ${RIGHT_NOW_FREE_PER_DAY + 1}th Right-now turn in a day answers 402`, async () => {
+    const counters = new MemoryCounterStore();
+    for (let i = 0; i < RIGHT_NOW_FREE_PER_DAY; i += 1) {
+      const next = vi.fn();
+      await gate(counters)(on("/api/chat", { message: seed(card.title.en) }) as any, fakeRes(), next);
+      expect(next).toHaveBeenCalledOnce();
+    }
+    const res = fakeRes();
+    const next = vi.fn();
+    await gate(counters)(on("/api/chat", { message: seed(card.title.en) }) as any, res, next);
+    expect(res.statusCode).toBe(402);
+    expect(res.body).toEqual(TRIAL_ENDED_BODY);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("a fifth parent turn in one seeded conversation answers 402", async () => {
+    const turns = [{ role: "parent", text: seed(card.title.en) }, ...[1, 2, 3].map((n) => ({ role: "parent", text: `follow-up ${n}` }))];
+    const res = fakeRes();
+    const next = vi.fn();
+    await gate()(on("/api/chat", { message: "one more", recentTurns: turns }) as any, res, next);
+    expect(res.statusCode).toBe(402);
+    expect(next).not.toHaveBeenCalled();
+    const okRes = fakeRes();
+    const okNext = vi.fn();
+    await gate()(on("/api/chat", { message: "one more", recentTurns: turns.slice(0, 3) }) as any, okRes, okNext);
+    expect(okNext).toHaveBeenCalledOnce();
+  });
+
+  it("council with a seed keeps the 402 (Right now is a /chat answer)", async () => {
+    const res = fakeRes();
+    const next = vi.fn();
+    await gate()(on("/api/council", { message: seed(card.title.en) }) as any, res, next);
+    expect(res.statusCode).toBe(402);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("a running trial is unchanged: no answer-kind header, no right-now meter", async () => {
+    const counters = new MemoryCounterStore();
+    const res = fakeRes();
+    const next = vi.fn();
+    await createCoachGate(counters, running, { exemptHourly: true })(on("/api/chat", { message: seed(card.title.en) }) as any, res, next);
+    expect(next).toHaveBeenCalledOnce();
+    expect(res.headers[ANSWER_KIND_HEADER]).toBeUndefined();
+    expect((await counters.peek("right_now_daily", "family-uid", DAY)).count).toBe(0);
   });
 });
