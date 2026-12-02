@@ -1,0 +1,124 @@
+/* H12 — The Plus moment (Arbor 2.0 board AB-Plus, "Ask when the value is
+ * visible. Never in a hard moment.").
+ *
+ * One card on day 11 of the trial, opened by the family's own record (counts
+ * only, never a denominator, a streak or a comparison); the "What Arbor Plus
+ * adds" comparison; the calm card that answers an everyday question after the
+ * trial; the Right-now badge (D3: Right-now help stays free).
+ *
+ * No price literals here (prices stay in lib/pricing.ts, pinned to the
+ * server): plusMoment.test.ts scans both dictionaries for a currency and a
+ * number. No countdown, no "last chance", no "hurry".
+ *
+ * Hebrew = calm plural address (as planclarity.ts), gender-neutral; flagged
+ * for arbor-localization native review (G-HE). */
+
+export const en: Record<string, string> = {
+  // ── The day-11 card on Now ─────────────────────────────────────────────────
+  "elev.plusMoment.eyebrow": "Your trial ends {date}",
+  "elev.plusMoment.title": "In {n} days with {name}, you built this.",
+  "elev.plusMoment.recordAria": "What you built",
+  "elev.plusMoment.row.routines.one": "1 routine running",
+  "elev.plusMoment.row.routines": "{n} routines running",
+  "elev.plusMoment.row.routines.detail": "{routine}, {days} days",
+  "elev.plusMoment.row.routines.detail.one": "{routine}, 1 day",
+  "elev.plusMoment.row.moments.one": "1 moment kept",
+  "elev.plusMoment.row.moments": "{n} moments kept",
+  "elev.plusMoment.row.moments.detail": "in {name}'s journal",
+  "elev.plusMoment.row.milestones.one": "1 thing you noticed",
+  "elev.plusMoment.row.milestones": "{n} things you noticed",
+  "elev.plusMoment.row.milestones.detail": "{name}'s milestones",
+  "elev.plusMoment.row.knows.one": "Arbor knows 1 thing",
+  "elev.plusMoment.row.knows": "Arbor knows {n} things",
+  "elev.plusMoment.row.knows.detail": "all of it from you",
+  "elev.plusMoment.body": "All of it stays yours after the trial. Plus keeps Arbor answering, suggesting and preparing.",
+  "elev.plusMoment.open": "See what Plus adds",
+  "elev.plusMoment.notNow": "Not now",
+  "elev.plusMoment.dismissed.title": "Okay. Arbor won't mention it again.",
+  "elev.plusMoment.dismissed.sub": "Plans are in Settings whenever you want them.",
+  "elev.plusMoment.undoAria": "Undo, show the card again",
+
+  // ── The sheet: "What Arbor Plus adds" ──────────────────────────────────────
+  "elev.plusMoment.sheet.body": "Everything you built stays yours. Here is what Plus adds.",
+  "elev.plusMoment.sheet.caption": "Free and Plus, side by side",
+  "elev.plusMoment.sheet.col.feature": "What you get",
+  "elev.plusMoment.sheet.col.free": "Free",
+  "elev.plusMoment.sheet.col.plus": "Plus",
+  "elev.plusMoment.sheet.included": "Included",
+  "elev.plusMoment.sheet.notIncluded": "Not included",
+  "elev.plusMoment.row.free.kept": "Everything kept, and export",
+  "elev.plusMoment.row.free.stories": "Stories read aloud",
+  "elev.plusMoment.row.free.sharing": "Sharing with the other parent and family",
+  "elev.plusMoment.row.free.byHand": "Adding by hand",
+  "elev.plusMoment.row.free.rightNow": "Right-now help in a hard moment",
+  "elev.plusMoment.row.plus.answers": "Answers about {name}, typed or spoken",
+  "elev.plusMoment.row.plus.notice": "What to notice next",
+  "elev.plusMoment.sheet.foot": "Manage or cancel any time in Settings.",
+  "elev.plusMoment.sheet.open": "See what Plus adds",
+
+  // ── Asking after the trial: calm, never a wall ─────────────────────────────
+  "elev.plusMoment.ask.kept": "Arbor · your question is kept",
+  "elev.plusMoment.ask.title": "Arbor's answers are part of Plus.",
+  "elev.plusMoment.ask.body": "{name}'s record, routines and stories are all still here.",
+  "elev.plusMoment.ask.plans": "See plans",
+  "elev.plusMoment.ask.keep": "Keep as a moment",
+  "elev.plusMoment.ask.hard": "Something hard right now?",
+  "elev.plusMoment.ask.hardSub": "Right-now help stays free",
+  "elev.plusMoment.rightNow.badge": "Right now · free",
+
+  // ── Days 1–10: the co-parent invite says nothing about Plus ────────────────
+  "elev.plusMoment.invite.trialSub": "Send them your link. The link carries nothing about {name}.",
+};
+
+export const he: Record<string, string> = {
+  "elev.plusMoment.eyebrow": "תקופת הניסיון מסתיימת ב-{date}",
+  "elev.plusMoment.title": "ב-{n} ימים עם {name} בניתם את כל זה.",
+  "elev.plusMoment.recordAria": "מה שבניתם",
+  "elev.plusMoment.row.routines.one": "שגרה אחת פועלת",
+  "elev.plusMoment.row.routines": "{n} שגרות פועלות",
+  "elev.plusMoment.row.routines.detail": "{routine}, {days} ימים",
+  "elev.plusMoment.row.routines.detail.one": "{routine}, יום אחד",
+  "elev.plusMoment.row.moments.one": "רגע אחד נשמר",
+  "elev.plusMoment.row.moments": "{n} רגעים נשמרו",
+  "elev.plusMoment.row.moments.detail": "ביומן של {name}",
+  "elev.plusMoment.row.milestones.one": "דבר אחד ששמתם לב אליו",
+  "elev.plusMoment.row.milestones": "{n} דברים ששמתם לב אליהם",
+  "elev.plusMoment.row.milestones.detail": "אבני הדרך של {name}",
+  "elev.plusMoment.row.knows.one": "ארבור יודע דבר אחד",
+  "elev.plusMoment.row.knows": "ארבור יודע {n} דברים",
+  "elev.plusMoment.row.knows.detail": "הכול מכם",
+  "elev.plusMoment.body": "כל זה נשאר שלכם גם אחרי תקופת הניסיון. פלוס שומר על ארבור עונה, מציע ומכין.",
+  "elev.plusMoment.open": "מה פלוס מוסיף",
+  "elev.plusMoment.notNow": "לא עכשיו",
+  "elev.plusMoment.dismissed.title": "בסדר. ארבור לא יזכיר את זה שוב.",
+  "elev.plusMoment.dismissed.sub": "המסלולים מחכים בהגדרות, מתי שתרצו.",
+  "elev.plusMoment.undoAria": "ביטול, להציג שוב את הכרטיס",
+
+  "elev.plusMoment.sheet.body": "כל מה שבניתם נשאר שלכם. זה מה שפלוס מוסיף.",
+  "elev.plusMoment.sheet.caption": "חינם ופלוס, זה לצד זה",
+  "elev.plusMoment.sheet.col.feature": "מה מקבלים",
+  "elev.plusMoment.sheet.col.free": "חינם",
+  "elev.plusMoment.sheet.col.plus": "פלוס",
+  "elev.plusMoment.sheet.included": "כלול",
+  "elev.plusMoment.sheet.notIncluded": "לא כלול",
+  "elev.plusMoment.row.free.kept": "כל מה שנשמר, וייצוא",
+  "elev.plusMoment.row.free.stories": "הקראת סיפורים",
+  "elev.plusMoment.row.free.sharing": "שיתוף עם ההורה השני והמשפחה",
+  "elev.plusMoment.row.free.byHand": "הוספה ידנית",
+  "elev.plusMoment.row.free.rightNow": "עזרה ברגע קשה, ממש עכשיו",
+  "elev.plusMoment.row.plus.answers": "תשובות על {name}, בכתב או בקול",
+  "elev.plusMoment.row.plus.notice": "במה כדאי להבחין עכשיו",
+  "elev.plusMoment.sheet.foot": "אפשר לנהל או לבטל בכל עת בהגדרות.",
+  "elev.plusMoment.sheet.open": "מה פלוס מוסיף",
+
+  "elev.plusMoment.ask.kept": "ארבור · השאלה שלכם נשמרה",
+  "elev.plusMoment.ask.title": "התשובות של ארבור הן חלק מפלוס.",
+  "elev.plusMoment.ask.body": "התיעוד, השגרות והסיפורים של {name} עדיין כאן.",
+  "elev.plusMoment.ask.plans": "לצפייה במסלולים",
+  "elev.plusMoment.ask.keep": "לשמור כרגע ביומן",
+  "elev.plusMoment.ask.hard": "משהו קשה עכשיו?",
+  "elev.plusMoment.ask.hardSub": "עזרה ברגע קשה נשארת בחינם",
+  "elev.plusMoment.rightNow.badge": "עכשיו · חינם",
+
+  "elev.plusMoment.invite.trialSub": "שלחו להם את הקישור. הקישור לא מעביר שום דבר על {name}.",
+};
