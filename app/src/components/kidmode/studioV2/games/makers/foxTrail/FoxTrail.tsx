@@ -31,7 +31,7 @@ const SWEEP_S = 3.8;
 const SWIPE_WAIT_MS = 70;
 /** How far the lights have come back: 0 none, 1 the trail, then one valley layer at a time (near to far), last the sky. */
 const GLOW_ALL = LAYERS.length + 2, NEAR = LAYERS[LAYERS.length - 1];
-const HOSTS: readonly CoachWho[] = ['aya', 'chock', 'gobgob'];
+const HOSTS: readonly CoachWho[] = ['aya', 'chock', 'chock'];
 /** The finale's beats, in milliseconds from Pep's stop at the Dome. */
 const FIN_MS = { charge: 1300, flash: 2200, sweep: 2600, cut: 7200, end: 10200, reducedEnd: 5200 } as const;
 const bg = (src: string) => `url(${src})`;

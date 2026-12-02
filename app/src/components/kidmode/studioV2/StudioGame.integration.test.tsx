@@ -74,6 +74,7 @@ import { GameCompletionProvider } from "../game/GameSessionContext";
 import { GameFinish } from "../game/GameShell";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { resetStudioNextFlagForTests } from "./studioNextFlag";
+import { StudioGameOpening } from "./StudioGameOpening";
 import { markGameDoor, resetGameSittingsForTest, SITTING_GAP_MS } from "../../../lib/gameSittings";
 import { StudioCreationResult } from "./StudioCreationResult";
 import { StudioMakerCover } from "./StudioMakerArt";
@@ -279,6 +280,26 @@ describe("V2 entry, identity and persistent result", () => {
         click(tree.find(node => node.props["data-studio-replay"] === "")); expect(draw()[0].props["data-studio-phase"]).toBe("play");
       } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
     }
+  });
+  it("KS3 E1: with the next games on, every game opens on the Game Cut kit's opening shot, then plays", () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => k === "arbor.flags.studioNext" ? "1" : null, setItem: () => {}, removeItem: () => {} });
+    resetStudioNextFlagForTests();
+    try {
+      for (const id of ["memory", "pattern", "puzzle", "river-rescue", "rhythm-garden", "sneak", "calm-builder", "feelings-forest"] as const) for (const lang of ["en", "he"] as const) {
+        h.lang = lang;
+        const draw = () => render(`${id}:${lang}:cut`, () => StudioGameSession({ activityId: id, onBack: vi.fn() }));
+        let tree = draw();
+        expect(tree[0].props["data-studio-phase"]).toBe("intro");
+        const opening = tree.find(node => node.type === StudioGameOpening);
+        expect(opening, id).toBeDefined();
+        expect(opening!.props.title).toBe(studioCopy(lang).activities[id].title);
+        // Neither the old numbered beats nor a second Start button stand in front of the shot.
+        expect(tree.some(node => node.props.className === "studio-game-beats")).toBe(false);
+        (opening!.props.onStart as () => void)();
+        tree = draw(); expect(tree[0].props["data-studio-phase"]).toBe("play");
+        expect(tree.some(node => node.type === STUDIO_GAME_COMPONENTS[id])).toBe(true);
+      }
+    } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
   });
   it("age-ineligible and preserved legacy entries never mount the wrong game", () => {
     h.child.age = 2; h.child.ageMonths = 24;

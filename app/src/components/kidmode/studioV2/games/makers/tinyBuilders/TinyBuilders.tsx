@@ -19,7 +19,7 @@ import './tinyBuilders.css';
  * each a `<button>` laid over what the canvas shows, so touch, mouse, keyboard
  * and a screen reader all reach the same play. */
 
-type Say = { who: 'aya' | 'bebe'; mood: CoachMood; key: string; piece?: PieceKind };
+type Say = { who: 'aya'; mood: CoachMood; key: string; piece?: PieceKind };
 /** Play counter for this page only (never stored): each new game wears the next colours. */
 let rounds = 0;
 const BENCH: readonly Phase[] = ['opening', 'build', 'spin', 'built', 'toLens'];

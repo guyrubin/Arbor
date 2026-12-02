@@ -28,6 +28,12 @@ import { StudioAdventureScene, isStudioAdventure } from './StudioAdventureScene'
 import { StudioPlayHero } from './StudioPlayHero';
 import { StudioCreationResult } from './StudioCreationResult';
 import type { StudioCreation } from './studioCreations';
+import { StudioGameOpening } from './StudioGameOpening';
+import { studioNextFlagOn } from './studioNextFlag';
+import { studio3FlagOn } from './studio3/studio3Flag';
+import { studio3RoomForActivity } from './studio3/studio3Rooms';
+import { studio3Copy } from './studio3/studio3Copy';
+import { studio3Host } from '../../../lib/studio3Art';
 
 const RiverRescue = lazy(STUDIO_ACTIVITY_LOADERS['river-rescue']);
 const FeelingsForest = lazy(STUDIO_ACTIVITY_LOADERS['feelings-forest']);
@@ -93,7 +99,13 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
   // A device that opted in to the next games sees that game's own cover.
   const cover = studioNextCover(activityId);
   const words = WORDS[lang];
-  const voice = studioGameVoice(activityId, lang, activity?.worldId);
+  // Kids Studio 3.0: the room the game stands in names the place and lends its host to a game without one.
+  const room = studio3FlagOn() ? studio3RoomForActivity(activityId) : null;
+  const voice = studioGameVoice(activityId, lang, activity?.worldId, room ? studio3Host(room).crew : undefined);
+  const place = room ? studio3Copy(lang).rooms[room].title : activity ? labels.worlds[activity.worldId].title : copy.title;
+  // One intro pattern (KS3 E1): with the next games on, every game opens on the Game Cut kit's opening shot.
+  // ?studioNext=0 keeps the original games and their original card.
+  const gameCutIntro = studioNextFlagOn();
   // A maker opens on its own opening shot (title on the picture, the host, a tap to skip),
   // so it goes straight into play: no second title card in front of it.
   const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isStudioMakerId(activityId) ? "play" : "intro");
@@ -195,6 +207,15 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
       </GameCompletionProvider>
     </div>
   </div>;
+
+  if (phase === "intro" && gameCutIntro) {
+    const picture = cover ? { src: cover.src480, srcSet: cover.srcSet } : art ? { src: art.src480, srcSet: kidArtSrcSet(art), objectPosition: art.objectPosition } : null;
+    return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-studio-phase="intro" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
+      <div className="studio-game-view__mechanic">
+        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} place={place} voice={voice} picture={picture} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
+      </div>
+    </div>;
+  }
 
   return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}>
     {environment}

@@ -114,7 +114,7 @@ describe('Woolly Mammoth: the opening', () => {
   it('the host says one line under the title, and nothing is asked of the child yet', () => {
     const tree = render(), opening = of(tree, PlayOpening)!;
     expect(opening.props.title).toBe(en.title); expect(opening.props.place).toBe(en.place);
-    expect(coach()).toMatchObject({ who: 'bebe', line: en.say.opening });
+    expect(coach()).toMatchObject({ who: 'pep', line: en.say.opening });
     expect(tasks()).toEqual([]);
     expect(tree.filter(n => n.type === HudButton)).toEqual([]);
   });
@@ -150,7 +150,7 @@ describe('Woolly Mammoth: chapter one, through the glass', () => {
     expect(quest().steps[0].done).toBe(true); expect(section()['data-iaf-step']).toBe('');
     expect(h.play.place).toHaveBeenLastCalledWith(0);
     wait(1000);
-    expect(tasks()).toEqual(['frost', 'hello']); expect(coach()).toMatchObject({ who: 'gobgob', line: en.say.hello });
+    expect(tasks()).toEqual(['frost', 'hello']); expect(coach()).toMatchObject({ who: 'aya', line: en.say.hello });
     engineFinishes('hello');
     expect(h.play.place).toHaveBeenLastCalledWith(1);
     expect(coach()).toMatchObject({ mood: 'happy', line: en.say.helloDone });
@@ -196,7 +196,7 @@ describe('Woolly Mammoth: chapter one, through the glass', () => {
 describe('Woolly Mammoth: chapters two and three', () => {
   it('the offered grass: the patient friend says to hold still, and the trunk’s picture is the reward', () => {
     playUntil('feed');
-    expect(coach()).toMatchObject({ who: 'gobgob', line: en.say.feed });
+    expect(coach()).toMatchObject({ who: 'aya', line: en.say.feed });
     h.hooks.onCue('waiting');
     expect(coach().line).toBe(en.say.waiting);
     engineFinishes('feed');

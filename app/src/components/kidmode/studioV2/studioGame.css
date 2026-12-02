@@ -120,3 +120,18 @@
   .studio-game-card__actions { margin-block-start: 16px; }
   .studio-game-card[data-studio-created] { grid-template-columns: minmax(160px, .55fr) minmax(0, 1fr); }
 }
+
+/* KS3 E1: one intro pattern. A game opens like a maker, on the Game Cut kit's
+   stage: its own picture full bleed, the host in the HUD coach, the place and
+   title on the picture, the whole picture a start button. */
+.studio-opening__picture { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.studio-opening__picture--plain { background: linear-gradient(180deg, var(--studio-mist), var(--studio-pearl)); }
+.studio-opening__hero { position: absolute; inset-inline-start: clamp(4px, 5cqi, 72px); inset-block-end: clamp(150px, 34cqb, 320px); display: block; pointer-events: none; }
+.studio-opening__sprout { place-items: center; padding: 2px; }
+.studio-opening .play-coach { max-inline-size: min(100%, 520px); }
+/* Sneak & Freeze floats the Kid Mode bar over its stage: the HUD starts below it. */
+.studio-opening--under-bar .play-stage__hud { padding-block-start: 84px; }
+@container play (max-width: 560px) {
+  .studio-opening .play-coach__bubble { font-size: 15px; }
+  .studio-opening__hero { inset-block-end: clamp(170px, 30cqb, 260px); }
+}

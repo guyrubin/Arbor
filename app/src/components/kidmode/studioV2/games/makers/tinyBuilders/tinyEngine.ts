@@ -28,7 +28,7 @@ export interface TinyHooks {
   selected(id: string | null): void;
   found(count: number): void;
   landed(done: readonly LandStep[]): void;
-  say(who: 'aya' | 'bebe', mood: CoachMood, key: string, piece?: PieceKind): void;
+  say(who: 'aya', mood: CoachMood, key: string, piece?: PieceKind): void;
   notice(key: string | null, arg?: string): void;
   caption(index: number): void;
   canRecord(on: boolean): void;
@@ -247,7 +247,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     if (phase === 'toLens') {
       lensT = calm ? 1 : Math.min(1, lensT + dt / 0.95);
       if (lensT >= 1) iris = Math.min(1, iris + dt / (prefersReducedMotion() ? 0.15 : 0.85));
-      if (iris >= 1) { go('dive'); sound.ambience('water'); say('bebe', 'curious', 'diveCue'); idleAt = time; }
+      if (iris >= 1) { go('dive'); sound.ambience('water'); say('aya', 'curious', 'diveCue'); idleAt = time; }
     }
   }
   function finishBuild() {
@@ -348,8 +348,8 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     const s = toScreen(diveCamera(depth), lifeAt(target, time), Math.min(w, h), w / 2, h / 2);
     fx(s.x, s.y, 'ring', { tones: ['white'] }); fx(s.x, s.y, 'sparkle', { tones: ['white', 'sky-pale', 'gold-light'], count: 16 });
     sound.place(found * 2); sound.breath({ tone: 5200, gain: 0.018, length: 0.1 }); hooks.haptic();
-    if (found >= LAST_DEPTH) { go('found'); shimmer = 1; hooks.shake(); if (!prefersReducedMotion()) { hooks.camera({ x: 0.5, y: 0.45, zoom: 1.14 }); later(1600, () => hooks.camera(null)); } later(350, () => sound.chapter()); say('bebe', 'wow', 'fact-phage'); }
-    else { say('bebe', 'happy', `fact-${thing}`); if (thing === 'bacterium') later(3200, () => { if (phase === 'dive') { hooks.notice('beyond'); later(5200, () => hooks.notice(null)); } }); }
+    if (found >= LAST_DEPTH) { go('found'); shimmer = 1; hooks.shake(); if (!prefersReducedMotion()) { hooks.camera({ x: 0.5, y: 0.45, zoom: 1.14 }); later(1600, () => hooks.camera(null)); } later(350, () => sound.chapter()); say('aya', 'wow', 'fact-phage'); }
+    else { say('aya', 'happy', `fact-${thing}`); if (thing === 'bacterium') later(3200, () => { if (phase === 'dive') { hooks.notice('beyond'); later(5200, () => hooks.notice(null)); } }); }
     idleAt = time;
   }
   function tickDive(dt: number) {
@@ -362,7 +362,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     lastDecade = dec;
     if (depth > before && Math.floor(depth * 6) !== Math.floor(before * 6)) sound.breath({ tone: 1400 - depth * 220, gain: 0.012, length: 0.3 });
     const can = phase === 'dive' && canRecord(depth, found) && autoTo == null;
-    if (can !== couldRecord) { couldRecord = can; hooks.canRecord(can); if (can) { say('bebe', 'curious', `spot-${DIVE_THINGS[found + 1]}`); sound.pick(); } }
+    if (can !== couldRecord) { couldRecord = can; hooks.canRecord(can); if (can) { say('aya', 'curious', `spot-${DIVE_THINGS[found + 1]}`); sound.pick(); } }
     flash = Math.max(0, flash - dt * 2.6); shimmer = Math.max(0, shimmer - dt / 2.6);
     for (const [one, m] of moods) { if (m <= dt) moods.delete(one); else moods.set(one, m - dt); }
   }
@@ -686,7 +686,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     pokeAya() { awake(); ayaCheer(1.2); sound.note(9 + Math.floor(Math.random() * 4), { gain: 0.04, length: 0.3 }); hooks.haptic(); say('aya', 'happy', Math.random() < 0.5 ? 'ayaPoke1' : 'ayaPoke2'); },
     pokeModel() { pokeAt(view.cx, view.cy - 4 * view.ppu); },
     keyTurn(deg) { if (phase !== 'spin' && phase !== 'built') return; awake(); touched(); spinVel = pushFor(deg); sound.tap(); },
-    toLens() { if (phase !== 'built') return; awake(); go('toLens'); lensT = 0; iris = 0; sound.pick(); say('bebe', 'happy', 'lensLine'); hooks.haptic(); },
+    toLens() { if (phase !== 'built') return; awake(); go('toLens'); lensT = 0; iris = 0; sound.pick(); say('aya', 'happy', 'lensLine'); hooks.haptic(); },
     dive(direction) {
       if (phase !== 'dive') return; awake(); touched();
       const limit = depthLimit(found), to = direction > 0 ? Math.min(limit, Math.floor(depth + 1e-6) + 1) : Math.max(0, Math.ceil(depth - 1e-6) - 1);
@@ -697,7 +697,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
       if (secretFound || phase !== 'dive') return; secretFound = true; const one = targetOf('secret'); moods.set(one, 3);
       const s = toScreen(diveCamera(depth), lifeAt(one, time), Math.min(w, h), w / 2, h / 2);
       fx(s.x, s.y, 'sparkle', { tones: ['white', 'gold-light', 'blossom'], count: 22 }); sound.chapter(); hooks.haptic(); hooks.spot('secret', null);
-      say('bebe', 'wow', one.kind === 'waterBear' ? 'secretBear' : 'secretWheel');
+      say('aya', 'wow', one.kind === 'waterBear' ? 'secretBear' : 'secretWheel');
     },
     toLand() {
       if (phase !== 'found') return; awake(); go('land'); const one = targetOf('phage'), here = lifeAt(one, time), start = landStart(seed, mode);
