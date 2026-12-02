@@ -10,7 +10,7 @@ import { isolate } from "../../lib/bidi";
 import { fmtDayTimeV10, fmtDayV10, fmtTimeV10 } from "../../lib/formatDate";
 import { appointmentRoleLabel } from "../../lib/appointmentLabel";
 import { COMPANION_PLACES, CARE_SHORT } from "../../lib/companionPlaces";
-import { markDone, takeIt, type FamilyPlanAdult, type FamilyPlanDate } from "../../lib/familyPlan/model";
+import { markDone, stateOf, takeIt, type FamilyPlanAdult, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import type { ComingItem, NeedItem, PlaceId, PlaceTile, WeekRange } from "../../lib/week/weekAtGlance";
 import type { ActiveTab } from "../../lib/routes";
 import { useFamilyWeek, type FamilyWeek } from "./useFamilyWeek";
@@ -99,6 +99,9 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
         const col = fw.planOf(r.childId);
         const row = col?.items.find((d) => d.id === r.dateId);
         if (!col || !row) continue;
+        // Never take a date someone already has, never tick a date that is not mine and open.
+        if (item.action === "take" && stateOf(row) === "has") continue;
+        if (item.action === "done" && (row.status !== "open" || row.holder?.uid !== meUid)) continue;
         before.push({ childId: r.childId, row });
         await col.upsert(plain(item.action === "take" ? takeIt(row, me, nowIso) : markDone(row, meUid, nowIso)));
       }

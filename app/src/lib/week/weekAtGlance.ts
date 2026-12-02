@@ -165,7 +165,9 @@ interface Merged {
   childIds: string[];
 }
 
-const twinKey = (d: FamilyPlanDate) => `${d.date}|${d.time ?? ""}|${d.title.trim().toLocaleLowerCase()}`;
+// Critic (2 Dec): twins merge only when they stand the same way (state and holder), so one
+// action never rewrites a sibling's date that another adult already holds.
+const twinKey = (d: FamilyPlanDate) => `${d.date}|${d.time ?? ""}|${d.title.trim().toLocaleLowerCase()}|${stateOf(d)}|${d.holder?.uid ?? ""}`;
 
 /** Every child's dates, a date kept for several children read once (the first child's row leads). */
 export function mergeDates(children: readonly WeekChildInput[]): Merged[] {

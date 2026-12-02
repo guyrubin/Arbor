@@ -57,6 +57,20 @@ describe("H14 · the needs-you queue", () => {
     expect(m.needs[0].rows).toEqual([{ childId: "c1", dateId: a.id }, { childId: "c2", dateId: "fp-twin" }]);
     expect(m.lines.map((l) => l.needs)).toEqual([1, 1]);
   });
+
+  it("critic (2 Dec): a twin another adult already holds is not folded into a 'nobody yet' row", () => {
+    const a = date("School trip", "2026-11-19", "09:00");
+    const b = takeIt({ ...date("School trip", "2026-11-19", "09:00"), id: "fp-twin" }, CO, ISO);
+    const children = [child({ id: "c1", name: "Dylan", plan: [a] }), child({ id: "c2", name: "Leni", plan: [b] })];
+    expect(mergeDates(children)).toHaveLength(2);
+    const m = familyWeek({ children, now: NOW, weekStartMs: WEEK_START, meUid: "me" });
+    const nobody = m.needs.filter((x) => x.title === "School trip");
+    expect(nobody).toHaveLength(1);
+    expect(nobody[0].rows).toEqual([{ childId: "c1", dateId: a.id }]);
+    // negative control: the same twin with nobody on either row still merges into one
+    const c = { ...date("School trip", "2026-11-19", "09:00"), id: "fp-twin2" };
+    expect(mergeDates([child({ id: "c1", name: "Dylan", plan: [a] }), child({ id: "c2", name: "Leni", plan: [c] })])).toHaveLength(1);
+  });
 });
 
 describe("H14 · coming up and coverage", () => {
