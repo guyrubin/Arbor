@@ -25,7 +25,7 @@ export const FIRST_RUN_PREVIEW_LIMITATIONS = Object.freeze([
   { state: 'provider-crash-and-cross-tab-recovery', status: 'not-claimed', reason: 'a successful local checkpoint reload is not pending-write reservation recovery' },
   // Arbor 2.0 H11: the first evening's close on Now renders only when the offer coordinator picks the lifecycle
   // moment (quiet hours and the per-day offer ceiling decide), which the preview cannot pin without a fixture.
-  { state: 'day-one-close', status: 'offline-source-tests-only', reason: 'Now shows the first-evening note only when lib/companionOffer chooses what-changed; NowFirstEvening.test and lifecycle.test cover the lines and the resolver' },
+  { state: 'day-one-close', status: 'offline-source-tests-only', reason: 'The capture clock is daytime with no fresh sign-up; NowView.firstEvening.test renders the close under the real lifecycle and offer hooks at 21:30 on day 0 (after a routine keep and after a card keep)' },
   { state: 'talk-path-real-speech', status: 'external-review', reason: 'device speech and spoken questions (B-SHELL-40) need a physical iPhone in EN and HE; the preview types' },
 ]);
 /** H11: the five first-week topics, in capture order (Mornings last, so its routine is the one kept). */
