@@ -55,7 +55,7 @@ import { KID_BOOK_EAGER_COUNT, KidBookCover } from "./KidBookCover";
 import { useChildLibraryBooks } from "./useChildLibraryBooks";
 import { LibraryBookCover } from "./LibraryBookCover";
 import { KidStickerStrip } from "./rewards/KidSouvenir";
-import { kidOfflineArtUrls, libraryBookArtUrls, offlineLibraryBooks, precacheKidArt, recentlyOpenedStoryIds } from "../../lib/kidOfflineArt";
+import { kidOfflineArtUrls, libraryBookArtUrls, libraryBookNarrationUrls, offlineLibraryBooks, precacheKidArt, recentlyOpenedStoryIds } from "../../lib/kidOfflineArt";
 import { BOOK_READS, type BookRead } from "../../lib/bookReads";
 import { useKidSouvenirs } from "./rewards/useKidSouvenirs";
 import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
@@ -399,8 +399,9 @@ export default function KidDashboard({
   // (the child's own sheet and narration stay on the device from the first open).
   const bookReadsCol = useChildCollection<BookRead>(childProfile.id, BOOK_READS);
   const offlineBooksKey = useMemo(
-    () => offlineLibraryBooks(onOpenBook ? libraryBooks : [], bookReadsCol.items).map((e) => libraryBookArtUrls(e.book).join("|")).join("\n"),
-    [onOpenBook, libraryBooks, bookReadsCol.items],
+    // H31 (Kids T15): with the book's shared narration in the reading language.
+    () => offlineLibraryBooks(onOpenBook ? libraryBooks : [], bookReadsCol.items).map((e) => [...libraryBookArtUrls(e.book), ...libraryBookNarrationUrls(e.book, bookLang)].join("|")).join("\n"),
+    [onOpenBook, libraryBooks, bookReadsCol.items, bookLang],
   );
   useEffect(() => { for (const list of offlineBooksKey ? offlineBooksKey.split("\n") : []) precacheKidArt(list ? list.split("|") : []); }, [offlineBooksKey]);
   // B-KID-06: the banner names the one story it opens (HE title in Hebrew),

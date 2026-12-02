@@ -10,6 +10,7 @@ import { CRUMB_SPOKEN_SEPARATOR, glyphMirror, searchSections } from "../search/s
 import { UrgentSupport } from "../safety/UrgentSupport";
 import { NOW_COPY } from "../companion/nowViewCopy";
 import Icon from "../ui/Icon";
+import { useOnline } from "../../hooks/useSyncStatus";
 import "./arborLine.css";
 
 /** H03 — focus the Line and open its results (Ctrl/Cmd-K and every old search door). */
@@ -164,7 +165,9 @@ export default function ArborLine({
   };
 
   const optionId = (i: number) => `${listId}-${i}`;
-  const placeholder = t(scope.placeholderKey, scope.vars);
+  // H31 (CAP-Device): with no signal the Line says so in one line; keeping still works.
+  const online = useOnline();
+  const placeholder = online ? t(scope.placeholderKey, scope.vars) : t("elev.sync.answersOffline");
   return (
     <div ref={setWrap} className="arbor-line-wrap" data-testid="arbor-line-wrap" dir={uiLang === "he" ? "rtl" : "ltr"}>
       {crisis && (
@@ -244,7 +247,8 @@ export default function ArborLine({
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
         />
-        {knows && (
+        {/* H31: offline nothing is asked, so the Line drops what a request would carry (CAP-Device). */}
+        {knows && online && (
           <button type="button" className="arbor-line-knows" data-testid="line-knows" onClick={onKnows}
             aria-label={t("companion.line.knows-aria", { scope: knowsScope({ knows, topic: scope.topic }) })}>
             <span className="arbor-line-knows-pill">{t("companion.line.knows", { scope: "" }).trim()} <bdi dir="auto">{knows}</bdi>{scope.topic && <> · <bdi dir="auto" className="arbor-line-knows-topic">{scope.topic}</bdi></>}</span>
