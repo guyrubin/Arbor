@@ -29,3 +29,7 @@ A new caller row (`api POST /speech/clip-coach`, `eligible`) joins the inventory
 ## Alternatives
 
 On-device only (the 2 Dec morning build): no words, so no added words, question runs or transcript. A child-ASR vendor (Soapbox, Whisper): a new subprocessor and licence (B-KID-164), not approved. Admitting `child_voice` on the candidate without a scope: rejected, because it would silently admit child voice for every capability on that processor.
+
+## Open ops evidence (2 Dec 2026, privacy review)
+
+"Retention 0" for the Vertex project is declared in `candidates.ts` but is not yet evidenced. By default, Vertex may cache Gemini inputs in memory for up to 24 hours, and abuse-monitoring prompt logging applies unless the project has an exemption. Before the parent copy may say the recording is not kept by the processor, record evidence here and in DPIA §13.2 that (a) data caching is disabled for the production project and (b) the abuse-logging exemption is in place. Until then, the parent copy says only what Arbor controls: Arbor never keeps the recording, and it is never used to train models.
