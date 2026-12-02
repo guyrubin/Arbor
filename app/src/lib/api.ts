@@ -1,5 +1,6 @@
 import { toAnalyzeLogInputs } from "./analyzeLogPayload";
 import { isArborPaused } from "./pauseArbor";
+import { getPhoneSetting } from "./phoneSettings";
 import { toDigestLogInputs, toDigestMilestoneInputs } from "./digestPayload";
 import type { ActionPlan, BedtimeStory, BehaviorAnalysis, SchoolBrief, ChildProfile, BehaviorLog, Milestone, HeroJourneyRender, CoachContract, CouncilTake, MemoryReviewItem, ShareGrant, ShareRole, SharedPacketView, ConsentGrant, ConsentPurpose, DeletionReceipt } from "../types";
 import type { AdventureScenario } from "../practice/content";
@@ -677,7 +678,9 @@ export const api = {
   } = {}, opts: { signal?: AbortSignal } = {}) =>
     liveStartupRequest<{ available: boolean; token?: string; model?: string; expiresAt?: string; usageSessionId?: string; reason?: string; systemInstruction?: string; speechConfig?: unknown;
       /** B-AIOPS-02: the server-reserved slice and what the family has left today. */
-      budget?: { reservedMs: number; remainingMs: number; allowanceMs: number; resetAt: string } }>(payload, opts.signal,
+      budget?: { reservedMs: number; remainingMs: number; allowanceMs: number; resetAt: string } }>(
+        // H32: Talk speaks in the voice chosen in Settings › On your phone (server allow-lists it).
+        { ...payload, voice: getPhoneSetting("voice") }, opts.signal,
         payload.renewOf ? LIVE_RENEWAL_TIMEOUT_MS : LIVE_STARTUP_TIMEOUT_MS),
   // VC-2/VC-3: the authoritative per-turn Live screen. The liveTurnGuard treats
   // ANY failure of this call (network / non-200 / timeout) as FLAGGED (VC-5).

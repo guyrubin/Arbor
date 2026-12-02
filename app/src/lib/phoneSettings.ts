@@ -23,6 +23,8 @@
  * (the hook lives in lib/usePhoneSettings.ts).
  */
 
+import { ARBOR_VOICES, DEFAULT_ARBOR_VOICE, isArborVoice, type ArborVoice } from "./arborVoices.js";
+
 export const PHONE_SETTINGS_KEY = "arbor.phone";
 /** Same-tab change event (the `storage` event covers other tabs). */
 export const PHONE_SETTINGS_EVENT = "arbor:phone-settings";
@@ -30,14 +32,12 @@ const ANON = "_";
 
 /* ── Voice (B-PROV-05 → H32) ────────────────────────────────────────────── */
 
-/** Chirp 3 HD voices the TTS provider (Google Cloud Text-to-Speech) serves in
- *  BOTH en-US and he-IL, so one choice reads both languages. Sulafat stays the
- *  default (B-PROV-05). The server allow-lists the same ids (server/tts.ts
- *  TTS_VOICE_CHOICES); a name outside this list is never sent to the provider. */
-export const PHONE_VOICES = ["Sulafat", "Aoede", "Achird", "Charon"] as const;
-export type PhoneVoice = (typeof PHONE_VOICES)[number];
-export const DEFAULT_PHONE_VOICE: PhoneVoice = "Sulafat";
-export const isPhoneVoice = (v: unknown): v is PhoneVoice => typeof v === "string" && (PHONE_VOICES as readonly string[]).includes(v);
+/** The choosable voices live in lib/arborVoices.ts (shared with the server);
+ *  these are the names the other streams import from here. */
+export const PHONE_VOICES = ARBOR_VOICES;
+export type PhoneVoice = ArborVoice;
+export const DEFAULT_PHONE_VOICE: PhoneVoice = DEFAULT_ARBOR_VOICE;
+export const isPhoneVoice = isArborVoice;
 
 /* ── The settings ───────────────────────────────────────────────────────── */
 

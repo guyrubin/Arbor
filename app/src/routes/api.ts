@@ -123,6 +123,7 @@ import type { CapabilityRegistry } from "../ai/capabilities/registry.js";
 import { SOLD_PLANS, billingCheckoutUrl, offeredCurrencies } from "../server/billing.js";
 import { verifyCheckoutLink } from "../server/checkoutConfiguration.js";
 import { webManagementUrl } from "../server/revenuecatPortal.js";
+import { isArborVoice } from "../lib/arborVoices.js";
 import { buildLiveSystemInstruction, liveSpeechConfig, SPOKEN_COACH_PERSONA, spokenLanguageDirective } from "../lib/livePersona.js";
 import { countAnalyzeLogs, toAnalyzeLogInputs } from "../lib/analyzeLogPayload.js";
 // B-AI-16: the digest routes drop every free-text field an older client still posts.
@@ -2220,7 +2221,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // names/contact PII out of the token pin and use natural generic wording.
       const liveContext = liveContextWithoutNames(companionContext, companionContext.profile?.name);
       const systemInstruction = buildLiveSystemInstruction(req.body?.language, liveContext);
-      const speechConfig = liveSpeechConfig(req.body?.language);
+      const speechConfig = liveSpeechConfig(req.body?.language, req.body?.voice);
       let mintTimer: ReturnType<typeof setTimeout> | undefined;
       const token = await Promise.race([ai.authTokens.create({
         config: {
@@ -3280,7 +3281,7 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
       res.status(503).json({ configured: false, error: "Neural TTS is not configured" });
       return;
     }
-    const { text, language, screenedToken } = req.body ?? {};
+    const { text, language, screenedToken, voice } = req.body ?? {};
     if (!text || typeof text !== "string" || !text.trim()) {
       res.status(400).json({ error: "text is required" });
       return;
@@ -3302,7 +3303,8 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
       // resolves through registry.get("speech_synthesis", ...).execute — the
       // registry is the dispatch seam, and its adapter re-runs the lexical
       // floor, so no branch reaches unscreened synthesis.
-      const ttsInput = { text: clipped, lang } as const;
+      // H32: the parent's voice choice, allow-listed (lib/arborVoices.ts); anything else reads as Sulafat.
+      const ttsInput = { text: clipped, lang, ...(isArborVoice(voice) ? { voice } : {}) } as const;
       const result = verifyTtsToken(screenedToken, clipped, lang)
         ? await (aiCapabilityRegistry
             ? dispatchSpeechSynthesis(aiCapabilityRegistry, config, ttsInput)
