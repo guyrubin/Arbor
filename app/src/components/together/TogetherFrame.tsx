@@ -81,7 +81,11 @@ export function useRoutineBoard(lang: "en" | "he") {
   return { open: (id: string) => setPlanId(id), node };
 }
 
-export default function TogetherFrame({ tab, cards, aiAction }: { tab: TogetherTab; cards: TogetherCard[]; aiAction?: () => void }) {
+export default function TogetherFrame({ tab, cards, aiAction, lede }: {
+  tab: TogetherTab; cards: TogetherCard[]; aiAction?: () => void;
+  /** Overrides the tab's lede (Routines before any routine is started: the cards are ready-made). */
+  lede?: string;
+}) {
   const { childProfile, actionPlans = [], playLogs = [], actionLoop, setActiveTab, seedCoach } = useArbor();
   const { t, uiLang } = useLanguage();
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
@@ -121,7 +125,7 @@ export default function TogetherFrame({ tab, cards, aiAction }: { tab: TogetherT
   const next = items.find((i) => !i.done) ?? null;
   const hasRoutine = routines.length > 0;
   const primary = !hasRoutine
-    ? { label: c.chooseBedtime, sub: c.tonightEmptySub, go: () => { setActiveTab("practice"); window.setTimeout(() => scrollToSection("band-evening"), 60); } }
+    ? { label: c.chooseBedtime, sub: c.tonightEmptySub, go: () => { setActiveTab("practice"); window.setTimeout(() => { openCatalogOf("band-evening"); scrollToSection("band-evening"); }, 60); } }
     : next
       ? { label: next.key === "story" ? c.open(next.title) : c.start(next.title), sub: c.startSub(next.time, next.steps ?? 0) || next.sub, go: next.go }
       : { label: c.allDoneTonight, sub: c.allDoneTonightSub, go: () => setActiveTab("weekly") };
@@ -150,7 +154,7 @@ export default function TogetherFrame({ tab, cards, aiAction }: { tab: TogetherT
   );
 
   const tabName = { routines: c.routinesT, play: c.playT, stories: c.storiesT, programs: c.programsT }[tab];
-  const ledeText = tab === "routines" ? c.lede.routines : c.lede[tab](name);
+  const ledeText = lede ?? (tab === "routines" ? c.lede.routines : c.lede[tab](name));
   const ai = c.ai[tab];
   const cardsNode = (
     <div className="tgf-main">
@@ -192,6 +196,12 @@ export default function TogetherFrame({ tab, cards, aiAction }: { tab: TogetherT
       {board.node}
     </section>
   );
+}
+
+/** The ready-made catalog sits behind a disclosure on Routines; open it before scrolling into it. */
+function openCatalogOf(sectionId: string) {
+  const details = document.getElementById(sectionId)?.closest("details");
+  if (details && !details.open) details.open = true;
 }
 
 function openProgram(setActiveTab: (tab: never) => void) {

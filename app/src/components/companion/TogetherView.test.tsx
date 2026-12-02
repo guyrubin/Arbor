@@ -60,6 +60,7 @@ vi.mock("react/jsx-dev-runtime", async (original) => {
 import TogetherView, { togetherFilterRoute } from "./TogetherView";
 import { PlayGames, PlayHandOver, PlayPreview, PlayTogetherIdeas, usePlayStudio } from "../together/PlayStudio";
 import { TOGETHER_COPY } from "../together/togetherCopy";
+import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
 import { companionEn, companionHe } from "../../lib/i18nCompanion";
 import { translate } from "../../lib/i18n";
 import { routeHash } from "../../lib/routes";
@@ -110,70 +111,78 @@ function gate(html: string) {
   return html.slice(start, html.indexOf(html.lastIndexOf("<section", start) > html.lastIndexOf("<div", start) ? "</section>" : "</div>", start));
 }
 
-describe("Together › Routines, the page (v10.1)", () => {
-  it.each(["en", "he"] as const)("the guide, the chain, then (1) the routines and (2) the doors; two modules and only the routine move (%s)", (lang) => {
+/* H19 fix (Arbor 2.0 R2, AB-Together-D): Routines is the Together frame and,
+   under it, ONE disclosure — "Start a ready-made routine", the catalog by time
+   of day. The v10.1 guide, hero (#times: kicker, figure, index, chain), "How to
+   read this page", the Done-together line and the doors are gone on purpose
+   (the frame carries the week; Play and Stories are the shell's pills). */
+describe("Together › Routines, the page (H19: the frame, then the catalog)", () => {
+  const calmPlan = (lang: "en" | "he") => routineToPlan(routineById("calm"), lang, "Noa", Date.now() - 86_400_000);
+  const catalogTag = (html: string) => html.match(/<details[^>]*data-module="together-routines"[^>]*>/)?.[0] ?? "";
+
+  it.each(["en", "he"] as const)("nothing started: the frame says its cards are ready-made, the catalog is open below; two modules, the move only on the catalog (%s)", (lang) => {
     state.lang = lang; const html = render();
-    const copy = TOGETHER_COPY[lang];
+    const frame = TOGETHER_FRAME_COPY[lang];
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     expect(html).toContain('data-testid="together-routines-screen"');
-    expect(html).toContain(`<nav class="guide mini ds-guide-scroll" aria-label="${esc(copy.onThisPage)}">`);
-    // V77 re-pin: the guide's stops are the two sections, Time of day (#times) and Ready-made routines (#routines).
-    expect([...html.matchAll(/<a class="gstop[^"]*" href="#([a-z]+)"/g)].map((m) => m[1])).toEqual(["times", "routines"]);
-    // The mini (phone) guide names the stops without their subs (the desk guide's subs are pinned below).
-    expect(html).toContain(`<span class="gnum">1</span><span>${esc(copy.stopTimes)}</span>`);
-    expect(html).toContain(`<span class="gnum soft">2</span><span>${esc(translate(lang, "companion.together-view.routines"))}</span>`);
-    expect(html).toContain(`aria-label="${esc(copy.chainLabel("Noa"))}" data-testid="together-chain"`);
-    // Guide → #times (kicker, the one h1, the figure, the index of the four bands, the chain) → #routines (the module, then the rail: read guide, doors).
-    const order = [
-      'class="guide', '<section class="rsec" id="times"', `<span class="kicker">${esc(copy.routinesKicker)}</span>`, '<h1 class="hero">', '<div class="fig text">',
-      'data-testid="together-index-morning"', 'data-testid="together-chain"', '<section class="rsec" id="routines"', '<div data-module="together-routines">',
-      `<h3 class="h3">${esc(copy.howToRead)}</h3>`, '<section class="vt" id="doors" data-module="together-doors"',
-    ].map((mark) => html.indexOf(mark));
-    expect(order.every((at) => at >= 0), JSON.stringify(order)).toBe(true); expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).toContain(`<span class="next1">${esc(copy.startHere)}</span>`);
+    // One h1 for the page (visually hidden), then the frame, then the catalog.
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toContain(`<h1 class="hero"><span id="`);
-    expect(html).toContain(`${esc(translate(lang, "companion.together-view.routines-title"))}</span></h1>`);
-    expect(html).toContain(`<section class="rsec" id="routines" aria-label="${esc(copy.byTimeOfDay)}">`);
-    // NEGATIVE CONTROL: doors are no longer a guide stop, and the v10.1 module section with its id is gone.
-    expect(html).not.toContain('href="#doors"');
-    expect(html).not.toContain('id="routines" data-module="together-routines"');
-    expect(html).toContain(`<h2 class="h3" id="`);
-    expect(html).toContain(esc(copy.doorsTitle));
-    expect(html).toContain(esc(copy.doorsSub("Noa")));
-    expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
+    expect(html).toContain(`<h1 class="sr-only">${esc(frame.routinesT)}</h1>`);
+    expect(html.indexOf('data-testid="together-frame"')).toBeLessThan(html.indexOf('data-testid="together-catalog"'));
+    // The lede never claims "you started" over template cards; each card says it is not started.
+    expect(html).toContain(esc(frame.ledeRoutinesNone));
+    expect(html).not.toContain(esc(frame.lede.routines));
+    const cards = html.slice(html.indexOf('data-testid="together-cards"'), html.indexOf('class="tgf-ai"'));
+    expect(cards.match(/class="tgf-count"/g)).toHaveLength(3);
+    expect(cards.match(new RegExp(esc(frame.card.notStartedYet), "g"))).toHaveLength(3);
+    expect(cards).not.toContain(`>${esc(frame.card.readyMade)}<`);
+    // The catalog: open, titled, holding the day map once.
+    expect(catalogTag(html)).toMatch(/ open=""/);
+    expect(html).toContain(esc(frame.catalog));
+    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html).toContain('data-module="together-tonight"');
+    expect(html.match(/data-testid="together-routines"/g)).toHaveLength(1);
     expect(tiles(html)).toBeGreaterThan(0);
-    expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html));
     expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles(html));
-    // REMOVED on purpose: the v3 hero, the in-page filter row and the games,
-    // stories and away-idea modules; the gate card and the games live on Play.
-    for (const gone of ["together-invitation", "together-cta", "choose-together", "companion-filter-row", "together-games", "together-stories", "together-offscreen", "together-gate", "together-start-playing", "together-world-count", "<details"]) expect(html, gone).not.toContain(gone);
-    expect(html).not.toContain(esc(translate(lang, "companion.together-view.kicker")));
+    expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html));
+    // REMOVED on purpose: the guide, the hero band, How to read, the done line and the doors (no duplicate list).
+    const copy = TOGETHER_COPY[lang];
+    for (const gone of ['class="guide', 'id="times"', "together-index-", "together-chain", "together-done-week", "together-doors", "together-door-", 'class="rsec"', "together-stage", "together-invitation", "together-gate", "together-start-playing"]) expect(html, gone).not.toContain(gone);
+    for (const gone of [copy.howToRead, copy.routinesKicker, copy.byTimeOfDay, copy.doorsTitle]) expect(html, gone).not.toContain(`>${esc(gone)}<`);
   });
 
-  it.each(["phone", "desk"] as const)("the index of the four times of day: counts, the part of the day marked, a tap scrolls to that band and writes nothing (%s)", (composition) => {
-    state.composition = composition;
-    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 12, 19, 0));
+  it.each(["en", "he"] as const)("once a routine is a plan: its card counts the ticked days, the lede is the started one, the catalog is folded (%s)", (lang) => {
+    state.lang = lang; state.actionPlans = [toggleRoutineStep(calmPlan(lang), routineDayKey(new Date()), 0)];
+    const html = render();
+    const frame = TOGETHER_FRAME_COPY[lang];
+    expect(html).toContain(esc(frame.lede.routines));
+    expect(html).not.toContain(esc(frame.ledeRoutinesNone));
+    expect(html).toContain(esc(frame.card.daysThisWeek(1)));
+    expect(html).not.toContain(esc(frame.card.notStartedYet));
+    expect(catalogTag(html)).not.toMatch(/ open/);
+    // Folded, the catalog still holds the day map (one move per tile) and one module.
+    expect(html.match(/data-module=/g)).toHaveLength(2);
+    expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles(html));
+  });
+
+  it("an address that asks for a routine opens the catalog even after one is started", () => {
+    state.actionPlans = [calmPlan("en")];
+    const location = { hash: "#/practice?routine=calm", replace: vi.fn() };
+    vi.stubGlobal("window", { location, addEventListener: vi.fn(), removeEventListener: vi.fn(), history: { state: null, replaceState: vi.fn() } });
+    expect(catalogTag(render())).toMatch(/ open=""/);
+  });
+
+  it("a ready-made card's See the steps scrolls to its band in the catalog and writes nothing", () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 10, 12, 19, 0));
     try {
-      const html = render();
-      const bands = ["morning", "afternoon", "evening", "anytime"] as const;
-      const index = bands.map((band) => button(`together-index-${band}`)!);
-      expect(index.every(Boolean)).toBe(true);
-      expect(html).toContain(`<div class="mci${composition === "phone" ? " m" : ""}" style="--n:4" role="group" aria-label="${esc(TOGETHER_COPY.en.timesOfDay)}">`);
-      // 19:00 is the evening: only that band is pressed.
-      expect(index.map((b) => b["aria-pressed"])).toEqual([false, false, true, false]);
-      // Each tile's count is the number of routine cards drawn in its band (counts, never a share).
-      for (const band of bands) {
-        const section = html.slice(html.indexOf(`id="band-${band}"`), html.indexOf("</section>", html.indexOf(`id="band-${band}"`)));
-        const cards = (section.match(/data-routine-tile="|data-testid="together-fits"/g) ?? []).length;
-        expect(html, band).toMatch(new RegExp(`data-testid="together-index-${band}"[^>]*>[\\s\\S]*?<b class="arbor-num">${cards}</b>`));
-      }
+      render();
+      const card = state.buttons.find((b) => b["data-testid"] === "together-card-routine")!;
+      expect(label(card)).toContain(TOGETHER_FRAME_COPY.en.card.seeRoutine);
       vi.stubGlobal("document", { getElementById: (id: string) => ({ scrollIntoView: () => state.scrolled.push(id) }) });
-      for (const b of index) b.onClick();
-      expect(state.scrolled).toEqual(bands.map((band) => `band-${band}`));
+      vi.stubGlobal("window", { setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms) });
+      card.onClick(); vi.runAllTimers();
+      expect(state.scrolled).toEqual(["band-evening"]);
       expect(state.setActiveTab).not.toHaveBeenCalled(); expect(state.startRoutinePlan).not.toHaveBeenCalled(); expect(state.saveMoment).not.toHaveBeenCalled();
-      // The index tiles are not the route's move.
-      expect(index.every((b) => !("data-primary-move" in b))).toBe(true);
     } finally { vi.useRealTimers(); }
   });
 
@@ -205,39 +214,6 @@ describe("Together › Routines, the page (v10.1)", () => {
     expect(state.setActiveTab).not.toHaveBeenCalled(); expect(state.startRoutinePlan).not.toHaveBeenCalled();
   });
 
-  it.each(["en", "he"] as const)("Done together this week shows only once a routine step was ticked this week, in counts and days (%s)", (lang) => {
-    state.lang = lang;
-    const copy = TOGETHER_COPY[lang];
-    expect(render()).not.toContain('data-testid="together-done-week"');
-    // A plan not started from a routine, and a routine with nothing ticked, are not "done together".
-    const other = { id: "plan-1759000000000", title: "Calmer mornings", issue: "", phases: [{ name: "", description: "", steps: [{ text: "Lay out clothes", completed: false }] }], scripts: [], successIndicators: [] } as ActionPlan;
-    const calm = routineToPlan(routineById("calm"), lang, "Noa", Date.now() - 86_400_000);
-    state.actionPlans = [other, calm];
-    expect(render()).not.toContain('data-testid="together-done-week"');
-    state.actionPlans = [other, toggleRoutineStep(toggleRoutineStep(calm, routineDayKey(new Date()), 0), routineDayKey(new Date()), 1)];
-    state.buttons = [];
-    const html = render();
-    const line = html.slice(html.indexOf('data-testid="together-done-week"'), html.indexOf("</button>", html.indexOf('data-testid="together-done-week"')));
-    expect(line).toContain(esc(copy.doneTitle));
-    // V77: the tile is .tgdone (.m on a phone), in the rail after the read guide and before the doors.
-    expect(html).toContain('<section class="tgdone m" data-testid="together-done-week">');
-    const at = (mark: string) => html.indexOf(mark);
-    expect(at(`<h3 class="h3">${esc(copy.howToRead)}</h3>`)).toBeLessThan(at('data-testid="together-done-week"'));
-    expect(at('data-testid="together-done-week"')).toBeLessThan(at('data-module="together-doors"'));
-    // V77: dates are the boards' day-first short form ("Sat 14"), so English uses en-GB.
-    expect(line).toContain(`<b class="strong" style="color:var(--ink)">${esc(copy.doneSteps(2))}</b> ${esc(copy.doneDays(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "short", day: "numeric" }).format(new Date())))}`);
-    // Negative control: never the US day-after-weekday order ("16 Mon").
-    if (lang === "en") expect(line).not.toContain(esc(new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric" }).format(new Date())));
-    // The days are plan tokens labelled with the day, one per day ticked.
-    expect(line.match(/class="tok plan/g)).toHaveLength(1);
-    expect(line.replace(/<[^>]+>/g, " ")).not.toMatch(/%|\bof\b|מתוך/);
-    // The line's one link goes to the week (the MoreLink button closes the line's markup).
-    expect(line).toMatch(new RegExp(`<button type="button" class="ds-link">${esc(translate(lang, "nav.tab.weekly"))}`));
-    const links = state.buttons.filter((b) => b.className === "ds-link");
-    expect(links).toHaveLength(1);
-    links[0].onClick();
-    expect(state.setActiveTab).toHaveBeenCalledWith("weekly");
-  });
 });
 
 describe("FEAT-05 — the question line on Together opens the question sheet", () => {
@@ -257,7 +233,7 @@ describe("FEAT-05 — the question line on Together opens the question sheet", (
     const caption = translate(lang, "companion.together-view.here-it-is-also-enough-just-to-enjoy");
     expect(chipMarkup(html)).not.toContain(caption);
     expect(html).toContain(caption);
-    expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html)); expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
+    expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html)); expect(html.match(/data-module=/g)).toHaveLength(2); // H19: the Together frame and the catalog
     chip!.onClick();
     expect(state.openSheet).toHaveBeenCalledOnce();
     expect(state.openSheet).toHaveBeenCalledWith();
@@ -283,68 +259,26 @@ describe("FEAT-05 — the question line on Together opens the question sheet", (
   });
 });
 
-/* v3 F-TOG-3 re-pin: the 390 px rules of togetherDiscovery.css (the pills row,
-   the 88 px game rows, the gate card's phone row) styled the removed
-   in-page catalogue; the phone is now its own composition of the same page. */
-describe("v10.1 — Together › Routines on a phone", () => {
-  it("the phone composition: the mini guide, the stacked chain, a one-column map and the doors stacked", () => {
+/* v3 F-TOG-3 re-pin, then H19: the phone and the desk are the same page — the
+   frame (which reflows by its own width) and the one catalog disclosure. */
+describe("H19 — Together › Routines by composition", () => {
+  it.each(["phone", "desk"] as const)("%s: the frame, then the catalog with the day map for that composition", (composition) => {
+    state.composition = composition;
     const html = render();
-    // V77: the Routines root carries the shared frame (.ds-mychild) as well as together-v10.
-    expect(html).toContain('class="ds ds-phone ds-mychild together-v10"');
-    expect(html).toContain('class="guide mini ds-guide-scroll"');
-    expect(html).toContain('<div class="mch m">');
-    expect(html).toContain('<div class="mci m" style="--n:4"');
-    expect(html).toContain('class="chn m"');
-    expect(html).toContain('class="tg-stack dm-pm"');
-    // The phone stacks: the .mcst card with the routines, then the read guide, then the doors (no desk row or rail).
-    const routines = html.slice(html.indexOf('<section class="rsec" id="routines"'));
-    expect(routines).toMatch(/^<section class="rsec" id="routines"[^>]*><span class="rstop"[^>]*>2<\/span><div class="tg-stack" style="gap:12px"><div class="mcst" style="padding:14px 12px"><div data-module="together-routines">/);
-    expect(routines.indexOf('<div data-module="together-routines">')).toBeLessThan(routines.indexOf('<section class="vt">'));
-    expect(routines.indexOf('<section class="vt">')).toBeLessThan(routines.indexOf('data-module="together-doors"'));
-    for (const desk of ['class="rowa"', 'class="stg"', 'class="rlc"', "together-stage", '<div class="mch">']) expect(html, desk).not.toContain(desk);
-    // NEGATIVE CONTROL: the v10.1 map wrapper and root class are gone.
-    expect(html).not.toContain('class="dm dm-pm"');
-    expect(html).not.toContain('class="ds ds-phone together-v10"');
-    const doors = html.slice(html.indexOf('data-module="together-doors"'));
-    expect(doors).not.toContain('class="g12"');
-    const css = readFileSync(new URL("../together/together.css", import.meta.url), "utf8");
-    expect(css).toMatch(/\.ds \.dm-pm \.tgg\{grid-template-columns:minmax\(0,1fr\)/);
-    expect(css).toMatch(/\.ds \.dm-pm \.tgg\.two \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-    expect(css).not.toMatch(/\.dm-g\b/);
-    expect(css).toMatch(/\.ds \.dm-pm \.dm-door\{[^}]*grid-template-columns:52px minmax\(0,1fr\) auto/);
-    // The doors stay real buttons with a visible focus ring.
-    expect(css).toMatch(/\.ds button\.dm-door:focus-visible/);
+    expect(html).toContain(`class="ds ds-${composition} ds-mychild together-v10"`);
+    expect(html).toContain(composition === "phone" ? 'class="tgf m"' : 'class="tgf"');
+    const catalog = html.slice(html.indexOf('data-testid="together-catalog"'));
+    expect(catalog).toContain(composition === "phone" ? 'class="tg-stack dm-pm"' : '<div class="tg-stack" style="gap:14px" data-testid="together-routines"');
+    for (const gone of ['class="rowa"', 'class="rlc"', 'class="mch', 'class="mci', "together-stage", 'class="chn']) expect(html, gone).not.toContain(gone);
   });
 
-  it.each(["en", "he"] as const)("the desk composition: the header band, then the stage (every routine, by time of day) beside the rail (guide, this week, doors) (%s)", (lang) => {
-    state.lang = lang; state.composition = "desk";
-    const copy = TOGETHER_COPY[lang];
-    const calm = routineToPlan(routineById("calm"), lang, "Noa", Date.now() - 86_400_000);
-    state.actionPlans = [toggleRoutineStep(calm, routineDayKey(new Date()), 0)];
-    const html = render();
-    expect(html).toContain('class="ds ds-desk ds-mychild together-v10"');
-    expect(html).not.toContain("ds-phone");
-    // The desk guide: Time of day and Ready-made routines, each with its sub.
-    expect(html).toContain(`<nav class="guide" aria-label="${esc(copy.onThisPage)}">`);
-    expect([...html.matchAll(/<a class="gstop[^"]*" href="#([a-z]+)"/g)].map((m) => m[1])).toEqual(["times", "routines"]);
-    for (const text of [copy.stopTimes, copy.stopTimesSub, copy.stopRoutines, copy.stopRoutinesV77Sub]) expect(html, text).toContain(esc(text));
-    expect(html).toContain(`<div class="mch"><div class="mcl"><span class="gsec"><span class="kicker">${esc(copy.routinesKicker)}</span><span class="next1">${esc(copy.startHere)}</span></span><h1 class="hero">`);
-    expect(html).toContain('<div class="mci" style="--n:4"');
-    // The stage: one StageCard titled "By time of day" holding the single routines module (desk map, no phone wrapper).
-    const desk = html.slice(html.indexOf('<div class="rowa">'));
-    expect(desk).toMatch(new RegExp(`^<div class="rowa"><div class="stg"><section class="mcst together-stage"><div class="mcsh"><i class="tg" aria-hidden="true">[\\s\\S]*?</i><h2 class="tt">${esc(copy.byTimeOfDay)}</h2></div><div data-module="together-routines"><div class="tg-stack" style="gap:14px" data-testid="together-routines"`));
-    expect(html.match(/data-module="together-routines"/g)).toHaveLength(1);
-    expect(html).not.toContain("dm-pm");
-    // The rail: the read guide, Done together this week (desk tile, not .m), then the doors.
-    const rail = html.slice(html.indexOf('<div class="rlc"'));
-    const marks = [`<h3 class="h3">${esc(copy.howToRead)}</h3>`, '<section class="tgdone" data-testid="together-done-week">', '<section class="vt" id="doors" data-module="together-doors"'].map((m) => rail.indexOf(m));
-    expect(marks.every((m) => m >= 0), JSON.stringify(marks)).toBe(true); expect([...marks].sort((a, b) => a - b)).toEqual(marks);
-    expect(rail.indexOf('data-module="together-routines"')).toBe(-1);
-    // Two modules, and the move is only on the routine cards.
-    expect(html.match(/data-module=/g)).toHaveLength(3); // H19: + the Together frame (Tonight first)
-    expect(tiles(html)).toBeGreaterThan(0);
-    expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles(html));
-    expect(html.match(/data-primary-move=/g)).toHaveLength(tiles(html));
+  it("the disclosure is a real summary with a 44px target, a focus ring and no motion under reduced motion", () => {
+    const css = readFileSync(new URL("../together/togetherFrame.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.ds \.tg-catalog-sum\{[^}]*min-height:56px/);
+    expect(css).toMatch(/\.ds \.tg-catalog-sum:focus-visible\{outline:3px solid/);
+    expect(css).toMatch(/prefers-reduced-motion:reduce\)\{\.ds \.tg-catalog-chev\{transition:none/);
+    const together = readFileSync(new URL("../together/together.css", import.meta.url), "utf8");
+    expect(together).toMatch(/\.ds \.dm-pm \.tgg\{grid-template-columns:minmax\(0,1fr\)/);
   });
 });
 

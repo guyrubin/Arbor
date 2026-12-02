@@ -70,11 +70,9 @@ describe("B-PLAY-24 · Together by band", () => {
       expect(plain(html)).toMatch(lang === "en" ? /From 3, Leni can play on her own/ : /מגיל 3, Leni תוכל לשחק כאן לבד/);
       // v10.1: Play's one move is log-play on the picks (choose-together left with the old Together page).
       expect(html.match(/data-primary-move="[^"]*"/g)).toEqual(['data-primary-move="log-play"']);
-      // Routines: no way into the games under 3, only the story door.
+      // H19: Routines has no doors at any age (Play and Stories are the shell's pills).
       const routines = renderWith(TogetherView, LENI, lang);
-      expect(routines).toContain('data-testid="together-door-story"');
-      expect(routines).not.toContain('data-testid="together-door-continue"');
-      expect(routines).not.toContain('data-testid="together-door-find"');
+      expect(routines).not.toContain('data-testid="together-door-');
     });
 
     it(`${lang}: Dylan (5 y) gets the fitting games and the gate card's Start playing`, () => {
@@ -88,10 +86,10 @@ describe("B-PLAY-24 · Together by band", () => {
       // by the kid name the child will see.
       for (const w of worlds) expect(plain(html)).toContain(translate(lang, w.kidNameKey));
       expect(html.match(/class="pl-gm /g)).toHaveLength(worlds.length);
-      // Routines: the games doors open from 3.
+      // H19: Routines has no doors at any age; the Kids Studio door is the frame's rail.
       const routines = renderWith(TogetherView, DYLAN, lang);
-      expect(routines).toContain('data-testid="together-door-continue"');
-      expect(routines).toContain('data-testid="together-door-find"');
+      expect(routines).not.toContain('data-testid="together-door-');
+      expect(routines).toContain('data-testid="together-kids-start"');
     });
   }
 

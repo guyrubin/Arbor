@@ -314,11 +314,12 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "practice", hub: "practice", depth: 0,
     job: "Start a ready-made routine as a plan, by time of day.",
-    // H19 (Arbor 2.0 R2): +1 for the Together frame (Tonight, the cards, the seven days).
-    primaryMove: "start-routine", moduleBudget: 3, demotionTarget: "disclosure",
-    // v10.1: Together › Routines — the day map of ready-made routines and the
-    // ways into stories and games. Games, the hand-over and the away ideas
-    // moved to Together › Play (#/daily-play); stories to Together › Stories.
+    // H19 (Arbor 2.0 R2, AB-Together-D): two modules — the Together frame (Tonight,
+    // the cards, the seven days, who runs what, Kids Studio) and ONE disclosure,
+    // "Start a ready-made routine" (the day map). The v10.1 hero and the doors left.
+    primaryMove: "start-routine", moduleBudget: 2, demotionTarget: "disclosure",
+    // Games, the hand-over and the away ideas live on Together › Play
+    // (#/daily-play); stories on Together › Stories.
     // Existing game routes retain their parent gates and practice event writes.
     threadWrite: "practiceEvents",
   },

@@ -88,6 +88,7 @@ import { localized, routineById } from "../../lib/routines";
 import { routineDayKey, routineTemplatesForAge, routineToPlan, toggleRoutineStep } from "../../lib/routineTemplates";
 import { RHYTHM_SLOTS, ROUTINE_SLOT, routineSlot, todaysRhythm } from "./togetherRhythm";
 import { TOGETHER_COPY } from "../together/togetherCopy";
+import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
 
 type El = React.ReactElement<Record<string, any>>;
 const BANNED = /\bstars?\b|כוכב|Feeds|Kid Mode|%/;
@@ -126,7 +127,7 @@ const moduleTag = (html: string, name: string) => html.match(new RegExp(`<[a-z]+
 function routinesBlock(html: string): string {
   const start = html.indexOf('data-testid="together-routines"');
   expect(start, "the routines block renders").toBeGreaterThan(-1);
-  const end = html.indexOf('data-module="together-doors"', start);
+  const end = html.indexOf('</details>', start);
   return html.slice(start, end < 0 ? undefined : end);
 }
 const tiles = (html: string) => [...html.matchAll(/data-routine-tile="([a-z-]+)"/g)].map((m) => m[1]);
@@ -150,10 +151,10 @@ const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's Routines, the day map · ${lang}`, () => {
   beforeEach(() => { state.lang = lang; at(13); });
 
-  // H19 (Arbor 2.0 R2): the Together frame (Tonight first) is the page's third module.
-  it("nothing started: every routine for a 5-year-old once (10, no nap, no potty) on the four bands; 3 modules, the move on every card", () => {
+  // H19 (Arbor 2.0 R2): the page is the Together frame and the catalog disclosure (two modules).
+  it("nothing started: every routine for a 5-year-old once (10, no nap, no potty) on the four bands; 2 modules, the move on every card", () => {
     const html = page();
-    expect(html.match(/data-module=/g)).toHaveLength(3);
+    expect(html.match(/data-module=/g)).toHaveLength(2);
     expect(html).toContain('data-module="together-tonight"');
     expect(html).toContain('data-module="together-routines"');
     const block = routinesBlock(html);
@@ -175,16 +176,14 @@ for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's Routines
     expect(block).not.toContain('data-testid="together-fits"');
     // Each card offers the start in words.
     expect(block.split(tr(lang, "companion.together-view.routines-start")).length - 1).toBe(10);
-    // V77 re-pin: the module is one bare wrapper (the frame's .mcst card holds it on a phone); the
-    // header band #times is named by the page's one h1 (FrameHead), "Ready-made routines".
-    expect(moduleTag(html, "together-routines")).toBe('<div data-module="together-routines">');
-    expect(html).toContain('<div class="mcst" style="padding:14px 12px"><div data-module="together-routines"><div class="tg-stack dm-pm"');
-    const labelledBy = html.match(/<section class="rsec" id="times" aria-labelledby="([^"]+)">/)![1];
+    // H19 re-pin: the module is the catalog disclosure under the frame, open while nothing is started;
+    // the v10.1 header band (#times, its h1, figure and index) is gone — the page's h1 is visually hidden.
+    expect(moduleTag(html, "together-routines")).toMatch(/^<details class="tg-catalog group" id="routines" data-module="together-routines" data-testid="together-catalog" open="">$/);
+    expect(html).toContain('<div class="tg-stack dm-pm"');
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toContain(`<h1 class="hero"><span id="${labelledBy}">${tr(lang, "companion.together-view.routines-title")}</span></h1>`);
-    expect(html).toContain(`<p dir="auto">${tr(lang, "companion.together-view.routines-sub")}</p>`);
-    // NEGATIVE CONTROL: the v10.1 section wrapper and its h3-styled h1 are gone.
-    expect(html).not.toMatch(/<section[^>]*data-module="together-routines"/);
+    expect(html).toContain(`<h1 class="sr-only">${TOGETHER_FRAME_COPY[lang].routinesT}</h1>`);
+    expect(html).not.toContain('id="times"');
+    expect(html).not.toContain(`>${tr(lang, "companion.together-view.routines-title")}<`);
     expect(html).not.toContain("tg-routines-h1");
     // REMOVED on purpose in v10.1 (the map draws every routine once): Today's rhythm, its tally, Add a routine, the why-note and the library sheet.
     for (const id of ["together-rhythm", "together-rhythm-tally", "together-rhythm-add", "together-rhythm-why", "together-library"]) expect(html, id).not.toContain(`data-testid="${id}"`);
@@ -211,24 +210,11 @@ for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's Routines
       // NEGATIVE CONTROL: the v10.1 count span is gone.
       expect(body, band).not.toContain('<span class="n">');
       for (const id of ids) expect(BAND_OF[routineSlot(id)], id).toBe(band);
-      // The header band's index tile counts the same routines, in the same order.
-      const tile = html.match(new RegExp(`<button type="button" data-testid="together-index-${band}" class="mcs( on)?" aria-pressed="(true|false)">([\\s\\S]*?)</button>`))!;
-      expect(tile, band).not.toBeNull();
-      expect(tile[3], band).toContain(`<b class="arbor-num">${ids.length}</b>`);
-      expect(tile[3], band).toContain(esc(names[i]));
-      // 13:00 is the afternoon: only that band is marked.
-      expect(tile[2], band).toBe(band === "afternoon" ? "true" : "false");
-      expect(Boolean(tile[1]), band).toBe(band === "afternoon");
     });
     expect(drawn.flatMap((b) => b.ids)).toHaveLength(10);
-    expect([...html.matchAll(/data-testid="together-index-([a-z]+)"/g)].map((m) => m[1])).toEqual(["morning", "afternoon", "evening", "anytime"]);
-    // The header figure: the number of routines offered, in words (never a share).
-    expect(html).toContain(`<div class="fig text"><b class="arbor-num">10</b> <span>${esc(copy.routinesFigure)}<small>${esc(copy.routinesFigureSub)}</small></span></div>`);
-    // At 07:30 the morning band is the one marked.
-    at(7, 30);
-    const morning = page();
-    expect(morning.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(morning).toContain('data-testid="together-index-morning" class="mcs on" aria-pressed="true"');
+    // H19: the header band (index tiles, figure) went with the v10.1 hero; the catalog's summary counts the routines instead.
+    expect(html).not.toContain("together-index-");
+    expect(html).toContain(TOGETHER_FRAME_COPY[lang].catalogSub(10).replaceAll("&", "&amp;"));
   });
 
   it("a started routine stays one card on the map: In your plan, today's ticks as marks and in words; a plan not started from a routine marks nothing", () => {

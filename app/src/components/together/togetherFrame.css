@@ -112,3 +112,15 @@
 @media (prefers-reduced-motion:reduce){.ds .tgf *{transition:none !important;animation:none !important}}
 
 @container tgf (max-width:720px){.ds .tgf-cards{grid-template-columns:minmax(0,1fr)}}
+
+/* H19: Routines' one disclosure under the frame — "Start a ready-made routine" (the catalog by time of day). */
+.ds .tg-catalog{border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile)}
+.ds .tg-catalog-sum{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 20px;cursor:pointer;list-style:none}
+.ds .tg-catalog-sum::-webkit-details-marker{display:none}
+.ds .tg-catalog-sum:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px;border-radius:22px}
+.ds .tg-catalog-tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ds .tg-catalog-tx b{font-size:15px;font-weight:700;color:var(--ink)}
+.ds .tg-catalog-tx span{font-size:13px;color:var(--ink-soft)}
+.ds .tg-catalog-chev{flex:none;color:var(--ink-soft)}
+.ds .tg-catalog-body{padding:0 20px 18px}
+@media (prefers-reduced-motion:reduce){.ds .tg-catalog-chev{transition:none !important}}
