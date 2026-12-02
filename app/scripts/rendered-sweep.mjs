@@ -1758,6 +1758,14 @@ const STATES = {
       run: async (h) => { await h.need("[data-module=brief-draft]", "the brief draft"); await h.top(await h.need("[data-testid=school-brief-actions]", "the brief's actions row")); },
     },
   ],
+  // Arbor 2.0 R2 (H22/H33): For you's second tab, Your playbook, lives on the same route (`?view=playbook`).
+  masterclasses: [
+    {
+      name: "playbook",
+      from: "masterclasses?view=playbook",
+      run: async (h) => { await h.need("[data-testid=your-playbook]", "For you › Your playbook"); },
+    },
+  ],
   // Arbor 2.0 R1 (H05/H06/H08): the Family plan's two new views live on the same route
   // (`?view=weeks`, `?view=inbox`); the default `#/family-plan` cell is unchanged.
   "family-plan": [

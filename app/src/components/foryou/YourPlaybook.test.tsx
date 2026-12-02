@@ -28,7 +28,7 @@ vi.mock("../../context/LanguageContext", async () => {
   return { useLanguage: () => ({ uiLang: harness.lang, aiLang: harness.lang, t: (k: string, v?: Record<string, string | number>) => tr(harness.lang, k, v) }) };
 });
 vi.mock("../../context/ArborContext", () => ({
-  useArbor: () => ({ savedAnswers: harness.rows, unsaveAnswer: vi.fn(), restoreSavedAnswer: vi.fn(), seedCoach: vi.fn() }),
+  useArbor: () => ({ savedAnswers: harness.rows, unsaveAnswer: vi.fn(), restoreSavedAnswer: vi.fn(), updateSavedAnswerJourney: vi.fn(), seedCoach: vi.fn(), childProfile: { id: "kid", name: "Noa" } }),
 }));
 
 import YourPlaybook from "./YourPlaybook";
@@ -46,7 +46,9 @@ afterEach(() => { harness.lang = "en"; harness.rows = []; });
 
 describe("H02 · Your playbook", () => {
   for (const lang of ["en", "he"] as const) {
-    it(`[${lang}] lists saved answers newest first with their exact lines, Remove and Ask about this (44 px)`, () => {
+    // H22/H33 (Arbor 2.0 R2): the playbook lists the moments (one row per saved answer) and
+    // opens ONE page at a time (the first, or ?sit=<id>): its lines, Remove and Ask live there.
+    it(`[${lang}] lists the moments newest first; the open page carries the exact lines, Remove and Ask about this (44 px)`, () => {
       harness.lang = lang;
       harness.rows = [saved("saved-answer-2", "Leaving the house in the morning", "2026-12-02T08:00:00Z"), saved("saved-answer-1", "Bedtime", "2026-11-30T20:00:00Z")];
       const html = renderToStaticMarkup(<YourPlaybook />);
@@ -54,17 +56,20 @@ describe("H02 · Your playbook", () => {
       expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
       expect(html).toContain(translate(lang, "answer.playbook.title"));
       expect(html.indexOf("Leaving the house in the morning")).toBeLessThan(html.indexOf("Bedtime"));
-      expect(html.split("Give a two-minute heads-up before shoes.").length - 1).toBe(2);
+      expect(html.split('data-testid="playbook-item"').length - 1).toBe(2);
+      expect(html.split('data-testid="playbook-page"').length - 1).toBe(1);
+      // The open page shows its lines (as tools) and, the first time, offers the first line to try.
+      expect(html).toContain("Give a two-minute heads-up before shoes.");
       expect(html).toContain(translate(lang, "answer.h.try"));
       expect(html).toContain(translate(lang, "coach.cards.sayThis"));
-      expect(html.split('data-testid="playbook-remove"').length - 1).toBe(2);
-      expect(html.split('data-testid="playbook-ask"').length - 1).toBe(2);
+      expect(html.split('data-testid="playbook-remove"').length - 1).toBe(1);
+      expect(html.split('data-testid="playbook-ask"').length - 1).toBe(1);
       expect(html).toContain(translate(lang, "answer.playbook.ask"));
       const css = readFileSync(path.resolve(__dirname, "foryou.css"), "utf8");
       expect(css).toMatch(/\.fy-playbook__btn \{[^}]*min-block-size: 44px/);
       // counts, never verdicts
       expect(html).not.toMatch(/\d+\s?%|score|behind|on track/i);
-      if (lang === "he") for (const english of ["Your playbook", "Remove", "Ask about this"]) expect(html).not.toContain(english);
+      if (lang === "he") for (const english of ["Your playbook", "Remove", "Ask about this", "Try it this week"]) expect(html).not.toContain(english);
     });
 
     it(`[${lang}] an empty playbook is one sentence`, () => {
@@ -76,12 +81,14 @@ describe("H02 · Your playbook", () => {
     });
   }
 
-  it("For you mounts the playbook (#/masterclasses?view=playbook brings it into view)", () => {
+  // H22 (Arbor 2.0 R2): the playbook is For you's second tab (#/masterclasses?view=playbook), not a block under More.
+  it("For you mounts the playbook as its second tab (#/masterclasses?view=playbook)", () => {
     const src = readFileSync(path.resolve(__dirname, "../sections/Masterclasses.tsx"), "utf8");
     expect(src).toContain("<YourPlaybook />");
-    // critic r1: the playbook sits UNDER the More section's heading, never above it
-    expect(src.indexOf('<RouteHead id="fy-more-title"')).toBeGreaterThan(-1);
-    expect(src.indexOf("<YourPlaybook />")).toBeGreaterThan(src.indexOf('<RouteHead id="fy-more-title"'));
+    expect(src).toContain('{view === "playbook" ? (');
+    expect(src.indexOf('{view === "playbook" ? (')).toBeLessThan(src.indexOf("<YourPlaybook />"));
+    const week = readFileSync(path.resolve(__dirname, "ForYouWeek.tsx"), "utf8");
+    expect(week).toContain('q.get("view") === "playbook" ? "playbook" : "week"');
     const own = readFileSync(path.resolve(__dirname, "YourPlaybook.tsx"), "utf8");
     expect(own).toContain('view !== "playbook"');
     const actions = readFileSync(path.resolve(__dirname, "../coach/AnswerActions.tsx"), "utf8");

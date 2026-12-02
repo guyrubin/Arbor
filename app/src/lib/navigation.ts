@@ -430,9 +430,11 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
     { tab: "programs", label: "Programs", msIcon: "self_improvement", labelKey: "nav.pill.programs" },
   ],
   talk: [],
+  // H22 (Arbor 2.0 R2): For you is one place with two in-page tabs (This week ·
+  // Your playbook, `?view=playbook`), like Family's views; no generic library,
+  // so the Library pill left. #/learn still opens a read and lights For you.
   learn: [
     { tab: "masterclasses", label: "For you", msIcon: "school", labelKey: "nav.pill.foryou" },
-    { tab: "learn", label: "Library", msIcon: "local_library", labelKey: "nav.pill.library" },
   ],
   care: [
     { tab: "consult", label: "Visits", msIcon: "assessment", labelKey: "nav.pill.visits" },
@@ -473,6 +475,8 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   "bedtime-stories": "stories",
   comics: "stories",
   family: "stories",
+  // For you (H22): a read opened from This week's brief lights For you.
+  learn: "masterclasses",
   // Care, together
   handoff: "consult",
   "school-brief": "consult",
