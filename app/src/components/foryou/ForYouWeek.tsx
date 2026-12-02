@@ -10,6 +10,9 @@ import Icon from "../ui/Icon";
 import type { ProgramPageModel } from "../../lib/programPage";
 import type { InsightRecord } from "../../types";
 import type { ForYouWeekCopy } from "./forYouWeekCopy";
+import { EMERGENCY_HELPLINE_IDS, FIND_A_HELPLINE_URL, HELPLINE_DIRECTORY, helplineOrderFor, type HelplineEntry } from "../../safety/escalation";
+import { loadAttribution } from "../../lib/attribution";
+import { track } from "../../lib/analytics";
 
 /* ════════════════════════════════════════════════════════════════════════════
    H22 (Arbor 2.0, AB-ForYou-D / AB-ForYou-Phone) — For you › This week.
@@ -231,7 +234,29 @@ export function YourPath({ c, programs, courses, programDays, onOpenPrograms, on
 
 type Mood = "ok" | "stretched" | "help";
 
-export function CheckIn({ c, lang, onSafety }: { c: ForYouWeekCopy; lang: "en" | "he"; onSafety: () => void }) {
+/** H22 (fix): the line a parent who said "I need help" can call from the
+ *  check-in itself, from the same directory and market order Safety uses
+ *  (attribution market, else the UI language). The family region's first
+ *  talk line (IL ער״ן 1201, NL 113, BE 1813, US 988); a region with none (an
+ *  unknown market, EU-wide) falls back to its emergency number, with the
+ *  by-country finder beside it. Never a foreign country's talk line. */
+export type ParentHelpLine = { entry: HelplineEntry; emergency: boolean };
+export function parentHelpLine(uiLang: string): ParentHelpLine {
+  let market: string | null = null;
+  try { market = loadAttribution()?.market ?? null; } catch { market = null; }
+  const hint = market && ["il", "nl", "be"].includes(market) ? market : uiLang;
+  const region = helplineOrderFor(hint)[0];
+  const talk = HELPLINE_DIRECTORY.find((h) => h.region === region && !EMERGENCY_HELPLINE_IDS.has(h.id));
+  if (talk) return { entry: talk, emergency: false };
+  const sos = HELPLINE_DIRECTORY.find((h) => h.region === region && EMERGENCY_HELPLINE_IDS.has(h.id))
+    ?? HELPLINE_DIRECTORY.find((h) => h.id === "eu_112")!;
+  return { entry: sos, emergency: true };
+}
+
+/** The help state's words for the line, resolved by the caller's i18n. */
+export type CheckInHelpWords = { call: string; name: string; find: string };
+
+export function CheckIn({ c, lang, onSafety, helpLine, helpWords }: { c: ForYouWeekCopy; lang: "en" | "he"; onSafety: () => void; helpLine: ParentHelpLine; helpWords: CheckInHelpWords }) {
   const [now] = useState(() => new Date());
   const week = weekId(now);
   const [saved, setSaved] = useState<{ mood: Mood; at: string } | null>(() => readStored<{ mood: Mood; at: string }>(CHECKIN_KEY, week));
@@ -257,7 +282,31 @@ export function CheckIn({ c, lang, onSafety }: { c: ForYouWeekCopy; lang: "en" |
         <div className={`fyw-mood-done ${saved.mood}`} data-testid="foryou-checkin-saved">
           <b>{c.moodT[saved.mood]}</b>
           <span>{c.moodD[saved.mood]}</span>
-          {saved.mood === "help" && <button type="button" className="fyw-btn pri" data-testid="foryou-checkin-safety" onClick={onSafety}>{c.safety}</button>}
+          {/* H22 (fix): "I need help" puts a parent line on screen, one tap
+              to call; Safety (whose fold opens on the child's crisis card) is
+              the second door, never the only one. */}
+          {saved.mood === "help" && (
+            <div className="fyw-col" style={{ gap: 8 }}>
+              <a
+                className="fyw-btn pri fyw-call"
+                data-testid="foryou-checkin-call"
+                href={`tel:${helpLine.entry.tel}`}
+                onClick={() => track("safety_helpline_tel_tap", { code: helpLine.entry.tel, from: "foryou_checkin" })}
+              >
+                <Icon name="call" size={18} />
+                <span className="fyw-col" style={{ gap: 0, alignItems: "flex-start" }}>
+                  <span>{helpWords.call}</span>
+                  <span className="fyw-call-name">{helpWords.name}</span>
+                </span>
+              </a>
+              {helpLine.emergency && (
+                <a className="fyw-link" data-testid="foryou-checkin-find" href={FIND_A_HELPLINE_URL} target="_blank" rel="noopener noreferrer">
+                  <Icon name="public" size={16} /> {helpWords.find}
+                </a>
+              )}
+              <button type="button" className="fyw-btn" data-testid="foryou-checkin-safety" onClick={onSafety}>{c.safety}</button>
+            </div>
+          )}
           <span className="fyw-small">{c.savedForYou(fmtDayTimeV10(saved.at, lang))}</span>
           {(saved.mood === "stretched" || saved.mood === "help") && (
             <div className="fyw-breath">

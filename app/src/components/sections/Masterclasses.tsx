@@ -42,7 +42,7 @@ import { forYouCopy } from "../foryou/forYouCopy";
 import { AreaForm } from "../foryou/AreaForm";
 import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } from "../foryou/ForYouPrograms";
 import YourPlaybook from "../foryou/YourPlaybook";
-import { CheckIn, CoachEntry, ForYouViews, NextForYou, ScriptCard, WeekRead, YourPath, forYouViewOf, weekSignals } from "../foryou/ForYouWeek";
+import { CheckIn, CoachEntry, parentHelpLine, ForYouViews, NextForYou, ScriptCard, WeekRead, YourPath, forYouViewOf, weekSignals } from "../foryou/ForYouWeek";
 import { FOR_YOU_WEEK_COPY } from "../foryou/forYouWeekCopy";
 import { briefSources } from "../../learn/briefSources";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
@@ -206,6 +206,8 @@ export default function Masterclasses() {
   const goProgram = () => openProgramPage(setActiveTab as never);
   const fy = FOR_YOU_WEEK_COPY[uiLang === "he" ? "he" : "en"];
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  // H22 (fix): the parent line "I need help" dials, from the market order Safety uses.
+  const helpLine = parentHelpLine(uiLang);
   const view = forYouViewOf(query);
   const savedAnswers = arbor.savedAnswers ?? [];
 
@@ -331,7 +333,7 @@ export default function Masterclasses() {
               </div>
             </div>
             <aside data-module="foryou-aside" className="fyw-col fyw-aside" style={{ gap: 14 }} aria-label={fy.h1Week}>
-              <CheckIn c={fy} lang={lang} onSafety={() => setActiveTab("safety")} />
+              <CheckIn c={fy} lang={lang} onSafety={() => setActiveTab("safety")} helpLine={helpLine} helpWords={{ call: t("elev.carehonesty.safety.callPrimary", { number: helpLine.entry.number }), name: t(`elev.safety.helpline.${helpLine.entry.id}`), find: fy.helpFind }} />
               <NextForYou c={fy} lang={lang} items={nextItems} />
               <CoachEntry c={fy} onOpen={goProgram} />
             </aside>

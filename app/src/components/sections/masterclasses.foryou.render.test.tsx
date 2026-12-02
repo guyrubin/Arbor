@@ -36,6 +36,7 @@ import { topicBoost } from "../../learn/learnLibrary";
 import { topicWords } from "../../learn/topicMatch";
 import { DOMAIN_IDS, domainName, type DomainId } from "../../lib/domains/registry";
 import { FOR_YOU_WEEK_COPY } from "../foryou/forYouWeekCopy";
+import { parentHelpLine, weekId } from "../foryou/ForYouWeek";
 import { TALK_TOGETHER } from "../../content/programs";
 
 const DAY = 86_400_000;
@@ -201,6 +202,48 @@ describe("H22 · the place: two tabs, one h1, one move, no generic library", () 
     for (const m of ["ok", "stretched", "help"] as const) expect(box).toContain(esc(FOR_YOU_WEEK_COPY.en.moods[m]));
     expect(box).toContain(esc(FOR_YOU_WEEK_COPY.en.checkNote));
   });
+
+  // H22 (fix): "I need help" puts a parent line on screen, a tel: link with
+  // its number, before Safety (whose fold opens on the child's crisis card and
+  // folds the full directory). No disclosure stands between the parent and it.
+  for (const locale of ["en", "he"] as const) {
+    it(`${locale}: "I need help" shows a parent line to call, number visible, ahead of the Safety door`, () => {
+      harness.locale = locale;
+      const week = weekId(new Date());
+      vi.stubGlobal("localStorage", {
+        getItem: (k: string) => (k === "arbor.forYou.checkin" ? JSON.stringify({ week, mood: "help", at: new Date().toISOString() }) : null),
+        setItem: () => {}, removeItem: () => {},
+      });
+      const html = render();
+      const box = region(html, 'data-testid="foryou-checkin"', "</section>");
+      expect(box).not.toContain("<details");
+      const line = parentHelpLine(locale);
+      const call = region(box, 'data-testid="foryou-checkin-call"', "</a>");
+      expect(call).toContain(`href="tel:${line.entry.tel}"`);
+      expect(visibleText(call)).toContain(line.entry.number);
+      // The call is the help state's first control and its one filled button;
+      // the Safety door follows it, outlined.
+      const firstControl = box.search(/<(a|button)\b[^>]*(href="tel:|data-testid="foryou-checkin-safety")/);
+      expect(box.indexOf('data-testid="foryou-checkin-call"')).toBeGreaterThan(-1);
+      expect(box.slice(firstControl)).toMatch(/^<a\b[^>]*href="tel:/);
+      expect(box.indexOf('data-testid="foryou-checkin-call"')).toBeLessThan(box.indexOf('data-testid="foryou-checkin-safety"'));
+      expect(region(box, 'data-testid="foryou-checkin-safety"', ">")).not.toMatch(/\bpri\b/);
+      expect(count(box, /class="fyw-btn pri/g)).toBe(1);
+      // Nothing for the child here: Safety's "Say this to {name}" script is not in the check-in.
+      expect(box).not.toContain("safety-crisis-script");
+      if (locale === "he") {
+        expect(line.entry.id).toBe("il_eran");
+        expect(box).not.toContain('data-testid="foryou-checkin-find"');
+      } else {
+        // An unknown market has no talk line of its own: the emergency number,
+        // with the by-country finder beside it (never another country's line).
+        expect(line).toMatchObject({ emergency: true, entry: { id: "eu_112" } });
+        const find = region(box, 'data-testid="foryou-checkin-find"', "</a>");
+        expect(find).toContain('href="https://findahelpline.com"');
+        expect(find).toContain(esc(FOR_YOU_WEEK_COPY.en.helpFind));
+      }
+    });
+  }
 
   it("?view=playbook: the same h1 says your playbook and the playbook renders", () => {
     harness.hash = "view=playbook";

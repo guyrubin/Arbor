@@ -152,3 +152,9 @@
   .ds .fyb-steps .s{display:none}
 }
 @media (prefers-reduced-motion:reduce){.ds .fyw *{animation:none !important;transition:none !important}}
+/* H22 (fix): the check-in's parent line — the help state's one filled control. */
+.ds .fyw-btn.fyw-call{justify-content:flex-start;gap:10px;min-height:52px;padding:6px 18px;text-decoration:none;white-space:normal;text-align:start}
+.ds .fyw-btn.fyw-call>span>span:first-child{font-weight:700;font-size:15px}
+.ds .fyw-call-name{font-weight:500;font-size:12px;line-height:1.3}
+.ds .fyw-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 13px var(--font-sans);color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.ds .fyw-call:focus-visible,.ds .fyw-link:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}

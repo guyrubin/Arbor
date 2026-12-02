@@ -94,6 +94,7 @@ const en = {
   breathStart: "Start one minute of slow breathing, in for 4, out for 6",
   breathStop: "Stop",
   safety: "Safety and helplines",
+  helpFind: "Find a helpline in your country",
   // next for you
   nextTitle: "Next for you",
   nextCourse: "Course · or in the car",
@@ -279,6 +280,7 @@ const he: ForYouWeekCopy = {
   breathStart: "להתחיל דקה של נשימה איטית, שאיפה 4, נשיפה 6",
   breathStop: "לעצור",
   safety: "בטיחות וקווי סיוע",
+  helpFind: "למצוא קו סיוע במדינה שלכם",
   nextTitle: "הבא בשבילכם",
   nextCourse: "קורס · או בנסיעה",
   nextProgram: "התוכנית שלכם",
