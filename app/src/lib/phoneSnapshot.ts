@@ -339,7 +339,8 @@ export function parseQueuedAnswers(raw: unknown): QueuedPhoneAnswer[] {
     if (!item || typeof item !== "object") continue;
     const r = item as Record<string, unknown>;
     const kind = r.kind as PhoneQuestionKind;
-    if (!(kind in ANSWER_IDS)) continue;
+    // Own keys only: a forged kind like "constructor" must not reach ANSWER_IDS[kind].includes and throw away the whole queue.
+    if (typeof kind !== "string" || !Object.prototype.hasOwnProperty.call(ANSWER_IDS, kind)) continue;
     if (typeof r.questionId !== "string" || !r.questionId) continue;
     if (typeof r.answer !== "string" || !ANSWER_IDS[kind].includes(r.answer)) continue;
     if (typeof r.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.day)) continue;

@@ -256,7 +256,7 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
   // B-BOOK release: the device copy of the child's private book files.
   await purge("device:bookAssets", () => purgeBookAssets(childId));
   // H27/H28: the lock-screen card and widgets' device copy of the evening (native shells; a no-op on the web).
-  await purge("device:phoneSurfaces", () => clearPhoneSurfaces());
+  await purge("device:phoneSurfaces", async () => { if (!(await clearPhoneSurfaces())) throw new Error("phone surfaces not cleared"); });
   if (remoteActive(uid) && db) {
     let cacheClean = true;
     for (const name of CHILD_SUBCOLLECTIONS) {

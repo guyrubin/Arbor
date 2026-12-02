@@ -56,12 +56,18 @@ export async function writePhoneSnapshot(snapshot: PhoneSnapshot): Promise<boole
   }
 }
 
-export async function clearPhoneSurfaces(): Promise<void> {
-  if (!phoneSurfacesAvailable()) return;
+/**
+ * Empty the native store (snapshot and queued answers) and end both surfaces.
+ * Never throws. Resolves false only when a native store exists and could not
+ * be cleared, so the erase receipt does not claim a clear it did not make.
+ */
+export async function clearPhoneSurfaces(): Promise<boolean> {
+  if (!phoneSurfacesAvailable()) return true;
   try {
     await native().clear();
+    return true;
   } catch {
-    /* best effort */
+    return false;
   }
 }
 

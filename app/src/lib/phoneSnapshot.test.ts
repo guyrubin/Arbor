@@ -159,6 +159,15 @@ describe("answers given outside the app", () => {
     expect(parseQueuedAnswers(undefined)).toEqual([]);
   });
 
+  it("drops a forged kind that names an Object prototype key, keeping the rest of the queue", () => {
+    const parsed = parseQueuedAnswers([
+      { kind: "constructor", questionId: "c1|m", answer: "yes", day: today, at: 1 },
+      { kind: "toString", questionId: "c1|m", answer: "yes", day: today, at: 1 },
+      { kind: "notice", questionId: "c1|m", answer: "not_yet", day: today, at: 3 },
+    ]);
+    expect(parsed).toEqual([{ kind: "notice", questionId: "c1|m", answer: "not_yet", day: today, at: 3 }]);
+  });
+
   it("applies only a tap on the question Now holds, today, the newest tap winning", () => {
     const q = [
       { kind: "lookBack" as const, questionId: "c1|2026-11-15", answer: "same", day: today, at: 1 },
