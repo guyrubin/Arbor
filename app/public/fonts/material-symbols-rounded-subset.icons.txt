@@ -102,6 +102,7 @@ done
 door_open
 download
 draft
+draw
 eco
 edit
 edit_note
@@ -211,7 +212,6 @@ no_photography
 note
 notes
 notifications
-notifications_off
 open_in_new
 overview
 owl
@@ -223,6 +223,7 @@ password
 pattern
 pause
 pending
+people
 person
 person_add
 person_remove
