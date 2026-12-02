@@ -78,11 +78,24 @@ describe("IA-01 / H07 — Safety is one tap from every screen, at both widths", 
   // every screen; below lg its ring stays in the phone header row (one tap reaches a human —
   // the design's avatar-menu placement would be two taps, so the ring stays: H07 risk 1).
   const sidebar = readFileSync(path.join(here, "Sidebar.tsx"), "utf8");
+  // Critic r1: one predicate, run against the real rail AND against mutated copies (the
+  // negative controls must fail it), so a broken guard cannot pass on its own.
+  const safetyAtRailFoot = (source: string): boolean => {
+    const rail = stripComments(source);
+    const at = rail.indexOf('data-testid="sidebar-safety"');
+    if (at < 0) return false;
+    const open = rail.lastIndexOf("<button", at);
+    const close = rail.indexOf("</button>", at);
+    if (open < 0 || close < 0) return false;
+    const button = rail.slice(open, close);
+    // Safety's own route, the last button of the rail, inside the mt-auto foot row.
+    return button.includes('go("safety")')
+      && rail.indexOf("<button", close) < 0
+      && rail.slice(0, open).lastIndexOf('className="mt-auto') > rail.slice(0, open).lastIndexOf("</div>");
+  };
+
   it("the rail's foot holds Safety; the phone strip mounts <SafetyRing; the band and the tabs do not repeat it", () => {
-    const rail = stripComments(sidebar);
-    expect(rail).toContain('data-testid="sidebar-safety"');
-    expect(rail).toContain('go("safety")');
-    expect(rail.lastIndexOf("<button")).toBe(rail.indexOf('data-testid="sidebar-safety"') - (rail.slice(0, rail.indexOf('data-testid="sidebar-safety"')).length - rail.slice(0, rail.indexOf('data-testid="sidebar-safety"')).lastIndexOf("<button")));
+    expect(safetyAtRailFoot(sidebar)).toBe(true);
     expect(stripComments(shell)).toContain("<SafetyRing");
     expect(stripComments(topbar)).not.toContain("<SafetyRing");
     expect(stripComments(mobileNav)).not.toContain("<SafetyRing");
@@ -94,10 +107,12 @@ describe("IA-01 / H07 — Safety is one tap from every screen, at both widths", 
     expect(strip.indexOf("<SafetyRing")).toBeLessThan(strip.indexOf("<KidsStudioButton"));
   });
 
-  it("NEGATIVE CONTROL: a band without Safety and a rail without its foot row would leave desktop with no Safety", () => {
-    const railWithout = stripComments(sidebar).replace('data-testid="sidebar-safety"', "");
-    expect(railWithout).not.toContain('data-testid="sidebar-safety"');
-    expect(stripComments(topbar)).not.toContain("<SafetyRing");
+  it("NEGATIVE CONTROL: the same predicate fails a rail without Safety, with Safety routed elsewhere, or with a button below it", () => {
+    expect(safetyAtRailFoot(sidebar.replace('data-testid="sidebar-safety"', 'data-testid="sidebar-other"'))).toBe(false);
+    expect(safetyAtRailFoot(sidebar.replace('onClick={() => go("safety")}', 'onClick={() => go("overview")}'))).toBe(false);
+    const tail = sidebar.lastIndexOf("</button>") + "</button>".length;
+    expect(safetyAtRailFoot(sidebar.slice(0, tail) + '\n<button type="button">After</button>' + sidebar.slice(tail))).toBe(false);
+    expect(safetyAtRailFoot(sidebar.replace('<div className="mt-auto pt-2">', '<div className="pt-2">'))).toBe(false);
   });
 
   it("the phone strip that holds the ring is outside <main>, so it never scrolls away", () => {
