@@ -10,7 +10,7 @@ import { DOMAIN_ICONS } from "../../lib/domains/icons";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { acceptTodayAction } from "../../actionLoop/accept";
 import type { ActionLoopEntry } from "../../actionLoop/model";
-import { choiceName, onboardingChoices, toggleOnboardingChoice, firstRunCard, firstRunAgeMonths, FirstRunController, validAbout, FIRST_TOPICS, isFirstTopic, type FirstAnswerKept, type FirstRunState, type FirstRunCard, type OnboardingChoice, type FirstTopic, type FirstRunMode } from "../../lib/onboardingFirstRun";
+import { choiceName, onboardingChoices, toggleOnboardingChoice, firstRunCard, firstRunAgeMonths, FirstRunController, validAbout, FIRST_TOPICS, isFirstTopic, type FirstAnswerKept, type FirstRunOpening, type FirstRunState, type FirstRunCard, type OnboardingChoice, type FirstTopic, type FirstRunMode } from "../../lib/onboardingFirstRun";
 import { availableHardMomentCards } from "../../content/selectCards";
 import { locText, escalationText } from "../../content/hardMomentSurface";
 import { renderSayThis } from "../../content/hardMomentCards";
@@ -31,6 +31,8 @@ import { firstAnswer, firstNoticePicks, talkRoutine } from "../../lib/onboarding
 import { StepFirstAnswer } from "./StepFirstAnswer";
 import { StepNotice } from "./StepNotice";
 import { TalkProfilePanel } from "./TalkProfilePanel";
+import { FamilyOpening, FAMILY_PHASE_STEP, type FamilyPhase } from "./FamilyOpening";
+import { familyFirstEnabled } from "../../lib/familyFirst";
 import type { ActionPlan } from "../../types";
 import "./onboardingFirstRun.css";
 import { screenForImmediateEscalation } from "../../safety/escalation";
@@ -47,11 +49,23 @@ const LANGUAGES = ["Hebrew", "English", "Arabic", "Russian", "French", "Other"];
 export const ONBOARDING_CHOICES: readonly OnboardingChoice[] = [...DOMAIN_IDS, "hard-moment", "nothing"];
 
 
+/** H09/H10: the two openings on the first screen. Rendered only while the
+ * family opening is released (familyFirstEnabled; dark until B-GA-08/09):
+ * with one opening there is nothing to choose. */
+export function OnboardingOpening({ opening, onOpening, disabled }: { opening: FirstRunOpening; onOpening: (opening: FirstRunOpening) => void; disabled?: boolean }) {
+  const { t } = useLanguage();
+  if (!familyFirstEnabled()) return null;
+  return <div className="first-run-segmented first-run-segmented-open" role="group" aria-label={t("ob.open.label")} data-testid="onboarding-opening">
+    {(["child", "family"] as const).map(value => <button type="button" key={value} aria-pressed={opening === value} disabled={disabled}
+      onClick={() => onOpening(value)} data-opening={value}><Icon name={value === "child" ? "child_care" : "family_restroom"} size={18} /><span>{t(`ob.open.${value}`)}</span></button>)}
+  </div>;
+}
+
 /** Flow-only UI state outside React state (the flow's tests drive it as a
  * plain function): talk/type, the ticked starts and the routine written. */
-interface FlowUi { voice: boolean; starts: TalkStarts; routinePlanId: string | null; routineTitle: string; failed: boolean; prefilled: boolean }
+interface FlowUi { familyPhase: FamilyPhase; voice: boolean; starts: TalkStarts; routinePlanId: string | null; routineTitle: string; failed: boolean; prefilled: boolean }
 function createFlowUi() {
-  let value: FlowUi = { voice: false, starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineTitle: "", failed: false, prefilled: false };
+  let value: FlowUi = { familyPhase: "share", voice: false, starts: { routine: true, card: true, portrait: true }, routinePlanId: null, routineTitle: "", failed: false, prefilled: false };
   const listeners = new Set<() => void>();
   return {
     get: () => value,
@@ -68,7 +82,7 @@ const uiLanguage = (uiLang: string) => uiLang === "he" ? "Hebrew" : "English";
  * tap and talk paths. H11: languages collapse to one line, prefilled from the
  * screen's language; "Change" opens the existing chips in place (a bilingual
  * family adds the second language in one tap). */
-function AboutFields({ state, onEdit, nameLabel }: { state: FirstRunState; onEdit: FirstRunController["edit"]; nameLabel: string }) {
+export function AboutFields({ state, onEdit, nameLabel }: { state: FirstRunState; onEdit: FirstRunController["edit"]; nameLabel: string }) {
   const { t, uiLang } = useLanguage();
   const [year = "", month = ""] = state.birthMonth.split("-");
   const age = ageMonthsFromBirthMonth(state.birthMonth);
@@ -356,7 +370,7 @@ export default function OnboardingFlow() {
       if (state.childId) setActiveChild(state.childId);
       // H10: a talk sign-up with its portrait start opens on My child.
       const done = controller.snapshot();
-      window.location.hash = done.mode === "talk" && uiStore.get().starts.portrait && !(done.step === 3 && firstRunCard(done, lang).urgent) ? "#/my-child" : "#/overview";
+      window.location.hash = done.opening === "family" ? "#/family-plan" : done.mode === "talk" && uiStore.get().starts.portrait && !(done.step === 3 && firstRunCard(done, lang).urgent) ? "#/my-child" : "#/overview";
       trackOnboardingCompleted({ domainCount: onboardingChoices(state.worry).filter(choice => DOMAIN_IDS.includes(choice as typeof DOMAIN_IDS[number])).length, hasAvatar: false,
         opening: state.opening, mode: state.mode, topic: state.worry.topic });
     },
@@ -409,6 +423,9 @@ export default function OnboardingFlow() {
     if (ok) { clearSituationKept(); situationRef.current?.patch({ exampleSettled: true, busy: false }); }
     else situationRef.current?.patch({ phase: "unavailable", busy: false });
   };
+  // H09: the family opening has its own four-step bar (dark until its gate).
+  const family = state.opening === "family" && familyFirstEnabled();
+  const progress = family ? { step: FAMILY_PHASE_STEP[ui.familyPhase], total: 4 } : { step: state.step, total: 3 };
   const tap = state.mode === "tap";
   const card = state.step === 3 || (tap && state.step === 2) ? firstRunCard(state, lang) : null;
   const answer = tap && state.step >= 2 && isFirstTopic(state.worry.topic) ? firstAnswer(state, lang) : null;
@@ -430,30 +447,34 @@ export default function OnboardingFlow() {
   return <main className="arbor-app first-run" dir={uiLang === "he" ? "rtl" : "ltr"}>
     <div className="first-run-shell"><header className="first-run-header">
       {state.step > 1 ? <button type="button" className="touch-target" onClick={() => controller.back()} disabled={state.busy} aria-label={t("ob.step.back")} data-testid="onboarding-back"><Icon name="chevron_left" size={20} style={uiLang === "he" ? { transform: "scaleX(-1)" } : undefined} /></button> : <ArborMark size={32} />}
-      <div role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={state.step} aria-label={t("ob.progress.step", { step: state.step, total: 3 })} className="first-run-progress">
-        {[1, 2, 3].map(step => <span key={step} data-active={step === state.step} />)}
+      <div role="progressbar" aria-valuemin={1} aria-valuemax={progress.total} aria-valuenow={progress.step} aria-label={t("ob.progress.step", progress)} className="first-run-progress">
+        {Array.from({ length: progress.total }, (_, i) => i + 1).map(step => <span key={step} data-active={step === progress.step} />)}
       </div>
     </header>
       {verifySent && state.step === 1 && <p role="status" className="first-run-hint first-run-sent" data-testid="onboarding-verify-sent">{t("elev.auth.signup.verifySent")}</p>}
       {state.step === 1 && !showSituation && trial && !trial.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t("elev.auth.trial.setup")}</p>}
       {state.step === 1 && !showSituation && trial?.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t(trial.kept ? "elev.situation.setup.kept" : "elev.situation.setup.moment")}</p>}
       {showSituation && trial?.moment && <SituationFirst moment={trial.moment} kept={!!trial.kept} onContinue={() => situationRef.current?.patch({ pastSituation: true })} />}
-      {state.step === 1 && !showSituation && <StepChild state={state} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()}
+      {state.step === 1 && !showSituation && !state.childId && <OnboardingOpening opening={state.opening} disabled={state.busy}
+        onOpening={opening => { controller.setOpening(opening); controller.setMode(opening === "family" ? "talk" : "tap"); uiStore.patch({ familyPhase: "share" }); }} />}
+      {family && <FamilyOpening state={state} controller={controller} uid={owner ?? ""} phase={ui.familyPhase} onPhase={familyPhase => uiStore.patch({ familyPhase })}
+        fields={<AboutFields state={state} onEdit={edit => controller.edit(edit)} nameLabel={t("ob.tap.name")} />} />}
+      {!family && state.step === 1 && !showSituation && <StepChild state={state} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()}
         onTopic={topic => controller.setTopic(topic)} onMode={mode => controller.setMode(mode)} voice={ui.voice} onVoice={voice => uiStore.patch({ voice })} />}
       {showExample && trial?.moment && <SituationExampleReview name={state.name} moment={trial.moment} phase={situation.memoryId ? situation.phase : situation.phase === "pending" ? "loading" : situation.phase} busy={situation.busy}
         onRemember={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "approved").then(settleExample); }}
         onLeave={() => { if (!situation.memoryId) return; situationRef.current?.patch({ busy: true }); void decideLandingExample(situation.memoryId, "rejected").then(settleExample); }}
         onContinue={() => { clearSituationKept(); situationRef.current?.patch({ exampleSettled: true }); }} />}
-      {state.step === 2 && !showExample && tap && answer && <StepFirstAnswer state={state} answer={answer} ready={collectionsReady} onKeep={kept => void keepAnswer(kept)} />}
-      {state.step === 2 && !showExample && !tap && <StepDomains state={state} onWorry={worry => controller.worry(worry)} onNext={() => controller.next()} onSkip={() => void controller.skipDescribe()}
+      {!family && state.step === 2 && !showExample && tap && answer && <StepFirstAnswer state={state} answer={answer} ready={collectionsReady} onKeep={kept => void keepAnswer(kept)} />}
+      {!family && state.step === 2 && !showExample && !tap && <StepDomains state={state} onWorry={worry => controller.worry(worry)} onNext={() => controller.next()} onSkip={() => void controller.skipDescribe()}
         describe={controller.describe} onAnswer={text => controller.describeAnswer(text)} onFinish={() => controller.describeFinish()} voice={ui.voice} />}
-      {state.step === 3 && tap && card && <StepNotice state={state} picks={picks} receipt={receipt} ready={collectionsReady}
+      {!family && state.step === 3 && tap && card && <StepNotice state={state} picks={picks} receipt={receipt} ready={collectionsReady}
         onUndo={canUndo ? () => { if (state.worry.kept === "routine") void undoRoutine(); else controller.worry({ kept: "none" }); } : undefined}
         onDone={() => void controller.finish(card, { accept: state.worry.kept === "card" })} />}
-      {state.step === 3 && !tap && card && <StepReady state={state} card={card} onWorry={worry => controller.worry(worry)} onSubmit={() => void finishTalk(card)} ready={collectionsReady}
+      {!family && state.step === 3 && !tap && card && <StepReady state={state} card={card} onWorry={worry => controller.worry(worry)} onSubmit={() => void finishTalk(card)} ready={collectionsReady}
         describe={controller.describe} profile={profiles.find(child => child.id === state.childId) ?? null} onDiscard={() => controller.describeDiscard()}
         starts={ui.starts} onStarts={starts => uiStore.patch({ starts })} routine={routine} />}
-      {!tap && state.step >= 2 && state.describe.items.length > 0 && <TalkProfilePanel state={state} />}
+      {!family && !tap && state.step >= 2 && state.describe.items.length > 0 && <TalkProfilePanel state={state} />}
       {(state.error || ui.failed) && <p role="alert" className="first-run-error">{t("ob.fail")}</p>}
     </div>
   </main>;

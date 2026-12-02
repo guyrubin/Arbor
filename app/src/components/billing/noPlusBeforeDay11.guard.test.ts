@@ -32,6 +32,8 @@ const SURFACES = [
   "components/auth/OnboardingFlow.tsx",
   "components/auth/StepFirstAnswer.tsx",
   "components/auth/StepNotice.tsx",
+  "components/auth/TalkProfilePanel.tsx",
+  "components/auth/FamilyOpening.tsx",
   "lib/onboardingFirstAnswer.ts",
   "lib/onboardingFirstRun.ts",
 ];

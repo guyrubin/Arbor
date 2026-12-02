@@ -1,0 +1,166 @@
+/** H09 (Arbor 2.0) "Help me with my family": a plan before any questions, one
+ * account after. DARK: shown only while familyFirstEnabled() is on, which
+ * waits for the child-data gate B-GA-08/09 (plus G-EVAL, G-HE, G-PRIV).
+ *
+ *  1. Share — the parent pastes a message from school or the class chat. The
+ *     existing extract endpoint reads it (auth required: sign-in stays first,
+ *     the gated safe default). A crisis screen answer (409) shows UrgentSupport.
+ *  2. Suggested · not saved — each item quotes its line (ThreadLine). The rows
+ *     stay in this component's memory: nothing is written before a child exists.
+ *  3. Who are these for? — a first name and a birthday (the same fields and
+ *     consent as the child path) create the first child; then the kept rows are
+ *     written to that child's existing `familyPlanDates` (no household model,
+ *     collection or migration — that waits for the gate), and an optional
+ *     co-parent invite goes through the existing co_parent share.
+ *  4. The first plan — completion lands on #/family-plan.
+ *
+ * A school-note photo (D4: read on the device, then discarded) needs on-device
+ * OCR, which does not exist: text only. No briefing scheduler: no 20:00 offer. */
+import React, { useEffect, useRef, useState } from "react";
+import { useLanguage } from "../../context/LanguageContext";
+import { api, EscalationRequiredError } from "../../lib/api";
+import { createDate, dayKey, FAMILY_PLAN_COLLECTION, isDay, isTime, type FamilyPlanDate, type FamilyPlanKind } from "../../lib/familyPlan/model";
+import type { FamilyPlanExtractItem } from "../../lib/familyPlan/draft";
+import { useChildCollection } from "../../hooks/useChildCollection";
+import { validAbout, type FirstRunController, type FirstRunState } from "../../lib/onboardingFirstRun";
+import { ThreadLine } from "../familyPlan/ReviewSheet";
+import AiDisclosureLine from "../companion/AiDisclosureLine";
+import { UrgentSupport } from "../safety/UrgentSupport";
+import { PencilChip } from "../../design/primitives";
+import { Icon } from "../ui/Icon";
+
+export type FamilyPhase = "share" | "review" | "names" | "saving";
+export const FAMILY_PHASE_STEP: Record<FamilyPhase, 1 | 2 | 3 | 4> = { share: 1, review: 2, names: 3, saving: 4 };
+
+/** A found item that can join a plan: dated, with a title and a valid time. */
+export const keepableItem = (item: FamilyPlanExtractItem): boolean =>
+  item.kind !== "note" && isDay(item.date) && (!item.time || isTime(item.time)) && item.title.trim().length > 0;
+
+/** The held rows → the first child's plan dates (pure; byUid is the owner). */
+export function familyDates(items: readonly FamilyPlanExtractItem[], byUid: string, now: Date, newId: (i: number) => string): FamilyPlanDate[] {
+  const messageId = `msg-${now.getTime().toString(36)}`;
+  return items.filter(keepableItem).map((item, i) => createDate({ id: newId(i), kind: item.kind as FamilyPlanKind, title: item.title, date: item.date,
+    time: item.time || undefined, sourceLine: item.sourceLine, sourceLineNo: item.line, messageId, origin: "message" }, byUid, now.toISOString()));
+}
+
+/** After the first child exists: write the held rows to its plan, send the
+ * optional co-parent invite (a failure there keeps the plan), then complete.
+ * Resolves "invite-failed" when only the invite did not go. Throws when a date
+ * was not written (the caller stays on the names step; nothing is completed). */
+export async function saveFamilyOpening(input: {
+  items: readonly FamilyPlanExtractItem[]; uid: string; childId: string; childName: string; invite: string; now: Date;
+  upsert: (row: FamilyPlanDate) => Promise<void>;
+  createShare: (payload: { childId: string; childName?: string; recipientEmail: string; role: "co_parent" }) => Promise<unknown>;
+  finish: () => Promise<void>;
+}): Promise<"saved" | "invite-failed"> {
+  const rows = familyDates(input.items, input.uid, input.now, i => `fp-${input.now.getTime().toString(36)}-${i}`);
+  for (const row of rows) await input.upsert(row);
+  let outcome: "saved" | "invite-failed" = "saved";
+  const email = input.invite.trim();
+  if (email) {
+    try { await input.createShare({ childId: input.childId, childName: input.childName, recipientEmail: email, role: "co_parent" }); }
+    catch { outcome = "invite-failed"; }
+  }
+  await input.finish();
+  return outcome;
+}
+
+export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }: {
+  state: FirstRunState; controller: Pick<FirstRunController, "next" | "finishFamily" | "snapshot">; uid: string;
+  /** The child path's own name, birthday, languages and consent fields. */
+  fields: React.ReactNode;
+  phase: FamilyPhase; onPhase: (phase: FamilyPhase) => void;
+}) {
+  const { t, uiLang } = useLanguage();
+  const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  const [text, setText] = useState("");
+  const [reading, setReading] = useState(false);
+  const [crisis, setCrisis] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [items, setItems] = useState<FamilyPlanExtractItem[]>([]);
+  const [invite, setInvite] = useState("");
+  const [inviteFailed, setInviteFailed] = useState(false);
+  const dates = useChildCollection<FamilyPlanDate>(state.childId ?? "", FAMILY_PLAN_COLLECTION);
+  const saving = useRef(false);
+  const kept = items.filter(keepableItem);
+
+  const read = async () => {
+    if (!text.trim() || reading) return;
+    setReading(true); setFailed(false); setCrisis(false);
+    try {
+      const result = await api.extractFamilyPlan({ text, language: lang, today: dayKey(new Date()) });
+      setItems(result.items); onPhase("review");
+    } catch (error) {
+      if (error instanceof EscalationRequiredError) setCrisis(true); else setFailed(true);
+    } finally { setReading(false); }
+  };
+
+  // Once the first child exists, write the held rows, invite, then complete.
+  useEffect(() => {
+    if (phase !== "saving" || !state.childId || !dates.loaded || dates.error || saving.current) return;
+    saving.current = true;
+    void saveFamilyOpening({ items: kept, uid, childId: state.childId, childName: state.name.trim(), invite, now: new Date(),
+      upsert: row => dates.upsert(row), createShare: payload => api.createShare(payload), finish: () => controller.finishFamily() })
+      .then(outcome => { if (outcome === "invite-failed") setInviteFailed(true); })
+      .catch(() => { setFailed(true); saving.current = false; onPhase("names"); });
+  }, [phase, state.childId, dates.loaded, dates.error]);
+
+  const toNames = async () => {
+    if (!validAbout(state)) return;
+    if (!state.childId) await controller.next();
+    if (!controller.snapshot().childId) return;
+    onPhase("saving");
+  };
+
+  if (phase === "share") return <section className="first-run-step" data-testid="onboarding-family" data-phase="share">
+    <h1>{t("fp.open.title")}</h1>
+    <p className="first-run-hint">{t("fp.open.sub")}</p>
+    <label className="first-run-field">{t("fp.open.label")}
+      <textarea id="family-opening-text" data-testid="family-opening-text" dir="auto" rows={6} maxLength={4000} value={text} disabled={reading}
+        onChange={e => { setText(e.target.value); setCrisis(false); setFailed(false); }} /></label>
+    <AiDisclosureLine language={lang} />
+    <div className="first-run-looks"><h2 className="first-run-subhead">{t("fp.open.looks")}</h2>
+      <ul>{(["dates", "bring", "pay", "forms"] as const).map(key => <li key={key}><Icon name={{ dates: "event", bring: "backpack", pay: "payments", forms: "assignment" }[key]} size={18} /><span>{t(`fp.open.look.${key}`)}</span></li>)}</ul>
+      <p className="first-run-hint">{t("fp.open.quotes")}</p>
+    </div>
+    {crisis && <UrgentSupport testId="family-opening-urgent-support" requestLang={lang} />}
+    {failed && <p role="alert" className="first-run-error">{t("fp.open.error")}</p>}
+    <div className="first-run-footer"><button type="button" className="first-run-primary" disabled={!text.trim() || reading} aria-busy={reading} onClick={() => void read()}>
+      {reading ? t("fp.open.reading") : t("fp.open.read")}
+    </button></div>
+  </section>;
+
+  if (phase === "review") return <section className="first-run-step" data-testid="onboarding-family" data-phase="review">
+    <PencilChip>{t("fp.open.suggested")}</PencilChip>
+    <h1>{kept.length ? t("fp.open.things", { n: kept.length }) : t("fp.open.none")}</h1>
+    <ul className="first-run-leaves" data-testid="family-opening-rows">
+      {kept.map(item => <li key={item.id} data-kind={item.kind}>
+        <span className="first-run-leaf-body">
+          <span className="first-run-leaf-title" dir="auto">{item.title}</span>
+          <span className="first-run-hint"><time dateTime={item.date}>{item.date}</time>{item.time ? ` · ${item.time}` : ""}</span>
+          <ThreadLine n={item.line} line={item.sourceLine} quote={item.quote} />
+        </span>
+      </li>)}
+    </ul>
+    <div className="first-run-footer first-run-footer-pair">
+      {kept.length > 0 && <button type="button" className="first-run-primary" onClick={() => onPhase("names")}>{t("fp.open.keepAll", { n: kept.length })}</button>}
+      <button type="button" className="first-run-text" onClick={() => onPhase("share")}>{t("fp.open.change")}</button>
+    </div>
+  </section>;
+
+  return <section className="first-run-step" data-testid="onboarding-family" data-phase={phase}>
+    <p className="first-run-receipt" role="status"><Icon name="check_circle" size={18} /><span>{t("fp.open.kept", { n: kept.length })}</span>
+      {phase === "names" && <button type="button" className="first-run-link" onClick={() => onPhase("review")}>{t("fp.open.undo")}</button>}</p>
+    <h1>{t("fp.open.who")}</h1>
+    <p className="first-run-hint">{t("fp.open.whoSub")}</p>
+    {fields}
+    <label className="first-run-field">{t("fp.open.invite")}
+      <input type="email" autoComplete="off" value={invite} maxLength={200} onChange={e => setInvite(e.target.value)} disabled={phase === "saving"} aria-describedby="family-invite-hint" /></label>
+    <p id="family-invite-hint" className="first-run-hint">{t("fp.open.inviteHint")}</p>
+    {failed && <p role="alert" className="first-run-error">{t("fp.open.error")}</p>}
+    {inviteFailed && <p role="status" className="first-run-hint">{t("fp.open.inviteFailed")}</p>}
+    <div className="first-run-footer"><button type="button" className="first-run-primary" disabled={phase === "saving" || state.busy || !validAbout(state)} aria-busy={phase === "saving"} onClick={() => void toNames()}>
+      {phase === "saving" ? t("fp.open.saving") : t("fp.open.done")}
+    </button></div>
+  </section>;
+}

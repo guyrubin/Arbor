@@ -366,6 +366,27 @@ export class FirstRunController {
     this.worry({ words: "" });
     return this.next();
   }
+  /** H09 (dark behind familyFirstEnabled until B-GA-08/09): the family
+   *  opening completes once its first child exists and the kept dates are
+   *  written — no card and no action; the child's own first run is the
+   *  describe door from the plan. */
+  async finishFamily(): Promise<void> {
+    if (this.state.busy || this.state.complete || this.state.opening !== "family" || !this.state.childId) return;
+    const state = this.state;
+    const { services, current } = this.operation(state.childId);
+    if (!current()) return;
+    const now = services.now?.() ?? new Date();
+    this.put({ busy: true, error: false });
+    try {
+      const complete = () => { if (!current() || this.state.complete) return; this.put({ complete: true }); services.onComplete?.(); };
+      const saved = await services.updateChild(state.childId!, { onboardingComplete: true, onboardingCompletedAt: now.toISOString(), onboardingDraft: undefined },
+        { isCurrent: current, onPersisted: complete });
+      if (!current()) return;
+      if (!saved) throw new Error("Completion was not saved");
+      complete();
+    } catch { if (current()) this.put({ error: true }); }
+    finally { if (current()) this.put({ busy: false }); }
+  }
   /** `accept: false` completes without an action (H11 "Save it for later", a
    *  routine kept instead of the card, or an unticked H10 start). */
   async finish(renderedCard: FirstRunCard, options: { accept?: boolean } = {}): Promise<void> {
