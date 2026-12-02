@@ -205,10 +205,20 @@ describe("B-SHELL-11 · one body per trigger, a plain kept count", () => {
     expect(modal).not.toMatch(/paywall\.feature === "advancedPlans"/);
   });
 
-  it("Plus lines lead with the remember line, then reports, plans, children", () => {
-    const lead = modal.indexOf('t("pw.plusLead", { name })');
-    expect(lead).toBeGreaterThan(-1);
-    expect(lead).toBeLessThan(modal.indexOf('(["plus.2", "plus.3", "plus.4"] as const)'));
+  // H12 re-pin: the two bullet lists became one Free | Plus table (PlanComparison).
+  // Its Plus-only rows lead with the answers about the child, then school notes,
+  // plans, children — pinned in PlanComparison.test.ts; the modal mounts it
+  // before the cadence toggle, on every trigger.
+  it("the comparison table is the split, on every trigger, before the price", () => {
+    expect(modal).toContain("<PlanComparison name={name} />");
+    expect(modal.indexOf("<PlanComparison")).toBeLessThan(modal.indexOf("set.plan.monthly"));
+    expect(modal).not.toMatch(/list-disc/);
+  });
+
+  it("H12: yearly comes first in the cadence toggle, and the foot says where to manage", () => {
+    expect(modal).toContain('(["annual", "monthly"] as const).map((c) =>');
+    expect(modal).toContain('t("elev.plusMoment.sheet.foot")');
+    expect(modal).toContain('data-testid="paywall-cta"');
   });
 
   it("the kept-count line is a plain count of approved memory, hidden at 0", () => {

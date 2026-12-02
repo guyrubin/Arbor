@@ -300,6 +300,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.pause": "this device's Pause Arbor flag (a stretch and an end instant; no child record)",
   "arbor.pendingErase": "an erase still to finish (lib/pendingErase.ts), per account: the uid that started it, the erased child's id and the receipt so far (counts and per-place ledger); read back only by that uid, kept across its sign-out, cleared when a retry completes",
   "arbor.plan.previewDismissed": "UI marker",
+  "arbor.plusMoment": "H12: when this device showed the day-11 Plus card and whether it was dismissed (the trial end instant and a local day key; no child record)",
   "arbor.purchaseIntent.v1": "the plan a parent chose before checkout",
   "arbor.recap.emailOptIn": "mailing preference",
   "arbor.referralActivated": "referral marker",

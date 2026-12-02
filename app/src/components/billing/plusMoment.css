@@ -16,3 +16,11 @@
 .plus-moment-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .plus-moment-done-title { font-weight: 600; font-size: var(--t-sm); color: var(--arbor-ink); }
 .plus-moment-done-sub { font-size: var(--t-sm); color: var(--arbor-muted); }
+/* "What Arbor Plus adds": the comparison table (PlanComparison). */
+.plan-compare { display: grid; border-radius: var(--r); border: 1px solid var(--arbor-rule); background: var(--arbor-paper-elevated); overflow: hidden; }
+.plan-compare-row { display: grid; grid-template-columns: 1fr 64px 64px; align-items: center; gap: 8px; padding: 10px 12px; border-block-start: 1px solid var(--arbor-rule); min-block-size: 44px; }
+.plan-compare-head { border-block-start: 0; background: var(--arbor-paper-deep); font-weight: 600; font-size: var(--t-xs); color: var(--arbor-ink); }
+.plan-compare-label { font-size: var(--t-sm); line-height: 1.35; color: var(--arbor-ink); }
+.plan-compare-col { justify-self: center; text-align: center; }
+.plan-compare-mark { display: inline-flex; color: var(--arbor-ink); }
+.plan-compare-mark[data-included="false"] { color: var(--arbor-muted); }
