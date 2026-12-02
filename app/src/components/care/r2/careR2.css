@@ -281,3 +281,125 @@
 .c2 .c2-clip-try { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r-lg, 16px); background: var(--arbor-lav-soft); }
 /* RTL: the clip runs right to left, like the reading order. */
 .c2 .c2-turns:dir(rtl) { transform: scaleX(-1); }
+
+/* ── polish 2 Dec (AB-Care-D / AB-Care-Phone / CAP-Speech) ─────────────── */
+/* The middle column carries the visit: give it the width the board gives it.
+   The shell's sidebar is wider than the board's rail, so the side columns
+   narrow instead (board 270 / 666 / 320 at 1440). */
+@media (min-width: 1280px) { .c2 .c2-grid { grid-template-columns: 228px minmax(0, 1fr) 276px; gap: 18px; } }
+@media (min-width: 1536px) { .c2 .c2-grid { grid-template-columns: 270px minmax(0, 1fr) 320px; gap: 22px; } }
+/* The chosen person in the circle: a navy tile, as on the board. */
+.c2 .c2-circle .c2-pp[aria-pressed="true"] .av { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.c2 .c2-circle .c2-pp .s.k { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--arbor-muted); }
+/* The person band: one row, compact (board ~110px tall). */
+.c2 .c2-band { padding: 18px 22px; gap: 14px; align-items: center; flex-wrap: nowrap; }
+.c2 .c2-band .av { width: 48px; height: 48px; border-radius: 14px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); flex: none; }
+.c2 .c2-band h2 { font-size: 26px; }
+.c2 .c2-band > .min-w-0 { flex: 1 1 auto; }
+.c2 .c2-band .nx b { font-size: 17px; white-space: nowrap; }
+.c2 .c2-band .nx button { min-height: 44px; margin-block: -8px; }
+/* Cards in the middle: the board's denser rhythm. */
+.c2 .c2-main { gap: 14px; }
+.c2 .c2-main > .c2-card { padding: 16px 20px; }
+.c2 .c2-strip { gap: 0; }
+.c2 .c2-screen-hd .c2-small { text-align: end; }
+@container (min-width: 480px) {
+  .c2 .c2-screen { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .c2 .c2-two.tight { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.c2 .c2-pv { padding: 14px 16px; gap: 4px; }
+.c2 .c2-line { padding: 10px 0; }
+.c2 .c2-line .n { font-size: 28px; font-weight: 500; }
+.c2 .c2-line.off .n { text-decoration: none; opacity: .45; }
+.c2 .c2-line.off b { color: var(--arbor-muted); }
+.c2 .c2-act .c2-btn.line { flex: 1 1 0; }
+.c2 .c2-band { padding: 18px 20px; gap: 12px; }
+.c2 .c2-band .av { width: 44px; height: 44px; }
+.c2 .c2-band h2 { font-size: 24px; white-space: nowrap; }
+.c2 .c2-band > .min-w-0 { flex: 0 1 auto; }
+.c2 .c2-band .nx { flex: 1 1 0; min-width: 0; }
+.c2 .c2-band .nx button { font-size: 12px; }
+.c2 .c2-screen-hd .c2-hd { white-space: nowrap; }
+.c2 .c2-screen-hd > .c2-row { flex-wrap: nowrap; }
+.c2 .c2-screen-hd > .c2-row .c2-chip { white-space: nowrap; }
+.c2 .c2-act .c2-body { font-size: 13.5px; line-height: 1.45; }
+.c2 .c2-act { gap: 8px; }
+.c2 .c2-main > [data-testid="care-strip"] { padding: 14px 20px; gap: 8px; }
+.c2 .c2-day { gap: 3px; }
+.c2 .c2-phase { margin-block: -2px; }
+.c2 .c2-band { padding-block: 14px; }
+.c2 .c2-main { gap: 12px; }
+.c2 .c2-main > [data-testid="care-visit-screen"] { padding-top: 14px; gap: 8px; }
+
+/* ── polish 2 Dec · AB-Care-Phone: the step flow ───────────────────────── */
+.c2 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.c2 .c2-band-phone { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 18px; }
+.c2 .c2-band-phone .k { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-paper-deep); }
+.c2 .c2-band-phone .d { font-family: var(--font-display); font-size: 26px; font-weight: 500; line-height: 1.2; margin: 2px 0; }
+.c2 .c2-band-phone button { min-height: 44px; margin-block: -10px -8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--arbor-green-soft); cursor: pointer; text-align: start; }
+.c2 .c2-band-phone p { margin: 0; font-size: 12px; color: var(--arbor-paper-deep); }
+.c2 .c2-qsum { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 14px; border: 0; background: var(--arbor-paper-deep); box-shadow: none; text-align: start; font: inherit; color: var(--arbor-ink); cursor: pointer; min-height: 44px; }
+.c2 .c2-qsum b { font-size: 14px; }
+.c2 .c2-qsum .c2-small { color: var(--arbor-ink-soft); }
+.c2 .c2-card.c2-from.pro { padding: 12px 14px; box-shadow: none; gap: 6px; }
+.c2 .c2-prep { margin-block: 6px; min-height: 48px; font-size: 15px; }
+.c2 .c2-vs-phone { display: flex; flex-direction: column; gap: 10px; }
+.c2 .c2-vs-phone .c2-back { align-self: flex-start; margin-block: -8px -6px; }
+.c2 .c2-vs-phone .c2-vs-title { font-size: 26px; font-weight: 500; }
+.c2 .c2-vs-phone .c2-pv { padding: 4px 14px; border-radius: 18px; }
+.c2 .c2-vs-phone .c2-line:first-child { border-top: 0; }
+.c2 .c2-vs-phone .c2-btn.fill { min-height: 48px; font-size: 15px; }
+.c2 .c2-vs-phone .c2-vs-two .c2-btn { flex: 1 1 0; min-height: 48px; font-size: 15px; }
+@media (max-width: 1023px) {
+  .c2 > .c2-head .c2-eyebrow, .c2 > .c2-head .c2-lede { display: none; }
+  .c2 > .c2-head h1 { font-size: 30px; }
+  .c2 > .c2-safe { padding: 14px 16px; gap: 6px; }
+  .c2 > .c2-safe .c2-body { font-size: 13.5px !important; }
+  .c2 [data-testid="care-strip"] .c2-hd { letter-spacing: 0; }
+}
+.c2 .c2-strip-t { margin: 0; font-size: 14px; font-weight: 700; color: var(--arbor-ink); }
+
+/* ── polish 2 Dec · CAP-Speech clip coach: cards, bold counts, word chips ── */
+.c2 .c2-clip-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+.c2 .c2-clip-try { border-radius: 18px; padding: 14px; gap: 8px; }
+.c2 .c2-clip-hd { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+[dir="rtl"] .c2 .c2-clip-hd, [dir="rtl"].c2 .c2-clip-hd { letter-spacing: 0; font-size: 12.5px; }
+.c2 .c2-did { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.45; }
+.c2 .c2-num { font-family: var(--font-display); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.c2 .c2-wchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.c2 .c2-wd { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding-inline-start: 12px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: 13px; font-weight: 600; }
+/* The keep button: a 44px target around the board's small pill. */
+.c2 .c2-wd button { display: inline-grid; place-items: center; min-height: 44px; min-width: 44px; margin-block: -4px; padding: 0 4px; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.c2 .c2-wd button .p { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; background: var(--arbor-green-ink); color: var(--arbor-on-accent); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.c2 .c2-wd.kept { background: var(--arbor-green-soft); color: var(--arbor-green-ink); }
+.c2 .c2-wd.kept button .p { background: transparent; color: var(--arbor-green-ink); }
+.c2 .c2-said summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--arbor-ink); cursor: pointer; }
+
+/* ── polish 2 Dec · the room (AB-Care-D): a white sheet over a navy scrim ── */
+.arbor-app.c2-room-layer, .c2-room-layer { display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--arbor-ink) 72%, transparent) !important; }
+.c2-room { position: relative; inset: auto; width: min(560px, 100%); max-height: calc(100% - 16px); gap: 14px; padding: 28px 30px; border-radius: 28px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: var(--arbor-shadow-card); }
+.c2-room .c2-room-hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.c2-room .c2-room-hd .c2-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--arbor-sky-soft); color: var(--arbor-sky-ink); }
+.c2-room .c2-room-hd .k { margin-inline-start: auto; font-size: 12px; font-weight: 500; color: var(--arbor-muted); }
+.c2-room h2 { font-size: 28px; font-weight: 500; color: var(--arbor-ink); }
+.c2-room ul { gap: 0; }
+.c2-room li { grid-template-columns: 48px minmax(0, 1fr); padding: 10px 0; border-top: 1px solid var(--arbor-rule); }
+.c2-room li b { font-size: 32px; }
+.c2-room li span { display: flex; flex-direction: column; gap: 1px; font-size: 15px; }
+.c2-room li strong { font-weight: 700; }
+.c2-room li small { font-size: 12.5px; color: var(--arbor-ink-soft); }
+.c2-room p { font-size: 12px; color: var(--arbor-muted); }
+.c2-room button { align-self: flex-end; min-height: 44px; background: var(--arbor-ink); color: var(--arbor-on-accent); }
+@media (max-width: 640px) { .c2-room { padding: 22px 20px; } .c2-room h2 { font-size: 24px; } }
+
+/* ── polish 2 Dec · the visit outcome (AB-Care-Phone step 3) ─────────────── */
+.c2 .c2-chip.label { background: var(--arbor-yellow-soft); color: var(--arbor-yellow-ink); }
+.c2 .c2-sum { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--arbor-lav-soft); }
+.c2 .c2-sum .k { font-size: 11.5px; font-weight: 700; color: var(--arbor-lav-ink); }
+.c2 .c2-sum .c2-say { padding: 0; border: 0; font-family: var(--font-display); font-size: 17px !important; line-height: 1.4; }
+.c2 .c2-hd-steps { color: var(--arbor-green-ink) !important; }
+.c2 .c2-hd-steps i { background: var(--arbor-green-ink); }
+.c2 .c2-step { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; border-radius: 16px; }
+.c2 .c2-step .c2-btn.fill { background: var(--arbor-green-ink); }
+.c2 .c2-step .c2-btn.line { min-width: 88px; }
+@container (min-width: 520px) { .c2 .c2-step { grid-template-columns: minmax(0, 1fr) auto; } }

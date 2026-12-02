@@ -102,6 +102,14 @@ describe("H21 Care: the circle and one visit screen", () => {
     expect(html).toContain("c2-chips");
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
+  // polish 2 Dec (AB-Care-Phone): Before is two steps on the phone — prepare, then the visit screen.
+  it("the phone's Before step prepares: the next visit, the fortnight, your questions, and one stamped move to the visit screen", () => {
+    h.composition = "phone";
+    const html = renderToStaticMarkup(<CareHome />);
+    expect(html).toMatch(/<button[^>]*data-testid="care-prepare-screen"[^>]*data-primary-move="show-visit-screen"/);
+    expect(html).not.toContain('data-testid="care-show-room"');
+    expect(html.match(/data-primary-move=/g)).toHaveLength(1);
+  });
   it.each(["en", "he"] as const)("%s: on the phone, Needs someone now comes right after the header, before the circle; the call link is the 44px .call target", (lang) => {
     h.composition = "phone"; h.locale = lang;
     const html = renderToStaticMarkup(<CareHome />);
