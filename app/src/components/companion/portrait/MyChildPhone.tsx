@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useArbor } from "../../../context/ArborContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { PRACTICES } from "../../../content/practices";
-import { domainShortName, type DomainId } from "../../../lib/domains/registry";
+import { DOMAIN_IDS, domainShortName, type DomainId } from "../../../lib/domains/registry";
 import { fmtDayV10 as fmtDay, fmtDayMonth } from "../../../lib/formatDate";
 import { practiceTryTitle } from "../../../lib/journal/shelfView";
 import { milestoneText } from "../../../lib/milestoneData";
@@ -17,6 +17,9 @@ import { useNoticeActions } from "../../../hooks/useNoticeActions";
 import { areaInk, placePattern, recordSummary, recordWeeks, type LeavesByDomain } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 import { readReading, writeReading, type ReadingAnswer } from "./readingStore";
+import { resolveHebrewSlash } from "../../../lib/hebrewSlashGender";
+import { defaultIcsEgressDeps, saveIcsFile } from "../../../lib/careTrack";
+import { clockOfMinutes, nextReminderAt, reminderToIcs } from "../../coach/answerModel";
 
 export interface MyChildPhoneProps {
   leaves: LeavesByDomain;
@@ -68,6 +71,20 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
     notices.forMilestone(before).onAnswer(status).then(() => { setPending(false); setStepReceipt({ status, before }); }, () => setPending(false));
   };
   const area = (d: DomainId) => domainShortName(d, t);
+  const weekAreas = DOMAIN_IDS.filter((d) => weeks.some((w) => w.leaves.some((l) => l.domain === d && l.kind !== "hard")));
+  // Remind me: a calendar file on the device, like the answer's Remind me (the parent's calendar does the reminding).
+  const remindAt = useMemo(() => nextReminderAt(now.getTime()), [now]);
+  const remindTime = clockOfMinutes(remindAt.getHours() * 60 + remindAt.getMinutes());
+  const [remind, setRemind] = useState<{ busy?: boolean; ok?: boolean; failed?: boolean } | null>(null);
+  const remindMe = async () => {
+    if (!pickLive || remind?.busy) return;
+    setRemind({ busy: true });
+    const what = practice ? practiceTryTitle(practice, lang, name, gender) : milestoneText(pickLive, "title", t, { gender });
+    try {
+      const channel = await saveIcsFile(reminderToIcs({ what, atMs: remindAt.getTime(), nowMs: Date.now(), id: `mychild-${pickLive.id}-${Date.now()}` }), defaultIcsEgressDeps());
+      setRemind(channel === "unavailable" ? { failed: true } : { ok: true });
+    } catch { setRemind({ failed: true }); }
+  };
   const firstName = name;
 
   return (
@@ -75,49 +92,66 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
       <section className="pr-card" data-testid="phone-weeks" aria-labelledby="pr-weeks-title">
         <h2 className="pr-card-t" id="pr-weeks-title">{fill(copy.weeksTitle, { name: firstName })}</h2>
         {summary.first && <p className="pr-card-s">{fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(summary.first, lang), k: summary.areas })}</p>}
+        {/* Polish 2 Dec (AB-MyChild-Phone): one bordered list, a rule between weeks; the count at the end, 0 for a quiet week. */}
         <ol className="pr-weeks">
           {weeks.map((w) => (
             <li key={w.start} className="pr-week" data-testid="phone-week" data-count={w.leaves.length}>
               <span className="pr-week-d">{fmtDayMonth(`${w.start}T12:00:00`, lang)}</span>
-              <span className="pr-week-dots" aria-hidden="true">
-                {w.leaves.slice(0, 12).map((l) => <i key={l.id} style={{ background: l.kind === "hard" ? "var(--arbor-pink-ink)" : areaInk(l.domain) }} />)}
-              </span>
-              <span className="pr-week-n">{w.leaves.length ? <b className="arbor-num">{w.leaves.length}</b> : <em>{copy.weekNone}</em>}</span>
+              {w.leaves.length ? (
+                <span className="pr-week-dots" aria-hidden="true">
+                  {w.leaves.slice(0, 12).map((l) => <i key={l.id} style={{ background: l.kind === "hard" ? "var(--arbor-pink-ink)" : areaInk(l.domain) }} />)}
+                </span>
+              ) : <em className="pr-week-none">{copy.weekNone}</em>}
+              <b className="pr-week-n arbor-num">{w.leaves.length}</b>
             </li>
           ))}
         </ol>
+        {weekAreas.length > 0 && (
+          <ul className="pr-week-key" aria-hidden="true">
+            {weekAreas.map((d) => <li key={d}><i style={{ background: areaInk(d) }} />{area(d)}</li>)}
+          </ul>
+        )}
         <p className="pr-foot">{fill(copy.weeksFoot, { name: firstName }, gender)}</p>
+        {pickLive && pick && (
+          <a className="pr-notice-next" data-testid="phone-next-notice" href={`#${routeHash("milestones", { area: pick.domain, mi: pickLive.id })}`}>
+            <span className="pr-eyebrow">{fill(copy.nextNoticeK, { area: area(pick.domain) })}</span>
+            <b dir="auto">{milestoneText(pickLive, "title", t, { gender })}</b>
+            <span className="pr-notice-src">{["CDC 2022", milestoneAgeLine(pickLive, t)].filter(Boolean).join(" · ")}</span>
+          </a>
+        )}
       </section>
 
       <section className="pr-card" data-testid="phone-pattern" aria-labelledby="pr-pattern-title">
         {pattern ? (
           <>
             <h2 className="pr-card-t" id="pr-pattern-title">{fill(copy.patternTitle, { area: area(pattern.domain) })}</h2>
-            <h3 className="pr-sub">{fill(copy.patternRecorded, { n: pattern.moments.length })}</h3>
+            <h3 className="pr-eyebrow">{fill(copy.patternRecorded, { n: pattern.moments.length })}</h3>
             <ul className="pr-recorded" data-testid="pattern-recorded">
               {pattern.moments.map(({ leaf, log }) => (
                 <li key={leaf.id}>
-                  <span className="pr-item-s">{fmtDay(leaf.at, lang)} · {copy.places[pattern.place]}</span>
-                  <span className="pr-item-t" dir="auto">{t("elev.loop.ms.quoted", { text: log.trigger?.trim() || log.notes?.trim() || copy.kindMoment })}</span>
+                  <b className="pr-rec-d">{fmtDay(leaf.at, lang)} · {copy.places[pattern.place]}</b>
+                  <span className="pr-rec-q" dir="auto">{t("elev.loop.ms.quoted", { text: log.trigger?.trim() || log.notes?.trim() || copy.kindMoment })}</span>
                 </li>
               ))}
             </ul>
-            <div className="pr-reading" data-testid="pattern-reading">
-              <p className="pr-reading-k">{copy.patternReading}</p>
+            <div className="pr-reading-wrap" data-testid="pattern-reading">
+            <h3 className="pr-eyebrow pr-eyebrow-lav">{copy.patternReading}</h3>
+            <div className="pr-reading">
               <p className="pr-reading-t">{fill(copy.patternGuess[pattern.place], { name: firstName }, gender)}</p>
               <p className="pr-reading-a">{copy.patternAlso}</p>
-              {reading ? (
+            </div>
+            {reading ? (
                 <Receipt testId="pattern-receipt" tone="soft" announce={readingFresh} undo={{ label: copy.undo, onUndo: undoThen(() => writeReading(childProfile.id, pattern.id, null), () => answerReading(null)) }}>
                   {reading === "right" ? fill(copy.keptReading, { area: area(pattern.domain) }) : copy.droppedReading}
                 </Receipt>
               ) : (
                 <div className="pr-reading-btns">
-                  <button type="button" className="pr-pill" data-testid="pattern-right" onClick={() => answerReading("right")}>{copy.soundsRight}</button>
-                  <button type="button" className="pr-pill" data-testid="pattern-not" onClick={() => answerReading("not")}>{copy.notQuite}</button>
+                  <button type="button" className="pr-btn filled lav" data-testid="pattern-right" onClick={() => answerReading("right")}>{copy.soundsRight}</button>
+                  <button type="button" className="pr-btn" data-testid="pattern-not" onClick={() => answerReading("not")}>{copy.notQuite}</button>
                 </div>
               )}
             </div>
-            <p className="pr-foot">{fill(copy.patternFoot, { name: firstName }, gender)}</p>
+            <p className="pr-foot pr-foot-c">{fill(copy.patternFoot, { name: firstName }, gender)}</p>
           </>
         ) : (
           <>
@@ -131,24 +165,29 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
         <section className="pr-card" data-testid="phone-next" aria-labelledby="pr-next-title">
           <h2 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h2>
           <p className="pr-card-s">{fill(copy.nextFrom, { name: firstName })}</p>
-          {practice && (
-            <div className="pr-try">
-              <p className="pr-reading-k">{copy.tryThis} · {fill(copy.minutes, { n: practice.minutes })}</p>
-              <p className="pr-try-t" dir="auto">{practiceTryTitle(practice, lang, firstName, gender)}</p>
-            </div>
+          <div className="pr-try">
+            <p className="pr-eyebrow pr-eyebrow-lav">{practice ? `${copy.tryThis} · ${fill(copy.minutes, { n: practice.minutes })}` : fill(copy.nextNoticeK, { area: area(pick.domain) })}</p>
+            <p className="pr-try-t" dir="auto">{practice ? practiceTryTitle(practice, lang, firstName, gender) : milestoneText(pickLive, "title", t, { gender })}</p>
+            {practice?.say?.[lang] && <p className="pr-try-say" dir="auto">{t("elev.loop.ms.quoted", { text: resolveHebrewSlash(practice.say[lang], gender).replace(/\{name\}/g, firstName) })}</p>}
+            <p className="pr-why">{fill(copy.nextWhy, {
+              area: area(pick.domain), words: milestoneText(pickLive, "title", t, { gender }),
+              source: ["CDC 2022", milestoneAgeLine(pickLive, t)].filter(Boolean).join(" · "),
+            })}</p>
+          </div>
+          <a className="pr-btn filled block" href={`#${routeHash("practice")}`} data-testid="next-routine">{copy.makeRoutine}</a>
+          {remind?.ok ? (
+            <Receipt testId="next-reminded" tone="soft">{fill(copy.reminded, { time: remindTime })}</Receipt>
+          ) : (
+            <button type="button" className="pr-btn block" data-testid="next-remind" disabled={remind?.busy} onClick={() => void remindMe()}>{fill(copy.remindAt, { time: remindTime })}</button>
           )}
-          <p className="pr-why">{fill(copy.nextWhy, {
-            area: area(pick.domain), words: milestoneText(pickLive, "title", t, { gender }),
-            source: ["CDC 2022", milestoneAgeLine(pickLive, t)].filter(Boolean).join(" · "),
-          })}</p>
-          <a className="pr-link" href={`#${routeHash("practice")}`} data-testid="next-routine">{copy.makeRoutine}</a>
-          <h3 className="pr-sub">{copy.afterTry}</h3>
+          {remind?.failed && <p className="pr-failed" role="alert">{copy.remindFailed}</p>}
+          <h3 className="pr-eyebrow">{copy.afterTry}</h3>
           {stepReceipt ? (
             <Receipt testId="next-receipt" tone="soft" undo={{ label: copy.undo, onUndo: undoThen(() => stepReceipt.before && restoreMilestone(stepReceipt.before), () => setStepReceipt(null)) }}>
               {stepReceipt.status === "yes" ? copy.seenLine : stepReceipt.status === "not_yet" ? copy.notYetLine : copy.notSureLine}
             </Receipt>
           ) : (
-            <SegmentedAnswers ariaLabel={milestoneText(pickLive, "title", t, { gender })} selected={null} disabled={pending} onAnswer={answerStep} />
+            <SegmentedAnswers className="pr-answers pills" ariaLabel={milestoneText(pickLive, "title", t, { gender })} selected={null} disabled={pending} onAnswer={answerStep} />
           )}
           <p className="pr-foot">{fill(copy.nextFoot, { words: milestoneText(pickLive, "title", t, { gender }) })}</p>
         </section>
