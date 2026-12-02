@@ -120,3 +120,25 @@ describe("B-BOOK-83 complete existing Joseph art contract", () => {
     expect(manifest.nativeResolutionGate).toMatchObject({ minimumLandscapeWidth: 2048, met: false, status: "open" });
   });
 });
+
+import { STORY_PLATE_SETS, STORY_ART_BEATS as BEATS, shelfPaintStatus } from "./storyPlateArt";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { KID_SHELF_STORIES } from "./heroJourneys";
+
+describe("H23 · every painted shelf book is a complete child-free set", () => {
+  const pub = fileURLToPath(new URL("../../public", import.meta.url));
+  it.each(Object.entries(STORY_PLATE_SETS))("%s: cover + all eight beats, child-free, text-free, files on disk", (_id, set) => {
+    for (const art of [set.cover, ...BEATS.map((b) => set.pages[b])]) {
+      expect(art, "a beat without a plate").toBeTruthy();
+      expect(art.childFree && art.textFree && !art.hasHero).toBe(true);
+      for (const src of [art.src, art.src480]) expect(existsSync(`${pub}${src}`), src).toBe(true);
+    }
+  });
+  it("the shelf status names the painted and the waiting books (no partial book counts as painted)", () => {
+    const ids = KID_SHELF_STORIES.map((s) => s.id);
+    const { painted, awaiting } = shelfPaintStatus(ids);
+    expect(painted).toEqual(ids.filter((id) => Object.hasOwn(STORY_PLATE_SETS, id)));
+    expect([...painted, ...awaiting].sort()).toEqual([...ids].sort());
+  });
+});

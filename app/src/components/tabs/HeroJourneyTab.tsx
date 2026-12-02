@@ -94,6 +94,7 @@ import NowWorthKnowing from "../companion/now10/NowWorthKnowing";
 import { NOW_COPY } from "../companion/nowViewCopy";
 import "../companion/now10/nowV10.css";
 import { storiesWorthCardId, storiesWorthKicker } from "../together/storiesWorth";
+import { BookPrintCard } from "../stories/BookPrintCard";
 
 // v10.1: Hero Comics and the family ritual are sections of Stories (embedded, no route stamps).
 const EmbeddedComics = React.lazy(() => import("./ComicsTab"));
@@ -1287,6 +1288,8 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
           {t("elev.stories.more")}
         </summary>
         <section data-module="stories-catalogue" data-module-demoted className="space-y-6 mt-3">
+        {/* H23 (B-BOOK-23): print a shelf book — the consent line first, one tap per book. */}
+        <BookPrintCard child={childProfile} lang={he ? "he" : "en"} />
         {/* PACK FILTER — comic chips. Absent while the catalog is pinned to
             tonight's single story: there is nothing to filter. */}
         {!pinned && (
