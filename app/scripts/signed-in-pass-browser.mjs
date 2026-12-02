@@ -309,8 +309,10 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
         // 2. Goal save → the same goal after a reload.
         let goalText = '';
         await step('goal-save', async () => {
-          await go('#/development');
-          const door = byId('portrait-goals-edit');
+          // Arbor 2.0 H15 (2 Dec): the goal left the portrait; it is set from Daily Play — its focus
+          // line once a goal exists or with no plan, else the plan card's "Choose what you're working on".
+          await go('#/daily-play');
+          const door = page.locator('[data-testid="daily-play-goals-edit"], [data-testid="plan-set-focus-optional"]').first();
           await door.waitFor({ timeout: WAIT_MS });
           await door.click();
           const choice = byId('goal-choice-separation-settling');
@@ -322,9 +324,9 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           await byId('goal-confirm').waitFor({ state: 'detached', timeout: WAIT_MS });
           await page.locator('[role="dialog"]:has([data-testid="goal-current"], [data-testid^="goal-choice-"])').waitFor({ state: 'detached', timeout: WAIT_MS });
           await page.reload({ waitUntil: 'domcontentloaded' });
-          await byId('portrait-goals-edit').waitFor({ timeout: WAIT_MS });
-          await page.waitForFunction(() => document.querySelectorAll('[data-testid="portrait-goals-edit"] bdi').length === 1, null, { timeout: WAIT_MS });
-          const shown = (await byId('portrait-goals-edit').locator('bdi').innerText()).trim();
+          await byId('daily-play-goals-edit').waitFor({ timeout: WAIT_MS });
+          await page.waitForFunction(() => document.querySelectorAll('[data-testid="daily-play-goals-edit"] bdi').length === 1, null, { timeout: WAIT_MS });
+          const shown = (await byId('daily-play-goals-edit').locator('bdi').innerText()).trim();
           if (!goalText.includes(shown) || !shown) throw new Error(`after a reload the goal reads ${JSON.stringify(shown)}, chosen ${JSON.stringify(goalText)}`);
           return { goal: 'separation-settling', shown };
         });
