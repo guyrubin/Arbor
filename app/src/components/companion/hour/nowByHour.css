@@ -61,3 +61,11 @@
 
 /* The rest of the week: the kept sections below the hour list (the end line closes the list, not the page). */
 .ds .nh-kept { margin: 28px 0 4px; padding-block-start: 16px; border-block-start: 1px solid var(--rule); font-family: var(--font-sans) !important; font-size: 13px; font-weight: 600 !important; line-height: 1.3; color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
+/* H04 Phase B: the Sunday look-back (AB-Now-D "sunday"). Counts with units, never a ratio; one filled answer. */
+.nh-lookback { display: flex; flex-direction: column; gap: 12px; }
+.nh-lookback-kicker { display: inline-flex; align-items: center; gap: 6px; color: var(--arbor-green-ink); }
+.nh-lookback-figs { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-block: 4px; }
+.nh-lookback-last { color: var(--arbor-muted); }
+.nh-lookback-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: 13px; color: var(--arbor-muted); }
+.nh-lookback-thread { display: inline-flex; align-items: center; gap: 6px; }
+.nh-lookback-thread b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink); font-size: 12px; }

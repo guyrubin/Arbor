@@ -127,6 +127,10 @@ export const CHILD_SUBCOLLECTIONS = [
   // requests between the family's adults and each date's history. The message
   // lines a date came from are kept; never the whole message. Export + erase.
   "familyPlanDates",
+  // H04 Phase B (Release 2): the Sunday look-back, one row per week — the
+  // parent's one-tap word (easier / same / harder) about what they named
+  // (a routine or the week). Never a score. Export + erase.
+  "lookBacks",
 ];
 
 const remoteActive = (uid?: string) =>

@@ -32,7 +32,7 @@ describe("H04 · which hour it is", () => {
     // The look-back weekday is one constant: another day moves it (the HE week question stays open).
     expect(nowHour(at(21, 18), { lookBack: true, lookBackDay: 6 })).toBe("sunday");
   });
-  it("until the look-back is built (Phase B), Sunday afternoon and evening are an ordinary day and evening", () => {
+  it("without a look-back to draw (an empty week), Sunday afternoon and evening are an ordinary day and evening", () => {
     expect(nowHour(at(22, 16))).toBe("day");
     expect(nowHour(at(22, 18))).toBe("day");
     expect(nowHour(at(22, 19, 40))).toBe("evening");
