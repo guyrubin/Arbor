@@ -23,7 +23,18 @@ export const FIRST_RUN_PREVIEW_LIMITATIONS = Object.freeze([
   { state: 'automatic-shell-narration', status: 'synthetic-refusal', reason: 'Only the exact runtime POST for the child observed from the real form save receives local 409. The prior 44/56 run did not record denied endpoints; its counters alone cannot identify them.' },
   { state: 'clinical-area-notice', status: 'closed', reason: 'ONBOARDING_NOTICE_REVIEWS remains empty; only the neutral existing journal question is expected' },
   { state: 'provider-crash-and-cross-tab-recovery', status: 'not-claimed', reason: 'a successful local checkpoint reload is not pending-write reservation recovery' },
+  // Arbor 2.0 H11: the first evening's close on Now renders only when the offer coordinator picks the lifecycle
+  // moment (quiet hours and the per-day offer ceiling decide), which the preview cannot pin without a fixture.
+  { state: 'day-one-close', status: 'offline-source-tests-only', reason: 'Now shows the first-evening note only when lib/companionOffer chooses what-changed; NowFirstEvening.test and lifecycle.test cover the lines and the resolver' },
+  { state: 'talk-path-real-speech', status: 'external-review', reason: 'device speech and spoken questions (B-SHELL-40) need a physical iPhone in EN and HE; the preview types' },
 ]);
+/** H11: the five first-week topics, in capture order (Mornings last, so its routine is the one kept). */
+export const FIRST_RUN_TAP_TOPICS = Object.freeze(['words', 'feelings', 'know', 'sleep', 'mornings']);
+/** H11: the topic's one filled primary on the first answer (lib/onboardingFirstAnswer TOPIC_PRIMARY, age 4). */
+export const FIRST_RUN_TAP_PRIMARY = Object.freeze({ words: 'watch', feelings: 'before', know: 'portrait', sleep: 'routine', mornings: 'routine' });
+/** H11 timing promises, measured on the DEV preview (no model): first answer, and the talk path's starts. */
+export const FIRST_ANSWER_BUDGET_MS = 120_000;
+export const TALK_STARTS_BUDGET_MS = 180_000;
 const common = ['DEV_PREVIEW_BOUNDARY', 'CONTENT_AND_TITLE_VISIBLE', 'DIRECTION_MATCHES_LOCALE', 'UNCHANGED_BASELINE_PROFILES', 'NO_REMOTE_OR_MODEL_WRITES', 'FIRST_RUN_FINAL_NETWORK_GUARD'];
 export const FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS = Object.freeze({
   'about-initial': ['INITIAL_BLANK_FORM', 'INITIAL_CONTINUE_DISABLED', 'THREE_STEP_PROGRESS', 'NO_CLOSE_CONTROL', 'ABOUT_TITLE_EXACT'],
@@ -34,7 +45,7 @@ export const FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS = Object.freeze({
   'about-back-retained': ['REAL_BACK_TO_ABOUT', 'FORM_VALUES_RETAINED', 'SAME_CHILD_NO_DUPLICATE'],
   'worry-repeat-same-child': ['SAME_CHILD_NO_DUPLICATE', 'WORRY_STEP_VISIBLE', 'NOTHING_SELECTION_CHECK_VISIBLE'],
   'worry-moving-selected': ['AREA_SELECTED_BY_REAL_KEYBOARD', 'MOVING_SELECTION_CHECK_VISIBLE', 'NOTHING_DESELECTED'],
-  'neutral-card': ['AREA_SELECTED_BY_REAL_KEYBOARD', 'NEUTRAL_NOTICE_EXACT', 'STARTS_CTA_EXACT', 'LOCAL_DRAFT_CHECKPOINTED', 'PRIMARY_ACTION_REACHABLE'],
+  'neutral-card': ['AREA_SELECTED_BY_REAL_KEYBOARD', 'NEUTRAL_NOTICE_EXACT', 'STARTS_CTA_EXACT', 'LOCAL_DRAFT_CHECKPOINTED', 'PRIMARY_ACTION_REACHABLE', 'TALK_REACHES_STARTS_UNDER_3_MIN'],
   'worry-card-back': ['REAL_BACK_TO_WORRY', 'CHOICE_RETAINED', 'SAME_CHILD_NO_DUPLICATE'],
   'neutral-checkpoint-reload': ['RELOAD_RESUMES_LOCAL_STEP_THREE', 'NEUTRAL_NOTICE_EXACT', 'STARTS_CTA_EXACT', 'SAME_CHILD_NO_DUPLICATE'],
   'hard-moment-card': ['HARD_MOMENT_GUIDE_VISIBLE', 'HARD_MOMENT_STARTS_CTA', 'NO_ACTION_ACCEPTED'],
@@ -52,6 +63,12 @@ export const FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS = Object.freeze({
   'observation-history-details': ['FULL_HISTORY_QUESTION_AND_WORDS_VISIBLE', 'HISTORY_SEPARATE_ATTRIBUTION', 'HISTORY_RAW_TEXT_WHITESPACE', 'NO_HISTORY_EFFICACY_OR_DURATION', 'REAL_ROW_OPENED_DETAILS'],
   'observation-details-close': ['REAL_DETAILS_CLOSE', 'FOCUS_RESTORED_TO_EXACT_ROW', 'HISTORY_RECORD_UNCHANGED'],
   'observation-completed-reload': ['COMPLETED_ROW_SURVIVES_RELOAD', 'NO_REPEATED_OBSERVATION_TASK', 'NO_STALE_RECEIPT', 'SAME_CHILD_NO_DUPLICATE'],
+  // Arbor 2.0 H11: the tap path, the default child entry (a second preview child, after the talk path above).
+  'topic-selected': ['TOPIC_SELECTED_BY_REAL_CLICK', 'TOPIC_SELECTION_CHECK_VISIBLE', 'LANGUAGES_PREFILLED_ONE_LINE', 'TAP_PRIMARY_EXACT', 'NO_CHILD_CREATED'],
+  ...Object.fromEntries(FIRST_RUN_TAP_TOPICS.map(topic => [`first-answer-${topic}`, ['FIRST_ANSWER_VISIBLE', 'FIRST_ANSWER_PRIMARY_EXACT', 'ONE_FILLED_PRIMARY', 'GENERAL_FOR_NOW_LINE', 'FIRST_ANSWER_UNDER_2_MIN', 'NOTHING_KEPT_YET', 'ONE_TAP_CHILD']])),
+  'tap-routine-kept': ['ONE_ROUTINE_PLAN_WRITTEN', 'KEPT_RECEIPT_NAMES_ROUTINE', 'UNDO_REACHABLE', 'NOTICE_STEP_VISIBLE'],
+  'notice-three-pencil': ['THREE_PENCIL_LEAVES', 'NOTICE_DONE_PRIMARY_EXACT', 'NO_ACTION_ACCEPTED'],
+  'tap-undo-receipt': ['UNDO_REMOVED_ROUTINE_PLAN', 'LATER_RECEIPT_EXACT', 'NO_UNDO_AFTER_UNDO', 'NO_ACTION_ACCEPTED'],
 });
 export const FIRST_RUN_PREVIEW_STATES = Object.freeze(Object.keys(FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS).map(state => ({ route: 'onboarding-dev-preview', state })));
 export function firstRunPreviewRequiredAssertions(state) {
@@ -116,6 +133,15 @@ export function firstRunPreviewText(lang) {
     // here?"; the card is one of the talk path's pre-ticked starts (card +
     // portrait for these areas), so its one primary reads "Start with 2".
     starts: lang === 'he' ? 'להתחיל עם 2' : 'Start with 2',
+    // Arbor 2.0 H11: the tap path (pinned to translate() in captureFirstRunPreview.test.ts).
+    tapName: lang === 'he' ? 'ילדה לדוגמה' : 'Preview Tap Child',
+    show: lang === 'he' ? 'תראו לי מה עוזר' : 'Show me what helps',
+    tapAnswer: lang === 'he'
+      ? { routine: 'להפוך לשגרה', watch: 'לשים לב לזה', before: 'לשים לב מה קורה לפני', portrait: 'להתחיל את הדיוקן' }
+      : { routine: 'Make it a routine', watch: 'Watch for this', before: 'Watch what comes before', portrait: 'Start the portrait' },
+    noticeDone: lang === 'he' ? 'סיימנו להיום' : 'Done for today',
+    keptLater: lang === 'he' ? 'נשמר להמשך · לא נוסף דבר' : 'Saved for later · nothing added',
+    keptPrefix: lang === 'he' ? 'נשמר · ' : 'Kept · ',
     about: lang === 'he' ? 'מה מביא אתכם לכאן?' : 'What brings you here?', neutral: lang === 'he' ? `מה קרה היום עם ${name}?` : `What happened with ${name} today?` };
 }
 /** Baseline families are never edited by the collector or by first-run handlers. */

@@ -1,7 +1,7 @@
 /** Real controls in the existing DEV preview. No auth, storage, CSS or handler replacement. */
 import { firstRunObservationRecordMatches, observeFirstRunElement } from './first-run-observation-evidence.mjs';
 import { BASE } from './config.mjs';
-import { FIRST_RUN_PREVIEW_BOUNDARY, firstRunPreviewProfileFacts, firstRunPreviewText, validFirstRunNetworkEvidence } from './first-run-preview-contract.mjs';
+import { FIRST_ANSWER_BUDGET_MS, FIRST_RUN_PREVIEW_BOUNDARY, FIRST_RUN_TAP_PRIMARY, FIRST_RUN_TAP_TOPICS, TALK_STARTS_BUDGET_MS, firstRunPreviewProfileFacts, firstRunPreviewText, validFirstRunNetworkEvidence } from './first-run-preview-contract.mjs';
 
 /** Browser observation only. A DOM presence check cannot establish visible destination content. */
 export function observeFirstRunPreview({ selector, lang, titleSelector = 'h1', waitUntilReady = false }) {
@@ -71,6 +71,10 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
   const phones = async (cell, support) => check(cell, 'EXISTING_URGENT_PHONE_TARGETS', JSON.stringify(await support.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')).sort())) === JSON.stringify(['tel:100', 'tel:101', 'tel:118', 'tel:1201'].sort()));
   const today = new Date();
   const birthMonth = `${today.getFullYear() - 4}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  // The birthday is a month <select> (MM) and a year input: the real controls, read back as YYYY-MM.
+  const year = () => page.locator('[data-testid="onboarding-birth-year"]');
+  const setBirth = async () => { const [yyyy, mm] = birthMonth.split('-'); await month().selectOption(mm); await year().fill(yyyy); };
+  const birthValue = async () => `${await year().inputValue()}-${await month().inputValue()}`;
   const ready = async locator => { await locator.waitFor({ state: 'visible', timeout: 45_000 }); await page.evaluate(() => document.fonts.ready); };
   const facts = async () => firstRunPreviewProfileFacts(baseline, await profiles(), childId);
   const sameChild = async cell => check(cell, 'SAME_CHILD_NO_DUPLICATE', (await facts()).sameChild);
@@ -80,7 +84,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
   // the real Change control opens the chips.
   const talkDoor = () => about().locator('[data-testid="onboarding-mode-talk"]');
   const openLanguages = async () => { const change = about().locator('[data-testid="onboarding-languages-change"]'); if (await change.count()) await change.click(); };
-  const fill = async () => { if (await talkDoor().count()) await talkDoor().click(); await name().fill(text.name); await month().fill(birthMonth); await openLanguages(); await about().locator(`[data-language="${viewport.lang === 'he' ? 'English' : 'Hebrew'}"]`).click(); };
+  const fill = async () => { if (await talkDoor().count()) await talkDoor().click(); await name().fill(text.name); await setBirth(); await openLanguages(); await about().locator(`[data-language="${viewport.lang === 'he' ? 'English' : 'Hebrew'}"]`).click(); };
   const step = async expected => {
     await page.waitForFunction(value => document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') === value, String(expected));
   };
@@ -98,8 +102,10 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     check(cell, 'UNCHANGED_BASELINE_PROFILES', (await facts()).baselineUnchanged);
     check(cell, 'NO_REMOTE_OR_MODEL_WRITES', validFirstRunNetworkEvidence(apiState));
   });
+  let talkStartedAt = 0;
   await run('about-initial', async cell => {
     await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 90_000 }); await ready(about());
+    talkStartedAt = Date.now();
     baseline = await profiles();
     check(cell, 'INITIAL_BLANK_FORM', await name().inputValue() === '' && await month().inputValue() === '' && !await consent().isChecked());
     check(cell, 'INITIAL_CONTINUE_DISABLED', await primary().isDisabled());
@@ -117,7 +123,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
   });
   await run('about-consent-required', async cell => {
     await fill();
-    check(cell, 'FORM_VALID_EXCEPT_CONSENT', await name().inputValue() === text.name && await month().inputValue() === birthMonth && await language().getAttribute('aria-pressed') === 'true');
+    check(cell, 'FORM_VALID_EXCEPT_CONSENT', await name().inputValue() === text.name && await birthValue() === birthMonth && await language().getAttribute('aria-pressed') === 'true');
     await selection(cell, 'ENGLISH_SELECTION_CHECK_VISIBLE', '.first-run-languages [data-language="English"]');
     await selection(cell, 'HEBREW_SELECTION_CHECK_VISIBLE', '.first-run-languages [data-language="Hebrew"]');
     check(cell, 'CONSENT_REQUIRED_TO_CONTINUE', !await consent().isChecked() && await primary().isDisabled());
@@ -147,7 +153,7 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
   await run('about-back-retained', async cell => {
     await back().click(); await step(1); await ready(about()); await openLanguages();
     check(cell, 'REAL_BACK_TO_ABOUT', await about().isVisible());
-    check(cell, 'FORM_VALUES_RETAINED', await name().inputValue() === text.name && await month().inputValue() === birthMonth && await consent().isChecked() && await language().getAttribute('aria-pressed') === 'true');
+    check(cell, 'FORM_VALUES_RETAINED', await name().inputValue() === text.name && await birthValue() === birthMonth && await consent().isChecked() && await language().getAttribute('aria-pressed') === 'true');
     await sameChild(cell);
   });
   await run('worry-repeat-same-child', async cell => {
@@ -169,6 +175,8 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     check(cell, 'STARTS_CTA_EXACT', await primary().innerText() === text.starts);
     check(cell, 'LOCAL_DRAFT_CHECKPOINTED', (await profiles()).find(child => child.id === childId)?.onboardingDraft?.step === 3);
     check(cell, 'PRIMARY_ACTION_REACHABLE', (await page.evaluate(observeFirstRunPreview, { selector: '.first-run', lang: viewport.lang })).primaryReachable);
+    // H10 "portrait open by 3 minutes": machine time on the DEV preview (no model; real speech is external review).
+    check(cell, 'TALK_REACHES_STARTS_UNDER_3_MIN', await card().locator('[data-testid="onboarding-starts"]').isVisible() && Date.now() - talkStartedAt < TALK_STARTS_BUDGET_MS, { ms: Date.now() - talkStartedAt });
   });
   await run('worry-card-back', async cell => {
     await back().click(); await step(2); await ready(worry());
@@ -352,5 +360,63 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     check(cell, 'NO_STALE_RECEIPT', await page.locator('[data-testid="now-observation-receipt"]').count() === 0);
     await sameChild(cell);
   }, true);
+
+  // ── Arbor 2.0 H11: the tap path (the default child entry), as a second preview child. ──
+  const tapAnswer = () => page.locator('[data-testid="onboarding-answer"]');
+  const tapNotice = () => page.locator('[data-testid="onboarding-notice"]');
+  const tapChildren = async () => (await profiles()).filter(child => !baseline.some(prior => prior.id === child.id) && child.id !== childId);
+  const tapPlans = async () => { const [child] = await tapChildren(); return child ? page.evaluate(id => JSON.parse(localStorage.getItem(`arbor.actionPlans.${id}`) ?? '[]'), child.id) : []; };
+  const tapActions = async () => { const [child] = await tapChildren(); return child ? page.evaluate(id => JSON.parse(localStorage.getItem(`arbor.actionLoops.${id}`) ?? '[]'), child.id) : []; };
+  let tapStartedAt = 0;
+  await run('topic-selected', async cell => {
+    await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 90_000 }); await ready(about());
+    tapStartedAt = Date.now();
+    const first = FIRST_RUN_TAP_TOPICS[0];
+    await about().locator(`[data-topic="${first}"]`).click();
+    check(cell, 'TOPIC_SELECTED_BY_REAL_CLICK', await about().locator(`[data-topic="${first}"]`).getAttribute('aria-pressed') === 'true'
+      && await about().locator('[data-topic][aria-pressed="true"]').count() === 1);
+    const chip = await element(`[data-testid="onboarding-about"] [data-topic="${first}"]`);
+    check(cell, 'TOPIC_SELECTION_CHECK_VISIBLE', chip.visible && chip.reachable && chip.pressed === 'true' && chip.checkVisible && chip.glyph === 'check', chip);
+    await name().fill(text.tapName); await setBirth(); await consent().check();
+    check(cell, 'LANGUAGES_PREFILLED_ONE_LINE', await about().locator('[data-testid="onboarding-languages-line"]').isVisible() && await about().locator('.first-run-languages').count() === 0);
+    check(cell, 'TAP_PRIMARY_EXACT', await primary().innerText() === text.show && !await primary().isDisabled());
+    check(cell, 'NO_CHILD_CREATED', (await tapChildren()).length === 0);
+  });
+  for (const [index, topic] of FIRST_RUN_TAP_TOPICS.entries()) {
+    await run(`first-answer-${topic}`, async cell => {
+      if (index > 0) { await back().click(); await step(1); await ready(about()); await about().locator(`[data-topic="${topic}"]`).click(); }
+      await primary().click(); await step(2); await ready(tapAnswer());
+      check(cell, 'FIRST_ANSWER_VISIBLE', await tapAnswer().getAttribute('data-topic') === topic && (await tapAnswer().locator('h1').innerText()).trim().length > 0);
+      check(cell, 'FIRST_ANSWER_PRIMARY_EXACT', await primary().innerText() === text.tapAnswer[FIRST_RUN_TAP_PRIMARY[topic]]);
+      check(cell, 'ONE_FILLED_PRIMARY', await page.locator('.first-run .first-run-primary').count() === 1);
+      check(cell, 'GENERAL_FOR_NOW_LINE', await tapAnswer().locator('.first-run-general').isVisible());
+      check(cell, 'FIRST_ANSWER_UNDER_2_MIN', Date.now() - tapStartedAt < FIRST_ANSWER_BUDGET_MS, { ms: Date.now() - tapStartedAt });
+      check(cell, 'NOTHING_KEPT_YET', (await tapPlans()).length === 0 && (await tapActions()).length === 0);
+      check(cell, 'ONE_TAP_CHILD', (await tapChildren()).length === 1);
+    });
+  }
+  await run('tap-routine-kept', async cell => {
+    await primary().click(); await step(3); await ready(tapNotice());
+    const plans = await tapPlans();
+    check(cell, 'ONE_ROUTINE_PLAN_WRITTEN', plans.length === 1 && /^plan-routine-morning-/.test(plans[0].id));
+    const receiptText = await tapNotice().locator('[data-testid="onboarding-kept-receipt"]').innerText();
+    check(cell, 'KEPT_RECEIPT_NAMES_ROUTINE', receiptText.includes(text.keptPrefix) && !!plans[0]?.title && receiptText.includes(plans[0].title));
+    const undo = await element('[data-testid="onboarding-kept-undo"]');
+    check(cell, 'UNDO_REACHABLE', undo.visible && undo.reachable, undo);
+    check(cell, 'NOTICE_STEP_VISIBLE', await tapNotice().isVisible());
+  });
+  await run('notice-three-pencil', async cell => {
+    check(cell, 'THREE_PENCIL_LEAVES', await tapNotice().locator('[data-testid="onboarding-notice-leaves"] > li').count() === 3);
+    check(cell, 'NOTICE_DONE_PRIMARY_EXACT', await primary().innerText() === text.noticeDone);
+    check(cell, 'NO_ACTION_ACCEPTED', (await tapActions()).length === 0);
+  });
+  await run('tap-undo-receipt', async cell => {
+    await tapNotice().locator('[data-testid="onboarding-kept-undo"]').click();
+    await page.waitForFunction(later => document.querySelector('[data-testid="onboarding-kept-receipt"]')?.textContent?.includes(later), text.keptLater);
+    check(cell, 'UNDO_REMOVED_ROUTINE_PLAN', (await tapPlans()).length === 0);
+    check(cell, 'LATER_RECEIPT_EXACT', (await tapNotice().locator('[data-testid="onboarding-kept-receipt"]').innerText()).includes(text.keptLater));
+    check(cell, 'NO_UNDO_AFTER_UNDO', await tapNotice().locator('[data-testid="onboarding-kept-undo"]').count() === 0);
+    check(cell, 'NO_ACTION_ACCEPTED', (await tapActions()).length === 0);
+  });
 
 }

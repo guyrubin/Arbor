@@ -39,13 +39,14 @@ describe('combined first-run and goal exact-source scope', () => {
   it('selects precisely both existing state sets in all four existing language/viewport variants', () => {
     expect(releaseMatrix(scope)).toEqual([...releaseMatrix('first-run-preview-only'), ...releaseMatrix('single-goal-only')]);
     expect(releaseMatrix(scope)).toHaveLength(8);
-    expect(FIRST_RUN_PREVIEW_STATES).toHaveLength(26); expect(SINGLE_GOAL_STATES).toHaveLength(49);
+    // Arbor 2.0 H11: +9 tap-path states (topic, five first answers, routine kept, notice, undo).
+    expect(FIRST_RUN_PREVIEW_STATES).toHaveLength(35); expect(SINGLE_GOAL_STATES).toHaveLength(49);
     let count = 0;
     for (const viewport of RELEASE_VIEWPORTS) for (const group of ['first-run-preview', 'single-goal']) {
       expect(releaseMatrix(scope).filter((row: any) => row.viewport === viewport.id && row.group === group)).toHaveLength(1);
       count += expectedReleaseInteractionStates(group, viewport).length;
     }
-    expect(count).toBe(300);
+    expect(count).toBe(336);
   });
   it('retains all previous scopes, dev-only preview, and production goal isolation', () => {
     expect(releaseMatrix('all')).toEqual(RELEASE_MATRIX); expect(RELEASE_MATRIX).toHaveLength(8);
@@ -59,10 +60,10 @@ describe('combined first-run and goal exact-source scope', () => {
     const { NODE_ENV: _preview, ...previewRest } = preview, { NODE_ENV: _goal, ...goalRest } = goal;
     expect(previewRest).toEqual(goalRest);
   });
-  it('requires 300 exact-source cells, including all 104 canonical first-run primary PNGs', () => {
+  it('requires 336 exact-source cells, including all 140 canonical first-run primary PNGs', () => {
     const result = summarizeRelease(records(), identity, scope);
-    expect(result).toMatchObject({ completed: true, expectedShards: 8, returnedShards: 8, interactionCells: 300, screenshots: 300,
-      baseCells: 0, expectedBaseCells: 0, primaryScreenshots: 104, expectedPrimaryScreenshots: 104 });
+    expect(result).toMatchObject({ completed: true, expectedShards: 8, returnedShards: 8, interactionCells: 336, screenshots: 336,
+      baseCells: 0, expectedBaseCells: 0, primaryScreenshots: 140, expectedPrimaryScreenshots: 140 });
     expect(result.note).toContain('remain BLOCKED');
   });
   for (const index of [0, 4]) it(`fails closed for missing or invalid evidence in lane ${index === 0 ? 'first-run' : 'goal'}`, () => {
