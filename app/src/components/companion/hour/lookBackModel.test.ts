@@ -1,7 +1,7 @@
 /** H04 Phase B (Release 2): the Sunday look-back's pure model. Counts from the
  * family's own record, one row per week, never a score. */
 import { describe, expect, it } from "vitest";
-import { LOOK_BACK_COPY, isLookBackHour, lookBackAvailable, lookBackCounts, lookBackRow, lookBackWeekId, previousLookBack } from "./sundayLookBack";
+import { LOOK_BACK_COPY, isLookBackHour, lookBackAvailable, lookBackCounts, lookBackRow, lookBackWeekId, previousLookBack } from "./lookBackModel";
 import { CHILD_SUBCOLLECTIONS } from "../../../lib/childData";
 
 const SUN = new Date(2026, 10, 22, 18, 0);
