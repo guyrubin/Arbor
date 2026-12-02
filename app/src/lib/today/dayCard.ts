@@ -1,9 +1,10 @@
 /** B-TODAY-28/34: the current Now shell has one lead. No I/O or model work. */
 import { appointmentInWindow, ledgerSilence, type OfferLedger } from "../companionOffer";
 import { appointmentStatus, isPrepareDue, nextPrepareVisit, type Appointment } from "../careTrack";
+import { hourFocus, type HourAvailable, type NowHour } from "../../components/companion/hour/nowHour";
 
 export type NowFallback = "practice" | "notice" | "program" | "recommendation" | "plan";
-export type NowLead = "urgent" | "step" | "visit" | "tonight" | "record" | NowFallback;
+export type NowLead = "urgent" | "step" | "visit" | "tonight" | "record" | "routine" | "planNight" | "lookBack" | NowFallback;
 
 export function selectNowLead(input: {
   /** B-TODAY-38: the first run ended on the urgent notice today (`urgentSetupToday`).
@@ -19,7 +20,28 @@ export function selectNowLead(input: {
   /** Never replace an answer in flight or its retry with a newly arrived offer. */
   recordPending: boolean;
   fallback: NowFallback;
+  /** H04 (Now by the hour): with an hour the lead follows that hour's order
+   *  after the same safety precedence; without one the order below is unchanged. */
+  hour?: NowHour;
+  /** H04: the hour sources (each true only when the family's record has it). */
+  routine?: boolean;
+  planNight?: boolean;
+  lookBack?: boolean;
+  notice?: boolean;
+  practice?: boolean;
+  program?: boolean;
 }): NowLead {
+  if (input.hour) {
+    const available: HourAvailable = {
+      visit: !!input.visit, tonight: input.tonight, record: input.record,
+      routine: !!input.routine, planNight: !!input.planNight, lookBack: !!input.lookBack,
+      notice: !!input.notice, practice: !!input.practice, program: !!input.program,
+    };
+    return hourFocus(input.hour, available, {
+      urgent: !!input.urgent, chosen: input.chosen, chosenPending: !!input.chosenPending,
+      recordPending: input.recordPending, manualTonight: !!input.manualTonight,
+    });
+  }
   if (input.urgent) return "urgent";
   // A parent-opened Tonight door is explicit navigation, not an automatic offer.
   if (input.manualTonight && !input.chosenPending && !input.recordPending) return "tonight";

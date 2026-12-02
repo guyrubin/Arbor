@@ -74,6 +74,12 @@ function setup(lang: "en" | "he" = "en") {
     useVisitDraft: () => null, VISIT_DRAFT_COPY, daysUntil, inDaysLabel,
     // H12: the Plus moment (its own tests: billing/plusMoment.test, PlusMomentCard.render.test) stays inactive here.
     usePlusMoment: () => ({ active: false }), PlusMomentCard: "plus-moment",
+    // H04 (Now by the hour): this harness pins the flag-off lifecycle; the hour path renders in hour/NowByHour.test.
+    nowByHourOn: () => false, nowHour: () => "day", hourItems: () => [], NOW_HOUR_COPY: {}, NowByHour: "now-by-hour",
+    useRoutineFocus: () => null, useMorningRoutine: () => null, routineStartedAt: () => null, TonightAskItem: "tonight-ask", tonightLeft: () => false,
+    RoutineRunBoard: "routine-run-board", localized: (v: { en: string }) => v.en, useWorthKnowingPick: () => null, hardWindowNow: () => null, clockOf: () => "12:00",
+    comparisonAgeMonths: (m: number) => m, milestoneText: () => "", nextNoticeIds: () => [], RIGHT_NOW_COPY: {}, nightRecorded: () => false, usePlanNightFocus: (plan: { review?: boolean } | null) => !!plan && !plan.review, isolate: (v: string) => v,
+    dayKey: () => "2026-10-10", milestones: [], resolveHebrewSlash: (v: string) => v,
   };
   const renderContent = new Function(...Object.keys(env), code)(...Object.values(env));
   let tree: React.ReactNode;

@@ -287,7 +287,9 @@ describe("B-TODAY-17 — the drawer is gone: no feed, no check-in, no displaced 
     // Notice block and the conversation card; the pointer, doors and lines are chrome.
     const view = stripComments(todayFile("NowView.tsx"));
     const modules = new Set(view.match(/data-module="[a-z-]+"/g) ?? []);
-    expect(modules).toEqual(new Set(['data-module="now-urgent"', 'data-module="now-record"', 'data-module="now-visit"', 'data-module="today-tonight"', 'data-module="now-step"', 'data-module="today-practice"', 'data-module="now-program"', 'data-module="today-notice"', 'data-module="now-focus"']));
+    // H04 (Now by the hour): two more lead branches — the morning routine and the plan book at bedtime —
+    // still ONE lead module rendered at a time (the hour list's items are chrome, not modules).
+    expect(modules).toEqual(new Set(['data-module="now-urgent"', 'data-module="now-record"', 'data-module="now-routine"', 'data-module="now-plan-night"', 'data-module="now-visit"', 'data-module="today-tonight"', 'data-module="now-step"', 'data-module="today-practice"', 'data-module="now-program"', 'data-module="today-notice"', 'data-module="now-focus"']));
     expect(stripComments(todayFile("NowTodayLines.tsx"))).not.toMatch(/\bdata-module=/);
     const budget = read("components/overview/todayModules.ts").match(/TODAY_MODULE_BUDGET = (\d+)/)?.[1];
     expect(Number(budget)).toBe(3);
