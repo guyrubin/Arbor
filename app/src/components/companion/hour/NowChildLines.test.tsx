@@ -80,6 +80,38 @@ describe("H04 · the children, one line each", () => {
     expect(a).toContain("“He zipped his coat.”");
     expect(a).not.toContain(NOW_HOUR_COPY.en.nothingKept);
   });
+  // H04 critic r2: Newest quotes only what the parent wrote (lib/recordCounts parentWords, fail closed),
+  // never an AI draft, an unverified or co-parent row, nor Arbor's own photo caption.
+  const NOT_THE_PARENTS: [string, Record<string, unknown>][] = [
+    ["an AI-drafted moment", { trigger: "AI drafted words here", contentSource: "ai_draft" }],
+    ["an unverified moment", { trigger: "Words of unknown source", contentSource: "unverified" }],
+    ["a co-parent's row", { trigger: "Co-parent words", captureSource: "co_parent" }],
+    ["a photo-only moment (EN caption)", { trigger: "A photo moment", photoAttachment: "photos/p1.jpg" }],
+    ["a photo-only moment (HE caption)", { trigger: "רגע בתמונה", photoAttachment: "photos/p2.jpg" }],
+  ];
+  for (const [label, extra] of NOT_THE_PARENTS) {
+    it(`${label} is skipped for an older moment the parent wrote`, () => {
+      state.logs["kid-a"] = [
+        { id: "m2", timestamp: "2026-11-16T09:00:00", behaviorType: "Moment", notes: "", ...extra },
+        { id: "m1", timestamp: "2026-11-15T08:10:00", behaviorType: "Moment", trigger: "He zipped his coat.", notes: "" },
+      ];
+      const html = render();
+      const a = html.slice(html.indexOf('data-child-id="kid-a"'), html.indexOf('data-child-id="kid-b"'));
+      expect(a).toContain("“He zipped his coat.”");
+      expect(a).not.toContain(String(extra.trigger));
+    });
+    it(`${label} alone: the Newest row is omitted`, () => {
+      state.logs["kid-a"] = [{ id: "m2", timestamp: "2026-11-16T09:00:00", behaviorType: "Moment", notes: "", ...extra }];
+      const html = render();
+      const a = html.slice(html.indexOf('data-child-id="kid-a"'), html.indexOf('data-child-id="kid-b"'));
+      expect(a).not.toContain('data-testid="now-child-newest"');
+      expect(a).not.toContain(String(extra.trigger));
+    });
+  }
+  it("a non-Moment incident's trigger is not quoted; its parent-written notes are", () => {
+    expect(ownWords({ behaviorType: "Tantrum", trigger: "Bedtime", notes: "" })).toBe("");
+    expect(ownWords({ behaviorType: "Tantrum", trigger: "Bedtime", notes: "She calmed with the song." })).toBe("She calmed with the song.");
+  });
   it("moments kept without any words omit the Newest row instead of saying nothing was kept", () => {
     state.logs["kid-a"] = [{ id: "m2", timestamp: "2026-11-16T09:00:00", behaviorType: "Moment", trigger: "", notes: "" }];
     const html = render();

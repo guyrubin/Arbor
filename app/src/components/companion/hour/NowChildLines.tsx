@@ -20,14 +20,18 @@ import { loadPrefs, shownNudgesToday } from "../../../growth/jitaiPrefs";
 import { isContinuationKind } from "../../overview/continuation";
 import Icon from "../../ui/Icon";
 import type { BehaviorLog, ChildProfile, Milestone } from "../../../types";
+import { parentWords } from "../../../lib/recordCounts";
+import { isPhotoOnlyMoment } from "../../../lib/kept/photoOnly";
 import { NOW_HOUR_COPY } from "./nowHourCopy";
 
 /**
  * H04 (DS-Objects: "each child’s line, newest and next"): one summary line
  * per child under the hour list — the active child first, a single child
- * included. Newest is the parent's OWN words of the newest moment (trigger or
- * notes, never a generated response), quoted in the locale's quotes, with its
- * day. Next is the next thing to notice from the catalogue (never "should",
+ * included. Newest is the parent's OWN words of the newest moment the parent
+ * wrote (lib/recordCounts parentWords: fail closed on any other provenance —
+ * an AI draft, an unverified or co-parent row, a conversation proposal — and
+ * never a generated response; a photo-only moment's caption is Arbor's, not
+ * the parent's), quoted in the locale's quotes, with its day. Next is the next thing to notice from the catalogue (never "should",
  * never an age norm; labelled "Next to notice", never a target, G-CLIN). A sibling's continuation (carry-over, tomorrow's reason;
  * B-TODAY-18 FamilyOfferLines) takes Next's place for that sibling. Counts
  * only, never a ratio. The line is a glance: it opens the child's portrait.
@@ -39,9 +43,12 @@ export const NEWEST_LOOKBACK = 5;
 /** At most this many children get a line (two listeners each). */
 export const MAX_CHILD_LINES = 6;
 
-/** The parent's own words of a moment: never the generated response. */
-export function ownWords(log: Pick<BehaviorLog, "trigger" | "notes">): string {
-  return (log.trigger || log.notes || "").trim();
+/**
+ * The parent's own words of a moment, or "" — never the generated response, never
+ * text of another provenance (parentWords fails closed), never Arbor's own photo caption.
+ */
+export function ownWords(log: Partial<Pick<BehaviorLog, "behaviorType" | "trigger" | "notes" | "contentSource" | "photoAttachment">>): string {
+  return isPhotoOnlyMoment(log) ? "" : parentWords(log);
 }
 
 export default function NowChildLines({ now }: { now: Date }) {
@@ -66,21 +73,25 @@ export default function NowChildLines({ now }: { now: Date }) {
   </section>;
 }
 
-function useSiblingReason(childId: string, skip: boolean): string | null {
+function useSiblingReason(childId: string, skip: boolean, now: Date): string | null {
   const { t } = useLanguage();
   const loops = useChildCollection<ActionLoopEntry>(skip ? "" : childId, "actionLoops");
-  if (skip) return null;
-  const nowMs = Date.now();
-  const pending = selectCarryOverAction(loops.items, todayActionId(childId), nowMs, readSkippedCarryOvers());
-  const reason = reasonForThisOpen(childId, nowMs);
-  const state: OfferState = {
-    nowMs, surface: "today", pendingFollowUp: pendingActionFollowUp(pending),
-    tomorrowReason: reason ? { kind: reason.kind } : null, whatChanged: null, appointment: null,
-    screeningRecheckDue: false, nudge: null, groundedStep: null,
-    prefs: loadPrefs(), shownToday: shownNudgesToday(nowMs), ledger: readOfferLedger(childId),
-  };
-  const offer = familyOfferLines([{ childId, state }])[0]?.offer ?? null;
-  return offer && isContinuationKind(offer.kind) ? t(offer.reasonKey, offer.reasonVars) : null;
+  // Now re-renders on every clock tick: the offer state (localStorage reads) is rebuilt once a minute, or when the loops change.
+  const minute = Math.floor(now.getTime() / 60_000);
+  return useMemo(() => {
+    if (skip) return null;
+    const nowMs = minute * 60_000;
+    const pending = selectCarryOverAction(loops.items, todayActionId(childId), nowMs, readSkippedCarryOvers());
+    const reason = reasonForThisOpen(childId, nowMs);
+    const state: OfferState = {
+      nowMs, surface: "today", pendingFollowUp: pendingActionFollowUp(pending),
+      tomorrowReason: reason ? { kind: reason.kind } : null, whatChanged: null, appointment: null,
+      screeningRecheckDue: false, nudge: null, groundedStep: null,
+      prefs: loadPrefs(), shownToday: shownNudgesToday(nowMs), ledger: readOfferLedger(childId),
+    };
+    const offer = familyOfferLines([{ childId, state }])[0]?.offer ?? null;
+    return offer && isContinuationKind(offer.kind) ? t(offer.reasonKey, offer.reasonVars) : null;
+  }, [childId, skip, loops.items, minute, t]);
 }
 
 function ChildLine({ profile, active, now, onOpen }: { profile: ChildProfile; active: boolean; now: Date; onOpen: () => void }) {
@@ -97,7 +108,7 @@ function ChildLine({ profile, active, now, onOpen }: { profile: ChildProfile; ac
   const months = ageMonthsFromProfile(profile, now);
   const nextId = useMemo(() => (months === null ? null : nextNoticeIds(milestones, comparisonAgeMonths(months, profile.preterm?.gestationalWeeks), 1)[0] ?? null), [milestones, months, profile.preterm?.gestationalWeeks]);
   const next = nextId ? milestones.find((m) => m.id === nextId) ?? null : null;
-  const sibling = useSiblingReason(profile.id, active);
+  const sibling = useSiblingReason(profile.id, active, now);
   const newest = logs.items.find((log) => ownWords(log));
   const words = newest ? ownWords(newest) : "";
   const age = formatChildAge(profile, t, now);
