@@ -109,6 +109,13 @@ export interface ActionLoopEntry {
    *  helper "This helps choose tomorrow's practice", so it may reach the
    *  todays_focus prompt as a night answer. Never the `quote` keepsake. */
   whatHappened?: string;
+  /** H37 (Arbor 2.0): "How did it go?" on an area's activity — the parent's
+   *  one tap (Did it · Easier · Same · Harder), on a row of its own
+   *  (`areaTry.<child>.<activity>.<day>`, lib/areas/triedIt), never the daily
+   *  dose row. How it felt to the family, never a score of the child. */
+  triedIt?: "did" | "easier" | "same" | "harder";
+  /** H37: a Daily Play activity's id on a tried-it row (practices use practiceId). */
+  activityId?: string;
   /** A co-parent records the adult activity as done, without inventing an outcome. */
   completedAt?: string;
   completedByUid?: string;
