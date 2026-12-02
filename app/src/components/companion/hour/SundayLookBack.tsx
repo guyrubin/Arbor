@@ -10,7 +10,7 @@ import { useArbor } from "../../../context/ArborContext";
 import { useChildCollection } from "../../../hooks/useChildCollection";
 import { Fig } from "../../../design/primitives";
 import { Icon } from "../../ui/Icon";
-import { Receipt } from "../../ui/Receipt";
+import { Receipt, undoThen } from "../../ui/Receipt";
 import { useRoutineNow } from "./useRoutineNow";
 import { localized } from "../../../lib/routines";
 import {
@@ -80,7 +80,7 @@ export function SundayLookBack({ model, lang, primaryAttrs }: { model: SundayLoo
     {figs.length > 0 && <div className="nh-lookback-figs" role="group" aria-label={c.countsLabel} data-testid="now-look-back-counts">
       {figs.map(([key, n]) => <Fig key={key} size="md" n={n} unit={c[key](n)} />)}
     </div>}
-    {answer ? <Receipt testId="now-look-back-receipt" undo={{ label: c.undo, onUndo: () => model.undo() }}>
+    {answer ? <Receipt testId="now-look-back-receipt" undo={{ label: c.undo, onUndo: undoThen(() => model.undo(), () => undefined) }}>
       {c.keptReceipt(model.subject, c.feel[answer.feel])}
     </Receipt> : <>
       {model.previous && <p className="now-lead-body nh-lookback-last">{c.last(c.feel[model.previous.feel])}</p>}
