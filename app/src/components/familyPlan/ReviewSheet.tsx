@@ -3,6 +3,7 @@ import { api, ApiError, EscalationRequiredError, PaywallError } from "../../lib/
 import { track } from "../../lib/analytics";
 import { dayKey, isDay, isTime, type FamilyPlanKind, FAMILY_PLAN_KINDS } from "../../lib/familyPlan/model";
 import { matchDraft } from "../../lib/familyPlan/match";
+import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
 import type { FamilyPlanExtractItem, ReviewRow } from "../../lib/familyPlan/draft";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { Fig, Token, PencilChip } from "../../design/primitives";
@@ -66,11 +67,13 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
   const [phase, setPhase] = useState<Phase>({ at: "paste" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  // H05 "Edit first": every kept row opens its fields at once.
+  const [editAll, setEditAll] = useState(false);
   const [prepFor, setPrepFor] = useState<Record<string, string>>({});
   const [resolved, setResolved] = useState<Record<string, "applied" | "both" | "held">>({});
 
   useEffect(() => {
-    if (!open) { setText(""); setPhase({ at: "paste" }); setRows([]); setEditing(null); setPrepFor({}); setResolved({}); }
+    if (!open) { setText(""); setPhase({ at: "paste" }); setRows([]); setEditing(null); setEditAll(false); setPrepFor({}); setResolved({}); }
   }, [open]);
 
   const read = async () => {
@@ -170,6 +173,8 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
                 {dated.length > 0 && <Fig size="md" n={dated.length} unit={c.figFound(dated.length)} />}
                 {notes.length > 0 && <Fig size="md" n={notes.length} unit={c.figNoDate(notes.length)} />}
               </div>
+              {/* H05: how many are new and how many are already planned (merged, not added twice). */}
+              {dupCount > 0 && <span className="small" style={{ fontWeight: 600, color: "var(--ink)" }}>{c.reviewSummary(rows.length - dupCount, dupCount)}</span>}
               <span className="small">{c.reviewTickHint}</span>
             </div>
           ) : <p className="h3" role="status">{c.reviewNothing}</p>}
@@ -181,7 +186,8 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
               <article key={r.id} className={`fp-row ${r.kind === "note" ? "nx-found nod" : "draft"}${isDup ? " dup" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14 }} aria-label={r.title}>
                 <div className="line between" style={{ gap: 8, flexWrap: "wrap" }}>
                   <PencilChip>{isChange ? c.reviewChange : c.reviewDraft}</PencilChip>
-                  <span className="nx-tag">{c.kindTags[r.kind]}</span>
+                  {/* H05: the display label (Date / Bring / Pay / Form / Due), derived on the device, never stored. */}
+                  <span className="nx-tag" data-kind={itemKindLabel(r)}>{c.kindLabel[itemKindLabel(r)]}</span>
                 </div>
                 <div className="line" style={{ gap: 12, alignItems: "center" }}>
                   {isDay(r.date)
@@ -209,10 +215,11 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
                   </div>
                 )}
                 <ThreadLine n={r.line} line={r.sourceLine} quote={r.quote} />
-                {isDup && <p className="small" role="note">{c.reviewDuplicate}</p>}
+                {isDup && <p className="small" role="note">{c.reviewMerged}</p>}
+                {itemKindLabel(r) === "pay" && !isDup && <p className="small">{c.payNote}</p>}
                 {applied && <p className="small" role="status">{c.receipt.changed(1)}</p>}
                 {resolved[r.id] === "held" && <p className="small" role="status">{c.receipt.held(1)}</p>}
-                {editing === r.id && (
+                {(editing === r.id || (editAll && r.kind !== "note" && !isDup)) && (
                   <DateFields row={r} c={c} onChange={(p) => patch(r.id, p)} />
                 )}
                 {isChange && r.match.kind === "change" && (
@@ -269,7 +276,8 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety 
           )}
           {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
           <div className="fp-actions">
-            <button type="button" className="btn primary grow" disabled={(!toAdd.length && !rows.some((r) => r.match.kind === "change" && !resolved[r.id])) || plan.busy} onClick={() => void add()}>{toAdd.length ? c.reviewAddN(toAdd.length) : c.reviewLater}</button>
+            <button type="button" className="btn primary grow" disabled={(!toAdd.length && !rows.some((r) => r.match.kind === "change" && !resolved[r.id])) || plan.busy} onClick={() => void add()}>{toAdd.length ? c.reviewKeepN(toAdd.length) : c.reviewLater}</button>
+            {dated.length > 0 && <button type="button" className="btn ghost" aria-pressed={editAll} onClick={() => setEditAll((v) => !v)}>{editAll ? c.reviewDone : c.reviewEditFirst}</button>}
             <button type="button" className="btn ghost" onClick={onClose}>{c.reviewNotNow}</button>
           </div>
         </>

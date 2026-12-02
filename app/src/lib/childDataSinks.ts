@@ -266,6 +266,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.demoFamily.seeded": "sandbox demo marker",
   "arbor.elev.celebrate.shown": "UI marker",
   "arbor.familyCharter": "family-level values, deliberately not per child (lib/familyCharter.ts)",
+  "arbor.familyPlan.timeSavedAskedWeek": "H05: the week id (a Monday's date) the weekly time-saved tap was last answered in, so it is asked once a week at most; no answer, names or text",
   "arbor.familyRituals.practised": "family ritual ids and times, not per child",
   "arbor.familyWay.updatedAt": "when this device last changed the family's charter or tone (B-PLAY-21 sync stamp), not per child",
   "arbor.firstPlanTracked": "an analytics stamp",
