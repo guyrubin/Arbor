@@ -1,7 +1,7 @@
 import React from "react";
 import { DOMAIN_IDS, domainName, domainShortName, type DomainId } from "../../../lib/domains/registry";
 import {
-  FRAME, HEART_PATH, LEAF_PATH, RING, areaInk, areaWash, frameSpot, labelSpot, leafSlots, wedgePath,
+  FRAME, HEART_PATH, LEAF_PATH, RING, areaAngle, areaInk, ringPoint, areaWash, frameSpot, labelSpot, leafSlots, wedgePath,
   type LeavesByDomain, type PortraitLeaf,
 } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
@@ -42,18 +42,32 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
   return (
     <figure className={`pr-rings${compact ? " compact" : ""}`} data-testid="growth-rings" dir="ltr" aria-label={label} style={{ aspectRatio: `${FRAME.w} / ${FRAME.h}` }}>
       <svg viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.w} ${FRAME.h}`} aria-hidden="true" focusable="false" className="pr-svg">
+        <defs>
+          <radialGradient id="pr-field" cx="50%" cy="50%" r="50%">
+            <stop offset="35%" style={{ stopColor: "var(--arbor-paper-elevated)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--arbor-lav-soft)" }} />
+          </radialGradient>
+          <radialGradient id="pr-hub" cx="45%" cy="40%" r="60%">
+            <stop offset="0%" style={{ stopColor: "var(--arbor-paper-elevated)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--arbor-clay-soft)" }} />
+          </radialGradient>
+        </defs>
+        {/* B-Portrait-D: one field, the eight areas divided by quiet dashed spokes; only the open area is drawn. */}
+        <circle cx={RING.cx} cy={RING.cy} r={RING.outer} fill="url(#pr-field)" stroke="var(--arbor-ink)" strokeWidth={2} />
         {DOMAIN_IDS.map((d) => {
-          const on = d === open;
-          const quiet = leaves[d].length === 0;
-          return (
-            <path key={d} d={wedgePath(d)} data-wedge={d}
-              fill={on ? areaWash(d) : quiet ? "var(--arbor-paper)" : "var(--arbor-paper-elevated)"}
-              stroke={on ? areaInk(d) : "var(--pr-wedge-ink)"} strokeOpacity={on ? 1 : 0.4}
-              strokeWidth={on ? 2.5 : 1.5}
-              strokeDasharray={quiet && !on ? "5 5" : undefined} />
-          );
+          const [x0, y0] = ringPoint(RING.inner + 6, areaAngle(d) + 22.5);
+          const [x1, y1] = ringPoint(RING.outer - 2, areaAngle(d) + 22.5);
+          return <line key={`s:${d}`} x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--pr-wedge-ink)" strokeOpacity={0.55} strokeWidth={1.2} strokeDasharray="4 4" />;
         })}
-        <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 8} fill="var(--arbor-paper-elevated)" stroke="var(--pr-wedge-ink)" strokeOpacity={0.4} strokeWidth={1} />
+        {DOMAIN_IDS.map((d) => (
+          <path key={`w:${d}`} d={wedgePath(d)} data-wedge={d} fill={d === open ? areaWash(d) : "none"} stroke={d === open ? "var(--arbor-ink)" : "none"} strokeWidth={2} />
+        ))}
+        {DOMAIN_IDS.filter((d) => leaves[d].length === 0).map((d) => {
+          const [x, y] = ringPoint((RING.inner + RING.outer) / 2 + 10, areaAngle(d));
+          return <text key={`n:${d}`} x={x} y={y} textAnchor="middle" className="pr-wedge-none" data-testid="dev-map-none" direction={/[\u0590-\u05FF]/.test(copy.nothingYet) ? "rtl" : "ltr"}>{copy.nothingYet}</text>;
+        })}
+        <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 4} fill="var(--arbor-paper-elevated)" stroke="var(--pr-wedge-ink)" strokeOpacity={0.3} strokeWidth={1} />
+        <circle cx={RING.cx} cy={RING.cy} r={RING.inner - 22} fill="url(#pr-hub)" />
         {drawn.map(({ d, drawn: list, slots }) => list.map((leaf, k) => {
           const s = slots[k];
           const on = leaf.id === leafId;
@@ -65,8 +79,11 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
             </g>
           );
         }))}
-        <text x={RING.cx} y={RING.cy + 6} textAnchor="middle" className="pr-centre" direction={/[\u0590-\u05FF]/.test(centre) ? "rtl" : "ltr"}>{centre}</text>
       </svg>
+      {(() => {
+        const spot = frameSpot(RING.cx, RING.cy + RING.inner * 0.55);
+        return <span className="pr-centre-pill" data-testid="rings-centre" style={{ left: `${spot.left}%`, top: `${spot.top}%` }}>{centre}</span>;
+      })()}
       {drawn.map(({ d, drawn: list, slots }) => list.map((leaf, k) => {
         const spot = frameSpot(slots[k].x, slots[k].y);
         return (
@@ -83,10 +100,11 @@ export default function GrowthRings({ leaves, open, leafId, name, copy, t, onAre
         return (
           <button key={`l:${d}`} type="button" className={`pr-label${on ? " on" : ""}${quiet ? " quiet" : ""}`}
             data-testid="dev-map-tile" data-domain={d} data-tone={quiet ? "quiet" : "recorded"} aria-pressed={on}
+            aria-label={quiet ? `${domainShortName(d, t)}, ${copy.nothingYet}` : undefined}
             style={{ left: `${spot.left}%`, top: `${spot.top}%`, ...(on ? { background: areaInk(d) } : quiet ? {} : { color: areaInk(d) }) }}
             onClick={() => onArea(d)}>
             <span className="pr-label-t">{quiet ? domainShortName(d, t) : fill(copy.labelCount, { area: domainShortName(d, t), n })}</span>
-            {quiet && <span className="pr-label-none" data-testid="dev-map-none">{copy.nothingYet}</span>}
+            
           </button>
         );
       })}

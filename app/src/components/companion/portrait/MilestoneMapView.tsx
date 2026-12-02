@@ -15,7 +15,7 @@ import { Receipt, undoThen } from "../../ui/Receipt";
 import { SegmentedAnswers } from "../../ui/SegmentedAnswers";
 import { WorriedLine } from "./AreaPanel";
 import { areaRows, type MapRow, type MilestoneMapModel } from "./milestoneMap";
-import { FRAME, LEAF_PATH, RING, areaInk, areaWash, frameSpot, labelSpot, wedgePath, type LeavesByDomain } from "./portraitRings";
+import { FRAME, LEAF_PATH, RING, areaAngle, areaInk, areaWash, frameSpot, labelSpot, wedgePath, type LeavesByDomain } from "./portraitRings";
 import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
 
 export interface MilestoneMapViewProps {
@@ -105,22 +105,22 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
             const on = current?.milestone.id === r.milestone.id;
             const fillC = r.state === "seen" ? ink : "var(--arbor-paper-elevated)";
             const stroke = r.state === "seen" ? "var(--arbor-paper-elevated)" : r.state === "next" || r.domain === open ? ink : "var(--arbor-muted)";
+            // The picked area's numbers sit on their own leaves (no badges crowding the rim or the today line).
+            const numbered = r.domain === open && r.n !== null;
+            const k = numbered ? (on ? 2.25 : 2.05) : r.state === "next" ? 1.6 : 1.35;
             return (
-              <g key={r.milestone.id} transform={`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) rotate(${r.rotate.toFixed(1)}) scale(${on ? 1.7 : r.state === "next" ? 1.6 : 1.35})`} data-row={r.milestone.id} data-state={r.state}>
-                {r.state === "next" && <circle r={13} fill={areaWash(r.domain)} />}
-                <path d={LEAF_PATH} fill={fillC} stroke={on ? "var(--arbor-ink)" : stroke} strokeWidth={r.state === "next" || on ? 2.2 : 1.6} strokeDasharray={r.state === "open" && !on ? "3 2" : undefined} />
+              <g key={r.milestone.id} data-row={r.milestone.id} data-state={r.state}>
+                <g transform={`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) rotate(${r.rotate.toFixed(1)}) scale(${k})`}>
+                  {r.state === "next" && <circle r={13} fill={areaWash(r.domain)} />}
+                  <path d={LEAF_PATH} fill={fillC} stroke={on ? "var(--arbor-ink)" : stroke} strokeWidth={r.state === "next" || on ? 2.2 : 1.6} strokeDasharray={r.state === "open" && !on ? "3 2" : undefined} />
+                </g>
+                {numbered && <text x={r.x} y={r.y + 5.5} textAnchor="middle" className="pr-num-svg" fill={r.state === "seen" ? "var(--arbor-paper-elevated)" : "var(--arbor-ink)"}>{r.n}</text>}
               </g>
             );
           })}
           <text x={RING.cx} y={RING.cy - 4} textAnchor="middle" className="pr-centre" direction={/[\u0590-\u05FF]/.test(ageWords) ? "rtl" : "ltr"}>{ageWords}</text>
           <text x={RING.cx} y={RING.cy + 16} textAnchor="middle" className="pr-centre-sub">CDC 2022</text>
         </svg>
-        {model.rows.filter((r) => r.domain === open && r.n !== null).map((r) => {
-          const out = r.band === "next" ? 26 : -26;
-          const a = Math.atan2(r.y - RING.cy, r.x - RING.cx);
-          const s = frameSpot(r.x + out * Math.cos(a), r.y + out * Math.sin(a));
-          return <span key={`n:${r.milestone.id}`} className="pr-num" aria-hidden="true" style={{ left: `${s.left}%`, top: `${s.top}%`, background: areaInk(r.domain) }}>{r.n}</span>;
-        })}
         {model.rows.map((r) => {
           const s = frameSpot(r.x, r.y);
           return <button key={`h:${r.milestone.id}`} type="button" className="pr-leaf-hit" data-testid="map-leaf" data-state={r.state}
@@ -129,7 +129,9 @@ export default function MilestoneMapView({ model, open, selected, name, ageWords
             style={{ left: `${s.left}%`, top: `${s.top}%` }} onClick={() => onRow(r)} />;
         })}
         {(() => {
-          const s = frameSpot(RING.cx + model.todayRadius * Math.cos(-Math.PI / 4), RING.cy + model.todayRadius * Math.sin(-Math.PI / 4));
+          // Opposite the open area, so it never sits on the numbered leaves.
+          const ta = ((areaAngle(open) + 180) * Math.PI) / 180;
+          const s = frameSpot(RING.cx + model.todayRadius * Math.cos(ta), RING.cy + model.todayRadius * Math.sin(ta));
           return <span className="pr-today" style={{ left: `${s.left}%`, top: `${s.top}%` }}>{fill(copy.today, { age: ageWords })}</span>;
         })()}
         {DOMAIN_IDS.map((d) => {

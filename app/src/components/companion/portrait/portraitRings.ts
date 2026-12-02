@@ -113,10 +113,11 @@ const HALF = 21;
 
 export const areaAngle = (domain: DomainId): number => -90 + DOMAIN_IDS.indexOf(domain) * 45;
 
-const pt = (r: number, deg: number): [number, number] => {
+export const ringPoint = (r: number, deg: number): [number, number] => {
   const a = (deg * Math.PI) / 180;
   return [RING.cx + r * Math.cos(a), RING.cy + r * Math.sin(a)];
 };
+const pt = ringPoint;
 const f = (n: number) => n.toFixed(1);
 
 /** One area's wedge (an annular sector), the same size for every area. */

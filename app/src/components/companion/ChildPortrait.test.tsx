@@ -399,7 +399,8 @@ describe("H15 — the Milestones tab: the map at the child's age", () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(rows).toEqual(rows.map((_, i) => i + 1));
     // The same numbers are drawn on the ring for the open area.
-    expect(html.match(/class="pr-num"/g)).toHaveLength(rows.length);
+    // Fidelity pass (H15): the numbers sit on their own leaves, not in badges.
+    expect(html.match(/class="pr-num-svg"/g)).toHaveLength(rows.length);
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
     expect([...html.matchAll(/data-module="([^"]+)"/g)].map(m => m[1])).toEqual(["child-milestone-map"]);
     const text = words(html);

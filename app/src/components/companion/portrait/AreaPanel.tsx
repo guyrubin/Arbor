@@ -60,11 +60,13 @@ export default function AreaPanel({ domain, leaves, name, copy, onLeaf, onExplor
       </div>
       {n > 0 ? (
         <>
-          <p className="pr-count" data-testid="area-count"><b className="arbor-num">{n}</b> {n === 1 ? copy.thingsSeenOne : copy.thingsSeenMany}</p>
-          <dl className="pr-span">
+          <div className="pr-stats">
+            <p className="pr-count" data-testid="area-count"><b className="arbor-num pr-big">{n}</b> <span>{n === 1 ? copy.thingsSeenOne : copy.thingsSeenMany}</span></p>
+            <dl className="pr-span">
             <div><dt>{copy.first}</dt><dd><time dateTime={first.at}>{fmtDay(first.at, lang)}</time></dd></div>
             <div><dt>{copy.latest}</dt><dd><time dateTime={latest.at}>{fmtDay(latest.at, lang)}</time></dd></div>
-          </dl>
+            </dl>
+          </div>
           <h3 className="pr-sub">{copy.everyItem}</h3>
           <ol className="pr-items" data-testid="area-items">
             {leaves.map((leaf) => {

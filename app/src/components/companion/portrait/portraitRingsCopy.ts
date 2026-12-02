@@ -38,6 +38,8 @@ export interface PortraitRingsCopy {
   learnTitle: string;
   learnSub: string;
   allMilestones: string;
+  /** The learning-now tile's door (B-Portrait-D). */
+  inMilestones: string;
   askAbout: string;
   openMoments: string;
   worriedTitle: string;
@@ -172,6 +174,7 @@ const EN: PortraitRingsCopy = {
   learnTitle: "What {name} is learning now",
   learnSub: "One thing per area, from {name}’s age and your record",
   allMilestones: "All milestones ›",
+  inMilestones: "In Milestones ›",
   askAbout: "Ask about {area}",
   openMoments: "Moments in {area}",
   worriedTitle: "Worried, or {name} stopped doing something they used to do?",
@@ -308,6 +311,7 @@ const HE: PortraitRingsCopy = {
   learnTitle: "מה {name} לומד/ת עכשיו",
   learnSub: "דבר אחד בכל תחום, מתוך הגיל של {name} והתיעוד שלכם",
   allMilestones: "כל אבני הדרך ›",
+  inMilestones: "באבני הדרך ›",
   askAbout: "לשאול על {area}",
   openMoments: "רגעים ב{area}",
   worriedTitle: "דואגים, או ש{name} הפסיק/ה לעשות משהו שעשה/תה קודם?",

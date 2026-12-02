@@ -10,7 +10,6 @@ import { fmtDayMonth } from "../../lib/formatDate";
 import { bandForAgeMonths, milestoneBandLabel, milestoneText } from "../../lib/milestoneData";
 import { routeHash } from "../../lib/routes";
 import { trackCompanionPlaceOpen } from "../../lib/kpiEvents";
-import { Icon } from "../ui/Icon";
 import { Receipt, undoThen } from "../ui/Receipt";
 import MilestoneAreas from "./MilestoneAreas";
 import MilestonesViewSwitch from "./MilestonesViewSwitch";
@@ -19,12 +18,12 @@ import { portraitDiscussionPrompt } from "./portraitModel";
 import { domainName } from "../../lib/domains/registry";
 import { useNowClock } from "./useNowClock";
 import AreaPanel from "./portrait/AreaPanel";
-import GrowthRings, { RingsLegend } from "./portrait/GrowthRings";
+import GrowthRings from "./portrait/GrowthRings";
 import LeafSource, { type LeafNote } from "./portrait/LeafSource";
 import MilestoneMapView from "./portrait/MilestoneMapView";
 import MyChildPhone from "./portrait/MyChildPhone";
 import { ageParts, milestoneMap, type MapRow } from "./portrait/milestoneMap";
-import { findLeaf, portraitLeaves, recordSummary, type PortraitLeaf } from "./portrait/portraitRings";
+import { areaInk, findLeaf, portraitLeaves, recordSummary, type PortraitLeaf } from "./portrait/portraitRings";
 import { fill, portraitRingsCopy } from "./portrait/portraitRingsCopy";
 import "./childPortrait.css";
 import "./milestonesV10.css";
@@ -147,7 +146,6 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
               <div className="pr-grid">
                 <div className="pr-left" data-module="child-portrait-rings">
                   <GrowthRings leaves={leaves} open={shownDomain} leafId={leaf?.id ?? null} name={name} copy={copy} t={t} onArea={openArea} onLeaf={openLeaf} compact={!desk} />
-                  <RingsLegend copy={copy} />
                   <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
                   {desk && picks.length > 0 && (
                     <section className="pr-learn" aria-labelledby="pr-learn-title">
@@ -159,10 +157,10 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
                       <ul>
                         {picks.map((p) => (
                           <li key={p.milestone.id}>
-                            <a className="pr-learn-row" href={`#${routeHash("milestones", { area: p.domain, mi: p.milestone.id })}`} data-testid="portrait-learn">
-                              <span className="pr-learn-k">{domainShortName(p.domain, t)}</span>
+                            <a className="pr-learn-row" href={`#${routeHash("milestones", { area: p.domain, mi: p.milestone.id })}`} data-testid="portrait-learn" style={{ borderInlineStartColor: areaInk(p.domain) }}>
+                              <span className="pr-learn-k" style={{ color: areaInk(p.domain) }}>{domainShortName(p.domain, t)}</span>
                               <span className="pr-learn-t" dir="auto">{milestoneText(p.milestone, "title", t, { gender })}</span>
-                              <Icon name="chevron_right" size={18} className="rtl:-scale-x-100" />
+                              <span className="pr-learn-go" style={{ color: areaInk(p.domain) }}>{copy.inMilestones}</span>
                             </a>
                           </li>
                         ))}
