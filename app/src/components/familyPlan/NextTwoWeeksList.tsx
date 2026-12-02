@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { PhoneAlertsStatus } from "../phone/PhoneAlertsStatus";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { useLanguage } from "../../context/LanguageContext";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
@@ -137,7 +138,8 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
             </ol>
           </>
         )}
-        <p className="small">{c.inAppOnly}</p>
+        {/* H29: the honest phone-alert line (Settings › On your phone holds the switch). */}
+        <PhoneAlertsStatus lang={lang} />
       </section>
     </div>
   );

@@ -194,3 +194,16 @@ without push-to-start, so the card starts when Arbor is open or brought to the
 foreground inside 19:30–21:00 (and is marked stale at 21:00, ended on the next
 open); interactive answers need iOS 17 (on iOS 16 the widget shows the
 question and opens Arbor when tapped).
+
+## Phone alerts (H29)
+
+Family-plan asks, answers and reminders reach the phone as push. The server half is done and shared by every platform: one account record per adult (`server/pushTokens.ts`, `pushTokenIndex/{uid}`), the FCM sender (`server/phoneAlertSender.ts`, firebase-admin messaging) and the job Cloud Scheduler calls every 15 minutes (`server/phoneAlertsJob.ts`, `infra/scheduler-phone-alerts.yaml`). Quiet hours (Gentle reminders), two a day and no child's name are decided on the server (`lib/phoneAlerts.ts`), so a native phone gets exactly what the web gets.
+
+**Web / installed PWA: live** once `VITE_FIREBASE_VAPID_KEY` is in the deploy build (Firebase console › Cloud Messaging › Web Push certificates, public key) and the FCM API is enabled. The PWA registers `public/firebase-messaging-sw.js` at its own scope (it never replaces `sw.js`). iOS Safari delivers Web Push only to a PWA added to the Home Screen (iOS 16.4+).
+
+**Native shells: not yet.** `@capacitor/push-notifications` is not a dependency and a WebView cannot hold a Web Push subscription, so inside the iOS/Android app the alert line says "Phone alerts come with the next update of the Arbor app" (`lib/push.ts` `pushSupport()` → `native-pending`). To switch them on:
+
+1. Add the plugin (`npm i @capacitor/push-notifications`, then `npx cap sync`); for one FCM token on both platforms use `@capacitor-firebase/messaging` instead (the repo already uses `@capacitor-firebase/authentication`).
+2. **Android:** `android/app/google-services.json` from the Firebase console (package `com.arborparenting.app`; it is public config but stays out of Git if the team prefers, injected in `android.yml`), the `com.google.gms.google-services` Gradle plugin, and `POST_NOTIFICATIONS` (Android 13+, requested from the "Allow on this phone" tap only). A notification channel `family-plan` (default importance).
+3. **iOS:** the Push Notifications capability and `aps-environment` entitlement in `ios/App/App/App.entitlements`, Background Modes › Remote notifications, an APNs auth key (.p8) uploaded to Firebase › Cloud Messaging, and `GoogleService-Info.plist`. `AppDelegate.swift` forwards `didRegisterForRemoteNotificationsWithDeviceToken` / `didFailToRegister…` to the Capacitor bridge (the plugin README's two methods).
+4. **Code:** in `lib/push.ts`, when `isNativePlatform`, request permission and read the FCM token through the plugin, then call the same `POST /api/push/register` with `platform: "ios" | "android"`. The server already sends native tokens a notification block with the same name-free words (`server/phoneAlertSender.ts`); a tap opens `/#/family-plan`. Then `pushSupport()` returns `"ok"` on native.

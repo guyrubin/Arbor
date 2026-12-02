@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { bindPhoneSettingsAccount } from "../lib/phoneSettings";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -85,12 +86,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!firebaseEnabled || !auth) {
       setEntitlementOwner(SANDBOX_USER.uid);
+      bindPhoneSettingsAccount(SANDBOX_USER.uid); // H32
       return;
     }
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       // H03 · B-ASKJB-49: a crisis stop never outlives its account (sign-out, account change).
       clearLineCrisis();
       setEntitlementOwner(u?.uid ?? null);
+      // H32: Settings › On your phone are per account on this device.
+      bindPhoneSettingsAccount(u?.uid ?? null);
       setUser(u ? toAuthUser(u) : null);
       setLoading(false);
       // STORE-2: RevenueCat keys native purchases on its App User ID, and the

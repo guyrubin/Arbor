@@ -196,7 +196,8 @@ describe("B-INF-02 — who may call the job", () => {
   });
 
   it("the Firebase auth middleware lets ONLY the job path through to the route's own check", async () => {
-    expect([...JOB_API_PATHS]).toEqual(["/jobs/weekly-digest"]);
+    // H29: the phone-alerts job is the second server-to-server path (same OIDC check).
+    expect([...JOB_API_PATHS]).toEqual(["/jobs/weekly-digest", "/jobs/phone-alerts"]);
     const prev = process.env.REQUIRE_AUTH;
     process.env.REQUIRE_AUTH = "true";
     try {
@@ -207,6 +208,8 @@ describe("B-INF-02 — who may call the job", () => {
       });
       expect(await run("/jobs/weekly-digest")).toBe("next");
       expect(await run("/jobs/weekly-digest", "GET")).toBe(401);
+      expect(await run("/jobs/phone-alerts")).toBe("next");
+      expect(await run("/jobs/phone-alerts", "GET")).toBe(401);
       expect(await run("/chat")).toBe(401);
     } finally {
       if (prev === undefined) delete process.env.REQUIRE_AUTH;
