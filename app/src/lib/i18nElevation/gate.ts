@@ -10,6 +10,11 @@
 export const en: Record<string, string> = {
   // ── E10 · Parent challenge (summoned by the 3s hold on kid-mode exit)
   "elev.gate.title": "A question for a grown-up",
+  // Polish 2 Dec (KS-Studio §4): the gate drawn as a sheet with a keypad.
+  "elev.gate.eyebrow": "Grown-up gate",
+  "elev.gate.whatIs": "What is",
+  "elev.gate.keyDelete": "Delete a digit",
+  "elev.gate.after": "Then Together shows one line: what was played, as counts.",
   "elev.gate.sub": "Answer to go back to the parent area.",
   "elev.gate.mathAria": "Parent question: what is {a} plus {b}?",
   "elev.gate.answerAria": "Your answer",
@@ -63,6 +68,10 @@ export const en: Record<string, string> = {
 
 export const he: Record<string, string> = {
   "elev.gate.title": "שאלה למבוגרים",
+  "elev.gate.eyebrow": "שער המבוגרים",
+  "elev.gate.whatIs": "כמה זה",
+  "elev.gate.keyDelete": "מחיקת ספרה",
+  "elev.gate.after": "ואז ב„ביחד” תופיע שורה אחת: במה שיחקו, וכמה פעמים.",
   "elev.gate.sub": "עונים — וחוזרים לאזור ההורים.",
   "elev.gate.mathAria": "שאלה להורה: כמה זה {a} ועוד {b}?",
   "elev.gate.answerAria": "התשובה שלכם",

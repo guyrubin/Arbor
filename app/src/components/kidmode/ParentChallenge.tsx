@@ -18,7 +18,8 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Delete, X } from "lucide-react";
+import { useCompactSurface } from "../ui/Sheet";
 import { useLanguage } from "../../context/LanguageContext";
 import { prefersReducedMotion } from "../../lib/devscore";
 import { PASTEL } from "../../lib/tokens";
@@ -60,6 +61,7 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
   // (a school-age child can add). With no PIN, the math question remains the
   // exit UX, but that exit marks the session math-restricted (see parentGate).
   const mode: "pin" | "math" = storedPin ? "pin" : "math";
+  const compact = useCompactSurface();
   const [attempt, setAttempt] = useState(0);
   const [input, setInput] = useState("");
   const [wrong, setWrong] = useState(false);
@@ -148,6 +150,14 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
   );
 
   const isPin = mode === "pin";
+  const maxLen = isPin ? 4 : 3;
+  // Polish 2 Dec (KS-Studio §4): the keypad types into the same field the
+  // keyboard does, so every path (and every browser check) stays one input.
+  const press = useCallback((key: string) => {
+    setWrong(false);
+    setInput((v) => (key === "del" ? v.slice(0, -1) : v.length < maxLen ? v + key : v));
+  }, [maxLen]);
+  const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"] as const;
 
   const content = (
     <div
@@ -158,12 +168,12 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
         inset: 0,
         zIndex: 80,
         display: "flex",
-        alignItems: "center",
+        alignItems: compact ? "flex-end" : "center",
         justifyContent: "center",
-        padding: "20px",
+        padding: compact ? 0 : "20px",
         boxSizing: "border-box",
         overflowY: "auto",
-        background: "rgba(41,51,63,0.45)",
+        background: "rgba(20,34,90,0.45)",
         opacity: entered ? 1 : 0,
         transition: "opacity 0.25s ease",
       }}
@@ -177,15 +187,18 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
         style={{
           position: "relative",
           width: "100%",
-          maxWidth: "340px",
+          maxWidth: compact ? "560px" : "360px",
           maxHeight: "100%",
           overflowY: "auto",
           boxSizing: "border-box",
-          borderRadius: "22px",
-          border: "1px solid var(--arbor-rule)",
+          // KS-Studio §4: on a phone the gate is a sheet from the bottom edge.
+          borderRadius: compact ? "30px 30px 0 0" : "24px",
           background: "var(--arbor-paper-elevated)",
           boxShadow: "var(--shadow-sm)",
-          padding: "24px",
+          padding: compact ? "16px 18px calc(18px + env(safe-area-inset-bottom, 0px))" : "20px 20px 22px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "10px",
           textAlign: "start",
           transform: entered ? "none" : "translateY(10px)",
           transition: "transform 0.25s ease",
@@ -215,75 +228,67 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
           <X aria-hidden="true" style={{ width: "20px", height: "20px" }} />
         </button>
 
-        <h2
+        {compact && <span aria-hidden="true" style={{ alignSelf: "center", width: "40px", height: "5px", borderRadius: "3px", background: "var(--arbor-rule-strong)" }} />}
+        <span
+          className="uppercase tracking-[0.08em] text-[11px] font-bold"
+          style={{ color: "var(--arbor-muted)", marginInlineEnd: "44px" }}
+        >
+          {t("elev.gate.eyebrow")}
+        </span>
+        {/* The board's sans question (an <h2> here would take the app's display face). */}
+        <p
+          role="heading"
+          aria-level={2}
           id="parent-challenge-title"
           style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 900,
-            fontSize: "var(--t-xl)",
+            margin: 0,
+            fontFamily: "var(--font-sans)",
+            fontWeight: 800,
+            fontSize: "18px",
+            lineHeight: 1.3,
             color: "var(--arbor-ink)",
             marginInlineEnd: "44px",
           }}
         >
-          {isPin ? t("elev.gate.pinTitle") : t("elev.gate.title")}
-        </h2>
-        <p style={{ marginBlockStart: "6px", fontSize: "var(--t-sm)", color: "var(--arbor-muted)" }}>
-          {isPin ? t("elev.gate.pinSub") : t("elev.gate.sub")}
-        </p>
-
-        <form onSubmit={submit} style={{ marginBlockStart: "16px" }}>
-          {isPin ? (
-            <input
-              ref={inputRef}
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={4}
-              value={input}
-              onChange={(e) => { setInput(e.target.value.replace(/\D/g, "")); setWrong(false); }}
-              aria-label={t("elev.gate.pinAria")}
-              aria-invalid={wrong || undefined}
-              style={{ ...fieldStyle, width: "100%", letterSpacing: "0.4em" }}
-            />
-          ) : (
-            /* The sum reads left-to-right in both languages. */
-            <div
-              dir="ltr"
-              aria-label={t("elev.gate.mathAria", { a: challenge.a, b: challenge.b })}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "10px",
-                fontFamily: "var(--font-display)",
-                fontWeight: 900,
-                fontSize: "var(--t-xl)",
-                color: "var(--arbor-ink)",
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              <span aria-hidden="true">{challenge.a} + {challenge.b} =</span>
-              <input
-                ref={inputRef}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={3}
-                value={input}
-                onChange={(e) => { setInput(e.target.value.replace(/\D/g, "")); setWrong(false); }}
-                aria-label={t("elev.gate.answerAria")}
-                aria-invalid={wrong || undefined}
-                style={{ ...fieldStyle, width: "84px" }}
-              />
-            </div>
+          {isPin ? t("elev.gate.pinTitle") : (
+            <>
+              {t("elev.gate.whatIs")}{" "}
+              {/* The sum reads left-to-right in both languages. */}
+              <bdi dir="ltr" aria-label={t("elev.gate.mathAria", { a: challenge.a, b: challenge.b })}>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{challenge.a} + {challenge.b}</span>
+              </bdi>
+              ?
+            </>
           )}
+        </p>
+        {isPin && (
+          <p style={{ margin: 0, fontSize: "var(--t-sm)", color: "var(--arbor-muted)" }}>
+            {t("elev.gate.pinSub")}
+          </p>
+        )}
+
+        <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <input
+            ref={inputRef}
+            type={isPin ? "password" : "text"}
+            // The keypad below is the phone's input; a hardware keyboard still types.
+            inputMode="none"
+            autoComplete="off"
+            maxLength={maxLen}
+            value={input}
+            dir="ltr"
+            onChange={(e) => { setInput(e.target.value.replace(/\D/g, "").slice(0, maxLen)); setWrong(false); }}
+            aria-label={isPin ? t("elev.gate.pinAria") : t("elev.gate.answerAria")}
+            aria-invalid={wrong || undefined}
+            style={{ ...fieldStyle, width: "100%", boxSizing: "border-box", ...(isPin ? { letterSpacing: "0.4em" } : null) }}
+          />
 
           {/* Wrong-answer line: polite, regenerated question already in place. */}
           <p
             aria-live="polite"
             style={{
+              margin: 0,
               minHeight: "18px",
-              marginBlockStart: "8px",
               fontSize: "var(--t-xs)",
               fontWeight: 700,
               color: PASTEL.coral.ink,
@@ -292,6 +297,36 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
             {wrong ? (isPin ? t("elev.gate.pinWrong") : t("elev.gate.wrong")) : ""}
           </p>
 
+          {/* KS-Studio §4: the keypad, 1–9, then 0 and delete. Tonal keys; the
+              one filled button on the card stays Confirm. */}
+          <div dir="ltr" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }}>
+            {KEYS.map((key, i) => key === "" ? <div key={i} aria-hidden="true" /> : (
+              <button
+                key={key}
+                type="button"
+                data-gate-key={key}
+                onClick={() => press(key)}
+                aria-label={key === "del" ? t("elev.gate.keyDelete") : undefined}
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  minHeight: "52px",
+                  borderRadius: "14px",
+                  border: "none",
+                  background: "var(--arbor-paper-deep)",
+                  color: "var(--arbor-ink)",
+                  fontFamily: "var(--font-sans)",
+                  fontWeight: 600,
+                  fontSize: "20px",
+                  fontVariantNumeric: "tabular-nums",
+                  cursor: "pointer",
+                }}
+              >
+                {key === "del" ? <Delete aria-hidden="true" style={{ width: "22px", height: "22px" }} /> : key}
+              </button>
+            ))}
+          </div>
+
           {/* STORE-3: no in-card PIN setup (PIN is set from the authenticated
               parent Settings surface) and NO math fallback once a PIN exists —
               the math path marks the session commerce-restricted instead. */}
@@ -299,10 +334,10 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
           <button
             type="submit"
             style={{
-              marginBlockStart: "12px",
+              marginBlockStart: "4px",
               width: "100%",
-              minHeight: "44px",
-              borderRadius: "var(--r)",
+              minHeight: "48px",
+              borderRadius: "999px",
               border: "none",
               background: "var(--arbor-clay)",
               color: "var(--arbor-on-accent)",
@@ -314,6 +349,7 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
             {t("elev.gate.confirm")}
           </button>
         </form>
+        <p style={{ margin: 0, fontSize: "12px", lineHeight: 1.4, color: "var(--arbor-muted)" }}>{t("elev.gate.after")}</p>
       </div>
     </div>
   );
