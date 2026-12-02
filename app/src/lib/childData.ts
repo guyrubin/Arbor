@@ -4,6 +4,7 @@ import { api } from "./api";
 import { purgeComicPages } from "./comicPageStore";
 import { purgeHeroRenders } from "./heroRenderStore";
 import { purgeBookAssets } from "./bookAssetStore";
+import { clearPhoneSurfaces } from "./phoneSurfaces";
 import { exportPrivateBookAssets } from "./bookAssetExport";
 import { withChildExportSession } from "./childExportSession";
 import type { PortableBookAssets } from "./library/bookAssetExportContract";
@@ -254,6 +255,8 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
   await purge("device:heroRenders", () => purgeHeroRenders(childId));
   // B-BOOK release: the device copy of the child's private book files.
   await purge("device:bookAssets", () => purgeBookAssets(childId));
+  // H27/H28: the lock-screen card and widgets' device copy of the evening (native shells; a no-op on the web).
+  await purge("device:phoneSurfaces", () => clearPhoneSurfaces());
   if (remoteActive(uid) && db) {
     let cacheClean = true;
     for (const name of CHILD_SUBCOLLECTIONS) {
