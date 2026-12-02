@@ -108,6 +108,11 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
     primaryMove: "family-plan-add-message", moduleBudget: 4, demotionTarget: "overview",
     // v10.1 Family plan: its own child collection (familyPlanDates), not a
     // buildTimeline source; nothing it writes reaches the timeline.
+    // Arbor 2.0 R1: two more views on this route, each its own h1, ≤4 modules
+    // and one primary: `?view=weeks` (H06 desk lanes / H08 phone list, primary
+    // "family-plan-who-takes", or this contract's add-message when nothing
+    // needs someone) and `?view=inbox` (H05, primary "family-plan-add-message").
+    // `#/family-plan` stays the v10.1 week; H07's Family place maps to the params.
     threadWrite: "none",
   },
   {
