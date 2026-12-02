@@ -15,7 +15,7 @@ const stubs = {
   ArborContext: 'export const useArborOptional = () => null;',
   ToastContext: 'export const useToastOptional = () => null;',
   naturalVoice: 'export const initNaturalVoice = async () => {};',
-  api: 'export const getAiLanguage = () => window.evidence.sourceLanguage;',
+  api: 'export const getAiLanguage = () => window.evidence.sourceLanguage; export const setAiLanguage = () => {};',
   kpiEvents: 'export const trackKeepUndone = () => {}; export const trackKeepThis = () => {}; export const trackKidSessionEnd = () => {};',
 };
 const fixture = `
@@ -49,7 +49,7 @@ function Fixture(){
 }
 createRoot(document.getElementById('root')).render(<React.StrictMode><Fixture/></React.StrictMode>);
 `;
-const bundled = await build({stdin:{contents:fixture,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',define:{'process.env.NODE_ENV':'"development"'},plugins:[{
+const bundled = await build({stdin:{contents:fixture,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',loader:{'.css':'empty'},define:{'process.env.NODE_ENV':'"development"','import.meta.env':'{"DEV":false,"PROD":false,"MODE":"offline"}'},plugins:[{
  name:'offline-io',setup(plugin){
   plugin.onResolve({filter:/\/(ArborContext|ToastContext|naturalVoice|api|kpiEvents)$/},args=>({path:args.path.split('/').pop(),namespace:'offline-io'}));
   plugin.onLoad({filter:/.*/,namespace:'offline-io'},args=>({contents:stubs[args.path],loader:'js'}));
