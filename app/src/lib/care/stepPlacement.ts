@@ -6,7 +6,7 @@
  *    cards are already full (HOME_EXERCISES_MAX) the approval is refused
  *    ("full") — never a new one-card program that would retire the full one.
  *    With no active program a new one starts; any paused program it retires is
- *    remembered on the step (`restore`) so Undo brings it back as it was.
+ *    remembered on the step (`retired`) so Undo brings it back as it was.
  *  - plan: the next visit is written and mirrored into the Family plan at once,
  *    whatever its distance (the plan sync's horizon only governs visits it
  *    finds by itself). The other adult is asked ("asked"), or with no other
@@ -21,7 +21,7 @@ import {
 import { visitDateId } from "./visitPlanSync";
 import type { OutcomeStep, StepRestore } from "./visitOutcome";
 
-export type StepPlaced = Pick<OutcomeStep, "placedId" | "restore" | "planned">;
+export type StepPlaced = Pick<OutcomeStep, "placedId" | "retired" | "planned">;
 
 export type PracticePlacement =
   | { ok: true; writes: HomeProgramEnrolment[]; placed: StepPlaced }
@@ -42,7 +42,7 @@ export function placePractice(rows: readonly unknown[], prof: HomeProfession, te
   const started = startHomeProgram(rows, { profession: prof, exercises: [{ text }], nextVisit }, now);
   if (!("enrolment" in started)) return { ok: false, reason: "invalid" };
   const before = homeEnrolments(rows);
-  const restore: StepRestore[] = started.superseded.flatMap((s) => {
+  const retired: StepRestore[] = started.superseded.flatMap((s) => {
     const was = before.find((b) => b.id === s.id);
     if (!was || was.status === "done") return [];
     return [{ id: was.id, status: was.status, ...(was.pausedAt ? { pausedAt: was.pausedAt } : {}) }];
@@ -50,18 +50,18 @@ export function placePractice(rows: readonly unknown[], prof: HomeProfession, te
   return {
     ok: true,
     writes: [...started.superseded, started.enrolment],
-    placed: { placedId: `${started.enrolment.id}#ex-1`, ...(restore.length ? { restore } : {}) },
+    placed: { placedId: `${started.enrolment.id}#ex-1`, ...(retired.length ? { retired } : {}) },
   };
 }
 
 /** Undo of a practice step: the rows to write back and the enrolment to remove. */
-export function unplacePractice(rows: readonly unknown[], step: Pick<OutcomeStep, "placedId" | "restore">, now: Date = new Date()): { upserts: HomeProgramEnrolment[]; remove: string | null } {
+export function unplacePractice(rows: readonly unknown[], step: Pick<OutcomeStep, "placedId" | "retired">, now: Date = new Date()): { upserts: HomeProgramEnrolment[]; remove: string | null } {
   if (!step.placedId) return { upserts: [], remove: null };
   const [enrolmentId, exId] = step.placedId.split("#");
   const all = homeEnrolments(rows);
   const cur = all.find((p) => p.id === enrolmentId);
   const iso = now.toISOString();
-  const restored = (step.restore ?? []).flatMap((r): HomeProgramEnrolment[] => {
+  const restored = (step.retired ?? []).flatMap((r): HomeProgramEnrolment[] => {
     const row = all.find((p) => p.id === r.id);
     if (!row) return [];
     const { finishedAt: _f, pausedAt: _p, ...rest } = row as HomeProgramEnrolment & { finishedAt?: string; pausedAt?: string };

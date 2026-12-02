@@ -240,7 +240,7 @@ describe("H34 approved steps land and Undo takes them back out (stepPlacement)",
     const rows = [program("home-slp.p", HOME_EXERCISES_MAX, "paused", { pausedAt: at(2) })];
     const made = placePractice(rows, "slp", "New card", null, now);
     if (!("writes" in made)) throw new Error("expected writes");
-    expect(made.placed.restore).toEqual([{ id: "home-slp.p", status: "paused", pausedAt: at(2) }]);
+    expect(made.placed.retired).toEqual([{ id: "home-slp.p", status: "paused", pausedAt: at(2) }]);
     const after = apply(rows, made.writes) as unknown as { id: string; status: string }[];
     expect(after.find((r) => r.id === "home-slp.p")?.status).toBe("done");
     const undo = unplacePractice(after, made.placed, now);
