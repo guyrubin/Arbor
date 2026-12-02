@@ -106,7 +106,8 @@ export const LOOK_BACK_COPY = {
   en: {
     eyebrow: "Sunday look-back · two minutes",
     title: (subject: string) => `${subject}, this week?`,
-    weekSubject: (name: string) => `Your week with ${name}`,
+    weekSubject: "This week",
+    weekTitle: "How did this week go?",
     sub: "One tap says how it went. It stays in your words. Nothing is scored.",
     kept: (n: number) => (n === 1 ? "thing kept" : "things kept"),
     steps: (n: number) => (n === 1 ? "plan step done" : "plan steps done"),
@@ -125,7 +126,8 @@ export const LOOK_BACK_COPY = {
   he: {
     eyebrow: "מבט לאחור של יום ראשון · שתי דקות",
     title: (subject: string) => `${subject}, השבוע?`,
-    weekSubject: (name: string) => `השבוע שלכם עם ${name}`,
+    weekSubject: "השבוע",
+    weekTitle: "איך עבר השבוע?",
     sub: "הקשה אחת אומרת איך זה הלך. זה נשאר במילים שלכם. שום דבר לא מקבל ציון.",
     kept: (n: number) => (n === 1 ? "דבר שנשמר" : "דברים שנשמרו"),
     steps: (n: number) => (n === 1 ? "צעד שנעשה" : "צעדים שנעשו"),

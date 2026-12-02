@@ -519,7 +519,7 @@ export default function OnboardingFlow() {
       {state.step === 1 && !showSituation && trial && !trial.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t("elev.auth.trial.setup")}</p>}
       {state.step === 1 && !showSituation && trial?.moment && <p className="first-run-hint" data-testid="trial-setup-context">{t(trial.kept ? "elev.situation.setup.kept" : "elev.situation.setup.moment")}</p>}
       {showSituation && trial?.moment && <SituationFirst moment={trial.moment} kept={!!trial.kept} onContinue={() => situationRef.current?.patch({ pastSituation: true })} />}
-      {state.step === 1 && !showSituation && !state.childId && <OnboardingOpening opening={state.opening} disabled={state.busy}
+      {state.step === 1 && !showSituation && !state.childId && !(family && ui.familyPhase !== "share") && <OnboardingOpening opening={state.opening} disabled={state.busy}
         onOpening={opening => { controller.setOpening(opening); controller.setMode(opening === "family" ? "talk" : "tap"); uiStore.patch({ familyPhase: "share" }); }} />}
       {family && <FamilyOpening state={state} controller={controller} uid={owner ?? ""} phase={ui.familyPhase} onPhase={familyPhase => uiStore.patch({ familyPhase })}
         fields={<AboutFields state={state} onEdit={edit => controller.edit(edit)} nameLabel={t("ob.tap.name")} />} />}

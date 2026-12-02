@@ -245,7 +245,7 @@ describe("H04 · what leads at each hour", () => {
       expect(html).toContain('data-hour="sunday"');
       expect(html).toContain('data-module="now-look-back"');
       expect(words(html)).toContain(c.eyebrow);
-      expect(words(html)).toContain(c.title(c.weekSubject("Noa")));
+      expect(words(html)).toContain(c.weekTitle);
       expect(words(html)).toContain(`2 ${c.kept(2)}`);
       expect(words(html)).toContain(c.feel.easier);
       expect(words(html)).toContain(c.sameOrHarder);

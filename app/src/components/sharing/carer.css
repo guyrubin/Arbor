@@ -25,3 +25,12 @@
 .carer-foot { display: flex; gap: 8px; flex-wrap: wrap; padding-block-start: 12px; border-block-start: 1px solid var(--arbor-rule); }
 .carer-text { min-height: 44px; padding: 0 8px; background: none; border: 0; color: var(--arbor-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
 .carer-page button:disabled { opacity: .6; cursor: wait; }
+.carer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.carer-asked-by { color: var(--arbor-ink); }
+.carer-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.carer-h2-need, .carer-h2-changes { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.carer-h2-need { color: var(--arbor-green-ink); }
+.carer-h2-changes { color: var(--arbor-clay-deep, var(--arbor-ink)); }
+.carer-page[lang="he"] .carer-h2-need, .carer-page[lang="he"] .carer-h2-changes { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.carer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; border-radius: 12px; background: var(--arbor-paper-deep); font-size: 14px; font-weight: 600; }
+.carer-link { min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--arbor-clay-deep, var(--arbor-ink)); font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

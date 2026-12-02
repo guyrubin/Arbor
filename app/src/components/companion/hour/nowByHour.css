@@ -63,7 +63,9 @@
 .ds .nh-kept { margin: 28px 0 4px; padding-block-start: 16px; border-block-start: 1px solid var(--rule); font-family: var(--font-sans) !important; font-size: 13px; font-weight: 600 !important; line-height: 1.3; color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
 /* H04 Phase B: the Sunday look-back (AB-Now-D "sunday"). Counts with units, never a ratio; one filled answer. */
 .nh-lookback { display: flex; flex-direction: column; gap: 12px; }
-.nh-lookback-kicker { display: inline-flex; align-items: center; gap: 6px; color: var(--arbor-green-ink); }
+.nh-lookback-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-green-ink); }
+[dir="rtl"] .nh-lookback-kicker { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.nh-lookback-title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(28px, 4vw, 42px); line-height: 1.08; color: var(--arbor-ink); }
 .nh-lookback-figs { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-block: 4px; }
 .nh-lookback-last { color: var(--arbor-muted); }
 .nh-lookback-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: 13px; color: var(--arbor-muted); }

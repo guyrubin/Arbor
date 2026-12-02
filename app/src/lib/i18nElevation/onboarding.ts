@@ -120,7 +120,7 @@ export const en: Record<string, string> = {
   "fp.open.none": "No dates in this message. Try another one, or start with your child.",
   "fp.open.keepAll": "Keep {n} in the plan",
   "fp.open.change": "Change something first",
-  "fp.open.kept": "Kept · {n} for the plan, once you say who they're for",
+  "fp.open.kept": "Kept · {n} for the plan",
   "fp.open.undo": "Undo all",
   "fp.open.who": "Who are these for?",
   "fp.open.whoSub": "A first name and a birthday; nothing else is asked now.",
@@ -142,6 +142,8 @@ export const en: Record<string, string> = {
   "fp.open.edit.done": "Done",
   "fp.open.edit.remove": "Remove this one",
   "fp.open.another": "Try another message",
+  "fp.open.thing": "1 thing, from its line",
+  "fp.open.keepOne": "Keep it in the plan",
 };
 export const he: Record<string, string> = {
   "ob.first.loadError": "לא הצלחנו לטעון את פרטי הילדים. נסו שוב.",
@@ -262,7 +264,7 @@ export const he: Record<string, string> = {
   "fp.open.none": "אין תאריכים בהודעה הזאת. נסו הודעה אחרת, או התחילו מהילד.",
   "fp.open.keepAll": "לשמור {n} בתוכנית",
   "fp.open.change": "לשנות משהו קודם",
-  "fp.open.kept": "נשמר · {n} לתוכנית, ברגע שתגידו בשביל מי",
+  "fp.open.kept": "נשמר · {n} לתוכנית",
   "fp.open.undo": "לבטל הכול",
   "fp.open.who": "בשביל מי זה?",
   "fp.open.whoSub": "שם פרטי וחודש לידה; שום דבר אחר לא נשאל עכשיו.",
@@ -282,4 +284,6 @@ export const he: Record<string, string> = {
   "fp.open.edit.done": "סיום",
   "fp.open.edit.remove": "להסיר את הפריט",
   "fp.open.another": "לנסות הודעה אחרת",
+  "fp.open.thing": "פריט אחד, מהשורה שלו",
+  "fp.open.keepOne": "לשמור בתוכנית",
 };

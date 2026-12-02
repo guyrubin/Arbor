@@ -27,6 +27,7 @@ import type { FamilyPlanExtractItem } from "../../lib/familyPlan/draft";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { validAbout, type FirstRunController, type FirstRunState } from "../../lib/onboardingFirstRun";
 import { ThreadLine } from "../familyPlan/ReviewSheet";
+import { whenLabel } from "../familyPlan/format";
 import AiDisclosureLine from "../companion/AiDisclosureLine";
 import { UrgentSupport } from "../safety/UrgentSupport";
 import { PencilChip } from "../../design/primitives";
@@ -176,7 +177,7 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
   };
   if (phase === "review") return <section className="first-run-step" data-testid="onboarding-family" data-phase="review">
     <PencilChip>{t("fp.open.suggested")}</PencilChip>
-    <h1>{items.length ? t("fp.open.things", { n: items.length }) : t("fp.open.none")}</h1>
+    <h1>{items.length === 1 ? t("fp.open.thing") : items.length ? t("fp.open.things", { n: items.length }) : t("fp.open.none")}</h1>
     {items.length > 0 && <p className="first-run-hint">{t("fp.open.tap")}</p>}
     <ul className="first-run-leaves" data-testid="family-opening-rows">
       {items.map(item => <li key={item.id} data-kind={item.kind} data-editing={editing === item.id || undefined}>
@@ -186,22 +187,26 @@ export function FamilyOpening({ state, controller, uid, fields, phase, onPhase }
           : <button type="button" className="first-run-leaf-body first-run-leaf-button" disabled={editing !== null} onClick={() => setEditing(item.id)}
               aria-label={t("fp.open.changeRow", { title: item.title })}>
               <span className="first-run-leaf-title" dir="auto">{item.title}</span>
-              <span className="first-run-hint"><time dateTime={item.date}>{item.date}</time>{item.time ? ` · ${item.time}` : ""}</span>
+              <span className="first-run-hint"><time dateTime={item.date}>{isDay(item.date) && (!item.time || isTime(item.time)) ? whenLabel({ date: item.date, time: item.time || undefined }, lang) : item.date}</time></span>
               <ThreadLine n={item.line} line={item.sourceLine} quote={item.quote} />
             </button>}
       </li>)}
     </ul>
     <div className="first-run-footer first-run-footer-pair">
-      {kept.length > 0 && <button type="button" className="first-run-primary" disabled={editing !== null} onClick={keepAll}>{t("fp.open.keepAll", { n: kept.length })}</button>}
+      {kept.length > 0 && <button type="button" className="first-run-primary" disabled={editing !== null} onClick={keepAll}>{kept.length === 1 ? t("fp.open.keepOne") : t("fp.open.keepAll", { n: kept.length })}</button>}
       {items.length > 0
-        ? editing === null && <button type="button" className="first-run-text" data-testid="family-opening-change" onClick={() => setEditing(items[0].id)}>{t("fp.open.change")}</button>
+        ? editing === null && <button type="button" className="first-run-secondary first-run-wide" data-testid="family-opening-change" onClick={() => setEditing(items[0].id)}>{t("fp.open.change")}</button>
         : <button type="button" className="first-run-text" onClick={() => onPhase("share")}>{t("fp.open.another")}</button>}
     </div>
   </section>;
 
   return <section className="first-run-step" data-testid="onboarding-family" data-phase={phase}>
-    <p className="first-run-receipt" role="status"><Icon name="check_circle" size={18} /><span>{t("fp.open.kept", { n: kept.length })}</span>
-      {phase === "names" && <button type="button" className="first-run-link" onClick={() => { controller.holdFamily(null); onPhase("review"); }}>{t("fp.open.undo")}</button>}</p>
+    {/* AB-Onboard-Family 3: the kept rows stay on the receipt, each with its day, with Undo all. */}
+    <div className="first-run-receipt first-run-kept" role="status" data-testid="family-opening-kept">
+      <p className="first-run-kept-head"><Icon name="check_circle" size={18} /><span>{t("fp.open.kept", { n: kept.length })}</span>
+        {phase === "names" && <button type="button" className="first-run-link" onClick={() => { controller.holdFamily(null); onPhase("review"); }}>{t("fp.open.undo")}</button>}</p>
+      <ul>{kept.map(item => <li key={item.id}><Icon name="check" size={16} /><span dir="auto">{item.title}</span><span className="first-run-kept-when">{whenLabel({ date: item.date, time: item.time || undefined }, lang)}</span></li>)}</ul>
+    </div>
     <h1>{t("fp.open.who")}</h1>
     <p className="first-run-hint">{t("fp.open.whoSub")}</p>
     {fields}

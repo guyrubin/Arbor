@@ -22,6 +22,8 @@ export interface SundayLookBackModel {
   available: boolean;
   counts: LookBackCounts;
   subject: string;
+  /** True when the question is about a started routine (else the week itself). */
+  routine: boolean;
   answer: LookBackRow | null;
   previous: LookBackRow | null;
   keep: (feel: LookBackFeel) => Promise<boolean>;
@@ -29,7 +31,7 @@ export interface SundayLookBackModel {
 }
 
 /** The week's look-back for the active child (one cached collection listener). */
-export function useSundayLookBack(now: Date, lang: "en" | "he", name: string): SundayLookBackModel {
+export function useSundayLookBack(now: Date, lang: "en" | "he", _name?: string): SundayLookBackModel {
   const { childProfile, behaviorLogs = [], milestones = [], actionPlans = [], actionLoop = [] } = useArbor();
   // The literal name keeps the CHILD_SUBCOLLECTIONS sink scan exact (LOOK_BACK_COLLECTION).
   const rows = useChildCollection<LookBackRow>(childProfile.id, "lookBacks");
@@ -42,11 +44,12 @@ export function useSundayLookBack(now: Date, lang: "en" | "he", name: string): S
   const week = lookBackWeekId(now);
   const answer = rows.items.find((row) => row.id === week) ?? null;
   const c = LOOK_BACK_COPY[lang];
-  const subject = answer?.subject || (routine ? localized(routine.routine.title, lang) : c.weekSubject(name));
+  const subject = answer?.subject || (routine ? localized(routine.routine.title, lang) : c.weekSubject);
   return {
     available: rows.loaded && lookBackAvailable(now, counts, !!answer),
     counts,
     subject,
+    routine: !!routine || (!!answer && answer.subject !== c.weekSubject),
     answer,
     previous: previousLookBack(rows.items, now),
     keep: async (feel) => {
@@ -71,8 +74,8 @@ export function SundayLookBack({ model, lang, primaryAttrs }: { model: SundayLoo
   };
   const figs = ([["kept", counts.kept], ["steps", counts.steps], ["leaves", counts.leaves]] as const).filter(([, n]) => n > 0);
   return <section className="now-lead arbor-depth-primary nh-lookback" data-module="now-look-back" aria-labelledby="now-look-back-title">
-    <p className="now-plan-kicker nh-lookback-kicker"><Icon name="event_repeat" size={16} />{c.eyebrow}</p>
-    <h2 id="now-look-back-title" className="now-plan-title" dir="auto">{c.title(model.subject)}</h2>
+    <p className="nh-lookback-kicker">{c.eyebrow}</p>
+    <h2 id="now-look-back-title" className="nh-lookback-title" dir="auto">{model.routine ? c.title(model.subject) : c.weekTitle}</h2>
     <p className="now-lead-body">{c.sub}</p>
     {figs.length > 0 && <div className="nh-lookback-figs" role="group" aria-label={c.countsLabel} data-testid="now-look-back-counts">
       {figs.map(([key, n]) => <Fig key={key} size="md" n={n} unit={c[key](n)} />)}

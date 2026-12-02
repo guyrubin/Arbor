@@ -29,7 +29,8 @@ export const CARER_COPY = {
     need: "Only what you need",
     noNotes: "Nothing else to bring or know.",
     changes: "If something changes",
-    handBack: "Can’t make it after all · Hand it back",
+    handBack: "Hand it back",
+    cantAfterAll: "Can’t make it after all",
     handBackHint: (who: string) => `Handing back returns it to Nobody yet and tells ${who} at once.`,
     pickedUp: "Picked up",
     pickedUpAt: (time: string) => `Picked up · ${time}`,
@@ -61,7 +62,8 @@ export const CARER_COPY = {
     need: "רק מה שצריך",
     noNotes: "אין עוד מה להביא או לדעת.",
     changes: "אם משהו משתנה",
-    handBack: "בכל זאת לא מסתדר · להחזיר",
+    handBack: "להחזיר",
+    cantAfterAll: "בכל זאת לא מסתדר",
     handBackHint: (who: string) => `החזרה מעבירה את זה ל״עוד אף אחד״ ומודיעה ל${who} מיד.`,
     pickedUp: "אספתי",
     pickedUpAt: (time: string) => `נאסף · ${time}`,
@@ -70,7 +72,7 @@ export const CARER_COPY = {
     handedBack: "הוחזר. זה שוב אצל ״עוד אף אחד״.",
     closed: "הבקשה הזאת סגורה.",
     scope: (name: string) => `אתם רואים את המשימה הזאת בלבד, לא את הרשומות של ${name}, לא את הטיפול ולא את התוכנית המשפחתית.`,
-    ends: (when: string) => `הגישה מסתיימת ב־${when}, או כשהמשימה הושלמה.`,
+    ends: (when: string) => `הגישה מסתיימת ב${when}, או כשהמשימה הושלמה.`,
     ended: "הגישה לבקשה הזאת הסתיימה.",
     loading: "פותחים את הבקשה…",
     verify: "קודם צריך לאשר את כתובת המייל: פתחו את הקישור שארבור שלח, וחזרו לעמוד הזה.",
@@ -86,10 +88,26 @@ export const CARER_COPY = {
 
 const PARAM = "carer-ask";
 
+/** Labelled, invented QA states (`?carer-preview=asked|accepted|done`); removed from production builds. */
+function CarerPreview({ state }: { state: string }) {
+  const { uiLang } = useLanguage();
+  const lang = uiLang === "he" ? "he" : "en";
+  const he = lang === "he";
+  const task: CarerTask = { grantId: "preview", childFirstName: he ? "דילן" : "Dylan", askedBy: he ? "מאיה" : "Maya", title: he ? "איסוף מוקדם, יום צוות" : "Early pickup, staff day",
+    date: "2026-11-24", time: "13:00", version: 1, status: state === "done" ? "done" : state === "accepted" ? "accepted" : "asked",
+    note: he ? "הגן נסגר מוקדם (יום צוות). יואב עסוק עד 15:00." : "Kindergarten closes early (staff day). Yoav is busy until 15:00.",
+    instructions: he ? ["קבוצת החמניות, שער ב׳. הגננת הילה יודעת שאתם מגיעים.", "ארוחת צהריים: הוא אוכל בגן ב־11:30, אז חטיף בבית מספיק."] : ["Sunflower group, gate B. Teacher Hila knows you’re coming.", "Lunch: he eats at kindergarten at 11:30, so a snack at home is enough."],
+    ...(state === "done" ? { doneAt: "2026-11-24T11:04:00.000Z" } : {}), endsAt: "2026-11-26T00:00:00.000Z" };
+  const noop = () => {};
+  return <CarerTaskBody task={task} failure={null} busy={false} lang={lang} c={CARER_COPY[lang]} onYes={noop} onNo={noop} onPickedUp={noop} onHandBack={noop} onRetry={noop} onClose={noop} onSignOut={noop} />;
+}
+
 export default function CarerGate({ children }: { children: React.ReactNode }) {
   const [grantId] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(PARAM)));
+  const [preview] = useState(() => (import.meta.env.DEV && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("carer-preview") : null));
   const [closed, setClosed] = useState(false);
   const { user } = useAuth();
+  if (preview) return <CarerPreview state={preview} />;
   if (!grantId || closed || !user || user.uid === "local-sandbox") return <>{children}</>;
   return <CarerTaskPage key={`${user.uid}:${grantId}`} grantId={grantId} onClose={() => {
     const url = new URL(window.location.href); url.searchParams.delete(PARAM);
@@ -144,7 +162,7 @@ export function CarerTaskBody({ task, failure, busy, lang, c, onYes, onNo, onPic
   const live = task && (task.status === "asked" || task.status === "accepted");
   return <main className="arbor-app arbor-parent carer-page" dir={lang === "he" ? "rtl" : "ltr"} lang={lang} data-testid="carer-task">
     <div className="carer-shell">
-      <p className="carer-kicker">{c.kicker}</p>
+      <p className="carer-top"><span className="carer-kicker">{c.kicker}</span>{task && <span className="carer-kicker carer-asked-by"><bdi>{c.askedBy(task.askedBy)}</bdi></span>}</p>
       {!task && !failure && <p role="status" className="carer-muted">{c.loading}</p>}
       {failure && <section role="alert" className="carer-card">
         <p>{failure === "verify" ? c.verify : failure === "wrong" ? c.wrongAccount : failure === "ended" ? c.ended : c.error}</p>
@@ -152,7 +170,6 @@ export function CarerTaskBody({ task, failure, busy, lang, c, onYes, onNo, onPic
       </section>}
       {task && <>
         <header className="carer-head">
-          <span className="carer-from"><span className="carer-av" aria-hidden="true">{(who || "?").slice(0, 1).toUpperCase()}</span><bdi>{c.askedBy(who)}</bdi></span>
           {task.status === "asked" && <p className="carer-q">{c.canYou}</p>}
           <h1 className="carer-title" dir="auto">{task.title}</h1>
           <p className="carer-when"><time dateTime={task.date}>{day(task.date)}</time>{task.time ? ` · ${task.time}` : ""}{task.childFirstName ? <> · <bdi>{c.forChild(task.childFirstName)}</bdi></> : null}</p>
@@ -166,15 +183,15 @@ export function CarerTaskBody({ task, failure, busy, lang, c, onYes, onNo, onPic
           <p className="carer-muted">{c.yesMeans}</p>
         </section>}
         {(task.status === "accepted" || task.status === "done") && <section className="carer-card" aria-labelledby="carer-need">
-          <h2 id="carer-need" className="carer-h2">{c.need}</h2>
+          <h2 id="carer-need" className="carer-h2 carer-h2-need">{c.need}</h2>
           {task.instructions.length ? <ul className="carer-list">{task.instructions.map((line, i) => <li key={i} dir="auto"><Icon name="check" size={18} />{line}</li>)}</ul> : <p className="carer-muted">{c.noNotes}</p>}
         </section>}
         {task.status === "accepted" && <>
           <button type="button" className="carer-primary carer-block" disabled={busy} onClick={onPickedUp} data-testid="carer-picked-up"><Icon name="check" size={20} />{busy ? c.saving : c.pickedUp}</button>
           <p className="carer-muted">{c.seesTime(who)}</p>
           <section className="carer-card" aria-labelledby="carer-changes">
-            <h2 id="carer-changes" className="carer-h2">{c.changes}</h2>
-            <button type="button" className="carer-secondary" disabled={busy} onClick={onHandBack} data-testid="carer-hand-back">{c.handBack}</button>
+            <h2 id="carer-changes" className="carer-h2 carer-h2-changes">{c.changes}</h2>
+            <div className="carer-row"><span>{c.cantAfterAll}</span><button type="button" className="carer-link" disabled={busy} onClick={onHandBack} data-testid="carer-hand-back">{c.handBack}</button></div>
             <p className="carer-muted">{c.handBackHint(who)}</p>
           </section>
         </>}
