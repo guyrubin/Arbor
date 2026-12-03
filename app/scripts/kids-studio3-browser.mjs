@@ -120,9 +120,9 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.books', JSON.stringify([{ id: 'plan-poo-sit.synthetic', bookId: 'plan-poo-sit.synthetic', kind: 'plan', pattern: 'plan-poo-sit', lang: 'en', stepMenuIds: ['sit-after-meal', 'the-box', 'just-try'], minutes: 5, time: 'evening', boxItemIds: ['song'], durationDays: 14, approvedAt: new Date().toISOString(), approvedBy: 'synthetic', createdAt: 't', updatedAt: 't', status: 'active' }]));
     }
     if (made && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
-      // Stream G: one synthetic bowl (Mend the Bowl, the shape studioCreations validates) and one
-      // earned souvenir (Memory, in the Mystery Trail's bush).
-      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([{ id: 'bowl', ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation: { kind: 'bowl', glaze: 'celadon', pattern: 0, seams: [0, 1, 2, 3] } }]));
+      // Stream G: one synthetic cloth (Stitch Garden, which reopens it; the shape studioCreations
+      // validates) and one earned souvenir (Memory, in the Mystery Trail's bush).
+      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([{ id: 'textile', ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation: { kind: 'textile', cloth: 'linen', motifs: [{ flower: 'daisy', cell: 0, thread: 0 }] } }]));
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.kidSouvenirs', JSON.stringify([{ id: 'world:memory', kind: 'world', refId: 'memory', earnedAt: '2026-11-17T10:00:00.000Z' }]));
     }
   }, { plan, made });
@@ -667,14 +667,14 @@ async function part8HomeFinish(cell, record) {
   for (const word of dock) assert.ok(word.length > 0, `Every dock button shows a word (${JSON.stringify(dock)})`);
   await minTarget(page.locator('.s3-dock button'), 'labelled dock');
   // The today card holds the confirmed creation (no plan here) and opens its maker.
-  const card = page.locator('[data-studio3-continue="bowl"]');
+  const card = page.locator('[data-studio3-continue="textile"]');
   await card.waitFor();
   await minTarget(card, 'Continue card');
   assert.ok(!/saved|נשמר/i.test(await card.innerText()), 'The Continue card never says "saved"');
-  // Sprout's hint carries "Take me" (the quest, which the Continue card displaced, comes first).
-  // A child with no hero reads the "no hero" line in the phone's card first; one Sprout tap brings the hints.
+  // Sprout's hint carries "Take me" from the first paint, hero or not (the quest, which the
+  // Continue card displaced, comes first).
   const take = page.locator('[data-studio3-take-me]');
-  if (!(await take.count())) await cell.press(page.locator('.s3-home__hi .studio-v2__sprout'));
+  assert.equal(await take.count(), 1, '"Take me" is there from the first paint');
   await minTarget(take, 'Take me');
   assert.equal(await take.getAttribute('data-studio3-take-me'), 'quest', "Sprout's first hint is the displaced quest");
   await shot(cell, 'home-continue');
@@ -685,15 +685,21 @@ async function part8HomeFinish(cell, record) {
   await shot(cell, 'home-all-games');
   await cell.press(page.locator('.s3-sheet .s3-door--close'));
   await cell.press(card);
-  await waitView(page, 'studio-game:mend-bowl', 'Continue my creation opens Mend the Bowl');
-  for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
+  await waitView(page, 'studio-game:stitch-garden', 'Continue my creation opens Stitch Garden');
+  // The maker offers the saved cloth back ("Keep stitching my garden") once its opening ends.
+  const reopen = page.getByRole('button', { name: /Keep stitching my garden|להמשיך לרקום את הגינה/ });
+  for (let i = 0; i < 40 && !(await reopen.count()); i++) await page.clock.runFor(500);
+  assert.equal(await reopen.count(), 1, 'Stitch Garden offers the saved cloth back');
+  await shot(cell, 'continue-reopen');
+  // One Back from the maker is the valley (C's origin: opened from home).
+  await barBack(cell);
   await atValley(page);
-  if (!(await take.count())) await cell.press(page.locator('.s3-home__hi .studio-v2__sprout'));
   await cell.press(take);
   await waitView(page, 'studio-quest', 'Take me opens the hint');
-  // A kept activity: the Mystery Trail's bush (Memory) wears "Kept"; its Play button reads the description.
-  for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
+  // One Back from the hint's place is the valley too.
+  await barBack(cell);
   await atValley(page);
+  // A kept activity: the Mystery Trail's bush (Memory) wears "Kept"; its Play button reads the description.
   await portal(cell, 'trail');
   const roomBleed = await page.locator('[data-studio3-room]').evaluate(el => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), w: Math.round(b.width) }; });
   assert.deepEqual(roomBleed, { x: 0, w: viewport.w }, 'The room is full bleed');
@@ -706,6 +712,8 @@ async function part8HomeFinish(cell, record) {
   const line = page.locator('[data-studio3-open="bush"] [data-studio3-play-line]');
   await line.waitFor();
   assert.ok((await line.innerText()).trim().length > 0, 'The Play button carries a one-line description');
+  const play = await page.locator('[data-studio3-open="bush"]').boundingBox();
+  assert.ok(play && play.y >= 0 && play.y + play.height <= viewport.h + 1 && play.x >= 0 && play.x + play.width <= viewport.w + 1, `The Play button stays on the screen (${JSON.stringify(play)})`);
   await shot(cell, 'room-play-line');
   await noOverflow(page, 'room with the Play line');
   record.part8 = { dock, doors: doors.map(d => d.id), bleed: bleed.w };

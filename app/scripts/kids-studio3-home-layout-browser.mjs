@@ -28,10 +28,10 @@ import './src/textFonts.css';import Studio3Home from './src/components/kidmode/s
 const f=window.fixture;
 function App(){const [mount,render]=useState(0);window.change=patch=>{Object.assign(f,patch);flushSync(()=>render(n=>n+1));};
 window.remount=patch=>{for(const k of Object.keys(f))delete f[k];Object.assign(f,patch);flushSync(()=>render(n=>n+1000));};const noop=()=>{};
-return <div className="arbor-play" data-kid-studio=""><Studio3Home key={Math.floor(mount/1000)} onRoom={noop} onGarage={noop} onWorld={noop} onCollection={noop} onBooks={noop} onExit={noop} onQuest={noop} onOpenBook={noop}/></div>;}
+return <div className="arbor-play" data-kid-studio=""><Studio3Home key={Math.floor(mount/1000)} onRoom={noop} onGarage={noop} onWorld={noop} onCollection={noop} onBooks={noop} onExit={noop} onQuest={noop} onOpenBook={noop} onActivity={noop}/></div>;}
 createRoot(document.getElementById('root')).render(<App/>);`;
-/** A synthetic confirmed creation (one bowl from Mend the Bowl); the shape studioCreations validates. */
-const MADE = { id: 'bowl', ownerId: 'synthetic-owner', childId: 'synthetic-child', creation: { kind: 'bowl', glaze: 'celadon', pattern: 0, seams: [0, 1, 2, 3] } };
+/** A synthetic confirmed creation (one cloth from Stitch Garden, which reopens it); the shape studioCreations validates. */
+const MADE = { id: 'textile', ownerId: 'synthetic-owner', childId: 'synthetic-child', creation: { kind: 'textile', cloth: 'linen', motifs: [{ flower: 'daisy', cell: 0, thread: 0 }] } };
 const QUEST = ['spot:left', 'pillows:pillow', 'lights:lamp', 'pause:quiet'].map((s) => { const [step, choice] = s.split(':'); return { id: `calm-corner-v1:${step}`, questId: 'calm-corner-v1', step, choice }; });
 const modules = {
   AuthContext: `export const useAuth=()=>({user:{uid:'synthetic-owner'}});`,
@@ -42,8 +42,10 @@ const modules = {
   useNowClock: `export const useNowClock=()=>{const d=new Date();d.setHours(window.fixture.hour,30,0,0);return d;};`,
   useKidTheme: `export const useKidTheme=()=>'film3d';`, useChildLibraryBooks: `export const useChildLibraryBooks=()=>[];`,
   kidAudio: `export const kidSfx=()=>{};export const kidSay=()=>{};`, kidPrefetch: `export const prefetchKidSurfaces=()=>{};`,
-  useStudioHero: `export const useStudioHero=()=>({name:'Dylan',sheet:window.fixture.hero?{synthetic:true}:null,url:null});`,
-  HeroFigure: `import React from 'react';export const HeroFigure=({height})=><img data-hero-stub="" src="/visuals/dylan-hero-avatar.png" alt="" style={{position:'absolute',insetInline:0,bottom:0,inlineSize:'100%',blockSize:height,objectFit:'contain',objectPosition:'center bottom'}}/>;`,
+  // realHero: the REAL HeroFigure with the synthetic dev placeholder sheet (no likeness), so the
+  // All games tiles are measured with the sprite the app draws.
+  useStudioHero: `import {devPlaceholderSheet} from './src/components/kidmode/hero/devPlaceholderSheet.ts';export const useStudioHero=()=>({name:'Dylan',sheet:window.fixture.realHero?devPlaceholderSheet():window.fixture.hero?{synthetic:true}:null,url:null});`,
+  HeroFigure: `import React from 'react';import {HeroFigure as Real} from './src/components/kidmode/hero/HeroFigure.tsx';export const HeroFigure=(props)=>window.fixture.realHero?<Real {...props}/>:(({height})=><img data-hero-stub="" src="/visuals/dylan-hero-avatar.png" alt="" style={{position:'absolute',insetInline:0,bottom:0,inlineSize:'100%',blockSize:height,objectFit:'contain',objectPosition:'center bottom'}}/>)(props);`,
 };
 const stubbed = new RegExp(`/(${Object.keys(modules).join('|')})$`);
 const result = await build({
@@ -76,6 +78,8 @@ const STATES = [
   ['plan-continue', { plan: true, quest: 0, hero: true, hour: 19, creation: true }],
   ['continue-sheet', { plan: false, quest: 0, hero: true, hour: 10, creation: true }, 'sheet'],
   ['nohero-sheet', { plan: false, quest: 0, hero: false, hour: 10 }, 'sheet'],
+  ['plan-continue-sprout', { plan: true, quest: 0, hero: true, hour: 19, creation: true }, 'sprout'],
+  ['real-hero-sheet', { plan: false, quest: 0, hero: true, realHero: true, hour: 10 }, 'sheet'],
 ];
 const screenshots = process.env.KIDS_STUDIO3_LAYOUT_SHOTS !== '0'; // 0 skips the evidence screenshots
 const overlap = (a, b, pad = 0) => a && b && a.width > 0 && b.width > 0 && a.x < b.x + b.width - pad && b.x < a.x + a.width - pad && a.y < b.y + b.height - pad && b.y < a.y + a.height - pad;
@@ -115,6 +119,7 @@ try {
       const after = await fixed();
       if (JSON.stringify(before) !== JSON.stringify(after)) failures.push(`${cell}: the home moved when the plan arrived ${JSON.stringify({ before, after })}`);
       if (action === 'hop') await page.locator('.s3-home__hero').click();
+      if (action === 'sprout') await page.locator('.s3-home__hi .studio-v2__sprout').click();
       if (action === 'sheet') await page.locator('[aria-controls="s3-all-games"]').click();
       const m = await page.evaluate(() => {
         const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return null; return { x: b.x, y: b.y, width: b.width, height: b.height }; };
@@ -137,6 +142,10 @@ try {
           // Stream G
           continueCard: document.querySelectorAll('[data-studio3-continue]').length,
           hintKey: document.querySelector('[data-s3-hint]')?.getAttribute('data-s3-hint') ?? null,
+          sprouts: document.querySelectorAll('.s3-home__hi .studio-v2__sprout').length,
+          // Text cut by a line clamp or an ellipsis: the card's line, the today card's words.
+          clipped: [...document.querySelectorAll('.s3-home__guide > p, .s3-rail__quest strong, .s3-rail__quest small, .s3-home__say')].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
+          doorSprites: [...document.querySelectorAll('#s3-all-games [data-studio3-world]')].map((el) => { const art = el.querySelector('.s3-door__art').getBoundingClientRect(); const img = [...el.querySelectorAll('img[data-hero-pose]')].find((i) => getComputedStyle(i).opacity !== '0' && getComputedStyle(i).visibility !== 'hidden'); if (!img) return { id: el.dataset.studio3World, none: true }; const b = img.getBoundingClientRect(); return { id: el.dataset.studio3World, inside: b.left >= art.left - 1 && b.right <= art.right + 1 && b.top >= art.top - 1 && b.bottom <= art.bottom + 1, gap: Math.round(art.bottom - b.bottom), box: [Math.round(b.left - art.left), Math.round(b.top - art.top), Math.round(b.width), Math.round(b.height), Math.round(art.width), Math.round(art.height)] }; }),
           takeMe: r(document.querySelector('[data-studio3-take-me]')),
           hello: r(document.querySelector('.s3-home__hello')),
           guideOverflow: (() => { const g = document.querySelector('.s3-home__guide'), c = document.querySelector('.s3-home__hello'); if (!g) return true; const a = g.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right > b.right + 1 || a.left < b.left - 1 || a.bottom > b.bottom + 1; })(),
@@ -163,7 +172,9 @@ try {
       if (!m.openOneLine) fail('"my book" wraps or is clipped');
       if (process.env.KIDS_STUDIO3_LAYOUT_DEBUG) console.log(cell, JSON.stringify({ band: m.band, header: m.header, rail: m.rail, dock: m.dock }));
       if (action === 'sheet' && m.railVisible) fail('the rail shows through the All games sheet');
-      if (patch.plan && (patch.hour >= 18) && m.bubble !== 1) fail(`evening plan line count ${m.bubble}`);
+      // Short landscape: Sprout's tap swaps the plan's line in the card for the hint (planInCard below).
+      const planSwapped = action === 'sprout' && w > h && h <= 520;
+      if (patch.plan && (patch.hour >= 18) && !planSwapped && m.bubble !== 1) fail(`evening plan line count ${m.bubble}`);
       if (patch.plan && patch.hour < 18 && m.step !== 1) fail(`morning step count ${m.step}`);
       // Stream G: one "today" card; the Continue card only for a confirmed creation, displaced by a plan into Sprout's hint.
       if (patch.creation && !patch.plan && action !== 'sheet' && m.continueCard !== 1) fail(`Continue card count ${m.continueCard}`);
@@ -171,11 +182,16 @@ try {
       if (patch.plan && m.continueCard) fail('the plan and the Continue card both take the today card');
       // Short landscape: a running plan's line rides in the greeting card in Sprout's place (A2).
       const planInCard = patch.plan && w > h && h <= 520;
-      if (patch.plan && patch.creation && !planInCard && m.hintKey !== 'continue') fail(`Sprout's first hint is ${m.hintKey}, not the displaced creation`);
-      if (patch.hero && action !== 'hop' && !planInCard) {
+      // A Sprout tap there swaps the card to the hint (the first: the displaced creation).
+      if (patch.plan && patch.creation && (planInCard ? action === 'sprout' : action !== 'sprout') && m.hintKey !== 'continue') fail(`Sprout's first hint is ${m.hintKey}, not the displaced creation`);
+      if (action !== 'hop' && (!planInCard || action === 'sprout')) {
         if (!m.takeMe) fail('no "Take me" with Sprout\'s hint');
         else if (m.takeMe.width < 44 || m.takeMe.height < 44) fail(`"Take me" is ${Math.round(m.takeMe.width)}x${Math.round(m.takeMe.height)}`);
       }
+      if (m.clipped.length) fail(`text is cut off: ${m.clipped.join(' | ')}`);
+      if (!patch.hero && m.sprouts) fail('two Sprouts: the card draws one while Sprout stands on the terrace');
+      if (patch.hero && m.sprouts !== 1) fail(`the card draws ${m.sprouts} Sprouts`);
+      if (patch.realHero) for (const d of m.doorSprites) { if (d.none) fail(`All games ${d.id}: no hero sprite`); else { if (!d.inside) fail(`All games ${d.id}: the hero sprite leaves its picture ${JSON.stringify(d.box)}`); if (d.gap > 14) fail(`All games ${d.id}: the hero floats ${d.gap}px above the picture's bottom`); } }
       if (m.guideOverflow) fail("Sprout's line or Take me spills out of the greeting card");
       for (const b of m.dockButtons) {
         if (!b.name) fail(`a dock button has no visible word (${b.aria})`);

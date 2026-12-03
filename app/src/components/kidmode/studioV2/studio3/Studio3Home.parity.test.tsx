@@ -21,7 +21,9 @@ const h = vi.hoisted(() => ({
   rows: [] as unknown[],
   quest: [] as unknown[],
   made: [] as unknown[],
-  madeState: { confirmed: true, error: false },
+  madeState: { confirmed: true, error: false, current: true },
+  age: 4,
+  band: false,
   books: [] as { book: { id: string; kind?: string; title: { en: string; he: string } }; doc: { sheetId: string } }[],
   evening: false,
   loaded: { books: true, studioQuestProgress: true } as Record<string, boolean>,
@@ -46,12 +48,13 @@ vi.mock("react/jsx-dev-runtime", async (original) => {
   return { ...runtime, jsxDEV: (...args: Parameters<typeof runtime.jsxDEV>) => { capture(args[0], args[1]); return runtime.jsxDEV(...args); } };
 });
 vi.mock("../../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "local-sandbox" } }) }));
-vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: 4, languages: ["English"] } }) }));
+vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: h.age, languages: ["English"] } }) }));
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: (_id: string, name: string) => {
   const made = name === "studioCreations";
-  return { items: name === "books" ? h.rows : name === "studioQuestProgress" ? h.quest : made ? h.made : [], loaded: h.loaded[name] ?? true, confirmed: made ? h.madeState.confirmed : true, error: made ? h.madeState.error : false, remote: false, isCurrent: () => true, upsert: h.upsert };
+  return { items: name === "books" ? h.rows : name === "studioQuestProgress" ? h.quest : made ? h.made : [], loaded: h.loaded[name] ?? true, confirmed: made ? h.madeState.confirmed : true, error: made ? h.madeState.error : false, remote: false, isCurrent: () => (made ? h.madeState.current : true), upsert: h.upsert };
 } }));
+vi.mock("../heroBandFlag", () => ({ heroBandFlagOn: () => h.band }));
 vi.mock("../StudioActivityArt", () => ({ StudioActivityArt: ({ id }: { id: string }) => <i data-activity-art={id} /> }));
 vi.mock("../../../../hooks/useKidTheme", () => ({ useKidTheme: () => "film3d" }));
 vi.mock("../../../../lib/timeOfDay", () => ({ bedtimeDoorOpen: () => h.evening }));
@@ -86,7 +89,7 @@ const childFacing = (html: string) => [strip(html), ...[...html.matchAll(/\s(?:a
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
 
 beforeEach(() => {
-  h.rows = []; h.quest = []; h.made = []; h.madeState = { confirmed: true, error: false }; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.loaded = { books: true, studioQuestProgress: true };
+  h.rows = []; h.quest = []; h.made = []; h.madeState = { confirmed: true, error: false, current: true }; h.age = 4; h.band = false; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.loaded = { books: true, studioQuestProgress: true };
   h.hero = { name: "Noa", sheet: null, url: "/portrait.png" };
   h.upsert.mockReset(); h.upsert.mockImplementation(async () => {}); h.sfx.mockClear();
 });
@@ -233,7 +236,7 @@ describe("3.0 valley: quest entry (checklist #8)", () => {
         h.lang = lang; h.quest = steps(n);
         const html = valley();
         expect(childFacing(html)).not.toMatch(/\d/);
-        expect((html.match(/data-done="true"/g) ?? []).length).toBe(n);
+        expect((html.match(/data-done="true"/g) ?? []).length).toBe(n === 4 ? 0 : n); // done: the dots give way to the words
       }
     }
     h.lang = "en"; h.quest = steps(4);
@@ -261,7 +264,12 @@ describe("3.0 valley: hero fallback (checklist #2)", () => {
 
 /** Stream G (valley home finish): one "today" card holds plan / continue / quest by priority;
  *  Sprout's one hint carries what it displaced, with "Take me"; the dock is labelled. */
-const BOWL = { id: "bowl", ownerId: "local-sandbox", childId: "kid", creation: { kind: "bowl", glaze: "celadon", pattern: 0, seams: [0, 1, 2, 3] } };
+const row = (creation: Record<string, unknown>) => ({ id: String(creation.kind), ownerId: "local-sandbox", childId: "kid", creation });
+const CLOTH = row({ kind: "textile", cloth: "linen", motifs: [{ flower: "daisy", cell: 0, thread: 0 }] });
+const CORNER = row({ kind: "corner", layout: ["cushion", null, null, null, null, null], light: "day", scene: "garden" });
+const TUNE = row({ kind: "melody", notes: [0, 1, 2], tempo: 760 });
+const DANCE = row({ kind: "dance", moves: [0, null, 1, null, 2, null, 3, null], tempo: 500 });
+const BOWL = row({ kind: "bowl", glaze: "celadon", pattern: 0, seams: [0, 1, 2, 3] });
 describe("3.0 valley: Continue my creation (BP H6) in the one today card", () => {
   it("no creation: no Continue card; the quest holds the card", () => {
     const html = valley();
@@ -269,17 +277,17 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain("data-studio-open-quest");
   });
   it("a confirmed creation takes the card (EN and HE), never says saved, and opens its maker", () => {
-    h.made = [BOWL];
+    h.made = [CLOTH];
     const onActivity = vi.fn(), onCollection = vi.fn();
     const html = valley({ onActivity, onCollection });
-    expect(html).toContain('data-studio3-continue="bowl"');
+    expect(html).toContain('data-studio3-continue="textile"');
     expect(html).not.toContain("data-studio-open-quest");
     expect(strip(html)).toContain("Continue my creation");
-    expect(strip(html)).toContain("My bowl is waiting.");
-    expect(html).toContain('data-activity-art="mend-bowl"');
+    expect(strip(html)).toContain("My cloth is waiting.");
+    expect(html).toContain('data-activity-art="stitch-garden"');
     expect(childFacing(html)).not.toMatch(/\bsaved\b|\d/i);
     button("data-studio3-continue")!.onClick();
-    expect(onActivity).toHaveBeenCalledWith("mend-bowl");
+    expect(onActivity).toHaveBeenCalledWith("stitch-garden");
     expect(onCollection).not.toHaveBeenCalled();
     h.lang = "he";
     const he = valley();
@@ -287,24 +295,57 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(childFacing(he)).not.toMatch(/נשמר|\d/);
   });
   it("without onActivity, Continue opens My creations", () => {
-    h.made = [BOWL];
+    h.made = [CLOTH];
     const onCollection = vi.fn();
     valley({ onCollection });
     button("data-studio3-continue")!.onClick();
     expect(onCollection).toHaveBeenCalledTimes(1);
   });
-  it("only a read-back, acknowledged creation: a pending write, an error or a bad row shows nothing", () => {
-    h.made = [BOWL];
-    h.madeState = { confirmed: false, error: false };
+  it("only a read-back, acknowledged creation: pending, error, a stale read, another owner or a bad row shows nothing", () => {
+    h.made = [CLOTH];
+    h.madeState = { confirmed: false, error: false, current: true };
     expect(valley()).not.toContain("data-studio3-continue");
-    h.madeState = { confirmed: true, error: true };
+    h.madeState = { confirmed: true, error: true, current: true };
     expect(valley()).not.toContain("data-studio3-continue");
-    h.madeState = { confirmed: true, error: false };
-    h.made = [{ ...BOWL, childId: "another-child" }, { ...BOWL, id: "bowl", creation: { kind: "bowl", glaze: "gold", pattern: 0, seams: [0] } }];
+    h.madeState = { confirmed: true, error: false, current: false };
+    expect(valley()).not.toContain("data-studio3-continue");
+    h.madeState = { confirmed: true, error: false, current: true };
+    h.made = [{ ...CLOTH, ownerId: "someone-else" }];
+    expect(valley()).not.toContain("data-studio3-continue");
+    h.made = [{ ...CLOTH, childId: "another-child" }, { ...CLOTH, creation: { kind: "textile", cloth: "velvet", motifs: [] } }];
     expect(valley()).not.toContain("data-studio3-continue");
   });
-  it("while creations load, the card waits (nothing jumps from quest to continue)", () => {
+  it("a bowl is never offered (Mend the Bowl does not reopen it); the quest keeps the card", () => {
     h.made = [BOWL];
+    const html = valley();
+    expect(html).not.toContain("data-studio3-continue");
+    expect(html).toContain("data-studio-open-quest");
+  });
+  it("the rhythm activity's own kind only: a tune without Hero Band, a dance with it", () => {
+    h.made = [DANCE];
+    expect(valley()).not.toContain("data-studio3-continue");
+    h.made = [TUNE];
+    expect(valley()).toContain('data-studio3-continue="melody"');
+    h.band = true;
+    expect(valley()).not.toContain("data-studio3-continue");
+    h.made = [DANCE];
+    expect(valley()).toContain('data-studio3-continue="dance"');
+  });
+  it("several creations: textile, then bottle, then corner, then the tune", () => {
+    h.made = [TUNE, CORNER, CLOTH];
+    expect(valley()).toContain('data-studio3-continue="textile"');
+    h.made = [TUNE, CORNER];
+    expect(valley()).toContain('data-studio3-continue="corner"');
+  });
+  it("an activity this child is not offered (age) falls through to the quest", () => {
+    h.age = 2;
+    h.made = [CLOTH];
+    const html = valley();
+    expect(html).not.toContain("data-studio3-continue");
+    expect(html).toContain("data-studio-open-quest");
+  });
+  it("while creations load, the card waits (nothing jumps from quest to continue)", () => {
+    h.made = [CLOTH];
     h.loaded = { books: true, studioQuestProgress: true, studioCreations: false };
     const html = valley();
     expect(html).toContain('data-s3-rail="pending"');
@@ -312,25 +353,25 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
   });
   it("a running plan keeps the card; the creation becomes Sprout's first hint, with Take me", () => {
     h.rows = [plan];
-    h.made = [BOWL];
+    h.made = [CLOTH];
     const onActivity = vi.fn();
     const html = valley({ onActivity });
     expect(html).toContain("data-kid-plan-rail");
     expect(html).not.toContain("data-studio3-continue");
     expect(html).toContain('data-studio3-take-me="continue"');
-    expect(strip(html)).toContain("My bowl is waiting.");
+    expect(strip(html)).toContain("My cloth is waiting.");
     button("data-studio3-take-me")!.onClick();
-    expect(onActivity).toHaveBeenCalledWith("mend-bowl");
+    expect(onActivity).toHaveBeenCalledWith("stitch-garden");
   });
 });
 
 describe("3.0 valley: Sprout's hint with Take me (checklist #4)", () => {
   it("the Continue card displaces the quest into Sprout's first hint; Take me starts it", () => {
-    h.made = [BOWL];
+    h.made = [CLOTH];
     const onQuest = vi.fn();
     const html = valley({ onQuest });
     expect(html).toContain('data-studio3-take-me="quest"');
-    expect(strip(html)).toContain("Take me");
+    expect(strip(html)).toContain("Your cozy corner waits.");
     button("data-studio3-take-me")!.onClick();
     expect(onQuest).toHaveBeenCalledTimes(1);
   });
@@ -344,6 +385,13 @@ describe("3.0 valley: Sprout's hint with Take me (checklist #4)", () => {
     const he = strip(valley());
     expect(he).toContain("בואו נלך");
     expect(he).not.toMatch(/\d/);
+  });
+  it("a child with no hero: hint and Take me from the first paint; the no-hero line in Sprout's own bubble", () => {
+    h.hero = { name: "Noa", sheet: null, url: null };
+    const html = valley();
+    expect(html).toContain("data-studio3-take-me");
+    expect(html).toContain('data-s3-say="no-hero"');
+    expect(html.match(/data-mascot/g)?.length).toBe(1);
   });
   it("two choices stay two: Play and Make are the dock's only action buttons", () => {
     const html = valley();

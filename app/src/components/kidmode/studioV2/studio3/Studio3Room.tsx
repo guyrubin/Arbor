@@ -46,7 +46,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     if (s.target.kind !== "activity") return false;
     const id = s.target.id;
     const refId = studioActivity(id)?.legacyWorldId ?? id;
-    return souvenirs.items.some((item) => item.kind === "world" && item.refId === refId);
+    return souvenirs.confirmed && souvenirs.items.some((item) => item.kind === "world" && item.refId === refId);
   };
   const plate = STUDIO3_ROOM_PLATES[room];
   const host = studio3Host(room);
@@ -178,24 +178,27 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
           const kept = keptOf(s);
           return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
             data-react={react?.key === s.key ? s.reaction : undefined} aria-expanded={s.target.kind === "toy" ? undefined : chosen === s.key}
-            aria-label={title ? (kept ? `${title}, ${legacy.kept}` : title) : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
+            aria-label={title ? (kept ? `${title}, ${copy.kept}` : title) : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
             style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined }}>
             {s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
             {sheet && <span className="s3-sprite-wrap" aria-hidden="true"><span className="s3-sprite" style={{ ["--s3-sheet" as string]: `url(${sheet.src})`, ["--s3-cell" as string]: sheet.aspect, animationDelay: `${i * -0.37}s` }} /></span>}
             {react?.key === s.key && <span className="s3-ping" key={react.n} aria-hidden="true" data-studio3-ping={s.key}>{room === "sound" ? <Music size={18} /> : <Sparkle size={18} />}</span>}
             {s.target.kind !== "toy" && chosen !== s.key && (kept
-              ? <span className="s3-pin s3-pin--kept" aria-hidden="true" data-studio3-kept={s.key}><Check size={16} /><span>{legacy.kept}</span></span>
+              ? <span className="s3-pin s3-pin--kept" aria-hidden="true" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-kept={s.key}><Check size={16} /><span>{copy.kept}</span></span>
               : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}
-        {chosenSpot && <button type="button" className="s3-play" data-studio3-open={chosenSpot.key} data-at={chosenSpot.y - chosenSpot.h < 28 ? "below" : "above"}
-          style={{ left: `${Math.min(84, Math.max(16, chosenSpot.x))}%`, top: `${chosenSpot.y - chosenSpot.h < 28 ? chosenSpot.y : chosenSpot.y - chosenSpot.h}%` }} onClick={() => open(chosenSpot)}>
+        {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
+            It sits below a spot only when the spot is near the top and ends high; a tall spot (the
+            bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
+        {chosenSpot && (() => { const below = chosenSpot.y - chosenSpot.h < 28 && chosenSpot.y <= 60; return <button type="button" className="s3-play" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-open={chosenSpot.key} data-at={below ? "below" : "above"}
+          style={{ left: `${Math.min(84, Math.max(16, chosenSpot.x))}%`, top: `${below ? chosenSpot.y : Math.max(chosenSpot.y - chosenSpot.h, 26)}%` }} onClick={() => open(chosenSpot)}>
           <Play size={20} aria-hidden="true" />
           {/* Checklist #20: one line under the title for the reading parent (the shelf's description). */}
           <span className="s3-play__text"><span>{copy.playThis(titleOf(chosenSpot) ?? "")}</span>
             {chosenSpot.target.kind === "activity" && titles[chosenSpot.target.id]?.description && <small data-studio3-play-line="">{titles[chosenSpot.target.id].description}</small>}</span>
-          {keptOf(chosenSpot) && <span className="s3-play__kept" data-studio3-kept={chosenSpot.key}><Check size={16} aria-hidden="true" />{legacy.kept}</span>}
-        </button>}
+          {keptOf(chosenSpot) && <span className="s3-play__kept" data-studio3-kept={chosenSpot.key}><Check size={16} aria-hidden="true" />{copy.kept}</span>}
+        </button>; })()}
       </div>
     </div>
     {edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
