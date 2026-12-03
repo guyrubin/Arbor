@@ -123,7 +123,7 @@
   .s3-home__hero{inset-block-end:calc(var(--s3-dock-h) + var(--s3-rail-h))}
   /* No hero yet: Sprout's own line is a small sign standing at its pot, between the bottom
      row's labels (above Sprout the middle row's labels leave no room). */
-  .s3-home .s3-home__say.s3-say{inset-block-end:calc(var(--s3-dock-h) + var(--s3-rail-h) + 2px);inline-size:max-content;max-inline-size:96px;font-size:12px;line-height:1.2;padding:4px 8px;border-radius:10px}
+  .s3-home .s3-home__say.s3-say{inset-block-end:calc(var(--s3-dock-h) + var(--s3-rail-h) + 2px);inline-size:max-content;max-inline-size:min(120px,27vw);font-size:13px;pointer-events:none;line-height:1.2;padding:4px 8px;border-radius:10px}
   .s3-dock__mini{flex-direction:column;gap:2px;padding:4px 10px;font-size:13px}
   .s3-sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -164,7 +164,7 @@
   .s3-home{min-block-size:max(320px,100svh);--s3-dock-h:calc(max(10px,env(safe-area-inset-bottom)) + 70px);--s3-rail-h:0px;--s3-rail-w:min(400px,46%);--s3-hero-at:50%;--s3-hero-scale:.42;--s3-portal:56px;--s3-label-h:26px;--s3-portal-gap:4px;--s3-place-w:150px}
   .s3-portal{--x:var(--wx);--y:var(--wy)}
   /* No hero yet: Sprout's bubble sits beside Sprout, below the portal row. */
-  .s3-home .s3-home__say.s3-say{inset-block-end:calc(var(--s3-dock-h) + 24px);inset-inline-start:calc(var(--s3-hero-at) + 34px);transform:none;max-inline-size:170px;font-size:13px;padding:6px 10px;border-radius:14px}
+  .s3-home .s3-home__say.s3-say{inset-block-end:calc(var(--s3-dock-h) + 24px);inset-inline-start:calc(var(--s3-hero-at) + 34px);transform:none;max-inline-size:170px;font-size:13px;padding:6px 10px;border-radius:14px;pointer-events:none}
   .s3-home__header{inset-block-start:10px}
   .s3-home__hello{padding:6px 14px}
   .s3-home__hello h1{font-size:22px}
@@ -180,6 +180,8 @@
   .s3-rail__open,.s3-rail .s3-rail__tried{flex:none;min-block-size:46px}
   .s3-rail--quest{padding:4px}
   .s3-rail__quest{min-block-size:52px}
+  /* The one-row rail is 64 px tall: the line under the title stays on one line here. */
+  .s3-rail__quest small{display:block;white-space:nowrap;text-overflow:ellipsis}
   .s3-sheet{grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 12px;gap:8px}
   .s3-sheet button.s3-door{padding:5px}
   .s3-door__art{aspect-ratio:2.2/1}

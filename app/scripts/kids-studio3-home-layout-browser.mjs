@@ -144,9 +144,13 @@ try {
           hintKey: document.querySelector('[data-s3-hint]')?.getAttribute('data-s3-hint') ?? null,
           sprouts: document.querySelectorAll('.s3-home__hi .studio-v2__sprout').length,
           // Text cut by a line clamp or an ellipsis: the card's line, the today card's words.
-          clipped: [...document.querySelectorAll('.s3-home__guide > p, .s3-rail__quest strong, .s3-rail__quest small, .s3-home__say')].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
+          // Short landscape keeps the rail's second line to one line with an ellipsis (64 px rail).
+          clipped: [...document.querySelectorAll(`.s3-home__guide > p, .s3-rail__quest strong, ${matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? '' : '.s3-rail__quest small, '}.s3-home__say`)].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
           doorSprites: [...document.querySelectorAll('#s3-all-games [data-studio3-world]')].map((el) => { const art = el.querySelector('.s3-door__art').getBoundingClientRect(); const img = [...el.querySelectorAll('img[data-hero-pose]')].find((i) => getComputedStyle(i).opacity !== '0' && getComputedStyle(i).visibility !== 'hidden'); if (!img) return { id: el.dataset.studio3World, none: true }; const b = img.getBoundingClientRect(); return { id: el.dataset.studio3World, inside: b.left >= art.left - 1 && b.right <= art.right + 1 && b.top >= art.top - 1 && b.bottom <= art.bottom + 1, gap: Math.round(art.bottom - b.bottom), box: [Math.round(b.left - art.left), Math.round(b.top - art.top), Math.round(b.width), Math.round(b.height), Math.round(art.width), Math.round(art.height)] }; }),
           takeMe: r(document.querySelector('[data-studio3-take-me]')),
+          questSpill: (() => { const b = document.querySelector('.s3-rail__quest'), rail = document.querySelector('.s3-rail'); if (!b || !rail) return false; const x = b.getBoundingClientRect(), y = rail.getBoundingClientRect(); return x.bottom > y.bottom + 1 || x.top < y.top - 1 || [...b.querySelectorAll('strong, small')].some((t) => t.getBoundingClientRect().bottom > y.bottom + 1); })(),
+          // A tap on Sprout's middle reaches Sprout, not the sign standing at its pot.
+          heroTap: (() => { const hero = document.querySelector('.s3-home__hero'); if (!hero) return true; const say = document.querySelector('.s3-home__say'); const pts = [hero.getBoundingClientRect()]; if (say) { const a = say.getBoundingClientRect(), b = pts[0]; const x = Math.max(a.left, b.left), X = Math.min(a.right, b.right), y = Math.max(a.top, b.top), Y = Math.min(a.bottom, b.bottom); if (x < X && y < Y) pts.push({ left: x, right: X, top: y, bottom: Y }); } return pts.every((p) => { const el = document.elementFromPoint((p.left + p.right) / 2, (p.top + p.bottom) / 2); return !el || !!el.closest('.s3-home__hero') || !el.closest('.s3-home__say'); }); })(),
           hello: r(document.querySelector('.s3-home__hello')),
           guideOverflow: (() => { const g = document.querySelector('.s3-home__guide'), c = document.querySelector('.s3-home__hello'); if (!g) return true; const a = g.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right > b.right + 1 || a.left < b.left - 1 || a.bottom > b.bottom + 1; })(),
           dockButtons: [...document.querySelectorAll('.s3-dock button')].map((el) => { const b = el.getBoundingClientRect(); const label = el.querySelector('span') ?? el; return { name: el.textContent.trim(), w: b.width, h: b.height, clipped: label.scrollWidth > label.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1, wraps: (() => { const range = document.createRange(); range.selectNodeContents(label); return new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1; })(), aria: el.getAttribute('aria-label') }; }),
@@ -188,6 +192,8 @@ try {
         if (!m.takeMe) fail('no "Take me" with Sprout\'s hint');
         else if (m.takeMe.width < 44 || m.takeMe.height < 44) fail(`"Take me" is ${Math.round(m.takeMe.width)}x${Math.round(m.takeMe.height)}`);
       }
+      if (m.questSpill) fail("the today card's words spill out of the rail");
+      if (!m.heroTap) fail("Sprout's line swallows a tap meant for the hero");
       if (m.clipped.length) fail(`text is cut off: ${m.clipped.join(' | ')}`);
       if (!patch.hero && m.sprouts) fail('two Sprouts: the card draws one while Sprout stands on the terrace');
       if (patch.hero && m.sprouts !== 1) fail(`the card draws ${m.sprouts} Sprouts`);

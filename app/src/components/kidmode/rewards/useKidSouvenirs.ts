@@ -1,7 +1,7 @@
 import { useCallback, useRef } from "react";
 import { useChildCollection } from "../../../hooks/useChildCollection";
 import { useAuth } from "../../../context/AuthContext";
-import { firebaseEnabled } from "../../../lib/firebase";
+import { kidStoreAccess } from "./kidStoreAccess";
 import { souvenirToAward, type KidSouvenir, type SouvenirKind } from "./kidSouvenirs";
 
 /** Existing offline-capable ledger. Deterministic ids prevent duplicate rows;
@@ -10,10 +10,8 @@ import { souvenirToAward, type KidSouvenir, type SouvenirKind } from "./kidSouve
 export function useKidSouvenirs(childId: string) {
   const store = useChildCollection<KidSouvenir>(childId, "kidSouvenirs");
   const { user } = useAuth();
-  // The unauthenticated hosted app is NOT the local sandbox. A sign-out must
-  // never expose device-local demo progress or allow a new keepsake write.
-  // A configured Firebase client without a usable remote store also fails closed.
-  const canAccess = !firebaseEnabled || (typeof user?.uid === "string" && !!user.uid.trim() && user.uid !== "local-sandbox" && store.remote);
+  // A sign-out must never expose device-local demo progress or allow a new keepsake write.
+  const canAccess = kidStoreAccess(user?.uid, store.remote);
   const scopeKey = `${canAccess ? user?.uid ?? "local" : "signed-out"}:${childId}`;
   const lifetime = useRef({ scopeKey, revision: 0 });
   if (lifetime.current.scopeKey !== scopeKey) lifetime.current = { scopeKey, revision: lifetime.current.revision + 1 };

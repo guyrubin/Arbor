@@ -37,11 +37,13 @@ describe("Studio3Room: Kept marks (checklist #19)", () => {
     expect(spot(html, "bush")).toMatch(/aria-label="[^"]+, Kept"/);
     h.lang = "he";
     const he = room();
-    expect(he).toMatch(/data-studio3-kept="bush"[^>]*dir="rtl"|dir="rtl"[^>]*data-studio3-kept="bush"/);
+    // The pin box stays LTR with the plate (its insets must not flip); only its word reads RTL.
+    expect(he).toMatch(/data-studio3-kept="bush"[^>]*>(?:(?!<\/span>).)*<span dir="rtl">שמור אצלי<\/span>/);
+    expect(he).not.toMatch(/<span[^>]*class="s3-pin s3-pin--kept"[^>]*dir=/);
     expect(he).toContain("שמור אצלי");
     expect(spot(he, "bush")).toMatch(/aria-label="[^"]+, שמור אצלי"/);
   });
-  it("a book souvenir or an unconfirmed read marks nothing", () => {
+  it("a book souvenir, or a souvenir read the listener has not settled, marks nothing", () => {
     h.souvenirs = [{ kind: "book", refId: "memory" }];
     expect(room()).not.toContain("data-studio3-kept");
     h.souvenirs = [{ kind: "world", refId: "memory" }];

@@ -654,6 +654,8 @@ async function part7Quest(cell, record) {
   record.part7Quest = { opened: true };
 }
 
+/** Part 8: the bush's Kept pin offset per screen size, so EN and HE cells compare. */
+const keptPinAt = new Map();
 async function part8HomeFinish(cell, record) {
   const { page, viewport } = cell;
   await cell.go();
@@ -705,6 +707,19 @@ async function part8HomeFinish(cell, record) {
   assert.deepEqual(roomBleed, { x: 0, w: viewport.w }, 'The room is full bleed');
   assert.equal(await page.locator('[data-studio3-spot="bush"]').getAttribute('data-kept'), 'true', 'The kept activity is marked');
   assert.equal(await page.locator('[data-studio3-kept="bush"]').count(), 1, 'Its pin says Kept');
+  // The Kept pin sits where the EN one does in either language (the plate is LTR; a dir on the
+  // pin box would flip its insets): centred on a zone spot, past the inline-end corner otherwise.
+  const pin = await page.evaluate(() => {
+    const spot = document.querySelector('[data-studio3-spot="bush"]'), pill = document.querySelector('[data-studio3-kept="bush"]');
+    const a = spot.getBoundingClientRect(), b = pill.getBoundingClientRect();
+    return { zone: spot.hasAttribute('data-zone'), dx: Math.round(b.x + b.width / 2 - (a.x + a.width / 2)), dy: Math.round(b.y + b.height / 2 - (a.y + a.height / 2)), right: Math.round(b.right - a.right), dir: getComputedStyle(pill).direction };
+  });
+  assert.equal(pin.dir, 'ltr', 'The Kept pin box stays LTR with the plate');
+  if (pin.zone) assert.ok(Math.abs(pin.dx) <= 3 && Math.abs(pin.dy) <= 3, `The Kept pin is centred on its zone (${JSON.stringify(pin)})`);
+  else assert.ok(pin.right >= 0, `The Kept pin sits past the spot's right corner (${JSON.stringify(pin)})`);
+  const seen = keptPinAt.get(`${viewport.w}x${viewport.h}`);
+  if (seen) assert.ok(Math.abs(seen.dx - pin.dx) <= 3 && Math.abs(seen.dy - pin.dy) <= 3, `The Kept pin matches the other language's position (${JSON.stringify({ seen, pin })})`);
+  else keptPinAt.set(`${viewport.w}x${viewport.h}`, pin);
   assert.equal(await page.locator('[data-studio3-spot="barrel"]').getAttribute('data-kept'), 'false', 'An unplayed activity is not marked');
   await hitTest(page, 'bush');
   await shot(cell, 'room-kept');

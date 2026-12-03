@@ -40,7 +40,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const legacy = studioCopy(lang);
   const titles = legacy.activities;
   // Checklist #19: an activity whose souvenir the child has earned wears a "Kept" mark on its pin
-  // (the same souvenir test as the legacy world shelf, StudioWorld).
+  // (the same souvenir test as the legacy world shelf, StudioWorld). Kept follows that shelf's
+  // offline-first read: useKidSouvenirs does not track write confirmation, so a locally written
+  // souvenir counts as on the legacy shelf; only its access rule and listener flag gate it here.
   const souvenirs = useKidSouvenirs(childProfile.id);
   const keptOf = (s: Studio3Spot): boolean => {
     if (s.target.kind !== "activity") return false;
@@ -184,7 +186,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
             {sheet && <span className="s3-sprite-wrap" aria-hidden="true"><span className="s3-sprite" style={{ ["--s3-sheet" as string]: `url(${sheet.src})`, ["--s3-cell" as string]: sheet.aspect, animationDelay: `${i * -0.37}s` }} /></span>}
             {react?.key === s.key && <span className="s3-ping" key={react.n} aria-hidden="true" data-studio3-ping={s.key}>{room === "sound" ? <Music size={18} /> : <Sparkle size={18} />}</span>}
             {s.target.kind !== "toy" && chosen !== s.key && (kept
-              ? <span className="s3-pin s3-pin--kept" aria-hidden="true" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-kept={s.key}><Check size={16} /><span>{copy.kept}</span></span>
+              ? <span className="s3-pin s3-pin--kept" aria-hidden="true" data-studio3-kept={s.key}><Check size={16} /><span dir={lang === "he" ? "rtl" : "ltr"}>{copy.kept}</span></span>
               : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}

@@ -1,6 +1,6 @@
 import { useAuth } from '../../../context/AuthContext';
 import { useChildCollection } from '../../../hooks/useChildCollection';
-import { firebaseEnabled } from '../../../lib/firebase';
+import { kidStoreAccess } from '../rewards/kidStoreAccess';
 import { CORNER_OBJECTS, type CornerLayout } from './games/gameRules';
 import type { NoteId } from './games/adventures/adventureRules';
 import { validDance, type MoveId } from './games/adventures/heroBandRules';
@@ -67,9 +67,9 @@ export function useConfirmedStudioCreations(childId: string) {
   const { user } = useAuth();
   const ownerId = user?.uid ?? 'local';
   const store = useChildCollection<SavedStudioCreation>(childId, 'studioCreations', { trackConfirmation: true, acceptCachedNoPendingWrites: true });
-  // The souvenirs' access rule (useKidSouvenirs): with Firebase configured, only a real signed-in
+  // The souvenirs' access rule (kidStoreAccess): with Firebase configured, only a real signed-in
   // owner on the remote store; a signed-out or sandbox visitor sees nothing.
-  const canAccess = !firebaseEnabled || (typeof user?.uid === 'string' && !!user.uid.trim() && user.uid !== 'local-sandbox' && store.remote);
+  const canAccess = kidStoreAccess(user?.uid, store.remote);
   const confirmed = canAccess && store.loaded && store.confirmed && !store.error && store.isCurrent();
   return { loaded: store.loaded, items: confirmed ? store.items.filter(item => creationForScope(item, ownerId, childId)) : [] };
 }
