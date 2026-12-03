@@ -17,6 +17,30 @@ export const useArbor = () => arbor;
 export const useArborOptional = useArbor;
 export const useAuth = () => ({ user: { uid: 'local-sandbox' }, loading: false });
 export const isKidModeActive = () => true;
+/** Kid Mode persistence for the overlay review (?studio3Overlay): the same key and JSON shape
+ *  as lib/kidModeGate, so a reload inside Kid Mode restores the persisted view. */
+const KIDMODE_KEY = 'arbor.kidmode.active';
+export function readKidModeState(): { open: boolean; view?: string; worldId?: string | null } {
+  try { const v = JSON.parse(localStorage.getItem(KIDMODE_KEY) ?? 'null'); return v?.open === true ? { open: true, view: typeof v.view === 'string' ? v.view : undefined, worldId: typeof v.worldId === 'string' ? v.worldId : null } : { open: false }; }
+  catch { return { open: false }; }
+}
+export function writeKidModeState(state: { open: boolean; view?: string; worldId?: string | null }) {
+  try { if (state.open) localStorage.setItem(KIDMODE_KEY, JSON.stringify({ open: true, view: state.view, worldId: state.worldId ?? undefined })); else localStorage.removeItem(KIDMODE_KEY); } catch { /* preview only */ }
+}
+export const setKidModeActive = () => {};
+/** Synthetic KidModeContext: open on first load (the review starts inside Kid Mode), closed only
+ *  by the real hold-to-exit gate; the parent side is a plain marker. */
+const KidMode = createContext({ isKidModeOpen: false, openKidMode: (_?: unknown) => {}, closeKidMode: () => {} });
+export function KidModeProvider({ children }: { children: React.ReactNode }) {
+  const [isKidModeOpen, setOpen] = useState(() => {
+    if (!localStorage.getItem(KIDMODE_KEY) && !sessionStorage.getItem('arbor.v2-design-preview.closed')) writeKidModeState({ open: true, view: 'home', worldId: null });
+    return readKidModeState().open;
+  });
+  const openKidMode = () => { writeKidModeState({ open: true, view: 'home', worldId: null }); setOpen(true); };
+  const closeKidMode = () => { writeKidModeState({ open: false }); sessionStorage.setItem('arbor.v2-design-preview.closed', '1'); setOpen(false); };
+  return <KidMode.Provider value={{ isKidModeOpen, openKidMode, closeKidMode }}>{children}</KidMode.Provider>;
+}
+export const useKidMode = () => useContext(KidMode);
 export const subscribeKidMode = () => () => {};
 export const noteKidActivity = () => {};
 export const track = () => {};
@@ -29,7 +53,8 @@ export function useChildCollection<T extends {id: string}>(childId: string, name
   return useMemo(() => {
     const persist = async (next: T[]) => { const bounded = next.slice(-100); localStorage.setItem(key, JSON.stringify(bounded)); rows.set(key, bounded); listeners.forEach(fn => fn()); };
     return { items: rows.get(key) as T[], loaded: true, confirmed: true, remote: false, error: false, isCurrent: () => active.current,
-      upsert: (item: T) => persist([...(rows.get(key) as T[]).filter(row => row.id !== item.id), item]),
+      // { merge: true } keeps the row's other fields, as the real collection does (a plan try patch).
+      upsert: (item: T, options?: { merge?: boolean }) => { const prior = (rows.get(key) as T[]).find(row => row.id === item.id); return persist([...(rows.get(key) as T[]).filter(row => row.id !== item.id), options?.merge && prior ? { ...prior, ...item } : item]); },
       remove: (id: string) => persist((rows.get(key) as T[]).filter(row => row.id !== id)), replaceAll: persist };
   }, [key, rows.get(key)]);
 }

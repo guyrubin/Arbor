@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, studioActivity } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3Spots } from "./studio3Rooms";
@@ -30,6 +30,26 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
     const placed = new Set(STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : [])));
     for (const id of [...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS]) expect(placed.has(id), id).toBe(true);
   });
+  it("exactly 21 activities are placed: the 20 above plus Sound Explorer in the Sound Workshop (Guy, 2 Dec 2026)", () => {
+    const placed = STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : []));
+    expect(placed).toHaveLength(21);
+    expect(new Set(placed).size).toBe(21);
+    const extra = placed.filter((id) => !([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS] as string[]).includes(id));
+    expect(extra).toEqual(["sound-explorer"]);
+    expect(studio3RoomForActivity("sound-explorer")).toBe("sound");
+    // the arcade/parent-only games stay out of the rooms (decision 4: only Sound Explorer moves)
+    for (const id of ["beat", "pose", "adventures", "reading", "speech", "feelings", "mimic"]) expect(studio3RoomForActivity(id), id).toBeNull();
+  });
+  it("every toy has its own line in both languages (no line borrowed from another room)", () => {
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "toy") {
+      expect(en.toySays[s.key], `${room}/${s.key}`).toBeTruthy();
+      expect(he.toySays[s.key], `${room}/${s.key}`).toMatch(HEBREW);
+    }
+    const pads = ["pad-amber", "pad-blue", "pad-violet"].map((k) => en.toySays[k]);
+    expect(new Set(pads).size).toBe(3);
+    for (const l of pads) expect(en.toyLines).not.toContain(l);
+  });
   it("each activity lives in one room, so Back from a game is unambiguous", () => {
     const seen = new Map<string, string>();
     for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "activity") {
@@ -44,7 +64,8 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
       expect(s.x, `${room}/${s.key}`).toBeGreaterThanOrEqual(0); expect(s.x).toBeLessThanOrEqual(100);
       expect(s.y).toBeGreaterThan(0); expect(s.y).toBeLessThanOrEqual(100);
       expect(s.h).toBeGreaterThanOrEqual(8);
-      if (!s.toy) expect(s.w ?? 0).toBeGreaterThanOrEqual(5);
+      if (!s.toy && !s.sprite) expect(s.w ?? 0).toBeGreaterThanOrEqual(5);
+      expect(s.toy && s.sprite, `${room}/${s.key} is a still toy or a looping one, not both`).toBeFalsy();
     }
   });
   it("an activity the catalogue would not offer is left out of the picture (not shown locked)", () => {
@@ -66,12 +87,34 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
   it("plates, portals, valley, toys, rover and parts are on disk", () => {
     const paths = [
       ...Object.values(STUDIO3_ROOM_PLATES).flatMap((p) => [p.src800, p.srcLarge]),
-      ...Object.values(STUDIO3_PORTALS).map((p) => p.src), ...Object.values(STUDIO3_VALLEY), ...Object.values(STUDIO3_TOYS),
+      ...Object.values(STUDIO3_PORTALS).map((p) => p.src), ...Object.values(STUDIO3_VALLEY), ...Object.values(STUDIO3_TOYS), ...Object.values(STUDIO3_SPRITES).map((s) => s.src),
       STUDIO3_GARAGE.plate.src800, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src, STUDIO3_GARAGE.course.src1000, STUDIO3_GARAGE.rover,
       ...Object.values(STUDIO3_GARAGE.wheels), ...Object.values(STUDIO3_GARAGE.addons),
       ...STUDIO3_ROOM_ORDER.flatMap((r) => { const h = studio3Host(r); return [h.src, h.src480, h.cheer]; }),
     ];
     for (const p of paths) expect(onDisk(p), p).toBe(true);
+  });
+  it("every toy (still or looping) has a spoken name in both languages", () => {
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "toy" && (s.toy || s.sprite) && s.key !== "ball") {
+      expect(en.spotNames[s.key], s.key).toBeTruthy();
+      expect(he.spotNames[s.key], s.key).toMatch(HEBREW);
+    }
+  });
+  it("every rooms-v2, room-music and foley file on disk has source, licence and date; its human sign-off waits for Guy", () => {
+    const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-3-art.json"), "utf8"));
+    const byPath = new Map<string, { source?: { tool?: string }; licence?: string; date?: string; signoff?: Record<string, string> }>(record.files.map((f: { path: string }) => [f.path, f]));
+    const walk = (rel: string): string[] => readdirSync(path.join(PUBLIC, rel), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(`${rel}/${e.name}`) : [`${rel}/${e.name}`]);
+    const files = ["/visuals/studio-v2/kids3/rooms-v2", "/audio/kid/studio3-music", "/audio/kid/studio3-sfx"].flatMap(walk);
+    expect(files.length).toBeGreaterThanOrEqual(37);
+    for (const p of files) {
+      const f = byPath.get(p);
+      expect(f, p).toBeTruthy();
+      expect(f!.source?.tool, p).toBeTruthy();
+      expect(f!.licence, p).toBeTruthy();
+      expect(f!.date, p).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Object.values(f!.signoff ?? {}), p).toContain("pending (Guy)");
+    }
   });
   it("hosts are the crew (never Bebe or GobGob)", () => {
     for (const r of STUDIO3_ROOM_ORDER) expect(["chock", "pep", "aya"]).toContain(studio3Host(r).crew);
@@ -80,6 +123,13 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
     const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-3-art.json"), "utf8"));
     const listed = new Set(record.files.map((f: { path: string }) => f.path));
     for (const p of [...Object.values(STUDIO3_TOYS), STUDIO3_GARAGE.rover, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src]) expect(listed.has(p), p).toBe(true);
+    // rooms v2: every new plate and looping toy is recorded with its generation job
+    const v2 = [...(["story", "sound", "trail", "cozy"] as const).flatMap((r) => [STUDIO3_ROOM_PLATES[r].src800, STUDIO3_ROOM_PLATES[r].srcLarge]), ...Object.values(STUDIO3_SPRITES).map((s) => s.src)];
+    for (const p of v2) {
+      const f = record.files.find((x: { path: string }) => x.path === p);
+      expect(f, p).toBeTruthy();
+      expect(f.source?.job, p).toMatch(/^[0-9a-f-]{36}$/);
+    }
   });
 });
 
@@ -90,6 +140,31 @@ describe("Kids Studio 3.0 copy: English and Hebrew, both whole", () => {
     for (const k of Object.keys(en.dock) as (keyof typeof en.dock)[]) expect(he.dock[k]).toMatch(HEBREW);
     for (const o of ["short", "boing", "jump", "splash", "loop"] as const) { expect(he.garage.result[o].title).toMatch(HEBREW); expect(he.garage.tip[o]).toMatch(HEBREW); }
     expect(he.toyLines).toHaveLength(en.toyLines.length);
+  });
+  it("Stream F: every room has its own host lines, every toy its own lines, EN and HE in step", () => {
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const r of STUDIO3_ROOM_ORDER) {
+      expect(en.roomLines[r][0], r).toBe(en.rooms[r].host);
+      expect(he.roomLines[r][0], r).toBe(he.rooms[r].host);
+      expect(he.roomLines[r]).toHaveLength(en.roomLines[r].length);
+      for (const l of he.roomLines[r]) expect(l).toMatch(HEBREW);
+    }
+    expect(Object.keys(he.spotLines).sort()).toEqual(Object.keys(en.spotLines).sort());
+    for (const k of Object.keys(en.spotLines)) {
+      expect(he.spotLines[k], k).toHaveLength(en.spotLines[k].length);
+      for (const l of he.spotLines[k]) expect(l, k).toMatch(HEBREW);
+    }
+    // Every toy drawn in any room has lines of its own; a Sound Workshop pad never says a Toybox line.
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "toy") expect(en.spotLines[s.key]?.length, s.key).toBeGreaterThan(0);
+    for (const copy of [en, he]) for (const pad of ["pad-amber", "pad-blue", "pad-violet"]) for (const l of copy.spotLines[pad]) expect(copy.toyLines).not.toContain(l);
+    expect(he.emptyRoom.toys).toMatch(HEBREW);
+    expect(he.emptyRoom.bare).toMatch(HEBREW);
+  });
+  it("Stream F: native Hebrew fixes hold (Splash is not 'flash'; the Cozy line agrees)", () => {
+    const he = studio3Copy("he");
+    expect(he.garage.result.splash.title).not.toContain("פלאש");
+    expect(he.garage.tip.splash).not.toContain("פלאש");
+    expect(he.rooms.cozy.host).not.toMatch(/בואו.*שלך/);
   });
   it("every activity a room can open already has a kid title in both languages", () => {
     for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "activity") {
@@ -135,5 +210,76 @@ describe("Kids Studio 3.0 switch (on by default since Guy, 2 Dec 2026; a device 
     expect(kidViewKey("studio-room", "toybox")).toBe("studio-room:toybox");
     expect(kidViewKey("studio-room", "trail")).not.toBe(kidViewKey("studio-room", "toybox"));
     expect(kidViewKey("studio-garage", null)).toBe("studio-garage");
+  });
+});
+
+describe("Kids Studio 3.0 rooms keep the guide's corners clear (critic, 3 Dec 2026)", () => {
+  /** Width / height of a shipped toy image, read from its WebP (VP8X) header. */
+  const toyAspect = (src: string): number => {
+    const b = readFileSync(path.join(PUBLIC, src));
+    expect(b.toString("ascii", 12, 16), src).toBe("VP8X");
+    return (b.readUIntLE(24, 3) + 1) / (b.readUIntLE(27, 3) + 1);
+  };
+  type Box = { x0: number; x1: number; y0: number; y1: number };
+  /** A drawn toy's box in % of the plate (its image is h tall; width follows its aspect). */
+  const toyBox = (room: (typeof STUDIO3_ROOM_ORDER)[number], s: (typeof STUDIO3_ROOMS)["toybox"][number]): Box | null => {
+    const aspect = s.sprite ? STUDIO3_SPRITES[s.sprite].aspect : s.toy ? toyAspect(STUDIO3_TOYS[s.toy]) : null;
+    if (aspect == null) return null;
+    const half = (s.h * aspect / STUDIO3_ROOM_PLATES[room].aspect) / 2;
+    return { x0: s.x - half, x1: s.x + half, y0: s.y - s.h, y1: s.y };
+  };
+  /** A picture zone's Play pin (36 px, centred on the zone; about 2.2 % of the plate each way). */
+  const pinBox = (s: (typeof STUDIO3_ROOMS)["toybox"][number]): Box => ({ x0: s.x - 1.3, x1: s.x + 1.3, y0: s.y - s.h / 2 - 2.2, y1: s.y - s.h / 2 + 2.2 });
+  /** The guide stands bottom-left (EN) or bottom-right (HE): below 85 %, in the outer 30 %. */
+  const inCorner = (b: Box) => b.y1 > 85 && (b.x0 < 30 || b.x1 > 70);
+  const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+  it("no drawn toy and no Play pin sits in either bottom corner band", () => {
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) {
+      const zone = !s.toy && !s.sprite;
+      const box = zone ? (s.target.kind === "toy" ? null : pinBox(s)) : toyBox(room, s);
+      if (!box) continue; // a toy zone traces the picture (the pads, the cushions): checked in the browser
+      expect(inCorner(box), `${room}/${s.key} ${JSON.stringify(box)}`).toBe(false);
+    }
+  });
+
+  it("no drawn toy hides inside a picture zone (each object answers on its own)", () => {
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) {
+      const box = !s.toy && !s.sprite ? null : toyBox(room, s);
+      if (!box) continue;
+      const area = (box.x1 - box.x0) * (box.y1 - box.y0);
+      for (const z of STUDIO3_ROOMS[room]) {
+        if (z === s || z.toy || z.sprite) continue;
+        const zb = { x0: z.x - (z.w ?? 0) / 2, x1: z.x + (z.w ?? 0) / 2, y0: z.y - z.h, y1: z.y };
+        expect(overlap(box, zb) / area, `${room}/${s.key} in ${z.key}`).toBeLessThanOrEqual(0.15);
+      }
+    }
+  });
+
+  it("the shelf of books is back at the bottom of Story Stage, above the guide's bubble", () => {
+    const books = STUDIO3_ROOMS.story.find((s) => s.key === "books")!;
+    expect([books.y, books.h]).toEqual([92, 14]);
+  });
+});
+
+describe("Kids Studio 3.0 room guide gives the room back (critic, 3 Dec 2026)", () => {
+  const css = readFileSync(path.join(HERE, "studio3.css"), "utf8");
+  const room = readFileSync(path.join(HERE, "Studio3Room.tsx"), "utf8");
+  it("the bubble steps back a few seconds after each line and a touch brings it back", () => {
+    const ms = Number(room.match(/STUDIO3_SAY_MS = (\d+)/)?.[1]);
+    expect(ms).toBeGreaterThanOrEqual(4000);
+    expect(ms).toBeLessThanOrEqual(8000);
+    expect(room).toMatch(/data-quiet=\{quiet \? "" : undefined\}/);
+    expect(room).toMatch(/setSaid\(\(n\) => n \+ 1\)/);
+    expect(css).toMatch(/\.s3-room \.s3-say\[data-quiet\]\{opacity:0;visibility:hidden;/);
+    // the rise animation must not hold opacity at 1 over the fade
+    expect(css).toMatch(/\.s3-room \.s3-say\{animation-fill-mode:backwards;/);
+  });
+  it("reduced motion hides the bubble at once (no fade)", () => {
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\{\s*\.s3-home \*,\.s3-room \*[^}]*transition:none!important/);
+  });
+  it("phones get a compact bubble and short screens a smaller guide, still readable (14 px)", () => {
+    expect(css).toMatch(/@media \(max-width:480px\),\(max-height:760px\)\{\s*\.s3-room \.s3-say\{max-inline-size:180px;[^}]*font-size:14px/);
+    expect(css).toMatch(/@media \(max-height:760px\)\{\s*\.s3-room \.s3-host img\{block-size:clamp\(72px,13vh,110px\)\}/);
   });
 });

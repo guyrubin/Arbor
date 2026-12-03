@@ -10,9 +10,22 @@ export interface Studio3Copy {
   rooms: Record<Studio3RoomId, { title: string; host: string }>;
   dock: { play: string; make: string; read: string; mine: string; all: string; allTitle: string; close: string };
   whereTo: string;
+  /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
+  planBook: string;
   playThis: (title: string) => string;
   toyLines: string[];
+  /** Stream F (KS3): every room's own host lines, first = `rooms[room].host` (the arrival line);
+   *  the rest are for the host to rotate through (wired by the rooms stream). */
+  roomLines: Record<Studio3RoomId, readonly string[]>;
+  /** Stream F (KS3): each toy spot's own lines, keyed by spot key (studio3Rooms), so a pad in
+   *  the Sound Workshop never says a Toybox line. Rotate per tap. */
+  spotLines: Record<string, readonly string[]>;
+  /** Checklist #17: a room where nothing fits this child (age, language, Sneak switch) says so
+   *  kindly; `toys` when the room still has toys to touch, `bare` when it has none. */
+  emptyRoom: { toys: string; bare: string };
   spotNames: Record<string, string>;
+  /** B-KID-180: each toy's own line (the Sound Workshop instruments name their note). */
+  toySays: Record<string, string>;
   look: { left: string; right: string };
   garage: {
     title: string; door: string; wheels: string; wind: string; addon: string; undo: string; testDrive: string; go: string; ready: string;
@@ -35,9 +48,44 @@ const EN: Studio3Copy = {
   },
   dock: { play: "Let’s play", make: "Let’s make", read: "Read", mine: "My creations", all: "All games", allTitle: "All games", close: "Close" },
   whereTo: "Where shall we go?",
+  planBook: "My book",
   playThis: (title) => `Play ${title}`,
   toyLines: ["Boing! Again?", "Surprise!", "Crash! Stack it again?", "Zoom!", "Hear the gears?"],
-  spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad" },
+  spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad", xylophone: "Xylophone", flapbook: "Flappy book", rockboat: "Rocking boat", feltCrown: "Crown", drumtoy: "Little drum", chimes: "Chimes", maracas: "Maracas", butterfly: "Butterfly", sailboat: "Sailboat", magnifier: "Magnifying glass", cloud: "Cloud", horse: "Rocking horse", teacup: "Teacup" },
+  toySays: {
+    ball: "Boing! Again?", "pad-amber": "Boom! A low note.", "pad-blue": "Bam! A middle note.", "pad-violet": "Bing! A high note.",
+    xylophone: "Ding! Tap again and it climbs.", drumtoy: "Rat-a-tat!", chimes: "Ting-a-ling!", maracas: "Shake, shake, shake!",
+    flapbook: "Flap, flap! What’s inside?", rockboat: "The boat rocks to and fro.", feltCrown: "A crown for the show!",
+    butterfly: "Flutter, flutter!", sailboat: "Wind in the sail!", magnifier: "Look closer… a clue?",
+    cloud: "So soft and puffy.", horse: "Giddy-up!", teacup: "Tea for two?",
+  },
+  roomLines: {
+    toybox: ["Everything here moves. Try it!", "Tap a toy. What does it do?", "The toys are wide awake today."],
+    story: ["Pick a story and put on a show!", "The curtain is ready. Who comes on stage?", "Books, boats and clay. Where shall we start?"],
+    sound: ["Tap the pads, then play the drum!", "Every pad sings its own note.", "Can you make a little tune?"],
+    trail: ["Something is hiding. Shall we look?", "Footprints! Where do they go?", "Look behind the bush, and under the bridge."],
+    cozy: ["Let’s make this room yours.", "Find a soft cushion, then pick something to make.", "A quiet room. Let’s make something slowly."],
+  },
+  spotLines: {
+    ball: ["Boing! Again?", "Bounce, bounce!", "Where will it roll?"],
+    "pad-amber": ["Bong! A low note.", "Bong! Deep and warm."],
+    "pad-blue": ["Ding! A middle note.", "Ding! Now the violet one?"],
+    "pad-violet": ["Ting! A high note.", "Ting! Try all three in a row."],
+    flapbook: ["Flap, flap! The book wants to fly.", "Shh. It’s reading to itself."],
+    rockboat: ["Rock-a-bye, little boat.", "Whoosh! A wave!"],
+    feltCrown: ["A crown! Who wears it today?", "Spin, crown, spin!"],
+    drumtoy: ["Boom! A little drum.", "Boom-boom! Again?"],
+    chimes: ["Ting-a-ling! Can you hear the wind?", "The chimes are singing."],
+    maracas: ["Shake, shake, shake!", "Cha-cha-cha!"],
+    xylophone: ["Ding! Tap again and it climbs.", "Higher! Can you climb all the bars?"],
+    butterfly: ["Flutter, flutter. Hello, butterfly!", "Where will it land?"],
+    sailboat: ["Sail away, little boat!", "The wind pushes the sail."],
+    magnifier: ["Look closer. What’s tiny here?", "Everything looks big now!"],
+    cloud: ["A soft cloud. Puff!", "Is it going to rain?"],
+    horse: ["Giddy-up, little horse!", "Rock, rock, gallop!"],
+    teacup: ["A teacup. Tea for two?", "Clink! Careful, it’s warm."],
+  },
+  emptyRoom: { toys: "Play with the toys here, or let’s visit another room.", bare: "This room is getting ready for you. Shall we visit another one?" },
   look: { left: "Look left", right: "Look right" },
   garage: {
     title: "Chaos Garage", door: "Chaos Garage", wheels: "Wheels", wind: "Wind it", addon: "Add-on", undo: "Undo", testDrive: "Test drive!", go: "Go!", ready: "Ready?",
@@ -65,25 +113,60 @@ const HE: Studio3Copy = {
     story: { title: "במת הסיפור", host: "בחרו סיפור ותעלו הצגה!" },
     sound: { title: "סדנת הצלילים", host: "הקישו על הכריות, ואז על התוף!" },
     trail: { title: "שביל התעלומה", host: "משהו מסתתר. נחפש?" },
-    cozy: { title: "העולם הנעים", host: "בואו נעשה את החדר הזה שלך." },
+    cozy: { title: "העולם הנעים", host: "החדר הזה יכול להיות שלך. נקשט אותו?" },
   },
   dock: { play: "בואו נשחק", make: "בואו ניצור", read: "לקרוא", mine: "היצירות שלי", all: "כל המשחקים", allTitle: "כל המשחקים", close: "סגירה" },
   whereTo: "לאן נלך?",
+  planBook: "הספר שלי",
   playThis: (title) => `לשחק ב${title}`,
   toyLines: ["בוינג! עוד פעם?", "הפתעה!", "בום! לבנות שוב?", "זום!", "שומעים את הגלגלים?"],
-  spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה" },
+  spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה", xylophone: "קסילופון", flapbook: "ספר מתנפנף", rockboat: "סירה מתנדנדת", feltCrown: "כתר", drumtoy: "תוף קטן", chimes: "פעמונים", maracas: "מרקות", butterfly: "פרפר", sailboat: "סירת מפרש", magnifier: "זכוכית מגדלת", cloud: "ענן", horse: "סוס נדנדה", teacup: "ספל תה" },
+  toySays: {
+    ball: "בוינג! עוד פעם?", "pad-amber": "בום! צליל נמוך.", "pad-blue": "בם! צליל באמצע.", "pad-violet": "בים! צליל גבוה.",
+    xylophone: "דינג! עוד הקשה, והצליל עולה.", drumtoy: "טרם-טם-טם!", chimes: "טין-טין-טין!", maracas: "מנערים, מנערים!",
+    flapbook: "פלאפ, פלאפ! מה יש בפנים?", rockboat: "הסירה מתנדנדת הלוך ושוב.", feltCrown: "כתר בשביל ההצגה!",
+    butterfly: "הפרפר עף!", sailboat: "רוח במפרש!", magnifier: "מסתכלים מקרוב… רמז?",
+    cloud: "ענן רך ונפוח.", horse: "דהרו, סוסון!", teacup: "תה לשניים?",
+  },
+  roomLines: {
+    toybox: ["הכול כאן זז. נסו!", "נוגעים בצעצוע. מה הוא עושה?", "הצעצועים ערים היום."],
+    story: ["בחרו סיפור ותעלו הצגה!", "המסך מוכן. מי עולה לבמה?", "ספרים, סירות וחימר. במה נתחיל?"],
+    sound: ["הקישו על הכריות, ואז על התוף!", "לכל כרית יש צליל משלה.", "נמציא מנגינה קטנה?"],
+    trail: ["משהו מסתתר. נחפש?", "עקבות! לאן הן הולכות?", "מציצים מאחורי השיח ומתחת לגשר."],
+    cozy: ["החדר הזה יכול להיות שלך. נקשט אותו?", "בוחרים כרית רכה, ואז משהו ליצור.", "חדר שקט. יוצרים משהו לאט לאט."],
+  },
+  spotLines: {
+    ball: ["בוינג! עוד פעם?", "קופץ, קופץ!", "לאן הוא יתגלגל?"],
+    "pad-amber": ["בונג! צליל נמוך.", "בונג! עמוק וחם."],
+    "pad-blue": ["דינג! צליל באמצע.", "דינג! ועכשיו הסגולה?"],
+    "pad-violet": ["טינג! צליל גבוה.", "טינג! מנסים את שלושתן ברצף."],
+    flapbook: ["רפרוף, רפרוף! הספר רוצה לעוף.", "ששש. הוא קורא לעצמו."],
+    rockboat: ["נדנדה, נדנדה, סירה קטנה.", "הופה! גל!"],
+    feltCrown: ["כתר! למי הכתר היום?", "מסתובב, מסתובב!"],
+    drumtoy: ["בום! תוף קטן.", "בום־בום! עוד פעם?"],
+    chimes: ["דינג־דנג! שומעים את הרוח?", "הפעמונים שרים."],
+    maracas: ["מנערים, מנערים!", "צ׳יק־צ׳יק־צ׳יק!"],
+    xylophone: ["דינג! עוד הקשה, והצליל עולה.", "עוד יותר גבוה! מטפסים על כל הקלידים?"],
+    butterfly: ["פרפר, פרפר, שלום!", "איפה הוא ינחת?"],
+    sailboat: ["הפליגי, סירה קטנה!", "הרוח דוחפת את המפרש."],
+    magnifier: ["מסתכלים מקרוב. מה קטן כאן?", "עכשיו הכול נראה גדול!"],
+    cloud: ["ענן רך. פוף!", "ירד גשם?"],
+    horse: ["הופ הופ, סוס קטן!", "מתנדנדים ודוהרים!"],
+    teacup: ["ספל תה. תה לשניים?", "דינג! זהירות, חם."],
+  },
+  emptyRoom: { toys: "משחקים כאן עם הצעצועים, או מבקרים בחדר אחר?", bare: "החדר הזה עוד מתכונן בשבילך. נבקר בחדר אחר?" },
   look: { left: "להסתכל שמאלה", right: "להסתכל ימינה" },
   garage: {
     title: "מוסך הבלגן", door: "מוסך הבלגן", wheels: "גלגלים", wind: "למתוח", addon: "תוספת", undo: "ביטול", testDrive: "נסיעת מבחן!", go: "סע!", ready: "מוכנים?",
     mission: "משימה: לעוף מעל המים", missionDone: "עפת מעל המים!", tryAgain: "עוד פעם", backToRoom: "חזרה לארגז הצעצועים", carAlt: "הרובר שלך",
     wheelNames: { big: "גלגלים גדולים", small: "גלגלים קטנים", bouncy: "גלגלים קופצניים" },
     addonNames: { wing: "כנף", bumper: "פגוש", flag: "דגל" },
-    tip: { short: "עוד מתיחה, או גלגלים גדולים!", boing: "הפגוש קופץ מהרמפה!", jump: "זה יעוף!", splash: "בלי כנף… פלאש?", loop: "משהו סודי קורה…" },
+    tip: { short: "עוד מתיחה, או גלגלים גדולים!", boing: "הפגוש קופץ מהרמפה!", jump: "זה יעוף!", splash: "בלי כנף… למים?", loop: "משהו סודי קורה…" },
     result: {
       short: { title: "צריך עוד מתיחה!", line: "נסו למתוח שלוש פעמים, או לבחור גלגלים גדולים." },
       boing: { title: "בוינג!", line: "הפגוש קפץ מהרמפה. כנף יכולה לעוף מעל המים." },
       jump: { title: "מעל המים!", line: "יש עוד סוד. מה עושים גלגלים קופצניים?" },
-      splash: { title: "פלאש!", line: "הרובר צלל למים. כנף או עוד מתיחה יעזרו." },
+      splash: { title: "שפריץ!", line: "הרובר צלל למים. כנף או עוד מתיחה יעזרו." },
       loop: { title: "לולאה סודית!", line: "מצאת את הסוד של המוסך." },
     },
     secret: "סוד! הכדור קפץ למוסך.",

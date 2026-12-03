@@ -190,6 +190,10 @@ export function ensureBookNarration(
   deps?: NarrationBuilderDeps,
   storage: NarrationStorage = defaultStorage(),
   scope?: NarrationBuildScope,
+  /** KS3 Stream F: the child has no hero yet, so no book sheet exists and the server would
+   *  answer every name file with 409 "pictures come first". Record the parent's intent (the
+   *  sheet's commit continues it through afterBookSheet) without asking the server now. */
+  opts: { awaitSheet?: boolean } = {},
 ): Promise<NarrationBuildResult> | null {
   const name = (child?.name ?? "").trim();
   if (!child?.id || !name) return null;
@@ -203,7 +207,7 @@ export function ensureBookNarration(
   contexts.set(slot, ctx);
   if (!deps) planNarrationFor(child.id, ctx);
   const key = jobKey(child.id, ctx);
-  if (completed.has(key)) return null;
+  if (completed.has(key) || opts.awaitSheet) return null;
   let done: string | null = null;
   try { done = storage?.getItem(MARK(child.id)) ?? null; } catch { /* unconfirmed */ }
   if (done === markerOf(ctx)) { completed.add(key); return null; }

@@ -47,7 +47,7 @@ describe("collectOfflinePrecache", () => {
     expect(OFFLINE_SHELL_MODULES).toContain("src/components/tabs/SafetyTab.tsx");
   });
   it("lists the places an adult reads offline, and the kid studio and reader", () => {
-    for (const m of ["NowView", "WeeklyTab", "FamilyPlanView", "Masterclasses", "CareHome", "StudioHome", "KidBookReaderView"]) {
+    for (const m of ["NowView", "WeeklyTab", "FamilyPlanView", "Masterclasses", "CareHome", "StudioHome", "Studio3Home", "Studio3Room", "ChaosGarage", "KidBookReaderView"]) {
       expect(OFFLINE_PLACE_MODULES.some((p: string) => p.includes(`/${m}.tsx`))).toBe(true);
     }
   });

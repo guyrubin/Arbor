@@ -3,7 +3,7 @@
  *  new game except Chaos Garage. Coordinates are percentages of the room plate
  *  (lib/studio3Art STUDIO3_ROOM_PLATES): x is the object's centre, y its foot line. */
 import type { AgedChild } from "../../../../lib/age/forChild";
-import type { Studio3RoomId, Studio3ToyId } from "../../../../lib/studio3Art";
+import type { Studio3RoomId, Studio3SpriteId, Studio3ToyId } from "../../../../lib/studio3Art";
 import { studioActivityFits, type StudioActivityId, type StudioLanguage } from "../studioCatalog";
 
 export type Studio3Target =
@@ -17,6 +17,8 @@ export interface Studio3Spot {
   key: string;
   /** Sprite drawn on the plate; a zone without one is a part of the picture itself. */
   toy?: Studio3ToyId;
+  /** A looping toy (4x4 sheet) drawn on the plate instead of a still sprite (rooms v2). */
+  sprite?: Studio3SpriteId;
   x: number; y: number;
   /** Sprite height, or the zone's height, in % of the plate height. */
   h: number;
@@ -30,40 +32,59 @@ export const STUDIO3_ROOM_ORDER: readonly Studio3RoomId[] = ["toybox", "story", 
 
 export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
   toybox: [
-    { key: "ball", toy: "ball", x: 30, y: 93, h: 15, reaction: "bounce", target: { kind: "toy" } },
+    { key: "ball", toy: "ball", x: 35, y: 93, h: 15, reaction: "bounce", target: { kind: "toy" } },
     { key: "blocks", toy: "blocks", x: 45, y: 84, h: 27, reaction: "topple", target: { kind: "activity", id: "tiny-builders" } },
     { key: "mouse", toy: "mouse", x: 62, y: 92, h: 11, reaction: "run", target: { kind: "activity", id: "windup-race" } },
     { key: "jack", toy: "jack", x: 29, y: 18.6, h: 16, reaction: "wobble", target: { kind: "activity", id: "maker-desk" } },
     { key: "crank", toy: "crank", x: 52, y: 18.6, h: 15, reaction: "spin", target: { kind: "activity", id: "crank-works" } },
     { key: "chaosGarage", x: 93.2, y: 64, w: 11.6, h: 46, reaction: "glow", target: { kind: "chaosGarage" } },
   ],
+  // Rooms v2 (B-KID-180): coordinates measured on the rooms-v2 plates (1600 x 893).
+  // The room guide (image + speech bubble) stands in a bottom corner: bottom-left in English,
+  // bottom-right in Hebrew (the picture never mirrors). Drawn toys and Play pins keep out of
+  // both corner bands (x <= 30 % or >= 70 %, below 85 % of the plate); studio3Rooms.test.ts.
   story: [
-    { key: "stage", x: 49, y: 64, w: 30, h: 38, reaction: "glow", target: { kind: "activity", id: "feelings-forest" } },
-    { key: "clay", x: 22, y: 78, w: 14, h: 40, reaction: "glow", target: { kind: "activity", id: "clay-theatre" } },
-    { key: "boat", x: 80, y: 78, w: 14, h: 40, reaction: "glow", target: { kind: "activity", id: "paper-boat" } },
-    { key: "books", x: 49, y: 92, w: 40, h: 14, reaction: "glow", target: { kind: "books" } },
+    { key: "stage", x: 50, y: 69, w: 28, h: 46, reaction: "glow", target: { kind: "activity", id: "feelings-forest" } },
+    { key: "clay", x: 13, y: 76, w: 22, h: 22, reaction: "glow", target: { kind: "activity", id: "clay-theatre" } },
+    { key: "boat", x: 83, y: 81, w: 28, h: 14, reaction: "glow", target: { kind: "activity", id: "paper-boat" } },
+    { key: "books", x: 50, y: 92, w: 64, h: 14, reaction: "glow", target: { kind: "books" } },
+    { key: "flapbook", sprite: "book", x: 27, y: 78, h: 13, reaction: "bounce", target: { kind: "toy" } },
+    { key: "rockboat", sprite: "rockboat", x: 34, y: 78, h: 13, reaction: "wobble", target: { kind: "toy" } },
+    { key: "feltCrown", toy: "feltCrown", x: 30, y: 63, h: 8, reaction: "spin", target: { kind: "toy" } },
   ],
   sound: [
-    { key: "pad-amber", x: 32, y: 86, w: 11, h: 8, reaction: "bounce", target: { kind: "toy" } },
-    { key: "pad-blue", x: 50, y: 87, w: 11, h: 8, reaction: "bounce", target: { kind: "toy" } },
-    { key: "pad-violet", x: 70, y: 87, w: 11, h: 8, reaction: "bounce", target: { kind: "toy" } },
-    { key: "drum", x: 51, y: 74, w: 18, h: 10, reaction: "glow", target: { kind: "activity", id: "rhythm-garden" } },
+    { key: "pad-amber", x: 25.5, y: 89, w: 22, h: 9, reaction: "bounce", target: { kind: "toy" } },
+    { key: "pad-blue", x: 50, y: 89, w: 22, h: 9, reaction: "bounce", target: { kind: "toy" } },
+    { key: "pad-violet", x: 74.5, y: 89, w: 22, h: 9, reaction: "bounce", target: { kind: "toy" } },
+    { key: "drum", x: 50, y: 78, w: 19, h: 30, reaction: "glow", target: { kind: "activity", id: "rhythm-garden" } },
+    // Guy, 2 Dec 2026 (decision 4): Sound Explorer lives in the Sound Workshop, behind the speaker.
+    { key: "speakerBox", x: 8.8, y: 81, w: 12, h: 27, reaction: "glow", target: { kind: "activity", id: "sound-explorer" } },
+    { key: "xylophone", x: 24.5, y: 50, w: 19, h: 17, reaction: "wobble", target: { kind: "toy" } },
+    { key: "drumtoy", sprite: "drum", x: 72, y: 79, h: 14, reaction: "bounce", target: { kind: "toy" } },
+    { key: "chimes", sprite: "chimes", x: 6, y: 36, h: 26, reaction: "wobble", target: { kind: "toy" } },
+    { key: "maracas", toy: "maracas", x: 83, y: 56, h: 11, reaction: "wobble", target: { kind: "toy" } },
   ],
   trail: [
-    { key: "bush", x: 43, y: 56, w: 9, h: 15, reaction: "wobble", target: { kind: "activity", id: "memory" } },
-    { key: "crate", x: 55.5, y: 63, w: 6, h: 10, reaction: "wobble", target: { kind: "activity", id: "puzzle" } },
-    { key: "barrel", x: 68, y: 61, w: 5, h: 9, reaction: "wobble", target: { kind: "activity", id: "pattern" } },
-    { key: "canal", x: 55, y: 96, w: 40, h: 18, reaction: "glow", target: { kind: "activity", id: "river-rescue" } },
-    { key: "bridge", x: 21, y: 66, w: 16, h: 10, reaction: "glow", target: { kind: "activity", id: "sneak" } },
-    { key: "path", x: 62, y: 40, w: 16, h: 8, reaction: "glow", target: { kind: "activity", id: "fox-trail" } },
-    { key: "dome", x: 88, y: 38, w: 14, h: 16, reaction: "glow", target: { kind: "activity", id: "ice-age-friend" } },
+    { key: "bush", x: 20, y: 66, w: 26, h: 40, reaction: "wobble", target: { kind: "activity", id: "memory" } },
+    { key: "crate", x: 41, y: 65, w: 9, h: 10, reaction: "wobble", target: { kind: "activity", id: "puzzle" } },
+    { key: "barrel", x: 47.5, y: 63, w: 6, h: 12, reaction: "wobble", target: { kind: "activity", id: "pattern" } },
+    { key: "canal", x: 66, y: 100, w: 42, h: 16, reaction: "glow", target: { kind: "activity", id: "river-rescue" } },
+    { key: "bridge", x: 30, y: 92, w: 30, h: 20, reaction: "glow", target: { kind: "activity", id: "sneak" } },
+    { key: "path", x: 58, y: 66, w: 14, h: 28, reaction: "glow", target: { kind: "activity", id: "fox-trail" } },
+    { key: "dome", x: 89, y: 29, w: 14, h: 18, reaction: "glow", target: { kind: "activity", id: "ice-age-friend" } },
+    { key: "butterfly", sprite: "butterfly", x: 70, y: 40, h: 13, reaction: "bounce", target: { kind: "toy" } },
+    { key: "sailboat", sprite: "sailboat", x: 86, y: 82, h: 12, reaction: "wobble", target: { kind: "toy" } },
+    { key: "magnifier", toy: "magnifier", x: 76, y: 74, h: 10, reaction: "spin", target: { kind: "toy" } },
   ],
   cozy: [
-    { key: "cushion-amber", x: 32, y: 67, w: 15, h: 10, reaction: "bounce", target: { kind: "activity", id: "calm-builder" } },
-    { key: "cushion-blue", x: 68, y: 67, w: 15, h: 10, reaction: "bounce", target: { kind: "activity", id: "stitch-garden" } },
-    { key: "cushion-teal", x: 25, y: 86, w: 18, h: 13, reaction: "bounce", target: { kind: "activity", id: "mend-bowl" } },
-    { key: "cushion-white", x: 73, y: 88, w: 18, h: 13, reaction: "bounce", target: { kind: "activity", id: "season-dial" } },
-    { key: "table", x: 50, y: 74, w: 14, h: 12, reaction: "glow", target: { kind: "activity", id: "bottle-lab" } },
+    { key: "cushion-amber", x: 30.5, y: 74, w: 20, h: 10, reaction: "bounce", target: { kind: "activity", id: "calm-builder" } },
+    { key: "cushion-blue", x: 69, y: 74, w: 21, h: 10, reaction: "bounce", target: { kind: "activity", id: "stitch-garden" } },
+    { key: "cushion-teal", x: 22, y: 91, w: 26, h: 18, reaction: "bounce", target: { kind: "activity", id: "mend-bowl" } },
+    { key: "cushion-white", x: 75, y: 91, w: 28, h: 18, reaction: "bounce", target: { kind: "activity", id: "season-dial" } },
+    { key: "table", x: 50, y: 87, w: 10, h: 28, reaction: "glow", target: { kind: "activity", id: "bottle-lab" } },
+    { key: "cloud", sprite: "cloud", x: 14, y: 42, h: 18, reaction: "bounce", target: { kind: "toy" } },
+    { key: "horse", sprite: "horse", x: 40, y: 89, h: 12, reaction: "wobble", target: { kind: "toy" } },
+    { key: "teacup", toy: "teacup", x: 42.7, y: 71, h: 8, reaction: "wobble", target: { kind: "toy" } },
   ],
 };
 

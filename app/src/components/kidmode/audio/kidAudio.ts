@@ -21,6 +21,9 @@
  * plays while the tab is hidden. prefers-reduced-motion is not consulted
  * (audio is not motion).
  *
+ * Music: room loops are a separate bus (kidMusic.ts, B-KID-180) on this same
+ * context; it follows these gates through onKidAudioBus.
+ *
  * Fail-quiet: no AudioContext / no speech = silence, never an error.
  */
 import { useSyncExternalStore } from "react";
@@ -48,6 +51,7 @@ export function setKidReadAloudMuted(childId: string, muted: boolean): void {
   try { globalThis.localStorage?.setItem(KEY(childId), muted ? "1" : "0"); } catch { /* in-memory only */ }
   if (muted) kidHush();
   emit();
+  eachBus((b) => b.setting?.());
 }
 
 export function useKidReadAloudMuted(childId: string): boolean {
@@ -67,11 +71,26 @@ function pageHidden(): boolean {
   return (globalThis.document as Document | undefined)?.visibilityState === "hidden";
 }
 
+/* ── other buses (B-KID-180: room music) follow the same lifecycle ────────── */
+
+/** A bus that plays outside this module (kidMusic) but obeys its gates: the
+ *  Sound setting changed, the tab hid or showed, Kid Mode closed. */
+export interface KidAudioBus { setting?(): void; visibility?(hidden: boolean): void; close?(): void }
+const buses = new Set<KidAudioBus>();
+export function onKidAudioBus(bus: KidAudioBus): () => void {
+  buses.add(bus);
+  return () => { buses.delete(bus); };
+}
+function eachBus(fn: (b: KidAudioBus) => void): void {
+  buses.forEach((b) => { try { fn(b); } catch { /* never load-bearing */ } });
+}
+
 /* ── the active child (set by the Kid Mode overlay while it is open) ───────── */
 
 let activeChild: string | null = null;
 export function setKidAudioChild(childId: string | null): void {
   activeChild = childId;
+  eachBus((b) => b.setting?.());
 }
 
 /* ── voice ─────────────────────────────────────────────────────────────────── */
@@ -229,6 +248,7 @@ export function kidSfx(name: KidSfx, gain = 1): void {
 /** The tab went hidden / came back: pause and resume the shared context and
  *  stop the voice (a hidden tab never keeps talking). */
 export function kidAudioVisibility(hidden: boolean): void {
+  eachBus((b) => b.visibility?.(hidden));
   if (hidden) {
     kidHush();
     stopKidVoice();
@@ -240,6 +260,7 @@ export function kidAudioVisibility(hidden: boolean): void {
 
 /** Kid Mode closed: release the shared context, stop the voice, forget the child. */
 export function closeKidAudio(): void {
+  eachBus((b) => b.close?.());
   kidHush();
   stopKidVoice();
   activeChild = null;

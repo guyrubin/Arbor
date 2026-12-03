@@ -9,7 +9,7 @@ import { HudButton, HudChip, HudCoach, HudDock, HudQuest, HudToast, PlayFx, Play
 
 const WORDS = {
   en: { line: 'Every piece has its place.', quest: 'Three jobs', steps: ['Glaze', 'Fit', 'Gold'], go: 'Lift it up', turn: 'Turn left', toast: 'Whole again', title: 'Mend the Bowl', place: 'Wonderworks · Chock’s table', caption: 'The seams are meant to show.', chip: 'ClearPatch', skip: 'Tap to begin' },
-  he: { line: 'לכל שבר יש מקום משלו.', quest: 'שלוש משימות', steps: ['זיגוג', 'חיבור', 'זהב'], go: 'מרימים', turn: 'לסובב שמאלה', toast: 'שוב שלמה', title: 'מתקנים את הקערה', place: 'וונדרוורקס · השולחן של צ׳וק', caption: 'התפרים נועדו להיראות.', chip: 'גלגלת התיקון', skip: 'נוגעים ומתחילים' },
+  he: { line: 'לכל שבר יש מקום משלו.', quest: 'שלוש משימות', steps: ['זיגוג', 'חיבור', 'זהב'], go: 'מרימים', turn: 'לסובב שמאלה', toast: 'שוב שלמה', title: 'מתקנים את הקערה', place: 'סדנת הפלאות · השולחן של צ׳וק', caption: 'התפרים נועדו להיראות.', chip: 'גלגלת התיקון', skip: 'נוגעים ומתחילים' },
 } as const;
 const stage = (lang: 'en' | 'he', opening = false, finale = false) => {
   h.lang = lang; const w = WORDS[lang];
