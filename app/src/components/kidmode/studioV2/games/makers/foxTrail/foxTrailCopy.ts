@@ -70,7 +70,7 @@ export const FOX_TRAIL_COPY = {
     lineLong: 'רווח רחב. נגיעה ארוכה לקפיצה ארוכה!',
     lineBounce: 'בוינג! ישר מעל.',
     lineFlop: 'הופ! פפ מתגלגל דרך הבד וצוחק.',
-    lineSplash: 'פלאש! שחייה קצרה.',
+    lineSplash: 'שפריץ! שחייה קצרה.',
     lineTune: 'מקשיבים! הפנסים שרים.',
     lineTuneMore: 'איזו מנגינה, פפ!',
     lineStar: 'כוכב מנומנם! הוא מצטרף לריצה.',

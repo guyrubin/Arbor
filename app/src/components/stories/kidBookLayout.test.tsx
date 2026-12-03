@@ -77,9 +77,9 @@ describe("B-KID-128: the book page layout contract", () => {
     expect(tab + player).not.toContain("clamp(220px, 55dvh");
     expect(tab + player).not.toContain("blockSize: KID_BOOK_ART_BLOCK");
   });
-  it("the library grid caps a cover's width instead of growing giant cards at 1280/1920", () => {
+  it("the library grid caps a cover's width instead of growing giant cards at 1280/1920, and centres a short shelf (auto-fit)", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const lib = readFileSync(path.join(here, "..", "kidmode", "KidLibrary.tsx"), "utf8");
-    expect(lib).toContain("sm:grid-cols-[repeat(auto-fill,minmax(150px,220px))]");
+    expect(lib).toContain("sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))]");
   });
 });

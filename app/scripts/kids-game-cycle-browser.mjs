@@ -7,7 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 
-const GAMES = [
+export const GAMES = [
   { id: 'memory', adventure: 'delivery', world: 'playbank' },
   { id: 'pattern', adventure: 'sun', world: 'playbank' },
   { id: 'puzzle', adventure: 'oops', world: 'playbank' },
@@ -93,7 +93,7 @@ export async function verifyStudioResultScene(page, world) {
 }
 
 /** Watch the same information a child sees; each driver has a finite budget. */
-async function playCycle(page, game, press, trace) {
+export async function playCycle(page, game, press, trace) {
   const root = page.locator(`[data-adventure="${game.adventure}"]`);
   let previous = '', request = [], order = [], dance = [];
   let repairs = 0, deliveries = 0, arrivals = 0, matches = 0, madeRoom = false;
