@@ -56,8 +56,10 @@
 .sun-pad { inline-size: 100%; block-size: 100%; border-radius: 20px; }
 .sun-pad > * { grid-area: 1 / 1; }
 .sun-pad > .bop-sprite { align-self: start; margin-block-start: 2px; aspect-ratio: auto 1 / 1; }
-/* The number hangs on the near edge of its pad, in front of whoever stands there. */
-.sun-pad__chip { position: relative; z-index: 3; align-self: end; min-inline-size: 26px; block-size: 26px; padding-inline: 5px; font-size: 16px; box-shadow: 0 1px 2px var(--bop-shade); }
+/* The pad's dots hang on its near edge, in front of whoever stands there: a
+   ten-frame, five to a row, so "seven" reads as five and two (no digits, KS3 E3). */
+.sun-pad__chip { position: relative; z-index: 3; align-self: end; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px; min-inline-size: 26px; max-inline-size: 50px; min-block-size: 22px; block-size: auto; padding: 4px 5px; box-sizing: border-box; direction: ltr; box-shadow: 0 1px 2px var(--bop-shade); }
+.sun-pad__chip > i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--studio-deep-ink); }
 .sun-pad[data-here=true] .sun-pad__chip { border-color: var(--bop-teal-ink); box-shadow: 0 0 0 2px var(--bop-teal-ink); }
 .sun-pad[data-hint=true] .sun-pad__chip { border-color: var(--bop-amber); box-shadow: 0 0 0 3px var(--bop-amber); }
 .sun-pad[data-hint=true]::after { inset: 2px; }
@@ -82,7 +84,6 @@
 .sun-spinner[data-face='2'] .sun-spinner__pips > i:nth-child(1), .sun-spinner[data-face='3'] .sun-spinner__pips > i:nth-child(1) { grid-area: 1 / 1; }
 .sun-spinner[data-face='3'] .sun-spinner__pips > i:nth-child(2) { grid-area: 2 / 2; }
 .sun-spinner[data-face='2'] .sun-spinner__pips > i:nth-child(2), .sun-spinner[data-face='3'] .sun-spinner__pips > i:nth-child(3) { grid-area: 3 / 3; }
-.sun-spinner__count { position: absolute; inset-inline-end: -8px; inset-block-end: -4px; min-inline-size: 32px; block-size: 32px; border: 2px solid var(--bop-teal-ink); font-size: 19px; }
 
 /* The count line keeps its place, so the spinner never jumps under a finger. */
 .adventure--sun .adventure-status, .adventure--sun .adventure-status:empty { display: block; min-block-size: 27px; block-size: auto; margin-block: 6px; color: var(--studio-deep-ink); }
@@ -140,8 +141,8 @@
   .adventure--sun .adventure-actions .sun-spinner[data-ready=true]::after { opacity: 1; }
 }
 @media (forced-colors: active) {
-  .sun-mat, .sun-spinner, .sun-pad__chip, .sun-spinner__count { border: 2px solid ButtonText; }
-  .sun-spinner__pips > i { background: ButtonText; }
+  .sun-mat, .sun-spinner, .sun-pad__chip { border: 2px solid ButtonText; }
+  .sun-spinner__pips > i, .sun-pad__chip > i { background: ButtonText; }
   .sun-pad[data-hint=true] .sun-pad__chip, .sun-spinner[data-ready=true] { outline: 3px solid Highlight; }
   .sun-seat[data-seat='3'][data-here=false]::before { border-color: ButtonText; }
 }
@@ -165,7 +166,6 @@
 .adventure--sun .sun-spinner__pips { grid-template: repeat(3, 8px) / repeat(3, 8px); gap: 2px; }
 .adventure--sun .sun-spinner__pips > i { inline-size: 8px; block-size: 8px; }
 @media (min-width: 800px) { .sun-spinner__hub { inline-size: 50px; block-size: 50px; } }
-.adventure--sun .sun-spinner__count { z-index: 4; animation: sun-hub-in .4s var(--studio-ease-spring) 1.05s backwards; }
 
 /* The sun's rays: they turn slowly behind the flower and grow brighter with
    every friend, and turn wider when the circle is whole. Teal: B-GAME-46. */
@@ -195,7 +195,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sun-wheel { transition: none; }
-  .sun-rays, .sun-flower[data-full], .sun-spinner__hub, .sun-spinner__count { animation: none !important; transition: none !important; }
+  .sun-rays, .sun-flower[data-full], .sun-spinner__hub { animation: none !important; transition: none !important; }
   .sun-burst, .sun-pad__burst, .sun-confetti { display: none; }
 }
 @media (forced-colors: active) {

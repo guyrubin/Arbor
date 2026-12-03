@@ -421,3 +421,10 @@
 .md-icon[data-done=true] .md-icon__tile::before { content: ""; position: absolute; inset-inline-end: 16px; inset-block-start: 10px; inline-size: 9px; block-size: 16px; border: solid var(--studio-teal-ink); border-width: 0 4px 4px 0; rotate: 45deg; }
 .md-tool[data-on=true]::before { content: ""; position: absolute; inset-inline: 16%; inset-block-end: 8%; block-size: 4px; border-radius: 2px; background: var(--studio-surface); box-shadow: 0 0 0 2px var(--studio-teal-ink); }
 .md-term__typing:focus-within { outline: 2px solid var(--studio-teal-ink); outline-offset: 3px; border-radius: 6px; }
+
+/* KS3 E3: one focus frame, in the kit's teal, and only for keyboard hands. After
+   a tap or click (data-input=pointer) nothing in the desk draws a frame, even when
+   focus moves by itself to follow the level. */
+.md :is(button, [tabindex]):focus-visible { outline-color: var(--studio-teal-ink); }
+.md[data-input=pointer] :focus { outline: none; }
+.md[data-input=pointer] .md-term__typing:focus-within { outline: none; }

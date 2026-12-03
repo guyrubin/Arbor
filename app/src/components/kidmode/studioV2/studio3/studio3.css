@@ -73,7 +73,7 @@
 /* ── Chaos Garage: builder and run ─────────────────────────────────────────── */
 .s3-garage{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
 .s3-garage__stage{position:relative;flex:1;min-block-size:0;overflow:hidden;container-type:size}
-.s3-garage__plate{position:absolute;inset-block:0;inline-size:max(100cqw,calc(100cqh * 1.768));inset-inline-start:50%;transform:translateX(-46%)}
+.s3-garage__plate{position:absolute;inset-block:0;inline-size:max(110cqw,calc(100cqh * 1.768));inset-inline-start:50%;transform:translateX(-46%)}
 .s3-garage__plate>img{inline-size:100%;block-size:100%;object-fit:cover;display:block}
 .s3-garage__car{position:absolute;inset-inline-start:39%;inset-block-start:77%;transform:translate(-50%,-100%);--s3-car:min(52cqh,60cqw)}
 .s3-garage__car[data-changed=true]>*{animation:s3-squash .45s var(--studio-ease-spring)}
@@ -110,8 +110,15 @@
 /* The car is a physical toy: it never mirrors with the language. */
 .studio-v2[dir=rtl] .s3-car,.studio-v2[dir=rtl] .s3-course{direction:ltr}
 
-.s3-run{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:520px;display:flex;flex-direction:column;justify-content:center;gap:16px;background:var(--studio-frost);overflow:hidden}
-.s3-course{position:relative;inline-size:100%;block-size:min(62svh,max(calc(100vw / 2.334),50svh));container-type:size;overflow:hidden}
+/* KS3 E3: the run is one full-bleed shot. The course fills the whole stage at
+   every size (no white band above or below it, no letterbox at 1440); the
+   "Go" call and the result card float in the sky at the top, clear of the track. */
+.s3-run{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:520px;display:block;container-type:size;overflow:hidden;background:linear-gradient(to bottom,color-mix(in srgb,var(--arbor-sky) 44%,var(--studio-surface)),color-mix(in srgb,var(--arbor-sky) 30%,var(--studio-surface)))}
+/* The course stands on the bottom edge. Wide screens give it the whole height;
+   on a tall phone it keeps a size the rover reads at, and its sky runs on up
+   into the run's own sky (the picture's top edge fades into it, no seam). */
+.s3-course{position:absolute;inset-inline:0;inset-block-end:0;block-size:min(100cqh,max(55cqh,110cqw));container-type:size;overflow:hidden}
+.s3-course__world>img{mask-image:linear-gradient(to bottom,transparent,black 14%)}
 .s3-course__world{position:absolute;inset-block:0;inset-inline-start:0;inline-size:calc(100cqh * 2.334);--s3-pan:calc(100cqw - 100cqh * 2.334)}
 .s3-course__world>img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover}
 .s3-racer{position:absolute;inline-size:13%;inset-inline-start:3%;inset-block-end:23%;--s3-car:100%;animation-fill-mode:forwards;animation-timing-function:linear}
@@ -136,13 +143,15 @@
 .s3-course[data-outcome=splash] .s3-fx--drop{inset-inline-start:52%;animation:s3-fx .9s ease-out 1.6s}
 .s3-course[data-outcome=jump] .s3-course__shake,.s3-course[data-outcome=loop] .s3-course__shake{animation:s3-shake .35s linear 1.85s}
 .s3-course__shake{position:absolute;inset:0}
-.s3-run__go{display:flex;flex-direction:column;align-items:center;gap:10px}
+.s3-run__go{position:absolute;z-index:2;inset-block-start:clamp(14px,4svh,40px);inset-inline:12px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+.s3-run__go>*{pointer-events:auto}
 .s3-run__go .studio-v2__action-button{min-inline-size:200px;min-block-size:72px;font-size:24px}
-.s3-result{margin-inline:12px;padding:16px;border-radius:var(--studio-radius-panel);background:var(--studio-surface);box-shadow:var(--studio-lift);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:s3-rise .32s var(--studio-ease-soft) both}
+.s3-result{position:absolute;z-index:2;inset-block-start:clamp(12px,3svh,32px);inset-inline:12px;max-inline-size:520px;margin-inline:auto;padding:16px;border-radius:var(--studio-radius-panel);background:var(--studio-surface);box-shadow:var(--studio-lift);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:s3-rise .32s var(--studio-ease-soft) both}
 .s3-result__head{display:flex;align-items:center;gap:12px}
 .s3-result__head img{block-size:84px;animation:s3-hop .6s var(--studio-ease-spring)}
 .s3-result h2{font-size:26px}
 .s3-result p{color:var(--studio-text-soft)}
+.s3-result .s3-mission{position:static;box-shadow:none;background:var(--studio-teal-soft)}
 .s3-result__actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 
 @keyframes s3-drift{from{transform:scale(1)}to{transform:scale(1.035) translateY(-.6%)}}

@@ -192,6 +192,16 @@ export default function MakerDesk() {
     setLevel(next);
   };
   const backRef = useRef(back); backRef.current = back;
+  // KS3 E3: the focus frame is for keyboard hands only. Focus still follows the
+  // level for everyone (screen readers need it), but after a tap or a click the
+  // frame stays hidden; the first key press brings it back.
+  const deskRoot = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const mark = (input: 'pointer' | 'keys') => () => { if (deskRoot.current) deskRoot.current.dataset.input = input; };
+    const onPointer = mark('pointer'), onKeys = mark('keys');
+    window.addEventListener('pointerdown', onPointer, true); window.addEventListener('keydown', onKeys, true);
+    return () => { window.removeEventListener('pointerdown', onPointer, true); window.removeEventListener('keydown', onKeys, true); };
+  }, []);
   // Escape steps back too. The Kid Mode overlay swallows Escape at the
   // document, so this listens on the window, first, and lets it carry on.
   useEffect(() => {
@@ -539,7 +549,7 @@ export default function MakerDesk() {
   return <GameShell fullBleed autoNarrate={false} worldId="maker-desk" title={w.title} instruction={w.instruction} hearIt={line}>
     {finished
       ? <GameFinish title={w.finish} subtitle={w.transfer} onPlayAgain={reset} playAgainLabel={shared.again} homeLabel={shared.home} />
-      : <section className="md" data-adventure="maker-desk" data-level={level.at} data-program={program ?? 'none'} data-light={light} data-phase={phase} data-chapter={CHAPTERS[now] ?? 'done'} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+      : <section className="md" ref={deskRoot} data-adventure="maker-desk" data-level={level.at} data-program={program ?? 'none'} data-light={light} data-phase={phase} data-chapter={CHAPTERS[now] ?? 'done'} dir={lang === 'he' ? 'rtl' : 'ltr'}>
         <PlayStage id="maker-desk" grade={grade} camera={camera} shake={shake} parallax={!inside} world={room}>
           {inside && insideView}
           {surfacing && <span className="md-surface" aria-hidden="true" />}

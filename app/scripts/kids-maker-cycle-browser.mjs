@@ -24,7 +24,7 @@ const GAMES = [
   { id: 'fox-trail', world: 'playbank' },
   { id: 'maker-desk', world: 'studio' },
   { id: 'feelings-forest', world: 'feelings' },
-  { id: 'calm-builder', world: 'feelings', selector: '.studio-corner', creation: 'corner' },
+  { id: 'calm-builder', world: 'feelings', creation: 'corner' },
   { id: 'sneak', world: 'playbank', selector: '[data-sneak-stage]' },
 ];
 
@@ -413,11 +413,14 @@ async function play(h, game) {
   }
 
   if (game.id === 'calm-builder') {
-    await press(page.locator('.studio-game-actions').nth(0).locator('button').nth(1));
-    await press(page.locator('.studio-game-actions').nth(1).locator('button').nth(1));
-    for (let i = 0; i < 3; i++) { await press(page.locator('.studio-object').nth(i)); await press(page.locator('.studio-corner-place').nth(i)); }
-    assert.equal(await page.locator('.studio-corner-place[data-filled="true"]').count(), 3);
-    await snapshot('created'); await press(page.locator('.studio-game-button--go'));
+    // KS3 E2: the Game Cut corner. One tap on a tray picture hops it into the
+    // next free spot; the scene and light buttons each step on by one.
+    await press(page.locator('[data-cc-scene]'));
+    await press(page.locator('[data-cc-light]'));
+    for (let i = 0; i < 3; i++) await press(page.locator('[data-cc-pick]').nth(i));
+    assert.equal(await page.locator('[data-cc-spot][data-filled="true"]').count(), 3);
+    assert.equal(await page.locator('[data-cc-spot] [data-corner-picture]').count(), 3, 'Each placed thing is drawn as its picture');
+    await snapshot('created'); await press(page.locator('[data-cc-done]'));
     await until(done, 5000, 'Actual calm corner result');
     return { placed: 3, light: 'evening', scene: 'garden' };
   }
