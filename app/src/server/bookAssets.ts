@@ -152,14 +152,20 @@ export function createBookAssetsRouter(deps: { getBucket: () => Promise<BookAsse
       return;
     }
     try {
+      const optional = req.query.optional === "1" && req.query.export !== "1";
       const bucket = await deps.getBucket();
       if (!bucket) {
+        if (optional) { res.setHeader("Cache-Control", "private, no-store"); res.status(204).end(); return; }
         res.status(404).json({ error: "Not found" });
         return;
       }
       const file = bucket.file(bookAssetObject(childId, bookId, rel));
       const [exists] = await file.exists();
       if (!exists) {
+        // KS3 Stream F: a caller that only asks whether an optional file is there (the legacy
+        // narration manifest most children never have) gets an empty 204, not an error a
+        // browser logs on every book it opens. Same owner check, same answer for anyone else.
+        if (optional) { res.setHeader("Cache-Control", "private, no-store"); res.status(204).end(); return; }
         res.status(404).json({ error: "Not found" });
         return;
       }
