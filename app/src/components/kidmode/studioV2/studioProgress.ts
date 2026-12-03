@@ -53,6 +53,6 @@ export const questChoiceText: Record<"en" | "he", Record<QuestChoice, string>> =
   he: { left: "פינה משמאל", middle: "באמצע", right: "פינה מימין", pillow: "כרית רכה", blanket: "שמיכה קטנה", lamp: "מנורה חמימה", daylight: "אור מהחלון", quiet: "רגע שקט", look: "להביט בפינה שלי" },
 };
 export const studioCollectionText = {
-  en: { home: "My sky", title: "My keepsakes", empty: "A place for things you make and stories you read.", books: "My books", book: "A story keepsake", unknown: "A keepsake to remember", loading: "Opening your collection…" },
-  he: { home: "השמיים שלי", title: "המזכרות שלי", empty: "מקום לדברים שיצרת ולסיפורים שקראת.", books: "הספרים שלי", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…" },
+  en: { home: "My sky", title: "My keepsakes", empty: "A place for things you make and stories you read.", books: "My books", book: "A story keepsake", unknown: "A keepsake to remember", loading: "Opening your collection…", firstTitle: "Your first keepsake is waiting.", firstSteps: ["Visit a room in the valley", "Make something, or finish a story", "It stays here for you"], firstMake: "Let’s make something" },
+  he: { home: "השמיים שלי", title: "המזכרות שלי", empty: "מקום לדברים שיצרת ולסיפורים שקראת.", books: "הספרים שלי", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…", firstTitle: "המזכרת הראשונה שלך מחכה.", firstSteps: ["מבקרים בחדר בעמק", "יוצרים משהו, או מסיימים סיפור", "וזה נשמר כאן בשבילך"], firstMake: "בואו ניצור משהו" },
 };

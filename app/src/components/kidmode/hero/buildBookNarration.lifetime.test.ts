@@ -42,6 +42,13 @@ describe("parent narration job lifetime", () => {
     expect(ensureBookNarration(child, "en", f, store)).toBeNull();
     expect(f.render).toHaveBeenCalledOnce(); expect(store.m.size).toBe(0);
   });
+  it("KS3 Stream F: a hero-less entry asks the server nothing (no 409 'pictures come first'), and the sheet's commit continues it", async () => {
+    const f = fake(), store = memory();
+    expect(ensureBookNarration(child, "en", f, store, undefined, { awaitSheet: true })).toBeNull();
+    expect(f.render).not.toHaveBeenCalled();
+    expect((await afterBookSheet(child.id, f))?.status).toBe("complete");
+    expect(f.render).toHaveBeenCalledTimes(5);
+  });
   it("owner A's confirmed marker cannot skip owner B's same child/name/folder", async () => {
     const store = memory(); await ensureBookNarration(child, "en", fake(), store);
     expect(JSON.parse(store.m.get(`arbor.bookNarration.${child.id}`)!).owner).toBe("owner-a");

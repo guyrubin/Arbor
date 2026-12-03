@@ -37,7 +37,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const spots = studio3Spots(room, childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() });
   const [chosen, setChosen] = useState<string | null>(null);
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
-  const [line, setLine] = useState(copy.rooms[room].host);
+  // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
+  const nothingFits = !spots.some((s) => s.target.kind !== "toy");
+  const [line, setLine] = useState(() => nothingFits ? (spots.length ? copy.emptyRoom.toys : copy.emptyRoom.bare) : copy.rooms[room].host);
+  const taps = useRef<Record<string, number>>({});
   const [cheer, setCheer] = useState(false);
   const balls = useRef(0);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -81,7 +84,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     setReact({ key: s.key, n: (react?.n ?? 0) + 1 });
     if (s.target.kind === "toy") {
       setChosen(null);
-      setLine(copy.toyLines[index % copy.toyLines.length]);
+      // Each toy has its own lines (a Sound Workshop pad never says a Toybox line).
+      const own = copy.spotLines[s.key];
+      const n = (taps.current[s.key] = (taps.current[s.key] ?? -1) + 1);
+      setLine(own?.length ? own[n % own.length] : copy.toyLines[index % copy.toyLines.length]);
       if (room === "toybox" && s.key === "ball") {
         balls.current += 1;
         if (balls.current >= STUDIO3_BALL_SECRET_TAPS) { balls.current = 0; setLine(copy.garage.secret); setCheer(true); onGarage({ secret: true }); }

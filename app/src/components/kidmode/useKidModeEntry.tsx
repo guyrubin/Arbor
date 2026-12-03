@@ -105,7 +105,8 @@ export function useKidModeEntry(onBeforeOpen?: () => void): {
       // or invoke the builder; rejected imports leave the usual entry intact.
       void import("./hero/buildBookNarration").then(m => {
         if (!isCurrent()) return;
-        return m.ensureBookNarration(snapshot, folder, undefined, undefined, { ownerKey, isCurrent });
+        // No hero yet = no book sheet yet: keep the intent, ask the server only after the sheet commits.
+        return m.ensureBookNarration(snapshot, folder, undefined, undefined, { ownerKey, isCurrent }, { awaitSheet: !resolveHeroUrl(snapshot) });
       }).catch(() => undefined);
     };
   };
