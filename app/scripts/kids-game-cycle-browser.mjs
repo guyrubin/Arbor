@@ -96,6 +96,17 @@ export async function verifyStudioResultScene(page, world) {
 /** The ready beat. With the Studio Game Cut (studioNext on) the Bop games start on their
  *  own after the shared opening (KS3 E: one tap to play), so Start is pressed only if the
  *  game is still waiting on it a beat later (?studioNext=0, or Hero Band between rounds). */
+/** One tap to play (KS3 E): with the next games on, the Studio opening's tap is the start, so
+ *  these games mount straight into their first action at the default challenge. Rover's ready
+ *  beat is its planning floor and stays. Strict: a quick-start game must be in one of its own
+ *  first-action phases (a timer may already have moved it one beat on), never still at ready. */
+const OPENING_FIRST_PHASES = { delivery: ['ask', 'fetch'], oops: ['watch', 'copy'], sun: ['spin'], 'hero-band': ['show', 'copy'], rover: ['ready'] };
+async function assertOpeningStart(page, game, message) {
+  const phase = await page.locator(`[data-adventure="${game.adventure}"]`).getAttribute('data-phase');
+  const allowed = OPENING_FIRST_PHASES[game.adventure];
+  assert.ok(allowed, `${game.adventure}: has a known first phase`);
+  assert.ok(allowed.includes(phase), `${message}: ${game.adventure} is at '${phase}', expected one of ${allowed.join(', ')}`);
+}
 async function startFromReady(root, advance, press) {
   await advance(32);
   if (await root.getAttribute('data-phase') !== 'ready') return;
@@ -245,11 +256,13 @@ async function roverFloor(page) {
   }));
 }
 
-export async function verifyDefaultGameCycles({ browser, base, output }) {
+/** `only` (optional, local runs): `[{ game, viewport }]` cells to run instead of the full release grid. */
+export async function verifyDefaultGameCycles({ browser, base, output, only = null }) {
   const folder = path.join(output, 'game-cycles');
   await mkdir(folder, { recursive: true });
   const rows = [], failures = [], origin = new URL(base).origin;
   for (const viewport of RELEASE_VIEWPORTS) for (const game of GAMES) {
+    if (only && !only.some(cell => cell.game === game.id && cell.viewport === viewport.id)) continue;
     const phone = viewport.id.startsWith('mobile-');
     const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h },
       reducedMotion: 'reduce', hasTouch: phone, isMobile: phone }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
@@ -309,7 +322,7 @@ export async function verifyDefaultGameCycles({ browser, base, output }) {
       // fallback minimum. Keep its clock running through real code loading;
       // pause only after the mechanic is mounted and before the child starts.
       await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
-      assert.equal(await page.locator(`[data-adventure="${game.adventure}"]`).getAttribute('data-phase'), 'ready');
+      await assertOpeningStart(page, game, 'The Studio opening starts the game');
       assert.equal(await page.locator(`[data-adventure="${game.adventure}"]`).getAttribute('dir'), viewport.lang === 'he' ? 'rtl' : 'ltr');
       assert.equal(await page.locator('[data-game-hero-source]:not([data-game-hero-source="mascot"])').count(), 0, 'The synthetic child keeps the neutral mascot fallback');
       await page.locator(`[data-adventure="${game.adventure}"] img`).evaluateAll(images => Promise.all(images.map(image => image.decode())));
@@ -337,7 +350,7 @@ export async function verifyDefaultGameCycles({ browser, base, output }) {
         if (session === 0) {
           await press(result.locator('[data-studio-replay]'));
           await page.locator(`[data-adventure="${game.adventure}"]`).waitFor({ state: 'visible' });
-          assert.equal(await page.locator(`[data-adventure="${game.adventure}"]`).getAttribute('data-phase'), 'ready', 'Studio Play again remounts a fresh playable game');
+          await assertOpeningStart(page, game, 'Studio Play again remounts a fresh playable game');
           if (game.adventure === 'rover') {
             record.replayFloor = await roverFloor(page);
             const first = record.firstFloor, next = record.replayFloor;
