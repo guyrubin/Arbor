@@ -60,7 +60,7 @@ export const ICE_AGE_FRIEND_COPY = {
     secretNote: 'Small ears! Much smaller than an elephant’s, so less warmth escapes.',
   },
   he: {
-    title: 'הממותה השעירה', description: 'פוגשים את הענקית שמאחורי הזכוכית.',
+    title: 'הממותה השעירה', description: 'פוגשים את הענקית מאחורי הזכוכית.',
     instruction: 'באולם הזכוכית של כיפת האופק מחכה ממותה שעירה מאחורי הכפור. מנגבים את הכפור, דואגים לענקית, והולכים איתה אל העדר שלה.',
     place: 'כיפת האופק · החלון אל תקופת הקרח',
     finish: 'לילה טוב, ממותה. חמש תמונות בשמיים.',

@@ -65,7 +65,8 @@ vi.mock("../../ui/playkit", () => ({
 }));
 
 import { StudioGame, StudioGameSession, CameraFreeMimic, STUDIO_GAME_COMPONENTS } from "./StudioGame";
-import { StudioPlaceContext } from "./studioPlace";
+import { StudioPlaceContext, StudioResumeContext } from "./studioPlace";
+import { markStudio3Resume, takeStudio3Resume } from "./studio3/studio3Continue";
 import { studioCopy } from "./studioCopy";
 import * as artManifest from "../../../lib/kidThemeManifest";
 import { StudioPlayHero } from "./StudioPlayHero";
@@ -349,6 +350,29 @@ describe("V2 entry, identity and persistent result", () => {
         tree = draw(); expect(tree[0].props["data-studio-phase"]).toBe("play");
         expect(tree.some(node => node.type === STUDIO_GAME_COMPONENTS[id])).toBe(true);
       }
+    } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
+  });
+  it("KS3-H-2: a game opened by Continue skips its intro and tells the game (first round only)", () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => k === "arbor.flags.studioNext" ? "1" : null, setItem: () => {}, removeItem: () => {} });
+    resetStudioNextFlagForTests();
+    try {
+      for (const id of ["calm-builder", "rhythm-garden"] as const) {
+        markStudio3Resume(id);
+        const draw = () => render(`${id}:resume`, () => StudioGameSession({ activityId: id, onBack: vi.fn() }));
+        let tree = draw();
+        expect(tree[0].props["data-studio-phase"], id).toBe("play");
+        expect(tree.some(node => node.type === StudioGameOpening || node.props["data-studio-start"] === "")).toBe(false);
+        expect(tree.find(node => node.type === StudioResumeContext.Provider)?.props.value).toBe(true);
+        expect(takeStudio3Resume(id)).toBe(false);
+        // Play again is a fresh round: the game plays its own way.
+        (tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void)();
+        tree = draw(); click(tree.find(node => node.props["data-studio-replay"] === ""));
+        tree = draw(); expect(tree.find(node => node.type === StudioResumeContext.Provider)?.props.value).toBe(false);
+      }
+      // A hint for another game, or none, keeps the intro.
+      markStudio3Resume("rhythm-garden");
+      const other = render("calm-builder:other", () => StudioGameSession({ activityId: "calm-builder", onBack: vi.fn() }));
+      expect(other[0].props["data-studio-phase"]).toBe("intro");
     } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
   });
   it("age-ineligible and preserved legacy entries never mount the wrong game", () => {

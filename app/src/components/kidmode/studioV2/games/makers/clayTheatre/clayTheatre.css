@@ -145,12 +145,17 @@
 .ct-seat { position: absolute; aspect-ratio: .44; translate: -50% -100%; animation: ct-seat-in .7s var(--studio-ease-spring) both; animation-delay: calc(var(--i) * 110ms + .1s); transform-origin: 50% 100%; transition: transform .3s var(--studio-ease-spring);
   filter: brightness(.84) saturate(.9) drop-shadow(0 6px 5px var(--studio-shade)); }
 .ct-premiere[data-lit=true] .ct-seat { filter: drop-shadow(0 8px 8px color-mix(in srgb, var(--mk-shadow) 40%, transparent)); transition: filter .8s var(--studio-ease-soft), transform .3s var(--studio-ease-spring); }
-.ct .ct-world .ct-seat img { position: absolute; inset-block-end: 0; inset-inline-start: 50%; block-size: 100%; inline-size: auto; max-inline-size: none; translate: -50% 0; opacity: 0; transition: opacity .16s linear; }
+.ct .ct-world .ct-seat > img { position: absolute; inset-block-end: 0; inset-inline-start: 50%; block-size: 100%; inline-size: auto; max-inline-size: none; translate: -50% 0; opacity: 0; transition: opacity .16s linear; }
 .ct .ct-world .ct-seat[data-view=back] .ct-seat__back, .ct .ct-world .ct-seat[data-view=side] .ct-seat__side, .ct .ct-world .ct-seat[data-view=front] .ct-seat__front { opacity: 1; }
 .ct-seat[data-mood=leaning] { transform: translateY(-3%) rotate(calc((var(--i) - 2) * -2deg)) scale(1.03); }
 .ct-seat[data-mood=gasping] { animation: ct-seat-in .7s var(--studio-ease-spring) both, ct-gasp .5s var(--studio-ease-spring); }
 .ct-seat[data-mood=turning] { transform: translateY(-1%) rotate(calc((var(--i) - 2) * 1.5deg)); }
 .ct-seat[data-mood=cheering] { animation: ct-seat-in .7s var(--studio-ease-spring) both, ct-cheer .52s ease-in-out infinite; animation-delay: 0s, calc(var(--i) * -110ms); }
+/* KS3-H-4: the child's own hero in the centre seat. Its sheet has no back view, so in the dark it is a
+   silhouette facing the screen like the crew's backs; at the lights it turns to camera and cheers. */
+.ct-seat--hero { aspect-ratio: 1; }
+.ct-seat--hero .studio-play-hero { display: block; transition: filter .8s var(--studio-ease-soft); }
+.ct-premiere:not([data-lit=true]) .ct-seat--hero .studio-play-hero { filter: brightness(.16) saturate(0); }
 .ct-caption { position: absolute; inset-block-start: calc(clamp(18px, 7cqb, 64px) + 12px); inset-inline: 0; margin-inline: auto; inline-size: fit-content; }
 .ct-skip { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
 

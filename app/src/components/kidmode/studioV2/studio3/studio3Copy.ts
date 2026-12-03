@@ -1,6 +1,7 @@
 /** Kids Studio 3.0 copy, English and Hebrew (both first-class). Short, spoken, no score words. */
 import type { Studio3RoomId } from "../../../../lib/studio3Art";
 import type { GarageAddon, GarageOutcome, GarageWheels } from "./garageRules";
+import type { GarageDrawerBeat, GarageSpotKey } from "./ChaosGarage";
 import type { Studio3ContinueKind } from "./studio3Continue";
 
 type Lang = "en" | "he";
@@ -42,6 +43,11 @@ export interface Studio3Copy {
     wheelNames: Record<GarageWheels, string>; addonNames: Record<GarageAddon, string>;
     tip: Record<GarageOutcome, string>; result: Record<GarageOutcome, { title: string; line: string }>;
     secret: string; keepLater: string;
+    /** G1: the garage plate's objects (names for the reading parent, lines the guide says;
+     *  they rotate per touch) and the bench drawer's three beats. */
+    spotNames: Record<GarageSpotKey, string>;
+    spotLines: Record<Exclude<GarageSpotKey, "benchDrawer">, readonly string[]>;
+    drawer: Record<GarageDrawerBeat, string>;
   };
   /** One place model (Stream C): the valley's name as a Back destination. */
   nav: { home: string };
@@ -128,6 +134,15 @@ const EN: Studio3Copy = {
     },
     secret: "Secret! The ball bounced into the garage.",
     keepLater: "Keeping cars comes later.",
+    spotNames: { rollDoor: "Garage door", skyWindow: "Window", hangingPlant: "Plant", toolBoard: "Tool board", partBins: "Little drawers", benchDrawer: "Bench drawer" },
+    spotLines: {
+      rollDoor: ["Rattle-rattle! The big door rolls.", "The valley is right outside!"],
+      skyWindow: ["A sunny day for a test drive.", "Knock knock! Hello, valley."],
+      hangingPlant: ["The plant waves hello!", "Swish! Leaves everywhere."],
+      toolBoard: ["Clink! The spanners swing.", "Every tool has its own hook."],
+      partBins: ["Nuts and bolts. Tiny ones!", "Clatter, clatter!"],
+    },
+    drawer: { rattle: "Rattle… something is in this drawer.", spring: "A spare spring! Rover is wound all the way.", sock: "Only an old sock left. Who put that here?" },
   },
   nav: { home: "Home" },
 };
@@ -213,6 +228,15 @@ const HE: Studio3Copy = {
     },
     secret: "סוד! הכדור קפץ למוסך.",
     keepLater: "שמירת מכוניות תגיע בהמשך.",
+    spotNames: { rollDoor: "דלת המוסך", skyWindow: "חלון", hangingPlant: "עציץ", toolBoard: "לוח הכלים", partBins: "מגירות קטנות", benchDrawer: "מגירת השולחן" },
+    spotLines: {
+      rollDoor: ["רששש! הדלת הגדולה מתגלגלת.", "העמק ממש בחוץ!"],
+      skyWindow: ["יום שמשי לנסיעת מבחן.", "טוק טוק! שלום, עמק."],
+      hangingPlant: ["העציץ מנופף לשלום!", "ווש! עלים בכל מקום."],
+      toolBoard: ["קלינג! המפתחות מתנדנדים.", "לכל כלי יש וו משלו."],
+      partBins: ["ברגים ואומים. זעירים!", "קשקוש, קשקוש!"],
+    },
+    drawer: { rattle: "רעש… יש משהו במגירה.", spring: "קפיץ רזרבי! רובר מתוח עד הסוף.", sock: "רק גרב ישנה נשארה. מי שם אותה כאן?" },
   },
   nav: { home: "בית" },
 };

@@ -16,14 +16,14 @@ import { StudioPortrait } from "../StudioPortrait";
 import { StudioSprout } from "../StudioSprout";
 import { StudioActivityArt } from "../StudioActivityArt";
 import { CREATION_ACTIVITY, useConfirmedStudioCreations } from "../studioCreations";
-import { isStudio3ContinueKind, studio3ContinueOrder, type Studio3ContinueKind } from "./studio3Continue";
-import type { HeroPoseId } from "../../hero/heroSheet";
+import { isStudio3ContinueKind, markStudio3Resume, studio3ContinueOrder, type Studio3ContinueKind } from "./studio3Continue";
 import { useStudioPlanRail } from "../useStudioPlanRail";
 import { QUEST_STEPS, studioQuestText, useStudioQuestProgress } from "../studioProgress";
 import { studioCopy } from "../studioCopy";
 import { STUDIO_DOOR_ORDER } from "../StudioHome";
 import { studioActivityFits, type StudioActivityId, type StudioWorldId } from "../studioCatalog";
 import { STUDIO3_ROOM_ORDER } from "./studio3Rooms";
+import { WORLD_POSE } from "./heroPose";
 import { studio3Copy } from "./studio3Copy";
 import "../studioV2.css";
 import "./studio3.css";
@@ -47,8 +47,6 @@ const PORTAL_AT: Record<Studio3RoomId, { tall: [number, number]; wide: [number, 
 const LINE_IN_CARD = "(max-width: 640px), (orientation: portrait), (orientation: landscape) and (max-height: 520px)";
 /** Short landscape: the rail sits beside the dock, one row, so the plan line moves to the card. */
 const SHORT_LANDSCAPE = "(orientation: landscape) and (max-height: 520px)";
-/** All games: the child's own hero stands in each world's tile, a pose per world. */
-const WORLD_POSE: Record<StudioWorldId, HeroPoseId> = { stories: "idle", studio: "cheer", playbank: "dash", feelings: "tiptoe" };
 function useMedia(query: string) {
   const [on, setOn] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
   useEffect(() => {
@@ -120,7 +118,8 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const continueCreation = () => {
     if (!creation) return;
     kidSfx("tap");
-    if (onActivity) onActivity(CREATION_ACTIVITY[creation.kind]); else onCollection();
+    // KS3-H-2: the game opens on its reopen control, not its intro or demo.
+    if (onActivity) { markStudio3Resume(CREATION_ACTIVITY[creation.kind]); onActivity(CREATION_ACTIVITY[creation.kind]); } else onCollection();
   };
   useEffect(() => {
     if (!hop) return;

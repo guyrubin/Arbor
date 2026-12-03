@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, CloudSun, FolderOpen, Moon, Sun, Sunset, Undo2, X } from "lucide-react";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useArborOptional } from "../../../../context/ArborContext";
@@ -8,6 +8,7 @@ import { kidSfx } from "../../audio/kidAudio";
 import { GameFinish, GameShell } from "../../game/GameShell";
 import { StudioPlayHero } from "../StudioPlayHero";
 import { useStudioCreations } from "../studioCreations";
+import { StudioResumeContext } from "../studioPlace";
 import { HudButton, HudCoach, HudDock, HudToast, PlayStage, type CoachMood, type PlayGrade } from "./makers/play";
 import { CORNER_OBJECTS, emptyCorner, placeCornerObject, type CornerLayout, type CornerObject } from "./gameRules";
 import { CORNER_SCALE, CornerPicture } from "./cornerArt";
@@ -76,6 +77,8 @@ function Corner({ onDone }: { onDone: (corner: { layout: CornerLayout; light: Co
   const putAway = () => { if (!held) return; commit(layout.map(item => item === held ? null : item), held); setHeld(null); tell("away", "idle"); };
   const undo = () => { if (!history.length) return; setLayout(history[history.length - 1]); setHistory(previous => previous.slice(0, -1)); setHeld(null); kidSfx("tap"); };
   const keptCorner = saved.items.find(item => item.creation.kind === "corner")?.creation;
+  // KS3-H-2: opened by Continue, the reopen control is the cued one on arrival.
+  const resume = useContext(StudioResumeContext);
   const openKept = () => {
     if (keptCorner?.kind !== "corner" || !saved.isCurrent()) return;
     setLayout(keptCorner.layout); setLight(keptCorner.light); setScene(keptCorner.scene); setHistory([]); setHeld(null); tell("kept", "happy");
@@ -115,7 +118,7 @@ function Corner({ onDone }: { onDone: (corner: { layout: CornerLayout; light: Co
         <HudButton iconOnly label={`${w.scene}: ${w.scenes[next(SCENES, scene)]}`} icon={<CloudSun />} onClick={() => { setScene(next(SCENES, scene)); tell("scene", "wow"); kidSfx("tap"); }} data={{ "data-cc-scene": scene }} />
         <HudButton iconOnly label={`${w.light}: ${w.lights[next(LIGHTS, light)]}`} icon={light === "day" ? <Sun /> : light === "evening" ? <Sunset /> : <Moon />} onClick={() => { setLight(next(LIGHTS, light)); tell("light", "wow"); kidSfx("tap"); }} data={{ "data-cc-light": light }} />
         {held && layout.includes(held) && <HudButton iconOnly label={w.away} icon={<X />} onClick={putAway} data={{ "data-cc-away": "" }} />}
-        {keptCorner?.kind === "corner" && <HudButton iconOnly label={w.open} icon={<FolderOpen />} onClick={openKept} data={{ "data-cc-open": "" }} />}
+        {keptCorner?.kind === "corner" && <HudButton iconOnly label={w.open} icon={<FolderOpen />} onClick={openKept} cue={resume} data={{ "data-cc-open": "" }} />}
         <HudButton tone="go" label={w.done} icon={<Check />} onClick={() => onDone({ layout, light, scene })} disabled={!placedCount} cue={placedCount >= 3} data={{ "data-cc-done": "" }} />
       </div>
     </HudDock>

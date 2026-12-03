@@ -35,7 +35,7 @@ export const CLAY_THEATRE_COPY = {
     },
     captions: { dim: 'Lights down…', roll: 'The premiere!', encore: 'Once more, up close!', applause: 'Bravo!' },
     skip: 'Skip to the applause', secret: 'A clay pancake! It springs right back.',
-    crew: { bebe: 'Bebe', gobgob: 'GobGob', chock: 'Chock', aya: 'Aya', pep: 'Pep' }, crewRow: 'The crew at the premiere', screen: 'The film, on the big screen',
+    crew: { bebe: 'Bebe', gobgob: 'GobGob', chock: 'Chock', aya: 'Aya', pep: 'Pep', hero: 'Your hero' }, crewRow: 'The crew at the premiere', screen: 'The film, on the big screen',
     finish: 'That’s a wrap!', transfer: 'Away from the screen: roll a clay animal, move it a little, and take a photo each time.',
   },
   he: {
@@ -65,7 +65,7 @@ export const CLAY_THEATRE_COPY = {
     },
     captions: { dim: 'האורות כבים…', roll: 'הקרנת הבכורה!', encore: 'ושוב, מקרוב!', applause: 'בראבו!' },
     skip: 'לדלג אל מחיאות הכפיים', secret: 'פנקייק מחימר! והוא קופץ בחזרה.',
-    crew: { bebe: 'בבה', gobgob: 'גובגוב', chock: 'צ׳וק', aya: 'איה', pep: 'פפ' }, crewRow: 'החבורה בהקרנת הבכורה', screen: 'הסרט, על המסך הגדול',
+    crew: { bebe: 'בבה', gobgob: 'גובגוב', chock: 'צ׳וק', aya: 'איה', pep: 'פפ', hero: 'הגיבור שלך' }, crewRow: 'החבורה בהקרנת הבכורה', screen: 'הסרט, על המסך הגדול',
     finish: 'סוף הצילומים!', transfer: 'הרחק מהמסך: מגלגלים חיה מחימר, מזיזים אותה קצת, ומצלמים תמונה בכל פעם.',
   },
 } as const;

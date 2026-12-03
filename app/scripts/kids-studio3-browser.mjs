@@ -8,13 +8,16 @@
  *      "Play"; the second opens the activity; Back returns to the same room. All 20 menu
  *      activities are reached. Age-gated activities are absent at 38 months, present at 74.
  *   3. Chaos Garage: build, Undo, test drive, result, Try again keeps parts, back to the
- *      Toybox; the 5-tap ball secret; the under-60-month variant; reduced motion skips the run.
+ *      Toybox; the 5-tap ball secret; the plate's objects react in place and the bench drawer's
+ *      spare spring (G1); the under-60-month variant; reduced motion skips the run.
  *   4. Hold-to-exit reachable above the valley, every room, the garage and the garage run.
  *   5. Reload restores the room / garage; `?studio3=0` returns the legacy home.
  *   6. The default game cycles (kids-game-cycle drivers) and the Studio world plates
  *      (kids-stage-art expectations) re-run on the 3.0 path: rooms and All games.
- *   7. Plan rail and quest entry on the 3.0 home. Guarded: until the home renders
- *      [data-kid-plan-rail] (Stream A) the part logs a skip line and passes.
+ *   7. Plan rail and quest entry on the 3.0 home (Stream A has landed: both are required).
+ *      The plan child's rail is on the first screen, "I tried tonight!" writes one day key, and
+ *      the plan book opens in the book reader ([data-kid-library-book]) in one tap; the no-plan
+ *      child's quest entry opens the quest.
  *   8. Room-path finishes (KS3 Stream E): makers and the non-Bop games opened from their
  *      room object (valley → portal → spot → open), played to their finish with the
  *      kids-maker-cycle drivers, and Back returns to the same room. Part 6 covers the Bops.
@@ -22,6 +25,15 @@
  *      maker; Sprout's "Take me"; every dock button carries its word; the valley and a room
  *      are full bleed; All games tiles show the child's hero; a kept activity's pin says Kept,
  *      and its Play button carries the shelf's one-line description.
+ *  10. Room Play lines (KS3-H-1): on phones (the release cells and 390x844), EN and HE, every
+ *      activity spot in every room offers a Play button whose description is one line and
+ *      which sits inside the screen.
+ *  11. Continue resume (KS3-H-2): a kept corner and a kept dance; Continue lands on Calm Builder's
+ *      cued [data-cc-open] and Hero Band's primary [data-band-open] within a second, on screen.
+ *  12. World tiles (KS3-H-3): every world page's tiles show the child's hero, inside the picture
+ *      and clear of the inline-end symbol (56 px on phones), EN and HE.
+ *  13. Clay premiere (KS3-H-4): the hero's centre seat, dark silhouette then lit, clear of Chock
+ *      and Pep (390 x 844 portrait included); Pep turns inward.
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -45,7 +57,10 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+/** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
+ *  Only parts that name these ids run on them. */
+const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' }];
 
 /** The menu the rooms must reach: STUDIO_GAME_SELECTION (8) + STUDIO_MAKERS (12) in
  *  src/components/kidmode/studioV2/studioCatalog.ts. A room may add more; none may go missing. */
@@ -98,20 +113,55 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
+/** PLAN A (part 7): the child's one shared plan hero sheet (`bookAssets/plan-poses`), synthetic,
+ *  covering the twelve plan poses (lib/library/plans/planPoses), so the plan book is offered and
+ *  opens in the reader. Its files and the plan's page plates are served as one tiny synthetic
+ *  picture (a 1x1 PNG); no child likeness. Without a complete sheet the app falls back to Hero Stories by design. */
+const PLAN_POSE_IDS = ['sit-calm', 'stand-tall', 'point-up', 'hug-knees', 'hold-tummy', 'wave', 'lie-down', 'sit-at-table', 'open-mouth-wide', 'hold-hand', 'hold-box', 'hands-up'];
+const SYNTHETIC_SHEET = 'h-synthetic000000';
+const PLAN_SHEET_DOC = {
+  id: 'plan-poses', bookId: 'plan-poses', sheetId: SYNTHETIC_SHEET, setId: 'none', sets: ['none'], bytes: 0, createdAt: '2026-11-17T10:00:00.000Z',
+  sheetManifest: { poses: Object.fromEntries(PLAN_POSE_IDS.map(pose => [pose, { file: `${pose}.png`, aspect: 1 }])) },
+  files: PLAN_POSE_IDS.map(pose => `hero-sheets/${SYNTHETIC_SHEET}/${pose}.png`),
+};
+const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==', 'base64');
+
+/** Parts 12 and 13 (`realHero` cells): a full-body hero sheet served as the sandbox proof sheet,
+ *  so tiles and the premiere are measured with the sprite the app draws. It is the repo's own
+ *  synthetic dev placeholder figure (hero/devPlaceholderSheet.ts: authored SVG shapes, data urls,
+ *  no likeness), bundled here; only its source is relabelled so the chain plays it as a sheet. */
+let realHeroSheet = null;
+async function syntheticHeroSheetJson() {
+  if (realHeroSheet) return realHeroSheet;
+  const { build } = await import('esbuild');
+  const out = await build({ stdin: { contents: "import { devPlaceholderSheet } from './src/components/kidmode/hero/devPlaceholderSheet.ts'; globalThis.__sheet = devPlaceholderSheet();", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, platform: 'neutral', format: 'iife' });
+  new Function(out.outputFiles[0].text)();
+  const { source: _source, ...sheet } = globalThis.__sheet;
+  realHeroSheet = JSON.stringify({ ...sheet, heroId: 'synthetic-proof' });
+  return realHeroSheet;
+}
+
 // ── One browser context per cell and part: synthetic, muted, offline ───────────────────
-async function openCell(browser, viewport, { months = 74, motion = 'reduce', plan = false, clock = true, made = false } = {}) {
-  const phone = viewport.id.startsWith('mobile-');
+async function openCell(browser, viewport, { months = 74, motion = 'reduce', plan = false, clock = true, made = false, realHero = false } = {}) {
+  const heroSheet = realHero ? await syntheticHeroSheetJson() : 'null';
+  // Every mobile cell (the release phones and the 390 x 844 Play-line phone) is a touch phone.
+  const phone = viewport.id.startsWith('mobile');
   const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: motion, hasTouch: phone, isMobile: phone });
   const problems = [];
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     // The preview probes the optional sandbox hero sheet; the synthetic child has none.
-    if (url.origin === base && url.pathname === '/_proof/hero/sheet.json') return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+    if (url.origin === base && url.pathname === '/_proof/hero/sheet.json') return route.fulfill({ status: 200, contentType: 'application/json', body: heroSheet });
+    // Sneak & Freeze (a room finish) probes the optional proof scene art; the review build has none.
+    if (url.origin === base && url.pathname === '/_proof/scene/art.json') return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+    // The synthetic plan sheet's pictures (plan cells only; see PLAN_SHEET_DOC).
+    if (plan && url.origin === base && /^\/api\/plans\/plates\/plan-poo-sit\/[A-Za-z0-9-]+$/.test(url.pathname)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
+    if (plan && url.origin === base && /^\/api\/children\/[^/]+\/book-assets\/plan-poses\/file$/.test(url.pathname) && url.searchParams.get('path')?.startsWith(`hero-sheets/${SYNTHETIC_SHEET}/`)) return route.fulfill({ status: 200, contentType: 'image/png', body: ONE_PIXEL_PNG });
     if (url.origin === base && !url.pathname.startsWith('/api/')) return route.continue();
     problems.push(`unexpected request ${url.href}`);
     return route.abort();
   });
-  await context.addInitScript(({ plan, made }) => {
+  await context.addInitScript(({ plan, made, sheet }) => {
     localStorage.setItem('arbor.kid.readAloud.muted.studio-v2-synthetic-review', '1');
     Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
     // Every media play() and its source: only the overlay's silent iOS voice unlock may play muted.
@@ -121,15 +171,23 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
     if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { throw new Error('No microphone in the Kids Studio 3.0 check'); };
     if (plan && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.books')) {
       // The same synthetic Everyday Plan row kids-plan-save-browser uses.
+      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.bookAssets', JSON.stringify([sheet]));
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.books', JSON.stringify([{ id: 'plan-poo-sit.synthetic', bookId: 'plan-poo-sit.synthetic', kind: 'plan', pattern: 'plan-poo-sit', lang: 'en', stepMenuIds: ['sit-after-meal', 'the-box', 'just-try'], minutes: 5, time: 'evening', boxItemIds: ['song'], durationDays: 14, approvedAt: new Date().toISOString(), approvedBy: 'synthetic', createdAt: 't', updatedAt: 't', status: 'active' }]));
     }
-    if (made && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
+    if (made === true && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
       // Stream G: one synthetic cloth (Stitch Garden, which reopens it; the shape studioCreations
       // validates) and one earned souvenir (Memory, in the Mystery Trail's bush).
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([{ id: 'textile', ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation: { kind: 'textile', cloth: 'linen', motifs: [{ flower: 'daisy', cell: 0, thread: 0 }] } }]));
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.kidSouvenirs', JSON.stringify([{ id: 'world:memory', kind: 'world', refId: 'memory', earnedAt: '2026-11-17T10:00:00.000Z' }]));
     }
-  }, { plan, made });
+    if ((made === 'corner' || made === 'dance') && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
+      // KS3-H-2 (part 11): one synthetic kept corner (Calm Builder) or dance (Hero Band, behind its
+      // switch); the shapes studioCreations validates. No cloth, so the Continue card offers this one.
+      const creation = made === 'corner' ? { kind: 'corner', layout: ['cushion', null, null, null, null, null], light: 'day', scene: 'garden' } : { kind: 'dance', moves: [0, null, 1, null, null, null, null, null], tempo: 640 };
+      if (made === 'dance') localStorage.setItem('arbor.flags.heroBand', '1');
+      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([{ id: made, ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation }]));
+    }
+  }, { plan, made, sheet: PLAN_SHEET_DOC });
   await context.addInitScript(installGameCycleAudioProbe);
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
@@ -406,10 +464,58 @@ async function part3Garage(cell, record) {
   // The ball secret: five taps bounce the ball into the garage with bouncy wheels.
   for (let tap = 0; tap < 5; tap++) await page.locator('[data-studio3-spot="ball"]').click({ force: true });
   await garage.waitFor();
-  assert.match(await rover(), /^bouncy:/, 'The secret arrives with bouncy wheels fitted');
+  assert.match(await rover(), /^bouncy:1:/, 'The secret arrives with bouncy wheels fitted');
+  // G1: the garage plate's own objects react to a touch (ping, the guide's line) and never leave
+  // the garage. Objects outside a phone's crop of the plate are marked off stage (not drawn, not
+  // focusable, not announced) and skipped; every other object must be on screen and reachable.
+  const objects = await page.locator('[data-studio3-garage-spot]').evaluateAll(els => els.map(el => el.dataset.studio3GarageSpot));
+  assert.ok(objects.length >= 5 && objects.length <= 8, `The garage has five to eight objects to touch (${objects.join(', ')})`);
+  const touched = [], skipped = [];
+  for (const key of objects.filter(k => k !== 'benchDrawer')) {
+    const spot = page.locator(`[data-studio3-garage-spot="${key}"]`);
+    if (await spot.getAttribute('data-offstage') !== null) {
+      assert.deepEqual(await spot.evaluate(el => [el.tabIndex, el.getAttribute('aria-hidden'), getComputedStyle(el).visibility]), [-1, 'true', 'hidden'], `garage/${key}: an object off the stage cannot be focused or heard`);
+      skipped.push(key);
+      continue;
+    }
+    // The part of the object on screen (the stage's crop inside the window): at least a 44 px square, uncovered at its centre.
+    const seen = await spot.evaluate(el => {
+      const b = el.getBoundingClientRect(), s = el.closest('.s3-garage__stage').getBoundingClientRect();
+      const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+      const x0 = Math.max(b.left, s.left, 0), x1 = Math.min(b.right, s.right, vw), y0 = Math.max(b.top, s.top, 0), y1 = Math.min(b.bottom, s.bottom, vh);
+      const x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+      if (x1 - x0 < 44 || y1 - y0 < 44) return { hit: `only ${Math.round(x1 - x0)}x${Math.round(y1 - y0)} px on screen` };
+      const t = document.elementFromPoint(x, y);
+      return { x, y, hit: t && (t === el || el.contains(t)) ? 'hit' : String(t?.className?.baseVal ?? t?.className ?? t?.tagName ?? 'nothing') };
+    });
+    assert.equal(seen.hit, 'hit', `garage/${key}: the object is on screen and not covered`);
+    const said = await page.locator('.s3-garage .s3-host .s3-say').textContent();
+    // A real touch at the centre of what is seen (a locator press could scroll-into-view first).
+    if (cell.phone) await page.touchscreen.tap(seen.x, seen.y); else await page.mouse.click(seen.x, seen.y);
+    assert.equal(await spot.getAttribute('data-react'), 'glow', `garage/${key}: a touch reacts at once`);
+    assert.equal(await page.locator(`[data-studio3-garage-spot="${key}"] .s3-ping`).count(), 1, `garage/${key}: a touch shows its ping`);
+    assert.notEqual(await page.locator('.s3-garage .s3-host .s3-say').textContent(), said, `garage/${key}: the guide says the object's line`);
+    assert.equal(await view(page), 'studio-garage', `garage/${key}: a touch never leaves the garage`);
+    touched.push(key);
+  }
+  assert.ok(touched.length >= 3, `At least three garage objects are on screen and react (touched ${touched.join(', ')}; off this screen ${skipped.join(', ')})`);
+  // GC beat 5: the bench drawer rattles, then a spare spring winds the rover all the way (Undo takes it back).
+  const drawer = page.locator('[data-studio3-garage-spot="benchDrawer"]');
+  assert.equal(await drawer.evaluate(el => { const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; const t = document.elementFromPoint(x, y); return x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight && (t === el || el.contains(t)); }), true, 'The bench drawer is on screen and not covered');
+  await cell.press(drawer);
+  assert.equal(await drawer.getAttribute('data-open'), 'false', 'The first touch only rattles the drawer');
+  await cell.press(drawer);
+  assert.equal(await drawer.getAttribute('data-open'), 'true', 'The second touch opens the drawer');
+  assert.equal(await rover(), 'bouncy:3:wing', 'The spare spring winds the rover all the way');
+  await shot(cell, 'garage-drawer-secret');
+  await cell.press(page.locator('.s3-tray__go .s3-tray__undo'));
+  assert.equal(await rover(), 'bouncy:1:wing', 'Undo takes the spring back like any part');
+  assert.equal(await drawer.getAttribute('data-open'), 'false', 'Undo puts the spring back and shuts the drawer');
+  assert.equal(await view(page), 'studio-garage', 'The secret stays in the garage');
+  await noOverflow(page, 'garage after touching its objects');
   await barBack(cell);
   await atRoom(page, 'toybox');
-  record.part3 = { months: cell.months, young, addons, loop: true, tryAgainKeepsParts: true, secret: true };
+  record.part3 = { months: cell.months, young, addons, loop: true, tryAgainKeepsParts: true, secret: true, objects, touched, offstage: skipped, drawerSecret: true };
 }
 
 /** Normal motion plays the authored run; reduced motion (part 3) skips it. */
@@ -617,11 +723,7 @@ async function part7Plan(cell, record) {
   await cell.go();
   await atValley(page);
   const rail = page.locator('[data-studio3-home] [data-kid-plan-rail]');
-  if (!(await rail.count())) {
-    console.log(`Kids Studio 3.0 part 7 (${cell.viewport.id}): SKIPPED, the 3.0 home has no [data-kid-plan-rail] yet (lands with Stream A).`);
-    record.part7 = { skipped: 'no [data-kid-plan-rail] on the 3.0 home yet' };
-    return;
-  }
+  await rail.waitFor({ timeout: 10_000 }).catch(() => assert.fail('The 3.0 home shows the plan rail for a child with an active plan ([data-kid-plan-rail])'));
   const box = await rail.boundingBox();
   assert.ok(box && box.y + box.height <= cell.viewport.h, 'The plan card is on the first screen');
   assert.ok((await rail.innerText()).trim(), 'The plan card names the plan');
@@ -636,27 +738,25 @@ async function part7Plan(cell, record) {
   assert.equal(rows.find(row => row.id === 'plan-poo-sit.synthetic')?.pattern, 'plan-poo-sit', 'The try merges into the plan row; the plan itself is kept');
   await noOverflow(page, 'valley with plan card');
   await shot(cell, 'plan-rail');
+  // PLAN A: the plan book opens in KidBookReaderView in one tap (not the Hero Stories fallback).
   const open = rail.locator('[data-kid-plan-open]');
-  let bookOpened = false;
-  if (await open.count()) {
-    await cell.press(open.first());
-    await page.waitForFunction(() => document.querySelector('[data-kid-library-book], .studio-v2--world[data-world="stories"]'));
-    bookOpened = true;
-  }
-  record.part7 = { tries, bookOpened };
+  assert.equal(await open.count(), 1, 'The plan rail carries its book button');
+  await minTarget(open, 'plan book button');
+  await cell.press(open);
+  await page.locator('[data-kid-library-book]').waitFor({ timeout: 10_000 })
+    .catch(async () => assert.fail(`The plan book opens in the book reader in one tap, saw ${await page.locator('.studio-v2--world[data-world="stories"]').count() ? 'the Hero Stories world' : `view ${await view(page).catch(() => 'none')}`}`));
+  assert.equal(await page.locator('[data-kid-library-book]').getAttribute('data-kid-library-book'), 'plan-poo-sit.synthetic', 'The reader opens the plan\'s own book');
+  await shot(cell, 'plan-book');
+  record.part7 = { tries, bookOpened: 'plan-poo-sit.synthetic' };
 }
 
-/** Quest entry on the 3.0 home for a child without a plan (no quest keepsake yet). Guarded like part 7. */
+/** Quest entry on the 3.0 home for a child without a plan (no quest keepsake yet). Required. */
 async function part7Quest(cell, record) {
   const { page } = cell;
   await cell.go();
   await atValley(page);
   const quest = page.locator('[data-studio3-home] [data-studio-open-quest]');
-  if (!(await quest.count())) {
-    console.log(`Kids Studio 3.0 part 7 (${cell.viewport.id}): quest entry SKIPPED, the 3.0 home has no [data-studio-open-quest] yet (lands with Stream A).`);
-    record.part7Quest = { skipped: 'no [data-studio-open-quest] on the 3.0 home yet' };
-    return;
-  }
+  await quest.first().waitFor({ timeout: 10_000 }).catch(() => assert.fail('The 3.0 home shows the quest entry for a child without a plan ([data-studio-open-quest])'));
   await minTarget(quest, 'quest entry');
   await cell.press(quest.first());
   await waitView(page, 'studio-quest', 'Quest entry on the 3.0 home');
@@ -665,14 +765,19 @@ async function part7Quest(cell, record) {
   await atValley(page);
   record.part7Quest = { opened: true };
 }
-/** Part 8: one maker (and the room's non-Bop game, where it has one) per room, from its
- *  room object to the real finish, then Back to the same room. The sound room's only
- *  activity is a Bop game (part 6). Controlled-clock makers only: the native-clock ones
- *  (Crank Works, Woolly Mammoth, Bottle Lab) keep their own legacy-path cells. */
+/** Part 8 (PLAN Stream E item 6): every controlled-clock maker and the non-Bop games, from its
+ *  room object to the real finish (hand play by the kids-maker-cycle drivers), then Back to the
+ *  same room. The sound room's only activity is a Bop game (part 6). The native-clock makers
+ *  (Crank Works, Woolly Mammoth, Bottle Lab) play to their finish in their own legacy-path
+ *  cells; here each opens from its room object and Back returns to the same room. */
 const ROOM_FINISHES = [
-  ['toybox', 'blocks', 'tiny-builders'], ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest'],
-  ['trail', 'path', 'fox-trail'], ['cozy', 'cushion-amber', 'calm-builder'], ['cozy', 'cushion-teal', 'mend-bowl'],
+  ['toybox', 'blocks', 'tiny-builders'], ['toybox', 'mouse', 'windup-race'], ['toybox', 'jack', 'maker-desk'],
+  ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest'], ['story', 'boat', 'paper-boat'],
+  ['trail', 'path', 'fox-trail'], ['trail', 'bridge', 'sneak'],
+  ['cozy', 'cushion-amber', 'calm-builder'], ['cozy', 'cushion-teal', 'mend-bowl'],
+  ['cozy', 'cushion-white', 'season-dial'], ['cozy', 'cushion-blue', 'stitch-garden'],
 ];
+const ROOM_OPENS_NATIVE = [['toybox', 'crank', 'crank-works'], ['trail', 'dome', 'ice-age-friend'], ['cozy', 'table', 'bottle-lab']];
 async function part8RoomFinishes(cell, record) {
   const { page, phone, viewport, context } = cell;
   await cell.go();
@@ -717,10 +822,12 @@ async function part8RoomFinishes(cell, record) {
     await snapshot('ready');
     const h = { page, root, phone, inputs, lang: viewport.lang, press, key, advance, until, exists, attrs, snapshot, hold, metrics, trace };
     const played = await playMaker(h, game);
-    const result = page.locator('[data-studio-phase="result"]');
+    // Sneak & Freeze finishes on its own ending card (as in kids-maker-cycle), not the Studio result.
+    const result = page.locator(id === 'sneak' ? '[data-sneak-ending]' : '[data-studio-phase="result"]');
     await result.waitFor({ state: 'visible' });
-    const finishPlace = ((await page.locator('[data-studio-place]').first().textContent()) ?? '').trim();
-    if (opened !== null) assert.equal(opened, finishPlace, `${id}: the opening shot names the room it was opened from`);
+    const finishPlace = id === 'sneak' ? null : ((await page.locator('[data-studio-place]').first().textContent()) ?? '').trim();
+    if (opened !== null && finishPlace !== null) assert.equal(opened, finishPlace, `${id}: the opening shot names the room it was opened from`);
+    if (id === 'sneak') await expectBackTo(cell, room, `${id} ending`);
     if (game.creation) assert.equal(await page.locator('[data-studio-created]').getAttribute('data-studio-created'), game.creation, `${id}: the room-path finish shows the made ${game.creation}`);
     await noOverflow(page, `${id} room-path result`);
     await page.clock.resume();
@@ -731,7 +838,24 @@ async function part8RoomFinishes(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  record.part8 = finishes;
+  // The native-clock makers: open from the room object, then Back lands in the same room.
+  const opens = [];
+  for (const [room, spot, id] of ROOM_OPENS_NATIVE) {
+    await portal(cell, room);
+    await page.locator(`[data-studio3-spot="${spot}"]`).click({ force: true });
+    await cell.press(page.locator(`[data-studio3-open="${spot}"]`));
+    await waitView(page, `studio-game:${id}`, `${room}/${spot}`);
+    await page.locator(`[data-studio-game="${id}"][data-studio-phase]`).waitFor();
+    assert.equal(await page.locator('[data-studio-game-unavailable]').count(), 0, `${id}: offered from its room`);
+    await expectBackTo(cell, room, `${room}/${id}`);
+    await barBack(cell);
+    await atRoom(page, room);
+    await waitView(page, `studio-room:${room}`, `Back from ${id}`);
+    opens.push({ id, path: `${room}/${spot}`, backTo: room });
+    await barBack(cell);
+    await atValley(page);
+  }
+  record.part8 = { finishes, opens };
 }
 
 
@@ -815,6 +939,242 @@ async function part9HomeFinish(cell, record) {
   record.part8 = { dock, doors: doors.map(d => d.id), bleed: bleed.w };
 }
 
+/** Part 10 (KS3-H-1): every activity spot's Play button holds its description on one line and
+ *  stays on the screen, in every room. */
+async function part10PlayLines(cell, record) {
+  const { page, viewport } = cell;
+  await cell.go();
+  await atValley(page);
+  const lines = [];
+  for (const room of ROOMS) {
+    await portal(cell, room);
+    const keys = await page.locator('[data-studio3-spot][aria-expanded]').evaluateAll(els => els.map(el => el.dataset.studio3Spot));
+    for (const key of keys) {
+      // Dispatched on the object itself: the previous object's Play button may cover its centre.
+      await page.locator(`[data-studio3-spot="${key}"]`).dispatchEvent('click');
+      const play = page.locator(`[data-studio3-open="${key}"]`);
+      await play.waitFor();
+      // The room scrolls the chosen object into view (smoothly): wait for the button to settle on screen.
+      const inside = await page.waitForFunction(({ key, w, h }) => {
+        const b = document.querySelector(`[data-studio3-open="${key}"]`)?.getBoundingClientRect();
+        return !!b && b.left >= -1 && b.top >= -1 && b.right <= w + 1 && b.bottom <= h + 1;
+      }, { key, w: viewport.w, h: viewport.h }, { timeout: 4_000 }).then(() => true, () => false);
+      const box = await play.evaluate(el => { const b = el.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) }; });
+      assert.ok(inside, `${room}/${key}: the Play button is inside the ${viewport.w}x${viewport.h} screen (${JSON.stringify(box)})`);
+      const line = play.locator('[data-studio3-play-line]');
+      if (await line.count()) {
+        const m = await line.evaluate(el => { const cs = getComputedStyle(el); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25; return { h: el.getBoundingClientRect().height, lh, text: el.textContent }; });
+        assert.ok(m.h <= m.lh * 1.4, `${room}/${key}: the Play line "${m.text}" is one line (${m.h.toFixed(1)} px, line ${m.lh.toFixed(1)} px)`);
+        lines.push({ room, key, text: m.text, w: box.r - box.x });
+      }
+    }
+    await barBack(cell);
+    await atValley(page);
+  }
+  await noOverflow(page, 'valley after the Play lines');
+  record.part10 = { lines };
+}
+
+/** Part 11 (KS3-H-2): "Continue my creation" for a kept corner and a kept dance lands on the
+ *  maker's reopen control, cued (Calm Builder's [data-cc-open] wears data-cue) or first (Hero
+ *  Band's [data-band-open] is the primary button), with no intro shot to sit through, and the
+ *  control is a full touch target on the screen. Opening the corner puts the kept objects back. */
+async function part11ContinueResume(cell, record, kind) {
+  const { page, viewport } = cell;
+  await cell.go();
+  await atValley(page);
+  const card = page.locator(`[data-studio3-continue="${kind}"]`);
+  await card.waitFor().catch(() => assert.fail(`The Continue card offers the kept ${kind} ([data-studio3-continue="${kind}"])`));
+  await minTarget(card, `Continue card (${kind})`);
+  await cell.press(card);
+  const id = kind === 'corner' ? 'calm-builder' : 'rhythm-garden';
+  await waitView(page, `studio-game:${id}`, `Continue my ${kind} opens ${id}`);
+  const open = page.locator(kind === 'corner' ? '[data-cc-open]' : '[data-band-open]');
+  // The reopen control is there without the intro: at most a second of game time.
+  let waited = 0;
+  for (; waited <= 1000 && !(await open.count() && await open.first().isVisible()); waited += 100) await page.clock.runFor(100);
+  assert.ok(await open.count() === 1 && await open.isVisible(), `${id}: the reopen control is shown within a second of the Continue tap (${kind})`);
+  await minTarget(open, `${id} reopen`);
+  const box = await open.boundingBox();
+  assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.w + 1 && box.y + box.height <= viewport.h + 1, `${id}: the reopen control is on the screen (${JSON.stringify(box)})`);
+  if (kind === 'corner') assert.equal(await open.getAttribute('data-cue'), 'true', 'Calm Builder cues "open my corner" after Continue');
+  else assert.match(await open.getAttribute('class') ?? '', /studio-game-button-v2--primary/, 'Hero Band makes "open my dance" the first button after Continue');
+  await shot(cell, `continue-${kind}-reopen`);
+  await cell.press(open);
+  await page.clock.runFor(600);
+  await noOverflow(page, `${id} after reopening the ${kind}`);
+  await shot(cell, `continue-${kind}-opened`);
+  record.part11 = { kind, id, waitedMs: waited, box };
+}
+
+/** Part 12 (KS3-H-3): on every world page reached through All games, every activity tile shows the
+ *  child's own hero (no stock-children crew frame), standing in its picture on the bottom edge,
+ *  clear of the inline-end symbol in EN and HE, 56 px of figure on phones and 72 px wider up. */
+async function part12WorldTiles(cell, record) {
+  const { page, viewport } = cell;
+  await cell.go();
+  await atValley(page);
+  const worlds = [];
+  for (const world of WORLDS) {
+    await cell.press(page.locator('.s3-dock [aria-controls="s3-all-games"]'));
+    await cell.press(page.locator(`#s3-all-games [data-studio3-world="${world.id}"]`));
+    const scene = page.locator(`.studio-v2--world[data-world="${world.id}"]`);
+    await scene.waitFor();
+    // The hero sheet resolves asynchronously (the mascot stands in until then): wait for the sprite.
+    await page.waitForFunction(() => { const heroes = [...document.querySelectorAll('.studio-v2--world [data-studio-activity] .studio-activity-picture .studio-play-hero')]; return heroes.length > 0 && heroes.every(el => el.getAttribute('data-game-hero-source') === 'current-character' && el.querySelector('img[data-hero-pose]')?.complete); }, null, { timeout: 8_000 }).catch(() => {});
+    const tiles = await scene.locator('[data-studio-activity] .studio-activity-picture').evaluateAll(els => els.map(el => {
+      const art = el.getBoundingClientRect(), hero = el.querySelector('.studio-activity-picture__hero'), figure = hero?.querySelector('.studio-play-hero'), symbol = el.querySelector('.studio-activity-picture__symbol')?.getBoundingClientRect();
+      const r = b => b && [Math.round(b.left - art.left), Math.round(b.top - art.top), Math.round(b.width), Math.round(b.height)];
+      const f = figure?.getBoundingClientRect();
+      return { id: el.dataset.activityArt, source: figure?.getAttribute('data-game-hero-source') ?? null, crew: !!el.querySelector('img[src*="crew"]'), art: [Math.round(art.width), Math.round(art.height)], figure: r(f), symbol: r(symbol),
+        inside: !!f && f.left >= art.left - 1 && f.right <= art.right + 1 && f.top >= art.top - 1 && f.bottom <= art.bottom + 1,
+        clear: !!f && !!symbol && (f.right <= symbol.left + 1 || f.left >= symbol.right - 1 || f.bottom <= symbol.top + 1), dir: getComputedStyle(el).direction };
+    }));
+    assert.ok(tiles.length > 0, `${world.id}: the world page has activity tiles`);
+    for (const t of tiles) {
+      assert.equal(t.source, 'current-character', `${world.id}/${t.id}: the tile shows the child's hero sprite (${JSON.stringify(t)})`);
+      assert.ok(!t.crew, `${world.id}/${t.id}: no stock-children crew frame`);
+      assert.ok(t.inside, `${world.id}/${t.id}: the hero stands inside its picture (${JSON.stringify(t)})`);
+      assert.ok(t.clear, `${world.id}/${t.id}: the hero clears the symbol (${JSON.stringify(t)})`);
+      const want = viewport.w <= 640 ? 56 : 72;
+      assert.ok(Math.abs(t.figure[2] - want) <= 1.5, `${world.id}/${t.id}: the hero is ${want} px wide at ${viewport.w} px (${JSON.stringify(t.figure)})`);
+      assert.equal(t.dir, viewport.lang === 'he' ? 'rtl' : 'ltr', `${world.id}/${t.id}: the tile follows the page direction`);
+    }
+    await noOverflow(page, `world ${world.id} tiles`);
+    await shot(cell, `world-tiles-${world.id}`);
+    worlds.push({ world: world.id, tiles: tiles.length, sample: tiles[0] });
+    await barBack(cell);
+    await atValley(page);
+  }
+  record.part12 = { worlds };
+}
+
+/** Part 13 (KS3-H-4): Clay Theatre's premiere seats the child's hero in the centre. Played from the
+ *  story room's clay to the premiere (the kids-maker-cycle driver); in the dark the hero is a
+ *  silhouette, at the lights it is lit through the filter transition, and its figure does not run
+ *  into Chock or Pep beside it (narrow portrait included: slot = w / 5.3). Pep, the last seat,
+ *  turns inward toward the row. */
+async function part13ClayPremiere(cell, record) {
+  const { page, phone, viewport, context } = cell;
+  await cell.go();
+  await atValley(page);
+  const game = MAKER_GAMES.find(item => item.id === 'clay-theatre');
+  await portal(cell, 'story');
+  await page.locator('[data-studio3-spot="clay"]').click({ force: true });
+  await cell.press(page.locator('[data-studio3-open="clay"]'));
+  await waitView(page, 'studio-game:clay-theatre', 'story/clay');
+  await page.locator('[data-studio-phase]').waitFor();
+  if (await page.locator('[data-studio-start]').count()) await cell.press(page.locator('[data-studio-start]'));
+  const root = page.locator(game.selector ?? '[data-adventure="clay-theatre"]');
+  await root.waitFor({ state: 'visible' });
+  await pauseMakerClock(page);
+  const inputs = { pointer: 0, keyboard: 0, held: 0 }, trace = [], metrics = {};
+  const attrs = () => root.evaluate(element => ({ ...element.dataset })).catch(() => ({}));
+  const advance = async ms => { await page.clock.runFor(ms); };
+  const exists = async selector => { const loc = page.locator(selector); return await loc.count() > 0 && await loc.first().isVisible(); };
+  const press = async (loc, options = {}) => { if (phone) await loc.tap(options); else await loc.click(options); inputs.pointer++; await advance(32); };
+  const key = async (loc, name) => { await loc.focus(); await loc.press(name); inputs.keyboard++; await advance(32); };
+  const until = async (condition, budget, label) => {
+    for (let elapsed = 0; elapsed <= budget; elapsed += 250) { if (await condition()) return; await advance(250); }
+    assert.fail(`clay-theatre: ${label} did not complete within ${budget}ms of controlled game time`);
+  };
+  const hold = async (loc, ms) => {
+    await loc.scrollIntoViewIfNeeded(); const box = await loc.boundingBox(); assert.ok(box, 'clay-theatre: the held object is rendered');
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }; inputs.held++;
+    if (phone) {
+      const cdp = await context.newCDPSession(page);
+      try { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...point, radiusX: 4, radiusY: 4 }] }); await advance(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+      finally { await cdp.detach(); }
+    } else { await page.mouse.move(point.x, point.y); await page.mouse.down(); try { await advance(ms); } finally { await page.mouse.up(); } }
+  };
+  /** The visible picture of each seat (the shown view of a child, the hero's drawn sprite) and
+   *  its painted extent: the sprite's opaque columns, read back from a canvas at its drawn size
+   *  (same-origin and data pictures only, so the canvas is never tainted), mirrored with it. */
+  const seats = () => page.evaluate(async () => Promise.all([...document.querySelectorAll('.ct-seat')].map(async seat => {
+    const isHero = seat.classList.contains('ct-seat--hero');
+    const shown = isHero
+      ? [...seat.querySelectorAll('.studio-play-hero img[data-hero-pose]')].find(el => { const b = el.getBoundingClientRect(), cs = getComputedStyle(el); return b.width > 0 && cs.opacity !== '0' && cs.visibility !== 'hidden'; })
+      : seat.querySelector(`.ct-seat__${seat.dataset.view}`);
+    const b = (shown ?? seat).getBoundingClientRect(), side = seat.querySelector('.ct-seat__side');
+    let paint = null;
+    if (shown) {
+      await shown.decode().catch(() => {});
+      const w = Math.max(1, Math.round(b.width)), h = Math.max(1, Math.round(b.height)), canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(shown, 0, 0, w, h);
+      const data = g.getImageData(0, 0, w, h).data;
+      let lo = w, hi = -1;
+      for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (data[(y * w + x) * 4 + 3] > 40) { lo = Math.min(lo, x); hi = Math.max(hi, x); break; }
+      const mirrored = new DOMMatrixReadOnly(getComputedStyle(shown).transform === 'none' ? undefined : getComputedStyle(shown).transform).a < 0;
+      if (hi >= lo) paint = mirrored ? [Math.round(b.right - hi - 1), Math.round(b.right - lo)] : [Math.round(b.left + lo), Math.round(b.left + hi + 1)];
+    }
+    return { id: seat.dataset.crew, mood: seat.dataset.mood, view: seat.dataset.view, l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), paint,
+      sideScale: side ? new DOMMatrixReadOnly(getComputedStyle(side).transform).a : null,
+      filter: getComputedStyle(isHero ? seat.querySelector('.studio-play-hero') : seat).filter };
+  })));
+  const measured = {};
+  const snapshot = async label => {
+    if (label !== 'premiere') return;
+    await page.locator('.ct-premiere').waitFor();
+    // In the dark: the hero is a silhouette facing the screen.
+    const dark = await seats();
+    const hero = dark.find(s => s.id === 'hero');
+    assert.ok(hero, 'The premiere seats the hero');
+    assert.deepEqual(dark.map(s => s.id), ['aya', 'chock', 'hero', 'pep'], 'The premiere row is Aya, Chock, the hero, Pep');
+    assert.match(hero.filter, /brightness\(0\.16\)/, `In the dark the hero is a silhouette (${hero.filter})`);
+    await shot(cell, 'clay-premiere-dark');
+    // Neighbours: the hero's painted figure does not run into Chock's or Pep's painted view by
+    // more than a tenth of its own width (the row is a tight audience; a sliver of shoulder is fine).
+    const clearOf = (row, where) => {
+      const h = row.find(s => s.id === 'hero');
+      assert.ok(h.paint, `${where}: the hero's sprite is painted (${JSON.stringify(h)})`);
+      const w = h.paint[1] - h.paint[0], paints = Object.fromEntries(row.map(s => [s.id, s.paint]));
+      for (const id of ['chock', 'pep']) {
+        const n = row.find(s => s.id === id);
+        assert.ok(n.paint, `${where}: ${id} is painted (${JSON.stringify(n)})`);
+        const overlapPx = Math.max(0, Math.min(h.paint[1], n.paint[1]) - Math.max(h.paint[0], n.paint[0]));
+        assert.ok(overlapPx <= w * 0.1, `${where}: the hero's figure runs ${overlapPx} px into ${id} (painted columns ${JSON.stringify(paints)})`);
+      }
+    };
+    clearOf(dark, 'In the dark');
+    // Turning beats: Pep (last seat) looks inward, toward the hero.
+    let turning = null;
+    for (let t = 0; t < 40_000 && !turning; t += 250) {
+      const row = await seats();
+      if (row.find(s => s.id === 'pep')?.view === 'side') turning = row; else await page.clock.runFor(250);
+    }
+    if (turning) {
+      const pep = turning.find(s => s.id === 'pep'), hero2 = turning.find(s => s.id === 'hero');
+      // KIT_CREW.pep.faces is -1: a side scale of +1 shows it facing left.
+      const facesLeft = pep.sideScale * -1 < 0;
+      assert.equal(facesLeft, hero2.l < pep.l, `Pep turns toward the row, not away from it (${JSON.stringify({ pep, hero: hero2 })})`);
+      await shot(cell, 'clay-premiere-turning');
+    }
+    // The lights: the hero is lit through the filter transition (CSS transitions run on the
+    // browser's own time, not the paused game clock). The cell plays with reduced motion (the
+    // driver needs still targets); the fade is watched with motion allowed from here on.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await until(() => exists('.ct-premiere[data-lit="true"]'), 60_000, 'The premiere lights');
+    const fade = await page.locator('.ct-seat--hero .studio-play-hero').evaluate(el => { const cs = getComputedStyle(el); return { property: cs.transitionProperty, duration: cs.transitionDuration, filter: cs.filter, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches }; });
+    if (!fade.reduce) {
+      assert.match(fade.property, /filter|all/, `The hero lights through a filter transition (${JSON.stringify(fade)})`);
+      assert.ok(parseFloat(fade.duration) >= 0.5, `The hero's light-up is a visible fade (${JSON.stringify(fade)})`);
+    }
+    await page.waitForFunction(() => !/brightness\(0\.16\)/.test(getComputedStyle(document.querySelector('.ct-seat--hero .studio-play-hero')).filter) && getComputedStyle(document.querySelector('.ct-seat--hero .studio-play-hero')).filter === 'none', null, { timeout: 3_000 })
+      .catch(async () => assert.fail(`At the lights the hero ends fully lit (${await page.locator('.ct-seat--hero .studio-play-hero').evaluate(el => getComputedStyle(el).filter)})`));
+    const mid = fade.filter;
+    const lit = await seats();
+    clearOf(lit, 'At the lights');
+    await shot(cell, 'clay-premiere-lit');
+    Object.assign(measured, { dark, turning, mid, lit });
+  };
+  const h = { page, root, phone, inputs, lang: viewport.lang, press, key, advance, until, exists, attrs, snapshot, hold, metrics, trace };
+  await playMaker(h, game);
+  assert.ok(measured.lit, 'The premiere was reached and measured');
+  record.part13 = { w: viewport.w, ...measured };
+}
+
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
@@ -836,10 +1196,15 @@ const runs = [
   [7, 'quest', part7Quest, {}],
   [8, 'room-finishes', part8RoomFinishes, {}, ['desktop-en', 'mobile-en', 'mobile-he']],
   [9, 'home-finish', part9HomeFinish, { made: true }],
+  [10, 'play-lines', part10PlayLines, { made: true }, ['mobile-en', 'mobile-he', 'mobile390-en', 'mobile390-he']],
+  [11, 'continue-corner', (cell, record) => part11ContinueResume(cell, record, 'corner'), { made: 'corner' }],
+  [11, 'continue-dance', (cell, record) => part11ContinueResume(cell, record, 'dance'), { made: 'dance' }],
+  [12, 'world-tiles', part12WorldTiles, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
+  [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
 try {
-  for (const viewport of RELEASE_VIEWPORTS) for (const [part, name, run, options, only] of runs) {
-    if (!PARTS.has(part) || (only && !only.includes(viewport.id))) continue;
+  for (const viewport of [...RELEASE_VIEWPORTS, ...EXTRA_VIEWPORTS]) for (const [part, name, run, options, only] of runs) {
+    if (!PARTS.has(part) || (only ? !only.includes(viewport.id) : !RELEASE_VIEWPORTS.includes(viewport))) continue;
     const cell = await openCell(browser, viewport, options);
     const record = { part, name, viewport: viewport.id, lang: viewport.lang };
     const t0 = Date.now();

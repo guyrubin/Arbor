@@ -224,15 +224,17 @@
 /* B-KID-180: every touch shows itself, so the room answers with Sound off: a small ping over
    the object (a note in the Sound Workshop) and, on a picture zone, a ring. Under reduced
    motion both stay still (rule at the end) instead of rising. */
-.s3-room .s3-spot>.s3-ping{position:absolute;inset-block-start:0;inset-inline-start:50%;translate:-50% -100%;display:grid;place-items:center;inline-size:36px;block-size:36px;border-radius:50%;background:var(--studio-surface);color:var(--studio-teal-ink);box-shadow:0 0 0 3px var(--studio-teal),0 6px 14px var(--studio-shade);pointer-events:none;z-index:2;animation:s3-ping 1.1s var(--studio-ease-soft) both}
+.s3-room .s3-spot>.s3-ping,.s3-garage .s3-spot>.s3-ping{position:absolute;inset-block-start:0;inset-inline-start:50%;translate:-50% -100%;display:grid;place-items:center;inline-size:36px;block-size:36px;border-radius:50%;background:var(--studio-surface);color:var(--studio-teal-ink);box-shadow:0 0 0 3px var(--studio-teal),0 6px 14px var(--studio-shade);pointer-events:none;z-index:2;animation:s3-ping 1.1s var(--studio-ease-soft) both}
 .s3-spot[data-zone]>.s3-ping{inset-block-start:4px}
 .s3-spot[data-zone][data-react]{box-shadow:inset 0 0 0 4px var(--studio-surface),0 0 0 4px var(--studio-teal)}
 @keyframes s3-ping{0%{opacity:0;scale:.5;translate:-50% -60%}20%{opacity:1;scale:1.1}70%{opacity:1;scale:1}100%{opacity:0;translate:-50% -170%}}
-.s3-room .s3-play{position:absolute;transform:translate(-50%,-100%) translateY(-10px);z-index:6;display:inline-flex;align-items:center;gap:8px;min-block-size:52px;padding:0 18px;border:0;border-radius:999px;background:var(--studio-action);color:var(--studio-action-ink);font-weight:800;font-size:16px;white-space:nowrap;box-shadow:0 8px 20px var(--studio-shade);animation:s3-pop .32s var(--studio-ease-spring) both}
+.s3-room .s3-play{position:absolute;transform:translate(-50%,-100%) translateY(-10px);z-index:6;display:inline-flex;inline-size:max-content;align-items:center;gap:8px;min-block-size:52px;padding:0 18px;border:0;border-radius:999px;background:var(--studio-action);color:var(--studio-action-ink);font-weight:800;font-size:16px;white-space:nowrap;box-shadow:0 8px 20px var(--studio-shade);animation:s3-pop .32s var(--studio-ease-spring) both}
 /* Checklist #20: the shelf's one-line description under "Play …" for the reading parent. */
 .s3-room .s3-play:has(small){border-radius:22px;padding-block:6px;text-align:start}
 .s3-play__text{display:flex;flex-direction:column;gap:1px}
-.s3-play__text>small{font-size:12.5px;line-height:1.25;font-weight:700;opacity:.86;white-space:normal;max-inline-size:240px}
+/* KS3-H-1: one line. The button sizes to its content (not to the room left between its clamped
+   left and the plate edge), and every room description is short enough to fit a 390 px phone. */
+.s3-play__text>small{font-size:12.5px;line-height:1.25;font-weight:700;opacity:.86;white-space:nowrap;max-inline-size:none}
 .s3-play__kept{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:var(--studio-done);color:var(--studio-done-ink);font-size:12.5px}
 .s3-host{position:absolute;inset-inline-start:10px;inset-block-end:max(10px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;z-index:7;pointer-events:none}
 .s3-host img{block-size:clamp(110px,22vh,190px);inline-size:auto;filter:drop-shadow(0 10px 10px var(--studio-shade))}
@@ -258,11 +260,23 @@
 /* The garage and its run are full-bleed stages: not the 1180px rounded home card (studioV2.css). */
 .studio-v2.s3-garage,.studio-v2.s3-run{max-inline-size:none;border-radius:0}
 .s3-garage{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
-.s3-garage__stage{position:relative;flex:1;min-block-size:0;overflow:hidden;container-type:size}
-.s3-garage__plate{position:absolute;inset-block:0;inline-size:max(110cqw,calc(100cqh * 1.768));inset-inline-start:50%;transform:translateX(-46%)}
+/* `clip`, not `hidden`: focus or a scroll-into-view must never pan the picture (G1 spots sit on it). */
+.s3-garage__stage{position:relative;flex:1;min-block-size:0;overflow:hidden;overflow:clip;container-type:size}
+/* The picture never mirrors: a physical `left` (an inset-inline-start would follow the stage's RTL
+   and show Hebrew a different crop of the garage). */
+.s3-garage__plate{position:absolute;inset-block:0;inline-size:max(110cqw,calc(100cqh * 1.768));left:50%;transform:translateX(-46%)}
 .s3-garage__plate>img{inline-size:100%;block-size:100%;object-fit:cover;display:block}
 .s3-garage__car{position:absolute;inset-inline-start:39%;inset-block-start:77%;transform:translate(-50%,-100%);--s3-car:min(52cqh,60cqw)}
 .s3-garage__car[data-changed=true]>*{animation:s3-squash .45s var(--studio-ease-spring)}
+/* G1: the plate's own objects. The map has the picture's shape and sits centred on the plate,
+   as object-fit:cover crops the picture, so a zone stays on its object at every size. Only the
+   zones take pointers (the rover and the guide stay where they are). */
+.s3-garage__map{position:absolute;inset-inline:0;inset-block-start:50%;aspect-ratio:800/453;translate:0 -50%;pointer-events:none}
+.s3-garage__map>.s3-spot{pointer-events:auto}
+/* An object the stage's crop hides (phones) is not drawn, touched or focused; it keeps its box so a resize can bring it back. */
+.s3-garage__map>.s3-spot[data-offstage]{visibility:hidden;pointer-events:none}
+/* The open bench drawer keeps a soft ring (its spring is out). */
+.s3-garage .s3-spot[data-open=true]:not([data-react]){box-shadow:inset 0 0 0 3px var(--studio-surface),0 0 0 3px var(--studio-teal-soft)}
 .s3-mission{position:absolute;inset-block-start:12px;inset-inline-start:12px;display:inline-flex;align-items:center;gap:8px;min-block-size:36px;padding:0 12px;border-radius:999px;background:var(--studio-surface);box-shadow:0 4px 12px var(--studio-shade);font-weight:800;font-size:14px;z-index:3}
 .s3-mission i{inline-size:10px;block-size:10px;border-radius:50%;background:var(--studio-signal)}
 .s3-mission[data-done=true] i{background:var(--studio-teal)}

@@ -500,6 +500,9 @@ async function playOtherMaker(h, game) {
     await snapshot('seasons');
     const asks = [];
     for (let round = 0; round < 9 && (await attrs()).phase === 'grow'; round++) {
+      // Between requests (and after the last, before the conductor) the lab briefly names none: wait in game time.
+      await until(async () => (await attrs()).phase !== 'grow' || await page.locator('[data-sd-lab]').getAttribute('data-ask') !== null, 4000, 'The next seedling request');
+      if ((await attrs()).phase !== 'grow') break;
       const ask = await page.locator('[data-sd-lab]').getAttribute('data-ask'), recipe = SEASONS[ask];
       assert.ok(recipe, `The named visible seedling request ${ask} has a real-input recipe`);
       if (!asks.includes(ask)) asks.push(ask);

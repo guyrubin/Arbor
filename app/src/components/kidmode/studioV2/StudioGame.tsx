@@ -31,7 +31,8 @@ import { StudioCreationResult } from './StudioCreationResult';
 import type { StudioCreation } from './studioCreations';
 import { StudioGameOpening } from './StudioGameOpening';
 import { studioNextFlagOn } from './studioNextFlag';
-import { StudioPlaceContext } from './studioPlace';
+import { StudioPlaceContext, StudioResumeContext } from './studioPlace';
+import { peekStudio3Resume, spendStudio3Resume } from './studio3/studio3Continue';
 import { STUDIO3_ROOM_PLATES, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StudioOriginWords } from './studio3/studio3Origin';
 
@@ -134,7 +135,12 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
   const gameCutIntro = studioNextFlagOn();
   // A maker opens on its own opening shot (title on the picture, the host, a tap to skip),
   // so it goes straight into play: no second title card in front of it.
-  const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isStudioMakerId(activityId) ? "play" : "intro");
+  // KS3-H-2: "Continue my creation" also skips the intro, so the reopen control is the first thing shown.
+  // Read while rendering, spent once mounted: a first render thrown away before it commits (a
+  // suspended mount re-runs the initializers) must not use the hint up.
+  const [resume] = useState(() => peekStudio3Resume(activityId));
+  useEffect(() => { if (resume) spendStudio3Resume(); }, [resume]);
+  const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isStudioMakerId(activityId) || resume ? "play" : "intro");
   const fullViewRef = useRef<HTMLDivElement | null>(null);
   const [fullHeight, setFullHeight] = useState<number>();
   // Sneak's absolutely positioned scene needs a definite box. The app gives
@@ -229,7 +235,9 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
       <GameCompletionProvider onComplete={onComplete} replay={round}>
         <StudioPlaceContext.Provider value={roomPlate && origin ? origin.name : null}>
           <Suspense fallback={<KidStageFallback worldId={activityId} studio />}>
-            <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+            <StudioResumeContext.Provider value={resume && round === 0}>
+              <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+            </StudioResumeContext.Provider>
           </Suspense>
         </StudioPlaceContext.Provider>
       </GameCompletionProvider>

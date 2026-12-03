@@ -3,6 +3,7 @@ import { Camera, Clapperboard, Hand, Play, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../../../../context/LanguageContext';
 import { selectionHaptic } from '../../../../../../lib/native';
 import { GameFinish, GameShell } from '../../../../game/GameShell';
+import { StudioPlayHero } from '../../../StudioPlayHero';
 import { ADVENTURE_COPY } from '../../adventures/adventureCopy';
 import {
   CAMERA_HOME, HudButton, HudCoach, HudDock, HudQuest, HudToast, PLAY_AMBIENCE, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useReducedMotion, useShake,
@@ -689,13 +690,22 @@ function FilmCan({ story, index, label, palette, seed, onPick, onPeek }: { story
   </button>;
 }
 
+/** Each Premiere child's seat in the original five-seat row (aya, chock, bebe,
+ * gobgob, pep). The hero sits in Bebe's centre seat (2); Pep keeps the end seat. */
+const PREMIERE_SEAT: Readonly<Record<'aya' | 'chock' | 'pep', number>> = { aya: 0, chock: 1, pep: 4 };
+
 /** The premiere: the rotunda goes dark, the screen comes down, the beam cuts
  * through the dust, and the crew (the kit's own back, side and front views)
- * watch, lean in, turn to each other and turn round to clap. */
-function Premiere({ layout, phase, moods, screenRef, words, reduced }: { layout: StageLayout; phase: PremierePhase; moods: readonly CrewMood[]; screenRef: { current: HTMLCanvasElement | null }; words: typeof CLAY_THEATRE_COPY['en'] | typeof CLAY_THEATRE_COPY['he']; reduced: boolean }) {
+ * watch, lean in, turn to each other and turn round to clap. The centre seat is
+ * the child's own hero (KS3-H-4), not the stock children: the hero sheet has no
+ * back view, so in the dark it is a silhouette facing the screen, and at the
+ * lights it turns to camera and cheers. It takes Bebe's mood (crewMood order). */
+export function Premiere({ layout, phase, moods, screenRef, words, reduced }: { layout: StageLayout; phase: PremierePhase; moods: readonly CrewMood[]; screenRef: { current: HTMLCanvasElement | null }; words: typeof CLAY_THEATRE_COPY['en'] | typeof CLAY_THEATRE_COPY['he']; reduced: boolean }) {
   const lit = phase === 'applause' || phase === 'over', s = layout.screen, [bx, by] = layout.beamFrom;
   const beam = `${bx - 6},${by} ${s.x + s.w * 0.04},${s.y + s.h} ${s.x + s.w * 0.96},${s.y + s.h} ${bx + 6},${by}`;
-  const order: readonly CrewId[] = ['aya', 'chock', 'bebe', 'gobgob', 'pep'], places = layout.portrait ? [-2.5, -1.62, -0.72, 0.78, 1.72] : [-2.65, -1.8, -0.95, 1, 1.9], slot = Math.min(layout.w / 5.3, layout.crewH * 0.62);
+  // Portrait: Chock and Pep stand a little wide of the centre seat so the hero's cheer (arms up,
+  // cape out) clears them on a 375-390 px phone (kids-studio3-browser part 13 measures it).
+  const order: readonly (keyof typeof PREMIERE_SEAT | 'hero')[] = ['aya', 'chock', 'hero', 'pep'], places = layout.portrait ? [-2.3, -1.4, 0.18, 1.62] : [-2.5, -1.5, 0.1, 1.75], slot = Math.min(layout.w / 5.3, layout.crewH * 0.62);
   return <div className="ct-premiere" data-phase={phase} data-lit={lit} data-reduced={reduced || undefined}>
     <span className="ct-dark" aria-hidden="true" />
     <span className="ct-screen" style={boxStyle(s)} role="img" aria-label={words.screen}><canvas ref={screenRef} /><i aria-hidden="true" /></span>
@@ -703,11 +713,20 @@ function Premiere({ layout, phase, moods, screenRef, words, reduced }: { layout:
     <span className="ct-projector" aria-hidden="true" style={{ left: px(bx), top: px(by) }}><img src={KIT_LENS.src480} alt="" draggable={false} decoding="async" /></span>
     <div className="ct-crew" role="group" aria-label={words.crewRow}>
       {order.map((id, i) => {
-        const art = KIT_CREW[id], mood = moods[CREW.indexOf(id)] ?? 'watching', height = layout.crewH * (0.62 + 0.38 * art.tall) * (i % 2 ? 0.94 : 1.04);
-        // They turn toward a neighbour: even places look right, odd places look left.
-        const toward: 1 | -1 = i === 0 || i === 3 ? 1 : i === 2 || i === 4 ? -1 : (phase === 'lights' ? 1 : -1), view = mood === 'cheering' ? 'front' : mood === 'turning' ? 'side' : 'back';
+        if (id === 'hero') {
+          const mood = moods[CREW.indexOf('bebe')] ?? 'watching', height = layout.crewH * 1.04, view = mood === 'cheering' ? 'front' : mood === 'turning' ? 'side' : 'back';
+          return <span key={id} className="ct-seat ct-seat--hero" data-crew="hero" data-mood={mood} data-view={view} role="img" aria-label={words.crew.hero} style={{ left: px(layout.w / 2 + places[i] * slot), top: px(layout.crewY), height: px(height), '--i': 2 } as CSSProperties}>
+            <StudioPlayHero size={height} pose={mood === 'cheering' ? 'cheer' : mood === 'gasping' ? 'freeze-a' : 'idle'} />
+          </span>;
+        }
+        // Height, facing, lean and stagger follow the seat each child held in the
+        // five-seat row (PREMIERE_SEAT), not the array index, so dropping two
+        // seats for the hero leaves the end children as they were.
+        const seat = PREMIERE_SEAT[id], art = KIT_CREW[id], mood = moods[CREW.indexOf(id)] ?? 'watching', height = layout.crewH * (0.62 + 0.38 * art.tall) * (seat % 2 ? 0.94 : 1.04);
+        // They turn toward a neighbour: the first seat looks inward to the right, the last inward to the left, the second between them.
+        const toward: 1 | -1 = seat === 0 ? 1 : seat === 4 ? -1 : (phase === 'lights' ? 1 : -1), view = mood === 'cheering' ? 'front' : mood === 'turning' ? 'side' : 'back';
         const x = layout.w / 2 + places[i] * slot;
-        return <span key={id} className="ct-seat" data-crew={id} data-mood={mood} data-view={view} role="img" aria-label={words.crew[id]} style={{ left: px(x), top: px(layout.crewY), height: px(height), '--i': i } as CSSProperties}>
+        return <span key={id} className="ct-seat" data-crew={id} data-seat={seat} data-mood={mood} data-view={view} role="img" aria-label={words.crew[id]} style={{ left: px(x), top: px(layout.crewY), height: px(height), '--i': seat } as CSSProperties}>
           <img className="ct-seat__back" src={art.back.src480} alt="" draggable={false} decoding="async" />
           <img className="ct-seat__side" src={art.side.src480} alt="" draggable={false} decoding="async" style={{ transform: `scaleX(${art.faces * toward})` }} />
           <img className="ct-seat__front" src={art.front.src480} alt="" draggable={false} decoding="async" />

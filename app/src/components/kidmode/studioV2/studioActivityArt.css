@@ -3,6 +3,11 @@
 .studio-activity-picture > img { width: 100%; height: 100%; object-fit: cover; }
 .studio-activity-picture__symbol { position: absolute; inset-block-end: 8px; inset-inline-end: 8px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 16px; background: var(--arbor-paper-elevated); color: var(--arbor-green-ink); box-shadow: 0 4px 12px var(--studio-shade); }
 .studio-activity-picture__symbol { inline-size: 32px; block-size: 32px; border-radius: 10px; background: var(--studio-frost); color: var(--studio-text); border: 1px solid var(--studio-surface); inset-inline-end: 4px; inset-block-end: 4px; }
+/* KS3-H-3: the child's own hero stands in a world-page tile (StudioActivityArt `hero`), feet on the
+   tile's bottom edge at the inline start, clear of the symbol at the inline end (matches .s3-door__hero). */
+.studio-activity-picture__hero { position: absolute; inset-block-end: 0; inset-inline-start: 4%; display: block; line-height: 0; max-inline-size: calc(96% - 40px); pointer-events: none; filter: drop-shadow(0 6px 6px var(--studio-shade)); transform-origin: 50% 100%; }
+/* Phones: 56 px of the 72 px figure, scaled from its feet so it stays on the tile's edge. */
+@media (max-width: 640px) { .studio-activity-picture__hero { transform: scale(.78); } }
 /* Maker covers (StudioMakerArt): an SVG scene that fills whatever box holds it. */
 .studio-maker-cover { display: block; position: relative; inline-size: 100%; block-size: 100%; overflow: hidden; background: var(--studio-canvas); }
 .studio-maker-cover > svg { display: block; inline-size: 100%; block-size: 100%; }

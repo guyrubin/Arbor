@@ -19,10 +19,12 @@ export function ChallengePicker({ value, onChange, words }: { value: Challenge; 
  *  is the start, so a Bop game mounts straight into its first action: `begin` runs once,
  *  as soon as the game is on its ready beat, with the default challenge. `rearm` runs it
  *  again after a Little/Bigger switch (the choice stays on the HUD until the first step
- *  is done). With `?studioNext=0` nothing changes: the ready card and Start remain. */
-export function useQuickStart(phase: string, begin: () => void): { quick: boolean; rearm: () => void } {
+ *  is done). With `?studioNext=0` nothing changes: the ready card and Start remain.
+ *  `skip` (KS3-H-2, a game reopened by "Continue my creation") leaves the first beat unarmed,
+ *  so the game waits on its ready beat with its reopen control showing. */
+export function useQuickStart(phase: string, begin: () => void, skip = false): { quick: boolean; rearm: () => void } {
   const quick = studioNextFlagOn();
-  const armed = useRef(quick);
+  const armed = useRef(quick && !skip);
   const beginRef = useRef(begin); beginRef.current = begin;
   useEffect(() => { if (armed.current && phase === 'ready') { armed.current = false; beginRef.current(); } }, [phase]);
   return { quick, rearm: () => { armed.current = quick; } };

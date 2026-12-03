@@ -46,7 +46,7 @@ export const SEASON_DIAL_COPY = {
     finish: 'A whole year, conducted!', transfer: 'Away from the screen: look out of a window. Which season is it outside today?',
   },
   he: {
-    title: 'מכונת מזג האוויר', description: 'מסובבים את החוגה. מסובבים את השנה.',
+    title: 'מכונת מזג האוויר', description: 'מסובבים את החוגה ואת השנה.',
     instruction: 'במרפסת של גני השמיים מסובבים את חוגת הפליז הגדולה ורואים איך העמק ועץ התפוח הזקן עוברים את כל השנה: פריחה, שמש, עלים נושרים ושלג.',
     place: 'גני השמיים · המרפסת הגבוהה',
     seasons: ['אביב', 'קיץ', 'סתיו', 'חורף'],

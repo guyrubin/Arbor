@@ -69,6 +69,7 @@ vi.mock("../StudioPortrait", () => ({ StudioPortrait: () => <i data-portrait="" 
 vi.mock("../StudioSprout", () => ({ StudioSprout: () => null }));
 
 import Studio3Home from "./Studio3Home";
+import { takeStudio3Resume } from "./studio3Continue";
 import StudioHome from "../StudioHome";
 import { QUEST_CHOICES, QUEST_STEPS, STUDIO_QUEST_ID } from "../studioProgress";
 
@@ -330,6 +331,25 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(valley()).not.toContain("data-studio3-continue");
     h.made = [DANCE];
     expect(valley()).toContain('data-studio3-continue="dance"');
+  });
+  it("KS3-H-2: Continue on a corner or a dance marks the resume hint for the game it opens", () => {
+    takeStudio3Resume("calm-builder");
+    h.made = [CORNER];
+    const onActivity = vi.fn();
+    valley({ onActivity });
+    button("data-studio3-continue")!.onClick();
+    expect(onActivity).toHaveBeenCalledWith("calm-builder");
+    expect(takeStudio3Resume("calm-builder")).toBe(true);
+    h.buttons = []; h.band = true; h.made = [DANCE];
+    valley({ onActivity });
+    button("data-studio3-continue")!.onClick();
+    expect(onActivity).toHaveBeenLastCalledWith("rhythm-garden");
+    expect(takeStudio3Resume("rhythm-garden")).toBe(true);
+    // Without onActivity (My creations opens instead) no hint is left behind.
+    h.buttons = [];
+    valley({});
+    button("data-studio3-continue")!.onClick();
+    expect(takeStudio3Resume("rhythm-garden")).toBe(false);
   });
   it("several creations: textile, then bottle, then corner, then the tune", () => {
     h.made = [TUNE, CORNER, CLOTH];

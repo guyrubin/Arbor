@@ -11,12 +11,12 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ lang: "en" as "en" | "he" }));
+const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", kept: [] as unknown[] }));
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang, t: (key: string) => key }) }));
 vi.mock("../../../../context/ArborContext", () => ({ useArborOptional: () => ({ childProfile: { id: "synthetic-corner-child", kidTheme: "film3d" } }) }));
 vi.mock("../../game/GameShell", () => ({ GameShell: ({ children }: { children: ReactNode }) => <div data-test-shell="">{children}</div>, GameFinish: () => null }));
 vi.mock("../../audio/kidAudio", () => ({ useKidReadAloudMuted: () => false, kidSfx: () => {}, onKidHush: () => () => {} }));
-vi.mock("../studioCreations", () => ({ useStudioCreations: () => ({ items: [], loaded: true, isCurrent: () => true }) }));
+vi.mock("../studioCreations", () => ({ useStudioCreations: () => ({ items: h.kept, loaded: true, isCurrent: () => true }) }));
 vi.mock("../StudioPlayHero", () => ({ StudioPlayHero: () => <span data-test-hero="" /> }));
 
 import CalmBuilder from "./CalmBuilder";
@@ -26,12 +26,13 @@ import { CALM_CORNER_COPY } from "./calmCornerCopy";
 import { CORNER_OBJECTS } from "./gameRules";
 import { resetStudioNextFlagForTests } from "../studioNextFlag";
 import { CreationPreview } from "../StudioCreationResult";
+import { StudioResumeContext } from "../studioPlace";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.resolve(here, "../../../../../public");
 const store = new Map<string, string>();
 beforeEach(() => {
-  h.lang = "en"; store.clear();
+  h.lang = "en"; h.kept = []; store.clear();
   vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
   resetStudioNextFlagForTests();
 });
@@ -53,6 +54,15 @@ describe("KS3 E2: Calm Builder, the Game Cut", () => {
     expect(html).toContain(CALM_CORNER_COPY[lang].say.hello);
     // "My corner is ready" waits for a first thing.
     expect(html).toMatch(/<button type="button" class="play-button" data-tone="go"[^>]*disabled=""[^>]*data-cc-done=""/);
+  });
+  it("KS3-H-2: opened by Continue, the open-my-corner control is the cued one on arrival", () => {
+    h.kept = [{ creation: { kind: "corner", layout: ["cushion", null, null, null, null, null], light: "day", scene: "garden" } }];
+    const openTag = (html: string) => html.match(/<button[^>]*data-cc-open=""[^>]*>/)?.[0];
+    const plain = openTag(renderToStaticMarkup(<CalmCorner />));
+    expect(plain).toBeDefined();
+    expect(plain).not.toContain("data-cue");
+    const cued = openTag(renderToStaticMarkup(<StudioResumeContext.Provider value={true}><CalmCorner /></StudioResumeContext.Provider>));
+    expect(cued).toContain('data-cue="true"');
   });
   it("every corner thing is a shipped picture, for the room, the tray and the recap", () => {
     for (const object of CORNER_OBJECTS) expect(existsSync(path.join(PUBLIC, CORNER_PICTURES[object])), object).toBe(true);
