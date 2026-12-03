@@ -172,6 +172,15 @@ describe("Kids Studio 3.0 copy: English and Hebrew, both whole", () => {
       expect(studioCopy("he").activities[s.target.id]?.title, s.target.id).toMatch(HEBREW);
     }
   });
+  it("Stream G home copy (Continue card, Sprout's hints) exists in both languages, with no digit", () => {
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const k of ["continueTitle", "continueGo"] as const) { expect(en.today[k]).toBeTruthy(); expect(he.today[k]).toMatch(HEBREW); }
+    for (const kind of Object.keys(en.today.waiting) as (keyof typeof en.today.waiting)[]) { expect(en.today.waiting[kind]).toBeTruthy(); expect(he.today.waiting[kind], kind).toMatch(HEBREW); }
+    expect(Object.keys(he.today.waiting).sort()).toEqual(Object.keys(en.today.waiting).sort());
+    for (const room of STUDIO3_ROOM_ORDER) { expect(en.sprout.rooms[room], room).toBeTruthy(); expect(he.sprout.rooms[room], room).toMatch(HEBREW); }
+    expect(he.sprout.quest).toMatch(HEBREW);
+    expect(JSON.stringify([en.today, en.sprout, he.today, he.sprout])).not.toMatch(/\d|saved|נשמר/i);
+  });
   it("no score or verdict words on a kid surface", () => {
     const text = JSON.stringify([studio3Copy("en"), studio3Copy("he")]).toLowerCase();
     for (const w of ["score", "points", "level up", "wrong", "fail", "streak"]) expect(text).not.toContain(w);

@@ -1,6 +1,9 @@
 /** Kids Studio 3.0 copy, English and Hebrew (both first-class). Short, spoken, no score words. */
 import type { Studio3RoomId } from "../../../../lib/studio3Art";
 import type { GarageAddon, GarageOutcome, GarageWheels } from "./garageRules";
+import type { StudioCreation } from "../studioCreations";
+
+type CreationKind = StudioCreation["kind"];
 
 type Lang = "en" | "he";
 
@@ -13,6 +16,11 @@ export interface Studio3Copy {
   /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
   planBook: string;
   playThis: (title: string) => string;
+  /** Stream G (BP H6): the home's one "today" card when it holds a confirmed creation. No "saved"
+   *  word: the card appears only after the creation was read back. */
+  today: { continueTitle: string; continueGo: string; waiting: Record<CreationKind, string> };
+  /** Stream G (checklist #4): Sprout's one rotating hint on the home, with "Take me". */
+  sprout: { rooms: Record<Studio3RoomId, string>; quest: string };
   toyLines: string[];
   /** Stream F (KS3): every room's own host lines, first = `rooms[room].host` (the arrival line);
    *  the rest are for the host to rotate through (wired by the rooms stream). */
@@ -50,6 +58,20 @@ const EN: Studio3Copy = {
   whereTo: "Where shall we go?",
   planBook: "My book",
   playThis: (title) => `Play ${title}`,
+  today: {
+    continueTitle: "Continue my creation", continueGo: "Continue",
+    waiting: { corner: "My little world is waiting.", melody: "My tune is waiting.", dance: "My dance is waiting.", bowl: "My bowl is waiting.", textile: "My garden cloth is waiting.", bottle: "My bottle is waiting." },
+  },
+  sprout: {
+    rooms: {
+      toybox: "The toys in Toybox Mayhem are wide awake.",
+      story: "Story Stage is ready for a show.",
+      sound: "Let’s make a little music in the Sound Workshop.",
+      trail: "Something is hiding on the Mystery Trail.",
+      cozy: "Cozy World has a soft cushion for you.",
+    },
+    quest: "A cozy corner is waiting for you.",
+  },
   toyLines: ["Boing! Again?", "Surprise!", "Crash! Stack it again?", "Zoom!", "Hear the gears?"],
   spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad", xylophone: "Xylophone", flapbook: "Flappy book", rockboat: "Rocking boat", feltCrown: "Crown", drumtoy: "Little drum", chimes: "Chimes", maracas: "Maracas", butterfly: "Butterfly", sailboat: "Sailboat", magnifier: "Magnifying glass", cloud: "Cloud", horse: "Rocking horse", teacup: "Teacup" },
   toySays: {
@@ -119,6 +141,20 @@ const HE: Studio3Copy = {
   whereTo: "לאן נלך?",
   planBook: "הספר שלי",
   playThis: (title) => `לשחק ב${title}`,
+  today: {
+    continueTitle: "ממשיכים ביצירה שלי", continueGo: "ממשיכים",
+    waiting: { corner: "העולם הקטן שלי מחכה.", melody: "המנגינה שלי מחכה.", dance: "הריקוד שלי מחכה.", bowl: "הקערה שלי מחכה.", textile: "הבד הפורח שלי מחכה.", bottle: "הבקבוק שלי מחכה." },
+  },
+  sprout: {
+    rooms: {
+      toybox: "הצעצועים בבלגן בארגז הצעצועים ערים.",
+      story: "במת הסיפור מוכנה להצגה.",
+      sound: "ניצור קצת מוזיקה בסדנת הצלילים?",
+      trail: "משהו מסתתר בשביל התעלומה.",
+      cozy: "בעולם הנעים מחכה לך כרית רכה.",
+    },
+    quest: "פינה נעימה מחכה לך.",
+  },
   toyLines: ["בוינג! עוד פעם?", "הפתעה!", "בום! לבנות שוב?", "זום!", "שומעים את הגלגלים?"],
   spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה", xylophone: "קסילופון", flapbook: "ספר מתנפנף", rockboat: "סירה מתנדנדת", feltCrown: "כתר", drumtoy: "תוף קטן", chimes: "פעמונים", maracas: "מרקות", butterfly: "פרפר", sailboat: "סירת מפרש", magnifier: "זכוכית מגדלת", cloud: "ענן", horse: "סוס נדנדה", teacup: "ספל תה" },
   toySays: {

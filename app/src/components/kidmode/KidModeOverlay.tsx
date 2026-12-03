@@ -551,7 +551,7 @@ export default function KidModeOverlay() {
                 >
                   {view === "home" ? (
                     studio3FlagOn() ? (
-                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home onRoom={(room) => openStudio("studio-room", room)} onGarage={() => openStudio("studio-garage")} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={() => openSurface("journeys")} onExit={closeKidMode} onQuest={() => openStudio("studio-quest")} onOpenBook={setOpenBookId} /></Suspense>
+                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home onRoom={(room) => openStudio("studio-room", room)} onGarage={() => openStudio("studio-garage")} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={() => openSurface("journeys")} onExit={closeKidMode} onQuest={() => openStudio("studio-quest")} onOpenBook={setOpenBookId} onActivity={openActivity} /></Suspense>
                     ) : (
                       <Suspense fallback={<KidStageFallback studio />}><StudioHome onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onQuest={() => openStudio("studio-quest")} onExit={closeKidMode} onOpenBook={setOpenBookId} /></Suspense>
                     )

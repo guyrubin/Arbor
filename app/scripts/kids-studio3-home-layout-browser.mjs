@@ -5,7 +5,9 @@
  *  overflows sideways; and the portals, hero and dock do not move when the plan arrives.
  *  Matrix: the A2 phone/tablet/desktop list plus every device box of record
  *  (capture/release-config.mjs), EN and HE, with and without a plan, morning and evening,
- *  quest loading/started/done, no hero, and the All games sheet. Synthetic data only; no network. */
+ *  quest loading/started/done, no hero, and the All games sheet. Synthetic data only; no network.
+ *  Stream G adds: the Continue card (alone and displaced by a plan into Sprout's hint), Sprout's
+ *  "Take me", labelled dock buttons, the full-bleed valley, and the All games tiles with the hero. */
 import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -28,13 +30,15 @@ function App(){const [mount,render]=useState(0);window.change=patch=>{Object.ass
 window.remount=patch=>{for(const k of Object.keys(f))delete f[k];Object.assign(f,patch);flushSync(()=>render(n=>n+1000));};const noop=()=>{};
 return <div className="arbor-play" data-kid-studio=""><Studio3Home key={Math.floor(mount/1000)} onRoom={noop} onGarage={noop} onWorld={noop} onCollection={noop} onBooks={noop} onExit={noop} onQuest={noop} onOpenBook={noop}/></div>;}
 createRoot(document.getElementById('root')).render(<App/>);`;
+/** A synthetic confirmed creation (one bowl from Mend the Bowl); the shape studioCreations validates. */
+const MADE = { id: 'bowl', ownerId: 'synthetic-owner', childId: 'synthetic-child', creation: { kind: 'bowl', glaze: 'celadon', pattern: 0, seams: [0, 1, 2, 3] } };
 const QUEST = ['spot:left', 'pillows:pillow', 'lights:lamp', 'pause:quiet'].map((s) => { const [step, choice] = s.split(':'); return { id: `calm-corner-v1:${step}`, questId: 'calm-corner-v1', step, choice }; });
 const modules = {
   AuthContext: `export const useAuth=()=>({user:{uid:'synthetic-owner'}});`,
   ArborContext: `export const useArbor=()=>({childProfile:{id:'synthetic-child',name:'Synthetic',gender:'boy',age:5,languages:['English']}});`,
   LanguageContext: `import {translate} from './src/lib/i18n';export const useLanguage=()=>({uiLang:window.fixture.lang,aiLang:window.fixture.lang,t:(k,v)=>translate(window.fixture.lang,k,v)});`,
-  useChildCollection: `const QUEST=${JSON.stringify(QUEST)};export const useChildCollection=(child,name)=>{const f=window.fixture;const plan=name==='books';
-    return{items:plan?(f.plan?[window.planRow]:[]):name==='studioQuestProgress'?QUEST.slice(0,f.quest):[],loaded:plan?f.planLoaded:f.questLoaded,confirmed:true,error:false,remote:true,isCurrent:()=>true,upsert:async()=>{}};};`,
+  useChildCollection: `const QUEST=${JSON.stringify(QUEST)};const MADE=${JSON.stringify(MADE)};export const useChildCollection=(child,name)=>{const f=window.fixture;const plan=name==='books';const made=name==='studioCreations';
+    return{items:plan?(f.plan?[window.planRow]:[]):name==='studioQuestProgress'?QUEST.slice(0,f.quest):made&&f.creation?[MADE]:[],loaded:plan?f.planLoaded:made?f.madeLoaded!==false:f.questLoaded,confirmed:true,error:false,remote:true,isCurrent:()=>true,upsert:async()=>{}};};`,
   useNowClock: `export const useNowClock=()=>{const d=new Date();d.setHours(window.fixture.hour,30,0,0);return d;};`,
   useKidTheme: `export const useKidTheme=()=>'film3d';`, useChildLibraryBooks: `export const useChildLibraryBooks=()=>[];`,
   kidAudio: `export const kidSfx=()=>{};export const kidSay=()=>{};`, kidPrefetch: `export const prefetchKidSurfaces=()=>{};`,
@@ -68,6 +72,10 @@ const STATES = [
   ['nohero', { plan: false, quest: 0, hero: false, hour: 10 }],
   ['nohero-plan', { plan: true, quest: 0, hero: false, hour: 19 }],
   ['plan-sheet', { plan: true, quest: 0, hero: true, hour: 19 }, 'sheet'],
+  ['continue', { plan: false, quest: 1, hero: true, hour: 10, creation: true }],
+  ['plan-continue', { plan: true, quest: 0, hero: true, hour: 19, creation: true }],
+  ['continue-sheet', { plan: false, quest: 0, hero: true, hour: 10, creation: true }, 'sheet'],
+  ['nohero-sheet', { plan: false, quest: 0, hero: false, hour: 10 }, 'sheet'],
 ];
 const screenshots = process.env.KIDS_STUDIO3_LAYOUT_SHOTS !== '0'; // 0 skips the evidence screenshots
 const overlap = (a, b, pad = 0) => a && b && a.width > 0 && b.width > 0 && a.x < b.x + b.width - pad && b.x < a.x + a.width - pad && a.y < b.y + b.height - pad && b.y < a.y + a.height - pad;
@@ -103,7 +111,7 @@ try {
       const before = await fixed();
       assert.equal(await page.locator('.s3-rail').count(), 0, `${cell}: no rail before the plan has loaded`);
       await page.evaluate(() => window.change({ planLoaded: true }));
-      await page.locator('.s3-rail').waitFor();
+      await page.locator('.s3-rail').waitFor({ timeout: 10_000 }).catch((e) => { throw new Error(`${cell}: no rail (${e.message.split('\n')[0]}); page errors: ${errors.join(' | ') || 'none'}`); });
       const after = await fixed();
       if (JSON.stringify(before) !== JSON.stringify(after)) failures.push(`${cell}: the home moved when the plan arrived ${JSON.stringify({ before, after })}`);
       if (action === 'hop') await page.locator('.s3-home__hero').click();
@@ -126,6 +134,15 @@ try {
           home: r(document.querySelector('[data-studio3-home]')),
           bubble: document.querySelectorAll('[data-kid-plan-bubble]').length, step: document.querySelectorAll('[data-kid-plan-step]').length,
           text,
+          // Stream G
+          continueCard: document.querySelectorAll('[data-studio3-continue]').length,
+          hintKey: document.querySelector('[data-s3-hint]')?.getAttribute('data-s3-hint') ?? null,
+          takeMe: r(document.querySelector('[data-studio3-take-me]')),
+          hello: r(document.querySelector('.s3-home__hello')),
+          guideOverflow: (() => { const g = document.querySelector('.s3-home__guide'), c = document.querySelector('.s3-home__hello'); if (!g) return true; const a = g.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right > b.right + 1 || a.left < b.left - 1 || a.bottom > b.bottom + 1; })(),
+          dockButtons: [...document.querySelectorAll('.s3-dock button')].map((el) => { const b = el.getBoundingClientRect(); const label = el.querySelector('span') ?? el; return { name: el.textContent.trim(), w: b.width, h: b.height, clipped: label.scrollWidth > label.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1, wraps: (() => { const range = document.createRange(); range.selectNodeContents(label); return new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1; })(), aria: el.getAttribute('aria-label') }; }),
+          doors: [...document.querySelectorAll('#s3-all-games [data-studio3-world]')].map((el) => ({ id: el.dataset.studio3World, hero: !!el.querySelector('.s3-door__hero > *'), title: el.querySelector('.s3-door__title')?.textContent.trim(), box: r(el) })),
+          labelsThroughSheet: (() => { const sheet = document.querySelector('.s3-sheet'); if (!sheet) return []; const sb = sheet.getBoundingClientRect(); return [...document.querySelectorAll('.s3-portal__label')].filter((l) => { const b = l.getBoundingClientRect(); const x = b.x + b.width / 2, y = b.y + b.height / 2; if (x < sb.left || x > sb.right || y < sb.top || y > sb.bottom) return false; const hit = document.elementFromPoint(x, y); return !!hit && !sheet.contains(hit); }).map((l) => l.textContent); })(),
         };
       });
       const fail = (msg) => failures.push(`${cell}: ${msg}`);
@@ -148,6 +165,31 @@ try {
       if (action === 'sheet' && m.railVisible) fail('the rail shows through the All games sheet');
       if (patch.plan && (patch.hour >= 18) && m.bubble !== 1) fail(`evening plan line count ${m.bubble}`);
       if (patch.plan && patch.hour < 18 && m.step !== 1) fail(`morning step count ${m.step}`);
+      // Stream G: one "today" card; the Continue card only for a confirmed creation, displaced by a plan into Sprout's hint.
+      if (patch.creation && !patch.plan && action !== 'sheet' && m.continueCard !== 1) fail(`Continue card count ${m.continueCard}`);
+      if (!patch.creation && m.continueCard) fail('a Continue card without a creation');
+      if (patch.plan && m.continueCard) fail('the plan and the Continue card both take the today card');
+      // Short landscape: a running plan's line rides in the greeting card in Sprout's place (A2).
+      const planInCard = patch.plan && w > h && h <= 520;
+      if (patch.plan && patch.creation && !planInCard && m.hintKey !== 'continue') fail(`Sprout's first hint is ${m.hintKey}, not the displaced creation`);
+      if (patch.hero && action !== 'hop' && !planInCard) {
+        if (!m.takeMe) fail('no "Take me" with Sprout\'s hint');
+        else if (m.takeMe.width < 44 || m.takeMe.height < 44) fail(`"Take me" is ${Math.round(m.takeMe.width)}x${Math.round(m.takeMe.height)}`);
+      }
+      if (m.guideOverflow) fail("Sprout's line or Take me spills out of the greeting card");
+      for (const b of m.dockButtons) {
+        if (!b.name) fail(`a dock button has no visible word (${b.aria})`);
+        if (b.w < 44 || b.h < 44) fail(`dock "${b.name}" is ${Math.round(b.w)}x${Math.round(b.h)}`);
+        if (b.clipped) fail(`dock "${b.name}" is clipped`);
+        if (b.wraps) fail(`dock "${b.name}" wraps onto two lines`);
+      }
+      if (m.home && (Math.round(m.home.x) !== 0 || Math.round(m.home.width) !== w)) fail(`the valley is not full bleed (${Math.round(m.home.x)}, ${Math.round(m.home.width)} of ${w})`);
+      if (action === 'sheet') {
+        if (m.doors.length !== 4) fail(`All games shows ${m.doors.length} worlds`);
+        for (const d of m.doors) { if (!d.hero) fail(`All games ${d.id} has no hero`); if (!d.title) fail(`All games ${d.id} has no title`); if (d.box && (d.box.y < 0 || d.box.x < 0 || d.box.x + d.box.width > w + 1)) fail(`All games ${d.id} leaves the screen`); }
+        if (m.sheet && m.sheet.y < 0) fail('the All games sheet leaves the top of the screen');
+        if (m.labelsThroughSheet.length) fail(`portal labels show through the sheet: ${m.labelsThroughSheet.join(', ')}`);
+      }
       if (screenshots) await page.screenshot({ path: path.join(output, `${cell}.png`) });
       cells++;
     }

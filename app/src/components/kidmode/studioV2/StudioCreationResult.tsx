@@ -8,7 +8,7 @@ import { HERO_BAND_COPY } from './games/adventures/heroBandCopy';
 import { BAND_GLYPHS } from './games/adventures/heroBandGlyphs';
 import { BAND_MOVES, LOOP_STEPS } from './games/adventures/heroBandRules';
 import { StudioPlayHero } from './StudioPlayHero';
-import { useStudioCreations, type StudioCreation } from './studioCreations';
+import { CREATION_ACTIVITY, useStudioCreations, type StudioCreation } from './studioCreations';
 import type { StudioActivityId } from './studioCatalog';
 import { StudioMakerPreview, isMakerCreation } from './StudioMakerArt';
 import { BOTTLE_LAB_COPY } from './games/makers/bottleLab/bottleLabCopy';
@@ -20,8 +20,7 @@ import './studioCreations.css';
 
 export const CORNER_GLYPHS = { cushion: RectangleHorizontal, plant: Sprout, books: LibraryBig, lamp: LampFloor, blanket: RectangleVertical, panda: Panda, flowers: Flower2, basket: ShoppingBasket };
 const NOTE_GLYPHS = [Star, Droplet, Triangle];
-/** "Open and remix": the activity that made each kind (one saved doc per kind). */
-export const CREATION_ACTIVITY: Record<StudioCreation['kind'], StudioActivityId> = { corner: 'calm-builder', melody: 'rhythm-garden', dance: 'rhythm-garden', bowl: 'mend-bowl', textile: 'stitch-garden', bottle: 'bottle-lab' };
+export { CREATION_ACTIVITY };
 const COPY = {
   en: { corner: 'Your little world', melody: 'Your own tune', dance: HERO_BAND_COPY.en.keep, bowl: MEND_BOWL_COPY.en.keep, textile: STITCH_GARDEN_COPY.en.keep, bottle: BOTTLE_LAB_COPY.en.keep, keeping: 'Keeping your creation…', kept: 'In your collection', error: 'Your creation is still here. Saving did not finish.', retry: 'Try saving again', play: 'Play my tune', pause: 'Pause', quiet: 'Follow the shapes with sound off.', show: 'Show someone what you made. Can they play it with you?', remix: 'Open and remix', title: 'Things I made', unavailable: 'The sound could not play. You can follow the shapes.' },
   he: { corner: 'העולם הקטן שלך', melody: 'המנגינה שלך', dance: HERO_BAND_COPY.he.keep, bowl: MEND_BOWL_COPY.he.keep, textile: STITCH_GARDEN_COPY.he.keep, bottle: BOTTLE_LAB_COPY.he.keep, keeping: 'שומרים את היצירה…', kept: 'באוסף שלך', error: 'היצירה עדיין כאן. השמירה לא הושלמה.', retry: 'לנסות לשמור שוב', play: 'לנגן את המנגינה שלי', pause: 'לעצור', quiet: 'אפשר לעקוב אחרי הצורות כשהצליל כבוי.', show: 'אפשר להראות למישהו מה יצרת. אולי תנסו יחד?', remix: 'לפתוח וליצור גרסה חדשה', title: 'דברים שיצרתי', unavailable: 'לא הצלחנו להשמיע צליל. אפשר לעקוב אחרי הצורות.' },

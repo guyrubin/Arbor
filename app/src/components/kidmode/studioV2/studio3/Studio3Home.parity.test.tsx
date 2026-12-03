@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   lang: "en" as "en" | "he",
   rows: [] as unknown[],
   quest: [] as unknown[],
+  made: [] as unknown[],
+  madeState: { confirmed: true, error: false },
   books: [] as { book: { id: string; kind?: string; title: { en: string; he: string } }; doc: { sheetId: string } }[],
   evening: false,
   loaded: { books: true, studioQuestProgress: true } as Record<string, boolean>,
@@ -46,7 +48,11 @@ vi.mock("react/jsx-dev-runtime", async (original) => {
 vi.mock("../../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "local-sandbox" } }) }));
 vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: 4, languages: ["English"] } }) }));
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
-vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: (_id: string, name: string) => ({ items: name === "books" ? h.rows : name === "studioQuestProgress" ? h.quest : [], loaded: h.loaded[name] ?? true, confirmed: true, error: false, remote: false, isCurrent: () => true, upsert: h.upsert }) }));
+vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: (_id: string, name: string) => {
+  const made = name === "studioCreations";
+  return { items: name === "books" ? h.rows : name === "studioQuestProgress" ? h.quest : made ? h.made : [], loaded: h.loaded[name] ?? true, confirmed: made ? h.madeState.confirmed : true, error: made ? h.madeState.error : false, remote: false, isCurrent: () => true, upsert: h.upsert };
+} }));
+vi.mock("../StudioActivityArt", () => ({ StudioActivityArt: ({ id }: { id: string }) => <i data-activity-art={id} /> }));
 vi.mock("../../../../hooks/useKidTheme", () => ({ useKidTheme: () => "film3d" }));
 vi.mock("../../../../lib/timeOfDay", () => ({ bedtimeDoorOpen: () => h.evening }));
 vi.mock("../../useChildLibraryBooks", () => ({ useChildLibraryBooks: () => h.books }));
@@ -80,7 +86,7 @@ const childFacing = (html: string) => [strip(html), ...[...html.matchAll(/\s(?:a
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
 
 beforeEach(() => {
-  h.rows = []; h.quest = []; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.loaded = { books: true, studioQuestProgress: true };
+  h.rows = []; h.quest = []; h.made = []; h.madeState = { confirmed: true, error: false }; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.loaded = { books: true, studioQuestProgress: true };
   h.hero = { name: "Noa", sheet: null, url: "/portrait.png" };
   h.upsert.mockReset(); h.upsert.mockImplementation(async () => {}); h.sfx.mockClear();
 });
@@ -250,5 +256,111 @@ describe("3.0 valley: hero fallback (checklist #2)", () => {
     expect(html).toContain('data-avatar-source="current-portrait"');
     expect(html).toContain("data-portrait");
     expect(html).not.toContain("data-mascot");
+  });
+});
+
+/** Stream G (valley home finish): one "today" card holds plan / continue / quest by priority;
+ *  Sprout's one hint carries what it displaced, with "Take me"; the dock is labelled. */
+const BOWL = { id: "bowl", ownerId: "local-sandbox", childId: "kid", creation: { kind: "bowl", glaze: "celadon", pattern: 0, seams: [0, 1, 2, 3] } };
+describe("3.0 valley: Continue my creation (BP H6) in the one today card", () => {
+  it("no creation: no Continue card; the quest holds the card", () => {
+    const html = valley();
+    expect(html).not.toContain("data-studio3-continue");
+    expect(html).toContain("data-studio-open-quest");
+  });
+  it("a confirmed creation takes the card (EN and HE), never says saved, and opens its maker", () => {
+    h.made = [BOWL];
+    const onActivity = vi.fn(), onCollection = vi.fn();
+    const html = valley({ onActivity, onCollection });
+    expect(html).toContain('data-studio3-continue="bowl"');
+    expect(html).not.toContain("data-studio-open-quest");
+    expect(strip(html)).toContain("Continue my creation");
+    expect(strip(html)).toContain("My bowl is waiting.");
+    expect(html).toContain('data-activity-art="mend-bowl"');
+    expect(childFacing(html)).not.toMatch(/\bsaved\b|\d/i);
+    button("data-studio3-continue")!.onClick();
+    expect(onActivity).toHaveBeenCalledWith("mend-bowl");
+    expect(onCollection).not.toHaveBeenCalled();
+    h.lang = "he";
+    const he = valley();
+    expect(strip(he)).toContain("ממשיכים ביצירה שלי");
+    expect(childFacing(he)).not.toMatch(/נשמר|\d/);
+  });
+  it("without onActivity, Continue opens My creations", () => {
+    h.made = [BOWL];
+    const onCollection = vi.fn();
+    valley({ onCollection });
+    button("data-studio3-continue")!.onClick();
+    expect(onCollection).toHaveBeenCalledTimes(1);
+  });
+  it("only a read-back, acknowledged creation: a pending write, an error or a bad row shows nothing", () => {
+    h.made = [BOWL];
+    h.madeState = { confirmed: false, error: false };
+    expect(valley()).not.toContain("data-studio3-continue");
+    h.madeState = { confirmed: true, error: true };
+    expect(valley()).not.toContain("data-studio3-continue");
+    h.madeState = { confirmed: true, error: false };
+    h.made = [{ ...BOWL, childId: "another-child" }, { ...BOWL, id: "bowl", creation: { kind: "bowl", glaze: "gold", pattern: 0, seams: [0] } }];
+    expect(valley()).not.toContain("data-studio3-continue");
+  });
+  it("while creations load, the card waits (nothing jumps from quest to continue)", () => {
+    h.made = [BOWL];
+    h.loaded = { books: true, studioQuestProgress: true, studioCreations: false };
+    const html = valley();
+    expect(html).toContain('data-s3-rail="pending"');
+    expect(html).not.toContain("s3-rail ");
+  });
+  it("a running plan keeps the card; the creation becomes Sprout's first hint, with Take me", () => {
+    h.rows = [plan];
+    h.made = [BOWL];
+    const onActivity = vi.fn();
+    const html = valley({ onActivity });
+    expect(html).toContain("data-kid-plan-rail");
+    expect(html).not.toContain("data-studio3-continue");
+    expect(html).toContain('data-studio3-take-me="continue"');
+    expect(strip(html)).toContain("My bowl is waiting.");
+    button("data-studio3-take-me")!.onClick();
+    expect(onActivity).toHaveBeenCalledWith("mend-bowl");
+  });
+});
+
+describe("3.0 valley: Sprout's hint with Take me (checklist #4)", () => {
+  it("the Continue card displaces the quest into Sprout's first hint; Take me starts it", () => {
+    h.made = [BOWL];
+    const onQuest = vi.fn();
+    const html = valley({ onQuest });
+    expect(html).toContain('data-studio3-take-me="quest"');
+    expect(strip(html)).toContain("Take me");
+    button("data-studio3-take-me")!.onClick();
+    expect(onQuest).toHaveBeenCalledTimes(1);
+  });
+  it("otherwise the hint names a room and Take me opens it (EN and HE)", () => {
+    const onRoom = vi.fn();
+    const html = valley({ onRoom });
+    expect(html).toContain('data-studio3-take-me="toybox"');
+    button("data-studio3-take-me")!.onClick();
+    expect(onRoom).toHaveBeenCalledWith("toybox");
+    h.lang = "he";
+    const he = strip(valley());
+    expect(he).toContain("בואו נלך");
+    expect(he).not.toMatch(/\d/);
+  });
+  it("two choices stay two: Play and Make are the dock's only action buttons", () => {
+    const html = valley();
+    expect(html.match(/studio-v2__action-button/g)?.length).toBe(1);
+    expect(html).toContain("data-studio3-make");
+  });
+});
+
+describe("3.0 valley: dock labels and All games tiles", () => {
+  it("every dock button shows its word, EN and HE (no icon-only button)", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const html = valley();
+      const dock = html.slice(html.indexOf('class="s3-dock"'));
+      const buttons = [...dock.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => strip(m[1]).trim());
+      expect(buttons).toHaveLength(5);
+      for (const word of buttons) expect(word.length, lang).toBeGreaterThan(0);
+    }
   });
 });

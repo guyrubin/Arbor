@@ -27,10 +27,13 @@ async function bundle(negative) {
   const result = await build({stdin:{contents:fixture,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',define:{'process.env.NODE_ENV':'"development"','import.meta.env':'{}'},plugins:[{name:'exit-fixture',setup(plugin){
     plugin.onResolve({filter:/\/LanguageContext$/},()=>({path:'language',namespace:'exit-fixture'}));
     plugin.onResolve({filter:/\/ArborContext$/},()=>({path:'arbor',namespace:'exit-fixture'}));
+    // Stream G: a room reads the child's souvenirs (its "Kept" marks) through the sandbox collection.
+    plugin.onResolve({filter:/\/AuthContext$/},()=>({path:'auth',namespace:'exit-fixture'}));
     plugin.onResolve({filter:/\.css$/},()=>({path:'css',namespace:'exit-fixture'}));
     const stubs={language:`import {translate} from './src/lib/i18n';export const useLanguage=()=>({uiLang:window.fixture.lang,t:(k,v)=>translate(window.fixture.lang,k,v)});`,
       // A synthetic six-year-old, so every room object and all three garage add-ons are drawn.
       arbor:`export const useArbor=()=>({childProfile:{id:'synthetic-exit-child',name:'Synthetic',age:6,ageMonths:74,ageMonthsAsOf:new Date().toISOString().slice(0,10)}});export const useArborOptional=useArbor;`,
+      auth:`export const useAuth=()=>({user:{uid:'local-sandbox'},loading:false});`,
       css:''};
     plugin.onLoad({filter:/.*/,namespace:'exit-fixture'},args=>({contents:stubs[args.path],loader:'ts',resolveDir:process.cwd()}));
     if(negative)plugin.onLoad({filter:/HoldExitButton\.tsx$/},async args=>({contents:(await readFile(args.path,'utf8')).replace(/portalRoot=\{[^\n]+\}/,'portalRoot={undefined}'),loader:'tsx'}));

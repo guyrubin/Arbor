@@ -15,6 +15,10 @@
  *      (kids-stage-art expectations) re-run on the 3.0 path: rooms and All games.
  *   7. Plan rail and quest entry on the 3.0 home. Guarded: until the home renders
  *      [data-kid-plan-rail] (Stream A) the part logs a skip line and passes.
+ *   8. Valley home finish (Stream G): the Continue card for a confirmed creation opens its
+ *      maker; Sprout's "Take me"; every dock button carries its word; the valley and a room
+ *      are full bleed; All games tiles show the child's hero; a kept activity's pin says Kept,
+ *      and its Play button carries the shelf's one-line description.
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -37,7 +41,7 @@ import { WORLDS } from './kids-stage-art-browser.mjs';
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8]);
 
 /** The menu the rooms must reach: STUDIO_GAME_SELECTION (8) + STUDIO_MAKERS (12) in
  *  src/components/kidmode/studioV2/studioCatalog.ts. A room may add more; none may go missing. */
@@ -71,7 +75,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 // ── One browser context per cell and part: synthetic, muted, offline ───────────────────
-async function openCell(browser, viewport, { months = 74, motion = 'reduce', plan = false, clock = true } = {}) {
+async function openCell(browser, viewport, { months = 74, motion = 'reduce', plan = false, clock = true, made = false } = {}) {
   const phone = viewport.id.startsWith('mobile-');
   const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: motion, hasTouch: phone, isMobile: phone });
   const problems = [];
@@ -83,7 +87,7 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
     problems.push(`unexpected request ${url.href}`);
     return route.abort();
   });
-  await context.addInitScript(({ plan }) => {
+  await context.addInitScript(({ plan, made }) => {
     localStorage.setItem('arbor.kid.readAloud.muted.studio-v2-synthetic-review', '1');
     Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
     // Every media play() and its source: only the overlay's silent iOS voice unlock may play muted.
@@ -95,7 +99,13 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
       // The same synthetic Everyday Plan row kids-plan-save-browser uses.
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.books', JSON.stringify([{ id: 'plan-poo-sit.synthetic', bookId: 'plan-poo-sit.synthetic', kind: 'plan', pattern: 'plan-poo-sit', lang: 'en', stepMenuIds: ['sit-after-meal', 'the-box', 'just-try'], minutes: 5, time: 'evening', boxItemIds: ['song'], durationDays: 14, approvedAt: new Date().toISOString(), approvedBy: 'synthetic', createdAt: 't', updatedAt: 't', status: 'active' }]));
     }
-  }, { plan });
+    if (made && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
+      // Stream G: one synthetic bowl (Mend the Bowl, the shape studioCreations validates) and one
+      // earned souvenir (Memory, in the Mystery Trail's bush).
+      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([{ id: 'bowl', ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation: { kind: 'bowl', glaze: 'celadon', pattern: 0, seams: [0, 1, 2, 3] } }]));
+      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.kidSouvenirs', JSON.stringify([{ id: 'world:memory', kind: 'world', refId: 'memory', earnedAt: '2026-11-17T10:00:00.000Z' }]));
+    }
+  }, { plan, made });
   await context.addInitScript(installGameCycleAudioProbe);
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
@@ -598,6 +608,63 @@ async function part7Quest(cell, record) {
   record.part7Quest = { opened: true };
 }
 
+async function part8HomeFinish(cell, record) {
+  const { page, viewport } = cell;
+  await cell.go();
+  await atValley(page);
+  // Full bleed: no frame, no grey margins (the 1180 px frame is the legacy home's).
+  const bleed = await page.locator('[data-studio3-home]').evaluate(el => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), w: Math.round(b.width) }; });
+  assert.deepEqual(bleed, { x: 0, w: viewport.w }, 'The valley is full bleed');
+  // Every dock button carries its word, not an icon alone.
+  const dock = await page.locator('.s3-dock button').evaluateAll(els => els.map(el => el.innerText.trim()));
+  assert.equal(dock.length, 5, 'The dock has five buttons');
+  for (const word of dock) assert.ok(word.length > 0, `Every dock button shows a word (${JSON.stringify(dock)})`);
+  await minTarget(page.locator('.s3-dock button'), 'labelled dock');
+  // The today card holds the confirmed creation (no plan here) and opens its maker.
+  const card = page.locator('[data-studio3-continue="bowl"]');
+  await card.waitFor();
+  await minTarget(card, 'Continue card');
+  assert.ok(!/saved|נשמר/i.test(await card.innerText()), 'The Continue card never says "saved"');
+  // Sprout's hint carries "Take me" (the quest, which the Continue card displaced, comes first).
+  // A child with no hero reads the "no hero" line in the phone's card first; one Sprout tap brings the hints.
+  const take = page.locator('[data-studio3-take-me]');
+  if (!(await take.count())) await cell.press(page.locator('.s3-home__hi .studio-v2__sprout'));
+  await minTarget(take, 'Take me');
+  assert.equal(await take.getAttribute('data-studio3-take-me'), 'quest', "Sprout's first hint is the displaced quest");
+  await shot(cell, 'home-continue');
+  await cell.press(page.locator('.s3-dock [aria-controls="s3-all-games"]'));
+  const doors = await page.locator('#s3-all-games [data-studio3-world]').evaluateAll(els => els.map(el => ({ id: el.dataset.studio3World, hero: !!el.querySelector('.s3-door__hero > *') })));
+  assert.equal(doors.length, 4, 'All games keeps the four world doors');
+  for (const door of doors) assert.ok(door.hero, `All games ${door.id} shows the child's hero`);
+  await shot(cell, 'home-all-games');
+  await cell.press(page.locator('.s3-sheet .s3-door--close'));
+  await cell.press(card);
+  await waitView(page, 'studio-game:mend-bowl', 'Continue my creation opens Mend the Bowl');
+  for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
+  await atValley(page);
+  if (!(await take.count())) await cell.press(page.locator('.s3-home__hi .studio-v2__sprout'));
+  await cell.press(take);
+  await waitView(page, 'studio-quest', 'Take me opens the hint');
+  // A kept activity: the Mystery Trail's bush (Memory) wears "Kept"; its Play button reads the description.
+  for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
+  await atValley(page);
+  await portal(cell, 'trail');
+  const roomBleed = await page.locator('[data-studio3-room]').evaluate(el => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), w: Math.round(b.width) }; });
+  assert.deepEqual(roomBleed, { x: 0, w: viewport.w }, 'The room is full bleed');
+  assert.equal(await page.locator('[data-studio3-spot="bush"]').getAttribute('data-kept'), 'true', 'The kept activity is marked');
+  assert.equal(await page.locator('[data-studio3-kept="bush"]').count(), 1, 'Its pin says Kept');
+  assert.equal(await page.locator('[data-studio3-spot="barrel"]').getAttribute('data-kept'), 'false', 'An unplayed activity is not marked');
+  await hitTest(page, 'bush');
+  await shot(cell, 'room-kept');
+  await page.locator('[data-studio3-spot="bush"]').click({ force: true });
+  const line = page.locator('[data-studio3-open="bush"] [data-studio3-play-line]');
+  await line.waitFor();
+  assert.ok((await line.innerText()).trim().length > 0, 'The Play button carries a one-line description');
+  await shot(cell, 'room-play-line');
+  await noOverflow(page, 'room with the Play line');
+  record.part8 = { dock, doors: doors.map(d => d.id), bleed: bleed.w };
+}
+
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
@@ -617,6 +684,7 @@ const runs = [
   [6, 'paths', part6Paths, {}],
   [7, 'plan', part7Plan, { plan: true }],
   [7, 'quest', part7Quest, {}],
+  [8, 'home-finish', part8HomeFinish, { made: true }],
 ];
 try {
   for (const viewport of RELEASE_VIEWPORTS) for (const [part, name, run, options, only] of runs) {

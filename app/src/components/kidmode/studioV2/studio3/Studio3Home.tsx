@@ -13,11 +13,15 @@ import { kidSfx } from "../../audio/kidAudio";
 import { prefetchKidSurfaces } from "../../kidPrefetch";
 import { useStudioHero } from "../useStudioHero";
 import { StudioPortrait } from "../StudioPortrait";
+import { StudioSprout } from "../StudioSprout";
+import { StudioActivityArt } from "../StudioActivityArt";
+import { CREATION_ACTIVITY, useConfirmedStudioCreations, type SavedStudioCreation } from "../studioCreations";
+import type { HeroPoseId } from "../../hero/heroSheet";
 import { useStudioPlanRail } from "../useStudioPlanRail";
 import { QUEST_STEPS, studioQuestText, useStudioQuestProgress } from "../studioProgress";
 import { studioCopy } from "../studioCopy";
 import { STUDIO_DOOR_ORDER } from "../StudioHome";
-import type { StudioWorldId } from "../studioCatalog";
+import { studioActivityFits, type StudioActivityId, type StudioWorldId } from "../studioCatalog";
 import { STUDIO3_ROOM_ORDER } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import "../studioV2.css";
@@ -42,6 +46,10 @@ const PORTAL_AT: Record<Studio3RoomId, { tall: [number, number]; wide: [number, 
 const LINE_IN_CARD = "(max-width: 640px), (orientation: portrait), (orientation: landscape) and (max-height: 520px)";
 /** Short landscape: the rail sits beside the dock, one row, so the plan line moves to the card. */
 const SHORT_LANDSCAPE = "(orientation: landscape) and (max-height: 520px)";
+/** Continue my creation (BP H6): when more than one confirmed creation exists, the makers first. */
+const CONTINUE_ORDER: readonly SavedStudioCreation["creation"]["kind"][] = ["bowl", "textile", "bottle", "corner", "melody", "dance"];
+/** All games: the child's own hero stands in each world's tile, a pose per world. */
+const WORLD_POSE: Record<StudioWorldId, HeroPoseId> = { stories: "idle", studio: "cheer", playbank: "dash", feelings: "tiptoe" };
 function useMedia(query: string) {
   const [on, setOn] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
   useEffect(() => {
@@ -66,7 +74,11 @@ export interface Studio3HomeProps {
   onQuest: () => void;
   /** Opens a library book over the shell (the running plan book's deep link). */
   onOpenBook?: (bookId: string) => void;
+  /** Opens an activity (the Continue card's creation). Without it, the card opens My creations. */
+  onActivity?: (id: StudioActivityId) => void;
 }
+
+type SproutHint = { key: string; line: string; go: () => void };
 
 /** KS-01 Studio Home 3.0: the v30 valley the child can touch. Five places float on the plate
  *  and open rooms; the dock holds Play · Make · Read · My creations · All games (the four
@@ -79,7 +91,7 @@ export interface Studio3HomeProps {
  *  Layout (Stream A2): the header, the places' band and the rail/dock slots are reserved bands
  *  (studio3.css), so no place sits under the rail, dock or header on any screen, and nothing
  *  moves when the plan arrives; scripts/kids-studio3-home-layout-browser.mjs measures it. */
-export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook }: Studio3HomeProps) {
+export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -96,6 +108,18 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const shortLandscape = useMedia(SHORT_LANDSCAPE);
   const [hop, setHop] = useState(0);
   const [allOpen, setAllOpen] = useState(false);
+  const [hint, setHint] = useState(0);
+  const [guided, setGuided] = useState(false);
+  // Continue my creation (Stream G, BP H6): only a creation read back as acknowledged, and only one
+  // whose activity this child is offered. Reads the existing kinds; adds no saved kind.
+  const made = useConfirmedStudioCreations(childProfile.id);
+  const creation = [...made.items].sort((a, b) => CONTINUE_ORDER.indexOf(a.creation.kind) - CONTINUE_ORDER.indexOf(b.creation.kind))
+    .find((item) => studioActivityFits(CREATION_ACTIVITY[item.creation.kind], childProfile, lang)) ?? null;
+  const continueCreation = () => {
+    if (!creation) return;
+    kidSfx("tap");
+    if (onActivity) onActivity(CREATION_ACTIVITY[creation.creation.kind]); else onCollection();
+  };
   useEffect(() => {
     if (!hop) return;
     const id = setTimeout(() => setHop(0), 2200);
@@ -125,12 +149,25 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // with no hero yet. Over the valley it floats above the hero; where the valley belongs to
   // the portals it rides in the greeting card instead.
   const heroLine = hop > 0 ? copy.whereTo : avatar === "mascot" ? legacy.noHero : null;
-  const cardLine = planLineInCard ? planLine : (lineInCard && heroLine) || copy.invite;
-  const cardLineAttrs = planLineInCard ? planLineAttrs : {};
   // Nothing moves when the plan arrives: until the plan rows have loaded there is no rail,
   // but its slot (--s3-rail-h) is reserved in CSS from the first paint.
-  const railKind = !planLoaded ? "pending" : plan ? "plan" : "quest";
+  // One "today" card, by priority: a running plan, else a creation to continue, else the quest.
+  // Whatever it displaces is Sprout's first hint (below), so nothing is lost from the home.
+  const railKind = !planLoaded ? "pending" : plan ? "plan" : !made.loaded ? "pending" : creation ? "continue" : "quest";
   const nextQuestStep = quest.loaded && !quest.completed ? questCopy.steps[quest.steps.length] : null;
+  const hints: SproutHint[] = [
+    ...(creation && railKind === "plan" ? [{ key: "continue", line: copy.today.waiting[creation.creation.kind], go: continueCreation }] : []),
+    ...((railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
+    ...STUDIO3_ROOM_ORDER.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => { kidSfx("tap"); onRoom(room); } })),
+  ];
+  const sproutHint = hints[hint % hints.length];
+  // The card's line: the plan (short landscape), else the hero's line where it rides in the card,
+  // else Sprout's hint, which alone carries "Take me".
+  // A child with no hero first reads the "no hero" line in the card (checklist #2); Sprout's first
+  // tap brings the hints in.
+  const takeMe = !planLineInCard && !(lineInCard && heroLine && (hop > 0 || !guided));
+  const cardLine = planLineInCard ? planLine : takeMe ? sproutHint.line : heroLine;
+  const cardLineAttrs = planLineInCard ? planLineAttrs : {};
   return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-sheet={allOpen ? "open" : undefined} style={headH ? ({ "--s3-head-h": `${headH}px` } as CSSProperties) : undefined}>
     <div className="s3-home__sky" aria-hidden="true">
       <picture>
@@ -139,7 +176,13 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
       </picture>
     </div>
     <header ref={headRef} className="s3-home__header">
-      <div className="s3-home__hello" data-hop={lineInCard && hop > 0}><h1><bdi>{copy.hello(name)}</bdi></h1><p dir="auto" aria-live="polite" {...cardLineAttrs}>{cardLine}</p></div>
+      <div className="s3-home__hello" data-hop={lineInCard && hop > 0}>
+        <div className="s3-home__hi"><StudioSprout size={44} label={legacy.guide} onTap={() => { if (!takeMe && !guided && hop === 0) { setGuided(true); return sproutHint.line; } const next = hint + 1; setHint(next); setGuided(true); return hints[next % hints.length].line; }} /><h1><bdi>{copy.hello(name)}</bdi></h1></div>
+        <div className="s3-home__guide">
+          <p dir="auto" aria-live="polite" data-s3-hint={takeMe ? sproutHint.key : undefined} {...cardLineAttrs}>{cardLine}</p>
+          {takeMe && <button type="button" className="s3-home__take" data-studio3-take-me={sproutHint.key} onClick={sproutHint.go}><span>{legacy.takeMe}</span><ArrowRight size={16} aria-hidden="true" /></button>}
+        </div>
+      </div>
       <HoldExitButton onExit={onExit} />
     </header>
     <nav className="s3-home__places" aria-label={copy.invite}>
@@ -158,11 +201,19 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     {!lineInCard && heroLine && <p className="s3-say s3-home__say" aria-live="polite" data-s3-say={hop > 0 ? "hop" : "no-hero"}>{heroLine}</p>}
     {allOpen && <div className="s3-sheet" id="s3-all-games" role="region" aria-label={copy.dock.allTitle}>
       <h2>{copy.dock.allTitle}</h2>
+      {/* Stream G: each world's tile shows the child's own hero in that world (pose sheet, else
+          portrait, else the mascot), over the world's existing picture. Routes and ids unchanged. */}
       {STUDIO_DOOR_ORDER.map((worldId) => {
         const art = kidArt(theme, `studio.portal.${worldId}`);
-        return <button key={worldId} type="button" className="s3-door" data-studio3-world={worldId} onClick={() => onWorld(worldId)}>{art && <img src={art.src480} alt="" draggable={false} />}<span>{legacy.worlds[worldId].title}</span></button>;
+        return <button key={worldId} type="button" className="s3-door" data-studio3-world={worldId} onClick={() => onWorld(worldId)}>
+          <span className="s3-door__art" aria-hidden="true">
+            {art && <img src={art.src480} alt="" draggable={false} decoding="async" style={{ objectPosition: art.objectPosition }} />}
+            <span className="s3-door__hero" data-s3-door-hero={avatar}>{hero.sheet ? <HeroFigure sheet={hero.sheet} pose={WORLD_POSE[worldId]} height={84} x={36} y={88} /> : hero.url ? <StudioPortrait className="studio-v2__hero-portrait" /> : <ArborMascot size={64} mood="wave" animate={false} />}</span>
+          </span>
+          <span className="s3-door__title">{legacy.worlds[worldId].title}</span>
+        </button>;
       })}
-      <button type="button" className="s3-door" onClick={() => setAllOpen(false)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
+      <button type="button" className="s3-door s3-door--close" onClick={() => setAllOpen(false)}><X size={22} aria-hidden="true" /><span>{copy.dock.close}</span></button>
     </div>}
     {railKind === "plan" && plan ? (
       <section className="s3-rail s3-rail--plan" aria-label={legacy.plan.kicker} data-kid-plan-rail={plan.def.id}>
@@ -175,6 +226,14 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
           <button type="button" className="s3-rail__open" data-kid-plan-open="" aria-label={legacy.plan.open} onClick={openPlanBook}><BookOpen size={20} aria-hidden="true" /><span>{copy.planBook}</span></button>
           <button type="button" className="studio-v2__action-button s3-rail__tried" data-kid-plan-tried={tried ? "tonight" : ""} aria-pressed={tried} aria-busy={tryPending} disabled={tryPending || (!tried && !tryReady)} onClick={() => { void tryTonight(); }}>{tried ? <Check size={20} aria-hidden="true" /> : <Sparkles size={20} aria-hidden="true" />}<span>{tried ? legacy.plan.triedDone : tryPending ? legacy.plan.triedSaving : tryStatus === "error" ? legacy.plan.triedRetry : legacy.plan.tried}</span></button>
         </div>
+      </section>
+    ) : railKind === "continue" && creation ? (
+      <section className="s3-rail s3-rail--quest s3-rail--continue" aria-label={copy.today.continueTitle}>
+        <button type="button" className="s3-rail__quest" data-studio3-continue={creation.creation.kind} onClick={continueCreation}>
+          <span className="s3-rail__thumb" aria-hidden="true"><StudioActivityArt id={CREATION_ACTIVITY[creation.creation.kind]} /></span>
+          <span className="s3-rail__text"><strong>{copy.today.continueTitle}</strong><small>{copy.today.waiting[creation.creation.kind]}</small></span>
+          <span className="s3-rail__go">{copy.today.continueGo}<ArrowRight size={18} aria-hidden="true" /></span>
+        </button>
       </section>
     ) : railKind === "quest" ? (
       <section className="s3-rail s3-rail--quest" aria-label={questCopy.title} aria-busy={!quest.loaded}>
@@ -190,9 +249,10 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     <div className="s3-dock">
       <button type="button" className="studio-v2__action-button" data-studio3-play="" onClick={() => onRoom("toybox")}>{copy.dock.play}</button>
       <button type="button" className="s3-dock__alt" data-studio3-make="" onClick={onGarage}>{copy.dock.make}</button>
-      <button type="button" className="s3-dock__mini" aria-label={copy.dock.read} onClick={onBooks}><BookOpen size={26} aria-hidden="true" /></button>
-      <button type="button" className="s3-dock__mini" aria-label={copy.dock.mine} data-studio-open-collection="" onClick={onCollection}><Sticker size={26} aria-hidden="true" /></button>
-      <button type="button" className="s3-dock__mini" aria-label={copy.dock.all} aria-expanded={allOpen} aria-controls="s3-all-games" onClick={() => setAllOpen((o) => !o)}><LayoutGrid size={26} aria-hidden="true" /></button>
+      {/* Stream G: every dock button carries its word at every width (not icon-only). */}
+      <button type="button" className="s3-dock__mini" data-studio3-read="" onClick={onBooks}><BookOpen size={24} aria-hidden="true" /><span>{copy.dock.read}</span></button>
+      <button type="button" className="s3-dock__mini" data-studio-open-collection="" onClick={onCollection}><Sticker size={24} aria-hidden="true" /><span>{copy.dock.mine}</span></button>
+      <button type="button" className="s3-dock__mini" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games" onClick={() => setAllOpen((o) => !o)}><LayoutGrid size={24} aria-hidden="true" /><span>{copy.dock.all}</span></button>
     </div>
   </section>;
 }
