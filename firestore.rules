@@ -62,7 +62,14 @@ service cloud.firestore {
       // Everything under the account except the per-child tree (so that
       // learnReads can hold a strict shape) and the family's way (B-PLAY-21).
       match /{top}/{rest=**} {
-        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay';
+        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay' && top != 'calendarFeed';
+      }
+      // H32: the calendar subscription's record (the SHA-256 of the link
+      // secret and the parent's choice) is read and written ONLY by the server
+      // (server/calendarFeed.ts through /api/calendar/feed). No client reads
+      // the hash or plants one.
+      match /calendarFeed/{rest=**} {
+        allow read, write: if false;
       }
       match /familyWay/{docId} {
         allow read, delete: if isOwner(userId);
@@ -102,6 +109,16 @@ service cloud.firestore {
         allow delete: if canReadChild(childId);
         allow create, update: if canReadChild(childId) && validLearnRead(cardId);
       }
+    }
+
+    // H36 (Arbor 2.0 Release 2): share grants — co-parent invites and the
+    // carer's one-task grant — are written and read ONLY by the server (Admin
+    // SDK). A carer is never a family member (never under families/*/members),
+    // so canReadChild never admits them; they read their ONE ask through
+    // /api/carer/:grantId/task, a projection of that one date. Deny outright so
+    // no client can list grants, read a grant's task id or forge a recipient.
+    match /shares/{shareId} {
+      allow read, write: if false;
     }
 
     match /aiRuns/{runId} {

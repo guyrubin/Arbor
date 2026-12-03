@@ -26,9 +26,12 @@
  *    said comes back as numbered questions to edit; nothing is kept before Keep.
  *  - kid-practice: kid mode — the child's own practice try, behind the voice
  *    consent gate; it proposes no record about the child to the parent.
+ *  - clip-notes: H18 "Your turns, played back" — a play clip read on the
+ *    phone into notes about the PARENT's turns; they stay in pencil until
+ *    "Keep these notes" ("Don't keep" leaves nothing).
  */
 
-export type VoiceReview = "close-card" | "capture-confirm" | "describe-readback" | "draft-field" | "questions-review" | "kid-practice";
+export type VoiceReview = "close-card" | "capture-confirm" | "describe-readback" | "draft-field" | "questions-review" | "kid-practice" | "clip-notes";
 
 export interface VoiceEntry {
   review: VoiceReview;
@@ -39,6 +42,13 @@ export interface VoiceEntry {
 
 /** Every source file (relative to src/) that opens the microphone. */
 export const VOICE_ENTRIES: Readonly<Record<string, VoiceEntry>> = {
+  "components/care/r2/speech/ClipCoach.tsx": {
+    review: "clip-notes",
+    evidence: {
+      "components/care/r2/speech/ClipCoach.tsx": ["setDraft(doc);", "const keep = async () => {", "await clips.upsert(doc);", "data-testid=\"care-clip-discard\""],
+    },
+    why: "H18 a 2-minute play clip, read on the phone (D7): notes about the parent's turns wait in pencil until Keep",
+  },
   "components/tabs/CoachTab.tsx": {
     review: "close-card",
     evidence: {

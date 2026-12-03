@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   uid: "owner-a", session: null as null | { playOnly: true; onComplete: () => void },
   upsert: vi.fn(), log: vi.fn(), track: vi.fn(), note: vi.fn(), capture: vi.fn(), sound: vi.fn(),
   click: vi.fn(), closeAudio: vi.fn(), allowed: true, hush: null as null | (() => void),
+  home: null as null | (() => void),
 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
@@ -51,7 +52,7 @@ vi.mock("../../../practice/useArcadeLogger", () => ({ useArcadeLogger: () => ({ 
 vi.mock("../../../practice/beatAudio", () => ({ beatClick: h.click, closeBeatAudio: h.closeAudio }));
 vi.mock("../audio/kidAudio", () => ({ kidSfx: h.sound, kidAudioAllowed: () => h.allowed, onKidHush: (fn: () => void) => { h.hush = fn; return () => { h.hush = null; }; } }));
 vi.mock("../game/GameSessionContext", () => ({ useGameSession: () => h.session, GameCompletionProvider: (props: { children: React.ReactNode }) => props.children }));
-vi.mock("../kidChrome", () => ({ useKidHome: () => null, setKidHearIt: vi.fn(), setKidStage: vi.fn() }));
+vi.mock("../kidChrome", () => ({ useKidHome: () => h.home, kidHomeNow: () => h.home, setKidHome: (next: (() => void) | null) => { h.home = next; }, setKidHearIt: vi.fn(), setKidStage: vi.fn() }));
 vi.mock("../kidReadAloud", () => ({ autoReadPage: vi.fn(), KidHearItButton: () => null }));
 vi.mock("../../../lib/voice", () => ({ stopVoice: vi.fn(), speakText: vi.fn(), voiceSupported: () => false }));
 vi.mock("../KidStageFallback", () => ({ KidStageFallback: () => null }));
@@ -64,6 +65,7 @@ vi.mock("../../ui/playkit", () => ({
 }));
 
 import { StudioGame, StudioGameSession, CameraFreeMimic, STUDIO_GAME_COMPONENTS } from "./StudioGame";
+import { StudioPlaceContext } from "./studioPlace";
 import { studioCopy } from "./studioCopy";
 import * as artManifest from "../../../lib/kidThemeManifest";
 import { StudioPlayHero } from "./StudioPlayHero";
@@ -74,6 +76,9 @@ import { GameCompletionProvider } from "../game/GameSessionContext";
 import { GameFinish } from "../game/GameShell";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { resetStudioNextFlagForTests } from "./studioNextFlag";
+import { originWords } from "./studio3/studio3Origin";
+import { studio3Copy } from "./studio3/studio3Copy";
+import { StudioGameOpening } from "./StudioGameOpening";
 import { markGameDoor, resetGameSittingsForTest, SITTING_GAP_MS } from "../../../lib/gameSittings";
 import { StudioCreationResult } from "./StudioCreationResult";
 import { StudioMakerCover } from "./StudioMakerArt";
@@ -117,7 +122,7 @@ beforeEach(() => {
   vi.clearAllMocks(); vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-13T12:00:00Z"));
   h.stores.clear(); h.slots = []; h.effects = []; h.cursor = 0; h.lang = "en"; h.uid = "owner-a";
   h.child = { id: "child-a", name: "Aya", age: 5, ageMonths: 62, ageMonthsAsOf: "2026-10-13" };
-  h.session = { playOnly: true, onComplete: vi.fn() }; h.allowed = true; h.hush = null;
+  h.session = { playOnly: true, onComplete: vi.fn() }; h.allowed = true; h.hush = null; h.home = null;
   resetGameSittingsForTest();
   vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval });
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: h.capture } });
@@ -213,6 +218,31 @@ describe("V2 entry, identity and persistent result", () => {
     const nextComplete = tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void;
     cleanup("session"); nextComplete(); expect(h.sound).toHaveBeenCalledTimes(1);
   });
+  it("Kids Studio 3.0 (Stream C): the origin names the finish, its picture, its Back and the maker's opening place", () => {
+    const origin = { name: "Toybox Mayhem", back: "Back to Toybox Mayhem", room: "toybox" as const };
+    const draw = () => render("origin", () => StudioGameSession({ activityId: "memory", onBack: vi.fn(), origin }));
+    let tree = draw();
+    expect(tree.find(node => node.props["data-studio-place"] === "")?.props.children).toBe("Toybox Mayhem");
+    click(tree.find(node => node.props["data-studio-start"] === ""));
+    tree = draw();
+    expect(tree.find(node => node.type === StudioPlaceContext.Provider)?.props.value).toBe("Toybox Mayhem");
+    h.session = { playOnly: true, onComplete: tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void };
+    render("finish-origin", () => GameFinish({ title: "Done", onPlayAgain: vi.fn(), playAgainLabel: "Again", homeLabel: "Home" }));
+    tree = draw(); expect(tree[0].props["data-studio-phase"]).toBe("result");
+    const window = nodes(tree.find(node => node.props.className === "studio-game-card__window"));
+    expect(window.filter(node => node.type === StudioWorldPlate)).toHaveLength(0);
+    expect(window.find(node => node.props.room === "toybox")).toBeDefined();
+    expect(tree.find(node => node.props["data-studio-place"] === "")?.props.children).toBe("Toybox Mayhem");
+    const back = tree.find(node => node.props["data-studio-back"] === "");
+    expect(nodes(back).length && (back!.props.children as unknown[])[0]).toBe("Back to Toybox Mayhem");
+    // The way back comes before the guide and keepsake (above the fold at 390x844).
+    const order = tree.map(node => node.props["data-studio-back"] === "" ? "back" : node.type === KidFinishMoment ? "keepsake" : null).filter(Boolean);
+    expect(order).toEqual(["back", "keepsake"]);
+    // Without an origin (the legacy home), the world wording stays.
+    const legacy = render("origin-legacy", () => StudioGameSession({ activityId: "memory", onBack: vi.fn() }));
+    expect(legacy.find(node => node.props["data-studio-place"] === "")?.props.children).toBe("Playbank");
+  });
+
   it("B-GAME-18: one sitting event per sitting across remount, reload, back-navigation and Play again", () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("sessionStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => { stored.set(k, v); }, removeItem: (k: string) => { stored.delete(k); } });
@@ -279,6 +309,47 @@ describe("V2 entry, identity and persistent result", () => {
         click(tree.find(node => node.props["data-studio-replay"] === "")); expect(draw()[0].props["data-studio-phase"]).toBe("play");
       } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
     }
+  });
+  it("KS3 E: a game opened from a 3.0 room sends Home back to that room, then gives the overlay its Home again", () => {
+    const overlayHome = vi.fn(); h.home = overlayHome;
+    const onBack = vi.fn();
+    render("sneak:room", () => StudioGameSession({ activityId: "sneak", onBack, origin: originWords({ kind: "inRoom", room: "trail" }, "en") }));
+    expect(h.home).not.toBe(overlayHome);
+    h.home!(); expect(onBack).toHaveBeenCalledTimes(1); expect(overlayHome).not.toHaveBeenCalled();
+    cleanup("sneak:room");
+    expect(h.home).toBe(overlayHome);
+    // The legacy home (no origin) leaves the overlay's Home alone.
+    render("sneak:legacy", () => StudioGameSession({ activityId: "sneak", onBack }));
+    expect(h.home).toBe(overlayHome);
+  });
+  it("KS3 E: a maker opened from a room names that room on its opening shot, in English and Hebrew", () => {
+    for (const lang of ["en", "he"] as const) for (const [id, room] of [["tiny-builders", "toybox"], ["maker-desk", "toybox"], ["clay-theatre", "story"], ["mend-bowl", "cozy"]] as const) {
+      h.lang = lang;
+      const origin = originWords({ kind: "inRoom", room }, lang);
+      const tree = render(`${id}:${lang}:room`, () => StudioGameSession({ activityId: id, onBack: vi.fn(), origin }));
+      expect(tree.find(node => node.type === StudioPlaceContext.Provider)?.props.value, `${id} ${lang}`).toBe(studio3Copy(lang).rooms[room].title);
+      expect(origin.name).toBe(studio3Copy(lang).rooms[room].title);
+    }
+  });
+  it("KS3 E1: with the next games on, every game opens on the Game Cut kit's opening shot, then plays", () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => k === "arbor.flags.studioNext" ? "1" : null, setItem: () => {}, removeItem: () => {} });
+    resetStudioNextFlagForTests();
+    try {
+      for (const id of ["memory", "pattern", "puzzle", "river-rescue", "rhythm-garden", "sneak", "calm-builder", "feelings-forest"] as const) for (const lang of ["en", "he"] as const) {
+        h.lang = lang;
+        const draw = () => render(`${id}:${lang}:cut`, () => StudioGameSession({ activityId: id, onBack: vi.fn() }));
+        let tree = draw();
+        expect(tree[0].props["data-studio-phase"]).toBe("intro");
+        const opening = tree.find(node => node.type === StudioGameOpening);
+        expect(opening, id).toBeDefined();
+        expect(opening!.props.title).toBe(studioCopy(lang).activities[id].title);
+        // Neither the old numbered beats nor a second Start button stand in front of the shot.
+        expect(tree.some(node => node.props.className === "studio-game-beats")).toBe(false);
+        (opening!.props.onStart as () => void)();
+        tree = draw(); expect(tree[0].props["data-studio-phase"]).toBe("play");
+        expect(tree.some(node => node.type === STUDIO_GAME_COMPONENTS[id])).toBe(true);
+      }
+    } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
   });
   it("age-ineligible and preserved legacy entries never mount the wrong game", () => {
     h.child.age = 2; h.child.ageMonths = 24;

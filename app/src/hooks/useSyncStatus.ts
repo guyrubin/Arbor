@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { getSyncSnapshot, retrySync, subscribeSyncStatus, type SyncSnapshot } from "../lib/syncStore";
+import { getFreshnessSnapshot, subscribeFreshness } from "../lib/offline/freshnessStore";
 
 /**
  * useSyncStatus — W0.5 + W0.6: the read side of lib/syncStore plus browser
@@ -35,6 +36,10 @@ export type SyncStatus = {
   errorCount: number;
   /** Re-mount all live listeners (the banner's Retry). */
   retry: () => void;
+  /** H31: when this phone last had data from the server (ms), or null. */
+  lastSyncedAt: number | null;
+  /** H31: changes kept on this phone the server has not confirmed yet. */
+  pending: number;
 };
 
 /**
@@ -50,8 +55,9 @@ export function useOnline(): boolean {
 export function useSyncStatus(): SyncStatus {
   const online = useSyncExternalStore(subscribeOnline, getOnline, () => true);
   const snap: SyncSnapshot = useSyncExternalStore(subscribeSyncStatus, getSyncSnapshot, getSyncSnapshot);
+  const fresh = useSyncExternalStore(subscribeFreshness, getFreshnessSnapshot, getFreshnessSnapshot);
   const retry = useCallback(() => retrySync(), []);
-  return { online, hasSyncError: snap.errors.length > 0, errorCount: snap.errors.length, retry };
+  return { online, hasSyncError: snap.errors.length > 0, errorCount: snap.errors.length, retry, lastSyncedAt: fresh.lastSyncedAt, pending: fresh.pending };
 }
 
 export default useSyncStatus;

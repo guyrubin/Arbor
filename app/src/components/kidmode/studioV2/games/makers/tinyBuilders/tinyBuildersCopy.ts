@@ -34,7 +34,7 @@ export const TINY_BUILDERS_COPY = {
       spun: 'A model phage, all your own!',
       toyHead: 'Inside the head: a coil called DNA.', toyTail: 'A hollow tube inside a springy sleeve.', toyLegs: 'Bendy knees, like a tiny lander.',
       ayaPoke1: 'I fetched the pond water myself!', ayaPoke2: 'My LeafLab keeps the drop cool.',
-      lensLine: 'My ProofLens can look inside the drop.',
+      lensLine: 'The ProofLens can look inside the drop.',
       diveCue: 'Press and hold to dive.',
       'spot-flea': 'Something is swimming. Tap it!', 'spot-cell': 'A tiny swimmer. Tap it!', 'spot-bacterium': 'Tiny rods! Tap the nearest.', 'spot-phage': 'There, above it! Tap it!',
       'fact-flea': 'A water flea, about a millimetre long.',
@@ -51,7 +51,9 @@ export const TINY_BUILDERS_COPY = {
       landed: 'Landed, like a lunar lander!',
     },
     toast: {
-      dance: 'The legs are dancing!', closer: '{0} times closer',
+      dance: 'The legs are dancing!', closer: '{0} closer',
+      // Each power of ten the dive passes (first: ten), in words: kid lines carry no digits.
+      closerBy: ['Ten times', 'A hundred times', 'A thousand times', 'Ten thousand times'],
       beyond: 'No glass lens sees this far. This is drawn from electron microscope pictures.',
       only: 'Phages land only on bacteria, never on people.',
       },
@@ -65,9 +67,9 @@ export const TINY_BUILDERS_COPY = {
   },
   he: {
     title: 'מבנים זעירים', description: 'בונים נחתת זעירה. צוללים למצוא אמיתית.',
-    instruction: 'על שולחן השטח מרכיבים דגם של פאג׳: נחתת זעירה שמבקרת רק אצל חיידקים. אחר כך צוללים לתוך טיפה של מי בריכה, מוצאים פאג׳ אמיתי ועוזרים לו לנחות.',
+    instruction: 'על שולחן העבודה מרכיבים דגם של פאג׳: נחתת זעירה שמבקרת רק אצל חיידקים. אחר כך צוללים לתוך טיפה של מי בריכה, מוצאים פאג׳ אמיתי ועוזרים לו לנחות.',
     finish: 'הפאג׳ נחת!', transfer: 'הרחק מהמסך: בונים אחד מכוס נייר, קשית ושש רגליים מחוטי ניקוי מתכופפים.',
-    place: 'סדנאות הפלא · שולחן השטח', openLine: 'בונים נחתת זעירה!',
+    place: 'סדנת הפלאות · שולחן העבודה', openLine: 'בונים נחתת זעירה!',
     quest: { build: 'הדגם', dive: 'הצלילה', land: 'הנחיתה' },
     steps: {
       spin: 'מסובבים', flea: 'דפניה', cell: 'תא יחיד', bacterium: 'חיידק', phage: 'פאג׳',
@@ -86,7 +88,7 @@ export const TINY_BUILDERS_COPY = {
       spun: 'דגם של פאג׳, כולו שלכם!',
       toyHead: 'בתוך הראש: סליל שנקרא דנ״א.', toyTail: 'צינור חלול בתוך שרוול קפיצי.', toyLegs: 'ברכיים מתכופפות, כמו נחתת זעירה.',
       ayaPoke1: 'את מי הבריכה הבאתי בעצמי!', ayaPoke2: 'מעבדת העלים שלי שומרת על הטיפה.',
-      lensLine: 'עדשת ההוכחה שלי מציצה לתוך הטיפה.',
+      lensLine: 'עדשת ההוכחה מציצה לתוך הטיפה.',
       diveCue: 'לוחצים ומחזיקים כדי לצלול.',
       'spot-flea': 'משהו שוחה שם. מקישים עליו!', 'spot-cell': 'שחיין זעיר. מקישים עליו!', 'spot-bacterium': 'מקלונים זעירים! מקישים על הקרוב.', 'spot-phage': 'הנה, מעליו! מקישים!',
       'fact-flea': 'דפניה, באורך של מילימטר בערך.',
@@ -103,17 +105,18 @@ export const TINY_BUILDERS_COPY = {
       landed: 'נחיתה, כמו נחתת על הירח!',
     },
     toast: {
-      dance: 'הרגליים רוקדות!', closer: 'קרוב פי {0}',
+      dance: 'הרגליים רוקדות!', closer: 'מתקרבים {0}',
+      closerBy: ['פי עשרה', 'פי מאה', 'פי אלף', 'פי עשרת אלפים'],
       beyond: 'שום עדשת זכוכית לא רואה כל כך רחוק. הציור נעשה לפי תמונות ממיקרוסקופ אלקטרונים.',
       only: 'פאגים נוחתים רק על חיידקים, אף פעם לא על אנשים.',
       },
-    captions: ['פאג׳ אחד, על חיידק אחד…', '…ליד תא יחיד אחד…', '…בטיפה אחת של מי בריכה…', '…על שולחן השטח…', '…בעמק האופק.'],
+    captions: ['פאג׳ אחד, על חיידק אחד…', '…ליד תא יחיד אחד…', '…בטיפה אחת של מי בריכה…', '…על שולחן העבודה…', '…בעמק האופק.'],
     find: 'לחפש פאג׳ אמיתי', diveDown: 'לצלול', diveUp: 'לעלות', record: 'לתעד', landGo: 'לעזור לו לנחות',
     turnLeft: 'לסובב שמאלה', turnRight: 'לסובב ימינה', lower: 'להוריד', squeeze: 'לכווץ',
     pieceReady: '{0}. מרימים.', pieceChosen: '{0}, ביד. לוחצים שוב כדי להרכיב.',
     model: 'הדגם. מקשי החצים מסובבים אותו.', aya: 'איה', lens: 'עדשת ההוכחה. מציצים לתוך הטיפה.',
     thing: '{0}. מתעדים.', secretThing: 'משהו מתחבא כאן.', realPhage: 'הפאג׳. מחזיקים כדי להזיז או לכווץ.',
-    scene: 'שולחן השטח בסדנאות הפלא',
+    scene: 'שולחן העבודה בסדנת הפלאות',
   },
 } as const;
 export type TinyBuildersWords = typeof TINY_BUILDERS_COPY['en'] | typeof TINY_BUILDERS_COPY['he'];

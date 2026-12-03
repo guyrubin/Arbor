@@ -158,6 +158,7 @@ describe("B-AI-11 — preflight the entire requested live plan before spending",
     expect(companion.liveScenarioCount).toBe(0); expect(mixedVoice.liveScenarioCount).toBe(9); // B-ASKJB-45 adds live-wishes-no-reading-en
     expect(loop.liveScenarioCount).toBe(loop.scenarioCount);
     expect(liveSuitePreflightErrors(partitionLiveSuites(reports, {}).live)).toEqual([
+      expect.stringContaining("clip-coach-v1: live implementation pending"), // H18 (2 Dec 2026): live tier waits on synthetic audio fixtures
       expect.stringContaining("companion-loop-v1: live implementation pending"),
     ]);
     expect(liveSuitePreflightErrors([{ ...companion, suite: "another-pending-suite" }])[0]).toContain("another-pending-suite");

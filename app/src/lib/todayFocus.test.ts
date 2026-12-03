@@ -123,7 +123,10 @@ describe("OverviewTab wiring (TODAY-1 + CODEX-2)", () => {
     expect(src).toContain("const now = useNowClock();");
     // v10.1 (N-Now): the stage's head line is the screen's h1 (the shell's top bar names the place).
     expect(todayFile("NowView.tsx")).toContain('<h1 className="kicker" data-testid="now-kicker">{copy.title(name)}</h1>');
-    expect(src).not.toContain('toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" })');
+    // H04 (Now by the hour, board AB-Now-D) re-pin: the date and the clock come back ONLY as the
+    // hour head's line (`hourWhen`); the hour's greeting lives in hour/nowHourCopy.ts, never hardcoded here.
+    expect(src.match(/toLocaleDateString\(he \? "he-IL" : "en-GB", \{ weekday: "long", day: "numeric", month: "long" \}\)/g) ?? []).toHaveLength(1);
+    expect(src).toContain('const hourWhen = `${now.toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}');
     expect(src).toContain("formatChildAge(childProfile, t, now)");
     // The loop and lifecycle share the clock that refreshes on re-entry.
     expect(src).toMatch(/useNowLoop\(\{\s*now,/);
@@ -373,7 +376,9 @@ describe("mobile pinned capture bar exists as documented (TODAY-4)", () => {
     const src = todayLiveSource();
     expect(src).not.toMatch(/max-md:fixed|max-md:sticky/);
     expect(src).not.toContain('<section className="now-capture"');
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain('className="companion-capture-options"');
+    // H03 re-pin: the one shared launcher is the Arbor Line (its quick rows hold the capture modes).
+    expect(read("components/companion/CompanionWorkspace.tsx")).toContain("<ArborLine");
+    expect(read("components/line/ArborLine.tsx")).toContain("data-line-quick={row.id}");
     expect(read("components/companion/companionWorkspace.css")).toContain("var(--companion-launcher-height)");
     expect(src).not.toContain("order-last");
     expect(read("components/companion/nowView.css")).not.toMatch(/position:\s*(fixed|sticky)/);

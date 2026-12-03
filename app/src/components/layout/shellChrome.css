@@ -1,0 +1,75 @@
+/* Arbor 2.0 shell chrome (H07 · H13). Tokens only, logical properties only:
+   the whole row mirrors in Hebrew. Colours here are chrome, never about a child. */
+
+/* ── H13 · the Kids Studio button (top right of every adult screen) ───────── */
+/* Polish 2 Dec (A-System §2, AB-Now-D): the night-violet button with its peach words and the
+   buddy on a cream disc. Its inks are the button's own tokens (kidsStudioButton.css). */
+.kids-studio-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; border-radius: 999px; background: linear-gradient(160deg, var(--ks-night-a), var(--ks-night-b)); color: var(--ks-words); font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ks-night-a) 70%, transparent); transition: filter 150ms ease, transform 150ms ease; }
+.kids-studio-button.is-label { padding-block: 5px; padding-inline: 5px 16px; }
+.kids-studio-button.is-round { inline-size: 44px; block-size: 44px; padding: 0; background: transparent; box-shadow: none; }
+.kids-studio-button:hover { filter: brightness(1.12); }
+.kids-studio-button:active { transform: scale(0.97); }
+.kids-studio-button:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
+.kids-studio-sprout { display: inline-flex; align-items: center; justify-content: center; inline-size: 34px; block-size: 34px; border-radius: 999px; background: var(--ks-disc); flex: none; }
+/* The phone's round door (AB-Phone): the buddy straight on a 34 px night disc, inside a 44 px target. */
+.kids-studio-button.is-round .kids-studio-sprout { inline-size: 34px; block-size: 34px; background: linear-gradient(160deg, var(--ks-night-a), var(--ks-night-b)); box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ks-night-a) 80%, transparent); }
+@media (prefers-reduced-motion: reduce) { .kids-studio-button { transition: none; } .kids-studio-button:active { transform: none; } }
+
+/* ── H07 · the scope chip (above every title: the band's start; the phone row's start) ── */
+.scope-chip { background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); transition: background-color 150ms ease; }
+.scope-chip:hover { background: var(--arbor-paper-deep); }
+/* On a child place the chip is dark ink: "Dylan, 3 ▾", the child switch. */
+.scope-chip.is-dark { background: var(--arbor-ink); color: var(--arbor-on-accent); box-shadow: none; }
+.scope-chip.is-dark:hover { background: var(--arbor-clay-deep); }
+.scope-chip:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .scope-chip { transition: none; } }
+
+/* ── H07 · the desktop rail: five places, a divider, Care, Safety at the foot ──
+   Polish 2 Dec (AB-Now-D): 100 px of 68 px icon tiles, the glyph over its 12/600 name (the board
+   draws 11; B-INF-09 keeps the chrome at 12 or more); the
+   current one the white tile with the first lift; the rail sits on the room, no seam drawn. */
+.shell-rail { background: transparent; padding-block: 22px; padding-inline: 0; }
+/* index.css paints every aside white with a seam; the rail is the room itself (AB-Now-D). */
+.arbor-app aside.shell-rail { background-color: transparent !important; border-inline-end-color: transparent !important; }
+.rail-mark { display: flex; margin-block-end: 14px; }
+.rail-mark img { border-radius: 12px; }
+.rail-place { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; inline-size: 68px; min-block-size: 60px; padding-block: 6px; padding-inline: 2px; border-radius: 18px; background: transparent; color: var(--arbor-muted); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color 150ms ease, box-shadow 150ms ease, color 150ms ease; }
+.rail-name { display: block; max-inline-size: 100%; overflow-wrap: anywhere; }
+.rail-place:hover { background: color-mix(in srgb, var(--arbor-paper-elevated) 60%, transparent); color: var(--arbor-ink); }
+/* The current place is the white tile (one lift), never a colour. */
+.rail-place.is-on { background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: var(--arbor-shadow-card); }
+.rail-divider { display: block; inline-size: 32px; block-size: 1px; margin-block: 8px 4px; background: var(--arbor-rule-strong); }
+.rail-care { min-block-size: 52px; }
+/* Safety keeps its warning ink on every screen: a way to help, never a grade. */
+.rail-safety { margin-block-start: auto; color: var(--arbor-peach-ink); }
+.rail-safety:hover, .rail-safety.is-on { color: var(--arbor-peach-ink); background: var(--arbor-peach-soft); box-shadow: none; }
+.rail-place:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rail-place { transition: none; } }
+
+/* ── H07 · the phone's five tabs (A-System §3): the current one is the dark pill ──
+   Polish 2 Dec (AB-Phone): the bar is a floating white pill group (radius 24, one soft lift)
+   over the page, never a full-width band with a hairline. The names stay 12/600 (the board
+   draws 10.5; B-INF-09 keeps the chrome at 12 or more). */
+.arbor-app nav.phone-tabs-bar { background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; padding-inline: 12px; padding-block-start: 0; }
+.phone-tabs { display: flex; gap: 2px; inline-size: 100%; padding: 4px; margin-block-end: 6px; border-radius: 24px; background: color-mix(in srgb, var(--arbor-paper-elevated) 94%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 6%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--arbor-ink) 35%, transparent); }
+.phone-tab { border-radius: 19px; color: var(--arbor-muted); white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
+.phone-tab-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.phone-tab.is-on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.phone-tab:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .phone-tab { transition: none; } }
+
+/* ── H07 · the phone header row: the place's name between the chip and the buttons ── */
+.strip-place { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--arbor-muted); }
+
+/* ── Polish 2 Dec (AB-Now-D) · the band and the scope line ──────────────────
+   The band: the home's pills as one white pill group at the inline start, Kids Studio at
+   the end. Under it, the page opens with the scope chip and the day as its eyebrow. */
+.shell-band { padding-inline: 32px; background: transparent; }
+.shell-band-pills .ds-pillrow { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--arbor-paper-elevated) 75%, transparent); box-shadow: var(--arbor-shadow-card); }
+.shell-band-pills .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: 15px; font-weight: 600; color: var(--arbor-ink-soft, var(--arbor-ink)); }
+.shell-band-pills .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.shell-band-pills .pill:not(.on):hover { background: var(--arbor-paper-deep); box-shadow: none; }
+.shell-scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-end: 6px; }
+/* The board's eyebrow is set in capitals; product law keeps labels in sentence case, so the
+   closest compliant rendering is the same 12/700 muted line without the shouting. */
+.shell-scope-line .ds-shellrow-when { font-size: 13px; font-weight: 700; color: var(--arbor-muted); }

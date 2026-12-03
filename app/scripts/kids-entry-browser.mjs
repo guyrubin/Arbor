@@ -1,9 +1,11 @@
 /** Actual React entry hook and narration builder, with synthetic
  * profile/lock/authoring/I/O boundaries. No cloud, real child, image generation
  * or audio synthesis. Tests admission and lifecycle, not private likeness.
- * B-SHELL-35: the chrome Kid Mode button is gone (Kid Mode opens from Together's
- * hand-over), so the door here is a fixture shaped like that hand-over: the real
- * age gate (kidModeOpenFor) and the real entry seam, mounted twice to keep the
+ * H13 (re-pinned from B-SHELL-35): both parent doors (the Kids Studio button, top
+ * right, and Together's Start playing) open ONE sheet, KidsStudioSheet, whose Start
+ * playing calls the entry seam with the sheet's close as onBeforeOpen. The door here
+ * is a fixture shaped like that sheet: the real age gate (kidModeOpenFor), the real
+ * entry seam, and a close-on-hand-over (closeOnOpen) — mounted twice to keep the
  * two-doors-coexist case. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -58,7 +60,7 @@ const browser = await chromium.launch({ headless: true,
 const results = []; let debugPage; let debugErrors;
 try {
   for (const width of [375, 1280]) for (const language of ['en', 'he']) {
-    const context = await browser.newContext({ viewport: { width, height: 812 } });
+    const context = await browser.newContext({ viewport: { width, height: 812 } }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     await context.route('**/*', route => route.abort());
     const page = await context.newPage(), errors = [];
     debugPage=page; debugErrors=errors; page.on('pageerror', error => errors.push(error.message));
@@ -100,7 +102,8 @@ try {
     await mount({locked:true}); await page.locator('#direct').click(); await quiet(); record('restored-session-and-locked-door');
     await mount({child:{photoUrl:''}}); await click(); await page.locator('#cancel').waitFor(); await quiet(); await page.locator('#cancel').click(); await quiet(); record('hero-step-open-and-cancel');
     await mount({child:{photoUrl:''}}); await click(); await page.locator('#continue').click();
-    await page.waitForFunction(()=>window.evidence.requests.length===5); assert.equal(await page.locator('#mode').textContent(),'kids'); record('hero-step-explicit-continuation');
+    // KS3 Stream F: still no hero after the step = no book sheet yet; Kids opens and the server is not asked (it would answer 409 "pictures come first").
+    await page.locator('#mode').filter({ hasText: 'kids' }).waitFor(); await quiet(); record('hero-step-explicit-continuation-without-hero-waits-for-sheet');
     await mount({child:{age:2}}); assert.equal(await page.locator('#door > button').count(),0); await page.locator('#direct').click(); await quiet(); record('under-age-door');
     await mount({admin:true}); await click(); await page.waitForFunction(()=>window.evidence.requests.length===1); assert.equal(await page.locator('#mode').textContent(),'kids');
     await page.evaluate(()=>window.evidence.change({locked:false})); await click(); await page.waitForTimeout(100); assert.equal((await requests()).length,1); record('admin-book-sheet-asked-once-no-generation');

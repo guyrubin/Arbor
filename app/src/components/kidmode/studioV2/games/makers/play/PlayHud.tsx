@@ -6,7 +6,10 @@ import { studioMakerArt } from '../../../../../../lib/kidThemeManifest';
  * order a game renders them in does not matter. Words come from the game (in
  * the child's language); the HUD follows the reading direction it inherits. */
 
-export type CoachWho = 'aya' | 'chock' | 'pep' | 'bebe' | 'gobgob';
+/** The hosts are the crew: Aya, Chock and Pep. Bebe and GobGob are never drawn
+ * as a host or guide (Kids Studio 3.0 blueprint: cleared visitors only), so
+ * the HUD has no head for them and a maker that wants one fails to type-check. */
+export type CoachWho = 'aya' | 'chock' | 'pep';
 export type CoachMood = 'idle' | 'happy' | 'curious' | 'wow';
 /** The shared kit library's expression heads (KIT-LIBRARY.md), by mood. Where
  * the library has no head for a mood, the nearest one it has stands in. */
@@ -14,8 +17,6 @@ export const COACH_HEADS: Readonly<Record<CoachWho, Readonly<Record<CoachMood, s
   aya: { idle: 'kit-aya-inquisitive', happy: 'kit-aya-delighted', curious: 'kit-aya-inquisitive', wow: 'kit-aya-delighted' },
   chock: { idle: 'kit-chock-attentive', happy: 'kit-chock-relieved', curious: 'kit-chock-uncertain', wow: 'kit-chock-relieved' },
   pep: { idle: 'kit-pep-playful', happy: 'kit-pep-playful', curious: 'kit-pep-playful', wow: 'kit-pep-playful' },
-  bebe: { idle: 'kit-bebe-face-smile', happy: 'kit-bebe-face-smile', curious: 'kit-bebe-face-curious', wow: 'kit-bebe-face-curious' },
-  gobgob: { idle: 'kit-gobgob-face-patient', happy: 'kit-gobgob-face-delighted', curious: 'kit-gobgob-face-curious', wow: 'kit-gobgob-face-delighted' },
 };
 export function coachHead(who: CoachWho, mood: CoachMood): string { return (COACH_HEADS[who] ?? COACH_HEADS.aya)[mood] ?? COACH_HEADS[who].idle; }
 

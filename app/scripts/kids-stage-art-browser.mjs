@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 
-const WORLDS = [
+export const WORLDS = [
   { id: 'stories', folder: 'v31', asset: 'glass-grove', largeWidth: 1536 },
   { id: 'studio', folder: 'v31', asset: 'wonderworks', largeWidth: 1536 },
   { id: 'playbank', folder: 'rooms', asset: 'playbank', largeWidth: 1600 },
@@ -45,7 +45,7 @@ export async function verifyStudioWorldPlates({ browser, base, output }) {
   for (const viewport of RELEASE_VIEWPORTS) {
     const context = await browser.newContext({
       viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce',
-    });
+    }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);

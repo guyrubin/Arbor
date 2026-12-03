@@ -174,7 +174,7 @@ describe("LEAK 1: kid-mode state persists under arbor.kidmode.active", () => {
   it("KidModeOverlay restores the persisted surface and skips the enter-flash (source-level)", () => {
     const src = readSrc("components", "kidmode", "KidModeOverlay.tsx");
     expect(src).toContain("readKidModeState()");
-    expect(src).toContain("writeKidModeState({ open: true, view, worldId: arcadeWorldId })");
+    expect(src).toContain("writeKidModeState({ open: true, view, worldId: arcadeWorldId, origin: origin ? encodeOrigin(origin) : null })");
     // No parent-app flash: rehydrated mounts render without an enter animation.
     expect(src).toContain("<AnimatePresence initial={false}>");
   });
@@ -275,17 +275,23 @@ describe("LEAK 4: parent-register toasts never paint over the kid surface", () =
 describe("LEAK 5: Ctrl/Cmd+K and body-portal modals are sealed in Kid Mode", () => {
   const src = readSrc("components", "layout", "Shell.tsx");
 
-  it("the Ctrl/Cmd+K handler early-returns on the gate before toggling search", () => {
+  // H03 re-pin: the hotkey focuses the Arbor Line (search folded into it); the gate still comes first.
+  it("the Ctrl/Cmd+K handler early-returns on the gate before focusing the Line's search", () => {
     const comboAt = src.indexOf('e.key.toLowerCase() === "k"');
     expect(comboAt).toBeGreaterThan(-1);
     const guardAt = src.indexOf("if (isKidModeActive()) return;", comboAt);
-    const toggleAt = src.indexOf("setSearchOpen((s) => !s)", comboAt);
+    const toggleAt = src.indexOf("requestLineFocus();", comboAt);
     expect(guardAt).toBeGreaterThan(-1);
     expect(guardAt).toBeLessThan(toggleAt);
   });
 
-  it("SearchModal, SettingsModal and PaywallModal are unmounted while locked", () => {
-    expect(src).toContain("{!kidLocked && <SearchModal");
+  // H03 re-pin: SearchModal is no longer mounted at all (the Line is the one search, and the
+  // Line itself is not mounted in Kid Mode: CompanionWorkspace renders it only when !kidLocked).
+  it("SettingsModal and PaywallModal are unmounted while locked; SearchModal is never mounted; the Line hides", () => {
+    expect(src).not.toContain("<SearchModal");
+    // polish 2 Dec (A-System §5.2): the Line may also show beside a docked conversation that is
+    // listening; the Kid Mode and Safety seals still gate every mount.
+    expect(readSrc("components", "companion", "CompanionWorkspace.tsx")).toMatch(/\{\(!visible \|\| \(lineHears && !modal\)\) && !kidLocked && activeTab !== "safety" && <div[^>]*companion-line-rail/);
     expect(src).toContain("{!kidLocked && <SettingsModal");
     expect(src).toContain("{!kidLocked && <PaywallModal");
   });
@@ -295,7 +301,7 @@ describe("LEAK 5: Ctrl/Cmd+K and body-portal modals are sealed in Kid Mode", () 
   });
 
   it("open modal flags are dropped when the lock engages", () => {
-    expect(src).toMatch(/if \(!kidLocked\) return;\s*\n\s*setSearchOpen\(false\);\s*\n\s*setSettingsOpen\(false\);/);
+    expect(src).toMatch(/if \(!kidLocked\) return;\s*\n\s*setSettingsOpen\(false\);/);
   });
 });
 

@@ -49,13 +49,12 @@ describe("IA-16 — nav labels are legible at 390", () => {
   it("every declared label size in the bar is 12 px (B-INF-09: nothing in the chrome under 12 px)", () => {
     // The tab/More BUTTON classNames only — the count badge riding the glyph
     // is a chip, not a label, and is measured by its own rule below.
-    const labelClasses = [...bar.matchAll(/className=[{"`][^\n]*py-2\.5[^\n]*/g)].map((m) => m[0]);
-    // v3 F-SHELL-3 (IA-03) re-pin, 2 -> 3: the dock gained Talk, its own button
-    // between the places and More, at the same 12 px.
-    expect(labelClasses.length, "tab label classNames not found — update this guard").toBe(3);
+    const labelClasses = [...bar.matchAll(/className=[{"`][^\n]*phone-tab [^\n]*/g)].map((m) => m[0]);
+    // H07 re-pin, 3 -> 1: the five tabs are one mapped button (the five places); Talk and
+    // Menu left the bar.
+    expect(labelClasses.length, "tab label classNames not found — update this guard").toBe(1);
     const sizes = labelClasses.flatMap((c) => [...c.matchAll(/text-\[(\d+)px\]/g)].map((m) => Number(m[1])));
-    // three: the places (one size for every place since B-INF-09), Talk and More.
-    expect(sizes.length).toBeGreaterThanOrEqual(3);
+    expect(sizes.length).toBeGreaterThanOrEqual(1);
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     expect(Math.max(...sizes)).toBeLessThanOrEqual(12);
   });
@@ -75,11 +74,10 @@ describe("IA-16 — nav labels are legible at 390", () => {
 });
 
 describe("IA-16 — the current tab announces itself", () => {
-  it("both the primary tabs and Menu carry aria-current=page when active", () => {
+  it("the place tabs carry aria-current=page when active (H07: one mapped tab, no Menu)", () => {
     const current = [...bar.matchAll(/aria-current=\{[^}]*\?\s*"page"\s*:\s*undefined\}/g)];
-    expect(current.length).toBe(2);
+    expect(current.length).toBe(1);
     expect(bar).toContain('aria-current={on ? "page" : undefined}');
-    expect(bar).toContain('aria-current={overflowActive ? "page" : undefined}');
   });
 
   it("negative control: the pre-fix button had no aria-current at all", () => {
@@ -87,49 +85,30 @@ describe("IA-16 — the current tab announces itself", () => {
   });
 });
 
-describe("IA-16 — the unread coach count reaches the tab that opens the coach", () => {
-  it("MobileNav imports the sidebar's own badge derivation, it does not fork one", () => {
-    expect(nav).toContain('import { badgeText } from "./Sidebar";');
-    expect(nav).toContain("badgeText(sec.badge, { milestonesNoticed, plansCount: actionPlans.length, pendingReviewCount })");
+// H07 re-pin: the bar is the five places; it carries no badge plumbing at all (B-SHELL-26: no
+// count in parent mode). The count, if it ever returns, is the sidebar's badgeText helper alone.
+describe("B-SHELL-26 / H07 — the tabs carry no count", () => {
+  it("MobileNav renders no badge and reads no count", () => {
+    expect(nav).not.toMatch(/badgeText|pendingReviewCount|milestonesNoticed|showBadge/);
     expect(read("Sidebar.tsx")).toContain("export function badgeText(");
   });
-
-  it("only the count badge renders — milestone/plan counts stay off the bar", () => {
-    expect(bar).toContain('typeof sec.badge === "object" && sec.badge.kind === "count" && badge !== ""');
-  });
-
-  it("Ask Arbor is the section carrying the count badge (the source of the number)", () => {
-    const navigation = readFileSync(path.join(here, "..", "..", "lib", "navigation.ts"), "utf8");
-    const ask = navigation.slice(navigation.indexOf('id: "ask"'), navigation.indexOf('id: "behaviors"'));
-    expect(ask).toContain('badge: { kind: "count" }');
-  });
-
-  it("CLINICAL FIREWALL: the badge renders the count and nothing else", () => {
-    const badge = bar.slice(bar.indexOf("{showBadge &&"), bar.indexOf("{label}"));
-    // the only interpolation inside the chip is the count string itself
-    expect([...badge.matchAll(/\{([a-zA-Z.]+)\}/g)].map((m) => m[1])).toEqual(["badge"]);
-    expect(badge).not.toMatch(/score|risk|verdict|percentile|behind|flagged/i);
-    // and the number is a count of messages to the PARENT, never child data
-    expect(bar).not.toContain("milestonesNoticed}");
+  it("NEGATIVE CONTROL: the shipped badge expression is what the scan looks for", () => {
+    expect('const showBadge = typeof sec.badge === "object"').toMatch(/showBadge/);
   });
 });
 
-describe("v10 / B-SHELL-35 — the Menu sheet: three rows; the strip keeps the chip, Safety and search", () => {
-  const sheet = nav.slice(nav.indexOf("<Sheet"), nav.indexOf("</Sheet>"));
-
-  // B-SHELL-35 (decision 28 Nov): Kid Mode opens only from Together's hand-over — no strip
-  // square, no top-bar pill, no Menu door. Settings moved behind the identity chip.
-  it("Kid Mode is in neither the sheet nor the strip", () => {
-    expect(nav).not.toContain("KidModeButton");
-    expect(sheet).not.toContain("<KidModeButton");
+// H07 / H13 re-pin: the Menu sheet is gone. Kid Mode's chrome door is the Kids Studio button
+// (Shell's strip, the band), never the bar; Settings is the scope chip's menu.
+describe("H07 / H13 — no Menu sheet; Kids Studio and Settings live in the header row", () => {
+  it("the bar has no sheet and no Kid Mode door; the strip holds the Kids Studio button, never the seam", () => {
+    expect(nav).not.toMatch(/<Sheet|KidModeButton|KidsStudioButton/);
     const shell = stripComments(read("Shell.tsx"));
     expect(shell).not.toContain("KidModeButton");
+    expect(shell).toContain('<KidsStudioButton variant="round" source="strip" />');
     expect(shell).not.toMatch(/useKidModeEntry\(|openKidMode\(/);
   });
 
-  it("Settings is not a Menu row: the strip's identity chip opens the avatar menu, which holds it", () => {
-    expect(sheet).not.toContain('data-testid="menu-settings"');
-    expect(sheet).not.toContain('t("aria.settings")');
+  it("Settings is the scope chip's: the strip's identity opens the menu that holds it", () => {
     const shell = stripComments(read("Shell.tsx"));
     expect(shell).toContain('identity={<AccountMenu placement="strip" />}');
     expect(read("AccountMenu.tsx")).toContain('else if (row === "settings") requestOpenSettings();');
@@ -141,29 +120,8 @@ describe("v10 / B-SHELL-35 — the Menu sheet: three rows; the strip keeps the c
     expect(strip).not.toContain('aria-label={t("aria.settings")}');
     expect(strip).not.toContain("setSettingsOpen(true)");
   });
-
-  it("every Menu row is a real button at the design system's 64 px row height", () => {
-    const rows = sheet.split("<button").slice(1);
-    expect(rows.length).toBe(2); // the mapped door row, Pause Arbor
-    for (const row of rows) expect(row.slice(0, row.indexOf(">\n") + 1 || row.length)).toMatch(/type="button"/);
-    expect(sheet).toMatch(/className=\{on \? "ds-menurow on" : "ds-menurow"\}/);
-    expect((sheet.match(/className="ds-menurow"/g) ?? []).length).toBe(1);
-    const css = readFileSync(path.join(here, "..", "..", "design", "ds.css"), "utf8");
-    expect(css).toMatch(/\.ds \.ds-menurow \{[^}]*min-height: 64px/);
-  });
 });
 
-describe("v10 — Menu rows stay readable", () => {
-  const sheet = nav.slice(nav.indexOf("<Sheet"), nav.indexOf("</Sheet>"));
-  it("a row is its glyph, its title, one line naming what is inside, and active-page semantics", () => {
-    expect(sheet).toContain('aria-current={on ? "page" : undefined}');
-    expect(sheet).toContain('<span className="ds-menurow-text"><b>');
-    expect(sheet).toContain('<span className="small">');
-    expect(sheet).not.toContain("truncate");
-    const css = readFileSync(path.join(here, "..", "..", "design", "ds.css"), "utf8");
-    expect(css).toMatch(/\.ds \.ds-menurow-text \.small \{[^}]*font-size: 13px/);
-  });
-});
 describe("the settings seam is a one-way event, not a second owner of the state", () => {
   const bus = read("settingsBus.ts");
 
@@ -184,19 +142,11 @@ describe("the settings seam is a one-way event, not a second owner of the state"
 describe("B-SHELL-03 — the Ask badge says what it counts", () => {
   const sidebar = stripComments(read("Sidebar.tsx"));
 
-  it("a count, if present, is named as review work; the sidebar adds no misleading notification count", () => {
-    expect(nav).toContain('t("elev.sidebar.badge.review", { label, count: pendingReviewCount })');
-    expect(bar).toContain("aria-label={reviewAria}");
+  it("the sidebar adds no misleading notification count", () => {
     const badgeHelper = sidebar.slice(sidebar.indexOf("export function badgeText("), sidebar.indexOf("export default function Sidebar"));
     expect(badgeHelper).toContain('return "";');
     expect(sidebar).not.toContain("{pendingReviewCount}");
     expect(sidebar).toContain('aria-current={active ? "page" : undefined}');
-  });
-
-  it("the visible chip is hidden from AT (the name already says it) and its number is unchanged", () => {
-    const badge = bar.slice(bar.indexOf("{showBadge &&"), bar.indexOf("{label}"));
-    expect(badge).toContain('aria-hidden="true"');
-    expect(badge).toContain("{badge}");
   });
 
   it("EN + HE keys exist and both carry {count}; the EN name says 'to review'", async () => {

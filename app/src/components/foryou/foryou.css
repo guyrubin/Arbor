@@ -206,3 +206,17 @@
 .ds-phone .snap > .lib-card { height: auto; }
 .ds .lib-age > .small { display: none; }
 .ds-phone .lib-count { flex: 1 1 auto; }
+
+/* H02 — For you › Your playbook (saved answers). Opaque rows, tokens only,
+   logical properties; 44 px controls; no counts, no verdicts. */
+.fy-playbook { display: grid; gap: 12px; scroll-margin-block-start: 96px; }
+.fy-playbook__empty { margin: 0; font-size: var(--t-base); color: var(--arbor-ink-soft); }
+.fy-playbook__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fy-playbook__item { display: grid; gap: 8px; padding: 14px 16px; border-radius: 18px; background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+.fy-playbook__title { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 500; line-height: 1.3; color: var(--arbor-ink); }
+.fy-playbook__lines { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--t-base); line-height: 1.5; color: var(--arbor-ink); }
+.fy-playbook__lines > li { display: grid; gap: 2px; }
+.fy-playbook__field { font-size: var(--t-sm); font-weight: 600; color: var(--arbor-muted); }
+.fy-playbook__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fy-playbook__btn { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding-inline: 14px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--arbor-outline); color: var(--arbor-ink); font-size: var(--t-sm); font-weight: 600; }
+.fy-playbook__btn:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }

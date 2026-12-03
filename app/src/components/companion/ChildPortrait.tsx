@@ -1,182 +1,193 @@
 import React, { useEffect, useMemo, useState } from "react";
-import GoalBuilderModal from "../practice/GoalBuilderModal";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { DsRoot, Guide, MoreLink, Route, RouteHead, RouteSection, scrollToSection } from "../../design/primitives";
+import { DsRoot, scrollToSection } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { useObservationRecord } from "../../hooks/useObservationRecord";
-import { domainName, type DomainId } from "../../lib/domains/registry";
-import { DOMAIN_ICONS } from "../../lib/domains/icons";
-import type { Observation } from "../../lib/observations";
-import { milestoneText } from "../../lib/milestoneData";
+import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
+import { domainShortName, type DomainId } from "../../lib/domains/registry";
+import { fmtDayMonth } from "../../lib/formatDate";
+import { bandForAgeMonths, milestoneBandLabel, milestoneText } from "../../lib/milestoneData";
 import { routeHash } from "../../lib/routes";
-import { fmtDayV10 } from "../../lib/formatDate";
-import { behaviorTypeLabel } from "../../content/behaviorTaxonomy";
-import { portraitDiscussionPrompt } from "./portraitModel";
-import { PORTRAIT_COPY } from "./portraitCopy";
 import { trackCompanionPlaceOpen } from "../../lib/kpiEvents";
-import { Icon } from "../ui/Icon";
+import { Receipt, undoThen } from "../ui/Receipt";
 import MilestoneAreas from "./MilestoneAreas";
-import { firstMilestoneRecord, seenTotals } from "./milestonesModel";
-import { useMilestonesRowEnd } from "./useMilestonesRowEnd";
-import AreaTimeline from "./AreaTimeline";
-import MilestonesBand from "./MilestonesBand";
-import MilestonesReadGuide from "./MilestonesReadGuide";
-import { milestonesV10Copy } from "./milestonesV10Copy";
-import PortraitCards, { GoalFocus } from "./PortraitCards";
-import ThenAndNow from "./ThenAndNow";
-import NowWorthKnowing from "./now10/NowWorthKnowing";
-import { NOW_COPY } from "./nowViewCopy";
-import { ageYearsFromProfile } from "../../lib/childAge";
+import MilestonesViewSwitch from "./MilestonesViewSwitch";
+import { NoticePickCard } from "./NoticeNext";
+import { portraitDiscussionPrompt } from "./portraitModel";
+import { domainName } from "../../lib/domains/registry";
 import { useNowClock } from "./useNowClock";
+import AreaPanel from "./portrait/AreaPanel";
+import GrowthRings from "./portrait/GrowthRings";
+import LeafSource, { type LeafNote } from "./portrait/LeafSource";
+import MilestoneMapView from "./portrait/MilestoneMapView";
+import MyChildPhone from "./portrait/MyChildPhone";
+import { ageParts, milestoneMap, type MapRow } from "./portrait/milestoneMap";
+import { areaInk, findLeaf, portraitLeaves, recordSummary, type PortraitLeaf } from "./portrait/portraitRings";
+import { fill, portraitRingsCopy } from "./portrait/portraitRingsCopy";
 import "./childPortrait.css";
 import "./milestonesV10.css";
-import "./now10/nowV10.css";
+import "./portrait/portrait.css";
 
 /**
- * v10.1 — My child › Milestones (#/development), the map: one tree, two
- * compositions (useComposition), four numbered sections under the guide.
+ * Arbor 2.0 H15 / H16 / H25 — My child › Portrait (#/development) and
+ * My child › Milestones (#/milestones), one page in two lenses.
  *
- *  1. The areas: the header band (kicker, "<name>'s growth, in your words.",
- *     the one figure, Map / List) and the index of eight equal areas, which
- *     picks the area section 2 opens.
- *  2. That area: its dated line of Seen it (AreaTimeline) and its skills to
- *     mark (AreaRowDetail: Seen it / Not yet / Not sure, Add your own, the
- *     three doors). The rail beside it: how to read the page, Arbor's first
- *     pick ("Arbor suggests"), and the focus with the 5-minute check (the
- *     page's one primary move) as one object.
- *  3. In your words: a strength and a moment the parent kept, then Then and now.
- *  4. What to notice next: Arbor's other picks, one answer control each.
+ *  · Portrait (lens "rings", B-Portrait-D): the growth rings — eight areas,
+ *    always the same size and ink, leaves inside out by date, "nothing yet"
+ *    in words, labels on the ring that open an area — beside the open area
+ *    (AreaPanel) or one leaf traced to the parent's own words (LeafSource,
+ *    H16: Back returns to the rings; edit, move, remove with Undo). On a phone
+ *    the record week by week, a pattern read apart from what was recorded and
+ *    one next step follow (MyChildPhone, H25).
+ *  · Milestones (lens "map"): the CDC 2022 map at the child's age with a
+ *    today line, the record drawn on top, numbered rows that match the map
+ *    (MilestoneMapView). The list stays at #/milestones?view=list.
  *
- * The moments views belong to the Moments pill; the care and record doors to
- * Care. The shell draws the breadcrumb and the pill row, so the page starts at
- * the guide. Three modules, one primary move, at every width. One accent
- * (sapphire); areas are told apart by glyph and name.
- * CLINICAL FIREWALL: Seen-it counts and the parent's own words only.
+ * The Time, Places and People lenses are not built (H15): Moments covers time.
+ * MilestoneAreas still owns the open area, the answers and the notice picks.
+ * CLINICAL FIREWALL: counts of what was recorded and the parent's own words.
  */
 export interface ChildPortraitProps {
   onDiscuss?: (prompt: string, childId: string) => void;
+  lens?: "rings" | "map";
 }
 
-export default function ChildPortrait({ onDiscuss }: ChildPortraitProps) {
-  const { childProfile, milestones, seedCoach } = useArbor();
+export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortraitProps) {
+  const { childProfile, milestones, behaviorLogs, seedCoach } = useArbor();
   const { t, uiLang } = useLanguage();
+  const lang = uiLang === "he" ? "he" : "en";
   const composition = useComposition();
   const desk = composition === "desk";
-  const copy = PORTRAIT_COPY[uiLang === "he" ? "he" : "en"];
-  const v10 = milestonesV10Copy(uiLang);
-  useEffect(() => { trackCompanionPlaceOpen("child"); }, [childProfile.id]);
-  const [goalOwner, setGoalOwner] = useState<string | null>(null);
-  useEffect(() => { setGoalOwner(null); }, [childProfile.id]);
-  const record = useObservationRecord();
+  const copy = portraitRingsCopy(uiLang);
+  const query = useHashQuery();
   const now = useNowClock();
-  const observations = useMemo(() => record.observations.filter(o => o.childId === childProfile.id), [record.observations, childProfile.id]);
-  const logMap = useMemo(() => new Map((record.sources.behaviorLogs ?? []).map(log => [`behaviorLogs:${log.id}`, log])), [record.sources.behaviorLogs]);
-  const totals = useMemo(() => seenTotals(milestones), [milestones]);
-  // "since …": the first day this child's record holds (the earliest loaded entry).
-  const firstAt = useMemo(() => firstMilestoneRecord(milestones), [milestones]);
-  useMilestonesRowEnd(milestones, uiLang);
-  const since = firstAt === null ? null : fmtDayV10(firstAt, uiLang);
-  // "Worth knowing at three": the child's whole years in words (1–6), else the plain kicker.
-  const years = Math.floor(ageYearsFromProfile(childProfile) ?? 0);
-  const worthKicker = years >= 1 && years < v10.ageWords.length ? v10.worthKnowingAt.replace("{age}", v10.ageWords[years]) : v10.worthKnowing;
-  const name = (childProfile.name || "").split(/\s+/)[0] || childProfile.name;
-  const [titleBefore, titleAfter = ""] = t("companion.milestones.title").split("{name}");
-  // A territory quotes the newest moment in the parent's own words (never the stored type).
-  const title = (o: Observation): string => {
-    const v = o.value;
-    switch (v.type) {
-      case "moment": { const log = logMap.get(o.id); return log?.trigger?.trim() || log?.notes?.trim() || behaviorTypeLabel(v.behaviorType, t); }
-      case "milestone": { const milestone = milestones.find(item => item.id === v.milestoneId); return milestone ? milestoneText(milestone, "title", t, { gender: childProfile.gender ?? null }) : v.title; }
-      case "keepsake": return v.note;
-      case "word": return v.phrase;
-      case "goal_note": return v.text;
-      case "fact": return v.fact;
-      case "play": return v.title;
-      case "practice": return o.origin === "speechAttempts" ? copy.speech : o.origin === "mimicSessions" ? copy.mimic : o.origin === "adventureResults" ? copy.adventure : o.origin === "missionRecords" ? copy.mission : t("companion.portrait.practice");
-      case "measurement": return t("companion.portrait.measurement");
-      case "check": return t("companion.portrait.check");
-    }
-  };
-  // "Explore this with Arbor": Talk opens with the area, no record attached (Shell's onDiscuss).
+  useEffect(() => { trackCompanionPlaceOpen("child"); }, [childProfile.id]);
+  const record = useObservationRecord();
+  const observations = useMemo(() => record.observations.filter((o) => o.childId === childProfile.id), [record.observations, childProfile.id]);
+  const logs = record.sources.behaviorLogs ?? behaviorLogs ?? [];
+  const leaves = useMemo(() => portraitLeaves(observations, milestones, logs, now), [observations, milestones, logs, now]);
+  const summary = useMemo(() => recordSummary(leaves), [leaves]);
+  const name = (childProfile.name || "").split(/\s+/)[0] || childProfile.name || "";
+  const gender = childProfile.gender ?? null;
+  const [note, setNote] = useState<(LeafNote & { seq: number }) | null>(null);
+  const [row, setRow] = useState<string | null>(() => query.get("mi"));
+  useEffect(() => { setNote(null); }, [childProfile.id]);
+
   const exploreDomain = (domain: DomainId) => {
-    const prompt = portraitDiscussionPrompt([domain], area => domainName(area, t), uiLang === "he");
+    const prompt = portraitDiscussionPrompt([domain], (area) => domainName(area, t), uiLang === "he");
     if (onDiscuss) onDiscuss(prompt, childProfile.id);
     else seedCoach({ prompt, source: "child-portrait" });
   };
-  // On a phone the open area sits below the map, so a tap brings it into view.
-  const onOpened = () => { if (!desk) scrollToSection("ms-area"); };
 
-  const heading = <>{titleBefore}<bdi dir="auto">{name}</bdi>{titleAfter || null}</>;
-  const stops = [
-    { id: "ms-areas", title: desk ? v10.guideAreas : v10.guideAreasShort, sub: v10.guideAreasSub },
-    { id: "ms-area", title: desk ? v10.guideArea : v10.guideAreaShort, sub: v10.guideAreaSub },
-    { id: "ms-words", title: desk ? v10.guideWords : v10.guideWordsShort, sub: v10.guideWordsSub },
-    { id: "ms-next", title: desk ? v10.guideNext : v10.guideNextShort, sub: v10.guideNextSub },
-  ];
 
   return (
-    <DsRoot composition={composition} className="ms-v10" dir={uiLang === "he" ? "rtl" : "ltr"} data-testid="child-portrait">
-      {goalOwner === childProfile.id && <GoalBuilderModal key={`goal-picker:${childProfile.id}`} open childId={childProfile.id} childName={childProfile.name}
-        behaviorLogs={record.sources.behaviorLogs ?? []}
-        onClose={() => setGoalOwner(null)} />}
-      <MilestoneAreas key={childProfile.id} observations={observations} momentText={title} primaryMoveProps={{ "data-primary-move": "start-development-check" }}
-        onExplore={exploreDomain} composition={composition} onOpened={onOpened}>
-        {({ map, check, area, suggest, next, openDomain }) => (
-          <>
-            <Guide stops={stops} label={v10.onThisPage} mini={!desk} />
-            <Route composition={composition}>
-              <RouteSection id="ms-areas" n={1} on aria-labelledby="ms-title">
-                <div data-module="child-milestones-areas">
-                  <MilestonesBand composition={composition} kicker={v10.kicker} title={heading} titleId="ms-title"
-                    sub={t("elev.loop.ms.footer")} current="development" totals={{ ...totals, since }}>
-                    {map}
-                  </MilestonesBand>
+    <DsRoot composition={composition} className={`ms-v10 pr-page${desk ? "" : " pr-phone-page"}`} dir={lang === "he" ? "rtl" : "ltr"} data-testid="child-portrait" data-lens={lens}>
+      <MilestoneAreas key={childProfile.id} observations={observations} momentText={() => ""} primaryMoveProps={{ "data-primary-move": "start-development-check" }}
+        onExplore={exploreDomain} composition={composition}>
+        {({ check, openDomain, onOpen, detail, picks, answer, holdPicks, comparisonMonths }) => {
+          const ageWords = (() => {
+            const p = ageParts(comparisonMonths);
+            return p.months ? fill(copy.ageYearsMonths, { y: p.years, m: p.months }) : fill(copy.ageYears, { y: p.years });
+          })();
+          const pickByDomain: Partial<Record<DomainId, string>> = {};
+          for (const p of picks) if (!pickByDomain[p.domain]) pickByDomain[p.domain] = p.milestone.id;
+          const heading = lens === "map"
+            ? fill(copy.mapTitle, { name, age: milestoneBandLabel(bandForAgeMonths(Math.max(0, comparisonMonths)).months, t) })
+            : fill(copy.titleSoFar, { name });
+          const kicker = lens === "map" ? fill(copy.mapKicker, { age: ageWords })
+            : summary.first ? fill(copy.kickerSince, { date: fmtDayMonth(summary.first, lang) }) : copy.kickerNew;
+          const header = (
+            <div className="pr-headwrap">
+              <header className="pr-head">
+                <div>
+                  <p className="kicker">{kicker}</p>
+                  <h1 className="title" id="ms-title">{(() => {
+                    // B-Portrait-D: "Dylan, so far" — the name upright, the rest in the display italic (English only).
+                    const cut = heading.indexOf(", ");
+                    return lang === "en" && cut > 0 ? <>{heading.slice(0, cut + 1)} <em className="pr-title-em">{heading.slice(cut + 2)}</em></> : heading;
+                  })()}</h1>
                 </div>
-              </RouteSection>
-              <RouteSection id="ms-area" n={2} aria-labelledby="ms-area-title">
-                <div className="ms-row" data-module="child-milestones-area">
-                  <div className="stg">
-                    <div className="mcst" data-testid="ms-open-area">
-                      <div className="mcsh">
-                        <span className="tg" aria-hidden="true"><Icon name={DOMAIN_ICONS[openDomain]} size={22} /></span>
-                        <h2 className="tt" id="ms-area-title">{domainName(openDomain, t)}</h2>
-                        <MoreLink href={`#${routeHash("milestones")}`}>{v10.everyItem}</MoreLink>
+                {lens === "map" && <div className="pr-head-end"><MilestonesViewSwitch current="milestones" /></div>}
+              </header>
+            </div>
+          );
+
+          if (lens === "map") {
+            const model = milestoneMap(milestones, comparisonMonths, pickByDomain);
+            const selected = row && model.rows.some((r) => r.milestone.id === row && r.domain === openDomain) ? row : null;
+            return (
+              <>
+                {header}
+                <div data-module="child-milestone-map">
+                  <MilestoneMapView model={model} open={openDomain} selected={selected} name={name} ageWords={ageWords} copy={copy} leaves={leaves}
+                    onArea={(d) => { setRow(null); onOpen(d); }} onRow={(r: MapRow) => { if (r.domain !== openDomain) onOpen(r.domain); setRow(r.milestone.id); }} compact={!desk} />
+                  <div className="pr-check">{check}</div>
+                </div>
+                {detail}
+              </>
+            );
+          }
+
+          const leafId = query.get("leaf");
+          const leaf = findLeaf(leaves, leafId, openDomain);
+          const shownDomain = leaf ? leaf.domain : openDomain;
+          // On a phone the leaf opens below the rings: bring it into view.
+          const openLeaf = (l: PortraitLeaf) => { goToRoute("development", { area: l.domain, leaf: l.id }); if (!desk) scrollToSection("ms-area"); };
+          const openArea = (d: DomainId) => { onOpen(d); if (leafId) goToRoute("development", { area: d }); };
+          const back = () => goToRoute("development", { area: shownDomain });
+          const pick = picks.find((p) => p.domain === shownDomain);
+          const suggest = pick ? <NoticePickCard pick={pick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} /> : null;
+          const panel = leaf ? (
+            <LeafSource key={leaf.id} leaf={leaf} siblings={leaves[leaf.domain]} name={name} copy={copy}
+              onBack={back} onOpen={openLeaf} onDone={(n) => { setNote({ ...n, seq: Date.now() }); back(); }} />
+          ) : (
+            <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} since={summary.first} now={now} />
+          );
+          return (
+            <>
+              {header}
+              <div className="pr-grid">
+                <div className="pr-left" data-module="child-portrait-rings">
+                  <GrowthRings leaves={leaves} open={shownDomain} leafId={leaf?.id ?? null} name={name} copy={copy} t={t} onArea={openArea} onLeaf={openLeaf} compact={!desk} lang={lang} />
+                  <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
+                  {desk && picks.length > 0 && (
+                    <section className="pr-learn" aria-labelledby="pr-learn-title">
+                      <div className="pr-learn-head">
+                        <h2 className="pr-sub" id="pr-learn-title">{fill(copy.learnTitle, { name }, gender)}</h2>
+                        <span className="pr-learn-s">{fill(copy.learnSub, { name })}</span>
+                        <a className="pr-link" href={`#${routeHash("milestones")}`}>{copy.allMilestones}</a>
                       </div>
-                      <AreaTimeline domain={openDomain} milestones={milestones} composition={composition} gender={childProfile.gender ?? null} />
-                      {area}
-                    </div>
-                  </div>
-                  <div className="rlc">
-                    <MilestonesReadGuide suggests={!!suggest} />
-                    {suggest}
-                    <div className="mcc ms-focus-check">
-                      <GoalFocus onEditGoal={() => setGoalOwner(childProfile.id)} />
-                      {check}
-                    </div>
-                  </div>
+                      <ul>
+                        {picks.map((p) => (
+                          <li key={p.milestone.id}>
+                            <a className="pr-learn-row" href={`#${routeHash("milestones", { area: p.domain, mi: p.milestone.id })}`} data-testid="portrait-learn" style={{ borderInlineStartColor: areaInk(p.domain) }}>
+                              <span className="pr-learn-k" style={{ color: areaInk(p.domain) }}>{domainShortName(p.domain, t)}</span>
+                              <span className="pr-learn-t" dir="auto">{milestoneText(p.milestone, "title", t, { gender })}</span>
+                              <span className="pr-learn-go" style={{ color: areaInk(p.domain) }}>{copy.inMilestones}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
                 </div>
-              </RouteSection>
-              <RouteSection id="ms-words" n={3} aria-labelledby="ms-words-title">
-                <div data-module="child-milestones-portrait">
-                  <RouteHead id="ms-words-title" title={v10.wordsTitle} />
-                  <div className="ms-objs">
-                    <PortraitCards sources={record.sources} observations={observations} />
-                    <div className="ms-know" data-testid="ms-worth-knowing">
-                      <NowWorthKnowing lang={uiLang === "he" ? "he" : "en"} kicker={worthKicker} readMinutes={NOW_COPY[uiLang === "he" ? "he" : "en"].readMinutes}
-                        topicText={domainName(openDomain, t)} composition="phone" now={now} source="milestones-worth-knowing" />
-                    </div>
-                  </div>
-                  <ThenAndNow observations={observations} logs={record.sources.behaviorLogs ?? []} now={now} />
+                <div className="pr-rail" data-module="child-portrait-area" id="ms-area">
+                  {note && (
+                    <Receipt key={note.seq} testId="leaf-receipt" tone="soft"
+                      undo={note.undo ? { label: copy.undo, testId: "leaf-undo", onUndo: undoThen(note.undo, () => setNote(null)) } : null}>
+                      {note.text}
+                    </Receipt>
+                  )}
+                  {panel}
+                  <div className="pr-check">{check}</div>
                 </div>
-              </RouteSection>
-              <RouteSection id="ms-next" n={4} aria-labelledby="ms-next-title">
-                <RouteHead id="ms-next-title" title={v10.nextTitle} link={<MoreLink href={`#${routeHash("milestones")}`}>{v10.allMilestones}</MoreLink>} />
-                {next}
-              </RouteSection>
-            </Route>
-          </>
-        )}
+              </div>
+              {!desk && <MyChildPhone leaves={leaves} picks={picks} name={name} copy={copy} now={now} />}
+              {detail}
+            </>
+          );
+        }}
       </MilestoneAreas>
     </DsRoot>
   );

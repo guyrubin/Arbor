@@ -148,6 +148,8 @@ export const PAYWALL_FEATURES = [
   // BD-53 follow-up: opened from the Shell's pre-expiry notice, so the funnel
   // tells a planned upgrade from a 402 (trialNotice.ts).
   "trial_ending",
+  // H12: opened from the day-11 Plus moment on Now and from Settings' "See what Plus adds".
+  "plus_moment",
 ] as const;
 export type PaywallFeature = (typeof PAYWALL_FEATURES)[number];
 
@@ -165,6 +167,7 @@ export function paywallBody(feature: string | undefined): PaywallBody {
     case "advancedPlans": return { key: "pw.bodyPlans", source: "t" };
     case "trial_ended": return { key: "pw.body.trialEnded", source: "t" };
     case "trial_ending": return { key: "pw.body.trialEnding", source: "t" };
+    case "plus_moment": return { key: "elev.plusMoment.sheet.body", source: "t" };
     case "avatarGenerate":
     case "heroComic":
     case "adventureGenerate":

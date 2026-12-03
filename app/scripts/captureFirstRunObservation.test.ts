@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { firstRunObservationRecordMatches, observeFirstRunElement } from './capture/first-run-observation-evidence.mjs';
-import { FIRST_RUN_PREVIEW_BOUNDARY, FIRST_RUN_PREVIEW_LIMITATIONS, FIRST_RUN_PREVIEW_STATES, firstRunPreviewRequiredAssertions, firstRunPreviewText } from './capture/first-run-preview-contract.mjs';
-import { firstRunCard, initialFirstRunState } from '../src/lib/onboardingFirstRun';
+import { FIRST_RUN_PREVIEW_BOUNDARY, FIRST_RUN_PREVIEW_LIMITATIONS, FIRST_RUN_PREVIEW_STATES, FIRST_RUN_TAP_TOPICS, FIRST_RUN_TAP_PRIMARY, firstRunPreviewRequiredAssertions, firstRunPreviewText } from './capture/first-run-preview-contract.mjs';
+import { firstRunCard, initialFirstRunState, topicChoice, type FirstTopic } from '../src/lib/onboardingFirstRun';
+import { firstAnswer } from '../src/lib/onboardingFirstAnswer';
+import { availableHardMomentCards } from '../src/content/selectCards';
 import { translate } from '../src/lib/i18n';
 import { completeObservation } from '../src/actionLoop/model';
 import { buildTimeline, signalDetail, signalTitle, signalMeta } from '../src/lib/signalTimeline';
@@ -10,11 +12,14 @@ const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf
 const accepted: any = { id: 'today.child-1234567890123.2026-10-10', source: 'onboarding', observation: true, recommendation: 'Question\nFull details', capacity: 'tiny', status: 'accepted', acceptedAt: '2026-10-10T12:00:00.000Z', acceptanceKey: 'onboarding-v1.child-1234567890123.test' };
 afterEach(() => vi.unstubAllGlobals());
 describe('fresh first-run observation capture evidence', () => {
-  it('has exactly 26 real-control states, retaining the old 14 and adding 12 bounded checks', () => {
+  // Arbor 2.0 H11: 26 + the tap path's 9 (one templated run per first-week topic).
+  it('has exactly 35 real-control states, retaining the old 14 and adding 21 bounded checks', () => {
     const states = FIRST_RUN_PREVIEW_STATES.map((row: any) => row.state);
     const source = read('./capture/first-run-preview-states.mjs');
-    const collected = [...source.matchAll(/await run\('([^']+)'/g)].map(match => match[1]);
-    expect(collected).toEqual(states); expect(states).toHaveLength(26);
+    const collected = [...source.matchAll(/await run\((?:'([^']+)'|`([^`]+)`)/g)].flatMap(match => match[1]
+      ? [match[1]] : FIRST_RUN_TAP_TOPICS.map((topic: string) => match[2].replace('${topic}', topic)));
+    expect(collected).toEqual(states); expect(states).toHaveLength(35);
+    expect(collected.filter(state => state.startsWith('first-answer-'))).toEqual(FIRST_RUN_TAP_TOPICS.map((topic: string) => `first-answer-${topic}`));
     expect(firstRunPreviewRequiredAssertions('about-consent-required')).toEqual(expect.arrayContaining(['ENGLISH_SELECTION_CHECK_VISIBLE', 'HEBREW_SELECTION_CHECK_VISIBLE']));
     expect(firstRunPreviewRequiredAssertions('worry-repeat-same-child')).toContain('NOTHING_SELECTION_CHECK_VISIBLE');
     expect(firstRunPreviewRequiredAssertions('worry-moving-selected')).toContain('MOVING_SELECTION_CHECK_VISIBLE');
@@ -26,7 +31,24 @@ describe('fresh first-run observation capture evidence', () => {
     const card = firstRunCard(state, lang, new Date('2026-10-10T12:00:00Z'));
     expect(card).toMatchObject({ observation: true, recommendation: text.recommendation, notice: text.neutral });
     expect(`${card.sayBack!.heading} ${card.sayBack!.line}`).toBe(text.sayBack);
-    for (const [field, key] of Object.entries({ chosen: 'ob.first.observation.chosen', answer: 'ob.first.observation.answer', suggested: 'elev.closeloop.entry.suggested', parentAuthor: 'journal.manual', notice: 'ob.first.notice', keep: 'ob.first.observation.keep', purpose: 'ob.first.observation.purpose', receipt: 'ob.first.observation.saved', open: 'ob.first.observation.open', history: 'ob.first.observation.history.completed', try: 'ob.first.try' })) expect(text[field as keyof typeof text]).toBe(translate(lang, key));
+    for (const [field, key] of Object.entries({ chosen: 'ob.first.observation.chosen', answer: 'ob.first.observation.answer', suggested: 'elev.closeloop.entry.suggested', parentAuthor: 'journal.manual', notice: 'ob.first.notice', keep: 'ob.first.observation.keep', purpose: 'ob.first.observation.purpose', receipt: 'ob.first.observation.saved', open: 'ob.first.observation.open', history: 'ob.first.observation.history.completed', try: 'ob.first.try', about: 'ob.tap.title' })) expect(text[field as keyof typeof text]).toBe(translate(lang, key));
+    // Arbor 2.0 H10: the talk path's starts primary (card + portrait).
+    expect(text.starts).toBe(translate(lang, 'ob.starts.go', { n: 2 }));
+    // Arbor 2.0 H11: the tap path's controls, pinned to the shipped copy.
+    expect(text.show).toBe(translate(lang, 'ob.tap.show'));
+    expect(text.noticeDone).toBe(translate(lang, 'ob.notice.done'));
+    expect(text.keptLater).toBe(translate(lang, 'ob.kept.later'));
+    // HE isolates the title with bidi marks, so the capture reads the prefix and the title separately.
+    expect(translate(lang, 'ob.kept.routine', { title: 'X' }).startsWith(text.keptPrefix)).toBe(true);
+    for (const key of ['routine', 'watch', 'before', 'portrait'] as const) expect(text.tapAnswer[key]).toBe(translate(lang, `ob.answer.${key}`));
+    // Each topic's primary is what lib/onboardingFirstAnswer gives a four-year-old (the capture's age).
+    const now = new Date('2026-10-10T12:00:00Z');
+    for (const topic of FIRST_RUN_TAP_TOPICS as readonly FirstTopic[]) {
+      const tapState = { ...initialFirstRunState(), mode: 'tap' as const, name: text.tapName, birthMonth: '2022-10', languages: ['English'], consent: true,
+        worry: { ...initialFirstRunState().worry, topic, choice: topicChoice(topic), choices: [topicChoice(topic)] } };
+      if (topic === 'feelings') tapState.worry.hardMomentId = availableHardMomentCards({ ageMonths: 48, locale: lang, now })[0]?.id ?? '';
+      expect(firstAnswer(tapState, lang, now).primaryKey, topic).toBe(`ob.answer.${FIRST_RUN_TAP_PRIMARY[topic]}`);
+    }
   });
   it('accepts only one completed row with exact original identity, question and submitted words', () => {
     const words = 'He said ball.\nThen rolled it to me.';

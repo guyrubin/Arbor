@@ -19,7 +19,7 @@ import './tinyBuilders.css';
  * each a `<button>` laid over what the canvas shows, so touch, mouse, keyboard
  * and a screen reader all reach the same play. */
 
-type Say = { who: 'aya' | 'bebe'; mood: CoachMood; key: string; piece?: PieceKind };
+type Say = { who: 'aya'; mood: CoachMood; key: string; piece?: PieceKind };
 /** Play counter for this page only (never stored): each new game wears the next colours. */
 let rounds = 0;
 const BENCH: readonly Phase[] = ['opening', 'build', 'spin', 'built', 'toLens'];
@@ -102,7 +102,7 @@ function TinyGame({ onAgain }: { onAgain: () => void }) {
     : chapter === 'dive' ? DIVE_QUEST.map((key, i) => ({ key, label: w.steps[key], done: found > i }))
       : LAND_QUEST.map(key => ({ key, label: w.steps[key], done: landDone.includes(key) }));
   const current = steps.findIndex(s => !s.done);
-  const toastText = toast ? tinyLine((w.toast as Readonly<Record<string, string>>)[toast.key] ?? '', Number(toast.arg ?? 0).toLocaleString(lang === 'he' ? 'he-IL' : 'en-GB')) : '';
+  const toastText = !toast ? '' : toast.key === 'closer' ? tinyLine(w.toast.closer, w.toast.closerBy[Number(toast.arg) - 1] ?? '') : tinyLine((w.toast as unknown as Readonly<Record<string, string>>)[toast.key] ?? '', toast.arg ?? '');
   const floating = phase === 'land' && !landDone.includes('legs'), squeezing = phase === 'land' && landDone.includes('pad') && !landDone.includes('squeeze');
   const nextThing = found < DIVE_QUEST.length ? w.steps[DIVE_QUEST[found]] : '';
 

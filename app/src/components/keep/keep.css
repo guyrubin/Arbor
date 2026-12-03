@@ -1,0 +1,19 @@
+/* H30 — the "Keep in Arbor" sheet (board CAP-Device 1). Tokens only. */
+.ds.kp .kp-card { display: flex; flex-direction: column; gap: 12px; }
+.ds.kp .kp-head { display: flex; align-items: center; gap: 8px; }
+.ds.kp .kp-head b { font-size: 14px; }
+.ds.kp .kp-head .small { margin-inline-start: auto; font-size: 12px; margin-block-start: -6px; }
+.ds.kp .kp-draft { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--well); }
+.ds.kp .kp-leaf { flex: none; }
+.ds.kp .kp-leaf path { fill: var(--card); stroke: var(--arbor-pencil); stroke-width: 1.6; stroke-dasharray: 3 2; }
+.ds.kp .kp-draft-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ds.kp .kp-meta { font-size: 12px; font-weight: 700; color: var(--sapphire-deep); }
+.ds.kp .kp-words { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.ds.kp .kp-actions { display: flex; gap: 8px; }
+.ds.kp .kp-actions .btn { flex: 1; min-height: 44px; }
+.ds.kp .kp-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds.kp .kp-pick .btn { min-height: 44px; }
+.ds.kp .kp-plan { align-self: center; white-space: normal; text-align: center; margin-block: -4px; }
+.ds.kp .kp-foot { text-align: center; font-size: 12px; }
+.ds.kp .kp-err { color: var(--ink); }
+.ds.kp .kp-draft.kept .kp-leaf path { fill: var(--arbor-pencil); stroke-dasharray: none; }

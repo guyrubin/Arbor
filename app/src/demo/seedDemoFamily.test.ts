@@ -381,7 +381,8 @@ describe("W2-CAREPRO c2 r1 · the demo memory seed renders a group at volume", (
  * change the family → this fails until the version is bumped and the pin
  * re-recorded (then `npm run seed:demo -- --apply` re-seeds the sandbox). */
 describe("W2-CAREPRO c2 r2 · the demo content is pinned to DEMO_FAMILY_VERSION", () => {
-  const PINNED = { version: "2026-11-16.1", sha256: "afcdc0e9426ff8c17df38fb2078278b7edd8cc87f0787d41f80b0911aa25ac7d" };
+  // polish 2 Dec: the Care visit's own plan date (visit-demo-appt-2) replaces the manual speech date.
+  const PINNED = { version: "2026-12-02.1", sha256: "52bf0ca864b9ef3e3e4df71bdc4f1e1305f444032fd0864f086d82d05007ee9a" };
   const contentHash = async () => {
     const { createHash } = await import("node:crypto");
     const body = JSON.stringify([buildDemoFamily({ now: NOW, lang: "en" }), buildDemoFamily({ now: NOW, lang: "he" })]);
@@ -447,9 +448,9 @@ describe("B-LOOP-17 · the loop's seeded record", () => {
   const catalogue = (id: string) => initialMilestones.find((m) => m.id === id)!;
   const practiceRows = (rows: readonly ActionLoopEntry[]) => rows.filter((r) => r.source === "practice");
 
-  it("the version string is bumped to 2026-11-16.1 (Family plan v1: three dates; .10-08.1 = B-LOOP-14 r2 CDC rows split, cdc-60m-12 retired; .07.3 = r1 catalogue text; .07.2 = night lines, P5-LOOP c2 r1)", () => {
-    expect(DEMO_FAMILY_VERSION).toBe("2026-11-16.1");
-    expect(buildDemoFamily({ now: NOW }).version).toBe("2026-11-16.1");
+  it("the version string is bumped to 2026-12-02.1 (polish 2 Dec: the speech date is the Care visit mirror; .11-16.1 = Family plan v1: three dates; .10-08.1 = B-LOOP-14 r2 CDC rows split, cdc-60m-12 retired; .07.3 = r1 catalogue text; .07.2 = night lines, P5-LOOP c2 r1)", () => {
+    expect(DEMO_FAMILY_VERSION).toBe("2026-12-02.1");
+    expect(buildDemoFamily({ now: NOW }).version).toBe("2026-12-02.1");
   });
 
   it("the dry run prints the new counts per collection, child and sibling, and writes nothing", async () => {
@@ -581,8 +582,9 @@ describe("Family plan v1 · the demo family's dates", () => {
       const { planCounts, planWindow, datesInWindow } = await import("../lib/familyPlan/week");
       const fam = buildDemoFamily({ now: NOW, lang });
       const rows = fam.collections.familyPlanDates;
-      expect(rows.map((d) => d.id)).toEqual(["demo-fp-form", "demo-fp-visit", "demo-fp-speech"]);
-      expect(planCounts(datesInWindow(rows, planWindow(new Date(NOW))))).toEqual({ dates: 3, withAdult: 2, nobodyYet: 1 });
+      expect(rows.map((d) => d.id)).toEqual(["demo-fp-form", "demo-fp-visit", "visit-demo-appt-2"]);
+      // H06: the counts carry clashes too (none in the demo week).
+      expect(planCounts(datesInWindow(rows, planWindow(new Date(NOW))))).toEqual({ dates: 3, withAdult: 2, nobodyYet: 1, clash: 0 });
       const visit = rows[1];
       expect(stateOf(visit)).toBe("asked");
       expect(visit.time).toBe("10:00");

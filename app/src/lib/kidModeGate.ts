@@ -51,6 +51,9 @@ export interface KidModeState {
    *  overlay opens it on arrival; the next write drops it. */
   book?: string | null;
   together?: boolean;
+  /** Kids Studio 3.0: where the open game/garage/books came from ("room:story",
+   *  "world:playbank", "collection", "valley"), so Back still goes there after a reload. */
+  origin?: string | null;
 }
 
 /** Structural storage subset (node-testable with a Map-backed fake). */
@@ -155,6 +158,8 @@ const CLOSED: KidModeState = { open: false };
 /** Serializes a state for storage (pure — round-trips through parseKidModeState). */
 /** A book id the door may carry (a catalogue id: lowercase words and dashes). */
 const KID_BOOK_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+/** A place id the overlay validates again on read ("room:story", "collection"). */
+const KID_ORIGIN = /^[a-z]{1,12}(:[a-z-]{1,24})?$/;
 
 export function serializeKidModeState(state: KidModeState): string {
   return JSON.stringify({
@@ -163,6 +168,7 @@ export function serializeKidModeState(state: KidModeState): string {
     worldId: typeof state.worldId === "string" ? state.worldId : undefined,
     book: typeof state.book === "string" && KID_BOOK_ID.test(state.book) ? state.book : undefined,
     together: state.together === true ? true : undefined,
+    origin: typeof state.origin === "string" && KID_ORIGIN.test(state.origin) ? state.origin : undefined,
   });
 }
 
@@ -179,6 +185,7 @@ export function parseKidModeState(raw: string | null): KidModeState {
       view: typeof o.view === "string" ? o.view : undefined,
       worldId: typeof o.worldId === "string" ? o.worldId : null,
       ...(typeof o.book === "string" && KID_BOOK_ID.test(o.book) ? { book: o.book, together: o.together === true } : {}),
+      ...(typeof o.origin === "string" && KID_ORIGIN.test(o.origin) ? { origin: o.origin } : {}),
     };
   } catch {
     return CLOSED;

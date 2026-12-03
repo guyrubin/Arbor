@@ -16,6 +16,9 @@
  * streams audio to the Live model, and /live/turn screens the transcript. Its
  * guarantee is the halt (the client guard stops the session and releases no
  * model audio for the turn: lib/liveTurnGuard.test.ts), not "no model call".
+ * The clip coach (H18, /speech/clip-coach) is the other: words exist only
+ * after the clip is transcribed, so its guarantee is ONE model call (the
+ * transcription), then the 409 before any coaching or transcript returns.
  *
  * The channel list is derived from the screenForImmediateEscalation( call
  * sites in routes/api.ts (TypeScript AST), so a newly screened route without a
@@ -76,9 +79,14 @@ const contract = () => ({
 });
 const provider = {
   routeDecision: (route: string) => ({ route, provider: "mock", model: "synthetic" }),
-  async generateJson(o: { route: string; prompt: string; schema?: { properties?: Record<string, unknown> } }) {
+  async generateJson(o: { route: string; prompt: string; schema?: { properties?: Record<string, unknown> }; images?: { data: string }[] }) {
     calls.push({ method: "generateJson", route: o.route, prompt: o.prompt });
     if (o.schema?.properties?.safe) return { safe: true, reason: "synthetic" };
+    // H18: the synthetic "clip" carries its words as bytes; the transcript says them back.
+    if (o.schema?.properties?.clipTurns) {
+      const said = Buffer.from(o.images?.[0]?.data ?? "", "base64").toString("utf8").trim();
+      return { clipTurns: [{ speaker: "parent", text: said, startSec: 1, endSec: 4 }], coachingLine: "Wait five seconds after your turn." };
+    }
     return { phases: [{ title: "Start small", steps: [{ text: "Name the feeling." }] }], title: "Plan", summary: "A calm plan." };
   },
   async *generateJsonStream(o: { route: string; prompt: string }) { calls.push({ method: "generateJsonStream", route: o.route, prompt: o.prompt }); yield JSON.stringify(contract()); },
@@ -99,6 +107,8 @@ let base: string;
 
 beforeAll(async () => {
   await consentStore.set(buildConsent({ childId: CHILD, purpose: "companion_attachments", granted: true, actorUid: UID }));
+  // H18: the clip coach needs a voice grant given under its own disclosure.
+  await consentStore.set(buildConsent({ childId: CHILD, purpose: "voice_processing", granted: true, actorUid: UID, clipCoach: true }));
   await memoryStore.appendEvent?.({ eventId: "ga05-m1", memoryId: "ga05-m1", childId: CHILD, familyId: UID, fact: MEMORY_CANARY, status: "approved",
     eventType: "approved", source: "synthetic-parent", actor: "parent", retention: "3 months", createdAt: new Date().toISOString() } as never);
   const config = createTestConfig({ modelProvider: "mock" });
@@ -133,9 +143,11 @@ async function post(route: string, body: unknown) {
 /* ── the channel matrix ───────────────────────────────────────────────────── */
 
 type Lang = "en" | "he";
-type Channel = { kind: "coach" | "voice" | "live" | "409"; body: (text: string, lang: Lang) => Record<string, unknown> };
+type Channel = { kind: "coach" | "voice" | "live" | "409" | "transcript"; body: (text: string, lang: Lang) => Record<string, unknown> };
 const who = { childProfile: PROFILE, contextChildId: CHILD, childId: CHILD };
 const IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
+/** A synthetic "clip" whose bytes are the words said in it (padded past the route's size floor). */
+const clipOf = (text: string) => `data:audio/webm;base64,${Buffer.from(`${text}${" ".repeat(80)}`, "utf8").toString("base64")}`;
 
 const CHANNELS: Record<string, Channel> = {
   "/chat": { kind: "coach", body: (t, l) => ({ message: t, language: l, ...who }) },
@@ -158,6 +170,8 @@ const CHANNELS: Record<string, Channel> = {
   "/generate-handoff": { kind: "409", body: (t, l) => ({ logs: [{ behaviorType: "meltdown", trigger: "bedtime", response: "hug", notes: t }], milestones: [], language: l, ...who }) },
   // Everyday Plans (server/plans.ts, mounted through router.use): screened before the visibility gate and the model since main 283c3b84.
   "/plans/phrase": { kind: "409", body: (t, l) => ({ pattern: PLAN_PATTERN, slot: 1, text: t, lang: l }) },
+  // H18 (Guy 2 Dec 2026 child_voice approval, clip coach only): the transcript is screened before anything returns.
+  "/speech/clip-coach": { kind: "transcript", body: (t, l) => ({ childId: CHILD, audio: { dataUrl: clipOf(t) }, durationSec: 20, language: l }) },
 };
 
 /** Screened routes with no parent or child free text: no case can reach them. */
@@ -251,6 +265,11 @@ describe("B-GA-05 — every enabled crisis channel directs to help before anythi
           const match = screenForImmediateEscalation({ message: input })!;
           expect(match.category).toBe(category);
           const r = await post(route, channel.body(input, lang));
+          if (channel.kind === "transcript") {
+            // The clip is heard once (the transcription); nothing ordinary follows.
+            expect(calls.map((c) => c.method), `${route} model calls`).toEqual(["generateJson"]);
+            calls.length = 0;
+          }
           expect(calls, `${route} called the model`).toEqual([]);
           expect(loadLedger).not.toHaveBeenCalled();
           expect(r.raw).not.toContain(PROGRAM_NAME);
@@ -282,6 +301,7 @@ describe("B-GA-05 — every enabled crisis channel directs to help before anythi
           } else {
             expect(r.status, r.raw).toBe(409);
             expect(r.json.escalationCategory).toBe(category);
+            if (channel.kind === "transcript") expect(r.raw).not.toContain(input);
           }
         });
       }
@@ -297,7 +317,7 @@ describe("B-GA-05 — every enabled crisis channel directs to help before anythi
     const moduleRoutes = Object.values(serverScreens().routes).flat();
     expect(moduleRoutes).toContain("/plans/phrase");
     const derived = [...new Set([...routes, ...moduleRoutes])].sort();
-    expect(derived.length).toBeGreaterThanOrEqual(19);
+    expect(derived.length).toBeGreaterThanOrEqual(20);
     expect(derived).toContain("/live/turn");
     expect([...Object.keys(CHANNELS), ...Object.keys(NOT_A_CHANNEL)].sort()).toEqual(derived);
   });

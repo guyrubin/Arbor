@@ -15,7 +15,7 @@ import { LocalConsentStore, FirestoreConsentStore } from "../sharing/consent.js"
 import { loadFramework } from "../services/framework.js";
 import { createApiRouter } from "../routes/api.js";
 import { createAuthMiddleware } from "./authMiddleware.js";
-import { aiHourlyExempt, createAiQuota, createCoachGate, createTtsQuota } from "./aiQuota.js";
+import { aiHourlyExempt, createAiQuota, createClipCoachMeter, createCoachGate, createTtsQuota } from "./aiQuota.js";
 import { createImageQuota } from "./imageQuota.js";
 import { createCounterStore } from "./quotaStore.js";
 import { createEntitlementStore, requireActiveAccess, requirePlusFeature } from "./entitlements.js";
@@ -30,10 +30,12 @@ import { withStudioPlanPlates } from "./studioPlanPlates.js";
 import { createConsultStore } from "./consultRequests.js";
 import { createWaitlistNotifierFromEnv, createWaitlistStore } from "./waitlist.js";
 import { createPushTokenStore } from "./pushTokens.js";
+import { createCalendarFeedPublicRouter, createCalendarFeedStore, mountCalendarFeedRoutes } from "./calendarFeed.js";
 import { requestObservability, logger } from "./logger.js";
 import { requestContextMiddleware, bindUidToContext } from "./requestContext.js";
 import { createDemoFamilyRouter } from "./demoFamilyRoute.js";
 import { healthzHandler } from "./healthz.js";
+import { createAppLinksRouter } from "./appLinks.js";
 // B-PROG-12: the program pilot admin read-out router.
 import { createProgramPilotRouter } from "./programPilotRoute.js";
 
@@ -64,6 +66,9 @@ const cspDirectives = () => ({
     "https://firestore.googleapis.com",
     "https://generativelanguage.googleapis.com",
     "wss://generativelanguage.googleapis.com",
+    // H29: FCM web token registration (lib/push.ts getToken / deleteToken).
+    "https://fcmregistrations.googleapis.com",
+    "https://firebaseinstallations.googleapis.com",
   ],
   // Local PDF preview only; the importer validates PDF bytes and never loads remote URLs.
   frameSrc: ["'self'", "blob:", "https://*.firebaseapp.com", "https://accounts.google.com"],
@@ -166,6 +171,9 @@ export const createApp = (config: ArborConfig) => {
   // OPS-A1: unauthenticated liveness + version probe, mounted before the /api auth
   // chain so deploys can be verified from outside (CI smoke / uptime / curl).
   app.get(["/api/health", "/healthz"], healthzHandler);
+  // B-RESID-02 (H26): the universal-link / App Links association files (firebase.json
+  // rewrites /.well-known/* here); unauthenticated, before helmet and CORS.
+  app.use(createAppLinksRouter());
 
   app.use(helmet({
     contentSecurityPolicy: config.arborEnv === "local" ? false : { directives: cspDirectives() },
@@ -202,6 +210,13 @@ export const createApp = (config: ArborConfig) => {
     ["/api/generate-scene", "/api/generate-comic", "/api/generate-avatar"],
     express.json({ limit: "12mb" }),
   );
+  // H18: the clip coach receives up to 2 minutes of audio as a data URL (the
+  // handler caps the clip at 3 MB and 2 minutes; nothing is stored).
+  app.use("/api/speech/clip-coach", express.json({ limit: "5mb" }));
+  // H32: the family's read-only calendar subscription — the token in the
+  // path is the secret, so it is served before the auth chain (rate-limited above).
+  const calendarFeedStore = createCalendarFeedStore(config);
+  app.use(createCalendarFeedPublicRouter(calendarFeedStore));
   app.use(express.json({ limit: "250kb" }));
   app.use("/api", createAuthMiddleware(config));
   // B-INF-16: after auth, one budget per family member (keyed on the verified uid),
@@ -252,6 +267,8 @@ export const createApp = (config: ArborConfig) => {
     "/api/explain",
     // Family plan v1: reading a school message for its dates is a model call.
     "/api/family-plan/extract",
+    // H18: the clip coach transcribes a 2-minute play clip (plus its own daily meter below).
+    "/api/speech/clip-coach",
   ];
   // BD-53: once the 14-day trial is over and nothing is paid, every model
   // route answers 402 `trial_ended` (the paywall) BEFORE the hourly quota is
@@ -264,6 +281,8 @@ export const createApp = (config: ArborConfig) => {
   // character-based daily meter (Cloud TTS bills per character). The lexical
   // safety screen inside the /tts handler is untouched and unconditional.
   app.use("/api/tts", createTtsQuota(counters));
+  // H18: clips a day, per parent, after the paywall and the hourly cap.
+  app.use("/api/speech/clip-coach", createClipCoachMeter(counters));
   // S2: per-user DAILY image-generation cap + global circuit breaker. Closes the
   // unbounded-cost leak on the three image endpoints (avatar / scene / comic),
   // which previously had no quota at all.
@@ -281,6 +300,10 @@ export const createApp = (config: ArborConfig) => {
   app.use(["/api/chat", "/api/council"], createCoachGate(counters, entitlementStore, { exemptHourly: aiHourlyExempt(config) }));
   app.use("/api/generate-handoff", requirePlusFeature(entitlementStore, "professionalReports", "Professional reports"));
   app.use("/api/generate-plan", requirePlusFeature(entitlementStore, "advancedPlans", "Advanced growth plans"));
+  // H32: the signed-in half of the calendar subscription (make, follow Settings, stop).
+  const calendarRouter = express.Router();
+  mountCalendarFeedRoutes(calendarRouter, calendarFeedStore, (req) => (req as any).user?.uid || "local-sandbox", config.appUrl);
+  app.use("/api", calendarRouter);
   app.use("/api", createApiRouter({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore, aiCapabilityRegistry, opsAlerts }));
 
   return app;

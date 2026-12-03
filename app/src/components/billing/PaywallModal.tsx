@@ -18,6 +18,7 @@ import { LegalLinks } from "./LegalLinks";
 import { buildPlanRows, paywallCta, disclosureText, periodKey, paywallBody, DEFAULT_CADENCE, type Cadence } from "./paywallModel";
 import { plusTitleKey } from "./trialNotice";
 import { PlanBadge } from "../ui/PlanBadge";
+import PlanComparison from "./PlanComparison";
 import { readPurchaseIntent } from "../../lib/purchaseIntent";
 // Direct module import (3.6): planclarity IS registered in i18nElevation/index.ts;
 // the direct read is kept so this modal renders the split even if t() overrides drift.
@@ -90,7 +91,7 @@ export default function PaywallModal() {
   const Surface = useCompactSurface() ? Sheet : Modal;
 
   return (
-    <Surface open={paywall.open} onClose={closePaywall} title={t("pw.title")}>
+    <Surface open={paywall.open} onClose={closePaywall} title={paywall.feature === "plus_moment" ? pc("plusTitle") : t("pw.title")}>
       <div className="space-y-4 text-sm">
         <div className="flex items-start gap-3">
           <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
@@ -99,39 +100,26 @@ export default function PaywallModal() {
           <p className="leading-relaxed" style={{ color: "var(--arbor-ink)" }}>{body}</p>
         </div>
 
-        {/* 3.6 — the mom-test answer to "what's free vs paid?": the split, stated
-            plainly BEFORE the price. Free column first — the parent keeps it all
-            either way; the upgrade only ADDS. */}
-        <div className="rounded-xl p-3 grid gap-3" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
-          <div>
-            <p className="font-bold mb-1" style={{ color: "var(--arbor-ink)" }}>{pc("freeTitle")}</p>
-            <ul className="space-y-0.5 list-disc ps-4" style={{ color: "var(--arbor-muted)" }}>
-              {(["free.1", "free.2", "free.3"] as const).map((k) => <li key={k}>{pc(k)}</li>)}
-            </ul>
-          </div>
-          <div>
-            <p className="font-bold mb-1 flex items-center gap-1.5" style={{ color: "var(--arbor-ink)" }}>
-              <PlanBadge plan="plus" />{pc(plusTitleKey(entitlement))}
+        {/* H12 — "What Arbor Plus adds": Free and Plus side by side, stated
+            plainly BEFORE the price (3.6's mom-test answer, now one table on
+            every trigger). Every row maps to a shipped gate (PlanComparison
+            COMPARISON_ROWS, claim-pinned). The family's own count follows. */}
+        <div className="grid gap-2">
+          <p className="font-bold flex items-center gap-1.5" style={{ color: "var(--arbor-ink)" }}>
+            <PlanBadge plan="plus" />{pc(plusTitleKey(entitlement))}
+          </p>
+          <PlanComparison name={name} />
+          {keptCount > 0 && (
+            <p data-testid="paywall-kept-count" className="text-[12px] font-semibold" style={{ color: "var(--arbor-ink)" }} dir="auto">
+              {t(keptCount === 1 ? "pw.kept.one" : "pw.kept.many", { n: keptCount, name })}
             </p>
-            {/* B-SHELL-11: lead with what Arbor remembers (the uncapped answers
-                — plus.1's claim, named through the child), then reports, plans,
-                children. plus.2 is lane-CAREPRO's key and is not edited here. */}
-            <ul className="space-y-0.5 list-disc ps-4" style={{ color: "var(--arbor-muted)" }}>
-              {firstName ? <li key="plus.lead">{t("pw.plusLead", { name })}</li> : <li key="plus.1">{pc("plus.1")}</li>}
-              {(["plus.2", "plus.3", "plus.4"] as const).map((k) => <li key={k}>{pc(k)}</li>)}
-            </ul>
-            {keptCount > 0 && (
-              <p data-testid="paywall-kept-count" className="mt-1.5 text-[12px] font-semibold" style={{ color: "var(--arbor-ink)" }} dir="auto">
-                {t(keptCount === 1 ? "pw.kept.one" : "pw.kept.many", { n: keptCount, name })}
-              </p>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* Cadence toggle (monthly / annual) — annual preselected (B-GA-12) */}
+        {/* Cadence toggle — H12: yearly first and preselected (B-GA-12), then monthly */}
         <p className="text-xs font-semibold">{t("elev.storeshell.pw.billingChoice")}</p>
         <div className="flex items-center gap-1 rounded-xl p-1 w-fit" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
-          {(["monthly", "annual"] as const).map((c) => (
+          {(["annual", "monthly"] as const).map((c) => (
             <button key={c} type="button" onClick={() => setCadence(c)} disabled={busy} aria-pressed={cadence === c} className="px-3 min-h-[44px] rounded-lg text-xs font-bold transition"
               style={cadence === c ? { background: "var(--arbor-clay)", color: "var(--arbor-on-accent)" } : { color: "var(--arbor-muted)" }}>
               {t(c === "monthly" ? "set.plan.monthly" : "set.plan.annual")}
@@ -201,6 +189,9 @@ export default function PaywallModal() {
           {busy ? t("elev.storeshell.pw.opening") : cta.label}
         </button>
         {checkoutError && <p role="alert" className="text-xs leading-relaxed">{t(checkoutError)}</p>}
+
+        {/* H12: where the plan is managed, in the parent's words (board foot). */}
+        <p className="text-[12px] leading-relaxed" style={{ color: "var(--arbor-ink)" }} data-testid="paywall-foot">{t("elev.plusMoment.sheet.foot")}</p>
 
         {/* Apple 3.1.2 / Play: the auto-renewal + cancellation statement, visible
             before purchase, plus the Privacy · Terms · Support links (MOB-01). */}

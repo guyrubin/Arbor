@@ -106,7 +106,7 @@ describe("B-INF-09 chrome style guard (source)", () => {
 
   it("NEGATIVE CONTROLS: an upper-case label in the Sidebar and a lucide import in a layout file are caught", () => {
     const sidebar = readFileSync(path.join(SRC, "components/layout/Sidebar.tsx"), "utf8");
-    expect(countHits(sidebar.replace('className="text-[24px] font-semibold', 'className="uppercase text-[24px] font-semibold'))).toMatchObject({ uppercase: 1 });
+    expect(countHits(sidebar.replace('className="rail-mark"', 'className="uppercase rail-mark"'))).toMatchObject({ uppercase: 1 });
     const topbar = readFileSync(path.join(SRC, "components/layout/Topbar.tsx"), "utf8");
     expect(countHits(`import { Search } from "lucide-react";\n${topbar}`)).toMatchObject({ lucide: 1 });
   });

@@ -22,3 +22,15 @@ export function hasOnboardingNoticeReview(key: string, now = new Date()): boolea
     && Number.isFinite(now.getTime()) && Date.parse(review.reviewedAt) <= now.getTime()
     && Date.parse(review.reviewDueAt) > now.getTime() && review.digest === onboardingNoticeDigest(key);
 }
+
+/** H11 (Arbor 2.0): the board's per-topic "What's often going on" lines on the
+ * tap path's first answer (G-CLIN, B-SHELL-36). Release 2 (2 Dec 2026): G-CLIN
+ * was lifted for Arbor 2.0, so the five lines ship (age-neutral, general, never
+ * a verdict; lib/i18nElevation/onboarding `ob.answer.going.*`). A key not listed
+ * here still never reaches a parent. */
+export const FIRST_ANSWER_REVIEWS: ReadonlySet<string> = Object.freeze(new Set<string>([
+  "ob.answer.going.mornings", "ob.answer.going.sleep", "ob.answer.going.words", "ob.answer.going.feelings", "ob.answer.going.know",
+]));
+export function hasFirstAnswerReview(key: string, _now = new Date()): boolean {
+  return FIRST_ANSWER_REVIEWS.has(key);
+}

@@ -23,11 +23,11 @@ import './iceAgeFriend.css';
 type Phase = 'opening' | 'play' | 'setPiece';
 type Note = { who: CoachWho; mood: CoachMood; line: string };
 type CaptionId = 'call' | 'answer' | 'aurora' | 'pictures';
-/** Who speaks for each step: the tool's owner, or the friend whose way of being it is. */
+/** Who speaks for each step: one of the crew (Bebe and GobGob are visitors in the picture, never the host). */
 const STEP_COACH: Readonly<Record<StepId, { who: CoachWho; mood: CoachMood }>> = {
-  frost: { who: 'bebe', mood: 'curious' }, hello: { who: 'gobgob', mood: 'curious' }, trace: { who: 'bebe', mood: 'idle' },
-  brush: { who: 'aya', mood: 'curious' }, feed: { who: 'gobgob', mood: 'idle' }, part: { who: 'bebe', mood: 'curious' },
-  scout: { who: 'pep', mood: 'curious' }, walk: { who: 'chock', mood: 'idle' }, low: { who: 'bebe', mood: 'curious' },
+  frost: { who: 'pep', mood: 'curious' }, hello: { who: 'aya', mood: 'curious' }, trace: { who: 'pep', mood: 'idle' },
+  brush: { who: 'aya', mood: 'curious' }, feed: { who: 'aya', mood: 'idle' }, part: { who: 'pep', mood: 'curious' },
+  scout: { who: 'pep', mood: 'curious' }, walk: { who: 'chock', mood: 'idle' }, low: { who: 'pep', mood: 'curious' },
 };
 const STEP_ICON: Readonly<Record<StepId, LucideIcon>> = { frost: Snowflake, hello: Hand, trace: Ruler, brush: Wind, feed: Wheat, part: Camera, scout: Binoculars, walk: Footprints, low: ArrowDownToLine };
 /** What each kind of small thing is made of here: frost, snow, ice and dry grass. */
@@ -106,7 +106,7 @@ function Visit({ onAgain }: { onAgain(): void }) {
     setStep(null); setCheer(n => n + 1);
     play.current?.place(chain.current++);
     if (!endsChapter(finished)) {
-      if (finished === 'hello') say({ who: 'gobgob', mood: 'happy', line: w.say.helloDone }, 1500);
+      if (finished === 'hello') say({ who: 'aya', mood: 'happy', line: w.say.helloDone }, 1500);
       if (finished === 'brush') say({ who: 'aya', mood: 'happy', line: w.say.brushDone }, 1700);
       const next = nextStep(finished);
       if (next) later(() => startStep(next), finished === 'frost' ? 900 : 1500);
@@ -140,7 +140,7 @@ function Visit({ onAgain }: { onAgain(): void }) {
     eye: () => {
       // The moment of awe: everything holds its breath, and the camera leans in.
       void hitPause(140); bump();
-      say({ who: 'bebe', mood: 'wow', line: w.say.eye }, 3800);
+      say({ who: 'pep', mood: 'wow', line: w.say.eye }, 3800);
       if (!prefersReducedMotion()) { setStageCam({ x: 0.5, y: 0.4, zoom: 1.22 }); later(() => setStageCam(CAMERA_HOME), 2100); }
       play.current?.note(5, { gain: 0.05, length: 1.6, attack: 0.06 }); play.current?.note(8, { gain: 0.035, length: 1.4, attack: 0.06, at: 0.12 });
     },
@@ -148,8 +148,8 @@ function Visit({ onAgain }: { onAgain(): void }) {
     cue: (cue, index) => {
       switch (cue) {
         case 'thump': bump(); break;
-        case 'waiting': say({ who: 'gobgob', mood: 'idle', line: w.say.waiting }, 5000); break;
-        case 'lensReady': setLensReady(true); say({ who: 'bebe', mood: 'wow', line: w.say.lensReady }, 6000); break;
+        case 'waiting': say({ who: 'aya', mood: 'idle', line: w.say.waiting }, 5000); break;
+        case 'lensReady': setLensReady(true); say({ who: 'pep', mood: 'wow', line: w.say.lensReady }, 6000); break;
         case 'calf': say({ who: 'pep', mood: 'wow', line: w.say.calf }, 3200); break;
         case 'throughHalf': setStageCam(CAMERA_HOME); setOutside(true); play.current?.ambience('wind'); say({ who: 'aya', mood: 'wow', line: w.say.steppe }, 2600); break;
         case 'steppe': break;
@@ -222,7 +222,7 @@ function Visit({ onAgain }: { onAgain(): void }) {
   };
 
   const quest = questFor(step ?? chapterStep, doneSteps);
-  const base: Note = phase === 'opening' ? { who: 'bebe', mood: 'curious', line: w.say.opening }
+  const base: Note = phase === 'opening' ? { who: 'pep', mood: 'curious', line: w.say.opening }
     : print ? { who: STEP_COACH[chapterStep].who, mood: 'happy', line: w.say.print }
       : gate ? { who: 'aya', mood: 'happy', line: w.say.through }
         : step ? { ...STEP_COACH[step], line: w.say[step] }

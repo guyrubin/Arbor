@@ -7,7 +7,7 @@ import { GameShell, GameFinish } from '../../../game/GameShell';
 import { kidSfx } from '../../../audio/kidAudio';
 import { StudioPlayHero } from '../../StudioPlayHero';
 import { useAdventureVoice } from './AdventureGuide';
-import { AdventureHeading, AdventureSteps, ChallengePicker } from './AdventureShared';
+import { AdventureHeading, AdventureSteps, ChallengePicker, useQuickStart } from './AdventureShared';
 import { ADVENTURE_COPY } from './adventureCopy';
 import { defaultChallenge, type Challenge } from './adventureRules';
 import { BopCheer, BopFriend, BopScene, BopSprite } from './BopArt';
@@ -154,11 +154,12 @@ export default function OopsButton() {
   }, [phase, opened.length, presses, round, attempt]);
   const hinted = phase === 'undo' ? undoHint(opened, waits) : phase === 'copy' && idle ? order[opened.length] ?? null : null;
 
+  const start = useQuickStart(phase, begin);
   return <GameShell fullBleed autoNarrate={false} worldId="puzzle" title={w.title} instruction={w.instruction} hearIt={narration}>
     {phase === 'done'
       ? <GameFinish title={w.finishTitle} subtitle={w.transfer} onPlayAgain={() => reset(challenge)} playAgainLabel={shared.again} homeLabel={shared.home} />
       : <section className="adventure adventure--bop adventure--oops" data-adventure="oops" data-phase={phase} dir={lang === 'he' ? 'rtl' : 'ltr'}>
-        <div className="adventure-toolbar">{phase === 'ready' && <ChallengePicker value={challenge} onChange={reset} words={shared} />}<AdventureSteps done={blooms} total={OOPS_ROUNDS} /></div>
+        <div className="adventure-toolbar">{(phase === 'ready' || (start.quick && blooms === 0)) && <ChallengePicker value={challenge} onChange={level => { start.rearm(); reset(level); }} words={shared} />}<AdventureSteps done={blooms} total={OOPS_ROUNDS} /></div>
         <AdventureHeading focusKey={`${round}:${phase}:${attempt}`} onHear={guide.replay} muted={guide.muted || quietBeat} hearLabel={w.hear}>{cue}</AdventureHeading>
         <div className="bop-stage oops-stage">
           <BopCheer beat={phase === 'bloom' ? blooms : null} big={phase === 'bloom' && blooms >= OOPS_ROUNDS} />

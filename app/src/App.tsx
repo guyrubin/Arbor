@@ -10,7 +10,9 @@ import Shell from "./components/layout/Shell";
 import LoginScreen from "./components/auth/LoginScreen";
 import OnboardingFlow from "./components/auth/OnboardingFlow";
 import CoParentGate from "./components/sharing/CoParentGate";
+import CarerGate from "./components/sharing/CarerGate";
 import PurchaseIntentGate from "./components/billing/PurchaseIntentGate";
+import KeepInboundGate from "./components/keep/KeepInboundGate";
 import { firebaseClientMisconfigured, missingFirebaseClientConfig } from "./lib/firebase";
 import { refreshEntitlement, markBillingReturn } from "./hooks/useEntitlement";
 import { recordBillingTransition } from "./lib/billingTransition";
@@ -181,14 +183,19 @@ export default function App() {
             <BillingReturnWatcher />
             <ProfileProvider>
               <FamilyToastScope>
+              {/* H36 (Release 2): a carer's one ask opens before any child onboarding. */}
+              <CarerGate>
               <CoParentGate>
               <ProfileGate>
                 <ArborProvider>
                   <PurchaseIntentGate />
+                  {/* H26 / H30: words shared or spoken to Arbor from outside the app (never in Kid Mode). */}
+                  <KeepInboundGate />
                   <Shell />
                 </ArborProvider>
               </ProfileGate>
               </CoParentGate>
+              </CarerGate>
               </FamilyToastScope>
             </ProfileProvider>
           </AuthGate>

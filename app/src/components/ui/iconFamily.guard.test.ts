@@ -91,7 +91,9 @@ describe("(a) lucide-react lives only in Kid Mode", () => {
 
 // ── (b) one glyph per place ─────────────────────────────────────────────────
 
-const PLACE_GLYPHS = { now: "home", child: "eco", together: "interests" } as const;
+// H07 re-pin: five places (Family `groups`, For you `school` join).
+// polish 2 Dec (A-System §1): the board's line glyphs, in the one icon family.
+const PLACE_GLYPHS = { now: "wb_twilight", family: "family_home", child: "nest_eco_leaf", together: "psychiatry", learn: "eco" } as const;
 const PLACE_TABS = COMPANION_PLACES.map((p) => p.tab as string);
 
 /** The `name` of every <Icon> in `src` between `start` and the first `end`
@@ -118,13 +120,14 @@ function hardcodedPlaceGlyphs(src: string): string[] {
   return out;
 }
 
-describe("(b) the three places take their glyphs from companionPlaces.ts", () => {
+describe("(b) the five places take their glyphs from companionPlaces.ts", () => {
   const sidebar = read("components/layout/Sidebar.tsx");
   const mobileNav = read("components/layout/MobileNav.tsx");
   const SIDEBAR_BLOCK = ["COMPANION_PLACES.map(", "})}"] as const;
-  const DOCK_BLOCK = ["primary.map(", "})}"] as const;
+  // H07: the phone bar draws COMPANION_PLACES directly (the five tabs).
+  const DOCK_BLOCK = ["COMPANION_PLACES.map(", "})}"] as const;
 
-  it("companionPlaces.ts: Now home · My child eco · Together interests", () => {
+  it("companionPlaces.ts: Now wb_twilight · Family family_home · My child nest_eco_leaf · Together psychiatry · For you eco", () => {
     expect(Object.fromEntries(COMPANION_PLACES.map((p) => [p.id, p.icon]))).toEqual(PLACE_GLYPHS);
   });
 
@@ -133,18 +136,13 @@ describe("(b) the three places take their glyphs from companionPlaces.ts", () =>
     expect(nonPlaceGlyphs(sidebar, ...SIDEBAR_BLOCK)).toEqual([]);
   });
 
-  it("the mobile dock renders each place's own glyph, and every dock section IS a place", () => {
+  it("the phone's five tabs render each place's own glyph, straight from COMPANION_PLACES", () => {
     expect(mobileNav).toContain('from "../../lib/companionPlaces"');
     expect(nonPlaceGlyphs(mobileNav, ...DOCK_BLOCK)).toEqual([]);
-    // The dock's `?? sec.msIcon` fallback must be unreachable: each dock
-    // section's landing tab is a place's tab.
-    const ids = mobileNav.match(/PRIMARY_SECTION_IDS\s*=\s*\[([^\]]*)\]/)?.[1].match(/"([a-z-]+)"/g)?.map((s) => s.slice(1, -1)) ?? [];
-    expect(ids.length).toBe(3);
-    for (const id of ids) {
-      const sec = SECTIONS.find((s) => s.id === id);
-      expect(sec, `dock section ${id}`).toBeTruthy();
-      expect(PLACE_TABS, `dock section ${id} lands on a place`).toContain(primaryTabOf(sec as NavSection));
-    }
+    // No section fallback remains: the bar is the places, never more than five.
+    expect(mobileNav).not.toContain("sec.msIcon");
+    expect(mobileNav).not.toContain("PRIMARY_SECTION_IDS");
+    expect(COMPANION_PLACES).toHaveLength(5);
   });
 
   it("neither shell file hardcodes a place glyph", () => {
@@ -152,16 +150,26 @@ describe("(b) the three places take their glyphs from companionPlaces.ts", () =>
     expect(hardcodedPlaceGlyphs(mobileNav)).toEqual([]);
   });
 
+  // polish 2 Dec: the week's place tiles draw the shell's glyphs too (they
+  // used to hardcode eco / interests / groups / diversity_1 / school).
+  it("the week at a glance takes its place tiles' glyphs from companionPlaces.ts", () => {
+    const week = read("components/week/WeekAtGlance.tsx");
+    expect(week).toContain('from "../../lib/companionPlaces"');
+    expect(week).not.toMatch(/PLACE_ICON\s*:/);
+    expect(hardcodedPlaceGlyphs(week)).toEqual([]);
+    for (const old of ['"interests"', '"school"']) expect(week).not.toContain(old);
+  });
+
   it("NEGATIVE CONTROL: a section glyph or a literal in the place block, and a hardcoded place glyph, are caught", () => {
     const ok = `{COMPANION_PLACES.map(place => { return <button><Icon name={place.icon} size={24} /></button>; })}`;
     expect(nonPlaceGlyphs(ok, ...SIDEBAR_BLOCK)).toEqual([]);
-    const fromSection = `{primary.map((sec) => { return <button><Icon name={sec.msIcon} size={21} chrome /></button>; })}`;
+    const fromSection = `{COMPANION_PLACES.map((sec) => { return <button><Icon name={sec.msIcon} size={21} chrome /></button>; })}`;
     expect(nonPlaceGlyphs(fromSection, ...DOCK_BLOCK)).toEqual(["{sec.msIcon}"]);
     const literal = `{COMPANION_PLACES.map(place => { return <Icon name="person" size={24} />; })}`;
     expect(nonPlaceGlyphs(literal, ...SIDEBAR_BLOCK)).toEqual(['"person"']);
-    expect(nonPlaceGlyphs("{primary.map(() => { return null; })}", ...DOCK_BLOCK)).toEqual(["<no <Icon> in the place block>"]);
+    expect(nonPlaceGlyphs("{COMPANION_PLACES.map(() => { return null; })}", ...DOCK_BLOCK)).toEqual(["<no <Icon> in the place block>"]);
     expect(hardcodedPlaceGlyphs(`const links = [{ tab: "development", icon: "person" }];`)).toEqual(["development → person"]);
-    expect(hardcodedPlaceGlyphs(`<Icon name="interests" size={21} />`)).toEqual(['"interests"']);
+    expect(hardcodedPlaceGlyphs(`<Icon name="psychiatry" size={21} />`)).toEqual(['"psychiatry"']);
   });
 });
 
@@ -221,7 +229,8 @@ describe("(c) navigation.ts — one glyph per destination", () => {
 
   it("NEGATIVE CONTROL: a place pill sharing a glyph with another pill, or with a hub's destination, is caught", () => {
     // v4: My child's row is Milestones (map), Moments, About.
-    expect(glyphCollisions([...SECTIONS, placeRows({ tab: "profile", msIcon: "map" })])).toEqual(["map: development, profile"]);
+    // H15 (Arbor 2.0): the map glyph moved to the Milestones pill (#/milestones); the Portrait pill wears "yard".
+    expect(glyphCollisions([...SECTIONS, placeRows({ tab: "profile", msIcon: "map" })])).toEqual(["map: milestones, profile"]);
     expect(glyphCollisions([...SECTIONS, placeRows({ tab: "timeline", msIcon: "school" })])).toEqual(["school: masterclasses, timeline"]);
   });
 });

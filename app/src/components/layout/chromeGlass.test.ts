@@ -15,10 +15,13 @@ const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8");
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("B-DESIGN-03 · chrome glass on the sticky top bar and the dock only", () => {
-  it("the desktop top bar band is glass, no opaque band fill", () => {
+  // polish 2 Dec (AB-Now-D): the desktop band sits on the room — no glass, no hairline, no fill.
+  // Nothing scrolls under it (main is the scrollport below it), so glass had nothing to frost.
+  it("the desktop top bar band sits on the room: no glass, no opaque band fill", () => {
     const header = code(read("components/layout/Topbar.tsx")).match(/<header[\s\S]*?>/)![0];
-    expect(header).toContain("arbor-chrome-glass");
-    expect(header).not.toMatch(/background:/);
+    expect(header).toContain("shell-band");
+    expect(header).not.toContain("arbor-chrome-glass");
+    expect(header).not.toMatch(/background:|borderBottom/);
   });
 
   it("the bottom dock is glass, no bg-white", () => {
@@ -39,15 +42,16 @@ describe("B-DESIGN-03 · chrome glass on the sticky top bar and the dock only", 
       }
     };
     walk(SRC);
-    expect(hits.sort()).toEqual(["components/layout/MobileNav.tsx", "components/layout/Topbar.tsx"]);
+    expect(hits.sort()).toEqual(["components/layout/MobileNav.tsx"]); // polish 2 Dec: the band left the glass
   });
 
   it("dock icons: 300 outline at rest, filled when active (never a hand-set fill)", () => {
     const src = code(read("components/layout/MobileNav.tsx"));
     const bar = src.slice(src.indexOf("<nav"), src.indexOf("</nav>"));
-    expect(bar).toContain("<Icon name={place?.icon ?? sec.msIcon} size={emphasized ? 21 : 18} chrome active={on} />");
-    // v10: slot five is Menu.
-    expect(bar).toContain('<Icon name="menu" size={21} chrome active={overflowActive} />');
+    // H07 re-pin: the five tabs are the five places; each glyph comes from lib/companionPlaces.
+    expect(bar).toContain("<Icon name={place.icon} size={21} chrome active={on} />");
+    // The Menu slot is gone (Care, Pause Arbor and settings live in the scope chip's menu).
+    expect(bar).not.toContain('name="menu"');
     expect(bar).not.toMatch(/fill=\{/);
   });
 

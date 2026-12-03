@@ -53,13 +53,29 @@ const WORDED: ReadonlySet<ObservationValue["type"]> = new Set<ObservationValue["
  * Hands and the count under Body) the entry is quoted on no tile, rather than
  * on one whose moments would not show it. Every other entry keeps its areas.
  */
-function quotedDomains(o: Observation, shelfById: ReadonlyMap<string, ShelfId>): readonly DomainId[] {
+export function quotedDomains(o: Observation, shelfById: ReadonlyMap<string, ShelfId>): readonly DomainId[] {
   const v = o.value;
   if (v.type !== "milestone" && v.type !== "keepsake") return o.domains;
   const shelf = shelfById.get(v.milestoneId) ?? o.shelf ?? shelfOfOrUndefined(o);
   if (!shelf) return o.domains;
   const counted = shelfDef(shelf).domain;
   return o.domains.includes(counted) ? [counted] : [];
+}
+
+/** H15: a parent-written entry that carries the parent's own words (the
+ *  portrait's leaves and every tile quote read the same two sets). */
+export function isParentWorded(o: Observation): boolean {
+  return PARENT_SOURCES.has(o.source) && WORDED.has(o.value.type);
+}
+
+/** H15: milestone id → the shelf its Seen-it count uses (shelfOfMilestone). */
+export function milestoneShelfIndex(milestones: readonly Milestone[]): Map<string, ShelfId> {
+  const shelfById = new Map<string, ShelfId>();
+  for (const m of milestones) {
+    const shelf = shelfOfMilestone(m);
+    if (shelf) shelfById.set(m.id, shelf);
+  }
+  return shelfById;
 }
 
 /** The newest parent-written entry per domain, from the record already loaded

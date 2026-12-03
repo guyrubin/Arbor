@@ -623,7 +623,7 @@ export default function ClayTheatre() {
           {flash > 0 && <span key={flash} className="ct-flash" aria-hidden="true" />}
         </div>}>
         {phase === 'opening' && <PlayOpening title={w.title} place={w.place} onDone={() => { setPhase('play'); sound.current?.ambience(PLAY_AMBIENCE.hall); }} />}
-        <HudCoach who="bebe" mood={mood} line={line} onPoke={() => { touch(); sound.current?.note(9, { gain: 0.04, length: 0.3 }); say('poke', 'happy'); }} pokeLabel={w.coach.pokeLabel} quiet={premiering} />
+        <HudCoach who="aya" mood={mood} line={line} onPoke={() => { touch(); sound.current?.note(9, { gain: 0.04, length: 0.3 }); say('poke', 'happy'); }} pokeLabel={w.coach.pokeLabel} quiet={premiering} />
         <HudQuest label={w.quest.label} current={questIndex} steps={[
           { key: 'shape', label: w.quest.shape, done: done.shape, icon: <Hand aria-hidden="true" /> },
           { key: 'animate', label: w.quest.animate, done: done.animate, icon: <Camera aria-hidden="true" /> },

@@ -91,8 +91,15 @@ export function collectFontSampleCandidates(pictographRules = []) {
     for (const scope of [...document.querySelectorAll(scopeSelector)].slice(0, 4)) {
       const bounds = scope.getBoundingClientRect();
       if (!bounds.width || !bounds.height) continue;
-      let count = 0;
-      for (const el of [...scope.querySelectorAll('*')].slice(0, 600)) {
+      let count = 0, budget = 0;
+      for (const el of scope.querySelectorAll('*')) {
+        // The 600-element budget is spent only by boxes that reach the visible
+        // scope, so a route scrolled deep into a long page still samples the
+        // text on screen (#/day-windows: the first visible glyph is element
+        // ~640). Off-screen elements are still checked below, never skipped.
+        const box = el.getBoundingClientRect();
+        const onScreen = !(box.width || box.height) || (box.bottom > Math.max(0, bounds.top) && box.top < Math.min(innerHeight, bounds.bottom) && box.right > Math.max(0, bounds.left) && box.left < Math.min(innerWidth, bounds.right));
+        if (onScreen && ++budget > 600) break;
         if (seen.has(el) || el.closest('[hidden], [aria-hidden="true"], .msr, .material-symbols-rounded, svg')) continue;
         // Native details hides its content without a hidden attribute or a
         // display:none computed style on each descendant. Range geometry can

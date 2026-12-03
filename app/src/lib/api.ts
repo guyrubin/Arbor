@@ -1,5 +1,6 @@
 import { toAnalyzeLogInputs } from "./analyzeLogPayload";
 import { isArborPaused } from "./pauseArbor";
+import { getPhoneSetting } from "./phoneSettings";
 import { toDigestLogInputs, toDigestMilestoneInputs } from "./digestPayload";
 import type { ActionPlan, BedtimeStory, BehaviorAnalysis, SchoolBrief, ChildProfile, BehaviorLog, Milestone, HeroJourneyRender, CoachContract, CouncilTake, MemoryReviewItem, ShareGrant, ShareRole, SharedPacketView, ConsentGrant, ConsentPurpose, DeletionReceipt } from "../types";
 import type { AdventureScenario } from "../practice/content";
@@ -576,6 +577,11 @@ export const api = {
   /** Family plan v1: the dated things a pasted school message asks of the family (nothing is stored). */
   extractFamilyPlan: (payload: { text: string; language: "en" | "he"; today: string; childName?: string }) =>
     post<import("./familyPlan/draft").FamilyPlanExtractResult>("/api/family-plan/extract", payload),
+  /** H18 (Guy 2 Dec 2026: child_voice approved for the clip coach only): the parent's
+   *  2-minute play clip → the words heard, counts and one line about the parent's
+   *  turns. voice_processing consent; the server keeps no audio (D7). */
+  clipCoach: (payload: { childId: string; audio: { dataUrl: string }; durationSec: number; language: "en" | "he"; childName?: string }) =>
+    post<import("./care/clipCoachNotes").ClipCoachResponse>("/api/speech/clip-coach", payload),
   // childId is REQUIRED by the server's COPPA gate (requireConsent reads it from
   // the body); without it /api/vision fails closed with 451. The caller passes the
   // active child's id. AIX-S1: `language` (getAiLanguage()) drives the server-side
@@ -639,7 +645,7 @@ export const api = {
   sharedPacket: (grantId: string, scope?: string) =>
     get<SharedPacketView>(`/api/shared/${encodeURIComponent(grantId)}/packet${scope ? `?scope=${encodeURIComponent(scope)}` : ""}`),
   // COPPA-2026 consent: grant/list/revoke purpose-scoped parental consent.
-  grantConsent: (payload: { childId: string; purpose: ConsentPurpose; granted?: boolean }) =>
+  grantConsent: (payload: { childId: string; purpose: ConsentPurpose; granted?: boolean; clipCoach?: boolean }) =>
     post<{ grant: ConsentGrant }>("/api/consent", payload),
   listConsent: (childId: string) =>
     get<{ grants: ConsentGrant[] }>(`/api/consent/${encodeURIComponent(childId)}`),
@@ -672,7 +678,9 @@ export const api = {
   } = {}, opts: { signal?: AbortSignal } = {}) =>
     liveStartupRequest<{ available: boolean; token?: string; model?: string; expiresAt?: string; usageSessionId?: string; reason?: string; systemInstruction?: string; speechConfig?: unknown;
       /** B-AIOPS-02: the server-reserved slice and what the family has left today. */
-      budget?: { reservedMs: number; remainingMs: number; allowanceMs: number; resetAt: string } }>(payload, opts.signal,
+      budget?: { reservedMs: number; remainingMs: number; allowanceMs: number; resetAt: string } }>(
+        // H32: Talk speaks in the voice chosen in Settings › On your phone (server allow-lists it).
+        { ...payload, voice: getPhoneSetting("voice") }, opts.signal,
         payload.renewOf ? LIVE_RENEWAL_TIMEOUT_MS : LIVE_STARTUP_TIMEOUT_MS),
   // VC-2/VC-3: the authoritative per-turn Live screen. The liveTurnGuard treats
   // ANY failure of this call (network / non-200 / timeout) as FLAGGED (VC-5).
@@ -772,6 +780,8 @@ export type EntitlementInfo = {
   imageAllowance?: { perDay: number; perMonth: number; heroPer30Days: number };
   /** BD-53: ISO end of the 14-day trial (running or past); null when unknown. */
   trialEndsAt?: string | null;
+  /** H12: the trial's length in days (server TRIAL_DAYS). */
+  trialDays?: number;
   /** BD-53: true once the trial is over and nothing is paid — AI answers 402. */
   accessEnded?: boolean;
   /** BD-53/P2: checkout currencies the server offers (BILLING_CURRENCIES); € always. */

@@ -332,7 +332,9 @@ describe('Tiny Structures: the words', () => {
     for (const piece of [...PIECES.assisted, ...PIECES.full]) { expect(TINY_BUILDERS_COPY.he.picked[piece.kind]).toBeTruthy(); expect(TINY_BUILDERS_COPY.en.clicked[piece.kind]).toBeTruthy(); expect(TINY_BUILDERS_COPY.he.pieces[piece.kind]).toBeTruthy(); }
     for (const key of [...DIVE_QUEST, ...LAND_QUEST, 'spin'] as const) expect(TINY_BUILDERS_COPY.he.steps[key]).toBeTruthy();
     expect(TINY_BUILDERS_COPY.en.captions).toHaveLength(5); expect(TINY_BUILDERS_COPY.he.captions).toHaveLength(5);
-    expect(tinyLine(TINY_BUILDERS_COPY.en.toast.closer, '1,000')).toBe('1,000 times closer');
+    expect(tinyLine(TINY_BUILDERS_COPY.en.toast.closer, TINY_BUILDERS_COPY.en.toast.closerBy[3])).toBe('Ten thousand times closer');
+    expect(tinyLine(TINY_BUILDERS_COPY.he.toast.closer, TINY_BUILDERS_COPY.he.toast.closerBy[0])).toBe('מתקרבים פי עשרה');
+    for (const words of [...TINY_BUILDERS_COPY.en.toast.closerBy, ...TINY_BUILDERS_COPY.he.toast.closerBy]) expect(words).not.toMatch(/\d/);
   });
 });
 
@@ -345,8 +347,8 @@ describe('Tiny Structures: the kit pictures and the notes', () => {
       expect(art.source.length).toBeGreaterThan(10); expect(art.width).toBeGreaterThan(0); expect(art.height).toBeGreaterThan(0);
       if (/tiny-builders-/.test(art.src)) expect(/bebe|gobgob|crew/.test(art.src)).toBe(false);
     }
-    // Bebe appears only as the shared HUD's coach head, from the shared library's named files.
-    for (const stem of Object.values(COACH_HEADS.bebe)) expect(stem).toMatch(/^kit-bebe-/);
+    // Bebe is never drawn as a host: the shared HUD has no head for him, and Aya speaks every line.
+    expect(Object.keys(COACH_HEADS)).not.toContain('bebe');
     for (const file of ['tinyEngine.ts', 'tinyBench.ts', 'tinyPond.ts', 'tinyRender.ts', 'TinyBuilders.tsx']) expect(/kit-bebe|kit-gobgob/.test(source(file)), file).toBe(false);
   });
   it('the rules file carries the SIMPLIFICATIONS note, and the canvas files carry no colour literal', () => {

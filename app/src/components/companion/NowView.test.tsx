@@ -9,6 +9,7 @@ import { learnCardById } from "../../learn/learnCards";
 import { TALK_TOGETHER } from "../../content/programs/talkTogether";
 import { PROGRAM_WEEK_LESSON_FLAG } from "../../lib/programs/weekLessonBrief";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
+import { NOW_BY_HOUR_FLAG } from "./hour/flag";
 
 const KNOWN_AGE = { id: "child-a", name: "Noa", age: 4, interests: [], activeGoals: [] };
 
@@ -88,6 +89,14 @@ import NowView from "./NowView";
 import NowRecommendation from "./NowRecommendation";
 import { clearAcceptFailed } from "./nowGuideAccept";
 import { todayFile } from "../../testTodaySource";
+
+/** H04 (Now by the hour) is on in dev and tests and off in production until G-HE
+ *  (hour/flag.ts). The cases that pin the v10.1 fixed lead order, kicker and
+ *  subtitle (production's Now today) run the flag-off path explicitly (a device
+ *  "0"); the hour path has its own suite (hour/NowByHour.test.tsx). */
+function legacyNow() {
+  vi.stubGlobal("localStorage", { getItem: (key: string) => (key === NOW_BY_HOUR_FLAG ? "0" : null), setItem: () => {}, removeItem: () => {} });
+}
 
 function button(label: string) {
   const found = state.buttons.find((item) => React.Children.toArray(item.children).includes(label));
@@ -290,6 +299,7 @@ describe("Now record and visit leads", () => {
   const note = { id: "parent-note", timestamp: "2026-07-09T08:10:00", behaviorType: "Moment", trigger: "Calmed and put shoes on within eight minutes.", notes: "", response: "Never quote this generated response." };
   const appointment = { id: "visit-specific", who: "", role: "Speech therapist", profession: "slp", when: "", whenIso: "2026-10-14T10:00:00", mode: "In person", status: "confirmed" };
   it.each(["en", "he"] as const)("%s: opens with the real parent note and three touch answers, with no model call", lang => {
+    legacyNow(); // H04: at 08:00 the morning leads; the record question leads by the hour in the evening (NowByHour.test).
     state.lang = lang; state.behaviorLogs = [note];
     const html = renderToStaticMarkup(<NowView />);
     expect(html).toContain('data-module="now-record"');
@@ -344,6 +354,7 @@ describe("Now record and visit leads", () => {
     expect(html).not.toContain('data-module="now-record"');
   });
   it("an already-saved record answer stays a quiet receipt after re-entry without a second question", () => {
+    legacyNow(); // H04: by the hour the answered record leaves the morning list ("Done things leave this list").
     state.behaviorLogs = [note];
     state.actionLoop = [{ id: "record.child-a.2026-10-12", recommendation: note.trigger, recordKey: "note:parent-note", reflection: "easier", source: "from-record", capacity: "tiny", status: "completed", acceptedAt: "2026-10-12T07:00:00", outcomeAt: "2026-10-12T07:00:00" }];
     const html = renderToStaticMarkup(<NowView />);
@@ -361,6 +372,7 @@ describe("Now record and visit leads", () => {
     resolve(); await Promise.resolve();
   });
   it("leads with the Now kicker (no date, no picture, no age) and still hands the loop clock on", () => {
+    legacyNow(); // H04: by the hour the head is the date, the clock and the hour's greeting (NowByHour.test).
     vi.setSystemTime(new Date(2026, 9, 14, 20, 30));
     const html = renderToStaticMarkup(<NowView />);
     // v10.1: the stage's head line is the screen's one h1 (the shell's top bar names the place).
@@ -373,6 +385,7 @@ describe("Now record and visit leads", () => {
     expect(state.moreProps.now.getTime()).toBe(Date.now());
   });
   it.each(["en", "he"] as const)("%s: tonight is one step, then what waits, the week and what is coming, as numbered stops", (lang) => {
+    legacyNow(); // H04: by the hour stop 1's line is the hour's reason (NowByHour.test).
     state.lang = lang;
     const copy = NOW_COPY[lang];
     const html = renderToStaticMarkup(<NowView />);
@@ -673,6 +686,7 @@ describe("v3 F-NOW-1 · the plan card's body and the guide reader", () => {
   });
 
   it.each(["en", "he"] as const)("%s: every lead speaks through the one plan body - an always-visible Picked line, its time and size in words, one primary move", lang => {
+    legacyNow(); // H04: the record lead at 08:00 is the v10.1 order; by the hour it leads in the evening (NowByHour.test).
     state.lang = lang;
     const copy = NOW_COPY[lang];
     const note = { id: "parent-note", timestamp: "2026-07-09T08:10:00", behaviorType: "Moment", trigger: "Calmed and put shoes on within eight minutes.", notes: "", response: "" };

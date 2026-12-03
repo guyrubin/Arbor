@@ -7,12 +7,12 @@ import { GameShell, GameFinish } from '../../../game/GameShell';
 import { kidSfx } from '../../../audio/kidAudio';
 import { StudioPlayHero } from '../../StudioPlayHero';
 import { AdventureSprout, useAdventureVoice } from './AdventureGuide';
-import { AdventureHeading, AdventureSteps, ChallengePicker } from './AdventureShared';
+import { AdventureHeading, AdventureSteps, ChallengePicker, useQuickStart } from './AdventureShared';
 import { ADVENTURE_COPY } from './adventureCopy';
 import { defaultChallenge, type Challenge } from './adventureRules';
 import { BopFriend, BopScene, BopSprite } from './BopArt';
 import { createBopTones, type BopTones } from './bopTones';
-import { FIVE_FRIEND_SUN_COPY, countAlong, countOnLine, sunLine, turnLine } from './fiveFriendSunCopy';
+import { FIVE_FRIEND_SUN_COPY, countAlong, countOnLine, friendsLine, sunLine, sunNumber, turnLine } from './fiveFriendSunCopy';
 import { CHOCK_SEAT, FRIEND_TOTAL, HOP_MS, JOIN_MS, PADS, PATH_END, SEAT_PADS, SUN_MS, SUN_SEATS, TURN_MS, TURN_TICKS, WOBBLE_MS, hintShown, hopCheck, nextArrival, padCell, spinFor, spinMax, wheelTurn } from './fiveFriendSunRules';
 import './fiveFriendSun.css';
 
@@ -106,11 +106,12 @@ export default function FiveFriendSun() {
   const hinted = phase === 'count' && hintShown(challenge, misses) ? position + spin : 0;
   const here = padCell(at), before = padCell(Math.max(0, at - 1));
 
+  const start = useQuickStart(phase, () => setPhase('spin'));
   return <GameShell fullBleed autoNarrate={false} worldId="pattern" title={w.title} instruction={w.instruction} hearIt={narration}>
     {phase === 'done'
       ? <GameFinish title={w.finishTitle} subtitle={w.transfer} onPlayAgain={() => reset(challenge)} playAgainLabel={shared.again} homeLabel={shared.home} />
       : <section className="adventure adventure--bop adventure--sun" data-adventure="sun" data-phase={phase} dir={lang === 'he' ? 'rtl' : 'ltr'}>
-        <div className="adventure-toolbar">{phase === 'ready' && <ChallengePicker value={challenge} onChange={reset} words={shared} />}<AdventureSteps done={seated} total={FRIEND_TOTAL} /></div>
+        <div className="adventure-toolbar">{(phase === 'ready' || (start.quick && seated === 0)) && <ChallengePicker value={challenge} onChange={level => { start.rearm(); reset(level); }} words={shared} />}<AdventureSteps done={seated} total={FRIEND_TOTAL} /></div>
         <AdventureHeading focusKey={`${phase}:${position}:${spin}:${fresh ?? -1}`} onHear={guide.replay} muted={guide.muted || hopping} hearLabel={w.hear}>{cue}</AdventureHeading>
         <div className="bop-stage sun-stage">
           <BopScene scene="scene-sun" />
@@ -121,7 +122,7 @@ export default function FiveFriendSun() {
                 {seated > 0 && <span className="sun-burst" key={seated} aria-hidden="true" />}
                 <BopSprite name="sun-unlit" size="100%" flat />
                 <BopSprite name="sun-lit" size="100%" flat className="sun-flower__lit" />
-                <span className="sun-count">{sunLine(w.friendsHere, seated)}</span>
+                <span className="sun-count">{friendsLine(w, seated)}</span>
               </div>
               {SUN_SEATS.map((who, seat) => {
                 const sitting = seat < seated, glad = fresh === seat || phase === 'sun';
@@ -141,9 +142,9 @@ export default function FiveFriendSun() {
               <span className="sun-mat" role="img" aria-label={w.mat} />
               {PADS.map(pad => {
                 const cell = padCell(pad);
-                return <button type="button" key={pad} className="bop-piece sun-pad" style={{ gridColumn: cell.column + 1, gridRow: 2 - cell.row }} data-pad={pad} data-row={cell.row} data-here={pad === at} data-hint={pad === hinted} data-wobble={pad === wobble} disabled={phase !== 'count'} aria-label={sunLine(pad === at ? w.padHero : w.pad, pad)} onClick={() => tapPad(pad)}>
+                return <button type="button" key={pad} className="bop-piece sun-pad" style={{ gridColumn: cell.column + 1, gridRow: 2 - cell.row }} data-pad={pad} data-row={cell.row} data-here={pad === at} data-hint={pad === hinted} data-wobble={pad === wobble} disabled={phase !== 'count'} aria-label={sunLine(pad === at ? w.padHero : w.pad, sunNumber(w, pad))} onClick={() => tapPad(pad)}>
                   <BopSprite name="pad-cream" size={50} flat />
-                  <span className="bop-chip sun-pad__chip">{String(pad)}</span>
+                  <span className="bop-chip sun-pad__chip" data-dots={pad} aria-hidden="true">{Array.from({ length: pad }, (_, dot) => <i key={dot} />)}</span>
                   {pad === position && <span className="sun-pad__burst" key={position} aria-hidden="true">{Array.from({ length: 6 }, (_, ray) => <span key={ray} style={{ '--ray': ray } as CSSProperties} />)}</span>}
                 </button>;
               })}
@@ -159,7 +160,7 @@ export default function FiveFriendSun() {
         <div className="adventure-actions">
           {phase === 'ready'
             ? <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary adventure-go" onClick={() => setPhase('spin')}><Play size={21} aria-hidden="true" />{w.start}</button>
-            : <button type="button" className="sun-spinner" data-face={spin} data-ready={phase === 'spin'} data-faces={spinMax(challenge)} disabled={phase !== 'spin'} aria-label={phase === 'turning' ? w.turning : spin ? sunLine(w.spinnerShows, spin) : w.spinner} onClick={turn}>
+            : <button type="button" className="sun-spinner" data-face={spin} data-ready={phase === 'spin'} data-faces={spinMax(challenge)} disabled={phase !== 'spin'} aria-label={phase === 'turning' ? w.turning : spin ? sunLine(w.spinnerShows, sunNumber(w, spin)) : w.spinner} onClick={turn}>
               {/* The wheel: one wedge per hop it can ask for, each marked with its dots. It turns, and the wedge under the pointer is the hop. */}
               <span className="sun-wheel" aria-hidden="true" style={{ '--wheel-turn': `${wheel}deg` } as CSSProperties}>
                 {Array.from({ length: spinMax(challenge) }, (_, wedge) => <span key={wedge} className="sun-wheel__wedge" style={{ '--wedge': wedge, '--wedges': spinMax(challenge) } as CSSProperties}>{Array.from({ length: wedge + 1 }, (_, dot) => <span key={dot} className="sun-wheel__dot" />)}</span>)}
@@ -167,7 +168,6 @@ export default function FiveFriendSun() {
               <span className="sun-spinner__hub" key={spin ? `hub-${wheel}` : 'hub-idle'}>
                 {spin ? <span className="sun-spinner__pips" aria-hidden="true">{Array.from({ length: spin }, (_, index) => <i key={index} />)}</span> : <RotateCw size={26} aria-hidden="true" />}
               </span>
-              {spin > 0 && <span className="bop-chip sun-spinner__count" key={`count-${wheel}`}>{String(spin)}</span>}
             </button>}
         </div>
       </section>}

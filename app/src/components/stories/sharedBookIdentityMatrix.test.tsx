@@ -12,6 +12,7 @@ import { KID_THEME_IDS, kidArt, storyCoverKey, storyCoverArt } from "../../lib/k
 import { JOSEPH_STORY_ART, JOSEPH_STORY_ID, STORY_ART_BEATS } from "../../lib/storyPlateArt";
 import { KidBookCover } from "../kidmode/KidBookCover";
 import { StoryArtwork } from "./StoryArtwork";
+import { LanguageProvider } from "../../context/LanguageContext";
 
 const A = "data:image/svg+xml,synthetic-identity-A";
 const B = "data:image/svg+xml,synthetic-identity-B";
@@ -58,8 +59,8 @@ describe("B-BOOK-31 reviewed Joseph cover and every static page (synthetic marku
     expect(art.childFree).toBe(true);
     expect(art.hasHero).toBe(false);
     for (const own of identities) {
-      const markup = renderToStaticMarkup(<StoryArtwork art={art} lang={lang}
-        heroUrl={own} heroName="Synthetic" decision={art.id === "decision"} />);
+      const markup = renderToStaticMarkup(<LanguageProvider><StoryArtwork art={art} lang={lang}
+        heroUrl={own} heroName="Synthetic" decision={art.id === "decision"} /></LanguageProvider>);
       expect(markup).toContain(art.src);
       expectOnlyOwn(markup, own, !!own);
       expect(markup).toContain('data-story-own-hero="' + (own ? "approved" : "mascot") + '"');

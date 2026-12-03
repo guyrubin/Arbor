@@ -49,12 +49,22 @@ const MAKERS: Partial<Record<StudioActivityId, { guide: StudioGuideId; copy: Lin
   "clay-theatre": { guide: "aya", copy: CLAY_THEATRE_COPY }, "bottle-lab": { guide: "aya", copy: BOTTLE_LAB_COPY }, "ice-age-friend": { guide: "pep", copy: ICE_AGE_FRIEND_COPY },
   "tiny-builders": { guide: "aya", copy: TINY_BUILDERS_COPY }, "fox-trail": { guide: "pep", copy: FOX_TRAIL_COPY }, "maker-desk": { guide: "chock", copy: MAKER_DESK_COPY },
 };
-/** How each animal guide shows it is glad: ears, tail, posture. */
-const GLAD: Record<StudioGuideId, { en: string; he: string }> = {
-  sprout: { en: "I saw the whole thing. Again, or something new?", he: "ראיתי הכול. עוד פעם, או משהו חדש?" },
-  pep: { en: "Pep's tail hasn't stopped going.", he: "הזנב של פפ לא מפסיק לכשכש." },
-  chock: { en: "Chock's tail is drumming the floor.", he: "הזנב של צ׳וק מתופף על הרצפה." },
-  aya: { en: "Aya's ears are straight up.", he: "האוזניים של איה זקופות." },
+/** Each maker's own last word: its host's body, reacting to that maker's own
+ *  ending (ears, tail, posture; never a verdict). One line per maker, so no
+ *  two unrelated games ever end on the same sentence. */
+const MAKER_FINISH: Record<string, { en: string; he: string }> = {
+  "mend-bowl": { en: "Chock sniffs along the gold seams, tail going slow.", he: "צ׳וק מרחרח לאורך תפרי הזהב, והזנב מכשכש לאט." },
+  "crank-works": { en: "Chock's head bobs up and down with the crank.", he: "הראש של צ׳וק עולה ויורד יחד עם הארכובה." },
+  "maker-desk": { en: "Chock stretches out under the desk, chin on paws.", he: "צ׳וק נמתח מתחת לשולחן, הסנטר על הכפות." },
+  "stitch-garden": { en: "Aya's nose twitches at every stitched flower.", he: "האף של איה רוטט מול כל פרח רקום." },
+  "paper-boat": { en: "Aya's ears droop sleepily as the book closes.", he: "האוזניים של איה נשמטות בעייפות כשהספר נסגר." },
+  "season-dial": { en: "Aya's ears turn with the seasons, round and round.", he: "האוזניים של איה מסתובבות עם העונות, סביב סביב." },
+  "clay-theatre": { en: "Aya thumps a back paw, like a round of applause.", he: "איה רוקעת ברגל האחורית, כמו מחיאות כפיים." },
+  "bottle-lab": { en: "Aya peers through the glass, nose pressed close.", he: "איה מציצה דרך הזכוכית, האף צמוד אליה." },
+  "tiny-builders": { en: "Aya sits up tall beside the tiny model.", he: "איה מזדקפת ליד הדגם הזעיר." },
+  "windup-race": { en: "Pep runs a lap of the room, tail high.", he: "פפ רץ סיבוב בחדר, הזנב למעלה." },
+  "ice-age-friend": { en: "Pep curls up in the snow, tail over nose.", he: "פפ מתכרבל בשלג, הזנב על האף." },
+  "fox-trail": { en: "Pep sits by the glowing dome, tail sweeping the path.", he: "פפ יושב ליד הכיפה הזוהרת, הזנב מטאטא את השביל." },
 };
 
 /** The Bop games that the Next Studio switch puts on the host tiles. */
@@ -86,8 +96,8 @@ const BASE: Partial<Record<StudioActivityId, GameVoice>> = {
     en: { intro: "Pep lies down by the cards, nose on paws, eyes on every card you turn.", beats: ["Turn over two cards", "Same picture? They stay up", "Find every pair"], finish: "All pairs found!", finishLine: "Every card is face up. Pep's tail thumps the floor." },
     he: { intro: "פפ שוכב ליד הקלפים, האף על הכפות, העיניים על כל קלף שהופכים.", beats: ["הופכים שני קלפים", "אותה תמונה? נשארים גלויים", "מוצאים את כל הזוגות"], finish: "כל הזוגות נמצאו!", finishLine: "כל הקלפים גלויים. הזנב של פפ מתופף על הרצפה." } },
   pattern: { guide: "aya",
-    en: { intro: "A row of pictures with one gap at the end. Aya's ears tip toward it.", beats: ["Look along the row", "Tap the one that comes next", "Six rows in a set"], finish: "Six patterns, finished", finishLine: "Six rows, every gap filled. Aya's ears are straight up." },
-    he: { intro: "שורה של תמונות, ובסופה מקום ריק. האוזניים של איה נוטות אליו.", beats: ["מביטים לאורך השורה", "נוגעים במה שבא אחר כך", "שש שורות בסט"], finish: "שישה דפוסים, הושלמו", finishLine: "שש שורות, כל מקום ריק התמלא. האוזניים של איה זקופות." } },
+    en: { intro: "A row of pictures with one gap at the end. Aya's ears tip toward it.", beats: ["Look along the row", "Tap the one that comes next", "Six rows in a set"], finish: "Six patterns, finished", finishLine: "Six rows, every gap filled. Aya hops along the row once more." },
+    he: { intro: "שורה של תמונות, ובסופה מקום ריק. האוזניים של איה נוטות אליו.", beats: ["מביטים לאורך השורה", "נוגעים במה שבא אחר כך", "שש שורות בסט"], finish: "שישה דפוסים, הושלמו", finishLine: "שש שורות, כל מקום ריק התמלא. איה קופצת לאורך השורה עוד פעם." } },
   puzzle: { guide: "chock",
     en: { intro: "One picture, cut into pieces. Chock's nose pushes the first piece toward you.", beats: ["Pick a piece", "Tap where it belongs", "Fill the whole picture"], finish: "Your picture is complete!", finishLine: "Every piece found its place. The whole picture is back together." },
     he: { intro: "תמונה אחת, חתוכה לחלקים. האף של צ׳וק דוחף אליכם את החלק הראשון.", beats: ["בוחרים חלק", "נוגעים במקום שלו", "משלימים את כל התמונה"], finish: "התמונה שלך שלמה!", finishLine: "כל חלק מצא את המקום שלו. התמונה חזרה להיות שלמה." } },
@@ -110,8 +120,8 @@ const WORLD_GUIDE = { playbank: "pep", stories: "aya", studio: "chock", feelings
 const FALLBACK: Record<StudioGuideId, { en: VoiceLines; he: VoiceLines }> = {
   sprout: { en: { intro: "I'm right here if you want a hint.", beats: [], finish: "That's the whole game", finishLine: "Play it again, or pick another one." }, he: { intro: "אני כאן אם צריך רמז.", beats: [], finish: "זה כל המשחק", finishLine: "אפשר לשחק שוב, או לבחור משחק אחר." } },
   pep: { en: { intro: "Pep is up on all four paws, tail going.", beats: [], finish: "That's the whole game", finishLine: "Pep's tail hasn't stopped. Play it again, or pick another one." }, he: { intro: "הזנב של פפ כבר מכשכש.", beats: [], finish: "זה כל המשחק", finishLine: "הזנב של פפ לא מפסיק לכשכש. אפשר לשחק שוב, או לבחור משחק אחר." } },
-  chock: { en: { intro: "Chock settles in close, ears up.", beats: [], finish: "That's the whole game", finishLine: "Chock's tail is drumming the floor. Play it again, or pick another one." }, he: { intro: "האוזניים של צ׳וק זקופות.", beats: [], finish: "זה כל המשחק", finishLine: "הזנב של צ׳וק מתופף על הרצפה. אפשר לשחק שוב, או לבחור משחק אחר." } },
-  aya: { en: { intro: "Aya's ears turn your way.", beats: [], finish: "That's the whole game", finishLine: "Aya's ears are straight up. Play it again, or pick another one." }, he: { intro: "האוזניים של איה פונות אליכם.", beats: [], finish: "זה כל המשחק", finishLine: "האוזניים של איה זקופות. אפשר לשחק שוב, או לבחור משחק אחר." } },
+  chock: { en: { intro: "Chock settles in close, ears up.", beats: [], finish: "That's the whole game", finishLine: "Chock rolls over, paws in the air. Play it again, or pick another one." }, he: { intro: "האוזניים של צ׳וק זקופות.", beats: [], finish: "זה כל המשחק", finishLine: "צ׳וק מתגלגל על הגב, הכפות באוויר. אפשר לשחק שוב, או לבחור משחק אחר." } },
+  aya: { en: { intro: "Aya's ears turn your way.", beats: [], finish: "That's the whole game", finishLine: "Aya hops in a happy circle. Play it again, or pick another one." }, he: { intro: "האוזניים של איה פונות אליכם.", beats: [], finish: "זה כל המשחק", finishLine: "איה קופצת במעגל. אפשר לשחק שוב, או לבחור משחק אחר." } },
 };
 
 function voiceFor(id: StudioActivityId): GameVoice | null {
@@ -120,20 +130,23 @@ function voiceFor(id: StudioActivityId): GameVoice | null {
   return BASE[id] ?? null;
 }
 
-export function studioGameVoice(id: StudioActivityId, lang: StudioLanguage, worldId?: keyof typeof WORLD_GUIDE): StudioGameVoice {
+/** `roomHost`: the host of the Kids Studio 3.0 room the game was opened from. It
+ *  carries into a game that has no authored host of its own (before the world's
+ *  host); an authored host always wins. Bebe and GobGob are never a host. */
+export function studioGameVoice(id: StudioActivityId, lang: StudioLanguage, worldId?: keyof typeof WORLD_GUIDE, roomHost?: Exclude<StudioGuideId, "sprout">): StudioGameVoice {
   const key = lang === "he" ? "he" : "en";
   const shared = { beatsLabel: BEATS_LABEL[key] };
   const maker = MAKERS[id];
   if (maker) {
     const own = maker.copy[key];
-    return { ...shared, guide: maker.guide, name: NAMES[maker.guide][key], intro: FALLBACK[maker.guide][key].intro, beats: [], finish: own.finish ?? FALLBACK[maker.guide][key].finish, finishLine: GLAD[maker.guide][key], transfer: own.transfer };
+    return { ...shared, guide: maker.guide, name: NAMES[maker.guide][key], intro: FALLBACK[maker.guide][key].intro, beats: [], finish: own.finish ?? FALLBACK[maker.guide][key].finish, finishLine: MAKER_FINISH[id]?.[key] ?? FALLBACK[maker.guide][key].finishLine, transfer: own.transfer };
   }
   const voice = voiceFor(id);
-  const guide: StudioGuideId = voice?.guide ?? (worldId ? WORLD_GUIDE[worldId] : "sprout");
+  const guide: StudioGuideId = voice?.guide ?? roomHost ?? (worldId ? WORLD_GUIDE[worldId] : "sprout");
   const lines = voice ? voice[key] : FALLBACK[guide][key];
   const transfer = voice && voice === NEXT[id] ? TRANSFER[id]?.[key].transfer : undefined;
   return { ...shared, guide, name: NAMES[guide][key], ...lines, transfer };
 }
 
 /** For tests: every authored game and its guide. */
-export const STUDIO_GAME_VOICES = { next: NEXT, base: BASE } as const;
+export const STUDIO_GAME_VOICES = { next: NEXT, base: BASE, makerFinish: MAKER_FINISH } as const;

@@ -9,6 +9,7 @@
  * review") shows the old time struck through and the new one, and becomes the
  * stage's primary.
  */
+import { phoneAlertsCopy } from "../phone/phoneAlertsCopy";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +22,8 @@ vi.mock("../../context/LanguageContext", async () => {
   const { translate } = await vi.importActual<typeof import("../../lib/i18n")>("../../lib/i18n");
   return { useLanguage: () => ({ t: (k: string, v?: Record<string, string | number>) => translate(h.lang, k, v), uiLang: h.lang }) };
 });
+// H20 (Arbor 2.0 R2): the visit→plan sync reads appointments; this screen test renders the plan it is given.
+vi.mock("../care/r2/useVisitPlanSync", () => ({ useVisitPlanSync: () => {} }));
 vi.mock("../../design/useComposition", () => ({ useComposition: () => h.composition }));
 // The dialogs portal to <body>; closed, they render nothing.
 vi.mock("./FpDialog", () => ({ FpDialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? <div data-fp-dialog="">{children}</div> : null) }));
@@ -93,7 +96,8 @@ describe("Family plan screen", () => {
     // Who has each date is named (the dates rail on desk; the reminders on phone).
     expect(t).toContain("Parent.two");
     if (composition === "phone") expect(html).not.toContain('id="fp-dates"');
-    expect(t).toContain(c.inAppOnly);
+    // H29: the reminders say honestly whether alerts reach this phone (none in a test DOM).
+    expect(t).toContain(phoneAlertsCopy.en.line.unavailable);
     expect(t).toContain("Return the visit form");
   });
 
@@ -129,7 +133,8 @@ describe("Family plan screen", () => {
     expect(t).toContain(c.stopsPhone.found);
     expect(t).toContain(c.fromTheMessage);
     for (const en of [...Object.values(familyPlanCopy.en.stops), ...Object.values(familyPlanCopy.en.stopsPhone)]) expect(t).not.toContain(en);
-    expect(t).not.toContain(familyPlanCopy.en.inAppOnly);
+    expect(t).not.toContain(phoneAlertsCopy.en.line.unavailable);
+    expect(t).toContain(phoneAlertsCopy.he.line.unavailable);
   });
 
   it("empty: production's own empty state, the add actions, and no zero figures", () => {

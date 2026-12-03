@@ -15,13 +15,16 @@ import React from "react";
 export type ChildContextHeaderProps = {
   /** Localized identity line (e.g. "Caring for Maya · age 4 · focus: sleep"). */
   identity: React.ReactNode;
-  /** Right-aligned actions (search, language, ask, kid-mode, etc.). */
+  /** H07: the place's name, between the chip and the actions (never a count or a verdict). */
+  place?: React.ReactNode;
+  /** Inline-end actions (Safety, Kids Studio). */
   actions?: React.ReactNode;
   className?: string;
 };
 
 export default function ChildContextHeader({
   identity,
+  place,
   actions,
   className = "",
 }: ChildContextHeaderProps) {
@@ -44,7 +47,7 @@ export default function ChildContextHeader({
       className={`flex flex-row items-center justify-between gap-2 min-w-0 flex-none px-4 sm:px-5 md:px-6 pb-2 ${className}`.trim()}
       style={{ paddingBlockStart: "max(8px, env(safe-area-inset-top, 0px))" }}
     >
-      <div className="flex flex-1 items-center gap-2 min-w-0">{identity}</div>
+      <div className="flex flex-1 items-center gap-2 min-w-0">{identity}{place && <span className="flex-1 min-w-0 text-end">{place}</span>}</div>
       {actions && <div className="flex-shrink-0 flex items-center justify-end">{actions}</div>}
     </header>
   );

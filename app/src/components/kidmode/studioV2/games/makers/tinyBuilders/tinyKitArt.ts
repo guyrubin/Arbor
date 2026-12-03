@@ -3,8 +3,7 @@
  * file it was cut from. Nothing is fetched or made at runtime. No picture of
  * this activity's own (`tiny-builders-*`) shows a child. Characters come from
  * the shared kit library only: Aya in the scene (`kit-aya-front`), and the
- * coach heads the shared HUD draws (Aya, and Bebe with his ProofLens:
- * `kit-bebe-face-*`, whose names carry `bebe` as the likeness register needs). */
+ * coach head the shared HUD draws (Aya; Bebe is never drawn as a host). */
 import { STUDIO_BOP_ROOT, STUDIO_MAKERS_ROOT } from '../../../../../../lib/kidThemeManifest';
 const BOP = STUDIO_BOP_ROOT, MAKERS = STUDIO_MAKERS_ROOT;
 export interface KitArt { src: string; src480: string; width: number; height: number; /** The kit file it was cut from. */ source: string }

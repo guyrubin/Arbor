@@ -263,9 +263,10 @@ describe("IA-06 · Breadcrumb markup", () => {
 describe("IA-06 · crumb levels follow the route's home and its pill row", () => {
   const t = (lang: "en" | "he") => (key: string) => translate(lang, key);
   it.each([
-    ["overview", ["Now", QUESTION]],
-    // v4: #/development is My child's "Milestones" reading.
-    ["development", ["My child", "Milestones", QUESTION]],
+    // H14 (AB-Phone "Now › Today", AB-Hebrew-Phone "עכשיו › היום"): Now's first tab is Today now.
+    ["overview", ["Now", "Today", QUESTION]],
+    // H15 (Arbor 2.0): #/development is My child's "Portrait" reading; #/milestones its own "Milestones" pill.
+    ["development", ["My child", "Portrait", QUESTION]],
     ["milestones", ["My child", "Milestones", QUESTION]],
     ["coach", ["Talk with Arbor", QUESTION]],
   ] as const)("EN %s", (tab, expected) => {
@@ -273,8 +274,8 @@ describe("IA-06 · crumb levels follow the route's home and its pill row", () =>
   });
 
   it("HE: the same levels in Hebrew", () => {
-    expect(crumbLevelsFor("development", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["הילד שלי", "אבני דרך", QUESTION]);
-    expect(crumbLevelsFor("overview", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["עכשיו", QUESTION]);
+    expect(crumbLevelsFor("development", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["הילד שלי", "דיוקן", QUESTION]);
+    expect(crumbLevelsFor("overview", QUESTION, "he", t("he")).map(l => l.label)).toEqual(["עכשיו", "היום", QUESTION]);
   });
 
   it("ancestors carry their routes; the sheet level carries none", () => {
@@ -474,21 +475,21 @@ describe("IA-06 · useSheetHistory owns one history entry", () => {
 });
 
 describe("IA-06 · the sheet's crumb", () => {
-  it("#/development with a selection open: My child › Milestones › its title", () => {
+  it("#/development with a selection open: My child › Portrait › its title (H15)", () => {
     state.activeTab = "development";
     const html = renderToStaticMarkup(<SheetBreadcrumb label="Mornings at home" close={vi.fn()} />);
-    expect(levelsOf(html).map(l => l.label)).toEqual(["My child", "Milestones", "Mornings at home"]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(["My child", "Portrait", "Mornings at home"]);
   });
 
-  it("#/overview with the question sheet open: Now › the question (the Now pill is not repeated)", () => {
-    expect(levelsOf(renderToStaticMarkup(<SheetBreadcrumb label={QUESTION} close={vi.fn()} />)).map(l => l.label)).toEqual(["Now", QUESTION]);
+  it("#/overview with the question sheet open: Now › Today › the question (H14: the first tab is Today, not a second Now)", () => {
+    expect(levelsOf(renderToStaticMarkup(<SheetBreadcrumb label={QUESTION} close={vi.fn()} />)).map(l => l.label)).toEqual(["Now", "Today", QUESTION]);
   });
 
   it("Hebrew: the levels in Hebrew under the Hebrew landmark name", () => {
     state.lang = "he"; state.activeTab = "development";
     const html = renderToStaticMarkup(<SheetBreadcrumb label="בוקר בבית" close={vi.fn()} />);
     expect(html).toContain('aria-label="נתיב ניווט"');
-    expect(levelsOf(html).map(l => l.label)).toEqual(["הילד שלי", "אבני דרך", "בוקר בבית"]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(["הילד שלי", "דיוקן", "בוקר בבית"]);
   });
 
   it("is always the compact crumb, pulled up under the dialog title", () => {
@@ -551,7 +552,7 @@ describe("IA-06 · the crumb renders inside the open dialog, under its title", (
       </Sheet>,
     );
     expectInDialog(html, lang, 'class="topic-sheet"');
-    expect(levelsOf(html).map(l => l.label)).toEqual([lang === "he" ? "עכשיו" : "Now", QUESTION]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(lang === "he" ? ["עכשיו", "היום", QUESTION] : ["Now", "Today", QUESTION]);
   });
 
   it.each(["en", "he"] as const)("the portrait selection on #/development (%s): the same, in the centred dialog", (lang) => {
@@ -563,7 +564,7 @@ describe("IA-06 · the crumb renders inside the open dialog, under its title", (
       </Modal>,
     );
     expectInDialog(html, lang, 'class="portrait-evidence"');
-    expect(levelsOf(html).map(l => l.label)).toEqual(lang === "he" ? ["הילד שלי", "אבני דרך", "Mornings at home"] : ["My child", "Milestones", "Mornings at home"]);
+    expect(levelsOf(html).map(l => l.label)).toEqual(lang === "he" ? ["הילד שלי", "דיוקן", "Mornings at home"] : ["My child", "Portrait", "Mornings at home"]);
   });
 
   it("with no sheet open, no crumb renders", () => {

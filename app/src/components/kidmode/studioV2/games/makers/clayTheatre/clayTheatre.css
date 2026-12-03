@@ -111,7 +111,7 @@
 .ct-gel[aria-pressed=true] { box-shadow: 0 0 0 3px var(--studio-teal-ink), 0 0 0 6px color-mix(in srgb, var(--studio-surface) 70%, transparent); }
 .ct-gel:active { scale: .92; }
 .ct-tiles { position: absolute; display: flex; align-items: flex-end; justify-content: center; gap: 4%; animation: ct-rise .5s var(--studio-ease-spring) .12s both; }
-.ct-tile { position: relative; flex: 1 1 0; min-inline-size: 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; transition: translate .2s var(--studio-ease-spring), scale .16s var(--studio-ease-spring); }
+.ct-tile { position: relative; flex: 1 1 0; display: flex; align-items: flex-end; min-inline-size: 44px; min-block-size: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; transition: translate .2s var(--studio-ease-spring), scale .16s var(--studio-ease-spring); }
 .ct-tile::after { content: ""; position: absolute; inset: -8px -2px; }
 .ct-tile img { display: block; inline-size: 100%; pointer-events: none; filter: drop-shadow(0 5px 6px color-mix(in srgb, var(--mk-shadow) 34%, transparent)); }
 .ct-tile[aria-pressed=true] { translate: 0 -12%; }

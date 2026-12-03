@@ -22,9 +22,10 @@ const components = path.join(here, "..");
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const FILES = [
-  ...["loop", "journal", "overview", "ui"].flatMap((dir) =>
+  ...["loop", "journal", "overview", "ui", "areas"].flatMap((dir) =>
     readdirSync(path.join(components, dir)).filter((f) => f.endsWith(".tsx") && !/\.test\./.test(f)).map((f) => path.join(dir, f)),
   ),
+  // H17: the area page (components/areas) carries the family's words and the say line too.
   // Parity 9 Oct: Today is NowView and the loop it runs.
   ...["NowView.tsx", "useNowLoop.ts", "NowLoopBlocks.tsx", "NowTodayLines.tsx", "NowRecommendation.tsx"].map((f) => path.join("companion", f)),
   path.join("tabs", "MilestonesTab.tsx"),

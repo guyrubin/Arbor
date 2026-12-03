@@ -102,6 +102,7 @@ done
 door_open
 download
 draft
+draw
 eco
 edit
 edit_note
@@ -119,6 +120,7 @@ extension
 eyebrow
 face
 fact_check
+family_home
 favorite
 feed
 feedback
@@ -205,13 +207,13 @@ moving
 museum
 music_note
 nearby
+nest_eco_leaf
 neurology
 nightlight
 no_photography
 note
 notes
 notifications
-notifications_off
 open_in_new
 overview
 owl
@@ -223,6 +225,7 @@ password
 pattern
 pause
 pending
+people
 person
 person_add
 person_remove
@@ -240,6 +243,7 @@ playing_cards
 playlist_add
 portrait
 preview
+print
 privacy
 problem
 progress_activity
@@ -259,6 +263,7 @@ resize
 restart_alt
 restaurant
 restaurant_menu
+resume
 rocket
 rocket_launch
 route
@@ -300,6 +305,7 @@ steps
 stethoscope
 stop
 stop_circle
+storage
 store
 straighten
 strategy
@@ -348,9 +354,11 @@ watch
 water
 waving_hand
 wb_sunny
+wb_twilight
 wc
 web
 weekend
+widgets
 window
 workspace_premium
 yard

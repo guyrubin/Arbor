@@ -66,6 +66,7 @@ vi.mock("../../design/useComposition", () => ({ useComposition: () => (state.pho
 vi.mock("./ChildDoors", async original => ({ ...(await original<typeof import("./ChildDoors")>()), useChildPhoneLayout: () => state.phone }));
 import ChildPortrait from "./ChildPortrait";
 import { ALL_MILESTONES } from "../../lib/milestoneData";
+import { toObservations } from "../../lib/observations";
 import { groupMilestonesByShelf } from "../../lib/milestones/shelfMap";
 import { RELEASE_VIEWPORTS } from "../../../scripts/capture/release-config.mjs";
 import { VERDICT_TEXT_PATTERNS } from "../../../scripts/capture/verdict-tokens.mjs";
@@ -99,7 +100,8 @@ function renderMyChild(vp: Viewport): string {
   state.phone = vp.w < 1024; // the composition seam: desk ≥ 1024 px, else phone
   state.profile = { id: "child-a", name: "Noa Example", birthDate: birthDate(30), strengths: ["Curiosity"], interests: [] };
   state.milestones = record();
-  state.observations = [];
+  // H15: the rings draw the record's leaves, so the Seen-it rows reach the page as observations.
+  state.observations = toObservations({ milestones: state.milestones }, state.profile as { id: string });
   const body = renderToStaticMarkup(<ChildPortrait />);
   const dir = vp.lang === "he" ? "rtl" : "ltr";
   return `<!doctype html><html lang="${vp.lang}" dir="${dir}"><head><meta charset="utf-8"></head><body><div id="root"><main>${body}</main></div></body></html>`;
@@ -134,7 +136,8 @@ describe("B-INF-08 — the sweep's measure is the one read here", () => {
       const html = renderMyChild(vp);
       expect(html.match(/data-testid="dev-map-tile"/g), cellOf(vp)).toHaveLength(8);
       expect((html.match(/data-tone="quiet"/g) ?? []).length, cellOf(vp)).toBeGreaterThanOrEqual(2);
-      expect(html, cellOf(vp)).toContain('data-testid="dev-map-seen-area"');
+      // H15: the growth rings' labels carry the area's count of things recorded.
+      expect(html, cellOf(vp)).toContain('data-tone="recorded"');
     }
   });
 });

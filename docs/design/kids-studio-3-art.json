@@ -1,0 +1,955 @@
+{
+ "pack": "kids-studio-3 v1",
+ "created": "2026-12-02",
+ "flag": "studio3 (on for everyone since 2 Dec 2026; ?studio3=0 opts a device out)",
+ "rule": "Reuse first: valley, portals, rooms (music, feelings), canal, hosts and cheers are shipped files; this pack holds only what had no shipped equivalent.",
+ "content": "No person, no text, no logo, no likeness. No Bebe or GobGob. Original toy-world props and rooms in the v30 kid register (white/cool-grey, graphite/teal, daylight; no gold, glow or night sky).",
+ "review": {
+  "status": "pending art and rights review before the flag widens",
+  "owner": "Kids design (art/rights approver per the platform blueprint §7)"
+ },
+ "design_reference": "Arbor Design System 2030 — Kids Studio 3.0 canvas (KS-Flow, KS-HF)",
+ "files": [
+  {
+   "path": "/visuals/studio-v2/kids3/chaos-run-course-1000.webp",
+   "sha256": "0eafd3e500ef52c93fc1578d94c3f601ce4e0c4696e7fd2015a414d73153fadd",
+   "what": "Chaos Run side-view course: ramp, water gap, finish (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "24a40969-145d-4d6b-a2ea-89b405636a8e",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/chaos-run-course.webp",
+   "sha256": "cc5642c0b4e981f2b0ad09ac186bb27fe6580baad22b96a7779072233d39152d",
+   "what": "Chaos Run side-view course: ramp, water gap, finish",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "24a40969-145d-4d6b-a2ea-89b405636a8e",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/garage-turntable-800.webp",
+   "sha256": "1d81db4c6ccaa9790eee02660a9a234d2d44615123311ff66d9f10e6e5c13ce7",
+   "what": "Chaos Garage, empty turntable (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "6bee8bb4-c993-4793-bb88-8c3ee3c6b03e",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/garage-turntable.webp",
+   "sha256": "6ac8370656d21abe96c8ef97cced505311dd732ff8fa8b80087247e4e49160e3",
+   "what": "Chaos Garage, empty turntable",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "6bee8bb4-c993-4793-bb88-8c3ee3c6b03e",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rover-side.webp",
+   "sha256": "eb7daf694e76a626925198e7c6e0f27942ee34a7681a7619e50462b939f0f89a",
+   "what": "Side view, no wheels, of the shipped Wind-up Racer rover (refs: makers/windup-race-rover-front, -rear)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "f263b0c4-2ae2-4924-a685-bd7c20ee3028",
+    "style_reference": "shipped /visuals/studio-v2/makers/windup-race-rover-front.webp + -rear.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/story-stage-v30-800.webp",
+   "sha256": "c81b4c687c1785fec5d447e2f8dc7a7f0e82c631f0230db12c9f4d14119b924a",
+   "what": "v30 toy theatre, curtains open, empty stage (replaces the pre-v30 gold stage for this room) (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "04579641-9687-412c-8548-7c5d5a8ae452",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/story-stage-v30.webp",
+   "sha256": "12305ea0f737167558d3c82cef5d54cf42893bb06101c3e23005339fd6168bfc",
+   "what": "v30 toy theatre, curtains open, empty stage (replaces the pre-v30 gold stage for this room)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "04579641-9687-412c-8548-7c5d5a8ae452",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-addon-bumper.webp",
+   "sha256": "9b4f332041856a078319bfe6c9c5cf5a4ea4dc450542fc842685d3ab7d5beb7d",
+   "what": "Add-on sheet cell 2",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "7e0ccf83-dba8-429e-bede-daca3b2bc0aa",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-addon-flag.webp",
+   "sha256": "fddf812206622d50ad9244296f6b519beed4cea4ab7c05fda3cec6d53dfb38c6",
+   "what": "Add-on sheet cell 3",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "7e0ccf83-dba8-429e-bede-daca3b2bc0aa",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-addon-wing.webp",
+   "sha256": "1f336d64ee265e9686b0d1095ddb5253efa64764c4a40f24822eb5df1f4e5884",
+   "what": "Add-on sheet cell 1",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "7e0ccf83-dba8-429e-bede-daca3b2bc0aa",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-ball.webp",
+   "sha256": "2c1e3a4bef608256204c98e7a147958f1a45f3e73e1337bf46029e5ec19d74ae",
+   "what": "Felt ball",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "812cc2c0-be8c-48ed-8e43-bc53a853d0e3",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-blocks.webp",
+   "sha256": "95e526393c4177b39c68b76f161f6352be171bf7de105b0c83199442b4e67309",
+   "what": "Block tower",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "3a0f675f-2f67-4976-a80a-fffab2962951",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-crank.webp",
+   "sha256": "9431f6c73a51ba45b767e376ffd1dc6ca00a676cc619527585547e28f068192c",
+   "what": "Crank machine",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "22718cc8-045c-4ba0-a012-70709156ef27",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-jack.webp",
+   "sha256": "e4e0a26f0838f7d86d46922b8d0b7d7644019eaaf2e506dd2b8f111c609ada90",
+   "what": "Jack-in-the-box",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "290b0f77-566d-4d0e-92d2-b7cf85d1b607",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-mouse.webp",
+   "sha256": "7a60a370afdf5161618a9ce6ca389e2d486d1bc460af68bfa004dafab46e4142",
+   "what": "Wind-up mouse",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "e9291be2-eb1e-4e77-8f3d-09511841df83",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-wheel-big.webp",
+   "sha256": "6dbf4c8d183ec2689fd8fd9ad6c42e7c901bc8be9b8297db2827602cb180e9cb",
+   "what": "Wheel sheet cell 1",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2a437fd1-6b35-4fef-8d6a-0c9f4acd646a",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-wheel-bouncy.webp",
+   "sha256": "6710b78fd3f419b2fe092f7d3b805f4bbc2ee9058dc096710c9c16dc30d30823",
+   "what": "Wheel sheet cell 3",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2a437fd1-6b35-4fef-8d6a-0c9f4acd646a",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toy-wheel-small.webp",
+   "sha256": "9c49b9f4351ea2b9016a85a7288bb5cf883dec12f3abce5bdd443acae2a3a417",
+   "what": "Wheel sheet cell 2",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "2a437fd1-6b35-4fef-8d6a-0c9f4acd646a",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toybox-room-800.webp",
+   "sha256": "f131644454f21b45c6f0885bd374822f35ed83719ae2ae820b284c3cc4dba6e6",
+   "what": "Toybox Mayhem room, empty floor and shelf, roll-up garage door (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "a0830554-7941-4758-bb5a-2aea60806188",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/toybox-room.webp",
+   "sha256": "2e31ff862e733e7cc7769e1ebe6a9f25cfe3b417922eca1cf10e8f2411a7727a",
+   "what": "Toybox Mayhem room, empty floor and shelf, roll-up garage door",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "a0830554-7941-4758-bb5a-2aea60806188",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/trail-garden-800.webp",
+   "sha256": "46ae98290d8e3c797e9e90641a992d4257ad6557488a779b31c33d9aadaf21a1",
+   "what": "Canal garden: bush, crate, barrel, low bridge, lock (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "a46ad837-0904-4b90-a3bf-88a7d88e8bab",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/trail-garden.webp",
+   "sha256": "a77295438f45b743b7177b3a5ee54e555c8a5f385f8e25aa5333bbaf5c5c55e8",
+   "what": "Canal garden: bush, crate, barrel, low bridge, lock",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "a46ad837-0904-4b90-a3bf-88a7d88e8bab",
+    "style_reference": "shipped /visuals/studio-v2/v30/valley-tall.webp"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/story-room.webp",
+   "sha256": "f5270cb17320cc83382a9d444510af97ac67e6a3341d35c653af0915f6f0ad25",
+   "what": "Story Stage: felt puppet theatre, clay table, paper-boat pond, book shelf",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "ecca55de-fe68-40b4-9073-35a7b9af4874",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/story-room-800.webp",
+   "sha256": "4a4212c0b02bd42e39b32233777e955ebe5b52126504cbc7a129e06befa3c740",
+   "what": "Story Stage: felt puppet theatre, clay table, paper-boat pond, book shelf (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "ecca55de-fe68-40b4-9073-35a7b9af4874",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sound-room.webp",
+   "sha256": "5bcb848ab6d3dd9312153b1651db2218ba79473bd11a65ac31e4e5963ff9da43",
+   "what": "Sound Workshop: drum, three floor pads, xylophone, chimes",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "75efe7fb-8f65-4756-a359-50a28a472b5c",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "edit": "edit of facc38b4-7f7f-44af-ae1b-5f58c42b0b80 (leaning panel replaced by a standing drum)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sound-room-800.webp",
+   "sha256": "de5525ccbd2251c6f912fa3ce71d54335f6b431161954f6fc3676972b29c4f07",
+   "what": "Sound Workshop: drum, three floor pads, xylophone, chimes (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "75efe7fb-8f65-4756-a359-50a28a472b5c",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "edit": "edit of facc38b4-7f7f-44af-ae1b-5f58c42b0b80 (leaning panel replaced by a standing drum)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/trail-room.webp",
+   "sha256": "9e8ec4ee57557f3bf292dfc128bb42c94e2ef54cf826c54e617ca55b3cd3e29c",
+   "what": "Mystery Trail: bush, crate, barrel, path, bridge, canal, glass dome",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "e437e9e0-822b-416b-a1a9-9ddf04f881d2",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "edit": "edit of 7bae9811-2e71-4ac8-97e5-878593bb8c22 (bridge disc, stray toys removed; canal added)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/trail-room-800.webp",
+   "sha256": "cc9f7c67208aace87fdfd37f92952a823e0fd8ffad75a3c1d9491add9b3990c6",
+   "what": "Mystery Trail: bush, crate, barrel, path, bridge, canal, glass dome (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "e437e9e0-822b-416b-a1a9-9ddf04f881d2",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "edit": "edit of 7bae9811-2e71-4ac8-97e5-878593bb8c22 (bridge disc, stray toys removed; canal added)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/cozy-room.webp",
+   "sha256": "4b2d81000abc69c0a79c594f5b64e2e1c828295540447c894b151bb24ff5f317",
+   "what": "Cozy World: knitted tent, four cushions, table with bottles",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "005a5233-562e-48e5-a78e-1269377b0aac",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/cozy-room-800.webp",
+   "sha256": "712a189dde23ec88f25732c0bd8afe0b1234c4dc48720dcc0ff12f33d22d9039",
+   "what": "Cozy World: knitted tent, four cushions, table with bottles (resized copy)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "nano_banana_2",
+    "job": "005a5233-562e-48e5-a78e-1269377b0aac",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/toy-crown.webp",
+   "sha256": "fdab1b70865e97101faa84c43180f7b1d43755df910f6d34b482b4417bc13b8e",
+   "what": "crown (still toy, native transparency)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "ea89880c-03f0-4aea-a70e-917c597ceecc",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/toy-maracas.webp",
+   "sha256": "7dff6179962893a58ed03292968d1be7f61de1108a640b9ddf0c880f3b4489db",
+   "what": "maracas (still toy, native transparency)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "f514b2da-20ca-4f7f-9dd0-48c0985252e2",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/toy-magnifier.webp",
+   "sha256": "dfa0d8060979af47680fd3304f31154d901da72f4b13ffabc338bb0385abebe3",
+   "what": "magnifier (still toy, native transparency)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "24d23509-efa7-43fb-979f-5fb4bcc3b236",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/toy-teacup.webp",
+   "sha256": "221b84652040cb4aae57fcd34ca6cd88ffa3b3f10a722e0bc5ad41e005381f98",
+   "what": "teacup (still toy, native transparency)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "gpt_image_2_6",
+    "job": "b3391e6c-c292-41b9-88fc-970ab07d64bc",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-book.webp",
+   "sha256": "95823f9b53823d429b2f5a8f8f7ed1dd742985078fd5f34e0d297238f35d33b5",
+   "what": "book: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "c2beb257-7cd3-4c0e-acf8-f33a101dc781",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "70e7ae06-60d9-414d-bec2-d831e3ec0b00"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-rockboat.webp",
+   "sha256": "85fdb23ac1b06de771dfa429534462d6271e50d158ae86edc66e67e95d5fbf35",
+   "what": "rockboat: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "6281510d-50e2-4f97-ba7f-163b5983414d",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "ec754230-5e91-4542-8d22-7a88c740af69"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-drum.webp",
+   "sha256": "05d9b7f07ffcb943c582f91f56c89a600c93e763993677272798863f98f0a46d",
+   "what": "drum: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "a9af266b-9c54-494c-b90b-7cf456e1ab88",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "2c6ab5a3-784b-455c-9eb0-3c7f7d747fb3"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-chimes.webp",
+   "sha256": "ef6e792497ffa42997ebb51ad2aeb3e78ee51e650590ae2916fbce1f9db4a417",
+   "what": "chimes: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "9ad6d903-2708-472f-a325-26a3a46ad463",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "4c815781-8bee-46ee-b75d-6b347c1f1348"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-butterfly.webp",
+   "sha256": "620451ac45d46249ac3ce85e9782ba0e41d61aa01f5beebd4b2b72fde86d4a72",
+   "what": "butterfly: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "3798ccdd-c8bb-4c73-95e7-568b187f7cbf",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "22672832-e8a3-4236-9b69-6fee0df5c396"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-sailboat.webp",
+   "sha256": "5177af3661d49a8a9f554e4dffe526875537df7d86b1f9d12ec2cf7cf6b6d465",
+   "what": "sailboat: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "6be1b370-f17c-4fb7-8d85-907641640932",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "81bb9c92-c9d6-4378-9002-30b9054fcded"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-cloud.webp",
+   "sha256": "e914f1e4c36b289b95c22ed2268c63f1465c1adcba89865ce56fea2895552187",
+   "what": "cloud: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "d1caee08-ff7b-4572-b920-3f99a9d2d388",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "98f9291a-3abf-4ec0-a603-1a752a9b4547"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/visuals/studio-v2/kids3/rooms-v2/sprite-horse.webp",
+   "sha256": "774269526dfc666bf8d6270a85704b97d14129c7debef62c4182009a02802c75",
+   "what": "horse: 16-frame looping sprite sheet (4x4, 12 fps)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "seedance_2_5",
+    "job": "a810b905-b272-4138-82d4-0d4c858f799b",
+    "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
+    "key_pose": {
+     "model": "nano_banana_2",
+     "job": "c2922036-26b1-4e3c-a69f-6d67a250f3ae"
+    },
+    "settings": "omni_reference 4 s 480p draft, start = end, no audio",
+    "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/workshop.m4a",
+   "sha256": "216938289420179584d473fb41631be43ae083c9bf5035b00a6e7b63fb915399",
+   "what": "workshop room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "85611c6d-0ed0-4fc0-9ee2-e725d39a364e",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/story.m4a",
+   "sha256": "34c98b22b5064c600531dfa0c378671093a99f8c7b66c346a23f02ec5ccb5ef7",
+   "what": "story room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "f011e8f1-c38f-42f7-bfbf-f0f9894388b4",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/sound.m4a",
+   "sha256": "f70ce2b4b4037cc19b323cc038e149894d507f0052782c84ab54695c22bb4c1d",
+   "what": "sound room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "af886811-bc15-41a1-9ba7-4cb9f8278d0d",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/trail.m4a",
+   "sha256": "ddecd54c1d8fec08d7921e172c29dc84f9c46d3c091b8f9135d528bb3067cba7",
+   "what": "trail room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "ea3ee56d-54b4-4534-b7aa-83a8a0d8d685",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-music/cozy.m4a",
+   "sha256": "3fc1fbe0475b00082eb6ada6a5f1aebd8d1fa606d6685e1a380407d2ce4b9511",
+   "what": "cozy room music loop (instrumental)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "sonilo_music",
+    "job": "e8025ddb-57ce-4200-91d1-f155cc66ab9b",
+    "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/curtain.m4a",
+   "sha256": "27dcdb79db078e66f628b28b6592c9ad4ba821500f3358eed75ffc4baa9811d4",
+   "what": "curtain foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "20d794d6-4a51-4dbb-baf6-a2d7e9fc1a92",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/page.m4a",
+   "sha256": "694379f6eec5cb4b566a0f76c06f5c55f44897fd30629dcf5cc7d0bf0e5baafc",
+   "what": "page foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "0417d9fd-5a88-4257-a6f3-54f6e9d656bd",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/drum-tap.m4a",
+   "sha256": "521a6d7bd484f2cd857fc56f27bbf50bbe5a4633a01d52fea9722ec6e38cb18e",
+   "what": "drum-tap foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "3056082e-1915-41f8-8dae-b7dd9a106a01",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/chimes.m4a",
+   "sha256": "b5084886ae06ff23536a4f5eee2569c233c8ddc7db8be432a7b9a1569eab4199",
+   "what": "chimes foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "9a297711-bcac-44a3-8dc9-e36ede71b275",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/splash.m4a",
+   "sha256": "149411ea98895b2e098d83b0166bd2d864329e98316dab67b0ed3cfa183ee7e2",
+   "what": "splash foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "457cf386-e8a0-41a4-8cef-611bbf5017bf",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/bush.m4a",
+   "sha256": "c3b942339be0602eba16214f1cdc4a6d00f1efbef61ea84770451337575dc3c6",
+   "what": "bush foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "fd9950dd-effd-4f8f-83da-e47d76b28cac",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/pillow.m4a",
+   "sha256": "a3f0bfb5194cdcb1cb4c3eea2227e269357fc5954cdaeca5ed5e17ec2d1f9396",
+   "what": "pillow foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "51a5d4bb-8567-4c24-a748-cbd91c6a4c9b",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/bottle.m4a",
+   "sha256": "6d72ec307da7111cc88a8edd5ad446635e7902b07d2882124fd209440c4ebf5b",
+   "what": "bottle foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "01578d84-ab59-426b-80c8-32aab55d3851",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/ratchet.m4a",
+   "sha256": "cd5bf5482f04e580ba180fccef29f3a983489562d81b8067eda1d272aa1d6fc4",
+   "what": "ratchet foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "80632500-4394-494e-aa2a-c3cab2a5b26a",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/boing.m4a",
+   "sha256": "1d56685e36d39445ab750293995a15d2067a5edf9f3de5757f9a7cad132cf55a",
+   "what": "boing foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "70099bb1-467b-48e0-a028-2d800bed1c2d",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/foley/tumble.m4a",
+   "sha256": "5b2dcf82a3406c4cf3cc87578ccd081dbb0434e01de9fdab0d63bbf96ffca716",
+   "what": "tumble foley (room object sound)",
+   "source": {
+    "tool": "Higgsfield",
+    "model": "mirelo_text_to_audio",
+    "job": "fe69eaa4-7c80-47f2-b2a2-ff541ef5a9a1",
+    "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/manifest.json",
+   "sha256": "0b9a831b8c98699b98b3cbf6a45446e2b898a8f849126f282191ab8fe3913b54",
+   "what": "Studio 3.0 room foley manifest (clip ids and lengths; no voice)",
+   "source": {
+    "tool": "hand-written",
+    "model": null,
+    "job": null,
+    "post": "durations measured from the trimmed foley files"
+   },
+   "licence": "Original Arbor file (no third-party content).",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  }
+ ],
+ "rooms_v2": {
+  "row": "B-KID-180",
+  "added": "2026-12-02",
+  "replaces_plates": [
+   "story: kids3/story-stage-v30",
+   "sound: film/room-music",
+   "trail: kids3/trail-garden",
+   "cozy: rooms/feelings"
+  ],
+  "kept_on_disk": "the replaced plates stay until the art review chooses; film/ and rooms/ files are used elsewhere",
+  "credits": "146.27 Higgsfield credits for the four rooms (cap 400); room music ships with the music bus (kidMusic.ts, from claude/kids-studio-3-music-bus-v2); the room sound effects ship as foley through the kid sound bank (studio3Sfx.ts); both merged via claude/kids-studio-3-room-sfx @ b18be51",
+  "review": {
+   "status": "pending art and rights review before the flag widens",
+   "owner": "Guy (art), per B-KID-179/180"
+  },
+  "sound_decision": "Guy, 2 Dec 2026: room music and foley approved (lifts the synthesised-only rule of 6f92bff), governed by the per-child Sound setting, ducked under narration, conservative volume (MUSIC_GAIN 0.45 on loops at -20 LUFS)",
+  "signoff_rule": "Each rooms-v2, music and foley file carries source, licence and date; its human sign-off fields stay 'pending (Guy)' until Guy records them."
+ }
+}

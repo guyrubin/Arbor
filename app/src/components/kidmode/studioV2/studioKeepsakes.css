@@ -23,3 +23,7 @@
 .studio-keepsakes__panel [data-kid-sticker-new]{color:var(--studio-teal-ink)!important}
 @media(max-width:700px){.studio-keepsakes{min-block-size:100%;padding:16px}.studio-keepsakes__layout{grid-template-columns:1fr;gap:18px}.studio-keepsakes__scene{min-block-size:256px}.studio-keepsakes__heading{inset-inline:12px;inset-block-end:12px;padding:16px}.studio-keepsakes__heading h1{font-size:28px}.studio-keepsakes__heading p{font-size:16px;line-height:1.4;margin-block-start:8px}.studio-keepsakes__panel{padding:20px}.studio-keepsakes__collection{gap:12px}}
 .studio-keepsakes__scene>.studio-v2__portal-art{position:absolute;inset:0;inline-size:100%;block-size:100%;aspect-ratio:auto;border-radius:0}
+/* Live §4: a new child's first page — three pictured steps and a way into the valley. */
+.studio-keepsakes__first{margin:0 0 20px}
+.studio-keepsakes__first h2{margin:0 0 18px;font-size:22px;line-height:1.25;font-weight:800;color:var(--studio-text);text-wrap:balance}
+.studio-keepsakes__make{min-block-size:56px!important;inline-size:100%;font-size:17px!important;font-weight:800}

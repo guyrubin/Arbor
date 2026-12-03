@@ -11,6 +11,8 @@ import { StudioPlayHero } from './StudioPlayHero';
 import { useStudioCreations, type StudioCreation } from './studioCreations';
 import type { StudioActivityId } from './studioCatalog';
 import { StudioMakerPreview, isMakerCreation } from './StudioMakerArt';
+import { CornerPicture } from './games/cornerArt';
+import { studioNextFlagOn } from './studioNextFlag';
 import { BOTTLE_LAB_COPY } from './games/makers/bottleLab/bottleLabCopy';
 import { MEND_BOWL_COPY } from './games/makers/mendBowl/mendBowlCopy';
 import { STITCH_GARDEN_COPY } from './games/makers/stitchGarden/stitchGardenCopy';
@@ -28,6 +30,8 @@ const COPY = {
 };
 export function CreationPreview({ creation, childId }: { creation: StudioCreation; childId: string }) {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en'; const w = COPY[lang];
+  // KS3 E2: the corner's recap draws the very things that were placed (the original builder keeps its glyphs).
+  const pictures = studioNextFlagOn();
   const muted = useKidReadAloudMuted(childId);
   const [lit, setLit] = useState(-1), [playing, setPlaying] = useState(false), [unavailable, setUnavailable] = useState(false);
   const audio = useRef<ReturnType<typeof createGardenAudio> | null>(null);
@@ -62,8 +66,8 @@ export function CreationPreview({ creation, childId }: { creation: StudioCreatio
   };
   return <div className="studio-creation" data-creation={creation.kind}>
     <h3>{w[creation.kind]}</h3>
-    {isMakerCreation(creation) ? <StudioMakerPreview creation={creation} /> : creation.kind === 'corner' ? <div className="studio-creation-room" data-light={creation.light} data-scene={creation.scene} role="img" aria-label={w.corner}>
-      {creation.layout.map((object, index) => { const Glyph = object ? CORNER_GLYPHS[object] : null; return <span key={index} data-object={object ?? 'empty'}>{Glyph && <Glyph aria-hidden="true" strokeWidth={1.5} />}</span>; })}
+    {isMakerCreation(creation) ? <StudioMakerPreview creation={creation} /> : creation.kind === 'corner' ? <div className="studio-creation-room" data-light={creation.light} data-scene={creation.scene} data-pictures={pictures || undefined} role="img" aria-label={w.corner}>
+      {creation.layout.map((object, index) => { const Glyph = object && !pictures ? CORNER_GLYPHS[object] : null; return <span key={index} data-object={object ?? 'empty'}>{object && pictures ? <CornerPicture object={object} className="studio-creation-thing" /> : Glyph && <Glyph aria-hidden="true" strokeWidth={1.5} />}</span>; })}
     </div> : creation.kind === 'dance' ? <>
       <StudioPlayHero size={120} pose={lit >= 0 && creation.moves[lit] !== null ? BAND_MOVES[creation.moves[lit]!].pose : 'idle'} kick={lit + 1} />
       <div className="studio-creation-notes studio-creation-dance" aria-label={w.dance}>{creation.moves.map((move, index) => { const Glyph = move === null ? null : BAND_GLYPHS[move]; return <span key={index} data-move={move ?? 'none'} data-lit={index === lit}>{Glyph && <Glyph aria-hidden="true" />}<span className="sr-only">{move === null ? HERO_BAND_COPY[lang].empty : HERO_BAND_COPY[lang].moves[move]}</span></span>; })}</div>

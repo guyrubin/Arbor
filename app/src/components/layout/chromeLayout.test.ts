@@ -48,11 +48,16 @@ describe("B-SHELL-02 — no bell, no notification centre", () => {
     expect(existsSync(path.join(SRC_ROOT, "components", "layout", "TopbarBell.tsx"))).toBe(false);
     expect(existsSync(path.join(SRC_ROOT, "hooks", "useNotifications.ts"))).toBe(false);
   });
-  it("the topbar band mounts Safety · Search and no Notifications control (B-SHELL-38: no child chip; B-SHELL-35: no Kid Mode)", () => {
+  // H07 / H13 / H03 re-pin: the band is the scope chip · offline · Kids Studio. Safety moved to
+  // the rail's foot, search into the Arbor Line.
+  // polish 2 Dec (AB-Now-D): the band holds the home's pills and Kids Studio; the scope chip opens
+  // the page, above its title (Shell's scope line).
+  it("the topbar band mounts the pills and Kids Studio and no Notifications control", () => {
     const band = stripComments(topbar);
-    for (const c of ["<SafetyRing", "<TopbarSearch"]) expect(band).toContain(c);
-    // B-SHELL-38: the child appears once on desktop — the sidebar identity chip.
-    expect(band).not.toContain("<AccountMenu");
+    for (const c of ["{pills}", "<KidsStudioButton"]) expect(band).toContain(c);
+    expect(stripComments(shell)).toMatch(/shell-scope-line[\s\S]{0,120}<AccountMenu placement="topbar" \/>/);
+    expect(band).not.toContain("<TopbarSearch");
+    expect(band).not.toContain("<SafetyRing");
     expect(band).not.toContain("KidModeButton");
     expect(band).not.toMatch(/TopbarBell|aria\.notifications|Notifications/);
   });
@@ -71,31 +76,48 @@ const stripComments = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, "").re
 
 /* ── IA-01 / IA-18 / IA-25 (wave T) — Safety life-ring is canon chrome ───── */
 
-describe("IA-01 — the Safety life-ring is mounted in both chrome homes", () => {
-  // v10 re-pin: the phone strip sits outside <main> and never scrolls away
-  // (F-SHELL-3), so the Menu sheet no longer repeats Safety; the strip and the
-  // top bar are its two homes, one per width.
-  it("Topbar control band and the Shell accessories strip each mount <SafetyRing; the Menu does not repeat it", () => {
-    for (const [name, src] of [["Topbar", topbar], ["Shell", shell]] as const) {
-      expect(stripComments(src), `${name} does not mount <SafetyRing`).toContain("<SafetyRing");
-    }
+describe("IA-01 / H07 — Safety is one tap from every screen, at both widths", () => {
+  // H07 re-pin (Arbor 2.0, A-System §2): at lg Safety is pinned to the foot of the rail, on
+  // every screen; below lg its ring stays in the phone header row (one tap reaches a human —
+  // the design's avatar-menu placement would be two taps, so the ring stays: H07 risk 1).
+  const sidebar = readFileSync(path.join(here, "Sidebar.tsx"), "utf8");
+  // Critic r1: one predicate, run against the real rail AND against mutated copies (the
+  // negative controls must fail it), so a broken guard cannot pass on its own.
+  const safetyAtRailFoot = (source: string): boolean => {
+    const rail = stripComments(source);
+    const at = rail.indexOf('data-testid="sidebar-safety"');
+    if (at < 0) return false;
+    const open = rail.lastIndexOf("<button", at);
+    const close = rail.indexOf("</button>", at);
+    if (open < 0 || close < 0) return false;
+    const button = rail.slice(open, close);
+    // Safety's own route, the last button of the rail, inside the mt-auto foot row.
+    return button.includes('go("safety")')
+      && rail.indexOf("<button", close) < 0
+      // polish 2 Dec: the foot is the Safety tile's own margin-block-start: auto (.rail-safety).
+      && rail.slice(open, close).includes("rail-safety");
+  };
+
+  it("the rail's foot holds Safety; the phone strip mounts <SafetyRing; the band and the tabs do not repeat it", () => {
+    expect(safetyAtRailFoot(sidebar)).toBe(true);
+    expect(stripComments(shell)).toContain("<SafetyRing");
+    expect(stripComments(topbar)).not.toContain("<SafetyRing");
     expect(stripComments(mobileNav)).not.toContain("<SafetyRing");
   });
 
-  it("Topbar: the ring is the FIRST control in the band, in a non-shrinking wrapper", () => {
-    const band = stripComments(topbar);
-    const ring = band.indexOf("<SafetyRing");
-    expect(ring).toBeGreaterThan(-1);
-    for (const later of ["<OfflineChip", "<TopbarSearch"]) {
-      expect(band.indexOf(later), `${later} renders before the Safety ring`).toBeGreaterThan(ring);
-    }
-    expect(/flex-shrink-0|flex-none/.test(band.slice(Math.max(0, ring - 120), ring))).toBe(true);
-  });
-
-  it("Shell: the ring takes the strip slot the duplicate Ask door held (IA-18)", () => {
+  it("Shell: the ring is the strip's first action, before Kids Studio", () => {
     const strip = stripComments(shell.slice(shell.indexOf("actions={"), shell.indexOf("actions={") + 1800));
     expect(strip).toContain("<SafetyRing");
-    expect(strip.indexOf("<SafetyRing")).toBeLessThan(strip.indexOf("requestOpenSearch"));
+    expect(strip.indexOf("<SafetyRing")).toBeLessThan(strip.indexOf("<KidsStudioButton"));
+  });
+
+  it("NEGATIVE CONTROL: the same predicate fails a rail without Safety, with Safety routed elsewhere, or with a button below it", () => {
+    expect(safetyAtRailFoot(sidebar.replace('data-testid="sidebar-safety"', 'data-testid="sidebar-other"'))).toBe(false);
+    expect(safetyAtRailFoot(sidebar.replace('onClick={() => go("safety")}', 'onClick={() => go("overview")}'))).toBe(false);
+    const tail = sidebar.lastIndexOf("</button>") + "</button>".length;
+    expect(safetyAtRailFoot(sidebar.slice(0, tail) + '\n<button type="button">After</button>' + sidebar.slice(tail))).toBe(false);
+    // polish 2 Dec: the foot is the rail-safety tile's own margin; without the class it is not at the foot.
+    expect(safetyAtRailFoot(sidebar.replace("rail-place rail-safety", "rail-place"))).toBe(false);
   });
 
   it("the phone strip that holds the ring is outside <main>, so it never scrolls away", () => {
@@ -146,27 +168,28 @@ describe("IA-25 — no fake presence in the shell chrome", () => {
   });
 });
 
-describe("UC-8a → B-SHELL-35 — the topbar band: no title to starve, search gives up width first", () => {
+describe("UC-8a → H07 — the topbar band: no title to starve; the scope chip at the start, the controls at the end", () => {
   const bandMatch = topbar.match(/<div className="flex min-w-0 ([a-z-]+) items-center gap-2\.5">/);
 
   it("the control band is found by the guard (guard stays honest)", () => {
     expect(bandMatch, "topbar control band not found — update this guard").toBeTruthy();
   });
 
-  it("the control band can shrink, and sits at the inline end", () => {
+  it("the control band can shrink, and sits at the inline end (the pills hold the start)", () => {
     expect(bandMatch![1]).toBe("shrink");
-    expect(topbar).toMatch(/className="arbor-chrome-glass [^"]*justify-end/);
+    expect(topbar).toMatch(/className="shell-band [^"]*justify-between/);
+    expect(stripComments(topbar).indexOf("{pills}")).toBeLessThan(stripComments(topbar).indexOf("<OfflineChip"));
   });
 
   it("B-SHELL-35: the title zone is gone (the page's H1 says where you are)", () => {
     expect(stripComments(topbar)).not.toMatch(/Left zone|topbar-home-title|minInlineSize: "min\(11rem/);
   });
 
-  it("search is the only control that gives up width; Safety keeps its size", () => {
-    expect(topbar).toMatch(/flex:\s*"0 1 \d+px"/);
-    expect(topbar).toMatch(/minInlineSize:\s*"[\d.]+rem"/);
-    const ring = topbar.indexOf("<SafetyRing");
-    expect(/flex-shrink-0|flex-none/.test(topbar.slice(Math.max(0, ring - 120), ring))).toBe(true);
+  it("Kids Studio keeps its size; the offline chip is the one that gives up width", () => {
+    const kids = topbar.indexOf("<KidsStudioButton");
+    expect(/flex-shrink-0|flex-none/.test(topbar.slice(Math.max(0, kids - 120), kids))).toBe(true);
+    const offline = topbar.indexOf("<OfflineChip");
+    expect(topbar.slice(Math.max(0, offline - 140), offline)).toMatch(/flex: "0 1 auto"/);
     expect(topbar).not.toMatch(/2xl:inline-flex[^"]*flex-shrink-0/);
   });
 });
@@ -238,7 +261,7 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
   it("B-SHELL-35: the mark left the strip too — the identity slot is the chip alone", () => {
     const src = stripComments(shell);
     const identity = src.slice(src.indexOf("identity={"), src.indexOf("actions={"));
-    expect(identity).toBe('identity={<AccountMenu placement="strip" />}\n            ');
+    expect(identity.trim()).toMatch(/^identity=\{<AccountMenu placement="strip" \/>\}\s*place=\{<span className="strip-place"/);
     expect(src).not.toContain("<ArborMark");
   });
 
@@ -250,13 +273,16 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
     expect("flex flex-col sm:flex-row sm:items-center").toContain("flex-col sm:flex-row");
   });
 
-  it("the strip keeps exactly its two accessories — Safety and search (B-SHELL-35: no Kid Mode; Settings is the chip's)", () => {
+  // H07 / H13 / H03 re-pin: the strip's accessories are Safety and the round Kids Studio
+  // button; search folded into the Arbor Line (no magnifier); Settings is the chip's.
+  it("the strip keeps exactly its two accessories — Safety and Kids Studio", () => {
     const src = stripComments(shell);
     const actions = src.slice(src.indexOf("actions={"), src.indexOf("}/>"));
     expect(actions).toContain("<SafetyRing />");
+    expect(actions).toContain('<KidsStudioButton variant="round" source="strip" />');
     expect(actions).not.toContain("KidModeButton");
-    expect(actions).toContain('requestOpenSearch("mobile")');
-    expect((actions.match(/<button\b/g) ?? []).length).toBe(1);
+    expect(actions).not.toContain("requestOpenSearch");
+    expect((actions.match(/<button\b/g) ?? []).length).toBe(0);
     expect(actions).not.toContain("setSettingsOpen(true)");
   });
 
@@ -269,7 +295,7 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
 
 /* ── IA-04 / IA-17 · one child switcher per viewport ─────────────────────── */
 
-describe("IA-04 / IA-17 → B-SHELL-35 — exactly one identity chip (the avatar menu) at every width", () => {
+describe("IA-04 / IA-17 → H07 — exactly one identity chip (the scope chip) at every width", () => {
   it("the mobile strip's identity slot IS the chip", () => {
     const src = stripComments(shell);
     expect(src).toContain('import AccountMenu from "./AccountMenu";');
@@ -279,14 +305,18 @@ describe("IA-04 / IA-17 → B-SHELL-35 — exactly one identity chip (the avatar
     expect(src).not.toContain('t("top.caringFor")');
   });
 
-  it("the mobile mount is lg:hidden and the desktop mount is the lg-only sidebar — never both", () => {
+  it("the mobile mount is lg:hidden and the desktop mount is the lg-only band — never both", () => {
     const src = stripComments(shell);
     const header = src.slice(src.indexOf("<ChildContextHeader"), src.indexOf("}/>"));
     expect(header).toContain('className="lg:hidden"');
+    const band = stripComments(topbar);
+    expect(band).toMatch(/className="shell-band [^"]*hidden lg:flex/);
+    // polish 2 Dec: the desktop chip is the scope line's, mounted only for the desk composition.
+    expect(band).not.toContain("<AccountMenu");
+    expect(src.match(/<AccountMenu placement="topbar" \/>/g)).toHaveLength(1);
+    expect(src).toMatch(/composition === "desk" && \(\s*<div className="shell-scope-line"/);
     const sidebar = stripComments(readFileSync(path.join(here, "Sidebar.tsx"), "utf8"));
-    expect(sidebar).toMatch(/className="hidden lg:flex/);
-    expect(sidebar).toContain('<AccountMenu placement="sidebar" />');
-    expect(stripComments(topbar)).not.toContain("<AccountMenu");
+    expect(sidebar).not.toContain("<AccountMenu");
     expect(existsSync(path.join(here, "..", "profile", "ProfileSwitcher.tsx"))).toBe(false);
     expect(existsSync(path.join(here, "..", "profile", "FamilyGlanceCard.tsx"))).toBe(false);
   });
@@ -349,7 +379,7 @@ describe("OBJ-SHELL-01 — the focus label is a key, not an English literal", ()
   it("v3 F-SHELL-3: the phone header sits above the workspace, outside <main>, so it never scrolls away", () => {
     const src = stripComments(shell);
     const header = src.indexOf("<ChildContextHeader");
-    expect(header).toBeGreaterThan(src.indexOf("<Topbar />"));
+    expect(header).toBeGreaterThan(src.indexOf("<Topbar "));
     expect(header).toBeLessThan(src.indexOf("<CompanionWorkspace"));
     expect(header).toBeLessThan(src.indexOf('<main id="main"'));
     expect(src.match(/<ChildContextHeader/g) ?? []).toHaveLength(1);
@@ -382,7 +412,8 @@ describe("OBJ-SHELL-01 — the focus label is a key, not an English literal", ()
  */
 describe("IA-07 — the hub pill row tells you it scrolls, and lands on a pill", () => {
   const bare = stripComments(shell);
-  const row = bare.slice(bare.indexOf('role="tablist"') - 200, bare.indexOf("</div>", bare.indexOf('role="tablist"')));
+  // polish 2 Dec: the desktop band carries its own copy of the pills (deskPills); the phone row is the last tablist.
+  const row = bare.slice(bare.lastIndexOf('role="tablist"') - 200, bare.indexOf("</div>", bare.lastIndexOf('role="tablist"')));
 
   it("both edges fade, symmetrically (so RTL reads the same)", () => {
     expect(bare).toContain("const PILL_EDGE_FADE =");

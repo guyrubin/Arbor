@@ -44,6 +44,20 @@ export function setKidHome(next: (() => void) | null): void {
   home = next;
   emit();
 }
+/** The current Home action, read once (to put it back after a temporary override). */
+export function kidHomeNow(): (() => void) | null { return home; }
 export function useKidHome(): (() => void) | null {
   return useSyncExternalStore(subscribe, () => home, () => home);
+}
+
+/** Kids Studio 3.0 (Stream C, "back goes where you came from"): a surface with a step of its
+ *  own (an open book inside My books) registers it here; the bar's Back takes that step first. */
+let surfaceBack: (() => void) | null = null;
+export function setKidSurfaceBack(next: (() => void) | null): void {
+  if (next === surfaceBack) return;
+  surfaceBack = next;
+  emit();
+}
+export function useKidSurfaceBack(): (() => void) | null {
+  return useSyncExternalStore(subscribe, () => surfaceBack, () => surfaceBack);
 }

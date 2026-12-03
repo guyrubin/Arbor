@@ -9,12 +9,12 @@
  * by the game.
  *
  * The Game Cut: the cues are spoken by the host in the HUD (Chock, whose
- * table it is; Bebe when his ClearPatch roller comes out). `where` and the
+ * table it is, all the way through). `where` and the
  * `quest*` names are the opening lockup and the three chapters. */
 export const MEND_BOWL_COPY = {
   en: {
     title: 'Mend the Bowl', description: 'Gold fills the cracks.',
-    instruction: 'At the Wonderworks table with Bebe and Chock: choose a glaze, fit the pieces together, then roll gold along the cracks.',
+    instruction: 'At Chock’s Wonderworks table: choose a glaze, fit the pieces together, then roll gold along the cracks.',
     where: 'Wonderworks · Chock’s table', welcome: 'A tea bowl, fresh from the kiln.',
     questName: 'Three jobs', questGlaze: 'Glaze', questFit: 'Fit', questGold: 'Gold',
     choose: 'Touch a dish. Pick its glaze.', chooseThen: 'Lovely. Now lift it to the light.', chooseNext: 'Touch a dish of glaze. Then lift the bowl.', ready: 'Lift it up',
@@ -23,7 +23,7 @@ export const MEND_BOWL_COPY = {
     fit: 'Every piece has its place.', fitFirst: 'Drag a piece to its place.',
     fitTurn: 'Turn it until it fits.', fitPlace: 'Now put it in its place.', fitMore: 'Click. Now the next piece.',
     whole: 'Whole again. Now for the cracks.', wholeToast: 'Whole again',
-    gold: 'Roll my ClearPatch along a crack.', goldFirst: 'Run Bebe’s ClearPatch roller along a crack.', goldFlow: 'ClearPatch leaves a seam that shows.', goldMore: 'Now another crack.',
+    gold: 'Roll the ClearPatch along a crack.', goldFirst: 'Run the ClearPatch roller along a crack.', goldFlow: 'ClearPatch leaves a seam that shows.', goldMore: 'Now another crack.',
     goldToast: 'Gold in every crack',
     admire: 'Mended. The seams are meant to show.', admireNext: 'A ClearPatch mend always shows.',
     tea: 'Now it can hold tea again.', lit: 'Look how the gold catches the light.',
@@ -38,8 +38,8 @@ export const MEND_BOWL_COPY = {
   },
   he: {
     title: 'מתקנים את הקערה', description: 'זהב ממלא את הסדקים.',
-    instruction: 'ליד שולחן הסדנה, יחד עם בבה וצ׳וק: בוחרים זיגוג, מחברים את השברים, ואז מגלגלים זהב לאורך הסדקים.',
-    where: 'וונדרוורקס · השולחן של צ׳וק', welcome: 'קערת תה, ישר מהתנור.',
+    instruction: 'ליד שולחן הסדנה של צ׳וק: בוחרים זיגוג, מחברים את השברים, ואז מגלגלים זהב לאורך הסדקים.',
+    where: 'סדנת הפלאות · השולחן של צ׳וק', welcome: 'קערת תה, ישר מהתנור.',
     questName: 'שלוש משימות', questGlaze: 'זיגוג', questFit: 'חיבור', questGold: 'זהב',
     choose: 'נוגעים בצלוחית. בוחרים זיגוג.', chooseThen: 'יפה. עכשיו מרימים אותה אל האור.', chooseNext: 'נוגעים בצלוחית של זיגוג. ואז מרימים את הקערה.', ready: 'מרימים',
     glazes: 'זיגוג', glazeNames: { celadon: 'ירוק סלדון', indigo: 'כחול אינדיגו', rose: 'ורוד', cream: 'שמנת' },
@@ -47,7 +47,7 @@ export const MEND_BOWL_COPY = {
     fit: 'לכל שבר יש מקום משלו.', fitFirst: 'גוררים שבר למקום שלו.',
     fitTurn: 'מסובבים עד שהוא מתאים.', fitPlace: 'עכשיו מניחים אותו במקום שלו.', fitMore: 'קליק. עכשיו השבר הבא.',
     whole: 'שוב שלמה. עכשיו הסדקים.', wholeToast: 'שוב שלמה',
-    gold: 'מגלגלים את גלגלת התיקון שלי לאורך סדק.', goldFirst: 'מעבירים את גלגלת התיקון של בבה לאורך סדק.', goldFlow: 'התפר נשאר גלוי, וזה בכוונה.', goldMore: 'עכשיו סדק נוסף.',
+    gold: 'מגלגלים את גלגלת התיקון לאורך סדק.', goldFirst: 'מעבירים את גלגלת התיקון לאורך סדק אחד.', goldFlow: 'התפר נשאר גלוי, וזה בכוונה.', goldMore: 'עכשיו סדק נוסף.',
     goldToast: 'זהב בכל סדק',
     admire: 'מתוקנת. התפרים נועדו להיראות.', admireNext: 'תיקון כזה תמיד רואים.',
     tea: 'עכשיו שוב אפשר למזוג בה תה.', lit: 'איך הזהב תופס את האור.',

@@ -63,7 +63,7 @@ const ungrounded = makeContract();
 
 type Props = React.ComponentProps<typeof CoachAnswerCards>;
 const render = (props: Partial<Props> = {}) => renderToStaticMarkup(
-  <CoachAnswerCards contract={ungrounded} onSaveToPlan={() => {}} onAddToHandoff={() => {}} onManageMemory={() => {}} {...props} />,
+  <CoachAnswerCards contract={ungrounded} onAddToHandoff={() => {}} onManageMemory={() => {}} {...props} />,
 );
 const PROVENANCE = /<p class="coach-provenance" data-testid="coach-provenance">[\s\S]*?<\/p>/g;
 const lineOf = (html: string) => html.match(PROVENANCE) ?? [];

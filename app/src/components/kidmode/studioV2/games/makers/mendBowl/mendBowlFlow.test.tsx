@@ -181,8 +181,8 @@ describe('mend-bowl: one sitting by tap and keyboard', () => {
     wait(1200); expect(phase()).toBe('gold');
     expect(quest().steps.map(s => s.done)).toEqual([true, true, false]); expect(quest().current).toBe(2);
     expect(text(render(), 'mb-status')).toBe(MEND_BOWL_COPY.en.goldFirst);
-    // Bebe's roller, Bebe's line; and the camera comes in for the fine work.
-    expect(coach().who).toBe('bebe'); expect(coach().line).toBe(MEND_BOWL_COPY.en.gold);
+    // Chock still hosts (Bebe is never drawn as a host); the camera comes in for the fine work.
+    expect(coach().who).toBe('chock'); expect(coach().line).toBe(MEND_BOWL_COPY.en.gold);
     expect(render().filter(x => x.type === HudButton)).toHaveLength(0);
   });
   it('a turn button is never dead: with nothing chosen it picks up the most turned loose piece', () => {

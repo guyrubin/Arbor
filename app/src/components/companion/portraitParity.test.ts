@@ -18,12 +18,15 @@ describe("the portrait mounts the restored pieces inside its existing modules", 
   // on disk. Was: watch row + keepsakes in the overview module, 3 modules.
   // v10.1 RE-PIN: three modules in page order — the areas (band and index),
   // that area (stage and rail), In your words; MilestoneAreas owns them.
-  it("v10.1: the areas, the open area and the portrait cards are the page's three modules", () => {
+  // H15 (Arbor 2.0) RE-PIN: the Portrait lens is two modules (the rings, the
+  // open area or one leaf), plus the phone record (H25) in its own file; the
+  // Milestones lens is one (the map, with the check inside it). MilestoneAreas
+  // still owns the open area and the answers.
+  it("H15: the rings, the open area and the milestone map are the page's modules", () => {
     const at = (m: string) => portrait.indexOf(`data-module="${m}"`);
-    expect(at("child-milestones-areas")).toBeGreaterThan(-1);
-    expect(at("child-milestones-area")).toBeGreaterThan(at("child-milestones-areas"));
-    expect(at("child-milestones-portrait")).toBeGreaterThan(at("child-milestones-area"));
-    expect(portrait).toContain("<PortraitCards ");
+    expect(at("child-milestone-map")).toBeGreaterThan(-1);
+    expect(at("child-portrait-rings")).toBeGreaterThan(at("child-milestone-map"));
+    expect(at("child-portrait-area")).toBeGreaterThan(at("child-portrait-rings"));
     expect(portrait).toContain("<MilestoneAreas key={childProfile.id}");
     expect((portrait.match(/\bdata-module=/g) ?? []).length).toBe(3);
     expect(portrait).not.toContain("<PortraitWatchRow");

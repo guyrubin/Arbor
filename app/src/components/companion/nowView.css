@@ -4,6 +4,9 @@
 .now-urgent-lead { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-base); color: var(--arbor-ink); min-inline-size: 0; overflow-wrap: anywhere; }
 .now-urgent-lead p { margin: 0; }
 .now-lifecycle-note { margin-block-start: 8px; font-size: var(--t-sm); color: var(--arbor-clay-deep); }
+/* H11: the first evening's close under the lifecycle note: plain lines, no control. */
+.now-first-evening { margin-block-start: 6px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--t-sm); color: var(--arbor-muted); }
+.now-first-evening li[data-line="end"] { color: var(--arbor-ink); font-weight: 700; }
 .now-loop-lead { min-inline-size: 0; }
 .now-loop-adapt { margin-block-start: 10px; }
 /* B-VOICE-02: the practice lead's two ways to talk it over, each at the 44 px

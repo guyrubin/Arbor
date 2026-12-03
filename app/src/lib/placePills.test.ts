@@ -6,11 +6,12 @@
  * a pill. Every folded route stays a deep link and lights the pill it belongs
  * to (PILL_LIT / litPillFor).
  *   - Now:      Now · Weekly report · Plans (Plans moved from Together, where
- *               it had no link) · Family plan (joined with its route, v10.1)
+ *               it had no link)
+ *   - Family:   Family plan (H07: the Family place; one pill draws no row)
  *   - My child: Milestones · Moments · About <name>
- *   - Together: Routines · Play · Stories (the old in-page filter row)
+ *   - Together: Routines · Play · Stories · Programs (H19: Programs joins as the fourth tab)
  *   - Talk:     none (a panel over any page)
- *   - For you, the parent: For you · Library
+ *   - For you, the parent: For you (H22: This week · Your playbook are in-page tabs; no Library pill)
  *   - Care, together: Visits · People · Records (Safety keeps this row)
  *
  * History: v4 gave only Now (Now · Weekly report) and My child a row; Together
@@ -57,27 +58,39 @@ const homeTab = (home: PillHome) =>
   (COMPANION_PLACES.find((p) => p.id === home) ?? COMPANION_DOORS.find((d) => d.id === home))!.tab;
 
 describe("1 · each home's row, in the target's order", () => {
-  it("Now: Now · Weekly report · Plans · Family plan", () => {
-    expect(tabsOf(HOME_PILLS.now)).toEqual(["overview", "weekly", "plans", "family-plan"]);
+  // H07 (Arbor 2.0) re-pin: the Family plan pill left Now for the Family place.
+  it("Now: Now · Weekly report · Plans", () => {
+    expect(tabsOf(HOME_PILLS.now)).toEqual(["overview", "weekly", "plans"]);
+  });
+
+  it("Family: the Family plan alone (one pill, so no row is drawn); its home is the Family place", () => {
+    expect(tabsOf(HOME_PILLS.family)).toEqual(["family-plan"]);
+    expect(homeIdForTab("family-plan")).toBe("family");
+    expect(rowFor("family-plan")).toHaveLength(1);
   });
 
   it("My child: Milestones · Moments · About", () => {
-    expect(tabsOf(HOME_PILLS.child)).toEqual(["development", "timeline", "profile"]);
+    // H15 (Arbor 2.0): My child is Portrait · Milestones · Moments · About (B-Portrait-D).
+    expect(tabsOf(HOME_PILLS.child)).toEqual(["development", "milestones", "timeline", "profile"]);
   });
 
-  it("Together: Routines · Play · Stories (its in-page filter row became the shell's)", () => {
-    expect(tabsOf(HOME_PILLS.together)).toEqual(["practice", "daily-play", "stories"]);
+  // H19 (Arbor 2.0 R2): Programs is Together's fourth tab (AB-Together-D).
+  it("Together: Routines · Play · Stories · Programs (its in-page filter row became the shell's; H19 adds Programs)", () => {
+    expect(tabsOf(HOME_PILLS.together)).toEqual(["practice", "daily-play", "stories", "programs"]);
   });
 
-  it("the doors: For you · Library and Visits · People · Records; Talk has none", () => {
-    expect(tabsOf(HOME_PILLS.learn)).toEqual(["masterclasses", "learn"]);
+  // H22 (Arbor 2.0 R2): For you is one pill (no row); its two tabs live in the page.
+  it("the doors: For you (one pill, H22) and Visits · People · Records; Talk has none", () => {
+    expect(tabsOf(HOME_PILLS.learn)).toEqual(["masterclasses"]);
     expect(tabsOf(HOME_PILLS.care)).toEqual(["consult", "sharing", "reports"]);
     expect(HOME_PILLS.talk).toEqual([]);
   });
 
-  it("fifteen pills (Family plan joined with its route), at most four a row, none twice", () => {
+  // H19: sixteen with Together › Programs.
+  it("sixteen pills (Family plan joined with its route, H19 Programs), at most four a row, none twice", () => {
     const all = HOMES.flatMap((h) => tabsOf(HOME_PILLS[h]));
-    expect(all.length).toBe(15);
+    // H15: #/milestones (the milestone map) is a pill of its own now; H19 + Programs, H22 − Library.
+    expect(all.length).toBe(16);
     expect(new Set(all).size).toBe(all.length);
     for (const home of HOMES) expect(HOME_PILLS[home].length, home).toBeLessThanOrEqual(4);
   });
@@ -112,13 +125,15 @@ describe("2 · pillRowFor: the home's row on the home and on every route it hold
   it("every folded route lights the pill it folds into, in its own row", () => {
     const expected: Record<string, string> = {
       "day-windows": "weekly", "smart-reminders": "overview", routines: "plans",
-      milestones: "development", screening: "development", copilot: "development",
+      screening: "development", copilot: "development",
       journal: "timeline", behaviors: "timeline", language: "timeline",
       memory: "profile", strengths: "profile", science: "profile",
       journey: "practice", speech: "daily-play", mimic: "daily-play", feelings: "daily-play", adventures: "daily-play",
       "bedtime-stories": "stories", comics: "stories", family: "stories",
       handoff: "consult", "school-brief": "consult", "find-pro": "consult", appointments: "consult",
       "care-team": "sharing",
+      // H22: a read opened from the brief (#/learn) lights For you.
+      learn: "masterclasses",
     };
     expect(PILL_LIT).toEqual(expected);
     for (const [leaf, lit] of Object.entries(PILL_LIT)) {
@@ -135,8 +150,10 @@ describe("2 · pillRowFor: the home's row on the home and on every route it hold
   });
 
   it("isPillReading: a pill is a reading of its home; a folded route is not", () => {
-    for (const tab of ["weekly", "plans", "timeline", "profile", "daily-play", "learn", "reports"] as const) expect(isPillReading(tab), tab).toBe(true);
-    for (const tab of ["milestones", "language", "day-windows", "handoff", "comics", "safety"] as const) expect(isPillReading(tab), tab).toBe(false);
+    for (const tab of ["weekly", "plans", "timeline", "profile", "daily-play", "programs", "reports"] as const) expect(isPillReading(tab), tab).toBe(true);
+    // H22: #/learn is no longer a pill (the read folds into For you).
+    for (const tab of ["language", "day-windows", "handoff", "comics", "safety", "learn"] as const) expect(isPillReading(tab), tab).toBe(false);
+    expect(isPillReading("milestones")).toBe(true); // H15: the milestone map is a pill
   });
 
   it("NEGATIVE CONTROL: the v4 rule gave Together and the doors no row, and the v3 rule used hub rows", () => {
@@ -166,7 +183,7 @@ describe("3 · the breadcrumb: place › pill › view", () => {
   it("a folded route adds its own view after the pill it lights", () => {
     expect(shellCrumbFor("day-windows")).toEqual({ pill: "weekly", view: "day-windows" });
     expect(shellCrumbFor("behaviors")).toEqual({ pill: "timeline", view: "behaviors" });
-    expect(shellCrumbFor("milestones")).toEqual({ pill: "development", view: "milestones" });
+    expect(shellCrumbFor("milestones")).toEqual({ pill: "milestones", view: null }); // H15: its own pill
     expect(shellCrumbFor("school-brief")).toEqual({ pill: "consult", view: "school-brief" });
     expect(shellCrumbFor("smart-reminders")).toEqual({ pill: null, view: "smart-reminders" });
   });
@@ -225,7 +242,7 @@ describe("4 · glyphs: shipped, one per destination, and `history` stays Talk's"
 
   it("NEGATIVE CONTROL: a duplicated glyph is caught", () => {
     const dup = HOME_PILLS.child.map((it) => (it.tab === "profile" ? { ...it, msIcon: "map" } : it));
-    expect(sharedGlyphs([HOME_PILLS.now, dup])).toEqual(["map: development, profile"]);
+    expect(sharedGlyphs([HOME_PILLS.now, dup])).toEqual(["map: milestones, profile"]); // H15: map is the Milestones pill
     expect(subset.has("not_a_shipped_glyph")).toBe(false);
   });
 });
@@ -243,14 +260,17 @@ describe("5 · every pill label exists in EN and HE", () => {
   });
 
   it("the rows read as the target table in English and Hebrew; About names the child", () => {
-    expect(HOME_PILLS.now.slice(1).map((it) => label("en", it))).toEqual(["Weekly report", "Plans", "Family plan"]);
-    expect(HOME_PILLS.now.slice(1).map((it) => label("he", it))).toEqual([translate("he", "nav.pill.weekly"), "תוכניות", "תוכנית משפחתית"]);
-    expect(HOME_PILLS.child.map((it) => label("en", it))).toEqual(["Milestones", "Moments", "About"]);
-    expect(HOME_PILLS.together.map((it) => label("en", it))).toEqual(["Routines", "Play", "Stories"]);
-    expect(HOME_PILLS.learn.map((it) => label("en", it))).toEqual(["For you", "Library"]);
+    // H14: Now › Week (AB-Week-D).
+    expect(HOME_PILLS.now.map((it) => label("en", it))).toEqual(["Today", "Week", "Plans"]);
+    expect(HOME_PILLS.family.map((it) => label("en", it))).toEqual(["Family plan"]);
+    expect(HOME_PILLS.now.slice(1).map((it) => label("he", it))).toEqual([translate("he", "nav.pill.weekly"), "תוכניות"]);
+    expect(HOME_PILLS.family.map((it) => label("he", it))).toEqual(["תוכנית משפחתית"]);
+    expect(HOME_PILLS.child.map((it) => label("en", it))).toEqual(["Portrait", "Milestones", "Moments", "About"]); // H15
+    expect(HOME_PILLS.together.map((it) => label("en", it))).toEqual(["Routines", "Play", "Stories", "Programs"]);
+    expect(HOME_PILLS.learn.map((it) => label("en", it))).toEqual(["For you"]);
     expect(HOME_PILLS.care.map((it) => label("en", it))).toEqual(["Visits", "People", "Records"]);
-    expect(HOME_PILLS.child.map((it) => label("he", it))).toEqual(["אבני דרך", "רגעים", "אודות"]);
-    expect(HOME_PILLS.together.map((it) => label("he", it))).toEqual(["שגרות", "משחק", "סיפורים"]);
+    expect(HOME_PILLS.child.map((it) => label("he", it))).toEqual(["דיוקן", "אבני דרך", "רגעים", "אודות"]); // H15
+    expect(HOME_PILLS.together.map((it) => label("he", it))).toEqual(["שגרות", "משחק", "סיפורים", "תוכניות תרגול"]);
     expect(translate("en", "nav.pill.profile.named", { name: "Mia" })).toBe("About Mia");
     expect(translate("he", "nav.pill.profile.named", { name: "מיה" })).toBe("על מיה");
   });
@@ -274,7 +294,11 @@ describe("6 · Shell renders the row from pillRowFor alone", () => {
 
   it("the row shows wherever pillRowFor has more than one pill", () => {
     expect(shell).toContain("const pillRow = pillRowFor(section, activeTab);");
-    expect(shell).toContain("{pillRow.length > 1 && (");
+    // polish 2 Dec (AB-Now-D): the ONE tablist (pillTabs) sits in the band on desktop and under
+    // the strip on the phone; both mounts still show it only when pillRowFor has more than one pill.
+    expect(shell).toContain('<Topbar pills={composition === "desk" && pillRow.length > 1 ? deskPills : null} />');
+    expect(shell).toContain('{composition !== "desk" && pillRow.length > 1 && (');
+    expect(shell.match(/role="tablist"/g) ?? []).toHaveLength(1);
   });
 
   it("the tablist name is keyed, never the English hub label", () => {

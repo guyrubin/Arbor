@@ -46,7 +46,7 @@ const writeLedger = (childId: string, ledger: OfferLedger) => {
  * suppression ledger), asks `decideOffer` for the one offer, spends the shared
  * shown-ledger slot when it renders, and emits offer_shown / offer_suppressed.
  */
-export function useCompanionOffer(surface: OfferSurface, opts: { whatChanged?: { id: string } | null; now?: Date } = {}) {
+export function useCompanionOffer(surface: OfferSurface, opts: { whatChanged?: { id: string } | null; now?: Date; hold?: boolean } = {}) {
   const { childProfile, behaviorLogs, actionLoop, activeTodayAction } = useArbor();
   const { uiLang } = useLanguage();
   const childId = childProfile.id;
@@ -98,7 +98,9 @@ export function useCompanionOffer(surface: OfferSurface, opts: { whatChanged?: {
     shownToday,
     ledger,
   });
-  const offer = decision.offer;
+  // H12 (integration review): while the Plus moment holds this open's one slot the offer is
+  // not drawn, so it is not shown either — no ceiling spend, no offer_shown.
+  const offer = opts.hold ? null : decision.offer;
   const appointment = nextNowVisit(confirmedAppointments, new Date(now), ledger);
 
   // Spend the ceiling slot where the offer renders (idempotent per kind per

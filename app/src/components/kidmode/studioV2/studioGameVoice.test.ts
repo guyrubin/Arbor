@@ -58,4 +58,31 @@ describe("B-GAME-42 studio game voice", () => {
       if (voice!.guide !== "sprout") expect(all, `${id} ${lang}: an animal guide never speaks`).not.toMatch(FIRST_PERSON);
     }
   });
+
+  it("ends every game and maker on its own line: no finish line repeats across unrelated games (KS3 E1)", () => {
+    for (const next of ["1", "0"]) {
+      localStorage.setItem(STUDIO_NEXT_FLAG_KEY, next); resetStudioNextFlagForTests();
+      for (const lang of LANGS) {
+        const seen = new Map<string, string>();
+        for (const id of [...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS]) {
+          const line = studioGameVoice(id, lang, studioActivity(id)?.worldId).finishLine;
+          expect(line, `${id} ${lang}`).not.toMatch(/ears are straight up|האוזניים של איה זקופות/);
+          expect(seen.get(line), `${id} repeats ${seen.get(line)} (${lang}, studioNext=${next})`).toBeUndefined();
+          seen.set(line, id);
+        }
+      }
+    }
+    for (const lang of LANGS) for (const [id, line] of Object.entries(STUDIO_GAME_VOICES.makerFinish)) {
+      expect(line[lang], `${id} ${lang}`).not.toMatch(VERDICT);
+      expect(line[lang], `${id} ${lang}: an animal guide never speaks`).not.toMatch(FIRST_PERSON);
+    }
+  });
+
+  it("carries the room's host into a game with no authored host; an authored host always wins", () => {
+    expect(studioGameVoice("beat", "en", "studio", "pep").guide).toBe("pep");
+    expect(studioGameVoice("beat", "he", "studio", "aya").name).toBe("איה");
+    expect(studioGameVoice("beat", "en", "studio").guide).toBe("chock");
+    expect(studioGameVoice("mend-bowl", "en", "studio", "aya").guide).toBe("chock");
+    expect(studioGameVoice("sneak", "en", "playbank", "pep").guide).toBe("aya");
+  });
 });

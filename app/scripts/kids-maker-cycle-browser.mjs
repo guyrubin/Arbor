@@ -10,7 +10,7 @@ import { RELEASE_VIEWPORTS, DEVICE_VIEWPORTS } from './capture/release-config.mj
 import { installGameCycleAudioProbe, verifyStudioResultScene } from './kids-game-cycle-browser.mjs';
 import { bounceDragOffset, readPaintedBounceBall } from './kids-maker-bounce-vision.mjs';
 
-const GAMES = [
+export const GAMES = [
   { id: 'mend-bowl', world: 'studio', creation: 'bowl' },
   { id: 'stitch-garden', world: 'studio', creation: 'textile' },
   { id: 'bottle-lab', world: 'studio', creation: 'bottle' },
@@ -24,7 +24,7 @@ const GAMES = [
   { id: 'fox-trail', world: 'playbank' },
   { id: 'maker-desk', world: 'studio' },
   { id: 'feelings-forest', world: 'feelings' },
-  { id: 'calm-builder', world: 'feelings', selector: '.studio-corner', creation: 'corner' },
+  { id: 'calm-builder', world: 'feelings', creation: 'corner' },
   { id: 'sneak', world: 'playbank', selector: '[data-sneak-stage]' },
 ];
 
@@ -213,7 +213,9 @@ const SEASONS = {
   dryBask: { season: 1, taps: 0, rain: 0, blows: 0, wait: 3000 },
 };
 
-async function play(h, game) {
+/** The authored real-input finish of one maker or curated activity (exported for the
+ *  Kids Studio 3.0 room path, kids-studio3-browser part 8). */
+export async function play(h, game) {
   const { page, press, key, advance, until, exists, attrs, snapshot, hold } = h;
   const root = h.root;
   const done = () => exists('[data-studio-phase="result"]');
@@ -413,11 +415,14 @@ async function play(h, game) {
   }
 
   if (game.id === 'calm-builder') {
-    await press(page.locator('.studio-game-actions').nth(0).locator('button').nth(1));
-    await press(page.locator('.studio-game-actions').nth(1).locator('button').nth(1));
-    for (let i = 0; i < 3; i++) { await press(page.locator('.studio-object').nth(i)); await press(page.locator('.studio-corner-place').nth(i)); }
-    assert.equal(await page.locator('.studio-corner-place[data-filled="true"]').count(), 3);
-    await snapshot('created'); await press(page.locator('.studio-game-button--go'));
+    // KS3 E2: the Game Cut corner. One tap on a tray picture hops it into the
+    // next free spot; the scene and light buttons each step on by one.
+    await press(page.locator('[data-cc-scene]'));
+    await press(page.locator('[data-cc-light]'));
+    for (let i = 0; i < 3; i++) await press(page.locator('[data-cc-pick]').nth(i));
+    assert.equal(await page.locator('[data-cc-spot][data-filled="true"]').count(), 3);
+    assert.equal(await page.locator('[data-cc-spot] [data-corner-picture]').count(), 3, 'Each placed thing is drawn as its picture');
+    await snapshot('created'); await press(page.locator('[data-cc-done]'));
     await until(done, 5000, 'Actual calm corner result');
     return { placed: 3, light: 'evening', scene: 'garden' };
   }
@@ -682,7 +687,7 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
     const started = Date.now();
     const phone = viewport.id.startsWith('mobile-') || viewport.id.startsWith('safari-');
     const nativeScene = nativeMakerScene(game.id), nativeClock = !!nativeScene;
-    const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce', hasTouch: phone, isMobile: phone });
+    const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce', hasTouch: phone, isMobile: phone }); await context.addInitScript(() => { try { localStorage.setItem('arbor.flags.studio3', '0'); } catch {} }); /* Studio 3.0 is on by default (Guy, 2 Dec); these checks pin the legacy home they were written for */
     const errors = [], brokenResources = [], unexpectedRequests = [], fixtureRequests = [];
     const stem = `${game.id}-${viewport.id}`;
     const record = { case: 'curated-maker-cycle', game: game.id, viewport: viewport.id, lang: viewport.lang,

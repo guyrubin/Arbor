@@ -153,7 +153,9 @@ describe("B-ASKJB-24 — every say-this surface renders the shared SayThis", () 
   // The four surfaces (+ the Hard-moment-now sheet once it exists) route
   // their script through <SayThis — never a hand-rolled quote.
   const SURFACES: Array<[string, RegExp]> = [
-    ["components/coach/CoachAnswerCards.tsx", /<SayThis[\s\S]{0,200}?contract\.parentScript/],
+    // H01: the answer's "Say this" section carries the contract's parentScript
+    // (answerModel), rendered through the shared SayThis as the say-bubble.
+    ["components/coach/CoachAnswerCards.tsx", /<SayThis[\s\S]{0,200}?text=\{section\.text\}/],
     ["components/behaviors/HardMomentsSection.tsx", /hm\.section\.sayThis"\s*\?\s*\([\s\S]{0,200}?<SayThis/],
     ["components/plans/v10/PlanScripts.tsx", /<SayThis text=\{say\}/],
     ["components/journal/JournalMomentDetails.tsx", /<SayThis text=\{inlineCoRegulationScripts\[log\.id\]\.explanation\}/],

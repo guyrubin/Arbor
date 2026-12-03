@@ -354,6 +354,8 @@ export const TAB_SECTION_FALLBACK: Partial<Record<ActiveTab, HubId>> = {
   // deep link for its own doors (Overview Tonight card, search).
   "bedtime-stories": "stories",
   family: "learn",
+  // H19 (Arbor 2.0 R2): Together › Programs highlights the Practice hub, as Routines does.
+  programs: "practice",
 
   // Care — the former handoff/reports/find-pro doors live inside Consult; they
   // stay valid, deep-linkable routes mapped to Care so the sidebar highlights.
@@ -405,13 +407,21 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
   now: [
     // The home pill is drawn from lib/companionPlaces (the place's own glyph
     // and name); this glyph only keeps the row's one-glyph check whole.
-    { tab: "overview", label: "Now", msIcon: "home" },
-    { tab: "weekly", label: "Weekly report", msIcon: "bar_chart", labelKey: "nav.pill.weekly" },
+    // H14 (Arbor 2.0, AB-Now-D / AB-Week-D): Now's two tabs are Today and Week.
+    { tab: "overview", label: "Today", msIcon: "home", labelKey: "nav.pill.today" },
+    { tab: "weekly", label: "Week", msIcon: "bar_chart", labelKey: "nav.pill.weekly" },
     { tab: "plans", label: "Plans", msIcon: "tune", labelKey: "nav.pill.plans" },
+  ],
+  // H07 (Arbor 2.0): Family is a place of its own; its pill is the Family plan the
+  // Now row used to carry. One pill draws no row (Shell shows a row above one), so
+  // the place opens the plan itself until H05/H08 bring Inbox · Next two weeks.
+  family: [
     { tab: "family-plan", label: "Family plan", msIcon: "groups", labelKey: "nav.pill.family-plan" },
   ],
   child: [
-    { tab: "development", label: "Milestones", msIcon: "map", labelKey: "nav.pill.development" },
+    // H15 (Arbor 2.0): Portrait · Milestones · Moments · About (B-Portrait-D tabs).
+    { tab: "development", label: "Portrait", msIcon: "yard", labelKey: "nav.pill.development" },
+    { tab: "milestones", label: "Milestones", msIcon: "map", labelKey: "nav.pill.milestones" },
     { tab: "timeline", label: "Moments", msIcon: "photo_library", labelKey: "nav.pill.portrait" },
     { tab: "profile", label: "About", msIcon: "person", labelKey: "nav.pill.profile" },
   ],
@@ -419,11 +429,15 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
     { tab: "practice", label: "Routines", msIcon: "extension", labelKey: "nav.pill.routines" },
     { tab: "daily-play", label: "Play", msIcon: "playing_cards", labelKey: "nav.pill.play" },
     { tab: "stories", label: "Stories", msIcon: "auto_stories", labelKey: "nav.pill.stories" },
+    // H19 (Arbor 2.0 R2): Programs is Together's fourth tab (the program page stays #/development?view=program).
+    { tab: "programs", label: "Programs", msIcon: "self_improvement", labelKey: "nav.pill.programs" },
   ],
   talk: [],
+  // H22 (Arbor 2.0 R2): For you is one place with two in-page tabs (This week ·
+  // Your playbook, `?view=playbook`), like Family's views; no generic library,
+  // so the Library pill left. #/learn still opens a read and lights For you.
   learn: [
     { tab: "masterclasses", label: "For you", msIcon: "school", labelKey: "nav.pill.foryou" },
-    { tab: "learn", label: "Library", msIcon: "local_library", labelKey: "nav.pill.library" },
   ],
   care: [
     { tab: "consult", label: "Visits", msIcon: "assessment", labelKey: "nav.pill.visits" },
@@ -446,7 +460,7 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   "smart-reminders": "overview",
   routines: "plans",
   // My child
-  milestones: "development",
+  // H15: #/milestones is its own pill now (the milestone map).
   screening: "development",
   copilot: "development",
   journal: "timeline",
@@ -464,6 +478,8 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   "bedtime-stories": "stories",
   comics: "stories",
   family: "stories",
+  // For you (H22): a read opened from This week's brief lights For you.
+  learn: "masterclasses",
   // Care, together
   handoff: "consult",
   "school-brief": "consult",
@@ -491,7 +507,7 @@ export function litPillFor(tab: ActiveTab): ActiveTab | null {
 }
 
 /** Homes whose first pill is the home's own name ("Now", "For you"). */
-const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "learn"]);
+const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "family", "learn"]);
 
 /**
  * v10 — the top bar's breadcrumb after the home's title: place › pill › view.
@@ -542,7 +558,10 @@ export function sectionForTab(tab: ActiveTab): NavSection {
  * where a route belongs, not which hub highlights. v3 IA-02: the home also
  * picks the pill row (pillRowFor → PLACE_PILLS).
  */
-export type HomeId = "now" | "child" | "together" | "talk" | "learn" | "care";
+/** H07 (Arbor 2.0): five places (now · family · child · together · learn = For you),
+ *  then the two doors that are not places (talk, a panel; care, its own entry below
+ *  the divider). The id `learn` names For you, to keep its routes and pills unchurned. */
+export type HomeId = "now" | "family" | "child" | "together" | "talk" | "learn" | "care";
 const SECTION_HOME: Record<HubId, HomeId> = { today: "now", growth: "child", journal: "child", profile: "child", behaviors: "child", practice: "together", stories: "together", ask: "talk", learn: "learn", care: "care" };
 /** Daily Play is a Growth tool, but in v3 it is play the family shares, so it
  *  lives in Together. FEAT-07: plans (and the retired routines id, which still
@@ -557,6 +576,9 @@ const TAB_HOME: Partial<Record<ActiveTab, HomeId>> = {
   routines: "now",
   science: "child",
   family: "together",
+  // H07: the Family place. #/family stays Family formation (a Stories ritual); the
+  // Family PLACE is the family-plan route, never #/family.
+  "family-plan": "family",
 };
 
 export function homeIdForTab(tab: ActiveTab): HomeId {

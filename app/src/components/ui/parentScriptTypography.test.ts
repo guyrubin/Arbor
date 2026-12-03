@@ -24,27 +24,36 @@ describe("words parents use are readable instructions, not decorative quotations
     });
   }
 
-  // F-TALK-2 re-pin (mock L405): a Talk answer sets its parent script as the
-  // say-quote (SayThis presentation="quote": display face behind a 2 px navy
-  // inline-start rule), so the report no longer forces the card's sans face.
-  // The guard now runs the other way: the quote cannot fall back to sans, and
-  // the report's CSS only sizes it, in either direction.
-  it("the report sets its script as the say-quote, and its CSS cannot pull it back to sans", () => {
+  // H01 re-pin (Arbor's answer, T-Answer-System part 6): the answer's "Say
+  // this" is the say-BUBBLE — the words in the display italic on the teal
+  // wash, one short corner on the speaker's side, read aloud beside them. The
+  // guard still runs the same way: the family's words can never fall back to
+  // the sans card face, and the shared quote presentation keeps its rule.
+  it("the answer sets its script as the say-bubble, and its CSS cannot pull it back to sans", () => {
     const css = read("../coach/coachReport.css");
     const cards = read("../coach/CoachAnswerCards.tsx").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
-    const script = /<SayThis\b[^>]*?text=\{contract\.parentScript\}[\s\S]*?\/>/.exec(cards)?.[0] ?? "";
-    expect(script).toContain('presentation="quote"');
+    const script = /<SayThis\b[\s\S]*?text=\{section\.text\}[\s\S]*?\/>/.exec(cards)?.[0] ?? "";
+    expect(script).toContain('presentation="bubble"');
     expect(script).not.toMatch(/font-sans/);
-    const rule = /\.coach-report \[data-testid="say-this"\]\[data-presentation="quote"\] > blockquote \{([^}]+)\}/.exec(css)?.[1] ?? "";
-    expect(rule).toMatch(/font-size: var\(--t-lg\)/);
-    expect(rule).not.toMatch(/font-family|font-sans|italic/);
-    expect(css).not.toMatch(/\[data-testid="say-this"\] > p/);
-    expect(css).not.toMatch(/\[data-testid="say-this"\][^{]*\{[^}]*font-family: var\(--font-sans\)/);
-    const html = renderToStaticMarkup(React.createElement(SayThis, { text: "איזה ספר נקרא יחד?", lang: "he", title: "אפשר להגיד", copyLabel: "העתקה", copiedLabel: "הועתק", presentation: "quote" }));
-    const quote = /<blockquote[^>]*>/.exec(html)?.[0] ?? "";
+    // polish 2 Dec (T-Answer-Phone): a container rule sizes the Right-now words; the base rule
+    // (at the start of a line) still owns the face, and no rule may set the sans.
+    const words = /^\.answer-say__words \{([^}]+)\}/m.exec(css)?.[1] ?? "";
+    expect(words).toMatch(/font-family: var\(--font-display\)/);
+    expect(words).toMatch(/font-style: italic/);
+    expect(css).not.toMatch(/\.answer-say__words \{[^}]*font-family: var\(--font-sans\)/);
+    expect(css).not.toMatch(/\.answer-say__words \{[^}]*font-style: normal/);
+    const bubble = /\.answer-say__bubble \{([^}]+)\}/.exec(css)?.[1] ?? "";
+    expect(bubble).toMatch(/border-end-start-radius: 6px/);
+    expect(bubble).toMatch(/background: var\(--arbor-a-say-w\)/);
+    const html = renderToStaticMarkup(React.createElement(SayThis, { text: "איזה ספר נקרא יחד?", lang: "he", title: "אפשר להגיד", copyLabel: "העתקה", copiedLabel: "הועתק", presentation: "bubble" }));
+    expect(html).toContain('data-presentation="bubble"');
+    expect(html).toContain('class="answer-say__words" dir="auto"');
+    // negative control: the sans card face is a different presentation
+    expect(html).not.toContain("var(--font-sans)");
+    const quoteHtml = renderToStaticMarkup(React.createElement(SayThis, { text: "איזה ספר נקרא יחד?", lang: "he", title: "אפשר להגיד", copyLabel: "העתקה", copiedLabel: "הועתק", presentation: "quote" }));
+    const quote = /<blockquote[^>]*>/.exec(quoteHtml)?.[0] ?? "";
     expect(quote).toContain("font-family:var(--font-display)");
     expect(quote).toContain("border-inline-start:2px solid var(--arbor-ink)");
-    expect(quote.replace("var(--font-display)", "var(--font-sans)")).not.toContain("font-family:var(--font-display)");
   });
 
   it("Together's portaled preview gets the same instructional treatment", () => {

@@ -11,10 +11,14 @@ import "./coachReport.css";
 import { TrustLink } from "../trust/TrustLink";
 import type { BasedOnModel } from "../trust/BasedOnReceipt";
 import WhatArborUsed from "./WhatArborUsed";
-import { GUIDANCE_ART } from "../../lib/parentArt";
 import { trackShareInitiated, trackShareCompleted } from "../../lib/loopEvents";
 import { track } from "../../lib/analytics";
 import { toDomains, domainLabel } from "../../lib/domains/registry";
+import AnswerActions, { type AnswerHost } from "./AnswerActions";
+import { AnswerSectionFrame } from "./AnswerParts";
+import { ANSWER_MAX_STEPS, answerEscalationLines, answerPlan, type AnswerSection } from "./answerModel";
+
+export type { AnswerHost } from "./AnswerActions";
 
 /**
  * Pure helper: returns the G2-safe disclosure header for N sources.
@@ -171,8 +175,7 @@ export function escalationTier(riskLevel?: string): "quiet" | "prominent" {
  * it. Without it, the model's escalateIf renders as before.
  */
 export function escalationLines(contract: Pick<CoachContract, "escalateIf" | "governedEscalation">): string[] {
-  if (typeof contract.governedEscalation === "string" && contract.governedEscalation.length > 0) return [contract.governedEscalation];
-  return Array.isArray(contract.escalateIf) ? contract.escalateIf : [];
+  return answerEscalationLines(contract);
 }
 
 /**
@@ -402,14 +405,20 @@ function ReportDisclosure({ id, title, open, onToggle, children, testId, icon }:
   );
 }
 
-/** One report owns every original sentence. The first action and usable words
- * lead; optional depth and secondary actions have named, accessible doors.
- * Keep/Edit reuse the host's provenance-aware seam without repeating advice. */
+/** H01 — Arbor's answer. One reading path: the calm safety line (urgent
+ * signs only), "Arbor, about {name} · See them", then at most four coloured
+ * headers on one rail (answerModel: explains → to do → to say → ask someone;
+ * Right now leads with Say this), then the three buttons (only the first
+ * filled) and the one receipt line. Optional depth (reasons, more steps,
+ * the document, the council) and the secondary uses ("More ways to use this":
+ * per-line keep/edit, teacher and professional notes, Go deeper, reads) sit
+ * in closed, named disclosures underneath. Nothing competes inside the card:
+ * the lens, age band and area chips live behind "See them". */
 export default function CoachAnswerCards({
-  contract, lens, council, lang = "en", onSaveToPlan, onGoDeeper,
+  contract, lens, council, lang = "en", onGoDeeper,
   onAddToHandoff, onManageMemory, reviewUnavailable = false,
   todayStep, onTryIt, onUndoTryIt, renderKeepAction, onProposeMemory, provenance, basedOn, onOpenFact,
-  onPrepareVisit, goDeeperReads, onRead, childName,
+  onPrepareVisit, goDeeperReads, onRead, childName, childFirstName, host,
 }: {
   contract: CoachContract;
   /** EXTRA-TALK: opt-in provenance line for a settled Talk answer. Absent →
@@ -420,11 +429,11 @@ export default function CoachAnswerCards({
   onOpenFact?: (memoryId: string) => void;
   /** V77: the child's first name for the "What Arbor used" child line. */
   childName?: string;
-  /** F-TALK-2: the visit handoff ("Build a summary") left the row under the
-   *  Talk thread for the answer's actions, next to Teacher note. */
+  /** H01: the child's first name for "Arbor, about {name}". */
+  childFirstName?: string;
+  /** F-TALK-2: the visit handoff ("Build a summary") in the answer's actions. */
   onPrepareVisit?: () => void;
-  /** F-TALK-2 / LL-A1: the Learn reads for the latest answer. They left the
-   *  Talk thread for the actions door; titles arrive in the answer language. */
+  /** F-TALK-2 / LL-A1: the Learn reads for the latest answer. */
   goDeeperReads?: { id: string; title: string }[];
   onRead?: (cardId: string) => void;
   todayStep?: CoachTodayStep | null;
@@ -433,7 +442,6 @@ export default function CoachAnswerCards({
   lens?: string;
   council?: CouncilTake[];
   lang?: UiLang;
-  onSaveToPlan: (topic: string) => void;
   onGoDeeper?: () => void;
   /** One prefill seam for every note; the audience defaults to the teacher. */
   onAddToHandoff: (note: string, audience?: "teacher" | "pediatrician") => void;
@@ -446,6 +454,9 @@ export default function CoachAnswerCards({
   /** Only provide this for the latest settled typed turn. Persistence remains
    *  in CaptureProposalsTray's shared explicit commit / edit / undo seam. */
   renderKeepAction?: (field: KeepableField, text: string) => React.ReactNode;
+  /** H01: the three buttons' host. Only a SETTLED answer gets one; without
+   *  it (history renders, a live bubble) no button renders. */
+  host?: AnswerHost;
 }) {
   const [copyState, setCopyState] = useState<{ contract: CoachContract; copied: string | null; fallback: string | null }>({ contract, copied: null, fallback: null });
   const copied = copyState.contract === contract ? copyState.copied : null;
@@ -480,13 +491,9 @@ export default function CoachAnswerCards({
   const sources = citationRows(contract);
   const escalation = escalationLines(contract);
   const prominentHelp = escalation.length > 0 && escalationTier(contract.riskLevel) === "prominent";
+  const plan = answerPlan(contract, { prominent: prominentHelp });
+  const { kind, sections, remainder } = plan;
   const showLens = lens && lens !== "Integrated Balanced";
-  const hasPlan = Boolean(contract.todayPlan?.length || contract.nonDiagnosticHypotheses?.length);
-  // Bound the lead when there is a practical action to lead with. A text-only
-  // declined file or short follow-up must never hide its entire answer.
-  const longOpening = Boolean((contract.todayPlan?.length || contract.parentScript) && contract.text && contract.text.length > 360);
-  const hasDetails = Boolean(contract.todayPlan?.length > 1 || contract.observe?.length || contract.avoid?.length);
-  const hasTools = Boolean(hasPlan || contract.handoffNotes?.teacher || contract.handoffNotes?.professional || docNote || onPrepareVisit || (!council?.length && onGoDeeper));
   const reads = onRead && goDeeperReads?.length ? goDeeperReads : [];
   const keepable = [
     ...(contract.todayPlan ?? []).map((text, index) => ({ field: "todayPlan" as const, text, label: t("coach.report.step", { n: index + 1 }), sourceId: `${reportId}-step-${index}` })),
@@ -507,10 +514,10 @@ export default function CoachAnswerCards({
       {children}
     </ReportDisclosure>
   );
-  // F-TALK-2 (mock L411): only the provenance line follows an answer. When the
-  // answer has an actions door, its metadata chips (lens, age band, domains),
-  // its sources and the thumbs feedback live behind that door. An answer with
-  // no door keeps them where they were, so nothing becomes unreachable.
+  // H01: the old "Turn into a plan" door left the screen (B-ASKJB-04/05); the
+  // answer's buttons now start a routine or save it in place. The remaining
+  // secondary uses live in "More ways to use this".
+  const hasTools = Boolean(contract.handoffNotes?.teacher || contract.handoffNotes?.professional || docNote || onPrepareVisit || (!council?.length && onGoDeeper));
   const door = hasTools || keepActions.length > 0 || reads.length > 0;
   const chips = [
     ...(showLens ? [<span key="lens">{t("coach.alignedWith", { lens: lens! })}</span>] : []),
@@ -519,20 +526,6 @@ export default function CoachAnswerCards({
       <span key={d}>{domainChipLabel(d, lang)}</span>
     )),
   ];
-  const sourcesPanel = sources.length > 0 && disclosure("sources", sourcesLabel(sources.length, lang), "coach-report-sources",
-    <ul className="coach-report__source-list">
-      {sources.map((src) => (
-        <li key={src.id}>
-          <span>{src.title || t("cite.based", { source: src.id.replace(/-/g, " ") })}</span>
-          {src.type && <span className="coach-report__meta">{src.type.replace(/_/g, " ")}</span>}
-        </li>
-      ))}
-    </ul>, <Icon name="menu_book" size={17} />
-  );
-  // F-TALK-2 (mock L411): what the answer was grounded in ("Grounded in N
-  // facts you approved · Manage") is detail, so it sits behind the actions
-  // door when the answer has one; it never creates a door by itself. The
-  // review link is a consent path, so it stays on the provenance band as text.
   const memoryLabel = memoryFooterLabel(contract.approvedMemoryFactsUsed, lang);
   const memoryRow = memoryLabel !== "" && (
     <div className="coach-report__memory">
@@ -573,69 +566,208 @@ export default function CoachAnswerCards({
     }
   };
 
-  return (
-    <article className="coach-report" data-testid="coach-answer-cards" dir={lang === "he" ? "rtl" : "ltr"}>
-      {/* Acute help stays ahead of every explanation and optional action.
-          Only presentation tier changes; the server-governed sentence is
-          never rewritten, replaced, scored, or made keepable here. */}
-      {prominentHelp && (
-        <section className="coach-report__help" data-testid="coach-report-urgent-help">
-          <h3><Icon name="warning" size={18} />{t("coach.escalate.headline")}</h3>
-          <ul>{escalation.map((e, i) => <li key={i}>{e}</li>)}</ul>
-        </section>
-      )}
+  // "See them": what Arbor used, one tap away, in place. WhatArborUsed (the
+  // parent's own record) leads; the guides and the chips follow.
+  const used = basedOn && !prominentHelp
+    ? <WhatArborUsed basedOn={basedOn} guides={sources} childName={childName} onOpenFact={onOpenFact} program={contract.activeProgramUsed} />
+    : null;
+  const sourceList = sources.length > 0 && (
+    <section className="coach-report__section" data-testid="coach-report-sources">
+      <h4><Icon name="menu_book" size={17} />{sourcesLabel(sources.length, lang)}</h4>
+      <ul className="coach-report__source-list">
+        {sources.map((src) => (
+          <li key={src.id}>
+            <span>{src.title || t("cite.based", { source: src.id.replace(/-/g, " ") })}</span>
+            {src.type && <span className="coach-report__meta">{src.type.replace(/_/g, " ")}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const hasSeeThem = Boolean(used || sourceList || chips.length > 0);
+  const seeId = `${reportId}-see`;
+  const seeOpen = Boolean(openPanels.see);
 
-      {/* V77 (N-Talk): what this answer was built from, read-only, ahead of the draft. */}
-      {basedOn && !prominentHelp && <WhatArborUsed basedOn={basedOn} guides={sources} childName={childName} onOpenFact={onOpenFact} program={contract.activeProgramUsed} />}
+  // The steps: each row is a 44 px button that makes it today's step
+  // (B-ASKJB-04 CoachTryIt seam); step 1's number is filled; the step taken
+  // today shows a quiet green tick ("tried", never a grade) and Undo.
+  const interactive = Boolean(onTryIt && onUndoTryIt);
+  const stepRows = (items: string[]) => {
+    const states = items.map((step) => (interactive ? tryItState(step, todayStep) : null));
+    const anyAccepted = states.includes("accepted");
+    const status = !interactive ? null : anyAccepted ? "accepted" : states[0] === "hidden" ? "hidden" : states[0] === "replace" ? "replace" : "accept";
+    return (
+      <>
+        <ol className="answer-steps">
+          {items.map((step, index) => {
+            const state = states[index];
+            const accepted = state === "accepted";
+            const number = (
+              <span className={`answer-step__n${index === 0 ? " is-first" : ""}${accepted ? " is-tried" : ""}`} aria-hidden="true">
+                {accepted ? <Icon name="check" size={16} /> : index + 1}
+              </span>
+            );
+            const words = <span className="answer-step__text" id={`${reportId}-step-${index}`} dir="auto">{step}</span>;
+            if (accepted && todayStep) {
+              return (
+                <li key={index} className="answer-step" data-state="accepted">
+                  <div className="answer-step__row">
+                    {number}{words}
+                    <button type="button" className="answer-step__undo" onClick={() => onUndoTryIt!(todayStep.id)}>{t("coach.tryIt.undo")}</button>
+                  </div>
+                </li>
+              );
+            }
+            if (interactive && (state === "accept" || state === "replace")) {
+              return (
+                <li key={index} className="answer-step" data-state={state}>
+                  <button type="button" className="answer-step__row" data-testid="answer-step" onClick={() => onTryIt!(step)}
+                    aria-describedby={`${reportId}-step-hint`}>
+                    {number}{words}
+                    <Icon name="flag" size={16} className="answer-step__go" />
+                  </button>
+                </li>
+              );
+            }
+            return <li key={index} className="answer-step"><div className="answer-step__row">{number}{words}</div></li>;
+          })}
+        </ol>
+        {status && status !== "hidden" && (
+          <p className="answer-step__hint" id={`${reportId}-step-hint`} data-testid="coach-try-it" data-state={status} role={status === "accepted" ? "status" : undefined}>
+            {status === "accepted" ? t("coach.tryIt.accepted")
+              : status === "replace" && todayStep ? t("coach.tryIt.replaces", { current: todayStep.recommendation })
+              : t("answer.step.tryHint")}
+          </p>
+        )}
+      </>
+    );
+  };
 
-      {contract.text?.trim() && !longOpening && (
-        <header className="coach-report__opening" data-testid="coach-report-opening">
-          {/* v10 (COPY-RULES): Arbor wrote this text — its one voice label. */}
-          {/* V77 (N-Talk-D): the answer's picture beside the draft (decorative; wide layout only). */}
-          <span className="coach-report__art" aria-hidden="true"><img src={GUIDANCE_ART.src} srcSet={GUIDANCE_ART.srcSet} alt="" loading="lazy" decoding="async" width={112} height={84} /></span>
-          <span className="coach-report__draft"><Icon name="edit" size={14} />{t("coach.report.draftLabel")}</span>
-          <MarkdownBlock text={contract.text} className="coach-report__lead" />
-        </header>
-      )}
-
-      {contract.todayPlan?.length > 0 && (
-        <section className="coach-report__section coach-report__next" data-testid="coach-report-next">
-          <h3><Icon name="checklist" size={19} />{t("coach.cards.tryToday")}</h3>
-          <ol className="coach-report__steps">
-            <li>
-              <span className="coach-report__step-number" aria-hidden="true">1</span>
-              <div className="coach-report__step-content">
-                <p id={`${reportId}-step-0`} dir="auto">{contract.todayPlan[0]}</p>
-                {onTryIt && onUndoTryIt && (
-                  <CoachTryIt step={contract.todayPlan[0]} today={todayStep} lang={lang} onTryIt={onTryIt} onUndo={onUndoTryIt} />
-                )}
-              </div>
-            </li>
-          </ol>
-        </section>
-      )}
-
-      {contract.parentScript && (
-        <section className="coach-report__section coach-report__script" id={`${reportId}-script`}>
-          {/* V77 (N-Talk): the words card carries its visible heading, as the board draws it. */}
-          <h3 className="coach-report__script-title"><Icon name="forum" size={17} />{t("coach.cards.sayThis")}</h3>
-          {/* F-TALK-2 (mock L405): the say-quote, display face behind a navy
-              inline-start rule, never the sans card. */}
+  const sectionBody = (section: AnswerSection) => {
+    switch (section.role) {
+      case "explain":
+        return <MarkdownBlock text={section.text} className={`coach-report__lead answer-read${section.text.split(/\n{2,}/)[0].length > 220 ? " is-long" : ""}`} />;
+      case "do":
+        if (section.field === "todayPlan") return stepRows(section.items);
+        return (
+          <ul className="answer-lines">
+            {section.items.map((line, index) => (
+              <li key={index} id={section.field === "observe" ? `${reportId}-observe-${index}` : undefined} dir="auto">{line}</li>
+            ))}
+          </ul>
+        );
+      case "say":
+        return (
           <SayThis
-            presentation="quote"
-            text={contract.parentScript}
+            presentation="bubble"
+            text={section.text}
             title={t("coach.cards.sayThis")}
             lang={lang}
             copyLabel={t("coach.action.copy")}
             copiedLabel={t("coach.cards.copied")}
             copied={copied === "script"}
-            onCopy={() => void copy(contract.parentScript, "script")}
+            onCopy={() => void copy(section.text, "script")}
           />
+        );
+      case "ask":
+        // B-AI-14: the escalation lines are the escalationLines() result,
+        // verbatim (the governed sentence alone on a seeded answer).
+        return section.source === "escalation"
+          ? <ul className="answer-lines answer-lines--soft">{escalation.map((e, i) => <li key={i}>{e}</li>)}</ul>
+          : <ul className="answer-lines answer-lines--soft">{section.lines.map((line, index) => <li key={index} dir="auto">{line}</li>)}</ul>;
+    }
+  };
+  const SECTION_TESTID: Record<AnswerSection["role"], string> = {
+    explain: "coach-report-opening", do: "coach-report-next", say: "coach-report-say", ask: "coach-report-help",
+  };
+  const moreSteps = remainder.moreSteps;
+  const hasDetails = moreSteps.length > 0 || remainder.observe.length > 0 || (contract.avoid?.length ?? 0) > 0;
+  const stepOffset = sections.some((s) => s.role === "do" && s.field === "todayPlan") ? ANSWER_MAX_STEPS : 0;
+  const docQuestions = doc && !remainder.documentQuestionsShown ? doc.questionsForProfessional : [];
+  const docHandoff = doc && !remainder.documentNoteShown ? doc.handoffNote : "";
+
+  return (
+    <article
+      className="coach-report answer"
+      data-testid="coach-answer-cards"
+      data-answer-kind={kind}
+      dir={lang === "he" ? "rtl" : "ltr"}
+      aria-label={t("answer.title")}
+    >
+      {/* H01: urgent signs only — one calm line in ink with the way to the
+          Safety page; the server-governed sentence follows verbatim (B-AI-14),
+          never rewritten, scored, coloured as a verdict or made keepable. */}
+      {prominentHelp && (
+        <section className="answer-safety" data-testid="coach-report-urgent-help">
+          <div className="answer-safety__row">
+            <Icon name="health_and_safety" size={20} className="answer-safety__icon" />
+            <p className="answer-safety__line">{t("answer.safety.line")}</p>
+            <a className="answer-safety__open" href="#/safety" data-testid="answer-safety-open">{t("answer.safety.open")}</a>
+          </div>
+          <p className="answer-safety__head">{t("coach.escalate.headline")}</p>
+          <ul className="answer-safety__lines">{escalation.map((e, i) => <li key={i}>{e}</li>)}</ul>
         </section>
       )}
 
-      {longOpening && disclosure("context", t("coach.report.context"), "coach-report-opening",
-        <MarkdownBlock text={contract.text!} className="coach-report__lead" />
+      {/* Polish 2 Dec (T-Answer-Phone): a Right-now answer always opens on the calm
+          "Anyone hurt?" line with the way to Safety; the urgent tier above replaces it. */}
+      {!prominentHelp && kind === "right_now" && (
+        <div className="answer-safety answer-safety--quiet" data-testid="answer-safety-quiet">
+          <div className="answer-safety__row">
+            <Icon name="error" size={18} className="answer-safety__icon" />
+            <p className="answer-safety__line">{t("answer.safety.short")}</p>
+            <a className="answer-safety__open" href="#/safety" data-testid="answer-safety-open">{t("answer.safety.go")}</a>
+          </div>
+        </div>
+      )}
+
+      <header className="answer-about" data-testid="answer-about">
+        <span className="answer-about__mark" aria-hidden="true">
+          <img src="/brand/arbor-mark-128.webp" srcSet="/brand/arbor-mark-128.webp 1x, /brand/arbor-mark-256.webp 2x" width={30} height={30} alt="" loading="lazy" decoding="async" draggable={false} />
+        </span>
+        <div className="answer-about__text">
+          <b>{childFirstName ? t("answer.about", { name: childFirstName }) : t("answer.title")}</b>
+          <span className="answer-about__from">
+            {basedOn ? t("answer.sources.record") : t("answer.sources.general")}
+            {hasSeeThem && <>
+              {" · "}
+              <button type="button" className="answer-about__see" aria-expanded={seeOpen} aria-controls={seeId} id={`${seeId}-toggle`} data-testid="answer-see-them" onClick={() => toggle("see")}>
+                {seeOpen ? t("answer.sources.hide") : t("answer.sources.see")}
+              </button>
+            </>}
+          </span>
+        </div>
+      </header>
+      {hasSeeThem && (
+        <div id={seeId} role="region" aria-labelledby={`${seeId}-toggle`} hidden={!seeOpen} className="answer-used" data-testid="answer-used">
+          {used}
+          {sourceList}
+          {chips.length > 0 && <div className="coach-report__chips">{chips}</div>}
+          <p className="coach-report__meta">{t("answer.sources.note")}</p>
+        </div>
+      )}
+
+      {sections.length > 0 && (
+        <div className="answer-path" data-testid="answer-path" data-sections={sections.length}>
+          {sections.map((section, index) => (
+            <AnswerSectionFrame
+              key={section.role}
+              role={section.role}
+              title={t(section.headerKey)}
+              next={sections[index + 1]?.role ?? null}
+              testId={SECTION_TESTID[section.role]}
+              id={section.role === "say" ? `${reportId}-script` : undefined}
+            >
+              {sectionBody(section)}
+            </AnswerSectionFrame>
+          ))}
+        </div>
+      )}
+
+      {host && <AnswerActions contract={contract} kind={kind} lang={lang} host={host} />}
+
+      {remainder.context && disclosure("context", t("coach.report.context"), "coach-report-context",
+        <MarkdownBlock text={remainder.context} className="coach-report__lead" />
       )}
 
       {contract.nonDiagnosticHypotheses?.length > 0 && disclosure("why", t("coach.cards.why"), "coach-report-understanding",
@@ -647,25 +779,25 @@ export default function CoachAnswerCards({
       )}
 
       {hasDetails && disclosure("details", t("coach.report.details"), "coach-report-details", <>
-        {contract.todayPlan?.length > 1 && (
+        {moreSteps.length > 0 && (
           <section className="coach-report__section">
             <h4>{t("coach.cards.moreSteps")}</h4>
-            <ol className="coach-report__steps" start={2}>
-              {contract.todayPlan.slice(1).map((step, index) => (
+            <ol className="coach-report__steps" start={stepOffset + 1}>
+              {moreSteps.map((step, index) => (
                 <li key={index}>
-                  <span className="coach-report__step-number" aria-hidden="true">{index + 2}</span>
-                  <div className="coach-report__step-content"><p id={`${reportId}-step-${index + 1}`} dir="auto">{step}</p></div>
+                  <span className="coach-report__step-number" aria-hidden="true">{stepOffset + index + 1}</span>
+                  <div className="coach-report__step-content"><p id={`${reportId}-step-${stepOffset + index}`} dir="auto">{step}</p></div>
                 </li>
               ))}
             </ol>
           </section>
         )}
         <div className="coach-report__considerations">
-          {contract.observe?.length > 0 && (
+          {remainder.observe.length > 0 && (
             <section className="coach-report__section" data-testid="coach-report-observe">
               <h4><Icon name="visibility" size={18} />{t("coach.cards.watchFor")}</h4>
               <ul className="coach-report__list">
-                {contract.observe.map((line, index) => <li key={index} id={`${reportId}-observe-${index}`} dir="auto">{line}</li>)}
+                {remainder.observe.map((line, index) => <li key={index} id={`${reportId}-observe-${index}`} dir="auto">{line}</li>)}
               </ul>
             </section>
           )}
@@ -684,11 +816,11 @@ export default function CoachAnswerCards({
             <h4>{t("coach.doc.keyPoints")}</h4>
             <ul className="coach-report__list">{doc.keyPoints.map((point, i) => <li key={i} dir="auto">{point}</li>)}</ul>
           </section>}
-          {doc.questionsForProfessional.length > 0 && <section className="coach-report__section">
+          {docQuestions.length > 0 && <section className="coach-report__section">
             <h4>{t("coach.doc.askPro")}</h4>
-            <ul className="coach-report__list">{doc.questionsForProfessional.map((q, i) => <li key={i} dir="auto">{q}</li>)}</ul>
+            <ul className="coach-report__list">{docQuestions.map((q, i) => <li key={i} dir="auto">{q}</li>)}</ul>
           </section>}
-          {doc.handoffNote && <p dir="auto">{doc.handoffNote}</p>}
+          {docHandoff && <p dir="auto">{docHandoff}</p>}
           {doc.suggestedMemory.length > 0 && onProposeMemory && <section className="coach-report__section">
             <h4>{t("coach.doc.remember")}</h4>
             <ul className="coach-report__list" data-testid="coach-doc-memory">
@@ -709,8 +841,16 @@ export default function CoachAnswerCards({
         </div>, <Icon name="description" size={18} />
       )}
 
-      {escalation.length > 0 && !prominentHelp && disclosure("help", t("coach.escalate.title"), "coach-report-help",
-        <ul className="coach-report__list">{escalation.map((e, i) => <li key={i}>{e}</li>)}</ul>, <Icon name="health_and_safety" size={17} />
+      {council && council.length > 0 && disclosure("council", t("coach.cards.council", { n: council.length }), "coach-report-council",
+        <ul className="coach-report__understanding">
+          {council.map((c) => (
+            <li key={c.scholarId} dir="auto">
+              <strong>{c.name}</strong><span className="coach-report__meta"> · {c.concept}</span>
+              {c.takeaway && <p>{c.takeaway}</p>}
+              {c.suggestion && <p>{c.suggestion}</p>}
+            </li>
+          ))}
+        </ul>
       )}
 
       {door && disclosure("actions", t("coach.report.actions"), "coach-report-actions", <>
@@ -728,11 +868,6 @@ export default function CoachAnswerCards({
           </section>
         )}
         {hasTools && <div className="coach-report__tools">
-          {hasPlan && (
-            <button type="button" data-testid="coach-plan-door" onClick={() => onSaveToPlan(contract.nonDiagnosticHypotheses?.[0]?.label || contract.todayPlan?.[0] || "")}>
-              <Icon name="playlist_add" size={18} />{t("coach.cards.turnIntoPlan")}
-            </button>
-          )}
           {contract.handoffNotes?.teacher && (
             <button type="button" onClick={() => onAddToHandoff(contract.handoffNotes.teacher)}>
               <Icon name="send" size={17} />{t("coach.cards.teacherNote")}
@@ -770,28 +905,12 @@ export default function CoachAnswerCards({
           </div>
         )}
         {memoryRow}
-        {sourcesPanel}
-        {chips.length > 0 && <div className="coach-report__chips">{chips}</div>}
         {feedback}
       </>)}
 
-      {council && council.length > 0 && disclosure("council", t("coach.cards.council", { n: council.length }), "coach-report-council",
-        <ul className="coach-report__understanding">
-          {council.map((c) => (
-            <li key={c.scholarId} dir="auto">
-              <strong>{c.name}</strong><span className="coach-report__meta"> · {c.concept}</span>
-              {c.takeaway && <p>{c.takeaway}</p>}
-              {c.suggestion && <p>{c.suggestion}</p>}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {!door && sourcesPanel}
-
       <footer className="coach-report__footer" data-testid="coach-answer-footer">
         {/* EXTRA-TALK: one muted line, never a verdict, never a number. An
-            answer led by the urgent-help panel carries no "you decide" line. */}
+            answer led by the urgent safety line carries no "you decide" line. */}
         {provenance && !prominentHelp && (
           <p className="coach-provenance" data-testid="coach-provenance">
             <Icon name="verified" size={14} />
@@ -800,7 +919,6 @@ export default function CoachAnswerCards({
         )}
         <div className="coach-report__attribution">
           <TrustLink surface="coach-answer" />
-          {!door && chips}
         </div>
         {onManageMemory && !reviewUnavailable && (contract.memoryProposals?.length ?? 0) > 0 && (
           <button type="button" className="coach-report__review" onClick={onManageMemory}>{t("coach.memory.reviewChip")}</button>

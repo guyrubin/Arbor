@@ -88,7 +88,8 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "day-windows", hub: "today", depth: 1,
     job: "See when today is likely calm and when it is likely tricky.",
-    primaryMove: "accept-recap-recommendation", moduleBudget: 4, demotionTarget: "disclosure",
+    primaryMove: "accept-recap-recommendation", moduleBudget: 5, demotionTarget: "disclosure",
+    // H14: shares Now › Week's leaf and so its budget (4 → 5, the family glance).
     // AP-051: read-only over lib/jitai.ts predictRhythm — deliberately no write.
     // v10: the route folds into Weekly report and renders its leaf
     // (WeeklyTab), scrolled to "Your day at a glance"; it shares that leaf's
@@ -108,12 +109,20 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
     primaryMove: "family-plan-add-message", moduleBudget: 4, demotionTarget: "overview",
     // v10.1 Family plan: its own child collection (familyPlanDates), not a
     // buildTimeline source; nothing it writes reaches the timeline.
+    // Arbor 2.0 R1: two more views on this route, each its own h1, ≤4 modules
+    // and one primary: `?view=weeks` (H06 desk lanes / H08 phone list, primary
+    // "family-plan-who-takes", or this contract's add-message when nothing
+    // needs someone) and `?view=inbox` (H05, primary "family-plan-add-message").
+    // `#/family-plan` stays the v10.1 week; H07's Family place maps to the params.
     threadWrite: "none",
   },
   {
     route: "weekly", hub: "today", depth: 1,
-    job: "Read this week's story and take one thing from it into today.",
-    primaryMove: "accept-recap-recommendation", moduleBudget: 4, demotionTarget: "overview",
+    job: "See what needs you and what is coming across the family, then read this week's story and take one thing from it into today.",
+    primaryMove: "accept-recap-recommendation", moduleBudget: 5, demotionTarget: "overview",
+    // H14 (Arbor 2.0, board AB-Week-D): Now › Week opens on the family —
+    // `week-family` (needs you, coming up, one line per child, every place) —
+    // so the budget is 4 → 5 by design; the child's four stops follow.
     // Re-homed Profile → Today (Heartwood D3: the recap is a ritual, not a
     // settings page). Accepting the last card feeds Today, not the timeline —
     // no such source id exists in buildTimeline; "none" is honest.
@@ -266,7 +275,8 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "daily-play", hub: "growth", depth: 1,
     job: "Pick one good activity for today and play it together.",
-    primaryMove: "log-play", moduleBudget: 5, demotionTarget: "overview",
+    // H19 (Arbor 2.0 R2): +1 for the Together frame (Tonight, the cards, the seven days).
+    primaryMove: "log-play", moduleBudget: 6, demotionTarget: "overview",
     // play source → kind "play" with playDomain; hero pick also shows on Today.
     // v10.1: Together › Play also holds the games, the hand-over and the away
     // ideas that left #/practice's in-page filter (daily plan, together ideas,
@@ -308,12 +318,23 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "practice", hub: "practice", depth: 0,
     job: "Start a ready-made routine as a plan, by time of day.",
+    // H19 (Arbor 2.0 R2, AB-Together-D): two modules — the Together frame (Tonight,
+    // the cards, the seven days, who runs what, Kids Studio) and ONE disclosure,
+    // "Start a ready-made routine" (the day map). The v10.1 hero and the doors left.
     primaryMove: "start-routine", moduleBudget: 2, demotionTarget: "disclosure",
-    // v10.1: Together › Routines — the day map of ready-made routines and the
-    // ways into stories and games. Games, the hand-over and the away ideas
-    // moved to Together › Play (#/daily-play); stories to Together › Stories.
+    // Games, the hand-over and the away ideas live on Together › Play
+    // (#/daily-play); stories on Together › Stories.
     // Existing game routes retain their parent gates and practice event writes.
     threadWrite: "practiceEvents",
+  },
+  {
+    // H19 (Arbor 2.0 R2): Together › Programs — Tonight, one card per program the
+    // family runs (practice days, the parent's taps) and the programs to start.
+    // Enrolling, pausing and finishing stay on the program page; no write here.
+    route: "programs", hub: "practice", depth: 1,
+    job: "Practise this week's program skill, five minutes a day.",
+    primaryMove: "open-program-week", moduleBudget: 2, demotionTarget: "development",
+    threadWrite: "none",
   },
   {
     route: "speech", hub: "practice", depth: 1,
@@ -364,7 +385,8 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   {
     route: "stories", hub: "stories", depth: 0,
     job: "Tonight's story — starring her.",
-    primaryMove: "read-tonights-story", moduleBudget: 3, demotionTarget: "disclosure",
+    // H19 (Arbor 2.0 R2): +1 for the Together frame (Tonight, the cards, the seven days).
+    primaryMove: "read-tonights-story", moduleBudget: 4, demotionTarget: "disclosure",
     // ONE dominant personalized cover; evening = one pick, not a library —
     // filter rows/shelves demote behind disclosure. heroRuns fold on
     // completedAt || startedAt.
@@ -422,10 +444,9 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
   // ── CARE ───────────────────────────────────────────────────────────────────
   {
     route: "consult", hub: "care", depth: 0,
-    // B-CAREPRO-36: the page is "Prepare for a visit" — who it is for, what
-    // changed, what leaves (the teacher preset shows the School Brief inline).
-    job: "Prepare for a visit — you choose what leaves.",
-    primaryMove: "build-share-packet", moduleBudget: 3, demotionTarget: "disclosure",
+    // H21 (Arbor 2.0 R2): the circle and ONE visit screen (show, PDF, send once).
+    job: "Prepare and show a visit — you choose what is shown or sent.",
+    primaryMove: "show-visit-screen", moduleBudget: 3, demotionTarget: "disclosure",
     // One flow: find → share → track; redaction preview visibly applied before
     // anything leaves. The plan's "share-event" thread line has no source in
     // buildTimeline — "none" until one is added.

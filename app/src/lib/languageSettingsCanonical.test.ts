@@ -105,11 +105,12 @@ describe("OBJ-SHELL-02 — setUiLang has exactly two homes in the whole tree", (
     expect(sidebar).not.toContain("Switch to English");
     expect(sidebar).not.toContain("Switch to Hebrew");
     expect(sidebar).not.toContain("nav.popover.language");
-    // The door to the canonical panel stays — B-SHELL-35: it is the avatar menu's Settings row
-    // (the sidebar's chip opens AccountMenu), and it opens Shell's one SettingsModal through the
-    // settings bus (B-SHELL-23).
+    // The door to the canonical panel stays — B-SHELL-35 → H07: it is the scope chip's menu
+    // Settings row (the band's chip opens AccountMenu), and it opens Shell's one SettingsModal
+    // through the settings bus (B-SHELL-23).
     const menu = src("components", "layout", "AccountMenu.tsx");
-    expect(sidebar).toContain('<AccountMenu placement="sidebar" />');
+    // polish 2 Dec (AB-Now-D): the desktop chip sits in Shell's scope line, above the title.
+    expect(src("components", "layout", "Shell.tsx")).toContain('<AccountMenu placement="topbar" />');
     expect(menu).toContain('settings: { icon: "settings", key: "nav.account.settings" },');
     expect(menu).toContain('else if (row === "settings") requestOpenSettings();');
     expect(menu).not.toContain("setUiLang(");

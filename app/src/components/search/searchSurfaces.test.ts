@@ -31,154 +31,116 @@ const shell = readSrc("components", "layout", "Shell.tsx");
 const mobileNav = readSrc("components", "layout", "MobileNav.tsx");
 const searchModal = readSrc("components", "search", "SearchModal.tsx");
 const topbarSearch = readSrc("components", "search", "TopbarSearch.tsx");
+const line = readSrc("components", "line", "ArborLine.tsx");
+const workspace = readSrc("components", "companion", "CompanionWorkspace.tsx");
 
-/* ── 1. Mobile entry points ──────────────────────────────────────────────── */
-describe("W1.9: mobile search entry points", () => {
-  it("Shell accessories strip opens search via requestOpenSearch('mobile')", () => {
-    expect(shell).toContain('requestOpenSearch("mobile")');
-  });
-
-  // v10 re-pin: the phone has one search door, the strip's magnifier (the
-  // strip never scrolls away), so the Menu sheet no longer repeats it.
-  it("the phone's one search door is the strip's magnifier; the Menu does not repeat it", () => {
-    expect(shell).toContain('requestOpenSearch("mobile")');
+/* ── H03 re-pin (Arbor 2.0, D1): search folded into the Arbor Line ───────────
+ * Before H03 the phone had the strip's magnifier (SearchModal) and lg+ the top-bar field
+ * (TopbarSearch), with Ctrl/Cmd-K choosing per width (B-SHELL-37). Now ONE search surface at
+ * every width: the Line's field. Every old door (requestOpenSearch, the field-focus event,
+ * Ctrl/Cmd-K) lands on it through Shell's one listener, behind the same kid gate. SearchModal
+ * and TopbarSearch stay in the tree unmounted for one release (their event names are reused). */
+describe("H03 · one search surface at every width: the Arbor Line", () => {
+  it("no magnifier in the phone strip, no field in the top bar, no modal mounted", () => {
+    expect(shell).not.toContain('requestOpenSearch("mobile")');
+    expect(shell).not.toContain("<SearchModal");
+    expect(shell).not.toContain("<TopbarSearch");
+    expect(readSrc("components", "layout", "Topbar.tsx")).not.toContain("<TopbarSearch");
     expect(mobileNav).not.toContain("requestOpenSearch");
+    expect(line).toContain('role="combobox"');
+    expect(line).toContain('role="listbox"');
+    expect(line).toContain('role="option"');
   });
 
-  it("both entries route through the ONE SearchModal open-event seam", () => {
-    expect(searchModal).toContain('export const SEARCH_OPEN_EVENT = "arbor:search:open"');
-    expect(searchModal).toContain("export function requestOpenSearch");
-    expect(shell).toContain("SEARCH_OPEN_EVENT");
-  });
-
-  it("Shell's open-request listener re-checks the kid gate before opening", () => {
+  it("every old door routes through the ONE seam to the Line, after the kid gate", () => {
+    // H03 (critic r1): the event lives in searchEvents.ts, so nothing mounted imports the
+    // retired SearchModal component; Shell's listener imports it from there.
+    const events = readSrc("components", "search", "searchEvents.ts");
+    expect(events).toContain('export const SEARCH_OPEN_EVENT = "arbor:search:open"');
+    expect(events).toContain("export function requestOpenSearch");
+    expect(shell).toContain('import { SEARCH_OPEN_EVENT } from "../search/searchEvents";');
+    expect(shell).not.toMatch(/from "\.\.\/search\/SearchModal"/);
     const listenerAt = shell.indexOf("const onOpenRequest");
     expect(listenerAt).toBeGreaterThan(-1);
     const guardAt = shell.indexOf("if (isKidModeActive()) return;", listenerAt);
-    const openAt = shell.indexOf("setSearchOpen(true)", listenerAt);
+    const focusAt = shell.indexOf("requestLineFocus();", listenerAt);
     expect(guardAt).toBeGreaterThan(-1);
-    expect(guardAt).toBeLessThan(openAt);
+    expect(guardAt).toBeLessThan(focusAt);
+    expect(shell).toContain("window.addEventListener(SEARCH_OPEN_EVENT, onOpenRequest);");
+    expect(shell).toContain("window.addEventListener(SEARCH_FIELD_FOCUS_EVENT, onOpenRequest);");
+    // NEGATIVE CONTROL: a listener without the gate would be caught.
+    const gated = (src: string) => {
+      const body = src.slice(src.indexOf("const onOpenRequest"), src.indexOf("requestLineFocus();", src.indexOf("const onOpenRequest")));
+      return body.includes("if (isKidModeActive()) return;");
+    };
+    expect(gated(shell)).toBe(true);
+    expect(gated(shell.replace(/(const onOpenRequest = \(\) => \{\s*)if \(isKidModeActive\(\)\) return;/, "$1"))).toBe(false);
   });
 
-  it("SearchModal is 375px-usable: input top, scrollable results, 44px rows", () => {
-    expect(searchModal).toContain("min-h-[44px]");
-    expect(searchModal).toContain("overflow-y-auto");
-    expect(searchModal).toContain("max-sm:h-full"); // full-height dialog on phones
-  });
-});
-
-/* ── 2. KID-LOCK intact (mirrors kidLock.test.ts LEAK 5 pins) ────────────── */
-describe("W0.9 kid-lock guard survives the search wave (source pins)", () => {
-  it("Ctrl/Cmd+K still early-returns on the gate before toggling", () => {
+  it("Ctrl/Cmd+K still early-returns on the gate, then focuses the Line (B-SHELL-37 muscle memory)", () => {
     const comboAt = shell.indexOf('e.key.toLowerCase() === "k"');
     expect(comboAt).toBeGreaterThan(-1);
     const guardAt = shell.indexOf("if (isKidModeActive()) return;", comboAt);
-    const toggleAt = shell.indexOf("setSearchOpen((s) => !s)", comboAt);
-    expect(guardAt).toBeGreaterThan(-1);
-    expect(guardAt).toBeLessThan(toggleAt);
-  });
-
-  it("SearchModal stays unmounted while locked", () => {
-    expect(shell).toContain("{!kidLocked && <SearchModal");
-  });
-
-  it("TopbarSearch no longer owns a duplicate Ctrl/Cmd+K listener (Shell is the one owner)", () => {
-    expect(topbarSearch).not.toContain("metaKey");
-    expect(topbarSearch).not.toContain('=== "k"');
-  });
-});
-
-/* ── B-SHELL-37: one search surface per width ───────────────────────────── */
-describe("B-SHELL-37 — Ctrl/Cmd-K opens the surface that width shows", () => {
-  it("at lg+ the hotkey focuses the top-bar field (after the kid gate), never a second surface", () => {
-    const comboAt = shell.indexOf('e.key.toLowerCase() === "k"');
-    const guardAt = shell.indexOf("if (isKidModeActive()) return;", comboAt);
-    const fieldAt = shell.indexOf("window.matchMedia?.(SEARCH_FIELD_MIN_WIDTH).matches", comboAt);
-    const focusAt = shell.indexOf("window.dispatchEvent(new Event(SEARCH_FIELD_FOCUS_EVENT));", comboAt);
-    const toggleAt = shell.indexOf("setSearchOpen((s) => !s)", comboAt);
+    const focusAt = shell.indexOf("requestLineFocus();", comboAt);
     expect(guardAt).toBeGreaterThan(comboAt);
-    expect(fieldAt).toBeGreaterThan(guardAt);
-    expect(focusAt).toBeGreaterThan(fieldAt);
-    expect(focusAt).toBeLessThan(toggleAt);
-    // the width is the Topbar's own: it is `hidden lg:flex`, i.e. 1024 px
-    expect(readSrc("components", "search", "searchSections.ts")).toContain('export const SEARCH_FIELD_MIN_WIDTH = "(min-width: 1024px)";');
-    expect(readSrc("components", "layout", "Topbar.tsx")).toContain("hidden lg:flex");
+    expect(focusAt).toBeGreaterThan(guardAt);
+    expect(line).toContain('export const LINE_FOCUS_EVENT = "arbor:line:focus";');
+    expect(line).toMatch(/const focus = \(\) => \{ setOpen\(true\); inputRef\.current\?\.focus\(\);/);
+    expect(line).toContain("window.addEventListener(LINE_FOCUS_EVENT, focus);");
+    expect(line).toContain("window.removeEventListener(LINE_FOCUS_EVENT, focus);");
   });
 
-  it("the top-bar field answers the hotkey: it opens and takes focus", () => {
-    expect(topbarSearch).toMatch(/import \{[^}]*SEARCH_FIELD_FOCUS_EVENT[^}]*\} from "\.\/searchSections";/);
-    expect(topbarSearch).toMatch(/const onFocusRequest = \(\) => \{ setOpen\(true\); inputRef\.current\?\.focus\(\);/);
-    expect(topbarSearch).toContain("window.addEventListener(SEARCH_FIELD_FOCUS_EVENT, onFocusRequest);");
-    expect(topbarSearch).toContain("window.removeEventListener(SEARCH_FIELD_FOCUS_EVENT, onFocusRequest);");
+  it("the Line is not mounted in Kid Mode, nor on Safety", () => {
+    // polish 2 Dec (A-System §5.2): the Line also shows (listening, no field) beside a docked
+    // conversation whose microphone is open; the Kid Mode and Safety seals still gate every mount.
+    expect(workspace).toMatch(/\{\(!visible \|\| \(lineHears && !modal\)\) && !kidLocked && activeTab !== "safety" && <div className="arbor-parent companion-launcher-rail companion-line-rail"/);
   });
 
-  it("below lg the strip icon and the hotkey open the ONE modal", () => {
-    expect(shell).toContain('requestOpenSearch("mobile")');
-    expect(shell).toContain("{!kidLocked && <SearchModal");
-    expect(shell.match(/<SearchModal /g) ?? []).toHaveLength(1);
+  it("TopbarSearch never owned a duplicate Ctrl/Cmd+K listener (Shell is the one owner)", () => {
+    expect(topbarSearch).not.toContain("metaKey");
+    expect(line).not.toContain("metaKey");
+  });
+
+  it("the results layer sits above the page and below sheets (50) and the skip link (80)", () => {
+    const css = readSrc("components", "line", "arborLine.css");
+    const z = Number(/\.arbor-line-results \{[^}]*z-index: (\d+)/.exec(css)?.[1]);
+    expect(z).toBeGreaterThan(0);
+    expect(z).toBeLessThan(50);
+    expect(css).toMatch(/\.arbor-line-row \{[^}]*min-block-size: 44px/);
   });
 });
 
-/* ── 3. Nav weighting: emphasis only, zero regression ────────────────────── */
-describe("W2.7 nav de-overload — emphasis only", () => {
-  // Heartwood D5 ratified the W2.7 canon follow-up: the slot ORDER now matches
-  // the emphasis set (Today · Journal · Ask lead, Growth fourth). Still four
-  // tabs + More — no section is removed from the bar.
-  it("three companion places remain navigation; conversation is the shared global dock", () => {
-    expect(mobileNav).toContain('const PRIMARY_SECTION_IDS = ["today", "growth", "practice"] as const;');
-    // v3 F-SHELL-3 (IA-03) re-pin — was toContain('section.id !== "ask"'), the
-    // overflow filter that kept Ask out of More: the dock's Talk opens the
-    // conversation through its one door and never routes to #/coach.
-    expect(mobileNav).toContain('data-testid="dock-talk"');
-    expect(mobileNav).toContain("requestCompanionConversation({ source })");
+/* ── H07 / H03: the phone bar is the five places; Talk folds into the Line ── */
+describe("H07 · the phone bar: five places, no Talk, no Menu", () => {
+  it("five places navigate; the conversation is the Line's, over the page", () => {
+    expect(mobileNav).toContain("COMPANION_PLACES.map((place) =>");
+    expect(mobileNav).not.toContain('data-testid="dock-talk"');
+    expect(mobileNav).not.toContain("requestCompanionConversation");
     expect(mobileNav).not.toContain('setActiveTab("coach")');
+    expect(mobileNav).not.toContain("MENU_DOOR_IDS");
+    expect(mobileNav).not.toContain("<Sheet");
     expect(shell).toContain("<CompanionWorkspace");
-    const workspace = readSrc("components", "companion", "CompanionWorkspace.tsx");
-    expect(workspace).toContain('data-testid="companion-launcher"');
+    expect(workspace).toContain("<ArborLine");
     expect(workspace).toContain('<CoachTab key={childProfile.id} embedded visible={visible} />');
   });
 
-  it("all three labeled places remain equally readable", () => {
-    expect(mobileNav).toContain('new Set<string>(["today", "growth", "practice"])');
-  });
-
-  it("quieter rendering is size/opacity only — colors stay on tokens", () => {
-    const navBarAt = mobileNav.indexOf("<nav");
-    const sheetAt = mobileNav.indexOf('role="dialog"');
-    const barChunk = mobileNav.slice(navBarAt, sheetAt);
-    expect(barChunk).toContain("var(--arbor-clay-deep)");
-    expect(barChunk).toContain("var(--arbor-muted)");
-    expect(barChunk).not.toMatch(/opacity:\s*0\.[0-9]/);
-    // No raw hex colors introduced in the bar region.
-    expect(barChunk).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-  });
-
-  // v3 F-SHELL-3 (IA-03, critic ruling 14) re-pin — was the records / support
-  // partition of the old overflow hubs: the sheet now lists the three doors,
-  // Search, then the index of the three places under their v3 pill names.
-  // parentRecordHierarchy.test.tsx and MobileNav.talk.test.tsx render EN/HE,
-  // assert the exact destination set and invoke each navigation callback.
-  // v10 re-pin: the places' pages are the shell's pill rows, so the Menu holds
-  // only the two doors that have no slot in the bar, then Settings and Pause.
-  it("the Menu entry opens the two doors without a slot, and indexes no place pages", () => {
-    expect(mobileNav).toContain("MENU_DOOR_IDS.map((id) =>");
-    expect(mobileNav).toContain("data-more-door={door.id}");
-    expect(mobileNav).not.toContain("COMPANION_PLACES.map((place) =>");
-    expect(mobileNav).not.toContain("data-more-destination");
-    expect(mobileNav).not.toContain('(["records", "support"] as const).map');
-    expect(mobileNav).toContain("setMoreOpen(true)");
+  it("colours stay on tokens; quieter rendering is never opacity", () => {
+    const css = readSrc("components", "layout", "shellChrome.css");
+    const tabs = css.slice(css.indexOf(".phone-tabs-bar"), css.indexOf(".strip-place"));
+    expect(tabs).toContain("var(--arbor-muted)");
+    expect(tabs).toContain("var(--arbor-ink)");
+    expect(tabs).not.toMatch(/opacity:\s*0\.[0-9]/);
+    expect(tabs).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(mobileNav.slice(mobileNav.indexOf("<nav"))).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
 
 /* ── 4. Analytics wiring ─────────────────────────────────────────────────── */
 describe("search analytics", () => {
-  it("search_open fires with a surface on every entry path", () => {
-    expect(shell).toContain('track("search_open", { surface: "desktop" })'); // Ctrl+K
-    expect(shell).toContain('track("search_open", { surface })'); // mobile + more via event
-    expect(topbarSearch).toContain('track("search_open", { surface: "desktop" })');
-  });
-
-  it("search_result_tap carries the result kind on both surfaces", () => {
+  it("search_open fires with the Line's surface; search_result_tap carries the kind", () => {
+    expect(line).toContain('track("search_open", { surface: "line" })');
+    expect(line).toContain('track("search_result_tap", { kind: row.kind })');
+    // the retired surfaces keep their own events while they stay in the tree
     expect(searchModal).toContain('track("search_result_tap", { kind: r.kind })');
     expect(topbarSearch).toContain('track("search_result_tap", { kind: entry.kind })');
   });
@@ -235,9 +197,9 @@ vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ t: (k: s
 describe("B-SHELL-14 · both surfaces render ONE hook", () => {
   const hook = readSrc("components", "search", "useSearchResults.ts");
 
-  it("SearchModal and TopbarSearch both call useSearchResults with the same limits; neither owns a model", () => {
-    for (const src of [searchModal, topbarSearch]) {
-      expect(src).toContain('import { useSearchResults, type SearchRow } from "./useSearchResults";');
+  it("the Line (and the retired SearchModal and TopbarSearch) call useSearchResults with the same limits; none owns a model", () => {
+    for (const src of [searchModal, topbarSearch, line]) {
+      expect(src).toMatch(/import \{ useSearchResults, type SearchRow \} from "(?:\.\/|\.\.\/search\/)useSearchResults";/);
       expect(src).toContain("useSearchResults(");
       expect(src).toContain("catalogLimit: 12, recordLimit: 12");
       expect(src).not.toContain('import("../../lib/searchIndex")');
@@ -287,7 +249,7 @@ describe("B-SHELL-14 · both surfaces render ONE hook", () => {
   it("analytics carry the kind only — never the query", () => {
     expect(searchModal).toContain('track("search_result_tap", { kind: r.kind })');
     expect(topbarSearch).toContain('track("search_result_tap", { kind: entry.kind })');
-    for (const src of [searchModal, topbarSearch, hook]) {
+    for (const src of [searchModal, topbarSearch, hook, line]) {
       expect(src).not.toMatch(/track\([^)]*\b(q|query|term)\b[^)]*\)/);
     }
   });

@@ -582,7 +582,9 @@ describe("B-SHELL-23 — no English title= literal in the shell chrome or the pr
       .filter((f) => !FOUNDER_ONLY.has(f))
       .flatMap((f) => stripComments(readSrc(f)).split("\n").filter((l) => TITLE_LITERAL.test(l)).map((l) => `${f}: ${l.trim()}`));
     expect(offenders).toEqual([]);
-    expect(readSrc("components/layout/Shell.tsx")).toContain('title={t("top.searchHint")}');
+    // H03: the strip's magnifier (title={t("top.searchHint")}) left with search; the Kids Studio
+    // button's title goes through t() as well.
+    expect(readSrc("components/layout/Shell.tsx")).not.toContain('title={t("top.searchHint")}');
     // B-SHELL-35: the old switcher's edit row (title={t("aria.editChildProfile")}) is the avatar menu's
     // "Edit {name}'s details" row, labelled through t() and visible, so it needs no title.
     expect(files).toContain("components/layout/AccountMenu.tsx");

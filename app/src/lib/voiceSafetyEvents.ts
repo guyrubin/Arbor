@@ -34,11 +34,15 @@ export type VoiceDoneHooks = {
   stopLoop: () => void;
   /** Append screened markdown to the persisted AI voice bubble (on screen, not spoken). */
   appendMarkdown: (markdown: string) => void;
+  /** H03: a crisis stop happened (the Arbor Line raises its helplines card). */
+  onEscalation?: () => void;
 };
 
 export function handleVoiceDone(data: VoiceDoneData, hooks: VoiceDoneHooks): void {
   if (typeof data.escalation === "string" && data.escalation) {
     hooks.stopLoop();
+    // H03 · B-ASKJB-49: the helplines also wait on the Arbor Line.
+    hooks.onEscalation?.();
     if (typeof data.resourcesMarkdown === "string" && data.resourcesMarkdown.trim()) {
       hooks.appendMarkdown(data.resourcesMarkdown);
     }

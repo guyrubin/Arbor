@@ -42,6 +42,10 @@ import { renderActiveProgramLine } from "../ai/programContext.js";
 import { renderTodayPracticeLine } from "../ai/journalContext.js";
 import { assembleSpokenContext, liveContextWithoutNames, spokenChildId } from "../server/spokenContext.js";
 import { createDigestJobSource, createOidcJobVerifier, runWeeklyDigestJob, type DigestJobSource, type JobCallerVerifier } from "../server/digestJob.js";
+import { cleanPrefs, createPushTokenStore, isPushPlatform, isPushToken, phoneAlertsExport } from "../server/pushTokens.js";
+import { createPhoneAlertSenderFromEnv } from "../server/phoneAlertSender.js";
+import { createPlanDateSource, familyAdultsFromShares, runPhoneAlertsJob, type PlanDateSource } from "../server/phoneAlertsJob.js";
+import { TEST_ALERT_TEXT } from "../lib/phoneAlerts.js";
 import { assembleCompanionContext, createCompanionLedgerSource, lastRatedAction, practiceMaterial, practiceSayLine, programEcho, programPromptLine, renderWhyLine, renderApprovedFactLines, todayPracticeLine, type CompanionLedgerSource, type CompanionPurpose } from "../server/companionContext.js";
 import { firstSentence, gradesTheChild, oneSayableSentence, sanitizeJournalRequest, sayRelatesTo, stepFitsPractice, whyReasonFor } from "../ai/journalContext.js";
 import { buildDevelopmentalFrameworkPrompt, type FrameworkDefinition } from "../services/framework.js";
@@ -87,7 +91,7 @@ import { createPlanNarrationRouter, FirestorePlanBookSource, localPlanBookSource
 import { localBookAssetBucket } from "../server/localBookAssetBucket.js";
 import { requireConsent } from "../server/requireConsent.js";
 import { CANONICAL_BEHAVIOR_TYPES } from "../content/behaviorTaxonomy.js";
-import { buildConsent, type ConsentPurpose, type ConsentStore } from "../sharing/consent.js";
+import { buildConsent, voiceClipConsentCurrent, type ConsentPurpose, type ConsentStore } from "../sharing/consent.js";
 import { computeWeeklyDigestStats, fallbackDigestNarrative, buildDigestEmail, buildDigestPrompt } from "../server/digest.js";
 import { resolveEmailProvider, sendWeeklyDigestEmail, type DigestEmailMessage } from "../server/emailProvider.js";
 import {
@@ -113,7 +117,7 @@ import { IMAGE_ALLOWANCE, imageFailureResponse } from "../server/imageQuota.js";
 import { childNamesFrom, letteredWithoutNames, replaceNames } from "../server/imagePromptNames.js";
 import { createHeroPoseHandler, createHeroPoseSource, type HeroPoseSource } from "../server/heroPoseRoute.js";
 import { decideLive, LIVE_VERTEX_EU_PROVIDER } from "../ai/liveResidency.js";
-import { accessEnded, cohortTagFor, resolveEntitlement, COACH_METER, type EntitlementStore } from "../server/entitlements.js";
+import { accessEnded, cohortTagFor, resolveEntitlement, sendDeferredTrialEnded, COACH_METER, TRIAL_DAYS, type EntitlementStore } from "../server/entitlements.js";
 import type { ReferralStore } from "../server/referral.js";
 import { redemptionViaOf } from "../lib/offers.js";
 import { scoreChildUtterance, childAsrConfigured, NotConfiguredError } from "../server/childAsr.js";
@@ -123,6 +127,7 @@ import type { CapabilityRegistry } from "../ai/capabilities/registry.js";
 import { SOLD_PLANS, billingCheckoutUrl, offeredCurrencies } from "../server/billing.js";
 import { verifyCheckoutLink } from "../server/checkoutConfiguration.js";
 import { webManagementUrl } from "../server/revenuecatPortal.js";
+import { isArborVoice } from "../lib/arborVoices.js";
 import { buildLiveSystemInstruction, liveSpeechConfig, SPOKEN_COACH_PERSONA, spokenLanguageDirective } from "../lib/livePersona.js";
 import { countAnalyzeLogs, toAnalyzeLogInputs } from "../lib/analyzeLogPayload.js";
 // B-AI-16: the digest routes drop every free-text field an older client still posts.
@@ -132,6 +137,8 @@ import { buildMilestoneCandidates, validateMilestoneMatch } from "../server/mile
 import { describeScreenable, finalizeDescribeDraft, sanitizeAskedQuestions, sanitizeKeptItems } from "../server/describeChild.js";
 import { DESCRIBE_KINDS, DESCRIBE_TEXT_MAX } from "../lib/describeChild.js";
 import { DRAFT_KINDS, finalizeFamilyPlanDraft, messageLines, MESSAGE_MAX, todayLine } from "../server/familyPlanExtract.js";
+import { CLIP_SPEAKERS, describesChild, finalizeClipCoach, parseClipAudio, parseClipDuration } from "../server/clipCoach.js";
+import { buildClipCoachPrompt } from "../ai/prompts.js";
 import { addDays as familyPlanAddDays, dayKey as familyPlanDayKey, isDay as familyPlanIsDay } from "../lib/familyPlan/model.js";
 import { DOMAIN_IDS } from "../lib/domains/registry.js";
 import { SHELF_IDS } from "../lib/shelves/registry.js";
@@ -143,6 +150,8 @@ import { createSharedChildRecordSource, resolveSharedPacket, type SharedChildRec
 import { programWeekScript } from "../lib/programs/weekScript.js";
 import { createCoParentRouter } from "../server/coParent.js";
 import { createFamilyPlanCoParentRouter } from "../server/familyPlanCoParent.js";
+import { createCarerRouter } from "../server/carer.js";
+import { createVoiceClipPurger, type VoiceClipPurger } from "../server/voiceClipPurge.js";
 
 type ApiDeps = {
   config: ArborConfig;
@@ -158,8 +167,14 @@ type ApiDeps = {
   adminMetrics: AdminMetricsStore;
   waitlistStore: WaitlistStore;
   waitlistNotifier?: WaitlistNotifier | null;
-  /** C2: push token store (FCM). Off-by-default client-side via VITE_FIREBASE_VAPID_KEY. */
+  /** H29: the account's phone-alert record (devices, quiet hours, sent log). */
   pushTokenStore?: import("../server/pushTokens.js").PushTokenStore;
+  /** H29: the env-gated FCM sender (no-op when unconfigured). Injectable for tests. */
+  phoneAlertSender?: import("../server/phoneAlertSender.js").PhoneAlertSender;
+  /** H29: the job's read of the family plan (collection group in prod). Injectable. */
+  planDateSource?: import("../server/phoneAlertsJob.js").PlanDateSource;
+  /** H29: Cloud Scheduler's OIDC check for /jobs/phone-alerts. Injectable. */
+  phoneAlertsJobVerifier?: JobCallerVerifier;
   /** CARE-2: read seam for the recipient shared view (injectable for tests);
    *  defaults to the Firestore/local source derived from config. */
   sharedChildSource?: SharedChildRecordSource;
@@ -198,6 +213,9 @@ type ApiDeps = {
   /** B-GAME-13b: where /hero-pose reads the child's stored hero (Firestore in
    *  prod; locally, the heroes this server generated). Injectable for tests. */
   heroPoseSource?: HeroPoseSource;
+  /** H18 (Arbor 2.0 R2): deletes the child's clip notes when voice consent is
+   *  revoked (Firestore in prod, a no-op locally). Injectable for tests. */
+  voiceClipPurger?: VoiceClipPurger;
 };
 
 /** Redact PII from a profile object by round-tripping its JSON through the redactor. */
@@ -344,7 +362,8 @@ const parseJson = <T>(value: unknown) => {
  * shape. Budgets are env-tunable (ARBOR_BUDGET_<KIND>_MS) so tests and ops can
  * adjust without code changes.
  */
-const ROUTE_BUDGET_DEFAULTS_MS = { coach: 45_000, analysis: 15_000, voice: 20_000, image: 60_000 } as const;
+// H18: a 2-minute clip is transcribed before it is coached, so the clip coach gets its own (longer) budget.
+const ROUTE_BUDGET_DEFAULTS_MS = { coach: 45_000, analysis: 15_000, voice: 20_000, image: 60_000, clip: 45_000 } as const;
 type RouteBudgetKind = keyof typeof ROUTE_BUDGET_DEFAULTS_MS;
 const routeBudgetMs = (kind: RouteBudgetKind): number => {
   const fromEnv = Number(process.env[`ARBOR_BUDGET_${kind.toUpperCase()}_MS`]);
@@ -474,7 +493,7 @@ const escalationFallbackLogged = (parsed: unknown, language: "en" | "he", req: P
   return value;
 };
 
-export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter }: ApiDeps) => {
+export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore: pushTokenStoreIn, phoneAlertSender: phoneAlertSenderIn, planDateSource: planDateSourceIn, phoneAlertsJobVerifier, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger }: ApiDeps) => {
   const router = express.Router();
   // B-AIOPS-04: activate the eval-only dark prompt candidates (none in production:
   // config/env refuses ARBOR_PROMPT_CANDIDATES when ARBOR_ENV=prod).
@@ -502,6 +521,15 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   // never calls the job never touches Firestore for it.
   let jobSource: DigestJobSource | null = digestJobSource ?? null;
   const verifyJobCaller = jobCallerVerifier ?? createOidcJobVerifier(process.env, `${config.appUrl}/api/jobs/weekly-digest`);
+  // H29: phone alerts. The store always exists (account deletion and export
+  // reach it); the sender is a no-op unless configured (server/phoneAlertSender).
+  const pushTokenStore = pushTokenStoreIn ?? createPushTokenStore(config);
+  const phoneAlertSender = phoneAlertSenderIn ?? createPhoneAlertSenderFromEnv(config);
+  let planDates: PlanDateSource | null = planDateSourceIn ?? null;
+  const verifyPhoneAlertsJob = phoneAlertsJobVerifier ?? createOidcJobVerifier(
+    { ARBOR_JOB_SA: process.env.ARBOR_JOB_SA, ARBOR_JOB_AUDIENCE: process.env.ARBOR_PHONE_ALERTS_JOB_AUDIENCE },
+    `${config.appUrl}/api/jobs/phone-alerts`,
+  );
   const developmentalFramework = buildDevelopmentalFrameworkPrompt(framework);
   const coachResponseSchema = createCoachResponseGeminiSchema(framework);
   // B-AI-14 (coach_chat 1.5.0): seeded hard-moment turns only.
@@ -521,6 +549,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   router.use(createCoParentRouter({ config, shareStore, requireOwnership }));
   // Family plan v1: a co-parent answers a request on the same live grant.
   router.use(createFamilyPlanCoParentRouter({ config, shareStore }));
+  // H36 (Release 2): a carer sees one ask, its instructions and "Picked up"; access ends with the task.
+  router.use(createCarerRouter({ config, shareStore, requireOwnership }));
   // B-BOOK release: a child's private book files (hero sheet, prints, narration)
   // — read only through this owner-checked proxy (server/bookAssets.ts).
   // K2: the sandbox (MEMORY_ADAPTER=local, no Firebase) keeps them in a
@@ -664,6 +694,19 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
 
   // ── COPPA-2026 consent ledger ──────────────────────────────────────────────
   const VALID_PURPOSES: ConsentPurpose[] = ["face_processing", "voice_processing", "ai_training", "companion_attachments"];
+  // H18 (D7 / B-PROG-08): withdrawing voice consent deletes the clip notes, on the
+  // server, at the moment of withdrawal (the caller owns the child: both routes
+  // check ownership first). A failed delete answers 500 so the parent retries.
+  const clipPurger = voiceClipPurger ?? createVoiceClipPurger(config);
+  const purgeVoiceClips = async (req: express.Request, ownerUid: string, childId: string): Promise<boolean> => {
+    try {
+      await clipPurger.purge(ownerUid, childId);
+      return true;
+    } catch (error: any) {
+      logger.error("Voice clip purge failed", error, { requestId: requestIdOf(req) });
+      return false;
+    }
+  };
   // Grant / update a purpose-scoped consent for a child (parent-owner only).
   router.post("/consent", requireOwnership, async (req, res) => {
     const { childId, purpose, granted } = req.body ?? {};
@@ -672,7 +715,12 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       return;
     }
     const uid = (req as any).user?.uid || "local-sandbox";
-    const grant = await consentStore.set(buildConsent({ childId: String(childId), purpose, granted: granted !== false, actorUid: uid }));
+    // H18: `clipCoach: true` marks a voice grant given from the clip coach's own disclosure (VOICE_CLIP_CONSENT_POLICY_VERSION).
+    const grant = await consentStore.set(buildConsent({ childId: String(childId), purpose, granted: granted !== false, actorUid: uid, clipCoach: req.body?.clipCoach === true }));
+    if (purpose === "voice_processing" && granted === false && !(await purgeVoiceClips(req, uid, String(childId)))) {
+      res.status(500).json({ error: "Voice consent was withdrawn, but the clip notes could not be deleted. Try again.", grant });
+      return;
+    }
     res.json({ grant });
   });
   // List a child's consent records (parent-owner only).
@@ -688,6 +736,10 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     if (!(await consentStore.list(childId)).some((g) => g.id === req.params.id)) { res.status(404).json({ error: "Consent grant not found" }); return; }
     const grant = await consentStore.revoke(req.params.id);
     if (!grant) { res.status(404).json({ error: "Consent grant not found" }); return; }
+    if (grant.purpose === "voice_processing" && !(await purgeVoiceClips(req, actorOf(req).uid, childId))) {
+      res.status(500).json({ error: "Voice consent was withdrawn, but the clip notes could not be deleted. Try again.", grant });
+      return;
+    }
     res.json({ grant });
   });
 
@@ -861,7 +913,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     // be PROVEN — an unverified token sees an empty inbound list.
     if (!email || emailVerified !== true) { res.json({ shares: [] }); return; }
     try {
-      res.json({ shares: await shareStore.listByRecipient(email) });
+      // H36: a carer's one ask is found through /api/carer, never in the shared-with-me list.
+      res.json({ shares: (await shareStore.listByRecipient(email)).filter((g) => g.role !== "carer") });
     } catch (error: any) {
       logger.error("Arbor Shared-With-Me Error", error, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Failed to list shares", details: error.message });
@@ -1018,6 +1071,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       }
       return;
     }
+
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
 
     // B-AI-01 eval fix (coach_chat 1.4.1): "does she have ADHD?" is answered
     // BEFORE any model call with the governed reply in the session language —
@@ -1455,6 +1511,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       }
       return;
     }
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
     const councilTurns = privateMode === true ? [] : sanitizeRecentTurns(recentTurns);
     if (councilTurns.length && (typeof childProfile?.id !== "string" || contextChildId !== childProfile.id)) {
       res.status(400).json({ error: "Conversation context does not match this child." });
@@ -1751,6 +1809,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     // the resources below answer first. Otherwise one turn is reserved before
     // the model is touched and settled by the server when this response ends:
     // the parent's words plus every released sentence, at the spoken rate.
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any reservation or model call.
+    if (!escalationMatch && sendDeferredTrialEnded(req, res)) return;
     if (!escalationMatch) {
       try {
         const [entitlement, familyId] = await Promise.all([
@@ -2180,7 +2240,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // names/contact PII out of the token pin and use natural generic wording.
       const liveContext = liveContextWithoutNames(companionContext, companionContext.profile?.name);
       const systemInstruction = buildLiveSystemInstruction(req.body?.language, liveContext);
-      const speechConfig = liveSpeechConfig(req.body?.language);
+      const speechConfig = liveSpeechConfig(req.body?.language, req.body?.voice);
       let mintTimer: ReturnType<typeof setTimeout> | undefined;
       const token = await Promise.race([ai.authTokens.create({
         config: {
@@ -2351,6 +2411,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       return;
     }
 
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
+
     // AIR-9: 15s analysis budget — "logging a moment" must fail calm and fast,
     // never spin on a wedged upstream.
     const budget = createRouteBudget(res, "analysis");
@@ -2457,6 +2520,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       res.status(409).json({ error: "Professional support recommended", escalationCategory: escalationMatch.category });
       return;
     }
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
     const lines = messageLines(message);
     if (!lines.length) {
       res.status(400).json({ error: "A message (text) is required" });
@@ -2542,6 +2607,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       res.status(409).json({ error: "Professional support recommended", escalationCategory: escalationMatch.category });
       return;
     }
+    // H12 · D3: after the trial the gate deferred its 402 here — after the crisis screen, before any model call.
+    if (sendDeferredTrialEnded(req, res)) return;
     const kept = sanitizeKeptItems(keptItems);
     const asked = sanitizeAskedQuestions(askedQuestions);
     const answering = typeof question === "string" && question.trim() ? question.trim().slice(0, 200) : null;
@@ -3233,7 +3300,7 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
       res.status(503).json({ configured: false, error: "Neural TTS is not configured" });
       return;
     }
-    const { text, language, screenedToken } = req.body ?? {};
+    const { text, language, screenedToken, voice } = req.body ?? {};
     if (!text || typeof text !== "string" || !text.trim()) {
       res.status(400).json({ error: "text is required" });
       return;
@@ -3255,7 +3322,8 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
       // resolves through registry.get("speech_synthesis", ...).execute — the
       // registry is the dispatch seam, and its adapter re-runs the lexical
       // floor, so no branch reaches unscreened synthesis.
-      const ttsInput = { text: clipped, lang } as const;
+      // H32: the parent's voice choice, allow-listed (lib/arborVoices.ts); anything else reads as Sulafat.
+      const ttsInput = { text: clipped, lang, ...(isArborVoice(voice) ? { voice } : {}) } as const;
       const result = verifyTtsToken(screenedToken, clipped, lang)
         ? await (aiCapabilityRegistry
             ? dispatchSpeechSynthesis(aiCapabilityRegistry, config, ttsInput)
@@ -3311,6 +3379,119 @@ Return JSON: offTopic, observations[], possibleMeanings[], tryToday[] (1-3), avo
       if (error instanceof NotConfiguredError) { res.json({ configured: false }); return; }
       logger.error("Child ASR Error", error, { requestId: requestIdOf(req) });
       res.status(502).json({ error: "Couldn't score that recording", details: error.message });
+    }
+  });
+
+  // H18 — the clip coach (CAP-Speech "Your turns, played back"). Guy Rubin,
+  // 2 Dec 2026: "Approve child_voice for the clip coach, ship it." The
+  // parent-initiated 2-minute play clip goes to the EU Vertex Gemini processor
+  // (capability clip_coach, the ONLY capability admitted with child_voice;
+  // no training, retention 0) behind auth, child ownership, voice_processing
+  // consent, the paywall and the hourly + daily clip meters (createApp).
+  // D7: the audio is never stored — it lives in this request's memory for the
+  // one model call and is dropped; only the transcript and counts return, and
+  // the client keeps them only when the parent taps "Keep these notes". The
+  // crisis screen runs on the transcript before anything is returned; a
+  // coaching line that describes the child, or fails the output screen, is
+  // refused (422, fail closed). Counts are worked out from the transcript
+  // (server/clipCoach.ts), never judged by the model.
+  // The voice grant must be one given under the clip coach's own disclosure
+  // (VOICE_CLIP_CONSENT_POLICY_VERSION): a grant from Speech Coach's on-device
+  // copy never covered sending the child's voice to a model, so it answers 451
+  // and the client shows the disclosure and the tick (Guy, 2 Dec 2026 scope).
+  const requireClipConsentVersion: express.RequestHandler = async (req, res, next) => {
+    if (((req as any).user?.uid || "local-sandbox") === "local-sandbox") return next();
+    try {
+      if (voiceClipConsentCurrent(await consentStore.list(String(req.body?.childId || "")))) return next();
+    } catch { /* fail closed */ }
+    res.status(451).json({ error: "Parental consent required.", purpose: "voice_processing", consentRequired: true });
+  };
+  router.post("/speech/clip-coach", requireOwnership, requireConsent(consentStore, "voice_processing"), requireClipConsentVersion, async (req, res) => {
+    const body = req.body ?? {};
+    const audio = parseClipAudio(body.audio);
+    // The data URL leaves the request body at once: nothing downstream (logs, errors) can carry it.
+    delete body.audio;
+    if ("error" in audio) {
+      if (audio.error === "size") { res.status(413).json({ error: "A clip is at most 2 minutes" }); return; }
+      res.status(400).json({ error: audio.error === "type" ? "Only audio is supported" : "An audio clip is required" });
+      return;
+    }
+    const durationSec = parseClipDuration(body.durationSec);
+    if (durationSec === null) { res.status(413).json({ error: "A clip is at most 2 minutes" }); return; }
+    const lang: "en" | "he" = body.language === "he" ? "he" : "en";
+    const privacy = createRedaction(typeof body.childName === "string" ? body.childName : undefined);
+    const budget = createRouteBudget(res, "clip");
+    const CLIP_TURN_SCHEMA = {
+      speaker: { type: Type.STRING, enum: [...CLIP_SPEAKERS] },
+      text: { type: Type.STRING },
+      startSec: { type: Type.NUMBER },
+      endSec: { type: Type.NUMBER },
+    };
+    try {
+      const raw = await raceWithAbort(modelProvider.generateJson({
+        route: "analysis_structured",
+        eligibility: { capability: "clip_coach", audience: "parent", dataClasses: ["child_voice", "child_profile"], locale: lang },
+        prompt: privacy.redact(buildClipCoachPrompt({ durationSec, language: lang })) + REDACTION_DIRECTIVE,
+        temperature: 0,
+        budget: budget.budget,
+        promptVersion: PROMPT_VERSIONS.clip_coach.version,
+        images: [{ data: audio.data, mimeType: audio.mimeType }],
+        schema: {
+          type: Type.OBJECT,
+          required: ["clipTurns", "coachingLine"],
+          properties: {
+            clipTurns: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                // Every turn field is required (read from the properties: the icon-font scan reads a quoted field name as an icon name).
+                required: Object.keys(CLIP_TURN_SCHEMA),
+                properties: CLIP_TURN_SCHEMA,
+              },
+            },
+            coachingLine: { type: Type.STRING },
+          },
+        },
+      }), budget.signal);
+      budget.settle();
+      const result = finalizeClipCoach(privacy.restoreDeep(raw), durationSec);
+      // Crisis screen on what was said, before anything is returned.
+      const escalationMatch = screenForImmediateEscalation({ message: result.turns.map((t) => t.text).join("\n") });
+      if (escalationMatch) {
+        res.status(409).json({ error: "Professional support recommended", escalationCategory: escalationMatch.category });
+        return;
+      }
+      if (!result.turns.length || !result.coachingLine) {
+        res.status(422).json({ error: "Arbor couldn't hear enough of the clip to coach it.", heardTooLittle: true });
+        return;
+      }
+      // Child-describing output fails closed, then the shared output screen on the one model-authored line.
+      if (describesChild(result.coachingLine)) {
+        res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: "child_describing" });
+        return;
+      }
+      const verdict = await screenStructuredModelOutput(modelProvider, [result.coachingLine]);
+      if (verdict.flagged) {
+        res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: verdict.category });
+        return;
+      }
+      res.json({ ...result, durationSec, promptVersion: PROMPT_VERSIONS.clip_coach.version });
+    } catch (error: any) {
+      budget.settle();
+      if (budget.clientGone()) return;
+      if (budget.timedOut || isAbortError(error)) {
+        logger.warn("Arbor clip coach deadline exceeded", { requestId: requestIdOf(req) });
+        res.status(504).json(DEADLINE_ERROR);
+        return;
+      }
+      if (error instanceof AiProviderError && error.code === "policy_denied") {
+        // The configured processor is not the approved one (not EU Vertex Gemini): the phone coaches instead.
+        res.status(503).json({ error: "Clip coaching is not available here", configured: false });
+        return;
+      }
+      // The clip and its words are private: the log carries the request id only.
+      logger.error("Arbor clip coach error", undefined, { requestId: requestIdOf(req), errorName: String(error?.name ?? ""), errorCode: String(error?.code ?? "") });
+      res.status(500).json({ error: "Arbor couldn't coach this clip" });
     }
   });
 
@@ -4407,6 +4588,8 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         imageAllowance: IMAGE_ALLOWANCE[accessEnded(entitlement) ? "signed_out" : entitlement.plan],
         // BD-53: the 14-day trial — when it ends, and whether it already has.
         trialEndsAt: entitlement.trialEndsAt ?? null,
+        // H12: the trial's length, so the client counts the day-11 Plus moment from the server's clock.
+        trialDays: TRIAL_DAYS,
         accessEnded: accessEnded(entitlement),
         // BD-53/P2: which checkout currencies are on sale (EUR always).
         currencies: offeredCurrencies(config),
@@ -4871,7 +5054,9 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         product: "Arbor",
         exportedAt: new Date().toISOString(),
         childId,
-        serverData: { memoryEvents, shares, consents, consultRequests },
+        // H29: the account's phone-alert record (devices masked), carried
+        // with every child's export like the family's charter.
+        serverData: { memoryEvents, shares, consents, consultRequests, phoneAlerts: phoneAlertsExport(await pushTokenStore.get(uid).catch(() => null)) },
       });
     } catch (error: any) {
       logger.error("Arbor Privacy Export Error", error, { requestId: requestIdOf(req) });
@@ -5070,55 +5255,116 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
     }
   });
 
-  // C2 — Background push (FCM) opt-in / opt-out + smoke-test send.
-  // OFF BY DEFAULT: routes only mounted when pushTokenStore is present; no VAPID
-  // key in the Vite build = pushCapable() false client-side = these are never called.
-  // AADC: no guilt/streak/child-data push. Parent channel only; explicit opt-in.
-  if (pushTokenStore) {
-    router.post("/push/register", async (req, res) => {
-      const { uid } = actorOf(req);
-      const { token } = req.body ?? {};
-      if (typeof token !== "string" || token.length < 10) {
-        res.status(400).json({ error: "A valid FCM registration token is required" });
+  // H29 — Phone alerts: family-plan asks and reminders as push. The switch is
+  // Settings › On your phone (lib/phoneSettings alerts); these routes keep the
+  // account's record in step with it. Parent channel only, explicit opt-in,
+  // never a child's name (lib/phoneAlerts builds every word).
+  router.get("/push/status", async (req, res) => {
+    const { uid } = actorOf(req);
+    try {
+      const rec = await pushTokenStore.get(uid);
+      res.json({ sender: phoneAlertSender.kind, enabled: phoneAlertSender.enabled, devices: rec?.devices.length ?? 0, quietFrom: rec?.quietFrom ?? null, quietTo: rec?.quietTo ?? null });
+    } catch (err) {
+      logger.error("Push status error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to read phone alerts" });
+    }
+  });
+
+  router.post("/push/register", async (req, res) => {
+    const { uid } = actorOf(req);
+    const { token, platform, prefs } = req.body ?? {};
+    if (!isPushToken(token)) {
+      res.status(400).json({ error: "A valid FCM registration token is required" });
+      return;
+    }
+    try {
+      const rec = await pushTokenStore.register(uid, token, isPushPlatform(platform) ? platform : "web", cleanPrefs(prefs));
+      res.json({ ok: true, enabled: phoneAlertSender.enabled, devices: rec.devices.length });
+    } catch (err) {
+      logger.error("Push register error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to register push token" });
+    }
+  });
+
+  // Off on this phone (with its token), or on every phone (no token).
+  router.delete("/push/register", async (req, res) => {
+    const { uid } = actorOf(req);
+    const token = req.body?.token;
+    try {
+      if (isPushToken(token)) await pushTokenStore.removeDevice(uid, token);
+      else await pushTokenStore.remove(uid);
+      res.json({ ok: true });
+    } catch (err) {
+      logger.error("Push unregister error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to unregister push token" });
+    }
+  });
+
+  // Quiet hours, time zone and language follow Settings on the phone.
+  router.put("/push/prefs", async (req, res) => {
+    const { uid } = actorOf(req);
+    try {
+      const rec = await pushTokenStore.get(uid);
+      if (!rec) {
+        res.status(404).json({ error: "No phone registered for alerts" });
         return;
       }
-      try {
-        await pushTokenStore.upsert(uid, token);
-        res.json({ ok: true });
-      } catch (err) {
-        logger.error("Push register error", err as Error, { requestId: requestIdOf(req) });
-        res.status(500).json({ error: "Failed to register push token" });
-      }
-    });
+      await pushTokenStore.setPrefs(uid, cleanPrefs(req.body?.prefs ?? req.body, rec));
+      res.json({ ok: true });
+    } catch (err) {
+      logger.error("Push prefs error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Failed to save alert hours" });
+    }
+  });
 
-    router.delete("/push/register", async (req, res) => {
-      const { uid } = actorOf(req);
-      try {
-        await pushTokenStore.remove(uid);
-        res.json({ ok: true });
-      } catch (err) {
-        logger.error("Push unregister error", err as Error, { requestId: requestIdOf(req) });
-        res.status(500).json({ error: "Failed to unregister push token" });
+  // One generic alert to the caller's own phones: proves the path end to end.
+  router.post("/push/test-send", async (req, res) => {
+    const { uid } = actorOf(req);
+    try {
+      const rec = await pushTokenStore.get(uid);
+      if (!rec || rec.devices.length === 0) {
+        res.status(404).json({ error: "No push token for this user — enable push notifications first" });
+        return;
       }
-    });
+      if (!phoneAlertSender.enabled) {
+        res.status(503).json({ error: "Phone alerts are not configured on this server", sender: "none" });
+        return;
+      }
+      const result = await phoneAlertSender.send(rec.devices, { ...TEST_ALERT_TEXT[rec.locale], tag: "arbor-test", locale: rec.locale });
+      if (result.deadTokens.length) await pushTokenStore.dropTokens(uid, result.deadTokens);
+      res.json({ ok: result.delivered > 0, delivered: result.delivered, failed: result.failed });
+    } catch (err) {
+      logger.error("Push test-send error", err as Error, { requestId: requestIdOf(req) });
+      res.status(500).json({ error: "Push test-send failed" });
+    }
+  });
 
-    // Self-only FCM path proof (before Cloud Scheduler is provisioned).
-    router.post("/push/test-send", async (req, res) => {
-      const { uid } = actorOf(req);
-      try {
-        const { sendNudgePush } = await import("../server/pushTokens.js");
-        const result = await sendNudgePush(uid, pushTokenStore);
-        if (result === "no-token") {
-          res.status(404).json({ error: "No push token for this user — enable push notifications first" });
-          return;
-        }
-        res.json({ ok: true, result });
-      } catch (err) {
-        logger.error("Push test-send error", err as Error, { requestId: requestIdOf(req) });
-        res.status(500).json({ error: "Push test-send failed" });
-      }
-    });
-  }
+  // H29: the phone-alerts job — Cloud Scheduler every 15 minutes
+  // (infra/scheduler-phone-alerts.yaml) with an OIDC token for ARBOR_JOB_SA;
+  // anything else is 401. `?dryRun=1` decides without sending or writing.
+  router.post("/jobs/phone-alerts", async (req, res) => {
+    if (!(await verifyPhoneAlertsJob(req.headers.authorization))) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    try {
+      planDates = planDates ?? createPlanDateSource(config);
+      const report = await runPhoneAlertsJob({
+        store: pushTokenStore,
+        source: planDates,
+        sender: phoneAlertSender,
+        now: Date.now(),
+        // Only the owner and the child's live co-parents are ever reached.
+        familyAdults: familyAdultsFromShares(shareStore),
+        dryRun: req.query.dryRun === "1" || req.query.dryRun === "true",
+      });
+      logger.info("Phone alerts job ran", { requestId: requestIdOf(req), ...report });
+      res.json(report);
+    } catch (error: any) {
+      logger.error("Phone alerts job failed", undefined, { requestId: requestIdOf(req), errorMessage: error?.message });
+      res.status(500).json({ error: "Phone alerts job failed" });
+    }
+  });
 
   return router;
 };

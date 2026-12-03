@@ -1,6 +1,7 @@
 import React from "react";
 import type { Composition } from "../../design/useComposition";
 import { Fig, MoreLink, PencilChip, Tile, Token } from "../../design/primitives";
+import { PhoneAlertsStatus } from "../phone/PhoneAlertsStatus";
 import { Icon } from "../ui/Icon";
 import { stateOf, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { standing } from "../../lib/familyPlan/week";
@@ -49,6 +50,33 @@ export function DateCards({ plan, lang, c, onOpen }: Common) {
 }
 
 /* ── 3 · What came in ──────────────────────────────────────────────────────── */
+
+export interface MessageGroup {
+  /** The message id, or "manual" for the dates added by hand. */
+  id: string;
+  byHand: boolean;
+  /** When the first of its dates was kept. */
+  createdAt: string;
+  /** Its dates in the message's line order (by-hand dates soonest first). */
+  dates: FamilyPlanDate[];
+}
+
+/** H05: what came in, newest first — each pasted message with the dates kept from it, then the dates added by hand. */
+export function messageGroups(all: readonly FamilyPlanDate[]): MessageGroup[] {
+  const groups = new Map<string, FamilyPlanDate[]>();
+  const manual: FamilyPlanDate[] = [];
+  for (const d of all) {
+    if (d.status === "cancelled") continue;
+    if (d.origin === "message" && d.messageId) groups.set(d.messageId, [...(groups.get(d.messageId) ?? []), d]);
+    else manual.push(d);
+  }
+  const first = (ds: FamilyPlanDate[]) => ds.reduce((m, d) => (d.createdAt < m ? d.createdAt : m), ds[0].createdAt);
+  const out: MessageGroup[] = [...groups.entries()].map(([id, ds]) => ({
+    id, byHand: false, createdAt: first(ds), dates: [...ds].sort((a, b) => (a.sourceLineNo ?? 99) - (b.sourceLineNo ?? 99) || a.createdAt.localeCompare(b.createdAt)),
+  })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (manual.length) out.push({ id: "manual", byHand: true, createdAt: first(manual), dates: [...manual].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "")) });
+  return out;
+}
 
 function latestMessage(all: FamilyPlanDate[]) {
   const fromMessages = all.filter((d) => d.origin === "message" && d.messageId && d.status !== "cancelled");
@@ -138,7 +166,7 @@ export function RequestsTile({ plan, lang, c, onOpen, figures = false, children 
         <ol className="nx-aline" style={{ gridTemplateColumns: `repeat(${Math.min(4, requests.length + queued.length)}, minmax(0, 1fr))` }}>
           {[
             ...requests.map((d) => ({ key: `r-${d.id}`, at: Date.parse(d.request!.askedAt), id: d.id, sent: true, line: c.alineRequest(adultLabel({ uid: d.request!.toUid, email: d.request!.toEmail }, plan.me.uid, c)) })),
-            ...queued.map((r) => ({ key: r.id, at: r.atMs, id: r.dateId, sent: false, line: c.alineReminder(r.item.title, forWhom(r.forUid)) })),
+            ...queued.map((r) => ({ key: r.id, at: r.atMs, id: r.dateId, sent: false, line: r.kind === "ask_unanswered" ? c.askReminder(r.item.title) : c.alineReminder(r.item.title, forWhom(r.forUid)) })),
           ].sort((x, y) => x.at - y.at).slice(0, 4).map((it) => (
             <li key={it.key}>
               <button type="button" onClick={() => onOpen(it.id)}>
@@ -150,7 +178,8 @@ export function RequestsTile({ plan, lang, c, onOpen, figures = false, children 
           ))}
         </ol>
       )}
-      <p className="small">{c.inAppOnly}</p>
+      {/* H29: the honest phone-alert line (Settings › On your phone holds the switch). */}
+      <PhoneAlertsStatus lang={lang} />
       {children}
     </Tile>
   );

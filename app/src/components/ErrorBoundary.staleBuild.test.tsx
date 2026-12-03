@@ -91,3 +91,22 @@ describe("ErrorBoundary — floating, for a sheet mounted outside main", () => {
     expect(renderToStaticMarkup(<>{boundary.render()}</>)).toBe("<p>child</p>");
   });
 });
+
+describe("ErrorBoundary — H31: a page this phone has not kept, opened with no signal", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("says it opens once back online, offers Today, and no Reload", async () => {
+    const { en: sync, he: syncHe } = await import("../lib/i18nElevation/syncstatus");
+    vi.stubGlobal("navigator", { onLine: false });
+    const { html } = caught(STALE);
+    expect(html).toContain("data-offline-not-kept");
+    expect(html).toContain(sync["elev.sync.notKeptHead"].replace("'", "&#x27;"));
+    expect(html).toContain(en["elev.states.error.today"]);
+    expect(html).not.toContain(en["elev.states.update.reload"]);
+    (globalThis as { document?: unknown }).document = { documentElement: { lang: "he" } };
+    expect(caught(STALE).html).toContain(syncHe["elev.sync.notKeptHead"]);
+  });
+  it("back online, the same error offers Reload again", () => {
+    vi.stubGlobal("navigator", { onLine: true });
+    expect(caught(STALE).html).toContain(en["elev.states.update.reload"]);
+  });
+});

@@ -88,7 +88,9 @@ describe("COACH-4 — CoachTab is one composer + one flowing thread", () => {
     // NEGATIVE: the old row's lead line and stethoscope are gone from the thread.
     expect(code).not.toContain('t("coach.specialist.lead")');
     expect(code).not.toContain('name="stethoscope"');
-    expect(code).toContain('onPrepareVisit={() => { setActiveTab("consult"); toast(t("coach.specialist.toast"), "info"); }}');
+    // H01: the same destination as a real address (Back returns), no toast.
+    expect(code).toContain('onPrepareVisit={() => goToRoute("consult")}');
+    expect(code).not.toContain('toast(t("coach.specialist.toast")');
     const cards = read("components/coach/CoachAnswerCards.tsx");
     expect(cards).toContain('data-testid="coach-prepare-visit"');
     expect(cards).toContain('{t("coach.specialist.cta")}');
@@ -109,7 +111,9 @@ describe("COACH-8 — Behaviors capture is an honest launcher (critic r2)", () =
     expect(code).toContain('data-testid="behaviors-log-hard" onClick={() => openCaptureSheet({ mode: "text" })}');
     // N-Hard V77: "A hard moment?" is the dock's (same handler, same guide gate); the page keeps one way to log.
     expect(code).not.toContain('data-testid="behaviors-hard-now"');
-    expect(read("components/companion/CompanionWorkspace.tsx")).toContain('data-testid="launcher-hard-moment" onClick={() => openHardMomentNow()}');
+    // H03 re-pin: the dock is the Arbor Line; its door keeps the testid and opens the ONE sheet.
+    expect(read("components/companion/CompanionWorkspace.tsx")).toContain("onHardMoment={() => openHardMomentNow()}");
+    expect(read("components/line/ArborLine.tsx")).toContain('data-testid="launcher-hard-moment" onClick={onHardMoment}');
     expect(code).not.toContain('id="behaviors-capture-text"');
     expect(code).not.toMatch(/onChange=\{\(e\) => \{ setBarText\(e\.target\.value\); openFromBar/);
     // NEGATIVE CONTROL (B-INF-13): the shipped r1 trap, put back into the real BehaviorsTab

@@ -78,6 +78,8 @@ export const NOW_V10_COPY = {
     nextIsStep: (n: number) => `next is step ${n}`,
     familyPlanAt: (title: string, time: string) => `${title}, ${time}`,
     familyPlanWho: (who: string) => `Family plan: ${who}`,
+    /** H08: Coming up keeps three plan rows; the rest open in Next two weeks. */
+    familyPlanNextTwoWeeks: "Next two weeks",
   },
   he: {
     onThisPage: "בעמוד הזה",
@@ -147,6 +149,7 @@ export const NOW_V10_COPY = {
     nextIsStep: (n: number) => `הבא הוא צעד ${n}`,
     familyPlanAt: (title: string, time: string) => `${title}, ב-${time}`,
     familyPlanWho: (who: string) => `תוכנית משפחתית: ${who}`,
+    familyPlanNextTwoWeeks: "השבועיים הקרובים",
   },
 } as const;
 

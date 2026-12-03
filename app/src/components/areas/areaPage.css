@@ -1,0 +1,261 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   H17 · H37 — My child › an area (board CAP-Areas). Tokens only (ds.css canvas
+   names), logical properties only (mirrors in RTL), 44 px floors on every
+   control, motion only through the app's reduced-motion switch. The area's
+   tint names the area (lib/domains/visuals), never how much it holds.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ds.ar { --ar-hue: var(--sapphire); --ar-ink: var(--sapphire-deep); --ar-soft: var(--tint); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding-block-end: 112px; }
+@media (min-width: 1024px) { .ds.ar { padding-block-end: 40px; } }
+/* Each area wears its own board colour (palette stream, polish 2 Dec): --ar-hue for marks, --ar-ink for text, --ar-soft for grounds. */
+.ds [data-tint="talking"], .ds.ar[data-tint="talking"] { --ar-hue: var(--arbor-domain-talking); --ar-ink: var(--arbor-domain-talking-ink); --ar-soft: var(--arbor-domain-talking-soft); }
+.ds [data-tint="moving"], .ds.ar[data-tint="moving"] { --ar-hue: var(--arbor-domain-moving); --ar-ink: var(--arbor-domain-moving-ink); --ar-soft: var(--arbor-domain-moving-soft); }
+.ds [data-tint="hands"], .ds.ar[data-tint="hands"] { --ar-hue: var(--arbor-domain-hands); --ar-ink: var(--arbor-domain-hands-ink); --ar-soft: var(--arbor-domain-hands-soft); }
+.ds [data-tint="thinking"], .ds.ar[data-tint="thinking"] { --ar-hue: var(--arbor-domain-thinking); --ar-ink: var(--arbor-domain-thinking-ink); --ar-soft: var(--arbor-domain-thinking-soft); }
+.ds [data-tint="playing"], .ds.ar[data-tint="playing"] { --ar-hue: var(--arbor-domain-playing); --ar-ink: var(--arbor-domain-playing-ink); --ar-soft: var(--arbor-domain-playing-soft); }
+.ds [data-tint="feelings"], .ds.ar[data-tint="feelings"] { --ar-hue: var(--arbor-domain-feelings); --ar-ink: var(--arbor-domain-feelings-ink); --ar-soft: var(--arbor-domain-feelings-soft); }
+.ds [data-tint="body"], .ds.ar[data-tint="body"] { --ar-hue: var(--arbor-domain-body); --ar-ink: var(--arbor-domain-body-ink); --ar-soft: var(--arbor-domain-body-soft); }
+.ds [data-tint="family"], .ds.ar[data-tint="family"] { --ar-hue: var(--arbor-domain-family); --ar-ink: var(--arbor-domain-family-ink); --ar-soft: var(--arbor-domain-family-soft); }
+
+/* The areas: one row of eight (phone scrolls sideways; desk sits in a column). */
+.ds .ar-top { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ds .ar-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-block-size: 44px; padding: 0 4px; border: 0; background: none; color: var(--sapphire-deep); font-weight: 600 !important; font-size: 14px; }
+.ds .ar-areas { list-style: none; margin: 0; padding: 2px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; }
+/* polish 2 Dec (CAP-Areas render): 36 px tile, the name over its leaves (or "nothing yet"), the count as a numeral. */
+.ds .ar-area-btn { display: flex; align-items: center; gap: 10px; min-block-size: 52px; padding-block: 6px; padding-inline: 8px 12px; border: 0; border-radius: 16px; background: transparent; color: var(--ink); white-space: nowrap; text-align: start; }
+.ds .ar-area-btn[aria-pressed="true"] { background: var(--card); box-shadow: var(--shadow-card); }
+.ds .ar-area-ic { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 12px; background: var(--ar-soft); color: var(--ar-ink); }
+.ds .ar-area-btn[aria-pressed="true"] .ar-area-ic { background: var(--ar-ink); color: var(--card); }
+.ds .ar-area-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ds .ar-area-name { font-size: 15px; font-weight: 600 !important; line-height: 1.25; }
+.ds .ar-area-leaves { display: flex; gap: 2px; min-block-size: 13px; color: var(--ar-ink); }
+.ds .ar-area-none { font-size: 11px; font-weight: 500 !important; font-style: italic; color: var(--muted); }
+.ds .ar-area-count { flex: none; margin-inline-start: auto; font-family: var(--font-display) !important; font-size: 21px; font-weight: 500 !important; line-height: 1; color: var(--ink); font-variant-numeric: lining-nums; }
+.ds .ar-area-btn[aria-pressed="true"] .ar-area-count { color: var(--sapphire); }
+.ds .ar-area-btn:focus-visible, .ds .ar-back:focus-visible, .ds .ar-btn:focus-visible, .ds .ar-pill:focus-visible, .ds .ar-link:focus-visible, .ds .ar-link-btn:focus-visible, .ds .ar-undo:focus-visible, .ds .ar-src:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+
+@media (min-width: 1024px) {
+  .ds.ar { grid-template-columns: 268px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  .ds.ar > * { grid-column: 2; }
+  .ds.ar > .ar-top { grid-column: 1; grid-row: 1 / span 6; position: sticky; inset-block-start: 16px; }
+  .ds .ar-areas { flex-direction: column; gap: 4px; overflow: visible; }
+  .ds .ar-area-btn { inline-size: 100%; white-space: normal; }
+  .ds .ar-area-name { flex: 1; }
+}
+
+/* The header: the area on the ink band (board CAP-Areas), its tint on the glyph only. */
+.ds .ar-head { --ar-on: var(--card); --ar-on-soft: color-mix(in srgb, var(--card) 74%, var(--ink)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 18px 22px; border-radius: 24px; background: var(--ink); color: var(--ar-on); box-shadow: var(--shadow-primary); min-width: 0; }
+.ds .ar-head-main { display: flex; gap: 16px; align-items: center; flex: 1 1 420px; min-width: 0; }
+.ds .ar-glyph { flex: none; display: grid; place-items: center; inline-size: 54px; block-size: 54px; border-radius: 18px; background: var(--ar-ink); color: var(--card); }
+.ds .ar-title-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ds .ar-kicker { margin: 0; font-size: 12px; font-weight: 600 !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ar-on-soft); }
+html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.ds .ar-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: var(--t-title, 22px); line-height: 1.15; color: var(--ar-on); }
+@media (min-width: 1024px) { .ds .ar-title { font-size: 28px; } }
+.ds .ar-def { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ar-on-soft); }
+.ds .ar-subs { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ds .ar-subs li { display: inline-flex; align-items: center; min-block-size: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600 !important; background: color-mix(in srgb, var(--card) 7%, var(--ink)); color: var(--ar-on-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card) 12%, var(--ink)); }
+.ds .ar-subs li.has { background: color-mix(in srgb, var(--card) 20%, var(--ink)); color: var(--ar-on); box-shadow: none; }
+.ds .ar-head-count { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 230px; min-width: 200px; }
+.ds .ar-head-count .ar-kept-line { align-self: stretch; }
+.ds .ar-count { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 500 !important; color: var(--ar-on-soft); }
+.ds .ar-count-n { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 30px; line-height: 1; color: var(--ar-on); font-variant-numeric: lining-nums; }
+.ds .ar-kept-line { display: flex; flex-direction: column; gap: 4px; }
+.ds .ar-kept-track { position: relative; block-size: 14px; margin-inline: 6px; background: linear-gradient(color-mix(in srgb, var(--card) 22%, var(--ink)), color-mix(in srgb, var(--card) 22%, var(--ink))) center / 100% 3px no-repeat; border-radius: 2px; }
+.ds .ar-kept-track i { position: absolute; inset-block-start: 50%; inline-size: 9px; block-size: 9px; margin-inline-start: -4.5px; margin-block-start: -4.5px; border-radius: 50%; background: var(--ar-on-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--card) 60%, var(--sapphire)); }
+.ds .ar-kept-track i:last-child { inline-size: 12px; block-size: 12px; margin-inline-start: -6px; margin-block-start: -6px; background: var(--ar-on); }
+.ds .ar-kept-ends { margin: 0; display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500 !important; color: var(--ar-on-soft); }
+.ds .ar-kept-ends span:last-child { font-weight: 700 !important; color: var(--ar-on); }
+
+/* Arbor heard: the moment offered to the area (pencil until kept). */
+.ds .ar-heard { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 14px 18px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--hair-seg), var(--shadow-tile); min-width: 0; }
+.ds .ar-heard.kept { background: var(--well); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.ds .ar-heard-ic { flex: none; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 14px; background: var(--arbor-lav-soft); color: var(--arbor-lav-ink); }
+.ds .ar-heard-text { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 3px; }
+.ds .ar-heard-label { margin: 0; font-size: 11px; font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-lav-ink); }
+.ds[dir="rtl"] .ar-heard-label { letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+.ds .ar-heard-q { margin: 0; font-family: var(--font-display) !important; font-style: italic; font-size: 17px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-heard-line { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.ds .ar-heard-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
+.ds .ar-heard-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ds .ar-heard-actions .ar-btn, .ds .ar-heard-actions .ar-link-btn { padding-inline: 14px; font-size: 13px; }
+
+/* The six lanes: one column on a phone, two on a desk (Notice spans both). */
+.ds .ar-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 1024px) { .ds .ar-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .ds .ar-lanes > .ar-notice { grid-column: 1 / -1; } }
+/* polish 2 Dec: the board's four-across row needs its ~980 px main column; with the app's own nav beside it that width arrives at 1600 px. */
+@media (min-width: 1600px) { .ds .ar-lanes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ds .ar-lane { --lane-ink: var(--sapphire); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
+.ds .ar-lane-quiet { background: color-mix(in srgb, var(--card) 60%, transparent); box-shadow: inset 0 0 0 1.5px var(--ask-rule); }
+/* polish 2 Dec: each lane's header in its answer colour (CAP-Areas), the area's tint stays on the glyph and rail. */
+.ds .ar-lane[data-lane="do"], .ds .ar-full { --lane-ink: var(--arbor-a-do); }
+.ds .ar-lane[data-lane="play"] { --lane-ink: var(--arbor-a-say); }
+.ds .ar-lane[data-lane="program"] { --lane-ink: var(--k-plan); }
+.ds .ar-lane[data-lane="ai"] { --lane-ink: var(--arbor-lav-ink); }
+.ds .ar-lane[data-lane="others"] { --lane-ink: var(--arbor-a-ask); }
+.ds .ar-push { margin-block-start: auto !important; }
+.ds .ar-lane-h { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-sans) !important; font-size: 11px; font-weight: 700 !important; line-height: 1.3; color: var(--lane-ink, var(--sapphire)); letter-spacing: .09em; text-transform: uppercase; }
+.ds[dir="rtl"] .ar-lane-h { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.ds .ar-item-title { margin: 0; font-family: var(--font-display) !important; font-size: 20px; font-weight: 500 !important; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-item-line { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.ds .ar-meta { margin: 0; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums lining-nums; }
+.ds .ar-lane > .ar-meta.chip { align-self: flex-start; display: inline-flex; align-items: center; min-block-size: 30px; padding: 0 12px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--rule-strong); font-weight: 600 !important; color: var(--ink); }
+.ds .ar-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-empty { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-foot { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-after { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--well); font-size: 13px; color: var(--ink); }
+.ds .ar-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ds .ar-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Controls: one filled button per card (the heard card's Keep here); the rest are outline. */
+.ds .ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: flex-start; min-block-size: 44px; padding: 0 16px; border: 1.5px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 600 !important; }
+.ds .ar-btn.primary { border-color: transparent; background: var(--sapphire-deep); color: var(--arbor-on-accent, #fff); }
+.ds .ar-heard .ar-btn.primary { background: var(--arbor-lav-ink); }
+.ds .ar-heard .ar-btn:not(.primary) { border-color: var(--hair-seg); color: var(--arbor-lav-ink); }
+.ds .ar-heard .ar-link-btn { color: var(--ink-soft); }
+.ds .ar-link-sm { font-size: 12.5px !important; color: var(--lane-ink, var(--sapphire-deep)) !important; }
+.ds .ar-link, .ds .ar-link-btn { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-block-size: 44px; padding: 0 2px; border: 0; background: none; color: var(--sapphire-deep); font-size: 14px; font-weight: 600 !important; }
+.ds .ar-rot { transform: rotate(180deg); }
+.ds .ar-pill { min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--well); color: var(--ink); font-size: 13px; font-weight: 600 !important; }
+.ds .ar-pill[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.ds .ar-undo { min-block-size: 44px; align-self: flex-start; padding: 0 4px; border: 0; background: none; color: var(--sapphire-deep); font-size: 13px; font-weight: 600 !important; }
+.ds .ar-undo.inline { min-block-size: 44px; }
+
+/* 1 · Notice: three items, each its own small card. */
+.ds .ar-notice-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 1024px) { .ds .ar-notice-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* polish 2 Dec (CAP-Areas render): a dashed leaf, the title, the source as a chip, then Seen it · Not yet · Not sure. */
+.ds .ar-notice-item { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--ask-ring); min-width: 0; }
+.ds .ar-notice-item.kept { background: var(--tint); box-shadow: none; }
+.ds .ar-notice-main { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.ds .ar-notice-leaf { flex: none; color: var(--sapphire); }
+.ds .ar-notice-words { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.ds .ar-notice-title { margin: 0; font-size: 15px; font-weight: 600 !important; line-height: 1.3; color: var(--ink); }
+.ds .ar-notice-words .ar-src { display: inline-flex; align-items: center; min-block-size: 28px; padding: 0 10px; border-radius: 999px; background: var(--tint); color: var(--sapphire-deep); font-size: 11px; font-weight: 600 !important; text-decoration: none; }
+.ds .ar-src { display: inline-flex; align-items: center; gap: 4px; color: var(--sapphire-deep); font-weight: 600 !important; overflow-wrap: anywhere; }
+.ds .ar-answers { margin-block-start: auto; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ds .ar-seen, .ds .ar-later { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; min-inline-size: 44px; padding: 0 12px; border: 0; border-radius: 999px; font-size: 12.5px; font-weight: 600 !important; white-space: nowrap; }
+.ds .ar-seen { background: var(--sapphire); color: var(--arbor-on-accent, #fff); }
+.ds .ar-later { padding: 0 6px; background: transparent; color: var(--sapphire-deep); }
+.ds .ar-later[aria-pressed="true"] { background: var(--tint); }
+.ds .ar-seen:focus-visible, .ds .ar-later:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .ar-listen { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.ds [data-lane="ai"] { background: linear-gradient(160deg, var(--card) 40%, var(--arbor-lav-soft)); }
+.ds .ar-ai { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+.ds .ar-ai li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ds .ar-ai .msr { color: var(--arbor-lav-ink); }
+
+/* 4 · Program: the week trail (a count of weeks, never a progress bar). */
+.ds .ar-dots { display: flex; flex-wrap: wrap; gap: 5px; }
+.ds .ar-dots i { display: block; inline-size: 22px; block-size: 6px; border-radius: 3px; background: var(--rule); }
+.ds .ar-dots i.past { background: var(--k-plan); }
+.ds .ar-dots i.here { background: var(--card); box-shadow: inset 0 0 0 2px var(--k-plan); }
+
+/* 2 · Do today, in full (H37): steps and the say line beside the five fields. */
+.ds .ar-full { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-card); min-width: 0; scroll-margin-block-start: 80px; }
+.ds .ar-full.compact { padding: 14px 0 0; border-radius: 0; background: none; box-shadow: none; border-block-start: 1px solid var(--rule); }
+.ds .ar-full-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 24px; line-height: 1.2; color: var(--ink); }
+/* polish 2 Dec (CAP-Areas render): steps · three fields · the rest, each field a green-ruled wash (the board's "in the app"). */
+.ds .ar-full-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 1024px) { .ds .ar-full:not(.compact) .ar-full-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); } }
+.ds .ar-full-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ds .ar-field-k { margin: 0; font-family: var(--font-sans) !important; font-size: 10.5px; font-weight: 700 !important; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.ds .ar-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ds .ar-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+.ds .ar-steps .n { flex: none; display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--k-plan); color: var(--card); font-size: 11px; font-weight: 700 !important; font-variant-numeric: lining-nums; }
+.ds .ar-say, .ds .ar-field, .ds .ar-tried-row .ar-next { background: var(--green-wash, var(--k-plan-w)); box-shadow: inset 3px 0 0 var(--k-plan); }
+[dir="rtl"] .ds .ar-say, .ds[dir="rtl"] .ar-say, .ds[dir="rtl"] .ar-field, .ds[dir="rtl"] .ar-tried-row .ar-next { box-shadow: inset -3px 0 0 var(--k-plan); }
+.ds .ar-say { margin-block-start: 4px; padding: 10px 12px; border-radius: 12px; }
+.ds .ar-say p { margin: 2px 0 0; font-family: var(--font-display) !important; font-style: italic; font-size: 16px; line-height: 1.4; color: var(--ink); }
+.ds .ar-fields { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.ds .ar-field { display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border-radius: 12px; }
+.ds .ar-field dt { font-size: 10.5px; font-weight: 700 !important; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.ds[dir="rtl"] .ar-field dt, .ds[dir="rtl"] .ar-field-k { letter-spacing: 0; font-size: 12px; }
+.ds .ar-field dd { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-field dd.gap { color: var(--ink-soft); font-style: italic; }
+.ds .ar-field-note { font-size: 12.5px; color: var(--ink-soft); }
+.ds .ar-tried { display: flex; flex-direction: column; gap: 6px; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }
+.ds .ar-tried-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds .ar-next { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+
+/* 6 · With others. */
+.ds .ar-others-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.ds .ar-others-row > div { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Board rows: Notice's head on one line; Do today in full's head; tried-it in one row. */
+.ds .ar-notice-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.ds .ar-notice-note { flex: 1 1 260px; text-align: end; font-size: 12.5px; }
+@media (max-width: 1023px) { .ds .ar-notice-note { text-align: start; } }
+.ds .ar-full-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.ds .ar-tried { padding-block-start: 14px; }
+.ds .ar-tried-row { align-items: center; }
+.ds .ar-tried-q { margin: 0; margin-inline-end: 4px; font-size: 12.5px; font-weight: 700 !important; color: var(--ink); }
+.ds .ar-tried-row .ar-note { flex: 1 1 220px; }
+.ds .ar-tried-row .ar-next { margin-inline-start: auto; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; }
+.ds .ar-tried-row .ar-note { font-size: 12px; }
+.ds .ar-pill { padding: 0 14px; }
+.ds .ar-others { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.ds .ar-others-who { margin: 0; font-size: 15.5px; font-weight: 700 !important; line-height: 1.35; color: var(--ink); }
+.ds .ar-others-what { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.ds .ar-others-row > div { gap: 2px; }
+.ds .ar-btn-others { align-self: center; border-color: var(--hair-link); color: var(--arbor-a-ask); font-size: 13px; }
+.ds .ar-others .ar-others-row { flex: 1 1 420px; }
+
+/* ═══ Phone composition (board CAP-Phone: "An area: one list, the answer colours") ═══ */
+.ds.ar.ds-phone { gap: 10px; }
+.ds .ar-head-phone { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 14px 16px; border-radius: 20px; box-shadow: none; }
+.ds .ar-head-phone .ar-title { font-size: 22px; }
+.ds .ar-head-phone .ar-count { flex-wrap: wrap; font-size: 12px; font-weight: 500 !important; }
+.ds .ar-head-phone .ar-count-n { font-size: 26px; }
+.ds.ds-phone .ar-heard { gap: 10px; padding: 10px 12px; border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--arbor-lav-soft); }
+.ds.ds-phone .ar-heard-ic { display: none; }
+.ds.ds-phone .ar-heard-q { font-size: 15px; }
+.ds.ds-phone .ar-heard-actions { inline-size: 100%; }
+.ds .ar-phone-h { margin-block-start: 4px; color: var(--sapphire-deep); }
+.ds .ar-notice-phone { padding: 0; background: none; box-shadow: none; gap: 8px; }
+.ds .ar-notice-phone .ar-notice-item { box-shadow: var(--shadow-tile); padding: 12px 14px; }
+.ds .ar-help { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ds .ar-help-h { color: var(--ink-soft); }
+.ds .ar-help-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ds .ar-help-row { --row-ink: var(--arbor-a-do); --row-wash: var(--arbor-a-do-w); display: flex; flex-direction: column; border-radius: 16px; background: var(--card); box-shadow: var(--shadow-tile); min-width: 0; }
+.ds .ar-help-row[data-row="program"] { --row-ink: var(--k-plan); --row-wash: var(--k-plan-w); }
+.ds .ar-help-row[data-row="play"] { --row-ink: var(--arbor-a-say); --row-wash: var(--arbor-a-say-w); }
+.ds .ar-help-row[data-row="others"] { --row-ink: var(--arbor-a-ask); --row-wash: var(--arbor-a-ask-w); }
+.ds .ar-help-btn { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 56px; padding: 10px 12px; border: 0; border-radius: 16px; background: none; color: var(--ink); text-align: start; }
+.ds .ar-help-btn:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .ar-help-ic { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 12px; background: var(--row-wash); color: var(--row-ink); }
+.ds .ar-help-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ds .ar-help-k { font-size: 11.5px; font-weight: 700 !important; color: var(--row-ink); }
+.ds .ar-help-text b { font-size: 14px; font-weight: 600 !important; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.ds .ar-help-sub { font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.ds .ar-help-ai { display: flex; align-items: flex-start; gap: 4px; margin-block-start: 2px; font-size: 12.5px; line-height: 1.4; color: var(--arbor-lav-ink); }
+.ds .ar-help-ai .msr { margin-block-start: 2px; }
+.ds .ar-help-row .ar-full.compact { margin: 0 12px 12px; }
+/* polish 2 Dec (CAP-Phone render): section heads are small capitals on a 3 px bar; Notice rows end on their Seen it pill. */
+.ds .ar-phone-h { display: block; padding-inline-start: 8px; border-inline-start: 3px solid currentColor; font-size: 11px; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; }
+.ds .ar-help-h { color: var(--ink); }
+.ds[dir="rtl"] .ar-phone-h { letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+.ds.ds-phone .ar-heard-label { font-size: 11px; }
+.ds.ds-phone .ar-heard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.ds.ds-phone .ar-heard-text { min-width: 0; }
+.ds.ds-phone .ar-heard-line { display: none; }
+.ds.ds-phone .ar-heard-actions { display: contents; }
+.ds.ds-phone .ar-heard-actions .ar-btn.primary { grid-column: 2; grid-row: 1; padding-inline: 16px; }
+.ds.ds-phone .ar-heard-actions .ar-btn:not(.primary), .ds.ds-phone .ar-heard-actions .ar-link-btn { grid-row: 2; border: 0; padding-inline: 2px; font-size: 12.5px; }
+.ds.ds-phone .ar-heard-actions .ar-btn:not(.primary) { grid-column: 1; justify-self: start; }
+.ds.ds-phone .ar-heard-actions .ar-link-btn { grid-column: 1; justify-self: start; margin-inline-start: 112px; }
+.ds.ds-phone .ar-heard[data-stage="kept"] .ar-heard-line, .ds.ds-phone .ar-heard[data-stage="skipped"] .ar-heard-line, .ds.ds-phone .ar-heard[data-stage="picking"] .ar-heard-line { display: block; }
+.ds .ar-notice-phone .ar-notice-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 8px 10px 4px; }
+.ds .ar-notice-phone .ar-notice-main { grid-column: 1; gap: 8px; align-items: center; }
+.ds .ar-notice-phone .ar-notice-leaf { inline-size: 20px; block-size: 20px; }
+.ds .ar-notice-phone .ar-notice-words { gap: 2px; }
+.ds .ar-notice-phone .ar-notice-title { font-size: 14px; }
+.ds .ar-notice-phone .ar-notice-words .ar-src { min-block-size: 0; padding: 0; background: none; font-size: 11.5px; }
+.ds .ar-notice-phone .ar-answers { display: contents; }
+.ds .ar-notice-phone .ar-seen { grid-column: 2; grid-row: 1; }
+.ds .ar-notice-phone .ar-later { grid-row: 2; font-size: 12px; justify-self: start; }
+.ds .ar-notice-phone .ar-later:nth-child(2) { grid-column: 1; margin-inline-start: 22px; }
+.ds .ar-notice-phone .ar-later:nth-child(3) { grid-column: 1; margin-inline-start: 96px; }
+.ds .ar-notice-phone .ar-undo { grid-column: 1 / -1; }
+.ds .ar-help-k { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
+.ds[dir="rtl"] .ar-help-k { text-transform: none; letter-spacing: 0; font-size: 11.5px; }

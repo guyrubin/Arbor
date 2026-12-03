@@ -115,7 +115,8 @@ describe("REC-01 · Behaviours delegates recording to the guarded sheet", () => 
   it("launches voice through the one capture sheet and cannot open an unindicated microphone", () => {
     // v10.1: voice moved from the page to the dock — the same one capture sheet.
     expect(behaviors).not.toContain("onMode=");
-    expect(stripComments(read("components/companion/CompanionWorkspace.tsx"))).toContain("openCaptureSheet({ mode });");
+    // H03 re-pin: the dock became the Arbor Line; its "Say it" row opens the same one sheet.
+    expect(stripComments(read("components/line/ArborLine.tsx"))).toContain('openCaptureSheet({ mode: "voice" })');
     expect(behaviors).not.toMatch(/startDictation|listening|<RecordingIndicator/);
     const modal = stripComments(read("components/overview/QuickLogModal.tsx"));
     expect(modal).toContain('captionTestId="quicklog-listening-caption"');
