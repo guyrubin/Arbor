@@ -183,7 +183,7 @@ export async function playCycle(page, game, press, trace) {
       else if (phase === 'watch') {
         if (entered) order = [];
         const shown = await root.locator('.oops-petal__chip').evaluateAll(elements => elements.map(element => ({
-          position: Number(element.textContent) - 1, petal: element.closest('[data-petal]').getAttribute('data-petal'),
+          position: Number(element.getAttribute('data-order')) - 1, petal: element.closest('[data-petal]').getAttribute('data-petal'),
         })));
         shown.forEach(item => { order[item.position] = item.petal; });
         await advance(250);

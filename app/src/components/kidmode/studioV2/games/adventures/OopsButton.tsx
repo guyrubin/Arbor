@@ -19,6 +19,14 @@ import './oopsButton.css';
 /** `jam` → pause → `undo` (petals back, last one first) → `reset` → restart → `watch` again. */
 type Phase = 'ready' | 'watch' | 'copy' | 'bloom' | 'jam' | 'undo' | 'reset' | 'done';
 
+
+/** KS3-I B6: a petal's place in the order is shown as dots, never digits (at most three, read at a glance). */
+function orderPips(n: number, undo = false) {
+  return <span className="bop-chip oops-petal__chip oops-petal__pips" aria-hidden="true" data-order={undo ? undefined : n} data-undo-number={undo ? n : undefined}>
+    {Array.from({ length: n }, (_, i) => <i key={i} className="oops-pip" />)}
+  </span>;
+}
+
 export default function OopsButton() {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en';
   const w = OOPS_BUTTON_COPY[lang], shared = ADVENTURE_COPY[lang];
@@ -141,7 +149,7 @@ export default function OopsButton() {
     reset: w.reset, done: w.transfer,
   };
   const cue = cues[phase], status = lines[phase];
-  // The showing is carried by the petals, their numerals and their tones; the bloom is a short beat.
+  // The showing is carried by the petals, their dots and their tones; the bloom is a short beat.
   const quietBeat = phase === 'watch' || phase === 'bloom';
   const narration = phase === 'jam' || phase === 'reset' || (phase === 'undo' && (nudge || undone > 0)) ? status : cue;
   const guide = useAdventureVoice({ childId: child?.id ?? '', lang, text: narration, cueKey: `${round}:${phase}:${attempt}:${waits}`, enabled: phase !== 'done' && !quietBeat });
@@ -180,9 +188,9 @@ export default function OopsButton() {
                 return <button type="button" key={petal} className="bop-piece oops-petal" style={{ '--petal': petal } as CSSProperties} data-petal={petal} data-open={open} data-half={half} data-wobble={wobble === petal || (phase === 'jam' && half)} data-hint={hinted === petal} disabled={phase !== 'copy' && phase !== 'undo'} aria-disabled={!live} aria-pressed={open} aria-label={oopsLine(half ? w.petalStuck : open ? w.petalOpen : w.petalClosed, w.petals[petal])} onClick={() => press(petal)}>
                   {open && <i className="oops-pop" aria-hidden="true" />}
                   <BopSprite name={PETAL_ART[petal]} size={54} className="oops-petal__art" flat />
-                  {showing && <span className="bop-chip oops-petal__chip">{String(place + 1)}</span>}
+                  {showing && orderPips(place + 1)}
                   {/* B-GAME-46: while the petals go back, each open one shows when it opened, so "biggest number first" can be seen. */}
-                  {(phase === 'jam' || phase === 'undo') && open && <span className="bop-chip oops-petal__chip" data-undo-number={opened.indexOf(petal) + 1}>{String(opened.indexOf(petal) + 1)}</span>}
+                  {(phase === 'jam' || phase === 'undo') && open && orderPips(opened.indexOf(petal) + 1, true)}
                 </button>;
               })}
               {/* B-GAME-46: the bloom has no rays (no glow in the kid register): the hub's teal ring and Chock's hop carry it. */}

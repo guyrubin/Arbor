@@ -57,8 +57,8 @@ const control = (tree: unknown, name: 'oops-pause' | 'oops-restart') => one(tree
 const picker = (tree: unknown) => one(tree, 'the challenge picker', n => n.type === ChallengePicker);
 const openPetals = (tree: unknown): number[] => PETALS.filter(id => petal(tree, id).props['data-open'] === true);
 const hinted = (tree: unknown): number[] => PETALS.filter(id => petal(tree, id).props['data-hint'] === true);
-/** The numeral on a petal while the toy shows its order; 0 when it has none. */
-const mark = (tree: unknown, id: number): number => Number(words(petal(tree, id).props.children));
+/** The place a petal's dots give while the toy shows its order; 0 when it has none (KS3-I B6: dots, never digits). */
+const mark = (tree: unknown, id: number): number => { const pips = nodes(petal(tree, id).props.children).find(n => n.props['data-order'] !== undefined); return pips ? nodes(pips.props.children).filter(classed('oops-pip')).length : 0; };
 const steps = (tree: unknown): number => one(tree, 'the steps', n => n.type === AdventureSteps).props.done;
 const hero = (tree: unknown) => one(tree, 'the hero', n => 'pose' in n.props).props;
 const chock = (tree: unknown): string => one(tree, 'Chock', n => n.props.friend === 'chock').props.mood;
@@ -74,9 +74,9 @@ function live(tree: unknown): string[] {
 /** A replayable run of orders. */
 function seededRolls(seed: number) { let state = seed >>> 0; vi.spyOn(Math, 'random').mockImplementation(() => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; }); }
 const TICK_MS = 100, LISTEN_MS = 200;
-/** Reads the order off the numerals a showing has put on the petals so far. */
+/** Reads the order off the dots a showing has put on the petals so far. */
 function learn(tree: unknown, order: number[]) { for (const id of PETALS) { const place = mark(tree, id); if (place > 0) order[place - 1] = id; } }
-/** Watches a showing to its end, the way a child does, and returns the order the numerals gave. */
+/** Watches a showing to its end, the way a child does, and returns the order the dots gave. */
 function watchOrder(): number[] {
   const order: number[] = [];
   let tree = render(); expect(phase(tree)).toBe('watch');
@@ -96,7 +96,7 @@ function lastOpened(tree: unknown, order: readonly number[]): number {
 }
 type Play = { fumble?: boolean; dither?: boolean; listen?: boolean };
 /** A child at the table, one step at a time through the real handlers: watch
- * the numerals, press the petals in order, and fix a jam with pause, petals
+ * the dots, press the petals in order, and fix a jam with pause, petals
  * back and restart. `fumble` presses one petal out of turn in every round;
  * `dither` first presses a petal that must wait when putting petals back;
  * `listen` waits for the voice before each move. */
@@ -145,7 +145,7 @@ function lines(lang: 'en' | 'he'): Set<string> {
   const w = OOPS_BUTTON_COPY[lang], shared = ADVENTURE_COPY[lang], all = new Set<string>(['', shared.again, shared.home]);
   for (const value of Object.values(w).flat()) if (!value.includes('{')) all.add(value);
   for (const name of w.petals) for (const state of [w.petalOpen, w.petalClosed, w.petalStuck]) all.add(oopsLine(state, name));
-  // The numerals on the petals themselves (the order the toy showed).
+  // The dots on the petals themselves (the order the toy showed).
   for (let at = 1; at <= PETALS.length; at++) all.add(String(at));
   for (const name of w.petals) {
     all.add(oopsLine(w.copyNext, name)); all.add(oopsLine(w.watchStep, name));
@@ -263,7 +263,7 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     expect(control(tree, 'oops-pause').props).toMatchObject({ type: 'button', disabled: true, 'aria-label': w.pause, 'data-ready': false }); expect(words(control(tree, 'oops-pause').props.children)).toBe(w.pause);
     expect(control(tree, 'oops-restart').props).toMatchObject({ type: 'button', disabled: true, 'aria-label': w.restart, 'data-ready': false }); expect(words(control(tree, 'oops-restart').props.children)).toBe(w.restart);
     expect(nodes(control(tree, 'oops-pause')).some(n => n.props.name === 'oops-pause')).toBe(true); expect(nodes(control(tree, 'oops-restart')).some(n => n.props.name === 'oops-restart')).toBe(true);
-    // The showing is carried by petals, numerals and tones: the voice button rests.
+    // The showing is carried by petals, dots and tones: the voice button rests.
     expect(one(tree, 'the heading', n => 'focusKey' in n.props).props.muted).toBe(true);
     expect(openPetals(tree)).toEqual([]); expect(live(tree)).toEqual([]);
     // Nothing can be pressed during the showing.
@@ -281,7 +281,7 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     const second = openPetals(tree).find(id => id !== first)!; expect(openPetals(tree)).toHaveLength(2);
     expect(mark(tree, first)).toBe(1); expect(mark(tree, second)).toBe(2); expect(h.tones.play.mock.calls).toEqual([[first], [second]]);
     expect(status(tree)).toBe(oopsLine(w.watchStep, w.petals[second]));
-    // A short hold, then every petal closes and the numerals go.
+    // A short hold, then every petal closes and the dots go.
     vi.advanceTimersByTime(HOLD_MS - 1); expect(openPetals(render())).toHaveLength(2);
     vi.advanceTimersByTime(1); tree = render();
     expect(phase(tree)).toBe('watch'); expect(openPetals(tree)).toEqual([]); expect(PETALS.every(id => mark(tree, id) === 0)).toBe(true);
@@ -507,7 +507,7 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     expect(finish(playOut(w))).toBeDefined();
   });
 
-  it('plays the whole game with sound off: petals, numerals and words carry it', () => {
+  it('plays the whole game with sound off: petals, dots and words carry it', () => {
     h.muted = true; h.tones.play.mockReturnValue(false); seededRolls(17);
     const quiet: boolean[] = [], numerals = new Set<number>(), said = new Set<string>();
     const tree = playOut(w, seen => {
@@ -519,7 +519,7 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     }, { fumble: true, dither: true, listen: true });
     expect(finish(tree)).toBeDefined(); expect(h.say).not.toHaveBeenCalled();
     expect(quiet.length).toBeGreaterThan(20); expect(quiet.every(Boolean)).toBe(true);
-    // The order was on the petals as numerals, and every step was written out.
+    // The order was on the petals as dots, and every step was written out.
     expect([...numerals].sort()).toEqual([1, 2, 3]); expect(said.has('')).toBe(false);
     expect([...said]).toEqual(expect.arrayContaining([w.readyNext, w.watchNext, w.copyFirst, w.jam, w.jamToy, undoLike(w.undoFirst), undoLike(w.undoWait), undoLike(w.undoNext), w.reset, w.bloomNext, w.bloomLast]));
   });
@@ -561,7 +561,9 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     for (const text of unique) { expect(text, text).not.toMatch(lang === 'he' ? /[A-Za-z]/ : /[א-ת]/); expect(unseen(text), text).toBe(false); }
     // The lines a child meets on the way are all there.
     expect(unique).toEqual(expect.arrayContaining([w.title, w.instruction, w.ready, w.readyNext, w.start, w.watch, w.watchAgain, w.watchNext, w.copy, w.copyFirst, w.bloom, w.bloomNext, w.bloomLast,
-      w.jamCue, w.jam, w.jamToy, w.undo, undoLike(w.undoFirst), undoLike(w.undoNext), undoLike(w.undoWait), w.resetCue, w.reset, w.pause, w.restart, w.toy, w.finishTitle, w.transfer, shared.again, shared.home, '1', '2', '3']));
+      w.jamCue, w.jam, w.jamToy, w.undo, undoLike(w.undoFirst), undoLike(w.undoNext), undoLike(w.undoWait), w.resetCue, w.reset, w.pause, w.restart, w.toy, w.finishTitle, w.transfer, shared.again, shared.home]));
+    // KS3-I B6: the order is dots on the petals, so no visible text carries a digit.
+    for (const text of unique) expect(text, text).not.toMatch(/[0-9]/);
     expect(unique.some(text => w.petals.some(name => text === oopsLine(w.petalStuck, name)))).toBe(true);
     expect(unique.some(text => w.petals.some(name => text === oopsLine(w.watchStep, name)))).toBe(true);
     expect(unique.some(text => w.petals.some(name => text === oopsLine(w.copyNext, name)))).toBe(true);

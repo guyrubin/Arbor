@@ -37,6 +37,8 @@ export const PAPER_BOAT_COPY = {
       seeHand: 'See the hand?',
       launch: 'Slide the boat into the stream.',
       afloat: 'It floats! Turn the wheel to steer.',
+      /** Said after "See the hand?" on page 1, once the boat is already afloat. */
+      steer: 'Turn the wheel. The boat follows.',
       bump: 'Bump! A soft stone. Steer round.',
       clear: 'Clean past the stone!',
       streamDone: 'Out of the gardens. Turn the page!',
@@ -95,6 +97,7 @@ export const PAPER_BOAT_COPY = {
       seeHand: 'רואים את היד?',
       launch: 'מחליקים את הסירה אל הפלג.',
       afloat: 'היא צפה! מסובבים את ההגה ומנווטים.',
+      steer: 'מסובבים את ההגה, והסירה שטה אחריו.',
       bump: 'בום קטן! אבן רכה. עוקפים אותה.',
       clear: 'חלפנו בדיוק ליד האבן!',
       streamDone: 'יצאנו מהגנים. הופכים את הדף!',

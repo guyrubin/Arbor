@@ -434,7 +434,7 @@ export default function PaperBoat() {
     else if (wanted && h.start < 0 && h.shows < HINT_SHOWS && clock.current >= h.next && clock.current - lastInput.current >= (h.shows ? HINT_REST : HINT_WAIT)) {
       h.start = clock.current; h.shows += 1;
       // KS3-I D2: the first show of a move, the host says the nudge with that move's line (the repeat is the hand alone).
-      if (h.shows === 1) { const at = book.current.spread; tell(host(at), 'curious', `${words.seeHand} ${wanted === 'setSail' ? words.launch : wanted === 'steady' ? words.rain : at === 0 ? words.afloat : at === 3 ? words.harbour : words.held}`); }
+      if (h.shows === 1) { const at = book.current.spread; tell(host(at), 'curious', `${words.seeHand} ${wanted === 'setSail' ? words.launch : wanted === 'steady' ? words.rain : at === 0 ? words.steer : at === 3 ? words.harbour : words.held}`); }
     }
     else if (h.start >= 0 && clock.current - h.start > HINT_PLAY) { h.start = -1; h.next = clock.current + HINT_REST; dirty = true; }
     if (hint.current.start >= 0) dirty = true;

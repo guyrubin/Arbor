@@ -3,7 +3,7 @@
  * after one says the next small step. Petal names follow the petal order,
  * clockwise from the top of the toy. Blanks are filled by `oopsLine`.
  * KS3-I B6: the line under the stage never shows a numeral or a fraction: it names
- * the petal (its colour), and the numbers stay on the petals themselves. */
+ * the petal (its colour), and the order stays on the petals themselves, as dots. */
 export const OOPS_BUTTON_COPY = {
   en: {
     hear: 'Hear it again',
@@ -17,7 +17,7 @@ export const OOPS_BUTTON_COPY = {
     resetCue: 'The flower is ready for another try.', reset: 'All back. Press Start again.',
     pause: 'Oops!', restart: 'Start again',
     finishTitle: 'It bloomed!', transfer: 'Away from the screen: when a block tower wobbles, say oops, stop, take the top block off first, then build again.',
-    quiet: 'Sound is off. The numbers on the petals show the order.',
+    quiet: 'Sound is off. The dots on the petals show the order.',
     toy: 'The toy flower', petals: ['Orange petal', 'Blue petal', 'Green petal', 'Pink petal', 'Purple petal'],
     petalOpen: '{0}, open', petalClosed: '{0}, closed', petalStuck: '{0}, stuck halfway',
   },
@@ -33,7 +33,7 @@ export const OOPS_BUTTON_COPY = {
     resetCue: 'הפרח מוכן לניסיון נוסף.', reset: 'הכול חזר למקום. לוחצים על מתחילים שוב.',
     pause: 'אופס!', restart: 'מתחילים שוב',
     finishTitle: 'הפרח פרח!', transfer: 'מחוץ למסך: כשמגדל קוביות מתנדנד, אומרים אופס, עוצרים, מורידים קודם את הקובייה העליונה ובונים שוב.',
-    quiet: 'הצליל כבוי. המספרים על העלים מראים את הסדר.',
+    quiet: 'הצליל כבוי. העיגולים הקטנים על העלים מראים את הסדר.',
     toy: 'פרח הצעצוע', petals: ['עלה כותרת כתום', 'עלה כותרת כחול', 'עלה כותרת ירוק', 'עלה כותרת ורוד', 'עלה כותרת סגול'],
     petalOpen: '{0}, פתוח', petalClosed: '{0}, סגור', petalStuck: '{0}, תקוע באמצע',
   },
