@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Music, Play, Sparkle } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
-import { STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, studio3SpotSfx } from "./studio3Sfx";
+import { STUDIO3_SFX_BASE, studio3SpotSound } from "./studio3Sfx";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import type { StudioActivityId } from "../studioCatalog";
@@ -43,6 +43,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const [line, setLine] = useState(copy.rooms[room].host);
   const [cheer, setCheer] = useState(false);
   const balls = useRef(0);
+  const taps = useRef<Record<string, number>>({});
   const scroller = useRef<HTMLDivElement | null>(null);
   const [edge, setEdge] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
 
@@ -93,13 +94,16 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     return null;
   };
   const touch = (s: Studio3Spot, index: number) => {
-    const sfx = studio3SpotSfx(room, s.key);
+    const tap = taps.current[s.key] ?? 0;
+    taps.current[s.key] = tap + 1;
+    const sound = studio3SpotSound(room, s.key, tap);
     bank.current?.unlock();
-    if (!(sfx && bank.current?.play(sfx, { rate: STUDIO3_SFX_RATE[s.key] ?? 1 }))) kidSfx("tap");
+    if (!(sound && bank.current?.play(sound.sfx, { rate: sound.rate, pitched: sound.pitched }))) kidSfx("tap");
+    // Every touch shows itself (a ping over the object), so the room answers with Sound off too.
     setReact({ key: s.key, n: (react?.n ?? 0) + 1 });
     if (s.target.kind === "toy") {
       setChosen(null);
-      setLine(copy.toyLines[index % copy.toyLines.length]);
+      setLine(copy.toySays[s.key] ?? copy.toyLines[index % copy.toyLines.length]);
       if (room === "toybox" && s.key === "ball") {
         balls.current += 1;
         if (balls.current >= STUDIO3_BALL_SECRET_TAPS) { balls.current = 0; setLine(copy.garage.secret); setCheer(true); onGarage({ secret: true }); }
@@ -150,6 +154,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
             style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined }}>
             {s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
             {sheet && <span className="s3-sprite-wrap" aria-hidden="true"><span className="s3-sprite" style={{ ["--s3-sheet" as string]: `url(${sheet.src})`, ["--s3-cell" as string]: sheet.aspect, animationDelay: `${i * -0.37}s` }} /></span>}
+            {react?.key === s.key && <span className="s3-ping" key={react.n} aria-hidden="true" data-studio3-ping={s.key}>{room === "sound" ? <Music size={18} /> : <Sparkle size={18} />}</span>}
             {s.target.kind !== "toy" && chosen !== s.key && <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>}
           </button>;
         })}

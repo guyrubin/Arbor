@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSoundManifest } from "../../audio/kidSoundBank";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER } from "./studio3Rooms";
-import { GARAGE_OUTCOME_SFX, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, studio3SpotSfx } from "./studio3Sfx";
+import { GARAGE_OUTCOME_SFX, STUDIO3_PAD_NOTE, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
@@ -42,8 +42,33 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
     }
   });
 
-  it("pad pitches stay gentle (no more than ±20 %)", () => {
+  it("plain foley rates stay gentle (no more than ±20 %)", () => {
     for (const r of Object.values(STUDIO3_SFX_RATE)) { expect(r).toBeGreaterThanOrEqual(0.8); expect(r).toBeLessThanOrEqual(1.2); }
+  });
+
+  it("the Sound Workshop pads are three different notes of one key, played in tune", () => {
+    const pads = ["pad-amber", "pad-blue", "pad-violet"].map((k) => studio3SpotSound("sound", k)!);
+    expect(new Set(pads.map((p) => p.rate)).size).toBe(3);
+    for (const p of pads) { expect(p.sfx).toBe("drum-tap"); expect(p.pitched).toBe(true); }
+    expect(pads[0].rate).toBeLessThan(pads[1].rate);
+    expect(pads[1].rate).toBeLessThan(pads[2].rate);
+    for (const n of [...Object.values(STUDIO3_PAD_NOTE), ...STUDIO3_XYLOPHONE_NOTES]) expect(STUDIO3_PENTATONIC).toContain(n);
+    expect(semitoneRate(12)).toBeCloseTo(2, 10);
+    // the generic tap is gone: every pad has a file sound
+    for (const k of Object.keys(STUDIO3_PAD_NOTE)) expect(studio3SpotSfx("sound", k)).toBe("drum-tap");
+  });
+
+  it("the xylophone climbs one bar per tap and wraps to the bottom", () => {
+    const rates = Array.from({ length: STUDIO3_XYLOPHONE_NOTES.length + 1 }, (_, i) => studio3SpotSound("sound", "xylophone", i)!.rate);
+    for (let i = 1; i < STUDIO3_XYLOPHONE_NOTES.length; i++) expect(rates[i]).toBeGreaterThan(rates[i - 1]);
+    expect(rates[STUDIO3_XYLOPHONE_NOTES.length]).toBe(rates[0]);
+    expect(studio3SpotSound("sound", "xylophone", 0)!.pitched).toBe(true);
+  });
+
+  it("other objects keep plain foley (with its natural jitter); the bridge knocks low", () => {
+    expect(studio3SpotSound("trail", "bridge")).toEqual({ sfx: "drum-tap", rate: 0.82, pitched: false });
+    expect(studio3SpotSound("toybox", "ball")).toEqual({ sfx: "boing", rate: 1, pitched: false });
+    expect(studio3SpotSound("story", "nope")).toBeNull();
   });
 
   it("an unknown spot has no sound (the synthesised tap plays)", () => {

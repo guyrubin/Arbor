@@ -42,8 +42,10 @@ export interface SoundManifest {
 export interface PlayOptions {
   /** Default "foley". */
   kind?: SoundKind;
-  /** Playback rate (default 1). Foley adds ±3 % on top. */
+  /** Playback rate (default 1). Foley adds ±3 % on top unless `pitched`. */
   rate?: number;
+  /** A musical note: play at exactly `rate` (no foley jitter), so an instrument stays in tune. */
+  pitched?: boolean;
   /** Linear gain (default 1). */
   gain?: number;
   /** Voice only: "cut" stops the current line (count words); default "queue". */
@@ -164,7 +166,7 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
       const src = ac.createBufferSource();
       src.buffer = buffer;
       let rate = opts.rate && opts.rate > 0 ? opts.rate : 1;
-      if (kind === "foley") rate *= 1 + (random() * 2 - 1) * FOLEY_RATE_JITTER;
+      if (kind === "foley" && !opts.pitched) rate *= 1 + (random() * 2 - 1) * FOLEY_RATE_JITTER;
       try { src.playbackRate.value = rate; } catch { /* fixed-rate node */ }
       const g = ac.createGain();
       g.gain.value = typeof opts.gain === "number" && opts.gain >= 0 ? opts.gain : 1;

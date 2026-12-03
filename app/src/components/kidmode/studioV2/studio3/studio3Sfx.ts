@@ -14,7 +14,7 @@ export type Studio3Sfx = "curtain" | "page" | "drum-tap" | "chimes" | "splash" |
 export const STUDIO3_SPOT_SFX: Readonly<Record<Studio3RoomId, Readonly<Record<string, Studio3Sfx>>>> = {
   toybox: { ball: "boing", crank: "ratchet", mouse: "ratchet", blocks: "tumble" },
   story: { stage: "curtain", books: "page", flapbook: "page", boat: "splash", rockboat: "splash" },
-  sound: { drum: "drum-tap", drumtoy: "drum-tap", "pad-amber": "drum-tap", "pad-blue": "drum-tap", "pad-violet": "drum-tap", chimes: "chimes", maracas: "chimes" },
+  sound: { drum: "drum-tap", drumtoy: "drum-tap", "pad-amber": "drum-tap", "pad-blue": "drum-tap", "pad-violet": "drum-tap", xylophone: "chimes", speakerBox: "chimes", chimes: "chimes", maracas: "chimes" },
   trail: { bush: "bush", canal: "splash", sailboat: "splash", crate: "tumble", barrel: "tumble", bridge: "drum-tap", dome: "chimes" },
   cozy: { "cushion-amber": "pillow", "cushion-blue": "pillow", "cushion-teal": "pillow", "cushion-white": "pillow", cloud: "pillow", horse: "pillow", table: "bottle", teacup: "bottle" },
 };
@@ -24,9 +24,33 @@ export const GARAGE_OUTCOME_SFX: Readonly<Record<GarageOutcome, Studio3Sfx | nul
   short: "tumble", boing: "boing", jump: null, splash: "splash", loop: "boing",
 };
 
-/** Room pads play the drum at three pitches (amber low, blue middle, violet high); the
- *  wooden bridge knocks low. */
-export const STUDIO3_SFX_RATE: Readonly<Record<string, number>> = { "pad-amber": 0.84, "pad-blue": 1, "pad-violet": 1.19, bridge: 0.82 };
+/** The wooden bridge knocks low (a plain rate, foley jitter on top). */
+export const STUDIO3_SFX_RATE: Readonly<Record<string, number>> = { bridge: 0.82 };
+
+/** Sound Workshop instruments play real notes: equal-tempered semitone steps from the clip's
+ *  own pitch, all in one major-pentatonic key (G A C D E, the clip at C), so the pads and the
+ *  xylophone always sound right together. Notes are exact (no foley jitter). */
+export const STUDIO3_PAD_NOTE: Readonly<Record<string, number>> = { "pad-amber": -5, "pad-blue": 0, "pad-violet": 4 };
+/** The xylophone climbs its bars one tap at a time, then starts again at the bottom. */
+export const STUDIO3_XYLOPHONE_NOTES: readonly number[] = [-5, -3, 0, 2, 4];
+export const STUDIO3_PENTATONIC: readonly number[] = [-5, -3, 0, 2, 4];
+
+export const semitoneRate = (semitones: number): number => 2 ** (semitones / 12);
+
+export interface Studio3SpotSound { sfx: Studio3Sfx; rate: number; pitched: boolean }
+
+/** What one touch of a room object plays: the foley, its rate and whether it is a note.
+ *  `tap` counts this object's touches (0 for the first), so an instrument can climb. */
+export function studio3SpotSound(room: Studio3RoomId, key: string, tap = 0): Studio3SpotSound | null {
+  const sfx = studio3SpotSfx(room, key);
+  if (!sfx) return null;
+  if (room === "sound" && key in STUDIO3_PAD_NOTE) return { sfx, rate: semitoneRate(STUDIO3_PAD_NOTE[key]), pitched: true };
+  if (room === "sound" && key === "xylophone") {
+    const n = STUDIO3_XYLOPHONE_NOTES.length;
+    return { sfx, rate: semitoneRate(STUDIO3_XYLOPHONE_NOTES[((tap % n) + n) % n]), pitched: true };
+  }
+  return { sfx, rate: STUDIO3_SFX_RATE[key] ?? 1, pitched: false };
+}
 
 export function studio3SpotSfx(room: Studio3RoomId, key: string): Studio3Sfx | null {
   return STUDIO3_SPOT_SFX[room]?.[key] ?? null;

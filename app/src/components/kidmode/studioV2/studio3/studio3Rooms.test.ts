@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
@@ -29,6 +29,26 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
   it("all eight curated games and all twelve makers have a place on the valley", () => {
     const placed = new Set(STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : [])));
     for (const id of [...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS]) expect(placed.has(id), id).toBe(true);
+  });
+  it("exactly 21 activities are placed: the 20 above plus Sound Explorer in the Sound Workshop (Guy, 2 Dec 2026)", () => {
+    const placed = STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : []));
+    expect(placed).toHaveLength(21);
+    expect(new Set(placed).size).toBe(21);
+    const extra = placed.filter((id) => !([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS] as string[]).includes(id));
+    expect(extra).toEqual(["sound-explorer"]);
+    expect(studio3RoomForActivity("sound-explorer")).toBe("sound");
+    // the arcade/parent-only games stay out of the rooms (decision 4: only Sound Explorer moves)
+    for (const id of ["beat", "pose", "adventures", "reading", "speech", "feelings", "mimic"]) expect(studio3RoomForActivity(id), id).toBeNull();
+  });
+  it("every toy has its own line in both languages (no line borrowed from another room)", () => {
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "toy") {
+      expect(en.toySays[s.key], `${room}/${s.key}`).toBeTruthy();
+      expect(he.toySays[s.key], `${room}/${s.key}`).toMatch(HEBREW);
+    }
+    const pads = ["pad-amber", "pad-blue", "pad-violet"].map((k) => en.toySays[k]);
+    expect(new Set(pads).size).toBe(3);
+    for (const l of pads) expect(en.toyLines).not.toContain(l);
   });
   it("each activity lives in one room, so Back from a game is unambiguous", () => {
     const seen = new Map<string, string>();
@@ -79,6 +99,21 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
     for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "toy" && (s.toy || s.sprite) && s.key !== "ball") {
       expect(en.spotNames[s.key], s.key).toBeTruthy();
       expect(he.spotNames[s.key], s.key).toMatch(HEBREW);
+    }
+  });
+  it("every rooms-v2, room-music and foley file on disk has source, licence and date; its human sign-off waits for Guy", () => {
+    const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-3-art.json"), "utf8"));
+    const byPath = new Map<string, { source?: { tool?: string }; licence?: string; date?: string; signoff?: Record<string, string> }>(record.files.map((f: { path: string }) => [f.path, f]));
+    const walk = (rel: string): string[] => readdirSync(path.join(PUBLIC, rel), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(`${rel}/${e.name}`) : [`${rel}/${e.name}`]);
+    const files = ["/visuals/studio-v2/kids3/rooms-v2", "/audio/kid/studio3-music", "/audio/kid/studio3-sfx"].flatMap(walk);
+    expect(files.length).toBeGreaterThanOrEqual(37);
+    for (const p of files) {
+      const f = byPath.get(p);
+      expect(f, p).toBeTruthy();
+      expect(f!.source?.tool, p).toBeTruthy();
+      expect(f!.licence, p).toBeTruthy();
+      expect(f!.date, p).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Object.values(f!.signoff ?? {}), p).toContain("pending (Guy)");
     }
   });
   it("hosts are the crew (never Bebe or GobGob)", () => {

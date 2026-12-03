@@ -1,7 +1,7 @@
 {
  "pack": "kids-studio-3 v1",
  "created": "2026-12-02",
- "flag": "studio3 (off by default)",
+ "flag": "studio3 (on for everyone since 2 Dec 2026; ?studio3=0 opts a device out)",
  "rule": "Reuse first: valley, portals, rooms (music, feelings), canal, hosts and cheers are shipped files; this pack holds only what had no shipped equivalent.",
  "content": "No person, no text, no logo, no likeness. No Bebe or GobGob. Original toy-world props and rooms in the v30 kid register (white/cool-grey, graphite/teal, daylight; no gold, glow or night sky).",
  "review": {
@@ -261,6 +261,12 @@
     "model": "nano_banana_2",
     "job": "ecca55de-fe68-40b4-9073-35a7b9af4874",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -272,6 +278,12 @@
     "model": "nano_banana_2",
     "job": "ecca55de-fe68-40b4-9073-35a7b9af4874",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -284,6 +296,12 @@
     "job": "75efe7fb-8f65-4756-a359-50a28a472b5c",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
     "edit": "edit of facc38b4-7f7f-44af-ae1b-5f58c42b0b80 (leaning panel replaced by a standing drum)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -296,6 +314,12 @@
     "job": "75efe7fb-8f65-4756-a359-50a28a472b5c",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
     "edit": "edit of facc38b4-7f7f-44af-ae1b-5f58c42b0b80 (leaning panel replaced by a standing drum)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -308,6 +332,12 @@
     "job": "e437e9e0-822b-416b-a1a9-9ddf04f881d2",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
     "edit": "edit of 7bae9811-2e71-4ac8-97e5-878593bb8c22 (bridge disc, stray toys removed; canal added)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -320,6 +350,12 @@
     "job": "e437e9e0-822b-416b-a1a9-9ddf04f881d2",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9",
     "edit": "edit of 7bae9811-2e71-4ac8-97e5-878593bb8c22 (bridge disc, stray toys removed; canal added)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -331,6 +367,12 @@
     "model": "nano_banana_2",
     "job": "005a5233-562e-48e5-a78e-1269377b0aac",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -342,6 +384,12 @@
     "model": "nano_banana_2",
     "job": "005a5233-562e-48e5-a78e-1269377b0aac",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -353,6 +401,12 @@
     "model": "gpt_image_2_6",
     "job": "ea89880c-03f0-4aea-a70e-917c597ceecc",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -364,6 +418,12 @@
     "model": "gpt_image_2_6",
     "job": "f514b2da-20ca-4f7f-9dd0-48c0985252e2",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -375,6 +435,12 @@
     "model": "gpt_image_2_6",
     "job": "24d23509-efa7-43fb-979f-5fb4bcc3b236",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -386,6 +452,12 @@
     "model": "gpt_image_2_6",
     "job": "b3391e6c-c292-41b9-88fc-970ab07d64bc",
     "style_reference": "rooms-v2 style formula v1 (Kids Studio art brief) + the Chaos Garage proof plate, Higgsfield job 72f7a314-fefc-490b-ad86-0578c0c957d9"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -403,6 +475,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -420,6 +498,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -437,6 +521,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -454,6 +544,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -471,6 +567,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -488,6 +590,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -505,6 +613,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -522,6 +636,12 @@
     },
     "settings": "omni_reference 4 s 480p draft, start = end, no audio",
     "sheet_tool": "video-to-sprite-sheet tool (17 frames, loop de-dup, chroma key, union crop; cells scaled to 256 px)"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "visual": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -533,6 +653,12 @@
     "model": "sonilo_music",
     "job": "85611c6d-0ed0-4fc0-9ee2-e725d39a364e",
     "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -544,6 +670,12 @@
     "model": "sonilo_music",
     "job": "f011e8f1-c38f-42f7-bfbf-f0f9894388b4",
     "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -555,6 +687,12 @@
     "model": "sonilo_music",
     "job": "af886811-bc15-41a1-9ba7-4cb9f8278d0d",
     "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -566,6 +704,12 @@
     "model": "sonilo_music",
     "job": "ea3ee56d-54b4-4534-b7aa-83a8a0d8d685",
     "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -577,6 +721,12 @@
     "model": "sonilo_music",
     "job": "e8025ddb-57ce-4200-91d1-f155cc66ab9b",
     "post": "ffmpeg: 2 s crossfaded wrap for a seamless loop, loudnorm I=-20 LUFS TP=-3, AAC 64 kb/s stereo"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -588,6 +738,12 @@
     "model": "mirelo_text_to_audio",
     "job": "20d794d6-4a51-4dbb-baf6-a2d7e9fc1a92",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -599,6 +755,12 @@
     "model": "mirelo_text_to_audio",
     "job": "0417d9fd-5a88-4257-a6f3-54f6e9d656bd",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -610,6 +772,12 @@
     "model": "mirelo_text_to_audio",
     "job": "3056082e-1915-41f8-8dae-b7dd9a106a01",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -621,6 +789,12 @@
     "model": "mirelo_text_to_audio",
     "job": "9a297711-bcac-44a3-8dc9-e36ede71b275",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -632,6 +806,12 @@
     "model": "mirelo_text_to_audio",
     "job": "457cf386-e8a0-41a4-8cef-611bbf5017bf",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -643,6 +823,12 @@
     "model": "mirelo_text_to_audio",
     "job": "fd9950dd-effd-4f8f-83da-e47d76b28cac",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -654,6 +840,12 @@
     "model": "mirelo_text_to_audio",
     "job": "51a5d4bb-8567-4c24-a748-cbd91c6a4c9b",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -665,6 +857,12 @@
     "model": "mirelo_text_to_audio",
     "job": "01578d84-ab59-426b-80c8-32aab55d3851",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -676,6 +874,12 @@
     "model": "mirelo_text_to_audio",
     "job": "80632500-4394-494e-aa2a-c3cab2a5b26a",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -687,6 +891,12 @@
     "model": "mirelo_text_to_audio",
     "job": "70099bb1-467b-48e0-a028-2d800bed1c2d",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   },
   {
@@ -698,6 +908,29 @@
     "model": "mirelo_text_to_audio",
     "job": "fe69eaa4-7c80-47f2-b2a2-ff541ef5a9a1",
     "post": "ffmpeg: silence trimmed, 5/40 ms edge fades, peak -11 dBFS, AAC 96 kb/s mono"
+   },
+   "licence": "Generated with Higgsfield under the account's plan terms (output owned by the account holder per those terms); no third-party input media, no person, no likeness, no text, no brand. Commercial-use terms to be confirmed at the rights sign-off.",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
+   }
+  },
+  {
+   "path": "/audio/kid/studio3-sfx/manifest.json",
+   "sha256": "0b9a831b8c98699b98b3cbf6a45446e2b898a8f849126f282191ab8fe3913b54",
+   "what": "Studio 3.0 room foley manifest (clip ids and lengths; no voice)",
+   "source": {
+    "tool": "hand-written",
+    "model": null,
+    "job": null,
+    "post": "durations measured from the trimmed foley files"
+   },
+   "licence": "Original Arbor file (no third-party content).",
+   "date": "2026-12-02",
+   "signoff": {
+    "listening": "pending (Guy)",
+    "rights": "pending (Guy)"
    }
   }
  ],
@@ -711,10 +944,12 @@
    "cozy: rooms/feelings"
   ],
   "kept_on_disk": "the replaced plates stay until the art review chooses; film/ and rooms/ files are used elsewhere",
-  "credits": "146.27 Higgsfield credits for the four rooms (cap 400); room music ships with the music bus (kidMusic.ts, branch claude/kids-studio-3-music-bus); the room sound effects ship as foley through the kid sound bank (studio3Sfx.ts)",
+  "credits": "146.27 Higgsfield credits for the four rooms (cap 400); room music ships with the music bus (kidMusic.ts, from claude/kids-studio-3-music-bus-v2); the room sound effects ship as foley through the kid sound bank (studio3Sfx.ts); both merged via claude/kids-studio-3-room-sfx @ b18be51",
   "review": {
    "status": "pending art and rights review before the flag widens",
    "owner": "Guy (art), per B-KID-179/180"
-  }
+  },
+  "sound_decision": "Guy, 2 Dec 2026: room music and foley approved (lifts the synthesised-only rule of 6f92bff), governed by the per-child Sound setting, ducked under narration, conservative volume (MUSIC_GAIN 0.45 on loops at -20 LUFS)",
+  "signoff_rule": "Each rooms-v2, music and foley file carries source, licence and date; its human sign-off fields stay 'pending (Guy)' until Guy records them."
  }
 }

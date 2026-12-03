@@ -165,6 +165,12 @@ describe("play", () => {
     expect(rates[2]).toBe(1);
   });
 
+  it("a pitched foley note plays at exactly its rate (an instrument stays in tune)", async () => {
+    const { bank, ctx } = await loaded("he", FILES, () => 1);
+    bank.play("step1", { rate: 1.26, pitched: true });
+    expect(ctx.sources[0].playbackRate.value).toBe(1.26);
+  });
+
   it("voice never overlaps: a count word cuts the current line and drops the queue", async () => {
     const { bank, ctx } = await loaded();
     bank.play("statue1", { kind: "voice" });

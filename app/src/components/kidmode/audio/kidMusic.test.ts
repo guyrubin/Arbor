@@ -128,6 +128,34 @@ describe("kid music bus", () => {
     expect(FakeAudio.made[0].pause).not.toHaveBeenCalled();
   });
 
+  it("a same-track view that mounts during the fade (a lazy garage) takes the loop back unbroken", async () => {
+    setKidAudioChild("c1");
+    kidMusicPlay("workshop");
+    kidMusicStop();
+    await flush();
+    vi.advanceTimersByTime(400); // the garage chunk arrives mid-fade
+    kidMusicPlay("workshop");
+    vi.runAllTimers();
+    expect(FakeAudio.made).toHaveLength(1);
+    expect(FakeAudio.made[0].pause).not.toHaveBeenCalled();
+    expect(lastGain().value).toBe(MUSIC_GAIN);
+    expect(kidMusicNow()).toBe("workshop");
+  });
+
+  it("a different track after the fade began starts fresh; the fading loop finishes its fade under it (a crossfade)", async () => {
+    setKidAudioChild("c1");
+    kidMusicPlay("workshop");
+    kidMusicStop();
+    await flush();
+    kidMusicPlay("cozy");
+    expect(FakeAudio.made).toHaveLength(2);
+    expect(FakeAudio.made[0].pause).not.toHaveBeenCalled();
+    expect(kidMusicNow()).toBe("cozy");
+    vi.runAllTimers();
+    expect(FakeAudio.made[0].pause).toHaveBeenCalled();
+    expect(FakeAudio.made[1].pause).not.toHaveBeenCalled();
+  });
+
   it("stops (after the microtask) when a room unmounts with nothing after it", async () => {
     setKidAudioChild("c1");
     kidMusicPlay("sound");

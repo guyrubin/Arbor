@@ -15,6 +15,10 @@
  * the wanted track, a hidden tab pauses it, Kid Mode closing releases it
  * before the context closes.
  *
+ * A loop whose view went away fades out; a view that asks for the same
+ * track before the fade ends (a lazily loaded garage after the Toybox) takes
+ * it back unbroken.
+ *
  * Levels: the loops sit at about -20 LUFS; the bus plays them at MUSIC_GAIN
  * and ducks to DUCKED_GAIN while the narrator speaks (lib/voice), so a line
  * is never sung over. Tracks change with a crossfade. Rooms play music;
@@ -45,6 +49,10 @@ export const DUCK_FADE_S = 0.25;
 interface Live { track: KidMusicTrack; el: HTMLAudioElement; node: AudioNode; gain: GainNode }
 
 let live: Live | null = null;
+/** The loop fading out after its view went away. A view that asks for the SAME track before
+ *  the fade ends (the Toybox -> the lazily loaded garage, both "workshop") takes it back
+ *  unbroken instead of restarting it. */
+let fading: { live: Live; timer: ReturnType<typeof setTimeout> } | null = null;
 let wanted: KidMusicTrack | null = null;
 let ducked = false;
 let unsubscribeVoice: (() => void) | null = null;
@@ -61,15 +69,32 @@ function ramp(gain: GainNode, to: number, seconds: number): void {
   } catch { /* fail quiet */ }
 }
 
+function endNow(l: Live): void {
+  try { l.el.pause(); } catch { /* ignore */ }
+  try { l.node.disconnect(); l.gain.disconnect(); } catch { /* ignore */ }
+  try { l.el.removeAttribute("src"); l.el.load(); } catch { /* ignore */ }
+}
+
+/** Drop a fading loop at once (Sound off, Kid Mode closing, a different track). */
+function dropFading(): void {
+  const f = fading;
+  fading = null;
+  if (f) { clearTimeout(f.timer); endNow(f.live); }
+}
+
+/** Fade a loop out, keeping it rescuable by a same-track play until the fade ends. */
+function fadeOut(l: Live): void {
+  dropFading();
+  ramp(l.gain, 0.0001, MUSIC_FADE_S);
+  // Ends only if nobody took the loop back (the timer may outlive a clearTimeout in some hosts).
+  const timer = setTimeout(() => { if (fading?.live !== l) return; fading = null; endNow(l); }, MUSIC_FADE_S * 1000 + 50);
+  fading = { live: l, timer };
+}
+
 function release(l: Live, seconds: number): void {
-  const end = () => {
-    try { l.el.pause(); } catch { /* ignore */ }
-    try { l.node.disconnect(); l.gain.disconnect(); } catch { /* ignore */ }
-    try { l.el.removeAttribute("src"); l.el.load(); } catch { /* ignore */ }
-  };
-  if (seconds <= 0) { end(); return; }
+  if (seconds <= 0) { endNow(l); return; }
   ramp(l.gain, 0.0001, seconds);
-  setTimeout(end, seconds * 1000 + 50);
+  setTimeout(() => endNow(l), seconds * 1000 + 50);
 }
 
 function listenToVoice(): void {
@@ -95,6 +120,15 @@ function retryOnGesture(): void {
 function start(): void {
   if (!wanted || !kidAudioAllowed()) return;
   if (!pageHasUserGesture()) { retryOnGesture(); return; }
+  if (!live && fading?.live.track === wanted) {
+    const f = fading;
+    fading = null;
+    clearTimeout(f.timer);
+    live = f.live;
+    if (live.el.paused) void live.el.play()?.catch?.(() => undefined);
+    ramp(live.gain, target(), MUSIC_FADE_S);
+    return;
+  }
   if (live?.track === wanted) {
     if (live.el.paused) { void live.el.play()?.catch?.(() => undefined); ramp(live.gain, target(), MUSIC_FADE_S); }
     return;
@@ -114,6 +148,11 @@ function start(): void {
     node.connect(gain);
     gain.connect(ac.destination);
     const previous = live;
+    // A loop still fading after its room closed (room -> valley -> another room) finishes
+    // its fade under the new one: a crossfade, never a cut.
+    const leaving = fading;
+    fading = null;
+    if (leaving) { clearTimeout(leaving.timer); release(leaving.live, MUSIC_FADE_S); }
     live = { track: wanted, el, node, gain };
     listenToVoice();
     void ac.resume?.();
@@ -140,7 +179,7 @@ export function kidMusicStop(): void {
     if (wanted) return; // a new view asked for music in the same commit
     const l = live;
     live = null;
-    if (l) release(l, MUSIC_FADE_S);
+    if (l) fadeOut(l);
   });
 }
 
@@ -152,17 +191,20 @@ export function kidMusicNow(): KidMusicTrack | null {
 onKidAudioBus({
   setting() {
     if (kidAudioAllowed()) { start(); return; }
+    dropFading();
     const l = live;
     live = null;
     if (l) release(l, MUSIC_FADE_S); // keep `wanted`: Sound back on resumes it
   },
   visibility(hidden) {
+    if (hidden) dropFading();
     if (!live) return;
     if (hidden) { try { live.el.pause(); } catch { /* ignore */ } }
     else start();
   },
   close() {
     wanted = null;
+    dropFading();
     const l = live;
     live = null;
     if (l) release(l, 0); // before the shared context closes
@@ -174,6 +216,7 @@ onKidAudioBus({
 
 /** Test seam. */
 export function resetKidMusicForTests(): void {
+  dropFading();
   if (live) release(live, 0);
   live = null;
   wanted = null;

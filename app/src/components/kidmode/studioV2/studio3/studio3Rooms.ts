@@ -54,6 +54,9 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "pad-blue", x: 50, y: 89, w: 22, h: 9, reaction: "bounce", target: { kind: "toy" } },
     { key: "pad-violet", x: 74.5, y: 89, w: 22, h: 9, reaction: "bounce", target: { kind: "toy" } },
     { key: "drum", x: 50, y: 78, w: 19, h: 30, reaction: "glow", target: { kind: "activity", id: "rhythm-garden" } },
+    // Guy, 2 Dec 2026 (decision 4): Sound Explorer lives in the Sound Workshop, behind the speaker.
+    { key: "speakerBox", x: 8.8, y: 81, w: 12, h: 27, reaction: "glow", target: { kind: "activity", id: "sound-explorer" } },
+    { key: "xylophone", x: 24.5, y: 50, w: 19, h: 17, reaction: "wobble", target: { kind: "toy" } },
     { key: "drumtoy", sprite: "drum", x: 90, y: 99, h: 19, reaction: "bounce", target: { kind: "toy" } },
     { key: "chimes", sprite: "chimes", x: 6, y: 36, h: 26, reaction: "wobble", target: { kind: "toy" } },
     { key: "maracas", toy: "maracas", x: 10, y: 99, h: 13, reaction: "wobble", target: { kind: "toy" } },
