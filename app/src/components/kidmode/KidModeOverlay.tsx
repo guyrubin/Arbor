@@ -56,7 +56,7 @@ const StudioWorld = lazy(() => import("./studioV2/StudioWorld"));
 const StudioGame = lazy(() => import("./studioV2/StudioGame"));
 const StudioCollection = lazy(() => import("./studioV2/StudioCollection"));
 const StudioQuest = lazy(() => import("./studioV2/StudioQuest"));
-// Kids Studio 3.0 (flag studio3, off by default): the playable valley, its rooms and Chaos Garage.
+// Kids Studio 3.0 (flag studio3, ON by default since 2 Dec 2026; ?studio3=0 opts a device out): the playable valley, its rooms and Chaos Garage.
 const Studio3Home = lazy(() => import("./studioV2/studio3/Studio3Home"));
 const Studio3Room = lazy(() => import("./studioV2/studio3/Studio3Room"));
 const ChaosGarage = lazy(() => import("./studioV2/studio3/ChaosGarage"));
@@ -551,7 +551,7 @@ export default function KidModeOverlay() {
                 >
                   {view === "home" ? (
                     studio3FlagOn() ? (
-                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home onRoom={(room) => openStudio("studio-room", room)} onGarage={() => openStudio("studio-garage")} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={() => openSurface("journeys")} onExit={closeKidMode} /></Suspense>
+                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home onRoom={(room) => openStudio("studio-room", room)} onGarage={() => openStudio("studio-garage")} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={() => openSurface("journeys")} onExit={closeKidMode} onQuest={() => openStudio("studio-quest")} onOpenBook={setOpenBookId} /></Suspense>
                     ) : (
                       <Suspense fallback={<KidStageFallback studio />}><StudioHome onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onQuest={() => openStudio("studio-quest")} onExit={closeKidMode} onOpenBook={setOpenBookId} /></Suspense>
                     )
