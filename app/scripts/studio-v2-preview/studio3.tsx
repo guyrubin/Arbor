@@ -48,7 +48,7 @@ function Review() {
   return <>
     <main className="arbor-play studio-review" data-kid-studio="" data-studio3-review={view.v} dir={uiLang === 'he' ? 'rtl' : 'ltr'}>
       {view.v !== 'home' && <header className="studio-v2-bar review-bar"><button onClick={back} aria-label={uiLang === 'he' ? 'חזרה' : 'Back'}><ArrowLeft /></button><strong data-kid-bar-title="">{title}</strong><KidSoundToggle childId={childId} lang={uiLang} /><HoldExitButton onExit={home} /></header>}
-      {view.v === 'home' && <Studio3Home onRoom={room => setView({ v: 'room', room })} onGarage={() => setView({ v: 'garage' })} onWorld={id => setView({ v: 'world', id })} onCollection={() => setView({ v: 'collection' })} onBooks={() => setView({ v: 'world', id: 'stories' })} onExit={home} />}
+      {view.v === 'home' && <Studio3Home onRoom={room => setView({ v: 'room', room })} onGarage={() => setView({ v: 'garage' })} onWorld={id => setView({ v: 'world', id })} onCollection={() => setView({ v: 'collection' })} onBooks={() => setView({ v: 'world', id: 'stories' })} onExit={home} onQuest={home} />}
       {view.v === 'room' && <Studio3Room key={view.room} room={view.room} onActivity={openGame} onGarage={o => setView({ v: 'garage', secret: o?.secret })} onBooks={() => setView({ v: 'world', id: 'stories' })} />}
       {view.v === 'garage' && <ChaosGarage secret={view.secret} onBack={() => setView({ v: 'room', room: 'toybox' })} />}
       {view.v === 'game' && <StudioGame activityId={view.id} onBack={back} />}
