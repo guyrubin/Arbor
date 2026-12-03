@@ -54,7 +54,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
   return (
     <div className="space-y-6" data-testid="kid-library">
       {!readingComic && (books.length > 0 ? (
-        <ul data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,220px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>
+        <ul data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>
           {books.map((b, i) => (
             <li key={b.story.id} style={{ opacity: loadingId && loadingId !== b.story.id ? 0.6 : 1 }}>
               <KidBookCover

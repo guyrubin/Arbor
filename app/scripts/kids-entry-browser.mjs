@@ -102,7 +102,8 @@ try {
     await mount({locked:true}); await page.locator('#direct').click(); await quiet(); record('restored-session-and-locked-door');
     await mount({child:{photoUrl:''}}); await click(); await page.locator('#cancel').waitFor(); await quiet(); await page.locator('#cancel').click(); await quiet(); record('hero-step-open-and-cancel');
     await mount({child:{photoUrl:''}}); await click(); await page.locator('#continue').click();
-    await page.waitForFunction(()=>window.evidence.requests.length===5); assert.equal(await page.locator('#mode').textContent(),'kids'); record('hero-step-explicit-continuation');
+    // KS3 Stream F: still no hero after the step = no book sheet yet; Kids opens and the server is not asked (it would answer 409 "pictures come first").
+    await page.locator('#mode').filter({ hasText: 'kids' }).waitFor(); await quiet(); record('hero-step-explicit-continuation-without-hero-waits-for-sheet');
     await mount({child:{age:2}}); assert.equal(await page.locator('#door > button').count(),0); await page.locator('#direct').click(); await quiet(); record('under-age-door');
     await mount({admin:true}); await click(); await page.waitForFunction(()=>window.evidence.requests.length===1); assert.equal(await page.locator('#mode').textContent(),'kids');
     await page.evaluate(()=>window.evidence.change({locked:false})); await click(); await page.waitForTimeout(100); assert.equal((await requests()).length,1); record('admin-book-sheet-asked-once-no-generation');

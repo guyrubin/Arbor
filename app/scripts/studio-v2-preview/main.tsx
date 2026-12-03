@@ -48,7 +48,9 @@ function Preview() {
 }
 // The separate CI-only book fixture mounts the production reader; ordinary
 // Studio preview/home keeps its current loading path and synthetic adapters.
-if (new URLSearchParams(window.location.search).has('studio3Review')) {
+if (new URLSearchParams(window.location.search).has('studio3Overlay')) {
+  void import('./studio3Overlay').then(({ mountStudio3Overlay }) => mountStudio3Overlay(document.getElementById('root')!));
+} else if (new URLSearchParams(window.location.search).has('studio3Review')) {
   void import('./studio3').then(({ mountStudio3Review }) => mountStudio3Review(document.getElementById('root')!));
 } else if (new URLSearchParams(window.location.search).has('storyCatalogue')) {
   void import('./storyCatalogue').then(({ mountStoryCatalogueReview }) => mountStoryCatalogueReview(document.getElementById('root')!));

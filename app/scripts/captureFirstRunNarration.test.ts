@@ -125,7 +125,7 @@ describe('observed first-run child narration refusal', () => {
     expect(read('../src/components/layout/HeroSheetEnsurer.tsx')).not.toContain('ensureBookNarration');
     const entry = read('../src/components/kidmode/useKidModeEntry.tsx');
     expect(entry).toContain('if (isKidModeActive()) prepare?.();');
-    expect(entry).toContain('m.ensureBookNarration(snapshot, folder, undefined, undefined, { ownerKey, isCurrent })');
+    expect(entry).toContain('m.ensureBookNarration(snapshot, folder, undefined, undefined, { ownerKey, isCurrent }, { awaitSheet: !resolveHeroUrl(snapshot) })');
     expect(read('../src/components/layout/Shell.tsx')).toContain('<HeroSheetEnsurer />');
   });
   it('records the child scope only after real form, identity and unchanged-baseline assertions', () => {
