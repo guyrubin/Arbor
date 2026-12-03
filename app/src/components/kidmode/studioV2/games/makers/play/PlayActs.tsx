@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLanguage } from '../../../../../../context/LanguageContext';
 import { prefersReducedMotion } from './playJuice';
+import { useStudioPlace } from '../../../studioPlace';
 
 /** The opening shot and the set-piece: the two ends of every maker's arc. */
 
@@ -24,6 +25,8 @@ export interface PlayOpeningProps {
  * button (a real `<button>`); it ends by a timer, never by an animation event. */
 export function PlayOpening({ title, place, onDone, holdMs, children }: PlayOpeningProps) {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en';
+  // Kids Studio 3.0: opened from a room, the kicker is that room's name (one name per place).
+  const room = useStudioPlace();
   const done = useRef(false), onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
   const finish = () => { if (done.current) return; done.current = true; onDoneRef.current(); };
@@ -36,7 +39,7 @@ export function PlayOpening({ title, place, onDone, holdMs, children }: PlayOpen
   return <div className="play-opening" data-play-opening="">
     <button type="button" className="play-opening__skip" onClick={finish} aria-label={TAP[lang]} data-play-skip="" />
     <div className="play-opening__lockup">
-      <p className="play-opening__place">{place}</p>
+      <p className="play-opening__place">{room ?? place}</p>
       <h2 className="play-opening__title">{title}</h2>
       {children}
       <p className="play-opening__hint" aria-hidden="true"><span>{TAP[lang]}</span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></p>

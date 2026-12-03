@@ -42,6 +42,8 @@ export interface Studio3Copy {
     tip: Record<GarageOutcome, string>; result: Record<GarageOutcome, { title: string; line: string }>;
     secret: string; keepLater: string;
   };
+  /** One place model (Stream C): the valley's name as a Back destination. */
+  nav: { home: string };
 }
 
 const EN: Studio3Copy = {
@@ -125,6 +127,7 @@ const EN: Studio3Copy = {
     secret: "Secret! The ball bounced into the garage.",
     keepLater: "Keeping cars comes later.",
   },
+  nav: { home: "Home" },
 };
 
 const HE: Studio3Copy = {
@@ -208,6 +211,7 @@ const HE: Studio3Copy = {
     secret: "סוד! הכדור קפץ למוסך.",
     keepLater: "שמירת מכוניות תגיע בהמשך.",
   },
+  nav: { home: "בית" },
 };
 
 export function studio3Copy(lang: Lang): Studio3Copy {

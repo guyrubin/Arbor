@@ -142,11 +142,13 @@ describe("Fable render: the bar names the world reached from the home tile", () 
     expect(node).toContain("minWidth: 0");
     expect(node).toContain("WebkitLineClamp: 2");
     // the Home label folds to icon-only below sm, so the name keeps the width
-    const backLabel = overlay.match(/<span className="hidden sm:inline">([^<]+)<\/span>/)?.[1];
-    expect(backLabel).toContain('view === "studio-game"');
-    expect(backLabel).toContain("studio.worlds[activity.worldId].title");
-    expect(backLabel).toContain('t("kid.back.home")');
-    expect(overlay).toContain('onClick={isStudioView(view) ? studioBack : () => setView("home")}');
+    // (Kids Studio 3.0 names the place Back goes to; the legacy home keeps the world / Home words.)
+    expect(overlay).toMatch(/<span className=\{[^}]*"hidden sm:inline"\} data-kid-back-label="">\{backName\}<\/span>/);
+    const backName = overlay.slice(overlay.indexOf("const backName ="), overlay.indexOf("const backAria ="));
+    expect(backName).toContain('view === "studio-game"');
+    expect(backName).toContain("studio.worlds[activity.worldId].title");
+    expect(backName).toContain('t("kid.back.home")');
+    expect(overlay).toContain('onClick={studio3On || isStudioView(view) ? studioBack : () => setView("home")}');
   });
 });
 

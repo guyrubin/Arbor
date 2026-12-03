@@ -1,0 +1,9 @@
+/** Kids Studio 3.0 (Stream C, one place model): the room a game was opened from, handed to the
+ *  maker's opening shot so its kicker names that room instead of a third place taxonomy.
+ *  Null (the legacy home, the preview harness, a world opened from All games) keeps the maker's own place line. */
+import { createContext, useContext } from "react";
+
+export const StudioPlaceContext = createContext<string | null>(null);
+export function useStudioPlace(): string | null {
+  return useContext(StudioPlaceContext);
+}
