@@ -174,7 +174,7 @@ describe("LEAK 1: kid-mode state persists under arbor.kidmode.active", () => {
   it("KidModeOverlay restores the persisted surface and skips the enter-flash (source-level)", () => {
     const src = readSrc("components", "kidmode", "KidModeOverlay.tsx");
     expect(src).toContain("readKidModeState()");
-    expect(src).toContain("writeKidModeState({ open: true, view, worldId: arcadeWorldId })");
+    expect(src).toContain("writeKidModeState({ open: true, view, worldId: arcadeWorldId, origin: origin ? encodeOrigin(origin) : null })");
     // No parent-app flash: rehydrated mounts render without an enter animation.
     expect(src).toContain("<AnimatePresence initial={false}>");
   });

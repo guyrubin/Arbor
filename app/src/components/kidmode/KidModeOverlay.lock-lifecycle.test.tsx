@@ -47,7 +47,7 @@ vi.mock("../ui/ArborMascot", () => ({ ArborMascot: () => null }));
 vi.mock("./kidReadAloud", () => ({ KidSoundToggle: () => null }));
 vi.mock("./audio/kidAudio", () => ({ closeKidAudio: vi.fn(), kidAudioVisibility: vi.fn(), kidHush: vi.fn(), setKidAudioChild: h.audio }));
 vi.mock("../../lib/heroRenderStore", () => ({ hydrateHeroRenders: h.hydrate }));
-vi.mock("./kidChrome", () => ({ setKidHome: vi.fn(), useKidStage: () => null }));
+vi.mock("./kidChrome", () => ({ setKidHome: vi.fn(), useKidStage: () => null, useKidSurfaceBack: () => null }));
 vi.mock("./KidStage", () => ({ KidStage: () => null }));
 vi.mock("./kidStageArt", () => ({ kidStageFor: () => "synthetic-stage" }));
 vi.mock("./kidWorlds", async (importOriginal) => ({ ...await importOriginal<typeof import("./kidWorlds")>(), SNEAK_FREEZE_WORLD: { worldId: "sneak-freeze" }, flaggedWorldNameKey: () => null, sneakFreezeFlagOn: () => false }));

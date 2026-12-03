@@ -65,6 +65,7 @@ vi.mock("../../ui/playkit", () => ({
 }));
 
 import { StudioGame, StudioGameSession, CameraFreeMimic, STUDIO_GAME_COMPONENTS } from "./StudioGame";
+import { StudioPlaceContext } from "./studioPlace";
 import { studioCopy } from "./studioCopy";
 import * as artManifest from "../../../lib/kidThemeManifest";
 import { StudioPlayHero } from "./StudioPlayHero";
@@ -75,7 +76,8 @@ import { GameCompletionProvider } from "../game/GameSessionContext";
 import { GameFinish } from "../game/GameShell";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { resetStudioNextFlagForTests } from "./studioNextFlag";
-import { resetStudio3FlagForTests } from "./studio3/studio3Flag";
+import { originWords } from "./studio3/studio3Origin";
+import { studio3Copy } from "./studio3/studio3Copy";
 import { StudioGameOpening } from "./StudioGameOpening";
 import { markGameDoor, resetGameSittingsForTest, SITTING_GAP_MS } from "../../../lib/gameSittings";
 import { StudioCreationResult } from "./StudioCreationResult";
@@ -216,6 +218,31 @@ describe("V2 entry, identity and persistent result", () => {
     const nextComplete = tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void;
     cleanup("session"); nextComplete(); expect(h.sound).toHaveBeenCalledTimes(1);
   });
+  it("Kids Studio 3.0 (Stream C): the origin names the finish, its picture, its Back and the maker's opening place", () => {
+    const origin = { name: "Toybox Mayhem", back: "Back to Toybox Mayhem", room: "toybox" as const };
+    const draw = () => render("origin", () => StudioGameSession({ activityId: "memory", onBack: vi.fn(), origin }));
+    let tree = draw();
+    expect(tree.find(node => node.props["data-studio-place"] === "")?.props.children).toBe("Toybox Mayhem");
+    click(tree.find(node => node.props["data-studio-start"] === ""));
+    tree = draw();
+    expect(tree.find(node => node.type === StudioPlaceContext.Provider)?.props.value).toBe("Toybox Mayhem");
+    h.session = { playOnly: true, onComplete: tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void };
+    render("finish-origin", () => GameFinish({ title: "Done", onPlayAgain: vi.fn(), playAgainLabel: "Again", homeLabel: "Home" }));
+    tree = draw(); expect(tree[0].props["data-studio-phase"]).toBe("result");
+    const window = nodes(tree.find(node => node.props.className === "studio-game-card__window"));
+    expect(window.filter(node => node.type === StudioWorldPlate)).toHaveLength(0);
+    expect(window.find(node => node.props.room === "toybox")).toBeDefined();
+    expect(tree.find(node => node.props["data-studio-place"] === "")?.props.children).toBe("Toybox Mayhem");
+    const back = tree.find(node => node.props["data-studio-back"] === "");
+    expect(nodes(back).length && (back!.props.children as unknown[])[0]).toBe("Back to Toybox Mayhem");
+    // The way back comes before the guide and keepsake (above the fold at 390x844).
+    const order = tree.map(node => node.props["data-studio-back"] === "" ? "back" : node.type === KidFinishMoment ? "keepsake" : null).filter(Boolean);
+    expect(order).toEqual(["back", "keepsake"]);
+    // Without an origin (the legacy home), the world wording stays.
+    const legacy = render("origin-legacy", () => StudioGameSession({ activityId: "memory", onBack: vi.fn() }));
+    expect(legacy.find(node => node.props["data-studio-place"] === "")?.props.children).toBe("Playbank");
+  });
+
   it("B-GAME-18: one sitting event per sitting across remount, reload, back-navigation and Play again", () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("sessionStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => { stored.set(k, v); }, removeItem: (k: string) => { stored.delete(k); } });
@@ -285,16 +312,24 @@ describe("V2 entry, identity and persistent result", () => {
   });
   it("KS3 E: a game opened from a 3.0 room sends Home back to that room, then gives the overlay its Home again", () => {
     const overlayHome = vi.fn(); h.home = overlayHome;
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-    resetStudio3FlagForTests();
-    try {
-      const onBack = vi.fn();
-      render("sneak:room", () => StudioGameSession({ activityId: "sneak", onBack }));
-      expect(h.home).not.toBe(overlayHome);
-      h.home!(); expect(onBack).toHaveBeenCalledTimes(1); expect(overlayHome).not.toHaveBeenCalled();
-      cleanup("sneak:room");
-      expect(h.home).toBe(overlayHome);
-    } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudio3FlagForTests(); }
+    const onBack = vi.fn();
+    render("sneak:room", () => StudioGameSession({ activityId: "sneak", onBack, origin: originWords({ kind: "inRoom", room: "trail" }, "en") }));
+    expect(h.home).not.toBe(overlayHome);
+    h.home!(); expect(onBack).toHaveBeenCalledTimes(1); expect(overlayHome).not.toHaveBeenCalled();
+    cleanup("sneak:room");
+    expect(h.home).toBe(overlayHome);
+    // The legacy home (no origin) leaves the overlay's Home alone.
+    render("sneak:legacy", () => StudioGameSession({ activityId: "sneak", onBack }));
+    expect(h.home).toBe(overlayHome);
+  });
+  it("KS3 E: a maker opened from a room names that room on its opening shot, in English and Hebrew", () => {
+    for (const lang of ["en", "he"] as const) for (const [id, room] of [["tiny-builders", "toybox"], ["maker-desk", "toybox"], ["clay-theatre", "story"], ["mend-bowl", "cozy"]] as const) {
+      h.lang = lang;
+      const origin = originWords({ kind: "inRoom", room }, lang);
+      const tree = render(`${id}:${lang}:room`, () => StudioGameSession({ activityId: id, onBack: vi.fn(), origin }));
+      expect(tree.find(node => node.type === StudioPlaceContext.Provider)?.props.value, `${id} ${lang}`).toBe(studio3Copy(lang).rooms[room].title);
+      expect(origin.name).toBe(studio3Copy(lang).rooms[room].title);
+    }
   });
   it("KS3 E1: with the next games on, every game opens on the Game Cut kit's opening shot, then plays", () => {
     vi.stubGlobal("localStorage", { getItem: (k: string) => k === "arbor.flags.studioNext" ? "1" : null, setItem: () => {}, removeItem: () => {} });

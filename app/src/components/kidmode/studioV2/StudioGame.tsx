@@ -31,10 +31,9 @@ import { StudioCreationResult } from './StudioCreationResult';
 import type { StudioCreation } from './studioCreations';
 import { StudioGameOpening } from './StudioGameOpening';
 import { studioNextFlagOn } from './studioNextFlag';
-import { studio3FlagOn } from './studio3/studio3Flag';
-import { studio3RoomForActivity } from './studio3/studio3Rooms';
-import { studio3Copy } from './studio3/studio3Copy';
-import { studio3Host } from '../../../lib/studio3Art';
+import { StudioPlaceContext } from './studioPlace';
+import { STUDIO3_ROOM_PLATES, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
+import type { StudioOriginWords } from './studio3/studio3Origin';
 
 const RiverRescue = lazy(STUDIO_ACTIVITY_LOADERS['river-rescue']);
 const FeelingsForest = lazy(STUDIO_ACTIVITY_LOADERS['feelings-forest']);
@@ -75,14 +74,29 @@ const WORDS = {
   en: { start: "Let's play", back: "Back to the world", again: "Play again", unavailable: "Let's choose something else together.", tried: "I tried it", skip: "Try another", mimicDone: "You made those faces your own", mimicPassed: "You can try a face whenever you’re ready" },
   he: { start: "בואו נשחק", back: "בחזרה לעולם", again: "לשחק שוב", unavailable: "אפשר לבחור משהו אחר יחד.", tried: "ניסיתי", skip: "ננסה עוד אחת", mimicDone: "ניסית את ההבעות בדרך שלך", mimicPassed: "אפשר לנסות הבעה כשמתאים לך" },
 };
-/** Owner, child and activity changes retire the old play session immediately. */
-export function StudioGame({ activityId, onBack }: { activityId: StudioActivityId; onBack: () => void }) {
-  const { childProfile } = useArbor();
-  const { user } = useAuth();
-  return <StudioGameSession key={JSON.stringify([user?.uid ?? "local", childProfile.id, activityId])} activityId={activityId} onBack={onBack} />;
+/** Kids Studio 3.0 (Stream C): the room plate stands in for the world plate when the game came from a room. */
+function Studio3RoomPlate({ room, sizes, priority = false }: { room: Studio3RoomId; sizes: string; priority?: boolean }) {
+  const plate = STUDIO3_ROOM_PLATES[room];
+  return <img className="studio-stage__plate" data-studio3-plate={room} src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes={sizes}
+    style={{ objectPosition: "50% 62%" }} alt="" draggable={false} decoding="async" fetchPriority={priority ? "high" : undefined} />;
 }
 
-export function StudioGameSession({ activityId, onBack }: { activityId: StudioActivityId; onBack: () => void }) {
+interface StudioGameProps {
+  activityId: StudioActivityId;
+  onBack: () => void;
+  /** Kids Studio 3.0: where the child came from (studio3/studio3Origin). It names the finish card's
+   *  kicker, picture and Back button. Absent on the legacy home, which keeps its world wording. */
+  origin?: StudioOriginWords;
+}
+
+/** Owner, child and activity changes retire the old play session immediately. */
+export function StudioGame({ activityId, onBack, origin }: StudioGameProps) {
+  const { childProfile } = useArbor();
+  const { user } = useAuth();
+  return <StudioGameSession key={JSON.stringify([user?.uid ?? "local", childProfile.id, activityId])} activityId={activityId} onBack={onBack} origin={origin} />;
+}
+
+export function StudioGameSession({ activityId, onBack, origin }: StudioGameProps) {
   const { childProfile } = useArbor();
   const { user } = useAuth();
   const { uiLang } = useLanguage();
@@ -100,19 +114,21 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
   // A device that opted in to the next games sees that game's own cover.
   const cover = studioNextCover(activityId);
   const words = WORDS[lang];
-  // Kids Studio 3.0: the room the game stands in names the place and lends its host to a game without one.
-  const room = studio3FlagOn() ? studio3RoomForActivity(activityId) : null;
-  const voice = studioGameVoice(activityId, lang, activity?.worldId, room ? studio3Host(room).crew : undefined);
-  const place = room ? studio3Copy(lang).rooms[room].title : activity ? labels.worlds[activity.worldId].title : copy.title;
+  // One place model: with an origin, the finish names that place; the legacy home keeps "Back to the world".
+  const backLabel = origin?.back ?? words.back;
+  const placeName = origin ? origin.name : activity ? labels.worlds[activity.worldId].title : null;
+  const roomPlate = origin?.room ?? null;
+  // Kids Studio 3.0: the room the game was opened from lends its host to a game without one.
+  const voice = studioGameVoice(activityId, lang, activity?.worldId, roomPlate ? studio3Host(roomPlate).crew : undefined);
   // A game opened from a 3.0 room goes Home to that room: Sneak's Home and a finish card's
   // Home use the overlay's Home action, which otherwise lands on the valley.
   const backRef = useRef(onBack); backRef.current = onBack;
   useEffect(() => {
-    if (!room) return;
+    if (!roomPlate) return;
     const before = kidHomeNow();
     setKidHome(() => backRef.current());
     return () => setKidHome(before);
-  }, [room]);
+  }, [roomPlate]);
   // One intro pattern (KS3 E1): with the next games on, every game opens on the Game Cut kit's opening shot.
   // ?studioNext=0 keeps the original games and their original card.
   const gameCutIntro = studioNextFlagOn();
@@ -195,7 +211,7 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
   // A maker draws its own cover; an unavailable one keeps the plain world art.
   const maker = eligible && isStudioMakerId(activityId) ? activityId : null;
   // Intro and finish stand in the world's own room of the film, sharp (B-KID-177); play keeps the soft cover behind the mechanic.
-  const environment = activity && phase !== "play" ? <div className="studio-game-view__environment studio-stage__game-room" aria-hidden="true"><StudioWorldPlate worldId={activity.worldId} priority /></div> : <div className="studio-game-view__environment" aria-hidden="true">
+  const environment = activity && phase !== "play" ? <div className="studio-game-view__environment studio-stage__game-room" aria-hidden="true">{roomPlate ? <Studio3RoomPlate room={roomPlate} sizes="100vw" priority /> : <StudioWorldPlate worldId={activity.worldId} priority />}</div> : <div className="studio-game-view__environment" aria-hidden="true">
     {maker ? <StudioMakerCover id={maker} size="card" /> : cover ? <img src={cover.src480} srcSet={cover.srcSet} sizes="100vw" alt="" draggable={false} decoding="async" /> : art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="100vw" alt="" draggable={false} decoding="async" style={{ objectPosition: art.objectPosition }} />}
   </div>;
   if (!eligible) return <section className="studio-game-view" data-studio-game-unavailable="" dir={lang === "he" ? "rtl" : "ltr"}>
@@ -203,7 +219,7 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
     <div className="studio-game-card studio-game-card--unavailable">
       <HeroAvatar size={112} mood="wave" animate={false} decorative />
       <p className="studio-game-card__instruction">{words.unavailable}</p>
-      <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{words.back}</button>
+      <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{backLabel}</button>
     </div>
   </section>;
 
@@ -211,9 +227,11 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
     {environment}
     <div className="studio-game-view__mechanic">
       <GameCompletionProvider onComplete={onComplete} replay={round}>
-        <Suspense fallback={<KidStageFallback worldId={activityId} studio />}>
-          <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
-        </Suspense>
+        <StudioPlaceContext.Provider value={roomPlate && origin ? origin.name : null}>
+          <Suspense fallback={<KidStageFallback worldId={activityId} studio />}>
+            <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+          </Suspense>
+        </StudioPlaceContext.Provider>
       </GameCompletionProvider>
     </div>
   </div>;
@@ -222,11 +240,15 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
     const picture = cover ? { src: cover.src480, srcSet: cover.srcSet } : art ? { src: art.src480, srcSet: kidArtSrcSet(art), objectPosition: art.objectPosition } : null;
     return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-studio-phase="intro" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="studio-game-view__mechanic">
-        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} place={place} voice={voice} picture={picture} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
+        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} place={placeName ?? copy.title} voice={voice} picture={picture} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
       </div>
     </div>;
   }
 
+  const resultActions = <div className="studio-game-card__actions">
+    <button type="button" data-studio-replay="" className="studio-game-button-v2" onClick={() => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }}><RotateCcw size={20} aria-hidden="true" />{words.again}</button>
+    <button type="button" data-studio-back="" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{backLabel}<ArrowRight size={22} aria-hidden="true" /></button>
+  </div>;
   return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}>
     {environment}
     <div className={`studio-game-card${phase === "result" ? " studio-game-card--result" : ""}`} data-studio-created={phase === "result" ? creation?.kind : undefined}>
@@ -234,9 +256,9 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
         {/* The finish brings the existing hero and crew into their empty world
             room. Populated game covers remain the introduction, so a baked-in
             host cannot appear a second time behind the live cast. */}
-        {phase === "result" && activity ? <StudioWorldPlate worldId={activity.worldId} sizes="(min-width: 700px) 620px, 100vw" />
+        {phase === "result" && activity ? roomPlate ? <Studio3RoomPlate room={roomPlate} sizes="(min-width: 700px) 620px, 100vw" /> : <StudioWorldPlate worldId={activity.worldId} sizes="(min-width: 700px) 620px, 100vw" />
           : maker ? <StudioMakerCover id={maker} size="card" /> : cover ? <img src={cover.src480} srcSet={cover.srcSet} sizes="(min-width: 700px) 620px, 100vw" alt="" draggable={false} decoding="async" /> : isStudioAdventure(activityId) ? <StudioAdventureScene activityId={activityId} /> : art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(min-width: 700px) 620px, 100vw" alt="" draggable={false} decoding="async" style={{ objectPosition: art.objectPosition }} />}
-        {activity && <span className="studio-game-card__world">{labels.worlds[activity.worldId].title}</span>}
+        {placeName && <span className="studio-game-card__world" data-studio-place="">{placeName}</span>}
         <div className="studio-game-card__hero"><StudioPlayHero size={230} celebrate={phase === "result"} /></div>
         {phase === "result" && <StudioCrewCheer className="studio-stage__card-cheer" />}
       </div>
@@ -251,16 +273,15 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
       </div> : <div className="studio-game-card__body">
         <p className="studio-game-card__kicker">{copy.title}</p>
         <h2 className="studio-game-card__title">{voice.finish}</h2>
+        {/* 3.0: the two choices sit under the title, so the way back is above the fold at 390x844. */}
+        {origin && resultActions}
         <StudioGameGuide guide={voice.guide} name={voice.name} line={voice.finishLine} celebrate />
         {voice.transfer && <p className="studio-game-card__transfer">{voice.transfer}</p>}
         {creation && <StudioCreationResult childId={childProfile.id} creation={creation} />}
         {/* Remains mounted while the owner-scoped ledger hydrates/queues writes.
             The single canonical portrait is already in the environment window. */}
         <div className="studio-game-card__keepsake"><KidFinishMoment childId={childProfile.id} kind="world" refId={activityId} lang={lang} hero={false} /></div>
-        <div className="studio-game-card__actions">
-          <button type="button" data-studio-replay="" className="studio-game-button-v2" onClick={() => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }}><RotateCcw size={20} aria-hidden="true" />{words.again}</button>
-          <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{words.back}<ArrowRight size={22} aria-hidden="true" /></button>
-        </div>
+        {!origin && resultActions}
       </div>}
     </div>
   </section>;

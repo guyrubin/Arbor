@@ -64,6 +64,7 @@ import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
 import { storyAreas, storyNights } from "../together/togetherFrameModel";
 import { consumeStoryOpen } from "../../lib/storyOpenRequest";
 import { setKidSurfaceTitle } from "../kidmode/kidSurfaceTitle";
+import { setKidSurfaceBack } from "../kidmode/kidChrome";
 import { pickTonightsStory, TONIGHT_AIM_REASON_KEY } from "../kidmode/tonightsStory";
 import { dayKey } from "../../practice/signals";
 import { cardCls } from "../ui/kit";
@@ -526,6 +527,15 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
     setKidSurfaceTitle(kidStoryTitle);
     return () => setKidSurfaceTitle(null);
   }, [kidStoryTitle]);
+  // Kids Studio 3.0: inside an open book, the bar's Back returns to My books (the overlay reads this).
+  const exitJourneyRef = useRef<() => void>(() => {});
+  const bookOpenInKidMode = Boolean(kidStoryTitle);
+  useEffect(() => {
+    if (!bookOpenInKidMode) return;
+    const back = () => exitJourneyRef.current();
+    setKidSurfaceBack(back);
+    return () => setKidSurfaceBack(null);
+  }, [bookOpenInKidMode]);
 
   // ── B-KID-124 (P0): a tapped book always opens THAT book, at once ─────────
   // The pin is keyed by story id + the overlay's per-tap nonce (it was a
@@ -806,6 +816,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
     setFinishing(false);
     finishingRef.current = false;
   };
+  exitJourneyRef.current = exitJourney;
 
   // ── Shared player pieces ───────────────────────────────────────────────────
   const renderChoices = () =>
