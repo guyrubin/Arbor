@@ -22,7 +22,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify deliberate Kids entry and narration lifetime (EN/HE)
         run: node scripts/kids-entry-browser.mjs
-      - name: Verify reachable Kids parent exit above every surface (EN/HE)
+      - name: Verify reachable Kids parent exit above every surface, 3.0 rooms and garage included (EN/HE)
         run: node scripts/kids-exit-browser.mjs
       - name: Verify Parent handback and private feedback lifetimes (EN/HE)
         run: node scripts/parent-handback-browser.mjs
@@ -89,6 +89,18 @@ jobs:
         run: npx vite build --config scripts/studio-v2-preview/vite.config.ts
       - name: Verify Kids games, selected loading and audio cancellation (EN/HE)
         run: node scripts/kids-performance-browser.mjs
+      # KS3 Stream B: the default-on Kids Studio 3.0 home through the real Kid Mode overlay:
+      # valley, five rooms (every object, all 20 menu activities), Chaos Garage, hold-to-exit
+      # above every 3.0 surface, reload restore, ?studio3=0, the game cycles on the room path.
+      - name: Verify Kids Studio 3.0 valley, rooms, garage and exits (EN/HE)
+        run: node scripts/kids-studio3-browser.mjs
+      - name: Retain Kids Studio 3.0 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-studio3-evidence
+          path: app/output/kids-studio3
+          retention-days: 7
       - name: Retain synthetic Kids records and core browser evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 
-const WORLDS = [
+export const WORLDS = [
   { id: 'stories', folder: 'v31', asset: 'glass-grove', largeWidth: 1536 },
   { id: 'studio', folder: 'v31', asset: 'wonderworks', largeWidth: 1536 },
   { id: 'playbank', folder: 'rooms', asset: 'playbank', largeWidth: 1600 },
