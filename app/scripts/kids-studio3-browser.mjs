@@ -54,6 +54,26 @@ const ROOM_PATH = { memory: ['trail', 'bush'], pattern: ['trail', 'barrel'], puz
 
 const LAYER = '[data-kid-mode-layer][role="dialog"]';
 const BAR_BACK = `${LAYER} > header > button:first-child`;
+/** Stream C (one place model): the names a Back can land on, written out here (not read from
+ *  the source) so a renamed place or a pill naming the wrong one fails. Hebrew drops the
+ *  definite ה after ל ("חזרה לעולם הנעים"). */
+const PLACE_NAMES = {
+  en: { toybox: 'Toybox Mayhem', story: 'Story Stage', sound: 'Sound Workshop', trail: 'Mystery Trail', cozy: 'Cozy World', playbank: 'Playbank', stories: 'Hero Stories', studio: 'Studio', feelings: 'Feelings', valley: 'Home', books: 'My books' },
+  he: { toybox: 'בלגן בארגז הצעצועים', story: 'במת הסיפור', sound: 'סדנת הצלילים', trail: 'שביל התעלומה', cozy: 'העולם הנעים', playbank: 'עולם המשחקים', stories: 'סיפורי גיבורים', studio: 'הסטודיו', feelings: 'עולם הרגשות', valley: 'בית', books: 'הספרים שלי' },
+};
+const backTo = (lang, name) => (lang === 'he' ? `חזרה ל${name.startsWith('ה') ? name.slice(1) : name}` : `Back to ${name}`);
+/** The bar's Back pill names its destination: its label text is the place's own name (shown
+ *  from the sm breakpoint; icon-only on phones, where the accessible name carries it) and its
+ *  accessible name is "Back to <place>". */
+async function expectBackTo(cell, place, where) {
+  const lang = cell.viewport.lang === 'he' ? 'he' : 'en';
+  const name = PLACE_NAMES[lang][place];
+  const pill = cell.page.locator(BAR_BACK);
+  const label = pill.locator('[data-kid-back-label]');
+  assert.equal((await label.textContent())?.trim(), name, `${where}: the Back pill names ${place} (${lang})`);
+  assert.equal(await pill.getAttribute('aria-label'), backTo(lang, name), `${where}: the Back pill's accessible name (${lang})`);
+  if (cell.viewport.w >= 640) assert.ok(await label.isVisible(), `${where}: the Back pill's label is visible at ${cell.viewport.w} px`);
+}
 
 // ── Static server for the preview build (same layout as kids-performance) ──────────────
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
@@ -271,22 +291,36 @@ async function part2Rooms(cell, record) {
         // The real Studio game mounts for this activity (its intro or, for makers, its own play view).
         await page.locator(`[data-studio-game="${id}"][data-studio-phase]`).waitFor();
         assert.equal(await page.locator('[data-studio-game-unavailable]').count(), 0, `${id}: the activity is offered to this child`);
+        await expectBackTo(cell, room, `${room}/${id}`);
         await barBack(cell);
         await atRoom(page, room);
         await waitView(page, `studio-room:${room}`, `Back from ${id}`);
         rooms[room].push({ spot: spot.key, activity: id, back: room, hits: hit.hits });
       } else if (opened === 'studio-garage') {
         await page.locator('[data-studio3-garage]').waitFor();
+        await expectBackTo(cell, 'toybox', 'garage');
         await barBack(cell);
         await atRoom(page, 'toybox');
         rooms[room].push({ spot: spot.key, garage: true, back: 'toybox', hits: hit.hits });
       } else if (opened === 'journeys') {
+        // My books names the room it was opened from; inside an open book Back returns to My books.
+        await expectBackTo(cell, room, `${room}/books`);
+        const cover = page.locator('[data-kid-library-grid] button').first();
+        let bookBack = null;
+        if (await cover.count()) {
+          await cell.press(cover);
+          const booksName = PLACE_NAMES[cell.viewport.lang === 'he' ? 'he' : 'en'].books;
+          await page.waitForFunction(want => document.querySelector('[data-kid-back-label]')?.textContent === want, booksName, { timeout: 10_000 });
+          await expectBackTo(cell, 'books', `${room}/books/open book`);
+          await barBack(cell);
+          await page.locator('[data-kid-library-grid]').waitFor();
+          await expectBackTo(cell, room, `${room}/books after closing the book`);
+          bookBack = 'books';
+        }
         await barBack(cell);
-        // Books return to the Story Stage once Stream C lands; today they go to the valley.
-        await page.waitForFunction(() => document.querySelector('[data-studio3-room], [data-studio3-home]'));
-        const back = await view(page);
-        rooms[room].push({ spot: spot.key, books: true, back, hits: hit.hits });
-        if (back !== `studio-room:${room}`) await portal(cell, room);
+        await atRoom(page, room);
+        await waitView(page, `studio-room:${room}`, `Back from My books (${room})`);
+        rooms[room].push({ spot: spot.key, books: true, back: room, bookBack, hits: hit.hits });
       } else assert.fail(`${room}/${spot.key}: Play opened an unexpected view ${opened}`);
     }
     await barBack(cell);
@@ -493,7 +527,16 @@ async function part6Paths(cell, record) {
     assert.ok((await result.innerText()).trim().length > 0, `${game.id}: the result card has readable content`);
     await noOverflow(page, `${game.id} result`);
     await shot(cell, `cycle-${game.id}-result`);
-    await press(result.locator('.studio-game-card__actions .studio-game-button-v2--primary'));
+    const lang = cell.viewport.lang === 'he' ? 'he' : 'en';
+    // The finish names the room: its kicker, its picture and "Back to <room>" above the fold.
+    assert.equal((await result.locator('[data-studio-place]').textContent())?.trim(), PLACE_NAMES[lang][room], `${game.id}: the finish kicker names the room`);
+    assert.equal(await result.locator(`[data-studio3-plate="${room}"]`).count() > 0, true, `${game.id}: the finish shows the room's plate`);
+    const primary = result.locator('.studio-game-card__actions .studio-game-button-v2--primary');
+    assert.equal((await primary.textContent())?.trim(), backTo(lang, PLACE_NAMES[lang][room]), `${game.id}: the finish button says Back to the room`);
+    const bottom = await primary.evaluate(el => el.getBoundingClientRect().bottom);
+    assert.ok(bottom <= cell.viewport.h, `${game.id}: the finish's way back is above the fold (${Math.round(bottom)} <= ${cell.viewport.h})`);
+    await expectBackTo(cell, room, `${game.id} result`);
+    await press(primary);
     await atRoom(page, room);
     await page.clock.resume();
     cycles.push({ game: game.id, path: `${room}/${spot}`, session, backTo: room });
@@ -526,16 +569,19 @@ async function part6Paths(cell, record) {
   await press(page.locator(`[data-studio-activity="${game.id}"]`));
   await waitView(page, `studio-game:${game.id}`, 'All games → world → game');
   await page.locator('[data-studio-phase="intro"]').waitFor();
+  await expectBackTo(cell, game.world, `All games ${game.world}/${game.id}`);
   await press(page.locator('[data-studio-start]'));
   await page.locator(`[data-adventure="${game.adventure}"]`).waitFor();
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
   await playCycle(page, game, press, []);
   await page.locator('[data-studio-phase="result"]').waitFor();
-  await press(page.locator('[data-studio-phase="result"] .studio-game-card__actions .studio-game-button-v2--primary'));
-  // Origin-aware back (Stream C) returns to the world; today it returns to the game's room.
-  await page.waitForFunction(() => document.querySelector('[data-studio3-room], .studio-v2--world'));
+  const lang = cell.viewport.lang === 'he' ? 'he' : 'en';
+  const worldPrimary = page.locator('[data-studio-phase="result"] .studio-game-card__actions .studio-game-button-v2--primary');
+  assert.equal((await worldPrimary.textContent())?.trim(), backTo(lang, PLACE_NAMES[lang][game.world]), `All games ${game.id}: the finish button says Back to the world`);
+  await press(worldPrimary);
+  // Origin-aware back (Stream C): a game opened through All games returns to that world.
+  await waitView(page, `studio-world:${game.world}`, `All games ${game.id} finish`);
   const allGamesBack = await view(page);
-  assert.ok([`studio-world:${game.world}`, `studio-room:${ROOM_PATH[game.id][0]}`].includes(allGamesBack), `All games game returns to its world or room, saw ${allGamesBack}`);
   await page.clock.resume();
   const audio = await page.evaluate(() => window.gameCycleAudio);
   assert.deepEqual({ audibleSources: audio.audibleSources, speech: audio.speech, captures: audio.captures }, { audibleSources: 0, speech: 0, captures: 0 }, 'With Sound off, rooms and games start no audible Web Audio source, speech or capture');
