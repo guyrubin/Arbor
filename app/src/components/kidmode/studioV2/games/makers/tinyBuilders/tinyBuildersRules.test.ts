@@ -332,7 +332,9 @@ describe('Tiny Structures: the words', () => {
     for (const piece of [...PIECES.assisted, ...PIECES.full]) { expect(TINY_BUILDERS_COPY.he.picked[piece.kind]).toBeTruthy(); expect(TINY_BUILDERS_COPY.en.clicked[piece.kind]).toBeTruthy(); expect(TINY_BUILDERS_COPY.he.pieces[piece.kind]).toBeTruthy(); }
     for (const key of [...DIVE_QUEST, ...LAND_QUEST, 'spin'] as const) expect(TINY_BUILDERS_COPY.he.steps[key]).toBeTruthy();
     expect(TINY_BUILDERS_COPY.en.captions).toHaveLength(5); expect(TINY_BUILDERS_COPY.he.captions).toHaveLength(5);
-    expect(tinyLine(TINY_BUILDERS_COPY.en.toast.closer, '1,000')).toBe('1,000 times closer');
+    expect(tinyLine(TINY_BUILDERS_COPY.en.toast.closer, TINY_BUILDERS_COPY.en.toast.closerBy[3])).toBe('Ten thousand times closer');
+    expect(tinyLine(TINY_BUILDERS_COPY.he.toast.closer, TINY_BUILDERS_COPY.he.toast.closerBy[0])).toBe('מתקרבים פי עשרה');
+    for (const words of [...TINY_BUILDERS_COPY.en.toast.closerBy, ...TINY_BUILDERS_COPY.he.toast.closerBy]) expect(words).not.toMatch(/\d/);
   });
 });
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { studioNextFlagOn } from '../../studioNextFlag';
 import { Check, Leaf, Sparkles, Volume2 } from 'lucide-react';
 import type { Challenge } from './adventureRules';
 import type { AdventureWords } from './adventureCopy';
@@ -13,6 +14,18 @@ export function ChallengePicker({ value, onChange, words }: { value: Challenge; 
       {level === 'gentle' ? <Leaf size={18} aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}{words[level]}
     </button>)}
   </div>;
+}
+/** KS3 E: one tap to play. With the Studio's Game Cut (studioNext on) the shared opening
+ *  is the start, so a Bop game mounts straight into its first action: `begin` runs once,
+ *  as soon as the game is on its ready beat, with the default challenge. `rearm` runs it
+ *  again after a Little/Bigger switch (the choice stays on the HUD until the first step
+ *  is done). With `?studioNext=0` nothing changes: the ready card and Start remain. */
+export function useQuickStart(phase: string, begin: () => void): { quick: boolean; rearm: () => void } {
+  const quick = studioNextFlagOn();
+  const armed = useRef(quick);
+  const beginRef = useRef(begin); beginRef.current = begin;
+  useEffect(() => { if (armed.current && phase === 'ready') { armed.current = false; beginRef.current(); } }, [phase]);
+  return { quick, rearm: () => { armed.current = quick; } };
 }
 export function AdventureSteps({ done, total = 3 }: { done: number; total?: number }) {
   return <div className="adventure-steps" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} data-done={i < done} data-current={i === done}>{i < done ? <Check size={15} /> : <Leaf size={15} />}</span>)}</div>;

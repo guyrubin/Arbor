@@ -15,6 +15,9 @@
  *      (kids-stage-art expectations) re-run on the 3.0 path: rooms and All games.
  *   7. Plan rail and quest entry on the 3.0 home. Guarded: until the home renders
  *      [data-kid-plan-rail] (Stream A) the part logs a skip line and passes.
+ *   8. Room-path finishes (KS3 Stream E): makers and the non-Bop games opened from their
+ *      room object (valley → portal → spot → open), played to their finish with the
+ *      kids-maker-cycle drivers, and Back returns to the same room. Part 6 covers the Bops.
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -33,11 +36,12 @@ import { chromium } from 'playwright';
 import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 import { GAMES, installGameCycleAudioProbe, playCycle } from './kids-game-cycle-browser.mjs';
 import { WORLDS } from './kids-stage-art-browser.mjs';
+import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids-maker-cycle-browser.mjs';
 
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8]);
 
 /** The menu the rooms must reach: STUDIO_GAME_SELECTION (8) + STUDIO_MAKERS (12) in
  *  src/components/kidmode/studioV2/studioCatalog.ts. A room may add more; none may go missing. */
@@ -485,6 +489,14 @@ async function part6Paths(cell, record) {
     await page.locator('[data-studio-phase="intro"]').waitFor();
     await press(page.locator('[data-studio-start]'));
     await page.locator(`[data-adventure="${game.adventure}"]`).waitFor();
+    // One tap to play (KS3 E): the opening was the start. Rover's ready beat is already its
+    // planning floor; the others must not wait on a second Start.
+    if (game.adventure !== 'rover') {
+      const stage = page.locator(`[data-adventure="${game.adventure}"]`);
+      let first = await stage.getAttribute('data-phase');
+      for (let beat = 0; beat < 20 && first === 'ready'; beat++) { await page.clock.runFor(50); first = await stage.getAttribute('data-phase'); }
+      assert.notEqual(first, 'ready', `${game.id}: the game still waits on its own Start after the Studio opening`);
+    }
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
     const trace = [];
     const session = await playCycle(page, game, press, trace);
@@ -597,6 +609,70 @@ async function part7Quest(cell, record) {
   await atValley(page);
   record.part7Quest = { opened: true };
 }
+/** Part 8: one maker (and the room's non-Bop game, where it has one) per room, from its
+ *  room object to the real finish, then Back to the same room. The sound room's only
+ *  activity is a Bop game (part 6). Controlled-clock makers only: the native-clock ones
+ *  (Crank Works, Woolly Mammoth, Bottle Lab) keep their own legacy-path cells. */
+const ROOM_FINISHES = [
+  ['toybox', 'blocks', 'tiny-builders'], ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest'],
+  ['trail', 'path', 'fox-trail'], ['cozy', 'cushion-amber', 'calm-builder'], ['cozy', 'cushion-teal', 'mend-bowl'],
+];
+async function part8RoomFinishes(cell, record) {
+  const { page, phone, viewport, context } = cell;
+  await cell.go();
+  await atValley(page);
+  const finishes = [];
+  for (const [room, spot, id] of ROOM_FINISHES) {
+    const game = MAKER_GAMES.find(item => item.id === id);
+    assert.ok(game, `${id} has a kids-maker-cycle driver`);
+    await portal(cell, room);
+    await page.locator(`[data-studio3-spot="${spot}"]`).click({ force: true });
+    await cell.press(page.locator(`[data-studio3-open="${spot}"]`));
+    await waitView(page, `studio-game:${id}`, `${room}/${spot}`);
+    const session = page.locator('[data-studio-phase]');
+    await session.waitFor();
+    if (await page.locator('[data-studio-start]').count()) await cell.press(page.locator('[data-studio-start]'));
+    const root = page.locator(game.selector ?? `[data-adventure="${id}"]`);
+    await root.waitFor({ state: 'visible' });
+    await pauseMakerClock(page);
+    const inputs = { pointer: 0, keyboard: 0, held: 0 }, trace = [], metrics = {};
+    const attrs = () => root.evaluate(element => ({ ...element.dataset })).catch(() => ({}));
+    const advance = async ms => { await page.clock.runFor(ms); if (trace.length < 80) trace.push(await attrs()); };
+    const exists = async selector => { const loc = page.locator(selector); return await loc.count() > 0 && await loc.first().isVisible(); };
+    const press = async (loc, options = {}) => { if (phone) await loc.tap(options); else await loc.click(options); inputs.pointer++; await advance(32); };
+    const key = async (loc, name) => { await loc.focus(); await loc.press(name); inputs.keyboard++; await advance(32); };
+    const until = async (condition, budget, label) => {
+      for (let elapsed = 0; elapsed <= budget; elapsed += 250) { if (await condition()) return; await advance(250); }
+      assert.fail(`${id} (room path): ${label} did not complete within ${budget}ms of controlled game time`);
+    };
+    const snapshot = async label => { if (label === 'ready' || label === 'result') await shot(cell, `room-${id}-${label}`); };
+    const hold = async (loc, ms) => {
+      await loc.scrollIntoViewIfNeeded(); const box = await loc.boundingBox(); assert.ok(box, `${id}: the held object is rendered`);
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }; inputs.held++;
+      if (phone) {
+        const cdp = await context.newCDPSession(page);
+        try { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...point, radiusX: 4, radiusY: 4 }] }); await advance(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+        finally { await cdp.detach(); }
+      } else { await page.mouse.move(point.x, point.y); await page.mouse.down(); try { await advance(ms); } finally { await page.mouse.up(); } }
+    };
+    await snapshot('ready');
+    const h = { page, root, phone, inputs, lang: viewport.lang, press, key, advance, until, exists, attrs, snapshot, hold, metrics, trace };
+    const played = await playMaker(h, game);
+    const result = page.locator('[data-studio-phase="result"]');
+    await result.waitFor({ state: 'visible' });
+    if (game.creation) assert.equal(await page.locator('[data-studio-created]').getAttribute('data-studio-created'), game.creation, `${id}: the room-path finish shows the made ${game.creation}`);
+    await noOverflow(page, `${id} room-path result`);
+    await page.clock.resume();
+    await shot(cell, `room-${id}-result`);
+    await barBack(cell);
+    await atRoom(page, room);
+    finishes.push({ id, path: `${room}/${spot}`, inputs, backTo: room, played: Object.keys(played ?? {}).length });
+    await barBack(cell);
+    await atValley(page);
+  }
+  record.part8 = finishes;
+}
+
 
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,
@@ -617,6 +693,7 @@ const runs = [
   [6, 'paths', part6Paths, {}],
   [7, 'plan', part7Plan, { plan: true }],
   [7, 'quest', part7Quest, {}],
+  [8, 'room-finishes', part8RoomFinishes, {}, ['desktop-en', 'mobile-en', 'mobile-he']],
 ];
 try {
   for (const viewport of RELEASE_VIEWPORTS) for (const [part, name, run, options, only] of runs) {

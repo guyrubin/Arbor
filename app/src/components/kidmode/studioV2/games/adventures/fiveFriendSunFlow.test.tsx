@@ -4,7 +4,7 @@ import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type Slot = { value?: any; deps?: readonly unknown[]; cleanup?: () => void };
 const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: 'en', muted: false, hush: [] as (() => void)[],
-  tones: { play: vi.fn((_step: number): boolean => true), stop: vi.fn(), dispose: vi.fn() }, say: vi.fn(), sound: vi.fn() }));
+  quick: false, tones: { play: vi.fn((_step: number): boolean => true), stop: vi.fn(), dispose: vi.fn() }, say: vi.fn(), sound: vi.fn() }));
 vi.mock('react', async original => {
   const actual = await original<typeof import('react')>();
   return { ...actual,
@@ -29,6 +29,7 @@ vi.mock('../../../game/GameShell', () => ({ GameShell: () => null, GameFinish: (
 vi.mock('../../../audio/kidAudio', () => ({ kidSfx: h.sound, kidSay: h.say, useKidReadAloudMuted: () => h.muted, onKidHush: (fn: () => void) => { h.hush.push(fn); return () => {}; } }));
 vi.mock('../../../../../lib/voice', () => ({ stopVoice: vi.fn(), isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));
 vi.mock('./bopTones', () => ({ createBopTones: () => h.tones }));
+vi.mock('../../studioNextFlag', () => ({ studioNextFlagOn: () => h.quick }));
 import FiveFriendSun from './FiveFriendSun';
 import { GameFinish, GameShell } from '../../../game/GameShell';
 import { AdventureSteps, ChallengePicker } from './AdventureShared';
@@ -125,7 +126,7 @@ function shown(tree: unknown): string[] {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  h.slots = []; h.lang = 'en'; h.muted = false; h.hush = [];
+  h.slots = []; h.lang = 'en'; h.muted = false; h.hush = []; h.quick = false;
   h.tones.play.mockClear(); h.tones.play.mockReturnValue(true); h.tones.stop.mockClear(); h.tones.dispose.mockClear(); h.say.mockClear(); h.sound.mockClear();
   vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -479,5 +480,23 @@ describe('Five-Friend Sun words', () => {
     // No digit anywhere in the game's own words (the kid register's no-digits rule).
     for (const lang of ['en', 'he'] as const) for (let at = 0; at <= PATH_END; at++) for (let spin = 0; spin <= 3; spin++) expect(`${turnLine(FIVE_FRIEND_SUN_COPY[lang], at, spin)} ${countOnLine(FIVE_FRIEND_SUN_COPY[lang], at, Math.max(1, spin))} ${friendsLine(FIVE_FRIEND_SUN_COPY[lang], Math.min(at, FRIEND_TOTAL))}`).not.toMatch(/[0-9]/);
     expect(sunLine('{0}{1}{2}', 'a')).toBe('a');
+  });
+});
+
+describe('Five-Friend Sun with the Studio Game Cut (KS3 E: one tap to play)', () => {
+  it('opens on its first action with the default challenge; Little/Bigger stays on the HUD until a friend arrives', () => {
+    h.quick = true;
+    let tree = mount(); tree = render();
+    expect(phase(tree)).toBe('spin');
+    expect(nodes(tree).some(n => n.props.className?.includes?.('adventure-go'))).toBe(false);
+    const picker = one(tree, 'the challenge picker', n => n.type === ChallengePicker);
+    picker.props.onChange('explore'); tree = render(); tree = render();
+    expect(phase(tree)).toBe('spin');
+    expect(one(tree, 'the challenge picker', n => n.type === ChallengePicker).props.value).toBe('explore');
+  });
+  it('keeps the ready card and Start with ?studioNext=0', () => {
+    h.quick = false;
+    const tree = mount();
+    expect(phase(tree)).toBe('ready');
   });
 });

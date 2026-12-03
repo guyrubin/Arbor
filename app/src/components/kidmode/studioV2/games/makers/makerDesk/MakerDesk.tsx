@@ -470,7 +470,7 @@ export default function MakerDesk() {
           {held?.id === id && <span key={`h${held.tick}`} className="md-tool__held" aria-hidden="true"><img {...pic(TOOL_ART[id])} /></span>}
         </button>)}
       </div>
-      <button type="button" className="md-frontbar" data-spot="powerBar" data-ready={done && !powering} aria-label={w.powerUp} disabled={!done || powering} style={{ insetInlineStart: `${FRONT_BAR[0]}%`, insetBlockStart: `${FRONT_BAR[1]}%` }} onClick={powerUp}><i /><i /><i /></button>
+      <button type="button" className="md-frontbar" data-spot="powerBar" data-ready={done && !powering} aria-label={w.powerUp} disabled={!done || powering} style={{ insetInlineStart: `${FRONT_BAR[0]}%`, insetBlockStart: `calc(${FRONT_BAR[1]}% + 4.5%)` }} onClick={powerUp}><i /><i /><i /></button>
       <button type="button" ref={lidButton} className="md-lidspot" data-spot="pc" data-awake={awake} aria-label={awake ? w.computer : w.computerWarm}
         style={{ left: `${LID_TARGET.left}%`, top: `${LID_TARGET.top}%`, width: `${LID_TARGET.width}%`, height: `${LID_TARGET.height}%`, clipPath: `polygon(${LID_TARGET.clip})` }} onClick={tapLid} />
       <button type="button" className="md-lampspot" data-spot="lamp" aria-pressed={light === 'evening'} aria-label={light === 'day' ? w.lampDay : w.lampEvening} onClick={tapLamp} />

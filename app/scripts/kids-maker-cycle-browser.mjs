@@ -10,7 +10,7 @@ import { RELEASE_VIEWPORTS, DEVICE_VIEWPORTS } from './capture/release-config.mj
 import { installGameCycleAudioProbe, verifyStudioResultScene } from './kids-game-cycle-browser.mjs';
 import { bounceDragOffset, readPaintedBounceBall } from './kids-maker-bounce-vision.mjs';
 
-const GAMES = [
+export const GAMES = [
   { id: 'mend-bowl', world: 'studio', creation: 'bowl' },
   { id: 'stitch-garden', world: 'studio', creation: 'textile' },
   { id: 'bottle-lab', world: 'studio', creation: 'bottle' },
@@ -213,7 +213,9 @@ const SEASONS = {
   dryBask: { season: 1, taps: 0, rain: 0, blows: 0, wait: 3000 },
 };
 
-async function play(h, game) {
+/** The authored real-input finish of one maker or curated activity (exported for the
+ *  Kids Studio 3.0 room path, kids-studio3-browser part 8). */
+export async function play(h, game) {
   const { page, press, key, advance, until, exists, attrs, snapshot, hold } = h;
   const root = h.root;
   const done = () => exists('[data-studio-phase="result"]');

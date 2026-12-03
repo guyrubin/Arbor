@@ -93,6 +93,15 @@ export async function verifyStudioResultScene(page, world) {
 }
 
 /** Watch the same information a child sees; each driver has a finite budget. */
+/** The ready beat. With the Studio Game Cut (studioNext on) the Bop games start on their
+ *  own after the shared opening (KS3 E: one tap to play), so Start is pressed only if the
+ *  game is still waiting on it a beat later (?studioNext=0, or Hero Band between rounds). */
+async function startFromReady(root, advance, press) {
+  await advance(32);
+  if (await root.getAttribute('data-phase') !== 'ready') return;
+  const go = root.locator('.adventure-go');
+  if (await go.count()) await press(go.first());
+}
 export async function playCycle(page, game, press, trace) {
   const root = page.locator(`[data-adventure="${game.adventure}"]`);
   let previous = '', request = [], order = [], dance = [];
@@ -121,7 +130,7 @@ export async function playCycle(page, game, press, trace) {
     const entered = phase !== previous;
     previous = phase;
     if (game.adventure === 'delivery') {
-      if (phase === 'ready') await press(root.locator('.adventure-go'));
+      if (phase === 'ready') await startFromReady(root, advance, press);
       else if (phase === 'ask') {
         if (entered) request = [];
         const cards = await root.locator('.delivery-card').evaluateAll(elements => elements.map(element => element.querySelector('[data-bop-sprite]')?.getAttribute('data-bop-sprite') ?? null));
@@ -141,7 +150,7 @@ export async function playCycle(page, game, press, trace) {
         deliveries++;
       } else await advance(500);
     } else if (game.adventure === 'sun') {
-      if (phase === 'ready') await press(root.locator('.adventure-go'));
+      if (phase === 'ready') await startFromReady(root, advance, press);
       else if (phase === 'spin') {
         assert.equal(await root.locator('.sun-spinner__hub').count(), 1, 'One spinner hub is rendered');
         await press(root.locator('.sun-spinner'));
@@ -159,7 +168,7 @@ export async function playCycle(page, game, press, trace) {
         await press(root.locator('.sun-far__pad')); madeRoom = true;
       } else await advance(500);
     } else if (game.adventure === 'oops') {
-      if (phase === 'ready') await press(root.locator('.adventure-go'));
+      if (phase === 'ready') await startFromReady(root, advance, press);
       else if (phase === 'watch') {
         if (entered) order = [];
         const shown = await root.locator('.oops-petal__chip').evaluateAll(elements => elements.map(element => ({
@@ -194,7 +203,7 @@ export async function playCycle(page, game, press, trace) {
         await advance(400);
       }
     } else if (game.adventure === 'hero-band') {
-      if (phase === 'ready') await press(root.locator('.adventure-go'));
+      if (phase === 'ready') await startFromReady(root, advance, press);
       else if (phase === 'show') {
         dance = await root.locator('.band-step').evaluateAll(elements => elements.map(element => element.getAttribute('data-move')));
         assert.ok(dance.length > 0 && dance.every(move => move !== 'none'), 'The demonstrated dance is visible');

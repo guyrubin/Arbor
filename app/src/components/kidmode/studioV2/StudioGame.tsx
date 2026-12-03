@@ -15,6 +15,7 @@ import { sneakFreezeFlagOn } from "../kidWorlds";
 import { leaveGameSitting, openGameSitting, replayGameSitting, sittingScope } from "../../../lib/gameSittings";
 import { kidSfx } from "../audio/kidAudio";
 import { GameFinish, GameShell } from "../game/GameShell";
+import { kidHomeNow, setKidHome } from "../kidChrome";
 import { GameCompletionProvider } from "../game/GameSessionContext";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { isStudioMakerId, studioActivity, studioActivityFits, type StudioActivityId } from "./studioCatalog";
@@ -103,6 +104,15 @@ export function StudioGameSession({ activityId, onBack }: { activityId: StudioAc
   const room = studio3FlagOn() ? studio3RoomForActivity(activityId) : null;
   const voice = studioGameVoice(activityId, lang, activity?.worldId, room ? studio3Host(room).crew : undefined);
   const place = room ? studio3Copy(lang).rooms[room].title : activity ? labels.worlds[activity.worldId].title : copy.title;
+  // A game opened from a 3.0 room goes Home to that room: Sneak's Home and a finish card's
+  // Home use the overlay's Home action, which otherwise lands on the valley.
+  const backRef = useRef(onBack); backRef.current = onBack;
+  useEffect(() => {
+    if (!room) return;
+    const before = kidHomeNow();
+    setKidHome(() => backRef.current());
+    return () => setKidHome(before);
+  }, [room]);
   // One intro pattern (KS3 E1): with the next games on, every game opens on the Game Cut kit's opening shot.
   // ?studioNext=0 keeps the original games and their original card.
   const gameCutIntro = studioNextFlagOn();

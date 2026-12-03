@@ -7,7 +7,7 @@ import { GameShell, GameFinish } from '../../../game/GameShell';
 import { kidSfx } from '../../../audio/kidAudio';
 import { StudioPlayHero } from '../../StudioPlayHero';
 import { AdventureSprout, useAdventureVoice } from './AdventureGuide';
-import { AdventureHeading, AdventureSteps, ChallengePicker } from './AdventureShared';
+import { AdventureHeading, AdventureSteps, ChallengePicker, useQuickStart } from './AdventureShared';
 import { ADVENTURE_COPY } from './adventureCopy';
 import { defaultChallenge, type Challenge } from './adventureRules';
 import { BopFriend, BopScene, BopSprite } from './BopArt';
@@ -106,11 +106,12 @@ export default function FiveFriendSun() {
   const hinted = phase === 'count' && hintShown(challenge, misses) ? position + spin : 0;
   const here = padCell(at), before = padCell(Math.max(0, at - 1));
 
+  const start = useQuickStart(phase, () => setPhase('spin'));
   return <GameShell fullBleed autoNarrate={false} worldId="pattern" title={w.title} instruction={w.instruction} hearIt={narration}>
     {phase === 'done'
       ? <GameFinish title={w.finishTitle} subtitle={w.transfer} onPlayAgain={() => reset(challenge)} playAgainLabel={shared.again} homeLabel={shared.home} />
       : <section className="adventure adventure--bop adventure--sun" data-adventure="sun" data-phase={phase} dir={lang === 'he' ? 'rtl' : 'ltr'}>
-        <div className="adventure-toolbar">{phase === 'ready' && <ChallengePicker value={challenge} onChange={reset} words={shared} />}<AdventureSteps done={seated} total={FRIEND_TOTAL} /></div>
+        <div className="adventure-toolbar">{(phase === 'ready' || (start.quick && seated === 0)) && <ChallengePicker value={challenge} onChange={level => { start.rearm(); reset(level); }} words={shared} />}<AdventureSteps done={seated} total={FRIEND_TOTAL} /></div>
         <AdventureHeading focusKey={`${phase}:${position}:${spin}:${fresh ?? -1}`} onHear={guide.replay} muted={guide.muted || hopping} hearLabel={w.hear}>{cue}</AdventureHeading>
         <div className="bop-stage sun-stage">
           <BopScene scene="scene-sun" />

@@ -51,7 +51,9 @@ export const TINY_BUILDERS_COPY = {
       landed: 'Landed, like a lunar lander!',
     },
     toast: {
-      dance: 'The legs are dancing!', closer: '{0} times closer',
+      dance: 'The legs are dancing!', closer: '{0} closer',
+      // Each power of ten the dive passes (first: ten), in words: kid lines carry no digits.
+      closerBy: ['Ten times', 'A hundred times', 'A thousand times', 'Ten thousand times'],
       beyond: 'No glass lens sees this far. This is drawn from electron microscope pictures.',
       only: 'Phages land only on bacteria, never on people.',
       },
@@ -103,7 +105,8 @@ export const TINY_BUILDERS_COPY = {
       landed: 'נחיתה, כמו נחתת על הירח!',
     },
     toast: {
-      dance: 'הרגליים רוקדות!', closer: 'קרוב פי {0}',
+      dance: 'הרגליים רוקדות!', closer: 'מתקרבים {0}',
+      closerBy: ['פי עשרה', 'פי מאה', 'פי אלף', 'פי עשרת אלפים'],
       beyond: 'שום עדשת זכוכית לא רואה כל כך רחוק. הציור נעשה לפי תמונות ממיקרוסקופ אלקטרונים.',
       only: 'פאגים נוחתים רק על חיידקים, אף פעם לא על אנשים.',
       },

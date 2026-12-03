@@ -358,7 +358,7 @@ export function createTinyEngine(canvas: HTMLCanvasElement, options: { mode: Bui
     else if (holdDir) depth = diveStep(depth, holdDir, dt, limit);
     depth = clampDepth(depth, limit);
     const dec = decade(depth);
-    if (dec > lastDecade && phase === 'dive') { hooks.notice('closer', String(10 ** dec)); sound.note(Math.max(0, 10 - dec * 2), { gain: 0.04, length: 0.7 }); const stamp = time; toastAt = stamp; later(1700, () => { if (toastAt === stamp) hooks.notice(null); }); }
+    if (dec > lastDecade && phase === 'dive') { hooks.notice('closer', String(dec)); sound.note(Math.max(0, 10 - dec * 2), { gain: 0.04, length: 0.7 }); const stamp = time; toastAt = stamp; later(1700, () => { if (toastAt === stamp) hooks.notice(null); }); }
     lastDecade = dec;
     if (depth > before && Math.floor(depth * 6) !== Math.floor(before * 6)) sound.breath({ tone: 1400 - depth * 220, gain: 0.012, length: 0.3 });
     const can = phase === 'dive' && canRecord(depth, found) && autoTo == null;

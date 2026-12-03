@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   uid: "owner-a", session: null as null | { playOnly: true; onComplete: () => void },
   upsert: vi.fn(), log: vi.fn(), track: vi.fn(), note: vi.fn(), capture: vi.fn(), sound: vi.fn(),
   click: vi.fn(), closeAudio: vi.fn(), allowed: true, hush: null as null | (() => void),
+  home: null as null | (() => void),
 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
@@ -51,7 +52,7 @@ vi.mock("../../../practice/useArcadeLogger", () => ({ useArcadeLogger: () => ({ 
 vi.mock("../../../practice/beatAudio", () => ({ beatClick: h.click, closeBeatAudio: h.closeAudio }));
 vi.mock("../audio/kidAudio", () => ({ kidSfx: h.sound, kidAudioAllowed: () => h.allowed, onKidHush: (fn: () => void) => { h.hush = fn; return () => { h.hush = null; }; } }));
 vi.mock("../game/GameSessionContext", () => ({ useGameSession: () => h.session, GameCompletionProvider: (props: { children: React.ReactNode }) => props.children }));
-vi.mock("../kidChrome", () => ({ useKidHome: () => null, setKidHearIt: vi.fn(), setKidStage: vi.fn() }));
+vi.mock("../kidChrome", () => ({ useKidHome: () => h.home, kidHomeNow: () => h.home, setKidHome: (next: (() => void) | null) => { h.home = next; }, setKidHearIt: vi.fn(), setKidStage: vi.fn() }));
 vi.mock("../kidReadAloud", () => ({ autoReadPage: vi.fn(), KidHearItButton: () => null }));
 vi.mock("../../../lib/voice", () => ({ stopVoice: vi.fn(), speakText: vi.fn(), voiceSupported: () => false }));
 vi.mock("../KidStageFallback", () => ({ KidStageFallback: () => null }));
@@ -74,6 +75,7 @@ import { GameCompletionProvider } from "../game/GameSessionContext";
 import { GameFinish } from "../game/GameShell";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { resetStudioNextFlagForTests } from "./studioNextFlag";
+import { resetStudio3FlagForTests } from "./studio3/studio3Flag";
 import { StudioGameOpening } from "./StudioGameOpening";
 import { markGameDoor, resetGameSittingsForTest, SITTING_GAP_MS } from "../../../lib/gameSittings";
 import { StudioCreationResult } from "./StudioCreationResult";
@@ -118,7 +120,7 @@ beforeEach(() => {
   vi.clearAllMocks(); vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-13T12:00:00Z"));
   h.stores.clear(); h.slots = []; h.effects = []; h.cursor = 0; h.lang = "en"; h.uid = "owner-a";
   h.child = { id: "child-a", name: "Aya", age: 5, ageMonths: 62, ageMonthsAsOf: "2026-10-13" };
-  h.session = { playOnly: true, onComplete: vi.fn() }; h.allowed = true; h.hush = null;
+  h.session = { playOnly: true, onComplete: vi.fn() }; h.allowed = true; h.hush = null; h.home = null;
   resetGameSittingsForTest();
   vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval });
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: h.capture } });
@@ -280,6 +282,19 @@ describe("V2 entry, identity and persistent result", () => {
         click(tree.find(node => node.props["data-studio-replay"] === "")); expect(draw()[0].props["data-studio-phase"]).toBe("play");
       } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
     }
+  });
+  it("KS3 E: a game opened from a 3.0 room sends Home back to that room, then gives the overlay its Home again", () => {
+    const overlayHome = vi.fn(); h.home = overlayHome;
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+    resetStudio3FlagForTests();
+    try {
+      const onBack = vi.fn();
+      render("sneak:room", () => StudioGameSession({ activityId: "sneak", onBack }));
+      expect(h.home).not.toBe(overlayHome);
+      h.home!(); expect(onBack).toHaveBeenCalledTimes(1); expect(overlayHome).not.toHaveBeenCalled();
+      cleanup("sneak:room");
+      expect(h.home).toBe(overlayHome);
+    } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudio3FlagForTests(); }
   });
   it("KS3 E1: with the next games on, every game opens on the Game Cut kit's opening shot, then plays", () => {
     vi.stubGlobal("localStorage", { getItem: (k: string) => k === "arbor.flags.studioNext" ? "1" : null, setItem: () => {}, removeItem: () => {} });

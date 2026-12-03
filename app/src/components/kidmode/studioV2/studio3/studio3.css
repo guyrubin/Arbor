@@ -195,6 +195,8 @@
 .studio-v2[dir=rtl] .s3-pan svg{transform:scaleX(-1)}
 
 /* ── Chaos Garage: builder and run ─────────────────────────────────────────── */
+/* The garage and its run are full-bleed stages: not the 1180px rounded home card (studioV2.css). */
+.studio-v2.s3-garage,.studio-v2.s3-run{max-inline-size:none;border-radius:0}
 .s3-garage{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
 .s3-garage__stage{position:relative;flex:1;min-block-size:0;overflow:hidden;container-type:size}
 .s3-garage__plate{position:absolute;inset-block:0;inline-size:max(110cqw,calc(100cqh * 1.768));inset-inline-start:50%;transform:translateX(-46%)}

@@ -44,6 +44,8 @@ export function setKidHome(next: (() => void) | null): void {
   home = next;
   emit();
 }
+/** The current Home action, read once (to put it back after a temporary override). */
+export function kidHomeNow(): (() => void) | null { return home; }
 export function useKidHome(): (() => void) | null {
   return useSyncExternalStore(subscribe, () => home, () => home);
 }

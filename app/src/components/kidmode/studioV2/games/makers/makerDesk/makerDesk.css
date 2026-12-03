@@ -87,8 +87,9 @@
 /* Held up: the kit's own cut-out of the tool rises out of its tray, turns in the light and settles back. */
 .md-tool__held { position: absolute; inset-inline-start: 50%; inset-block-end: 64%; inline-size: 200%; margin-inline-start: -100%; display: grid; place-items: end center; pointer-events: none; z-index: 4; animation: md-held 1.5s var(--studio-ease-soft) both; filter: drop-shadow(0 calc(var(--bench-w) * .02) calc(var(--bench-w) * .018) color-mix(in srgb, var(--mk-shadow) 46%, transparent)); }
 .md .md-tool__held img { inline-size: 100%; block-size: auto; max-block-size: calc(var(--bench-w) * .22); object-fit: contain; }
-/* The front light bar: three lamps that chase once the three chapters are done, and start the power-up. */
-.md-frontbar { position: absolute; inline-size: 20%; block-size: 9%; margin: -3.1% 0 0 -10%; padding: 0; border: 0; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 12%; z-index: 3; }
+/* The front light bar: three lamps that chase once the three chapters are done, and start the power-up.
+   Its top sits at the bar's middle (MakerDesk adds half of 9%) and it is pulled up by half, so a 44px floor grows it evenly. */
+.md-frontbar { position: absolute; inline-size: 20%; block-size: max(9%, 44px); margin: -3.1% 0 0 -10%; translate: 0 -50%; padding: 0; border: 0; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 12%; z-index: 3; }
 .md-frontbar:disabled { pointer-events: none; }
 .md-frontbar i { inline-size: 12%; aspect-ratio: 1; border-radius: 50%; background: var(--mk-sea); opacity: 0; }
 .md-frontbar[data-ready=true] i { opacity: 1; box-shadow: 0 0 calc(var(--bench-w) * .02) calc(var(--bench-w) * .008) color-mix(in srgb, var(--mk-sea) 85%, transparent); animation: md-chase 1s steps(1) infinite; }
