@@ -1,0 +1,91 @@
+/** Kids Studio 3.0, Stream C (one place model): one origin record drives the Back target, the
+ *  Back label and the finish card's wording, for every activity a room holds, from each of the
+ *  three ways in (its room, its All games world, a replay from My keepsakes). Data-driven from
+ *  STUDIO3_ROOMS, so an activity moved between rooms is covered without editing this test. */
+import { describe, expect, it } from "vitest";
+import { studioActivity, type StudioActivityId } from "../studioCatalog";
+import { studioCopy } from "../studioCopy";
+import { studio3Copy } from "./studio3Copy";
+import { STUDIO3_ROOM_ORDER, STUDIO3_ROOMS, studio3RoomForActivity } from "./studio3Rooms";
+import {
+  backToLabel, decodeOrigin, defaultGameOrigin, encodeOrigin, originFrom, originTarget, originWords, studio3BackOrigin, type StudioOrigin,
+} from "./studio3Origin";
+
+const ACTIVITIES: StudioActivityId[] = STUDIO3_ROOM_ORDER.flatMap((room) =>
+  STUDIO3_ROOMS[room].flatMap((s) => (s.target.kind === "activity" ? [s.target.id] : [])));
+const LANGS = ["en", "he"] as const;
+
+describe("studio3Origin: every room activity × {room, All games world, collection replay}", () => {
+  it("covers every activity a room holds, once", () => {
+    expect(ACTIVITIES.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(ACTIVITIES).size).toBe(ACTIVITIES.length);
+  });
+
+  for (const id of ACTIVITIES) {
+    const room = studio3RoomForActivity(id)!;
+    const world = studioActivity(id)!.worldId;
+    const ways: { way: string; from: StudioOrigin; view: string; target: string | null; name: (lang: "en" | "he") => string; plate: string | null }[] = [
+      { way: "room", from: originFrom("studio-room", room), view: "studio-room", target: room, name: (l) => studio3Copy(l).rooms[room].title, plate: room },
+      { way: "All games world", from: originFrom("studio-world", world), view: "studio-world", target: world, name: (l) => studioCopy(l).worlds[world].title, plate: null },
+      { way: "collection replay", from: originFrom("studio-collection", null), view: "studio-collection", target: null, name: (l) => studioCopy(l).collection, plate: null },
+    ];
+    for (const w of ways) {
+      it(`${id} opened from its ${w.way} goes back there and says so`, () => {
+        const back = studio3BackOrigin("studio-game", id, w.from);
+        expect(originTarget(back)).toEqual({ view: w.view, id: w.target });
+        for (const lang of LANGS) {
+          const words = originWords(back, lang);
+          // The pill's visible text and the finish kicker are the destination's own name.
+          expect(words.name).toBe(w.name(lang));
+          // The pill's accessible name and the finish button say "Back to <that name>".
+          expect(words.back).toBe(backToLabel(w.name(lang), lang));
+          expect(words.room).toBe(w.plate);
+        }
+        // It survives a reload (device-local state).
+        expect(decodeOrigin(encodeOrigin(back))).toEqual(back);
+      });
+    }
+  }
+
+  it("a game with no recorded origin (a grown-up's door, an older saved state) returns to its room", () => {
+    for (const id of ACTIVITIES) expect(originTarget(studio3BackOrigin("studio-game", id, null))).toEqual({ view: "studio-room", id: studio3RoomForActivity(id) });
+    // An activity no room holds belongs to its All games world.
+    expect(defaultGameOrigin("reading")).toEqual({ kind: "world", world: studioActivity("reading")!.worldId });
+  });
+});
+
+describe("studio3Origin: the garage, My books and the rooms", () => {
+  it("the garage returns to the Toybox when opened there, to the valley from the dock", () => {
+    expect(originTarget(studio3BackOrigin("studio-garage", null, originFrom("studio-room", "toybox")))).toEqual({ view: "studio-room", id: "toybox" });
+    expect(originTarget(studio3BackOrigin("studio-garage", "secret", originFrom("studio-room", "toybox")))).toEqual({ view: "studio-room", id: "toybox" });
+    expect(originTarget(studio3BackOrigin("studio-garage", null, originFrom("home", null)))).toEqual({ view: "home", id: null });
+    // A reload with no record keeps the old landing (the Toybox).
+    expect(originTarget(studio3BackOrigin("studio-garage", null, null))).toEqual({ view: "studio-room", id: "toybox" });
+    expect(originWords(originFrom("studio-room", "toybox"), "en").back).toBe("Back to Toybox Mayhem");
+    expect(originWords(originFrom("home", null), "en").back).toBe("Back to Home");
+  });
+
+  it("My books returns to Story Stage when opened there, to the valley from the dock", () => {
+    expect(originTarget(studio3BackOrigin("journeys", null, originFrom("studio-room", "story")))).toEqual({ view: "studio-room", id: "story" });
+    expect(originTarget(studio3BackOrigin("journeys", null, originFrom("home", null)))).toEqual({ view: "home", id: null });
+    expect(originTarget(studio3BackOrigin("journeys", null, originFrom("studio-collection", null)))).toEqual({ view: "studio-collection", id: null });
+    expect(originWords(originFrom("studio-room", "story"), "he").back).toBe("חזרה לבמת הסיפור");
+  });
+
+  it("a room, a world, My keepsakes and the quest go back to the valley", () => {
+    for (const view of ["studio-room", "studio-world", "studio-collection", "studio-quest"]) {
+      expect(originTarget(studio3BackOrigin(view, null, { kind: "room", room: "story" }))).toEqual({ view: "home", id: null });
+    }
+  });
+
+  it("Hebrew drops the definite ה after ל", () => {
+    expect(backToLabel(studio3Copy("he").rooms.cozy.title, "he")).toBe("חזרה לעולם הנעים");
+    expect(backToLabel(studioCopy("he").worlds.studio.title, "he")).toBe("חזרה לסטודיו");
+    expect(backToLabel(studio3Copy("he").nav.home, "he")).toBe("חזרה לבית");
+    expect(backToLabel("Story Stage", "en")).toBe("Back to Story Stage");
+  });
+
+  it("decodes only known places", () => {
+    for (const raw of ["room:attic", "world:moon", "garage", "", "room", 7, null]) expect(decodeOrigin(raw)).toBeNull();
+  });
+});

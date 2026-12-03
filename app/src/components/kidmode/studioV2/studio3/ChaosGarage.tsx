@@ -28,6 +28,8 @@ export function GarageRover({ build, driving = false, alt }: { build: GarageBuil
 
 export interface ChaosGarageProps {
   onBack: () => void;
+  /** Stream C: "Back to <the place the garage was opened from>"; defaults to the Toybox line. */
+  backLabel?: string;
   /** The Toybox ball's secret arrives with bouncy wheels already fitted. */
   secret?: boolean;
 }
@@ -38,7 +40,7 @@ type Phase = "build" | "ready" | "driving" | "done";
  *  on a side-scrolling course with a following camera, see one funny, honest result and one
  *  tip, then Try again (parts kept). Nothing is saved yet: keeping a rover is a new creation
  *  kind and waits for its own PR (migration, read-back, export and erase). */
-export default function ChaosGarage({ onBack, secret = false }: ChaosGarageProps) {
+export default function ChaosGarage({ onBack, backLabel, secret = false }: ChaosGarageProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -102,7 +104,7 @@ export default function ChaosGarage({ onBack, secret = false }: ChaosGarageProps
         {!young && garageMissionDone(outcome) && <p className="s3-mission" data-done="true"><i aria-hidden="true" />{copy.missionDone}</p>}
         <div className="s3-result__actions">
           <button type="button" className="studio-v2__action-button" data-studio3-again="" onClick={() => { kidSfx("tap"); setPhase("build"); }}>{copy.tryAgain}</button>
-          <button type="button" className="s3-tray__undo" onClick={onBack}>{copy.backToRoom}</button>
+          <button type="button" className="s3-tray__undo" onClick={onBack} data-studio3-garage-back="">{backLabel ?? copy.backToRoom}</button>
         </div>
       </div>}
     </section>;
