@@ -113,6 +113,18 @@
 .s3-host img{block-size:clamp(110px,22vh,190px);inline-size:auto;filter:drop-shadow(0 10px 10px var(--studio-shade))}
 .s3-host[data-cheer=true] img{animation:s3-hop .6s var(--studio-ease-spring)}
 .s3-say{max-inline-size:240px;padding:10px 14px;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 16px var(--studio-shade);font-weight:800;font-size:15px;line-height:1.25;animation:s3-rise .3s var(--studio-ease-soft) both}
+/* The room guide gives the room back: its bubble fades a few seconds after each line (a touch
+   brings it back; reduced motion hides it at once, rule at the end). On phones the bubble is
+   compact, and on short screens the guide is smaller, so it never covers more than a quarter
+   of an object (critic, 3 Dec 2026: the canal on a 375 x 667 phone). */
+.s3-room .s3-say{animation-fill-mode:backwards;transition:opacity .45s ease,visibility 0s linear 0s}
+.s3-room .s3-say[data-quiet]{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+@media (max-width:480px),(max-height:760px){
+  .s3-room .s3-say{max-inline-size:180px;padding:6px 10px;border-radius:14px;font-size:14px;line-height:1.2}
+}
+@media (max-height:760px){
+  .s3-room .s3-host img{block-size:clamp(72px,13vh,110px)}
+}
 .s3-pan{position:absolute;inset-block-start:45%;z-index:6;display:grid;place-items:center;inline-size:52px;block-size:52px;border:0;border-radius:50%;background:var(--studio-frost);box-shadow:0 6px 14px var(--studio-shade)}
 .s3-pan[data-side=start]{inset-inline-start:10px}.s3-pan[data-side=end]{inset-inline-end:10px}
 .studio-v2[dir=rtl] .s3-pan svg{transform:scaleX(-1)}

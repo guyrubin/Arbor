@@ -17,6 +17,8 @@ import "./studio3.css";
 
 /** Toy taps in a row that bounce the ball into the garage (the Toybox's one secret). */
 export const STUDIO3_BALL_SECRET_TAPS = 5;
+/** How long a room guide line stays up before the bubble steps back (a touch brings it back). */
+export const STUDIO3_SAY_MS = 5000;
 
 export interface Studio3RoomProps {
   room: Studio3RoomId;
@@ -42,6 +44,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   const [line, setLine] = useState(copy.rooms[room].host);
   const [cheer, setCheer] = useState(false);
+  // The guide's bubble steps back a few seconds after each line (a touch brings it back), so it
+  // never sits over the room for long; reduced motion hides it at once instead of fading.
+  const [said, setSaid] = useState(0);
+  const [quiet, setQuiet] = useState(false);
   const balls = useRef(0);
   const taps = useRef<Record<string, number>>({});
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -82,6 +88,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     return () => clearTimeout(id);
   }, [react]);
   useEffect(() => {
+    setQuiet(false);
+    const id = setTimeout(() => setQuiet(true), STUDIO3_SAY_MS);
+    return () => clearTimeout(id);
+  }, [line, said]);
+  useEffect(() => {
     if (!cheer) return;
     const id = setTimeout(() => setCheer(false), 1400);
     return () => clearTimeout(id);
@@ -97,6 +108,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     const tap = taps.current[s.key] ?? 0;
     taps.current[s.key] = tap + 1;
     const sound = studio3SpotSound(room, s.key, tap);
+    setSaid((n) => n + 1);
     bank.current?.unlock();
     if (!(sound && bank.current?.play(sound.sfx, { rate: sound.rate, pitched: sound.pitched }))) kidSfx("tap");
     // Every touch shows itself (a ping over the object), so the room answers with Sound off too.
@@ -168,7 +180,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     {edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
     <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew}>
       <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" />
-      <p className="s3-say" aria-live="polite" key={line}>{line}</p>
+      <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
   </section>;
 }

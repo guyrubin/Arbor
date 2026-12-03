@@ -236,3 +236,25 @@ describe("Kids Studio 3.0 rooms keep the guide's corners clear (critic, 3 Dec 20
     expect([books.y, books.h]).toEqual([92, 14]);
   });
 });
+
+describe("Kids Studio 3.0 room guide gives the room back (critic, 3 Dec 2026)", () => {
+  const css = readFileSync(path.join(HERE, "studio3.css"), "utf8");
+  const room = readFileSync(path.join(HERE, "Studio3Room.tsx"), "utf8");
+  it("the bubble steps back a few seconds after each line and a touch brings it back", () => {
+    const ms = Number(room.match(/STUDIO3_SAY_MS = (\d+)/)?.[1]);
+    expect(ms).toBeGreaterThanOrEqual(4000);
+    expect(ms).toBeLessThanOrEqual(8000);
+    expect(room).toMatch(/data-quiet=\{quiet \? "" : undefined\}/);
+    expect(room).toMatch(/setSaid\(\(n\) => n \+ 1\)/);
+    expect(css).toMatch(/\.s3-room \.s3-say\[data-quiet\]\{opacity:0;visibility:hidden;/);
+    // the rise animation must not hold opacity at 1 over the fade
+    expect(css).toMatch(/\.s3-room \.s3-say\{animation-fill-mode:backwards;/);
+  });
+  it("reduced motion hides the bubble at once (no fade)", () => {
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\{\s*\.s3-home \*,\.s3-room \*[^}]*transition:none!important/);
+  });
+  it("phones get a compact bubble and short screens a smaller guide, still readable (14 px)", () => {
+    expect(css).toMatch(/@media \(max-width:480px\),\(max-height:760px\)\{\s*\.s3-room \.s3-say\{max-inline-size:180px;[^}]*font-size:14px/);
+    expect(css).toMatch(/@media \(max-height:760px\)\{\s*\.s3-room \.s3-host img\{block-size:clamp\(72px,13vh,110px\)\}/);
+  });
+});
