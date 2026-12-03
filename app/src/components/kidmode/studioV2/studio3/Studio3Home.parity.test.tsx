@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   quest: [] as unknown[],
   books: [] as { book: { id: string; kind?: string; title: { en: string; he: string } }; doc: { sheetId: string } }[],
   evening: false,
+  loaded: { books: true, studioQuestProgress: true } as Record<string, boolean>,
   hero: { name: "Noa", sheet: null as unknown, url: null as string | null },
   upsert: vi.fn(async (_doc: unknown, _options?: { merge?: boolean }) => {}),
   sfx: vi.fn(),
@@ -45,7 +46,7 @@ vi.mock("react/jsx-dev-runtime", async (original) => {
 vi.mock("../../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "local-sandbox" } }) }));
 vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: 4, languages: ["English"] } }) }));
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
-vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: (_id: string, name: string) => ({ items: name === "books" ? h.rows : name === "studioQuestProgress" ? h.quest : [], loaded: true, confirmed: true, error: false, remote: false, isCurrent: () => true, upsert: h.upsert }) }));
+vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: (_id: string, name: string) => ({ items: name === "books" ? h.rows : name === "studioQuestProgress" ? h.quest : [], loaded: h.loaded[name] ?? true, confirmed: true, error: false, remote: false, isCurrent: () => true, upsert: h.upsert }) }));
 vi.mock("../../../../hooks/useKidTheme", () => ({ useKidTheme: () => "film3d" }));
 vi.mock("../../../../lib/timeOfDay", () => ({ bedtimeDoorOpen: () => h.evening }));
 vi.mock("../../useChildLibraryBooks", () => ({ useChildLibraryBooks: () => h.books }));
@@ -79,7 +80,7 @@ const childFacing = (html: string) => [strip(html), ...[...html.matchAll(/\s(?:a
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
 
 beforeEach(() => {
-  h.rows = []; h.quest = []; h.books = []; h.evening = false; h.lang = "en"; h.buttons = [];
+  h.rows = []; h.quest = []; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.loaded = { books: true, studioQuestProgress: true };
   h.hero = { name: "Noa", sheet: null, url: "/portrait.png" };
   h.upsert.mockReset(); h.upsert.mockImplementation(async () => {}); h.sfx.mockClear();
 });
@@ -101,7 +102,9 @@ describe("3.0 valley: Everyday Plan rail (checklist #5, #6, #7)", () => {
     expect(html).toContain(def.title.en);
     expect(strip(html)).toContain("Tonight: every evening, we sit calmly on the toilet for about five minutes.");
     expect(html).toContain('data-kid-plan-open=""');
-    expect(strip(html)).toContain("Open my book");
+    // A2: the visible label is short so it never wraps on a phone; its full name stays its accessible name.
+    expect(html).toContain('aria-label="Open my book"');
+    expect(strip(html)).toContain("My book");
     expect(html).toContain('data-kid-plan-tried=""');
     expect(strip(html)).toContain("I tried!");
     expect(html).not.toContain("data-studio-open-quest"); // the plan takes the rail, as on the legacy home
@@ -170,10 +173,24 @@ describe("3.0 valley: Everyday Plan rail (checklist #5, #6, #7)", () => {
     expect(html).toContain('dir="rtl"');
     expect(html).toContain(def.title.he);
     expect(strip(html)).toContain("רוצה לקרוא את התוכנית שלנו?");
-    expect(strip(html)).toContain("לפתוח את הספר שלי");
+    expect(html).toContain('aria-label="לפתוח את הספר שלי"');
+    expect(strip(html)).toContain("הספר שלי");
     expect(strip(html)).toContain("ניסיתי!");
     expect(strip(html)).not.toMatch(/Tonight|I tried|MY PLAN|Open my book/);
     expect(childFacing(html)).not.toMatch(/\d/);
+  });
+});
+
+describe("3.0 valley: the rail waits for the plan (A2: nothing jumps when the plan arrives)", () => {
+  it("before the plan rows load: no rail at all (its slot is reserved in CSS), then the plan rail", () => {
+    h.rows = [plan]; h.books = [entry]; h.loaded.books = false;
+    const pending = valley();
+    expect(pending).toContain('data-s3-rail="pending"');
+    expect(pending).not.toContain("s3-rail ");
+    expect(pending).not.toContain("data-studio-open-quest");
+    expect(pending).not.toContain("data-kid-plan-rail");
+    h.loaded.books = true;
+    expect(valley()).toContain('data-kid-plan-rail="plan-poo-sit"');
   });
 });
 
@@ -187,6 +204,22 @@ describe("3.0 valley: quest entry (checklist #8)", () => {
     expect(strip(html)).toContain("Keep going");
     button("data-studio-open-quest")!.onClick();
     expect(onQuest).toHaveBeenCalledTimes(1);
+  });
+  it("while the quest loads, the rail says so (the legacy questLoading line), EN and HE", () => {
+    h.loaded.studioQuestProgress = false;
+    const html = valley();
+    expect(html).toContain('data-s3-quest-line="loading"');
+    expect(strip(html)).toContain("Opening your corner…");
+    expect(html).toContain('aria-busy="true"');
+    h.lang = "he";
+    expect(strip(valley())).toContain("פותחים את הפינה…");
+  });
+  it("the rail names the quest once (no kicker repeating the title) and shows the next step", () => {
+    h.quest = steps(2);
+    const text = strip(valley());
+    expect(text).not.toContain("MY COZY CORNER");
+    expect(text.match(/A cozy corner/gi)).toHaveLength(1);
+    expect(text).toContain("Choose a light");
   });
   it("a finished quest reads 'Visit my corner'; no numeral at any stage (EN and HE)", () => {
     for (const lang of ["en", "he"] as const) {

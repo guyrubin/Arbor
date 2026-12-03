@@ -1,0 +1,160 @@
+/** Kids Studio 3.0 valley layout (Stream A2). Mounts the real Studio3Home with its real CSS,
+ *  fonts and art (served from public/) and synthetic plan/quest/hero boundaries, then measures:
+ *  no portal ring or label meets the plan/quest rail, the dock or the header; no two portals
+ *  meet; the hero's line (hop, no-hero, wide plan line) stays clear of the portals; nothing
+ *  overflows sideways; and the portals, hero and dock do not move when the plan arrives.
+ *  Matrix: the A2 phone/tablet/desktop list plus every device box of record
+ *  (capture/release-config.mjs), EN and HE, with and without a plan, morning and evening,
+ *  quest loading/started/done, no hero, and the All games sheet. Synthetic data only; no network. */
+import assert from 'node:assert/strict';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
+import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
+
+const output = process.env.KIDS_STUDIO3_LAYOUT_DIR || path.resolve('output/kids-studio3-home-layout');
+await mkdir(output, { recursive: true });
+const publicDir = path.resolve('public');
+
+const A2_SIZES = [[360, 640], [360, 740], [375, 667], [390, 844], [414, 896], [768, 1024], [1024, 768], [1280, 720], [1440, 900]];
+const ONLY = process.env.KIDS_STUDIO3_LAYOUT_ONLY; // e.g. 360x640 for a quick local look
+const sizes = [...new Map([...A2_SIZES, ...DEVICE_VIEWPORTS.map((v) => [v.w, v.h])].map(([w, h]) => [`${w}x${h}`, [w, h]])).values()].filter(([w, h]) => !ONLY || ONLY.split(',').includes(`${w}x${h}`));
+
+const fixture = `import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import './src/textFonts.css';import Studio3Home from './src/components/kidmode/studioV2/studio3/Studio3Home';
+const f=window.fixture;
+function App(){const [mount,render]=useState(0);window.change=patch=>{Object.assign(f,patch);flushSync(()=>render(n=>n+1));};
+window.remount=patch=>{for(const k of Object.keys(f))delete f[k];Object.assign(f,patch);flushSync(()=>render(n=>n+1000));};const noop=()=>{};
+return <div className="arbor-play" data-kid-studio=""><Studio3Home key={Math.floor(mount/1000)} onRoom={noop} onGarage={noop} onWorld={noop} onCollection={noop} onBooks={noop} onExit={noop} onQuest={noop} onOpenBook={noop}/></div>;}
+createRoot(document.getElementById('root')).render(<App/>);`;
+const QUEST = ['spot:left', 'pillows:pillow', 'lights:lamp', 'pause:quiet'].map((s) => { const [step, choice] = s.split(':'); return { id: `calm-corner-v1:${step}`, questId: 'calm-corner-v1', step, choice }; });
+const modules = {
+  AuthContext: `export const useAuth=()=>({user:{uid:'synthetic-owner'}});`,
+  ArborContext: `export const useArbor=()=>({childProfile:{id:'synthetic-child',name:'Synthetic',gender:'boy',age:5,languages:['English']}});`,
+  LanguageContext: `import {translate} from './src/lib/i18n';export const useLanguage=()=>({uiLang:window.fixture.lang,aiLang:window.fixture.lang,t:(k,v)=>translate(window.fixture.lang,k,v)});`,
+  useChildCollection: `const QUEST=${JSON.stringify(QUEST)};export const useChildCollection=(child,name)=>{const f=window.fixture;const plan=name==='books';
+    return{items:plan?(f.plan?[window.planRow]:[]):name==='studioQuestProgress'?QUEST.slice(0,f.quest):[],loaded:plan?f.planLoaded:f.questLoaded,confirmed:true,error:false,remote:true,isCurrent:()=>true,upsert:async()=>{}};};`,
+  useNowClock: `export const useNowClock=()=>{const d=new Date();d.setHours(window.fixture.hour,30,0,0);return d;};`,
+  useKidTheme: `export const useKidTheme=()=>'film3d';`, useChildLibraryBooks: `export const useChildLibraryBooks=()=>[];`,
+  kidAudio: `export const kidSfx=()=>{};export const kidSay=()=>{};`, kidPrefetch: `export const prefetchKidSurfaces=()=>{};`,
+  useStudioHero: `export const useStudioHero=()=>({name:'Dylan',sheet:window.fixture.hero?{synthetic:true}:null,url:null});`,
+  HeroFigure: `import React from 'react';export const HeroFigure=({height})=><img data-hero-stub="" src="/visuals/dylan-hero-avatar.png" alt="" style={{position:'absolute',insetInline:0,bottom:0,inlineSize:'100%',blockSize:height,objectFit:'contain',objectPosition:'center bottom'}}/>;`,
+};
+const stubbed = new RegExp(`/(${Object.keys(modules).join('|')})$`);
+const result = await build({
+  stdin: { contents: fixture, resolveDir: process.cwd(), loader: 'tsx' }, outdir: 'out', bundle: true, write: false, platform: 'browser', format: 'iife',
+  loader: { '.woff2': 'empty', '.png': 'empty', '.webp': 'empty' }, external: ['/fonts/*', '/visuals/*'],
+  define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' },
+  plugins: [{ name: 'synthetic-studio3', setup(p) {
+    p.onResolve({ filter: stubbed }, (a) => ({ path: a.path.split('/').pop(), namespace: 'synthetic-studio3' }));
+    p.onLoad({ filter: /.*/, namespace: 'synthetic-studio3' }, (a) => ({ contents: modules[a.path], loader: 'tsx', resolveDir: process.cwd() }));
+  } }],
+});
+const js = result.outputFiles.find((f) => f.path.endsWith('.js')).text;
+const css = result.outputFiles.find((f) => f.path.endsWith('.css'))?.text ?? '';
+if (process.argv.includes('--build-only')) { console.log('Kids Studio 3.0 home layout bundle built.'); process.exit(0); }
+
+const PLAN = { id: 'plan-poo-sit.synthetic', bookId: 'plan-poo-sit.synthetic', kind: 'plan', pattern: 'plan-poo-sit', lang: 'en', stepMenuIds: ['sit-after-meal', 'the-box', 'just-try'], minutes: 5, time: 'evening', boxItemIds: ['song'], durationDays: 14, approvedAt: new Date(Date.now() - 2 * 86400000).toISOString(), approvedBy: 'synthetic', createdAt: 't', updatedAt: 't', status: 'active' };
+// state: [name, fixture patch, action]
+const STATES = [
+  ['quest-new', { plan: false, quest: 0, hero: true, hour: 10 }],
+  ['quest-loading', { plan: false, quest: 0, questLoaded: false, hero: true, hour: 10 }],
+  ['quest-two', { plan: false, quest: 2, hero: true, hour: 10 }],
+  ['quest-done', { plan: false, quest: 4, hero: true, hour: 19 }],
+  ['plan-morning', { plan: true, quest: 0, hero: true, hour: 10 }],
+  ['plan-evening', { plan: true, quest: 0, hero: true, hour: 19 }],
+  ['plan-evening-hop', { plan: true, quest: 0, hero: true, hour: 19 }, 'hop'],
+  ['nohero', { plan: false, quest: 0, hero: false, hour: 10 }],
+  ['nohero-plan', { plan: true, quest: 0, hero: false, hour: 19 }],
+  ['plan-sheet', { plan: true, quest: 0, hero: true, hour: 19 }, 'sheet'],
+];
+const screenshots = process.env.KIDS_STUDIO3_LAYOUT_SHOTS !== '0'; // 0 skips the evidence screenshots
+const overlap = (a, b, pad = 0) => a && b && a.width > 0 && b.width > 0 && a.x < b.x + b.width - pad && b.x < a.x + a.width - pad && a.y < b.y + b.height - pad && b.y < a.y + a.height - pad;
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const failures = [];
+let cells = 0;
+try {
+  for (const [w, h] of sizes) for (const lang of ['en', 'he']) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+    await context.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== 'arbor.test') return route.abort();
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0}</style></head><body><div id="root"></div></body></html>' });
+      try { return route.fulfill({ body: await readFile(path.join(publicDir, decodeURIComponent(url.pathname))) }); } catch { return route.fulfill({ status: 404, body: '' }); }
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('http://arbor.test/');
+    await page.evaluate(([lang, plan]) => { window.planRow = plan; window.fixture = { lang, planLoaded: false, questLoaded: true, quest: 0, hour: 10, hero: true }; }, [lang, PLAN]);
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: js });
+    for (const [name, patch, action] of STATES) {
+      const cell = `${lang}-${w}x${h}-${name}`;
+      await page.evaluate(([lang, patch]) => window.remount({ lang, planLoaded: false, questLoaded: true, ...patch }), [lang, patch]);
+      await page.locator('[data-studio3-home]').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const fixed = () => page.evaluate(() => {
+        const r = (el) => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }; };
+        return { portals: [...document.querySelectorAll('[data-studio3-portal]')].map(r), dock: r(document.querySelector('.s3-dock')), hero: r(document.querySelector('.s3-home__hero')) };
+      });
+      // The plan has not loaded yet: no rail, the space already reserved.
+      const before = await fixed();
+      assert.equal(await page.locator('.s3-rail').count(), 0, `${cell}: no rail before the plan has loaded`);
+      await page.evaluate(() => window.change({ planLoaded: true }));
+      await page.locator('.s3-rail').waitFor();
+      const after = await fixed();
+      if (JSON.stringify(before) !== JSON.stringify(after)) failures.push(`${cell}: the home moved when the plan arrived ${JSON.stringify({ before, after })}`);
+      if (action === 'hop') await page.locator('.s3-home__hero').click();
+      if (action === 'sheet') await page.locator('[aria-controls="s3-all-games"]').click();
+      const m = await page.evaluate(() => {
+        const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return null; return { x: b.x, y: b.y, width: b.width, height: b.height }; };
+        const portals = [...document.querySelectorAll('[data-studio3-portal]')].map((p) => ({ id: p.dataset.studio3Portal, ring: r(p.querySelector('.s3-portal__ring')), label: r(p.querySelector('.s3-portal__label')) }));
+        const rail = r(document.querySelector('.s3-rail'));
+        const text = [...document.querySelectorAll('.s3-rail button, .s3-rail__text > *')].map((el) => ({ cls: el.className, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '20')), nowrap: getComputedStyle(el).whiteSpace }));
+        const open = document.querySelector('[data-kid-plan-open]');
+        const openLabel = open?.querySelector('span');
+        return {
+          portals, rail, dock: r(document.querySelector('.s3-dock')), header: r(document.querySelector('.s3-home__header')),
+          says: [...document.querySelectorAll('.s3-home__say')].map(r).filter(Boolean),
+          sheet: r(document.querySelector('.s3-sheet')), railVisible: !!rail, hero: r(document.querySelector('.s3-home__hero')),
+          openOneLine: open ? open.scrollWidth <= open.clientWidth && openLabel.getBoundingClientRect().height < parseFloat(getComputedStyle(openLabel).fontSize) * 1.8 : true,
+          band: r(document.querySelector('.s3-home__places')),
+          railOverflow: (() => { const el = document.querySelector('.s3-rail'); if (!el || getComputedStyle(el).visibility === 'hidden') return false; return [...el.querySelectorAll('*')].some((c) => { const b = c.getBoundingClientRect(), e = el.getBoundingClientRect(); return b.width > 0 && (b.bottom > e.bottom + 1 || b.top < e.top - 1 || b.right > e.right + 1 || b.left < e.left - 1); }); })(),
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          home: r(document.querySelector('[data-studio3-home]')),
+          bubble: document.querySelectorAll('[data-kid-plan-bubble]').length, step: document.querySelectorAll('[data-kid-plan-step]').length,
+          text,
+        };
+      });
+      const fail = (msg) => failures.push(`${cell}: ${msg}`);
+      for (const p of m.portals) for (const [part, box] of [['ring', p.ring], ['label', p.label]]) {
+        if (overlap(box, m.rail)) fail(`${p.id} ${part} meets the rail`);
+        if (overlap(box, m.dock)) fail(`${p.id} ${part} meets the dock`);
+        if (overlap(box, m.header)) fail(`${p.id} ${part} meets the header`);
+        for (const s of m.says) if (overlap(box, s)) fail(`${p.id} ${part} meets the hero's line`);
+        if (box.x < 0 || box.x + box.width > w) fail(`${p.id} ${part} leaves the screen`);
+      }
+      for (let i = 0; i < m.portals.length; i++) for (let j = i + 1; j < m.portals.length; j++) for (const a of [m.portals[i].ring, m.portals[i].label]) for (const b of [m.portals[j].ring, m.portals[j].label]) if (overlap(a, b)) fail(`${m.portals[i].id} meets ${m.portals[j].id}`);
+      if (m.rail && overlap(m.rail, m.dock)) fail('the rail meets the dock');
+      if (m.rail && overlap(m.rail, m.hero)) fail('the rail meets the hero');
+      for (const s of m.says) { if (overlap(s, m.rail)) fail("the hero's line meets the rail"); if (overlap(s, m.header)) fail("the hero's line meets the header"); }
+      if (m.overflowX) fail('sideways overflow');
+      if (m.dock && m.dock.y + m.dock.height > h + 1) fail('the dock is below the first screen');
+      if (m.railOverflow) fail('rail content spills out of the rail');
+      if (!m.openOneLine) fail('"my book" wraps or is clipped');
+      if (process.env.KIDS_STUDIO3_LAYOUT_DEBUG) console.log(cell, JSON.stringify({ band: m.band, header: m.header, rail: m.rail, dock: m.dock }));
+      if (action === 'sheet' && m.railVisible) fail('the rail shows through the All games sheet');
+      if (patch.plan && (patch.hour >= 18) && m.bubble !== 1) fail(`evening plan line count ${m.bubble}`);
+      if (patch.plan && patch.hour < 18 && m.step !== 1) fail(`morning step count ${m.step}`);
+      if (screenshots) await page.screenshot({ path: path.join(output, `${cell}.png`) });
+      cells++;
+    }
+    if (errors.length) failures.push(`${lang}-${w}x${h}: page errors ${errors.join(' | ')}`);
+    await context.close();
+  }
+} finally { await browser.close(); }
+await writeFile(path.join(output, 'results.json'), JSON.stringify({ passed: failures.length === 0, cells, failures, scope: 'real Studio3Home + CSS + fonts + art; synthetic plan/quest/hero; not real-device acceptance' }, null, 2));
+if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
+console.log(`Kids Studio 3.0 home layout: ${cells} cells (${sizes.length} sizes x EN/HE x ${STATES.length} states) keep portals clear of the rail, dock, header and the hero's line.`);

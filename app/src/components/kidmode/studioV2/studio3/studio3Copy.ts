@@ -10,6 +10,8 @@ export interface Studio3Copy {
   rooms: Record<Studio3RoomId, { title: string; host: string }>;
   dock: { play: string; make: string; read: string; mine: string; all: string; allTitle: string; close: string };
   whereTo: string;
+  /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
+  planBook: string;
   playThis: (title: string) => string;
   toyLines: string[];
   spotNames: Record<string, string>;
@@ -35,6 +37,7 @@ const EN: Studio3Copy = {
   },
   dock: { play: "Let’s play", make: "Let’s make", read: "Read", mine: "My creations", all: "All games", allTitle: "All games", close: "Close" },
   whereTo: "Where shall we go?",
+  planBook: "My book",
   playThis: (title) => `Play ${title}`,
   toyLines: ["Boing! Again?", "Surprise!", "Crash! Stack it again?", "Zoom!", "Hear the gears?"],
   spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad" },
@@ -69,6 +72,7 @@ const HE: Studio3Copy = {
   },
   dock: { play: "בואו נשחק", make: "בואו ניצור", read: "לקרוא", mine: "היצירות שלי", all: "כל המשחקים", allTitle: "כל המשחקים", close: "סגירה" },
   whereTo: "לאן נלך?",
+  planBook: "הספר שלי",
   playThis: (title) => `לשחק ב${title}`,
   toyLines: ["בוינג! עוד פעם?", "הפתעה!", "בום! לבנות שוב?", "זום!", "שומעים את הגלגלים?"],
   spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה" },
