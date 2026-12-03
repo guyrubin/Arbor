@@ -91,6 +91,31 @@ describe("Kids Studio 3.0 copy: English and Hebrew, both whole", () => {
     for (const o of ["short", "boing", "jump", "splash", "loop"] as const) { expect(he.garage.result[o].title).toMatch(HEBREW); expect(he.garage.tip[o]).toMatch(HEBREW); }
     expect(he.toyLines).toHaveLength(en.toyLines.length);
   });
+  it("Stream F: every room has its own host lines, every toy its own lines, EN and HE in step", () => {
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const r of STUDIO3_ROOM_ORDER) {
+      expect(en.roomLines[r][0], r).toBe(en.rooms[r].host);
+      expect(he.roomLines[r][0], r).toBe(he.rooms[r].host);
+      expect(he.roomLines[r]).toHaveLength(en.roomLines[r].length);
+      for (const l of he.roomLines[r]) expect(l).toMatch(HEBREW);
+    }
+    expect(Object.keys(he.spotLines).sort()).toEqual(Object.keys(en.spotLines).sort());
+    for (const k of Object.keys(en.spotLines)) {
+      expect(he.spotLines[k], k).toHaveLength(en.spotLines[k].length);
+      for (const l of he.spotLines[k]) expect(l, k).toMatch(HEBREW);
+    }
+    // Every toy drawn in any room has lines of its own; a Sound Workshop pad never says a Toybox line.
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "toy") expect(en.spotLines[s.key]?.length, s.key).toBeGreaterThan(0);
+    for (const copy of [en, he]) for (const pad of ["pad-amber", "pad-blue", "pad-violet"]) for (const l of copy.spotLines[pad]) expect(copy.toyLines).not.toContain(l);
+    expect(he.emptyRoom.toys).toMatch(HEBREW);
+    expect(he.emptyRoom.bare).toMatch(HEBREW);
+  });
+  it("Stream F: native Hebrew fixes hold (Splash is not 'flash'; the Cozy line agrees)", () => {
+    const he = studio3Copy("he");
+    expect(he.garage.result.splash.title).not.toContain("פלאש");
+    expect(he.garage.tip.splash).not.toContain("פלאש");
+    expect(he.rooms.cozy.host).not.toMatch(/בואו.*שלך/);
+  });
   it("every activity a room can open already has a kid title in both languages", () => {
     for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "activity") {
       expect(studioCopy("en").activities[s.target.id]?.title, s.target.id).toBeTruthy();

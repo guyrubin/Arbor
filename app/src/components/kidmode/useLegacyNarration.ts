@@ -27,8 +27,9 @@ async function loadManifest(childId: string, storyId: string): Promise<LegacyNar
   try {
     const headers = await authHeaders();
     delete headers["Content-Type"];
-    const res = await fetch(bookAssetUrl(childId, storyId, "manifest.json"), { headers, credentials: "same-origin" });
-    if (!res.ok) return null;
+    // `optional=1`: a child without recorded narration gets an empty 204 (no console 404).
+    const res = await fetch(`${bookAssetUrl(childId, storyId, "manifest.json")}&optional=1`, { headers, credentials: "same-origin" });
+    if (!res.ok || res.status === 204) return null;
     return parseLegacyManifest(await res.json(), storyId);
   } catch {
     return null;

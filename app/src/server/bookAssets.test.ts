@@ -117,6 +117,18 @@ describe("the owner-checked proxy", () => {
     expect((await get("/api/children/kid1/book-assets/five-smooth-stones/file?path=..%2F..%2Fusers%2Fx", "owner")).status).toBe(400);
     expect((await get(bookAssetUrl("kid1", "five-smooth-stones", "hero-sheets/dylan-v2/sit.webp"), "owner")).status).toBe(404);
   });
+
+  it("KS3 Stream F: an optional probe of a missing file is an empty 204, behind the same owner check", async () => {
+    const optional = (rel: string) => `${bookAssetUrl("kid1", "david-and-goliath", rel)}&optional=1`;
+    const miss = await get(optional("manifest.json"), "owner");
+    expect(miss.status).toBe(204);
+    expect(miss.headers.get("cache-control")).toBe("private, no-store");
+    expect(await miss.text()).toBe("");
+    expect((await get(optional("manifest.json"), "stranger")).status).toBe(403);
+    expect((await get(optional("manifest.json"))).status).toBe(401);
+    // a present file is served as before; an export read never takes the optional path
+    expect((await get(`${bookAssetUrl("kid1", "five-smooth-stones", "hero-sheets/dylan-v2/look-up.webp")}&optional=1`, "owner")).status).toBe(200);
+  });
 });
 
 describe("erase: the sweep counts the files, and both erase paths run it", () => {
