@@ -6,7 +6,7 @@ import { STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type S
 import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
-import { STUDIO3_SFX_BASE, studio3SpotSound } from "./studio3Sfx";
+import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSound } from "./studio3Sfx";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import type { StudioActivityId } from "../studioCatalog";
@@ -66,11 +66,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   // B-KID-180: each object's own foley (file sound bank, one per mount; StrictMode-safe).
   const bank = useRef<KidSoundBank | null>(null);
   useEffect(() => {
-    const b = createKidSoundBank({ base: STUDIO3_SFX_BASE, lang });
+    const b = createKidSoundBank({ base: STUDIO3_SFX_BASE, lang, foley: studio3RoomSfx(room) });
     bank.current = b;
     void b.load();
     return () => { b.dispose(); if (bank.current === b) bank.current = null; };
-  }, [lang]);
+  }, [lang, room]);
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
   useEffect(() => {
     kidMusicPlay(room === "toybox" ? "workshop" : room);

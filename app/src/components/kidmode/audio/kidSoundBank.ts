@@ -116,6 +116,8 @@ export interface SoundBankOptions {
   /** Folder of the game's sounds, e.g. "/audio/kid/sneak". */
   base: string;
   lang: SoundLang;
+  /** Only these foley clips are fetched (a room loads what its objects play). Default: all. */
+  foley?: readonly string[];
   /** Test seams. */
   fetcher?: Fetcher;
   random?: () => number;
@@ -263,7 +265,7 @@ export function createKidSoundBank(o: SoundBankOptions): KidSoundBank {
         }
       };
       want("voice", o.lang, Object.keys(m[o.lang]));
-      want("foley", "foley", Object.keys(m.foley));
+      want("foley", "foley", Object.keys(m.foley).filter((id) => !o.foley || o.foley.includes(id)));
       await Promise.all(jobs);
       return true;
     })();

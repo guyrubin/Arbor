@@ -187,3 +187,52 @@ describe("Kids Studio 3.0 switch (on by default since Guy, 2 Dec 2026; a device 
     expect(kidViewKey("studio-garage", null)).toBe("studio-garage");
   });
 });
+
+describe("Kids Studio 3.0 rooms keep the guide's corners clear (critic, 3 Dec 2026)", () => {
+  /** Width / height of a shipped toy image, read from its WebP (VP8X) header. */
+  const toyAspect = (src: string): number => {
+    const b = readFileSync(path.join(PUBLIC, src));
+    expect(b.toString("ascii", 12, 16), src).toBe("VP8X");
+    return (b.readUIntLE(24, 3) + 1) / (b.readUIntLE(27, 3) + 1);
+  };
+  type Box = { x0: number; x1: number; y0: number; y1: number };
+  /** A drawn toy's box in % of the plate (its image is h tall; width follows its aspect). */
+  const toyBox = (room: (typeof STUDIO3_ROOM_ORDER)[number], s: (typeof STUDIO3_ROOMS)["toybox"][number]): Box | null => {
+    const aspect = s.sprite ? STUDIO3_SPRITES[s.sprite].aspect : s.toy ? toyAspect(STUDIO3_TOYS[s.toy]) : null;
+    if (aspect == null) return null;
+    const half = (s.h * aspect / STUDIO3_ROOM_PLATES[room].aspect) / 2;
+    return { x0: s.x - half, x1: s.x + half, y0: s.y - s.h, y1: s.y };
+  };
+  /** A picture zone's Play pin (36 px, centred on the zone; about 2.2 % of the plate each way). */
+  const pinBox = (s: (typeof STUDIO3_ROOMS)["toybox"][number]): Box => ({ x0: s.x - 1.3, x1: s.x + 1.3, y0: s.y - s.h / 2 - 2.2, y1: s.y - s.h / 2 + 2.2 });
+  /** The guide stands bottom-left (EN) or bottom-right (HE): below 85 %, in the outer 30 %. */
+  const inCorner = (b: Box) => b.y1 > 85 && (b.x0 < 30 || b.x1 > 70);
+  const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+  it("no drawn toy and no Play pin sits in either bottom corner band", () => {
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) {
+      const zone = !s.toy && !s.sprite;
+      const box = zone ? (s.target.kind === "toy" ? null : pinBox(s)) : toyBox(room, s);
+      if (!box) continue; // a toy zone traces the picture (the pads, the cushions): checked in the browser
+      expect(inCorner(box), `${room}/${s.key} ${JSON.stringify(box)}`).toBe(false);
+    }
+  });
+
+  it("no drawn toy hides inside a picture zone (each object answers on its own)", () => {
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) {
+      const box = !s.toy && !s.sprite ? null : toyBox(room, s);
+      if (!box) continue;
+      const area = (box.x1 - box.x0) * (box.y1 - box.y0);
+      for (const z of STUDIO3_ROOMS[room]) {
+        if (z === s || z.toy || z.sprite) continue;
+        const zb = { x0: z.x - (z.w ?? 0) / 2, x1: z.x + (z.w ?? 0) / 2, y0: z.y - z.h, y1: z.y };
+        expect(overlap(box, zb) / area, `${room}/${s.key} in ${z.key}`).toBeLessThanOrEqual(0.15);
+      }
+    }
+  });
+
+  it("the shelf of books is back at the bottom of Story Stage, above the guide's bubble", () => {
+    const books = STUDIO3_ROOMS.story.find((s) => s.key === "books")!;
+    expect([books.y, books.h]).toEqual([92, 14]);
+  });
+});

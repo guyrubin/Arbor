@@ -86,6 +86,14 @@ async function loaded(lang: "he" | "en" = "he", files = FILES, random = () => 0.
 const playedIds = (ctx: FakeCtx) => ctx.sources.filter((s) => s.started && s.buffer?.id !== "silent").map((s) => s.buffer?.id);
 
 describe("manifest + files", () => {
+  it("a foley allow-list fetches only those clips (a room loads what its objects play)", async () => {
+    const bank = createKidSoundBank({ base: BASE, lang: "he", foley: ["turn"], fetcher: fetcher(FILES), random: () => 0.5, now: () => clock });
+    await bank.load();
+    expect(fetched).toContain(`${BASE}/foley/turn.m4a`);
+    expect(fetched).not.toContain(`${BASE}/foley/step1.m4a`);
+    expect(bank.has("turn")).toBe(true);
+    expect(bank.has("step1")).toBe(false);
+  });
   it("reads the manifest and fetches the kid language's voice and the foley — nothing else", async () => {
     const { bank, ok } = await loaded("he");
     expect(ok).toBe(true);

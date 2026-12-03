@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSoundManifest } from "../../audio/kidSoundBank";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER } from "./studio3Rooms";
-import { GARAGE_OUTCOME_SFX, STUDIO3_PAD_NOTE, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
+import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_PAD_NOTE, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
@@ -69,6 +69,20 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
     expect(studio3SpotSound("trail", "bridge")).toEqual({ sfx: "drum-tap", rate: 0.82, pitched: false });
     expect(studio3SpotSound("toybox", "ball")).toEqual({ sfx: "boing", rate: 1, pitched: false });
     expect(studio3SpotSound("story", "nope")).toBeNull();
+  });
+
+  it("each room fetches only the clips its objects play; the Toybox adds the garage's", () => {
+    for (const room of STUDIO3_ROOM_ORDER) {
+      const own = new Set(Object.values(STUDIO3_SPOT_SFX[room]));
+      const loads = studio3RoomSfx(room);
+      for (const s of own) expect(loads, `${room}/${s}`).toContain(s);
+      const extra = loads.filter((s) => !own.has(s));
+      expect(extra.every((s) => room === "toybox" && GARAGE_SFX.includes(s)), `${room}: ${extra}`).toBe(true);
+      expect(loads.length, room).toBeLessThan(11);
+    }
+    for (const s of GARAGE_SFX) expect(studio3RoomSfx("toybox")).toContain(s);
+    expect(GARAGE_SFX).toContain("ratchet");
+    for (const s of Object.values(GARAGE_OUTCOME_SFX)) if (s) expect(GARAGE_SFX).toContain(s);
   });
 
   it("an unknown spot has no sound (the synthesised tap plays)", () => {

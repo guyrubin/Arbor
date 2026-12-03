@@ -7,7 +7,7 @@ import { STUDIO3_GARAGE, studio3Host } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
-import { GARAGE_OUTCOME_SFX, STUDIO3_SFX_BASE } from "./studio3Sfx";
+import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_SFX_BASE } from "./studio3Sfx";
 import { prefersReducedMotion } from "../../hero/HeroFigure";
 import {
   GARAGE_ADDONS, GARAGE_ADDONS_YOUNG, GARAGE_RUN_MS, GARAGE_START, GARAGE_WHEELS,
@@ -59,7 +59,7 @@ export default function ChaosGarage({ onBack, secret = false }: ChaosGarageProps
   // B-KID-180: the wind-up ratchet and the landing foley (file sound bank, one per mount).
   const bank = useRef<KidSoundBank | null>(null);
   useEffect(() => {
-    const b = createKidSoundBank({ base: STUDIO3_SFX_BASE, lang });
+    const b = createKidSoundBank({ base: STUDIO3_SFX_BASE, lang, foley: GARAGE_SFX });
     bank.current = b;
     void b.load();
     return () => { b.dispose(); if (bank.current === b) bank.current = null; };

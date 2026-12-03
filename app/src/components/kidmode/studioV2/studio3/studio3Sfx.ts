@@ -55,3 +55,13 @@ export function studio3SpotSound(room: Studio3RoomId, key: string, tap = 0): Stu
 export function studio3SpotSfx(room: Studio3RoomId, key: string): Studio3Sfx | null {
   return STUDIO3_SPOT_SFX[room]?.[key] ?? null;
 }
+
+/** The garage's own clips (wind-up ratchet and the run outcomes). */
+export const GARAGE_SFX: readonly Studio3Sfx[] = [...new Set<Studio3Sfx>(["ratchet", ...Object.values(GARAGE_OUTCOME_SFX).filter((s): s is Studio3Sfx => !!s)])];
+
+/** The foley clips a room fetches: only what its objects play, plus the garage's in the
+ *  Toybox (its door opens straight into the garage). */
+export function studio3RoomSfx(room: Studio3RoomId): Studio3Sfx[] {
+  const own = Object.values(STUDIO3_SPOT_SFX[room] ?? {});
+  return [...new Set<Studio3Sfx>(room === "toybox" ? [...own, ...GARAGE_SFX] : own)];
+}
