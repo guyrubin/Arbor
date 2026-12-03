@@ -4,7 +4,7 @@ import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type Slot = { value?: any; deps?: readonly unknown[]; cleanup?: () => void };
 const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: 'en', muted: false, hush: [] as (() => void)[],
-  tones: { play: vi.fn((_step: number): boolean => true), stop: vi.fn(), dispose: vi.fn() }, say: vi.fn(), sound: vi.fn() }));
+  quick: false, tones: { play: vi.fn((_step: number): boolean => true), stop: vi.fn(), dispose: vi.fn() }, say: vi.fn(), sound: vi.fn() }));
 vi.mock('react', async original => {
   const actual = await original<typeof import('react')>();
   return { ...actual,
@@ -29,11 +29,12 @@ vi.mock('../../../game/GameShell', () => ({ GameShell: () => null, GameFinish: (
 vi.mock('../../../audio/kidAudio', () => ({ kidSfx: h.sound, kidSay: h.say, useKidReadAloudMuted: () => h.muted, onKidHush: (fn: () => void) => { h.hush.push(fn); return () => {}; } }));
 vi.mock('../../../../../lib/voice', () => ({ stopVoice: vi.fn(), isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));
 vi.mock('./bopTones', () => ({ createBopTones: () => h.tones }));
+vi.mock('../../studioNextFlag', () => ({ studioNextFlagOn: () => h.quick }));
 import FiveFriendSun from './FiveFriendSun';
 import { GameFinish, GameShell } from '../../../game/GameShell';
 import { AdventureSteps, ChallengePicker } from './AdventureShared';
 import { ADVENTURE_COPY } from './adventureCopy';
-import { FIVE_FRIEND_SUN_COPY, countAlong, countOnLine, sunLine, turnLine, type FiveFriendSunWords } from './fiveFriendSunCopy';
+import { FIVE_FRIEND_SUN_COPY, countAlong, countOnLine, friendsLine, sunLine, sunNumber, turnLine, type FiveFriendSunWords } from './fiveFriendSunCopy';
 import { CHOCK_SEAT, FRIEND_TOTAL, HERO_SEAT, HOP_MS, JOIN_MS, PADS, PATH_END, SUN_MS, TURN_MS, TURN_TICKS, WOBBLE_MS } from './fiveFriendSunRules';
 
 type Props = { children?: unknown; onClick?: () => void; disabled?: boolean; [key: string]: any };
@@ -102,12 +103,12 @@ function lines(lang: 'en' | 'he'): Set<string> {
   const w = FIVE_FRIEND_SUN_COPY[lang], shared = ADVENTURE_COPY[lang], all = new Set<string>(['', shared.again, shared.home]);
   for (const value of Object.values(w).flat()) if (!value.includes('{')) all.add(value);
   for (let at = 0; at <= PATH_END; at++) {
-    if (at) { all.add(String(at)); all.add(sunLine(w.pad, at)); all.add(sunLine(w.padHero, at)); }
-    if (at <= FRIEND_TOTAL) all.add(sunLine(w.friendsHere, at));
+    if (at) { all.add(sunLine(w.pad, sunNumber(w, at))); all.add(sunLine(w.padHero, sunNumber(w, at))); }
+    if (at <= FRIEND_TOTAL) all.add(friendsLine(w, at));
     for (let spin = 0; spin <= 3; spin++) {
       all.add(turnLine(w, at, spin));
       if (!spin) continue;
-      all.add(sunLine(w.spinnerShows, spin)); all.add(countOnLine(w, at, spin));
+      all.add(sunLine(w.spinnerShows, sunNumber(w, spin))); all.add(countOnLine(w, at, spin));
       for (let hops = 1; hops <= spin; hops++) all.add(countAlong(w, at, hops, spin));
     }
   }
@@ -125,7 +126,7 @@ function shown(tree: unknown): string[] {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  h.slots = []; h.lang = 'en'; h.muted = false; h.hush = [];
+  h.slots = []; h.lang = 'en'; h.muted = false; h.hush = []; h.quick = false;
   h.tones.play.mockClear(); h.tones.play.mockReturnValue(true); h.tones.stop.mockClear(); h.tones.dispose.mockClear(); h.say.mockClear(); h.sound.mockClear();
   vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -149,8 +150,10 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
     expect(one(tree, 'the scene', n => n.props.scene === 'scene-sun')).toBeDefined();
     expect(one(tree, 'the unlit sun', n => n.props.name === 'sun-unlit')).toBeDefined(); expect(one(tree, 'the lit sun', n => n.props.name === 'sun-lit').props.className).toBe('sun-flower__lit');
     // Ten real buttons, numbered in text, laid out and back in two rows of five.
-    expect(PADS.map(at => words(pad(tree, at).props.children))).toEqual(PADS.map(String));
-    expect(PADS.map(at => pad(tree, at).props['aria-label'])).toEqual(PADS.map(at => sunLine(w.pad, at)));
+    // KS3 E3: a pad shows its number as dots (a ten-frame), never as a digit.
+    expect(PADS.map(at => words(pad(tree, at).props.children))).toEqual(PADS.map(() => ''));
+    expect(PADS.map(at => nodes(pad(tree, at)).filter(n => n.type === 'i').length)).toEqual([...PADS]);
+    expect(PADS.map(at => pad(tree, at).props['aria-label'])).toEqual(PADS.map(at => sunLine(w.pad, sunNumber(w, at))));
     expect(PADS.every(at => pad(tree, at).type === 'button' && pad(tree, at).props.type === 'button' && pad(tree, at).props.disabled === true)).toBe(true);
     expect(PADS.map(at => [pad(tree, at).props.style.gridColumn, pad(tree, at).props.style.gridRow])).toEqual([[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [6, 1], [5, 1], [4, 1], [3, 1], [2, 1]]);
     expect(one(tree, 'the hero on the path', classed('sun-walker')).props.style).toMatchObject({ gridColumn: 1, gridRow: 2 });
@@ -162,7 +165,7 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
       if (finish(seen)) return;
       lights.push(lit(seen)); places.push(position(seen)); phases.add(phase(seen));
       expect(one(seen, 'the sun flower', classed('sun-flower')).props.style['--sun-lit']).toBe(lit(seen));
-      expect(words(one(seen, 'the written count', classed('sun-count')))).toBe(sunLine(w.friendsHere, lit(seen)));
+      expect(words(one(seen, 'the written count', classed('sun-count')))).toBe(friendsLine(w, lit(seen)));
       expect(one(seen, 'the steps', n => n.type === AdventureSteps).props.done).toBe(lit(seen));
       expect([0, 1, 2, 3, 4].map(at => seat(seen, at).props['data-here'])).toEqual([0, 1, 2, 3, 4].map(at => at < lit(seen)));
     });
@@ -207,12 +210,12 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
     vi.advanceTimersByTime(1); tree = render();
     expect(phase(tree)).toBe('count'); expect(heading(tree)).toBe(w.hopFirst[1]);
     // The spinner shows its hop three ways: pips, a numeral and its name.
-    expect(spinner(tree).props).toMatchObject({ disabled: true, 'aria-label': sunLine(w.spinnerShows, 2), 'data-face': 2, 'data-ready': false });
-    expect(nodes(spinner(tree)).filter(n => n.type === 'i')).toHaveLength(2); expect(words(spinner(tree).props.children)).toBe('2');
+    expect(spinner(tree).props).toMatchObject({ disabled: true, 'aria-label': sunLine(w.spinnerShows, sunNumber(w, 2)), 'data-face': 2, 'data-ready': false });
+    expect(nodes(spinner(tree)).filter(n => n.type === 'i')).toHaveLength(2); expect(words(spinner(tree).props.children)).toBe('');
     expect(PADS.every(at => pad(tree, at).props.disabled === false)).toBe(true); expect(hinted(tree)).toEqual([]);
     pad(tree, 2).props.onClick!(); tree = render();
     expect(phase(tree)).toBe('hop'); expect(status(tree)).toBe(countAlong(w, 0, 1, 2)); expect(position(tree)).toBe(0);
-    expect(pad(tree, 1).props['data-here']).toBe(true); expect(pad(tree, 1).props['aria-label']).toBe(sunLine(w.padHero, 1));
+    expect(pad(tree, 1).props['data-here']).toBe(true); expect(pad(tree, 1).props['aria-label']).toBe(sunLine(w.padHero, sunNumber(w, 1)));
     expect(one(tree, 'the heading', n => 'focusKey' in n.props).props.muted).toBe(true);
     // Input is locked while the hero hops.
     expect(PADS.every(at => pad(tree, at).props.disabled === true)).toBe(true); expect(spinner(tree).props.disabled).toBe(true);
@@ -227,7 +230,7 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
     expect(one(tree, 'the heading', n => 'focusKey' in n.props).props.muted).toBe(false);
     vi.advanceTimersByTime(JOIN_MS - 1); expect(phase(render())).toBe('hop');
     vi.advanceTimersByTime(1); tree = render();
-    expect(phase(tree)).toBe('spin'); expect(heading(tree)).toBe(sunLine(w.spinOn, 2)); expect(spinner(tree).props).toMatchObject({ disabled: false, 'data-face': 0 });
+    expect(phase(tree)).toBe('spin'); expect(heading(tree)).toBe(sunLine(w.spinOn, sunNumber(w, 2))); expect(spinner(tree).props).toMatchObject({ disabled: false, 'data-face': 0 });
     expect(seat(tree, 0).props['data-fresh']).toBe(false); expect(lit(tree)).toBe(1);
   });
 
@@ -252,8 +255,8 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
     expect(position(tree)).toBe(2); expect(lit(tree)).toBe(1); expect(phase(tree)).toBe('spin');
     // From a pad on the path: the hero's own pad and the pads behind it do nothing either.
     spinOn(tree); tree = render();
-    expect(heading(tree)).toBe(sunLine(w.hopMore, 2, 2)); expect(status(tree)).toBe(''); expect(hinted(tree)).toEqual([]);
-    expect(pad(tree, 2).props['aria-label']).toBe(sunLine(w.padHero, 2)); expect(pad(tree, 3).props['aria-label']).toBe(sunLine(w.pad, 3));
+    expect(heading(tree)).toBe(sunLine(w.hopMore, sunNumber(w, 2), sunNumber(w, 2))); expect(status(tree)).toBe(''); expect(hinted(tree)).toEqual([]);
+    expect(pad(tree, 2).props['aria-label']).toBe(sunLine(w.padHero, sunNumber(w, 2))); expect(pad(tree, 3).props['aria-label']).toBe(sunLine(w.pad, sunNumber(w, 3)));
     for (const behind of [2, 1]) {
       pad(tree, behind).props.onClick!(); tree = render();
       expect(position(tree)).toBe(2); expect(lit(tree)).toBe(1); expect(phase(tree)).toBe('count'); expect(status(tree)).toBe(countOnLine(w, 2, 2));
@@ -292,13 +295,13 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
     expect(position(tree)).toBe(3); expect(lit(tree)).toBe(1); expect(heading(tree)).toBe(w.arrived[0]);
     vi.advanceTimersByTime(JOIN_MS); tree = render(); expect(phase(tree)).toBe('spin');
     // 3 to 6 passes two friends: they come one at a time, in order.
-    spinOn(tree); tree = render(); expect(heading(tree)).toBe(sunLine(w.hopMore, 3, 3));
+    spinOn(tree); tree = render(); expect(heading(tree)).toBe(sunLine(w.hopMore, sunNumber(w, 3), sunNumber(w, 3)));
     pad(tree, 6).props.onClick!(); vi.advanceTimersByTime(3 * HOP_MS); tree = render();
     expect(position(tree)).toBe(6); expect(lit(tree)).toBe(2); expect(heading(tree)).toBe(w.arrived[1]);
     vi.advanceTimersByTime(JOIN_MS); tree = render(); expect(lit(tree)).toBe(3); expect(heading(tree)).toBe(w.arrived[2]); expect(phase(tree)).toBe('hop');
     vi.advanceTimersByTime(JOIN_MS); tree = render(); expect(phase(tree)).toBe('spin'); expect(lit(tree)).toBe(3);
     // 6 to 7 brings nobody; 7 to 10 needs Chock's place first, then the child's own seat.
-    spinOn(tree); tree = render(); expect(face(tree)).toBe(1); expect(heading(tree)).toBe(sunLine(w.hopMore, 6, 1));
+    spinOn(tree); tree = render(); expect(face(tree)).toBe(1); expect(heading(tree)).toBe(sunLine(w.hopMore, sunNumber(w, 6), sunNumber(w, 1)));
     pad(tree, 7).props.onClick!(); vi.advanceTimersByTime(HOP_MS); tree = render();
     expect(position(tree)).toBe(7); expect(phase(tree)).toBe('spin'); expect(lit(tree)).toBe(3);
     spinOn(tree); tree = render(); expect(face(tree)).toBe(3);
@@ -331,8 +334,8 @@ describe.each(['en', 'he'] as const)('Five-Friend Sun (%s)', lang => {
     expect(seat(tree, CHOCK_SEAT).props).toMatchObject({ 'data-here': true, 'data-fresh': true, 'data-gap': false }); expect(spinner(tree).props.disabled).toBe(true);
     far.props.onClick!(); expect(lit(render())).toBe(4); expect(h.sound).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(JOIN_MS); tree = render();
-    expect(phase(tree)).toBe('spin'); expect(spinner(tree).props.disabled).toBe(false); expect(heading(tree)).toBe(sunLine(w.spinOn, 8));
-    spinOn(tree); tree = render(); expect(heading(tree)).toBe(sunLine(w.hopMore, 8, 2));
+    expect(phase(tree)).toBe('spin'); expect(spinner(tree).props.disabled).toBe(false); expect(heading(tree)).toBe(sunLine(w.spinOn, sunNumber(w, 8)));
+    spinOn(tree); tree = render(); expect(heading(tree)).toBe(sunLine(w.hopMore, sunNumber(w, 8), sunNumber(w, 2)));
     pad(tree, 10).props.onClick!(); vi.advanceTimersByTime(2 * HOP_MS); tree = render();
     expect(phase(tree)).toBe('sun'); expect(position(tree)).toBe(PATH_END); expect(lit(tree)).toBe(FRIEND_TOTAL); expect(heading(tree)).toBe(w.sun);
     // The hero has stepped off the path onto the navy pad.
@@ -465,15 +468,35 @@ describe('Five-Friend Sun words', () => {
     expect(en.description.length).toBeLessThanOrEqual(32); expect(he.description.length).toBeLessThanOrEqual(32);
   });
   it('writes the lines of a turn', () => {
-    expect(turnLine(en, 0, 0)).toBe('Tap the spinner.'); expect(turnLine(en, 3, 0)).toBe('You are on 3. Tap the spinner.');
-    expect(turnLine(en, 0, 1)).toBe('Hop 1 pad.'); expect(turnLine(en, 0, 2)).toBe('Hop 2 pads.'); expect(turnLine(en, 0, 3)).toBe('Hop 3 pads.');
-    expect(turnLine(en, 3, 2)).toBe('You are on 3. Hop 2 more.');
-    expect(countOnLine(en, 3, 2)).toBe('Count on from 3: four, five.'); expect(countOnLine(en, 0, 3)).toBe('Count from the start: one, two, three.'); expect(countOnLine(en, 9, 1)).toBe('Count on from 9: ten.');
+    expect(turnLine(en, 0, 0)).toBe('Tap the spinner.'); expect(turnLine(en, 3, 0)).toBe('You are on three. Tap the spinner.');
+    expect(turnLine(en, 0, 1)).toBe('Hop one pad.'); expect(turnLine(en, 0, 2)).toBe('Hop two pads.'); expect(turnLine(en, 0, 3)).toBe('Hop three pads.');
+    expect(turnLine(en, 3, 2)).toBe('You are on three. Hop two more.');
+    expect(countOnLine(en, 3, 2)).toBe('Count on from three: four, five.'); expect(countOnLine(en, 0, 3)).toBe('Count from the start: one, two, three.'); expect(countOnLine(en, 9, 1)).toBe('Count on from nine: ten.');
     expect(countAlong(en, 3, 1, 2)).toBe('four…'); expect(countAlong(en, 3, 2, 2)).toBe('four… five.'); expect(countAlong(en, 7, 3, 3)).toBe('eight… nine… ten.');
-    expect(sunLine(en.friendsHere, 3)).toBe('3 of 5 friends here.'); expect(sunLine(en.pad, 7)).toBe('Pad 7'); expect(sunLine(en.spinnerShows, 2)).toBe('The spinner shows 2.');
+    expect(friendsLine(en, 3)).toBe('three of five friends here.'); expect(friendsLine(en, 0)).toBe('No friends here yet.'); expect(sunLine(en.pad, sunNumber(en, 7))).toBe('Pad seven'); expect(sunLine(en.spinnerShows, sunNumber(en, 2))).toBe('The spinner shows two.');
     expect(en.roomCue).toBe('Chock’s pad is far away. Bring it into the circle.');
-    expect(turnLine(he, 3, 2)).toBe('עומדים על 3. קופצים עוד 2.'); expect(countOnLine(he, 3, 2)).toBe('ממשיכים לספור מ־3: ארבע, חמש.');
-    expect(countAlong(he, 3, 2, 2)).toBe('ארבע… חמש.'); expect(sunLine(he.friendsHere, 3)).toBe('3 מתוך 5 חברים כאן.');
+    expect(turnLine(he, 3, 2)).toBe('עומדים על שלוש. קופצים עוד שתיים.'); expect(countOnLine(he, 3, 2)).toBe('ממשיכים לספור מ־שלוש: ארבע, חמש.');
+    expect(countAlong(he, 3, 2, 2)).toBe('ארבע… חמש.'); expect(friendsLine(he, 3)).toBe('חברים במעגל: שלוש מתוך חמש.');
+    // No digit anywhere in the game's own words (the kid register's no-digits rule).
+    for (const lang of ['en', 'he'] as const) for (let at = 0; at <= PATH_END; at++) for (let spin = 0; spin <= 3; spin++) expect(`${turnLine(FIVE_FRIEND_SUN_COPY[lang], at, spin)} ${countOnLine(FIVE_FRIEND_SUN_COPY[lang], at, Math.max(1, spin))} ${friendsLine(FIVE_FRIEND_SUN_COPY[lang], Math.min(at, FRIEND_TOTAL))}`).not.toMatch(/[0-9]/);
     expect(sunLine('{0}{1}{2}', 'a')).toBe('a');
+  });
+});
+
+describe('Five-Friend Sun with the Studio Game Cut (KS3 E: one tap to play)', () => {
+  it('opens on its first action with the default challenge; Little/Bigger stays on the HUD until a friend arrives', () => {
+    h.quick = true;
+    let tree = mount(); tree = render();
+    expect(phase(tree)).toBe('spin');
+    expect(nodes(tree).some(n => n.props.className?.includes?.('adventure-go'))).toBe(false);
+    const picker = one(tree, 'the challenge picker', n => n.type === ChallengePicker);
+    picker.props.onChange('explore'); tree = render(); tree = render();
+    expect(phase(tree)).toBe('spin');
+    expect(one(tree, 'the challenge picker', n => n.type === ChallengePicker).props.value).toBe('explore');
+  });
+  it('keeps the ready card and Start with ?studioNext=0', () => {
+    h.quick = false;
+    const tree = mount();
+    expect(phase(tree)).toBe('ready');
   });
 });

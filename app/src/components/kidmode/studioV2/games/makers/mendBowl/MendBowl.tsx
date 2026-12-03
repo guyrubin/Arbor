@@ -624,7 +624,7 @@ export default function MendBowl() {
   const zoom = phase === 'open' ? (settled ? 1 : 1.42) : phase === 'slip' ? 1.12 : phase === 'fit' && note === 'whole' ? 1.14 : phase === 'gold' ? near : phase === 'finale' ? (push ? Math.min(1.6, near * (short ? 1 : 1.12)) : 1.02) : 1;
   // In the set-piece the bowl rides a little high, so the caption sits under it and never on it.
   const camera = { x: focus.x, y: focus.y + (phase === 'finale' && push ? (short ? 0.07 : 0.05) : 0), zoom };
-  const host = phase === 'gold' ? 'bebe' as const : 'chock' as const;
+  const host = 'chock' as const;
   const turns = [
     <HudButton key="l" label={w.turnLeft} icon={<RotateCcw aria-hidden="true" />} iconOnly size="l" cue={helps < 0} onClick={() => turn(-ROTATE_STEP)} data={{ 'data-turn': 'left' }} />,
     <HudButton key="r" label={w.turnRight} icon={<RotateCw aria-hidden="true" />} iconOnly size="l" cue={helps > 0} onClick={() => turn(ROTATE_STEP)} data={{ 'data-turn': 'right' }} />,
@@ -680,7 +680,7 @@ export default function MendBowl() {
         {/* The scene keeps its own left and right in both languages; only the HUD follows the reading direction. */}
         <PlayStage id="mend-bowl" grade={phase === 'finale' ? 'warm' : light} camera={camera} shake={shake} parallax world={world}>
           {phase === 'open' && <PlayOpening title={w.title} place={w.where} onDone={begin} />}
-          <HudCoach who={host} mood={mood} line={say ?? cue} onPoke={patHost} pokeLabel={host === 'bebe' ? w.bebe : w.chock} />
+          <HudCoach who={host} mood={mood} line={say ?? cue} onPoke={patHost} pokeLabel={w.chock} />
           <HudQuest label={w.questName} current={chapter} steps={[
             { key: 'glaze-job', label: w.questGlaze, done: chapter > 0, icon: <Droplet aria-hidden="true" /> },
             { key: 'fit-job', label: w.questFit, done: chapter > 1, icon: <Puzzle aria-hidden="true" /> },

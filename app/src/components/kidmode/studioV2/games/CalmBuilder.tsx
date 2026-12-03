@@ -13,6 +13,8 @@ import "./adventures/adventures.css";
 import "./studioGames.css";
 import { StudioPlayHero } from "../StudioPlayHero";
 import { useStudioCreations } from "../studioCreations";
+import { studioNextFlagOn } from "../studioNextFlag";
+import CalmCorner from "./CalmCorner";
 
 /** B-KID-173: the corner's things are the Season 01 kit's own props (the Bop
  * toy world and the makers' kit library), never line drawings. The kit has no
@@ -116,7 +118,10 @@ function BuilderPlay() {
   </GameShell>;
 }
 
+/** KS3 E2: with the next games on, Calm Builder is the Game Cut corner (CalmCorner);
+ *  ?studioNext=0 keeps this original builder. Both keep a `corner` creation. */
 export default function CalmBuilder() {
   const childId = useArborOptional()?.childProfile?.id ?? "";
+  if (studioNextFlagOn()) return <CalmCorner key={childId} />;
   return <BuilderPlay key={childId} />;
 }

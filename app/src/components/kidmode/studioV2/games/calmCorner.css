@@ -1,0 +1,62 @@
+@import "../studioTokens.css";
+/* Calm Builder, the Game Cut (KS3 E2). The room fills the stage; the hero and
+   the things stand on its floor; the tray of pictures and the actions are the
+   kit's HUD dock. Tokens only, no colour literal. Motion is decoration and is
+   cut under reduced motion (the kit's own rule covers the stage). */
+/* The room stands above the dock (--cc-dock is the dock's share of the stage), so
+   every spot on its floor stays in view; a soft copy of it fills behind the dock. */
+.cc-stage .play-stage__world { --cc-dock: 23%; --cc-top: 13%; }
+.cc-room { position: absolute; inset-inline: 0; inset-block: 0 var(--cc-dock); display: block; inline-size: 100%; block-size: calc(100% - var(--cc-dock)); object-fit: cover; object-position: 50% 78% !important; }
+.cc-room-under { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; filter: blur(14px) saturate(.9); scale: 1.08; opacity: .9; }
+.cc-room-under + .cc-room { -webkit-mask-image: linear-gradient(180deg, black 86%, transparent); mask-image: linear-gradient(180deg, black 86%, transparent); }
+.cc-room--plain { background: linear-gradient(180deg, var(--studio-mist), var(--studio-pearl)); }
+/* The light is a wash over the room; evening is warm, starlight a soft cool dim (never navy). */
+.cc-light { position: absolute; inset: 0; pointer-events: none; transition: background-color .5s var(--studio-ease-soft); }
+.cc-light[data-light=evening] { background: color-mix(in srgb, var(--studio-signal) 14%, transparent); }
+.cc-light[data-light=night] { background: color-mix(in srgb, var(--studio-graphite) 26%, transparent); }
+
+/* The floor: everything is placed by its foot line, in % of the stage. */
+.cc-floor { position: absolute; inset-inline: 0; inset-block: var(--cc-top) var(--cc-dock); --cc-unit: min(22cqmin, 150px); }
+.cc-hero { position: absolute; inset-inline-start: 50%; inset-block-start: 90%; translate: -50% -100%; display: block; pointer-events: none; }
+[dir=rtl] .cc-hero { translate: 50% -100%; }
+.cc-spot { position: absolute; inset-inline-start: var(--x); inset-block-start: var(--y); translate: -50% -100%;
+  display: grid; place-items: end center; inline-size: var(--cc-unit); block-size: var(--cc-unit); min-inline-size: var(--studio-tap); min-block-size: var(--studio-tap);
+  margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+[dir=rtl] .cc-spot { translate: 50% -100%; }
+/* An empty spot is a soft glass mark on the floor; while a thing is held, the free spots pulse with a signal ring. */
+.cc-spot__mark { position: absolute; inset-inline: 12%; inset-block-end: -6%; block-size: 22%; border-radius: 50%;
+  background: color-mix(in srgb, var(--studio-surface) 58%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--studio-surface) 90%, transparent), 0 4px 12px var(--studio-shade); }
+.cc-spot[data-filled=true] .cc-spot__mark { background: color-mix(in srgb, var(--studio-graphite) 18%, transparent); box-shadow: none; filter: blur(2px); }
+.cc-spot[data-armed=true] .cc-spot__mark { box-shadow: 0 0 0 3px var(--studio-signal), 0 4px 12px var(--studio-shade); animation: cc-pulse 1.6s ease-in-out infinite; }
+.cc-spot[data-held=true] .cc-thing { translate: 0 -10%; filter: drop-shadow(0 0 0 var(--studio-teal-ink)) drop-shadow(0 10px 10px var(--studio-shade)); outline: 3px solid var(--studio-teal-ink); outline-offset: 4px; border-radius: 18px; }
+.cc-spot:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 4px; border-radius: 18px; }
+.cc-thing { position: relative; display: block; inline-size: calc(100% * var(--s, 1)); block-size: calc(100% * var(--s, 1)); object-fit: contain; object-position: 50% 100%;
+  filter: drop-shadow(0 8px 8px var(--studio-shade)); transition: translate .2s var(--studio-ease-spring); pointer-events: none; }
+.cc-thing--hop { animation: cc-hop .6s var(--studio-ease-spring) both; }
+
+/* The tray of pictures and the actions: the kit's dock, two rows on a phone. */
+.cc-tray, .cc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex-basis: 100%; pointer-events: none; }
+.cc-tray { padding: 8px; border: 1px solid var(--play-glass-edge); border-radius: 24px; background: var(--play-glass); -webkit-backdrop-filter: var(--play-blur); backdrop-filter: var(--play-blur); box-shadow: var(--play-glass-shade); max-inline-size: min(100%, 720px); margin-inline: auto; }
+.cc-pick { position: relative; display: grid; place-items: center; inline-size: 66px; block-size: 66px; margin: 0; padding: 6px; border: 0; border-radius: 18px;
+  background: color-mix(in srgb, var(--studio-surface) 72%, transparent); cursor: pointer; pointer-events: auto; touch-action: manipulation; transition: scale .16s var(--studio-ease-spring); }
+.cc-pick img { position: absolute; inset: 6px; inline-size: calc(100% - 12px); block-size: calc(100% - 12px); object-fit: contain; pointer-events: none; }
+.cc-pick:active { scale: .92; }
+.cc-pick[aria-pressed=true] { background: var(--studio-teal-soft); box-shadow: 0 0 0 2.5px var(--studio-teal-ink); }
+.cc-pick[data-in-room=true] img { opacity: .55; }
+.cc-pick__in { position: absolute; inset-inline-end: 2px; inset-block-start: 2px; inline-size: 20px; block-size: 20px; padding: 3px; border-radius: 50%; background: var(--studio-teal-ink); color: var(--studio-surface); stroke-width: 3; }
+.cc-pick:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 2px; }
+
+@container play (max-width: 560px) {
+  .cc-stage .play-stage__world { --cc-dock: 38%; --cc-top: 12%; }
+  .cc-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; inline-size: 100%; }
+  .cc-pick { inline-size: 100%; block-size: 60px; padding: 4px; }
+  .cc-floor { --cc-unit: min(26cqmin, 110px); }
+}
+@container play (max-height: 560px) {
+  .cc-stage .play-stage__world { --cc-dock: 30%; }
+  .cc-pick { inline-size: 52px; block-size: 52px; }
+}
+
+@keyframes cc-hop { 0% { translate: 0 30%; scale: .6; opacity: .2; } 55% { translate: 0 -14%; scale: 1.08; opacity: 1; } 100% { translate: 0 0; scale: 1; } }
+@keyframes cc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .cc-thing--hop, .cc-spot[data-armed=true] .cc-spot__mark { animation: none; } }

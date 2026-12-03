@@ -44,7 +44,7 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 let readings = 0;
 const learned = { steer: false, steady: false };
 type Hint = 'setSail' | 'steer' | 'steady';
-const HOSTS: readonly CoachWho[] = ['aya', 'pep', 'chock', 'gobgob'];
+const HOSTS: readonly CoachWho[] = ['aya', 'pep', 'chock', 'aya'];
 const GRADES = ['day', 'day', 'cool', 'warm'] as const;
 
 interface TurnAnim { from: number; to: number; start: number; dur: number; settle: SpreadIndex; glide: boolean }
@@ -517,13 +517,13 @@ export default function PaperBoat() {
     if (!b.harbour.docked) {
       const result = harbourStep(b.harbour, dt, laneForAngle(b.wheel[3], d));
       book.current = { ...b, harbour: result.harbour };
-      if (result.held && !waitingQuay.current && clock.current - lastInput.current > 1.2) tell('gobgob', 'curious', words.quay);
+      if (result.held && !waitingQuay.current && clock.current - lastInput.current > 1.2) tell(host(3), 'curious', words.quay);
       waitingQuay.current = result.held;
       if (result.docked) {
         stamps.current.dock = clock.current; waitingQuay.current = false; lively.current = clock.current + 12;
         audio.current?.bell(); sound.current?.setPiece(); buzz(); bump(); freeze.current = now() + 90;
         burst(QUAY_X, LANE_Y[0], 8, 'ring', { size: 1.4 }); burst(QUAY_X, LANE_Y[0], 8, 'drop', { count: 10, angle: -90, arc: 160 });
-        tell('gobgob', 'wow', words.docked);
+        tell(host(3), 'wow', words.docked);
         const quay = project(QUAY_X - 40, 130, 40), { w: width, h: height } = live.current.fit;
         setFinale(true); if (!live.current.fit.portrait) setShot({ x: quay.left / width, y: quay.top / height, zoom: still ? 1 : 1.16 });
       }
@@ -549,7 +549,7 @@ export default function PaperBoat() {
       return true;
     }
     if (stamps.current.home !== null && !stamps.current.told) {
-      if ((clock.current - stamps.current.home) * 1000 >= HOME_MS) { stamps.current.told = true; flourish(3); setFinale(false); tell('gobgob', 'happy', words.end); }
+      if ((clock.current - stamps.current.home) * 1000 >= HOME_MS) { stamps.current.told = true; flourish(3); setFinale(false); tell(host(3), 'happy', words.end); }
       return true;
     }
     return dirty || !still;

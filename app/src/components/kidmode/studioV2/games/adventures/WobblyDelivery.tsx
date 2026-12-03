@@ -8,7 +8,7 @@ import { GameShell, GameFinish } from '../../../game/GameShell';
 import { kidSfx, useKidReadAloudMuted } from '../../../audio/kidAudio';
 import { StudioPlayHero } from '../../StudioPlayHero';
 import { useAdventureVoice } from './AdventureGuide';
-import { AdventureHeading, AdventureSteps, ChallengePicker } from './AdventureShared';
+import { AdventureHeading, AdventureSteps, ChallengePicker, useQuickStart } from './AdventureShared';
 import { ADVENTURE_COPY } from './adventureCopy';
 import { defaultChallenge, type Challenge } from './adventureRules';
 import { BopCheer, BopFriend, BopScene, BopSprite } from './BopArt';
@@ -216,11 +216,12 @@ export default function WobblyDelivery() {
     if (!mutedRef.current) sayFiles(clips, 0);
   };
 
+  const start = useQuickStart(phase, begin);
   return <GameShell fullBleed autoNarrate={false} worldId="memory" title={w.title} instruction={w.instruction} hearIt={narration}>
     {phase === 'done'
       ? <GameFinish title={w.finishTitle} subtitle={w.transfer} onPlayAgain={() => reset(challenge)} playAgainLabel={shared.again} homeLabel={shared.home} />
       : <section className="adventure adventure--bop adventure--delivery" data-adventure="delivery" data-phase={phase} dir={lang === 'he' ? 'rtl' : 'ltr'}>
-        <div className="adventure-toolbar">{phase === 'ready' && <ChallengePicker value={challenge} onChange={reset} words={shared} />}<AdventureSteps done={roundsDone} total={DELIVERY_ROUNDS} /></div>
+        <div className="adventure-toolbar">{(phase === 'ready' || (start.quick && roundsDone === 0)) && <ChallengePicker value={challenge} onChange={level => { start.rearm(); reset(level); }} words={shared} />}<AdventureSteps done={roundsDone} total={DELIVERY_ROUNDS} /></div>
         <AdventureHeading focusKey={`${round}:${phase === 'carry' ? 'fetch' : phase}`} onHear={hear} muted={guide.muted || busy} hearLabel={w.hear}>{cue}</AdventureHeading>
         <div className="bop-stage delivery-stage" data-phase={phase} data-shelf={shelf.length}>
           <BopCheer beat={phase === 'thanks' || phase === 'bloom' ? `${phase}:${roundsDone}` : null} big={phase === 'bloom'} />

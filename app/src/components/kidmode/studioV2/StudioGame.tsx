@@ -15,6 +15,7 @@ import { sneakFreezeFlagOn } from "../kidWorlds";
 import { leaveGameSitting, openGameSitting, replayGameSitting, sittingScope } from "../../../lib/gameSittings";
 import { kidSfx } from "../audio/kidAudio";
 import { GameFinish, GameShell } from "../game/GameShell";
+import { kidHomeNow, setKidHome } from "../kidChrome";
 import { GameCompletionProvider } from "../game/GameSessionContext";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { isStudioMakerId, studioActivity, studioActivityFits, type StudioActivityId } from "./studioCatalog";
@@ -28,8 +29,10 @@ import { StudioAdventureScene, isStudioAdventure } from './StudioAdventureScene'
 import { StudioPlayHero } from './StudioPlayHero';
 import { StudioCreationResult } from './StudioCreationResult';
 import type { StudioCreation } from './studioCreations';
+import { StudioGameOpening } from './StudioGameOpening';
+import { studioNextFlagOn } from './studioNextFlag';
 import { StudioPlaceContext } from './studioPlace';
-import { STUDIO3_ROOM_PLATES, type Studio3RoomId } from '../../../lib/studio3Art';
+import { STUDIO3_ROOM_PLATES, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StudioOriginWords } from './studio3/studio3Origin';
 
 const RiverRescue = lazy(STUDIO_ACTIVITY_LOADERS['river-rescue']);
@@ -115,7 +118,20 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
   const backLabel = origin?.back ?? words.back;
   const placeName = origin ? origin.name : activity ? labels.worlds[activity.worldId].title : null;
   const roomPlate = origin?.room ?? null;
-  const voice = studioGameVoice(activityId, lang, activity?.worldId);
+  // Kids Studio 3.0: the room the game was opened from lends its host to a game without one.
+  const voice = studioGameVoice(activityId, lang, activity?.worldId, roomPlate ? studio3Host(roomPlate).crew : undefined);
+  // A game opened from a 3.0 room goes Home to that room: Sneak's Home and a finish card's
+  // Home use the overlay's Home action, which otherwise lands on the valley.
+  const backRef = useRef(onBack); backRef.current = onBack;
+  useEffect(() => {
+    if (!roomPlate) return;
+    const before = kidHomeNow();
+    setKidHome(() => backRef.current());
+    return () => setKidHome(before);
+  }, [roomPlate]);
+  // One intro pattern (KS3 E1): with the next games on, every game opens on the Game Cut kit's opening shot.
+  // ?studioNext=0 keeps the original games and their original card.
+  const gameCutIntro = studioNextFlagOn();
   // A maker opens on its own opening shot (title on the picture, the host, a tap to skip),
   // so it goes straight into play: no second title card in front of it.
   const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isStudioMakerId(activityId) ? "play" : "intro");
@@ -219,6 +235,15 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
       </GameCompletionProvider>
     </div>
   </div>;
+
+  if (phase === "intro" && gameCutIntro) {
+    const picture = cover ? { src: cover.src480, srcSet: cover.srcSet } : art ? { src: art.src480, srcSet: kidArtSrcSet(art), objectPosition: art.objectPosition } : null;
+    return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-studio-phase="intro" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
+      <div className="studio-game-view__mechanic">
+        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} place={placeName ?? copy.title} voice={voice} picture={picture} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
+      </div>
+    </div>;
+  }
 
   const resultActions = <div className="studio-game-card__actions">
     <button type="button" data-studio-replay="" className="studio-game-button-v2" onClick={() => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }}><RotateCcw size={20} aria-hidden="true" />{words.again}</button>

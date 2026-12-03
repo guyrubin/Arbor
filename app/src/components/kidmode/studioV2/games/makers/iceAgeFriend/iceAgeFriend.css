@@ -35,7 +35,7 @@
 .iaf-crew { position: absolute; inset-block-end: max(calc(var(--play-safe-b, 14px) + 112px), 16%); display: flex; align-items: flex-end; gap: calc(var(--iaf-tall, 300px) * .012); pointer-events: none; }
 .iaf-floor[data-side=left] .iaf-crew { left: 5%; }
 .iaf-floor[data-side=right] .iaf-crew { right: 5%; flex-direction: row-reverse; }
-.iaf-friend { position: relative; flex: none; display: block; block-size: max(calc(var(--iaf-tall, 300px) * var(--iaf-friend-tall, .3)), 40px); inline-size: max(calc(var(--iaf-tall, 300px) * var(--iaf-friend-tall, .3) * var(--iaf-friend-aspect, .45)), 26px); padding: 0; border: 0; border-radius: 12px; background: transparent; pointer-events: auto; transform-origin: 50% 100%; }
+.iaf-friend { position: relative; flex: none; display: block; block-size: max(calc(var(--iaf-tall, 300px) * var(--iaf-friend-tall, .3)), 44px); inline-size: max(calc(var(--iaf-tall, 300px) * var(--iaf-friend-tall, .3) * var(--iaf-friend-aspect, .45)), 44px); padding: 0; border: 0; border-radius: 12px; background: transparent; pointer-events: auto; transform-origin: 50% 100%; }
 /* A real tap target round even the smallest friend. */
 .iaf-friend::before { content: ''; position: absolute; inset-block-end: -8px; left: 50%; inline-size: max(100%, var(--studio-tap)); block-size: max(100%, var(--studio-tap)); translate: -50% 0; }
 /* A soft contact shadow where each stands, falling toward us, away from the window. */

@@ -132,7 +132,7 @@ function read(lang: 'en' | 'he') {
 
   // the homecoming: the quay waits for the boat, then the set-piece runs by itself and only then offers the end
   tree = turnPage(3) as Node[];
-  expect(of(tree, HudCoach)!.props.who).toBe('gobgob'); expect(of(tree, PlaySetPiece)!.props.active).toBe(false);
+  expect(of(tree, HudCoach)!.props.who).toBe('aya'); expect(of(tree, PlaySetPiece)!.props.active).toBe(false);
   tree = run(9); expect(root(tree).props['data-pb-docked']).toBe(false);
   of(tree, PaperWheel)!.props.onTurn(angleForLane(QUAY_LANE, dir));
   tree = until('data-pb-docked', true, 12);
