@@ -9,7 +9,7 @@
 /* Phones: 56 px of the 72 px figure, scaled from its feet so it stays on the tile's edge. */
 @media (max-width: 640px) { .studio-activity-picture__hero { transform: scale(.78); } }
 /* Maker covers (StudioMakerArt): an SVG scene that fills whatever box holds it. */
-.studio-maker-cover { display: block; position: relative; inline-size: 100%; block-size: 100%; overflow: hidden; background: var(--studio-canvas); }
+.studio-maker-cover { display: block; position: relative; inline-size: 100%; block-size: 100%; overflow: hidden; background: var(--studio-pearl); }
 .studio-maker-cover > svg { display: block; inline-size: 100%; block-size: 100%; }
 .studio-game-card__window > .studio-maker-cover, .studio-game-view__environment > .studio-maker-cover { position: absolute; inset: 0; }
 /* Behind the card a maker's cover is a soft daylight wash, like every game's art (v30). */

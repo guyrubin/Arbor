@@ -49,7 +49,6 @@ const SRC = path.join(__dirname, "..");
 const KID_SURFACE_GRAPH = [
   // the shell
   "components/kidmode/KidModeOverlay.tsx",
-  "components/kidmode/KidDashboard.tsx",
   "components/kidmode/KidComicsShelf.tsx",
   "components/kidmode/KidErrorBoundary.tsx",
   "components/kidmode/HoldExitButton.tsx",
@@ -84,7 +83,7 @@ const KID_SURFACE_GRAPH = [
 ];
 
 /** In the WORLDS table but unreachable from Kid Mode: its entry is flagged
- *  `parentOnly`, so the arcade grid skips it and no KidDashboard tile
+ *  `parentOnly`, so the arcade grid skips it and no kid home tile
  *  pre-selects it. It is a parent-register surface by its own header. Listed so
  *  the exclusion is a conscious decision, not an omission. (Until KID-06 the
  *  exclusion rode on the `isNew` filter, which hid three real kid worlds with
@@ -151,12 +150,6 @@ function correctnessCountHits(src: string): string[] {
 const FROZEN: Partial<Record<string, Partial<Record<RuleId, { count: number; reason: string }>>>> = {
   "components/practice/EarlyReadingTrack.tsx": {
     kitShell: { count: 1, reason: "lane K deferred: the parent SectionCard shell inside Spell Forge → PlayPanel swap is a separate slice" },
-  },
-  "components/kidmode/KidModeOverlay.tsx": {
-    adultWords: { count: 2, reason: "kid.exit.backToParent(.Aria) — the hold-to-exit control is the PARENT's own affordance (3 s gate); the word names its owner, not the child's game" },
-  },
-  "components/kidmode/KidDashboard.tsx": {
-    adultWords: { count: 2, reason: "the same two hold-to-exit labels, rendered in the kid home header" },
   },
   "components/practice/MimicMatch.tsx": {
     // OBJ-KID-03 fixup: MimicStudioTab now renders this block on the parent door

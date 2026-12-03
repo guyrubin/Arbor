@@ -33,6 +33,8 @@ export const PAPER_BOAT_COPY = {
     lanes: ['towards the far bank', 'down the middle', 'towards the near bank'], steady: 'steady', windy: 'the wind is pulling',
     coach: {
       open: 'A pop-up book! Shall we open it?',
+      /** KS3-I D2: said with the step's own line when the idle hint's hand first shows. */
+      seeHand: 'See the hand?',
       launch: 'Slide the boat into the stream.',
       afloat: 'It floats! Turn the wheel to steer.',
       bump: 'Bump! A soft stone. Steer round.',
@@ -90,6 +92,7 @@ export const PAPER_BOAT_COPY = {
     lanes: ['אל הגדה הרחוקה', 'באמצע הנהר', 'אל הגדה הקרובה'], steady: 'יציב', windy: 'הרוח מושכת',
     coach: {
       open: 'ספר קופץ! פותחים אותו?',
+      seeHand: 'רואים את היד?',
       launch: 'מחליקים את הסירה אל הפלג.',
       afloat: 'היא צפה! מסובבים את ההגה ומנווטים.',
       bump: 'בום קטן! אבן רכה. עוקפים אותה.',

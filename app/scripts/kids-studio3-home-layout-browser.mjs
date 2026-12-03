@@ -7,7 +7,10 @@
  *  (capture/release-config.mjs), EN and HE, with and without a plan, morning and evening,
  *  quest loading/started/done, no hero, and the All games sheet. Synthetic data only; no network.
  *  Stream G adds: the Continue card (alone and displaced by a plan into Sprout's hint), Sprout's
- *  "Take me", labelled dock buttons, the full-bleed valley, and the All games tiles with the hero. */
+ *  "Take me", labelled dock buttons, the full-bleed valley, and the All games tiles with the hero.
+ *  KS3-I (stream A): exactly one visible dark primary (.studio-v2__action-button, Let's play) in
+ *  every cell, 390x844 and 1280x800 included; "Take me" only where Sprout suggests somewhere other
+ *  than Let's play goes; All games is a picture index of the rooms (no world doors, no hero sprite). */
 import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,7 +22,7 @@ const output = process.env.KIDS_STUDIO3_LAYOUT_DIR || path.resolve('output/kids-
 await mkdir(output, { recursive: true });
 const publicDir = path.resolve('public');
 
-const A2_SIZES = [[360, 640], [360, 740], [375, 667], [390, 844], [414, 896], [768, 1024], [1024, 768], [1280, 720], [1440, 900]];
+const A2_SIZES = [[360, 640], [360, 740], [375, 667], [390, 844], [414, 896], [768, 1024], [1024, 768], [1280, 720], [1280, 800], [1440, 900]];
 const ONLY = process.env.KIDS_STUDIO3_LAYOUT_ONLY; // e.g. 360x640 for a quick local look
 const sizes = [...new Map([...A2_SIZES, ...DEVICE_VIEWPORTS.map((v) => [v.w, v.h])].map(([w, h]) => [`${w}x${h}`, [w, h]])).values()].filter(([w, h]) => !ONLY || ONLY.split(',').includes(`${w}x${h}`));
 
@@ -63,6 +66,7 @@ if (process.argv.includes('--build-only')) { console.log('Kids Studio 3.0 home l
 
 const PLAN = { id: 'plan-poo-sit.synthetic', bookId: 'plan-poo-sit.synthetic', kind: 'plan', pattern: 'plan-poo-sit', lang: 'en', stepMenuIds: ['sit-after-meal', 'the-box', 'just-try'], minutes: 5, time: 'evening', boxItemIds: ['song'], durationDays: 14, approvedAt: new Date(Date.now() - 2 * 86400000).toISOString(), approvedBy: 'synthetic', createdAt: 't', updatedAt: 't', status: 'active' };
 // state: [name, fixture patch, action]
+const ROOM_ORDER = ['toybox', 'story', 'sound', 'trail', 'cozy'];
 const STATES = [
   ['quest-new', { plan: false, quest: 0, hero: true, hour: 10 }],
   ['quest-loading', { plan: false, quest: 0, questLoaded: false, hero: true, hour: 10 }],
@@ -146,7 +150,10 @@ try {
           // Text cut by a line clamp or an ellipsis: the card's line, the today card's words.
           // Short landscape keeps the rail's second line to one line with an ellipsis (64 px rail).
           clipped: [...document.querySelectorAll(`.s3-home__guide > p, .s3-rail__quest strong, ${matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? '' : '.s3-rail__quest small, '}.s3-home__say`)].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
-          doorSprites: [...document.querySelectorAll('#s3-all-games [data-studio3-world]')].map((el) => { const art = el.querySelector('.s3-door__art').getBoundingClientRect(); const img = [...el.querySelectorAll('img[data-hero-pose]')].find((i) => getComputedStyle(i).opacity !== '0' && getComputedStyle(i).visibility !== 'hidden'); if (!img) return { id: el.dataset.studio3World, none: true }; const b = img.getBoundingClientRect(); return { id: el.dataset.studio3World, inside: b.left >= art.left - 1 && b.right <= art.right + 1 && b.top >= art.top - 1 && b.bottom <= art.bottom + 1, gap: Math.round(art.bottom - b.bottom), box: [Math.round(b.left - art.left), Math.round(b.top - art.top), Math.round(b.width), Math.round(b.height), Math.round(art.width), Math.round(art.height)] }; }),
+          // KS3-I A5: the one dark primary on the screen.
+          primaries: [...document.querySelectorAll('.studio-v2__action-button')].filter((el) => { const b = el.getBoundingClientRect(), cs = getComputedStyle(el); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }).length,
+          // KS3-I A1: the sheet's hero sprites (none: the sheet is pictures of activities).
+          sheetHeroes: document.querySelectorAll('#s3-all-games img[data-hero-pose], #s3-all-games [data-hero-stub], #s3-all-games .studio-play-hero').length,
           takeMe: r(document.querySelector('[data-studio3-take-me]')),
           questSpill: (() => { const b = document.querySelector('.s3-rail__quest'), rail = document.querySelector('.s3-rail'); if (!b || !rail) return false; const x = b.getBoundingClientRect(), y = rail.getBoundingClientRect(); return x.bottom > y.bottom + 1 || x.top < y.top - 1 || [...b.querySelectorAll('strong, small')].some((t) => t.getBoundingClientRect().bottom > y.bottom + 1); })(),
           // A tap on Sprout's middle reaches Sprout, not the sign standing at its pot.
@@ -154,7 +161,9 @@ try {
           hello: r(document.querySelector('.s3-home__hello')),
           guideOverflow: (() => { const g = document.querySelector('.s3-home__guide'), c = document.querySelector('.s3-home__hello'); if (!g) return true; const a = g.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right > b.right + 1 || a.left < b.left - 1 || a.bottom > b.bottom + 1; })(),
           dockButtons: [...document.querySelectorAll('.s3-dock button')].map((el) => { const b = el.getBoundingClientRect(); const label = el.querySelector('span') ?? el; return { name: el.textContent.trim(), w: b.width, h: b.height, clipped: label.scrollWidth > label.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1, wraps: (() => { const range = document.createRange(); range.selectNodeContents(label); return new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1; })(), aria: el.getAttribute('aria-label') }; }),
-          doors: [...document.querySelectorAll('#s3-all-games [data-studio3-world]')].map((el) => ({ id: el.dataset.studio3World, hero: !!el.querySelector('.s3-door__hero > *'), title: el.querySelector('.s3-door__title')?.textContent.trim(), box: r(el) })),
+          doors: document.querySelectorAll('#s3-all-games [data-studio3-world]').length,
+          rooms: [...document.querySelectorAll('#s3-all-games [data-studio3-sheet-room]')].map((el) => el.dataset.studio3SheetRoom),
+          tiles: [...document.querySelectorAll('#s3-all-games [data-studio3-sheet-tile]')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.studio3SheetTile, title: el.querySelector('.s3-tile__title')?.textContent.trim(), w: b.width, h: b.height, x: b.x, right: b.right }; }),
           labelsThroughSheet: (() => { const sheet = document.querySelector('.s3-sheet'); if (!sheet) return []; const sb = sheet.getBoundingClientRect(); return [...document.querySelectorAll('.s3-portal__label')].filter((l) => { const b = l.getBoundingClientRect(); const x = b.x + b.width / 2, y = b.y + b.height / 2; if (x < sb.left || x > sb.right || y < sb.top || y > sb.bottom) return false; const hit = document.elementFromPoint(x, y); return !!hit && !sheet.contains(hit); }).map((l) => l.textContent); })(),
         };
       });
@@ -188,16 +197,19 @@ try {
       const planInCard = patch.plan && w > h && h <= 520;
       // A Sprout tap there swaps the card to the hint (the first: the displaced creation).
       if (patch.plan && patch.creation && (planInCard ? action === 'sprout' : action !== 'sprout') && m.hintKey !== 'continue') fail(`Sprout's first hint is ${m.hintKey}, not the displaced creation`);
-      if (action !== 'hop' && (!planInCard || action === 'sprout')) {
-        if (!m.takeMe) fail('no "Take me" with Sprout\'s hint');
-        else if (m.takeMe.width < 44 || m.takeMe.height < 44) fail(`"Take me" is ${Math.round(m.takeMe.width)}x${Math.round(m.takeMe.height)}`);
-      }
+      // KS3-I A5: Let's play goes where Sprout suggests (or continues the creation), so "Take me"
+      // shows only when the hint names somewhere else: a creation's Let's play beside a quest/room hint.
+      const wantTake = !!patch.creation && m.hintKey !== null && m.hintKey !== 'continue';
+      if (wantTake && !m.takeMe) fail(`no "Take me" with Sprout's ${m.hintKey} hint beside Continue`);
+      if (!wantTake && m.takeMe) fail(`"Take me" repeats Let's play (hint ${m.hintKey})`);
+      if (m.takeMe && (m.takeMe.width < 44 || m.takeMe.height < 44)) fail(`"Take me" is ${Math.round(m.takeMe.width)}x${Math.round(m.takeMe.height)}`);
+      if (m.primaries !== 1) fail(`${m.primaries} visible dark primaries (want exactly one, Let's play)`);
       if (m.questSpill) fail("the today card's words spill out of the rail");
       if (!m.heroTap) fail("Sprout's line swallows a tap meant for the hero");
       if (m.clipped.length) fail(`text is cut off: ${m.clipped.join(' | ')}`);
       if (!patch.hero && m.sprouts) fail('two Sprouts: the card draws one while Sprout stands on the terrace');
       if (patch.hero && m.sprouts !== 1) fail(`the card draws ${m.sprouts} Sprouts`);
-      if (patch.realHero) for (const d of m.doorSprites) { if (d.none) fail(`All games ${d.id}: no hero sprite`); else { if (!d.inside) fail(`All games ${d.id}: the hero sprite leaves its picture ${JSON.stringify(d.box)}`); if (d.gap > 14) fail(`All games ${d.id}: the hero floats ${d.gap}px above the picture's bottom`); } }
+      if (m.sheetHeroes) fail(`All games repeats the hero ${m.sheetHeroes} times`);
       if (m.guideOverflow) fail("Sprout's line or Take me spills out of the greeting card");
       for (const b of m.dockButtons) {
         if (!b.name) fail(`a dock button has no visible word (${b.aria})`);
@@ -207,8 +219,10 @@ try {
       }
       if (m.home && (Math.round(m.home.x) !== 0 || Math.round(m.home.width) !== w)) fail(`the valley is not full bleed (${Math.round(m.home.x)}, ${Math.round(m.home.width)} of ${w})`);
       if (action === 'sheet') {
-        if (m.doors.length !== 4) fail(`All games shows ${m.doors.length} worlds`);
-        for (const d of m.doors) { if (!d.hero) fail(`All games ${d.id} has no hero`); if (!d.title) fail(`All games ${d.id} has no title`); if (d.box && (d.box.y < 0 || d.box.x < 0 || d.box.x + d.box.width > w + 1)) fail(`All games ${d.id} leaves the screen`); }
+        if (m.doors) fail(`All games shows ${m.doors} world doors`);
+        if (!m.rooms.length || m.rooms.some((room, i) => i && ROOM_ORDER.indexOf(room) < ROOM_ORDER.indexOf(m.rooms[i - 1]))) fail(`All games rooms out of the valley's order: ${m.rooms.join(', ')}`);
+        if (!m.tiles.some((t) => t.id === 'chaos-garage')) fail('All games has no Chaos Garage tile');
+        for (const t of m.tiles) { if (!t.title) fail(`All games ${t.id} has no title`); if (t.w < 44 || t.h < 44) fail(`All games ${t.id} is ${Math.round(t.w)}x${Math.round(t.h)}`); if (t.x < -1 || t.right > w + 1) fail(`All games ${t.id} leaves the screen`); }
         if (m.sheet && m.sheet.y < 0) fail('the All games sheet leaves the top of the screen');
         if (m.labelsThroughSheet.length) fail(`portal labels show through the sheet: ${m.labelsThroughSheet.join(', ')}`);
       }

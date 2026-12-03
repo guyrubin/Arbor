@@ -14,6 +14,8 @@
  * Nothing here can be failed or counted against the child: a stone nudges the
  * boat round it, a lantern waits for the boat, the rain passes when the wheel
  * is held steady, the quay waits until the boat comes alongside. */
+// The makers' shared idle-hint timings, from the play kit's React-free module.
+import { IDLE_HINT } from '../play/idleHintTimings';
 
 export type Dir = 'ltr' | 'rtl';
 export type SpreadIndex = 0 | 1 | 2 | 3;
@@ -291,9 +293,14 @@ export function stepped(ms: number, start: number, every: number, count: number)
 }
 
 /* ── the hand that shows the first move ───────────────────────────────────── */
-/** One showing takes this long; it comes back after this long with no touch. */
+/** One showing takes HINT_PLAY seconds. When it comes is the makers' one idle
+ * hint (play/idleHintTimings, KS3-I D2), in this book's seconds: HINT_WAIT of quiet
+ * before the first show, HINT_REST before the one repeat, then never again for
+ * that move. */
 export const HINT_PLAY = 2.4;
-export const HINT_REST = 6;
+export const HINT_WAIT = IDLE_HINT.first / 1000;
+export const HINT_REST = IDLE_HINT.again / 1000;
+export const HINT_SHOWS = IDLE_HINT.shows;
 /** The hand at `k` (0 … 1) of one showing: it fades in, presses, travels, holds, lets go. */
 export function hintPose(k: number): { show: number; press: number; travel: number } {
   const t = clamp01(k);

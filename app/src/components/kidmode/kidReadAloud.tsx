@@ -12,6 +12,7 @@
  *   same engine SpeakButton uses). If speech is unavailable nothing renders
  *   broken: the toggle hides and pages simply stay silent.
  */
+import type React from "react";
 import { speakText, voiceSupported } from "../../lib/voice";
 import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
 import { useKidHearIt } from "./kidChrome";
@@ -66,7 +67,7 @@ export const KidReadAloudToggle = KidSoundToggle;
  *  instruction bubble (GameShell) with its own glyph — a person speaking
  *  (record_voice_over), never the Sound control's speaker — so a pre-reader
  *  can tell "say it again" from "sound on/off". */
-export function KidHearItButton() {
+export function KidHearItButton({ style }: { style?: React.CSSProperties } = {}) {
   const hearIt = useKidHearIt();
   if (!hearIt || !voiceSupported()) return null;
   return (
@@ -75,7 +76,7 @@ export function KidHearItButton() {
       onClick={() => { speakText(hearIt.text, {}, hearIt.lang, { neuralOnly: true }); }}
       aria-label={kidsStoriesText("kidGame.hearIt", hearIt.lang)}
       data-kid-hear-it=""
-      style={{ appearance: "none", display: "inline-grid", placeItems: "center", inlineSize: 44, blockSize: 44, borderRadius: 999, cursor: "pointer", background: "var(--studio-surface)", color: "var(--studio-graphite)", border: "1px solid var(--studio-line)", flexShrink: 0 }}
+      style={{ appearance: "none", display: "inline-grid", placeItems: "center", inlineSize: 44, blockSize: 44, borderRadius: 999, cursor: "pointer", background: "var(--studio-surface)", color: "var(--studio-graphite)", border: "1px solid var(--studio-line)", flexShrink: 0, minInlineSize: "var(--kid-touch, 44px)", minBlockSize: "var(--kid-touch, 44px)", ...style }}
     >
       <Icon name="record_voice_over" size={24} fill={1} />
     </button>

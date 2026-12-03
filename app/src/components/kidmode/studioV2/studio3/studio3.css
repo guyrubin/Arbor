@@ -31,8 +31,10 @@
    does not grow); the line and "Take me" share one fixed 44 px row, the line clamped to two
    lines, so a new hint never moves the places below. */
 .s3-home__hi{display:flex;align-items:center;gap:6px}
-.s3-home__hi .studio-v2__sprout{order:0;flex:none;inline-size:44px;min-inline-size:44px;block-size:44px;min-block-size:44px;margin-block:-10px;margin-inline-start:-6px}
-.s3-home__hi .studio-v2__sprout svg{inline-size:44px;block-size:44px}
+/* KS3-I A10: Sprout is a touch target sized by the shared token (56 px for a child under five). */
+.s3-home__hi .studio-v2__sprout{order:0;flex:none;inline-size:var(--kid-touch,44px);min-inline-size:var(--kid-touch,44px);block-size:var(--kid-touch,44px);min-block-size:var(--kid-touch,44px);margin-block:-10px;margin-inline-start:-6px}
+.s3-home__hi .studio-v2__sprout svg{inline-size:var(--kid-touch,44px);block-size:var(--kid-touch,44px)}
+[data-kid-young] .s3-home__hi .studio-v2__sprout,[data-kid-young] .s3-home__hi .studio-v2__sprout svg{inline-size:var(--kid-touch,56px);min-inline-size:var(--kid-touch,56px);block-size:var(--kid-touch,56px);min-block-size:var(--kid-touch,56px)}
 .s3-home__guide{display:flex;align-items:center;gap:8px;min-block-size:44px;margin-block-start:4px}
 .s3-home__guide>p{flex:1;min-inline-size:0;margin:0!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .s3-home__take{flex:none;display:inline-flex;align-items:center;gap:4px;min-block-size:44px;padding:0 12px;border:0;border-radius:999px;background:var(--studio-teal-soft);color:var(--studio-teal-ink);font-weight:800;font-size:14px;white-space:nowrap}
@@ -61,28 +63,30 @@
 .studio-v2[dir=rtl] .s3-home__say{transform:translateX(50%)}
 .s3-dock{position:absolute;inset-inline:12px;inset-block-end:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:10px;border-radius:24px;background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:7}
 .s3-dock .studio-v2__action-button{flex:1;min-block-size:60px;font-size:19px}
-.s3-dock__alt{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-block-size:60px;padding:0 18px;border:0;border-radius:14px;background:var(--studio-surface);box-shadow:inset 0 0 0 2px var(--studio-mist),0 6px 14px var(--studio-shade);font-weight:800;font-size:19px}
-/* Read · My creations · All games: icon and word at every width (Stream G). */
+/* My books · My creations · All games: icon and word at every width (Stream G). */
 .s3-dock__mini{display:inline-flex;align-items:center;justify-content:center;gap:8px;block-size:60px;min-inline-size:60px;padding:0 16px;border:0;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 14px var(--studio-shade);flex:none;font-weight:800;font-size:16px;line-height:1.1;white-space:nowrap;color:var(--studio-ink)}
 .s3-dock__mini>svg{flex:none}
 .s3-dock__mini[aria-expanded=true]{box-shadow:inset 0 0 0 3px var(--studio-teal),0 6px 14px var(--studio-shade)}
-/* All games: an opaque sheet over the rail; the rail steps out while it is open. */
-.s3-sheet{position:absolute;inset-inline:12px;inset-block-end:var(--s3-dock-h);z-index:8;padding:14px;border-radius:var(--studio-radius-panel);background:var(--studio-pearl);box-shadow:var(--studio-lift);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;animation:s3-rise .32s var(--studio-ease-soft) both}
+/* All games (KS3-I A1): an opaque, scrolling sheet between the greeting card and the dock (the rail
+   steps out while it is open). One section per room: the room's picture and name, then a grid of
+   picture tiles, one per activity the room holds (Chaos Garage under the Toybox). */
+.s3-sheet{position:absolute;inset-inline:12px;inset-block-start:var(--s3-head-h,112px);inset-block-end:var(--s3-dock-h);z-index:8;padding:14px;border-radius:var(--studio-radius-panel);background:var(--studio-pearl);box-shadow:var(--studio-lift);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;animation:s3-rise .32s var(--studio-ease-soft) both}
 .s3-home[data-s3-sheet] .s3-rail{visibility:hidden}
-.s3-sheet h2{grid-column:1/-1;grid-row:1;font-size:18px;align-self:center}
-/* Each world tile: the world's picture with the child's own hero standing in it (Stream G). */
-.s3-sheet button.s3-door{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;border:0;border-radius:16px;background:var(--studio-surface);box-shadow:0 4px 12px var(--studio-shade);text-align:start;font-weight:800;min-inline-size:0}
-.s3-door__art{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--studio-mist)}
-.s3-door__art>img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;display:block}
-/* The hero stands at the picture's left (the pictures never mirror; their animals stand centre
-   and right), on a fixed 72x88 stage scaled from its feet by --s3-door-s, so it always fits. */
-.s3-door__hero{--s3-door-s:1.4;position:absolute;inset-block-end:0;left:3%;inline-size:calc(72px * var(--s3-door-s));block-size:calc(88px * var(--s3-door-s));pointer-events:none;filter:drop-shadow(0 6px 6px var(--studio-shade))}
-.s3-door__stage{position:absolute;inset-block-end:0;left:50%;inline-size:72px;block-size:88px;transform:translateX(-50%) scale(var(--s3-door-s));transform-origin:50% 100%;display:flex;align-items:flex-end;justify-content:center}
-.s3-door__stage .studio-v2__hero-portrait{display:block;inline-size:100%;block-size:100%}
-.s3-door__stage .studio-v2__hero-portrait img{inline-size:100%;block-size:100%;object-fit:contain;object-position:center bottom}
-.s3-door__title{display:block;padding:2px 6px 4px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
-/* Close sits in the sheet's title row, a labelled 48 px button. */
-.s3-sheet button.s3-door--close{grid-column:-2/-1;grid-row:1;justify-self:end;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-block-size:48px;padding:0 16px}
+.s3-sheet__head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.s3-sheet__head h2{font-size:18px}
+/* Close: a labelled button in the sheet's title row. */
+.s3-sheet__close{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:max(48px,var(--kid-touch,44px));min-inline-size:max(48px,var(--kid-touch,44px));padding:0 16px;border:0;border-radius:14px;background:var(--studio-surface);box-shadow:0 4px 12px var(--studio-shade);font-weight:800}
+.s3-sheet__room{display:flex;flex-direction:column;gap:8px}
+.s3-sheet__room h3{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;font-weight:800;line-height:1.2}
+.s3-sheet__badge{flex:none;display:block;inline-size:44px;block-size:44px;border-radius:50%;overflow:hidden;background:var(--studio-mist);box-shadow:0 0 0 3px var(--studio-surface),0 4px 10px var(--studio-shade)}
+.s3-sheet__badge>img{display:block;inline-size:100%;block-size:100%;object-fit:cover}
+.s3-sheet__tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.s3-tile{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-block-size:var(--kid-touch,44px);padding:6px;border:0;border-radius:16px;background:var(--studio-surface);box-shadow:0 4px 12px var(--studio-shade);text-align:start;font-weight:800;min-inline-size:0}
+.s3-tile__art{position:relative;display:block;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--studio-mist)}
+.s3-tile__art>img,.s3-tile__art>*{position:absolute;inset:0;inline-size:100%;block-size:100%}
+.s3-tile__art img{object-fit:cover;display:block}
+.s3-tile__title{display:block;padding:2px 6px 4px;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+[data-kid-young] .s3-tile{min-block-size:var(--kid-touch,56px)}
 
 /* ── Home rail: a running plan or the cozy-corner quest, one card in a fixed slot ── */
 .s3-rail{position:absolute;inset-inline-end:12px;inset-block-end:var(--s3-dock-h);inline-size:var(--s3-rail-w);max-block-size:calc(var(--s3-rail-h) - 6px);z-index:6;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:20px;background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden;animation:s3-rise .32s var(--studio-ease-soft) both}
@@ -97,7 +101,7 @@
 .s3-rail__text>.s3-rail__hint{font-size:12.5px;line-height:16px;color:var(--studio-text-soft);-webkit-line-clamp:1}
 .s3-rail__actions{display:flex;gap:8px;flex:none}
 .s3-rail__open{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-inline-size:0;min-block-size:48px;padding:0 10px;border:0;border-radius:14px;background:var(--studio-surface);box-shadow:inset 0 0 0 2px var(--studio-mist),0 4px 12px var(--studio-shade);font-weight:800;font-size:15px;white-space:nowrap}
-.s3-rail .s3-rail__tried{flex:1.3;gap:6px;min-inline-size:0;min-block-size:48px;padding:4px 10px;font-size:15px;line-height:1.15;white-space:normal;text-align:center}
+.s3-rail .s3-rail__tried{flex:1.3;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-inline-size:0;min-block-size:48px;padding:4px 10px;border:0;border-radius:14px;background:var(--studio-surface);color:var(--studio-ink);box-shadow:inset 0 0 0 2px var(--studio-mist),0 4px 10px var(--studio-shade);font-weight:800;font-size:15px;line-height:1.15;white-space:normal;text-align:center}
 .s3-rail .s3-rail__tried[aria-pressed=true]{background:var(--studio-done);color:var(--studio-done-ink)!important}
 .s3-rail--quest{padding:6px}
 .s3-rail__quest{display:flex;align-items:center;gap:12px;inline-size:100%;min-block-size:56px;padding:4px 4px 4px 10px;border:0;border-radius:16px;background:none;text-align:start}
@@ -108,11 +112,10 @@
 .s3-rail__dots{display:flex;gap:5px;flex:none}
 .s3-rail__dots i{display:block;inline-size:10px;block-size:10px;border-radius:50%;background:var(--studio-surface);box-shadow:inset 0 0 0 2px var(--studio-teal)}
 .s3-rail__dots i[data-done=true]{background:var(--studio-done);box-shadow:none}
-.s3-rail__go{display:inline-flex;align-items:center;gap:6px;min-block-size:48px;padding:0 14px;border-radius:12px;background:var(--studio-action);color:var(--studio-action-ink);font-weight:800;font-size:15px;white-space:nowrap;flex:none}
+/* KS3-I A5: the go pill takes the paper (alt) treatment; the dock's Let's play is the one dark primary. */
+.s3-rail__go{display:inline-flex;align-items:center;gap:6px;min-block-size:48px;padding:0 14px;border-radius:12px;background:var(--studio-surface);color:var(--studio-ink);box-shadow:inset 0 0 0 2px var(--studio-mist),0 4px 10px var(--studio-shade);font-weight:800;font-size:15px;white-space:nowrap;flex:none}
 .studio-v2[dir=rtl] .s3-rail__go>svg{transform:scaleX(-1)}
 @media (max-height:820px){.s3-home{--s3-hero-scale:.8}}
-@media (max-width:1100px){.s3-door__hero{--s3-door-s:1.1}}
-@media (max-width:820px){.s3-door__hero{--s3-door-s:.95}}
 
 /* Tall: phones and portrait tablets. The rail spans the width above the dock; the hero stands
    centred above the rail; the hero's line rides in the greeting card (Studio3Home LINE_IN_CARD). */
@@ -125,7 +128,7 @@
      row's labels (above Sprout the middle row's labels leave no room). */
   .s3-home .s3-home__say.s3-say{inset-block-end:calc(var(--s3-dock-h) + var(--s3-rail-h) + 2px);inline-size:max-content;max-inline-size:min(120px,27vw);font-size:13px;pointer-events:none;line-height:1.2;padding:4px 8px;border-radius:10px}
   .s3-dock__mini{flex-direction:column;gap:2px;padding:4px 10px;font-size:13px}
-  .s3-sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .s3-sheet__tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:640px){
   .s3-home{--s3-dock-h:calc(max(12px,env(safe-area-inset-bottom)) + 132px);--s3-hero-scale:.52}
@@ -134,18 +137,17 @@
   .s3-home__hello h1{font-size:24px}
   .s3-home__hello p{font-size:14px;margin-block-start:2px}
   .s3-dock{flex-wrap:wrap;gap:6px;padding:8px}
-  .s3-dock .studio-v2__action-button,.s3-dock__alt{flex:1 1 40%;min-block-size:52px;font-size:17px}
+  .s3-dock .studio-v2__action-button{flex:1 1 100%;min-block-size:52px;font-size:17px}
   .s3-dock__mini{flex:1 1 25%;inline-size:auto;min-inline-size:0;block-size:52px;padding:4px 6px;font-size:13px}
   .s3-sheet{padding:12px}
-  .s3-door__hero{--s3-door-s:.82}
-  .s3-door__title{font-size:14.5px}
+  .s3-tile__title{font-size:14.5px}
   .s3-portal__label{font-size:12px;padding:0 10px}
   .s3-home{--s3-place-w:132px}
 }
 @media (max-width:640px) and (max-height:700px){
   /* Short phones (SE, 360x640): a little smaller everywhere, so three rows of places fit. */
   .s3-home{--s3-dock-h:calc(max(12px,env(safe-area-inset-bottom)) + 120px);--s3-rail-h:150px;--s3-portal:54px;--s3-label-h:26px;--s3-portal-gap:4px;--s3-hero-scale:.44}
-  .s3-dock .studio-v2__action-button,.s3-dock__alt{min-block-size:48px}
+  .s3-dock .studio-v2__action-button{min-block-size:48px}
   .s3-home__hello{padding:6px 12px}
   .s3-home__hello h1{font-size:22px}
   .s3-home__guide{margin-block-start:2px}
@@ -171,7 +173,7 @@
   .s3-home__hello p{font-size:13.5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
   .s3-portal__label{font-size:12px;padding:0 10px}
   .s3-dock{inset-block-end:max(10px,env(safe-area-inset-bottom));inset-inline-end:calc(24px + var(--s3-rail-w));padding:8px;gap:6px}
-  .s3-dock .studio-v2__action-button,.s3-dock__alt{min-block-size:48px;font-size:15px;padding:0 10px;white-space:nowrap}
+  .s3-dock .studio-v2__action-button{min-block-size:48px;font-size:15px;padding:0 10px;white-space:nowrap}
   .s3-dock__mini{min-inline-size:48px;block-size:48px;flex-direction:column;gap:0;padding:2px 6px;font-size:13px;line-height:1.05}
   .s3-dock__mini>svg{inline-size:18px;block-size:18px}
   .s3-rail{inset-block-end:max(10px,env(safe-area-inset-bottom));inset-inline:auto 12px;block-size:64px;max-block-size:64px;flex-direction:row;align-items:center;padding:8px 10px}
@@ -182,15 +184,15 @@
   .s3-rail__quest{min-block-size:52px}
   /* The one-row rail is 64 px tall: the line under the title stays on one line here. */
   .s3-rail__quest small{display:block;white-space:nowrap;text-overflow:ellipsis}
-  .s3-sheet{grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 12px;gap:8px}
-  .s3-sheet button.s3-door{padding:5px}
-  .s3-door__art{aspect-ratio:2.2/1}
-  .s3-door__hero{--s3-door-s:.78}
-  .s3-door__title{font-size:13.5px}
+  .s3-sheet{padding:10px 12px;gap:10px}
+  .s3-sheet__tiles{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .s3-tile{padding:5px}
+  .s3-tile__art{aspect-ratio:2/1}
+  .s3-tile__title{font-size:13.5px}
 }
 
 /* ── Room: one plate, live objects, one host ───────────────────────────────── */
-.s3-room{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:440px;overflow:hidden;background:var(--studio-mist)}
+.s3-room{position:relative;inline-size:100%;block-size:calc(100svh - var(--s3-bar-h,76px));min-block-size:440px;overflow:hidden;background:var(--studio-mist)}
 .s3-room__scroll{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;container-type:size}
 .s3-room__scroll::-webkit-scrollbar{display:none}
 .s3-room__plate{position:relative;block-size:100%;inline-size:max(100cqw,calc(100cqh * var(--s3-ar)));min-inline-size:100%}
@@ -259,7 +261,7 @@
 /* ── Chaos Garage: builder and run ─────────────────────────────────────────── */
 /* The garage and its run are full-bleed stages: not the 1180px rounded home card (studioV2.css). */
 .studio-v2.s3-garage,.studio-v2.s3-run{max-inline-size:none;border-radius:0}
-.s3-garage{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
+.s3-garage{position:relative;inline-size:100%;block-size:calc(100svh - var(--s3-bar-h,76px));min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
 /* `clip`, not `hidden`: focus or a scroll-into-view must never pan the picture (G1 spots sit on it). */
 .s3-garage__stage{position:relative;flex:1;min-block-size:0;overflow:hidden;overflow:clip;container-type:size}
 /* The picture never mirrors: a physical `left` (an inset-inline-start would follow the stage's RTL
@@ -280,17 +282,23 @@
 .s3-mission{position:absolute;inset-block-start:12px;inset-inline-start:12px;display:inline-flex;align-items:center;gap:8px;min-block-size:36px;padding:0 12px;border-radius:999px;background:var(--studio-surface);box-shadow:0 4px 12px var(--studio-shade);font-weight:800;font-size:14px;z-index:3}
 .s3-mission i{inline-size:10px;block-size:10px;border-radius:50%;background:var(--studio-signal)}
 .s3-mission[data-done=true] i{background:var(--studio-teal)}
-.s3-tray{flex:none;display:flex;flex-direction:column;gap:8px;padding:12px 12px max(14px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--studio-surface);box-shadow:0 -10px 30px -18px var(--studio-shade)}
+/* KS3-I A10: the tray is capped at 720 px and centred on wide screens (Test drive at most 360 px). */
+.s3-tray{flex:none;display:flex;flex-direction:column;gap:8px;inline-size:100%;max-inline-size:720px;margin-inline:auto;padding:12px 12px max(14px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--studio-surface);box-shadow:0 -10px 30px -18px var(--studio-shade)}
 .s3-tray__row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .s3-tray__cap{inline-size:64px;font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--studio-text-soft)}
+/* KS3-I A10: Hebrew has no capitals to space out; tracking breaks its letter joins. */
+.studio-v2[dir=rtl] .s3-tray__cap,.studio-v2[dir=rtl] .s3-rail__text>h2>small{letter-spacing:0}
 .s3-part{display:grid;place-items:center;inline-size:72px;block-size:64px;border:0;border-radius:18px;background:var(--studio-surface);box-shadow:inset 0 0 0 2px var(--studio-mist)}
 .s3-part img{max-inline-size:56px;max-block-size:48px}
 .s3-part[aria-pressed=true]{background:var(--studio-teal-soft);box-shadow:inset 0 0 0 4px var(--studio-teal-ink)}
 .s3-wind{display:inline-flex;align-items:center;gap:10px;min-block-size:64px;padding:0 14px;border:0;border-radius:18px;background:var(--studio-teal-soft);box-shadow:inset 0 0 0 4px var(--studio-teal-ink);font-weight:800}
-.s3-wind i{display:block;inline-size:13px;block-size:26px;border-radius:4px;background:var(--studio-mist)}
+/* The wind meter has a visible track: the bars sit in a sunken groove, so an empty meter still reads. */
+.s3-wind>span{padding:3px;border-radius:7px;background:var(--studio-mist);box-shadow:inset 0 1px 3px var(--studio-shade)}
+.s3-wind i{display:block;inline-size:13px;block-size:26px;border-radius:4px;background:var(--studio-surface)}
 .s3-wind i[data-on=true]{background:var(--studio-signal)}
 .s3-tray__go{display:flex;gap:10px}
-.s3-tray__go .studio-v2__action-button{flex:1}
+.s3-tray__go{justify-content:center}
+.s3-tray__go .studio-v2__action-button{flex:1;max-inline-size:360px}
 .s3-tray__undo{display:inline-flex;align-items:center;gap:8px;min-block-size:54px;padding:0 18px;border:0;border-radius:14px;background:var(--studio-surface);box-shadow:inset 0 0 0 2px var(--studio-mist);font-weight:800}
 @media (max-width:640px){.s3-tray__cap{display:none}.s3-part{inline-size:64px;block-size:58px}}
 [data-young=true] .s3-part{inline-size:80px;block-size:72px}
@@ -313,7 +321,7 @@
 /* KS3 E3: the run is one full-bleed shot. The course fills the whole stage at
    every size (no white band above or below it, no letterbox at 1440); the
    "Go" call and the result card float in the sky at the top, clear of the track. */
-.s3-run{position:relative;inline-size:100%;block-size:calc(100svh - 76px);min-block-size:520px;display:block;container-type:size;overflow:hidden;background:linear-gradient(to bottom,color-mix(in srgb,var(--arbor-sky) 44%,var(--studio-surface)),color-mix(in srgb,var(--arbor-sky) 30%,var(--studio-surface)))}
+.s3-run{position:relative;inline-size:100%;block-size:calc(100svh - var(--s3-bar-h,76px));min-block-size:520px;display:block;container-type:size;overflow:hidden;background:linear-gradient(to bottom,color-mix(in srgb,var(--arbor-sky) 44%,var(--studio-surface)),color-mix(in srgb,var(--arbor-sky) 30%,var(--studio-surface)))}
 /* The course stands on the bottom edge. Wide screens give it the whole height;
    on a tall phone it keeps a size the rover reads at, and its sky runs on up
    into the run's own sky (the picture's top edge fades into it, no seam). */
@@ -378,7 +386,21 @@
 @keyframes s3-c-far{0%{translate:0 0}30%{translate:calc(var(--s3-pan) * .25) 0}100%{translate:var(--s3-pan) 0}}
 
 @media (prefers-reduced-motion: reduce){
-  .s3-home *,.s3-room *,.s3-garage *,.s3-run *{animation:none!important;transition:none!important}
+  .s3-home *,.s3-room *,.s3-garage *{animation:none!important;transition:none!important}
+  /* KS3-I A10: the garage run keeps its animations but plays them in an instant, so the car and the
+     course pan settle on their final frames (animation:none would leave the car at the start). */
+  .studio-v2.s3-run *,.s3-run *{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
+  /* The page-wide studio rule (.studio-v2 *{animation:none}) also reaches the run; the car and the
+     course pan name their keyframes again here so they settle on the outcome's last frame. */
+  .s3-run .s3-course[data-outcome] :is(.s3-racer,.s3-course__world){animation-fill-mode:forwards!important}
+  .s3-run .s3-course[data-outcome=short] .s3-racer{animation-name:s3-r-short!important}
+  .s3-run .s3-course[data-outcome=boing] .s3-racer{animation-name:s3-r-boing!important}
+  .s3-run .s3-course[data-outcome=jump] .s3-racer{animation-name:s3-r-jump!important}
+  .s3-run .s3-course[data-outcome=splash] .s3-racer{animation-name:s3-r-splash!important}
+  .s3-run .s3-course[data-outcome=loop] .s3-racer{animation-name:s3-r-loop!important}
+  .s3-run .s3-course:is([data-outcome=short],[data-outcome=boing]) .s3-course__world{animation-name:s3-c-short!important}
+  .s3-run .s3-course:is([data-outcome=jump],[data-outcome=loop]) .s3-course__world{animation-name:s3-c-far!important}
+  .s3-run .s3-course[data-outcome=splash] .s3-course__world{animation-name:s3-c-mid!important}
   /* Looping toys hold their first frame; a touch still shows its (still) ping. */
   .s3-room .s3-sprite{background-position:0 0}
 }

@@ -223,12 +223,10 @@ describe("KidBookCover — the one cover", () => {
     expect(sideways).toContain('[data-kid-book-cover] [data-kid-book-fallback-title] { display: block; }');
   });
 
-  it("B-KID-122: the home row and the library mark their first row eager; Tonight's cover is high priority", () => {
+  it("B-KID-122: the library marks its first row eager; a priority scene loads eagerly", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const read = (f: string) => readFileSync(path.join(here, f), "utf8");
     expect(read("KidLibrary.tsx")).toContain("eager={i < KID_BOOK_EAGER_COUNT}");
-    expect(read("KidDashboard.tsx")).toContain("eager={i < KID_BOOK_EAGER_COUNT}");
-    expect(read("KidDashboard.tsx")).toMatch(/<WorldScene worldId=\{tonightsArtId\}[^>]*priority>/);
     expect(read(path.join("..", "practice", "WorldScene.tsx"))).toContain('loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined}');
   });
 
@@ -326,10 +324,11 @@ describe("K2: one David book per child", () => {
     }
   });
 
-  it("the kid home and the kid story surface read the child's shelf for the list AND Tonight", () => {
-    const dash = readFileSync(path.join(__dirname, "KidDashboard.tsx"), "utf8");
+  it("the kid offline warm-up and the kid story surface read the child's shelf for Tonight", () => {
+    // KS3-I A8: the kid home's Tonight pick lives on in the offline warm-up (it precaches that cover).
+    const dash = readFileSync(path.join(__dirname, "useKidOfflineWarmup.ts"), "utf8");
     expect(dash).toContain("const kidShelf = useMemo(() => kidShelfFor(libraryBooks), [libraryBooks]);");
-    expect(dash.match(/stories: kidShelf,/g)).toHaveLength(2);
+    expect(dash.match(/stories: kidShelf,/g)).toHaveLength(1);
     const tab = readFileSync(path.join(__dirname, "..", "tabs", "HeroJourneyTab.tsx"), "utf8");
     expect(tab).toContain("const kidShelf = useMemo(() => kidShelfFor(libraryBooks), [libraryBooks]);");
     expect(tab).toContain("runs, reads: readsCol.items, stories: kidShelf })}");

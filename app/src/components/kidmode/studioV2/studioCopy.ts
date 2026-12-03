@@ -1,5 +1,4 @@
 import type { StudioActivityId, StudioLanguage, StudioWorldId } from "./studioCatalog";
-import { heroBandFlagOn } from "./heroBandFlag";
 import { HERO_BAND_COPY } from "./games/adventures/heroBandCopy";
 import { studioNextFlagOn } from "./studioNextFlag";
 import { WOBBLY_DELIVERY_COPY } from "./games/adventures/wobblyDeliveryCopy";
@@ -24,12 +23,20 @@ interface WorldCopy { title: string; description: string; headline: string; hint
  *  Sprout's evening line and the book's ribbon. Kid register: first person,
  *  counts never, no "missed", no grown-up word. */
 interface PlanCopy { kicker: string; tonight: (step: string) => string; open: string; tried: string; triedDone: string; triedSaving: string; triedRetry: string; triedError: string; triedUnavailable: string; bubble: (step: string) => string; read: string; ribbon: string }
-interface StudioCopy {
-  hello: string; helloNoName: string; invitation: string; collection: string; hero: string; noHero: string; guide: string; takeMe: string;
+/** KS3-I A7: the lines both homes (2.0 StudioHome and 3.0 Studio3Home) say, in one block.
+ *  `sproutHello` is Sprout's own line to a child with no hero yet (3.0 terrace). */
+interface StudioHomeCopy {
+  hello: string; helloNoName: string; noHero: string; sproutHello: string; guide: string; takeMe: string;
   quest: string; questTitle: string; questContinue: string; questOpen: string; questLoading: string;
+  plan: PlanCopy;
+}
+interface StudioCopy extends StudioHomeCopy {
+  invitation: string;
+  /** KS3-I A4: the ONE name of the creations page: the dock word, the bar title, the Back pill
+   *  and the page heading all read this key. */
+  collection: string; hero: string;
   books: string; allBooks: string; booksHint: string; activities: Record<StudioActivityId, ActivityCopy>; worlds: Record<StudioWorldId, WorldCopy>;
   play: string; kept: string; keepsake: string; keepsakeHint: string; empty: string; worldActivities: string;
-  plan: PlanCopy;
 }
 /** The makers' tile lines live with each maker (its *Copy.ts). They are part
  * of the base copy: a maker is a new activity, not a renamed tile, and the
@@ -39,13 +46,24 @@ type MakerId = keyof typeof MAKER_COPY;
 function makerLines(lang: "en" | "he"): Record<MakerId, ActivityCopy> {
   return Object.fromEntries((Object.keys(MAKER_COPY) as MakerId[]).map(id => { const { title, description, instruction } = MAKER_COPY[id][lang]; return [id, { title, description, instruction }]; })) as Record<MakerId, ActivityCopy>;
 }
-const en: StudioCopy = {
-  hello: "Hi", helloNoName: "Hi there!", invitation: "Pick a world to play in.", collection: "My keepsakes", hero: "Your hero", noHero: "A place for your hero", guide: "Tap Sprout for a hint", takeMe: "Take me",
+const HOME: Record<"en" | "he", StudioHomeCopy> = { en: {
+  hello: "Hi", helloNoName: "Hi there!", noHero: "A place for your hero", sproutHello: "Hi! I’m Sprout. Let’s play!", guide: "Tap Sprout for a hint", takeMe: "Take me",
   quest: "MY COZY CORNER", questTitle: "A cozy corner", questContinue: "Keep going", questOpen: "Visit my corner", questLoading: "Opening your corner…",
   plan: { kicker: "MY PLAN", tonight: step => `Tonight: ${step}`, open: "Open my book", tried: "I tried!", triedDone: "I tried tonight!", triedSaving: "Keeping my try…", triedRetry: "Try keeping it again", triedError: "That did not save. We can try again.", triedUnavailable: "We can keep this when the book is ready.", bubble: step => `Tonight: ${step} Want to read our plan?`, read: "Read our plan", ribbon: "My plan" },
-  books: "My books", allBooks: "Open my bookshelf", booksHint: "Pick a story to read.", play: "Play", kept: "Kept", keepsake: "A keepsake from your play", keepsakeHint: "Things you make and stories you finish stay in your collection.", empty: "More adventures are waiting as you grow.", worldActivities: "Pick something to play",
+}, he: {
+  hello: "היי", helloNoName: "היי!", noHero: "מקום לגיבור שלך", sproutHello: "היי! אני נבט. בואו נשחק!", guide: "נוגעים בנבט לקבלת רמז", takeMe: "בואו נלך",
+  quest: "הפינה הנעימה שלי", questTitle: "פינה נעימה", questContinue: "ממשיכים", questOpen: "לפינה שלי", questLoading: "פותחים את הפינה…",
+  plan: { kicker: "התוכנית שלי", tonight: step => `הלילה: ${step}`, open: "לפתוח את הספר שלי", tried: "ניסיתי!", triedDone: "ניסיתי הלילה!", triedSaving: "שומרים את הניסיון שלי…", triedRetry: "לנסות לשמור שוב", triedError: "לא הצלחנו לשמור. אפשר לנסות שוב.", triedUnavailable: "אפשר לשמור כשהספר יהיה מוכן.", bubble: step => `הלילה: ${step} רוצה לקרוא את התוכנית שלנו?`, read: "לקרוא את התוכנית", ribbon: "התוכנית שלי" },
+} };
+/** KS3-I A7: the shared home lines (both homes read the same words). */
+export function studioHomeCopy(lang: StudioLanguage): StudioHomeCopy { return HOME[lang === "he" ? "he" : "en"]; }
+const en: StudioCopy = {
+  ...HOME.en,
+  invitation: "Pick a world to play in.", collection: "My creations", hero: "Your hero",
+  // The 2.0 Hero Stories shelf holds books AND the story makers, so it is not "My books".
+  books: "Books and stories", allBooks: "Open my bookshelf", booksHint: "Pick a story to read.", play: "Play", kept: "Kept", keepsake: "A keepsake from your play", keepsakeHint: "Things you make and stories you finish stay in your collection.", empty: "More adventures are waiting as you grow.", worldActivities: "Pick something to play",
   worlds: {
-    playbank: { title: "Playbank", description: "Find, match and discover", headline: "Back to Playbank!", hint: "Which game would you like to try?" },
+    playbank: { title: "Playbank", description: "Find, match and discover", headline: "Hello, Playbank!", hint: "Which game would you like to try?" },
     stories: { title: "Hero Stories", description: "Your stories are waiting", headline: "Your story is waiting.", hint: "Pick a book. Let’s turn the pages." },
     feelings: { title: "Feelings", description: "Every feeling belongs", headline: "Hello, feelings!", hint: "Make a cozy corner of your own." },
     studio: { title: "Studio", description: "Listen, move and make", headline: "Welcome to the Studio!", hint: "Shall we make a little music?" },
@@ -71,12 +89,11 @@ const en: StudioCopy = {
   },
 };
 const he: StudioCopy = {
-  hello: "היי", helloNoName: "היי!", invitation: "בוחרים עולם לשחק בו.", collection: "המזכרות שלי", hero: "הגיבור שלך", noHero: "מקום לגיבור שלך", guide: "נוגעים בנבט לקבלת רמז", takeMe: "בואו נלך",
-  quest: "הפינה הנעימה שלי", questTitle: "פינה נעימה", questContinue: "ממשיכים", questOpen: "לפינה שלי", questLoading: "פותחים את הפינה…",
-  plan: { kicker: "התוכנית שלי", tonight: step => `הלילה: ${step}`, open: "לפתוח את הספר שלי", tried: "ניסיתי!", triedDone: "ניסיתי הלילה!", triedSaving: "שומרים את הניסיון שלי…", triedRetry: "לנסות לשמור שוב", triedError: "לא הצלחנו לשמור. אפשר לנסות שוב.", triedUnavailable: "אפשר לשמור כשהספר יהיה מוכן.", bubble: step => `הלילה: ${step} רוצה לקרוא את התוכנית שלנו?`, read: "לקרוא את התוכנית", ribbon: "התוכנית שלי" },
-  books: "הספרים שלי", allBooks: "למדף הספרים שלי", booksHint: "בוחרים סיפור לקרוא.", play: "לשחק", kept: "נשמר", keepsake: "מזכרת מהמשחק שלך", keepsakeHint: "דברים שיצרת וסיפורים שסיימת נשארים באוסף שלך.", empty: "עוד הרפתקאות מחכות בהמשך.", worldActivities: "בוחרים במה לשחק",
+  ...HOME.he,
+  invitation: "בוחרים עולם לשחק בו.", collection: "היצירות שלי", hero: "הגיבור שלך",
+  books: "ספרים וסיפורים", allBooks: "למדף הספרים שלי", booksHint: "בוחרים סיפור לקרוא.", play: "לשחק", kept: "נשמר", keepsake: "מזכרת מהמשחק שלך", keepsakeHint: "דברים שיצרת וסיפורים שסיימת נשארים באוסף שלך.", empty: "עוד הרפתקאות מחכות בהמשך.", worldActivities: "בוחרים במה לשחק",
   worlds: {
-    playbank: { title: "עולם המשחקים", description: "מוצאים, מתאימים ומגלים", headline: "חוזרים לעולם המשחקים!", hint: "איזה משחק ננסה?" },
+    playbank: { title: "עולם המשחקים", description: "מוצאים, מתאימים ומגלים", headline: "שלום, עולם המשחקים!", hint: "איזה משחק ננסה?" },
     stories: { title: "סיפורי גיבורים", description: "הסיפורים שלך מחכים", headline: "הסיפור שלך מחכה.", hint: "בוחרים ספר. נדפדף יחד." },
     feelings: { title: "עולם הרגשות", description: "יש מקום לכל רגש", headline: "שלום, רגשות!", hint: "ניצור פינה נעימה משלך." },
     studio: { title: "הסטודיו", description: "מקשיבים, זזים ויוצרים", headline: "ברוכים הבאים לסטודיו!", hint: "אולי ניצור קצת מוזיקה?" },
@@ -101,11 +118,6 @@ const he: StudioCopy = {
     ...makerLines("he"),
   },
 };
-function withHeroBand(base: StudioCopy, lang: "en" | "he"): StudioCopy {
-  const { title, description, instruction } = HERO_BAND_COPY[lang];
-  return { ...base, activities: { ...base.activities, "rhythm-garden": { title, description, instruction } } };
-}
-const band = { en: withHeroBand(en, "en"), he: withHeroBand(he, "he") };
 /** Next Studio games (studioNextFlag): each host tile takes the name and the
  * lines of the game it opens. The tile id, its world and its place stay. */
 const NEXT_GAMES = { memory: WOBBLY_DELIVERY_COPY, pattern: FIVE_FRIEND_SUN_COPY, puzzle: OOPS_BUTTON_COPY, "river-rescue": ROVER_DELIVERY_COPY, "rhythm-garden": HERO_BAND_COPY } as const;
@@ -120,5 +132,5 @@ function withNextGames(base: StudioCopy, lang: "en" | "he"): StudioCopy {
 const next = { en: withNextGames(en, "en"), he: withNextGames(he, "he") };
 export function studioCopy(lang: StudioLanguage): StudioCopy {
   const key = lang === "he" ? "he" : "en";
-  return studioNextFlagOn() ? next[key] : heroBandFlagOn() ? band[key] : key === "he" ? he : en;
+  return studioNextFlagOn() ? next[key] : key === "he" ? he : en;
 }

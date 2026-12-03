@@ -30,13 +30,9 @@
   /* Pre-v30 names, kept so every game reads the same register. */
   --studio-sky: var(--studio-pearl);
   --studio-deep-ink: var(--studio-graphite);
-  --studio-ink-soft: var(--studio-graphite-soft);
-  --studio-canvas: var(--studio-pearl);
-  --studio-canvas-soft: var(--studio-surface);
   --studio-text: var(--studio-graphite);
   --studio-text-soft: var(--studio-graphite-soft);
   --studio-edge: var(--studio-line);
-  --studio-panel: var(--studio-frost);
   --studio-glass: var(--studio-surface);
   --studio-radius-panel: 20px;
   --studio-radius-card: 16px;
@@ -49,4 +45,11 @@
   --studio-space-2: 12px;
   --studio-space-3: 16px;
   --studio-space-4: 24px;
+  /* KS3-I C9: the kid touch size every Studio control meets (>= 44px); a child under five gets 56px. */
+  --kid-touch: 44px;
+}
+/* KidModeOverlay marks a child under five with [data-kid-young] on the layer above the Studio roots. */
+[data-kid-young] :where(.studio-v2, .studio-game-view, .adventure, .studio-v2-bar, [data-kid-studio]),
+:where(.studio-v2, .studio-game-view, .adventure, .studio-v2-bar, [data-kid-studio])[data-kid-young] {
+  --kid-touch: 56px;
 }

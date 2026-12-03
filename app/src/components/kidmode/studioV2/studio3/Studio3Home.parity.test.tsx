@@ -5,9 +5,14 @@
  * evening the plan line; no plan shows the cozy-corner quest entry; a child
  * with no hero sees the mascot and the "no hero" line.
  *
- * Single owner: both homes use useStudioPlanRail, so "I tried!" writes the
- * same sparse document from either home, exactly once per tap.
+ * Single owner: both homes use useStudioPlanRail, so "I tried!" is the same
+ * control on either home; its write cases live in useStudioPlanRail.test.ts.
  * FIREWALL: no grown-up word, no count, no streak, no "missed".
+ *
+ * KS3-I (stream A): one dark primary (Let's play) with "Take me" folded in; the
+ * dock is Let's play, Read, My creations and All games; All games is a picture
+ * index of the rooms (no world doors); one name per destination; the greeting is
+ * spoken once per visit and a hero tap says "Where shall we go?".
  */
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -30,10 +35,13 @@ const h = vi.hoisted(() => ({
   hero: { name: "Noa", sheet: null as unknown, url: null as string | null },
   upsert: vi.fn(async (_doc: unknown, _options?: { merge?: boolean }) => {}),
   sfx: vi.fn(),
+  say: vi.fn(),
   buttons: [] as Record<string, unknown>[],
+  roots: [] as Record<string, unknown>[],
 }));
 const capture = vi.hoisted(() => (type: unknown, props: unknown) => {
   if (type === "button" && props && typeof props === "object") h.buttons.push(props as Record<string, unknown>);
+  if (type === "section" && props && typeof props === "object" && "data-studio3-home" in (props as object)) h.roots.push(props as Record<string, unknown>);
 });
 vi.mock("react/jsx-runtime", async (original) => {
   const runtime = await original<typeof import("react/jsx-runtime")>();
@@ -54,12 +62,13 @@ vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: (_i
   const made = name === "studioCreations";
   return { items: name === "books" ? h.rows : name === "studioQuestProgress" ? h.quest : made ? h.made : [], loaded: h.loaded[name] ?? true, confirmed: made ? h.madeState.confirmed : true, error: made ? h.madeState.error : false, remote: false, isCurrent: () => (made ? h.madeState.current : true), upsert: h.upsert };
 } }));
-vi.mock("../heroBandFlag", () => ({ heroBandFlagOn: () => h.band }));
+// The rhythm activity's creation kind follows the Next games switch (dance with Hero Band).
+vi.mock("../studioNextFlag", async (original) => ({ ...(await original<typeof import("../studioNextFlag")>()), studioNextFlagOn: () => h.band }));
 vi.mock("../StudioActivityArt", () => ({ StudioActivityArt: ({ id }: { id: string }) => <i data-activity-art={id} /> }));
 vi.mock("../../../../hooks/useKidTheme", () => ({ useKidTheme: () => "film3d" }));
 vi.mock("../../../../lib/timeOfDay", () => ({ bedtimeDoorOpen: () => h.evening }));
 vi.mock("../../useChildLibraryBooks", () => ({ useChildLibraryBooks: () => h.books }));
-vi.mock("../../audio/kidAudio", () => ({ kidSfx: (n: string) => h.sfx(n), kidSay: vi.fn() }));
+vi.mock("../../audio/kidAudio", () => ({ kidSfx: (n: string) => h.sfx(n), kidSay: (...a: unknown[]) => h.say(...a), kidHush: vi.fn() }));
 vi.mock("../../kidPrefetch", () => ({ prefetchKidSurfaces: () => undefined }));
 vi.mock("../../HoldExitButton", () => ({ HoldExitButton: () => null }));
 vi.mock("../../hero/HeroFigure", () => ({ HeroFigure: () => null }));
@@ -69,9 +78,18 @@ vi.mock("../StudioPortrait", () => ({ StudioPortrait: () => <i data-portrait="" 
 vi.mock("../StudioSprout", () => ({ StudioSprout: () => null }));
 
 import Studio3Home from "./Studio3Home";
-import { takeStudio3Resume } from "./studio3Continue";
+import { peekStudio3Resume, spendStudio3Resume } from "./studio3Continue";
 import StudioHome from "../StudioHome";
 import { QUEST_CHOICES, QUEST_STEPS, STUDIO_QUEST_ID } from "../studioProgress";
+import { studioCopy } from "../studioCopy";
+import { studio3Copy } from "./studio3Copy";
+import { originName } from "./studio3Origin";
+import { studio3SheetSections } from "./studio3Rooms";
+import { STUDIO_V2_WORLDS, studioMenuActivities } from "../studioCatalog";
+import { translate } from "../../../../lib/i18n";
+import { sneakFreezeFlagOn } from "../../kidWorlds";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 const def = getPattern("plan-poo-sit")!;
 const plan: PlanBookDoc = {
@@ -87,12 +105,11 @@ const valley = (over: Partial<React.ComponentProps<typeof Studio3Home>> = {}) =>
 const legacyHome = () => renderToStaticMarkup(<StudioHome onWorld={noop} onCollection={noop} onQuest={noop} onExit={noop} />);
 const button = (attr: string) => h.buttons.find((b) => b[attr] !== undefined) as { onClick: () => void } | undefined;
 const childFacing = (html: string) => [strip(html), ...[...html.matchAll(/\s(?:aria-label|title|alt|aria-valuetext)="([^"]*)"/g)].map((m) => m[1])].join(" ");
-const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
 
 beforeEach(() => {
-  h.rows = []; h.quest = []; h.made = []; h.madeState = { confirmed: true, error: false, current: true }; h.age = 4; h.band = false; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.loaded = { books: true, studioQuestProgress: true };
+  h.rows = []; h.quest = []; h.made = []; h.madeState = { confirmed: true, error: false, current: true }; h.age = 4; h.band = false; h.books = []; h.evening = false; h.lang = "en"; h.buttons = []; h.roots = []; h.loaded = { books: true, studioQuestProgress: true };
   h.hero = { name: "Noa", sheet: null, url: "/portrait.png" };
-  h.upsert.mockReset(); h.upsert.mockImplementation(async () => {}); h.sfx.mockClear();
+  h.upsert.mockReset(); h.upsert.mockImplementation(async () => {}); h.sfx.mockClear(); h.say.mockClear();
 });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -142,39 +159,28 @@ describe("3.0 valley: Everyday Plan rail (checklist #5, #6, #7)", () => {
     expect(onOpenBook).not.toHaveBeenCalled();
   });
 
-  it("I tried! writes one sparse day key, once, and reads done after", async () => {
+  // DUP-10: the write itself (one sparse day key once a day, a pending double tap, retry, an
+  // ownership change) is the shared hook's and is tested there (useStudioPlanRail.test.ts). The
+  // valley only renders the hook's state and hands its button the hook's handler.
+  it("I tried! renders the shared hook's state: ready, then done tonight after a try", () => {
     h.rows = [plan]; h.books = [entry];
-    valley();
-    const onClick = button("data-kid-plan-tried")!.onClick;
-    onClick(); onClick();
-    await flush();
-    expect(h.upsert).toHaveBeenCalledTimes(1);
-    const written = h.upsert.mock.calls[0][0] as PlanBookDoc;
-    expect(h.upsert.mock.calls[0][1]).toEqual({ merge: true, requireAcknowledgement: true });
-    expect(Object.keys(written).sort()).toEqual(["id", "tries", "updatedAt"]);
-    expect(written.tries).toHaveLength(1);
-    expect(h.sfx).toHaveBeenCalledWith("tap");
+    const ready = valley();
+    expect(ready).toContain('data-kid-plan-tried=""');
+    expect(ready).toContain('aria-pressed="false"');
+    expect(strip(ready)).toContain("I tried!");
+    expect(typeof button("data-kid-plan-tried")!.onClick).toBe("function");
     h.rows = [recordTry(plan, new Date())]; h.buttons = [];
     const done = valley();
     expect(done).toContain('data-kid-plan-tried="tonight"');
+    expect(done).toContain('aria-pressed="true"');
     expect(strip(done)).toContain("I tried tonight!");
-    button("data-kid-plan-tried")!.onClick();
-    expect(h.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it("same write shape as the legacy home (single owner: one shared hook)", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 2, 19, 30));
+  it("the valley and the legacy home render the same I tried! control (one shared hook)", () => {
     h.rows = [plan]; h.books = [entry];
-    legacyHome();
-    button("data-kid-plan-tried")!.onClick();
-    await flush();
-    h.buttons = [];
-    valley();
-    button("data-kid-plan-tried")!.onClick();
-    await flush();
-    expect(h.upsert).toHaveBeenCalledTimes(2);
-    expect(h.upsert.mock.calls[1]).toEqual(h.upsert.mock.calls[0]);
+    const pick = (html: string) => /<button[^>]*data-kid-plan-tried[^>]*>/.exec(html)?.[0].match(/(?:aria-pressed|data-kid-plan-tried)="[^"]*"/g);
+    expect(pick(valley())).toEqual(pick(legacyHome()));
+    expect(h.upsert).not.toHaveBeenCalled(); // rendering never writes
   });
 
   it("Hebrew: the rail is Hebrew, in the girl's form, with no English and no numeral", () => {
@@ -246,14 +252,17 @@ describe("3.0 valley: quest entry (checklist #8)", () => {
 });
 
 describe("3.0 valley: hero fallback (checklist #2)", () => {
-  it("no hero: the mascot and the 'no hero' line, EN and HE", () => {
+  it("no hero: the mascot and Sprout's own hello to the child (a child line), EN and HE", () => {
     h.hero = { name: "Noa", sheet: null, url: null };
     const html = valley();
     expect(html).toContain('data-avatar-source="mascot"');
     expect(html).toContain("data-mascot");
-    expect(strip(html)).toContain("A place for your hero");
+    expect(strip(html)).toContain("Hi! I’m Sprout. Let’s play!");
+    expect(strip(html)).not.toContain("A place for your hero");
     h.lang = "he";
-    expect(strip(valley())).toContain("מקום לגיבור שלך");
+    const he = strip(valley());
+    expect(he).toContain("היי! אני נבט. בואו נשחק!");
+    expect(he.replace(/Noa/g, "")).not.toMatch(/[A-Za-z]{3}/);
   });
   it("a portrait hero shows the portrait, not the mascot", () => {
     const html = valley();
@@ -333,23 +342,25 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(valley()).toContain('data-studio3-continue="dance"');
   });
   it("KS3-H-2: Continue on a corner or a dance marks the resume hint for the game it opens", () => {
-    takeStudio3Resume("calm-builder");
+    spendStudio3Resume();
     h.made = [CORNER];
     const onActivity = vi.fn();
     valley({ onActivity });
     button("data-studio3-continue")!.onClick();
     expect(onActivity).toHaveBeenCalledWith("calm-builder");
-    expect(takeStudio3Resume("calm-builder")).toBe(true);
+    expect(peekStudio3Resume("calm-builder")).toBe(true);
+    spendStudio3Resume();
     h.buttons = []; h.band = true; h.made = [DANCE];
     valley({ onActivity });
     button("data-studio3-continue")!.onClick();
     expect(onActivity).toHaveBeenLastCalledWith("rhythm-garden");
-    expect(takeStudio3Resume("rhythm-garden")).toBe(true);
+    expect(peekStudio3Resume("rhythm-garden")).toBe(true);
+    spendStudio3Resume();
     // Without onActivity (My creations opens instead) no hint is left behind.
     h.buttons = [];
     valley({});
     button("data-studio3-continue")!.onClick();
-    expect(takeStudio3Resume("rhythm-garden")).toBe(false);
+    expect(peekStudio3Resume("rhythm-garden")).toBe(false);
   });
   it("several creations: textile, then bottle, then corner, then the tune", () => {
     h.made = [TUNE, CORNER, CLOTH];
@@ -371,64 +382,195 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain('data-s3-rail="pending"');
     expect(html).not.toContain("s3-rail ");
   });
-  it("a running plan keeps the card; the creation becomes Sprout's first hint, with Take me", () => {
+  it("a running plan keeps the card; the creation is Sprout's first hint and Let's play continues it (no second Take me)", () => {
     h.rows = [plan];
     h.made = [CLOTH];
     const onActivity = vi.fn();
     const html = valley({ onActivity });
     expect(html).toContain("data-kid-plan-rail");
     expect(html).not.toContain("data-studio3-continue");
-    expect(html).toContain('data-studio3-take-me="continue"');
+    expect(html).not.toContain("data-studio3-take-me");
     expect(strip(html)).toContain("My cloth is waiting.");
-    button("data-studio3-take-me")!.onClick();
+    expect(html).toContain('data-studio3-play="continue"');
+    button("data-studio3-play")!.onClick();
     expect(onActivity).toHaveBeenCalledWith("stitch-garden");
   });
 });
 
-describe("3.0 valley: Sprout's hint with Take me (checklist #4)", () => {
-  it("the Continue card displaces the quest into Sprout's first hint; Take me starts it", () => {
+describe("3.0 valley: one primary, Let's play, with Take me folded in (KS3-I A5)", () => {
+  const actionButtons = (html: string) => html.match(/studio-v2__action-button/g)?.length ?? 0;
+  it("no creation: Let's play goes where Sprout suggests (a room); no second Take me", () => {
+    const onRoom = vi.fn();
+    const html = valley({ onRoom });
+    expect(html).toContain('data-studio3-play="toybox"');
+    expect(html).toContain('data-s3-hint="toybox"');
+    expect(html).not.toContain("data-studio3-take-me");
+    button("data-studio3-play")!.onClick();
+    expect(onRoom).toHaveBeenCalledWith("toybox");
+    h.lang = "he";
+    expect(childFacing(valley())).not.toMatch(/\d/);
+  });
+  it("a creation: Let's play continues it; the displaced quest is Sprout's hint, with Take me", () => {
     h.made = [CLOTH];
-    const onQuest = vi.fn();
-    const html = valley({ onQuest });
+    const onQuest = vi.fn(), onActivity = vi.fn();
+    const html = valley({ onQuest, onActivity });
+    expect(html).toContain('data-studio3-play="continue"');
     expect(html).toContain('data-studio3-take-me="quest"');
     expect(strip(html)).toContain("Your cozy corner waits.");
     button("data-studio3-take-me")!.onClick();
     expect(onQuest).toHaveBeenCalledTimes(1);
+    button("data-studio3-play")!.onClick();
+    expect(onActivity).toHaveBeenCalledWith("stitch-garden");
   });
-  it("otherwise the hint names a room and Take me opens it (EN and HE)", () => {
-    const onRoom = vi.fn();
-    const html = valley({ onRoom });
-    expect(html).toContain('data-studio3-take-me="toybox"');
-    button("data-studio3-take-me")!.onClick();
-    expect(onRoom).toHaveBeenCalledWith("toybox");
-    h.lang = "he";
-    const he = strip(valley());
-    expect(he).toContain("בואו נלך");
-    expect(he).not.toMatch(/\d/);
-  });
-  it("a child with no hero: hint and Take me from the first paint; the no-hero line in Sprout's own bubble", () => {
+  it("a child with no hero: the hint from the first paint, Sprout's own bubble, one Sprout", () => {
     h.hero = { name: "Noa", sheet: null, url: null };
     const html = valley();
-    expect(html).toContain("data-studio3-take-me");
+    expect(html).toContain("data-s3-hint");
     expect(html).toContain('data-s3-say="no-hero"');
     expect(html.match(/data-mascot/g)?.length).toBe(1);
   });
-  it("two choices stay two: Play and Make are the dock's only action buttons", () => {
+  it("exactly one dark primary on the valley: no plan, a plan, a creation; no Let's make", () => {
+    expect(actionButtons(valley())).toBe(1);
+    h.rows = [plan]; h.books = [entry];
+    expect(actionButtons(valley())).toBe(1);
+    h.made = [CLOTH];
+    expect(actionButtons(valley())).toBe(1);
+    h.rows = [];
     const html = valley();
-    expect(html.match(/studio-v2__action-button/g)?.length).toBe(1);
-    expect(html).toContain("data-studio3-make");
+    expect(actionButtons(html)).toBe(1);
+    expect(html).not.toContain("data-studio3-make");
   });
 });
 
-describe("3.0 valley: dock labels and All games tiles", () => {
-  it("every dock button shows its word, EN and HE (no icon-only button)", () => {
+describe("3.0 valley: one tap-sound seam (KS3-I A10)", () => {
+  it("the root makes the tap sound for an enabled button; no button wires its own", () => {
+    valley();
+    const down = h.roots[0].onPointerDownCapture as (e: { target: unknown }) => void;
+    down({ target: { closest: (sel: string) => (sel === "button:not([disabled])" ? {} : null) } });
+    expect(h.sfx).toHaveBeenCalledWith("tap");
+    h.sfx.mockClear();
+    down({ target: { closest: () => null } });
+    expect(h.sfx).not.toHaveBeenCalled();
+    const src = readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8");
+    expect(src).not.toContain('kidSfx("tap")');
+  });
+  it("I tried! makes no tap sound (its cheer is the saved acknowledgement's, kids-plan-save-browser)", () => {
+    h.rows = [plan]; h.books = [entry];
+    valley();
+    const down = h.roots[0].onPointerDownCapture as (e: { target: unknown }) => void;
+    down({ target: { closest: (sel: string) => (sel === "[data-kid-plan-tried]" || sel === "button:not([disabled])" ? {} : null) } });
+    expect(h.sfx).not.toHaveBeenCalled();
+  });
+});
+
+describe("3.0 valley: the dock (KS3-I A4/A5)", () => {
+  it("four labelled buttons, EN and HE: Let's play, Read, My creations, All games", () => {
     for (const lang of ["en", "he"] as const) {
       h.lang = lang;
       const html = valley();
       const dock = html.slice(html.indexOf('class="s3-dock"'));
-      const buttons = [...dock.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => strip(m[1]).trim());
-      expect(buttons).toHaveLength(5);
-      for (const word of buttons) expect(word.length, lang).toBeGreaterThan(0);
+      const buttons = [...dock.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => strip(m[1]).replace(/\s+/g, " ").trim());
+      const c = studio3Copy(lang);
+      expect(buttons).toEqual([c.dock.play, c.dock.read, studioCopy(lang).collection, c.dock.all]);
+      expect(dock).toContain("data-studio3-play");
+      expect(dock).toContain("data-studio3-read");
+      expect(dock).toContain("data-studio-open-collection");
+      expect(dock).toContain("data-studio3-all");
     }
+  });
+  it("one name per destination: My creations and My books read the same everywhere, EN and HE", () => {
+    const want = { en: "My creations", he: "היצירות שלי" } as const;
+    for (const lang of ["en", "he"] as const) {
+      expect(studioCopy(lang).collection).toBe(want[lang]);
+      expect(originName({ kind: "collection" }, lang)).toBe(want[lang]);
+      expect(studio3Copy(lang).dock.read).toBe(translate(lang, "kidBooks.title"));
+      expect(studio3Copy(lang).dock).not.toHaveProperty("mine");
+      expect(studio3Copy(lang).dock).not.toHaveProperty("make");
+      expect(studio3Copy(lang).dock).not.toHaveProperty("allTitle");
+    }
+    // The collection page's (screen-reader) heading is the same word; the bar shows it.
+    const page = readFileSync(path.join(__dirname, "..", "StudioCollection.tsx"), "utf8");
+    expect(page).toContain('data-studio-collection-title="">{names.collection}</h1>');
+    expect(JSON.stringify([studioCopy("en"), studioCopy("he")])).not.toMatch(/My keepsakes/);
+  });
+});
+
+describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () => {
+  it("closed by default; initialSheetOpen opens it (Back from a sheet tile reopens it)", () => {
+    expect(valley()).not.toContain('id="s3-all-games"');
+    expect(valley({ initialSheetOpen: true })).toContain('id="s3-all-games"');
+  });
+  it("sheet = room spots + garage = menu + garage, for every band, EN and HE; no world doors or names", () => {
+    for (const age of [2, 3, 4, 5, 6, 9]) for (const lang of ["en", "he"] as const) {
+      h.age = age; h.lang = lang;
+      const html = valley({ initialSheetOpen: true });
+      const tiles = [...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]);
+      const child = { id: "kid", name: "Noa", gender: "girl", age, languages: ["English"] } as never;
+      const sections = studio3SheetSections(child, lang, { sneakEnabled: sneakFreezeFlagOn() });
+      expect(tiles).toEqual(sections.flatMap((sec) => sec.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage")));
+      expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.map((sec) => sec.room));
+      const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() }).map((a) => a.id as string));
+      expect(new Set(tiles), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
+      expect(html).not.toContain("data-studio3-world");
+      const text = strip(html.slice(html.indexOf('id="s3-all-games"')));
+      for (const w of Object.values(studioCopy(lang).worlds)) {
+        const roomOrActivity = [...Object.values(studio3Copy(lang).rooms).map((r) => r.title), ...Object.values(studioCopy(lang).activities).map((a) => a.title)];
+        if (roomOrActivity.includes(w.title)) continue; // a shared word is a room's or an activity's own name
+        expect(text, `${age} ${lang}: world title ${w.title}`).not.toContain(w.title);
+      }
+      expect(html.match(/data-mascot|data-portrait/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    }
+  });
+  it("a tile opens its activity from the sheet; the garage tile opens Chaos Garage from the sheet", () => {
+    const onActivity = vi.fn(), onGarage = vi.fn();
+    valley({ initialSheetOpen: true, onActivity, onGarage });
+    const tile = h.buttons.find((b) => typeof b["data-studio3-sheet-tile"] === "string" && b["data-studio3-sheet-tile"] !== "chaos-garage") as { onClick: () => void; "data-studio3-sheet-tile": string };
+    tile.onClick();
+    expect(onActivity).toHaveBeenCalledWith(tile["data-studio3-sheet-tile"], { kind: "allGames" });
+    (h.buttons.find((b) => b["data-studio3-sheet-tile"] === "chaos-garage") as { onClick: () => void }).onClick();
+    expect(onGarage).toHaveBeenCalledWith({ kind: "allGames" });
+  });
+  it("every tile and the close button carry a word (EN and HE), and no digit", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const html = valley({ initialSheetOpen: true });
+      const sheet = html.slice(html.indexOf(">", html.indexOf('id="s3-all-games"')) + 1);
+      for (const m of sheet.matchAll(/<button[^>]*class="s3-(?:tile|sheet__close)"[^>]*>([\s\S]*?)<\/button>/g)) expect(strip(m[1]).trim().length, lang).toBeGreaterThan(0);
+      expect(childFacing(sheet)).not.toMatch(/\d/);
+    }
+  });
+});
+
+describe("3.0 valley: the greeting and the hero's tap speak (KS3-I A7)", () => {
+  it("a hero tap says 'Where shall we go?' for every avatar, EN and HE", () => {
+    for (const hero of [{ name: "Noa", sheet: null, url: "/portrait.png" }, { name: "Noa", sheet: null, url: null }]) for (const lang of ["en", "he"] as const) {
+      h.hero = hero; h.lang = lang; h.buttons = []; h.say.mockClear();
+      valley();
+      (h.buttons.find((b) => b.className === "s3-home__hero") as { onClick: () => void }).onClick();
+      expect(h.say).toHaveBeenCalledWith("kid", studio3Copy(lang).whereTo, lang);
+    }
+  });
+  it("a child with no hero: each terrace Sprout tap also moves Sprout's hint on (and Let's play with it)", () => {
+    h.hero = { name: "Noa", sheet: null, url: null };
+    valley();
+    const hero = () => h.buttons.find((b) => b.className === "s3-home__hero") as { onClick: () => void };
+    hero().onClick();
+    expect(h.say).toHaveBeenCalledWith("kid", studio3Copy("en").whereTo, "en");
+    // A static render keeps no state, so read the handler's intent from the source instead.
+    const src = readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8");
+    expect(src).toMatch(/const onHeroTap = \(\) => \{[^}]*if \(mascot\) nextHint\(\);/);
+  });
+  it("the greeting is spoken once per visit: Sprout's hello with no hero, the hero's hello otherwise", () => {
+    const src = readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8");
+    // The guard is the overlay's (one per Kid Mode sitting), so Back to the valley does not greet again.
+    expect(src).toContain("const greeted = visitGreeted ?? mountGreeted;");
+    const overlay = readFileSync(path.join(__dirname, "../../KidModeOverlay.tsx"), "utf8");
+    expect(overlay).toContain("visitGreeted={homeGreetedRef}");
+    expect(src).toContain("if (greeted.current) return;");
+    expect(src).toContain("greeted.current = true;");
+    expect(src).toContain("kidSay(childProfile.id, mascot ? home.sproutHello : copy.hello(name), lang)");
+    // the static render speaks nothing (effects run only on mount in a browser)
+    valley();
+    expect(h.say).not.toHaveBeenCalled();
   });
 });

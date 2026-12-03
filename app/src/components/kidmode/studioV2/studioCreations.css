@@ -23,9 +23,6 @@
 .studio-creation-room[data-pictures] > span[data-object=empty] { opacity: 0; }
 .studio-creation-thing { display: block; inline-size: 64px; block-size: 64px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 6px var(--studio-shade, var(--arbor-rule))); }
 .studio-creation-receipt { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.studio-creation-gallery { display: grid; gap: 20px; margin-block-end: 28px; }
-.studio-creation-gallery h2 { display: flex; gap: 10px; align-items: center; }
-.studio-creation-gallery article { border: 1px solid var(--studio-surface); border-radius: var(--studio-radius-panel); padding: 18px; text-align: center; background: var(--studio-frost); box-shadow: 0 6px 18px var(--studio-shade); }
 @media (prefers-reduced-motion: reduce) { .studio-creation-notes > span[data-lit=true] { transform: none; } }
 .studio-creation-dance { flex-wrap: nowrap; gap: clamp(3px, 1.2vw, 8px); }
 .studio-creation-dance > span { width: clamp(30px, 8vw, 40px); height: clamp(30px, 8vw, 40px); flex: 0 0 auto; border-radius: 50%; }

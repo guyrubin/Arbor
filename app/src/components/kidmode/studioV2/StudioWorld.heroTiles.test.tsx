@@ -11,7 +11,8 @@ vi.mock("../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLan
 vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "owner" } }) }));
 vi.mock("../../../hooks/useKidTheme", () => ({ useKidTheme: () => "film3d" }));
 vi.mock("../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: [], loaded: true, isCurrent: () => true }) }));
-vi.mock("./StudioHome", () => ({ StudioPortrait: () => null, StudioSky: () => <div data-sky="" /> }));
+vi.mock("./studioShell", () => ({ StudioSky: () => <div data-sky="" /> }));
+vi.mock("./StudioPortrait", () => ({ StudioPortrait: () => null }));
 vi.mock("../useChildLibraryBooks", () => ({ useChildLibraryBooks: () => [] }));
 vi.mock("../LibraryBookCover", () => ({ LibraryBookCover: () => null }));
 vi.mock("../../ui/ArborMascot", () => ({ ArborMascot: () => null }));
@@ -20,11 +21,11 @@ vi.mock("./StudioStage", () => ({ StudioCrewHost: () => null, StudioWorldPlate: 
 vi.mock("./useStudioHero", () => ({ useStudioHero: () => ({ sheet: null, url: "/synthetic-portrait.png", name: "Noa" }) }));
 vi.mock("./studio3/studio3Flag", () => ({ studio3FlagOn: () => h.s3 }));
 vi.mock("./studioNextFlag", async (original) => ({ ...await original<typeof import("./studioNextFlag")>(), studioNextFlagOn: () => h.next }));
-vi.mock("./heroBandFlag", async (original) => ({ ...await original<typeof import("./heroBandFlag")>(), heroBandFlagOn: () => false }));
 
 import { StudioWorld } from "./StudioWorld";
 import IceAgeFriendCover from "./games/makers/iceAgeFriend/IceAgeFriendCover";
 import { StudioTileHeroContext } from "./studioTileHero";
+import { onGamePiecePointerDown } from "../game/gamePiece";
 import type { StudioWorldId } from "./studioCatalog";
 
 const WORLDS: readonly StudioWorldId[] = ["stories", "studio", "playbank", "feelings"];
@@ -63,5 +64,14 @@ describe("KS3-H-3: world-page tiles show the child's hero, not the stock childre
     expect(onTile).not.toMatch(/bebe/i);
     expect(onTile).toMatch(/pep/i);
     expect(renderToStaticMarkup(<IceAgeFriendCover size="card" hero />)).not.toContain('data-cover-stock="bebe"');
+  });
+});
+
+describe("KS3-I C9: a world page answers a tap on any piece through the shared seam", () => {
+  it("the page root carries onGamePiecePointerDown, like the 3.0 rooms and the garage", () => {
+    // Every hook StudioWorld calls is mocked above, so it can be called as a plain function.
+    const root = StudioWorld({ worldId: "playbank", onActivity: () => {}, onBooks: () => {} }) as React.ReactElement<{ onPointerDownCapture?: unknown; className?: string }>;
+    expect(root.props.className).toContain("studio-v2--world");
+    expect(root.props.onPointerDownCapture).toBe(onGamePiecePointerDown);
   });
 });

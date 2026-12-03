@@ -1,4 +1,4 @@
-import { STUDIO_V30_ROOT, studioBopArt, studioMakerArt } from '../../../../../../lib/kidThemeManifest';
+import { STUDIO_VALLEY, studioBopArt, studioMakerArt } from '../../../../../../lib/kidThemeManifest';
 
 /** Wind-up Racer kit art: every picture the game shows, one constant each.
  *
@@ -48,7 +48,7 @@ export const LIBRARY_ART: readonly string[] = ['makers/kit-pep-side.webp', 'make
 /* ---------- shipped kit art, used as it is ---------- */
 
 /** Horizon Valley, far away: the sky, the mountain and the glass domes behind everything. */
-export const VALLEY = { src: `${STUDIO_V30_ROOT}valley-wide.webp`, w: 1536, h: 1024, horizon: 0.508 } as const;
+export const VALLEY = { src: STUDIO_VALLEY.wide.src, w: STUDIO_VALLEY.wide.width, h: STUDIO_VALLEY.wide.height, horizon: 0.508 } as const;
 /** The pavilion room, for the cover. */
 export const ROOM_ART = studioBopArt('scene-delivery');
 export const PEP_SIT = sprite(studioBopArt('pep-idle'), 440, 440, 215, 428, 2.2);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Droplet, Triangle, Star, Flower2, LampFloor, LibraryBig, Moon, Music2, Panda, Pause, Play, RectangleHorizontal, RectangleVertical, ShoppingBasket, Sprout, Sun } from 'lucide-react';
+import { Check, Droplet, Triangle, Star, Flower2, LampFloor, LibraryBig, Moon, Panda, Pause, Play, RectangleHorizontal, RectangleVertical, ShoppingBasket, Sprout, Sun } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { onKidHush, useKidReadAloudMuted } from '../audio/kidAudio';
 import { createGardenAudio } from './games/adventures/gardenAudio';
@@ -100,12 +100,13 @@ export function StudioCreationResult({ creation, childId }: { creation: StudioCr
     <p>{w.show}</p>
   </div>;
 }
-export function StudioCreationGallery({ childId, onActivity }: { childId: string; onActivity: (id: StudioActivityId) => void }) {
+/** KS3-I A6: the child's creations as tiles of the My creations picture grid (one grid with the
+ *  souvenirs): each is its own picture, with its remix button. */
+export function StudioCreationTiles({ childId, onActivity }: { childId: string; onActivity: (id: StudioActivityId) => void }) {
   const { uiLang } = useLanguage(); const w = COPY[uiLang === 'he' ? 'he' : 'en'];
   const store = useStudioCreations(childId);
-  if (!store.items.length) return null;
-  return <section className="studio-creation-gallery"><h2><Music2 size={24} aria-hidden="true" />{w.title}</h2>{store.items.map(item => <article key={item.id}>
+  return <>{store.items.map(item => <li key={item.id} className="studio-keepsakes__creation" data-studio-creation={item.creation.kind}>
     <CreationPreview childId={childId} creation={item.creation} />
     <button type="button" className="studio-v2__glass-button" onClick={() => { if (store.isCurrent()) onActivity(CREATION_ACTIVITY[item.creation.kind]); }}>{w.remix}</button>
-  </article>)}</section>;
+  </li>)}</>;
 }

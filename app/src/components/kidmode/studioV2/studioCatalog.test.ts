@@ -8,10 +8,11 @@ import { resetStudioNextFlagForTests } from "./studioNextFlag";
 const now = new Date("2026-10-13T12:00:00Z");
 const child = (ageMonths: number) => ({ id: "test-child", age: Math.floor(ageMonths / 12), ageMonths, ageMonthsAsOf: "2026-10-13" });
 describe("Studio V2 retains real destinations and eligibility", () => {
-  it('curates eight distinct games plus the twelve makers while keeping legacy history resolvable', () => {
+  it('curates nine distinct games plus the twelve makers while keeping legacy history resolvable', () => {
     const menu = STUDIO_V2_WORLDS.flatMap(world => studioMenuActivities(world, child(84), 'he', now));
     expect(menu.map(a => a.id).sort()).toEqual([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS].sort());
-    for (const id of ['feelings', 'mimic', 'beat', 'sound-explorer', 'reading', 'pose', 'speech', 'adventures']) {
+    expect(menu.some(a => a.id === 'sound-explorer')).toBe(true);
+    for (const id of ['feelings', 'mimic', 'beat', 'reading', 'pose', 'speech', 'adventures']) {
       expect(menu.some(a => a.id === id)).toBe(false); expect(studioActivity(id)).toBeDefined();
     }
   });

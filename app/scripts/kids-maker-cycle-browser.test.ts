@@ -208,29 +208,42 @@ describe('native maker entry and replay', () => {
       .toEqual(['bottle-lab', 'crank-works', 'ice-age-friend']);
   });
 
-  it('observes each real first phase without clicking an expiring opening button', async () => {
+  it('taps the waiting authored opening once, then observes each real first phase (KS3-I B7)', async () => {
     const selectors = {
       'ice-age-friend': '[data-adventure="ice-age-friend"][data-iaf-phase="play"][data-iaf-step="frost"]',
       'crank-works': '.ck-world[data-crank-phase="playing"]',
       'bottle-lab': '[data-adventure="bottle-lab"][data-act="shape"]',
     };
     for (const [id, selector] of Object.entries(selectors)) {
-      const waitFor = vi.fn(async () => undefined), count = vi.fn(async () => 0);
-      const page = { locator: vi.fn(() => ({ waitFor, count })) };
-      await waitForNativeMakerOpening(page, id);
-      expect(page.locator).toHaveBeenNthCalledWith(1, selector);
+      let open = true;
+      const waitFor = vi.fn(async () => undefined);
+      const skip = { waitFor, count: vi.fn(async () => (open ? 1 : 0)), first: () => skip };
+      const other = { waitFor, count: vi.fn(async () => 0), first: () => other };
+      const page = { locator: vi.fn((s: string) => (s === '[data-play-skip]' ? skip : other)) };
+      const press = vi.fn(async (target: unknown) => { expect(target).toBe(skip); open = false; });
+      await expect(waitForNativeMakerOpening(page, id, press)).resolves.toBe(true);
+      expect(press).toHaveBeenCalledTimes(1);
+      expect(page.locator).toHaveBeenCalledWith(`${selector}, [data-play-skip]`);
+      expect(page.locator).toHaveBeenCalledWith(selector);
       expect(waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: 6000 });
-      expect(page.locator).toHaveBeenCalledWith('[data-play-skip]');
       if (id === 'ice-age-friend') expect(page.locator).toHaveBeenCalledWith('.iaf-album li');
     }
   });
 
+  it('presses nothing when the first phase is already showing', async () => {
+    const waitFor = vi.fn(async () => undefined), count = vi.fn(async () => 0);
+    const node = { waitFor, count, first: () => node };
+    const press = vi.fn();
+    await expect(waitForNativeMakerOpening({ locator: vi.fn(() => node) }, 'crank-works', press)).resolves.toBe(false);
+    expect(press).not.toHaveBeenCalled();
+  });
+
   it('rejects missing first phases, a surviving opening, and an old Ice Age album', async () => {
-    const absent = { locator: () => ({ waitFor: async () => { throw new Error('phase absent'); }, count: async () => 0 }) };
+    const absent = { locator: () => { const l = { waitFor: async () => { throw new Error('phase absent'); }, count: async () => 0, first: () => l }; return l; } };
     await expect(waitForNativeMakerOpening(absent, 'crank-works')).rejects.toThrow('phase absent');
-    const overlay = { locator: () => ({ waitFor: async () => undefined, count: async () => 1 }) };
-    await expect(waitForNativeMakerOpening(overlay, 'bottle-lab')).rejects.toThrow('opening has ended');
-    const oldAlbum = { locator: (selector: string) => ({ waitFor: async () => undefined, count: async () => selector === '.iaf-album li' ? 1 : 0 }) };
+    const overlay = { locator: () => { const l = { waitFor: async () => undefined, count: async () => 1, first: () => l }; return l; } };
+    await expect(waitForNativeMakerOpening(overlay, 'bottle-lab', async () => undefined)).rejects.toThrow('opening has ended');
+    const oldAlbum = { locator: (selector: string) => { const l = { waitFor: async () => undefined, count: async () => selector === '.iaf-album li' ? 1 : 0, first: () => l }; return l; } };
     await expect(waitForNativeMakerOpening(oldAlbum, 'ice-age-friend')).rejects.toThrow('no prior observations');
   });
 

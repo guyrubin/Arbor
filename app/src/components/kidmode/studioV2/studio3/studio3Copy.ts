@@ -8,9 +8,10 @@ type Lang = "en" | "he";
 
 export interface Studio3Copy {
   hello: (name: string | null) => string;
-  invite: string;
   rooms: Record<Studio3RoomId, { title: string; host: string }>;
-  dock: { play: string; make: string; read: string; mine: string; all: string; allTitle: string; close: string };
+  /** The dock's words. `read` is the books' one name, equal to the library's title (kidBooks.title);
+   *  My creations is studioCopy(lang).collection (KS3-I A4: one name per destination). */
+  dock: { play: string; read: string; all: string; close: string };
   whereTo: string;
   /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
   planBook: string;
@@ -55,7 +56,6 @@ export interface Studio3Copy {
 
 const EN: Studio3Copy = {
   hello: (name) => (name ? `Hi ${name}!` : "Hi there!"),
-  invite: "Where shall we go?",
   rooms: {
     toybox: { title: "Toybox Mayhem", host: "Everything here moves. Try it!" },
     story: { title: "Story Stage", host: "Pick a story and put on a show!" },
@@ -63,7 +63,7 @@ const EN: Studio3Copy = {
     trail: { title: "Mystery Trail", host: "Something is hiding. Shall we look?" },
     cozy: { title: "Cozy World", host: "Let’s make this room yours." },
   },
-  dock: { play: "Let’s play", make: "Let’s make", read: "Read", mine: "My creations", all: "All games", allTitle: "All games", close: "Close" },
+  dock: { play: "Let’s play", read: "My books", all: "All games", close: "Close" },
   whereTo: "Where shall we go?",
   planBook: "My book",
   playThis: (title) => `Play ${title}`,
@@ -149,7 +149,6 @@ const EN: Studio3Copy = {
 
 const HE: Studio3Copy = {
   hello: (name) => (name ? `היי ${name}!` : "היי!"),
-  invite: "לאן נלך?",
   rooms: {
     toybox: { title: "בלגן בארגז הצעצועים", host: "הכול כאן זז. נסו!" },
     story: { title: "במת הסיפור", host: "בחרו סיפור ותעלו הצגה!" },
@@ -157,7 +156,7 @@ const HE: Studio3Copy = {
     trail: { title: "שביל התעלומה", host: "משהו מסתתר. נחפש?" },
     cozy: { title: "העולם הנעים", host: "החדר הזה יכול להיות שלך. נקשט אותו?" },
   },
-  dock: { play: "בואו נשחק", make: "בואו ניצור", read: "לקרוא", mine: "היצירות שלי", all: "כל המשחקים", allTitle: "כל המשחקים", close: "סגירה" },
+  dock: { play: "בואו נשחק", read: "הספרים שלי", all: "כל המשחקים", close: "סגירה" },
   whereTo: "לאן נלך?",
   planBook: "הספר שלי",
   playThis: (title) => `לשחק ב${title}`,

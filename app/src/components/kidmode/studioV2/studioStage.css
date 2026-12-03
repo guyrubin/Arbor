@@ -81,3 +81,13 @@
 @media (max-width: 640px) { .studio-game-beats > li { font-size: 14px; } .studio-game-guide { flex-basis: 100%; } }
 @media (prefers-reduced-motion: reduce) { .studio-game-beats > li, .studio-game-guide__bubble, .studio-game-guide__face { animation: none; } }
 .studio-game-card__transfer { margin: 12px auto 0; max-inline-size: 440px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--studio-teal) 12%, var(--studio-surface)); color: var(--studio-teal-ink); font-size: 15px; font-weight: 800; line-height: 1.4; }
+
+/* KS3-I B2: the opening's beats are three icon-and-word chips on the picture: a picture
+   for each step, never a number. */
+.studio-opening__beats { justify-content: center; margin-block: 6px 0; }
+.studio-opening__beats > li { padding-block: 7px; padding-inline: 10px 14px; box-shadow: 0 4px 12px var(--studio-shade); }
+.studio-opening__beats > li::before { content: none; }
+.studio-opening__beats > li > svg { flex: none; color: var(--studio-teal-ink); }
+@container play (max-width: 560px) { .studio-opening__beats { gap: 6px; } .studio-opening__beats > li { font-size: 14px; padding-block: 6px; padding-inline: 8px 12px; } }
+/* KS3-I B9: Hebrew is never letter-spaced (the uppercase tracking is a Latin device). */
+[dir=rtl] .studio-game-card__kicker, [dir=rtl] .studio-game-guide__bubble > b { letter-spacing: 0; }

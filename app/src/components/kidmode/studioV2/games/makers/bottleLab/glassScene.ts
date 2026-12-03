@@ -11,9 +11,10 @@ import type { FxKind, FxOptions, PlayFxHandle } from '../play';
 import { DISC_CENTRE, KIT_AYA, KIT_CAN, KIT_DISCS, KIT_PLATE, STICKER_PRINT, type KitPicture } from './bottleKit';
 import { BOTTLE_TINTS, TURN_STEP, dragTurn, freshBottle, peelSticker, placeSticker, slotView, snapRotation, stickersFull, type BottleCreation, type BottleSticker, type BottleStickerPlacement, type BottleTint } from './bottleLabRules';
 import { createGlass, type GlassFrame, type Rgb } from './glassRender';
+import { idleHintDue } from '../play/idleHintTimings';
 import type { GlassSound } from './glassSound';
 import {
-  ARCH_STEPS, FINALE_FILL, HINT_AGAIN_MS, HINT_FIRST_MS, PLATE, SOAK_MS, archSecret, benchScale, blendedProfile, dropSlot, finalePose, frostShown, hintFor, mixWeights, nextFreeSlot, nextShape,
+  ARCH_STEPS, FINALE_FILL, PLATE, SOAK_MS, archSecret, benchScale, blendedProfile, dropSlot, finalePose, frostShown, hintFor, mixWeights, nextFreeSlot, nextShape,
   noDeeds, oneShape, otherFinish, plateRow, profileRadius, pullLean, pullShape, pullStretch, ringRatio, ringStep, rubFade, rubStep, settleShape, soakFront, stageLayout, turnToFree,
   type Act, type BlendedProfile, type Deeds, type FinalePose, type HintId, type Sitting, type StageLayout, type Weights,
 } from './glassworks';
@@ -26,7 +27,9 @@ export type SceneEvent =
   | { type: 'spots' }
   /** A big moment: the stage may shake once. */
   | { type: 'beat' }
-  | { type: 'free' };
+  | { type: 'free' }
+  /** The ghost hand begins a show (KS3-I D2): the host may say the nudge. */
+  | { type: 'hint'; hint: HintId };
 export type Command =
   | { do: 'shape'; dir?: 'up' | 'down' | 'side' } | { do: 'ring' } | { do: 'disc'; tint: BottleTint } | { do: 'finish' } | { do: 'stickOn'; art: BottleSticker }
   | { do: 'peel'; slot: number } | { do: 'turn'; by: number } | { do: 'aya' } | { do: 'arch'; index: number } | { do: 'light'; by: number };
@@ -146,7 +149,7 @@ export function createGlassScene(deps: SceneDeps): GlassScene | null {
   let discsIn = 0, cardIn = 0, finaleT = 0, pose: FinalePose = finalePose(0), freed = false, water = 0, slosh = 0, sloshV = 0;
   const deeds: Deeds = noDeeds();
   const rung: number[] = [];
-  let hintClock = 0, hintShown: HintId | null = null, hintT = 0, glint = 0, hold = 0;
+  let hintClock = 0, hintShown: HintId | null = null, hintT = 0, hintStep: HintId | null = null, hintCount = 0, glint = 0, hold = 0;
   const motes: Mote[] = []; const bubbles: Bubble[] = [];
   { let s = sitting.seed >>> 0; const roll = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < sitting.motes; i++) motes.push({ x: roll(), y: roll() * 0.8, r: 0.6 + roll() * 1.6, speed: 0.004 + roll() * 0.01, phase: roll() * TAU });
@@ -493,10 +496,10 @@ export function createGlassScene(deps: SceneDeps): GlassScene | null {
       if (pose.sun > 0.3 && Math.random() < 0.04 && !quiet) fxAt(L.base.x + (Math.random() - 0.5) * radiusV(0.6) * 2, yV(Math.random() * 0.8), 'glint', { tones: TINT_TONES[made.tint], count: 1, size: 0.9 });
     }
     if (quiet) { slosh = 0; sloshV = 0; } else { sloshV += (-60 * slosh - 3.2 * sloshV - lean.vel * 0.02) * dt; slosh = clamp(slosh + sloshV * dt, -0.5, 0.5); }
-    // The ghost hand: shown after a quiet moment, again after a longer one.
+    // The ghost hand: the makers' one idle hint (KS3-I D2): after a quiet moment, once more after a longer one, then never on that gesture.
     const hint = act === 'opening' || act === 'finale' || act === 'done' || gesture ? null : hintFor(act, deeds);
     if (!hint) { hintClock = 0; hintShown = null; }
-    else { hintClock += dt * 1000; if (!hintShown && hintClock > (hintT > 0 ? HINT_AGAIN_MS : HINT_FIRST_MS)) { hintShown = hint; hintT = 1e-4; } if (hintShown) { hintT += dt; if (hintT > 3.4) { hintShown = null; hintClock = 0; } } }
+    else { if (hint !== hintStep) { hintStep = hint; hintCount = 0; hintClock = 0; } hintClock += dt * 1000; if (!hintShown && idleHintDue(hintClock, hintCount)) { hintShown = hint; hintT = 1e-4; hintCount += 1; emit({ type: 'hint', hint }); } if (hintShown) { hintT += dt; if (hintT > 3.4) { hintShown = null; hintClock = 0; } } }
     // On a tall stage the finale raises the picture, so the bench in front of the bottle is clear for its light.
     const liftTo = act === 'finale' && L.portrait ? 1 : 0;
     if (lift !== liftTo) { lift = quiet ? liftTo : Math.abs(liftTo - lift) < 0.004 ? liftTo : lift + (liftTo - lift) * (1 - Math.exp(-dt * 2.4)); L = stageLayout(L.width, L.height, sitting.ayaLeft, lift); sizeBuffers(); }

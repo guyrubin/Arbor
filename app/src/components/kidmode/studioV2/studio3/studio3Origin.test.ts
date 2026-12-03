@@ -8,7 +8,7 @@ import { studioCopy } from "../studioCopy";
 import { studio3Copy } from "./studio3Copy";
 import { STUDIO3_ROOM_ORDER, STUDIO3_ROOMS, studio3RoomForActivity } from "./studio3Rooms";
 import {
-  backToLabel, decodeOrigin, defaultGameOrigin, encodeOrigin, originFrom, originTarget, originWords, studio3BackOrigin, type StudioOrigin,
+  ALL_GAMES_SHEET, backToLabel, decodeOrigin, defaultGameOrigin, encodeOrigin, originFrom, originTarget, originWords, studio3BackOrigin, type StudioOrigin,
 } from "./studio3Origin";
 
 const ACTIVITIES: StudioActivityId[] = STUDIO3_ROOM_ORDER.flatMap((room) =>
@@ -72,9 +72,16 @@ describe("studio3Origin: the garage, My books and the rooms", () => {
     expect(originWords(originFrom("studio-room", "story"), "he").back).toBe("חזרה לבמת הסיפור");
   });
 
-  it("a room, a world, My keepsakes and the quest go back to the valley", () => {
-    for (const view of ["studio-room", "studio-world", "studio-collection", "studio-quest"]) {
+  it("a room and My creations go back to the valley", () => {
+    for (const view of ["studio-room", "studio-collection"]) {
       expect(originTarget(studio3BackOrigin(view, null, { kind: "inRoom", room: "story" }))).toEqual({ view: "home", id: null });
+    }
+  });
+
+  it("KS3-I A3: the quest and a world honour a recorded origin, else go to the valley", () => {
+    for (const view of ["studio-world", "studio-quest"]) {
+      expect(originTarget(studio3BackOrigin(view, null, { kind: "collection" }))).toEqual({ view: "studio-collection", id: null });
+      expect(originTarget(studio3BackOrigin(view, null, null))).toEqual({ view: "home", id: null });
     }
   });
 
@@ -83,6 +90,31 @@ describe("studio3Origin: the garage, My books and the rooms", () => {
     expect(backToLabel(studioCopy("he").worlds.studio.title, "he")).toBe("חזרה לסטודיו");
     expect(backToLabel(studio3Copy("he").nav.home, "he")).toBe("חזרה לבית");
     expect(backToLabel("Story Stage", "en")).toBe("Back to Story Stage");
+  });
+
+  it("KS3-I A3: a tile opened from the All games sheet goes back to the valley with the sheet open", () => {
+    const from = originFrom("home", ALL_GAMES_SHEET);
+    expect(from).toEqual({ kind: "allGames" });
+    expect(originFrom("home", null)).toEqual({ kind: "valley" });
+    for (const view of ["studio-game", "studio-garage", "arcade", "journeys"]) {
+      expect(originTarget(studio3BackOrigin(view, "memory", from))).toEqual({ view: "home", id: ALL_GAMES_SHEET });
+    }
+    expect(decodeOrigin(encodeOrigin(from))).toEqual(from);
+    expect(originWords(from, "en")).toEqual({ name: "All games", back: "Back to All games", room: null });
+    expect(originWords(from, "he")).toEqual({ name: "כל המשחקים", back: "חזרה לכל המשחקים", room: null });
+  });
+
+  it("KS3-I A9: on the 2.0 home a game goes back to its world, the world to the valley", () => {
+    // game → world: opened from the world, or with no record (rooms off).
+    const viaWorld = studio3BackOrigin("studio-game", "memory", originFrom("studio-world", "playbank"), { rooms: false });
+    expect(originTarget(viaWorld)).toEqual({ view: "studio-world", id: "playbank" });
+    for (const id of ACTIVITIES) {
+      expect(originTarget(studio3BackOrigin("studio-game", id, null, { rooms: false }))).toEqual({ view: "studio-world", id: studioActivity(id)!.worldId });
+    }
+    expect(originWords(viaWorld, "en").name).toBe(studioCopy("en").worlds.playbank.title);
+    // world → home: the world was opened from the 2.0 home with no record.
+    expect(originTarget(studio3BackOrigin("studio-world", "playbank", null, { rooms: false }))).toEqual({ view: "home", id: null });
+    expect(originWords(studio3BackOrigin("studio-world", "playbank", null, { rooms: false }), "he").back).toBe("חזרה לבית");
   });
 
   it("decodes only known places", () => {

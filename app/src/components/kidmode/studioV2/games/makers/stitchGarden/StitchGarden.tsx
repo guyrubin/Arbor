@@ -7,7 +7,7 @@ import { selectionHaptic } from '../../../../../../lib/native';
 import { GameFinish, GameShell } from '../../../../game/GameShell';
 import { useStudioCreations } from '../../../studioCreations';
 import { ADVENTURE_COPY } from '../../adventures/adventureCopy';
-import { CAMERA_HOME, PLAY_AMBIENCE, HudButton, HudCoach, HudDock, HudQuest, HudToast, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useShake, type CoachMood, type FxKind, type PlayCamera, type PlayFxHandle, type PlaySound } from '../play';
+import { CAMERA_HOME, PLAY_AMBIENCE, HudButton, HudCoach, HudDock, HudQuest, HudToast, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useIdleHint, useShake, type CoachMood, type FxKind, type PlayCamera, type PlayFxHandle, type PlaySound } from '../play';
 import { STITCH_GARDEN_COPY, sgFill, sgLine } from './stitchGardenCopy';
 import { TEXTILE_CLOTHS, TEXTILE_COLUMNS, TEXTILE_FLOWERS, TEXTILE_MAX_MOTIFS, TEXTILE_THREADS, cellColumn, cellRow, freeCells, plant, reopenTextile, storyLines, textileOf, unpick, type TextileCloth, type TextileFlower, type TextileMotif } from './stitchGardenRules';
 import { ART_H, ART_W, HOOP_CX, HOOP_CY, cellCentre, cellTarget, stitchesFor, type Stitch } from './stitchGardenStitches';
@@ -32,7 +32,6 @@ interface Fx { flowers: Record<number, FlowerFx>; shimmer: Record<number, { n: n
 interface Say { line: string; mood: CoachMood }
 
 const FADE_MS = 700, WOBBLE_MS = 420, DRIFT_MS = 260, DRAG_START_PX = 9, HOLD_REPEAT_MS = 560;
-const HINT_FIRST_MS = 1200, HINT_AGAIN_MS = 6000, HINT_PULL_MS = 1500;
 /** The set-piece, in ms from its start: the light crosses, the flowers bloom up one by one, the petals drift, the ring closes, the hoop is set down, the cloth is kept. */
 const SET = { light: 500, lift: 1300, liftEvery: 260, drift: 900, ring: 1500, ringEvery: 240, down: 3300, kept: 4300, end: 5600, still: 1700 } as const;
 /** Which visitor comes to which cloth, and when. */
@@ -338,38 +337,43 @@ function StitchGardenRound({ onAgain }: { onAgain: () => void }) {
   const clearHint = () => { for (const id of hintTimers.current) clearTimeout(id); hintTimers.current = []; };
   const hintLater = (ms: number, task: () => void) => { hintTimers.current.push(setTimeout(task, ms)); };
   const spotPoint = (cell: number) => { const t = cellTarget(cell), l = layoutRef.current; return { x: l.hoop.x + t.x * l.k, y: l.hoop.y + t.y * l.k }; };
-  const showHow = () => {
-    if (actRef.current !== 'play') return;
+  /** One show of the hand for the step in play; false when there is nothing to show now. */
+  const showHow = (): boolean => {
+    if (actRef.current !== 'play') return false;
     const sew = sewRef.current, l = layoutRef.current;
     if (sew) {
-      // A flower waits for its first pull: the hand taps the cloth where it grows.
-      if (handPulled || sew.pass > 0) return;
+      // A flower waits for its first pull: the hand taps the cloth where it grows (until the pull).
+      if (handPulled || sew.pass > 0) return false;
       const to = spotPoint(sew.motif.cell);
       setHint({ step: 3, from: to, to });
-      return;
+      return true;
     }
-    if (handPlanted || motifsRef.current.length > 0) return;
+    if (handPlanted || motifsRef.current.length > 0) return false;
     const cell = openCells(plan, chapterRef.current, freeCells(motifsRef.current))[0];
     const box = l.packets[TEXTILE_FLOWERS.indexOf(flowerRef.current)];
-    if (cell === undefined || !box) return;
+    if (cell === undefined || !box) return false;
     const from = { x: box.x + box.w / 2, y: box.y + box.h * 0.45 }, to = spotPoint(cell);
-    const again = () => { setHint(null); hintLater(HINT_AGAIN_MS, () => showHowRef.current()); };
-    if (stillMotion()) { setHint({ step: 3, from, to }); hintLater(1800, again); return; }
+    const over = () => { setHint(null); idleRef.current.done(); };
+    if (stillMotion()) { setHint({ step: 3, from, to }); hintLater(1800, over); return true; }
     setHint({ step: 1, from, to });
     hintLater(420, () => setHint(h => h && { ...h, step: 2 }));
     hintLater(1420, () => setHint(h => h && { ...h, step: 3 }));
     hintLater(2750, () => setHint(h => h && { ...h, step: 4 }));
-    hintLater(3150, again);
+    hintLater(3150, over);
+    return true;
   };
   const flowerRef = useRef(flower); flowerRef.current = flower;
   const showHowRef = useRef(showHow); showHowRef.current = showHow;
   useEffect(() => clearHint, []);
+  // KS3-I D2: the makers' one idle hint (playJuice) times the hand: a first show, one repeat, then quiet on that step.
+  const hintStep = act !== 'play' ? null : sewing ? (!handPulled && sewing.pass === 0 ? 'pull' : null) : !handPlanted && motifs.length === 0 ? 'plant' : null;
+  const idle = useIdleHint({ active: hintStep !== null, step: hintStep, onHint: () => { clearHint(); return showHowRef.current(); } });
+  const idleRef = useRef(idle); idleRef.current = idle;
   /** Any touch or key puts the hand away and wakes the garden's air; the hand comes back after a quiet while, until its job is done. */
   const onAnyInput = () => {
     if (!bedOn.current && actRef.current !== 'done') bedOn.current = !!play.current?.ambience(PLAY_AMBIENCE.garden);
     if (handPlanted && handPulled) return;
-    clearHint(); setHint(null);
-    hintLater(sewRef.current ? HINT_PULL_MS * 2 : HINT_AGAIN_MS, () => showHowRef.current());
+    clearHint(); setHint(null); idle.touch();
   };
 
   /* ── what the child does ──────────────────────────────────────────────── */
@@ -377,7 +381,6 @@ function StitchGardenRound({ onAgain }: { onAgain: () => void }) {
   const begin = () => {
     if (actRef.current !== 'opening') return;
     setAct('play'); speak(w.hello, 'happy', 2600);
-    hintLater(HINT_FIRST_MS, () => showHowRef.current());
   };
   /** One pull of the thread: the next part of the flower is sewn (stem, leaves, petals, heart). A pull while the needle is still moving finishes that part at once and starts the next. */
   const pull = () => {
@@ -423,7 +426,6 @@ function StitchGardenRound({ onAgain }: { onAgain: () => void }) {
     const c = cellCentre(cell);
     play.current?.pick(); burstAt(c.x, c.y, 'dust', ['chalk', 'white'], 7, 0.5);
     setSay(null);
-    if (!handPulled) hintLater(HINT_PULL_MS, () => showHowRef.current());
   };
   const takeOut = () => {
     if (busy || motifsRef.current.length === 0) return;
@@ -606,7 +608,8 @@ function StitchGardenRound({ onAgain }: { onAgain: () => void }) {
   const cue = sewing ? (sewing.pass === 0 ? w.cuePull : w.cuePullMore)
     : act === 'opening' ? w.hello : act === 'setPiece' ? w.cueSetPiece
     : motifs.length >= TEXTILE_MAX_MOTIFS ? w.cueFull : chapter === 0 ? w.cueSpot : chapter === 1 ? w.cueRow : motifs.length > 4 ? w.cueMore : w.cueBorder;
-  const line = say?.line || cue;
+  // While the hand shows the step, the host says the step (KS3-I D2: HudCoach speaks the new line).
+  const line = (idle.hinting ? '' : say?.line) || cue;
   const mood: CoachMood = say?.mood ?? (act === 'setPiece' ? 'wow' : sewing ? 'curious' : 'idle');
   const kept = saved.items.find(item => item.creation.kind === 'textile')?.creation;
   const canReopen = !reopened && motifs.length === 0 && !leaving && act === 'play' && !!kept && !!reopenTextile(kept);
@@ -688,7 +691,7 @@ function StitchGardenRound({ onAgain }: { onAgain: () => void }) {
     </div>
 
     <PlayFx ref={fxRef} layer={5} />
-    {hint && act === 'play' && <HintHand step={hint.step} from={hint.from} to={hint.to} />}
+    {hint && idle.hinting && act === 'play' && <HintHand step={hint.step} from={hint.from} to={hint.to} />}
   </div>;
 
   return <GameShell fullBleed autoNarrate={false} worldId="stitch-garden" title={w.title} instruction={w.instruction}>

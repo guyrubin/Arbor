@@ -14,6 +14,8 @@ export const MAKER_DESK_COPY = {
     place: 'Wonderworks · the TrailBench', opening: 'Shh. The TrailBench is asleep.',
     quest: 'Three discoveries', chapters: { wake: 'Wake the bench', play: 'Play inside the screen', ask: 'Talk to the machine' },
     wakeCue: 'It is asleep. Touch a tool!', wakeMore: 'It stirs! Wake another tool.', wakeLast: 'One more tool. Nearly awake!',
+    /** KS3-I D2: said with the step's own line when the idle hint's hand first shows. */
+    seeHand: 'See the hand?',
     screenAsleep: 'The screen is still asleep.', screenAwake: 'It is awake! Dive into the screen.',
     playCue: 'Open Bounce. Light the lanterns!', askCue: 'Now ask the computer a word.', roomAsk: 'Dive back in and ask a word.', roomPlay: 'Dive back in and play Bounce.',
     askOne: 'It answered! Try one more word.', allDone: 'All three! Power up the bench.', freePlay: 'The desk is yours. Play on!',
@@ -88,6 +90,7 @@ export const MAKER_DESK_COPY = {
     place: 'סדנת הפלאות · שולחן העבודה', opening: 'ששש. שולחן העבודה ישן.',
     quest: 'שלוש תגליות', chapters: { wake: 'להעיר את השולחן', play: 'לשחק בתוך המסך', ask: 'לדבר עם המחשב' },
     wakeCue: 'הוא ישן. נוגעים בכלי!', wakeMore: 'הוא זז! מעירים עוד כלי.', wakeLast: 'עוד כלי אחד. כמעט ער!',
+    seeHand: 'רואים את היד?',
     screenAsleep: 'המסך עדיין ישן.', screenAwake: 'הוא התעורר! צוללים לתוך המסך.',
     playCue: 'פותחים את קפיצות ומדליקים פנסים!', askCue: 'עכשיו שואלים את המחשב מילה.', roomAsk: 'צוללים שוב פנימה ושואלים מילה.', roomPlay: 'צוללים שוב פנימה ומשחקים בקפיצות.',
     askOne: 'המחשב ענה! מנסים עוד מילה.', allDone: 'כל השלוש! מדליקים את השולחן.', freePlay: 'השולחן שלך. ממשיכים לשחק!',

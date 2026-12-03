@@ -131,12 +131,13 @@ export default function OopsButton() {
   /** The line under the stage always says the next small step. */
   const lines: Record<Phase, string> = {
     ready: w.readyNext,
-    watch: step > 0 ? oopsLine(w.watchStep, step, order.length, w.petals[order[step - 1]]) : w.watchNext,
-    copy: opened.length > 0 ? oopsLine(w.copyNext, opened.length, order.length) : w.copyFirst,
+    // KS3-I B6: the petal's name only, never "2 of 5" (counts never verdicts, no numerals as a score).
+    watch: step > 0 ? oopsLine(w.watchStep, w.petals[order[step - 1]]) : w.watchNext,
+    copy: opened.length > 0 ? oopsLine(w.copyNext, w.petals[opened[opened.length - 1]]) : w.copyFirst,
     bloom: round + 1 < OOPS_ROUNDS ? w.bloomNext : w.bloomLast,
     jam: jamByToy ? w.jamToy : w.jam,
-    // The petal to press next is the newest open one; its number is on it.
-    undo: oopsLine(nudge ? w.undoWait : undone > 0 ? w.undoNext : w.undoFirst, opened.length),
+    // The petal to press next is the newest open one: its number is on it, its colour is said.
+    undo: oopsLine(nudge ? w.undoWait : undone > 0 ? w.undoNext : w.undoFirst, (w.petals[opened[opened.length - 1]] ?? '').toLowerCase()),
     reset: w.reset, done: w.transfer,
   };
   const cue = cues[phase], status = lines[phase];

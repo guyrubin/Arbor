@@ -138,9 +138,9 @@ describe("Kid Mode overlay — no child-data write contract", () => {
     }
   });
 
-  // The dashboard reads already-saved data through usePracticeData (a read hook);
+  // KS3-I A8: the offline warm-up (moved from the retired dashboard) only reads saved data;
   // it must never itself write child data. The hold-exit button is pure UI.
-  it.each(["KidDashboard.tsx", "HoldExitButton.tsx"])(
+  it.each(["useKidOfflineWarmup.ts", "HoldExitButton.tsx"])(
     "%s does not call any Firestore write helper",
     (file) => {
       const src = readSelf(file);
@@ -289,7 +289,6 @@ describe("KID-2: shieldShellSiblings — shell carries inert while Kid Mode is o
 
 // ── KID-1: i18n — kid.* namespace coverage, no hardcoded copy, register split ─
 import { en, he, isolate, translate } from "../../lib/i18n";
-import { KID_HOME_GAMES } from "./KidDashboard";
 
 /** Strip // and /* *\/ comments so scans only see live code. */
 function stripComments(src: string): string {
@@ -328,7 +327,7 @@ describe("KID-1: kid.* i18n keys exist in BOTH language maps", () => {
     expect(he[key], `he missing ${key} (HE placeholders must still register the key)`).toBeTruthy();
   });
 
-  it("every tile id declared in KidDashboard.tsx has title+sub keys in both maps", () => {
+  it("every kid world in the registry (kidWorlds.ts) has title+sub keys in both maps", () => {
     // Tile defs carry only ids — copy lives in i18n under kid.adv.<id>.* /
     // kid.game.<id>.*. Extract the ids straight from the source so a new tile
     // without keys fails here instead of rendering a raw key string.
@@ -339,9 +338,8 @@ describe("KID-1: kid.* i18n keys exist in BOTH language maps", () => {
     // Forge its own tile: the home declares 9 game defs. Exact, not a floor: a
     // silently vanished tile is as much a defect as a keyless one.
     expect(ids.length, "expected the 9 game tile defs").toBe(9);
-    expect(KID_HOME_GAMES.map((g) => g.id)).toEqual(ids);
-    for (const g of KID_HOME_GAMES) {
-      for (const key of [g.titleKey, g.subKey]) {
+    for (const g of LEGACY_KID_WORLDS) {
+      for (const key of [g.nameKey, g.subKey]) {
         expect(translate("en", key), `en missing ${key}`).not.toBe(key);
         expect(translate("he", key), `he missing ${key}`).not.toBe(key);
       }
@@ -514,7 +512,7 @@ describe("F4: every kid-facing dictionary speaks Hebrew in its he export", () =>
 });
 
 describe("KID-1: no hardcoded UI copy renders in kidmode/*.tsx", () => {
-  const KID_TSX = ["KidDashboard.tsx", "KidModeOverlay.tsx", "HoldExitButton.tsx", "ParentChallenge.tsx"];
+  const KID_TSX = ["KidModeOverlay.tsx", "HoldExitButton.tsx", "ParentChallenge.tsx"];
 
   // The exact strings that used to be hardcoded — they must never reappear as
   // literals (they live in lib/i18n.ts now).
@@ -603,16 +601,15 @@ describe("KID-1 register separation: kid.* i18n keys never referenced outside ki
 });
 
 // ── Lane K (RUN-03 / RUN-21 / KID-20): every kidmode/*.tsx is literal-free and
-// bidi-isolated; the sub-greeting is state-derived; the parent chips are gone.
+// bidi-isolated; the parent chips are gone.
 import { en as kidElevEn, he as kidElevHe } from "../../lib/i18nElevation/kidRegister";
 import { kidIsolate } from "./kidText";
-import { lastPlayedWorldYesterday, dayBefore } from "./kidGreeting";
 
 describe("RUN-03: every kidmode/*.tsx renders no bare JSX text of two or more words", () => {
   const ALL_KID_TSX = readdirSync(__dirname).filter((f) => f.endsWith(".tsx"));
 
   it("walks the WHOLE directory (a new kid file is covered automatically)", () => {
-    expect(ALL_KID_TSX).toEqual(expect.arrayContaining(["KidDashboard.tsx", "KidModeOverlay.tsx", "HoldExitButton.tsx", "ParentChallenge.tsx", "KidErrorBoundary.tsx"]));
+    expect(ALL_KID_TSX).toEqual(expect.arrayContaining(["KidModeOverlay.tsx", "HoldExitButton.tsx", "ParentChallenge.tsx", "KidErrorBoundary.tsx"]));
   });
 
   it.each(ALL_KID_TSX)("%s has no JSX text literal of ≥ 2 words", (file) => {
@@ -629,14 +626,6 @@ describe("RUN-03: every kidmode/*.tsx renders no bare JSX text of two or more wo
     expect(textNodes).toEqual(["You're doing amazing today"]);
   });
 
-  it("KidDashboard renders its copy through the bidi isolate (kt) — greeting included", () => {
-    const src = stripComments(readSelf("KidDashboard.tsx"));
-    expect(src).toContain("kidIsolate(t(key, vars))");
-    expect(src).toContain('kt("kid.greeting"');
-    // No un-isolated t() reaches a text node: every t(" in JSX position is kt(".
-    const bareT = [...src.matchAll(/>\{t\("([^"]+)"/g)].map((m) => m[1]);
-    expect(bareT, `un-isolated t() in a text node: ${bareT.join(", ")}`).toEqual([]);
-  });
 
   it("the elev.kid.* dictionary is en/he parity-complete", () => {
     const enKeys = Object.keys(kidElevEn).filter((k) => k.startsWith("elev.kid."));
@@ -672,54 +661,15 @@ describe("RUN-03: kidIsolate keeps a Latin run's punctuation in place inside an 
   });
 });
 
-describe("RUN-21: the sub-greeting derives from real state", () => {
-  const ts = (day: string, hh = "10") => `${day}T${hh}:00:00.000Z`;
-  const empty = { speech: [], mimic: [], adventures: [], events: [] };
-
-  it("day-0 (nothing played) → null → the neutral invitation", () => {
-    expect(lastPlayedWorldYesterday(empty, "2026-09-03")).toBeNull();
-  });
-
-  it("names the world played most recently YESTERDAY, by dashboard tile id", () => {
-    const y = dayBefore("2026-09-03");
-    expect(y).toBe("2026-09-02");
-    expect(lastPlayedWorldYesterday({ ...empty, speech: [{ timestamp: ts(y) }] }, "2026-09-03")).toBe("sound-lab");
-    expect(lastPlayedWorldYesterday({ ...empty, events: [{ timestamp: ts(y), kind: "pattern" }] }, "2026-09-03")).toBe("pattern-power");
-    // latest of the day wins
-    expect(
-      lastPlayedWorldYesterday({ ...empty, mimic: [{ timestamp: ts(y, "09") }], events: [{ timestamp: ts(y, "18"), kind: "rhythm" }] }, "2026-09-03"),
-    ).toBe("beat-keeper");
-  });
-
-  it("play on OTHER days (today, two days ago) does not count as yesterday", () => {
-    expect(lastPlayedWorldYesterday({ ...empty, speech: [{ timestamp: ts("2026-09-03") }, { timestamp: ts("2026-09-01") }] }, "2026-09-03")).toBeNull();
-  });
-
-  it("crosses a month boundary correctly", () => {
-    expect(dayBefore("2026-09-01")).toBe("2026-08-31");
-  });
-
-  it("KidDashboard no longer renders praise-for-nothing or the parent chips (KID-20 / RUN-04)", () => {
-    const src = stripComments(readSelf("KidDashboard.tsx"));
-    expect(src).not.toContain('"kid.greetingSub"');
-    expect(src).not.toContain("kid.safety.");
-    expect(src).toContain("lastPlayedWorldYesterday(");
-    // …and the chips now live on the parent-side door.
-    // v3 F-TOG-1 re-pin: Together's footer became the gate card, and the chips
-    // moved to the PIN section of parent Settings (ParentalGatePanel).
-    const door = stripComments(readFileSync(path.join(__dirname, "..", "layout", "ParentalGatePanel.tsx"), "utf8"));
-    for (const k of ["elev.practice.door.locked", "elev.practice.door.private", "elev.practice.door.stars"]) expect(door).toContain(k);
-  });
-});
 
 // ── KID-4: honest navigation — game tiles are named after the worlds they open ─
-// Cross-file contract: every KidDashboard GAMES tile carries the id of a live
+// Cross-file contract: every registry world (kidWorlds.ts) carries the id of a live
 // HeroArcade world, and the tile's title is that world's name, EN and HE.
 // (The arcade also announces the opened world's name, so the title the child
 // tapped is the title they land on.) B-KID-68 re-pin: the arcade no longer
 // keeps an EN name table — its kid worlds ARE the registry's entries and each
 // name is the registry's door key (same value as the tile, both locales).
-describe("KID-4: kid-dashboard game tiles match their HeroArcade destination", () => {
+describe("KID-4: every registry world matches its HeroArcade destination", () => {
   const arcadeSrc = stripComments(
     readFileSync(path.join(__dirname, "..", "practice", "HeroArcade.tsx"), "utf8"),
   );
@@ -740,7 +690,7 @@ describe("KID-4: kid-dashboard game tiles match their HeroArcade destination", (
       const { KID_WORLDS: ARCADE } = await import("../practice/HeroArcade");
       const world = ARCADE.find((w) => w.id === worldId);
       expect(world, `no HeroArcade world with id "${worldId}"`).toBeTruthy();
-      const titleKey = KID_HOME_GAMES.find((g) => g.id === id)!.titleKey;
+      const titleKey = LEGACY_KID_WORLDS.find((g) => g.id === id)!.nameKey;
       expect(translate("en", titleKey)).toBe(translate("en", world!.nameKey));
       // HE: the arrival name is the tile's Hebrew name (was the EN literal before B-KID-68).
       expect(translate("he", titleKey)).toBe(translate("he", world!.nameKey));
@@ -768,7 +718,6 @@ describe("KID-7: kid-dashboard art is unique per visible tile", () => {
   // through the kid theme manifest (tree-wide scan: lib/kidThemeManifest.test.ts).
   it("every visible role resolves distinct reviewed art, referenced only through the theme manifest", async () => {
     const { worldArtwork } = await import("../practice/worldArtwork");
-    const src = stripComments(readSelf("KidDashboard.tsx"));
     const ids: string[] = LEGACY_KID_WORLDS.map(world => world.worldId);
     ids.push("kid-quest");
     // B-KID-88: 9 game tiles + the Tonight fallback (the adventure tiles are gone).
@@ -778,23 +727,17 @@ describe("KID-7: kid-dashboard art is unique per visible tile", () => {
       expect(arts.every(Boolean), theme).toBe(true);
       expect(new Set(arts).size, theme).toBe(10);
     }
-    expect(src).not.toContain("/visuals/");
   });
   it("the banner retains its distinct story role rather than recycling a game", async () => {
     const { worldArtwork } = await import("../practice/worldArtwork");
     expect(worldArtwork("kid-quest", "storybook")!.provenanceId).toBe("world-art-v2:tonight-story");
     expect(worldArtwork("kid-quest", "film3d")!.provenanceId).toBe("studio-film:room-arch-tall:2026-11-16");
-    // B-KID-42: the banner wears tonight's story cover when the theme has one,
-    // else this reviewed kid-quest tile (tonightBanner.test.ts).
-    expect(readSelf("KidDashboard.tsx")).toContain('worldId={tonightsArtId}');
-    expect(readSelf("KidDashboard.tsx")).toContain(': "kid-quest";');
   });
 });
 
 // ── KID-6: no streak remnants on child-adjacent surfaces ─────────────────────
 describe("KID-6: no loss-framed streak copy on child-adjacent surfaces", () => {
   const CHILD_ADJACENT = [
-    path.join(__dirname, "KidDashboard.tsx"),
     path.join(__dirname, "KidModeOverlay.tsx"),
     path.join(__dirname, "HoldExitButton.tsx"),
     path.join(__dirname, "ParentChallenge.tsx"),

@@ -6,7 +6,7 @@ import { GameFinish, GameShell } from '../../../../game/GameShell';
 import { StudioPlayHero } from '../../../StudioPlayHero';
 import { ADVENTURE_COPY } from '../../adventures/adventureCopy';
 import {
-  CAMERA_HOME, HudButton, HudCoach, HudDock, HudQuest, HudToast, PLAY_AMBIENCE, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useReducedMotion, useShake,
+  CAMERA_HOME, HudButton, HudCoach, HudDock, HudQuest, HudToast, PLAY_AMBIENCE, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useIdleHint, useReducedMotion, useShake,
   type CoachMood, type PlayCamera, type PlayFxHandle, type PlaySound,
 } from '../play';
 import { CLAY_THEATRE_COPY } from './clayTheatreCopy';
@@ -43,6 +43,8 @@ interface Engine {
 }
 /** This sitting only (never stored): how many shows have been made, so each replay opens differently. */
 const sitting = { shows: 0 };
+/** How long one idle hint stays up (its glow, and Aya's line). */
+const HINT_HOLD_MS = 3200;
 const freshEngine = (): Engine => ({
   time: 0, drawing: 0, dirty: true, pulls: { front: { x: 0, v: 0 }, back: { x: 0, v: 0 }, top: { x: 0, v: 0 } }, dragPull: null,
   press: { at: [0, 0], amount: 0, down: false }, tone: { body: { from: null, id: null, k: 1 }, trim: { from: null, id: null, k: 1 } },
@@ -545,11 +547,16 @@ export default function ClayTheatre() {
   const chapter = show.chapter, story = show.story ? STORIES[show.story] : null, done = chaptersDone(show);
   const premiering = chapter === 'premiere' && phase === 'play';
   const filmed = filmDone(show), jobs = directJobs(show);
-  const lineKey: keyof typeof w.coach = phase === 'opening' ? 'welcome' : note ? note : chapter === 'cans' ? 'cans'
+  const stepKey: keyof typeof w.coach = chapter === 'cans' ? 'cans'
     : chapter === 'shape' ? (!show.body ? 'body' : !show.trim ? 'trim' : !shapeDone(show) ? 'pull' : 'alive')
       : chapter === 'animate' ? (filmed ? 'film' : show.keys.length === 0 ? 'first' : show.keys.length >= SHOTS - 2 ? 'nearly' : 'moveIt')
         : !jobs.friend ? 'friend' : !jobs.light ? 'light' : !jobs.tune ? 'tune' : 'ready';
-  const line = chapter === 'cans' && phase === 'play' && peek ? w.stories[peek] : w.coach[lineKey];
+  const lineKey: keyof typeof w.coach = phase === 'opening' ? 'welcome' : note ? note : stepKey;
+  // KS3-I D3: the makers' one idle hint. A child who stalls on a step sees what to touch next glow, and Aya says how (a first show, one repeat, then quiet on that step).
+  // 'next' names the glowing go-on button, so it waits until that button is on screen (on 'alive' the button needs the hero awake).
+  const hintKind: keyof typeof w.hint | null = chapter === 'premiere' || (stepKey === 'alive' && !woke) ? null : stepKey === 'alive' || stepKey === 'film' || stepKey === 'ready' ? 'next' : chapter;
+  const idle = useIdleHint({ active: phase === 'play' && hintKind !== null, step: `${chapter}:${stepKey}`, hold: HINT_HOLD_MS, watchInput: true });
+  const line = idle.hinting && hintKind ? w.hint[hintKind] : chapter === 'cans' && phase === 'play' && peek ? w.stories[peek] : w.coach[lineKey];
   const premiereCaption = prem ? (prem.phase === 'dim' ? w.captions.dim : prem.phase === 'roll' ? w.captions.roll : prem.phase === 'hold' || prem.phase === 'encore' ? w.captions.encore : w.captions.applause) : undefined;
   const questIndex = chapter === 'shape' || chapter === 'cans' ? 0 : chapter === 'animate' ? 1 : chapter === 'direct' ? 2 : 3;
   const total = filmFrames(show.keys.length), nowKey = show.keys.length ? keyNear(frame, show.keys.length) : -1;
@@ -564,7 +571,7 @@ export default function ClayTheatre() {
   const lastKey = show.keys[show.keys.length - 1], carryCue = chapter === 'animate' && !filmed && !!lastKey && !movedEnough(lastKey, draft ?? lastKey);
 
   return <GameShell fullBleed autoNarrate={false} worldId="clay-theatre" title={w.title} instruction={w.instruction} hearIt={line}>
-    <section className="ct" data-adventure="clay-theatre" data-phase={phase} data-chapter={chapter} data-story={show.story ?? ''} data-keys={show.keys.length} data-frame={frame} data-premiere={prem?.phase ?? ''} dir={rtl ? 'rtl' : 'ltr'}>
+    <section className="ct" data-adventure="clay-theatre" data-phase={phase} data-chapter={chapter} data-story={show.story ?? ''} data-keys={show.keys.length} data-frame={frame} data-premiere={prem?.phase ?? ''} data-idle-hint={idle.hinting || undefined} dir={rtl ? 'rtl' : 'ltr'}>
       {phase === 'done' ? <GameFinish title={w.finish} subtitle={w.transfer} onPlayAgain={again} playAgainLabel={shared.again} homeLabel={shared.home} /> : <PlayStage id="clay-theatre" grade="day" camera={camera} shake={shake} parallax
         world={<div className="ct-world" dir="ltr" ref={worldRef} role="group" aria-label={w.stage} data-orient={layout?.portrait ? 'portrait' : 'landscape'}>
           {layout && <img className="ct-room" src={KIT_ROOM.src} alt="" draggable={false} decoding="async" style={boxStyle(layout.room)} data-play-depth="3" />}

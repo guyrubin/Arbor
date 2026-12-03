@@ -19,7 +19,6 @@ import { HERO_STORIES } from "./heroJourneys";
 import { STUDIO_V2_GAME_WORLDS } from "../components/kidmode/studioGameWorlds";
 import { KID_WORLDS, SNEAK_FREEZE_WORLD, type KidWorldId } from "../components/kidmode/kidWorlds";
 import { studioNextFlagOn, type StudioNextHost } from "../components/kidmode/studioV2/studioNextFlag";
-import { heroBandFlagOn } from "../components/kidmode/studioV2/heroBandFlag";
 import { JOSEPH_STORY_ART, JOSEPH_STORY_ID } from "./storyPlateArt";
 
 export const KID_THEME_IDS = ["film3d", "storybook"] as const;
@@ -39,7 +38,7 @@ export function isKidThemeId(v: unknown): v is KidThemeId {
 /** Home-only tiles that are not kid worlds (the Tonight banner fallback and
  *  the retired adventure tiles' art). */
 export const KID_HOME_TILE_IDS = ["kid-playbank", "kid-hero", "kid-quest"] as const;
-/** World tiles rendered today (KidDashboard game tiles, the Tonight banner,
+/** World tiles rendered today (the Tonight banner and
  *  HeroArcade's world picker) — ids = worldArtwork ids. B-KID-68: the kid
  *  worlds' ids come from the ONE registry (components/kidmode/kidWorlds.ts),
  *  in its slot order; only the home-only tiles are named here. */
@@ -198,15 +197,20 @@ const STUDIO_NEXT_CREW_COVERS: Readonly<Record<StudioNextHost, KidArt>> = {
   puzzle: crew2("oops"),
   "river-rescue": crew2("rover"),
 };
-/** Hero Band on the rhythm-garden tile, under either switch that hosts it there. */
+/** Hero Band on the rhythm-garden tile, while the Next Studio switch hosts it there. */
 const HERO_BAND_CREW_COVER = crew2("band");
 export function studioCrewCover(id: string): KidArt | null {
-  if (id === "rhythm-garden" && (studioNextFlagOn() || heroBandFlagOn())) return HERO_BAND_CREW_COVER;
+  if (id === "rhythm-garden" && studioNextFlagOn()) return HERO_BAND_CREW_COVER;
   if (Object.hasOwn(STUDIO_NEXT_CREW_COVERS, id) && studioNextFlagOn()) return STUDIO_NEXT_CREW_COVERS[id as StudioNextHost];
   return Object.hasOwn(STUDIO_CREW_COVERS, id) ? STUDIO_CREW_COVERS[id] : null;
 }
-/** The home valley for portrait tablets and phones (the wide one is "studio.sky"). */
-export const STUDIO_VALLEY_TALL = { src: `${STUDIO_V30}valley-tall.webp`, src480: `${STUDIO_V30}valley-tall-480.webp`, width: 1024 } as const;
+/** The Horizon Valley picture, the one source for every scene that shows it (KS3-I C4): the wide
+ *  plate ("studio.sky", the 3.0 valley, Wind-up Racer's far distance) and its tall crop for
+ *  portrait tablets and phones. */
+export const STUDIO_VALLEY = {
+  wide: { src: `${STUDIO_V30}valley-wide.webp`, src480: `${STUDIO_V30}valley-wide-480.webp`, width: 1536, height: 1024 },
+  tall: { src: `${STUDIO_V30}valley-tall.webp`, src480: `${STUDIO_V30}valley-tall-480.webp`, width: 1024 },
+} as const;
 /** The Bop games' toy-world art: one shared folder of authored, shipped
  *  pictures (no likeness, nothing made at runtime). A stem is the full
  *  hyphenated file name without its extension, e.g. "aya-idle". */
@@ -227,8 +231,8 @@ export function studioMakerArt(stem: string): string { return `${STUDIO_MAKERS_R
 const STUDIO_NEXT_COVERS: Record<StudioNextHost, string> = { memory: "card-delivery", pattern: "card-sun", puzzle: "card-oops", "river-rescue": "card-rover" };
 export interface StudioNextCover { src: string; src480: string; srcSet: string }
 export function studioNextCover(id: string): StudioNextCover | null {
-  // Hero Band hosts the rhythm-garden tile under either switch (kidPrefetch).
-  const stem = id === "rhythm-garden" ? (studioNextFlagOn() || heroBandFlagOn() ? "card-band" : null)
+  // Hero Band hosts the rhythm-garden tile under the Next Studio switch (kidPrefetch).
+  const stem = id === "rhythm-garden" ? (studioNextFlagOn() ? "card-band" : null)
     : Object.hasOwn(STUDIO_NEXT_COVERS, id) && studioNextFlagOn() ? STUDIO_NEXT_COVERS[id as StudioNextHost] : null;
   if (!stem) return null;
   const src = studioBopArt(stem), src480 = studioBopArt(`${stem}-480`);
@@ -249,7 +253,7 @@ export function studioNextScene(id: string): StudioNextCover | null {
 
 /** A shared neutral V2 environment set; the profile is the sole child identity. */
 const STUDIO_ART: Record<StudioArtKey, KidArt> = {
-  "studio.sky": { src: `${STUDIO_V30}valley-wide.webp`, src480: `${STUDIO_V30}valley-wide-480.webp`, width: 1536, objectPosition: "50% 60%", altKey: null, provenanceId: "studio-v30-valley:2026-11-16", hasHero: false },
+  "studio.sky": { src: STUDIO_VALLEY.wide.src, src480: STUDIO_VALLEY.wide.src480, width: STUDIO_VALLEY.wide.width, objectPosition: "50% 60%", altKey: null, provenanceId: "studio-v30-valley:2026-11-16", hasHero: false },
   "studio.portal.playbank": studioPortal("playbank"),
   "studio.portal.stories": studioPortal("stories"),
   "studio.portal.feelings": studioPortal("feelings"),
@@ -260,6 +264,11 @@ const STUDIO_ART: Record<StudioArtKey, KidArt> = {
   "studio.cover.sneak": studioFilm("cover-sneak", "50% 55%"),
   "studio.room.calm": studioFilm("room-calm", "50% 60%"),
 };
+/** One shipped Studio picture by key, theme-free: the 3.0 art seam (lib/studio3Art) builds its valley
+ *  portals from these entries so a portal URL has one source (KS3-I C4). */
+export function studioArt(key: StudioArtKey): KidArt {
+  return STUDIO_ART[key];
+}
 export const KID_THEME_MANIFEST: Record<KidThemeId, Partial<Record<KidArtKey, KidArt>>> = {
   film3d: {
     ...STUDIO_ART,

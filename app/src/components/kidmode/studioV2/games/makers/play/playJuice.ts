@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { IDLE_HINT, idleHintDue } from './idleHintTimings';
 
 /** Game-feel helpers shared by the twelve makers. Everything here is
  * decoration: play never waits on it, and every helper collapses to nothing
@@ -150,3 +151,108 @@ export const spring = {
 export type SpringName = keyof typeof spring;
 /** The preset to use now: the named spring, or the cut under reduced motion. */
 export function springFor(name: SpringName, reduced: boolean) { return reduced ? spring.cut : spring[name]; }
+
+/* ── the idle hint (KS3-I D1) ─────────────────────────────────────────────
+ * One nudge for a child who has stalled, the same in every maker: after a
+ * quiet `first` the game shows its own hint (a hand, a cue ring) and its host
+ * says the step's line; after a further quiet `again` it shows once more, and
+ * then never again on that step. A hint never loops. The timings live in
+ * play/idleHintTimings (React-free) and are re-exported here; no game defines
+ * its own. A game whose pacing needs it may pass its own `first`. */
+
+/** Quiet time before the first hint on a step. */
+export const HINT_FIRST_MS = IDLE_HINT.first;
+/** Quiet time before the one repeat. */
+export const HINT_AGAIN_MS = IDLE_HINT.again;
+/** Shows per step: the first, and one repeat. */
+export const HINT_SHOWS = IDLE_HINT.shows;
+/** The same timings (and the due-check) for frame-loop games that keep their
+ * own clock; they live in the React-free idleHintTimings so pure rules can use them. */
+export { IDLE_HINT, idleHintDue };
+
+export interface IdleHintOptions {
+  /** The step is waiting on the child (false: no hint, and the clock stops). */
+  active: boolean;
+  /** The step's identity: a new step starts the count again. */
+  step?: string | number | null;
+  /** Quiet before the first show. Default HINT_FIRST_MS. */
+  first?: number;
+  /** Quiet before the repeat. Default HINT_AGAIN_MS. */
+  again?: number;
+  /** How long one show stays up. Omit when the game ends the show itself (`done`). */
+  hold?: number;
+  /** A show begins (1 for the first, 2 for the repeat). Return false for
+   * "not now" (the child is mid-gesture): it is not counted and is tried again after `again`. */
+  onHint?: (show: number) => boolean | void;
+  /** Treat any pointer or key anywhere on the page as the child doing something. */
+  watchInput?: boolean;
+}
+export interface IdleHint {
+  /** A show is up now. */
+  hinting: boolean;
+  /** This step has been nudged: true from its first show until the step
+   * changes or stops waiting (touches do not clear it). A game swaps its
+   * HudCoach line for its nudge line while this holds, so the host says the
+   * nudge once per step; the repeat is the visual pulse alone. */
+  nudged: boolean;
+  /** The child did something: the show steps aside and the quiet starts over. */
+  touch: () => void;
+  /** The game's own show has finished: the quiet before the repeat starts. */
+  done: () => void;
+}
+
+type HintTimer = ReturnType<typeof setTimeout>;
+interface HintLive { options: IdleHintOptions; step: unknown; shown: number; showing: boolean; nudged: boolean; timer?: HintTimer; holdTimer?: HintTimer }
+interface HintControls { touch: () => void; done: () => void; stop: () => void; plan: (ms: number) => void; calm: () => void }
+
+/** `const hint = useIdleHint({ active, step, onHint })`: show the game's hint
+ * while `hint.hinting`, call `hint.touch()` on the child's input (or pass
+ * `watchInput`), and `hint.done()` when a show without `hold` has played. */
+export function useIdleHint(options: IdleHintOptions): IdleHint {
+  const { active, step = null, first = HINT_FIRST_MS, watchInput = false } = options;
+  const [hinting, setHinting] = useState(false);
+  const [nudged, setNudged] = useState(false);
+  const live = useRef<HintLive>({ options, step: undefined, shown: 0, showing: false, nudged: false });
+  live.current.options = options;
+  const controls = useRef<HintControls | null>(null);
+  if (!controls.current) {
+    const L = live.current;
+    const firstMs = () => L.options.first ?? HINT_FIRST_MS, againMs = () => L.options.again ?? HINT_AGAIN_MS;
+    const hide = () => { if (L.holdTimer) clearTimeout(L.holdTimer); L.holdTimer = undefined; if (L.showing) { L.showing = false; setHinting(false); } };
+    const stop = () => { if (L.timer) clearTimeout(L.timer); L.timer = undefined; hide(); };
+    const fire = () => {
+      L.timer = undefined;
+      if (!L.options.active || L.shown >= HINT_SHOWS) return;
+      if (L.options.onHint?.(L.shown + 1) === false) { plan(againMs()); return; }
+      L.shown += 1; L.showing = true; setHinting(true);
+      if (!L.nudged) { L.nudged = true; setNudged(true); }
+      const hold = L.options.hold;
+      if (hold != null) L.holdTimer = setTimeout(done, Math.max(0, hold));
+    };
+    const plan = (ms: number) => {
+      if (L.timer) clearTimeout(L.timer); L.timer = undefined;
+      if (!L.options.active || L.shown >= HINT_SHOWS) return;
+      L.timer = setTimeout(fire, Math.max(0, ms));
+    };
+    const done = () => { hide(); plan(againMs()); };
+    const touch = () => { hide(); plan(L.shown > 0 ? againMs() : firstMs()); };
+    const calm = () => { if (L.nudged) { L.nudged = false; setNudged(false); } };
+    controls.current = { touch, done, stop, plan, calm };
+  }
+  const api = controls.current;
+  useEffect(() => {
+    const L = live.current;
+    if (!Object.is(L.step, step)) { L.step = step; L.shown = 0; api.calm(); }
+    if (!active) api.calm();
+    api.stop();
+    if (active) api.plan(L.shown > 0 ? (L.options.again ?? HINT_AGAIN_MS) : first);
+    return api.stop;
+  }, [active, step, first, api]);
+  useEffect(() => {
+    if (!active || !watchInput || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const quiet = () => api.touch();
+    window.addEventListener('pointerdown', quiet, true); window.addEventListener('keydown', quiet, true);
+    return () => { window.removeEventListener('pointerdown', quiet, true); window.removeEventListener('keydown', quiet, true); };
+  }, [active, watchInput, api]);
+  return { hinting, nudged, touch: api.touch, done: api.done };
+}

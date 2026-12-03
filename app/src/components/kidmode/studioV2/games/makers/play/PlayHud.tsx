@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { studioMakerArt } from '../../../../../../lib/kidThemeManifest';
+import { isKidModeActive, subscribeKidMode } from '../../../../../../lib/kidModeGate';
+import { useArborOptional } from '../../../../../../context/ArborContext';
+import { useGameVoice } from '../../../../game/useGameVoice';
+import { useGameHearItSlot } from '../../../../game/gameHearItSlot';
+import { KidHearItButton } from '../../../../kidReadAloud';
 
 /** The one HUD of the twelve makers: frosted glass on the scene, v30 tokens
  * only. Every piece places itself inside `<PlayStage>`'s HUD layer, so the
@@ -33,8 +38,24 @@ export interface HudCoachProps {
   pokeLabel?: string;
   /** Hide the bubble and keep the portrait (the opening, the set-piece). */
   quiet?: boolean;
+  /** KS3-I B1: say each new line once, through the one game voice (per-child
+   * mute, hush on navigation). Defaults on inside Kid Mode; a host whose
+   * screen speaks for itself (the game opening) passes false. */
+  speak?: boolean;
 }
-export function HudCoach({ who, mood, line, side = 'start', onPoke, pokeLabel, quiet = false }: HudCoachProps) {
+/** The bubble's own language: the game hands the coach words in the child's
+ * language, so a Hebrew line is read by the Hebrew voice. */
+const HEBREW = /[\u0590-\u05FF]/;
+/** The bubble is spoken by the one game voice, once per new line. Mounted only
+ * inside Kid Mode, so the parent register and the harnesses stay silent. */
+function CoachVoice({ line }: { line: string }) {
+  const childId = useArborOptional()?.childProfile?.id ?? '';
+  useGameVoice({ childId, lang: HEBREW.test(line) ? 'he' : 'en', text: line, cueKey: line, enabled: !!line });
+  return null;
+}
+export function HudCoach({ who, mood, line, side = 'start', onPoke, pokeLabel, quiet = false, speak = true }: HudCoachProps) {
+  const kid = useSyncExternalStore(subscribeKidMode, isKidModeActive, isKidModeActive);
+  const hearSlot = useGameHearItSlot();
   const stem = coachHead(who, mood);
   // Every head this host can show is in the portrait from the start, so a change of mood is instant (never an empty disc while a picture loads).
   const stems = [...new Set(Object.values(COACH_HEADS[who] ?? COACH_HEADS.aya))];
@@ -53,6 +74,9 @@ export function HudCoach({ who, mood, line, side = 'start', onPoke, pokeLabel, q
     <p className="play-coach__bubble" aria-live="polite" data-beat={beat % 2 ? 'b' : 'a'} hidden={quiet || !line}>
       <span key={beat} className="play-coach__line">{line}</span>
     </p>
+    {kid && speak && !quiet && line && <CoachVoice line={line} />}
+    {/* KS3-I B1: the full-bleed shell's ONE hear-it, in the HUD's top row. */}
+    {hearSlot && <KidHearItButton style={{ pointerEvents: 'auto', marginInline: 8, alignSelf: 'center' }} />}
   </div>;
 }
 
@@ -109,7 +133,8 @@ export interface HudButtonProps {
 }
 export function HudButton({ label, icon, tone = 'paper', size = 'm', onClick, disabled, iconOnly, cue, data }: HudButtonProps) {
   return <button type="button" className="play-button" data-tone={tone} data-size={size} data-cue={cue || undefined} data-icon-only={iconOnly || undefined}
-    aria-pressed={tone === 'chosen' ? true : undefined} aria-label={iconOnly ? label : undefined} disabled={disabled} onClick={onClick} {...data}>
+    aria-pressed={tone === 'chosen' ? true : undefined} aria-label={iconOnly ? label : undefined} disabled={disabled} onClick={onClick} {...data}
+    style={{ minInlineSize: 'var(--kid-touch, 44px)', minBlockSize: 'var(--kid-touch, 44px)' }}>
     {icon && <span className="play-button__icon" aria-hidden="true">{icon}</span>}
     {!iconOnly && <span className="play-button__label">{label}</span>}
     {tone === 'chosen' && <svg className="play-button__check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6" /></svg>}

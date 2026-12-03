@@ -11,7 +11,7 @@ import type { SpeechAttempt } from "../types";
    "0 days practiced" nine minutes after a session, and weeklyActivity's
    activeDays double-counted a single local evening as two days.
 
-   This file covers the signals.ts half. kidGreeting.ts and actionLoop/model.ts
+   This file covers the signals.ts half. the retired kid greeting and actionLoop/model.ts
    carry the same defect and belong to other builders.
 
    The item asks for Europe/Brussels and Asia/Jerusalem. A zone cannot be

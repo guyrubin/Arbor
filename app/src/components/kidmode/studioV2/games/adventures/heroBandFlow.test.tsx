@@ -36,7 +36,6 @@ import HeroBand from './HeroBand';
 import { GameFinish } from '../../../game/GameShell';
 import { HERO_BAND_COPY } from './heroBandCopy';
 import { validDance, type MoveId } from './heroBandRules';
-import { HERO_BAND_FLAG_KEY, heroBandFlagOn, resetHeroBandFlagForTests } from '../../heroBandFlag';
 import { studioCopy } from '../../studioCopy';
 import { STUDIO_NEXT_FLAG_KEY, resetStudioNextFlagForTests } from '../../studioNextFlag';
 
@@ -150,17 +149,18 @@ describe('Hero Band', () => {
     for (const value of Object.values(he).flat()) expect(value).not.toMatch(/[A-Za-z]/);
     h.lang = 'he'; expect(heading(render())).toBe(he.ready);
   });
-  it('leaves the Sound Orbit tile alone until a device opts in', () => {
-    // A device that opted out of the next games (on by default since 16 Nov): Hero Band's own switch still works there.
+  it('leaves the Sound Orbit tile alone on a device that opted out of the next games (KS3-I C2: one switch)', () => {
+    // A device that opted out of the next games (on by default since 16 Nov) keeps Sound Orbit;
+    // the retired ?heroBand=1 query no longer switches anything; ?studioNext=1 brings Hero Band back.
     const store = new Map<string, string>([[STUDIO_NEXT_FLAG_KEY, '0']]);
     vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
     vi.stubGlobal('location', { search: '' });
-    resetStudioNextFlagForTests(); resetHeroBandFlagForTests(); expect(heroBandFlagOn()).toBe(false); expect(studioCopy('en').activities['rhythm-garden'].title).toBe('Sound Orbit');
-    vi.stubGlobal('location', { search: '?heroBand=1' }); resetHeroBandFlagForTests();
-    expect(heroBandFlagOn()).toBe(true); expect(store.get(HERO_BAND_FLAG_KEY)).toBe('1');
+    resetStudioNextFlagForTests(); expect(studioCopy('en').activities['rhythm-garden'].title).toBe('Sound Orbit');
+    vi.stubGlobal('location', { search: '?heroBand=1' }); resetStudioNextFlagForTests();
+    expect(studioCopy('en').activities['rhythm-garden'].title).toBe('Sound Orbit'); expect(store.has('arbor.flags.heroBand')).toBe(false);
+    vi.stubGlobal('location', { search: '?studioNext=1' }); resetStudioNextFlagForTests();
     expect(studioCopy('en').activities['rhythm-garden'].title).toBe('Hero Band'); expect(studioCopy('he').activities['rhythm-garden'].title).toBe(HERO_BAND_COPY.he.title);
-    expect(studioCopy('en').activities.memory.title).toBe('Mind Vault');
-    vi.stubGlobal('location', { search: '?heroBand=0' }); resetHeroBandFlagForTests(); expect(heroBandFlagOn()).toBe(false);
-    vi.unstubAllGlobals(); resetStudioNextFlagForTests(); resetHeroBandFlagForTests();
+    vi.unstubAllGlobals(); resetStudioNextFlagForTests();
   });
+
 });

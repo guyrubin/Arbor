@@ -66,6 +66,10 @@ export function kidWorldByWorldId(worldId: string): KidWorld | undefined {
 /** worldId → the ONE kid name key (the in-world bar title). */
 export const KID_WORLD_NAME_KEY: Readonly<Record<string, string>> = Object.fromEntries(KID_WORLDS.map((w) => [w.worldId, w.nameKey]));
 
+/** The kid surfaces the overlay can open besides the Studio views (KS3-I A8: moved here from the
+ *  retired kid dashboard, so the overlay and HeroArcade read the registry, not a dead screen). */
+export type KidSurface = "journeys" | "arcade" | "feelings" | "comics";
+
 /**
  * B-GAME-07b — Sneak & Freeze / "דג מלוח", the G0 proof game, ON by default since
  * 6 Oct 2026 (device opt-out: localStorage["arbor.flags.sneakFreeze"] = "0",

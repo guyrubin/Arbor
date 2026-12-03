@@ -117,11 +117,11 @@ describe("B-KID-46: the Tonight pick — language first, then illustrated-first"
 });
 
 describe("B-KID-46: both call sites and the Stories catalogue/Library apply the rule", () => {
-  const dash = read("components/kidmode/KidDashboard.tsx");
+  const warm = read("components/kidmode/useKidOfflineWarmup.ts");
   const tab = read("components/tabs/HeroJourneyTab.tsx");
-  it("the kid home passes the story language (UI or AI Hebrew → Hebrew)", () => {
-    expect(dash).toContain("lang: storyLanguage(uiLang, aiLang),");
-    expect(dash).toContain("const { t, uiLang, aiLang } = useLanguage();");
+  it("the kid home's warm-up passes the story language (UI or AI Hebrew → Hebrew)", () => {
+    expect(warm).toContain("const lang = storyLanguage(uiLang, aiLang);");
+    expect(warm).toContain("const { uiLang, aiLang } = useLanguage();");
   });
   it("the Stories tab: one story language, catalogue, Tonight, pin and Library shelf", () => {
     expect(tab).toContain("const storyLang = storyLanguage(uiLang, aiLang);");

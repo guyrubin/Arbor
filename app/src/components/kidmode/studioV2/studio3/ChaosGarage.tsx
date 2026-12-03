@@ -14,7 +14,9 @@ import {
   garageMissionDone, garageOutcome, nextWinds, type GarageBuild, type GarageOutcome,
 } from "./garageRules";
 import { studio3Copy } from "./studio3Copy";
-import "../studioV2.css";
+import { useGameVoice } from "../../game/useGameVoice";
+import { onGamePiecePointerDown } from "../../game/gamePiece";
+import "../studioBase.css";
 import "./studio3.css";
 
 /** The shipped Wind-up Racer rover, side-on, with the build's parts on fixed sockets. */
@@ -90,6 +92,9 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   const stage = useRef<HTMLDivElement | null>(null);
   const [offstage, setOffstage] = useState<readonly GarageSpotKey[]>([]);
   const outcome: GarageOutcome = useMemo(() => garageOutcome(build), [build]);
+  // KS3-I B3: the run's honest result is heard once it lands (title, then its line).
+  const heard = copy.result[outcome];
+  useGameVoice({ childId: childProfile.id, lang, text: [heard.title, heard.line], cueKey: `run:${outcome}`, enabled: phase === "done" });
 
   // B-KID-180: the wind-up ratchet and the landing foley (file sound bank, one per mount).
   const bank = useRef<KidSoundBank | null>(null);
@@ -152,7 +157,8 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     if (next.wheels === build.wheels && next.winds === build.winds && next.addon === build.addon) return;
     bank.current?.unlock();
     // winding sounds like winding; any other change keeps the synthesised tap
-    if (!(next.winds !== build.winds && bank.current?.play("ratchet"))) kidSfx("tap");
+    // The soft tap comes from the shared seam (onGamePiecePointerDown); winding adds its ratchet.
+    if (next.winds !== build.winds) bank.current?.play("ratchet");
     setHistory((h) => [...h, build]);
     setBuild(next);
     setChanged((n) => n + 1);
@@ -167,21 +173,20 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       const beat = garageDrawerBeat(tap);
       if (beat === "spring") {
         setDrawerOpen(true);
-        if (!bank.current?.play(GARAGE_SPRING_SFX)) kidSfx("tap");
+        bank.current?.play(GARAGE_SPRING_SFX);
         if (build.winds < 3) { springDepth.current = history.length + 1; change({ ...build, winds: 3 }); }
-      } else if (!bank.current?.play(GARAGE_SPOT_SFX.benchDrawer)) kidSfx("tap");
+      } else bank.current?.play(GARAGE_SPOT_SFX.benchDrawer);
       setSay(copy.drawer[beat]);
       return;
     }
     const sfx = GARAGE_SPOT_SFX[spot.key];
-    if (!(sfx && bank.current?.play(sfx))) kidSfx("tap");
+    if (sfx) bank.current?.play(sfx);
     const lines = copy.spotLines[spot.key];
     setSay(lines[tap % lines.length]);
   };
   const undo = () => {
     const last = history[history.length - 1];
     if (!last) return;
-    kidSfx("tap");
     // Undoing the drawer's spring puts it back: the drawer shuts and its next touch gives it again.
     if (springDepth.current !== null && history.length <= springDepth.current) {
       springDepth.current = null;
@@ -196,7 +201,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
 
   if (phase !== "build") {
     const result = copy.result[outcome];
-    return <section className="studio-v2 s3-run" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-run={phase}>
+    return <section className="studio-v2 s3-run" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-run={phase} onPointerDownCapture={onGamePiecePointerDown}>
       <div className="s3-course" data-outcome={phase === "ready" ? undefined : outcome} data-settled={phase === "done"}>
         <div className="s3-course__shake">
           <div className="s3-course__world">
@@ -206,20 +211,20 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
           </div>
         </div>
       </div>
-      {phase === "ready" && <div className="s3-run__go"><p className="s3-say">{copy.ready}</p><button type="button" className="studio-v2__action-button" data-studio3-go="" onClick={() => { kidSfx("tap"); setPhase("driving"); }}>{copy.go}</button></div>}
+      {phase === "ready" && <div className="s3-run__go"><p className="s3-say">{copy.ready}</p><button type="button" className="studio-v2__action-button" data-studio3-go="" onClick={() => setPhase("driving")}>{copy.go}</button></div>}
       {phase === "done" && <div className="s3-result" role="status" data-studio3-outcome={outcome}>
         <div className="s3-result__head"><img src={host.cheer} alt="" draggable={false} /><h2>{result.title}</h2></div>
         <p>{result.line}</p>
         {!young && garageMissionDone(outcome) && <p className="s3-mission" data-done="true"><i aria-hidden="true" />{copy.missionDone}</p>}
         <div className="s3-result__actions">
-          <button type="button" className="studio-v2__action-button" data-studio3-again="" onClick={() => { kidSfx("tap"); setPhase("build"); }}>{copy.tryAgain}</button>
+          <button type="button" className="studio-v2__action-button" data-studio3-again="" onClick={() => setPhase("build")}>{copy.tryAgain}</button>
           <button type="button" className="s3-tray__undo" onClick={onBack} data-studio3-garage-back="">{backLabel ?? copy.backToRoom}</button>
         </div>
       </div>}
     </section>;
   }
 
-  return <section className="studio-v2 s3-garage" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-garage="" data-young={young}>
+  return <section className="studio-v2 s3-garage" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-garage="" data-young={young} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-garage__stage" ref={stage}>
       <div className="s3-garage__plate" dir="ltr">
         <img src={STUDIO3_GARAGE.plate.src800} srcSet={`${STUDIO3_GARAGE.plate.src800} 800w, ${STUDIO3_GARAGE.plate.srcLarge} ${STUDIO3_GARAGE.plate.largeWidth}w`} sizes="(max-width: 640px) 200vw, 120vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
@@ -252,7 +257,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       </div>
       <div className="s3-tray__go">
         <button type="button" className="s3-tray__undo" disabled={!history.length} onClick={undo}><Undo2 size={20} aria-hidden="true" />{copy.undo}</button>
-        <button type="button" className="studio-v2__action-button" data-studio3-test="" onClick={() => { kidSfx("tap"); setPhase("ready"); }}>{copy.testDrive}</button>
+        <button type="button" className="studio-v2__action-button" data-studio3-test="" onClick={() => setPhase("ready")}>{copy.testDrive}</button>
       </div>
     </div>
   </section>;

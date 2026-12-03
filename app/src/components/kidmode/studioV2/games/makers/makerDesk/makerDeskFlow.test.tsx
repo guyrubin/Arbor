@@ -38,7 +38,9 @@ vi.mock('../../../StudioMakerArt', () => ({ StudioMakerPreview: () => null, isMa
 vi.mock('../../../useStudioHero', () => ({ useStudioHero: () => ({ name: h.name }) }));
 vi.mock('./deskAudio', () => ({ createDeskAudio: () => h.audio }));
 // The shared play kit is the stage and the HUD; here its pieces are plain markers, so the tree can be walked.
-vi.mock('../play', () => ({
+vi.mock('../play', async () => ({
+  // The one idle hint is the real hook (KS3-I D1), on this file's stand-in React.
+  useIdleHint: (await vi.importActual<typeof import('../play/playJuice')>('../play/playJuice')).useIdleHint,
   PlayStage: () => null, PlayFx: () => null, HudCoach: () => null, HudQuest: () => null, HudDock: () => null, HudButton: () => null, HudToast: () => null, PlayOpening: () => null, PlaySetPiece: () => null,
   CAMERA_HOME: { x: 0.5, y: 0.5, zoom: 1 }, createPlaySound: () => h.sound, hitPause: async () => {}, prefersReducedMotion: () => h.reduced, roundSeed: () => 7, seededRandom: () => () => h.random,
   useShake: () => [h.shakes, () => { h.shakes++; }],
@@ -165,6 +167,8 @@ describe('Maker Desk', () => {
     expect(hand()).toBeNull(); vi.advanceTimersByTime(2300); expect(hand()).toBe('tool');
     for (const fn of h.keys) fn({ key: 'Tab' }); expect(hand()).toBeNull();
     vi.advanceTimersByTime(5900); expect(hand()).toBeNull(); vi.advanceTimersByTime(200); expect(hand()).toBe('tool');
+    // One repeat per step (KS3-I D1): after it, the hand never comes back on this step.
+    for (const fn of h.keys) fn({ key: 'Tab' }); vi.advanceTimersByTime(20000); expect(hand()).toBeNull();
     wake(); expect(hand()).toBeNull(); vi.advanceTimersByTime(2300); expect(hand()).toBe('lid');
     dive(); expect(hand()).toBeNull();
     backButton(render()).props.onClick!(); vi.advanceTimersByTime(9000); expect(section(render()).props['data-level']).toBe('study'); expect(hand()).toBeNull();

@@ -27,6 +27,8 @@ export const SEASON_DIAL_COPY = {
     hello: 'Welcome to the terrace! Turn the brass dial.',
     meet: ['Spring! Tap the blossom.', 'Summer! Shake an apple down.', 'Autumn! Swipe to blow the leaves.', 'Winter! Brush the snow off the wall.'],
     keepTurning: 'Turn the dial to meet every season.',
+    /** KS3-I D2: said with the step's own line when the idle hint's hand first shows. */
+    seeHand: 'See the hand?',
     metAll: 'You met the whole year!',
     seedling: 'My seedling needs help. Watch LeafLab.',
     asks: { springShower: 'It asks for a mild rain shower.', summerSun: 'It asks for summer sun on damp soil.', mildDay: 'It asks for a mild, soft day.', winterRest: 'It asks for a cold, dim rest.', warmDrink: 'It asks for a long, warm drink.', dryBask: 'It asks for hot sun and dry soil.' },
@@ -65,6 +67,7 @@ export const SEASON_DIAL_COPY = {
     hello: 'ברוכים הבאים למרפסת! מסובבים את החוגה.',
     meet: ['אביב! נוגעים בפריחה.', 'קיץ! מנערים תפוח מהעץ.', 'סתיו! מחליקים אצבע ומעיפים עלים.', 'חורף! מנקים את השלג מהמעקה.'],
     keepTurning: 'מסובבים את החוגה ופוגשים כל עונה.',
+    seeHand: 'רואים את היד?',
     metAll: 'פגשנו את כל השנה!',
     seedling: 'השתיל שלי צריך עזרה. מסתכלים במעבדת העלים.',
     asks: { springShower: 'השתיל מבקש גשם ביום נעים.', summerSun: 'השתיל מבקש שמש של קיץ ואדמה לחה.', mildDay: 'השתיל מבקש יום נעים ואור רך.', winterRest: 'השתיל מבקש מנוחה קרה ועמומה.', warmDrink: 'השתיל מבקש שתייה ארוכה ביום חם.', dryBask: 'השתיל מבקש שמש חמה ואדמה יבשה.' },

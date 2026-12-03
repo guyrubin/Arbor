@@ -16,7 +16,7 @@ import { BOTTLE_LAB_COPY } from './bottleLabCopy';
 import { TURN_STEP, freshBottle, stickersFull, validBottle, type BottleCreation } from './bottleLabRules';
 import { createGlassScene, type GlassScene, type SayId, type SceneEvent, type SceneSpots } from './glassScene';
 import { createGlassSound, type GlassSound } from './glassSound';
-import { CHAPTERS, CHAPTER_WAIT_MS, chapterReady, dealSitting, nextAct, noDeeds, stageLayout, type Act, type Chapter, type Deeds, type StageLayout } from './glassworks';
+import { CHAPTERS, CHAPTER_WAIT_MS, chapterReady, dealSitting, hintFor, nextAct, noDeeds, stageLayout, type Act, type Chapter, type Deeds, type HintId, type StageLayout } from './glassworks';
 
 const fillIn = (template: string, ...values: string[]) => template.replace(/\{(\d)\}/g, (_m, i: string) => values[Number(i)] ?? '');
 /** Counted in memory only, so each sitting is dealt differently; nothing about play is stored. */
@@ -27,6 +27,8 @@ const MOODS: Readonly<Record<SayId, CoachMood>> = {
   turned: 'happy', rang: 'happy', aya: 'happy', arch: 'curious', secret: 'wow', behind: 'wow', light: 'happy',
 };
 const SAY_MS = 2600;
+/** The standing line each ghost-hand gesture teaches, said again with the nudge. */
+const HINT_LINE = { pull: 'shapeStart', disc: 'colourStart', rub: 'rubNext', stickOn: 'dressStart', turn: 'turnNext' } as const satisfies Readonly<Record<HintId, string>>;
 const CAMERAS: Readonly<Record<Act, PlayCamera>> = {
   opening: { x: 0.5, y: 0.56, zoom: 1.22 }, shape: { x: 0.5, y: 0.56, zoom: 1.07 }, colour: { x: 0.5, y: 0.5, zoom: 1 }, dress: { x: 0.5, y: 0.5, zoom: 1 }, finale: { x: 0.5, y: 0.5, zoom: 1 }, done: { x: 0.5, y: 0.5, zoom: 1 },
 };
@@ -52,6 +54,8 @@ function Glassworks({ start, onAgain, onOpen }: { start: BottleCreation | null; 
   const [deeds, setDeeds] = useState<Deeds>(noDeeds);
   const [waited, setWaited] = useState(false);
   const [said, setSaid] = useState<SayId | null>(null);
+  /** KS3-I D2: the gesture the ghost hand has shown (the host says its nudge until the gesture is done). */
+  const [nudged, setNudged] = useState<HintId | null>(null);
   const [free, setFree] = useState(false);
   const [toast, setToast] = useState<Chapter | null>(null);
   const [layout, setLayout] = useState<StageLayout>(() => stageLayout(390, 700, deal.ayaLeft));
@@ -74,6 +78,12 @@ function Glassworks({ start, onAgain, onOpen }: { start: BottleCreation | null; 
     else if (event.type === 'spots') { const s = scene.current; if (s) setSpots(s.spots()); }
     else if (event.type === 'free') setFree(true);
     else if (event.type === 'beat') bump();
+    else if (event.type === 'hint') {
+      // The hand shows: a passing remark steps aside so the nudge is what the host says.
+      setNudged(event.hint);
+      if (sayTimer.current) { clearTimeout(sayTimer.current); sayTimer.current = null; }
+      setSaid(null);
+    }
     else if (event.type === 'say') {
       setSaid(event.say);
       if (sayTimer.current) clearTimeout(sayTimer.current);
@@ -146,7 +156,9 @@ function Glassworks({ start, onAgain, onOpen }: { start: BottleCreation | null; 
     : act === 'colour' ? (!deeds.coloured ? w.line.colourStart : !deeds.rubbed ? w.line.rubNext : w.line.colourReady)
     : act === 'dress' ? (!deeds.stuck ? w.line.dressStart : stickersFull(bottle.stickers) ? w.line.full : !deeds.turned ? w.line.turnNext : w.line.dressReady)
     : free ? w.line.finaleFree : w.line.finaleStart;
-  const line = said ? w.line[said] : standing;
+  // KS3-I D2: once the hand has shown a gesture, the host says the nudge with that gesture's line (once; the repeat is the hand alone).
+  const nudge = nudged !== null && nudged === hintFor(act, deeds) ? `${w.seeHand} ${w.line[HINT_LINE[nudged]]}` : null;
+  const line = said ? w.line[said] : nudge ?? standing;
   const mood: CoachMood = said ? MOODS[said] : act === 'opening' ? 'happy' : act === 'finale' ? 'wow' : ready ? 'happy' : 'idle';
   const steps = useMemo(() => CHAPTERS.map(key => ({ key, label: w.quest[key], done: CHAPTERS.indexOf(key) < (act === 'opening' ? 0 : act === 'finale' || act === 'done' ? 3 : CHAPTERS.indexOf(act as Chapter)), icon: key === 'shape' ? <Flame /> : key === 'colour' ? <Droplets /> : <Sticker /> })), [act, w]);
 

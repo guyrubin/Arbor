@@ -113,7 +113,8 @@ describe("B-KID-172 the Stories room is the Studio picture grid", () => {
     expect(stories).toContain("onOpenBook(entry.book.id)");
   });
   it("book covers keep a 3:4 shape (a lone last book too), three across on wide screens", () => {
-    const css = read("studioV2", "studioV2.css");
+    // KS3-I C1: the world page and its shelf rules live in the shared shell stylesheet.
+    const css = read("studioV2", "studioBase.css");
     expect(css).toContain(".studio-v2__activity-grid[data-shelf=books] .studio-v2__activity-art{aspect-ratio:3/4");
     expect(css).toContain(".studio-v2__activity-grid[data-shelf=books]>.studio-v2__activity:last-child:nth-child(odd){grid-column:auto}");
     expect(css).toMatch(/@media\(min-width:951px\)\{\.studio-v2__activity-grid\[data-shelf=books\]\{grid-template-columns:repeat\(3/);

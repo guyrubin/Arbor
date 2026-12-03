@@ -84,6 +84,12 @@ function watchOrder(): number[] {
   expect(phase(tree)).toBe('copy'); return order;
 }
 /** The petal to put back first: the one stuck half-way, or else the open one that opened last. */
+/** The undo line naming the one petal invited back (the newest open one). */
+function undoSay(w: OopsButtonWords, line: string, tree: unknown): string {
+  const newest = PETALS.find(id => petal(tree, id).props['aria-disabled'] === false);
+  expect(newest, 'the petal invited back').toBeDefined();
+  return oopsLine(line, w.petals[newest!].toLowerCase());
+}
 function lastOpened(tree: unknown, order: readonly number[]): number {
   const open = openPetals(tree), half = open.find(id => petal(tree, id).props['data-half'] === true);
   return half ?? [...order].reverse().find(id => open.includes(id))!;
@@ -112,7 +118,7 @@ function player(w: OopsButtonWords, how: Play, known: readonly number[]) {
     } else if (now === 'jam') control(tree, 'oops-pause').props.onClick!();
     else if (now === 'undo') {
       const last = lastOpened(tree, order), early = openPetals(tree).find(id => id !== last);
-      if (how.dither && early !== undefined && status(tree) === oopsLine(w.undoFirst, openPetals(tree).length)) petal(tree, early).props.onClick!();
+      if (how.dither && early !== undefined && status(tree) === undoSay(w, w.undoFirst, tree)) petal(tree, early).props.onClick!();
       else petal(tree, last).props.onClick!();
     } else if (now === 'reset') control(tree, 'oops-restart').props.onClick!();
     else vi.advanceTimersByTime(TICK_MS);
@@ -133,16 +139,17 @@ function playUntil(w: OopsButtonWords, wanted: string) {
 /** Presses the given petals one after another, each on a fresh render. */
 function pressAll(order: readonly number[]) { for (const id of order) petal(render(), id).props.onClick!(); return render(); }
 /** Every line the game can put on screen in one language. */
-/** A numbered undo line with any number in its blank. */
-const undoLike = (line: string) => expect.stringMatching(new RegExp(`^${line.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('{0}', '\\d')}$`));
+/** An undo line with any petal's name in its blank (KS3-I B6: never a number). */
+const undoLike = (line: string) => expect.stringMatching(new RegExp(`^${line.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('{0}', '.+')}$`));
 function lines(lang: 'en' | 'he'): Set<string> {
   const w = OOPS_BUTTON_COPY[lang], shared = ADVENTURE_COPY[lang], all = new Set<string>(['', shared.again, shared.home]);
   for (const value of Object.values(w).flat()) if (!value.includes('{')) all.add(value);
   for (const name of w.petals) for (const state of [w.petalOpen, w.petalClosed, w.petalStuck]) all.add(oopsLine(state, name));
-  for (let total = 1; total <= PETALS.length; total++) for (let at = 1; at <= total; at++) {
-    all.add(String(at)); all.add(oopsLine(w.copyNext, at, total));
-    for (const line of [w.undoFirst, w.undoNext, w.undoWait]) all.add(oopsLine(line, at));
-    for (const name of w.petals) all.add(oopsLine(w.watchStep, at, total, name));
+  // The numerals on the petals themselves (the order the toy showed).
+  for (let at = 1; at <= PETALS.length; at++) all.add(String(at));
+  for (const name of w.petals) {
+    all.add(oopsLine(w.copyNext, name)); all.add(oopsLine(w.watchStep, name));
+    for (const line of [w.undoFirst, w.undoNext, w.undoWait]) all.add(oopsLine(line, name.toLowerCase()));
   }
   return all;
 }
@@ -266,14 +273,14 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     vi.advanceTimersByTime(1); tree = render();
     const [first] = openPetals(tree); expect(openPetals(tree)).toHaveLength(1);
     expect(mark(tree, first)).toBe(1); expect(h.tones.play.mock.calls).toEqual([[first]]);
-    expect(status(tree)).toBe(oopsLine(w.watchStep, 1, 2, w.petals[first]));
+    expect(status(tree)).toBe(oopsLine(w.watchStep, w.petals[first]));
     expect(petal(tree, first).props).toMatchObject({ disabled: true, 'data-open': true, 'aria-pressed': true, 'aria-label': oopsLine(w.petalOpen, w.petals[first]) });
     expect(nodes(petal(tree, first)).some(classed('bop-chip'))).toBe(true);
     vi.advanceTimersByTime(OPEN_MS - 1); expect(openPetals(render())).toEqual([first]);
     vi.advanceTimersByTime(1); tree = render();
     const second = openPetals(tree).find(id => id !== first)!; expect(openPetals(tree)).toHaveLength(2);
     expect(mark(tree, first)).toBe(1); expect(mark(tree, second)).toBe(2); expect(h.tones.play.mock.calls).toEqual([[first], [second]]);
-    expect(status(tree)).toBe(oopsLine(w.watchStep, 2, 2, w.petals[second]));
+    expect(status(tree)).toBe(oopsLine(w.watchStep, w.petals[second]));
     // A short hold, then every petal closes and the numerals go.
     vi.advanceTimersByTime(HOLD_MS - 1); expect(openPetals(render())).toHaveLength(2);
     vi.advanceTimersByTime(1); tree = render();
@@ -292,7 +299,7 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     // The child's turn: a right petal opens with its own tone.
     h.tones.play.mockClear();
     petal(tree, first).props.onClick!(); tree = render();
-    expect(phase(tree)).toBe('copy'); expect(openPetals(tree)).toEqual([first]); expect(status(tree)).toBe(oopsLine(w.copyNext, 1, 2));
+    expect(phase(tree)).toBe('copy'); expect(openPetals(tree)).toEqual([first]); expect(status(tree)).toBe(oopsLine(w.copyNext, w.petals[first]));
     expect(petal(tree, first).props).toMatchObject({ disabled: false, 'aria-disabled': true, 'aria-pressed': true, 'data-open': true, 'data-half': false, 'aria-label': oopsLine(w.petalOpen, w.petals[first]) });
     expect(mark(tree, first)).toBe(0); expect(h.tones.play.mock.calls).toEqual([[first]]);
     // B-GAME-45: the opened petal pops a ring; a closed one does not, and no rays before the bloom.
@@ -337,7 +344,7 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     petal(tree, order[2]).props.onClick!(); petal(tree, spare[0]).props.onClick!(); control(tree, 'oops-restart').props.onClick!(); vi.advanceTimersByTime(120_000); tree = render();
     expect(phase(tree)).toBe('jam'); expect(openPetals(tree)).toHaveLength(3); expect(status(tree)).toBe(w.jam);
     control(tree, 'oops-pause').props.onClick!(); tree = render();
-    expect(phase(tree)).toBe('undo'); expect(heading(tree)).toBe(w.undo); expect(status(tree)).toBe(oopsLine(w.undoFirst, openPetals(tree).length)); expect(shell(tree).hearIt).toBe(w.undo);
+    expect(phase(tree)).toBe('undo'); expect(heading(tree)).toBe(w.undo); expect(status(tree)).toBe(undoSay(w, w.undoFirst, tree)); expect(shell(tree).hearIt).toBe(w.undo);
     expect(hero(tree).pose).toBe('idle'); expect(hinted(tree)).toEqual([]);
     expect(control(tree, 'oops-pause').props.disabled).toBe(true); expect(control(tree, 'oops-restart').props.disabled).toBe(true);
     // Only the newest petal is invited back; the others still answer with a wobble.
@@ -346,20 +353,20 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     // An open petal that is not the last one must wait: a clear next step, and then the right petal is ringed.
     h.sound.mockClear();
     petal(tree, order[0]).props.onClick!(); tree = render();
-    expect(phase(tree)).toBe('undo'); expect(status(tree)).toBe(oopsLine(w.undoWait, openPetals(tree).length)); expect(shell(tree).hearIt).toBe(oopsLine(w.undoWait, openPetals(tree).length)); expect(heading(tree)).toBe(w.undo);
+    expect(phase(tree)).toBe('undo'); expect(status(tree)).toBe(undoSay(w, w.undoWait, tree)); expect(shell(tree).hearIt).toBe(undoSay(w, w.undoWait, tree)); expect(heading(tree)).toBe(w.undo);
     expect(openPetals(tree)).toHaveLength(3); expect(petal(tree, order[0]).props['data-wobble']).toBe(true); expect(hinted(tree)).toEqual([spare[0]]);
     expect(h.sound.mock.calls).toEqual([['tryAgain']]);
     vi.advanceTimersByTime(WOBBLE_MS); tree = render(); expect(petal(tree, order[0]).props['data-wobble']).toBe(false); expect(phase(tree)).toBe('undo');
     // A closed petal does nothing.
     petal(tree, spare[1]).props.onClick!(); petal(tree, order[2]).props.onClick!(); tree = render();
-    expect(openPetals(tree)).toHaveLength(3); expect(status(tree)).toBe(oopsLine(w.undoWait, openPetals(tree).length)); expect(h.sound).toHaveBeenCalledTimes(1);
+    expect(openPetals(tree)).toHaveLength(3); expect(status(tree)).toBe(undoSay(w, w.undoWait, tree)); expect(h.sound).toHaveBeenCalledTimes(1);
     // The half-open petal was the last to open, so it goes back first.
     h.tones.play.mockClear();
     petal(tree, spare[0]).props.onClick!(); tree = render();
     expect(petal(tree, spare[0]).props).toMatchObject({ 'data-open': false, 'data-half': false, 'aria-pressed': false, 'aria-disabled': true, 'aria-label': oopsLine(w.petalClosed, w.petals[spare[0]]) });
-    expect(phase(tree)).toBe('undo'); expect(status(tree)).toBe(oopsLine(w.undoNext, openPetals(tree).length)); expect(shell(tree).hearIt).toBe(oopsLine(w.undoNext, openPetals(tree).length)); expect(hinted(tree)).toEqual([order[1]]); expect(h.tones.play.mock.calls).toEqual([[spare[0]]]);
-    petal(tree, order[0]).props.onClick!(); tree = render(); expect(status(tree)).toBe(oopsLine(w.undoWait, openPetals(tree).length)); expect(openPetals(tree)).toHaveLength(2);
-    petal(tree, order[1]).props.onClick!(); tree = render(); expect(status(tree)).toBe(oopsLine(w.undoNext, openPetals(tree).length)); expect(hinted(tree)).toEqual([order[0]]); expect(openPetals(tree)).toEqual([order[0]]);
+    expect(phase(tree)).toBe('undo'); expect(status(tree)).toBe(undoSay(w, w.undoNext, tree)); expect(shell(tree).hearIt).toBe(undoSay(w, w.undoNext, tree)); expect(hinted(tree)).toEqual([order[1]]); expect(h.tones.play.mock.calls).toEqual([[spare[0]]]);
+    petal(tree, order[0]).props.onClick!(); tree = render(); expect(status(tree)).toBe(undoSay(w, w.undoWait, tree)); expect(openPetals(tree)).toHaveLength(2);
+    petal(tree, order[1]).props.onClick!(); tree = render(); expect(status(tree)).toBe(undoSay(w, w.undoNext, tree)); expect(hinted(tree)).toEqual([order[0]]); expect(openPetals(tree)).toEqual([order[0]]);
     petal(tree, order[0]).props.onClick!(); tree = render();
     // All back: only restart is live.
     expect(phase(tree)).toBe('reset'); expect(heading(tree)).toBe(w.resetCue); expect(status(tree)).toBe(w.reset); expect(shell(tree).hearIt).toBe(w.reset);
@@ -393,7 +400,7 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     expect(openPetals(tree)).toEqual([order[0]]); expect(hero(tree).pose).toBe('oops'); expect(steps(tree)).toBe(1);
     expect(h.sound.mock.calls).toEqual([['tryAgain']]); expect(h.tones.play.mock.calls).toEqual([[order[0]]]); expect(live(tree)).toEqual(['oops-pause']);
     control(tree, 'oops-pause').props.onClick!(); tree = render();
-    expect(phase(tree)).toBe('undo'); expect(status(tree)).toBe(oopsLine(w.undoFirst, openPetals(tree).length)); expect(live(tree)).toEqual([`petal-${order[0]}`]);
+    expect(phase(tree)).toBe('undo'); expect(status(tree)).toBe(undoSay(w, w.undoFirst, tree)); expect(live(tree)).toEqual([`petal-${order[0]}`]);
     petal(tree, order[0]).props.onClick!(); tree = render();
     expect(phase(tree)).toBe('reset'); expect(status(tree)).toBe(w.reset);
     control(tree, 'oops-restart').props.onClick!(); expect(heading(render())).toBe(w.watchAgain);
@@ -556,8 +563,8 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     expect(unique).toEqual(expect.arrayContaining([w.title, w.instruction, w.ready, w.readyNext, w.start, w.watch, w.watchAgain, w.watchNext, w.copy, w.copyFirst, w.bloom, w.bloomNext, w.bloomLast,
       w.jamCue, w.jam, w.jamToy, w.undo, undoLike(w.undoFirst), undoLike(w.undoNext), undoLike(w.undoWait), w.resetCue, w.reset, w.pause, w.restart, w.toy, w.finishTitle, w.transfer, shared.again, shared.home, '1', '2', '3']));
     expect(unique.some(text => w.petals.some(name => text === oopsLine(w.petalStuck, name)))).toBe(true);
-    expect(unique.some(text => w.petals.some(name => text === oopsLine(w.watchStep, 1, 2, name)))).toBe(true);
-    expect(unique).toContain(oopsLine(w.copyNext, 1, 3));
+    expect(unique.some(text => w.petals.some(name => text === oopsLine(w.watchStep, name)))).toBe(true);
+    expect(unique.some(text => w.petals.some(name => text === oopsLine(w.copyNext, name)))).toBe(true);
   });
 
   it('leaves no timer running when the game closes', () => {
@@ -579,11 +586,22 @@ describe.each(['en', 'he'] as const)('Oops Button (%s)', lang => {
     const order = watchOrder();
     petal(render(), order[0]).props.onClick!(); petal(render(), PETALS.find(id => !order.includes(id))!).props.onClick!(); expect(phase(render())).toBe('jam');
     control(render(), 'oops-pause').props.onClick!(); petal(render(), order[0]).props.onClick!();
-    const tree = render(); expect(status(tree)).toBe(oopsLine(w.undoWait, openPetals(tree).length)); expect(petal(tree, order[0]).props['data-wobble']).toBe(true); expect(vi.getTimerCount()).toBeGreaterThan(0);
+    const tree = render(); expect(status(tree)).toBe(undoSay(w, w.undoWait, tree)); expect(petal(tree, order[0]).props['data-wobble']).toBe(true); expect(vi.getTimerCount()).toBeGreaterThan(0);
     unmount(); expect(vi.getTimerCount()).toBe(0);
     h.sound.mockClear(); h.say.mockClear(); h.tones.play.mockClear();
     vi.advanceTimersByTime(60_000);
     expect(h.sound).not.toHaveBeenCalled(); expect(h.say).not.toHaveBeenCalled(); expect(h.tones.play).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(['en', 'he'] as const)('Oops Button status lines carry no digits (%s, KS3-I B6)', lang => {
+  beforeEach(() => { h.lang = lang; });
+  it('every visible status line of a whole sitting, jams and undo included, is words only', () => {
+    seededRolls(lang === 'he' ? 47 : 19);
+    const w = OOPS_BUTTON_COPY[lang], seen = new Set<string>();
+    expect(finish(playOut(w, tree => { if (!finish(tree)) seen.add(status(tree)); }, { fumble: true, dither: true }))).toBeDefined();
+    expect(seen.size).toBeGreaterThan(5);
+    for (const line of seen) expect(line, line).not.toMatch(/[0-9]/);
   });
 });
 
@@ -609,7 +627,7 @@ describe('Oops Button words', () => {
     expect(en.title).toBe('Oops Button'); expect(en.description).toBe('Pause. Put back. Try again.');
     expect(en.instruction).toBe('Copy the flower. If it gets stuck, press Oops, put the petals back and start again.');
     expect(en.jam).toBe('Oops. The flower got stuck. Press Oops.'); expect(en.jamToy).toBe('Oops. The flower got stuck by itself. That happens. Press Oops.'); expect(en.pause).toBe('Oops!');
-    expect(en.undo).toBe('Put the petals back. The last one goes first.'); expect(oopsLine(en.undoWait, 3)).toBe('Not yet. Press number 3.'); expect(en.reset).toBe('All back. Press Start again.');
+    expect(en.undo).toBe('Put the petals back. The last one goes first.'); expect(oopsLine(en.undoWait, 'blue petal')).toBe('Not yet. Press the blue petal.'); expect(en.reset).toBe('All back. Press Start again.');
     expect(en.finishTitle).toBe('It bloomed!'); expect(en.transfer).toBe('Away from the screen: when a block tower wobbles, say oops, stop, take the top block off first, then build again.');
     expect(en.description.length).toBeLessThanOrEqual(32); expect(he.description.length).toBeLessThanOrEqual(32);
   });
@@ -619,9 +637,13 @@ describe('Oops Button words', () => {
     for (const value of Object.values(he).flat()) expect(value, value).not.toMatch(/נקוד|ניקוד|פרס|ניצח|מנצח|הפסד|מפסיד|כוכב|מטבע|טעות|טעית|נכשל|אשמ/);
   });
   it('fills the blanks of a line', () => {
-    expect(oopsLine(en.watchStep, 2, 3, en.petals[1])).toBe('2 of 3: Blue petal.'); expect(oopsLine(en.copyNext, 1, 3)).toBe('1 of 3 open. Press the next petal.');
     expect(oopsLine(en.petalOpen, en.petals[0])).toBe('Orange petal, open'); expect(oopsLine(en.petalClosed, en.petals[4])).toBe('Purple petal, closed'); expect(oopsLine(en.petalStuck, en.petals[3])).toBe('Pink petal, stuck halfway');
-    expect(oopsLine(he.watchStep, 2, 3, he.petals[1])).toBe('2 מתוך 3: עלה כותרת כחול.'); expect(oopsLine(he.copyNext, 1, 3)).toBe('1 מתוך 3 פתוחים. לוחצים על הבא בתור.');
+    // KS3-I B6: the line under the stage names the petal, never "2 of 3".
+    expect(oopsLine(he.watchStep, he.petals[1])).toBe('עלה כותרת כחול.'); expect(oopsLine(he.copyNext, he.petals[0])).toBe('עלה כותרת כתום פתוח. לוחצים על הבא בתור.');
+    expect(oopsLine(en.watchStep, en.petals[1])).toBe('Blue petal.'); expect(oopsLine(en.copyNext, en.petals[0])).toBe('Orange petal is open. Press the next petal.');
+    expect(oopsLine(en.undoFirst, en.petals[2].toLowerCase())).toBe('Press the green petal.');
+    // No numeral in any line a template can make (the no-digits guard of the adventure status lines).
+    for (const w of [en, he]) for (const name of w.petals) for (const line of [w.watchStep, w.copyNext, w.undoFirst, w.undoNext, w.undoWait]) expect(oopsLine(line, name), line).not.toMatch(/[0-9]/);
     expect(oopsLine('{0}{1}{2}', 'a')).toBe('a'); expect(oopsLine(en.ready)).toBe(en.ready);
   });
 });

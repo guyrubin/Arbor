@@ -217,11 +217,10 @@ export function lapStep(fromTurns: number, turns: number): number {
 
 /** The hint is a hand that takes the pointer, turns the dial a little way on
  * and brings it back, and the valley really follows. One showing lasts
- * HINT_MS; it comes again after HINT_IDLE_MS without a touch, until the
- * child has turned the dial once. */
+ * HINT_MS. When it comes (a first show and one repeat, until the child has
+ * turned the dial once) is the makers' one idle hint (play/playJuice
+ * useIdleHint, KS3-I D2), not a timing of this game's own. */
 export const HINT_MS = 2800;
-export const HINT_FIRST_MS = 1100;
-export const HINT_IDLE_MS = 6000;
 export const HINT_REACH = 0.07;
 /** Where the hint is at `t` (0..1): how far on it has turned the dial (in
  * turns), how visible the hand is, and whether it is pressing. */

@@ -11,8 +11,7 @@ import { ArborMascot } from "../ui/ArborMascot";
 import { TabSkeleton } from "../ui/Skeleton";
 import { KidStageFallback } from "../kidmode/KidStageFallback";
 import { setKidSurfaceTitle } from "../kidmode/kidSurfaceTitle";
-import { KID_GAME_TITLE_KEY } from "../kidmode/KidDashboard";
-import { KID_WORLDS as KID_WORLD_REGISTRY, type KidWorldAccent } from "../kidmode/kidWorlds";
+import { KID_WORLDS as KID_WORLD_REGISTRY, KID_WORLD_NAME_KEY, type KidWorldAccent } from "../kidmode/kidWorlds";
 import { useKidSafeNav } from "../kidmode/useKidSafeNav";
 import { isKidModeActive, subscribeKidMode } from "../../lib/kidModeGate";
 
@@ -156,7 +155,7 @@ export default function HeroArcade({ initialWorldId }: { initialWorldId?: string
   );
   // B-KID-53: in Kid Mode the overlay header carries the open world's kid name
   // (the same key as the home tile) — one title, and Home is the one back.
-  const openTitleKey = kidMode && openId ? KID_GAME_TITLE_KEY[openId] : undefined;
+  const openTitleKey = kidMode && openId ? KID_WORLD_NAME_KEY[openId] : undefined;
   const openTitle = openTitleKey ? t(openTitleKey) : null;
   React.useEffect(() => {
     setKidSurfaceTitle(openTitle);

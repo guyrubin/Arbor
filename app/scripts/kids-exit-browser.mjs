@@ -39,8 +39,9 @@ async function bundle(negative) {
     if(negative)plugin.onLoad({filter:/HoldExitButton\.tsx$/},async args=>({contents:(await readFile(args.path,'utf8')).replace(/portalRoot=\{[^\n]+\}/,'portalRoot={undefined}'),loader:'tsx'}));
   }}]}); return result.outputFiles[0].text;
 }
-const [fixed, before, studioCss, studio3Css] = await Promise.all([bundle(false),bundle(true),readFile('src/components/kidmode/studioV2/studioV2.css','utf8'),readFile('src/components/kidmode/studioV2/studio3/studio3.css','utf8')]);
-const css = studioCss.replace(/^@import[^;]+;/,'') + studio3Css.replace(/^@import[^;]+;/gm,'');
+const [fixed, before, studioBaseCss, studioCss, studio3Css] = await Promise.all([bundle(false),bundle(true),readFile('src/components/kidmode/studioV2/studioBase.css','utf8'),readFile('src/components/kidmode/studioV2/studioV2.css','utf8'),readFile('src/components/kidmode/studioV2/studio3/studio3.css','utf8')]);
+/* The shared shell (studioBase.css, KS3-I C1) first, then the 2.0 home rules, then 3.0: the order the app loads them. */
+const css = studioBaseCss.replace(/^@import[^;]+;/gm,'') + studioCss.replace(/^@import[^;]+;/gm,'') + studio3Css.replace(/^@import[^;]+;/gm,'');
 const STUDIO3_SURFACES = [...['toybox','story','sound','trail','cozy'].map(room=>({surface:'room',room})),{surface:'garage'},{surface:'run'}];
 const browser = await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
 const results=[];

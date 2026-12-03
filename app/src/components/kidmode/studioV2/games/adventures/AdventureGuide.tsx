@@ -1,38 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { isActive, stopVoice, subscribeVoice, voiceState } from '../../../../../lib/voice';
-import { kidSay, onKidHush, useKidReadAloudMuted } from '../../../audio/kidAudio';
 import { ArborMascot, type MascotMood } from '../../../../ui/ArborMascot';
+import { useGameVoice, type GameVoiceOptions } from '../../../game/useGameVoice';
 
-/** One contextual voice, never a second engine. Navigation, mute and hidden-tab
- * hush cancel pending lines as well as playback. No idle reminders or loops. */
-export function useAdventureVoice({ childId, lang, text, cueKey, enabled = true }: { childId: string; lang: 'en' | 'he'; text: string; cueKey: string; enabled?: boolean }) {
-  const muted = useKidReadAloudMuted(childId);
-  const mutedRef = useRef(muted); mutedRef.current = muted;
-  const utterance = useRef(0);
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [speaking, setSpeaking] = useState(false);
-  const cancel = useCallback(() => {
-    if (pending.current) clearTimeout(pending.current);
-    pending.current = null;
-    if (isActive(utterance.current)) stopVoice();
-    utterance.current = 0;
-    setSpeaking(false);
-  }, []);
-  const replay = useCallback(() => {
-    cancel();
-    if (!enabled || mutedRef.current) return;
-    utterance.current = kidSay(childId, text, lang);
-    setSpeaking(isActive(utterance.current) && voiceState().speaking);
-  }, [cancel, childId, enabled, lang, text]);
-  useEffect(() => subscribeVoice(state => setSpeaking(state.speaking && isActive(utterance.current))), []);
-  useEffect(() => onKidHush(cancel), [cancel]);
-  useEffect(() => {
-    if (enabled && text && !mutedRef.current) pending.current = setTimeout(replay, 180);
-    return cancel;
-  }, [cueKey, replay, cancel, enabled, text]);
-  // Turning sound back on does not unexpectedly replay an old story.
-  useEffect(() => { if (muted) cancel(); }, [muted, cancel]);
-  return { speaking, replay, cancel, muted };
+/** One contextual voice, never a second engine: the adventures' name for the
+ * shared game voice (KS3-I B1, game/useGameVoice). Navigation, mute and
+ * hidden-tab hush cancel pending lines as well as playback. */
+export function useAdventureVoice(options: GameVoiceOptions & { text: string }) {
+  return useGameVoice(options);
 }
 
 export type SproutAction = 'welcome' | 'think' | 'listen' | 'show' | 'celebrate' | 'comfort';

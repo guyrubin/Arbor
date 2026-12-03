@@ -118,13 +118,13 @@ describe("GameFinish — the explicit end", () => {
 describe("Fable render: the bar names the world reached from the home tile", () => {
   it("the home tile's path (arcade + its world id) titles the bar with the world's kid name, never 'Playbank'", async () => {
     const { kidBarTitle } = await import("../KidModeOverlay");
-    const { kidDestinations } = await import("../KidDashboard");
+    const { KID_WORLDS } = await import("../kidWorlds");
     const { translate } = await import("../../../lib/i18n");
     for (const lang of ["en", "he"] as const) {
       const t = (k: string) => translate(lang, k);
-      for (const d of kidDestinations("noahs-ark").filter((x) => x.surface === "arcade")) {
-        const title = kidBarTitle("arcade", d.arg, null, t)!;
-        expect(title, `${lang} ${d.tile}`).not.toBe(t("kid.surface.arcade"));
+      for (const d of KID_WORLDS) {
+        const title = kidBarTitle("arcade", d.worldId, null, t)!;
+        expect(title, `${lang} ${d.id}`).not.toBe(t("kid.surface.arcade"));
         expect(title).not.toMatch(/Playbank|ארגז המשחקים/);
       }
       expect(kidBarTitle("arcade", "memory", "stale", t)).toBe(t("kid.game.mind-vault.title"));
@@ -142,13 +142,12 @@ describe("Fable render: the bar names the world reached from the home tile", () 
     expect(node).toContain("minWidth: 0");
     expect(node).toContain("WebkitLineClamp: 2");
     // the Home label folds to icon-only below sm, so the name keeps the width
-    // (Kids Studio 3.0 names the place Back goes to; the legacy home keeps the world / Home words.)
+    // (KS3-I A9: both homes name the place Back goes to through ONE router: studio3BackOrigin → originName.)
     expect(overlay).toMatch(/<span className=\{[^}]*"hidden sm:inline"\} data-kid-back-label="">\{backName\}<\/span>/);
     const backName = overlay.slice(overlay.indexOf("const backName ="), overlay.indexOf("const backAria ="));
-    expect(backName).toContain('view === "studio-game"');
-    expect(backName).toContain("studio.worlds[activity.worldId].title");
-    expect(backName).toContain('t("kid.back.home")');
-    expect(overlay).toContain('onClick={studio3On || isStudioView(view) ? studioBack : () => setView("home")}');
+    expect(backName).toContain("originName(backOrigin, kidLang)");
+    expect(overlay).toContain("const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On });");
+    expect(overlay).toContain("onClick={studioBack}");
   });
 });
 

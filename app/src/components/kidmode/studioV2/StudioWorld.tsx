@@ -1,5 +1,7 @@
 import React from "react";
 import { BookOpen, Check, Play, Sticker } from "lucide-react";
+/* The shared Studio shell first, so its rules sit under every page-specific stylesheet below (KS3-I C1). */
+import { StudioSky } from "./studioShell";
 import { useArbor } from "../../../context/ArborContext";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useChildLibraryBooks } from "../useChildLibraryBooks";
@@ -9,14 +11,14 @@ import { useKidTheme } from "../../../hooks/useKidTheme";
 import { kidArtSrcSet } from "../../../lib/kidThemeManifest";
 import { useKidSouvenirs } from "../rewards/useKidSouvenirs";
 import { sneakFreezeFlagOn } from "../kidWorlds";
+import { onGamePiecePointerDown } from "../game/gamePiece";
 import { isStudioMakerId, studioMenuActivities, type StudioActivity, type StudioActivityId, type StudioWorldId } from "./studioCatalog";
 import { StudioActivityArt } from "./StudioActivityArt";
 import { studio3FlagOn } from "./studio3/studio3Flag";
 import { studioCopy } from "./studioCopy";
-import { StudioPortrait, StudioSky } from "./StudioHome";
+import { StudioPortrait } from "./StudioPortrait";
 import { StudioCrewHost, StudioWorldPlate } from "./StudioStage";
 import { StudioSprout } from "./StudioSprout";
-import "./studioV2.css";
 
 /** The makers get their own shelf under the world's games, so a long world reads as two short rows of choices. */
 const MAKER_SHELF = { en: "Make and discover", he: "יוצרים ומגלים" } as const;
@@ -36,7 +38,7 @@ export default function StudioWorld({ worldId, onActivity, onBooks, onOpenBook }
   // KS3-H-3: under Kids Studio 3.0 every tile shows the child's own hero in the game's neutral
   // picture, never the stock children's crew frame. The legacy home keeps the crew covers.
   const heroTiles = studio3FlagOn();
-  return <section className="studio-v2 studio-v2--world" data-world={worldId} dir={lang === "he" ? "rtl" : "ltr"}>
+  return <section className="studio-v2 studio-v2--world" data-world={worldId} dir={lang === "he" ? "rtl" : "ltr"} onPointerDownCapture={onGamePiecePointerDown}>
     <StudioSky />
     <div className="studio-v2__world-environment studio-stage__environment" aria-hidden="true"><StudioWorldPlate worldId={worldId} priority /></div>
     <div className="studio-v2__world-layout">

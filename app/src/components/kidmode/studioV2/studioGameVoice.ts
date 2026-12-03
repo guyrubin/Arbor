@@ -1,6 +1,5 @@
 import type { StudioActivityId, StudioLanguage } from "./studioCatalog";
 import { studioNextFlagOn } from "./studioNextFlag";
-import { heroBandFlagOn } from "./heroBandFlag";
 import { FIVE_FRIEND_SUN_COPY } from "./games/adventures/fiveFriendSunCopy";
 import { WOBBLY_DELIVERY_COPY } from "./games/adventures/wobblyDeliveryCopy";
 import { OOPS_BUTTON_COPY } from "./games/adventures/oopsButtonCopy";
@@ -70,49 +69,56 @@ const MAKER_FINISH: Record<string, { en: string; he: string }> = {
 /** The Bop games that the Next Studio switch puts on the host tiles. */
 const NEXT: Partial<Record<StudioActivityId, GameVoice>> = {
   pattern: { guide: "sprout",
-    en: { intro: "Five empty seats around the sun. Every friend who sits down lights a petal.", beats: ["Spin the wheel", "Count the dots and hop that far", "Bring Chock in"], finish: "Everyone is here!", finishLine: "Five friends in the circle, five petals lit. Every hop counted, all the way to ten." },
-    he: { intro: "חמישה מקומות ריקים סביב השמש. כל חבר שמתיישב מדליק עלה כותרת.", beats: ["מסובבים את הגלגל", "סופרים את הנקודות וקופצים", "מביאים את צ׳וק"], finish: "כולם כאן!", finishLine: "חמישה חברים במעגל, חמישה עלי כותרת דולקים. כל קפיצה נספרה, עד עשר." } },
+    en: { intro: "Spin, hop and bring friends to the sun.", beats: ["Spin the wheel", "Count the dots and hop that far", "Bring Chock in"], finish: "Everyone is here!", finishLine: "Five friends in the circle, five petals lit. Every hop counted, all the way to ten." },
+    he: { intro: "מסובבים, קופצים ומביאים חברים אל השמש.", beats: ["מסובבים את הגלגל", "סופרים את הנקודות וקופצים", "מביאים את צ׳וק"], finish: "כולם כאן!", finishLine: "חמישה חברים במעגל, חמישה עלי כותרת דולקים. כל קפיצה נספרה, עד עשר." } },
   memory: { guide: "aya",
-    en: { intro: "Aya's ears are up and turned your way. Three friends are about to ask for things.", beats: ["Listen to the order", "Pick up each thing", "Carry them in that order"], finish: "Delivered!", finishLine: "Three rugs, everything on them in the order it was asked for." },
-    he: { intro: "האוזניים של איה זקופות ומופנות אליכם. שלושה חברים עומדים לבקש דברים.", beats: ["מקשיבים לבקשה", "מרימים כל דבר", "מביאים לפי הסדר"], finish: "המשלוח הגיע!", finishLine: "שלושה שטיחים, ועליהם כל דבר לפי הסדר שבו ביקשו." } },
+    en: { intro: "Listen, then carry things in that order.", beats: ["Listen to the order", "Pick up each thing", "Carry them in that order"], finish: "Delivered!", finishLine: "Three rugs, everything on them in the order it was asked for." },
+    he: { intro: "מקשיבים, ומביאים את הדברים לפי הסדר.", beats: ["מקשיבים לבקשה", "מרימים כל דבר", "מביאים לפי הסדר"], finish: "המשלוח הגיע!", finishLine: "שלושה שטיחים, ועליהם כל דבר לפי הסדר שבו ביקשו." } },
   puzzle: { guide: "chock",
-    en: { intro: "Chock sits right by the toy flower, nose an inch from the petals.", beats: ["Watch it open", "Copy the petals", "Jammed? Pause, put back, restart"], finish: "It bloomed!", finishLine: "When it jammed, the petals went back and it opened. Chock's tail is drumming the floor." },
-    he: { intro: "האף של צ׳וק כמעט נוגע בעלי הכותרת של פרח הצעצוע.", beats: ["מסתכלים איך הוא נפתח", "חוזרים על עלי הכותרת", "נתקע? עוצרים, מחזירים, מתחילים"], finish: "הפרח פורח!", finishLine: "כשהוא נתקע, עלי הכותרת חזרו למקום והוא נפתח. הזנב של צ׳וק מתופף על הרצפה." } },
+    en: { intro: "Watch the flower open, then copy it.", beats: ["Watch it open", "Copy the petals", "Jammed? Pause, put back, restart"], finish: "It bloomed!", finishLine: "When it jammed, the petals went back and it opened. Chock's tail is drumming the floor." },
+    he: { intro: "מסתכלים איך הפרח נפתח, וחוזרים אחריו.", beats: ["מסתכלים איך הוא נפתח", "חוזרים על עלי הכותרת", "נתקע? עוצרים, מחזירים, מתחילים"], finish: "הפרח פורח!", finishLine: "כשהוא נתקע, עלי הכותרת חזרו למקום והוא נפתח. הזנב של צ׳וק מתופף על הרצפה." } },
   "river-rescue": { guide: "pep",
-    en: { intro: "Pep waits at the far end of the road. Turn the signs and the rover rolls there.", beats: ["Turn the signs", "Press Start", "Stuck? Change one sign"], finish: "The rover made it to Pep!", finishLine: "The rover rolled all the way to Pep. One sign at a time, the road opened up." },
-    he: { intro: "בקצה השני של הדרך, השטיח של פפ. מסובבים את השלטים, והרובר נוסע לשם.", beats: ["מסובבים את השלטים", "יוצאים לדרך", "נתקע? משנים שלט אחד"], finish: "הרובר הגיע אל פפ!", finishLine: "הרובר נסע עד פפ. שלט אחרי שלט, הדרך נפתחה." } },
+    en: { intro: "Turn the signs so the rover reaches Pep.", beats: ["Turn the signs", "Press Start", "Stuck? Change one sign"], finish: "The rover made it to Pep!", finishLine: "The rover rolled all the way to Pep. One sign at a time, the road opened up." },
+    he: { intro: "מסובבים שלטים כדי שהרובר יגיע לפפ.", beats: ["מסובבים את השלטים", "יוצאים לדרך", "נתקע? משנים שלט אחד"], finish: "הרובר הגיע אל פפ!", finishLine: "הרובר נסע עד פפ. שלט אחרי שלט, הדרך נפתחה." } },
   "rhythm-garden": { guide: "sprout",
-    en: { intro: "I'll keep the beat. Your hero has the moves.", beats: ["Watch the dance", "Tap the move pads", "Dance it back"], finish: "A dance of its own", finishLine: "Two dances copied move by move, then one made up from scratch." },
-    he: { intro: "אני שומר על הקצב. לדמות שלך יש את התנועות.", beats: ["מסתכלים בריקוד", "נוגעים בכפתורי התנועה", "רוקדים אותו בחזרה"], finish: "ריקוד משלה", finishLine: "שני ריקודים, תנועה אחרי תנועה, ואחר כך אחד חדש לגמרי." } },
+    en: { intro: "Watch the dance, then dance it back.", beats: ["Watch the dance", "Tap the move pads", "Dance it back"], finish: "A dance of its own", finishLine: "Two dances copied move by move, then one made up from scratch." },
+    he: { intro: "מסתכלים בריקוד, ורוקדים אותו בחזרה.", beats: ["מסתכלים בריקוד", "נוגעים בכפתורי התנועה", "רוקדים אותו בחזרה"], finish: "ריקוד משלה", finishLine: "שני ריקודים, תנועה אחרי תנועה, ואחר כך אחד חדש לגמרי." } },
 };
 
 /** The games every child plays today. Each guide is the crew member on that game's own
- *  cover (memory: Pep; pattern: Aya; puzzle: Chock; sneak: Aya behind the fern). */
+ *  cover (memory: Pep; pattern: Aya; puzzle: Chock; sneak: Aya behind the fern), or the
+ *  friend the game draws in play (KS3-I B4: the host belongs to the activity, not the room).
+ *  KS3-I B2: each intro is ONE instruction line of eight words or fewer, read aloud with
+ *  the beats when the opening shows. */
 const BASE: Partial<Record<StudioActivityId, GameVoice>> = {
   "river-rescue": { guide: "sprout",
-    en: { intro: "Three canals, parcels to pick up, rocks in the way. You build the water path, I'll ride along.", beats: ["Tap water squares into a path", "Pass the parcels, go around rocks", "Set sail for the dock"], finish: "Three canals sailed", finishLine: "Three paths built, every parcel picked up, all the way to the dock." },
-    he: { intro: "שלוש תעלות, חבילות לאסוף וסלעים בדרך. אתם בונים את מסלול המים, ואני מפליג איתכם.", beats: ["נוגעים במשבצות מים ובונים מסלול", "עוברים בחבילות, עוקפים סלעים", "מפליגים אל המזח"], finish: "שלוש תעלות מאחורינו", finishLine: "שלושה מסלולים, כל החבילות נאספו, עד המזח." } },
+    en: { intro: "Build a water path to the dock.", beats: ["Tap water squares into a path", "Pass the parcels, go around rocks", "Set sail for the dock"], finish: "Three canals sailed", finishLine: "Three paths built, every parcel picked up, all the way to the dock." },
+    he: { intro: "בונים מסלול מים עד המזח.", beats: ["נוגעים במשבצות מים ובונים מסלול", "עוברים בחבילות, עוקפים סלעים", "מפליגים אל המזח"], finish: "שלוש תעלות מאחורינו", finishLine: "שלושה מסלולים, כל החבילות נאספו, עד המזח." } },
   memory: { guide: "pep",
-    en: { intro: "Pep lies down by the cards, nose on paws, eyes on every card you turn.", beats: ["Turn over two cards", "Same picture? They stay up", "Find every pair"], finish: "All pairs found!", finishLine: "Every card is face up. Pep's tail thumps the floor." },
-    he: { intro: "פפ שוכב ליד הקלפים, האף על הכפות, העיניים על כל קלף שהופכים.", beats: ["הופכים שני קלפים", "אותה תמונה? נשארים גלויים", "מוצאים את כל הזוגות"], finish: "כל הזוגות נמצאו!", finishLine: "כל הקלפים גלויים. הזנב של פפ מתופף על הרצפה." } },
+    en: { intro: "Turn two cards and find the pairs.", beats: ["Turn over two cards", "Same picture? They stay up", "Find every pair"], finish: "All pairs found!", finishLine: "Every card is face up. Pep's tail thumps the floor." },
+    he: { intro: "הופכים שני קלפים ומוצאים זוגות.", beats: ["הופכים שני קלפים", "אותה תמונה? נשארים גלויים", "מוצאים את כל הזוגות"], finish: "כל הזוגות נמצאו!", finishLine: "כל הקלפים גלויים. הזנב של פפ מתופף על הרצפה." } },
   pattern: { guide: "aya",
-    en: { intro: "A row of pictures with one gap at the end. Aya's ears tip toward it.", beats: ["Look along the row", "Tap the one that comes next", "Six rows in a set"], finish: "Six patterns, finished", finishLine: "Six rows, every gap filled. Aya hops along the row once more." },
-    he: { intro: "שורה של תמונות, ובסופה מקום ריק. האוזניים של איה נוטות אליו.", beats: ["מביטים לאורך השורה", "נוגעים במה שבא אחר כך", "שש שורות בסט"], finish: "שישה דפוסים, הושלמו", finishLine: "שש שורות, כל מקום ריק התמלא. איה קופצת לאורך השורה עוד פעם." } },
+    en: { intro: "Find what comes next in the row.", beats: ["Look along the row", "Tap the one that comes next", "Six rows in a set"], finish: "Six patterns, finished", finishLine: "Six rows, every gap filled. Aya hops along the row once more." },
+    he: { intro: "מוצאים מה בא אחר כך בשורה.", beats: ["מביטים לאורך השורה", "נוגעים במה שבא אחר כך", "שש שורות בסט"], finish: "שישה דפוסים, הושלמו", finishLine: "שש שורות, כל מקום ריק התמלא. איה קופצת לאורך השורה עוד פעם." } },
   puzzle: { guide: "chock",
-    en: { intro: "One picture, cut into pieces. Chock's nose pushes the first piece toward you.", beats: ["Pick a piece", "Tap where it belongs", "Fill the whole picture"], finish: "Your picture is complete!", finishLine: "Every piece found its place. The whole picture is back together." },
-    he: { intro: "תמונה אחת, חתוכה לחלקים. האף של צ׳וק דוחף אליכם את החלק הראשון.", beats: ["בוחרים חלק", "נוגעים במקום שלו", "משלימים את כל התמונה"], finish: "התמונה שלך שלמה!", finishLine: "כל חלק מצא את המקום שלו. התמונה חזרה להיות שלמה." } },
+    en: { intro: "Put every piece back in the picture.", beats: ["Pick a piece", "Tap where it belongs", "Fill the whole picture"], finish: "Your picture is complete!", finishLine: "Every piece found its place. The whole picture is back together." },
+    he: { intro: "מחזירים כל חלק למקום שלו בתמונה.", beats: ["בוחרים חלק", "נוגעים במקום שלו", "משלימים את כל התמונה"], finish: "התמונה שלך שלמה!", finishLine: "כל חלק מצא את המקום שלו. התמונה חזרה להיות שלמה." } },
   sneak: { guide: "aya",
-    en: { intro: "The cat counts with its back to you. Aya crouches behind the fern, completely still.", beats: ["Hold to tiptoe", "Let go to freeze", "Reach the cat three times"], finish: "Three tags!", finishLine: "Three times all the way to the cat, one tiptoe at a time." },
-    he: { intro: "החתול סופר עם הגב אליכם. איה מתכופפת מאחורי השרך, בלי לזוז.", beats: ["מחזיקים כדי להתגנב", "משחררים כדי לקפוא", "מגיעים לחתול שלוש פעמים"], finish: "שלוש נגיעות!", finishLine: "שלוש פעמים עד החתול, צעד שקט אחרי צעד." } },
+    en: { intro: "Tiptoe to the cat, freeze when it looks.", beats: ["Hold to tiptoe", "Let go to freeze", "Reach the cat three times"], finish: "Three tags!", finishLine: "Three times all the way to the cat, one tiptoe at a time." },
+    he: { intro: "מתגנבים אל החתול, וקופאים כשהוא מסתכל.", beats: ["מחזיקים כדי להתגנב", "משחררים כדי לקפוא", "מגיעים לחתול שלוש פעמים"], finish: "שלוש נגיעות!", finishLine: "שלוש פעמים עד החתול, צעד שקט אחרי צעד." } },
   "feelings-forest": { guide: "sprout",
-    en: { intro: "I have three little stories. In each one somebody feels something big.", beats: ["Listen to the story", "Name the feeling", "Choose a way to help"], finish: "You made room for feelings", finishLine: "Three stories, three feelings named, three ways to help." },
-    he: { intro: "יש לי שלושה סיפורים קטנים. בכל אחד מישהו מרגיש משהו גדול.", beats: ["מקשיבים לסיפור", "נותנים שם לרגש", "בוחרים איך לעזור"], finish: "פיניתם מקום לרגשות", finishLine: "שלושה סיפורים, שלושה רגשות עם שם, שלוש דרכים לעזור." } },
+    en: { intro: "Listen, name the feeling, then help.", beats: ["Listen to the story", "Name the feeling", "Choose a way to help"], finish: "You made room for feelings", finishLine: "Three stories, three feelings named, three ways to help." },
+    he: { intro: "מקשיבים, נותנים שם לרגש, ועוזרים.", beats: ["מקשיבים לסיפור", "נותנים שם לרגש", "בוחרים איך לעזור"], finish: "פיניתם מקום לרגשות", finishLine: "שלושה סיפורים, שלושה רגשות עם שם, שלוש דרכים לעזור." } },
   "calm-builder": { guide: "aya",
-    en: { intro: "An empty corner, just for you. Aya hops over to see what goes in it.", beats: ["Pick a place", "Put in things you like", "Choose the light"], finish: "A corner of your own", finishLine: "Aya settles in, ears soft. The corner is ready whenever you need it." },
-    he: { intro: "פינה ריקה, רק בשבילכם. איה קופצת לראות מה ייכנס אליה.", beats: ["בוחרים מקום", "מכניסים דברים שאוהבים", "בוחרים תאורה"], finish: "פינה משלך", finishLine: "איה מתיישבת, האוזניים רכות. הפינה מוכנה בכל פעם שצריך." } },
+    en: { intro: "Fill an empty corner with things you like.", beats: ["Pick a place", "Put in things you like", "Choose the light"], finish: "A corner of your own", finishLine: "Aya settles in, ears soft. The corner is ready whenever you need it." },
+    he: { intro: "ממלאים פינה ריקה בדברים שאוהבים.", beats: ["בוחרים מקום", "מכניסים דברים שאוהבים", "בוחרים תאורה"], finish: "פינה משלך", finishLine: "איה מתיישבת, האוזניים רכות. הפינה מוכנה בכל פעם שצריך." } },
+  // KS3-I B4: Chock is the friend this game draws (SoundExplorer's BopFriend), so Chock hosts it.
+  "sound-explorer": { guide: "chock",
+    en: { intro: "Listen, then find what made the sound.", beats: ["Listen to the sound", "Look at the clue", "Tap what made it"], finish: "Every sound found its maker", finishLine: "Chock's ears twitch at every sound." },
+    he: { intro: "מקשיבים, ומוצאים מה השמיע את הצליל.", beats: ["מקשיבים לצליל", "מסתכלים ברמז", "נוגעים במה שהשמיע אותו"], finish: "כל צליל מצא את מי שהשמיע אותו", finishLine: "האוזניים של צ׳וק רוטטות בכל צליל." } },
   "rhythm-garden": { guide: "sprout",
-    en: { intro: "Three sound pods: a star bell, a bubble and a drum. I'll play a tune first.", beats: ["Listen to the pods", "Play the tune back", "Make a tune of your own"], finish: "Your orbit has its own song", finishLine: "Three tunes played back, then one of your own." },
-    he: { intro: "שלושה כלי צליל: פעמון כוכב, בועה ותוף. קודם אני מנגן מנגינה.", beats: ["מקשיבים לכלי הצליל", "מנגנים את המנגינה בחזרה", "יוצרים מנגינה משלכם"], finish: "למסלול שלך יש שיר משלו", finishLine: "שלוש מנגינות בחזרה, ואחר כך אחת משלכם." } },
+    en: { intro: "Listen to the tune, then play it back.", beats: ["Listen to the pods", "Play the tune back", "Make a tune of your own"], finish: "Your orbit has its own song", finishLine: "Three tunes played back, then one of your own." },
+    he: { intro: "מקשיבים למנגינה, ואז מנגנים אותה בחזרה.", beats: ["מקשיבים לכלי הצליל", "מנגנים את המנגינה בחזרה", "יוצרים מנגינה משלכם"], finish: "למסלול שלך יש שיר משלו", finishLine: "שלוש מנגינות בחזרה, ואחר כך אחת משלכם." } },
 };
 
 /** A world's own host: the companion who stands in that world's door. */
@@ -125,7 +131,6 @@ const FALLBACK: Record<StudioGuideId, { en: VoiceLines; he: VoiceLines }> = {
 };
 
 function voiceFor(id: StudioActivityId): GameVoice | null {
-  if (id === "rhythm-garden" && (studioNextFlagOn() || heroBandFlagOn())) return NEXT[id] ?? null;
   if (studioNextFlagOn() && NEXT[id]) return NEXT[id]!;
   return BASE[id] ?? null;
 }

@@ -188,6 +188,8 @@
   .ct-lump:hover { scale: 1.1; }
   .ct-tile:hover { translate: 0 -8%; }
 }
+/* KS3-I D3: the idle hint. While it is up, what to touch next glows (no motion of its own). */
+.ct[data-idle-hint=true] .ct-can, .ct[data-idle-hint=true] [data-cue=true] { filter: drop-shadow(0 0 10px var(--studio-signal)) drop-shadow(0 0 2px var(--studio-signal)); transition: filter .35s var(--studio-ease-soft); }
 @media (prefers-reduced-motion: reduce) {
   .ct-world *, .ct-world *::before, .ct-world *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .12s !important; }
   .ct-fly { display: none; }

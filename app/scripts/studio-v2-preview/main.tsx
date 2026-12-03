@@ -39,7 +39,7 @@ function Preview() {
       {view === 'home' && <StudioHome onWorld={id => {setWorld(id);setView('world');}} onCollection={() => setView('collection')} onQuest={() => setView('quest')} onExit={home} />}
       {view === 'world' && <StudioWorld worldId={world} onActivity={openGame} onBooks={() => setView('books')} />}
       {view === 'game' && <StudioGame activityId={game} onBack={() => setView('world')} />}
-      {view === 'collection' && <StudioCollection onActivity={openGame} onBooks={() => setView('books')} onQuest={() => setView('quest')} onHome={home} />}
+      {view === 'collection' && <StudioCollection onActivity={openGame} onOpenBook={() => setView('books')} onQuest={() => setView('quest')} onHome={home} />}
       {view === 'quest' && <StudioQuest onHome={home} />}
       {view === 'books' && <section className="review-books"><h1>{copy.books}</h1><p>{uiLang === 'he' ? 'הספרים האישיים מופיעים באפליקציה שלך.' : 'Your personal books appear in the Arbor app.'}</p><button className="studio-game-button-v2" onClick={home}>{uiLang === 'he' ? 'לשמיים שלי' : 'Back to my sky'}</button></section>}
     </main>

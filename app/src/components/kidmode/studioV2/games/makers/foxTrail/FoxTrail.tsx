@@ -5,7 +5,7 @@ import { useLanguage } from '../../../../../../context/LanguageContext';
 import { GameFinish, GameShell } from '../../../../game/GameShell';
 import { ADVENTURE_COPY } from '../../adventures/adventureCopy';
 import {
-  HudCoach, HudDock, HudQuest, HudToast, PLAY_AMBIENCE, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useReducedMotion, useShake,
+  HudCoach, HudDock, HudQuest, HudToast, PLAY_AMBIENCE, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useIdleHint, useReducedMotion, useShake,
   type CoachMood, type CoachWho, type FxKind, type FxOptions, type PlayCamera, type PlayFxHandle, type PlaySound,
 } from '../play';
 import { FOX_TRAIL_COPY } from './foxTrailCopy';
@@ -29,6 +29,8 @@ const ROLL_RADIUS = 34;
 const INTRO_RUN = 560, INTRO_S = 1.7;
 const SWEEP_S = 3.8;
 const SWIPE_WAIT_MS = 70;
+/** KS3-I D3: the idle hint at a station. Its first show waits for the host's own "run on" line (2.6 s in), and one show stays up this long. */
+const HINT_STATION_MS = 4000, HINT_HOLD_MS = 2600;
 /** How far the lights have come back: 0 none, 1 the trail, then one valley layer at a time (near to far), last the sky. */
 const GLOW_ALL = LAYERS.length + 2, NEAR = LAYERS[LAYERS.length - 1];
 const HOSTS: readonly CoachWho[] = ['aya', 'chock', 'chock'];
@@ -599,9 +601,14 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     {flash > 0 && <i key={flash} className="ft-flash" />}
   </div>;
 
+  // KS3-I D3: the makers' one idle hint. Pep waits at a station until the child taps; a child who stalls sees the
+  // ghost hand tap the picture and hears the host say how (a first show, one repeat, then quiet at that station).
+  const waiting = act === 'resting' && run.mode === 'atStation';
+  const idle = useIdleHint({ active: waiting, step: reached, first: HINT_STATION_MS, hold: HINT_HOLD_MS, watchInput: true });
+  const hinting = idle.hinting && waiting;
   const host = say.who;
   return <PlayStage id="fox-trail" grade="day" camera={camera} shake={shake} parallax world={world}>
-    <HudCoach who={host} mood={say.mood} line={act === 'opening' ? '' : w[say.key]} quiet={act === 'opening'} onPoke={poke} pokeLabel={w.coachPoke} />
+    <HudCoach who={host} mood={say.mood} line={act === 'opening' ? '' : hinting ? w.lineHint : w[say.key]} quiet={act === 'opening'} onPoke={poke} pokeLabel={w.coachPoke} />
     <HudQuest steps={quest} current={act === 'finale' ? 3 : stretch} label={w.quest} />
     <HudToast show={starToast}>{w.star}</HudToast>
     <HudDock align="end" label={w.controls}>
@@ -613,6 +620,7 @@ function TrailRun({ w, seed, onSay, onDone }: { w: Words; seed: number; onSay: (
     </HudDock>
     {/* the ghost hand: the first move of each kind is shown on the picture itself, in slow motion */}
     {act === 'running' && cue && !run.learned[cue === 'holdNow' ? 'jumpNow' : cue] && <GhostHand move={cue} />}
+    {hinting && <GhostHand move="jumpNow" />}
     {act === 'opening' && <PlayOpening title={w.title} place={w.place} onDone={openingDone} />}
     <PlaySetPiece active={act === 'finale'} caption={fin === 'arrive' ? w.lineHome : fin === 'charge' ? w.lineFlash : fin === 'wave' ? w.lineWave : fin === 'crew' ? w.finish : undefined} />
   </PlayStage>;

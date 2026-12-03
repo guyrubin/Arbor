@@ -3,14 +3,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
-import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, studioActivity } from "../studioCatalog";
+import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioMenuActivities } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
-import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3Spots } from "./studio3Rooms";
+import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3Spots } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { STUDIO3_FLAG_KEY, resetStudio3FlagForTests, studio3FlagOn } from "./studio3Flag";
 import { restoredKidView, kidViewKey } from "../../KidModeOverlay";
 
-vi.mock("../../KidDashboard", () => ({ default: () => null, KID_GAME_TITLE_KEY: {} }));
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
@@ -19,6 +18,26 @@ const HEBREW = /[֐-׿]/;
 const child = (years: number) => ({ id: "c", name: "Synthetic", birthDate: new Date(Date.UTC(2026 - years, 0, 1)).toISOString().slice(0, 10) }) as never;
 const NOW = new Date(Date.UTC(2026, 11, 2));
 
+describe("KS3-I A1/A2: the All games sheet, the rooms and the menu offer the same set", () => {
+  // Every age band the catalogue knows (36m, 48m, 60m, 6-8y) plus one below and one above it.
+  const BANDS = [2, 3, 4, 5, 6, 9];
+  it.each(BANDS.flatMap((years) => (["en", "he"] as const).flatMap((lang) => [true, false].map((sneakEnabled) => [years, lang, sneakEnabled] as const))))("age %i, %s, sneak %s: sheet = room spots + garage = menu + garage", (years, lang, sneakEnabled) => {
+    const sheet = studio3SheetSections(child(years), lang, { sneakEnabled }, NOW).flatMap((section) => section.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage"));
+    const spots = STUDIO3_ROOM_ORDER.flatMap((room) => studio3Spots(room, child(years), lang, { sneakEnabled }, NOW).flatMap((s) => s.target.kind === "activity" ? [s.target.id] : s.target.kind === "chaosGarage" ? ["chaos-garage"] : []));
+    const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child(years), lang, NOW, { sneakEnabled }).map((a) => a.id as string));
+    expect(new Set(sheet).size).toBe(sheet.length);
+    expect([...sheet].sort()).toEqual([...spots].sort());
+    expect([...sheet].sort()).toEqual([...menu, "chaos-garage"].sort());
+    if (years >= 3 && years <= 8) expect(sheet).toContain("sound-explorer");
+  });
+  it("the sheet's sections follow the valley's room order, the garage sits under the Toybox", () => {
+    const sections = studio3SheetSections(child(6), "en", {}, NOW);
+    expect(sections.map((s) => s.room)).toEqual([...STUDIO3_ROOM_ORDER]);
+    expect(sections.find((s) => s.room === "toybox")!.tiles).toContainEqual({ kind: "chaosGarage" });
+    for (const s of sections) if (s.room !== "toybox") expect(s.tiles).not.toContainEqual({ kind: "chaosGarage" });
+  });
+});
+
 describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)", () => {
   it("every room object opens an existing Studio activity, the garage, the books, or is a toy", () => {
     for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) {
@@ -26,16 +45,15 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
       else expect(["chaosGarage", "books", "toy"]).toContain(s.target.kind);
     }
   });
-  it("all eight curated games and all twelve makers have a place on the valley", () => {
+  it("all nine curated games and all twelve makers have a place on the valley", () => {
     const placed = new Set(STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : [])));
     for (const id of [...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS]) expect(placed.has(id), id).toBe(true);
   });
-  it("exactly 21 activities are placed: the 20 above plus Sound Explorer in the Sound Workshop (Guy, 2 Dec 2026)", () => {
+  it("exactly 21 activities are placed: the menu, Sound Explorer (Sound Workshop, Guy, 2 Dec 2026) included, and nothing else", () => {
     const placed = STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : []));
     expect(placed).toHaveLength(21);
     expect(new Set(placed).size).toBe(21);
-    const extra = placed.filter((id) => !([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS] as string[]).includes(id));
-    expect(extra).toEqual(["sound-explorer"]);
+    expect([...placed].sort()).toEqual(([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS] as string[]).sort());
     expect(studio3RoomForActivity("sound-explorer")).toBe("sound");
     // the arcade/parent-only games stay out of the rooms (decision 4: only Sound Explorer moves)
     for (const id of ["beat", "pose", "adventures", "reading", "speech", "feelings", "mimic"]) expect(studio3RoomForActivity(id), id).toBeNull();

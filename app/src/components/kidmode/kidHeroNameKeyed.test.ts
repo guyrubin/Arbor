@@ -16,11 +16,13 @@ import { HERO_NAME_FALLBACK } from "../../lib/heroNameFallback";
 
 const SRC = path.resolve(__dirname, "..", "..");
 const avatar = readFileSync(path.join(SRC, "components/ui/HeroAvatar.tsx"), "utf8");
-const dash = readFileSync(path.join(SRC, "components/kidmode/KidDashboard.tsx"), "utf8");
+// KS3-I A8: the kid home that greets the child is the Studio home (the old home screen is retired).
+const home = readFileSync(path.join(SRC, "components/kidmode/studioV2/studio3/Studio3Home.tsx"), "utf8");
 
 describe("B-KID-48: a nameless child, the hero alt, one comics title", () => {
   it("the greeting never interpolates the sentinel", () => {
-    expect(dash).toContain('{hero.name === HERO_NAME_FALLBACK ? kt("elev.kid.greeting.noName") : kt("kid.greeting", { name: hero.name })}');
+    expect(home).toContain("const name = hero.name && hero.name !== HERO_NAME_FALLBACK ? hero.name : null;");
+    expect(home).toContain("copy.hello(name)");
     expect(HERO_NAME_FALLBACK).toBe("your child");
   });
   it("the hero alt is keyed (named and unnamed), never the English template", () => {

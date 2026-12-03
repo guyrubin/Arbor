@@ -9,8 +9,6 @@ export function useStudioPlace(): string | null {
 }
 
 /** KS3-H-2: true when this game was opened by the valley's "Continue my creation" (studio3Continue
- *  takeStudio3Resume): the game shows its reopen control first instead of its demo. */
+ *  peekStudio3Resume): the game shows its reopen control first instead of its demo. A game reads
+ *  it with useContext(StudioResumeContext). */
 export const StudioResumeContext = createContext<boolean>(false);
-export function useStudioResume(): boolean {
-  return useContext(StudioResumeContext);
-}

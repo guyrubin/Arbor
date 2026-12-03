@@ -27,3 +27,20 @@
 .studio-keepsakes__first{margin:0 0 20px}
 .studio-keepsakes__first h2{margin:0 0 18px;font-size:22px;line-height:1.25;font-weight:800;color:var(--studio-text);text-wrap:balance}
 .studio-keepsakes__make{min-block-size:56px!important;inline-size:100%;font-size:17px!important;font-weight:800}
+/* KS3-I A6: My creations is one page of pictures. The plate is a short strip (at most 120 px on a
+   phone), the bar names the page, and creations and souvenirs share one grid at the top. */
+.studio-keepsakes--collection{display:flex;flex-direction:column;gap:16px;max-inline-size:1180px;margin-inline:auto;min-block-size:100%}
+.studio-keepsakes__strip{position:relative;block-size:clamp(96px,18vw,180px);overflow:hidden;border-radius:20px;border:3px solid var(--studio-surface);background:var(--studio-mist);box-shadow:0 0 0 1px var(--studio-line),0 10px 24px var(--studio-shade)}
+.studio-keepsakes__strip>*{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;aspect-ratio:auto;border-radius:0}
+.studio-keepsakes__strip img{inline-size:100%;block-size:100%;object-fit:cover}
+/* Text never sits straight on the valley photo: the lede has its own pearl backplate and the empty
+   page's steps sit in the shared panel; its one button is sized to its words, not the page. */
+.studio-keepsakes__lede{align-self:flex-start;max-inline-size:min(100%,720px);margin:0;padding:10px 16px;border:1px solid var(--studio-line);border-radius:14px;background:var(--studio-pearl);box-shadow:var(--studio-control-depth);font-size:17px;line-height:1.45;color:var(--studio-text)}
+.studio-keepsakes--collection .studio-keepsakes__first{align-self:stretch;max-inline-size:720px;inline-size:100%;margin:0 auto}
+.studio-keepsakes--collection .studio-keepsakes__make{inline-size:auto;min-inline-size:min(100%,240px);max-inline-size:min(100%,360px);padding-inline:24px}
+.studio-keepsakes--collection .studio-keepsakes__collection:empty{display:none}
+.studio-keepsakes--collection .studio-keepsakes__collection{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin:0}
+.studio-keepsakes__creation{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--studio-line);border-radius:16px;background:var(--studio-surface);box-shadow:var(--studio-control-depth);min-inline-size:0}
+.studio-keepsakes__creation .studio-creation{display:flex;flex-direction:column;gap:10px}
+.studio-keepsakes__creation>.studio-v2__glass-button{min-block-size:var(--kid-touch,48px)}
+@media(max-width:700px){.studio-keepsakes__strip{block-size:min(120px,30vw)}.studio-keepsakes--collection .studio-keepsakes__collection{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.studio-keepsakes__creation{grid-column:1/-1}}

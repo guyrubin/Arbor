@@ -1,0 +1,198 @@
+@import "./studioTokens.css";
+/* Kids Studio shared shell (KS3-I C1, DUP-04): what every Studio page shares — the .studio-v2 root and its
+   reduced-motion kill switch, the sky, glass and action buttons, the hero portrait, Sprout, the world page and
+   its activity grid, and the Horizon Valley surfaces (v30, 16 Nov 2026: pearl surfaces, inset pictures,
+   graphite type). Imported by studioShell.tsx and the 3.0 surfaces; the 2.0 home's own rules (doors, quest
+   rail, bubble, greeting) live in studioV2.css and studioSky.css, loaded only by StudioHome. */
+.studio-v2{--studio-ink:var(--studio-deep-ink);position:relative;isolation:isolate;inline-size:100%;max-inline-size:1180px;min-block-size:720px;margin-inline:auto;overflow:hidden;border-radius:22px;color:var(--studio-text);background:var(--studio-pearl);font-family:var(--studio-font);font-weight:700;box-sizing:border-box}
+.studio-v2 *{box-sizing:border-box}
+.studio-v2 button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.studio-v2 button:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:4px}
+.studio-v2 button:disabled{cursor:default;opacity:.7}
+.studio-v2 button:active:not(:disabled){scale:.97}
+.studio-v2 h1,.studio-v2 h2,.studio-v2 h3,.studio-v2 p{margin:0;font-family:inherit}
+.studio-v2 h1,.studio-v2 h2,.studio-v2 strong{font-weight:800}
+.studio-v2 svg{flex-shrink:0}
+.studio-v2[dir=rtl] .studio-v2__action-button>svg,.studio-v2[dir=rtl] .studio-v2__activity>svg{transform:scaleX(-1)}
+.studio-v2__sky{position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--studio-mist)}
+.studio-v2__sky img{inline-size:100%;block-size:100%;object-fit:cover;display:block}
+.studio-v2__glass-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-block-size:46px;padding:9px 14px;border:1px solid var(--studio-surface);border-radius:12px;background:var(--studio-frost);box-shadow:0 4px 14px var(--studio-shade);font-size:14px}
+.studio-v2__portal-art{display:block;inline-size:100%;block-size:100%;min-block-size:0;overflow:hidden;border-radius:10px;background:var(--studio-mist)}
+.studio-v2__portal-art img{display:block;inline-size:100%;block-size:100%;object-fit:cover}
+.studio-v2__hero-portrait{display:block;inline-size:100%;block-size:100%}
+.studio-v2__hero-portrait img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:center bottom;border-radius:20px}
+.studio-v2__sprout{display:block;padding:0;border:0;background:transparent;line-height:0;border-radius:18px;min-inline-size:56px;min-block-size:56px}
+.studio-v2__action-button{display:flex;align-items:center;justify-content:center;gap:10px;min-block-size:54px;padding:12px 24px;border:0;border-radius:14px;background:var(--studio-action);color:var(--studio-action-ink)!important;font-weight:800;box-shadow:0 8px 20px var(--studio-shade);white-space:nowrap}
+.studio-v2__action-button:focus-visible{outline-color:var(--studio-teal-ink)}
+.studio-v2__book-ribbon{position:absolute;inset-inline-start:0;inset-block-start:6px;z-index:1;padding:2px 7px;border-start-end-radius:6px;border-end-end-radius:6px;background:var(--studio-done);color:var(--studio-done-ink);font-size:10px;font-weight:800;line-height:1.4}
+.studio-v2--world{min-block-size:720px;padding:42px 36px 36px 48px}
+.studio-v2--world::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--studio-pearl) 82%,transparent)}
+.studio-v2__world-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:32px}
+.studio-v2__world-window{position:relative;block-size:430px;margin-block:14px 32px}
+.studio-v2__world-window>.studio-v2__portal-art{border:1px solid var(--studio-surface);border-radius:16px;box-shadow:var(--studio-lift)}
+.studio-v2__world-heading{position:absolute;inset-inline:0;inset-block-end:0;padding:18px 24px 22px;padding-inline-end:150px;background:var(--studio-frost);border-radius:0 0 16px 16px}
+.studio-v2__world-heading>small{display:inline-block;padding:5px 9px;border-radius:6px;background:var(--studio-done);color:var(--studio-done-ink);font-size:12px;font-weight:800}
+.studio-v2__world-heading h1{font-size:clamp(30px,3.75vw,44px);line-height:1.1;margin-block-start:9px;overflow-wrap:anywhere}
+.studio-v2__medallion{position:absolute;inset-inline-end:-20px;inset-block-end:-66px;inline-size:150px;block-size:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:4px solid var(--studio-surface);border-radius:50%;background:var(--studio-mist);box-shadow:var(--studio-lift)}
+.studio-v2__medallion img{inline-size:100%;block-size:100%;object-fit:cover;object-position:center 20%}
+.studio-v2__world-guide{display:flex;align-items:center;gap:16px;padding-inline-end:90px}
+.studio-v2__world-guide p{padding:12px 16px;border-radius:12px;background:var(--studio-surface);box-shadow:0 4px 14px var(--studio-shade);color:var(--studio-ink);font-size:14px;line-height:1.4}
+.studio-v2__world-list{display:flex;flex-direction:column;gap:14px;min-inline-size:0}
+.studio-v2__world-list>h2{font-size:24px;line-height:1.25;margin-block:16px 6px}
+.studio-v2__list-hint{font-size:14px;color:var(--studio-text-soft)}
+.studio-v2__activity{display:flex;align-items:center;gap:14px;min-block-size:104px;inline-size:100%;padding:10px 14px 10px 10px;text-align:start;border:1px solid var(--studio-surface);border-radius:14px;background:var(--studio-frost);box-shadow:0 4px 14px var(--studio-shade);transition:transform .2s ease,background .2s ease}
+.studio-v2__activity-art{display:block;inline-size:94px;block-size:82px;flex-shrink:0}
+.studio-v2__activity-copy{flex:1;min-inline-size:0}
+.studio-v2__activity strong{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.studio-v2__activity small{display:block;font-size:13px;line-height:1.3;color:var(--studio-text-soft);margin-block-start:5px}
+.studio-v2__activity-state{display:grid;place-items:center;inline-size:44px;block-size:44px;flex-shrink:0;border-radius:50%;background:var(--studio-mist)}
+.studio-v2__activity-state[data-kept=true]{background:var(--studio-done);color:var(--studio-done-ink)}
+.studio-v2__book-cover{position:relative;inline-size:65px;block-size:86px;overflow:hidden;border-radius:8px;flex-shrink:0}
+.studio-v2__keepsake-note{display:flex;gap:16px;align-items:center;padding:20px;border:1px solid var(--studio-surface);border-radius:14px;background:var(--studio-frost);margin-block-start:28px}
+.studio-v2__keepsake-note strong{font-size:15px}
+.studio-v2__keepsake-note p{font-size:13px;color:var(--studio-text-soft);line-height:1.4;margin-block-start:5px}
+.studio-v2__empty{padding:20px;font-size:17px;line-height:1.5}
+@media(hover:hover) and (pointer:fine){.studio-v2__glass-button:hover{background:var(--studio-surface)}.studio-v2__activity:hover{transform:translateX(4px);background:var(--studio-surface)}.studio-v2[dir=rtl] .studio-v2__activity:hover{transform:translateX(-4px)}}
+@media(min-width:641px) and (max-width:950px){.studio-v2--world{padding:28px}.studio-v2__world-layout{grid-template-columns:1fr;gap:28px}.studio-v2__world-window{block-size:400px;margin-block-start:0}.studio-v2__world-list>h2{margin-block-start:0}}
+@media(max-width:640px){
+.studio-v2{border-radius:0;min-block-size:100%;overflow:hidden}
+.studio-v2__sprout{order:-1;inline-size:60px;min-inline-size:60px;block-size:72px}
+.studio-v2__sprout svg{inline-size:60px;block-size:72px}
+.studio-v2 .studio-v2__action-button{grid-column:2;grid-row:1;padding:10px 12px;min-block-size:48px;font-size:14px;gap:6px}
+.studio-v2--world{padding:20px 16px 28px}
+.studio-v2__world-layout{grid-template-columns:1fr;gap:20px}
+.studio-v2__world-window{block-size:256px;margin-block:0 28px}
+.studio-v2__world-heading{padding:16px;padding-inline-end:112px}
+.studio-v2__world-heading h1{font-size:26px}
+.studio-v2__medallion{inline-size:94px;block-size:104px;inset-inline-end:8px;inset-block-end:-24px}
+.studio-v2__world-guide{padding-inline-end:0;gap:10px}
+.studio-v2__world-guide p{font-size:14px}
+.studio-v2__world-list>h2{font-size:23px;margin-block:0 2px}
+.studio-v2__activity{gap:12px;min-block-size:104px;padding:9px}
+.studio-v2__activity-art{inline-size:80px;block-size:80px}
+.studio-v2__activity strong{font-size:18px}
+.studio-v2__activity small{font-size:12px}
+.studio-v2__keepsake-note{margin-block-start:12px}
+.studio-v2__sky{overflow:hidden}
+}
+/* T7 (wave-3 kids round 2): a step not yet taken is a dot, never a numeral — the home rail and the quest page (KS3-I C6). */
+.studio-v2__quest-dot{display:block;inline-size:10px;block-size:10px;border-radius:50%;background:currentColor;opacity:.75}
+/* KS3-I C6: a finished page ends like a game — the again choice, then the large way back (the primary). */
+.studio-v2__finish-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-block:20px 0}
+.studio-v2__finish-actions>.studio-v2__action-button{flex:1 1 220px}
+/* 25 Oct input: Sprout answers a tap with a hop (StudioSprout re-mounts the span per tap). */
+.studio-v2__sprout{cursor:pointer}
+.studio-v2__sprout-hop{display:block;line-height:0;transform-origin:50% 100%}
+.studio-v2__sprout:not([data-sprout-taps="0"]) .studio-v2__sprout-hop{animation:studio-sprout-hop .65s cubic-bezier(.3,1.5,.5,1)}
+@keyframes studio-sprout-hop{0%{transform:none}30%{transform:translateY(-16px) scale(1.1) rotate(-7deg)}65%{transform:translateY(0) scale(.95,1.05) rotate(5deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.studio-v2 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.studio-v2 button:active:not(:disabled){scale:1}}
+@media(forced-colors:active){.studio-v2 button,.studio-v2__keepsake-note{border:2px solid ButtonText}.studio-v2__action-button{color:ButtonText!important}}
+
+/* Child headings must win over the parent shell's important serif/weight rules. */
+.arbor-play .studio-v2 :is(h1,h2,h3){font-family:Nunito,Heebo,sans-serif!important;font-weight:800!important;color:var(--studio-text)!important}
+/* B-KID-171 (16 Nov): the world's game shelf. Picture first — each game is its film cover, full width of its card, two across on a phone, three on a tablet; the title under it and a frosted play / kept badge on the picture. The skill glyph stays on the game card, not over the art. */
+.studio-v2__activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.studio-v2__activity-grid>.studio-v2__activity{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;min-block-size:0;padding:0;overflow:hidden;border:1px solid var(--studio-surface);border-radius:var(--studio-radius-card);background:var(--studio-surface);box-shadow:0 6px 18px var(--studio-shade);transition:transform .25s var(--studio-ease-soft),box-shadow .25s var(--studio-ease-soft)}
+.studio-v2__activity-grid .studio-v2__activity-art{inline-size:100%;block-size:auto;aspect-ratio:3/2;border-radius:0}
+.studio-v2__activity-grid .studio-activity-picture>img{transition:transform .5s var(--studio-ease-soft)}
+.studio-v2__activity-grid .studio-activity-picture__symbol{display:none}
+.studio-v2__activity-grid .studio-v2__activity-copy{padding:10px 12px 14px}
+.studio-v2__activity-grid>.studio-v2__activity strong{font-size:17px;line-height:1.2}
+.studio-v2__activity-grid>.studio-v2__activity small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.3;min-block-size:2.6em;margin-block-start:4px}
+/* a small badge marks the state without covering the picture; the whole tile stays the tap target */
+.studio-v2__activity-grid .studio-v2__activity-state svg{inline-size:18px;block-size:18px}
+.studio-v2__activity-grid .studio-v2__activity-state{position:absolute;inset-block-start:8px;inset-inline-end:8px;inline-size:34px;block-size:34px;background:var(--studio-frost);color:var(--studio-text);box-shadow:0 4px 12px var(--studio-shade)}
+.studio-v2__activity-grid .studio-v2__activity-state[data-kept=true]{background:var(--studio-done);color:var(--studio-done-ink)}
+@media(hover:hover) and (pointer:fine){.studio-v2__activity-grid>.studio-v2__activity:hover,.studio-v2[dir=rtl] .studio-v2__activity-grid>.studio-v2__activity:hover{transform:translateY(-4px);background:var(--studio-surface);box-shadow:var(--studio-lift)}.studio-v2__activity-grid>.studio-v2__activity:hover .studio-activity-picture>img{transform:scale(1.05)}}
+/* an odd last game takes the whole row, as a wide feature tile, so the shelf never ends on a hole */
+.studio-v2__activity-grid>.studio-v2__activity:last-child:nth-child(odd){grid-column:1/-1}
+.studio-v2__activity-grid>.studio-v2__activity:last-child:nth-child(odd) .studio-v2__activity-art{aspect-ratio:2/1}
+@media(min-width:641px) and (max-width:950px){.studio-v2__activity-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.studio-v2__activity-grid>.studio-v2__activity:last-child:nth-child(odd){grid-column:auto}.studio-v2__activity-grid>.studio-v2__activity:last-child:nth-child(odd) .studio-v2__activity-art{aspect-ratio:3/2}}
+@media(max-width:380px){.studio-v2__activity-grid{gap:12px}.studio-v2__activity-grid>.studio-v2__activity strong{font-size:15px}.studio-v2__activity-grid>.studio-v2__activity small{font-size:12px}}
+
+/* B-GAME-40: the makers' own shelf under the world's games, and the world picture held in view while a long shelf scrolls on a wide screen. */
+.studio-v2__shelf-title{font-size:20px;line-height:1.25;margin-block:22px 2px;color:var(--studio-text)}
+@media(min-width:951px){.studio-v2__world-scene{position:sticky;inset-block-start:24px;align-self:start}}
+
+/* B-KID-172: the Stories room joins the picture shelf. Books stand as 3:4 covers (the book's own plate, else the kit's reading room with its title), two across on a phone and three on wider screens; a lone last book keeps its cover shape. The story makers and the bookshelf door follow in a 3:2 row. */
+.studio-v2__activity-grid[data-shelf=books] .studio-v2__activity-art{aspect-ratio:3/4;inline-size:100%;block-size:auto;border-radius:0}
+.studio-v2__activity-grid[data-shelf=books]>.studio-v2__activity:last-child:nth-child(odd){grid-column:auto}
+.studio-v2__activity-grid[data-shelf=books]>.studio-v2__activity:last-child:nth-child(odd) .studio-v2__activity-art{aspect-ratio:3/4}
+.studio-v2__activity-grid[data-shelf=books] .studio-v2__activity-copy{padding:8px 10px 12px}
+.studio-v2__activity-grid[data-shelf=books]>.studio-v2__activity strong{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.studio-v2__activity-grid[data-shelf=story-makers]{margin-block-start:4px}
+@media(min-width:951px){.studio-v2__activity-grid[data-shelf=books]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.studio-v2__activity-grid>.studio-v2__activity,.studio-v2__activity-grid .studio-activity-picture>img{transition:none}.studio-v2__activity-grid>.studio-v2__activity:hover,.studio-v2[dir=rtl] .studio-v2__activity-grid>.studio-v2__activity:hover{transform:none}.studio-v2__activity-grid>.studio-v2__activity:hover .studio-activity-picture>img{transform:none}}
+
+/* Horizon Valley surfaces shared by every page (from studioSky.css). */
+.studio-v2 {
+  --studio-panel-depth: inset 0 1px 0 var(--studio-surface), 0 2px 0 var(--studio-line), 0 16px 32px var(--studio-shade);
+  --studio-control-depth: inset 0 1px 0 var(--studio-surface), 0 3px 0 var(--studio-line), 0 6px 14px var(--studio-shade);
+  box-shadow: 0 30px 80px var(--studio-shade);
+}
+.studio-v2__sky {
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--studio-mist), var(--studio-pearl));
+}
+.studio-v2__sky > picture { position: absolute; inset: 0; display: block; }
+.studio-v2__sky img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 60%; }
+/* A pearl veil at the top and foot keeps the greeting and the rail legible over any crop. */
+.studio-v2__sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--studio-pearl) 72%, transparent) 0, transparent 24%, transparent 74%, color-mix(in srgb, var(--studio-pearl) 55%, transparent)); }
+.arbor-play .studio-v2 :is(h1, h2, h3), .studio-v2 strong { font-weight: 800 !important; }
+.studio-v2__portal-art { position: relative; }
+.studio-v2__hero-portrait { position: relative; filter: drop-shadow(0 14px 22px var(--studio-shade)); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, black 34%, transparent 96%); }
+.arbor-play .studio-v2__hero-portrait img { position: absolute; left: -9%; top: 20%; transform: translateY(-20%); inline-size: 118%; max-inline-size: none; max-width: none; block-size: auto; margin: 0; border-radius: 0; }
+.studio-v2__sprout { margin-block-start: 4px; }
+.studio-v2__glass-button { border-color: var(--studio-line); background: linear-gradient(160deg, var(--studio-surface), var(--studio-pearl)); box-shadow: var(--studio-control-depth); transition: translate .18s var(--studio-ease-soft), box-shadow .18s var(--studio-ease-soft); }
+.studio-v2__glass-button:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 2px 3px var(--studio-line); }
+.studio-v2 .studio-v2__action-button { font-size: 17px; font-weight: 800; min-block-size: 56px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--studio-surface) 24%, transparent), 0 3px 0 var(--studio-graphite), 0 8px 18px var(--studio-shade); }
+.studio-v2 .studio-v2__action-button:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 2px 4px var(--studio-shade); }
+.studio-v2--world { min-block-size: 744px; padding-block-start: 30px; padding-block-end: 26px; }
+.studio-v2--world::before { background: linear-gradient(90deg, color-mix(in srgb, var(--studio-pearl) 86%, transparent), color-mix(in srgb, var(--studio-pearl) 66%, transparent) 55%, color-mix(in srgb, var(--studio-pearl) 80%, transparent)); }
+.studio-v2__world-environment { position: absolute; inset: -40px; z-index: -2; pointer-events: none; filter: blur(16px) saturate(.95); transform: scale(1.06); }
+.studio-v2__world-environment > .studio-v2__portal-art { border-radius: 0; }
+.studio-v2__world-heading { background: linear-gradient(transparent, var(--studio-frost) 38%, var(--studio-pearl)); padding-block-start: 54px; border-radius: 0 0 18px 18px; }
+.studio-v2__world-heading > small { background: var(--studio-done); color: var(--studio-done-ink); }
+.studio-v2__world-window > .studio-v2__portal-art { border-color: var(--studio-surface); }
+.studio-v2__world-guide p { border: 1px solid var(--studio-line); box-shadow: var(--studio-control-depth); }
+/* The parent shell styles every aside with important declarations. */
+.arbor-play .studio-v2__keepsake-note { background: var(--studio-mist) !important; color: var(--studio-text) !important; border-color: var(--studio-line); box-shadow: inset 0 1px 0 var(--studio-surface); }
+.studio-v2__keepsake-note > svg { color: var(--studio-teal-ink); }
+.studio-v2__activity-art { position: relative; overflow: hidden; border-radius: 10px; }
+@media (hover:hover) and (pointer:fine) {
+  .studio-v2__glass-button:hover { translate: 0 -2px; }
+  .studio-v2__action-button:hover { background: color-mix(in srgb, var(--studio-action) 86%, var(--studio-surface)); }
+}
+@media (max-width:640px) {
+  .studio-v2__hero-portrait { max-inline-size: 340px; margin-inline: auto; }
+  .studio-v2--world { padding-block-start: 20px; }
+  .studio-v2__sky { position: absolute; inset: 0; overflow: hidden; }
+}
+@media (forced-colors:active) {
+  .studio-v2__sky, .studio-v2__world-environment { display: none; }
+  .studio-v2__hero-portrait { mask-image: none; }
+}
+
+.studio-v2__world-list { min-block-size: 610px; padding: 22px; border: 1px solid var(--studio-line); border-radius: 24px; background: var(--studio-pearl); box-shadow: var(--studio-panel-depth); }
+.studio-v2__world-list > h2 { margin-block-start: 0; }
+.studio-v2__world-list > .studio-v2__activity { background: var(--studio-surface); border-color: var(--studio-line); box-shadow: var(--studio-control-depth); }
+.studio-v2__activity > strong { flex: 1; min-inline-size: 0; }
+.studio-v2__activity-grid > .studio-v2__activity { border-color: var(--studio-line); box-shadow: inset 0 1px 0 var(--studio-surface), 0 3px 0 var(--studio-line), 0 8px 18px var(--studio-shade); }
+.studio-v2__activity-grid > .studio-v2__activity[data-kept=true] { border-color: var(--studio-teal-ink); }
+.studio-v2__activity-grid .studio-v2__activity-copy { border-block-start: 1px solid var(--studio-line); }
+.studio-v2__activity-grid .studio-v2__activity-state { border: 1px solid var(--studio-surface); }
+.studio-v2__keepsake-note { margin-block-start: auto; padding: 14px 18px; }
+.studio-v2__portal-art > div { position: absolute; inset: 0; }
+@media(max-width:950px) {
+  .studio-v2__world-list { min-block-size: auto; }
+  .studio-v2__keepsake-note { margin-block-start: 12px; }
+}
+@media(max-width:640px) {
+  .studio-v2__world-list { padding: 22px 16px; margin-inline: -16px; border-radius: 24px 24px 0 0; border-inline: 0; border-block-end: 0; box-shadow: inset 0 1px 0 var(--studio-surface), 0 -8px 22px var(--studio-shade); }
+  .studio-v2__world-guide .studio-v2__sprout { inline-size: 56px; min-inline-size: 56px; block-size: 64px; }
+  .studio-v2__world-guide .studio-v2__sprout svg { inline-size: 56px; block-size: 64px; }
+  .studio-v2__world-guide p { padding: 10px 14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .studio-v2__glass-button:hover, .studio-v2__glass-button:active, .studio-v2 .studio-v2__action-button:active { translate: none; }
+}

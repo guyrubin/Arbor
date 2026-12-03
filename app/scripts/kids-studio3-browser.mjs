@@ -62,10 +62,11 @@ const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Num
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' }];
 
-/** The menu the rooms must reach: STUDIO_GAME_SELECTION (8) + STUDIO_MAKERS (12) in
- *  src/components/kidmode/studioV2/studioCatalog.ts. A room may add more; none may go missing. */
+/** The menu the rooms must reach: STUDIO_GAME_SELECTION (9, Sound Explorer since KS3-I A2) +
+ *  STUDIO_MAKERS (12) in src/components/kidmode/studioV2/studioCatalog.ts. A room may add more;
+ *  none may go missing. All games (KS3-I A1) is this menu plus the Toybox's Chaos Garage. */
 const MENU_ACTIVITIES = [
-  'river-rescue', 'memory', 'pattern', 'puzzle', 'sneak', 'feelings-forest', 'calm-builder', 'rhythm-garden',
+  'river-rescue', 'memory', 'pattern', 'puzzle', 'sneak', 'feelings-forest', 'calm-builder', 'rhythm-garden', 'sound-explorer',
   'mend-bowl', 'stitch-garden', 'paper-boat', 'season-dial', 'crank-works', 'windup-race',
   'clay-theatre', 'bottle-lab', 'ice-age-friend', 'tiny-builders', 'fox-trail', 'maker-desk',
 ];
@@ -81,8 +82,8 @@ const BAR_BACK = `${LAYER} > header > button:first-child`;
  *  the source) so a renamed place or a pill naming the wrong one fails. Hebrew drops the
  *  definite ה after ל ("חזרה לעולם הנעים"). */
 const PLACE_NAMES = {
-  en: { toybox: 'Toybox Mayhem', story: 'Story Stage', sound: 'Sound Workshop', trail: 'Mystery Trail', cozy: 'Cozy World', playbank: 'Playbank', stories: 'Hero Stories', studio: 'Studio', feelings: 'Feelings', valley: 'Home', books: 'My books' },
-  he: { toybox: 'בלגן בארגז הצעצועים', story: 'במת הסיפור', sound: 'סדנת הצלילים', trail: 'שביל התעלומה', cozy: 'העולם הנעים', playbank: 'עולם המשחקים', stories: 'סיפורי גיבורים', studio: 'הסטודיו', feelings: 'עולם הרגשות', valley: 'בית', books: 'הספרים שלי' },
+  en: { toybox: 'Toybox Mayhem', story: 'Story Stage', sound: 'Sound Workshop', trail: 'Mystery Trail', cozy: 'Cozy World', playbank: 'Playbank', stories: 'Hero Stories', studio: 'Studio', feelings: 'Feelings', valley: 'Home', books: 'My books', allGames: 'All games' },
+  he: { toybox: 'בלגן בארגז הצעצועים', story: 'במת הסיפור', sound: 'סדנת הצלילים', trail: 'שביל התעלומה', cozy: 'העולם הנעים', playbank: 'עולם המשחקים', stories: 'סיפורי גיבורים', studio: 'הסטודיו', feelings: 'עולם הרגשות', valley: 'בית', books: 'הספרים שלי', allGames: 'כל המשחקים' },
 };
 const backTo = (lang, name) => (lang === 'he' ? `חזרה ל${name.startsWith('ה') ? name.slice(1) : name}` : `Back to ${name}`);
 /** The bar's Back pill names its destination: its label text is the place's own name (shown
@@ -181,10 +182,9 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.kidSouvenirs', JSON.stringify([{ id: 'world:memory', kind: 'world', refId: 'memory', earnedAt: '2026-11-17T10:00:00.000Z' }]));
     }
     if ((made === 'corner' || made === 'dance') && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
-      // KS3-H-2 (part 11): one synthetic kept corner (Calm Builder) or dance (Hero Band, behind its
-      // switch); the shapes studioCreations validates. No cloth, so the Continue card offers this one.
+      // KS3-H-2 (part 11): one synthetic kept corner (Calm Builder) or dance (Hero Band, on with
+      // studioNext); the shapes studioCreations validates. No cloth, so the Continue card offers this one.
       const creation = made === 'corner' ? { kind: 'corner', layout: ['cushion', null, null, null, null, null], light: 'day', scene: 'garden' } : { kind: 'dance', moves: [0, null, 1, null, null, null, null, null], tempo: 640 };
-      if (made === 'dance') localStorage.setItem('arbor.flags.heroBand', '1');
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([{ id: made, ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation }]));
     }
   }, { plan, made, sheet: PLAN_SHEET_DOC });
@@ -235,6 +235,28 @@ async function portal(cell, room) {
   await waitView(cell.page, `studio-room:${room}`, `portal ${room}`);
 }
 async function barBack(cell) { await cell.press(cell.page.locator(BAR_BACK)); }
+const ALL_GAMES = '.s3-dock [aria-controls="s3-all-games"]';
+/** KS3-I A1/A5: the dock has no Let's make; Chaos Garage opens from the All games sheet's garage
+ *  tile (under the Toybox), as the Toybox's own garage spot also does. */
+async function openGarageFromSheet(cell) {
+  await cell.press(cell.page.locator(ALL_GAMES));
+  await cell.press(cell.page.locator('#s3-all-games [data-studio3-sheet-tile="chaos-garage"]'));
+  await cell.page.locator('[data-studio3-garage]').waitFor();
+}
+/** KS3-I A1: the 3.0 home has no world doors (All games is the rooms' picture index); a world page
+ *  is still a 3.0 view (the plan rail's Hero Stories, a restored session), so it is opened here the
+ *  way a returning child lands on it: the persisted Kid Mode state, then a reload. */
+async function openWorldRestored(cell, worldId) {
+  await cell.page.evaluate(id => localStorage.setItem('arbor.kidmode.active', JSON.stringify({ open: true, view: 'studio-world', worldId: id })), worldId);
+  await cell.page.reload();
+  await waitView(cell.page, `studio-world:${worldId}`, `restored world ${worldId}`);
+}
+/** The All games sheet's tiles, in order, and its room sections. */
+async function sheetIndex(page) {
+  const tiles = await page.locator('#s3-all-games [data-studio3-sheet-tile]').evaluateAll(els => els.map(el => el.dataset.studio3SheetTile));
+  const rooms = await page.locator('#s3-all-games [data-studio3-sheet-room]').evaluateAll(els => els.map(el => el.dataset.studio3SheetRoom));
+  return { tiles, rooms };
+}
 
 /** Bring a spot to the middle of the room's sideways scroller, then hit-test five points. */
 async function hitTest(page, key) {
@@ -299,8 +321,7 @@ async function part1Valley(cell, record) {
   }
   const dock = [
     ['play', '[data-studio3-play]', 'studio-room:toybox'],
-    ['make', '[data-studio3-make]', 'studio-garage'],
-    ['read', '.s3-dock button:not([data-studio3-play]):not([data-studio3-make]):not([data-studio-open-collection]):not([aria-controls])', 'journeys'],
+    ['read', '.s3-dock [data-studio3-read]', 'journeys'],
     ['mine', '.s3-dock [data-studio-open-collection]', 'studio-collection'],
   ];
   for (const [name, selector, expected] of dock) {
@@ -310,15 +331,27 @@ async function part1Valley(cell, record) {
     for (let i = 0; i < 3 && !(await page.locator('[data-studio3-home]').count()); i++) await barBack(cell);
     await atValley(page);
   }
-  await cell.press(page.locator('.s3-dock [aria-controls="s3-all-games"]'));
-  const worlds = await page.locator('#s3-all-games [data-studio3-world]').evaluateAll(els => els.map(el => el.dataset.studio3World));
-  assert.deepEqual([...worlds].sort(), WORLDS.map(world => world.id).sort(), 'All games lists the four world doors');
+  // KS3-I A1: All games is a picture index of the rooms: room sections in the valley's order, each
+  // tile an activity (or the Toybox's garage). No world doors, no world names.
+  await cell.press(page.locator(ALL_GAMES));
+  const sheet = await sheetIndex(page);
+  assert.deepEqual(sheet.rooms, ROOMS.filter(room => sheet.rooms.includes(room)), 'All games lists the rooms in the valley\'s order');
+  const offered = MENU_ACTIVITIES.filter(id => cell.months >= 48 || !GATED_AT_38_MONTHS.includes(id));
+  assert.deepEqual([...sheet.tiles].sort(), [...offered, 'chaos-garage'].sort(), 'All games = the menu + Chaos Garage');
+  assert.equal(await page.locator('#s3-all-games [data-studio3-world]').count(), 0, 'All games shows no world doors');
+  await minTarget(page.locator('#s3-all-games button'), 'All games sheet');
+  await noOverflow(page, 'All games sheet');
   await shot(cell, 'dock-all-games');
-  await cell.press(page.locator('#s3-all-games [data-studio3-world="playbank"]'));
-  await waitView(page, 'studio-world:playbank', 'All games → Playbank');
+  // A tile opens its activity; Back reopens the sheet ("Back to All games").
+  await cell.press(page.locator('#s3-all-games [data-studio3-sheet-tile="memory"]'));
+  await waitView(page, 'studio-game:memory', 'All games → Mind Vault');
+  await expectBackTo(cell, 'allGames', 'All games tile');
   await barBack(cell);
   await atValley(page);
-  record.part1 = { portals: ROOMS.length, dock: dock.map(([name]) => name).concat('all-games'), worlds };
+  await page.locator('#s3-all-games').waitFor({ timeout: 5_000 }).catch(() => assert.fail('Back from an All games tile reopens the sheet'));
+  await cell.press(page.locator('#s3-all-games .s3-sheet__close'));
+  assert.equal(await page.locator('#s3-all-games').count(), 0, 'The sheet closes');
+  record.part1 = { portals: ROOMS.length, dock: dock.map(([name]) => name).concat('all-games'), sheet };
 }
 
 async function part2Rooms(cell, record) {
@@ -450,6 +483,18 @@ async function part3Garage(cell, record) {
   await page.clock.runFor(400);
   await page.locator('[data-studio3-run="done"] [data-studio3-outcome="loop"]').waitFor({ timeout: 2_000 });
   assert.equal(await page.locator('.s3-result .s3-mission[data-done="true"]').count(), 1, 'The secret loop crosses the water');
+  // KS3-I A10: reduced motion settles the run at its end (1 ms, fill forwards), never freezes the
+  // car on the start line: the racer's inline-start offset is no longer the 3 % it starts at.
+  const measureRacer = () => page.locator('.s3-racer').first().evaluate(el => {
+    const parent = el.offsetParent ?? el.parentElement, box = el.getBoundingClientRect(), frame = parent.getBoundingClientRect();
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    return { start: (rtl ? frame.right - box.right : box.left - frame.left) / frame.width, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  });
+  // The 1 ms run needs a rendered frame to land (the page clock does not drive CSS animations).
+  let racer = await measureRacer();
+  for (let i = 0; i < 20 && racer.start <= 0.06; i++) { await page.waitForTimeout(50); racer = await measureRacer(); }
+  assert.ok(racer.reduce, 'Part 3 runs with reduced motion');
+  assert.ok(racer.start > 0.06, `Reduced motion: the racer settles at the run's end, not its start (${JSON.stringify(racer)})`);
   await noOverflow(page, 'garage result');
   await shot(cell, 'garage-result');
   await cell.press(page.locator('[data-studio3-again]'));
@@ -523,8 +568,7 @@ async function part3RunMotion(cell, record) {
   const { page } = cell;
   await cell.go();
   await atValley(page);
-  await cell.press(page.locator('[data-studio3-make]'));
-  await page.locator('[data-studio3-garage]').waitFor();
+  await openGarageFromSheet(cell);
   await cell.press(page.locator('[data-studio3-test]'));
   await cell.press(page.locator('[data-studio3-go]'));
   await page.clock.runFor(600);
@@ -546,8 +590,7 @@ async function part4Exit(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  await cell.press(page.locator('[data-studio3-make]'));
-  await page.locator('[data-studio3-garage]').waitFor();
+  await openGarageFromSheet(cell);
   await holdExit(cell); await shot(cell, 'exit-garage'); await stayInKids(cell); surfaces.push('garage');
   await cell.press(page.locator('[data-studio3-test]'));
   await page.locator('[data-studio3-run="ready"]').waitFor();
@@ -602,8 +645,7 @@ async function part5Restore(cell, record) {
   await waitView(page, 'studio-room:trail', 'Reload inside a room');
   await barBack(cell);
   await atValley(page);
-  await cell.press(page.locator('[data-studio3-make]'));
-  await page.locator('[data-studio3-garage]').waitFor();
+  await openGarageFromSheet(cell);
   await page.reload();
   await page.locator('[data-studio3-garage]').waitFor();
   await waitView(page, 'studio-garage', 'Reload inside the garage');
@@ -671,11 +713,36 @@ async function part6Paths(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  // b) All games: every world door renders its approved plate and returns to the valley.
+  // b) One game opened through All games (KS3-I A1: a sheet tile), played to its result.
+  const game = GAMES.find(item => item.id === 'memory');
+  await cell.press(page.locator(ALL_GAMES));
+  await cell.press(page.locator(`#s3-all-games [data-studio3-sheet-tile="${game.id}"]`));
+  await waitView(page, `studio-game:${game.id}`, 'All games → game');
+  await page.locator('[data-studio-phase="intro"]').waitFor();
+  await expectBackTo(cell, 'allGames', `All games ${game.id}`);
+  await press(page.locator('[data-studio-start]'));
+  await page.locator(`[data-adventure="${game.adventure}"]`).waitFor();
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
+  await playCycle(page, game, press, []);
+  await page.locator('[data-studio-phase="result"]').waitFor();
+  const lang = cell.viewport.lang === 'he' ? 'he' : 'en';
+  const sheetPrimary = page.locator('[data-studio-phase="result"] .studio-game-card__actions .studio-game-button-v2--primary');
+  assert.equal((await sheetPrimary.textContent())?.trim(), backTo(lang, PLACE_NAMES[lang].allGames), `All games ${game.id}: the finish button says Back to All games`);
+  await press(sheetPrimary);
+  // Origin-aware back: a game opened from the All games sheet returns to the sheet, open.
+  await atValley(page);
+  await page.locator('#s3-all-games').waitFor({ timeout: 5_000 }).catch(() => assert.fail(`All games ${game.id}: the finish returns to the open sheet`));
+  const allGamesBack = (await view(page)) + ':sheet';
+  await page.clock.resume();
+  const audio = await page.evaluate(() => window.gameCycleAudio);
+  assert.deepEqual({ audibleSources: audio.audibleSources, speech: audio.speech, captures: audio.captures }, { audibleSources: 0, speech: 0, captures: 0 }, 'With Sound off, rooms and games start no audible Web Audio source, speech or capture');
+  const media = await page.evaluate(() => window.studio3Media);
+  assert.ok(media.every(src => src.startsWith('data:audio/wav')), `With Sound off only the silent voice unlock plays media (saw ${media.join(', ')})`);
+  // c) KS3-I A1: the 3.0 home has no world doors; each world page (a 3.0 view still) renders its
+  //    approved plate and Back returns to the valley.
   const worlds = [];
   for (const world of WORLDS) {
-    await cell.press(page.locator('.s3-dock [aria-controls="s3-all-games"]'));
-    await cell.press(page.locator(`#s3-all-games [data-studio3-world="${world.id}"]`));
+    await openWorldRestored(cell, world.id);
     const scene = page.locator(`.studio-v2--world[data-world="${world.id}"]`);
     await scene.waitFor();
     const heading = (await scene.getByRole('heading', { level: 1 }).innerText()).trim();
@@ -690,31 +757,6 @@ async function part6Paths(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  // c) One game opened through All games → a world, played to its result.
-  const game = GAMES.find(item => item.id === 'memory');
-  await cell.press(page.locator('.s3-dock [aria-controls="s3-all-games"]'));
-  await cell.press(page.locator(`#s3-all-games [data-studio3-world="${game.world}"]`));
-  await press(page.locator(`[data-studio-activity="${game.id}"]`));
-  await waitView(page, `studio-game:${game.id}`, 'All games → world → game');
-  await page.locator('[data-studio-phase="intro"]').waitFor();
-  await expectBackTo(cell, game.world, `All games ${game.world}/${game.id}`);
-  await press(page.locator('[data-studio-start]'));
-  await page.locator(`[data-adventure="${game.adventure}"]`).waitFor();
-  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
-  await playCycle(page, game, press, []);
-  await page.locator('[data-studio-phase="result"]').waitFor();
-  const lang = cell.viewport.lang === 'he' ? 'he' : 'en';
-  const worldPrimary = page.locator('[data-studio-phase="result"] .studio-game-card__actions .studio-game-button-v2--primary');
-  assert.equal((await worldPrimary.textContent())?.trim(), backTo(lang, PLACE_NAMES[lang][game.world]), `All games ${game.id}: the finish button says Back to the world`);
-  await press(worldPrimary);
-  // Origin-aware back (Stream C): a game opened through All games returns to that world.
-  await waitView(page, `studio-world:${game.world}`, `All games ${game.id} finish`);
-  const allGamesBack = await view(page);
-  await page.clock.resume();
-  const audio = await page.evaluate(() => window.gameCycleAudio);
-  assert.deepEqual({ audibleSources: audio.audibleSources, speech: audio.speech, captures: audio.captures }, { audibleSources: 0, speech: 0, captures: 0 }, 'With Sound off, rooms and games start no audible Web Audio source, speech or capture');
-  const media = await page.evaluate(() => window.studio3Media);
-  assert.ok(media.every(src => src.startsWith('data:audio/wav')), `With Sound off only the silent voice unlock plays media (saw ${media.join(', ')})`);
   record.part6 = { cycles, worlds, allGames: { game: game.id, backTo: allGamesBack }, audio, media };
 }
 
@@ -870,7 +912,9 @@ async function part9HomeFinish(cell, record) {
   assert.deepEqual(bleed, { x: 0, w: viewport.w }, 'The valley is full bleed');
   // Every dock button carries its word, not an icon alone.
   const dock = await page.locator('.s3-dock button').evaluateAll(els => els.map(el => el.innerText.trim()));
-  assert.equal(dock.length, 5, 'The dock has five buttons');
+  // KS3-I A5: Let's play (the one dark primary), Read, My creations, All games.
+  assert.equal(dock.length, 4, 'The dock has four buttons');
+  assert.equal(await page.locator('.s3-dock [data-studio3-play]').getAttribute('data-studio3-play'), 'continue', "Let's play continues the creation");
   for (const word of dock) assert.ok(word.length > 0, `Every dock button shows a word (${JSON.stringify(dock)})`);
   await minTarget(page.locator('.s3-dock button'), 'labelled dock');
   // The today card holds the confirmed creation (no plan here) and opens its maker.
@@ -885,12 +929,13 @@ async function part9HomeFinish(cell, record) {
   await minTarget(take, 'Take me');
   assert.equal(await take.getAttribute('data-studio3-take-me'), 'quest', "Sprout's first hint is the displaced quest");
   await shot(cell, 'home-continue');
-  await cell.press(page.locator('.s3-dock [aria-controls="s3-all-games"]'));
-  const doors = await page.locator('#s3-all-games [data-studio3-world]').evaluateAll(els => els.map(el => ({ id: el.dataset.studio3World, hero: !!el.querySelector('.s3-door__hero > *') })));
-  assert.equal(doors.length, 4, 'All games keeps the four world doors');
-  for (const door of doors) assert.ok(door.hero, `All games ${door.id} shows the child's hero`);
+  // KS3-I A1: the sheet is pictures of activities under their rooms: no world door, no repeated hero.
+  await cell.press(page.locator(ALL_GAMES));
+  const doors = (await sheetIndex(page)).tiles;
+  assert.ok(doors.length > 0, 'All games shows activity tiles');
+  assert.equal(await page.locator('#s3-all-games [data-studio3-world], #s3-all-games .studio-play-hero, #s3-all-games [data-avatar-source]').count(), 0, 'All games repeats no hero and no world door');
   await shot(cell, 'home-all-games');
-  await cell.press(page.locator('.s3-sheet .s3-door--close'));
+  await cell.press(page.locator('#s3-all-games .s3-sheet__close'));
   await cell.press(card);
   await waitView(page, 'studio-game:stitch-garden', 'Continue my creation opens Stitch Garden');
   // The maker offers the saved cloth back ("Keep stitching my garden") once its opening ends.
@@ -936,7 +981,7 @@ async function part9HomeFinish(cell, record) {
   assert.ok(play && play.y >= 0 && play.y + play.height <= viewport.h + 1 && play.x >= 0 && play.x + play.width <= viewport.w + 1, `The Play button stays on the screen (${JSON.stringify(play)})`);
   await shot(cell, 'room-play-line');
   await noOverflow(page, 'room with the Play line');
-  record.part8 = { dock, doors: doors.map(d => d.id), bleed: bleed.w };
+  record.part8 = { dock, tiles: doors, bleed: bleed.w };
 }
 
 /** Part 10 (KS3-H-1): every activity spot's Play button holds its description on one line and
@@ -1019,7 +1064,8 @@ async function part11ContinueResume(cell, record, kind) {
   record.part11 = { kind, id, waitedMs: waited, box };
 }
 
-/** Part 12 (KS3-H-3): on every world page reached through All games, every activity tile shows the
+/** Part 12 (KS3-H-3): on every world page (a restored 3.0 view since KS3-I A1 took the world doors
+ *  off the All games sheet), every activity tile shows the
  *  child's own hero (no stock-children crew frame), standing in its picture on the bottom edge,
  *  clear of the inline-end symbol in EN and HE, 56 px of figure on phones and 72 px wider up. */
 async function part12WorldTiles(cell, record) {
@@ -1028,8 +1074,7 @@ async function part12WorldTiles(cell, record) {
   await atValley(page);
   const worlds = [];
   for (const world of WORLDS) {
-    await cell.press(page.locator('.s3-dock [aria-controls="s3-all-games"]'));
-    await cell.press(page.locator(`#s3-all-games [data-studio3-world="${world.id}"]`));
+    await openWorldRestored(cell, world.id);
     const scene = page.locator(`.studio-v2--world[data-world="${world.id}"]`);
     await scene.waitFor();
     // The hero sheet resolves asynchronously (the mascot stands in until then): wait for the sprite.

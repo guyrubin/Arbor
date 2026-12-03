@@ -7,12 +7,12 @@ import { GameFinish, GameShell } from '../../../../game/GameShell';
 import { useKidReadAloudMuted } from '../../../../audio/kidAudio';
 import { ADVENTURE_COPY } from '../../adventures/adventureCopy';
 import {
-  CAMERA_HOME, PLAY_AMBIENCE, HudButton, HudChip, HudCoach, HudDock, HudQuest, HudToast, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useReducedMotion, useShake,
+  CAMERA_HOME, PLAY_AMBIENCE, HudButton, HudChip, HudCoach, HudDock, HudQuest, HudToast, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, roundSeed, useIdleHint, useReducedMotion, useShake,
   type CoachMood, type FxKind, type PlayCamera, type PlayFxHandle, type PlaySound,
 } from '../play';
 import { SEASON_DIAL_COPY } from './seasonDialCopy';
 import {
-  COAST_MAX, COAST_STOP, HINT_FIRST_MS, HINT_IDLE_MS, HINT_MS, REST_MS, SEASONS, SEASON_CENTERS, TURN_MS, YEAR_STEP,
+  COAST_MAX, COAST_STOP, HINT_MS, REST_MS, SEASONS, SEASON_CENTERS, TURN_MS, YEAR_STEP,
   angleDelta, angleToYear, coastStep, crewAt, detent, detentAt, easeInOut, friendsAt, fullYear, hintAt, isLit, labLevel, lapStep, marksCrossed, nextSeasonCenter, phaseAt, pointerAngle,
   restStart, restStep, restingYear, seasonAt, seasonLine, shortestTurn, springTo, startYear, turnAt, turnsToAngle, wrapYear, yearKind, type RestState, type Season,
 } from './seasonDialRules';
@@ -175,32 +175,33 @@ export default function SeasonDial() {
     hintRun.current.timer = null;
     setHint(null);
   };
-  const queueHint = (after: number) => {
-    if (hintRun.current.timer) clearTimeout(hintRun.current.timer);
-    hintRun.current.timer = null;
-    if (dialLearned) return;
-    hintRun.current.timer = setTimeout(() => {
-      hintRun.current.timer = null;
-      if (dialLearned) return;
-      if (phaseRef.current !== 'meet' || drag.current || anim.current.frame) { queueHint(HINT_IDLE_MS); return; }
-      if (reducedRef.current) {
-        // Reduced motion: the hand and its arrow stand still for a while, then go.
-        setHint(0.5);
-        hintRun.current.timer = setTimeout(() => { setHint(null); queueHint(HINT_IDLE_MS); }, HINT_MS);
-        return;
-      }
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const t = (now - t0) / HINT_MS;
-        if (t >= 1) { hintRun.current.frame = 0; setHint(null); queueHint(HINT_IDLE_MS); return; }
-        setHint(t);
-        hintRun.current.frame = requestAnimationFrame(step);
-      };
+  /** One showing of the hand; false when the dial is busy (it is tried again after a quiet while). */
+  const showHint = (): boolean => {
+    if (dialLearned || phaseRef.current !== 'meet' || drag.current || anim.current.frame) return false;
+    const over = () => { setHint(null); idleRef.current.done(); };
+    if (reducedRef.current) {
+      // Reduced motion: the hand and its arrow stand still for a while, then go.
+      setHint(0.5);
+      hintRun.current.timer = setTimeout(() => { hintRun.current.timer = null; over(); }, HINT_MS);
+      return true;
+    }
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = (now - t0) / HINT_MS;
+      if (t >= 1) { hintRun.current.frame = 0; over(); return; }
+      setHint(t);
       hintRun.current.frame = requestAnimationFrame(step);
-    }, after);
+    };
+    hintRun.current.frame = requestAnimationFrame(step);
+    return true;
   };
+  // KS3-I D2: the makers' one idle hint (playJuice) times the hand: a first show, one repeat, then quiet.
+  const idle = useIdleHint({ active: phase === 'meet' && !dialLearned, step: `meet:${seed}`, onHint: () => { stopHint(); return showHint(); } });
+  const idleRef = useRef(idle); idleRef.current = idle;
+  // KS3-I D2: once the hand has shown, the host says the nudge (once per round; the repeat is the hand alone), until the dial is turned.
+  const nudgeLine = idle.nudged && phase === 'meet' && !dialLearned && coach.line === w.hello ? `${w.seeHand} ${w.keepTurning}` : null;
   /** Any touch or key quiets the hand and starts its wait again. */
-  const noteInput = () => { if (dialLearned) return; stopHint(); queueHint(HINT_IDLE_MS); };
+  const noteInput = () => { if (dialLearned) return; stopHint(); idle.touch(); };
   const learned = () => { if (dialLearned) return; dialLearned = true; stopHint(); };
 
   /* ── mount: sound, the stage's size, the opening camera ── */
@@ -567,7 +568,7 @@ export default function SeasonDial() {
     anim.current.frame = requestAnimationFrame(step);
   };
 
-  const begin = () => { if (phaseRef.current !== 'actOpen') return; setPhase('meet'); setCamera(CAMERA_HOME); queueHint(HINT_FIRST_MS); };
+  const begin = () => { if (phaseRef.current !== 'actOpen') return; setPhase('meet'); setCamera(CAMERA_HOME); };
   const replay = () => {
     const next = plays++;
     cancelMotion(); stopHint(); rest.current = null; drag.current = null; swipe.current = null; turnsRef.current = startYear(next);
@@ -636,7 +637,7 @@ export default function SeasonDial() {
             </div>}
           </div>}>
           {phase === 'actOpen' && <PlayOpening title={w.title} place={w.place} onDone={begin} />}
-          <HudCoach who="aya" mood={coach.mood} line={coach.line} onPoke={() => { wake(); sound.current?.tap(); setCoach(c => ({ ...c, mood: c.mood === 'happy' ? 'wow' : 'happy' })); }} pokeLabel={w.aya} />
+          <HudCoach who="aya" mood={coach.mood} line={nudgeLine ?? coach.line} onPoke={() => { wake(); sound.current?.tap(); setCoach(c => ({ ...c, mood: c.mood === 'happy' ? 'wow' : 'happy' })); }} pokeLabel={w.aya} />
           <HudQuest steps={steps} current={current} label={w.chapters[chapter]} />
           <button type="button" className="sd-lab" data-sd-lab="" data-ask={ask?.id} aria-label={ask ? `${w.asks[ask.id as keyof typeof w.asks]} ${labWords}` : labWords}
             onClick={() => { wake(); void selectionHaptic(); audio.current?.lab(lab.moisture, lab.light, lab.warmth); }}>
@@ -651,7 +652,7 @@ export default function SeasonDial() {
               <DialArt turns={shownTurns} lit={lit} glow={chapter > 0} season={season} resting={resting} lapFrom={chapter === 2 ? conduct.current.from : null} />
               <span className="sd-dial__sheen" aria-hidden="true" style={{ transform: `rotate(${(turnsToAngle(shownTurns) * 0.25).toFixed(1)}deg)` }} />
             </div>
-            {showing && <HintHand angle={turnsToAngle(shownTurns)} from={turnsToAngle(turns)} show={reduced ? 1 : showing.show} press={reduced ? 0 : showing.press} />}
+            {showing && idle.hinting && <HintHand angle={turnsToAngle(shownTurns)} from={turnsToAngle(turns)} show={reduced ? 1 : showing.show} press={reduced ? 0 : showing.press} />}
           </div>
           {echo && <span className="sd-secret"><HudChip tone="chosen">{w.echoChip}</HudChip></span>}
           <HudToast show={!!toast}>{toast}</HudToast>

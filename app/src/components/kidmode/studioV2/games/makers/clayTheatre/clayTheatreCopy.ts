@@ -5,7 +5,7 @@
  * Mirror Quarter's glass rotunda. The child is the animator: shapes a clay
  * hero, shoots it pose by pose with Bebe's ProofLens (a camera that records
  * an actual view), directs the scene, and the crew come to the premiere.
- * Coach lines are eight words or fewer. Numbers appear only in accessible
+ * Coach and hint lines are eight words or fewer. Numbers appear only in accessible
  * names, never on the picture. */
 export const CLAY_THEATRE_COPY = {
   en: {
@@ -33,6 +33,7 @@ export const CLAY_THEATRE_COPY = {
       film: 'A film! Drag the strip to run it.', friend: 'Bring a friend onto the set.', light: 'Try a colour on the lamp.', tune: 'Pick a tune for the film.', ready: 'Ready? Call the crew in!',
       poke: 'The camera is rolling. You’re the animator!', pokeLabel: 'Aya, at the camera',
     },
+    hint: { cans: 'Psst! Tap a film can to peek.', shape: 'Psst! Try the clay that glows.', animate: 'Psst! Move the clay, then click.', direct: 'Psst! Tap something on the set.', next: 'Psst! The glowing button goes on.' },
     captions: { dim: 'Lights down…', roll: 'The premiere!', encore: 'Once more, up close!', applause: 'Bravo!' },
     skip: 'Skip to the applause', secret: 'A clay pancake! It springs right back.',
     crew: { bebe: 'Bebe', gobgob: 'GobGob', chock: 'Chock', aya: 'Aya', pep: 'Pep', hero: 'Your hero' }, crewRow: 'The crew at the premiere', screen: 'The film, on the big screen',
@@ -63,6 +64,7 @@ export const CLAY_THEATRE_COPY = {
       film: 'יש סרט! גוררים את הפס ומריצים.', friend: 'מביאים חבר אל הבמה.', light: 'מנסים צבע על המנורה.', tune: 'בוחרים מנגינה לסרט.', ready: 'מוכנים? קוראים לחבורה!',
       poke: 'המצלמה מצלמת. האנימציה אצלכם!', pokeLabel: 'איה, ליד המצלמה',
     },
+    hint: { cans: 'פססט! נוגעים בקופסת סרט ומציצים.', shape: 'פססט! מנסים את החימר שזוהר.', animate: 'פססט! מזיזים את החימר, ואז קליק.', direct: 'פססט! נוגעים במשהו על הבמה.', next: 'פססט! הכפתור הזוהר ממשיך הלאה.' },
     captions: { dim: 'האורות כבים…', roll: 'הקרנת הבכורה!', encore: 'ושוב, מקרוב!', applause: 'בראבו!' },
     skip: 'לדלג אל מחיאות הכפיים', secret: 'פנקייק מחימר! והוא קופץ בחזרה.',
     crew: { bebe: 'בבה', gobgob: 'גובגוב', chock: 'צ׳וק', aya: 'איה', pep: 'פפ', hero: 'הגיבור שלך' }, crewRow: 'החבורה בהקרנת הבכורה', screen: 'הסרט, על המסך הגדול',

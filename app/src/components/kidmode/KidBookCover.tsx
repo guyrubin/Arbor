@@ -15,7 +15,7 @@
  */
 import React, { useState } from "react";
 import type { HeroPackId } from "../../types";
-import { kidArtSrcSet, sharedKidArt, storyCoverArt, type KidArt, type KidThemeId } from "../../lib/kidThemeManifest";
+import { kidArtSrcSet, sharedKidArt, storyCoverArt, type KidArt, type KidThemeId, type StudioArtKey } from "../../lib/kidThemeManifest";
 import { storyBookArt } from "../../lib/storyPlateArt";
 import "./kidBookCover.css";
 
@@ -51,6 +51,8 @@ export interface KidBookCoverProps {
   /** B-KID-122: a cover in the first row loads eagerly (no blank card for
    *  seconds on first paint); the rest stay lazy. */
   eager?: boolean;
+  /** KS3-I C8: the Studio plate a title card stands on (KidLibrary varies it, kidBookPlates). */
+  plate?: KidBookPlate;
   /** B-BOOK-26: the child's OWN approved portrait (the caller's HeroAvatar),
    *  shown on a title card — a book whose shared cover painted another child
    *  (B-BOOK-31) still shows this child on it. Absent for a hero-less child. */
@@ -61,8 +63,37 @@ export interface KidBookCoverProps {
  *  on — the Stories reading room (the Studio's own world door, a companion with
  *  an open book, no child), the same honest fallback a Studio game tile uses.
  *  Never another child's painted cover, never another theme's file. */
-export function kidBookFallbackArt(theme: KidThemeId | undefined): KidArt | null {
-  return theme ? sharedKidArt(theme, "studio.portal.stories") : null;
+export function kidBookFallbackArt(theme: KidThemeId | undefined, plate: KidBookPlate = KID_BOOK_PLATES[0]): KidArt | null {
+  return theme ? sharedKidArt(theme, plate) : null;
+}
+
+/** KS3-I C8 (UX-8): the shipped, hero-free Studio plates a title card may stand on. The first
+ *  (the Stories reading room) is the default; a grid of title cards varies them (kidBookPlates). */
+export const KID_BOOK_PLATES = ["studio.portal.stories", "studio.portal.playbank", "studio.portal.studio", "studio.portal.feelings", "studio.room.calm"] as const satisfies readonly StudioArtKey[];
+export type KidBookPlate = typeof KID_BOOK_PLATES[number];
+/** Each pack starts on its own plate, so a shelf of mixed packs reads as different books. */
+const PACK_PLATE: Record<HeroPackId, KidBookPlate> = {
+  wisdom: KID_BOOK_PLATES[0], courage: KID_BOOK_PLATES[1], growth: KID_BOOK_PLATES[2], truth: KID_BOOK_PLATES[3], responsibility: KID_BOOK_PLATES[4],
+};
+/** The crop each plate shows behind the title (the reading room keeps its tuned crop). */
+const plateCrop = (plate: KidBookPlate, art: KidArt) => plate === KID_BOOK_PLATES[0] ? "66% 70%" : art.objectPosition;
+
+/** KS3-I C8: the plate for each book in a grid, in reading order: its pack's plate, moved on to
+ *  the next plate when the book before it, or the one above it (`columns` back), already shows
+ *  it. `columns` is the grid's laid-out column count (KidLibrary measures it: 2 at phone width,
+ *  3 or more in the sm+ auto-fit grid). Books with their own cover (`titleCard` false) get none
+ *  and break no run. */
+export function kidBookPlates(books: readonly { pack: HeroPackId; titleCard: boolean }[], columns = 2): (KidBookPlate | undefined)[] {
+  const plates: (KidBookPlate | undefined)[] = [];
+  columns = Math.max(1, Math.floor(columns) || 1);
+  books.forEach((book, i) => {
+    if (!book.titleCard) { plates.push(undefined); return; }
+    const near = new Set([plates[i - 1], plates[i - columns]]);
+    const start = KID_BOOK_PLATES.indexOf(PACK_PLATE[book.pack]);
+    const plate = [...KID_BOOK_PLATES.slice(start), ...KID_BOOK_PLATES.slice(0, start)].find((p) => !near.has(p)) ?? PACK_PLATE[book.pack];
+    plates.push(plate);
+  });
+  return plates;
 }
 
 /**
@@ -75,12 +106,12 @@ export function kidBookFallbackArt(theme: KidThemeId | undefined): KidArt | null
  * (the portrait moves to the top corner). Without `theme` (the loading
  * placeholder under a real cover) it stays the pearl paper card.
  */
-export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize = 17, theme }: { title: string; pack: HeroPackId; hero?: React.ReactNode; heroSize?: number; titleSize?: number; theme?: KidThemeId }) {
-  const art = kidBookFallbackArt(theme);
+export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize = 17, theme, plate = KID_BOOK_PLATES[0] }: { title: string; pack: HeroPackId; hero?: React.ReactNode; heroSize?: number; titleSize?: number; theme?: KidThemeId; /** KS3-I C8: the Studio plate behind the title (default: the reading room). */ plate?: KidBookPlate }) {
+  const art = kidBookFallbackArt(theme, plate);
   const inset = Math.round(heroSize * 0.09);
   return (
-    <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-pack={pack} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>
-      {art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: "66% 70%" }} />}
+    <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-pack={pack} data-kid-book-plate={art ? plate : undefined} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>
+      {art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: plateCrop(plate, art) }} />}
       <span className="kid-book-cover__spine" />
       {art ? (
         <span data-kid-book-title-plate="" style={{ position: "absolute", insetBlockEnd: 8, insetInlineStart: 16, insetInlineEnd: 8, padding: "8px 10px", background: "var(--studio-frost)", border: "1px solid var(--studio-surface)", borderRadius: 12, boxShadow: "0 6px 16px var(--studio-shade)", backdropFilter: "blur(6px)" }}>
@@ -104,13 +135,15 @@ export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize =
   );
 }
 
+const VISUALLY_HIDDEN: React.CSSProperties = { position: "absolute", inlineSize: 1, blockSize: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 };
+
 /** Only the actual artwork URL that finished loading may fade in. A recycled
  * tile for another book or theme must start on its honest title-card fallback. */
 export function isKidCoverLoaded(currentArtSrc: string | null, loadedArtSrc: string | null): boolean {
   return currentArtSrc !== null && currentArtSrc === loadedArtSrc;
 }
 
-export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero }: KidBookCoverProps) {
+export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate }: KidBookCoverProps) {
   const art = storyCoverArt(theme, storyId);
   const portraitSlot = storyBookArt(theme, storyId)?.cover.heroSlot;
   // B-KID-122: until the picture has loaded the slot shows the book's own
@@ -118,6 +151,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
   // it (no fade under reduced motion). The slot's 3:4 box never changes size.
   const [loadedArt, setLoadedArt] = useState<string | null>(null);
   const loaded = isKidCoverLoaded(art?.src480 ?? null, loadedArt);
+  const titledCard = !art && layout === "grid";
   return (
     <button
       type="button"
@@ -166,7 +200,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
           {portraitSlot && hero && <span data-kid-book-own-hero="" style={{ position: "absolute", left: `${portraitSlot.centerX * 100}%`, bottom: `${(1 - portraitSlot.bottom) * 100}%`, transform: "translateX(-50%)", inlineSize: layout === "row" ? 34 : 44, blockSize: layout === "row" ? 34 : 44, display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 999, background: "var(--studio-surface)", border: "1px solid var(--studio-line)" }}>{hero}</span>}
           </>
         ) : (
-          <KidBookTitleCard title={title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} />
+          <KidBookTitleCard title={title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} />
         )}
         {read && (
           <span
@@ -181,7 +215,9 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
           </span>
         )}
       </span>
-      <span style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--kid-t-label)", lineHeight: 1.2, color: "var(--studio-graphite)" }}>
+      {/* KS3-I C8: in the grid, a title card already prints the title, so the caption under it is
+          kept for the button's accessible name only (visually hidden), never shown twice. */}
+      <span data-kid-book-caption={titledCard ? "named" : undefined} style={titledCard ? VISUALLY_HIDDEN : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: "var(--kid-t-label)", lineHeight: 1.2, color: "var(--studio-graphite)" }}>
         {title}
       </span>
     </button>

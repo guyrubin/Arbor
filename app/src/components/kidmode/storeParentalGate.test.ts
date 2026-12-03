@@ -134,7 +134,7 @@ describe("kid register contains no external URLs (nothing to gate inside Kid Mod
     // Test modules are not Kid Mode components; their synthetic remote-image
     // fixtures do not create an external destination in the shipped product.
     const components = readdirSync(dir).filter(name => name.endsWith(".tsx") && !/\.(?:test|spec)\.tsx$/.test(name));
-    expect(components).toEqual(expect.arrayContaining(["KidDashboard.tsx", "ParentChallenge.tsx", "KidBookCover.tsx"]));
+    expect(components).toEqual(expect.arrayContaining(["KidModeOverlay.tsx", "ParentChallenge.tsx", "KidBookCover.tsx"]));
     for (const name of components) {
       const text = readFileSync(join(dir, name), "utf8");
       expect(text, `${name} must not carry an external URL`).not.toMatch(/https?:\/\//);

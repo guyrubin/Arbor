@@ -4,8 +4,8 @@ import { KID_WORLDS, SNEAK_FREEZE_WORLD } from "../kidWorlds";
 
 export type StudioWorldId = "playbank" | "stories" | "feelings" | "studio";
 /** The makers wave: hand-built activities with their own homes under
- * games/makers/. Within a world they follow today's games, in this order. Offered only on a device that opted in to the next Studio
- * games; elsewhere they resolve (titles, keepsakes) but never fit a child. */
+ * games/makers/. Within a world they follow today's games, in this order. They are on for
+ * every child the catalogue fits (Guy, 16 Nov); age and language still decide. */
 export const STUDIO_MAKERS = [
   { id: "mend-bowl", worldId: "studio" }, { id: "stitch-garden", worldId: "studio" },
   { id: "paper-boat", worldId: "stories" },
@@ -48,6 +48,9 @@ export const STUDIO_V2_ACTIVITIES: readonly StudioActivity[] = [
 export const STUDIO_GAME_SELECTION: readonly StudioActivityId[] = [
   "river-rescue", "memory", "pattern", "puzzle", "sneak",
   "feelings-forest", "calm-builder", "rhythm-garden",
+  // Guy, 2 Dec 2026 (decision 4): Sound Explorer has a place in the Sound Workshop, so the
+  // menu offers it too: every room spot activity is a menu activity (studioCatalog.test.ts).
+  "sound-explorer",
 ];
 export function studioMenuActivities(...args: Parameters<typeof studioActivitiesForChild>): StudioActivity[] {
   const eligible = studioActivitiesForChild(...args);

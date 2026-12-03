@@ -177,9 +177,4 @@ describe("My stickers on the home", () => {
     expect(he["kidReward.myStickers"]).toMatch(/[֐-׿]/);
     expect(he["kidReward.stickerAria"]).toContain("{name}");
   });
-  it("the home renders it under Games and a sticker opens its world / book", () => {
-    const dash = read("..", "KidDashboard.tsx");
-    expect(dash.indexOf("<KidStickerStrip")).toBeGreaterThan(dash.indexOf('aria-label={t("kid.games.title")}'));
-    expect(dash).toContain('onOpen={(s) => onOpenSurface(s.kind === "world" ? "arcade" : "journeys", s.refId)}');
-  });
 });
