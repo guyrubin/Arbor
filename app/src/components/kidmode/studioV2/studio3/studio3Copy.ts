@@ -10,6 +10,8 @@ export interface Studio3Copy {
   rooms: Record<Studio3RoomId, { title: string; host: string }>;
   dock: { play: string; make: string; read: string; mine: string; all: string; allTitle: string; close: string };
   whereTo: string;
+  /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
+  planBook: string;
   playThis: (title: string) => string;
   toyLines: string[];
   /** Stream F (KS3): every room's own host lines, first = `rooms[room].host` (the arrival line);
@@ -46,6 +48,7 @@ const EN: Studio3Copy = {
   },
   dock: { play: "Let’s play", make: "Let’s make", read: "Read", mine: "My creations", all: "All games", allTitle: "All games", close: "Close" },
   whereTo: "Where shall we go?",
+  planBook: "My book",
   playThis: (title) => `Play ${title}`,
   toyLines: ["Boing! Again?", "Surprise!", "Crash! Stack it again?", "Zoom!", "Hear the gears?"],
   roomLines: {
@@ -107,6 +110,7 @@ const HE: Studio3Copy = {
   },
   dock: { play: "בואו נשחק", make: "בואו ניצור", read: "לקרוא", mine: "היצירות שלי", all: "כל המשחקים", allTitle: "כל המשחקים", close: "סגירה" },
   whereTo: "לאן נלך?",
+  planBook: "הספר שלי",
   playThis: (title) => `לשחק ב${title}`,
   toyLines: ["בוינג! עוד פעם?", "הפתעה!", "בום! לבנות שוב?", "זום!", "שומעים את הגלגלים?"],
   roomLines: {

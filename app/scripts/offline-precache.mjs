@@ -28,6 +28,9 @@ export const OFFLINE_PLACE_MODULES = Object.freeze([
   "src/components/tabs/RoutinesTab.tsx", // routines
   "src/components/kidmode/studioV2/StudioHome.tsx", // Kids T15: the studio home
   "src/components/kidmode/studioV2/StudioWorld.tsx", // a world
+  "src/components/kidmode/studioV2/studio3/Studio3Home.tsx", // Kids Studio 3.0: the valley (the default kid home)
+  "src/components/kidmode/studioV2/studio3/Studio3Room.tsx", // a 3.0 room
+  "src/components/kidmode/studioV2/studio3/ChaosGarage.tsx", // Chaos Garage (lazy from KidModeOverlay)
   "src/components/kidmode/KidBookReaderView.tsx", // a book
 ]);
 
