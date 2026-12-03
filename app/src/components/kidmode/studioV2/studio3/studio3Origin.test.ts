@@ -74,7 +74,7 @@ describe("studio3Origin: the garage, My books and the rooms", () => {
 
   it("a room, a world, My keepsakes and the quest go back to the valley", () => {
     for (const view of ["studio-room", "studio-world", "studio-collection", "studio-quest"]) {
-      expect(originTarget(studio3BackOrigin(view, null, { kind: "room", room: "story" }))).toEqual({ view: "home", id: null });
+      expect(originTarget(studio3BackOrigin(view, null, { kind: "inRoom", room: "story" }))).toEqual({ view: "home", id: null });
     }
   });
 

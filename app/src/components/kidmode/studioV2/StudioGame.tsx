@@ -29,7 +29,7 @@ import { StudioPlayHero } from './StudioPlayHero';
 import { StudioCreationResult } from './StudioCreationResult';
 import type { StudioCreation } from './studioCreations';
 import { StudioPlaceContext } from './studioPlace';
-import { STUDIO3_ROOM_PLATES } from '../../../lib/studio3Art';
+import { STUDIO3_ROOM_PLATES, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StudioOriginWords } from './studio3/studio3Origin';
 
 const RiverRescue = lazy(STUDIO_ACTIVITY_LOADERS['river-rescue']);
@@ -72,7 +72,7 @@ const WORDS = {
   he: { start: "בואו נשחק", back: "בחזרה לעולם", again: "לשחק שוב", unavailable: "אפשר לבחור משהו אחר יחד.", tried: "ניסיתי", skip: "ננסה עוד אחת", mimicDone: "ניסית את ההבעות בדרך שלך", mimicPassed: "אפשר לנסות הבעה כשמתאים לך" },
 };
 /** Kids Studio 3.0 (Stream C): the room plate stands in for the world plate when the game came from a room. */
-function Studio3RoomPlate({ room, sizes, priority = false }: { room: NonNullable<StudioOriginWords["room"]>; sizes: string; priority?: boolean }) {
+function Studio3RoomPlate({ room, sizes, priority = false }: { room: Studio3RoomId; sizes: string; priority?: boolean }) {
   const plate = STUDIO3_ROOM_PLATES[room];
   return <img className="studio-stage__plate" data-studio3-plate={room} src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes={sizes}
     style={{ objectPosition: "50% 62%" }} alt="" draggable={false} decoding="async" fetchPriority={priority ? "high" : undefined} />;

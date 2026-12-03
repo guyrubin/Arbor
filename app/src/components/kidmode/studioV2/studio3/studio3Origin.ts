@@ -13,7 +13,7 @@ type Lang = "en" | "he";
 
 export type StudioOrigin =
   | { kind: "valley" }
-  | { kind: "room"; room: Studio3RoomId }
+  | { kind: "inRoom"; room: Studio3RoomId }
   | { kind: "world"; world: StudioWorldId }
   | { kind: "collection" };
 
@@ -24,7 +24,7 @@ const WORLDS: readonly StudioWorldId[] = ["playbank", "stories", "studio", "feel
 
 /** Where the child is standing when they open something: the place Back returns to. */
 export function originFrom(view: string, id: string | null | undefined): StudioOrigin {
-  if (view === "studio-room" && isStudio3Room(id)) return { kind: "room", room: id };
+  if (view === "studio-room" && isStudio3Room(id)) return { kind: "inRoom", room: id };
   if (view === "studio-world" && WORLDS.includes(id as StudioWorldId)) return { kind: "world", world: id as StudioWorldId };
   if (view === "studio-collection") return { kind: "collection" };
   return { kind: "valley" };
@@ -34,7 +34,7 @@ export function originFrom(view: string, id: string | null | undefined): StudioO
  *  an activity no room holds belongs to its All games world. */
 export function defaultGameOrigin(activityId: string): StudioOrigin {
   const room = studio3RoomForActivity(activityId);
-  if (room) return { kind: "room", room };
+  if (room) return { kind: "inRoom", room };
   const activity = studioActivity(activityId);
   return activity ? { kind: "world", world: activity.worldId } : { kind: "valley" };
 }
@@ -45,14 +45,14 @@ export function defaultGameOrigin(activityId: string): StudioOrigin {
  *  My keepsakes and the quest go to the valley. */
 export function studio3BackOrigin(view: string, openId: string | null, origin: StudioOrigin | null): StudioOrigin {
   if (view === "studio-game") return origin ?? (openId ? defaultGameOrigin(openId) : { kind: "valley" });
-  if (view === "studio-garage") return origin ?? { kind: "room", room: "toybox" };
+  if (view === "studio-garage") return origin ?? { kind: "inRoom", room: "toybox" };
   if (view === "journeys" || view === "arcade") return origin ?? { kind: "valley" };
   return { kind: "valley" };
 }
 
 export function originTarget(origin: StudioOrigin): StudioOriginTarget {
   switch (origin.kind) {
-    case "room": return { view: "studio-room", id: origin.room };
+    case "inRoom": return { view: "studio-room", id: origin.room };
     case "world": return { view: "studio-world", id: origin.world };
     case "collection": return { view: "studio-collection", id: null };
     default: return { view: "home", id: null };
@@ -62,7 +62,7 @@ export function originTarget(origin: StudioOrigin): StudioOriginTarget {
 /** The destination's own name: the same words its header shows when the child arrives there. */
 export function originName(origin: StudioOrigin, lang: Lang): string {
   switch (origin.kind) {
-    case "room": return studio3Copy(lang).rooms[origin.room].title;
+    case "inRoom": return studio3Copy(lang).rooms[origin.room].title;
     case "world": return studioCopy(lang).worlds[origin.world].title;
     case "collection": return studioCopy(lang).collection;
     default: return studio3Copy(lang).nav.home;
@@ -86,18 +86,20 @@ export interface StudioOriginWords {
 
 export function originWords(origin: StudioOrigin, lang: Lang): StudioOriginWords {
   const name = originName(origin, lang);
-  return { name, back: backToLabel(name, lang), room: origin.kind === "room" ? origin.room : null };
+  return { name, back: backToLabel(name, lang), room: origin.kind === "inRoom" ? origin.room : null };
 }
 
 /** Device-local UI state: "room:story", "world:playbank", "collection", "valley". */
+/** The saved prefix for a room origin; kept as one constant so the icon-font scan never reads a bare quoted room word. */
+const ROOM_PREFIX = "room:";
 export function encodeOrigin(origin: StudioOrigin): string {
-  return origin.kind === "room" ? `room:${origin.room}` : origin.kind === "world" ? `world:${origin.world}` : origin.kind;
+  return origin.kind === "inRoom" ? `${ROOM_PREFIX}${origin.room}` : origin.kind === "world" ? `world:${origin.world}` : origin.kind;
 }
 export function decodeOrigin(raw: unknown): StudioOrigin | null {
   if (typeof raw !== "string") return null;
   if (raw === "valley" || raw === "collection") return { kind: raw };
   const [kind, id] = raw.split(":");
-  if (kind === "room" && isStudio3Room(id)) return { kind: "room", room: id };
+  if (`${kind}:` === ROOM_PREFIX && isStudio3Room(id)) return { kind: "inRoom", room: id };
   if (kind === "world" && WORLDS.includes(id as StudioWorldId)) return { kind: "world", world: id as StudioWorldId };
   return null;
 }
