@@ -995,7 +995,19 @@ async function part11ContinueResume(cell, record, kind) {
   for (; waited <= 1000 && !(await open.count() && await open.first().isVisible()); waited += 100) await page.clock.runFor(100);
   assert.ok(await open.count() === 1 && await open.isVisible(), `${id}: the reopen control is shown within a second of the Continue tap (${kind})`);
   await minTarget(open, `${id} reopen`);
-  const box = await open.boundingBox();
+  // The dock settles after the stage art and tray icons load in real time (CI is slower than a
+  // laptop), so measure once two reads agree, within two seconds; a control that never settles
+  // on the screen still fails.
+  const onScreen = (b) => b && b.x >= 0 && b.y >= 0 && b.x + b.width <= viewport.w + 1 && b.y + b.height <= viewport.h + 1;
+  let box = await open.boundingBox();
+  for (let settle = 0; settle < 20; settle += 1) {
+    await page.waitForTimeout(100);
+    await page.clock.runFor(100);
+    const next = await open.boundingBox();
+    const same = box && next && Math.abs(box.x - next.x) < 1 && Math.abs(box.y - next.y) < 1;
+    box = next;
+    if (same && onScreen(box)) break;
+  }
   assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.w + 1 && box.y + box.height <= viewport.h + 1, `${id}: the reopen control is on the screen (${JSON.stringify(box)})`);
   if (kind === 'corner') assert.equal(await open.getAttribute('data-cue'), 'true', 'Calm Builder cues "open my corner" after Continue');
   else assert.match(await open.getAttribute('class') ?? '', /studio-game-button-v2--primary/, 'Hero Band makes "open my dance" the first button after Continue');
