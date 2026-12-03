@@ -60,7 +60,7 @@ function Corner({ onDone }: { onDone: (corner: { layout: CornerLayout; light: Co
   };
   // A tray picture: in the room already? Pick it up. Otherwise it hops into the next free spot.
   const fromTray = (object: CornerObject) => {
-    if (layout.includes(object)) { setHeld(held === object ? null : object); tell("move", "curious"); return; }
+    if (layout.includes(object)) { setHeld(held === object ? null : object); tell("pickedUp", "curious"); return; }
     const free = layout.findIndex(item => item === null);
     if (free < 0) { setHeld(object); tell("full", "curious"); return; }
     const nextLayout = placeCornerObject(layout, object, free);
@@ -70,7 +70,7 @@ function Corner({ onDone }: { onDone: (corner: { layout: CornerLayout; light: Co
   const atSpot = (index: number) => {
     const here = layout[index];
     if (held && held !== here) { commit(placeCornerObject(layout, held, index), held); setHeld(null); tell("placed", "happy"); return; }
-    if (here) { setHeld(held === here ? null : here); tell(held === here ? "hello" : "move", "curious"); return; }
+    if (here) { setHeld(held === here ? null : here); tell(held === here ? "hello" : "pickedUp", "curious"); return; }
     tell("hello", "curious");
   };
   const putAway = () => { if (!held) return; commit(layout.map(item => item === held ? null : item), held); setHeld(null); tell("away", "idle"); };

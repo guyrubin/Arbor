@@ -15,7 +15,7 @@ export const CALM_CORNER_COPY = {
     say: {
       hello: "Tap a thing. It hops in.",
       placed: "In it goes. Another one?",
-      move: "Now tap a spot to move it.",
+      pickedUp: "Now tap a spot to move it.",
       full: "Every spot is taken.",
       away: "Back in the tray.",
       scene: "A new place for the corner.",
@@ -37,7 +37,7 @@ export const CALM_CORNER_COPY = {
     say: {
       hello: "נוגעים בדבר, והוא קופץ פנימה.",
       placed: "נכנס! עוד משהו?",
-      move: "עכשיו נוגעים במקום כדי להזיז.",
+      pickedUp: "עכשיו נוגעים במקום כדי להזיז.",
       full: "כל המקומות תפוסים.",
       away: "חזרה למגש.",
       scene: "מקום חדש לפינה.",

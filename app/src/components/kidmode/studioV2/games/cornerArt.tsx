@@ -1,5 +1,6 @@
 import type { CornerObject } from "./gameRules";
 import { studioBopArt, studioMakerArt } from "../../../../lib/kidThemeManifest";
+import { STUDIO3_TOYS } from "../../../../lib/studio3Art";
 
 /** KS3 E2: the corner's things as pictures, everywhere a corner is drawn (the
  *  Calm Builder scene, its tray and the recap of the finished corner). Every
@@ -7,16 +8,15 @@ import { studioBopArt, studioMakerArt } from "../../../../lib/kidThemeManifest";
  *  The saved ids do not change: `panda` and `basket` are drawn as the toy box's
  *  felt mouse and felt ball (the kit has no panda or basket), and the Calm
  *  Builder names them that way. */
-const K3 = "/visuals/studio-v2/kids3/";
 export const CORNER_PICTURES: Readonly<Record<CornerObject, string>> = {
   cushion: studioBopArt("item-cushion"),
   plant: studioMakerArt("kit-prop-planter-bud"),
   books: studioBopArt("item-journal"),
   lamp: studioBopArt("item-lamp"),
   blanket: studioBopArt("rest-rug"),
-  panda: `${K3}toy-mouse.webp`,
+  panda: STUDIO3_TOYS.mouse,
   flowers: studioBopArt("flower-open"),
-  basket: `${K3}toy-ball.webp`,
+  basket: STUDIO3_TOYS.ball,
 };
 /** How tall each thing stands beside the others (1 = the tallest). */
 export const CORNER_SCALE: Readonly<Record<CornerObject, number>> = {
