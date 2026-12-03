@@ -9,7 +9,9 @@ import { STUDIO_WORLD_HOSTS, STUDIO_CREW_CHEER, type CrewId } from "./studioStag
 const K3 = "/visuals/studio-v2/kids3";
 const V30 = "/visuals/studio-v2/v30";
 const FILM = "/visuals/studio-v2/film";
-const ROOM = "/visuals/studio-v2/rooms";
+/** Rooms v2 (B-KID-180): four felt-diorama rooms in the Chaos Garage style, their props and
+ *  looping toy sprites. Provenance: docs/design/kids-studio-3-art.json (pack "rooms-v2"). */
+const K3V2 = "/visuals/studio-v2/kids3/rooms-v2";
 
 export type Studio3RoomId = "toybox" | "story" | "sound" | "trail" | "cozy";
 
@@ -18,10 +20,10 @@ export interface Studio3Plate { src800: string; srcLarge: string; largeWidth: nu
 /** Each room's plate. Coordinates in studio3Rooms are percentages of this picture. */
 export const STUDIO3_ROOM_PLATES: Record<Studio3RoomId, Studio3Plate> = {
   toybox: { src800: `${K3}/toybox-room-800.webp`, srcLarge: `${K3}/toybox-room.webp`, largeWidth: 1600, aspect: 1600 / 905 },
-  story: { src800: `${K3}/story-stage-v30-800.webp`, srcLarge: `${K3}/story-stage-v30.webp`, largeWidth: 1600, aspect: 1600 / 905 },
-  sound: { src800: `${FILM}/room-music-480.webp`, srcLarge: `${FILM}/room-music.webp`, largeWidth: 1536, aspect: 1536 / 1024 },
-  trail: { src800: `${K3}/trail-garden-800.webp`, srcLarge: `${K3}/trail-garden.webp`, largeWidth: 1600, aspect: 1600 / 905 },
-  cozy: { src800: `${ROOM}/feelings-800.webp`, srcLarge: `${ROOM}/feelings-1600.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  story: { src800: `${K3V2}/story-room-800.webp`, srcLarge: `${K3V2}/story-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  sound: { src800: `${K3V2}/sound-room-800.webp`, srcLarge: `${K3V2}/sound-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  trail: { src800: `${K3V2}/trail-room-800.webp`, srcLarge: `${K3V2}/trail-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
+  cozy: { src800: `${K3V2}/cozy-room-800.webp`, srcLarge: `${K3V2}/cozy-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
 };
 
 /** The portal picture each room wears on the valley (shipped v30 doors and film rooms). */
@@ -49,8 +51,21 @@ export function studio3Host(room: Studio3RoomId): { crew: CrewId; src: string; s
 /** Toys and prop sprites (transparent webp). Story props come from the shipped kit sheet in code (CSS crop is not used). */
 export const STUDIO3_TOYS = {
   ball: `${K3}/toy-ball.webp`, jack: `${K3}/toy-jack.webp`, blocks: `${K3}/toy-blocks.webp`, mouse: `${K3}/toy-mouse.webp`, crank: `${K3}/toy-crank.webp`,
+  feltCrown: `${K3V2}/toy-crown.webp`, maracas: `${K3V2}/toy-maracas.webp`, magnifier: `${K3V2}/toy-magnifier.webp`, teacup: `${K3V2}/toy-teacup.webp`,
 } as const;
 export type Studio3ToyId = keyof typeof STUDIO3_TOYS;
+
+/** A looping toy drawn from a 4x4 sprite sheet (16 frames, 12 fps): cells fill left to right,
+ *  top to bottom. Played by CSS alone (studio3.css .s3-sprite); reduced motion shows frame 1. */
+export interface Studio3Sprite { src: string; cols: 4; rows: 4; /** cell width / height */ aspect: number }
+const sprite = (name: string, w: number, h: number): Studio3Sprite => ({ src: `${K3V2}/sprite-${name}.webp`, cols: 4, rows: 4, aspect: w / h });
+export const STUDIO3_SPRITES = {
+  book: sprite("book", 229, 256), rockboat: sprite("rockboat", 221, 256),
+  drum: sprite("drum", 256, 243), chimes: sprite("chimes", 145, 256),
+  butterfly: sprite("butterfly", 256, 189), sailboat: sprite("sailboat", 214, 256),
+  cloud: sprite("cloud", 256, 216), horse: sprite("horse", 256, 234),
+} as const;
+export type Studio3SpriteId = keyof typeof STUDIO3_SPRITES;
 
 /** Chaos Garage: the shipped Wind-up Racer rover, drawn side-on without wheels, and its parts. */
 export const STUDIO3_GARAGE = {

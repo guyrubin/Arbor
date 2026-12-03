@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
 import { STUDIO3_GARAGE, studio3Host } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
+import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
+import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
+import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_SFX_BASE } from "./studio3Sfx";
 import { prefersReducedMotion } from "../../hero/HeroFigure";
 import {
   GARAGE_ADDONS, GARAGE_ADDONS_YOUNG, GARAGE_RUN_MS, GARAGE_START, GARAGE_WHEELS,
@@ -55,6 +58,19 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   const [changed, setChanged] = useState(0);
   const outcome: GarageOutcome = useMemo(() => garageOutcome(build), [build]);
 
+  // B-KID-180: the wind-up ratchet and the landing foley (file sound bank, one per mount).
+  const bank = useRef<KidSoundBank | null>(null);
+  useEffect(() => {
+    const b = createKidSoundBank({ base: STUDIO3_SFX_BASE, lang, foley: GARAGE_SFX });
+    bank.current = b;
+    void b.load();
+    return () => { b.dispose(); if (bank.current === b) bank.current = null; };
+  }, [lang]);
+  // B-KID-180: the garage keeps the toybox's workshop loop (unbroken across the door).
+  useEffect(() => {
+    kidMusicPlay("workshop");
+    return () => kidMusicStop();
+  }, []);
   useEffect(() => {
     if (!changed) return;
     const id = setTimeout(() => setChanged(0), 450);
@@ -64,6 +80,8 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     if (phase !== "driving") return;
     const id = setTimeout(() => {
       setPhase("done");
+      const landing = GARAGE_OUTCOME_SFX[outcome];
+      if (landing) bank.current?.play(landing);
       kidSfx(garageMissionDone(outcome) ? "correct" : "tryAgain");
     }, prefersReducedMotion() ? 150 : GARAGE_RUN_MS[outcome]);
     return () => clearTimeout(id);
@@ -71,7 +89,9 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
 
   const change = (next: GarageBuild) => {
     if (next.wheels === build.wheels && next.winds === build.winds && next.addon === build.addon) return;
-    kidSfx("tap");
+    bank.current?.unlock();
+    // winding sounds like winding; any other change keeps the synthesised tap
+    if (!(next.winds !== build.winds && bank.current?.play("ratchet"))) kidSfx("tap");
     setHistory((h) => [...h, build]);
     setBuild(next);
     setChanged((n) => n + 1);
