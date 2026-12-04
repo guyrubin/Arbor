@@ -19,6 +19,46 @@ export function calendarRows(dates: readonly FamilyPlanDate[], kinds: { plan: bo
   return dates.filter((d) => d.status === "open" && d.date >= from && d.date <= to && (d.origin === "visit" ? kinds.visits : kinds.plan));
 }
 
+/** CARE-06 (AB-Care-D / AB-Care-Phone): no calendar card on Care. The export is one
+ *  link on the next-visit line; what goes in it (kinds, the child's name) stays in
+ *  Settings › On your phone, read here as before. */
+export function CalendarLink({ childName, dates, adults, meUid, nowMs, className = "c2-link" }: {
+  childName: string;
+  dates: readonly FamilyPlanDate[];
+  adults: readonly FamilyPlanAdult[];
+  meUid: string;
+  nowMs: number;
+  className?: string;
+}) {
+  const { uiLang } = useLanguage();
+  const c = careR2Copy(uiLang).calendar;
+  const p = careR2Copy(uiLang).practice;
+  const you = careR2Copy(uiLang).person.you;
+  const { calendar: choice } = usePhoneSettings();
+  const [state, setState] = useState<"idle" | "saved" | "none">("idle");
+  const kinds = { plan: choice.kinds.familyPlan, visits: choice.kinds.care };
+  const who = (d: FamilyPlanDate) => {
+    const h = d.holder;
+    if (!h) return "";
+    const adult = adults.find((a) => a.uid === h.uid) ?? h;
+    const label = adult.uid === meUid ? you : (adult.email ?? "").split("@")[0];
+    return label ? c.takes(label) : "";
+  };
+  const save = async () => {
+    const rows = calendarRows(dates, kinds, nowMs);
+    const file = familyPlanToIcs(rows, Date.now(), { whoOf: who, ...(choice.showChildName && childName ? { titlePrefix: childName } : {}) });
+    if (!file) { setState("none"); return; }
+    await saveIcsFile(file, defaultIcsEgressDeps());
+    setState("saved");
+  };
+  return (
+    <>
+      <button type="button" className={className} disabled={!kinds.plan && !kinds.visits} onClick={() => void save()} data-testid="care-calendar-link">{p.calendar}</button>
+      {state !== "idle" && <span role="status" className="c2-cal-status">{state === "saved" ? p.calendarSaved : p.calendarNone}</span>}
+    </>
+  );
+}
+
 export default function CalendarCard({ childName, dates, adults, meUid, nowMs }: {
   childName: string;
   dates: readonly FamilyPlanDate[];

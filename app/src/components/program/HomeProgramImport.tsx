@@ -9,14 +9,17 @@ import { useCompanionConsent } from "../companion/useCompanionConsent";
 import CompanionConsentReview from "../companion/CompanionConsentReview";
 import { COMPANION_CONSENT_COPY } from "../companion/companionConsentCopy";
 import "../companion/companionComposer.css";
+import { Icon } from "../ui/Icon";
 
 const field = { border: "1px solid var(--arbor-rule-strong)", borderRadius: "var(--r)", background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)" };
-interface Props { childId: string; remaining: number; readOnly?: boolean; onApply: (texts: string[], source: ProgramImportSource) => void; onReset: () => void }
+/** CARE-05: Care's sheet flow draws a styled photo control with the D4 note at the photo step. */
+export interface ImportCareCopy { photo: string; photoAlt: string; d4Note: string }
+interface Props { childId: string; remaining: number; readOnly?: boolean; onApply: (texts: string[], source: ProgramImportSource) => void; onReset: () => void; care?: ImportCareCopy }
 export default function HomeProgramImport(props: Props) {
   const { user } = useAuth();
   return <HomeProgramImportContent key={`${user?.uid ?? ""}:${props.childId}`} {...props} />;
 }
-function HomeProgramImportContent({ childId, remaining, readOnly, onApply, onReset }: Props) {
+function HomeProgramImportContent({ childId, remaining, readOnly, onApply, onReset, care }: Props) {
   const { t, uiLang, aiLang } = useLanguage();
   const arbor = useArborOptional();
   const consent = useCompanionConsent(childId);
@@ -79,13 +82,26 @@ function HomeProgramImportContent({ childId, remaining, readOnly, onApply, onRes
     onApply(selected.map(i => edits[i].trim()), { kind: document?.kind ?? "text", name: document?.name ?? t("elev.pilot.pasted.recommendations"), sourceText: draft.sourceText, confirmedAt: new Date().toISOString(), extractionVersion: document ? PROGRAM_IMPORT_VERSION : "parent-paste-v1", quotations: selected.map(i => draft.recommendations[i]) });
     setApplied(true);
   };
-  return <section data-testid="home-program-import" className="rounded-[var(--r-lg)] border p-4 sm:p-5" style={{ borderColor: "var(--arbor-rule)", background: "var(--arbor-paper)" }}>
-    <h3 className="text-xl" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{t("elev.pilot.bring.the.recommendations.home")}</h3>
-    <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.pilot.photo.pdf.or.pasted.text.check.each.line.against.the.original.edi")}</p>
+  return <section data-testid="home-program-import" className={care ? "rounded-[var(--r-lg)] p-4" : "rounded-[var(--r-lg)] border p-4 sm:p-5"} style={care ? { background: "var(--arbor-paper-deep)" } : { borderColor: "var(--arbor-rule)", background: "var(--arbor-paper)" }}>
+    {!care && <>
+      <h3 className="text-xl" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{t("elev.pilot.bring.the.recommendations.home")}</h3>
+      <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.pilot.photo.pdf.or.pasted.text.check.each.line.against.the.original.edi")}</p>
+    </>}
     <div className="mt-3"><CompanionConsentReview consent={consent} language={uiLang === "he" ? "he" : "en"} onReturnToDraft={() => reviewButton.current?.focus()} /></div>
     {!locked && <div className="mt-4 space-y-3">
-      <label htmlFor="home-source-file" className="block text-sm font-semibold">{t("elev.pilot.choose.a.photo.or.short.pdf.up.to.4.mb")}</label>
-      <input id="home-source-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} onChange={e => void fileChosen(e.target.files?.[0])} className="block min-h-11 w-full min-w-0 text-sm file:me-3 file:min-h-11 file:rounded-full file:border-0 file:px-4" />
+      {care ? <div className="hp-photo flex flex-col gap-2" data-testid="home-source-photo">
+        <input id="home-source-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} onChange={e => void fileChosen(e.target.files?.[0])} className="sr-only" />
+        <label htmlFor="home-source-file" className="inline-flex min-h-12 cursor-pointer items-center gap-2 self-start rounded-full px-5 text-sm font-bold" style={{ background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)", boxShadow: "inset 0 0 0 1.5px var(--arbor-rule-strong)" }}>
+          <Icon name="photo_camera" size={18} aria-hidden />{document ? document.name : care.photo}
+        </label>
+        <span className="text-xs" style={{ color: "var(--arbor-muted)" }}>{care.photoAlt}</span>
+        <p data-testid="home-source-d4" className="inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-bold" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>
+          <Icon name="visibility_off" size={14} aria-hidden />{care.d4Note}
+        </p>
+      </div> : <>
+        <label htmlFor="home-source-file" className="block text-sm font-semibold">{t("elev.pilot.choose.a.photo.or.short.pdf.up.to.4.mb")}</label>
+        <input id="home-source-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} onChange={e => void fileChosen(e.target.files?.[0])} className="block min-h-11 w-full min-w-0 text-sm file:me-3 file:min-h-11 file:rounded-full file:border-0 file:px-4" />
+      </>}
       <label htmlFor="home-source-paste" className="block text-sm font-semibold">{t("elev.pilot.or.paste.one.recommendation.per.line")}</label>
       <textarea id="home-source-paste" dir="auto" rows={3} maxLength={12000} disabled={busy} value={paste} onChange={e => { reset(); setDocument(null); setPaste(e.target.value); }} className="w-full px-3 py-2" style={field} />
       <button ref={reviewButton} type="button" disabled={busy || consent.reviewing || !!consent.busy || (!document && !paste.trim())} onClick={() => void extract()} className="min-h-11 rounded-full px-4 font-semibold disabled:opacity-50" style={{ background: "var(--arbor-ink)", color: "var(--arbor-on-accent)" }}>{busy ? t("elev.pilot.reading") : t("elev.pilot.review.the.text")}</button>

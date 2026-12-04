@@ -68,8 +68,9 @@ describe("AIX-S2 — SpeechCoachTab wiring (source-pinned)", () => {
     expect(stripped).toMatch(/!recognitionAvailable\s*\|\|\s*!autoVerdictOk/);
   });
 
-  it("parent scoring (the universal floor) is untouched", () => {
-    expect(stripped).toContain('saveAttempt(b.result, "parent")');
+  // CARE-03: the universal floor is the neutral "said it together" turn (no rating).
+  it("parent practice (the universal floor) is untouched", () => {
+    expect(stripped).toContain('onClick={saidTogether} data-testid="speech-said-together"');
   });
 });
 

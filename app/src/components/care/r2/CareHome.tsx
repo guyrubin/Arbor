@@ -12,7 +12,6 @@ import { api } from "../../../lib/api";
 import { appointmentRoleLabel, PROFESSION_KEY } from "../../../lib/appointmentLabel";
 import { appointmentStartMs, PROFESSION_ROLE_EN, type Appointment } from "../../../lib/careTrack";
 import { fmtDayTimeV10, fmtDayV10 } from "../../../lib/formatDate";
-import { ageYearsFromProfile } from "../../../lib/childAge";
 import { careSafetyLines } from "../../../safety/safetyLines";
 import { CIRCLE_EVENT, circlePeople, editContact, makeContact, readCircle, removeContact, writeCircle, type CircleContact } from "../../../lib/care/circle";
 import { betweenStrip, homeProfessionForRole, practiceDays, stepPlacesForRole, visitScreenLines } from "../../../lib/care/visitScreen";
@@ -24,19 +23,19 @@ import { activeHomeEnrolmentFor, homeEnrolments, startHomeProgram, toggleExercis
 import type { FamilyGoal } from "../../../lib/goals";
 import type { LangObservation } from "../../../growth/vocabAgg";
 import type { SleepLogEntry } from "../../../types";
-import HomeProgramEntry, { type EntryWrites } from "../../program/HomeProgramEntry";
+import HomeProgramEntry, { initialEntryState, type EntryWrites } from "../../program/HomeProgramEntry";
 import CircleCard, { ROLE_ICON, personName } from "./CircleCard";
 import VisitScreenCard from "./VisitScreenCard";
 import QuestionsCard from "./QuestionsCard";
 import OutcomeCard, { CARDS_FULL, StepStop, type StepPlacer } from "./OutcomeCard";
 import LedgerCard, { type AccessState } from "./LedgerCard";
-import CalendarCard from "./CalendarCard";
+import { CalendarLink } from "./CalendarCard";
 import { useVisitPlanSync } from "./useVisitPlanSync";
 import { CardUpdate, HomeCards } from "./speech/HomeCards";
 import TalkTogetherPath from "./speech/TalkTogetherPath";
 import ClipCoach, { type TalkClipDoc } from "./speech/ClipCoach";
 import { careR2Copy } from "./careR2Copy";
-import { useHashQuery } from "../../../hooks/useHashQuery";
+import { goToRoute, useHashQuery } from "../../../hooks/useHashQuery";
 import ConsultTab from "../../tabs/ConsultTab";
 import "./careR2.css";
 
@@ -84,6 +83,11 @@ export function CareHome() {
   const name = (childProfile.name || "").split(" ")[0];
   const receipt = useReceiptNote();
   const [nowMs] = useState(() => Date.now());
+  // CARE-04 (CAP-Speech): Care › <person> › Home practice is its own screen
+  // (#/consult?view=practice&who=slp), so Speech Coach and the Before view link to it.
+  const query = useHashQuery();
+  const view = query.get("view") === "practice" ? "practice" : "care";
+  const whoQ = query.get("who");
 
   const apptsCol = useChildCollection<Appointment>(childId, "appointments");
   const followCol = useChildCollection<OutcomeFollowUp>(childId, "apptFollowUps");
@@ -106,7 +110,7 @@ export function CareHome() {
   }, [childId]);
   const people = useMemo(() => circlePeople(contacts, apptsCol.items, nowMs), [contacts, apptsCol.items, nowMs]);
   const [selKey, setSelKey] = useState<string | null>(null);
-  const person = people.find((p) => p.key === selKey) ?? people[0] ?? null;
+  const person = people.find((p) => p.key === selKey) ?? (whoQ ? people.find((p) => p.role === whoQ) : undefined) ?? people[0] ?? null;
 
   // The ledger (this phone) and ongoing access (the server's grants).
   const [ledger, setLedger] = useState<LedgerEntry[]>(() => listLedger(childId));
@@ -240,13 +244,17 @@ export function CareHome() {
     },
   };
 
-  const [homeOpen, setHomeOpen] = useState(false);
+  // The add-sheet flow (CARE-05): "add" opens it empty, "fix" opens it on the cards kept.
+  const [homeOpenState, setHomeOpen] = useState<false | "add" | "fix">(false);
+  const homeOpen = homeOpenState || (view === "practice" && query.get("sheet") === "add" ? "add" : false);
+  const openPractice = (add?: boolean) => goToRoute("consult", { view: "practice", who: role, sheet: add ? "add" : null });
+  const closeSheet = () => { setHomeOpen(false); if (query.get("sheet")) goToRoute("consult", { view: "practice", who: role }); };
   const [qsOpen, setQsOpen] = useState(false);
   const saveHomeProgram = async (w: Extract<EntryWrites, { ok: true }>) => {
     const before = w.superseded.map((old) => programsCol.items.find((p) => p.id === old.id)).filter((p): p is HomeProgramEnrolment => !!p);
     await writeEnrolments([...w.superseded, w.enrolment]);
     for (const g of w.goals) await goalsCol.upsert(g);
-    setHomeOpen(false);
+    closeSheet();
     receipt.show({
       text: c.home.saved,
       undo: { label: c.outcome.undo, testId: "care-home-undo", onUndo: undoThen(async () => {
@@ -273,8 +281,6 @@ export function CareHome() {
 
   const lines0 = careSafetyLines(uiLang);
   const emergency = lines0.emergency ?? lines0.talk;
-  const years = ageYearsFromProfile(childProfile);
-  const age = years != null && years >= 1 ? String(Math.floor(years)) : "";
 
   /* ── render ───────────────────────────────────────────────────────────── */
   const circle = (
@@ -300,6 +306,21 @@ export function CareHome() {
     </section>
   );
 
+  /* CARE-06: no calendar card; one link on the next-visit line. */
+  const calendarLink = person?.next ? <CalendarLink childName={name} dates={plan.all} adults={roster.adults} meUid={roster.me.uid} nowMs={nowMs} className="c2-cal" /> : null;
+  /* CARE-04: the Before view ends at From their side; home practice is one compact
+     row that opens Care › <person> › Home practice (CAP-Speech). */
+  const hasPractice = !!(person && prof && (role === "slp" || active));
+  const chev = <Icon name={lang === "he" ? "chevron_left" : "chevron_right"} size={18} />;
+  const practiceRow = hasPractice && (
+    <button type="button" className="c2-prow" onClick={() => openPractice(!active)} data-testid="care-practice-row" data-state={active ? "set" : "none"}>
+      <span className="min-w-0">
+        <b>{active ? c.practice.row(nextLabel, strip.practiced) : c.practice.add}</b>
+        {!active && <span className="c2-small">{c.practice.addSub}</span>}
+      </span>
+      {chev}
+    </button>
+  );
   /* AB-Care-D: the person is a navy band (who, their role line; the next visit and who takes the child at the end). */
   const head = person && (
     <section className="c2-band" aria-labelledby="c2-person-t" data-testid="care-person" data-role={person.role}>
@@ -314,6 +335,7 @@ export function CareHome() {
         {ownerLine
           ? <button type="button" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
           : <button type="button" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
+        {calendarLink}
       </div>
     </section>
   );
@@ -342,6 +364,12 @@ export function CareHome() {
         {strip.hasLast && <span><i className="visit" />{c.strip.visit}</span>}
         {person.next && <span><i className="next" />{c.strip.next}</span>}
       </div>
+      {/* AB-Care-Phone step 3: the visit outcome is reached from the last visit. */}
+      {phone && person.last?.whenIso && (
+        <button type="button" className="c2-link c2-lastv" onClick={() => setPhase("after")} data-testid="care-open-outcome">
+          {c.practice.lastVisit(fmtDayV10(person.last.whenIso, lang, new Date(nowMs)))}<Icon name={lang === "he" ? "chevron_left" : "chevron_right"} size={16} />
+        </button>
+      )}
     </section>
   );
   /* The one primary-move stamp of this leaf (surfaceContract "consult"). It sits
@@ -378,6 +406,7 @@ export function CareHome() {
             </div>
           )}
           {!active?.home.source && !prevOutcome && <p className="c2-small">{c.from.none}</p>}
+          {practiceRow}
         </div>
         <QuestionsCard role={role} all={questionsCol.items} onWrite={writeQuestions} bare />
       </div>
@@ -388,21 +417,6 @@ export function CareHome() {
     </section>
   );
 
-  const practiceParts = person && role && (
-    <>
-      {prof && (homeOpen ? (
-        <section className="c2-card">
-          <HomeProgramEntry key={childId} childId={childId} profession={prof} nextVisit={nextIso ? nextIso.slice(0, 10) : null} rows={programsCol.items} existingGoals={goalsCol.items} onConfirm={saveHomeProgram} onCancel={() => setHomeOpen(false)} />
-        </section>
-      ) : (role === "slp" || active) && (
-        <HomeCards enrolment={active} roleLabel={roleLabel} nextLabel={nextLabel} sinceLabel={sinceLabel} practiced={strip.practiced} toGo={strip.toGo}
-          words={langObsCol.items.filter((o) => sinceMs == null || Date.parse(o.timestamp) >= sinceMs).length}
-          onTried={(exId) => { if (active) void programsCol.upsert(toggleExerciseDay(active, exId)); }} onAdd={() => setHomeOpen(true)} />
-      ))}
-      {role === "slp" && <TalkTogetherPath programs={programsCol.items} />}
-      {role === "slp" && <ClipCoach />}
-    </>
-  );
   const before = person && role && (
     <>
       <VisitScreenCard childId={childId} childName={name} who={role} roleLabel={roleLabel} dateLabel={nextLabel}
@@ -410,7 +424,6 @@ export function CareHome() {
         onSwitch={(id, on) => setSwitches({ ...switches, [role]: { ...roleSwitches, [id]: on } })}
         ledger={ledger} sinceIso={sinceIso} fromLabel={fromLabel} toLabel={toLabel} sinceLabel={sinceLabel} hasClips={lines.some((l) => l.id === "clips")} primaryMoveStamp={moveStamp} />
       {fromSide}
-      {practiceParts}
     </>
   );
 
@@ -449,11 +462,9 @@ export function CareHome() {
       }} />
   );
 
-  const calendar = <CalendarCard childName={name} dates={plan.all} adults={roster.adults} meUid={roster.me.uid} nowMs={nowMs} />;
 
   const header = (
     <header className="c2-head">
-      <span className="c2-eyebrow">{c.eyebrow(name, age)}</span>
       <h1 className="hero" id="consult-h1" tabIndex={-1} data-testid="care-h1">{c.title}</h1>
       <p className="c2-lede">{c.lede}</p>
     </header>
@@ -469,17 +480,18 @@ export function CareHome() {
         ? <button type="button" onClick={() => setActiveTab("family-plan")} data-testid="care-person-owner">{ownerLine}</button>
         : <button type="button" onClick={() => setActiveTab("appointments")}>{c.person.addVisit}</button>}
       <p>{c.circle.access}</p>
+      {calendarLink}
     </section>
   );
   const openQs = roleQuestions.filter((q) => !q.answeredAt);
   const phoneSummary = person && role && (
     <>
-      {active?.home.source && (
-        <section className="c2-card c2-from pro" aria-label={c.from.pro} data-testid="care-from">
+      {active?.home.source ? (
+        <button type="button" className="c2-card c2-from pro c2-from-btn" aria-label={`${c.from.pro}: ${c.practice.row(nextLabel, strip.practiced)}`} onClick={() => openPractice()} data-testid="care-from">
           <span className="c2-chip pro" style={{ alignSelf: "flex-start" }}>{c.from.pro}</span>
           <p dir="auto"><b>{fmtDayV10(active.home.source.confirmedAt, lang, new Date(nowMs))}</b> · {active.home.exercises.map((e) => e.text).join(" · ")}</p>
-        </section>
-      )}
+        </button>
+      ) : practiceRow}
       <button type="button" className="c2-card c2-qsum" onClick={() => setQsOpen(!qsOpen)} aria-expanded={qsOpen} data-testid="care-questions-summary">
         <b>{c.phone.questions(openQs.length)}</b>
         <span className="c2-small" dir="auto">{openQs.length ? openQs.map((q) => q.text).join(" · ") : c.questions.empty}</span>
@@ -499,7 +511,6 @@ export function CareHome() {
       {stripCard}
       {phoneSummary}
       <button type="button" className="c2-btn fill wide c2-prep" onClick={() => setStep("screen")} data-testid="care-prepare-screen" {...moveStamp}>{c.phone.prepare}</button>
-      {practiceParts}
     </>
   ));
 
@@ -513,24 +524,68 @@ export function CareHome() {
     </>
   );
 
+  /* CARE-04 / CARE-05 (CAP-Speech phone): Care › <person> › Home practice — what the
+     therapist set as three daily cards (or the add-sheet flow), Talk Together, and the
+     clip coach with its consent. Counts only; it never assesses speech. */
+  const sheetEntry = prof && homeOpen && (
+    <section className="c2-card" data-testid="care-sheet-flow">
+      <HomeProgramEntry key={`${childId}:${homeOpen}`} childId={childId} profession={prof} variant="care" care={{ lede: c.practice.sheetLede, steps: c.practice.steps, stepsLabel: c.practice.stepsLabel, keep: c.practice.keep, cardsHead: c.home.cards, photo: c.practice.photo, photoAlt: c.practice.photoAlt, d4Note: c.practice.d4Note }} nextVisit={nextIso ? nextIso.slice(0, 10) : null} rows={programsCol.items} existingGoals={goalsCol.items}
+        initialState={homeOpen === "fix" && active ? { ...initialEntryState(prof), exercises: active.home.exercises.map((e) => ({ text: e.text, shelf: e.shelf })) } : undefined}
+        onConfirm={saveHomeProgram} onCancel={closeSheet} />
+    </section>
+  );
+  const practiceView = (
+    <div className="c2-practice" data-testid="care-practice">
+      <button type="button" className="c2-crumb" onClick={() => goToRoute("consult")} data-testid="care-practice-back">
+        <Icon name={lang === "he" ? "chevron_right" : "chevron_left"} size={18} />
+        <span>{[c.practice.back(roleLabel || c.title), sinceLabel ? c.person.since(sinceLabel) : ""].filter(Boolean).join(" · ")}</span>
+      </button>
+      <h1 className="hero c2-practice-h1" id="consult-h1" tabIndex={-1} data-testid="care-h1">{homeOpen ? c.practice.sheetTitle : c.home.title(nextLabel)}</h1>
+      {hasPractice ? (
+        <div className={phone ? "c2-practice-col" : "c2-practice-grid"}>
+          <div className="c2-main">
+            {sheetEntry || (
+              <HomeCards enrolment={active} roleLabel={roleLabel} nextLabel={nextLabel} sinceLabel={sinceLabel} practiced={strip.practiced} toGo={strip.toGo} hideHead
+                words={langObsCol.items.filter((o) => sinceMs == null || Date.parse(o.timestamp) >= sinceMs).length}
+                onTried={(exId) => { if (active) void programsCol.upsert(toggleExerciseDay(active, exId)); }} onAdd={() => setHomeOpen("add")} onFix={() => setHomeOpen("fix")}
+                onFeeds={() => goToRoute("consult")} />
+            )}
+            {role === "slp" && <TalkTogetherPath programs={programsCol.items} />}
+          </div>
+          <div className="c2-side">
+            {role === "slp" && <ClipCoach />}
+            <section className="c2-card c2-note" aria-labelledby="c2-nt-t" data-testid="care-not-therapy">
+              <h2 id="c2-nt-t" className="c2-hd kicker">{c.practice.notTherapyTitle}</h2>
+              <p className="c2-body">{c.practice.notTherapy}</p>
+            </section>
+          </div>
+        </div>
+      ) : <section className="c2-card"><p className="c2-body">{c.practice.none}</p></section>}
+    </div>
+  );
+
+  /* AB-Care-Phone step 3: the visit outcome on its own, back to Before. */
+  const phoneAfter = person && role && (
+    <>
+      <button type="button" className="c2-crumb" onClick={() => setPhase("before")} data-testid="care-outcome-back">
+        <Icon name={lang === "he" ? "chevron_right" : "chevron_left"} size={18} /><span>{c.phone.back}</span>
+      </button>
+      {after}
+    </>
+  );
+
   return (
-    <DsRoot composition={composition} className="c2" data-testid="care-home" data-module="care-home" dir={lang === "he" ? "rtl" : "ltr"}>
+    <DsRoot composition={composition} className="c2" data-testid="care-home" data-module="care-home" data-view={view} dir={lang === "he" ? "rtl" : "ltr"}>
       <ReceiptNoteLine note={receipt.note} testId="care-receipt" />
-      {phone ? (
+      {view === "practice" ? practiceView : phone ? (
         <>
+          {/* AB-Care-Phone: one path in three steps — Before, the visit screen, the outcome.
+              No safety card, ledger, calendar card, Worried or practice parts on them:
+              the emergency route is the shell's Safety entry. */}
           {header}
-          {/* Needs someone now comes first, as on the desktop's right column: a
-              parent who lands here in a worry never scrolls for the number. */}
-          {onScreen ? null : safety}
-          {onScreen ? null : circle}
-          {onScreen ? null : phaseRow}
-          {phase === "before" ? phoneBefore : after}
-          {onScreen ? safety : null}
+          {phase === "before" && !onScreen ? circle : null}
+          {phase === "before" ? phoneBefore : phoneAfter}
           {!person && <section className="c2-card"><p className="c2-body">{c.circle.empty(name)}</p></section>}
-          {since}
-          {ledgerCard}
-          {calendar}
-          {worried}
         </>
       ) : (
         <div className="c2-grid">
@@ -544,7 +599,6 @@ export function CareHome() {
             {safety}
             {ledgerCard}
             {since}
-            {calendar}
           </div>
         </div>
       )}
