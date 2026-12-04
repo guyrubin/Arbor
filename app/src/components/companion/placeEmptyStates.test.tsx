@@ -145,12 +145,12 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
    (picture, "A good moment needs no other reason.", one Keep a moment) was
    dropped on purpose: like My child, the first-time state is the page itself.
    H19 (Arbor 2.0 R2): the doors left; the frame's cards are ready-made and say
-   so, and the catalog under it is open.
+   so, and the catalog under it is folded (TOGETHER-09: "More routines" opens it).
    What stays pinned: the first visit renders the routines, says
    nothing it cannot back up (no empty sentence, no stand-in CTA), writes
    nothing, and a pending or failed read never blanks the page. */
 describe("VIS-07 · Together: the first-time Routines page is the routines (v10.1)", () => {
-  it.each(LANGS)("%s: nothing on record still draws every routine (catalog open), with no empty branch and no Keep a moment", (lang) => {
+  it.each(LANGS)("%s: nothing on record still draws every routine (in the folded catalog), with no empty branch and no Keep a moment", (lang) => {
     state.lang = lang;
     const html = renderTogether();
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
@@ -164,7 +164,8 @@ describe("VIS-07 · Together: the first-time Routines page is the routines (v10.
     expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles.length);
     expect(html.match(/data-primary-move=/g)).toHaveLength(tiles.length);
     expect(html.match(/data-module=/g)).toHaveLength(2); // H19: the Together frame and the catalog
-    expect(html).toMatch(/<details[^>]*data-testid="together-catalog" open=""/);
+    expect(html).toMatch(/<details[^>]*data-testid="together-catalog">/);
+    expect(html).toContain('data-testid="together-more-routines"');
     expect(html).not.toContain('data-testid="together-door-story"');
     // Nothing ticked this week: no "Done together this week" line.
     expect(html).not.toContain('data-testid="together-done-week"');

@@ -53,7 +53,9 @@ describe("storiesWorthKicker", () => {
 describe("Stories wires the shared card", () => {
   const src = readFileSync(resolve(__dirname, "../tabs/HeroJourneyTab.tsx"), "utf8");
   it("renders NowWorthKnowing with the picked cardId inside the family section, only when there is one", () => {
-    const family = src.slice(src.indexOf('<RouteSection id="family"'), src.indexOf('<RouteSection id="pictures"'));
+    // TOGETHER-01: the family section moved into the More stories sheet (no RouteSections).
+    const family = src.slice(src.indexOf('<section id="family">'), src.indexOf('<section id="pictures">'));
+    expect(family.length).toBeGreaterThan(0);
     expect(family).toContain("{worthCard && (");
     expect(family).toContain("<NowWorthKnowing");
     expect(family).toContain("cardId={worthCard}");

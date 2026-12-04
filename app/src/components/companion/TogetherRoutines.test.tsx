@@ -176,9 +176,9 @@ for (const lang of ["en", "he"] as const) describe(`v10.1 · Together's Routines
     expect(block).not.toContain('data-testid="together-fits"');
     // Each card offers the start in words.
     expect(block.split(tr(lang, "companion.together-view.routines-start")).length - 1).toBe(10);
-    // H19 re-pin: the module is the catalog disclosure under the frame, open while nothing is started;
-    // the v10.1 header band (#times, its h1, figure and index) is gone — the page's h1 is visually hidden.
-    expect(moduleTag(html, "together-routines")).toMatch(/^<details class="tg-catalog group" id="routines" data-module="together-routines" data-testid="together-catalog" open="">$/);
+    // H19 re-pin: the module is the catalog disclosure under the frame; TOGETHER-09: folded even while
+    // nothing is started (the frame's "More routines" opens it). The v10.1 header band is gone — the page's h1 is visually hidden.
+    expect(moduleTag(html, "together-routines")).toMatch(/^<details class="tg-catalog group" id="routines" data-module="together-routines" data-testid="together-catalog">$/);
     expect(html).toContain('<div class="tg-stack dm-pm"');
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain(`<h1 class="sr-only">${TOGETHER_FRAME_COPY[lang].routinesT}</h1>`);

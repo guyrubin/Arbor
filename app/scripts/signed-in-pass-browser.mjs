@@ -322,7 +322,8 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
         await step('goal-save', async () => {
           // Arbor 2.0 H15 (2 Dec): the goal left the portrait; it is set from Daily Play — its focus
           // line once a goal exists or with no plan, else the plan card's "Choose what you're working on".
-          await go('#/daily-play');
+          // TOGETHER-01: the goal line and the plan card live in today's game sheet, which this address opens.
+          await go('#/daily-play?play=today');
           const door = page.locator('[data-testid="daily-play-goals-edit"], [data-testid="plan-set-focus-optional"]').first();
           await door.waitFor({ timeout: WAIT_MS });
           await door.click();

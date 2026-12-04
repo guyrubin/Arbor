@@ -40,7 +40,8 @@ vi.mock("../../practice/usePracticeData", () => ({
   usePracticeData: () => ({ speech: { items: [] }, mimic: { items: [] }, adventures: { items: [] }, events: { items: [] }, missions: { items: [] } }),
 }));
 vi.mock("../../hooks/useChildCollection", () => ({ useChildCollection: () => ({ items: [], loaded: true, upsert: async () => undefined }) }));
-vi.mock("../ui/Modal", () => ({ Modal: () => null }));
+// TOGETHER-01: the ideas and the games render in Play's "More games and courses" sheet (an open dialog's children).
+vi.mock("../ui/Modal", () => ({ Modal: ({ open, children }: { open: boolean; children?: React.ReactNode }) => (open ? children : null) }));
 
 import TogetherView from "../companion/TogetherView";
 import DailyPlayTab from "../tabs/DailyPlayTab";
@@ -53,8 +54,12 @@ const renderWith = (Component: React.ComponentType, child: ChildProfile, lang: U
   ui.lang = lang;
   return renderToStaticMarkup(React.createElement(Component));
 };
-/** Together › Play (#/daily-play): where the together ideas, the games and the hand-over render now. */
-const render = (child: ChildProfile, lang: UiLang) => renderWith(DailyPlayTab, child, lang);
+/** Together › Play (#/daily-play): the together ideas and the games render in its "More games and courses"
+ *  sheet (TOGETHER-01), which the address #/daily-play?section=games opens. */
+const render = (child: ChildProfile, lang: UiLang) => {
+  vi.stubGlobal("window", { location: { hash: "#/daily-play?section=games" }, addEventListener: () => {}, removeEventListener: () => {}, setTimeout, clearTimeout });
+  try { return renderWith(DailyPlayTab, child, lang); } finally { vi.unstubAllGlobals(); }
+};
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/[‎‏⁦-⁩]/g, "").replace(/\s+/g, " ");
 
 describe("B-PLAY-24 · Together by band", () => {
@@ -66,19 +71,22 @@ describe("B-PLAY-24 · Together by band", () => {
       expect(html).toContain('data-module="play-together-ideas"');
       expect(html).not.toContain('data-module="play-games"');
       expect(html).not.toContain('data-testid="together-start-playing"');
-      expect(html).toContain('data-testid="together-gate"');
-      expect(plain(html)).toMatch(lang === "en" ? /From 3, Leni can play on her own/ : /מגיל 3, Leni תוכל לשחק כאן לבד/);
-      // v10.1: Play's one move is log-play on the picks (choose-together left with the old Together page).
+      // TOGETHER-01 re-pin: the second hand-over and its gate card left Play (the Kids Studio sheet,
+      // from the rail or the button top right, is the one door); Leni still gets no games.
+      expect(html).not.toContain('data-testid="together-gate"');
+      // Play's one move is log-play, on the first game card (choose-together left with the old Together page).
       expect(html.match(/data-primary-move="[^"]*"/g)).toEqual(['data-primary-move="log-play"']);
       // H19: Routines has no doors at any age (Play and Stories are the shell's pills).
       const routines = renderWith(TogetherView, LENI, lang);
       expect(routines).not.toContain('data-testid="together-door-');
     });
 
-    it(`${lang}: Dylan (5 y) gets the fitting games and the gate card's Start playing`, () => {
+    it(`${lang}: Dylan (5 y) gets the fitting games; the way in is the rail's Kids Studio card`, () => {
       const html = render(DYLAN, lang);
       expect(html).toContain('data-module="play-games"');
-      expect(html).toContain('data-testid="together-start-playing"');
+      // TOGETHER-01 re-pin: no second hand-over on Play; the rail's Kids Studio card opens the one sheet.
+      expect(html).not.toContain('data-testid="together-start-playing"');
+      expect(html).toContain('data-testid="together-kids-start"');
       expect(html.match(/data-primary-move="[^"]*"/g)).toEqual(['data-primary-move="log-play"']);
       const { worlds } = studioWorldsForChild(lang, DYLAN);
       expect(worlds.length).toBeGreaterThan(2);

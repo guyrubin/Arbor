@@ -24,6 +24,18 @@
 .ds .tgf-seg .tx{min-width:0;display:flex;flex-direction:column}
 .ds .tgf-seg .tx b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ds .tgf-seg .tx span{font-size:11.5px;color:color-mix(in srgb, var(--card) 86%, var(--k-date));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* TOGETHER-02: on desk the items sit on an evening track by their minutes; the hour ticks run under it. */
+.ds .tgf-line.tgf-track{position:relative;display:block;height:64px;padding:0;background:color-mix(in srgb, var(--card) 7%, transparent)}
+.ds .tgf-track .tgf-seg{position:absolute;top:8px;bottom:8px;padding:0 10px;min-width:44px}
+.ds .tgf-track .tgf-seg.plan{background:color-mix(in srgb, var(--k-step) 55%, var(--k-date))}
+.ds .tgf-track .tgf-seg.moment{background:color-mix(in srgb, var(--k-kid) 60%, var(--k-date))}
+.ds .tgf-track .tgf-seg.date{background:color-mix(in srgb, var(--sapphire) 60%, var(--k-date))}
+.ds .tgf-track .tgf-seg.done{background:color-mix(in srgb, var(--k-plan) 70%, var(--k-date))}
+.ds .tgf-axis{position:relative;height:14px}
+.ds .tgf-axis span{position:absolute;top:0;transform:translateX(-50%);font-size:10.5px;font-weight:600;line-height:14px;color:color-mix(in srgb, var(--card) 62%, var(--k-date));font-variant-numeric:tabular-nums}
+.ds .tgf-axis span.last{transform:translateX(-100%)}
+.ds .tgf[dir="rtl"] .tgf-axis span{transform:translateX(50%)}
+.ds .tgf[dir="rtl"] .tgf-axis span.last{transform:translateX(100%)}
 .ds .tgf-tonight-go{flex:none;align-self:center;display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;max-width:240px;padding:12px 16px;border-radius:18px;border:0;background:var(--card);color:var(--k-date);cursor:pointer;text-align:start;font:inherit}
 .ds .tgf-tonight-go b{font-size:14px;line-height:1.25}
 .ds .tgf-tonight-go span{font-size:11.5px;color:var(--ink-soft)}
@@ -48,6 +60,20 @@
 .ds .tgf-steps li b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--k-step);color:var(--card);font-size:10px}
 .ds .tgf-steps li.on{background:var(--k-plan-w);color:var(--k-plan-i)}
 .ds .tgf-steps li.on b{background:var(--k-plan)}
+/* TOGETHER-04: tickable step chips (aria-pressed), the 5px bar and the step line. */
+.ds .tgf-run{display:flex;flex-direction:column;gap:6px}
+.ds .tgf-bar{display:block;height:5px;border-radius:3px;background:var(--k-step-w);overflow:hidden}
+.ds .tgf-bar i{display:block;height:100%;border-radius:3px;background:var(--k-plan);transition:inline-size .2s ease}
+.ds .tgf-run .tgf-steps li{padding:0;background:none;min-height:0}
+.ds .tgf-run .tgf-steps button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:999px;border:0;cursor:pointer;font:600 12.5px var(--font-sans);background:var(--well);color:var(--ink-soft);text-align:start;position:relative}
+.ds .tgf-run .tgf-steps button::after{content:"";position:absolute;inset:-4px 0}
+.ds .tgf-run .tgf-steps button b{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;background:var(--k-step);color:var(--card);font-size:10px}
+.ds .tgf-run .tgf-steps button.on{background:var(--k-plan-w);color:var(--k-plan)}
+.ds .tgf-run .tgf-steps button.on b{background:var(--k-plan)}
+.ds .tgf-run .tgf-steps button:focus-visible,.ds .tgf-inline:focus-visible,.ds .tgf-more:focus-visible,.ds .tgf-ai-go:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+.ds .tgf-stepline{font-size:11.5px;line-height:1.4;color:var(--ink-soft)}
+.ds .tgf-inline{display:inline;padding:0;border:0;background:none;font:600 11.5px var(--font-sans);color:var(--sapphire-deep);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ds .tgf-more{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 2px;border:0;background:none;font:600 14px var(--font-sans);color:var(--sapphire-deep);cursor:pointer;vertical-align:middle}
 .ds .tgf-stones{display:flex;gap:4px}
 .ds .tgf-stones i{display:block;height:6px;flex:1;border-radius:3px;background:var(--rule)}
 .ds .tgf-stones i.d{background:var(--k-plan)}
@@ -60,7 +86,9 @@
 .ds .tgf-ai{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:20px;background:color-mix(in srgb, var(--card) 70%, transparent);box-shadow:inset 0 0 0 1.5px var(--k-step-w)}
 .ds .tgf-ai .ic{flex:none;color:var(--k-step)}
 .ds .tgf-ai .tx{flex:1;font-size:14px;line-height:1.45}
-.ds .tgf-ai-go{flex:none;min-height:44px}
+/* TOGETHER-06: the banner's one button is the board's filled violet button.sm (no other page's class). */
+.ds .tgf-ai-go{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--k-step);color:var(--card);font:600 13px var(--font-sans);white-space:nowrap;cursor:pointer}
+.ds .tgf-ai-go:hover{background:color-mix(in srgb, var(--k-step) 88%, var(--ink))}
 
 .ds .tgf-rail{display:flex;flex-direction:column;gap:14px;min-width:0}
 .ds .tgf-side{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:22px;background:var(--card);box-shadow:var(--shadow-tile);min-width:0}
@@ -111,6 +139,8 @@
 .ds .tgf.m .tgf-body{grid-template-columns:minmax(0,1fr);gap:14px}
 .ds .tgf.m .tgf-cards{grid-template-columns:minmax(0,1fr)}
 .ds .tgf.m .tgf-ai{flex-wrap:wrap}
+.ds .tgf.m .tgf-ai .tx{flex:1 1 220px}
+.ds .tgf.m .tgf-ai-go{margin-inline-start:30px}
 @media (prefers-reduced-motion:reduce){.ds .tgf *{transition:none !important;animation:none !important}}
 
 @container tgf (max-width:720px){.ds .tgf-cards{grid-template-columns:minmax(0,1fr)}}
