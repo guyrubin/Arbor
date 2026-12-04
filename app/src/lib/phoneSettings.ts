@@ -16,7 +16,7 @@
  *
  * D2 (1 Dec): the lock-screen card and widgets are OFF by default and show no
  * child's name unless the parent chose it (`showChildName`, default false).
- * Health and watch are not stored: they are honest "not on this phone yet"
+ * Health, watch and car listening are not stored: they are honest "not on this phone yet"
  * states (phoneCapabilityStatus) until a native integration exists.
  *
  * Pure apart from localStorage and a window event; no Firebase, no React
@@ -88,7 +88,8 @@ export type PhoneSettingKey = keyof PhoneSettings;
 
 /* ── Health and watch: honest states ────────────────────────────────────── */
 
-export type PhoneCapability = "health" | "watch";
+/** "car": read-aloud and stories as a CarPlay / Android Auto audio source (H32). */
+export type PhoneCapability = "health" | "watch" | "car";
 /** "not-yet": nothing on this phone reads or writes it yet (the row says so
  *  plainly, with no switch). Change to "available" only with a native
  *  integration behind it. */

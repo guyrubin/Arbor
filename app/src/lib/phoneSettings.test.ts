@@ -79,6 +79,7 @@ describe("H32 phoneSettings", () => {
   it("health and watch are honest not-yet states", () => {
     expect(phoneCapabilityStatus("health")).toBe("not-yet");
     expect(phoneCapabilityStatus("watch")).toBe("not-yet");
+    expect(phoneCapabilityStatus("car")).toBe("not-yet");
   });
 
   it("is a registered account device key", () => {
