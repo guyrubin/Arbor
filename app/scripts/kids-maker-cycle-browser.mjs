@@ -381,11 +381,18 @@ export async function play(h, game) {
 
   if (game.id === 'crank-works') {
     const steps = new Set(); let turns = 0, looks = 0, joints = 0;
+    const crankStep = () => page.evaluate(() => document.querySelector('.ck-world')?.getAttribute('data-crank-step') ?? null);
+    // The game runs on its own clock: with reduced motion the last turn can finish the finale and mount the result
+    // between reading the step and tapping. A tap only counts as failed if the game is still on that step.
+    const pressOn = async (selector, step) => {
+      try { await press(page.locator(selector)); return true; }
+      catch (error) { if (await done() || await crankStep() !== step) return false; throw error; }
+    };
     for (let i = 0; i < 200 && !await done(); i++) {
-      const step = await page.evaluate(() => document.querySelector('.ck-world')?.getAttribute('data-crank-step')); steps.add(step);
-      if (step === 'turnIt') { await press(page.locator('[data-crank-turn]')); turns++; await advance(600); }
-      else if (step === 'lookIn') { await press(page.locator('[data-crank-look]')); looks++; await advance(3400); }
-      else if (step === 'pickUp') { await press(page.locator('[data-crank-place]')); await advance(1600); }
+      const step = await crankStep(); steps.add(step);
+      if (step === 'turnIt') { if (await pressOn('[data-crank-turn]', step)) turns++; await advance(600); }
+      else if (step === 'lookIn') { if (await pressOn('[data-crank-look]', step)) looks++; await advance(3400); }
+      else if (step === 'pickUp') { await pressOn('[data-crank-place]', step); await advance(1600); }
       else if (step === 'testJoint') {
         assert.equal(joints, 0, 'The joint test starts once in the authored first chapter');
         const observations = []; h.metrics.jointTest = { observations };
