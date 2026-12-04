@@ -188,11 +188,14 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
       const pageErrors = [];
       const consoleErrors = [];
       const api = [];
+      /** Firestore writes and listens (host, RPC name, status): tells a lost commit from a stale read. */
+      const firestore = [];
       let appEntitlement = null;
       page.on('pageerror', (error) => pageErrors.push(error.message.slice(0, 300)));
       page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)); });
       page.on('response', async (response) => {
         const url = new URL(response.url());
+        if (url.hostname === 'firestore.googleapis.com') { firestore.push({ rpc: url.pathname.split('/').pop(), method: response.request().method(), status: response.status() }); return; }
         if (url.origin !== origin || !url.pathname.startsWith('/api/')) return;
         api.push({ path: url.pathname.replace(/\/[^/]*child[^/]*$/i, '/:childId'), method: response.request().method(), status: response.status() });
         if (url.pathname === '/api/entitlement' && response.ok()) { try { appEntitlement = await response.json(); } catch { /* unreadable */ } }
@@ -216,7 +219,15 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
         } catch (error) {
           cell.steps[name] = 'failed';
           await page.screenshot({ path: path.join(out, `${viewport.id}-failed.png`), fullPage: true }).catch(() => {});
-          const diagnostics = { cell: viewport.id, step: name, url: page.url(), error: error instanceof Error ? error.message.slice(0, 600) : String(error), api: api.slice(-30), apiErrors: api.filter((r) => r.failure || r.status >= 400), consoleErrors: consoleErrors.slice(-20), pageErrors };
+          // The shell scrolls inside a fixed frame, so a full-page shot shows only the top: also shoot the plan card.
+          const plan = page.locator('[data-module="play-daily-plan"]').first();
+          if (await plan.count().catch(() => 0)) { await plan.scrollIntoViewIfNeeded().catch(() => {}); await plan.screenshot({ path: path.join(out, `${viewport.id}-failed-plan.png`) }).catch(() => {}); }
+          const dom = await page.evaluate(() => {
+            const has = (selector) => !!document.querySelector(selector);
+            return { dailyPlan: has('[data-module="play-daily-plan"]'), goalLine: has('[data-testid="daily-play-goals-edit"]'), setFocusDoor: has('[data-testid="plan-set-focus-optional"]'),
+              goalDialog: has('[role="dialog"] [data-testid^="goal-"]'), statusLines: [...document.querySelectorAll('[role="status"]')].map((el) => (el.textContent || '').trim().slice(0, 120)).filter(Boolean).slice(0, 4), offlineStrip: document.querySelector('[data-offline-strip]')?.getAttribute('data-offline-strip') ?? null, online: navigator.onLine };
+          }).catch(() => null);
+          const diagnostics = { dom, firestore: firestore.slice(-40), cell: viewport.id, step: name, url: page.url(), error: error instanceof Error ? error.message.slice(0, 600) : String(error), api: api.slice(-30), apiErrors: api.filter((r) => r.failure || r.status >= 400), consoleErrors: consoleErrors.slice(-20), pageErrors };
           await fs.writeFile(path.join(out, `${viewport.id}-diagnostics.json`), JSON.stringify(diagnostics, null, 2)).catch(() => {});
           record({ ok: false, ms: Date.now() - t0, ...diagnostics, api: undefined });
           throw error;
@@ -323,6 +334,9 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           await byId('goal-save').click();
           await byId('goal-confirm').waitFor({ state: 'detached', timeout: WAIT_MS });
           await page.locator('[role="dialog"]:has([data-testid="goal-current"], [data-testid^="goal-choice-"])').waitFor({ state: 'detached', timeout: WAIT_MS });
+          // The focus line renders the goal only after the server acknowledged the save (saveChildGoal resolves
+          // after its transaction): wait for it, so the reload below tests the stored goal, not an in-flight write.
+          await page.waitForFunction(() => document.querySelectorAll('[data-testid="daily-play-goals-edit"] bdi').length === 1, null, { timeout: WAIT_MS });
           await page.reload({ waitUntil: 'domcontentloaded' });
           await byId('daily-play-goals-edit').waitFor({ timeout: WAIT_MS });
           await page.waitForFunction(() => document.querySelectorAll('[data-testid="daily-play-goals-edit"] bdi').length === 1, null, { timeout: WAIT_MS });
