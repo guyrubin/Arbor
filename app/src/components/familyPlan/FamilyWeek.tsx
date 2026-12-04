@@ -8,7 +8,7 @@ import { AskLines, StateChip } from "./DateSheet";
 import { ThreadLine } from "./ReviewSheet";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, dayShort, momentLabel, rangeLabel, weekdayLong, weekdayShort, whenLabel, type Lang } from "./format";
-import { StateMark, coveredLine, kindIcon, nameOf, reasonLine, shortLabel, stateWord } from "./weekParts";
+import { StateMark, coveredLine, kindIcon, laneLabel, nameOf, reasonLine, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
 
@@ -75,7 +75,7 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
       <button key={item.id} type="button" className="fw-ev" aria-pressed={selected?.item.id === item.id} onClick={() => setPicked(item.id)}
         aria-label={c.tokenLabel(item.title, `${whenLabel(item, lang)}, ${stateWord(state, c)}`)} data-state={state}>
         <span className="fw-ev-h" aria-hidden="true"><Icon name={kindIcon(item)} size={14} /><StateMark state={state} /></span>
-        <span className="fw-ev-l" dir="auto">{shortLabel(item.title)}</span>
+        <span className="fw-ev-l" dir="auto">{laneLabel(item, c)}</span>
         {item.time && <span className="fw-ev-t">{item.time}</span>}
       </button>
     );

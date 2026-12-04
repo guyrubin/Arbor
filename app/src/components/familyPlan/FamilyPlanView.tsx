@@ -28,7 +28,8 @@ import "./familyPlan.css";
  * one route — Inbox (the default, `#/family-plan` or `?view=inbox`) and Next
  * two weeks (`?view=weeks`). The retired v10.1 "This week" view's address
  * (`?view=overview`) opens the inbox; its held-change review lives on the
- * inbox and its requests and reminders on each date's rail.
+ * inbox, as do its requests and reminders timeline, the asked / accepted /
+ * done counts and "Add to my calendar" for every open date (Requests.tsx).
  */
 export type FamilyPlanViewId = "inbox" | "weeks";
 export const familyPlanViewOf = (q: URLSearchParams): FamilyPlanViewId => (q.get("view") === "weeks" ? "weeks" : "inbox");
@@ -99,7 +100,7 @@ export default function FamilyPlanView() {
     if (desk && view !== "inbox") goToRoute("family-plan", {});
     setSheet({ at: "message" });
   };
-  const identity: AdultIdentity = { meUid: plan.me.uid, roster: plan.roster.adults, selfEmail: plan.me.email ?? null };
+  const identity: AdultIdentity = { meUid: plan.me.uid, roster: plan.roster.adults, selfName: plan.roster.selfName ?? null, selfEmail: plan.me.email ?? null };
 
   const addToCalendar = async (items: FamilyPlanDate[]) => {
     const file = familyPlanToIcs(items.filter((d) => d.status === "open"), Date.now());
@@ -153,7 +154,7 @@ export default function FamilyPlanView() {
         {arrival && <FirstArrival plan={plan} lang={lang} c={c} childName={childProfile.name} identity={identity} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onPortrait={() => { window.location.hash = "#/my-child"; }} />}
         {!arrival && view === "weeks" && desk && <FamilyWeek plan={plan} lang={lang} c={c} childName={childProfile.name} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} identity={identity} />}
         {!arrival && view === "weeks" && !desk && <NextTwoWeeksList plan={plan} lang={lang} c={c} childName={childProfile.name} childId={childProfile.id} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onVisit={() => setActiveTab("appointments")} identity={identity} />}
-        {view === "inbox" && <FamilyInbox plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} identity={identity} pending={pending} draft={draft} />}
+        {view === "inbox" && <FamilyInbox plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} onCalendar={() => void addToCalendar(plan.dates)} identity={identity} pending={pending} draft={draft} />}
       </div>
       {sheets}
     </DsRoot>

@@ -78,7 +78,7 @@ export function useFamilyPlanDates(childId: string): FamilyPlanWeek & { collecti
   return { loaded: collection.loaded, all, ...derived, usual: usualRecord?.usual ?? {}, usualRecord, collection, now };
 }
 
-export type FamilyPlanAdults = { state: "loading" | "ready" | "failed" | "signed-out"; adults: FamilyPlanAdult[]; invited: ShareGrant[] };
+export type FamilyPlanAdults = { state: "loading" | "ready" | "failed" | "signed-out"; adults: FamilyPlanAdult[]; invited: ShareGrant[]; /** FAMILY-09: the reader's own account name, for their avatar initial (display only, never written to a date). */ selfName?: string | null };
 
 /** The owner, then the co-parents who joined this child's family on a share grant. */
 export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: FamilyPlanAdult } {
@@ -105,7 +105,7 @@ export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: Famil
   const carers: FamilyPlanAdult[] = roster.grants
     .filter((g) => g.role === "carer" && g.taskId)
     .map((g) => ({ uid: carerUid(g.id), role: "carer", email: g.recipientEmail, grantId: g.id }));
-  return { state: roster.state, adults: [me, ...joined, ...carers], invited: family.filter((g) => !g.acceptedAt), me };
+  return { state: roster.state, adults: [me, ...joined, ...carers], invited: family.filter((g) => !g.acceptedAt), me, selfName: user?.displayName ?? null };
 }
 
 /** One receipt for the last parent action, with Undo. */

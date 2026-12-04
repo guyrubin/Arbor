@@ -70,3 +70,31 @@ export function shortLabel(title: string, max = 14): string {
   const sp = cut.lastIndexOf(" ");
   return `${(sp > 4 ? cut.slice(0, sp) : t.slice(0, max)).replace(/[,.;:·-]+$/, "")}…`;
 }
+
+/** Leading words a lane label skips: the verb or article before the thing itself. */
+const LANE_SKIP = new Set(["the", "a", "an", "to", "return", "bring", "send", "sign", "pay", "fill", "את", "להחזיר", "להביא", "לשלוח", "לחתום", "לשלם", "למלא"]);
+
+/**
+ * FAMILY-02 (AB-Family-Week "Form", "Speech", "Visit 11:30"): a lane block's
+ * label is whole words that fit a narrow day column — never a word cut with
+ * an ellipsis. A form or a payment is named by its kind word; otherwise the
+ * title's first words (skipping a leading verb or article), at most two lines
+ * of about `line` characters each. The full title rides the block's name.
+ */
+export function laneLabel(item: Pick<FamilyPlanDate, "kind" | "title" | "sourceLine" | "origin">, c: Pick<FamilyPlanCopy, "kindLabel">, line = 7): string {
+  const k = itemKindLabel(item);
+  if (item.origin !== "visit" && (k === "form" || k === "pay")) return c.kindLabel[k];
+  const words = item.title.trim().split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < words.length - 1 && LANE_SKIP.has(words[i].toLocaleLowerCase())) i++;
+  const rest = words.slice(i);
+  const lines: string[] = [];
+  for (const w of rest) {
+    const cur = lines[lines.length - 1];
+    if (cur !== undefined && cur.length + 1 + w.length <= line) lines[lines.length - 1] = `${cur} ${w}`;
+    else if (lines.length < 2 && (lines.length === 0 || w.length <= line)) lines.push(w);
+    else break;
+  }
+  const out = lines.join(" ").replace(/[,.;:·-]+$/, "");
+  return out.charAt(0).toLocaleUpperCase() + out.slice(1);
+}

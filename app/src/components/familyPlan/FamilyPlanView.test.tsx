@@ -105,6 +105,43 @@ describe("FAMILY-06 · two views, Inbox by default", () => {
     expect(count(html, "data-primary-move=")).toBe(1);
   });
 
+  it.each(["desk", "phone"] as const)("%s: the retired view's requests timeline is rehomed on the inbox — every ask and reminder, the counts and Add to my calendar", (composition) => {
+    h.composition = composition;
+    const html = render();
+    const t = text(html);
+    const c = familyPlanCopy.en;
+    expect(html).toContain('data-testid="family-plan-requests"');
+    expect(t).toContain(c.requestsReminders);
+    expect(t).toContain(c.alineRequest("Parent.two"));
+    // Every queued reminder across all dates, not only the selected one's.
+    expect(t).toContain(c.alineReminder("Return the visit form", c.forYou));
+    expect(t).toContain(c.alineReminder("Class photo", c.forAdult("Parent.two")));
+    expect(html).toContain('data-testid="family-plan-calendar-all"');
+    expect(t).toContain(c.addToCalendar);
+    // Counts, never a verdict: asked / accepted / done.
+    expect(html).toMatch(/data-standing="asked"[\s\S]*?<dd>1<\/dd>/);
+    expect(html).not.toMatch(/%|score|grade/i);
+    expect(count(html, "data-primary-move=")).toBe(1);
+  });
+
+  it("phone: the held change nested under its version card keeps a short chip (the time only)", () => {
+    h.composition = "phone";
+    const [form, visit, later, pj] = seed();
+    h.rows = [form, holdChange(visit, { date: visit.date, time: "11:30", sourceLine: "We now start at 11:30." }, ISO), later, pj];
+    const t = text(render());
+    expect(t).toContain("Arbor draft · ");
+    expect(t).not.toContain("from version 2 of the message");
+  });
+
+  it("HE: the requests card speaks Hebrew", () => {
+    h.lang = "he";
+    const t = text(render());
+    const c = familyPlanCopy.he;
+    expect(t).toContain(c.requestsReminders);
+    expect(t).toContain(c.addToCalendar);
+    expect(t).not.toContain(familyPlanCopy.en.requestsReminders);
+  });
+
   it.each(["desk", "phone"] as const)("%s empty: the inbox's empty state, one primary (Add a school message), no zero figures", (composition) => {
     h.rows = []; h.composition = composition;
     const html = render();

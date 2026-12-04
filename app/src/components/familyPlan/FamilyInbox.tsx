@@ -13,6 +13,7 @@ import { HeldChangeCard, heldChangeOf } from "./PlanChange";
 import { StateMark, coveredLine, reasonLine, shortLabel, stateWord } from "./weekParts";
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
 import { UsualWeek } from "./UsualWeek";
+import { RequestsCard } from "./Requests";
 
 /** The one device key the weekly time-saved tap keeps: the week id it was asked in (no names, no text). */
 export const TIME_SAVED_WEEK_KEY = "arbor.familyPlan.timeSavedAskedWeek";
@@ -53,6 +54,19 @@ export function eveningLine(plan: Pick<FamilyPlanApi, "all" | "window" | "fortni
   if (plan.fortnight.needs.length) lines.push(c.briefingNeeds(plan.fortnight.needs.length));
   for (const d of plan.all.filter((x) => x.status === "open" && x.date <= tomorrow && x.date >= plan.window.today && itemKindLabel(x) === "pay")) lines.push(c.briefingNotDone(d.title));
   return lines;
+}
+
+/**
+ * The first day of "Where it lands": the Monday of the week the items land in;
+ * when they cross a Sunday (a form on Sunday, a visit on Monday), the strip
+ * starts on the first item's day so all of them that fit in seven days show.
+ */
+export function landsStart(landing: readonly string[], now: Date): string {
+  if (!landing.length) return weekId(now);
+  const first = landing[0];
+  const monday = weekId(parseDay(first));
+  const last = landing.filter((d) => d <= addDays(first, 6)).pop() ?? first;
+  return last <= addDays(monday, 6) ? monday : first;
 }
 
 /** A draft item still in pencil (the pending read), for the "Where it lands" strip. */
@@ -100,9 +114,11 @@ export function MessagePane({ title, lines }: { title: string; lines: { line: st
  * Arbor never does, with the weekly time-saved tap. Paste and H26's share are
  * the ways in; kind labels are derived on the device, never by a new prompt.
  */
-export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMessage, onAddDate, identity, pending = null, draft = [] }: {
+export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMessage, onAddDate, onCalendar, identity, pending = null, draft = [] }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; composition: Composition;
-  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onAddDate: () => void; identity: AdultIdentity;
+  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onAddDate: () => void;
+  /** Every open date to the parent's own calendar (an .ics file; nothing is sent). */
+  onCalendar: () => void; identity: AdultIdentity;
   /** FAMILY-04: a pending read reviewed inline (desk), in pencil until kept. */
   pending?: React.ReactNode;
   /** The pending read's dated items, drawn dashed in "Where it lands". */
@@ -170,7 +186,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
       {!pending && held && (
         <div className="fi-read held">
           <span className="fw-hd fi-kick">{c.heldKicker((held.version ?? 1) + 1)}</span>
-          <HeldChangeCard item={held} plan={plan} lang={lang} c={c} onAsk={onAsk} desk={desk} />
+          <HeldChangeCard item={held} plan={plan} lang={lang} c={c} onAsk={onAsk} desk={desk} nested />
         </div>
       )}
     </section>
@@ -178,8 +194,8 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
 
   // Where it lands: Monday to Sunday of this week (the board's 7-day strip), kept dates solid, a pending read's dashed.
   // The week the selected message (or the pending read) lands in: its first date from today on, else this week.
-  const landFirst = (draft.length ? draft.map((x) => x.date) : (selected?.dates ?? []).filter((d) => d.status !== "cancelled").map((d) => d.date)).filter((d) => d >= plan.window.today).sort()[0];
-  const monday = weekId(landFirst ? parseDay(landFirst) : plan.now);
+  const landing = (draft.length ? draft.map((x) => x.date) : (selected?.dates ?? []).filter((d) => d.status !== "cancelled").map((d) => d.date)).filter((d) => d >= plan.window.today).sort();
+  const monday = landsStart(landing, plan.now);
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const fromSel = new Set(selected?.dates.map((d) => d.id) ?? []);
   const lands = desk && (
@@ -246,9 +262,12 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
     </section>
   );
 
+  const requests = <RequestsCard plan={plan} lang={lang} c={c} onOpen={onOpen} onCalendar={onCalendar} />;
+
   const adults = plan.roster.adults.filter((a) => a.role !== "carer");
   const rail = (
     <section className="fp-col" style={{ gap: 12 }} data-module="family-inbox-rail" aria-labelledby="fi-usual-h">
+      {requests}
       <div className="vt fi-rail-card">
         <div className="line between" style={{ alignItems: "baseline", gap: 8 }}>
           <h2 className="fw-hd" id="fi-usual-h" style={{ color: "#0b766e" }}>{c.usualTitle}</h2>

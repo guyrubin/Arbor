@@ -113,6 +113,7 @@ export interface FamilyPlanCopy {
   stopsPhone: { change: string; found: string; alerts: string };
   changeHead: string;
   changeDraftFrom: Fn<[number, string]>;
+  changeDraftAt: Fn<[string]>;
   reviewApplyAskAgain: string;
   reviewThings: Fn<[number]>;
   figFound: Fn<[number]>;
@@ -493,6 +494,7 @@ const en: FamilyPlanCopy = {
   stopsPhone: { change: "Change", found: "Found", alerts: "Reminders" },
   changeHead: "One change to review",
   changeDraftFrom: (v, at) => `Arbor draft · from version ${v} of the message, ${at}`,
+  changeDraftAt: (at) => `Arbor draft · ${at}`,
   reviewApplyAskAgain: "Apply and ask again",
   reviewThings: (n) => (n === 1 ? "One thing in this message" : `${["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] ?? n} things in this message`),
   figFound: (n) => (n === 1 ? "date found" : "dates found"),
@@ -890,6 +892,7 @@ const he: FamilyPlanCopy = {
   stopsPhone: { change: "שינוי", found: "נמצא", alerts: "תזכורות" },
   changeHead: "שינוי אחד לבדיקה",
   changeDraftFrom: (v, at) => `טיוטה של Arbor · מגרסה ${v} של ההודעה, ${at}`,
+  changeDraftAt: (at) => `טיוטה של Arbor · ${at}`,
   reviewApplyAskAgain: "לעדכן ולבקש שוב",
   reviewThings: (n) => (n === 1 ? "דבר אחד בהודעה הזאת" : `${n} דברים בהודעה הזאת`),
   figFound: (n) => (n === 1 ? "תאריך נמצא" : "תאריכים נמצאו"),

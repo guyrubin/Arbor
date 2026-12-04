@@ -22,7 +22,7 @@ function reaskedAdult(item: FamilyPlanDate, meUid: string) {
  * version of the message moved a date. Old time struck through, the new one
  * large, the line it came from; nothing moves until the parent applies it.
  */
-export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false }: { item: FamilyPlanDate; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onAsk: (id: string) => void; desk?: boolean }) {
+export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false, nested = false }: { item: FamilyPlanDate; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onAsk: (id: string) => void; desk?: boolean; nested?: boolean }) {
   const p = item.pendingChange!;
   const sameDay = p.date === item.date;
   const who = reaskedAdult(item, plan.me.uid);
@@ -31,7 +31,8 @@ export function HeldChangeCard({ item, plan, lang, c, onAsk, desk = false }: { i
   return (
     <div className="draft" style={{ gap: 8, borderRadius: 18, padding: 16 }} data-testid="family-plan-held-change">
       {/* N-Plan-D: short chip and the quoted line; N-Plan-M: the version and time in the chip, no quote. */}
-      <PencilChip>{desk ? c.changeDraftOne : c.changeDraftFrom((item.version ?? 1) + 1, clockLabel(p.receivedAt, lang))}</PencilChip>
+      {/* Nested under the inbox's "Version N" card, the version is already named: the chip keeps only the time. */}
+      <PencilChip>{desk ? c.changeDraftOne : nested ? c.changeDraftAt(clockLabel(p.receivedAt, lang)) : c.changeDraftFrom((item.version ?? 1) + 1, clockLabel(p.receivedAt, lang))}</PencilChip>
       <span className="nx-chg" aria-label={`${whenLabel(item, lang)} → ${whenLabel({ date: p.date, time: p.time }, lang)}`}>
         <s>{sameDay && item.time ? item.time : whenLabel(item, lang)}</s>
         <Icon name="arrow_forward" size={22} className="rtl:-scale-x-100" />
