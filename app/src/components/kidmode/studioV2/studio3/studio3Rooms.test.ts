@@ -119,7 +119,7 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
       expect(he.spotNames[s.key], s.key).toMatch(HEBREW);
     }
   });
-  it("every rooms-v2, room-music and foley file on disk has source, licence and date; its human sign-off waits for Guy", () => {
+  it("every rooms-v2, room-music and foley file on disk has source, licence and date; each human sign-off is Guy's dated sign-off or pending (Guy)", () => {
     const record = JSON.parse(readFileSync(path.join(PUBLIC, "..", "..", "docs", "design", "kids-studio-3-art.json"), "utf8"));
     const byPath = new Map<string, { source?: { tool?: string }; licence?: string; date?: string; signoff?: Record<string, string> }>(record.files.map((f: { path: string }) => [f.path, f]));
     const walk = (rel: string): string[] => readdirSync(path.join(PUBLIC, rel), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(`${rel}/${e.name}`) : [`${rel}/${e.name}`]);
@@ -131,7 +131,11 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
       expect(f!.source?.tool, p).toBeTruthy();
       expect(f!.licence, p).toBeTruthy();
       expect(f!.date, p).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(Object.values(f!.signoff ?? {}), p).toContain("pending (Guy)");
+      const marks = Object.values(f!.signoff ?? {});
+      expect(marks.length, p).toBeGreaterThan(0);
+      for (const mark of marks) expect(mark, p).toMatch(/^(pending \(Guy\)|Guy, \d{1,2} [A-Z][a-z]{2} \d{4}: signed off for the pilot)$/);
+      // Guy signed off the visual art and its rights on 4 Dec 2026; the audio checks were not part of it.
+      if (p.startsWith("/audio/")) expect(marks.every((mark) => mark === "pending (Guy)"), p).toBe(true);
     }
   });
   it("hosts are the crew (never Bebe or GobGob)", () => {
