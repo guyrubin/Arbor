@@ -11,6 +11,7 @@ import { KID_SESSION_DEFAULT_MINUTES, KID_SESSION_MINUTES, openRooms, planKidSes
 import { kidSessionCopy } from "./kidSessionCopy";
 import { genderedKey } from "../../lib/today/fromRecord";
 import { KIDS_STUDIO_OPEN_EVENT, type KidsStudioRequest } from "../../lib/kidsStudioBus";
+import { lastKidsStudioMinutes } from "../../lib/kidsStudioMinutes";
 import { isKidModeActive } from "../../lib/kidModeGate";
 import { trackPracticeStudioOpen } from "../../lib/kpiEvents";
 import { requestOpenSettings } from "../layout/settingsBus";
@@ -173,7 +174,8 @@ export function KidsStudioSheet({ open, onClose, source, onPickChild }: { open: 
   const profile = useProfileOptional();
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
-  const [minutes, setMinutes] = useState<KidSessionMinutes>(KID_SESSION_DEFAULT_MINUTES);
+  // The sheet opens on the length the parent chose last time (15 until they choose).
+  const [minutes, setMinutes] = useState<KidSessionMinutes>(() => lastKidsStudioMinutes());
   const [rooms, setRooms] = useState<Studio3RoomId[] | null>(null);
   // The hand-over closes the sheet just before Kid Mode opens (never before the
   // hero-first step, which renders inside it: useKidModeEntry's contract).

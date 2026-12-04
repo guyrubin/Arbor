@@ -83,7 +83,7 @@ import Studio3Home from "./Studio3Home";
 import { peekStudio3Resume, spendStudio3Resume } from "./studio3Continue";
 import StudioHome from "../StudioHome";
 import { QUEST_CHOICES, QUEST_STEPS, STUDIO_QUEST_ID } from "../studioProgress";
-import { studioCopy } from "../studioCopy";
+import { studioCopy, studioHomeCopy } from "../studioCopy";
 import { studio3Copy } from "./studio3Copy";
 import { originName } from "./studio3Origin";
 import { studio3SheetSections } from "./studio3Rooms";
@@ -575,11 +575,27 @@ describe("3.0 valley: the greeting and the hero's tap speak (KS3-I A7)", () => {
     expect(src).toContain("const greeted = visitGreeted ?? mountGreeted;");
     const overlay = readFileSync(path.join(__dirname, "../../KidModeOverlay.tsx"), "utf8");
     expect(overlay).toContain("visitGreeted={homeGreetedRef}");
-    expect(src).toContain("if (greeted.current) return;");
+    expect(src).toContain("if (greeted.current || handedOver) return;");
     expect(src).toContain("greeted.current = true;");
     expect(src).toContain("kidSay(childProfile.id, mascot ? home.sproutHello : copy.hello(name), lang)");
     // the static render speaks nothing (effects run only on mount in a browser)
     valley();
     expect(h.say).not.toHaveBeenCalled();
+  });
+  it("after Sprout's hand-over the valley does not say hello again: its header reads 'Where to?', EN and HE", () => {
+    const overlay = readFileSync(path.join(__dirname, "../../KidModeOverlay.tsx"), "utf8");
+    expect(overlay).toContain("handedOver={handedOver}");
+    for (const hero of [{ name: "Dylan", sheet: null, url: "/portrait.png" }, { name: "Dylan", sheet: null, url: null }]) for (const lang of ["en", "he"] as const) {
+      h.hero = hero; h.lang = lang;
+      const before = strip(valley());
+      expect(before, lang).toContain(studio3Copy(lang).hello("Dylan"));
+      const html = valley({ handedOver: true });
+      const text = strip(html);
+      expect(html, lang).toContain('data-s3-title="where-to"');
+      expect(text, lang).toContain(studio3Copy(lang).mapTitle);
+      expect(text, lang).not.toContain(studio3Copy(lang).hello("Dylan"));
+      // No second hello from the terrace Sprout either.
+      expect(text, lang).not.toContain(studioHomeCopy(lang).sproutHello);
+    }
   });
 });

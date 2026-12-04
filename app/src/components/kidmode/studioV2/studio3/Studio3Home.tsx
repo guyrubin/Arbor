@@ -98,6 +98,9 @@ export interface Studio3HomeProps {
   /** KS3-I A7: the visit's greeting guard, held by the overlay (this home unmounts on every view
    *  change), so Back to the valley does not say hello again. Without it, once per mount. */
   visitGreeted?: { current: boolean };
+  /** KS-Studio §2–3: this sitting began with Sprout's hand-over ("Hi <name>! I'm Sprout"), so the
+   *  valley does not say hello a second time: its header reads "Where to?" and nothing is spoken. */
+  handedOver?: boolean;
   /** KS-Studio / KS-01: the places open in this sitting (age band, narrowed by the parent's sheet).
    *  Hidden places are absent, never locked. Default: every place the child's age opens. */
   rooms?: readonly Studio3RoomId[];
@@ -121,7 +124,7 @@ type SproutHint = { key: string; line: string; go: () => void };
  *  Layout (Stream A2): the header, the places' band and the rail/dock slots are reserved bands
  *  (studio3.css), so no place sits under the rail, dock or header on any screen, and nothing
  *  moves when the plan arrives; scripts/kids-studio3-home-layout-browser.mjs measures it. */
-export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, visitGreeted, rooms: roomsProp, hud }: Studio3HomeProps) {
+export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -169,7 +172,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const mountGreeted = useRef(false);
   const greeted = visitGreeted ?? mountGreeted;
   useEffect(() => {
-    if (greeted.current) return;
+    if (greeted.current || handedOver) return;
     // After the overlay's own arrival hush (it runs after this child's effect in the same commit).
     // The guard is set when the line is said, so a StrictMode re-run of this effect still greets.
     const id = setTimeout(() => { if (greeted.current) return; greeted.current = true; kidSay(childProfile.id, mascot ? home.sproutHello : copy.hello(name), lang); }, 0);
@@ -198,7 +201,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // says its own hello to the child in its own bubble, at every size (checklist #2), then "Where
   // shall we go?" when tapped. A hero's hop says "Where shall we go?": over the valley on wide
   // screens, in the greeting card on phones.
-  const terraceLine = mascot ? (hop > 0 ? copy.whereTo : home.sproutHello) : !lineInCard && hop > 0 ? copy.whereTo : null;
+  const terraceLine = mascot ? (hop > 0 ? copy.whereTo : handedOver ? null : home.sproutHello) : !lineInCard && hop > 0 ? copy.whereTo : null;
   const cardHeroLine = !mascot && lineInCard && hop > 0 ? copy.whereTo : null;
   // Nothing moves when the plan arrives: until the plan rows have loaded there is no rail,
   // but its slot (--s3-rail-h) is reserved in CSS from the first paint.
@@ -254,7 +257,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     </div>
     <header ref={headRef} className="s3-home__header">
       <div className="s3-home__hello" data-hop={lineInCard && hop > 0}>
-        <div className="s3-home__hi">{!mascot && <StudioSprout size={44} label={home.guide} onTap={nextHint} />}<h1><bdi>{copy.hello(name)}</bdi></h1></div>
+        <div className="s3-home__hi">{!mascot && <StudioSprout size={44} label={home.guide} onTap={nextHint} />}<h1 data-s3-title={handedOver ? "where-to" : "hello"}>{handedOver ? copy.mapTitle : <bdi>{copy.hello(name)}</bdi>}</h1></div>
         <div className="s3-home__guide">
           <p dir="auto" aria-live="polite" data-s3-hint={hintShown ? sproutHint.key : undefined} {...cardLineAttrs}>{cardLine}</p>
           {takeMe && <button type="button" className="s3-home__take" data-studio3-take-me={sproutHint.key} onClick={sproutHint.go}><span>{home.takeMe}</span><ArrowRight size={16} aria-hidden="true" /></button>}

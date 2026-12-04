@@ -97,7 +97,8 @@ const en = {
   kidsAlso: "also the button, top right",
   kidsTitle: (name: string) => (name ? `Hand over to ${isolate(name)}` : "Hand over the phone"),
   kidsBody: "The same sheet as the Kids Studio button: you choose what is open and for how long. Only the grown-up gate brings back this page.",
-  kidsStart: "Start Kids Studio · 15 min",
+  /** The sitting length the parent last chose in the sheet (15 until they choose). */
+  kidsStart: (minutes: number) => `Start Kids Studio · ${minutes} min`,
   kidsNote: "Nothing played there is scored or joins the portrait unless you keep it. Microphone off.",
 };
 
@@ -195,7 +196,7 @@ const he: TogetherFrameCopy = {
   kidsAlso: "גם הכפתור למעלה",
   kidsTitle: (name: string) => (name ? `להעביר ל${name}` : "להעביר את הטלפון"),
   kidsBody: "אותו גיליון כמו כפתור הסטודיו לילדים: אתם בוחרים מה פתוח ולכמה זמן. רק השער של המבוגרים מחזיר לעמוד הזה.",
-  kidsStart: "להתחיל את הסטודיו לילדים · 15 דק׳",
+  kidsStart: (minutes: number) => `להתחיל את הסטודיו לילדים · ${minutes} דק׳`,
   kidsNote: "שום דבר שמשחקים שם לא מקבל ציון ולא נכנס לדיוקן אלא אם תשמרו. המיקרופון כבוי.",
 };
 

@@ -8,7 +8,7 @@ import { HERO_BAND_COPY } from './games/adventures/heroBandCopy';
 import { BAND_GLYPHS } from './games/adventures/heroBandGlyphs';
 import { BAND_MOVES, LOOP_STEPS } from './games/adventures/heroBandRules';
 import { StudioPlayHero } from './StudioPlayHero';
-import { CREATION_ACTIVITY, useStudioCreations, useStudioCreationsSaveState, type StudioCreation } from './studioCreations';
+import { CREATION_ACTIVITY, useStudioCreations, useStudioCreationSaveStates, type StudioCreation } from './studioCreations';
 import { kidSessionCopy } from '../kidSessionCopy';
 import type { StudioActivityId } from './studioCatalog';
 import { StudioMakerPreview, isMakerCreation } from './StudioMakerArt';
@@ -106,12 +106,13 @@ export function StudioCreationResult({ creation, childId }: { creation: StudioCr
 export function StudioCreationTiles({ childId, onActivity }: { childId: string; onActivity: (id: StudioActivityId) => void }) {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en'; const w = COPY[lang];
   const store = useStudioCreations(childId);
-  // KS-09 "I made": each card says whether it is kept — Saved only once the store reads it back,
-  // Saving… while a write is pending, Not saved when the store failed (the creation stays here).
-  const save = useStudioCreationsSaveState(childId);
+  // KS-09 "I made": each card says whether IT is kept — Saved only once the store reads it back,
+  // Saving… while its own write is pending, Not saved when its write or the store failed (the
+  // creation stays here). A plain label, not a live region: one per card would be read in a burst.
+  const saveOf = useStudioCreationSaveStates(childId);
   const chips = kidSessionCopy(lang).shelves;
   return <>{store.items.map(item => <li key={item.id} className="studio-keepsakes__creation" data-studio-creation={item.creation.kind}>
-    <span className="studio-keepsakes__chip" data-studio-save={save} role="status">{save === 'saved' && <Check size={14} aria-hidden="true" />}{save === 'saved' ? chips.saved : save === 'saving' ? chips.saving : chips.notSaved}</span>
+    {(() => { const save = saveOf(item.creation.kind); return <span className="studio-keepsakes__chip" data-studio-save={save}>{save === 'saved' && <Check size={14} aria-hidden="true" />}{save === 'saved' ? chips.saved : save === 'saving' ? chips.saving : chips.notSaved}</span>; })()}
     <CreationPreview childId={childId} creation={item.creation} />
     <button type="button" className="studio-v2__glass-button" onClick={() => { if (store.isCurrent()) onActivity(CREATION_ACTIVITY[item.creation.kind]); }}>{w.remix}</button>
   </li>)}</>;

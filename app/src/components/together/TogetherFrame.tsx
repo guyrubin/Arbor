@@ -14,6 +14,7 @@ import { ROUTINES } from "../../lib/routines";
 import { programPageModel } from "../../lib/programPage";
 import { validEnrolments, type ProgramEnrolment } from "../../lib/programs/enrolment";
 import { requestKidsStudio } from "../../lib/kidsStudioBus";
+import { lastKidsStudioMinutes } from "../../lib/kidsStudioMinutes";
 import { trackKidsStudioOpen } from "../../lib/kpiEvents";
 import { studioWorldsForChild } from "../practice/studioWorlds";
 import { scrollToSection } from "../../design/primitives";
@@ -331,7 +332,7 @@ function KidsPanel({ c, lang, name }: { c: TogetherFrameCopy; lang: "en" | "he";
       <h2 className="tgf-kids-title" id="tgf-kids-h">{c.kidsTitle(name)}</h2>
       {worlds.length > 0 && <div className="tgf-kids-chips">{worlds.slice(0, 3).map((w) => <span key={w.id}>{t(w.kidNameKey)}</span>)}</div>}
       <p>{c.kidsBody}</p>
-      <button type="button" className="tgf-kids-go" data-testid="together-kids-start" aria-haspopup="dialog" onClick={open}>{c.kidsStart}</button>
+      <button type="button" className="tgf-kids-go" data-testid="together-kids-start" aria-haspopup="dialog" onClick={open}>{c.kidsStart(lastKidsStudioMinutes())}</button>
       <span className="tgf-kids-note">{c.kidsNote}</span>
     </section>
   );

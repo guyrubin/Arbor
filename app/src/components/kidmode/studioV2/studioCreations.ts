@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { useChildCollection } from '../../../hooks/useChildCollection';
 import { kidStoreAccess } from '../rewards/kidStoreAccess';
@@ -54,7 +55,15 @@ export function useStudioCreations(childId: string) {
       // A Firestore offline queue or four-second timeout is not a saved receipt.
       // Keep the deterministic per-kind ID retryable until the server confirms.
       // Sandbox mode still acknowledges only after localStorage persisted.
-      await store.upsert({ id: clean.kind, ownerId, childId, creation: clean }, { requireAcknowledgement: true });
+      const key = saveKey(childId, clean.kind);
+      setKindSave(key, 'saving');
+      try {
+        await store.upsert({ id: clean.kind, ownerId, childId, creation: clean }, { requireAcknowledgement: true });
+        setKindSave(key, null);
+      } catch (err) {
+        setKindSave(key, 'failed');
+        throw err;
+      }
     },
   };
 }
@@ -74,8 +83,43 @@ export function useConfirmedStudioCreations(childId: string) {
   return { loaded: store.loaded, items: confirmed ? store.items.filter(item => creationForScope(item, ownerId, childId)) : [] };
 }
 
-/** KS-09 save-state chip for the "I made" shelf: saved once read back (sandbox: once persisted),
- *  saving while a write is pending, not saved when the store failed. Read-only. */
+/** KS-09: each creation's own save state on this device, so a chip speaks for ITS card, not the
+ *  whole shelf. A kind is "saving" while its write waits for the store's acknowledgement and
+ *  "failed" when that write was refused (the creation stays in its maker); otherwise it has none. */
+type KindSave = 'saving' | 'failed';
+const kindSaves = new Map<string, KindSave>();
+let kindSavesTick = 0;
+const kindSaveListeners = new Set<() => void>();
+const saveKey = (childId: string, kind: string) => `${childId}\u0000${kind}`;
+function setKindSave(key: string, state: KindSave | null): void {
+  if (state) kindSaves.set(key, state); else kindSaves.delete(key);
+  kindSavesTick += 1;
+  kindSaveListeners.forEach((fn) => fn());
+}
+function subscribeKindSaves(fn: () => void): () => void { kindSaveListeners.add(fn); return () => { kindSaveListeners.delete(fn); }; }
+/** Test seam: forget every per-kind save state. */
+export function resetStudioCreationSaves(): void { kindSaves.clear(); kindSavesTick += 1; kindSaveListeners.forEach((fn) => fn()); }
+
+export type StudioCreationSave = 'saved' | 'saving' | 'failed';
+/** Pure: one card's chip. Its own write wins; else the store says it (failed on an error, saved once
+ *  read back). A pending write of ANOTHER kind does not turn this card back to "Saving…". */
+export function creationSaveState(own: KindSave | undefined, store: { loaded: boolean; confirmed: boolean; error: unknown }, otherPending: boolean): StudioCreationSave {
+  if (own) return own;
+  if (store.error) return 'failed';
+  return store.loaded && (store.confirmed || otherPending) ? 'saved' : 'saving';
+}
+/** KS-09 "I made": the chip for each card, by kind. Read-only. */
+export function useStudioCreationSaveStates(childId: string): (kind: StudioCreation['kind']) => StudioCreationSave {
+  useSyncExternalStore(subscribeKindSaves, () => kindSavesTick, () => kindSavesTick);
+  const store = useChildCollection<SavedStudioCreation>(childId, 'studioCreations', { trackConfirmation: true, acceptCachedNoPendingWrites: true });
+  const prefix = saveKey(childId, '');
+  const pendingKinds = [...kindSaves].filter(([key, state]) => key.startsWith(prefix) && state === 'saving').map(([key]) => key.slice(prefix.length));
+  return (kind) => creationSaveState(kindSaves.get(saveKey(childId, kind)), store, pendingKinds.some((k) => k !== kind));
+}
+
+/** KS-09 save state of the whole collection (the hand-back's "made and kept" reads it): saved once
+ *  read back (sandbox: once persisted), saving while a write is pending, not saved when the store
+ *  failed. Read-only. */
 export function useStudioCreationsSaveState(childId: string): 'saved' | 'saving' | 'failed' {
   const store = useChildCollection<SavedStudioCreation>(childId, 'studioCreations', { trackConfirmation: true, acceptCachedNoPendingWrites: true });
   if (store.error) return 'failed';

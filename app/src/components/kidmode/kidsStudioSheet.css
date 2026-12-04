@@ -17,7 +17,7 @@
 .ks-room-text b { font-size: var(--t-sm); color: var(--arbor-ink); font-weight: 700; }
 .ks-switch { flex: none; position: relative; inline-size: 44px; block-size: 28px; border-radius: 999px; background: var(--arbor-rule-strong); transition: background-color 150ms ease; }
 .ks-switch > span { position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 22px; block-size: 22px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: var(--shadow-xs); transition: transform 150ms ease; }
-.ks-switch[aria-checked="true"] { background: var(--arbor-green-mid, var(--arbor-ink)); }
+.ks-switch[aria-checked="true"] { background: var(--arbor-green-ink, var(--arbor-ink)); }
 .ks-switch[aria-checked="true"] > span { transform: translateX(16px); }
 [dir="rtl"] .ks-switch[aria-checked="true"] > span { transform: translateX(-16px); }
 .ks-switch:disabled { cursor: default; opacity: .75; }

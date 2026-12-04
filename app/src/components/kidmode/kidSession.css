@@ -27,6 +27,10 @@
 .kid-goodbye__stage { display: flex; flex-direction: column; align-items: center; gap: 10px; max-inline-size: 420px; }
 .kid-goodbye h1 { margin: 10px 0 0; font-family: var(--studio-font) !important; font-size: 26px; font-weight: 900 !important; line-height: 1.15; color: var(--studio-surface); }
 .kid-goodbye p { margin: 0; font-size: 17px; font-weight: 700; color: color-mix(in srgb, var(--studio-surface) 86%, transparent); }
+/* The gate rises as a sheet from the foot: Sprout and the goodbye move up and stay in view above it. */
+.kid-goodbye { transition: padding 250ms var(--studio-ease-soft, ease); }
+.kid-goodbye[data-kid-goodbye-gate] { justify-content: flex-start; padding-block-start: max(88px, calc(env(safe-area-inset-top) + 72px)); }
+@media (max-height: 560px) { .kid-goodbye[data-kid-goodbye-gate] { padding-block-start: 16px; } .kid-goodbye[data-kid-goodbye-gate] .kid-goodbye__stage svg { max-block-size: 64px; } }
 .kid-goodbye .kid-goodbye__waiting { font-size: 15px; color: color-mix(in srgb, var(--studio-surface) 72%, transparent); }
 
-@media (prefers-reduced-motion: reduce) { .kid-sun__disc { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .kid-sun__disc, .kid-goodbye { transition: none; } }

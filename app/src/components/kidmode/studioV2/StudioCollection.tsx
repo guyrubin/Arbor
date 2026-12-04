@@ -47,7 +47,8 @@ export interface StudioCollectionProps {
 /** My creations (KS3-I A6, KS-09): the bar names the page (one name, studioCopy.collection), so the
  *  page draws no title card. A short picture strip (the plate) leads, then TWO shelves: "I made"
  *  (the child's creations, each with its save state, reopening in its maker) and "I found" (the
- *  souvenirs; a book keepsake is its cover and opens its book). Each shelf has its own empty line. */
+ *  souvenirs; a book keepsake is its cover and opens its book). Each shelf sits on its own panel
+ *  with its own empty line; a child with neither sees only the designed first page. */
 export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMake }: StudioCollectionProps) {
   const { childProfile } = useArbor(); const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -56,11 +57,16 @@ export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMa
   const items = souvenirStrip(ledger.items);
   const creations = useStudioCreations(childProfile.id);
   const shelves = kidSessionCopy(lang).shelves;
+  const allEmpty = ledger.loaded && !items.length && creations.loaded && !creations.items.length;
   return <section className="studio-v2 studio-keepsakes studio-keepsakes--collection" data-studio-collection="" dir={lang === "he" ? "rtl" : "ltr"} onPointerDownCapture={onKidPiecePointerDown}>
     <StudioSky />
     {/* The bar shows the page's name; the heading keeps it for screen readers (same words). */}
     <h1 className="sr-only" data-studio-collection-title="">{names.collection}</h1>
     <div className="studio-keepsakes__strip" aria-hidden="true"><StudioWorldPlate worldId="stories" sizes="(max-width: 700px) calc(100vw - 32px), 1100px" priority /></div>
+    {/* One empty state, never four: a child with nothing made and nothing found sees only the
+        designed first page (KeepsakesFirst). Once either shelf holds something, the lede and both
+        shelves show, and an empty shelf says what will wait there. */}
+    {!allEmpty && <>
     <p className="studio-keepsakes__lede">{copy.empty}</p>
     {/* KS-09: two shelves with different meanings. "I made" holds the child's creations (each reopens
         in its maker, with its save state); "I found" holds the souvenirs earned in games. */}
@@ -82,7 +88,8 @@ export function StudioCollection({ onActivity, onOpenBook, onQuest, onHome, onMa
       })}
     </ul>}
     </section>
-    {ledger.loaded && !items.length && <KeepsakesFirst childId={childProfile.id} lang={lang} onHome={onHome} onMake={onMake} />}
+    </>}
+    {allEmpty && <KeepsakesFirst childId={childProfile.id} lang={lang} onHome={onHome} onMake={onMake} />}
   </section>;
 }
 export default StudioCollection;

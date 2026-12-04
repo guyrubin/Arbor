@@ -9,6 +9,9 @@ import {
 } from "./kidSession";
 import { kidSessionCopy } from "./kidSessionCopy";
 import type { ChildAgeProfile } from "../../lib/childAge";
+import { lastKidsStudioMinutes, rememberKidsStudioMinutes } from "../../lib/kidsStudioMinutes";
+import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
+import { vi } from "vitest";
 
 const MIN = 60_000;
 const young = { ageMonths: 48 } as ChildAgeProfile;
@@ -94,6 +97,30 @@ describe("the sun (KIDS-03)", () => {
         expect(words).toBeTruthy();
         expect(words).not.toMatch(/\d/);
       }
+    }
+  });
+});
+
+describe("the chosen length is remembered for the next sheet and Together's button (TOGETHER-05)", () => {
+  const mem = new Map<string, string>();
+  const ls = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, String(v)); }, removeItem: (k: string) => { mem.delete(k); } };
+  it("15 until the parent chooses; planning a sitting remembers its length; only 10, 15 or 20 count", () => {
+    vi.stubGlobal("localStorage", ls);
+    try {
+      mem.clear();
+      expect(lastKidsStudioMinutes()).toBe(15);
+      planKidSession({ childId: "kid-a", minutes: 20, rooms: ["story"] });
+      expect(lastKidsStudioMinutes()).toBe(20);
+      rememberKidsStudioMinutes(45);
+      expect(lastKidsStudioMinutes()).toBe(20);
+      mem.set("arbor.kidsStudio.minutes", "nonsense");
+      expect(lastKidsStudioMinutes()).toBe(15);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it("Together's Kids Studio button names the chosen length, EN and HE", () => {
+    for (const m of [10, 15, 20]) {
+      expect(TOGETHER_FRAME_COPY.en.kidsStart(m)).toBe(`Start Kids Studio · ${m} min`);
+      expect(TOGETHER_FRAME_COPY.he.kidsStart(m)).toContain(`${m} דק׳`);
     }
   });
 });

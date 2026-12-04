@@ -6,7 +6,8 @@
  *  - KidSessionSun: the HUD's time. A sun that shrinks instead of a countdown: never a digit; its
  *    accessible name says roughly how much is left in words. Reduced motion steps it in quarters.
  *  - KidGoodbye: "Sprout is getting sleepy. Bye, <name>!" when the time is up; the grown-up gate
- *    opens over it (ParentChallenge). The view underneath stays mounted, so an unsaved build is
+ *    rises over it as a sheet from the foot (ParentChallenge placement="sheet"), so Sprout's goodbye
+ *    stays in view above it. The view underneath stays mounted, so an unsaved build is
  *    still there if the grown-up dismisses the gate.
  * The clock (useKidSessionClock) counts active time only: a hidden page pauses it.
  */
@@ -110,7 +111,7 @@ export function KidGoodbye({ childId, name, lang, onExit }: { childId: string; n
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per goodbye
   return (
-    <section ref={rootRef} className="kid-goodbye" data-kid-goodbye="" dir={lang === "he" ? "rtl" : "ltr"} aria-live="polite">
+    <section ref={rootRef} className="kid-goodbye" data-kid-goodbye="" data-kid-goodbye-gate={gate ? "" : undefined} dir={lang === "he" ? "rtl" : "ltr"} aria-live="polite">
       <div className="kid-goodbye__leaf"><HoldExitButton onExit={onExit} /></div>
       <div className="kid-goodbye__stage">
         <ArborMascot size={120} mood="calm" animate={false} />
@@ -121,6 +122,7 @@ export function KidGoodbye({ childId, name, lang, onExit }: { childId: string; n
       {gate && (
         <ParentChallenge
           portalRoot={rootRef.current?.closest<HTMLElement>('[data-kid-mode-layer="true"], .arbor-play') ?? undefined}
+          placement="sheet"
           onSuccess={() => { setGate(false); onExit(); }}
           onDismiss={() => setGate(false)}
         />

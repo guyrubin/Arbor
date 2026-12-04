@@ -242,12 +242,14 @@ export default function KidModeOverlay() {
   // KS3-I A7: the valley's greeting is spoken once per visit (a Kid Mode sitting for one child), not
   // on every return to the valley: Studio3Home unmounts on each view change, so the guard lives here.
   const homeGreetedRef = useRef(false);
+  // KS-Studio §2–3: this sitting began with Sprout's hand-over, so the valley's header is "Where to?".
+  const [handedOver, setHandedOver] = useState(false);
   const priorScope = useRef(scopeKey);
   useLayoutEffect(() => {
     if (priorScope.current === scopeKey) return;
     priorScope.current = scopeKey;
     setOpenBookId(null); setArcadeWorldId(null); setOrigin(null); setView("home");
-    homeScrollRef.current = 0; homeGreetedRef.current = false; kidHush();
+    homeScrollRef.current = 0; homeGreetedRef.current = false; setHandedOver(false); kidHush();
   }, [scopeKey]);
   useEffect(() => {
     if (view === "studio-game" && (!arcadeWorldId || !studioActivityFits(arcadeWorldId as StudioActivityId, childProfile, uiLang === "he" ? "he" : "en", undefined, { sneakEnabled: sneakFreezeFlagOn() }))) {
@@ -265,7 +267,9 @@ export default function KidModeOverlay() {
       homeScrollRef.current = 0; homeGreetedRef.current = false;
       // KS-Studio: the sitting the parent planned in the sheet (or an open-ended one from any other door).
       // Sprout's hand-over says hello, so the valley does not say it again this visit.
-      if (beginKidSession(childProfile.id).handover) homeGreetedRef.current = true;
+      const handover = beginKidSession(childProfile.id).handover;
+      homeGreetedRef.current = handover;
+      setHandedOver(handover);
       const p = readKidModeState();
       const asked = restoredKidView(p.view, p.worldId);
       // B-GAME-18: a grown-up's door landed on a game — that sitting is prompted.
@@ -640,7 +644,7 @@ export default function KidModeOverlay() {
                 >
                   {view === "home" ? (
                     studio3On ? (
-                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home rooms={rooms} hud={timeLeftNow !== null ? <KidSessionSun left={timeLeftNow} lang={kidLang} /> : null} initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET} visitGreeted={homeGreetedRef} onRoom={(room) => openStudio("studio-room", room)} onGarage={(from) => openGarage(false, from)} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={openBooks} onExit={closeKidMode} onQuest={() => openStudio("studio-quest", undefined, here())} onOpenBook={setOpenBookId} onActivity={openActivity} /></Suspense>
+                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home rooms={rooms} hud={timeLeftNow !== null ? <KidSessionSun left={timeLeftNow} lang={kidLang} /> : null} initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET} visitGreeted={homeGreetedRef} handedOver={handedOver} onRoom={(room) => openStudio("studio-room", room)} onGarage={(from) => openGarage(false, from)} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={openBooks} onExit={closeKidMode} onQuest={() => openStudio("studio-quest", undefined, here())} onOpenBook={setOpenBookId} onActivity={openActivity} /></Suspense>
                     ) : (
                       <Suspense fallback={<KidStageFallback studio />}><StudioHome onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onQuest={() => openStudio("studio-quest")} onExit={closeKidMode} onOpenBook={setOpenBookId} /></Suspense>
                     )

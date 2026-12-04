@@ -16,6 +16,7 @@
 import { ageMonthsFromProfile, type ChildAgeProfile } from "../../lib/childAge";
 import { STUDIO3_ROOM_ORDER } from "./studioV2/studio3/studio3Rooms";
 import type { Studio3RoomId } from "../../lib/studio3Art";
+import { KIDS_STUDIO_MINUTES_KEY, rememberKidsStudioMinutes } from "../../lib/kidsStudioMinutes";
 
 export const KID_SESSION_MINUTES = [10, 15, 20] as const;
 export type KidSessionMinutes = (typeof KID_SESSION_MINUTES)[number];
@@ -110,6 +111,7 @@ let memory: KidSession | null = null;
 
 /** The sheet's choice, consumed by the next real open for the same child. */
 export function planKidSession(plan: KidSessionPlan): void {
+  rememberKidsStudioMinutes(plan.minutes);
   planned = { childId: plan.childId, minutes: plan.minutes, rooms: plan.rooms.filter(isRoom) };
 }
 export function plannedKidSession(): KidSessionPlan | null { return planned; }
@@ -203,4 +205,4 @@ export function subscribeKidSession(fn: () => void): () => void {
 }
 
 /** Test seam: forget memory and the pending plan. */
-export function resetKidSessionForTest(): void { planned = null; memory = null; try { store()?.removeItem(KEY); } catch { /* ignore */ } }
+export function resetKidSessionForTest(): void { planned = null; memory = null; try { store()?.removeItem(KEY); store()?.removeItem(KIDS_STUDIO_MINUTES_KEY); } catch { /* ignore */ } }

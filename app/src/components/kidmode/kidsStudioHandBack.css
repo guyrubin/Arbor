@@ -11,7 +11,8 @@
 .ks-handback__line { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--arbor-ink-soft); }
 .ks-handback__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ks-handback__btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 16px; border-radius: 999px; font-size: var(--t-sm); font-weight: 700; cursor: pointer; }
-.ks-handback__btn.is-pri { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.ks-handback__btn.is-pri { background: var(--arbor-clay); color: var(--arbor-on-accent); box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--arbor-clay) 80%, transparent); }
+.ks-handback__btn.is-pri:hover:not(:disabled) { background: var(--arbor-clay-deep, var(--arbor-clay)); }
 .ks-handback__btn.is-sec { background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); }
 .ks-handback__btn.is-ghost { background: transparent; color: var(--arbor-ink); }
 .ks-handback__btn:disabled { opacity: .7; cursor: default; }
