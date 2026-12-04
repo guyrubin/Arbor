@@ -13,24 +13,34 @@
 .arbor-line-spark { display: inline-flex; flex: none; color: var(--arbor-clay); }
 /* index.css fills parent-mode inputs; the Line's field is the bar itself. */
 .arbor-line .arbor-line-input, .arbor-parent .arbor-line .arbor-line-input { background: transparent !important; box-shadow: none !important; border: 0 !important; padding-inline: 0; }
-.arbor-line-input { flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px; border: 0; outline: none; background: transparent; color: var(--arbor-ink); font-size: 16px; text-overflow: ellipsis; }
+.arbor-line-input { flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px; border: 0; outline: none; background: transparent; color: var(--arbor-ink); font-size: 16px; text-overflow: ellipsis; text-align: start; }
 @media (min-width: 1024px) { .arbor-line-input { font-size: 15px; } }
 .arbor-line-input::placeholder { color: var(--arbor-muted); opacity: 1; }
-/* The Knows chip: an 11–12 px pill inside a 44 px hit area. */
-.arbor-line-knows { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 auto; min-inline-size: 44px; min-block-size: 44px; max-inline-size: 40%; padding: 0; background: transparent; color: var(--arbor-ink); }
-.arbor-line-knows-pill { display: inline-block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 4px; padding-inline: 9px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); font-size: 12px; font-weight: 600; }
+/* The Knows chip: an 11–12 px pill inside a 44 px hit area. S2 (HEBREW-08, DS-Spec "state
+   words never truncate"): the chip keeps its words whole and the prompt gives way. Below
+   1024 px it waits for a long press or focus (A-System §3), so the prompt fits at 390 px. */
+.arbor-line-knows { display: inline-flex; align-items: center; justify-content: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; background: transparent; color: var(--arbor-ink); }
+.arbor-line-knows-pill { display: inline-block; white-space: nowrap; padding-block: 4px; padding-inline: 9px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); font-size: 12px; font-weight: 600; }
 .arbor-line-knows:hover .arbor-line-knows-pill { background: var(--arbor-paper-deep); }
-.arbor-line-hard { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; color: var(--arbor-clay-deep); background: transparent; }
+@media (max-width: 1023.98px) {
+  .arbor-line .arbor-line-knows { display: none; }
+  .arbor-line.is-knows .arbor-line-knows, .arbor-line:focus-within .arbor-line-knows { display: inline-flex; }
+  .arbor-line:focus-within .arbor-line-knows-pill { max-inline-size: 42vw; overflow: hidden; }
+}
+/* The hard-moment door (B-ASKJB-39): a quiet text button beside Arbor's suggestion. */
+.arbor-line-hard { display: inline-flex; align-items: center; justify-content: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding-inline: 12px; border-radius: 999px; color: var(--arbor-clay-deep); background: transparent; font-size: 13px; font-weight: 600; }
 .arbor-line-hard:hover { background: var(--arbor-paper-deep); }
 /* The photo door: the secondary round button (white, ringed), 46 px on desktop as drawn. */
 .arbor-line-photo { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: inset 0 0 0 1px var(--arbor-rule-strong); transition: background-color 150ms ease; }
 .arbor-line-photo:hover { background: var(--arbor-paper-deep); }
 @media (max-width: 1023.98px) { .arbor-line-photo { display: none; } }
-.arbor-line-voice { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; background: var(--arbor-clay); color: var(--arbor-on-accent); transition: background-color 150ms ease, transform 150ms ease; }
+/* One filled button per state: the microphone (Ready) or Keep (Arbor suggests). */
+.arbor-line-keep, .arbor-line-voice { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: 999px; background: var(--arbor-clay); color: var(--arbor-on-accent); transition: background-color 150ms ease, transform 150ms ease; }
 @media (min-width: 1024px) { .arbor-line-voice, .arbor-line-photo { inline-size: 46px; block-size: 46px; } }
 .arbor-line-voice { box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--arbor-clay) 80%, transparent); }
 .arbor-line-voice:hover { background: var(--arbor-clay-deep); }
 .arbor-line-voice:active { transform: scale(0.96); }
+.arbor-line-keep:focus-visible, .arbor-line-undo:focus-visible, .arbor-line-more-btn:focus-visible,
 .arbor-line-knows:focus-visible, .arbor-line-hard:focus-visible, .arbor-line-photo:focus-visible, .arbor-line-voice:focus-visible, .arbor-line-crisis-close:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
 
 /* The results open above the bar: one listbox, the same rows as the old search. */
@@ -65,3 +75,25 @@
 .arbor-line-heard { flex: 1 1 auto; min-inline-size: 0; margin: 0; color: var(--arbor-ink); font-size: 15px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arbor-line-heard-hint { color: var(--arbor-muted); }
 @media (prefers-reduced-motion: reduce) { .arbor-line-bars i { animation: none; } }
+
+/* S2 (A-System §5.3, "Arbor suggests"): the bar turns to Arbor's pencil — dashed, a pale
+   sapphire wash — and says where the words belong, with ONE Keep. Dashed until the parent
+   agrees. An area name only. */
+.arbor-line.is-suggest, .arbor-line.is-suggest:focus-within { gap: 10px; padding-inline: 18px 6px; background: color-mix(in srgb, var(--arbor-tint-2) 88%, var(--arbor-paper-elevated)); box-shadow: var(--arbor-shadow-card); outline: 1.5px dashed var(--arbor-pencil); outline-offset: -1.5px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.arbor-line-suggest { flex: 1 1 auto; min-inline-size: 0; margin: 0; color: var(--arbor-ink); font-size: 15px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arbor-line-suggest b { font-weight: 700; }
+.arbor-line-keep { inline-size: auto; min-inline-size: 44px; padding-inline: 18px; font-size: 14.5px; font-weight: 600; }
+.arbor-line-keep:hover { background: var(--arbor-clay-deep); }
+.arbor-line-keep:disabled { opacity: .7; }
+@media (min-width: 1024px) { .arbor-line-keep { block-size: 46px; padding-inline: 22px; } }
+.arbor-line-more { display: flex; flex-wrap: wrap; align-items: center; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: var(--arbor-e2); }
+.arbor-line-more-btn { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 12px; border-radius: 999px; background: transparent; color: var(--arbor-ink); font-size: 13px; font-weight: 600; }
+.arbor-line-more-btn:hover { background: var(--arbor-paper-deep); }
+/* S2 (A-System §5.4, "Kept"): one dark receipt, always with Undo. */
+.arbor-line.is-kept, .arbor-line.is-kept:focus-within { gap: 10px; padding-inline: 18px 6px; background: var(--arbor-ink); color: var(--arbor-on-accent); box-shadow: var(--arbor-shadow-card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.arbor-line-kept-icon { flex: none; color: color-mix(in srgb, var(--arbor-k-plan) 40%, var(--arbor-on-accent)); }
+.arbor-line-kept { flex: 1 1 auto; min-inline-size: 0; margin: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arbor-line-undo { display: inline-flex; align-items: center; justify-content: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding-inline: 14px; border-radius: 999px; background: transparent; color: color-mix(in srgb, var(--arbor-k-plan) 40%, var(--arbor-on-accent)); font-size: 15px; font-weight: 600; }
+.arbor-line-undo:hover { background: color-mix(in srgb, var(--arbor-on-accent) 12%, transparent); }
+.arbor-line-undo:focus-visible { outline-color: var(--arbor-on-accent); }
+@media (prefers-reduced-motion: reduce) { .arbor-line-keep { transition: none; } }

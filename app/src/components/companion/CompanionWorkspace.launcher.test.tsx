@@ -132,11 +132,14 @@ describe("H03 · the single global entry is the Arbor Line", () => {
   it.each(["en", "he"] as const)("keeps the hard-moment callback on secondary pages (%s)", lang => {
     state.lang = lang;
     state.activeTab = "milestones";
-    render();
-    const hardMoment = state.nodes.find(n => n.props["data-testid"] === "launcher-hard-moment");
-    expect(hardMoment).toBeDefined();
-    hardMoment!.props.onClick();
-    expect(state.openHardMomentNow).toHaveBeenCalledOnce();
+    const html = render();
+    // S2 (SHELL-08): the resting Line draws no heart; the door waits beside Arbor's suggestion and
+    // in the quick rows (ArborLine.states.test pins it). The workspace still hands the gate and the
+    // one sheet to the Line on every page.
+    expect(html).not.toContain('data-testid="launcher-hard-moment"');
+    const ws = readFileSync(new URL("./CompanionWorkspace.tsx", import.meta.url), "utf8");
+    expect(ws).toContain("hardMomentDoor={hardMomentDoor}");
+    expect(ws).toContain("onHardMoment={() => openHardMomentNow()}");
     expect(state.openCaptureSheet).not.toHaveBeenCalled();
   });
 

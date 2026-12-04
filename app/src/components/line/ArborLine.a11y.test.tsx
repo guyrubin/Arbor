@@ -13,7 +13,7 @@ import { translate } from "../../lib/i18n";
 const state = vi.hoisted(() => ({ tab: "development", draft: "", crisis: null as null | { childId: string; requestLang: string; at: number } }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
   activeTab: state.tab, childProfile: { id: "c1", name: "Dylan Cohen" }, chatInput: state.draft, setChatInput: () => undefined,
-  openCaptureSheet: () => undefined, setActiveTab: () => undefined,
+  openCaptureSheet: () => undefined, setActiveTab: () => undefined, saveMoment: async () => null, deleteLog: async () => undefined,
 }) }));
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: "en", t: (k: string) => k }) }));
 vi.mock("../search/useSearchResults", () => ({ useSearchResults: () => ({ ordered: [], kindLabel: () => "" }) }));
@@ -21,6 +21,7 @@ vi.mock("../../lib/lineCrisis", () => ({ useLineCrisis: () => state.crisis, clea
 vi.mock("../../lib/analytics", () => ({ track: () => undefined }));
 vi.mock("../../lib/api", () => ({ getAiLanguage: () => "en" }));
 import ArborLine from "./ArborLine";
+import { isolate, lineCopy } from "./lineCopy";
 
 const render = (lang: "en" | "he", hard = false) => renderToStaticMarkup(React.createElement(ArborLine, {
   uiLang: lang, inputRef: { current: null }, hardMomentDoor: hard,
@@ -34,9 +35,11 @@ describe("H03 · the Line's anatomy", () => {
     const html = render(lang);
     expect(html).toContain('data-testid="line-input"');
     expect(html).toContain('role="combobox"');
-    expect(html).toContain(`placeholder="${translate(lang, "companion.line.placeholder.child", { name: "Dylan" })}"`);
+    // HEBREW-01: the name sits in its own isolate inside the sentence.
+    expect(html).toContain(`placeholder="${translate(lang, "companion.line.placeholder.child", { name: isolate("Dylan") })}"`);
     expect(html).toContain('data-testid="line-knows"');
-    expect(html).toContain(`aria-label="${translate(lang, "companion.line.knows-aria", { scope: "Dylan" })}"`);
+    // S2 (AB-Child-D): the chip names the child, then the place the parent asks from.
+    expect(html).toContain(`aria-label="${translate(lang, "companion.line.knows-aria", { scope: `Dylan · ${translate(lang, "companion.place.child")}` })}"`);
     expect(html).toContain(`aria-label="${translate(lang, "companion.line.talk-aria")}"`);
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     expect(html.indexOf("arbor-line-spark")).toBeLessThan(html.indexOf("line-input"));
@@ -58,16 +61,17 @@ describe("H03 · the Line's anatomy", () => {
     expect("What Arbor knows here: Dylan. Open what Arbor uses".startsWith(translate("en", "companion.line.knows", { scope: "Dylan" }))).toBe(false);
     const hardName = translate(lang, "companion.input.hard-moment-aria");
     expect(hardName.startsWith(translate(lang, "companion.input.hard-moment"))).toBe(true);
-    // polish 2 Dec (A-System §5): the door is the heart alone at every width; its name is its label
-    // and its tooltip (no visible words, so 2.5.3 has nothing to contradict).
-    const html = render(lang, true);
-    expect(html).not.toContain("arbor-line-hard-label");
-    expect(html).toContain(`title="${translate(lang, "companion.input.hard-moment")}"`);
+    // S2 (SHELL-08, A-System §2/§5): the resting bar carries no heart; the door is a quiet
+    // option beside Arbor's suggestion, its visible words the start of its name.
+    expect(render(lang, true)).not.toContain("launcher-hard-moment");
+    expect(src).toMatch(/data-testid="launcher-hard-moment" onClick=\{onHardMoment\} aria-label=\{translate\(uiLang, "companion.input.hard-moment-aria"\)\}>\s*\{translate\(uiLang, "companion.input.hard-moment"\)\}/);
   });
 
-  it("one filled button (the microphone); the hard-moment door only while its gate shows it, quiet", () => {
+  it("one filled button per state (the microphone, or Keep); the hard-moment door only behind its gate, quiet", () => {
     expect(render("en")).not.toContain("launcher-hard-moment");
-    expect(render("en", true)).toContain('data-testid="launcher-hard-moment"');
+    expect(render("en", true)).not.toContain("arbor-line-hard");
+    expect(src).toMatch(/\{hardMomentDoor && \(\s*<button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment"/);
+    expect(src).toMatch(/\.\.\.\(hardMomentDoor \? \[\{ id: "hard"/);
     const fills = [...css.matchAll(/\{[^}]*background: var\(--arbor-clay\);[^}]*\}/g)];
     expect(fills).toHaveLength(1);
     expect(fills[0][0]).toContain("color: var(--arbor-on-accent)");
@@ -75,7 +79,7 @@ describe("H03 · the Line's anatomy", () => {
   });
 
   it("every control is a 44 px target; the bar is 54 px on a phone and 62 px on desktop (polish 2 Dec)", () => {
-    for (const cls of ["arbor-line-knows", "arbor-line-hard", "arbor-line-photo", "arbor-line-voice", "arbor-line-crisis-close"]) {
+    for (const cls of ["arbor-line-knows", "arbor-line-hard", "arbor-line-photo", "arbor-line-voice", "arbor-line-crisis-close", "arbor-line-keep", "arbor-line-undo", "arbor-line-more-btn"]) {
       const rule = new RegExp(`\\.${cls} \\{[^}]*(min-)?(inline-size|block-size): 44px`);
       expect(css, cls).toMatch(rule);
     }
@@ -101,9 +105,11 @@ describe("H03 · the Line's wiring", () => {
     expect(ws).toMatch(/const talkNow = \(\) => \{\s*startConversationVoice\(\{ source: "line-voice" \}\);\s*\};/);
     expect(ws).toContain("onVoice={talkNow}");
   });
-  it("Enter asks (send once); an empty Enter opens; the Ask row sends; Keep and Write/Say it/Photo open the one capture sheet", () => {
+  it("Enter asks (send once); an empty Enter opens; the Ask row sends; Keep suggests in the bar; Edit and Write/Say it/Photo open the one capture sheet", () => {
     expect(src).toContain("if (typing) onSend(); else onOpen();");
     expect(src).toContain('if (row.kind === "ask") { onSend(); return; }');
+    expect(src).toContain('if (row.kind === "keep") { suggest(term); return; }');
+    expect(src).toContain('openCaptureSheet({ mode: "text", initialText: words, initialTextParentWritten: true })');
     expect(src).toMatch(/openCaptureSheet\(\{ mode: "text" \}\)[\s\S]*openCaptureSheet\(\{ mode: "voice" \}\)[\s\S]*openCaptureSheet\(\{ mode: "photo" \}\)/);
   });
   it("the Knows chip opens What Arbor uses (the memory page), never a new data path", () => {

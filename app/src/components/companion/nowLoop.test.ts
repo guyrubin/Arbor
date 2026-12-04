@@ -103,7 +103,8 @@ describe("every loop seam has a live caller", () => {
     expect(launcher).toMatch(/availableHardMomentCards\(\{ now: at, ageMonths: ageMonthsFromProfile\(childProfile, at\), locale: uiLang === "he" \? "he" : "en" \}\)\.length > 0/);
     // H03 re-pin: the launcher rail is the Arbor Line; its door keeps the testid and the gate.
     expect(launcher).toContain("hardMomentDoor={hardMomentDoor}");
-    expect(read("components/line/ArborLine.tsx")).toContain('{hardMomentDoor && (\n          <button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment"');
+    // S2 (SHELL-08): the door moved beside Arbor's suggestion (and the quick rows), same gate.
+    expect(read("components/line/ArborLine.tsx")).toMatch(/\{hardMomentDoor && \(\s*<button type="button" className="arbor-line-hard" data-testid="launcher-hard-moment"/);
     expect(now).not.toContain("openHardMomentNow");
   });
   it("keeps the night's story to ONE door line (critic c2 r1)", () => {

@@ -12,6 +12,9 @@ import { en, he } from "../../lib/i18n";
  *
  * H03 re-pin: the launcher became the Arbor Line. The gate stays in CompanionWorkspace; the
  * door (same testid, same one sheet) is the Line's quiet button beside the Knows chip.
+ * S2 re-pin (SHELL-08, A-System §2/§5): the boards draw no heart in the resting bar, so the
+ * door moved, behind the same gate, to a quiet option beside "Arbor suggests" and a quick row
+ * ("A hard moment") under the empty, focused Line. Same testid, same one sheet.
  */
 const src = readFileSync(path.resolve(__dirname, "CompanionWorkspace.tsx"), "utf8");
 const line = readFileSync(path.resolve(__dirname, "../line/ArborLine.tsx"), "utf8");
@@ -25,6 +28,7 @@ describe("B-ASKJB-39 — the launcher's hard-moment door", () => {
     expect(src).not.toContain("activeTab !== \"overview\" && hardMomentDoor");
     expect(src).toMatch(/availableHardMomentCards\(\{ now: at, ageMonths: ageMonthsFromProfile\(childProfile, at\)/);
     expect(door).toMatch(/\{hardMomentDoor && \(\s*<button/);
+    expect(line).toMatch(/\.\.\.\(hardMomentDoor \? \[\{ id: "hard" as const, icon: "favorite", label: lc\("quick\.hard"\), go: \(\) => onHardMoment\(\) \}\] : \[\]\)/);
     expect(door).not.toContain('activeTab !== "overview"');
     // Now no longer duplicates it in its glance.
     const now = readFileSync(path.resolve(__dirname, "NowView.tsx"), "utf8");

@@ -1,0 +1,91 @@
+/**
+ * S2 (Arbor Design System 2030, A-System §5 and the place boards) — the Arbor Line's own
+ * words: the prompt each place draws (AB-Family-D, AB-Family-Week, B-Portrait-D, AB-Child-D,
+ * AB-Together-D) and the two in-bar states after the parent's words, "Arbor suggests" and
+ * "Kept". English and Hebrew; Hebrew addresses the parents in the plural, as the rest of
+ * the Line does. Area names come from the one domain registry (elev.domains.*.short),
+ * never from here. No count, no score, no verdict: the suggestion names an AREA only.
+ */
+export type LineCopyKey =
+  | "placeholder.family"
+  | "placeholder.family.weeks"
+  | "placeholder.child.area"
+  | "placeholder.moments"
+  | "placeholder.together.practice"
+  | "placeholder.together.daily-play"
+  | "placeholder.together.stories"
+  | "placeholder.together.programs"
+  | "topic.family"
+  | "suggest.label"
+  | "suggest.area"
+  | "suggest.none"
+  | "suggest.keep"
+  | "suggest.keep-aria"
+  | "suggest.edit"
+  | "suggest.dismiss"
+  | "kept.area"
+  | "kept.none"
+  | "kept.undo"
+  | "kept.undo-aria"
+  | "kept.undone"
+  | "quick.hard";
+
+const en: Record<LineCopyKey, string> = {
+  "placeholder.family": "Paste a message, or ask who has what",
+  "placeholder.family.weeks": "Ask who is free, or add a date by voice",
+  "placeholder.child.area": "Ask about {area}, or keep something you saw",
+  "placeholder.moments": "Ask about a moment, or keep a new one",
+  "placeholder.together.practice": "Ask about a routine, or make a new one",
+  "placeholder.together.daily-play": "Ask for a game for the car, the bath or a rainy day",
+  "placeholder.together.stories": "Ask for a story about something coming up",
+  "placeholder.together.programs": "Ask about a program, or what this week’s skill is for",
+  "topic.family": "the family",
+  "suggest.label": "Arbor suggests",
+  "suggest.area": "A moment for {area}",
+  "suggest.none": "A moment to keep",
+  "suggest.keep": "Keep",
+  "suggest.keep-aria": "Keep: {what}",
+  "suggest.edit": "Edit",
+  "suggest.dismiss": "Not now",
+  "kept.area": "Kept on {area}",
+  "kept.none": "Kept in Moments",
+  "kept.undo": "Undo",
+  "kept.undo-aria": "Undo: {what}",
+  "kept.undone": "Not kept. Your words are back in the Line.",
+  "quick.hard": "A hard moment",
+};
+
+const he: Record<LineCopyKey, string> = {
+  "placeholder.family": "להדביק הודעה, או לשאול מי לוקח מה",
+  "placeholder.family.weeks": "לשאול מי פנוי, או להוסיף תאריך בקול",
+  "placeholder.child.area": "לשאול על {area}, או לשמור משהו שראיתם",
+  "placeholder.moments": "לשאול על רגע, או לשמור רגע חדש",
+  "placeholder.together.practice": "לשאול על שגרה, או ליצור שגרה חדשה",
+  "placeholder.together.daily-play": "לבקש משחק לאוטו, לאמבטיה או ליום גשום",
+  "placeholder.together.stories": "לבקש סיפור על משהו שמחכה לכם",
+  "placeholder.together.programs": "לשאול על תוכנית, או בשביל מה המיומנות של השבוע",
+  "topic.family": "המשפחה",
+  "suggest.label": "ארבור מציע",
+  "suggest.area": "רגע בתחום {area}",
+  "suggest.none": "רגע לשמירה",
+  "suggest.keep": "לשמור",
+  "suggest.keep-aria": "לשמור: {what}",
+  "suggest.edit": "עריכה",
+  "suggest.dismiss": "לא עכשיו",
+  "kept.area": "נשמר בתחום {area}",
+  "kept.none": "נשמר ברגעים",
+  "kept.undo": "ביטול",
+  "kept.undo-aria": "ביטול: {what}",
+  "kept.undone": "לא נשמר. המילים שלכם חזרו לשורה.",
+  "quick.hard": "רגע קשה",
+};
+
+export const LINE_COPY = { en, he } as const;
+
+/** U+2068 FIRST STRONG ISOLATE … U+2069 POP DIRECTIONAL ISOLATE: a Latin name or area keeps
+ *  its own order inside a Hebrew sentence (and a Hebrew one inside English). */
+export const isolate = (words: string): string => (words ? `⁨${words}⁩` : words);
+
+export function lineCopy(lang: "en" | "he", key: LineCopyKey, vars: Record<string, string> = {}): string {
+  return LINE_COPY[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "");
+}
