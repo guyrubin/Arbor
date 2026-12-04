@@ -7,6 +7,10 @@
  * Keep; "Not this" is remembered on this device with the area offers
  * (`arbor.areaOffer.<childId>`, swept by the child's erase).
  *
+ * Every unfiled moment of the window is in the queue, guessed or not, so the
+ * count does not depend on the UI language or on the word list: a moment with
+ * no guess (`guess: null`) asks the parent to pick the area.
+ *
  * The milestone half of "Arbor thinks" waits for CAPS-08: the queue names the
  * area only. Pure.
  */
@@ -18,7 +22,8 @@ import { parentWords } from "../../lib/recordCounts";
 export interface WaitingMoment {
   log: BehaviorLog;
   words: string;
-  guess: DomainId;
+  /** Arbor's word-list guess, or null when the words carry no cue (the parent picks). */
+  guess: DomainId | null;
 }
 
 /** How far back the queue reaches: older unfiled moments stay in the journal as written. */
@@ -33,8 +38,7 @@ export function waitingMoments(logs: readonly BehaviorLog[], dismissed: Readonly
     if (!Number.isFinite(at) || at < from || at > now.getTime()) continue;
     const words = parentWords(log);
     if (!words) continue;
-    const guess = areaGuess(words);
-    if (guess) out.push({ log, words, guess });
+    out.push({ log, words, guess: areaGuess(words) ?? null });
   }
   return out;
 }

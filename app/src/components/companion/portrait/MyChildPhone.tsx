@@ -36,6 +36,8 @@ export interface MyChildPhoneProps {
   screen: MyChildPhoneScreen;
   /** Moments stamps its own modules: inside it, the week card is part of the toolbar module. */
   stampModule?: boolean;
+  /** S5C1-05: the record's one start date (Moments' and Portrait's eyebrows); the leaves' first date when absent. */
+  since?: string | null;
 }
 
 export type MyChildPhoneScreen = "week" | "pattern" | "next";
@@ -54,7 +56,7 @@ export function parsePhoneScreen(raw: string | null | undefined): MyChildPhoneSc
  * The reading is about WHERE things were noticed, from the place the parent
  * tagged on each moment; it never reads how the child is doing.
  */
-export default function MyChildPhone({ leaves, picks, name, copy, now, screen, stampModule = true }: MyChildPhoneProps) {
+export default function MyChildPhone({ leaves, picks, name, copy, now, screen, stampModule = true, since }: MyChildPhoneProps) {
   const { childProfile, behaviorLogs, milestones, restoreMilestone } = useArbor();
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -109,7 +111,7 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
       <p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p>
       {screen === "week" && <section className="pr-card" data-testid="phone-weeks" aria-labelledby="pr-weeks-title">
         <h2 className="pr-card-t" id="pr-weeks-title">{fill(copy.weeksTitle, { name: firstName })}</h2>
-        {summary.first && <p className="pr-card-s">{fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(summary.first, lang), k: summary.areas })}</p>}
+        {summary.first && <p className="pr-card-s">{fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(since ?? summary.first, lang), k: summary.areas })}</p>}
         {/* Polish 2 Dec (AB-MyChild-Phone): one bordered list, a rule between weeks; the count at the end, 0 for a quiet week. */}
         <ol className="pr-weeks">
           {weeks.map((w) => (

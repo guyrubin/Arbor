@@ -58,6 +58,17 @@ describe("AB-Child-D Moments: one dated journal", () => {
     expect(body).toContain('if (log?.captureSource === "co_parent") return c.by.coParent;');
   });
 
+  it("S5C1-05: only the parent's own words wear quotation marks; a catalogue title or fallback label reads plain", () => {
+    expect(body).toMatch(/inTheirWords\(o\)\s*\?\s*<span className="mj-q" dir="auto">\{t\("elev\.loop\.ms\.quoted"/);
+    expect(body).toContain('<span className="mj-q plain" dir="auto" data-plain-title>{title(o)}</span>');
+    expect(body).toMatch(/const inTheirWords[\s\S]*?return v\.type === "keepsake" \|\| v\.type === "word" \|\| v\.type === "goal_note" \|\| v\.type === "fact";/);
+  });
+
+  it("S5C1-01: on a phone the area chips scroll in one row and never shrink", () => {
+    expect(journal).toMatch(/\.ds \.jfc \{ flex: none;/);
+    expect(journal).toContain(".ds.mj-phone .mj-filters { flex-wrap: nowrap; overflow-x: auto;");
+  });
+
   it("the rail: Waiting for you, Arbor noticed, then the reassurance note", () => {
     const rail = body.slice(body.indexOf('<aside className="mj-rail">'));
     expect(rail.indexOf("{waiting}")).toBeLessThan(rail.indexOf("{noticed}"));
@@ -110,6 +121,7 @@ describe("AB-Child-D Moments: one dated journal", () => {
   });
 
   it("44 px floor on every control", () => {
+    expect(journal).toMatch(/\.ds \.wq-pick select \{[^}]*min-height: 44px/);
     for (const rule of [".jchip", ".jfc", ".jbtn", ".mj-open", ".mj-more", ".mj-ask .mj-ask-in"]) {
       expect(journal, rule).toMatch(new RegExp(`\\.ds ${rule.replace(/\./g, "\\.")} \\{[^}]*min-height: 44px`));
     }

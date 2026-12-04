@@ -21,7 +21,7 @@ import { PORTRAIT_COPY } from "../companion/portraitCopy";
 import { portraitEvidenceLines, reviewedPortraitDraft } from "../companion/portraitEvidence";
 import { openFamilyTopicSheet } from "../companion/familyTopicEvents";
 import { PLACE_LABEL_KEYS } from "../overview/CaptureWhereArea";
-import { dayIdOf, dayStrip, inFilter, isKind, isMomentRecord, journalCounts, journalWeeks, parseJournalFilter, placeOf, type JournalFilter } from "./momentsModel";
+import { dayIdOf, dayStrip, inFilter, isKind, isMomentRecord, journalCounts, journalWeeks, parseJournalFilter, placeOf, recordSinceIso, type JournalFilter } from "./momentsModel";
 import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { fmtDayMonthLongV10, fmtDayTimeV10, fmtDayV10 } from "../../lib/formatDate";
@@ -34,7 +34,7 @@ import KeptThingsPage from "../kept/KeptThingsPage";
 import { useNoticePicks } from "../companion/NoticeNext";
 import { useNowClock } from "../companion/useNowClock";
 import MyChildPhone from "../companion/portrait/MyChildPhone";
-import { portraitLeaves } from "../companion/portrait/portraitRings";
+import { placePattern, portraitLeaves } from "../companion/portrait/portraitRings";
 import { portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
 import WaitingQueue from "./WaitingQueue";
 import ArborNoticed from "./ArborNoticed";
@@ -134,13 +134,15 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const strip = useMemo(() => dayStrip(filtered, now), [filtered, now]);
   const shown = useMemo(() => (day ? filtered.filter(o => dayIdOf(o.at) === day) : filtered), [filtered, day]);
   const weeks = useMemo(() => journalWeeks(shown), [shown]);
-  const firstKept = newestFirst.length ? newestFirst[newestFirst.length - 1] : null;
+  const since = useMemo(() => recordSinceIso(observations), [observations]);
 
   // Phone (AB-MyChild-Phone): Moments opens as the record week by week.
   const leaves = useMemo(() => (desk ? null : portraitLeaves(record.observations.filter(o => o.childId === childProfile.id), milestones, record.sources.behaviorLogs ?? behaviorLogs ?? [], now)),
     // the clock only matters per day here
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [desk, record.observations, childProfile.id, milestones, record.sources.behaviorLogs, behaviorLogs, now.toDateString()]);
+  // S5C1-04: the "Where things happen" door only when there is a place pattern to read.
+  const hasPattern = useMemo(() => !!leaves && !!placePattern(leaves, record.sources.behaviorLogs ?? behaviorLogs ?? [], now), [leaves, record.sources.behaviorLogs, behaviorLogs, now]);
   const { picks } = useNoticePicks(childProfile.id, milestones, comparisonAgeMonths(ageMonthsOf(childProfile), childProfile.preterm?.gestationalWeeks));
 
   // ID-only deep links resolve against the current child's live reader. A
@@ -186,6 +188,13 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
       case "measurement": return t("companion.portrait.measurement");
       case "check": return t("companion.portrait.check");
     }
+  };
+
+  /** Only the parent's own words get quotation marks; a catalogue title or a fallback label ("A shared activity") reads plain. */
+  const inTheirWords = (o: Observation): boolean => {
+    const v = o.value;
+    if (v.type === "moment") { const log = logMap.get(o.id); return !!(log?.trigger?.trim() || log?.notes?.trim()); }
+    return v.type === "keepsake" || v.type === "word" || v.type === "goal_note" || v.type === "fact";
   };
 
   const select = (items: Observation[], heading: string, domain?: DomainId) => {
@@ -360,7 +369,9 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
                     <time className="mj-date" dateTime={o.at}>{date(o.at)}</time>
                     <span className="mj-dot" aria-hidden="true" />
                     <button type="button" className="mj-open" data-testid="moments-card-open" onClick={() => openMomentCard(o)} aria-label={`${c.details}: ${title(o)}`}>
-                      <span className="mj-q" dir="auto">{t("elev.loop.ms.quoted", { text: title(o) })}</span>
+                      {inTheirWords(o)
+                        ? <span className="mj-q" dir="auto">{t("elev.loop.ms.quoted", { text: title(o) })}</span>
+                        : <span className="mj-q plain" dir="auto" data-plain-title>{title(o)}</span>}
                       <span className="mj-meta">
                         <b>{label}</b>
                         <span>{[place, byLine(o)].filter(Boolean).join(" · ")}</span>
@@ -407,7 +418,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
     </div>
   );
 
-  const kicker = firstKept ? c.kicker(fmtDayMonthLongV10(firstKept.at, lang, now)) : c.kickerNew;
+  const kicker = since ? c.kicker(fmtDayMonthLongV10(since, lang, now)) : c.kickerNew;
   const prc = portraitRingsCopy(uiLang);
 
   return (
@@ -433,10 +444,10 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
       ) : (
         <div className="mj-stack">
           <div {...toolbarModule} className="mj-stack">
-            {!reader && leaves && <MyChildPhone leaves={leaves} picks={picks} name={firstName} copy={prc} now={now} screen="week" stampModule={false} />}
+            {!reader && leaves && <MyChildPhone leaves={leaves} picks={picks} name={firstName} copy={prc} now={now} screen="week" stampModule={false} since={since} />}
             {!reader && (
               <nav className="mj-doors" aria-label={c.phone.time}>
-                <a className="mj-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="moments-door-pattern">{c.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
+                {hasPattern && <a className="mj-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="moments-door-pattern">{c.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>}
                 <a className="mj-door" href={`#${routeHash("development", { screen: "next" })}`} data-testid="moments-door-next">{c.phone.nextDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
               </nav>
             )}

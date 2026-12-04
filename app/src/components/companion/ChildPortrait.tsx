@@ -23,6 +23,7 @@ import LeafSource, { type LeafNote } from "./portrait/LeafSource";
 import MilestoneMapView from "./portrait/MilestoneMapView";
 import MyChildPhone, { parsePhoneScreen } from "./portrait/MyChildPhone";
 import LookBack from "./portrait/LookBack";
+import { recordSinceIso } from "../moments/momentsModel";
 import WaitingQueue from "../moments/WaitingQueue";
 import { journalCopy } from "../moments/journalCopy";
 import { Sheet } from "../ui/Sheet";
@@ -31,7 +32,7 @@ import { fmtDayV10 } from "../../lib/formatDate";
 import type { BehaviorLog } from "../../types";
 import { parentWords } from "../../lib/recordCounts";
 import { ageParts, milestoneMap, type MapRow } from "./portrait/milestoneMap";
-import { areaInk, findLeaf, portraitLeaves, recordSummary, type LeavesByDomain, type PortraitLeaf } from "./portrait/portraitRings";
+import { areaInk, findLeaf, placePattern, portraitLeaves, recordSummary, type LeavesByDomain, type PortraitLeaf } from "./portrait/portraitRings";
 import { fill, portraitRingsCopy } from "./portrait/portraitRingsCopy";
 import "./childPortrait.css";
 import "./milestonesV10.css";
@@ -76,6 +77,10 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
   const logs = record.sources.behaviorLogs ?? behaviorLogs ?? [];
   const leaves = useMemo(() => portraitLeaves(observations, milestones, logs, now), [observations, milestones, logs, now]);
   const summary = useMemo(() => recordSummary(leaves), [leaves]);
+  // S5C1-05: the record's one start date, shared with Moments' eyebrow and the look-back.
+  const since = useMemo(() => recordSinceIso(observations), [observations]);
+  // S5C1-04: the phone's "Where things happen" door only when there is a place pattern to read.
+  const hasPattern = useMemo(() => !desk && !!placePattern(leaves, logs, now), [desk, leaves, logs, now]);
   const name = (childProfile.name || "").split(/\s+/)[0] || childProfile.name || "";
   const gender = childProfile.gender ?? null;
   const [note, setNote] = useState<(LeafNote & { seq: number }) | null>(null);
@@ -108,7 +113,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
             ? fill(copy.mapTitle, { name, age: milestoneBandLabel(bandForAgeMonths(Math.max(0, comparisonMonths)).months, t) })
             : fill(copy.titleSoFar, { name });
           const kicker = lens === "map" ? fill(copy.mapKicker, { age: ageWords })
-            : summary.first ? fill(copy.kickerSince, { date: fmtDayMonth(summary.first, lang) }) : copy.kickerNew;
+            : since ? fill(copy.kickerSince, { date: fmtDayMonth(since, lang) }) : copy.kickerNew;
           const header = (
             <div className="pr-headwrap">
               <header className="pr-head">
@@ -147,7 +152,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
                 <a className="pr-back-link" href={`#${routeHash("development")}`} data-testid="phone-screen-back">
                   <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{j.phone.back}
                 </a>
-                <MyChildPhone leaves={leaves} picks={picks} name={name} copy={copy} now={now} screen={phoneScreen} />
+                <MyChildPhone leaves={leaves} picks={picks} name={name} copy={copy} now={now} screen={phoneScreen} since={since} />
                 {detail}
               </>
             );
@@ -185,7 +190,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
               )}
               {nextPick && <NoticePickCard pick={nextPick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} />}
               <nav className="pr-doors" aria-label={j.phone.portrait}>
-                <a className="pr-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="portrait-door-pattern">{j.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
+                {hasPattern && <a className="pr-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="portrait-door-pattern">{j.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>}
                 <a className="pr-door" href={`#${routeHash("development", { screen: "next" })}`} data-testid="portrait-door-next">{j.phone.nextDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
               </nav>
               <div className="pr-check">{check}</div>
@@ -198,7 +203,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
               <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
               {/* B-Portrait-D: the look-back and the shared filing queue, two up, before what is being learned now. */}
               {desk && <div className="pr-two" data-testid="portrait-two-up">
-                <LookBack leaves={leaves} logs={logs} now={now} />
+                <LookBack leaves={leaves} logs={logs} now={now} since={since} />
                 <WaitingQueue key={childProfile.id} variant="portrait" limit={2} now={now} />
               </div>}
               {desk && picks.length > 0 && (

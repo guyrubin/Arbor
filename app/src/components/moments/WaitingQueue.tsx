@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { domainName, domainShortName } from "../../lib/domains/registry";
+import { DOMAIN_IDS, domainName, domainShortName, type DomainId } from "../../lib/domains/registry";
 import { readDismissedOffers, shelfForArea, writeDismissedOffers } from "../../lib/areas/momentOffer";
 import { waitingMoments, type WaitingMoment } from "./waiting";
 import { journalCopy } from "./journalCopy";
@@ -27,13 +27,17 @@ export default function WaitingQueue({ variant, limit = 3, now }: { variant: "ra
   const live = waitingMoments(behaviorLogs ?? [], dismissed, now ?? new Date());
   const [held, setHeld] = useState<WaitingMoment[] | null>(null);
   const [done, setDone] = useState<Record<string, Done>>({});
+  const [picked, setPicked] = useState<Record<string, DomainId>>({});
+  const areaOf = (item: WaitingMoment): DomainId | null => picked[item.log.id] ?? item.guess;
   const items = held ?? live.slice(0, limit);
   if (items.length === 0) return null;
   const hold = () => { if (!held) setHeld(items); };
 
   const keep = (item: WaitingMoment) => {
+    const d = areaOf(item);
+    if (!d) return;
     hold();
-    fileMomentOnShelf(item.log.id, shelfForArea(item.guess, item.words), undefined, item.log)
+    fileMomentOnShelf(item.log.id, shelfForArea(d, item.words), undefined, item.log)
       .then(() => setDone((d) => ({ ...d, [item.log.id]: { kind: "kept" } })), () => setDone((d) => ({ ...d, [item.log.id]: { kind: "failed" } })));
   };
   const skip = (item: WaitingMoment) => {
@@ -66,19 +70,30 @@ export default function WaitingQueue({ variant, limit = 3, now }: { variant: "ra
       <ul className="wq-list">
         {items.map((item) => {
           const state = done[item.log.id];
-          const area = domainShortName(item.guess, t);
+          const d = areaOf(item);
+          const area = d ? domainShortName(d, t) : "";
           return (
             <li key={item.log.id} className="wq-item" data-testid="waiting-item" data-state={state?.kind ?? "open"}>
               <p className="wq-q" dir="auto">{t("elev.loop.ms.quoted", { text: item.words })}</p>
               {state?.kind === "kept" || state?.kind === "skipped" ? (
                 <div className="wq-row">
-                  <span className="wq-done" role="status">{state.kind === "kept" ? c.keptUnder(domainName(item.guess, t)) : c.leftOut}</span>
+                  <span className="wq-done" role="status">{state.kind === "kept" ? c.keptUnder(d ? domainName(d, t) : "") : c.leftOut}</span>
                   <button type="button" className="jbtn ghost" onClick={() => undo(item)} data-testid="waiting-undo">{c.undo}</button>
                 </div>
               ) : (
                 <div className="wq-row">
-                  <span className="wq-m"><span>{c.thinks}</span> <b>{area}</b></span>
-                  <button type="button" className="jbtn lav" onClick={() => keep(item)} data-testid="waiting-keep" aria-label={`${c.keep}: ${area}`}>{c.keep}</button>
+                  {item.guess ? (
+                    <span className="wq-m"><span>{c.thinks}</span> <b>{area}</b></span>
+                  ) : (
+                    <label className="wq-m wq-pick">
+                      <span>{c.whichArea}</span>
+                      <select value={picked[item.log.id] ?? ""} onChange={(e) => { const v = e.target.value as DomainId; setPicked((p) => ({ ...p, [item.log.id]: v })); }} data-testid="waiting-pick">
+                        <option value="" disabled>{c.pickArea}</option>
+                        {DOMAIN_IDS.map((id) => <option key={id} value={id}>{domainShortName(id, t)}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <button type="button" className="jbtn lav" onClick={() => keep(item)} disabled={!d} data-testid="waiting-keep" aria-label={d ? `${c.keep}: ${area}` : c.keep}>{c.keep}</button>
                   {variant === "portrait" && <button type="button" className="jbtn line" onClick={() => skip(item)} data-testid="waiting-skip">{c.notThis}</button>}
                 </div>
               )}

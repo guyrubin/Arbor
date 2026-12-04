@@ -41,6 +41,9 @@ export type JournalCopy = {
   waitingWords: string;
   toFile: (n: number) => string;
   thinks: string;
+  /** An unfiled moment Arbor's word list has no guess for: the parent picks the area. */
+  whichArea: string;
+  pickArea: string;
   keep: string;
   notThis: string;
   keptUnder: (area: string) => string;
@@ -105,6 +108,8 @@ const EN: JournalCopy = {
   waitingWords: "From your words · waiting",
   toFile: (n) => `${n} to file`,
   thinks: "Arbor thinks:",
+  whichArea: "Which area?",
+  pickArea: "Choose an area",
   keep: "Keep",
   notThis: "Not this",
   keptUnder: (area) => `Kept under ${area}`,
@@ -128,8 +133,8 @@ const EN: JournalCopy = {
   list: listEn,
   reassure: "Every moment stays in your words and can be edited or removed. Hard moments carry a rose dot; they are never hidden and never count as a step back.",
   lookBack: (week) => `Arbor’s look-back · week of ${week}`,
-  lookBackLede: (n, areas, total, since) => `${n === 1 ? "1 new thing" : `${n} new things`} this week, in ${areas}. ${total} since ${since}.`,
-  lookBackNone: (total, since) => `Nothing new kept this week. ${total} since ${since}.`,
+  lookBackLede: (n, areas, total, since) => `${n === 1 ? "1 new thing" : `${n} new things`} this week, in ${areas}. ${total} kept in areas since ${since}.`,
+  lookBackNone: (total, since) => `Nothing new kept this week. ${total} kept in areas since ${since}.`,
   lookBackReading: (area, places, n) => `${n === 2 ? "Both" : `All ${n}`} ${area} moments came ${places}. A reading of ${n} moments, not a finding.`,
   phone: {
     time: "My child · time", pattern: "My child · a pattern", next: "My child · next step", portrait: "My child › Portrait",
@@ -167,6 +172,8 @@ const HE: JournalCopy = {
   waitingWords: "מהמילים שלכם · מחכה",
   toFile: (n) => (n === 1 ? "אחד לתיוק" : `${n} לתיוק`),
   thinks: "ארבור חושבת:",
+  whichArea: "לאיזה תחום?",
+  pickArea: "בחרו תחום",
   keep: "לשמור",
   notThis: "לא זה",
   keptUnder: (area) => `נשמר תחת ${area}`,
@@ -190,8 +197,8 @@ const HE: JournalCopy = {
   list: listHe,
   reassure: "כל רגע נשאר במילים שלכם ואפשר לערוך או למחוק אותו. לרגעים קשים יש נקודה ורודה; הם אף פעם לא מוסתרים ואף פעם לא נחשבים צעד אחורה.",
   lookBack: (week) => `המבט לאחור של ארבור · השבוע של ${week}`,
-  lookBackLede: (n, areas, total, since) => `${n === 1 ? "דבר חדש אחד" : `${n} דברים חדשים`} השבוע, ב${areas}. ${total} מאז ${since}.`,
-  lookBackNone: (total, since) => `השבוע לא נשמר משהו חדש. ${total} מאז ${since}.`,
+  lookBackLede: (n, areas, total, since) => `${n === 1 ? "דבר חדש אחד" : `${n} דברים חדשים`} השבוע, ב${areas}. ${total} שמורים בתחומים מאז ${since}.`,
+  lookBackNone: (total, since) => `השבוע לא נשמר משהו חדש. ${total} שמורים בתחומים מאז ${since}.`,
   lookBackReading: (area, places, n) => `${n === 2 ? "שני" : `כל ${n}`} רגעי ה${area} קרו ${places}. קריאה של ${n} רגעים, לא ממצא.`,
   phone: {
     time: "הילד שלי · זמן", pattern: "הילד שלי · דפוס", next: "הילד שלי · הצעד הבא", portrait: "הילד שלי › דיוקן",

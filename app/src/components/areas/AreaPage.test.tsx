@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   dob: "2023-08-01",
   logs: [] as unknown[],
   comp: "desk" as "desk" | "phone",
+  obs: [] as unknown[],
 }));
 vi.mock("../../design/useComposition", () => ({ useComposition: () => state.comp }));
 
@@ -35,7 +36,7 @@ vi.mock("../../context/ArborContext", async () => {
 vi.mock("../../hooks/useChildCollection", () => ({
   useChildCollection: () => ({ items: [], loaded: true, error: false, remote: false, upsert: async () => undefined, remove: async () => undefined, replaceAll: async () => undefined }),
 }));
-vi.mock("../../hooks/useObservations", () => ({ useObservations: () => [] }));
+vi.mock("../../hooks/useObservations", () => ({ useObservations: () => state.obs }));
 vi.mock("../../hooks/useNoticeActions", () => ({
   useNoticeActions: () => ({ forMilestone: () => ({ onAnswer: async () => undefined }), scopeKey: "s", confirmed: true }),
 }));
@@ -46,6 +47,7 @@ vi.mock("../../hooks/useHashQuery", () => ({
 
 import AreaPage from "./AreaPage";
 import { DOMAIN_IDS } from "../../lib/domains/registry";
+import { areaShelves } from "../../lib/areas/lanes";
 import { verdictTextTokens } from "../../../scripts/capture/verdict-tokens.mjs";
 
 const render = () => renderToStaticMarkup(<AreaPage />);
@@ -131,21 +133,36 @@ describe("H17 · My child › an area", () => {
     expect(html).toContain("עוד לא נכתבו");
     state.dob = "2023-08-01";
   });
-  it("ANSWER-12 (CAP-Areas desk): the Portrait's compact wheel sits above the area list with this area open; phone has none", () => {
+  it("ANSWER-12 (CAP-Areas desk): a compact wheel sits above the area list with this area open, drawing the list's own counts; phone has none", () => {
+    // Invented record: three kept in Talking, one in Feelings, none elsewhere.
+    const kept = (domain: "talking" | "feelings", i: number) => ({ id: `o${domain}${i}`, childId: "child-1", at: `2026-11-1${i}T10:00:00Z`, domains: [domain], shelf: areaShelves(domain)[0], kind: "moment", value: { type: "moment", behaviorType: "Moment" }, source: "parent_typed", origin: "behaviorLogs" });
+    state.obs = [kept("talking", 1), kept("talking", 2), kept("talking", 3), kept("feelings", 4)];
     for (const lang of ["en", "he"] as const) {
       state.lang = lang; state.area = "feelings"; state.comp = "desk";
       const html = render();
       const wheel = html.indexOf('data-testid="area-wheel"');
       expect(wheel).toBeGreaterThan(-1);
-      expect(html.indexOf('data-testid="growth-rings"')).toBeGreaterThan(wheel);
       expect(wheel).toBeLessThan(html.indexOf('class="ar-areas"'));
-      expect(html).toMatch(/class="pr-rings compact"/);
-      // The open wedge is this area (the label button is pressed), and the wheel never paints a verdict.
-      expect(html).toMatch(/data-domain="feelings"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-domain="feelings"/);
+      // One wedge and one small icon node per area, registry order; this area's wedge is the lit one.
+      expect([...html.matchAll(/data-wedge="([a-z]+)"/g)].map((m) => m[1])).toEqual([...DOMAIN_IDS]);
+      expect(DOMAIN_IDS.every((d) => html.includes(`data-testid="area-wheel-node-${d}"`))).toBe(true);
+      expect([...html.matchAll(/data-wedge="[a-z]+"[^>]*data-open="true"/g)]).toHaveLength(1);
+      expect(html).toMatch(/data-wedge="feelings"[^>]*data-open="true"/);
+      // The wheel and the list say the same number for every area.
+      for (const d of DOMAIN_IDS) {
+        const wedge = html.match(new RegExp(`data-wedge="${d}" data-count="(\\d+)"`));
+        const list = html.match(new RegExp(`data-testid="area-tab-${d}"[\\s\\S]*?(?:ar-area-count" aria-hidden="true">(\\d+)<|ar-area-none)`));
+        expect(Number(wedge?.[1]), `${lang} ${d}`).toBe(Number(list?.[1] ?? 0));
+      }
+      expect(html).toMatch(/data-testid="area-wheel-pill"[^>]*>[^<]*·<span class="arbor-num">1<\/span>/);
+      // The wheel is the pointer's shortcut: the list stays the one keyboard and screen-reader control.
+      expect(html).toMatch(/class="ar-wheel-in" aria-hidden="true"/);
       expect(verdictTextTokens([text(html)])).toBe(0);
     }
+    state.lang = "en"; state.area = "hands";
+    expect(render()).toMatch(/data-testid="area-wheel-pill"[^>]*>[^<]*nothing yet/);
     state.comp = "phone";
     expect(render()).not.toContain('data-testid="area-wheel"');
-    state.comp = "desk"; state.lang = "en"; state.area = "talking";
+    state.comp = "desk"; state.lang = "en"; state.area = "talking"; state.obs = [];
   });
 });

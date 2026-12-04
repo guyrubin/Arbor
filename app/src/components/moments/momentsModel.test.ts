@@ -27,6 +27,7 @@ import {
   inFilter,
   placeCards,
   placeOf,
+  recordSinceIso,
 } from "./momentsModel";
 
 /**
@@ -312,5 +313,16 @@ describe("AB-Child-D — the dated journal", () => {
     expect(inFilter(hard, "hard")).toBe(true);
     expect(inFilter(plain, "hard")).toBe(false);
     expect(inFilter(plain, "playing")).toBe(true);
+  });
+});
+
+describe("S5C1-05 — one record start date for both My child pages", () => {
+  it("is the earliest kept entry, filed or not; a child's own practice or a check never moves it", () => {
+    const unfiled = moment("2026-10-26T09:00:00.000Z");
+    const filed = moment("2026-11-01T09:00:00.000Z", ["talking"]);
+    const practice = { ...moment("2026-10-01T09:00:00.000Z"), source: "kid_practice" } as Observation;
+    expect(recordSinceIso([filed, practice, unfiled])).toBe("2026-10-26T09:00:00.000Z");
+    expect(recordSinceIso([practice])).toBeNull();
+    expect(recordSinceIso([])).toBeNull();
   });
 });

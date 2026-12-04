@@ -15,7 +15,7 @@ const PLACE_ORDER: readonly BehaviorContext[] = ["Home", "School", "Transit", "P
  * this week, marked a reading and not a finding. Counts and places only:
  * nothing here reads how the child is doing.
  */
-export default function LookBack({ leaves, logs, now }: { leaves: LeavesByDomain; logs: readonly BehaviorLog[]; now: Date }) {
+export default function LookBack({ leaves, logs, now, since: sinceIso }: { leaves: LeavesByDomain; logs: readonly BehaviorLog[]; now: Date; since?: string | null }) {
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const c = journalCopy(uiLang);
@@ -23,7 +23,9 @@ export default function LookBack({ leaves, logs, now }: { leaves: LeavesByDomain
   const summary = useMemo(() => recordSummary(leaves), [leaves]);
   const byArea = DOMAIN_IDS.map((d) => ({ d, n: week.leaves.filter((l) => l.domain === d).length })).filter((a) => a.n > 0);
   const areaNames = byArea.map((a) => domainShortName(a.d, t));
-  const since = summary.first ? fmtDayMonthLongV10(summary.first, lang, now) : "";
+  // The record's start (shared with both eyebrows); the leaves' first date only when none is given.
+  const startIso = sinceIso ?? summary.first;
+  const since = startIso ? fmtDayMonthLongV10(startIso, lang, now) : "";
   // One reading: the first area (registry order) whose two or more moments this week all carry a place.
   const reading = useMemo(() => {
     const logById = new Map(logs.map((l) => [`behaviorLogs:${l.id}`, l]));

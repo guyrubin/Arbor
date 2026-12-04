@@ -24,17 +24,25 @@ const obs = (when: string, domains: DomainId[], context?: string, behaviorType =
 });
 
 describe("Waiting for you — the parent's unfiled words, with Arbor's area guess", () => {
-  it("keeps unfiled plain moments of the last two weeks in the parent's own words, newest first", () => {
+  it("keeps every unfiled plain moment of the last two weeks in the parent's own words, newest first, guessed or not", () => {
     const counted = log({ trigger: "He counted the ducks: one, two, three!", timestamp: at(15) });
     const shoes = log({ trigger: "Put his shoes on, wrong feet, very proud.", timestamp: at(14) });
     const filed = log({ trigger: "Said the whole song", shelf: "words", timestamp: at(15) });
     const hard = log({ behaviorType: "Sibling Conflict", trigger: "tower fell", timestamp: at(15) });
     const old = log({ trigger: "Counted to three", timestamp: at(1, 12, 10) });
     const draft = log({ trigger: "Counted the cars", contentSource: "ai_draft", timestamp: at(15) });
-    const noCue = log({ trigger: "A quiet afternoon", timestamp: at(15) });
+    const noCue = log({ trigger: "A quiet afternoon", timestamp: at(15, 10) });
     const queue = waitingMoments([shoes, filed, hard, old, draft, noCue, counted], new Set(), NOW);
-    expect(queue.map(w => w.log.id)).toEqual([counted.id, shoes.id]);
-    expect(queue.map(w => w.guess)).toEqual(["thinking", "hands"]);
+    // A moment with no word-list cue still waits (the parent picks its area): the count never depends on the guess.
+    expect(queue.map(w => w.log.id)).toEqual([counted.id, noCue.id, shoes.id]);
+    expect(queue.map(w => w.guess)).toEqual(["thinking", null, "hands"]);
+  });
+
+  it("the queue is the same in English and Hebrew words: a Hebrew moment with no cue is still counted", () => {
+    const he = log({ trigger: "ישבנו יחד אחרי הגן", timestamp: at(15, 9) });
+    const en = log({ trigger: "Sat together after kindergarten", timestamp: at(15, 8) });
+    const queue = waitingMoments([he, en], new Set(), NOW);
+    expect(queue).toHaveLength(2);
   });
 
   it("a moment the parent said Not this to is not offered again", () => {

@@ -561,7 +561,8 @@ describe("B-Portrait-D / AB-Phone — the look-back, the waiting queue and the p
     const newest = html.indexOf('data-testid="portrait-newest"');
     expect(newest).toBeGreaterThan(rings);
     expect(words(html.slice(newest))).toContain("Sang the whole bath song.");
-    expect(html).toContain('data-testid="portrait-door-pattern"');
+    // S5C1-04: two moments make no place pattern, so the pattern door is not offered (nothing to read there).
+    expect(html).not.toContain('data-testid="portrait-door-pattern"');
     expect(html).toContain('data-testid="portrait-door-next"');
     expect(html).not.toContain('data-testid="mychild-phone"');
     expect(html).not.toContain('data-module="child-portrait-area"');
@@ -571,6 +572,20 @@ describe("B-Portrait-D / AB-Phone — the look-back, the waiting queue and the p
     const opened = render();
     expect(opened).toContain('data-surface="sheet"');
     expect(opened).toContain('data-module="child-portrait-area"');
+  });
+
+  it("phone: the pattern door appears once three moments in one area share a place", () => {
+    state.phone = true;
+    withRecord([moment("p1", "Sang on the bus.", 1), moment("p2", "Named the stops.", 3), moment("p3", "Asked where the bus goes.", 5)]);
+    expect(render()).toContain('data-testid="portrait-door-pattern"');
+  });
+
+  it("S5C1-05: the eyebrow names the record's first kept entry, filed or not", () => {
+    state.phone = false; state.lang = "en";
+    withRecord([moment("f1", "Sang the whole bath song.", 2), moment("u1", "A quiet afternoon together.", 9, { shelf: undefined, context: undefined })]);
+    const first = new Date(Date.parse(daysAgo(9)));
+    const html = render();
+    expect(words(html)).toContain(`My child · since ${first.getDate()} `);
   });
 
   it.each([["pattern", "My child · a pattern"], ["next", "My child · next step"], ["week", "My child · time"]] as const)("phone screen %s is its own screen with its own eyebrow", (screen, eyebrow) => {

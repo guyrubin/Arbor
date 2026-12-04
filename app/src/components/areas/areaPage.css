@@ -260,6 +260,17 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 .ds .ar-help-k { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
 .ds[dir="rtl"] .ar-help-k { text-transform: none; letter-spacing: 0; font-size: 11.5px; }
 
-/* ANSWER-12 (CAP-Areas desk): the Portrait's wheel, compact, above the area list; this area's wedge is open. Desk only. */
-.ds .ar-wheel { padding: 8px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow-card); }
-.ds .ar-wheel .pr-rings { max-inline-size: 252px; }
+/* ANSWER-12 (CAP-Areas desk): a compact wheel above the area list, drawn from the list's own counts; small icon nodes on the rim, this area's wedge lit. Desk only. */
+.ds .ar-wheel { display: grid; place-items: center; padding-block: 6px; }
+.ds .ar-wheel-in { position: relative; inline-size: 236px; block-size: 236px; direction: ltr; }
+.ds .ar-wheel-in svg { display: block; }
+.ds .ar-wheel-rim { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.ds .ar-wedge { fill: transparent; stroke: var(--rule-strong); stroke-width: 1; stroke-dasharray: 3 3; cursor: pointer; }
+.ds .ar-wedge.open { fill: var(--ar-soft); stroke: var(--ar-hue); stroke-dasharray: none; }
+.ds .ar-wheel-leaf { fill: var(--ar-hue); pointer-events: none; }
+.ds .ar-wheel-hub { fill: var(--card); stroke: var(--rule-strong); stroke-width: 1; }
+.ds .ar-wheel-node { position: absolute; display: grid; place-items: center; inline-size: 30px; block-size: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; border-radius: 50%; background: var(--ar-soft); color: var(--ar-ink); box-shadow: 0 0 0 3px var(--paper, var(--card)); cursor: pointer; }
+.ds .ar-wheel-node[data-open] { inline-size: 36px; block-size: 36px; margin: -18px 0 0 -18px; background: var(--ar-ink); color: var(--card); }
+.ds .ar-wheel-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none; }
+.ds .ar-wheel-name { max-inline-size: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/1.1 var(--font-display); color: var(--ink-soft); }
+.ds .ar-wheel-pill { display: inline-flex; align-items: center; gap: 1px; padding: 3px 8px; border-radius: 999px; background: var(--ar-ink); color: var(--card); font: 700 10.5px/1.1 var(--font-sans) !important; white-space: nowrap; font-variant-numeric: lining-nums; }

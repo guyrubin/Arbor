@@ -66,6 +66,23 @@ export function isMomentRecord(o: Observation): boolean {
   return o.source !== "kid_practice" && o.value.type !== "check" && o.value.type !== "measurement";
 }
 
+/**
+ * S5C1-05 — when the parent's record starts: the earliest kept entry
+ * (`isMomentRecord`), filed or not. Moments' eyebrow, Portrait's eyebrow and
+ * the look-back all name this one date, so the two My child pages never give
+ * two start dates for the same child. Null for an empty record.
+ */
+export function recordSinceIso(observations: readonly Observation[]): string | null {
+  let first: number | null = null;
+  let at: string | null = null;
+  for (const o of observations) {
+    if (!isMomentRecord(o)) continue;
+    const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(o.at) ? `${o.at}T12:00:00` : o.at);
+    if (Number.isFinite(ms) && (first === null || ms < first)) { first = ms; at = o.at; }
+  }
+  return at;
+}
+
 /** Months in view: the last 3, the last 12, or the whole loaded record (0). */
 export type MomentsRange = 3 | 12 | 0;
 export const MOMENTS_RANGES: readonly MomentsRange[] = [3, 12, 0];
