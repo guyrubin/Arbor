@@ -92,9 +92,13 @@ function routineTitle(plan: ActionPlan, lang: "en" | "he"): string {
   return routine ? localized(routine.title, lang) : plan.title;
 }
 
-export default function RoutineRunBoard({ plan, primaryProps, now }: {
+export default function RoutineRunBoard({ plan, primaryProps, now, variant = "board", doneLabel }: {
   plan: ActionPlan;
   primaryProps?: RunStampProps;
+  /** JOURNEY-11: "focus" is Now's routine focus card — the steps as done, current and next,
+   *  and ONE filled Done that ticks the current step (it carries the host's stamp). */
+  variant?: "board" | "focus";
+  doneLabel?: string;
   /** The clock (ms); the local day decides which run is today's. */
   now?: number;
 }) {
@@ -212,13 +216,35 @@ export default function RoutineRunBoard({ plan, primaryProps, now }: {
     write(withRun(plan, live.next), live.celebrates && !routineCelebrated(plan, day), live.next.routineOfflineTicks ? live.send : undefined);
   };
 
+  const focus = variant === "focus";
   return (
-    <div data-testid="routine-run-board" className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <div data-testid="routine-run-board" data-variant={focus ? "focus" : undefined} className="space-y-3">
+      {focus ? (
+        <ol className="nh-rf-steps" aria-label={t("elev.plans.routineRun.title")}>
+          {steps.map((text, i) => {
+            const on = ticked.includes(i);
+            const state = on ? "done" : i === firstOpen ? "current" : "next";
+            return (
+              <li key={i} data-state={state}>
+                <button type="button" role="switch" aria-checked={on} data-testid={`routine-run-step-${i}`} onClick={() => toggle(i)} className="nh-rf-step">
+                  <span className="nh-rf-mark" aria-hidden="true">{on ? <Icon name="check" size={16} /> : i + 1}</span>
+                  <span dir="auto" className="nh-rf-text">{text}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+      {focus && firstOpen >= 0 && (
+        <button type="button" data-testid="routine-run-done" className="nh-rf-done" {...stampAttrs} onClick={() => toggle(firstOpen)}>
+          <Icon name="check" size={19} />{doneLabel ?? t("elev.plans.routineRun.title")}
+        </button>
+      )}
+      {!focus && <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.plans.routineRun.title")}</h3>
         <p data-testid="routine-run-count" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.today", { done, left })}</p>
-      </div>
-      <ol className="space-y-2" aria-label={t("elev.plans.routineRun.title")}>
+      </div>}
+      {!focus && <ol className="space-y-2" aria-label={t("elev.plans.routineRun.title")}>
         {steps.map((text, i) => {
           const on = ticked.includes(i);
           const stamped = i === firstOpen && primaryProps !== undefined;
@@ -254,7 +280,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now }: {
             </li>
           );
         })}
-      </ol>
+      </ol>}
       {days > 0 && (
         <p data-testid="routine-run-days" className="t-sm" style={{ color: "var(--arbor-muted)" }}>
           {days === 1 ? t("elev.plans.routineRun.days.one") : t("elev.plans.routineRun.days", { n: days })}

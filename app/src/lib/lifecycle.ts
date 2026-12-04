@@ -78,6 +78,9 @@ export const FIRST_MONTH_DAY = 30;
  */
 export const FIRST_MONTH_MIN_MOMENTS = 1;
 
+/** JOURNEY-05: the co-parent ask waits until a kept routine has run on this many days. */
+export const CO_PARENT_ASK_DAYS = 2;
+
 /** A birthday stays offerable for a few days, so a Tuesday open still lands. */
 export const BIRTHDAY_WINDOW_DAYS = 3;
 
@@ -106,7 +109,10 @@ export type LifecycleMomentKind =
   | "interest-ask"
   | "day-one"
   /** H11: the evening the first run ended (day 0, nothing captured yet). */
-  | "first-evening";
+  | "first-evening"
+  /** JOURNEY-05 (AB-FirstWeek Day 5): once, when a kept routine has run on two
+   *  days and no co-parent is linked — "Works best with two". Never in a hard moment. */
+  | "co-parent-ask";
 
 export interface LifecycleMoment {
   kind: LifecycleMomentKind;
@@ -155,6 +161,12 @@ export interface LifecycleInput {
   noticedMilestones: number;
   /** Occurrence keys already shown on this device. */
   seen?: readonly string[];
+  /** JOURNEY-05: days a kept routine was run to its end (the last two weeks, the plan as stored). */
+  routineDaysDone?: number;
+  /** JOURNEY-05: a co-parent grant exists (true), none (false), or not known yet (null: nothing is asked). */
+  coParentLinked?: boolean | null;
+  /** JOURNEY-05: Now is in a hard moment (the urgent help lines, a pause): nothing is asked. */
+  hardMoment?: boolean;
   /** Explicit clock (ms since epoch). */
   now: number;
 }
@@ -326,6 +338,13 @@ export function resolveLifecycle(input: LifecycleInput): LifecycleState {
   // tonight". A first capture outranks it (6 is the payoff for that).
   if (day === 0 && counts.total === 0) {
     candidates.push(offer("first-evening", "first-evening"));
+  }
+
+  // 6b — JOURNEY-05 (AB-FirstWeek Day 5). Asked once, when a shared routine makes it
+  // useful: a kept routine has run on CO_PARENT_ASK_DAYS days, nobody else is linked
+  // (a known "no", never a guess), and Now is not in a hard moment.
+  if ((input.routineDaysDone ?? 0) >= CO_PARENT_ASK_DAYS && input.coParentLinked === false && !input.hardMoment) {
+    candidates.push(offer("co-parent-ask", "co-parent-ask"));
   }
 
   // 7 — ENG-L2. Skipped for good once ANY interest is recorded (the profile is

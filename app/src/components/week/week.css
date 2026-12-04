@@ -83,17 +83,8 @@
 .ds .wk14-cover { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 14px; background: #e9f7f1; color: var(--ink); font-size: 12.5px; line-height: 1.4; }
 .ds .wk14-cover-n { flex: none; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 20px; line-height: .9; color: #0a7a55; font-variant-numeric: lining-nums; }
 
-/* The children, one line each. */
-.ds .wk14-children { display: flex; flex-direction: column; gap: 8px; }
+/* Plain section headings. */
 .ds .wk14-hd-plain { color: var(--wk14-soft); }
-.ds .wk14-lines { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-@media (min-width: 900px) { .ds .wk14-lines { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ds .wk14-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; padding: 8px 8px 8px 16px; padding-inline: 16px 8px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-tile); }
-.ds .wk14-line-name { font-size: 15px; font-weight: 600 !important; color: var(--ink); }
-.ds .wk14-line-text { flex: 1 1 200px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
-.ds .wk14-quote { font-family: var(--font-editorial-q) !important; color: var(--ink); }
-.ds .wk14-line-needs { color: var(--peach-ink); font-weight: 600 !important; }
-.ds .wk14-line-open { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; min-inline-size: 44px; padding: 0 4px; border: 0; background: none; color: var(--sapphire-deep); font: 600 13px/1.2 var(--font-sans) !important; cursor: pointer; }
 
 /* Every place: five tiles, six weekly bars each, this week solid. */
 .ds .wk14-places { display: flex; flex-direction: column; gap: 10px; }
@@ -136,3 +127,10 @@
 .ds .wk10-childtitle { font-size: 28px; }
 @media (min-width: 900px) { .ds .wk10-childtitle { font-size: 34px; } }
 .ds .wk14-lead { min-width: 0; scroll-margin-top: 96px; }
+
+/* NOW-06: the week ends at the place cards; the child's full report hangs off My child. */
+.ds .wk14-tilewrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ds .wk14-tilewrap > .wk14-tile { flex: 1; }
+.ds .wk14-report { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-block-size: 44px; padding: 0 6px; border: 0; background: none; color: var(--sapphire-deep); font: 600 13px/1.2 var(--font-sans) !important; cursor: pointer; }
+.ds .wk14-report:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .wk14-back { margin: 0 0 4px; } .ds .wk14-back .ds-link { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; }

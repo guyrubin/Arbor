@@ -45,6 +45,9 @@ import {
   type LifecycleMomentKind,
   type LifecycleStage,
 } from "../../lib/lifecycle";
+import { api } from "../../lib/api";
+import { routineDayKey, routineDaysComplete, routineIdOfPlan } from "../../lib/routineTemplates";
+import { CO_PARENT_ASK_DAYS } from "../../lib/lifecycle";
 import {
   markLifecycleSeen,
   readLifecycleLedger,
@@ -73,6 +76,8 @@ export const LIFECYCLE_STICKY_KINDS: ReadonlySet<LifecycleMomentKind> = new Set<
   // actually draws it (markShown, from NowFirstEvening's mount), so an open
   // that could not show it does not use it up.
   "first-evening",
+  // JOURNEY-05: the co-parent ask stays until the parent sends a link or says "Not now".
+  "co-parent-ask",
 ]);
 
 export interface LifecycleMomentState {
@@ -96,8 +101,10 @@ export function useLifecycleMoment(input: {
   now?: number;
   /** H12: another moment holds this open's slot (the Plus moment); nothing surfaces or retires. */
   hold?: boolean;
+  /** JOURNEY-05: Now is in a hard moment (the urgent help lines, a pause): the co-parent ask waits. */
+  hardMoment?: boolean;
 }): LifecycleMomentState {
-  const { childProfile, behaviorLogs, playLogs, checkedMilestones, updateChild } = useArbor();
+  const { childProfile, behaviorLogs, playLogs, checkedMilestones, updateChild, actionPlans = [] } = useArbor();
   const childId = childProfile.id;
 
   // ── The frozen ledger (see the header note on the cascade this prevents). ──
@@ -133,6 +140,27 @@ export function useLifecycleMoment(input: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [behaviorLogs, playLogs, dayBucket]);
 
+  // JOURNEY-05: the days a kept routine was run to its end (the most of any routine plan, as stored).
+  const routineDaysDone = useMemo(() => {
+    const day = routineDayKey(now);
+    return actionPlans.reduce((most, plan) => (routineIdOfPlan(plan) ? Math.max(most, routineDaysComplete(plan, day)) : most), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actionPlans, dayBucket]);
+  // Whether a co-parent is linked is asked of the server only once the ask could be offered
+  // (enough routine days, not yet seen). Unknown (null) offers nothing: the ask never guesses.
+  const askable = routineDaysDone >= CO_PARENT_ASK_DAYS && !ledger.seen.includes("co-parent-ask");
+  const [coParent, setCoParent] = useState<{ id: string; linked: boolean } | null>(null);
+  useEffect(() => {
+    if (!askable || !childId) return;
+    let live = true;
+    Promise.resolve().then(() => api.listShares(childId)).then(
+      (res) => { if (live) setCoParent({ id: childId, linked: (res?.shares ?? []).some((s) => s.role === "co_parent" && !s.revokedAt && (!s.expiresAt || Date.parse(s.expiresAt) > Date.now())) }); },
+      () => undefined,
+    );
+    return () => { live = false; };
+  }, [askable, childId]);
+  const coParentLinked = coParent && coParent.id === childId ? coParent.linked : null;
+
   const state = useMemo(
     () =>
       resolveLifecycle({
@@ -147,10 +175,13 @@ export function useLifecycleMoment(input: {
         weekMoments: counts.week,
         noticedMilestones: checkedMilestones,
         seen: ledger.seen,
+        routineDaysDone,
+        coParentLinked,
+        hardMoment: !!input.hardMoment,
         now,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [childProfile, input.previousVisitAt, band, ledger, counts, checkedMilestones, dayBucket],
+    [childProfile, input.previousVisitAt, band, ledger, counts, checkedMilestones, dayBucket, routineDaysDone, coParentLinked, input.hardMoment],
   );
 
   // H12: a held open shows nothing and marks nothing seen; the moment waits for the next open.

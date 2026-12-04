@@ -36,8 +36,7 @@ import CarryNextWeek from "../weekly/v10/CarryNextWeek";
 import YourDay from "../weekly/v10/YourDay";
 import WeekReadGuide from "../weekly/v10/WeekReadGuide";
 import { landOnStop } from "../weekly/v10/landing";
-import { weekRowEndText } from "../weekly/v10/rowEnd";
-import { useShellRowEnd } from "../../lib/shellSlots";
+import { useHashQuery, goToRoute } from "../../hooks/useHashQuery";
 import { weeklyCopy } from "../weekly/v10/weeklyCopy";
 import InviteCard from "../referral/InviteCard";
 import { useEntitlement } from "../../hooks/useEntitlement";
@@ -63,6 +62,9 @@ const PLACE_KEY: Record<WeekPlace, string> = {
 };
 
 /** The stop ids, top to bottom; `day-windows` lands on the last. */
+/** NOW-06: the report view's way back to the family's week. */
+const BACK_TO_WEEK = { en: "Your week, at a glance", he: "השבוע שלכם, במבט אחד" } as const;
+
 const STOP = { family: "wk-family", week: "wk-stage", helped: "wk-helped", next: "wk-next", day: "wk-day" } as const;
 
 /**
@@ -91,6 +93,9 @@ export default function WeeklyTab() {
   const phone = composition === "phone";
   // ENG-07: the empty week offers the move that fills it, in place.
   const [logOpen, setLogOpen] = useState(false);
+  // NOW-06: the page is the family's week; `?view=childweek` (and `day-windows`) is the child's full week.
+  const hashQuery = useHashQuery();
+  const reportView = hashQuery.get("view") === "childweek" || activeTab === "day-windows";
 
   const recap = useWeeklyRecap();
   const { reports, generating, generate, currentId, currentLabel, labelFor } = recap;
@@ -174,9 +179,7 @@ export default function WeeklyTab() {
   }, [viewId, isCurrent, selected, observations, actionLoop, behaviorLogs, railDates]);
   const dashboardShown = !!week && (glanceHasCounts(week.glance) || !!selected);
 
-  // N-Week-D: the pill row ends with the week's own sentence (only for this week).
-  const rowEndText = week && isCurrent ? weekRowEndText(week.glance.perDay.map((d) => d.startMs), week.glance.today, locale) : "";
-  useShellRowEnd(rowEndText ? { text: rowEndText } : null);
+  // NOW-10 (AB-Week-D): the shell keeps its own day and time; Week adds no sentence of its own to the pill row.
 
   /* The week's hard-moment logs (the hard kind's "marked settled" line) and,
      per area, the newest record the parent kept: its day and their own words
@@ -382,9 +385,15 @@ export default function WeeklyTab() {
   return (
     <DsRoot composition={composition} className="wk10" data-testid="weekly-v10">
       {/* H14 (AB-Week-D): the page's h1 and the family's week, first; the child's week follows with its own guide. */}
-      <section id={STOP.family} className="wk14-lead" aria-labelledby="week-title" data-module="week-family">
+      {!reportView && <section id={STOP.family} className="wk14-lead" aria-labelledby="week-title" data-module="week-family">
         <WeekAtGlance phone={phone} />
-      </section>
+      </section>}
+      {/* NOW-06 (AB-Week-D): Now › Week ends at the place cards. The child's week report below opens
+          from My child's card ("…’s week, in full": #/weekly?view=childweek) and from `day-windows`. */}
+      {reportView && <>
+      <p className="wk14-back"><button type="button" className="ds-link" data-testid="weekly-back-to-week" onClick={() => goToRoute("weekly")}>
+        <Icon name="arrow_back" size={16} className="rtl:-scale-x-100" />{BACK_TO_WEEK[locale]}
+      </button></p>
       <Guide stops={stops} mini={phone} label={copy.onThisPage} current={activeTab === "day-windows" ? stops.length - 1 : 0} />
       <Route composition={composition} tight={phone}>
         <RouteSection id={STOP.week} n={stopNo(STOP.week)} on stopTop={2} aria-labelledby="weekly-title">
@@ -393,7 +402,8 @@ export default function WeeklyTab() {
             <header className="wk10-head">
               <div className="stack wk10-headtext">
                 {kicker}
-                <h2 id="weekly-title" data-testid="weekly-title" className="hero wk10-childtitle">{t("elev.wk.headline", { first })}</h2>
+                {/* NOW-06: the report opens on its own page, so the child's week is that page's one h1. */}
+                <h1 id="weekly-title" data-testid="weekly-title" className="hero wk10-childtitle">{t("elev.wk.headline", { first })}</h1>
                 <p data-testid="weekly-glance-sub" className="wk10-sub">{t("elev.wk.glance.sub")}</p>
               </div>
               {(prevId || nextId) && (
@@ -590,6 +600,7 @@ export default function WeeklyTab() {
           </div>
         </RouteSection>
       </Route>
+      </>}
 
       <QuickLogModal open={logOpen} onClose={() => setLogOpen(false)} />
     </DsRoot>

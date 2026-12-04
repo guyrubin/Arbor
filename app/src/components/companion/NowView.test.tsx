@@ -136,6 +136,7 @@ describe("Now leads with the milestone loop (parity 9 Oct)", () => {
     expect(journal?.dateKey).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
   it("an active program is a line beside the practice, never a competing lead", () => {
+    legacyNow(); // NOW-01: by the hour Today ends at its end line (only the children rail follows); this pins the flag-off page that still carries it.
     state.program = PROGRAM;
     const html = renderToStaticMarkup(<NowView />);
     expect(html).toContain('data-module="today-practice"');
@@ -145,6 +146,7 @@ describe("Now leads with the milestone loop (parity 9 Oct)", () => {
     expect(html).toContain(`data-testid="now-program-week">${NOW_COPY.en.programWeekOf(2, 4)}</span>`);
   });
   it("B-PROG-14: the week's one Learn read is a door on Now until the parent opens it, EN + HE", () => {
+    legacyNow(); // NOW-01: by the hour Today ends at its end line (only the children rail follows); this pins the flag-off page that still carries it.
     state.program = { ...PROGRAM, content: { ...PROGRAM.content, lesson: "serve-and-return" } };
     for (const lang of ["en", "he"] as const) {
       state.lang = lang; state.buttons = [];
@@ -168,7 +170,7 @@ describe("Now leads with the milestone loop (parity 9 Oct)", () => {
     expect(renderToStaticMarkup(<NowView />)).not.toContain('data-testid="now-week-lesson"');
   });
   it("B-PROG-14: with the pilot flag, the door shows example, words, reason and fallback, EN + HE, and weeks without a read have no dead link", () => {
-    const store = new Map<string, string>([[PROGRAM_WEEK_LESSON_FLAG, "1"]]);
+    const store = new Map<string, string>([[PROGRAM_WEEK_LESSON_FLAG, "1"], [NOW_BY_HOUR_FLAG, "0"]]); // NOW-01: the flag-off page (by the hour Today ends at its end line).
     vi.stubGlobal("localStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: () => {} });
     const sayBack = TALK_TOGETHER.weeks.find((week) => week.n === 4)!;
     const serve = TALK_TOGETHER.weeks.find((week) => week.n === 3)!;
@@ -213,6 +215,7 @@ describe("Now leads with the milestone loop (parity 9 Oct)", () => {
     expect(live).toContain(learnCardById("serve-and-return")!.title.en);
   });
   it("Tonight's pointer is a line under the morning practice", () => {
+    legacyNow(); // NOW-01: by the hour Today ends at its end line (only the children rail follows); this pins the flag-off page that still carries it.
     renderToStaticMarkup(<NowView />);
     expect(state.buttons.some((item) => item["data-testid"] === "today-tonight-pointer")).toBe(true);
   });
@@ -268,6 +271,7 @@ describe("Now's restored recommendations and one conversation entrance", () => {
     expect(html.indexOf('data-testid="practice-answers"')).toBeLessThan(html.indexOf('data-testid="practice-details"'));
   });
   it("keeps saved questions reachable without a duplicate general Ask card", () => {
+    legacyNow(); // NOW-01: by the hour Today ends at its end line (only the children rail follows); this pins the flag-off page that still carries it.
     const open = vi.fn();
     const html = renderToStaticMarkup(<NowView onTopicOpen={open} />);
     button(NOW_COPY.en.topics).onClick?.();
@@ -284,6 +288,7 @@ describe("Now's restored recommendations and one conversation entrance", () => {
     expect(html).not.toContain(NOW_COPY.en.talkTitle);
   });
   it("offers a deliberate weekly reflection door without adding a competing primary action", () => {
+    legacyNow(); // NOW-01: by the hour Today ends at its end line (only the children rail follows); this pins the flag-off page that still carries it.
     const html = renderToStaticMarkup(<NowView />);
     // v3: the door is the week card's Report link.
     const weekly = state.buttons.find(item => item["data-testid"] === "now-week-report");
@@ -326,7 +331,8 @@ describe("Now record and visit leads", () => {
     expect(location.hash).toBe("#/consult?appointment=visit-specific");
     expect(history).toEqual(["#/overview", "#/consult?appointment=visit-specific"]);
     expect(state.setActiveTab).not.toHaveBeenCalled();
-    expect(state.moreProps.suppressVisit).toBe(true);
+    // NOW-01: by the hour the "More" sections are not on Today at all; where they are, they never offer the visit again.
+    expect(state.moreProps?.suppressVisit ?? true).toBe(true);
     expect(state.focusCalls).not.toHaveBeenCalled();
   });
   it("a visit with nothing kept yet keeps the plain line and button", () => {
@@ -596,6 +602,7 @@ describe("v3 F-NOW-1 · the plan card's body and the guide reader", () => {
       return page.slice(at, page.indexOf("</section>", at) + "</section>".length);
     };
     it.each(["en", "he"] as const)("%s: switching the question changes the practice lead to one on its shelves and names the question; a prior question's step never leads", lang => {
+      legacyNow(); // NOW-01: by the hour Today ends at its end line (only the children rail follows); this pins the flag-off page that still carries it.
       state.lang = lang;
       const copy = NOW_COPY[lang];
       // A step chosen under the mornings question is open.

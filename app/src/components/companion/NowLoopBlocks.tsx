@@ -26,8 +26,10 @@ type Loop = ReturnType<typeof useNowLoop>;
 const MOVE = "choose-next-step";
 const stamp = { "data-primary-move": MOVE } as const;
 
-export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adaptLabel, choosing = false }: {
+export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adaptLabel, choosing = false, extra }: {
   loop: Loop; name: string; whyText?: string | null; headerNote?: string | null;
+  /** SHELL-04: more of the card's detail (Now passes "Picked because"); drawn inside the card's details. */
+  extra?: React.ReactNode;
   onAdapt: () => void; adaptLabel: string;
   /** B-STATUS-01: the AI focus is still choosing today's practice (B-LOOP-13). */
   choosing?: boolean;
@@ -37,8 +39,23 @@ export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adap
   if (!loop.pick) return null;
   const pick = loop.pick;
   const copy = NOW_COPY[uiLang === "he" ? "he" : "en"];
+  // SHELL-04: the card shows one filled action and one outline; the rest sits in its details.
+  const more = <>
+    {/* B-VOICE-02: "Talk it through" starts the spoken conversation on this
+        tap; Arbor says the practice's words first (text-to-speech, never the
+        prompt), then listens. Adapting it in writing stays beside it. */}
+    <div className="now-loop-actions">
+      <button type="button" className="companion-text-button" data-testid="now-practice-talk"
+        onClick={() => startConversationVoice({ source: "practice", opening: practiceWords(pick.practice, uiLang === "he" ? "he" : "en", childProfile.gender) })}>
+        {t("companion.input.talk")}<Icon name="graphic_eq" size={18} />
+      </button>
+      <button type="button" className="companion-text-button now-loop-adapt" onClick={onAdapt}>{adaptLabel}<Icon name="chat_bubble" size={18} /></button>
+    </div>
+    {extra}
+  </>;
   return <>
     <PracticeCard
+      detailsExtra={more}
       key={loop.adaptationKey}
       practice={pick.practice}
       milestone={pick.milestone}
@@ -64,16 +81,6 @@ export function NowPracticeLead({ loop, name, whyText, headerNote, onAdapt, adap
     {/* B-STATUS-01: Arbor may still swap in its pick (B-LOOP-13) — ONE quiet
         line after 400 ms, gone once it answers or the dose is in. */}
     <PendingLine active={choosing && !loop.doseAnswer} testId="now-practice-pending">{t("elev.loop.pending.practice")}</PendingLine>
-    {/* B-VOICE-02: "Talk it through" starts the spoken conversation on this
-        tap; Arbor says the practice's words first (text-to-speech, never the
-        prompt), then listens. Adapting it in writing stays beside it. */}
-    <div className="now-loop-actions">
-      <button type="button" className="companion-text-button" data-testid="now-practice-talk"
-        onClick={() => startConversationVoice({ source: "practice", opening: practiceWords(pick.practice, uiLang === "he" ? "he" : "en", childProfile.gender) })}>
-        {t("companion.input.talk")}<Icon name="graphic_eq" size={18} />
-      </button>
-      <button type="button" className="companion-text-button now-loop-adapt" onClick={onAdapt}>{adaptLabel}<Icon name="chat_bubble" size={18} /></button>
-    </div>
   </>;
 }
 

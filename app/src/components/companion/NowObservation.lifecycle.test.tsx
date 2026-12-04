@@ -78,7 +78,9 @@ function setup(lang: "en" | "he" = "en") {
     nowByHourOn: () => false, nowHour: () => "day",
     // H04 Phase B (Release 2): the Sunday look-back (its own tests: hour/sundayLookBack.test, hour/NowByHour.test).
     useSundayLookBack: () => ({ available: false }), SundayLookBack: "sunday-look-back", hourItems: () => [], NOW_HOUR_COPY: {}, NowByHour: "now-by-hour",
-    useRoutineFocus: () => null, useMorningRoutine: () => null, routineStartedAt: () => null, TonightAskItem: "tonight-ask", tonightLeft: () => false,
+    useRoutineFocus: () => null, useMorningRoutine: () => null, useBedtimeRoutine: () => null,
+    // S3 (4 Dec): the book focus, the weekday ask and the co-parent ask (their own tests: hour/NowBookFocus.test, hour/NowByHour.test, lib/lifecycle.coParent.test).
+    useWeekdayAsk: () => ({ available: false }), WeekdayAsk: "weekday-ask", NowBookFocus: "book-focus", EveningChips: "evening-chips", bookFocusStrip: () => ({ stops: [] }), NowCoParentAsk: "coparent-ask", routineDayKey: () => "2026-10-10", routineDaysComplete: () => [], routineIdOfPlan: () => null, LOOK_BACK_COPY: { en: {}, he: {} }, routineStartedAt: () => null, TonightAskItem: "tonight-ask", tonightLeft: () => false,
     RoutineRunBoard: "routine-run-board", localized: (v: { en: string }) => v.en, useWorthKnowingPick: () => null, hardWindowNow: () => null, clockOf: () => "12:00",
     comparisonAgeMonths: (m: number) => m, milestoneText: () => "", nextNoticeIds: () => [], RIGHT_NOW_COPY: {}, nightRecorded: () => false, usePlanNightFocus: (plan: { review?: boolean } | null) => !!plan && !plan.review, isolate: (v: string) => v,
     dayKey: () => "2026-10-10", milestones: [], resolveHebrewSlash: (v: string) => v,

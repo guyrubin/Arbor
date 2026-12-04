@@ -80,7 +80,7 @@ describe("ENG-09 — the lifecycle module is wired into Today", () => {
     expect(overview).not.toMatch(/import LifecycleMomentCard/);
     expect(overview).toContain("const now = useNowClock();");
     // H12: the Plus moment may hold this open\'s slot (hold), so the moment waits, never burns.
-    expect(overview).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active || urgentSetupToday(childProfile, now) })");
+    expect(overview).toContain("useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active || urgentSetupToday(childProfile, now), hardMoment: arborPause.paused })");
     expect((overview.match(/<LifecycleMomentCard/g) ?? []).length).toBe(0);
     expect(overview).toContain("headerNote={lifecycleNote}");
   });
@@ -250,7 +250,9 @@ describe("ENG-L2 — the interests capture is wired to the field that already wo
     // render that draws it, but by NowFirstEvening's mount (markShown) rather
     // than by this hook, so an open of Now that could not draw it (a higher
     // lead, a paused Arbor) does not use it up unseen.
-    expect([...LIFECYCLE_STICKY_KINDS].sort()).toEqual(["first-evening", "first-moment", "interest-ask"]);
+    // JOURNEY-05 adds "co-parent-ask": an open question (the invitation it creates must not vanish mid-answer);
+    // it retires on "Not now" (dismiss) or once the invitation exists (markShown).
+    expect([...LIFECYCLE_STICKY_KINDS].sort()).toEqual(["co-parent-ask", "first-evening", "first-moment", "interest-ask"]);
     expect(hook).toMatch(/const markShown = useCallback\(\(\) => \{\s*if \(momentKey\) markLifecycleSeen\(childId, momentKey\);/);
     expect(hook).toMatch(
       /if \(!LIFECYCLE_STICKY_KINDS\.has\(momentKind\)\) markLifecycleSeen\(childId, momentKey\)/,
