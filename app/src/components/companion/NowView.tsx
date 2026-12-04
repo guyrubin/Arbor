@@ -623,7 +623,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
         />}
         {lifecycleNote && lead !== "practice" && <p className="now-lifecycle-note" role="note">{lifecycleNote}</p>}
         {/* H12: one moment per open; when H04 lands a look-back, this sits directly under it. */}
-        {plusMoment.active && <PlusMomentCard moment={plusMoment} name={name} />}
+        {plusMoment.active && <PlusMomentCard moment={plusMoment} name={name} withLookBackReceipt={lead !== "lookBack"} />}
         {lifecycleNote && firstEvening && lead !== "practice" && <NowFirstEvening name={name} plans={actionPlans ?? []} completedAt={childProfile.onboardingCompletedAt} now={now} onShown={lifecycle.markShown} />}
   </div>;
 

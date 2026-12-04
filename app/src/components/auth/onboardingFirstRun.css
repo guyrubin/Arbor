@@ -229,7 +229,8 @@ html[lang="he"] .first-run-kicker, .first-run[dir="rtl"] .first-run-kicker { tex
 .first-run-consent-line a { font-size: 12px; }
 /* JOURNEY-02: the first answer, no card box. */
 .first-run-answer-eyebrow { margin: 0; font-size: 12.5px; color: var(--arbor-ink-soft); }
-.first-run-hd { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-sans) !important; font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: .09em !important; text-transform: uppercase; line-height: 1.2 !important; color: var(--arbor-k-moment); }
+/* Raised over `.arbor-app h1–h3 { font-family: display !important }` (0,1,1): the board heads are sans. */
+.first-run-hd, .arbor-app .first-run-hd { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-sans) !important; font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: .09em !important; text-transform: uppercase; line-height: 1.2 !important; color: var(--arbor-k-moment); }
 .first-run-hd::before { content: ""; display: block; flex: none; width: 3px; height: 12px; border-radius: 2px; background: currentColor; }
 .first-run-hd[data-tone="try"] { margin-block-start: 4px; color: var(--arbor-k-step); }
 .first-run-hd[data-tone="say"] { margin-block-start: 4px; color: var(--arbor-k-kid-i); }

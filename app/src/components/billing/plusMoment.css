@@ -22,7 +22,11 @@
 .plus-moment-actions { display: flex; flex-direction: column; gap: 6px; }
 .plus-moment-btn { min-block-size: 44px; min-inline-size: 44px; }
 .plus-moment-open { inline-size: 100%; min-block-size: 48px; justify-content: center; }
-.plus-moment-notnow { inline-size: 100%; justify-content: center; }
+.plus-moment .plus-moment-notnow { inline-size: 100%; justify-content: center; text-align: center; }
+/* The card keeps its own elevated surface inside Now's sheet (board AB-Plus screen 1):
+   `.ds .nh-sheet .now-main-column > section` flattens the lead's sections. */
+.ds .nh-sheet .now-main-column > section.plus-moment[data-state="card"], .arbor-app section.plus-moment[data-state="card"] { background: var(--arbor-paper-elevated); box-shadow: var(--arbor-e2); }
+.plus-moment-receipt { margin-block-start: 12px; }
 .plus-moment-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .plus-moment-done-title { font-weight: 600; font-size: var(--t-sm); color: var(--arbor-ink); }
 .plus-moment-done-sub { font-size: var(--t-sm); color: var(--arbor-muted); }

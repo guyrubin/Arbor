@@ -47,11 +47,11 @@ const trial = { source: "trial", trialEndsAt: END, trialDays: 14, accessEnded: f
   setItem: (k: string, v: string) => { h.store.set(k, v); },
   removeItem: (k: string) => { h.store.delete(k); },
 };
-function Harness({ now = NOW }: { now?: Date }) {
+function Harness({ now = NOW, withReceipt = false }: { now?: Date; withReceipt?: boolean }) {
   const moment = usePlusMoment({ lead: null, now });
-  return <PlusMomentCard moment={moment} name="Dylan" />;
+  return <PlusMomentCard moment={moment} name="Dylan" withLookBackReceipt={withReceipt} />;
 }
-const render = (now?: Date) => renderToStaticMarkup(<Harness now={now} />);
+const render = (now?: Date, withReceipt = false) => renderToStaticMarkup(<Harness now={now} withReceipt={withReceipt} />);
 // JOURNEY-07: the card's open is the one where the Sunday look-back was just kept (synthetic row, NOW's week).
 const LOOK_BACK = { id: "2026-10-25", feel: "easier", subject: "Out the door", at: "2026-10-30T11:00:00.000Z" };
 const reset = () => { h.locale = "en"; h.kid = false; h.entitlement = { ...trial }; h.store.clear(); h.lookBacks = [{ ...LOOK_BACK }]; };
@@ -106,6 +106,20 @@ describe("the day-11 card", () => {
     expect(render()).toContain("This week&#x27;s look-back");
   });
 
+  it("under another lead, the card carries the kept look-back receipt above itself (EN and HE)", () => {
+    reset();
+    // Under the look-back lead the receipt is already on screen: the card draws none.
+    expect(render()).not.toContain("plus-moment-look-back-receipt");
+    const en = render(undefined, true).replace(/&#x27;/g, "'");
+    expect(en).toContain('data-testid="plus-moment-look-back-receipt"');
+    expect(en).toContain("Look-back kept · Out the door: Easier");
+    // Receipt first, then the card.
+    expect(en.indexOf("plus-moment-look-back-receipt")).toBeLessThan(en.indexOf('data-testid="plus-moment"'));
+    reset();
+    h.locale = "he";
+    expect(render(undefined, true)).toContain("המבט לאחור נשמר · Out the door: ");
+  });
+
   it("nothing in kid mode, before day 11, or once dismissed", () => {
     reset();
     h.kid = true;
@@ -127,7 +141,7 @@ describe("the day-11 card", () => {
 });
 
 describe("the dismissed receipt", () => {
-  const receipt: PlusMomentState = { active: true, card: null, dismissedReceipt: true, dismiss: () => {}, undo: () => {}, open: () => {} };
+  const receipt: PlusMomentState = { active: true, card: null, dismissedReceipt: true, lookBackReceipt: null, dismiss: () => {}, undo: () => {}, open: () => {} };
   it("says Arbor won't mention it again, as a status, with Undo", () => {
     for (const lang of ["en", "he"] as const) {
       reset();
@@ -150,5 +164,9 @@ describe("targets and colour", () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
     // JOURNEY-07: each record kind has its own token (AB-Plus), the same on every screen.
     for (const kind of ["routines", "portrait", "adult", "lookBack"]) expect(css).toContain(`.plus-moment-icon[data-kind="${kind}"]`);
+  });
+  it("the card keeps its own elevated surface inside Now's sheet, and Not now is centred", () => {
+    expect(css).toMatch(/\.ds \.nh-sheet \.now-main-column > section\.plus-moment\[data-state="card"\][^{]*\{[^}]*background: var\(--arbor-paper-elevated\);[^}]*box-shadow: var\(--arbor-e2\)/);
+    expect(css).toMatch(/\.plus-moment \.plus-moment-notnow \{[^}]*justify-content: center/);
   });
 });

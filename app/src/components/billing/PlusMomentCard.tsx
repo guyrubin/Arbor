@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Icon from "../ui/Icon";
+import { Receipt } from "../ui/Receipt";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useEntitlement } from "../../hooks/useEntitlement";
@@ -50,6 +51,8 @@ export type PlusMomentState = {
   active: boolean;
   card: { day: number; rows: PlusMomentRow[]; endsAt: string } | null;
   dismissedReceipt: boolean;
+  /** The kept look-back's receipt line ("Look-back kept · Out the door: easier"), when one was kept today. */
+  lookBackReceipt: string | null;
   dismiss: () => void;
   undo: () => void;
   open: () => void;
@@ -152,13 +155,20 @@ export function usePlusMoment({ lead, now }: { lead?: string | null; now: Date }
     active: !kid && (visibility.show || dismissedReceipt),
     card: !kid && visibility.show && endsAt ? { day: visibility.day, rows, endsAt } : null,
     dismissedReceipt: !kid && dismissedReceipt,
+    lookBackReceipt: kept ? LOOK_BACK_COPY[lang].keptReceipt(kept.row.subject, LOOK_BACK_COPY[lang].feel[kept.row.feel]) : null,
     dismiss,
     undo,
     open,
   };
 }
 
-export default function PlusMomentCard({ moment, name }: { moment: PlusMomentState; name: string }) {
+/**
+ * `withLookBackReceipt`: Now's lead is not the look-back (a later open the same
+ * day, or past the look-back hour), so the kept receipt is not on screen above
+ * the card. The card then carries that receipt line itself, keeping the board's
+ * composition (receipt, then the card) on every open the card shows.
+ */
+export default function PlusMomentCard({ moment, name, withLookBackReceipt = false }: { moment: PlusMomentState; name: string; withLookBackReceipt?: boolean }) {
   const { t, uiLang } = useLanguage();
   const id = useId();
   const dir = uiLang === "he" ? "rtl" : "ltr";
@@ -180,7 +190,11 @@ export default function PlusMomentCard({ moment, name }: { moment: PlusMomentSta
   const card = moment.card;
   if (!card) return null;
 
-  return (
+  const receipt = withLookBackReceipt && moment.lookBackReceipt
+    ? <Receipt testId="plus-moment-look-back-receipt" announce={false} className="plus-moment-receipt">{moment.lookBackReceipt}</Receipt>
+    : null;
+  return (<>
+    {receipt}
     <section className="plus-moment arbor-depth-card" data-module="now-plus-moment" data-testid="plus-moment" data-state="card" aria-labelledby={`${id}-title`} dir={dir}>
       <div className="plus-moment-top">
         <p className="plus-moment-eyebrow">{t("elev.plusMoment.eyebrow", { date: fmtDay(card.endsAt, uiLang) })}</p>
@@ -211,5 +225,5 @@ export default function PlusMomentCard({ moment, name }: { moment: PlusMomentSta
         </button>
       </div>
     </section>
-  );
+  </>);
 }
