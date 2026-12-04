@@ -15,6 +15,17 @@ export type LineCopyKey =
   | "placeholder.together.daily-play"
   | "placeholder.together.stories"
   | "placeholder.together.programs"
+  // S2 (critic S2-C1-02, SHELL-05): the phone's own short prompts, so each fits at 390 px in
+  // English and Hebrew (AB-Phone, AB-Hebrew-Phone draw the short line).
+  | "placeholder.family.phone"
+  | "placeholder.family.weeks.phone"
+  | "placeholder.child.area.phone"
+  | "placeholder.moments.phone"
+  | "placeholder.together.practice.phone"
+  | "placeholder.together.daily-play.phone"
+  | "placeholder.together.stories.phone"
+  | "placeholder.together.programs.phone"
+  | "placeholder.week.phone"
   | "topic.family"
   | "suggest.label"
   | "suggest.area"
@@ -39,6 +50,15 @@ const en: Record<LineCopyKey, string> = {
   "placeholder.together.daily-play": "Ask for a game for the car, the bath or a rainy day",
   "placeholder.together.stories": "Ask for a story about something coming up",
   "placeholder.together.programs": "Ask about a program, or what this week’s skill is for",
+  "placeholder.family.phone": "Paste or ask who has what",
+  "placeholder.family.weeks.phone": "Ask who is free…",
+  "placeholder.child.area.phone": "Ask about {area}…",
+  "placeholder.moments.phone": "Ask or keep a moment…",
+  "placeholder.together.practice.phone": "Ask about a routine…",
+  "placeholder.together.daily-play.phone": "Ask for a game…",
+  "placeholder.together.stories.phone": "Ask for a story…",
+  "placeholder.together.programs.phone": "Ask about a program…",
+  "placeholder.week.phone": "Ask about your week…",
   "topic.family": "the family",
   "suggest.label": "Arbor suggests",
   "suggest.area": "A moment for {area}",
@@ -64,6 +84,15 @@ const he: Record<LineCopyKey, string> = {
   "placeholder.together.daily-play": "לבקש משחק לאוטו, לאמבטיה או ליום גשום",
   "placeholder.together.stories": "לבקש סיפור על משהו שמחכה לכם",
   "placeholder.together.programs": "לשאול על תוכנית, או בשביל מה המיומנות של השבוע",
+  "placeholder.family.phone": "להדביק או לשאול מי לוקח מה",
+  "placeholder.family.weeks.phone": "לשאול מי פנוי…",
+  "placeholder.child.area.phone": "לשאול על {area}…",
+  "placeholder.moments.phone": "לשאול או לשמור רגע…",
+  "placeholder.together.practice.phone": "לשאול על שגרה…",
+  "placeholder.together.daily-play.phone": "לבקש משחק…",
+  "placeholder.together.stories.phone": "לבקש סיפור…",
+  "placeholder.together.programs.phone": "לשאול על תוכנית…",
+  "placeholder.week.phone": "לשאול על השבוע…",
   "topic.family": "המשפחה",
   "suggest.label": "ארבור מציע",
   "suggest.area": "רגע בתחום {area}",

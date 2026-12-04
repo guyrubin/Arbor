@@ -2,18 +2,19 @@
  * H03 (Arbor 2.0, A-System §5 · DS-Spec "Ask Arbor line") — what the Arbor Line says on a
  * screen: its prompt, in the place's words, and its Knows chip.
  *
- * HONESTY (Gated in the H03 spec): the chip's NAME is what the request actually carries.
+ * HONESTY (Gated in the H03 spec): the Knows chip names what the request ACTUALLY carries.
  * Every /chat request carries one child (coachDisclosure), never the family or the parent
- * alone. So `knows` is always the child ("Knows: Dylan") — on Now, Family and For you too —
- * until a family or parent-only context mode is built and evaluated (G-EVAL; SHELL-01/07).
+ * alone, and no area or place. So the chip is always "Knows: {child}" (plus an active family
+ * question, which /chat carries as its topicId) — on Now, Family and For you too — until a
+ * family or parent-only context mode is built and evaluated (G-EVAL; SHELL-01/07), and the
+ * area / place suffix ("· Talking", "· Together") waits for the same: /chat must carry it
+ * first (critic S2-C1-03; Guy's decision, LINE_KNOWS_NAMES_PLACE).
  *
- * S2 (Arbor Design System 2030): after the child the chip says WHERE the parent asks from,
- * as the place boards draw it — "Dylan · Talking" on Portrait and Milestones (the open area,
- * published by the page through `useLinePlaceArea`), "Dylan · My child" on Moments and
- * About, "Dylan · Together" on Together's tabs, "Dylan · the family" on Family. An active
- * family question (FEAT-01, carried as its topicId) wins over the place. The prompt follows
- * the place and, on Together and Family, its tab or view. Places publish through this module;
- * they never edit the Line.
+ * S2 (Arbor Design System 2030): the PROMPT follows the place and, on Portrait and
+ * Milestones, the open area ("Ask about Talking, or keep something you saw", published by the
+ * page through `useLinePlaceArea`); on Together and Family, its tab or view. `place` records
+ * where the parent asks from, ready for the chip once the request carries it. Places publish
+ * through this module; they never edit the Line.
  */
 import { useEffect, useSyncExternalStore } from "react";
 import type { ActiveTab } from "./routes";
@@ -34,9 +35,24 @@ export type LinePlaceholderKey =
   | "line:placeholder.together.practice"
   | "line:placeholder.together.daily-play"
   | "line:placeholder.together.stories"
-  | "line:placeholder.together.programs";
+  | "line:placeholder.together.programs"
+  // S2 (critic S2-C1-02): the phone's short prompts (linePhonePlaceholder).
+  | "line:placeholder.family.phone"
+  | "line:placeholder.family.weeks.phone"
+  | "line:placeholder.child.area.phone"
+  | "line:placeholder.moments.phone"
+  | "line:placeholder.together.practice.phone"
+  | "line:placeholder.together.daily-play.phone"
+  | "line:placeholder.together.stories.phone"
+  | "line:placeholder.together.programs.phone"
+  | "line:placeholder.week.phone";
 
-/** What the chip says after the child: the place, or the open area. Words are resolved by the Line. */
+/** Critic S2-C1-03 (H03 honesty gate): the chip names the place only once /chat carries it.
+ *  Off until Guy decides and the request sends the area or place (CoachTab / ArborContext /
+ *  the /chat contract). The prompt names the place meanwhile; the chip claims nothing more. */
+export const LINE_KNOWS_NAMES_PLACE = false as boolean;
+
+/** What the chip would say after the child: the place, or the open area. Words are resolved by the Line. */
 export type LinePlaceTopic =
   | { kind: "area"; area: DomainId }
   | { kind: "place"; place: "child" | "together" | "family" };
@@ -88,6 +104,15 @@ export function lineScopeFor({ tab, childName, topicTitle, conversationShown = f
   // polish 2 Dec (AB-Week-D): Now › Week asks about the week; the chip still names the child carried.
   if (tab === "weekly") return at("companion.line.placeholder.week", {}, null);
   return at("companion.line.placeholder.now", {}, null);
+}
+
+/** SHELL-05 (critic S2-C1-02): below 1024 px the Line draws the place's SHORT prompt, so it
+ *  fits at 390 px in English and Hebrew. The place boards' long prompts are desktop-length;
+ *  the phone boards draw the short line. Keys without a long form pass through. */
+export function linePhonePlaceholder(key: LinePlaceholderKey): LinePlaceholderKey {
+  if (key === "companion.line.placeholder.week") return "line:placeholder.week.phone";
+  if (key.startsWith("line:") && !key.endsWith(".phone")) return `${key}.phone` as LinePlaceholderKey;
+  return key;
 }
 
 /** The Knows chip's scope words: "Dylan", "Dylan · <question>" or "Dylan · <place>". */

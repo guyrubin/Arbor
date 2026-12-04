@@ -38,8 +38,11 @@ describe("H03 · the Line's anatomy", () => {
     // HEBREW-01: the name sits in its own isolate inside the sentence.
     expect(html).toContain(`placeholder="${translate(lang, "companion.line.placeholder.child", { name: isolate("Dylan") })}"`);
     expect(html).toContain('data-testid="line-knows"');
-    // S2 (AB-Child-D): the chip names the child, then the place the parent asks from.
-    expect(html).toContain(`aria-label="${translate(lang, "companion.line.knows-aria", { scope: `Dylan · ${translate(lang, "companion.place.child")}` })}"`);
+    // H03 honesty gate (critic S2-C1-03): the chip names only what /chat carries, the child;
+    // no place word ("· My child") until the request carries it.
+    expect(html).toContain(`aria-label="${translate(lang, "companion.line.knows-aria", { scope: "Dylan" })}"`);
+    expect(html).not.toContain("arbor-line-knows-topic");
+    expect(html).not.toContain(`· ${translate(lang, "companion.place.child")}`);
     expect(html).toContain(`aria-label="${translate(lang, "companion.line.talk-aria")}"`);
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     expect(html.indexOf("arbor-line-spark")).toBeLessThan(html.indexOf("line-input"));

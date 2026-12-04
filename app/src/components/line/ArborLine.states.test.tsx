@@ -111,9 +111,16 @@ describe("S2 · the Kept receipt (A-System §5.4)", () => {
 });
 
 describe("S2 · the resting bar at 390 px (SHELL-05, HEBREW-01/08)", () => {
-  it("the Knows chip waits for a long press or focus below 1024 px, and never ellipsizes its words", () => {
-    expect(css).toMatch(/max-width: 1023\.98px\) \{\s*\.arbor-line \.arbor-line-knows \{ display: none; \}/);
-    expect(css).toMatch(/\.arbor-line\.is-knows \.arbor-line-knows, \.arbor-line:focus-within \.arbor-line-knows \{ display: inline-flex; \}/);
+  it("the Knows chip waits for a long press below 1024 px (focus in the field leaves the prompt its width), and never ellipsizes its words", () => {
+    const phone = css.slice(css.indexOf("@media (max-width: 1023.98px) {\n  .arbor-line .arbor-line-knows"));
+    const phoneBlock = phone.slice(0, phone.indexOf("\n}") + 2);
+    // Hidden visually but still in the tab order: the keyboard can reach it, and it shows itself then.
+    expect(phoneBlock).toMatch(/\.arbor-line \.arbor-line-knows \{[^}]*clip-path: inset\(50%\)/);
+    expect(phoneBlock).not.toMatch(/display: none/);
+    expect(phoneBlock).toMatch(/\.arbor-line\.is-knows \.arbor-line-knows, \.arbor-line \.arbor-line-knows:focus-visible \{[^}]*clip-path: none/);
+    // Focus in the field no longer shows the chip on the phone (critic S2-C1-04).
+    expect(phoneBlock).not.toContain(":focus-within");
+    expect(phoneBlock).not.toMatch(/max-inline-size|text-overflow/);
     const pill = /\.arbor-line-knows-pill \{[^}]*\}/.exec(css)?.[0] ?? "";
     expect(pill).not.toContain("text-overflow");
     expect(/\.arbor-line-knows \{[^}]*\}/.exec(css)?.[0]).toContain("flex: none");

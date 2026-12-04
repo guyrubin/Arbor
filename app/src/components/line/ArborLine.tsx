@@ -3,7 +3,7 @@ import { useArbor } from "../../context/ArborContext";
 import { translate } from "../../lib/i18n";
 import { track } from "../../lib/analytics";
 import { getAiLanguage } from "../../lib/api";
-import { knowsScope, lineScopeFor, useLineArea, type LinePlaceTopic } from "../../lib/lineScope";
+import { knowsScope, LINE_KNOWS_NAMES_PLACE, linePhonePlaceholder, lineScopeFor, useLineArea, type LinePlaceTopic } from "../../lib/lineScope";
 import { areaGuess, shelfForArea } from "../../lib/areas/momentOffer";
 import type { DomainId } from "../../lib/domains/registry";
 import { useHashQuery } from "../../hooks/useHashQuery";
@@ -11,7 +11,8 @@ import { isolate, lineCopy, type LineCopyKey } from "./lineCopy";
 import type { BehaviorLog } from "../../types";
 import { placeForTab } from "../../lib/companionPlaces";
 const placeForTabId = (tab: Parameters<typeof placeForTab>[0]) => placeForTab(tab).id;
-import { clearLineCrisis, useLineCrisis } from "../../lib/lineCrisis";
+import { clearLineCrisis, raiseLineCrisis, useLineCrisis } from "../../lib/lineCrisis";
+import { lineKeepScreen } from "./lineKeepScreen";
 import { useSearchResults, type SearchRow } from "../search/useSearchResults";
 import { CRUMB_SPOKEN_SEPARATOR, glyphMirror, searchSections } from "../search/searchSections";
 import { UrgentSupport } from "../safety/UrgentSupport";
@@ -46,8 +47,8 @@ export const KEPT_RECEIPT_MS = 8000;
  * the Talk door (old Talk links open the conversation it opens).
  *
  * Anatomy, inline start to end: the sapphire spark · the field (the prompt in the place's
- * words) · the Knows chip (the child the request carries, then where the parent asks from;
- * below 1024 px it waits for a long press or focus, A-System §3) · the photo door (secondary,
+ * words) · the Knows chip (only what the request carries: the child, and an active family
+ * question; below 1024 px it waits for a long press, A-System §3) · the photo door (secondary,
  * ringed; desktop) · the round microphone, its ONE filled button.
  *
  * S2 (A-System §5, "from words to kept"): four states in the bar. Ready; Listening; Arbor
@@ -67,6 +68,8 @@ export const KEPT_RECEIPT_MS = 8000;
  * - The microphone starts the ONE Talk path inside the tap (startConversationVoice: the iOS
  *   microphone rule; the provider notice and the words-as-heard overlay are that path's).
  * - After a crisis stop the helplines wait above the bar, in the request's language (lineCrisis).
+ *   The Line's own Keep runs the same crisis screen first (lineKeepScreen): crisis words are
+ *   never suggested or kept in the bar; the helplines show instead (B-ASKJB-49).
  */
 export default function ArborLine({
   uiLang,
@@ -104,7 +107,7 @@ export default function ArborLine({
   const areaWords = (area: DomainId) => translate(uiLang, `elev.domains.${area}.short`);
   // FEAT-01 folded into the Knows chip: the active question rides with the child, because /chat
   // carries it (its topicId); words in their own bdi so a Latin title keeps its order in Hebrew.
-  // S2: otherwise the chip says where the parent asks from (the open area, or the place).
+  // H03 honesty gate (critic S2-C1-03): the place word joins the chip only once /chat carries it.
   const openArea = useLineArea();
   const familyView = useHashQuery().get("view");
   const scope = lineScopeFor({ tab: activeTab, childName: childProfile.name, topicTitle: activeFamilyTopic?.title, area: openArea, familyView });
@@ -113,7 +116,7 @@ export default function ArborLine({
     : place.kind === "area" ? areaWords(place.area)
       : place.place === "family" ? lc("topic.family")
         : t(`companion.place.${place.place}`);
-  const topicWords = scope.topic || placeWords(scope.place);
+  const topicWords = scope.topic || (LINE_KNOWS_NAMES_PLACE ? placeWords(scope.place) : "");
   const [phase, setPhase] = useState<Phase>({ kind: "ready" });
   const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState("");
@@ -146,9 +149,21 @@ export default function ArborLine({
   // S2: the Arbor suggests and Kept states. The hard-moment door (B-ASKJB-39) moved out of the
   // resting bar: it is a quick row and an option beside the suggestion, behind the same gate.
   const onHardMoment = () => { setPhase({ kind: "ready" }); openHardMoment(); };
+  // B-ASKJB-49 (critic S2-C1-01): the Line's Keep runs the crisis screen the sheet's
+  // /extract-log runs. Words that need a person now are never suggested or kept in the bar:
+  // the suggestion goes, the words stay in the draft, and the helplines wait above the bar.
+  const stopForCrisis = (words: string): boolean => {
+    if (!lineKeepScreen(words)) return false;
+    setOpen(false);
+    setPhase({ kind: "ready" });
+    setAnnounce("");
+    raiseLineCrisis({ childId: childProfile.id, requestLang: getAiLanguage() });
+    return true;
+  };
   const suggest = (words: string) => {
     const w = words.trim();
     if (!w) return;
+    if (stopForCrisis(w)) return;
     // (lineSuggestion: the words' own area first, else the area the page has open.)
     setOpen(false);
     setAnnounce("");
@@ -158,6 +173,7 @@ export default function ArborLine({
   const keep = async () => {
     if (phase.kind !== "suggest" || busy) return;
     const { words, area } = phase;
+    if (stopForCrisis(words)) return; // never written by the bar
     setBusy(true);
     try {
       // The parent's tap is the consent: kept as written, filed on the area shown.
@@ -285,8 +301,10 @@ export default function ArborLine({
   const online = useOnline();
   // Polish 2 Dec (AB-Now-D): Now's desktop Line speaks to the hour; the phone keeps the short prompt.
   const desk = useComposition() === "desk";
+  // SHELL-05 (critic S2-C1-02): the phone draws each place's short prompt, so it fits at 390 px.
   const key = desk && scope.placeholderKey === "companion.line.placeholder.now" && placeForTabId(activeTab) === "now"
-    ? `companion.line.placeholder.now.${nowHour(new Date(), { lookBack: true })}` : scope.placeholderKey;
+    ? `companion.line.placeholder.now.${nowHour(new Date(), { lookBack: true })}`
+    : desk ? scope.placeholderKey : linePhonePlaceholder(scope.placeholderKey);
   // HEBREW-01: a name or area sits in its own isolate inside the sentence.
   const vars: Record<string, string> = {};
   if (scope.vars.name) vars.name = isolate(scope.vars.name);

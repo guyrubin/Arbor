@@ -1,7 +1,7 @@
 /** H03 — the Arbor Line's prompt in the place's words, and a Knows chip that names only what the request carries. */
 import { describe, expect, it } from "vitest";
 import { translate } from "./i18n";
-import { lineScopeFor, publishLineArea, readLineArea } from "./lineScope";
+import { LINE_KNOWS_NAMES_PLACE, linePhonePlaceholder, lineScopeFor, publishLineArea, readLineArea } from "./lineScope";
 import { LINE_COPY, lineCopy } from "../components/line/lineCopy";
 import { ROUTE_IDS } from "./routes";
 
@@ -27,14 +27,17 @@ describe("H03 · lineScopeFor", () => {
     expect(lineScopeFor({ tab: "weekly", childName: "Dylan" })).toMatchObject({ placeholderKey: "companion.line.placeholder.week", knows: "Dylan" });
   });
 
-  it("the Knows chip always names the child the request carries (G-EVAL gate: no Family, no You in its name)", () => {
+  it("the Knows chip always names the child the request carries (G-EVAL gate: no Family, no You, no area)", () => {
+    // Critic S2-C1-03: /chat sends the child and the topicId only, so no area or place word
+    // joins the chip until the request carries it (Guy's decision).
+    expect(LINE_KNOWS_NAMES_PLACE).toBe(false);
     for (const tab of ROUTE_IDS) {
       expect(lineScopeFor({ tab, childName: "Dylan Cohen" }).knows, tab).toBe("Dylan");
       expect(lineScopeFor({ tab, childName: "Dylan Cohen", area: "talking", familyView: "weeks" }).knows, tab).toBe("Dylan");
     }
   });
 
-  it("S2: after the child the chip says where the parent asks from; an active question wins; For you and Now add nothing", () => {
+  it("S2: the scope records where the parent asks from (for the chip once /chat carries it); an active question wins; For you and Now add nothing", () => {
     expect(lineScopeFor({ tab: "development", childName: "Dylan", area: "talking" }).place).toEqual({ kind: "area", area: "talking" });
     expect(lineScopeFor({ tab: "development", childName: "Dylan" }).place).toEqual({ kind: "place", place: "child" });
     expect(lineScopeFor({ tab: "timeline", childName: "Dylan" }).place).toEqual({ kind: "place", place: "child" });
@@ -77,5 +80,26 @@ describe("H03 · lineScopeFor", () => {
     expect(lineCopy("en", "suggest.area", { area: "Talking" })).toBe("A moment for Talking");
     expect(lineCopy("en", "kept.area", { area: "Talking" })).toBe("Kept on Talking");
     expect(lineCopy("he", "kept.area", { area: "דיבור" })).toBe("נשמר בתחום דיבור");
+  });
+});
+
+describe("S2 · SHELL-05: the phone's short prompts (critic S2-C1-02)", () => {
+  const LONG = Object.keys(LINE_COPY.en).filter((k) => k.startsWith("placeholder.") && !k.endsWith(".phone"));
+  it("every place prompt has a phone form in English and Hebrew; the week too", () => {
+    for (const k of LONG) {
+      expect(linePhonePlaceholder(`line:${k}` as never)).toBe(`line:${k}.phone`);
+      for (const lang of ["en", "he"] as const) expect(LINE_COPY[lang][`${k}.phone` as keyof typeof LINE_COPY.en]).toBeTruthy();
+    }
+    expect(linePhonePlaceholder("companion.line.placeholder.week")).toBe("line:placeholder.week.phone");
+    // Already short (the board's own phone line): unchanged.
+    expect(linePhonePlaceholder("companion.line.placeholder.now")).toBe("companion.line.placeholder.now");
+    expect(linePhonePlaceholder("line:placeholder.family.phone")).toBe("line:placeholder.family.phone");
+  });
+  it.each(["en", "he"] as const)("%s: each phone prompt fits the 390 px bar (≤ 26 characters with the longest area); Hebrew has no Latin", (lang) => {
+    for (const k of Object.keys(LINE_COPY[lang]).filter((key) => key.endsWith(".phone"))) {
+      const words = lineCopy(lang, k as never, { area: translate(lang, "elev.domains.thinking.short") });
+      expect(words.length, `${lang} ${k}: ${words}`).toBeLessThanOrEqual(26);
+      if (lang === "he") expect(words).not.toMatch(/[A-Za-z]/);
+    }
   });
 });
