@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askAdult, createDate, markDone, takeIt, type FamilyPlanAdult } from "./model";
-import { datesInWindow, lanes, openRequests, planCounts, planWindow, reminders, standing } from "./week";
+import { datesInWindow, lanes, openRequests, planCounts, planWindow, reminders, standing, suggestAdults } from "./week";
 import { matchDraft, nameOverlap } from "./match";
 import { familyPlanToIcs } from "./ics";
 
@@ -85,5 +85,32 @@ describe("add to my calendar", () => {
     expect(file?.content).toContain("DTEND;VALUE=DATE:20261119");
     expect(file?.content).not.toMatch(/DESCRIPTION|ATTENDEE/);
     expect(familyPlanToIcs([], NOW.getTime())).toBeNull();
+  });
+});
+
+
+describe("suggestAdults (AB-Family-Week · Arbor suggests)", () => {
+  const me = { uid: "me", role: "owner" as const, email: "maya@example.test" };
+  const yo = { uid: "yo", role: "co_parent" as const, email: "yoav@example.test" };
+  const ru = { uid: "ru", role: "co_parent" as const, email: "ruth@example.test" };
+  const need = createDate({ id: "p", kind: "event", title: "Early pickup", date: "2026-11-24", time: "13:00", origin: "manual" }, "me", ISO);
+  it("suggests only adults with a usual week entered, never the reader", () => {
+    const out = suggestAdults(need, [me, yo, ru], { me: "always", ru: "free on Tuesdays" }, [need], "me");
+    expect(out.map((s) => s.adult.uid)).toEqual(["ru"]);
+    expect(out[0].line).toBe("free on Tuesdays");
+  });
+  it("nothing entered → no suggestion (never inferred)", () => {
+    expect(suggestAdults(need, [me, yo, ru], {}, [need], "me")).toEqual([]);
+  });
+  it("skips an adult who already has something that day, and never the adult who already has it", () => {
+    const other = takeIt(createDate({ id: "o", kind: "event", title: "Park", date: "2026-11-24", origin: "manual" }, "me", ISO), ru, ISO);
+    expect(suggestAdults(need, [me, yo, ru], { yo: "mornings", ru: "Tuesdays" }, [need, other], "me").map((s) => s.adult.uid)).toEqual(["yo"]);
+    // A clash reopens a covered date: the holder is never the one suggested.
+    const covered = takeIt(need, yo, ISO);
+    expect(suggestAdults(covered, [me, yo, ru], { yo: "mornings", ru: "Tuesdays" }, [covered], "me").map((s) => s.adult.uid)).toEqual(["ru"]);
+  });
+  it("an asked adult still counts as a candidate (asked is not accepted); the reader is never suggested", () => {
+    const asked = askAdult(need, "me", yo, "Can you?", ISO);
+    expect(suggestAdults(asked, [me, yo], { yo: "mornings", me: "x" }, [asked], "me").map((s) => s.adult.uid)).toEqual(["yo"]);
   });
 });

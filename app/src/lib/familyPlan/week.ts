@@ -303,3 +303,27 @@ export function standing(items: readonly FamilyPlanDate[]): { asked: FamilyPlanD
     done: items.filter((d) => d.status === "done"),
   };
 }
+
+/**
+ * AB-Family-Week "Arbor suggests" (FAMILY-07): who could take a date that
+ * needs someone, from what a parent ENTERED as each adult's usual week (D5)
+ * and the plan itself — never a calendar read, never a guess. A candidate is
+ * an adult other than the reader with a usual week entered, who is not the
+ * one who has it or said "not this one" to it, and has nothing else of theirs in the
+ * plan that day. It is a suggestion: nothing is asked until the parent sends.
+ */
+export function suggestAdults(
+  item: FamilyPlanDate,
+  adults: readonly FamilyPlanAdult[],
+  usual: Readonly<Record<string, string>>,
+  items: readonly FamilyPlanDate[],
+  meUid: string,
+): { adult: FamilyPlanAdult; line: string }[] {
+  // A covered date is only reopened by a clash; its holder is never the suggestion.
+  if (item.status !== "open") return [];
+  const declined = item.request?.status === "declined" ? item.request.toUid : null;
+  const busy = new Set(items.filter((d) => d.id !== item.id && d.status === "open" && d.date === item.date).map(responsibleUid).filter((u): u is string => !!u));
+  return adults
+    .filter((a) => a.uid !== meUid && a.uid !== item.holder?.uid && a.uid !== declined && !busy.has(a.uid) && (usual[a.uid] ?? "").trim())
+    .map((adult) => ({ adult, line: usual[adult.uid].trim() }));
+}

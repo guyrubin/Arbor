@@ -6,13 +6,14 @@ import { matchDraft } from "../../lib/familyPlan/match";
 import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
 import type { FamilyPlanExtractItem, ReviewRow } from "../../lib/familyPlan/draft";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
-import { Fig, Token, PencilChip } from "../../design/primitives";
+import { Token, PencilChip } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
 import { UrgentSupport } from "../safety/UrgentSupport";
 import AiDisclosureLine from "../companion/AiDisclosureLine";
 import { FpDialog } from "./FpDialog";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, whenLabel, type Lang } from "./format";
+import { MessagePane } from "./FamilyInbox";
 
 type Phase = { at: "paste" } | { at: "reading" } | { at: "review"; lineCount: number } | { at: "error"; message: string; crisis?: boolean };
 
@@ -63,8 +64,12 @@ function DateFields({ row, onChange, c, withKind = true }: { row: { title: strin
 const keepable = (r: ReviewRow) => r.kind !== "note" && isDay(r.date) && (!r.time || isTime(r.time)) && r.title.trim().length > 0;
 
 /** "Add a school message": paste → Arbor's draft → the parent keeps, edits or drops each item. */
-export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety, inbound = null }: {
+export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety, inbound = null, inline = false, onDraft }: {
   open: boolean; onClose: () => void; plan: FamilyPlanApi; childName?: string; lang: Lang; c: FamilyPlanCopy; onSafety: () => void;
+  /** FAMILY-04 (AB-Family-D): desk reviews the read inline on the inbox, in pencil, instead of a dialog. */
+  inline?: boolean;
+  /** The items in pencil (what would join if kept), for the inbox's "Where it lands" strip. */
+  onDraft?: (items: { id: string; title: string; date: string; time?: string }[]) => void;
   /** H26 / H30: words shared from a chat app or heard by the voice assistant. The sheet opens with
    *  them as they came in and Arbor reads them at once; nothing joins the plan until "Keep". */
   inbound?: { text: string; via: "share" | "voice"; at: number } | null;
@@ -124,6 +129,12 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
     return next;
   }));
 
+  // The pending read's dated items, drawn dashed where they would land; none once closed.
+  const draftKey = phase.at === "review" && open ? rows.filter((r) => r.keep && keepable(r) && r.match.kind === "new").map((r) => `${r.id}|${r.title}|${r.date}|${r.time}`).join("\n") : "";
+  useEffect(() => {
+    onDraft?.(draftKey ? draftKey.split("\n").map((k) => { const [id, title, date, time] = k.split("|"); return { id, title, date, ...(time ? { time } : {}) }; }) : []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
   const dated = rows.filter((r) => r.kind !== "note");
   const notes = rows.filter((r) => r.kind === "note");
   const toAdd = rows.filter((r) => r.keep && keepable(r) && (r.match.kind === "new" || resolved[r.id] === "both"));
@@ -155,8 +166,14 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
     if (ok) setResolved((m) => ({ ...m, [r.id]: "applied" }));
   };
 
-  return (
-    <FpDialog open={open} onClose={onClose} title={c.reviewTitle} wide>
+  const newCount = rows.filter((r) => r.kind !== "note" && r.match.kind === "new").length;
+  // AB-Family-D: the message as Arbor numbered it (server messageLines: the non-empty lines), each marked with its items.
+  const msgLines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean)
+    .map((line, i) => ({ line, items: rows.map((r, j) => (r.line === i + 1 ? j + 1 : 0)).filter(Boolean) }));
+  const stateOfRow = (r: ReviewRow) => (r.match.kind === "duplicate" ? c.sugMerged : r.kind === "note" ? c.sugWith : !r.keep ? c.reviewNotKept : itemKindLabel(r) === "date" ? c.sugNeeds : c.sugPlain);
+  const needCount = rows.filter((r) => r.kind !== "note" && r.match.kind === "new" && itemKindLabel(r) === "date").length;
+  const body = (
+    <>
       {(phase.at === "paste" || phase.at === "reading" || phase.at === "error") && (
         <>
           <label className="fp-field" htmlFor="fp-message">
@@ -183,21 +200,42 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
           {/* FA-Review: the message's head — how many things, the figures, then "tick what joins the plan". */}
           {rows.length ? (
             <div className="fp-col" style={{ gap: 8 }}>
-              <h3 className="title" style={{ fontSize: 26, lineHeight: 1.15 }}>{c.reviewThings(rows.length)}</h3>
+              <span className="fw-hd fi-kick">{c.pendingFrom(inbound?.via === "share" ? "shared" : inbound?.via === "voice" ? "voice" : "pasted")}{dupCount > 0 ? ` · ${c.reviewSummary(newCount, dupCount)}` : ""}</span>
+              <h3 className={inline ? "fi-head" : "title"} style={inline ? undefined : { fontSize: 26, lineHeight: 1.15 }}>{inline ? c.readHead(newCount, needCount) : c.reviewThings(rows.length)}</h3>
               <p className="fp-visually-hidden" role="status">{c.reviewFound(dated.length, notes.length)}</p>
-              <div className="line" style={{ gap: 24, alignItems: "flex-end", flexWrap: "wrap" }}>
-                {dated.length > 0 && <Fig size="md" n={dated.length} unit={c.figFound(dated.length)} />}
-                {notes.length > 0 && <Fig size="md" n={notes.length} unit={c.figNoDate(notes.length)} />}
-              </div>
-              {/* H05: how many are new and how many are already planned (merged, not added twice). */}
-              {dupCount > 0 && <span className="small" style={{ fontWeight: 600, color: "var(--ink)" }}>{c.reviewSummary(rows.length - dupCount, dupCount)}</span>}
-              <span className="small">{c.reviewTickHint}</span>
             </div>
           ) : <p className="h3" role="status">{c.reviewNothing}</p>}
-          {rows.map((r) => {
+          <div className={inline && msgLines.length ? "fi-split" : "fp-col"} style={inline && msgLines.length ? undefined : { gap: 10 }}>
+          {inline && msgLines.length > 0 && (
+            <>
+              <MessagePane title={c.readYourMessage} lines={msgLines} />
+              <span className="fi-arrow" aria-hidden="true"><Icon name="arrow_forward" size={22} className="rtl:-scale-x-100" /><small>{c.arborReadIt}</small></span>
+            </>
+          )}
+          <div className="fp-col" style={{ gap: 8, minWidth: 0 }}>
+          {rows.map((r, j) => {
             const isDup = r.match.kind === "duplicate";
             const isChange = r.match.kind === "change" && !resolved[r.id];
             const applied = resolved[r.id] === "applied";
+            // AB-Family-D / AB-Family-Phone 2: each item one compact dashed row in pencil; its fields open on Edit.
+            if (!isChange && !applied && editing !== r.id && !(editAll && r.kind !== "note" && !isDup)) {
+              const when = !isDay(r.date) ? c.reviewNoDate : r.kind === "deadline" ? c.dueOn(whenLabel({ date: r.date, time: r.time || undefined }, lang)) : whenLabel({ date: r.date, time: r.time || undefined }, lang);
+              return (
+                <div key={r.id} className={`fi-item pencil${isDup ? " merged" : ""}`} data-kind={itemKindLabel(r)} data-testid="family-review-row">
+                  <span className="nx-n" aria-hidden="true">{j + 1}</span>
+                  <span className="k">{c.kindLabel[itemKindLabel(r)]}</span>
+                  <span className="w">
+                    <b dir="auto">{r.title}</b>
+                    <span>{when}{itemKindLabel(r) === "pay" && !isDup ? ` · ${c.payNote}` : ""}</span>
+                    {!inline && <q dir="auto" className="fi-q">{r.quote || r.sourceLine}</q>}
+                  </span>
+                  <span className="st">
+                    <span className="small fi-sug">{stateOfRow(r)}</span>
+                    {!isDup && <button type="button" className="fw-open" onClick={() => setEditing(r.id)} aria-label={`${c.reviewEdit}: ${r.title}`}>{c.reviewEdit}</button>}
+                  </span>
+                </div>
+              );
+            }
             return (
               <article key={r.id} className={`fp-row ${r.kind === "note" ? "nx-found nod" : "draft"}${isDup ? " dup" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14 }} aria-label={r.title}>
                 <div className="line between" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -277,19 +315,9 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
               </article>
             );
           })}
-          {rows.length > 0 && (
-            <section className="fp-col" style={{ gap: 8 }} aria-labelledby="fp-before-h">
-              <h3 className="h3" id="fp-before-h">{c.beforeAdd}</h3>
-              <div className="nx-found nod" style={{ gridTemplateColumns: "auto minmax(0,1fr)" }}>
-                <Icon name="task_alt" size={20} />
-                <span><b>{c.reviewChecked}</b>{dupCount ? c.duplicatesSkipped(dupCount) : c.reviewCheckedNone}</span>
-              </div>
-              <div className="nx-found nod" style={{ gridTemplateColumns: "auto minmax(0,1fr)" }}>
-                <Icon name="description" size={20} />
-                <span><b>{c.keepsTitle}</b>{c.keepsSub}</span>
-              </div>
-            </section>
-          )}
+          </div>
+          </div>
+          {rows.length > 0 && <p className="small" style={{ color: "var(--ink)" }}>{c.pendingNote} {c.keepsTitle}; {c.keepsSub.charAt(0).toLocaleLowerCase() + c.keepsSub.slice(1)}</p>}
           {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
           <div className="fp-actions">
             <button type="button" className="btn primary grow" disabled={(!toAdd.length && !rows.some((r) => r.match.kind === "change" && !resolved[r.id])) || plan.busy} onClick={() => void add()}>{toAdd.length ? c.reviewKeepN(toAdd.length) : c.reviewLater}</button>
@@ -298,6 +326,20 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
           </div>
         </>
       )}
+    </>
+  );
+  if (inline) {
+    if (!open) return null;
+    return (
+      <div className="fi-read pencil" data-testid="family-inbox-pending" role="region" aria-label={c.reviewTitle}>
+        {phase.at !== "review" && <h2 className="fi-head" style={{ fontSize: 24 }}>{c.reviewTitle}</h2>}
+        {body}
+      </div>
+    );
+  }
+  return (
+    <FpDialog open={open} onClose={onClose} title={c.reviewTitle} wide>
+      {body}
     </FpDialog>
   );
 }

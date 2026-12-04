@@ -12,6 +12,7 @@ import { FortnightFigs } from "./FamilyWeek";
 import { adultLabel, dayNum, weekdayShort, type Lang } from "./format";
 import { StateMark, coveredLine, reasonLine, rowBelongsTo, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
+import { AdultAvatar, type AdultIdentity } from "./adultTone";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -42,9 +43,9 @@ export function visitsInFortnight(appts: readonly Appointment[], days: readonly 
  * opens the date. The one primary: "Who takes this?" for the first date that
  * needs someone. Reminders are in the app only.
  */
-export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, onAsk, onAddMessage, onVisit }: {
+export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, onAsk, onAddMessage, onVisit, identity }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; childId: string;
-  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onVisit: () => void;
+  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onVisit: () => void; identity: AdultIdentity;
 }) {
   const { t } = useLanguage();
   const appts = useChildCollection<Appointment>(childId, "appointments");
@@ -77,7 +78,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
             <b dir="auto">{r.item.time ? `${r.item.title}, ${r.item.time}` : r.item.title}</b>
             <bdi>{childName} · {sub}{bring ? ` · ${bring}` : ""}</bdi>
           </span>
-          <span className="s"><StateMark state={r.state} />{stateWord(r.state, c)}</span>
+          <span className="s">{r.item.holder && (r.state === "covered" || r.state === "done") ? <AdultAvatar adult={r.item.holder} id={identity} c={c} size="xs" /> : <StateMark state={r.state} />}{stateWord(r.state, c)}</span>
         </button>
       </li>
     );
@@ -86,7 +87,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
   return (
     <div className="fp-col" style={{ gap: 16 }}>
       <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list-head" aria-labelledby="nw-title">
-        <span className="kicker">{c.crumb(c.views.weeks)}</span>
+        <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
         <h1 className="hero" id="nw-title" style={{ fontSize: 26, lineHeight: 1.1 }}>{c.phoneWeekTitle}</h1>
         {!empty && <FortnightFigs plan={plan} c={c} size="sm" />}
         {plan.roster.adults.length > 1 && (

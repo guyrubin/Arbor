@@ -9,6 +9,7 @@ import type { FamilyPlanDate } from "../../lib/familyPlan/model";
 import type { FortnightRow, FortnightState } from "../../lib/familyPlan/week";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel } from "./format";
+import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
 
 export function StateMark({ state }: { state: FortnightState }) {
   return <i className={`fp-mark ${state}`} aria-hidden="true" />;
@@ -49,4 +50,23 @@ export function coveredLine(item: FamilyPlanDate, plan: FamilyPlanApi, c: Family
 /** Whose a row is, for the one-person filter: the adult who has it, or the adult asked. */
 export function rowBelongsTo(item: FamilyPlanDate, uid: string): boolean {
   return item.holder?.uid === uid || (item.request?.status === "asked" && item.request.toUid === uid);
+}
+
+/** AB-Family-Week: each block's kind icon (form, kindergarten house, family, gift, payment). Kinds by icon and word, in one neutral ink. */
+export function kindIcon(item: Pick<FamilyPlanDate, "kind" | "title" | "sourceLine" | "origin">): string {
+  if (item.origin === "visit") return "stethoscope";
+  const k = itemKindLabel(item);
+  if (k === "pay") return "paid";
+  if (k === "form") return "description";
+  if (k === "due") return "event_upcoming";
+  return item.kind === "join" ? "groups" : "home";
+}
+
+/** A block's short label: the title cut at a word boundary (the full title rides the button's name). */
+export function shortLabel(title: string, max = 14): string {
+  const t = title.trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1);
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp > 4 ? cut.slice(0, sp) : t.slice(0, max)).replace(/[,.;:·-]+$/, "")}…`;
 }
