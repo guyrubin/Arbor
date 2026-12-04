@@ -49,17 +49,19 @@ describe("B-DESIGN-03 · chrome glass on the sticky top bar and the dock only", 
     const src = code(read("components/layout/MobileNav.tsx"));
     const bar = src.slice(src.indexOf("<nav"), src.indexOf("</nav>"));
     // H07 re-pin: the five tabs are the five places; each glyph comes from lib/companionPlaces.
-    expect(bar).toContain("<Icon name={place.icon} size={21} chrome active={on} />");
+    // SHELL-09: the tabs draw the Arbor line set (PlaceIcon), never a Material glyph.
+    expect(bar).toContain("<PlaceIcon name={place.glyph} size={20} />");
+    expect(bar).not.toContain("<Icon ");
     // The Menu slot is gone (Care, Pause Arbor and settings live in the scope chip's menu).
     expect(bar).not.toContain('name="menu"');
     expect(bar).not.toMatch(/fill=\{/);
   });
 
   // B-SHELL-35: the Kid Mode door left the top bar; the identity chip is the avatar menu's.
-  it("top-bar icons: the identity chip's chevron, the search glyph and the safety ring are chrome icons", () => {
+  // SHELL-06: the safety ring left the strip (Safety is the menu's row and the rail's foot).
+  it("top-bar icons: the identity chip's chevron and the search glyph are chrome icons", () => {
     expect(code(read("components/layout/AccountMenu.tsx"))).toMatch(/name="expand_more"\s+size=\{16\}\s+chrome/);
     expect(code(read("components/search/TopbarSearch.tsx"))).toMatch(/name="search"\s+size=\{18\}\s+chrome\s+active=\{open\}/);
-    expect(code(read("components/layout/SafetyRing.tsx"))).toContain('<Icon name="support" size={20} chrome active={on} />');
     expect(code(read("components/layout/Topbar.tsx"))).not.toContain("sports_esports");
   });
 });

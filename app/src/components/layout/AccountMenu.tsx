@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useId, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { Icon } from "../ui/Icon";
+import { PlaceIcon, type PlaceGlyph } from "../ui/PlaceIcon";
 import { useProfile } from "../../context/ProfileContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useArbor } from "../../context/ArborContext";
@@ -180,7 +181,7 @@ export function ChildIdentity({ child, t, onDark = false }: { child: ChildProfil
 }
 
 /** One row of the avatar menu: glyph · label, a 44 px target, the inline-end chevron-free row. */
-function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; label: string; onClick: () => void; row: AccountMenuRow; tone?: "ink" | "muted" }) {
+function MenuRow({ icon, glyph, label, onClick, row, tone = "ink" }: { icon: string; glyph?: PlaceGlyph; label: string; onClick: () => void; row: AccountMenuRow; tone?: "ink" | "muted" | "safety" }) {
   return (
     <button
       type="button"
@@ -198,14 +199,14 @@ function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; la
         background: "transparent",
         border: "none",
         cursor: "pointer",
-        color: tone === "muted" ? "var(--arbor-muted)" : "var(--arbor-ink)",
+        color: tone === "muted" ? "var(--arbor-muted)" : tone === "safety" ? "var(--arbor-peach-ink)" : "var(--arbor-ink)",
         minHeight: "44px",
         fontSize: "var(--t-sm)",
         fontWeight: 600,
       }}
     >
       <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "10px", background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", flexShrink: 0 }}>
-        <Icon name={icon} size={16} />
+        {glyph ? <PlaceIcon name={glyph} size={17} /> : <Icon name={icon} size={16} />}
       </span>
       <span dir="auto" style={{ minWidth: 0, overflowWrap: "anywhere" }}>{label}</span>
     </button>
@@ -213,10 +214,14 @@ function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; la
 }
 
 /** The rows of the avatar menu, in the order H07 fixes (from B-SHELL-35): the children (switch) ·
- *  Add a child · Edit {name}'s details · Care (phone only: the rail holds it at lg) · Reminders ·
- *  Your plan · Your data · Settings · Pause Arbor (moved here from the retired Menu) · Sign out
- *  (only when signed in). Exported so the order renders in a static test. */
-export const ACCOUNT_MENU_ROWS = ["add", "edit", "care", "reminders", "plan", "data", "settings", "pause", "sign-out"] as const;
+ *  Add a child · Edit {name}'s details · Care and Safety (below lg: A-System §3 callout 4, "Care,
+ *  Safety, settings in the avatar menu"; the rail holds both at lg) · People and sharing
+ *  (CARE-02, DS-Objects "Menu › People and sharing") · Reminders · Your plan · Your data ·
+ *  Settings · Pause Arbor (moved here from the retired Menu) · Sign out (only when signed in).
+ *  Exported so the order renders in a static test. */
+export const ACCOUNT_MENU_ROWS = ["add", "edit", "care", "safety", "sharing", "reminders", "plan", "data", "settings", "pause", "sign-out"] as const;
+/** The rows only the compact menu carries (the rail holds them from lg). */
+export const COMPACT_ONLY_ROWS: ReadonlySet<AccountMenuRow> = new Set<AccountMenuRow>(["care", "safety"]);
 export type AccountMenuRow = (typeof ACCOUNT_MENU_ROWS)[number];
 
 export function AccountMenuBody({
@@ -233,7 +238,7 @@ export function AccountMenuBody({
   activeChild: ChildProfile;
   t: (key: string, vars?: Record<string, string | number>) => string;
   signedIn: boolean;
-  /** Below lg: the menu also holds Care (the rail's Care row is lg-only). */
+  /** Below lg: the menu also holds Care and Safety (the rail holds them at lg). */
   compact?: boolean;
   /** Pause Arbor's row reads "Arbor is paused" while it is. */
   paused?: boolean;
@@ -241,10 +246,12 @@ export function AccountMenuBody({
   onAction: (row: AccountMenuRow) => void;
 }) {
   const name = activeChild.name?.trim().split(/\s+/)[0] || activeChild.name;
-  const ROW: Record<AccountMenuRow, { icon: string; key: string; vars?: Record<string, string> }> = {
+  const ROW: Record<AccountMenuRow, { icon: string; glyph?: PlaceGlyph; key: string; vars?: Record<string, string> }> = {
     add: { icon: "add", key: "nav.account.add" },
     edit: { icon: "edit", key: "nav.account.edit", vars: { name } },
-    care: { icon: CARE_DOOR.icon, key: "nav.account.care" },
+    care: { icon: CARE_DOOR.icon, glyph: CARE_DOOR.glyph, key: "nav.account.care" },
+    safety: { icon: "gpp_maybe", glyph: "safety", key: "nav.account.safety" },
+    sharing: { icon: "share", key: "nav.account.sharing" },
     reminders: { icon: "notifications", key: "nav.account.reminders" },
     plan: { icon: "workspace_premium", key: "nav.account.plan" },
     data: { icon: "database", key: "nav.account.data" },
@@ -261,13 +268,14 @@ export function AccountMenuBody({
         ))}
       </div>
       <div style={{ borderTop: "1px solid var(--arbor-rule)", marginBlock: "4px" }} />
-      {ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (row !== "care" || compact)).map((row) => (
+      {ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (!COMPACT_ONLY_ROWS.has(row) || compact)).map((row) => (
         <MenuRow
           key={row}
           row={row}
           icon={ROW[row].icon}
+          glyph={ROW[row].glyph}
           label={t(ROW[row].key, ROW[row].vars)}
-          tone={row === "sign-out" ? "muted" : "ink"}
+          tone={row === "sign-out" ? "muted" : row === "safety" ? "safety" : "ink"}
           onClick={() => onAction(row)}
         />
       ))}
@@ -346,6 +354,8 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
     if (row === "add") setShowAdd(true);
     else if (row === "edit") setShowEdit(true);
     else if (row === "care") setActiveTab(CARE_DOOR.tab);
+    else if (row === "safety") setActiveTab("safety");
+    else if (row === "sharing") setActiveTab("sharing");
     else if (row === "reminders") setActiveTab("smart-reminders");
     else if (row === "plan") requestOpenSettings({ focus: "plan" });
     else if (row === "data") requestOpenSettings({ focus: "data" });

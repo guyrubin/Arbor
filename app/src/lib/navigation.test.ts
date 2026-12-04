@@ -109,13 +109,13 @@ describe("navigation IA", () => {
       for (const it of row) expect(/[A-Za-z]/.test(labelOf("he", it)), it.tab).toBe(false);
     });
 
-    // v10 re-pin (design system v10.1): Care, together has its own pill row,
-    // Visits · People · Records, on every Care route (Safety keeps it too). The
-    // hub index above stays for search.
-    it("every Care route wears the Visits · People · Records row and belongs to the Care, together door", () => {
+    // CARE-02 re-pin (AB-Care-D): Care is one page with no tab row — every Care route wears
+    // Care's one-pill row (so none is drawn) and belongs to the Care door. People and sharing
+    // is a row of the avatar menu. The hub index above stays for search.
+    it("every Care route wears Care's one-pill row (no row drawn) and belongs to the Care door", () => {
       for (const tab of ORDER) {
         const t = tab as (typeof row)[number]["tab"];
-        expect(pillRowFor(sectionForTab(t), t).map((i) => i.tab), tab).toEqual(["consult", "sharing", "reports"]);
+        expect(pillRowFor(sectionForTab(t), t).map((i) => i.tab), tab).toEqual(["consult"]);
         const home = homeForTab(t);
         expect(home.kind === "door" && home.door.id, tab).toBe("care");
       }

@@ -10,10 +10,12 @@
  * Three rules, each with a negative control so the guard is provably not
  * vacuous:
  *   (a) no lucide-react import anywhere in runtime src/ outside Kid Mode;
- *   (b) the three companion places (Now / My child / Together) take their
- *       glyphs from lib/companionPlaces.ts — the desktop Sidebar and the mobile
- *       dock both read it, neither hardcodes a place glyph (they used to
- *       disagree: My child was `person` on desktop and `eco` on the phone);
+ *   (b) the five places take their glyphs from lib/companionPlaces.ts — the
+ *       desktop Sidebar and the mobile dock both read it, neither hardcodes a
+ *       place glyph (they used to disagree: My child was `person` on desktop
+ *       and `eco` on the phone). SHELL-09 (AB-Foundations §6): the chrome draws
+ *       the Arbor line set (components/ui/PlaceIcon, 1.9 stroke) — growth rings
+ *       for My child, one leaf for For you — not Material Symbols;
  *   (c) inside lib/navigation.ts, no two different destinations share a glyph
  *       (School Brief and the Learn hub were both `school`) — the hubs, and
  *       since v3 IA-02 the place pill rows (PLACE_PILLS) with them.
@@ -23,7 +25,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PLACE_PILLS, SECTIONS, primaryTabOf, type NavSection } from "../../lib/navigation";
-import { COMPANION_PLACES } from "../../lib/companionPlaces";
+import { CARE_DOOR, COMPANION_PLACES } from "../../lib/companionPlaces";
+import { PLACE_GLYPH_IDS, PLACE_GLYPH_PATHS, PLACE_ICON_STROKE } from "./PlaceIcon";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(here, "..", "..");
@@ -96,17 +99,19 @@ describe("(a) lucide-react lives only in Kid Mode", () => {
 const PLACE_GLYPHS = { now: "wb_twilight", family: "family_home", child: "nest_eco_leaf", together: "psychiatry", learn: "eco" } as const;
 const PLACE_TABS = COMPANION_PLACES.map((p) => p.tab as string);
 
-/** The `name` of every <Icon> in `src` between `start` and the first `end`
- *  after it that is NOT the place's own glyph (`place.icon` / `place?.icon`). */
+/** The `name` of every <Icon> / <PlaceIcon> in `src` between `start` and the first `end`
+ *  after it that is NOT the place's own line glyph (`place.glyph` / `place?.glyph`).
+ *  SHELL-09 re-pin: the chrome draws PlaceIcon from the place's `glyph`; a Material
+ *  <Icon> in the block is an offender whatever its name. */
 function nonPlaceGlyphs(src: string, start: string, end: string): string[] {
   const from = src.indexOf(start);
   if (from < 0) return [`<block start "${start}" not found>`];
   const to = src.indexOf(end, from + start.length);
   if (to < 0) return [`<block end "${end}" not found>`];
   const block = src.slice(from, to);
-  const names = [...block.matchAll(/<Icon\b[^>]*?\bname=(\{[^}]*\}|"[^"]*"|'[^']*')/g)].map((m) => m[1]);
+  const names = [...block.matchAll(/<(Icon|PlaceIcon)\b[^>]*?\bname=(\{[^}]*\}|"[^"]*"|'[^']*')/g)].map((m) => ({ tag: m[1], name: m[2] }));
   if (names.length === 0) return ["<no <Icon> in the place block>"];
-  return names.filter((n) => !/^\{\s*place\??\.icon\b/.test(n));
+  return names.filter((n) => n.tag !== "PlaceIcon" || !/^\{\s*place\??\.glyph\b/.test(n.name)).map((n) => n.name);
 }
 
 /** A place glyph written as a literal (`icon: "eco"`, `name="home"`, …) or a
@@ -129,6 +134,30 @@ describe("(b) the five places take their glyphs from companionPlaces.ts", () => 
 
   it("companionPlaces.ts: Now wb_twilight · Family family_home · My child nest_eco_leaf · Together psychiatry · For you eco", () => {
     expect(Object.fromEntries(COMPANION_PLACES.map((p) => [p.id, p.icon]))).toEqual(PLACE_GLYPHS);
+  });
+
+  // SHELL-09 (AB-Foundations §6, A-System §1–§3): the chrome's line set.
+  it("SHELL-09: each place and Care carries its own line glyph; My child is rings, For you one leaf, and no two share", () => {
+    expect(Object.fromEntries(COMPANION_PLACES.map((p) => [p.id, p.glyph]))).toEqual({ now: "now", family: "family", child: "child", together: "together", learn: "foryou" });
+    expect(CARE_DOOR.glyph).toBe("care");
+    const glyphs = [...COMPANION_PLACES.map((p) => p.glyph), CARE_DOOR.glyph, "safety"];
+    expect(new Set(glyphs).size).toBe(glyphs.length);
+    expect([...PLACE_GLYPH_IDS].sort()).toEqual([...glyphs].sort());
+    // My child is growth rings (two circles), For you one leaf (no circle): never two leaves side by side.
+    expect(PLACE_GLYPH_PATHS.child.filter((s) => s.circle)).toHaveLength(2);
+    expect(PLACE_GLYPH_PATHS.foryou.some((s) => s.circle)).toBe(false);
+    expect(JSON.stringify(PLACE_GLYPH_PATHS.child)).not.toEqual(JSON.stringify(PLACE_GLYPH_PATHS.foryou));
+    expect(PLACE_ICON_STROKE).toBe(1.9);
+  });
+
+  it("SHELL-09: the rail's Care and Safety, and the menu's Care and Safety rows, draw the line set", () => {
+    const sidebarSrc = read("components/layout/Sidebar.tsx");
+    expect(sidebarSrc).toContain("<PlaceIcon name={CARE_DOOR.glyph}");
+    expect(sidebarSrc).toContain('<PlaceIcon name="safety"');
+    expect(sidebarSrc).not.toMatch(/<Icon\b/);
+    const menu = read("components/layout/AccountMenu.tsx");
+    expect(menu).toContain("glyph: CARE_DOOR.glyph");
+    expect(menu).toContain('glyph: "safety"');
   });
 
   it("the desktop Sidebar renders each place's own glyph", () => {
@@ -161,8 +190,11 @@ describe("(b) the five places take their glyphs from companionPlaces.ts", () => 
   });
 
   it("NEGATIVE CONTROL: a section glyph or a literal in the place block, and a hardcoded place glyph, are caught", () => {
-    const ok = `{COMPANION_PLACES.map(place => { return <button><Icon name={place.icon} size={24} /></button>; })}`;
+    const ok = `{COMPANION_PLACES.map(place => { return <button><PlaceIcon name={place.glyph} size={20} /></button>; })}`;
     expect(nonPlaceGlyphs(ok, ...SIDEBAR_BLOCK)).toEqual([]);
+    // SHELL-09: the pre-fix Material glyph (place.icon) in the chrome is caught.
+    const material = `{COMPANION_PLACES.map(place => { return <button><Icon name={place.icon} size={24} /></button>; })}`;
+    expect(nonPlaceGlyphs(material, ...SIDEBAR_BLOCK)).toEqual(["{place.icon}"]);
     const fromSection = `{COMPANION_PLACES.map((sec) => { return <button><Icon name={sec.msIcon} size={21} chrome /></button>; })}`;
     expect(nonPlaceGlyphs(fromSection, ...DOCK_BLOCK)).toEqual(["{sec.msIcon}"]);
     const literal = `{COMPANION_PLACES.map(place => { return <Icon name="person" size={24} />; })}`;

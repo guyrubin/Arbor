@@ -550,7 +550,8 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
         await load('milestones');
         const before = await page.locator('#main').evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
         check(cell, 'MAIN_SCROLLED_BEFORE_ROUTE_CHANGE', before > 0);
-        const navigation = viewport.w < 1024 ? page.locator('.arbor-app > nav') : byId('app-sidebar').locator('nav');
+        // SHELL-11: the phone tab bar is below 768 px; from 768 the rail holds the places.
+        const navigation = viewport.w < 768 ? page.locator('.arbor-app > nav') : byId('app-sidebar').locator('nav');
         const childDoor = navigation.getByRole('button', { name: he ? /^הילד שלי/ : /^My child/ });
         cell.navigationAtClick = await clickWithEvidence(childDoor);
         check(cell, 'MAIN_STILL_SCROLLED_AT_NAVIGATION_CLICK', observedScrolledNavigationClick(cell.navigationAtClick));
@@ -641,6 +642,8 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
         // three readings (Milestones · Moments · About, Moments lit) and a
         // reading has no Back; Moments' own nav is the three-view tablist.
         // The two never repeat each other: no view name is a pill name.
+        // SHELL-06: below 1024 the place's views open from the header eyebrow (no pill row).
+        if (viewport.w < 1024 && await byId('place-views').count() === 0) await page.locator('[data-testid=strip-place]:visible').first().click();
         const row = byId('secondary-sibling-nav'); const nav = page.locator('[data-moments-views]');
         await visible(cell, 'RECORD_PILL_ROW_MOUNTED', row); await visible(cell, 'RECORD_MOMENTS_VIEWS_MOUNTED', nav); check(cell, 'THREE_MOMENT_VIEWS', await nav.locator('[role=tab]').count() === 3);
         const pills = (await row.locator('[role=tab]').allTextContents()).map(s => s.trim());
@@ -650,7 +653,9 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
         check(cell, 'READING_HAS_NO_BACK', await byId('secondary-place-back').count() === 0);
         const geometry = { row: await rect(row), nav: await rect(nav), clip: await rect(page.locator('main')) };
         cell.geometry = geometry;
-        check(cell, 'PILL_ROW_NO_VISIBLE_NAV_OVERLAP', clippedOverlap(geometry.row, geometry.nav, geometry.clip) === 0, clippedOverlap(geometry.row, geometry.nav, geometry.clip));
+        // The phone's views popover floats over the page by design; the overlap rule is the desk band's.
+        if (viewport.w >= 1024) check(cell, 'PILL_ROW_NO_VISIBLE_NAV_OVERLAP', clippedOverlap(geometry.row, geometry.nav, geometry.clip) === 0, clippedOverlap(geometry.row, geometry.nav, geometry.clip));
+        if (viewport.w < 1024) await page.keyboard.press('Escape');
       };
       const record = await screen('timeline', 'recordnav-initial', async cell => { await load('timeline'); await recordNav(cell); });
       await screen('timeline', 'recordnav-scrolled', async cell => { dependent(record); cell.scroll = await page.evaluate(() => { const main = document.querySelector('#main'); const max = main.scrollHeight - main.clientHeight; main.scrollTop = Math.min(Math.max(100, main.clientHeight / 2), max); return { main: main.scrollTop, window: window.scrollY }; }); check(cell, 'RECORD_ACTUALLY_SCROLLED', cell.scroll.main > 0 && cell.scroll.window === 0); await recordNav(cell); });
@@ -658,7 +663,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       // H07 re-pin: the phone bar is five places (no Menu sheet); Care, Pause Arbor and Settings
       // are rows of the scope chip's menu. Profile is My child's About pill; memory is reached
       // through the menu's Settings door ("What Arbor remembers").
-      if (viewport.w < 1024) {
+      if (viewport.w < 768) {
         const tabs = () => byId('phone-tabs').locator('button');
         const tabsReady = await screen('shell', 'five-tabs', async cell => {
           await load('overview'); await visible(cell, 'PHONE_TABS_VISIBLE', byId('phone-tabs'));
@@ -671,6 +676,7 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
         });
         const profileReached = await screen('profile', 'record-profile', async cell => {
           dependent(tabsReady); await tabs().nth(2).click(); await page.waitForFunction(() => location.hash.startsWith('#/development'));
+          await page.locator('[data-testid=strip-place]:visible').first().click();
           await byId('secondary-sibling-nav').getByRole('tab', { name: he ? /^על / : /^About/ }).click();
           await page.waitForFunction(() => location.hash.startsWith('#/profile')); await visible(cell, 'PROFILE_PAGE_VISIBLE', page.locator('main h1').first()); check(cell, 'PROFILE_DESTINATION', new URL(page.url()).hash.startsWith('#/profile'));
         });
@@ -678,6 +684,8 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
           dependent(profileReached); await page.locator('[data-testid=account-menu-trigger]:visible').first().click();
           await visible(cell, 'SCOPE_MENU_VISIBLE', byId('account-menu'));
           await visible(cell, 'CARE_ROW_VISIBLE', byId('account-menu-care'));
+          // SHELL-06 (A-System §3 callout 4): Safety is a row of the phone's avatar menu.
+          await visible(cell, 'SAFETY_ROW_VISIBLE', byId('account-menu-safety'));
           await visible(cell, 'PAUSE_ROW_VISIBLE', byId('account-menu-pause'));
           check(cell, 'ONE_SCOPE_CHIP', await page.locator('[data-testid=account-menu-trigger]:visible').count() === 1);
         });

@@ -70,6 +70,49 @@
 .shell-band-pills .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
 .shell-band-pills .pill:not(.on):hover { background: var(--arbor-paper-deep); box-shadow: none; }
 .shell-scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-end: 6px; }
-/* The board's eyebrow is set in capitals; product law keeps labels in sentence case, so the
-   closest compliant rendering is the same 12/700 muted line without the shouting. */
-.shell-scope-line .ds-shellrow-when { font-size: 13px; font-weight: 700; color: var(--arbor-muted); }
+/* NOW-10: the day and time is the DS .eyebrow (index.css): 12/700 tracked capitals, muted. */
+.shell-scope-line .ds-shellrow-when { white-space: nowrap; }
+
+/* ── SHELL-09 · the Arbor line set in the chrome (components/ui/PlaceIcon) ── */
+.rail-place .place-icon, .phone-tab .place-icon { color: currentColor; }
+
+/* ── SHELL-06 · the phone header's PLACE › VIEW eyebrow (A-System §3 .pk-eb) ──
+   The DS .eyebrow, at the inline end before Kids Studio. When the place has
+   views it is a button: one tap opens them in a small popover under the header. */
+/* Its type is the one DS .eyebrow (index.css: 12/700, tracked capitals, muted); this rule only lays it out. */
+.place-eyebrow { display: inline-flex; align-items: center; gap: 6px; max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place-eyebrow > span { overflow: hidden; text-overflow: ellipsis; }
+.place-eyebrow-sep { flex: none; opacity: .8; }
+.place-eyebrow.is-button { min-block-size: 44px; padding-inline: 6px; border-radius: 12px; background: transparent; cursor: pointer; }
+.place-eyebrow.is-button:hover, .place-eyebrow.is-button[aria-expanded="true"] { color: var(--arbor-ink); background: color-mix(in srgb, var(--arbor-paper-elevated) 70%, transparent); }
+.place-eyebrow.is-button:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+.place-eyebrow-wrap { position: relative; display: inline-flex; justify-content: flex-end; max-inline-size: 100%; }
+.place-views-pop { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 50; padding: 6px; border-radius: 22px; background: var(--arbor-paper-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 6%, transparent), 0 16px 32px -16px color-mix(in srgb, var(--arbor-ink) 40%, transparent); }
+.place-views-pop .ds-pillrow { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-inline-size: 180px; }
+.place-views-pop .pill { justify-content: flex-start; box-shadow: none; background: transparent; }
+.place-views-pop .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+
+/* ── TOGETHER-03 · a tab's count (AB-Together-D .tab .c: 12/700 at .7) ──
+   A count of family actions in that tab; never anything about a child. */
+.pill-count { font-size: 12px; font-weight: 700; opacity: .7; font-variant-numeric: tabular-nums; }
+
+/* ── CHILD-05 · a place's tabs in its own head (PlaceTabs): the same white pill group ── */
+.place-tabs .ds-pillrow { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--arbor-paper-elevated) 78%, transparent); box-shadow: var(--arbor-shadow-card); }
+.place-tabs .pill { display: inline-flex; align-items: center; gap: 8px; min-block-size: 42px; padding-inline: 16px; border-radius: 999px; background: transparent; box-shadow: none; font-size: 14px; font-weight: 600; }
+.place-tabs .pill.on { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+
+/* ── SHELL-11 · 768 px (DS-Spec §4): the rail collapses to icons; no tab bar ──
+   From md to lg the rail is 72 px of icon tiles; a name stays readable to assistive tech and
+   shows beside its icon on hover and keyboard focus. There is no bottom bar, so the workspace
+   keeps no room for one. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .arbor-app aside.shell-rail { padding-block: 16px; overflow: visible; z-index: 35; }
+  .rail-mark { margin-block-end: 10px; }
+  .rail-mark img, .rail-mark svg { inline-size: 32px; block-size: 32px; }
+  .rail-place { position: relative; inline-size: 52px; min-block-size: 48px; padding: 0; border-radius: 16px; }
+  .rail-place .rail-name { position: absolute; inset-inline-start: calc(100% + 8px); inset-block-start: 50%; transform: translateY(-50%); z-index: 60; inline-size: max-content; max-inline-size: 180px; padding: 6px 10px; border-radius: 10px; background: var(--arbor-ink); color: var(--arbor-on-accent); font-size: 12px; font-weight: 700; pointer-events: none; opacity: 0; clip-path: inset(50%); }
+  .rail-place:hover .rail-name, .rail-place:focus-visible .rail-name { opacity: 1; clip-path: none; }
+  .rail-safety .rail-name { color: var(--arbor-on-accent); }
+  .arbor-app .companion-workspace { padding-block-end: 0; }
+  .arbor-app .companion-launcher-rail { padding-block-end: max(16px, env(safe-area-inset-bottom)); }
+}

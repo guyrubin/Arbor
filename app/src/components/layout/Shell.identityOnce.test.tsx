@@ -38,7 +38,6 @@ vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ activeTab: "ov
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null, signOut: () => undefined, firebaseEnabled: false }) }));
 vi.mock("../../lib/pauseArborStore", () => ({ useArborPause: () => ({ paused: false }) }));
 vi.mock("../search/TopbarSearch", () => ({ default: () => null }));
-vi.mock("./SafetyRing", () => ({ default: () => null }));
 vi.mock("./KidsStudioButton", () => ({ default: () => null }));
 vi.mock("../../lib/native", () => ({ selectionHaptic: async () => undefined }));
 vi.mock("../ui/OfflineChip", () => ({ default: () => null }));

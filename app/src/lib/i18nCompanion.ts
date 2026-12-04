@@ -750,7 +750,7 @@ export const companionHe = {
   "companion.now-view.a-moment-worth-keeping": "רגע שכדאי לשמור",
   "companion.now-view.in-words-by-voice-or-with-a-photo": "במילים, בקול או בתמונה",
   "companion.now-view.understand-more-with-support": "להבין יותר, עם תמיכה",
-  "companion.now-view.for-you": "בשבילכם",
+  "companion.now-view.for-you": "בשבילך",
   "companion.now-view.understand-more-at-your-pace": "להבין יותר. בקצב שלכם.",
   "companion.now-view.a-library-of-ideas-and-courses-that-connec": "ספריית ידע וקורסים שמתחברים לחיים בבית.",
   "companion.now-view.explore-learning": "לספרייה ולקורסים",
@@ -942,7 +942,7 @@ export const companionHe = {
   "companion.place.together.detail": "סיפורים, משחק ודמיון",
   "companion.place.family": "משפחה",
   "companion.place.family.detail": "מי לוקח מה, בשבועיים הקרובים",
-  "companion.place.learn": "בשבילכם",
+  "companion.place.learn": "בשבילך",
   "companion.place.learn.detail": "השבוע שלכם ומה ששמרתם",
   "companion.care.short": "טיפול ומלווים",
   "companion.rail.safety": "בטיחות",
@@ -954,7 +954,7 @@ export const companionHe = {
   // v3 IA-01: Learn and Care take the v3 names, in the plural address the
   // companion copy uses.
   "companion.door.talk": "לדבר עם ארבור",
-  "companion.door.learn": "בשבילכם, ההורים",
+  "companion.door.learn": "בשבילך, ההורים",
   "companion.door.care": "טיפול, ביחד",
   // v3 FEAT-03 — the development map on My child and its domain sheet.
   "companion.devMap.none": "עוד אין תיעוד",

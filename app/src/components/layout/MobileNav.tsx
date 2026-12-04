@@ -2,7 +2,7 @@ import React from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { COMPANION_PLACES, homeForTab, chromeLitHome, type CompanionPlace } from "../../lib/companionPlaces";
-import { Icon } from "../ui/Icon";
+import { PlaceIcon } from "../ui/PlaceIcon";
 import { selectionHaptic } from "../../lib/native";
 import "./shellChrome.css";
 
@@ -13,9 +13,12 @@ import "./shellChrome.css";
  *
  * Gone from the bar: Talk (H03 — the Arbor Line above the tabs opens the conversation; old
  * Talk links open it too) and Menu (For you is a tab; Care, Pause Arbor and settings are in the
- * scope chip's menu, one tap from the header row; Safety keeps its ring in that row and is
+ * scope chip's menu, one tap from the header row; Safety is a row of that menu too and is
  * first in any urgent answer). Care and Safety routes light no tab: their Back returns to the
  * place (lib/companionPlaces backTargetFor). No tab ever carries a count (B-SHELL-26).
+ *
+ * SHELL-09: the tabs draw the Arbor line set (PlaceIcon). SHELL-11 (DS-Spec §4): the bar is
+ * the phone's alone; from md (768 px) the icon rail takes its place and there is no bar.
  */
 export default function MobileNav() {
   const { activeTab, setActiveTab } = useArbor();
@@ -34,7 +37,7 @@ export default function MobileNav() {
     <nav aria-label={t("elev.sidebar.nav.aria")} data-chrome="phone-dock"
       /* B-DESIGN-03 (chrome): the bar is chrome glass (paper 80 % + blur 14 px);
          the content scrolling under it stays opaque. */
-      className="arbor-chrome-glass phone-tabs-bar lg:hidden fixed bottom-0 inset-x-0 z-40 flex"
+      className="arbor-chrome-glass phone-tabs-bar md:hidden fixed bottom-0 inset-x-0 z-40 flex"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <div className="phone-tabs" data-testid="phone-tabs">
@@ -52,7 +55,7 @@ export default function MobileNav() {
               aria-current={on ? "page" : undefined}
               className={`phone-tab min-h-[48px] min-w-0 flex-1 flex flex-col items-center justify-center gap-0.5 py-1 font-semibold text-[12px]${on ? " is-on" : ""}`}
             >
-              <Icon name={place.icon} size={21} chrome active={on} />
+              <PlaceIcon name={place.glyph} size={20} />
               <span className="phone-tab-label">{label}</span>
             </button>
           );

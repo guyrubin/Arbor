@@ -251,8 +251,8 @@ describe("B-SHELL-21 · F-SHELL-2 · the strip's mount stays in the workspace, a
     expect(at).toBeLessThan(shell.indexOf("</CompanionWorkspace>"));
     const css = read("components/companion/companionWorkspace.css");
     expect(css).toContain("padding-block-end: var(--companion-navigation-height, calc(65px + env(safe-area-inset-bottom)))");
-    // …and under the bar's own layer (MobileNav z-40), never over it.
-    expect(read("components/layout/MobileNav.tsx")).toMatch(/lg:hidden fixed bottom-0 inset-x-0 z-40\b/);
+    // …and under the bar's own layer (MobileNav z-40), never over it. (SHELL-11: the bar is phone-only, below 768.)
+    expect(read("components/layout/MobileNav.tsx")).toMatch(/md:hidden fixed bottom-0 inset-x-0 z-40\b/);
   });
 });
 

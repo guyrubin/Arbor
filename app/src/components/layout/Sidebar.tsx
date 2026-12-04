@@ -2,7 +2,7 @@ import React from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { ArborMark } from "../ui/ArborMark";
-import { Icon } from "../ui/Icon";
+import { PlaceIcon } from "../ui/PlaceIcon";
 import { type NavBadge } from "../../lib/navigation";
 import { CARE_DOOR, CARE_SHORT, COMPANION_PLACES, homeForTab, chromeLitHome } from "../../lib/companionPlaces";
 import { selectionHaptic } from "../../lib/native";
@@ -38,6 +38,12 @@ export function badgeText(
  * Menu toggle and its rows are gone (For you is a place; Care is the row below the divider;
  * Pause Arbor sits in the scope chip's menu). Talk is the Arbor Line at the foot (H03), so the
  * rail carries no ask button. Kids Studio is the band's button, top right.
+ *
+ * SHELL-09: every entry draws the Arbor line set (PlaceIcon, 1.9 stroke): rings for My child,
+ * one leaf for For you, the held leaf for Care, the shield for Safety.
+ * SHELL-11 (DS-Spec §4, 768 px): from md the rail shows as icons only (the name is visually
+ * hidden and appears beside the icon on hover and keyboard focus); from lg the names show
+ * under the icons. Below md the phone's five tabs take its place.
  */
 export default function Sidebar() {
   const { activeTab, setActiveTab } = useArbor();
@@ -62,7 +68,7 @@ export default function Sidebar() {
       data-chrome="sidebar"
       data-testid="app-sidebar"
       data-arbor-seam="inline-end"
-      className="shell-rail hidden lg:flex flex-col items-center gap-1.5 h-full min-h-0 sticky top-0 overflow-y-auto"
+      className="shell-rail hidden md:flex flex-col items-center gap-1.5 h-full min-h-0 sticky top-0 overflow-y-auto"
       style={{ borderInlineEnd: "1px solid var(--arbor-rule)" }}
     >
       {/* 1 · the brand mark. CR-21: never a second <h1>; the name is the mark's label. */}
@@ -75,7 +81,7 @@ export default function Sidebar() {
           return <button key={place.id} type="button" data-home={place.id} onClick={() => go(place.tab)} aria-current={active ? "page" : undefined}
             title={he ? place.detailHe : place.detailEn}
             className={`rail-place min-h-11${active ? " is-on" : ""}`}>
-            <Icon name={place.icon} size={22} chrome active={active} />
+            <PlaceIcon name={place.glyph} size={20} />
             <span className="rail-name">{he ? place.he : place.en}</span>
           </button>;
         })}
@@ -83,7 +89,7 @@ export default function Sidebar() {
         <button type="button" data-home="care" data-testid="sidebar-care" onClick={() => go(CARE_DOOR.tab)} aria-current={careLit ? "page" : undefined}
           aria-label={he ? CARE_DOOR.he : CARE_DOOR.en} title={he ? CARE_DOOR.he : CARE_DOOR.en}
           className={`rail-place rail-care min-h-11${careLit ? " is-on" : ""}`}>
-          <Icon name={CARE_DOOR.icon} size={20} chrome active={careLit} />
+          <PlaceIcon name={CARE_DOOR.glyph} size={20} />
           <span className="rail-name">{he ? CARE_SHORT.he : CARE_SHORT.en}</span>
         </button>
       </nav>
@@ -98,7 +104,7 @@ export default function Sidebar() {
         aria-label={t("nav.tab.safety")}
         className={`rail-place rail-safety min-h-11${onSafety ? " is-on" : ""}`}
       >
-        <Icon name="gpp_maybe" size={22} chrome active={onSafety} />
+        <PlaceIcon name="safety" size={20} />
         <span className="rail-name">{t("companion.rail.safety")}</span>
       </button>
     </aside>

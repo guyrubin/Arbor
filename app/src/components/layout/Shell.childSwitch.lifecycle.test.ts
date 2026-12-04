@@ -69,7 +69,9 @@ async function mountedRouteProof() {
     "../../hooks/useHashQuery": { useHashQuery: () => new URLSearchParams("view=all"), goToRoute: noOp },
     // H07: the phone header row names the place (chromeLitHome(homeForTab(tab))).
     "../../lib/companionPlaces": { isCompanionHome: () => true, homeForTab: () => ({ kind: "place", place: { en: "Now", he: "Now" } }), chromeLitHome: home => home },
-    "../../lib/navigation": { sectionForTab: () => ({}), pillRowFor: () => empty },
+    "../../lib/navigation": { sectionForTab: () => ({}), pillRowFor: () => empty, pageDrawsScope: () => false },
+    // SHELL-06 / CHILD-05: the one tablist and its head slot (no place draws tabs in its head here).
+    "./PlaceTabs": { PillTabs: () => null, usePlaceTabsState: () => ({ inHead: 0, counts: {} }) },
     "../../lib/surfaceContract": { contractFor: () => undefined },
     "../../lib/shellSlots": { useShellSlots: () => ({ crumb: null, rowEnd: null }) },
     "../../lib/kidModeGate": { isKidModeActive: () => false, subscribeKidMode: () => noOp },

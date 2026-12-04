@@ -1921,7 +1921,8 @@ const STATES = {
       // H07: the phone's five tabs (no Menu, no Talk) with the scope chip and Kids Studio above.
       name: "tabs",
       from: "overview",
-      only: (vp) => vp.w < 1024,
+      // SHELL-11 (DS-Spec §4): from 768 px the icon rail replaces the tab bar.
+      only: (vp) => vp.w < 768,
       run: async (h) => {
         await h.need("[data-testid=phone-tabs]", "the five tabs");
         const n = await h.page.locator("[data-testid=phone-tabs] button").count();
@@ -1934,7 +1935,8 @@ const STATES = {
       // H07: the desktop rail — five places, a divider, Care, and Safety at the foot.
       name: "rail",
       from: "overview",
-      only: (vp) => vp.w >= 1024,
+      // SHELL-11: the rail shows from 768 px (icons only below 1024).
+      only: (vp) => vp.w >= 768,
       run: async (h) => {
         await h.need("[data-testid=app-sidebar]", "the rail");
         const homes = await h.page.locator("[data-testid=app-sidebar] nav [data-home]").evaluateAll((els) => els.map((e) => e.getAttribute("data-home")));

@@ -36,7 +36,7 @@ describe("B-SHELL-27 — every mount reads the one resolver (the same URL everyw
     // polish 2 Dec (AB-Now-D): the desktop scope chip left the band for the scope line above the
     // page's title (Shell, desk composition only); it is still the one AccountMenu, mounted once.
     const shellSrc = read("../components/layout/Shell.tsx");
-    expect(shellSrc).toMatch(/composition === "desk" && \(\s*<div className="shell-scope-line"[^>]*>\s*<AccountMenu placement="topbar" \/>/);
+    expect(shellSrc).toMatch(/composition === "desk" && !pageDrawsScope\(activeTab\) && \(\s*<div className="shell-scope-line"[^>]*>\s*<AccountMenu placement="topbar" \/>/);
     expect(shellSrc.split('<AccountMenu placement="topbar" />')).toHaveLength(2);
     expect(read("../components/layout/Topbar.tsx")).not.toContain("<AccountMenu");
     expect(read("../components/layout/Shell.tsx")).toContain('<AccountMenu placement="strip" />');

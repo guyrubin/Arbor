@@ -1,7 +1,8 @@
 /**
  * B-SHELL-35 → H07 (Arbor 2.0) — the avatar menu (AccountMenu), behind the ONE scope chip. The
- * menu lists, in order: the children (switch) · Add a child · Edit {name}'s details · Care (phone
- * only: the rail holds it at lg) · Reminders · Your plan · Your data · Settings · Pause Arbor
+ * menu lists, in order: the children (switch) · Add a child · Edit {name}'s details · Care and
+ * Safety (phone only: the rail holds them at lg; SHELL-06, A-System §3 callout 4) · People and
+ * sharing (CARE-02) · Reminders · Your plan · Your data · Settings · Pause Arbor
  * (moved from the retired Menu) · Sign out (only when signed in), each a 44 px row, in English and
  * Hebrew. Every row delegates to an existing home. Like SettingsModal, nothing of the menu mounts
  * while Kid Mode is open.
@@ -52,11 +53,11 @@ beforeEach(() => {
 
 describe("H07 · the scope chip's menu: the children, then its rows, in order", () => {
   const LABEL: Record<string, string> = {
-    add: "nav.account.add", edit: "nav.account.edit", care: "nav.account.care", reminders: "nav.account.reminders", plan: "nav.account.plan",
+    add: "nav.account.add", edit: "nav.account.edit", care: "nav.account.care", safety: "nav.account.safety", sharing: "nav.account.sharing", reminders: "nav.account.reminders", plan: "nav.account.plan",
     data: "nav.account.data", settings: "nav.account.settings", pause: "companion.pause.more", "sign-out": "nav.account.signOut",
   };
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: the children first, then the nine rows (phone); each a 44 px row`, () => {
+    it(`${lang}: the children first, then the eleven rows (phone); each a 44 px row`, () => {
       const markup = html(lang, true);
       // 1 · the children, as options (switch)
       expect((markup.match(/role="option"/g) ?? []).length).toBe(2);
@@ -77,12 +78,19 @@ describe("H07 · the scope chip's menu: the children, then its rows, in order", 
     expect(rowsOf(html("en", true)).map((r) => r.id)).toContain("sign-out");
   });
 
-  it("Care is a row only below lg (the rail holds Care at lg); it opens the consult route", () => {
-    expect(ACCOUNT_MENU_ROWS).toEqual(["add", "edit", "care", "reminders", "plan", "data", "settings", "pause", "sign-out"]);
-    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toEqual(ACCOUNT_MENU_ROWS.filter((r) => r !== "care"));
+  it("Care and Safety are rows only below lg (the rail holds them at lg); People and sharing is a row at every width", () => {
+    expect(ACCOUNT_MENU_ROWS).toEqual(["add", "edit", "care", "safety", "sharing", "reminders", "plan", "data", "settings", "pause", "sign-out"]);
+    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toEqual(ACCOUNT_MENU_ROWS.filter((r) => r !== "care" && r !== "safety"));
     expect(rowsOf(html("en", true, true)).map((r) => r.id)).toContain("care");
+    expect(rowsOf(html("en", true, true)).map((r) => r.id)).toContain("safety");
+    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toContain("sharing");
+    // The Care and Safety rows draw the Arbor line set (SHELL-09).
+    expect(html("en", true, true)).toContain('data-place-icon="care"');
+    expect(html("en", true, true)).toContain('data-place-icon="safety"');
     const src = readFileSync(path.join(__dirname, "AccountMenu.tsx"), "utf8");
     expect(src).toContain('else if (row === "care") setActiveTab(CARE_DOOR.tab);');
+    expect(src).toContain('else if (row === "safety") setActiveTab("safety");');
+    expect(src).toContain('else if (row === "sharing") setActiveTab("sharing");');
     expect(src).toContain('else if (row === "pause") requestOpenSettings({ focus: "pause-arbor" });');
     // Pause reads "Arbor is paused" while it is
     const paused = renderToStaticMarkup(AccountMenuBody({ profiles: [LENI], activeChild: LENI, t: tFor("en"), signedIn: true, paused: true, onPick: vi.fn(), onAction: vi.fn() }));

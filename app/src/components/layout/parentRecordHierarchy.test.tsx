@@ -27,7 +27,6 @@ vi.mock("../../hooks/useTimeline", () => ({ useTimeline: () => [
 vi.mock("../../lib/pulse", () => ({ usePulses: () => ({ profile: { key: "WRONG_MEMORY_COUNT" } }) }));
 vi.mock("../../lib/native", () => ({ selectionHaptic: vi.fn() }));
 vi.mock("./Sidebar", () => ({ badgeText: () => "" }));
-vi.mock("./SafetyRing", () => ({ default: () => null }));
 vi.mock("./KidModeButton", () => ({ default: () => null }));
 vi.mock("../search/SearchModal", () => ({ requestOpenSearch: vi.fn() }));
 vi.mock("../ui/Sheet", () => ({ Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
@@ -119,9 +118,12 @@ describe("record hierarchy keeps useful controls without repeating navigation or
     // breadcrumb, so Back appears only on a rowless route.
     expect(shell).toContain("const back = pillRow.length > 1 || isCompanionHome(activeTab) ? null : backTargetFor(activeTab);");
     expect(shell).toContain("{back && <button data-testid=\"secondary-place-back\" onClick={() => setActiveTab(back.tab)}");
-    expect(shell).toContain("{pillRow.map((it) => {");
+    // SHELL-06 / CHILD-05: the siblings are the one tablist PlaceTabs draws (band, page head or
+    // the phone's view list).
+    const tabs = readFileSync(new URL("./PlaceTabs.tsx", import.meta.url), "utf8");
+    expect(tabs).toContain("{row.map((it) => {");
     expect(shell).not.toContain('t("nav.sub." + hubSubKey');
-    const nav = shell.slice(shell.indexOf('data-testid="secondary-sibling-nav"'), shell.indexOf("{/* Secondary pages"));
+    const nav = tabs.slice(tabs.indexOf('data-testid="secondary-sibling-nav"'), tabs.indexOf("</div>", tabs.indexOf('data-testid="secondary-sibling-nav"')));
     expect(nav).not.toContain("marginBlockStart:");
     for (const [file, key] of [["../tabs/WeeklyTab.tsx", "elev.wk.back"], ["../weekly/v10/YourDay.tsx", "dw.back"], ["../sections/SmartRemindersPanel.tsx", "elev.sr.back"]]) {
       expect(readFileSync(new URL(file, import.meta.url), "utf8")).not.toContain(`t("${key}")`);

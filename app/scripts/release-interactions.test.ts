@@ -96,7 +96,7 @@ describe('release interaction contracts, without browser or sockets', () => {
     // H07 re-pin: #/memory is reached through the scope chip menu's Settings door.
     expect(source).toContain('dependent(scopeMenu)');
     expect(source).toContain("byId('settings-open-memory').click()");
-    for (const id of ['phone-tabs', 'account-menu-care', 'account-menu-pause', 'account-menu-settings']) expect(source).toContain(`'${id}'`);
+    for (const id of ['phone-tabs', 'account-menu-care', 'account-menu-safety', 'account-menu-pause', 'account-menu-settings']) expect(source).toContain(`'${id}'`);
     expect(source).not.toContain("'more-doors-group'");
     for (const assertion of ['FIVE_TABS', 'NO_DOCK_TALK', 'LINE_OPENS_CONVERSATION', 'LINE_KEEPS_ROUTE', 'LINE_FOCUS_RETURNED']) expect(source).toContain(assertion);
     expect(source).toContain("dialog.getByRole('heading').first()");
