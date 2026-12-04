@@ -2,8 +2,9 @@
  * S6 (T-Answer-D, T-Answer-System §2) — where the side content of an answer
  * lives (components/coach/AnswerSide.tsx):
  *  - column: in the answer view on a desk it is portalled into the side column,
- *    always shown, named by its title;
- *  - sheet: on a compact surface "See them" opens it in a Sheet;
+ *    always shown, named by its title, with What each button makes after it;
+ *  - sheet: on a compact surface "See them" opens What Arbor used ALONE in a
+ *    Sheet (round 2: no button list, no depth stack);
  *  - in place: elsewhere it is the region "See them" controls, hidden until asked.
  * Closed, the content stays mounted so every supplied line stays in the document.
  * Element-level evidence with the seams mocked; no DOM, focus or layout claim.
@@ -26,7 +27,9 @@ import { Sheet } from "../ui/Sheet";
 
 type El = React.ReactElement<Record<string, any>>;
 const content = <p data-testid="side-content">What Arbor used</p>;
-const base = { id: "side-1", toggleId: "see-1", title: "What Arbor used", onClose: vi.fn(), children: content };
+const makes = <p data-testid="side-makes">What each button makes</p>;
+const base = { id: "side-1", toggleId: "see-1", title: "What Arbor used", onClose: vi.fn(), children: content, makes };
+const kids = (el: El) => React.Children.toArray(el.props.children as React.ReactNode) as El[];
 
 beforeEach(() => { seams.compact = false; base.onClose.mockClear(); });
 
@@ -35,7 +38,7 @@ describe("AnswerSide — one home for what sits beside the card", () => {
     const closed = AnswerSide({ ...base, open: false }) as El;
     expect(closed.type).toBe("div");
     expect(closed.props).toMatchObject({ id: "side-1", role: "region", "aria-labelledby": "see-1", hidden: true, "data-testid": "answer-used" });
-    expect(closed.props.children).toBe(content);
+    expect(kids(closed).map((k) => k.props["data-testid"])).toEqual(["side-content", "side-makes"]);
     const open = AnswerSide({ ...base, open: true }) as El;
     expect(open.props.hidden).toBe(false);
   });
@@ -49,6 +52,9 @@ describe("AnswerSide — one home for what sits beside the card", () => {
       expect(out.children.props).toMatchObject({ id: "side-1", role: "region", "aria-label": "What Arbor used", "data-testid": "answer-used" });
       expect(out.children.props.hidden).toBeUndefined();
       expect(out.children.props.className).toContain("is-column");
+      // "listed on the right" moves focus here, so the column takes focus.
+      expect(out.children.props.tabIndex).toBe(-1);
+      expect(kids(out.children).map((k) => k.props["data-testid"])).toEqual(["side-content", "side-makes"]);
     }
   });
 
@@ -63,6 +69,7 @@ describe("AnswerSide — one home for what sits beside the card", () => {
     const inner = sheet.props.children as El;
     expect(inner.props.className).toContain("is-sheet");
     expect(inner.props.children).toBe(content);
+    expect(JSON.stringify(Object.keys(inner.props))).not.toContain("makes");
     // Closed on a phone, it stays mounted in place and hidden (no sheet).
     const closed = AnswerSide({ ...base, open: false }) as El;
     expect(closed.type).toBe("div");

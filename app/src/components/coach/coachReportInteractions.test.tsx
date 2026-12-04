@@ -47,8 +47,8 @@ function elements(node: React.ReactNode): El[] {
   // view and on a wide surface it renders in place exactly as this models
   // (its column and sheet modes are covered in AnswerSide.test.tsx).
   if (e.type === AnswerSide) {
-    const panel = React.createElement("div", { id: e.props.id, role: "region", "aria-labelledby": e.props.toggleId, hidden: !e.props.open, "data-testid": "answer-used" }, e.props.children) as El;
-    return [panel, ...React.Children.toArray(e.props.children).flatMap(elements)];
+    const panel = React.createElement("div", { id: e.props.id, role: "region", "aria-labelledby": e.props.toggleId, hidden: !e.props.open, "data-testid": "answer-used" }, e.props.children, e.props.makes) as El;
+    return [panel, ...React.Children.toArray([e.props.children, e.props.makes]).flatMap(elements)];
   }
   return [e, ...React.Children.toArray(e.props.children).flatMap(elements)];
 }
@@ -66,29 +66,53 @@ beforeEach(() => { hooks.cursor = 0; hooks.slots = []; vi.clearAllMocks(); });
 afterEach(() => vi.unstubAllGlobals());
 
 describe("disclosure callbacks", () => {
-  // S6 re-pin (T-Answer-States §4: no accordions under the buttons): the
-  // depth sections are no longer toggles of their own. "See them" is the one
-  // native button; it controls the one mounted panel that holds every section,
+  // S6 re-pin, round 2 (T-Answer-States §4 "Depth comes from asking, not from
+  // opening panels"; T-Answer-D: two side cards). "See them" controls what
+  // Arbor used and nothing else; the depth sections are no longer toggles of
+  // their own and no longer a side card: the quiet "More from this answer"
+  // link is the one native button over the one mounted panel holding them,
   // opens and closes it, and keeps its identity.
-  it("See them is the one native button over a mounted panel holding every depth section; no section is an accordion", () => {
+  it("More from this answer is the one native button over a mounted panel holding every depth section; See them holds none; no section is an accordion", () => {
     const props = setup({ contract: contract({ text: "Long context. ".repeat(60), riskLevel: "urgent", governedEscalation: "Governed help first" }), council: [{ scholarId: "one", name: "Council name", concept: "Council concept", takeaway: "Council takeaway", suggestion: "Council suggestion" }] });
-    const tree = render(props); const see = byId(tree, "answer-see-them"); const panelId = see.props["aria-controls"];
+    const tree = render(props);
+    const see = byId(tree, "answer-see-them");
+    const used = elements(tree).find(e => e.props.id === see.props["aria-controls"])!;
+    expect(used.props.hidden).toBe(true); expect(used.props["aria-labelledby"]).toBe(see.props.id);
+    const more = byId(tree, "answer-more-toggle"); const panelId = more.props["aria-controls"];
     const panel = elements(tree).find(e => e.props.id === panelId)!;
-    expect(see.type).toBe("button"); expect(see.props.type).toBe("button"); expect(see.props["aria-expanded"]).toBe(false);
-    expect(panel.props.hidden).toBe(true); expect(panel.props["aria-labelledby"]).toBe(see.props.id);
+    expect(more.type).toBe("button"); expect(more.props.type).toBe("button"); expect(more.props["aria-expanded"]).toBe(false);
+    expect(panel.props.hidden).toBe(true); expect(panel.props["aria-labelledby"]).toBe(more.props.id);
     // H01: an urgent governed answer (Right now) keeps its prose in "context".
     for (const id of ["coach-report-context", "coach-report-understanding", "coach-report-details", "coach-report-document", "coach-report-actions", "coach-report-council"]) {
       const own = byId(panel, id);
       expect(React.Children.count(own.props.children), id).toBeGreaterThan(0);
       expect(elements(own).some(e => e.props["aria-expanded"] !== undefined), id).toBe(false);
+      expect(elements(used).some(e => e.props["data-testid"] === id), id).toBe(false);
     }
-    see.props.onClick(); const opened = render(props);
-    expect(byId(opened, "answer-see-them").props["aria-expanded"]).toBe(true);
+    more.props.onClick(); const opened = render(props);
+    expect(byId(opened, "answer-more-toggle").props["aria-expanded"]).toBe(true);
     expect(elements(opened).find(e => e.props.id === panelId)!.props.hidden).toBe(false);
     expect(text(byId(opened, "coach-report-urgent-help"))).toContain("Governed help first");
-    byId(opened, "answer-see-them").props.onClick(); const closed = render(props);
-    expect(byId(closed, "answer-see-them").props.id).toBe(see.props.id);
+    byId(opened, "answer-more-toggle").props.onClick(); const closed = render(props);
+    expect(byId(closed, "answer-more-toggle").props.id).toBe(more.props.id);
     expect(elements(closed).find(e => e.props.id === panelId)!.props.hidden).toBe(true);
+    // See them still opens and closes what Arbor used, independently.
+    see.props.onClick(); const seen = render(props);
+    expect(byId(seen, "answer-see-them").props["aria-expanded"]).toBe(true);
+    expect(elements(seen).find(e => e.props.id === see.props["aria-controls"])!.props.hidden).toBe(false);
+    expect(elements(seen).find(e => e.props.id === panelId)!.props.hidden).toBe(true);
+  });
+  // S6 round 2: under the latest answer the host shows the "why" and "what
+  // else" follow-ups, so the reasons and further steps are asked for, not
+  // listed again; the tools stay behind the quiet link.
+  it("depthAsked: the follow-ups replace the reasons and further steps; the tools stay", () => {
+    const props = setup({ depthAsked: true, contract: contract({ todayPlan: ["One", "Two", "Three", "Four"] }) });
+    const tree = render(props);
+    for (const id of ["coach-report-understanding", "coach-report-details", "coach-report-observe", "coach-report-avoid"]) expect(elements(tree).some(e => e.props["data-testid"] === id), id).toBe(false);
+    for (const id of ["coach-report-document", "coach-report-actions"]) expect(elements(byId(tree, "answer-more")).some(e => e.props["data-testid"] === id), id).toBe(true);
+    // Without the follow-ups (history, other hosts) the depth is still there.
+    const plain = render(setup({ contract: contract({ todayPlan: ["One", "Two", "Three", "Four"] }) }));
+    for (const id of ["coach-report-understanding", "coach-report-details"]) expect(elements(byId(plain, "answer-more")).some(e => e.props["data-testid"] === id), id).toBe(true);
   });
   // H01: routine help is no longer a collapsed panel — it is the visible
   // "When to ask someone" header, after the steps and the words.

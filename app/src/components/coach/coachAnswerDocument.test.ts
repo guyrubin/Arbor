@@ -38,12 +38,12 @@ function section(html: string, testId: string): string {
   return "";
 }
 
-/** S6 re-pin (T-Answer-States §4: no accordions under the buttons): the
- * section is mounted once inside the ONE closed panel "See them" controls
- * (beside the card on a desk, a sheet on a phone, in place here), and it is
- * not an accordion of its own. */
+/** S6 re-pin, round 2 (T-Answer-States §4: depth comes from asking, not from
+ * opening panels; T-Answer-D: two side cards only): the section is mounted
+ * once inside the ONE closed panel the quiet "More from this answer" link
+ * controls under the card, and it is not an accordion of its own. */
 function expectClosedPanel(html: string, testId: string): void {
-  const button = /<button[^>]*data-testid="answer-see-them"[^>]*>/.exec(html)?.[0] ?? "";
+  const button = /<button[^>]*data-testid="answer-more-toggle"[^>]*>/.exec(html)?.[0] ?? "";
   const toggleId = / id="([^"]+)"/.exec(button)?.[1];
   const panelId = / aria-controls="([^"]+)"/.exec(button)?.[1];
   expect(button).toContain('type="button"');

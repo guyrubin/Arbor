@@ -152,16 +152,18 @@ function hasLinkedCollapsedPanel(markup: string): boolean {
   return attribute(panelTag, "role") === "region" && attribute(panelTag, "aria-labelledby") === buttonId && /\shidden(?:=|\s|>)/.test(panelTag);
 }
 
-/** S6 re-pin (T-Answer-States §4: no accordions under the buttons): optional
- * depth no longer opens section by section. Every depth section is mounted once
- * inside ONE closed panel beside the card ("See them" in place, the side column
- * on a desk, a sheet on a phone), and none of them is an accordion of its own. */
+/** S6 re-pin, round 2 (T-Answer-States §4 "Depth comes from asking, not from
+ * opening panels"; T-Answer-D: exactly two side cards): optional depth no
+ * longer opens section by section, and it is not a third card beside the
+ * answer. Every depth section is mounted once inside ONE closed panel behind
+ * the quiet "More from this answer" link under the card, outside "See them"
+ * (what Arbor used), and none of them is an accordion of its own. */
 function inClosedSide(html: string, id: string): boolean {
-  const from = html.indexOf('data-testid="answer-about"');
-  if (from < 0 || !hasLinkedCollapsedPanel(html.slice(from))) return false;
-  const side = section(html, "answer-used");
+  const from = html.indexOf('data-testid="answer-more-toggle"');
+  if (from < 0 || !hasLinkedCollapsedPanel(html.slice(html.lastIndexOf("<button", from)))) return false;
+  const more = section(html, "answer-more");
   const own = section(html, id);
-  return side.includes(`data-testid="${id}"`) && own !== "" && !/<button\b[^>]*aria-expanded/.test(own);
+  return more.includes(`data-testid="${id}"`) && !section(html, "answer-used").includes(`data-testid="${id}"`) && own !== "" && !/<button\b[^>]*aria-expanded/.test(own);
 }
 
 function assertInitialHierarchy(html: string, answer: CoachContract): void {

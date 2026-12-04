@@ -403,8 +403,11 @@ export default function CoachAnswerCards({
   contract, lens, council, lang = "en", onGoDeeper,
   onAddToHandoff, onManageMemory, reviewUnavailable = false,
   todayStep, onTryIt, onUndoTryIt, renderKeepAction, onProposeMemory, provenance, basedOn, onOpenFact,
-  onPrepareVisit, goDeeperReads, onRead, childName, childFirstName, host, sideSlot,
+  onPrepareVisit, goDeeperReads, onRead, childName, childFirstName, host, sideSlot, depthAsked = false,
 }: {
+  /** S6: the host shows the "why" / "what else" follow-ups under this answer,
+   *  so its reasons and further steps are asked for, not listed again. */
+  depthAsked?: boolean;
   /** S6: the answer view's side column (desk); the side content portals into it. */
   sideSlot?: HTMLElement | null;
   contract: CoachContract;
@@ -668,12 +671,13 @@ export default function CoachAnswerCards({
   const docQuestions = doc && !remainder.documentQuestionsShown ? doc.questionsForProfessional : [];
   const docHandoff = doc && !remainder.documentNoteShown ? doc.handoffNote : "";
 
-  // S6 (T-Answer-D): the card is the reading path, the buttons and the one
-  // receipt, and nothing else. What used to open in disclosures under the
-  // buttons lives beside the card (the answer view's side column on a desk, a
-  // sheet behind "See them" on a phone, in place elsewhere), in three plain
-  // groups: what Arbor used, what each button makes, more from this answer.
-  // Depth is asked for: "why" and "more steps" are the two follow-ups.
+  // S6 (T-Answer-D, T-Answer-States §4 "Depth comes from asking, not from
+  // opening panels"): the card is the reading path, the buttons and the one
+  // receipt. Beside it sit exactly two groups, What Arbor used (the dated
+  // record and one sources line) and What each button makes; a phone's
+  // "See them" sheet carries only the first. "Why" and "more steps" are the
+  // two follow-ups under the latest answer (depthAsked), so they are not also
+  // listed; the answer's remaining tools wait behind one quiet link under it.
   const view = answerViewCopy(lang);
   const makes = host ? answerButtonsFor(contract, kind, host) : [];
   const allForms = makes.every((b) => FORM_BUTTONS.has(b.id));
@@ -683,49 +687,37 @@ export default function CoachAnswerCards({
       {children}
     </section>
   );
-  const side = (
+  const usedGroup = sideGroup("used", view.usedTitle, "var(--arbor-a-explain)", <>
+    {used}
+    {sourceList}
+    <footer className="coach-report__footer answer-side__foot" data-testid="coach-answer-footer">
+      {/* One sources line: the non-diagnostic note and, since the composer
+          collapses to the Line over an answer, the AI disclosure with it. */}
+      <p className="coach-report__meta">{t("answer.sources.note")} <span data-testid="answer-ai-line">{view.aiLine}</span></p>
+    </footer>
+  </>);
+  const makesGroup = makes.length > 0 ? sideGroup("makes", view.makesTitle, "var(--arbor-a-do)", <>
+    <ul className="answer-makes" data-testid="answer-makes">
+      {makes.map((b) => (
+        <li key={b.id} className="answer-makes__row" data-answer-button={b.id}>
+          <span className="answer-makes__icon" aria-hidden="true"><Icon name={b.icon} size={17} /></span>
+          <span className="answer-makes__text"><b>{t(b.labelKey)}</b><span>{t(b.landsKey)}</span></span>
+        </li>
+      ))}
+    </ul>
+    <p className="answer-side__note">{allForms ? view.makesNote : view.makesNoteMixed}</p>
+  </>) : null;
+  const moreId = `${reportId}-more`;
+  const moreOpen = Boolean(openPanels.more);
+  const more = (
     <>
-      {sideGroup("used", view.usedTitle, "var(--arbor-a-explain)", <>
-        {used}
-        {sourceList}
-        {chips.length > 0 && <div className="coach-report__chips">{chips}</div>}
-        <footer className="coach-report__footer answer-side__foot" data-testid="coach-answer-footer">
-          <p className="coach-report__meta">{t("answer.sources.note")}</p>
-          {/* S6: the composer collapses to the Line over an answer, so the AI
-              disclosure also travels with what Arbor used. */}
-          <p className="coach-report__meta" data-testid="answer-ai-line">{view.aiLine}</p>
-          {/* EXTRA-TALK: one muted line, never a verdict, never a number. An
-              answer led by the urgent safety line carries no "you decide" line. */}
-          {provenance && !prominentHelp && (
-            <p className="coach-provenance" data-testid="coach-provenance">
-              <Icon name="verified" size={14} />
-              <span>{t(provenanceKey(contract, provenance.topic))}</span>
-            </p>
-          )}
-          <div className="coach-report__attribution">
-            <TrustLink surface="coach-answer" />
-          </div>
-        </footer>
-      </>)}
-      {makes.length > 0 && sideGroup("makes", view.makesTitle, "var(--arbor-a-do)", <>
-        <ul className="answer-makes" data-testid="answer-makes">
-          {makes.map((b) => (
-            <li key={b.id} className="answer-makes__row" data-answer-button={b.id}>
-              <span className="answer-makes__icon" aria-hidden="true"><Icon name={b.icon} size={17} /></span>
-              <span className="answer-makes__text"><b>{t(b.labelKey)}</b><span>{t(b.landsKey)}</span></span>
-            </li>
-          ))}
-        </ul>
-        <p className="answer-side__note">{allForms ? view.makesNote : view.makesNoteMixed}</p>
-      </>)}
-      {sideGroup("more", view.moreTitle, "var(--arbor-ink-soft)", <>
         {remainder.context && (
           <section className="coach-report__section" data-testid="coach-report-context">
             <h4>{t("coach.report.context")}</h4>
             <MarkdownBlock text={remainder.context} className="coach-report__lead" />
           </section>
         )}
-        {contract.nonDiagnosticHypotheses?.length > 0 && (
+        {!depthAsked && contract.nonDiagnosticHypotheses?.length > 0 && (
           <section className="coach-report__section" data-testid="coach-report-understanding">
             <h4>{t("coach.cards.why")}</h4>
             <ul className="coach-report__understanding">
@@ -735,7 +727,7 @@ export default function CoachAnswerCards({
             </ul>
           </section>
         )}
-        {hasDetails && (
+        {!depthAsked && hasDetails && (
           <section className="coach-report__section" data-testid="coach-report-details">
             <h4>{t("coach.report.details")}</h4>
             {moreSteps.length > 0 && (
@@ -869,7 +861,19 @@ export default function CoachAnswerCards({
         )}
         {memoryRow}
         {feedback}
-      </>, "answer-side-more")}
+      {/* How this answer was made: the lens and area chips, the count-free
+          "you decide" line (EXTRA-TALK) and the way to how Arbor decides. An
+          answer led by the urgent safety line carries no "you decide" line. */}
+      {chips.length > 0 && <div className="coach-report__chips">{chips}</div>}
+      {provenance && !prominentHelp && (
+        <p className="coach-provenance" data-testid="coach-provenance">
+          <Icon name="verified" size={14} />
+          <span>{t(provenanceKey(contract, provenance.topic))}</span>
+        </p>
+      )}
+      <div className="coach-report__attribution">
+        <TrustLink surface="coach-answer" />
+      </div>
     </>
   );
   const seeLabel = sideSlot ? view.listedBeside : seeOpen ? t("answer.sources.hide") : t("answer.sources.see");
@@ -920,7 +924,12 @@ export default function CoachAnswerCards({
             {basedOn ? t("answer.sources.record") : t("answer.sources.general")}
             {" · "}
             <button type="button" className="answer-about__see" aria-expanded={sideSlot ? undefined : seeOpen} aria-controls={seeId} id={`${seeId}-toggle`} data-testid="answer-see-them"
-              onClick={() => { if (sideSlot) document.getElementById(seeId)?.focus?.(); else toggle("see"); }}>
+              onClick={() => {
+                if (!sideSlot) { toggle("see"); return; }
+                const column = document.getElementById(seeId);
+                column?.focus?.({ preventScroll: true });
+                column?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+              }}>
               {seeLabel}
             </button>
           </span>
@@ -953,9 +962,19 @@ export default function CoachAnswerCards({
         </label>
       )}
     </article>
-    <AnswerSide id={seeId} toggleId={`${seeId}-toggle`} open={seeOpen} onClose={() => toggle("see")} slot={sideSlot} title={view.sheetTitle}>
-      {side}
+    <AnswerSide id={seeId} toggleId={`${seeId}-toggle`} open={seeOpen} onClose={() => toggle("see")} slot={sideSlot} title={view.sheetTitle} makes={makesGroup}>
+      {usedGroup}
     </AnswerSide>
+    {/* The answer's remaining tools: one quiet link, closed until asked. */}
+    <div className="answer-more">
+      <button type="button" className="answer-more__toggle" id={`${moreId}-toggle`} aria-expanded={moreOpen} aria-controls={moreId} data-testid="answer-more-toggle" onClick={() => toggle("more")}>
+        {view.moreTitle}
+        <Icon name="expand_more" size={18} className="answer-more__chev" />
+      </button>
+      <div id={moreId} role="region" aria-labelledby={`${moreId}-toggle`} hidden={!moreOpen} className="answer-more__body" data-testid="answer-more">
+        {more}
+      </div>
+    </div>
     </div>
   );
 }

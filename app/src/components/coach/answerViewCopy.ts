@@ -1,11 +1,23 @@
 /**
  * S6 (T-Answer-D, T-Answer-System §2, T-Answer-States §4) — the copy the
  * answer view owns: the top row over a settled answer, its side column ("What
- * Arbor used", "What each button makes", "More from this answer"), the two
+ * Arbor used", "What each button makes"), the quiet "More from this answer"
+ * link under the card, the two
  * suggested follow-ups that replace the card's old disclosures, and the
  * follow-up Line. Both parent languages travel together; Hebrew addresses the
- * parents in the plural, as the rest of Arbor does. Arbor never says "I".
+ * parents in the plural, as the rest of Arbor does, and Arbor in the
+ * masculine (ארבור הוא, ארבור משתמש). Arbor never says "I". The Knows chip and
+ * the AI line reuse the canonical keys rather than restating them.
  */
+import { translate } from "../../lib/i18n";
+
+/** The canonical AI disclosure's first sentence ("Arbor is an AI companion,
+ *  not a doctor."), without the composer's note about attached files. */
+function aiDisclosure(lang: "en" | "he"): string {
+  const foot = translate(lang, "companion.input.foot");
+  return foot.slice(0, foot.indexOf(".") + 1);
+}
+
 export const ANSWER_VIEW_COPY = {
   en: {
     eyebrow: "Arbor's answer",
@@ -20,26 +32,26 @@ export const ANSWER_VIEW_COPY = {
     followWhy: "Why might this be happening?",
     followMore: "What else could we try?",
     linePlaceholder: (name: string) => (name ? `Ask a follow-up about ${name}` : "Ask a follow-up"),
-    knows: (name: string) => `Knows: ${name}`,
-    knowsAria: (name: string) => `What Arbor knows about ${name}`,
-    aiLine: "Arbor is an AI companion, not a doctor.",
+    knows: (name: string) => translate("en", "companion.line.knows", { scope: name }),
+    knowsAria: (name: string) => translate("en", "companion.line.knows-aria", { scope: name }),
+    aiLine: aiDisclosure("en"),
   },
   he: {
     eyebrow: "התשובה של ארבור",
     back: (place: string) => `חזרה אל ${place}`,
-    usedTitle: "על מה ארבור נשענה",
+    usedTitle: "במה ארבור השתמש",
     makesTitle: "מה כל כפתור עושה",
     makesNote: "כל כפתור פותח טופס קצר שממולא מתוך התשובה. שום דבר לא נשלח לאף אחד.",
     makesNoteMixed: "שום דבר לא קורה עד שתגעו, ושום דבר לא נשלח לאף אחד.",
     moreTitle: "עוד מהתשובה הזו",
     listedBeside: "ברשימה שבצד",
-    sheetTitle: "על מה ארבור נשענה",
+    sheetTitle: "במה ארבור השתמש",
     followWhy: "למה זה אולי קורה?",
     followMore: "מה עוד אפשר לנסות?",
     linePlaceholder: (name: string) => (name ? `שאלת המשך על ${name}` : "שאלת המשך"),
-    knows: (name: string) => `יודעת: ${name}`,
-    knowsAria: (name: string) => `מה ארבור יודעת על ${name}`,
-    aiLine: "ארבור היא מלווה מבוססת בינה מלאכותית, לא רופאה.",
+    knows: (name: string) => translate("he", "companion.line.knows", { scope: name }),
+    knowsAria: (name: string) => translate("he", "companion.line.knows-aria", { scope: name }),
+    aiLine: aiDisclosure("he"),
   },
 } as const;
 

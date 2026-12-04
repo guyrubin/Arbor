@@ -94,6 +94,81 @@ describe("S6 · the side: what Arbor used and what each button makes", () => {
   });
 });
 
+describe("S6 round 2 · two side cards, depth asked for, one quiet link", () => {
+  const section = (html: string, id: string) => {
+    const at = html.indexOf(`data-testid="${id}"`);
+    if (at < 0) return "";
+    const open = html.lastIndexOf("<", at);
+    const tag = /^<([a-z0-9]+)/.exec(html.slice(open))![1];
+    const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "g");
+    re.lastIndex = open;
+    let depth = 0;
+    for (let m = re.exec(html); m; m = re.exec(html)) { depth += m[1] ? -1 : 1; if (!depth) return html.slice(open, re.lastIndex); }
+    return "";
+  };
+  for (const lang of ["en", "he"] as const) {
+    it(`[${lang}] beside the card: What Arbor used and What each button makes only; the sources line carries the note and the AI line`, () => {
+      const html = render(lang, { provenance: { topic: false }, lens: "Bowlby's Attachment Model" });
+      const used = section(html, "answer-used");
+      expect((used.match(/class="answer-side__card"/g) ?? []).length).toBe(2);
+      expect(used).toContain('data-side="used"');
+      expect(used).toContain('data-side="makes"');
+      expect(used).not.toContain('data-side="more"');
+      // The used card ends in one sources line, nothing else.
+      const foot = section(used, "coach-answer-footer");
+      expect((foot.match(/<p\b/g) ?? []).length).toBe(1);
+      expect(foot).toContain(translate(lang, "answer.sources.note"));
+      expect(foot).toContain(ANSWER_VIEW_COPY[lang].aiLine);
+      for (const id of ["coach-provenance", "trust-link", "coach-report-understanding", "coach-report-details", "coach-report-actions"]) expect(used, id).not.toContain(`data-testid="${id}"`);
+      expect(used).not.toContain("coach-report__chips");
+      // They wait behind the one quiet link under the card, closed.
+      const toggle = /<button[^>]*data-testid="answer-more-toggle"[^>]*>/.exec(html)?.[0] ?? "";
+      expect(toggle).toContain('aria-expanded="false"');
+      expect(html.indexOf('data-testid="answer-more-toggle"')).toBeGreaterThan(html.indexOf("</article>"));
+      const more = section(html, "answer-more");
+      expect(more).toMatch(/^<div[^>]*hidden=""/);
+      for (const id of ["coach-provenance", "trust-link"]) expect(more, id).toContain(`data-testid="${id}"`);
+      expect(more).toContain("coach-report__chips");
+      expect(html).toContain(answerViewCopy(lang).moreTitle);
+    });
+
+    it(`[${lang}] under the latest answer the follow-ups ask why and what else, so neither is listed again`, () => {
+      const asked = render(lang, { depthAsked: true });
+      for (const id of ["coach-report-understanding", "coach-report-details"]) expect(asked, id).not.toContain(`data-testid="${id}"`);
+      expect(asked).not.toContain("It comes at the end of play.");
+      const history = render(lang);
+      for (const id of ["coach-report-understanding", "coach-report-details"]) expect(section(history, "answer-more"), id).toContain(`data-testid="${id}"`);
+    });
+  }
+
+  it("the host marks only the answer the follow-ups sit under", () => {
+    expect(coachTab).toContain("depthAsked={showFollowUps && idx === chatMessages.length - 1}");
+  });
+
+  it("Hebrew speaks of Arbor in the masculine and reuses the canonical disclosure and Knows keys", () => {
+    const he = ANSWER_VIEW_COPY.he;
+    expect(he.usedTitle).toBe("במה ארבור השתמש");
+    expect(he.aiLine).toBe("ארבור הוא מלווה בינה מלאכותית, לא רופא.");
+    expect(translate("he", "companion.input.foot").startsWith(he.aiLine)).toBe(true);
+    expect(translate("en", "companion.input.foot").startsWith(ANSWER_VIEW_COPY.en.aiLine)).toBe(true);
+    expect(he.knows("דילן")).toBe(translate("he", "companion.line.knows", { scope: "דילן" }));
+    for (const value of Object.values(he)) {
+      const line = typeof value === "function" ? (value as (s: string) => string)("דילן") : value;
+      expect(line).not.toMatch(/ארבור (היא|נשענה|יודעת|מציעה)|רופאה|יודעת/);
+    }
+    for (const key of ["answer.lands.calendar", "answer.lands.playbook", "answer.receipt.saved", "answer.form.saveTitle", "answer.playbook.title"]) {
+      expect(translate("he", key), key).not.toMatch(/שלך\b|אצלך\b/);
+    }
+  });
+
+  it("say-this read-aloud is 36 on a phone and 44 at the desk container size; Undo ends the receipt bar", () => {
+    expect(css).toMatch(/\.answer-say__speak \{[^}]*inline-size: 36px; block-size: 36px; min-inline-size: 0 !important; min-block-size: 0 !important/);
+    expect(css).toMatch(/@container \(min-width: 600px\) \{ \.answer-say__speak \{ inline-size: 44px; block-size: 44px; \}/);
+    expect(css).toMatch(/\.answer-receipt \[data-receipt-row\] > \[data-receipt\] \{ flex: 1 1 auto;/);
+    expect(css).toMatch(/\.answer-receipt \[data-receipt-row\] > button \{ margin-inline-start: auto; \}/);
+  });
+});
+
 describe("S6 · the card's path", () => {
   it("only step 1 is 600 weight; the path carries no flag icon", () => {
     expect(css).toMatch(/^\.answer-step__text \{[^}]*font-weight: 400/m);

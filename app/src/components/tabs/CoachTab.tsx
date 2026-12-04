@@ -2031,6 +2031,8 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
                       childName={[(childProfile.name || "").split(" ")[0] || childProfile.name, formatChildAge(childProfile, t)].filter(Boolean).join(", ")}
                       provenance={!msg.chatLive && !msg.voiceLive ? { topic: askedWithTopic(chatMessages, idx) } : undefined}
                       sideSlot={split && idx === latestSettledAnswer ? sideSlot : null}
+                      // S6: the follow-ups under the latest answer ask "why" and "what else".
+                      depthAsked={showFollowUps && idx === chatMessages.length - 1}
                     />
                     </>
                   ) : msg.chatLive ? (
