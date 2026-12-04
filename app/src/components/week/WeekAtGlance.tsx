@@ -199,7 +199,9 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
       <header className="wk14-head">
         <div className="wk14-headtext">
           <span className="wk14-headrow">
-            {children.length > 0 && (
+            {/* NOW-05 (S1): on the phone the shell header already reads chip · NOW › WEEK, so the
+                page draws no second scope chip and its eyebrow keeps only the span. */}
+            {children.length > 0 && !phone && (
               <span className="wk14-family" data-testid="week-family">
                 <span className="wk14-faces" aria-hidden="true">
                   {children.slice(0, 3).map((p) => <i key={p.id}>{(p.name.trim()[0] ?? "").toLocaleUpperCase()}</i>)}
@@ -207,7 +209,7 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
                 <bdi>{c.family(familyNames)}</bdi>
               </span>
             )}
-            <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{c.eyebrow(span)}</span>
+            <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{phone ? span : c.eyebrow(span)}</span>
           </span>
           <h1 id="week-title" className="hero wk14-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
         </div>

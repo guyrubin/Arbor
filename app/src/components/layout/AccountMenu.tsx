@@ -213,14 +213,30 @@ function MenuRow({ icon, glyph, label, onClick, row, tone = "ink" }: { icon: str
   );
 }
 
+/** Below md (768): the phone, where no rail shows, so the menu carries Care and Safety. A media
+ *  QUERY like useCompactSurface; without matchMedia it reads false (the rail's rows are not doubled). */
+const PHONE_QUERY = "(max-width: 767.98px)";
+const subscribePhone = (onChange: () => void) => {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+const readPhone = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(PHONE_QUERY).matches;
+export function usePhoneSurface(): boolean {
+  return useSyncExternalStore(subscribePhone, readPhone, () => false);
+}
+
 /** The rows of the avatar menu, in the order H07 fixes (from B-SHELL-35): the children (switch) ·
- *  Add a child · Edit {name}'s details · Care and Safety (below lg: A-System §3 callout 4, "Care,
- *  Safety, settings in the avatar menu"; the rail holds both at lg) · People and sharing
- *  (CARE-02, DS-Objects "Menu › People and sharing") · Reminders · Your plan · Your data ·
+ *  Add a child · Edit {name}'s details · Care and Safety (phone only, below md: A-System §3
+ *  callout 4, "Care, Safety, settings in the avatar menu"; the rail holds both from md, 768) ·
+ *  People and sharing (CARE-02, DS-Objects "Menu › People and sharing") · Records (CARE-02: the
+ *  parent's full record and its export, #/reports, once the Care pill row is gone) · Reminders ·
+ *  Your plan · Your data ·
  *  Settings · Pause Arbor (moved here from the retired Menu) · Sign out (only when signed in).
  *  Exported so the order renders in a static test. */
-export const ACCOUNT_MENU_ROWS = ["add", "edit", "care", "safety", "sharing", "reminders", "plan", "data", "settings", "pause", "sign-out"] as const;
-/** The rows only the compact menu carries (the rail holds them from lg). */
+export const ACCOUNT_MENU_ROWS = ["add", "edit", "care", "safety", "sharing", "records", "reminders", "plan", "data", "settings", "pause", "sign-out"] as const;
+/** The rows only the phone menu carries (the rail holds them from md, 768 px). */
 export const COMPACT_ONLY_ROWS: ReadonlySet<AccountMenuRow> = new Set<AccountMenuRow>(["care", "safety"]);
 export type AccountMenuRow = (typeof ACCOUNT_MENU_ROWS)[number];
 
@@ -238,7 +254,7 @@ export function AccountMenuBody({
   activeChild: ChildProfile;
   t: (key: string, vars?: Record<string, string | number>) => string;
   signedIn: boolean;
-  /** Below lg: the menu also holds Care and Safety (the rail holds them at lg). */
+  /** Below md (the phone): the menu also holds Care and Safety (the rail holds them from md). */
   compact?: boolean;
   /** Pause Arbor's row reads "Arbor is paused" while it is. */
   paused?: boolean;
@@ -252,6 +268,7 @@ export function AccountMenuBody({
     care: { icon: CARE_DOOR.icon, glyph: CARE_DOOR.glyph, key: "nav.account.care" },
     safety: { icon: "gpp_maybe", glyph: "safety", key: "nav.account.safety" },
     sharing: { icon: "share", key: "nav.account.sharing" },
+    records: { icon: "description", key: "nav.account.records" },
     reminders: { icon: "notifications", key: "nav.account.reminders" },
     plan: { icon: "workspace_premium", key: "nav.account.plan" },
     data: { icon: "database", key: "nav.account.data" },
@@ -291,7 +308,7 @@ export function AccountMenuBody({
  * Maya") — today always the child, because the honesty gate (LIVE_SCOPE) holds the family and You
  * markers until their data stops following the child. It is "the one place the child is
  * switched; the markers open it": the children (switch), Add a child, Edit {name}'s details, Care
- * (phone; the rail holds it at lg), Reminders, Your plan, Your data, Settings, Pause Arbor and
+ * (phone; the rail holds it from md), People and sharing, Records, Reminders, Your plan, Your data, Settings, Pause Arbor and
  * Sign out. At lg it is a popover under the chip; below lg the same rows as a Sheet. Like
  * SettingsModal, nothing of it is mounted while Kid Mode is open.
  *
@@ -309,6 +326,7 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
   const { user, signOut, firebaseEnabled } = useAuth();
   const { t, uiLang } = useLanguage();
   const compact = useCompactSurface();
+  const phone = usePhoneSurface();
   const kidLocked = useSyncExternalStore(subscribeKidMode, isKidModeActive, isKidModeActive);
   const arborPause = useArborPause();
   const [open, setOpen] = useState(false);
@@ -356,6 +374,7 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
     else if (row === "care") setActiveTab(CARE_DOOR.tab);
     else if (row === "safety") setActiveTab("safety");
     else if (row === "sharing") setActiveTab("sharing");
+    else if (row === "records") setActiveTab("reports");
     else if (row === "reminders") setActiveTab("smart-reminders");
     else if (row === "plan") requestOpenSettings({ focus: "plan" });
     else if (row === "data") requestOpenSettings({ focus: "data" });
@@ -369,7 +388,7 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
       activeChild={activeChild}
       t={t}
       signedIn={Boolean(firebaseEnabled && user)}
-      compact={compact}
+      compact={phone}
       paused={arborPause.paused}
       onPick={(id) => { setActiveChild(id); close(); }}
       onAction={onAction}

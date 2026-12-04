@@ -77,6 +77,18 @@ describe("H14 · Now › Week at a glance", () => {
       expect(html).toContain('aria-pressed="true"');
     });
 
+    it(`${lang}: NOW-05 on the phone the shell header carries the scope chip and PLACE › VIEW, so the page draws neither again`, () => {
+      const desk = render(lang);
+      expect(desk).toContain('data-testid="week-family"');
+      state.fw = fw(FAMILY());
+      const phone = renderToStaticMarkup(<WeekAtGlance phone />);
+      expect(phone).not.toContain('data-testid="week-family"');
+      const eyebrow = phone.match(/data-testid="week-eyebrow"[^>]*>([^<]*)</)![1];
+      expect(eyebrow).not.toContain("›");
+      expect(eyebrow.trim().length).toBeGreaterThan(0);
+      expect(phone.match(/<h1\b/g)).toHaveLength(1);
+    });
+
     it(`${lang}: one filled button in the queue (its first row); every control is a 44 px control`, () => {
       const html = render(lang);
       const acts = [...html.matchAll(/<button[^>]*data-testid="week-need-act"[^>]*>/g)].map((m) => m[0]);

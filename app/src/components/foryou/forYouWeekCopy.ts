@@ -212,13 +212,13 @@ const en = {
 export type ForYouWeekCopy = typeof en;
 
 const he: ForYouWeekCopy = {
-  h1Lead: "בשבילכם,",
-  eyebrow: (day: string) => `בשבילכם · ${day}`,
+  h1Lead: "בשבילך,",  // SHELL-12/HEBREW-05: the place is named בשבילך everywhere
+  eyebrow: (day: string) => `בשבילך · ${day}`,
   ages: (a: number, b: number) => `גילאי ${a}–${b}`,
   h1Week: "השבוע",
   h1Book: "המדריך שלכם",
   scope: "אתם",
-  views: "בשבילכם",
+  views: "בשבילך",
   tabWeek: "השבוע",
   tabBook: "המדריך שלכם",
   readKicker: (name: string) => `הקריאה של Arbor על השבוע שלכם · בשבילכם, לא על ${name || "הילד"}`,

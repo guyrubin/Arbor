@@ -686,6 +686,8 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
           await visible(cell, 'CARE_ROW_VISIBLE', byId('account-menu-care'));
           // SHELL-06 (A-System §3 callout 4): Safety is a row of the phone's avatar menu.
           await visible(cell, 'SAFETY_ROW_VISIBLE', byId('account-menu-safety'));
+          // CARE-02: Records (#/reports) is a menu row now the Care pill row is gone.
+          await visible(cell, 'RECORDS_ROW_VISIBLE', byId('account-menu-records'));
           await visible(cell, 'PAUSE_ROW_VISIBLE', byId('account-menu-pause'));
           check(cell, 'ONE_SCOPE_CHIP', await page.locator('[data-testid=account-menu-trigger]:visible').count() === 1);
         });

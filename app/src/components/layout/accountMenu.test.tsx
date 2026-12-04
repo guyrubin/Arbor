@@ -53,11 +53,11 @@ beforeEach(() => {
 
 describe("H07 · the scope chip's menu: the children, then its rows, in order", () => {
   const LABEL: Record<string, string> = {
-    add: "nav.account.add", edit: "nav.account.edit", care: "nav.account.care", safety: "nav.account.safety", sharing: "nav.account.sharing", reminders: "nav.account.reminders", plan: "nav.account.plan",
+    add: "nav.account.add", edit: "nav.account.edit", care: "nav.account.care", safety: "nav.account.safety", sharing: "nav.account.sharing", records: "nav.account.records", reminders: "nav.account.reminders", plan: "nav.account.plan",
     data: "nav.account.data", settings: "nav.account.settings", pause: "companion.pause.more", "sign-out": "nav.account.signOut",
   };
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: the children first, then the eleven rows (phone); each a 44 px row`, () => {
+    it(`${lang}: the children first, then the twelve rows (phone); each a 44 px row`, () => {
       const markup = html(lang, true);
       // 1 · the children, as options (switch)
       expect((markup.match(/role="option"/g) ?? []).length).toBe(2);
@@ -78,12 +78,16 @@ describe("H07 · the scope chip's menu: the children, then its rows, in order", 
     expect(rowsOf(html("en", true)).map((r) => r.id)).toContain("sign-out");
   });
 
-  it("Care and Safety are rows only below lg (the rail holds them at lg); People and sharing is a row at every width", () => {
-    expect(ACCOUNT_MENU_ROWS).toEqual(["add", "edit", "care", "safety", "sharing", "reminders", "plan", "data", "settings", "pause", "sign-out"]);
+  it("Care and Safety are rows only on the phone, below md (the rail holds them from 768); People and sharing and Records are rows at every width", () => {
+    expect(ACCOUNT_MENU_ROWS).toEqual(["add", "edit", "care", "safety", "sharing", "records", "reminders", "plan", "data", "settings", "pause", "sign-out"]);
     expect(rowsOf(html("en", true, false)).map((r) => r.id)).toEqual(ACCOUNT_MENU_ROWS.filter((r) => r !== "care" && r !== "safety"));
     expect(rowsOf(html("en", true, true)).map((r) => r.id)).toContain("care");
     expect(rowsOf(html("en", true, true)).map((r) => r.id)).toContain("safety");
     expect(rowsOf(html("en", true, false)).map((r) => r.id)).toContain("sharing");
+    // CARE-02: with the Care pill row gone, Records (#/reports, the full record and its export)
+    // stays one tap away from every screen, a fresh family's included.
+    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toContain("records");
+    expect(rowsOf(html("he", true, false)).find((r) => r.id === "records")!.text).toContain("רשומות");
     // The Care and Safety rows draw the Arbor line set (SHELL-09).
     expect(html("en", true, true)).toContain('data-place-icon="care"');
     expect(html("en", true, true)).toContain('data-place-icon="safety"');
@@ -91,6 +95,10 @@ describe("H07 · the scope chip's menu: the children, then its rows, in order", 
     expect(src).toContain('else if (row === "care") setActiveTab(CARE_DOOR.tab);');
     expect(src).toContain('else if (row === "safety") setActiveTab("safety");');
     expect(src).toContain('else if (row === "sharing") setActiveTab("sharing");');
+    expect(src).toContain('else if (row === "records") setActiveTab("reports");');
+    // The menu doubles the rail nowhere: its Care and Safety rows follow the phone (md) query, not lg.
+    expect(src).toContain('const PHONE_QUERY = "(max-width: 767.98px)";');
+    expect(src).toContain("compact={phone}");
     expect(src).toContain('else if (row === "pause") requestOpenSettings({ focus: "pause-arbor" });');
     // Pause reads "Arbor is paused" while it is
     const paused = renderToStaticMarkup(AccountMenuBody({ profiles: [LENI], activeChild: LENI, t: tFor("en"), signedIn: true, paused: true, onPick: vi.fn(), onAction: vi.fn() }));
