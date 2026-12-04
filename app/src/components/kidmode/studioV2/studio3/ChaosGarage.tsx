@@ -11,7 +11,7 @@ import { GARAGE_OUTCOME_SFX, GARAGE_SFX, GARAGE_SPOT_SFX, GARAGE_SPRING_SFX, STU
 import { prefersReducedMotion } from "../../hero/HeroFigure";
 import {
   GARAGE_ADDONS, GARAGE_ADDONS_YOUNG, GARAGE_RUN_MS, GARAGE_START, GARAGE_WHEELS,
-  garageMissionDone, garageOutcome, nextWinds, type GarageBuild, type GarageOutcome,
+  garageMissionDone, garageOutcome, nextWinds, readGarageDraft, writeGarageDraft, type GarageBuild, type GarageOutcome,
 } from "./garageRules";
 import { studio3Copy } from "./studio3Copy";
 import { useGameVoice } from "../../game/useGameVoice";
@@ -77,7 +77,13 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   const months = knownAgeMonthsOf(childProfile);
   const young = months !== null && months < 60;
   const addons = young ? GARAGE_ADDONS_YOUNG : GARAGE_ADDONS;
-  const [build, setBuild] = useState<GarageBuild>(() => secret ? { ...GARAGE_START, wheels: "bouncy" } : GARAGE_START);
+  const [build, setBuild] = useState<GarageBuild>(() => {
+    // The ball's secret is a fresh car with bouncy wheels; any other open picks up this tab's build.
+    if (secret) return { ...GARAGE_START, wheels: "bouncy" };
+    const draft = readGarageDraft(childProfile.id);
+    return draft && (!young || GARAGE_ADDONS_YOUNG.includes(draft.addon)) ? draft : GARAGE_START;
+  });
+  useEffect(() => { writeGarageDraft(childProfile.id, build); }, [childProfile.id, build]);
   const [history, setHistory] = useState<GarageBuild[]>([]);
   const [phase, setPhase] = useState<Phase>("build");
   const [changed, setChanged] = useState(0);

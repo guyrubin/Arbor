@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRight, BookOpen, Check, LayoutGrid, Sparkles, Sticker, X } from "lucide-react";
+import { isYoungBand, openRooms } from "../../kidSession";
+import { kidSessionCopy } from "../../kidSessionCopy";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HERO_NAME_FALLBACK } from "../../../../lib/heroNameFallback";
@@ -40,6 +42,19 @@ const PORTAL_AT: Record<Studio3RoomId, { tall: [number, number]; wide: [number, 
   trail: { tall: [0, 1], wide: [0.72, 0.14] },
   cozy: { tall: [1, 1], wide: [0.94, 0.58] },
 };
+/** KS-01 "Age 3–5" (and a sitting the parent narrowed to three or fewer places): the places spread
+ *  over the hills, one on top and two below, so no gap shows where a hidden place would be. */
+function portalAt(room: Studio3RoomId, index: number, count: number): { tall: [number, number]; wide: [number, number] } {
+  if (count > 3) return PORTAL_AT[room];
+  const spots: { tall: [number, number]; wide: [number, number] }[] = count === 1
+    ? [{ tall: [0.5, 0.4], wide: [0.5, 0.3] }]
+    : count === 2
+      ? [{ tall: [0, 0.35], wide: [0.2, 0.4] }, { tall: [1, 0.75], wide: [0.8, 0.4] }]
+      // Three (ages 3–5): Story on top, Toybox and Cozy at the sides, above the bottom band where
+      // Sprout's own line stands at the pot (the 360 px phones' labels would meet it lower down).
+      : [{ tall: [0, 0.42], wide: [0.1, 0.55] }, { tall: [0.5, 0], wide: [0.5, 0.05] }, { tall: [1, 0.42], wide: [0.9, 0.55] }];
+  return spots[index] ?? PORTAL_AT[room];
+}
 /** Screens where the hero's line rides in the greeting card instead of over the valley:
  *  phones and portrait tablets (the middle of the valley is the portals'), and short
  *  landscape screens (no room above the hero). Must match studio3.css. */
@@ -83,6 +98,11 @@ export interface Studio3HomeProps {
   /** KS3-I A7: the visit's greeting guard, held by the overlay (this home unmounts on every view
    *  change), so Back to the valley does not say hello again. Without it, once per mount. */
   visitGreeted?: { current: boolean };
+  /** KS-Studio / KS-01: the places open in this sitting (age band, narrowed by the parent's sheet).
+   *  Hidden places are absent, never locked. Default: every place the child's age opens. */
+  rooms?: readonly Studio3RoomId[];
+  /** KS-Studio §3: the HUD's time (the shrinking sun), beside the grown-ups' leaf. */
+  hud?: ReactNode;
 }
 
 type SproutHint = { key: string; line: string; go: () => void };
@@ -101,7 +121,7 @@ type SproutHint = { key: string; line: string; go: () => void };
  *  Layout (Stream A2): the header, the places' band and the rail/dock slots are reserved bands
  *  (studio3.css), so no place sits under the rail, dock or header on any screen, and nothing
  *  moves when the plan arrives; scripts/kids-studio3-home-layout-browser.mjs measures it. */
-export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, visitGreeted }: Studio3HomeProps) {
+export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, visitGreeted, rooms: roomsProp, hud }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -110,6 +130,9 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const names = studioCopy(lang);
   const hero = useStudioHero();
   const { childProfile } = useArbor();
+  const rooms = STUDIO3_ROOM_ORDER.filter((r) => (roomsProp ?? openRooms(childProfile, null)).includes(r));
+  const young = isYoungBand(childProfile);
+  const session = kidSessionCopy(lang);
   const questCopy = studioQuestText[lang];
   const quest = useStudioQuestProgress(childProfile.id);
   const { plan, step, evening, tried, tryPending, tryReady, tryStatus, loaded: planLoaded, openPlanBook, tryTonight } = useStudioPlanRail({ lang, onOpenBook, onWorld });
@@ -152,7 +175,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     const id = setTimeout(() => { if (greeted.current) return; greeted.current = true; kidSay(childProfile.id, mascot ? home.sproutHello : copy.hello(name), lang); }, 0);
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit (the guard above)
-  const sheet = studio3SheetSections(childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() });
+  const sheet = studio3SheetSections(childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter(({ room }) => rooms.includes(room));
   // The portals' band starts under the greeting card, whatever its height (a long name, Hebrew,
   // the plan line on a short landscape screen): its measured bottom feeds --s3-head-h.
   const headRef = useRef<HTMLElement>(null);
@@ -186,7 +209,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const hints: SproutHint[] = [
     ...(creation && railKind === "plan" ? [{ key: "continue", line: copy.today.waiting[creation.kind], go: continueCreation }] : []),
     ...((railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
-    ...STUDIO3_ROOM_ORDER.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => onRoom(room) })),
+    ...rooms.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => onRoom(room) })),
   ];
   const sproutHint = hints[hint % hints.length];
   // KS3-I A5: the dock's one primary, Let's play: Continue my creation when there is one, else the
@@ -222,7 +245,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     if ((e.target as Element | null)?.closest?.("[data-kid-plan-tried]")) return;
     onKidPiecePointerDown(e);
   };
-  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-sheet={allOpen ? "open" : undefined} style={headH ? ({ "--s3-head-h": `${headH}px` } as CSSProperties) : undefined} onPointerDownCapture={onHomePiecePointerDown}>
+  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-sheet={allOpen ? "open" : undefined} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} style={headH ? ({ "--s3-head-h": `${headH}px` } as CSSProperties) : undefined} onPointerDownCapture={onHomePiecePointerDown}>
     <div className="s3-home__sky" aria-hidden="true">
       <picture>
         <source media="(max-width: 640px), (orientation: portrait)" srcSet={`${STUDIO3_VALLEY.tall480} 480w, ${STUDIO3_VALLEY.tall} 1024w`} sizes="100vw" />
@@ -237,11 +260,11 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
           {takeMe && <button type="button" className="s3-home__take" data-studio3-take-me={sproutHint.key} onClick={sproutHint.go}><span>{home.takeMe}</span><ArrowRight size={16} aria-hidden="true" /></button>}
         </div>
       </div>
-      <HoldExitButton onExit={onExit} />
+      <div className="s3-home__hud">{hud}<HoldExitButton onExit={onExit} /></div>
     </header>
     <nav className="s3-home__places" aria-label={copy.whereTo}>
-      {STUDIO3_ROOM_ORDER.map((room, i) => {
-        const { tall, wide } = PORTAL_AT[room];
+      {rooms.map((room, i) => {
+        const { tall, wide } = portalAt(room, i, rooms.length);
         const portal = STUDIO3_PORTALS[room];
         return <button key={room} type="button" className="s3-portal" data-studio3-portal={room} style={{ "--tx": tall[0], "--ty": tall[1], "--wx": wide[0], "--wy": wide[1], animationDelay: `${i * 60}ms` } as CSSProperties} onClick={() => onRoom(room)}>
           <span className="s3-portal__ring" style={{ animationDelay: `${-i * 0.6}s` }}><img src={portal.src} alt="" draggable={false} decoding="async" style={{ objectPosition: portal.position }} /></span>
@@ -314,7 +337,12 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     ) : null}
     <div className="s3-dock">
       {/* KS3-I A5: the one dark primary. Let's play continues a creation, else goes where Sprout suggests. */}
-      <button type="button" className="studio-v2__action-button" data-studio3-play={primaryKey} onClick={play}>{copy.dock.play}</button>
+      <div className="s3-dock__go">
+        <button type="button" className="studio-v2__action-button" data-studio3-play={primaryKey} onClick={play}>{copy.dock.play}</button>
+        {/* KS-01: the second of the two big choices, Let's make (the white KidAction): Chaos Garage,
+            the Toybox's maker. Absent when the Toybox is not open in this sitting. */}
+        {rooms.includes("toybox") && <button type="button" className="studio-v2__action-button studio-v2__action-button--alt" data-studio3-make="" onClick={() => onGarage()}>{session.dock.make}</button>}
+      </div>
       {/* Stream G: every dock button carries its word at every width (not icon-only). One name per
           destination: My books is the library's own title, My creations the creations page's. */}
       <button type="button" className="s3-dock__mini" data-studio3-read="" onClick={onBooks}><BookOpen size={24} aria-hidden="true" /><span>{copy.dock.read}</span></button>

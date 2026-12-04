@@ -1,0 +1,32 @@
+/* KS-Studio §2–4 — the sitting's child chrome: the hand-over, the HUD sun, Sprout's goodbye.
+   Kid register v30 tokens only (no raw colour), logical properties only (mirrors in Hebrew). */
+
+/* The sun that shrinks (never a digit). */
+.kid-sun { display: inline-grid; place-items: center; inline-size: 48px; block-size: 48px; flex: none; border-radius: 50%; background: var(--studio-frost, var(--arbor-paper-elevated)); box-shadow: 0 4px 14px var(--studio-shade, transparent); }
+.kid-sun svg { inline-size: 40px; block-size: 40px; display: block; }
+.kid-sun__glow { fill: color-mix(in srgb, var(--arbor-ochre) 18%, transparent); }
+.kid-sun__disc { fill: var(--arbor-ochre); transition: r 900ms var(--studio-ease-soft, ease); }
+[data-kid-young] .kid-sun { inline-size: 56px; block-size: 56px; }
+/* A full phone HUD (back, title, My creations, sun, sound, leaf): a smaller sun leaves the title room. */
+@media (max-width: 440px) { .studio-v2-bar .kid-sun { inline-size: 40px; block-size: 40px; } .studio-v2-bar .kid-sun svg { inline-size: 34px; block-size: 34px; } }
+
+/* Hello, from Sprout: full screen, warm sky; the grown-up's card at the foot. */
+.kid-handover { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 20px; padding: max(24px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, color-mix(in srgb, var(--studio-signal) 16%, var(--studio-surface)) 0%, color-mix(in srgb, var(--studio-signal) 10%, var(--studio-pearl)) 55%, color-mix(in srgb, var(--arbor-clay-soft, var(--studio-signal)) 40%, var(--studio-surface)) 100%); font-family: var(--studio-font); color: var(--studio-graphite); text-align: center; overflow-y: auto; }
+.kid-handover__stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.kid-handover h1 { margin: 12px 0 0; font-family: var(--studio-font) !important; font-size: 34px; font-weight: 900 !important; line-height: 1.1; color: var(--studio-graphite); }
+.kid-handover p { margin: 0; font-size: 19px; font-weight: 800; color: var(--studio-graphite-soft); }
+.kid-handover .kid-handover__go, .kid-handover .kid-handover__go:hover { margin-block-start: 18px; min-inline-size: 220px; min-block-size: var(--k-hit, 64px); font-family: var(--studio-font); font-size: 21px; font-weight: 900; background: var(--studio-signal); box-shadow: 0 5px 0 color-mix(in srgb, var(--studio-signal) 62%, black), var(--k-d1); }
+.kid-handover .kid-handover__go:active:not(:disabled) { box-shadow: 0 1px 0 color-mix(in srgb, var(--studio-signal) 62%, black); }
+.kid-handover__grown-up { inline-size: 100%; max-inline-size: 420px; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--k-r-sm, 14px); background: var(--studio-frost); text-align: start; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--studio-graphite-soft); }
+.kid-handover__grown-up b { font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--studio-signal) 70%, var(--studio-graphite)); }
+
+/* Sprout says goodbye: the night sky, then the gate over it. */
+.kid-goodbye { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: color-mix(in srgb, var(--studio-graphite) 72%, var(--arbor-blue, var(--studio-graphite))); font-family: var(--studio-font); color: var(--studio-surface); text-align: center; }
+.kid-goodbye__leaf [data-kid-exit-caption] { color: var(--studio-surface) !important; }
+.kid-goodbye__leaf { position: absolute; inset-block-start: max(16px, env(safe-area-inset-top)); inset-inline-end: 16px; }
+.kid-goodbye__stage { display: flex; flex-direction: column; align-items: center; gap: 10px; max-inline-size: 420px; }
+.kid-goodbye h1 { margin: 10px 0 0; font-family: var(--studio-font) !important; font-size: 26px; font-weight: 900 !important; line-height: 1.15; color: var(--studio-surface); }
+.kid-goodbye p { margin: 0; font-size: 17px; font-weight: 700; color: color-mix(in srgb, var(--studio-surface) 86%, transparent); }
+.kid-goodbye .kid-goodbye__waiting { font-size: 15px; color: color-mix(in srgb, var(--studio-surface) 72%, transparent); }
+
+@media (prefers-reduced-motion: reduce) { .kid-sun__disc { transition: none; } }

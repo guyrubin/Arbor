@@ -34,8 +34,24 @@
   --studio-text-soft: var(--studio-graphite-soft);
   --studio-edge: var(--studio-line);
   --studio-glass: var(--studio-surface);
-  --studio-radius-panel: 20px;
-  --studio-radius-card: 16px;
+  /* KS-00 Foundation §4 (touch, space and 2.5D depth): the radius scale, the depth ladder with its
+     solid "toy" lip, and the touch sizes. Depth tints are mixes of graphite, never a new colour. */
+  --k-r-sm: 14px;
+  --k-r: 22px;
+  --k-r-lg: 32px;
+  --k-r-pill: 999px;
+  --k-d1: 0 2px 0 color-mix(in srgb, var(--studio-graphite) 6%, transparent), 0 8px 18px -10px color-mix(in srgb, var(--studio-graphite) 25%, transparent);
+  --k-d2: 0 3px 0 color-mix(in srgb, var(--studio-graphite) 8%, transparent), 0 18px 30px -16px color-mix(in srgb, var(--studio-graphite) 35%, transparent);
+  --k-d3: 0 4px 0 color-mix(in srgb, var(--studio-graphite) 10%, transparent), 0 30px 50px -24px color-mix(in srgb, var(--studio-graphite) 45%, transparent);
+  /* The KidAction lip: graphite's own shadow under the graphite pill; mist's under the white one. */
+  --k-lip: color-mix(in srgb, var(--studio-graphite) 55%, black);
+  --k-lip-alt: color-mix(in srgb, var(--studio-mist) 82%, var(--studio-graphite));
+  --k-hit: 64px;
+  --k-hit-young: 72px;
+  --k-hotspot: 88px;
+  --k-tap: 120ms;
+  --studio-radius-panel: var(--k-r);
+  --studio-radius-card: var(--k-r-sm);
   --studio-radius-control: 12px;
   --studio-radius-window: 10px;
   --studio-ease-spring: cubic-bezier(.34, 1.56, .64, 1);

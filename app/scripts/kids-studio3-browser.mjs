@@ -71,6 +71,12 @@ const MENU_ACTIVITIES = [
   'clay-theatre', 'bottle-lab', 'ice-age-friend', 'tiny-builders', 'fox-trail', 'maker-desk',
 ];
 const ROOMS = ['toybox', 'story', 'sound', 'trail', 'cozy'];
+/** KS-01 / KS-12 "Age 3–5" (4 Dec): a child under six sees three places (Toybox, Story, Cozy);
+ *  Sound and Trail are hidden, not locked (kidSession.ts YOUNG_ROOMS). */
+const roomsFor = months => (months < 72 ? ['toybox', 'story', 'cozy'] : ROOMS);
+/** The activities that live only in Sound and Trail (studio3Rooms.ts): not on a 3–5's valley. */
+const OLDER_ROOM_ACTIVITIES = ['rhythm-garden', 'sound-explorer', 'memory', 'puzzle', 'pattern', 'river-rescue', 'sneak', 'fox-trail', 'ice-age-friend'];
+const offeredFor = months => MENU_ACTIVITIES.filter(id => (months >= 48 || !GATED_AT_38_MONTHS.includes(id)) && (months >= 72 || !OLDER_ROOM_ACTIVITIES.includes(id)));
 /** Activities a 38-month-old is not offered (catalogue age bands start at 48m). */
 const GATED_AT_38_MONTHS = ['pattern'];
 /** The default games and the object that opens each one on the 3.0 path. */
@@ -236,8 +242,8 @@ async function portal(cell, room) {
 }
 async function barBack(cell) { await cell.press(cell.page.locator(BAR_BACK)); }
 const ALL_GAMES = '.s3-dock [aria-controls="s3-all-games"]';
-/** KS3-I A1/A5: the dock has no Let's make; Chaos Garage opens from the All games sheet's garage
- *  tile (under the Toybox), as the Toybox's own garage spot also does. */
+/** KS3-I A1/A5: Chaos Garage opens from the All games sheet's garage tile (under the Toybox), as the
+ *  Toybox's own garage spot and (KS-Studio, 4 Dec) the dock's Let's make also do. */
 async function openGarageFromSheet(cell) {
   await cell.press(cell.page.locator(ALL_GAMES));
   await cell.press(cell.page.locator('#s3-all-games [data-studio3-sheet-tile="chaos-garage"]'));
@@ -321,6 +327,8 @@ async function part1Valley(cell, record) {
   }
   const dock = [
     ['play', '[data-studio3-play]', 'studio-room:toybox'],
+    // KS-Studio (4 Dec): Let's make, the white second pill, opens Chaos Garage while the Toybox is open.
+    ['make', '.s3-dock [data-studio3-make]', 'studio-garage'],
     ['read', '.s3-dock [data-studio3-read]', 'journeys'],
     ['mine', '.s3-dock [data-studio-open-collection]', 'studio-collection'],
   ];
@@ -336,7 +344,7 @@ async function part1Valley(cell, record) {
   await cell.press(page.locator(ALL_GAMES));
   const sheet = await sheetIndex(page);
   assert.deepEqual(sheet.rooms, ROOMS.filter(room => sheet.rooms.includes(room)), 'All games lists the rooms in the valley\'s order');
-  const offered = MENU_ACTIVITIES.filter(id => cell.months >= 48 || !GATED_AT_38_MONTHS.includes(id));
+  const offered = offeredFor(cell.months);
   assert.deepEqual([...sheet.tiles].sort(), [...offered, 'chaos-garage'].sort(), 'All games = the menu + Chaos Garage');
   assert.equal(await page.locator('#s3-all-games [data-studio3-world]').count(), 0, 'All games shows no world doors');
   await minTarget(page.locator('#s3-all-games button'), 'All games sheet');
@@ -359,7 +367,8 @@ async function part2Rooms(cell, record) {
   await cell.go();
   await atValley(page);
   const reached = new Set(), rooms = {};
-  for (const room of ROOMS) {
+  assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), roomsFor(cell.months), `The valley shows the places a ${cell.months}-month-old is given`);
+  for (const room of roomsFor(cell.months)) {
     await portal(cell, room);
     await noOverflow(page, `room ${room}`);
     await shot(cell, `room-${room}`);
@@ -431,7 +440,7 @@ async function part2Rooms(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  const expected = MENU_ACTIVITIES.filter(id => cell.months >= 48 || !GATED_AT_38_MONTHS.includes(id));
+  const expected = offeredFor(cell.months);
   assert.deepEqual(expected.filter(id => !reached.has(id)), [], `Every menu activity a ${cell.months}-month-old is offered opens from a room`);
   if (cell.months < 48) assert.deepEqual(GATED_AT_38_MONTHS.filter(id => reached.has(id)), [], 'Age-gated activities are absent for a 38-month-old');
   record.part2 = { months: cell.months, reached: [...reached].sort(), rooms };
@@ -912,8 +921,10 @@ async function part9HomeFinish(cell, record) {
   assert.deepEqual(bleed, { x: 0, w: viewport.w }, 'The valley is full bleed');
   // Every dock button carries its word, not an icon alone.
   const dock = await page.locator('.s3-dock button').evaluateAll(els => els.map(el => el.innerText.trim()));
-  // KS3-I A5: Let's play (the one dark primary), Read, My creations, All games.
-  assert.equal(dock.length, 4, 'The dock has four buttons');
+  // KS3-I A5 + KS-Studio (4 Dec): Let's play (the one dark primary), Let's make (white), Read,
+  // My creations, All games.
+  assert.equal(dock.length, 5, 'The dock has five buttons');
+  assert.equal(await page.locator('.s3-dock .studio-v2__action-button:not(.studio-v2__action-button--alt)').count(), 1, 'One dark primary in the dock');
   assert.equal(await page.locator('.s3-dock [data-studio3-play]').getAttribute('data-studio3-play'), 'continue', "Let's play continues the creation");
   for (const word of dock) assert.ok(word.length > 0, `Every dock button shows a word (${JSON.stringify(dock)})`);
   await minTarget(page.locator('.s3-dock button'), 'labelled dock');

@@ -61,8 +61,15 @@
 /* The hero's line floats above their head (wide screens); never takes a tap. */
 .s3-home__say{position:absolute;inset-inline-start:var(--s3-hero-at);transform:translateX(-50%);inset-block-end:calc(var(--s3-dock-h) + 1% + var(--s3-figure-h,330px) * var(--s3-hero-scale) + 10px);z-index:5;max-inline-size:240px;text-align:center;pointer-events:none}
 .studio-v2[dir=rtl] .s3-home__say{transform:translateX(50%)}
-.s3-dock{position:absolute;inset-inline:12px;inset-block-end:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:10px;border-radius:24px;background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:7}
+.s3-dock{position:absolute;inset-inline:12px;inset-block-end:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:10px 10px 14px;border-radius:var(--k-r-lg,32px);background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:7}
 .s3-dock .studio-v2__action-button{flex:1;min-block-size:60px;font-size:19px}
+/* KS-01: the two big choices side by side (Let's play graphite, Let's make white), then the minis. */
+.s3-dock__go{display:flex;gap:8px;flex:2 1 0;min-inline-size:0}
+.s3-dock__go .studio-v2__action-button{flex:1 1 0;min-inline-size:0;padding-inline:16px}
+/* The HUD corner: the shrinking sun beside the grown-ups' leaf. */
+.s3-home__hud{display:flex;align-items:flex-start;gap:8px;flex:none}
+/* KS-01 / KS-12 "Age 3–5": three places, picture-led, at least the young touch size (72 px). */
+.s3-home[data-s3-young]{--s3-portal:max(var(--k-hit-young,72px),96px)}
 /* My books · My creations · All games: icon and word at every width (Stream G). */
 .s3-dock__mini{display:inline-flex;align-items:center;justify-content:center;gap:8px;block-size:60px;min-inline-size:60px;padding:0 16px;border:0;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 14px var(--studio-shade);flex:none;font-weight:800;font-size:16px;line-height:1.1;white-space:nowrap;color:var(--studio-ink)}
 .s3-dock__mini>svg{flex:none}
@@ -137,7 +144,9 @@
   .s3-home__hello h1{font-size:24px}
   .s3-home__hello p{font-size:14px;margin-block-start:2px}
   .s3-dock{flex-wrap:wrap;gap:6px;padding:8px}
-  .s3-dock .studio-v2__action-button{flex:1 1 100%;min-block-size:52px;font-size:17px}
+  .s3-dock .studio-v2__action-button{min-block-size:52px;font-size:17px}
+  .s3-dock__go{flex:1 1 100%}
+  .s3-home[data-s3-young]{--s3-portal:max(var(--k-hit-young,72px),88px)}
   .s3-dock__mini{flex:1 1 25%;inline-size:auto;min-inline-size:0;block-size:52px;padding:4px 6px;font-size:13px}
   .s3-sheet{padding:12px}
   .s3-tile__title{font-size:14.5px}
@@ -148,6 +157,7 @@
   /* Short phones (SE, 360x640): a little smaller everywhere, so three rows of places fit. */
   .s3-home{--s3-dock-h:calc(max(12px,env(safe-area-inset-bottom)) + 120px);--s3-rail-h:150px;--s3-portal:54px;--s3-label-h:26px;--s3-portal-gap:4px;--s3-hero-scale:.44}
   .s3-dock .studio-v2__action-button{min-block-size:48px}
+  .s3-home[data-s3-young]{--s3-portal:var(--k-hit-young,72px)}
   .s3-home__hello{padding:6px 12px}
   .s3-home__hello h1{font-size:22px}
   .s3-home__guide{margin-block-start:2px}
@@ -174,7 +184,12 @@
   .s3-portal__label{font-size:12px;padding:0 10px}
   .s3-dock{inset-block-end:max(10px,env(safe-area-inset-bottom));inset-inline-end:calc(24px + var(--s3-rail-w));padding:8px;gap:6px}
   .s3-dock .studio-v2__action-button{min-block-size:48px;font-size:15px;padding:0 10px;white-space:nowrap}
+  .s3-home[data-s3-young]{--s3-portal:var(--k-hit-young,72px)}
   .s3-dock__mini{min-inline-size:48px;block-size:48px;flex-direction:column;gap:0;padding:2px 6px;font-size:13px;line-height:1.05}
+  /* Let's play and Let's make share the short dock beside the rail: tighter words, no clipping. */
+  .s3-dock__go{gap:6px}
+  .s3-dock__go .studio-v2__action-button{font-size:14px;padding:0 8px}
+  .s3-dock__go~.s3-dock__mini,.s3-dock .s3-dock__mini{padding:2px 4px;font-size:12px}
   .s3-dock__mini>svg{inline-size:18px;block-size:18px}
   .s3-rail{inset-block-end:max(10px,env(safe-area-inset-bottom));inset-inline:auto 12px;block-size:64px;max-block-size:64px;flex-direction:row;align-items:center;padding:8px 10px}
   .s3-rail .s3-rail__text>h2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:18px;font-size:15px}
@@ -351,10 +366,12 @@
 .s3-course[data-outcome=splash] .s3-fx--drop{inset-inline-start:52%;animation:s3-fx .9s ease-out 1.6s}
 .s3-course[data-outcome=jump] .s3-course__shake,.s3-course[data-outcome=loop] .s3-course__shake{animation:s3-shake .35s linear 1.85s}
 .s3-course__shake{position:absolute;inset:0}
-.s3-run__go{position:absolute;z-index:2;inset-block-start:clamp(14px,4svh,40px);inset-inline:12px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+/* KS-12: nothing sits under the HUD. The garage's bar floats over the picture, so the Ready line and
+   the result card start below it (76 px bar + the safe area). */
+.s3-run__go{position:absolute;z-index:2;inset-block-start:calc(var(--s3-hud-h,84px) + env(safe-area-inset-top) + clamp(6px,2svh,24px));inset-inline:12px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
 .s3-run__go>*{pointer-events:auto}
 .s3-run__go .studio-v2__action-button{min-inline-size:200px;min-block-size:72px;font-size:24px}
-.s3-result{position:absolute;z-index:2;inset-block-start:clamp(12px,3svh,32px);inset-inline:12px;max-inline-size:520px;margin-inline:auto;padding:16px;border-radius:var(--studio-radius-panel);background:var(--studio-surface);box-shadow:var(--studio-lift);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:s3-rise .32s var(--studio-ease-soft) both}
+.s3-result{position:absolute;z-index:2;inset-block-start:calc(var(--s3-hud-h,84px) + env(safe-area-inset-top) + clamp(4px,1.5svh,20px));inset-inline:12px;max-inline-size:520px;margin-inline:auto;padding:16px;border-radius:var(--studio-radius-panel);background:var(--studio-surface);box-shadow:var(--studio-lift);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:s3-rise .32s var(--studio-ease-soft) both}
 .s3-result__head{display:flex;align-items:center;gap:12px}
 .s3-result__head img{block-size:84px;animation:s3-hop .6s var(--studio-ease-spring)}
 .s3-result h2{font-size:26px}

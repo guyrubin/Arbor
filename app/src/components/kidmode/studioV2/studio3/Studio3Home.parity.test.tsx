@@ -14,6 +14,8 @@
  * index of the rooms (no world doors); one name per destination; the greeting is
  * spoken once per visit and a hero tap says "Where shall we go?".
  */
+import { roomsForAge } from "../../kidSession";
+import { kidSessionCopy } from "../../kidSessionCopy";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -398,7 +400,8 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
 });
 
 describe("3.0 valley: one primary, Let's play, with Take me folded in (KS3-I A5)", () => {
-  const actionButtons = (html: string) => html.match(/studio-v2__action-button/g)?.length ?? 0;
+  // The DARK primaries only: Let's make is the white KidAction (KS-01's second big choice).
+  const actionButtons = (html: string) => html.match(/class="studio-v2__action-button"/g)?.length ?? 0;
   it("no creation: Let's play goes where Sprout suggests (a room); no second Take me", () => {
     const onRoom = vi.fn();
     const html = valley({ onRoom });
@@ -429,7 +432,7 @@ describe("3.0 valley: one primary, Let's play, with Take me folded in (KS3-I A5)
     expect(html).toContain('data-s3-say="no-hero"');
     expect(html.match(/data-mascot/g)?.length).toBe(1);
   });
-  it("exactly one dark primary on the valley: no plan, a plan, a creation; no Let's make", () => {
+  it("exactly one dark primary on the valley: no plan, a plan, a creation; Let's make is the white second choice", () => {
     expect(actionButtons(valley())).toBe(1);
     h.rows = [plan]; h.books = [entry];
     expect(actionButtons(valley())).toBe(1);
@@ -438,7 +441,8 @@ describe("3.0 valley: one primary, Let's play, with Take me folded in (KS3-I A5)
     h.rows = [];
     const html = valley();
     expect(actionButtons(html)).toBe(1);
-    expect(html).not.toContain("data-studio3-make");
+    expect(html.match(/data-studio3-make/g)?.length).toBe(1);
+    expect(html).toMatch(/class="studio-v2__action-button studio-v2__action-button--alt" data-studio3-make=""/);
   });
 });
 
@@ -464,14 +468,14 @@ describe("3.0 valley: one tap-sound seam (KS3-I A10)", () => {
 });
 
 describe("3.0 valley: the dock (KS3-I A4/A5)", () => {
-  it("four labelled buttons, EN and HE: Let's play, Read, My creations, All games", () => {
+  it("KS-01: two big choices then three labelled minis, EN and HE: Let's play, Let's make, Read, My creations, All games", () => {
     for (const lang of ["en", "he"] as const) {
       h.lang = lang;
       const html = valley();
       const dock = html.slice(html.indexOf('class="s3-dock"'));
       const buttons = [...dock.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => strip(m[1]).replace(/\s+/g, " ").trim());
       const c = studio3Copy(lang);
-      expect(buttons).toEqual([c.dock.play, c.dock.read, studioCopy(lang).collection, c.dock.all]);
+      expect(buttons).toEqual([c.dock.play, kidSessionCopy(lang).dock.make, c.dock.read, studioCopy(lang).collection, c.dock.all]);
       expect(dock).toContain("data-studio3-play");
       expect(dock).toContain("data-studio3-read");
       expect(dock).toContain("data-studio-open-collection");
@@ -506,11 +510,16 @@ describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () 
       const html = valley({ initialSheetOpen: true });
       const tiles = [...html.matchAll(/data-studio3-sheet-tile="([^"]+)"/g)].map((m) => m[1]);
       const child = { id: "kid", name: "Noa", gender: "girl", age, languages: ["English"] } as never;
-      const sections = studio3SheetSections(child, lang, { sneakEnabled: sneakFreezeFlagOn() });
+      // KS-01 "Age 3–5": three places (Toybox, Story, Cozy); the others are absent, never locked.
+      const sections = studio3SheetSections(child, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter((sec) => roomsForAge(child).includes(sec.room));
       expect(tiles).toEqual(sections.flatMap((sec) => sec.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage")));
       expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1])).toEqual(sections.map((sec) => sec.room));
       const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() }).map((a) => a.id as string));
-      expect(new Set(tiles), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
+      if (age >= 6) expect(new Set(tiles), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage"]));
+      else {
+        expect(new Set([...menu, "chaos-garage"]), `${age} ${lang}`).toEqual(new Set([...menu, "chaos-garage", ...tiles]));
+        expect([...html.matchAll(/data-studio3-sheet-room="([^"]+)"/g)].map((m) => m[1]).every((r) => ["toybox", "story", "cozy"].includes(r)), `${age} ${lang}`).toBe(true);
+      }
       expect(html).not.toContain("data-studio3-world");
       const text = strip(html.slice(html.indexOf('id="s3-all-games"')));
       for (const w of Object.values(studioCopy(lang).worlds)) {

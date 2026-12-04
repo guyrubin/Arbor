@@ -150,8 +150,9 @@ try {
           // Text cut by a line clamp or an ellipsis: the card's line, the today card's words.
           // Short landscape keeps the rail's second line to one line with an ellipsis (64 px rail).
           clipped: [...document.querySelectorAll(`.s3-home__guide > p, .s3-rail__quest strong, ${matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? '' : '.s3-rail__quest small, '}.s3-home__say`)].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
-          // KS3-I A5: the one dark primary on the screen.
-          primaries: [...document.querySelectorAll('.studio-v2__action-button')].filter((el) => { const b = el.getBoundingClientRect(), cs = getComputedStyle(el); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }).length,
+          // KS3-I A5: the one dark primary on the screen. KS-Studio (4 Dec): Let's make is the white
+          // second pill (--alt), not a dark primary.
+          primaries: [...document.querySelectorAll('.studio-v2__action-button:not(.studio-v2__action-button--alt)')].filter((el) => { const b = el.getBoundingClientRect(), cs = getComputedStyle(el); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }).length,
           // KS3-I A1: the sheet's hero sprites (none: the sheet is pictures of activities).
           sheetHeroes: document.querySelectorAll('#s3-all-games img[data-hero-pose], #s3-all-games [data-hero-stub], #s3-all-games .studio-play-hero').length,
           takeMe: r(document.querySelector('[data-studio3-take-me]')),

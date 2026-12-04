@@ -73,3 +73,11 @@ export function useConfirmedStudioCreations(childId: string) {
   const confirmed = canAccess && store.loaded && store.confirmed && !store.error && store.isCurrent();
   return { loaded: store.loaded, items: confirmed ? store.items.filter(item => creationForScope(item, ownerId, childId)) : [] };
 }
+
+/** KS-09 save-state chip for the "I made" shelf: saved once read back (sandbox: once persisted),
+ *  saving while a write is pending, not saved when the store failed. Read-only. */
+export function useStudioCreationsSaveState(childId: string): 'saved' | 'saving' | 'failed' {
+  const store = useChildCollection<SavedStudioCreation>(childId, 'studioCreations', { trackConfirmation: true, acceptCachedNoPendingWrites: true });
+  if (store.error) return 'failed';
+  return store.loaded && store.confirmed ? 'saved' : 'saving';
+}

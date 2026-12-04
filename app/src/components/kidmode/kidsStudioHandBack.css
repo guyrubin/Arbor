@@ -1,0 +1,20 @@
+/* KS-09 KS-11 — the parent hand-back card: the quiet (parent) register, tokens only, logical
+   properties only. One filled button (Keep in Moments). Counts are plain numbers, never coloured. */
+.ks-handback { position: fixed; z-index: 60; inset-inline: 16px; inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; max-inline-size: 440px; max-block-size: calc(100svh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--r-lg, 20px); background: var(--arbor-paper-elevated); color: var(--arbor-ink); border: 1px solid var(--arbor-rule); box-shadow: var(--shadow-md, var(--shadow-xs)); }
+.ks-handback__eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--arbor-muted); }
+.ks-handback__title { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 500; line-height: 1.12; color: var(--arbor-ink); }
+.ks-handback__title i { font-style: italic; }
+.ks-handback__counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ks-handback__counts li { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--r, 14px); background: var(--arbor-paper-deep); font-size: 12px; line-height: 1.3; color: var(--arbor-muted); }
+.ks-handback__num { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--arbor-ink); font-variant-numeric: tabular-nums; }
+.ks-handback__preview { border-radius: var(--r, 14px); overflow: hidden; background: var(--arbor-paper-deep); padding: 8px; max-block-size: 220px; }
+.ks-handback__line { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--arbor-ink-soft); }
+.ks-handback__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ks-handback__btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 16px; border-radius: 999px; font-size: var(--t-sm); font-weight: 700; cursor: pointer; }
+.ks-handback__btn.is-pri { background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.ks-handback__btn.is-sec { background: var(--arbor-paper-elevated); color: var(--arbor-ink); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); }
+.ks-handback__btn.is-ghost { background: transparent; color: var(--arbor-ink); }
+.ks-handback__btn:disabled { opacity: .7; cursor: default; }
+.ks-handback__btn:focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 3px; }
+.ks-handback__status { margin: 0; font-size: 13px; color: var(--arbor-ink-soft); }
+.ks-handback__foot { font-size: 12px; line-height: 1.4; color: var(--arbor-muted); }
