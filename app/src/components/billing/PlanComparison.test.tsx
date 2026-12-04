@@ -74,7 +74,7 @@ describe("claim gate: every row maps to something that ships", () => {
 });
 
 describe("render", () => {
-  it.each(["en", "he"] as const)("%s: a table, marks are icon + sr-only text, ten rows", (lang) => {
+  it.each(["en", "he"] as const)("%s: a table, marks are a dot or dash + sr-only text, ten rows", (lang) => {
     h.locale = lang;
     const html = renderToStaticMarkup(<PlanComparison name="Dylan" />);
     expect(html).toContain('role="table"');
@@ -84,6 +84,13 @@ describe("render", () => {
     expect(html).toContain(`<span class="sr-only">${translate(lang, "elev.plusMoment.sheet.notIncluded")}</span>`);
     expect(html.match(new RegExp(`<span class="sr-only">${translate(lang, "elev.plusMoment.sheet.included")}</span>`, "g"))?.length).toBe(15);
     expect(html).not.toMatch(/rtl:-scale-x-100/);
+    // JOURNEY-08: the feature header stays in flow (its text sr-only inside it), so
+    // FREE and PLUS sit over their own columns; never colour alone (dot vs dash).
+    expect(html).not.toContain('role="columnheader" class="sr-only"');
+    expect(html).toMatch(/role="columnheader" class="plan-compare-feature"><span class="sr-only">/);
+    expect(html.match(/role="columnheader"/g)?.length).toBe(3);
+    expect(html.match(/data-column="free" data-included|data-included="(true|false)" data-column="free"/g)?.length).toBe(10);
+    expect(html.match(/data-included="true" data-column="plus"/g)?.length).toBe(10);
     expect(html).toContain(translate(lang, "elev.plusMoment.row.plus.answers", { name: "Dylan" }).replace(/[⁦-⁩]/g, "").slice(0, 6));
   });
 });

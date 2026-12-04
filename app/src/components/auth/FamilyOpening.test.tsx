@@ -16,7 +16,7 @@ vi.mock("../../context/LanguageContext", async () => {
 vi.mock("../../lib/familyFirst", async () => ({ ...(await vi.importActual<object>("../../lib/familyFirst")), familyFirstEnabled: () => h.family }));
 vi.mock("../../hooks/useChildCollection", () => ({ useChildCollection: () => ({ items: [], loaded: false, error: false, upsert: vi.fn() }) }));
 vi.mock("../billing/LegalLinks", () => ({ LegalLinks: () => null }));
-import { FamilyOpening, editHeldItem, familyDates, keepableItem, saveFamilyOpening } from "./FamilyOpening";
+import { FamilyOpening, childAgeShort, editHeldItem, extraChildValid, familyDates, foundRowChip, foundRowKind, keepableItem, saveFamilyOpening, sourceRuns } from "./FamilyOpening";
 import { OnboardingOpening } from "./OnboardingFlow";
 import { FAMILY_FIRST_RELEASE } from "../../lib/familyFirst";
 import { FirstRunController, initialFirstRunState } from "../../lib/onboardingFirstRun";
@@ -171,5 +171,58 @@ describe("H09 (Release 2): the recorded deviations are fixed", () => {
     expect(review).not.toMatch(/onClick=\{\(\) => onPhase\("share"\)\}>\{t\("fp.open.change"\)/);
     expect(translate(lang, "fp.open.tap")).not.toBe("fp.open.tap");
     expect(translate(lang, "fp.open.edit.remove")).not.toBe("fp.open.edit.remove");
+  });
+});
+
+describe("design gaps JOURNEY-06/09/10: the family opening as AB-Onboard-Family draws it", () => {
+  it("JOURNEY-06: completion lands on Family › Next two weeks", () => {
+    const flow = require("node:fs").readFileSync(require("node:path").join(__dirname, "OnboardingFlow.tsx"), "utf8") as string;
+    expect(flow).toContain('done.opening === "family" ? "#/family-plan?view=weeks"');
+  });
+  it("JOURNEY-09: each row's kind gives its sub line and chip (Who? / With it / the parent's initial); a plain date has none", () => {
+    expect(foundRowKind(item({ kind: "join" }))).toBe("join");
+    expect(foundRowKind(item({ kind: "event", title: "Bring a hat and water", quote: "bring a hat" }))).toBe("bring");
+    expect(foundRowKind(item({ kind: "event" }))).toBe("date");
+    expect(foundRowKind(ITEMS[1])).toBe("pay");
+    expect(["join", "bring", "date", "pay", "form", "due"].map(k => foundRowChip(k as never))).toEqual(["who", "with", null, "you", "you", "you"]);
+  });
+  it("JOURNEY-09: the source card marks each used phrase once, in order, never overlapping", () => {
+    const text = "On Thursday the groups visit the garden. Bring a hat. Send 20 by Wednesday.";
+    expect(sourceRuns(text, ["Send 20 by Wednesday", "groups visit the garden", "Bring a hat", "visit", "missing"])).toEqual([
+      { text: "On Thursday the ", mark: false }, { text: "groups visit the garden", mark: true }, { text: ". ", mark: false },
+      { text: "Bring a hat", mark: true }, { text: ". ", mark: false }, { text: "Send 20 by Wednesday", mark: true }, { text: ".", mark: false }]);
+  });
+  it.each(["en", "he"] as const)("JOURNEY-09 review: date column, sub line, chip, one 'Where each came from' card; no stray line number (%s)", lang => {
+    h.lang = lang;
+    const state = { ...initialFirstRunState(), opening: "family" as const, mode: "talk" as const, worry: { ...initialFirstRunState().worry, family: { items: [item({ id: "a", kind: "join" }), ITEMS[1]], readAt: NOW.getTime() } } };
+    const html = renderToStaticMarkup(<FamilyOpening state={state} controller={CONTROLLER} uid="owner" fields={null} initial="M" phase="review" onPhase={() => {}} />);
+    expect((html.match(/class="first-run-found-day"/g) ?? [])).toHaveLength(2);
+    expect(html).toContain(translate(lang, "fp.open.chip.who"));
+    expect(html).toContain('data-chip="you"'); expect(html).toContain(">M</span>");
+    expect(html).toContain(translate(lang, "fp.open.sub.pay"));
+    expect((html.match(/data-testid="family-opening-from"/g) ?? [])).toHaveLength(1);
+    expect(html).toContain("<mark>group visit</mark>");
+    expect(html).not.toContain('class="nx-n"');
+  });
+  it.each(["en", "he"] as const)("JOURNEY-10 names: a CHILDREN card with + Add, the pickup adult with Invite, the consent line, the receipt under the cards (%s)", lang => {
+    h.lang = lang;
+    const state = { ...initialFirstRunState(), opening: "family" as const, mode: "talk" as const, name: "Dylan", birthMonth: "2023-03", languages: ["English"], consent: true,
+      worry: { ...initialFirstRunState().worry, family: { items: [ITEMS[0]], readAt: NOW.getTime() } } };
+    const html = renderToStaticMarkup(<FamilyOpening state={state} controller={CONTROLLER} uid="owner" fields={<i data-testid="first-fields" />} consent={<i data-testid="consent-line" />} phase="names" onPhase={() => {}} />);
+    const at = (id: string) => html.indexOf(`data-testid="${id}"`);
+    expect(at("family-opening-children")).toBeGreaterThan(-1);
+    expect(at("family-opening-add-child")).toBeGreaterThan(at("family-opening-children"));
+    expect(html).toMatch(/Dylan[\u2066-\u2069]* · /);
+    expect(at("family-opening-invite")).toBeGreaterThan(at("family-opening-pickups"));
+    expect(html).not.toContain('type="email"');
+    expect(at("family-opening-kept")).toBeGreaterThan(at("family-opening-pickups"));
+    expect(at("consent-line")).toBeGreaterThan(-1);
+  });
+  it("JOURNEY-10: a further child is a name and a birth month under 13; ages read as whole years from two", () => {
+    expect(extraChildValid({ id: "x", name: "Leni", birthMonth: "2025-01" }, NOW)).toBe(true);
+    expect(extraChildValid({ id: "x", name: "", birthMonth: "2025-01" }, NOW)).toBe(false);
+    expect(extraChildValid({ id: "x", name: "Leni", birthMonth: "2025-" }, NOW)).toBe(false);
+    expect(childAgeShort("2023-03", "en", NOW)).toBe("3 years");
+    expect(childAgeShort("2024-12", "en", NOW)).toBe("22 months");
   });
 });

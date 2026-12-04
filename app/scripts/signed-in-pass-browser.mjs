@@ -281,9 +281,10 @@ export async function runSignedInPass({ base, newAccount = null, out = process.e
           await byId('onboarding-birth-year').fill(String(now.getFullYear() - 3));
           // Languages arrive prefilled from the screen's language; Change opens the chips.
           if (await byId('onboarding-languages-change').count()) await byId('onboarding-languages-change').click();
+          // JOURNEY-12: the tap path defers languages to the notice step; the talk path still shows them here.
           const language = about.locator(`[data-language="${family.language}"]`);
-          if (await language.getAttribute('aria-pressed') !== 'true') await language.click();
-          await about.locator('input[type="checkbox"]').check();
+          if (await language.count() && await language.getAttribute('aria-pressed') !== 'true') await language.click();
+          await byId('onboarding-consent').check();
           await about.locator('.first-run-primary').click();
           const answer = byId('onboarding-answer');
           await answer.waitFor({ timeout: WAIT_MS });

@@ -4,7 +4,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { findIncompleteOnboardingChild } from "../../lib/onboardingGate";
 import { clearVerifySent, subscribeVerifySent, verifySentPending } from "../../lib/signupNotice";
-import { ageMonthsFromBirthMonth } from "../../lib/childAge";
+import { ageMonthsFromBirthMonth, isoDateOf } from "../../lib/childAge";
 import { DOMAIN_IDS } from "../../lib/domains/registry";
 import { DOMAIN_ICONS } from "../../lib/domains/icons";
 import { useChildCollection } from "../../hooks/useChildCollection";
@@ -88,36 +88,76 @@ const uiLanguage = (uiLang: string) => uiLang === "he" ? "Hebrew" : "English";
 /** Name, birth month and year, languages and consent: the same fields on the
  * tap and talk paths. H11: languages collapse to one line, prefilled from the
  * screen's language; "Change" opens the existing chips in place (a bilingual
- * family adds the second language in one tap). */
-export function AboutFields({ state, onEdit, nameLabel }: { state: FirstRunState; onEdit: FirstRunController["edit"]; nameLabel: string }) {
+ * family adds the second language in one tap).
+ *
+ * JOURNEY-12 (AB-Onboard step 1, "two fields, one tap"): `compact` (the tap
+ * path and the family opening) shows one "Birthday" field (month and year in
+ * one box), defers languages (prefilled from the screen's language; the tap
+ * path changes them after the first answer) and keeps guardian consent as one
+ * affirmative, recorded line by the button: the checkbox still gates Continue
+ * (validAbout), it is never pre-ticked and never dropped. */
+export function AboutFields({ state, onEdit, nameLabel, compact = false }: { state: FirstRunState; onEdit: FirstRunController["edit"]; nameLabel: string; compact?: boolean }) {
   const { t, uiLang } = useLanguage();
   const [year = "", month = ""] = state.birthMonth.split("-");
   const age = ageMonthsFromBirthMonth(state.birthMonth);
   const invalidBirth = year.length === 4 && !!month && (age === null || age >= 156);
-  const [opened, setLanguagesOpen] = useState(false);
-  // Collapsed once a language is chosen (prefilled from the screen's language).
-  const languagesOpen = opened || state.languages.length === 0;
-  const list = state.languages.map(language => language === "Other" ? t("ob.lang.other") : languageName(language, t)).join(" · ");
+  const birth = <>
+    <label className="first-run-field"><span className="sr-only">{t("ob.first.month")}</span><select value={month} required data-testid="onboarding-birth-month"
+      onChange={e => onEdit({ birthMonth: `${year}-${e.target.value}` })}>
+      <option value="">{compact ? t("ob.first.monthShort") : t("ob.first.chooseMonth")}</option>
+      {Array.from({ length: 12 }, (_, i) => <option key={i} value={String(i + 1).padStart(2, "0")}>
+        {new Intl.DateTimeFormat(uiLang, { month: "long" }).format(new Date(2020, i, 1))}
+      </option>)}
+    </select></label>
+    <label className="first-run-field"><span className="sr-only">{t("ob.first.year")}</span><input type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+      value={year} placeholder={t("ob.first.yearPlaceholder")} required data-testid="onboarding-birth-year" aria-invalid={invalidBirth}
+      onChange={e => onEdit({ birthMonth: `${e.target.value.replace(/\D/g, "").slice(0, 4)}-${month}` })} /></label>
+  </>;
+  if (compact) return <>
+    <label className="first-run-field">{nameLabel}<input autoComplete="off" value={state.name} maxLength={80}
+      onChange={e => onEdit({ name: e.target.value })} disabled={state.busy} required data-testid="onboarding-name" /></label>
+    <fieldset className="first-run-birthday" disabled={state.busy || !!state.exactBirthDate} aria-describedby="birth-hint" data-testid="onboarding-birthday">
+      <legend>{t("ob.first.birthday")}</legend>
+      <div className="first-run-birthday-box">{birth}</div>
+      <p id="birth-hint" className="sr-only">{t("ob.first.birthHint")}</p>
+    </fieldset>
+    {invalidBirth && <p role="alert" className="first-run-error">{t("ob.first.birthInvalid")}</p>}
+  </>;
   return <>
     <label className="first-run-field">{nameLabel}<input autoFocus={state.mode === "tap" ? undefined : true} autoComplete="off" value={state.name} maxLength={80}
       onChange={e => onEdit({ name: e.target.value })} disabled={state.busy} required data-testid="onboarding-name" /></label>
     <fieldset disabled={state.busy || !!state.exactBirthDate} aria-describedby="birth-hint">
       <legend>{t("ob.first.birthMonth")}</legend>
-      <div className="first-run-birth-fields">
-        <label className="first-run-field"><span className="sr-only">{t("ob.first.month")}</span><select value={month} required data-testid="onboarding-birth-month"
-          onChange={e => onEdit({ birthMonth: `${year}-${e.target.value}` })}>
-          <option value="">{t("ob.first.chooseMonth")}</option>
-          {Array.from({ length: 12 }, (_, i) => <option key={i} value={String(i + 1).padStart(2, "0")}>
-            {new Intl.DateTimeFormat(uiLang, { month: "long" }).format(new Date(2020, i, 1))}
-          </option>)}
-        </select></label>
-        <label className="first-run-field"><span className="sr-only">{t("ob.first.year")}</span><input type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
-          value={year} placeholder={t("ob.first.yearPlaceholder")} required data-testid="onboarding-birth-year" aria-invalid={invalidBirth}
-          onChange={e => onEdit({ birthMonth: `${e.target.value.replace(/\D/g, "").slice(0, 4)}-${month}` })} /></label>
-      </div>
+      <div className="first-run-birth-fields">{birth}</div>
     </fieldset>
     <p id="birth-hint" className="first-run-hint">{t("ob.first.birthHint")}</p>
     {invalidBirth && <p role="alert" className="first-run-error">{t("ob.first.birthInvalid")}</p>}
+    <LanguagesLine state={state} onEdit={onEdit} />
+    <div className="first-run-consent"><label><input type="checkbox" checked={state.consent} disabled={state.busy}
+      onChange={e => onEdit({ consent: e.target.checked })} /><span>{t("ob.consent.controller")}</span></label><LegalLinks /></div>
+  </>;
+}
+
+/** JOURNEY-12: the one-line guardian consent by the button (compact openings).
+ * Affirmative and recorded: the box is never pre-ticked and gates Continue. */
+export function ConsentLine({ state, onEdit }: { state: FirstRunState; onEdit: FirstRunController["edit"] }) {
+  const { t } = useLanguage();
+  const name = state.name.trim();
+  return <div className="first-run-consent first-run-consent-line" data-testid="onboarding-consent-line">
+    <label><input type="checkbox" checked={state.consent} disabled={state.busy} required data-testid="onboarding-consent"
+      onChange={e => onEdit({ consent: e.target.checked })} /><span>{name ? t("ob.consent.short", { name }) : t("ob.consent.shortPlain")}</span></label>
+    <LegalLinks />
+  </div>;
+}
+
+/** Languages at home, collapsed to one line ("English · Change"); the chips open in place. */
+export function LanguagesLine({ state, onEdit }: { state: FirstRunState; onEdit: FirstRunController["edit"] }) {
+  const { t } = useLanguage();
+  const [opened, setLanguagesOpen] = useState(false);
+  // Collapsed once a language is chosen (prefilled from the screen's language).
+  const languagesOpen = opened || state.languages.length === 0;
+  const list = state.languages.map(language => language === "Other" ? t("ob.lang.other") : languageName(language, t)).join(" · ");
+  return <>
     {!languagesOpen && <p className="first-run-lang-line" data-testid="onboarding-languages-line">
       <span>{state.languages.length ? t("ob.tap.langLine", { list }) : t("ob.tap.langNone")}</span>
       <button type="button" className="first-run-link" onClick={() => setLanguagesOpen(true)} disabled={state.busy} data-testid="onboarding-languages-change">{t("ob.tap.langChange")}</button>
@@ -129,10 +169,8 @@ export function AboutFields({ state, onEdit, nameLabel }: { state: FirstRunState
         <span>{language === "Other" ? t("ob.lang.other") : languageName(language, t)}</span>
       </button>)}
     </div>
-      <button type="button" className="first-run-link" onClick={() => setLanguagesOpen(false)} data-testid="onboarding-languages-done">{t("ob.tap.langDone")}</button>
+      <button type="button" className="first-run-link" onClick={() => setLanguagesOpen(false)} disabled={state.languages.length === 0} data-testid="onboarding-languages-done">{t("ob.tap.langDone")}</button>
     </fieldset>}
-    <div className="first-run-consent"><label><input type="checkbox" checked={state.consent} disabled={state.busy}
-      onChange={e => onEdit({ consent: e.target.checked })} /><span>{t("ob.consent.controller")}</span></label><LegalLinks /></div>
   </>;
 }
 
@@ -180,9 +218,10 @@ export function StepChild({ state, onEdit, onNext, onTopic, onMode, voice, onVoi
         </button>;
       })}
     </div>
-    <AboutFields state={state} onEdit={onEdit} nameLabel={t("ob.tap.name")} />
-    <p className="first-run-hint">{t("ob.tap.allWeAsk")}</p>
-    {onMode && !state.childId && <button type="button" className="first-run-link" onClick={() => onMode("talk")} data-testid="onboarding-mode-talk">{t("ob.open.ratherTalk")}</button>}
+    <AboutFields state={state} onEdit={onEdit} nameLabel={t("ob.tap.name")} compact />
+    <p className="first-run-hint first-run-allweask">{t("ob.tap.allWeAsk")}</p>
+    {onMode && !state.childId && <button type="button" className="first-run-link first-run-ratherTalk" onClick={() => onMode("talk")} data-testid="onboarding-mode-talk">{t("ob.open.ratherTalk")}</button>}
+    <ConsentLine state={state} onEdit={onEdit} />
     <div className="first-run-footer"><button type="button" className="first-run-primary" onClick={onNext} disabled={state.busy || !validAbout(state)} aria-busy={state.busy}>
       {state.busy ? t("ob.settingUp") : t("ob.tap.show")}
     </button></div>
@@ -385,7 +424,8 @@ export default function OnboardingFlow() {
       if (state.childId) setActiveChild(state.childId);
       // H10: a talk sign-up with its portrait start opens on My child.
       const done = controller.snapshot();
-      window.location.hash = done.opening === "family" ? "#/family-plan" : done.mode === "talk" && uiStore.get().starts.portrait && !(done.step === 3 && firstRunCard(done, lang).urgent) ? "#/my-child" : "#/overview";
+      // JOURNEY-06: the family opening lands on Family › Next two weeks (AB-Onboard-Family screen 4).
+      window.location.hash = done.opening === "family" ? "#/family-plan?view=weeks" : done.mode === "talk" && uiStore.get().starts.portrait && !(done.step === 3 && firstRunCard(done, lang).urgent) ? "#/my-child" : "#/overview";
       trackOnboardingCompleted({ domainCount: onboardingChoices(state.worry).filter(choice => DOMAIN_IDS.includes(choice as typeof DOMAIN_IDS[number])).length, hasAvatar: false,
         opening: state.opening, mode: state.mode, topic: state.worry.topic });
     },
@@ -524,7 +564,16 @@ export default function OnboardingFlow() {
       {state.step === 1 && !showSituation && !state.childId && !(family && ui.familyPhase !== "share") && <OnboardingOpening opening={state.opening} disabled={state.busy}
         onOpening={opening => { controller.setOpening(opening); controller.setMode(opening === "family" ? "talk" : "tap"); uiStore.patch({ familyPhase: "share" }); }} />}
       {family && <FamilyOpening state={state} controller={controller} uid={owner ?? ""} phase={ui.familyPhase} onPhase={familyPhase => uiStore.patch({ familyPhase })}
-        fields={<AboutFields state={state} onEdit={edit => controller.edit(edit)} nameLabel={t("ob.tap.name")} />} />}
+        fields={<AboutFields state={state} onEdit={edit => controller.edit(edit)} nameLabel={t("ob.tap.name")} compact />}
+        consent={<ConsentLine state={state} onEdit={edit => controller.edit(edit)} />}
+        initial={(user?.displayName || user?.email || "").trim().slice(0, 1).toLocaleUpperCase() || undefined}
+        onAddChild={async child => {
+          // JOURNEY-10: a further child is a name and a birth month; its own portrait starts when the parent tells Arbor about them.
+          const now = new Date(), ageMonths = ageMonthsFromBirthMonth(child.birthMonth, now) ?? 0;
+          await addChild({ name: child.name, birthMonth: child.birthMonth, age: Math.floor(ageMonths / 12), ageMonths, ageMonthsAsOf: isoDateOf(now), languages: child.languages,
+            schoolContext: "", strengths: [], challenges: [], onboardingComplete: true, onboardingCompletedAt: now.toISOString() },
+            { isCurrent: () => mounted.current && collection.current.owner === originalOwner.current && isCurrentSession() });
+        }} />}
       {!family && state.step === 1 && !showSituation && <StepChild state={state} onEdit={edit => controller.edit(edit)} onNext={() => void controller.next()}
         onTopic={topic => controller.setTopic(topic)} onMode={mode => controller.setMode(mode)} voice={ui.voice} onVoice={voice => uiStore.patch({ voice })} />}
       {showExample && trial?.moment && <SituationExampleReview name={state.name} moment={trial.moment} phase={situation.memoryId ? situation.phase : situation.phase === "pending" ? "loading" : situation.phase} busy={situation.busy}
@@ -536,7 +585,8 @@ export default function OnboardingFlow() {
         describe={controller.describe} onAnswer={text => controller.describeAnswer(text)} onFinish={() => controller.describeFinish()} voice={ui.voice} />}
       {!family && state.step === 3 && tap && card && <StepNotice state={state} picks={picks} receipt={receipt} ready={collectionsReady}
         onUndo={canUndo ? () => { if (state.worry.kept === "routine") void undoRoutine(); else controller.worry({ kept: "none" }); } : undefined}
-        onDone={() => void controller.finish(card, { accept: state.worry.kept === "card" })} />}
+        onDone={() => void controller.finish(card, { accept: state.worry.kept === "card" })}
+        extra={<LanguagesLine state={state} onEdit={edit => controller.edit(edit)} />} />}
       {!family && state.step === 3 && !tap && card && <StepReady state={state} card={card} onWorry={worry => controller.worry(worry)} onSubmit={() => void finishTalk(card)} ready={collectionsReady}
         describe={controller.describe} profile={profiles.find(child => child.id === state.childId) ?? null} onDiscard={() => controller.describeDiscard()}
         starts={ui.starts} onStarts={starts => uiStore.patch({ starts })} routine={routine} />}

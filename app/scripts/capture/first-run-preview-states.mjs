@@ -378,7 +378,8 @@ export async function collectFirstRunPreviewStates({ page, viewport, screen, che
     const chip = await element(`[data-testid="onboarding-about"] [data-topic="${first}"]`);
     check(cell, 'TOPIC_SELECTION_CHECK_VISIBLE', chip.visible && chip.reachable && chip.pressed === 'true' && chip.checkVisible && chip.glyph === 'check', chip);
     await name().fill(text.tapName); await setBirth(); await consent().check();
-    check(cell, 'LANGUAGES_PREFILLED_ONE_LINE', await about().locator('[data-testid="onboarding-languages-line"]').isVisible() && await about().locator('.first-run-languages').count() === 0);
+    // JOURNEY-12: the first screen asks only name and birthday; languages wait for the notice step.
+    check(cell, 'LANGUAGES_DEFERRED_FROM_FIRST_SCREEN', await about().locator('[data-testid="onboarding-languages-line"]').count() === 0 && await about().locator('.first-run-languages').count() === 0);
     check(cell, 'TAP_PRIMARY_EXACT', await primary().innerText() === text.show && !await primary().isDisabled());
     check(cell, 'NO_CHILD_CREATED', (await tapChildren()).length === 0);
   });

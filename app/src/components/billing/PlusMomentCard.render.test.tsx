@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   kid: false,
   entitlement: {} as Record<string, unknown>,
   store: new Map<string, string>(),
+  lookBacks: [] as { id: string; feel: string; subject: string; at: string }[],
 }));
 vi.mock("../../context/LanguageContext", () => ({
   useLanguage: () => ({ uiLang: h.locale, t: (k: string, v?: Record<string, string | number>) => translate(h.locale, k, v) }),
@@ -30,6 +31,9 @@ vi.mock("../../context/ArborContext", () => ({
     playLogs: [{}], checkedMilestones: 3, approvedMemoryItems: [{}, {}], openPaywall: vi.fn(),
   }),
 }));
+vi.mock("../../hooks/useChildCollection", () => ({ useChildCollection: () => ({ items: h.lookBacks, loaded: true }) }));
+vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("../../lib/api", () => ({ api: { listShares: vi.fn(async () => ({ shares: [] })) } }));
 vi.mock("../../hooks/useEntitlement", () => ({ useEntitlement: () => ({ entitlement: h.entitlement, loading: false }) }));
 vi.mock("../../lib/kidModeGate", () => ({ isKidModeActive: () => h.kid }));
 vi.mock("../../lib/analytics", () => ({ track: vi.fn() }));
@@ -48,7 +52,9 @@ function Harness({ now = NOW }: { now?: Date }) {
   return <PlusMomentCard moment={moment} name="Dylan" />;
 }
 const render = (now?: Date) => renderToStaticMarkup(<Harness now={now} />);
-const reset = () => { h.locale = "en"; h.kid = false; h.entitlement = { ...trial }; h.store.clear(); };
+// JOURNEY-07: the card's open is the one where the Sunday look-back was just kept (synthetic row, NOW's week).
+const LOOK_BACK = { id: "2026-10-25", feel: "easier", subject: "Out the door", at: "2026-10-30T11:00:00.000Z" };
+const reset = () => { h.locale = "en"; h.kid = false; h.entitlement = { ...trial }; h.store.clear(); h.lookBacks = [{ ...LOOK_BACK }]; };
 afterEach(reset);
 
 describe("the day-11 card", () => {
@@ -59,13 +65,21 @@ describe("the day-11 card", () => {
     expect(html).toContain('data-module="now-plus-moment"');
     expect(html).toContain('dir="ltr"');
     expect(html).toContain("In 10 days with Dylan, you built this.");
+    // Board order: the portrait's leaves, the look-back just kept, then moments kept fill the missing kinds.
+    expect([...html.matchAll(/data-row="([a-zA-Z]+)"/g)].map((m) => m[1])).toEqual(["portrait", "lookBack", "moments"]);
+    expect(html).toContain("Dylan&#x27;s portrait");
+    expect(html).toContain("3 leaves kept");
+    expect(html).toContain("Your first look-back");
+    expect(html).toContain("Out the door: easier");
     expect(html).toContain("3 moments kept");
-    expect(html).toContain("3 things you noticed");
-    expect(html).toContain("Arbor knows 2 things");
+    expect(html).toContain('data-kind="lookBack"');
     expect(html).toContain("All of it stays yours after the trial.");
     expect(html.match(/companion-primary/g)?.length).toBe(1);
     expect(html).toContain('data-testid="plus-moment-open"');
-    expect(html).toContain('data-testid="plus-moment-dismiss"');
+    // "Not now" is a text button, and the eyebrow carries a ✕ that dismisses too.
+    expect(html).toMatch(/class="companion-text-button [^"]*" data-testid="plus-moment-dismiss"/);
+    expect(html).toContain('data-testid="plus-moment-close"');
+    expect(html).toContain(`aria-label="${translate("en", "elev.plusMoment.dismissAria").replace(/'/g, "&#x27;")}"`);
     expect(html).not.toMatch(/%|[€₪]\s?\d|\bof \d/);
   });
 
@@ -76,6 +90,20 @@ describe("the day-11 card", () => {
     expect(html).toContain('dir="rtl"');
     expect(html).toContain(translate("he", "elev.plusMoment.open"));
     expect(html).toContain(translate("he", "elev.plusMoment.row.moments", { n: 3 }));
+  });
+
+  it("nothing on day 11 until a look-back is kept that day (one card, after the look-back)", () => {
+    reset();
+    h.lookBacks = [];
+    expect(render()).toBe("");
+    reset();
+    // Last week's look-back does not open it.
+    h.lookBacks = [{ ...LOOK_BACK, id: "2026-10-18", at: "2026-10-18T17:00:00.000Z" }];
+    expect(render()).toBe("");
+    reset();
+    // A second look-back is "this week's", not the first.
+    h.lookBacks = [{ ...LOOK_BACK, id: "2026-10-18", at: "2026-10-18T17:00:00.000Z" }, { ...LOOK_BACK }];
+    expect(render()).toContain("This week&#x27;s look-back");
   });
 
   it("nothing in kid mode, before day 11, or once dismissed", () => {
@@ -116,9 +144,11 @@ describe("the dismissed receipt", () => {
 
 describe("targets and colour", () => {
   const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "plusMoment.css"), "utf8");
-  it("every button is at least 44px; icons are neutral ink, no verdict colour", () => {
+  it("every button is at least 44px; icons wear kind tokens only, never a verdict colour", () => {
     expect(css).toMatch(/\.plus-moment-btn \{[^}]*min-block-size: 44px/);
-    expect(css).not.toMatch(/--arbor-(green|peach|pink|yellow)(-ink|-soft)?\b/);
+    expect(css).not.toMatch(/--arbor-(green|peach|pink|yellow|danger|success)(-ink|-soft)?\b/);
     expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+    // JOURNEY-07: each record kind has its own token (AB-Plus), the same on every screen.
+    for (const kind of ["routines", "portrait", "adult", "lookBack"]) expect(css).toContain(`.plus-moment-icon[data-kind="${kind}"]`);
   });
 });

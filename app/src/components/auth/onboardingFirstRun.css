@@ -208,3 +208,91 @@ html[lang="he"] .first-run-kicker, .first-run[dir="rtl"] .first-run-kicker { tex
 .first-run-step[data-testid="onboarding-family"] > h1 { font-size: clamp(24px, 6.6vw, 27px); line-height: 1.15; }
 .first-run-step[data-testid="onboarding-family"][data-phase="share"] > h1 { text-align: center; }
 .first-run .first-run-looks .first-run-subhead { font-family: var(--font-sans) !important; font-weight: 700 !important; }
+/* ═══ Design-gap S10 (AB-Onboard): the tap path as the board draws it. Kind colours
+   are --arbor-k-* (a kind, never a verdict); logical properties; 44 px targets. */
+/* JOURNEY-12: one Birthday field, month and year in one box; consent is one line by the button. */
+.first-run-step > fieldset.first-run-birthday { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--fr-field); }
+.first-run-step > fieldset.first-run-birthday:focus-within { box-shadow: inset 0 0 0 2px var(--fr-sapphire); }
+.first-run-birthday legend { float: left; width: 100%; margin: 0 0 2px; padding: 0; font-size: 12px; font-weight: 600; color: var(--arbor-muted); }
+.first-run[dir="rtl"] .first-run-birthday legend { float: right; }
+.first-run-birthday-box { clear: both; display: flex; align-items: center; gap: 6px; }
+.first-run-birthday-box .first-run-field { gap: 0; }
+.first-run-birthday-box .first-run-field:first-child { flex: 0 1 auto; }
+.first-run-birthday-box .first-run-field:last-child { flex: 1 1 5.5ch; min-inline-size: 0; }
+.first-run .first-run-birthday-box :is(input, select) { min-height: 32px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fr-navy); font-size: 16px; font-weight: 500; outline: none; }
+.first-run .first-run-birthday-box select { appearance: none; -webkit-appearance: none; padding-inline-end: 2px !important; field-sizing: content; }
+.first-run-allweask { font-size: 12px; }
+.first-run-step > .first-run-ratherTalk { align-self: center; margin-block-start: auto; }
+.first-run-consent-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 12px; }
+.first-run-consent-line label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; line-height: 1.35; }
+.first-run-consent-line input { min-width: 20px; width: 20px; height: 20px; }
+.first-run-consent-line a { font-size: 12px; }
+/* JOURNEY-02: the first answer, no card box. */
+.first-run-answer-eyebrow { margin: 0; font-size: 12.5px; color: var(--arbor-ink-soft); }
+.first-run-hd { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-sans) !important; font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: .09em !important; text-transform: uppercase; line-height: 1.2 !important; color: var(--arbor-k-moment); }
+.first-run-hd::before { content: ""; display: block; flex: none; width: 3px; height: 12px; border-radius: 2px; background: currentColor; }
+.first-run-hd[data-tone="try"] { margin-block-start: 4px; color: var(--arbor-k-step); }
+.first-run-hd[data-tone="say"] { margin-block-start: 4px; color: var(--arbor-k-kid-i); }
+.first-run[dir="rtl"] .first-run-hd { text-transform: none; letter-spacing: 0 !important; font-size: 12.5px !important; }
+.first-run-step h1.first-run-going { font-size: 22px; font-weight: 500 !important; line-height: 1.25; letter-spacing: 0; }
+.first-run-answer .first-run-try { gap: 10px; }
+.first-run-answer .first-run-try li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; line-height: 1.4; color: var(--fr-navy); }
+.first-run-answer .first-run-try li > span:first-child { width: 26px; height: 26px; border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--arbor-k-step-w); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--arbor-k-step) 35%, var(--arbor-paper-elevated)); color: var(--arbor-k-step); font-size: 11px; }
+.first-run-answer .first-run-try li[data-first] { font-weight: 600; }
+.first-run-answer .first-run-try li[data-first] > span:first-child { background: var(--arbor-k-step); box-shadow: none; color: var(--arbor-on-accent); }
+.first-run-say-panel { margin: 0; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--arbor-k-kid-w); font-family: var(--font-display); font-style: italic; font-size: 17px; line-height: 1.35; color: var(--fr-navy); }
+.first-run[dir="rtl"] .first-run-say-panel { border-radius: 18px 18px 6px 18px; font-style: normal; }
+.first-run-why { font-size: 12.5px; }
+.first-run-answer .first-run-general { font-size: 11.5px; }
+.first-run-answer .first-run-general .msr { display: none; }
+.first-run-answer .first-run-footer-pair { margin-block-start: auto; display: flex; flex-direction: column; gap: 6px; }
+.first-run-answer .first-run-text { min-height: 40px; color: var(--fr-link); font-size: 15px; font-weight: 600; margin: 0; }
+/* JOURNEY-03: the portrait's first day — the ring, the name in the hub, three pencil leaves. */
+.first-run-portrait { align-self: center; width: 200px; max-width: 60%; margin: 0; }
+.first-run-portrait svg { display: block; width: 100%; height: auto; }
+.first-run-portrait-name { font-family: var(--font-display); fill: var(--arbor-ink); }
+.first-run-step h1.first-run-notice-title { font-size: 10.5px !important; color: var(--arbor-k-moment); }
+.first-run[dir="rtl"] .first-run-step h1.first-run-notice-title { font-size: 12.5px !important; }
+.first-run-leaves li { align-items: center; gap: 10px; padding: 10px 12px; border-color: var(--arbor-pencil); }
+.first-run-leaves .first-run-leaf-glyph { width: 26px; height: 26px; background: none; }
+.first-run-leaves .first-run-leaf-glyph path { fill: var(--arbor-paper-elevated); stroke: var(--arbor-pencil); stroke-width: 1.6; stroke-dasharray: 3 2; }
+.first-run-leaves .first-run-leaf-body { gap: 0; }
+.first-run-leaves .first-run-leaf-title { font-size: 14px; }
+.first-run .first-run-leaves .ds-pencil { min-height: 0; padding: 0; border: 0; background: none; color: var(--arbor-ink-soft); font-size: 11.5px; font-weight: 400; }
+.first-run .first-run-leaves .ds-pencil .msr { display: none; }
+/* JOURNEY-09: a found row — date column, title and sub, a status chip; the quotes in one card. */
+.first-run-found li { padding: 0; }
+.first-run .first-run-found-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 60px; padding: 10px 12px; }
+.first-run-found-day { font-size: 12px; font-weight: 600; color: var(--fr-navy); white-space: nowrap; }
+.first-run-found-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.first-run-found .first-run-leaf-title { font-size: 14px; font-weight: 600; }
+.first-run-found-sub { font-size: 11.5px; color: var(--arbor-ink-soft); }
+.first-run-found-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--fr-link); white-space: nowrap; }
+.first-run-found-chip-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; }
+.first-run-found-chip[data-chip="who"], .first-run-found-chip[data-chip="with"] { color: var(--arbor-k-hard-i); }
+.first-run-found-chip[data-chip="who"] .first-run-found-chip-mark, .first-run-found-chip[data-chip="with"] .first-run-found-chip-mark { box-shadow: inset 0 0 0 1.5px var(--arbor-k-hard); color: var(--arbor-k-hard); }
+.first-run-found-chip[data-chip="you"] .first-run-found-chip-mark { background: var(--arbor-k-step-i); color: var(--arbor-on-accent); }
+.first-run-from { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--fr-field); }
+.first-run-from p, .first-run-from ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.6; color: var(--arbor-ink-soft); }
+.first-run-from mark { padding: 1px 3px; border-radius: 4px; background: var(--arbor-k-moment-w); color: var(--arbor-k-moment-i); }
+.first-run-hd[data-tone="neutral"] { color: var(--arbor-ink-soft); }
+.first-run-hd[data-tone="neutral"]::before { display: none; }
+/* JOURNEY-10: CHILDREN and WHO ELSE DOES PICKUPS? cards; the receipt sits under them. */
+.first-run-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--fr-field); }
+.first-run-child-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.first-run .first-run-child-chip { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--fr-line); color: var(--fr-navy); font-size: 13.5px; font-weight: 600; }
+.first-run .first-run-child-chips > .first-run-child-chip:first-child { background: var(--fr-navy); color: var(--arbor-on-accent); box-shadow: none; }
+.first-run .first-run-child-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--fr-sapphire); }
+.first-run .first-run-child-add { align-self: center; min-height: 44px; }
+.first-run-child-fields { display: flex; flex-direction: column; gap: 10px; }
+.first-run-child-fields > .first-run-field, .first-run-child-fields > fieldset.first-run-birthday { gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--fr-field); font-size: 12px; font-weight: 600; color: var(--arbor-muted); }
+.first-run .first-run-child-fields > .first-run-field :is(input, select) { min-height: 32px; padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--fr-navy); font-size: 16px; font-weight: 500; outline: none; }
+.first-run-child-fields .first-run-footer-pair { display: flex; gap: 8px; align-items: center; }
+.first-run-child-fields .first-run-footer-pair .first-run-text { width: auto; margin: 0; }
+.first-run-pickup-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.first-run-avatar { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--arbor-sky-ink); color: var(--arbor-on-accent); font-size: 12px; font-weight: 700; }
+.first-run .first-run-pickup-name input { width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--fr-navy); font-size: 15px; font-weight: 600; outline: none; }
+.first-run .first-run-invite { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--arbor-k-moment-w); color: var(--fr-link); font-size: 13px; font-weight: 600; }
+.first-run-invite-email { gap: 2px; padding: 10px 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--fr-field); font-size: 12px; color: var(--arbor-muted); }
+.first-run .first-run-invite-email input { min-height: 32px; padding: 0; border: 0; background: transparent; font-size: 16px; }
+.first-run-step[data-testid="onboarding-family"] .first-run-kept { order: 0; }
