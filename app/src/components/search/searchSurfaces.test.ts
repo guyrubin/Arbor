@@ -121,7 +121,8 @@ describe("H07 · the phone bar: five places, no Talk, no Menu", () => {
     expect(mobileNav).not.toContain("<Sheet");
     expect(shell).toContain("<CompanionWorkspace");
     expect(workspace).toContain("<ArborLine");
-    expect(workspace).toContain('<CoachTab key={childProfile.id} embedded visible={visible} />');
+    // S6: the answer view adds its own props after `visible`.
+    expect(workspace).toMatch(/<CoachTab key=\{childProfile\.id\} embedded visible=\{visible\}[ />]/);
   });
 
   it("colours stay on tokens; quieter rendering is never opacity", () => {

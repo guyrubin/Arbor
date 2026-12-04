@@ -158,16 +158,13 @@ export function SayThis({
     // page language's quote pair (B-INF-13) and dir="auto" on the text only.
     return (
       <div data-testid="say-this" data-presentation="bubble" role="group" aria-label={title} className="min-w-0 answer-say">
+        {/* ANSWER-06 (T-Answer-System part 6): the read-aloud control is one round
+            teal icon button inside the bubble (44 / 36; its name is its label, the
+            visible word is not drawn), and the answer carries no Copy row. */}
         <div className="answer-say__bubble">
           <p className="answer-say__words" dir="auto">{quoted}</p>
-          <SpeakButton text={text} lang={lang} className="answer-say__speak" />
+          <SpeakButton text={text} lang={lang} size="md" className="answer-say__speak" />
         </div>
-        <div className="answer-say__controls">
-          <button type="button" onClick={handleCopy} className="answer-say__copy">
-            {isCopied ? <><Icon name="check" size={14} /> {copiedLabel}</> : <><Icon name="content_copy" size={14} /> {copyLabel}</>}
-          </button>
-        </div>
-        {fallback}
       </div>
     );
   }

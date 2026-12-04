@@ -38,15 +38,33 @@ function section(html: string, testId: string): string {
   return "";
 }
 
-function expectClosedPanel(markup: string): void {
-  const button = /<button[^>]*>/.exec(markup)?.[0] ?? "";
+/** S6 re-pin (T-Answer-States §4: no accordions under the buttons): the
+ * section is mounted once inside the ONE closed panel "See them" controls
+ * (beside the card on a desk, a sheet on a phone, in place here), and it is
+ * not an accordion of its own. */
+function expectClosedPanel(html: string, testId: string): void {
+  const button = /<button[^>]*data-testid="answer-see-them"[^>]*>/.exec(html)?.[0] ?? "";
   const toggleId = / id="([^"]+)"/.exec(button)?.[1];
   const panelId = / aria-controls="([^"]+)"/.exec(button)?.[1];
   expect(button).toContain('type="button"');
   expect(button).toContain('aria-expanded="false"');
   expect(toggleId).toBeTruthy();
   expect(panelId).toBeTruthy();
-  expect(markup).toContain(`<div id="${panelId}" role="region" aria-labelledby="${toggleId}" hidden=""`);
+  const open = `<div id="${panelId}" role="region" aria-labelledby="${toggleId}" hidden=""`;
+  const start = html.indexOf(open);
+  expect(start).toBeGreaterThan(-1);
+  const pattern = /<(\/?)div\b[^>]*>/g;
+  pattern.lastIndex = start;
+  let depth = 0, end = -1;
+  for (let match = pattern.exec(html); match; match = pattern.exec(html)) {
+    depth += match[1] ? -1 : 1;
+    if (!depth) { end = pattern.lastIndex; break; }
+  }
+  const panel = html.slice(start, end);
+  const own = section(html, testId);
+  expect(own).not.toBe("");
+  expect(panel).toContain(own);
+  expect(own).not.toMatch(/<button[^>]*aria-expanded/);
 }
 
 describe("the document block", () => {
@@ -57,8 +75,8 @@ describe("the document block", () => {
       const html = render(base({ document: doc, parentScript: script }), { lang, onProposeMemory: async () => {} });
       const panel = section(html, "coach-report-document");
       const actions = section(html, "coach-report-actions");
-      expectClosedPanel(panel);
-      expectClosedPanel(actions);
+      expectClosedPanel(html, "coach-report-document");
+      expectClosedPanel(html, "coach-report-actions");
       expect(html.indexOf('data-testid="coach-report-next"')).toBeLessThan(html.indexOf('data-testid="say-this"'));
       expect(html.indexOf('data-testid="say-this"')).toBeLessThan(html.indexOf('data-testid="coach-report-document"'));
       expect(panel).toContain(translate(lang, "coach.doc.titleTyped", { type: doc.documentType }));
@@ -101,7 +119,7 @@ describe("the document block", () => {
     it(`[${lang}] empty document fields use the generic title without invented content or a document handoff`, () => {
       const html = render(base({ document: { documentType: "", keyPoints: [], questionsForProfessional: [], handoffNote: "", suggestedMemory: [] } }), { lang, onProposeMemory: async () => {} });
       const panel = section(html, "coach-report-document");
-      expectClosedPanel(panel);
+      expectClosedPanel(html, "coach-report-document");
       expect(panel).toContain(translate(lang, "coach.doc.title"));
       for (const key of ["coach.doc.keyPoints", "coach.doc.askPro", "coach.doc.remember", "coach.doc.pendingNote"]) expect(panel).not.toContain(escapeHtml(translate(lang, key)));
       expect(html).not.toContain('data-testid="coach-doc-handoff"');
@@ -135,7 +153,7 @@ describe("the professional note", () => {
       const onAddToHandoff = vi.fn();
       const html = render(base({ document: DOC, handoffNotes: { teacher: "Private teacher prefill", professional: "Private clinician prefill" } }), { lang, onAddToHandoff });
       const actions = section(html, "coach-report-actions");
-      expectClosedPanel(actions);
+      expectClosedPanel(html, "coach-report-actions");
       for (const key of ["coach.cards.teacherNote", "coach.cards.professionalNote", "coach.doc.toConsult"]) expect(actions).toContain(translate(lang, key));
       for (const id of ["coach-professional-note", "coach-doc-handoff"]) expect(actions.split(`data-testid="${id}"`)).toHaveLength(2);
       expect(actions).not.toContain("Private teacher prefill");

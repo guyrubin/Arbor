@@ -64,6 +64,17 @@ export interface AnswerHost {
   now?: () => number;
 }
 
+/** The buttons a settled answer shows for this host (the same list the side
+ *  column's "What each button makes" names, so the two never disagree). */
+export function answerButtonsFor(contract: CoachContract, kind: AnswerKind, host: AnswerHost): AnswerButton[] {
+  const now = host.now ?? Date.now;
+  return answerButtons(kind, contract, {
+    speech: voiceSupported(),
+    appointment: Boolean(host.appointment && appointmentToIcs(host.appointment, now())),
+    keepMoment: Boolean(host.keepMoment),
+  });
+}
+
 type Note = { seq: number; text: string; testId: string; link?: { where: string; href: string } | null; undo?: { label: string; onUndo: () => unknown } | null; after?: string | null };
 
 export default function AnswerActions({ contract, kind, lang, host }: {
@@ -75,11 +86,7 @@ export default function AnswerActions({ contract, kind, lang, host }: {
   const t = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const he = lang === "he";
   const now = host.now ?? Date.now;
-  const buttons = answerButtons(kind, contract, {
-    speech: voiceSupported(),
-    appointment: Boolean(host.appointment && appointmentToIcs(host.appointment, now())),
-    keepMoment: Boolean(host.keepMoment),
-  });
+  const buttons = answerButtonsFor(contract, kind, host);
   const has = answerHas(contract);
   const [open, setOpen] = useState<AnswerButtonId | null>(null);
   const [note, setNote] = useState<Note | null>(null);
@@ -266,7 +273,9 @@ export default function AnswerActions({ contract, kind, lang, host }: {
       {note && (
         <div className="answer-receipt" data-testid="answer-receipt-slot">
           <Receipt key={note.seq} testId={note.testId} tone="ink" link={note.link ?? null} undo={note.undo ? { ...note.undo, testId: "answer-receipt-undo" } : null}>
-            {note.text}
+            {/* ANSWER-09 (T-Answer-System part 8): the line itself is the way to where it landed;
+                the shared row's trailing Open is not drawn on the ink bar (coachReport.css). */}
+            {note.link ? <a className="answer-receipt__link" href={note.link.href}>{note.text}</a> : note.text}
           </Receipt>
           {note.after && <p className="answer-receipt__after">{note.after}</p>}
         </div>

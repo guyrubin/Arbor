@@ -36,6 +36,9 @@ import CoachAnswerCards, { type AnswerHost } from "../coach/CoachAnswerCards";
 import { AnswerLive } from "../coach/AnswerParts";
 import { appointmentStartMs, sortAppointments, type Appointment } from "../../lib/careTrack";
 import ToneSheet, { toneLabel } from "../coach/ToneSheet";
+import { useCompactSurface } from "../ui/Sheet";
+import { ANSWER_FOLLOW_PROMPTS, answerViewCopy } from "../coach/answerViewCopy";
+import { answerPlan } from "../coach/answerModel";
 // ENG-21: the in-context value preview — the quiet, dismissible free-vs-Plus
 // card shown BEFORE the coach meter's 402, never after it. Placement, timing
 // and frequency are owned entirely by components/billing/valuePreviewModel.ts; this
@@ -176,7 +179,17 @@ function previousParentText(messages: readonly { sender: string; text: string }[
   return "";
 }
 
-export default function CoachTab({ embedded = false, visible = true }: { embedded?: boolean; visible?: boolean }) {
+/** S6: what the conversation tells its workspace about the thread's settled answer. */
+export type SettledAnswerInfo = { at?: string } | null;
+
+export default function CoachTab({ embedded = false, visible = true, answerView = false, onSettledAnswer }: {
+  embedded?: boolean;
+  visible?: boolean;
+  /** S6 (T-Answer-D): the workspace shows the settled answer as the place's main view. */
+  answerView?: boolean;
+  /** S6: the latest settled structured answer (its time), or null while there is none. */
+  onSettledAnswer?: (info: SettledAnswerInfo) => void;
+}) {
   const {
     selectedLens,
     setSelectedLens,
@@ -1565,6 +1578,16 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
   // Fresh thread: the memory clause and Change; while the weekly notice is due,
   // its sentence leads and Dismiss joins. Docked under a thread with no notice
   // due, the honesty line and the chip remain.
+  // S6 (T-Answer-D): over a settled answer the composer reads as the Line: one row,
+  // "Ask a follow-up about <child>", the Knows chip, the microphone (companionWorkspace.css).
+  const lineCopy = answerViewCopy(uiLang);
+  const composerPlaceholder = answerView ? lineCopy.linePlaceholder(childFirst) : undefined;
+  const composerLineAccessory = answerView && childFirst ? (
+    <span className="coach-line-knows-wrap"><button type="button" className="coach-line-knows" data-testid="coach-line-knows" onClick={() => goToRoute("memory", { section: "coach" })}
+      aria-label={lineCopy.knowsAria(childFirst)}>
+      <bdi>{lineCopy.knows(childFirst)}</bdi>
+    </button></span>
+  ) : undefined;
   const composerFoot = (
     <>
       {(!composerDocked || weeklyNoticeShown) && (
@@ -1663,7 +1686,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             onSend={handleChatSend} onVoice={() => void toggleVoice()} voiceActive={voicePhase !== "off"} voiceLabel={voiceLabel}
             onKeep={(text, photo, parentWritten) => openCaptureSheet({ mode: "text", initialText: text, initialPhoto: photo, ...(parentWritten ? { initialTextParentWritten: true } : {}) })}
             onAttachmentsChange={setComposerFiles}
-            onHardMoment={composerHardMoment} footAction={composerFoot} voiceResting={voiceResting} />
+            onHardMoment={composerHardMoment} footAction={composerFoot} voiceResting={voiceResting}
+            placeholder={composerPlaceholder} wellAccessory={composerLineAccessory} />
           {composerCrisis && (
             <UrgentSupport
               testId="coach-composer-urgent-support"
@@ -1691,6 +1715,36 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
     const turn = chatMessages[i];
     if (turn?.sender === "ai" && turn.contract && !turn.chatLive && !turn.voiceLive) { latestSettledAnswer = i; break; }
   }
+  // S6: on a desk the answer view draws a side column beside the thread; the
+  // latest settled answer portals what it used, what its buttons make and the
+  // rest of the answer into it. A phone keeps them behind "See them" (a sheet).
+  const compactSurface = useCompactSurface();
+  const split = answerView && !compactSurface;
+  const [sideSlot, setSideSlot] = useState<HTMLElement | null>(null);
+  // S6: the workspace turns a settled answer into the place's main view.
+  const settledAt = latestSettledAnswer >= 0 ? (chatMessages[latestSettledAnswer]?.at ?? "") : null;
+  useEffect(() => {
+    if (!onSettledAnswer) return;
+    // A turn saved without its own time is stamped when it is first seen settled.
+    onSettledAnswer(settledAt === null ? null : { at: settledAt || new Date().toISOString() });
+  }, [settledAt, onSettledAnswer]);
+  // S6 (T-Answer-D): entering the answer view (or a new settled answer in it)
+  // brings the parent's question to the top, so the bubble and the card read
+  // first; the thread's own auto-scroll still follows a streaming turn.
+  const answerViewRef = useRef(answerView);
+  answerViewRef.current = answerView;
+  useEffect(() => {
+    if (!answerView || settledAt === null) return;
+    const frame = requestAnimationFrame(() => {
+      if (!answerViewRef.current) return;
+      // Only the transcript scrolls (scrollIntoView would also move the shell's own boxes).
+      const turns = document.querySelectorAll<HTMLElement>('.companion-workspace.is-answer-view [data-companion-message="user"]');
+      const turn = turns[turns.length - 1];
+      const port = turn?.closest<HTMLElement>("[data-companion-scroll]");
+      if (turn && port) port.scrollTop += turn.getBoundingClientRect().top - port.getBoundingClientRect().top - 8;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [answerView, settledAt]);
   const talkWeek = weeklyOn && latestSettledAnswer >= 0
     ? (() => {
         const digest = computeWeeklyContext({
@@ -1866,7 +1920,7 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             "Arbor"; the composer foot carries the AI disclosure and the tone
             chip; "What the coach sees" and its weekly switch live on
             #/memory; the loading state is the streaming row below. */}
-        <div data-companion-messages className={hasThreadContent ? "flex-1 p-4 md:p-6" : "p-0"}>
+        <div data-companion-messages data-answer-split={split || undefined} className={hasThreadContent ? "flex-1 p-4 md:p-6" : "p-0"}>
          <div className="max-w-[760px] mx-auto space-y-3.5 coach-thread-col">
           {/* v10.3: the reading guide and key, once above the thread (shown only when expanded). */}
           {chatMessages.some((m) => m.sender === "ai" && m.contract) && <TalkReadingKey lang={uiLang === "he" ? "he" : "en"} />}
@@ -1976,6 +2030,7 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
                       onOpenFact={(factId) => goToRoute("memory", { fact: factId })}
                       childName={[(childProfile.name || "").split(" ")[0] || childProfile.name, formatChildAge(childProfile, t)].filter(Boolean).join(", ")}
                       provenance={!msg.chatLive && !msg.voiceLive ? { topic: askedWithTopic(chatMessages, idx) } : undefined}
+                      sideSlot={split && idx === latestSettledAnswer ? sideSlot : null}
                     />
                     </>
                   ) : msg.chatLive ? (
@@ -2118,13 +2173,31 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
             // trio is only the fallback when the contract carries none.
             // H01 "Tell me more": at most two suggested follow-ups, then the Ask line.
             const anticipated = (lastMessage?.contract?.followUps?.filter((q) => q.trim()) ?? []).slice(0, 2);
-            const chips = anticipated.length > 0
-              ? anticipated.map((q) => ({ key: q, label: q, prompt: q }))
-              : FOLLOW_UPS.map((q) => ({ key: q.labelKey, label: t(q.labelKey, { name: childFirst || t("learn.yourChild") }), prompt: q.prompt }));
+            // S6 (T-Answer-States §4): the answer's own depth is asked for, never opened: "why" when it carries reasons,
+            // "what else" when it carries more steps or things to notice; the
+            // static pair fills what is left. Two at most, then the Ask line.
+            const depthChips = (() => {
+              const contract = lastMessage?.contract;
+              if (!contract) return [];
+              const view = answerViewCopy(uiLang);
+              const rest = answerPlan(contract).remainder;
+              return [
+                ...(contract.nonDiagnosticHypotheses?.length ? [{ key: "why", label: view.followWhy, prompt: ANSWER_FOLLOW_PROMPTS.why }] : []),
+                ...(rest.moreSteps.length || rest.observe.length || contract.avoid?.length ? [{ key: "more", label: view.followMore, prompt: ANSWER_FOLLOW_PROMPTS.more }] : []),
+              ];
+            })();
+            // ANSWER-06: the depth the card no longer opens leads; the model's
+            // anticipated questions, then the static pair, fill what is left.
+            const chips = [
+              ...depthChips,
+              ...(anticipated.length > 0
+                ? anticipated.map((q) => ({ key: q, label: q, prompt: q }))
+                : FOLLOW_UPS.map((q) => ({ key: q.labelKey, label: t(q.labelKey, { name: childFirst || t("learn.yourChild") }), prompt: q.prompt }))),
+            ].slice(0, 2);
             return (
             // F-TALK-2 (mock L415): three white chips under the last answer,
             // aligned with its text (the 24 px mark + gap); 44 px floor (MOB-03).
-            <div className="flex flex-wrap gap-2 me-auto max-w-[85%] ps-9">
+            <div className="flex flex-wrap gap-2 me-auto max-w-[85%] ps-9 coach-follow-ups" data-testid="coach-follow-ups">
               {chips.map((q) => (
                 <button
                   type="button"
@@ -2272,6 +2345,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
               the docked sticky composer below. */}
           <div ref={chatBottomRef} style={{ scrollMarginBottom: 132 }} />
          </div>
+         {/* S6 (T-Answer-D): the answer view's side column. */}
+         {split && <div ref={setSideSlot} className="answer-side-col" data-testid="answer-side-col" />}
         </div>
 
         {/* COACH-4: the mirrored bottom composer (input+send+photo/mic row) was
@@ -2324,7 +2399,8 @@ export default function CoachTab({ embedded = false, visible = true }: { embedde
         <div
           data-testid="coach-docked-composer"
           className="sticky bottom-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+8px)] lg:bottom-0 z-30"
-          style={{ background: "var(--arbor-paper)", borderTop: "1px solid var(--arbor-rule)", boxShadow: "0 -6px 16px rgba(41,51,63,0.05)" }}
+          // S6: over a settled answer the composer is the floating Line (companionWorkspace.css), no docked bar.
+          style={answerView ? undefined : { background: "var(--arbor-paper)", borderTop: "1px solid var(--arbor-rule)", boxShadow: "0 -6px 16px rgba(41,51,63,0.05)" }}
         >
           {composerSection}
         </div>

@@ -56,7 +56,8 @@ describe("wave 4 · a closed conversation carries no stamp", () => {
     for (const s of stamped) expect(s.spreadAfter, `${s.stamp}="${s.value}" needs {...unstamped} after it`).toBe(true);
     expect(COACH_SRC).toContain("const unstamped = hiddenStamps(embedded && !visible);");
     // The workspace keeps the conversation mounted when closed and says so through `visible`.
-    expect(WORKSPACE_SRC).toContain("<CoachTab key={childProfile.id} embedded visible={visible} />");
+    // S6: the answer view adds its own props after `visible`; the visibility contract is unchanged.
+    expect(WORKSPACE_SRC).toMatch(/<CoachTab key=\{childProfile\.id\} embedded visible=\{visible\}[ />]/);
     expect(WORKSPACE_SRC).toMatch(/hidden=\{!visible\}/);
   });
 
