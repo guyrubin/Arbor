@@ -32,6 +32,7 @@ vi.mock("../../context/ArborContext", () => ({
 }));
 
 import YourPlaybook from "./YourPlaybook";
+import { deriveTopic } from "./weekFocus";
 
 const saved = (id: string, title: string, createdAt: string): InsightRecord => ({
   id, kind: "saved-answer", dateKey: createdAt.slice(0, 10), createdAt, lang: "en", title,
@@ -55,7 +56,13 @@ describe("H02 · Your playbook", () => {
       expect(html).toContain('id="fy-playbook"');
       expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
       expect(html).toContain(translate(lang, "answer.playbook.title"));
-      expect(html.indexOf("Leaving the house in the morning")).toBeLessThan(html.indexOf("Bedtime"));
+      // S9 FORYOU-03 (deliberate change): the list shows each page's SHORT topic name (derived, no
+      // model, until the parent renames it); the raw question moves to the page's Your words.
+      const list = html.slice(html.indexOf('class="fyb-sits"'), html.indexOf("</ul>", html.indexOf('class="fyb-sits"')));
+      expect(list.indexOf(deriveTopic("Leaving the house in the morning", lang))).toBeGreaterThan(-1);
+      expect(list.indexOf(deriveTopic("Leaving the house in the morning", lang))).toBeLessThan(list.indexOf(deriveTopic("Bedtime", lang)));
+      expect(list).not.toContain("Leaving the house in the morning");
+      expect(html).toContain("“Leaving the house in the morning”");
       expect(html.split('data-testid="playbook-item"').length - 1).toBe(2);
       expect(html.split('data-testid="playbook-page"').length - 1).toBe(1);
       // The open page shows its lines (as tools) and, the first time, offers the first line to try.

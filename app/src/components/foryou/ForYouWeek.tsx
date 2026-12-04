@@ -4,6 +4,7 @@ import { goToRoute } from "../../hooks/useHashQuery";
 import { fmtDayTimeV10, fmtDayV10 } from "../../lib/formatDate";
 import { guidedTierOn } from "../../lib/entitlementsGuided";
 import { activeAttempt, journeyOf } from "../../lib/playbookJourney";
+import { savesAbout, topicInSentence, topicOf, weekFocus, type WeekFocus } from "./weekFocus";
 import { routineStepsThisWeek } from "../together/routinesWeek";
 import { ReceiptNoteLine, undoThen, useReceiptNote } from "../ui/Receipt";
 import Icon from "../ui/Icon";
@@ -70,57 +71,116 @@ export interface WeekSignals {
   notes: number;
   steps: number;
   program: ProgramPageModel | null;
-  trying: { text: string; row: InsightRecord } | null;
+  trying: { text: string; row: InsightRecord; endsOn: string } | null;
   focusRow: InsightRecord | null;
+  /** The focus's short topic name (S9: never the raw question). */
   focus: string | null;
+  /** S9 FORYOU-01: the week's ONE focus (trying page > newest saved > open question). */
+  weekFocus: WeekFocus | null;
+  /** The newest note this week (its day), for the dated chip. */
+  newestNoteAt: string | null;
+  /** Another page whose latest try the parent said was easier / harder (last three weeks). */
+  eased: { name: string; own: boolean; at: string } | null;
+  harder: { name: string; own: boolean; at: string } | null;
+  /** Saved pages about the focus's moment. */
+  savesAbout: number;
+  /** When the open family question was asked (focus from the question). */
+  questionAt: string | null;
 }
 
 /** The parent's own signals this week (last seven days). Never another family's, never a score. */
 export function weekSignals(input: {
   now: Date; savedAnswers: readonly InsightRecord[]; behaviorLogs: readonly { timestamp: string }[];
-  actionPlans: Parameters<typeof routineStepsThisWeek>[0]; program: ProgramPageModel | null; briefTitle: string | null;
+  actionPlans: Parameters<typeof routineStepsThisWeek>[0]; program: ProgramPageModel | null;
+  /** Kept for callers; the focus never falls back to the brief's title (S9 FORYOU-01). */
+  briefTitle?: string | null;
+  familyTopic?: { title: string; createdAt?: string } | null;
+  lang?: "en" | "he";
 }): WeekSignals {
+  const lang = input.lang ?? "en";
   const since = input.now.getTime() - 7 * 86_400_000;
   const inWeek = (iso: string | undefined) => { const ms = Date.parse(iso ?? ""); return Number.isFinite(ms) && ms >= since && ms <= input.now.getTime(); };
   const saved = input.savedAnswers.filter((r) => inWeek(r.createdAt));
-  const notes = input.behaviorLogs.filter((l) => inWeek(l.timestamp)).length;
+  const weekNotes = input.behaviorLogs.filter((l) => inWeek(l.timestamp));
+  const newestNoteAt = weekNotes.map((l) => l.timestamp).sort().pop() ?? null;
   const steps = routineStepsThisWeek(input.actionPlans, input.now).steps;
-  let trying: WeekSignals["trying"] = null;
-  for (const row of input.savedAnswers) {
-    const a = activeAttempt(journeyOf(row));
-    if (a && (!trying || a.startedAt > (activeAttempt(journeyOf(trying.row))?.startedAt ?? ""))) trying = { text: a.text, row };
-  }
-  const newest = [...input.savedAnswers].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0] ?? null;
-  const focusRow = trying?.row ?? newest;
-  const focus = focusRow?.title ?? input.briefTitle;
-  return { saved: saved.length, notes, steps, program: input.program?.status === "active" ? input.program : null, trying, focusRow, focus };
+  const focus = weekFocus({ savedAnswers: input.savedAnswers, familyTopic: input.familyTopic ?? null, lang });
+  const focusRow = focus?.row ?? null;
+  const active = focusRow ? activeAttempt(journeyOf(focusRow)) : null;
+  const trying = focus?.source === "trying" && focusRow && active ? { text: active.text, row: focusRow, endsOn: active.endsOn } : null;
+  // What the parent said about their last finished try on another page (their word, dated; never a measure of the child).
+  const said = (want: "easier" | "harder") => {
+    const recent = input.now.getTime() - 21 * 86_400_000;
+    let best: { name: string; own: boolean; at: string } | null = null;
+    for (const row of input.savedAnswers) {
+      if (focusRow && row.id === focusRow.id) continue;
+      const done = journeyOf(row).attempts.filter((a) => a.reflection && a.reflectedAt);
+      const last = done[done.length - 1];
+      if (!last || last.reflection !== want || Date.parse(last.reflectedAt!) < recent) continue;
+      if (!best || last.reflectedAt! > best.at) { const t = topicOf(row, lang, input.savedAnswers); best = { name: t.name, own: t.own, at: last.reflectedAt! }; }
+    }
+    return best;
+  };
+  return {
+    saved: saved.length, notes: weekNotes.length, steps,
+    program: input.program?.status === "active" ? input.program : null,
+    trying, focusRow, focus: focus?.topic.name ?? null, weekFocus: focus, newestNoteAt,
+    eased: said("easier"), harder: said("harder"),
+    savesAbout: focus && focus.source !== "question" ? savesAbout(focus, input.savedAnswers, lang).length : 0,
+    questionAt: focus?.source === "question" ? input.familyTopic?.createdAt ?? null : null,
+  };
 }
 
-export function weekReadText(s: WeekSignals, c: ForYouWeekCopy): string | null {
-  const parts = [
-    s.saved > 0 ? c.readSaved(s.saved) : null,
-    s.notes > 0 ? c.readNotes(s.notes) : null,
-    s.steps > 0 ? c.readSteps(s.steps) : null,
-    s.program ? c.readProgram(s.program.name, s.program.week) : null,
-  ].filter((x): x is string => !!x);
-  if (parts.length === 0 && !s.trying) return null;
-  const list = parts.join(", ");
-  return [list ? c.readThisWeek(list) : null, s.trying ? c.readTrying(s.trying.text.replace(/[.!?。]+$/, "")) : null, s.focus && s.focusRow ? c.readSo(/["“”״]/.test(s.focus) ? s.focus : `“${s.focus}”`) : null].filter(Boolean).join(" ");
+const capFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
+
+/**
+ * S9 FORYOU-02 (AB-ForYou-D): Arbor's read, at most two plain sentences from
+ * the parent's own records, built on SHORT topic names (never quoted raw
+ * text): what went easier or harder after a try, what they are trying or
+ * saved about the focus, then "So this week is about <focus>."
+ */
+export function weekReadText(s: WeekSignals, c: ForYouWeekCopy, lang: "en" | "he" = "en"): string | null {
+  const f = s.weekFocus;
+  const fName = f ? topicInSentence(f.topic, lang) : "";
+  const clauses: string[] = [];
+  if (s.eased) clauses.push(c.clauseEased(s.eased.own ? topicInSentence(s.eased, lang) : s.eased.name));
+  if (s.harder) clauses.push(c.clauseHarder(topicInSentence(s.harder, lang)));
+  if (f && s.trying) clauses.push(c.clauseTrying(fName, fmtDayV10(s.trying.endsOn, lang)));
+  else if (f && f.source === "question") clauses.push(c.clauseQuestion(fName));
+  else if (f) clauses.push(c.clauseSaves(Math.max(1, s.savesAbout), fName));
+  if (s.notes > 0) clauses.push(c.readNotes(s.notes));
+  if (s.steps > 0) clauses.push(c.readSteps(s.steps));
+  if (s.program) clauses.push(c.readProgram(s.program.name, s.program.week));
+  if (clauses.length === 0) return null;
+  // English: a leading derived topic is capitalised by the sentence, mid-sentence it stays lower case.
+  const first = c.readJoin(capFirst(clauses[0]), clauses[1] ?? null);
+  return f ? `${first} ${c.readAbout(fName)}` : first;
 }
 
-export function WeekRead({ c, name, signals, onOpenBook }: { c: ForYouWeekCopy; name: string; signals: WeekSignals; onOpenBook: () => void }) {
+export function WeekRead({ c, name, signals, onOpenBook, lang = "en", onNotThisBrief }: {
+  c: ForYouWeekCopy; name: string; signals: WeekSignals; onOpenBook: () => void; lang?: "en" | "he";
+  /** S9 FORYOU-05: "Not this one" lives in this menu (the brief's row fits one line). */
+  onNotThisBrief?: (() => void) | null;
+}) {
   const [now] = useState(() => new Date());
   const week = weekId(now);
   const [aside, setAside] = useState<string | null>(() => readStored<{ kind: string }>(READ_KEY, week)?.kind ?? null);
   const [open, setOpen] = useState(false);
   const receipt = useReceiptNote();
-  const text = weekReadText(signals, c);
+  const text = weekReadText(signals, c, lang);
+  const day = (iso: string) => fmtDayV10(iso, lang);
+  const f = signals.weekFocus;
+  // S9 FORYOU-02: each chip names its source and its day (or program week).
   const chips = [
-    signals.saved > 0 ? c.sigSaved(signals.saved) : null,
-    signals.notes > 0 ? c.sigNotes(signals.notes) : null,
-    signals.steps > 0 ? c.sigSteps(signals.steps) : null,
+    signals.trying ? c.chipTry(day(signals.trying.endsOn)) : null,
+    f && f.source !== "question" && signals.savesAbout > 1 ? c.chipSaves(signals.savesAbout, topicInSentence(f.topic, lang)) : null,
+    f && f.source === "saved" && signals.savesAbout <= 1 && f.row ? c.chipSaved(day(f.row.createdAt)) : null,
+    f && f.source === "question" && signals.questionAt ? c.chipQuestion(day(signals.questionAt)) : null,
+    signals.eased ? c.chipSaid(c.reflectWords.easier.toLocaleLowerCase(), day(signals.eased.at)) : null,
+    signals.harder ? c.chipSaid(c.reflectWords.harder.toLocaleLowerCase(), day(signals.harder.at)) : null,
+    signals.notes > 0 && signals.newestNoteAt ? (signals.notes === 1 ? c.chipNote(day(signals.newestNoteAt)) : c.chipNotes(signals.notes, day(signals.newestNoteAt))) : null,
+    signals.steps > 0 ? c.chipSteps(signals.steps) : null,
     signals.program ? c.sigProgram(signals.program.name, signals.program.week) : null,
-    signals.trying ? c.sigTrying : null,
   ].filter((x): x is string => !!x);
   const setKind = (kind: string | null) => {
     setAside(kind); writeStored(READ_KEY, kind ? { week, kind } : null); setOpen(false);
@@ -138,15 +198,19 @@ export function WeekRead({ c, name, signals, onOpenBook }: { c: ForYouWeekCopy; 
         <p className="fyw-read-text" dir="auto">{aside ? c.readSetAside : text ?? c.readEmpty}</p>
         <div className="fyw-from">
           {chips.length > 0 && <span className="lbl">{c.readFrom}</span>}
-          {chips.map((g) => <span key={g} className="fyw-sig">{g}</span>)}
+          {chips.map((g) => <span key={g} className="fyw-sig" dir="auto">{g}</span>)}
           <span className="never">{c.readNever}</span>
-          {text && !aside && <button type="button" className="fyw-q" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{c.readNotRight}</button>}
-          {signals.focusRow && <button type="button" className="fyw-q fyw-open" onClick={onOpenBook}>{c.readOpenBook} ›</button>}
+          {(text || onNotThisBrief) && !aside && <button type="button" className="fyw-q" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{c.readNotRight}</button>}
         </div>
+        {signals.focusRow && f && <div className="fyw-row"><button type="button" className="fyw-q fyw-open" data-testid="foryou-read-open" onClick={onOpenBook}><span dir="auto">{c.readOpenPage(topicInSentence(f.topic, lang))}</span> ›</button></div>}
         {open && !aside && (
           <div className="fyw-off" role="group" aria-label={c.readWhatsOff}>
             <span className="lbl">{c.readWhatsOff}</span>
-            {(Object.keys(c.readOpts) as (keyof ForYouWeekCopy["readOpts"])[]).map((k) => <button key={k} type="button" className="fyw-q on-dark" onClick={() => correct(k)}>{c.readOpts[k]}</button>)}
+            {text && (Object.keys(c.readOpts) as (keyof ForYouWeekCopy["readOpts"])[]).map((k) => <button key={k} type="button" className="fyw-q on-dark" onClick={() => correct(k)}>{c.readOpts[k]}</button>)}
+            {onNotThisBrief && (
+              <button type="button" className="fyw-q on-dark" data-testid="academy-pick-not-this"
+                onClick={() => { onNotThisBrief(); setOpen(false); receipt.show({ text: c.notThisBriefDone }); }}>{c.notThisBrief}</button>
+            )}
             <span className="fyw-off-note">{c.readOnlyArbor}</span>
           </div>
         )}
@@ -168,16 +232,20 @@ function readKept(): { text: string; at: string } | null {
   } catch { return null; }
 }
 
-export function ScriptCard({ c, focusRow, briefTitle, compact = false, lang = "en" }: {
+export function ScriptCard({ c, focusRow, briefTitle, focusName, compact = false, lang = "en" }: {
   c: ForYouWeekCopy; focusRow: InsightRecord | null; briefTitle: string | null;
+  /** S9 FORYOU-01: the week's focus by its short name (the read's, the brief's). */
+  focusName?: string | null;
   /** The phone: the short "Keep" label (AB-ForYou-Phone). */
   compact?: boolean; lang?: "en" | "he";
 }) {
   const { savedAnswers = [], seedCoach } = useArbor();
   const receipt = useReceiptNote();
-  // The script: the focus page's own "Say this" lines, else the newest saved script.
+  // S9 FORYOU-01: the script comes from the week's focus page only, so the read,
+  // the brief and the words tell one story. No lines there → Arbor offers to draft them.
   const pick = (row: InsightRecord | null) => (row?.lines ?? []).filter((l) => l.field === "parentScript").map((l) => l.text);
-  const fromRow = pick(focusRow).length ? focusRow : [...savedAnswers].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).find((r) => pick(r).length > 0) ?? null;
+  const fromRow = pick(focusRow).length ? focusRow : null;
+  const fromName = fromRow ? topicOf(fromRow, lang, savedAnswers).name : null;
   const lines = pick(fromRow);
   const text = lines.join("\n");
   // polish 2 Dec (AB-ForYou-D): Arbor's draft stays in pencil until the parent keeps it; Undo after.
@@ -196,10 +264,10 @@ export function ScriptCard({ c, focusRow, briefTitle, compact = false, lang = "e
       receipt.show({ text: c.scriptCopied });
     } catch { /* the parent closed the share sheet: nothing was sent */ }
   };
-  const focus = focusRow?.title ?? briefTitle;
+  const focus = focusName ?? (focusRow ? topicOf(focusRow, lang, savedAnswers).name : null) ?? briefTitle;
   return (
     <section className={`fyw-card fyw-script${isKept ? " kept" : ""}`} aria-labelledby="fyw-script-t" data-testid="foryou-script" data-kept={isKept ? "true" : undefined}>
-      <div className="fyw-row"><span className="fyw-ai">{isKept ? c.scriptKeptKicker : c.scriptKicker}</span>{fromRow?.title && <span className="fyw-small fyw-script-from" dir="auto">{c.scriptFrom(fromRow.title)}</span>}</div>
+      <div className="fyw-row"><span className="fyw-ai">{isKept ? c.scriptKeptKicker : c.scriptKicker}</span>{fromName && <span className="fyw-small fyw-script-from" dir="auto">{c.scriptFrom(fromName)}</span>}</div>
       <h2 className="fyw-card-t" id="fyw-script-t">{c.scriptTitle}</h2>
       {lines.length > 0 ? (
         <>
@@ -361,21 +429,74 @@ export function CheckIn({ c, lang, onSafety, helpLine, helpWords }: { c: ForYouW
 
 /* ── Next for you, and the coach ──────────────────────────────────────────── */
 
-export function NextForYou({ c, lang, items }: { c: ForYouWeekCopy; lang: "en" | "he"; items: { day: Date; kind: string; title: string; go: () => void }[] }) {
+export type NextItem = { day: Date; kind: string; title: string; go: () => void };
+
+/** The day tile: "Tue 17" (EN) / "ג׳ 17" (HE), the board's lilac square. */
+export function dayTile(d: Date, lang: "en" | "he"): string {
+  if (lang === "he") {
+    const wd = new Intl.DateTimeFormat("he-IL", { weekday: "narrow" }).format(d).replace(/^יום\s*/, "");
+    return `${wd}׳ ${d.getDate()}`.replace(/׳׳/, "׳");
+  }
+  return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric" }).format(d);
+}
+
+const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, "\\n");
+
+/** S9 FORYOU-06: an all-day calendar entry for one item (the web's fallback for the phone's calendar). */
+export function nextItemIcs(item: Pick<NextItem, "day" | "kind" | "title">, stamp: Date = new Date()): string {
+  const next = new Date(item.day.getFullYear(), item.day.getMonth(), item.day.getDate() + 1);
+  const uid = `${ymd(item.day)}-${item.title.length}-${Array.from(item.title).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)}@arbor`;
+  const dt = stamp.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Arbor//For you//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:${uid}`, `DTSTAMP:${dt}`, `DTSTART;VALUE=DATE:${ymd(item.day)}`, `DTEND;VALUE=DATE:${ymd(next)}`,
+    `SUMMARY:${icsText(item.title)}`, `DESCRIPTION:${icsText(item.kind)}`, "END:VEVENT", "END:VCALENDAR", "",
+  ].join("\r\n");
+}
+
+const CAL_KEY = "arbor.forYou.calAdded";
+/** The day and a short hash of the title: which rows were added, never what they say. */
+const calKey = (n: Pick<NextItem, "day" | "title">) => `${ymd(n.day)}|${Array.from(n.title).reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7).toString(36)}`;
+function readCal(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(CAL_KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; }
+}
+
+export function NextForYou({ c, lang, items }: { c: ForYouWeekCopy; lang: "en" | "he"; items: NextItem[] }) {
+  const [added, setAdded] = useState<string[]>(() => readCal());
+  const add = (n: NextItem) => {
+    try {
+      const blob = new Blob([nextItemIcs(n)], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `arbor-${ymd(n.day)}.ics`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { /* no download support: nothing was added */ return; }
+    const next = [...added.filter((k) => k !== calKey(n)), calKey(n)].slice(-20);
+    setAdded(next); writeStored(CAL_KEY, next);
+  };
   return (
     <section className="fyw-card" aria-labelledby="fyw-next-t" data-testid="foryou-next">
       <h2 className="fyw-hd" id="fyw-next-t"><i aria-hidden="true" />{c.nextTitle}</h2>
       {items.length === 0 ? <p className="fyw-p">{c.nextEmpty}</p> : (
         <ul className="fyw-next">
-          {items.map((n, i) => (
-            <li key={i}>
-              <button type="button" onClick={n.go}>
-                <span className="day">{fmtDayV10(n.day, lang)}</span>
-                <span className="fyw-col"><span className="k">{n.kind}</span><b dir="auto">{n.title}</b></span>
-                <Icon name="chevron_right" size={18} className="rtl:-scale-x-100" />
-              </button>
-            </li>
-          ))}
+          {items.map((n, i) => {
+            const on = added.includes(calKey(n));
+            const dayLong = fmtDayV10(n.day, lang);
+            return (
+              <li key={i}>
+                <button type="button" className="fyw-next-go" onClick={n.go}>
+                  <span className="day" aria-label={dayLong}>{dayTile(n.day, lang)}</span>
+                  <span className="fyw-col"><span className="k">{n.kind}</span><b dir="auto">{n.title}</b></span>
+                </button>
+                <button type="button" className={`fyw-cal${on ? " on" : ""}`} data-testid="foryou-next-cal" aria-pressed={on}
+                  aria-label={on ? c.calAdded : c.calAdd(n.title, dayLong)} title={on ? c.calAdded : c.calAdd(n.title, dayLong)} onClick={() => add(n)}>
+                  <Icon name={on ? "event_available" : "calendar_month"} size={18} />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
