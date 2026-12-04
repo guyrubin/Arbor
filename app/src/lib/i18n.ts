@@ -2582,7 +2582,7 @@ export const en: Dict = {
   /* ════ KID-1 — Kid Mode chrome (kid register, comic voice — NEVER referenced
      from parent surfaces; register separation is enforced by a test in
      components/kidmode/kidMode.test.ts). Values are the live EN copy moved out
-     of KidDashboard.tsx / KidModeOverlay.tsx / HoldExitButton.tsx. ════ */
+     of the retired kid dashboard, KidModeOverlay.tsx and HoldExitButton.tsx. ════ */
   "kid.greeting": "Hi {name}!",
   "kid.greetingSub": "You're doing amazing today",
   "kid.stars.aria": "{count} stars earned",

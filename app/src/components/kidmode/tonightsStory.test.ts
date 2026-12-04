@@ -77,11 +77,13 @@ describe("B-PLAY-16 · deterministic, family-shaped pick", () => {
 });
 
 describe("B-PLAY-16 · both call sites pass the same inputs; the cover shows the reason", () => {
-  const kid = readFileSync(path.join(here, "KidDashboard.tsx"), "utf8");
+  // KS3-I A8: the kid side's pick now lives in the offline warm-up (it precaches tonight's cover).
+  const kid = readFileSync(path.join(here, "useKidOfflineWarmup.ts"), "utf8");
   const stories = readFileSync(path.join(here, "..", "tabs", "HeroJourneyTab.tsx"), "utf8");
 
   it("the kid home passes read ids, aims, age and the Show-all-ages preference (reason ignored)", () => {
-    const site = kid.slice(kid.indexOf("chooseTonightsStory(data.today, childProfile.id, {"), kid.indexOf("chooseTonightsStory(data.today, childProfile.id, {") + 400);
+    const site = kid.slice(kid.indexOf("chooseTonightsStory(today, childProfile.id, {"), kid.indexOf("chooseTonightsStory(today, childProfile.id, {") + 400);
+    expect(site.length).toBeGreaterThan(100);
     for (const needle of ["readIds: heroReadIds", "aims: aimVirtues(loadCharter())", "ageMonths: ageMonthsFromProfile(childProfile)", 'showAllAges: loadShowAllAges("hero-journeys")']) {
       expect(site, needle).toContain(needle);
     }

@@ -11,7 +11,6 @@ import path from "node:path";
 const read = (rel: string) => readFileSync(path.resolve(__dirname, "..", rel), "utf8");
 const overlay = read("kidmode/KidModeOverlay.tsx");
 const arcade = read("practice/HeroArcade.tsx");
-const dash = read("kidmode/KidDashboard.tsx");
 const prefetch = read("kidmode/kidPrefetch.ts");
 const fallback = read("kidmode/KidStageFallback.tsx");
 
@@ -61,7 +60,7 @@ describe("Kids loading: small home warm-up, selected game ready on intro", () =>
     expect(game).toContain('preloadStudioActivity(activityId)');
   });
   it("both homes return the cancellation function on unmount", () => {
-    expect(dash).toContain('useEffect(() => prefetchKidSurfaces(), []);');
+    expect(read("kidmode/studioV2/studio3/Studio3Home.tsx")).toContain('useEffect(() => prefetchKidSurfaces(), []);');
     expect(read("kidmode/studioV2/StudioHome.tsx")).toContain('useEffect(() => prefetchKidSurfaces(), []);');
   });
 });

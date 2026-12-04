@@ -3,7 +3,7 @@
  *
  * "The shown symbols plus the blank stay contiguous at 320 and 390 px,
  * including five-symbol puzzles." There is no jsdom in this repo, so — exactly
- * like kidDashboard.fold.test.ts proves the fold — the row is proved
+ * like a fold test proves the fold — the row is proved
  * ARITHMETICALLY from the declarations the component actually renders with:
  * this file reads the three `.pattern-sequence*` rules out of index.css,
  * evaluates their clamps at the two phone widths, and stacks them against the

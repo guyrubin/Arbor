@@ -916,7 +916,7 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
     const pinned = initialStoryId ? ageCandidates.find((s) => s.id === initialStoryId) : undefined;
     const displayStories = pinned ? [pinned] : ageCandidates;
     // §3f row 3 — tonight's ONE story for the parent door. Same helper, same
-    // local day key and same per-child seed the kid home uses (KidDashboard),
+    // local day key and same per-child seed Kid Mode uses (useKidOfflineWarmup),
     // so both surfaces name the same story all day. A pinned request (the kid
     // banner deep-link) wins; otherwise the day pick, and only if it survives
     // this surface's own age view — never a story written for another age.

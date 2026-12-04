@@ -10,7 +10,8 @@ import { worldArtwork } from "../practice/worldArtwork";
 
 const SRC = path.resolve(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8");
-const dash = read("components/kidmode/KidDashboard.tsx");
+// KS3-I A8: the retired dashboard banner is gone; the home's warm-up keeps tonight's choice.
+const warm = read("components/kidmode/useKidOfflineWarmup.ts");
 const tab = read("components/tabs/HeroJourneyTab.tsx");
 
 describe("B-KID-42: the banner art is tonight's story cover", () => {
@@ -23,31 +24,14 @@ describe("B-KID-42: the banner art is tonight's story cover", () => {
     // film3d's own lantern-path cover is hero-painted: never shown, and never replaced by the storybook plate.
     expect(worldArtwork("story-the-lantern-path", "film3d")).toBeUndefined();
   });
-  it("the banner picks the cover when the theme has it, else the kid-quest tile", () => {
-    expect(dash).toContain("storyCoverArt(kidTheme, tonightsStory.id) ? `story-${tonightsStory.id}` : \"kid-quest\"");
-    expect(dash).toContain("<WorldScene worldId={tonightsArtId} theme={kidTheme}");
-    // B-BOOK release re-pin: tonight's hero story opens the story surface; a
-    // library book made with the child's own hero (when there is one) opens itself
-    expect(dash).toContain('onClick={() => (tonightLib && onOpenBook ? onOpenBook(tonightLib.book.id) : onOpenSurface("journeys", tonightsStoryId))}');
-  });
 });
 
 describe("B-KID-70 (R-2b): a portrait theme is image-led", () => {
-  it("no sticker portrait over art that already shows a hero; 3:4 side panel; title max 2 lines", () => {
-    expect(dash).toContain("{!tonightLib && !tonightsArtHasHero && ("); // B-BOOK release re-pin
-    expect(dash).toContain("inlineSize: Math.round(KID_HOME_BANNER_BLOCK * 3 / 4)");
-    const banner = dash.slice(dash.indexOf("Today's adventure banner"), dash.indexOf("── Games ──"));
-    expect(banner).toContain("WebkitLineClamp: 2");
-  });
   it("film3d tiles take the 480 derivative only (no 1024 request on the home)", () => {
     for (const id of ["kid-playbank", "kid-hero", "memory"]) {
       expect(worldArtwork(id, "film3d")!.srcSet, id).not.toContain("1024");
     }
     expect(worldArtwork("kid-hero", "storybook")!.srcSet).toContain("960w");
-  });
-  it("the shape comes from the theme, not a component if", () => {
-    expect(dash).toContain('const portrait = KID_THEME_TILE_SHAPE[theme] === "portrait";');
-    expect(dash).not.toMatch(/theme === "film3d"|kidTheme === "film3d"/);
   });
 });
 
@@ -92,7 +76,7 @@ describe("B-KID-70 (R-4b): tonight and the catalogue lead with illustrated stori
     expect(none.story!.id).toBe(pickTonightsStory("2026-10-05", "child-a", { showAllAges: true }).story!.id);
   });
   it("(a) both surfaces pass the same preference (banner and cover name one story)", () => {
-    expect(dash).toContain("prefer: (s) => storyCoverArt(kidTheme, s.id) !== null,");
+    expect(warm).toContain("prefer: (s) => storyCoverArt(kidTheme, s.id) !== null,");
     expect(tab).toContain("prefer: (s) => storyCover(s.id) !== null,");
     expect(tab).toContain("const ageCandidates = illustratedFirst(");
   });
@@ -101,7 +85,6 @@ describe("B-KID-70 (R-4b): tonight and the catalogue lead with illustrated stori
     expect(kidArt("film3d", storyCoverKey("noahs-ark"))?.hasHero).toBe(true);
     // B-BOOK-31: that hero is the reference family's child, so the cover is not offered at all.
     expect(worldArtwork("story-noahs-ark", "film3d")).toBeUndefined();
-    expect(dash).toContain("{!tonightLib && !tonightsArtHasHero && ("); // B-BOOK release re-pin
   });
   it("(d) legacy cover crops and reviewed per-beat plates never receive a duplicate cameo", () => {
     const player = readFileSync(path.join(SRC, "components/stories/HeroScenePlayer.tsx"), "utf8");

@@ -3,6 +3,9 @@
  * numerals in the quest. Layout, glass and motion are a rendered check. */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 const h = vi.hoisted(() => ({ lang: 'en' }));
 vi.mock('../../../../../../context/LanguageContext', () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 import { HudButton, HudChip, HudCoach, HudDock, HudQuest, HudToast, PlayFx, PlayOpening, PlaySetPiece, PlayStage, coachHead } from './index';
@@ -59,7 +62,7 @@ describe.each(['en', 'he'] as const)('play kit: the HUD in %s', lang => {
   it('the opening is the title on the picture and one whole-stage skip button, named in the child’s language', () => {
     const open = stage(lang, true);
     expect(open).toContain(`<h2 class="play-opening__title">${w.title}</h2>`); expect(open).toContain(w.place);
-    expect(open).toMatch(new RegExp(`<button type="button" class="play-opening__skip" aria-label="${w.skip}"`));
+    expect(open).toMatch(new RegExp(`<button type="button" class="play-opening__skip" aria-label="${w.skip}: ${w.title}"`));
     expect(html).not.toContain('play-opening');
   });
   it('the set-piece shows its caption only while it is active', () => {
@@ -79,3 +82,23 @@ describe('play kit: HUD details', () => {
     expect(html).not.toContain('gone'); expect(html).toContain('data-align="end"');
   });
 });
+
+describe('one opening rule (KS3-I B7)', () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const acts = readFileSync(path.join(dir, 'PlayActs.tsx'), 'utf8');
+  const opening = acts.slice(acts.indexOf('export function PlayOpening'), acts.indexOf('export interface PlaySetPieceProps'));
+  it('a maker opening waits for the tap: no timer, no animation end, only the start button calls onDone', () => {
+    expect(opening).toContain('onClick={finish}');
+    expect(opening).not.toMatch(/setTimeout|setInterval|onAnimationEnd/);
+    // The one effect is the Continue skip (KS3-H-2): it ends the shot only when opened by Continue.
+    expect(opening.match(/useEffect/g) ?? []).toHaveLength(1);
+    expect(opening).toContain('useEffect(() => { if (resume) finish(); }, [resume]);');
+    expect(opening).toContain('const resume = useContext(StudioResumeContext);');
+  });
+  it('its start button says what a game opening says: "Tap to begin: <title>", EN and HE', () => {
+    const game = readFileSync(path.join(dir, '../../../StudioGameOpening.tsx'), 'utf8');
+    expect(game).toContain('aria-label={tapToBeginLabel(lang, title)}');
+    expect(opening).toContain('aria-label={tapToBeginLabel(lang, title)}');
+  });
+});
+

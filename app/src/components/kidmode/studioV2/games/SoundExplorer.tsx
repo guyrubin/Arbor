@@ -4,6 +4,7 @@ import { useLanguage } from "../../../../context/LanguageContext";
 import { useArborOptional } from "../../../../context/ArborContext";
 import { GameFinish, GameShell } from "../../game/GameShell";
 import { useKidReadAloudMuted } from "../../audio/kidAudio";
+import { useAnswerFeedback } from "../../game/answerFeedback";
 import { createExplorerAudio, type ExplorerAudio } from "./explorerAudio";
 import { EXPLORER_SOUNDS, type ExplorerSound } from "./gameRules";
 import { GAME_COPY } from "./gameCopy";
@@ -15,7 +16,10 @@ const SOUND_GLYPHS = { steps: Footprints, bell: Bell, landing: Feather };
 
 function ExplorerPlay({ childId }: { childId: string }) {
   const { uiLang } = useLanguage();
-  const copy = GAME_COPY[uiLang === "he" ? "he" : "en"];
+  const lang = uiLang === "he" ? "he" : "en";
+  const copy = GAME_COPY[lang];
+  // KS3-I B5: right and wrong sound (and are said) the same way as in every kid game.
+  const feedback = useAnswerFeedback({ childId, lang });
   const muted = useKidReadAloudMuted(childId);
   const audio = useRef<ExplorerAudio | null>(null);
   const [round, setRound] = useState(0);
@@ -37,23 +41,27 @@ function ExplorerPlay({ childId }: { childId: string }) {
   const clueText = sound === "steps" ? copy.stepClue : sound === "bell" ? copy.bellClue : copy.landingClue;
   const showClue = clue || muted || unavailable;
   const Glyph = matched ? SOUND_GLYPHS[sound] : Waves;
-  const reset = () => { audio.current?.stop(); setRound(0); setMatched(false); setHeard(false); setClue(false); setRetry(false); };
+  // Kid Hebrew stays gender-free now that the line is spoken ("מצאת" speaks to one gender).
+  const matchLine = `${copy.soundMatch} ${copy[sound]}`;
+  // KS3-I B5: the host's face follows the answer seam: happy on a right answer, a curious
+  // tilt (posture only, no new art) on a wrong one, resting otherwise.
+  const hostMood = matched || feedback.mood === "happy" ? "happy" : feedback.mood === "curious" ? "curious" : "idle";
+  const reset = () => { audio.current?.stop(); feedback.clear(); setRound(0); setMatched(false); setHeard(false); setClue(false); setRetry(false); };
   const choose = (choice: ExplorerSound) => {
     if (matched) return;
-    if (choice === sound) { audio.current?.stop(); setMatched(true); setRetry(false); }
-    else setRetry(true);
+    if (choice === sound) { audio.current?.stop(); setMatched(true); setRetry(false); feedback.answer(true, matchLine); }
+    else { setRetry(true); feedback.answer(false, copy.soundRetry); }
   };
-  const next = () => { audio.current?.stop(); setRound(value => value + 1); setMatched(false); setHeard(false); setClue(false); setRetry(false); };
+  const next = () => { audio.current?.stop(); feedback.clear(); setRound(value => value + 1); setMatched(false); setHeard(false); setClue(false); setRetry(false); };
   return <GameShell worldId="sound-explorer" title={copy.sound} instruction={copy.soundInstruction} progress={{ index: round, total: EXPLORER_SOUNDS.length }}>
     <section className="studio-game adventure adventure--bop" data-kit-shell="" dir={uiLang === "he" ? "rtl" : "ltr"}>
       {round === EXPLORER_SOUNDS.length ? <GameFinish title={copy.soundFinish} subtitle={copy.soundSubtitle} onPlayAgain={reset} playAgainLabel={copy.again} homeLabel={copy.home} /> : <>
-        <p className="studio-game-help">{copy.soundHelp}</p>
         {/* B-KID-173: the listening happens on the Bop games' pearl stage, in
             the kit's music room, with Chock (the Studio's host) listening too. */}
         <div className="studio-sound-scene bop-stage">
           <BopScene scene="scene-band" />
-          <div className="studio-sound-cast">
-            <BopFriend friend="chock" mood={matched ? "happy" : "idle"} size={64} className="studio-sound-friend" />
+          <div className="studio-sound-cast" data-host-mood={hostMood}>
+            <BopFriend friend="chock" mood={hostMood === "happy" ? "happy" : "idle"} size={64} className="studio-sound-friend" />
             <div className="studio-sound-emblem" aria-hidden="true"><Glyph /></div>
           </div>
           <div className="studio-game-actions">
@@ -82,7 +90,7 @@ function ExplorerPlay({ childId }: { childId: string }) {
             return <button type="button" className="studio-sound-choice" key={choice} aria-pressed={matched && choice === sound} disabled={matched} onClick={() => choose(choice)}><ChoiceGlyph aria-hidden="true" /><span>{copy[choice]}</span></button>;
           })}
         </div>
-        <p className="studio-game-status" role="status" aria-live="polite">{matched ? `${copy.soundMatch} ${copy[sound]}` : retry ? copy.soundRetry : "\u00a0"}</p>
+        <p className="studio-game-status" role="status" aria-live="polite">{matched ? matchLine : retry ? copy.soundRetry : "\u00a0"}</p>
         {matched && <div className="studio-game-actions"><button type="button" className="studio-game-button studio-game-button--go" onClick={next}><Check aria-hidden="true" size={22} />{round === EXPLORER_SOUNDS.length - 1 ? copy.finish : copy.next}</button></div>}
       </>}
     </section>

@@ -23,6 +23,8 @@ export const ICE_AGE_FRIEND_COPY = {
     },
     say: {
       opening: 'Something big is behind the frost.',
+      /** KS3-I D2: said with the step's own line when the idle hint's hand first shows. */
+      seeHand: 'See the hand?',
       frost: 'Wipe the frost away!',
       eye: 'An eye! It is looking at you.',
       hello: 'Put a hand on the glass.',
@@ -60,7 +62,7 @@ export const ICE_AGE_FRIEND_COPY = {
     secretNote: 'Small ears! Much smaller than an elephant’s, so less warmth escapes.',
   },
   he: {
-    title: 'הממותה השעירה', description: 'פוגשים את הענקית שמאחורי הזכוכית.',
+    title: 'הממותה השעירה', description: 'פוגשים את הענקית מאחורי הזכוכית.',
     instruction: 'באולם הזכוכית של כיפת האופק מחכה ממותה שעירה מאחורי הכפור. מנגבים את הכפור, דואגים לענקית, והולכים איתה אל העדר שלה.',
     place: 'כיפת האופק · החלון אל תקופת הקרח',
     finish: 'לילה טוב, ממותה. חמש תמונות בשמיים.',
@@ -75,6 +77,7 @@ export const ICE_AGE_FRIEND_COPY = {
     },
     say: {
       opening: 'משהו גדול מסתתר מאחורי הכפור.',
+      seeHand: 'רואים את היד?',
       frost: 'מנגבים את הכפור!',
       eye: 'עין! היא מביטה ישר אלינו.',
       hello: 'מניחים יד על הזכוכית.',

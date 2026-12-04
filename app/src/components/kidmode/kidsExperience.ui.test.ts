@@ -176,11 +176,8 @@ describe("Kids experience visual and session contract", () => {
   });
 
   it("B-KID-85: the read-only comics shelf lives in the owner/child-scoped kid library, not behind a home door", () => {
-    const dashboard = read("KidDashboard.tsx");
     const overlay = read("KidModeOverlay.tsx");
     const library = read("KidLibrary.tsx");
-    expect(dashboard).not.toContain('onOpenSurface("comics")');
-    expect(dashboard).not.toContain('tile: "hero-comics"');
     expect(library).toContain("<ScopedKidLibrary key={scope}");
     expect(library).toContain('<KidComicsShelf key={scope} authKey={owner} childProfile={childProfile} variant="madeBefore"');
     // a persisted or parent-door "comics" view still renders the full shelf
@@ -210,10 +207,6 @@ describe("B-KID-06 · kid copy says what the door does", async () => {
     expect(baseEn["kid.quest.title"]).toBeUndefined();
     for (const v of [baseEn["kid.quest.eyebrow"], baseEn["kid.quest.sub"]]) expect(v).not.toMatch(/pick a world|start a hero story/i);
     for (const v of [baseHe["kid.quest.eyebrow"], baseHe["kid.quest.sub"]]) expect(v).not.toContain("בוחרים עולם");
-    const dashboard = read("KidDashboard.tsx");
-    // B-BOOK release re-pin: the library book's title when the banner shows one
-    expect(dashboard).toContain(">{tonightLib ? kidIsolate(tonightLib.book.title[bookLang]) : tonightsTitle}</span>");
-    expect(dashboard).toContain('uiLang === "he" ? tonightsStory.titleHe : tonightsStory.title');
     expect(HERO_STORIES.length).toBeGreaterThan(0);
     for (const s of HERO_STORIES) expect(s.titleHe, s.id).toMatch(/[֐-׿]/);
   });

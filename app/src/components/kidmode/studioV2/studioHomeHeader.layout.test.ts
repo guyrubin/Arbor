@@ -31,7 +31,7 @@ describe("B-KID-162: the phone header keeps the keepsakes chip clear of the gree
     expect(rule(".studio-v2__greeting")).toContain("flex:1 1 0;min-inline-size:0");
   });
   it("round 2: Tab meets the doors in reading order (Hero Stories, Studio, then Playbank, Feelings)", async () => {
-    const { STUDIO_DOOR_ORDER } = await import("./StudioHome");
+    const { STUDIO_DOOR_ORDER } = await import("./studioShell");
     const { STUDIO_V2_WORLDS } = await import("./studioCatalog");
     expect(STUDIO_DOOR_ORDER).toEqual(["stories", "studio", "playbank", "feelings"]);
     expect([...STUDIO_DOOR_ORDER].sort()).toEqual([...STUDIO_V2_WORLDS].sort());

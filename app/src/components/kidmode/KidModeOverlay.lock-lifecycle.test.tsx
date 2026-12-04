@@ -39,7 +39,6 @@ vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: 
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ t: (key: string) => key, uiLang: "en" }) }));
 vi.mock("../../lib/kidModeGate", () => ({ readKidModeState: () => ({ open: h.open, view: "home" }), writeKidModeState: h.writeState }));
 vi.mock("./kidSurfaceTitle", () => ({ useKidSurfaceTitle: () => null }));
-vi.mock("./KidDashboard", () => ({ default: () => null, KID_GAME_TITLE_KEY: {} }));
 vi.mock("./HoldExitButton", () => ({ HoldExitButton: () => null }));
 vi.mock("./KidErrorBoundary", () => ({ KidErrorBoundary: () => null }));
 vi.mock("./KidStageFallback", () => ({ KidStageFallback: () => null }));

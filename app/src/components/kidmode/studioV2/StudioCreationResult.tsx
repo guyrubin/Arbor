@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Droplet, Triangle, Star, Flower2, LampFloor, LibraryBig, Moon, Music2, Panda, Pause, Play, RectangleHorizontal, RectangleVertical, ShoppingBasket, Sprout, Sun } from 'lucide-react';
+import { Check, Droplet, Triangle, Star, Flower2, LampFloor, LibraryBig, Moon, Panda, Pause, Play, RectangleHorizontal, RectangleVertical, ShoppingBasket, Sprout, Sun } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { onKidHush, useKidReadAloudMuted } from '../audio/kidAudio';
 import { createGardenAudio } from './games/adventures/gardenAudio';
@@ -8,7 +8,7 @@ import { HERO_BAND_COPY } from './games/adventures/heroBandCopy';
 import { BAND_GLYPHS } from './games/adventures/heroBandGlyphs';
 import { BAND_MOVES, LOOP_STEPS } from './games/adventures/heroBandRules';
 import { StudioPlayHero } from './StudioPlayHero';
-import { useStudioCreations, type StudioCreation } from './studioCreations';
+import { CREATION_ACTIVITY, useStudioCreations, type StudioCreation } from './studioCreations';
 import type { StudioActivityId } from './studioCatalog';
 import { StudioMakerPreview, isMakerCreation } from './StudioMakerArt';
 import { CornerPicture } from './games/cornerArt';
@@ -22,8 +22,7 @@ import './studioCreations.css';
 
 export const CORNER_GLYPHS = { cushion: RectangleHorizontal, plant: Sprout, books: LibraryBig, lamp: LampFloor, blanket: RectangleVertical, panda: Panda, flowers: Flower2, basket: ShoppingBasket };
 const NOTE_GLYPHS = [Star, Droplet, Triangle];
-/** "Open and remix": the activity that made each kind (one saved doc per kind). */
-export const CREATION_ACTIVITY: Record<StudioCreation['kind'], StudioActivityId> = { corner: 'calm-builder', melody: 'rhythm-garden', dance: 'rhythm-garden', bowl: 'mend-bowl', textile: 'stitch-garden', bottle: 'bottle-lab' };
+export { CREATION_ACTIVITY };
 const COPY = {
   en: { corner: 'Your little world', melody: 'Your own tune', dance: HERO_BAND_COPY.en.keep, bowl: MEND_BOWL_COPY.en.keep, textile: STITCH_GARDEN_COPY.en.keep, bottle: BOTTLE_LAB_COPY.en.keep, keeping: 'Keeping your creation…', kept: 'In your collection', error: 'Your creation is still here. Saving did not finish.', retry: 'Try saving again', play: 'Play my tune', pause: 'Pause', quiet: 'Follow the shapes with sound off.', show: 'Show someone what you made. Can they play it with you?', remix: 'Open and remix', title: 'Things I made', unavailable: 'The sound could not play. You can follow the shapes.' },
   he: { corner: 'העולם הקטן שלך', melody: 'המנגינה שלך', dance: HERO_BAND_COPY.he.keep, bowl: MEND_BOWL_COPY.he.keep, textile: STITCH_GARDEN_COPY.he.keep, bottle: BOTTLE_LAB_COPY.he.keep, keeping: 'שומרים את היצירה…', kept: 'באוסף שלך', error: 'היצירה עדיין כאן. השמירה לא הושלמה.', retry: 'לנסות לשמור שוב', play: 'לנגן את המנגינה שלי', pause: 'לעצור', quiet: 'אפשר לעקוב אחרי הצורות כשהצליל כבוי.', show: 'אפשר להראות למישהו מה יצרת. אולי תנסו יחד?', remix: 'לפתוח וליצור גרסה חדשה', title: 'דברים שיצרתי', unavailable: 'לא הצלחנו להשמיע צליל. אפשר לעקוב אחרי הצורות.' },
@@ -101,12 +100,13 @@ export function StudioCreationResult({ creation, childId }: { creation: StudioCr
     <p>{w.show}</p>
   </div>;
 }
-export function StudioCreationGallery({ childId, onActivity }: { childId: string; onActivity: (id: StudioActivityId) => void }) {
+/** KS3-I A6: the child's creations as tiles of the My creations picture grid (one grid with the
+ *  souvenirs): each is its own picture, with its remix button. */
+export function StudioCreationTiles({ childId, onActivity }: { childId: string; onActivity: (id: StudioActivityId) => void }) {
   const { uiLang } = useLanguage(); const w = COPY[uiLang === 'he' ? 'he' : 'en'];
   const store = useStudioCreations(childId);
-  if (!store.items.length) return null;
-  return <section className="studio-creation-gallery"><h2><Music2 size={24} aria-hidden="true" />{w.title}</h2>{store.items.map(item => <article key={item.id}>
+  return <>{store.items.map(item => <li key={item.id} className="studio-keepsakes__creation" data-studio-creation={item.creation.kind}>
     <CreationPreview childId={childId} creation={item.creation} />
     <button type="button" className="studio-v2__glass-button" onClick={() => { if (store.isCurrent()) onActivity(CREATION_ACTIVITY[item.creation.kind]); }}>{w.remix}</button>
-  </article>)}</section>;
+  </li>)}</>;
 }

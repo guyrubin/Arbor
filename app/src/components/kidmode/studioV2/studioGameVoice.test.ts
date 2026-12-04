@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, studioActivity } from "./studioCatalog";
 import { STUDIO_GAME_VOICES, studioGameVoice } from "./studioGameVoice";
 import { STUDIO_NEXT_FLAG_KEY, STUDIO_NEXT_HOSTS, resetStudioNextFlagForTests } from "./studioNextFlag";
-import { resetHeroBandFlagForTests } from "./heroBandFlag";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const LANGS = ["en", "he"] as const;
 /** Kid register: counts never, verdicts never (app/PRODUCT.md). */
@@ -14,9 +16,9 @@ const store = new Map<string, string>();
 beforeEach(() => {
   store.clear();
   vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
-  resetStudioNextFlagForTests(); resetHeroBandFlagForTests();
+  resetStudioNextFlagForTests();
 });
-afterEach(() => { vi.unstubAllGlobals(); resetStudioNextFlagForTests(); resetHeroBandFlagForTests(); });
+afterEach(() => { vi.unstubAllGlobals(); resetStudioNextFlagForTests(); });
 
 describe("B-GAME-42 studio game voice", () => {
   it("gives every legacy menu game its own guide, three beats and a finish, in both languages", () => {
@@ -84,5 +86,46 @@ describe("B-GAME-42 studio game voice", () => {
     expect(studioGameVoice("beat", "en", "studio").guide).toBe("chock");
     expect(studioGameVoice("mend-bowl", "en", "studio", "aya").guide).toBe("chock");
     expect(studioGameVoice("sneak", "en", "playbank", "pep").guide).toBe("aya");
+  });
+
+  it("opens every authored game on ONE instruction line of eight words or fewer, EN and HE (KS3-I B2)", () => {
+    for (const table of [STUDIO_GAME_VOICES.base, STUDIO_GAME_VOICES.next]) for (const [id, voice] of Object.entries(table)) for (const lang of LANGS) {
+      const intro = voice![lang].intro;
+      expect(intro.trim().split(/\s+/).length, `${id} ${lang}: ${intro}`).toBeLessThanOrEqual(8);
+      expect(intro, `${id} ${lang}: one line`).not.toMatch(/[.!?]\s+\S/);
+      expect(intro, `${id} ${lang}`).not.toMatch(/[0-9]/);
+    }
+  });
+
+  it("the host belongs to the activity: opening guide, in-game friend and finish guide are one crew member (KS3-I B4)", () => {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    /** The crew a game's own source draws as its single friend (a literal, never a list). */
+    const drawn = (file: string): string[] => {
+      const src = readFileSync(path.join(dir, file), "utf8");
+      return [...new Set([...src.matchAll(/<(?:BopFriend|HudCoach)\b[^>]*?\b(?:friend|who)=["']([a-z]+)["']/g)].map(m => m[1]))];
+    };
+    const games: { id: Parameters<typeof studioGameVoice>[0]; file: string; next: "0" | "1" }[] = [
+      { id: "sound-explorer", file: "games/SoundExplorer.tsx", next: "0" },
+      { id: "sound-explorer", file: "games/SoundExplorer.tsx", next: "1" },
+      { id: "calm-builder", file: "games/CalmCorner.tsx", next: "0" },
+      { id: "puzzle", file: "games/adventures/OopsButton.tsx", next: "1" },
+      { id: "river-rescue", file: "games/adventures/RoverDelivery.tsx", next: "1" },
+      { id: "windup-race", file: "games/makers/windupRace/WindupRace.tsx", next: "1" },
+      { id: "clay-theatre", file: "games/makers/clayTheatre/ClayTheatre.tsx", next: "1" },
+      { id: "season-dial", file: "games/makers/seasonDial/SeasonDial.tsx", next: "1" },
+      { id: "maker-desk", file: "games/makers/makerDesk/MakerDesk.tsx", next: "1" },
+      { id: "bottle-lab", file: "games/makers/bottleLab/BottleLab.tsx", next: "1" },
+      { id: "stitch-garden", file: "games/makers/stitchGarden/StitchGarden.tsx", next: "1" },
+    ];
+    for (const game of games) {
+      localStorage.setItem(STUDIO_NEXT_FLAG_KEY, game.next); resetStudioNextFlagForTests();
+      const friends = drawn(game.file);
+      expect(friends, `${game.id}: ${game.file} draws one friend`).toHaveLength(1);
+      for (const lang of LANGS) for (const roomHost of [undefined, "pep", "aya", "chock"] as const) {
+        // The opening and the finish read the same voice record, so its guide is both.
+        const voice = studioGameVoice(game.id, lang, studioActivity(game.id)?.worldId, roomHost);
+        expect(voice.guide, `${game.id} (${lang}, room host ${roomHost ?? "none"}, studioNext=${game.next})`).toBe(friends[0]);
+      }
+    }
   });
 });

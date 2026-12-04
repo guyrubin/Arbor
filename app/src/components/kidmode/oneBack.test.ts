@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { translate } from "../../lib/i18n";
-import { KID_GAME_TITLE_KEY } from "./KidDashboard";
+import { KID_WORLD_NAME_KEY as KID_GAME_TITLE_KEY } from "./kidWorlds";
 import { KID_WORLDS } from "../practice/HeroArcade";
 
 const read = (rel: string) => readFileSync(path.resolve(__dirname, "..", rel), "utf8");
@@ -32,7 +32,7 @@ describe("B-KID-53: one title — the destination's own name", () => {
     }
   });
   it("the arcade publishes the open world's kid name; the reader publishes the book's title", () => {
-    expect(arcade).toContain("const openTitleKey = kidMode && openId ? KID_GAME_TITLE_KEY[openId] : undefined;");
+    expect(arcade).toContain("const openTitleKey = kidMode && openId ? KID_WORLD_NAME_KEY[openId] : undefined;");
     expect(arcade).toMatch(/setKidSurfaceTitle\(openTitle\);\s*return \(\) => setKidSurfaceTitle\(null\);/);
     expect(tab).toContain('const kidStoryTitle = kidMode && activeStory && render ? (uiLang === "he" ? activeStory.titleHe : activeStory.title) : null;');
     expect(tab).toMatch(/setKidSurfaceTitle\(kidStoryTitle\);\s*return \(\) => setKidSurfaceTitle\(null\);/);
@@ -48,7 +48,8 @@ describe("B-KID-53: one back control in Kid Mode", () => {
     expect(tab).toContain('{!kidMode && <span className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{render.title}</span>}');
   });
   it("the overlay keeps Home + the hold-exit", () => {
-    expect(overlay).toContain('onClick={studio3On || isStudioView(view) ? studioBack : () => setView("home")}');
+    // KS3-I A9: one Back router on both homes.
+    expect(overlay).toContain("onClick={studioBack}");
     expect(overlay).toContain("<HoldExitButton onExit={closeKidMode}");
   });
 });

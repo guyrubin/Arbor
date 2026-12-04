@@ -7,27 +7,52 @@ vi.mock("../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLan
 vi.mock("../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: h.items, loaded: true, isCurrent: () => true }) }));
 vi.mock("../rewards/KidSouvenir", () => ({ KidFinishMoment: ({ refId }: { refId: string }) => <span data-finish={refId} />, KidSouvenirSticker: ({ refId }: { refId: string }) => <span data-earned={refId} /> }));
 vi.mock("./StudioHome", () => ({ StudioPortrait: () => null, StudioSky: () => <div data-sky="" />, StudioPortalArt: () => <img alt="" src="neutral-library.webp" /> }));
+// KS3-I A11: the shared sky now lives in the shared shell (C's studioShell).
+vi.mock("./studioShell", async original => ({ ...await original<typeof import("./studioShell")>(), StudioSky: () => <div data-sky="" />, StudioPortalArt: () => <img alt="" src="neutral-library.webp" /> }));
 vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "owner" } }) }));
 vi.mock("../../../hooks/useKidTheme", () => ({ useKidTheme: () => "film3d" }));
 vi.mock("../useChildLibraryBooks", () => ({ useChildLibraryBooks: () => [] }));
 vi.mock("../LibraryBookCover", () => ({ LibraryBookCover: () => null }));
 vi.mock("../../ui/ArborMascot", () => ({ ArborMascot: () => null }));
 vi.mock("./studioProgress", async original => ({ ...await original<typeof import("./studioProgress")>(), useStudioQuestProgress: () => ({ steps: ["spot", "pillows", "lights", "pause"], choices: {}, completed: h.questConfirmed, confirmed: h.questConfirmed, loaded: true }) }));
+vi.mock("./studioCreations", async original => ({ ...await original<typeof import("./studioCreations")>(), useStudioCreations: () => ({ items: [], loaded: true, isCurrent: () => true }) }));
 import { StudioQuest } from "./StudioQuest";
 import { StudioWorld } from "./StudioWorld";
 import { souvenirToAward, souvenirStrip, QUEST_SOUVENIR_REF } from "../rewards/kidSouvenirs";
 import { StudioCollection } from "./StudioCollection";
-const render = () => renderToStaticMarkup(<StudioCollection onActivity={() => {}} onBooks={() => {}} onHome={() => {}} />);
+const render = (over: Partial<React.ComponentProps<typeof StudioCollection>> = {}) => renderToStaticMarkup(<StudioCollection onActivity={() => {}} onOpenBook={() => {}} onHome={() => {}} {...over} />);
 describe("Sky collection shell", () => {
   it("shows only the actual owned puzzle keepsake and shared sky, without an inner Home control", () => {
     h.items = [{ id: "world:puzzle", kind: "world", refId: "puzzle", earnedAt: "2026-10-13T09:00:00Z" }];
     const html = render();
-    expect(html).toContain('class="studio-v2 studio-keepsakes"');
+    expect(html).toContain('class="studio-v2 studio-keepsakes studio-keepsakes--collection"');
     expect(html).toContain("data-sky");
     expect(html.match(/data-earned=/g)).toHaveLength(1);
     expect(html).toContain('data-earned="puzzle"');
     expect(html).not.toContain("My sky");
-    expect(html).toContain("My books");
+    // KS3-I A6: no second books door and no title card; the heading is the page's one name.
+    expect(html).not.toContain("My books");
+    expect(html).not.toContain("data-studio-books");
+    expect(html).not.toContain("studio-keepsakes__heading");
+    expect(html).toMatch(/<h1 class="sr-only" data-studio-collection-title="">My creations<\/h1>/);
+  });
+  it("KS3-I A6: a book keepsake is a tappable cover that opens its own book", () => {
+    h.items = [{ id: "book:lib-synthetic-1", kind: "book", refId: "lib-synthetic-1", earnedAt: "2026-10-13T09:00:00Z" }];
+    const onOpenBook = vi.fn(), onActivity = vi.fn();
+    const tree = StudioCollection({ onActivity, onOpenBook, onHome: vi.fn() });
+    const card = nodes(tree).find(n => n.type === "button" && n.props["data-studio-keepsake"] === "book");
+    expect(card).toBeDefined(); card.props.onClick();
+    expect(onOpenBook).toHaveBeenCalledWith("lib-synthetic-1"); expect(onActivity).not.toHaveBeenCalled();
+  });
+  it("KS3-I A6: the empty page's button opens Chaos Garage on 3.0 and goes home on 2.0, and says so", () => {
+    h.items = [];
+    const garage = render({ onMake: () => {} });
+    expect(garage).toContain('data-studio-keepsakes-make="chaos-garage"');
+    expect(garage).toContain("Let’s make something");
+    const home = render();
+    expect(home).toContain('data-studio-keepsakes-make="home"');
+    expect(home).toContain("Go to my sky");
+    expect(home).not.toContain("Let’s make something");
   });
   it("does not invent silhouettes or owned rows for an empty collection", () => { h.items = []; expect(render()).not.toContain("data-earned"); });
 });
@@ -56,7 +81,7 @@ describe("quest is a distinct completion", () => {
   it("opens the optional quest from its correctly named collection card, never the game", () => {
     h.items = [souvenirToAward([], "world", QUEST_SOUVENIR_REF, new Date())!];
     const onQuest = vi.fn(), onActivity = vi.fn(), onBooks = vi.fn();
-    const tree = StudioCollection({ onQuest, onActivity, onBooks, onHome: vi.fn() });
+    const tree = StudioCollection({ onQuest, onActivity, onOpenBook: onBooks, onHome: vi.fn() });
     const card = nodes(tree).find(n => n.type === "button" && nodes(n.props.children).some(c => c.type === "span" && c.props.children === "A cozy corner"));
     expect(card).toBeDefined(); card.props.onClick();
     expect(onQuest).toHaveBeenCalledTimes(1); expect(onActivity).not.toHaveBeenCalled(); expect(onBooks).not.toHaveBeenCalled();

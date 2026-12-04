@@ -9,10 +9,12 @@ const h = vi.hoisted(() => ({ lang: 'en' }));
 vi.mock('../../../../../../context/LanguageContext', () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 vi.mock('../../../../../../lib/native', () => ({ selectionHaptic: async () => {} }));
 vi.mock('../../../../game/GameShell', () => ({ GameShell: ({ children }: { children: unknown }) => children, GameFinish: () => null }));
+vi.mock('../../../useStudioHero', () => ({ useStudioHero: () => ({ sheet: null, url: '/synthetic-portrait.png', name: 'Noa' }) }));
 vi.mock('../../../../audio/kidAudio', () => ({ kidSfx: () => {}, kidAudioAllowed: () => false, kidAudioContext: () => null, onKidHush: () => () => {} }));
-import ClayTheatre from './ClayTheatre';
+import ClayTheatre, { Premiere } from './ClayTheatre';
+import { CREW, stageLayout, type CrewMood, type PremierePhase } from './clayTheatreRules';
 import { CLAY_THEATRE_COPY } from './clayTheatreCopy';
-import { KIT_SOURCES } from './clayKit';
+import { KIT_CREW, KIT_SOURCES } from './clayKit';
 
 const render = (lang: 'en' | 'he') => { h.lang = lang; return renderToStaticMarkup(<ClayTheatre />); };
 const leaves = (node: unknown, path = ''): [string, string][] => typeof node === 'string' ? [[path, node]] : Object.entries(node as Record<string, unknown>).flatMap(([key, value]) => leaves(value, path ? `${path}.${key}` : key));
@@ -63,5 +65,39 @@ describe('the kit pictures', () => {
       expect(picture.from.length).toBeGreaterThan(8); expect(picture.src480).toBe(picture.src.replace('.webp', '-480.webp'));
       if (/bebe|gobgob/.test(picture.from)) expect(picture.src).toMatch(/bebe|gobgob|crew/);
     }
+  });
+});
+
+describe('KS3-H-4: the premiere seats the child\u2019s own hero, not the stock children', () => {
+  const premiere = (phase: PremierePhase, mood: CrewMood, lang: 'en' | 'he' = 'en', portrait = false) => renderToStaticMarkup(<Premiere layout={portrait ? stageLayout(390, 844) : stageLayout(1280, 720)} phase={phase} moods={CREW.map(() => mood)} screenRef={{ current: null }} words={CLAY_THEATRE_COPY[lang]} reduced={false} />);
+  it('no Bebe or GobGob seat; exactly one hero seat, drawn by the shared hero renderer, named in both languages', () => {
+    for (const portrait of [false, true]) for (const lang of ['en', 'he'] as const) {
+      const html = premiere('dim', 'watching', lang, portrait);
+      expect(html).not.toMatch(/data-crew="(bebe|gobgob)"/);
+      expect(html.match(/data-crew="hero"/g)).toHaveLength(1);
+      expect(html.match(/data-crew="hero"[^>]*>\s*<span[^>]*data-game-hero-source=/g)).toHaveLength(1);
+      expect(html).toContain(`aria-label="${CLAY_THEATRE_COPY[lang].crew.hero}"`);
+      for (const id of ['aya', 'chock', 'pep']) expect(html).toContain(`data-crew="${id}"`);
+    }
+    expect(CLAY_THEATRE_COPY.en.crew.hero).toBe('Your hero'); expect(CLAY_THEATRE_COPY.he.crew.hero).toBe('הגיבור שלך');
+  });
+  it('the end children keep their five-seat facing, height and lean: Pep, last, turns inward to the row', () => {
+    const side = (html: string, id: string) => html.match(new RegExp(`data-crew="${id}"[^>]*>(?:(?!data-crew=).)*?ct-seat__side"[^>]*transform:scaleX\\((-?1)\\)`))?.[1];
+    for (const phase of ['hold', 'lights'] as const) for (const portrait of [false, true]) {
+      const html = premiere(phase, 'turning', 'en', portrait);
+      // aya (first seat) looks right, toward Chock; pep (last seat) looks left, toward the hero.
+      expect(Number(side(html, 'aya')) * KIT_CREW.aya.faces).toBe(1);
+      expect(Number(side(html, 'pep')) * KIT_CREW.pep.faces).toBe(-1);
+    }
+    const html = premiere('dim', 'watching');
+    expect(html).toMatch(/data-crew="aya" data-seat="0"[^>]*--i:0/);
+    expect(html).toMatch(/data-crew="chock" data-seat="1"[^>]*--i:1/);
+    expect(html).toMatch(/data-crew="pep" data-seat="4"[^>]*--i:4/);
+    const layout = stageLayout(1280, 720), pepH = Number(html.match(/data-crew="pep"[^>]*height:([\d.]+)px/)?.[1]);
+    expect(pepH).toBeCloseTo(layout.crewH * (0.62 + 0.38 * KIT_CREW.pep.tall) * 1.04, 1);
+  });
+  it('the hero watches in the dark and cheers to camera at applause', () => {
+    expect(premiere('dim', 'watching')).toMatch(/data-crew="hero" data-mood="watching" data-view="back"/);
+    expect(premiere('applause', 'cheering')).toMatch(/data-crew="hero" data-mood="cheering" data-view="front"/);
   });
 });

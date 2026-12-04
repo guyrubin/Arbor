@@ -5,9 +5,9 @@
  *  a v30 stage, a canal garden, five toys, the Wind-up Racer rover in side view and its parts).
  *  No person, no text, no likeness in any of it. Provenance: docs/design/kids-studio-3-art.json. */
 import { STUDIO_WORLD_HOSTS, STUDIO_CREW_CHEER, type CrewId } from "./studioStageArt";
+import { STUDIO_VALLEY, studioArt, type StudioArtKey } from "./kidThemeManifest";
 
 const K3 = "/visuals/studio-v2/kids3";
-const V30 = "/visuals/studio-v2/v30";
 const FILM = "/visuals/studio-v2/film";
 /** Rooms v2 (B-KID-180): four felt-diorama rooms in the Chaos Garage style, their props and
  *  looping toy sprites. Provenance: docs/design/kids-studio-3-art.json (pack "rooms-v2"). */
@@ -26,13 +26,15 @@ export const STUDIO3_ROOM_PLATES: Record<Studio3RoomId, Studio3Plate> = {
   cozy: { src800: `${K3V2}/cozy-room-800.webp`, srcLarge: `${K3V2}/cozy-room.webp`, largeWidth: 1600, aspect: 1600 / 893 },
 };
 
+/** A shipped v30 door, read from the Studio's own art table (one source for its URL, KS3-I C4). */
+const v30Portal = (key: StudioArtKey) => { const art = studioArt(key); return { src: art.src480, position: art.objectPosition }; };
 /** The portal picture each room wears on the valley (shipped v30 doors and film rooms). */
 export const STUDIO3_PORTALS: Record<Studio3RoomId, { src: string; position: string }> = {
-  toybox: { src: `${V30}/portal-studio-480.webp`, position: "50% 55%" },
-  story: { src: `${V30}/portal-stories-480.webp`, position: "50% 55%" },
+  toybox: v30Portal("studio.portal.studio"),
+  story: v30Portal("studio.portal.stories"),
   sound: { src: `${FILM}/room-music-480.webp`, position: "50% 82%" },
   trail: { src: `${FILM}/room-canal-480.webp`, position: "50% 62%" },
-  cozy: { src: `${V30}/portal-feelings-480.webp`, position: "50% 55%" },
+  cozy: v30Portal("studio.portal.feelings"),
 };
 
 /** One shipped host per room (the same crew cut-outs StudioWorld uses) and its cheer pose. */
@@ -77,4 +79,4 @@ export const STUDIO3_GARAGE = {
 } as const;
 
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */
-export const STUDIO3_VALLEY = { wide: `${V30}/valley-wide.webp`, wide480: `${V30}/valley-wide-480.webp`, tall: `${V30}/valley-tall.webp`, tall480: `${V30}/valley-tall-480.webp` } as const;
+export const STUDIO3_VALLEY = { wide: STUDIO_VALLEY.wide.src, wide480: STUDIO_VALLEY.wide.src480, tall: STUDIO_VALLEY.tall.src, tall480: STUDIO_VALLEY.tall.src480 } as const;

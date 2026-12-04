@@ -7,6 +7,7 @@ import { SectionCard, TrustSafetyBar, cardCls } from "../ui/kit";
 import { RegisterShell, ChoiceTile, MascotSay, PlayButton } from "../ui/playkit";
 import { KidCoin, type KidCoinWash } from "../kidmode/KidCoin";
 import { GameFinish, GameShell } from "../kidmode/game/GameShell";
+import { useAnswerFeedback } from "../kidmode/game/answerFeedback";
 import { BREATHING_PATTERNS, CALM_TOOLS, EMOTION_SCENARIOS, EMOTIONS, type Emotion } from "../../practice/playContent";
 import { usePracticeData } from "../../practice/usePracticeData";
 import { EmotionAvatar } from "../ui/EmotionAvatar";
@@ -106,10 +107,15 @@ export default function FeelingsLabTab() {
     track("practice_event", { kind, domain: "emotional", correct });
   };
 
+  // KS3-I B5: the one answer seam (sound, host face, the line read aloud) — Kid Mode only.
+  const feedback = useAnswerFeedback({ childId: childProfile.id, lang: uiLang === "he" ? "he" : "en" });
   const chooseEmotion = (id: string) => {
     if (pickedEmotion) return;
     setPickedEmotion(id);
     record("emotion-id", id === scenario.answer, scenario.id);
+    const right = id === scenario.answer;
+    // The tile chimes its own correct / try-again (ChoiceTile, the same kidSfx pair); the seam says the line.
+    feedback.answer(right, t(right ? "elev.kids.feelings.yes" : "elev.kids.feelings.retry", { feeling: answerLabel.toLowerCase() }), { sound: false });
   };
 
   // Self-check: the child says how THEY feel; their avatar mirrors it (A4).
@@ -139,6 +145,7 @@ export default function FeelingsLabTab() {
   const activeColor = activeEmotion ? EMOTION_TONE[activeEmotion.id] ?? "var(--arbor-clay)" : "var(--arbor-clay)";
 
   const nextScenario = () => {
+    feedback.clear();
     setScenarioIdx((i) => (i + 1) % EMOTION_SCENARIOS.length);
     setPickedEmotion(null);
     // B-KID-51 (KC-08): ONE kid activity per finished sitting — the

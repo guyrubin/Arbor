@@ -54,6 +54,7 @@ const COLOUR_LITERALS: Readonly<Record<string, number>> = {
   "components/kidmode/studioV2/games/makers/play/makerPlay.css": 0,
   "components/kidmode/studioV2/games/studioGames.css": 0,
   "components/kidmode/studioV2/studioActivityArt.css": 0,
+  "components/kidmode/studioV2/studioBase.css": 0,
   "components/kidmode/studioV2/studioAdventureScene.css": 0,
   "components/kidmode/studioV2/studioBar.css": 0,
   "components/kidmode/studioV2/studioCreations.css": 0,
@@ -146,11 +147,11 @@ describe("B-KID-133: kid type is the kid voices only, never a parent face", () =
 });
 
 describe("B-GAME-25: reduced motion keeps every game and book playable", () => {
-  // The Studio V2 tree shares one kill switch in studioV2.css (`.studio-v2 *`
+  // The Studio V2 tree shares one kill switch in studioBase.css (KS3-I C1; `.studio-v2 *`
   // loses every animation and transition); any other kid stylesheet carries its own.
   const STUDIO_KILL_SWITCH = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.studio-v2 \*\{animation:none!important;transition:none!important/;
   it("the Studio V2 kill switch is in place", () => {
-    expect(read("components/kidmode/studioV2/studioV2.css")).toMatch(STUDIO_KILL_SWITCH);
+    expect(read("components/kidmode/studioV2/studioBase.css")).toMatch(STUDIO_KILL_SWITCH);
   });
   it.each(css.filter((f) => animates(read(f))))("%s animates, so reduced motion turns it off", (f) => {
     const own = /@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(read(f));

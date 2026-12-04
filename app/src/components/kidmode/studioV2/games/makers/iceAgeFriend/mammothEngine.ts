@@ -34,7 +34,8 @@ const PHOTO = 240;
 
 export type Scene = 'hall' | 'steppe';
 export type Task = StepId | 'idle' | 'finale';
-export type Cue = 'waiting' | 'lensReady' | 'calf' | 'thump' | 'call' | 'answer' | 'aurora' | 'star' | 'finaleReady' | 'throughHalf' | 'steppe';
+/** `hint`: the hint hand begins a show of the step in play (KS3-I D2), so the host may say its nudge. */
+export type Cue = 'waiting' | 'lensReady' | 'calf' | 'thump' | 'call' | 'answer' | 'aurora' | 'star' | 'finaleReady' | 'throughHalf' | 'steppe' | 'hint';
 export type FxKind = 'sparkle' | 'dust' | 'drop' | 'glint' | 'ring' | 'petal';
 export interface EngineHooks {
   /** The first touch, key or button: a gesture, so sound may start. */
@@ -917,6 +918,7 @@ export function createMammothEngine(el: EngineElements, hooks: EngineHooks, soun
       if (plan === 'help') { help(); lastInput = time - HINT.again * 0.55; ghostShown[task] = shown + 1; return; }
       if (!ghostPath(0)) return;
       ghostRun = { start: time, at: [0, 0] }; ghostShown[task] = shown + 1;
+      hooks.onCue('hint');
     }
     const t = (time - ghostRun.start) / GHOST.seconds, path = ghostPath(reduced ? 0.5 : t);
     if (t >= 1 || !calm || !path) { ghostRun = null; lastInput = time; showGhost(null, 0, 0); return; }

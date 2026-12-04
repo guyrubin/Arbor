@@ -37,7 +37,8 @@ const stripComments = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
 const HERO = stripComments(read("components/tabs/HeroJourneyTab.tsx"));
-const KID_HOME = stripComments(read("components/kidmode/KidDashboard.tsx"));
+// KS3-I A8: the kid side's Tonight pick lives in the offline warm-up (moved from the kid dashboard).
+const KID_HOME = stripComments(read("components/kidmode/useKidOfflineWarmup.ts"));
 
 /** The player view — everything from the beat renderer down. */
 function playerView(src: string): string {
@@ -103,7 +104,8 @@ describe("§3f row 3 — the parent door leads with tonight's cover", () => {
     expect(HERO).toContain('import { pickTonightsStory, TONIGHT_AIM_REASON_KEY } from "../kidmode/tonightsStory";');
     expect(HERO).toMatch(/pickTonightsStory\(dayKey\(new Date\(\)\), childProfile\.id, \{/);
     // The kid home seeds it the same way, so both surfaces name one story.
-    expect(KID_HOME).toMatch(/chooseTonightsStory\(data\.today, childProfile\.id, \{/);
+    expect(KID_HOME).toContain("const today = dayKey(new Date());");
+    expect(KID_HOME).toMatch(/chooseTonightsStory\(today, childProfile\.id, \{/);
   });
 
   it("stamps ONE dominant cover as the first module, carrying the declared move", () => {

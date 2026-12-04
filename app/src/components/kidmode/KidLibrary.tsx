@@ -9,16 +9,20 @@
  *
  * - No filters, no ages, no "ORIGINAL" ribbon, no virtue tags, no counts.
  * - A finished book carries the small read mark (KidBookCover).
+ * - KS3-I C8: a book without its own cover is a title card; neighbouring
+ *   title cards stand on different Studio plates (kidBookPlates, for the
+ *   grid's measured column count: 2 at phone width, 3+ from sm up), and the
+ *   title is shown once per tile (on the card, not again under it).
  * - A child with nothing to read gets an honest line with the hero, never a
  *   grid of content written for someone else.
  * - Zero model calls: covers are static art or token title cards.
  */
-import { useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { ChildProfile, HeroStorySpec } from "../../types";
-import type { KidThemeId } from "../../lib/kidThemeManifest";
+import { storyCoverArt, type KidThemeId } from "../../lib/kidThemeManifest";
 import { kidsStoriesText } from "../../lib/i18nElevation/kidsStories";
 import { HeroAvatar, resolveHeroUrl } from "../ui/HeroAvatar";
-import { KID_BOOK_EAGER_COUNT, KidBookCover } from "./KidBookCover";
+import { KID_BOOK_EAGER_COUNT, KidBookCover, kidBookPlates } from "./KidBookCover";
 import KidComicsShelf from "./KidComicsShelf";
 import { kidIsolate } from "./kidText";
 import { heroSheetOwnerKey, subscribeHeroSheetOwner } from "../../lib/heroSheetStore";
@@ -33,6 +37,25 @@ export interface KidLibraryProps {
   /** The story whose book is opening (its cover is busy; the grid is inert). */
   loadingId: string | null;
   onOpen: (story: HeroStorySpec) => void;
+}
+
+/** KS3-I C8: the number of columns the grid actually lays out (its resolved track list), kept
+ *  current as the width changes; `fallback` before layout and where measuring is unavailable. */
+function useGridColumns(el: HTMLElement | null, fallback: number): number {
+  const [columns, setColumns] = useState(fallback);
+  useLayoutEffect(() => {
+    if (!el || typeof getComputedStyle !== "function") return;
+    const measure = () => {
+      const tracks = getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).filter((t) => t && t !== "none").length;
+      setColumns(tracks > 0 ? tracks : fallback);
+    };
+    measure();
+    if (typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el, fallback]);
+  return columns;
 }
 
 export default function KidLibrary(props: KidLibraryProps) {
@@ -51,10 +74,15 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
   const [readingComic, setReadingComic] = useState(false);
   // B-BOOK-26: the child's own approved portrait on every title-card cover (never a shared likeness).
   const ownHero = resolveHeroUrl(childProfile) ? <HeroAvatar size={40} mood="wave" animate={false} ring={false} badge={false} decorative /> : undefined;
+  // The tile before and the tile above are a title card's neighbours; "above" is `columns` back,
+  // measured from the laid-out grid (2 at phone width, 3+ in the sm+ auto-fit grid).
+  const [grid, setGrid] = useState<HTMLUListElement | null>(null);
+  const columns = useGridColumns(grid, 2);
+  const plates = kidBookPlates(books.map((b) => ({ pack: b.story.pack, titleCard: !storyCoverArt(theme, b.story.id) })), columns);
   return (
     <div className="space-y-6" data-testid="kid-library">
       {!readingComic && (books.length > 0 ? (
-        <ul data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>
+        <ul ref={setGrid} data-kid-studio="" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,240px))] sm:justify-center" data-kid-library-grid="" style={{ listStyle: "none", margin: 0, padding: 0 }} aria-busy={loadingId ? true : undefined}>
           {books.map((b, i) => (
             <li key={b.story.id} style={{ opacity: loadingId && loadingId !== b.story.id ? 0.6 : 1 }}>
               <KidBookCover
@@ -68,6 +96,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
                 readLabel={kidsStoriesText("kidBooks.readMark", lang)}
                 onOpen={() => { if (!loadingId) onOpen(b.story); }}
                 hero={ownHero}
+                plate={plates[i]}
               />
             </li>
           ))}

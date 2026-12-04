@@ -323,5 +323,5 @@ export function hintFor(act: Act, deeds: Deeds): HintId | null {
   if (act === 'dress') return deeds.stuck === 0 ? 'stickOn' : deeds.turned === 0 ? 'turn' : null;
   return null;
 }
-export const HINT_FIRST_MS = 1600;
-export const HINT_AGAIN_MS = 6000;
+// When the hand comes (a first show, one repeat, then never on that gesture)
+// is the makers' one idle hint: play/idleHintTimings idleHintDue (KS3-I D2).

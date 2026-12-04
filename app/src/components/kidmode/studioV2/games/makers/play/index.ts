@@ -13,7 +13,8 @@ export type { PlayOpeningProps, PlaySetPieceProps } from './PlayActs';
 export {
   useShake, usePointerParallax, useReducedMotion, prefersReducedMotion, hitPause, releaseHitPause, spring, springFor,
   cameraTransform, CAMERA_HOME, clamp, lerp, seededRandom, roundSeed, pick, shuffled,
+  useIdleHint, idleHintDue, IDLE_HINT,
 } from './playJuice';
-export type { PlayCamera, SpringName, ParallaxOptions } from './playJuice';
+export type { PlayCamera, SpringName, ParallaxOptions, IdleHint, IdleHintOptions } from './playJuice';
 export { createPlaySound, playNote, chainStep, PLAY_AMBIENCE, PLAY_ROOTS, PLAY_PEAK, PLAY_BED_PEAK, PLAY_STEPS } from './playSound';
 export type { PlaySound, PlayKey, PlayAmbience } from './playSound';

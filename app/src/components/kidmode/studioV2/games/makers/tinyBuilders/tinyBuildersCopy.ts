@@ -12,7 +12,7 @@
  * Blanks `{0}` are filled by `tinyLine` (in the rules). */
 export const TINY_BUILDERS_COPY = {
   en: {
-    title: 'Tiny Structures', description: 'Build a tiny lander. Dive to find a real one.',
+    title: 'Tiny Structures', description: 'Build a lander. Find a real one.',
     instruction: 'On the TrailBench, snap together a model of a phage: a tiny lander that visits only bacteria. Then dive into a drop of pond water, find a real one and help it land.',
     finish: 'You landed a phage!', transfer: 'Away from the screen: make one from a paper cup, a straw and six bendy pipe-cleaner legs.',
     place: 'Wonderworks · the TrailBench', openLine: 'Let’s build a tiny lander!',
@@ -66,7 +66,7 @@ export const TINY_BUILDERS_COPY = {
     scene: 'The TrailBench in Wonderworks',
   },
   he: {
-    title: 'מבנים זעירים', description: 'בונים נחתת זעירה. צוללים למצוא אמיתית.',
+    title: 'מבנים זעירים', description: 'בונים נחתת. צוללים למצוא אמיתית.',
     instruction: 'על שולחן העבודה מרכיבים דגם של פאג׳: נחתת זעירה שמבקרת רק אצל חיידקים. אחר כך צוללים לתוך טיפה של מי בריכה, מוצאים פאג׳ אמיתי ועוזרים לו לנחות.',
     finish: 'הפאג׳ נחת!', transfer: 'הרחק מהמסך: בונים אחד מכוס נייר, קשית ושש רגליים מחוטי ניקוי מתכופפים.',
     place: 'סדנת הפלאות · שולחן העבודה', openLine: 'בונים נחתת זעירה!',

@@ -28,7 +28,7 @@ export const WINDUP_RACE_COPY = {
     keys: 'Space winds the key. Enter lets Rover go. In a run, hold Space to lean into the wind. The up and down arrows pick the plank or the rug road. The H key sounds the horn.',
   },
   he: {
-    title: 'מכונית קפיץ', description: 'מותחים את הקפיץ של רובר. משחררים.', instruction: 'מסובבים את המפתח ומותחים את הקפיץ של רובר. יותר סיבובים, יותר נסיעה.',
+    title: 'מכונית קפיץ', description: 'מותחים את רובר. משחררים.', instruction: 'מסובבים את המפתח ומותחים את הקפיץ של רובר. יותר סיבובים, יותר נסיעה.',
     finish: 'רובר דהר עד הסוף!', transfer: 'הרחק מהמסך: מותחים צעצוע עם קפיץ, או מגלגלים מכונית צעצוע במורד, ורואים איפה היא עוצרת.',
     place: 'סדנת הפלאות · רצפת הביתן',
     chapters: { theStraight: 'הישורת', gustAlley: 'שביל המשבים', longCourse: 'המסלול הארוך', sunArches: 'קשתות השמש' },

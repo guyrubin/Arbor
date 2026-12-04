@@ -26,6 +26,8 @@
 .oops-petal[data-half=true] > .oops-petal__art { scale: .8; }
 /* The order, as a number on each petal the toy has opened. It stays upright. */
 .oops-petal__chip { position: absolute; z-index: 1; inset-block-start: calc(50% - 15px); inset-inline-start: calc(50% - 15px); rotate: calc(var(--petal, 0) * -72deg); box-shadow: 0 1px 3px var(--bop-shade); pointer-events: none; }
+.oops-petal__pips { display: flex; inset-inline-start: 50%; translate: -50% 0; gap: 3px; align-items: center; justify-content: center; }
+.oops-pip { display: block; inline-size: 7px; block-size: 7px; border-radius: 50%; background: currentColor; }
 
 .oops-hub { position: absolute; z-index: 2; inset-block-start: calc(50% - 29px); inset-inline-start: calc(50% - 29px); inline-size: 58px; block-size: 58px; pointer-events: none; }
 .oops-hub > .bop-sprite { aspect-ratio: auto 1 / 1; }

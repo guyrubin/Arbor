@@ -3,9 +3,8 @@
  * deployed, its lid screen up) and shipped kit props and companions. Every
  * picture is ONE constant here: its path, its pixel size and the kit file it
  * comes from. Strings and numbers only: the cover imports this too. */
-import { STUDIO_BOP_ROOT, STUDIO_MAKERS_ROOT, STUDIO_V30_ROOT } from '../../../../../../lib/kidThemeManifest';
+import { STUDIO_BOP_ROOT, STUDIO_MAKERS_ROOT, STUDIO_VALLEY } from '../../../../../../lib/kidThemeManifest';
 const BOP = STUDIO_BOP_ROOT;
-const V30 = STUDIO_V30_ROOT;
 const MADE = STUDIO_MAKERS_ROOT;
 export interface KitPicture { readonly src: string; readonly src480: string | null; readonly width: number; readonly height: number; readonly source: string }
 const bop = (stem: string, width: number, height: number, small = false): KitPicture => ({ src: `${BOP}${stem}.webp`, src480: small ? `${BOP}${stem}-480.webp` : null, width, height, source: `shipped app art: bop/${stem}` });
@@ -39,7 +38,7 @@ export const DESK_KIT = {
   /** Keepsakes on the show steps for the older creation kinds. */
   cushion: bop('item-cushion', 252, 150), band: bop('item-band', 186, 146), journal: bop('item-journal', 269, 196),
   /** The desktop wallpaper inside the computer: the valley, shown in chunky squares. */
-  valley: { src: `${V30}valley-wide-480.webp`, src480: null, width: 480, height: 320, source: 'shipped app art: v30/valley-wide-480' } as KitPicture,
+  valley: { src: STUDIO_VALLEY.wide.src480, src480: null, width: 480, height: 320, source: 'shipped app art: the Horizon Valley (STUDIO_VALLEY.wide, its 480 rendition)' } as KitPicture,
 } as const;
 
 /** The lid's glass, as corners in the bench picture (percent of its box):

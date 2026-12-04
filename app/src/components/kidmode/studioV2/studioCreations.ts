@@ -1,11 +1,13 @@
 import { useAuth } from '../../../context/AuthContext';
 import { useChildCollection } from '../../../hooks/useChildCollection';
+import { kidStoreAccess } from '../rewards/kidStoreAccess';
 import { CORNER_OBJECTS, type CornerLayout } from './games/gameRules';
 import type { NoteId } from './games/adventures/adventureRules';
 import { validDance, type MoveId } from './games/adventures/heroBandRules';
 import { validBowl, type BowlCreation } from './games/makers/mendBowl/mendBowlRules';
 import { validTextile, type TextileCreation } from './games/makers/stitchGarden/stitchGardenRules';
 import { validBottle, type BottleCreation } from './games/makers/bottleLab/bottleLabRules';
+import type { StudioActivityId } from './studioCatalog';
 
 export type StudioCreation =
   | { kind: 'corner'; layout: CornerLayout; light: 'day' | 'evening' | 'night'; scene: 'treehouse' | 'garden' | 'sky' }
@@ -14,6 +16,8 @@ export type StudioCreation =
   | BowlCreation
   | TextileCreation
   | BottleCreation;
+/** "Open and remix": the activity that made each kind (one saved doc per kind). */
+export const CREATION_ACTIVITY: Record<StudioCreation['kind'], StudioActivityId> = { corner: 'calm-builder', melody: 'rhythm-garden', dance: 'rhythm-garden', bowl: 'mend-bowl', textile: 'stitch-garden', bottle: 'bottle-lab' };
 export interface SavedStudioCreation { id: string; ownerId: string; childId: string; creation: StudioCreation }
 /** Only bounded toy choices are saved. No portrait, photo, feeling, recording,
  * free text, ability score or interaction history is part of this contract. */
@@ -53,4 +57,19 @@ export function useStudioCreations(childId: string) {
       await store.upsert({ id: clean.kind, ownerId, childId, creation: clean }, { requireAcknowledgement: true });
     },
   };
+}
+
+/** KS3 Stream G (BP H6): the creations the valley home may offer to continue. Read-only, no new
+ *  saved kind. A row counts only once it is read back as acknowledged: the listener tracks write
+ *  metadata (a snapshot holding a pending local write is not confirmed), a listener error or a
+ *  stale scope shows nothing, and every row passes the same scope/shape guard as the collection. */
+export function useConfirmedStudioCreations(childId: string) {
+  const { user } = useAuth();
+  const ownerId = user?.uid ?? 'local';
+  const store = useChildCollection<SavedStudioCreation>(childId, 'studioCreations', { trackConfirmation: true, acceptCachedNoPendingWrites: true });
+  // The souvenirs' access rule (kidStoreAccess): with Firebase configured, only a real signed-in
+  // owner on the remote store; a signed-out or sandbox visitor sees nothing.
+  const canAccess = kidStoreAccess(user?.uid, store.remote);
+  const confirmed = canAccess && store.loaded && store.confirmed && !store.error && store.isCurrent();
+  return { loaded: store.loaded, items: confirmed ? store.items.filter(item => creationForScope(item, ownerId, childId)) : [] };
 }

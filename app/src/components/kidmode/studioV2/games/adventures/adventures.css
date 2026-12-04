@@ -3,7 +3,7 @@
 /* Authored water, wood and instrument pigments reuse the frozen material palette.
    Interface surfaces and feedback keep the semantic Studio register. */
 /* Studio V2 chrome is shared (v30 register: frosted pearl, graphite primary, teal done, signal for a lit or next cue). Each game has a separate authored play scene. */
-.adventure { --studio-text: var(--studio-deep-ink); --studio-text-soft: var(--studio-ink-soft); --studio-edge: var(--studio-line); --studio-glass: var(--studio-surface); --adv-ink: var(--studio-deep-ink); color: var(--studio-text); background: var(--studio-canvas-soft); border: 1px solid var(--studio-edge); border-radius: var(--studio-radius-panel); padding: clamp(16px,3vw,28px); max-inline-size: 1040px; margin-inline: auto; box-shadow: 0 18px 44px var(--studio-shade), inset 0 1px 0 var(--studio-surface); font-family: var(--studio-font); }
+.adventure { --adv-ink: var(--studio-deep-ink); color: var(--studio-text); background: var(--studio-surface); border: 1px solid var(--studio-edge); border-radius: var(--studio-radius-panel); padding: clamp(16px,3vw,28px); max-inline-size: 1040px; margin-inline: auto; box-shadow: 0 18px 44px var(--studio-shade), inset 0 1px 0 var(--studio-surface); font-family: var(--studio-font); }
 .adventure button { font-family: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .adventure button:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: 4px; }
 .adventure button:disabled { cursor: default; }

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { translate } from "../../lib/i18n";
-import { KID_GAME_TITLE_KEY } from "./KidDashboard";
+import { KID_WORLD_NAME_KEY as KID_GAME_TITLE_KEY } from "./kidWorlds";
 import { KID_THEME_IDS } from "../../lib/kidThemeManifest";
 import { STUDIO_MAKER_IDS } from "./studioV2/studioCatalog";
 import { studioCopy } from "./studioV2/studioCopy";

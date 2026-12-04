@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 
 type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
-const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en", muted: false, childId: "child-a", audio: { load: vi.fn(async () => true), play: vi.fn(() => true), stop: vi.fn(), dispose: vi.fn() } }));
+const h = vi.hoisted(() => ({ sfx: vi.fn(), cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en", muted: false, childId: "child-a", audio: { load: vi.fn(async () => true), play: vi.fn(() => true), stop: vi.fn(), dispose: vi.fn() } }));
 vi.mock("react", async original => {
   const actual = await original<typeof import("react")>();
   return { ...actual,
@@ -13,6 +13,12 @@ vi.mock("react", async original => {
       return [slot.value, (next: unknown) => { slot.value = typeof next === "function" ? (next as (value: unknown) => unknown)(slot.value) : next; }];
     },
     useRef(initial: unknown) { return (h.slots[h.cursor++] ??= { value: { current: initial } }).value; },
+    useCallback(callback: unknown, deps: readonly unknown[]) {
+      const index = h.cursor++, old = h.slots[index];
+      if (old?.deps && old.deps.length === deps.length && old.deps.every((value, i) => Object.is(value, deps[i]))) return old.value;
+      h.slots[index] = { value: callback, deps }; return callback;
+    },
+    useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
     useEffect(effect: () => void | (() => void), deps: readonly unknown[]) {
       const index = h.cursor++, old = h.slots[index];
       if (old?.deps && old.deps.length === deps.length && old.deps.every((value, i) => Object.is(value, deps[i]))) return;
@@ -24,7 +30,9 @@ vi.mock("react", async original => {
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 vi.mock("../../../../context/ArborContext", () => ({ useArborOptional: () => ({ childProfile: { id: h.childId } }) }));
 vi.mock("../../game/GameShell", () => ({ GameShell: () => null, GameFinish: () => null }));
-vi.mock("../../audio/kidAudio", () => ({ useKidReadAloudMuted: () => h.muted, kidSfx: vi.fn() }));
+vi.mock("../../audio/kidAudio", () => ({ useKidReadAloudMuted: () => h.muted, kidSfx: h.sfx, kidSay: vi.fn(() => 0), onKidHush: () => () => {} }));
+vi.mock("../../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));
+vi.mock("../../../../lib/kidModeGate", () => ({ isKidModeActive: () => true, subscribeKidMode: () => () => {} }));
 vi.mock("../studioCreations", () => ({ useStudioCreations: () => ({ items: [], loaded: true, isCurrent: () => true }) }));
 vi.mock("./explorerAudio", () => ({ createExplorerAudio: () => h.audio }));
 
@@ -106,6 +114,14 @@ describe("Sound Explorer real play", () => {
     clickText("A bell"); expect(textButton("Next sound")).toBeUndefined();
     clickText("Footsteps"); clickText("Next sound"); clickText("A bell"); clickText("Next sound");
     clickText("A soft landing"); clickText("Finish exploring"); expect(finished()).toBe(true); expect(h.audio.play).not.toHaveBeenCalled();
+  });
+  it("KS3-I B5: a wrong source plays the gentle try-again, a right one the correct chime (the one answer seam)", () => {
+    component = SoundExplorer; h.sfx.mockClear(); render();
+    clickText("A bell"); expect(h.sfx).toHaveBeenLastCalledWith("tryAgain");
+    clickText("Footsteps"); expect(h.sfx).toHaveBeenLastCalledWith("correct");
+    expect(h.sfx.mock.calls).toEqual([["tryAgain"], ["correct"]]);
+    // The parent-register help paragraph is gone from the kid view.
+    expect(render().some(node => node.props.className === "studio-game-help" && textOf(node).includes("Explore three sounds"))).toBe(false);
   });
   it("retries missing audio after a failed tap without autoplaying on recovery", async () => {
     component = SoundExplorer;

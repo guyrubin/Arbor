@@ -94,6 +94,19 @@ export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | unde
   return STUDIO3_ROOMS[room].filter((s) => s.target.kind !== "activity" || studioActivityFits(s.target.id, child, lang, now, options));
 }
 
+/** One tile of the All games sheet: an activity, or Chaos Garage (under the Toybox). */
+export type Studio3SheetTile = { kind: "activity"; id: StudioActivityId } | { kind: "chaosGarage" };
+/** KS3-I A1: the All games sheet is a picture index of the rooms. Each section is a room (in
+ *  valley order) holding that room's activity spots this child is offered, plus Chaos Garage under
+ *  the room whose wall opens it. A room with nothing to offer is left out. Every activity appears
+ *  exactly once (each is placed in one room), so the sheet and the rooms always agree. */
+export function studio3SheetSections(child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): { room: Studio3RoomId; tiles: Studio3SheetTile[] }[] {
+  return STUDIO3_ROOM_ORDER.map((room) => ({
+    room,
+    tiles: studio3Spots(room, child, lang, options, now).flatMap((spot): Studio3SheetTile[] => spot.target.kind === "activity" ? [{ kind: "activity", id: spot.target.id }] : spot.target.kind === "chaosGarage" ? [{ kind: "chaosGarage" }] : []),
+  })).filter((section) => section.tiles.length > 0);
+}
+
 /** The room a Studio activity lives in on the valley (Back from a game returns there). */
 export function studio3RoomForActivity(id: string): Studio3RoomId | null {
   for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => s.target.kind === "activity" && s.target.id === id)) return room;

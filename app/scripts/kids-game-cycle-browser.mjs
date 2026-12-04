@@ -183,7 +183,7 @@ export async function playCycle(page, game, press, trace) {
       else if (phase === 'watch') {
         if (entered) order = [];
         const shown = await root.locator('.oops-petal__chip').evaluateAll(elements => elements.map(element => ({
-          position: Number(element.textContent) - 1, petal: element.closest('[data-petal]').getAttribute('data-petal'),
+          position: Number(element.getAttribute('data-order')) - 1, petal: element.closest('[data-petal]').getAttribute('data-petal'),
         })));
         shown.forEach(item => { order[item.position] = item.petal; });
         await advance(250);
@@ -214,12 +214,22 @@ export async function playCycle(page, game, press, trace) {
         await advance(400);
       }
     } else if (game.adventure === 'hero-band') {
-      if (phase === 'ready') await startFromReady(root, advance, press);
+      if (phase === 'ready') { dance = []; await startFromReady(root, advance, press); }
       else if (phase === 'show') {
         dance = await root.locator('.band-step').evaluateAll(elements => elements.map(element => element.getAttribute('data-move')));
         assert.ok(dance.length > 0 && dance.every(move => move !== 'none'), 'The demonstrated dance is visible');
         await advance(500);
       } else if (phase === 'copy') {
+        if (!dance.length) {
+          // The demonstration runs on the audio clock (real time), so a busy runner can miss it
+          // between two reads. Read this round's dance the way a child can: the game's own
+          // memory toggle shows the pattern, then hides it again.
+          const memory = root.locator('.adventure-actions button[aria-pressed]');
+          await press(memory);
+          dance = await root.locator('.band-step').evaluateAll(elements => elements.map(element => element.getAttribute('data-move')));
+          await press(memory);
+          assert.ok(dance.length > 0 && dance.every(move => move !== 'none'), 'The memory toggle shows the whole dance');
+        }
         const at = await root.locator('.band-step').evaluateAll(elements => elements.findIndex(element => element.getAttribute('data-next') === 'true'));
         assert.ok(at >= 0 && dance[at] !== undefined, 'The next dance step was observed in the demonstration');
         if (!wrongDanceTried) {

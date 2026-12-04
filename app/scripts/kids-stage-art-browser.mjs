@@ -19,7 +19,12 @@ async function captureShell(page, surface, output, screenshot) {
   for (let index = 0; index < await renderedImages.count(); index++) await renderedImages.nth(index).scrollIntoViewIfNeeded();
   await renderedImages.evaluateAll(images => Promise.all(images.map(image => image.decode())));
   const layout = await surface.evaluate(element => {
-    const heading = element.querySelector('h1'), box = heading?.getBoundingClientRect();
+    // KS3-I A6: a page the bar already names keeps its h1 for screen readers only (sr-only);
+    // then the readable heading is the bar title, which must carry the same words and fit.
+    const h1 = element.querySelector('h1');
+    const barTitle = document.querySelector('[data-kid-bar-title]');
+    const heading = h1?.classList.contains('sr-only') && barTitle?.textContent?.trim() === h1.textContent?.trim() ? barTitle : h1;
+    const box = heading?.getBoundingClientRect();
     return {
       heading: heading?.textContent?.trim(),
       headingFits: !!heading && heading.scrollWidth <= heading.clientWidth + 1 && box.width > 0 && box.height > 0,

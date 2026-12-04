@@ -568,9 +568,10 @@ function ancestorPresentationReason(node: Opening): string {
   const presence = imported(node.tagName, "AnimatePresence", "motion/react");
   // A context provider renders no element and carries no presentation. Each is
   // named with its file: B-KID-94 adds GameShell's world context (the finish
-  // moment's souvenir id), the same no-DOM case as KidModeContext.
+  // moment's souvenir id), the same no-DOM case as KidModeContext; KS3-I B1 adds the
+  // full-bleed shell's hear-it slot (a boolean context, gameHearItSlot.ts).
   const contextProvider = (tag === "KidModeContext.Provider" && source.fileName === "components/kidmode/KidModeContext.tsx")
-    || (tag === "GameWorldContext.Provider" && source.fileName === "components/kidmode/game/GameShell.tsx");
+    || ((tag === "GameWorldContext.Provider" || tag === "GameHearItSlot.Provider") && source.fileName === "components/kidmode/game/GameShell.tsx");
   if (!/^[a-z][a-z0-9-]*$/.test(tag) && !isMotion && !wrapper && !presence && !contextProvider) return "component presentation is unverified";
   const entries: { name: string; value: ts.Node }[] = [];
   for (const attribute of node.attributes.properties) {

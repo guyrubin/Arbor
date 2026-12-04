@@ -138,8 +138,9 @@ describe("the stage reads nothing; the bar's title is one line", () => {
 describe("B-GAME-06b: the scene without the white slab", () => {
   it("in this game only, the bar is transparent over the scene: floating toys, the title kept for screen readers, presses pass through the empty bar", () => {
     const overlay = read("KidModeOverlay.tsx");
-    expect(overlay).toContain('data-kid-bar-float={sneakOpen ? "" : undefined}');
-    expect(overlay).toContain("...(sneakOpen ? SNEAK_BAR_FLOAT : null),");
+    // KS3-I A10: a 3.0 room or the garage floats the same bar (barOverlay); the title stays unseen only here.
+    expect(overlay).toContain('data-kid-bar-float={sneakOpen || barOverlay ? "" : undefined}');
+    expect(overlay).toContain("...(sneakOpen || barOverlay ? SNEAK_BAR_FLOAT : null),");
     expect(overlay).toContain("...(sneakOpen ? SNEAK_BAR_TITLE_UNSEEN : null),");
     expect(overlay).toContain("...(sneakOpen ? SNEAK_BAR_HOME : null),");
     const float = overlay.slice(overlay.indexOf("const SNEAK_BAR_FLOAT"), overlay.indexOf(";", overlay.indexOf("const SNEAK_BAR_FLOAT")));

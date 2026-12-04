@@ -1,24 +1,63 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Music, Play, Sparkle } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Music, Play, Sparkle } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3RoomId } from "../../../../lib/studio3Art";
-import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
 import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSound } from "./studio3Sfx";
 import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
-import type { StudioActivityId } from "../studioCatalog";
+import { studioActivity, type StudioActivityId } from "../studioCatalog";
+import { useKidSouvenirs } from "../../rewards/useKidSouvenirs";
 import { studio3Spots, type Studio3Spot } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
-import "../studioV2.css";
+import { useGameVoice } from "../../game/useGameVoice";
+import { onGamePiecePointerDown } from "../../game/gamePiece";
+import "../studioBase.css";
 import "./studio3.css";
 
 /** Toy taps in a row that bounce the ball into the garage (the Toybox's one secret). */
 export const STUDIO3_BALL_SECRET_TAPS = 5;
 /** How long a room guide line stays up before the bubble steps back (a touch brings it back). */
 export const STUDIO3_SAY_MS = 5000;
+/** KS3-I B3: the Play pill keeps this far from the room's visible edges (px). */
+export const STUDIO3_PLAY_EDGE = 64;
+/** KS3-I B3: the Play pill keeps this far above a chosen spot's top edge (px): the 4 px ring,
+ *  the 36 px touch ping that rises over the spot, and a gap. Below a spot it needs only the ring. */
+export const STUDIO3_PLAY_CLEAR_ABOVE = 44;
+export const STUDIO3_PLAY_CLEAR_BELOW = 14;
+/** ...and this far inside the room's top and bottom (px). */
+export const STUDIO3_PLAY_MARGIN = 12;
+/** The host portrait replays the guide's line (an explicit tap). */
+const HEAR_AGAIN = { en: "Hear it again", he: "לשמוע שוב" } as const;
+/** KS3-I B3: what the guide says on a first tap of the garage door or the bookshelf, which have
+ *  no one-line description; the pill already shows their name. Kid Hebrew stays gender-free. */
+const DOOR_LINES = {
+  chaosGarage: { en: "Build a car, then take it for a test drive!", he: "בונים מכונית ויוצאים לנסיעת מבחן!" },
+  books: { en: "Pick a story to read together.", he: "בוחרים סיפור וקוראים יחד." },
+} as const;
+
+/** KS3-I B3: where the Play pill's centre goes (px, plate LTR coordinates) so the whole pill
+ *  stays inside the visible window [viewStart, viewStart + viewWidth] with `edge` px clear on
+ *  each side. A pill wider than the window centres in it. */
+export function studio3PlayCentre(spotCentre: number, pillWidth: number, viewStart: number, viewWidth: number, edge = STUDIO3_PLAY_EDGE): number {
+  const lo = viewStart + edge + pillWidth / 2, hi = viewStart + viewWidth - edge - pillWidth / 2;
+  if (lo > hi) return viewStart + viewWidth / 2;
+  return Math.min(hi, Math.max(lo, spotCentre));
+}
+
+/** KS3-I B3: where the Play pill's top goes (px from the plate's top) so it never covers the
+ *  chosen spot, its ring or the ping over it: above the spot when it fits, else below it, else
+ *  (a spot as tall as the room) above, kept on the screen. */
+export function studio3PlayTop(spotTop: number, spotBottom: number, pillHeight: number, plateHeight: number,
+  clearAbove = STUDIO3_PLAY_CLEAR_ABOVE, clearBelow = STUDIO3_PLAY_CLEAR_BELOW, margin = STUDIO3_PLAY_MARGIN): { top: number; at: "above" | "below" } {
+  const above = spotTop - clearAbove - pillHeight;
+  if (above >= margin) return { top: above, at: "above" };
+  const below = spotBottom + clearBelow;
+  if (below + pillHeight <= plateHeight - margin) return { top: below, at: "below" };
+  return { top: Math.max(margin, above), at: "above" };
+}
 
 export interface Studio3RoomProps {
   room: Studio3RoomId;
@@ -36,7 +75,19 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const copy = studio3Copy(lang);
-  const titles = studioCopy(lang).activities;
+  const legacy = studioCopy(lang);
+  const titles = legacy.activities;
+  // Checklist #19: an activity whose souvenir the child has earned wears a "Kept" mark on its pin
+  // (the same souvenir test as the legacy world shelf, StudioWorld). Kept follows that shelf's
+  // offline-first read: useKidSouvenirs does not track write confirmation, so a locally written
+  // souvenir counts as on the legacy shelf; only its access rule and listener flag gate it here.
+  const souvenirs = useKidSouvenirs(childProfile.id);
+  const keptOf = (s: Studio3Spot): boolean => {
+    if (s.target.kind !== "activity") return false;
+    const id = s.target.id;
+    const refId = studioActivity(id)?.legacyWorldId ?? id;
+    return souvenirs.confirmed && souvenirs.items.some((item) => item.kind === "world" && item.refId === refId);
+  };
   const plate = STUDIO3_ROOM_PLATES[room];
   const host = studio3Host(room);
   const spots = studio3Spots(room, childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() });
@@ -52,6 +103,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const [said, setSaid] = useState(0);
   const [quiet, setQuiet] = useState(false);
   const balls = useRef(0);
+  // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
+  useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}` });
   const scroller = useRef<HTMLDivElement | null>(null);
   const [edge, setEdge] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
 
@@ -106,13 +159,16 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     if (s.target.kind === "books") return copy.dock.read;
     return null;
   };
+  // The bookshelf's pill says its name ("My books"); a shelf of books is read, not played.
+  const pillLabel = (s: Studio3Spot): string => s.target.kind === "books" ? copy.dock.read : copy.playThis(titleOf(s) ?? "");
   const touch = (s: Studio3Spot, index: number) => {
     const tap = taps.current[s.key] ?? 0;
     taps.current[s.key] = tap + 1;
     const sound = studio3SpotSound(room, s.key, tap);
     setSaid((n) => n + 1);
     bank.current?.unlock();
-    if (!(sound && bank.current?.play(sound.sfx, { rate: sound.rate, pitched: sound.pitched }))) kidSfx("tap");
+    // The soft tap itself comes from the one shared seam (onGamePiecePointerDown); the object adds its foley.
+    if (sound) bank.current?.play(sound.sfx, { rate: sound.rate, pitched: sound.pitched });
     // Every touch shows itself (a ping over the object), so the room answers with Sound off too.
     setReact({ key: s.key, n: (react?.n ?? 0) + 1 });
     if (s.target.kind === "toy") {
@@ -129,11 +185,15 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     if (chosen === s.key) { open(s); return; }
     setChosen(s.key);
     reveal(s);
+    // The pill already says "Play …"; the guide says what the activity IS (its one line).
     const title = titleOf(s);
-    if (title) setLine(copy.playThis(title));
+    const about = s.target.kind === "activity" ? titles[s.target.id]?.description : undefined;
+    const own = copy.spotLines[s.key];
+    const door = s.target.kind === "chaosGarage" || s.target.kind === "books" ? DOOR_LINES[s.target.kind][lang] : undefined;
+    const said1 = own?.length ? own[tap % own.length] : about ?? door ?? (title ? copy.playThis(title) : null);
+    if (said1) setLine(said1);
   };
   const open = (s: Studio3Spot) => {
-    kidSfx("tap");
     if (s.target.kind === "activity") onActivity(s.target.id);
     else if (s.target.kind === "chaosGarage") onGarage();
     else if (s.target.kind === "books") onBooks();
@@ -146,6 +206,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     const target = (s.x / 100) * plateW - el.clientWidth / 2;
     const max = plateW - el.clientWidth;
     const left = Math.max(0, Math.min(max, target));
+    // Where the window will rest once the smooth scroll lands (plate LTR px): the pill clamps to it.
+    view.current = { start: left, width: el.clientWidth };
     el.scrollTo?.({ left: lang === "he" ? -(max - left) : left, behavior: "smooth" });
   };
   const pan = (dir: 1 | -1) => {
@@ -154,8 +216,31 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     el.scrollBy({ left: dir * (lang === "he" ? -1 : 1) * el.clientWidth * 0.6, behavior: "smooth" });
   };
   const chosenSpot = spots.find((s) => s.key === chosen) ?? null;
+  // KS3-I B3: clamp the Play pill inside the visible room, clear of its edges and of the chosen
+  // spot's ring (measured once drawn). A pill too wide for the room's free middle first tightens
+  // (less padding, the "Play …" title may take two lines) and is measured again.
+  const pill = useRef<HTMLButtonElement | null>(null);
+  const view = useRef<{ start: number; width: number } | null>(null);
+  const [pillAt, setPillAt] = useState<{ key: string; left: number; top: number; at: "above" | "below" } | null>(null);
+  const [tightKey, setTightKey] = useState<string | null>(null);
+  const tight = !!chosenSpot && tightKey === chosenSpot.key;
+  useLayout(() => {
+    const el = scroller.current, button = pill.current;
+    if (!chosenSpot || !el || !button) return;
+    // Layout sizes (not the pop-in's scale); offset sizes round, so allow one pixel for the sub-pixel rest.
+    const plateW = el.scrollWidth, width = button.offsetWidth + 1, height = button.offsetHeight + 1;
+    if (!(plateW > 0 && width > 0)) return;
+    const win = view.current ?? { start: 0, width: el.clientWidth };
+    if (!tight && width > win.width - 2 * STUDIO3_PLAY_EDGE) { setTightKey(chosenSpot.key); return; }
+    const left = studio3PlayCentre((chosenSpot.x / 100) * plateW, width, win.start, win.width);
+    const plate = button.parentElement, spotEl = plate?.querySelector<HTMLElement>(`[data-studio3-spot="${chosenSpot.key}"]`);
+    if (!plate || !spotEl) return;
+    const p = plate.getBoundingClientRect(), r = spotEl.getBoundingClientRect();
+    const { top, at } = studio3PlayTop(r.top - p.top, r.bottom - p.top, height, p.height);
+    setPillAt((prev) => prev?.key === chosenSpot.key && prev.at === at && Math.abs(prev.left - left) < 1 && Math.abs(prev.top - top) < 1 ? prev : { key: chosenSpot.key, left, top, at });
+  }, [chosenSpot?.key, lang, tight]);
 
-  return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room}>
+  return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-room__scroll" ref={scroller} onScroll={readEdges}>
       {/* The picture never mirrors with the language; only the HUD does. */}
       <div className="s3-room__plate" dir="ltr" style={{ ["--s3-ar" as string]: plate.aspect }}>
@@ -164,26 +249,47 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
           const title = titleOf(s);
           const zone = !s.toy && !s.sprite;
           const sheet = s.sprite ? STUDIO3_SPRITES[s.sprite] : null;
-          return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined}
+          const kept = keptOf(s);
+          return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
             data-react={react?.key === s.key ? s.reaction : undefined} aria-expanded={s.target.kind === "toy" ? undefined : chosen === s.key}
-            aria-label={title ?? copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
+            aria-label={title ? (kept ? `${title}, ${copy.kept}` : title) : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
             style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined }}>
             {s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
             {sheet && <span className="s3-sprite-wrap" aria-hidden="true"><span className="s3-sprite" style={{ ["--s3-sheet" as string]: `url(${sheet.src})`, ["--s3-cell" as string]: sheet.aspect, animationDelay: `${i * -0.37}s` }} /></span>}
             {react?.key === s.key && <span className="s3-ping" key={react.n} aria-hidden="true" data-studio3-ping={s.key}>{room === "sound" ? <Music size={18} /> : <Sparkle size={18} />}</span>}
-            {s.target.kind !== "toy" && chosen !== s.key && <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>}
+            {s.target.kind !== "toy" && chosen !== s.key && (kept
+              ? <span className="s3-pin s3-pin--kept" aria-hidden="true" data-studio3-kept={s.key}><Check size={16} /><span dir={lang === "he" ? "rtl" : "ltr"}>{copy.kept}</span></span>
+              : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}
-        {chosenSpot && <button type="button" className="s3-play" data-studio3-open={chosenSpot.key} data-at={chosenSpot.y - chosenSpot.h < 28 ? "below" : "above"}
-          style={{ left: `${Math.min(84, Math.max(16, chosenSpot.x))}%`, top: `${chosenSpot.y - chosenSpot.h < 28 ? chosenSpot.y : chosenSpot.y - chosenSpot.h}%` }} onClick={() => open(chosenSpot)}>
-          <Play size={20} aria-hidden="true" />{copy.playThis(titleOf(chosenSpot) ?? "")}
-        </button>}
+        {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
+            It sits below a spot only when the spot is near the top and ends high; a tall spot (the
+            bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
+        {chosenSpot && (() => {
+          // Until measured (one layout pass, before paint) the pill takes its old place by percent.
+          const placed = pillAt?.key === chosenSpot.key ? pillAt : null;
+          const below = placed ? placed.at === "below" : chosenSpot.y - chosenSpot.h < 28 && chosenSpot.y <= 60;
+          const left = placed ? `${placed.left}px` : `${Math.min(84, Math.max(16, chosenSpot.x))}%`;
+          const top = placed ? `${placed.top}px` : `${below ? chosenSpot.y : Math.max(chosenSpot.y - chosenSpot.h, 26)}%`;
+          return <button type="button" ref={pill} className="s3-play" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-open={chosenSpot.key} data-at={below ? "below" : "above"} data-tight={tight ? "" : undefined}
+          style={{ left, top, ...(placed ? { transform: "translateX(-50%)" } : null), ...(tight ? { paddingInline: 12, gap: 6, whiteSpace: "normal" as const, maxInlineSize: `calc(100cqw - ${2 * STUDIO3_PLAY_EDGE}px)` } : null) }} onClick={() => open(chosenSpot)}>
+          <Play size={20} aria-hidden="true" />
+          {/* Checklist #20: one line under the title for the reading parent (the shelf's description). */}
+          <span className="s3-play__text"><span>{pillLabel(chosenSpot)}</span>
+            {chosenSpot.target.kind === "activity" && titles[chosenSpot.target.id]?.description && <small data-studio3-play-line="">{titles[chosenSpot.target.id].description}</small>}</span>
+          {keptOf(chosenSpot) && <span className="s3-play__kept" data-studio3-kept={chosenSpot.key}><Check size={16} aria-hidden="true" />{copy.kept}</span>}
+        </button>; })()}
       </div>
     </div>
-    {edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
-    {edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
+    {/* KS3-I B3: while a spot is chosen its Play pill is the one control; the pan arrows step aside. */}
+    {!chosenSpot && edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
+    {!chosenSpot && edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
     <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew}>
-      <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" />
+      {/* KS3-I B3: tapping the host says the line again (and brings the bubble back). */}
+      <button type="button" data-studio3-host-replay="" aria-label={HEAR_AGAIN[lang]} onClick={() => setSaid((n) => n + 1)}
+        style={{ appearance: "none", background: "none", border: 0, padding: 0, margin: 0, cursor: "pointer", pointerEvents: "auto", display: "block", minInlineSize: "var(--kid-touch, 44px)", minBlockSize: "var(--kid-touch, 44px)" }}>
+        <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />
+      </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
   </section>;

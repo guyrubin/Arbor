@@ -12,7 +12,7 @@ import { useStudioCreations, type StudioCreation } from '../../../studioCreation
 import { CreationPreview } from '../../../StudioCreationResult';
 import { useStudioHero } from '../../../useStudioHero';
 import {
-  CAMERA_HOME, HudButton, HudCoach, HudDock, HudQuest, HudToast, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, prefersReducedMotion, roundSeed, seededRandom, useShake,
+  CAMERA_HOME, HudButton, HudCoach, HudDock, HudQuest, HudToast, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, prefersReducedMotion, roundSeed, seededRandom, useIdleHint, useShake,
   type CoachMood, type FxKind, type FxOptions, type PlayCamera, type PlayFxHandle, type PlaySound,
 } from '../play';
 import { createDeskAudio, type DeskAudio } from './deskAudio';
@@ -42,8 +42,6 @@ const SURFACE_MS = 420;
 const AYA_AFTER_MS = [5200, 11000] as const;
 const AYA_STAYS_MS = 6500;
 /** The ghost hand shows the first touch, and again after this long without one. */
-const HINT_FIRST_MS = 2200;
-const HINT_IDLE_MS = 6000;
 const TOAST_MS = 2600;
 const HELD_MS = 1500;
 /** PulsePod amber: how long everything waits before it turns cyan again by itself. */
@@ -105,7 +103,6 @@ export default function MakerDesk() {
   const [look, setLook] = useState(0);
   const [aya, setAya] = useState(0);
   const [tile, setTile] = useState<{ at: number; tick: number } | null>(null);
-  const [hint, setHint] = useState(false);
   const [woke, setWoke] = useState(0);
   const [sleepy, setSleepy] = useState(0);
   const [beat, setBeat] = useState(0);
@@ -233,13 +230,9 @@ export default function MakerDesk() {
   // woken screen). It comes back after a quiet while and is gone for good once
   // the child has dived into the screen.
   const hintFor: 'tool' | 'lid' | null = phase !== 'play' || level.at !== 'study' || finished || diving ? null : !benchAwake(quest) ? (quest.woken.length ? null : 'tool') : dived.current ? null : 'lid';
-  useEffect(() => {
-    if (!hintFor) { setHint(false); return; }
-    let timer = setTimeout(() => setHint(true), HINT_FIRST_MS);
-    const quiet = () => { setHint(false); clearTimeout(timer); timer = setTimeout(() => setHint(true), HINT_IDLE_MS); };
-    window.addEventListener('pointerdown', quiet, true); window.addEventListener('keydown', quiet, true);
-    return () => { clearTimeout(timer); window.removeEventListener('pointerdown', quiet, true); window.removeEventListener('keydown', quiet, true); };
-  }, [hintFor]);
+  // KS3-I D2: the makers' one idle hint (playJuice): a first show, one repeat, then quiet on that step.
+  const idle = useIdleHint({ active: !!hintFor, step: hintFor, watchInput: true });
+  const hint = idle.hinting;
 
   const items = saved.items.filter(item => isThingKind(item.creation.kind));
   const byKind = new Map<ThingKind, StudioCreation>(items.map(item => [item.creation.kind as ThingKind, item.creation]));
@@ -424,6 +417,8 @@ export default function MakerDesk() {
     : program === 'bounce' ? (quest.lanterns ? w.allLit : w.bounceCue)
     : program === 'ask' ? (chapterDone(quest, 'ask') ? w.freePlay : quest.commands.length ? w.askOne : w.terminalCue)
     : !quest.lanterns ? w.playCue : !chapterDone(quest, 'ask') ? w.askCue : w.desktopCue;
+  // KS3-I D2: once the hand has shown on this step, the host says the nudge with the step's line (once; the repeat is the hand alone).
+  const spoken = idle.nudged && hintFor ? `${w.seeHand} ${line}` : line;
   const power = powering ? (beat >= 2 ? 1 : lit.length / TOOLS.length) : Math.min(1, quest.woken.length / TOOLS_TO_WAKE);
   const screen = powering ? (beat >= 2 ? 'on' : 'off') : awake ? 'on' : 'off';
   const toolOn = (id: ToolId) => (powering ? lit.includes(id) : quest.woken.includes(id));
@@ -553,7 +548,7 @@ export default function MakerDesk() {
         <PlayStage id="maker-desk" grade={grade} camera={camera} shake={shake} parallax={!inside} world={room}>
           {inside && insideView}
           {surfacing && <span className="md-surface" aria-hidden="true" />}
-          <HudCoach who="chock" mood={COACH_MOOD[chock.mood]} line={line} quiet={powering} onPoke={phase === 'play' ? tapChock : undefined} pokeLabel={w.chockSpot} />
+          <HudCoach who="chock" mood={COACH_MOOD[chock.mood]} line={spoken} quiet={powering} onPoke={phase === 'play' ? tapChock : undefined} pokeLabel={w.chockSpot} />
           <HudQuest label={w.quest} current={now} steps={CHAPTERS.map(chapter => { const Icon = CHAPTER_ICON[chapter]; return { key: chapter, label: w.chapters[chapter], done: chapterDone(quest, chapter), icon: <Icon aria-hidden="true" /> }; })} />
           <HudToast show={!!toast && phase === 'play'}>{toast}</HudToast>
           <HudDock label={w.title}>

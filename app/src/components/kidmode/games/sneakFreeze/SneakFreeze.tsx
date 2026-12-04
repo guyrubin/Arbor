@@ -51,6 +51,7 @@ import { sittingRecord } from "./record";
 import { usePracticeData } from "../../../../practice/usePracticeData";
 import { noteKidActivity } from "../../../../lib/kidModeGate";
 import { Ending, captionKey } from "./Ending";
+import { useStudioGameBack } from "../../studioV2/studioGameBack";
 import { Icon } from "../../../ui/Icon";
 import { CourtyardPetals, DustPuff, LanternGlint, TagBurst } from "./courtyardLife";
 import { leaveGameSitting, openGameSitting, replayGameSitting, sittingScope } from "../../../../lib/gameSittings";
@@ -436,6 +437,8 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
   const childId = childProfile?.id ?? "";
   const gender = childProfile?.gender;
   const goHome = useKidHome();
+  // KS3-I B8: opened from a valley room, Home returns there, so the ending says "Back to <room>".
+  const backTo = useStudioGameBack();
   // Read once per child: the start level by age, or the device's remembered
   // level; a local proof visit's `age` sets the start for that visit only.
   const start = useMemo(() => {
@@ -626,7 +629,7 @@ function SneakFreezeGame({ art, sheet }: { art: SneakArt; sheet: HeroSheet }) {
           caption={t(captionKey(firstName, gender), { name: firstName })}
           pictureAlt={t("kid.game.sneak-freeze.pictureAlt", { name: firstName || title })}
           playAgainLabel={t("kidGame.playAgain")}
-          homeLabel={t("kidGame.home")}
+          homeLabel={backTo ?? t("kidGame.home")}
           onPlayAgain={playAgain}
           onHome={goHome}
           onShown={() => soundsRef.current?.again()}

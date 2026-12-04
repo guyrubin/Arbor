@@ -29,11 +29,14 @@ import { StudioAdventureScene, isStudioAdventure } from './StudioAdventureScene'
 import { StudioPlayHero } from './StudioPlayHero';
 import { StudioCreationResult } from './StudioCreationResult';
 import type { StudioCreation } from './studioCreations';
-import { StudioGameOpening } from './StudioGameOpening';
+import { StudioGameOpening, studioOpeningLines } from './StudioGameOpening';
 import { studioNextFlagOn } from './studioNextFlag';
-import { StudioPlaceContext } from './studioPlace';
+import { StudioPlaceContext, StudioResumeContext } from './studioPlace';
+import { peekStudio3Resume, spendStudio3Resume } from './studio3/studio3Continue';
 import { STUDIO3_ROOM_PLATES, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StudioOriginWords } from './studio3/studio3Origin';
+import { useGameVoice } from '../game/useGameVoice';
+import { StudioGameBackContext, useStudioGameBack } from './studioGameBack';
 
 const RiverRescue = lazy(STUDIO_ACTIVITY_LOADERS['river-rescue']);
 const FeelingsForest = lazy(STUDIO_ACTIVITY_LOADERS['feelings-forest']);
@@ -134,7 +137,12 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
   const gameCutIntro = studioNextFlagOn();
   // A maker opens on its own opening shot (title on the picture, the host, a tap to skip),
   // so it goes straight into play: no second title card in front of it.
-  const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isStudioMakerId(activityId) ? "play" : "intro");
+  // KS3-H-2: "Continue my creation" also skips the intro, so the reopen control is the first thing shown.
+  // Read while rendering, spent once mounted: a first render thrown away before it commits (a
+  // suspended mount re-runs the initializers) must not use the hint up.
+  const [resume] = useState(() => peekStudio3Resume(activityId));
+  useEffect(() => { if (resume) spendStudio3Resume(); }, [resume]);
+  const [phase, setPhase] = useState<"intro" | "play" | "result">(() => isStudioMakerId(activityId) || resume ? "play" : "intro");
   const fullViewRef = useRef<HTMLDivElement | null>(null);
   const [fullHeight, setFullHeight] = useState<number>();
   // Sneak's absolutely positioned scene needs a definite box. The app gives
@@ -182,6 +190,12 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
     setPhase("result");
   }, [round]);
   useEffect(() => { if (phase === "result") kidSfx("finish"); }, [phase]);
+  // KS3-I B2: the finish is heard, once per finish, after the finish sound: what the
+  // child did (the title) and the host's own last line.
+  // KS3-I B2: the opening is heard on both homes. The cut opening (StudioGameOpening) speaks
+  // for itself; the card introduction says the same queue (instruction, then the beats).
+  useGameVoice({ childId: childProfile.id, lang, text: studioOpeningLines(voice), cueKey: `opening:${activityId}:${round}`, enabled: phase === "intro" && !gameCutIntro });
+  useGameVoice({ childId: childProfile.id, lang, text: [voice.finish, voice.finishLine], cueKey: `result:${round}`, enabled: phase === "result" });
   // B-GAME-18: ONE analytics event per sitting — each start or Play again of a
   // game. Sneak & Freeze counts its own sittings (it has its own Play again and
   // a second host), so it is skipped here. The game id, whether it is a replay
@@ -223,14 +237,19 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
     </div>
   </section>;
 
-  if (phase === "play") return <div ref={fullViewRef} className={`studio-game-view studio-game-view--play${activityId === "sneak" ? " studio-game-view--full" : ""}`} data-studio-game={activityId} data-studio-phase="play" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} style={activityId === "sneak" && fullHeight !== undefined ? { blockSize: fullHeight } : undefined}>
+  if (phase === "play") return <div ref={fullViewRef} className={`studio-game-view studio-game-view--play${activityId === "sneak" ? " studio-game-view--full" : ""}`} data-studio-game={activityId} data-studio-phase="play" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} style={activityId === "sneak" && fullHeight !== undefined ? { blockSize: fullHeight } : undefined}>
     {environment}
     <div className="studio-game-view__mechanic">
       <GameCompletionProvider onComplete={onComplete} replay={round}>
         <StudioPlaceContext.Provider value={roomPlate && origin ? origin.name : null}>
+          {/* KS3-I B8: an ending the game draws itself names the place its Home returns to. */}
+          <StudioGameBackContext.Provider value={roomPlate && origin ? origin.back : null}>
           <Suspense fallback={<KidStageFallback worldId={activityId} studio />}>
-            <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+            <StudioResumeContext.Provider value={resume && round === 0}>
+              <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+            </StudioResumeContext.Provider>
           </Suspense>
+          </StudioGameBackContext.Provider>
         </StudioPlaceContext.Provider>
       </GameCompletionProvider>
     </div>
@@ -238,17 +257,14 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
 
   if (phase === "intro" && gameCutIntro) {
     const picture = cover ? { src: cover.src480, srcSet: cover.srcSet } : art ? { src: art.src480, srcSet: kidArtSrcSet(art), objectPosition: art.objectPosition } : null;
-    return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-studio-phase="intro" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
+    return <div className="studio-game-view studio-game-view--play studio-game-view--opening" data-studio-game={activityId} data-studio-phase="intro" role="region" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"}>
       <div className="studio-game-view__mechanic">
-        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} place={placeName ?? copy.title} voice={voice} picture={picture} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
+        <StudioGameOpening activityId={activityId} lang={lang} title={copy.title} place={placeName ?? copy.title} voice={voice} picture={picture} hostInPicture={!!cover || (!!art && isStudioCoverId(activityId))} clearBar={activityId === "sneak"} onStart={() => setPhase("play")} />
       </div>
     </div>;
   }
 
-  const resultActions = <div className="studio-game-card__actions">
-    <button type="button" data-studio-replay="" className="studio-game-button-v2" onClick={() => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }}><RotateCcw size={20} aria-hidden="true" />{words.again}</button>
-    <button type="button" data-studio-back="" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{backLabel}<ArrowRight size={22} aria-hidden="true" /></button>
-  </div>;
+  const resultActions = studioResultActions({ again: words.again, back: backLabel, onAgain: () => { complete.current = false; activeRound.current += 1; setRound(activeRound.current); setPhase("play"); }, onBack });
   return <section className="studio-game-view" data-studio-game={activityId} data-studio-phase={phase} dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}>
     {environment}
     <div className={`studio-game-card${phase === "result" ? " studio-game-card--result" : ""}`} data-studio-created={phase === "result" ? creation?.kind : undefined}>
@@ -273,18 +289,27 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
       </div> : <div className="studio-game-card__body">
         <p className="studio-game-card__kicker">{copy.title}</p>
         <h2 className="studio-game-card__title">{voice.finish}</h2>
-        {/* 3.0: the two choices sit under the title, so the way back is above the fold at 390x844. */}
-        {origin && resultActions}
+        {/* KS3-I B8: one position on both homes: the two choices sit under the title, so the
+            way back is above the fold at 390x844 (primary first on a phone, studioGame.css). */}
+        {resultActions}
         <StudioGameGuide guide={voice.guide} name={voice.name} line={voice.finishLine} celebrate />
         {voice.transfer && <p className="studio-game-card__transfer">{voice.transfer}</p>}
         {creation && <StudioCreationResult childId={childProfile.id} creation={creation} />}
         {/* Remains mounted while the owner-scoped ledger hydrates/queues writes.
             The single canonical portrait is already in the environment window. */}
         <div className="studio-game-card__keepsake"><KidFinishMoment childId={childProfile.id} kind="world" refId={activityId} lang={lang} hero={false} /></div>
-        {!origin && resultActions}
       </div>}
     </div>
   </section>;
+}
+
+/** KS3-I B8: the ONE pair of result choices: Play again, then the way back (the primary).
+ *  DOM order stays again → back; a phone shows the primary first (studioGame.css). */
+export function studioResultActions({ again, back, onAgain, onBack, againData = { "data-studio-replay": "" } }: { again: string; back: string; onAgain: () => void; onBack?: () => void; againData?: Readonly<Record<`data-${string}`, string>> }) {
+  return <div className="studio-game-card__actions studio-game-card__result-actions">
+    <button type="button" {...againData} className="studio-game-button-v2" onClick={onAgain}><RotateCcw size={20} aria-hidden="true" />{again}</button>
+    {onBack && <button type="button" data-studio-back="" className="studio-game-button-v2 studio-game-button-v2--primary" onClick={onBack}>{back}<ArrowRight size={22} aria-hidden="true" /></button>}
+  </div>;
 }
 
 /** Authored mimic prompts without capture or grading. A pass never describes
@@ -295,6 +320,7 @@ export function CameraFreeMimic({ onBack }: { onBack?: () => void } = {}) {
   const words = WORDS[lang];
   const copy = studioCopy(lang).activities.mimic;
   const pack = localizedMimicPacks(t).find(item => item.id === "silly-faces")!;
+  const backTo = useStudioGameBack();
   const [step, setStep] = useState(0);
   const counted = useRef(false);
   const tried = useRef(false);
@@ -306,13 +332,13 @@ export function CameraFreeMimic({ onBack }: { onBack?: () => void } = {}) {
   };
   return <GameShell worldId="mimic" title={copy.title} instruction={copy.instruction} progress={{ index: step, total: pack.prompts.length }}>
     {step >= pack.prompts.length ? tried.current
-      ? <GameFinish title={words.mimicDone} onPlayAgain={replay} playAgainLabel={words.again} homeLabel={words.back} />
-      : <div className="studio-game-mimic" data-mimic-passed="">
-        <Waves size={64} aria-hidden="true" style={{ margin: "auto" }} />
-        <p className="kid-type-say">{words.mimicPassed}</p>
-        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", marginBlockStart: 24 }}>
-          <button type="button" data-mimic-replay="" className="studio-game-button-v2" onClick={replay}>{words.again}</button>
-          {onBack && <button type="button" className="studio-game-button-v2" onClick={onBack}>{words.back}</button>}
+      ? <GameFinish title={words.mimicDone} onPlayAgain={replay} playAgainLabel={words.again} homeLabel={backTo ?? words.back} />
+      // KS3-I B8: passing every face ends on the shared result card (no award: nothing was tried).
+      : <div className="studio-game-card studio-game-card--result" data-mimic-passed="">
+        <div className="studio-game-card__body">
+          <Waves size={64} aria-hidden="true" style={{ margin: "auto", display: "block" }} />
+          <h2 className="studio-game-card__title">{words.mimicPassed}</h2>
+          {studioResultActions({ again: words.again, back: backTo ?? words.back, onAgain: replay, onBack, againData: { "data-mimic-replay": "" } })}
         </div>
       </div>
       : <div className="studio-game-mimic" data-mimic-prompt={pack.prompts[step].id}>

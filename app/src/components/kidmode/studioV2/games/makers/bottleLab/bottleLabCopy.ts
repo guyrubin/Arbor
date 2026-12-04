@@ -7,7 +7,7 @@
  * glass (eight words at most); a button says what it does. */
 export const BOTTLE_LAB_COPY = {
   en: {
-    title: 'Bottle Lab', description: 'Shape a glass bottle. Fill it with light.',
+    title: 'Bottle Lab', description: 'Shape a bottle. Fill it with light.',
     instruction: 'Glass Grove makes the valley\'s bottles. Shape the soft glass with your hands, slide a colour disc under it, rub it frosty, press on stickers, then watch the valley sun fill it with light.',
     finish: 'Your bottle is ready.', transfer: 'Away from the screen: hold a glass of water in front of a window or a drawn arrow. Which way does it point now?',
     keep: 'Your bottle', open: 'Open my bottle',
@@ -17,6 +17,8 @@ export const BOTTLE_LAB_COPY = {
     go: { shape: 'Cool the glass', colour: 'On to stickers', dress: 'Fill it with light', finale: 'Keep my bottle' },
     done: { shape: 'The glass is set.', colour: 'Colour and finish: yours.', dress: 'Dressed and ready.' },
     caption: 'The valley sun fills your bottle.',
+    /** KS3-I D2: said with the step's own line when the idle hint's hand first shows. */
+    seeHand: 'See the hand?',
     line: {
       opening: 'The glass is soft. Let\'s shape it!',
       shapeStart: 'Pull it up, press it down, tilt it.', pulled: 'Stretchy! Let go to set it.', tall: 'Tall and slim!', round: 'Round as the moon!', flask: 'A wide flask!', shapeReady: 'Like it? Cool the glass.',
@@ -46,7 +48,7 @@ export const BOTTLE_LAB_COPY = {
     },
   },
   he: {
-    title: 'מעבדת הבקבוקים', description: 'מעצבים בקבוק זכוכית. ממלאים אותו באור.',
+    title: 'מעבדת הבקבוקים', description: 'מעצבים בקבוק. ממלאים אותו באור.',
     instruction: 'בחורשת הזכוכית מכינים את הבקבוקים של העמק. מעצבים את הזכוכית הרכה בידיים, מחליקים מתחתיה דיסקית צבע, משפשפים אותה עד שהיא חלבית, מדביקים מדבקות, ואז שמש העמק ממלאת אותה באור.',
     finish: 'הבקבוק מוכן.', transfer: 'הרחק מהמסך: מחזיקים כוס מים מול חלון או מול חץ מצויר. לאן הוא מצביע עכשיו?',
     keep: 'הבקבוק שעיצבתם', open: 'פותחים את הבקבוק שלי',
@@ -56,6 +58,7 @@ export const BOTTLE_LAB_COPY = {
     go: { shape: 'מקררים את הזכוכית', colour: 'אל המדבקות', dress: 'ממלאים באור', finale: 'שומרים את הבקבוק' },
     done: { shape: 'הזכוכית התקשתה.', colour: 'הצבע והגימור נבחרו.', dress: 'מקושט ומוכן.' },
     caption: 'שמש העמק ממלאת את הבקבוק.',
+    seeHand: 'רואים את היד?',
     line: {
       opening: 'הזכוכית רכה. מעצבים אותה!',
       shapeStart: 'מושכים למעלה, לוחצים למטה, מטים הצידה.', pulled: 'נמתח! משחררים כדי לקבע.', tall: 'גבוה ודק!', round: 'עגול כמו ירח!', flask: 'צלוחית רחבה!', shapeReady: 'מוצא חן? מקררים את הזכוכית.',

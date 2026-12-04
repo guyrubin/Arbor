@@ -6,6 +6,8 @@
  * like (so the next one looks different). Nothing here measures the child:
  * a step is a thing done, never a count of tries. */
 import { seeded, type Bounds, type Camera, type DiscoveryId, type Vec } from './iceAgeFriendRules';
+// The makers' shared idle-hint timings, from the play kit's React-free module.
+import { IDLE_HINT } from '../play/idleHintTimings';
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0));
 const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -52,7 +54,8 @@ export function finishStep(done: readonly StepId[], step: StepId): StepId[] {
 
 /* ── the hint hand ────────────────────────────────────────────────────── */
 
-export const HINT = { first: 1.6, again: 6 } as const;
+/** The makers' one idle-hint timings (play/idleHintTimings, KS3-I D2), in this story's seconds. */
+export const HINT = { first: IDLE_HINT.first / 1000, again: IDLE_HINT.again / 1000 } as const;
 /** What the hint hand does after `idle` quiet seconds on a step: wait, show
  * the gesture on the real thing, or (for a child who is only watching) do one
  * helping of the step itself, so the story never waits on anyone. `shown` is

@@ -111,9 +111,7 @@ describe("R2: a child without complete private files sees no change", () => {
     // B-BOOK-75: the composed plan books ride the same gate (loaded, cloud or the device copy)
     expect(read("components/kidmode/useChildLibraryBooks.ts")).toContain("col.loaded && (col.remote || bookDocsOnDevice()) ? libraryBookEntries(col.items, plans.loaded ? plans.items : [], new Date()) : []");
     expect(read("lib/bookAssets.ts")).toContain("export const bookDocsOnDevice = (): boolean => !firebaseEnabled;");
-    const dash = read("components/kidmode/KidDashboard.tsx");
-    expect(dash).toContain("const tonightLib = onOpenBook ? libraryBooks[0] ?? null : null;");
-    expect(dash).toContain("const moreLib = onOpenBook ? libraryBooks.slice(1) : [];");
+    // KS3-I A8: the kid home's library rows retired with the kid dashboard; books open through the overlay's reader.
     expect(read("components/kidmode/KidModeOverlay.tsx")).toContain("onOpenBook={setOpenBookId}");
   });
 });

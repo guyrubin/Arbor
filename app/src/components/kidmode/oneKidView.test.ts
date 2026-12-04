@@ -9,7 +9,6 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-vi.mock("./KidDashboard", () => ({ default: () => null, KID_GAME_TITLE_KEY: {} }));
 
 import { arrivalScrollTop, kidViewKey } from "./KidModeOverlay";
 

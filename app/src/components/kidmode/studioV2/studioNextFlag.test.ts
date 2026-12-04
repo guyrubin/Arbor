@@ -4,7 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STUDIO_NEXT_FLAG_KEY, STUDIO_NEXT_HOSTS, resetStudioNextFlagForTests, studioNextFlagOn } from './studioNextFlag';
 import { studioCrewCover, studioNextCover } from '../../../lib/kidThemeManifest';
-import { resetHeroBandFlagForTests } from './heroBandFlag';
 import { studioCopy } from './studioCopy';
 import { HERO_BAND_COPY } from './games/adventures/heroBandCopy';
 import { WOBBLY_DELIVERY_COPY } from './games/adventures/wobblyDeliveryCopy';
@@ -20,14 +19,14 @@ const GAMES = { memory: ['WobblyDelivery', WOBBLY_DELIVERY_COPY], pattern: ['Fiv
 type Tile = keyof typeof GAMES;
 const TILES = Object.keys(GAMES) as Tile[];
 let store: Map<string, string>;
-function open(search: string) { vi.stubGlobal('location', { search }); resetStudioNextFlagForTests(); resetHeroBandFlagForTests(); }
+function open(search: string) { vi.stubGlobal('location', { search }); resetStudioNextFlagForTests(); }
 beforeEach(() => {
   // Every case below starts on a device that opted out, so 'off' is explicit; the default is its own case.
   store = new Map([[STUDIO_NEXT_FLAG_KEY, '0']]);
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
   open('');
 });
-afterEach(() => { vi.unstubAllGlobals(); resetStudioNextFlagForTests(); resetHeroBandFlagForTests(); });
+afterEach(() => { vi.unstubAllGlobals(); resetStudioNextFlagForTests(); });
 
 describe('next Studio games switch', () => {
   it('is on for every child by default (B-GAME-39 switch-on, 16 Nov), with no write to the device', () => {
@@ -85,14 +84,17 @@ describe('next Studio games switch', () => {
     expect(studioCrewCover('sneak')?.src).toBe('/visuals/studio-v2/film/cover-sneak-crew.webp');
     for (const maker of STUDIO_MAKERS) expect(studioCrewCover(maker.id), maker.id).toBeNull();
   });
-  it("Hero Band's own switch shows its cover (v30 pavilion) and no other", () => {
+  it("KS3-I C2: the retired Hero Band switch shows nothing on a device that opted out; Hero Band's cover rides the one switch", () => {
     open('?heroBand=1');
     expect(studioNextFlagOn()).toBe(false);
+    expect(studioNextCover('rhythm-garden')).toBeNull();
+    expect(studioCrewCover('rhythm-garden')?.src).toBe('/visuals/studio-v2/film/cover-rhythm-crew2.webp');
+    for (const host of STUDIO_NEXT_HOSTS) expect(studioNextCover(host)).toBeNull();
+    open('?studioNext=1');
     expect(studioNextCover('rhythm-garden')?.src).toBe('/visuals/studio-v2/bop/card-band.webp');
     expect(studioCrewCover('rhythm-garden')?.src).toBe('/visuals/studio-v2/film/cover-band-crew2.webp');
-    expect(studioCrewCover('memory')?.src).toBe('/visuals/studio-v2/film/cover-memory-crew2.webp');
-    for (const host of STUDIO_NEXT_HOSTS) expect(studioNextCover(host)).toBeNull();
   });
+
   it('names five tiles after the games they open, in both languages, and only while on', () => {
     const off = { en: studioCopy('en'), he: studioCopy('he') };
     expect(TILES.map(id => off.en.activities[id].title)).toEqual(['Mind Vault', 'Pattern Power', 'Puzzle Planet', 'Canal Quest', 'Sound Orbit']);

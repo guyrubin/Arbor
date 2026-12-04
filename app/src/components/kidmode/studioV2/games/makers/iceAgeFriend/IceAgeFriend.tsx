@@ -66,6 +66,8 @@ function Visit({ onAgain }: { onAgain(): void }) {
   const [print, setPrint] = useState<DiscoveryId | null>(null);
   const [gate, setGate] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  /** KS3-I D2: the step the hint hand has shown; its host says the nudge until the step is done. */
+  const [nudged, setNudged] = useState<StepId | null>(null);
   const [lensReady, setLensReady] = useState(false);
   const [secret, setSecret] = useState(false);
   const [caption, setCaption] = useState<CaptionId>('call');
@@ -158,6 +160,7 @@ function Visit({ onAgain }: { onAgain(): void }) {
         case 'aurora': setCaption('aurora'); break;
         case 'star': setCaption('pictures'); play.current?.place(index ?? 0); break;
         case 'finaleReady': setNightReady(true); break;
+        case 'hint': if (step) setNudged(step); break;
       }
     },
   };
@@ -225,7 +228,7 @@ function Visit({ onAgain }: { onAgain(): void }) {
   const base: Note = phase === 'opening' ? { who: 'pep', mood: 'curious', line: w.say.opening }
     : print ? { who: STEP_COACH[chapterStep].who, mood: 'happy', line: w.say.print }
       : gate ? { who: 'aya', mood: 'happy', line: w.say.through }
-        : step ? { ...STEP_COACH[step], line: w.say[step] }
+        : step ? { ...STEP_COACH[step], line: nudged === step ? `${w.say.seeHand} ${w.say[step]}` : w.say[step] }
           : { ...STEP_COACH[chapterStep], mood: 'happy', line: '' };
   const coach = !print && note ? note : base;
   const fact = print ? w.facts[print] : null;

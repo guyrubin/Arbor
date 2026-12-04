@@ -52,7 +52,8 @@ export const questChoiceText: Record<"en" | "he", Record<QuestChoice, string>> =
   en: { left: "Left corner", middle: "In the middle", right: "Right corner", pillow: "A soft pillow", blanket: "A little blanket", lamp: "A warm lamp", daylight: "Window light", quiet: "A quiet moment", look: "Look around my corner" },
   he: { left: "פינה משמאל", middle: "באמצע", right: "פינה מימין", pillow: "כרית רכה", blanket: "שמיכה קטנה", lamp: "מנורה חמימה", daylight: "אור מהחלון", quiet: "רגע שקט", look: "להביט בפינה שלי" },
 };
+/** The creations page's own lines. Its name is studioCopy(lang).collection (one key, KS3-I A4). */
 export const studioCollectionText = {
-  en: { home: "My sky", title: "My keepsakes", empty: "A place for things you make and stories you read.", books: "My books", book: "A story keepsake", unknown: "A keepsake to remember", loading: "Opening your collection…", firstTitle: "Your first keepsake is waiting.", firstSteps: ["Visit a room in the valley", "Make something, or finish a story", "It stays here for you"], firstMake: "Let’s make something" },
-  he: { home: "השמיים שלי", title: "המזכרות שלי", empty: "מקום לדברים שיצרת ולסיפורים שקראת.", books: "הספרים שלי", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…", firstTitle: "המזכרת הראשונה שלך מחכה.", firstSteps: ["מבקרים בחדר בעמק", "יוצרים משהו, או מסיימים סיפור", "וזה נשמר כאן בשבילך"], firstMake: "בואו ניצור משהו" },
+  en: { home: "My sky", empty: "A place for things you make and stories you read.", book: "A story keepsake", unknown: "A keepsake to remember", loading: "Opening your collection…", firstTitle: "Your first keepsake is waiting.", firstSteps: ["Visit a room in the valley", "Make something, or finish a story", "It stays here for you"], firstMake: "Let’s make something", firstHome: "Go to my sky" },
+  he: { home: "השמיים שלי", empty: "מקום לדברים שיצרת ולסיפורים שקראת.", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…", firstTitle: "המזכרת הראשונה שלך מחכה.", firstSteps: ["מבקרים בחדר בעמק", "יוצרים משהו, או מסיימים סיפור", "וזה נשמר כאן בשבילך"], firstMake: "בואו ניצור משהו", firstHome: "לשמיים שלי" },
 };

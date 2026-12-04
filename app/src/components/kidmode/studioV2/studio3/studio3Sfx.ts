@@ -56,8 +56,16 @@ export function studio3SpotSfx(room: Studio3RoomId, key: string): Studio3Sfx | n
   return STUDIO3_SPOT_SFX[room]?.[key] ?? null;
 }
 
-/** The garage's own clips (wind-up ratchet and the run outcomes). */
-export const GARAGE_SFX: readonly Studio3Sfx[] = [...new Set<Studio3Sfx>(["ratchet", ...Object.values(GARAGE_OUTCOME_SFX).filter((s): s is Studio3Sfx => !!s)])];
+/** G1: the garage plate's objects (keys from ChaosGarage GARAGE_SPOTS). Only clips the garage
+ *  already loads (ratchet, tumble, boing), so the Toybox fetches nothing new. The window keeps the tap. */
+export const GARAGE_SPOT_SFX: Readonly<Record<string, Studio3Sfx>> = {
+  rollDoor: "ratchet", toolBoard: "ratchet", partBins: "tumble", benchDrawer: "tumble", hangingPlant: "boing",
+};
+/** The bench drawer's spare spring. */
+export const GARAGE_SPRING_SFX: Studio3Sfx = "boing";
+
+/** The garage's own clips (wind-up ratchet, the run outcomes and the plate's objects). */
+export const GARAGE_SFX: readonly Studio3Sfx[] = [...new Set<Studio3Sfx>(["ratchet", ...Object.values(GARAGE_OUTCOME_SFX).filter((s): s is Studio3Sfx => !!s), ...Object.values(GARAGE_SPOT_SFX), GARAGE_SPRING_SFX])];
 
 /** The foley clips a room fetches: only what its objects play, plus the garage's in the
  *  Toybox (its door opens straight into the garage). */

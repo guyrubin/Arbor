@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Undo2 } from "lucide-react";
+import { Sparkle, Undo2 } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
@@ -7,14 +7,16 @@ import { STUDIO3_GARAGE, studio3Host } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
-import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_SFX_BASE } from "./studio3Sfx";
+import { GARAGE_OUTCOME_SFX, GARAGE_SFX, GARAGE_SPOT_SFX, GARAGE_SPRING_SFX, STUDIO3_SFX_BASE } from "./studio3Sfx";
 import { prefersReducedMotion } from "../../hero/HeroFigure";
 import {
   GARAGE_ADDONS, GARAGE_ADDONS_YOUNG, GARAGE_RUN_MS, GARAGE_START, GARAGE_WHEELS,
   garageMissionDone, garageOutcome, nextWinds, type GarageBuild, type GarageOutcome,
 } from "./garageRules";
 import { studio3Copy } from "./studio3Copy";
-import "../studioV2.css";
+import { useGameVoice } from "../../game/useGameVoice";
+import { onGamePiecePointerDown } from "../../game/gamePiece";
+import "../studioBase.css";
 import "./studio3.css";
 
 /** The shipped Wind-up Racer rover, side-on, with the build's parts on fixed sockets. */
@@ -27,6 +29,29 @@ export function GarageRover({ build, driving = false, alt }: { build: GarageBuil
     <img className="s3-car__wheel" data-at="front" src={wheel} alt="" draggable={false} />
     {build.addon === "bumper" && <img className="s3-car__addon" data-addon="bumper" src={STUDIO3_GARAGE.addons.bumper} alt="" draggable={false} />}
   </span>;
+}
+
+/** G1 (GC beats 1 and 5): the garage plate's own things to touch. Zones on the shipped plate
+ *  (no new art), in % of the picture: x is the centre, y the foot line (Studio3Room's convention).
+ *  Each reacts at once (the room spots' ping and animation) and says its own line; none navigates.
+ *  Kept off the rover, the mission line and the guide's corner. */
+export type GarageSpotKey = "rollDoor" | "skyWindow" | "hangingPlant" | "toolBoard" | "partBins" | "benchDrawer";
+export interface GarageSpot { key: GarageSpotKey; x: number; y: number; w: number; h: number; reaction: "wobble" | "glow" | "bounce" }
+export const GARAGE_SPOTS: readonly GarageSpot[] = [
+  { key: "rollDoor", x: 27, y: 46, w: 20, h: 30, reaction: "glow" },
+  { key: "skyWindow", x: 51, y: 44, w: 7, h: 20, reaction: "glow" },
+  { key: "hangingPlant", x: 58.5, y: 31, w: 7, h: 15, reaction: "glow" },
+  { key: "toolBoard", x: 74, y: 41, w: 24, h: 16, reaction: "glow" },
+  { key: "partBins", x: 66.5, y: 46, w: 9, h: 9, reaction: "glow" },
+  { key: "benchDrawer", x: 57, y: 62, w: 10, h: 10, reaction: "glow" },
+];
+
+/** GC beat 5: the bench drawer's one comic secret. The first touch rattles; the second opens it
+ *  and a spare spring winds the rover all the way (an ordinary build change, so Undo takes it
+ *  back); after that only an old sock is left. Nothing is kept, counted or bought. */
+export type GarageDrawerBeat = "rattle" | "spring" | "sock";
+export function garageDrawerBeat(taps: number): GarageDrawerBeat {
+  return taps <= 0 ? "rattle" : taps === 1 ? "spring" : "sock";
 }
 
 export interface ChaosGarageProps {
@@ -56,7 +81,20 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   const [history, setHistory] = useState<GarageBuild[]>([]);
   const [phase, setPhase] = useState<Phase>("build");
   const [changed, setChanged] = useState(0);
+  // G1: what the guide says after a garage object is touched (the build's tip otherwise).
+  const [say, setSay] = useState<string | null>(null);
+  const [poke, setPoke] = useState<{ key: GarageSpotKey; n: number } | null>(null);
+  const pokes = useRef<Partial<Record<GarageSpotKey, number>>>({});
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  // The history depth the drawer's spring sits at: an Undo below it puts the spring back and shuts the drawer.
+  const springDepth = useRef<number | null>(null);
+  // Objects the stage's crop of the plate hides (phones): not drawn, focused or announced.
+  const stage = useRef<HTMLDivElement | null>(null);
+  const [offstage, setOffstage] = useState<readonly GarageSpotKey[]>([]);
   const outcome: GarageOutcome = useMemo(() => garageOutcome(build), [build]);
+  // KS3-I B3: the run's honest result is heard once it lands (title, then its line).
+  const heard = copy.result[outcome];
+  useGameVoice({ childId: childProfile.id, lang, text: [heard.title, heard.line], cueKey: `run:${outcome}`, enabled: phase === "done" });
 
   // B-KID-180: the wind-up ratchet and the landing foley (file sound bank, one per mount).
   const bank = useRef<KidSoundBank | null>(null);
@@ -66,6 +104,29 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     void b.load();
     return () => { b.dispose(); if (bank.current === b) bank.current = null; };
   }, [lang]);
+  useEffect(() => {
+    const el = stage.current;
+    if (phase !== "build" || !el) return;
+    const measure = () => {
+      // What is on screen: the stage's box inside the window. An object counts when at least a
+      // 44 px square of it can be seen and touched (the tray's height changes the crop).
+      const box = el.getBoundingClientRect(), page = document.documentElement, least = 44;
+      const x0 = Math.max(box.left, 0), x1 = Math.min(box.right, page.clientWidth);
+      const y0 = Math.max(box.top, 0), y1 = Math.min(box.bottom, page.clientHeight);
+      const hidden = GARAGE_SPOTS.filter((s) => {
+        const b = el.querySelector(`[data-studio3-garage-spot="${s.key}"]`)?.getBoundingClientRect();
+        if (!b) return false;
+        return Math.min(b.right, x1) - Math.max(b.left, x0) < least || Math.min(b.bottom, y1) - Math.max(b.top, y0) < least;
+      }).map((s) => s.key);
+      setOffstage((prev) => prev.join() === hidden.join() ? prev : hidden);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    // The stage spans the window's width, so it also resizes when the window does.
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phase]);
   // B-KID-180: the garage keeps the toybox's workshop loop (unbroken across the door).
   useEffect(() => {
     kidMusicPlay("workshop");
@@ -76,6 +137,11 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     const id = setTimeout(() => setChanged(0), 450);
     return () => clearTimeout(id);
   }, [changed]);
+  useEffect(() => {
+    if (!poke) return;
+    const id = setTimeout(() => setPoke(null), 1100);
+    return () => clearTimeout(id);
+  }, [poke]);
   useEffect(() => {
     if (phase !== "driving") return;
     const id = setTimeout(() => {
@@ -91,23 +157,51 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     if (next.wheels === build.wheels && next.winds === build.winds && next.addon === build.addon) return;
     bank.current?.unlock();
     // winding sounds like winding; any other change keeps the synthesised tap
-    if (!(next.winds !== build.winds && bank.current?.play("ratchet"))) kidSfx("tap");
+    // The soft tap comes from the shared seam (onGamePiecePointerDown); winding adds its ratchet.
+    if (next.winds !== build.winds) bank.current?.play("ratchet");
     setHistory((h) => [...h, build]);
     setBuild(next);
     setChanged((n) => n + 1);
+    setSay(null);
+  };
+  const touch = (spot: GarageSpot) => {
+    const tap = pokes.current[spot.key] ?? 0;
+    pokes.current[spot.key] = tap + 1;
+    bank.current?.unlock();
+    setPoke({ key: spot.key, n: (poke?.n ?? 0) + 1 });
+    if (spot.key === "benchDrawer") {
+      const beat = garageDrawerBeat(tap);
+      if (beat === "spring") {
+        setDrawerOpen(true);
+        bank.current?.play(GARAGE_SPRING_SFX);
+        if (build.winds < 3) { springDepth.current = history.length + 1; change({ ...build, winds: 3 }); }
+      } else bank.current?.play(GARAGE_SPOT_SFX.benchDrawer);
+      setSay(copy.drawer[beat]);
+      return;
+    }
+    const sfx = GARAGE_SPOT_SFX[spot.key];
+    if (sfx) bank.current?.play(sfx);
+    const lines = copy.spotLines[spot.key];
+    setSay(lines[tap % lines.length]);
   };
   const undo = () => {
     const last = history[history.length - 1];
     if (!last) return;
-    kidSfx("tap");
+    // Undoing the drawer's spring puts it back: the drawer shuts and its next touch gives it again.
+    if (springDepth.current !== null && history.length <= springDepth.current) {
+      springDepth.current = null;
+      pokes.current.benchDrawer = 1;
+      setDrawerOpen(false);
+    }
     setHistory((h) => h.slice(0, -1));
     setBuild(last);
     setChanged((n) => n + 1);
+    setSay(null);
   };
 
   if (phase !== "build") {
     const result = copy.result[outcome];
-    return <section className="studio-v2 s3-run" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-run={phase}>
+    return <section className="studio-v2 s3-run" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-run={phase} onPointerDownCapture={onGamePiecePointerDown}>
       <div className="s3-course" data-outcome={phase === "ready" ? undefined : outcome} data-settled={phase === "done"}>
         <div className="s3-course__shake">
           <div className="s3-course__world">
@@ -117,27 +211,37 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
           </div>
         </div>
       </div>
-      {phase === "ready" && <div className="s3-run__go"><p className="s3-say">{copy.ready}</p><button type="button" className="studio-v2__action-button" data-studio3-go="" onClick={() => { kidSfx("tap"); setPhase("driving"); }}>{copy.go}</button></div>}
+      {phase === "ready" && <div className="s3-run__go"><p className="s3-say">{copy.ready}</p><button type="button" className="studio-v2__action-button" data-studio3-go="" onClick={() => setPhase("driving")}>{copy.go}</button></div>}
       {phase === "done" && <div className="s3-result" role="status" data-studio3-outcome={outcome}>
         <div className="s3-result__head"><img src={host.cheer} alt="" draggable={false} /><h2>{result.title}</h2></div>
         <p>{result.line}</p>
         {!young && garageMissionDone(outcome) && <p className="s3-mission" data-done="true"><i aria-hidden="true" />{copy.missionDone}</p>}
         <div className="s3-result__actions">
-          <button type="button" className="studio-v2__action-button" data-studio3-again="" onClick={() => { kidSfx("tap"); setPhase("build"); }}>{copy.tryAgain}</button>
+          <button type="button" className="studio-v2__action-button" data-studio3-again="" onClick={() => setPhase("build")}>{copy.tryAgain}</button>
           <button type="button" className="s3-tray__undo" onClick={onBack} data-studio3-garage-back="">{backLabel ?? copy.backToRoom}</button>
         </div>
       </div>}
     </section>;
   }
 
-  return <section className="studio-v2 s3-garage" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-garage="" data-young={young}>
-    <div className="s3-garage__stage">
+  return <section className="studio-v2 s3-garage" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-garage="" data-young={young} onPointerDownCapture={onGamePiecePointerDown}>
+    <div className="s3-garage__stage" ref={stage}>
       <div className="s3-garage__plate" dir="ltr">
         <img src={STUDIO3_GARAGE.plate.src800} srcSet={`${STUDIO3_GARAGE.plate.src800} 800w, ${STUDIO3_GARAGE.plate.srcLarge} ${STUDIO3_GARAGE.plate.largeWidth}w`} sizes="(max-width: 640px) 200vw, 120vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
+        {/* G1: the picture's own objects, on a box with the picture's shape (the plate crops it like cover). */}
+        <div className="s3-garage__map">
+          {GARAGE_SPOTS.map((s) => { const off = offstage.includes(s.key); return <button key={s.key} type="button" className="s3-spot" data-zone="" data-studio3-garage-spot={s.key}
+            data-offstage={off || undefined} tabIndex={off ? -1 : undefined} aria-hidden={off || undefined}
+            data-react={poke?.key === s.key ? s.reaction : undefined} data-open={s.key === "benchDrawer" ? drawerOpen : undefined}
+            aria-label={copy.spotNames[s.key]} onClick={() => touch(s)}
+            style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
+            {poke?.key === s.key && <span className="s3-ping" key={poke.n} aria-hidden="true"><Sparkle size={18} /></span>}
+          </button>; })}
+        </div>
         <span className="s3-garage__car" data-changed={changed > 0}><GarageRover build={build} alt={copy.carAlt} /></span>
       </div>
       {!young && <p className="s3-mission"><i aria-hidden="true" />{copy.mission}</p>}
-      <div className="s3-host"><img src={host.src480} alt="" draggable={false} /><p className="s3-say" aria-live="polite" key={outcome}>{copy.tip[outcome]}</p></div>
+      <div className="s3-host"><img src={host.src480} alt="" draggable={false} /><p className="s3-say" aria-live="polite" key={say ?? outcome}>{say ?? copy.tip[outcome]}</p></div>
     </div>
     <div className="s3-tray">
       <div className="s3-tray__row" role="group" aria-label={copy.wheels}>
@@ -153,7 +257,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       </div>
       <div className="s3-tray__go">
         <button type="button" className="s3-tray__undo" disabled={!history.length} onClick={undo}><Undo2 size={20} aria-hidden="true" />{copy.undo}</button>
-        <button type="button" className="studio-v2__action-button" data-studio3-test="" onClick={() => { kidSfx("tap"); setPhase("ready"); }}>{copy.testDrive}</button>
+        <button type="button" className="studio-v2__action-button" data-studio3-test="" onClick={() => setPhase("ready")}>{copy.testDrive}</button>
       </div>
     </div>
   </section>;

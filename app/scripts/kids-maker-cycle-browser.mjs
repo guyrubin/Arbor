@@ -79,13 +79,20 @@ export function controlledCanvasCapture(gameId) {
   return { 'windup-race': '.wr-canvas', 'tiny-builders': '[data-tiny-canvas]' }[gameId] ?? null;
 }
 
-export async function waitForNativeMakerOpening(page, gameId) {
+/** KS3-I B7: the authored PlayOpening waits for the child's tap, like every
+ *  Studio opening (no auto-advance timer), so the cycle presses its one real
+ *  "Tap to begin" control, then observes the authored first phase. Returns
+ *  whether the opening was pressed. */
+export async function waitForNativeMakerOpening(page, gameId, press = locator => locator.click()) {
   const scene = nativeMakerScene(gameId); assert.ok(scene, 'This maker uses an authored native opening');
-  // The reduced-motion opening ends naturally after 1400ms. Do not chase a
-  // skip button that can detach during pointer actionability checks.
+  const skip = page.locator('[data-play-skip]');
+  await page.locator(`${scene.opening}, [data-play-skip]`).first().waitFor({ state: 'visible', timeout: 6000 });
+  const pressed = await skip.count() > 0;
+  if (pressed) await press(skip.first());
   await page.locator(scene.opening).waitFor({ state: 'visible', timeout: 6000 });
-  assert.equal(await page.locator('[data-play-skip]').count(), 0, 'The authored maker opening has ended');
+  assert.equal(await skip.count(), 0, 'The authored maker opening has ended');
   if (gameId === 'ice-age-friend') assert.equal(await page.locator('.iaf-album li').count(), 0, 'The fresh Ice Age trip has no prior observations');
+  return pressed;
 }
 
 /** Inspect only a detached pixel copy, never the game's existing context.
@@ -222,8 +229,8 @@ export async function play(h, game) {
   const opening = page.locator('[data-play-skip]');
   h.metrics.openingPressed = false;
   if (nativeMakerScene(game.id)) {
-    await waitForNativeMakerOpening(page, game.id);
-    h.metrics.openingMode = 'authored-timer';
+    h.metrics.openingPressed = await waitForNativeMakerOpening(page, game.id, press);
+    h.metrics.openingMode = h.metrics.openingPressed ? 'real-button' : 'already-open';
   } else {
     h.metrics.openingPressed = await opening.count() > 0;
     if (h.metrics.openingPressed) await press(opening);
@@ -500,6 +507,9 @@ async function playOtherMaker(h, game) {
     await snapshot('seasons');
     const asks = [];
     for (let round = 0; round < 9 && (await attrs()).phase === 'grow'; round++) {
+      // Between requests (and after the last, before the conductor) the lab briefly names none: wait in game time.
+      await until(async () => (await attrs()).phase !== 'grow' || await page.locator('[data-sd-lab]').getAttribute('data-ask') !== null, 4000, 'The next seedling request');
+      if ((await attrs()).phase !== 'grow') break;
       const ask = await page.locator('[data-sd-lab]').getAttribute('data-ask'), recipe = SEASONS[ask];
       assert.ok(recipe, `The named visible seedling request ${ask} has a real-input recipe`);
       if (!asks.includes(ask)) asks.push(ask);
@@ -872,7 +882,7 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
         const replayOpening = page.locator('[data-play-skip]');
         let openingPressed = false;
         if (nativeClock) {
-          await waitForNativeMakerOpening(page, game.id);
+          openingPressed = await waitForNativeMakerOpening(page, game.id, press);
         } else {
           openingPressed = await replayOpening.count() > 0;
           if (openingPressed) { await press(replayOpening); await advance(300); assert.equal(await replayOpening.count(), 0, 'The fresh maker opening begins once through its real button'); }
@@ -888,7 +898,7 @@ export async function verifyMakerGameCycles({ browser, base, output, gameIds, vi
           assert.ok(after > before, 'The replayed hero moves in response to a real hold and release');
           record.metrics.replayMovement = { before, after };
         }
-        await snapshot('replay'); record.replay = { fresh: true, openingPressed, openingMode: nativeClock ? 'authored-timer' : openingPressed ? 'real-button' : 'already-open', state: await attrs() };
+        await snapshot('replay'); record.replay = { fresh: true, openingPressed, openingMode: openingPressed ? 'real-button' : 'already-open', state: await attrs() };
         // Exit while a new session is active; future callbacks must not finish it.
         await press(page.locator('.review-bar > button').first());
         await page.locator(`.studio-v2--world[data-world="${game.world}"]`).waitFor({ state: 'visible' });

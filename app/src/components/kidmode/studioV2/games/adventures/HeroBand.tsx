@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Check, Eye, Music2, Pause, Pencil, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { NEXT_GAME_COPY } from '../../../../../lib/i18nGameNext';
 import { selectionHaptic } from '../../../../../lib/native';
@@ -8,6 +8,7 @@ import { GameShell, GameFinish } from '../../../game/GameShell';
 import { kidSfx, onKidHush, useKidReadAloudMuted } from '../../../audio/kidAudio';
 import { StudioPlayHero } from '../../StudioPlayHero';
 import { useStudioCreations } from '../../studioCreations';
+import { StudioResumeContext } from '../../studioPlace';
 import { AdventureSprout, useAdventureVoice } from './AdventureGuide';
 import { BopCheer, BopScene } from './BopArt';
 import { AdventureHeading, AdventureSteps, ChallengePicker, useQuickStart } from './AdventureShared';
@@ -154,7 +155,18 @@ export default function HeroBand() {
   const cells: (MoveId | null)[] = jamming ? loop : target;
   const pose = move === null ? 'idle' : BAND_MOVES[move].pose;
 
-  const start = useQuickStart(phase, showDance);
+  // KS3-H-2: opened by Continue, the dance waits on its ready beat with Open my dance showing (and leading).
+  const resume = useContext(StudioResumeContext);
+  const start = useQuickStart(phase, showDance, resume);
+  const openable = kept?.kind === 'dance' && validDance(kept.moves, kept.tempo);
+  const reopenFirst = resume && phase === 'ready' && openable;
+  // On a phone the action row sits below the stage: bring Open my dance onto the screen once.
+  const openRef = useRef<HTMLButtonElement | null>(null), shownOpen = useRef(false);
+  useEffect(() => {
+    if (!reopenFirst || shownOpen.current || !openRef.current) return;
+    shownOpen.current = true;
+    openRef.current.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [reopenFirst]);
   return <GameShell fullBleed autoNarrate={false} worldId="rhythm-garden" title={w.title} instruction={w.instruction} hearIt={narration}>
     <section className="adventure adventure--band" data-adventure="hero-band" data-phase={phase} dir={lang === 'he' ? 'rtl' : 'ltr'}>
       {phase === 'done' ? <GameFinish creation={{ kind: 'dance', moves: [...loop], tempo }} title={w.finish} subtitle={w.transfer} onPlayAgain={() => reset(challenge)} playAgainLabel={shared.again} homeLabel={shared.home} /> : <>
@@ -208,10 +220,10 @@ export default function HeroBand() {
               <button type="button" className="studio-game-button-v2" disabled={!filledSteps(loop)} onClick={() => { setLoop(emptyLoop()); setMove(null); setStatus(''); }}><RotateCcw size={20} aria-hidden="true" />{w.clear}</button>
               <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary adventure-go" disabled={!filledSteps(loop)} onClick={showTime}><Sparkles size={20} aria-hidden="true" />{w.showTime}</button>
             </> : <>
-              <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary adventure-go" onClick={showDance}><Play size={21} aria-hidden="true" />{phase === 'ready' ? w.showMe : w.showAgain}</button>
+              <button type="button" className={`studio-game-button-v2${reopenFirst ? '' : ' studio-game-button-v2--primary adventure-go'}`} onClick={showDance}><Play size={21} aria-hidden="true" />{phase === 'ready' ? w.showMe : w.showAgain}</button>
               {phase === 'copy' && <button type="button" className="studio-game-button-v2" aria-pressed={showPattern} onClick={() => setShowPattern(value => !value)}><Eye size={20} aria-hidden="true" />{showPattern ? w.hideMemory : w.memory}</button>}
               <button type="button" className="studio-game-button-v2" onClick={() => openJam()}>{w.own}</button>
-              {kept?.kind === 'dance' && validDance(kept.moves, kept.tempo) && <button type="button" className="studio-game-button-v2" onClick={() => { if (saved.isCurrent()) openJam([...kept.moves], kept.tempo as DanceTempo); }}>{w.open}</button>}
+              {openable && kept?.kind === 'dance' && <button ref={openRef} type="button" className={`studio-game-button-v2${reopenFirst ? ' studio-game-button-v2--primary adventure-go' : ''}`} data-band-open="" onClick={() => { if (saved.isCurrent()) openJam([...kept.moves], kept.tempo as DanceTempo); }}>{w.open}</button>}
             </>}
         </div>
         {jamming && <p className="adventure-transfer">{w.transfer}</p>}

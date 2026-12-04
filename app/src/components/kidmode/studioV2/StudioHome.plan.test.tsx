@@ -7,7 +7,10 @@
  * and the ordinary hint, unchanged.
  *
  * FIREWALL: the child never sees the parent's words, a count, a streak,
- * "missed" or a grown-up word; "I tried!" writes one day key, nothing else.
+ * "missed" or a grown-up word. KS3-I C7: this file keeps what the 2.0 home
+ * renders; the "I tried!" write semantics (one day key, ownership, pending,
+ * retry, late acknowledgement, unconfirmed cache) live with their one owner in
+ * useStudioPlanRail.test.ts, shared with the 3.0 valley.
  */
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -25,24 +28,7 @@ const h = vi.hoisted(() => ({
   current: true,
   confirmed: true,
   sfx: vi.fn(),
-  buttons: [] as Record<string, unknown>[],
 }));
-// The buttons' handlers, read off the JSX as it renders (no DOM in this repo).
-const capture = vi.hoisted(() => (type: unknown, props: unknown) => {
-  if (type === "button" && props && typeof props === "object") h.buttons.push(props as Record<string, unknown>);
-});
-vi.mock("react/jsx-runtime", async (original) => {
-  const runtime = await original<typeof import("react/jsx-runtime")>();
-  return {
-    ...runtime,
-    jsx: (...args: Parameters<typeof runtime.jsx>) => { capture(args[0], args[1]); return runtime.jsx(...args); },
-    jsxs: (...args: Parameters<typeof runtime.jsxs>) => { capture(args[0], args[1]); return runtime.jsxs(...args); },
-  };
-});
-vi.mock("react/jsx-dev-runtime", async (original) => {
-  const runtime = await original<typeof import("react/jsx-dev-runtime")>();
-  return { ...runtime, jsxDEV: (...args: Parameters<typeof runtime.jsxDEV>) => { capture(args[0], args[1]); return runtime.jsxDEV(...args); } };
-});
 vi.mock("../../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "local-sandbox" } }) }));
 vi.mock("../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: 3, languages: ["English"] } }) }));
 vi.mock("../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
@@ -76,8 +62,7 @@ const strip = (s: string) => s.replace(/<[^>]*>/g, " ").replace(/&[a-z#0-9]+;/gi
 const GROWN_UP = /\bparent|\bscore|\bstreak|\bmissed\b|\d+\s?%|\bnight \d|\btries\b|won't sit|wet patches|hard poo/i;
 const home = (over: Partial<React.ComponentProps<typeof StudioHome>> = {}) => renderToStaticMarkup(<StudioHome onWorld={() => {}} onCollection={() => {}} onQuest={() => {}} onExit={() => {}} {...over} />);
 
-beforeEach(() => { h.rows = []; h.books = []; h.evening = false; h.lang = "en"; h.current = true; h.confirmed = true; h.buttons = []; h.upsert.mockReset(); h.upsert.mockImplementation(async () => {}); h.sfx.mockClear(); });
-const button = (attr: string) => h.buttons.find((b) => b[attr] !== undefined) as { onClick: () => void } | undefined;
+beforeEach(() => { h.rows = []; h.books = []; h.evening = false; h.lang = "en"; h.current = true; h.confirmed = true; h.upsert.mockReset(); h.upsert.mockImplementation(async () => {}); h.sfx.mockClear(); });
 
 describe("the kid home with a running plan (S1)", () => {
   it("no plan: the cozy corner rail and the ordinary hint, untouched", () => {
@@ -118,107 +103,21 @@ describe("the kid home with a running plan (S1)", () => {
     expect(strip(html)).not.toMatch(GROWN_UP);
   });
 
-  it("the child's tap is recorded once as a day key on the plan row — a count, never a streak, never 'missed'", async () => {
-    h.rows = [plan]; h.books = [entry];
-    home();
-    const tried = button("data-kid-plan-tried");
-    expect(tried).toBeDefined();
-    tried!.onClick();
-    await Promise.resolve(); await Promise.resolve();
-    expect(h.sfx).toHaveBeenCalledWith("tap");
-    expect(h.upsert).toHaveBeenCalledTimes(1);
-    const written = h.upsert.mock.calls[0][0] as PlanBookDoc;
-    expect(h.upsert.mock.calls[0][1]).toEqual({ merge: true, requireAcknowledgement: true });
-    expect(Object.keys(written).sort()).toEqual(["id", "tries", "updatedAt"]);
-    expect(written.id).toBe(plan.id);
-    expect(written.tries).toHaveLength(1);
-    expect(written.tries![0]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(written.nights).toBeUndefined();
-    expect(JSON.stringify(written)).not.toMatch(/streak|missed|score/);
-    // already tapped today: the button reads done and a second tap writes nothing
-    h.rows = [recordTry(plan, new Date())];
+  it("a try already kept tonight reads done (the write itself: useStudioPlanRail.test)", () => {
+    h.rows = [recordTry(plan, new Date())]; h.books = [entry];
     const done = home();
     expect(done).toContain('data-kid-plan-tried="tonight"');
     expect(done).toContain('aria-pressed="true"');
     expect(strip(done)).toContain("I tried tonight!");
-    h.buttons = [];
-    home();
-    button("data-kid-plan-tried")!.onClick();
-    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(strip(done)).not.toMatch(GROWN_UP);
   });
 
-  it("does not write an old child/account's try after the collection loses its live ownership", () => {
-    h.rows = [plan]; h.books = [entry]; h.current = false;
-    home();
-    button("data-kid-plan-tried")!.onClick();
-    expect(h.upsert).not.toHaveBeenCalled();
-    expect(h.sfx).not.toHaveBeenCalled();
-  });
-
-
-  it("waits for confirmation and ignores a duplicate pending try", async () => {
-    h.rows = [plan]; h.books = [entry];
-    let ack!: () => void;
-    h.upsert.mockImplementationOnce(() => new Promise<void>(resolve => { ack = resolve; }));
-    home();
-    const onClick = button("data-kid-plan-tried")!.onClick;
-    onClick(); onClick();
-    expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.sfx).not.toHaveBeenCalled();
-    ack();
-    await Promise.resolve(); await Promise.resolve();
-    expect(h.sfx).toHaveBeenCalledTimes(1);
-  });
-
-  it("permits retry after a rejected acknowledgement, without claiming a save on failure", async () => {
-    h.rows = [plan]; h.books = [entry];
-    let reject!: (error: Error) => void;
-    h.upsert.mockImplementationOnce(() => new Promise<void>((_resolve, fail) => { reject = fail; }));
-    home();
-    const onClick = button("data-kid-plan-tried")!.onClick;
-    onClick();
-    reject(new Error("not acknowledged"));
-    await Promise.resolve(); await Promise.resolve();
-    expect(h.sfx).not.toHaveBeenCalled();
-    onClick();
-    await Promise.resolve(); await Promise.resolve();
-    expect(h.upsert).toHaveBeenCalledTimes(2);
-    expect(h.sfx).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores late acknowledgement when child or account ownership changes", async () => {
-    h.rows = [plan]; h.books = [entry];
-    let ack!: () => void;
-    h.upsert.mockImplementationOnce(() => new Promise<void>(resolve => { ack = resolve; }));
-    home();
-    button("data-kid-plan-tried")!.onClick();
-    h.current = false;
-    ack();
-    await Promise.resolve(); await Promise.resolve();
-    expect(h.sfx).not.toHaveBeenCalled();
-  });
-
-  it("does not treat an unconfirmed cached day as a completed try", () => {
+  it("an unconfirmed cached day does not read as a completed try: the button stays open and disabled", () => {
     h.rows = [recordTry(plan, new Date())]; h.books = [entry]; h.confirmed = false;
     const html = home();
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('disabled=""');
-    button("data-kid-plan-tried")!.onClick();
-    expect(h.upsert).not.toHaveBeenCalled();
-  });
-
-  it("Open my book deep-links to the plan book; without a printed sheet it opens Hero Stories instead", () => {
-    h.rows = [plan]; h.books = [entry];
-    const onOpenBook = vi.fn(), onWorld = vi.fn();
-    home({ onWorld, onOpenBook });
-    button("data-kid-plan-open")!.onClick();
-    expect(onOpenBook).toHaveBeenCalledWith("plan-poo-sit.kid");
-    expect(onWorld).not.toHaveBeenCalled();
-    h.books = []; h.buttons = [];
-    home({ onWorld, onOpenBook });
-    button("data-kid-plan-open")!.onClick();
-    expect(onWorld).toHaveBeenCalledWith("stories");
-    expect(onOpenBook).toHaveBeenCalledTimes(1);
+    expect(strip(html)).not.toContain("I tried tonight!");
   });
 
   it("Sprout's evening line: 'Tonight: {step} Want to read our plan?' only when the evening door is open AND a plan runs", () => {

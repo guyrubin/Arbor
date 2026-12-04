@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STUDIO_WORLDS } from "../../practice/studioWorlds";
-import { kidViewKey, restoredKidView, studioActivityView } from "../KidModeOverlay";
+import { kidViewKey, restoredKidView } from "../KidModeOverlay";
+import { studioSurfaceFor as studioActivityView } from "./studioCatalog";
 import { parentDoorTarget } from "./studioCatalog";
 
 describe("V2 routes preserve real destinations", () => {
@@ -45,5 +46,26 @@ describe("V2 routes preserve real destinations", () => {
   });
   it("gives every world and game a distinct mounted lifetime", () => {
     expect(new Set([kidViewKey("home", null), kidViewKey("studio-world", "feelings"), kidViewKey("studio-world", "playbank"), kidViewKey("studio-game", "feelings"), kidViewKey("studio-game", "memory")]).size).toBe(5);
+  });
+});
+
+describe("KS3-I A8/A3/A9: one kid router", () => {
+  it("restores only child-door views: comics and feelings land on home", () => {
+    expect(restoredKidView("comics", null)).toBe("home");
+    expect(restoredKidView("feelings", null)).toBe("home");
+    expect(restoredKidView("arcade", "memory")).toBe("arcade");
+    expect(restoredKidView("journeys", null)).toBe("journeys");
+    expect(restoredKidView("studio-collection", null)).toBe("studio-collection");
+    expect(restoredKidView("studio-quest", null)).toBe("studio-quest");
+    expect(restoredKidView(undefined, null)).toBe("home");
+  });
+  it("the home reopens the All games sheet when Back lands on it (allGames origin)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const overlay = readFileSync(path.join(__dirname, "..", "KidModeOverlay.tsx"), "utf8");
+    expect(overlay).toContain("initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET}");
+    // one Back router on both homes (2.0: rooms off, so a game goes back to its world, then home)
+    expect(overlay).toContain("const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On });");
+    expect(overlay).not.toMatch(/studio3On \|\| isStudioView\(view\) \? studioBack/);
   });
 });

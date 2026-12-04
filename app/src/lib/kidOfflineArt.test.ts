@@ -56,8 +56,8 @@ describe("what the home asks to keep", () => {
     expect(() => precacheKidArt(["/visuals/a-480.webp"])).not.toThrow();
     vi.unstubAllGlobals();
   });
-  it("the kid home calls it", () => {
-    const dash = readFileSync(path.join(__dirname, "..", "components", "kidmode", "KidDashboard.tsx"), "utf8");
+  it("the kid offline warm-up calls it (KS3-I A8: moved from the retired dashboard)", () => {
+    const dash = readFileSync(path.join(__dirname, "..", "components", "kidmode", "useKidOfflineWarmup.ts"), "utf8");
     expect(dash).toContain("kidOfflineArtUrls(kidTheme, tonightsStoryId, recentlyOpenedStoryIds(heroRunsCol.items))");
     expect(dash).toContain("precacheKidArt(");
   });
@@ -253,10 +253,10 @@ describe("B-BOOK-27: a library book's shared art is kept offline", () => {
     const res = await w.run("fetch", { request: { method: "GET", url: `https://arbor.test${urls[0]}`, mode: "no-cors" } });
     expect(res).toBe(`net:${urls[0]}`);
   });
-  it("the kid home hands the worker Tonight's and the last finished books, one message per book", () => {
-    const dash = readFileSync(path.join(__dirname, "..", "components", "kidmode", "KidDashboard.tsx"), "utf8");
+  it("the kid offline warm-up hands the worker Tonight's and the last finished books, one message per book", () => {
+    const dash = readFileSync(path.join(__dirname, "..", "components", "kidmode", "useKidOfflineWarmup.ts"), "utf8");
     // H31 (Kids T15): each book's message also carries its shared narration.
-    expect(dash).toContain("offlineLibraryBooks(onOpenBook ? libraryBooks : [], bookReadsCol.items).map((e) => [...libraryBookArtUrls(e.book), ...libraryBookNarrationUrls(e.book, bookLang)].join(\"|\"))");
+    expect(dash).toContain("offlineLibraryBooks(libraryBooks, bookReadsCol.items).map((e) => [...libraryBookArtUrls(e.book), ...libraryBookNarrationUrls(e.book, bookLang)].join(\"|\"))");
     expect(dash).toContain("useChildCollection<BookRead>(childProfile.id, BOOK_READS)");
     expect(dash).toMatch(/for \(const list of offlineBooksKey \? offlineBooksKey\.split\("\\n"\) : \[\]\) precacheKidArt\(/);
   });

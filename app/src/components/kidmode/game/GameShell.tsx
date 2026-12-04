@@ -35,6 +35,8 @@ import { stopVoice } from "../../../lib/voice";
 import { kidSfx } from "../audio/kidAudio";
 import { KidFinishMoment } from "../rewards/KidSouvenir";
 import { useGameSession } from "./GameSessionContext";
+import { GameHearItSlot } from "./gameHearItSlot";
+import { onGamePiecePointerDown } from "./gamePiece";
 import type { StudioCreation } from '../studioV2/studioCreations';
 import '../studioV2/studioTokens.css';
 import './gameFinish.css';
@@ -43,12 +45,7 @@ import './gameFinish.css';
  *  the shell so every GameFinish inside it knows without a prop. */
 const GameWorldContext = createContext<KidWorldTileId | null>(null);
 
-/** B-KID-73: a tap on any piece (a button) inside a kid game makes the soft
- *  tap sound — one shared seam, no per-world wiring. */
-export function onGamePiecePointerDown(e: { target: EventTarget | null }): void {
-  const el = e.target as (Element & { closest?: (s: string) => Element | null }) | null;
-  if (el?.closest?.("button:not([disabled])")) kidSfx("tap");
-}
+export { onGamePiecePointerDown };
 
 export interface GameShellProps {
   /** The world (art key + identity). B-GAME-07b: or the flagged proof game;
@@ -147,9 +144,12 @@ export function GameShell({ worldId, title, instruction, hearIt, progress, mood,
 
   if (fullBleed) {
     return (
+      // KS3-I B1: the HUD's top row carries this game's ONE hear-it (gameHearItSlot).
+      <GameHearItSlot.Provider value={true}>
       <div data-game-shell={worldId} data-kid-studio="" data-full-bleed="" className="arbor-play relative" style={{ isolation: "isolate", blockSize: "100%", inlineSize: "100%" }} onPointerDownCapture={onGamePiecePointerDown}>
         {children}
       </div>
+      </GameHearItSlot.Provider>
     );
   }
 

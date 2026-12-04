@@ -9,13 +9,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { KID_WORLDS, KID_WORLD_NAME_KEY, kidWorldByWorldId } from "./kidWorlds";
 import { STUDIO_V2_GAME_WORLDS } from "./studioGameWorlds";
-import { KID_GAME_TITLE_KEY, KID_HOME_GAMES } from "./KidDashboard";
 import { KID_WORLDS as ARCADE_KID_WORLDS } from "../practice/HeroArcade";
 import { PASTEL_OF_ACCENT, STUDIO_WORLDS } from "../practice/studioWorlds";
 import { translate } from "../../lib/i18n";
 import { KID_HOME_TILE_IDS, KID_THEME_IDS, KID_WORLD_TILE_IDS, kidArt, worldTileKey } from "../../lib/kidThemeManifest";
 import { worldArtwork } from "../practice/worldArtwork";
-import { greetingWorldNameKey, lastPlayedWorldYesterday } from "./kidGreeting";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HEBREW = /[א-ת]/;
@@ -42,20 +40,19 @@ describe("B-KID-68: the registry", () => {
     for (const theme of KID_THEME_IDS) for (const w of KID_WORLDS) expect(kidArt(theme, worldTileKey(w.worldId)), `${theme} ${w.worldId}`).not.toBeNull();
   });
   it("lookups are derived, never a second map", () => {
-    expect(KID_GAME_TITLE_KEY).toBe(KID_WORLD_NAME_KEY);
-    expect(KID_HOME_GAMES.map((g) => [g.worldId, g.titleKey])).toEqual(KID_WORLDS.map((w) => [w.worldId, w.nameKey]));
+    expect(Object.entries(KID_WORLD_NAME_KEY)).toEqual(KID_WORLDS.map((w) => [w.worldId, w.nameKey]));
+    // KS3-I A8: the overlay and the arcade read the registry's name key, not a retired home's copy.
+    for (const file of ["KidModeOverlay.tsx", path.join("..", "practice", "HeroArcade.tsx")]) {
+      const src = readFileSync(path.join(__dirname, file), "utf8");
+      expect(src, file).toContain("KID_WORLD_NAME_KEY[");
+      expect(src, file).not.toContain("KID_GAME_TITLE_KEY");
+    }
     expect(kidWorldByWorldId("memory")?.id).toBe("mind-vault");
     expect(kidWorldByWorldId("word-world")).toBeUndefined();
   });
 });
 
 describe("B-KID-68: consumers read the registry", () => {
-  it("the kid home declares no tile list of its own", () => {
-    const dash = readFileSync(path.join(__dirname, "KidDashboard.tsx"), "utf8");
-    expect(dash).toContain('from "./kidWorlds"');
-    expect(dash).toContain("const GAMES = KID_WORLDS.map(");
-    expect(dash).not.toMatch(/\{ id: "[a-z-]+", worldId: "/);
-  });
   it("the parent Practice door's kid names and units come from the registry", () => {
     for (const s of STUDIO_WORLDS) {
       const k = kidWorldByWorldId(s.id);
@@ -71,27 +68,6 @@ describe("B-KID-68: consumers read the registry", () => {
   });
 });
 
-describe("B-KID-68: the greeting reads the registry", () => {
-  const none = { speech: [], mimic: [], adventures: [], events: [] };
-  const y = "2026-09-02T12:00:00";
-  it("the world played yesterday is a registry tile, named by its own key", () => {
-    const w = lastPlayedWorldYesterday({ ...none, events: [{ timestamp: y, kind: "rhythm" as const }] }, "2026-09-03");
-    expect(w).toBe(kidWorldByWorldId("beat")!.id);
-    expect(greetingWorldNameKey(w!)).toBe(kidWorldByWorldId("beat")!.nameKey);
-  });
-  it("Spell Forge is greeted too, with its own name key (not a kid.game.* guess)", () => {
-    const w = lastPlayedWorldYesterday({ ...none, events: [{ timestamp: y, kind: "phonics" as const }] }, "2026-09-03");
-    expect(w).toBe("spell-forge");
-    expect(greetingWorldNameKey(w!)).toBe("elev.kids.reading.title");
-    expect(translate("he", greetingWorldNameKey(w!)!)).toMatch(HEBREW);
-  });
-  it("no tile-id union or kid.game.* template is restated", () => {
-    const greet = readFileSync(path.join(__dirname, "kidGreeting.ts"), "utf8");
-    expect(greet).not.toMatch(/"mood-mountain"|"sound-lab"|"pattern-power"/);
-    const dash = readFileSync(path.join(__dirname, "KidDashboard.tsx"), "utf8");
-    expect(dash).not.toContain("t(`kid.game.${yesterdayWorld}.title`)");
-  });
-});
 
 describe("B-KID-68: art ids come from the registry", () => {
   it("the manifest's world tile ids = the registry's worldIds (slot order) + the home-only tiles", () => {

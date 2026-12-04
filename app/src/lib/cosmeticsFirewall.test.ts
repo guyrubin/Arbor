@@ -10,7 +10,7 @@
  *     is the ECONOMY framing: buy/price/purchase, unlock-with-currency,
  *     spend-currency, gacha/loot/mystery-box, roll-for-reward, random drops,
  *     expiring rewards.
- *  2. The KidDashboard star total stays MONOTONIC: derived only from saved
+ *  2. The kid home star total stays MONOTONIC: derived only from saved
  *     play-log lengths (+ completed missions), anchored to the exact useMemo.
  *     Any rewrite of that derivation must consciously update this test.
  *  3. Egress stays parent-mediated: no kid-surface file imports firebase
@@ -155,7 +155,7 @@ describe("no economy vocabulary in kid surfaces (kidmode + playbank + practice)"
   it("the scan scope actually exists (a move must not silently empty the scan)", () => {
     expect(SCAN_FILES.length).toBeGreaterThanOrEqual(30);
     const names = SCAN_FILES.map((f) => path.basename(f));
-    for (const anchor of ["KidDashboard.tsx", "content.ts", "HeroArcade.tsx", "playkit.tsx", "ArborMascot.tsx", "HeroAvatar.tsx"]) {
+    for (const anchor of ["KidModeOverlay.tsx", "content.ts", "HeroArcade.tsx", "playkit.tsx", "ArborMascot.tsx", "HeroAvatar.tsx"]) {
       expect(names, `expected ${anchor} in scan scope`).toContain(anchor);
     }
   });
@@ -175,8 +175,11 @@ describe("no economy vocabulary in kid surfaces (kidmode + playbank + practice)"
 // B-BOOK-26 (T7, 9 Oct): the lifetime star chip was a number shown to the
 // child. It is gone from the kid home; the monotonic-derivation anchor that
 // guarded it retires with it.
-describe("KidDashboard shows the child no count", () => {
-  const dashPath = path.join(SRC, "components", "kidmode", "KidDashboard.tsx");
+// KS3-I A8: the old kid dashboard retired; the kid homes are the 3.0 valley and the 2.0 studio home.
+describe.each([
+  ["Studio3Home", path.join(SRC, "components", "kidmode", "studioV2", "studio3", "Studio3Home.tsx")],
+  ["StudioHome", path.join(SRC, "components", "kidmode", "studioV2", "StudioHome.tsx")],
+])("%s shows the child no count", (_name, dashPath) => {
   const src = stripComments(readFileSync(dashPath, "utf8"));
 
   it("has no star meter, star total or kid.stars copy", () => {

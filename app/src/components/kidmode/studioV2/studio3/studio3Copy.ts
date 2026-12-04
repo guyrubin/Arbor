@@ -1,18 +1,29 @@
 /** Kids Studio 3.0 copy, English and Hebrew (both first-class). Short, spoken, no score words. */
 import type { Studio3RoomId } from "../../../../lib/studio3Art";
 import type { GarageAddon, GarageOutcome, GarageWheels } from "./garageRules";
+import type { GarageDrawerBeat, GarageSpotKey } from "./ChaosGarage";
+import type { Studio3ContinueKind } from "./studio3Continue";
 
 type Lang = "en" | "he";
 
 export interface Studio3Copy {
   hello: (name: string | null) => string;
-  invite: string;
   rooms: Record<Studio3RoomId, { title: string; host: string }>;
-  dock: { play: string; make: string; read: string; mine: string; all: string; allTitle: string; close: string };
+  /** The dock's words. `read` is the books' one name, equal to the library's title (kidBooks.title);
+   *  My creations is studioCopy(lang).collection (KS3-I A4: one name per destination). */
+  dock: { play: string; read: string; all: string; close: string };
   whereTo: string;
   /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
   planBook: string;
   playThis: (title: string) => string;
+  /** Stream G (BP H6): the home's one "today" card when it holds a confirmed creation. No "saved"
+   *  word: the card appears only after the creation was read back. */
+  today: { continueTitle: string; continueGo: string; waiting: Record<Studio3ContinueKind, string> };
+  /** Stream G (checklist #4): Sprout's one rotating hint on the home, with "Take me". Short (about
+   *  28 characters), so two lines beside "Take me" hold it on a 360 px phone. */
+  sprout: { rooms: Record<Studio3RoomId, string>; quest: string };
+  /** Checklist #19: the mark on a room pin whose souvenir the child has earned. */
+  kept: string;
   toyLines: string[];
   /** Stream F (KS3): every room's own host lines, first = `rooms[room].host` (the arrival line);
    *  the rest are for the host to rotate through (wired by the rooms stream). */
@@ -33,6 +44,11 @@ export interface Studio3Copy {
     wheelNames: Record<GarageWheels, string>; addonNames: Record<GarageAddon, string>;
     tip: Record<GarageOutcome, string>; result: Record<GarageOutcome, { title: string; line: string }>;
     secret: string; keepLater: string;
+    /** G1: the garage plate's objects (names for the reading parent, lines the guide says;
+     *  they rotate per touch) and the bench drawer's three beats. */
+    spotNames: Record<GarageSpotKey, string>;
+    spotLines: Record<Exclude<GarageSpotKey, "benchDrawer">, readonly string[]>;
+    drawer: Record<GarageDrawerBeat, string>;
   };
   /** One place model (Stream C): the valley's name as a Back destination. */
   nav: { home: string };
@@ -40,7 +56,6 @@ export interface Studio3Copy {
 
 const EN: Studio3Copy = {
   hello: (name) => (name ? `Hi ${name}!` : "Hi there!"),
-  invite: "Where shall we go?",
   rooms: {
     toybox: { title: "Toybox Mayhem", host: "Everything here moves. Try it!" },
     story: { title: "Story Stage", host: "Pick a story and put on a show!" },
@@ -48,10 +63,25 @@ const EN: Studio3Copy = {
     trail: { title: "Mystery Trail", host: "Something is hiding. Shall we look?" },
     cozy: { title: "Cozy World", host: "Let’s make this room yours." },
   },
-  dock: { play: "Let’s play", make: "Let’s make", read: "Read", mine: "My creations", all: "All games", allTitle: "All games", close: "Close" },
+  dock: { play: "Let’s play", read: "My books", all: "All games", close: "Close" },
   whereTo: "Where shall we go?",
   planBook: "My book",
   playThis: (title) => `Play ${title}`,
+  today: {
+    continueTitle: "Continue my creation", continueGo: "Continue",
+    waiting: { corner: "My little world is waiting.", melody: "My tune is waiting.", dance: "My dance is waiting.", textile: "My cloth is waiting.", bottle: "My bottle is waiting." },
+  },
+  sprout: {
+    rooms: {
+      toybox: "The toys are wide awake!",
+      story: "Story Stage is ready!",
+      sound: "Let’s make some music!",
+      trail: "Something hides on the trail.",
+      cozy: "Rest a while in Cozy World.",
+    },
+    quest: "Your cozy corner waits.",
+  },
+  kept: "Kept",
   toyLines: ["Boing! Again?", "Surprise!", "Crash! Stack it again?", "Zoom!", "Hear the gears?"],
   spotNames: { ball: "Ball", "pad-amber": "Amber pad", "pad-blue": "Blue pad", "pad-violet": "Violet pad", xylophone: "Xylophone", flapbook: "Flappy book", rockboat: "Rocking boat", feltCrown: "Crown", drumtoy: "Little drum", chimes: "Chimes", maracas: "Maracas", butterfly: "Butterfly", sailboat: "Sailboat", magnifier: "Magnifying glass", cloud: "Cloud", horse: "Rocking horse", teacup: "Teacup" },
   toySays: {
@@ -104,13 +134,21 @@ const EN: Studio3Copy = {
     },
     secret: "Secret! The ball bounced into the garage.",
     keepLater: "Keeping cars comes later.",
+    spotNames: { rollDoor: "Garage door", skyWindow: "Window", hangingPlant: "Plant", toolBoard: "Tool board", partBins: "Little drawers", benchDrawer: "Bench drawer" },
+    spotLines: {
+      rollDoor: ["Rattle-rattle! The big door rolls.", "The valley is right outside!"],
+      skyWindow: ["A sunny day for a test drive.", "Knock knock! Hello, valley."],
+      hangingPlant: ["The plant waves hello!", "Swish! Leaves everywhere."],
+      toolBoard: ["Clink! The spanners swing.", "Every tool has its own hook."],
+      partBins: ["Nuts and bolts. Tiny ones!", "Clatter, clatter!"],
+    },
+    drawer: { rattle: "Rattle… something is in this drawer.", spring: "A spare spring! Rover is wound all the way.", sock: "Only an old sock left. Who put that here?" },
   },
   nav: { home: "Home" },
 };
 
 const HE: Studio3Copy = {
   hello: (name) => (name ? `היי ${name}!` : "היי!"),
-  invite: "לאן נלך?",
   rooms: {
     toybox: { title: "בלגן בארגז הצעצועים", host: "הכול כאן זז. נסו!" },
     story: { title: "במת הסיפור", host: "בחרו סיפור ותעלו הצגה!" },
@@ -118,10 +156,25 @@ const HE: Studio3Copy = {
     trail: { title: "שביל התעלומה", host: "משהו מסתתר. נחפש?" },
     cozy: { title: "העולם הנעים", host: "החדר הזה יכול להיות שלך. נקשט אותו?" },
   },
-  dock: { play: "בואו נשחק", make: "בואו ניצור", read: "לקרוא", mine: "היצירות שלי", all: "כל המשחקים", allTitle: "כל המשחקים", close: "סגירה" },
+  dock: { play: "בואו נשחק", read: "הספרים שלי", all: "כל המשחקים", close: "סגירה" },
   whereTo: "לאן נלך?",
   planBook: "הספר שלי",
   playThis: (title) => `לשחק ב${title}`,
+  today: {
+    continueTitle: "ממשיכים ביצירה שלי", continueGo: "ממשיכים",
+    waiting: { corner: "העולם הקטן שלי מחכה.", melody: "המנגינה שלי מחכה.", dance: "הריקוד שלי מחכה.", textile: "הבד שלי מחכה.", bottle: "הבקבוק שלי מחכה." },
+  },
+  sprout: {
+    rooms: {
+      toybox: "הצעצועים ערים לגמרי!",
+      story: "במת הסיפור מוכנה!",
+      sound: "בואו ננגן קצת!",
+      trail: "משהו מסתתר בשביל.",
+      cozy: "נחים קצת בעולם הנעים.",
+    },
+    quest: "הפינה שלך מחכה.",
+  },
+  kept: "שמור אצלי",
   toyLines: ["בוינג! עוד פעם?", "הפתעה!", "בום! לבנות שוב?", "זום!", "שומעים את הגלגלים?"],
   spotNames: { ball: "כדור", "pad-amber": "כרית כתומה", "pad-blue": "כרית כחולה", "pad-violet": "כרית סגולה", xylophone: "קסילופון", flapbook: "ספר מתנפנף", rockboat: "סירה מתנדנדת", feltCrown: "כתר", drumtoy: "תוף קטן", chimes: "פעמונים", maracas: "מרקות", butterfly: "פרפר", sailboat: "סירת מפרש", magnifier: "זכוכית מגדלת", cloud: "ענן", horse: "סוס נדנדה", teacup: "ספל תה" },
   toySays: {
@@ -174,6 +227,15 @@ const HE: Studio3Copy = {
     },
     secret: "סוד! הכדור קפץ למוסך.",
     keepLater: "שמירת מכוניות תגיע בהמשך.",
+    spotNames: { rollDoor: "דלת המוסך", skyWindow: "חלון", hangingPlant: "עציץ", toolBoard: "לוח הכלים", partBins: "מגירות קטנות", benchDrawer: "מגירת השולחן" },
+    spotLines: {
+      rollDoor: ["רששש! הדלת הגדולה מתגלגלת.", "העמק ממש בחוץ!"],
+      skyWindow: ["יום שמשי לנסיעת מבחן.", "טוק טוק! שלום, עמק."],
+      hangingPlant: ["העציץ מנופף לשלום!", "ווש! עלים בכל מקום."],
+      toolBoard: ["קלינג! המפתחות מתנדנדים.", "לכל כלי יש וו משלו."],
+      partBins: ["ברגים ואומים. זעירים!", "קשקוש, קשקוש!"],
+    },
+    drawer: { rattle: "רעש… יש משהו במגירה.", spring: "קפיץ רזרבי! רובר מתוח עד הסוף.", sock: "רק גרב ישנה נשארה. מי שם אותה כאן?" },
   },
   nav: { home: "בית" },
 };

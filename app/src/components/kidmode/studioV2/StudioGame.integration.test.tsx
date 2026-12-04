@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   uid: "owner-a", session: null as null | { playOnly: true; onComplete: () => void },
   upsert: vi.fn(), log: vi.fn(), track: vi.fn(), note: vi.fn(), capture: vi.fn(), sound: vi.fn(),
   click: vi.fn(), closeAudio: vi.fn(), allowed: true, hush: null as null | (() => void),
-  home: null as null | (() => void),
+  home: null as null | (() => void), say: vi.fn((..._args: unknown[]) => 1), muted: false,
 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
@@ -50,11 +50,11 @@ vi.mock("../../../lib/native", () => ({ selectionHaptic: vi.fn() }));
 vi.mock("../../../practice/usePracticeData", () => ({ usePracticeData: () => ({ events: { items: [], upsert: h.upsert } }) }));
 vi.mock("../../../practice/useArcadeLogger", () => ({ useArcadeLogger: () => ({ first: "Aya", log: h.log }) }));
 vi.mock("../../../practice/beatAudio", () => ({ beatClick: h.click, closeBeatAudio: h.closeAudio }));
-vi.mock("../audio/kidAudio", () => ({ kidSfx: h.sound, kidAudioAllowed: () => h.allowed, onKidHush: (fn: () => void) => { h.hush = fn; return () => { h.hush = null; }; } }));
+vi.mock("../audio/kidAudio", () => ({ kidSfx: h.sound, kidSay: h.say, useKidReadAloudMuted: () => h.muted, kidAudioAllowed: () => h.allowed, onKidHush: (fn: () => void) => { h.hush = fn; return () => { h.hush = null; }; } }));
 vi.mock("../game/GameSessionContext", () => ({ useGameSession: () => h.session, GameCompletionProvider: (props: { children: React.ReactNode }) => props.children }));
 vi.mock("../kidChrome", () => ({ useKidHome: () => h.home, kidHomeNow: () => h.home, setKidHome: (next: (() => void) | null) => { h.home = next; }, setKidHearIt: vi.fn(), setKidStage: vi.fn() }));
 vi.mock("../kidReadAloud", () => ({ autoReadPage: vi.fn(), KidHearItButton: () => null }));
-vi.mock("../../../lib/voice", () => ({ stopVoice: vi.fn(), speakText: vi.fn(), voiceSupported: () => false }));
+vi.mock("../../../lib/voice", () => ({ stopVoice: vi.fn(), speakText: vi.fn(), voiceSupported: () => false, isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));
 vi.mock("../KidStageFallback", () => ({ KidStageFallback: () => null }));
 vi.mock("../useKidModeEntry", () => ({ useKidModeEntry: () => ({ request: vi.fn(), step: null }) }));
 vi.mock("../rewards/KidSouvenir", () => ({ KidFinishMoment: () => null }));
@@ -65,7 +65,8 @@ vi.mock("../../ui/playkit", () => ({
 }));
 
 import { StudioGame, StudioGameSession, CameraFreeMimic, STUDIO_GAME_COMPONENTS } from "./StudioGame";
-import { StudioPlaceContext } from "./studioPlace";
+import { StudioPlaceContext, StudioResumeContext } from "./studioPlace";
+import { markStudio3Resume, peekStudio3Resume } from "./studio3/studio3Continue";
 import { studioCopy } from "./studioCopy";
 import * as artManifest from "../../../lib/kidThemeManifest";
 import { StudioPlayHero } from "./StudioPlayHero";
@@ -79,6 +80,8 @@ import { resetStudioNextFlagForTests } from "./studioNextFlag";
 import { originWords } from "./studio3/studio3Origin";
 import { studio3Copy } from "./studio3/studio3Copy";
 import { StudioGameOpening } from "./StudioGameOpening";
+import { StudioGameBackContext } from "./studioGameBack";
+import { studioGameVoice } from "./studioGameVoice";
 import { markGameDoor, resetGameSittingsForTest, SITTING_GAP_MS } from "../../../lib/gameSittings";
 import { StudioCreationResult } from "./StudioCreationResult";
 import { StudioMakerCover } from "./StudioMakerArt";
@@ -122,7 +125,7 @@ beforeEach(() => {
   vi.clearAllMocks(); vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-13T12:00:00Z"));
   h.stores.clear(); h.slots = []; h.effects = []; h.cursor = 0; h.lang = "en"; h.uid = "owner-a";
   h.child = { id: "child-a", name: "Aya", age: 5, ageMonths: 62, ageMonthsAsOf: "2026-10-13" };
-  h.session = { playOnly: true, onComplete: vi.fn() }; h.allowed = true; h.hush = null; h.home = null;
+  h.session = { playOnly: true, onComplete: vi.fn() }; h.allowed = true; h.hush = null; h.home = null; h.muted = false;
   resetGameSittingsForTest();
   vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval });
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: h.capture } });
@@ -243,6 +246,42 @@ describe("V2 entry, identity and persistent result", () => {
     expect(legacy.find(node => node.props["data-studio-place"] === "")?.props.children).toBe("Playbank");
   });
 
+  it("KS3-I B2/B8: the finish is heard once after the finish sound; one ending position on both homes; Sneak's own ending gets the way back", () => {
+    for (const origin of [{ name: "Mystery Trail", back: "Back to Mystery Trail", room: "trail" as const }, undefined]) {
+      const key = `voice-${origin ? "room" : "legacy"}`;
+      h.say.mockClear(); h.sound.mockClear(); h.session = { playOnly: true, onComplete: vi.fn() };
+      const draw = () => render(key, () => StudioGameSession({ activityId: "memory", onBack: vi.fn(), origin }));
+      let tree = draw();
+      click(tree.find(node => node.props["data-studio-start"] === ""));
+      tree = draw();
+      // A game that draws its own ending names the room it returns to (Sneak & Freeze, Mimic).
+      expect(tree.find(node => node.type === StudioGameBackContext.Provider)?.props.value).toBe(origin ? "Back to Mystery Trail" : null);
+      vi.advanceTimersByTime(1000); h.say.mockClear();
+      h.session = { playOnly: true, onComplete: tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void };
+      render(`${key}-finish`, () => GameFinish({ title: "Done", onPlayAgain: vi.fn(), playAgainLabel: "Again", homeLabel: "Home" }));
+      tree = draw(); tree = draw();
+      expect(tree[0].props["data-studio-phase"]).toBe("result");
+      expect(h.sound).toHaveBeenCalledWith("finish");
+      expect(h.say).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(400); draw(); vi.advanceTimersByTime(400);
+      const voice = studioGameVoice("memory", "en", "playbank", origin ? "aya" : undefined);
+      expect(h.say).toHaveBeenCalledTimes(1);
+      expect(h.say).toHaveBeenCalledWith("child-a", [voice.finish, voice.finishLine], "en");
+      // One position: the choices come right under the title, before the guide and the keepsake.
+      const order = tree.map(node => node.props["data-studio-back"] === "" ? "back" : node.type === KidFinishMoment ? "keepsake" : node.props.className === "studio-game-card__title" ? "title" : null).filter(Boolean);
+      expect(order).toEqual(["title", "back", "keepsake"]);
+      cleanup(key); cleanup(`${key}-finish`);
+    }
+    // With Sound off the finish is shown, not said.
+    h.muted = true; h.say.mockClear(); h.session = { playOnly: true, onComplete: vi.fn() };
+    const quiet = () => render("voice-muted", () => StudioGameSession({ activityId: "memory", onBack: vi.fn() }));
+    let tree = quiet(); click(tree.find(node => node.props["data-studio-start"] === "")); tree = quiet();
+    h.session = { playOnly: true, onComplete: tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void };
+    render("voice-muted-finish", () => GameFinish({ title: "Done", onPlayAgain: vi.fn(), playAgainLabel: "Again", homeLabel: "Home" }));
+    quiet(); quiet(); vi.advanceTimersByTime(1000);
+    expect(h.say).not.toHaveBeenCalled();
+  });
+
   it("B-GAME-18: one sitting event per sitting across remount, reload, back-navigation and Play again", () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("sessionStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => { stored.set(k, v); }, removeItem: (k: string) => { stored.delete(k); } });
@@ -349,6 +388,29 @@ describe("V2 entry, identity and persistent result", () => {
         tree = draw(); expect(tree[0].props["data-studio-phase"]).toBe("play");
         expect(tree.some(node => node.type === STUDIO_GAME_COMPONENTS[id])).toBe(true);
       }
+    } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
+  });
+  it("KS3-H-2: a game opened by Continue skips its intro and tells the game (first round only)", () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => k === "arbor.flags.studioNext" ? "1" : null, setItem: () => {}, removeItem: () => {} });
+    resetStudioNextFlagForTests();
+    try {
+      for (const id of ["calm-builder", "rhythm-garden"] as const) {
+        markStudio3Resume(id);
+        const draw = () => render(`${id}:resume`, () => StudioGameSession({ activityId: id, onBack: vi.fn() }));
+        let tree = draw();
+        expect(tree[0].props["data-studio-phase"], id).toBe("play");
+        expect(tree.some(node => node.type === StudioGameOpening || node.props["data-studio-start"] === "")).toBe(false);
+        expect(tree.find(node => node.type === StudioResumeContext.Provider)?.props.value).toBe(true);
+        expect(peekStudio3Resume(id)).toBe(false);
+        // Play again is a fresh round: the game plays its own way.
+        (tree.find(node => node.type === GameCompletionProvider)!.props.onComplete as () => void)();
+        tree = draw(); click(tree.find(node => node.props["data-studio-replay"] === ""));
+        tree = draw(); expect(tree.find(node => node.type === StudioResumeContext.Provider)?.props.value).toBe(false);
+      }
+      // A hint for another game, or none, keeps the intro.
+      markStudio3Resume("rhythm-garden");
+      const other = render("calm-builder:other", () => StudioGameSession({ activityId: "calm-builder", onBack: vi.fn() }));
+      expect(other[0].props["data-studio-phase"]).toBe("intro");
     } finally { vi.unstubAllGlobals(); vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval }); resetStudioNextFlagForTests(); }
   });
   it("age-ineligible and preserved legacy entries never mount the wrong game", () => {

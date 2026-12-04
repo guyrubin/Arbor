@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useContext, useId } from 'react';
+import { StudioTileHeroContext } from '../../../studioTileHero';
 import { FRIENDS, HALL_PICTURE, STEPPE_PICTURE } from './mammothArt';
 import '../makerPalette.css';
 
@@ -69,7 +70,11 @@ const TUSK = 'M128 204C126 262 104 300 70 300C46 300 40 276 50 250C52 268 62 280
 /** Where the hall picture sits in the cover's 400 by 300 frame: its three middle windows fill the frame, a mullion each side of the eye. */
 const HALL_AT = { x: -257, y: -122, width: 803, height: 536 };
 
-export default function IceAgeFriendCover({ size = 'tile' }: { size?: 'tile' | 'card' }) {
+/** `hero` (KS3-H-3; or a 3.0 world-page tile, StudioTileHeroContext): Bebe is left out and Pep
+ *  stays, so the child's own hero, drawn over the tile, stands in front of the glass instead. */
+export default function IceAgeFriendCover({ size = 'tile', hero }: { size?: 'tile' | 'card'; hero?: boolean }) {
+  const tileHero = useContext(StudioTileHeroContext);
+  const noStock = hero ?? tileHero;
   const id = useId();
   const small = size === 'tile';
   return <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style={{ width: '100%', height: '100%', display: 'block' }} data-size={size} aria-hidden="true" focusable="false">
@@ -118,9 +123,9 @@ export default function IceAgeFriendCover({ size = 'tile' }: { size?: 'tile' | '
     </g>
     {/* The hall: its frame, mullions and planters stand in front of the giant. */}
     <image href={small ? HALL_PICTURE.src480 : HALL_PICTURE.src} {...HALL_AT} preserveAspectRatio="none" />
-    {/* Bebe and Pep, small, looking up. */}
-    <ellipse cx="80" cy="293" rx="22" ry="4" style={{ fill: 'var(--mk-shadow)', opacity: 0.22 }} />
-    <image href={FRIENDS.bebe.src.replace('.webp', '-480.webp')} x="62" y="192" width={102 * FRIENDS.bebe.aspect} height="102" preserveAspectRatio="xMidYMax meet" />
+    {/* Bebe and Pep, small, looking up (Pep alone where the child's hero stands in). */}
+    {!noStock && <ellipse cx="80" cy="293" rx="22" ry="4" style={{ fill: 'var(--mk-shadow)', opacity: 0.22 }} />}
+    {!noStock && <image href={FRIENDS.bebe.src.replace('.webp', '-480.webp')} x="62" y="192" width={102 * FRIENDS.bebe.aspect} height="102" preserveAspectRatio="xMidYMax meet" data-cover-stock="bebe" />}
     <ellipse cx="117" cy="294" rx="13" ry="3" style={{ fill: 'var(--mk-shadow)', opacity: 0.22 }} />
     <image href={FRIENDS.pep.src.replace('.webp', '-480.webp')} x="107" y="248" width={46 * FRIENDS.pep.aspect} height="46" preserveAspectRatio="xMidYMax meet" />
   </svg>;

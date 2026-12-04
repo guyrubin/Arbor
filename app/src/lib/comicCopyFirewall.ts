@@ -105,7 +105,7 @@ export const CELEBRATION_WHITELIST: string[] = [
  * Exact match only — any rewording must come back through review here.
  */
 export const ALLOWED_EXACT: string[] = [
-  "Stars, never streaks", // KidDashboard safety chip (kid.safety.stars)
+  "Stars, never streaks", // the safety promise (kid.safety.stars, elev.practice.door.stars)
 ];
 
 /** Returns the ids of every banned pattern the text hits ([] = clean). */

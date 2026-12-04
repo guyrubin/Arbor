@@ -11,7 +11,7 @@ import {
 } from '../play';
 import { PAPER_BOAT_COPY } from './paperBoatCopy';
 import {
-  ARRIVE, BOAT_BANK, BOAT_STREAM, BOOK_PERSPECTIVE, BOOK_TILT, CLOSE_MS, HARBOUR_LAMPS, HINT_PLAY, HINT_REST, HOME_MS, LANE_Y, PAGE_D, PAGE_W, RIVER_END, SPREAD_W, STORM_BAND,
+  ARRIVE, BOAT_BANK, BOAT_STREAM, BOOK_PERSPECTIVE, BOOK_TILT, CLOSE_MS, HARBOUR_LAMPS, HINT_PLAY, HINT_REST, HINT_SHOWS, HINT_WAIT, HOME_MS, LANE_Y, PAGE_D, PAGE_W, RIVER_END, SPREAD_W, STORM_BAND,
   angleForLane, bookScene, canFinish, canTurn, clamp01, clampWheel, courseX, createBook, grabRadius, harbourStep, hintPose, keyIntent, lampsLit, laneForAngle, launchFromDrag,
   leafFraction, pageOrder, projectBookPoint, riverBoat, riverDone, riverItems, riverLanterns, riverStep, setWheel, settleSeconds, spreadDone, stageBox, stormCalm, stormStep, swipeIntent, turnRelease, unprojectBookPoint, viewCentre, viewFit, wheelDetents,
   QUAY_LANE, QUAY_X, type BookState, type Dir, type RiverEvent, type RiverState, type SpreadIndex, type TurnIntent, type ViewFit,
@@ -125,7 +125,7 @@ export default function PaperBoat() {
   const ripples = useRef<{ x: number; y: number; at: number }[]>([]);
   const landed = useRef({ spread: 0 as SpreadIndex, at: -99, pieces: 12 });
   const lively = useRef(0);
-  const hint = useRef({ kind: null as Hint | null, start: -1, next: 0.9, shows: 0 });
+  const hint = useRef({ kind: null as Hint | null, start: -1, next: HINT_WAIT, shows: 0 });
   const lastInput = useRef(-99);
   const closing = useRef<number | null>(null);
   const quietClick = useRef(0);
@@ -193,7 +193,7 @@ export default function PaperBoat() {
     if (changed) {
       if (live.current.reduced) bookEl.current?.animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
       else land(spread);
-      hint.current = { kind: null, start: -1, next: clock.current + 0.9, shows: 0 };
+      hint.current = { kind: null, start: -1, next: clock.current + HINT_WAIT, shows: 0 };
     }
     frame(true);
     enter(spread);
@@ -428,10 +428,14 @@ export default function PaperBoat() {
     const { dir: d, reduced: still } = live.current, words = live.current.w.coach;
     clock.current += dt;
     let dirty = clock.current < lively.current || clock.current - landed.current.at < settleSeconds(landed.current.pieces);
-    // the hint hand: once on arrival, then again after a quiet while
+    // the hint hand (the makers' one idle hint): once after a quiet moment, once more after a longer one, then never for that move
     const wanted = hintNow(), h = hint.current;
-    if (wanted !== h.kind) hint.current = { kind: wanted, start: -1, next: clock.current + 1.4, shows: 0 };
-    else if (wanted && h.start < 0 && clock.current >= h.next && clock.current - lastInput.current >= (h.shows ? HINT_REST : 1.4)) { h.start = clock.current; h.shows += 1; }
+    if (wanted !== h.kind) hint.current = { kind: wanted, start: -1, next: clock.current + HINT_WAIT, shows: 0 };
+    else if (wanted && h.start < 0 && h.shows < HINT_SHOWS && clock.current >= h.next && clock.current - lastInput.current >= (h.shows ? HINT_REST : HINT_WAIT)) {
+      h.start = clock.current; h.shows += 1;
+      // KS3-I D2: the first show of a move, the host says the nudge with that move's line (the repeat is the hand alone).
+      if (h.shows === 1) { const at = book.current.spread; tell(host(at), 'curious', `${words.seeHand} ${wanted === 'setSail' ? words.launch : wanted === 'steady' ? words.rain : at === 0 ? words.steer : at === 3 ? words.harbour : words.held}`); }
+    }
     else if (h.start >= 0 && clock.current - h.start > HINT_PLAY) { h.start = -1; h.next = clock.current + HINT_REST; dirty = true; }
     if (hint.current.start >= 0) dirty = true;
     // the cover

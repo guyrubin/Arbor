@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { HERO_STORIES } from "../../lib/heroJourneys";
 import { KID_THEME_IDS, kidArt, storyCoverKey, storyCoverArt } from "../../lib/kidThemeManifest";
 import { JOSEPH_STORY_ART, JOSEPH_STORY_ID, STORY_ART_BEATS } from "../../lib/storyPlateArt";
-import { KidBookCover } from "../kidmode/KidBookCover";
+import { KidBookCover, KID_BOOK_PLATES, kidBookFallbackArt } from "../kidmode/KidBookCover";
 import { StoryArtwork } from "./StoryArtwork";
 import { LanguageProvider } from "../../context/LanguageContext";
 
@@ -64,6 +64,33 @@ describe("B-BOOK-31 reviewed Joseph cover and every static page (synthetic marku
       expect(markup).toContain(art.src);
       expectOnlyOwn(markup, own, !!own);
       expect(markup).toContain('data-story-own-hero="' + (own ? "approved" : "mascot") + '"');
+    }
+  });
+});
+
+describe("B-BOOK-31 rotated shared title-card plates", () => {
+  const cases = KID_THEME_IDS.flatMap(theme => KID_BOOK_PLATES.flatMap(plate =>
+    langs.map(lang => ({ theme, plate, lang }))));
+  it.each(cases)("$theme / $plate / $lang", ({ theme, plate, lang }) => {
+    const story = HERO_STORIES.find(s => !storyCoverArt(theme, s.id));
+    expect(story, "a real catalogue title requiring the fallback").toBeDefined();
+    if (!story) throw new Error("No fallback catalogue title");
+    const art = kidBookFallbackArt(theme, plate);
+    expect(art?.hasHero).toBe(false);
+    for (const own of identities) {
+      const markup = renderToStaticMarkup(<KidBookCover storyId={story.id}
+        title={lang === "he" ? story.titleHe : story.title} pack={story.pack}
+        theme={theme} readLabel={lang === "he" ? "נקרא" : "Read"}
+        onOpen={() => {}} layout="grid" plate={plate}
+        hero={own ? <img src={own} alt="" /> : undefined} />);
+      expect(markup).toContain('data-kid-book-plate="' + plate + '"');
+      expect(markup).toContain(art!.src480);
+      expectOnlyOwn(markup, own, !!own);
+      const raw = kidArt(theme, storyCoverKey(story.id));
+      if (raw?.hasHero) {
+        expect(markup).not.toContain(raw.src);
+        expect(markup).not.toContain(raw.src480);
+      }
     }
   });
 });

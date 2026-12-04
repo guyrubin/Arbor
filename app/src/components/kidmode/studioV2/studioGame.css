@@ -126,12 +126,25 @@
    title on the picture, the whole picture a start button. */
 .studio-opening__picture { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .studio-opening__picture--plain { background: linear-gradient(180deg, var(--studio-mist), var(--studio-pearl)); }
-.studio-opening__hero { position: absolute; inset-inline-start: clamp(4px, 5cqi, 72px); inset-block-end: clamp(150px, 34cqb, 320px); display: block; pointer-events: none; }
+/* KS3-I B9: the hero stands on the floor of the shot (never floating mid-picture); a game
+   whose own cover already holds its cast shows no second figure (StudioGameOpening hostInPicture). */
+.studio-opening__hero { position: absolute; inset-inline-start: clamp(4px, 5cqi, 72px); inset-block-end: 0; display: block; pointer-events: none; }
 .studio-opening__sprout { place-items: center; padding: 2px; }
 .studio-opening .play-coach { max-inline-size: min(100%, 520px); }
 /* Sneak & Freeze floats the Kid Mode bar over its stage: the HUD starts below it. */
 .studio-opening--under-bar .play-stage__hud { padding-block-start: 84px; }
 @container play (max-width: 560px) {
   .studio-opening .play-coach__bubble { font-size: 15px; }
-  .studio-opening__hero { inset-block-end: clamp(170px, 30cqb, 260px); }
 }
+
+/* KS3-I B8: one ending. The result choices sit under the finish title on both homes;
+   on a phone the way back (the primary) comes first, Play again beside it. */
+@media (max-width: 640px) {
+  .studio-game-card__result-actions > .studio-game-button-v2--primary { order: -1; }
+}
+/* KS3-I B5: after a wrong answer the Sound Explorer host tilts its head, curious (posture only:
+   the animals show feeling with ears, tail and posture). `rotate` leaves the breathing transform alone. */
+.studio-sound-cast .studio-sound-friend { transition: rotate .3s var(--studio-ease-soft); }
+.studio-sound-cast[data-host-mood=curious] .studio-sound-friend { rotate: -9deg; }
+[dir=rtl] .studio-sound-cast[data-host-mood=curious] .studio-sound-friend { rotate: 9deg; }
+@media (prefers-reduced-motion: reduce) { .studio-sound-cast .studio-sound-friend { transition: none; } }

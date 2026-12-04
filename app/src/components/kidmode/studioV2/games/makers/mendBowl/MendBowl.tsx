@@ -7,7 +7,7 @@ import { kidSfx } from '../../../../audio/kidAudio';
 import { ADVENTURE_COPY } from '../../adventures/adventureCopy';
 import '../makerPalette.css';
 import {
-  HudButton, HudCoach, HudDock, HudQuest, HudToast, PLAY_AMBIENCE, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, prefersReducedMotion,
+  HudButton, HudCoach, HudDock, HudQuest, HudToast, PLAY_AMBIENCE, PlayFx, PlayOpening, PlaySetPiece, PlayStage, createPlaySound, hitPause, prefersReducedMotion, useIdleHint,
   type CoachMood, type FxKind, type FxOptions, type PlayFxHandle, type PlayGrade, type PlaySound,
 } from '../play';
 import './mendBowl.css';
@@ -41,7 +41,7 @@ type Tea = 'none' | 'pour' | 'full';
 const LIFT_MS = 300, SWAY_MS = 210, DROP_MS = 230, SCATTER_MS = 900, BROKE_HOLD_MS = 1500, GLIDE_MS = 380, ALL_IN_MS = 1500, TAP_FLOW_MS = 900, TRACE_FLOW_MS = 560, SING_MS = 900;
 /** The set-piece: the seams light one by one, the tea is poured, the steam rises. About nine seconds; a short still beat when motion is reduced. */
 const FINALE_LIGHT_MS = 700, FINALE_SEAM_MS = 240, FINALE_POUR_MS = 2600, FINALE_HOLD_MS = 2900, FINALE_STILL_MS = 2600;
-const HINT_FIRST_MS = 1300, HINT_AGAIN_MS = 6000, NUDGE = 12, MOTE_MS = 2600;
+const NUDGE = 12, MOTE_MS = 2600;
 /** Kept across Play again (a fresh mount): the last break, how many sittings, and what the child has already shown they know. */
 let lastPattern: BowlPattern | null = null, sittings = 0;
 const taught = new Set<Lesson>();
@@ -245,8 +245,8 @@ export default function MendBowl() {
 
   /* ---------- the hint: an authored hand shows the gesture, and steps aside for good once the child has done it ---------- */
   const stopHint = () => { for (const t of hintTimers.current) clearTimeout(t); hintTimers.current = []; setHint(null); };
-  const planHint = (ms: number) => { stopHint(); hintTimers.current.push(setTimeout(showHint, ms)); };
-  const showHint = () => {
+  /** One show of the hand for the stage in play; false when there is nothing to show now (it is tried again later). */
+  const showHint = (): boolean => {
     const now = phaseRef.current, pat = BOWL_PATTERNS[patternRef.current];
     let path: { p: Point; pressed: boolean; ms: number }[] | null = null;
     if (now === 'choose' && !taught.has('glaze')) {
@@ -262,24 +262,25 @@ export default function MendBowl() {
       const s = pat.seams.findIndex((_seam, i) => !orderRef.current.includes(i)), line = s >= 0 ? samples.current[s] : null;
       if (line) path = [{ p: line[0], pressed: false, ms: 0 }, { p: line[0], pressed: true, ms: 260 }, ...[0.25, 0.5, 0.75, 1].map(t => ({ p: pointAlong(line, t), pressed: true, ms: 300 })), { p: line[line.length - 1], pressed: false, ms: 420 }];
     }
-    if (!path) { if ((now === 'fit' && !taught.has('fit')) || (now === 'gold' && !taught.has('gold'))) planHint(HINT_AGAIN_MS); return; }
+    if (!path) return false;
     const sequence = path; let wait = 0;
     setHint({ steps: sequence, at: 0 });
     sequence.forEach((step, k) => { if (k === 0) return; wait += Math.max(120, sequence[k - 1].ms || 260); hintTimers.current.push(setTimeout(() => setHint(h => h ? { ...h, at: k } : h), wait)); });
-    hintTimers.current.push(setTimeout(() => { setHint(null); planHint(HINT_AGAIN_MS); }, wait + sequence[sequence.length - 1].ms + 300));
+    hintTimers.current.push(setTimeout(() => { setHint(null); idleRef.current.done(); }, wait + sequence[sequence.length - 1].ms + 300));
+    return true;
   };
   /** Any touch or key: the hand steps aside at once and waits its turn again; the room's quiet bed starts with the first one. */
   const noteInput = () => {
     if (!touched) setTouched(true);
     if (!bed.current) bed.current = !!play.current?.ambience(PLAY_AMBIENCE.room);
-    planHint(HINT_AGAIN_MS);
+    stopHint(); idle.touch();
   };
   const learn = (lesson: Lesson) => { taught.add(lesson); };
-  useEffect(() => {
-    if (phase === 'choose' || phase === 'fit' || phase === 'gold') planHint(HINT_FIRST_MS); else stopHint();
-    return stopHint;
-    // The hint is planned once per stage of the mend.
-  }, [phase]);
+  // KS3-I D2: the makers' one idle hint (playJuice) times the hand, once per stage of the mend: a first show, one repeat, then quiet.
+  const lesson: Lesson | null = phase === 'choose' ? 'glaze' : phase === 'fit' ? 'fit' : phase === 'gold' ? 'gold' : null;
+  const idle = useIdleHint({ active: !!lesson && !taught.has(lesson), step: phase, onHint: () => { stopHint(); return showHintRef.current(); } });
+  const idleRef = useRef(idle); idleRef.current = idle;
+  const showHintRef = useRef(showHint); showHintRef.current = showHint;
 
   /* ---------- the roller: it rests by the gold, and follows the finger along a crack ---------- */
   const rollerSize = spots.roller.size * scale, rollerTall = rollerSize * KIT_ROLLER.h / KIT_ROLLER.w;
@@ -670,7 +671,7 @@ export default function MendBowl() {
     {phase === 'gold' && data.seams.map((seam, i) => { const m = seamMiddle(seam); return <button type="button" key={`seam-${i}`} className="mb-spot mb-spot--seam" data-seam={i} style={{ left: pct(m.x - view.x, view.w), top: pct(m.y - view.y, view.h) }}
       aria-label={`${fill(w.crack, i + 1)}${order.includes(i) ? `, ${w.golden}` : ''}`} disabled={order.includes(i)} onPointerDown={e => e.stopPropagation()} onClick={() => startFlow(i, 0, TAP_FLOW_MS)} />; })}
     <PlayFx ref={fx} layer={7} />
-    {hand && step && <HintHand x={hand.x} y={hand.y} pressed={step.pressed} shown ms={step.ms} />}
+    {hand && step && idle.hinting && <HintHand x={hand.x} y={hand.y} pressed={step.pressed} shown ms={step.ms} />}
   </div>;
 
   return <GameShell fullBleed autoNarrate={false} worldId="mend-bowl" title={w.title} instruction={w.instruction} hearIt={`${cue} ${status}`}>
@@ -680,7 +681,7 @@ export default function MendBowl() {
         {/* The scene keeps its own left and right in both languages; only the HUD follows the reading direction. */}
         <PlayStage id="mend-bowl" grade={phase === 'finale' ? 'warm' : light} camera={camera} shake={shake} parallax world={world}>
           {phase === 'open' && <PlayOpening title={w.title} place={w.where} onDone={begin} />}
-          <HudCoach who={host} mood={mood} line={say ?? cue} onPoke={patHost} pokeLabel={w.chock} />
+          <HudCoach who={host} mood={mood} line={(idle.hinting ? null : say) ?? cue} onPoke={patHost} pokeLabel={w.chock} />
           <HudQuest label={w.questName} current={chapter} steps={[
             { key: 'glaze-job', label: w.questGlaze, done: chapter > 0, icon: <Droplet aria-hidden="true" /> },
             { key: 'fit-job', label: w.questFit, done: chapter > 1, icon: <Puzzle aria-hidden="true" /> },

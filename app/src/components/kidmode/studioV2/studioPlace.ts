@@ -7,3 +7,8 @@ export const StudioPlaceContext = createContext<string | null>(null);
 export function useStudioPlace(): string | null {
   return useContext(StudioPlaceContext);
 }
+
+/** KS3-H-2: true when this game was opened by the valley's "Continue my creation" (studio3Continue
+ *  peekStudio3Resume): the game shows its reopen control first instead of its demo. A game reads
+ *  it with useContext(StudioResumeContext). */
+export const StudioResumeContext = createContext<boolean>(false);

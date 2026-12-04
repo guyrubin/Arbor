@@ -27,8 +27,15 @@ describe("KS3 E1: the Game Cut opening for every game", () => {
       expect(html).toContain("Mystery Trail");
       expect(html).toContain(lang === "he" ? "נוגעים ומתחילים" : "Tap to begin");
       expect(html).toContain(studioGameVoice(id, lang, studioActivity(id)?.worldId).intro.replace(/'/g, "&#x27;"));
-      // No numbered beats to read before playing.
-      expect(html).not.toContain("studio-game-beats");
+      // KS3-I B2: the beats are three icon-and-word chips, never numbered (no counter, no digit).
+      const voice = studioGameVoice(id, lang, studioActivity(id)?.worldId);
+      if (voice.beats.length) {
+        const chips = html.match(/<ol class="studio-game-beats studio-opening__beats"[\s\S]*?<\/ol>/)?.[0] ?? "";
+        expect(chips.match(/<li /g) ?? [], `${id} ${lang}`).toHaveLength(voice.beats.length);
+        expect(chips.match(/<svg/g) ?? [], `${id} ${lang}: one picture per beat`).toHaveLength(voice.beats.length);
+        expect(chips.replace(/<[^>]*>/g, ""), `${id} ${lang}`).not.toMatch(/[0-9]/);
+      }
+      expect(html).toContain(`aria-label="${lang === "he" ? "נוגעים ומתחילים" : "Tap to begin"}: Title ${id}"`);
       expect(html).not.toMatch(/bebe|gobgob/i);
     }
   });
