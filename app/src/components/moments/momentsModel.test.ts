@@ -8,7 +8,6 @@ import {
   BAR_UNIT_PX,
   MOMENTS_KINDS,
   MOMENTS_RANGES,
-  MOMENTS_VIEWS,
   areaFigure,
   areaMonthCounts,
   barHeightPx,
@@ -20,7 +19,12 @@ import {
   monthBuckets,
   monthIdOf,
   parseMonth,
-  parseView,
+  parseJournalFilter,
+  journalWeeks,
+  dayStrip,
+  journalCounts,
+  weekIdOf,
+  inFilter,
   placeCards,
   placeOf,
 } from "./momentsModel";
@@ -54,18 +58,14 @@ const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).toISOS
 const NOW = new Date(2026, 9, 12, 15); // 12 Oct 2026, local
 
 describe("views and query parsing", () => {
-  // v4 re-pin: Across areas leads and is the default; a link that names an
-  // area, a month or one observation (focused) still opens Over time.
-  it("knows three views, Across areas first and by default; a focused link opens Over time", () => {
-    expect(MOMENTS_VIEWS).toEqual(["areas", "time", "places"]);
-    expect(parseView("places")).toBe("places");
-    expect(parseView("areas")).toBe("areas");
-    expect(parseView("time")).toBe("time");
-    expect(parseView(null)).toBe("areas");
-    expect(parseView("story")).toBe("areas");
-    expect(parseView(null, true)).toBe("time");
-    expect(parseView("places", true)).toBe("places");
-    expect(parseView("areas", true)).toBe("areas");
+  // AB-Child-D re-pin: Moments is one dated journal; the three views (areas ·
+  // time · places) are retired. Its one filter is ?area= or ?kind=hard.
+  it("the journal's filter: one area, the hard moments, or everything", () => {
+    expect(parseJournalFilter(null, null)).toBe("all");
+    expect(parseJournalFilter("talking", null)).toBe("talking");
+    expect(parseJournalFilter("nonsense", null)).toBe("all");
+    expect(parseJournalFilter("talking", "hard")).toBe("hard");
+    expect(parseJournalFilter(null, "kept")).toBe("all");
   });
 
   it("v4: which moments are in view — All · Kept · Hard moments · Things said, from real record types", () => {
@@ -274,5 +274,43 @@ describe("areaFigure — the band's marks and the moments behind them", () => {
     expect(everyMoment).toBe(5);
     expect(marks).toBe(4);
     expect(marks).toBeLessThan(everyMoment); // "4 marks on your 5 moments": the pair the band used to print
+  });
+});
+
+describe("AB-Child-D — the dated journal", () => {
+  it("groups moments by the Monday of their week, newest week and newest moment first", () => {
+    const a = moment(at(2026, 10, 12), ["talking"]); // Mon 12 Oct
+    const b = moment(at(2026, 10, 11), ["moving"]);  // Sun 11 Oct
+    const c = moment(at(2026, 10, 5), ["talking"]);  // Mon 5 Oct
+    const d = moment(at(2026, 10, 9), ["feelings"]); // Fri 9 Oct
+    const weeks = journalWeeks([c, a, d, b]);
+    expect(weeks.map(w => w.id)).toEqual(["2026-10-12", "2026-10-05"]);
+    expect(weeks[1].observations.map(o => o.id)).toEqual([b.id, d.id, c.id]);
+    expect(weekIdOf(at(2026, 10, 11))).toBe("2026-10-05");
+  });
+
+  it("the strip is the last 14 days, oldest first, each with its own moments (counts only)", () => {
+    const today = moment(at(2026, 10, 12), ["talking"]);
+    const old = moment(at(2026, 9, 1), ["talking"]);
+    const strip = dayStrip([today, old], NOW);
+    expect(strip).toHaveLength(14);
+    expect(strip[13].id).toBe("2026-10-12");
+    expect(strip[0].id).toBe("2026-09-29");
+    expect(strip[13].observations).toEqual([today]);
+    expect(strip.flatMap(d => d.observations)).not.toContain(old);
+  });
+
+  it("area chips count kept moments per area; a hard moment is its own chip and filter", () => {
+    const hard = { ...moment(at(2026, 10, 10), ["feelings"]), value: { type: "moment" as const, behaviorType: "Sibling Conflict" } };
+    const plain = moment(at(2026, 10, 11), ["talking", "playing"]);
+    const counts = journalCounts([hard, plain]);
+    expect(counts.all).toBe(2);
+    expect(counts.hard).toBe(1);
+    expect(counts.areas.find(a => a.domain === "talking")!.n).toBe(1);
+    expect(counts.areas.find(a => a.domain === "playing")!.n).toBe(1);
+    expect(counts.areas.map(a => a.domain)).toEqual([...DOMAIN_IDS]);
+    expect(inFilter(hard, "hard")).toBe(true);
+    expect(inFilter(plain, "hard")).toBe(false);
+    expect(inFilter(plain, "playing")).toBe(true);
   });
 });

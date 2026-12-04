@@ -7,90 +7,97 @@ import { fileURLToPath } from "node:url";
  * F-CHILD-2 — Moments (#/timeline) source contract. The route's stamps come
  * from the leaf (TimelineTab); the body is counts only, logical CSS only and
  * keeps every control on the 44 px floor.
+ *
+ * AB-Child-D re-pin (design system 2030): Moments is ONE dated journal — the
+ * ask card, two weeks by day, the area chips, then week groups of area-tinted
+ * quote cards on a date spine — with the rail Waiting for you · Arbor noticed
+ * · the reassurance note. The three views (areas · time · places), the
+ * stepper, "Start here", the kind tiles, the range menu and "How to read this
+ * page" are retired; their guardrails (counts only, no verdict colour, logical
+ * CSS, the 44 px floor) carry over to the new files.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel: string) => readFileSync(path.resolve(here, rel), "utf8").replace(/\r\n/g, "\n");
+const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const body = read("MomentsBody.tsx");
 const css = read("moments.css");
 const mychild = read("mychild.css");
-const areas = read("v10/MomentsAreas.tsx");
-const frame = read("v10/frame.tsx");
+const journal = read("journal.css");
+const waiting = read("WaitingQueue.tsx");
+const noticed = read("ArborNoticed.tsx");
+const noticedModel = read("noticed.ts");
 const timeline = read("../tabs/TimelineTab.tsx");
-const code = body.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const code = strip(body);
+const newCode = [code, strip(waiting), strip(noticed), strip(noticedModel)];
 
-describe("F-CHILD-2 Moments body", () => {
-  it("three views in one tablist, read from ?view=", () => {
-    // v10: the views are the stage's segmented switch (.vseg), still one tablist.
-    expect(body).toContain('role="tablist" data-moments-views');
-    expect(body).toContain('className="vseg"');
-    expect(body).toContain("MOMENTS_VIEWS.map((key, index) =>");
-    expect(body).toContain('role="tab"');
-    // v4 re-pin: the default depends on whether the link names an area, a month or an observation.
-    expect(body).toContain('parseView(query.get("view"), !!(area || month || query.get("observation")))');
-    expect(body).toContain('query.get("area")');
-    expect(body).toContain('goToRoute("timeline", {');
+describe("AB-Child-D Moments: one dated journal", () => {
+  it("opens on the eyebrow and title, then the ask card, the days, the area chips and the weeks — no views, stepper or guide", () => {
+    expect(body).toContain('<p className="mj-kicker">{kicker}</p>');
+    expect(body).toContain('<h1 className="mj-title">');
+    const order = ["{!reader && askCard}", "{!reader && stripCard}", "{!reader && filterChips}", "{journal}"].map(s => body.indexOf(s));
+    expect(order.every(i => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const retired of ["data-moments-views", "role=\"tablist\"", "MOMENTS_VIEWS", "startHere", "howToRead", "ReadGuide", "IndexRow", "MomentsAreas", "moments-range"]) expect(code).not.toContain(retired);
   });
 
-  it("v4: which moments are in view is one group of toggles read from ?kind=, each kind with a door to its full page", () => {
-    // v10.3: the kinds are the band's index row (one pressed segment each).
-    expect(body).toContain('<IndexRow phone={!desk} label={t("companion.moments.kinds")} items={kindItems} />');
-    expect(frame).toContain('role="group" aria-label={label}');
-    expect(frame).toContain("aria-pressed={!!it.on}");
-    for (const kind of ["all", "kept", "hard", "said"]) expect(body).toContain(`on: kind === "${kind}"`);
-    expect(body).toContain('parseKind(query.get("kind"))');
-    expect(body).toContain('kind: target.kind === "all" ? undefined : target.kind');
-    expect(body).toContain('onOpen: () => setActiveTab("behaviors")');
-    expect(body).toContain('onOpen: () => setActiveTab("language")');
-    // The range stays a capability, with the stage it sets (its head), never
-    // in the band's toolbar.
-    const toolbar = body.slice(body.indexOf("<div {...toolbarModule}"), body.indexOf("const stageTitle"));
-    expect(toolbar).not.toContain("moments-range");
-    expect(toolbar).not.toContain("{rangeControl}");
-    expect(body).toContain('<div className="moments-range" ref={rangeRef}>');
-    // N-Moments V77: the stage head on desk; its own line under the title on the phone.
-    expect(body).toContain("end={reader || !desk ? undefined : rangeControl}");
-    expect(body).toContain('{!reader && !desk && <div className="mrange-m">{rangeControl}</div>}');
+  it("the filter is one group of pressed chips read from ?area= / ?kind=hard; a day narrows further and toggles off", () => {
+    expect(body).toContain('parseJournalFilter(query.get("area"), query.get("kind"))');
+    expect(body).toContain('role="group" aria-label={c.filtersLabel} className="mj-filters" data-moments-filters');
+    expect(body).toContain("aria-pressed={filter === chip.id}");
+    expect(body).toContain("onClick={() => setDay(cur => (cur === d.id ? null : d.id))}");
+    expect(body).toContain("aria-pressed={day === d.id}");
+  });
+
+  it("each row is the parent's words on its area's tint, with area · place · who and Details (the evidence sheet)", () => {
+    expect(body).toContain('className="mj-row" style={vars}');
+    expect(body).toContain('{t("elev.loop.ms.quoted", { text: title(o) })}');
+    expect(body).toContain("[place, byLine(o)].filter(Boolean)");
+    expect(body).toContain('data-testid="moments-card-open" onClick={() => openMomentCard(o)}');
+    // Who kept it comes from the record's provenance, never a guessed name.
+    expect(body).toContain('if (log?.captureSource === "co_parent") return c.by.coParent;');
+  });
+
+  it("the rail: Waiting for you, Arbor noticed, then the reassurance note", () => {
+    const rail = body.slice(body.indexOf('<aside className="mj-rail">'));
+    expect(rail.indexOf("{waiting}")).toBeLessThan(rail.indexOf("{noticed}"));
+    expect(rail.indexOf("{noticed}")).toBeLessThan(rail.indexOf("{note}"));
+    expect(body).toContain('<WaitingQueue key={childProfile.id} variant="rail" now={now} />');
+    expect(noticed).toContain("c.noticedFoot(name)");
   });
 
   it("the leaf owns the stamps: the body spreads them and never writes its own", () => {
     expect(code).not.toContain("data-module");
     expect(code).not.toContain("data-primary-move");
-    expect(body).toContain('<div {...toolbarModule} className="mstack mtools">');
-    expect(body).toContain("<div {...viewModule} role=\"tabpanel\"");
-    // v10: capture lives in the shell's dock; the move is choosing a view.
-    expect(body).toContain('<div {...primaryMoveProps} role="tablist" data-moments-views');
+    expect(body.match(/\{\.\.\.toolbarModule\}/g)).toHaveLength(2); // desk and phone branches, one rendered
+    expect(body).toContain('<div {...viewModule} className="mj-journal" data-testid="moments-journal">');
     expect(body.match(/\{\.\.\.primaryMoveProps\}/g)).toHaveLength(1);
-    expect(code).not.toContain("openCaptureSheet()");
     for (const section of ["kinds", "newest", "shelves"]) expect(body).toContain(`{...sectionModules.${section}}`);
-    expect(timeline).toContain('const primaryMove = { "data-primary-move": moments ? "choose-moments-view" : "open-shelf" };');
     expect(timeline).toContain('const toolbarModule = { "data-module": "moments-toolbar" };');
     expect(timeline).toContain('const viewModule = { "data-module": "moments-view" };');
   });
 
   it("counts only: no share, no denominator, no progress shape, no verdict colour", () => {
-    expect(code).not.toMatch(/%/);
-    expect(code).not.toMatch(/\{\w+\}\s*\/\s*\{\w+\}|\bof \{/);
-    expect(code).not.toMatch(/ProgressBar|RadialProgress|progressbar|aria-valuenow/);
-    expect(code).not.toMatch(/--arbor-(success|danger|warning|error)|text-(green|red)-|bg-(green|red)-/);
-    // a blank month is a dash and an sr-only "no record", never a zero grade
-    expect(areas).toContain('<span aria-hidden="true">–</span>');
-    expect(areas).toContain('<span className="sr-only">{labels.noRecordAria(row.domain, column)}</span>');
-    expect(areas).toContain("return n > 0 ? (");
-    // v10: a month is a fixed-scale pile (one token per moment, capped; the
-    // number always printed), never normalised against another area or month.
-    expect(areas).toContain("Math.min(n, TOKEN_CAP)");
-    expect(areas).toContain('<b className="arbor-num" aria-hidden="true">{n}</b>');
-    for (const source of [code, areas]) expect(source).not.toMatch(/Math\.max\(\s*\.\.\.\s*row\.counts|\/\s*max\b|%/);
-    // N-Moments V77: the areas caption is the board's line (v10 copy, EN and HE).
-    expect(body).toContain('view === "areas" ? v.capAreas');
-    expect(body).toContain('t("companion.moments.placeNote")');
+    for (const source of newCode) {
+      expect(source).not.toMatch(/%/);
+      expect(source).not.toMatch(/\{\w+\}\s*\/\s*\{\w+\}|\bof \{/);
+      expect(source).not.toMatch(/ProgressBar|RadialProgress|progressbar|aria-valuenow/);
+      expect(source).not.toMatch(/--arbor-(success|danger|warning|error)|text-(green|red)-|bg-(green|red)-/);
+    }
+    // An area colour names the area; a hard moment its kind (rose), never a state.
+    expect(body).toContain('isKind(o, "hard") ? "var(--k-hard)"');
     expect(css).not.toMatch(/%\s*\)|width:\s*\d+%/);
-    expect(mychild).not.toMatch(/--arbor-(success|danger|warning|error)/);
+    for (const sheet of [mychild, journal]) expect(sheet).not.toMatch(/--arbor-(success|danger|warning|error)/);
+    expect(journal).not.toMatch(/width:\s*\d+%/);
   });
 
-  it("logical CSS only, and the one directional glyph mirrors once", () => {
-    for (const source of [code, css, mychild, areas]) {
+  it("Arbor noticed reads when and where only, never a hard moment, and names how many moments it rests on", () => {
+    expect(noticedModel).toContain('!isKind(o, "hard")');
+    expect(noticed).toContain("c.momentsN(r.moments.length)");
+  });
+
+  it("logical CSS only, and every directional glyph mirrors", () => {
+    for (const source of [code, css, mychild, journal, strip(waiting), strip(noticed)]) {
       expect(source).not.toMatch(/\b(margin|padding|border)-(left|right)\b|(^|[\s;{])(left|right)\s*:|text-align:\s*(left|right)/m);
       expect(source).not.toMatch(/\b(marginLeft|marginRight|paddingLeft|paddingRight|borderLeft|borderRight)\b/);
       expect(source).not.toMatch(/\b(ml|mr|pl|pr|left|right)-\d/);
@@ -98,33 +105,18 @@ describe("F-CHILD-2 Moments body", () => {
     const arrows = body.match(/<Icon name="(arrow_forward|chevron_right)"[^>]*>/g) ?? [];
     expect(arrows.length).toBeGreaterThan(0);
     for (const arrow of arrows) expect(arrow).toContain('className="rtl:-scale-x-100"');
-    expect(body).toContain('const forward = he ? "ArrowLeft" : "ArrowRight";');
+    // The spine card's area edge is on the inline start in both directions.
+    expect(journal).toContain('.ds[dir="rtl"] .mj-row');
   });
 
   it("44 px floor on every control", () => {
-    // v10.3: the view switch, the chips, the area names and the month cells (desk and phone).
-    expect(mychild).toMatch(/\.ds-mychild \.vseg button \{[^}]*min-height: var\(--touch-min, 44px\)/);
-    expect(mychild).toMatch(/\.ds-mychild \.kchip \{[^}]*min-height: var\(--touch-min, 44px\)/);
-    expect(mychild).toMatch(/\.ds-mychild \.aopen \{[^}]*min-height: var\(--touch-min, 44px\)/);
-    expect(mychild).toMatch(/\.ds-mychild \.mmx \.cl \{[^}]*min-height: var\(--touch-min, 44px\)/);
-    expect(mychild).toMatch(/\.ds-mychild \.mmxm \.cl \{[^}]*min-height: var\(--touch-min, 44px\)/);
+    for (const rule of [".jchip", ".jfc", ".jbtn", ".mj-open", ".mj-more", ".mj-ask .mj-ask-in"]) {
+      expect(journal, rule).toMatch(new RegExp(`\\.ds ${rule.replace(/\./g, "\\.")} \\{[^}]*min-height: 44px`));
+    }
+    expect(journal).toMatch(/\.ds \.mj-mic \{[^}]*min-height: 44px/);
+    expect(journal).toMatch(/\.ds \.mj-day \{[^}]*min-height: 52px/);
     expect(css).toContain(".moments button, .moments-evidence button { min-height: var(--touch-min);");
-    expect(css).toMatch(/\.moments-select \{[^}]*min-block-size: var\(--touch-min\)/);
-    expect(css).not.toMatch(/min-height:\s*(?:[0-3]?\d|4[0-3])px/);
-  });
-
-  it("the range menu is keyboard-complete: focus enters, arrows rove, Escape returns to the chip", () => {
-    expect(body).toContain('role="menu" id={menuId}');
-    expect(body).toContain("onKeyDown={onMenuKey}");
-    expect(body).toContain("onKeyDown={onChipKey}");
-    expect(body).toContain("rangeItemRefs.current[Math.max(0, MOMENTS_RANGES.indexOf(range))]?.focus();");
-    expect(code).toMatch(/event\.key === "ArrowDown"/);
-    expect(code).toMatch(/event\.key === "ArrowUp"/);
-    expect(code).toMatch(/event\.key === "Home" \? 0 : event\.key === "End" \? last/);
-    expect(body).toContain('if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeMenu(true); return; }');
-    expect(body).toContain("if (refocus) rangeChipRef.current?.focus();");
-    expect(body).toContain("tabIndex={range === option ? 0 : -1}");
-    expect(body).toContain("onClick={() => { setRange(option); closeMenu(true); }}");
+    for (const sheet of [css, journal]) expect(sheet).not.toMatch(/min-height:\s*(?:[0-3]?\d|4[0-3])px/);
   });
 
   it("counts only the parent's kept record; the evidence sheet frosts the page behind it", () => {
@@ -132,9 +124,13 @@ describe("F-CHILD-2 Moments body", () => {
     expect(body).toContain("<Surface open={!!selected} onClose={() => closeSelection()} scrimBlur title=");
   });
 
-  it("the evidence sheet is a Sheet below lg and opens Talk only through seedCoach", () => {
+  it("the evidence sheet is a Sheet below lg; asking and discussing open Talk only through seedCoach", () => {
     expect(body).toContain("const Surface = compact ? Sheet : Modal;");
     expect(body).toContain('seedCoach({ prompt, source: "child-portrait" })');
+    expect(body).toContain('seedCoach({ prompt: words, source: "moments-ask" })');
     expect(code).not.toMatch(/setActiveTab\("(talk|coach)"\)/);
+    // The ask card's mic keeps a new moment by voice (the capture sheet), never a bare capture.
+    expect(code).not.toContain("openCaptureSheet()");
+    expect(body).toContain('openCaptureSheet({ mode: "voice" })');
   });
 });

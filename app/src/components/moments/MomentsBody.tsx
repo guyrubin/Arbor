@@ -1,12 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useArbor } from "../../context/ArborContext";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useObservationRecord } from "../../hooks/useObservationRecord";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import { useSheetHistory } from "../../hooks/useSheetHistory";
-import { domainName, isDomainId, type DomainId } from "../../lib/domains/registry";
-import { DOMAIN_ICONS } from "../../lib/domains/icons";
+import { domainName, domainShortName, isDomainId, type DomainId } from "../../lib/domains/registry";
+import { domainHue, domainInk, domainSoft } from "../../lib/domains/visuals";
 import type { Observation, ObservationOrigin } from "../../lib/observations";
 import { milestoneText } from "../../lib/milestoneData";
 import { noticeMilestoneId, openNoticeDetail } from "../../lib/noticeNavigation";
@@ -20,91 +20,84 @@ import { portraitDiscussionPrompt } from "../companion/portraitModel";
 import { PORTRAIT_COPY } from "../companion/portraitCopy";
 import { portraitEvidenceLines, reviewedPortraitDraft } from "../companion/portraitEvidence";
 import { openFamilyTopicSheet } from "../companion/familyTopicEvents";
-import { PLACE_ICONS, PLACE_LABEL_KEYS } from "../overview/CaptureWhereArea";
-import {
-  areaFigure, areaMonthCounts, filterByAreaMonth, isKind, isMomentRecord, kindCounts, monthBuckets, MOMENTS_KINDS, MOMENTS_RANGES, MOMENTS_VIEWS, parseKind, parseMonth, parseView, placeCards, placeOf,
-  type MomentsKind, type MomentsRange, type MomentsView, type MonthBucket,
-} from "./momentsModel";
-import { DsRoot, Guide, Route, RouteSection, Scene, Token } from "../../design/primitives";
+import { PLACE_LABEL_KEYS } from "../overview/CaptureWhereArea";
+import { dayIdOf, dayStrip, inFilter, isKind, isMomentRecord, journalCounts, journalWeeks, parseJournalFilter, placeOf, type JournalFilter } from "./momentsModel";
+import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
-import { shelfLabel } from "../../lib/shelves/registry";
-import MomentsAreas from "./v10/MomentsAreas";
-import { fmtDayMonth, fmtDayTimeV10, fmtDayV10 } from "../../lib/formatDate";
+import { fmtDayMonthLongV10, fmtDayTimeV10, fmtDayV10 } from "../../lib/formatDate";
 import { useShellRowEnd } from "../../lib/shellSlots";
-import { languageName } from "../../lib/languageName";
-import MomentsNewest, { type NewestLabels } from "./v10/MomentsNewest";
-import { STAGE_ORBS } from "./v10/stageOrbs";
-import { Draw, FrameFigure, FrameHead, IndexRow, ReadGuide, RailTile, RowLink, StageCard, type IndexItem } from "./v10/frame";
+import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
+import { ageMonthsOf } from "../../lib/age/forChild";
+import { comparisonAgeMonths } from "../../lib/milestoneData";
+import { routeHash } from "../../lib/routes";
 import KeptThingsPage from "../kept/KeptThingsPage";
+import { useNoticePicks } from "../companion/NoticeNext";
+import { useNowClock } from "../companion/useNowClock";
+import MyChildPhone from "../companion/portrait/MyChildPhone";
+import { portraitLeaves } from "../companion/portrait/portraitRings";
+import { portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
+import WaitingQueue from "./WaitingQueue";
+import ArborNoticed from "./ArborNoticed";
 import { MOMENTS_V10_COPY } from "./momentsV10Copy";
+import { journalCopy } from "./journalCopy";
 import "./moments.css";
 import "./mychild.css";
+import "./journal.css";
+import "../companion/portrait/portrait.css";
 
 /**
- * F-CHILD-2 — Moments (#/timeline): the parent's kept record seen three ways —
- * across areas (one card per area: its months as plain counts and the newest
- * words), over time (month columns, newest first) and by place (only places
- * the parent recorded). Counts only: no rates, no shares, no colour scale by
- * value, no progress shape. Each card's overflow opens the evidence sheet
- * (Discuss · Save question · Open the original). The route's stamps arrive as
- * props from TimelineTab, the leaf.
+ * F-CHILD-2 / AB-Child-D (design system 2030) — Moments (#/timeline): the
+ * parent's kept record as ONE dated journal. Under the eyebrow "My child ·
+ * your record since <date>" and the title "Moments, in your words": an ask
+ * card (ask the moments in Talk, three suggestions, or keep a new one by
+ * voice), the last two weeks by day (tap a day to see only its moments), the
+ * area chips with their counts and Hard moments (?area= / ?kind=hard), then
+ * the moments week by week on a date spine — each the parent's words as a
+ * serif quote on its area's tint, with area · place · who and Details (the
+ * evidence sheet: Discuss · Save question · Open the original).
  *
- * v4 (consolidation): Across areas leads; the views are one segmented control;
- * beside them, which moments are in view — All · Kept · Hard moments · Things
- * <name> said (?kind=) — so the hard-moments list, the kept things and the
- * words are filters of this one record, each with a quiet door to its full
- * page (#/behaviors logs and patterns, #/language the words). The time range
- * (3 months · a year · everything) moved out of the toolbar to the panel's
- * head, where it reads as a property of what is shown.
+ * The rail: Waiting for you (the unfiled moments with Arbor's area guess and
+ * Keep — the queue Portrait shares), Arbor noticed (where and when, never how
+ * the child is doing) and the reassurance note. On a phone (AB-MyChild-Phone)
+ * Moments opens as "<name>, week by week", with doors to the pattern and the
+ * next-step screens, then the same journal.
+ *
+ * Counts only: no rates, no shares, no colour scale by value, no progress
+ * shape. An area colour names the area, never a state; a hard moment carries
+ * its rose dot and is never hidden. The route's stamps arrive as props from
+ * TimelineTab, the leaf. ?kind=kept&reader=book still opens the year book.
  */
 
 type DataAttrs = Record<string, string>;
-const MONTH_CARDS = 6;
-const VIEW_KEYS: Readonly<Record<MomentsView, string>> = {
-  time: "companion.moments.view.time",
-  places: "companion.moments.view.places",
-  areas: "companion.moments.view.areas",
-};
-const VIEW_ICON: Readonly<Record<MomentsView, string>> = { areas: "grid_view", time: "calendar_month", places: "place" };
-const KIND_KEYS: Readonly<Record<Exclude<MomentsKind, "said">, string>> = {
-  all: "companion.moments.kind.all",
-  kept: "companion.moments.kind.kept",
-  hard: "companion.moments.kind.hard",
-};
-const RANGE_KEYS: Readonly<Record<MomentsRange, string>> = {
-  3: "companion.portrait.three",
-  12: "companion.portrait.year",
-  0: "companion.portrait.entire",
-};
+const WEEKS_STEP = 6;
 
 export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModule, sectionModules }: {
   primaryMoveProps: DataAttrs;
   toolbarModule: DataAttrs;
   viewModule: DataAttrs;
-  /** v10: the three sections below the stage (By kind · The newest moment · Shelf by shelf). */
+  /** The rail's three sections (Waiting for you · Arbor noticed · the note and doors). */
   sectionModules: { kinds: DataAttrs; newest: DataAttrs; shelves: DataAttrs };
 }) {
-  const { childProfile, milestones, setActiveTab, seedCoach, openCaptureSheet, fileMomentOnShelf } = useArbor();
+  const { childProfile, milestones, setActiveTab, seedCoach, openCaptureSheet, behaviorLogs } = useArbor();
   const { user } = useAuth();
   const { t, uiLang } = useLanguage();
   const he = uiLang === "he";
+  const lang = he ? "he" : "en";
   const copy = PORTRAIT_COPY[he ? "he" : "en"];
   const noticeCopy = NOTICE_DETAIL_COPY[he ? "he" : "en"];
-  const locale = he ? "he-IL" : "en-GB";
+  const c = journalCopy(uiLang);
+  const v = MOMENTS_V10_COPY[he ? "he" : "en"];
   const query = useHashQuery();
-  const rawArea = query.get("area");
-  const area: DomainId | null = isDomainId(rawArea) ? rawArea : null;
-  const month = parseMonth(query.get("month"));
-  // A link that names an area, a month or one observation opens Over time.
-  const view = parseView(query.get("view"), !!(area || month || query.get("observation")));
-  const kind = parseKind(query.get("kind"));
+  const filter: JournalFilter = parseJournalFilter(query.get("area"), query.get("kind"));
+  const area: DomainId | null = isDomainId(query.get("area")) ? (query.get("area") as DomainId) : null;
   // v10.1: Moments, kind Kept, the reader (the year book): #/timeline?kind=kept&reader=book[&year=YYYY].
-  const reader = kind === "kept" && query.get("reader") === "book";
+  const reader = query.get("kind") === "kept" && query.get("reader") === "book";
   const openReader = (year?: string) => goToRoute("timeline", { kind: "kept", reader: "book", year });
   const firstName = (childProfile.name || "").trim().split(/\s+/)[0] || t("companion.together-view.your-child");
-  const [range, setRange] = useState<MomentsRange>(3);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [expanded, setExpanded] = useState<string[]>([]);
+  const gender = childProfile.gender ?? null;
+  const [day, setDay] = useState<string | null>(null);
+  const [weeksShown, setWeeksShown] = useState(WEEKS_STEP);
+  const [ask, setAsk] = useState("");
   const [selection, setSelection] = useState<{ childId: string; title: string; ids: string[]; domain?: DomainId } | null>(null);
   const [dismissedSource, setDismissedSource] = useState<string | null>(null);
   const [reviewSelection, setReviewSelection] = useState<{ childId: string; ids: string[] }>({ childId: childProfile.id, ids: [] });
@@ -112,25 +105,17 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const compact = useCompactSurface();
   const composition = useComposition();
   const desk = composition === "desk";
-  const v = MOMENTS_V10_COPY[he ? "he" : "en"];
   const Surface = compact ? Sheet : Modal;
-  const tabsId = useId();
-  const menuId = useId();
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const rangeRef = useRef<HTMLDivElement | null>(null);
-  const rangeChipRef = useRef<HTMLButtonElement | null>(null);
-  const rangeItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const now = useNowClock();
+  useEffect(() => { setDay(null); setWeeksShown(WEEKS_STEP); }, [childProfile.id]);
 
   const record = useObservationRecord();
   // Moments shows the parent's kept record only: a child's own practice, a
   // screening's answers and a measurement never enter a card or a count.
   const observations = useMemo(() => record.observations.filter(o => o.childId === childProfile.id && isMomentRecord(o)), [record.observations, childProfile.id]);
-  // v10: newest first, for The newest moment and Latest, by date.
   // N-Moments-D: the pill row ends with the Professional view link (the same view the rail's door opens).
   useShellRowEnd({ link: { label: t("elev.shelfJournal.flip"), onClick: () => goToRoute("journal", { view: "pro" }), testId: "moments-row-pro" } });
   const newestFirst = useMemo(() => [...observations].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), [observations]);
-  const newest = newestFirst[0] ?? null;
-  const parentInitial = (user?.displayName || "").trim().charAt(0).toUpperCase();
   const sourceScope = `${user?.uid ?? "signed-out"}:${childProfile.id}`;
   const sourceOwnerRef = useRef({ key: sourceScope, active: true });
   if (sourceOwnerRef.current.key !== sourceScope) {
@@ -142,28 +127,21 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const currentSource = useRef({ record, observations, milestones });
   currentSource.current = { record, observations, milestones };
   const logMap = useMemo(() => new Map((record.sources.behaviorLogs ?? []).map(log => [`behaviorLogs:${log.id}`, log])), [record.sources.behaviorLogs]);
-  // v4: the kind filter narrows first; its counts are read before it, over the range and area in view.
-  const areaScoped = useMemo(() => filterByAreaMonth(observations, area, null), [observations, area]);
-  const counts = useMemo(() => kindCounts(monthBuckets(areaScoped, childProfile.id, new Date(), range).flatMap(bucket => bucket.observations)), [areaScoped, childProfile.id, range]);
-  const scoped = useMemo(() => areaScoped.filter(o => isKind(o, kind)), [areaScoped, kind]);
-  const rangeBuckets = useMemo(() => monthBuckets(scoped, childProfile.id, new Date(), range), [scoped, childProfile.id, range]);
-  // A month filter from an older column than the range shows is still honoured.
-  const buckets = useMemo(() => (month && !rangeBuckets.some(bucket => bucket.id === month) ? monthBuckets(scoped, childProfile.id, new Date(), 0) : rangeBuckets), [rangeBuckets, scoped, childProfile.id, month]);
-  const shownBuckets = useMemo(() => (month ? buckets.filter(bucket => bucket.id === month) : range === 0 ? buckets.filter(bucket => bucket.observations.length > 0) : buckets), [buckets, month, range]);
-  const inView = useMemo(() => shownBuckets.flatMap(bucket => bucket.observations), [shownBuckets]);
-  const places = useMemo(() => placeCards(inView), [inView]);
-  // Across areas: oldest column first, over the range in view (a month filter belongs to the other views).
-  const areaColumns = useMemo(() => [...rangeBuckets].reverse(), [rangeBuckets]);
-  const areaRows = useMemo(() => {
-    const rows = areaMonthCounts(areaColumns);
-    return area ? rows.filter(row => row.domain === area) : rows;
-  }, [areaColumns, area]);
-  // The newest moment per area in the range (buckets and their rows are newest first).
-  const latestByDomain = useMemo(() => {
-    const latest = new Map<DomainId, Observation>();
-    for (const bucket of rangeBuckets) for (const o of bucket.observations) for (const d of o.domains) if (!latest.has(d)) latest.set(d, o);
-    return latest;
-  }, [rangeBuckets]);
+
+  // The journal: one filter (area or hard), then an optional day from the strip.
+  const counts = useMemo(() => journalCounts(observations), [observations]);
+  const filtered = useMemo(() => newestFirst.filter(o => inFilter(o, filter)), [newestFirst, filter]);
+  const strip = useMemo(() => dayStrip(filtered, now), [filtered, now]);
+  const shown = useMemo(() => (day ? filtered.filter(o => dayIdOf(o.at) === day) : filtered), [filtered, day]);
+  const weeks = useMemo(() => journalWeeks(shown), [shown]);
+  const firstKept = newestFirst.length ? newestFirst[newestFirst.length - 1] : null;
+
+  // Phone (AB-MyChild-Phone): Moments opens as the record week by week.
+  const leaves = useMemo(() => (desk ? null : portraitLeaves(record.observations.filter(o => o.childId === childProfile.id), milestones, record.sources.behaviorLogs ?? behaviorLogs ?? [], now)),
+    // the clock only matters per day here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [desk, record.observations, childProfile.id, milestones, record.sources.behaviorLogs, behaviorLogs, now.toDateString()]);
+  const { picks } = useNoticePicks(childProfile.id, milestones, comparisonAgeMonths(ageMonthsOf(childProfile), childProfile.preterm?.gestationalWeeks));
 
   // ID-only deep links resolve against the current child's live reader. A
   // removed response cannot linger as an old source copied into route state.
@@ -177,41 +155,6 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const selectedObservations = selected ? observations.filter(o => selected.ids.includes(o.id)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : [];
   const closeSelection = useSheetHistory(!!selected, () => { setSelection(null); if (requestKey) setDismissedSource(requestKey); });
 
-  // The range menu: focus moves into it on open (onto the checked item),
-  // Arrow Up/Down, Home and End rove its items, Escape closes it and returns
-  // focus to the chip, Tab closes it, and a pointer outside closes it.
-  useEffect(() => {
-    if (!menuOpen) return;
-    rangeItemRefs.current[Math.max(0, MOMENTS_RANGES.indexOf(range))]?.focus();
-    const away = (event: PointerEvent) => { if (rangeRef.current && !rangeRef.current.contains(event.target as Node)) setMenuOpen(false); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-    // focus lands once per opening, not on every range change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menuOpen]);
-  const closeMenu = (refocus: boolean) => {
-    setMenuOpen(false);
-    if (refocus) rangeChipRef.current?.focus();
-  };
-  const onChipKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault();
-    setMenuOpen(true);
-  };
-  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = rangeItemRefs.current.filter((item): item is HTMLButtonElement => !!item);
-    const at = items.findIndex(item => item === document.activeElement);
-    const last = items.length - 1;
-    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeMenu(true); return; }
-    if (event.key === "Tab") { setMenuOpen(false); return; }
-    const next = event.key === "ArrowDown" ? (at < 0 || at === last ? 0 : at + 1)
-      : event.key === "ArrowUp" ? (at <= 0 ? last : at - 1)
-      : event.key === "Home" ? 0 : event.key === "End" ? last : -1;
-    if (next < 0) return;
-    event.preventDefault();
-    items[next]?.focus();
-  };
-
   // A note's YYYY-MM-DD is the day the parent chose, not midnight UTC.
   // v10.3: the boards' day-first short day ("Sun 15 Nov"); a date-only value reads at noon.
   const dayOnly = (at: string) => /^\d{4}-\d{2}-\d{2}$/.test(at);
@@ -220,11 +163,6 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
     const when = dayOnly(at) ? `${at}T12:00:00` : at;
     return withTime && !dayOnly(at) ? fmtDayTimeV10(when, uiLang) : fmtDayV10(when, uiLang);
   };
-  const monthLabel = (bucket: Pick<MonthBucket, "from">) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(bucket.from);
-  const multiYear = areaColumns.length > 0 && areaColumns[0].from.getFullYear() !== areaColumns[areaColumns.length - 1].from.getFullYear();
-  const columnLabel = (bucket: MonthBucket) => new Intl.DateTimeFormat(locale, { month: "short", ...(multiYear ? { year: "2-digit" as const } : {}) }).format(bucket.from);
-  const monthIdLabel = (id: string) => monthLabel({ from: new Date(Number(id.slice(0, 4)), Number(id.slice(5, 7)) - 1, 1) });
-  const countLabel = (n: number) => (n === 1 ? t("companion.moments.countOne") : t("companion.moments.count", { n }));
   const sourceLabel = (o: Observation) => ({
     parent_typed: t("companion.portrait.parentTyped"),
     parent_voice: t("companion.portrait.parentVoice"),
@@ -250,23 +188,6 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
     }
   };
 
-  const go = (next: { view?: MomentsView; area?: DomainId | null; month?: string | null; kind?: MomentsKind }) => {
-    const target = { view: next.view ?? view, area: next.area === undefined ? area : next.area, month: next.month === undefined ? month : next.month, kind: next.kind ?? kind };
-    goToRoute("timeline", { view: target.view, area: target.area ?? undefined, month: target.month ?? undefined, kind: target.kind === "all" ? undefined : target.kind });
-  };
-  const kindLabel = (key: MomentsKind) => (key === "said" ? t("companion.moments.kind.said", { name: firstName }) : t(KIND_KEYS[key]));
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const forward = he ? "ArrowLeft" : "ArrowRight";
-    const back = he ? "ArrowRight" : "ArrowLeft";
-    const last = MOMENTS_VIEWS.length - 1;
-    const next = event.key === forward ? (index === last ? 0 : index + 1)
-      : event.key === back ? (index === 0 ? last : index - 1)
-      : event.key === "Home" ? 0 : event.key === "End" ? last : -1;
-    if (next < 0) return;
-    event.preventDefault();
-    tabRefs.current[next]?.focus();
-    go({ view: MOMENTS_VIEWS[next] });
-  };
   const select = (items: Observation[], heading: string, domain?: DomainId) => {
     setVisible(20);
     setReviewSelection({ childId: childProfile.id, ids: [] });
@@ -321,65 +242,97 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
     setActiveTab(routes[source.origin] ?? "journal");
   });
 
-  const filterLabel = [area ? domainName(area, t) : "", month ? monthIdLabel(month) : ""].filter(Boolean).join(" · ");
-  const filterChip = (area || month) && view !== "areas" ? (
-    <div className="moments-filter" data-moments-filter>
-      <span dir="auto">{t("companion.moments.filtered", { filter: filterLabel })}</span>
-      <button type="button" className="moments-text-button" onClick={() => go({ area: null, month: null })}>
-        <Icon name="close" size={18} />{t("companion.moments.clearFilter")}
-      </button>
-    </div>
-  ) : null;
+
+  const setFilter = (next: JournalFilter) => {
+    setDay(null);
+    goToRoute("timeline", next === "all" ? {} : next === "hard" ? { kind: "hard" } : { area: next });
+  };
+  const askMoments = (question: string) => {
+    const words = question.trim();
+    if (!words) return;
+    setAsk("");
+    seedCoach({ prompt: words, source: "moments-ask" });
+  };
+  const onAsk = (event: FormEvent) => { event.preventDefault(); askMoments(ask); };
+  /** Who kept it: the record's own provenance, never a guessed name. */
+  const byLine = (o: Observation) => {
+    const log = logMap.get(o.id);
+    if (log?.captureSource === "co_parent") return c.by.coParent;
+    switch (o.source) {
+      case "parent_typed": return c.by.you;
+      case "parent_voice": return c.by.voice;
+      case "ai_proposed_parent_confirmed": return c.by.confirmed;
+      case "professional_entered": return c.by.professional;
+      case "document_extracted": return c.by.document;
+      default: return c.by.other;
+    }
+  };
+  /** A row's area: the hard-moment kind first, then the first area it is filed in, else "not filed yet". */
+  const tone = (o: Observation): { label: string; vars: CSSProperties } => {
+    if (isKind(o, "hard")) return { label: c.hardOne, vars: { ["--c" as string]: "var(--k-hard)", ["--w" as string]: "var(--k-hard-w)", ["--c-ink" as string]: "var(--k-hard-i)" } };
+    const d = o.domains[0];
+    if (!d) return { label: c.waitingArea, vars: {} };
+    return { label: domainShortName(d, t), vars: { ["--c" as string]: domainHue(d), ["--w" as string]: domainSoft(d), ["--c-ink" as string]: domainInk(d) } };
+  };
+  const dotOf = (o: Observation) => (isKind(o, "hard") ? "var(--k-hard)" : o.domains[0] ? domainHue(o.domains[0]) : "var(--lav-ink)");
+  const placeLine = (o: Observation) => { const p = placeOf(o); return p ? t(PLACE_LABEL_KEYS[p as keyof typeof PLACE_LABEL_KEYS]) : null; };
   const emptyRecord = !record.loading && !record.error && record.confirmed && observations.length === 0;
-  // v4: the time range (3 months · a year · everything) — a property of what is
-  // shown, so it sits with the panel (its head, or the areas legend), never in the toolbar.
-  const rangeControl = (
-    <div className="moments-range" ref={rangeRef}>
-      <button type="button" ref={rangeChipRef} className="moments-chip" aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuId}
-        aria-label={t("companion.moments.rangeAria", { range: t(RANGE_KEYS[range]) })} onClick={() => setMenuOpen(open => !open)} onKeyDown={onChipKey}>
-        <span>{v.timeInView(t("companion.portrait.range"), t(RANGE_KEYS[range]))}</span><Icon name="expand_more" size={18} />
-      </button>
-      {menuOpen && (
-        <div role="menu" id={menuId} className="moments-menu" aria-label={t("companion.portrait.range")} onKeyDown={onMenuKey}>
-          {MOMENTS_RANGES.map((option, index) => (
-            <button key={option} type="button" role="menuitemradio" aria-checked={range === option} className="moments-menu-item"
-              tabIndex={range === option ? 0 : -1} ref={el => { rangeItemRefs.current[index] = el; }}
-              onClick={() => { setRange(option); closeMenu(true); }}>
-              {range === option ? <Icon name="check" size={18} /> : <span className="moments-menu-spacer" aria-hidden="true" />}{t(RANGE_KEYS[option])}
-            </button>
-          ))}
-        </div>
-      )}
+  const todayId = dayIdOf(now);
+  const weekday = (d: Date) => new Intl.DateTimeFormat(he ? "he-IL" : "en-GB", { weekday: "narrow" }).format(d);
+
+  // ── toolbar: ask, two weeks by day, the area chips ─────────────────────────
+  const askCard = (
+    <form className="mj-ask" onSubmit={onAsk} role="search" aria-label={c.askLabel} data-testid="moments-ask">
+      <div className="mj-ask-row">
+        <Icon name="auto_awesome" size={18} />
+        <input className="mj-ask-in" value={ask} onChange={e => setAsk(e.target.value)} placeholder={c.askPlaceholder} aria-label={c.askLabel} dir="auto" enterKeyHint="send" data-testid="moments-ask-input" />
+        <button type="button" className="mj-mic" aria-label={c.keepNew} onClick={() => openCaptureSheet({ mode: "voice" })} data-testid="moments-ask-voice"><Icon name="mic" size={20} /></button>
+      </div>
+      <div className="mj-asks">
+        {c.asks(firstName).map(q => {
+          const question = resolveHebrewSlash(q, gender);
+          return <button key={q} type="button" className="jchip" onClick={() => askMoments(question)} data-testid="moments-ask-chip">{question}</button>;
+        })}
+      </div>
+    </form>
+  );
+  const stripCard = (
+    <div className="mj-strip" data-testid="moments-days">
+      <div className="mj-strip-h">
+        <h2 className="mj-ey">{c.twoWeeks}</h2>
+        {day ? <button type="button" className="ds-link mj-strip-hint" onClick={() => setDay(null)}>{c.dayClear}</button> : <span className="mj-strip-hint">{c.dayHint}</span>}
+      </div>
+      <div className="mj-days" role="group" aria-label={c.twoWeeks}>
+        {strip.map(d => (
+          <button key={d.id} type="button" className={`mj-day${d.id === todayId ? " today" : ""}`} aria-pressed={day === d.id}
+            aria-label={c.dayAria(fmtDayV10(d.date, lang, now), d.observations.length)} disabled={d.observations.length === 0 && day !== d.id}
+            onClick={() => setDay(cur => (cur === d.id ? null : d.id))} data-testid="moments-day" data-count={d.observations.length}>
+            <small aria-hidden="true">{weekday(d.date)}</small>
+            <span aria-hidden="true">{d.date.getDate()}</span>
+            <span className="dots" aria-hidden="true">{d.observations.slice(0, 3).map(o => <i key={o.id} style={{ background: dotOf(o) }} />)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
-
-  const band = (o: Observation) => {
-    const keepsake = o.origin === "keepsakes" ? record.sources.keepsakes?.find((item) => `keepsakes:${item.milestoneId}` === o.id) : undefined;
-    const photo = logMap.get(o.id)?.photoAttachment ?? keepsake?.photoUrl;
-    if (photo) return <div className="moments-band moments-band-photo"><img src={photo} alt={t("companion.portrait.photo")} loading="lazy" /></div>;
-    const domain = o.domains[0];
-    // V77: one kind palette, no area hues — a moment is sapphire, a hard moment rust.
-    const kindTone = isKind(o, "hard") ? { background: "var(--k-hard-w)", color: "var(--k-hard-i)" } : { background: "var(--k-moment-w)", color: "var(--k-moment-i)" };
-    if (!domain) return <div className="moments-band" style={kindTone} aria-hidden="true"><Icon name="auto_stories" size={28} /></div>;
-    return <div className="moments-band" style={kindTone} aria-hidden="true"><Icon name={DOMAIN_ICONS[domain]} size={28} /></div>;
-  };
-
-  // ── v10 composition ─────────────────────────────────────────────────────────
-  const viewSwitch = (
-    <div {...primaryMoveProps} role="tablist" data-moments-views aria-label={t("companion.moments.tabs")} className="vseg">
-      {MOMENTS_VIEWS.map((key, index) => (
-        <button key={key} type="button" role="tab" id={`${tabsId}-${key}`} aria-selected={view === key} aria-controls={`${tabsId}-panel`}
-          tabIndex={view === key ? 0 : -1} ref={el => { tabRefs.current[index] = el; }}
-          onClick={() => go({ view: key })} onKeyDown={event => onTabKey(event, index)}
-          className={view === key ? "on min-h-11" : "min-h-11"}>
-          {t(VIEW_KEYS[key])}
+  const chips: { id: JournalFilter; label: string; n: number; dot?: string }[] = [
+    { id: "all", label: c.all, n: counts.all },
+    ...counts.areas.filter(a => a.n > 0 || a.domain === area).map(a => ({ id: a.domain as JournalFilter, label: domainShortName(a.domain, t), n: a.n, dot: domainHue(a.domain) })),
+    ...(counts.hard > 0 || filter === "hard" ? [{ id: "hard" as JournalFilter, label: c.hard, n: counts.hard, dot: "var(--k-hard)" }] : []),
+  ];
+  const filterChips = (
+    <div {...primaryMoveProps} role="group" aria-label={c.filtersLabel} className="mj-filters" data-moments-filters>
+      {chips.map(chip => (
+        <button key={chip.id} type="button" className="jfc" style={{ minHeight: "var(--touch-min)" }} aria-pressed={filter === chip.id} onClick={() => setFilter(chip.id)} data-moments-filter={chip.id}>
+          {chip.dot && <i aria-hidden="true" style={{ background: chip.dot }} />}{chip.label}<span>{chip.n}</span>
         </button>
       ))}
     </div>
   );
-  const panel = (
-    <div {...viewModule} role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${view}`} className="mpanel">
-      {!reader && filterChip}
+
+  // ── the journal ────────────────────────────────────────────────────────────
+  const journal = (
+    <div {...viewModule} className="mj-journal" data-testid="moments-journal">
       {requestedId && dismissedSource !== requestKey && !requestedObservation && !record.loading && <div className="moments-note" role="status" data-testid="moments-source-unavailable">
         <span>{record.error || !record.confirmed ? noticeCopy.loadFailed : noticeCopy.missing}</span>
         {record.more && <button type="button" className="moments-text-button" onClick={record.loadMore}>{t("companion.moments.loadMore")}</button>}
@@ -394,234 +347,108 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
           <p>{t("companion.portrait.emptyAllSub")}</p>
         </div>
       ) : <>
-        {view === "time" && (
-          <div className="moments-months">
-            {shownBuckets.map(bucket => {
-              const open = expanded.includes(bucket.id);
-              const cards = open ? bucket.observations : bucket.observations.slice(0, MONTH_CARDS);
-              return (
-                <section key={bucket.id} className="moments-month" data-moments-month={bucket.id}>
-                  <header className="moments-month-head">
-                    <h2>{monthLabel(bucket)}</h2>
-                    {bucket.observations.length > 0 && <span>{countLabel(bucket.observations.length)}</span>}
-                  </header>
-                  {bucket.observations.length === 0 && <p className="moments-month-empty">{t("companion.moments.emptyMonth")}</p>}
-                  {cards.map(o => (
-                    <article key={o.id} className="moments-card" data-observation-id={o.id}>
-                      {band(o)}
-                      <div className="moments-card-body">
-                        <div className="moments-src">
-                          <span>{sourceLabel(o)} · {date(o.at)}</span>
-                          <button type="button" className="moments-overflow" aria-label={t("companion.moments.overflow")}
-                            onClick={() => select([o], date(o.at), o.domains[0])}>
-                            <Icon name="more_horiz" size={20} />
-                          </button>
-                        </div>
-                        <button type="button" className="moments-card-open" data-testid="moments-card-open" onClick={() => openMomentCard(o)} aria-label={`${noticeCopy.open}: ${title(o)}`}>
-                          <span className="moments-quote" dir="auto">{title(o)}</span>
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                  {!open && bucket.observations.length > MONTH_CARDS && (
-                    <button type="button" className="moments-text-button" onClick={() => setExpanded(ids => [...ids, bucket.id])}>
-                      {t("companion.moments.showMore")}<Icon name="expand_more" size={18} />
-                    </button>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        )}
-
-        {view === "places" && <>
-          {places.length === 0 ? <p className="moments-note">{t("companion.moments.placesEmpty")}</p> : (
-            <div className="moments-places">
-              {places.map(place => {
-                const latest = place.observations[0];
-                const label = t(PLACE_LABEL_KEYS[place.context]);
+        {weeks.length === 0 && !record.loading && <p className="mj-empty">{day ? c.nothingDay : c.nothingHere}</p>}
+        {weeks.slice(0, weeksShown).map(week => (
+          <section key={week.id} aria-labelledby={`mj-w-${week.id}`} data-moments-week={week.id}>
+            <h2 className="mj-week" id={`mj-w-${week.id}`}>{c.weekOf(fmtDayMonthLongV10(`${week.id}T12:00:00`, lang, now))}</h2>
+            <ul className="mj-list">
+              {week.observations.map(o => {
+                const { label, vars } = tone(o);
+                const place = placeLine(o);
                 return (
-                  <button key={place.context} type="button" className="moments-place" data-moments-place={place.context} onClick={() => select(place.observations, label)}>
-                    <span className="moments-place-head">
-                      <Icon name={PLACE_ICONS[place.context]} size={26} />
-                      <span className="moments-place-label">{label}</span>
-                    </span>
-                    <span className="moments-place-count">{countLabel(place.observations.length)}</span>
-                    <span className="moments-place-quote" dir="auto">{title(latest)}</span>
-                    <span className="moments-place-date">{date(latest.at)}</span>
-                  </button>
+                  <li key={o.id} className="mj-row" style={vars} data-observation-id={o.id} data-tone={isKind(o, "hard") ? "hard" : o.domains[0] ?? "unfiled"}>
+                    <time className="mj-date" dateTime={o.at}>{date(o.at)}</time>
+                    <span className="mj-dot" aria-hidden="true" />
+                    <button type="button" className="mj-open" data-testid="moments-card-open" onClick={() => openMomentCard(o)} aria-label={`${c.details}: ${title(o)}`}>
+                      <span className="mj-q" dir="auto">{t("elev.loop.ms.quoted", { text: title(o) })}</span>
+                      <span className="mj-meta">
+                        <b>{label}</b>
+                        <span>{[place, byLine(o)].filter(Boolean).join(" · ")}</span>
+                        <span className="go" aria-hidden="true">{c.details}</span>
+                      </span>
+                    </button>
+                  </li>
                 );
               })}
-            </div>
-          )}
-          <p className="line1">{t("companion.moments.placeNote")}</p>
-        </>}
-
-        {view === "areas" && <>
-          {area && (
-            <div className="moments-filter" data-moments-filter>
-              <span dir="auto">{t("companion.moments.filtered", { filter: domainName(area, t) })}</span>
-              <button type="button" className="moments-text-button" onClick={() => go({ area: null, month: null })}>
-                <Icon name="close" size={18} />{t("companion.moments.clearFilter")}
-              </button>
-            </div>
-          )}
-          <MomentsAreas composition={composition} rows={areaRows} columns={areaColumns} listLabel={t("companion.moments.threadTitle")}
-            labels={{
-              areaName: domain => domainName(domain, t),
-              total: n => countLabel(n),
-              none: t("companion.moments.cardNone"),
-              noRecord: t("companion.portrait.noRecord"),
-              momentToken: v.tokenMoment,
-              cellAria: (domain, column, n) => t("companion.moments.cellAria", { area: domainName(domain, t), month: monthLabel(column), n }),
-              noRecordAria: (domain, column) => v.noRecordAria(domainName(domain, t), monthLabel(column)),
-              columnLabel,
-              area: v.area,
-              totalHead: v.total,
-            }}
-            onOpenArea={domain => go({ view: "time", area: domain, month: null })}
-            onOpenCell={(domain, column) => go({ view: "time", area: domain, month: column.id })} />
-          {areaColumns.length > 4 && <p className="line1">{t("companion.moments.legendSpan", { from: columnLabel(areaColumns[0]), to: columnLabel(areaColumns[areaColumns.length - 1]) })}</p>}
-        </>}
+            </ul>
+          </section>
+        ))}
+        {weeks.length > weeksShown && (
+          <button type="button" className="mj-more" onClick={() => setWeeksShown(n => n + WEEKS_STEP)}>{t("companion.moments.showMore")}<Icon name="expand_more" size={18} /></button>
+        )}
+        {weeks.length <= weeksShown && record.more && !record.error && (
+          <button type="button" className="mj-more" disabled={record.loading} onClick={record.loadMore}>
+            {record.loading ? copy.loading : t("companion.moments.loadMore")}<Icon name="expand_more" size={18} />
+          </button>
+        )}
       </>}
     </div>
   );
 
-  // The band: the page's one h1, the views, Everything by date and one figure.
-  const inRange = rangeBuckets.flatMap(bucket => bucket.observations);
-  // The marks and the moments behind them, from the grid's own set (never the range's every moment).
-  const { marks, moments: markedMoments } = areaFigure(areaColumns, area);
-  const oldestInRange = inRange.length ? inRange[inRange.length - 1] : null;
-  const figure = !reader && inRange.length > 0 ? (
-    view === "areas" && marks > 0
-      ? <FrameFigure n={marks} unit={v.marksUnit(markedMoments)} sub={oldestInRange ? v.since(fmtDayMonth(oldestInRange.at, uiLang), v.rangeLast[range] ?? "") : undefined} />
-      : <FrameFigure n={inRange.length} unit={v.momentsUnit(inRange.length)} sub={oldestInRange ? v.since(fmtDayMonth(oldestInRange.at, uiLang), v.rangeLast[range] ?? "") : undefined} />
-  ) : null;
-  const everything = (
-    <button type="button" className="btn sm ghost nowrap card-btn" data-testid="moments-everything" onClick={() => goToRoute("journal", { view: "all" })}>{t("elev.shelfJournal.all")}</button>
-  );
-  const hardLogs = record.sources.behaviorLogs ?? [];
-  const hardInRange = inRange.filter(o => isKind(o, "hard"));
-  const settled = hardInRange.filter(o => hardLogs.find(log => `behaviorLogs:${log.id}` === o.id)?.resolved).length;
-  const familyLanguages = (childProfile.languages ?? []).filter(Boolean).map(l => languageName(l, t));
-  const kindItems: IndexItem[] = [
-    { id: "all", icon: "grid_view", name: v.allMoments, meta: v.kindMeta.all(v.rangeLast[range] ?? ""), on: kind === "all", onOpen: () => go({ kind: "all" }), attrs: { "data-moments-kind": "all" } },
-    { id: "kept", icon: "menu_book", name: t("companion.moments.kind.kept"), meta: v.kindMeta.kept, figure: counts.kept || undefined, on: kind === "kept", onOpen: () => go({ kind: "kept" }), attrs: { "data-moments-kind": "kept" } },
-    { id: "hard", icon: "favorite", name: t("companion.moments.kind.hard"), figure: counts.hard || undefined, on: kind === "hard",
-      meta: counts.hard > 0 ? (settled === hardInRange.length && settled > 0 ? v.kindMeta.hardSettled : settled > 0 ? v.kindMeta.hardSome(settled) : t("companion.moments.kind.hardDoor")) : t("companion.moments.kind.hardDoor"),
-      onOpen: () => setActiveTab("behaviors"), testId: "moments-kind-door-hard", attrs: { "data-moments-kind": "hard" } },
-    { id: "said", icon: "format_quote", name: kindLabel("said"), meta: familyLanguages.length ? v.saidMeta(familyLanguages) : t("companion.moments.kind.saidDoor", { name: firstName }), figure: counts.said || undefined, on: kind === "said", onOpen: () => setActiveTab("language"), testId: "moments-kind-door-said", attrs: { "data-moments-kind": "said" } },
-  ];
-  const header = (
-    <Scene field="now" className="mband" orbs={STAGE_ORBS[composition]}>
-      <div {...toolbarModule} className="mstack mtools">
-        <FrameHead phone={!desk} kicker={v.kicker} startHere={v.startHere}
-          title={reader ? v.headline.reader : v.headline[view]} sub={reader ? v.sub.reader : v.sub[view]}
-          /* The reader is one reading, not a view of the record: no view switch. */
-          switcher={reader ? undefined : viewSwitch} action={desk ? everything : undefined} figure={figure} />
-        <IndexRow phone={!desk} label={t("companion.moments.kinds")} items={kindItems} />
-      </div>
-      {!reader && view !== "time" && <div className="mcap"><span>{view === "areas" ? v.capAreas : t("companion.moments.placeNote")}</span></div>}
-    </Scene>
-  );
-
-  const stageTitle = reader ? t("kept.yearBook") : t(VIEW_KEYS[view]);
-  const stage = (
-    <StageCard icon={reader ? "menu_book" : VIEW_ICON[view]} title={stageTitle} end={reader || !desk ? undefined : rangeControl} className="mstage-card">
-      {/* Phone (N-Moments-M): the range control sits on its own line under the title. */}
-      {!reader && !desk && <div className="mrange-m">{rangeControl}</div>}
-      {panel}
-    </StageCard>
-  );
-
-  const readGuide = (
-    <RailTile icon="grid_view" title={v.howToRead} className="mguide">
-      <ReadGuide phone={!desk}
-        steps={[
-          { drawing: Draw.pick(4), label: v.steps.pick },
-          { drawing: Draw.grid(<Token kind="moment" size="sm" className="xs2" label={v.tokenMoment} />), label: v.steps.read },
-          { drawing: Draw.cards(), label: v.steps.newest },
-        ]}
-        keyItems={[
-          { mark: <Token kind="moment" size="sm" className="xs2" label={v.tokenMoment} />, label: v.keyMoment },
-          { mark: <span aria-hidden="true">–</span>, label: v.keyNone },
-        ]} />
-    </RailTile>
-  );
-  const moveLog = newest?.origin === "behaviorLogs" ? (record.sources.behaviorLogs ?? []).find(log => `behaviorLogs:${log.id}` === newest.id) : undefined;
-  const newestLabels: NewestLabels = {
-    title: v.newest,
-    by: o => {
-      const when = date(o.at, true);
-      const place = placeOf(o);
-      const where = place ? ` · ${t(PLACE_LABEL_KEYS[place as keyof typeof PLACE_LABEL_KEYS])}` : "";
-      return o.source === "parent_typed" || o.source === "parent_voice" ? `${v.youWrote(when)}${where}` : `${sourceLabel(o)} · ${when}${where}`;
-    },
-    words: o => t("elev.loop.ms.quoted", { text: title(o) }),
-    shelf: o => (o.shelf ? v.shelfIs(shelfLabel(o.shelf, t)) : null),
-    shelfName: id => shelfLabel(id, t),
-    arborSuggests: v.arborSuggests,
-    canMove: v.canMove,
-    onTheMap: v.onTheMap,
-    areas: o => o.domains.map(d => domainName(d, t)).join(" · "),
-    seeOnMap: v.seeOnMap,
-    more: t("companion.moments.overflow"),
-    moveShelf: v.moveShelf,
-    moved: v.moved,
-    moveFailed: v.moveFailed,
-    nothing: v.nothingNewest,
-  };
-  const newestCard = (
-    <MomentsNewest newest={newest} initial={parentInitial} labels={newestLabels}
-      onMap={() => setActiveTab("development")} onMore={o => select([o], date(o.at), o.domains[0])}
-      onMove={moveLog ? (_o, shelf) => fileMomentOnShelf(moveLog.id, shelf, undefined, moveLog) : undefined} />
-  );
+  // ── the rail ───────────────────────────────────────────────────────────────
   // One control each (F-INT-1: one opens the journal), on both compositions.
   const links = (
-    <nav className="vt mlinks" aria-label={v.links}>
-      {!desk && <RowLink icon="calendar_month" label={t("elev.shelfJournal.all")} testId="moments-everything-row" onOpen={() => goToRoute("journal", { view: "all" })} />}
+    <nav className="mj-links" aria-label={v.links}>
       {([
         ["moments-year-book", "menu_book", v.keptTitle, () => openReader()],
         ["moments-journal-door", "auto_stories", t("companion.moments.journal"), () => setActiveTab("journal")],
         ["moments-pro-door", "swap_horiz", t("elev.shelfJournal.flip"), () => goToRoute("journal", { view: "pro" })],
-      ] as const).map(([id, icon, label, open]) => <RowLink key={id} icon={icon} label={label} testId={id} onOpen={open} />)}
-      {view === "time" && !emptyRecord && record.more && !record.error && (
-        <button type="button" className="ds-link" disabled={record.loading} onClick={record.loadMore}>
-          {record.loading ? copy.loading : t("companion.moments.loadMore")}<Icon name="expand_more" size={16} />
-        </button>
-      )}
+      ] as const).map(([id, icon, label, open]) => (
+        <button key={id} type="button" data-testid={id} onClick={open}><Icon name={icon} size={16} />{label}</button>
+      ))}
     </nav>
   );
-  const guideStops = [
-    { id: "m-kinds", title: desk ? v.guide.kinds : v.guide.kindsShort, sub: v.guide.kindsSub },
-    { id: "m-stage", title: !reader && view === "areas" ? (desk ? v.guideAreas : v.guideAreasShort) : stageTitle, sub: v.guide.stageSub },
-  ];
+  const waiting = <div {...sectionModules.kinds}><WaitingQueue key={childProfile.id} variant="rail" now={now} /></div>;
+  const noticed = <div {...sectionModules.newest}><ArborNoticed key={childProfile.id} observations={observations} now={now} name={firstName} /></div>;
+  const note = (
+    <div {...sectionModules.shelves} className="mj-stack">
+      <p className="mj-note">{c.reassure}</p>
+      {links}
+    </div>
+  );
+
+  const kicker = firstKept ? c.kicker(fmtDayMonthLongV10(firstKept.at, lang, now)) : c.kickerNew;
+  const prc = portraitRingsCopy(uiLang);
 
   return (
-    <DsRoot composition={composition} className="ds-mychild moments-v10" dir={he ? "rtl" : "ltr"} data-testid="moments-body">
-      <Guide stops={guideStops} mini={!desk} label={v.onThisPage} />
-      <Route composition={composition}>
-        <RouteSection id="m-kinds" n={1} on>{header}</RouteSection>
-        <RouteSection id="m-stage" n={2}>
-          {desk ? (
-            <div className="rowa">
-              <div className="stg">{stage}</div>
-              <aside {...sectionModules.kinds} className="rlc">
-                {readGuide}
-                <div {...sectionModules.shelves}>{links}</div>
-                <div {...sectionModules.newest} className="mstack">{newestCard}</div>
-              </aside>
+    <DsRoot composition={composition} className={`ds-mychild moments-j${desk ? "" : " mj-phone"}`} dir={he ? "rtl" : "ltr"} data-testid="moments-body">
+      {(desk || reader) && (
+        <header className="mj-head">
+          <p className="mj-kicker">{kicker}</p>
+          <h1 className="mj-title">{reader ? v.headline.reader : c.title}</h1>
+        </header>
+      )}
+      {desk ? (
+        <div className="mj-grid">
+          <div className="mj-main">
+            <div {...toolbarModule} className="mj-stack">
+              {!reader && askCard}
+              {!reader && stripCard}
+              {!reader && filterChips}
             </div>
-          ) : (
-            <div className="mstack" style={{ gap: 14 }}>
-              {stage}
-              <div {...sectionModules.kinds}>{readGuide}</div>
-              <div {...sectionModules.newest}>{newestCard}</div>
-              <div {...sectionModules.shelves}>{links}</div>
-            </div>
-          )}
-        </RouteSection>
-      </Route>
+            {journal}
+          </div>
+          <aside className="mj-rail">{waiting}{noticed}{note}</aside>
+        </div>
+      ) : (
+        <div className="mj-stack">
+          <div {...toolbarModule} className="mj-stack">
+            {!reader && leaves && <MyChildPhone leaves={leaves} picks={picks} name={firstName} copy={prc} now={now} screen="week" stampModule={false} />}
+            {!reader && (
+              <nav className="mj-doors" aria-label={c.phone.time}>
+                <a className="mj-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="moments-door-pattern">{c.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
+                <a className="mj-door" href={`#${routeHash("development", { screen: "next" })}`} data-testid="moments-door-next">{c.phone.nextDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
+              </nav>
+            )}
+            {!reader && askCard}
+            {!reader && filterChips}
+          </div>
+          {waiting}
+          {journal}
+          {noticed}
+          {note}
+        </div>
+      )}
 
       <Surface open={!!selected} onClose={() => closeSelection()} scrimBlur title={selected?.title ?? t("companion.portrait.sourceTitle")} maxWidth="max-w-2xl">
         <SheetBreadcrumb label={selected?.title ?? t("companion.portrait.sourceTitle")} close={closeSelection} />

@@ -131,4 +131,21 @@ describe("H17 · My child › an area", () => {
     expect(html).toContain("עוד לא נכתבו");
     state.dob = "2023-08-01";
   });
+  it("ANSWER-12 (CAP-Areas desk): the Portrait's compact wheel sits above the area list with this area open; phone has none", () => {
+    for (const lang of ["en", "he"] as const) {
+      state.lang = lang; state.area = "feelings"; state.comp = "desk";
+      const html = render();
+      const wheel = html.indexOf('data-testid="area-wheel"');
+      expect(wheel).toBeGreaterThan(-1);
+      expect(html.indexOf('data-testid="growth-rings"')).toBeGreaterThan(wheel);
+      expect(wheel).toBeLessThan(html.indexOf('class="ar-areas"'));
+      expect(html).toMatch(/class="pr-rings compact"/);
+      // The open wedge is this area (the label button is pressed), and the wheel never paints a verdict.
+      expect(html).toMatch(/data-domain="feelings"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-domain="feelings"/);
+      expect(verdictTextTokens([text(html)])).toBe(0);
+    }
+    state.comp = "phone";
+    expect(render()).not.toContain('data-testid="area-wheel"');
+    state.comp = "desk"; state.lang = "en"; state.area = "talking";
+  });
 });

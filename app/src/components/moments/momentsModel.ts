@@ -9,20 +9,6 @@ import { DOMAIN_IDS, type DomainId } from "../../lib/domains/registry";
 import type { Observation } from "../../lib/observations";
 import type { BehaviorContext } from "../../types";
 
-export type MomentsView = "time" | "places" | "areas";
-/** v4: Across areas leads (the record at a glance), then Over time, then By place. */
-export const MOMENTS_VIEWS: readonly MomentsView[] = ["areas", "time", "places"];
-
-/**
- * `?view=` → a known view. v4: with no view, Moments opens Across areas — but a
- * link that names an area, a month or one observation is asking for those
- * moments themselves, so it opens Over time (the reading that lists them).
- */
-export function parseView(raw: string | null | undefined, focused = false): MomentsView {
-  if (raw === "places" || raw === "areas" || raw === "time") return raw;
-  return focused ? "time" : "areas";
-}
-
 /**
  * v4 — which moments are in view (the consolidation blueprint folds the hard
  * moments, the kept things and the words into Moments as filters):
@@ -208,4 +194,94 @@ export function filterByAreaMonth(observations: readonly Observation[], area?: D
 /** `?month=` → a `YYYY-MM` id, or null. */
 export function parseMonth(raw: string | null | undefined): string | null {
   return raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : null;
+}
+
+/* ── AB-Child-D: Moments as one dated journal ─────────────────────────────
+ * The record newest first, grouped by the week it falls in (weeks start on
+ * Monday, local calendar), a 14-day strip of days and the area chips. Every
+ * number is a plain count of kept moments; a day or a week with nothing kept
+ * is simply quiet, never a gap to fill.
+ */
+
+/** The journal's one filter: every moment, one area, or the hard moments (`?area=` / `?kind=hard`). */
+export type JournalFilter = "all" | "hard" | DomainId;
+
+export function parseJournalFilter(area: string | null | undefined, kind: string | null | undefined): JournalFilter {
+  if (kind === "hard") return "hard";
+  return area && (DOMAIN_IDS as readonly string[]).includes(area) ? (area as DomainId) : "all";
+}
+
+export function inFilter(o: Observation, filter: JournalFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "hard") return isKind(o, "hard");
+  return o.domains.includes(filter);
+}
+
+/** The local calendar day of a record, `YYYY-MM-DD` (null when unparseable). */
+export function dayIdOf(at: string | Date): string | null {
+  const d = recordDate(at);
+  if (!Number.isFinite(d.getTime())) return null;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** The Monday (local) that starts the week of `at`, as `YYYY-MM-DD`. */
+export function weekIdOf(at: string | Date): string | null {
+  const d = recordDate(at);
+  if (!Number.isFinite(d.getTime())) return null;
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return `${monday.getFullYear()}-${pad(monday.getMonth() + 1)}-${pad(monday.getDate())}`;
+}
+
+export interface JournalWeek {
+  /** The Monday that starts the week, `YYYY-MM-DD`. */
+  id: string;
+  /** Newest first. */
+  observations: Observation[];
+}
+
+/** The moments in week groups, newest week first and newest first inside each week. Only weeks with a moment. */
+export function journalWeeks(observations: readonly Observation[]): JournalWeek[] {
+  const sorted = [...observations].filter(o => Number.isFinite(time(o))).sort((a, b) => time(b) - time(a));
+  const weeks: JournalWeek[] = [];
+  const byId = new Map<string, JournalWeek>();
+  for (const o of sorted) {
+    const id = weekIdOf(o.at);
+    if (!id) continue;
+    let week = byId.get(id);
+    if (!week) { week = { id, observations: [] }; byId.set(id, week); weeks.push(week); }
+    week.observations.push(o);
+  }
+  return weeks;
+}
+
+export interface StripDay {
+  /** `YYYY-MM-DD`, local. */
+  id: string;
+  date: Date;
+  /** Newest first. */
+  observations: Observation[];
+}
+
+/** The last `days` calendar days ending today, oldest first, each with the moments kept on it. */
+export function dayStrip(observations: readonly Observation[], now: Date, days = 14): StripDay[] {
+  const out: StripDay[] = [];
+  const byId = new Map<string, StripDay>();
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12);
+    const day: StripDay = { id: dayIdOf(date)!, date, observations: [] };
+    out.push(day);
+    byId.set(day.id, day);
+  }
+  const sorted = [...observations].sort((a, b) => time(b) - time(a));
+  for (const o of sorted) {
+    const id = dayIdOf(o.at);
+    if (id) byId.get(id)?.observations.push(o);
+  }
+  return out;
+}
+
+/** How many moments each area holds (registry order; a moment in two areas counts in both), and the hard moments. */
+export function journalCounts(observations: readonly Observation[]): { all: number; hard: number; areas: { domain: DomainId; n: number }[] } {
+  const areas = DOMAIN_IDS.map(domain => ({ domain, n: observations.reduce((n, o) => (o.domains.includes(domain) ? n + 1 : n), 0) }));
+  return { all: observations.length, hard: observations.filter(o => isKind(o, "hard")).length, areas };
 }

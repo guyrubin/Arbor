@@ -21,9 +21,17 @@ import AreaPanel from "./portrait/AreaPanel";
 import GrowthRings from "./portrait/GrowthRings";
 import LeafSource, { type LeafNote } from "./portrait/LeafSource";
 import MilestoneMapView from "./portrait/MilestoneMapView";
-import MyChildPhone from "./portrait/MyChildPhone";
+import MyChildPhone, { parsePhoneScreen } from "./portrait/MyChildPhone";
+import LookBack from "./portrait/LookBack";
+import WaitingQueue from "../moments/WaitingQueue";
+import { journalCopy } from "../moments/journalCopy";
+import { Sheet } from "../ui/Sheet";
+import { Icon } from "../ui/Icon";
+import { fmtDayV10 } from "../../lib/formatDate";
+import type { BehaviorLog } from "../../types";
+import { parentWords } from "../../lib/recordCounts";
 import { ageParts, milestoneMap, type MapRow } from "./portrait/milestoneMap";
-import { areaInk, findLeaf, portraitLeaves, recordSummary, type PortraitLeaf } from "./portrait/portraitRings";
+import { areaInk, findLeaf, portraitLeaves, recordSummary, type LeavesByDomain, type PortraitLeaf } from "./portrait/portraitRings";
 import { fill, portraitRingsCopy } from "./portrait/portraitRingsCopy";
 import "./childPortrait.css";
 import "./milestonesV10.css";
@@ -73,6 +81,10 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
   const [note, setNote] = useState<(LeafNote & { seq: number }) | null>(null);
   const [row, setRow] = useState<string | null>(() => query.get("mi"));
   useEffect(() => { setNote(null); }, [childProfile.id]);
+  // AB-Phone: on a phone the open area (or one leaf) is a sheet over the rings, opened by a tap.
+  const [areaSheet, setAreaSheet] = useState(false);
+  const phoneScreen = desk ? null : parsePhoneScreen(query.get("screen"));
+  const j = journalCopy(uiLang);
 
   const exploreDomain = (domain: DomainId) => {
     const prompt = portraitDiscussionPrompt([domain], (area) => domainName(area, t), uiLang === "he");
@@ -129,12 +141,23 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
             );
           }
 
+          if (phoneScreen) {
+            return (
+              <>
+                <a className="pr-back-link" href={`#${routeHash("development")}`} data-testid="phone-screen-back">
+                  <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{j.phone.back}
+                </a>
+                <MyChildPhone leaves={leaves} picks={picks} name={name} copy={copy} now={now} screen={phoneScreen} />
+                {detail}
+              </>
+            );
+          }
           const leafId = query.get("leaf");
           const leaf = findLeaf(leaves, leafId, openDomain);
           const shownDomain = leaf ? leaf.domain : openDomain;
           // On a phone the leaf opens below the rings: bring it into view.
-          const openLeaf = (l: PortraitLeaf) => { goToRoute("development", { area: l.domain, leaf: l.id }); if (!desk) scrollToSection("ms-area"); };
-          const openArea = (d: DomainId) => { onOpen(d); if (leafId) goToRoute("development", { area: d }); };
+          const openLeaf = (l: PortraitLeaf) => { goToRoute("development", { area: l.domain, leaf: l.id }); if (!desk) setAreaSheet(true); };
+          const openArea = (d: DomainId) => { onOpen(d); if (leafId) goToRoute("development", { area: d }); if (!desk) setAreaSheet(true); };
           const back = () => goToRoute("development", { area: shownDomain });
           const pick = picks.find((p) => p.domain === shownDomain);
           const suggest = pick ? <NoticePickCard pick={pick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} /> : null;
@@ -144,46 +167,87 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           ) : (
             <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} since={summary.first} now={now} />
           );
+          const closeSheet = () => { setAreaSheet(false); if (leafId) goToRoute("development", { area: shownDomain }); };
+          // AB-Phone (My child › Portrait): the rings, then the newest thing kept in the parent's words, then what to notice next.
+          const newest = !desk ? newestQuote(leaves, logs) : null;
+          const nextPick = picks.find((p) => p.domain === shownDomain) ?? picks[0];
+          const phoneCards = !desk && (
+            <div className="pr-phone-cards" data-testid="portrait-phone-cards">
+              {newest && (
+                <a className="pr-newest" href={`#${routeHash("development", { area: newest.leaf.domain, leaf: newest.leaf.id })}`}
+                  onClick={(e) => { e.preventDefault(); openLeaf(newest.leaf); }} data-testid="portrait-newest">
+                  <span className="pr-newest-ic" aria-hidden="true"><Icon name="add" size={16} /></span>
+                  <span className="pr-newest-b">
+                    <span className="pr-eyebrow">{j.phone.newest(domainShortName(newest.leaf.domain, t), fmtDayV10(newest.leaf.at, lang, now))}</span>
+                    <span className="pr-newest-q" dir="auto">{t("elev.loop.ms.quoted", { text: newest.text })}</span>
+                  </span>
+                </a>
+              )}
+              {nextPick && <NoticePickCard pick={nextPick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} />}
+              <nav className="pr-doors" aria-label={j.phone.portrait}>
+                <a className="pr-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="portrait-door-pattern">{j.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
+                <a className="pr-door" href={`#${routeHash("development", { screen: "next" })}`} data-testid="portrait-door-next">{j.phone.nextDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>
+              </nav>
+              <div className="pr-check">{check}</div>
+            </div>
+          );
+          const left = (
+            <div className="pr-left" data-module="child-portrait-rings">
+              <GrowthRings leaves={leaves} open={shownDomain} leafId={leaf?.id ?? null} name={name} copy={copy} t={t} onArea={openArea} onLeaf={openLeaf} compact={!desk} lang={lang} />
+              {phoneCards}
+              <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
+              {/* B-Portrait-D: the look-back and the shared filing queue, two up, before what is being learned now. */}
+              {desk && <div className="pr-two" data-testid="portrait-two-up">
+                <LookBack leaves={leaves} logs={logs} now={now} />
+                <WaitingQueue key={childProfile.id} variant="portrait" limit={2} now={now} />
+              </div>}
+              {desk && picks.length > 0 && (
+                <section className="pr-learn" aria-labelledby="pr-learn-title">
+                  <div className="pr-learn-head">
+                    <h2 className="pr-sub" id="pr-learn-title">{fill(copy.learnTitle, { name }, gender)}</h2>
+                    <span className="pr-learn-s">{fill(copy.learnSub, { name })}</span>
+                    <a className="pr-link" href={`#${routeHash("milestones")}`}>{copy.allMilestones}</a>
+                  </div>
+                  <ul>
+                    {picks.map((p) => (
+                      <li key={p.milestone.id}>
+                        <a className="pr-learn-row" href={`#${routeHash("milestones", { area: p.domain, mi: p.milestone.id })}`} data-testid="portrait-learn" style={{ borderInlineStartColor: areaInk(p.domain) }}>
+                          <span className="pr-learn-k" style={{ color: areaInk(p.domain) }}>{domainShortName(p.domain, t)}</span>
+                          <span className="pr-learn-t" dir="auto">{milestoneText(p.milestone, "title", t, { gender })}</span>
+                          <span className="pr-learn-go" style={{ color: areaInk(p.domain) }}>{copy.inMilestones}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          );
+          const rail = (
+            <div className="pr-rail" data-module="child-portrait-area" id="ms-area">
+              {note && (
+                <Receipt key={note.seq} testId="leaf-receipt" tone="soft"
+                  undo={note.undo ? { label: copy.undo, testId: "leaf-undo", onUndo: undoThen(note.undo, () => setNote(null)) } : null}>
+                  {note.text}
+                </Receipt>
+              )}
+              {panel}
+              {desk && <div className="pr-check">{check}</div>}
+            </div>
+          );
           return (
             <>
               {header}
               <div className="pr-grid">
-                <div className="pr-left" data-module="child-portrait-rings">
-                  <GrowthRings leaves={leaves} open={shownDomain} leafId={leaf?.id ?? null} name={name} copy={copy} t={t} onArea={openArea} onLeaf={openLeaf} compact={!desk} lang={lang} />
-                  <p className="pr-hint" data-testid="dev-map-note">{copy.ringsHint}</p>
-                  {desk && picks.length > 0 && (
-                    <section className="pr-learn" aria-labelledby="pr-learn-title">
-                      <div className="pr-learn-head">
-                        <h2 className="pr-sub" id="pr-learn-title">{fill(copy.learnTitle, { name }, gender)}</h2>
-                        <span className="pr-learn-s">{fill(copy.learnSub, { name })}</span>
-                        <a className="pr-link" href={`#${routeHash("milestones")}`}>{copy.allMilestones}</a>
-                      </div>
-                      <ul>
-                        {picks.map((p) => (
-                          <li key={p.milestone.id}>
-                            <a className="pr-learn-row" href={`#${routeHash("milestones", { area: p.domain, mi: p.milestone.id })}`} data-testid="portrait-learn" style={{ borderInlineStartColor: areaInk(p.domain) }}>
-                              <span className="pr-learn-k" style={{ color: areaInk(p.domain) }}>{domainShortName(p.domain, t)}</span>
-                              <span className="pr-learn-t" dir="auto">{milestoneText(p.milestone, "title", t, { gender })}</span>
-                              <span className="pr-learn-go" style={{ color: areaInk(p.domain) }}>{copy.inMilestones}</span>
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                </div>
-                <div className="pr-rail" data-module="child-portrait-area" id="ms-area">
-                  {note && (
-                    <Receipt key={note.seq} testId="leaf-receipt" tone="soft"
-                      undo={note.undo ? { label: copy.undo, testId: "leaf-undo", onUndo: undoThen(note.undo, () => setNote(null)) } : null}>
-                      {note.text}
-                    </Receipt>
-                  )}
-                  {panel}
-                  <div className="pr-check">{check}</div>
-                </div>
+                {left}
+                {desk && rail}
               </div>
-              {!desk && <MyChildPhone leaves={leaves} picks={picks} name={name} copy={copy} now={now} />}
+              {/* The sheet mounts only while open: it portals to document.body. */}
+              {!desk && (areaSheet || !!leafId) && (
+                <Sheet open onClose={closeSheet} title={domainName(shownDomain, t)}>
+                  {rail}
+                </Sheet>
+              )}
               {detail}
             </>
           );
@@ -191,4 +255,21 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
       </MilestoneAreas>
     </DsRoot>
   );
+}
+
+/** The newest thing kept in the parent's own words (a moment's words, a word, a kept first's note), for the phone's Newest card. */
+function newestQuote(leaves: LeavesByDomain, logs: readonly BehaviorLog[]): { leaf: PortraitLeaf; text: string } | null {
+  const byId = new Map(logs.map((l) => [`behaviorLogs:${l.id}`, l]));
+  let best: { leaf: PortraitLeaf; text: string } | null = null;
+  for (const list of Object.values(leaves)) {
+    for (const leaf of list) {
+      if (leaf.kind === "hard") continue;
+      const v = leaf.observation.value;
+      const log = byId.get(leaf.id);
+      const text = (log ? parentWords(log) : "") || leaf.words || (v.type === "word" ? v.phrase : v.type === "keepsake" ? v.note : "");
+      if (!text) continue;
+      if (!best || Date.parse(leaf.at) > Date.parse(best.leaf.at)) best = { leaf, text };
+    }
+  }
+  return best;
 }

@@ -30,6 +30,10 @@ import type { Observation } from "../../lib/observations";
 import { ageInWords, areaCopy, type AreaCopy } from "./areaCopy";
 import ActivityFull from "./ActivityFull";
 import MomentOfferCard from "./MomentOfferCard";
+import GrowthRings from "../companion/portrait/GrowthRings";
+import { portraitLeaves } from "../companion/portrait/portraitRings";
+import { portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
+import "../companion/portrait/portrait.css";
 import "./areaPage.css";
 
 /** The page's ONE stamp: the area's first open Notice answer (surfaceContract development, mode area). */
@@ -89,6 +93,11 @@ export default function AreaPage() {
   const def = resolveHebrewSlash(AREA_DEFINITION[domain][lang], gender);
 
   const days = useMemo(() => keptDays(observations, domain), [observations, domain]);
+  // ANSWER-12 (CAP-Areas desk): the Portrait's own wheel, compact, above the
+  // area list with this area open — the same rings, never a second drawing.
+  const ringsCopy = portraitRingsCopy(uiLang);
+  const leaves = useMemo(() => portraitLeaves(observations.filter((o) => o.childId === childProfile.id), milestones, behaviorLogs ?? [], now),
+    [observations, childProfile.id, milestones, behaviorLogs, now]);
   const ageWord = ageInWords(lang, comparisonMonthsOf(childProfile, now));
   const others = lanes.others;
   const openOthers = () => {
@@ -108,6 +117,12 @@ export default function AreaPage() {
           <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" aria-hidden />
           <span>{copy.back(name)}</span>
         </button>
+        {!phone && (
+          <div className="ar-wheel" data-testid="area-wheel">
+            <GrowthRings leaves={leaves} open={domain} name={firstName} copy={ringsCopy} t={t} lang={lang} compact
+              onArea={(d) => { if (d !== domain) openAreaPage(d); }} onLeaf={(l) => { if (l.domain !== domain) openAreaPage(l.domain); }} />
+          </div>
+        )}
         {!phone && (
           <ul className="ar-areas" role="list">
             {DOMAIN_IDS.map((d) => (

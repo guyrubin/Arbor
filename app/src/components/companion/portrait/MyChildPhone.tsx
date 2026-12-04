@@ -20,6 +20,7 @@ import { readReading, writeReading, type ReadingAnswer } from "./readingStore";
 import { resolveHebrewSlash } from "../../../lib/hebrewSlashGender";
 import { defaultIcsEgressDeps, saveIcsFile } from "../../../lib/careTrack";
 import { clockOfMinutes, nextReminderAt, reminderToIcs } from "../../coach/answerModel";
+import { journalCopy } from "../../moments/journalCopy";
 
 export interface MyChildPhoneProps {
   leaves: LeavesByDomain;
@@ -27,6 +28,20 @@ export interface MyChildPhoneProps {
   name: string;
   copy: PortraitRingsCopy;
   now: Date;
+  /**
+   * AB-MyChild-Phone: three separate phone screens, one at a time — the record
+   * week by week (My child › Moments on a phone), a pattern, and one next step
+   * (#/development?screen=pattern|next). Each carries its own eyebrow.
+   */
+  screen: MyChildPhoneScreen;
+  /** Moments stamps its own modules: inside it, the week card is part of the toolbar module. */
+  stampModule?: boolean;
+}
+
+export type MyChildPhoneScreen = "week" | "pattern" | "next";
+/** `?screen=` → a phone screen of My child, or null (the portrait itself). */
+export function parsePhoneScreen(raw: string | null | undefined): MyChildPhoneScreen | null {
+  return raw === "week" || raw === "pattern" || raw === "next" ? raw : null;
 }
 
 /**
@@ -39,7 +54,7 @@ export interface MyChildPhoneProps {
  * The reading is about WHERE things were noticed, from the place the parent
  * tagged on each moment; it never reads how the child is doing.
  */
-export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChildPhoneProps) {
+export default function MyChildPhone({ leaves, picks, name, copy, now, screen, stampModule = true }: MyChildPhoneProps) {
   const { childProfile, behaviorLogs, milestones, restoreMilestone } = useArbor();
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -86,10 +101,13 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
     } catch { setRemind({ failed: true }); }
   };
   const firstName = name;
+  const j = journalCopy(uiLang);
+  const eyebrow = screen === "week" ? j.phone.time : screen === "pattern" ? j.phone.pattern : j.phone.next;
 
   return (
-    <div className="pr-phone" data-module="child-portrait-phone" data-testid="mychild-phone">
-      <section className="pr-card" data-testid="phone-weeks" aria-labelledby="pr-weeks-title">
+    <div className="pr-phone" {...(stampModule ? { "data-module": "child-portrait-phone" } : {})} data-testid="mychild-phone" data-screen={screen}>
+      <p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p>
+      {screen === "week" && <section className="pr-card" data-testid="phone-weeks" aria-labelledby="pr-weeks-title">
         <h2 className="pr-card-t" id="pr-weeks-title">{fill(copy.weeksTitle, { name: firstName })}</h2>
         {summary.first && <p className="pr-card-s">{fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(summary.first, lang), k: summary.areas })}</p>}
         {/* Polish 2 Dec (AB-MyChild-Phone): one bordered list, a rule between weeks; the count at the end, 0 for a quiet week. */}
@@ -119,9 +137,9 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
             <span className="pr-notice-src">{["CDC 2022", milestoneAgeLine(pickLive, t)].filter(Boolean).join(" · ")}</span>
           </a>
         )}
-      </section>
+      </section>}
 
-      <section className="pr-card" data-testid="phone-pattern" aria-labelledby="pr-pattern-title">
+      {screen === "pattern" && <section className="pr-card" data-testid="phone-pattern" aria-labelledby="pr-pattern-title">
         {pattern ? (
           <>
             <h2 className="pr-card-t" id="pr-pattern-title">{fill(copy.patternTitle, { area: area(pattern.domain) })}</h2>
@@ -159,9 +177,15 @@ export default function MyChildPhone({ leaves, picks, name, copy, now }: MyChild
             <p className="pr-foot" data-testid="pattern-none">{copy.patternNone}</p>
           </>
         )}
-      </section>
+      </section>}
 
-      {pickLive && pick && (
+      {screen === "next" && !(pickLive && pick) && (
+        <section className="pr-card" data-testid="phone-next-none" aria-labelledby="pr-next-title">
+          <h2 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h2>
+          <p className="pr-foot">{j.phone.nextNone}</p>
+        </section>
+      )}
+      {screen === "next" && pickLive && pick && (
         <section className="pr-card" data-testid="phone-next" aria-labelledby="pr-next-title">
           <h2 className="pr-card-t" id="pr-next-title">{copy.nextTitle}</h2>
           <p className="pr-card-s">{fill(copy.nextFrom, { name: firstName })}</p>

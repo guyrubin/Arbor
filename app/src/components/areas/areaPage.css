@@ -259,3 +259,7 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 .ds .ar-notice-phone .ar-undo { grid-column: 1 / -1; }
 .ds .ar-help-k { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
 .ds[dir="rtl"] .ar-help-k { text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+
+/* ANSWER-12 (CAP-Areas desk): the Portrait's wheel, compact, above the area list; this area's wedge is open. Desk only. */
+.ds .ar-wheel { padding: 8px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow-card); }
+.ds .ar-wheel .pr-rings { max-inline-size: 252px; }
