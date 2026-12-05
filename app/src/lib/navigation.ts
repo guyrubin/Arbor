@@ -514,10 +514,11 @@ const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "family"
 
 /**
  * NOW-05 (DS-Scope §4: one scope marker per screen) — routes whose page draws its own scope
- * marker and eyebrow beside its title (AB-Week-D: "Family · Dylan and Leni · NOW › WEEK · …").
+ * marker and eyebrow beside its title (AB-Week-D: "Family · Dylan and Leni · NOW › WEEK · …";
+ * For you: the parent's own "You" chip and "For you · <day>").
  * The shell draws no scope line above them, so the screen never carries two markers.
  */
-export const PAGE_DRAWS_SCOPE: ReadonlySet<ActiveTab> = new Set<ActiveTab>(["weekly"]);
+export const PAGE_DRAWS_SCOPE: ReadonlySet<ActiveTab> = new Set<ActiveTab>(["weekly", "masterclasses"]);
 export function pageDrawsScope(tab: ActiveTab): boolean {
   return PAGE_DRAWS_SCOPE.has(tab);
 }

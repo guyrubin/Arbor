@@ -95,11 +95,14 @@ describe("SHELL-06 · the phone header eyebrow: PLACE › VIEW", () => {
     expect(placeEyebrowParts("consult", q(), tFor("en"), "en", "Dylan")).toEqual({ place: "Care", view: null });
     const he = placeEyebrowParts("consult", q(), tFor("he"), "he", "Dylan");
     expect(he.view).toBeNull();
-    expect(he.place).toMatch(/[֐-׿]/);
+    expect(he.place).toBe("טיפול");
   });
   it("Family names its view from the page's ?view=", () => {
     expect(placeEyebrowParts("family-plan", q("view=inbox"), tFor("en"), "en", "Dylan").view).toBe("Inbox");
     expect(placeEyebrowParts("family-plan", q("view=weeks"), tFor("he"), "he", "Dylan").view).toBe("השבועיים הקרובים");
+    // No ?view= opens the overview, and the eyebrow says so.
+    expect(placeEyebrowParts("family-plan", q(), tFor("en"), "en", "Dylan").view).toBe("This week");
+    expect(placeEyebrowParts("family-plan", q(), tFor("he"), "he", "Dylan").view).toBe("השבוע");
   });
   it("For you is בשבילך in Hebrew (SHELL-12 / HEBREW-05)", () => {
     expect(placeEyebrowParts("masterclasses", q(), tFor("he"), "he", "Dylan").place).toBe("בשבילך");
@@ -139,8 +142,9 @@ describe("SHELL-10 · NOW-10 · HEBREW-04 · the type tokens in index.css", () =
 });
 
 describe("NOW-05 · one scope marker per screen", () => {
-  it("Week draws its own; every other place keeps the shell's line", () => {
+  it("Week and For you draw their own; every other place keeps the shell's line", () => {
     expect(pageDrawsScope("weekly")).toBe(true);
+    expect(pageDrawsScope("masterclasses")).toBe(true);
     for (const tab of ["overview", "practice", "development", "consult", "family-plan"] as const) expect(pageDrawsScope(tab)).toBe(false);
   });
 });

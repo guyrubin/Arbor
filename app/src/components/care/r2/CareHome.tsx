@@ -163,10 +163,13 @@ export function CareHome() {
   const [stepFor, setStepFor] = useState(stepKey);
   if (stepFor !== stepKey) { setStepFor(stepKey); setStep("prep"); }
   const onScreen = phone && phase === "before" && step === "screen";
-  // A step change starts at its top (the phone keeps the scroll otherwise).
-  const stepMounted = React.useRef(false);
+  // A step change starts at its top (the phone keeps the scroll otherwise). Only a real step
+  // change scrolls: the composition settling to the phone after mount must not move the page
+  // (the Care head opens at the top, AB-Care-Phone).
+  const lastStep = React.useRef(step);
   useEffect(() => {
-    if (!stepMounted.current) { stepMounted.current = true; return; }
+    if (lastStep.current === step) return;
+    lastStep.current = step;
     if (!phone) return;
     const el = document.getElementById(step === "screen" ? "c2-screen-t" : "consult-h1");
     el?.scrollIntoView?.({ block: "start" });

@@ -3,12 +3,11 @@ import { useArbor, type ActiveTab } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useHashQuery } from "../../hooks/useHashQuery";
 import { litPillFor, pillRowFor, sectionForTab, homeIdForTab } from "../../lib/navigation";
-import { CARE_SHORT } from "../../lib/companionPlaces";
 import { PillTabs, pillLabel, pillRowHomeName } from "./PlaceTabs";
 import "./shellChrome.css";
 
 /** FAMILY-06: the Family place's views, named in the header (the page's own segmented control switches them). */
-const FAMILY_VIEW_KEY: Record<string, string> = { inbox: "nav.view.family.inbox", weeks: "nav.view.family.weeks" };
+const FAMILY_VIEW_KEY: Record<string, string> = { overview: "nav.view.family.overview", inbox: "nav.view.family.inbox", weeks: "nav.view.family.weeks" };
 
 /**
  * The words of the phone header's eyebrow: the place, then the view it shows (A-System §3,
@@ -23,10 +22,12 @@ export function placeEyebrowParts(
   childFirstName: string,
 ): { place: string; view: string | null } {
   const home = homeIdForTab(tab);
-  if (home === "care" && tab !== "safety") return { place: uiLang === "he" ? CARE_SHORT.he : CARE_SHORT.en, view: null };
+  // C2-03: the place's short name, the same word as the Care h1 ("Care" / "טיפול").
+  if (home === "care" && tab !== "safety") return { place: t("nav.eyebrow.care"), view: null };
   const place = pillRowHomeName(tab, uiLang, t);
   if (home === "family") {
-    const key = FAMILY_VIEW_KEY[query.get("view") ?? ""];
+    // The page opens on its overview when no ?view= is set (FamilyPlanView), so the eyebrow names it.
+    const key = FAMILY_VIEW_KEY[query.get("view") ?? "overview"];
     return { place, view: key ? t(key) : null };
   }
   const row = pillRowFor(sectionForTab(tab), tab);
