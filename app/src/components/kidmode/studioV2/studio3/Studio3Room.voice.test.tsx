@@ -29,6 +29,7 @@ vi.mock("react", async (original) => {
 });
 vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: 6, languages: ["English"] } }) }));
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
+vi.mock("../useStudioHero", () => ({ useStudioHero: () => ({ name: "Noa", sheet: null, url: null }) }));
 vi.mock("../../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: [], loaded: true, confirmed: true }) }));
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: vi.fn(), kidSay: h.say, useKidReadAloudMuted: () => h.muted, onKidHush: () => () => {} }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));

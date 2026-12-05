@@ -13,6 +13,9 @@ import { useKidSouvenirs } from "../../rewards/useKidSouvenirs";
 import { studio3Spots, type Studio3Spot } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { useGameVoice } from "../../game/useGameVoice";
+import { HeroFigure } from "../../hero/HeroFigure";
+import { useStudioHero } from "../useStudioHero";
+import { StudioPortrait } from "../StudioPortrait";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
 import "../studioBase.css";
 import "./studio3.css";
@@ -90,6 +93,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   };
   const plate = STUDIO3_ROOM_PLATES[room];
   const host = studio3Host(room);
+  // ONE guide across the Studio: the child's own hero (its sheet, else its portrait) leads every
+  // room, as it does on the valley; the room's crew friend guides only a child with no hero yet.
+  const hero = useStudioHero();
+  const guide: "sheet" | "portrait" | "crew" = hero.sheet ? "sheet" : hero.url ? "portrait" : "crew";
   const spots = studio3Spots(room, childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() });
   const [chosen, setChosen] = useState<string | null>(null);
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
@@ -284,11 +291,13 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     {/* KS3-I B3: while a spot is chosen its Play pill is the one control; the pan arrows step aside. */}
     {!chosenSpot && edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
     {!chosenSpot && edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
-    <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew}>
+    <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew} data-studio3-guide={guide}>
       {/* KS3-I B3: tapping the host says the line again (and brings the bubble back). */}
       <button type="button" data-studio3-host-replay="" aria-label={HEAR_AGAIN[lang]} onClick={() => setSaid((n) => n + 1)}
         style={{ appearance: "none", background: "none", border: 0, padding: 0, margin: 0, cursor: "pointer", pointerEvents: "auto", display: "block", minInlineSize: "var(--kid-touch, 44px)", minBlockSize: "var(--kid-touch, 44px)" }}>
-        <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />
+        {guide === "sheet" && hero.sheet ? <span className="s3-host__hero"><span className="s3-host__figure"><HeroFigure sheet={hero.sheet} pose={cheer ? "cheer" : "idle"} height={300} x={130} y={320} /></span></span>
+          : guide === "portrait" ? <span className="s3-host__hero s3-host__hero--portrait"><StudioPortrait className="studio-v2__hero-portrait" /></span>
+          : <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />}
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>

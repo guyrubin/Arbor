@@ -266,7 +266,13 @@
 .s3-play__kept{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:var(--studio-done);color:var(--studio-done-ink);font-size:12.5px}
 .s3-host{position:absolute;inset-inline-start:10px;inset-block-end:max(10px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;z-index:7;pointer-events:none}
 .s3-host img{block-size:clamp(110px,22vh,190px);inline-size:auto;filter:drop-shadow(0 10px 10px var(--studio-shade))}
-.s3-host[data-cheer=true] img{animation:s3-hop .6s var(--studio-ease-spring)}
+.s3-host[data-cheer=true] img,.s3-host[data-cheer=true] .s3-host__hero{animation:s3-hop .6s var(--studio-ease-spring)}
+/* The child's own hero as the room guide: the 260 x 330 figure box, scaled to the host's height. */
+.s3-host{--s3-host-scale:.56}
+.s3-host__hero{position:relative;display:block;inline-size:calc(260px * var(--s3-host-scale));block-size:calc(330px * var(--s3-host-scale))}
+.s3-host__figure{position:absolute;inset-block-end:0;inset-inline-start:50%;translate:-50% 0;display:block;inline-size:260px;block-size:330px;transform:scale(var(--s3-host-scale));transform-origin:center bottom;filter:drop-shadow(0 10px 10px var(--studio-shade))}
+.studio-v2[dir=rtl] .s3-host__figure{translate:50% 0}
+.s3-host__hero--portrait .studio-v2__hero-portrait,.s3-host__hero--portrait img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:center bottom}
 .s3-say{max-inline-size:240px;padding:10px 14px;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 16px var(--studio-shade);font-weight:800;font-size:15px;line-height:1.25;animation:s3-rise .3s var(--studio-ease-soft) both}
 /* The room guide gives the room back: its bubble fades a few seconds after each line (a touch
    brings it back; reduced motion hides it at once, rule at the end). On phones the bubble is
@@ -279,6 +285,8 @@
 }
 @media (max-height:760px){
   .s3-room .s3-host img{block-size:clamp(72px,13vh,110px)}
+  .s3-room .s3-host{--s3-host-scale:.36}
+  .s3-room .s3-host__hero img{block-size:100%}
 }
 .s3-pan{position:absolute;inset-block-start:45%;z-index:6;display:grid;place-items:center;inline-size:52px;block-size:52px;border:0;border-radius:50%;background:var(--studio-frost);box-shadow:0 6px 14px var(--studio-shade)}
 .s3-pan[data-side=start]{inset-inline-start:10px}.s3-pan[data-side=end]{inset-inline-end:10px}

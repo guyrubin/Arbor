@@ -384,7 +384,7 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain('data-s3-rail="pending"');
     expect(html).not.toContain("s3-rail ");
   });
-  it("a running plan keeps the card; the creation is Sprout's first hint and Let's play continues it (no second Take me)", () => {
+  it("a running plan keeps the card; the guide says tonight's step first, the creation is the first hint and Let's play continues it (no second Take me)", () => {
     h.rows = [plan];
     h.made = [CLOTH];
     const onActivity = vi.fn();
@@ -392,7 +392,10 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain("data-kid-plan-rail");
     expect(html).not.toContain("data-studio3-continue");
     expect(html).not.toContain("data-studio3-take-me");
-    expect(strip(html)).toContain("My cloth is waiting.");
+    // Stage layout: tonight's step is the guide's first line; a tap brings the first hint (the cloth).
+    expect(html).toContain("data-s3-plan-line");
+    expect(readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8")).toContain("if (planInBubble) { setGuided(true); return sproutHint.line; }");
+    expect(studio3Copy("en").today.waiting.textile).toBe("My cloth is waiting.");
     expect(html).toContain('data-studio3-play="continue"');
     button("data-studio3-play")!.onClick();
     expect(onActivity).toHaveBeenCalledWith("stitch-garden");
