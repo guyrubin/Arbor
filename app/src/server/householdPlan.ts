@@ -5,7 +5,9 @@
  * The plan lives at users/{owner}/householdPlanDates. Until a child's old rows
  * are carried forward (users/{owner}/scopeMigrations/householdPlanDates lists
  * the children carried), that child's old users/{owner}/children/{child}/
- * familyPlanDates rows are read too, the household row winning by id. After
+ * familyPlanDates rows are read too, the household row winning by id unless
+ * the old row is a newer write of the same date (an edit the old client made
+ * after a co-parent's answer landed in the household). After
  * the carry, an old row written past the child's watermark (a late write from
  * an older client) is still read, and wins over an older household write of
  * the same id (lib/scopeHomes.ts homeFirst). A write always lands in the

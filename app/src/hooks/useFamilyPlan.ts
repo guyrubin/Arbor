@@ -95,12 +95,18 @@ export function useFamilyPlanDates(childId: string): FamilyPlanWeek & { collecti
   return { loaded: collection.loaded, all, ...derived, usual: usualRecord?.usual ?? {}, usualRecord, collection, now };
 }
 
-export type FamilyPlanAdults = { state: "loading" | "ready" | "failed" | "signed-out"; adults: FamilyPlanAdult[]; invited: ShareGrant[]; /** FAMILY-09: the reader's own account name, for their avatar initial (display only, never written to a date). */ selfName?: string | null };
+export type FamilyPlanAdults = {
+  state: "loading" | "ready" | "failed" | "signed-out"; adults: FamilyPlanAdult[]; invited: ShareGrant[];
+  /** FAMILY-09: the reader's own account name, for their avatar initial (display only, never written to a date). */ selfName?: string | null;
+  /** A2-03: each joined co-parent's uid → the children their live grants name (a date naming another child is not theirs to see). */
+  grantedChildren?: Readonly<Record<string, readonly string[]>>;
+};
 
 /**
  * The owner, then the co-parents who joined the family on a share grant. A2-03 (household
- * scope): a co-parent's family_workspace grant admits them to the household's plan, whichever
- * child it was made from, so the roster reads every grant the owner made (one adult once).
+ * scope): the roster reads every grant the owner made (one adult once), and keeps the
+ * children each co-parent's grants name: a co-parent sees only dates naming those children
+ * (or the family's own dates), so the owner is offered them only for such dates (askableAdults).
  */
 export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: FamilyPlanAdult } {
   const { user } = useAuth();
@@ -127,7 +133,9 @@ export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: Famil
   const carers: FamilyPlanAdult[] = roster.grants
     .filter((g) => g.role === "carer" && g.taskId)
     .map((g) => ({ uid: carerUid(g.id), role: "carer", email: g.recipientEmail, grantId: g.id }));
-  return { state: roster.state, adults: [me, ...joined, ...carers], invited: once(family.filter((g) => !g.acceptedAt && !joinedEmails.has(g.recipientEmail.toLowerCase())), (g) => g.recipientEmail.toLowerCase()), me, selfName: user?.displayName ?? null };
+  const grantedChildren: Record<string, string[]> = {};
+  for (const g of family) if (g.acceptedAt && g.recipientUid && g.childId) grantedChildren[g.recipientUid] = [...new Set([...(grantedChildren[g.recipientUid] ?? []), g.childId])];
+  return { state: roster.state, adults: [me, ...joined, ...carers], grantedChildren, invited: once(family.filter((g) => !g.acceptedAt && !joinedEmails.has(g.recipientEmail.toLowerCase())), (g) => g.recipientEmail.toLowerCase()), me, selfName: user?.displayName ?? null };
 }
 
 /** One receipt for the last parent action, with Undo. */

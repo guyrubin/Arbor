@@ -32,6 +32,7 @@ import type { PhoneAlertSender } from "./phoneAlertSender.js";
 import { logger } from "./logger.js";
 import { alertKey, type PushTokenStore } from "./pushTokens.js";
 import { isShareActive, type ShareStore } from "../sharing/shares.js";
+import { coParentGrantedChildren, coParentSeesDate } from "../lib/familyPlan/coParentView.js";
 
 export interface PlanDateSource {
   /** Open family-plan dates whose day is within [fromDay, toDay]. */
@@ -39,25 +40,23 @@ export interface PlanDateSource {
 }
 
 /**
- * The adults (besides the owner) who may be reached about one child's plan:
- * co-parents on a LIVE family_workspace grant. The plan rows are owner-written
- * (firestore.rules), so a `request.toUid` or `holder.uid` is only a claim: the
- * job sends to a uid other than the owner only when this says it is theirs.
+ * The adults (besides the owner) who may be reached about the owner's plan: co-parents on a
+ * LIVE family_workspace grant, each with the children their grants cover. The plan rows are
+ * owner-written (firestore.rules), so a `request.toUid` or `holder.uid` is only a claim: the
+ * job sends to a uid other than the owner only when it is a live co-parent whose consent
+ * covers that date (coParentSeesDate, the rule the co-parent's own list uses).
  */
-export type FamilyAdultsOf = (ownerUid: string, childId: string) => Promise<ReadonlySet<string>>;
+export type FamilyAdultsOf = (ownerUid: string) => Promise<ReadonlyMap<string, readonly string[]>>;
 
-/**
- * Live co-parents of the household, from the owner's share grants. A2-03: a co-parent's
- * family_workspace grant admits them to the household's plan whichever child it was made
- * from, so every live co-parent grant of the owner counts (the child id is not a filter).
- */
+/** Live co-parents of the owner, from the owner's share grants: uid → the children their grants name. */
 export const familyAdultsFromShares = (shares: Pick<ShareStore, "listByOwner">): FamilyAdultsOf => async (ownerUid) => {
   const grants = await shares.listByOwner(ownerUid);
-  return new Set(
-    grants
-      .filter((g) => g.role === "co_parent" && g.accessMode === "family_workspace" && isShareActive(g) && typeof g.recipientUid === "string" && g.recipientUid)
-      .map((g) => g.recipientUid as string),
-  );
+  const out = new Map<string, string[]>();
+  for (const g of grants) {
+    if (g.role !== "co_parent" || g.accessMode !== "family_workspace" || !isShareActive(g) || typeof g.recipientUid !== "string" || !g.recipientUid) continue;
+    out.set(g.recipientUid, coParentGrantedChildren(grants, ownerUid, g.recipientUid, (x) => isShareActive({ revokedAt: x.revokedAt ?? null, expiresAt: x.expiresAt ?? null })));
+  }
+  return out;
 };
 
 export const PHONE_ALERT_RECIPIENT_LIMIT = 2000;
@@ -105,23 +104,33 @@ export async function runPhoneAlertsJob(opts: {
   report.dates = dates.length;
 
   const tzOf = (uid: string) => byUid.get(uid)?.timeZone ?? "UTC";
-  // Security: a uid other than the plan's owner is reached only when it is a
-  // live co-parent of that child (the row's uids are the owner's own writes).
-  const adultsCache = new Map<string, Promise<ReadonlySet<string>>>();
-  const adultsOf = (ownerUid: string, childId: string): Promise<ReadonlySet<string>> => {
-    const key = `${ownerUid}/${childId}`;
-    let p = adultsCache.get(key);
+  // Security: a uid other than the plan's owner is reached only when it is a live co-parent
+  // whose grants cover the date (the row's uids are the owner's own writes): a date naming a
+  // child reaches only a co-parent of that child. An alert only ever goes to an adult the
+  // date names (who has it, was asked, or asked), so for a date naming no child the rule's
+  // "the owner put them on it" branch decides, and the owner's children are not needed.
+  const adultsCache = new Map<string, Promise<ReadonlyMap<string, readonly string[]>>>();
+  const adultsOf = (ownerUid: string): Promise<ReadonlyMap<string, readonly string[]>> => {
+    let p = adultsCache.get(ownerUid);
     if (!p) {
-      p = opts.familyAdults ? opts.familyAdults(ownerUid, childId).catch(() => new Set<string>()) : Promise.resolve(new Set<string>());
-      adultsCache.set(key, p);
+      p = opts.familyAdults ? opts.familyAdults(ownerUid).catch(() => new Map<string, readonly string[]>()) : Promise.resolve(new Map<string, readonly string[]>());
+      adultsCache.set(ownerUid, p);
     }
     return p;
+  };
+  const mayReach = async (ref: PlanDateRef, uid: string): Promise<boolean> => {
+    if (uid === ref.ownerUid) return true;
+    const granted = (await adultsOf(ref.ownerUid)).get(uid);
+    if (!granted) return false;
+    // An old row not yet stamped names the child it was read from.
+    const named = Array.isArray(ref.item.childIds) && ref.item.childIds.length ? ref.item.childIds : ref.childId ? [ref.childId] : [];
+    return coParentSeesDate({ ...ref.item, childIds: named }, uid, granted, []);
   };
   const perUid = new Map<string, PhoneAlertCandidate[]>();
   for (const ref of dates) {
     for (const c of alertCandidates([ref], tzOf)) {
       if (!byUid.has(c.toUid)) continue;
-      if (c.toUid !== ref.ownerUid && !(await adultsOf(ref.ownerUid, ref.childId)).has(c.toUid)) {
+      if (!(await mayReach(ref, c.toUid))) {
         report.unauthorized += 1;
         continue;
       }

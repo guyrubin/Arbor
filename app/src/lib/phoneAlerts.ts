@@ -136,8 +136,12 @@ export interface PlanDateRef {
 }
 
 export interface PhoneAlertCandidate {
-  /** Stable id: the same alert never goes twice. */
+  /** Stable id: the same alert never goes twice. Keyed by the household (owner + date id, A2-03),
+   *  so a date moving from its old per-child row to the household copy keeps its id. */
   id: string;
+  /** The ids this same alert had under the per-child key (owner/child/date) before A2-03: an alert
+   *  already sent under one of them is not sent again. */
+  priorIds?: string[];
   kind: PhoneAlertKind;
   toUid: string;
   /** The moment it becomes due. */
@@ -162,7 +166,12 @@ export function alertCandidates(dates: readonly PlanDateRef[], tzOf: (uid: strin
   const out: PhoneAlertCandidate[] = [];
   for (const { ownerUid, childId, item } of dates) {
     if (!item || item.status !== "open" || typeof item.date !== "string") continue;
-    const ref = `${ownerUid}/${childId}/${item.id}`;
+    // A2-03: one date is one date whichever home it is read from, so its alerts are keyed by the
+    // household (owner + date id), never by the child row it was read from.
+    const ref = `${ownerUid}/${item.id}`;
+    const named = Array.isArray(item.childIds) ? item.childIds.filter((c): c is string => typeof c === "string" && !!c) : [];
+    const priorRefs = [...new Set([childId, ...named].filter(Boolean))].map((c) => `${ownerUid}/${c}/${item.id}`);
+    const prior = (key: (r: string) => string) => priorRefs.map(key);
     const timed = isHhmm(item.time);
     const until = (tz: string) => (timed ? zonedMs(item.date, item.time!, tz) : zonedMs(shiftDay(item.date, 1), "00:00", tz));
     const base = { date: item.date, ...(timed ? { time: item.time } : {}) };
@@ -172,7 +181,7 @@ export function alertCandidates(dates: readonly PlanDateRef[], tzOf: (uid: strin
     const evTo = holder ?? ownerUid;
     if (reachable(evTo)) {
       const tz = tzOf(evTo);
-      out.push({ id: `ev:${ref}@v${item.version}`, kind: "evening", toUid: evTo, atMs: zonedMs(shiftDay(item.date, -1), EVENING_REMINDER_TIME, tz), untilMs: until(tz), holds: !!holder, ...base });
+      out.push({ id: `ev:${ref}@v${item.version}`, priorIds: prior((r) => `ev:${r}@v${item.version}`), kind: "evening", toUid: evTo, atMs: zonedMs(shiftDay(item.date, -1), EVENING_REMINDER_TIME, tz), untilMs: until(tz), holds: !!holder, ...base });
     }
 
     const req = item.request;
@@ -180,19 +189,19 @@ export function alertCandidates(dates: readonly PlanDateRef[], tzOf: (uid: strin
     if (req.status === "asked") {
       if (reachable(req.toUid)) {
         const tz = tzOf(req.toUid);
-        out.push({ id: `ask:${ref}@v${req.forVersion}@${req.askedAt}`, kind: "ask", toUid: req.toUid, atMs: Date.parse(req.askedAt), untilMs: until(tz), ...base });
+        out.push({ id: `ask:${ref}@v${req.forVersion}@${req.askedAt}`, priorIds: prior((r) => `ask:${r}@v${req.forVersion}@${req.askedAt}`), kind: "ask", toUid: req.toUid, atMs: Date.parse(req.askedAt), untilMs: until(tz), ...base });
       }
       if (reachable(req.fromUid)) {
         const tz = tzOf(req.fromUid);
         const at = zonedMs(shiftDay(item.date, -1), ASK_REMINDER_TIME, tz);
         // As in the app: no reminder when the ask came after that moment.
         if (Date.parse(req.askedAt) < at) {
-          out.push({ id: `unans:${ref}@v${req.forVersion}@${req.askedAt}`, kind: "ask_unanswered", toUid: req.fromUid, atMs: at, untilMs: until(tz), ...base });
+          out.push({ id: `unans:${ref}@v${req.forVersion}@${req.askedAt}`, priorIds: prior((r) => `unans:${r}@v${req.forVersion}@${req.askedAt}`), kind: "ask_unanswered", toUid: req.fromUid, atMs: at, untilMs: until(tz), ...base });
         }
       }
     } else if ((req.status === "accepted" || req.status === "declined") && req.answeredAt && reachable(req.fromUid)) {
       const tz = tzOf(req.fromUid);
-      out.push({ id: `ans:${ref}@v${req.forVersion}@${req.answeredAt}`, kind: "answer", toUid: req.fromUid, atMs: Date.parse(req.answeredAt), untilMs: until(tz), ...base });
+      out.push({ id: `ans:${ref}@v${req.forVersion}@${req.answeredAt}`, priorIds: prior((r) => `ans:${r}@v${req.forVersion}@${req.answeredAt}`), kind: "answer", toUid: req.fromUid, atMs: Date.parse(req.answeredAt), untilMs: until(tz), ...base });
     }
   }
   return out.filter((c) => Number.isFinite(c.atMs) && Number.isFinite(c.untilMs));
@@ -232,7 +241,7 @@ export function planRecipient(
     let d: AlertDecision;
     if (nowMs < c.atMs) d = "not_due";
     else if (nowMs - c.atMs > PHONE_ALERT_FRESH_MS || nowMs >= c.untilMs) d = "stale";
-    else if (rec.sent[hash(c.id)]) d = "already";
+    else if (rec.sent[hash(c.id)] || (c.priorIds ?? []).some((p) => rec.sent[hash(p)])) d = "already";
     else if (quiet) d = "quiet";
     else if (used >= PHONE_ALERTS_DAILY_CAP) d = "capped";
     else d = "send";

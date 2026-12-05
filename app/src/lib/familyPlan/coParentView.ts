@@ -115,3 +115,62 @@ export function coParentHandBack(item: FamilyPlanDate | null, actorUid: string, 
     },
   };
 }
+
+/**
+ * A2-03 (household scope) — which household dates a co-parent may see. A co-parent's consent
+ * was given per child (a family_workspace grant names one child), so the household plan does
+ * not widen it to a sibling's dates:
+ *   - a date that names a child is theirs only when it names a child one of their live grants
+ *     covers (the per-child consent, exactly as before the household);
+ *   - a date that names no child (the family's) is theirs when their grants cover every one of
+ *     the owner's children, or when the owner put them on that one date (they have it, were
+ *     asked, or asked): it concerns no child by name, and the owner chose to share it.
+ * The co-parent's list and writes (server/familyPlanCoParent.ts), the phone alerts
+ * (server/phoneAlertsJob.ts) and the owner's "ask" choices (coParentMayBeAsked) apply this rule.
+ */
+export function coParentSeesDate(
+  item: Pick<FamilyPlanDate, "childIds" | "holder" | "request">,
+  uid: string,
+  grantedChildIds: readonly string[],
+  ownerChildIds: readonly string[],
+): boolean {
+  if (!uid) return false;
+  const named = namedChildren(item);
+  if (named.length) return named.some((c) => grantedChildIds.includes(c));
+  if (item.holder?.uid === uid || item.request?.toUid === uid || item.request?.fromUid === uid) return true;
+  return ownerChildIds.length > 0 && ownerChildIds.every((c) => grantedChildIds.includes(c));
+}
+
+/** Whether the owner may put this co-parent on this date: it names no child, or names one their grants cover. */
+export function coParentMayBeAsked(item: Pick<FamilyPlanDate, "childIds">, grantedChildIds: readonly string[]): boolean {
+  const named = namedChildren(item);
+  return named.length === 0 || named.some((c) => grantedChildIds.includes(c));
+}
+
+const namedChildren = (item: Pick<FamilyPlanDate, "childIds">): string[] =>
+  Array.isArray(item.childIds) ? item.childIds.filter((c): c is string => typeof c === "string" && !!c) : [];
+
+/** The children an adult's live co-parent (family_workspace) grants from this owner cover. */
+export function coParentGrantedChildren(
+  grants: readonly { ownerUid: string; childId: string; role: string; accessMode?: string; recipientUid?: string | null; revokedAt?: string | null; expiresAt?: string | null }[],
+  ownerUid: string,
+  uid: string,
+  isActive: (g: { revokedAt?: string | null; expiresAt?: string | null }) => boolean,
+): string[] {
+  return [...new Set(grants
+    .filter((g) => g.ownerUid === ownerUid && g.recipientUid === uid && g.role === "co_parent" && g.accessMode === "family_workspace" && isActive(g) && !!g.childId)
+    .map((g) => g.childId))];
+}
+
+/**
+ * The adults the owner may put on this date: a co-parent only when their grants cover a child
+ * the date names, or it names none (coParentMayBeAsked). Everyone else (the owner, carers)
+ * passes through. `grantedChildren`: each joined co-parent's uid → the children their live
+ * grants name (hooks/useFamilyPlan useFamilyAdults).
+ */
+export function askableAdults(
+  item: Pick<FamilyPlanDate, "childIds">,
+  roster: { adults: readonly FamilyPlanAdult[]; grantedChildren?: Readonly<Record<string, readonly string[]>> },
+): FamilyPlanAdult[] {
+  return roster.adults.filter((a) => a.role !== "co_parent" || coParentMayBeAsked(item, roster.grantedChildren?.[a.uid] ?? []));
+}

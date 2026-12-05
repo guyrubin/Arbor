@@ -93,22 +93,47 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "late"]);
   });
 
-  it("A2-03: a co-parent's grant made from one child reads the household's dates for every child", async () => {
+  it("A2-03: a grant made for one child does not reach a sibling's dates in the household, even one the owner asked them about", async () => {
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
-    db.rows.set(HOUSEHOLD("sibling-fair"), { ...(db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>), id: "sibling-fair", title: "Sibling fair", date: "2099-11-20", childIds: ["child-2"] });
-    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "sibling-fair"]);
+    db.rows.set(`users/${owner.uid}/children/child-2`, { name: "Synthetic sibling" });
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    // A sibling's date (asked of the co-parent too: the claim does not widen a per-child grant).
+    db.rows.set(HOUSEHOLD("sibling-fair"), { ...base, id: "sibling-fair", title: "Sibling fair", date: "2099-11-20", childIds: ["child-2"] });
+    // A date naming both children is theirs: it names their child.
+    db.rows.set(HOUSEHOLD("both"), { ...base, id: "both", title: "Both", date: "2099-11-21", childIds: ["child-2", "child-1"] });
+    // The family's dates (naming no child): one the owner asked them about, one not.
+    const { request: _r, ...unasked } = base;
+    db.rows.set(HOUSEHOLD("family-asked"), { ...base, id: "family-asked", title: "Family, asked", date: "2099-11-22", childIds: [] });
+    db.rows.set(HOUSEHOLD("family"), { ...unasked, id: "family", title: "Family", date: "2099-11-23" });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "both", "family-asked"]);
+    await expect(source.mutate(grant, co, "sibling-fair", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW))).rejects.toMatchObject({ code: "not_found" });
+    expect(db.writes).toEqual([]);
+    // With a live grant for every child, the family's dates are all theirs too.
+    expect((await source.list(grant, co.uid, "2026-11-14", ["child-1", "child-2"]))?.dates.map((d) => d.id)).toEqual(["visit", "sibling-fair", "both", "family-asked", "family"]);
   });
 
-  it("A2-03 (critic): a sibling's old rows not yet carried are read and answerable too, not only the grant's child's", async () => {
+  it("A2-03 (critic): a sibling's old rows not yet carried are read for a co-parent of that sibling only", async () => {
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
     db.rows.set(`users/${owner.uid}/children/child-2`, { name: "Synthetic sibling" });
     const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
     db.rows.set(`users/${owner.uid}/children/child-2/familyPlanDates/sib-old`, { ...base, id: "sib-old", title: "Sibling's old date", date: "2099-11-21" });
-    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "sib-old"]);
-    const view = await source.mutate(grant, co, "sib-old", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit"]);
+    await expect(source.mutate(grant, co, "sib-old", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW))).rejects.toMatchObject({ code: "not_found" });
+    expect(db.writes).toEqual([]);
+    // Also a co-parent of the sibling (a second live grant): read and answerable, carried with its child.
+    expect((await source.list(grant, co.uid, "2026-11-14", ["child-1", "child-2"]))?.dates.map((d) => d.id)).toEqual(["visit", "sib-old"]);
+    const view = await source.mutate(grant, co, "sib-old", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW), ["child-1", "child-2"]);
     expect(view.holderIsYou).toBe(true);
     expect(db.writes).toEqual([HOUSEHOLD("sib-old")]);
     expect(db.rows.get(HOUSEHOLD("sib-old"))).toMatchObject({ childIds: ["child-2"] });
+  });
+
+  it("A2-03: before the first carry, the owner's old-path edit newer than the household's copy is what the co-parent sees", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    db.rows.set(HOUSEHOLD("visit"), { ...base, title: "Household copy", updatedAt: "2026-11-17T08:00:00.000Z", childIds: ["child-1"] });
+    db.rows.set(`users/${owner.uid}/children/child-1/familyPlanDates/visit`, { ...base, title: "Owner's later edit", updatedAt: "2026-11-18T08:00:00.000Z" });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.title)).toEqual(["Owner's later edit"]);
   });
 
   it("a revoked grant (re-read in the transaction) writes nothing", async () => {

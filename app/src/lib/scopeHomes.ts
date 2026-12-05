@@ -10,7 +10,8 @@
  * The move is LAZY and never deletes: new writes go to the new home only; a
  * reader reads the new home first and falls back to the old per-child rows of
  * every child not yet carried forward, then copies those rows forward (a row
- * already in the new home wins, by id) and records the children it carried in
+ * already in the new home wins, by id, unless the old row is a newer write of
+ * it) and records the children it carried in
  * a marker (users/{uid}/scopeMigrations/{newName}). The marker also keeps,
  * per child, a watermark: the latest write time (ROW_CHANGED_AT) among that
  * child's old rows already handled. A carried child's old rows at or below
@@ -115,7 +116,10 @@ export interface HomeFirst<T extends Row> {
 
 /**
  * Read the new home first; fall back to the old rows of each child not in
- * `migrated`. A row already in the new home wins by id. Between two children
+ * `migrated`. A row already in the new home wins by id, unless (with
+ * `changedAt`) the old row is a newer write of it: then the old row is shown
+ * and copied forward, so an old-path edit made before the first carry is not
+ * buried under the watermark that carry records. Between two children
  * the earlier one (the active child first) wins, unless `prefer` says the
  * later row should replace it (read marks keep the latest open).
  * `stamp` lets a household row name the child it came from.
@@ -170,7 +174,17 @@ export function homeFirst<T extends Row>(
       if (!raw || typeof raw.id !== "string" || !raw.id) continue;
       const at = t?.(raw);
       if (at && at > next) next = at;
-      if (homeById.has(raw.id)) continue;
+      const inHome = homeById.get(raw.id);
+      if (inHome) {
+        // The household wins by id unless this old row is a NEWER write of it (an old-path edit
+        // made after the household copy, before this child's first carry): that edit is shown and
+        // carried, never dropped under the watermark this carry records.
+        if (!t || !at || at <= (t(inHome) ?? "")) continue;
+        const kept = late.get(raw.id);
+        if (kept && (t(kept) ?? "") >= at) continue;
+        late.set(raw.id, opts.stamp ? opts.stamp(raw, childId) : raw);
+        continue;
+      }
       const row = opts.stamp ? opts.stamp(raw, childId) : raw;
       const kept = carried.get(row.id);
       if (!kept || (opts.prefer && opts.prefer(kept, row))) carried.set(row.id, row);

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import type { FamilyStamps } from "./familyPlanPrimary";
 import { Fig, MoreLink } from "../../design/primitives";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
+import { askableAdults } from "../../lib/familyPlan/coParentView";
 import { askReminderAt, fortnightState, reminderAt, suggestAdults, REMINDER_HOUR, type FortnightRow } from "../../lib/familyPlan/week";
 import { parseDay, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { Icon } from "../ui/Icon";
@@ -256,7 +257,7 @@ function Selected({ row, plan, lang, c, childName, onOpen, onAsk, identity, stam
   const { item } = row;
   const open = item.status === "open";
   const asked = item.request?.status === "asked";
-  const sugg = isPrimary ? suggestAdults(item, plan.roster.adults, plan.usual, plan.all, plan.me.uid) : [];
+  const sugg = isPrimary ? suggestAdults(item, askableAdults(item, plan.roster), plan.usual, plan.all, plan.me.uid) : [];
   const top = sugg[0] ?? null;
   const topName = top ? adultLabel(top.adult, plan.me.uid, c) : "";
   const now = plan.now;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { FamilyPlanAdult, FamilyPlanDate } from "../../lib/familyPlan/model";
 import { stateOf } from "../../lib/familyPlan/model";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
+import { askableAdults } from "../../lib/familyPlan/coParentView";
 import { Token } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
 import { FpDialog } from "./FpDialog";
@@ -25,8 +26,9 @@ const CARER_PICK: FamilyPlanAdult = { uid: "carer:new", role: "carer", email: nu
  */
 export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, childId, prefer = null }: { item: FamilyPlanDate | null; prefer?: string | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onInvite: () => void; childName?: string; childId?: string }) {
   const { roster, me } = plan;
-  // A carer is asked for one date only, never again from this sheet.
-  const others = roster.adults.filter((a) => a.uid !== me.uid && a.role !== "carer");
+  // A carer is asked for one date only, never again from this sheet. A2-03: a co-parent only
+  // for a date naming a child their grants cover (they could not see it otherwise).
+  const others = (item ? askableAdults(item, roster) : roster.adults).filter((a) => a.uid !== me.uid && a.role !== "carer");
   const [pick, setPick] = useState<FamilyPlanAdult | null>(null);
   const [note, setNote] = useState("");
   const [carerEmail, setCarerEmail] = useState("");

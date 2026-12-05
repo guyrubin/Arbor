@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
 import type { FamilyStamps } from "./familyPlanPrimary";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
+import { askableAdults } from "../../lib/familyPlan/coParentView";
 import { track } from "../../lib/analytics";
 import { suggestAdults, type FortnightRow } from "../../lib/familyPlan/week";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
@@ -29,8 +30,9 @@ export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMes
   const id = useId();
   const f = plan.fortnight;
   const need = f.needs.find((r) => r.state === "none" || r.state === "clash") ?? f.needs[0] ?? null;
-  const others = plan.roster.adults.filter((a) => a.uid !== plan.me.uid && a.role !== "carer");
-  const sugg = need ? suggestAdults(need.item, plan.roster.adults, plan.usual, plan.all, plan.me.uid)[0]?.adult ?? others[0] ?? null : null;
+  const askable = need ? askableAdults(need.item, plan.roster) : plan.roster.adults;
+  const others = askable.filter((a) => a.uid !== plan.me.uid && a.role !== "carer");
+  const sugg = need ? suggestAdults(need.item, askable, plan.usual, plan.all, plan.me.uid)[0]?.adult ?? others[0] ?? null : null;
   const canAsk = !!need && need.item.status === "open" && (!need.item.holder || need.state === "clash") && need.item.request?.status !== "asked";
   const [offer, setOffer] = useState<"ask" | "pick" | "done" | null>(() => (seen() ? null : "ask"));
   const [time, setTime] = useState(eveningTime());

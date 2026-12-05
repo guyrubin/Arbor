@@ -166,7 +166,9 @@ describe("the words: name-free by construction", () => {
     const asked = askAdult(date(), OWNER.uid, CO, `Can you take ${CHILD_NAME}?`, "2026-11-16T07:00:00.000Z");
     const [c] = alertCandidates([{ ownerUid: OWNER.uid, childId: "child-1", item: asked }], () => TZ).filter((x) => x.kind === "ask");
     expect(JSON.stringify(c)).not.toContain(CHILD_NAME);
-    expect(Object.keys(c).sort()).toEqual(["atMs", "date", "id", "kind", "time", "toUid", "untilMs"]);
+    expect(Object.keys(c).sort()).toEqual(["atMs", "date", "id", "kind", "priorIds", "time", "toUid", "untilMs"]);
+    // The prior (per-child) ids carry ids only, never a title, note or name.
+    expect(c.priorIds).toEqual([`ask:${OWNER.uid}/child-1/d1@v${asked.request!.forVersion}@${asked.request!.askedAt}`]);
   });
 
   it("when: today, tomorrow, or a day (EN and HE)", () => {

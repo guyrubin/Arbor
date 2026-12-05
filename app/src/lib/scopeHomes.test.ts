@@ -134,6 +134,30 @@ describe("A2-03 (production) · an old-path write after the carry is never lost,
     expect(older.copyForward).toEqual([]);
   });
 
+  it("before the first carry, an old row newer than the household's copy of the same date wins, is carried, and is not lost under the watermark", () => {
+    // Rollout: a co-parent's answer landed in the household at T1; the owner's older client then
+    // edited the old row at T2. The first carry must show and carry the owner's edit.
+    const home = [p("a", T1, "Co-parent's answer")];
+    const r = homeFirst<Plan>(home, [{ childId: "dylan", rows: [p("a", T2, "Owner's later edit")] }], [], { stamp: stampChild, changedAt: at });
+    expect(r.rows).toEqual([{ ...p("a", T2, "Owner's later edit"), childIds: ["dylan"] }]);
+    expect(r.copyForward).toEqual([{ ...p("a", T2, "Owner's later edit"), childIds: ["dylan"] }]);
+    expect(r.children).toEqual(["dylan"]);
+    expect(r.watermarks).toEqual({ dylan: T2 });
+    // After the copy lands (household at T2, the watermark stored): one row, nothing to carry.
+    const after = homeFirst<Plan>(r.copyForward, [{ childId: "dylan", rows: [p("a", T2, "Owner's later edit")] }], ["dylan"], { stamp: stampChild, changedAt: at, carriedAt: r.watermarks });
+    expect(after.rows).toHaveLength(1);
+    expect(after.copyForward).toEqual([]);
+    // An old row older than (or as old as) the household's copy still loses by id.
+    const older = homeFirst<Plan>([p("a", T2, "Household")], [{ childId: "dylan", rows: [p("a", T1, "Old")] }], [], { changedAt: at });
+    expect(older.rows).toEqual([p("a", T2, "Household")]);
+    expect(older.copyForward).toEqual([]);
+    const same = homeFirst<Plan>([p("a", T2, "Household")], [{ childId: "dylan", rows: [p("a", T2, "Old")] }], [], { changedAt: at });
+    expect(same.rows).toEqual([p("a", T2, "Household")]);
+    // Two children's newer old rows of one id: the newest wins.
+    const two = homeFirst<Plan>([p("a", T1)], [{ childId: "dylan", rows: [p("a", T2, "Dylan's")] }, { childId: "leni", rows: [p("a", T3, "Leni's")] }], [], { changedAt: at });
+    expect(two.rows.map((x) => x.title)).toEqual(["Leni's"]);
+  });
+
   it("an old row at or below the watermark never comes back (a date removed from the household stays removed)", () => {
     const r = homeFirst<Plan>([], [{ childId: "dylan", rows: [p("gone", T1), p("edge", T2)] }], ["dylan"], { changedAt: at, carriedAt: { dylan: T2 } });
     expect(r.rows).toEqual([]);
