@@ -74,8 +74,8 @@ vi.mock("../../lib/tts", () => ({ speak: vi.fn() }));
 import SpeechCoachTab from "./SpeechCoachTab";
 
 /* The ban. EN: score / percent / norm / verdict words; HE: the same family. */
-const EN_BANNED = /\bscor(?:e|es|ed|ing)\b|percent|percentile|%|\btypical(?:ly)?\b|\bnorms?\b|\bnormal\b|accuracy|\bgrades?\b|\brat(?:ed|ing|ings)\b|on track|\bbehind\b|\bdelay|\ba match\b|close try|different word|later than|\bby \d/i;
-const HE_BANNED = /ציון|דירוג|לדרג|אחוז|%|גיל מקובל|מקובל|טיפוסי|בדרך כלל|נורמ|תקין|עיכוב|מאחור|התאמה מלאה|ניסיון קרוב|מילה אחרת|לשמור את התוצאה/;
+const EN_BANNED = /\bscor(?:e|es|ed|ing)\b|percent|percentile|%|\btypical(?:ly)?\b|\bnorms?\b|\bnormal\b|accuracy|\bgrades?\b|\brat(?:ed|ing|ings)\b|on track|\bbehind\b|\bdelay|\ba match\b|close try|different word|later than|\bby \d|\bstars?\b|\bof 3\b|\bcorrect\b|\bwrong\b/i;
+const HE_BANNED = /ציון|דירוג|לדרג|אחוז|%|גיל מקובל|מקובל|טיפוסי|בדרך כלל|נורמ|תקין|עיכוב|מאחור|התאמה מלאה|ניסיון קרוב|מילה אחרת|לשמור את התוצאה|כוכב|מתוך 3|תשובה נכונה|התשובה הנכונה|שגוי|טעות/;
 
 const RATED_LEGACY: SpeechAttempt[] = Array.from({ length: 8 }, (_, i) => ({
   id: `legacy-${i}`,
@@ -154,8 +154,9 @@ describe("CARE-03 · the speech surface renders no score, percent or norm wordin
     expect(html).toContain(translate("en", "prac.speech.sound.tipCount", { label: "P as in Pig", n: 8 }));
   });
 
-  it("every copy key the tab can render is clean in EN and HE (covers closed branches)", () => {
-    const src = fs.readFileSync(path.join(__dirname, "SpeechCoachTab.tsx"), "utf8");
+  it("every copy key the page can render is clean in EN and HE (covers closed branches and the reading track it mounts)", () => {
+    // The #/speech page is SpeechCoachTab plus EarlyReadingTrack (mounted in its "more" disclosure).
+    const src = ["SpeechCoachTab.tsx", "EarlyReadingTrack.tsx"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n");
     const keys = new Set([...src.matchAll(/\bt\(\s*"([^"]+)"/g)].map((m) => m[1]));
     for (const m of src.matchAll(/t\(([a-zA-Z]+) \? "([^"]+)" : "([^"]+)"/g)) { keys.add(m[2]); keys.add(m[3]); }
     for (const band of ["early", "middle", "late"]) keys.add(`prac.speech.band.${band}`);
@@ -171,10 +172,10 @@ describe("CARE-03 · the speech surface renders no score, percent or norm wordin
   });
 
   it("NEGATIVE CONTROL: the removed copy trips the bans", () => {
-    for (const s of ["Save this score", "Typical by 2–3", "Early sounds · typically by 2–3", "looks like a close try", "Arbor keeps the practice score — never the recording.", "60%"]) {
+    for (const s of ["2 of 3 stars", "Warm retry: talk through why the correct one belongs.", "Save this score", "Typical by 2–3", "Early sounds · typically by 2–3", "looks like a close try", "Arbor keeps the practice score — never the recording.", "60%"]) {
       expect(EN_BANNED.test(s), s).toBe(true);
     }
-    for (const s of ["לשמור את התוצאה", "גיל מקובל 2–3", "ארבור שומר את דירוג התרגול", "התאמה מלאה!"]) {
+    for (const s of ["2 מתוך 3 כוכבים", "לשמור את התוצאה", "גיל מקובל 2–3", "ארבור שומר את דירוג התרגול", "התאמה מלאה!"]) {
       expect(HE_BANNED.test(s), s).toBe(true);
     }
   });

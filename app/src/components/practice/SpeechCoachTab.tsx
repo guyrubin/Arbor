@@ -214,8 +214,8 @@ export default function SpeechCoachTab() {
   const chooseCategory = (idx: number) => {
     if (categoryPick !== null) return;
     setCategoryPick(idx);
-    const option = categoryRound.options[idx];
-    savePracticeEvent("vocab-category", option.correct, categoryRound.id);
+    // CARE-03 / A2-06: a pick is practice to talk through, never marked right or wrong about the child.
+    savePracticeEvent("vocab-category", undefined, categoryRound.id);
   };
 
   const nextCategory = () => {
@@ -554,17 +554,14 @@ export default function SpeechCoachTab() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {categoryRound.options.map((option, idx) => {
-                const picked = categoryPick === idx;
-                // idle before a pick; after a pick: picked → correct/wrong,
-                // the right answer → correct (reveal), everything else → dim.
-                const state: "idle" | "correct" | "wrong" | "dim" =
+                // idle before a pick; after a pick the one that belongs is shown and the rest dim:
+                // the child's own pick is never marked wrong (CARE-03 / A2-06).
+                const state: "idle" | "correct" | "dim" =
                   categoryPick === null
                     ? "idle"
-                    : picked
-                      ? option.correct ? "correct" : "wrong"
-                      : option.correct
-                        ? "correct"
-                        : "dim";
+                    : option.correct
+                      ? "correct"
+                      : "dim";
                 return (
                   <ChoiceTile
                     key={`${categoryRound.id}-${option.word}`}
@@ -578,9 +575,9 @@ export default function SpeechCoachTab() {
               })}
             </div>
             {categoryPick !== null && (
-              <div className="mt-3 rounded-2xl p-3 flex items-center gap-3" style={{ background: categoryRound.options[categoryPick].correct ? "var(--arbor-green-soft)" : "var(--arbor-yellow-soft)" }}>
+              <div className="mt-3 rounded-2xl p-3 flex items-center gap-3" style={{ background: "var(--arbor-paper-deep)" }}>
                 <p className="text-[12px] flex-1" style={{ color: "var(--arbor-ink)" }}>
-                  {categoryRound.options[categoryPick].correct ? t("prac.lang.category.correct") : t("prac.lang.category.wrong")}
+                  {t("prac.lang.category.talk")}
                 </p>
                 <button onClick={nextCategory} className="text-[12px] font-extrabold px-3 py-1.5 rounded-xl text-white" style={{ background: "var(--arbor-sky-ink)" }}>
                   {t("prac.speech.next")}
