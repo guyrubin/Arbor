@@ -1046,7 +1046,11 @@ async function part11ContinueResume(cell, record, kind) {
   const id = kind === 'corner' ? 'calm-builder' : 'rhythm-garden';
   await waitView(page, `studio-game:${id}`, `Continue my ${kind} opens ${id}`);
   const open = page.locator(kind === 'corner' ? '[data-cc-open]' : '[data-band-open]');
-  // The reopen control is there without the intro: at most a second of game time.
+  // The reopen control is there without the intro: at most a second of game time. Game time is
+  // paused while the maker's code and art finish loading in real time (CI is slower than a laptop),
+  // so a slow load cannot fail the check and an intro cannot use the wait to play out.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1));
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
   let waited = 0;
   for (; waited <= 1000 && !(await open.count() && await open.first().isVisible()); waited += 100) await page.clock.runFor(100);
   assert.ok(await open.count() === 1 && await open.isVisible(), `${id}: the reopen control is shown within a second of the Continue tap (${kind})`);
