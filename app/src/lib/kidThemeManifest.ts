@@ -124,6 +124,38 @@ const plate = (name: string): KidArt => ({
   hasHero: false,
 });
 
+/** 5 Dec (the storybook cover): each legacy story's own painted, child-free scene, chosen from
+ *  art the app already ships (the storybook worlds, the v1 story plates and Five Smooth Stones'
+ *  cover plate). The child's OWN hero stands in it (B-BOOK-26); no other child is ever drawn.
+ *  A story not listed keeps its Studio plate. Static first-party files, zero model calls. */
+const scene = (art: KidArt, objectPosition: string, storyId: string): KidArt => ({ ...art, objectPosition, provenanceId: `story-scene:${storyId}:${art.provenanceId}`, hasHero: false });
+const SCENE_SOURCES: Readonly<Record<string, [KidArt, string]>> = {
+  "david-and-goliath": [{ src: "/visuals/stories/scenes/david-and-goliath-960.webp", src480: "/visuals/stories/scenes/david-and-goliath-480.webp", width: 960, objectPosition: "28% 50%", altKey: null, provenanceId: "five-smooth-stones:PL3-cover", hasHero: false }, "28% 50%"],
+  "moses-and-pharaoh": [world("story-quest", "60% 50%"), "60% 50%"],
+  "the-lion-who-was-afraid": [world("beat-keeper", "50% 50%"), "50% 50%"],
+  "noahs-ark": [world("mood-mountain", "62% 50%"), "62% 50%"],
+  "jonah-and-the-great-fish": [plate("cloud-orchestra"), "30% 50%"],
+  "the-dragon-of-responsibility": [world("spell-forge", "40% 50%"), "40% 50%"],
+  "jacob-wrestling-the-angel": [plate("lantern-path"), "45% 50%"],
+  "the-garden-of-forgotten-seeds": [world("pattern-power", "50% 50%"), "50% 50%"],
+  "king-solomons-choice": [world("tonight-story", "60% 50%"), "60% 50%"],
+  "the-broken-music-box": [world("sound-lab", "55% 50%"), "55% 50%"],
+  "the-found-acorn-crown": [world("hero-stories", "40% 50%"), "40% 50%"],
+  "the-two-gifts": [world("mimic-studio", "55% 50%"), "55% 50%"],
+  "leave-the-tent": [world("play-together", "35% 50%"), "35% 50%"],
+  "the-two-paths-through-the-meadow": [world("hero-pose", "60% 50%"), "60% 50%"],
+  "the-two-mothers-and-the-quiet-judge": [world("tonight-story", "45% 50%"), "45% 50%"],
+  "the-tyrant-and-the-town": [world("story-quest", "85% 50%"), "85% 50%"],
+  "the-friendly-monster": [world("mind-vault", "40% 50%"), "40% 50%"],
+  "the-lantern-path": [plate("lantern-path"), "50% 50%"],
+  "the-cloud-orchestra": [plate("cloud-orchestra"), "50% 50%"],
+  "the-little-bridge-builders": [plate("little-bridge-builders"), "50% 50%"],
+};
+export const STORY_SCENES: Readonly<Record<string, KidArt>> = Object.fromEntries(Object.entries(SCENE_SOURCES).map(([id, [a, pos]]) => [id, scene(a, pos, id)]));
+/** The story's own child-free scene, or null. */
+export function storySceneArt(storyId: string): KidArt | null { return STORY_SCENES[storyId] ?? null; }
+
+
 const FILM3D_STORY_COVERS = [
   "david-and-goliath", "moses-and-pharaoh", "the-lion-who-was-afraid", "noahs-ark",
   "jonah-and-the-great-fish", "the-dragon-of-responsibility", "joseph-and-his-brothers",
