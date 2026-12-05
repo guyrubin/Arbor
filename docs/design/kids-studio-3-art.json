@@ -1038,6 +1038,56 @@
      "1536",
      "480"
     ]
+   },
+   {
+    "stem": "s52-cast-bebe",
+    "job": "85370b11-8a90-4501-8ed8-5c08eb0211f6",
+    "likeness": true,
+    "sizes": [
+     "full",
+     "360"
+    ],
+    "note": "season-lock character plate, background removed locally (numpy flood + backdrop fit), transparent webp"
+   },
+   {
+    "stem": "s52-cast-gobgob",
+    "job": "ca51ab9e-9d7f-4eaf-aa26-35876ded452c",
+    "likeness": true,
+    "sizes": [
+     "full",
+     "360"
+    ],
+    "note": "season-lock character plate, background removed locally (numpy flood + backdrop fit), transparent webp"
+   },
+   {
+    "stem": "s52-cast-aya",
+    "job": "d02e8624-7a10-42f3-94d6-99c306a38a25",
+    "likeness": false,
+    "sizes": [
+     "full",
+     "360"
+    ],
+    "note": "season-lock character plate, background removed locally (numpy flood + backdrop fit), transparent webp"
+   },
+   {
+    "stem": "s52-cast-chock-front",
+    "job": "0e1ca05e-a33a-407b-851f-9e7abcb6d4fb",
+    "likeness": false,
+    "sizes": [
+     "full",
+     "360"
+    ],
+    "note": "season-lock character plate, background removed locally (numpy flood + backdrop fit), transparent webp"
+   },
+   {
+    "stem": "s52-cast-pep",
+    "job": "e51fba55-1144-4abc-90d0-b07b49197d35",
+    "likeness": false,
+    "sizes": [
+     "full",
+     "360"
+    ],
+    "note": "season-lock character plate, background removed locally (numpy flood + backdrop fit), transparent webp"
    }
   ],
   "licence": "Original Arbor file (no third-party content)."

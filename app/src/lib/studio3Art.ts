@@ -53,6 +53,25 @@ export const STUDIO3_CAST_CARDS: Record<Studio3RoomId | "all", Studio3CastCard> 
   all: castCard("s52-all-games-crew", "45% 60%"),
 };
 
+/** Season v52 cast cut-outs (Guy, 5 Dec): the show's five, cut from the season's locked
+ *  character plates (02_SEASON_LOCKS). Bebe and GobGob are named in childLikenessFiles.named.ts. */
+export type Studio3CastId = "bebe" | "gobgob" | "aya" | "chock" | "pep";
+export interface Studio3CastArt { src: string; src360: string; /** width / height */ aspect: number }
+const cast = (stem: string, aspect: number): Studio3CastArt => ({ src: `${FILM}/s52-cast-${stem}.webp`, src360: `${FILM}/s52-cast-${stem}-360.webp`, aspect });
+export const STUDIO3_CAST: Record<Studio3CastId, Studio3CastArt> = {
+  bebe: cast("bebe", 0.33), gobgob: cast("gobgob", 0.415), aya: cast("aya", 0.51), chock: cast("chock-front", 0.46), pep: cast("pep", 0.866),
+};
+/** Who stands where in each room: plate percentages like a spot (x = centre, y = feet, h = height),
+ *  on floor the room's objects leave free (checked against studio3Rooms' spots). */
+export interface Studio3CastPlace { who: Studio3CastId; x: number; y: number; h: number; flip?: boolean }
+export const STUDIO3_ROOM_CAST: Record<Studio3RoomId, readonly Studio3CastPlace[]> = {
+  toybox: [{ who: "gobgob", x: 76, y: 95, h: 40 }, { who: "pep", x: 13, y: 97, h: 22 }],
+  story: [{ who: "aya", x: 70, y: 65, h: 22 }, { who: "bebe", x: 93, y: 99, h: 46, flip: true }],
+  sound: [{ who: "gobgob", x: 93, y: 97, h: 40, flip: true }, { who: "aya", x: 63.5, y: 80, h: 21 }],
+  trail: [{ who: "chock", x: 7, y: 87, h: 26 }, { who: "pep", x: 71, y: 60, h: 16, flip: true }, { who: "bebe", x: 95, y: 97, h: 44, flip: true }],
+  cozy: [{ who: "gobgob", x: 5, y: 96, h: 34 }, { who: "aya", x: 94, y: 94, h: 30, flip: true }],
+};
+
 /** One shipped host per room (the same crew cut-outs StudioWorld uses) and its cheer pose. */
 const ROOM_CREW: Record<Studio3RoomId, CrewId> = { toybox: "chock", story: "aya", sound: "pep", trail: "pep", cozy: "aya" };
 const HOST_BY_CREW: Record<CrewId, { src: string; src480: string }> = {

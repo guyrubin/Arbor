@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Music, Play, Sparkle } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
-import { STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3CastPlace, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { studio3CastCopy } from "./studio3CastCopy";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
 import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSound } from "./studio3Sfx";
@@ -110,6 +111,21 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const [said, setSaid] = useState(0);
   const [quiet, setQuiet] = useState(false);
   const balls = useRef(0);
+  // Season v52 (Guy, 5 Dec): the show's cast lives in the rooms. A tap makes them hop and say their
+  // own line through the same bubble and voice as the guide (one voice, one bubble at a time).
+  const castCopy = studio3CastCopy(lang);
+  const castHere = STUDIO3_ROOM_CAST[room];
+  const [castHop, setCastHop] = useState<{ who: string; n: number } | null>(null);
+  const castTaps = useRef<Record<string, number>>({});
+  const talk = (c: Studio3CastPlace) => {
+    const lines = castCopy.rooms[room][c.who] ?? [];
+    const tap = castTaps.current[c.who] ?? 0;
+    castTaps.current[c.who] = tap + 1;
+    setChosen(null);
+    setCastHop({ who: c.who, n: (castHop?.n ?? 0) + 1 });
+    setSaid((n) => n + 1);
+    if (lines.length) setLine(`${castCopy.names[c.who]}: ${lines[tap % lines.length]}`);
+  };
   // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
   useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}` });
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -252,6 +268,14 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
       {/* The picture never mirrors with the language; only the HUD does. */}
       <div className="s3-room__plate" dir="ltr" style={{ ["--s3-ar" as string]: plate.aspect }}>
         <img src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes="(max-width: 640px) 220vw, 140vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
+        {castHere.map((c, i) => {
+          const art = STUDIO3_CAST[c.who];
+          return <button key={c.who} type="button" className="s3-cast" data-studio3-cast={c.who} data-flip={c.flip ? "" : undefined}
+            data-hop={castHop?.who === c.who ? castHop.n : undefined} aria-label={castCopy.talkTo(castCopy.names[c.who])} onClick={() => talk(c)}
+            style={{ left: `${c.x}%`, top: `${c.y}%`, height: `${c.h}%`, aspectRatio: `${art.aspect} / 1`, animationDelay: `${i * -0.9}s` }}>
+            <img key={castHop?.who === c.who ? castHop.n : 0} src={art.src360} srcSet={`${art.src360} 1x, ${art.src} 2x`} alt="" draggable={false} decoding="async" />
+          </button>;
+        })}
         {spots.map((s, i) => {
           const title = titleOf(s);
           const zone = !s.toy && !s.sprite;

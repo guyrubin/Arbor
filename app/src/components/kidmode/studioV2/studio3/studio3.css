@@ -314,6 +314,8 @@
 /* The open bench drawer keeps a soft ring (its spring is out). */
 .s3-garage .s3-spot[data-open=true]:not([data-react]){box-shadow:inset 0 0 0 3px var(--studio-surface),0 0 0 3px var(--studio-teal-soft)}
 .s3-mission{position:absolute;inset-block-start:12px;inset-inline-start:12px;display:inline-flex;align-items:center;gap:8px;min-block-size:36px;padding:0 12px;border-radius:999px;background:var(--studio-surface);box-shadow:0 4px 12px var(--studio-shade);font-weight:800;font-size:14px;z-index:3}
+/* The garage's top bar floats over the stage; the mission chip sits just under it, never behind it. */
+.s3-garage__stage>.s3-mission{inset-block-start:68px}
 .s3-mission i{inline-size:10px;block-size:10px;border-radius:50%;background:var(--studio-signal)}
 .s3-mission[data-done=true] i{background:var(--studio-teal)}
 /* KS3-I A10: the tray is capped at 720 px and centred on wide screens (Test drive at most 360 px). */
@@ -450,3 +452,27 @@
 .s3-rail__thumb .studio-activity-picture__symbol{display:none}
 
 @media (prefers-reduced-motion:reduce){.s3-place,.s3-home__bubble,.s3-home__hello{animation:none!important;transition:none!important}}
+
+/* Season v52 cast (Guy, 5 Dec): the show's five stand in the rooms and the garage. A cast member
+   sits like a spot (centre x, feet y), under the room's objects so a spot's tap always wins; a tap
+   is a hop, and an idle breath keeps them alive. Tokens only. */
+.s3-cast{position:absolute;transform:translate(-50%,-100%);z-index:1;display:block;border:0;padding:0;background:none;cursor:pointer;min-inline-size:44px;min-block-size:44px;transform-origin:50% 100%}
+.s3-cast img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:50% 100%;pointer-events:none;filter:drop-shadow(0 10px 8px var(--studio-shade));transform-origin:50% 100%;animation:s3-cast-breathe 4.2s ease-in-out infinite;animation-delay:inherit}
+.s3-cast[data-flip] img{scale:-1 1}
+.s3-cast[data-hop] img{animation:s3-cast-hop .62s var(--studio-ease-spring)}
+.s3-cast::after{content:"";position:absolute;inset-inline:18%;inset-block-end:-2%;block-size:6%;border-radius:50%;background:var(--studio-shade);filter:blur(4px);z-index:-1}
+.s3-cast:focus-visible{outline:3px solid var(--studio-teal);outline-offset:4px;border-radius:18px}
+.s3-room .s3-spot{z-index:2}
+@keyframes s3-cast-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.018)}}
+@keyframes s3-cast-hop{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(0) scale(1.06,.92)}55%{transform:translateY(-14%) scale(.96,1.05)}80%{transform:translateY(0) scale(1.04,.96)}100%{transform:translateY(0) scale(1,1)}}
+.s3-crew{display:flex;align-items:flex-end;gap:2px}
+.s3-crew>button{display:block;border:0;padding:0;background:none;cursor:pointer;min-inline-size:44px;min-block-size:44px}
+.s3-crew img{display:block;inline-size:auto;filter:drop-shadow(0 10px 10px var(--studio-shade));transform-origin:50% 100%}
+.s3-crew [data-who=bebe] img{block-size:clamp(120px,24vh,200px)}
+.s3-crew [data-who=gobgob] img{block-size:clamp(92px,18vh,150px)}
+.s3-crew [data-hop] img{animation:s3-cast-hop .62s var(--studio-ease-spring)}
+.s3-result__crew{display:flex;align-items:flex-end;gap:2px}
+.s3-result__crew img{block-size:84px;inline-size:auto;animation:s3-cast-hop .62s var(--studio-ease-spring) 2}
+@media (prefers-reduced-motion:reduce){
+  .s3-cast img,.s3-cast[data-hop] img,.s3-crew [data-hop] img,.s3-result__crew img{animation:none}
+}

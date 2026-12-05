@@ -242,10 +242,14 @@ export const NAMED_LIKENESS_FILES: readonly LikenessGroup[] = [
   },
   {
     owner: "B-BOOK-31 cast exception (B-KID-181), removal by Guy",
-    why: "Season v52 frames of the show's cast (Bebe and GobGob with Aya, Chock and Pep) on the Studio home's place cards and three story covers; added on Guy's explicit approval in the 5 Dec 2026 session (public repo, shared cast, never a child's own hero)",
+    why: "Season v52 frames of the show's cast (Bebe and GobGob with Aya, Chock and Pep) on the Studio home's place cards, three story covers, and as cut-out cast in the rooms and the garage pit crew; added on Guy's explicit approval in the 5 Dec 2026 session (public repo, shared cast, never a child's own hero)",
     files: {
       "app/public/visuals/studio-v2/film/s52-all-games-crew-480.webp": "d66357eeec1f46f2bbf847e1f37eb0bf5bb6c1f3f15b40b2b5cb875059ac438d",
       "app/public/visuals/studio-v2/film/s52-all-games-crew.webp": "81907f9ee0d01ee0ccc1269ea41ed9147d5c8299c1261a70057520637aac1da7",
+      "app/public/visuals/studio-v2/film/s52-cast-bebe-360.webp": "cf2971a063425e3a74d46d716d7c5f92f616a7e970f00cdb2a58a5a0ff34a097",
+      "app/public/visuals/studio-v2/film/s52-cast-bebe.webp": "6ddd60b228662ecae5ba73bc561bbc8ea2803d774db31a8cdf028a814e1c4ef1",
+      "app/public/visuals/studio-v2/film/s52-cast-gobgob-360.webp": "01a897d9755727ee9d7a5688f2a605b95c4d236b5c6bf164bfde354dad7fc1ae",
+      "app/public/visuals/studio-v2/film/s52-cast-gobgob.webp": "c6b67d6601f3479ef0d74a612eafb143b06bc7de5cbf823c408038281faf6313",
       "app/public/visuals/studio-v2/film/s52-book-dragon-crew-480.webp": "593e78b95ffd0a9aa1dce6b2610cdbbc49cfc59c2040bb55e8ce7387bc565da7",
       "app/public/visuals/studio-v2/film/s52-book-dragon-crew.webp": "54b112785ac0b1f2ed6f73bb20f1fea6caf47c87a72edd0fdcc3d8aa94a81667",
       "app/public/visuals/studio-v2/film/s52-book-lion-crew-480.webp": "8defce4b11eaa162d29470bce3bb14688c3cadee779539b0694f6d3622efaa5c",
