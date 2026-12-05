@@ -90,11 +90,7 @@
   .companion-workspace.is-expanded .companion-conversation-context { font-size: 15px; }
   .companion-workspace.is-expanded .companion-conversation-heading .companion-chrome-button { background: var(--arbor-paper-elevated); box-shadow: 0 0 0 1px var(--arbor-rule); border-radius: 14px; }
   .companion-workspace.is-expanded .talk-read { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; padding: 10px 14px; border-radius: 18px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--arbor-rule); }
-  .companion-workspace.is-expanded [data-companion-message="user"] { max-width: 100%; margin-inline: 0; }
-  .companion-workspace.is-expanded .talk-you-asked { display: block; margin-block-end: 4px; font-family: var(--font-sans); font-style: normal; font-size: 12px; font-weight: 600; color: var(--arbor-ink-soft); }
-  .companion-workspace.is-expanded [data-companion-message="user"] > div { flex: 1; --talk-you-bg: var(--arbor-paper-elevated); --talk-you-fg: var(--arbor-ink); --talk-you-tail: 18px; box-shadow: inset 0 0 0 2px var(--arbor-ink); font-family: var(--font-editorial, var(--font-display)); font-style: italic; font-size: 17px; line-height: 1.3; font-weight: 400; }
 }
-html[lang="he"] .companion-workspace.is-expanded [data-companion-message="user"] > div { font-style: normal; }
 .talk-read-guide { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
 .talk-read-guide li { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.2; color: var(--arbor-ink); }
 .talk-read-guide li b { display: block; font-weight: 600; }
@@ -131,13 +127,75 @@ html[lang="he"] .companion-workspace.is-expanded [data-companion-message="user"]
 .talk-starter-text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
 .talk-starter-words { font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .talk-starter-text small { font-size: 12px; color: var(--arbor-muted); }
-/* V77 audit (N-Talk-M): on the phone the conversation reads as the board too —
-   the reading guide and key on top (stacked), and the question as the "You asked" card. */
-@media (max-width: 1023px) {
-  .companion-workspace.is-open .talk-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--arbor-rule); }
-  .companion-workspace.is-open .talk-read-key { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .companion-workspace.is-open [data-companion-message="user"] { max-width: 100%; margin-inline: 0; }
-  .companion-workspace.is-open .talk-you-asked { display: block; margin-block-end: 4px; font-family: var(--font-sans); font-style: normal; font-size: 12px; font-weight: 600; color: var(--arbor-ink-soft); }
-  .companion-workspace.is-open [data-companion-message="user"] > div { flex: 1; --talk-you-bg: var(--arbor-paper-elevated); --talk-you-fg: var(--arbor-ink); --talk-you-tail: 18px; box-shadow: inset 0 0 0 2px var(--arbor-ink); font-family: var(--font-editorial, var(--font-display)); font-style: italic; font-size: 17px; line-height: 1.3; font-weight: 400; }
-  html[lang="he"] .companion-workspace.is-open [data-companion-message="user"] > div { font-style: normal; }
+/* ANSWER-08 (T-Answer-System §1): the parent's question is the navy bubble at the
+   end of the line at every width; the old phone "You asked" card is gone. On a
+   phone the reading guide and key above the thread are not drawn either. */
+
+/* ══ S6 (T-Answer-D, T-Answer-System §2) — the answer view ═══════════════════
+   A settled answer is the place's main view: the conversation takes the
+   page's grid cell (the page stays mounted, hidden), under the shell's child
+   row and above the phone's tab bar. The top row reads "< Place · child ·
+   ARBOR'S ANSWER · when"; on a desk the thread and a 340 px side column sit
+   side by side (card up to 720); the composer reads as the Line. */
+.companion-workspace.is-answer-view > main { display: none; }
+.companion-workspace.is-answer-view .companion-conversation { grid-row: 1; grid-column: 1; position: relative; inset: auto; z-index: auto; border: 0; background: transparent; }
+.companion-workspace.is-answer-view .companion-conversation:focus { outline: none; }
+/* The app paints every aside with the elevated fill (index.css, as a forced rule). The answer view
+   sits on the page's own paper instead, so the fill token is moved, not overridden: the
+   conversation box takes the page paper, its contents get the elevated fill back, and the
+   floating Line's row sits on the paper too. */
+.companion-workspace.is-answer-view { --answer-card-fill: var(--arbor-paper-elevated); }
+.companion-workspace.is-answer-view .companion-conversation { --arbor-paper-elevated: var(--arbor-paper); }
+.companion-workspace.is-answer-view .companion-conversation :is(.answer-wrap, .answer-side-col, .coach-follow-ups, [data-companion-message="ai"], .answer-top, .companion-secondary-tools, .companion-consent, .coach-line-knows, .companion-attachments, .companion-panel-menu) { --arbor-paper-elevated: var(--answer-card-fill); }
+.companion-workspace.is-answer-view [data-module="coach-thread"] { background: transparent; }
+.companion-workspace.is-answer-view .companion-transcript [data-companion-message="user"] { scroll-margin-block-start: 8px; }
+.answer-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; flex-shrink: 0; padding-block: 12px 4px; padding-inline: 16px; }
+.answer-top__back, .answer-top__child { display: inline-flex; align-items: center; gap: 6px; min-block-size: 30px; padding-inline: 8px 12px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1.5px var(--arbor-rule-strong); color: var(--arbor-ink); font-size: 12px; font-weight: 600; line-height: 1.2; }
+.answer-top__back { position: relative; }
+.answer-top__back::before { content: ""; position: absolute; inset-block: -7px; inset-inline: 0; }
+.answer-top__back:hover { background: var(--arbor-paper-deep); }
+.answer-top__child { padding-inline-start: 4px; }
+.answer-top__child img, .answer-top__initial { inline-size: 22px; block-size: 22px; border-radius: 50%; object-fit: cover; flex: none; }
+.answer-top__initial { display: inline-grid; place-items: center; background: var(--arbor-ink); color: var(--arbor-on-accent); font-size: 11px; }
+.arbor-app .answer-top__eyebrow { flex: 1 1 auto; min-inline-size: 0; margin: 0; font-family: var(--font-sans); font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; line-height: 1.4; color: var(--arbor-ink-soft); }
+html[lang="he"] .arbor-app .answer-top__eyebrow { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.answer-top__end { display: flex; margin-inline-start: auto; }
+/* the phone's shell row already names the child (T-Answer-System §2 phone mock): one row, back · eyebrow · menu */
+@media (max-width: 1023.98px) {
+  .answer-top { flex-wrap: nowrap; padding-block: 6px 0; }
+  .answer-top__child { display: none; }
+  .answer-top__eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .answer-top__when { display: none; }
+}
+/* the thread: no reading guide, no day line (the eyebrow carries the time), no avatar beside the card */
+.companion-workspace.is-answer-view .talk-read, .companion-workspace.is-answer-view [data-testid="coach-thread-date"] { display: none; }
+.companion-workspace.is-answer-view .companion-coach { max-inline-size: none; }
+.companion-workspace.is-answer-view .companion-transcript { padding-block-start: 8px; padding-inline: 14px; }
+.companion-workspace.is-answer-view [data-companion-messages] { padding-inline: 0; padding-block-start: 8px; }
+.companion-workspace.is-answer-view [data-companion-message="user"] { max-inline-size: min(620px, 88%); }
+.companion-workspace.is-answer-view [data-companion-message="user"] > div { padding: 14px 18px; border-radius: 22px; font-size: 15px; line-height: 1.45; font-weight: 500; }
+.companion-workspace.is-answer-view .coach-follow-ups { padding-inline-start: 0; max-inline-size: 100%; }
+/* the composer as the Line: one pill row (+, the field, Knows, voice, send), no foot.
+   The AI disclosure stays one tap away: it shows while the + tray is open. */
+.companion-workspace.is-answer-view [data-testid="coach-docked-composer"] { border-block-start: 0; box-shadow: none; background: transparent; padding-block-end: 12px; }
+.companion-workspace.is-answer-view [data-testid="coach-docked-composer"] > section { max-inline-size: 760px; margin-inline: auto; }
+.companion-workspace.is-answer-view .companion-composer-foot-row { display: none; }
+.companion-workspace.is-answer-view .companion-composer:has(.companion-secondary-tools:not([hidden])) .companion-composer-foot-row { display: flex; }
+.companion-workspace.is-answer-view .companion-composer-tools .companion-input-well { align-items: center; min-block-size: 56px; padding-block: 4px; padding-inline: 8px 6px; border-radius: 999px; border-color: transparent; background: color-mix(in srgb, var(--answer-card-fill) 94%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 8%, transparent), 0 24px 50px -20px color-mix(in srgb, var(--arbor-ink) 45%, transparent); }
+.companion-workspace.is-answer-view .companion-composer-tools .companion-input-well textarea { min-block-size: 44px; padding-block: 11px; font-size: 15px; }
+.companion-workspace.is-answer-view .companion-composer-tools .companion-input-well textarea:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.companion-workspace.is-answer-view .companion-composer-tools .companion-input-well > .companion-live-button { background: var(--arbor-clay); color: var(--arbor-on-accent); }
+.coach-line-knows-wrap { display: flex; flex: none; }
+.coach-line-knows { display: inline-flex; align-items: center; flex: none; min-block-size: 32px; margin-block: 6px; padding-inline: 10px; border-radius: 999px; background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--arbor-rule-strong); color: var(--arbor-ink); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.coach-line-knows:hover { background: var(--arbor-paper-deep); }
+@container (max-width: 420px) { .coach-line-knows-wrap { display: none; } }
+@media (min-width: 1024px) {
+  .companion-workspace.is-answer-view .answer-top { padding-block: 20px 6px; padding-inline: 36px; max-inline-size: 1112px; margin-inline: auto; inline-size: 100%; box-sizing: border-box; }
+  .companion-workspace.is-answer-view .companion-transcript { padding-inline: 36px; }
+  .companion-workspace.is-answer-view [data-companion-messages][data-answer-split] { display: grid; grid-template-columns: minmax(0, 720px) 340px; justify-content: center; align-items: start; gap: 26px; }
+  .companion-workspace.is-answer-view [data-companion-messages][data-answer-split] > .coach-thread-col { max-inline-size: none; margin: 0; inline-size: 100%; }
+  .answer-side-col { display: grid; gap: 14px; min-inline-size: 0; padding-block-start: 44px; }
+}
+@media (min-width: 1280px) {
+  .companion-workspace.is-open.is-answer-view:not(.is-expanded) { grid-template-columns: minmax(0,1fr); }
 }
