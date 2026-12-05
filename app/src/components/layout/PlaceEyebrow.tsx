@@ -22,7 +22,7 @@ export function placeEyebrowParts(
   childFirstName: string,
 ): { place: string; view: string | null } {
   const home = homeIdForTab(tab);
-  // C2-03: the place's short name, the same word as the Care h1 ("Care" / "טיפול").
+  // C2-03 / C3-02: the place name in DS-Words ("Care" / "טיפול ומלווים"); bare "טיפול" reads as treatment.
   if (home === "care" && tab !== "safety") return { place: t("nav.eyebrow.care"), view: null };
   const place = pillRowHomeName(tab, uiLang, t);
   if (home === "family") {

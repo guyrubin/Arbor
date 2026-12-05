@@ -518,7 +518,10 @@ const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "family"
  * For you: the parent's own "You" chip and "For you · <day>").
  * The shell draws no scope line above them, so the screen never carries two markers.
  */
-export const PAGE_DRAWS_SCOPE: ReadonlySet<ActiveTab> = new Set<ActiveTab>(["weekly", "masterclasses"]);
+// The desk scope line also carries the account menu (Care, Safety, settings: A-System section 3), so it
+// is never hidden. A page may draw its own marker only until the shell chip reads the right scope
+// (Family · names / You · parent, the household scope); then the page marker goes, not the shell line.
+export const PAGE_DRAWS_SCOPE: ReadonlySet<ActiveTab> = new Set<ActiveTab>([]);
 export function pageDrawsScope(tab: ActiveTab): boolean {
   return PAGE_DRAWS_SCOPE.has(tab);
 }

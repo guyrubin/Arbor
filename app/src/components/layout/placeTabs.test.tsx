@@ -6,7 +6,7 @@
  * - SHELL-06: the phone header eyebrow reads PLACE › VIEW (Care reads CARE alone; Family names its view).
  * - SHELL-09: the place glyphs are 1.9-stroke line icons.
  * - SHELL-10 / NOW-10 / HEBREW-04: the display-title token, the uppercase .eyebrow, upright Frank Ruhl.
- * - NOW-05: Week draws its own scope marker, so the shell's line steps aside there only.
+ * - NOW-05: the shell scope line (with the account menu) stays on every place on the desk.
  * - SHELL-11: the bottom bar is phone-only (below 768); the rail shows from 768.
  *
  * Synthetic family only ("Dylan Example"); the repo is public.
@@ -95,7 +95,7 @@ describe("SHELL-06 · the phone header eyebrow: PLACE › VIEW", () => {
     expect(placeEyebrowParts("consult", q(), tFor("en"), "en", "Dylan")).toEqual({ place: "Care", view: null });
     const he = placeEyebrowParts("consult", q(), tFor("he"), "he", "Dylan");
     expect(he.view).toBeNull();
-    expect(he.place).toBe("טיפול");
+    expect(he.place).toBe("טיפול ומלווים"); // DS-Words: Care = טיפול ומלווים
   });
   it("Family names its view from the page's ?view=", () => {
     expect(placeEyebrowParts("family-plan", q("view=inbox"), tFor("en"), "en", "Dylan").view).toBe("Inbox");
@@ -142,10 +142,8 @@ describe("SHELL-10 · NOW-10 · HEBREW-04 · the type tokens in index.css", () =
 });
 
 describe("NOW-05 · one scope marker per screen", () => {
-  it("Week and For you draw their own; every other place keeps the shell's line", () => {
-    expect(pageDrawsScope("weekly")).toBe(true);
-    expect(pageDrawsScope("masterclasses")).toBe(true);
-    for (const tab of ["overview", "practice", "development", "consult", "family-plan"] as const) expect(pageDrawsScope(tab)).toBe(false);
+  it("the desk scope line carries the account menu, so no place hides it (C3-01)", () => {
+    for (const tab of ["overview", "weekly", "masterclasses", "practice", "development", "consult", "family-plan"] as const) expect(pageDrawsScope(tab)).toBe(false);
   });
 });
 

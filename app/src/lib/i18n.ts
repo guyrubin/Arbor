@@ -5034,7 +5034,7 @@ export const he: Dict = {
   "nav.view.family.inbox": "הודעות שהגיעו",
   "nav.view.family.weeks": "השבועיים הקרובים",
   "nav.view.family.overview": "השבוע",
-  "nav.eyebrow.care": "טיפול",
+  "nav.eyebrow.care": "טיפול ומלווים",
   "nav.views.current": "{place}, {view}. להחלפת התצוגה",
   "kidsStudio.button": "הסטודיו לילדים",
   "kidsStudio.sheet.title": "הסטודיו לילדים",
