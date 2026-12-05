@@ -14,6 +14,7 @@ import { lastMomentByDomain, noticedByDomain } from "../../lib/milestones/domain
 import type { ObserveStatus } from "../../lib/milestones/observe";
 import type { Observation } from "../../lib/observations";
 import { latestRecheckDueAt } from "../../lib/screeningRecheck";
+import { useLinePlaceArea } from "../../lib/lineScope";
 import { clearWatchFocus, readWatchFocus, resolveWatchFocus, writeWatchFocus, type WatchFocus } from "../../lib/screeningWatch";
 import { closeDay, deriveReturnSignals } from "../../lib/tomorrowReason";
 import { closeNoticeDetail, openNoticeDetail, readNoticeTarget } from "../../lib/noticeNavigation";
@@ -128,6 +129,8 @@ export default function MilestoneAreas({ observations, momentText, primaryMovePr
   }, [milestones, last]);
   const [tapped, setTapped] = useState<{ from: DomainId | null; domain: DomainId } | null>(null);
   const openDomain: DomainId = (tapped && tapped.from === queryArea ? tapped.domain : null) ?? queryArea ?? chosenDomain ?? clearedDomain ?? leading;
+  // S2 (B-Portrait-D): the Arbor Line asks about, and keeps on, the area open here.
+  useLinePlaceArea(openDomain);
   const open = (domain: DomainId) => {
     setTapped({ from: queryArea, domain });
     onOpened?.(domain);

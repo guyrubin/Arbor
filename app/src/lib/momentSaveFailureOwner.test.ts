@@ -37,6 +37,8 @@ const SEAM_TOASTS = [
   "components/tabs/PlansTab.tsx",
   "components/kidmode/SneakHandBackCard.tsx",
   "components/tabs/BedtimeStoriesTab.tsx",
+  // S2 (A-System §5): the Arbor Line's Keep has no inline error; the suggestion stays and the seam toasts.
+  "components/line/ArborLine.tsx",
 ];
 
 const stripComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
