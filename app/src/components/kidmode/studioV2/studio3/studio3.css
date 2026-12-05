@@ -2,83 +2,84 @@
    v30 kid register only: --studio-* tokens, no raw colour, no gold, no glow (DESIGN.md §Kid register).
    Art lives in lib/studio3Art; positions are percentages of each plate. */
 
-/* ── Home: the valley ─────────────────────────────────────────────────────────
-   Three bands, reserved from the first paint so nothing moves when the plan arrives:
-   the greeting card (top, measured into --s3-head-h), the places (.s3-home__places, the
-   free band between the card and the rail/dock) and the bottom: the rail slot
-   (--s3-rail-h, a gap included) above the dock (--s3-dock-h, a gap included).
-   Three layouts: wide (default), tall (phones, portrait tablets) and short landscape. */
+/* ── Home: the stage layout (5 Dec) ───────────────────────────────────────────
+   One grid, four rows that never overlap: header · main (stage + places) · rail · dock.
+   Wide screens: the hero's stage on the inline-start, the place cards beside it. Phones and
+   portrait tablets: the stage on top, the cards below it in two columns (the main row scrolls
+   on a short phone, nothing else moves). The figure is scaled to its measured stage
+   (Studio3Home, --s3-hero-scale), so it is never small in a big sky or cut by the dock. */
 .s3-home{
-  --s3-dock-h:calc(max(12px,env(safe-area-inset-bottom)) + 86px);
-  --s3-rail-h:150px;--s3-rail-w:min(420px,40%);
-  --s3-portal:84px;--s3-label-h:32px;--s3-portal-gap:6px;--s3-place-w:170px;
-  --s3-hero-scale:1;--s3-hero-at:40%;
-  position:relative;inline-size:100%;min-block-size:max(620px,100svh);overflow:hidden;background:var(--studio-mist);isolation:isolate}
-/* Stream G: the valley and the rooms are full bleed at every width (no 1180 px frame, no grey
-   margins at 1440); .studio-v2's frame stays for the legacy home (?studio3=0). */
+  position:relative;inline-size:100%;block-size:100svh;min-block-size:520px;overflow:hidden;background:var(--studio-mist);isolation:isolate;
+  display:grid;grid-template-columns:minmax(0,1fr);--s3-rail-h:92px;grid-template-rows:auto minmax(0,1fr) var(--s3-rail-h) auto;grid-template-areas:"head" "main" "rail" "dock";
+  gap:12px;padding:16px 16px max(14px,env(safe-area-inset-bottom))}
+/* The valley and the rooms are full bleed at every width; .studio-v2's frame stays for the legacy home. */
 .studio-v2.s3-home,.studio-v2.s3-room{max-inline-size:none;border-radius:0}
 .s3-home__sky{position:absolute;inset:0;z-index:-1}
 .s3-home__sky img{inline-size:100%;block-size:100%;object-fit:cover;object-position:50% 60%;display:block;animation:s3-drift 18s ease-in-out infinite alternate}
-.s3-home__header{position:absolute;inset-block-start:16px;inset-inline:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;z-index:6;pointer-events:none}
-.s3-home__header>*{pointer-events:auto}
-.s3-home__hello{max-inline-size:min(560px,calc(100% - 96px));padding:10px 16px;border-radius:var(--studio-radius-panel);background:var(--studio-frost);box-shadow:var(--studio-lift)}
-.s3-home__hello h1{font-size:clamp(24px,3.6vw,40px);line-height:1.08}
-.s3-home__hello p{font-size:15px;line-height:1.3;color:var(--studio-text-soft);margin-block-start:4px}
+.s3-home__header{grid-area:head;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;z-index:6}
+.s3-home__hello{margin:0;padding:8px 18px;border-radius:999px;background:var(--studio-frost);box-shadow:var(--studio-lift);font-size:clamp(22px,3vw,34px);line-height:1.15;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .s3-home__hello[data-hop=true]{animation:s3-hop .6s var(--studio-ease-spring)}
-/* Sprout's hint (checklist #4) rides in the greeting card: Sprout, one line, "Take me". A small
-   link, not a third big choice: the dock's Play and Make stay the two choices. */
-/* Sprout stands beside the greeting (its 44 px target overhangs the heading's line, so the card
-   does not grow); the line and "Take me" share one fixed 44 px row, the line clamped to two
-   lines, so a new hint never moves the places below. */
-.s3-home__hi{display:flex;align-items:center;gap:6px}
-/* KS3-I A10: Sprout is a touch target sized by the shared token (56 px for a child under five). */
-.s3-home__hi .studio-v2__sprout{order:0;flex:none;inline-size:var(--kid-touch,44px);min-inline-size:var(--kid-touch,44px);block-size:var(--kid-touch,44px);min-block-size:var(--kid-touch,44px);margin-block:-10px;margin-inline-start:-6px}
-.s3-home__hi .studio-v2__sprout svg{inline-size:var(--kid-touch,44px);block-size:var(--kid-touch,44px)}
-[data-kid-young] .s3-home__hi .studio-v2__sprout,[data-kid-young] .s3-home__hi .studio-v2__sprout svg{inline-size:var(--kid-touch,56px);min-inline-size:var(--kid-touch,56px);block-size:var(--kid-touch,56px);min-block-size:var(--kid-touch,56px)}
-.s3-home__guide{display:flex;align-items:center;gap:8px;min-block-size:44px;margin-block-start:4px}
-.s3-home__guide>p{flex:1;min-inline-size:0;margin:0!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.s3-home__take{flex:none;display:inline-flex;align-items:center;gap:4px;min-block-size:44px;padding:0 12px;border:0;border-radius:999px;background:var(--studio-teal-soft);color:var(--studio-teal-ink);font-weight:800;font-size:14px;white-space:nowrap}
+.s3-home__hud{display:flex;align-items:flex-start;gap:8px;flex:none}
+.s3-home__main{grid-area:main;position:relative;min-block-size:0;display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);gap:20px;align-items:stretch}
+
+/* The stage: the bubble above the figure, the figure standing on the stage's floor. */
+.s3-home__stage{position:relative;min-block-size:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;--s3-hero-scale:1}
+.s3-home__bubble{position:relative;z-index:2;max-inline-size:min(320px,100%);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin-block-end:10px}
+.s3-home__bubble::after{content:"";position:absolute;inset-block-end:-8px;inset-inline-start:50%;translate:-50% 0;inline-size:16px;block-size:16px;background:var(--studio-surface);rotate:45deg;border-radius:3px}
+.s3-home__bubble>strong{font-size:clamp(16px,1.7vw,20px);line-height:1.2}
+.s3-home__bubble>p{margin:0;font-size:clamp(15px,1.6vw,19px);line-height:1.25}
+.s3-home__bubble[data-hop=true]{animation:s3-hop .5s var(--studio-ease-spring)}
+.s3-home__take{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-block-size:44px;padding:0 16px;border:0;border-radius:999px;background:var(--studio-teal-soft);color:var(--studio-teal-ink);font-weight:800;font-size:15px;white-space:nowrap}
 .studio-v2[dir=rtl] .s3-home__take>svg{transform:scaleX(-1)}
-/* The places: a ring and its label, kept whole inside the band (the fractions --wx/--wy or
-   --tx/--ty place the item's centre between half an item from each edge). */
-.s3-home__places{position:absolute;inset-inline:12px;inset-block-start:var(--s3-head-h,112px);inset-block-end:calc(var(--s3-dock-h) + var(--s3-rail-h));z-index:4;pointer-events:none;--s3-place-h:calc(var(--s3-portal) + var(--s3-portal-gap) + var(--s3-label-h))}
-.s3-portal{--x:var(--wx);--y:var(--wy);position:absolute;left:calc(var(--s3-place-w) / 2 + (100% - var(--s3-place-w)) * var(--x));top:calc(var(--s3-place-h) / 2 + (100% - var(--s3-place-h)) * var(--y));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:var(--s3-portal-gap);border:0;background:none;padding:0;pointer-events:auto;animation:s3-pop .42s var(--studio-ease-spring) both}
-.s3-portal__ring{display:block;inline-size:var(--s3-portal);block-size:var(--s3-portal);border-radius:50%;overflow:hidden;background:var(--studio-surface);box-shadow:0 0 0 4px var(--studio-surface),0 0 0 7px var(--studio-teal),0 16px 26px -10px var(--studio-shade);animation:s3-bob 2.6s ease-in-out infinite;transition:scale .28s var(--studio-ease-spring)}
-.s3-portal__ring img{inline-size:100%;block-size:100%;object-fit:cover;display:block}
-.s3-portal__label{display:inline-flex;align-items:center;min-block-size:var(--s3-label-h);padding:0 12px;border-radius:999px;background:var(--studio-surface);box-shadow:0 4px 12px var(--studio-shade);font-weight:800;font-size:14px;white-space:nowrap}
-.s3-portal:hover .s3-portal__ring{scale:1.06}
-/* The hero stands on the terrace, scaled from its feet; the mascot (no hero yet) the same. */
-.s3-home__hero{position:absolute;inset-inline-start:var(--s3-hero-at);transform:translateX(-50%);inset-block-end:calc(var(--s3-dock-h) + 1%);inline-size:calc(260px * var(--s3-hero-scale));block-size:calc(var(--s3-figure-h,330px) * var(--s3-hero-scale));display:flex;align-items:flex-end;justify-content:center;border:0;background:none;padding:0;z-index:3}
-.studio-v2[dir=rtl] .s3-home__hero{transform:translateX(50%)}
-.s3-home[data-s3-avatar=mascot]{--s3-figure-h:196px}
-.s3-home__figure,.s3-home__no-hero{position:absolute;inset-block-end:0;inset-inline-start:50%;translate:-50% 0;display:block;inline-size:260px;block-size:330px;transform:scale(var(--s3-hero-scale));transform-origin:center bottom}
-.studio-v2[dir=rtl] .s3-home__figure,.studio-v2[dir=rtl] .s3-home__no-hero{translate:50% 0}
-.s3-home__no-hero{display:flex;align-items:flex-end;justify-content:center;block-size:196px}
-.s3-home__hero .studio-v2__hero-portrait{inline-size:100%;block-size:100%}
-.s3-home__hero .studio-v2__hero-portrait img{object-fit:contain;object-position:center bottom}
-.s3-home__hero img,.s3-home__hero .studio-v2__hero-portrait img{block-size:100%;inline-size:auto;filter:drop-shadow(0 12px 10px var(--studio-shade))}
-.s3-home__hero[data-hop=true]>*{animation:s3-hop .6s var(--studio-ease-spring)}
-/* The hero's line floats above their head (wide screens); never takes a tap. */
-.s3-home__say{position:absolute;inset-inline-start:var(--s3-hero-at);transform:translateX(-50%);inset-block-end:calc(var(--s3-dock-h) + 1% + var(--s3-figure-h,330px) * var(--s3-hero-scale) + 10px);z-index:5;max-inline-size:240px;text-align:center;pointer-events:none}
-.studio-v2[dir=rtl] .s3-home__say{transform:translateX(50%)}
-.s3-dock{position:absolute;inset-inline:12px;inset-block-end:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:10px 10px 14px;border-radius:var(--k-r-lg,32px);background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:7}
+.s3-home__hero{position:relative;flex:none;inline-size:calc(260px * var(--s3-hero-scale));block-size:calc(330px * var(--s3-hero-scale));max-block-size:100%;border:0;background:none;padding:0;cursor:pointer}
+.s3-home__figure{position:absolute;inset-block-end:0;inset-inline-start:50%;translate:-50% 0;display:block;inline-size:260px;block-size:330px;transform:scale(var(--s3-hero-scale));transform-origin:center bottom}
+.studio-v2[dir=rtl] .s3-home__figure{translate:50% 0}
+.s3-home__figure::before{content:"";position:absolute;inset-inline:22%;inset-block-end:-6px;block-size:22px;border-radius:50%;background:var(--studio-shade);filter:blur(6px)}
+.s3-home__no-hero{display:flex;align-items:flex-end;justify-content:center}
+.s3-home__figure .studio-v2__hero-portrait{inline-size:100%;block-size:100%}
+.s3-home__figure .studio-v2__hero-portrait img{inline-size:100%;block-size:100%;object-fit:contain;object-position:center bottom}
+.s3-home__figure img{filter:drop-shadow(0 12px 10px var(--studio-shade))}
+.s3-home__hero[data-hop=true] .s3-home__figure>*{animation:s3-hop .6s var(--studio-ease-spring)}
+
+/* The places: picture cards, three across on wide screens (two rows: five places + All games). */
+.s3-home__places{min-block-size:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:14px;align-content:stretch}
+.s3-home[data-s3-places="3"] .s3-home__places,.s3-home[data-s3-places="2"] .s3-home__places,.s3-home[data-s3-places="1"] .s3-home__places{grid-template-columns:repeat(2,minmax(0,1fr))}
+.s3-place{position:relative;display:flex;flex-direction:column;min-block-size:0;min-inline-size:0;padding:8px;border:0;border-radius:24px;background:var(--studio-surface);box-shadow:0 10px 24px -8px var(--studio-shade);text-align:start;color:var(--studio-ink);cursor:pointer;animation:s3-pop .42s var(--studio-ease-spring) both;transition:transform .2s var(--studio-ease-spring),box-shadow .2s ease}
+.s3-place:active{transform:scale(.97)}
+.s3-place[data-suggested]{box-shadow:0 0 0 4px var(--studio-teal),0 10px 24px -8px var(--studio-shade)}
+.s3-place[aria-expanded=true]{box-shadow:inset 0 0 0 3px var(--studio-teal),0 10px 24px -8px var(--studio-shade)}
+.s3-place__art{position:relative;display:block;flex:1 1 auto;min-block-size:72px;border-radius:18px;overflow:hidden;background:var(--studio-mist)}
+.s3-place__art>img,.s3-place__art>.studio-activity-picture{position:absolute;inset:0;inline-size:100%;block-size:100%}
+.s3-place__art img{object-fit:cover;display:block}
+.s3-place__art--grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;background:none}
+.s3-place__art--grid>i{position:relative;overflow:hidden;border-radius:12px;background:var(--studio-mist)}
+.s3-place__art--grid>i>*{position:absolute;inset:0;inline-size:100%;block-size:100%}
+.s3-place__art .studio-activity-picture__symbol,.s3-place__more .studio-activity-picture__symbol{display:none}
+.s3-place__text strong>svg{display:inline-block;vertical-align:-3px;margin-inline-end:6px}
+.s3-place__text{display:flex;flex-direction:column;gap:2px;padding:8px 6px 2px;min-inline-size:0}
+.s3-place__text strong{display:block;font-size:clamp(16px,1.5vw,20px);line-height:1.3;font-weight:800;overflow-wrap:anywhere}
+.s3-place__text small{font-size:clamp(13px,1.1vw,15px);line-height:1.3;font-weight:700;color:var(--studio-text-soft);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* Small pictures of the room's other activities, over the picture's corner: what else is inside. */
+.s3-place__more{position:absolute;inset-block-start:16px;inset-inline-end:16px;display:flex;gap:0}
+.s3-place__more>i{position:relative;display:block;inline-size:40px;block-size:40px;border-radius:50%;overflow:hidden;background:var(--studio-mist);box-shadow:0 0 0 3px var(--studio-surface),0 4px 10px var(--studio-shade);margin-inline-start:-10px}
+.s3-place__more>i>*{position:absolute;inset:0;inline-size:100%;block-size:100%}
+.s3-place__more img{object-fit:cover}
+
+.s3-dock{grid-area:dock;position:relative;display:flex;align-items:center;gap:8px;padding:10px;border-radius:var(--k-r-lg,32px);background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:7}
 .s3-dock .studio-v2__action-button{flex:1;min-block-size:60px;font-size:19px}
 /* KS-01: the two big choices side by side (Let's play graphite, Let's make white), then the minis. */
 .s3-dock__go{display:flex;gap:8px;flex:2 1 0;min-inline-size:0}
 .s3-dock__go .studio-v2__action-button{flex:1 1 0;min-inline-size:0;padding-inline:16px}
-/* The HUD corner: the shrinking sun beside the grown-ups' leaf. */
-.s3-home__hud{display:flex;align-items:flex-start;gap:8px;flex:none}
-/* KS-01 / KS-12 "Age 3–5": three places, picture-led, at least the young touch size (72 px). */
-.s3-home[data-s3-young]{--s3-portal:max(var(--k-hit-young,72px),96px)}
-/* My books · My creations · All games: icon and word at every width (Stream G). */
-.s3-dock__mini{display:inline-flex;align-items:center;justify-content:center;gap:8px;block-size:60px;min-inline-size:60px;padding:0 16px;border:0;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 14px var(--studio-shade);flex:none;font-weight:800;font-size:16px;line-height:1.1;white-space:nowrap;color:var(--studio-ink)}
+/* My books · My creations: icon and word at every width. */
+.s3-dock__mini{display:inline-flex;align-items:center;justify-content:center;gap:8px;block-size:60px;min-inline-size:60px;padding:0 18px;border:0;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 14px var(--studio-shade);flex:none;font-weight:800;font-size:16px;line-height:1.1;white-space:nowrap;color:var(--studio-ink)}
 .s3-dock__mini>svg{flex:none}
-.s3-dock__mini[aria-expanded=true]{box-shadow:inset 0 0 0 3px var(--studio-teal),0 6px 14px var(--studio-shade)}
+/* KS-01 / KS-12 "Age 3–5": three places, bigger cards, bigger words. */
+.s3-home[data-s3-young] .s3-place__text strong{font-size:clamp(18px,1.8vw,22px)}
 /* All games (KS3-I A1): an opaque, scrolling sheet between the greeting card and the dock (the rail
    steps out while it is open). One section per room: the room's picture and name, then a grid of
    picture tiles, one per activity the room holds (Chaos Garage under the Toybox). */
-.s3-sheet{position:absolute;inset-inline:12px;inset-block-start:var(--s3-head-h,112px);inset-block-end:var(--s3-dock-h);z-index:8;padding:14px;border-radius:var(--studio-radius-panel);background:var(--studio-pearl);box-shadow:var(--studio-lift);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;animation:s3-rise .32s var(--studio-ease-soft) both}
-.s3-home[data-s3-sheet] .s3-rail{visibility:hidden}
+.s3-sheet{position:absolute;inset:0;z-index:8;padding:14px;border-radius:var(--studio-radius-panel);background:var(--studio-pearl);box-shadow:var(--studio-lift);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;animation:s3-rise .32s var(--studio-ease-soft) both}
+.s3-home[data-s3-sheet] .s3-rail,.s3-home[data-s3-sheet] .s3-home__stage,.s3-home[data-s3-sheet] .s3-home__places{visibility:hidden}
 .s3-sheet__head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .s3-sheet__head h2{font-size:18px}
 /* Close: a labelled button in the sheet's title row. */
@@ -96,8 +97,10 @@
 [data-kid-young] .s3-tile{min-block-size:var(--kid-touch,56px)}
 
 /* ── Home rail: a running plan or the cozy-corner quest, one card in a fixed slot ── */
-.s3-rail{position:absolute;inset-inline-end:12px;inset-block-end:var(--s3-dock-h);inline-size:var(--s3-rail-w);max-block-size:calc(var(--s3-rail-h) - 6px);z-index:6;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:20px;background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden;animation:s3-rise .32s var(--studio-ease-soft) both}
-.s3-rail--plan{block-size:calc(var(--s3-rail-h) - 6px)}
+.s3-rail{position:relative;grid-area:rail;justify-self:end;align-self:stretch;justify-content:center;inline-size:min(600px,100%);min-block-size:0;z-index:6;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:20px;background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden;animation:s3-rise .32s var(--studio-ease-soft) both}
+.s3-rail--plan{flex-direction:row;align-items:center;gap:12px}
+.s3-rail--plan .s3-rail__text>p{-webkit-line-clamp:2}
+.s3-rail--plan .s3-rail__open,.s3-rail--plan .s3-rail__tried{flex:none;padding-inline:14px}
 .s3-rail__text{flex:1;min-inline-size:0;min-block-size:0;display:flex;flex-direction:column;gap:4px}
 .s3-rail__text>*{flex:none}
 .s3-rail__text>h2{font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -122,83 +125,91 @@
 /* KS3-I A5: the go pill takes the paper (alt) treatment; the dock's Let's play is the one dark primary. */
 .s3-rail__go{display:inline-flex;align-items:center;gap:6px;min-block-size:48px;padding:0 14px;border-radius:12px;background:var(--studio-surface);color:var(--studio-ink);box-shadow:inset 0 0 0 2px var(--studio-mist),0 4px 10px var(--studio-shade);font-weight:800;font-size:15px;white-space:nowrap;flex:none}
 .studio-v2[dir=rtl] .s3-rail__go>svg{transform:scaleX(-1)}
-@media (max-height:820px){.s3-home{--s3-hero-scale:.8}}
 
-/* Tall: phones and portrait tablets. The rail spans the width above the dock; the hero stands
-   centred above the rail; the hero's line rides in the greeting card (Studio3Home LINE_IN_CARD). */
-@media (max-width:640px),(orientation:portrait){
-  .s3-home{--s3-rail-h:154px;--s3-rail-w:auto;--s3-hero-at:50%;--s3-hero-scale:.6;--s3-portal:68px;--s3-label-h:28px;--s3-place-w:150px}
-  .s3-portal{--x:var(--tx);--y:var(--ty)}
-  .s3-rail{inset-inline:12px}
-  .s3-home__hero{inset-block-end:calc(var(--s3-dock-h) + var(--s3-rail-h))}
-  /* No hero yet: Sprout's own line is a small sign standing at its pot, between the bottom
-     row's labels (above Sprout the middle row's labels leave no room). */
-  .s3-home .s3-home__say.s3-say{inset-block-end:calc(var(--s3-dock-h) + var(--s3-rail-h) + 2px);inline-size:max-content;max-inline-size:min(120px,27vw);font-size:13px;pointer-events:none;line-height:1.2;padding:4px 8px;border-radius:10px}
-  .s3-dock__mini{flex-direction:column;gap:2px;padding:4px 10px;font-size:13px}
+/* Tall: phones and portrait tablets. Stage on top, two columns of cards below; the main row
+   scrolls when a short phone cannot hold both. */
+@media (max-width:760px),(orientation:portrait){
+  .s3-home{gap:10px;padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+  .s3-home__main{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(112px,calc(100svh - 620px),240px) max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;gap:12px;align-content:start}
+  .s3-home__main::-webkit-scrollbar{display:none}
+  .s3-home__stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:end;justify-items:center;gap:4px}
+  .s3-home__bubble{order:2;align-self:center;justify-self:start;max-inline-size:100%;max-block-size:100%;overflow-y:auto;scrollbar-width:none;margin:0}
+  .s3-home__bubble::after{inset-block-end:auto;inset-block-start:50%;inset-inline-start:-6px;translate:0 -50%}
+  .s3-home__places{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:10px}
+  .s3-place{padding:6px;border-radius:20px}
+  .s3-place__art{flex:none;aspect-ratio:4/3;min-block-size:0;border-radius:15px}
+  .s3-place__more{inset-block-start:12px;inset-inline-end:12px}
+  .s3-place__more>i{inline-size:30px;block-size:30px;margin-inline-start:-8px}
+  .s3-home{--s3-rail-h:98px}
+  .s3-rail--plan{flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px}
+  .s3-rail--plan .s3-rail__actions .s3-rail__open,.s3-rail--plan .s3-rail__actions .s3-rail__tried{min-block-size:44px}
+  .s3-rail{justify-self:stretch;inline-size:auto}
   .s3-sheet__tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .s3-home__main{position:static}
+  .s3-home .s3-home__main>.s3-sheet{inset:68px 12px calc(max(12px,env(safe-area-inset-bottom)) + 132px)}
+}
+@media (min-width:761px) and (orientation:portrait){
+  .s3-home__main{grid-template-rows:minmax(260px,40%) max-content}
+  .s3-home__places{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .s3-home .s3-home__main>.s3-sheet{inset:84px 16px 120px}
 }
 @media (max-width:640px){
-  .s3-home{--s3-dock-h:calc(max(12px,env(safe-area-inset-bottom)) + 132px);--s3-hero-scale:.52}
-  .s3-home__header{inset-block-start:12px;inset-inline:12px}
-  .s3-home__hello{padding:8px 14px}
-  .s3-home__hello h1{font-size:24px}
-  .s3-home__hello p{font-size:14px;margin-block-start:2px}
+  .s3-home__hello{font-size:22px;padding:6px 14px}
   .s3-dock{flex-wrap:wrap;gap:6px;padding:8px}
   .s3-dock .studio-v2__action-button{min-block-size:52px;font-size:17px}
   .s3-dock__go{flex:1 1 100%}
-  .s3-home[data-s3-young]{--s3-portal:max(var(--k-hit-young,72px),88px)}
-  .s3-dock__mini{flex:1 1 25%;inline-size:auto;min-inline-size:0;block-size:52px;padding:4px 6px;font-size:13px}
+  .s3-dock__mini{flex:1 1 40%;inline-size:auto;min-inline-size:0;block-size:48px;padding:4px 6px;font-size:14px}
   .s3-sheet{padding:12px}
   .s3-tile__title{font-size:14.5px}
-  .s3-portal__label{font-size:12px;padding:0 10px}
-  .s3-home{--s3-place-w:132px}
+  .s3-place__text{padding:6px 4px 2px}
+  .s3-place__text strong{font-size:15.5px}
+  .s3-place__text small{font-size:12.5px}
 }
 @media (max-width:640px) and (max-height:700px){
-  /* Short phones (SE, 360x640): a little smaller everywhere, so three rows of places fit. */
-  .s3-home{--s3-dock-h:calc(max(12px,env(safe-area-inset-bottom)) + 120px);--s3-rail-h:150px;--s3-portal:54px;--s3-label-h:26px;--s3-portal-gap:4px;--s3-hero-scale:.44}
-  .s3-dock .studio-v2__action-button{min-block-size:48px}
-  .s3-home[data-s3-young]{--s3-portal:var(--k-hit-young,72px)}
-  .s3-home__hello{padding:6px 12px}
-  .s3-home__hello h1{font-size:22px}
-  .s3-home__guide{margin-block-start:2px}
-  .s3-dock__mini{block-size:44px;font-size:13px;gap:1px}
-  .s3-dock__mini>svg{inline-size:18px;block-size:18px}
-  .s3-rail{padding-block:8px}
-  .s3-rail__text>.s3-rail__say{padding:0 2px;background:none;box-shadow:none}
+  .s3-home{gap:8px}
+  .s3-home__main{gap:8px}
+  .s3-place__art{aspect-ratio:16/10}
+  .s3-place__text small{display:none}
+  .s3-home__bubble{padding:8px 10px}
+  .s3-home__bubble>p{font-size:14px}
+  .s3-dock .studio-v2__action-button{min-block-size:46px}
+  .s3-dock__mini{block-size:44px;font-size:13px}
 }
-@media (max-width:640px) and (min-height:860px){.s3-home{--s3-hero-scale:.6}}
-@media (min-width:641px) and (orientation:portrait){.s3-home{--s3-hero-scale:.8}}
-
-/* Short landscape (a phone on its side): the rail sits beside the dock, one row (the plan
-   line rides in the greeting card); the places use the whole band above. */
+/* Short landscape (a phone on its side): the rail beside the dock in one row; smaller cards. */
 @media (orientation:landscape) and (max-height:520px){
-  /* The whole valley fits the screen: no scrolling to reach the dock. */
-  .s3-home{min-block-size:max(320px,100svh);--s3-dock-h:calc(max(10px,env(safe-area-inset-bottom)) + 70px);--s3-rail-h:0px;--s3-rail-w:min(400px,46%);--s3-hero-at:50%;--s3-hero-scale:.42;--s3-portal:56px;--s3-label-h:26px;--s3-portal-gap:4px;--s3-place-w:150px}
-  .s3-portal{--x:var(--wx);--y:var(--wy)}
-  /* No hero yet: Sprout's bubble sits beside Sprout, below the portal row. */
-  .s3-home .s3-home__say.s3-say{inset-block-end:calc(var(--s3-dock-h) + 24px);inset-inline-start:calc(var(--s3-hero-at) + 34px);transform:none;max-inline-size:170px;font-size:13px;padding:6px 10px;border-radius:14px;pointer-events:none}
-  .s3-home__header{inset-block-start:10px}
-  .s3-home__hello{padding:6px 14px}
-  .s3-home__hello h1{font-size:22px}
-  .s3-home__hello p{font-size:13.5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-  .s3-portal__label{font-size:12px;padding:0 10px}
-  .s3-dock{inset-block-end:max(10px,env(safe-area-inset-bottom));inset-inline-end:calc(24px + var(--s3-rail-w));padding:8px;gap:6px}
-  .s3-dock .studio-v2__action-button{min-block-size:48px;font-size:15px;padding:0 10px;white-space:nowrap}
-  .s3-home[data-s3-young]{--s3-portal:var(--k-hit-young,72px)}
-  .s3-dock__mini{min-inline-size:48px;block-size:48px;flex-direction:column;gap:0;padding:2px 6px;font-size:13px;line-height:1.05}
-  /* Let's play and Let's make share the short dock beside the rail: tighter words, no clipping. */
-  .s3-dock__go{gap:6px}
-  .s3-dock__go .studio-v2__action-button{font-size:14px;padding:0 8px}
-  .s3-dock__go~.s3-dock__mini,.s3-dock .s3-dock__mini{padding:2px 4px;font-size:12px}
+  .s3-home{min-block-size:max(320px,100svh);--s3-rail-h:62px;grid-template-columns:minmax(0,1fr) min(440px,46vw);grid-template-rows:auto minmax(0,1fr) var(--s3-rail-h);grid-template-areas:"head head" "main main" "dock rail";gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+  .s3-home__hello{font-size:20px;padding:4px 14px}
+  .s3-home__main{grid-template-columns:minmax(260px,36%) minmax(0,1fr);gap:12px}
+  .s3-home__stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:end;justify-items:center;gap:4px}
+  .s3-home__bubble{order:2;align-self:center;justify-self:start;max-inline-size:100%;margin:0;padding:6px 10px}
+  .s3-home__bubble::after{inset-block-end:auto;inset-block-start:50%;inset-inline-start:-6px;translate:0 -50%}
+  .s3-home__bubble>p{font-size:13px}
+  .s3-home__bubble>strong{font-size:14px}
+  .s3-home__take{min-block-size:44px;font-size:13px;padding:0 12px}
+  .s3-home__places{gap:8px}
+  .s3-place{padding:5px;border-radius:16px}
+  .s3-place__art{min-block-size:40px;border-radius:12px}
+  .s3-place__text{padding:4px 4px 0}
+  .s3-place__text strong{font-size:14px}
+  .s3-place__text small{display:none}
+  .s3-home__bubble{padding:8px 10px}
+  .s3-home__bubble>p{font-size:14px}
+  .s3-place__more{display:none}
+  .s3-dock{padding:6px;gap:6px}
+  .s3-dock .studio-v2__action-button{min-block-size:46px;font-size:15px;padding:0 10px;white-space:nowrap}
+  .s3-dock__mini{block-size:46px;flex-direction:column;gap:0;padding:2px 8px;font-size:12px;line-height:1.05}
   .s3-dock__mini>svg{inline-size:18px;block-size:18px}
-  .s3-rail{inset-block-end:max(10px,env(safe-area-inset-bottom));inset-inline:auto 12px;block-size:64px;max-block-size:64px;flex-direction:row;align-items:center;padding:8px 10px}
-  .s3-rail .s3-rail__text>h2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:18px;font-size:15px}
-  .s3-rail__actions{flex:none}
-  .s3-rail__open,.s3-rail .s3-rail__tried{flex:none;min-block-size:46px}
-  .s3-rail--quest{padding:4px}
-  .s3-rail__quest{min-block-size:52px}
-  /* The one-row rail is 64 px tall: the line under the title stays on one line here. */
-  .s3-rail__quest small{display:block;white-space:nowrap;text-overflow:ellipsis}
+  .s3-rail{inline-size:100%;block-size:auto;align-self:stretch;flex-direction:row;align-items:center;padding:4px 8px}
+  .s3-rail--quest{padding:2px}
+  .s3-rail__quest{min-block-size:0;padding-block:2px}
+  .s3-rail__quest small{display:none!important}
+  .s3-rail__dots{display:none}
+  .s3-rail .s3-rail__text>h2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:18px;font-size:14px}
+  .s3-rail__text>p{display:none}
+  .s3-rail__quest{min-block-size:46px}
+
+  .s3-rail__open,.s3-rail .s3-rail__tried{flex:none;min-block-size:44px;padding-inline:8px!important;font-size:14px}
+  .s3-rail__text>h2>small{display:none}
   .s3-sheet{padding:10px 12px;gap:10px}
   .s3-sheet__tiles{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
   .s3-tile{padding:5px}
@@ -429,3 +440,5 @@
 .s3-rail__thumb img{inline-size:100%;block-size:100%;object-fit:cover;display:block}
 @media (orientation:landscape) and (max-height:520px){.s3-rail__thumb{inline-size:44px;block-size:44px}}
 .s3-rail__thumb .studio-activity-picture__symbol{display:none}
+
+@media (prefers-reduced-motion:reduce){.s3-place,.s3-home__bubble,.s3-home__hello{animation:none!important;transition:none!important}}
