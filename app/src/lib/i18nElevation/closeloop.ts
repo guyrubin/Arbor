@@ -165,7 +165,7 @@ export const he: Record<string, string> = {
   "elev.closeloop.entry.close": "סגירה",
   "elev.closeloop.entry.edit": "לערוך את הרגע",
   "elev.closeloop.entry.noted": "תועד על ידי",
-  "elev.closeloop.entry.suggested": "הניסוח הוצע על ידי Arbor",
+  "elev.closeloop.entry.suggested": "הניסוח הוצע על ידי ארבור",
   "elev.closeloop.entry.when": "מתי",
 
   "elev.closeloop.recap.builtin": "ארבור הרכיב את זה מהספירות שלכם השבוע.",

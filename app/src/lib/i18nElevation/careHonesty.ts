@@ -503,7 +503,7 @@ export const he: Record<string, string> = {
   "elev.packet.section.development": "תמונת התפתחות",
   "elev.packet.section.tried": "מה כבר ניסינו",
   "elev.packet.section.everydayPlans": "תוכניות אתגר (תוכניות בספר מצויר)",
-  "elev.packet.note.everydayPlans": "תוכניות שההורה הרכיב מתבניות שנבדקו של Arbor ואישר; הלילות הם אישורים של ההורה עצמו — ספירה, לא שיעור.",
+  "elev.packet.note.everydayPlans": "תוכניות שההורה הרכיב מתבניות שנבדקו של ארבור ואישר; הלילות הם אישורים של ההורה עצמו — ספירה, לא שיעור.",
   "elev.packet.item.everydayPlan.active.one": "{title} — התחילה ב-{date}, תוכנית של {days} ימים, לילה אחד אושר על ידי ההורה.",
   "elev.packet.item.everydayPlan.active.other": "{title} — התחילה ב-{date}, תוכנית של {days} ימים, {n} לילות אושרו על ידי ההורה.",
   "elev.packet.item.everydayPlan.closed.one": "{title} — התחילה ב-{date}, תוכנית של {days} ימים, לילה אחד אושר על ידי ההורה (נסגרה).",

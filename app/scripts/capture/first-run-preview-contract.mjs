@@ -125,7 +125,7 @@ export function firstRunPreviewText(lang) {
     purpose: lang === 'he' ? 'כתבו רגע אחד ששמתם לב אליו. המילים שלכם יישמרו לצד השאלה ברשומות שלכם.' : 'Write one moment you noticed. Your words will stay with this question in your record.',
     chosen: lang === 'he' ? 'השאלה שבחרתם' : 'The question you chose',
     answer: lang === 'he' ? 'מה שמתם לב אליו' : 'What you noticed',
-    suggested: lang === 'he' ? 'הניסוח הוצע על ידי Arbor' : 'Wording suggested by Arbor',
+    suggested: lang === 'he' ? 'הניסוח הוצע על ידי ארבור' : 'Wording suggested by Arbor',
     parentAuthor: lang === 'he' ? 'אתם' : 'You',
     history: lang === 'he' ? 'תיעדתם את מה ששמתם לב אליו' : 'You recorded what you noticed',
     try: lang === 'he' ? 'ננסה את זה היום' : "I'll try it today",
