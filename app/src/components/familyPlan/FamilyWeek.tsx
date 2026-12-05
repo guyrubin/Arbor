@@ -11,7 +11,7 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, dayShort, momentLabel, rangeLabel, weekdayLong, weekdayShort, whenLabel, type Lang } from "./format";
 import { StateMark, coveredLine, kindIcon, laneLabel, nameOf, reasonLine, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
-import { AdultAvatar, type AdultIdentity } from "./adultTone";
+import { AdultAvatar, adultTone, type AdultIdentity } from "./adultTone";
 
 export interface WeekViewProps {
   plan: FamilyPlanApi;
@@ -30,17 +30,47 @@ export interface WeekViewProps {
   stamp: FamilyStamps;
 }
 
-/** The fortnight's figures: counts with units (FAMILY-08 — a ring and bars await the owner's decision). */
-export function FortnightFigs({ plan, c, size }: { plan: FamilyPlanApi; c: FamilyPlanCopy; size: "sm" | "md" }) {
+/**
+ * The fortnight's coverage, counted: covered (an adult has it, or it is done)
+ * of all its dates, then the open dates by their own state — nobody yet, asked
+ * (waiting for an answer), clash — so each chip matches its dates' colour.
+ */
+export function fortnightCover(plan: Pick<FamilyPlanApi, "fortnight">): { covered: number; total: number; none: number; asked: number; clash: number } {
   const f = plan.fortnight;
-  const covered = f.covered.filter((r) => r.state === "covered").length;
-  const need = f.needs.length;
-  const clash = f.needs.filter((r) => r.state === "clash").length;
+  const n = (st: string) => f.needs.filter((r) => r.state === st).length;
+  return { covered: f.covered.length, total: f.covered.length + f.needs.length, none: n("none"), asked: n("asked"), clash: n("clash") };
+}
+
+const RING_R = 22;
+const RING_C = 2 * Math.PI * RING_R;
+
+/**
+ * FAMILY-08 (AB-Family-Week, owner decision A2-04): the fortnight's coverage
+ * card on the desk — a ring filled by the share of dates an adult has,
+ * "N of M covered", and a chip per open state (nobody yet amber, asked blue
+ * striped, clash orange-red), each with its state mark so colour is never the
+ * only cue. It counts the family's logistics; nothing here is about the child.
+ * The phone draws no card: its title is "N of M covered" (AB-FamilyWeek-Phone 1).
+ */
+export function FortnightFigs({ plan, c }: { plan: FamilyPlanApi; c: FamilyPlanCopy }) {
+  const { covered, total, none, asked, clash } = fortnightCover(plan);
+  const off = total > 0 ? RING_C * (1 - covered / total) : RING_C;
   return (
-    <div className="fw-figs" data-testid="family-week-figs">
-      {covered > 0 && <Fig size={size} n={covered} unit={c.figCovered(covered)} />}
-      {need > 0 && <Fig size={size} n={need} unit={c.figNeed(need)} />}
-      {clash > 0 && <Fig size={size} n={clash} unit={c.figClash(clash)} />}
+    <div className="fw-cover" data-testid="family-week-figs" data-covered={covered} data-total={total}>
+      <svg className="fw-ring" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true" data-testid="family-week-ring">
+        <circle className="track" cx="27" cy="27" r={RING_R} fill="none" strokeWidth="7" />
+        {covered > 0 && <circle className="fill" cx="27" cy="27" r={RING_R} fill="none" strokeWidth="7" strokeLinecap="round" strokeDasharray={RING_C.toFixed(1)} strokeDashoffset={off.toFixed(1)} transform="rotate(-90 27 27)" />}
+      </svg>
+      <span className="fw-cover-t">
+        <b>{c.coverOf(covered, total)}</b>
+        {none + asked + clash > 0 && (
+          <span className="fw-cover-chips">
+            {none > 0 && <span className="fw-stchip none" data-state="none"><StateMark state="none" />{none} {c.figNeed(none)}</span>}
+            {asked > 0 && <span className="fw-stchip asked" data-state="asked"><StateMark state="asked" />{asked} {c.figAsked(asked)}</span>}
+            {clash > 0 && <span className="fw-stchip clash" data-state="clash"><StateMark state="clash" />{clash} {c.figClash(clash)}</span>}
+          </span>
+        )}
+      </span>
     </div>
   );
 }
@@ -51,10 +81,10 @@ const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
  * H06 — Family › Next two weeks, desk (AB-Family-Week). The main column is
  * the fortnight: a lane per adult and a Nobody yet lane across fourteen days,
  * each block a kind icon, a short label and its time on its own line, its
- * state a shape and a word (FAMILY-01's colours await the owner). An asked
+ * state a colour with a shape and a word (FAMILY-01). An asked
  * date sits in the asked adult's lane AND in Nobody yet: asked is not
  * accepted. Below: get ready by day, and what Arbor caught with who's carrying
- * (counts, not a score) and each adult's usual week as a parent entered it.
+ * (a bar per adult in their colour, with its count: FAMILY-08, not a score) and each adult's usual week as a parent entered it.
  * The page rail is the selected date: its line, Arbor suggests (from the usual
  * weeks a parent entered, never a calendar; the parent sends the ask), what
  * to get ready, its reminders, and the evening line card.
@@ -68,6 +98,7 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
   const range = rangeLabel(f.days[0], f.days[f.days.length - 1], lang, c, true);
   const weekStart = (day: string) => parseDay(day).getDay() === (lang === "he" ? 0 : 1);
   const caught = plan.caught;
+  const carryMax = Math.max(1, ...plan.carry.map((a) => a.dates));
   const undone = plan.prepDays.reduce((n, d) => n + d.lines.filter((l) => !l.prep.done).length, 0);
   const selItem = selected?.item ?? null;
   const railPrimary = !!selItem && selItem.status === "open" && (!selItem.holder || selected?.state === "clash") && selItem.request?.status !== "asked";
@@ -94,7 +125,7 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
               <span className="kicker">{c.famCrumb(c.views.weeks, range)}</span>
               <h1 className="hero fw-h1" id="fw-title">{c.weekTitleA} <em>{c.weekTitleEm}</em></h1>
             </div>
-            {rows.length > 0 && <div className="fw-figcard"><FortnightFigs plan={plan} c={c} size="sm" /></div>}
+            {rows.length > 0 && <div className="fw-figcard"><FortnightFigs plan={plan} c={c} /></div>}
           </div>
           {rows.length === 0 ? <p className="small">{c.fortnightEmpty}</p> : (
             <div className="fw-card">
@@ -185,11 +216,12 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
               <div className="vh"><h2 className="fw-hd">{c.carryTitle}</h2></div>
               <ul className="fw-carry">
                 {plan.carry.map((a) => (
-                  <li key={a.adult.uid}>
-                    <span className="line" style={{ gap: 10, alignItems: "center" }}>
+                  <li key={a.adult.uid} data-testid="family-week-carry">
+                    <span className="fw-bar-row">
                       <AdultAvatar adult={a.adult} id={identity} c={c} />
                       <bdi className="small" style={{ fontWeight: 600, color: "var(--ink)" }}>{adultLabel(a.adult, plan.me.uid, c)}</bdi>
-                      <span style={{ marginInlineStart: "auto" }}><Fig size="text" n={a.dates} unit={c.figDates(a.dates)} /></span>
+                      <span className="fw-bar" aria-hidden="true"><i style={{ width: `${(a.dates / carryMax) * 100}%`, background: adultTone(a.adult.uid, identity.roster).bar }} /></span>
+                      <span className="fw-bar-n">{a.dates}<small>{c.figDates(a.dates)}</small></span>
                     </span>
                     <UsualWeek plan={plan} adult={a.adult} c={c} compact />
                   </li>
