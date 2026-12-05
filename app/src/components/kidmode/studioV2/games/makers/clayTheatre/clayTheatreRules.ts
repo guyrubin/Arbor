@@ -364,3 +364,11 @@ export const toSet = (layout: Pick<StageLayout, 'unit' | 'ox' | 'oy'>, p: Pt): P
 export function clayLine(template: string, ...values: (string | number)[]): string {
   return template.replace(/\{(\d)\}/g, (_match, slot: string) => String(values[Number(slot)] ?? ''));
 }
+
+/** KS-05: where the props carried from Story Stage ("Make a puppet") stand on the set, in clay
+ *  units with their foot on the floor: at the felt cloth's outer edges, so the hero keeps the middle. */
+export function stagePropSpots(cloth: { x: number; w: number }, count: number): Pt[] {
+  const inset = Math.min(34, cloth.w * 0.09);
+  const at = [cloth.x + inset, cloth.x + cloth.w - inset, cloth.x + inset * 2.6];
+  return at.slice(0, Math.max(0, Math.min(3, count))).map(x => [x, GROUND] as Pt);
+}
