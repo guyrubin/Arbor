@@ -383,3 +383,8 @@ html[lang="he"] .arbor-app .pr-page .pr-eyebrow, html[lang="he"] .arbor-app .pr-
 .pr-door { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 52px; padding-inline: 14px; border-radius: 16px; background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); font: 600 13px/1.25 var(--font-sans); color: var(--arbor-ink); text-decoration: none; }
 .pr-back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font: 600 13px/1 var(--font-sans); color: var(--arbor-ink-soft); text-decoration: none; }
 .pr-screen-k { margin-block-end: -4px; }
+/* S5C2-02: a thing kept but not filed yet: a hollow neutral ring, never an area's hue. */
+.pr-week-dots i.pr-dot-unfiled, .pr-week-key i.pr-dot-unfiled { background: transparent; box-shadow: inset 0 0 0 2px var(--arbor-muted); }
+/* S5C2-04: back link at the start, the screen's eyebrow at the end, one row. */
+.pr-screen-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pr-screen-row .pr-screen-k { margin: 0; text-align: end; }

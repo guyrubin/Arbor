@@ -132,7 +132,8 @@ describe("AB-Child-D Moments: one dated journal", () => {
   });
 
   it("counts only the parent's kept record; the evidence sheet frosts the page behind it", () => {
-    expect(body).toContain("o.childId === childProfile.id && isMomentRecord(o)");
+    // S5C2-01: the kept record (isMomentRecord inside fileOnRecord, pinned in portraitRings.test) filed the Portrait's way.
+    expect(body).toContain("fileOnRecord(record.observations.filter(o => o.childId === childProfile.id), milestones)");
     expect(body).toContain("<Surface open={!!selected} onClose={() => closeSelection()} scrimBlur title=");
   });
 

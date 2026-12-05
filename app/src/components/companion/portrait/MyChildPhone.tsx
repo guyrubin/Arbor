@@ -36,6 +36,10 @@ export interface MyChildPhoneProps {
   screen: MyChildPhoneScreen;
   /** Moments stamps its own modules: inside it, the week card is part of the toolbar module. */
   stampModule?: boolean;
+  /** S5C2-04: the way back to the portrait, set on the eyebrow's row (the board's top row). */
+  back?: React.ReactNode;
+  /** S5C2-02: kept entries not filed on an area yet (their dates), so the line and the weeks add up to Moments' "All". */
+  unfiled?: readonly string[];
   /** S5C1-05: the record's one start date (Moments' and Portrait's eyebrows); the leaves' first date when absent. */
   since?: string | null;
 }
@@ -56,7 +60,8 @@ export function parsePhoneScreen(raw: string | null | undefined): MyChildPhoneSc
  * The reading is about WHERE things were noticed, from the place the parent
  * tagged on each moment; it never reads how the child is doing.
  */
-export default function MyChildPhone({ leaves, picks, name, copy, now, screen, stampModule = true, since }: MyChildPhoneProps) {
+const NO_UNFILED: readonly string[] = [];
+export default function MyChildPhone({ leaves, picks, name, copy, now, screen, stampModule = true, since, unfiled = NO_UNFILED, back }: MyChildPhoneProps) {
   const { childProfile, behaviorLogs, milestones, restoreMilestone } = useArbor();
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -108,27 +113,41 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
 
   return (
     <div className="pr-phone" {...(stampModule ? { "data-module": "child-portrait-phone" } : {})} data-testid="mychild-phone" data-screen={screen}>
-      <p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p>
+      {back ? (
+        <div className="pr-screen-row">{back}<p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p></div>
+      ) : <p className="pr-eyebrow pr-screen-k" data-testid="phone-screen-eyebrow">{eyebrow}</p>}
       {screen === "week" && <section className="pr-card" data-testid="phone-weeks" aria-labelledby="pr-weeks-title">
         <h2 className="pr-card-t" id="pr-weeks-title">{fill(copy.weeksTitle, { name: firstName })}</h2>
-        {summary.first && <p className="pr-card-s">{fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(since ?? summary.first, lang), k: summary.areas })}</p>}
+        {(summary.first || unfiled.length > 0) && <p className="pr-card-s" data-testid="phone-weeks-sub">
+          {summary.first && fill(copy.weeksSub, { n: summary.things, date: fmtDayMonth(since ?? summary.first, lang), k: summary.areas })}
+          {unfiled.length > 0 && <>{summary.first ? " " : ""}{unfiled.length === 1 ? copy.weeksUnfiledOne : fill(copy.weeksUnfiled, { u: unfiled.length })}</>}
+        </p>}
         {/* Polish 2 Dec (AB-MyChild-Phone): one bordered list, a rule between weeks; the count at the end, 0 for a quiet week. */}
         <ol className="pr-weeks">
-          {weeks.map((w) => (
-            <li key={w.start} className="pr-week" data-testid="phone-week" data-count={w.leaves.length}>
+          {weeks.map((w) => {
+            // S5C2-02: a week counts every thing kept in it; one not filed yet is a neutral dot.
+            const from = Date.parse(`${w.start}T00:00:00`);
+            const until = from + 7 * 86_400_000;
+            const waiting = unfiled.filter((at) => { const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(at) ? `${at}T12:00:00` : at); return ms >= from && ms < until; }).length;
+            const n = w.leaves.length + waiting;
+            return (
+            <li key={w.start} className="pr-week" data-testid="phone-week" data-count={n}>
               <span className="pr-week-d">{fmtDayMonth(`${w.start}T12:00:00`, lang)}</span>
-              {w.leaves.length ? (
+              {n ? (
                 <span className="pr-week-dots" aria-hidden="true">
                   {w.leaves.slice(0, 12).map((l) => <i key={l.id} style={{ background: l.kind === "hard" ? HARD_MARK : areaHue(l.domain) }} />)}
+                  {Array.from({ length: Math.max(0, Math.min(waiting, 12 - w.leaves.length)) }, (_, i) => <i key={`u${i}`} className="pr-dot-unfiled" />)}
                 </span>
               ) : <em className="pr-week-none">{copy.weekNone}</em>}
-              <b className="pr-week-n arbor-num">{w.leaves.length}</b>
+              <b className="pr-week-n arbor-num">{n}</b>
             </li>
-          ))}
+            );
+          })}
         </ol>
-        {weekAreas.length > 0 && (
+        {(weekAreas.length > 0 || unfiled.length > 0) && (
           <ul className="pr-week-key" aria-hidden="true">
             {weekAreas.map((d) => <li key={d}><i style={{ background: areaHue(d) }} />{area(d)}</li>)}
+            {unfiled.length > 0 && <li><i className="pr-dot-unfiled" />{j.waitingArea}</li>}
           </ul>
         )}
         <p className="pr-foot">{fill(copy.weeksFoot, { name: firstName }, gender)}</p>
@@ -175,7 +194,8 @@ export default function MyChildPhone({ leaves, picks, name, copy, now, screen, s
           </>
         ) : (
           <>
-            <h2 className="pr-card-t" id="pr-pattern-title">{copy.patternReading}</h2>
+            {/* S5C2-04: with no pattern there is no reading to title; the card names the door it came from. */}
+            <h2 className="pr-card-t" id="pr-pattern-title">{j.phone.patternDoor}</h2>
             <p className="pr-foot" data-testid="pattern-none">{copy.patternNone}</p>
           </>
         )}

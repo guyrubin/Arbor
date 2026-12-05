@@ -298,7 +298,7 @@ export function dayStrip(observations: readonly Observation[], now: Date, days =
 }
 
 /** How many moments each area holds (registry order; a moment in two areas counts in both), and the hard moments. */
-export function journalCounts(observations: readonly Observation[]): { all: number; hard: number; areas: { domain: DomainId; n: number }[] } {
+export function journalCounts(observations: readonly Observation[]): { all: number; hard: number; unfiled: number; areas: { domain: DomainId; n: number }[] } {
   const areas = DOMAIN_IDS.map(domain => ({ domain, n: observations.reduce((n, o) => (o.domains.includes(domain) ? n + 1 : n), 0) }));
-  return { all: observations.length, hard: observations.filter(o => isKind(o, "hard")).length, areas };
+  return { all: observations.length, hard: observations.filter(o => isKind(o, "hard")).length, unfiled: observations.filter(o => o.domains.length === 0).length, areas };
 }

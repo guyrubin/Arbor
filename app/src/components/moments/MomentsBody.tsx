@@ -21,7 +21,7 @@ import { PORTRAIT_COPY } from "../companion/portraitCopy";
 import { portraitEvidenceLines, reviewedPortraitDraft } from "../companion/portraitEvidence";
 import { openFamilyTopicSheet } from "../companion/familyTopicEvents";
 import { PLACE_LABEL_KEYS } from "../overview/CaptureWhereArea";
-import { dayIdOf, dayStrip, inFilter, isKind, isMomentRecord, journalCounts, journalWeeks, parseJournalFilter, placeOf, recordSinceIso, type JournalFilter } from "./momentsModel";
+import { dayIdOf, dayStrip, inFilter, isKind, journalCounts, journalWeeks, parseJournalFilter, placeOf, recordSinceIso, type JournalFilter } from "./momentsModel";
 import { DsRoot } from "../../design/primitives";
 import { useComposition } from "../../design/useComposition";
 import { fmtDayMonthLongV10, fmtDayTimeV10, fmtDayV10 } from "../../lib/formatDate";
@@ -34,7 +34,7 @@ import KeptThingsPage from "../kept/KeptThingsPage";
 import { useNoticePicks } from "../companion/NoticeNext";
 import { useNowClock } from "../companion/useNowClock";
 import MyChildPhone from "../companion/portrait/MyChildPhone";
-import { placePattern, portraitLeaves } from "../companion/portrait/portraitRings";
+import { fileOnRecord, placePattern, portraitLeaves } from "../companion/portrait/portraitRings";
 import { portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
 import WaitingQueue from "./WaitingQueue";
 import ArborNoticed from "./ArborNoticed";
@@ -112,7 +112,9 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const record = useObservationRecord();
   // Moments shows the parent's kept record only: a child's own practice, a
   // screening's answers and a measurement never enter a card or a count.
-  const observations = useMemo(() => record.observations.filter(o => o.childId === childProfile.id && isMomentRecord(o)), [record.observations, childProfile.id]);
+  // S5C2-01: every entry filed by the Portrait's one filing (recordAreas), so a
+  // chip, a row's area and the Portrait's wedge count the same things.
+  const observations = useMemo(() => fileOnRecord(record.observations.filter(o => o.childId === childProfile.id), milestones), [record.observations, childProfile.id, milestones]);
   // N-Moments-D: the pill row ends with the Professional view link (the same view the rail's door opens).
   useShellRowEnd({ link: { label: t("elev.shelfJournal.flip"), onClick: () => goToRoute("journal", { view: "pro" }), testId: "moments-row-pro" } });
   const newestFirst = useMemo(() => [...observations].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), [observations]);
@@ -135,6 +137,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
   const shown = useMemo(() => (day ? filtered.filter(o => dayIdOf(o.at) === day) : filtered), [filtered, day]);
   const weeks = useMemo(() => journalWeeks(shown), [shown]);
   const since = useMemo(() => recordSinceIso(observations), [observations]);
+  const unfiledDates = useMemo(() => observations.filter(o => o.domains.length === 0).map(o => o.at), [observations]);
 
   // Phone (AB-MyChild-Phone): Moments opens as the record week by week.
   const leaves = useMemo(() => (desk ? null : portraitLeaves(record.observations.filter(o => o.childId === childProfile.id), milestones, record.sources.behaviorLogs ?? behaviorLogs ?? [], now)),
@@ -444,7 +447,7 @@ export default function MomentsBody({ primaryMoveProps, toolbarModule, viewModul
       ) : (
         <div className="mj-stack">
           <div {...toolbarModule} className="mj-stack">
-            {!reader && leaves && <MyChildPhone leaves={leaves} picks={picks} name={firstName} copy={prc} now={now} screen="week" stampModule={false} since={since} />}
+            {!reader && leaves && <MyChildPhone leaves={leaves} picks={picks} name={firstName} copy={prc} now={now} screen="week" stampModule={false} since={since} unfiled={unfiledDates} />}
             {!reader && (
               <nav className="mj-doors" aria-label={c.phone.time}>
                 {hasPattern && <a className="mj-door" href={`#${routeHash("development", { screen: "pattern" })}`} data-testid="moments-door-pattern">{c.phone.patternDoor}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></a>}

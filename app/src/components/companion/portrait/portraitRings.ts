@@ -1,11 +1,12 @@
 /**
  * H15 / H16 / H25 (Arbor 2.0) — the growth rings' read model. Pure.
  *
- * A LEAF is one thing the parent recorded, in their own words or by a tap:
- * every parent-written entry of the record (the same set the area tiles quote,
- * lib/milestones/domainMap `isParentWorded`), filed on the area its Seen-it
- * count uses (`quotedDomains`). The words a parent kept for a thing seen (its
- * keepsake) belong to that thing seen, so they are its words, not a second leaf.
+ * A LEAF is one thing the parent kept: every entry of Moments' record
+ * (`isMomentRecord`: never a child's own practice, a check or a measurement),
+ * filed by `recordAreas` (S5C2-01: the same filing Moments' chips and an
+ * area's page count, so the three pages give one count per area). The words a
+ * parent kept for a thing seen (its keepsake) belong to that thing seen, so
+ * they are its words, not a second leaf.
  *
  * The rings are eight equal wedges, clockwise from the top in BOTH languages
  * (AB-Hebrew-Phone: the screen mirrors, the rings do not). A wedge is the same
@@ -17,8 +18,10 @@ import type { BehaviorLog, Milestone } from "../../../types";
 import { DOMAIN_IDS, type DomainId } from "../../../lib/domains/registry";
 import { domainHue, domainInk, domainSoft } from "../../../lib/domains/visuals";
 import { INCIDENT_TYPES } from "../../../content/behaviorTaxonomy";
-import { isParentWorded, milestoneShelfIndex, quotedDomains } from "../../../lib/milestones/domainMap";
+import { milestoneShelfIndex } from "../../../lib/milestones/domainMap";
 import type { Observation } from "../../../lib/observations";
+import { shelfDef, shelfOfOrUndefined, type ShelfId } from "../../../lib/shelves/registry";
+import { isMomentRecord } from "../../moments/momentsModel";
 
 /** What a leaf is. A hard moment is drawn as a rose heart: kept, never a step back. */
 export type LeafKind = "seen" | "moment" | "hard" | "word" | "kept" | "note";
@@ -76,13 +79,13 @@ export function portraitLeaves(
     if (o.value.type === "keepsake" && seenIds.has(o.value.milestoneId) && o.value.note.trim()) words.set(o.value.milestoneId, o.value.note.trim());
   }
   for (const o of observations) {
-    if (!isParentWorded(o)) continue;
+    if (!isMomentRecord(o)) continue;
     const at = Date.parse(o.at);
     if (!Number.isFinite(at) || at > until) continue;
     if (o.value.type === "keepsake" && seenIds.has(o.value.milestoneId)) continue;
     const kind = leafKind(o, logs);
     const milestoneId = o.value.type === "milestone" || o.value.type === "keepsake" ? o.value.milestoneId : undefined;
-    for (const domain of quotedDomains(o, shelfById)) {
+    for (const domain of recordAreas(o, shelfById)) {
       out[domain].push({
         id: o.id, domain, at: o.at, kind, observation: o,
         ...(milestoneId ? { milestoneId } : {}),
@@ -92,6 +95,44 @@ export function portraitLeaves(
   }
   for (const d of DOMAIN_IDS) out[d].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
   return out;
+}
+
+/**
+ * S5C2-01 — the ONE filing of a kept entry, shared by every My child page
+ * (Portrait rings, Moments' chips and rows, an area's wheel, list and count),
+ * so one area is never counted two ways. A thing seen (or the keepsake kept for
+ * it) files on the ONE area its Seen-it count uses (its shelf's area); every
+ * other entry keeps its own areas. An entry with none is "not filed yet".
+ */
+export function recordAreas(o: Observation, shelfById: ReadonlyMap<string, ShelfId>): readonly DomainId[] {
+  const v = o.value;
+  if (v.type !== "milestone" && v.type !== "keepsake") return o.domains;
+  const shelf = shelfById.get(v.milestoneId) ?? o.shelf ?? shelfOfOrUndefined(o);
+  return shelf ? [shelfDef(shelf).domain] : o.domains;
+}
+
+/** The kept record (Moments' set) with every entry's areas set by `recordAreas`. */
+export function fileOnRecord(observations: readonly Observation[], milestones: readonly Milestone[]): Observation[] {
+  const shelfById = milestoneShelfIndex(milestones);
+  return observations.filter(isMomentRecord).map((o) => {
+    const areas = recordAreas(o, shelfById);
+    return areas === o.domains ? o : { ...o, domains: [...areas] };
+  });
+}
+
+/** Kept entries that file on no area yet (the rest of Moments' "All"). */
+export function unfiledCount(observations: readonly Observation[], milestones: readonly Milestone[]): number {
+  return unfiledAt(observations, milestones).length;
+}
+
+/** The dates of the kept entries not filed yet (the phone's weeks count them too). */
+export function unfiledAt(observations: readonly Observation[], milestones: readonly Milestone[]): string[] {
+  return fileOnRecord(observations, milestones).filter((o) => o.domains.length === 0).map((o) => o.at);
+}
+
+/** Things kept per area: the leaves the rings draw, the one count every page shows. */
+export function keptByArea(leaves: LeavesByDomain): Record<DomainId, number> {
+  return Object.fromEntries(DOMAIN_IDS.map((d) => [d, leaves[d].length])) as Record<DomainId, number>;
 }
 
 /** Find one leaf by its address in any area. */

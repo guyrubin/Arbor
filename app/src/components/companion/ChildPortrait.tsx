@@ -32,7 +32,7 @@ import { fmtDayV10 } from "../../lib/formatDate";
 import type { BehaviorLog } from "../../types";
 import { parentWords } from "../../lib/recordCounts";
 import { ageParts, milestoneMap, type MapRow } from "./portrait/milestoneMap";
-import { areaInk, findLeaf, placePattern, portraitLeaves, recordSummary, type LeavesByDomain, type PortraitLeaf } from "./portrait/portraitRings";
+import { areaInk, findLeaf, placePattern, portraitLeaves, recordSummary, unfiledAt, type LeavesByDomain, type PortraitLeaf } from "./portrait/portraitRings";
 import { fill, portraitRingsCopy } from "./portrait/portraitRingsCopy";
 import "./childPortrait.css";
 import "./milestonesV10.css";
@@ -77,6 +77,8 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
   const logs = record.sources.behaviorLogs ?? behaviorLogs ?? [];
   const leaves = useMemo(() => portraitLeaves(observations, milestones, logs, now), [observations, milestones, logs, now]);
   const summary = useMemo(() => recordSummary(leaves), [leaves]);
+  // S5C2-02: the phone's weeks line adds the entries not filed yet, so it sums to Moments' "All".
+  const unfiled = useMemo(() => unfiledAt(observations, milestones), [observations, milestones]);
   // S5C1-05: the record's one start date, shared with Moments' eyebrow and the look-back.
   const since = useMemo(() => recordSinceIso(observations), [observations]);
   // S5C1-04: the phone's "Where things happen" door only when there is a place pattern to read.
@@ -149,10 +151,11 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           if (phoneScreen) {
             return (
               <>
-                <a className="pr-back-link" href={`#${routeHash("development")}`} data-testid="phone-screen-back">
-                  <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{j.phone.back}
-                </a>
-                <MyChildPhone leaves={leaves} picks={picks} name={name} copy={copy} now={now} screen={phoneScreen} since={since} />
+                {/* S5C2-04 (AB-MyChild-Phone): the way back and the screen's eyebrow share the top row. */}
+                <MyChildPhone leaves={leaves} picks={picks} name={name} copy={copy} now={now} screen={phoneScreen} since={since} unfiled={unfiled}
+                  back={<a className="pr-back-link" href={`#${routeHash("development")}`} data-testid="phone-screen-back">
+                    <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{j.phone.back}
+                  </a>} />
                 {detail}
               </>
             );

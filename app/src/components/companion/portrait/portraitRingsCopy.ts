@@ -121,6 +121,8 @@ export interface PortraitRingsCopy {
   // My child on the phone (H25)
   weeksTitle: string;
   weeksSub: string;
+  weeksUnfiled: string;
+  weeksUnfiledOne: string;
   weekOf: string;
   weekNone: string;
   weeksFoot: string;
@@ -276,7 +278,9 @@ const EN: PortraitRingsCopy = {
   notSureLine: "Not sure. Arbor will describe it again another time.",
   guideNever: "a guide, never a test",
   weeksTitle: "{name}, week by week",
-  weeksSub: "{n} things kept since {date}, in {k} of 8 areas.",
+  weeksSub: "{n} things filed since {date}, in {k} of 8 areas.",
+  weeksUnfiled: "{u} more waiting to be filed.",
+  weeksUnfiledOne: "1 more waiting to be filed.",
   weekOf: "Week of {date}",
   weekNone: "nothing kept",
   weeksFoot: "What you kept, not how {name} is doing. An empty week is a busy week.",
@@ -436,7 +440,9 @@ const HE: PortraitRingsCopy = {
   notSureLine: "לא בטוחים. ארבור יתאר את זה שוב בפעם אחרת.",
   guideNever: "מדריך, אף פעם לא מבחן",
   weeksTitle: "{name}, שבוע אחרי שבוע",
-  weeksSub: "{n} דברים נשמרו מאז {date}, ב־{k} מתוך 8 תחומים.",
+  weeksSub: "{n} דברים תויקו מאז {date}, ב־{k} מתוך 8 תחומים.",
+  weeksUnfiled: "עוד {u} מחכים לתיוק.",
+  weeksUnfiledOne: "עוד אחד מחכה לתיוק.",
   weekOf: "השבוע של {date}",
   weekNone: "לא נשמר דבר",
   weeksFoot: "מה ששמרתם, לא איך {name} מתפתח/ת. שבוע ריק הוא שבוע עמוס.",

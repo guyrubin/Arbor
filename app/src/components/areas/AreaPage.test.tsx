@@ -165,4 +165,23 @@ describe("H17 · My child › an area", () => {
     expect(render()).not.toContain('data-testid="area-wheel"');
     state.comp = "desk"; state.lang = "en"; state.area = "talking"; state.obs = [];
   });
+
+  it("S5C2-01: the wheel, the list and the head count show the Portrait's own count per area (one filing, no third number)", async () => {
+    const { portraitLeaves, keptByArea } = await import("../companion/portrait/portraitRings");
+    const kept = (domain: "talking" | "feelings", i: number, over: Record<string, unknown> = {}) => ({ id: `o${domain}${i}`, childId: "child-1", at: `2026-11-1${i}T10:00:00Z`, domains: [domain], shelf: areaShelves(domain)[0], kind: "moment", value: { type: "moment", behaviorType: "Moment" }, source: "parent_typed", origin: "behaviorLogs", ...over });
+    // Invented: two words, a moment with no shelf (still Talking on the Portrait), a child's own practice (never counted).
+    state.obs = [kept("talking", 1), kept("talking", 2), kept("talking", 3, { shelf: undefined }), kept("feelings", 4), kept("talking", 5, { source: "kid_practice", value: { type: "practice", activity: "speech:s" }, origin: "speechAttempts" })];
+    const portrait = keptByArea(portraitLeaves(state.obs as never, [], [], new Date()));
+    expect(portrait.talking).toBe(3);
+    for (const lang of ["en", "he"] as const) {
+      state.lang = lang; state.area = "talking"; state.comp = "desk";
+      const html = render();
+      for (const d of DOMAIN_IDS) {
+        const wedge = html.match(new RegExp(`data-wedge="${d}" data-count="(\\d+)"`));
+        expect(Number(wedge?.[1]), `${lang} ${d}`).toBe(portrait[d]);
+      }
+      expect(html).toMatch(/data-testid="area-count"[\s\S]*?ar-count-n">3</);
+    }
+    state.lang = "en"; state.obs = [];
+  });
 });

@@ -36,7 +36,8 @@ export function wedgeLeafSpots(n: number, mid: number): { x: number; y: number; 
  * eight areas as wedges in registry order, a small icon node on the rim of
  * each, one leaf per kept entry (capped), the open area's wedge lit and its
  * count in the centre pill. It draws the SAME counts as the list beneath it
- * (`keptInArea`), so the page never tells a parent two numbers for one area.
+ * and the Portrait's rings (S5C2-01: `keptByArea` of the Portrait's leaves),
+ * so no page tells a parent two numbers for one area.
  * Counts only: no ranking, no fill level, no colour that reads good or bad.
  * The nodes mirror the list's buttons for the pointer; the list stays the one
  * keyboard and screen-reader control (the wheel is hidden from both).
