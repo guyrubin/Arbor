@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { kidBooks, kidShelfFor } from "./kidBooks";
 import { pickTonightsStory } from "./tonightsStory";
 import { fiveSmoothStones } from "../../lib/library/books/fiveSmoothStones";
-import { KidBookCover, KidBookTitleCard } from "./KidBookCover";
+import { KidBookCover, KidBookTitleCard, STORY_SCENES } from "./KidBookCover";
 import { HERO_STORIES, KID_RETIRED_STORY_IDS, KID_SHELF_STORIES, storyHasLanguage } from "../../lib/heroJourneys";
 import { kidArt, storyCoverKey } from "../../lib/kidThemeManifest";
 
@@ -176,7 +176,8 @@ describe("KidBookCover — the one cover", () => {
       expect(html, id).not.toContain("/visuals/cards/");
       // B-KID-172 re-pin: never blank paper — the one picture is the kit's hero-free reading room.
       const srcs = [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-      expect(srcs, id).toEqual([kidArt("film3d", "studio.portal.stories")!.src480]);
+      // 5 Dec: the story's own child-free scene when it has one, else the kit's reading room.
+      expect(srcs, id).toEqual([STORY_SCENES[id]?.src480 ?? kidArt("film3d", "studio.portal.stories")!.src480]);
       expect(kidArt("film3d", "studio.portal.stories")!.hasHero).toBe(false);
       expect(html, id).toContain("data-kid-book-fallback-art");
       expect(html, id).toContain("data-kid-book-titlecard");
@@ -237,7 +238,8 @@ describe("KidBookCover — the one cover", () => {
     expect(html).toContain("data-kid-book-titlecard");
     // B-KID-172 re-pin: the theme's own kit picture (its Stories door), never another theme's file.
     const srcs = [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-    expect(srcs).toEqual([kidArt("storybook", "studio.portal.stories")!.src480]);
+    // 5 Dec: Noah's Ark stands on its own painted, child-free scene.
+    expect(srcs).toEqual([STORY_SCENES["noahs-ark"].src480]);
     expect(html).not.toContain("/visuals/cards/");
     expect(html).not.toMatch(EMOJI);
     expect(html).not.toMatch(/#[0-9a-f]{3,8}\b/i);

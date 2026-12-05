@@ -58,3 +58,8 @@
 @media (forced-colors: active) {
   .arbor-play [data-kid-book][data-kid-book-layout="grid"] { border: 2px solid ButtonText !important; }
 }
+
+/* 5 Dec, the storybook cover: the child's own hero stands in the story's scene, feet on a soft
+   ground shadow, the title on the top plate. Tokens only. */
+.kid-book-cover__ground{position:absolute;inset-inline:22%;inset-block-end:5%;block-size:7%;border-radius:50%;background:var(--studio-shade);filter:blur(5px)}
+.kid-book-cover__figure{position:absolute;inset-block-end:6%;inset-inline-start:50%;translate:-50% 0;block-size:62%;inline-size:auto;max-inline-size:80%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 6px var(--studio-shade))}

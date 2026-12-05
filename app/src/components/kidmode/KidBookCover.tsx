@@ -57,6 +57,8 @@ export interface KidBookCoverProps {
    *  shown on a title card — a book whose shared cover painted another child
    *  (B-BOOK-31) still shows this child on it. Absent for a hero-less child. */
   hero?: React.ReactNode;
+  /** The child's OWN hero as a full figure (their approved sheet's sprite URL) for a title card. */
+  figure?: string | null;
 }
 
 /** B-KID-172: the kit picture a book without its own hero-free cover stands
@@ -66,6 +68,36 @@ export interface KidBookCoverProps {
 export function kidBookFallbackArt(theme: KidThemeId | undefined, plate: KidBookPlate = KID_BOOK_PLATES[0]): KidArt | null {
   return theme ? sharedKidArt(theme, plate) : null;
 }
+
+/** 5 Dec (the storybook cover): each legacy story's own painted, child-free scene, chosen from
+ *  art the app already ships (the storybook worlds, the v1 story plates and Five Smooth Stones'
+ *  cover plate). The child's OWN hero stands in it (B-BOOK-26); no other child is ever drawn.
+ *  A story not listed keeps the Studio plate below. Static first-party files, zero model calls. */
+const W2 = (name: string, position = "50% 50%"): StoryScene => ({ src: `/visuals/worlds/v2/${name}-v2.webp`, src480: `/visuals/worlds/v2/${name}-v2-480.webp`, position });
+const V1 = (name: string, position = "50% 50%"): StoryScene => ({ src: `/visuals/stories/v1/${name}-v1.webp`, src480: `/visuals/stories/v1/${name}-v1-480.webp`, position });
+export interface StoryScene { src: string; src480: string; position: string }
+export const STORY_SCENES: Readonly<Record<string, StoryScene>> = {
+  "david-and-goliath": { src: "/visuals/stories/scenes/david-and-goliath-960.webp", src480: "/visuals/stories/scenes/david-and-goliath-480.webp", position: "28% 50%" },
+  "moses-and-pharaoh": W2("story-quest", "60% 50%"),
+  "the-lion-who-was-afraid": W2("beat-keeper"),
+  "noahs-ark": W2("mood-mountain", "62% 50%"),
+  "jonah-and-the-great-fish": V1("cloud-orchestra", "30% 50%"),
+  "the-dragon-of-responsibility": W2("spell-forge", "40% 50%"),
+  "jacob-wrestling-the-angel": V1("lantern-path", "45% 50%"),
+  "the-garden-of-forgotten-seeds": W2("pattern-power"),
+  "king-solomons-choice": W2("tonight-story", "60% 50%"),
+  "the-broken-music-box": W2("sound-lab", "55% 50%"),
+  "the-found-acorn-crown": W2("hero-stories", "40% 50%"),
+  "the-two-gifts": W2("mimic-studio", "55% 50%"),
+  "leave-the-tent": W2("play-together", "35% 50%"),
+  "the-two-paths-through-the-meadow": W2("hero-pose", "60% 50%"),
+  "the-two-mothers-and-the-quiet-judge": W2("tonight-story", "45% 50%"),
+  "the-tyrant-and-the-town": W2("story-quest", "85% 50%"),
+  "the-friendly-monster": W2("mind-vault", "40% 50%"),
+  "the-lantern-path": V1("lantern-path"),
+  "the-cloud-orchestra": V1("cloud-orchestra"),
+  "the-little-bridge-builders": V1("little-bridge-builders"),
+};
 
 /** KS3-I C8 (UX-8): the shipped, hero-free Studio plates a title card may stand on. The first
  *  (the Stories reading room) is the default; a grid of title cards varies them (kidBookPlates). */
@@ -106,15 +138,21 @@ export function kidBookPlates(books: readonly { pack: HeroPackId; titleCard: boo
  * (the portrait moves to the top corner). Without `theme` (the loading
  * placeholder under a real cover) it stays the pearl paper card.
  */
-export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize = 17, theme, plate = KID_BOOK_PLATES[0] }: { title: string; pack: HeroPackId; hero?: React.ReactNode; heroSize?: number; titleSize?: number; theme?: KidThemeId; /** KS3-I C8: the Studio plate behind the title (default: the reading room). */ plate?: KidBookPlate }) {
-  const art = kidBookFallbackArt(theme, plate);
+export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize = 17, theme, plate = KID_BOOK_PLATES[0], storyId, figure }: { title: string; pack: HeroPackId; hero?: React.ReactNode; heroSize?: number; titleSize?: number; theme?: KidThemeId; /** KS3-I C8: the Studio plate behind the title (default: the reading room). */ plate?: KidBookPlate;
+  /** The story whose own painted scene the cover stands on (STORY_SCENES), when it has one. */ storyId?: string;
+  /** The child's OWN hero, full figure (a sprite URL from their approved sheet), standing in the scene. */ figure?: string | null }) {
+  const scene = theme && storyId ? STORY_SCENES[storyId] ?? null : null;
+  const art: KidArt | null = scene ? { src: scene.src, src480: scene.src480, width: 960, objectPosition: scene.position, altKey: null, provenanceId: `story-scene:${storyId}`, hasHero: false } : kidBookFallbackArt(theme, plate);
+  const standing = !!(art && figure);
   const inset = Math.round(heroSize * 0.09);
   return (
-    <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-pack={pack} data-kid-book-plate={art ? plate : undefined} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>
-      {art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: plateCrop(plate, art) }} />}
+    <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-kid-book-scene={scene ? storyId : undefined} data-pack={pack} data-kid-book-plate={art && !scene ? plate : undefined} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>
+      {art && <img src={art.src480} srcSet={kidArtSrcSet(art)} sizes="(max-width: 639px) 50vw, 360px" alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-fallback-img="" style={{ position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "cover", objectPosition: scene ? scene.position : plateCrop(plate, art) }} />}
+      {standing && <span className="kid-book-cover__ground" />}
+      {standing && <img src={figure!} alt="" draggable={false} decoding="async" loading="lazy" data-kid-book-own-figure="" className="kid-book-cover__figure" />}
       <span className="kid-book-cover__spine" />
       {art ? (
-        <span data-kid-book-title-plate="" style={{ position: "absolute", insetBlockEnd: 8, insetInlineStart: 16, insetInlineEnd: 8, padding: "8px 10px", background: "var(--studio-frost)", border: "1px solid var(--studio-surface)", borderRadius: 12, boxShadow: "0 6px 16px var(--studio-shade)", backdropFilter: "blur(6px)" }}>
+        <span data-kid-book-title-plate="" style={{ position: "absolute", ...(standing ? { insetBlockStart: 8 } : { insetBlockEnd: 8 }), insetInlineStart: 16, insetInlineEnd: 8, padding: "8px 10px", background: "var(--studio-frost)", border: "1px solid var(--studio-surface)", borderRadius: 12, boxShadow: "0 6px 16px var(--studio-shade)", backdropFilter: "blur(6px)" }}>
           <span data-kid-book-card-title="" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden", textAlign: "center", fontFamily: "var(--studio-font)", fontWeight: 800, fontSize: titleSize, lineHeight: 1.15, color: "var(--studio-graphite)" }}>
             {title}
           </span>
@@ -126,7 +164,7 @@ export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize =
           </span>
         </span>
       )}
-      {hero && (
+      {hero && !standing && (
         <span data-kid-book-own-hero="" style={{ position: "absolute", ...(art ? { insetBlockStart: inset + 4, insetInlineStart: 16 + inset } : { insetBlockEnd: inset, insetInlineEnd: inset }), inlineSize: heroSize, blockSize: heroSize, display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 999, background: "var(--studio-surface)", border: "1px solid var(--studio-line)" }}>
           {hero}
         </span>
@@ -143,7 +181,7 @@ export function isKidCoverLoaded(currentArtSrc: string | null, loadedArtSrc: str
   return currentArtSrc !== null && currentArtSrc === loadedArtSrc;
 }
 
-export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate }: KidBookCoverProps) {
+export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onOpen, layout, eager = false, hero, plate, figure }: KidBookCoverProps) {
   const art = storyCoverArt(theme, storyId);
   const portraitSlot = storyBookArt(theme, storyId)?.cover.heroSlot;
   // B-KID-122: until the picture has loaded the slot shows the book's own
@@ -200,7 +238,7 @@ export function KidBookCover({ storyId, title, pack, theme, read, readLabel, onO
           {portraitSlot && hero && <span data-kid-book-own-hero="" style={{ position: "absolute", left: `${portraitSlot.centerX * 100}%`, bottom: `${(1 - portraitSlot.bottom) * 100}%`, transform: "translateX(-50%)", inlineSize: layout === "row" ? 34 : 44, blockSize: layout === "row" ? 34 : 44, display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 999, background: "var(--studio-surface)", border: "1px solid var(--studio-line)" }}>{hero}</span>}
           </>
         ) : (
-          <KidBookTitleCard title={title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} />
+          <KidBookTitleCard title={title} pack={pack} hero={hero} heroSize={layout === "row" ? 34 : 44} titleSize={layout === "row" ? 13 : 16} theme={theme} plate={plate} storyId={storyId} figure={figure} />
         )}
         {read && (
           <span
