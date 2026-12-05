@@ -15,7 +15,7 @@
  */
 const FALLBACK = {
   en: { title: "Arbor · Family plan", body: "Something in the family plan is waiting for you." },
-  he: { title: "Arbor · התוכנית המשפחתית", body: "משהו בתוכנית המשפחתית מחכה לך." },
+  he: { title: "ארבור · התוכנית המשפחתית", body: "משהו בתוכנית המשפחתית מחכה לך." },
 };
 const SAFE_LINK = /^\/(#\/[a-z0-9-]+)?$/;
 

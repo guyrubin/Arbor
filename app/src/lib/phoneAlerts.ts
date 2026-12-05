@@ -284,7 +284,7 @@ export function whenWords(locale: PhoneAlertLocale, date: string, time: string |
 
 export const ALERT_TITLE: Record<PhoneAlertLocale, string> = {
   en: "Arbor · Family plan",
-  he: "Arbor · התוכנית המשפחתית",
+  he: "ארבור · התוכנית המשפחתית",
 };
 
 export function alertText(input: AlertTextInput): PhoneAlertText {
@@ -293,13 +293,13 @@ export function alertText(input: AlertTextInput): PhoneAlertText {
   let body: string;
   switch (input.kind) {
     case "ask":
-      body = he ? `ביקשו ממך לקחת משהו ${when}. אפשר לענות ב-Arbor.` : `You’ve been asked to take something ${when}. Open Arbor to answer.`;
+      body = he ? `ביקשו ממך לקחת משהו ${when}. אפשר לענות בארבור.` : `You’ve been asked to take something ${when}. Open Arbor to answer.`;
       break;
     case "answer":
-      body = he ? `יש תשובה לבקשה שלך (${when}). אפשר לראות אותה ב-Arbor.` : `Your ask has an answer (${when}). Open Arbor to see it.`;
+      body = he ? `יש תשובה לבקשה שלך (${when}). אפשר לראות אותה בארבור.` : `Your ask has an answer (${when}). Open Arbor to see it.`;
       break;
     case "ask_unanswered":
-      body = he ? `לבקשה שלך (${when}) עוד אין תשובה. אפשר לראות ב-Arbor.` : `Your ask (${when}) has no answer yet. Open Arbor to see it.`;
+      body = he ? `לבקשה שלך (${when}) עוד אין תשובה. אפשר לראות בארבור.` : `Your ask (${when}) has no answer yet. Open Arbor to see it.`;
       break;
     case "evening":
     default:

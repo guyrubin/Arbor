@@ -156,7 +156,7 @@ describe("the words: name-free by construction", () => {
           const all = `${t.title} ${t.body}`;
           expect(all).not.toMatch(new RegExp(`${CHILD_NAME}|example\\.test|hat|visit`, "i"));
           expect(t.body.length).toBeGreaterThan(10);
-          expect(t.title).toContain("Arbor");
+          expect(t.title).toContain(locale === "he" ? "ארבור" : "Arbor");
         }
       }
     }
