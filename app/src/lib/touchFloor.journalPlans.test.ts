@@ -41,8 +41,9 @@ const FLOOR = /min-h-11\b|min-h-\[4[4-9]px\]|min-h-\[5\d px\]|touch-target|var\(
 /** Each control the item names, matched by a snippet unique in its file. */
 const CONTROLS: { id: string; file: keyof typeof FILES; near: string }[] = [
   // F-CHILD-2 re-pin: the density pills are retired with the Feed · Story
-  // toggle; #/timeline's tabs are now the three Moments views.
-  { id: "F-CHILD-2 Moments view tabs", file: "moments", near: 'role="tab"' },
+  // toggle; #/timeline's tabs were the three Moments views. AB-Child-D re-pin:
+  // the views are retired; #/timeline's own nav is the journal's filter chips.
+  { id: "F-CHILD-2 Moments filter chips", file: "moments", near: "data-moments-filter={chip.id}" },
   { id: "F-CHILD-2 journal Moments door", file: "journal", near: 'data-testid="journal-moments-door"' },
   { id: "OBJ-JOURNAL-02 prompt chips", file: "journal", near: "onPromptTap(key)" },
   { id: "OBJ-JOURNAL-02 compose tiles", file: "journal", near: "startCapture(key)" },

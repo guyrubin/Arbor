@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({
   uid: "account-a", profile: { id: "child-a", name: "Noa", age: 3 } as ChildProfile,
   milestones: [] as Milestone[], query: "", lang: "en" as "en" | "he",
   record: { observations: [] as Observation[], sources: {} as ObservationSources, loading: false, error: false, more: false, confirmed: true, loadMore: vi.fn(), reload: vi.fn() },
-  detail: vi.fn(), capture: vi.fn(), tab: vi.fn(), after: null as null | (() => void),
+  detail: vi.fn(), capture: vi.fn(), tab: vi.fn(), seed: vi.fn(), after: null as null | (() => void),
   refs: [] as unknown[], cursor: 0,
   buttons: [] as { "data-testid"?: string; onClick?: () => void; disabled?: boolean }[],
 }));
@@ -21,7 +21,7 @@ vi.mock("react", async original => {
   } };
 });
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
-  childProfile: h.profile, milestones: h.milestones, setActiveTab: h.tab, seedCoach: vi.fn(), openCaptureSheet: h.capture,
+  childProfile: h.profile, milestones: h.milestones, setActiveTab: h.tab, seedCoach: h.seed, openCaptureSheet: h.capture, behaviorLogs: h.record.sources.behaviorLogs ?? [],
 }) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: h.uid } }) }));
 vi.mock("../../context/LanguageContext", async () => {
@@ -30,6 +30,8 @@ vi.mock("../../context/LanguageContext", async () => {
 });
 // v10: Shelf by shelf reads the journal's own read model; none here.
 vi.mock("../../hooks/useObservations", () => ({ useObservations: () => [] }));
+// AB-Child-D: the journal is the desk composition here (the phone opens on week by week).
+vi.mock("../../design/useComposition", () => ({ useComposition: () => "desk" }));
 vi.mock("../../hooks/useObservationRecord", () => ({ useObservationRecord: () => h.record }));
 vi.mock("../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.query), goToRoute: vi.fn() }));
 vi.mock("../../hooks/useSheetHistory", () => ({ useSheetHistory: () => (after?: () => void) => { h.after = after ?? null; } }));
@@ -118,5 +120,57 @@ describe("Moments opens the same current observation object", () => {
     const html = render();
     if (change === "child") expect(html).not.toContain('data-testid="moment-evidence"');
     h.after!(); expect(h.detail).not.toHaveBeenCalled();
+  });
+});
+
+describe("AB-Child-D — Moments renders as one dated journal", () => {
+  const plain = (id: string, at: string, domains: Observation["domains"], context?: string): Observation => ({
+    id: `behaviorLogs:${id}`, childId: "child-a", at, domains, kind: "moment",
+    value: { type: "moment", behaviorType: "Moment", ...(context ? { context } : {}) },
+    source: "parent_typed", origin: "behaviorLogs", ageAtObservationMonths: null, pretermCorrected: false,
+  });
+  const words = (html: string) => html.replace(/<span class="msr[^"]*"[^>]*>[^<]*<\/span>/g, " ").replace(/<[^>]+>/g, " ").replace(/[\u2066-\u2069]/g, "").replace(/\s+/g, " ");
+  beforeEach(() => {
+    h.query = "";
+    h.record.observations = [plain("a", new Date(2026, 9, 12, 9).toISOString(), ["talking"], "Home"), plain("b", new Date(2026, 9, 6, 9).toISOString(), [])];
+    h.record.sources = { behaviorLogs: [
+      { id: "a", timestamp: new Date(2026, 9, 12, 9).toISOString(), behaviorType: "Moment", durationMinutes: 0, trigger: "Sang the bath song", context: "Home" },
+      { id: "b", timestamp: new Date(2026, 9, 6, 9).toISOString(), behaviorType: "Moment", durationMinutes: 0, trigger: "Climbed the slide" },
+    ] } as ObservationSources;
+  });
+
+  it.each(["en", "he"] as const)("eyebrow, title, ask card, two weeks by day, area chips, week groups and the rail (%s)", lang => {
+    h.lang = lang;
+    const html = render();
+    const text = words(html);
+    const c = (lang === "en" ? { title: "Moments, in your words", week: "Week of 12 October", waiting: "Waiting for you" } : { title: "רגעים, במילים שלכם", week: "השבוע של 12 באוקטובר", waiting: "מחכה לכם" });
+    expect(text).toContain(c.title);
+    expect(text).toContain(c.week);
+    expect(text).toContain(c.waiting);
+    expect(html).toContain('data-testid="moments-ask"');
+    expect(html.match(/data-testid="moments-day"/g)).toHaveLength(14);
+    expect(html).toContain('data-moments-filter="talking"');
+    expect(html).toContain('data-testid="arbor-noticed"');
+    // Two weeks, two groups, newest first; the unfiled moment says so instead of guessing an area.
+    expect([...html.matchAll(/data-moments-week="([^"]+)"/g)].map(m => m[1])).toEqual(["2026-10-12", "2026-10-05"]);
+    expect(html).toContain('data-tone="talking"');
+    expect(html).toContain('data-tone="unfiled"');
+    // No views, no stepper, no verdict.
+    expect(html).not.toContain("data-moments-views");
+    expect(text).not.toMatch(/%|Start here|How to read/);
+  });
+
+  it("?area= narrows the journal to that area and presses its chip", () => {
+    h.query = "area=talking";
+    const html = render();
+    expect(html).toMatch(/aria-pressed="true" data-moments-filter="talking"/);
+    expect(html).not.toContain('data-tone="unfiled"');
+  });
+
+  it("the ask card opens Talk with the question, through seedCoach only", () => {
+    render();
+    const chip = h.buttons.find(b => b["data-testid"] === "moments-ask-chip")!;
+    chip.onClick!();
+    expect(h.seed).toHaveBeenCalledWith({ prompt: "What helps at drop-off?", source: "moments-ask" });
   });
 });

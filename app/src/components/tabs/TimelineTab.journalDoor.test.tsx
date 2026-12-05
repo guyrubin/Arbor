@@ -93,13 +93,14 @@ const RECORDS = {
   failed: () => ({ observations: [], loading: false, error: true, more: false, confirmed: false }),
 } as const;
 type RecordState = keyof typeof RECORDS;
-type View = "time" | "places" | "areas";
-const VIEWS: View[] = ["time", "places", "areas"];
+// AB-Child-D re-pin: Moments is one dated journal; the three views are gone.
+// Its filters (every moment, one area, the hard moments) take their place here.
+type View = "all" | "area=talking" | "kind=hard";
+const VIEWS: View[] = ["all", "area=talking", "kind=hard"];
 const CASES: [View, RecordState][] = VIEWS.flatMap(view => (Object.keys(RECORDS) as RecordState[]).map((record): [View, RecordState] => [view, record]));
 
 const render = (view: View, record: RecordState) => {
-  // v4 re-pin: no ?view= now opens Across areas, so every view is named.
-  state.query = `view=${view}`;
+  state.query = view === "all" ? "" : view;
   state.record = RECORDS[record]();
   state.buttons = [];
   return renderToStaticMarkup(<TimelineTab />);
@@ -148,20 +149,21 @@ describe("F-INT-1 — Moments on a phone shows the journal door exactly once", (
     expect(journalPresses()).toBe(1);
   });
 
-  it("Load more stays with the months over time; the journal door does not bring it to the other views", () => {
+  it("Load more closes the journal once the record has more; never on an empty record", () => {
     const more = translate("en", "companion.moments.loadMore");
-    expect(count(words(render("time", "kept")), more)).toBe(1);
-    for (const view of ["places", "areas"] as const) expect(words(render(view, "kept")), view).not.toContain(more);
-    expect(words(render("time", "empty"))).not.toContain(more);
+    for (const view of VIEWS) expect(count(words(render(view, "kept")), more), view).toBeLessThanOrEqual(1);
+    expect(count(words(render("all", "kept")), more)).toBe(1);
+    expect(words(render("all", "empty"))).not.toContain(more);
   });
 
-  it.each(["en", "he"] as const)("the door says the journal's name, and its one arrow mirrors (%s)", lang => {
+  it.each(["en", "he"] as const)("the door says the journal's name beside its glyph (%s)", lang => {
     state.lang = lang;
     for (const view of VIEWS) {
       const html = render(view, "empty");
       const door = doorHtml(html);
       expect(words(door.slice(door.indexOf(">") + 1)), view).toBe(translate(lang, "companion.moments.journal"));
-      expect(door.match(/class="msr rtl:-scale-x-100"[^>]*>chevron_right</g), view).toHaveLength(1);
+      // AB-Child-D: a quiet rail link — the journal's own glyph, then its name; no arrow to mirror.
+      expect(door.match(/>auto_stories</g), view).toHaveLength(1);
       expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
     }
     if (lang === "he") expect(translate("he", "companion.moments.journal")).not.toMatch(/[A-Za-z]/);

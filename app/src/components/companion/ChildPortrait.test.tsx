@@ -428,8 +428,11 @@ describe("H15 — the Milestones tab: the map at the child's age", () => {
 });
 
 describe("H25 — My child on the phone: record, reading, one next step", () => {
+  // AB-MyChild-Phone re-pin: the three phone screens are separate screens
+  // (#/development?screen=week|pattern|next; Moments opens on week by week),
+  // never stacked under the portrait. Each carries its own eyebrow.
   it.each(["en", "he"] as const)("week by week, newest first, an empty week said kindly (%s)", lang => {
-    state.lang = lang; state.phone = true;
+    state.lang = lang; state.phone = true; state.query = "screen=week";
     withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 2)]);
     const html = render();
     const c = copyOf(lang);
@@ -441,7 +444,7 @@ describe("H25 — My child on the phone: record, reading, one next step", () => 
   });
 
   it("a pattern shows what was recorded first, then Arbor's reading marked a guess with another explanation", () => {
-    state.phone = true;
+    state.phone = true; state.query = "screen=pattern";
     withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 4), moment("l3", "Named the red car.", 8), moment("l4", "Said hello to the dog.", 9, { context: "Home" })]);
     const html = render();
     const c = copyOf("en");
@@ -458,7 +461,7 @@ describe("H25 — My child on the phone: record, reading, one next step", () => 
   });
 
   it("with too little placed, no reading is made up", () => {
-    state.phone = true;
+    state.phone = true; state.query = "screen=pattern";
     withRecord([moment("l1", "Sang the whole bath song.", 1)]);
     const html = render();
     expect(html).toContain('data-testid="pattern-none"');
@@ -494,10 +497,12 @@ describe("Polish 2 Dec — B-Portrait-D and AB-MyChild-Phone details", () => {
   it("the phone's next step: a routine, a reminder and the answers; the week card names what to notice next", () => {
     state.phone = true;
     withRecord([moment("l1", "Sang the whole bath song.", 1)]);
+    state.query = "screen=week";
+    expect(render()).toContain('data-testid="phone-next-notice"');
+    state.query = "screen=next";
     const html = render();
     expect(html).toContain('data-testid="next-routine"');
     expect(html).toContain('data-testid="next-remind"');
-    expect(html).toContain('data-testid="phone-next-notice"');
     // One filled button in the card.
     const card = html.slice(html.indexOf('data-testid="phone-next"'));
     expect(card.match(/pr-btn filled/g)).toHaveLength(1);
@@ -511,5 +516,85 @@ describe("Explore stays a Talk door", () => {
     render({ onDiscuss });
     button("area-explore")!.onClick!();
     expect(onDiscuss).toHaveBeenCalledWith(portraitDiscussionPrompt(["talking"], area => domainName(area, t("en")), false), "child-a");
+  });
+});
+
+describe("B-Portrait-D / AB-Phone — the look-back, the waiting queue and the phone portrait", () => {
+  it.each(["en", "he"] as const)("desk: a two-up row between the rings hint and what is being learned now (%s)", lang => {
+    state.lang = lang;
+    withRecord([
+      moment("l1", "Sang the whole bath song.", 0, { context: "Home" }),
+      moment("l2", "Asked where the bus goes.", 0, { context: "Transit" }),
+      // Unfiled, in the parent's words: it waits, with Arbor's area guess.
+      moment("w1", "He counted the ducks: one, two, three!", 1, { shelf: undefined, context: undefined }),
+    ]);
+    const html = render();
+    const hint = html.indexOf('data-testid="dev-map-note"');
+    const two = html.indexOf('data-testid="portrait-two-up"');
+    const learn = html.indexOf('class="pr-learn"');
+    expect(hint).toBeGreaterThan(-1);
+    expect(two).toBeGreaterThan(hint);
+    if (learn > -1) expect(learn).toBeGreaterThan(two);
+    const row = html.slice(two);
+    expect(row).toContain('data-testid="portrait-lookback"');
+    expect(row.match(/data-testid="lookback-chip"/g)?.length).toBeGreaterThanOrEqual(1);
+    expect(row).toContain('data-testid="waiting-portrait"');
+    expect(row).toContain('data-testid="waiting-keep"');
+    expect(row).toContain('data-testid="waiting-skip"');
+    const text = words(row);
+    expect(text).not.toMatch(/%|\d+\s*\/\s*\d+/);
+    if (lang === "en") {
+      expect(text).toContain("Arbor’s look-back");
+      expect(text).toContain("not a finding");
+      expect(text).toContain("From your words · waiting");
+    } else {
+      expect(text).toContain("המבט לאחור של ארבור");
+      expect(text).toContain("לא ממצא");
+    }
+  });
+
+  it("phone: the rings, the newest words and what to notice next; the area opens only as a sheet, and no week-by-week stack", () => {
+    state.phone = true; state.keepState = true;
+    withRecord([moment("l1", "Sang the whole bath song.", 1), moment("l2", "Asked where the bus goes.", 2)]);
+    const html = render();
+    const rings = html.indexOf('data-testid="growth-rings"');
+    const newest = html.indexOf('data-testid="portrait-newest"');
+    expect(newest).toBeGreaterThan(rings);
+    expect(words(html.slice(newest))).toContain("Sang the whole bath song.");
+    // S5C1-04: two moments make no place pattern, so the pattern door is not offered (nothing to read there).
+    expect(html).not.toContain('data-testid="portrait-door-pattern"');
+    expect(html).toContain('data-testid="portrait-door-next"');
+    expect(html).not.toContain('data-testid="mychild-phone"');
+    expect(html).not.toContain('data-module="child-portrait-area"');
+    expect(html).not.toContain('data-testid="portrait-two-up"');
+    // A tap on an area opens it as a sheet over the rings.
+    tile("talking")!.onClick!();
+    const opened = render();
+    expect(opened).toContain('data-surface="sheet"');
+    expect(opened).toContain('data-module="child-portrait-area"');
+  });
+
+  it("phone: the pattern door appears once three moments in one area share a place", () => {
+    state.phone = true;
+    withRecord([moment("p1", "Sang on the bus.", 1), moment("p2", "Named the stops.", 3), moment("p3", "Asked where the bus goes.", 5)]);
+    expect(render()).toContain('data-testid="portrait-door-pattern"');
+  });
+
+  it("S5C1-05: the eyebrow names the record's first kept entry, filed or not", () => {
+    state.phone = false; state.lang = "en";
+    withRecord([moment("f1", "Sang the whole bath song.", 2), moment("u1", "A quiet afternoon together.", 9, { shelf: undefined, context: undefined })]);
+    const first = new Date(Date.parse(daysAgo(9)));
+    const html = render();
+    expect(words(html)).toContain(`My child · since ${first.getDate()} `);
+  });
+
+  it.each([["pattern", "My child · a pattern"], ["next", "My child · next step"], ["week", "My child · time"]] as const)("phone screen %s is its own screen with its own eyebrow", (screen, eyebrow) => {
+    state.phone = true; state.query = `screen=${screen}`;
+    withRecord([moment("l1", "Sang the whole bath song.", 1)]);
+    const html = render();
+    expect(html).toContain(`data-screen="${screen}"`);
+    expect(words(html)).toContain(eyebrow);
+    expect(html).not.toContain('data-testid="growth-rings"');
+    expect(html).toContain('data-testid="phone-screen-back"');
   });
 });

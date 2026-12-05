@@ -640,14 +640,16 @@ export async function collectReleaseInteractions({ output, bundle, viewport, gro
       const recordNav = async cell => {
         // v4: #/timeline is My child's Moments reading. The Shell row names the
         // three readings (Milestones · Moments · About, Moments lit) and a
-        // reading has no Back; Moments' own nav is the three-view tablist.
-        // The two never repeat each other: no view name is a pill name.
+        // reading has no Back. AB-Child-D: Moments' own nav is ONE group of
+        // pressed filter chips (All · the areas · Hard moments), "All" first and on.
+        // The two never repeat each other: no filter name is a pill name.
         // SHELL-06: below 1024 the place's views open from the header eyebrow (no pill row).
         if (viewport.w < 1024 && await byId('place-views').count() === 0) await page.locator('[data-testid=strip-place]:visible').first().click();
-        const row = byId('secondary-sibling-nav'); const nav = page.locator('[data-moments-views]');
-        await visible(cell, 'RECORD_PILL_ROW_MOUNTED', row); await visible(cell, 'RECORD_MOMENTS_VIEWS_MOUNTED', nav); check(cell, 'THREE_MOMENT_VIEWS', await nav.locator('[role=tab]').count() === 3);
+        const row = byId('secondary-sibling-nav'); const nav = page.locator('[data-moments-filters]');
+        await visible(cell, 'RECORD_PILL_ROW_MOUNTED', row); await visible(cell, 'RECORD_MOMENTS_FILTERS_MOUNTED', nav);
+        check(cell, 'MOMENT_FILTERS_ALL_FIRST', await nav.locator('button').count() >= 2 && await nav.locator('button').first().getAttribute('aria-pressed') === 'true');
         const pills = (await row.locator('[role=tab]').allTextContents()).map(s => s.trim());
-        const views = (await nav.locator('[role=tab]').allTextContents()).map(s => s.trim());
+        const views = (await nav.locator('button').allTextContents()).map(s => s.trim());
         check(cell, 'NO_DUPLICATE_SHELL_NAV', pills.length === 3 && views.every(v => !pills.includes(v)), { pills, views });
         check(cell, 'MOMENTS_PILL_LIT', await row.locator('[role=tab][aria-selected=true]').count() === 1);
         check(cell, 'READING_HAS_NO_BACK', await byId('secondary-place-back').count() === 0);

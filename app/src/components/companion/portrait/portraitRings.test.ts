@@ -4,7 +4,9 @@ import { groupMilestonesByShelf } from "../../../lib/milestones/shelfMap";
 import { toObservations } from "../../../lib/observations";
 import type { BehaviorLog, Milestone } from "../../../types";
 import { DOMAIN_IDS } from "../../../lib/domains/registry";
-import { LEAF_CAPACITY, leafSlots, placePattern, portraitLeaves, recordSummary, recordWeeks, wedgePath } from "./portraitRings";
+import { fileOnRecord, keptByArea, LEAF_CAPACITY, leafSlots, placePattern, portraitLeaves, recordSummary, recordWeeks, unfiledCount, wedgePath } from "./portraitRings";
+import { journalCounts } from "../../moments/momentsModel";
+import type { Observation } from "../../../lib/observations";
 import { PORTRAIT_RINGS_COPY } from "./portraitRingsCopy";
 
 /* H15 / H25 (Arbor 2.0) — the rings' read model. Invented words only. */
@@ -31,6 +33,38 @@ describe("portraitLeaves", () => {
     expect(seen).toHaveLength(1);
     expect(seen[0].kind).toBe("seen");
     expect(seen[0].words).toBe("He said it at the door.");
+  });
+});
+
+describe("S5C2-01 · one filing for every My child page", () => {
+  // Invented record: words, an unfiled moment, a practice the parent did, a thing seen
+  // whose record areas differ from its Seen-it area, a child's own practice, a check.
+  const hands = groupMilestonesByShelf(ALL_MILESTONES.map(m => ({ ...m }))).food[0];
+  const ms: Milestone[] = ALL_MILESTONES.map(m => (m.id === hands.id ? { ...m, checked: true, observationStatus: "yes" as const, observationUpdatedAt: ago(4), observedAt: ago(4) } : { ...m }));
+  const logs = [log("a", 1), log("u", 2, { shelf: undefined }), log("f", 3, { shelf: "feelings" })];
+  const extra: Observation[] = [
+    { id: "actionLoops:p1", origin: "actionLoops", childId: "c1", at: ago(5), domains: ["hands"], kind: "practice", value: { type: "practice", activity: "practice:x" }, source: "parent_typed", ageMonthsAtObservation: null, corrected: false } as unknown as Observation,
+    { id: "speechAttempts:k1", origin: "speechAttempts", childId: "c1", at: ago(1), domains: ["talking"], kind: "practice", value: { type: "practice", activity: "speech:s" }, source: "kid_practice", ageMonthsAtObservation: null, corrected: false } as unknown as Observation,
+    { id: "screenings:s1", origin: "screenings", childId: "c1", at: ago(1), domains: ["talking"], kind: "parent_reflection", value: { type: "check", bandId: "b" }, source: "parent_typed", ageMonthsAtObservation: null, corrected: false } as unknown as Observation,
+  ];
+  const obs = [...toObservations({ behaviorLogs: logs, milestones: ms }, child), ...extra];
+
+  it("Moments' chips count exactly the Portrait's leaves per area, and All is filed plus not filed yet", () => {
+    const leaves = portraitLeaves(obs, ms, logs, NOW);
+    const chips = journalCounts(fileOnRecord(obs, ms));
+    const byArea = keptByArea(leaves);
+    for (const a of chips.areas) expect(byArea[a.domain], a.domain).toBe(a.n);
+    expect(chips.all).toBe(recordSummary(leaves).things + unfiledCount(obs, ms));
+    expect(unfiledCount(obs, ms)).toBe(1);
+  });
+
+  it("a thing seen files on its Seen-it area only; a practice the parent did is a leaf; a child's own practice and a check never are", () => {
+    const leaves = portraitLeaves(obs, ms, logs, NOW);
+    const ids = DOMAIN_IDS.flatMap(d => leaves[d].map(l => `${d}:${l.id}`));
+    expect(ids).toContain(`body:milestones:${hands.id}`);
+    expect(ids.filter(x => x.endsWith(`milestones:${hands.id}`))).toHaveLength(1);
+    expect(ids).toContain("hands:actionLoops:p1");
+    expect(ids.some(x => x.includes("speechAttempts:") || x.includes("screenings:"))).toBe(false);
   });
 });
 

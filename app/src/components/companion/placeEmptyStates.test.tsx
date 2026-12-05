@@ -30,7 +30,11 @@ const state = vi.hoisted(() => ({
   playItems: [] as unknown[], loaded: true, failed: false,
   openCaptureSheet: vi.fn(), setActiveTab: vi.fn(), saveMoment: vi.fn(async () => true),
   buttons: [] as Record<string, any>[],
+  comp: "phone" as "phone" | "desk",
 }));
+// AB-Phone (S5): on a phone the open area lives in a sheet that opens from the
+// rings; the desk keeps it beside them. The first-time open area is read on desk.
+vi.mock("../../design/useComposition", () => ({ useComposition: () => state.comp }));
 vi.mock("../../context/ArborContext", () => {
   const value = () => ({
     childProfile: { id: "child-a", name: "Noa", age: 4, interests: [], strengths: [], activeGoals: [] },
@@ -126,7 +130,9 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
   const readText = (html: string) => textOf(html.replace(/<span class="msr[^"]*"[^>]*>[^<]*<\/span>/g, " "));
   it.each(LANGS)("%s: every area says nothing yet in words, the open area says so plainly, nothing in numbers", (lang) => {
     state.lang = lang;
+    state.comp = "desk";
     const html = renderToStaticMarkup(<ChildPortrait />);
+    state.comp = "phone";
     const c = portraitRingsCopy(lang);
     const rings = branch(html, /<figure class="pr-rings[^"]*" data-testid="growth-rings"[\s\S]*?<\/figure>/);
     expect(occurrences(rings, 'data-testid="dev-map-tile"')).toBe(8);
@@ -137,6 +143,10 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
     expect(readText(area)).toContain(c.noneTitle);
     expectNoNumbers(readText(rings));
     expectNoNumbers(readText(area));
+    // The phone's first-time rings say the same, in words, with nothing in numbers.
+    const phoneRings = branch(renderToStaticMarkup(<ChildPortrait />), /<figure class="pr-rings[^"]*" data-testid="growth-rings"[\s\S]*?<\/figure>/);
+    expect(occurrences(readText(phoneRings), c.nothingYet)).toBe(8);
+    expectNoNumbers(readText(phoneRings));
   });
 });
 

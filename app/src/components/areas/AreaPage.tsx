@@ -25,27 +25,32 @@ import { isolate } from "../../lib/bidi";
 import { challengePlanHref } from "../../lib/plans/challengeLinks";
 import { isPatternId } from "../../lib/library/plans/planVisibility";
 import type { ObserveStatus } from "../../lib/milestones/observe";
-import type { Milestone } from "../../types";
+import type { BehaviorLog, Milestone } from "../../types";
 import type { Observation } from "../../lib/observations";
 import { ageInWords, areaCopy, type AreaCopy } from "./areaCopy";
 import ActivityFull from "./ActivityFull";
 import MomentOfferCard from "./MomentOfferCard";
+import AreaWheel from "./AreaWheel";
+import { keptByArea, portraitLeaves, type LeavesByDomain } from "../companion/portrait/portraitRings";
 import "./areaPage.css";
 
 /** The page's ONE stamp: the area's first open Notice answer (surfaceContract development, mode area). */
 const AREA_STAMP = { "data-primary-move": "notice-in-area" } as const;
 
-/** Entries on the record filed on the area's shelves (all time): a count, never a comparison. */
-export function keptInArea(observations: readonly Pick<Observation, "shelf">[], domain: DomainId): number {
-  const shelves = new Set<string>(areaShelves(domain));
-  return observations.filter((o) => !!o.shelf && shelves.has(o.shelf)).length;
+/**
+ * S5C2-01 — things kept per area: the Portrait's leaves (`portraitLeaves`,
+ * filed by `recordAreas`), the one count the Portrait's rings, Moments' chips
+ * and this page all show. A count, never a comparison.
+ */
+export function areaRecord(observations: readonly Observation[], milestones: readonly Milestone[], logs: readonly BehaviorLog[], now: Date): LeavesByDomain {
+  return portraitLeaves(observations, milestones, logs, now);
 }
 
-/** Entries per sub-area of the registry where the record names one. */
+/** Entries per sub-area of the registry where the record names one (the area's own leaves). */
 export function subAreaCounts(observations: readonly Pick<Observation, "domains" | "subArea">[], domain: DomainId): Record<string, number> {
   const out: Record<string, number> = {};
   for (const id of domainDef(domain).subAreas) out[id] = 0;
-  for (const o of observations) if (o.subArea && o.domains.includes(domain) && o.subArea in out) out[o.subArea] += 1;
+  for (const o of observations) if (o.subArea && o.subArea in out) out[o.subArea] += 1;
   return out;
 }
 
@@ -83,12 +88,13 @@ export default function AreaPage() {
   }), [domain, lang, childProfile, firstName, gender, milestones, actionLoop, programRows.items, planRows.items, now]);
 
   const area = domainName(domain, t);
-  const counts = useMemo(() => Object.fromEntries(DOMAIN_IDS.map((d) => [d, keptInArea(observations, d)])) as Record<DomainId, number>, [observations]);
-  const subs = useMemo(() => subAreaCounts(observations, domain), [observations, domain]);
+  const leaves = useMemo(() => areaRecord(observations, milestones, behaviorLogs ?? [], now), [observations, milestones, behaviorLogs, now]);
+  const counts = useMemo(() => keptByArea(leaves), [leaves]);
+  const subs = useMemo(() => subAreaCounts(leaves[domain].map((l) => l.observation), domain), [leaves, domain]);
   const count = counts[domain];
   const def = resolveHebrewSlash(AREA_DEFINITION[domain][lang], gender);
 
-  const days = useMemo(() => keptDays(observations, domain), [observations, domain]);
+  const days = useMemo(() => leaves[domain].map((l) => Date.parse(l.at)).filter(Number.isFinite).sort((a, b) => a - b), [leaves, domain]);
   const ageWord = ageInWords(lang, comparisonMonthsOf(childProfile, now));
   const others = lanes.others;
   const openOthers = () => {
@@ -108,6 +114,12 @@ export default function AreaPage() {
           <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" aria-hidden />
           <span>{copy.back(name)}</span>
         </button>
+        {!phone && (
+          <div className="ar-wheel" data-testid="area-wheel">
+            {/* ANSWER-12 · S5C2-01 (CAP-Areas desk): the wheel draws the Portrait's own counts (the list's too), this area open. */}
+            <AreaWheel counts={counts} open={domain} name={firstName} nothingYet={copy.nothingYet} t={t} onArea={(d) => { if (d !== domain) openAreaPage(d); }} />
+          </div>
+        )}
         {!phone && (
           <ul className="ar-areas" role="list">
             {DOMAIN_IDS.map((d) => (
@@ -223,10 +235,6 @@ function NoticeLeaf({ kept }: { kept: boolean }) {
 }
 
 /** The kept dates on the area's shelves (a dot each on a line to today): presence, never a measure. */
-export function keptDays(observations: readonly Pick<Observation, "shelf" | "at">[], domain: DomainId): number[] {
-  const shelves = new Set<string>(areaShelves(domain));
-  return observations.filter((o) => !!o.shelf && shelves.has(o.shelf)).map((o) => Date.parse(o.at)).filter(Number.isFinite).sort((a, b) => a - b);
-}
 
 function KeptLine({ days, now, lang, copy, area }: { days: number[]; now: Date; lang: "en" | "he"; copy: AreaCopy; area: string }) {
   const from = days[0];

@@ -88,9 +88,11 @@ describe('release interaction contracts, without browser or sockets', () => {
   it('preserves interrupted flows, bottom reachability and useful activity context', () => {
     const states = expectedReleaseInteractionStates('navigation', mobile).map(item => item.state);
     for (const state of ['now-bottom-reachable', 'together-bottom-reachable', 'together-early-back', 'together-how-to-begin', 'now-scroll-initial', 'now-scroll-middle', 'scroll-route-reset', 'keep-close-focus']) expect(states).toContain(state);
-    for (const assertion of ['STORY_CONTENT_MOUNTED', 'EXACT_RETURN_CARD_FOCUSED', 'EARLY_BACK_WINDOW_OBSERVED', 'EARLY_BACK_EXACT_CARD_FOCUS', 'FINAL_ACTION_VISIBLE_ABOVE_DOCK', 'FINAL_ACTION_NOT_OCCLUDED', 'CONCRETE_ACTIVITY_DETAIL', 'EXACT_SAY_THIS_PRESERVED', 'THREE_MOMENT_VIEWS', 'RECORD_MOMENTS_VIEWS_MOUNTED', 'NO_DUPLICATE_SHELL_NAV', 'MAIN_ENDS_ABOVE_LAUNCHER_RAIL', 'RAIL_ENDS_ABOVE_MOBILE_NAV', 'MEASURED_NAV_HEIGHT_RESERVED', 'WINDOW_NOT_USED_AS_SCROLLPORT', 'MAIN_RESET_ON_ROUTE_CHANGE', 'KEEP_CLOSE_RETURNS_TO_VISIBLE_LINE', 'DOCK_CLOSE_FOCUS_RETURNS_TO_LAUNCHER']) expect(source).toContain(assertion);
-    // F-CHILD-2 re-pin: the Feed · Story toggle is retired; #/timeline's nav is the Moments tablist.
-    expect(source).toContain("page.locator('[data-moments-views]')");
+    for (const assertion of ['STORY_CONTENT_MOUNTED', 'EXACT_RETURN_CARD_FOCUSED', 'EARLY_BACK_WINDOW_OBSERVED', 'EARLY_BACK_EXACT_CARD_FOCUS', 'FINAL_ACTION_VISIBLE_ABOVE_DOCK', 'FINAL_ACTION_NOT_OCCLUDED', 'CONCRETE_ACTIVITY_DETAIL', 'EXACT_SAY_THIS_PRESERVED', 'MOMENT_FILTERS_ALL_FIRST', 'RECORD_MOMENTS_FILTERS_MOUNTED', 'NO_DUPLICATE_SHELL_NAV', 'MAIN_ENDS_ABOVE_LAUNCHER_RAIL', 'RAIL_ENDS_ABOVE_MOBILE_NAV', 'MEASURED_NAV_HEIGHT_RESERVED', 'WINDOW_NOT_USED_AS_SCROLLPORT', 'MAIN_RESET_ON_ROUTE_CHANGE', 'KEEP_CLOSE_RETURNS_TO_VISIBLE_LINE', 'DOCK_CLOSE_FOCUS_RETURNS_TO_LAUNCHER']) expect(source).toContain(assertion);
+    // F-CHILD-2 re-pin: the Feed · Story toggle is retired. AB-Child-D re-pin: the
+    // three-view tablist is retired too; #/timeline's nav is the journal's filter chips.
+    expect(source).toContain("page.locator('[data-moments-filters]')");
+    expect(source).not.toContain('[data-moments-views]');
     expect(source).not.toContain('[data-density-toggle]');
     expect(source).toContain('dependent(profileReached)');
     // H07 re-pin: #/memory is reached through the scope chip menu's Settings door.
