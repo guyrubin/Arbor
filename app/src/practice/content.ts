@@ -46,11 +46,9 @@ export const SOUND_LIBRARY: SoundEntry[] = [
   { id: "th", label: "TH as in Thumb", ipa: "/θ/", typicalAge: "by 5–7", band: "late", cue: "Tongue tip peeks between your teeth, blow soft air — think 'thank you'.", words: ["thumb", "three", "throw", "bath", "tooth", "mouth"], sentences: ["Three thumbs up for the bath!", "My tooth thinks it's Thursday."], storyPrompt: "Tell a story about a tooth that loves bath time." },
 ];
 
-export const BAND_LABEL: Record<SoundEntry["band"], string> = {
-  early: "Early sounds · typically by 2–3",
-  middle: "Growing sounds · typically by 3–4",
-  late: "Later sounds · typically by 4–7",
-};
+/* CARE-03 / A2-06: the band headings ("Early sounds · typically by 2–3") were
+   age norms on a parent surface; the picker now uses neutral i18n headings
+   (prac.speech.band.*). `typicalAge` stays as library data, never rendered. */
 
 /* ---------------- Module B · Mimic Studio (Speech Blubs port) ---------------- */
 

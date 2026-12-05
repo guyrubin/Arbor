@@ -89,9 +89,9 @@ export const VOICE_ENTRIES: Readonly<Record<string, VoiceEntry>> = {
   "components/practice/SpeechCoachTab.tsx": {
     review: "kid-practice",
     evidence: {
-      "components/practice/SpeechCoachTab.tsx": ["from \"./speechConsentGate\""],
+      "components/practice/SpeechCoachTab.tsx": ["<audio src={audioUrl}", "t(\"prac.speech.recordLocal\")"],
     },
-    why: "kid mode sound practice: the child's own try, behind the voice consent gate; no parent record is proposed",
+    why: "sound practice: a local recording for listening back only (CARE-03: no recogniser, no score call, nothing leaves the device); no parent record is proposed",
   },
 };
 

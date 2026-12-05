@@ -59,7 +59,7 @@ const KID_REGISTER: ReadonlyMap<string, string> = new Map([
   ["components/practice/MimicStudioTab.tsx", "Mimic Studio mirror (kid game)"],
   ["components/practice/MimicMatch.tsx", "Mimic Match mirror (kid game inside Mimic Studio)"],
   // Sound Lab / Speech Coach: the child's practice microphone, kid register
-  // with its own listening states and parent consent gate.
+  // with its own listening states; local listen-back only (CARE-03: no recogniser).
   ["components/practice/SpeechCoachTab.tsx", "Sound Lab / Speech Coach (kid game)"],
 ]);
 const kidRegister = (file: string) => KID_REGISTER.has(file) || file.startsWith("components/kidmode/");
