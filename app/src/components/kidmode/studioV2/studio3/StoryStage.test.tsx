@@ -12,14 +12,16 @@ vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ ui
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: () => undefined, kidSay: () => 0, useKidReadAloudMuted: () => false, onKidHush: () => () => {}, kidHush: () => undefined }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
 
-import StoryStage from "./StoryStage";
-import { STAGE_START, stageReduce, storyStageCopy } from "./storyStageModel";
-import { STUDIO3_STAGE } from "../../../../lib/studio3Art";
+import StoryStage, { STORY_STAGE_WATCH } from "./StoryStage";
+import { STAGE_START, encodeStageDraft, stageReduce, storyStageCopy, type StageState } from "./storyStageModel";
+import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
+import { stagePropSpots } from "../games/makers/clayTheatre/clayTheatreRules";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
 const noop = () => {};
-const render = (initial = STAGE_START) => renderToStaticMarkup(<StoryStage onActivity={noop} initial={initial} />);
+/** `null`: no initial stage (the child's saved one, or empty); `books: false`: no books door. */
+const render = (initial: StageState | null = STAGE_START, { books = true } = {}) => renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} initial={initial ?? undefined} />);
 
 beforeEach(() => { h.lang = "en"; h.age = 4; });
 
@@ -53,10 +55,57 @@ describe("StoryStage render", () => {
     for (const word of [he.undo, he.act, he.puppet, he.say.start, he.propNames.map]) expect(html).toContain(word);
     expect(html).not.toContain(storyStageCopy("en").act);
   });
-  it("ages 3–5 get the young (72 px) targets", () => {
+  it("under five gets the young (72 px) targets, the same cut as the kid bar (KidModeOverlay: < 60 months)", () => {
     expect(render()).toContain('data-young="true"');
+    h.age = 5;
+    expect(render()).toContain('data-young="false"');
     h.age = 7;
     expect(render()).toContain('data-young="false"');
+  });
+  it("one place, one host: the Story room's own host guides the stage (not a second mascot)", () => {
+    const html = render();
+    const host = studio3Host("story");
+    expect(html).toContain(`data-studio3-host="${host.crew}"`);
+    expect(html).toContain(host.src480);
+    expect(html).not.toContain("arbor-mascot");
+  });
+  it("KS-05 joins: Watch a story (Story Theater) and Back to the books, in both languages", () => {
+    expect(STORY_STAGE_WATCH).toBe("feelings-forest");
+    h.age = 6;
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const html = render();
+      expect(html).toContain("data-stage-watch");
+      expect(html).toContain("data-stage-books");
+      expect(html).toContain(storyStageCopy(lang).watch);
+      expect(html).toContain(storyStageCopy(lang).books);
+    }
+    // without a books door the button is not drawn
+    expect(render(STAGE_START, { books: false })).not.toContain("data-stage-books");
+  });
+  it("comes back to the stage the child left (this tab's draft), saying so", () => {
+    const left = [{ type: "pick", prop: "map" }, { type: "place", spot: 2 }].reduce((a, x) => stageReduce(a, x as never), STAGE_START);
+    vi.stubGlobal("sessionStorage", { getItem: (k: string) => k === "arbor.kids.stageDraft.kid" ? encodeStageDraft(left) : null, setItem: () => undefined });
+    try {
+      const html = render(null);
+      expect(html).toContain('data-studio3-stage="placed"');
+      expect(html).toMatch(/data-stage-spot="right"[^>]*>.*?data-stage-prop="map"/);
+      expect(html).toContain(storyStageCopy("en").say.back);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it("acting draws the curtain's two panels under a valance", () => {
+    const s = [{ type: "pick", prop: "plant" }, { type: "place", spot: 0 }, { type: "act" }].reduce((a, x) => stageReduce(a, x as never), STAGE_START);
+    expect(render(s)).toMatch(/data-stage-curtain=""><i data-side="left"><\/i><i data-side="right"><\/i><b><\/b>/);
+  });
+  it("Make a puppet: the placed props stand at the edges of Clay Theatre's set, on the floor, in order", () => {
+    const cloth = { x: 20, w: 360 };
+    expect(stagePropSpots(cloth, 0)).toEqual([]);
+    const three = stagePropSpots(cloth, 3);
+    expect(three).toHaveLength(3);
+    for (const [x, y] of three) { expect(x).toBeGreaterThanOrEqual(cloth.x); expect(x).toBeLessThanOrEqual(cloth.x + cloth.w); expect(y).toBe(250); }
+    // the hero keeps the middle of the set
+    for (const [x] of three) expect(Math.abs(x - (cloth.x + cloth.w / 2))).toBeGreaterThan(cloth.w * 0.25);
+    expect(stagePropSpots(cloth, 9)).toHaveLength(3);
   });
   it("the art it draws is on disk", () => {
     for (const p of [STUDIO3_STAGE.plate.src800, STUDIO3_STAGE.plate.srcLarge, STUDIO3_STAGE.props]) expect(existsSync(path.join(PUBLIC, p)), p).toBe(true);

@@ -34,6 +34,8 @@ import { studioNextFlagOn } from './studioNextFlag';
 import { StudioPlaceContext, StudioResumeContext } from './studioPlace';
 import { peekStudio3Resume, spendStudio3Resume } from './studio3/studio3Continue';
 import { STUDIO3_ROOM_PLATES, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
+import type { StagePropId } from './studio3/storyStageModel';
+import { StageHandoffContext } from './studio3/stageHandoff';
 import type { StudioOriginWords } from './studio3/studio3Origin';
 import { useGameVoice } from '../game/useGameVoice';
 import { StudioGameBackContext, useStudioGameBack } from './studioGameBack';
@@ -90,16 +92,18 @@ interface StudioGameProps {
   /** Kids Studio 3.0: where the child came from (studio3/studio3Origin). It names the finish card's
    *  kicker, picture and Back button. Absent on the legacy home, which keeps its world wording. */
   origin?: StudioOriginWords;
+  /** KS-05: Clay Theatre opened by Story Stage's "Make a puppet" stands the placed props on its set. */
+  stageProps?: readonly StagePropId[];
 }
 
 /** Owner, child and activity changes retire the old play session immediately. */
-export function StudioGame({ activityId, onBack, origin }: StudioGameProps) {
+export function StudioGame({ activityId, onBack, origin, stageProps }: StudioGameProps) {
   const { childProfile } = useArbor();
   const { user } = useAuth();
-  return <StudioGameSession key={JSON.stringify([user?.uid ?? "local", childProfile.id, activityId])} activityId={activityId} onBack={onBack} origin={origin} />;
+  return <StudioGameSession key={JSON.stringify([user?.uid ?? "local", childProfile.id, activityId])} activityId={activityId} onBack={onBack} origin={origin} stageProps={stageProps} />;
 }
 
-export function StudioGameSession({ activityId, onBack, origin }: StudioGameProps) {
+export function StudioGameSession({ activityId, onBack, origin, stageProps }: StudioGameProps) {
   const { childProfile } = useArbor();
   const { user } = useAuth();
   const { uiLang } = useLanguage();
@@ -246,7 +250,9 @@ export function StudioGameSession({ activityId, onBack, origin }: StudioGameProp
           <StudioGameBackContext.Provider value={roomPlate && origin ? origin.back : null}>
           <Suspense fallback={<KidStageFallback worldId={activityId} studio />}>
             <StudioResumeContext.Provider value={resume && round === 0}>
-              <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+              <StageHandoffContext.Provider value={activityId === "clay-theatre" && stageProps?.length ? stageProps : null}>
+                <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+              </StageHandoffContext.Provider>
             </StudioResumeContext.Provider>
           </Suspense>
           </StudioGameBackContext.Provider>

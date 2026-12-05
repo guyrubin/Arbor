@@ -53,7 +53,7 @@ import { kidStageFor } from "./kidStageArt";
 import { KID_WORLD_NAME_KEY, SNEAK_FREEZE_WORLD, flaggedWorldNameKey, sneakFreezeFlagOn, type KidSurface } from "./kidWorlds";
 import { studio3FlagOn } from "./studioV2/studio3/studio3Flag";
 import { isStudio3Room } from "./studioV2/studio3/studio3Rooms";
-import { storyStageCopy } from "./studioV2/studio3/storyStageModel";
+import { readStageDraft, stagePlacedProps, storyStageCopy } from "./studioV2/studio3/storyStageModel";
 import { studio3Copy } from "./studioV2/studio3/studio3Copy";
 import { beginKidSession, currentKidSession, finishHandover, noteKidPlace, openRooms } from "./kidSession";
 import { KidGoodbye, KidHandover, KidSessionSun, useKidSessionClock } from "./KidSessionChrome";
@@ -444,6 +444,9 @@ export default function KidModeOverlay() {
   const backName = bookBack ? t("kidBooks.title") : originName(backOrigin, kidLang);
   const backAria = backToLabel(backName, kidLang);
   const gameOrigin = studio3On && view === "studio-game" ? originWords(backOrigin, kidLang) : undefined;
+  // KS-05: "Make a puppet" opens Clay Theatre with the props the child placed on Story Stage.
+  const stageDraft = studio3On && view === "studio-game" && arcadeWorldId === "clay-theatre" && backOrigin.kind === "stage" ? readStageDraft(childProfile.id) : null;
+  const stageProps = stageDraft ? stagePlacedProps(stageDraft) : undefined;
   // KS3-I A10: a child under five gets the larger touch size (--kid-touch, studioBar.css).
   const ageMonths = ageMonthsFromProfile(childProfile);
   const young = typeof ageMonths === "number" && ageMonths < 60;
@@ -654,13 +657,13 @@ export default function KidModeOverlay() {
                   ) : view === "studio-room" && isStudio3Room(arcadeWorldId) ? (
                     <Suspense fallback={<KidStageFallback studio />}><Studio3Room room={arcadeWorldId} onActivity={openActivity} onGarage={(opts) => openGarage(opts?.secret)} onBooks={openBooks} onStage={() => openStudio("studio-stage", undefined, here())} /></Suspense>
                   ) : view === "studio-stage" ? (
-                    <Suspense fallback={<KidStageFallback studio />}><StoryStage onActivity={openActivity} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><StoryStage onActivity={openActivity} onBooks={openBooks} /></Suspense>
                   ) : view === "studio-garage" ? (
                     <Suspense fallback={<KidStageFallback studio />}><ChaosGarage secret={arcadeWorldId === "secret"} onBack={studioBack} backLabel={backAria} /></Suspense>
                   ) : view === "studio-world" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioWorld worldId={arcadeWorldId as StudioWorldId} onActivity={openActivity} onBooks={openBooks} onOpenBook={setOpenBookId} /></Suspense>
                   ) : view === "studio-game" ? (
-                    <Suspense fallback={<KidStageFallback studio />}><StudioGame activityId={arcadeWorldId as StudioActivityId} onBack={studioBack} origin={gameOrigin} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><StudioGame activityId={arcadeWorldId as StudioActivityId} onBack={studioBack} origin={gameOrigin} stageProps={stageProps} /></Suspense>
                   ) : view === "studio-collection" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioCollection onQuest={() => openStudio("studio-quest", undefined, here())} onActivity={openActivity} onOpenBook={setOpenBookId} onHome={() => setView("home")} onMake={studio3On ? () => openGarage() : undefined} /></Suspense>
                   ) : view === "studio-quest" ? (

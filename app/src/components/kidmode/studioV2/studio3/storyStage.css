@@ -5,7 +5,11 @@
 .studio-v2.s3-stage{max-inline-size:none;border-radius:0}
 .s3-stage{position:relative;inline-size:100%;block-size:calc(100svh - var(--s3-bar-h,76px));min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
 .s3-stage__view{position:relative;flex:1;min-block-size:0;overflow:hidden;overflow:clip;container-type:size;background:linear-gradient(to bottom,var(--studio-pearl),var(--studio-mist))}
-.s3-stage__plate{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);inline-size:min(max(100cqw,calc(100cqh * 1.768)),calc(100cqw * 2.3));aspect-ratio:1600/905}
+/* --s3-pw: the plate's width. A plate taller than the view is centred; a shorter one (a tall phone,
+   where the width cap keeps the three spots on screen) stands on the tray, so the stage floor never
+   floats over an empty band; the blurred fill takes the space above it, under the floating bar. */
+.s3-stage__plate{--s3-pw:min(max(100cqw,calc(100cqh * 1.768)),calc(100cqw * 2.3));position:absolute;left:50%;top:auto;bottom:min(0px,calc((100cqh - var(--s3-pw) / 1.768) / 2));transform:translateX(-50%);inline-size:var(--s3-pw);aspect-ratio:1600/905}
+.s3-stage__fill{position:absolute;inset:-24px;inline-size:calc(100% + 48px);block-size:calc(100% + 48px);object-fit:cover;object-position:50% 40%;filter:blur(18px) saturate(.9);opacity:.85;pointer-events:none}
 .s3-stage__plate>img{inline-size:100%;block-size:100%;display:block}
 .s3-stage__map{position:absolute;inset:0}
 
@@ -22,18 +26,36 @@
 .s3-stage__actor[data-acting=true]{animation:s3-wobble .6s ease-in-out 4}
 .s3-stage__prop{display:block;inline-size:100%;block-size:100%;background-size:300% 200%;background-repeat:no-repeat;filter:drop-shadow(0 6px 5px var(--studio-shade))}
 
-/* Acting: the painted curtains close over the opening and part again (once per show). */
-.s3-stage__curtain{position:absolute;left:24.5%;right:24.5%;top:19.5%;block-size:46%;z-index:2;display:flex;justify-content:space-between;pointer-events:none;overflow:hidden}
-.s3-stage__curtain>i{display:block;inline-size:50%;block-size:100%;background:repeating-linear-gradient(90deg,var(--mk-poppy) 0 10px,var(--mk-red) 10px 18px);box-shadow:inset 0 -8px 0 var(--mk-rust);border-end-start-radius:14px;border-end-end-radius:14px;animation:s3-curtain 1.8s var(--studio-ease-soft) both}
-.s3-stage__curtain>i[data-side=left]{transform-origin:0 50%}
-.s3-stage__curtain>i[data-side=right]{transform-origin:100% 50%}
-@keyframes s3-curtain{0%,35%{scale:1 1;opacity:1}88%{scale:.06 1;opacity:1}100%{scale:.06 1;opacity:0}}
+/* Acting: a velvet curtain in the painted drapes' red closes the opening and parts to the sides,
+   gathering into folds (once per show), under a scalloped valance with a gold trim. Drawn with the
+   maker palette tokens: soft vertical folds, light from above, a gold fringe at the hem. */
+.s3-stage__curtain{position:absolute;left:24.5%;right:24.5%;top:19.5%;block-size:46%;z-index:2;display:flex;justify-content:space-between;pointer-events:none;overflow:hidden;border-radius:14px 14px 0 0}
+.s3-stage__curtain>i{display:block;inline-size:50.5%;block-size:100%;
+  background:
+    linear-gradient(to bottom,color-mix(in srgb,var(--mk-white) 22%,transparent),transparent 30%,color-mix(in srgb,var(--mk-rust) 30%,transparent)),
+    repeating-linear-gradient(90deg,var(--mk-red) 0,color-mix(in srgb,var(--mk-poppy) 70%,var(--mk-rose)) 4.5%,color-mix(in srgb,var(--mk-poppy) 55%,var(--mk-blossom)) 6.5%,var(--mk-poppy) 9%,var(--mk-red) 12.5%);
+  box-shadow:inset 0 -7px 0 var(--mk-gold),inset 0 -10px 0 var(--mk-gold-deep);border-end-start-radius:40% 10px;border-end-end-radius:40% 10px;
+  animation:s3-curtain 1.9s var(--studio-ease-soft) both}
+.s3-stage__curtain>i[data-side=left]{transform-origin:0 0;border-end-start-radius:6px}
+.s3-stage__curtain>i[data-side=right]{transform-origin:100% 0;border-end-end-radius:6px}
+/* The valance: a scalloped pelmet the curtain hangs from. */
+.s3-stage__curtain>b{position:absolute;inset-inline:0;top:0;block-size:13%;
+  background:radial-gradient(circle at 50% 0,var(--mk-red) 62%,transparent 64%) 0 0/12.5% 100% repeat-x,linear-gradient(var(--mk-red),var(--mk-red)) 0 0/100% 45% no-repeat;
+  filter:drop-shadow(0 3px 0 var(--mk-gold)) drop-shadow(0 4px 3px var(--studio-shade));animation:s3-valance 1.9s var(--studio-ease-soft) both}
+@keyframes s3-curtain{0%,32%{scale:1 1;skew:0deg;opacity:1}80%{scale:.16 1;opacity:1}100%{scale:.12 1;opacity:0}}
+@keyframes s3-valance{0%,80%{opacity:1}100%{opacity:0}}
 @keyframes s3-stage-pulse{0%{scale:1}40%{scale:1.14;box-shadow:0 0 0 8px var(--studio-teal-soft)}100%{scale:1}}
 
 /* The tray: Sprout's line, the props, then Undo · Act it out! · Make a puppet. */
 .s3-stage__guide{display:flex;align-items:center;gap:10px;min-block-size:56px}
 .s3-stage__guide .s3-say{max-inline-size:none;flex:1;box-shadow:none;background:var(--studio-teal-soft);font-size:16px}
-.s3-stage__sprout{flex:none;display:block;inline-size:56px;block-size:56px}
+/* The Story room's host (one place, one host): the same cut-out the room shows. */
+.s3-stage__host{flex:none;display:block;inline-size:56px;block-size:64px}
+.s3-stage__host>img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 4px var(--studio-shade))}
+/* Read or watch, and back to the book: frosted pills standing on the picture's foot. */
+.s3-stage__more{position:absolute;inset-inline:10px;inset-block-end:10px;z-index:3;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;pointer-events:none}
+.s3-stage__pill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-block-size:48px;padding:0 14px;border:0;border-radius:999px;background:var(--studio-frost);box-shadow:var(--studio-lift);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-weight:800;font-size:15px;color:inherit;cursor:pointer}
+.s3-stage__pill:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:2px}
 .s3-stage__props{justify-content:center}
 .s3-stage__props .s3-part{padding:4px}
 .s3-stage__props .s3-part>.s3-stage__prop{inline-size:56px;block-size:56px}
@@ -47,13 +69,14 @@
   .s3-stage__guide .s3-say{font-size:15px;padding:8px 12px}
   .s3-stage__go>button{padding-inline:12px}
 }
-/* Ages 3–5: 72 px targets (KS-00 --k-hit-young). */
+/* Under five (the kid bar's cut, KS3-I A10): 72 px targets (KS-00 --k-hit-young). */
 .s3-stage[data-young=true] .s3-stage__props .s3-part{inline-size:80px;block-size:72px}
 .s3-stage[data-young=true] .s3-stage__go>button{min-block-size:72px}
+.s3-stage[data-young=true] .s3-stage__pill{min-block-size:72px;padding-inline:18px}
 @media (max-width:420px){.s3-stage[data-young=true] .s3-stage__props .s3-part{inline-size:72px}}
 
 @media (prefers-reduced-motion: reduce){
-  /* No pulse, curtain or wobble: the show is the props on the stage and Sprout's line. */
+  /* No pulse, curtain or wobble: the show is the props on the stage and the host's line. */
   .s3-stage *{animation:none!important;transition:none!important}
   .s3-stage__curtain{display:none}
 }

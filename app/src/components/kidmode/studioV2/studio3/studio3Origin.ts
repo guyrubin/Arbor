@@ -9,6 +9,7 @@ import { STUDIO_V2_WORLDS, studioActivity, type StudioWorldId } from "../studioC
 import { studioCopy } from "../studioCopy";
 import { studio3Copy } from "./studio3Copy";
 import { isStudio3Room, studio3RoomForActivity } from "./studio3Rooms";
+import { storyStageCopy } from "./storyStageModel";
 
 type Lang = "en" | "he";
 
@@ -18,11 +19,14 @@ export type StudioOrigin =
   | { kind: "world"; world: StudioWorldId }
   | { kind: "collection" }
   /** KS3-I A3: the valley with its All games sheet open (a tile opened from the sheet). */
-  | { kind: "allGames" };
+  | { kind: "allGames" }
+  /** KS-05 Story Stage (3.0 only): a puppet, a story or the books opened from the stage come
+   *  back to the stage, which the child finds as they left it. */
+  | { kind: "stage" };
 
 /** The overlay views a back can land on. `{ view: "home", id: ALL_GAMES_SHEET }` is the valley
  *  with the All games sheet open. */
-export interface StudioOriginTarget { view: "home" | "studio-room" | "studio-world" | "studio-collection"; id: string | null }
+export interface StudioOriginTarget { view: "home" | "studio-room" | "studio-world" | "studio-collection" | "studio-stage"; id: string | null }
 /** The home's open id that means "the All games sheet is open". */
 export const ALL_GAMES_SHEET = "all";
 const isWorld = (id: unknown): id is StudioWorldId => STUDIO_V2_WORLDS.includes(id as StudioWorldId);
@@ -30,8 +34,8 @@ const isWorld = (id: unknown): id is StudioWorldId => STUDIO_V2_WORLDS.includes(
 /** Where the child is standing when they open something: the place Back returns to. */
 export function originFrom(view: string, id: string | null | undefined): StudioOrigin {
   if (view === "studio-room" && isStudio3Room(id)) return { kind: "inRoom", room: id };
-  // A door opened on Story Stage (Make a puppet) comes back to the Story room it stands in.
-  if (view === "studio-stage") return { kind: "inRoom", room: "story" };
+  // A door opened on Story Stage (Make a puppet, Watch a story, the books) comes back to the stage.
+  if (view === "studio-stage") return { kind: "stage" };
   if (view === "studio-world" && isWorld(id)) return { kind: "world", world: id };
   if (view === "studio-collection") return { kind: "collection" };
   if (view === "home" && id === ALL_GAMES_SHEET) return { kind: "allGames" };
@@ -52,10 +56,13 @@ export function defaultGameOrigin(activityId: string, { rooms = true }: { rooms?
  *  without one, a game goes to its room (2.0: its world), the garage to the Toybox, anything else
  *  to the valley. Rooms and My creations go to the valley. */
 export function studio3BackOrigin(view: string, openId: string | null, origin: StudioOrigin | null, { rooms = true }: { rooms?: boolean } = {}): StudioOrigin {
+  // The stage is a 3.0 place: on the 2.0 home (?studio3=0) a stage record falls back to the default.
+  if (!rooms && origin?.kind === "stage") origin = null;
   if (view === "studio-game") return origin ?? (openId ? defaultGameOrigin(openId, { rooms }) : { kind: "valley" });
   if (view === "studio-garage") return origin ?? { kind: "inRoom", room: "toybox" };
   // KS-05: Story Stage belongs to the Story room (its theatre opens it).
-  if (view === "studio-stage") return origin ?? { kind: "inRoom", room: "story" };
+  // The stage itself always goes back to its room (never to itself).
+  if (view === "studio-stage") return origin && origin.kind !== "stage" ? origin : { kind: "inRoom", room: "story" };
   if (view === "journeys" || view === "arcade" || view === "studio-quest" || view === "studio-world") return origin ?? { kind: "valley" };
   return { kind: "valley" };
 }
@@ -65,6 +72,7 @@ export function originTarget(origin: StudioOrigin): StudioOriginTarget {
     case "inRoom": return { view: "studio-room", id: origin.room };
     case "world": return { view: "studio-world", id: origin.world };
     case "collection": return { view: "studio-collection", id: null };
+    case "stage": return { view: "studio-stage", id: null };
     case "allGames": return { view: "home", id: ALL_GAMES_SHEET };
     default: return { view: "home", id: null };
   }
@@ -76,6 +84,7 @@ export function originName(origin: StudioOrigin, lang: Lang): string {
     case "inRoom": return studio3Copy(lang).rooms[origin.room].title;
     case "world": return studioCopy(lang).worlds[origin.world].title;
     case "collection": return studioCopy(lang).collection;
+    case "stage": return storyStageCopy(lang).title;
     case "allGames": return studio3Copy(lang).dock.all;
     default: return studio3Copy(lang).nav.home;
   }
@@ -98,10 +107,11 @@ export interface StudioOriginWords {
 
 export function originWords(origin: StudioOrigin, lang: Lang): StudioOriginWords {
   const name = originName(origin, lang);
-  return { name, back: backToLabel(name, lang), room: origin.kind === "inRoom" ? origin.room : null };
+  // The stage stands in the Story room: its finish card shows that room.
+  return { name, back: backToLabel(name, lang), room: origin.kind === "inRoom" ? origin.room : origin.kind === "stage" ? "story" : null };
 }
 
-/** Device-local UI state: "room:story", "world:playbank", "collection", "allGames", "valley". */
+/** Device-local UI state: "room:story", "world:playbank", "collection", "allGames", "stage", "valley". */
 /** The saved prefix for a room origin; kept as one constant so the icon-font scan never reads a bare quoted room word. */
 const ROOM_PREFIX = "room:";
 export function encodeOrigin(origin: StudioOrigin): string {
@@ -109,7 +119,7 @@ export function encodeOrigin(origin: StudioOrigin): string {
 }
 export function decodeOrigin(raw: unknown): StudioOrigin | null {
   if (typeof raw !== "string") return null;
-  if (raw === "valley" || raw === "collection" || raw === "allGames") return { kind: raw };
+  if (raw === "valley" || raw === "collection" || raw === "allGames" || raw === "stage") return { kind: raw };
   const [kind, id] = raw.split(":");
   if (`${kind}:` === ROOM_PREFIX && isStudio3Room(id)) return { kind: "inRoom", room: id };
   if (kind === "world" && isWorld(id)) return { kind: "world", world: id };

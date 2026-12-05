@@ -200,3 +200,10 @@
   .ct-pull i, .ct-gate { border: 2px solid ButtonText; }
   .ct-gel[aria-pressed=true], .ct-cell[data-now=true] { outline: 3px solid Highlight; }
 }
+
+/* KS-05: the props the child placed on Story Stage, carried by "Make a puppet", stand on the set's
+   floor at the cloth's edges (the shipped story-props-v2 sheet; they dress the room, not the film). */
+.ct-stage-props { position: absolute; inset: 0; pointer-events: none; }
+.ct-stage-prop { position: absolute; display: block; background-size: 300% 200%; background-repeat: no-repeat; filter: drop-shadow(0 6px 5px var(--studio-shade)); animation: ct-stage-prop-in .5s var(--studio-ease-spring) both; transform-origin: 50% 100%; }
+@keyframes ct-stage-prop-in { from { scale: .6; opacity: 0; } to { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ct-stage-prop { animation: none; } }

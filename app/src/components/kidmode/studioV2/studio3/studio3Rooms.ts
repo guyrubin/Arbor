@@ -10,8 +10,10 @@ export type Studio3Target =
   | { kind: "activity"; id: StudioActivityId }
   | { kind: "chaosGarage" }
   | { kind: "books" }
-  /** KS-05 Story Stage (KIDS-07): the puppet theatre opens the prop stage (StoryStage). */
-  | { kind: "storyStage" }
+  /** KS-05 Story Stage (KIDS-07): the puppet theatre opens the prop stage (StoryStage). The
+   *  theatre's shipped activity (Story Theater) is the stage's "Watch a story" door: it still
+   *  lives in this room, through this object (the All games sheet and Back agree). */
+  | { kind: "storyStage"; watch: StudioActivityId }
   /** A toy that only reacts (the room rewards curiosity before navigation). */
   | { kind: "toy" };
 
@@ -47,9 +49,9 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
   // both corner bands (x <= 30 % or >= 70 %, below 85 % of the plate); studio3Rooms.test.ts.
   story: [
     // KIDS-07 (Guy: Story Stage is the first new room mechanic): the puppet theatre opens the prop
-    // stage; Story Theater (feelings-forest) moves to the hills through the window beside it.
-    { key: "stage", x: 50, y: 69, w: 28, h: 46, reaction: "glow", target: { kind: "storyStage" } },
-    { key: "hills", x: 74, y: 54, w: 12, h: 30, reaction: "glow", target: { kind: "activity", id: "feelings-forest" } },
+    // stage, and Story Theater (feelings-forest), the theatre's shipped game, is the stage's
+    // "Watch a story" door (KS-05: read or watch, then put props on the stage). Same object, same place.
+    { key: "stage", x: 50, y: 69, w: 28, h: 46, reaction: "glow", target: { kind: "storyStage", watch: "feelings-forest" } },
     { key: "clay", x: 13, y: 76, w: 22, h: 22, reaction: "glow", target: { kind: "activity", id: "clay-theatre" } },
     { key: "boat", x: 83, y: 81, w: 28, h: 14, reaction: "glow", target: { kind: "activity", id: "paper-boat" } },
     { key: "books", x: 50, y: 92, w: 64, h: 14, reaction: "glow", target: { kind: "books" } },
@@ -93,6 +95,11 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
   ],
 };
 
+/** The Studio activities an object leads to: its own game, or the stage's Watch a story door. */
+export function studio3SpotActivities(s: Studio3Spot): StudioActivityId[] {
+  return s.target.kind === "activity" ? [s.target.id] : s.target.kind === "storyStage" ? [s.target.watch] : [];
+}
+
 /** The objects this child may use: an activity the catalogue would not offer (age, language,
  *  the Sneak switch) is left out of the picture, never shown locked. */
 export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): Studio3Spot[] {
@@ -108,13 +115,14 @@ export type Studio3SheetTile = { kind: "activity"; id: StudioActivityId } | { ki
 export function studio3SheetSections(child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): { room: Studio3RoomId; tiles: Studio3SheetTile[] }[] {
   return STUDIO3_ROOM_ORDER.map((room) => ({
     room,
-    tiles: studio3Spots(room, child, lang, options, now).flatMap((spot): Studio3SheetTile[] => spot.target.kind === "activity" ? [{ kind: "activity", id: spot.target.id }] : spot.target.kind === "chaosGarage" ? [{ kind: "chaosGarage" }] : []),
+    tiles: studio3Spots(room, child, lang, options, now).flatMap((spot): Studio3SheetTile[] => spot.target.kind === "chaosGarage" ? [{ kind: "chaosGarage" }]
+      : studio3SpotActivities(spot).filter((id) => spot.target.kind === "activity" || studioActivityFits(id, child, lang, now, options)).map((id) => ({ kind: "activity" as const, id }))),
   })).filter((section) => section.tiles.length > 0);
 }
 
 /** The room a Studio activity lives in on the valley (Back from a game returns there). */
 export function studio3RoomForActivity(id: string): Studio3RoomId | null {
-  for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => s.target.kind === "activity" && s.target.id === id)) return room;
+  for (const room of STUDIO3_ROOM_ORDER) if (STUDIO3_ROOMS[room].some((s) => studio3SpotActivities(s).includes(id as StudioActivityId))) return room;
   return null;
 }
 export function isStudio3Room(id: unknown): id is Studio3RoomId {

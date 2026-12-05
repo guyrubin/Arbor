@@ -3,9 +3,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
-import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioMenuActivities } from "../studioCatalog";
+import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioActivityFits, studioMenuActivities } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
-import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3Spots } from "./studio3Rooms";
+import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3SpotActivities, studio3Spots } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { STUDIO3_FLAG_KEY, resetStudio3FlagForTests, studio3FlagOn } from "./studio3Flag";
 import { restoredKidView, kidViewKey } from "../../KidModeOverlay";
@@ -23,7 +23,7 @@ describe("KS3-I A1/A2: the All games sheet, the rooms and the menu offer the sam
   const BANDS = [2, 3, 4, 5, 6, 9];
   it.each(BANDS.flatMap((years) => (["en", "he"] as const).flatMap((lang) => [true, false].map((sneakEnabled) => [years, lang, sneakEnabled] as const))))("age %i, %s, sneak %s: sheet = room spots + garage = menu + garage", (years, lang, sneakEnabled) => {
     const sheet = studio3SheetSections(child(years), lang, { sneakEnabled }, NOW).flatMap((section) => section.tiles.map((t) => t.kind === "activity" ? t.id : "chaos-garage"));
-    const spots = STUDIO3_ROOM_ORDER.flatMap((room) => studio3Spots(room, child(years), lang, { sneakEnabled }, NOW).flatMap((s) => s.target.kind === "activity" ? [s.target.id] : s.target.kind === "chaosGarage" ? ["chaos-garage"] : []));
+    const spots = STUDIO3_ROOM_ORDER.flatMap((room) => studio3Spots(room, child(years), lang, { sneakEnabled }, NOW).flatMap((s) => s.target.kind === "chaosGarage" ? ["chaos-garage"] : studio3SpotActivities(s).filter((id) => studioActivityFits(id, child(years), lang, NOW, { sneakEnabled }))));
     const menu = STUDIO_V2_WORLDS.flatMap((world) => studioMenuActivities(world, child(years), lang, NOW, { sneakEnabled }).map((a) => a.id as string));
     expect(new Set(sheet).size).toBe(sheet.length);
     expect([...sheet].sort()).toEqual([...spots].sort());
@@ -44,16 +44,20 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
       if (s.target.kind === "activity") expect(studioActivity(s.target.id), `${room}/${s.key}`).toBeTruthy();
       else expect(["chaosGarage", "books", "storyStage", "toy"]).toContain(s.target.kind);
     }
-    // KIDS-07: Story Stage is a mechanic of the Story room only, opened by its one theatre.
+    // KIDS-07: Story Stage is a mechanic of the Story room only, opened by its one theatre, whose
+    // shipped game (Story Theater) is the stage's Watch a story door.
     const stages = STUDIO3_ROOM_ORDER.flatMap((room) => STUDIO3_ROOMS[room].filter((s) => s.target.kind === "storyStage").map((s) => `${room}/${s.key}`));
     expect(stages).toEqual(["story/stage"]);
+    const theatre = STUDIO3_ROOMS.story.find((s) => s.key === "stage")!;
+    expect(theatre.target).toEqual({ kind: "storyStage", watch: "feelings-forest" });
+    expect(studioActivity((theatre.target as { watch: string }).watch)).toBeTruthy();
   });
   it("all nine curated games and all twelve makers have a place on the valley", () => {
-    const placed = new Set(STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : [])));
+    const placed = new Set(STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap(studio3SpotActivities)));
     for (const id of [...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS]) expect(placed.has(id), id).toBe(true);
   });
   it("exactly 21 activities are placed: the menu, Sound Explorer (Sound Workshop, Guy, 2 Dec 2026) included, and nothing else", () => {
-    const placed = STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : []));
+    const placed = STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap(studio3SpotActivities));
     expect(placed).toHaveLength(21);
     expect(new Set(placed).size).toBe(21);
     expect([...placed].sort()).toEqual(([...STUDIO_GAME_SELECTION, ...STUDIO_MAKER_IDS] as string[]).sort());
@@ -73,10 +77,10 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
   });
   it("each activity lives in one room, so Back from a game is unambiguous", () => {
     const seen = new Map<string, string>();
-    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "activity") {
-      expect(seen.get(s.target.id), s.target.id).toBeUndefined();
-      seen.set(s.target.id, room);
-      expect(studio3RoomForActivity(s.target.id)).toBe(room);
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) for (const id of studio3SpotActivities(s)) {
+      expect(seen.get(id), id).toBeUndefined();
+      seen.set(id, room);
+      expect(studio3RoomForActivity(id)).toBe(room);
     }
     expect(studio3RoomForActivity("not-a-game")).toBeNull();
   });
@@ -192,9 +196,9 @@ describe("Kids Studio 3.0 copy: English and Hebrew, both whole", () => {
     expect(he.rooms.cozy.host).not.toMatch(/בואו.*שלך/);
   });
   it("every activity a room can open already has a kid title in both languages", () => {
-    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) if (s.target.kind === "activity") {
-      expect(studioCopy("en").activities[s.target.id]?.title, s.target.id).toBeTruthy();
-      expect(studioCopy("he").activities[s.target.id]?.title, s.target.id).toMatch(HEBREW);
+    for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) for (const id of studio3SpotActivities(s)) {
+      expect(studioCopy("en").activities[id]?.title, id).toBeTruthy();
+      expect(studioCopy("he").activities[id]?.title, id).toMatch(HEBREW);
     }
   });
   it("Stream G home copy (Continue card, Sprout's hints) exists in both languages, with no digit", () => {

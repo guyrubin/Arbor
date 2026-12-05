@@ -32,8 +32,9 @@ export interface StageState {
   /** Each placement, newest last, with what the spot held before (Undo walks it back). */
   history: readonly { spot: number; prev: StagePropId | null }[];
   acting: boolean;
-  /** The last thing that happened, so the guide's line follows it. */
-  last: "start" | "pick" | "place" | "undo" | "act" | "full";
+  /** The last thing that happened, so the guide's line follows it ("back": the stage the child
+   *  left, as they left it, after a puppet, a story or the books). */
+  last: "start" | "pick" | "place" | "undo" | "act" | "full" | "back";
 }
 
 export const STAGE_START: StageState = { placed: [null, null, null], picked: null, history: [], acting: false, last: "start" };
@@ -97,8 +98,13 @@ export interface StoryStageCopy {
   undo: string;
   act: string;
   puppet: string;
+  /** KS-05 joins: watch Story Theater from the stage, and go back to the book (My books). */
+  watch: string;
+  books: string;
+  /** The props the child placed, standing on Clay Theatre's set (its group name). */
+  onSet: string;
   /** The guide's line for each moment. */
-  say: { start: string; pick: string; place: string; full: string; undo: string; curtain: string };
+  say: { start: string; pick: string; place: string; full: string; undo: string; curtain: string; back: string };
   propNames: Record<StagePropId, string>;
   /** Each prop's authored part in the show (one line each). */
   propActs: Record<StagePropId, string>;
@@ -114,6 +120,9 @@ const EN: StoryStageCopy = {
   undo: "Undo",
   act: "Act it out!",
   puppet: "Make a puppet",
+  watch: "Watch a story",
+  books: "Back to the books",
+  onSet: "Your props from the stage",
   say: {
     start: "Pick a prop from the tray.",
     pick: "Now tap a circle on the stage.",
@@ -121,6 +130,7 @@ const EN: StoryStageCopy = {
     full: "The stage is ready. Act it out!",
     undo: "Back to the tray it goes.",
     curtain: "The curtain opens!",
+    back: "Your stage is just as you left it.",
   },
   propNames: { blocks: "Soft blocks", tower: "Block tower", map: "Map", basket: "Picnic basket", plant: "Little plant", bench: "Bench" },
   propActs: {
@@ -142,6 +152,9 @@ const HE: StoryStageCopy = {
   undo: "ביטול",
   act: "מציגים!",
   puppet: "מכינים בובה",
+  watch: "צופים בסיפור",
+  books: "חוזרים לספרים",
+  onSet: "החפצים שלך מהבמה",
   say: {
     start: "בוחרים חפץ מהמגש.",
     pick: "עכשיו נוגעים בעיגול על הבמה.",
@@ -149,6 +162,7 @@ const HE: StoryStageCopy = {
     full: "הבמה מוכנה. מציגים!",
     undo: "חוזר למגש.",
     curtain: "המסך נפתח!",
+    back: "הבמה מחכה בדיוק כמו שהשארת אותה.",
   },
   propNames: { blocks: "קוביות רכות", tower: "מגדל קוביות", map: "מפה", basket: "סל פיקניק", plant: "צמח קטן", bench: "ספסל" },
   propActs: {
@@ -176,7 +190,43 @@ export function stageLines(s: StageState, lang: Lang): string[] {
     case "pick": return [s.picked ? c.say.pick : c.say.undo];
     case "place": return [c.say.place];
     case "full": return [c.say.full];
+    case "back": return [stageHasProps(s) ? c.say.back : c.say.start];
     case "undo": return [stageHasProps(s) ? c.say.place : c.say.undo];
     default: return [c.say.start];
   }
+}
+
+/** The props on the stage, left to right (what "Make a puppet" carries to Clay Theatre's set). */
+export const stagePlacedProps = (s: StageState): StagePropId[] => s.placed.filter((p): p is StagePropId => p !== null);
+
+/* ── the stage the child left (device-local, this tab only) ─────────────────────────────────
+ * "Make a puppet", "Watch a story" and "Back to the books" leave the stage; coming back finds it
+ * as it was. Like the garage's draft: sessionStorage, keyed by the child, never synced and never
+ * a creation (nothing to export or erase). Only the placed props and their Undo history are kept;
+ * a show or a lifted prop is not. */
+const draftKey = (childId: string) => `arbor.kids.stageDraft.${childId}`;
+const isProp = (p: unknown): p is StagePropId => typeof p === "string" && (STAGE_PROPS as readonly string[]).includes(p);
+
+/** A saved stage, checked (an old or broken value is ignored). Pure. */
+export function decodeStageDraft(raw: string | null): StageState | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { placed?: unknown; history?: unknown };
+    if (!Array.isArray(v.placed) || v.placed.length !== STAGE_SPOTS.length || !v.placed.every((p) => p === null || isProp(p))) return null;
+    const placed = v.placed as (StagePropId | null)[];
+    if (new Set(placed.filter(Boolean)).size !== placed.filter(Boolean).length) return null;
+    const history = Array.isArray(v.history) ? v.history.filter((h): h is { spot: number; prev: StagePropId | null } =>
+      !!h && typeof h === "object" && Number.isInteger((h as { spot: unknown }).spot) && (h as { spot: number }).spot >= 0 && (h as { spot: number }).spot < STAGE_SPOTS.length
+      && ((h as { prev: unknown }).prev === null || isProp((h as { prev: unknown }).prev))) : [];
+    return { placed, picked: null, history, acting: false, last: placed.some(Boolean) ? "back" : "start" };
+  } catch { return null; }
+}
+export function encodeStageDraft(s: StageState): string {
+  return JSON.stringify({ placed: s.placed, history: s.history });
+}
+export function readStageDraft(childId: string): StageState | null {
+  try { return decodeStageDraft(typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(draftKey(childId))); } catch { return null; }
+}
+export function writeStageDraft(childId: string, s: StageState): void {
+  try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(draftKey(childId), encodeStageDraft(s)); } catch { /* storage unavailable: the stage lives for this view */ }
 }

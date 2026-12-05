@@ -1,16 +1,16 @@
 /** KS-05 Story Stage (KIDS-07): the authored scene states, their copy in both languages, and the
  *  kid-register guards (no pressure mechanic, no score word, no microphone). */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findBannedKidCopy } from "../../../../lib/comicCopyFirewall";
 import {
-  STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, isOnStage, stageFull, stageLines, stagePhase, stageReduce,
-  storyStageCopy, type StageAction, type StageState,
+  STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, decodeStageDraft, encodeStageDraft, isOnStage, readStageDraft, stageFull, stageLines, stagePhase,
+  stagePlacedProps, stageReduce, storyStageCopy, writeStageDraft, type StageAction, type StageState,
 } from "./storyStageModel";
-import { studio3BackOrigin, originFrom, originTarget } from "./studio3Origin";
-import { STUDIO3_ROOMS } from "./studio3Rooms";
+import { backToLabel, decodeOrigin, encodeOrigin, studio3BackOrigin, originFrom, originTarget, originWords } from "./studio3Origin";
+import { STUDIO3_ROOMS, studio3RoomForActivity } from "./studio3Rooms";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HEBREW = /[֐-׿]/;
@@ -77,7 +77,7 @@ describe("Story Stage: the authored scene states (empty, picked, placed, acting,
 describe("Story Stage copy: English and Hebrew, kid register", () => {
   const all = (lang: "en" | "he") => {
     const c = storyStageCopy(lang);
-    return [c.title, c.door, c.tray, c.undo, c.act, c.puppet, ...Object.values(c.say), ...Object.values(c.propNames), ...Object.values(c.propActs), ...Object.values(c.spotNames)];
+    return [c.title, c.door, c.tray, c.undo, c.act, c.puppet, c.watch, c.books, c.onSet, ...Object.values(c.say), ...Object.values(c.propNames), ...Object.values(c.propActs), ...Object.values(c.spotNames)];
   };
   it("every string exists in both languages, Hebrew in Hebrew, with the same keys", () => {
     const en = storyStageCopy("en"), he = storyStageCopy("he");
@@ -95,14 +95,67 @@ describe("Story Stage copy: English and Hebrew, kid register", () => {
   });
 });
 
-describe("Story Stage: in the Story room, back to the Story room", () => {
-  it("the Story room's theatre opens it; Story Theater keeps a place in the same room", () => {
-    expect(STUDIO3_ROOMS.story.find((s) => s.key === "stage")!.target).toEqual({ kind: "storyStage" });
-    expect(STUDIO3_ROOMS.story.find((s) => s.key === "hills")!.target).toEqual({ kind: "activity", id: "feelings-forest" });
+describe("Story Stage: in the Story room; what it opens comes back to it", () => {
+  it("the Story room's theatre opens it, and the theatre's Story Theater is its Watch a story door (the room keeps its shipped objects)", () => {
+    expect(STUDIO3_ROOMS.story.find((s) => s.key === "stage")!.target).toEqual({ kind: "storyStage", watch: "feelings-forest" });
+    expect(STUDIO3_ROOMS.story.map((s) => s.key)).not.toContain("hills");
+    expect(studio3RoomForActivity("feelings-forest")).toBe("story");
   });
-  it("Back from the stage goes to the Story room, and a puppet opened there comes back to it", () => {
+  it("Back from the stage goes to the Story room, even after a trip out and back", () => {
     expect(originTarget(studio3BackOrigin("studio-stage", null, null))).toEqual({ view: "studio-room", id: "story" });
-    expect(originFrom("studio-stage", null)).toEqual({ kind: "inRoom", room: "story" });
+    expect(originTarget(studio3BackOrigin("studio-stage", null, { kind: "inRoom", room: "story" }))).toEqual({ view: "studio-room", id: "story" });
+    expect(originTarget(studio3BackOrigin("studio-stage", null, { kind: "stage" }))).toEqual({ view: "studio-room", id: "story" });
+  });
+  it("a puppet, a story or the books opened on the stage come back to the stage, by its name", () => {
+    const from = originFrom("studio-stage", null);
+    expect(from).toEqual({ kind: "stage" });
+    for (const id of ["clay-theatre", "feelings-forest"]) expect(originTarget(studio3BackOrigin("studio-game", id, from))).toEqual({ view: "studio-stage", id: null });
+    expect(originTarget(studio3BackOrigin("journeys", null, from))).toEqual({ view: "studio-stage", id: null });
+    for (const lang of ["en", "he"] as const) {
+      const words = originWords(from, lang);
+      expect(words.name).toBe(storyStageCopy(lang).title);
+      expect(words.back).toBe(backToLabel(storyStageCopy(lang).title, lang));
+      expect(words.room).toBe("story");
+    }
+    expect(decodeOrigin(encodeOrigin(from))).toEqual(from);
+  });
+  it("?studio3=0: a stage record never sends the 2.0 home to the stage", () => {
+    expect(originTarget(studio3BackOrigin("studio-game", "clay-theatre", { kind: "stage" }, { rooms: false }))).toEqual({ view: "studio-world", id: "stories" });
+  });
+});
+
+describe("Story Stage: the stage the child left is the stage they come back to", () => {
+  it("keeps the placed props and their Undo history, never a show or a lifted prop", () => {
+    const s = run({ type: "pick", prop: "plant" }, { type: "place", spot: 0 }, { type: "pick", prop: "basket" }, { type: "place", spot: 2 }, { type: "act" }, { type: "pick", prop: "map" });
+    const back = decodeStageDraft(encodeStageDraft(s))!;
+    expect(back.placed).toEqual(["plant", null, "basket"]);
+    expect(back.history).toEqual(s.history);
+    expect(back.acting).toBe(false);
+    expect(back.picked).toBeNull();
+    expect(stagePhase(back)).toBe("placed");
+    expect(stageLines(back, "en")).toEqual([storyStageCopy("en").say.back]);
+    expect(stageLines(back, "he")).toEqual([storyStageCopy("he").say.back]);
+    // Undo still walks it back after the trip
+    expect(stageReduce(back, { type: "undo" }).placed).toEqual(["plant", null, null]);
+    expect(stagePlacedProps(back)).toEqual(["plant", "basket"]);
+  });
+  it("an empty stage comes back saying the first line", () => {
+    const back = decodeStageDraft(encodeStageDraft(STAGE_START))!;
+    expect(stageLines(back, "en")).toEqual([storyStageCopy("en").say.start]);
+  });
+  it("ignores an old or broken value", () => {
+    for (const raw of [null, "", "{", "[]", JSON.stringify({ placed: ["plant"] }), JSON.stringify({ placed: ["plant", "plant", null] }), JSON.stringify({ placed: ["moon", null, null] })]) expect(decodeStageDraft(raw), String(raw)).toBeNull();
+    expect(decodeStageDraft(JSON.stringify({ placed: [null, "map", null], history: [{ spot: 9, prev: null }, "x", { spot: 1, prev: null }] }))!.history).toEqual([{ spot: 1, prev: null }]);
+  });
+  it("round-trips through this tab's storage, per child", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    try {
+      const s = run({ type: "pick", prop: "bench" }, { type: "place", spot: 1 });
+      writeStageDraft("kid-a", s);
+      expect(readStageDraft("kid-a")!.placed).toEqual([null, "bench", null]);
+      expect(readStageDraft("kid-b")).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
   });
 });
 

@@ -1,26 +1,29 @@
 import { useEffect, useReducer, useRef } from "react";
-import { Drama, Hand, Undo2 } from "lucide-react";
+import { BookOpen, Drama, Hand, Undo2, Clapperboard } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
-import { STUDIO3_STAGE } from "../../../../lib/studio3Art";
-import { ArborMascot } from "../../../ui/ArborMascot";
+import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
 import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { useGameVoice } from "../../game/useGameVoice";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
 import { studioActivityFits, type StudioActivityId } from "../studioCatalog";
 import {
-  STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, isOnStage, stageHasProps, stageLines, stagePhase, stageReduce,
-  storyStageCopy, type StageAction, type StagePropId, type StageState,
+  STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, isOnStage, readStageDraft, stageHasProps, stageLines, stagePhase, stageReduce,
+  storyStageCopy, writeStageDraft, type StageAction, type StagePropId, type StageState,
 } from "./storyStageModel";
+import { STUDIO3_ROOMS } from "./studio3Rooms";
 import "../studioBase.css";
 import "./studio3.css";
 import "../games/makers/makerPalette.css";
 import "./storyStage.css";
 
-/** The clay maker "Make a puppet" opens (KS-05: Clay Theatre joins the stage). */
+/** The clay maker "Make a puppet" opens (KS-05: Clay Theatre joins the stage, carrying the props). */
 export const STORY_STAGE_PUPPET: StudioActivityId = "clay-theatre";
+/** The theatre's shipped game, the stage's "Watch a story" door (the room's own record of it). */
+const theatre = STUDIO3_ROOMS.story.find((s) => s.target.kind === "storyStage")?.target;
+export const STORY_STAGE_WATCH: StudioActivityId | null = theatre?.kind === "storyStage" ? theatre.watch : null;
 
 /** One prop, cut from the shipped story-props-v2 sheet (no new art). */
 export function StageProp({ prop }: { prop: StagePropId }) {
@@ -37,28 +40,40 @@ function showReduce(s: Show, a: StageAction): Show {
 }
 
 export interface StoryStageProps {
-  /** "Make a puppet": opens the clay maker (Back from it returns to the Story room). */
+  /** "Make a puppet" (Clay Theatre, with the placed props on its set) and "Watch a story" (Story
+   *  Theater). Back from either returns to this stage, as the child left it. */
   onActivity: (id: StudioActivityId) => void;
-  /** Start from a given stage (tests and the browser check); the child always starts empty. */
+  /** "Back to the books" (My books; its Back returns here). */
+  onBooks?: () => void;
+  /** Start from a given stage (tests). Otherwise the stage this child left in this tab, or empty. */
   initial?: StageState;
 }
 
-/** KS-05 Story Stage (KIDS-07): put props on the v30 stage, act it out, make a puppet. Sprout
- *  guides in the kid register with authored lines only; nothing is scored, timed or locked; the
- *  microphone is never used (D7). The picture never mirrors; the tray and buttons follow the
- *  child's language. Reduced motion: no pulse, curtain or wobble (storyStage.css). */
-export default function StoryStage({ onActivity, initial = STAGE_START }: StoryStageProps) {
+/** KS-05 Story Stage (KIDS-07): watch a story, put props on the v30 stage, act it out, make a
+ *  puppet, back to the books. The Story room's host guides (one place, one host) in the kid
+ *  register with authored lines only; nothing is scored, timed or locked; the microphone is never
+ *  used (D7). The picture never mirrors; the tray and buttons follow the child's language.
+ *  Reduced motion: no pulse, curtain or wobble (storyStage.css). */
+export default function StoryStage({ onActivity, onBooks, initial }: StoryStageProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const copy = storyStageCopy(lang);
+  const host = studio3Host("story");
   const months = knownAgeMonthsOf(childProfile);
-  const young = months !== null && months < 72;
-  const [{ state, cue, shows }, dispatch] = useReducer(showReduce, { state: initial, cue: 0, shows: initial.acting ? 1 : 0 });
+  // KS3-I A10: the same under-five cut the kid bar uses (KidModeOverlay) for the 72 px targets.
+  const young = months !== null && months < 60;
+  const [{ state, cue, shows }, dispatch] = useReducer(showReduce, null, (): Show => {
+    const start = initial ?? readStageDraft(childProfile.id) ?? STAGE_START;
+    return { state: start, cue: 0, shows: start.acting ? 1 : 0 };
+  });
+  // The stage the child leaves (for a puppet, a story or the books) is the stage they come back to.
+  useEffect(() => { writeStageDraft(childProfile.id, state); }, [childProfile.id, state]);
   const phase = stagePhase(state);
   const lines = stageLines(state, lang);
   const { speaking } = useGameVoice({ childId: childProfile.id, lang, text: lines, cueKey: `stage:${cue}` });
   const puppet = studioActivityFits(STORY_STAGE_PUPPET, childProfile, lang);
+  const watch = STORY_STAGE_WATCH && studioActivityFits(STORY_STAGE_WATCH, childProfile, lang) ? STORY_STAGE_WATCH : null;
   useEffect(() => {
     kidMusicPlay("story");
     return () => kidMusicStop();
@@ -71,6 +86,8 @@ export default function StoryStage({ onActivity, initial = STAGE_START }: StoryS
 
   return <section className="studio-v2 s3-stage" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-stage={phase} data-young={young} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-stage__view">
+      {/* The same plate, blurred, fills any band the picture leaves on a tall or wide screen. */}
+      <img className="s3-stage__fill" src={STUDIO3_STAGE.plate.src800} alt="" aria-hidden="true" draggable={false} decoding="async" />
       {/* The picture never mirrors with the language. */}
       <div className="s3-stage__plate" dir="ltr">
         <img src={STUDIO3_STAGE.plate.src800} srcSet={`${STUDIO3_STAGE.plate.src800} 800w, ${STUDIO3_STAGE.plate.srcLarge} ${STUDIO3_STAGE.plate.largeWidth}w`} sizes="(max-width: 640px) 240vw, 110vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
@@ -85,13 +102,18 @@ export default function StoryStage({ onActivity, initial = STAGE_START }: StoryS
               {prop && <span className="s3-stage__actor" key={`${prop}:${shows}`} data-acting={state.acting}><StageProp prop={prop} /></span>}
             </button>;
           })}
-          {state.acting && <span className="s3-stage__curtain" key={`curtain:${shows}`} aria-hidden="true" data-stage-curtain=""><i data-side="left" /><i data-side="right" /></span>}
+          {state.acting && <span className="s3-stage__curtain" key={`curtain:${shows}`} aria-hidden="true" data-stage-curtain=""><i data-side="left" /><i data-side="right" /><b /></span>}
         </div>
       </div>
+      {/* KS-05 joins: read or watch → the stage → back to the book. Frosted pills on the picture's foot. */}
+      {(watch || onBooks) && <div className="s3-stage__more">
+        {watch && <button type="button" className="s3-stage__pill" data-stage-watch="" onClick={() => onActivity(watch)}><Clapperboard size={18} aria-hidden="true" />{copy.watch}</button>}
+        {onBooks && <button type="button" className="s3-stage__pill" data-stage-books="" onClick={onBooks}><BookOpen size={18} aria-hidden="true" />{copy.books}</button>}
+      </div>}
     </div>
     <div className="s3-tray s3-stage__tray">
       <div className="s3-stage__guide">
-        <span className="s3-stage__sprout" data-speaking={speaking}><ArborMascot detailed size={56} mood={state.acting ? "cheer" : phase === "picked" ? "think" : "happy"} /></span>
+        <span className="s3-stage__host" data-speaking={speaking} data-studio3-host={host.crew}><img src={state.acting ? host.cheer : host.src480} alt="" draggable={false} decoding="async" /></span>
         <p className="s3-say" aria-live="polite" key={cue} data-stage-say="">{lines.join(" ")}</p>
       </div>
       <div className="s3-tray__row s3-stage__props" role="group" aria-label={copy.tray}>
