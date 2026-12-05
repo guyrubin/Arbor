@@ -53,10 +53,10 @@ export const keepableItem = (item: FamilyPlanExtractItem): boolean =>
 /** The held rows → the first child's plan dates (pure; byUid is the owner).
  *  `readAt` is the moment the message was read: ids derive from it once per
  *  read, so a retry after a partial write overwrites the same rows. */
-export function familyDates(items: readonly FamilyPlanExtractItem[], byUid: string, now: Date, newId: (i: number) => string, readAt = now.getTime()): FamilyPlanDate[] {
+export function familyDates(items: readonly FamilyPlanExtractItem[], byUid: string, now: Date, newId: (i: number) => string, readAt = now.getTime(), childIds?: readonly string[]): FamilyPlanDate[] {
   const messageId = `msg-${readAt.toString(36)}`;
   return items.filter(keepableItem).map((item, i) => createDate({ id: newId(i), kind: item.kind as FamilyPlanKind, title: item.title, date: item.date,
-    time: item.time || undefined, sourceLine: item.sourceLine, sourceLineNo: item.line, messageId, origin: "message" }, byUid, now.toISOString()));
+    time: item.time || undefined, sourceLine: item.sourceLine, sourceLineNo: item.line, messageId, origin: "message", ...(childIds ? { childIds } : {}) }, byUid, now.toISOString()));
 }
 
 /** After the first child exists: write the held rows to its plan, send the
@@ -72,7 +72,8 @@ export async function saveFamilyOpening(input: {
   createShare: (payload: { childId: string; childName?: string; recipientEmail: string; role: "co_parent" }) => Promise<unknown>;
   finish: () => Promise<void>;
 }): Promise<"saved" | "invite-failed"> {
-  const rows = familyDates(input.items, input.uid, input.now, i => `fp-${input.readAt.toString(36)}-${i}`, input.readAt);
+  // A2-03: the opening has one child, so its dates are that child's (a child's erase takes them).
+  const rows = familyDates(input.items, input.uid, input.now, i => `fp-${input.readAt.toString(36)}-${i}`, input.readAt, [input.childId]);
   for (const row of rows) await input.upsert(row);
   const email = input.invite.trim();
   if (email) {

@@ -181,6 +181,19 @@ describe("H07 · the scope chip, and Kid Mode", () => {
     }
   });
 
+  it.each(["en", "he"] as const)("NOW-05 (critic): the phone strip draws the compact 'Family ▾' chip, its full name kept for assistive tech (%s)", (lang) => {
+    h.lang = lang; h.tab = "weekly";
+    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "strip" }));
+    const label = markup.match(/data-scope-label[^>]*>([^<]*)</)?.[1];
+    expect(label).toBe(translate(lang, "scope.family.bare"));
+    expect(markup).toContain("data-scope-faces");
+    const aria = markup.match(/aria-label="([^"]*)"/)?.[1] ?? "";
+    expect(aria.replace(/[\u2066-\u2069]/g, "")).toContain(lang === "he" ? "משפחה · " : "Family · ");
+    // The desk keeps the full "Family · Dylan and Leni" chip.
+    const desk = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+    expect(desk.match(/data-scope-label[^>]*>([^<]*)</)?.[1]).not.toBe(translate(lang, "scope.family.bare"));
+  });
+
   it("A2-03 rule 3: with one child the family marker is the child chip (no 'Family ·')", () => {
     h.tab = "overview"; h.profiles = [LENI];
     const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));

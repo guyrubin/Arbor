@@ -346,6 +346,9 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
     profiles, childLine: activeChild.name, parentName: user?.displayName ?? null, lang, t,
   });
   const dark = scope === "child";
+  // A2-03 / NOW-05 (AB-Phone screen 1): the phone strip draws the compact "Family ▾" chip, so the
+  // PLACE › VIEW crumb beside it stays readable; the full "Family · Dylan and Leni" is its name.
+  const chipText = scope === "family" && placement === "strip" ? t("scope.family.bare") : scopeText;
 
   // KID-LOCK: a menu left open when Kid Mode engages must not reappear over the kid surface.
   useEffect(() => {
@@ -445,7 +448,7 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
         <span data-identity-slot style={{ flex: "1 1 auto", minWidth: "4ch", overflow: "hidden", display: "flex" }}>
           {scope === "child"
             ? <ChildIdentity child={activeChild} t={t} onDark={dark} />
-            : <span dir="auto" data-scope-label style={{ fontSize: "var(--t-sm)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{scopeText}</span>}
+            : <span dir="auto" data-scope-label style={{ fontSize: "var(--t-sm)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{chipText}</span>}
         </span>
         {activeChild.demo === true && <DemoDot t={t} />}
         <Icon

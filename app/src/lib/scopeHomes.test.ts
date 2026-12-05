@@ -70,3 +70,17 @@ describe("A2-03 · a child's erase and the household's plan", () => {
     expect(householdAfterChildErase([d("family")], "dylan")).toEqual({ rewrite: [], remove: [] });
   });
 });
+
+describe("A2-03 (critic) · dates created after the move are erased with their child", async () => {
+  const { visitPlanWrites } = await import("./care/visitPlanSync");
+  const { childrenNamedIn, createDate } = await import("./familyPlan/model");
+  it("a Care visit and a date naming the child leave with the child's erase; a family date stays", () => {
+    const now = new Date(2026, 10, 16, 10, 30).getTime();
+    const appt = { id: "a1", who: "", role: "Speech therapist", when: "", mode: "In person", status: "confirmed", whenIso: new Date(2026, 10, 20, 10, 0).toISOString() };
+    const [visit] = visitPlanWrites({ appts: [appt as never], dates: [], titleOf: () => "Speech therapist", byUid: "me", nowMs: now, childId: "c-dylan" });
+    const kids = [{ id: "c-dylan", name: "Dylan Example" }, { id: "c-leni", name: "Leni Example" }];
+    const form = createDate({ id: "f", kind: "deadline", title: "Return Dylan's visit form", date: "2026-11-19", origin: "manual", childIds: childrenNamedIn("Return Dylan's visit form", kids) }, "me", "t");
+    const bins = createDate({ id: "b", kind: "event", title: "Bins out", date: "2026-11-19", origin: "manual", childIds: childrenNamedIn("Bins out", kids) }, "me", "t");
+    expect(householdAfterChildErase([visit, form, bins], "c-dylan")).toEqual({ rewrite: [], remove: [visit.id, "f"] });
+  });
+});

@@ -117,5 +117,11 @@
   .arbor-app .companion-launcher-rail { padding-block-end: max(16px, env(safe-area-inset-bottom)); }
 }
 /* A2-03: the family marker's stacked initials (DS-Scope §1). Logical properties only. */
-.scope-faces { display: inline-flex; align-items: center; padding-inline-start: 2px; }
-.scope-faces > * + * { margin-inline-start: -8px; box-shadow: 0 0 0 2px var(--arbor-paper-elevated); }
+.scope-faces { display: inline-flex; align-items: center; flex: 0 0 auto; padding-inline-start: 2px; }
+/* Each initial keeps its full disc (no flex shrink). The earlier child sits on top and the next
+   tucks a quarter under it, so every letter reads whole (the overlap clears each centred initial). */
+.scope-faces > * { flex: 0 0 auto; position: relative; box-shadow: 0 0 0 2px var(--arbor-paper-elevated); }
+.scope-faces > * + * { margin-inline-start: -4px; }
+.scope-faces > :nth-child(1) { z-index: 3; }
+.scope-faces > :nth-child(2) { z-index: 2; }
+.scope-faces > :nth-child(3) { z-index: 1; }

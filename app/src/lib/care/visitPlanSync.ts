@@ -18,6 +18,12 @@
  *  - the visit removed or marked done before it started → the date is
  *    cancelled (its history stays);
  *  - a date the parent cancelled by hand is never re-opened.
+ *
+ * A2-03 (household scope): the plan is the household's, the appointments are one
+ * child's. With `childId`, only that child's visit dates are in play (their childIds
+ * name the child, or, for a row that names no child, its appointment is one of this
+ * child's); a sibling's visit date is never moved or cancelled from here. A new
+ * visit date names its child.
  */
 import { appointmentStartMs, appointmentStatus, type Appointment } from "../careTrack";
 import { createDate, cancelDate, dayKey, HISTORY_MAX, type FamilyPlanDate } from "../familyPlan/model";
@@ -37,10 +43,12 @@ export function visitPlanWrites(input: {
   titleOf: (a: Appointment) => string;
   byUid: string;
   nowMs: number;
+  /** A2-03: the child whose appointments these are (the plan is the household's). */
+  childId?: string;
 }): FamilyPlanDate[] {
-  const { nowMs, byUid } = input;
+  const { nowMs, byUid, childId } = input;
   const nowIso = new Date(nowMs).toISOString();
-  const byAppt = new Map(input.dates.filter((d) => d.origin === "visit" && d.apptId).map((d) => [d.apptId!, d]));
+  const byAppt = new Map(visitDatesOf(input.dates, input.appts, childId).map((d) => [d.apptId!, d]));
   const writes: FamilyPlanDate[] = [];
   const live = new Set<string>();
   for (const a of input.appts) {
@@ -54,7 +62,7 @@ export function visitPlanWrites(input: {
     const existing = byAppt.get(a.id);
     if (!existing) {
       const title = (input.titleOf(a) || "").trim() || "Visit";
-      writes.push(createDate({ id: visitDateId(a.id), kind: "event", title, date, time, origin: "visit", apptId: a.id }, byUid, nowIso));
+      writes.push(createDate({ id: visitDateId(a.id), kind: "event", title, date, time, origin: "visit", apptId: a.id, ...(childId ? { childIds: [childId] } : {}) }, byUid, nowIso));
       continue;
     }
     if (existing.status === "cancelled") continue;
@@ -71,6 +79,17 @@ export function visitPlanWrites(input: {
     writes.push(cancelDate(d, byUid, nowIso));
   }
   return writes;
+}
+
+/** The visit dates the sync may write: every one in a child's own plan, only this child's in the household's. */
+export function visitDatesOf(dates: readonly FamilyPlanDate[], appts: readonly Pick<Appointment, "id">[], childId?: string): FamilyPlanDate[] {
+  const visits = dates.filter((d) => d.origin === "visit" && d.apptId);
+  if (!childId) return visits;
+  const mine = new Set(appts.map((a) => a.id));
+  return visits.filter((d) => {
+    const named = Array.isArray(d.childIds) ? d.childIds : [];
+    return named.length ? named.includes(childId) : mine.has(d.apptId!);
+  });
 }
 
 /** A moved visit: the version changes, the earlier time is kept, and who takes it stays. */

@@ -182,16 +182,26 @@ export class FirestorePlanDateSource implements PlanDateSource {
   async listPlanDates(fromDay: string, toDay: string, limit: number): Promise<PlanDateRef[]> {
     const ranged = (group: string) => this.db.collectionGroup(group).where("date", ">=", fromDay).where("date", "<=", toDay).limit(limit).get();
     // A2-03: the household's dates first, then the old per-child rows of children not yet carried.
-    const [household, legacy] = await Promise.all([ranged(HOUSEHOLD_PLAN_COLLECTION), ranged(FAMILY_PLAN_COLLECTION)]);
+    // Each read stands alone: a refused household read (an index still building) never stops
+    // the old rows' alerts, and then no old row is skipped as carried.
+    const [householdRead, legacyRead] = await Promise.allSettled([ranged(HOUSEHOLD_PLAN_COLLECTION), ranged(FAMILY_PLAN_COLLECTION)]);
+    if (householdRead.status === "rejected" && legacyRead.status === "rejected") throw householdRead.reason;
+    for (const [name, read] of [[HOUSEHOLD_PLAN_COLLECTION, householdRead], [FAMILY_PLAN_COLLECTION, legacyRead]] as const) {
+      if (read.status === "rejected") logger.error("Phone alerts job: plan read failed", undefined, { collection: name, errorMessage: (read.reason as Error)?.message });
+    }
+    const household = householdRead.status === "fulfilled" ? householdRead.value.docs : [];
+    const legacy = legacyRead.status === "fulfilled" ? legacyRead.value.docs : [];
+    const householdOk = householdRead.status === "fulfilled";
     const out: PlanDateRef[] = [];
     const seen = new Set<string>();
     const carried = new Map<string, Promise<string[]>>();
     const carriedOf = (uid: string) => {
+      if (!householdOk) return Promise.resolve([] as string[]);
       let p = carried.get(uid);
       if (!p) { p = carriedChildren(this.db, uid).catch(() => []); carried.set(uid, p); }
       return p;
     };
-    for (const doc of household.docs) {
+    for (const doc of household) {
       // users/{uid}/householdPlanDates/{id}
       const parts = doc.ref.path.split("/");
       if (parts.length !== 4 || parts[0] !== "users") continue;
@@ -201,7 +211,7 @@ export class FirestorePlanDateSource implements PlanDateSource {
       if (item.status !== "open") continue;
       out.push({ ownerUid: parts[1], childId: "", item });
     }
-    for (const doc of legacy.docs) {
+    for (const doc of legacy) {
       // users/{uid}/children/{childId}/familyPlanDates/{id}
       const parts = doc.ref.path.split("/");
       if (parts.length !== 6 || parts[0] !== "users" || parts[2] !== "children") continue;

@@ -22,7 +22,7 @@ import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { track } from "../lib/analytics";
 import {
-  USUAL_WEEK_ID, isPlanDate, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
+  USUAL_WEEK_ID, childrenNamedIn, isPlanDate, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
   type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type FamilyUsualWeek, type NewDateInput,
 } from "../lib/familyPlan/model";
 import {
@@ -151,6 +151,10 @@ export interface ReviewKeep {
 
 export function useFamilyPlan(childId: string) {
   const week = useFamilyPlanDates(childId);
+  // A2-03: a new date names the children it concerns (childrenNamedIn), so a child's erase takes it.
+  const profiles = useProfileOptional()?.profiles;
+  const kidsRef = useRef<{ id: string; name?: string | null }[]>([]);
+  kidsRef.current = profiles?.length ? profiles.map((p) => ({ id: p.id, name: p.name })) : childId ? [{ id: childId }] : [];
   const roster = useFamilyAdults(childId);
   const { collection } = week;
   const { me } = roster;
@@ -209,7 +213,7 @@ export function useFamilyPlan(childId: string) {
     let duplicates = 0;
     for (const r of rows) {
       if (matchDraft(r, [...allRef.current, ...fresh]).kind === "duplicate") { duplicates += 1; continue; }
-      const input: NewDateInput = { id: newId("fp"), kind: r.kind, title: r.title, date: r.date, time: r.time || undefined, sourceLine: r.sourceLine, sourceLineNo: r.sourceLineNo, messageId, origin, prep: r.prep };
+      const input: NewDateInput = { id: newId("fp"), kind: r.kind, title: r.title, date: r.date, time: r.time || undefined, sourceLine: r.sourceLine, sourceLineNo: r.sourceLineNo, messageId, origin, prep: r.prep, childIds: childrenNamedIn(r.title, kidsRef.current) };
       fresh.push(createDate(input, me.uid, now));
     }
     track("family_plan_dates_added", { count: fresh.length, duplicates_skipped: duplicates, source: via === "share" ? "share" : origin });
@@ -264,7 +268,7 @@ export function useFamilyPlan(childId: string) {
     if (!item?.pendingChange) return false;
     const now = new Date().toISOString();
     const p = item.pendingChange;
-    const twin = createDate({ id: newId("fp"), kind: item.kind, title: item.title, date: p.date, time: p.time, sourceLine: p.sourceLine, messageId: item.messageId, origin: item.origin }, me.uid, now);
+    const twin = createDate({ id: newId("fp"), kind: item.kind, title: item.title, date: p.date, time: p.time, sourceLine: p.sourceLine, messageId: item.messageId, origin: item.origin, ...(item.childIds ? { childIds: item.childIds } : {}) }, me.uid, now);
     track("family_plan_dates_added", { count: 1, duplicates_skipped: 0, source: "kept_both" });
     return commit("added", [dropPendingChange(item, now), twin], 1);
   }, [commit, me.uid]);
@@ -273,7 +277,12 @@ export function useFamilyPlan(childId: string) {
     const item = find(id);
     if (!item) return false;
     try {
-      return commit("edited", [editDate(item, patch, me.uid, new Date().toISOString(), reaskNote)], 1);
+      const next = editDate(item, patch, me.uid, new Date().toISOString(), reaskNote);
+      // A2-03: a renamed date that now names a child concerns that child too (never drops one).
+      const named = patch.title ? childrenNamedIn(patch.title, kidsRef.current) : [];
+      const had = Array.isArray(item.childIds) ? item.childIds : [];
+      const childIds = [...new Set([...had, ...named])];
+      return commit("edited", [childIds.length !== had.length ? { ...next, childIds } : next], 1);
     } catch {
       setError(true);
       return false;

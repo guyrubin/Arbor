@@ -135,3 +135,19 @@ describe("H14 · one line per child and the place tiles (counts, never a grade)"
     expect(rangeSum([1, 2, 3, 4, 5, 6], "month")).toBe(18);
   });
 });
+
+describe("A2-03 · a family date (it names no child) is not put on a child's name", () => {
+  it("marks household dates with an empty childIds as the family's; a named date keeps its child", () => {
+    const fam = createDate({ id: "fam", kind: "event", title: "Bins out", date: "2026-11-19", time: "18:00", origin: "manual", childIds: [] }, "me", ISO);
+    const dyl = createDate({ id: "dyl", kind: "event", title: "Dylan's form", date: "2026-11-19", time: "19:00", origin: "manual", childIds: ["c1"] }, "me", ISO);
+    const m = familyWeek({
+      children: [child({ id: "c1", name: "Dylan", active: true, plan: [fam, dyl] }), child({ id: "c2", name: "Leni", plan: [fam] })],
+      now: NOW, weekStartMs: WEEK_START, meUid: "me",
+    });
+    const need = (t: string) => m.needs.find((x) => x.title === t)!;
+    expect(need("Bins out").family).toBe(true);
+    expect(need("Dylan's form").family).toBeUndefined();
+    expect(need("Dylan's form").childIds).toEqual(["c1"]);
+    expect(m.coming.find((x) => x.title === "Bins out")!.family).toBe(true);
+  });
+});

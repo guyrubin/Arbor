@@ -157,16 +157,18 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
   /* polish 2 Dec (AB-Week-D): "Dylan · back by Wed 18, 08:00"; the visit's day is in its title. */
   const needSub = (n: NeedItem) => {
     const when = whenOf(n.at, n.timed);
-    if (n.kind === "deadline") return [namesOf(n.childIds), when ? c.sub.deadline(when) : ""].filter(Boolean).join(" · ");
+    // A2-03: a family date (it names no child) is not put on any child's name.
+    const who = n.family ? "" : namesOf(n.childIds);
+    if (n.kind === "deadline") return [who, when ? c.sub.deadline(when) : ""].filter(Boolean).join(" · ");
     const kind = n.kind === "asked" ? c.sub.asked(n.askedTo ? adultName(n.askedTo, n.askedTo.includes("@") ? n.askedTo : null, meUid, c) : c.who.coParent) : c.sub[n.kind as Exclude<NeedItem["kind"], "asked" | "deadline">];
-    return [namesOf(n.childIds), n.kind === "visit" && n.at !== null ? "" : when, kind].filter(Boolean).join(" · ");
+    return [who, n.kind === "visit" && n.at !== null ? "" : when, kind].filter(Boolean).join(" · ");
   };
 
   const comingTitle = (x: ComingItem) => {
     const what = x.appointment ? appointmentRoleLabel(x.appointment, t) : x.title;
     return x.timed ? `${what}, ${fmtTimeV10(x.at, lang)}` : what;
   };
-  const comingSub = (x: ComingItem) => [namesOf(x.childIds), x.appointment?.who?.trim() ? isolate(x.appointment.who.trim(), lang) : ""].filter(Boolean).join(" · ");
+  const comingSub = (x: ComingItem) => [x.family ? "" : namesOf(x.childIds), x.appointment?.who?.trim() ? isolate(x.appointment.who.trim(), lang) : ""].filter(Boolean).join(" · ");
   const whoText = (x: ComingItem) =>
     x.done ? c.who.done
       : x.who.kind === "adult" ? adultName(x.who.uid, x.who.email, meUid, c)

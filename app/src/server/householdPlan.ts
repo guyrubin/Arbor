@@ -49,16 +49,30 @@ export interface FoundDate {
   ref: DocumentReference;
 }
 
-/** One date: the household row first, else the child's old row when that child is not yet carried. */
-export async function findPlanDate(db: Firestore, ownerUid: string, childId: string, dateId: string, tx?: Transaction): Promise<FoundDate> {
+/** The owner's children, `first` leading (the order an old row's id is looked up in). */
+export async function ownerChildIds(db: Firestore, ownerUid: string, first?: string): Promise<string[]> {
+  const snap = await ownerDoc(db, ownerUid).collection("children").get();
+  const ids = snap.docs.map((d) => d.id).filter((id) => id && id !== first);
+  return first ? [first, ...ids] : ids;
+}
+
+/**
+ * One date: the household row first, else the first old row of a child not yet carried
+ * (`childIds` in order: the household is every child, the first wins a shared id).
+ */
+export async function findPlanDate(db: Firestore, ownerUid: string, childIds: string | readonly string[], dateId: string, tx?: Transaction): Promise<FoundDate> {
   const read: Reader["get"] = tx ? (r) => tx.get(r) : plainGet;
   const ref = householdDateRef(db, ownerUid, dateId);
   const [row, carried] = await Promise.all([read(ref), carriedChildren(db, ownerUid, tx)]);
   if (row.exists && isPlanDate(row.data())) return { item: row.data() as FamilyPlanDate, ref };
-  if (row.exists || !childId || carried.includes(childId)) return { item: null, ref };
-  const old = await read(legacyDateRef(db, ownerUid, childId, dateId));
-  const data = old.exists ? old.data() : null;
-  return { item: isPlanDate(data) ? stampChild(data as FamilyPlanDate, childId) : null, ref };
+  if (row.exists) return { item: null, ref };
+  for (const childId of typeof childIds === "string" ? [childIds] : childIds) {
+    if (!childId || carried.includes(childId)) continue;
+    const old = await read(legacyDateRef(db, ownerUid, childId, dateId));
+    const data = old.exists ? old.data() : null;
+    if (isPlanDate(data)) return { item: stampChild(data as FamilyPlanDate, childId), ref };
+  }
+  return { item: null, ref };
 }
 
 /** The household's plan: its rows, then the old rows of each listed child not yet carried. */

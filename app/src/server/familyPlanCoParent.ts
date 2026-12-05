@@ -22,7 +22,7 @@ import type { ArborConfig } from "../config/env.js";
 import type { ShareGrant, ShareStore } from "../sharing/shares.js";
 import { coParentAuthorized } from "./coParent.js";
 import { addDays, dayKey, isPlanDate, type FamilyPlanAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
-import { findPlanDate, listHouseholdPlan } from "./householdPlan.js";
+import { findPlanDate, listHouseholdPlan, ownerChildIds } from "./householdPlan.js";
 import { coParentAnswer, coParentDateView, coParentDone, coParentHandBack, type CoParentFamilyPlan, type CoParentPlanDate, type CoParentPlanError } from "../lib/familyPlan/coParentView.js";
 
 type Identity = { uid: string; email: string; emailVerified: boolean };
@@ -58,9 +58,10 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
   }
   async list(grant: ShareGrant, actorUid: string, fromDay: string): Promise<CoParentFamilyPlan | null> {
     const ref = this.child(grant);
-    // A2-03: the household's plan (the grant admits the co-parent to it), the grant's
-    // child's old rows read too until they are carried forward.
-    const [child, rows] = await Promise.all([ref.get(), listHouseholdPlan(this.db, grant.ownerUid, [grant.childId], fromDay)]);
+    // A2-03: the household's plan (the grant admits the co-parent to it), with the old rows of
+    // EVERY child of the owner not yet carried forward (the grant's child first).
+    const kids = await ownerChildIds(this.db, grant.ownerUid, grant.childId);
+    const [child, rows] = await Promise.all([ref.get(), listHouseholdPlan(this.db, grant.ownerUid, kids, fromDay)]);
     if (!child.exists) return null;
     return {
       childName: text(child.data()?.name, 120),
@@ -69,12 +70,15 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
     };
   }
   async mutate(grant: ShareGrant, actor: Identity, dateId: string, change: Parameters<FamilyPlanCoParentSource["mutate"]>[3]): Promise<CoParentPlanDate> {
+    // A2-03: the owner's children (read once, outside the transaction: the grant re-read inside
+    // it is what admits the write); an old row of any not-yet-carried child is found.
+    const kids = await ownerChildIds(this.db, grant.ownerUid, grant.childId);
     return this.db.runTransaction(async (tx) => {
       const grantDoc = await tx.get(this.db.doc(`shares/${grant.id}`));
       const current = grantDoc.data() as ShareGrant | undefined;
       if (!current || !coParentAuthorized(current, actor)) throw new PlanError("access_ended");
       // A2-03: the household row, else the child's old row (copied forward on write).
-      const { item, ref } = await findPlanDate(this.db, current.ownerUid, current.childId, dateId, tx);
+      const { item, ref } = await findPlanDate(this.db, current.ownerUid, kids, dateId, tx);
       // D5: the usual-week record is not a date; a co-parent can never answer or move it.
       const result = change(item, adultOf(current, actor));
       if ("error" in result) throw new PlanError(result.error);

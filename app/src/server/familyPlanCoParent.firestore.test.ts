@@ -79,6 +79,18 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "sibling-fair"]);
   });
 
+  it("A2-03 (critic): a sibling's old rows not yet carried are read and answerable too, not only the grant's child's", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    db.rows.set(`users/${owner.uid}/children/child-2`, { name: "Synthetic sibling" });
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    db.rows.set(`users/${owner.uid}/children/child-2/familyPlanDates/sib-old`, { ...base, id: "sib-old", title: "Sibling's old date", date: "2099-11-21" });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "sib-old"]);
+    const view = await source.mutate(grant, co, "sib-old", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));
+    expect(view.holderIsYou).toBe(true);
+    expect(db.writes).toEqual([HOUSEHOLD("sib-old")]);
+    expect(db.rows.get(HOUSEHOLD("sib-old"))).toMatchObject({ childIds: ["child-2"] });
+  });
+
   it("a revoked grant (re-read in the transaction) writes nothing", async () => {
     db.rows.set(`shares/${grant.id}`, { ...grant, revokedAt: NOW } as unknown as Record<string, unknown>);
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
