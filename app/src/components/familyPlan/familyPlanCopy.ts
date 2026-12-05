@@ -253,6 +253,10 @@ export interface FamilyPlanCopy {
   figCovered: Fn<[number]>;
   figNeed: Fn<[number]>;
   figClash: Fn<[number]>;
+  /** FAMILY-08: the coverage card's asked chip — dates asked of an adult, waiting for an answer (not yet covered). */
+  figAsked: Fn<[number]>;
+  /** FAMILY-08: the coverage card's line, "6 of 9 covered" — the fortnight's dates an adult has, a count of logistics. */
+  coverOf: Fn<[number, number]>;
   legendWeek: string;
   laneWho: string;
   stateCovered: string;
@@ -277,6 +281,8 @@ export interface FamilyPlanCopy {
   comingUp: string;
   everyone: string;
   onlyWhose: Fn<[string]>;
+  /** The phone title when the reader filters to their own dates ("Only You's" reads wrong). */
+  onlyYours: string;
   adultHas: Fn<[string, number]>;
   fortnightEmpty: string;
   filterEmpty: string;
@@ -650,7 +656,9 @@ const en: FamilyPlanCopy = {
   figCovered: () => "covered",
   figNeed: () => "need someone",
   figClash: (n) => (n === 1 ? "clash" : "clashes"),
-  legendWeek: "The row is the person; the mark is the state. Tap any date.",
+  figAsked: () => "asked, waiting",
+  coverOf: (n, m) => `${n} of ${m} covered`,
+  legendWeek: "Colour is the state, the row is the person. Tap any date.",
   laneWho: "Who",
   stateCovered: "Covered",
   stateAskedShort: "Asked",
@@ -674,6 +682,7 @@ const en: FamilyPlanCopy = {
   comingUp: "Coming up",
   everyone: "Everyone",
   onlyWhose: (who) => `Only ${who}'s`,
+  onlyYours: "Only yours",
   adultHas: (who, n) => `${who} has · ${n}`,
   fortnightEmpty: "Nothing in the next two weeks yet.",
   filterEmpty: "Nothing for this adult in the next two weeks.",
@@ -1048,7 +1057,9 @@ const he: FamilyPlanCopy = {
   figCovered: () => "מכוסים",
   figNeed: () => "צריכים מישהו",
   figClash: (n) => (n === 1 ? "התנגשות" : "התנגשויות"),
-  legendWeek: "השורה היא האדם, הסימון הוא המצב. אפשר להקיש על כל תאריך.",
+  figAsked: () => "ממתינים לתשובה",
+  coverOf: (n, m) => `${n} מתוך ${m} מכוסים`,
+  legendWeek: "הצבע הוא המצב, השורה היא האדם. אפשר להקיש על כל תאריך.",
   laneWho: "מי",
   stateCovered: "מכוסה",
   stateAskedShort: "נשלחה בקשה",
@@ -1072,6 +1083,7 @@ const he: FamilyPlanCopy = {
   comingUp: "בקרוב",
   everyone: "כולם",
   onlyWhose: (who) => `רק של ${who}`,
+  onlyYours: "רק שלך",
   adultHas: (who, n) => `אצל ${who} · ${n}`,
   fortnightEmpty: "עוד אין כלום בשבועיים הקרובים.",
   filterEmpty: "אין כלום אצל המבוגר הזה בשבועיים הקרובים.",

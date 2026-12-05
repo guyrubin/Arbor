@@ -218,7 +218,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
               {kept.map((x) => {
                 const st = fortnightState(x, plan.clash.get(x.id));
                 return (
-                  <button key={x.id} type="button" className={`fi-chip${!pending && fromSel.has(x.id) ? " sel" : ""}`} onClick={() => onOpen(x.id)} aria-label={c.tokenLabel(x.title, `${whenLabel(x, lang)}, ${stateWord(st, c)}`)}>
+                  <button key={x.id} type="button" className={`fi-chip${!pending && fromSel.has(x.id) ? " sel" : ""}`} data-state={st} onClick={() => onOpen(x.id)} aria-label={c.tokenLabel(x.title, `${whenLabel(x, lang)}, ${stateWord(st, c)}`)}>
                     <span className="line" style={{ gap: 6, alignItems: "center" }}>{x.holder ? <AdultAvatar adult={x.holder} id={identity} c={c} size="xs" /> : <StateMark state={st} />}<b dir="auto">{shortLabel(x.title, 18)}</b></span>
                     <small>{x.time ? `${x.time} · ` : ""}{stateWord(st, c)}</small>
                   </button>
@@ -366,7 +366,7 @@ function Item({ n, item, plan, lang, c, onOpen, identity, quote }: { n: number; 
       <span className="st">
         <span className="line" style={{ gap: 6, alignItems: "center" }}>
           {item.holder ? <AdultAvatar adult={item.holder} id={identity} c={c} size="xs" /> : <StateMark state={state} />}
-          <span className="small" style={{ fontWeight: 600, color: "var(--ink)" }}>{stateWord(state, c)}</span>
+          <span className="small fi-st" data-state={state} style={{ fontWeight: 600 }}>{stateWord(state, c)}</span>
         </span>
         <bdi className="small fi-who">{who}</bdi>
       </span>

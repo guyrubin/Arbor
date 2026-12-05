@@ -12,7 +12,7 @@ import { dayKey } from "../../lib/familyPlan/model";
 import VisitPlanSource from "../care/r2/VisitPlanSource";
 import { fortnightState, type FortnightState } from "../../lib/familyPlan/week";
 
-/** H06: the date's state as a chip: drawn by shape and word, never a verdict colour. */
+/** H06: the date's state as a chip: a shape, a word and (FAMILY-01) the state's colour. About the date and its adults, never the child. */
 export function StateChip({ state, c }: { state: FortnightState; c: FamilyPlanCopy }) {
   const word = state === "covered" ? c.stateCovered : state === "asked" ? c.stateAskedShort : state === "clash" ? c.stateClash : state === "done" ? c.stateDoneShort : c.stateNone;
   return (

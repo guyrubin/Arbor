@@ -99,7 +99,7 @@ export function clashes(items: readonly FamilyPlanDate[]): Map<string, PlanClash
   return out;
 }
 
-/** A date's state in the fortnight: drawn by shape and word, never a verdict colour. */
+/** A date's state in the fortnight: drawn by shape, word and its state colour (FAMILY-01) — logistics of the adults, never a verdict about the child. */
 export type FortnightState = "none" | "asked" | "clash" | "covered" | "done";
 
 export interface FortnightRow {
