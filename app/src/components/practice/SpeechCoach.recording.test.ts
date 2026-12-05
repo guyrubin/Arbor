@@ -38,7 +38,7 @@ function harness(mediaFails = false, consent = "granted", unmounted = false) {
 }
 
 describe("speech practice recording ownership", () => {
-  it("optional browser ASR startup failure leaves the actual recorder usable", async () => {
+  it("recording starts with no recognizer at all (CARE-03) and the actual recorder is usable", async () => {
     const h = harness(); await h.start();
     expect(h.states).toEqual(["recording"]);
     expect(h.mediaRef.current.state).toBe("recording");
@@ -107,11 +107,18 @@ describe("B-KID-03 · Kid Mode recording never scores (network spy)", () => {
     expect(kid.recognitionStart).not.toHaveBeenCalled();
     expect(kid.noteKidActivity).toHaveBeenCalledTimes(1);
   });
-  it("positive control: the parent door with the same grant still scores and still recognises", async () => {
+  // CARE-03 / A2-06 (Guy, 5 Dec 2026): the parent door no longer scores
+  // either. This was the positive control (the parent path DID score); it now
+  // pins the opposite, with the same granted consent and the same spies.
+  it("CARE-03: the parent door with the same grant never scores and never recognises; no kid activity", async () => {
     const parent = await kidRound(false);
-    expect(parent.scoreUtterance).toHaveBeenCalledTimes(1);
-    expect(parent.recognitionStart).toHaveBeenCalledTimes(1);
+    expect(parent.scoreUtterance).not.toHaveBeenCalled();
+    expect(parent.recognitionStart).not.toHaveBeenCalled();
     expect(parent.noteKidActivity).not.toHaveBeenCalled();
+  });
+  it("the spies are live: the production closure still records and stops (not vacuous)", async () => {
+    const kid = await kidRound(true);
+    expect(kid.noteKidActivity).toHaveBeenCalledTimes(1);
   });
 });
 

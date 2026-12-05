@@ -623,14 +623,15 @@ describe("W2-SHELLPLAY r1 · #/speech — the round is scored on the fold, in on
   const speech = stripComments(read("components/practice/SpeechCoachTab.tsx"));
   const parent = speech.slice(speech.indexOf("if (!kidMode) {"), speech.indexOf('<details data-module="speech-more"'));
 
-  it("the scoring row sits inside the target card, BEFORE Record and the consent door", () => {
+  it("the turn row sits inside the target card, BEFORE Record (CARE-03: no consent door, nothing leaves the device)", () => {
     const row = parent.indexOf('data-primary-move="complete-speech-round"');
     expect(row).toBeGreaterThan(-1);
     expect(row).toBeGreaterThan(parent.indexOf('t("prac.speech.next")'));
     expect(row).toBeLessThan(parent.indexOf('t("prac.speech.record", { name: first })'));
-    expect(row).toBeLessThan(parent.indexOf('data-testid="speech-consent-door"'));
-    // the consent invite is a closed one-line door, not an open card
-    expect(parent).toContain('<details data-testid="speech-consent-door"');
+    // CARE-03 / A2-06: the recogniser and its consent door are gone; the
+    // recording is local listen-back, said so in one line after Record.
+    expect(parent).not.toContain('data-testid="speech-consent-door"');
+    expect(parent.indexOf('t("prac.speech.recordLocal")')).toBeGreaterThan(parent.indexOf('t("prac.speech.record", { name: first })'));
   });
 
   it("law 1: no hue carries correctness; 44 px; NO gradient on the turn row (critic r2)", () => {
@@ -699,7 +700,9 @@ describe("W2-SHELLPLAY r1 · #/speech — the round is scored on the fold, in on
     // ONE stamp wraps the scoring row and the end-of-round line, so the route
     // always carries exactly one move, in either state
     expect(parent).toMatch(/<div data-primary-move="complete-speech-round">\s*\{roundDone \? \(\s*<div data-testid="speech-round-done"/);
-    expect(speech).toContain('else if (result === "got" && level !== "story") setRoundDone(true);');
+    // CARE-03: the round ends on the neutral turn, never on a "got" rating.
+    expect(speech).toContain('else if (level !== "story") setRoundDone(true);');
+    expect(speech).not.toContain('result === "got"');
     expect(parent).toContain('requestKidMode(parentDoorTarget("speech"))');
     expect(speech).toContain("appropriate.has(s.id) && s.id !== sound.id");
     for (const lang of ["en", "he"] as const) {

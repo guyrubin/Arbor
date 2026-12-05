@@ -79,7 +79,9 @@ export function watchSignals(input: WatchInput): WatchSignal[] {
     const entry = SOUND_LIBRARY.find((x) => x.id === s.sound);
     if (!entry) return false;
     const typicalMax = BAND_TYPICAL_MAX[entry.band];
-    return input.age > typicalMax && s.attempts >= 6 && s.recentAccuracy < 50;
+    // CARE-03 / A2-06: only legacy RATED rows can speak here; count-only
+    // practice rows carry no result and must never read as "not landing".
+    return input.age > typicalMax && (s.rated ?? s.attempts) >= 6 && s.recentAccuracy < 50;
   });
   if (lagging.length >= 1) {
     const level: WatchLevel = lagging.length >= 3 ? "discuss" : "monitor";
@@ -92,7 +94,7 @@ export function watchSignals(input: WatchInput): WatchSignal[] {
       evidence: lagging.map((s) => {
         const e = SOUND_LIBRARY.find((x) => x.id === s.sound);
         // Counts, never percentages (IA W4.5): evidence rides into clinician exports.
-        const recentWindow = Math.min(s.attempts, 10);
+        const recentWindow = Math.min(s.rated ?? s.attempts, 10);
         const landed = Math.round((s.recentAccuracy / 100) * recentWindow);
         return `/${s.sound}/ landed about ${landed} of the last ${recentWindow} practice tries, ${s.attempts} total (typically settled ${e?.typicalAge})`;
       }),

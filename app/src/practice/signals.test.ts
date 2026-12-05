@@ -602,3 +602,14 @@ describe("B-KID-90 · kid-game accuracy stops feeding the developmental bands", 
     expect(body).not.toMatch(/Memory Match|"Pattern Power"|"Letter tracing"|"Feelings Lab"/);
   });
 });
+
+describe("CARE-03 · count-only speech practice never moves the speech band", () => {
+  it("sounds with only count-only rows are left out of the speech signal", async () => {
+    const { soundStats } = await import("./signals");
+    const rows = Array.from({ length: 6 }, (_, i) => ({ id: `c${i}`, sound: "p", level: "word" as const, target: "pig", method: "parent" as const, timestamp: `2026-12-0${i + 1}T10:00:00.000Z` }));
+    const stats = soundStats(rows);
+    expect(stats[0].rated).toBe(0);
+    const src = (await import("node:fs")).readFileSync(new URL("./signals.ts", import.meta.url), "utf8");
+    expect(src).toContain("const rated = stats.filter((x) => (x.rated ?? x.attempts) > 0);");
+  });
+});

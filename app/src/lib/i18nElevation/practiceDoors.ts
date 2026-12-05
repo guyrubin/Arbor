@@ -201,6 +201,7 @@ export const en: Record<string, string> = {
   "elev.practice.speech.roundDone": "{n} words said together this round.",
   "elev.practice.speech.roundDone.one": "1 word said together this round.",
   "elev.practice.speech.roundDone.next": "Tomorrow: {sound} — the sound practised least so far.",
+  "elev.practice.speech.roundDone.kept": "Kept in {name}'s moments as words practised together.",
   "elev.practice.speech.handover": "Hand over to Sound Lab",
   "elev.practice.speech.anotherRound": "Another round",
   // W2-SHELLPLAY critic r1: the subtitle names the one move (pick a world).
@@ -414,6 +415,7 @@ export const he: Record<string, string> = {
   "elev.practice.speech.roundDone": "{n} מילים נאמרו יחד בסבב הזה.",
   "elev.practice.speech.roundDone.one": "מילה אחת נאמרה יחד בסבב הזה.",
   "elev.practice.speech.roundDone.next": "מחר: {sound} — הצליל שתורגל הכי מעט עד עכשיו.",
+  "elev.practice.speech.roundDone.kept": "נשמר ברגעים של {name} כמילים שתורגלו יחד.",
   "elev.practice.speech.handover": "להעביר למעבדת הצלילים",
   "elev.practice.speech.anotherRound": "סבב נוסף",
   "elev.practice.studio.subtitle": "עשרה עולמות מיומנות ש{name} משחק בהם כגיבור. בחרו אחד כדי להתחיל.",

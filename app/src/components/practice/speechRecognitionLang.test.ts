@@ -37,51 +37,38 @@ describe("AIX-S2 — recognition language derivation (unit)", () => {
   });
 });
 
-describe("AIX-S2 — SpeechCoachTab wiring (source-pinned)", () => {
-  it("uses recognitionLangFor(aiLang), never a hardcoded en-US literal", () => {
-    expect(stripped).toContain("recognitionLangFor(aiLang)");
+/* CARE-03 / A2-06: the recognizer and the cloud score call are gone from
+   SpeechCoachTab, so an en-US mis-transcript verdict about a Hebrew child is
+   now impossible in every session, not only suppressed for HE. The guard pins
+   that stronger state; the unit derivation above stays for any future caller. */
+describe("AIX-S2 → CARE-03 — SpeechCoachTab can render no transcript verdict in any language", () => {
+  it("no recognition language, recognizer or en-US literal is left in the tab", () => {
+    expect(stripped).not.toContain("recognitionLangFor");
     expect(stripped).not.toMatch(/lang\s*=\s*["']en-US["']/);
+    expect(stripped).not.toMatch(/SpeechRecognition|getRecognitionCtor/);
   });
 
-  it("the on-device recognition path is gated on autoVerdictOk", () => {
-    expect(stripped).toMatch(/if\s*\(Ctor\s*&&\s*level\s*!==\s*"story"\s*&&\s*autoVerdictOk\)/);
+  it("no verdict state exists to write (autoResult / heard are gone)", () => {
+    expect(stripped).not.toMatch(/setAutoResult|setHeard|autoVerdictOk/);
+    expect(stripped).not.toMatch(/prac\.speech\.heard/);
   });
 
-  it("the cloud scoring path is gated on autoVerdictOk too", () => {
-    // B-KID-03 prefixes the kid-register refusal; the autoVerdictOk gate stays.
-    expect(stripped).toMatch(/if\s*\(speechScoringAllowed\(kidMode\)\s*&&\s*level\s*!==\s*"story"\s*&&\s*autoVerdictOk\)/);
-  });
-
-  it("autoResult can only be set inside an autoVerdictOk-gated block (stays null for non-EN)", () => {
-    // Every non-null setAutoResult call must sit shortly after its gate — the
-    // two verdict writes live inside the gated recognition/cloud blocks.
-    const writes = [...stripped.matchAll(/setAutoResult\(\s*(?!null)/g)];
-    expect(writes.length).toBeGreaterThan(0);
-    for (const m of writes) {
-      const before = stripped.slice(Math.max(0, m.index! - 900), m.index!);
-      expect(before, "a verdict write escaped the autoVerdictOk gate").toContain("autoVerdictOk");
+  it("the honest line now says what the recording is for, in EN and HE", () => {
+    expect(stripped).toContain('t("prac.speech.recordLocal")');
+    for (const dict of [en, he]) {
+      const s = dict["prac.speech.recordLocal"];
+      expect(s).toBeTruthy();
+      expect(s.trim()).not.toBe("");
     }
-  });
-
-  it("suppression is visible, never silent: honest parent-judged copy renders", () => {
-    expect(stripped).toContain('t("prac.speech.parentJudged")');
-    expect(stripped).toMatch(/!recognitionAvailable\s*\|\|\s*!autoVerdictOk/);
+    expect(/[\u0590-\u05FF]/.test(he["prac.speech.recordLocal"])).toBe(true);
+    expect(en["prac.speech.recordLocal"]).not.toMatch(/\b(score|fail|wrong|error|unable)\b/i);
+    // The old "parent-judged" notice is gone with the path it explained.
+    expect(en["prac.speech.parentJudged"]).toBeUndefined();
+    expect(he["prac.speech.parentJudged"]).toBeUndefined();
   });
 
   // CARE-03: the universal floor is the neutral "said it together" turn (no rating).
   it("parent practice (the universal floor) is untouched", () => {
     expect(stripped).toContain('onClick={saidTogether} data-testid="speech-said-together"');
-  });
-});
-
-describe("AIX-S2 — honest copy exists in both languages", () => {
-  it("prac.speech.parentJudged is present, non-empty, and verdict-free", () => {
-    for (const dict of [en, he]) {
-      const s = dict["prac.speech.parentJudged"];
-      expect(s).toBeTruthy();
-      expect(s.trim()).not.toBe("");
-    }
-    // Calm register: the notice explains, it never blames or grades the child.
-    expect(en["prac.speech.parentJudged"]).not.toMatch(/\b(fail|wrong|error|unable)\b/i);
   });
 });
