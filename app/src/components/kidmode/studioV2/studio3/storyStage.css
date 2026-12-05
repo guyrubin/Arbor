@@ -1,0 +1,59 @@
+/* KS-05 Story Stage (KIDS-07). The stage fills the space above the tray. The plate keeps the
+   picture's own shape (so the map and its three painted spots stay on their rings at every size),
+   covers the view where it can, and is never wider than 2.3 views, so all three spots stay on a
+   phone screen. The picture never mirrors (a physical `left`). */
+.studio-v2.s3-stage{max-inline-size:none;border-radius:0}
+.s3-stage{position:relative;inline-size:100%;block-size:calc(100svh - var(--s3-bar-h,76px));min-block-size:520px;display:flex;flex-direction:column;overflow:hidden;background:var(--studio-pearl)}
+.s3-stage__view{position:relative;flex:1;min-block-size:0;overflow:hidden;overflow:clip;container-type:size;background:linear-gradient(to bottom,var(--studio-pearl),var(--studio-mist))}
+.s3-stage__plate{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);inline-size:min(max(100cqw,calc(100cqh * 1.768)),calc(100cqw * 2.3));aspect-ratio:1600/905}
+.s3-stage__plate>img{inline-size:100%;block-size:100%;display:block}
+.s3-stage__map{position:absolute;inset:0}
+
+/* A painted spot: the touch box stands on the ring and is tall enough to hold its prop. */
+.s3-stage__spot{position:absolute;inline-size:11%;block-size:26%;translate:-50% -88%;display:block;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;min-inline-size:56px;min-block-size:72px}
+.s3-stage__ring{position:absolute;inset-inline:6%;inset-block-end:0;block-size:28%;border-radius:50%;border:3px dashed var(--studio-teal);background:color-mix(in srgb,var(--studio-surface) 35%,transparent)}
+/* Empty stage: the dashed spots pulse once. */
+.s3-stage[data-studio3-stage=empty] .s3-stage__ring{animation:s3-stage-pulse 1.4s var(--studio-ease-soft) 1 both}
+/* A prop is picked: every spot glows teal, ready to take it. */
+.s3-stage__spot[data-ready=true] .s3-stage__ring{border-style:solid;box-shadow:0 0 0 4px var(--studio-teal-soft),0 0 18px var(--studio-teal)}
+.s3-stage__spot[data-filled=true]:not([data-ready=true]) .s3-stage__ring{border-color:transparent;background:none}
+.s3-stage__spot:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:4px;border-radius:18px}
+.s3-stage__actor{position:absolute;inset-inline:0;inset-block-end:6%;display:block;aspect-ratio:1;animation:s3-pop .3s var(--studio-ease-spring) both;transform-origin:50% 100%}
+.s3-stage__actor[data-acting=true]{animation:s3-wobble .6s ease-in-out 4}
+.s3-stage__prop{display:block;inline-size:100%;block-size:100%;background-size:300% 200%;background-repeat:no-repeat;filter:drop-shadow(0 6px 5px var(--studio-shade))}
+
+/* Acting: the painted curtains close over the opening and part again (once per show). */
+.s3-stage__curtain{position:absolute;left:24.5%;right:24.5%;top:19.5%;block-size:46%;z-index:2;display:flex;justify-content:space-between;pointer-events:none;overflow:hidden}
+.s3-stage__curtain>i{display:block;inline-size:50%;block-size:100%;background:repeating-linear-gradient(90deg,var(--mk-poppy) 0 10px,var(--mk-red) 10px 18px);box-shadow:inset 0 -8px 0 var(--mk-rust);border-end-start-radius:14px;border-end-end-radius:14px;animation:s3-curtain 1.8s var(--studio-ease-soft) both}
+.s3-stage__curtain>i[data-side=left]{transform-origin:0 50%}
+.s3-stage__curtain>i[data-side=right]{transform-origin:100% 50%}
+@keyframes s3-curtain{0%,35%{scale:1 1;opacity:1}88%{scale:.06 1;opacity:1}100%{scale:.06 1;opacity:0}}
+@keyframes s3-stage-pulse{0%{scale:1}40%{scale:1.14;box-shadow:0 0 0 8px var(--studio-teal-soft)}100%{scale:1}}
+
+/* The tray: Sprout's line, the props, then Undo · Act it out! · Make a puppet. */
+.s3-stage__guide{display:flex;align-items:center;gap:10px;min-block-size:56px}
+.s3-stage__guide .s3-say{max-inline-size:none;flex:1;box-shadow:none;background:var(--studio-teal-soft);font-size:16px}
+.s3-stage__sprout{flex:none;display:block;inline-size:56px;block-size:56px}
+.s3-stage__props{justify-content:center}
+.s3-stage__props .s3-part{padding:4px}
+.s3-stage__props .s3-part>.s3-stage__prop{inline-size:56px;block-size:56px}
+.s3-stage__props .s3-part[data-out]{display:none}
+.s3-stage__go{flex-wrap:wrap}
+.s3-stage__go>button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.s3-stage__go>button:disabled{opacity:.45}
+.s3-stage__go .studio-v2__action-button{flex:1 1 160px;max-inline-size:260px}
+@media (max-width:640px){
+  .s3-stage__props .s3-part>.s3-stage__prop{inline-size:48px;block-size:48px}
+  .s3-stage__guide .s3-say{font-size:15px;padding:8px 12px}
+  .s3-stage__go>button{padding-inline:12px}
+}
+/* Ages 3–5: 72 px targets (KS-00 --k-hit-young). */
+.s3-stage[data-young=true] .s3-stage__props .s3-part{inline-size:80px;block-size:72px}
+.s3-stage[data-young=true] .s3-stage__go>button{min-block-size:72px}
+@media (max-width:420px){.s3-stage[data-young=true] .s3-stage__props .s3-part{inline-size:72px}}
+
+@media (prefers-reduced-motion: reduce){
+  /* No pulse, curtain or wobble: the show is the props on the stage and Sprout's line. */
+  .s3-stage *{animation:none!important;transition:none!important}
+  .s3-stage__curtain{display:none}
+}

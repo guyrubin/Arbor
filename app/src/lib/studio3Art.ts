@@ -78,5 +78,13 @@ export const STUDIO3_GARAGE = {
   addons: { wing: `${K3}/toy-addon-wing.webp`, bumper: `${K3}/toy-addon-bumper.webp`, flag: `${K3}/toy-addon-flag.webp` },
 } as const;
 
+/** KS-05 Story Stage (KIDS-07): the shipped v30 toy theatre (curtains open, three painted spots on
+ *  the boards) and the shipped story-props-v2 sheet (3 x 2 cells) for the prop tray. Both are on
+ *  disk and in docs/design/kids-studio-3-art.json / the adventures pack already; no new art. */
+export const STUDIO3_STAGE = {
+  plate: { src800: `${K3}/story-stage-v30-800.webp`, srcLarge: `${K3}/story-stage-v30.webp`, largeWidth: 1600, aspect: 1600 / 905 },
+  props: "/visuals/studio-v2/adventures/story-props-v2.webp",
+} as const;
+
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */
 export const STUDIO3_VALLEY = { wide: STUDIO_VALLEY.wide.src, wide480: STUDIO_VALLEY.wide.src480, tall: STUDIO_VALLEY.tall.src, tall480: STUDIO_VALLEY.tall.src480 } as const;

@@ -10,6 +10,8 @@ export type Studio3Target =
   | { kind: "activity"; id: StudioActivityId }
   | { kind: "chaosGarage" }
   | { kind: "books" }
+  /** KS-05 Story Stage (KIDS-07): the puppet theatre opens the prop stage (StoryStage). */
+  | { kind: "storyStage" }
   /** A toy that only reacts (the room rewards curiosity before navigation). */
   | { kind: "toy" };
 
@@ -44,7 +46,10 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
   // bottom-right in Hebrew (the picture never mirrors). Drawn toys and Play pins keep out of
   // both corner bands (x <= 30 % or >= 70 %, below 85 % of the plate); studio3Rooms.test.ts.
   story: [
-    { key: "stage", x: 50, y: 69, w: 28, h: 46, reaction: "glow", target: { kind: "activity", id: "feelings-forest" } },
+    // KIDS-07 (Guy: Story Stage is the first new room mechanic): the puppet theatre opens the prop
+    // stage; Story Theater (feelings-forest) moves to the hills through the window beside it.
+    { key: "stage", x: 50, y: 69, w: 28, h: 46, reaction: "glow", target: { kind: "storyStage" } },
+    { key: "hills", x: 74, y: 54, w: 12, h: 30, reaction: "glow", target: { kind: "activity", id: "feelings-forest" } },
     { key: "clay", x: 13, y: 76, w: 22, h: 22, reaction: "glow", target: { kind: "activity", id: "clay-theatre" } },
     { key: "boat", x: 83, y: 81, w: 28, h: 14, reaction: "glow", target: { kind: "activity", id: "paper-boat" } },
     { key: "books", x: 50, y: 92, w: 64, h: 14, reaction: "glow", target: { kind: "books" } },

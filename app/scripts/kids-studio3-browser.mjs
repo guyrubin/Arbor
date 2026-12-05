@@ -5,7 +5,8 @@
  *   1. Valley: five portals open their rooms; the dock's Play, Make, Read, My creations and
  *      All games land on the right views.
  *   2. Rooms: every object is hit-testable (not occluded); the first tap reacts and offers
- *      "Play"; the second opens the activity; Back returns to the same room. All 20 menu
+ *      "Play"; the second opens the activity; Back returns to the same room. The Story room's
+ *      theatre opens Story Stage (KIDS-07): pick, place, act it out, undo, Back to the room. All 20 menu
  *      activities are reached. Age-gated activities are absent at 38 months, present at 74.
  *   3. Chaos Garage: build, Undo, test drive, result, Try again keeps parts, back to the
  *      Toybox; the 5-tap ball secret; the plate's objects react in place and the bench drawer's
@@ -416,6 +417,28 @@ async function part2Rooms(cell, record) {
         await barBack(cell);
         await atRoom(page, 'toybox');
         rooms[room].push({ spot: spot.key, garage: true, back: 'toybox', hits: hit.hits });
+      } else if (opened === 'studio-stage') {
+        // KS-05 Story Stage (KIDS-07): pick a prop, place it on a painted spot, act it out,
+        // undo; every control is a full target; Back returns to the Story room.
+        const stage = page.locator('[data-studio3-stage]');
+        await stage.waitFor();
+        assert.equal(await stage.getAttribute('data-studio3-stage'), 'empty', 'Story Stage opens empty');
+        await expectBackTo(cell, room, `${room}/stage`);
+        await noOverflow(page, 'Story Stage');
+        await minTarget(page.locator('[data-stage-tray], [data-stage-spot], [data-stage-undo], [data-stage-act], [data-stage-puppet]'), 'Story Stage');
+        await cell.press(page.locator('[data-stage-tray="basket"]'));
+        assert.equal(await stage.getAttribute('data-studio3-stage'), 'picked', 'A tray prop is picked');
+        await cell.press(page.locator('[data-stage-spot="middle"]'));
+        assert.equal(await page.locator('[data-stage-spot="middle"] [data-stage-prop="basket"]').count(), 1, 'The prop stands on the middle spot');
+        await cell.press(page.locator('[data-stage-act]'));
+        assert.equal(await stage.getAttribute('data-studio3-stage'), 'acting', 'Act it out! starts the show');
+        await shot(cell, 'story-stage-acting');
+        await cell.press(page.locator('[data-stage-undo]'));
+        assert.equal(await page.locator('[data-stage-spot] [data-stage-prop]').count(), 0, 'Undo takes the prop back to the tray');
+        assert.equal(await view(page), 'studio-stage', 'Nothing on the stage leaves it');
+        await barBack(cell);
+        await atRoom(page, room);
+        rooms[room].push({ spot: spot.key, stage: true, back: room, hits: hit.hits });
       } else if (opened === 'journeys') {
         // My books names the room it was opened from; inside an open book Back returns to My books.
         await expectBackTo(cell, room, `${room}/books`);
@@ -823,7 +846,7 @@ async function part7Quest(cell, record) {
  *  cells; here each opens from its room object and Back returns to the same room. */
 const ROOM_FINISHES = [
   ['toybox', 'blocks', 'tiny-builders'], ['toybox', 'mouse', 'windup-race'], ['toybox', 'jack', 'maker-desk'],
-  ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest'], ['story', 'boat', 'paper-boat'],
+  ['story', 'clay', 'clay-theatre'], ['story', 'hills', 'feelings-forest'], ['story', 'boat', 'paper-boat'],
   ['trail', 'path', 'fox-trail'], ['trail', 'bridge', 'sneak'],
   ['cozy', 'cushion-amber', 'calm-builder'], ['cozy', 'cushion-teal', 'mend-bowl'],
   ['cozy', 'cushion-white', 'season-dial'], ['cozy', 'cushion-blue', 'stitch-garden'],

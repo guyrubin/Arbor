@@ -39,11 +39,14 @@ describe("KS3-I A1/A2: the All games sheet, the rooms and the menu offer the sam
 });
 
 describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)", () => {
-  it("every room object opens an existing Studio activity, the garage, the books, or is a toy", () => {
+  it("every room object opens an existing Studio activity, the garage, the books, Story Stage, or is a toy", () => {
     for (const room of STUDIO3_ROOM_ORDER) for (const s of STUDIO3_ROOMS[room]) {
       if (s.target.kind === "activity") expect(studioActivity(s.target.id), `${room}/${s.key}`).toBeTruthy();
-      else expect(["chaosGarage", "books", "toy"]).toContain(s.target.kind);
+      else expect(["chaosGarage", "books", "storyStage", "toy"]).toContain(s.target.kind);
     }
+    // KIDS-07: Story Stage is a mechanic of the Story room only, opened by its one theatre.
+    const stages = STUDIO3_ROOM_ORDER.flatMap((room) => STUDIO3_ROOMS[room].filter((s) => s.target.kind === "storyStage").map((s) => `${room}/${s.key}`));
+    expect(stages).toEqual(["story/stage"]);
   });
   it("all nine curated games and all twelve makers have a place on the valley", () => {
     const placed = new Set(STUDIO3_ROOM_ORDER.flatMap((r) => STUDIO3_ROOMS[r].flatMap((s) => s.target.kind === "activity" ? [s.target.id] : [])));

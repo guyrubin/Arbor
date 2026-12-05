@@ -30,6 +30,8 @@ const isWorld = (id: unknown): id is StudioWorldId => STUDIO_V2_WORLDS.includes(
 /** Where the child is standing when they open something: the place Back returns to. */
 export function originFrom(view: string, id: string | null | undefined): StudioOrigin {
   if (view === "studio-room" && isStudio3Room(id)) return { kind: "inRoom", room: id };
+  // A door opened on Story Stage (Make a puppet) comes back to the Story room it stands in.
+  if (view === "studio-stage") return { kind: "inRoom", room: "story" };
   if (view === "studio-world" && isWorld(id)) return { kind: "world", world: id };
   if (view === "studio-collection") return { kind: "collection" };
   if (view === "home" && id === ALL_GAMES_SHEET) return { kind: "allGames" };
@@ -52,6 +54,8 @@ export function defaultGameOrigin(activityId: string, { rooms = true }: { rooms?
 export function studio3BackOrigin(view: string, openId: string | null, origin: StudioOrigin | null, { rooms = true }: { rooms?: boolean } = {}): StudioOrigin {
   if (view === "studio-game") return origin ?? (openId ? defaultGameOrigin(openId, { rooms }) : { kind: "valley" });
   if (view === "studio-garage") return origin ?? { kind: "inRoom", room: "toybox" };
+  // KS-05: Story Stage belongs to the Story room (its theatre opens it).
+  if (view === "studio-stage") return origin ?? { kind: "inRoom", room: "story" };
   if (view === "journeys" || view === "arcade" || view === "studio-quest" || view === "studio-world") return origin ?? { kind: "valley" };
   return { kind: "valley" };
 }
