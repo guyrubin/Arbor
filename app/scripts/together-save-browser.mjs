@@ -53,11 +53,15 @@ try {
       await page.evaluate(lang=>{window.fixture={lang,owner:'owner-a',child:'child-a',loading:false};document.documentElement.dir=lang==='he'?'rtl':'ltr';},cell.lang);
       const content=negative?before:fixed;
       await page.addStyleTag({content:content.css+':root{--arbor-paper:#fff;--arbor-paper-elevated:#fff;--arbor-ink:#14225a;--arbor-rule:#ccc;--arbor-muted:#475569;--touch-min:44px}button{min-height:44px} [data-arbor-dialog-layer]{position:fixed;inset:0;z-index:50;background:#fff;overflow:auto}'});
-      await page.addScriptTag({content:content.js});await page.locator('[data-testid="together-idea"]').first().waitFor();
+      await page.addScriptTag({content:content.js});await page.locator('[data-testid="together-more-play"]').first().waitFor();
     };
-    const dialog=()=>page.getByRole('dialog');
+    // TOGETHER-01: the away ideas live in Play's "More" sheet, so the preview is the dialog that holds the keep button;
+    // anyDialog() counts every layer (the More sheet too), and both retire on an account or child change.
+    const dialog=()=>page.locator('[role="dialog"]:has(.companion-text-button)');
+    const anyDialog=()=>page.getByRole('dialog');
+    const ensureMore=async()=>{if(await page.locator('[data-testid="play-more-sheet"]').count()===0){await page.locator('[data-testid="together-more-play"]').first().click();await page.locator('[data-testid="together-idea"]').first().waitFor();}};
     const keep=()=>dialog().locator('.companion-text-button');
-    const open=async (index=0)=>{await page.locator('[data-testid="together-idea"]').nth(index).click();await dialog().waitFor();};
+    const open=async (index=0)=>{await ensureMore();await page.locator('[data-testid="together-idea"]').nth(index).click();await dialog().waitFor();};
     const close=async()=>{await dialog().locator('button[aria-label]').click();await dialog().waitFor({state:'hidden'});};
     const alert=()=>dialog().getByRole('alert');
     const settle=async(index,ok)=>{await page.evaluate(({index,ok})=>window.writes[index].resolve(ok),{index,ok});};
@@ -80,14 +84,14 @@ try {
     assert.equal(await alert().count(),0,'late failure cannot attach to another activity');
 
     await keep().click();await page.evaluate(()=>window.family('owner-b','child-a'));
-    assert.equal(await dialog().count(),0,'account collision retires the portal immediately');
+    assert.equal(await anyDialog().count(),0,'account collision retires the portal immediately');
     assert.equal(await page.evaluate(()=>window.writes[4].options.isCurrent()),false);
     await open(2);await settle(4,true);assert.equal(await page.evaluate(()=>window.keptEvents.length),1,'old success has no new-owner receipt/event');assert.equal(await keep().isEnabled(),true);
-    await page.evaluate(()=>window.family('owner-a','child-a'));assert.equal(await dialog().count(),0,'A→B→A never resurrects an old preview');
+    await page.evaluate(()=>window.family('owner-a','child-a'));assert.equal(await anyDialog().count(),0,'A→B→A never resurrects an old preview');
     await open();assert.equal(await keep().isEnabled(),true,'owner return starts a fresh visible visit');
-    await keep().click();await page.evaluate(()=>window.family('owner-a','child-b'));assert.equal(await dialog().count(),0);
+    await keep().click();await page.evaluate(()=>window.family('owner-a','child-b'));assert.equal(await anyDialog().count(),0);
     await open();await page.evaluate(()=>window.writes[5].reject(new Error('late sibling failure')));assert.equal(await alert().count(),0);assert.equal(await keep().isEnabled(),true);
-    await page.evaluate(()=>window.family(null,'child-b'));assert.equal(await dialog().count(),0);assert.equal(await page.locator('[data-testid="play-screen"]').count(),0,'unknown hosted auth fails closed');
+    await page.evaluate(()=>window.family(null,'child-b'));assert.equal(await anyDialog().count(),0);assert.equal(await page.locator('[data-testid="play-screen"]').count(),0,'unknown hosted auth fails closed');
     await page.evaluate(()=>window.family('owner-a','child-a',true));assert.equal(await page.locator('[data-testid="play-screen"]').count(),0,'restoring auth does not retain a family surface');
     await page.evaluate(()=>window.family('owner-a','child-a'));await open();assert.equal(await keep().isEnabled(),true);
     assert.deepEqual(errors,[]);results.push({viewport:cell.id,passed:true});await context.close();
