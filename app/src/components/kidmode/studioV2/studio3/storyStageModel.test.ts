@@ -7,10 +7,11 @@ import { fileURLToPath } from "node:url";
 import { findBannedKidCopy } from "../../../../lib/comicCopyFirewall";
 import {
   STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, decodeStageDraft, encodeStageDraft, isOnStage, readStageDraft, stageFull, stageLines, stagePhase,
-  stagePlacedProps, stageReduce, storyStageCopy, writeStageDraft, type StageAction, type StageState,
+  stagePlacedProps, stageReadingOrder, stageReduce, storyStageCopy, writeStageDraft, type StageAction, type StageState,
 } from "./storyStageModel";
 import { backToLabel, decodeOrigin, encodeOrigin, studio3BackOrigin, originFrom, originTarget, originWords } from "./studio3Origin";
 import { STUDIO3_ROOMS, studio3RoomForActivity } from "./studio3Rooms";
+import { studio3Copy } from "./studio3Copy";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HEBREW = /[֐-׿]/;
@@ -66,6 +67,23 @@ describe("Story Stage: the authored scene states (empty, picked, placed, acting,
     expect(stageLines(s, "en")).toEqual([en.say.curtain, en.propActs.map, en.propActs.plant]);
     expect(stageLines(STAGE_START, "he")).toEqual([storyStageCopy("he").say.start]);
   });
+  it("Hebrew narrates in reading order, right to left across the stage; the picture never mirrors", () => {
+    // map on the left ring, basket in the middle, plant on the right (the painted plate, LTR).
+    const s = run({ type: "pick", prop: "plant" }, { type: "place", spot: 2 }, { type: "pick", prop: "map" }, { type: "place", spot: 0 }, { type: "pick", prop: "basket" }, { type: "place", spot: 1 }, { type: "act" });
+    expect(s.placed).toEqual(["map", "basket", "plant"]);
+    const en = storyStageCopy("en"), he = storyStageCopy("he");
+    expect(stageReadingOrder(s, "en")).toEqual(["map", "basket", "plant"]);
+    expect(stageReadingOrder(s, "he")).toEqual(["plant", "basket", "map"]);
+    expect(stageLines(s, "en")).toEqual([en.say.curtain, en.propActs.map, en.propActs.basket, en.propActs.plant]);
+    expect(stageLines(s, "he")).toEqual([he.say.curtain, he.propActs.plant, he.propActs.basket, he.propActs.map]);
+    // Only the narration follows the language: the state, the spots and the puppet hand-off keep the plate's order.
+    expect(s.placed).toEqual(["map", "basket", "plant"]);
+    expect(STAGE_SPOTS.map((x) => x.key)).toEqual(["left", "middle", "right"]);
+    expect(stagePlacedProps(s)).toEqual(["map", "basket", "plant"]);
+    // A gap on the stage is skipped in both orders.
+    const gap = run({ type: "pick", prop: "bench" }, { type: "place", spot: 0 }, { type: "pick", prop: "tower" }, { type: "place", spot: 2 }, { type: "act" });
+    expect(stageLines(gap, "he")).toEqual([he.say.curtain, he.propActs.tower, he.propActs.bench]);
+  });
   it("uses the shipped story-props-v2 sheet's six cells and the stage's three painted rings", () => {
     expect(STAGE_PROPS).toHaveLength(6);
     expect(new Set(Object.values(STAGE_PROP_CELL).map(String)).size).toBe(6);
@@ -77,7 +95,7 @@ describe("Story Stage: the authored scene states (empty, picked, placed, acting,
 describe("Story Stage copy: English and Hebrew, kid register", () => {
   const all = (lang: "en" | "he") => {
     const c = storyStageCopy(lang);
-    return [c.title, c.door, c.tray, c.undo, c.act, c.puppet, c.watch, c.books, c.onSet, ...Object.values(c.say), ...Object.values(c.propNames), ...Object.values(c.propActs), ...Object.values(c.spotNames)];
+    return [c.title, c.invite, c.door, c.tray, c.undo, c.act, c.puppet, c.watch, c.books, c.onSet, ...Object.values(c.say), ...Object.values(c.propNames), ...Object.values(c.propActs), ...Object.values(c.spotNames)];
   };
   it("every string exists in both languages, Hebrew in Hebrew, with the same keys", () => {
     const en = storyStageCopy("en"), he = storyStageCopy("he");
@@ -85,6 +103,18 @@ describe("Story Stage copy: English and Hebrew, kid register", () => {
     for (const line of all("en")) expect(line).toBeTruthy();
     for (const line of all("he")) expect(line).toMatch(HEBREW);
     for (const k of ["say", "propNames", "propActs", "spotNames"] as const) expect(Object.keys(he[k]).sort()).toEqual(Object.keys(en[k]).sort());
+  });
+  it("one place, one name: the stage is Story Stage (the Story room's own name); the room's pill is an action", () => {
+    for (const lang of ["en", "he"] as const) {
+      const c = storyStageCopy(lang);
+      expect(c.title).toBe(studio3Copy(lang).rooms.story.title);
+      expect(c.invite).not.toBe(c.title);
+    }
+    expect(storyStageCopy("en").title).toBe("Story Stage");
+    expect(storyStageCopy("he").title).toBe("במת הסיפור");
+    // The invitation is a verb phrase (the action), never a second place name.
+    expect(storyStageCopy("en").invite).toMatch(/^Put on a show$/);
+    expect(storyStageCopy("he").invite).toMatch(/^מעלים הצגה$/);
   });
   it("no pressure mechanic (comicCopyFirewall), no score or verdict word, no digit", () => {
     for (const lang of ["en", "he"] as const) for (const line of all(lang)) {

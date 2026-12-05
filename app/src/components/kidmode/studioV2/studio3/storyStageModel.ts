@@ -90,8 +90,12 @@ export const canUndo = (s: StageState): boolean => !!s.picked || s.history.lengt
 type Lang = "en" | "he";
 
 export interface StoryStageCopy {
-  /** The view's name (the bar title and the theatre's pill in the Story room). */
+  /** The place's one name: the stage stands in the Story room and is that room ("Story Stage",
+   *  Guy's decision), so the bar title over the stage and every Back pill that returns to it say
+   *  the room's own name (studio3Copy rooms.story.title), never a second name for the same place. */
   title: string;
+  /** The theatre's pill in the Story room: an action (a verb, like "Play …"), not a place name. */
+  invite: string;
   /** What the guide says when the theatre is first touched in the room. */
   door: string;
   tray: string;
@@ -114,7 +118,8 @@ export interface StoryStageCopy {
 }
 
 const EN: StoryStageCopy = {
-  title: "Put on a show",
+  title: "Story Stage",
+  invite: "Put on a show",
   door: "Put props on the stage, then act it out!",
   tray: "Props",
   undo: "Undo",
@@ -146,7 +151,8 @@ const EN: StoryStageCopy = {
 };
 
 const HE: StoryStageCopy = {
-  title: "מעלים הצגה",
+  title: "במת הסיפור",
+  invite: "מעלים הצגה",
   door: "שמים חפצים על הבמה, ואז מציגים!",
   tray: "חפצים לבמה",
   undo: "ביטול",
@@ -181,11 +187,19 @@ export function storyStageCopy(lang: Lang): StoryStageCopy {
   return lang === "he" ? HE : EN;
 }
 
+/** The placed props in the child's reading order: left to right in English, right to left in
+ *  Hebrew. The picture never mirrors (STAGE_SPOTS stay where they are painted), so only the
+ *  narration's order follows the language: a Hebrew reader hears the right-hand prop first. */
+export function stageReadingOrder(s: StageState, lang: Lang): StagePropId[] {
+  const ltr = stagePlacedProps(s);
+  return lang === "he" ? ltr.reverse() : ltr;
+}
+
 /** What the guide says now: one line for a move, or the show itself (the curtain line, then each
- *  placed prop's authored part, left to right on the stage) while acting. */
+ *  placed prop's authored part, in the child's reading order across the stage) while acting. */
 export function stageLines(s: StageState, lang: Lang): string[] {
   const c = storyStageCopy(lang);
-  if (s.acting) return [c.say.curtain, ...s.placed.flatMap((p) => (p ? [c.propActs[p]] : []))];
+  if (s.acting) return [c.say.curtain, ...stageReadingOrder(s, lang).map((p) => c.propActs[p])];
   switch (s.last) {
     case "pick": return [s.picked ? c.say.pick : c.say.undo];
     case "place": return [c.say.place];
@@ -202,8 +216,10 @@ export const stagePlacedProps = (s: StageState): StagePropId[] => s.placed.filte
 /* ── the stage the child left (device-local, this tab only) ─────────────────────────────────
  * "Make a puppet", "Watch a story" and "Back to the books" leave the stage; coming back finds it
  * as it was. Like the garage's draft: sessionStorage, keyed by the child, never synced and never
- * a creation (nothing to export or erase). Only the placed props and their Undo history are kept;
- * a show or a lifted prop is not. */
+ * a creation (nothing to export). It is still about one child, so the key carries the child id as
+ * its own dot segment and erasing that child removes it (lib/childLocalState sweeps both storages;
+ * childLocalState.test.ts pins this key and the garage's). Only the placed props and their Undo
+ * history are kept; a show or a lifted prop is not. */
 const draftKey = (childId: string) => `arbor.kids.stageDraft.${childId}`;
 const isProp = (p: unknown): p is StagePropId => typeof p === "string" && (STAGE_PROPS as readonly string[]).includes(p);
 

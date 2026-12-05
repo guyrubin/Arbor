@@ -42,7 +42,8 @@ export function nextWinds(winds: GarageWinds): GarageWinds {
 
 /** KS-09 "Unsaved builds stay recoverable": the build on the bench is kept on this device for the
  *  sitting (sessionStorage, one per child), so a goodbye, a reload or a trip to another room does not
- *  lose it. A toy choice only (wheels, winds, add-on): no child data, never synced. */
+ *  lose it. A toy choice only (wheels, winds, add-on), never synced; the key carries the child id as
+ *  its own dot segment, so erasing the child removes it (lib/childLocalState, pinned in its test). */
 const draftKey = (childId: string) => `arbor.kids.garageDraft.${childId}`;
 export function readGarageDraft(childId: string): GarageBuild | null {
   try {

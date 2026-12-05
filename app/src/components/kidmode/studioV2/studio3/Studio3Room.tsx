@@ -161,7 +161,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     if (s.target.kind === "activity") return titles[s.target.id]?.title ?? null;
     if (s.target.kind === "chaosGarage") return copy.garage.door;
     if (s.target.kind === "books") return copy.dock.read;
-    if (s.target.kind === "storyStage") return storyStageCopy(lang).title;
+    if (s.target.kind === "storyStage") return storyStageCopy(lang).invite;
     return null;
   };
   // The bookshelf's pill says its name ("My books"); a shelf of books is read, not played.
