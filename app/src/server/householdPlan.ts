@@ -16,8 +16,10 @@
  *
  * The co-parent (server/familyPlanCoParent.ts), the carer (server/carer.ts),
  * the calendar feed and the phone alerts all read through here. A co-parent's
- * live family_workspace grant admits them to the household's plan, whichever
- * child the grant was made from; a carer still reaches only their one date.
+ * live family_workspace grants still cover only the children they name: the
+ * co-parent's routes and the phone alerts keep the dates their consent covers
+ * (lib/familyPlan/coParentView.ts coParentSeesDate); a carer still reaches
+ * only their one date.
  */
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
 import { HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, changedAtOf, homeFirst, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
