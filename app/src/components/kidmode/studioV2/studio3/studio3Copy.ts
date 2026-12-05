@@ -13,6 +13,8 @@ export interface Studio3Copy {
    *  My creations is studioCopy(lang).collection (KS3-I A4: one name per destination). */
   dock: { play: string; read: string; all: string; close: string };
   whereTo: string;
+  /** KS-Studio §3: the valley's header after Sprout's hand-over already said hello ("Where to?"). */
+  mapTitle: string;
   /** The plan rail's short book button (its full name, "Open my book", is the button's accessible name). */
   planBook: string;
   playThis: (title: string) => string;
@@ -65,6 +67,7 @@ const EN: Studio3Copy = {
   },
   dock: { play: "Let’s play", read: "My books", all: "All games", close: "Close" },
   whereTo: "Where shall we go?",
+  mapTitle: "Where to?",
   planBook: "My book",
   playThis: (title) => `Play ${title}`,
   today: {
@@ -158,6 +161,7 @@ const HE: Studio3Copy = {
   },
   dock: { play: "בואו נשחק", read: "הספרים שלי", all: "כל המשחקים", close: "סגירה" },
   whereTo: "לאן נלך?",
+  mapTitle: "לאן הולכים?",
   planBook: "הספר שלי",
   playThis: (title) => `לשחק ב${title}`,
   today: {

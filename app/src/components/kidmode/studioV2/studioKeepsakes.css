@@ -44,3 +44,13 @@
 .studio-keepsakes__creation .studio-creation{display:flex;flex-direction:column;gap:10px}
 .studio-keepsakes__creation>.studio-v2__glass-button{min-block-size:var(--kid-touch,48px)}
 @media(max-width:700px){.studio-keepsakes__strip{block-size:min(120px,30vw)}.studio-keepsakes--collection .studio-keepsakes__collection{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.studio-keepsakes__creation{grid-column:1/-1}}
+/* KS-09: My creations is two shelves, I made and I found, each with its heading and its own empty line. */
+/* Each shelf is a frosted panel: its heading never sits straight on the valley photo. */
+.studio-keepsakes__shelf{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--studio-line);border-radius:var(--k-r,22px);background:var(--studio-frost);box-shadow:var(--studio-control-depth);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.studio-keepsakes__shelf>h2{margin:0;padding-inline:2px;font-size:20px;line-height:1.2;font-weight:900;color:var(--studio-text)}
+.studio-keepsakes__shelf>.studio-keepsakes__collection{margin:0}
+.studio-keepsakes__shelf-empty{margin:0;padding:12px 16px;border-radius:var(--k-r-sm,14px);background:var(--studio-mist);font-size:15px;line-height:1.4;color:var(--studio-text-soft)}
+.studio-keepsakes__creation{position:relative}
+.studio-keepsakes__chip{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-block-size:28px;padding:0 10px;border-radius:999px;background:var(--studio-mist);color:var(--studio-graphite-soft);font-size:13px;font-weight:800}
+.studio-keepsakes__chip[data-studio-save=saved]{background:var(--studio-teal-soft);color:var(--studio-teal-ink)}
+.studio-keepsakes__chip[data-studio-save=failed]{background:var(--studio-surface);color:var(--studio-graphite);box-shadow:inset 0 0 0 2px var(--studio-mist)}

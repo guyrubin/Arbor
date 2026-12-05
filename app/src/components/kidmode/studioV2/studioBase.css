@@ -22,7 +22,12 @@
 .studio-v2__hero-portrait{display:block;inline-size:100%;block-size:100%}
 .studio-v2__hero-portrait img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:center bottom;border-radius:20px}
 .studio-v2__sprout{display:block;padding:0;border:0;background:transparent;line-height:0;border-radius:18px;min-inline-size:56px;min-block-size:56px}
-.studio-v2__action-button{display:flex;align-items:center;justify-content:center;gap:10px;min-block-size:54px;padding:12px 24px;border:0;border-radius:14px;background:var(--studio-action);color:var(--studio-action-ink)!important;font-weight:800;box-shadow:0 8px 20px var(--studio-shade);white-space:nowrap}
+/* KS-00 KidAction: a graphite pill, a 900 label and a 5 px solid lip "like a toy"; pressed, it moves
+   down 4 px and the lip disappears. The white --alt is the second choice (Let's make). */
+.studio-v2__action-button{display:flex;align-items:center;justify-content:center;gap:10px;min-block-size:54px;padding:12px 26px;border:0;border-radius:var(--k-r-pill,999px);background:var(--studio-action);color:var(--studio-action-ink)!important;font-weight:900;box-shadow:0 5px 0 var(--k-lip),var(--k-d1);white-space:nowrap;transition:translate var(--k-tap,120ms) ease,box-shadow var(--k-tap,120ms) ease}
+.studio-v2__action-button:active:not(:disabled){translate:0 4px;scale:1;box-shadow:0 1px 0 var(--k-lip)}
+.studio-v2__action-button--alt{background:var(--studio-surface);color:var(--studio-graphite)!important;box-shadow:0 5px 0 var(--k-lip-alt),var(--k-d1)}
+.studio-v2__action-button--alt:active:not(:disabled){box-shadow:0 1px 0 var(--k-lip-alt)}
 .studio-v2__action-button:focus-visible{outline-color:var(--studio-teal-ink)}
 .studio-v2__book-ribbon{position:absolute;inset-inline-start:0;inset-block-start:6px;z-index:1;padding:2px 7px;border-start-end-radius:6px;border-end-end-radius:6px;background:var(--studio-done);color:var(--studio-done-ink);font-size:10px;font-weight:800;line-height:1.4}
 .studio-v2--world{min-block-size:720px;padding:42px 36px 36px 48px}
@@ -145,8 +150,10 @@
 .studio-v2__sprout { margin-block-start: 4px; }
 .studio-v2__glass-button { border-color: var(--studio-line); background: linear-gradient(160deg, var(--studio-surface), var(--studio-pearl)); box-shadow: var(--studio-control-depth); transition: translate .18s var(--studio-ease-soft), box-shadow .18s var(--studio-ease-soft); }
 .studio-v2__glass-button:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 2px 3px var(--studio-line); }
-.studio-v2 .studio-v2__action-button { font-size: 17px; font-weight: 800; min-block-size: 56px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--studio-surface) 24%, transparent), 0 3px 0 var(--studio-graphite), 0 8px 18px var(--studio-shade); }
-.studio-v2 .studio-v2__action-button:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 2px 4px var(--studio-shade); }
+.studio-v2 .studio-v2__action-button { font-size: 17px; font-weight: 900; min-block-size: 56px; box-shadow: 0 5px 0 var(--k-lip), var(--k-d1); }
+.studio-v2 .studio-v2__action-button:active:not(:disabled) { translate: 0 4px; scale: 1; box-shadow: 0 1px 0 var(--k-lip); }
+.studio-v2 .studio-v2__action-button--alt { box-shadow: 0 5px 0 var(--k-lip-alt), var(--k-d1); }
+.studio-v2 .studio-v2__action-button--alt:active:not(:disabled) { box-shadow: 0 1px 0 var(--k-lip-alt); }
 .studio-v2--world { min-block-size: 744px; padding-block-start: 30px; padding-block-end: 26px; }
 .studio-v2--world::before { background: linear-gradient(90deg, color-mix(in srgb, var(--studio-pearl) 86%, transparent), color-mix(in srgb, var(--studio-pearl) 66%, transparent) 55%, color-mix(in srgb, var(--studio-pearl) 80%, transparent)); }
 .studio-v2__world-environment { position: absolute; inset: -40px; z-index: -2; pointer-events: none; filter: blur(16px) saturate(.95); transform: scale(1.06); }
@@ -162,6 +169,7 @@
 @media (hover:hover) and (pointer:fine) {
   .studio-v2__glass-button:hover { translate: 0 -2px; }
   .studio-v2__action-button:hover { background: color-mix(in srgb, var(--studio-action) 86%, var(--studio-surface)); }
+  .studio-v2__action-button--alt:hover { background: var(--studio-pearl); }
 }
 @media (max-width:640px) {
   .studio-v2__hero-portrait { max-inline-size: 340px; margin-inline: auto; }
@@ -194,5 +202,8 @@
   .studio-v2__world-guide p { padding: 10px 14px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .studio-v2__glass-button:hover, .studio-v2__glass-button:active, .studio-v2 .studio-v2__action-button:active { translate: none; }
+  .studio-v2__glass-button:hover, .studio-v2__glass-button:active { translate: none; }
+  /* The lip still collapses (a state change, not motion); the press has no travel or easing. */
+  .studio-v2__action-button, .studio-v2 .studio-v2__action-button { transition: none; }
+  .studio-v2__action-button:active:not(:disabled), .studio-v2 .studio-v2__action-button:active:not(:disabled) { translate: none; }
 }

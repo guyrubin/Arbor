@@ -28,6 +28,8 @@ import KidExitRecap from "./KidExitRecap";
 // B-GAME-10: the hand-back card (parent register), shown only once Kid Mode is
 // closed and the exit recap offered it (memory only, no write).
 import SneakHandBackCard from "./SneakHandBackCard";
+// KS-09 KS-11: the Kids Studio hand-back card (parent register), shown once Kid Mode is closed.
+import KidsStudioHandBackCard from "./KidsStudioHandBackCard";
 
 /**
  * B-KID-11: where Kid Mode opens. `view` is a kid surface id ("home" by
@@ -89,6 +91,7 @@ export function KidModeProvider({ children }: { children: React.ReactNode }) {
           child surface. */}
       {isKidModeOpen && <KidExitRecap />}
       {!isKidModeOpen && <SneakHandBackCard />}
+      {!isKidModeOpen && <KidsStudioHandBackCard />}
       {children}
     </KidModeContext.Provider>
   );
