@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import type { FamilyStamps } from "./familyPlanPrimary";
 import { Fig, MoreLink } from "../../design/primitives";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { askReminderAt, fortnightState, reminderAt, suggestAdults, REMINDER_HOUR, type FortnightRow } from "../../lib/familyPlan/week";
@@ -25,6 +26,8 @@ export interface WeekViewProps {
   onAddMessage: () => void;
   /** FAMILY-09: who each adult is (stable avatar tone, the reader's own initial). */
   identity: AdultIdentity;
+  /** The leaf's surface-contract stamps (familyPlanPrimary.ts). */
+  stamp: FamilyStamps;
 }
 
 /** The fortnight's figures: counts with units (FAMILY-08 — a ring and bars await the owner's decision). */
@@ -56,7 +59,7 @@ const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
  * weeks a parent entered, never a calendar; the parent sends the ask), what
  * to get ready, its reminders, and the evening line card.
  */
-export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessage, identity }: WeekViewProps) {
+export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessage, identity, stamp }: WeekViewProps) {
   const f = plan.fortnight;
   const rows = useMemo(() => [...f.needs, ...f.covered], [f]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -85,7 +88,7 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
   return (
     <div className="fw-page">
       <div className="fp-col fw-main" style={{ gap: 20 }}>
-        <section data-module="family-week-lanes" aria-labelledby="fw-title" className="fp-col" style={{ gap: 12 }}>
+        <section {...stamp.module("family-week-lanes")} aria-labelledby="fw-title" className="fp-col" style={{ gap: 12 }}>
           <div className="fw-head">
             <div className="fp-col" style={{ gap: 6, minWidth: 0 }}>
               <span className="kicker">{c.famCrumb(c.views.weeks, range)}</span>
@@ -131,7 +134,7 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
         </section>
 
         <div className="fw-below">
-          <section className="vt" data-module="family-week-ready" aria-labelledby="fw-r-h">
+          <section className="vt" {...stamp.module("family-week-ready")} aria-labelledby="fw-r-h">
             <div className="vh">
               <h2 className="fw-hd" id="fw-r-h">{c.getReady}</h2>
               {undone > 0 && <span className="small">{c.getReadyLeft(undone)}</span>}
@@ -161,13 +164,13 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
               </button>
             )}
             {!railPrimary && (
-              <button type="button" className="btn primary sm" style={{ minHeight: 44, alignSelf: "flex-start" }} onClick={onAddMessage} data-primary-move="family-plan-add-message">
+              <button type="button" className="btn primary sm" style={{ minHeight: 44, alignSelf: "flex-start" }} onClick={onAddMessage} {...stamp.primary("add")}>
                 <Icon name="description" size={16} />{c.addMessage}
               </button>
             )}
           </section>
 
-          <section className="fp-col" style={{ gap: 20 }} data-module="family-week-caught" aria-labelledby="fw-c-h">
+          <section className="fp-col" style={{ gap: 20 }} {...stamp.module("family-week-caught")} aria-labelledby="fw-c-h">
             <div className="vt fw-caught">
               <div className="vh"><h2 className="fw-hd" id="fw-c-h">{c.caughtTitle}</h2></div>
               {caught.datesKept + caught.timesChanged + caught.toBring === 0 ? <p className="small">{c.caughtNone}</p> : (
@@ -199,10 +202,10 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
         </div>
       </div>
 
-      <aside className="fp-col fw-rail" style={{ gap: 16 }} aria-labelledby="fw-sel-h" data-module="family-week-selected">
+      <aside className="fp-col fw-rail" style={{ gap: 16 }} aria-labelledby="fw-sel-h" {...stamp.module("family-week-selected")}>
         <div className="fw-panel" data-testid="family-week-selected">
           <h2 className="fp-visually-hidden" id="fw-sel-h">{c.selectedTitle}</h2>
-          {selected ? <Selected row={selected} plan={plan} lang={lang} c={c} childName={childName} onOpen={onOpen} onAsk={onAsk} identity={identity} primary={railPrimary} /> : <p className="small">{c.selectedNone}</p>}
+          {selected ? <Selected row={selected} plan={plan} lang={lang} c={c} childName={childName} onOpen={onOpen} onAsk={onAsk} identity={identity} stamp={stamp} isPrimary={railPrimary} /> : <p className="small">{c.selectedNone}</p>}
         </div>
         <div className="fw-panel fw-evening" data-testid="family-week-evening">
           <span className="fw-hd">{c.eveningCard(hh(REMINDER_HOUR))}</span>
@@ -217,11 +220,11 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
  * The selected date, in the page rail (AB-Family-Week): its state and when,
  * the line it came from, who has it, Arbor suggests, to get ready, reminders.
  */
-function Selected({ row, plan, lang, c, childName, onOpen, onAsk, identity, primary }: { row: FortnightRow; primary: boolean } & Omit<WeekViewProps, "onAddMessage">) {
+function Selected({ row, plan, lang, c, childName, onOpen, onAsk, identity, stamp, isPrimary }: { row: FortnightRow; isPrimary: boolean } & Omit<WeekViewProps, "onAddMessage">) {
   const { item } = row;
   const open = item.status === "open";
   const asked = item.request?.status === "asked";
-  const sugg = primary ? suggestAdults(item, plan.roster.adults, plan.usual, plan.all, plan.me.uid) : [];
+  const sugg = isPrimary ? suggestAdults(item, plan.roster.adults, plan.usual, plan.all, plan.me.uid) : [];
   const top = sugg[0] ?? null;
   const topName = top ? adultLabel(top.adult, plan.me.uid, c) : "";
   const now = plan.now;
@@ -239,19 +242,19 @@ function Selected({ row, plan, lang, c, childName, onOpen, onAsk, identity, prim
       {item.sourceLine && <ThreadLine line={item.sourceLine} quote={item.sourceLine} />}
       {!asked && <span className="small" style={{ fontWeight: 600, color: "var(--ink)" }}><bdi>{row.state === "covered" || row.state === "done" || item.holder ? coveredLine(item, plan, c) : reasonLine(row, plan, c)}</bdi></span>}
       <AskLines item={item} plan={plan} lang={lang} c={c} />
-      {primary && (
+      {isPrimary && (
         <div className="fw-suggest" data-testid="family-week-suggests">
           <span className="fw-hd">{c.suggestsTitle}</span>
           <p dir="auto">{top ? c.suggestsFrom(topName, top.line, weekdayLong(item.date, lang)) : c.suggestsNone}</p>
           {sugg[1] && <p className="small">{c.suggestsTwo(topName, adultLabel(sugg[1].adult, plan.me.uid, c))}</p>}
           <div className="fp-actions">
-            <button type="button" className="btn primary sm" onClick={() => onAsk(item.id, top?.adult.uid)} data-primary-move="family-plan-who-takes"
+            <button type="button" className="btn primary sm" onClick={() => onAsk(item.id, top?.adult.uid)} {...stamp.primary("who")}
               aria-label={`${top ? c.askWho(topName) : c.whoTakes} ${c.tokenLabel(item.title, whenLabel(item, lang))}`}>{top ? c.askWho(topName) : c.whoTakes}</button>
             <button type="button" className="btn ghost sm" disabled={plan.busy} onClick={() => void plan.take(item.id)}>{c.takeButton}</button>
           </div>
         </div>
       )}
-      {open && !primary && (
+      {open && !isPrimary && (
         <div className="fp-actions">
           {item.holder?.uid !== plan.me.uid && <button type="button" className="btn ghost sm" disabled={plan.busy} onClick={() => void plan.take(item.id)}>{c.takeButton}</button>}
           {asked && <button type="button" className="btn ghost sm" disabled={plan.busy} onClick={() => void plan.withdraw(item.id)} data-testid="family-plan-withdraw">{c.withdrawAsk}</button>}

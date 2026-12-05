@@ -1,4 +1,5 @@
 import React, { useId, useState } from "react";
+import type { FamilyStamps } from "./familyPlanPrimary";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { track } from "../../lib/analytics";
 import { suggestAdults, type FortnightRow } from "../../lib/familyPlan/week";
@@ -21,9 +22,9 @@ const seen = () => { try { return window.localStorage.getItem(EVENING_OFFER_KEY)
  * time; nothing is sent), and a card that starts the child's portrait only
  * when the parent tells Arbor about the child.
  */
-export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMessage, onPortrait, identity }: {
+export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMessage, onPortrait, identity, stamp }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; identity: AdultIdentity;
-  onOpen: (id: string) => void; onAsk: (id: string, prefer?: string) => void; onAddMessage: () => void; onPortrait: () => void;
+  onOpen: (id: string) => void; onAsk: (id: string, prefer?: string) => void; onAddMessage: () => void; onPortrait: () => void; stamp: FamilyStamps;
 }) {
   const id = useId();
   const f = plan.fortnight;
@@ -56,18 +57,18 @@ export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMes
   const coming = f.covered.slice(0, 3);
   return (
     <div className="fp-col fa-first" style={{ gap: 14 }} data-testid="family-first-arrival">
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list-head" aria-labelledby="fa-title">
+      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="fa-title">
         <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
         <h1 className="hero" id="fa-title" style={{ fontSize: 28, lineHeight: 1.1 }}>{c.openNextTwoWeeks}</h1>
       </section>
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list" aria-labelledby={need ? "fa-needs" : undefined}>
+      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list")} aria-labelledby={need ? "fa-needs" : undefined}>
         {need ? (
           <>
             <h2 className="fw-hd fa-needs" id="fa-needs">{c.needsYou(1)}</h2>
             <ol className="fw-list">{row(need)}</ol>
             {canAsk ? (
               <div className="fa-pair">
-                <button type="button" className="btn primary" onClick={() => onAsk(need.item.id, sugg?.uid)} data-primary-move="family-plan-who-takes">
+                <button type="button" className="btn primary" onClick={() => onAsk(need.item.id, sugg?.uid)} {...stamp.primary("who")}>
                   {sugg ? c.askWho(adultLabel(sugg, plan.me.uid, c)) : c.whoTakes}
                 </button>
                 <button type="button" className="btn ghost" disabled={plan.busy} onClick={() => void plan.take(need.item.id)}>{c.takeButton}</button>
@@ -75,7 +76,7 @@ export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMes
             ) : null}
           </>
         ) : <p className="small">{c.queueEmpty}</p>}
-        {(!need || !canAsk) && <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} data-primary-move="family-plan-add-message">{c.addMessage}</button>}
+        {(!need || !canAsk) && <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} {...stamp.primary("add")}>{c.addMessage}</button>}
         {coming.length > 0 && (
           <>
             <h2 className="fw-hd" style={{ color: "var(--ink-soft)" }}>{c.comingUp}</h2>
@@ -83,7 +84,7 @@ export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMes
           </>
         )}
       </section>
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-first-next" aria-label={c.briefingTimeLabel}>
+      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-first-next")} aria-label={c.briefingTimeLabel}>
         {offer === "ask" && (
           <div className="fa-offer" data-testid="family-evening-offer">
             <span>{c.briefingOffer(eveningTime())}</span>

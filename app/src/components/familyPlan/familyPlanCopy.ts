@@ -8,6 +8,8 @@
  * child. Reminders show in the app; H29 also sends asks and reminders to the
  * phone (lib/phoneAlerts, the line in components/phone/PhoneAlertsStatus).
  */
+import { isolate } from "../../lib/i18n";
+
 type Fn<A extends unknown[] = []> = (...a: A) => string;
 
 export interface FamilyPlanCopy {
@@ -789,7 +791,7 @@ const en: FamilyPlanCopy = {
   briefingChoose: "Choose a time",
   briefingSet: (time) => `Set for ${time}. It only sets a time; nothing is sent.`,
   briefingTimeLabel: "Evening line time",
-  portraitTitle: (name) => `${name}'s portrait starts when you tell Arbor about ${name}`,
+  portraitTitle: (name) => `${isolate(name)}'s portrait starts when you tell Arbor about ${isolate(name)}`,
   portraitSub: "Two minutes, by voice or typing, when you're ready.",
   portraitCta: (name) => `Tell Arbor about ${name}`,
 };

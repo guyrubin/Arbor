@@ -12,13 +12,7 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultInitial, adultLabel } from "./format";
 
 /** The board's adult palette: Maya violet, Yoav blue, Savta Ruth teal, then two more. */
-export const ADULT_TONES: readonly { bg: string; fg: string }[] = [
-  { bg: "#5a4c8f", fg: "#ffffff" },
-  { bg: "#075985", fg: "#ffffff" },
-  { bg: "#e3f4f2", fg: "#0b766e" },
-  { bg: "#ede9fe", fg: "#5b21b6" },
-  { bg: "#e4f1f8", fg: "#0c4a6e" },
-];
+export const ADULT_TONES: readonly { bg: string; fg: string }[] = [1, 2, 3, 4, 5].map((n) => ({ bg: `var(--fp-adult-${n}-bg)`, fg: `var(--fp-adult-${n}-fg)` }));
 
 const hash = (s: string) => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 

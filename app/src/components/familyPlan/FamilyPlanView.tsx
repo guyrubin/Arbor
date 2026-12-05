@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import type { FamilyPrimaryMove, FamilyStamps } from "./familyPlanPrimary";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useComposition } from "../../design/useComposition";
@@ -146,15 +147,19 @@ export default function FamilyPlanView() {
     </>
   );
 
-  // Each view has its own h1 and one primary.
+  // Each view has its own h1, ≤4 modules and one primary. The leaf mints the surface-contract stamps; each view places them.
+  const stamp: FamilyStamps = {
+    module: (id: string) => ({ "data-module": id }),
+    primary: (move: FamilyPrimaryMove) => ({ "data-primary-move": move === "who" ? "family-plan-who-takes" : "family-plan-add-message" }),
+  };
   return (
     <DsRoot composition={composition} className="fp" data-testid="family-plan" data-view={view}>
       <FamilyPlanViews view={view} c={c} />
       <div className={desk ? undefined : "fp-col"} style={desk ? undefined : { marginInlineStart: 22 }}>
-        {arrival && <FirstArrival plan={plan} lang={lang} c={c} childName={childProfile.name} identity={identity} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onPortrait={() => { window.location.hash = "#/my-child"; }} />}
-        {!arrival && view === "weeks" && desk && <FamilyWeek plan={plan} lang={lang} c={c} childName={childProfile.name} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} identity={identity} />}
-        {!arrival && view === "weeks" && !desk && <NextTwoWeeksList plan={plan} lang={lang} c={c} childName={childProfile.name} childId={childProfile.id} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onVisit={() => setActiveTab("appointments")} identity={identity} />}
-        {view === "inbox" && <FamilyInbox plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} onCalendar={() => void addToCalendar(plan.dates)} identity={identity} pending={pending} draft={draft} />}
+        {arrival && <FirstArrival plan={plan} lang={lang} c={c} childName={childProfile.name} identity={identity} stamp={stamp} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onPortrait={() => { window.location.hash = "#/my-child"; }} />}
+        {!arrival && view === "weeks" && desk && <FamilyWeek plan={plan} lang={lang} c={c} childName={childProfile.name} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} identity={identity} stamp={stamp} />}
+        {!arrival && view === "weeks" && !desk && <NextTwoWeeksList plan={plan} lang={lang} c={c} childName={childProfile.name} childId={childProfile.id} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onVisit={() => setActiveTab("appointments")} identity={identity} stamp={stamp} />}
+        {view === "inbox" && <FamilyInbox plan={plan} lang={lang} c={c} composition={composition} onOpen={openDate} onAsk={ask} onAddMessage={addMsg} onAddDate={() => setSheet({ at: "manual" })} onCalendar={() => void addToCalendar(plan.dates)} identity={identity} stamp={stamp} pending={pending} draft={draft} />}
       </div>
       {sheets}
     </DsRoot>

@@ -168,7 +168,8 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot, placement = 
         padding: sheet ? "0" : "20px",
         boxSizing: "border-box",
         overflowY: "auto",
-        background: sheet ? "rgba(41,51,63,0.12)" : "rgba(41,51,63,0.45)",
+        // One scrim colour; the hand-over sheet dims less (KS-Studio).
+        background: `rgba(41,51,63,${sheet ? 0.12 : 0.45})`,
         opacity: entered ? 1 : 0,
         transition: "opacity 0.25s ease",
       }}

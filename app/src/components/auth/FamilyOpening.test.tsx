@@ -177,7 +177,7 @@ describe("H09 (Release 2): the recorded deviations are fixed", () => {
 describe("design gaps JOURNEY-06/09/10: the family opening as AB-Onboard-Family draws it", () => {
   it("JOURNEY-06: completion lands on Family › Next two weeks", () => {
     const flow = require("node:fs").readFileSync(require("node:path").join(__dirname, "OnboardingFlow.tsx"), "utf8") as string;
-    expect(flow).toContain('done.opening === "family" ? "#/family-plan?view=weeks"');
+    expect(flow).toContain('done.opening === "family" ? "#/family-plan?view=weeks&arrival=family"');
   });
   it("JOURNEY-09: each row's kind gives its sub line and chip (Who? / With it / the parent's initial); a plain date has none", () => {
     expect(foundRowKind(item({ kind: "join" }))).toBe("join");

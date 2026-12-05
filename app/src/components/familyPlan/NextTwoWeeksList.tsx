@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import type { FamilyStamps } from "./familyPlanPrimary";
 import { PhoneAlertsStatus } from "../phone/PhoneAlertsStatus";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { useLanguage } from "../../context/LanguageContext";
@@ -43,9 +44,9 @@ export function visitsInFortnight(appts: readonly Appointment[], days: readonly 
  * opens the date. The one primary: "Who takes this?" for the first date that
  * needs someone. Reminders are in the app only.
  */
-export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, onAsk, onAddMessage, onVisit, identity }: {
+export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, onAsk, onAddMessage, onVisit, identity, stamp }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; childId: string;
-  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onVisit: () => void; identity: AdultIdentity;
+  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onVisit: () => void; identity: AdultIdentity; stamp: FamilyStamps;
 }) {
   const { t } = useLanguage();
   const appts = useChildCollection<Appointment>(childId, "appointments");
@@ -86,7 +87,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
 
   return (
     <div className="fp-col" style={{ gap: 16 }}>
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list-head" aria-labelledby="nw-title">
+      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="nw-title">
         <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
         <h1 className="hero" id="nw-title" style={{ fontSize: 26, lineHeight: 1.1 }}>{c.phoneWeekTitle}</h1>
         {!empty && <FortnightFigs plan={plan} c={c} size="sm" />}
@@ -100,7 +101,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
         )}
       </section>
 
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list" aria-labelledby={needs.length > 0 ? "nw-needs" : undefined}>
+      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list")} aria-labelledby={needs.length > 0 ? "nw-needs" : undefined}>
         {who && <h2 className="h3" style={{ fontSize: 17 }}>{c.onlyWhose(whoName)}</h2>}
         {/* D5 (Release 2): one person's view shows their usual week as a parent entered it (AB-FamilyWeek-Phone 3). */}
         {who && <UsualWeek plan={plan} adult={plan.roster.adults.find((a) => a.uid === who) ?? { uid: who, role: "co_parent" }} c={c} />}
@@ -112,10 +113,10 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
           </>
         )}
         {first ? (
-          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={() => onAsk(first.item.id)} data-primary-move="family-plan-who-takes"
+          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={() => onAsk(first.item.id)} {...stamp.primary("who")}
             aria-label={`${c.whoTakes} ${c.tokenLabel(first.item.title, `${weekdayShort(first.item.date, lang)} ${dayNum(first.item.date)}`)}`}>{c.whoTakes}</button>
         ) : (
-          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} data-primary-move="family-plan-add-message">{c.addMessage}</button>
+          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} {...stamp.primary("add")}>{c.addMessage}</button>
         )}
         {(coming.length > 0 || (showVisits && visits.length > 0)) && (
           <>

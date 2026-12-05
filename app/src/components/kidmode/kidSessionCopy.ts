@@ -1,7 +1,7 @@
 /**
  * KS-Studio / KS-09 copy for the Kids Studio sitting, both languages, both registers kept apart:
  *  - `sheet` and `handBack` are the PARENT register (the hand-over sheet, the hand-back card);
- *  - `handover`, `sun`, `goodbye`, `dock` and `shelves` are the CHILD register (Sprout's voice).
+ *  - handover, sun, goodbye, dock and shelves are the CHILD register (Sprout's voice).
  * `handover.grownUp` is the one parent line on a child screen: the board's caption card, read by
  * the grown-up before the device is handed over. It names the same control as the HUD (the leaf).
  *
@@ -81,9 +81,9 @@ const EN: KidSessionCopy = {
     minutes: (n) => `${n} min`,
     whatHappens: "What happens",
     ends: (n) => `Ends after ${n} min`,
-    endsRest: " with Sprout’s goodbye; a sun shrinks, no countdown",
+    endsRest: " with Sprout’s goodbye; a sun shrinks, no clock ticks down",
     noAds: "No ads",
-    noAdsRest: ", no purchases, no links out",
+    noAdsRest: ", nothing for sale, no links out",
     gate: "Back through the gate",
     gateRest: ": hold the leaf 3 s, then a sum or your PIN",
     sameSheet: "The same sheet opens from Together’s Kids Studio card.",
@@ -97,11 +97,11 @@ const EN: KidSessionCopy = {
     grownUp: "To come back: hold the leaf in the corner for 3 seconds, then answer a sum or your PIN.",
   },
   sun: {
-    all: "Time left: almost all of it",
-    twoThirds: "Time left: about two thirds",
-    half: "Time left: about half",
-    oneThird: "Time left: about a third",
-    little: "Time left: just a little",
+    all: "The sun is up high",
+    twoThirds: "The sun is still high",
+    half: "The sun is halfway down",
+    oneThird: "The sun is going down",
+    little: "The sun is nearly down",
   },
   goodbye: {
     sleepy: "Sprout is getting sleepy.",
@@ -153,7 +153,7 @@ const HE: KidSessionCopy = {
     minutes: (n) => `${n} דק׳`,
     whatHappens: "מה יקרה",
     ends: (n) => `נגמר אחרי ${n} דקות`,
-    endsRest: " עם פרידה מנבט; שמש מתכווצת, בלי ספירה לאחור",
+    endsRest: " עם פרידה מנבט; שמש מתכווצת, בלי שעון מתקתק",
     noAds: "בלי פרסומות",
     noAdsRest: ", בלי רכישות ובלי קישורים החוצה",
     gate: "חוזרים דרך השער",
@@ -169,11 +169,11 @@ const HE: KidSessionCopy = {
     grownUp: "כדי לחזור: החזיקו את העלה שבפינה 3 שניות, ואז ענו על תרגיל חשבון או הקלידו את הקוד שלכם.",
   },
   sun: {
-    all: "הזמן שנשאר: כמעט כולו",
-    twoThirds: "הזמן שנשאר: בערך שני שלישים",
-    half: "הזמן שנשאר: בערך חצי",
-    oneThird: "הזמן שנשאר: בערך שליש",
-    little: "הזמן שנשאר: רק קצת",
+    all: "השמש גבוהה",
+    twoThirds: "השמש עדיין גבוהה",
+    half: "השמש בחצי הדרך למטה",
+    oneThird: "השמש יורדת",
+    little: "השמש כמעט שקעה",
   },
   goodbye: {
     sleepy: "נבט מתחיל להיות עייף.",

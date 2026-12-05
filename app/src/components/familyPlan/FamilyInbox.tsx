@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import type { FamilyStamps } from "./familyPlanPrimary";
 import type { Composition } from "../../design/useComposition";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { track } from "../../lib/analytics";
@@ -114,11 +115,11 @@ export function MessagePane({ title, lines }: { title: string; lines: { line: st
  * Arbor never does, with the weekly time-saved tap. Paste and H26's share are
  * the ways in; kind labels are derived on the device, never by a new prompt.
  */
-export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMessage, onAddDate, onCalendar, identity, pending = null, draft = [] }: {
+export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMessage, onAddDate, onCalendar, identity, stamp, pending = null, draft = [] }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; composition: Composition;
   onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onAddDate: () => void;
   /** Every open date to the parent's own calendar (an .ics file; nothing is sent). */
-  onCalendar: () => void; identity: AdultIdentity;
+  onCalendar: () => void; identity: AdultIdentity; stamp: FamilyStamps;
   /** FAMILY-04: a pending read reviewed inline (desk), in pencil until kept. */
   pending?: React.ReactNode;
   /** The pending read's dated items, drawn dashed in "Where it lands". */
@@ -180,7 +181,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   );
 
   const main = (
-    <section className="fp-col" style={{ gap: 16 }} data-module="family-inbox-items" aria-labelledby={pending ? undefined : selected ? "fi-items-h" : "fi-title"}>
+    <section className="fp-col" style={{ gap: 16 }} {...stamp.module("family-inbox-items")} aria-labelledby={pending ? undefined : selected ? "fi-items-h" : "fi-title"}>
       {pending}
       {!pending && (readCard ?? <p className="small">{c.inboxEmpty}</p>)}
       {!pending && held && (
@@ -199,7 +200,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const fromSel = new Set(selected?.dates.map((d) => d.id) ?? []);
   const lands = desk && (
-    <section className="vt fi-lands" data-module="family-inbox-lands" aria-labelledby="fi-lands-h">
+    <section className="vt fi-lands" {...stamp.module("family-inbox-lands")} aria-labelledby="fi-lands-h">
       <div className="line" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <h2 className="fw-hd" id="fi-lands-h">{c.landsTitle(dayMonth(monday, lang))}</h2>
         {draft.length > 0 && <span className="small"><b style={{ color: "var(--ink)" }}>{c.landsSuggested}</b> {c.landsSuggestedN(draft.length)}</span>}
@@ -232,7 +233,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
   );
 
   const sources = (
-    <section className="vt fi-rail-card" data-module="family-inbox-list" aria-labelledby="fi-list-h">
+    <section className="vt fi-rail-card" {...stamp.module("family-inbox-list")} aria-labelledby="fi-list-h">
       <h2 className="fw-hd" id="fi-list-h">{c.railInbox}</h2>
       {groups.length === 0 ? <p className="small">{c.inboxEmpty}</p> : (
         <ul className="fi-list">
@@ -255,7 +256,7 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
       )}
       <p className="small">{c.railFoot}</p>
       <button type="button" className={pending ? "btn ghost sm" : desk ? "btn primary sm" : "btn primary block"} style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddMessage}
-        {...(pending ? {} : { "data-primary-move": "family-plan-add-message" })}>
+        {...(pending ? {} : stamp.primary("add"))}>
         <Icon name="description" size={16} />{c.addMessage}
       </button>
       <button type="button" className="btn ghost sm" style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddDate}>{c.addDate}</button>
@@ -266,11 +267,11 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMe
 
   const adults = plan.roster.adults.filter((a) => a.role !== "carer");
   const rail = (
-    <section className="fp-col" style={{ gap: 12 }} data-module="family-inbox-rail" aria-labelledby="fi-usual-h">
+    <section className="fp-col" style={{ gap: 12 }} {...stamp.module("family-inbox-rail")} aria-labelledby="fi-usual-h">
       {requests}
       <div className="vt fi-rail-card">
         <div className="line between" style={{ alignItems: "baseline", gap: 8 }}>
-          <h2 className="fw-hd" id="fi-usual-h" style={{ color: "#0b766e" }}>{c.usualTitle}</h2>
+          <h2 className="fw-hd" id="fi-usual-h" style={{ color: "var(--fp-adult-3-fg)" }}>{c.usualTitle}</h2>
           <span className="small">{c.usualSub}</span>
         </div>
         <ul className="fi-usual">

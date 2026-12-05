@@ -23,7 +23,7 @@ import "./kidsStudioHandBack.css";
 export interface KidsStudioHandBackViewProps {
   card: KidsStudioHandBack;
   lang: "en" | "he";
-  status: "idle" | "keeping" | "kept" | "failed" | "copied";
+  status: "idle" | "keeping" | "kept" | "notKept" | "copied";
   onKeep: () => void;
   onShare: () => void;
   onClose: () => void;
@@ -39,7 +39,7 @@ export function KidsStudioHandBackView({ card, lang, status, onKeep, onShare, on
     { key: "made", n: card.made, label: copy.made(card.made) },
   ];
   return (
-    <section role="dialog" aria-labelledby="ks-handback-title" className="ks-handback" data-kids-studio-hand-back="" dir={lang === "he" ? "rtl" : "ltr"}>
+    <section role="region" aria-labelledby="ks-handback-title" className="ks-handback" data-kids-studio-hand-back="" dir={lang === "he" ? "rtl" : "ltr"}>
       <span className="ks-handback__eyebrow">{copy.eyebrow}</span>
       <h2 id="ks-handback-title" className="ks-handback__title"><bdi>{before}</bdi><i>{card.minutes} {copy.minutes(card.minutes)}</i>{after}</h2>
       <ul className="ks-handback__counts">
@@ -56,7 +56,7 @@ export function KidsStudioHandBackView({ card, lang, status, onKeep, onShare, on
         <button type="button" className="ks-handback__btn is-sec" data-ks-handback-share="" onClick={onShare}>{copy.share}</button>
         <button type="button" className="ks-handback__btn is-ghost" data-ks-handback-close="" onClick={onClose}>{copy.notNow}</button>
       </div>
-      {status === "failed" && <p role="alert" className="ks-handback__status">{copy.keepFailed}</p>}
+      {status === "notKept" && <p role="alert" className="ks-handback__status">{copy.keepFailed}</p>}
       {status === "copied" && <p role="status" className="ks-handback__status">{copy.copied}</p>}
       <span className="ks-handback__foot">{copy.footnote}</span>
     </section>
@@ -87,7 +87,7 @@ export default function KidsStudioHandBackCard() {
       onKeep={async () => {
         setStatus("keeping");
         if (await addMoment(keepText, { callerShowsFailure: true })) { setStatus("idle"); dismissKidsStudioHandBack(); }
-        else setStatus("failed");
+        else setStatus("notKept");
       }}
       onShare={async () => {
         // A draft the parent sends themselves (Level 3): the OS share sheet, else the clipboard.
