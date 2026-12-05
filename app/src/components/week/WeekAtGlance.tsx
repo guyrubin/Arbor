@@ -45,6 +45,12 @@ const PLACE_ROUTE: Record<PlaceId, ActiveTab> = { child: "timeline", together: "
 /** Polish 2 Dec: the shell's place glyphs, from their one source (lib/companionPlaces). */
 const placeIcon = (id: PlaceId): string => id === "care" ? CARE_DOOR.icon : COMPANION_PLACES.find((x) => x.id === (id === "foryou" ? "learn" : id))!.icon;
 
+/** NOW-06: the child's whole-week report, behind one link from the My child place card. */
+const REPORT_LINK = {
+  en: (name: string) => `${name}’s week, in full`,
+  he: (name: string) => `השבוע של ${name}, במלואו`,
+} as const;
+
 function placeName(id: PlaceId, lang: Lang): string {
   if (id === "care") return CARE_SHORT[lang];
   const key = id === "foryou" ? "learn" : id;
@@ -307,34 +313,21 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
           <span className="wk14-count">{c.barsNote}</span>
         </div>
         <div className="wk14-tiles">
-          {model.places.map((p) => <Tile key={p.id} p={p} lang={lang} c={c} range={range} fw={fw} nameOf={nameOf} onOpen={() => (p.id === "care" && model.visit ? openFor(model.visit.childId, "consult") : goToRoute(PLACE_ROUTE[p.id], p.id === "family" ? { view: "weeks" } : {}))} />)}
+          {model.places.map((p) => {
+            const tile = <Tile key={p.id} p={p} lang={lang} c={c} range={range} fw={fw} nameOf={nameOf} onOpen={() => (p.id === "care" && model.visit ? openFor(model.visit.childId, "consult") : goToRoute(PLACE_ROUTE[p.id], p.id === "family" ? { view: "weeks" } : {}))} />;
+            // NOW-06: the week ends at these cards; the child's full week report hangs off My child.
+            return p.id === "child" ? <div key={p.id} className="wk14-tilewrap">
+              {tile}
+              <button type="button" className="ds-link wk14-report" data-testid="week-report-link" onClick={() => goToRoute("weekly", { view: "childweek" })}>
+                <bdi>{REPORT_LINK[lang](isolate(childProfile.name.trim().split(/\s+/)[0] ?? "", lang))}</bdi><Icon name="chevron_right" size={15} className="rtl:-scale-x-100" />
+              </button>
+            </div> : tile;
+          })}
         </div>
       </section>
 
-      {/* polish 2 Dec: AB-Week-D runs from the pair straight into every place; one line per child
-          (the H14 row) follows the tiles. */}
-      <section className="wk14-children" aria-labelledby="week-children-title" data-testid="week-children">
-        <h2 id="week-children-title" className="kicker wk14-hd wk14-hd-plain"><i aria-hidden="true" />{c.childrenTitle}</h2>
-        <ul className="wk14-lines">
-          {model.lines.map((l) => (
-            <li key={l.id} className="wk14-line" data-testid="week-child-line" data-child-id={l.id}>
-              <b className="wk14-line-name" dir="auto">{nameOf(l.id)}</b>
-              <span className="wk14-line-text">
-                <span>{c.moments(l.moments)}</span>
-                {l.newest && (
-                  <span className="wk14-line-newest">
-                    {" · "}{c.newest}{" "}<bdi dir="auto" className="wk14-quote">{t("elev.loop.ms.quoted", { text: l.newest.words })}</bdi>
-                  </span>
-                )}
-                {l.needs > 0 && <span className="wk14-line-needs">{" · "}{c.childNeeds(l.needs)}</span>}
-              </span>
-              <button type="button" className="wk14-line-open" data-testid="week-child-open" onClick={() => openFor(l.id, "timeline")}>
-                {c.openPortrait(nameOf(l.id))}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* NOW-06 (AB-Week-D): the week ends at the place cards. Each child's line lives on My child
+          (the tile opens it); the whole-week report is linked from that tile's page (WeeklyTab). */}
     </div>
   );
 }

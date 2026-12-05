@@ -125,10 +125,12 @@ describe("H04 · Now by the hour, every hour, EN + HE", () => {
         expect(count(html, /<h1/g)).toBe(1);
         expect(html).toMatch(new RegExp(`data-testid="now-kicker" data-hour="${shown}"`));
         expect(words(html)).toContain(copy.hello[shown][0]);
-        // A4: the end line closes the hour's list; a heading names the rest of the page.
-        const kept = html.indexOf('data-testid="now-hour-kept"');
-        expect(kept).toBeGreaterThan(end);
-        expect(words(html)).toContain(copy.keptSection);
+        // NOW-01 (AB-Now-D): Today ends at the end line; only the children's rail follows it
+        // (no "rest of the week" heading, no question row, no Coming up / Worth knowing sections).
+        expect(html).not.toContain('data-testid="now-hour-kept"');
+        expect(words(html)).not.toContain(copy.keptSection);
+        const after = html.slice(end);
+        expect(after).not.toMatch(/data-hour-item=|data-testid="now-question-row"|data-module="now-route|class="now-route/);
         // Right now's standalone line is folded into the hour list.
         expect(html).not.toContain('class="now-right-now ');
         // Each item's line carries its direction on the text span, never on an icon's row.
@@ -152,7 +154,10 @@ describe("H04 · what leads at each hour", () => {
     const html = renderToStaticMarkup(<NowView />);
     expect(html).toContain('data-hour-focus="routine"');
     expect(html).toContain('data-module="now-routine"');
-    expect(html).toMatch(/data-testid="routine-run-step-0"[^>]*data-primary-move="choose-next-step"/);
+    // JOURNEY-11: the routine lead is violet — "<routine> · step n of N", the current step in the
+    // display face, ONE Done (it ticks the current step) as the primary.
+    expect(html).toMatch(/data-testid="routine-run-done"[^>]*data-primary-move="choose-next-step"|data-primary-move="choose-next-step"[^>]*data-testid="routine-run-done"/);
+    expect(html).toContain('class="nh-rf-title"');
     expect(count(html, /data-primary-move=/g)).toBe(1);
     // "step 1 of n" is a position, never an achievement ratio.
     expect(words(html)).toMatch(/· step 1 of \d+/);
@@ -179,15 +184,18 @@ describe("H04 · what leads at each hour", () => {
     expect(html).toContain('data-module="now-plan-night"');
     expect(html).toMatch(/data-plan-open=""[^>]*data-primary-move="choose-next-step"/);
     expect(count(html, /data-primary-move=/g)).toBe(1);
-    expect(count(html, /data-module="now-plan"/g)).toBe(1);
+    // NOW-02: the book focus card is drawn once — no Yes/Not tonight, no "How Arbor decides" foot.
+    expect(count(html, /data-testid="now-book-focus"/g)).toBe(1);
+    expect(html).not.toContain('class="now-plan-foot"');
     expect(html).toContain('data-plan-trail=""');
     expect(words(html)).toContain(NOW_HOUR_COPY.en.nightOf(9, 14));
     expect(verdictTextTokens(texts(html))).toBe(0);
-    // A night already kept when Now opens (answered earlier or elsewhere, so no hold): the book leaves the Focus, its Undo stays in Waiting for you.
+    // A night already kept when Now opens (answered earlier or on the plan's page): the book leaves the Focus
+    // (done things leave the list); its Undo lives on the plan's own page, not drawn again on Now.
     state.books = [{ ...planDoc(), nights: ["2026-11-16"] }];
     const kept = renderToStaticMarkup(<NowView />);
     expect(kept).not.toContain('data-hour-focus="planNight"');
-    expect(kept).toContain("data-plan-night-undo");
+    expect(count(kept, /data-plan-night-done/g)).toBeLessThanOrEqual(1);
   });
 
   it("evening: a night recorded from the Focus keeps the Focus — receipt, Undo and journal in place, not redrawn in Waiting (critic r2)", () => {
@@ -201,10 +209,10 @@ describe("H04 · what leads at each hour", () => {
       const focusEnd = focus.indexOf("</section></section>");
       const inFocus = focusEnd > 0 ? focus.slice(0, focusEnd) : focus;
       expect(inFocus).toContain("data-plan-night-done");
-      expect(inFocus).toContain("data-plan-night-undo");
-      expect(inFocus).toContain("data-plan-night-journal");
-      // One home: the plan card is drawn once, its receipt once, one primary.
-      expect(count(html, /data-module="now-plan"/g)).toBe(1);
+      // NOW-02: the receipt carries its Undo in place.
+      expect(inFocus).toContain('data-testid="now-book-night-kept"');
+      // One home: the book card is drawn once, its receipt once, one primary.
+      expect(count(html, /data-testid="now-book-focus"/g)).toBe(1);
       expect(count(html, /data-plan-night-done/g)).toBe(1);
       expect(count(html, /data-primary-move=/g)).toBe(1);
     } finally { nightHold.on = false; }
@@ -260,8 +268,8 @@ describe("H04 · what leads at each hour", () => {
     vi.setSystemTime(HOURS.day);
     state.appointments = [{ id: "visit-a", who: "", role: "Speech therapist", profession: "slp", when: "", whenIso: "2026-11-17T10:00:00", mode: "In person", status: "confirmed" }];
     const html = renderToStaticMarkup(<NowView />);
-    // The day hour has no visit item: the visit leads, or keeps its one line in Coming up.
-    expect(count(html, /Speech therapist/g)).toBe(1);
+    // The day hour has no visit item: the visit leads, or (NOW-01: no Coming up on Today) it waits on Week. Never twice.
+    expect(count(html, /Speech therapist/g)).toBeLessThanOrEqual(1);
   });
 
   it("midday: a started nap routine stays on Now (an item after the hour's own notice or practice)", () => {
@@ -289,8 +297,11 @@ describe("H04 · what leads at each hour", () => {
     state.books = [planDoc()];
     html = renderToStaticMarkup(<NowView />);
     expect(html).toContain('data-hour-focus="planNight"');
-    // The board's "Wind down" strip: the bedtime routine follows the book as the first item.
-    expect(html).toContain('data-hour-item="routine"');
+    // NOW-03: the bedtime routine is the first stop of the evening strip beside the book (phone: the chips).
+    expect(html).not.toContain('data-hour-item="routine"');
+    const strip = html.slice(html.indexOf('data-testid="now-evening-strip"'));
+    expect(html).toContain('data-testid="now-evening-strip"');
+    expect(strip).toContain(bedtime.title.en);
     expect(count(html, /data-primary-move=/g)).toBe(1);
   });
 
@@ -301,13 +312,16 @@ describe("H04 · what leads at each hour", () => {
     state.familyDates = [line("fd-tomorrow", "2026-11-17", 17, "Swim bag to school"), line("fd-later", "2026-11-19", 19, "Grandma picks up")];
     let html = renderToStaticMarkup(<NowView />);
     if (html.includes('data-hour-item="familyDate"')) expect(count(html, /Swim bag to school/g)).toBe(1);
-    expect(count(html, /Grandma picks up/g)).toBe(1);
+    // NOW-01: Today has no Coming up list; a later date waits on Week (#/weekly), never drawn twice.
+    expect(count(html, /Grandma picks up/g)).toBeLessThanOrEqual(1);
     // Evening: tomorrow's date is a Before tomorrow row, the later one stays in Coming up, each once.
     vi.setSystemTime(HOURS.evening);
     html = renderToStaticMarkup(<NowView />);
     expect(html).toContain('data-hour-item="beforeTomorrow"');
     expect(count(html, /Swim bag to school/g)).toBe(1);
-    expect(count(html, /Grandma picks up/g)).toBe(1);
+    expect(count(html, /Grandma picks up/g)).toBeLessThanOrEqual(1);
+    // NOW-07: Before tomorrow is a count headline over owned, timed rows, and it links to the week.
+    expect(html).toContain('data-testid="now-before-tomorrow-head"');
   });
 
   it("morning: a visit item is not drawn again in Coming up", () => {

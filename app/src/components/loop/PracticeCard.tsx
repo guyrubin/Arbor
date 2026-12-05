@@ -95,6 +95,8 @@ export interface PracticeCardProps {
   actionFirstDetailsLabel?: string;
   /** Now's evening pair. Absent → the shared "Did it" / "Not today" labels. */
   answerLabels?: { did?: string; notToday?: string };
+  /** SHELL-04 (Now only): what else the card offers (Talk it through, Adapt it, Picked because), drawn inside the details. */
+  detailsExtra?: React.ReactNode;
 }
 
 /**
@@ -132,6 +134,7 @@ export default function PracticeCard({
   onAdapt,
   actionFirstDetailsLabel,
   answerLabels,
+  detailsExtra,
 }: PracticeCardProps) {
   const { t, uiLang } = useLanguage();
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
@@ -143,6 +146,7 @@ export default function PracticeCard({
   const stamp = stampMove ? { "data-primary-move": stampMove } : {};
   const sayText = practiceText(practice, "say", lang, gender);
   const materials = practiceText(practice, "materials", lang, gender);
+  const actionFirst = !!actionFirstDetailsLabel;
   const caption = t(mode === "tonight" ? "elev.loop.tonight.practice.caption" : "elev.loop.practice.caption");
   const hasQuotes = !!quotes && quotes.length > 0;
   const besideWords = !!quotes && quotes.some((q) => q.onShelf !== false);
@@ -203,6 +207,54 @@ export default function PracticeCard({
         {whyText?.trim() || t(whyReason && (whyReason !== "since" || whyDate) ? WHY_KEY[whyReason] : "elev.loop.practice.whyShelf", { shelf: shelfName, name: childName || t("today.record.childFallback"), date: whyDate ?? "" })}
       </p>
   );
+  const adaptBlock = canAdapt && !answered && (
+        <div data-testid="practice-adapt" className="mt-2" dir={lang === "he" ? "rtl" : "ltr"}>
+          <button
+            type="button"
+            ref={adaptTrigger}
+            aria-expanded={adaptOpen}
+            aria-controls={adaptId}
+            onClick={() => setAdaptOpen((open) => !open)}
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-start t-sm font-semibold"
+            style={{ color: "var(--arbor-clay)" }}
+          >
+            <span className="flex-1">{t(adaptOpen ? "elev.adapt.close" : "elev.adapt.open")}</span>
+            <Icon name={adaptOpen ? "expand_less" : "expand_more"} size={20} />
+          </button>
+          {adaptation && (
+            <p role="status" className="pb-1 t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>
+              {t("elev.adapt.active", { option: t(`elev.adapt.${adaptation}`) })}
+            </p>
+          )}
+          {adaptOpen && (
+            <div id={adaptId} className="space-y-2 rounded-xl p-3" style={{ background: "var(--arbor-paper-deep)" }}>
+              <p className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.adapt.prompt")}</p>
+              <div role="group" aria-label={t("elev.adapt.prompt")} className="grid gap-2 sm:grid-cols-2">
+                {PRACTICE_ADAPTATION_KEYS.map((key) => (
+                  <button key={key} type="button" data-adaptation={key} aria-pressed={adaptation === key}
+                    onClick={() => chooseAdaptation(key)}
+                    className="min-h-11 rounded-xl px-3 py-2.5 text-start"
+                    style={{ background: "var(--arbor-paper-elevated)", border: `1px solid var(${adaptation === key ? "--arbor-clay" : "--arbor-rule"})`, color: "var(--arbor-ink)" }}>
+                    <span className="block t-sm font-semibold">{t(`elev.adapt.${key}`)}</span>
+                    <span className="block mt-0.5 t-xs leading-snug" style={{ color: "var(--arbor-muted)" }}>{t(`elev.adapt.${key}.detail`)}</span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => chooseAdaptation(null)}
+                className="min-h-11 w-full rounded-xl px-3 text-start t-sm font-semibold" style={{ color: "var(--arbor-clay)" }}>
+                {t("elev.adapt.revert")}
+              </button>
+              <p className="t-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.adapt.preview")}</p>
+            </div>
+          )}
+        </div>
+  );
+  // SHELL-04: the card's one source thread — the shelf this practice fills (and a lifecycle line, if any).
+  const thread = (
+    <p className="practice-thread-row"><span className="practice-thread" data-testid="practice-shelf">
+      <Icon name="link" size={14} /><bdi>{headerNote ? `${shelfName} · ${headerNote}` : shelfName}</bdi>
+    </span></p>
+  );
   return (
     <section
       data-testid="practice-card"
@@ -214,6 +266,12 @@ export default function PracticeCard({
       className="arbor-depth-primary overflow-hidden px-4 pb-4 pt-3.5 sm:px-5 sm:pb-5"
       style={{ background: "var(--arbor-paper-elevated)", borderRadius: "var(--r-xl)" }}
     >
+      {/* SHELL-04 (A-System §6 "Every card reads the same", Now only): ONE kicker — what it is and how long,
+          the shelf and any lifecycle line riding the source thread instead; the title in the display face. */}
+      {actionFirst ? <p data-testid="practice-band" className="practice-kicker-one">
+        <span data-testid="practice-kicker">{caption}</span>{" · "}
+        <span data-testid="practice-minutes" className="arbor-num">{t("elev.loop.practice.minutes", { n: practice.minutes })}</span>
+      </p> : <>
       {/* The kicker row: glyph · caption over the shelf · the minutes tag, on a hairline. */}
       <header data-testid="practice-band" className="flex items-center gap-3 pb-2.5" style={{ borderBottom: "1px solid var(--arbor-rule)" }}>
         <ShelfGlyph shelf={shelf} />
@@ -231,8 +289,8 @@ export default function PracticeCard({
           <Icon name="schedule" size={16} />
           <span className="arbor-num">{t("elev.loop.practice.minutes", { n: practice.minutes })}</span>
         </span>
-      </header>
-      <h2 data-testid="practice-title" className="mt-2.5 arbor-type-title" style={{ color: "var(--arbor-ink)" }}>
+      </header></>}
+      <h2 data-testid="practice-title" className={actionFirst ? "practice-title-one" : "mt-2.5 arbor-type-title"} style={{ color: "var(--arbor-ink)" }}>
         {titleText}
       </h2>
       {/* The default keeps the family's words first. Now opts into an
@@ -276,54 +334,14 @@ export default function PracticeCard({
             data-answer="not_today"
             onClick={() => onAnswer("not_today")}
             className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full px-5 t-md font-semibold transition active:scale-[0.98]"
-            style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}
+            style={actionFirst ? { background: "var(--arbor-paper-elevated)", boxShadow: "inset 0 0 0 1px var(--arbor-rule-strong, var(--arbor-rule))", color: "var(--arbor-ink)" } : { background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}
           >
             {answerLabels?.notToday ?? t("elev.loop.practice.notToday")}
           </button>
         </div>
       )}
-      {canAdapt && !answered && (
-        <div data-testid="practice-adapt" className="mt-2" dir={lang === "he" ? "rtl" : "ltr"}>
-          <button
-            type="button"
-            ref={adaptTrigger}
-            aria-expanded={adaptOpen}
-            aria-controls={adaptId}
-            onClick={() => setAdaptOpen((open) => !open)}
-            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-start t-sm font-semibold"
-            style={{ color: "var(--arbor-clay)" }}
-          >
-            <span className="flex-1">{t(adaptOpen ? "elev.adapt.close" : "elev.adapt.open")}</span>
-            <Icon name={adaptOpen ? "expand_less" : "expand_more"} size={20} />
-          </button>
-          {adaptation && (
-            <p role="status" className="pb-1 t-sm leading-snug" style={{ color: "var(--arbor-muted)" }}>
-              {t("elev.adapt.active", { option: t(`elev.adapt.${adaptation}`) })}
-            </p>
-          )}
-          {adaptOpen && (
-            <div id={adaptId} className="space-y-2 rounded-xl p-3" style={{ background: "var(--arbor-paper-deep)" }}>
-              <p className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.adapt.prompt")}</p>
-              <div role="group" aria-label={t("elev.adapt.prompt")} className="grid gap-2 sm:grid-cols-2">
-                {PRACTICE_ADAPTATION_KEYS.map((key) => (
-                  <button key={key} type="button" data-adaptation={key} aria-pressed={adaptation === key}
-                    onClick={() => chooseAdaptation(key)}
-                    className="min-h-11 rounded-xl px-3 py-2.5 text-start"
-                    style={{ background: "var(--arbor-paper-elevated)", border: `1px solid var(${adaptation === key ? "--arbor-clay" : "--arbor-rule"})`, color: "var(--arbor-ink)" }}>
-                    <span className="block t-sm font-semibold">{t(`elev.adapt.${key}`)}</span>
-                    <span className="block mt-0.5 t-xs leading-snug" style={{ color: "var(--arbor-muted)" }}>{t(`elev.adapt.${key}.detail`)}</span>
-                  </button>
-                ))}
-              </div>
-              <button type="button" onClick={() => chooseAdaptation(null)}
-                className="min-h-11 w-full rounded-xl px-3 text-start t-sm font-semibold" style={{ color: "var(--arbor-clay)" }}>
-                {t("elev.adapt.revert")}
-              </button>
-              <p className="t-xs leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.adapt.preview")}</p>
-            </div>
-          )}
-        </div>
-      )}
+      {actionFirst && thread}
+      {!actionFirst && adaptBlock}
       {/* Default surfaces keep materials and reason below the answers. Now
           keeps all supporting words and history reachable in one disclosure. */}
       {actionFirstDetailsLabel ? <details className="practice-details" data-testid="practice-details">
@@ -331,6 +349,8 @@ export default function PracticeCard({
         {words}
         {materialsLine}
         {whyLine}
+        {adaptBlock}
+        {detailsExtra}
       </details> : <>{materialsLine}{whyLine}</>}
     </section>
   );

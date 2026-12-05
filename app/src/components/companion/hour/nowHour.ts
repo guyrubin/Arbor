@@ -43,6 +43,8 @@ export type HourItem =
   | "routine"
   | "sayAtDoor" | "familyDate" | "visit" | "keepMoment" | "worthKnowing" | "program"
   | "tonightAsk" | "beforeTomorrow" | "nextNotice"
+  /** NOW-04: the weekday one-tap for Sunday's look-back (Easier / Same / Harder). */
+  | "lookBackAsk"
   /** B-TODAY-27, HELD until the keep/defer review: reserved, never offered. */
   | "schoolStart";
 
@@ -62,7 +64,8 @@ export const HOUR_ITEM_ORDER: Readonly<Record<NowHour, readonly HourItem[]>> = {
   // it leads at its hour, or is the first item when the hour's own object leads (the board's "Wind down" strip).
   morning: ["routine", "sayAtDoor", "familyDate", "visit"],
   day: ["routine", "keepMoment", "worthKnowing", "program"],
-  evening: ["routine", "tonightAsk", "beforeTomorrow"],
+  // AB-Now-D evening: Arbor asks (the week, one tap) and Before tomorrow; tonight's notice questions follow when there is room.
+  evening: ["routine", "lookBackAsk", "beforeTomorrow", "tonightAsk"],
   sunday: ["visit", "nextNotice"],
 };
 
@@ -87,6 +90,7 @@ const SAME_OBJECT: Partial<Record<HourItem, readonly HourFocus[]>> = {
   // The practice's say line is the practice's own face when it leads.
   sayAtDoor: ["practice"],
   nextNotice: ["notice"],
+  lookBackAsk: ["lookBack"],
 };
 
 export function hourFocus(hour: NowHour, available: HourAvailable, safety: HourSafety): HourFocus {

@@ -31,6 +31,9 @@ export interface FamilyPlanDateLine {
   time?: string;
   /** Marked New since the parent last looked. */
   isNew?: boolean;
+  /** NOW-07: the date's own title (no time) and who has it (an adult's label), for Before tomorrow's owned rows. */
+  plainTitle?: string;
+  who?: string | null;
   onOpen: () => void;
 }
 
@@ -64,6 +67,8 @@ export function familyPlanLinesForNow(
         // Board N-Now: the time rides the title ("Thursday's group visit, 10:00"); the sub says whose it is.
         title: d.time ? NOW_V10_COPY[lang].familyPlanAt(d.title, d.time) : d.title,
         sub: NOW_V10_COPY[lang].familyPlanWho(who),
+        plainTitle: d.title,
+        who: d.holder ? who : null,
         onOpen,
       };
     });

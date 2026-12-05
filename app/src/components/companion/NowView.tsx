@@ -87,7 +87,7 @@ import { hourItems, nowHour, type HourAvailable, type HourFocus, type HourItem }
 import { NOW_HOUR_COPY } from "./hour/nowHourCopy";
 import NowByHour, { type HourItemSpec } from "./hour/NowByHour";
 import NowChildLines from "./hour/NowChildLines";
-import { routineStartedAt, useMorningRoutine, useRoutineFocus } from "./hour/useRoutineNow";
+import { routineStartedAt, useBedtimeRoutine, useMorningRoutine, useRoutineFocus } from "./hour/useRoutineNow";
 import { TonightAskItem, tonightLeft } from "./NowRightNow";
 import RoutineRunBoard from "../plans/RoutineRunBoard";
 import { localized } from "../../lib/routines";
@@ -97,8 +97,13 @@ import { ageMonthsFromProfile } from "../../lib/childAge";
 import { comparisonAgeMonths, milestoneText } from "../../lib/milestoneData";
 import { nextNoticeIds } from "../../lib/milestones/selectByShelf";
 import { usePlanNightFocus } from "./hour/usePlanNightFocus";
+import { LOOK_BACK_COPY } from "./hour/lookBackModel";
 import { usePhoneSurfaces } from "./hour/usePhoneSurfaces";
 import { isolate } from "../../lib/bidi";
+import { NowBookFocus, EveningChips, bookFocusStrip } from "./hour/NowBookFocus";
+import { useWeekdayAsk, WeekdayAsk } from "./hour/WeekdayAsk";
+import { NowCoParentAsk } from "./hour/NowCoParentAsk";
+import { routineDayKey, routineDaysComplete, routineIdOfPlan } from "../../lib/routineTemplates";
 export interface NowViewProps {
   topic?: { id: string; title: string; intent?: string } | null;
   onTopicCreate?: (title: string) => void;
@@ -322,11 +327,13 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   const plusMoment = usePlusMoment({ lead: urgentSetupToday(childProfile, now) ? "urgent" : null, now });
   // Integration review (2 Dec): nothing is invented beside the help lines (B-TODAY-38) — on the
   // urgent-setup day the lifecycle moment (the H11 first-evening close included) holds, unspent.
-  const lifecycle = useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active || urgentSetupToday(childProfile, now) });
+  const lifecycle = useLifecycleMoment({ previousVisitAt, now: now.getTime(), hold: plusMoment.active || urgentSetupToday(childProfile, now), hardMoment: arborPause.paused });
   // H11 (Arbor 2.0): the first evening's close answers what the parent just did; it is not a
   // nudge, so it never asks the proactive slot (quiet hours, the daily ceiling, a pending follow-up).
   const firstEvening = lifecycle.moment?.kind === "first-evening";
-  const todayOffer = useCompanionOffer("today", { now, whatChanged: lifecycle.moment && !firstEvening ? { id: lifecycle.moment.kind } : null, hold: plusMoment.active });
+  // JOURNEY-05: the co-parent ask is the parent's own routine answered, not a nudge: it never asks the proactive slot either.
+  const coParentAsk = lifecycle.moment?.kind === "co-parent-ask";
+  const todayOffer = useCompanionOffer("today", { now, whatChanged: lifecycle.moment && !firstEvening && !coParentAsk ? { id: lifecycle.moment.kind } : null, hold: plusMoment.active });
   const visit = todayOffer.appointment;
   // v4.1: the visit summary Care has drafted from the record (null: nothing kept since the anchor).
   const visitDraft = useVisitDraft(visit, now);
@@ -366,6 +373,25 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     fallback: loop.pick ? "practice" : loop.slotNotice ? "notice" : program ? "program" : "recommendation",
   });
   const pausedLead = arborPause.paused && lead === "recommendation";
+  // ── Polish 4 Dec (AB-Now-D, AB-Phone, AB-FirstWeek): by the hour, these leads draw their own focus card. ──
+  const hourBook = !!hour && lead === "planNight" && !!plan;
+  const hourRoutine = !!hour && lead === "routine" && !!routineNow;
+  // JOURNEY-04: the evening sign-up ends on its close, and the close is Now's lead (never beside the help lines).
+  const firstEveningLead = firstEvening && lead !== "urgent";
+  const bedtimeRoutine = useBedtimeRoutine(now, lang);
+  const weekdayAsk = useWeekdayAsk(now, lang);
+  // JOURNEY-05: the kept routine the co-parent ask speaks of (the one run on the most days).
+  const keptRoutine = useMemo(() => {
+    const day = routineDayKey(now);
+    let best: { title: string; days: number } | null = null;
+    for (const p of actionPlans ?? []) {
+      if (!routineIdOfPlan(p)) continue;
+      const days = routineDaysComplete(p, day);
+      if (!best || days > best.days) best = { title: p.title, days };
+    }
+    return best;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actionPlans, Math.floor(now.getTime() / 3_600_000)]);
   const pauseUntil = arborPause.record?.until
     ? t("companion.pause.until", { when: fmtDay(arborPause.record.until, uiLang) })
     : t("companion.pause.untilYou");
@@ -483,8 +509,11 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     const nextId = nextNoticeIds(milestones, comparisonAgeMonths(ageMonths, childProfile.preterm?.gestationalWeeks), 1)[0];
     return nextId ? milestones.find(m => m.id === nextId) ?? null : null;
   }, [hour, milestones, ageMonths, childProfile.preterm?.gestationalWeeks]);
+  // NOW-03: while the book leads, a running bedtime routine is a stop on the evening strip, not a second item.
+  const routineOnStrip = hourBook && !!bedtimeRoutine && routineNow?.routine.id === bedtimeRoutine.routine.id;
   const available: HourAvailable = {
-    routine: !!routineNow && !routineNow.complete,
+    routine: !!routineNow && !routineNow.complete && !routineOnStrip,
+    lookBackAsk: hour === "evening" && weekdayAsk.available,
     sayAtDoor: !!sayLine,
     familyDate: familyLines.length > 0,
     visit: !!visit,
@@ -496,7 +525,7 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     nextNotice: !!nextNotice,
   };
   // A pause stops Arbor's suggestions: the Focus card and the end line stand alone.
-  const items: HourItem[] = hour && !arborPause.paused ? hourItems(hour, lead as HourFocus, available) : [];
+  const items: HourItem[] = hour && !arborPause.paused && !firstEveningLead ? hourItems(hour, lead as HourFocus, available) : [];
   // B-DESIGN-05 R1: a milestone the day card holds (Right now tonight, or Tonight leading) is not asked again in "Waiting for you".
   const noticeRows = waitingNoticeRows(loop.blockNotices, dayCardNoticeId({
     rightNowShown: byHour ? items.includes("tonightAsk") : showRightNow, evening: part === "evening", rightNowNotice: rightNowTonight?.notice,
@@ -530,23 +559,51 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
     </NowDayArc>,
   };
 
+  // JOURNEY-05: "Works best with two", once, beside an ordinary lead (never the help lines or the first evening).
+  // SHELL-04: by the hour, the practice card carries its own anatomy (no frame chip, quote or foot);
+  // "Picked because" and the Talk/Adapt links sit inside its details.
+  const hourPractice = !!hour && lead === "practice" && !!loop.pick && !pausedLead && !firstEveningLead;
+  const basedOn = focus && loop.pick?.via === "ai" ? <BasedOnReceipt
+    model={{
+      ...basedOnLines({ items: approvedMemoryItems, profile: childProfile, maxFacts: FOCUS_MAX_FACTS, reportedFactCount: focus.inputsUsed?.factCount, now: now.getTime() }),
+    }}
+    onOpenFact={(factId) => goToRoute("memory", { fact: factId })}
+  /> : null;
+  const coParentCard = coParentAsk && keptRoutine && !firstEveningLead && lead !== "urgent"
+    ? <NowCoParentAsk childId={childProfile.id} childName={name} routine={keptRoutine.title} days={keptRoutine.days} onDone={lifecycle.dismiss} onSent={lifecycle.markShown} /> : null;
   const leadChain = <div className="now-main-column" data-hour-focus={hour ? lead : undefined}>
         {lead === "practice" && <PracticeFocus now={now} journal={loop.journal} onFocus={setFocus} onPending={setFocusPending} />}
         {/* The recommendation frames itself (its screened words ride the arc), so its frame here is bare. */}
-        {lead === "lookBack" ? <SundayLookBack model={lookBack} lang={lang} primaryAttrs={MOVE_STAMP} /> : <NowPlanFrame kind={shownLead} lang={lang} tag={recordFace ? v10.arborSuggests : planTag} say={planSay} quoted={(!!practiceSay || !!recordQuote) && !pausedLead} title={planTitle} meta={planMeta} question={topic?.title} bare={shownLead === "recommendation" && !pausedLead}>
+        {firstEveningLead ? <NowFirstEvening name={name} plans={actionPlans ?? []} completedAt={childProfile.onboardingCompletedAt} now={now} onShown={lifecycle.markShown} end={!hour} />
+        : lead === "lookBack" ? <SundayLookBack model={lookBack} lang={lang} primaryAttrs={MOVE_STAMP} /> : <NowPlanFrame kind={shownLead} lang={lang} tag={recordFace ? v10.arborSuggests : planTag} say={planSay} quoted={(!!practiceSay || !!recordQuote) && !pausedLead} title={planTitle} meta={planMeta} question={topic?.title} bare={(shownLead === "recommendation" && !pausedLead) || hourBook || hourRoutine || hourPractice}>
         {lead === "urgent" ? <section className="now-loop-lead" data-module="now-urgent" aria-label={t("elev.safety.header.title")}>
           <UrgentSupport testId="now-urgent-setup-support" className="now-urgent-lead" />
         </section> : lead === "record" ? <section className="now-loop-lead" data-module="now-record" aria-label={t("today.record.aria")}>
           {record.receipt ? <FromRecordReceipt queued={record.queued} /> : record.opener && <FromRecordCard stage opener={record.opener} childName={name} stampMove="choose-next-step" disabled={record.saving} onAnswer={answer => void record.answer(answer)} />}
           {record.saving && <p role="status" className="now-inline-status">{record.confirming ? t("elev.today.record.confirming") : copy.saving}</p>}
           {record.error && <p role="alert" className="now-inline-status">{copy.saveError}</p>}
+        </section> : hourRoutine && routineNow ? <section className="now-lead nh-routine-focus" data-module="now-routine" aria-labelledby={`${id}-routine`}>
+          {/* JOURNEY-11 (AB-FirstWeek Day 6): the routine in its kind colour — "{routine} · step n of N", the current step in the
+              display face, the steps as done, current and next, and ONE filled Done that ticks the current step (Undo: tap it again). */}
+          <p className="nh-rf-kicker">{planTag}</p>
+          <h2 id={`${id}-routine`} className="nh-rf-title" dir="auto">{routineNow.nextStep ?? t("elev.plans.routineRun.doneToday", { routine: routineTitle })}</h2>
+          <RoutineRunBoard variant="focus" doneLabel={copy.done} plan={routineNow.plan} now={now.getTime()} primaryProps={MOVE_STAMP} />
+          <div className="nh-rf-foot">
+            <button type="button" className="companion-text-button nh-item-action" data-testid="now-routine-open" {...(routineNow.complete ? MOVE_STAMP : {})} onClick={() => goToRoute("practice", { f: "routines", routine: routineNow.routine.id })}>{hc.openRoutine}<Icon name="arrow_forward" size={18} className="rtl:-scale-x-100" /></button>
+            {planWhy && <span className="nh-thread" data-testid="now-routine-source"><b aria-hidden="true">1</b><span dir="auto">{planWhy}</span></span>}
+          </div>
         </section> : lead === "routine" && routineNow ? <section className="now-lead arbor-depth-primary" data-module="now-routine" aria-labelledby={`${id}-routine`}>
           {/* H04: the started routine of this part of the day (morning leads it; nap, after-school and bedtime follow the hour's own leads); its own run board ticks the steps (receipts, offline, Undo by tapping again), its first open step the one primary. */}
           <p className="now-lead-body">{hc.routineSub}</p>
           <div className="nh-routine-board"><RoutineRunBoard plan={routineNow.plan} now={now.getTime()} primaryProps={MOVE_STAMP} /></div>
           {/* During the lease (the run just finished, no open step) the door carries the one primary. */}
           <button type="button" className="companion-text-button nh-item-action" data-testid="now-routine-open" {...(routineNow.complete ? MOVE_STAMP : {})} onClick={() => goToRoute("practice", { f: "routines", routine: routineNow.routine.id })}>{hc.openRoutine}<Icon name="arrow_forward" size={18} className="rtl:-scale-x-100" /></button>
-        </section> : lead === "planNight" && plan ? <section className="now-loop-lead" data-module="now-plan-night" aria-labelledby={`${id}-plan`}>
+        </section> : hourBook && plan ? <NowBookFocus plan={plan} lang={lang} childName={name} now={now} desk={desk} copy={hc}
+          bedtimeFrom={childProfile.bedtimeFrom ?? null} routine={bedtimeRoutine ? { label: localized(bedtimeRoutine.routine.title, lang), complete: bedtimeRoutine.complete } : null}
+          source={planWhy} titleId={`${id}-plan`} primaryAttrs={MOVE_STAMP} onOpen={openPlan}
+          onRead={() => goToRoute("plans", { challenge: plan.def.id, printout: "1" })}
+          onUndoNight={() => void planRows.upsert(unrecordNight(plan.doc, now))} />
+        : lead === "planNight" && plan ? <section className="now-loop-lead" data-module="now-plan-night" aria-labelledby={`${id}-plan`}>
           {/* H04: bedtime leads — tonight's night of the plan book, "Open the book" the one primary. */}
           <NowChallengePlan plan={plan} lang={lang} childName={name} now={now} evening={loop.evening} copy={v10}
             primaryAttrs={MOVE_STAMP}
@@ -597,8 +654,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           {!observation && !receipt && notYetFor === chosen.id && <p role="status" className="now-inline-status">{copy.notYetAck}</p>}
           {!observation && <PrimaryMove primary={!!receipt} type="button" className="companion-text-button" onClick={() => talk(copy.adaptPrompt(chosen.recommendation))}>{copy.adapt}<Icon name="chat_bubble" size={18} /></PrimaryMove>}
           {currentSaveError && <p role="alert" className="now-inline-status">{copy.saveError}</p>}
-        </section> : lead === "practice" && loop.pick ? <section className="now-loop-lead" data-module="today-practice" aria-label={copy.today}>
-          <NowPracticeLead loop={loop} name={name} whyText={focus?.why} headerNote={lifecycleNote} adaptLabel={copy.adapt} choosing={focusPending}
+        </section> : lead === "practice" && loop.pick ? <section className="now-loop-lead" data-module="today-practice" data-plan={hourPractice ? "practice" : undefined} aria-label={copy.today}>
+          <NowPracticeLead loop={loop} name={name} whyText={focus?.why} headerNote={lifecycleNote} adaptLabel={copy.adapt} choosing={focusPending} extra={hourPractice ? <><NowPlanBody why={planWhy} time={null} size={null} question={planQuestion} />{basedOn}</> : null}
             onAdapt={() => talk(copy.adaptPrompt(practiceText(loop.pick!.practice, "do", lang, childProfile.gender)))} />
         </section> : lead === "notice" ? <section className="now-loop-lead" data-module="today-practice" aria-label={t("elev.loop.today.notice.title")}>
           <NowNoticeLead loop={loop} name={name} />
@@ -613,18 +670,13 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           </div>
           <button type="button" className="companion-text-button" onClick={() => goToRoute("memory")}>{t("companion.pause.notebook")}</button>
         </section> : <NowRecommendation name={name} onTalkOpen={talk} journal={loop.journal} />}
-        {(pausedLead || (shownLead !== "recommendation" && shownLead !== "urgent")) && <div className="now-plan-foot"><NowPlanBody why={planWhy} time={pausedLead ? null : copy.planTime[shownLead]} size={pausedLead ? null : copy.planSize[shownLead]} question={planQuestion} /></div>}
+        {(pausedLead || (shownLead !== "recommendation" && shownLead !== "urgent")) && !hourBook && !hourRoutine && !hourPractice && <div className="now-plan-foot"><NowPlanBody why={planWhy} time={pausedLead ? null : copy.planTime[shownLead]} size={pausedLead ? null : copy.planSize[shownLead]} question={planQuestion} /></div>}
         </NowPlanFrame>}
-        {lead === "practice" && focus && loop.pick?.via === "ai" && <BasedOnReceipt
-          model={{
-            ...basedOnLines({ items: approvedMemoryItems, profile: childProfile, maxFacts: FOCUS_MAX_FACTS, reportedFactCount: focus.inputsUsed?.factCount, now: now.getTime() }),
-          }}
-          onOpenFact={(factId) => goToRoute("memory", { fact: factId })}
-        />}
-        {lifecycleNote && lead !== "practice" && <p className="now-lifecycle-note" role="note">{lifecycleNote}</p>}
+        {lead === "practice" && !hourPractice && !firstEveningLead && basedOn}
+        {lifecycleNote && !firstEvening && !hourBook && !hourRoutine && lead !== "practice" && <p className="now-lifecycle-note" role="note">{lifecycleNote}</p>}
         {/* H12: one moment per open; when H04 lands a look-back, this sits directly under it. */}
         {plusMoment.active && <PlusMomentCard moment={plusMoment} name={name} />}
-        {lifecycleNote && firstEvening && lead !== "practice" && <NowFirstEvening name={name} plans={actionPlans ?? []} completedAt={childProfile.onboardingCompletedAt} now={now} onShown={lifecycle.markShown} />}
+        {!hour && coParentCard}
   </div>;
 
   // ── stop 2: what waits. Now (did you notice), Tonight (the Challenge plan), Later (the notebook). ──
@@ -727,15 +779,29 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
         sub: programWeeks > 0 ? copy.programWeekOf(program.week, Math.max(program.week, programWeeks)) : undefined, action: hc.openProgram, onAction: openProgram } : null;
       case "tonightAsk": return rightNowTonight ? { kind, icon: "bedtime", eyebrow: hc.tonightEyebrow, body: <TonightAskItem now={now} lang={lang} tonight={rightNowTonight} /> } : null;
       case "beforeTomorrow": {
+        // NOW-07 (AB-Now-D): tomorrow's morning routine and the family dates due, each a row with who has it
+        // (an initial; the routine, which nobody holds, its glyph), what it is, the owner · action line, and when.
+        const tomorrowShort = tomorrow.toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "short" });
+        const firstStep = morningRoutine ? localized(morningRoutine.routine.steps[0]?.label ?? { en: "", he: "" }, lang) : "";
         const rows = [
-          ...(morningRoutine ? [{ key: `routine-${morningRoutine.routine.id}`, when: hc.tomorrowMorning, what: localized(morningRoutine.routine.title, lang), who: undefined as string | undefined }] : []),
-          ...tomorrowDates.map(line => ({ key: line.id, when: line.time ?? line.weekday, what: line.title, who: line.sub })),
+          ...(morningRoutine ? [{ key: `routine-${morningRoutine.routine.id}`, who: null as string | null, icon: morningRoutine.routine.ms,
+            title: localized(morningRoutine.routine.title, lang), sub: firstStep ? hc.stepsFirst(firstStep) : undefined, when: hc.tomorrowAt(tomorrowShort, null) }] : []),
+          ...tomorrowDates.map(line => ({ key: line.id, who: line.who ?? null, icon: "event", title: line.plainTitle ?? line.title,
+            sub: line.sub, when: line.time ? hc.byWhen(line.weekday, line.time) : hc.tomorrowAt(line.weekday, null) })),
         ].slice(0, 3);
-        return rows.length ? { kind, icon: "calendar_month", eyebrow: hc.beforeTomorrow, body: <>
-          <ul className="nh-rows">{rows.map(row => <li key={row.key}><span className="when">{row.when}</span><span className="what"><b dir="auto">{row.what}</b>{row.who && <span dir="auto">{row.who}</span>}</span></li>)}</ul>
-          <button type="button" className="companion-text-button nh-item-action" data-testid="now-hour-action-beforeTomorrow" onClick={() => goToRoute("family-plan")}><span>{hc.seeWeek}</span><Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></button>
+        return rows.length ? { kind, icon: "arrow_forward", eyebrow: hc.beforeTomorrow, body: <>
+          <p className="nh-item-title" data-testid="now-before-tomorrow-head"><span dir="auto">{hc.beforeTomorrowHead(rows.length)}</span></p>
+          <ul className="nh-rows">{rows.map(row => <li key={row.key}>
+            {row.who ? <span className="nh-row-av" aria-hidden="true">{row.who.trim().charAt(0).toUpperCase()}</span>
+              : <span className="nh-row-av ico" aria-hidden="true"><Icon name={row.icon} size={15} /></span>}
+            <span className="what"><b dir="auto">{row.title}</b>{row.sub && <span dir="auto">{row.sub}</span>}</span>
+            <span className="when" dir="auto">{row.when}</span>
+          </li>)}</ul>
+          <button type="button" className="companion-text-button nh-item-action" data-testid="now-hour-action-beforeTomorrow" onClick={() => goToRoute("weekly")}><span>{hc.seeWeek}</span><Icon name="chevron_right" size={18} className="rtl:-scale-x-100" /></button>
         </> } : null;
       }
+      case "lookBackAsk": return weekdayAsk.available ? { kind, icon: "person", eyebrow: desk ? LOOK_BACK_COPY[lang].ask.eyebrow : LOOK_BACK_COPY[lang].ask.eyebrowPhone,
+        body: <WeekdayAsk model={weekdayAsk} lang={lang} name={name} /> } : null;
       case "nextNotice": return nextNotice ? { kind, icon: "visibility", eyebrow: hc.nextWeekNotice, title: milestoneText(nextNotice, "title", t, { gender: childProfile.gender ?? null }), action: hc.openArea, onAction: () => goToRoute("development") } : null;
       default: return null;
     }
@@ -798,41 +864,27 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
       {art && <img className="nh-sheet-art" src={art.src} srcSet={art.srcSet} alt="" width={desk ? 210 : 88} height={desk ? 280 : 118} loading="lazy" decoding="async" />}
       <div className="nh-sheet-words">{face}</div>
     </div> };
+    // NOW-03 (AB-Phone): on the phone the evening strip is three time chips under the greeting.
+    const phoneStrip = !desk && hourBook && plan ? bookFocusStrip({ plan, now, bedtimeFrom: childProfile.bedtimeFrom ?? null, copy: hc, lang,
+      routine: bedtimeRoutine ? { label: localized(bedtimeRoutine.routine.title, lang), complete: bedtimeRoutine.complete } : null }) : null;
+    // NOW-01 (AB-Now-D, AB-Phone): Today ends at its end line. The children's rail stands beside it on
+    // desktop (under it on the phone); the week's waiting, counts and dates live on Now › Week, the
+    // action plan on Plans and Worth knowing in For you, each in its own home.
     return <DsRoot composition={composition} className={`companion-page now-page now-v10 ${desk ? "nh-desk" : "nh-phone"}`} dir={he ? "rtl" : "ltr"}>
       <div className="nh-desk-grid">
         <div className="nh-desk-main">
           <div className="nh-head">
             <h1 className="nh-hello" data-testid="now-kicker" data-hour={hour}>{hc.hello[hour][0].replace("{name}", isolate(name, lang))} <i>{hc.hello[hour][1].replace("{name}", isolate(name, lang))}</i></h1>
           </div>
-          <section className="nh-sheet" id="now-tonight" aria-label={hc.why[hour]}>
+          {phoneStrip && phoneStrip.stops.length > 1 && <EveningChips strip={phoneStrip} copy={hc} name={isolate(name, lang)} />}
+          <section className={hourBook ? "nh-sheet nh-sheet-book" : hourRoutine ? "nh-sheet nh-sheet-routine" : "nh-sheet"} id="now-tonight" aria-label={hc.why[hour]}>
             <NowStageContext.Provider value={plainStage}>{leadChain}</NowStageContext.Provider>
           </section>
+          {coParentCard}
           <NowByHour hour={hour} focus={lead as HourFocus} items={hourSpecs} copy={hc} now={now} showChildren={!desk && lead !== "urgent"} />
-          {(topic || onTopicOpen) && <div className="nw-stage-q"><NowQuestionRow data-module="now-focus" lang={lang} topic={topic} onOpen={onTopicOpen} onCreate={onTopicCreate ? () => onTopicCreate("") : undefined} phone={!desk} /></div>}
         </div>
         {desk && lead !== "urgent" && <div className="nh-desk-children"><NowChildLines now={now} /></div>}
       </div>
-      <h2 className="nh-kept" data-testid="now-hour-kept">{hc.keptSection}</h2>
-      <Route composition={composition} tight={!desk}>
-        {waiting.length > 0 && <RouteSection id="now-waiting" n={n("now-waiting")} aria-labelledby={waitingTitleId}>
-          {waitingHead(false)}
-          <NowWaiting composition={composition} steps={waiting} />
-        </RouteSection>}
-        <RouteSection id="now-week" n={n("now-week")} aria-labelledby={weekTitleId}>
-          {desk ? <Row12>{thisWeek}{worth}</Row12> : thisWeek}
-        </RouteSection>
-        <RouteSection id="now-ahead" n={n("now-ahead")} aria-labelledby={aheadTitleId}>
-          {desk ? <Row12>
-            {actionPlan}
-            <Tile icon="calendar_month" kind="date" title={v10.stops.ahead} titleId={aheadTitleId} className="nw-ahead"><div className="nw-rows">{comingRows}</div>{comingExtras}</Tile>
-          </Row12> : <>
-            <div className="rhead"><h2 className="h3" id={aheadTitleId}>{v10.stops.ahead}</h2></div>
-            {actionPlan}
-            <section className="vt nw-ahead"><div className="nw-rows">{comingRows}</div>{comingExtras}</section>
-            {worth}
-          </>}
-        </RouteSection>
-      </Route>
     </DsRoot>;
   }
 

@@ -467,3 +467,23 @@ for (const lang of ["en", "he"] as const) describe(`B-DATA-14 · tick then untic
     expect(words(stored)).not.toContain("A step renamed on the other phone");
   });
 });
+
+/* JOURNEY-11 (AB-FirstWeek Day 6): Now's violet routine lead uses the board's focus variant — the steps as
+   done / current / next and ONE Done that ticks the current step; the count header is not drawn there. */
+describe("FEAT-07 · the routine run board · focus variant (Now)", () => {
+  it("one Done carries the primary and ticks the current step; the steps say done/current/next; no count header", async () => {
+    props = { plan: routinePlan([0]), now: NOW, primaryProps: STAMP } as typeof props;
+    (props as Record<string, unknown>).variant = "focus";
+    (props as Record<string, unknown>).doneLabel = "Done";
+    const tree = render();
+    const done = byId("routine-run-done", tree);
+    expect(done.props["data-primary-move"]).toBe("advance-plan-step");
+    expect(findId("routine-run-count", tree)).toBeUndefined();
+    const states = elements(tree).filter((el) => el.type === "li" && el.props["data-state"]).map((el) => el.props["data-state"]);
+    expect(states).toEqual(["done", "current", "next", "next"]);
+    done.props.onClick();
+    expect(h.writes).toHaveLength(1);
+    expect(routineRunToday(h.writes[0].plan, TODAY)).toEqual([0, 1]);
+    h.writes[0].resolve(); await flush();
+  });
+});

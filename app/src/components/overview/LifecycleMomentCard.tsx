@@ -64,6 +64,8 @@ const KIND_STYLE: Record<LifecycleMomentKind, { icon: string; soft: string; ink:
   "interest-ask": { icon: "interests", soft: "var(--arbor-yellow-soft)", ink: "var(--arbor-yellow-ink)" },
   "day-one": { icon: "edit_note", soft: "var(--arbor-green-soft)", ink: "var(--arbor-green-ink)" },
   "first-evening": { icon: "bedtime", soft: "var(--arbor-green-soft)", ink: "var(--arbor-green-ink)" },
+  // JOURNEY-05: drawn on Now by NowCoParentAsk; the card here only needs its kind's accent.
+  "co-parent-ask": { icon: "group", soft: "var(--arbor-lav-soft)", ink: "var(--arbor-lav-ink)" },
 };
 
 /** Copy prefix per kind, so one card body serves every moment. */
@@ -77,6 +79,7 @@ const KIND_KEY: Record<LifecycleMomentKind, string> = {
   "interest-ask": "loves",
   "day-one": "d1",
   "first-evening": "day",
+  "co-parent-ask": "day",
 };
 
 /* ── ENG-L0: the day-0 chain ───────────────────────────────────────────────
@@ -203,6 +206,7 @@ export default function LifecycleMomentCard({
         return () => { requestTonightMode("today"); go("stories"); };
       case "day-one":
       case "first-evening":
+      case "co-parent-ask":
         return () => {
           track("lifecycle_moment_action", { kind: moment.kind });
           onDismiss();
