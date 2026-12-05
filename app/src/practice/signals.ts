@@ -274,7 +274,9 @@ export function domainBands(
   for (const [domain, c] of counts) milestonePct.set(domain, c.total > 0 ? (c.done / c.total) * 100 : 0);
 
   const stats = soundStats(speech);
-  const speechSignal = stats.length > 0 ? stats.reduce((s, x) => s + x.recentAccuracy, 0) / stats.length : null;
+  // CARE-03 / A2-06: only sounds with legacy RATED rows can speak; count-only practice has no accuracy.
+  const rated = stats.filter((x) => (x.rated ?? x.attempts) > 0);
+  const speechSignal = rated.length > 0 ? rated.reduce((s, x) => s + x.recentAccuracy, 0) / rated.length : null;
 
   // W2-SHELLPLAY critic r2 (law 1): Story Quest is a picture-choice game the
   // child plays — its first-try answers never move a band. `adventures` stays

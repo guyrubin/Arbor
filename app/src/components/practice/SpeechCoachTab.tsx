@@ -554,14 +554,9 @@ export default function SpeechCoachTab() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {categoryRound.options.map((option, idx) => {
-                // idle before a pick; after a pick the one that belongs is shown and the rest dim:
-                // the child's own pick is never marked wrong (CARE-03 / A2-06).
-                const state: "idle" | "correct" | "dim" =
-                  categoryPick === null
-                    ? "idle"
-                    : option.correct
-                      ? "correct"
-                      : "dim";
+                // CARE-03 / A2-06: no tile is ever coloured right or wrong, before or after a pick;
+                // the parent and child talk it through (prac.lang.category.talk).
+                const state = "idle" as const;
                 return (
                   <ChoiceTile
                     key={`${categoryRound.id}-${option.word}`}

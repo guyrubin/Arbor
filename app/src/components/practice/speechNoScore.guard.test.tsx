@@ -212,3 +212,12 @@ describe("CARE-03 · practice is kept as a count, old rated rows still read safe
     expect(p.rated).toBe(8);
   });
 });
+
+describe("CARE-03 · the category pick never colours an answer right or wrong", () => {
+  it("every tile stays idle, before and after a pick (no correct/wrong/dim state reaches ChoiceTile)", () => {
+    const src = fs.readFileSync(path.join(__dirname, "SpeechCoachTab.tsx"), "utf8");
+    const round = src.slice(src.indexOf("categoryRound.options.map("), src.indexOf("categoryPick !== null && ("));
+    expect(round).toContain('const state = "idle" as const;');
+    expect(round).not.toMatch(/"correct"|"wrong"|"dim"/);
+  });
+});
