@@ -229,7 +229,6 @@ export default function SpeechCoachTab() {
   };
 
   // ---- Per-sound progress (feature 3) ----
-  const statForActive = data.stats.find((s) => s.sound === sound.id);
   const bands: SoundEntry["band"][] = ["early", "middle", "late"];
 
   const askCoach = (prompt: string) => {
@@ -467,7 +466,7 @@ export default function SpeechCoachTab() {
                       style={on
                         ? { background: "var(--arbor-clay)", color: "var(--arbor-on-accent)", boxShadow: "var(--shadow-sm)" }
                         : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)", border: "2px solid var(--arbor-rule)" }}
-                      title={st && st.attempts > 0 ? t("prac.speech.sound.tipCount", { label: s.label, n: st.attempts }) : s.label}
+                      title={st && st.attempts > 0 ? t(st.attempts === 1 ? "prac.speech.sound.tipCount.one" : "prac.speech.sound.tipCount", { label: s.label, n: st.attempts }) : s.label}
                     >
                       {s.id.toUpperCase()}
                       {/* KID-03/GP-20: a COUNT of tries, never an accuracy percentage. */}
