@@ -50,7 +50,6 @@ const NOT_CHILD_RECORD: Entry[] = [
   { file: "components/ui/kit.tsx", match: "${pct}%", why: "the ProgressBar primitive itself — every call site is classified here" },
   { file: "components/overview/CourseCard.tsx", match: "progress.percent", why: "the parent's own course progress" },
   { file: "components/tabs/RoutinesTab.tsx", match: "<ProgressBar", why: "today's routine steps — a parent task list, reset daily" },
-  { file: "components/practice/EarlyReadingTrack.tsx", match: "coverage * 100", why: "live trace coverage of the stroke being drawn (kid register), never stored" },
   { file: "components/practice/MimicMatch.tsx", match: "${pct}%", why: "live match meter inside the kid game, never stored" },
   { file: "components/plans/v10/ActionPlanStage.tsx", match: "width: `${right - left}%`", why: "a phase bracket under the plan trail spans its steps' positions on the road: authored plan geometry (how many steps the adult planned), never progress, a child record or a share" },
   { file: "components/kidmode/studioV2/games/PuzzlePlanet.tsx", match: "width: `${size * 100}%`", why: "full-image crop geometry behind one puzzle fragment: size is the fixed 2/3 grid dimension, not child progress or a stored record" },

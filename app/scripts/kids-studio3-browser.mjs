@@ -1049,7 +1049,11 @@ async function part11ContinueResume(cell, record, kind) {
   // The reopen control is there without the intro: at most a second of game time. Game time is
   // paused while the maker's code and art finish loading in real time (CI is slower than a laptop),
   // so a slow load cannot fail the check and an intro cannot use the wait to play out.
-  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1));
+  for (let tries = 0; ; tries++) {
+    // pauseAt must lie ahead of the page clock, which keeps running while the call travels.
+    try { await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 50)); break; }
+    catch (error) { if (tries >= 5) throw error; }
+  }
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
   let waited = 0;
   for (; waited <= 1000 && !(await open.count() && await open.first().isVisible()); waited += 100) await page.clock.runFor(100);
