@@ -13,12 +13,14 @@ import { adultLabel, dayNum, dayShort, momentLabel, rangeLabel, weekdayLong, wee
 import { StateMark, coveredLine, kindIcon, laneLabel, nameOf, reasonLine, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
 import { AdultAvatar, adultTone, type AdultIdentity } from "./adultTone";
+import { dateChildNames, type PlanKid } from "./dateChildren";
 
 export interface WeekViewProps {
   plan: FamilyPlanApi;
   lang: Lang;
   c: FamilyPlanCopy;
-  childName: string;
+  /** The household's children: each date names its own (dateChildren), never the child in view. */
+  kids: readonly PlanKid[];
   /** Opens the full date sheet. */
   onOpen: (id: string) => void;
   /** Opens "Who takes this?", with the adult Arbor suggested picked first (never sent until the parent sends). */
@@ -90,7 +92,7 @@ const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
  * weeks a parent entered, never a calendar; the parent sends the ask), what
  * to get ready, its reminders, and the evening line card.
  */
-export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessage, identity, stamp }: WeekViewProps) {
+export function FamilyWeek({ plan, lang, c, kids, onOpen, onAsk, onAddMessage, identity, stamp }: WeekViewProps) {
   const f = plan.fortnight;
   const rows = useMemo(() => [...f.needs, ...f.covered], [f]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -238,7 +240,7 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
       <aside className="fp-col fw-rail" style={{ gap: 16 }} aria-labelledby="fw-sel-h" {...stamp.module("family-week-selected")}>
         <div className="fw-panel" data-testid="family-week-selected">
           <h2 className="fp-visually-hidden" id="fw-sel-h">{c.selectedTitle}</h2>
-          {selected ? <Selected row={selected} plan={plan} lang={lang} c={c} childName={childName} onOpen={onOpen} onAsk={onAsk} identity={identity} stamp={stamp} isPrimary={railPrimary} /> : <p className="small">{c.selectedNone}</p>}
+          {selected ? <Selected row={selected} plan={plan} lang={lang} c={c} kids={kids} onOpen={onOpen} onAsk={onAsk} identity={identity} stamp={stamp} isPrimary={railPrimary} /> : <p className="small">{c.selectedNone}</p>}
         </div>
         <div className="fw-panel fw-evening" data-testid="family-week-evening">
           <span className="fw-hd">{c.eveningCard(hh(REMINDER_HOUR))}</span>
@@ -253,7 +255,7 @@ export function FamilyWeek({ plan, lang, c, childName, onOpen, onAsk, onAddMessa
  * The selected date, in the page rail (AB-Family-Week): its state and when,
  * the line it came from, who has it, Arbor suggests, to get ready, reminders.
  */
-function Selected({ row, plan, lang, c, childName, onOpen, onAsk, identity, stamp, isPrimary }: { row: FortnightRow; isPrimary: boolean } & Omit<WeekViewProps, "onAddMessage">) {
+function Selected({ row, plan, lang, c, kids, onOpen, onAsk, identity, stamp, isPrimary }: { row: FortnightRow; isPrimary: boolean } & Omit<WeekViewProps, "onAddMessage">) {
   const { item } = row;
   const open = item.status === "open";
   const asked = item.request?.status === "asked";
@@ -263,6 +265,7 @@ function Selected({ row, plan, lang, c, childName, onOpen, onAsk, identity, stam
   const now = plan.now;
   const evening = open && item.date >= plan.window.today ? reminderAt(item, now) : null;
   const askAt = asked ? askReminderAt(item) : null;
+  const forWho = dateChildNames(item, kids, lang);
   const holderName = item.holder ? (item.holder.uid === plan.me.uid ? c.youMid : nameOf(item.holder.uid, item, plan, c)) : c.remindFamily;
   return (
     <div className="fp-col" style={{ gap: 12 }}>
@@ -271,7 +274,7 @@ function Selected({ row, plan, lang, c, childName, onOpen, onAsk, identity, stam
         <span className="small">{whenLabel(item, lang)}</span>
       </div>
       <b dir="auto" className="fw-sel-t">{item.title}</b>
-      <span className="fw-for"><bdi>{c.forChild(childName)}</bdi></span>
+      {forWho && <span className="fw-for"><bdi>{c.forChild(forWho)}</bdi></span>}
       {item.sourceLine && <ThreadLine line={item.sourceLine} quote={item.sourceLine} />}
       {!asked && <span className="small" style={{ fontWeight: 600, color: "var(--ink)" }}><bdi>{row.state === "covered" || row.state === "done" || item.holder ? coveredLine(item, plan, c) : reasonLine(row, plan, c)}</bdi></span>}
       <AskLines item={item} plan={plan} lang={lang} c={c} />

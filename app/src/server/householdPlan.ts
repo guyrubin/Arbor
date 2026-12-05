@@ -112,9 +112,26 @@ export async function listHouseholdPlan(db: Firestore, ownerUid: string, childId
   for (const childId of childIds) {
     if (!childId) continue;
     const rows = await rowsOf(ranged(db.doc(`users/${ownerUid}/children/${childId}`).collection(FAMILY_PLAN_COLLECTION)));
-    // A ranged read is complete for the household rows it meets unless it was cut at the page:
-    // a household copy unchanged since the carry has its old row's day, so the same range holds it.
-    if (!fromDay || rows.length < PAGE) complete.push(childId);
+    if (fromDay && rows.length >= PAGE) {
+      // Cut at the page: nothing missing from it is read as deleted.
+      legacy.push({ childId, rows });
+      continue;
+    }
+    if (fromDay) {
+      // A range alone never proves an old row gone (C): a late old-path edit merged into a
+      // household copy the household had moved keeps the household's day and the old write's time
+      // (mergeDateWrites), while its old row stays on the OLD day, outside this range. Each
+      // household row the ledger would read as deleted has its old row read by id; a row found
+      // joins the read (the ledger then says it was handled), so only a row truly gone is dropped.
+      const ledger = marker.children.includes(childId) ? marker.sources?.[childId] : undefined;
+      const inRange = new Set(rows.map((r) => r.id));
+      const check = ledger ? home.filter((h) => !inRange.has(h.id) && Object.prototype.hasOwnProperty.call(ledger, h.id) && ledger[h.id] === (planChangedAt(h) ?? "")) : [];
+      for (const h of check) {
+        const old = await legacyDateRef(db, ownerUid, childId, h.id).get();
+        if (old.exists) rows.push({ ...(old.data() as object), id: h.id } as FamilyPlanDate);
+      }
+    }
+    complete.push(childId);
     legacy.push({ childId, rows });
   }
   return homeFirst<FamilyPlanDate>(home, legacy, marker.children, planOpts(marker, complete)).rows;

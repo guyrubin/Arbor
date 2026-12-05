@@ -42,6 +42,8 @@ describe("A2-03 · one scope marker per screen", () => {
     expect(scopeShownFor(homeIdForTab("family-plan"), "family-plan")).toBe("family");
     expect(scopeShownFor(homeIdForTab("masterclasses"), "masterclasses")).toBe("you");
     expect(scopeShownFor(homeIdForTab("development"), "development")).toBe("child");
+    // Safety's contacts follow the child in view: its marker names that child.
+    expect(scopeShownFor(homeIdForTab("safety"), "safety")).toBe("child");
   });
 
   it("the chip's picture follows its scope: stacked initials for the family, the parent for You", () => {

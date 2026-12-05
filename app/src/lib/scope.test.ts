@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { translate } from "./i18n";
 import { homeIdForTab, type HomeId } from "./navigation";
 import { ROUTE_IDS } from "./routes";
-import { LIVE_SCOPE, PLACE_SCOPE, familyNames, scopeFor, scopeLabel, scopeShownFor } from "./scope";
+import { LIVE_SCOPE, PLACE_SCOPE, ROUTE_DATA_FOLLOWS_CHILD, familyNames, scopeFor, scopeLabel, scopeShownFor } from "./scope";
 
 const tEn = (k: string, v?: Record<string, string | number>) => translate("en", k, v);
 const tHe = (k: string, v?: Record<string, string | number>) => translate("he", k, v);
@@ -26,10 +26,19 @@ describe("A2-03 review (F) · the marker never claims more than the request carr
   it("Now and coach/Ask, whose every /chat request carries one child, name that child; Family only on the household's own place", () => {
     for (const tab of ["overview", "weekly", "coach"] as const) expect(scopeShownFor(homeIdForTab(tab), tab), tab).toBe("child");
     expect(homeIdForTab("coach")).toBe("talk");
-    // Every route that shows the family marker is the Family place or Safety (household data only).
+    // Every route that shows the family marker is the Family place (household data only).
     const family = ROUTE_IDS.filter((tab) => scopeShownFor(homeIdForTab(tab), tab) === "family");
-    for (const tab of family) expect(homeIdForTab(tab) === "family" || tab === "safety", tab).toBe(true);
+    for (const tab of family) expect(homeIdForTab(tab), tab).toBe("family");
     expect(family).toContain("family-plan");
+  });
+
+  it("Safety, designed for the household, keeps the child marker while its contacts and review mark follow the child", () => {
+    expect(scopeFor("care", "safety")).toBe("family");
+    expect(scopeShownFor(homeIdForTab("safety"), "safety")).toBe("child");
+    expect(scopeShownFor(homeIdForTab("safety"), "safety", { family: true, you: true })).toBe("child");
+    // GUARD: while SafetyTab reads a child-keyed home, Safety may not say Family.
+    const safety = readFileSync(new URL("../components/tabs/SafetyTab.tsx", import.meta.url), "utf8");
+    if (/useChildCollection\(|arbor\.safetyReviewed\.\$\{childProfile\.id\}/.test(safety)) expect(ROUTE_DATA_FOLLOWS_CHILD.has("safety")).toBe(true);
   });
 });
 

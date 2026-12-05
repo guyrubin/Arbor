@@ -9,6 +9,7 @@ import { adultLabel, dayNum, weekdayShort, type Lang } from "./format";
 import { EVENING_TIME_KEY, eveningTime } from "./FamilyInbox";
 import { StateMark, coveredLine, reasonLine, stateWord } from "./weekParts";
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
+import { dateChildNames, type PlanKid } from "./dateChildren";
 
 /** JOURNEY-06: the briefing-time offer shows once; choosing or "Not now" retires it on this device. */
 export const EVENING_OFFER_KEY = "arbor.familyPlan.eveningOfferDone";
@@ -23,8 +24,10 @@ const seen = () => { try { return window.localStorage.getItem(EVENING_OFFER_KEY)
  * time; nothing is sent), and a card that starts the child's portrait only
  * when the parent tells Arbor about the child.
  */
-export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMessage, onPortrait, identity, stamp }: {
+export function FirstArrival({ plan, lang, c, childName, kids, onOpen, onAsk, onAddMessage, onPortrait, identity, stamp }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; identity: AdultIdentity;
+  /** The household's children: each date names its own (dateChildren), never the child in view. */
+  kids?: readonly PlanKid[];
   onOpen: (id: string) => void; onAsk: (id: string, prefer?: string) => void; onAddMessage: () => void; onPortrait: () => void; stamp: FamilyStamps;
 }) {
   const id = useId();
@@ -44,13 +47,15 @@ export function FirstArrival({ plan, lang, c, childName, onOpen, onAsk, onAddMes
     track("family_plan_evening_time", { chosen: !!chosen });
     setOffer(chosen ? "done" : null);
   };
+  const household = kids?.length ? kids : [{ id: "", name: childName }];
+  const forWho = (r: FortnightRow) => { const n = dateChildNames(r.item, household, lang); return n ? `${n} · ` : ""; };
   const row = (r: FortnightRow) => (
     <li key={r.item.id}>
       <button type="button" className="fw-row" onClick={() => onOpen(r.item.id)} data-state={r.state} data-testid="family-week-row">
         <span className="d">{weekdayShort(r.item.date, lang)}<br /><b style={{ fontSize: 15, color: "var(--ink)" }}>{dayNum(r.item.date)}</b></span>
         <span className="t">
           <b dir="auto">{r.item.time ? `${r.item.title}, ${r.item.time}` : r.item.title}</b>
-          <bdi>{childName} · {r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c)}</bdi>
+          <bdi>{forWho(r)}{r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c)}</bdi>
         </span>
         <span className="s">{r.item.holder ? <AdultAvatar adult={r.item.holder} id={identity} c={c} size="xs" /> : <StateMark state={r.state} />}{stateWord(r.state, c)}</span>
       </button>

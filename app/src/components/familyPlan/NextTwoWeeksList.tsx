@@ -14,6 +14,7 @@ import { adultLabel, dayNum, weekdayShort, type Lang } from "./format";
 import { StateMark, coveredLine, reasonLine, rowBelongsTo, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
 import { AdultAvatar, type AdultIdentity } from "./adultTone";
+import { dateChildNames, type PlanKid } from "./dateChildren";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -44,12 +45,15 @@ export function visitsInFortnight(appts: readonly Appointment[], days: readonly 
  * opens the date. The one primary: "Who takes this?" for the first date that
  * needs someone. Reminders are in the app only.
  */
-export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, onAsk, onAddMessage, onVisit, identity, stamp }: {
+export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOpen, onAsk, onAddMessage, onVisit, identity, stamp }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; childId: string;
+  /** The household's children: each date names its own (dateChildren), never the child in view. */
+  kids?: readonly PlanKid[];
   onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onVisit: () => void; identity: AdultIdentity; stamp: FamilyStamps;
 }) {
   const { t } = useLanguage();
   const appts = useChildCollection<Appointment>(childId, "appointments");
+  const household = kids?.length ? kids : [{ id: childId, name: childName }];
   const [who, setWho] = useState<string | null>(null);
   const f = plan.fortnight;
   const all = [...f.needs, ...f.covered];
@@ -73,6 +77,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
   const row = (r: FortnightRow) => {
     const sub = r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c);
     const bring = r.item.prep?.find((p) => !p.done)?.text;
+    const forWho = dateChildNames(r.item, household, lang);
     return (
       <li key={r.item.id}>
         <button type="button" className="fw-row" onClick={() => onOpen(r.item.id)} data-state={r.state} data-testid="family-week-row"
@@ -80,7 +85,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
           {dateCell(r.item.date)}
           <span className="t">
             <b dir="auto">{r.item.time ? `${r.item.title}, ${r.item.time}` : r.item.title}</b>
-            <bdi>{childName} · {sub}{bring ? ` · ${bring}` : ""}</bdi>
+            <bdi>{forWho ? `${forWho} · ` : ""}{sub}{bring ? ` · ${bring}` : ""}</bdi>
           </span>
           <span className="s">{r.item.holder && (r.state === "covered" || r.state === "done") ? <AdultAvatar adult={r.item.holder} id={identity} c={c} size="xs" /> : <StateMark state={r.state} />}{stateWord(r.state, c)}</span>
         </button>

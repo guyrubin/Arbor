@@ -124,6 +124,20 @@ describe("FirestorePlanDateSource (A2-03)", () => {
     expect(partial.map((r) => r.item.id).sort()).toEqual(["edited", "gone", "h1", "shared"]);
   });
 
+  it("A2-03 review (C): a date the household moved into the window, then merged with a late old-path edit, still alerts", async () => {
+    const T3 = "2026-11-18T08:00:00.000Z";
+    // The household moved D to 2026-11-19; an older client then edited its title on the old path
+    // (t3). The merge keeps the household's day with the old write's time; the ledger records t3;
+    // the old row stays on its OLD day, outside the window.
+    db.rows.set("users/owner-1/householdPlanDates/D", row("D", { date: "2026-11-19", updatedAt: T3, childIds: ["c1"] }));
+    db.rows.set("users/owner-1/children/c1/familyPlanDates/D", row("D", { date: "2026-12-20", updatedAt: T3 }));
+    db.rows.set("users/owner-1/householdPlanDates/gone", row("gone", { childIds: ["c1"] }));
+    db.rows.set("users/owner-1/scopeMigrations/householdPlanDates", { children: ["c1"], carriedAt: { c1: T3 }, sources: { c1: { D: T3, gone: ISO } } });
+    const refs = await new FirestorePlanDateSource(createTestConfig()).listPlanDates("2026-11-16", "2026-11-30", 50);
+    expect(refs.map((r) => r.item.id).sort()).toEqual(["D", "h1", "o1"]);
+    expect(refs.find((r) => r.item.id === "D")?.item.childIds).toEqual(["c1"]);
+  });
+
   it("every plan collection the job queries as a collection group has its COLLECTION_GROUP date index", () => {
     const indexes = JSON.parse(readFileSync(new URL("../../../firestore.indexes.json", import.meta.url), "utf8")) as { fieldOverrides: { collectionGroup: string; fieldPath: string; indexes: { queryScope: string; order?: string }[] }[] };
     for (const name of ["householdPlanDates", "familyPlanDates"]) {

@@ -128,6 +128,23 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     expect(db.rows.get(HOUSEHOLD("sib-old"))).toMatchObject({ childIds: ["child-2"] });
   });
 
+  it("A2-03 review (C, ranged): a merged date the household moved into the range is not read as deleted; a carried date truly deleted at its source is", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    const T3 = "2026-11-18T08:00:00.000Z";
+    // The household moved the date to 2099-12-10; an older client then edited its title on the old
+    // path (t3). The carry merged both: the household copy keeps the new day with the old write's
+    // time, the ledger records t3, and the old row stays on its OLD day, before the range.
+    db.rows.set(HOUSEHOLD("visit"), { ...base, date: "2099-12-10", updatedAt: T3, childIds: ["child-1"] });
+    db.rows.set(`users/${owner.uid}/children/child-1/familyPlanDates/visit`, { ...base, date: "2099-11-19", updatedAt: T3 });
+    // A carried date whose old row the older client deleted, untouched in the household since.
+    db.rows.set(HOUSEHOLD("gone"), { ...base, id: "gone", date: "2099-12-11", updatedAt: NOW, childIds: ["child-1"] });
+    db.rows.set(`users/${owner.uid}/scopeMigrations/householdPlanDates`, { children: ["child-1"], carriedAt: { "child-1": T3 }, sources: { "child-1": { visit: T3, gone: NOW } } });
+    expect((await source.list(grant, co.uid, "2099-12-03"))?.dates.map((d) => [d.id, d.date])).toEqual([["visit", "2099-12-10"]]);
+    // A range that holds both days agrees.
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit"]);
+  });
+
   it("A2-03: before the first carry, the owner's old-path edit newer than the household's copy is what the co-parent sees", async () => {
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
     const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;

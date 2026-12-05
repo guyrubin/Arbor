@@ -14,7 +14,7 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { FAMILY_PLAN_COLLECTION, isPlanDate } from "../lib/familyPlan/model.js";
-import { HOUSEHOLD_PLAN_COLLECTION, householdDateRef } from "./householdPlan.js";
+import { HOUSEHOLD_PLAN_COLLECTION, householdDateRef, legacyDateRef } from "./householdPlan.js";
 import { SCOPE_MIGRATIONS_COLLECTION, dropCarriedChild, oldRowHandled, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
 import { mergeDateWrites } from "../lib/familyPlan/model.js";
 import type { FamilyPlanDate } from "../lib/familyPlan/model.js";
@@ -243,11 +243,16 @@ export class FirestorePlanDateSource implements PlanDateSource {
 
     // C: a household date carried from a child, untouched since the carry (its time is the
     // ledger's), whose old row the older client deleted, is not a date any more. Read only from a
-    // complete scan of the old rows (every page read, none refused): an old row unchanged since the
-    // carry has the household copy's day, so a complete scan of the same days would hold it.
+    // complete scan of the old rows (every page read, none refused). The window scan alone cannot
+    // prove the old row gone: a late old-path edit merged into a household copy the household had
+    // moved (mergeDateWrites keeps the household's day, the old write's time) leaves the old row on
+    // its OLD day, outside the window, with the ledger's time. So each candidate's old row is read
+    // by id (batched); only a row that read says is absent is read as deleted, and an unreadable
+    // batch deletes nothing.
     if ("v" in legacyRead && legacyRead.v.complete) {
       await loadMarkers(householdOwners);
       const oldKeys = new Set(legacyRead.v.seen);
+      const candidates: Array<{ key: string; uid: string; childId: string; id: string }> = [];
       for (const [key, ref] of chosen) {
         const marker = markers.get(ref.ownerUid);
         if (!marker?.sources) continue;
@@ -255,11 +260,27 @@ export class FirestorePlanDateSource implements PlanDateSource {
           const recorded = ledger[ref.item.id];
           if (recorded === undefined || recorded !== (typeof ref.item.updatedAt === "string" ? ref.item.updatedAt : "")) continue;
           if (oldKeys.has(`${ref.ownerUid}/${childId}/${ref.item.id}`)) continue;
-          const next = dropCarriedChild(ref.item, childId);
-          if (next === ref.item) continue;
-          if (!next) { chosen.delete(key); break; }
-          ref.item = next;
+          candidates.push({ key, uid: ref.ownerUid, childId, id: ref.item.id });
         }
+      }
+      const gone = new Set<string>();
+      for (let i = 0; i < candidates.length; i += BATCH) {
+        const chunk = candidates.slice(i, i + BATCH);
+        try {
+          const snaps = await db.getAll(...chunk.map((c) => legacyDateRef(db, c.uid, c.childId, c.id)));
+          snaps.forEach((snap, j) => { if (!snap.exists) gone.add(`${chunk[j].uid}/${chunk[j].childId}/${chunk[j].id}`); });
+        } catch {
+          // unreadable: a missing old row is not proven deleted, so the household date stays
+        }
+      }
+      for (const c of candidates) {
+        if (!gone.has(`${c.uid}/${c.childId}/${c.id}`)) continue;
+        const ref = chosen.get(c.key);
+        if (!ref) continue;
+        const next = dropCarriedChild(ref.item, c.childId);
+        if (next === ref.item) continue;
+        if (!next) chosen.delete(c.key);
+        else ref.item = next;
       }
     }
 

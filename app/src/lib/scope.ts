@@ -33,7 +33,9 @@ export type Scope = "family" | "child" | "you";
  * carries exactly ONE child, so a place whose Arbor Line asks about one child names that
  * child, never the family: Now and coach/Ask keep the dark child chip (which child is in
  * view). Family is shown only where the data is truly the household's: the Family place
- * (the family plan) and Safety. For you's data is the parent's own ("You").
+ * (the family plan). For you's data is the parent's own ("You"). Safety is designed for the
+ * household (ROUTE_SCOPE) but its contacts and review mark still live per child, so it keeps
+ * the child marker (ROUTE_DATA_FOLLOWS_CHILD) until they move.
  */
 export const PLACE_SCOPE: Readonly<Record<HomeId, Scope>> = Object.freeze({
   now: "child",
@@ -47,6 +49,14 @@ export const PLACE_SCOPE: Readonly<Record<HomeId, Scope>> = Object.freeze({
 
 /** Route overrides of the place's scope: Safety is for the whole household. */
 export const ROUTE_SCOPE: Readonly<Partial<Record<ActiveTab, Scope>>> = Object.freeze({ safety: "family" });
+
+/**
+ * The honesty gate per route: a route designed for a wider scope whose data still follows the
+ * child. Safety's emergency contacts are children/{id}/contacts and its review mark is keyed by
+ * the child (components/tabs/SafetyTab.tsx), so switching the child changes what it shows: its
+ * marker names the child in view until that data moves to the household.
+ */
+export const ROUTE_DATA_FOLLOWS_CHILD: ReadonlySet<ActiveTab> = new Set<ActiveTab>(["safety"]);
 
 /** The honesty gate: a non-child scope is shown only once its data no longer follows the child. */
 export const LIVE_SCOPE: Readonly<Record<Exclude<Scope, "child">, boolean>> = Object.freeze({ family: true, you: true });
@@ -62,6 +72,7 @@ export function scopeFor(home: HomeId, tab?: ActiveTab): Scope {
  */
 export function scopeShownFor(home: HomeId, tab?: ActiveTab, live: Readonly<Record<Exclude<Scope, "child">, boolean>> = LIVE_SCOPE): Scope {
   const scope = scopeFor(home, tab);
+  if (tab && ROUTE_DATA_FOLLOWS_CHILD.has(tab)) return "child";
   return scope === "child" || live[scope] ? scope : "child";
 }
 
