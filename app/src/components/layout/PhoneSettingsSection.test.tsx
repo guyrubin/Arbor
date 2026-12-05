@@ -24,7 +24,11 @@ vi.mock("../../lib/calendarLink", () => ({
 import PhoneSettingsSection from "./PhoneSettingsSection";
 import { phoneSettingsCopy } from "./phoneSettingsCopy";
 
-const html = (native = false) => renderToStaticMarkup(<PhoneSettingsSection native={native} />);
+type Device = { surfaces?: boolean; ios?: boolean; push?: "ok" | "no-vapid" | "native-pending" | "unsupported" };
+/** native=true is an Android store app with the ArborPhone plugin; native=false is a desktop browser. */
+const html = (native = false, d: Device = {}) => renderToStaticMarkup(
+  <PhoneSettingsSection native={native} surfaces={d.surfaces ?? native} ios={d.ios ?? false} push={d.push ?? "ok"} />,
+);
 const switchOf = (m: string, id: string) => new RegExp(`role="switch" aria-checked="(true|false)"[^>]*data-testid="${id}"`).exec(m)?.[1];
 
 beforeEach(() => { h.lang = "en"; });
@@ -40,8 +44,9 @@ describe("H32 · Settings › On your phone", () => {
         "settings-phone", "settings-phone-voice", "settings-phone-translation", "settings-phone-calendar",
         "settings-phone-alerts", "settings-phone-lockscreen", "settings-phone-widgets", "settings-phone-share",
         "settings-phone-assistant", "settings-phone-offline", "settings-phone-health", "settings-phone-watch",
+        "settings-phone-car",
       ]);
-      for (const s of [c.title, c.voice.title, c.translation.title, c.calendar.title, c.alerts.title, c.lockScreen.title, c.widgets.title, c.share.title, c.voiceAssistant.title, c.offline.title, c.health.sub, c.watch.sub, c.voice.notice]) {
+      for (const s of [c.title, c.voice.title, c.translation.title, c.calendar.title, c.alerts.title, c.lockScreen.title, c.widgets.title, c.share.title, c.voiceAssistant.title, c.offline.title, c.health.sub, c.watch.sub, c.car.title, c.car.sub, c.voice.notice]) {
         expect(m).toContain(s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;"));
       }
       if (lang === "he") expect(c.title).toMatch(/\p{Script=Hebrew}/u);
@@ -74,12 +79,76 @@ describe("H32 · Settings › On your phone", () => {
     expect(m).toContain("settings-phone-offline-switch");
   });
 
-  it("health and watch have no switch", () => {
+  it("health, watch and car listening have no switch", () => {
     const m = html(true);
-    for (const id of ["health", "watch"]) {
+    for (const id of ["health", "watch", "car"]) {
       const row = m.slice(m.indexOf(`data-testid="settings-phone-${id}"`));
       expect(row.slice(0, row.indexOf("</div></div>") + 12)).not.toContain('role="switch"');
     }
+  });
+
+  // CAPS-01: the lock screen and widgets switch only where the ArborPhone plugin can draw them.
+  it("an iPhone store app (no ArborPhone plugin) shows no lock-screen or widget switch, even when stored on", () => {
+    const stored = JSON.stringify({ _: { lockScreen: { on: true, showChildName: false }, widgets: { on: true, showChildName: false } } });
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "arbor.phone" ? stored : null), setItem: () => undefined, removeItem: () => undefined });
+    try {
+      // The same stored choice does draw the switches where the plugin is (Android).
+      expect(switchOf(html(true), "settings-phone-lockscreen-switch")).toBe("true");
+      for (const lang of ["en", "he"] as const) {
+        h.lang = lang;
+        const m = html(true, { surfaces: false, ios: true });
+        for (const id of ["lockscreen", "widgets"]) {
+          expect(m).toContain(`settings-phone-${id}-app-only`);
+          expect(m).not.toContain(`settings-phone-${id}-switch`);
+          expect(m).not.toContain(`settings-phone-${id}-names`);
+        }
+        expect(m).toContain(phoneSettingsCopy(lang).appOnly);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(["en", "he"] as const)("%s: app-only lock screen and widgets name Android only; the assistant names both apps", (lang) => {
+    const c = phoneSettingsCopy(lang);
+    expect(c.appOnly).toMatch(/Android/);
+    expect(c.appOnly).not.toMatch(/iPhone/);
+    expect(c.appOnlyBoth).toMatch(/iPhone/);
+    h.lang = lang;
+    const m = html(false);
+    const row = (id: string) => m.slice(m.indexOf(`data-testid="settings-phone-${id}"`), m.indexOf(`data-testid="settings-phone-${id}-app-only"`) + 200);
+    expect(row("widgets")).toContain(c.appOnly);
+    expect(row("assistant")).toContain(c.appOnlyBoth);
+  });
+
+  it.each(["en", "he"] as const)("%s: on an iPhone the share row reads not yet, with no switch", (lang) => {
+    h.lang = lang;
+    const m = html(true, { surfaces: false, ios: true });
+    expect(m).toContain("settings-phone-share-not-yet");
+    expect(m).toContain(phoneSettingsCopy(lang).share.notOnIphone);
+    expect(m).not.toContain("settings-phone-share-switch");
+    expect(html(true)).toContain("settings-phone-share-switch");
+  });
+
+  // CAPS-04: every share path takes text only (AndroidManifest text/plain, the web share_target GET).
+  it.each(["en", "he"] as const)("%s: the share line claims a message or a link, never a photo or a file", (lang) => {
+    const sub = phoneSettingsCopy(lang).share.sub;
+    expect(sub).not.toMatch(/photo|PDF|image|file|תמונה|קובץ/i);
+    expect(sub).toMatch(lang === "en" ? /message or a link/ : /הודעה או קישור/);
+    expect(sub).toMatch(lang === "en" ? /Nothing joins the plan until you keep it/ : /שום דבר לא נכנס לתוכנית עד שתשמרו/);
+  });
+
+  // CAPS-02: a store app cannot receive phone alerts yet, so no working-looking switch.
+  it.each(["en", "he"] as const)("%s: phone alerts in a store app say they come with the next update", (lang) => {
+    h.lang = lang;
+    const c = phoneSettingsCopy(lang);
+    const m = html(true, { push: "native-pending" });
+    expect(m).toContain("settings-phone-alerts-pending");
+    expect(m).not.toContain("settings-phone-alerts-switch");
+    expect(m).toContain(c.alerts.nativeSub);
+    expect(m).not.toContain(c.alerts.sub("21:00–07:00").split(" (")[0]);
+    expect(c.alerts.nativeSub).toMatch(lang === "en" ? /next update/ : /בעדכון הבא/);
+    expect(html(false, { push: "ok" })).toContain("settings-phone-alerts-switch");
   });
 
   it("one action is never filled: no primary button in the group", () => {
