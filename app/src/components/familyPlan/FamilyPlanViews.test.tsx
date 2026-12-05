@@ -5,7 +5,8 @@
  * Pins: one h1; at most four top-level modules (moduleBudget 4); one primary
  * move; states drawn by shape and word (an asked date is never "covered");
  * a clash names the other date; no percent, no "n of m <verb>", no progress
- * bar; Hebrew is Hebrew. The default `#/family-plan` stays the v10.1 week.
+ * bar; Hebrew is Hebrew. FAMILY-06: the default `#/family-plan` is the inbox
+ * (two views); AB-Family-Week's rail carries Arbor suggests and the one primary.
  */
 import { phoneAlertsCopy } from "../phone/phoneAlertsCopy";
 import React from "react";
@@ -105,7 +106,8 @@ describe("H06 / H08 — Next two weeks", () => {
     const t = text(html);
     const c = familyPlanCopy.en;
     expect(html).toContain('data-module="family-week-lanes"');
-    expect(html).toContain('data-module="family-week-queue"');
+    expect(html).toContain('data-module="family-week-selected"');
+    expect(html).not.toContain('data-module="family-week-queue"');
     expect(t).toContain(c.weekTitle);
     expect(t).toContain(c.nobodyYet);
     // The asked visit is two blocks (Parent.two's lane, Nobody yet), both drawn as asked.
@@ -117,17 +119,21 @@ describe("H06 / H08 — Next two weeks", () => {
     expect(html).toMatch(/<b>4<\/b><span>need someone/);
     expect(html).toMatch(/<b>2<\/b><span>clashes/);
     expect(t).not.toMatch(/\d+ of \d+/);
-    // A clash names the other date; the queue says why each needs someone.
+    // The selected date in the page rail is the first that needs a decision (the clash): it names the other date,
+    // and Arbor suggests from usual weeks a parent entered — none here, so it suggests no one and offers the ask.
     expect(t).toContain(c.clashWith("Call with the dentist", "Parent.two"));
-    expect(t).toContain(c.queueAsked("Parent.two"));
-    expect(t).toContain(c.queueNobody);
-    // The selected date (the first that needs someone) shows the asked rule and Withdraw.
-    expect(t).toContain(c.askedRule);
-    expect(html).toContain('data-testid="family-plan-withdraw"');
+    expect(html).toContain('data-testid="family-week-suggests"');
+    expect(t).toContain(c.suggestsNone);
+    expect(t).toContain(c.railReady);
+    expect(t).toContain(c.railReminders);
+    // Asked is never covered: the asked visit's blocks say Asked.
+    for (const b of visitBlocks) expect(b).toContain("Asked");
+    // Blocks carry a short label and their time on its own line.
+    expect(html).toMatch(/<span class="fw-ev-t">10:00<\/span>/);
     // Get ready by day; what Arbor caught; per-adult counts with the not-a-score note.
     expect(t).toContain("A hat and water");
     expect(t).toContain(c.carryNote);
-    expect(t).not.toMatch(/Arbor suggests/);
+    expect(t).toContain(c.needDecision(4));
   });
 
   it("phone: needs-you first, then coming up; a visit merges in; a visit twin of a plan date is drawn once", () => {
@@ -186,7 +192,9 @@ describe("H05 — the inbox", () => {
     expect(topModules(html)).toBeGreaterThanOrEqual(2);
     expect(count(html, "data-primary-move=")).toBe(1);
     expect(html).toContain('data-primary-move="family-plan-add-message"');
-    expect(t).toContain(c.inboxTitle);
+    expect(t).toContain(c.readHero);
+    expect(t).toContain(c.railInbox);
+    expect(t).toContain(c.outcomeRead(2, 1));
     // The newest message first, then the dates added by hand.
     expect(count(html, 'data-testid="family-inbox-source"')).toBe(2);
     expect(t).toContain(c.inboxByHand);
@@ -202,36 +210,58 @@ describe("H05 — the inbox", () => {
     expect(t).toContain(c.timeSavedTitle);
     for (const b of Object.values(c.timeSavedBuckets)) expect(t).toContain(b);
     expect(t).toContain(c.briefingRule);
-    expect(t).not.toMatch(/forward|photo/i);
+    // No promise of forwarding or photos (paste and share only); the arrow icon's ligature name is not copy.
+    expect(t.replace(/arrow_forward/g, "")).not.toMatch(/forward|photo/i);
     expect(verdictHits(t)).toEqual([]);
   });
 
   it("H26: a message shared from a chat app says so in the list (EN and HE)", () => {
     const shared = createDate({ id: "sh", kind: "deadline", title: "Trip form", date: day(2), origin: "message", messageId: "shared-1", sourceLine: "Reminder: trip forms back by Wednesday too.", sourceLineNo: 4 }, me.uid, ISO);
     h.rows = [...seed(), shared];
-    expect(text(render())).toContain("Shared from a chat ·");
+    expect(text(render())).toContain(familyPlanCopy.en.mediumShared);
     h.lang = "he";
-    expect(text(render())).toContain("שותף מצ׳אט ·");
+    expect(text(render())).toContain(familyPlanCopy.he.mediumShared);
   });
 
   it("HE: the inbox's own words are Hebrew", () => {
     h.lang = "he";
     const t = text(render());
     const c = familyPlanCopy.he;
-    expect(t).toContain(c.inboxTitle);
+    expect(t).toContain(c.readHero);
     expect(t).toContain(c.kindLabel.pay);
-    for (const en of [familyPlanCopy.en.inboxTitle, familyPlanCopy.en.payNote, familyPlanCopy.en.neverTitle, familyPlanCopy.en.timeSavedTitle]) expect(t).not.toContain(en);
+    for (const en of [familyPlanCopy.en.readHero, familyPlanCopy.en.railInbox, familyPlanCopy.en.payNote, familyPlanCopy.en.neverTitle, familyPlanCopy.en.timeSavedTitle]) expect(t).not.toContain(en);
   });
 });
 
-describe("the default address is unchanged", () => {
-  it("no ?view: the v10.1 week screen, with the view switch on This week", () => {
+describe("FAMILY-06 · the default address is the inbox", () => {
+  it("no ?view: the inbox, with the view switch on Inbox (two segments, no This week)", () => {
     h.view = null;
     const html = render();
-    expect(html).toContain('id="fp-who"');
-    expect(html).not.toContain('data-module="family-week-lanes"');
-    expect(html).toMatch(/aria-pressed="true"[^>]*>This week</);
+    expect(html).toContain('data-module="family-inbox-items"');
+    expect(html).not.toContain('id="fp-who"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Inbox</);
+    expect(text(html)).not.toContain("This week");
     expect(count(html, "data-primary-move=")).toBe(1);
+  });
+});
+
+describe("FAMILY-07 · Arbor suggests from a usual week a parent entered", () => {
+  it.each(["en", "he"] as const)("%s desk: the clash's rail names the adult with a usual week and asks them first; the ask is the one primary", (lang) => {
+    h.lang = lang; h.view = "weeks"; h.composition = "desk";
+    h.usual = { "co-1": lang === "he" ? "בקרים של יום חמישי" : "Thursday mornings" };
+    const t0 = text(render());
+    // The clash is the co-parent's: the holder is never the suggestion, and the reader never is.
+    expect(t0).toContain(familyPlanCopy[lang].suggestsNone);
+    // Only the PJ day needs someone: the co-parent's usual week is quoted and "Ask Parent.two" is the one primary.
+    h.rows = seed().filter((d) => d.id === "pay" || d.id === "pj");
+    const html = render();
+    const t = text(html);
+    const c = familyPlanCopy[lang];
+    expect(t).toContain(h.usual["co-1"]);
+    expect(t).toContain(c.askWho("Parent.two"));
+    expect(count(html, "data-primary-move=")).toBe(1);
+    expect(html).toMatch(/data-primary-move="family-plan-who-takes"[^>]*>[^<]*Parent\.two/);
+    h.usual = {};
   });
 });
 

@@ -23,7 +23,7 @@ const CARER_PICK: FamilyPlanAdult = { uid: "carer:new", role: "carer", email: nu
  * parent sends them the link. They see this task only, and their access ends
  * when it is done or handed back.
  */
-export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, childId }: { item: FamilyPlanDate | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onInvite: () => void; childName?: string; childId?: string }) {
+export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, childId, prefer = null }: { item: FamilyPlanDate | null; prefer?: string | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onInvite: () => void; childName?: string; childId?: string }) {
   const { roster, me } = plan;
   // A carer is asked for one date only, never again from this sheet.
   const others = roster.adults.filter((a) => a.uid !== me.uid && a.role !== "carer");
@@ -35,7 +35,8 @@ export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, ch
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!item) return;
-    const first = others.find((a) => a.uid !== item.holder?.uid) ?? null;
+    // AB-Family-Week "Ask Savta Ruth": the adult Arbor suggested is picked first; the parent still sends.
+    const first = others.find((a) => a.uid === prefer && a.uid !== item.holder?.uid) ?? others.find((a) => a.uid !== item.holder?.uid) ?? null;
     setPick(first ?? me);
     setNote(c.notePrefill(item.title, whenLabel(item, lang)));
     setCarerEmail(""); setCarerFailed(false); setSentLink(null); setCopied(false);

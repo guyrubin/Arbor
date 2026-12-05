@@ -385,7 +385,7 @@ export default function OnboardingFlow() {
       if (state.childId) setActiveChild(state.childId);
       // H10: a talk sign-up with its portrait start opens on My child.
       const done = controller.snapshot();
-      window.location.hash = done.opening === "family" ? "#/family-plan" : done.mode === "talk" && uiStore.get().starts.portrait && !(done.step === 3 && firstRunCard(done, lang).urgent) ? "#/my-child" : "#/overview";
+      window.location.hash = done.opening === "family" ? "#/family-plan?view=weeks&arrival=family" : done.mode === "talk" && uiStore.get().starts.portrait && !(done.step === 3 && firstRunCard(done, lang).urgent) ? "#/my-child" : "#/overview";
       trackOnboardingCompleted({ domainCount: onboardingChoices(state.worry).filter(choice => DOMAIN_IDS.includes(choice as typeof DOMAIN_IDS[number])).length, hasAvatar: false,
         opening: state.opening, mode: state.mode, topic: state.worry.topic });
     },
