@@ -1,5 +1,4 @@
 import type { BehaviorLog, MissionRecord, PracticeDomain } from "../types";
-import { SOUND_LIBRARY } from "./content";
 import type { ScreenDomainId } from "../lib/screening";
 import type { DomainBand, SoundStats } from "./signals";
 import { translate, domainLabelEn } from "../lib/domains/registry";
@@ -63,9 +62,6 @@ export interface WatchInput {
   adventureScenes: number;      // story scenes played (a count; no correctness is read)
 }
 
-/** Upper bound of the typical acquisition window per sound band. */
-const BAND_TYPICAL_MAX: Record<string, number> = { early: 3, middle: 4, late: 7 };
-
 const dayMs = 86_400_000;
 const recent = (logs: BehaviorLog[], days: number) =>
   logs.filter((l) => Date.now() - new Date(l.timestamp).getTime() <= days * dayMs);
@@ -74,39 +70,12 @@ export function watchSignals(input: WatchInput): WatchSignal[] {
   const out: WatchSignal[] = [];
   const band = (d: PracticeDomain) => input.bands.find((b) => b.domain === d);
 
-  // 1) Speech sounds vs typical ages — only from real practice volume.
-  const lagging = input.stats.filter((s) => {
-    const entry = SOUND_LIBRARY.find((x) => x.id === s.sound);
-    if (!entry) return false;
-    const typicalMax = BAND_TYPICAL_MAX[entry.band];
-    // CARE-03 / A2-06: only legacy RATED rows can speak here; count-only
-    // practice rows carry no result and must never read as "not landing".
-    return input.age > typicalMax && (s.rated ?? s.attempts) >= 6 && s.recentAccuracy < 50;
-  });
-  if (lagging.length >= 1) {
-    const level: WatchLevel = lagging.length >= 3 ? "discuss" : "monitor";
-    out.push({
-      id: "speech-sounds",
-      area: domainLabelEn("practice", "speech"),
-      domain: "speech",
-      domainLabel: domainLabelEn("practice", "speech"),
-      level,
-      evidence: lagging.map((s) => {
-        const e = SOUND_LIBRARY.find((x) => x.id === s.sound);
-        // Counts, never percentages (IA W4.5): evidence rides into clinician exports.
-        const recentWindow = Math.min(s.rated ?? s.attempts, 10);
-        const landed = Math.round((s.recentAccuracy / 100) * recentWindow);
-        return `/${s.sound}/ landed about ${landed} of the last ${recentWindow} practice tries, ${s.attempts} total (typically settled ${e?.typicalAge})`;
-      }),
-      plan: [
-        "Keep 5 minutes of daily Speech Coach play on one lagging sound — model, don't correct.",
-        "Re-check the trend here in 3 weeks; rising accuracy is the goal, not perfection.",
-        ...(level === "discuss"
-          ? ["elev.growthTruth.watch.soundsTypical"]
-          : []),
-      ],
-    });
-  }
+  // 1) CARE-03 / A2-06 (Guy, 5 Dec 2026): the "speech sounds vs typical ages"
+  //    rule is gone. It compared a child's practice tries against age norms
+  //    (an age window per sound) and wrote that norm into evidence a
+  //    clinician export could carry. Speech practice is a count; it raises no
+  //    watch signal. `stats` stays in WatchInput so callers need not change.
+  void input.stats;
 
   // 2) Emotional regulation pattern from logged moments (28-day window).
   const month = recent(input.logs, 28);

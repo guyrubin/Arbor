@@ -202,7 +202,7 @@ const HE: KidSessionCopy = {
     share: "שיתוף",
     copied: "הועתק. אפשר להדביק ולשלוח לאן שתרצו.",
     notNow: "לא עכשיו",
-    footnote: "רק ספירה. ארבור לא נותנת ציון למשחק ולא מסיקה ממנו דבר.",
+    footnote: "רק ספירה. ארבור לא נותן ציון למשחק ולא מסיקה ממנו דבר.",
     shareText: (name, g, m, p, k) => `${heLine(name, g, m, p, k)}.`,
     keepLine: (name, g, m, p, k) => heLine(name, g, m, p, k),
   },

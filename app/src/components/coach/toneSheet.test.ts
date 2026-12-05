@@ -77,7 +77,7 @@ describe("B-ASKJB-12 — the ToneSheet", () => {
   it("HE: no Latin body copy anywhere in the sheet", () => {
     const html = render("he");
     const text = textOf(html);
-    expect(html).toContain('data-modal="איך ארבור תדבר איתכם?"');
+    expect(html).toContain('data-modal="איך ארבור ידבר איתכם?"');
     expect(text).toContain("ויניקוט");
     expect(text, "Latin leaked into the Hebrew sheet").not.toMatch(/[A-Za-z]/);
   });

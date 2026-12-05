@@ -127,7 +127,7 @@ export const en: Record<string, string> = {
 export const he: Record<string, string> = {
   "elev.hero.growth.eyebrow": "התפתחות",
   "elev.hero.growth.title": "כאן רגעים קטנים הופכים לסיפור ההתפתחות",
-  "elev.hero.growth.sub": "כל אבן דרך ששמתם לב אליה נשמרת — ארבור זוכרת בשבילכם.",
+  "elev.hero.growth.sub": "כל אבן דרך ששמתם לב אליה נשמרת — ארבור זוכר בשבילכם.",
   "elev.hero.growth.cta": "בדיקת התפתחות מהירה",
   "elev.hero.growth.stat.noticedCount": "אבני דרך ששמתם לב אליהן",
   "elev.hero.growth.stat.noticedCountOne": "אבן דרך ששמתם לב אליה",

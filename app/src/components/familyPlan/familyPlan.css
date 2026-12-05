@@ -361,7 +361,10 @@
 .ds-phone .fw-page { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1180px) { .ds .fw-page { grid-template-columns: minmax(0, 1fr); } .ds .fw-below, .ds .fi-split { grid-template-columns: minmax(0, 1fr); } .ds .fi-arrow { display: none; } }
 .ds-desk .fi-item { grid-template-columns: 22px 64px minmax(0, 1fr) 150px; align-items: center; padding: 10px 12px; }
-.ds .fi-item .st { text-align: end; }
+/* The shared .ds .st chip is nowrap; an item's who-line ("נשלחה בקשה להורה שותף · מחכים לתשובה")
+   must wrap inside its 150px column, or it runs into the date line beside it. */
+.ds .fi-item .st { text-align: end; white-space: normal; min-width: 0; padding: 0; }
+.ds .fi-item .fi-who { display: block; max-width: 100%; overflow-wrap: anywhere; }
 .ds-phone .fi-item .st { text-align: start; align-items: flex-start; }
 .ds .fi-who { font-size: 12px; color: var(--ink-soft); }
 .ds .fi-title { all: unset; cursor: pointer; min-height: 24px; color: var(--ink); font-size: 14px; }

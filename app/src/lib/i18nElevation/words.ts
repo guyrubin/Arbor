@@ -192,7 +192,7 @@ export const he: Dict = {
   "elev.words.invite.sub": "שלחו להם את הקישור. כשהם יוצרים את התוכנית הראשונה לילד, גם אתם וגם הם מקבלים חודש Plus. בקישור אין שום דבר על {name}.",
   "elev.words.invite.copied": "ההודעה והקישור הועתקו",
 
-  "elev.words.plans.willAsk": "ארבור תשאל איך זה הלך.",
+  "elev.words.plans.willAsk": "ארבור ישאל איך זה הלך.",
   "elev.words.plans.others": "תוכניות נוספות ({n})",
   "elev.words.plans.scripts": "מה להגיד, רגע אחר רגע",
 

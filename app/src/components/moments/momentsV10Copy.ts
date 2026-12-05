@@ -281,7 +281,7 @@ export const MOMENTS_V10_COPY: Readonly<Record<"en" | "he", MomentsV10Copy>> = {
     newest: "הרגע האחרון",
     youWrote: (when) => `כתבתם · ${when}`,
     shelfIs: (shelf) => `מדף: ${shelf}`,
-    arborSuggests: "ארבור מציעה",
+    arborSuggests: "ארבור מציע",
     canMove: "אפשר להעביר",
     onTheMap: "מופיע במפת אבני הדרך תחת",
     seeOnMap: "לראות במפה",

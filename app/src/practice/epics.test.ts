@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { BehaviorLog, Milestone, PracticeEvent, SpeechAttempt } from "../types";
 import { domainBands, domainConfidence, memoryGridSize } from "./signals";
 import { watchSignals, type WatchInput } from "./watch";
@@ -73,14 +75,16 @@ describe("watch signals (non-diagnostic guardrails)", () => {
     expect(watchSignals(base)).toHaveLength(0);
   });
 
-  it("flags lagging speech sounds only past typical age with enough tries", () => {
-    const stats = [{ sound: "p", attempts: 10, accuracy: 30, recentAccuracy: 30, trend: "flat" as const, levelReached: "word" as const }];
-    const signals = watchSignals({ ...base, age: 5, stats });
-    expect(signals).toHaveLength(1);
-    expect(signals[0].level).toBe("monitor");
-    expect(signals[0].area).not.toMatch(/ASD|ADHD|autism|disorder/i);
-    // same data, younger child → silent (within typical window)
-    expect(watchSignals({ ...base, age: 2, stats })).toHaveLength(0);
+  // CARE-03 / A2-06 (Guy, 5 Dec 2026) re-pin: the age-norm speech rule
+  // ("lagging past typical age") is removed — speech practice is a count and
+  // raises no watch signal, at any age, however the legacy rated tries went.
+  it("raises no speech-sounds signal from practice stats at any age (no age-norm comparison)", () => {
+    const stats = [{ sound: "p", attempts: 10, rated: 10, accuracy: 30, recentAccuracy: 30, trend: "flat" as const, levelReached: "word" as const }];
+    for (const age of [2, 5, 9]) {
+      expect(watchSignals({ ...base, age, stats }).find((s) => s.id === "speech-sounds"), `age ${age}`).toBeUndefined();
+    }
+    const src = readFileSync(join(__dirname, "watch.ts"), "utf8");
+    expect(src).not.toMatch(/BAND_TYPICAL_MAX|typicalAge|typically settled/);
   });
 
   it("escalates frequent intense moments to discuss with volume + duration", () => {

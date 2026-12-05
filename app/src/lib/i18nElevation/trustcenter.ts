@@ -198,7 +198,7 @@ export const he: Record<string, string> = {
   "elev.trust.data.coach.label": "שיחות עם ארבור",
   "elev.trust.data.coach.desc": "נשמרות כדי שתוכלו לחזור אליהן; ארבור משתמש רק במה שאישרתם.",
   // Builder F · GP-25
-  "elev.trust.data.memory.label": "מה ארבור זוכרת",
+  "elev.trust.data.memory.label": "מה ארבור זוכר",
   "elev.trust.data.memory.desc":
     "עובדות שאישרתם אחת־אחת במסך הזיכרון. שום דבר לא נשמר לפני אישור שלכם, ואפשר לשכוח כל אחת מהן.",
   "elev.trust.data.care.label": "פגישות, סיכומי ביקור ואנשי קשר",
