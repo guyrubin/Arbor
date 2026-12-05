@@ -120,8 +120,9 @@ vi.mock("motion/react", () => ({
   }),
 }));
 
-function installStorage() {
-  const map = new Map<string, string>();
+function installStorage(keep?: Map<string, string>) {
+  const map = keep ?? new Map<string, string>();
+  localStorageSnapshot = map;
   vi.stubGlobal("localStorage", {
     get length() { return map.size; },
     clear: () => map.clear(),
@@ -132,9 +133,25 @@ function installStorage() {
   } as Storage);
 }
 
+/** TOGETHER-01 re-pin: the page is the Together frame; today's idea opens in the game sheet
+ *  (#/daily-play?play=today) and the courses, source activities and the other ideas in the
+ *  "More games and courses" sheet (?section=more-ideas). The address opens each, so the real
+ *  tab renders both sheets here (the Modal mock renders an open dialog's children); every
+ *  "did it" path is then the same handler the sheet hands its card. */
+const renderAt = async (hash: string) => {
+  vi.stubGlobal("window", { location: { hash }, addEventListener: () => {}, removeEventListener: () => {}, setTimeout, clearTimeout });
+  try {
+    const { default: DailyPlayTab } = await import("./DailyPlayTab");
+    return renderToStaticMarkup(React.createElement(DailyPlayTab));
+  } finally {
+    vi.unstubAllGlobals();
+    installStorage(localStorageSnapshot);
+  }
+};
+let localStorageSnapshot: Map<string, string> | undefined;
 const render = async () => {
-  const { default: DailyPlayTab } = await import("./DailyPlayTab");
-  return renderToStaticMarkup(React.createElement(DailyPlayTab));
+  await renderAt("#/daily-play?play=today");
+  return renderAt("#/daily-play?section=more-ideas");
 };
 
 beforeEach(() => {

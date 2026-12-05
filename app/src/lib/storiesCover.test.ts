@@ -71,9 +71,9 @@ function kidBranch(src: string): string {
 }
 
 /**
- * V77 (N-Stories-D): the page's ONE move, defined once as `readTonight` and
- * passed as the header band's FrameHead `action` — the band's hero is
- * tonight's story itself.
+ * TOGETHER-01 (AB-Together-D): the page is the Together frame; the page's ONE
+ * move rides on tonight's book card (READ_TONIGHT_MOVE). `readTonight` is the
+ * read button at the head of the "More stories" sheet, beside tonight's title.
  */
 function readTonightMove(src: string): string {
   const at = src.indexOf("const readTonight = (");
@@ -83,11 +83,11 @@ function readTonightMove(src: string): string {
   return src.slice(at, end);
 }
 
-/** The header band's FrameHead element (open tag through its self-close). */
-function bandHead(parent: string): string {
-  const at = parent.indexOf("<FrameHead");
-  expect(at, "the header band's FrameHead was not found").toBeGreaterThan(-1);
-  const end = parent.indexOf('{composition === "desk" && storiesChain}', at);
+/** The "More stories" sheet's head: tonight's title and the read button (TOGETHER-01). */
+function sheetHead(parent: string): string {
+  const at = parent.indexOf('data-testid="stories-sheet-head"');
+  expect(at, "the More stories sheet head was not found").toBeGreaterThan(-1);
+  const end = parent.indexOf('<section data-module="stories-tonight">', at);
   expect(end).toBeGreaterThan(at);
   return parent.slice(at, end);
 }
@@ -118,15 +118,17 @@ describe("§3f row 3 — the parent door leads with tonight's cover", () => {
     // B-PLAY-12: the "Your library" module moved to the Comics shelf (every
     // run read is a comic or a text book there — lib/storyShelf).
     expect(parent).not.toContain('data-module="stories-library"');
-    // V77: the declared move is defined once (readTonight) and is the header
-    // band's action — reachable before the cover, never below the shelf.
-    expect(readTonightMove(HERO)).toContain('data-primary-move="read-tonights-story"');
-    expect(bandHead(parent)).toContain("action={readTonight}");
+    // TOGETHER-01 re-pin: the declared move is tonight's book card on the page (the frame is the
+    // page); the sheet's head reads the same story with readTonight, before the cover, never below the shelf.
+    expect(HERO).toContain('const READ_TONIGHT_MOVE = { "data-primary-move": "read-tonights-story" } as const;');
+    expect(HERO).toContain("...(isTonight ? { moveProps: READ_TONIGHT_MOVE } : {})");
+    expect(readTonightMove(HERO)).not.toContain("data-primary-move");
+    expect(sheetHead(parent)).toContain("{readTonight}");
     expect((HERO.match(/\breadTonight\b/g) || []).length).toBe(2); // defined once, used once
-    const action = parent.indexOf("action={readTonight}");
-    expect(action).toBeGreaterThan(parent.indexOf("<FrameHead"));
+    const action = parent.indexOf("{readTonight}");
     expect(action).toBeLessThan(tonight);
     expect(action).toBeLessThan(catalogue);
+    expect(parent.indexOf("<TogetherFrame")).toBeLessThan(tonight);
     // NEGATIVE CONTROL: the cover module no longer carries the move (it moved to the band)
     const cover = parent.slice(tonight, parent.indexOf("</section>", tonight));
     expect(cover).not.toContain("data-primary-move");
@@ -136,19 +138,19 @@ describe("§3f row 3 — the parent door leads with tonight's cover", () => {
   it("stays inside the declared module budget, with exactly one primary move", () => {
     const modules = (HERO.match(/\bdata-module=/g) || []).length;
     const demoted = (HERO.match(/\bdata-module-demoted\b/g) || []).length;
-    const moves = (HERO.match(/\bdata-primary-move=/g) || []).length;
+    const moves = (HERO.match(/\bdata-primary-move\b/g) || []).length;
     expect(modules - demoted).toBeLessThanOrEqual(contractFor("stories")!.moduleBudget);
     expect(modules - demoted).toBeLessThanOrEqual(3);
     expect(moves).toBe(1);
   });
 
-  it("the cover is the FIRST thing under the page header — nothing above it", () => {
-    // V77: the page header is the shared header band's FrameHead (the h1); the
-    // kit PageHeader is gone from the parent branch (negative control).
+  it("the cover is the FIRST thing in the More stories sheet, under its head — nothing above it", () => {
+    // TOGETHER-01 re-pin: the page is the Together frame (no band, no PageHeader); in the sheet the
+    // head (tonight's title + Read) comes first, then the cover (negative control: no PageHeader).
     expect(parent).not.toContain("<PageHeader");
-    const header = parent.indexOf("<FrameHead");
-    const tonight = parent.indexOf('data-module="stories-tonight"');
-    const between = parent.slice(header, parent.indexOf('<section data-module="stories-tonight"'));
+    expect(parent).not.toContain("<FrameHead");
+    const header = parent.indexOf('data-testid="stories-sheet-head"');
+    const between = parent.slice(header, parent.indexOf('<section data-module="stories-tonight">'));
     expect(header).toBeGreaterThan(-1);
     expect(between).not.toContain("<section");
     expect(between).not.toContain("ArborMascot");
@@ -270,15 +272,12 @@ describe("B-PLAY-11 — Tonight cover: no virtue tallies, insight first, catalog
     expect(HERO).not.toContain('aiLang === "he" ? activeStory.parentInsight.he');
   });
 
-  it("W2-SHELLPLAY r1 → V77: the move is stamped on the read control (the band's action), not a 586 px card; the cover fits the phone fold", () => {
+  it("W2-SHELLPLAY r1 → TOGETHER-01: the move is tonight's card on the page; the sheet's read control is a real button, not a 586 px card; the cover fits the phone fold", () => {
     const cover = parent.slice(parent.indexOf('data-module="stories-tonight"'), parent.indexOf("</section>", parent.indexOf('data-module="stories-tonight"')));
     const move = readTonightMove(HERO);
-    const stamp = move.indexOf('data-primary-move="read-tonights-story"');
-    const btnOpen = move.lastIndexOf("<button", stamp);
+    const btnOpen = move.indexOf("<button");
     expect(btnOpen).toBeGreaterThan(-1);
-    const btn = move.slice(btnOpen, move.indexOf("</button>", stamp));
-    // nothing sits between the <button and the stamp but its own attributes
-    expect(move.slice(btnOpen, stamp)).not.toContain(">");
+    const btn = move.slice(btnOpen, move.indexOf("</button>", btnOpen));
     // the stamped element is a real button whose label is the CTA, with the loading state, disabled without a story
     expect(btn).toContain('type="button"');
     expect(btn).toContain('t("elev.stories.tonight.cta")');
@@ -290,7 +289,7 @@ describe("B-PLAY-11 — Tonight cover: no virtue tallies, insight first, catalog
     // V77: one filled kit button, no gradient fill
     expect(btn).toContain('className="btn primary nowrap disabled:opacity-60"');
     expect(btn).not.toContain("--gradient-cta");
-    expect(bandHead(parent)).toContain("action={readTonight}");
+    expect(sheetHead(parent)).toContain("{readTonight}");
     // NEGATIVE CONTROL: the cover no longer holds the stamp or the CTA label
     expect(cover).not.toContain("data-primary-move");
     expect(cover).not.toContain('t("elev.stories.tonight.cta")');
@@ -305,14 +304,13 @@ describe("B-PLAY-11 — Tonight cover: no virtue tallies, insight first, catalog
     expect(cover).toContain("lg:max-w-[60ch]");
     // NEGATIVE CONTROL: the pre-V77 gradient-filled CTA is gone from the whole file
     expect(HERO).not.toContain('style={{ background: "var(--gradient-cta)", color: "var(--arbor-on-accent)" }}');
-    // no cover eyebrow, no subtitle; V77: the band's H1 IS tonight's story title
-    // (the generic tonight h1 only without a story), the sub names it as tonight's
+    // no cover eyebrow, no subtitle; the sheet's head IS tonight's story title
+    // (the generic tonight h1 only without a story)
     expect(cover).not.toContain('t("elev.stories.tonight.eyebrow")');
     expect(parent).not.toContain('subtitle={t("elev.stories.sub"');
     expect(HERO).toContain("const tonightTitle = tonightStory ? (he ? tonightStory.titleHe : tonightStory.title) : null;");
-    const head = bandHead(parent);
-    expect(head).toContain('title={tonightTitle ?? t("elev.stories.tonight.h1")}');
-    expect(head).toContain("sub={tonightStory ? `${tCopy.chainTonight} · ${he ? STORY_PACK_LABEL[tonightStory.pack].he : STORY_PACK_LABEL[tonightStory.pack].en}` : undefined}");
+    const head = sheetHead(parent);
+    expect(head).toContain('{tonightTitle ?? t("elev.stories.tonight.h1")}');
     // NEGATIVE CONTROL: the "starring" h1 variant is gone (the h1 is the story's title)
     expect(HERO).not.toContain("elev.stories.tonight.h1.starring");
   });
@@ -396,10 +394,10 @@ describe("W2-SHELLPLAY r2 · #/stories — one filled button, honest 'starring',
     expect('<PlayPanel tone="lav" data-testid="hero-first-gate"><PlayButton tone="clay" />').toMatch(/<PlayPanel|<PlayButton/);
   });
 
-  it("no hero: the cover's first act is the hero row (the cover holds no read button; the band holds it), and the shell says 'starring' only once a hero exists", () => {
-    // V77: the read move is the band's action, drawn before the cover (band first is fine).
-    expect(parent.indexOf("action={readTonight}")).toBeGreaterThan(-1);
-    expect(parent.indexOf("action={readTonight}")).toBeLessThan(parent.indexOf('data-testid="stories-cover"'));
+  it("no hero: the cover's first act is the hero row (the cover holds no read button; the sheet's head holds it), and the shell says 'starring' only once a hero exists", () => {
+    // TOGETHER-01: the read button is the sheet head's, drawn before the cover (head first is fine).
+    expect(parent.indexOf("{readTonight}")).toBeGreaterThan(-1);
+    expect(parent.indexOf("{readTonight}")).toBeLessThan(parent.indexOf('data-testid="stories-cover"'));
     // Inside the cover, the hero row is the first control.
     const gate = cover.indexOf('data-testid="hero-first-gate"');
     expect(gate).toBeGreaterThan(-1);

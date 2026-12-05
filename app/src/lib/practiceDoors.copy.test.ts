@@ -302,7 +302,11 @@ describe("item 6 (IA-02) — every route in this batch stamps its contract", () 
     expect(PLAY_STUDIO).toContain('data-module="play-games"');
     expect(PLAY_STUDIO).toContain('data-module="play-together-ideas"');
     expect(countOf(DAILY_PLAY, MOVE) + countOf(PLAY_STUDIO, MOVE)).toBe(1);
-    expect(DAILY_PLAY).toContain('data-module="play-picks" data-primary-move="log-play"');
+    // TOGETHER-01 re-pin: the frame is the page; the move rides on the first game card's one action
+    // (it opens the game, where it is logged); the picks stay a module in the "More games" sheet.
+    expect(DAILY_PLAY).toContain('const LOG_PLAY_MOVE = { "data-primary-move": "log-play" } as const;');
+    expect(DAILY_PLAY).toContain("...(i === 0 ? { moveProps: LOG_PLAY_MOVE } : {})");
+    expect(DAILY_PLAY).toContain('data-module="play-picks"');
     expect(contract.primaryMove).toBe("log-play");
   });
 
@@ -453,11 +457,11 @@ describe("B-PLAY-05 + W2-SHELLPLAY critic r1 — ONE sentence on the Practice do
   it("the way into play is the gate card's Start playing; each Together screen stamps its move ONCE, never on the game grid", () => {
     const src = stripComments(studio);
     expect(src).not.toMatch(/--gradient-cta|--arbor-gradient-primary/);
-    // v10.1: PlayStudio stamps no move; Play's one move is log-play on the picks (DailyPlayTab),
-    // and Routines' one move is start-routine (TogetherView), replacing choose-together.
+    // v10.1: PlayStudio stamps no move; Play's one move is log-play (DailyPlayTab, TOGETHER-01: on the
+    // first game card), and Routines' one move is start-routine (TogetherView), replacing choose-together.
     expect(src.match(/\bdata-primary-move\b/g)).toBeNull();
     expect(DAILY_PLAY.match(/\bdata-primary-move\b/g)).toHaveLength(1);
-    expect(DAILY_PLAY).toContain('data-primary-move="log-play"');
+    expect(DAILY_PLAY).toContain('{ "data-primary-move": "log-play" }');
     expect(TOGETHER.match(/\bdata-primary-move\b/g)).toHaveLength(1);
     expect(TOGETHER).toContain('{ "data-primary-move": "start-routine" }');
     expect(TOGETHER).not.toContain("choose-together");

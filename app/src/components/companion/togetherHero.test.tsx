@@ -115,7 +115,9 @@ describe("v3 F-TOG-1 · Play's favourite by address", () => {
     expect(studio).toContain("if (!world || !kidAvailable) return;");
     expect(studio).toContain('window.history.replaceState(window.history.state, "", `#${routeHash("daily-play")}`)');
     const tab = readFileSync(new URL("../tabs/DailyPlayTab.tsx", import.meta.url), "utf8");
-    expect(tab).toContain('const requestedSection = useHashQuery().get("section");');
+    // TOGETHER-01 re-pin: ?section=games opens Play's "More games and courses" sheet, then scrolls to the games.
+    expect(tab).toContain('const requestedSection = query.get("section");');
+    expect(tab).toContain('if (section === "games" || section === "more-ideas" || section === "courses") return { kind: "more" };');
     expect(tab).toContain("scrollToSection(requestedSection)");
   });
 });

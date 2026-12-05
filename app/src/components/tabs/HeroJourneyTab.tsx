@@ -85,12 +85,12 @@ import { stopVoice } from "../../lib/voice";
 import { KID_BOOK_ART_CLASS, KID_BOOK_SIDE_CLASS, KID_BOOK_SPREAD_CLASS } from "../stories/HeroScenePlayer";
 import { DecisionChoices } from "../stories/DecisionChoices";
 import { asksForHero } from "../../lib/childPicture";
-import { DsRoot, Guide, Route, RouteSection, scrollToSection, Token } from "../../design/primitives";
-import { Draw, FrameFigure, FrameHead, RailTile, ReadGuide } from "../moments/v10/frame";
+import { DsRoot } from "../../design/primitives";
+import { Modal } from "../ui/Modal";
+import { Sheet, useCompactSurface } from "../ui/Sheet";
 import "../moments/mychild.css";
 import { useComposition } from "../../design/useComposition";
 import { useShortViewport } from "../together/useShortViewport";
-import { ChainStrip } from "../together/ChainStrip";
 import { TOGETHER_COPY } from "../together/togetherCopy";
 import StoriesPlanBook from "../together/StoriesPlanBook";
 import "../together/together.css";
@@ -99,6 +99,9 @@ import { NOW_COPY } from "../companion/nowViewCopy";
 import "../companion/now10/nowV10.css";
 import { storiesWorthCardId, storiesWorthKicker } from "../together/storiesWorth";
 import { BookPrintCard } from "../stories/BookPrintCard";
+
+/** The route's declared move (surfaceContract "read-tonights-story"): tonight's book card reads it. */
+const READ_TONIGHT_MOVE = { "data-primary-move": "read-tonights-story" } as const;
 
 // v10.1: Hero Comics and the family ritual are sections of Stories (embedded, no route stamps).
 const EmbeddedComics = React.lazy(() => import("./ComicsTab"));
@@ -219,14 +222,11 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
   // W2-SHELLPLAY critic r2: the default stays the cover (it carries the route's
   // one stamp); with no hero, the cover's FIRST act is the in-place hero row in
   // its art band, Play second — and the shell drops "starring".
-  const [tonightMode, setTonightMode] = useState<TonightMode>(() => consumeTonightMode() ?? "hero");
-  // An evening entry that asks for "today" lands on A story of your own (V77: its own section).
-  useEffect(() => {
-    if (tonightMode !== "today") return;
-    const id = window.setTimeout(() => scrollToSection("own"), 120);
-    return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [tonightMode] = useState<TonightMode>(() => consumeTonightMode() ?? "hero");
+  // TOGETHER-01: an evening entry that asks for "today" opens A story of your own (its sheet).
+  // A pinned book asked for by address (parent register) opens on the library sheet, where it is shown alone.
+  const [storiesSheet, setStoriesSheet] = useState<"own" | "more" | null>(() => (tonightMode === "today" ? "own" : initialStoryId && !isKidModeActive() ? "more" : null));
+  const compactSurface = useCompactSurface();
   // KID-05: hub tiles navigate the PARENT shell — rendered only while the
   // shell is reachable (null inside Kid Mode, where the call would be a
   // silent no-op and a dead button in front of the child).
@@ -883,7 +883,8 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
 
   // ── Catalog view (comic "story worlds" — the child is the hero of each) ──────
   if (!activeStory || !render) {
-    const he = aiLang === "he";
+    // HEBREW-02: the page's direction and its chrome follow the interface language; only generated text follows aiLang.
+    const he = uiLang === "he";
     // E8/F-10: the display copy below bidi-isolates each interpolation of the
     // name so a Hebrew name can't reorder the English headline copy (e.g.
     // `${name}'s Story Quests`).
@@ -986,11 +987,11 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
         </div>
       ) : null;
     }
-    // The page's one move: read tonight's story. V77: it sits in the header band beside the story's title.
+    // The page's one move is tonight's book card (TOGETHER-01); this is the same read at the head of the More stories sheet.
     const readTonight = (
     <button
       type="button"
-      data-primary-move="read-tonights-story"
+      data-testid="stories-cover-read"
       onClick={() => { if (!loadingId && tonightStory) void startJourney(tonightStory); }}
       disabled={!tonightStory || !!loadingId}
       className="btn primary nowrap disabled:opacity-60"
@@ -1014,43 +1015,17 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
         title: he ? st.titleHe : st.title,
         art: storyCover(st.id)?.src,
         count: cardCopy.nights(read.nights, read.thisWeek),
-        action: { label: isTonight ? cardCopy.readToday : cardCopy.read, disabled: !!loadingId, onClick: () => { if (!loadingId) void startJourney(st); }, testId: "together-card-story" },
+        // TOGETHER-01: the page's one move, read tonight's story, is tonight's card's one action.
+        action: { label: isTonight ? cardCopy.readToday : cardCopy.read, disabled: !!loadingId, onClick: () => { if (!loadingId) void startJourney(st); }, testId: "together-card-story", ...(isTonight ? { moveProps: READ_TONIGHT_MOVE } : {}) },
       };
     });
-    // B-PLAY-14: "From today" · "A hero adventure" — the two-option switch. V77: it sits in
-    // the header band, where the board draws it (above the figure); "From today" takes you to
-    // A story of your own (the shared bedtime body, generate-and-discard).
-    const tonightSwitch = (
-      <div role="group" aria-label={t("elev.stories.tonight.mode.label")} data-testid="stories-tonight-mode" className="inline-flex items-center gap-1 rounded-xl p-1" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
-        {(["today", "hero"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={tonightMode === m}
-            onClick={() => { setTonightMode(m); if (m === "today") scrollToSection("own"); }}
-            data-testid={`stories-tonight-mode-${m}`}
-            className="px-3 min-h-11 rounded-lg text-[13px] font-bold transition"
-            style={tonightMode === m ? { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)", boxShadow: "var(--shadow-xs)" } : { color: "var(--arbor-muted)" }}
-          >
-            {m === "today" ? t("elev.stories.tonight.mode.today") : t("elev.stories.tonight.mode.hero")}
-          </button>
-        ))}
-      </div>
-    );
-    // The chain strip (desk only): on a phone the cover already carries the note, the reason and Ask after (size pass).
-    const storiesChain = (
-      <ChainStrip
-          composition={composition}
-          line={shortViewport}
-          label={tCopy.chainLabel(name)}
-          // The strip starts from what you noted; without a note it would only repeat the cover's title.
-          nodes={!notedMoment ? [] : [
-            ...(notedMoment ? [{ kind: "you" as const, tag: tCopy.chainNoted, text: t("elev.loop.ms.quoted", { text: notedMoment.text }), said: true }] : []),
-            ...(tonightStory ? [{ kind: "arbor" as const, tag: tCopy.arborSuggests, text: tCopy.chainTonight, sub: tonightReasonLine || undefined }] : []),
-            ...(tonightAskAfter ? [{ kind: "back" as const, tag: t("elev.stories.tonight.askAfter"), text: tonightAskAfter }] : []),
-          ]}
-        />
-    );
+    const frameCopy = TOGETHER_FRAME_COPY[he ? "he" : "en"];
+    // TOGETHER-01 (AB-Together-D): the Together frame is the whole page. What lived under it opens in
+    // two sheets: "Write today's story" (the banner) opens A story of your own; "More stories" (the
+    // lede) opens tonight's cover with what it builds, the plan's book, the family ritual, stories in
+    // pictures and the library.
+    const StoriesSurface = compactSurface ? Sheet : Modal;
+    const storiesDir = he ? "rtl" : "ltr";
     return kidMode ? (
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -1076,52 +1051,47 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
     ) : (
       <DsRoot composition={composition} className="ds-mychild stories-v10" data-testid="stories-screen" dir={he ? "rtl" : "ltr"}>
       <div className="tg-stack" style={{ gap: composition === "phone" ? 8 : 16 }}>
-        {/* H19: Tonight first, then this tab's cards and the seven days. */}
-        <TogetherFrame tab="stories" cards={storyCards} />
-        <Guide
-          label={tCopy.onThisPage}
-          mini={composition === "phone"}
-          stops={[
-            { id: "tonight", title: tCopy.stopTonight, sub: tCopy.stopTonightSub },
-            { id: "own", title: tCopy.stopOwn, sub: tCopy.stopOwnSub },
-            { id: "family", title: tCopy.stopRitual, sub: tCopy.stopRitualSub },
-            { id: "pictures", title: tCopy.stopPictures, sub: tCopy.stopPicturesSub },
-          ]}
-        />
-        <Route composition={composition}>
-        <RouteSection id="tonight" n={1} on>
-        {/* V77: the header band, as on Now and My child — the page's h1, the books figure and (desk) the chain. */}
-        <div className={shortViewport ? "scene now compact-band" : "scene now"} style={{ padding: composition === "phone" ? (shortViewport ? "10px 12px 8px" : "14px 14px 12px") : (shortViewport ? "16px 24px 14px" : "22px 28px 18px"), gap: shortViewport ? 6 : composition === "phone" ? 10 : 16 }}>
-          <i className="orb" aria-hidden="true" data-art="living-forms" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
-          <FrameHead
-            phone={composition === "phone"}
-            kicker={tCopy.storiesKicker}
-            switcher={composition === "desk" ? tonightSwitch : undefined}
-            startHere={tCopy.startHere}
-            title={tonightTitle ?? t("elev.stories.tonight.h1")}
-            sub={tonightStory ? `${tCopy.chainTonight} · ${he ? STORY_PACK_LABEL[tonightStory.pack].he : STORY_PACK_LABEL[tonightStory.pack].en}` : undefined}
-            action={readTonight}
-            figure={!showAllAges && displayStories.length > 0
-              ? <FrameFigure n={displayStories.length} unit={tCopy.booksUnit(name)} sub={ageHiddenStories.length > 0 ? tCopy.booksMore(ageHiddenStories.length) : undefined} />
-              : undefined}
+        {/* The page's one h1 (the shell's pill names the tab visually; the frame's display line is a greeting). */}
+        <h1 className="sr-only">{frameCopy.storiesT}</h1>
+        {/* H19 / TOGETHER-01: the frame is the page — Tonight, three books, the banner and the rail. */}
+        <TogetherFrame tab="stories" cards={storyCards}
+          aiAction={() => setStoriesSheet("own")}
+          more={{ label: frameCopy.more.stories, testId: "together-more-stories", onClick: () => setStoriesSheet("more") }} />
+        {/* G1 hero-first (22 Sep 2026): a child without a generated hero gets one
+            parent-side step, never a story starring the raw photo. */}
+        {!kidMode && !childProfile.avatar && (
+          <HeroCreateDialog
+            open={heroDialogOpen}
+            childId={childProfile.id}
+            childName={heroName}
+            onClose={() => setHeroDialogOpen(false)}
           />
-          {composition === "desk" && storiesChain}
+        )}
+      </div>
+      {storiesSheet === "own" && (
+      <StoriesSurface open onClose={() => setStoriesSheet(null)} title={frameCopy.storyOwnT} maxWidth="max-w-2xl">
+        <DsRoot composition={composition} className="ds-mychild stories-v10" data-testid="stories-own-sheet" dir={storiesDir}>
+          <section className="vt" data-testid="stories-own" aria-labelledby="stories-own-title" style={{ borderRadius: 18, gap: 10, padding: composition === "phone" ? "12px 12px 14px" : "16px 20px" }}>
+            <div className="line" style={{ gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+              <h2 className="kicker" id="stories-own-title" style={{ margin: 0 }}>{tCopy.stopOwn}</h2>
+              <span className="small">{tCopy.stopOwnSub}</span>
+            </div>
+            <TonightFromToday />
+          </section>
+        </DsRoot>
+      </StoriesSurface>
+    )}
+      {storiesSheet === "more" && (
+      <StoriesSurface open onClose={() => setStoriesSheet(null)} title={frameCopy.moreTitle.stories} maxWidth="max-w-4xl">
+        <DsRoot composition={composition} className="ds-mychild stories-v10" data-testid="stories-more-sheet" dir={storiesDir}>
+        <div className="tg-stack" style={{ gap: 16 }}>
+        <div className="space-y-3">
+        {/* The sheet's head is tonight's book: its title and Read it together (the card on the page carries the move). */}
+        <div className="line between" data-testid="stories-sheet-head" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+          <h2 className="pl-t" style={{ margin: 0, fontSize: 22 }} dir="auto">{tonightTitle ?? t("elev.stories.tonight.h1")}</h2>
+          {readTonight}
         </div>
-        <div className={composition === "phone" ? "tg-stack" : "rowa"} style={phoneShort ? { gap: 6, marginTop: -6 } : undefined}>
-        <div className={composition === "phone" ? undefined : "stg"}>
-        <div className={composition === "phone" ? (phoneShort ? "space-y-2" : "space-y-3") : shortViewport ? "mcst space-y-3" : "mcst space-y-6"} style={composition === "desk" && shortViewport ? { padding: "14px 18px 12px", gap: 10 } : undefined}>
-        {/* W2-SHELLPLAY critic r1: the H1 names tonight, not the catalogue ("Starring" only once
-            the child has a hero). V77: it is the header band's h1 above. */}
-        {/* §3f row 3 — ONE dominant cover, above the fold. The parent door used
-            to open on a comic hero banner, a mascot bubble in the kid's voice,
-            two in-hub tiles and a filter row, so the FIRST story card rendered
-            at 1,151 px: an evening surface that made you scroll past four
-            things before it offered a story. chooseTonightsStory() (built for
-            the kid home in 02e04b42, reused verbatim) already picks ONE story
-            per local day, so the kid banner and this cover name the same one. */}
         <section data-module="stories-tonight">
-          {/* Phone: the switch opens the stage card, as N-Stories-M draws it (desk: in the band). */}
-          {composition === "phone" && <div className={phoneShort ? "mb-1.5" : "mb-3"}>{tonightSwitch}</div>}
           {/* W2-SHELLPLAY critic r1: the cover is a card, not one 586 px
               button — the declared move is stamped on the ONE control that
               plays it. Phone: a 112 px art band (avatar only), title, the
@@ -1250,51 +1220,11 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
           </p>
         )}
 
-        {/* G1 hero-first (22 Sep 2026): a child without a generated hero gets one
-            parent-side step here, never a story starring the raw photo.
-            B-PLAY-11: it stays OUT of the "More stories" disclosure so it is
-            never collapsed away. */}
-        {!kidMode && !childProfile.avatar && (
-          <HeroCreateDialog
-            open={heroDialogOpen}
-            childId={childProfile.id}
-            childName={heroName}
-            onClose={() => setHeroDialogOpen(false)}
-          />
-        )}
         {/* The running Challenge plan's book, read together (program flag). */}
         <StoriesPlanBook />
         </div>
-        </div>
-        <div className={composition === "phone" ? undefined : "rlc"}>
-          <RailTile icon="grid_view" title={tCopy.howToRead}>
-            <ReadGuide
-              phone={composition === "phone"}
-              steps={[
-                { drawing: Draw.cards(), label: tCopy.stopTonight },
-                { drawing: Draw.list(), label: tCopy.stopOwn },
-                { drawing: Draw.pick(6), label: tCopy.stopPictures },
-              ]}
-              keyItems={[
-                { mark: <span className="ds-pencil" style={{ padding: "0 6px" }} aria-hidden="true"><Icon name="edit" size={14} /></span>, label: tCopy.arborSuggests },
-                { mark: <Token kind="moment" size="sm" label="" />, label: tCopy.chainRead },
-              ]}
-            />
-          </RailTile>
-        </div>
-        </div>
-        </RouteSection>
-        {/* V77: A story of your own (the bedtime story from a moment you kept), where the board draws it. */}
-        <RouteSection id="own" n={2} aria-labelledby="stories-own-title">
-          <section className="vt" data-testid="stories-own" style={{ borderRadius: 18, gap: 10, padding: composition === "phone" ? "12px 12px 14px" : "16px 20px" }}>
-            <div className="line" style={{ gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-              <h2 className="kicker" id="stories-own-title" style={{ margin: 0 }}>{tCopy.stopOwn}</h2>
-              <span className="small">{tCopy.stopOwnSub}</span>
-            </div>
-            <TonightFromToday />
-          </section>
-        </RouteSection>
-        <RouteSection id="family" n={3}>
+        <section id="family">
+
           {/* N-Stories-D/M: the ritual, and beside it (under it on a phone) one reviewed read on reading and stories. */}
           <div className={composition === "phone" || !worthCard ? "tg-stack" : "rowa"} style={composition === "phone" ? { gap: 16 } : undefined}>
             <div className={composition === "phone" || !worthCard ? undefined : "stg"}>
@@ -1307,8 +1237,9 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
               </div>
             )}
           </div>
-        </RouteSection>
-        <RouteSection id="pictures" n={4}>
+        </section>
+        <section id="pictures">
+
         <div className="space-y-6">
           <React.Suspense fallback={null}><EmbeddedComics embedded /></React.Suspense>
         {/* B-PLAY-11: the pack filter and the whole catalogue sit behind ONE
@@ -1461,9 +1392,11 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
         </details>
 
         </div>
-        </RouteSection>
-        </Route>
-      </div>
+        </section>
+        </div>
+        </DsRoot>
+      </StoriesSurface>
+    )}
       </DsRoot>
     );
   }

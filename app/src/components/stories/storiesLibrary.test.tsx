@@ -82,8 +82,8 @@ describe("#/stories — Tonight shows the book; More stories is the library grid
     // A phone under 900 px tall draws the art band smaller (56 px avatar, 48 px cover) so
     // Read it together clears the Ask bar; elsewhere the 84 px avatar and 72 px cover stand.
     expect(band).toContain('${phoneShort ? "w-[48px]" : "w-[72px]"} sm:w-[132px] lg:w-[200px] aspect-[3/4]');
-    // the hero row stays in the band (B-PLAY-15), Play stays the one stamp
-    expect(HERO).toContain('data-primary-move="read-tonights-story"');
+    // the hero row stays in the band (B-PLAY-15); TOGETHER-01: reading tonight's book is the one stamp, on its card
+    expect(HERO).toContain('{ "data-primary-move": "read-tonights-story" }');
   });
 
   it("More stories draws StoryCard per book; no WorldScene, no emoji motif, no SFX burst", () => {

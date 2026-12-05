@@ -399,6 +399,8 @@ describe("B-BOOK-28: actual legacy kid open/page/choice/ending boundaries", () =
     switchGate(false);
     const story = HERO_STORIES[0]; env.profile.age = story.ageRange[0];
     const tab = harness(HeroJourneyTab, {});
+    // TOGETHER-01: the shelf lives in the More stories sheet the frame's link opens.
+    find(tab.tree, node => typeof node.props.more?.onClick === "function")!.props.more.onClick(); tab.commit();
     const card = find(tab.tree, node => node.type === StoryCard && node.props.story.id === story.id);
     expect(card).toBeTruthy(); switchGate(true); card!.props.onOpen();
     await settle(); tab.commit();

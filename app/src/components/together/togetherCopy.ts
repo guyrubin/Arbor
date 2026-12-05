@@ -116,7 +116,7 @@ const he: typeof en = {
   keyFits: "מתאים עכשיו",
   keyTicked: "שלב שסומן",
   keyToDo: "שלב שנשאר",
-  arborSuggests: "Arbor מציע",
+  arborSuggests: "ארבור מציע",
   chainLabel: (_name: string) => "מהבחירה שלכם ועד מה שנעשה ביחד",
   stopRoutines: "שגרות מוכנות",
   bandMorning: "בוקר",

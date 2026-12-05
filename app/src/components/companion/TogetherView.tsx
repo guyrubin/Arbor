@@ -6,7 +6,10 @@ import { useHashQuery } from "../../hooks/useHashQuery";
 import { routeHash } from "../../lib/routes";
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { localized } from "../../lib/routines";
-import { routineDayKey, routineIdOfPlan, routineRunToday, routineStepCount, routineTemplatesForAge } from "../../lib/routineTemplates";
+import { isRoutineRunComplete, markRoutineCelebrated, routineCelebrated, routineDayKey, routineIdOfPlan, routineRunToday, routineStepCount, routineTemplatesForAge, toggleRoutineStep } from "../../lib/routineTemplates";
+import { useOnline } from "../../hooks/useSyncStatus";
+import { celebrate } from "../../lib/celebrate";
+import type { ActionPlan } from "../../types";
 import { trackCompanionPlaceOpen } from "../../lib/kpiEvents";
 import Icon from "../ui/Icon";
 import { DsRoot, scrollToSection } from "../../design/primitives";
@@ -94,30 +97,50 @@ function ScopedTogetherView() {
     .filter((p) => routineIdOfPlan(p) !== null)
     .sort((a, b) => RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(a)!)) - RHYTHM_SLOTS.indexOf(routineSlot(routineIdOfPlan(b)!)));
   const started = routinePlans.length > 0;
-  // The catalog: open while nothing is started (or a routine is asked for by address), folded after.
+  // TOGETHER-09: the catalog is folded under the frame (the page reads band, cards, banner, rail);
+  // "More routines", a ready-made card's "See the steps" or an address that asks for a routine opens it.
   const requestedRoutine = useHashQuery().get("routine");
-  const [catalogOpen, setCatalogOpen] = useState(() => !started || !!requestedRoutine);
+  const [catalogOpen, setCatalogOpen] = useState(() => !!requestedRoutine);
+  const ticker = useCardTicks();
   const catalogId = `${ids}-catalog`;
   useEffect(() => { if (requestedRoutine) setCatalogOpen(true); }, [requestedRoutine]);
   const frameCards: TogetherCard[] = started
     ? routinePlans.slice(0, 3).map((plan) => {
       const rid = routineIdOfPlan(plan);
       const template = templates.find((r) => r.id === rid);
-      const total = routineStepCount(plan);
-      const ticked = new Set(routineRunToday(plan, todayKey));
+      const view = ticker.view(plan);
+      const total = routineStepCount(view);
+      const ticked = new Set(routineRunToday(view, todayKey));
       const planSteps = (plan.phases ?? []).flatMap((ph) => ph.steps ?? []);
       const sched = plan.routineSchedule;
       const meta = sched?.time ?? (template ? localized(template.time, lang) : "");
       const complete = total > 0 && ticked.size >= total;
+      // TOGETHER-04: the steps tick here (the same per-day run the sheet writes); offline the sheet takes the tap.
+      const tick = (idx: number) => (ticker.online ? ticker.write(plan, toggleRoutineStep(view, todayKey, idx)) : board.open(plan.id));
+      const allDone = () => {
+        if (!ticker.online) { board.open(plan.id); return; }
+        let next = view;
+        for (let i = 0; i < total; i += 1) if (!ticked.has(i)) next = toggleRoutineStep(next, todayKey, i);
+        ticker.write(plan, next);
+      };
       return {
         key: plan.id,
         areas: routineAreas(rid === "answer" ? null : rid),
         meta,
         title: routinePlanTitle(plan, lang),
         desc: template ? localized(template.why, lang).replace(/\{name\}/g, name) : undefined,
-        steps: Array.from({ length: Math.min(total, 5) }, (_, i) => ({ label: template && template.steps.length === total ? localized(template.steps[i].label, lang) : planSteps[i]?.text ?? "", done: ticked.has(i) })),
-        count: frameCopy.daysThisWeek(routineDaysThisWeek(plan, now)),
-        action: { label: complete ? frameCopy.allDoneToday : frameCopy.openSteps, done: complete, onClick: () => board.open(plan.id), testId: "together-card-routine" },
+        steps: Array.from({ length: total }, (_, i) => ({ label: template && template.steps.length === total ? localized(template.steps[i].label, lang) : planSteps[i]?.text ?? "", done: ticked.has(i) })),
+        tick: {
+          onTick: tick,
+          line: frameCopy.stepLine(ticked.size, total),
+          bar: frameCopy.stepsBar(ticked.size, total),
+          failed: ticker.failed === plan.id ? frameCopy.tickFailed : null,
+          open: { label: frameCopy.openSteps, onClick: () => board.open(plan.id) },
+        },
+        count: frameCopy.daysThisWeek(routineDaysThisWeek(view, now)),
+        action: complete
+          ? { label: frameCopy.doneToday, done: true, onClick: () => board.open(plan.id), testId: "together-card-routine" }
+          : { label: frameCopy.allStepsDone, onClick: allDone, testId: "together-card-routine" },
       };
     })
     // Nothing started yet: three ready-made routines for this part of the day, said to be unstarted.
@@ -139,7 +162,8 @@ function ScopedTogetherView() {
         {/* The page's one h1 (the shell's pill names the tab visually; the frame's display line is a greeting). */}
         <h1 className="sr-only">{frame.routinesT}</h1>
         {/* H19: Tonight first, then this tab's cards, the seven days, who runs what and Kids Studio. */}
-        <TogetherFrame tab="routines" cards={frameCards} lede={started ? undefined : frame.ledeRoutinesNone} />
+        <TogetherFrame tab="routines" cards={frameCards} lede={started ? undefined : frame.ledeRoutinesNone}
+          more={templates.length > 0 ? { label: frame.more.routines, testId: "together-more-routines", onClick: () => { setCatalogOpen(true); window.setTimeout(() => scrollToSection("routines"), 0); } } : undefined} />
         {board.node}
         {/* FEAT-05: the question line is the chip that opens the question sheet (no count, no dot). */}
         {activeFamilyTopic && <div className="companion-topic-context" data-testid="together-question-row">
@@ -166,4 +190,39 @@ function ScopedTogetherView() {
       </div>
     </DsRoot>
   );
+}
+
+/**
+ * TOGETHER-04: a routine card's steps tick on the card. Each tap writes the
+ * day's run through ArborContext.setRoutineRun (the same field and the same
+ * write RoutineRunBoard makes); the card shows the tap at once and keeps it
+ * only if the write lands. The write that finishes a day not yet celebrated
+ * anywhere marks it and celebrates once. Offline, the caller opens the sheet,
+ * whose single-step write keeps another phone's ticks safe.
+ */
+function useCardTicks() {
+  const { setRoutineRun } = useArbor();
+  const online = useOnline();
+  const [pending, setPending] = useState<Record<string, ActionPlan>>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const view = (plan: ActionPlan) => pending[plan.id] ?? plan;
+  const write = (plan: ActionPlan, next: ActionPlan) => {
+    const day = routineDayKey(new Date());
+    const current = view(plan);
+    if (next === current) return;
+    const celebrates = !isRoutineRunComplete(current, day) && isRoutineRunComplete(next, day) && !routineCelebrated(current, day);
+    const marked = celebrates ? markRoutineCelebrated(next, day) : next;
+    setFailed(null);
+    setPending((p) => ({ ...p, [plan.id]: marked }));
+    const clear = () => setPending((p) => {
+      if (p[plan.id] !== marked) return p;
+      const { [plan.id]: _gone, ...rest } = p;
+      return rest;
+    });
+    Promise.resolve(setRoutineRun?.(marked)).then(
+      () => { clear(); if (celebrates) celebrate({ kind: "routine" }); },
+      () => { clear(); setFailed(plan.id); },
+    );
+  };
+  return { online, view, write, failed };
 }

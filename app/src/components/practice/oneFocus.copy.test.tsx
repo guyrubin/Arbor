@@ -47,7 +47,10 @@ for (const lang of ["en", "he"] as const) describe(`Current Parent routes · ${l
   beforeEach(() => { h.lang = lang; });
   // v3 F-CHILD-3 re-pin: goals left About (#/profile); Milestones and Daily play carry the line.
   // H15 (Release 2): the goal card left My child › Portrait (not on B-Portrait-D); Daily Play keeps the goal picker.
+  // TOGETHER-01: the goal line and the plan card live in today's game sheet (#/daily-play?play=today).
+  const atToday = () => vi.stubGlobal("window", { location: { hash: "#/daily-play?play=today" }, addEventListener: () => {}, removeEventListener: () => {} });
   it.each([["daily-play", DailyPlayTab, "daily-play-goals-edit"]] as const)("%s renders one newest-goal line from a stored three-goal profile", (_, Component, id) => {
+    atToday();
     const html = renderToStaticMarkup(<Component />);
     const line = html.match(new RegExp(`<button[^>]*data-testid="${id}"[\\s\\S]*?</button>`))?.[0];
     expect(line).toBeTruthy();
@@ -59,6 +62,7 @@ for (const lang of ["en", "he"] as const) describe(`Current Parent routes · ${l
   });
   it.each([["daily-play", DailyPlayTab]] as const)("%s keeps the empty-goal invitation optional and uses the same plain words", (_, Component) => {
     h.goals = [];
+    atToday();
     const html = renderToStaticMarkup(<Component />);
     expect(visibleText(html)).toContain(translate(lang, "elev.goal.profile.empty"));
     expect(visibleText(html)).not.toMatch(/\bfocus(?:es)?\b|מיקוד/i);
