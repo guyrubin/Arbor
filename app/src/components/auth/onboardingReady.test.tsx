@@ -241,11 +241,30 @@ describe("Arbor 2.0 sign-up screens (H10/H11)", () => {
     expect(html).toContain(escapedText(translate(lang, "ob.tap.title"))); expect(html).toContain(escapedText(translate(lang, "ob.tap.allWeAsk")));
     expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
     expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(true);
-    // Languages collapse to one line once chosen; Change opens the chips.
-    expect(html).toContain('data-testid="onboarding-languages-line"'); expect(html).not.toContain("data-language=");
+    // JOURNEY-12 ("two fields, one tap"): one Birthday field, languages deferred to after
+    // the first answer, and consent one affirmative line by the button (still a checkbox, never pre-ticked).
+    expect(html).not.toContain('data-testid="onboarding-languages-line"'); expect(html).not.toContain("data-language=");
+    expect((html.match(/data-testid="onboarding-birthday"/g) ?? [])).toHaveLength(1);
+    expect(html).toContain(escapedText(translate(lang, "ob.first.birthday")));
+    expect(html).not.toContain('class="first-run-hint">' + escapedText(translate(lang, "ob.first.birthHint")));
+    expect(html).toContain('data-testid="onboarding-consent-line"');
+    expect(html).toContain(escapedText(translate(lang, "ob.consent.short", { name: "Dylan" })));
+    expect(html).not.toContain(escapedText(translate(lang, "ob.consent.controller")));
+    const consentBox = state.inputs.find(input => input["data-testid"] === "onboarding-consent");
+    expect(consentBox?.type).toBe("checkbox"); expect(consentBox?.checked).toBe(true);
     state.buttons.find(button => button["data-testid"] === "onboarding-mode-talk")!.onClick(); expect(onMode).toHaveBeenCalledWith("talk");
     state.buttons = []; renderToStaticMarkup(<StepChild state={tapState("sleep")} onEdit={nothing} onNext={nothing} />);
     expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(false);
+  });
+  it("JOURNEY-12: the tap path's one-line consent still gates Continue and records the tick", () => {
+    const edit = vi.fn();
+    renderToStaticMarkup(<StepChild state={{ ...tapState("mornings"), consent: false }} onEdit={edit} onNext={nothing} />);
+    expect(state.buttons.find(button => button.className === "first-run-primary")?.disabled).toBe(true);
+    const box = state.inputs.find(input => input["data-testid"] === "onboarding-consent")!;
+    expect(box.checked).toBe(false);
+    box.onChange({ target: { checked: true } }); expect(edit).toHaveBeenLastCalledWith({ consent: true });
+    state.inputs.find(input => input["data-testid"] === "onboarding-birth-month")!.onChange({ target: { value: "03" } });
+    expect(edit).toHaveBeenLastCalledWith({ birthMonth: "2022-03" });
   });
   it.each(["en", "he"] as const)("H10 hello: Arbor's words, Talk or Type, the who turn, no topic needed (%s)", lang => {
     state.lang = lang; const onVoice = vi.fn();
@@ -267,6 +286,35 @@ describe("Arbor 2.0 sign-up screens (H10/H11)", () => {
       state.buttons.find(button => button.className === "first-run-primary")!.onClick(); expect(onKeep).toHaveBeenLastCalledWith(answer.kept);
       state.buttons.find(button => button["data-testid"] === "onboarding-answer-later")!.onClick(); expect(onKeep).toHaveBeenLastCalledWith("none");
     }
+  });
+  it.each(["en", "he"] as const)("JOURNEY-02 first answer anatomy: eyebrow, going-on headline, violet Try this (first filled), no card box (%s)", lang => {
+    state.lang = lang;
+    const s = { ...tapState("mornings"), step: 2 as const };
+    const answer = firstAnswer(s, lang, NOW);
+    const html = renderToStaticMarkup(<StepFirstAnswer state={s} answer={answer} onKeep={nothing} ready />);
+    expect(html).not.toContain("first-run-authored-card");
+    expect(html).toContain('data-testid="onboarding-answer-eyebrow"');
+    expect(html).toMatch(/<h2 class="first-run-hd" data-tone="going">/);
+    expect(html).toMatch(new RegExp(`<h1 class="first-run-going"[^>]*>${escapedText(answer.going!).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</h1>`));
+    expect(html).toMatch(/<h2 class="first-run-hd" data-tone="try">/);
+    expect((html.match(/data-first="true"/g) ?? [])).toHaveLength(1);
+    // Feelings carries a reviewed say line: the teal Say this panel.
+    const f = { ...tapState("feelings"), step: 2 as const };
+    const feel = firstAnswer(f, lang, NOW);
+    const feelHtml = renderToStaticMarkup(<StepFirstAnswer state={f} answer={feel} onKeep={nothing} ready />);
+    if (feel.say) { expect(feelHtml).toMatch(/data-tone="say"/); expect(feelHtml).toContain('data-testid="onboarding-answer-say"'); }
+    expect(feelHtml).not.toMatch(/%|percentile|score|ציון/i);
+  });
+  it.each(["en", "he"] as const)("JOURNEY-03 the portrait opens: '{name}'s portrait · day 1', the ring with the name and one pencil leaf per pick, read-only (%s)", lang => {
+    state.lang = lang; const s = { ...tapState("words"), step: 3 as const }; s.worry.kept = "card";
+    const picks = firstNoticePicks("words", 40);
+    const html = renderToStaticMarkup(<StepNotice state={s} picks={picks} receipt={translate(lang, "ob.kept.card")} onDone={nothing} ready extra={<p data-testid="extra-line" />} />);
+    expect(html).toContain(escapedText(translate(lang, "ob.notice.portrait", { name: "Dylan" })));
+    const portrait = html.slice(html.indexOf('data-testid="onboarding-portrait"'), html.indexOf("</figure>"));
+    expect(portrait).toContain(">Dylan</text>");
+    expect((portrait.match(/<path [^>]*data-domain=/g) ?? [])).toHaveLength(picks.length);
+    expect(portrait).not.toMatch(/<button|%|\d+\s*\/\s*\d+/);
+    expect(html).toContain('data-testid="extra-line"');
   });
   it.each(["en", "he"] as const)("H11 notice: three pencil leaves, the receipt with Undo, Done for today (%s)", lang => {
     state.lang = lang; const s = { ...tapState("words"), step: 3 as const }; s.worry.kept = "card";

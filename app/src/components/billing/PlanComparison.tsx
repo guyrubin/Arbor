@@ -1,5 +1,4 @@
 import React from "react";
-import Icon from "../ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
 import * as planclarity from "../../lib/i18nElevation/planclarity";
 import "./plusMoment.css";
@@ -14,8 +13,8 @@ import "./plusMoment.css";
  * until they ship (H21). Nothing here claims anything about Kids Studio
  * heroes (B-GAME-16 is undecided).
  *
- * A mark is an icon plus sr-only text ("Included" / "Not included"), never
- * colour alone; the check glyph is not mirrored in Hebrew.
+ * A mark is a dot or a dash plus sr-only text ("Included" / "Not included"),
+ * never colour alone: the dash differs in shape from the dot.
  */
 
 export type ComparisonRow = {
@@ -40,10 +39,12 @@ export const COMPARISON_ROWS: readonly ComparisonRow[] = [
   { key: "elev.plan.plus.4", source: "planclarity", free: false, basis: "PLAN_LIMITS.plus.maxChildren 6 vs free 1" },
 ];
 
-function Mark({ on, label }: { on: boolean; label: string }) {
+/** Board AB-Plus screen 2: a kind dot (Free green, Plus blue; a column
+ * colour, never a verdict) or a short dash, with the sr-only label. */
+function Mark({ on, label, column }: { on: boolean; label: string; column: "free" | "plus" }) {
   return (
-    <span className="plan-compare-mark" data-included={on ? "true" : "false"}>
-      <Icon name={on ? "check" : "remove"} size={20} />
+    <span className="plan-compare-mark" data-included={on ? "true" : "false"} data-column={column}>
+      <span className="plan-compare-dot" aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </span>
   );
@@ -58,15 +59,16 @@ export default function PlanComparison({ name }: { name: string }) {
   return (
     <div role="table" className="plan-compare" data-testid="plan-comparison" aria-label={t("elev.plusMoment.sheet.caption")} dir={uiLang === "he" ? "rtl" : "ltr"}>
       <div role="row" className="plan-compare-row plan-compare-head">
-        <span role="columnheader" className="sr-only">{t("elev.plusMoment.sheet.col.feature")}</span>
-        <span role="columnheader" className="plan-compare-col">{t("elev.plusMoment.sheet.col.free")}</span>
-        <span role="columnheader" className="plan-compare-col">{t("elev.plusMoment.sheet.col.plus")}</span>
+        {/* JOURNEY-08: an in-flow (empty-looking) first cell, so FREE and PLUS sit over their own columns. */}
+        <span role="columnheader" className="plan-compare-feature"><span className="sr-only">{t("elev.plusMoment.sheet.col.feature")}</span></span>
+        <span role="columnheader" className="plan-compare-col" data-column="free">{t("elev.plusMoment.sheet.col.free")}</span>
+        <span role="columnheader" className="plan-compare-col" data-column="plus">{t("elev.plusMoment.sheet.col.plus")}</span>
       </div>
       {COMPARISON_ROWS.map((row) => (
         <div role="row" key={row.key} className="plan-compare-row" data-row={row.key} data-free={row.free ? "true" : "false"}>
           <span role="cell" className="plan-compare-label" dir="auto">{text(row)}</span>
-          <span role="cell" className="plan-compare-col"><Mark on={row.free} label={row.free ? yes : no} /></span>
-          <span role="cell" className="plan-compare-col"><Mark on label={yes} /></span>
+          <span role="cell" className="plan-compare-col"><Mark on={row.free} label={row.free ? yes : no} column="free" /></span>
+          <span role="cell" className="plan-compare-col"><Mark on label={yes} column="plus" /></span>
         </div>
       ))}
     </div>

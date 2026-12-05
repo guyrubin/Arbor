@@ -29,7 +29,7 @@ const END = "2026-11-03T12:00:00.000Z";
 const at = (iso: string) => Date.parse(iso);
 const DAY11 = at("2026-10-30T12:00:00.000Z"); // four calendar days before the end
 const trial = (over: Partial<PlusMomentEntitlement> = {}): PlusMomentEntitlement => ({ source: "trial", trialEndsAt: END, trialDays: 14, accessEnded: false, isAdmin: false, ...over });
-const input = (over: Partial<PlusMomentInput> = {}): PlusMomentInput => ({ entitlement: trial(), now: DAY11, lead: "practice", ledger: null, recordRows: 2, ...over });
+const input = (over: Partial<PlusMomentInput> = {}): PlusMomentInput => ({ entitlement: trial(), now: DAY11, lead: "practice", ledger: null, recordRows: 2, lookBackKept: true, ...over });
 
 describe("trialDay: sign-up is day 1, counted in local calendar days", () => {
   it("day 1 at sign-up, day 11 four days before the end, day 15 on the end day", () => {
@@ -67,6 +67,9 @@ describe("plusMomentVisible: every hide rule is a named reason", () => {
     ["hard_moment", { lead: "urgent" }],
     ["hard_moment", { recentHardMoment: true }],
     ["empty_record", { recordRows: 0 }],
+    // JOURNEY-07: "One card on day 11, after the look-back": no kept look-back on this open, no card.
+    ["no_look_back", { lookBackKept: false }],
+    ["no_look_back", { lookBackKept: undefined }],
     ["dismissed", { ledger: { endsAt: END, shownDay: localDayKey(DAY11), dismissed: true } }],
     ["shown_before", { ledger: { endsAt: END, shownDay: localDayKey(at("2026-10-29T12:00:00.000Z")) } }],
   ] as const)("hidden: %s", (reason, over) => {
@@ -85,6 +88,11 @@ describe("plusMomentVisible: every hide rule is a named reason", () => {
 });
 
 describe("once per trial", () => {
+  it("once stamped, the card stays for the rest of that day even off the look-back's Focus", () => {
+    const ledger = markShown(null, END, DAY11);
+    expect(plusMomentVisible(input({ ledger, lookBackKept: false })).show).toBe(true);
+    expect(plusMomentVisible(input({ ledger, lookBackKept: false, now: DAY11 + 86_400_000 }))).toEqual({ show: false, reason: "shown_before" });
+  });
   it("first render stores the day; the card stays that day, never the next", () => {
     const ledger = markShown(null, END, DAY11);
     expect(ledger).toEqual({ endsAt: END, shownDay: localDayKey(DAY11) });
@@ -120,19 +128,29 @@ describe("plusMomentRecord: the family's own record, counts only", () => {
     for (let i = 0; i < days; i += 1) runs[routineDayKey(DAY11 - i * 86_400_000)] = [0, 1];
     return { id: `${ROUTINE_PLAN_PREFIX}${id}-1761000000000`, title, issue: "", phases: [{ name: "p", description: "", steps: [{ text: "a", completed: false }, { text: "b", completed: false }] }], scripts: [], successIndicators: [], routineRuns: runs } as unknown as ActionPlan;
   };
-  it("rows in the board's order, each hidden at 0", () => {
-    const rows = plusMomentRecord({ actionPlans: [routine("a", "Out the door", 6), routine("b", "Bedtime", 2)], behaviorLogs: [{}, {}], playLogs: [{}], checkedMilestones: 4, approvedMemoryItems: [{}], name: "Dylan", now: DAY11 });
-    expect(rows.map((r) => r.id)).toEqual(["routines", "moments", "milestones", "knows"]);
+  const lookBack = { subject: "Out the door", word: "easier", first: true };
+  it("rows in the board's order (routine, portrait, adult, look-back), each hidden when empty", () => {
+    const rows = plusMomentRecord({ actionPlans: [routine("a", "Out the door", 6), routine("b", "Bedtime", 2)], behaviorLogs: [{}, {}], playLogs: [{}], checkedMilestones: 4, adultJoinedOn: "12 Oct", lookBack, name: "Dylan", now: DAY11 });
+    expect(rows.map((r) => r.id)).toEqual(["routines", "portrait", "adult", "lookBack"]);
     expect(rows[0].line).toEqual({ key: "elev.plusMoment.row.routines", vars: { n: 2 } });
     expect(rows[0].detail).toEqual({ key: "elev.plusMoment.row.routines.detail", vars: { routine: "Out the door", days: 6 } });
-    expect(rows[1].line.vars).toEqual({ n: 3 });
+    expect(rows[1]).toMatchObject({ line: { key: "elev.plusMoment.row.portrait", vars: { name: "Dylan" } }, detail: { key: "elev.plusMoment.row.portrait.detail", vars: { n: 4 } } });
+    expect(rows[2].detail).toEqual({ key: "elev.plusMoment.row.adult.detail", vars: { date: "12 Oct" } });
+    expect(rows[3]).toMatchObject({ line: { key: "elev.plusMoment.row.lookBack.first" }, detail: { vars: { subject: "Out the door", word: "easier" } } });
     expect(plusMomentRecord({ name: "Dylan", now: DAY11 })).toEqual([]);
     expect(plusMomentRecord({ actionPlans: [routine("a", "Out the door", 0)], checkedMilestones: 0, name: "Dylan", now: DAY11 })).toEqual([]);
   });
+  it("moments kept fills a missing kind, never a fifth row", () => {
+    expect(plusMomentRecord({ behaviorLogs: [{}, {}], playLogs: [{}], lookBack, name: "D", now: DAY11 }).map((r) => [r.id, r.line.vars.n])).toEqual([["lookBack", undefined], ["moments", 3]]);
+    const full = plusMomentRecord({ actionPlans: [routine("a", "x", 2)], behaviorLogs: [{}], checkedMilestones: 2, adultJoinedOn: "1 Oct", lookBack: { ...lookBack, first: false }, name: "D", now: DAY11 });
+    expect(full.map((r) => r.id)).toEqual(["routines", "portrait", "adult", "lookBack"]);
+    expect(full[3].line.key).toBe("elev.plusMoment.row.lookBack");
+  });
   it("singular keys at 1", () => {
-    const rows = plusMomentRecord({ actionPlans: [routine("a", "Out the door", 1)], behaviorLogs: [{}], approvedMemoryItems: [{}], checkedMilestones: 1, name: "D", now: DAY11 });
-    expect(rows.map((r) => r.line.key)).toEqual(["elev.plusMoment.row.routines.one", "elev.plusMoment.row.moments.one", "elev.plusMoment.row.milestones.one", "elev.plusMoment.row.knows.one"]);
+    const rows = plusMomentRecord({ actionPlans: [routine("a", "Out the door", 1)], behaviorLogs: [{}], checkedMilestones: 1, name: "D", now: DAY11 });
+    expect(rows.map((r) => r.line.key)).toEqual(["elev.plusMoment.row.routines.one", "elev.plusMoment.row.portrait", "elev.plusMoment.row.moments.one"]);
     expect(rows[0].detail.key).toBe("elev.plusMoment.row.routines.detail.one");
+    expect(rows[1].detail.key).toBe("elev.plusMoment.row.portrait.detail.one");
   });
   it("a non-routine plan never counts as a routine", () => {
     const plan = { ...routine("a", "x", 3), id: "plan-other" };
