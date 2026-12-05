@@ -15,7 +15,7 @@
  */
 import React, { useState } from "react";
 import type { HeroPackId } from "../../types";
-import { kidArtSrcSet, sharedKidArt, storyCoverArt, storySceneArt, type KidArt, type KidThemeId, type StudioArtKey } from "../../lib/kidThemeManifest";
+import { kidArtSrcSet, sharedKidArt, storyCoverArt, storySceneArt, storySceneHasCast, type KidArt, type KidThemeId, type StudioArtKey } from "../../lib/kidThemeManifest";
 import { storyBookArt } from "../../lib/storyPlateArt";
 import "./kidBookCover.css";
 
@@ -115,7 +115,7 @@ export function KidBookTitleCard({ title, pack, hero, heroSize = 44, titleSize =
   /** The child's OWN hero, full figure (a sprite URL from their approved sheet), standing in the scene. */ figure?: string | null }) {
   const scene = theme && storyId ? storySceneArt(storyId) : null;
   const art: KidArt | null = scene ?? kidBookFallbackArt(theme, plate);
-  const standing = !!(art && figure);
+  const standing = !!(art && figure) && !(scene && storyId && storySceneHasCast(storyId));
   const inset = Math.round(heroSize * 0.09);
   return (
     <span aria-hidden="true" data-kid-studio="" data-kid-book-titlecard="" data-kid-book-fallback-art={art ? "" : undefined} data-kid-book-scene={scene ? storyId : undefined} data-pack={pack} data-kid-book-plate={art && !scene ? plate : undefined} style={{ position: "absolute", inset: 0, display: "block", background: "var(--studio-pearl)" }}>

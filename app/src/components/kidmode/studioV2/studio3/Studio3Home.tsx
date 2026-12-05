@@ -5,7 +5,7 @@ import { kidSessionCopy } from "../../kidSessionCopy";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HERO_NAME_FALLBACK } from "../../../../lib/heroNameFallback";
-import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST_CARDS, STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { HoldExitButton } from "../../HoldExitButton";
 import { HeroFigure } from "../../hero/HeroFigure";
 import { ArborMascot } from "../../../ui/ArborMascot";
@@ -221,15 +221,14 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     <nav className="s3-home__places" aria-label={copy.whereTo}>
       {sheet.map(({ room, tiles }, i) => {
         const acts = tiles.filter((t) => t.kind !== "chaosGarage") as { kind: string; id: StudioActivityId }[];
-        const lead = acts[0];
         return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={sproutHint.key === room || undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
-          <span className="s3-place__art" aria-hidden="true">{lead ? <StudioActivityArt id={lead.id} crew={false} /> : <img src={STUDIO3_PORTALS[room].src} alt="" draggable={false} decoding="async" />}</span>
+          <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}><img src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>
           <span className="s3-place__text"><strong>{copy.rooms[room].title}</strong><small>{copy.tags[room]}</small></span>
-          {acts.length > 1 && <span className="s3-place__more" aria-hidden="true">{acts.slice(1, 4).map((t) => <i key={t.id}><StudioActivityArt id={t.id} crew={false} /></i>)}</span>}
+          {acts.length > 0 && <span className="s3-place__more" aria-hidden="true">{acts.slice(0, 3).map((t) => <i key={t.id}><StudioActivityArt id={t.id} /></i>)}</span>}
         </button>;
       })}
       <button type="button" className="s3-place s3-place--all" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games" onClick={() => setAllOpen((o) => !o)}>
-        <span className="s3-place__art s3-place__art--grid" aria-hidden="true">{sheet.flatMap(({ tiles }) => tiles).filter((t) => t.kind !== "chaosGarage").slice(0, 4).map((t) => <i key={(t as { id: string }).id}><StudioActivityArt id={(t as { id: StudioActivityId }).id} crew={false} /></i>)}</span>
+        <span className="s3-place__art" aria-hidden="true" data-s3-cast="all"><img src={STUDIO3_CAST_CARDS.all.src480} srcSet={`${STUDIO3_CAST_CARDS.all.src480} 480w, ${STUDIO3_CAST_CARDS.all.src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS.all.position }} /></span>
         <span className="s3-place__text"><strong><LayoutGrid size={18} aria-hidden="true" />{copy.dock.all}</strong><small>{copy.allTag}</small></span>
       </button>
     </nav>

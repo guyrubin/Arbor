@@ -951,5 +951,95 @@
   },
   "sound_decision": "Guy, 2 Dec 2026: room music and foley approved (lifts the synthesised-only rule of 6f92bff), governed by the per-child Sound setting, ducked under narration, conservative volume (MUSIC_GAIN 0.45 on loops at -20 LUFS)",
   "signoff_rule": "Each rooms-v2, music and foley file carries source, licence and date; its human sign-off fields stay 'pending (Guy)' until Guy records them."
+ },
+ "season_v52": {
+  "row": "B-KID-181",
+  "added": "2026-12-05",
+  "approved_by": "Guy (5 Dec 2026 session: Bebe/GobGob art into the public repo as the shared cast)",
+  "source": "Higgsfield project 'Bebe & GobGob — Season v52 (F01–F10)' (83e8af41-0a17-4584-bb36-983128a4c29b), existing renders, no new generation",
+  "files": [
+   {
+    "stem": "s52-room-toybox-crew",
+    "job": "3ed91643-608b-45f4-9292-95a5591e86f6",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-room-story-crew",
+    "job": "6dc9eeeb-9efd-4ce2-9941-a59c9f50b0ed",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-room-sound-crew",
+    "job": "b7adac09-09fb-44d9-9194-f1ce17052bea",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-room-trail-crew",
+    "job": "31d4448b-f182-4633-8464-7d491d32d69c",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-room-cozy-crew",
+    "job": "121af60d-fb8d-4211-8311-3e0af102d884",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-all-games-crew",
+    "job": "953e6687-f60a-4b9b-b3d1-0b24f564a481",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-book-lion-crew",
+    "job": "77834520-3eb8-4a22-990a-5b6852a557d6",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-book-dragon-crew",
+    "job": "8667e28d-77f6-4dbd-a9e6-f0db9b27fde7",
+    "likeness": true,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   },
+   {
+    "stem": "s52-book-whale",
+    "job": "fba33788-9d95-4fe7-b691-b9decad889fd",
+    "likeness": false,
+    "sizes": [
+     "1536",
+     "480"
+    ]
+   }
+  ],
+  "licence": "Original Arbor file (no third-party content)."
  }
 }

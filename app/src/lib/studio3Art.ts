@@ -3,7 +3,7 @@
  *  Reuse first: the valley, portals, rooms and hosts are files the Studio already ships; the
  *  pack under /visuals/studio-v2/kids3 holds only what had no shipped equivalent (three rooms,
  *  a v30 stage, a canal garden, five toys, the Wind-up Racer rover in side view and its parts).
- *  No person, no text, no likeness in any of it. Provenance: docs/design/kids-studio-3-art.json. */
+ *  No person, no text, no likeness in any of it, except the Season v52 cast cards below. Provenance: docs/design/kids-studio-3-art.json. */
 import { STUDIO_WORLD_HOSTS, STUDIO_CREW_CHEER, type CrewId } from "./studioStageArt";
 import { STUDIO_VALLEY, studioArt, type StudioArtKey } from "./kidThemeManifest";
 
@@ -35,6 +35,22 @@ export const STUDIO3_PORTALS: Record<Studio3RoomId, { src: string; position: str
   sound: { src: `${FILM}/room-music-480.webp`, position: "50% 82%" },
   trail: { src: `${FILM}/room-canal-480.webp`, position: "50% 62%" },
   cozy: v30Portal("studio.portal.feelings"),
+};
+
+/** Season v52 (Guy, 5 Dec): each place card on the home shows the show's cast (Bebe, GobGob,
+ *  Aya, Chock and Pep) in a frame from the season that matches the room. Bebe and GobGob are the
+ *  shared cast, never a child's own hero; the files carry `crew` in their stem and are named in
+ *  lib/childLikenessFiles.named.ts under Guy's 5 Dec approval. Source jobs: Higgsfield project
+ *  "Bebe & GobGob — Season v52", recorded in docs/design/kids-studio-3-art.json (pack "season-v52"). */
+export interface Studio3CastCard { src: string; src480: string; position: string }
+const castCard = (stem: string, position = "50% 50%"): Studio3CastCard => ({ src: `${FILM}/${stem}.webp`, src480: `${FILM}/${stem}-480.webp`, position });
+export const STUDIO3_CAST_CARDS: Record<Studio3RoomId | "all", Studio3CastCard> = {
+  toybox: castCard("s52-room-toybox-crew", "40% 60%"),
+  story: castCard("s52-room-story-crew", "62% 55%"),
+  sound: castCard("s52-room-sound-crew", "58% 45%"),
+  trail: castCard("s52-room-trail-crew", "40% 50%"),
+  cozy: castCard("s52-room-cozy-crew", "50% 45%"),
+  all: castCard("s52-all-games-crew", "45% 60%"),
 };
 
 /** One shipped host per room (the same crew cut-outs StudioWorld uses) and its cheer pose. */
