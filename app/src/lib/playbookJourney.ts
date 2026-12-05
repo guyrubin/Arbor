@@ -3,7 +3,7 @@
    answer: Understand → Choose → Try → Reflect → Adapt. Pure.
 
    The suggestions are the answer's own lines (Arbor's "Try this" first, then
-   "Say this"), never invented here. Trying starts ONE dated week; Sunday asks
+   "Say this"), never invented here. Trying starts ONE dated week ending on a Sunday; that Sunday asks
    how it went. "Didn't happen" is kept apart from the three words about the
    approach (Easier / Same / Harder): it never counts as "did not work", never
    sets anything aside, and offers the same week again. Attempts, "Not for us",
@@ -27,7 +27,25 @@ export function journeyOf(row: Pick<InsightRecord, "journey">): PlaybookJourney 
     corrections: Array.isArray(j.corrections) ? j.corrections : [],
     ...(typeof j.restored === "string" && j.restored ? { restored: j.restored } : {}),
     ...(j.keptSeen ? { keptSeen: true } : {}),
+    ...(typeof j.topic === "string" && j.topic.trim() ? { topic: j.topic.trim().slice(0, TOPIC_MAX) } : {}),
+    ...(typeof j.color === "string" && (TOPIC_COLOR_IDS as readonly string[]).includes(j.color) ? { color: j.color } : {}),
   };
+}
+
+/** S9 FORYOU-03: the palette ids a page colour may take (CSS in components/foryou/weekFocus). */
+export const TOPIC_COLOR_IDS = ["rose", "violet", "indigo", "amber", "blue", "teal"] as const;
+export const TOPIC_MAX = 40;
+
+/** The parent names the page (empty → back to the derived name). Their question is never touched. */
+export function renameTopic(j: PlaybookJourney, name: string): PlaybookJourney {
+  const { topic: _old, ...rest } = j;
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, TOPIC_MAX);
+  return clean ? { ...rest, topic: clean } : rest;
+}
+
+/** The parent picks the page's colour from the palette. */
+export function recolorTopic(j: PlaybookJourney, color: NonNullable<PlaybookJourney["color"]>): PlaybookJourney {
+  return { ...j, color };
 }
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLocaleLowerCase();
@@ -79,7 +97,13 @@ export function stepIndex(stage: JourneyStage): number {
 
 export const DAY_MS = 86_400_000;
 export const localDay = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const weekFrom = (now: Date): string => localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7));
+/** FORYOU-07 (AB-ForYou-Phone "TRYING · SUN 22 – SUN 29"): a try ends on the
+ *  Sunday at least seven days out, so its look-back is the week's Sunday ask. */
+export const tryEndsOn = (now: Date): string => {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+  return localDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + ((7 - d.getDay()) % 7)));
+};
+const weekFrom = tryEndsOn;
 
 const withAttempt = (j: PlaybookJourney, a: PlaybookAttempt): PlaybookJourney => ({ ...j, attempts: [...j.attempts, a] });
 const patchActive = (j: PlaybookJourney, patch: Partial<PlaybookAttempt>): PlaybookJourney => {
@@ -92,7 +116,7 @@ const attemptId = (now: Date) => `try-${now.getTime()}`;
 /** "Try it this week": one dated attempt. Nothing else changes (no routine is written). */
 export function tryIt(j: PlaybookJourney, text: string, now: Date): PlaybookJourney {
   if (activeAttempt(j)) return j;
-  const rest: PlaybookJourney = { attempts: j.attempts, declined: j.declined, aside: j.aside, kept: j.kept, corrections: j.corrections };
+  const rest: PlaybookJourney = { attempts: j.attempts, declined: j.declined, aside: j.aside, kept: j.kept, corrections: j.corrections, ...(j.topic ? { topic: j.topic } : {}), ...(j.color ? { color: j.color } : {}) };
   return withAttempt(rest, { id: attemptId(now), text, startedAt: now.toISOString(), endsOn: weekFrom(now) });
 }
 

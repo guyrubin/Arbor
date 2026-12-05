@@ -5,8 +5,10 @@ import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import { fmtDayV10 } from "../../lib/formatDate";
 import {
   activeAttempt, activeCorrection, approaches, correct, decide, journeyCounts, journeyOf, journeyStage, nextAfterKeep, notForUs,
-  proposal, reflect, restore, stepIndex, stopTrying, suggestions, tryIt, undoCorrection, type CorrectionKind,
+  proposal, recolorTopic, reflect, renameTopic, restore, stepIndex, stopTrying, suggestions, tryIt, undoCorrection, type CorrectionKind,
+  TOPIC_MAX,
 } from "../../lib/playbookJourney";
+import { TOPIC_COLORS, TOPIC_COLOR_VAR, topicOf, type PageTopic, type TopicColor } from "./weekFocus";
 import { ReceiptNoteLine, undoThen, useReceiptNote, type ShownReceiptNote } from "../ui/Receipt";
 import Icon from "../ui/Icon";
 import { SpeakButton } from "../ui/SpeakButton";
@@ -112,10 +114,13 @@ export default function YourPlaybook() {
                 const j = journeyOf(row);
                 const trying = !!activeAttempt(j);
                 const tag = trying ? c.sitTrying : j.kept.length ? c.sitKept : "";
+                // S9 FORYOU-03: the page's short name and its colour (dot, tag, the open page's edge).
+                const topic = topicOf(row, lang, rows);
                 return (
                   <li key={row.id} data-testid="playbook-item">
-                    <button type="button" className={`fyb-sit${current?.id === row.id ? " on" : ""}`} aria-current={current?.id === row.id ? "true" : undefined} onClick={() => open(row.id)}>
-                      <span className="fyw-row"><b dir="auto">{row.title}</b>{tag && <span className={`fyb-tag${trying ? " try" : ""}`}>{tag}</span>}</span>
+                    <button type="button" className={`fyb-sit${current?.id === row.id ? " on" : ""}`} style={{ "--fyb-c": TOPIC_COLOR_VAR[topic.color] } as React.CSSProperties}
+                      data-color={topic.color} aria-current={current?.id === row.id ? "true" : undefined} onClick={() => open(row.id)}>
+                      <span className="fyw-row"><i className="fyb-dot" aria-hidden="true" /><b dir="auto">{topic.name}</b>{tag && <span className={`fyb-tag${trying ? " try" : ""}`}>{tag}</span>}</span>
                       <span className="fyw-small">{c.sitTools((row.lines ?? []).length + j.kept.length)} · {c.since(fmtDayV10(row.createdAt, lang))}</span>
                     </button>
                   </li>
@@ -134,7 +139,7 @@ export default function YourPlaybook() {
           </div>
         </div>
         {current && (
-          <SituationPage key={current.id} row={current} c={c} lang={lang} name={name} t={t}
+          <SituationPage key={current.id} row={current} topic={topicOf(current, lang, rows)} c={c} lang={lang} name={name} t={t}
             receipt={receiptAt === "list" ? null : receipt.note} receiptAt={receiptAt}
             onWrite={(next, text, at = "journey") => write(current, next, text, at)}
             onAsk={(prompt) => arbor.seedCoach?.({ prompt, source: "playbook" })}
@@ -147,8 +152,8 @@ export default function YourPlaybook() {
 
 type ReceiptSlot = "list" | "reading" | "journey";
 
-function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onAsk, onRemove }: {
-  row: InsightRecord; c: ForYouWeekCopy; lang: "en" | "he"; name: string; t: (k: string) => string;
+function SituationPage({ row, topic, c, lang, name, t, receipt, receiptAt, onWrite, onAsk, onRemove }: {
+  row: InsightRecord; topic: PageTopic; c: ForYouWeekCopy; lang: "en" | "he"; name: string; t: (k: string) => string;
   /** The last write's receipt, drawn in `receiptAt` (next to the control that wrote). */
   receipt: ShownReceiptNote | null; receiptAt: ReceiptSlot;
   onWrite: (next: PlaybookJourney, receipt: string, at?: ReceiptSlot) => void; onAsk: (prompt: string) => void; onRemove: () => void;
@@ -162,6 +167,7 @@ function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onA
   const now = () => new Date();
   const day = (iso: string) => fmtDayV10(iso, lang);
   const [corOpen, setCorOpen] = useState(false);
+  const [naming, setNaming] = useState(false);
   const correction = activeCorrection(j);
   const counts = journeyCounts(j);
   const word = (r: PlaybookReflection) => c.reflectWords[r];
@@ -186,13 +192,21 @@ function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onA
   ];
 
   return (
-    <article className="fyb-page" aria-labelledby={`fyb-t-${row.id}`} data-testid="playbook-page" data-stage={stage}>
+    <article className="fyb-page" aria-labelledby={`fyb-t-${row.id}`} data-testid="playbook-page" data-stage={stage} data-color={topic.color}
+      style={{ "--fyb-c": TOPIC_COLOR_VAR[topic.color] } as React.CSSProperties}>
       <div className="fyw-row fyb-head">
-        <h2 className="fyb-title" id={`fyb-t-${row.id}`} dir="auto">{row.title}</h2>
+        <h2 className="fyb-title" id={`fyb-t-${row.id}`} dir="auto" data-testid="playbook-topic">{topic.name}</h2>
         <span className="fyw-small">{c.since(day(row.createdAt))}</span>
+        <button type="button" className="fy-playbook__btn fyb-rename" data-testid="playbook-rename" aria-label={c.topicRename} aria-expanded={naming} onClick={() => setNaming((v) => !v)}><Icon name="edit" size={16} /><span className="lbl">{c.topicRename}</span></button>
         <button type="button" className="fy-playbook__btn" data-testid="playbook-ask" onClick={() => onAsk(row.title ?? "")}><Icon name="forum" size={16} />{t("answer.playbook.ask")}</button>
         <button type="button" className="fy-playbook__btn" data-testid="playbook-remove" onClick={onRemove}><Icon name="delete" size={16} />{t("answer.playbook.remove")}</button>
       </div>
+      {naming && (
+        <TopicEditor c={c} topic={topic} lang={lang}
+          onSave={(nameText) => { setNaming(false); onWrite(renameTopic(j, nameText), c.receiptRenamed, "journey"); }}
+          onColor={(color) => onWrite(recolorTopic(j, color), c.receiptRecolored, "journey")}
+          onCancel={() => setNaming(false)} />
+      )}
       <ol className="fyb-steps" aria-label={c.where}>
         {c.steps.map((s, i) => {
           const done = i < ci || (i === 3 && !!active?.reflection);
@@ -319,6 +333,33 @@ function SituationPage({ row, c, lang, name, t, receipt, receiptAt, onWrite, onA
         </section>
       </div>
     </article>
+  );
+}
+
+/** S9 FORYOU-03: the parent names the page and picks its colour; their question is never touched. */
+function TopicEditor({ c, topic, lang, onSave, onColor, onCancel }: {
+  c: ForYouWeekCopy; topic: PageTopic; lang: "en" | "he"; onSave: (name: string) => void; onColor: (color: TopicColor) => void; onCancel: () => void;
+}) {
+  const [text, setText] = useState(topic.name);
+  const id = "fyb-topic-input";
+  return (
+    <div className="fyb-name" data-testid="playbook-topic-editor" dir={lang === "he" ? "rtl" : "ltr"}>
+      <label className="fyw-small" htmlFor={id}>{c.topicRenameLabel}</label>
+      <div className="fyw-row">
+        <input id={id} className="fyb-input" dir="auto" maxLength={TOPIC_MAX} value={text} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") onSave(text); if (e.key === "Escape") onCancel(); }} />
+        <button type="button" className="fyw-btn pri" data-testid="playbook-topic-save" onClick={() => onSave(text)}>{c.topicSave}</button>
+        <button type="button" className="fyw-btn" onClick={onCancel}>{c.topicCancel}</button>
+      </div>
+      <div className="fyw-row" role="radiogroup" aria-label={c.topicColour}>
+        <span className="fyw-small">{c.topicColour}</span>
+        {TOPIC_COLORS.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={topic.color === k} aria-label={c.topicColourName[k]} className="fyb-swatch"
+            data-color={k} style={{ "--fyb-c": TOPIC_COLOR_VAR[k] } as React.CSSProperties} onClick={() => onColor(k)} />
+        ))}
+      </div>
+      <span className="fyw-small">{c.topicNote}</span>
+    </div>
   );
 }
 

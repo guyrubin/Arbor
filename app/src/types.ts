@@ -843,6 +843,10 @@ export interface PlaybookJourney {
   restored?: string;
   /** After a keep, the parent asked for the next suggestion. */
   keptSeen?: boolean;
+  /** S9 FORYOU-03: the page's short topic name, set by the parent (absent: derived from their question, no model). */
+  topic?: string;
+  /** S9 FORYOU-03: the page's colour from the fixed palette (absent: by its place in the list). */
+  color?: "rose" | "violet" | "indigo" | "amber" | "blue" | "teal";
 }
 
 export interface SchoolBrief {

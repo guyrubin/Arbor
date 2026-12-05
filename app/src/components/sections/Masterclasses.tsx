@@ -44,6 +44,7 @@ import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } fr
 import YourPlaybook from "../foryou/YourPlaybook";
 import { CheckIn, CoachEntry, parentHelpLine, ForYouViews, NextForYou, ScriptCard, WeekRead, YourPath, forYouViewOf, weekSignals } from "../foryou/ForYouWeek";
 import { FOR_YOU_WEEK_COPY } from "../foryou/forYouWeekCopy";
+import { focusBriefPick, topicInSentence, weekFocus } from "../foryou/weekFocus";
 import { briefSources } from "../../learn/briefSources";
 import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
 import "../foryou/forYouWeek.css";
@@ -85,13 +86,15 @@ const loadReflection = (): Record<string, string> => {
  *  family ritual. Arbor Academy › Parent Masterclasses: short, frame-routed
  *  lessons that build the parent's own competence. Text-first, bilingual. */
 export default function Masterclasses() {
-  const { t, aiLang, uiLang } = useLanguage();
+  const { t, uiLang } = useLanguage();
   const arbor = useArbor();
   const { childProfile, behaviorLogs, savedLearnIds, requestLearnRead, setActiveTab, activeFamilyTopic, seedCoach } = arbor;
   const query = useHashQuery();
   // H22: the brief's sources list (page state only).
   const [srcOpen, setSrcOpen] = useState(false);
-  const he = aiLang === "he";
+  // S9 FORYOU-09: static titles, chips and course names follow the page's language (uiLang);
+  // aiLang only steers model-generated text.
+  const he = uiLang === "he";
   const copy = forYouCopy(uiLang);
   const composition = useComposition();
   const desk = composition === "desk";
@@ -154,6 +157,12 @@ export default function Masterclasses() {
   // so the pick is stable today and rotates tomorrow.
   // FIREWALL: the signals are the parent's own inputs; no score about the child
   // is read or shown, and the why-line claims only signals that contributed.
+  // S9 FORYOU-01: the week's ONE focus, worked out once (the page being tried,
+  // else the newest saved page, else the open family question). The brief, the
+  // read and the script all follow it.
+  const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  const savedAnswers = arbor.savedAnswers ?? [];
+  const focus = weekFocus({ savedAnswers, familyTopic: activeFamilyTopic ?? null, lang });
   const learnSignals: LearnRankSignals = {
     ageYears: ageYearsFromProfile(childProfile),
     focusDomain: devScore.focusDomain,
@@ -163,11 +172,12 @@ export default function Masterclasses() {
     // v3 EXTRA-FORYOU: the open family question, in the parent's own words.
     topicText: activeFamilyTopic?.title ?? null,
   };
-  const todaysRead = todaysLearnPick(LEARN_CARDS, learnSignals, {
+  // With a focus, the brief is drawn only from reads that match it; none → no brief (said so below).
+  const todaysRead = focusBriefPick(LEARN_CARDS, learnSignals, {
     childId: childProfile.id,
     dayKey: pickDayKey(new Date()),
     logs: behaviorLogs,
-  });
+  }, focus);
   // Every branch names a signal that DEMONSTRABLY moved this card: the focus
   // branch reads `todaysRead.fromFocus` (the pick's own re-derivation), gated
   // by `devMapHasSignal` (R2: at least one milestone actually noticed), never
@@ -190,13 +200,13 @@ export default function Masterclasses() {
           : t("elev.learnCare.pick.why.age", { name: childName });
 
   // A plain duration fact about the ONE move (never a completion count).
-  const pickMinutes = todaysRead ? todaysRead.card.minutes : nextCourse ? nextCourse.durationMin : null;
+  const pickMinutes = todaysRead ? todaysRead.card.minutes : !focus && nextCourse ? nextCourse.durationMin : null;
 
   // v3 EXTRA-FORYOU: "Picked for your question" renders only when the open
   // family question DEMONSTRABLY moved today's read (todaysRead.fromTopic),
   // never because a question merely exists. The question is the parent's own
   // words, quoted (bidi-isolated), never paraphrased.
-  const pickTopic = todaysRead?.fromTopic && activeFamilyTopic ? activeFamilyTopic.title : null;
+  const pickTopic = todaysRead?.fromTopic && activeFamilyTopic && (!focus || focus.source === "question") ? activeFamilyTopic.title : null;
 
 
   // H22 (Arbor 2.0): For you has two tabs (This week · Your playbook) and no
@@ -204,59 +214,82 @@ export default function Masterclasses() {
   // ritual door left this place. A course is reached from Your path (its next
   // lesson) and #/learn still opens a read from the brief.
   const goProgram = () => openProgramPage(setActiveTab as never);
-  const fy = FOR_YOU_WEEK_COPY[uiLang === "he" ? "he" : "en"];
-  const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  const fy = FOR_YOU_WEEK_COPY[lang];
   // H22 (fix): the parent line "I need help" dials, from the market order Safety uses.
   const helpLine = parentHelpLine(uiLang);
   const view = forYouViewOf(query);
-  const savedAnswers = arbor.savedAnswers ?? [];
-
-  const pickTitle = todaysRead ? (he ? todaysRead.card.title.he : todaysRead.card.title.en) : nextCourse ? (he ? nextCourse.titleHe : nextCourse.title) : null;
-  const pickArt = todaysRead ? DOMAIN_ART[readArea(todaysRead.card.category)] : nextCourse ? DOMAIN_ART[courseArea(nextCourse.id) ?? "family"] : null;
-  const pickArea = todaysRead ? readArea(todaysRead.card.category) : nextCourse ? courseArea(nextCourse.id) : null;
+  // S9 FORYOU-01: a focus with no matching read shows no brief (never a course or an unrelated read under it).
+  const noBriefOn = focus && !todaysRead ? focus : null;
+  const pickTitle = todaysRead ? (he ? todaysRead.card.title.he : todaysRead.card.title.en) : !noBriefOn && nextCourse ? (he ? nextCourse.titleHe : nextCourse.title) : null;
+  const pickArt = todaysRead ? DOMAIN_ART[readArea(todaysRead.card.category)] : !noBriefOn && nextCourse ? DOMAIN_ART[courseArea(nextCourse.id) ?? "family"] : null;
+  const pickArea = todaysRead ? readArea(todaysRead.card.category) : !noBriefOn && nextCourse ? courseArea(nextCourse.id) : null;
   const sources = todaysRead ? briefSources(todaysRead.card.category) : [];
 
   // ── 1 · Arbor's read on your week (the parent's own signals, never another family's) ──
-  const signals = weekSignals({ now: new Date(), savedAnswers, behaviorLogs, actionPlans: arbor.actionPlans ?? [], program: program.model, briefTitle: pickTitle });
+  const signals = weekSignals({ now: new Date(), savedAnswers, behaviorLogs, actionPlans: arbor.actionPlans ?? [], program: program.model, familyTopic: activeFamilyTopic ?? null, lang });
+  const focusName = focus ? topicInSentence(focus.topic, lang) : null;
+  // The brief's why-line names the focus it is about (trying / saved); the open question keeps its quoted tag.
+  const focusWhy = !todaysRead || !focus || focus.source === "question" || !focusName
+    ? null
+    : focus.source === "trying" && signals.trying
+      ? fy.briefWhyTrying(focusName, fmtDayV10(signals.trying.endsOn, lang))
+      : fy.briefWhySaved(focusName, fmtDayV10(focus.row?.createdAt ?? new Date(), lang));
   const openBook = (id?: string) => goToRoute("masterclasses", { view: "playbook", ...(id ? { sit: id } : {}) });
 
   // ── 2 · This week's focus: the brief, with sources ──────────────────────
   const listenText = todaysRead ? [he ? todaysRead.card.title.he : todaysRead.card.title.en, ...(todaysRead.card.keyPoints ?? []).map((k) => (he ? k.he : k.en))].join(". ") : "";
   const askChips = todaysRead ? [he ? todaysRead.card.ask.he : todaysRead.card.ask.en, fy.askStart, fy.askNotWorking] : [];
+  const hasPick = !!todaysRead || (!noBriefOn && !!nextCourse);
+  // The ONE primary move opens the brief: the soft "Read" pill on a desk; on the phone
+  // (AB-ForYou-Phone: Listen · Car · sources fit one line) the brief's title itself.
+  const readMove = (
+    <button
+      type="button"
+      data-primary-move="open-todays-pick"
+      data-testid="academy-hero-cta"
+      className={!desk ? "fyw-brief-open" : todaysRead ? "fyw-btn soft" : "fyw-btn pri"}
+      onClick={() => todaysRead ? requestLearnRead({ cardId: todaysRead.card.id, source: "learn-hub-todays-pick" }) : setOpenId(nextCourse!.id)}
+    >
+      {desk ? <><Icon name="menu_book" size={16} />{todaysRead ? fy.read : t("elev.hero.academy.cta")}</> : pickTitle}
+    </button>
+  );
   const pickScene = (
-    <section className="fyw-brief" data-testid="academy-hub-hero" aria-labelledby="fy-pick-title">
+    <section className="fyw-brief" data-testid="academy-hub-hero" data-focus={focus ? focus.source : undefined} aria-labelledby="fy-pick-title">
       {pickArt && <AreaForm art={pickArt} width={desk ? 150 : 96} ratio={desk ? 1 : 0.8} zoom={1.13} className="fyw-brief-art" />}
-      <div className="fyw-col" style={{ gap: 10, minWidth: 0 }}>
+      <div className="fyw-col" style={{ gap: 10, minWidth: 0, flex: 1 }}>
         <div className="fyw-row">
-          {pickMinutes != null && <span className="fyw-ai" data-testid="academy-pick-minutes">{todaysRead ? fy.briefKicker(pickMinutes, sources.length + 1) : copy.pickKickerCourse(pickMinutes)}</span>}
+          {pickMinutes != null && <span className="fyw-ai" data-testid="academy-pick-minutes">{todaysRead ? (desk ? fy.briefKicker(pickMinutes, sources.length + 1) : fy.briefKickerShort(pickMinutes)) : copy.pickKickerCourse(pickMinutes)}</span>}
+          {noBriefOn && <span className="fyw-ai">{fy.briefFocusKicker}</span>}
           {pickArea && <span className="fyw-area" title={domainName(pickArea, t)}>{TOGETHER_FRAME_COPY[lang].areas[pickArea]}{todaysRead ? ` · ${fy.ages(todaysRead.card.ageMin, todaysRead.card.ageMax)}` : ""}</span>}
         </div>
-        <h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">{pickTitle ?? fy.briefNone}</h2>
+        {/* The phone has no Read pill (AB-ForYou-Phone: Listen · Car · sources fit one line): the title opens the read. */}
+        <h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">
+          {noBriefOn ? fy.briefNoneOn(topicInSentence(noBriefOn.topic, lang)) : !desk && hasPick ? readMove : <>{pickTitle ?? fy.briefNone}</>}
+        </h2>
+        {noBriefOn && <p className="fyw-p" data-testid="foryou-brief-none">{fy.briefNoneOnD}</p>}
         {todaysRead && (
           <span className="fyw-why" dir="auto">
             <b>{fy.briefWhy}</b>{" "}
-            {pickTopic ? <b data-testid="academy-pick-topic">{t("elev.learnCare.pick.topicTag")}</b> : <span data-testid="academy-pick-why" data-why={pickMoment ? "moment" : undefined}>{pickMoment ? t("elev.learnCare.pick.moment.tail") : pickWhy}</span>}
-            {(pickTopic || pickMoment) && <> {pickTopic ? "" : pickMomentLead} “<bdi>{pickTopic ?? pickMoment!.text}</bdi>”</>}
+            {focusWhy ? <span data-testid="academy-pick-why" data-why="focus">{focusWhy}</span>
+              : pickTopic ? <b data-testid="academy-pick-topic">{t("elev.learnCare.pick.topicTag")}</b> : <span data-testid="academy-pick-why" data-why={pickMoment ? "moment" : undefined}>{pickMoment ? t("elev.learnCare.pick.moment.tail") : pickWhy}</span>}
+            {!focusWhy && (pickTopic || pickMoment) && <> {pickTopic ? "" : pickMomentLead} “<bdi>{pickTopic ?? pickMoment!.text}</bdi>”</>}
           </span>
         )}
-        {(todaysRead || nextCourse) && (
-          <div className="fyw-row">
-            {todaysRead && <span className="fyw-speak"><SpeakButton text={listenText} lang={uiLang} label={fy.listen} size="md" /></span>}
-            <button
-              type="button"
-              data-primary-move="open-todays-pick"
-              data-testid="academy-hero-cta"
-              className="fyw-btn pri"
-              onClick={() => todaysRead ? requestLearnRead({ cardId: todaysRead.card.id, source: "learn-hub-todays-pick" }) : setOpenId(nextCourse!.id)}
-            >
-              <Icon name="menu_book" size={16} />{todaysRead ? fy.read : t("elev.hero.academy.cta")}
-            </button>
-            {todaysRead && <button type="button" className="fyw-btn" aria-expanded={srcOpen} onClick={() => setSrcOpen((v) => !v)}>{fy.sources(sources.length + 1)}</button>}
+        {hasPick && (
+          <div className="fyw-row fyw-brief-row">
+            {todaysRead && <span className="fyw-speak pri"><SpeakButton text={listenText} lang={uiLang} label={fy.listenMin(todaysRead.card.minutes)} size="md" /></span>}
+            {desk && readMove}
             {todaysRead && (
-              <button type="button" className="fyw-q fy-notthis" data-testid="academy-pick-not-this" onClick={() => setFeedback(setLearnFeedback(todaysRead.card.id, -1))}>
-                {copy.notThisOne}
-              </button>
+              <span className="fyw-speak car" title={fy.carNote} data-testid="foryou-brief-car">
+                <SpeakButton text={listenText} lang={uiLang} label={desk ? fy.car : fy.carShort} size="md" />
+              </span>
             )}
+            {todaysRead && <button type="button" className="fyw-btn" aria-expanded={srcOpen} onClick={() => setSrcOpen((v) => !v)}><Icon name="menu_book" size={15} className="fyw-src-ic" />{fy.sources(sources.length + 1)}</button>}
+          </div>
+        )}
+        {noBriefOn && (
+          <div className="fyw-row">
+            <button type="button" className="fyw-q" dir="auto" onClick={() => seedCoach?.({ prompt: fy.briefNoneAsk(topicInSentence(noBriefOn.topic, lang)), source: "foryou-brief" })}>{fy.briefNoneAsk(topicInSentence(noBriefOn.topic, lang))}</button>
           </div>
         )}
         {srcOpen && todaysRead && (
@@ -287,17 +320,23 @@ export default function Masterclasses() {
   };
   const programDays = program.models.reduce((n, m) => n + (m.counts.find((x) => x.id === "dose")?.value ?? 0), 0);
 
-  // ── 4 · Next for you: a course lesson, the program's week, the Sunday of a try ──
+  // ── 4 · Next for you: dated on their real days (S9 FORYOU-06) ─────────────
+  // The try's look-back on the Sunday it ends; the program's next week on the day
+  // it starts; the next course lesson today (it is open now). Soonest first.
   const today = new Date();
+  const dayOf = (ymd: string) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+  const programNext = (() => {
+    const m = program.model;
+    if (!m || m.status !== "active" || m.week >= m.weeks) return null;
+    const start = dayOf(m.enrolment.startedAt.slice(0, 10));
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7 * m.week);
+    return day.getTime() > today.getTime() ? { day, week: m.week + 1 } : null;
+  })();
   const nextItems = [
-    ...(signals.trying ? (() => {
-      const a = savedAnswers.flatMap((r) => (r.journey?.attempts ?? []).filter((x) => !x.decision && !x.stoppedAt)).sort((x, y) => y.startedAt.localeCompare(x.startedAt))[0];
-      const [y, m, d] = (a?.endsOn ?? "").split("-").map(Number);
-      return a ? [{ day: new Date(y, (m || 1) - 1, d || 1), kind: fy.nextTry, title: signals.trying!.text, go: () => openBook(signals.trying!.row.id) }] : [];
-    })() : []),
+    ...(signals.trying ? [{ day: dayOf(signals.trying.endsOn), kind: fy.nextTry, title: signals.focus ?? signals.trying.text, go: () => openBook(signals.trying!.row.id) }] : []),
     ...(nextCourse ? [{ day: today, kind: fy.nextCourse, title: he ? nextCourse.titleHe : nextCourse.title, go: () => setOpenId(nextCourse.id) }] : []),
-    ...(program.model && program.model.status === "active" ? [{ day: today, kind: fy.nextProgram, title: copy.practiceLine(program.model.name, program.model.week), go: goProgram }] : []),
-  ].slice(0, 3);
+    ...(programNext && program.model ? [{ day: programNext.day, kind: fy.nextProgramWeek(programNext.week), title: program.model.name, go: goProgram }] : []),
+  ].sort((x, y) => x.day.getTime() - y.day.getTime()).slice(0, 3);
 
   const head = (
     <div className="fyw-head">
@@ -314,7 +353,7 @@ export default function Masterclasses() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mx-auto w-full min-w-0 max-w-[1180px]">
-      <DsRoot composition={composition} className="stack fy-col fy-page fyw" style={{ gap: desk ? 20 : 14 }} data-testid="foryou-page" data-view={view} dir={he ? "rtl" : "ltr"}>
+      <DsRoot composition={composition} className="stack fy-col fy-page fyw" style={{ gap: desk ? 20 : 14 }} data-testid="foryou-page" data-view={view} dir={lang === "he" ? "rtl" : "ltr"}>
         {head}
         {view === "playbook" ? (
           <div className="fyw-book">
@@ -324,11 +363,12 @@ export default function Masterclasses() {
           <div className={desk ? "fyw-grid" : "fyw-stack"}>
             <div className="fyw-col" style={{ gap: 16, minWidth: 0 }}>
               <div data-module="academy-today" className="fyw-col" style={{ gap: 16 }}>
-                <WeekRead c={fy} name={firstName} signals={signals} onOpenBook={() => openBook(signals.focusRow?.id)} />
+                <WeekRead c={fy} name={firstName} signals={signals} lang={lang} onOpenBook={() => openBook(signals.focusRow?.id)}
+                  onNotThisBrief={todaysRead ? () => setFeedback(setLearnFeedback(todaysRead.card.id, -1)) : null} />
                 {pickScene}
               </div>
               <div data-module="foryou-made" className={desk ? "fyw-pair" : "fyw-col"} style={desk ? undefined : { gap: 16 }}>
-                <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} compact={!desk} lang={lang} />
+                <ScriptCard c={fy} focusRow={signals.focusRow} briefTitle={pickTitle} focusName={focus?.topic.name ?? null} compact={!desk} lang={lang} />
                 <YourPath c={fy} programs={program.models} courses={pathCourses} programDays={programDays} onOpenPrograms={() => setActiveTab("programs" as never)} onOpenCourse={nextCourse ? () => setOpenId(nextCourse.id) : null} />
               </div>
             </div>
@@ -356,9 +396,10 @@ export default function Masterclasses() {
 export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, onBack, reflection: reflectionProp, onReflect: onReflectProp }: {
   m: Masterclass; isDone?: boolean; onDone?: () => void; onBack: () => void; reflection?: string; onReflect?: (v: string) => void;
 }) {
-  const { t, aiLang, uiLang } = useLanguage();
+  const { t, uiLang } = useLanguage();
   const { childProfile, actionLoop, actionLoopConfirmed, acceptTodayAction, seedCoach } = useArbor();
-  const he = aiLang === "he";
+  // S9 FORYOU-09: the course's static text in the page's language.
+  const he = uiLang === "he";
   const frameLabel = he ? FRAME_LABELS[m.frame].he : FRAME_LABELS[m.frame].en;
   const tone = FRAME_TONE[m.frame];
   // Self-contained persistence when the caller does not own it (Learn's Courses).
