@@ -195,6 +195,15 @@ export function stageReadingOrder(s: StageState, lang: Lang): StagePropId[] {
   return lang === "he" ? ltr.reverse() : ltr;
 }
 
+/** The order the painted spots are FOCUSED and read by a screen reader: the child's reading order
+ *  (EN left to right, HE right to left). Each spot keeps its painted place (absolutely positioned
+ *  inside the never-mirrored plate), so only the DOM order follows the language: Tab, swipe and
+ *  the narration (stageReadingOrder) all go the same way across the stage. */
+export function stageSpotOrder(lang: Lang): number[] {
+  const ltr = STAGE_SPOTS.map((_, i) => i);
+  return lang === "he" ? ltr.reverse() : ltr;
+}
+
 /** What the guide says now: one line for a move, or the show itself (the curtain line, then each
  *  placed prop's authored part, in the child's reading order across the stage) while acting. */
 export function stageLines(s: StageState, lang: Lang): string[] {

@@ -25,7 +25,7 @@ const ISO = new Date().toISOString().slice(0, 10);
 const LENI = { id: "leni", name: "Leni", age: 1, ageMonths: 22, ageMonthsAsOf: ISO, gender: "girl", languages: ["Hebrew"], schoolContext: "", strengths: [], challenges: [] } as unknown as ChildProfile;
 const DYLAN = { id: "dylan", name: "Dylan", age: 5, ageMonths: 62, ageMonthsAsOf: ISO, gender: "boy", languages: ["Hebrew"], schoolContext: "", strengths: [], challenges: [] } as unknown as ChildProfile;
 
-// A2-03: a child place by default (the dark child chip); Now carries the family marker (below).
+// A2-03: a child place by default (the dark child chip); Family carries the family marker (below).
 const state = vi.hoisted(() => ({ lang: "en" as "en" | "he", active: null as unknown, tab: "development" }));
 vi.mock("../../context/LanguageContext", () => ({
   useLanguage: () => ({ t: (k: string, v?: Record<string, string | number>) => translate(state.lang as UiLang, k, v), uiLang: state.lang }),
@@ -112,10 +112,10 @@ describe("B-SHELL-35 · at 1280 the child's name appears exactly once in the chr
         const other = active === LENI ? DYLAN : LENI;
         expect(chrome).not.toContain(other.name); // the family list is inside the closed menu
       });
-      it(`${lang} · ${label} · A2-03: on Now the one marker names the family, each child once, whichever child is active`, () => {
+      it(`${lang} · ${label} · A2-03: on Family the one marker names the family, each child once, whichever child is active`, () => {
         state.lang = lang;
         state.active = active;
-        state.tab = "overview";
+        state.tab = "family-plan";
         try {
           const chrome = text(renderToStaticMarkup(React.createElement(React.Fragment, null, React.createElement(Sidebar), React.createElement(Topbar), React.createElement(AccountMenu, { placement: "topbar" }))));
           for (const kid of [LENI, DYLAN]) expect(chrome.split(kid.name).length - 1, kid.name).toBe(1);

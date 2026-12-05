@@ -31,13 +31,14 @@ describe("A2-03 · one scope marker per screen", () => {
     expect(chipOwners).toEqual(["components/layout/AccountMenu.tsx"]);
   });
 
-  it("every route carries exactly one scope: Family on Now and Family, You on For you, the child elsewhere", () => {
+  it("every route carries exactly one scope: Family on Family, You on For you, the child elsewhere (Now and coach included)", () => {
     for (const tab of ROUTE_IDS) {
       const scope = scopeShownFor(homeIdForTab(tab), tab);
       expect(["family", "child", "you"], tab).toContain(scope);
     }
-    expect(scopeShownFor(homeIdForTab("overview"), "overview")).toBe("family");
-    expect(scopeShownFor(homeIdForTab("weekly"), "weekly")).toBe("family");
+    expect(scopeShownFor(homeIdForTab("overview"), "overview")).toBe("child");
+    expect(scopeShownFor(homeIdForTab("weekly"), "weekly")).toBe("child");
+    expect(scopeShownFor(homeIdForTab("coach"), "coach")).toBe("child");
     expect(scopeShownFor(homeIdForTab("family-plan"), "family-plan")).toBe("family");
     expect(scopeShownFor(homeIdForTab("masterclasses"), "masterclasses")).toBe("you");
     expect(scopeShownFor(homeIdForTab("development"), "development")).toBe("child");

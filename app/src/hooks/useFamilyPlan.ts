@@ -22,7 +22,7 @@ import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { track } from "../lib/analytics";
 import {
-  USUAL_WEEK_ID, childrenNamedIn, isPlanDate, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
+  USUAL_WEEK_ID, childrenNamedIn, isPlanDate, mergeDateWrites, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
   type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type FamilyUsualWeek, type NewDateInput,
 } from "../lib/familyPlan/model";
 import {
@@ -66,6 +66,8 @@ export interface FamilyPlanWeek {
 
 /** A2-03: an old per-child row carried into the household names its child (dates only). */
 const stampPlanRow = (row: FamilyPlanDate, childId: string): FamilyPlanDate => (isPlanDate(row) ? stampChild(row, childId) : row);
+/** A2-03 review (A): a late old write and the household's copy of a date made one (never a wholesale replace). */
+const mergePlanRows = (a: FamilyPlanDate, b: FamilyPlanDate): FamilyPlanDate => (isPlanDate(a) && isPlanDate(b) ? mergeDateWrites(a, b) : (a.updatedAt ?? "") > (b.updatedAt ?? "") ? a : b);
 
 /**
  * A2-03 (household scope): the household's plan, whichever child is in view. Reads the
@@ -75,7 +77,7 @@ const stampPlanRow = (row: FamilyPlanDate, childId: string): FamilyPlanDate => (
 export function useHouseholdPlan(childId: string, opts: { enabled?: boolean } = {}): ChildCollection<FamilyPlanDate> {
   const profiles = useProfileOptional()?.profiles;
   const ids = useMemo(() => [childId, ...(profiles ?? []).map((p) => p.id).filter((id) => id !== childId)].filter(Boolean), [childId, profiles]);
-  return useScopedCollection<FamilyPlanDate>(HOUSEHOLD_PLAN_COLLECTION, ids, { trackConfirmation: true, stamp: stampPlanRow, enabled: opts.enabled ?? true });
+  return useScopedCollection<FamilyPlanDate>(HOUSEHOLD_PLAN_COLLECTION, ids, { trackConfirmation: true, stamp: stampPlanRow, merge: mergePlanRows, enabled: opts.enabled ?? true });
 }
 
 /** The week's dates and states of the household (cheap: one cached household listener). */

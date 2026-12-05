@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useChildCollection, type ChildCollection, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, changedAtOf, homeFirst, readLegacyRows, readMarker, writeMarker, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, changedAtOf, dropCarriedChild, homeFirst, readLegacyRowsChecked, readMarker, writeMarker, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -42,6 +42,8 @@ export interface ScopedOptions<T extends Row> {
   prefer?: (kept: T, other: T) => boolean;
   /** Mark an old row with the child it came from (household dates name their children). */
   stamp?: (row: T, childId: string) => T;
+  /** Make a newer old row and the household row it meets one row (household dates: lib/familyPlan/model.ts mergeDateWrites). */
+  merge?: (a: T, b: T) => T;
 }
 
 /** `loaded`/`confirmed` wait for the fallback read too; `homeLoaded`/`homeConfirmed` are the new home's own read. */
@@ -58,9 +60,9 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   const uid = col.remote ? col.ownerUid ?? null : null;
   const kids = useMemo(() => [...new Set(childIds.filter(Boolean))], [childIds.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = `${col.remote ? uid : "local"}:${name}:${kids.join("|")}`;
-  const [legacy, setLegacy] = useState<{ key: string; marker: ScopeMarker; rows: LegacyRows<T>[] } | null>(null);
-  // `prefer` and `stamp` are module-level functions in every caller (stable across renders).
-  const { prefer, stamp } = opts;
+  const [legacy, setLegacy] = useState<{ key: string; marker: ScopeMarker; rows: LegacyRows<T>[]; complete: string[] } | null>(null);
+  // prefer, stamp and merge are module-level functions in every caller (stable across renders).
+  const { prefer, stamp, merge } = opts;
 
   // The fallback read: the marker, then the old rows of every child (a carried child's for late writes).
   useEffect(() => {
@@ -70,11 +72,15 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
       let marker: ScopeMarker = { children: [], carriedAt: {} };
       try { marker = await readMarker(uid, name); } catch { marker = { children: [], carriedAt: {} }; }
       const rows: LegacyRows<T>[] = [];
+      const complete: string[] = [];
       for (const childId of kids) {
-        try { rows.push({ childId, rows: await readLegacyRows<T>(uid, childId, spec.legacy) }); }
-        catch { /* unreadable now: not carried, so the next read tries again */ }
+        try {
+          const read = await readLegacyRowsChecked<T>(uid, childId, spec.legacy);
+          rows.push({ childId, rows: read.rows });
+          if (read.complete) complete.push(childId);
+        } catch { /* unreadable now: not carried, so the next read tries again */ }
       }
-      if (live) setLegacy({ key, marker, rows });
+      if (live) setLegacy({ key, marker, rows, complete });
     })();
     return () => { live = false; };
   }, [key, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,29 +88,41 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   const current = legacy && legacy.key === key ? legacy : null;
   const changedAt = useMemo(() => changedAtOf(name) as (row: T) => string | undefined, [name]);
   const merged = useMemo(
-    () => homeFirst<T>(col.items, current?.rows ?? [], current?.marker.children ?? [], { prefer, stamp, changedAt, carriedAt: current?.marker.carriedAt }),
-    [col.items, current, prefer, stamp, changedAt],
+    () => homeFirst<T>(col.items, current?.rows ?? [], current?.marker.children ?? [], {
+      prefer, stamp, merge, changedAt, carriedAt: current?.marker.carriedAt, sources: current?.marker.sources,
+      // Deletions are read only once the household's own read is confirmed (never from a cached snapshot).
+      complete: col.confirmed && !col.error ? current?.complete : [],
+      dropChild: dropCarriedChild,
+    }),
+    [col.items, col.confirmed, col.error, current, prefer, stamp, merge, changedAt],
   );
 
   // The copy-forward, once the new home's read is confirmed (never from a cache or error snapshot).
-  const { upsert, loaded, error, confirmed } = col;
+  const { upsert, remove, loaded, error, confirmed } = col;
   useEffect(() => {
     if (!enabled || !current || !loaded || error || !confirmed) return;
-    if (merged.children.length === 0 && merged.copyForward.length === 0 && Object.keys(merged.watermarks).length === 0) return;
+    if (merged.children.length === 0 && merged.copyForward.length === 0 && merged.remove.length === 0 && Object.keys(merged.watermarks).length === 0 && Object.keys(merged.ledger).length === 0) return;
     const lock = key;
     if (carrying.has(lock)) return;
     carrying.add(lock);
-    const { copyForward, children, watermarks } = merged;
+    const { copyForward, children, watermarks, ledger } = merged;
     void (async () => {
       try {
         for (const row of copyForward) await upsert(row, { awaitServer: true });
+        // C: a carried row its old client deleted (household copy untouched since the carry).
+        for (const id of merged.remove) await remove(id, { awaitServer: true });
         // The marker last: a failed copy leaves the watermark where it was, so the next read carries again.
+        // writeMarker merges with the stored marker (B), so a stale read never drops a child or a watermark.
+        const sources: NonNullable<ScopeMarker["sources"]> = {};
+        for (const [c, entries] of Object.entries({ ...(current.marker.sources ?? {}) })) sources[c] = { ...entries };
+        for (const [c, entries] of Object.entries(ledger)) sources[c] = { ...(sources[c] ?? {}), ...entries };
         const marker: ScopeMarker = {
           children: [...new Set([...current.marker.children, ...children])],
           carriedAt: { ...current.marker.carriedAt, ...watermarks },
+          ...(Object.keys(sources).length ? { sources } : {}),
         };
-        await writeMarker(uid, name, marker);
-        setLegacy((l) => (l && l.key === lock ? { key: lock, marker, rows: l.rows } : l));
+        const stored = await writeMarker(uid, name, marker);
+        setLegacy((l) => (l && l.key === lock ? { ...l, marker: stored } : l));
       } catch {
         /* the old rows stay readable; the next confirmed read carries them again */
       } finally {

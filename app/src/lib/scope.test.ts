@@ -15,18 +15,27 @@ const tHe = (k: string, v?: Record<string, string | number>) => translate("he", 
 const KIDS = [{ id: "d", name: "Dylan Cohen" }, { id: "l", name: "Leni" }];
 
 describe("H07 · the scope each place is about (the design)", () => {
-  it("Now and Family: the family; My child, Together and Care: one child; For you: you", () => {
-    expect(PLACE_SCOPE).toEqual({ now: "family", family: "family", child: "child", together: "child", learn: "you", care: "child", talk: "family" });
+  it("Family: the family; Now, coach/Ask, My child, Together and Care: one child; For you: you", () => {
+    expect(PLACE_SCOPE).toEqual({ now: "child", family: "family", child: "child", together: "child", learn: "you", care: "child", talk: "child" });
     expect(scopeFor("care", "safety")).toBe("family");
     expect(scopeFor("care", "consult")).toBe("child");
   });
 });
 
+describe("A2-03 review (F) · the marker never claims more than the request carries", () => {
+  it("Now and coach/Ask, whose every /chat request carries one child, name that child; Family only on the household's own place", () => {
+    for (const tab of ["overview", "weekly", "coach"] as const) expect(scopeShownFor(homeIdForTab(tab), tab), tab).toBe("child");
+    expect(homeIdForTab("coach")).toBe("talk");
+    // Every route that shows the family marker is the Family place or Safety (household data only).
+    const family = ROUTE_IDS.filter((tab) => scopeShownFor(homeIdForTab(tab), tab) === "family");
+    for (const tab of family) expect(homeIdForTab(tab) === "family" || tab === "safety", tab).toBe(true);
+    expect(family).toContain("family-plan");
+  });
+});
+
 describe("H07 · the honesty gate", () => {
-  it("A2-03: open — the plan is the household's and the reads are the parent's, so Now and Family say Family and For you says You", () => {
+  it("A2-03: open — the plan is the household's and the reads are the parent's, so Family says Family and For you says You", () => {
     expect(LIVE_SCOPE).toEqual({ family: true, you: true });
-    expect(scopeShownFor("now", "overview")).toBe("family");
-    expect(scopeShownFor("now", "weekly")).toBe("family");
     expect(scopeShownFor("family" as HomeId, "family-plan")).toBe("family");
     expect(scopeShownFor("learn", "masterclasses")).toBe("you");
     // Switching the child moves only the child places (rule 2).
@@ -34,7 +43,8 @@ describe("H07 · the honesty gate", () => {
   });
 
   it("opens per scope when its data stops following the child", () => {
-    expect(scopeShownFor("now", "overview", { family: true, you: false })).toBe("family");
+    expect(scopeShownFor("family" as HomeId, "family-plan", { family: true, you: false })).toBe("family");
+    expect(scopeShownFor("family" as HomeId, "family-plan", { family: false, you: true })).toBe("child");
     expect(scopeShownFor("learn", "masterclasses", { family: true, you: false })).toBe("child");
     expect(scopeShownFor("learn", "masterclasses", { family: false, you: true })).toBe("you");
     expect(scopeShownFor("child", "development", { family: true, you: true })).toBe("child");

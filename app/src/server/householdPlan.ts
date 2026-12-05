@@ -22,8 +22,8 @@
  * only their one date.
  */
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
-import { HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, changedAtOf, homeFirst, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
-import { FAMILY_PLAN_COLLECTION, isPlanDate, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, changedAtOf, dropCarriedChild, homeFirst, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
+import { FAMILY_PLAN_COLLECTION, isPlanDate, mergeDateWrites, type FamilyPlanDate } from "../lib/familyPlan/model.js";
 
 export { HOUSEHOLD_PLAN_COLLECTION };
 
@@ -55,6 +55,11 @@ export async function carriedChildren(db: Firestore, ownerUid: string, tx?: Tran
 
 const planChangedAt = changedAtOf(HOUSEHOLD_PLAN_COLLECTION) as (row: FamilyPlanDate) => string | undefined;
 const stampPlan = (r: FamilyPlanDate, c: string) => (isPlanDate(r) ? stampChild(r, c) : r);
+const mergePlan = (a: FamilyPlanDate, b: FamilyPlanDate) => (isPlanDate(a) && isPlanDate(b) ? mergeDateWrites(a, b) : (a.updatedAt ?? "") > (b.updatedAt ?? "") ? a : b);
+/** The shared read options: merge a late old write into the household copy (A), judge carried rows by the ledger (E) and read a carried row deleted at its source as deleted (C). */
+const planOpts = (marker: ScopeMarker, complete: readonly string[]) => ({
+  stamp: stampPlan, merge: mergePlan, changedAt: planChangedAt, carriedAt: marker.carriedAt, sources: marker.sources, complete, dropChild: dropCarriedChild,
+});
 
 export interface FoundDate {
   /** The row as the reader sees it (an old row names the child it came from). */
@@ -82,13 +87,16 @@ export async function findPlanDate(db: Firestore, ownerUid: string, childIds: st
   if (row.exists && !isPlanDate(row.data())) return { item: null, ref };
   const homeRow = row.exists ? ({ ...(row.data() as FamilyPlanDate), id: dateId }) : null;
   const legacy = [];
+  const complete: string[] = [];
   for (const childId of typeof childIds === "string" ? [childIds] : childIds) {
     if (!childId) continue;
     const old = await read(legacyDateRef(db, ownerUid, childId, dateId));
     const data = old.exists ? old.data() : null;
-    if (isPlanDate(data)) legacy.push({ childId, rows: [{ ...(data as FamilyPlanDate), id: dateId }] });
+    // The one id this looks up was read exactly: its absence is a fact for that id.
+    complete.push(childId);
+    legacy.push({ childId, rows: isPlanDate(data) ? [{ ...(data as FamilyPlanDate), id: dateId }] : [] });
   }
-  const merged = homeFirst<FamilyPlanDate>(homeRow ? [homeRow] : [], legacy, marker.children, { stamp: stampPlan, changedAt: planChangedAt, carriedAt: marker.carriedAt });
+  const merged = homeFirst<FamilyPlanDate>(homeRow ? [homeRow] : [], legacy, marker.children, planOpts(marker, complete));
   return { item: merged.rows.find((r) => r.id === dateId) ?? null, ref };
 }
 
@@ -96,12 +104,18 @@ export async function findPlanDate(db: Firestore, ownerUid: string, childIds: st
 export async function listHouseholdPlan(db: Firestore, ownerUid: string, childIds: readonly string[], fromDay?: string): Promise<FamilyPlanDate[]> {
   const col = ownerDoc(db, ownerUid).collection(HOUSEHOLD_PLAN_COLLECTION);
   const rowsOf = async (q: FirebaseFirestore.Query) => (await q.get()).docs.map((d) => ({ ...(d.data() as object), id: d.id }) as FamilyPlanDate);
-  const ranged = (q: FirebaseFirestore.Query) => (fromDay ? q.where("date", ">=", fromDay).orderBy("date").limit(60) : q);
+  const PAGE = 60;
+  const ranged = (q: FirebaseFirestore.Query) => (fromDay ? q.where("date", ">=", fromDay).orderBy("date").limit(PAGE) : q);
   const [home, marker] = await Promise.all([rowsOf(ranged(col)), householdMarker(db, ownerUid)]);
   const legacy = [];
+  const complete: string[] = [];
   for (const childId of childIds) {
     if (!childId) continue;
-    legacy.push({ childId, rows: await rowsOf(ranged(db.doc(`users/${ownerUid}/children/${childId}`).collection(FAMILY_PLAN_COLLECTION))) });
+    const rows = await rowsOf(ranged(db.doc(`users/${ownerUid}/children/${childId}`).collection(FAMILY_PLAN_COLLECTION)));
+    // A ranged read is complete for the household rows it meets unless it was cut at the page:
+    // a household copy unchanged since the carry has its old row's day, so the same range holds it.
+    if (!fromDay || rows.length < PAGE) complete.push(childId);
+    legacy.push({ childId, rows });
   }
-  return homeFirst<FamilyPlanDate>(home, legacy, marker.children, { stamp: stampPlan, changedAt: planChangedAt, carriedAt: marker.carriedAt }).rows;
+  return homeFirst<FamilyPlanDate>(home, legacy, marker.children, planOpts(marker, complete)).rows;
 }

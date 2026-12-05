@@ -306,8 +306,10 @@ export function AccountMenuBody({
  * lg. It names the screen's one scope (lib/scope): the child in view ("Dylan · 3 years", the dark
  * ink chip that switches the child), the family ("Family · Dylan and Leni") or the parent ("You ·
  * Maya"). A2-03 opened the honesty gate (LIVE_SCOPE): the family plan is the household's and the
- * parent's reads are their own, so Now and Family carry the family marker and For you the You
- * marker; the child places keep the dark child chip. Every marker opens the same menu. It is "the one place the child is
+ * parent's reads are their own, so Family carries the family marker and For you the You
+ * marker; the child places keep the dark child chip. A2-03 review (F): Now and coach/Ask keep
+ * the dark child chip too (every /chat request carries one child), so Family is the Family place's
+ * (and Safety's) marker only. Every marker opens the same menu. It is "the one place the child is
  * switched; the markers open it": the children (switch), Add a child, Edit {name}'s details, Care
  * (phone; the rail holds it from md), People and sharing, Records, Reminders, Your plan, Your data, Settings, Pause Arbor and
  * Sign out. At lg it is a popover under the chip; below lg the same rows as a Sheet. Like
@@ -338,7 +340,7 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
   const asSheet = compact;
   const menuId = useId();
   const lang = uiLang === "he" ? "he" : "en";
-  // H07: the screen's one scope marker (A2-03: Family on Now and Family, You on For you).
+  // H07: the screen's one scope marker (A2-03: Family on Family, You on For you; the child on Now and coach).
   // Rule 3: with one child the family marker IS the child chip (exactly today's app).
   const designed = scopeShownFor(homeIdForTab(activeTab ?? "overview"), activeTab);
   const scope = designed === "family" && profiles.length < 2 ? "child" : designed;

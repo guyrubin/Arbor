@@ -18,22 +18,31 @@
  * co-parent's grant admitting them to it, and the parent's saved reads and read marks
  * to the parent (users/{uid}/parentSavedLearn, parentLearnReads), with a lazy
  * copy-forward from the old per-child rows (lib/scopeMigration.ts). So both markers
- * are live: Now and Family read "Family · Dylan and Leni", For you "You · Maya".
+ * are live: Family reads "Family · Dylan and Leni", For you "You · Maya". Now and
+ * coach/Ask keep the child: their requests carry one child (PLACE_SCOPE, F).
  */
 import type { HomeId } from "./navigation";
 import type { ActiveTab } from "./routes";
 
 export type Scope = "family" | "child" | "you";
 
-/** The scope each place is ABOUT (the design). Talk is a panel over Now. */
+/**
+ * The scope each place is ABOUT (the design). Talk is a panel over Now.
+ *
+ * A2-03 review (F, the H03 / G-EVAL honesty gate, lib/lineScope.ts): every /chat request
+ * carries exactly ONE child, so a place whose Arbor Line asks about one child names that
+ * child, never the family: Now and coach/Ask keep the dark child chip (which child is in
+ * view). Family is shown only where the data is truly the household's: the Family place
+ * (the family plan) and Safety. For you's data is the parent's own ("You").
+ */
 export const PLACE_SCOPE: Readonly<Record<HomeId, Scope>> = Object.freeze({
-  now: "family",
+  now: "child",
   family: "family",
   child: "child",
   together: "child",
   learn: "you",
   care: "child",
-  talk: "family",
+  talk: "child",
 });
 
 /** Route overrides of the place's scope: Safety is for the whole household. */

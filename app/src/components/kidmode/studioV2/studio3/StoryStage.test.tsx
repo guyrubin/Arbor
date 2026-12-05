@@ -13,7 +13,7 @@ vi.mock("../../audio/kidAudio", () => ({ kidSfx: () => undefined, kidSay: () => 
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
 
 import StoryStage, { STORY_STAGE_WATCH } from "./StoryStage";
-import { STAGE_START, encodeStageDraft, stageReduce, storyStageCopy, type StageState } from "./storyStageModel";
+import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, storyStageCopy, type StageState } from "./storyStageModel";
 import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
 import { stagePropSpots } from "../games/makers/clayTheatre/clayTheatreRules";
 
@@ -54,6 +54,27 @@ describe("StoryStage render", () => {
     expect(html).toContain('class="s3-stage__plate" dir="ltr"');
     for (const word of [he.undo, he.act, he.puppet, he.say.start, he.propNames.map]) expect(html).toContain(word);
     expect(html).not.toContain(storyStageCopy("en").act);
+  });
+  it("A2-03 review (I): Hebrew focus and screen-reader order cross the stage right to left, as the show narrates it; the art stays put", () => {
+    // Placed left → middle → right, so each spot's name also says which prop it holds.
+    const s = [["basket", 0], ["map", 1], ["plant", 2]].reduce((a, [prop, spot]) => stageReduce(stageReduce(a, { type: "pick", prop } as never), { type: "place", spot } as never), STAGE_START);
+    const spots = (html: string) => [...html.matchAll(/<button[^>]*data-stage-spot="([a-z]+)"[^>]*style="left:([\d.]+)%/g)].map((m) => [m[1], m[2]]);
+    const en = spots(render(s));
+    expect(en.map(([k]) => k)).toEqual(["left", "middle", "right"]);
+    h.lang = "he";
+    const htmlHe = render(s);
+    const he = spots(htmlHe);
+    // DOM (Tab and swipe) order is the Hebrew reading order...
+    expect(he.map(([k]) => k)).toEqual(["right", "middle", "left"]);
+    // ...every spot keeps its painted place inside the LTR plate (nothing mirrored)...
+    expect(Object.fromEntries(he)).toEqual(Object.fromEntries(en));
+    expect(htmlHe).toContain('class="s3-stage__plate" dir="ltr"');
+    // ...and the order a screen reader meets the props is the order the show narrates them.
+    const stageHe = storyStageCopy("he");
+    const labels = [...htmlHe.matchAll(/<button[^>]*data-stage-spot="[a-z]+"[^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
+    const props = labels.map((l) => (["basket", "map", "plant"] as const).find((p) => l.includes(stageHe.propNames[p])));
+    const acting = stageReduce(s, { type: "act" } as never);
+    expect(props).toEqual(stageReadingOrder(acting, "he"));
   });
   it("under five gets the young (72 px) targets, the same cut as the kid bar (KidModeOverlay: < 60 months)", () => {
     expect(render()).toContain('data-young="true"');

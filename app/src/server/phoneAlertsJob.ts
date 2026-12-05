@@ -14,8 +14,9 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { FAMILY_PLAN_COLLECTION, isPlanDate } from "../lib/familyPlan/model.js";
-import { HOUSEHOLD_PLAN_COLLECTION, householdDateRef, householdMarker } from "./householdPlan.js";
-import type { ScopeMarker } from "../lib/scopeHomes.js";
+import { HOUSEHOLD_PLAN_COLLECTION, householdDateRef } from "./householdPlan.js";
+import { SCOPE_MIGRATIONS_COLLECTION, dropCarriedChild, oldRowHandled, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
+import { mergeDateWrites } from "../lib/familyPlan/model.js";
 import type { FamilyPlanDate } from "../lib/familyPlan/model.js";
 import {
   alertCandidates,
@@ -61,6 +62,12 @@ export const familyAdultsFromShares = (shares: Pick<ShareStore, "listByOwner">):
 
 export const PHONE_ALERT_RECIPIENT_LIMIT = 2000;
 export const PHONE_ALERT_DATE_LIMIT = 10_000;
+/** The old per-child rows are scanned in pages of this many, at most this many pages a run. */
+export const PHONE_ALERT_SCAN_PAGE = 500;
+export const PHONE_ALERT_SCAN_PAGES = 100;
+/** Documents per batched read (getAll). */
+const BATCH = 100;
+const markerDocRef = (db: Firestore, uid: string) => db.doc(`users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}/${HOUSEHOLD_PLAN_COLLECTION}`);
 
 export interface PhoneAlertsJobReport {
   dryRun: boolean;
@@ -191,21 +198,38 @@ export class FirestorePlanDateSource implements PlanDateSource {
   }
 
   async listPlanDates(fromDay: string, toDay: string, limit: number): Promise<PlanDateRef[]> {
-    const ranged = (group: string) => this.db.collectionGroup(group).where("date", ">=", fromDay).where("date", "<=", toDay).limit(limit).get();
-    // A2-03: the household's dates first, then the old per-child rows. Each read stands alone: a
-    // refused household read (an index still building) never stops the old rows' alerts.
-    const [householdRead, legacyRead] = await Promise.allSettled([ranged(HOUSEHOLD_PLAN_COLLECTION), ranged(FAMILY_PLAN_COLLECTION)]);
-    if (householdRead.status === "rejected" && legacyRead.status === "rejected") throw householdRead.reason;
-    for (const [name, read] of [[HOUSEHOLD_PLAN_COLLECTION, householdRead], [FAMILY_PLAN_COLLECTION, legacyRead]] as const) {
-      if (read.status === "rejected") logger.error("Phone alerts job: plan read failed", undefined, { collection: name, errorMessage: (read.reason as Error)?.message });
-    }
-    const household = householdRead.status === "fulfilled" ? householdRead.value.docs : [];
-    const legacy = legacyRead.status === "fulfilled" ? legacyRead.value.docs : [];
-    const householdOk = householdRead.status === "fulfilled";
+    const db = this.db;
+    const ranged = (group: string) => db.collectionGroup(group).where("date", ">=", fromDay).where("date", "<=", toDay);
+    // A2-03 review (D): one marker read per owner per run, batched (getAll) and cached, never one per old row.
+    const markers = new Map<string, ScopeMarker | null>();
+    const loadMarkers = async (uids: Iterable<string>) => {
+      const missing = [...new Set(uids)].filter((u) => !markers.has(u));
+      for (let i = 0; i < missing.length; i += BATCH) {
+        const chunk = missing.slice(i, i + BATCH);
+        try {
+          const snaps = await db.getAll(...chunk.map((u) => markerDocRef(db, u)));
+          snaps.forEach((snap, j) => markers.set(chunk[j], parseMarker(snap.exists ? snap.data() : null)));
+        } catch {
+          for (const u of chunk) markers.set(u, null); // unreadable: never alert from a row that may be stale
+        }
+      }
+    };
+    // The household's dates: their own query (never starved by old rows).
+    const householdRead = await ranged(HOUSEHOLD_PLAN_COLLECTION).limit(limit).get().then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }));
+    // The old per-child rows, paged: an old row of a carried child the carry already handled is
+    // skipped BEFORE it counts toward the limit, so a backlog of them never crowds out the rest.
+    const legacyRead = await this.scanLegacy(ranged(FAMILY_PLAN_COLLECTION), limit, householdRead.ok, loadMarkers, markers).then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }));
+    if ("e" in householdRead && "e" in legacyRead) throw householdRead.e;
+    if ("e" in householdRead) logger.error("Phone alerts job: plan read failed", undefined, { collection: HOUSEHOLD_PLAN_COLLECTION, errorMessage: (householdRead.e as Error)?.message });
+    if ("e" in legacyRead) logger.error("Phone alerts job: plan read failed", undefined, { collection: FAMILY_PLAN_COLLECTION, errorMessage: (legacyRead.e as Error)?.message });
+    const household = "v" in householdRead ? householdRead.v.docs : [];
+    const legacy = "v" in legacyRead ? legacyRead.v.rows : [];
+    const householdOk = householdRead.ok;
 
     // Every date, by owner/id: the household row unless a newer old row replaces it.
     const chosen = new Map<string, PlanDateRef>();
     const homeOf = new Map<string, FamilyPlanDate | null>();
+    const householdOwners: string[] = [];
     for (const doc of household) {
       // users/{uid}/householdPlanDates/{id}
       const parts = doc.ref.path.split("/");
@@ -213,49 +237,55 @@ export class FirestorePlanDateSource implements PlanDateSource {
       const item = { id: doc.id, ...doc.data() };
       const key = `${parts[1]}/${doc.id}`;
       homeOf.set(key, isPlanDate(item) ? item : null);
+      householdOwners.push(parts[1]);
       if (isPlanDate(item)) chosen.set(key, { ownerUid: parts[1], childId: "", item });
     }
 
-    // The old rows face the same filter whether or not the household query ran: the marker
-    // (a document read, no index) says which children are carried and to which watermark,
-    // and the household copy of the date (a document read too) says whether it was cancelled,
-    // moved or answered there. A carried child's old row counts only when it is a late write.
-    const markers = new Map<string, Promise<ScopeMarker | null>>();
-    const markerOf = (uid: string) => {
-      let p = markers.get(uid);
-      if (!p) { p = householdMarker(this.db, uid).catch(() => null); markers.set(uid, p); }
-      return p;
-    };
-    const homeRowOf = async (uid: string, id: string): Promise<FamilyPlanDate | null | undefined> => {
-      const key = `${uid}/${id}`;
-      if (homeOf.has(key)) return homeOf.get(key);
-      try {
-        const snap = await householdDateRef(this.db, uid, id).get();
-        const item = snap.exists ? { id, ...(snap.data() as object) } : null;
-        const row = item && isPlanDate(item) ? item : null;
-        homeOf.set(key, row);
-        return row;
-      } catch {
-        return undefined; // unreadable: the old row is not trusted against it
+    // C: a household date carried from a child, untouched since the carry (its time is the
+    // ledger's), whose old row the older client deleted, is not a date any more. Read only from a
+    // complete scan of the old rows (every page read, none refused): an old row unchanged since the
+    // carry has the household copy's day, so a complete scan of the same days would hold it.
+    if ("v" in legacyRead && legacyRead.v.complete) {
+      await loadMarkers(householdOwners);
+      const oldKeys = new Set(legacyRead.v.seen);
+      for (const [key, ref] of chosen) {
+        const marker = markers.get(ref.ownerUid);
+        if (!marker?.sources) continue;
+        for (const [childId, ledger] of Object.entries(marker.sources)) {
+          const recorded = ledger[ref.item.id];
+          if (recorded === undefined || recorded !== (typeof ref.item.updatedAt === "string" ? ref.item.updatedAt : "")) continue;
+          if (oldKeys.has(`${ref.ownerUid}/${childId}/${ref.item.id}`)) continue;
+          const next = dropCarriedChild(ref.item, childId);
+          if (next === ref.item) continue;
+          if (!next) { chosen.delete(key); break; }
+          ref.item = next;
+        }
       }
-    };
-    for (const doc of legacy) {
-      // users/{uid}/children/{childId}/familyPlanDates/{id}
-      const parts = doc.ref.path.split("/");
-      if (parts.length !== 6 || parts[0] !== "users" || parts[2] !== "children") continue;
-      const [, uid, , childId] = parts;
-      const item = { id: doc.id, ...doc.data() };
-      if (!isPlanDate(item)) continue;
-      const marker = await markerOf(uid);
-      if (!marker) continue; // the marker is unreadable: never alert from a row that may be stale
+    }
+
+    // The old rows face the same filter whether or not the household query ran: the marker
+    // says which children are carried and which old rows the carry handled, and the household
+    // copy of the date (a document read, batched) says whether it was cancelled, moved or answered there.
+    const needHome = legacy.filter((r) => !homeOf.has(`${r.uid}/${r.id}`)).map((r) => ({ uid: r.uid, id: r.id }));
+    const unreadable = new Set<string>();
+    for (let i = 0; i < needHome.length; i += BATCH) {
+      const chunk = [...new Map(needHome.slice(i, i + BATCH).map((x) => [`${x.uid}/${x.id}`, x])).values()];
+      try {
+        const snaps = await db.getAll(...chunk.map((x) => householdDateRef(db, x.uid, x.id)));
+        snaps.forEach((snap, j) => {
+          const { uid, id } = chunk[j];
+          const item = snap.exists ? { id, ...(snap.data() as object) } : null;
+          homeOf.set(`${uid}/${id}`, item && isPlanDate(item) ? item : null);
+        });
+      } catch {
+        for (const x of chunk) unreadable.add(`${x.uid}/${x.id}`); // unreadable: the old row is not trusted against it
+      }
+    }
+    for (const { uid, childId, id, item, stale } of legacy) {
+      const key = `${uid}/${id}`;
+      if (unreadable.has(key)) continue;
+      const home = homeOf.get(key) ?? null;
       const at = typeof item.updatedAt === "string" ? item.updatedAt : "";
-      const stale = marker.children.includes(childId) && !(at && at > (marker.carriedAt[childId] ?? ""));
-      // A stale old row is never the date. With the household query refused, its household copy
-      // (read by id) still alerts, so a carried date is not silenced while the index builds.
-      if (stale && householdOk) continue;
-      const home = await homeRowOf(uid, doc.id);
-      if (home === undefined) continue;
-      const key = `${uid}/${doc.id}`;
       if (stale || (home && (typeof home.updatedAt === "string" ? home.updatedAt : "") >= at)) {
         if (!home) continue;
         // The household's copy is the date (cancelled, moved or answered there): it alerts, if open and in the window.
@@ -264,9 +294,54 @@ export class FirestorePlanDateSource implements PlanDateSource {
       }
       const kept = chosen.get(key);
       if (kept && kept.childId && (typeof kept.item.updatedAt === "string" ? kept.item.updatedAt : "") >= at) continue;
-      chosen.set(key, { ownerUid: uid, childId, item });
+      chosen.set(key, { ownerUid: uid, childId, item: home ? mergeDateWrites(home, stampChild(item, childId)) : item });
     }
     return [...chosen.values()].filter((r) => r.item.status === "open").slice(0, limit);
+  }
+
+  /**
+   * The old per-child rows of the window, page by page (ordered by day, then path). A row the
+   * carry already handled (oldRowHandled) is dropped before it counts toward `limit` when the
+   * household read works (its household copy alerts instead); a page's owners' markers are read
+   * in one batch. `complete` is true when the scan reached the end of the window.
+   */
+  private async scanLegacy(
+    query: FirebaseFirestore.Query,
+    limit: number,
+    householdOk: boolean,
+    loadMarkers: (uids: Iterable<string>) => Promise<void>,
+    markers: ReadonlyMap<string, ScopeMarker | null>,
+  ): Promise<{ rows: Array<{ uid: string; childId: string; id: string; item: FamilyPlanDate; stale: boolean }>; seen: string[]; complete: boolean }> {
+    const rows: Array<{ uid: string; childId: string; id: string; item: FamilyPlanDate; stale: boolean }> = [];
+    const seen: string[] = [];
+    let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    for (let page = 0; page < PHONE_ALERT_SCAN_PAGES; page += 1) {
+      let q = query.orderBy("date").limit(PHONE_ALERT_SCAN_PAGE);
+      if (cursor) q = q.startAfter(cursor);
+      const snap = await q.get();
+      const docs = snap.docs;
+      const parsed = docs.map((doc) => {
+        // users/{uid}/children/{childId}/familyPlanDates/{id}
+        const parts = doc.ref.path.split("/");
+        if (parts.length !== 6 || parts[0] !== "users" || parts[2] !== "children") return null;
+        return { uid: parts[1], childId: parts[3], id: doc.id, item: { id: doc.id, ...doc.data() } };
+      }).filter((x): x is { uid: string; childId: string; id: string; item: Record<string, unknown> & { id: string } } => !!x);
+      await loadMarkers(parsed.map((p) => p.uid));
+      for (const p of parsed) {
+        seen.push(`${p.uid}/${p.childId}/${p.id}`);
+        if (!isPlanDate(p.item)) continue;
+        const marker = markers.get(p.uid);
+        if (!marker) continue; // the marker is unreadable: never alert from a row that may be stale
+        const at = typeof p.item.updatedAt === "string" ? p.item.updatedAt : undefined;
+        const stale = oldRowHandled(marker, p.childId, p.id, at);
+        if (stale && householdOk) continue; // handled by the carry: never counts toward the limit
+        if (rows.length >= limit) return { rows, seen, complete: false };
+        rows.push({ uid: p.uid, childId: p.childId, id: p.id, item: p.item, stale });
+      }
+      if (docs.length < PHONE_ALERT_SCAN_PAGE) return { rows, seen, complete: true };
+      cursor = docs[docs.length - 1];
+    }
+    return { rows, seen, complete: false };
   }
 }
 

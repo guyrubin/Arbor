@@ -45,7 +45,7 @@ describe("A2-03 · read the new home first, fall back to the old rows", () => {
     expect(r.rows.map((x) => x.id)).toEqual(["b"]);
     expect(r.children).toEqual(["leni"]);
     const done = homeFirst<Date_>([d("b")], [], ["dylan", "leni"]);
-    expect(done).toEqual({ rows: [d("b")], copyForward: [], children: [], watermarks: {} });
+    expect(done).toEqual({ rows: [d("b")], copyForward: [], children: [], watermarks: {}, ledger: {}, remove: [] });
   });
 
   it("the earlier child (the active child, listed first) wins a shared id; read marks keep the later open", () => {
@@ -170,5 +170,125 @@ describe("A2-03 (production) · an old-path write after the carry is never lost,
     expect(parseMarker(["dylan"])).toEqual({ children: ["dylan"], carriedAt: { dylan: NO_LATE_ROWS } });
     expect(parseMarker(["dylan"], { dylan: T1 })).toEqual({ children: ["dylan"], carriedAt: { dylan: T1 } });
     expect(parseMarker(null)).toEqual({ children: [], carriedAt: {} });
+  });
+});
+
+describe("A2-03 review · a late old write meets the household copy (A), deletions at the source (C), clock skew (E)", async () => {
+  const { mergeMarkers, oldRowHandled, dropCarriedChild, parseMarker } = await import("./scopeHomes");
+  const { answerRequest, applyChange, askAdult, cancelDate, createDate, editDate, mergeDateWrites } = await import("./familyPlan/model");
+  type P = import("./familyPlan/model").FamilyPlanDate;
+  const at = (r: P) => r.updatedAt;
+  const OWNER = "owner-1";
+  const CO = { uid: "co-1", role: "co_parent" as const };
+  const T0 = "2026-11-20T08:00:00.000Z";
+  const T1 = "2026-11-21T08:00:00.000Z";
+  const T2 = "2026-11-22T08:00:00.000Z";
+  const T3 = "2026-11-23T08:00:00.000Z";
+  const base = (childIds?: string[]) => createDate({ id: "a", kind: "event", title: "Synthetic class trip", date: "2026-12-01", time: "09:00", origin: "manual", ...(childIds ? { childIds } : {}) }, OWNER, T0);
+  const merge = (x: P, y: P) => mergeDateWrites(x, y);
+  const opts = (carried: Record<string, string>, extra: Record<string, unknown> = {}) => ({ stamp: stampChild, merge, changedAt: at, carriedAt: carried, ...extra });
+
+  it("A: an old client's later edit keeps the household's children and its cancel; erasing one child keeps the date for the other", () => {
+    const home = cancelDate(base(["dylan", "leni"]), OWNER, T1);
+    const old = editDate(base(), { title: "Synthetic class trip (coats)" }, OWNER, T2, "");
+    const r = homeFirst<P>([home], [{ childId: "dylan", rows: [old] }], ["dylan"], opts({ dylan: T0 }));
+    expect(r.rows).toHaveLength(1);
+    const merged = r.rows[0];
+    expect(merged.title).toBe("Synthetic class trip (coats)");
+    expect(merged.status).toBe("cancelled");
+    expect(merged.childIds?.sort()).toEqual(["dylan", "leni"]);
+    expect(merged.history.map((l) => l.kind)).toEqual(["added", "cancelled", "edited"]);
+    expect(r.copyForward).toEqual([merged]);
+    // Erasing Dylan no longer deletes the date Leni still has.
+    expect(householdAfterChildErase([merged], "dylan")).toEqual({ rewrite: [{ ...merged, childIds: ["leni"] }], remove: [] });
+  });
+
+  it("A: a move and an answered request the household recorded after the old copy's own change of those fields are not undone", () => {
+    const asked = askAdult(base(["dylan"]), OWNER, CO, "Can you?", T0);
+    const answered = answerRequest(asked, CO, "yes", asked.version, T1);
+    if (!answered.ok) throw new Error("synthetic answer failed");
+    const moved = applyChange(answered.item, { date: "2026-12-02", time: "10:00" }, OWNER, T1, "");
+    // The old client still had the asked copy and only edited the title, later.
+    const old = editDate(askAdult(base(), OWNER, CO, "Can you?", T0), { title: "Synthetic trip, new title" }, OWNER, T2, "");
+    const out = mergeDateWrites(moved, old);
+    expect(out.title).toBe("Synthetic trip, new title");
+    expect([out.date, out.time, out.version]).toEqual([moved.date, moved.time, moved.version]);
+    expect(out.request).toEqual(moved.request);
+    expect(out.holder).toEqual(moved.holder);
+    // Order does not matter.
+    expect(mergeDateWrites(old, moved)).toEqual(out);
+    // The old copy's own later cancel still wins its field.
+    expect(mergeDateWrites(moved, cancelDate(old, OWNER, T3)).status).toBe("cancelled");
+  });
+
+  it("C: a carried row the old client deleted at its source, untouched in the household since, is deleted", () => {
+    const carried = { ...base(["dylan"]), updatedAt: T1 };
+    const sources = { dylan: { a: T1 } };
+    const r = homeFirst<P>([carried], [{ childId: "dylan", rows: [] }], ["dylan"], opts({ dylan: T1 }, { sources, complete: ["dylan"], dropChild: dropCarriedChild }));
+    expect(r.rows).toEqual([]);
+    expect(r.remove).toEqual(["a"]);
+    // A date naming two children loses only that child.
+    const two = { ...carried, childIds: ["dylan", "leni"] };
+    const r2 = homeFirst<P>([two], [{ childId: "dylan", rows: [] }], ["dylan"], opts({ dylan: T1 }, { sources, complete: ["dylan"], dropChild: dropCarriedChild }));
+    expect(r2.rows).toEqual([{ ...two, childIds: ["leni"] }]);
+    expect(r2.copyForward).toEqual([{ ...two, childIds: ["leni"] }]);
+    expect(r2.remove).toEqual([]);
+    // A parent's saved read (no children) goes.
+    const saved = homeFirst<{ id: string; savedAt: string }>([{ id: "card-1", savedAt: T1 }], [{ childId: "dylan", rows: [] }], ["dylan"], { changedAt: (x) => x.savedAt, carriedAt: { dylan: T1 }, sources: { dylan: { "card-1": T1 } }, complete: ["dylan"], dropChild: dropCarriedChild });
+    expect(saved.rows).toEqual([]);
+    expect(saved.remove).toEqual(["card-1"]);
+  });
+
+  it("C: a household copy edited after the carry survives its source's deletion; an incomplete read deletes nothing", () => {
+    const edited = { ...base(["dylan"]), title: "Edited in the household", updatedAt: T2 };
+    const sources = { dylan: { a: T1 } };
+    const r = homeFirst<P>([edited], [{ childId: "dylan", rows: [] }], ["dylan"], opts({ dylan: T1 }, { sources, complete: ["dylan"], dropChild: dropCarriedChild }));
+    expect(r.rows).toEqual([edited]);
+    expect(r.remove).toEqual([]);
+    const carried = { ...base(["dylan"]), updatedAt: T1 };
+    const cached = homeFirst<P>([carried], [{ childId: "dylan", rows: [] }], ["dylan"], opts({ dylan: T1 }, { sources, complete: [], dropChild: dropCarriedChild }));
+    expect(cached.rows).toEqual([carried]);
+    expect(cached.remove).toEqual([]);
+  });
+
+  it("C/E: a first carry from a complete read records a ledger of every old row; a watermark-only child gains one", () => {
+    const one = { ...base(), id: "x", updatedAt: T1 };
+    const two = { ...base(), id: "y", updatedAt: T2 };
+    const first = homeFirst<P>([], [{ childId: "dylan", rows: [one, two] }], [], opts({}, { complete: ["dylan"] }));
+    expect(first.ledger).toEqual({ dylan: { x: T1, y: T2 } });
+    const upgrade = homeFirst<P>([], [{ childId: "dylan", rows: [one, two] }], ["dylan"], opts({ dylan: T2 }, { complete: ["dylan"] }));
+    expect(upgrade.rows).toEqual([]);
+    expect(upgrade.ledger).toEqual({ dylan: { x: T1, y: T2 } });
+    // Not from an incomplete read.
+    expect(homeFirst<P>([], [{ childId: "dylan", rows: [one] }], ["dylan"], opts({ dylan: T2 })).ledger).toEqual({});
+  });
+
+  it("E: with a ledger, an old client's write is late by what changed, not by its clock (a slow clock still carries)", () => {
+    const sources = { dylan: { x: T1 } };
+    // Written after the carry by a client whose clock runs a day behind: its time is BELOW the watermark.
+    const skewedNew = { ...base(), id: "new-from-slow-clock", updatedAt: T0 };
+    const skewedEdit = { ...base(), id: "x", title: "Slow clock edit", updatedAt: T0 };
+    const r = homeFirst<P>([], [{ childId: "dylan", rows: [skewedNew, skewedEdit] }], ["dylan"], opts({ dylan: T2 }, { sources, complete: ["dylan"] }));
+    expect(r.copyForward.map((x) => x.id).sort()).toEqual(["new-from-slow-clock", "x"]);
+    expect(r.ledger).toEqual({ dylan: { "new-from-slow-clock": T0, x: T0 } });
+    // Once recorded, neither comes back again.
+    const marker = mergeMarkers({ children: ["dylan"], carriedAt: { dylan: T2 }, sources }, { children: ["dylan"], carriedAt: { dylan: T2 }, sources: r.ledger });
+    expect(oldRowHandled(marker, "dylan", "x", T0)).toBe(true);
+    expect(oldRowHandled(marker, "dylan", "new-from-slow-clock", T0)).toBe(true);
+    // Without a ledger the watermark still decides (the documented skew window).
+    expect(oldRowHandled({ children: ["dylan"], carriedAt: { dylan: T2 } }, "dylan", "new-from-slow-clock", T0)).toBe(true);
+  });
+
+  it("B: two writers' markers merge monotonically, whatever order they land in", () => {
+    const a = { children: ["dylan"], carriedAt: { dylan: T2 }, sources: { dylan: { x: T2 } } };
+    const stale = { children: ["leni"], carriedAt: { leni: T1 } };
+    const older = { children: ["dylan"], carriedAt: { dylan: T1 } };
+    for (const [first, second] of [[a, stale], [stale, a]] as const) {
+      const m = mergeMarkers(mergeMarkers(mergeMarkers({ children: [], carriedAt: {} }, first), second), older);
+      expect(m.children).toEqual(["dylan", "leni"]);
+      expect(m.carriedAt).toEqual({ dylan: T2, leni: T1 });
+      expect(m.sources).toEqual({ dylan: { x: T2 } });
+    }
+    expect(parseMarker({ children: ["dylan"], carriedAt: { dylan: T1 }, sources: { dylan: { x: T1 }, stranger: { y: T1 } } })).toEqual({ children: ["dylan"], carriedAt: { dylan: T1 }, sources: { dylan: { x: T1 } } });
   });
 });

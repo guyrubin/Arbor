@@ -166,9 +166,9 @@ describe("H07 · the scope chip, and Kid Mode", () => {
     expect(markup).toContain('data-mock="add-child-modal"');
   });
 
-  it.each(["en", "he"] as const)("A2-03: Now and Family carry the family marker, stacked initials and the children's names; the same menu (%s)", (lang) => {
+  it.each(["en", "he"] as const)("A2-03: Family carries the family marker, stacked initials and the children's names; the same menu (%s)", (lang) => {
     h.lang = lang;
-    for (const tab of ["overview", "weekly", "family-plan"]) {
+    for (const tab of ["family-plan"]) {
       h.tab = tab;
       const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
       expect(markup, tab).toContain('data-scope="family"');
@@ -182,7 +182,7 @@ describe("H07 · the scope chip, and Kid Mode", () => {
   });
 
   it.each(["en", "he"] as const)("NOW-05 (critic): the phone strip draws the compact 'Family ▾' chip, its full name kept for assistive tech (%s)", (lang) => {
-    h.lang = lang; h.tab = "weekly";
+    h.lang = lang; h.tab = "family-plan";
     const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "strip" }));
     const label = markup.match(/data-scope-label[^>]*>([^<]*)</)?.[1];
     expect(label).toBe(translate(lang, "scope.family.bare"));
@@ -194,8 +194,21 @@ describe("H07 · the scope chip, and Kid Mode", () => {
     expect(desk.match(/data-scope-label[^>]*>([^<]*)</)?.[1]).not.toBe(translate(lang, "scope.family.bare"));
   });
 
+  it.each(["en", "he"] as const)("A2-03 review (F): Now and coach/Ask keep the dark child chip naming the child in view: every /chat request carries one child (%s)", (lang) => {
+    h.lang = lang;
+    for (const tab of ["overview", "weekly", "coach"]) {
+      h.tab = tab;
+      const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+      expect(markup, tab).toContain('data-scope="child"');
+      expect(markup, tab).toContain("scope-chip is-dark");
+      expect(markup, tab).not.toContain("data-scope-faces");
+      expect(text(markup).replace(/[\u2066-\u2069]/g, ""), tab).not.toContain(lang === "he" ? "משפחה · " : "Family · ");
+      expect(text(markup), tab).toContain((h.active as { name: string }).name);
+    }
+  });
+
   it("A2-03 rule 3: with one child the family marker is the child chip (no 'Family ·')", () => {
-    h.tab = "overview"; h.profiles = [LENI];
+    h.tab = "family-plan"; h.profiles = [LENI];
     const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
     expect(markup).toContain('data-scope="child"');
     expect(markup).not.toMatch(/Family ·/);

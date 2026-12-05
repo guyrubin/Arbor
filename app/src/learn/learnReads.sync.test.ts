@@ -47,7 +47,7 @@ const h = vi.hoisted(() => {
     server.set(row.id, row);
     publish();
   };
-  const useChildCollection = () => ({ items: serverItems, loaded: true, error: false, confirmed: state.confirmed, remote: true, upsert, remove: async () => {}, replaceAll: async () => {}, isCurrent: () => true });
+  const useChildCollection = () => ({ items: serverItems, loaded: true, error: false, confirmed: state.confirmed, remote: true, upsert, remove: async (id: string) => { if (state.failWrites) throw new Error("permission-denied"); state.writes += 1; server.delete(id); publish(); }, replaceAll: async () => {}, isCurrent: () => true });
   const runtime = () => {
     const ctx = { slots: [] as Slot[], i: 0, effects: [] as (() => void)[], dirty: false };
     return <T,>(hook: () => T): T => {
@@ -326,5 +326,27 @@ describe("A2-03 (production) — an old-path write after the carry (an older cac
     d.run(); await flush(); d.run(); await flush();
     expect(d.run().readIds).toEqual([]);
     expect(h.server.size).toBe(0);
+  });
+});
+
+describe("A2-03 review (C) — an older client's delete on the old path is carried, an edit made after the carry is not undone", () => {
+  const OLD = [
+    { id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" },
+    { id: "kept-card", cardId: "kept-card", readAt: "2026-11-09T08:00:00.000Z" },
+  ];
+
+  it("a carried read mark its old client removed at the source disappears; one re-read since the carry survives", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: JSON.stringify(OLD) });
+    d.run(); await flush(); d.run(); await flush(); d.run(); await flush();
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads.sources") ?? "{}")).toEqual({ [KID]: { "old-card": OLD[0].readAt, "kept-card": OLD[1].readAt } });
+    // Since the carry, the parent re-opened kept-card in the new home (a newer read).
+    h.server.set("kept-card", { id: "kept-card", cardId: "kept-card", readAt: "2026-11-20T08:00:00.000Z" }); h.publish();
+    // Then an older client, which knows only the per-child path, removed both there.
+    d.map.set(`arbor.learnReads.${KID}`, JSON.stringify([]));
+    const again = device(Object.fromEntries(d.map));
+    again.run(); await flush(); again.run(); await flush(); again.run(); await flush();
+    expect(h.server.has("old-card")).toBe(false);
+    expect(h.server.get("kept-card")?.readAt).toBe("2026-11-20T08:00:00.000Z");
+    expect(again.run().readIds).toEqual(["kept-card"]);
   });
 });

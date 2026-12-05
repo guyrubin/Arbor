@@ -23,6 +23,13 @@
  * carried once and never duplicated (ids key both homes). The old rows stay
  * where they are (CHILD_SUBCOLLECTIONS still exports and erases them).
  *
+ * Review fixes (docs/adr/0007-household-scope-migration.md): a late old write
+ * is MERGED with the household copy (the merge option), never a wholesale replace; the
+ * marker is written monotonically (mergeMarkers); the marker's carry LEDGER
+ * records each old row handled and its time, so a carried child's old rows are
+ * judged by what changed rather than by a client clock, and an old client's
+ * delete of a carried row reaches the household (homeFirst `complete`).
+ *
  * The household is the account: the owner's children and the adults the owner
  * let in on a live family_workspace grant (server/householdPlan.ts reads the
  * same homes for the co-parent, the carer, the calendar feed and phone
@@ -74,14 +81,38 @@ export const accountHomeKey = (name: string): string => `arbor.${name}.@${ACCOUN
 /** A watermark above every ISO time: a carried child whose carry time is unknown reads no late rows. */
 export const NO_LATE_ROWS = "\uffff";
 
-/** The marker: the children carried, and each one's watermark (see the header). */
+/**
+ * The carry ledger (A2-03 review, E): per carried child, every old row id the carry handled and
+ * the write time (ROW_CHANGED_AT, "" when the row had none) it had then. A child with a ledger is
+ * judged by it, not by the watermark: an old row whose time differs from its ledger entry, or that
+ * is absent from it, was written after the carry, whatever the old client's clock said; a ledger
+ * entry whose old row is gone was deleted by the old client (C). A child carried before ledgers
+ * (watermark only) gains a full one on its next complete read.
+ */
+export type CarryLedger = Record<string, Record<string, string>>;
+
+/** The marker: the children carried, each one's watermark, and (once written) each one's ledger. */
 export interface ScopeMarker {
   children: string[];
   carriedAt: Record<string, string>;
+  sources?: CarryLedger;
 }
 
-/** Parse a stored marker: `{ children, at, carriedAt }` (Firestore), or a bare child-id array (sandbox, before watermarks). */
-export function parseMarker(data: unknown, watermarks?: unknown): ScopeMarker {
+function parseLedger(raw: unknown, children: readonly string[]): CarryLedger | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: CarryLedger = {};
+  for (const c of children) {
+    const entries = (raw as Record<string, unknown>)[c];
+    if (!entries || typeof entries !== "object" || Array.isArray(entries)) continue;
+    const ledger: Record<string, string> = {};
+    for (const [id, at] of Object.entries(entries as Record<string, unknown>)) if (id && typeof at === "string") ledger[id] = at;
+    out[c] = ledger;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Parse a stored marker: `{ children, at, carriedAt, sources }` (Firestore), or a bare child-id array (sandbox, before watermarks). */
+export function parseMarker(data: unknown, watermarks?: unknown, sources?: unknown): ScopeMarker {
   const obj = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
   const rawChildren = Array.isArray(data) ? data : obj?.children;
   const children = Array.isArray(rawChildren) ? [...new Set(rawChildren.filter((c): c is string => typeof c === "string" && !!c))] : [];
@@ -93,7 +124,58 @@ export function parseMarker(data: unknown, watermarks?: unknown): ScopeMarker {
     // A marker written before watermarks: its one time stands for every child it lists.
     carriedAt[c] = typeof w === "string" ? w : at;
   }
-  return { children, carriedAt };
+  const ledger = parseLedger(obj?.sources ?? sources, children);
+  return ledger ? { children, carriedAt, sources: ledger } : { children, carriedAt };
+}
+
+/**
+ * B: two writers' markers made one, monotonically: the union of carried children, each child's
+ * LATER watermark, and the union of ledgers (an id both name keeps `incoming`'s time, the newer
+ * observation of that old row). Whatever order two devices write in, no carried child is dropped
+ * and no watermark moves back.
+ */
+export function mergeMarkers(stored: ScopeMarker, incoming: ScopeMarker): ScopeMarker {
+  const children = [...new Set([...stored.children, ...incoming.children])].sort();
+  const carriedAt: Record<string, string> = {};
+  for (const c of children) {
+    const a = stored.carriedAt[c];
+    const b = incoming.carriedAt[c];
+    const w = typeof a === "string" && typeof b === "string" ? (a > b ? a : b) : typeof a === "string" ? a : b;
+    if (typeof w === "string") carriedAt[c] = w;
+  }
+  const sources: CarryLedger = {};
+  for (const c of children) {
+    const a = stored.sources?.[c];
+    const b = incoming.sources?.[c];
+    if (a || b) sources[c] = { ...(a ?? {}), ...(b ?? {}) };
+  }
+  return Object.keys(sources).length ? { children, carriedAt, sources } : { children, carriedAt };
+}
+
+/** The marker as stored in Firestore (sandbox keeps the same three parts under three keys). */
+export function serializeMarker(marker: ScopeMarker, nowIso: string): { children: string[]; carriedAt: Record<string, string>; sources: CarryLedger; at: string } {
+  const unique = [...new Set(marker.children)].sort();
+  const carriedAt: Record<string, string> = {};
+  const sources: CarryLedger = {};
+  for (const c of unique) {
+    if (typeof marker.carriedAt[c] === "string") carriedAt[c] = marker.carriedAt[c];
+    if (marker.sources?.[c]) sources[c] = { ...marker.sources[c] };
+  }
+  return { children: unique, carriedAt, sources, at: nowIso };
+}
+
+/**
+ * Has the carry already handled this old row (so it is never shown or carried again)? Not for a
+ * child not yet carried. With the child's ledger: exactly when the row's time is the one recorded
+ * (clock-independent). Without one (carried before ledgers): when its time is at or below the
+ * child's watermark, or it has none.
+ */
+export function oldRowHandled(marker: ScopeMarker, childId: string, rowId: string, at: string | undefined): boolean {
+  if (!marker.children.includes(childId)) return false;
+  const ledger = marker.sources?.[childId];
+  if (ledger) return Object.prototype.hasOwnProperty.call(ledger, rowId) && ledger[rowId] === (at ?? "");
+  const mark = marker.carriedAt[childId] ?? NO_LATE_ROWS;
+  return !at || at <= mark;
 }
 
 export type Row = { id: string };
@@ -106,12 +188,16 @@ export interface LegacyRows<T extends Row> {
 export interface HomeFirst<T extends Row> {
   /** What the reader shows: the new home's rows, then the old rows not yet carried. */
   rows: T[];
-  /** Old rows to copy into the new home (not already there by id). */
+  /** Old rows to copy into the new home (not already there by id), and household rows a carried deletion rewrote. */
   copyForward: T[];
   /** The children whose old rows this read covered (the marker gains them once copied). */
   children: string[];
   /** Each child's watermark after this read, where it moved (a newly carried child always has one). */
   watermarks: Record<string, string>;
+  /** Ledger entries to add to the marker (only from complete reads). */
+  ledger: CarryLedger;
+  /** Household rows an old client deleted at their source, unchanged since the carry: delete them. */
+  remove: string[];
 }
 
 /**
@@ -122,12 +208,22 @@ export interface HomeFirst<T extends Row> {
  * buried under the watermark that carry records. Between two children
  * the earlier one (the active child first) wins, unless `prefer` says the
  * later row should replace it (read marks keep the latest open).
- * `stamp` lets a household row name the child it came from.
+ * `stamp` lets a household row name the child it came from; the merge option makes a
+ * newer old row and the household row it meets one row (A: household dates
+ * keep every named child and the household-only state recorded after the old
+ * row's own change), instead of the old row replacing it wholesale.
  *
  * With `changedAt`, the old rows of a child already in `migrated` are read too:
- * a row written after that child's watermark (`carriedAt`) is LATE and is shown
- * and copied forward when the new home lacks it or holds an older write of it;
- * every late row moves the watermark, so the next read skips it (no duplicate).
+ * a row not yet handled (oldRowHandled: by the ledger, else the watermark) is
+ * LATE and is shown and copied forward when the new home lacks it or holds an
+ * older write of it; it is recorded in the ledger (and moves the watermark),
+ * so the next read skips it (no duplicate).
+ *
+ * `complete` names the children whose old rows were read whole from the server
+ * (not a cache, not a page): only those gain ledger entries they did not have,
+ * and only for those is a ledger entry whose old row is gone read as a delete
+ * (C): when the household copy is unchanged since the carry (its time is the
+ * ledger's), `dropChild` takes that child off it (null: the row goes).
  */
 export function homeFirst<T extends Row>(
   home: readonly T[],
@@ -136,36 +232,75 @@ export function homeFirst<T extends Row>(
   opts: {
     prefer?: (kept: T, other: T) => boolean;
     stamp?: (row: T, childId: string) => T;
+    merge?: (a: T, b: T) => T;
     changedAt?: (row: T) => string | undefined;
     carriedAt?: Readonly<Record<string, string>>;
+    sources?: Readonly<CarryLedger>;
+    complete?: readonly string[];
+    dropChild?: (row: T, childId: string) => T | null;
   } = {},
 ): HomeFirst<T> {
   const done = new Set(migrated);
+  const whole = new Set(opts.complete ?? []);
   const homeById = new Map(home.map((r) => [r.id, r]));
   const carried = new Map<string, T>();
   const late = new Map<string, T>();
+  const rewritten = new Map<string, T>();
+  const removed = new Set<string>();
   const children: string[] = [];
   const watermarks: Record<string, string> = {};
+  const ledger: CarryLedger = {};
   const t = opts.changedAt;
+  const marker: ScopeMarker = { children: [...migrated], carriedAt: { ...(opts.carriedAt ?? {}) }, ...(opts.sources ? { sources: opts.sources as CarryLedger } : {}) };
+  const record = (childId: string, id: string, at: string) => { (ledger[childId] ??= {})[id] = at; };
+  const takeLate = (raw: T, childId: string, at: string) => {
+    const row = opts.stamp ? opts.stamp(raw, childId) : raw;
+    const kept = late.get(raw.id);
+    if (kept && (t?.(kept) ?? "") >= at) {
+      if (opts.merge) late.set(raw.id, opts.merge(kept, row));
+      return;
+    }
+    const base = kept ?? homeById.get(raw.id);
+    late.set(raw.id, base && opts.merge ? opts.merge(base, row) : row);
+  };
   for (const { childId, rows } of legacy) {
     if (!childId) continue;
+    const isWhole = whole.has(childId);
     if (done.has(childId)) {
       if (!t) continue;
+      const hadLedger = !!opts.sources?.[childId];
       const mark = opts.carriedAt?.[childId] ?? NO_LATE_ROWS;
       let next = mark;
+      const seen = new Set<string>();
       for (const raw of rows) {
         if (!raw || typeof raw.id !== "string" || !raw.id) continue;
-        const at = t(raw);
-        if (!at || at <= mark) continue;
-        if (at > next) next = at;
+        seen.add(raw.id);
+        const at = t(raw) ?? "";
+        if (oldRowHandled(marker, childId, raw.id, at)) {
+          // A child carried before ledgers gains a whole one from a complete read.
+          if (!hadLedger && isWhole) record(childId, raw.id, at);
+          continue;
+        }
+        if (hadLedger || isWhole) record(childId, raw.id, at);
+        if (at && at > next) next = at;
         const inHome = homeById.get(raw.id);
         const homeAt = inHome ? t(inHome) ?? "" : "";
         if (inHome && homeAt >= at) continue;
-        const kept = late.get(raw.id);
-        if (kept && (t(kept) ?? "") >= at) continue;
-        late.set(raw.id, opts.stamp ? opts.stamp(raw, childId) : raw);
+        takeLate(raw, childId, at);
       }
       if (next !== mark) watermarks[childId] = next;
+      // C: a ledger entry whose old row is gone, its household copy untouched since the carry.
+      if (hadLedger && isWhole) {
+        for (const [id, at] of Object.entries(opts.sources![childId])) {
+          if (seen.has(id) || late.has(id) || removed.has(id)) continue;
+          const current = rewritten.get(id) ?? homeById.get(id);
+          if (!current || (t(current) ?? "") !== at) continue;
+          const next2 = opts.dropChild ? opts.dropChild(current, childId) : null;
+          if (next2 === current) continue;
+          if (next2) rewritten.set(id, next2);
+          else { removed.add(id); rewritten.delete(id); }
+        }
+      }
       continue;
     }
     children.push(childId);
@@ -174,33 +309,47 @@ export function homeFirst<T extends Row>(
       if (!raw || typeof raw.id !== "string" || !raw.id) continue;
       const at = t?.(raw);
       if (at && at > next) next = at;
+      if (isWhole && t) record(childId, raw.id, at ?? "");
       const inHome = homeById.get(raw.id);
       if (inHome) {
         // The household wins by id unless this old row is a NEWER write of it (an old-path edit
         // made after the household copy, before this child's first carry): that edit is shown and
         // carried, never dropped under the watermark this carry records.
         if (!t || !at || at <= (t(inHome) ?? "")) continue;
-        const kept = late.get(raw.id);
-        if (kept && (t(kept) ?? "") >= at) continue;
-        late.set(raw.id, opts.stamp ? opts.stamp(raw, childId) : raw);
+        takeLate(raw, childId, at);
         continue;
       }
       const row = opts.stamp ? opts.stamp(raw, childId) : raw;
       const kept = carried.get(row.id);
       if (!kept || (opts.prefer && opts.prefer(kept, row))) carried.set(row.id, row);
     }
+    if (isWhole && t) ledger[childId] ??= {};
     watermarks[childId] = next;
   }
   for (const [id, row] of late) carried.set(id, row);
-  const copyForward = [...carried.values()];
-  const rows = late.size ? home.filter((r) => !late.has(r.id)) : [...home];
-  return { rows: [...rows, ...copyForward], copyForward, children, watermarks };
+  const copyForward = [...carried.values(), ...[...rewritten.values()].filter((r) => !carried.has(r.id))];
+  const shown = home.filter((r) => !late.has(r.id) && !removed.has(r.id)).map((r) => rewritten.get(r.id) ?? r);
+  return { rows: [...shown, ...[...carried.values()]], copyForward, children, watermarks, ledger, remove: [...removed] };
 }
 
 /** A household date carried from one child names that child (DS-Scope: a date names the children it concerns). */
 export function stampChild<T extends Row & { childIds?: string[] }>(row: T, childId: string): T {
   const ids = Array.isArray(row.childIds) ? row.childIds.filter((c) => typeof c === "string") : [];
   return { ...row, childIds: ids.includes(childId) ? ids : [...ids, childId] };
+}
+
+/**
+ * C: an old client deleted a carried row at its source. A household date that names the child
+ * loses it (and goes when it named only that child); a date that does not name the child is not
+ * that child's to delete; a row with no children (the parent's saved reads and read marks) goes.
+ */
+export function dropCarriedChild<T extends Row>(row: T, childId: string): T | null {
+  const ids = (row as { childIds?: unknown }).childIds;
+  if (!Array.isArray(ids)) return null;
+  const named = ids.filter((c): c is string => typeof c === "string");
+  if (!named.includes(childId)) return row;
+  const rest = named.filter((c) => c !== childId);
+  return rest.length ? ({ ...row, childIds: rest } as T) : null;
 }
 
 /** Read marks: the later open wins. */

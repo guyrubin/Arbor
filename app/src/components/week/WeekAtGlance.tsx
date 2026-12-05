@@ -206,8 +206,8 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
       <header className="wk14-head">
         <div className="wk14-headtext">
           <span className="wk14-headrow">
-            {/* NOW-05 / A2-03: the shell's scope chip is the screen's one marker ("Family · Dylan
-                and Leni" since the plan is the household's), so the page draws no chip of its own.
+            {/* NOW-05 / A2-03: the shell's scope chip is the screen's one marker (the child in view on
+                Now, whose Arbor Line asks about that one child), so the page draws no chip of its own.
                 On the phone the shell header already reads chip · NOW › WEEK, so the eyebrow keeps
                 only the span. */}
             <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{phone ? span : c.eyebrow(span)}</span>

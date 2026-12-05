@@ -10,7 +10,7 @@ import { useGameVoice } from "../../game/useGameVoice";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
 import { studioActivityFits, type StudioActivityId } from "../studioCatalog";
 import {
-  STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, isOnStage, readStageDraft, stageHasProps, stageLines, stagePhase, stageReduce,
+  STAGE_PROPS, STAGE_PROP_CELL, STAGE_SPOTS, STAGE_START, canUndo, stageSpotOrder, isOnStage, readStageDraft, stageHasProps, stageLines, stagePhase, stageReduce,
   storyStageCopy, writeStageDraft, type StageAction, type StagePropId, type StageState,
 } from "./storyStageModel";
 import { STUDIO3_ROOMS } from "./studio3Rooms";
@@ -92,7 +92,10 @@ export default function StoryStage({ onActivity, onBooks, initial }: StoryStageP
       <div className="s3-stage__plate" dir="ltr">
         <img src={STUDIO3_STAGE.plate.src800} srcSet={`${STUDIO3_STAGE.plate.src800} 800w, ${STUDIO3_STAGE.plate.srcLarge} ${STUDIO3_STAGE.plate.largeWidth}w`} sizes="(max-width: 640px) 240vw, 110vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
         <div className="s3-stage__map">
-          {STAGE_SPOTS.map((spot, i) => {
+          {/* Spots in the child's reading order (HE: right to left) so focus and a screen reader
+              cross the stage the way the show narrates it; each keeps its painted place. */}
+          {stageSpotOrder(lang).map((i) => {
+            const spot = STAGE_SPOTS[i];
             const prop = state.placed[i];
             const name = copy.spotNames[spot.key];
             return <button key={spot.key} type="button" className="s3-stage__spot" data-stage-spot={spot.key} data-filled={!!prop} data-ready={!!state.picked}

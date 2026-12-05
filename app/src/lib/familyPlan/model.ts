@@ -492,6 +492,47 @@ export function editDate(
   return next;
 }
 
+/* ── A2-03 review (A): two writes of one date made one ─────────────────────
+   During the household rollout an older client may still write a date on the
+   old per-child path after the household changed it. Neither copy replaces the
+   other wholesale: the newer write is the base, every child either names is
+   kept, the histories are joined, and each group of fields comes from the copy
+   whose own history line for that group is the later one (a cancel, a move, an
+   answer or a hand-over the household recorded after the old copy's last
+   change of the same fields stays). Field times are the history lines' times;
+   a group neither copy's history names keeps the newer write. */
+const FIELD_GROUPS: ReadonlyArray<{ kinds: readonly FamilyPlanHistoryKind[]; fields: readonly (keyof FamilyPlanDate)[] }> = [
+  { kinds: ["done", "cancelled"], fields: ["status", "doneAt"] },
+  { kinds: ["changed"], fields: ["date", "time", "version", "previous", "pendingChange", "sourceLine", "sourceLineNo"] },
+  { kinds: ["asked", "took", "accepted", "declined", "request_closed"], fields: ["request", "holder"] },
+  { kinds: ["edited"], fields: ["title", "kind"] },
+  { kinds: ["prep_added"], fields: ["prep"] },
+];
+
+const lastLineAt = (item: FamilyPlanDate, kinds: readonly FamilyPlanHistoryKind[]): string =>
+  (Array.isArray(item.history) ? item.history : []).reduce((m, l) => (l && kinds.includes(l.kind) && typeof l.at === "string" && l.at > m ? l.at : m), "");
+
+const lineKey = (l: FamilyPlanHistory) => `${l.at}|${l.kind}|${l.by ?? ""}|${l.version ?? ""}|${l.who ?? ""}`;
+
+export function mergeDateWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPlanDate {
+  const [older, newer] = (a.updatedAt ?? "") > (b.updatedAt ?? "") ? [b, a] : [a, b];
+  const out: FamilyPlanDate = { ...newer };
+  const patch = out as unknown as Record<string, unknown>;
+  for (const g of FIELD_GROUPS) {
+    if (lastLineAt(older, g.kinds) <= lastLineAt(newer, g.kinds)) continue;
+    for (const f of g.fields) {
+      if (Object.prototype.hasOwnProperty.call(older, f)) patch[f] = (older as unknown as Record<string, unknown>)[f];
+      else delete patch[f];
+    }
+  }
+  const lines = new Map<string, FamilyPlanHistory>();
+  for (const l of [...(older.history ?? []), ...(newer.history ?? [])]) if (l && typeof l.at === "string") lines.set(lineKey(l), l);
+  out.history = [...lines.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-HISTORY_MAX);
+  const ids = [...(Array.isArray(older.childIds) ? older.childIds : []), ...(Array.isArray(newer.childIds) ? newer.childIds : [])].filter((c): c is string => typeof c === "string" && !!c);
+  if (Array.isArray(older.childIds) || Array.isArray(newer.childIds)) out.childIds = [...new Set(ids)];
+  return out;
+}
+
 /* ── D5 (Arbor 2.0 Release 2, H05/H06/H08): each adult's usual week ───────────
    The optional usual-availability line for each adult ("free Thursday
    mornings"), typed by a parent and NEVER inferred: no calendar is read and
