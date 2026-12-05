@@ -12,8 +12,7 @@
  *     the child, so a reload after the child exists keeps them (Release 2).
  *  3. Who are these for? — a first name and a birthday (the same fields and
  *     consent as the child path) create the first child; then the kept rows are
- *     written to that child's existing `familyPlanDates` (no household model,
- *     collection or migration — that waits for the gate), and an optional
+ *     written to the household's plan (A2-03, lib/scopeMigration.ts), and an optional
  *     co-parent invite goes through the existing co_parent share.
  *  4. The first plan — completion lands on #/family-plan?view=weeks (Next two weeks).
  *
@@ -33,7 +32,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { api, EscalationRequiredError } from "../../lib/api";
 import { createDate, dayKey, isDay, isTime, type FamilyPlanDate, type FamilyPlanKind } from "../../lib/familyPlan/model";
 import type { FamilyPlanExtractItem } from "../../lib/familyPlan/draft";
-import { useChildCollection } from "../../hooks/useChildCollection";
+import { useHouseholdPlan } from "../../hooks/useFamilyPlan";
 import { validAbout, type FirstRunController, type FirstRunState } from "../../lib/onboardingFirstRun";
 import { whenLabel } from "../familyPlan/format";
 import { itemKindLabel, type ItemKindLabel } from "../../lib/familyPlan/kindLabel";
@@ -198,8 +197,8 @@ export function FamilyOpening({ state, controller, uid, fields, consent, onAddCh
   /** The address whose invite did not go: unchanged, the next save skips it. */
   const [inviteFailed, setInviteFailed] = useState<string | null>(null);
   const [readAt, setReadAt] = useState(() => state.worry.family?.readAt ?? 0);
-  // The literal name keeps the CHILD_SUBCOLLECTIONS sink scan exact (FAMILY_PLAN_COLLECTION).
-  const dates = useChildCollection<FamilyPlanDate>(state.childId ?? "", "familyPlanDates");
+  // A2-03: the kept dates land in the household's plan (users/{uid}/householdPlanDates).
+  const dates = useHouseholdPlan(state.childId ?? "", { enabled: !!state.childId });
   const saving = useRef(false);
   const kept = items.filter(keepableItem);
 

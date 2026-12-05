@@ -1,8 +1,9 @@
 /**
  * Family plan v1 — the co-parent's side, through the server.
  *
- * The family plan lives in the owner's child tree (users/{owner}/children/
- * {child}/familyPlanDates), which Firestore rules keep owner-only. A
+ * The family plan lives in the owner's household (A2-03: users/{owner}/
+ * householdPlanDates, old per-child rows read until carried forward;
+ * server/householdPlan.ts), which Firestore rules keep owner-only. A
  * co-parent who joined the family on a live `family_workspace` share grant
  * (server/coParent.ts) reaches it here, and only here:
  *   GET  /co-parent/:grantId/family-plan                  the plan's dates (a projection)
@@ -20,7 +21,8 @@ import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import type { ShareGrant, ShareStore } from "../sharing/shares.js";
 import { coParentAuthorized } from "./coParent.js";
-import { FAMILY_PLAN_COLLECTION, addDays, dayKey, isPlanDate, type FamilyPlanAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { addDays, dayKey, isPlanDate, type FamilyPlanAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { findPlanDate, listHouseholdPlan } from "./householdPlan.js";
 import { coParentAnswer, coParentDateView, coParentDone, coParentHandBack, type CoParentFamilyPlan, type CoParentPlanDate, type CoParentPlanError } from "../lib/familyPlan/coParentView.js";
 
 type Identity = { uid: string; email: string; emailVerified: boolean };
@@ -56,15 +58,14 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
   }
   async list(grant: ShareGrant, actorUid: string, fromDay: string): Promise<CoParentFamilyPlan | null> {
     const ref = this.child(grant);
-    const [child, rows] = await Promise.all([
-      ref.get(),
-      ref.collection(FAMILY_PLAN_COLLECTION).where("date", ">=", fromDay).orderBy("date").limit(60).get(),
-    ]);
+    // A2-03: the household's plan (the grant admits the co-parent to it), the grant's
+    // child's old rows read too until they are carried forward.
+    const [child, rows] = await Promise.all([ref.get(), listHouseholdPlan(this.db, grant.ownerUid, [grant.childId], fromDay)]);
     if (!child.exists) return null;
     return {
       childName: text(child.data()?.name, 120),
       ownerEmail: grant.ownerEmail,
-      dates: rows.docs.map((d) => d.data()).filter(isPlanDate).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
+      dates: rows.filter(isPlanDate).filter((d) => d.date >= fromDay).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 60).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
     };
   }
   async mutate(grant: ShareGrant, actor: Identity, dateId: string, change: Parameters<FamilyPlanCoParentSource["mutate"]>[3]): Promise<CoParentPlanDate> {
@@ -72,10 +73,10 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
       const grantDoc = await tx.get(this.db.doc(`shares/${grant.id}`));
       const current = grantDoc.data() as ShareGrant | undefined;
       if (!current || !coParentAuthorized(current, actor)) throw new PlanError("access_ended");
-      const ref = this.child(current).collection(FAMILY_PLAN_COLLECTION).doc(dateId);
-      const row = await tx.get(ref);
+      // A2-03: the household row, else the child's old row (copied forward on write).
+      const { item, ref } = await findPlanDate(this.db, current.ownerUid, current.childId, dateId, tx);
       // D5: the usual-week record is not a date; a co-parent can never answer or move it.
-      const result = change(row.exists && isPlanDate(row.data()) ? (row.data() as FamilyPlanDate) : null, adultOf(current, actor));
+      const result = change(item, adultOf(current, actor));
       if ("error" in result) throw new PlanError(result.error);
       if (result.changed) tx.set(ref, JSON.parse(JSON.stringify(result.item)));
       return coParentDateView(result.item, actor.uid);

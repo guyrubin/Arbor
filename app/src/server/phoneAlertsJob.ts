@@ -14,6 +14,7 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { FAMILY_PLAN_COLLECTION, isPlanDate } from "../lib/familyPlan/model.js";
+import { HOUSEHOLD_PLAN_COLLECTION, carriedChildren } from "./householdPlan.js";
 import {
   alertCandidates,
   alertText,
@@ -43,9 +44,13 @@ export interface PlanDateSource {
  */
 export type FamilyAdultsOf = (ownerUid: string, childId: string) => Promise<ReadonlySet<string>>;
 
-/** Live co-parents of one child, from the owner's share grants. */
-export const familyAdultsFromShares = (shares: Pick<ShareStore, "listByOwner">): FamilyAdultsOf => async (ownerUid, childId) => {
-  const grants = await shares.listByOwner(ownerUid, childId);
+/**
+ * Live co-parents of the household, from the owner's share grants. A2-03: a co-parent's
+ * family_workspace grant admits them to the household's plan whichever child it was made
+ * from, so every live co-parent grant of the owner counts (the child id is not a filter).
+ */
+export const familyAdultsFromShares = (shares: Pick<ShareStore, "listByOwner">): FamilyAdultsOf => async (ownerUid) => {
+  const grants = await shares.listByOwner(ownerUid);
   return new Set(
     grants
       .filter((g) => g.role === "co_parent" && g.accessMode === "family_workspace" && isShareActive(g) && typeof g.recipientUid === "string" && g.recipientUid)
@@ -175,21 +180,37 @@ export class FirestorePlanDateSource implements PlanDateSource {
   }
 
   async listPlanDates(fromDay: string, toDay: string, limit: number): Promise<PlanDateRef[]> {
-    const snap = await this.db.collectionGroup(FAMILY_PLAN_COLLECTION)
-      .where("date", ">=", fromDay)
-      .where("date", "<=", toDay)
-      .limit(limit)
-      .get();
+    const ranged = (group: string) => this.db.collectionGroup(group).where("date", ">=", fromDay).where("date", "<=", toDay).limit(limit).get();
+    // A2-03: the household's dates first, then the old per-child rows of children not yet carried.
+    const [household, legacy] = await Promise.all([ranged(HOUSEHOLD_PLAN_COLLECTION), ranged(FAMILY_PLAN_COLLECTION)]);
     const out: PlanDateRef[] = [];
-    for (const doc of snap.docs) {
+    const seen = new Set<string>();
+    const carried = new Map<string, Promise<string[]>>();
+    const carriedOf = (uid: string) => {
+      let p = carried.get(uid);
+      if (!p) { p = carriedChildren(this.db, uid).catch(() => []); carried.set(uid, p); }
+      return p;
+    };
+    for (const doc of household.docs) {
+      // users/{uid}/householdPlanDates/{id}
+      const parts = doc.ref.path.split("/");
+      if (parts.length !== 4 || parts[0] !== "users") continue;
+      const item = { id: doc.id, ...doc.data() };
+      if (!isPlanDate(item)) continue;
+      seen.add(`${parts[1]}/${doc.id}`);
+      if (item.status !== "open") continue;
+      out.push({ ownerUid: parts[1], childId: "", item });
+    }
+    for (const doc of legacy.docs) {
       // users/{uid}/children/{childId}/familyPlanDates/{id}
       const parts = doc.ref.path.split("/");
       if (parts.length !== 6 || parts[0] !== "users" || parts[2] !== "children") continue;
+      if (seen.has(`${parts[1]}/${doc.id}`) || (await carriedOf(parts[1])).includes(parts[3])) continue;
       const item = { id: doc.id, ...doc.data() };
       if (!isPlanDate(item) || item.status !== "open") continue;
       out.push({ ownerUid: parts[1], childId: parts[3], item });
     }
-    return out;
+    return out.slice(0, limit);
   }
 }
 

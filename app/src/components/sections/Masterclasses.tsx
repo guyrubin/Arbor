@@ -342,7 +342,8 @@ export default function Masterclasses() {
     <div className="fyw-head">
       <div className="fyw-col" style={{ gap: 6 }}>
         <span className="fyw-row" style={{ gap: 10 }}>
-          <span className="fyw-scope"><span className="av" aria-hidden="true">{(fy.scope[0] ?? "").toLocaleUpperCase()}</span>{fy.scope}</span>
+          {/* SHELL-02 / A2-03: the shell's scope chip ("You · Maya") is the screen's one marker,
+              so the page draws no "You" chip of its own. */}
           <span className="fyw-eyebrow">{fy.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(today))}</span>
         </span>
         <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>

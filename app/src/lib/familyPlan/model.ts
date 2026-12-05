@@ -3,8 +3,9 @@
  *
  * A Family plan date is one dated thing about the child's kindergarten or
  * school day (a deadline, an event, a time a parent is asked to join) and the
- * adult who has it. It lives under the child as the `familyPlanDates`
- * subcollection (lib/childData.ts CHILD_SUBCOLLECTIONS: export + erase), the
+ * adult who has it. A2-03: it lives in the household, users/{uid}/householdPlanDates
+ * (lib/scopeMigration.ts; read first, the old per-child `familyPlanDates`
+ * rows carried forward lazily and still in CHILD_SUBCOLLECTIONS), the
  * owner writes it from the client (hooks/useFamilyPlan.ts) and a co-parent in
  * the same family answers a request through the server on their share grant
  * (server/familyPlanCoParent.ts). Nothing here judges the child: a date is
@@ -138,6 +139,10 @@ export interface FamilyPlanDate {
   status: "open" | "done" | "cancelled";
   doneAt?: string;
   history: FamilyPlanHistory[];
+  /** A2-03 (household scope): the children the date concerns, when it names them. A date
+   *  carried forward from one child's old plan names that child; a date naming none is the
+   *  family's. A child's erase removes the child here (and a date that named only them). */
+  childIds?: string[];
   createdBy: string;
   createdAt: string;
   updatedAt: string;

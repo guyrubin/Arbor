@@ -257,6 +257,46 @@ describeRules("Firestore security rules", () => {
     await assertFails(setDoc(doc(db, "shares/g-new"), { role: "carer" }));
   });
 
+  /* ── A2-03: the household's plan and the parent's own reads, above the child ── */
+
+  it("A2-03: the owner reads and writes the household plan, the saved reads and the migration marker", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const date = doc(db, "users/u1/householdPlanDates/d1");
+    await assertSucceeds(setDoc(date, { id: "d1", title: "Synthetic pickup", date: "2026-11-19", status: "open", childIds: ["c1"] }));
+    await assertSucceeds(getDoc(date));
+    await assertSucceeds(deleteDoc(date));
+    await assertSucceeds(setDoc(doc(db, "users/u1/parentSavedLearn/serve-and-return"), { id: "serve-and-return", savedAt: READ.readAt }));
+    await assertSucceeds(setDoc(doc(db, "users/u1/scopeMigrations/householdPlanDates"), { children: ["c1"], at: READ.readAt }));
+    await assertSucceeds(getDoc(doc(db, "users/u1/scopeMigrations/householdPlanDates")));
+  });
+
+  it("A2-03: DENIES another account (a family member or a co-parent) and a signed-out reader the household homes", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const admin = context.firestore();
+      await setDoc(doc(admin, "users/u1/householdPlanDates/d2"), { id: "d2", title: "Synthetic", date: "2026-11-20", status: "open" });
+      await setDoc(doc(admin, "users/u1/parentSavedLearn/serve-and-return"), { id: "serve-and-return", savedAt: READ.readAt });
+      await setDoc(doc(admin, "users/u1/parentLearnReads/serve-and-return"), READ);
+    });
+    for (const db of [testEnv.authenticatedContext("u2").firestore(), testEnv.unauthenticatedContext().firestore()]) {
+      for (const path of ["users/u1/householdPlanDates/d2", "users/u1/parentSavedLearn/serve-and-return", "users/u1/parentLearnReads/serve-and-return", "users/u1/scopeMigrations/householdPlanDates"]) {
+        await assertFails(getDoc(doc(db, path)));
+        await assertFails(setDoc(doc(db, path), { id: "x" }));
+      }
+    }
+  });
+
+  it("A2-03: the parent's read marks hold the Learn-read shape", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    const ref = doc(db, "users/u1/parentLearnReads/serve-and-return");
+    await assertSucceeds(setDoc(ref, READ));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(setDoc(ref, { ...READ, reflection: "synthetic private note" }));
+    await assertFails(setDoc(ref, { ...READ, cardId: "another-card" }));
+    await assertFails(setDoc(ref, { id: READ.id, cardId: READ.cardId }));
+    await assertFails(setDoc(doc(db, "users/u1/parentLearnReads/Not_A_Card"), { id: "Not_A_Card", cardId: "Not_A_Card", readAt: READ.readAt }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
   it("allows admin SDK bypass in test setup sanity path", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();

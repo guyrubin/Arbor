@@ -179,7 +179,8 @@ export function mergeDates(children: readonly WeekChildInput[]): Merged[] {
       const k = twinKey(d);
       const m = out.get(k);
       if (m) {
-        m.rows.push({ childId: c.id, dateId: d.id });
+        // A2-03: one household row listed under several children is still ONE row to write.
+        if (!m.rows.some((r) => r.dateId === d.id)) m.rows.push({ childId: c.id, dateId: d.id });
         if (!m.childIds.includes(c.id)) m.childIds.push(c.id);
       } else {
         out.set(k, { key: k, item: d, rows: [{ childId: c.id, dateId: d.id }], childIds: [c.id] });

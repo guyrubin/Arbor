@@ -25,7 +25,8 @@ const ISO = new Date().toISOString().slice(0, 10);
 const LENI = { id: "leni", name: "Leni", age: 1, ageMonths: 22, ageMonthsAsOf: ISO, gender: "girl", languages: ["Hebrew"], schoolContext: "", strengths: [], challenges: [] } as unknown as ChildProfile;
 const DYLAN = { id: "dylan", name: "Dylan", age: 5, ageMonths: 62, ageMonthsAsOf: ISO, gender: "boy", languages: ["Hebrew"], schoolContext: "", strengths: [], challenges: [] } as unknown as ChildProfile;
 
-const state = vi.hoisted(() => ({ lang: "en" as "en" | "he", active: null as unknown }));
+// A2-03: a child place by default (the dark child chip); Now carries the family marker (below).
+const state = vi.hoisted(() => ({ lang: "en" as "en" | "he", active: null as unknown, tab: "development" }));
 vi.mock("../../context/LanguageContext", () => ({
   useLanguage: () => ({ t: (k: string, v?: Record<string, string | number>) => translate(state.lang as UiLang, k, v), uiLang: state.lang }),
 }));
@@ -34,7 +35,7 @@ vi.mock("../../context/ProfileContext", () => ({
 }));
 vi.mock("../profile/AddChildModal", () => ({ default: () => null }));
 vi.mock("../profile/ProfileEditDrawer", () => ({ default: () => null }));
-vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ activeTab: "overview", setActiveTab: () => undefined }) }));
+vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ activeTab: state.tab, setActiveTab: () => undefined }) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null, signOut: () => undefined, firebaseEnabled: false }) }));
 vi.mock("../../lib/pauseArborStore", () => ({ useArborPause: () => ({ paused: false }) }));
 vi.mock("../search/TopbarSearch", () => ({ default: () => null }));
@@ -88,7 +89,7 @@ describe("B-SHELL-38 → H07 · the desktop scope chip: the child once, as the s
       expect(html).not.toMatch(/family\.glance|data-testid="family-glance"/);
       expect(html).toMatch(/data-testid="account-menu-trigger"[^>]*aria-controls="[^"]+"[^>]*aria-expanded="false"/); // the identity IS the avatar menu's door
       expect(html).toContain('data-testid="account-menu-trigger"');
-      // H07: the honesty gate keeps the marker the child's — the dark chip that switches the child.
+      // H07: on a child place the marker is the child's — the dark chip that switches the child.
       expect(html).toContain('data-scope="child"');
       expect(html).toMatch(/class="scope-chip is-dark"/);
     });
@@ -110,6 +111,17 @@ describe("B-SHELL-35 · at 1280 the child's name appears exactly once in the chr
         expect(chrome.split(active.name).length - 1).toBe(1);
         const other = active === LENI ? DYLAN : LENI;
         expect(chrome).not.toContain(other.name); // the family list is inside the closed menu
+      });
+      it(`${lang} · ${label} · A2-03: on Now the one marker names the family, each child once, whichever child is active`, () => {
+        state.lang = lang;
+        state.active = active;
+        state.tab = "overview";
+        try {
+          const chrome = text(renderToStaticMarkup(React.createElement(React.Fragment, null, React.createElement(Sidebar), React.createElement(Topbar), React.createElement(AccountMenu, { placement: "topbar" }))));
+          for (const kid of [LENI, DYLAN]) expect(chrome.split(kid.name).length - 1, kid.name).toBe(1);
+        } finally {
+          state.tab = "development";
+        }
       });
     }
   }
