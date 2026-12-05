@@ -3,8 +3,9 @@
  *
  * A Family plan date is one dated thing about the child's kindergarten or
  * school day (a deadline, an event, a time a parent is asked to join) and the
- * adult who has it. It lives under the child as the `familyPlanDates`
- * subcollection (lib/childData.ts CHILD_SUBCOLLECTIONS: export + erase), the
+ * adult who has it. A2-03: it lives in the household, users/{uid}/householdPlanDates
+ * (lib/scopeMigration.ts; read first, the old per-child `familyPlanDates`
+ * rows carried forward lazily and still in CHILD_SUBCOLLECTIONS), the
  * owner writes it from the client (hooks/useFamilyPlan.ts) and a co-parent in
  * the same family answers a request through the server on their share grant
  * (server/familyPlanCoParent.ts). Nothing here judges the child: a date is
@@ -138,6 +139,10 @@ export interface FamilyPlanDate {
   status: "open" | "done" | "cancelled";
   doneAt?: string;
   history: FamilyPlanHistory[];
+  /** A2-03 (household scope): the children the date concerns, when it names them. A date
+   *  carried forward from one child's old plan names that child; a date naming none is the
+   *  family's. A child's erase removes the child here (and a date that named only them). */
+  childIds?: string[];
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -259,6 +264,9 @@ export interface NewDateInput {
   /** H20: the appointment a "visit" date mirrors. */
   apptId?: string;
   prep?: string[];
+  /** A2-03: the children the date concerns ([] = the family's). Omitted on rows that predate
+   *  household scope; every creation path in the app passes it. */
+  childIds?: readonly string[];
 }
 
 /** A new date nobody has yet. Throws on an invalid title, day or time. */
@@ -280,6 +288,7 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
     ...(sourceLine && input.sourceLineNo && input.sourceLineNo > 0 ? { sourceLineNo: Math.trunc(input.sourceLineNo) } : {}),
     ...(input.messageId ? { messageId: input.messageId } : {}),
     ...(input.apptId ? { apptId: input.apptId } : {}),
+    ...(input.childIds ? { childIds: [...new Set(input.childIds.filter((c) => typeof c === "string" && c))] } : {}),
     origin: input.origin,
     version: 1,
     holder: null,
@@ -294,6 +303,22 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
 }
 
 /** The asker takes the date themself. Closes an open request to someone else. */
+/**
+ * A2-03: the children a new date concerns. In a one-child household every date is that
+ * child's. Otherwise the children whose first name the title says as a word ("Return
+ * Dylan's visit form" → Dylan); a title naming none is the family's ([]). Nothing is
+ * guessed beyond the words the parent or the message used.
+ */
+export function childrenNamedIn(title: string, children: readonly { id: string; name?: string | null }[]): string[] {
+  const kids = children.filter((c) => c && typeof c.id === "string" && c.id);
+  if (kids.length === 1) return [kids[0].id];
+  const words = new Set(String(title ?? "").toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+  return kids.filter((c) => {
+    const first = String(c.name ?? "").trim().toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)[0];
+    return !!first && words.has(first);
+  }).map((c) => c.id);
+}
+
 export function takeIt(item: FamilyPlanDate, me: FamilyPlanAdult, nowIso: string): FamilyPlanDate {
   const request = item.request && item.request.status === "asked" ? { ...item.request, status: "closed" as const, answeredAt: nowIso } : item.request ?? null;
   return withHistory(item, { at: nowIso, kind: "took", by: me.uid, version: item.version }, { holder: me, request });

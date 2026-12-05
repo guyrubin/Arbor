@@ -40,12 +40,14 @@ vi.mock("firebase/firestore", () => {
   const children = (path: string) => [...fx.docs.keys()].filter((p) => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes("/"));
   return {
     collection: (_db: unknown, path: string) => path,
-    doc: (_db: unknown, path: string) => ({ path }),
+    doc: (_db: unknown, path: string, id?: string) => ({ path: id ? `${path}/${id}` : path }),
     getDocs: async (path: string) => {
       if (path.endsWith(`/${fx.failCollection}`) && fx.failCollection) throw new Error("synthetic source unavailable");
       return { docs: children(path).map((p) => ({ id: p.split("/").at(-1), ref: { path: p }, data: () => fx.docs.get(p) })) };
     },
     deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); },
+    // A2-03: the household's dates are rewritten without the erased child (doc(db, col, id)).
+    setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, row); },
   };
 });
 vi.mock("./api", () => ({
@@ -252,6 +254,25 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(session.getItem(`arbor.screen.draft.${SIBLING}.band-3`)).toBe("{}");
   });
 
+  it("A2-03: the household's dates naming the child lose it, a date naming only the child goes; the family's dates and the parent's reads stay; the export carries them", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    fx.docs.set(`${home}/only`, { id: "only", title: "Synthetic pickup", childIds: [CHILD] });
+    fx.docs.set(`${home}/both`, { id: "both", title: "Synthetic fair", childIds: [CHILD, SIBLING] });
+    fx.docs.set(`${home}/family`, { id: "family", title: "Synthetic family day" });
+    fx.docs.set(`users/${UID}/parentSavedLearn/serve-and-return`, { savedAt: "2026-11-28T10:00:00.000Z" });
+    const out = await exportChildData(UID, { id: CHILD, name: "Synthetic" } as ChildProfile);
+    expect((out.accountScoped?.householdPlanDates ?? []).map((r) => (r as { id: string }).id).sort()).toEqual(["both", "family", "only"]);
+    expect(out.accountScoped?.parentSavedLearn).toHaveLength(1);
+    expect(out.exportReceipt.status).toBe("complete");
+
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(receipt.sinks!["household:planDates"]).toBe(2);
+    expect(fx.docs.has(`${home}/only`)).toBe(false);
+    expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
+    expect(fx.docs.get(`${home}/family`)).toEqual({ id: "family", title: "Synthetic family day" });
+    expect(fx.docs.has(`users/${UID}/parentSavedLearn/serve-and-return`)).toBe(true);
+  });
+
   it("every registered non-subcollection sink is on the receipt (the registry and the receipt cannot drift)", async () => {
     const receipt = await eraseEverything(UID, CHILD);
     for (const sink of OTHER_CHILD_SINKS) expect(receipt.sinks, sink.id).toHaveProperty([sink.id]);
@@ -313,7 +334,7 @@ describe("B-BOOK-20 · the receipt the parent reads reconciles with the ledger",
     const v = view(await eraseEverything(UID, CHILD));
     expect(v.finished).toBe(true);
     expect(v.rows).toMatchObject({ memoryEvents: 3, shares: 1, consents: 2, consultRequests: 1, storageFiles: 3, clientDocs: 3 });
-    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 1, unreached: 0 });
+    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 2, unreached: 0 }); // + the profile + A2-03 household:planDates
     expect(receiptTitleKey(v.finished)).toBe("sec.sharing.receipt.title");
   });
 
@@ -335,7 +356,7 @@ describe("B-BOOK-20 · the receipt the parent reads reconciles with the ledger",
     const v = view(await eraseEverything(UID, CHILD));
     expect(v.finished).toBe(false);
     expect(v.rows.records).toBe("not-reached");
-    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 1, unreached: 1 });
+    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 2, unreached: 1 }); // + the profile + A2-03 household:planDates
     expect(v.rows).toMatchObject({ memoryEvents: 3, storageFiles: 3, consultRequests: 1 });
   });
 

@@ -76,9 +76,9 @@ export function unplacePractice(rows: readonly unknown[], step: Pick<OutcomeStep
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The Family plan date for a visit the parent just named, with who takes it. */
-export function placeVisitDate(input: { apptId: string; whenIso: string; title: string; me: FamilyPlanAdult; adults: readonly FamilyPlanAdult[]; nowIso: string }): { date: FamilyPlanDate; planned: "asked" | "yours" } {
+export function placeVisitDate(input: { apptId: string; whenIso: string; title: string; me: FamilyPlanAdult; adults: readonly FamilyPlanAdult[]; nowIso: string; /** A2-03: the child the visit is for. */ childId?: string }): { date: FamilyPlanDate; planned: "asked" | "yours" } {
   const at = new Date(input.whenIso);
-  const made = createDate({ id: visitDateId(input.apptId), kind: "event", title: input.title.trim() || "Visit", date: dayKey(at), time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, origin: "visit", apptId: input.apptId }, input.me.uid, input.nowIso);
+  const made = createDate({ id: visitDateId(input.apptId), kind: "event", title: input.title.trim() || "Visit", date: dayKey(at), time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, origin: "visit", apptId: input.apptId, ...(input.childId ? { childIds: [input.childId] } : {}) }, input.me.uid, input.nowIso);
   const other = input.adults.find((a) => a.uid !== input.me.uid);
   return other
     ? { date: askAdult(made, input.me.uid, other, "", input.nowIso), planned: "asked" }

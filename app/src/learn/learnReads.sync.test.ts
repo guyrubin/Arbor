@@ -156,6 +156,33 @@ describe("B-PLAY-20 — a read on one device shows on the second signed-in devic
   });
 });
 
+describe("A2-03 — the reads are the parent's: old per-child rows fall back, then carry forward", () => {
+  const OLD = JSON.stringify([{ id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" }]);
+
+  it("reads the old per-child row at once, copies it into the parent's home, records the child, and keeps the old row", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: OLD });
+    d.run();
+    await flush();
+    expect(d.run().readIds).toEqual(["old-card"]);
+    await flush();
+    d.run();
+    await flush();
+    expect(h.server.get("old-card")).toEqual({ id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" });
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads") ?? "[]")).toEqual([KID]);
+    expect(d.map.get(`arbor.learnReads.${KID}`)).toBe(OLD); // never deleted in this change
+    // Another device reads the parent's home; the card shows once.
+    expect(device().run().readIds).toEqual(["old-card"]);
+  });
+
+  it("a child already carried is not read again: an old row the home no longer holds does not come back", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: OLD, "arbor.scopeMigrations.parentLearnReads": JSON.stringify([KID]) });
+    d.run();
+    await flush();
+    expect(d.run().readIds).toEqual([]);
+    expect(h.server.size).toBe(0);
+  });
+});
+
 describe("B-PLAY-20 — the device ledger is lifted once, never lost", () => {
   const legacy = () => ({ [learnReadKey(KID)]: JSON.stringify(["newest-card", "older-card"]) });
 
@@ -244,7 +271,8 @@ describe("B-PLAY-20 — one reader: the Library and Now read the synced reads", 
       expect(src).toContain("learnReadIds");
     }
     const ctx = readFileSync(new URL("../context/ArborContext.tsx", import.meta.url), "utf8");
-    expect(ctx).toContain("useLearnReads(childProfile.id)");
+    // A2-03: the reads are the parent's; the children only order the old rows' carry-forward.
+    expect(ctx).toMatch(/useLearnReads\(childProfile\.id[,)]/);
   });
 });
 

@@ -2311,6 +2311,7 @@ export const en: Dict = {
   // H13 (Arbor 2.0): the Kids Studio button (top right of every adult screen) and its one sheet.
   // H07 (Arbor 2.0): the scope chip's markers (lib/scope) and the menu's Care row.
   "scope.family": "Family · {names}",
+  "scope.family.bare": "Family",
   "scope.you": "You · {name}",
   "scope.you.bare": "You",
   "nav.account.care": "Care",
@@ -5007,6 +5008,7 @@ export const he: Dict = {
   "nav.account.settings": "הגדרות",
   "nav.account.signOut": "התנתקות",
   "scope.family": "משפחה · {names}",
+  "scope.family.bare": "משפחה",
   "scope.you": "אתם · {name}",
   "scope.you.bare": "אתם",
   "nav.account.care": "טיפול ומלווים",

@@ -1,8 +1,9 @@
 /**
  * Family plan v1 — the Firestore source behind the co-parent routes, against
  * an in-memory firebase-admin fake: the live grant is re-read inside the same
- * transaction as the row write, the row path is the OWNER's child tree, and a
- * refused change writes nothing. Synthetic only.
+ * transaction as the row write, the row is the OWNER's household plan (A2-03:
+ * an old per-child row is read until carried forward, and the write lands in the
+ * household), and a refused change writes nothing. Synthetic only.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createTestConfig } from "../testConfig.js";
@@ -32,6 +33,7 @@ const owner = { uid: "owner-1", email: "parent.one@example.test" };
 const co = { uid: "co-1", email: "parent.two@example.test", emailVerified: true };
 const NOW = "2026-11-16T08:00:00.000Z";
 let grant: ShareGrant;
+const HOUSEHOLD = (id: string) => `users/${owner.uid}/householdPlanDates/${id}`;
 
 beforeEach(() => {
   db.rows.clear(); db.writes.length = 0;
@@ -50,11 +52,43 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     expect(plan?.dates.map((d) => [d.id, d.state, d.request?.forYou])).toEqual([["visit", "asked", true]]);
   });
 
-  it("answers inside the transaction on the owner's row", async () => {
+  it("answers inside the transaction; an old per-child row is copied forward into the household (never deleted)", async () => {
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
     const view = await source.mutate(grant, co, "visit", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));
     expect(view.holderIsYou).toBe(true);
-    expect(db.writes).toEqual([`users/${owner.uid}/children/child-1/familyPlanDates/visit`]);
+    expect(db.writes).toEqual([HOUSEHOLD("visit")]);
+    expect(db.rows.get(HOUSEHOLD("visit"))).toMatchObject({ childIds: ["child-1"] });
+    expect(db.rows.has(`users/${owner.uid}/children/child-1/familyPlanDates/visit`)).toBe(true);
+  });
+
+  it("A2-03: the household row wins over the old one; a carried child's old rows are never read again", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    const moved = { ...(db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>), title: "Group visit, moved" };
+    db.rows.set(HOUSEHOLD("visit"), moved);
+    db.rows.set(`users/${owner.uid}/children/child-1/familyPlanDates/old-only`, { ...moved, id: "old-only", title: "Only in the old plan" });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => [d.id, d.title])).toEqual([["visit", "Group visit, moved"], ["old-only", "Only in the old plan"]]);
+    db.rows.set(`users/${owner.uid}/scopeMigrations/householdPlanDates`, { children: ["child-1"] });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit"]);
+    await expect(source.mutate(grant, co, "old-only", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW))).rejects.toBeInstanceOf(PlanError);
+    expect(db.writes).toEqual([]);
+  });
+
+  it("A2-03: a co-parent's grant made from one child reads the household's dates for every child", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    db.rows.set(HOUSEHOLD("sibling-fair"), { ...(db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>), id: "sibling-fair", title: "Sibling fair", date: "2099-11-20", childIds: ["child-2"] });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "sibling-fair"]);
+  });
+
+  it("A2-03 (critic): a sibling's old rows not yet carried are read and answerable too, not only the grant's child's", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    db.rows.set(`users/${owner.uid}/children/child-2`, { name: "Synthetic sibling" });
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    db.rows.set(`users/${owner.uid}/children/child-2/familyPlanDates/sib-old`, { ...base, id: "sib-old", title: "Sibling's old date", date: "2099-11-21" });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "sib-old"]);
+    const view = await source.mutate(grant, co, "sib-old", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));
+    expect(view.holderIsYou).toBe(true);
+    expect(db.writes).toEqual([HOUSEHOLD("sib-old")]);
+    expect(db.rows.get(HOUSEHOLD("sib-old"))).toMatchObject({ childIds: ["child-2"] });
   });
 
   it("a revoked grant (re-read in the transaction) writes nothing", async () => {
@@ -70,7 +104,7 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     db.writes.length = 0;
     const view = await source.mutate(grant, co, "visit", (item, adult) => coParentHandBack(item, adult.uid, NOW));
     expect(view).toMatchObject({ state: "none", holderIsYou: false });
-    expect(db.writes).toEqual([`users/${owner.uid}/children/child-1/familyPlanDates/visit`]);
+    expect(db.writes).toEqual([HOUSEHOLD("visit")]);
     db.writes.length = 0;
     db.rows.set(`shares/${grant.id}`, { ...grant, revokedAt: NOW } as unknown as Record<string, unknown>);
     await expect(source.mutate(grant, co, "visit", (item, adult) => coParentHandBack(item, adult.uid, NOW))).rejects.toBeInstanceOf(PlanError);

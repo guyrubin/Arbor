@@ -8,7 +8,7 @@ import { goalTileById, type ActiveGoal } from "../../practice/goalBuilder";
 const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", goals: [] as ActiveGoal[], setActiveTab: vi.fn(), buttons: [] as any[] }));
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang, t: (key: string, vars?: Record<string, string | number>) => translate(h.lang, key, vars) }) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "parent-a", displayName: "Parent" } }) }));
-vi.mock("../../context/ProfileContext", () => ({ useProfile: () => ({ profiles: [{ id: "child-a" }] }) }));
+vi.mock("../../context/ProfileContext", () => ({ useProfile: () => ({ profiles: [{ id: "child-a" }] }), useProfileOptional: () => ({ profiles: [{ id: "child-a" }] }) }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
   childProfile: { id: "child-a", name: "Noa", age: 4, birthDate: "2022-01-01", strengths: [], interests: [], languages: [], challenges: [], activeGoals: h.goals },

@@ -1,8 +1,9 @@
 /**
  * H07 (Arbor 2.0, DS-Scope §4) — every screen carries one scope marker; the honesty gate keeps
- * the Family and You markers off until their data stops following the child.
+ * the Family and You markers off until their data stops following the child (A2-03 opened it).
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { translate } from "./i18n";
 import { homeIdForTab, type HomeId } from "./navigation";
@@ -22,9 +23,14 @@ describe("H07 · the scope each place is about (the design)", () => {
 });
 
 describe("H07 · the honesty gate", () => {
-  it("ships closed: Now, Family and For you still follow the active child, so every chip shows the child", () => {
-    expect(LIVE_SCOPE).toEqual({ family: false, you: false });
-    for (const tab of ROUTE_IDS) expect(scopeShownFor(homeIdForTab(tab), tab), tab).toBe("child");
+  it("A2-03: open — the plan is the household's and the reads are the parent's, so Now and Family say Family and For you says You", () => {
+    expect(LIVE_SCOPE).toEqual({ family: true, you: true });
+    expect(scopeShownFor("now", "overview")).toBe("family");
+    expect(scopeShownFor("now", "weekly")).toBe("family");
+    expect(scopeShownFor("family" as HomeId, "family-plan")).toBe("family");
+    expect(scopeShownFor("learn", "masterclasses")).toBe("you");
+    // Switching the child moves only the child places (rule 2).
+    for (const tab of ["development", "timeline", "practice", "consult"] as const) expect(scopeShownFor(homeIdForTab(tab), tab), tab).toBe("child");
   });
 
   it("opens per scope when its data stops following the child", () => {
@@ -34,13 +40,24 @@ describe("H07 · the honesty gate", () => {
     expect(scopeShownFor("child", "development", { family: true, you: true })).toBe("child");
   });
 
-  it("NEGATIVE CONTROL: a family-scoped place backed by a child-keyed hook must not claim Family while the gate is shut", () => {
-    // The Family place reads children/{child}/familyPlanDates (useFamilyPlan(childProfile.id)).
-    const plan = readFileSync(new URL("../components/familyPlan/FamilyPlanView.tsx", import.meta.url), "utf8");
-    expect(plan).toMatch(/useFamilyPlan\(\s*childProfile\.id/);
-    expect(LIVE_SCOPE.family).toBe(false);
-    // and the open gate WOULD say Family there — the gate is what holds it.
-    expect(scopeShownFor("family" as HomeId, "family-plan", { family: true, you: false })).toBe("family");
+  it("A2-03 GUARD: nothing reads the family plan, saved reads or read marks through a child-keyed hook while the gate is open", () => {
+    const root = new URL("../", import.meta.url).pathname;
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.(ts|tsx)$/.test(e.name)) files.push(p);
+      }
+    };
+    walk(root);
+    const childKeyed = /useChildCollection\s*(?:<[\s\S]*?>)?\s*\([^)]*?,\s*(?:"(?:familyPlanDates|savedLearn|learnReads)"|FAMILY_PLAN_COLLECTION|LEARN_READS)/;
+    const offenders = files.filter((f) => childKeyed.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length));
+    expect(offenders, "a family or You place would follow the child again").toEqual([]);
+    // The Family place and Now read the household; For you reads the parent's own.
+    expect(readFileSync(join(root, "hooks/useFamilyPlan.ts"), "utf8")).toMatch(/useScopedCollection<FamilyPlanDate>\(HOUSEHOLD_PLAN_COLLECTION/);
+    expect(readFileSync(join(root, "context/ArborContext.tsx"), "utf8")).toMatch(/useScopedCollection<SavedLearnItem>\(PARENT_SAVED_LEARN_COLLECTION/);
+    expect(readFileSync(join(root, "learn/useLearnReads.ts"), "utf8")).toMatch(/useScopedCollection<LearnRead>\(PARENT_LEARN_READS_COLLECTION/);
   });
 });
 

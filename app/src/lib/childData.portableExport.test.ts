@@ -23,6 +23,7 @@ vi.mock("./api", () => ({ api: { privacyExport: async () => {
 vi.mock("./bookAssetExport", () => ({ exportPrivateBookAssets: vi.fn(async () => ({ status: fixture.assetStatus })) }));
 import { exportChildData, CHILD_SUBCOLLECTIONS } from "./childData";
 import { exportPrivateBookAssets } from "./bookAssetExport";
+import { ACCOUNT_SCOPED_COLLECTIONS } from "./scopeHomes";
 const child = { id: "synthetic-child", name: "Synthetic" } as ChildProfile;
 afterEach(() => { fixture.failCollection = ""; fixture.serverAvailable = true; fixture.assetStatus = "complete"; fixture.paths.length = 0; vi.clearAllMocks(); });
 
@@ -33,7 +34,19 @@ describe("B-BOOK-20 record and file completeness are one receipt", () => {
     expect(Object.keys(result.collections)).toEqual(CHILD_SUBCOLLECTIONS);
     for (const name of ["heroSheet", "bookAssets"]) expect(result.collections[name]).toHaveLength(1);
     expect(vi.mocked(exportPrivateBookAssets)).toHaveBeenCalledWith("synthetic-owner", child.id, result.collections.bookAssets, { signal: expect.any(AbortSignal), metadataComplete: true });
-    expect(fixture.paths.every((p) => p.startsWith("users/synthetic-owner/children/synthetic-child/"))).toBe(true);
+    // Only this child's tree, and (A2-03) the owner's account homes: never another child's tree.
+    const homes = Object.keys(ACCOUNT_SCOPED_COLLECTIONS).map((n) => `users/synthetic-owner/${n}`);
+    expect(fixture.paths.filter((p) => !p.startsWith("users/synthetic-owner/children/synthetic-child/")).sort()).toEqual([...homes].sort());
+    expect(result.exportReceipt.accountScoped).toEqual(Object.fromEntries(Object.keys(ACCOUNT_SCOPED_COLLECTIONS).map((n) => [n, "included"])));
+    expect(Object.keys(result.accountScoped ?? {}).sort()).toEqual(Object.keys(ACCOUNT_SCOPED_COLLECTIONS).sort());
+  });
+
+  it("A2-03: an unreadable account home makes the export incomplete, never silently empty", async () => {
+    fixture.failCollection = "householdPlanDates";
+    const result = await exportChildData("synthetic-owner", child);
+    expect(result.accountScoped?.householdPlanDates).toEqual([]);
+    expect(result.exportReceipt.accountScoped?.householdPlanDates).toBe("unavailable");
+    expect(result.exportReceipt.status).toBe("incomplete");
   });
 
   it("a failed source is explicitly unavailable, never an empty successful export", async () => {

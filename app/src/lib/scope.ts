@@ -12,13 +12,13 @@
  *  6. children are never compared: a marker carries names and an age, never a count
  *     or a verdict (the clinical firewall).
  *
- * HONESTY GATE (Gated in the H07 spec): Now, Family (children/{child}/familyPlanDates)
- * and For you (savedLearn, learnReads — child subcollections) all follow the active
- * child today. Saying "Family · Dylan and Leni" or "You · Maya" there would be false
- * (rule 2). So LIVE_SCOPE ships false for both: every chip renders the child marker,
- * which is exactly the design for a one-child family. Flip `family` only after the
- * household-plan migration (B-GA-08/09, H05/H06) and `you` only when H22 moves the
- * parent's own things off the child.
+ * HONESTY GATE (Gated in the H07 spec): a place may SAY "Family" or "You" only once
+ * its data stops following the child (rule 2). A2-03 (5 Dec, Guy: build it now) moved
+ * the family plan's dates to the household (users/{uid}/householdPlanDates) with the
+ * co-parent's grant admitting them to it, and the parent's saved reads and read marks
+ * to the parent (users/{uid}/parentSavedLearn, parentLearnReads), with a lazy
+ * copy-forward from the old per-child rows (lib/scopeMigration.ts). So both markers
+ * are live: Now and Family read "Family · Dylan and Leni", For you "You · Maya".
  */
 import type { HomeId } from "./navigation";
 import type { ActiveTab } from "./routes";
@@ -40,7 +40,7 @@ export const PLACE_SCOPE: Readonly<Record<HomeId, Scope>> = Object.freeze({
 export const ROUTE_SCOPE: Readonly<Partial<Record<ActiveTab, Scope>>> = Object.freeze({ safety: "family" });
 
 /** The honesty gate: a non-child scope is shown only once its data no longer follows the child. */
-export const LIVE_SCOPE: Readonly<Record<Exclude<Scope, "child">, boolean>> = Object.freeze({ family: false, you: false });
+export const LIVE_SCOPE: Readonly<Record<Exclude<Scope, "child">, boolean>> = Object.freeze({ family: true, you: true });
 
 /** The scope a place is designed for (before the honesty gate). */
 export function scopeFor(home: HomeId, tab?: ActiveTab): Scope {

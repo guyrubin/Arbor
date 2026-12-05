@@ -157,16 +157,18 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
   /* polish 2 Dec (AB-Week-D): "Dylan · back by Wed 18, 08:00"; the visit's day is in its title. */
   const needSub = (n: NeedItem) => {
     const when = whenOf(n.at, n.timed);
-    if (n.kind === "deadline") return [namesOf(n.childIds), when ? c.sub.deadline(when) : ""].filter(Boolean).join(" · ");
+    // A2-03: a family date (it names no child) is not put on any child's name.
+    const who = n.family ? "" : namesOf(n.childIds);
+    if (n.kind === "deadline") return [who, when ? c.sub.deadline(when) : ""].filter(Boolean).join(" · ");
     const kind = n.kind === "asked" ? c.sub.asked(n.askedTo ? adultName(n.askedTo, n.askedTo.includes("@") ? n.askedTo : null, meUid, c) : c.who.coParent) : c.sub[n.kind as Exclude<NeedItem["kind"], "asked" | "deadline">];
-    return [namesOf(n.childIds), n.kind === "visit" && n.at !== null ? "" : when, kind].filter(Boolean).join(" · ");
+    return [who, n.kind === "visit" && n.at !== null ? "" : when, kind].filter(Boolean).join(" · ");
   };
 
   const comingTitle = (x: ComingItem) => {
     const what = x.appointment ? appointmentRoleLabel(x.appointment, t) : x.title;
     return x.timed ? `${what}, ${fmtTimeV10(x.at, lang)}` : what;
   };
-  const comingSub = (x: ComingItem) => [namesOf(x.childIds), x.appointment?.who?.trim() ? isolate(x.appointment.who.trim(), lang) : ""].filter(Boolean).join(" · ");
+  const comingSub = (x: ComingItem) => [x.family ? "" : namesOf(x.childIds), x.appointment?.who?.trim() ? isolate(x.appointment.who.trim(), lang) : ""].filter(Boolean).join(" · ");
   const whoText = (x: ComingItem) =>
     x.done ? c.who.done
       : x.who.kind === "adult" ? adultName(x.who.uid, x.who.email, meUid, c)
@@ -197,7 +199,6 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
     return out.join(" ");
   }, [model, c, nameOf, t, lang, now, children.length]);
 
-  const familyNames = namesOf(children.map((p) => p.id));
   const firstOpen = model.needs[0]?.key;
 
   return (
@@ -205,16 +206,10 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
       <header className="wk14-head">
         <div className="wk14-headtext">
           <span className="wk14-headrow">
-            {/* NOW-05 (S1): on the phone the shell header already reads chip · NOW › WEEK, so the
-                page draws no second scope chip and its eyebrow keeps only the span. */}
-            {children.length > 0 && !phone && (
-              <span className="wk14-family" data-testid="week-family">
-                <span className="wk14-faces" aria-hidden="true">
-                  {children.slice(0, 3).map((p) => <i key={p.id}>{(p.name.trim()[0] ?? "").toLocaleUpperCase()}</i>)}
-                </span>
-                <bdi>{c.family(familyNames)}</bdi>
-              </span>
-            )}
+            {/* NOW-05 / A2-03: the shell's scope chip is the screen's one marker ("Family · Dylan
+                and Leni" since the plan is the household's), so the page draws no chip of its own.
+                On the phone the shell header already reads chip · NOW › WEEK, so the eyebrow keeps
+                only the span. */}
             <span className="kicker wk14-eyebrow" data-testid="week-eyebrow">{phone ? span : c.eyebrow(span)}</span>
           </span>
           <h1 id="week-title" className="hero wk14-title" data-testid="week-title">{c.title[range][0]} <i>{c.title[range][1]}</i></h1>
