@@ -266,7 +266,7 @@ describeRules("Firestore security rules", () => {
     await assertSucceeds(getDoc(date));
     await assertSucceeds(deleteDoc(date));
     await assertSucceeds(setDoc(doc(db, "users/u1/parentSavedLearn/serve-and-return"), { id: "serve-and-return", savedAt: READ.readAt }));
-    await assertSucceeds(setDoc(doc(db, "users/u1/scopeMigrations/householdPlanDates"), { children: ["c1"], at: READ.readAt }));
+    await assertSucceeds(setDoc(doc(db, "users/u1/scopeMigrations/householdPlanDates"), { children: ["c1"], carriedAt: { c1: READ.readAt }, at: READ.readAt }));
     await assertSucceeds(getDoc(doc(db, "users/u1/scopeMigrations/householdPlanDates")));
   });
 

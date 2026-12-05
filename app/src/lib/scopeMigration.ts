@@ -5,7 +5,7 @@
  */
 import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
-import { ACCOUNT_SCOPED_COLLECTIONS, SCOPE_MIGRATIONS_COLLECTION, type Row } from "./scopeHomes";
+import { SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, parseMarker, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
 
@@ -13,10 +13,10 @@ export * from "./scopeHomes";
 
 const remoteActive = (uid?: string | null): uid is string => firebaseEnabled && !!db && !!uid && uid !== "local-sandbox";
 
-/** Sandbox key of an account home's collection (useAccountCollection writes the same key). */
-export const accountHomeKey = (name: string): string => `arbor.${name}.@${ACCOUNT_SCOPED_COLLECTIONS[name]?.home ?? "household"}`;
-/** Sandbox key of the migration marker. */
+/** Sandbox key of the migration marker (the carried child ids). */
 export const migrationMarkerKey = (name: string): string => `arbor.scopeMigrations.${name}`;
+/** Sandbox key of the marker's per-child watermarks (child id → ISO time). */
+export const migrationWatermarkKey = (name: string): string => `arbor.scopeMigrations.${name}.carriedAt`;
 
 const readJsonArray = (key: string): unknown[] => {
   try {
@@ -27,23 +27,27 @@ const readJsonArray = (key: string): unknown[] => {
   }
 };
 
-/** The children already carried forward into `name`'s home. */
-export async function readMigrated(uid: string | null | undefined, name: string): Promise<string[]> {
+/** The marker: the children already carried forward into `name`'s home, and each one's watermark. */
+export async function readMarker(uid: string | null | undefined, name: string): Promise<ScopeMarker> {
   if (remoteActive(uid)) {
     const snap = await getDoc(doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, name));
-    const children = snap.exists() ? (snap.data() as { children?: unknown }).children : [];
-    return Array.isArray(children) ? children.filter((c): c is string => typeof c === "string") : [];
+    return parseMarker(snap.exists() ? snap.data() : null);
   }
-  return readJsonArray(migrationMarkerKey(name)).filter((c): c is string => typeof c === "string");
+  let watermarks: unknown = null;
+  try { watermarks = JSON.parse(localStorage.getItem(migrationWatermarkKey(name)) || "null"); } catch { watermarks = null; }
+  return parseMarker(readJsonArray(migrationMarkerKey(name)), watermarks);
 }
 
-export async function writeMigrated(uid: string | null | undefined, name: string, children: readonly string[]): Promise<void> {
-  const unique = [...new Set(children)].sort();
+export async function writeMarker(uid: string | null | undefined, name: string, marker: ScopeMarker): Promise<void> {
+  const unique = [...new Set(marker.children)].sort();
+  const carriedAt: Record<string, string> = {};
+  for (const c of unique) if (typeof marker.carriedAt[c] === "string") carriedAt[c] = marker.carriedAt[c];
   if (remoteActive(uid)) {
-    await setDoc(doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, name), { children: unique, at: new Date().toISOString() });
+    await setDoc(doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, name), { children: unique, carriedAt, at: new Date().toISOString() });
     return;
   }
   localStorage.setItem(migrationMarkerKey(name), JSON.stringify(unique));
+  localStorage.setItem(migrationWatermarkKey(name), JSON.stringify(carriedAt));
 }
 
 /** One child's old rows of `legacyName` (Firestore when signed in, this device otherwise). */

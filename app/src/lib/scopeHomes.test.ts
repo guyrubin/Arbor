@@ -45,7 +45,7 @@ describe("A2-03 · read the new home first, fall back to the old rows", () => {
     expect(r.rows.map((x) => x.id)).toEqual(["b"]);
     expect(r.children).toEqual(["leni"]);
     const done = homeFirst<Date_>([d("b")], [], ["dylan", "leni"]);
-    expect(done).toEqual({ rows: [d("b")], copyForward: [], children: [] });
+    expect(done).toEqual({ rows: [d("b")], copyForward: [], children: [], watermarks: {} });
   });
 
   it("the earlier child (the active child, listed first) wins a shared id; read marks keep the later open", () => {
@@ -82,5 +82,69 @@ describe("A2-03 (critic) · dates created after the move are erased with their c
     const form = createDate({ id: "f", kind: "deadline", title: "Return Dylan's visit form", date: "2026-11-19", origin: "manual", childIds: childrenNamedIn("Return Dylan's visit form", kids) }, "me", "t");
     const bins = createDate({ id: "b", kind: "event", title: "Bins out", date: "2026-11-19", origin: "manual", childIds: childrenNamedIn("Bins out", kids) }, "me", "t");
     expect(householdAfterChildErase([visit, form, bins], "c-dylan")).toEqual({ rewrite: [], remove: [visit.id, "f"] });
+  });
+});
+
+describe("A2-03 (production) · an old-path write after the carry is never lost, never duplicated", async () => {
+  const { NO_LATE_ROWS, ROW_CHANGED_AT, changedAtOf, parseMarker } = await import("./scopeHomes");
+  type Plan = { id: string; title: string; updatedAt: string; childIds?: string[] };
+  const p = (id: string, updatedAt: string, title = `Synthetic ${id}`): Plan => ({ id, title, updatedAt });
+  const at = changedAtOf(HOUSEHOLD_PLAN_COLLECTION) as (r: Plan) => string | undefined;
+  const T1 = "2026-11-20T08:00:00.000Z";
+  const T2 = "2026-11-21T08:00:00.000Z";
+  const T3 = "2026-11-22T08:00:00.000Z";
+
+  it("every account home names the field its rows keep their write time in", () => {
+    expect(Object.keys(ROW_CHANGED_AT).sort()).toEqual(Object.keys(ACCOUNT_SCOPED_COLLECTIONS).sort());
+    expect(at(p("a", T1))).toBe(T1);
+    expect(at({ id: "x" } as Plan)).toBeUndefined();
+  });
+
+  it("a first carry records each child's watermark: the latest old write it read", () => {
+    const r = homeFirst<Plan>([], [{ childId: "dylan", rows: [p("a", T1), p("b", T2)] }, { childId: "leni", rows: [] }], [], { stamp: stampChild, changedAt: at });
+    expect(r.children).toEqual(["dylan", "leni"]);
+    expect(r.watermarks).toEqual({ dylan: T2, leni: "" });
+  });
+
+  it("a late old row (past the watermark) absent from the household is shown and carried, and the watermark moves past it", () => {
+    const old = [p("a", T1), p("late", T3)];
+    const r = homeFirst<Plan>([p("a", T1)], [{ childId: "dylan", rows: old }], ["dylan"], { stamp: stampChild, changedAt: at, carriedAt: { dylan: T2 } });
+    expect(r.rows.map((x) => x.id)).toEqual(["a", "late"]);
+    expect(r.copyForward).toEqual([{ ...p("late", T3), childIds: ["dylan"] }]);
+    expect(r.children).toEqual([]);
+    expect(r.watermarks).toEqual({ dylan: T3 });
+    // The next read (the row now in the household, the watermark stored): nothing to carry, one row each.
+    const again = homeFirst<Plan>([p("a", T1), { ...p("late", T3), childIds: ["dylan"] }], [{ childId: "dylan", rows: old }], ["dylan"], { stamp: stampChild, changedAt: at, carriedAt: { dylan: T3 } });
+    expect(again.copyForward).toEqual([]);
+    expect(again.watermarks).toEqual({});
+    expect(again.rows.map((x) => x.id)).toEqual(["a", "late"]);
+    // Even before the watermark is stored, a late row already in the household is not carried twice.
+    const unstored = homeFirst<Plan>([{ ...p("late", T3), childIds: ["dylan"] }], [{ childId: "dylan", rows: old }], ["dylan"], { stamp: stampChild, changedAt: at, carriedAt: { dylan: T2 } });
+    expect(unstored.copyForward).toEqual([]);
+    expect(unstored.rows).toHaveLength(1);
+  });
+
+  it("a late old row newer than the household's copy replaces it; an older one does not", () => {
+    const home = [p("a", T2, "Household title")];
+    const newer = homeFirst<Plan>(home, [{ childId: "dylan", rows: [p("a", T3, "Old client's edit")] }], ["dylan"], { changedAt: at, carriedAt: { dylan: T1 } });
+    expect(newer.rows).toEqual([p("a", T3, "Old client's edit")]);
+    expect(newer.copyForward).toEqual([p("a", T3, "Old client's edit")]);
+    const older = homeFirst<Plan>([p("a", T3, "Household title")], [{ childId: "dylan", rows: [p("a", T2, "Old")] }], ["dylan"], { changedAt: at, carriedAt: { dylan: T1 } });
+    expect(older.rows).toEqual([p("a", T3, "Household title")]);
+    expect(older.copyForward).toEqual([]);
+  });
+
+  it("an old row at or below the watermark never comes back (a date removed from the household stays removed)", () => {
+    const r = homeFirst<Plan>([], [{ childId: "dylan", rows: [p("gone", T1), p("edge", T2)] }], ["dylan"], { changedAt: at, carriedAt: { dylan: T2 } });
+    expect(r.rows).toEqual([]);
+    expect(r.watermarks).toEqual({});
+  });
+
+  it("the marker: per-child watermarks; an older marker's one time stands for every child; a bare array reads no late rows", () => {
+    expect(parseMarker({ children: ["dylan", "leni"], carriedAt: { dylan: T1, leni: "" }, at: T3 })).toEqual({ children: ["dylan", "leni"], carriedAt: { dylan: T1, leni: "" } });
+    expect(parseMarker({ children: ["dylan"], at: T2 })).toEqual({ children: ["dylan"], carriedAt: { dylan: T2 } });
+    expect(parseMarker(["dylan"])).toEqual({ children: ["dylan"], carriedAt: { dylan: NO_LATE_ROWS } });
+    expect(parseMarker(["dylan"], { dylan: T1 })).toEqual({ children: ["dylan"], carriedAt: { dylan: T1 } });
+    expect(parseMarker(null)).toEqual({ children: [], carriedAt: {} });
   });
 });

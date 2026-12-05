@@ -211,7 +211,7 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   householdPlanDates: "account: A2-03 the household's family plan at users/{uid}/householdPlanDates (lib/scopeMigration.ts); a date names the children it concerns (childIds), so a child's erase is the household:planDates sink; exported as accountScoped in every child's export; removed by account deletion's recursive delete of users/{uid}",
   parentSavedLearn: "account: A2-03 the parent's own Learn bookmarks at users/{uid}/parentSavedLearn (card id and time only; no child data); exported as accountScoped; removed by account deletion's recursive delete of users/{uid}",
   parentLearnReads: "account: A2-03 the parent's own Learn read marks at users/{uid}/parentLearnReads (exactly {id, cardId, readAt}; no child data); exported as accountScoped; removed by account deletion's recursive delete of users/{uid}",
-  scopeMigrations: "account: A2-03 which children's old per-child rows were carried into an account home (child ids and a time only); removed by account deletion's recursive delete of users/{uid}",
+  scopeMigrations: "account: A2-03 which children's old per-child rows were carried into an account home, and each child's watermark (child ids and times only); removed by account deletion's recursive delete of users/{uid}",
   offerRedemptions: "account: the family's one offer redemption per uid (B-GROWTH-43: offer id, version, link or typed, date; no child data); removed by account deletion",
 };
 
@@ -269,6 +269,7 @@ export const CACHE_STORAGE_CACHES: Readonly<Record<string, string>> = {
 export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.": "the namespace root the sweep matches on",
   "arbor.scopeMigrations.${name}": "A2-03 sandbox: which children's old per-child rows were carried into an account home (child ids only, no content)",
+  "arbor.scopeMigrations.${name}.carriedAt": "A2-03 sandbox: each carried child's watermark, the latest old-row write time handled (child ids and times only, no content)",
   "arbor.actionLoop.carryOverSkipped": "a dismissed carry-over id",
   "arbor.activation.reported": "an analytics stamp",
   "arbor.activeChildId": "which child is selected (an id; reset when that child is deleted)",

@@ -11,10 +11,16 @@
  * reader reads the new home first and falls back to the old per-child rows of
  * every child not yet carried forward, then copies those rows forward (a row
  * already in the new home wins, by id) and records the children it carried in
- * a marker (users/{uid}/scopeMigrations/{newName}). Once a child is in the
- * marker its old rows are never read again, so a date cancelled or a read
- * unsaved in the new home does not come back from the old one. The old rows
- * stay where they are (CHILD_SUBCOLLECTIONS still exports and erases them).
+ * a marker (users/{uid}/scopeMigrations/{newName}). The marker also keeps,
+ * per child, a watermark: the latest write time (ROW_CHANGED_AT) among that
+ * child's old rows already handled. A carried child's old rows at or below
+ * the watermark are never read back, so a date cancelled or a read unsaved in
+ * the new home does not come back from the old one. A LATE old row (written
+ * after the carry, e.g. by an older cached client during rollout) is above the
+ * watermark: it is shown and copied forward when the new home lacks it or
+ * holds an older write of it, and the watermark moves past it, so it is
+ * carried once and never duplicated (ids key both homes). The old rows stay
+ * where they are (CHILD_SUBCOLLECTIONS still exports and erases them).
  *
  * The household is the account: the owner's children and the adults the owner
  * let in on a live family_workspace grant (server/householdPlan.ts reads the
@@ -45,6 +51,50 @@ export const ACCOUNT_SCOPED_COLLECTIONS: Readonly<Record<string, { home: Account
   [PARENT_LEARN_READS_COLLECTION]: { home: "parent", legacy: "learnReads" },
 });
 
+/** The field each account home's row keeps its last write time in (an ISO string): what makes an old row "late". */
+export const ROW_CHANGED_AT: Readonly<Record<string, string>> = Object.freeze({
+  [HOUSEHOLD_PLAN_COLLECTION]: "updatedAt",
+  [PARENT_SAVED_LEARN_COLLECTION]: "savedAt",
+  [PARENT_LEARN_READS_COLLECTION]: "readAt",
+});
+
+/** The row's last write time under `name`'s ROW_CHANGED_AT field, when it has one. */
+export function changedAtOf(name: string): (row: unknown) => string | undefined {
+  const field = ROW_CHANGED_AT[name];
+  return (row) => {
+    const v = field && row && typeof row === "object" ? (row as Record<string, unknown>)[field] : undefined;
+    return typeof v === "string" && v ? v : undefined;
+  };
+}
+
+/** Sandbox key of an account home's collection (useAccountCollection writes the same key). */
+export const accountHomeKey = (name: string): string => `arbor.${name}.@${ACCOUNT_SCOPED_COLLECTIONS[name]?.home ?? "household"}`;
+
+/** A watermark above every ISO time: a carried child whose carry time is unknown reads no late rows. */
+export const NO_LATE_ROWS = "\uffff";
+
+/** The marker: the children carried, and each one's watermark (see the header). */
+export interface ScopeMarker {
+  children: string[];
+  carriedAt: Record<string, string>;
+}
+
+/** Parse a stored marker: `{ children, at, carriedAt }` (Firestore), or a bare child-id array (sandbox, before watermarks). */
+export function parseMarker(data: unknown, watermarks?: unknown): ScopeMarker {
+  const obj = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  const rawChildren = Array.isArray(data) ? data : obj?.children;
+  const children = Array.isArray(rawChildren) ? [...new Set(rawChildren.filter((c): c is string => typeof c === "string" && !!c))] : [];
+  const stored = (obj?.carriedAt ?? watermarks) as unknown;
+  const at = typeof obj?.at === "string" && obj.at ? obj.at : NO_LATE_ROWS;
+  const carriedAt: Record<string, string> = {};
+  for (const c of children) {
+    const w = stored && typeof stored === "object" ? (stored as Record<string, unknown>)[c] : undefined;
+    // A marker written before watermarks: its one time stands for every child it lists.
+    carriedAt[c] = typeof w === "string" ? w : at;
+  }
+  return { children, carriedAt };
+}
+
 export type Row = { id: string };
 
 export interface LegacyRows<T extends Row> {
@@ -59,6 +109,8 @@ export interface HomeFirst<T extends Row> {
   copyForward: T[];
   /** The children whose old rows this read covered (the marker gains them once copied). */
   children: string[];
+  /** Each child's watermark after this read, where it moved (a newly carried child always has one). */
+  watermarks: Record<string, string>;
 }
 
 /**
@@ -67,29 +119,68 @@ export interface HomeFirst<T extends Row> {
  * the earlier one (the active child first) wins, unless `prefer` says the
  * later row should replace it (read marks keep the latest open).
  * `stamp` lets a household row name the child it came from.
+ *
+ * With `changedAt`, the old rows of a child already in `migrated` are read too:
+ * a row written after that child's watermark (`carriedAt`) is LATE and is shown
+ * and copied forward when the new home lacks it or holds an older write of it;
+ * every late row moves the watermark, so the next read skips it (no duplicate).
  */
 export function homeFirst<T extends Row>(
   home: readonly T[],
   legacy: readonly LegacyRows<T>[],
   migrated: readonly string[],
-  opts: { prefer?: (kept: T, other: T) => boolean; stamp?: (row: T, childId: string) => T } = {},
+  opts: {
+    prefer?: (kept: T, other: T) => boolean;
+    stamp?: (row: T, childId: string) => T;
+    changedAt?: (row: T) => string | undefined;
+    carriedAt?: Readonly<Record<string, string>>;
+  } = {},
 ): HomeFirst<T> {
   const done = new Set(migrated);
-  const inHome = new Set(home.map((r) => r.id));
+  const homeById = new Map(home.map((r) => [r.id, r]));
   const carried = new Map<string, T>();
+  const late = new Map<string, T>();
   const children: string[] = [];
+  const watermarks: Record<string, string> = {};
+  const t = opts.changedAt;
   for (const { childId, rows } of legacy) {
-    if (!childId || done.has(childId)) continue;
+    if (!childId) continue;
+    if (done.has(childId)) {
+      if (!t) continue;
+      const mark = opts.carriedAt?.[childId] ?? NO_LATE_ROWS;
+      let next = mark;
+      for (const raw of rows) {
+        if (!raw || typeof raw.id !== "string" || !raw.id) continue;
+        const at = t(raw);
+        if (!at || at <= mark) continue;
+        if (at > next) next = at;
+        const inHome = homeById.get(raw.id);
+        const homeAt = inHome ? t(inHome) ?? "" : "";
+        if (inHome && homeAt >= at) continue;
+        const kept = late.get(raw.id);
+        if (kept && (t(kept) ?? "") >= at) continue;
+        late.set(raw.id, opts.stamp ? opts.stamp(raw, childId) : raw);
+      }
+      if (next !== mark) watermarks[childId] = next;
+      continue;
+    }
     children.push(childId);
+    let next = "";
     for (const raw of rows) {
-      if (!raw || typeof raw.id !== "string" || !raw.id || inHome.has(raw.id)) continue;
+      if (!raw || typeof raw.id !== "string" || !raw.id) continue;
+      const at = t?.(raw);
+      if (at && at > next) next = at;
+      if (homeById.has(raw.id)) continue;
       const row = opts.stamp ? opts.stamp(raw, childId) : raw;
       const kept = carried.get(row.id);
       if (!kept || (opts.prefer && opts.prefer(kept, row))) carried.set(row.id, row);
     }
+    watermarks[childId] = next;
   }
+  for (const [id, row] of late) carried.set(id, row);
   const copyForward = [...carried.values()];
-  return { rows: [...home, ...copyForward], copyForward, children };
+  const rows = late.size ? home.filter((r) => !late.has(r.id)) : [...home];
+  return { rows: [...rows, ...copyForward], copyForward, children, watermarks };
 }
 
 /** A household date carried from one child names that child (DS-Scope: a date names the children it concerns). */

@@ -14,7 +14,9 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { FAMILY_PLAN_COLLECTION, isPlanDate } from "../lib/familyPlan/model.js";
-import { HOUSEHOLD_PLAN_COLLECTION, carriedChildren } from "./householdPlan.js";
+import { HOUSEHOLD_PLAN_COLLECTION, householdDateRef, householdMarker } from "./householdPlan.js";
+import type { ScopeMarker } from "../lib/scopeHomes.js";
+import type { FamilyPlanDate } from "../lib/familyPlan/model.js";
 import {
   alertCandidates,
   alertText,
@@ -181,9 +183,8 @@ export class FirestorePlanDateSource implements PlanDateSource {
 
   async listPlanDates(fromDay: string, toDay: string, limit: number): Promise<PlanDateRef[]> {
     const ranged = (group: string) => this.db.collectionGroup(group).where("date", ">=", fromDay).where("date", "<=", toDay).limit(limit).get();
-    // A2-03: the household's dates first, then the old per-child rows of children not yet carried.
-    // Each read stands alone: a refused household read (an index still building) never stops
-    // the old rows' alerts, and then no old row is skipped as carried.
+    // A2-03: the household's dates first, then the old per-child rows. Each read stands alone: a
+    // refused household read (an index still building) never stops the old rows' alerts.
     const [householdRead, legacyRead] = await Promise.allSettled([ranged(HOUSEHOLD_PLAN_COLLECTION), ranged(FAMILY_PLAN_COLLECTION)]);
     if (householdRead.status === "rejected" && legacyRead.status === "rejected") throw householdRead.reason;
     for (const [name, read] of [[HOUSEHOLD_PLAN_COLLECTION, householdRead], [FAMILY_PLAN_COLLECTION, legacyRead]] as const) {
@@ -192,35 +193,71 @@ export class FirestorePlanDateSource implements PlanDateSource {
     const household = householdRead.status === "fulfilled" ? householdRead.value.docs : [];
     const legacy = legacyRead.status === "fulfilled" ? legacyRead.value.docs : [];
     const householdOk = householdRead.status === "fulfilled";
-    const out: PlanDateRef[] = [];
-    const seen = new Set<string>();
-    const carried = new Map<string, Promise<string[]>>();
-    const carriedOf = (uid: string) => {
-      if (!householdOk) return Promise.resolve([] as string[]);
-      let p = carried.get(uid);
-      if (!p) { p = carriedChildren(this.db, uid).catch(() => []); carried.set(uid, p); }
-      return p;
-    };
+
+    // Every date, by owner/id: the household row unless a newer old row replaces it.
+    const chosen = new Map<string, PlanDateRef>();
+    const homeOf = new Map<string, FamilyPlanDate | null>();
     for (const doc of household) {
       // users/{uid}/householdPlanDates/{id}
       const parts = doc.ref.path.split("/");
       if (parts.length !== 4 || parts[0] !== "users") continue;
       const item = { id: doc.id, ...doc.data() };
-      if (!isPlanDate(item)) continue;
-      seen.add(`${parts[1]}/${doc.id}`);
-      if (item.status !== "open") continue;
-      out.push({ ownerUid: parts[1], childId: "", item });
+      const key = `${parts[1]}/${doc.id}`;
+      homeOf.set(key, isPlanDate(item) ? item : null);
+      if (isPlanDate(item)) chosen.set(key, { ownerUid: parts[1], childId: "", item });
     }
+
+    // The old rows face the same filter whether or not the household query ran: the marker
+    // (a document read, no index) says which children are carried and to which watermark,
+    // and the household copy of the date (a document read too) says whether it was cancelled,
+    // moved or answered there. A carried child's old row counts only when it is a late write.
+    const markers = new Map<string, Promise<ScopeMarker | null>>();
+    const markerOf = (uid: string) => {
+      let p = markers.get(uid);
+      if (!p) { p = householdMarker(this.db, uid).catch(() => null); markers.set(uid, p); }
+      return p;
+    };
+    const homeRowOf = async (uid: string, id: string): Promise<FamilyPlanDate | null | undefined> => {
+      const key = `${uid}/${id}`;
+      if (homeOf.has(key)) return homeOf.get(key);
+      try {
+        const snap = await householdDateRef(this.db, uid, id).get();
+        const item = snap.exists ? { id, ...(snap.data() as object) } : null;
+        const row = item && isPlanDate(item) ? item : null;
+        homeOf.set(key, row);
+        return row;
+      } catch {
+        return undefined; // unreadable: the old row is not trusted against it
+      }
+    };
     for (const doc of legacy) {
       // users/{uid}/children/{childId}/familyPlanDates/{id}
       const parts = doc.ref.path.split("/");
       if (parts.length !== 6 || parts[0] !== "users" || parts[2] !== "children") continue;
-      if (seen.has(`${parts[1]}/${doc.id}`) || (await carriedOf(parts[1])).includes(parts[3])) continue;
+      const [, uid, , childId] = parts;
       const item = { id: doc.id, ...doc.data() };
-      if (!isPlanDate(item) || item.status !== "open") continue;
-      out.push({ ownerUid: parts[1], childId: parts[3], item });
+      if (!isPlanDate(item)) continue;
+      const marker = await markerOf(uid);
+      if (!marker) continue; // the marker is unreadable: never alert from a row that may be stale
+      const at = typeof item.updatedAt === "string" ? item.updatedAt : "";
+      const stale = marker.children.includes(childId) && !(at && at > (marker.carriedAt[childId] ?? ""));
+      // A stale old row is never the date. With the household query refused, its household copy
+      // (read by id) still alerts, so a carried date is not silenced while the index builds.
+      if (stale && householdOk) continue;
+      const home = await homeRowOf(uid, doc.id);
+      if (home === undefined) continue;
+      const key = `${uid}/${doc.id}`;
+      if (stale || (home && (typeof home.updatedAt === "string" ? home.updatedAt : "") >= at)) {
+        if (!home) continue;
+        // The household's copy is the date (cancelled, moved or answered there): it alerts, if open and in the window.
+        if (!chosen.has(key) && home.date >= fromDay && home.date <= toDay) chosen.set(key, { ownerUid: uid, childId: "", item: home });
+        continue;
+      }
+      const kept = chosen.get(key);
+      if (kept && kept.childId && (typeof kept.item.updatedAt === "string" ? kept.item.updatedAt : "") >= at) continue;
+      chosen.set(key, { ownerUid: uid, childId, item });
     }
-    return out.slice(0, limit);
+    return [...chosen.values()].filter((r) => r.item.status === "open").slice(0, limit);
   }
 }
 

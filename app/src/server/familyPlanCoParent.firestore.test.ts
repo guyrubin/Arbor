@@ -73,6 +73,26 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     expect(db.writes).toEqual([]);
   });
 
+  it("A2-03 (production): a carried child's old row written after the carry (an older client) is still read and answerable, once", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    db.rows.set(HOUSEHOLD("visit"), base);
+    db.rows.set(`users/${owner.uid}/scopeMigrations/householdPlanDates`, { children: ["child-1"], carriedAt: { "child-1": NOW } });
+    // Below the watermark: carried long ago and since removed from the household. It stays gone.
+    db.rows.set(`users/${owner.uid}/children/child-1/familyPlanDates/stale`, { ...base, id: "stale", title: "Removed in the household", updatedAt: NOW });
+    // Past the watermark: an older cached client wrote only the per-child path.
+    db.rows.set(`users/${owner.uid}/children/child-1/familyPlanDates/late`, { ...base, id: "late", title: "Written by an older client", date: "2099-11-22", updatedAt: "2026-11-17T08:00:00.000Z" });
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "late"]);
+    await expect(source.mutate(grant, co, "stale", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW))).rejects.toBeInstanceOf(PlanError);
+    expect(db.writes).toEqual([]);
+    const view = await source.mutate(grant, co, "late", (item, adult) => coParentAnswer(item, adult, "yes", 1, NOW));
+    expect(view.holderIsYou).toBe(true);
+    expect(db.writes).toEqual([HOUSEHOLD("late")]);
+    expect(db.rows.get(HOUSEHOLD("late"))).toMatchObject({ childIds: ["child-1"], title: "Written by an older client" });
+    // The household copy is now the newer write: the list shows the date once.
+    expect((await source.list(grant, co.uid, "2026-11-14"))?.dates.map((d) => d.id)).toEqual(["visit", "late"]);
+  });
+
   it("A2-03: a co-parent's grant made from one child reads the household's dates for every child", async () => {
     const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
     db.rows.set(HOUSEHOLD("sibling-fair"), { ...(db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>), id: "sibling-fair", title: "Sibling fair", date: "2099-11-20", childIds: ["child-2"] });

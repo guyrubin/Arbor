@@ -290,3 +290,41 @@ describe("B-PLAY-20 — private reflections stay on the device", () => {
     expect(src).not.toMatch(/useChildCollection|learnReads/);
   });
 });
+
+describe("A2-03 (production) — an old-path write after the carry (an older cached client) is still read, once", () => {
+  const OLD = [{ id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" }];
+  const LATE = { id: "late-card", cardId: "late-card", readAt: "2026-11-12T08:00:00.000Z" };
+
+  it("carries the late row into the parent's home, moves the watermark past it, and never writes it twice", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: JSON.stringify(OLD) });
+    d.run(); await flush(); d.run(); await flush(); d.run(); await flush();
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads") ?? "[]")).toEqual([KID]);
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads.carriedAt") ?? "{}")).toEqual({ [KID]: OLD[0].readAt });
+    // An older client, which knows only the per-child path, writes there after the carry.
+    d.map.set(`arbor.learnReads.${KID}`, JSON.stringify([...OLD, LATE]));
+    const writesBefore = h.state.writes;
+    const again = device(Object.fromEntries(d.map));
+    again.run(); await flush();
+    expect(again.run().readIds).toEqual(["late-card", "old-card"]);
+    await flush(); again.run(); await flush(); again.run(); await flush();
+    expect(h.server.get("late-card")).toEqual(LATE);
+    expect(h.state.writes - writesBefore).toBe(1);
+    expect(JSON.parse(again.map.get("arbor.scopeMigrations.parentLearnReads.carriedAt") ?? "{}")).toEqual({ [KID]: LATE.readAt });
+    // A third mount reads the same rows: no duplicate, no second write.
+    const third = device(Object.fromEntries(again.map));
+    third.run(); await flush(); third.run(); await flush();
+    expect(third.run().readIds).toEqual(["late-card", "old-card"]);
+    expect(h.state.writes - writesBefore).toBe(1);
+  });
+
+  it("an old row at or below the watermark stays gone once the home no longer holds it", async () => {
+    const d = device({
+      [`arbor.learnReads.${KID}`]: JSON.stringify([...OLD, LATE]),
+      "arbor.scopeMigrations.parentLearnReads": JSON.stringify([KID]),
+      "arbor.scopeMigrations.parentLearnReads.carriedAt": JSON.stringify({ [KID]: LATE.readAt }),
+    });
+    d.run(); await flush(); d.run(); await flush();
+    expect(d.run().readIds).toEqual([]);
+    expect(h.server.size).toBe(0);
+  });
+});
