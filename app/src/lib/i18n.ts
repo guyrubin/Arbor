@@ -2215,7 +2215,7 @@ export const en: Dict = {
   "prac.speech.next": "Next",
   "prac.speech.record": "Record {name}",
   "prac.speech.stop": "Stop",
-  "prac.speech.noAutoListen": "Auto-listening isn't supported in this browser — you be the judge below.",
+  "prac.speech.noAutoListen": "Auto-listening isn't supported in this browser. Say the words together and move on below.",
   "prac.speech.voiceConsent.title": "Instant listening needs your OK",
   "prac.speech.voiceConsent.body": "Instant listening uses the speech service built into this device, so {name}'s recording leaves the phone to be turned into text. Until you allow it, nothing is sent anywhere — you score each try yourself, right below.",
   "prac.speech.voiceConsent.uses": "The device's speech service turns the recording into text, so Arbor can suggest how the sound came out.",
@@ -2231,6 +2231,9 @@ export const en: Dict = {
   "prac.speech.heard.different": "a different word",
   "prac.speech.saveScore": "Save this score",
   "prac.speech.howDidItSound": "How did it sound?",
+  "prac.speech.saidTogether": "We said it, next word",
+  "prac.speech.saidTogether.hint": "No rating: you model it, {name} has a go, and you move on together.",
+  "prac.speech.carePractice": "Home practice from {name}'s speech therapist is in Care",
   "prac.speech.result.got": "Got it!",
   "prac.speech.result.almost": "Almost",
   "prac.speech.result.missed": "Try again later",
@@ -2693,7 +2696,7 @@ export const en: Dict = {
   // AIX-S2 — honest copy when the auto-listen verdict path is suppressed for a
   // non-English session (SOUND_LIBRARY targets are English-only; the machine
   // may never assert a "sounds different" verdict it provably cannot hear).
-  "prac.speech.parentJudged": "Auto-listen works for English practice words only for now — you're the judge here: score how it sounded below.",
+  "prac.speech.parentJudged": "Auto-listen works for English practice words only for now. Say the words together and move on below.",
   // B-DATA-05 — the analytics opt-out switch (components/privacy/AnalyticsOptOutRow).
   "privacy.analytics.label": "Share how you use Arbor",
   "privacy.analytics.body": "When on, Arbor records which parts of the app you use, on which days, and how you first found Arbor. Never what you write, and never your child's name or notes.",
@@ -4926,7 +4929,7 @@ export const he: Dict = {
   "prac.speech.next": "הבא",
   "prac.speech.record": "להקליט את {name}",
   "prac.speech.stop": "עצור",
-  "prac.speech.noAutoListen": "ההקשבה האוטומטית לא נתמכת בדפדפן הזה — תהיו אתם השופטים למטה.",
+  "prac.speech.noAutoListen": "ההקשבה האוטומטית לא נתמכת בדפדפן הזה. אמרו את המילים יחד והמשיכו למטה.",
   "prac.speech.voiceConsent.title": "האזנה מיידית — צריך את האישור שלכם",
   "prac.speech.voiceConsent.body": "ההאזנה המיידית משתמשת בשירות הדיבור המובנה במכשיר, ולכן ההקלטה של {name} יוצאת מהמכשיר כדי להפוך לטקסט. עד שתאשרו, שום דבר לא נשלח לשום מקום — אתם מדרגים כל ניסיון בעצמכם, ממש למטה.",
   "prac.speech.voiceConsent.uses": "שירות הדיבור של המכשיר הופך את ההקלטה לטקסט, כדי שארבור יוכל להציע איך הצליל יצא.",
@@ -4942,6 +4945,9 @@ export const he: Dict = {
   "prac.speech.heard.different": "מילה אחרת",
   "prac.speech.saveScore": "לשמור את התוצאה",
   "prac.speech.howDidItSound": "איך זה נשמע?",
+  "prac.speech.saidTogether": "אמרנו, למילה הבאה",
+  "prac.speech.saidTogether.hint": "בלי דירוג: אתם מדגימים, {name} מנסה, וממשיכים יחד.",
+  "prac.speech.carePractice": "התרגול בבית מקלינאית התקשורת של {name} נמצא בטיפול",
   "prac.speech.result.got": "הצליח!",
   "prac.speech.result.almost": "כמעט",
   "prac.speech.result.missed": "ננסה שוב אחר כך",
@@ -5384,7 +5390,7 @@ export const he: Dict = {
   "seed.langWeekPlan": "תנו לי תוכנית עדינה לשבוע אחד לחיזוק הביטחון של {name} (גיל {age}) ב{target}, כאשר {home} היא שפת הבית. בלי לחץ, מבוסס משחק ולא אבחנתי — כמה דקות ביום.",
   "seed.langActivity": "עזרו לי להעביר היום את הפעילות \"{title}\" ב{target} עם {name} (גיל {age}). תנו לי תסריט בשלושה שלבים ודרך אחת להקל אם יש התנגדות.",
   // AIX-S2 — honest parent-judged copy when auto-listen is suppressed for HE.
-  "prac.speech.parentJudged": "ההאזנה האוטומטית עובדת בינתיים רק עם מילות תרגול באנגלית, אז אתם השופטים — דרגו למטה איך זה נשמע.",
+  "prac.speech.parentJudged": "ההאזנה האוטומטית עובדת בינתיים רק עם מילות תרגול באנגלית. אמרו את המילים יחד והמשיכו למטה.",
   // B-DATA-05 — the analytics opt-out switch (components/privacy/AnalyticsOptOutRow).
   "privacy.analytics.label": "שיתוף אופן השימוש בארבור",
   "privacy.analytics.body": "כשהאפשרות פעילה, ארבור רושם באילו חלקים של האפליקציה השתמשתם, באילו ימים, ואיך הגעתם לארבור לראשונה. אף פעם לא את מה שכתבתם, ואף פעם לא את השם או ההערות על ילדכם.",

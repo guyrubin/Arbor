@@ -14,6 +14,7 @@ import { scoreUtterance, recognitionLangFor, autoListenSupported } from "../../l
 import { usePracticeData } from "../../practice/usePracticeData";
 import type { PracticeEvent, SpeechAttempt, SpeechLevel } from "../../types";
 import { track } from "../../lib/analytics";
+import { goToRoute } from "../../hooks/useHashQuery";
 import { api } from "../../lib/api";
 import { isKidModeActive, noteKidActivity, subscribeKidMode } from "../../lib/kidModeGate";
 import { SpeakButton } from "../ui/SpeakButton";
@@ -371,13 +372,16 @@ export default function SpeechCoachTab() {
     seedCoach({ prompt, source: "speech-coach" });
   };
 
-  const RESULT_BTN: { result: SpeechAttempt["result"]; labelKey: string; tone: PastelKey }[] = [
-    // W2-SHELLPLAY critic r1 (law 1): descriptive labels; no hue carries
-    // correctness (the tone field is no longer read for colour).
-    { result: "got", labelKey: "elev.practice.speech.result.got", tone: "sky" },
-    { result: "almost", labelKey: "elev.practice.speech.result.almost", tone: "sky" },
-    { result: "missed", labelKey: "elev.practice.speech.result.missed", tone: "sky" },
-  ];
+  // CARE-03 (CAP-Speech: "It doesn't assess speech… no speech measure"): the
+  // parent no longer rates each word (the Said it / Almost / Not yet row is
+  // gone). One neutral move counts a turn together and moves the round on;
+  // nothing about how it sounded is written.
+  const saidTogether = () => {
+    setRoundSaid((n) => n + 1);
+    track("speech_turn", { sound: sound.id, level });
+    if (itemIdx < items.length - 1) setItemIdx((i) => i + 1);
+    else if (level !== "story") setRoundDone(true);
+  };
 
   // KID-03: the PARENT register — the drill sheet with dose, per-sound
   // progress, coach hand-off, consent and the language switch. Everything in
@@ -481,21 +485,13 @@ export default function SpeechCoachTab() {
             {kidModeStep}
           </div>
           ) : (
-          <div className="mt-5 pt-4 flex flex-wrap items-center justify-center gap-2" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
-            <span className="w-full text-[12px] font-bold" style={{ color: "var(--arbor-muted)" }}>{t("prac.speech.howDidItSound")}</span>
-            {RESULT_BTN.map((b) => (
-              <button key={b.result} onClick={() => saveAttempt(b.result, "parent")}
-                data-testid={`speech-result-${b.result}`}
-                className="text-[13px] font-extrabold px-4 min-h-[44px] rounded-xl transition active:scale-[0.98]"
-                style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
-                {t(b.labelKey)}
-              </button>
-            ))}
-            {lastSaved && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-bold" style={{ color: "var(--arbor-ink-soft)" }}>
-                <Icon name="check" size={14} /> {t("prac.read.saved")}
-              </span>
-            )}
+          <div data-testid="speech-turn-row" className="mt-5 pt-4 flex flex-wrap items-center justify-center gap-2" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
+            <button type="button" onClick={saidTogether} data-testid="speech-said-together"
+              className="text-[13px] font-extrabold px-5 min-h-[44px] rounded-xl transition active:scale-[0.98]"
+              style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
+              {t("prac.speech.saidTogether")}
+            </button>
+            <span className="w-full text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("prac.speech.saidTogether.hint", { name: first })}</span>
           </div>
           )}
           </div>
@@ -620,6 +616,12 @@ export default function SpeechCoachTab() {
         <p className="text-[12px]" style={{ color: "var(--arbor-muted)" }}>
           {t("elev.practice.speech.littleOften")}
         </p>
+        {/* CARE-03: the therapist's home practice lives in Care (CAP-Speech), not here. */}
+        <button type="button" data-testid="speech-care-practice" onClick={() => goToRoute("consult", { view: "practice", who: "slp" })}
+          className="mt-3 inline-flex min-h-[44px] items-center gap-1 text-start text-[13px] font-bold" style={{ color: "var(--arbor-sky-ink)" }}>
+          {t("prac.speech.carePractice", { name: first })}
+          <Icon name={uiLang === "he" ? "chevron_left" : "chevron_right"} size={16} />
+        </button>
       </div>
 
       {/* Sound Studio (feature 1): age-banded sound picker — English sounds, so
@@ -792,45 +794,9 @@ export default function SpeechCoachTab() {
           sight words → reading, age-gated, plus the finger letter-trace game. */}
       <EarlyReadingTrack age={ageYearsOf(childProfile)} first={first} onLog={savePracticeEvent} />
 
-      {/* Sound Progress Tracking (feature 3) */}
-      <SectionCard title={t("prac.speech.progress.title", { name: first })} icon={<Icon name="insights" size={20} />} tone="lav"
-        action={
-          <button onClick={() => askCoach(t("prac.speech.progress.coachPrompt", { name: first, age: ageLabel(childProfile, t), sound: sound.label, tries: statForActive?.attempts ?? 0, level }))}
-            className="inline-flex items-center gap-2 font-bold text-xs px-4 py-2.5 rounded-xl transition" style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}>
-            <Icon name="auto_awesome" size={14} /> {t("prac.speech.progress.coachCta")}
-          </button>
-        }>
-        {data.stats.length === 0 ? (
-          <p className="text-xs" style={{ color: "var(--arbor-muted)" }}>
-            {t("prac.speech.progress.empty")}
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {data.stats.map((s) => {
-              const entry = SOUND_LIBRARY.find((x) => x.id === s.sound);
-              return (
-                <div key={s.sound} className={`${cardCls} p-4 flex items-center gap-4`}>
-                  <span className="text-xl font-extrabold w-10 text-center" style={{ color: "var(--arbor-lav-ink)" }}>{s.sound.toUpperCase()}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold truncate" style={{ color: "var(--arbor-ink)" }}>{entry?.label ?? s.sound}</p>
-                    {/* Clinical firewall (KID-03/KID-04/GP-20): the row is a
-                        COUNT of tries and the ladder level reached. The accuracy
-                        percentage, its fill bar and the up/down trend glyph all
-                        graded the child on a parent surface — they are gone, not
-                        moved to a tooltip or an aria value. */}
-                    <p className="text-[12px] mt-1" style={{ color: "var(--arbor-muted)" }}>
-                      {t("prac.speech.progress.stat", { tries: s.attempts, level: s.levelReached })}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        <p className="text-[12px] mt-4" style={{ color: "var(--arbor-muted)" }}>
-          {t("prac.speech.progress.footer")}
-        </p>
-      </SectionCard>
+      {/* CARE-03: the per-sound progress card is gone — Arbor keeps no speech
+          measure (CAP-Speech). Counts for the visit come from the therapist's
+          home cards in Care. */}
         </div>
       </details>
 

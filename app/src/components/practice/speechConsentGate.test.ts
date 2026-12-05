@@ -149,8 +149,9 @@ describe("STORE-K2 — SpeechCoachTab wiring (source-pinned)", () => {
     expect(stripped).toMatch(/onClick=\{\(\)\s*=>\s*void allowVoiceConsent\(\)\}/);
   });
 
-  it("parent scoring (the no-recognizer floor) is untouched", () => {
-    expect(stripped).toContain('saveAttempt(b.result, "parent")');
+  // CARE-03: the no-recognizer floor is the neutral "said it together" turn (no rating).
+  it("parent practice (the no-recognizer floor) is untouched", () => {
+    expect(stripped).toContain('onClick={saidTogether} data-testid="speech-said-together"');
   });
 });
 
@@ -206,9 +207,9 @@ describe("B-KID-03 · no recogniser and no score call inside the kid register", 
     expect(kidBranch).toContain('t("elev.play.soundlab.hearIt")');
   });
 
-  it("the parent door is unchanged: consent invite + parent scoring tiles", () => {
+  it("the parent door is unchanged: consent invite + the parent's said-it-together turn", () => {
     const parentBranch = stripped.slice(0, stripped.indexOf("const kidSounds ="));
-    expect(parentBranch).toContain('saveAttempt(b.result, "parent")');
+    expect(parentBranch).toContain('onClick={saidTogether} data-testid="speech-said-together"');
     expect(parentBranch).toMatch(/!kidMode\s*&&\s*voiceConsent\s*===\s*"absent"/);
   });
 

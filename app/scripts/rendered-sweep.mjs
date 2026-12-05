@@ -1629,8 +1629,16 @@ const STATES = {
     {
       name: "after",
       run: async (h) => {
-        await h.click("[data-testid=care-phase-after]", [], "After the visit");
-        await h.top(await h.need("[data-testid=care-phase-after][aria-pressed=\"true\"]", "After the visit pressed"));
+        // CARE-01 (AB-Care-Phone): the phone reaches the outcome from the last visit, not a switch.
+        if (await h.has("[data-testid=care-phase-after]")) {
+          await h.click("[data-testid=care-phase-after]", [], "After the visit");
+          await h.top(await h.need("[data-testid=care-phase-after][aria-pressed=\"true\"]", "After the visit pressed"));
+        } else {
+          if (await h.has("[data-testid=care-open-outcome]")) await h.click("[data-testid=care-open-outcome]", [], "Last visit · Visit outcome");
+          // With no past visit there is no outcome step on the phone (AB-Care-Phone): the cell shows Before.
+          if (await h.has("[data-testid=care-outcome-back]")) await h.top(await h.need("[data-testid=care-outcome-back]", "the visit outcome step"));
+          else return { via: "#/consult · no last visit, so no outcome step on the phone" };
+        }
       },
     },
     {
