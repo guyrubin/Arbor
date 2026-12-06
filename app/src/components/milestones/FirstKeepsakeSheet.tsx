@@ -19,6 +19,7 @@ import {
   type FirstKeepsake,
   type KeepsakeDraft,
 } from "../../lib/firstsKeepsake";
+import { recordDayBounds } from "../../lib/recordDate";
 import type { ShareCardOpts } from "../../lib/shareCard";
 
 /**
@@ -59,6 +60,7 @@ export default function FirstKeepsakeSheet({
   childName,
   keepsake,
   initialNoticedOn,
+  birthDate,
   pendingAcknowledgementMessage,
   canShare,
   beforeShare,
@@ -76,6 +78,8 @@ export default function FirstKeepsakeSheet({
   keepsake: FirstKeepsake | null;
   /** Approximate observations ask for a real date instead of inventing today. */
   initialNoticedOn?: string;
+  /** V15 UX-03: the child's birth date (YYYY-MM-DD) — the earliest day a first can be kept for. */
+  birthDate?: string;
   /** Receipt wording for an owned write still awaiting its remote acknowledgement. */
   pendingAcknowledgementMessage?: string;
   /** Same selected-note eligibility and confirmed history as the saved row. */
@@ -132,7 +136,8 @@ export default function FirstKeepsakeSheet({
 
   const today = localDayKey();
   const draft: KeepsakeDraft = { milestoneId, note, noticedOn, photoUrl };
-  const problem = validateKeepsake(draft, today);
+  const problem = validateKeepsake(draft, today, birthDate);
+  const { min: minDay } = recordDayBounds(birthDate);
 
   const save = async () => {
     if (problem) {
@@ -241,11 +246,12 @@ export default function FirstKeepsakeSheet({
           <input
             type="date"
             value={noticedOn}
+            min={minDay}
             max={today}
             disabled={writing}
             onChange={(e) => setNoticedOn(e.target.value)}
             data-testid="first-keepsake-date"
-            className="mt-1.5 w-full rounded-xl px-3 py-2 text-[13px] font-bold focus:outline-none focus-visible:ring-2"
+            className="mt-1.5 min-h-[44px] w-full rounded-xl px-3 py-2 text-[13px] font-bold focus:outline-none focus-visible:ring-2"
             style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
           />
         </label>

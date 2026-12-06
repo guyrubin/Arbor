@@ -215,7 +215,7 @@ describe("B-ASKJB-30 · edit and review in place", () => {
     expect(MODAL).toContain("if (editLogId) cancelEditLog();");
     // handleAddLog is called from confirm only — the review step is the one write.
     expect(MODAL.match(/handleAddLog\(/g)?.length).toBe(1);
-    expect(MODAL.slice(MODAL.indexOf("const confirm = "), MODAL.indexOf("const discard = "))).toContain("handleAddLog(e, { callerShowsFailure: true, ...contentProvenance })");
+    expect(MODAL.slice(MODAL.indexOf("const confirm = "), MODAL.indexOf("const discard = "))).toContain("handleAddLog(e, { callerShowsFailure: true, ...contentProvenance, ...correctedDay })");
     expect(CTX).toContain("editingLogSnapshotRef.current?.id === editingLogId");
     expect(CTX).toContain("...existing,");
   });

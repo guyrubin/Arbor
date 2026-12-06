@@ -4,7 +4,7 @@ import { Receipt } from "../../ui/Receipt";
 import { fmtDayV10 } from "../../../lib/formatDate";
 import { planString } from "../../../lib/plans/planStrings";
 import { stepName } from "../../../lib/plans/planNames";
-import { dayKey, nightRecorded, nightsCount, tonightStepForParent, type ActivePlan } from "../../../lib/plans/planWeek";
+import { dayKey, nightRecorded, nightsCount, planReflectFrom, tonightStepForParent, type ActivePlan } from "../../../lib/plans/planWeek";
 import { plansCopy } from "./plansCopy";
 
 /**
@@ -41,8 +41,6 @@ export function trackNightWrite(
     .then(() => settle("saved"), () => settle("failed"));
 }
 
-const DAY_MS = 86_400_000;
-
 /** The block's facts, from the plan's row (exported for the proving tests). */
 export function challengeRunFacts(plan: ActivePlan, now: Date, lang: "en" | "he") {
   const total = plan.doc.durationDays;
@@ -50,7 +48,7 @@ export function challengeRunFacts(plan: ActivePlan, now: Date, lang: "en" | "he"
   const today = dayKey(now);
   const last = night >= total;
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-  const reflectFrom = new Date(new Date(plan.doc.approvedAt).getTime() + total * DAY_MS);
+  const reflectFrom = planReflectFrom(plan.doc);
   return {
     today,
     night,

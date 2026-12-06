@@ -5,7 +5,7 @@ import type { Composition } from "../../../design/useComposition";
 import { planString } from "../../../lib/plans/planStrings";
 import { fmtDayV10 } from "../../../lib/formatDate";
 import { daysBetween, dayKey } from "../../../lib/programs/enrolment";
-import { activePlans, nightRecorded, nightsCount, tonightStepForChild, tonightStepForParent, type ActivePlan } from "../../../lib/plans/planWeek";
+import { activePlans, nightRecorded, nightsCount, planReflectFrom, tonightStepForChild, tonightStepForParent, type ActivePlan } from "../../../lib/plans/planWeek";
 import { planBookFromDoc } from "../../../lib/library/plans/planBookDoc";
 import type { PatternDef } from "../../../lib/library/plans/patterns";
 import type { HeGender, PatternId } from "../../../lib/library/types";
@@ -86,8 +86,7 @@ function NightFig({ lang, night, total, sub, size }: { lang: "en" | "he"; night:
 function Journey({ plan, lang, composition }: { plan: ActivePlan; lang: "en" | "he"; composition: Composition }) {
   const c = plansCopy(lang);
   const desk = composition === "desk";
-  const approved = new Date(plan.doc.approvedAt);
-  const reflectFrom = new Date(approved.getTime() + plan.doc.durationDays * 86_400_000);
+  const reflectFrom = planReflectFrom(plan.doc);
   const current = plan.review ? 4 : 3;
   const names = desk ? c.stops : c.stopsShort;
   const stops = [
@@ -253,7 +252,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
       <div className="line between" style={{ padding: desk ? "24px 28px 0" : "16px 16px 0", alignItems: "flex-start" }}>
         <span className="gsec">
           {/* CP-5: at Reflect the kicker names the day the nights ended and the plan; no "Start here". */}
-          <span className="kicker">{plan.review ? `${fmtDayV10(new Date(new Date(plan.doc.approvedAt).getTime() + plan.doc.durationDays * 86_400_000), lang, p.now)} · ${title}` : c.challengePlan}</span>
+          <span className="kicker">{plan.review ? `${fmtDayV10(planReflectFrom(plan.doc), lang, p.now)} · ${title}` : c.challengePlan}</span>
           {!plan.review && <StartHere>{c.startHere}</StartHere>}
         </span>
         {desk && <NightFig lang={lang} night={night} total={total} size="md" />}

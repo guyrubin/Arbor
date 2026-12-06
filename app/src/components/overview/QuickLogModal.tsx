@@ -53,6 +53,7 @@ import CaptureWhereArea, { areaFromHash, shelfForArea } from "./CaptureWhereArea
 // B-STATUS-01: the one receipt line and the one pending line of parent mode.
 import { PendingLine, Receipt, carryReceipt, clearCarriedReceipt, undoThen } from "../ui/Receipt";
 import { routeHash } from "../../lib/routes";
+import { RECORD_DAY_ERROR_KEYS, moveRecordToDay, recordDayBounds, recordDayOf, validateRecordDay } from "../../lib/recordDate";
 import { freshCaptureKeep, typedCaptureKeep, selectedCaptureKeep } from "../../lib/kept/captureKeep";
 // F-CHILD-2: the hard-moment slider names its ends in words (aria-valuetext
 // and the two anchors under it) instead of a bare number out of five; the
@@ -150,6 +151,24 @@ export default function QuickLogModal({
     setActiveTab,
   } = useArbor();
   const { toast } = useToast();
+  // V15 UX-03: an edit may correct the record's day — any past day back to
+  // the birth date, never a future one. The row's own timestamp is the only
+  // date; no reason field, no new ledger.
+  const editedLog = editLogId ? behaviorLogs.find((l) => l.id === editLogId) ?? null : null;
+  const [recordDay, setRecordDay] = useState("");
+  useEffect(() => {
+    if (open && editedLog) setRecordDay(recordDayOf(editedLog.timestamp) ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editedLog?.id]);
+  const dayBounds = recordDayBounds(childProfile.birthDate);
+  const dayProblem = editedLog ? validateRecordDay(recordDay, { birthDate: childProfile.birthDate }) : null;
+  /** False (and says why, focusing the day) when the edited day is not allowed. */
+  const editDayAllowed = (): boolean => {
+    if (!dayProblem) return true;
+    toast(t(RECORD_DAY_ERROR_KEYS[dayProblem]), "error");
+    if (typeof document !== "undefined") document.getElementById("quick-log-day")?.focus();
+    return false;
+  };
   const { t, uiLang } = useLanguage();
   const sessionRef = useRef(createCaptureSession());
   sessionRef.current.sync(`${childProfile.id}:${editLogId ?? "new"}`, open);
@@ -727,6 +746,7 @@ export default function QuickLogModal({
       toast(t("ql.errToast"), "error");
       return;
     }
+    if (!editDayAllowed()) return;
     setReviewing(true);
   };
 
@@ -741,6 +761,7 @@ export default function QuickLogModal({
       toast(t("ql.errToast"), "error");
       return;
     }
+    if (!editDayAllowed()) return;
     // AI-CAP-7 → B-TODAY-20: snapshot the confirmed fields BEFORE
     // handleAddLog resets the form; the seed is the reply panel's fallback
     // move when no pilot guide matches (prefill only, source post-capture).
@@ -750,12 +771,15 @@ export default function QuickLogModal({
       trigger: newLogTrigger,
       response: newLogResponse,
     });
+    // V15 UX-03: only a changed day rewrites the row's time (the same day keeps it exactly).
+    const movedAt = editedLog && recordDay ? moveRecordToDay(editedLog.timestamp, recordDay) : null;
+    const correctedDay = movedAt && movedAt !== editedLog?.timestamp ? { timestamp: movedAt } : {};
     const isCurrent = sessionRef.current.lease("write");
     // B-STATUS-01: the row as it was, for the edit receipt's Undo.
     const beforeEdit = editLogId ? behaviorLogs.find((l) => l.id === editLogId) ?? null : null;
     busyRef.current = true; setSaving(true); setSaveError(null);
     try {
-      const written = await handleAddLog(e, { callerShowsFailure: true, ...contentProvenance });
+      const written = await handleAddLog(e, { callerShowsFailure: true, ...contentProvenance, ...correctedDay });
       if (!isCurrent()) return;
       if (!written) { setSaveError(t("companion.capture.saveError")); return; }
       setReviewing(false); setSource("text");
@@ -818,6 +842,22 @@ export default function QuickLogModal({
       </div>
     </details>
   );
+
+  // V15 UX-03: one native day control, in the existing edit sheet only.
+  const editDayField = editedLog ? (
+    <div className="space-y-1">
+      <label htmlFor="quick-log-day" className="block text-xs font-bold">{t("elev.waveR.record.dateLabel")}</label>
+      <input
+        id="quick-log-day" type="date" data-testid="quicklog-edit-day" value={recordDay}
+        min={dayBounds.min} max={dayBounds.max} required
+        aria-invalid={Boolean(dayProblem)} aria-describedby={dayProblem && recordDay ? "quick-log-day-error" : undefined}
+        onChange={(e) => setRecordDay(e.target.value)}
+        className="min-h-[44px] w-full rounded-xl p-2 text-sm"
+        style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
+      />
+      {dayProblem && recordDay && <p id="quick-log-day-error" data-testid="quicklog-edit-day-error" role="alert" className="text-xs" style={{ color: "var(--arbor-ink)" }}>{t(RECORD_DAY_ERROR_KEYS[dayProblem])}</p>}
+    </div>
+  ) : null;
 
   const Surface = useCompactSurface() ? Sheet : Modal;
   return (
@@ -1110,6 +1150,7 @@ export default function QuickLogModal({
             <span className="block text-xs" style={{ color: "var(--arbor-muted)" }}>{t("ql.moment.hardHint")}</span>
           </span>
         </label>
+        {editDayField}
         {optionalDetails}
         {/* B-STATUS-01: while Arbor drafts from the parent's words, ONE quiet
             line after 400 ms (never a spinner, never a flash). */}
@@ -1189,6 +1230,7 @@ export default function QuickLogModal({
           </div>
         )}
 
+        {editDayField}
         {optionalDetails}
         {/* B-STATUS-01: the drafting spinner in the button became the ONE
             pending line — quiet, after 400 ms; the button keeps its label. */}

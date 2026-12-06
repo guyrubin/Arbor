@@ -1614,7 +1614,7 @@ function useArborState() {
   // B-TODAY-20: returns the written row (null when invalid) so the capture
   // sheet's reply panel can echo and Undo exactly that row.
   // `callerShowsFailure`: see addMoment — one failed write, one message.
-  const handleAddLog = async (e: React.FormEvent, { callerShowsFailure = false, contentSource }: { callerShowsFailure?: boolean; contentSource?: BehaviorLog["contentSource"] } = {}): Promise<BehaviorLog | null> => {
+  const handleAddLog = async (e: React.FormEvent, { callerShowsFailure = false, contentSource, timestamp }: { callerShowsFailure?: boolean; contentSource?: BehaviorLog["contentSource"]; timestamp?: string } = {}): Promise<BehaviorLog | null> => {
     e.preventDefault();
     const invalid = validateLogDraft({ behaviorType: newLogType, trigger: newLogTrigger, response: newLogResponse });
     if (invalid) {
@@ -1627,7 +1627,9 @@ function useArborState() {
       ...existing,
       ...(contentSource ? { contentSource } : {}),
       id: existing ? existing.id : `log-${Date.now()}`,
-      timestamp: existing ? existing.timestamp : new Date().toISOString(),
+      // V15 UX-03: an edit may move the row to a corrected PAST day (the
+      // sheet validated it against birth date and today); a new row is now.
+      timestamp: existing ? (timestamp ?? existing.timestamp) : new Date().toISOString(),
       behaviorType: newLogType,
       // OBJ-BEH-03 / B-DATA-09: a Moment is "she said butterfly for the
       // first time" — it has no severity to grade, and the form never asks
