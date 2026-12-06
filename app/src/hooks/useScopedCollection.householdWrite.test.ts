@@ -124,6 +124,16 @@ describe("A2-10 · a signed-in household write is the ordinary local-first write
     } finally { unmount(); }
   });
 
+  it("refuses main's row transact on the household, which would write past the erase-record filter (merge review)", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      await expect(col.transact("fp-1", () => ({ result: 1, write: { id: "fp-1", childIds: ["b"] } }))).rejects.toThrow(/through upsert/);
+      expect(fx.setDoc).toHaveLength(0);
+      expect(fx.transactions).toBe(0);
+    } finally { unmount(); }
+  });
+
   it("drops a child the live erase record names before the write, and skips a row left naming no child", async () => {
     const { col, unmount } = mount();
     try {

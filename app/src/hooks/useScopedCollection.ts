@@ -239,6 +239,13 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     return colUpsert(kept, options);
   }, [household, uid, colUpsert, livingKids]);
 
+  // Main's row transact (V15 CC-03) writes past the erase-record filter above, so the household
+  // refuses it until a caller needs it; no caller does today (A2-10 merge review).
+  const colTransact = col.transact;
+  const transact = useCallback(<R,>(id: string, fn: Parameters<typeof colTransact<R>>[1]): Promise<R> =>
+    household ? Promise.reject(new Error("Household rows are written through upsert, which applies the erase record")) : colTransact(id, fn),
+  [household, colTransact]);
+
   const ready = col.loaded && (!enabled || !!current);
-  return { ...col, upsert: upsertHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
+  return { ...col, upsert: upsertHousehold, transact, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
 }
