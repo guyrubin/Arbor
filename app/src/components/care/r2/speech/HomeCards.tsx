@@ -12,7 +12,7 @@ import { careR2Copy } from "../careR2Copy";
 
 export const DAILY_CARDS = 3;
 
-export function HomeCards({ enrolment, roleLabel, nextLabel, sinceLabel, practiced, toGo, words, onTried, onAdd }: {
+export function HomeCards({ enrolment, roleLabel, nextLabel, sinceLabel, practiced, toGo, words, onTried, onAdd, onFix, onFeeds, hideHead = false }: {
   enrolment: HomeProgramEnrolment | null;
   roleLabel: string;
   nextLabel: string;
@@ -22,10 +22,17 @@ export function HomeCards({ enrolment, roleLabel, nextLabel, sinceLabel, practic
   words: number;
   onTried: (exerciseId: string) => void;
   onAdd: () => void;
+  /** CAP-Speech "Fix something": reopen the sheet flow on the cards kept. */
+  onFix?: () => void;
+  /** CAP-Speech "These counts feed the visit screen in Care ›". */
+  onFeeds?: () => void;
+  /** The Home practice screen carries the title as its h1. */
+  hideHead?: boolean;
 }) {
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const c = careR2Copy(uiLang).home;
+  const p = careR2Copy(uiLang).practice;
   if (!enrolment) {
     return (
       <section className="c2-card tint" aria-labelledby="c2-home-none" data-testid="care-home-none">
@@ -40,20 +47,25 @@ export function HomeCards({ enrolment, roleLabel, nextLabel, sinceLabel, practic
   const firstOpen = cards.find((e) => !exerciseDoneToday(enrolment, e.id))?.id;
   return (
     <section className="c2-card" aria-labelledby="c2-home-t" data-testid="care-home-cards">
-      <span className="c2-small">{c.kicker(roleLabel, sinceLabel)}</span>
-      <h3 id="c2-home-t" className="c2-t">{c.title(nextLabel)}</h3>
-      <div className="c2-from">
+      {hideHead ? <h2 id="c2-home-t" className="sr-only">{c.title(nextLabel)}</h2> : <>
+        <span className="c2-small">{c.kicker(roleLabel, sinceLabel)}</span>
+        <h3 id="c2-home-t" className="c2-t">{c.title(nextLabel)}</h3>
+      </>}
+      <div className="c2-from c2-set">
         <div className="c2-between">
-          <b className="text-sm">{c.setHead}</b>
+          <b className="c2-hd kicker"><i aria-hidden="true" />{c.setHead}</b>
           {src?.kind === "photo" && <span className="c2-chip pdf" data-testid="care-home-d4">{c.d4}</span>}
         </div>
         <p className="c2-small">{src ? (src.kind === "photo" ? c.setPhoto(fmtDayV10(src.confirmedAt, lang)) : c.setText(fmtDayV10(src.confirmedAt, lang))) : c.setYours}</p>
-        {src?.sourceText && (
-          <details>
-            <summary className="c2-link" style={{ cursor: "pointer" }}>{c.seeWords}</summary>
-            <p dir="auto" className="c2-body" style={{ whiteSpace: "pre-wrap" }}>{src.sourceText}</p>
-          </details>
-        )}
+        <div className="c2-row">
+          {src?.sourceText && (
+            <details>
+              <summary className="c2-link" style={{ cursor: "pointer" }}>{c.seeWords}</summary>
+              <p dir="auto" className="c2-body" style={{ whiteSpace: "pre-wrap" }}>{src.sourceText}</p>
+            </details>
+          )}
+          {onFix && <button type="button" className="c2-link" onClick={onFix} data-testid="care-home-fix">{p.fix}</button>}
+        </div>
       </div>
       <h4 className="c2-hd"><i aria-hidden="true" />{c.cards}</h4>
       <ul className="flex flex-col gap-2" style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -75,7 +87,7 @@ export function HomeCards({ enrolment, roleLabel, nextLabel, sinceLabel, practic
         {toGo != null && <li>{c.toGo(toGo)}</li>}
         <li>{c.words(words)}</li>
       </ul>
-      <p className="c2-small">{c.feeds}</p>
+      {onFeeds ? <button type="button" className="c2-link" onClick={onFeeds} data-testid="care-home-feeds">{c.feeds}</button> : <p className="c2-small">{c.feeds}</p>}
     </section>
   );
 }

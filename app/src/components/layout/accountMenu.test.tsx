@@ -1,7 +1,8 @@
 /**
  * B-SHELL-35 → H07 (Arbor 2.0) — the avatar menu (AccountMenu), behind the ONE scope chip. The
- * menu lists, in order: the children (switch) · Add a child · Edit {name}'s details · Care (phone
- * only: the rail holds it at lg) · Reminders · Your plan · Your data · Settings · Pause Arbor
+ * menu lists, in order: the children (switch) · Add a child · Edit {name}'s details · Care and
+ * Safety (phone only: the rail holds them at lg; SHELL-06, A-System §3 callout 4) · People and
+ * sharing (CARE-02) · Reminders · Your plan · Your data · Settings · Pause Arbor
  * (moved from the retired Menu) · Sign out (only when signed in), each a 44 px row, in English and
  * Hebrew. Every row delegates to an existing home. Like SettingsModal, nothing of the menu mounts
  * while Kid Mode is open.
@@ -21,14 +22,14 @@ const LENI = { id: "leni", name: "Leni", age: 1, ageMonths: 22, ageMonthsAsOf: I
 const LONG = { id: "ar", name: "Alexandra-Rose Cohen", age: 5, ageMonths: 62, ageMonthsAsOf: ISO, gender: "girl" } as unknown as ChildProfile;
 
 const h = vi.hoisted(() => ({
-  lang: "en" as "en" | "he", active: null as unknown, profiles: [] as unknown[], locked: false,
+  lang: "en" as "en" | "he", active: null as unknown, profiles: [] as unknown[], locked: false, tab: "development",
   user: null as null | { displayName: string }, setActiveChild: vi.fn(), setActiveTab: vi.fn(), signOut: vi.fn(), settings: vi.fn(),
 }));
 vi.mock("../../context/LanguageContext", () => ({
   useLanguage: () => ({ t: (k: string, v?: Record<string, string | number>) => translate(h.lang as UiLang, k, v), uiLang: h.lang }),
 }));
 vi.mock("../../context/ProfileContext", () => ({ useProfile: () => ({ profiles: h.profiles, activeChild: h.active, setActiveChild: h.setActiveChild }) }));
-vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ setActiveTab: h.setActiveTab }) }));
+vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ setActiveTab: h.setActiveTab, activeTab: h.tab }) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: h.user, signOut: h.signOut, firebaseEnabled: true }) }));
 vi.mock("./settingsBus", () => ({ requestOpenSettings: h.settings }));
 vi.mock("../../lib/kidModeGate", () => ({ isKidModeActive: () => h.locked, subscribeKidMode: () => () => undefined }));
@@ -48,15 +49,17 @@ const rowsOf = (markup: string) => [...markup.matchAll(/<button\b[^>]*data-testi
 beforeEach(() => {
   vi.clearAllMocks();
   h.lang = "en"; h.active = LENI; h.profiles = [LENI, LONG]; h.locked = false; h.user = { displayName: "Sam Example" };
+  // A child place: the dark child chip (A2-03 gives Now, Family and For you their own markers, below).
+  h.tab = "development";
 });
 
 describe("H07 · the scope chip's menu: the children, then its rows, in order", () => {
   const LABEL: Record<string, string> = {
-    add: "nav.account.add", edit: "nav.account.edit", care: "nav.account.care", reminders: "nav.account.reminders", plan: "nav.account.plan",
+    add: "nav.account.add", edit: "nav.account.edit", care: "nav.account.care", safety: "nav.account.safety", sharing: "nav.account.sharing", records: "nav.account.records", reminders: "nav.account.reminders", plan: "nav.account.plan",
     data: "nav.account.data", settings: "nav.account.settings", pause: "companion.pause.more", "sign-out": "nav.account.signOut",
   };
   for (const lang of ["en", "he"] as const) {
-    it(`${lang}: the children first, then the nine rows (phone); each a 44 px row`, () => {
+    it(`${lang}: the children first, then the twelve rows (phone); each a 44 px row`, () => {
       const markup = html(lang, true);
       // 1 · the children, as options (switch)
       expect((markup.match(/role="option"/g) ?? []).length).toBe(2);
@@ -77,12 +80,27 @@ describe("H07 · the scope chip's menu: the children, then its rows, in order", 
     expect(rowsOf(html("en", true)).map((r) => r.id)).toContain("sign-out");
   });
 
-  it("Care is a row only below lg (the rail holds Care at lg); it opens the consult route", () => {
-    expect(ACCOUNT_MENU_ROWS).toEqual(["add", "edit", "care", "reminders", "plan", "data", "settings", "pause", "sign-out"]);
-    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toEqual(ACCOUNT_MENU_ROWS.filter((r) => r !== "care"));
+  it("Care and Safety are rows only on the phone, below md (the rail holds them from 768); People and sharing and Records are rows at every width", () => {
+    expect(ACCOUNT_MENU_ROWS).toEqual(["add", "edit", "care", "safety", "sharing", "records", "reminders", "plan", "data", "settings", "pause", "sign-out"]);
+    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toEqual(ACCOUNT_MENU_ROWS.filter((r) => r !== "care" && r !== "safety"));
     expect(rowsOf(html("en", true, true)).map((r) => r.id)).toContain("care");
+    expect(rowsOf(html("en", true, true)).map((r) => r.id)).toContain("safety");
+    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toContain("sharing");
+    // CARE-02: with the Care pill row gone, Records (#/reports, the full record and its export)
+    // stays one tap away from every screen, a fresh family's included.
+    expect(rowsOf(html("en", true, false)).map((r) => r.id)).toContain("records");
+    expect(rowsOf(html("he", true, false)).find((r) => r.id === "records")!.text).toContain("רשומות");
+    // The Care and Safety rows draw the Arbor line set (SHELL-09).
+    expect(html("en", true, true)).toContain('data-place-icon="care"');
+    expect(html("en", true, true)).toContain('data-place-icon="safety"');
     const src = readFileSync(path.join(__dirname, "AccountMenu.tsx"), "utf8");
     expect(src).toContain('else if (row === "care") setActiveTab(CARE_DOOR.tab);');
+    expect(src).toContain('else if (row === "safety") setActiveTab("safety");');
+    expect(src).toContain('else if (row === "sharing") setActiveTab("sharing");');
+    expect(src).toContain('else if (row === "records") setActiveTab("reports");');
+    // The menu doubles the rail nowhere: its Care and Safety rows follow the phone (md) query, not lg.
+    expect(src).toContain('const PHONE_QUERY = "(max-width: 767.98px)";');
+    expect(src).toContain("compact={phone}");
     expect(src).toContain('else if (row === "pause") requestOpenSettings({ focus: "pause-arbor" });');
     // Pause reads "Arbor is paused" while it is
     const paused = renderToStaticMarkup(AccountMenuBody({ profiles: [LENI], activeChild: LENI, t: tFor("en"), signedIn: true, paused: true, onPick: vi.fn(), onAction: vi.fn() }));
@@ -134,7 +152,7 @@ describe("H07 · the scope chip, and Kid Mode", () => {
     h.lang = lang;
     const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
     expect(markup).toContain('data-testid="account-menu-trigger"');
-    // H07: the screen's one scope marker; the honesty gate keeps it the child's (the dark chip).
+    // H07: the screen's one scope marker; on a child place it is the child's (the dark chip).
     expect(markup).toContain("data-scope-chip");
     expect(markup).toContain('data-scope="child"');
     expect(markup).not.toMatch(/Family ·|You ·/);
@@ -146,6 +164,64 @@ describe("H07 · the scope chip, and Kid Mode", () => {
     expect(text(markup).split("Leni").length - 1).toBe(1);
     expect(markup).not.toContain('data-testid="account-menu"');
     expect(markup).toContain('data-mock="add-child-modal"');
+  });
+
+  it.each(["en", "he"] as const)("A2-03: Family carries the family marker, stacked initials and the children's names; the same menu (%s)", (lang) => {
+    h.lang = lang;
+    for (const tab of ["family-plan"]) {
+      h.tab = tab;
+      const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+      expect(markup, tab).toContain('data-scope="family"');
+      expect(markup, tab).toContain("data-scope-faces");
+      expect(markup, tab).not.toContain("is-dark");
+      expect(text(markup).replace(/[\u2066-\u2069]/g, ""), tab).toContain(lang === "he" ? "משפחה · " : "Family · ");
+      expect(markup, tab).toContain('data-testid="account-menu-trigger"');
+      // Names only: never a count or a verdict in the marker.
+      expect(markup, tab).not.toMatch(/data-scope-label[^>]*>[^<]*\d/);
+    }
+  });
+
+  it.each(["en", "he"] as const)("NOW-05 (critic): the phone strip draws the compact 'Family ▾' chip, its full name kept for assistive tech (%s)", (lang) => {
+    h.lang = lang; h.tab = "family-plan";
+    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "strip" }));
+    const label = markup.match(/data-scope-label[^>]*>([^<]*)</)?.[1];
+    expect(label).toBe(translate(lang, "scope.family.bare"));
+    expect(markup).toContain("data-scope-faces");
+    const aria = markup.match(/aria-label="([^"]*)"/)?.[1] ?? "";
+    expect(aria.replace(/[\u2066-\u2069]/g, "")).toContain(lang === "he" ? "משפחה · " : "Family · ");
+    // The desk keeps the full "Family · Dylan and Leni" chip.
+    const desk = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+    expect(desk.match(/data-scope-label[^>]*>([^<]*)</)?.[1]).not.toBe(translate(lang, "scope.family.bare"));
+  });
+
+  it.each(["en", "he"] as const)("A2-03 review (F): Now and coach/Ask keep the dark child chip naming the child in view: every /chat request carries one child (%s)", (lang) => {
+    h.lang = lang;
+    for (const tab of ["overview", "weekly", "coach"]) {
+      h.tab = tab;
+      const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+      expect(markup, tab).toContain('data-scope="child"');
+      expect(markup, tab).toContain("scope-chip is-dark");
+      expect(markup, tab).not.toContain("data-scope-faces");
+      expect(text(markup).replace(/[\u2066-\u2069]/g, ""), tab).not.toContain(lang === "he" ? "משפחה · " : "Family · ");
+      expect(text(markup), tab).toContain((h.active as { name: string }).name);
+    }
+  });
+
+  it("A2-03 rule 3: with one child the family marker is the child chip (no 'Family ·')", () => {
+    h.tab = "family-plan"; h.profiles = [LENI];
+    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+    expect(markup).toContain('data-scope="child"');
+    expect(markup).not.toMatch(/Family ·/);
+  });
+
+  it.each(["en", "he"] as const)("A2-03: For you carries 'You · <parent>' with the parent's initial (%s)", (lang) => {
+    h.lang = lang; h.tab = "masterclasses";
+    const markup = renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" }));
+    expect(markup).toContain('data-scope="you"');
+    expect(text(markup).replace(/[\u2066-\u2069]/g, "")).toContain(translate(lang, "scope.you", { name: "Sam" }).replace(/[\u2066-\u2069]/g, ""));
+    expect(text(markup)).not.toContain("Leni");
+    h.user = null;
+    expect(text(renderToStaticMarkup(React.createElement(AccountMenu, { placement: "topbar" })))).toContain(translate(lang, "scope.you.bare"));
   });
 
   it("a long name ellipsizes inside the chip", () => {

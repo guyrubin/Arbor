@@ -1753,6 +1753,58 @@ html[lang="he"] .arbor-app em,
 html[lang="he"] .arbor-parent i,
 html[lang="he"] .arbor-parent em { font-style: normal; }
 
+/* HEBREW-04 (AB-Hebrew-Phone: every Hebrew serif line is upright Frank Ruhl Libre 500).
+   Frank Ruhl Libre ships no italic face, so the browser must never synthesise a slant:
+   font-synthesis-style is off for the whole Hebrew app, and the class-based italics the
+   English boards draw (the notice title, the said line, a script quote, the display
+   title's second half) are set upright under html[lang="he"]. */
+html[lang="he"] .arbor-app,
+html[lang="he"] .arbor-parent { font-synthesis-style: none; }
+html[lang="he"] .arbor-app .now-notice-item-title,
+html[lang="he"] .arbor-app .ds-said,
+html[lang="he"] .arbor-app .ds .said,
+html[lang="he"] .arbor-app blockquote,
+html[lang="he"] .arbor-app .display-title i,
+html[lang="he"] .arbor-app .hero i,
+html[lang="he"] .arbor-app [class*="-h1"] i { font-style: normal; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SHELL-10 — ONE display title (AB-Foundations §4 "Fraunces 500 · one per screen").
+   Every place's h1 is the display title: Fraunces 500 (Frank Ruhl Libre 500 in Hebrew),
+   one desktop size and one phone size, the second half italic (<i>, weight 400 as the
+   board's .disp i; upright in Hebrew, HEBREW-04). Places render
+   <h1 className="display-title">Lead <i>second half</i></h1> and carry no size of their own.
+   ════════════════════════════════════════════════════════════════════════════ */
+.arbor-app, .arbor-parent {
+  --display-title-size: 1.75rem;          /* phone: 28 px */
+  --display-title-size-desk: 3.25rem;     /* desk (lg+): 52 px */
+  --display-title-weight: 500;
+  --display-title-leading: 1.04;
+  --display-title-tracking: -0.02em;
+}
+.arbor-app .display-title {
+  font-family: var(--font-display);
+  font-weight: var(--display-title-weight);
+  font-size: var(--display-title-size);
+  line-height: var(--display-title-leading);
+  letter-spacing: var(--display-title-tracking);
+  font-variation-settings: "opsz" 144;
+  color: var(--arbor-ink);
+  margin: 0;
+  text-wrap: balance;
+}
+.arbor-app .display-title i { font-style: italic; font-weight: 400; }
+@media (min-width: 1024px) {
+  .arbor-app .display-title { font-size: var(--display-title-size-desk); }
+}
+html[lang="he"] .arbor-app .display-title { letter-spacing: 0; font-variation-settings: normal; }
+
+/* NOW-10 (AB-Now-D / AB-Week-D): the eyebrow — 12/700, tracked capitals, muted
+   ("MONDAY 16 NOVEMBER · 19:40", "NOW › WEEK"). The board draws 11.5; B-INF-09 keeps
+   chrome at 12 or more. Hebrew has no capitals, so only the tracking relaxes. */
+.arbor-app .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-muted); line-height: 1.3; }
+html[lang="he"] .arbor-app .eyebrow { letter-spacing: .02em; }
+
 /* ════════════════════════════════════════════════════════════════════════════
    SCROLLPORT TOP INSET — --arbor-main-pt
    ════════════════════════════════════════════════════════════════════════════

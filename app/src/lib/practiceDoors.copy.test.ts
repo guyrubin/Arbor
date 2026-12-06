@@ -94,7 +94,11 @@ describe("§3f row 2 — the speech and feelings doors are inside their budget",
     const inside = SPEECH.slice(detailsAt);
     expect(inside).toContain('t("prac.lang.title")');
     expect(inside).toContain("<EarlyReadingTrack");
-    expect(inside).toContain('t("prac.speech.progress.title"');
+    // CARE-03 (CAP-Speech "no speech measure"): the per-sound progress card is gone;
+    // the parent is sent to the therapist's home practice in Care instead.
+    expect(inside).not.toContain('t("prac.speech.progress.title"');
+    expect(SPEECH).toContain('data-testid="speech-care-practice"');
+    expect(SPEECH).toContain('goToRoute("consult", { view: "practice", who: "slp" })');
   });
 
   it("feelings keeps the emotion library and the calm-down drills, behind one disclosure", () => {
@@ -302,7 +306,11 @@ describe("item 6 (IA-02) — every route in this batch stamps its contract", () 
     expect(PLAY_STUDIO).toContain('data-module="play-games"');
     expect(PLAY_STUDIO).toContain('data-module="play-together-ideas"');
     expect(countOf(DAILY_PLAY, MOVE) + countOf(PLAY_STUDIO, MOVE)).toBe(1);
-    expect(DAILY_PLAY).toContain('data-module="play-picks" data-primary-move="log-play"');
+    // TOGETHER-01 re-pin: the frame is the page; the move rides on the first game card's one action
+    // (it opens the game, where it is logged); the picks stay a module in the "More games" sheet.
+    expect(DAILY_PLAY).toContain('const LOG_PLAY_MOVE = { "data-primary-move": "log-play" } as const;');
+    expect(DAILY_PLAY).toContain("...(i === 0 ? { moveProps: LOG_PLAY_MOVE } : {})");
+    expect(DAILY_PLAY).toContain('data-module="play-picks"');
     expect(contract.primaryMove).toBe("log-play");
   });
 
@@ -453,11 +461,11 @@ describe("B-PLAY-05 + W2-SHELLPLAY critic r1 — ONE sentence on the Practice do
   it("the way into play is the gate card's Start playing; each Together screen stamps its move ONCE, never on the game grid", () => {
     const src = stripComments(studio);
     expect(src).not.toMatch(/--gradient-cta|--arbor-gradient-primary/);
-    // v10.1: PlayStudio stamps no move; Play's one move is log-play on the picks (DailyPlayTab),
-    // and Routines' one move is start-routine (TogetherView), replacing choose-together.
+    // v10.1: PlayStudio stamps no move; Play's one move is log-play (DailyPlayTab, TOGETHER-01: on the
+    // first game card), and Routines' one move is start-routine (TogetherView), replacing choose-together.
     expect(src.match(/\bdata-primary-move\b/g)).toBeNull();
     expect(DAILY_PLAY.match(/\bdata-primary-move\b/g)).toHaveLength(1);
-    expect(DAILY_PLAY).toContain('data-primary-move="log-play"');
+    expect(DAILY_PLAY).toContain('{ "data-primary-move": "log-play" }');
     expect(TOGETHER.match(/\bdata-primary-move\b/g)).toHaveLength(1);
     expect(TOGETHER).toContain('{ "data-primary-move": "start-routine" }');
     expect(TOGETHER).not.toContain("choose-together");
@@ -615,18 +623,24 @@ describe("W2-SHELLPLAY r1 · #/speech — the round is scored on the fold, in on
   const speech = stripComments(read("components/practice/SpeechCoachTab.tsx"));
   const parent = speech.slice(speech.indexOf("if (!kidMode) {"), speech.indexOf('<details data-module="speech-more"'));
 
-  it("the scoring row sits inside the target card, BEFORE Record and the consent door", () => {
+  it("the turn row sits inside the target card, BEFORE Record (CARE-03: no consent door, nothing leaves the device)", () => {
     const row = parent.indexOf('data-primary-move="complete-speech-round"');
     expect(row).toBeGreaterThan(-1);
     expect(row).toBeGreaterThan(parent.indexOf('t("prac.speech.next")'));
     expect(row).toBeLessThan(parent.indexOf('t("prac.speech.record", { name: first })'));
-    expect(row).toBeLessThan(parent.indexOf('data-testid="speech-consent-door"'));
-    // the consent invite is a closed one-line door, not an open card
-    expect(parent).toContain('<details data-testid="speech-consent-door"');
+    // CARE-03 / A2-06: the recogniser and its consent door are gone; the
+    // recording is local listen-back, said so in one line after Record.
+    expect(parent).not.toContain('data-testid="speech-consent-door"');
+    expect(parent.indexOf('t("prac.speech.recordLocal")')).toBeGreaterThan(parent.indexOf('t("prac.speech.record", { name: first })'));
   });
 
-  it("law 1: no hue carries correctness; descriptive labels; 44 px; NO gradient on any result (critic r2)", () => {
-    const row = parent.slice(parent.indexOf("{RESULT_BTN.map((b) => ("), parent.indexOf('data-testid="speech-almost-line"'));
+  it("law 1: no hue carries correctness; 44 px; NO gradient on the turn row (critic r2)", () => {
+    // CARE-03: the Said it / Almost / Not yet rating is gone — one neutral turn move.
+    expect(parent).not.toContain("RESULT_BTN");
+    expect(parent).not.toContain('t("prac.speech.howDidItSound")');
+    expect(parent).not.toMatch(/speech-result-/);
+    const row = parent.slice(parent.indexOf('data-testid="speech-turn-row"'), parent.indexOf('data-testid="speech-almost-line"'));
+    expect(row).toContain('data-testid="speech-said-together"');
     expect(row).not.toMatch(/green-soft|yellow-soft|pink-soft|green-ink|yellow-ink|pink-ink/);
     expect(row).toContain("min-h-[44px]");
     expect(row).not.toContain("--gradient-cta");
@@ -637,8 +651,14 @@ describe("W2-SHELLPLAY r1 · #/speech — the round is scored on the fold, in on
     expect(door).toContain("--gradient-cta");
     // NEGATIVE CONTROL: the r1 shape (gradient on "Said it" only) is caught
     expect('style={b.result === "got"\n ? { background: "var(--gradient-cta)" }').toMatch(/b\.result === "got"\s*\?/);
-    expect(translate("en", "elev.practice.speech.result.got")).toBe("Said it");
-    expect(translate("en", "elev.practice.speech.result.missed")).toBe("Not yet — model it again");
+    // The rating copy itself is gone from both dictionaries (no key left to render).
+    for (const lang of ["en", "he"] as const) {
+      for (const k of ["got", "almost", "missed"]) {
+        expect(translate(lang, `elev.practice.speech.result.${k}`)).toBe(`elev.practice.speech.result.${k}`);
+        expect(translate(lang, `prac.speech.result.${k}`)).toBe(`prac.speech.result.${k}`);
+      }
+      expect(translate(lang, "prac.speech.howDidItSound")).toBe("prac.speech.howDidItSound");
+    }
     // NEGATIVE CONTROL: the pre-fix triad
     expect('b.tone === "mint" ? "var(--arbor-green-soft)" : b.tone === "yellow" ? "var(--arbor-yellow-soft)" : "var(--arbor-pink-soft)"').toMatch(/green-soft|yellow-soft|pink-soft/);
   });
@@ -676,7 +696,7 @@ describe("W2-SHELLPLAY r1 · #/speech — the round is scored on the fold, in on
   });
 
   it("critic r2: the scoring row comes BEFORE the ladder (on the fold at 375)", () => {
-    const row = parent.indexOf("{RESULT_BTN.map((b) => (");
+    const row = parent.indexOf('data-testid="speech-turn-row"');
     const ladder = parent.indexOf('role="tablist" aria-label={t("prac.speech.ladder.aria")}');
     expect(row).toBeGreaterThan(-1);
     expect(ladder).toBeGreaterThan(row);
@@ -686,7 +706,9 @@ describe("W2-SHELLPLAY r1 · #/speech — the round is scored on the fold, in on
     // ONE stamp wraps the scoring row and the end-of-round line, so the route
     // always carries exactly one move, in either state
     expect(parent).toMatch(/<div data-primary-move="complete-speech-round">\s*\{roundDone \? \(\s*<div data-testid="speech-round-done"/);
-    expect(speech).toContain('else if (result === "got" && level !== "story") setRoundDone(true);');
+    // CARE-03: the round ends on the neutral turn, never on a "got" rating.
+    expect(speech).toContain('else if (level !== "story") setRoundDone(true);');
+    expect(speech).not.toContain('result === "got"');
     expect(parent).toContain('requestKidMode(parentDoorTarget("speech"))');
     expect(speech).toContain("appropriate.has(s.id) && s.id !== sound.id");
     for (const lang of ["en", "he"] as const) {

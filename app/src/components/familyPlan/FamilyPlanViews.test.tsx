@@ -3,12 +3,17 @@
  * with synthetic data in EN and HE, desk and phone:
  *   H06 Family week (desk, ?view=weeks) · H08 Next two weeks (phone, ?view=weeks) · H05 the inbox (?view=inbox).
  * Pins: one h1; at most four top-level modules (moduleBudget 4); one primary
- * move; states drawn by shape and word (an asked date is never "covered");
- * a clash names the other date; no percent, no "n of m <verb>", no progress
- * bar; Hebrew is Hebrew. The default `#/family-plan` stays the v10.1 week.
+ * move; states drawn by colour, shape and word (an asked date is never
+ * "covered"); a clash names the other date; no percent, no achievement
+ * "n of m <verb>", no progress bar (FAMILY-08's ring counts the adults'
+ * dates covered, never the child); Hebrew is Hebrew. FAMILY-06: the default `#/family-plan` is the inbox
+ * (two views); AB-Family-Week's rail carries Arbor suggests and the one primary.
  */
 import { phoneAlertsCopy } from "../phone/phoneAlertsCopy";
 import React from "react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { askAdult, createDate, takeIt, type FamilyPlanAdult, type FamilyPlanDate } from "../../lib/familyPlan/model";
@@ -105,29 +110,34 @@ describe("H06 / H08 — Next two weeks", () => {
     const t = text(html);
     const c = familyPlanCopy.en;
     expect(html).toContain('data-module="family-week-lanes"');
-    expect(html).toContain('data-module="family-week-queue"');
+    expect(html).toContain('data-module="family-week-selected"');
+    expect(html).not.toContain('data-module="family-week-queue"');
     expect(t).toContain(c.weekTitle);
     expect(t).toContain(c.nobodyYet);
     // The asked visit is two blocks (Parent.two's lane, Nobody yet), both drawn as asked.
     const visitBlocks = [...html.matchAll(/aria-label="Group visit, [^"]*"/g)].map((m) => m[0]);
     expect(visitBlocks.length).toBe(2);
     for (const b of visitBlocks) expect(b).not.toContain("Covered");
-    // Figures are counts with units, never a ratio: 1 covered (the pay), 4 need someone (visit, two clashing, PJ day), 2 clashes.
-    expect(html).toMatch(/<b>1<\/b><span>covered/);
-    expect(html).toMatch(/<b>4<\/b><span>need someone/);
-    expect(html).toMatch(/<b>2<\/b><span>clashes/);
-    expect(t).not.toMatch(/\d+ of \d+/);
-    // A clash names the other date; the queue says why each needs someone.
+    // FAMILY-08: the coverage card — 1 of 5 dates covered (the pay); 1 needs someone (PJ day), 1 asked and waiting (the visit), 2 clashes.
+    expect(t).toContain(c.coverOf(1, 5));
+    expect(html).toMatch(/class="fw-stchip none" data-state="none">.*?1 need someone/);
+    expect(html).toMatch(/class="fw-stchip asked" data-state="asked">.*?1 asked, waiting/);
+    expect(html).toMatch(/class="fw-stchip clash" data-state="clash">.*?2 clashes/);
+    // The selected date in the page rail is the first that needs a decision (the clash): it names the other date,
+    // and Arbor suggests from usual weeks a parent entered — none here, so it suggests no one and offers the ask.
     expect(t).toContain(c.clashWith("Call with the dentist", "Parent.two"));
-    expect(t).toContain(c.queueAsked("Parent.two"));
-    expect(t).toContain(c.queueNobody);
-    // The selected date (the first that needs someone) shows the asked rule and Withdraw.
-    expect(t).toContain(c.askedRule);
-    expect(html).toContain('data-testid="family-plan-withdraw"');
+    expect(html).toContain('data-testid="family-week-suggests"');
+    expect(t).toContain(c.suggestsNone);
+    expect(t).toContain(c.railReady);
+    expect(t).toContain(c.railReminders);
+    // Asked is never covered: the asked visit's blocks say Asked.
+    for (const b of visitBlocks) expect(b).toContain("Asked");
+    // Blocks carry a short label and their time on its own line.
+    expect(html).toMatch(/<span class="fw-ev-t">10:00<\/span>/);
     // Get ready by day; what Arbor caught; per-adult counts with the not-a-score note.
     expect(t).toContain("A hat and water");
     expect(t).toContain(c.carryNote);
-    expect(t).not.toMatch(/Arbor suggests/);
+    expect(t).toContain(c.needDecision(4));
   });
 
   it("phone: needs-you first, then coming up; a visit merges in; a visit twin of a plan date is drawn once", () => {
@@ -140,7 +150,9 @@ describe("H06 / H08 — Next two weeks", () => {
     const html = render();
     const t = text(html);
     const c = familyPlanCopy.en;
-    expect(t).toContain(c.phoneWeekTitle);
+    // FAMILY-08 (AB-FamilyWeek-Phone 1): the title is the coverage, "1 of 5 covered".
+    expect(html).toMatch(/<h1[^>]*>1 of 5 covered<\/h1>/);
+    expect(t).not.toContain(c.phoneWeekTitle);
     expect(t).toContain(c.needsYou(4));
     expect(t).toContain(c.comingUp);
     expect(html.indexOf(c.needsYou(4))).toBeLessThan(html.indexOf(c.comingUp));
@@ -150,6 +162,17 @@ describe("H06 / H08 — Next two weeks", () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Everyone</);
     // H29: the honest phone-alert line replaces "No phone alert is sent".
     expect(t).toContain(phoneAlertsCopy.en.line.unavailable);
+  });
+
+  it("phone: a visit already synced into the plan (id visit-<apptId>) is drawn once as the plan date, even when its time moved", () => {
+    h.composition = "phone";
+    const at = new Date(NOW); at.setDate(at.getDate() + 7); at.setHours(9, 0, 0, 0);
+    h.appts = [{ id: "a3", who: "Dr. Moved", role: "", profession: "slp", when: "", mode: "in_person", whenIso: at.toISOString(), status: "confirmed" }];
+    const synced = takeIt(createDate({ id: "visit-a3", kind: "event", title: "Speech therapist", date: day(7), time: "10:00", origin: "visit" }, me.uid, ISO), me, ISO);
+    h.rows = [...seed(), synced];
+    const html = render();
+    expect(count(html, 'data-testid="family-week-visit"')).toBe(0);
+    expect(count(html, 'aria-label="Speech therapist, ')).toBe(1);
   });
 
   it("empty: no zero figures; the primary falls back to Add a school message", () => {
@@ -167,10 +190,131 @@ describe("H06 / H08 — Next two weeks", () => {
     h.lang = "he"; h.composition = composition;
     const t = text(render());
     const c = familyPlanCopy.he;
-    expect(t).toContain(composition === "desk" ? c.weekTitle : c.phoneWeekTitle);
+    expect(t).toContain(composition === "desk" ? c.weekTitle : c.coverOf(1, 5));
     expect(t).toContain(c.views.weeks);
     for (const en of [familyPlanCopy.en.weekTitle, familyPlanCopy.en.phoneWeekTitle, familyPlanCopy.en.views.weeks, familyPlanCopy.en.queueNobody, familyPlanCopy.en.everyone]) expect(t).not.toContain(en);
     expect(verdictHits(t)).toEqual([]);
+  });
+});
+
+describe("FAMILY-01 / FAMILY-08 (A2-04) · state colours, the coverage ring and who's carrying", () => {
+  const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "familyPlan.css"), "utf8");
+  const cssVar = (name: string) => css.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1] ?? "";
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  /** Contrast against white (relative luminance 1), without a colour literal in the test. */
+  const onWhite = (a: string) => (1 + 0.05) / (lum(a) + 0.05);
+  const blockStates = (html: string) => [...html.matchAll(/class="fw-ev"[^>]*aria-label="([^"]*)" data-state="(\w+)"><span class="fw-ev-h"[^>]*>.*?<i class="fp-mark (\w+)"/g)].map((m) => ({ label: m[1], state: m[2], mark: m[3] }));
+
+  it("each state has its own colour tokens; its word meets 4.5:1 on its fill and on white, its edge 3:1 on white", () => {
+    for (const st of ["covered", "none", "clash", "asked", "done"]) {
+      const bg = cssVar(`--fp-st-${st}-bg`); const fg = cssVar(`--fp-st-${st}-fg`); const edge = cssVar(`--fp-st-${st}-edge`);
+      expect(bg && fg && edge, st).toBeTruthy();
+      expect(contrast(fg, bg), `${st} word on its fill`).toBeGreaterThanOrEqual(4.5);
+      expect(onWhite(fg), `${st} word on white`).toBeGreaterThanOrEqual(4.5);
+      expect(onWhite(edge), `${st} edge on white`).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrast(cssVar("--fp-st-none-fg"), cssVar("--fp-st-none-wash"))).toBeGreaterThanOrEqual(4.5);
+    // Four distinct colours for the four lane states (covered and clash no longer look alike).
+    expect(new Set(["covered", "none", "clash", "asked"].map((st) => cssVar(`--fp-st-${st}-edge`))).size).toBe(4);
+    // Every colour rule hangs off a date's state (lanes, rows, chips, marks), never off a child's record.
+    for (const sel of ['.fw-ev[data-state="covered"]', '.fw-ev[data-state="clash"]', '.fw-ev[data-state="none"]', '.fw-ev[data-state="asked"]', '.fw-row[data-state="clash"]', '.fw-row[data-state="none"]', '.fp-state.covered', '.fi-chip[data-state="covered"]']) expect(css).toContain(sel);
+  });
+
+  it.each(["en", "he"] as const)("%s desk: every block carries its state as colour (data-state), shape (its mark) and word (its name); the legend names all four", (lang) => {
+    h.lang = lang;
+    const html = render();
+    const c = familyPlanCopy[lang];
+    const blocks = blockStates(html);
+    expect(blocks.map((b) => b.state).sort()).toEqual(["asked", "asked", "clash", "clash", "covered", "none"]);
+    const word = { covered: c.stateCovered, asked: c.stateAskedShort, clash: c.stateClash, none: c.stateNone } as Record<string, string>;
+    for (const b of blocks) {
+      expect(b.mark).toBe(b.state);
+      expect(b.label.toLocaleLowerCase()).toContain(word[b.state].toLocaleLowerCase());
+    }
+    const legend = html.slice(html.indexOf('class="fw-legend"'));
+    for (const st of ["covered", "none", "clash", "asked"]) expect(legend).toContain(`fp-mark ${st}`);
+    expect(text(legend)).toContain(c.legendWeek);
+    // The rail's chip is the selected date's state, coloured by its class.
+    expect(html).toMatch(/<span class="fp-state clash" data-state="clash"><i aria-hidden="true"><\/i>/);
+  });
+
+  it.each(["en", "he"] as const)("%s desk: the coverage ring fills the share of dates covered; N of M covered, with a chip per open state in that state's mark", (lang) => {
+    h.lang = lang;
+    const html = render();
+    const t = text(html);
+    const c = familyPlanCopy[lang];
+    expect(html).toContain('data-testid="family-week-ring"');
+    expect(html).toMatch(/data-covered="1" data-total="5"/);
+    // 1 of 5: the ring's arc is a fifth of its circumference (2πr, r = 22), the rest left as the track.
+    const C = 2 * Math.PI * 22;
+    expect(html).toContain(`stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * 4 / 5).toFixed(1)}"`);
+    // The ring is decoration of the visible count, never a meter role.
+    expect(html).toMatch(/<svg class="fw-ring"[^>]*aria-hidden="true"/);
+    expect(html).not.toContain('role="progressbar"');
+    expect(html).not.toContain('role="meter"');
+    expect(t).toContain(c.coverOf(1, 5));
+    // One chip per open state, each with its own mark: an asked date is counted as asked (blue, striped), never as "need someone" (amber).
+    const chips = [...html.matchAll(/<span class="fw-stchip (\w+)" data-state="(\w+)"><i class="fp-mark (\w+)"[^>]*><\/i>(.*?)<\/span>/g)].map((m) => ({ cls: m[1], state: m[2], mark: m[3], words: text(m[4]).trim() }));
+    expect(chips).toEqual([
+      { cls: "none", state: "none", mark: "none", words: `1 ${c.figNeed(1)}` },
+      { cls: "asked", state: "asked", mark: "asked", words: `1 ${c.figAsked(1)}` },
+      { cls: "clash", state: "clash", mark: "clash", words: `2 ${c.figClash(2)}` },
+    ]);
+    expect(css).toContain(".fw-stchip.asked");
+    expect(verdictHits(t)).toEqual([]);
+  });
+
+  it("the ring is full when every date is covered, and the chips are left out", () => {
+    h.rows = (seed() as FamilyPlanDate[]).slice(0, 1);
+    const html = render();
+    expect(html).toMatch(/data-covered="1" data-total="1"/);
+    expect(html).toContain('stroke-dashoffset="0.0"');
+    expect(html).not.toContain("fw-stchip");
+  });
+
+  it.each(["en", "he"] as const)("%s desk: who's carrying — a bar per adult in their avatar colour, its length their share of the most, with the count and 'Not a score'", (lang) => {
+    h.lang = lang;
+    const html = render();
+    const c = familyPlanCopy[lang];
+    const bars = [...html.matchAll(/data-testid="family-week-carry">.*?data-adult-tone="(\d)".*?<span class="fw-bar" aria-hidden="true"><i style="width:([\d.]+)%;background:var\(--fp-adult-(\d)-bar\)"><\/i><\/span><span class="fw-bar-n">(\d+)<small>([^<]+)<\/small>/g)]
+      .map((m) => ({ tone: Number(m[1]), width: Number(m[2]), bar: Number(m[3]), n: Number(m[4]), unit: m[5] }));
+    // You: the pay (1); Parent.two: the two clashing dates (2). The asked visit is nobody's yet.
+    expect(bars).toEqual([
+      { tone: 0, width: 50, bar: 1, n: 1, unit: c.figDates(1) },
+      { tone: 1, width: 100, bar: 2, n: 2, unit: c.figDates(2) },
+    ]);
+    expect(text(html)).toContain(c.carryNote);
+    expect(css).toMatch(/--fp-adult-1-bar:\s*#[0-9a-f]{6}/i);
+  });
+
+  it.each(["en", "he"] as const)("%s phone: the title is N of M covered; each row is tinted by its state and keeps its mark and word", (lang) => {
+    h.lang = lang; h.composition = "phone";
+    const html = render();
+    const c = familyPlanCopy[lang];
+    expect(html).toMatch(new RegExp(`<h1[^>]*>${c.coverOf(1, 5)}</h1>`));
+    // The phone board draws the title alone: no ring and no chips (each row carries its own state).
+    expect(html).not.toContain('data-testid="family-week-ring"');
+    expect(html).not.toContain("fw-stchip");
+    const rows = [...html.matchAll(/class="fw-row"[^>]*data-state="(\w+)"[^>]*>.*?<span class="s">(.*?)<\/span><\/button>/g)].map((m) => ({ state: m[1], s: m[2] }));
+    expect(rows.map((r) => r.state)).toEqual(["asked", "clash", "clash", "none", "covered"]);
+    const word = { covered: c.stateCovered, asked: c.stateAskedShort, clash: c.stateClash, none: c.stateNone } as Record<string, string>;
+    for (const r of rows) {
+      expect(text(r.s).toLocaleLowerCase()).toContain(word[r.state].toLocaleLowerCase());
+      // A covered row shows who has it (their avatar); every other row shows its state mark.
+      expect(r.s).toContain(r.state === "covered" ? "data-adult-tone=" : `fp-mark ${r.state}`);
+    }
+    expect(verdictHits(text(html))).toEqual([]);
+  });
+
+  it.each(["en", "he"] as const)("%s inbox: the planned chips and each item's state word carry their state for colour", (lang) => {
+    h.lang = lang; h.view = "inbox";
+    const html = render();
+    expect(html).toMatch(/class="fi-chip[^"]*" data-state="(covered|asked|clash|none)"/);
+    expect(html).toMatch(/class="small fi-st" data-state="(covered|asked|clash|none)"/);
   });
 });
 
@@ -186,7 +330,9 @@ describe("H05 — the inbox", () => {
     expect(topModules(html)).toBeGreaterThanOrEqual(2);
     expect(count(html, "data-primary-move=")).toBe(1);
     expect(html).toContain('data-primary-move="family-plan-add-message"');
-    expect(t).toContain(c.inboxTitle);
+    expect(t).toContain(c.readHero);
+    expect(t).toContain(c.railInbox);
+    expect(t).toContain(c.outcomeRead(2, 1));
     // The newest message first, then the dates added by hand.
     expect(count(html, 'data-testid="family-inbox-source"')).toBe(2);
     expect(t).toContain(c.inboxByHand);
@@ -202,36 +348,58 @@ describe("H05 — the inbox", () => {
     expect(t).toContain(c.timeSavedTitle);
     for (const b of Object.values(c.timeSavedBuckets)) expect(t).toContain(b);
     expect(t).toContain(c.briefingRule);
-    expect(t).not.toMatch(/forward|photo/i);
+    // No promise of forwarding or photos (paste and share only); the arrow icon's ligature name is not copy.
+    expect(t.replace(/arrow_forward/g, "")).not.toMatch(/forward|photo/i);
     expect(verdictHits(t)).toEqual([]);
   });
 
   it("H26: a message shared from a chat app says so in the list (EN and HE)", () => {
     const shared = createDate({ id: "sh", kind: "deadline", title: "Trip form", date: day(2), origin: "message", messageId: "shared-1", sourceLine: "Reminder: trip forms back by Wednesday too.", sourceLineNo: 4 }, me.uid, ISO);
     h.rows = [...seed(), shared];
-    expect(text(render())).toContain("Shared from a chat ·");
+    expect(text(render())).toContain(familyPlanCopy.en.mediumShared);
     h.lang = "he";
-    expect(text(render())).toContain("שותף מצ׳אט ·");
+    expect(text(render())).toContain(familyPlanCopy.he.mediumShared);
   });
 
   it("HE: the inbox's own words are Hebrew", () => {
     h.lang = "he";
     const t = text(render());
     const c = familyPlanCopy.he;
-    expect(t).toContain(c.inboxTitle);
+    expect(t).toContain(c.readHero);
     expect(t).toContain(c.kindLabel.pay);
-    for (const en of [familyPlanCopy.en.inboxTitle, familyPlanCopy.en.payNote, familyPlanCopy.en.neverTitle, familyPlanCopy.en.timeSavedTitle]) expect(t).not.toContain(en);
+    for (const en of [familyPlanCopy.en.readHero, familyPlanCopy.en.railInbox, familyPlanCopy.en.payNote, familyPlanCopy.en.neverTitle, familyPlanCopy.en.timeSavedTitle]) expect(t).not.toContain(en);
   });
 });
 
-describe("the default address is unchanged", () => {
-  it("no ?view: the v10.1 week screen, with the view switch on This week", () => {
+describe("FAMILY-06 · the default address is the inbox", () => {
+  it("no ?view: the inbox, with the view switch on Inbox (two segments, no This week)", () => {
     h.view = null;
     const html = render();
-    expect(html).toContain('id="fp-who"');
-    expect(html).not.toContain('data-module="family-week-lanes"');
-    expect(html).toMatch(/aria-pressed="true"[^>]*>This week</);
+    expect(html).toContain('data-module="family-inbox-items"');
+    expect(html).not.toContain('id="fp-who"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Inbox</);
+    expect(text(html)).not.toContain("This week");
     expect(count(html, "data-primary-move=")).toBe(1);
+  });
+});
+
+describe("FAMILY-07 · Arbor suggests from a usual week a parent entered", () => {
+  it.each(["en", "he"] as const)("%s desk: the clash's rail names the adult with a usual week and asks them first; the ask is the one primary", (lang) => {
+    h.lang = lang; h.view = "weeks"; h.composition = "desk";
+    h.usual = { "co-1": lang === "he" ? "בקרים של יום חמישי" : "Thursday mornings" };
+    const t0 = text(render());
+    // The clash is the co-parent's: the holder is never the suggestion, and the reader never is.
+    expect(t0).toContain(familyPlanCopy[lang].suggestsNone);
+    // Only the PJ day needs someone: the co-parent's usual week is quoted and "Ask Parent.two" is the one primary.
+    h.rows = seed().filter((d) => d.id === "pay" || d.id === "pj");
+    const html = render();
+    const t = text(html);
+    const c = familyPlanCopy[lang];
+    expect(t).toContain(h.usual["co-1"]);
+    expect(t).toContain(c.askWho("Parent.two"));
+    expect(count(html, "data-primary-move=")).toBe(1);
+    expect(html).toMatch(/data-primary-move="family-plan-who-takes"[^>]*>[^<]*Parent\.two/);
+    h.usual = {};
   });
 });
 

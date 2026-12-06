@@ -1,5 +1,5 @@
 import React, { useReducer, useState } from "react";
-import HomeProgramImport from "./HomeProgramImport";
+import HomeProgramImport, { type ImportCareCopy } from "./HomeProgramImport";
 import type { ProgramImportSource } from "../../lib/programImport";
 import { Icon } from "../ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
@@ -208,9 +208,21 @@ export interface HomeProgramEntryProps {
   now?: () => Date;
   /** Tests render a given step (the component holds its own state otherwise). */
   initialState?: HomeEntryState;
+  /** CARE-05: Care's sheet flow — photo or paste → check the words → three daily
+   *  cards; the profession comes from the chosen person (no "Who gave it?"). */
+  variant?: "care";
+  care?: CareSheetCopy;
 }
 
-export default function HomeProgramEntry({ childId, profession, nextVisit, rows, existingGoals, onConfirm, onCancel, now = () => new Date(), initialState }: HomeProgramEntryProps) {
+export interface CareSheetCopy extends ImportCareCopy { lede: string; steps: readonly string[]; stepsLabel: string; keep: string; cardsHead: string }
+
+/** The Care flow's current step: 0 photo or paste, 1 check the words, 2 three daily cards. */
+export function careSheetStep(s: HomeEntryState): 0 | 1 | 2 {
+  if (s.step === "review") return 2;
+  return filled(s).length > 0 ? 1 : 0;
+}
+
+export default function HomeProgramEntry({ childId, profession, nextVisit, rows, existingGoals, onConfirm, onCancel, now = () => new Date(), initialState, variant, care }: HomeProgramEntryProps) {
   const { t, uiLang } = useLanguage();
   const [s, dispatch] = useReducer(entryReducer, initialState ?? initialEntryState(profession));
   const [saving, setSaving] = useState(false);
@@ -222,6 +234,8 @@ export default function HomeProgramEntry({ childId, profession, nextVisit, rows,
   const profLabel = (p: HomeProfession) => t(`elev.carehonesty.consult.audience.${p}`);
   const weeks = homeProgramWeeks(nextVisit, now());
   const decided = allGoalsDecided(s);
+  const inCare = variant === "care" && !!care;
+  const careStep = careSheetStep(s);
 
   const confirm = async () => {
     if (saving) return;
@@ -237,15 +251,25 @@ export default function HomeProgramEntry({ childId, profession, nextVisit, rows,
   };
 
   return (
-    <section data-testid="home-program-entry" data-step={s.step} className="mt-3 flex flex-col gap-3">
-      <h2 className="t-base font-bold" style={{ color: "var(--arbor-ink)" }}>{t(s.step === "enter" ? "elev.homeProgram.entry.title" : "elev.homeProgram.review.title")}</h2>
+    <section data-testid="home-program-entry" data-step={s.step} data-variant={variant} className={inCare ? "flex flex-col gap-3" : "mt-3 flex flex-col gap-3"}>
+      {inCare ? <>
+        <p className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>{care!.lede}</p>
+        <ol aria-label={care!.stepsLabel} data-testid="care-sheet-steps" className="flex flex-wrap gap-2">
+          {care!.steps.map((label, i) => (
+            <li key={label} aria-current={i === careStep ? "step" : undefined} className="inline-flex min-h-8 items-center gap-2 rounded-full px-3 t-sm font-semibold"
+              style={i === careStep ? { background: "var(--arbor-ink)", color: "var(--arbor-on-accent)" } : { background: "var(--arbor-paper-deep)", color: i < careStep ? "var(--arbor-ink)" : "var(--arbor-muted)" }}>
+              <span aria-hidden="true">{i + 1}</span>{label}
+            </li>
+          ))}
+        </ol>
+      </> : <h2 className="t-base font-bold" style={{ color: "var(--arbor-ink)" }}>{t(s.step === "enter" ? "elev.homeProgram.entry.title" : "elev.homeProgram.review.title")}</h2>}
       {saving && <p role="status" className="text-sm">{t("elev.pilot.saving.and.waiting.for.sync.confirmation")}</p>}
       {saveError && <p role="alert" className="text-sm">{t("elev.pilot.the.save.did.not.finish.your.text.is.still.here.you.can.retry")}</p>}
-      {childId && <HomeProgramImport key={childId} childId={childId} readOnly={s.step === "review"} remaining={HOME_EXERCISES_MAX - filled(s).length} onApply={(texts, source) => dispatch({ type: "importExercises", texts, source })} onReset={() => dispatch({ type: "removeImport" })} />}
+      {childId && <HomeProgramImport key={childId} childId={childId} readOnly={s.step === "review"} remaining={HOME_EXERCISES_MAX - filled(s).length} onApply={(texts, source) => dispatch({ type: "importExercises", texts, source })} onReset={() => dispatch({ type: "removeImport" })} care={inCare ? care : undefined} />}
       {s.step === "enter" ? (
         <>
-          <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.homeProgram.entry.lede")}</p>
-          <fieldset className="flex flex-col gap-1.5">
+          {!inCare && <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.homeProgram.entry.lede")}</p>}
+          {!(inCare && profession) && <fieldset className="flex flex-col gap-1.5">
             <legend className="t-sm font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.homeProgram.entry.who")}</legend>
             <div className="flex flex-wrap gap-2">
               {HOME_PROFESSIONS.map((p) => (
@@ -263,7 +287,7 @@ export default function HomeProgramEntry({ childId, profession, nextVisit, rows,
                 </button>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
           <fieldset className="flex flex-col gap-2">
             <legend className="t-sm font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.homeProgram.entry.exercises")}</legend>
             {s.exercises.map((e, i) => (
@@ -311,12 +335,16 @@ export default function HomeProgramEntry({ childId, profession, nextVisit, rows,
         </>
       ) : (
         <>
-          <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{s.profession ? t("elev.homeProgram.name", { profession: profLabel(s.profession) }) : null}</p>
-          <ul data-testid="home-review-exercises">
+          {inCare ? <p className="t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>{care!.cardsHead}</p>
+            : <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{s.profession ? t("elev.homeProgram.name", { profession: profLabel(s.profession) }) : null}</p>}
+          <ul data-testid="home-review-exercises" className={inCare ? "flex flex-col gap-2" : undefined}>
             {filled(s).map((e, i) => (
-              <li key={i} data-testid="home-review-exercise" data-shelf={e.shelf} className="border-t py-2 first:border-t-0" style={{ borderColor: "var(--arbor-rule)" }}>
+              <li key={i} data-testid="home-review-exercise" data-shelf={e.shelf} className={inCare ? "flex items-start gap-3 rounded-[var(--r)] p-3" : "border-t py-2 first:border-t-0"} style={inCare ? { background: "var(--arbor-paper-deep)" } : { borderColor: "var(--arbor-rule)" }}>
+                {inCare && <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full t-sm font-bold" style={{ background: "var(--arbor-lav-ink)", color: "var(--arbor-on-accent)" }}>{i + 1}</span>}
+                <div className="min-w-0">
                 <p className="t-base" style={{ color: "var(--arbor-ink)" }}><bdi dir="auto">{e.text.trim()}</bdi></p>
                 <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{shelfLabel(e.shelf, t)}</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -361,7 +389,7 @@ export default function HomeProgramEntry({ childId, profession, nextVisit, rows,
           )}
           {(s.error === "undecided" || !decided) && <p role="status" data-testid="home-program-undecided" className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.homeProgram.review.undecided")}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="home-program-save" disabled={!decided || saving} onClick={() => void confirm()} className="inline-flex min-h-11 items-center rounded-full px-4 t-sm font-bold disabled:cursor-not-allowed disabled:opacity-60" style={SAVE}>{t("elev.homeProgram.review.save")}</button>
+            <button type="button" data-testid="home-program-save" disabled={!decided || saving} onClick={() => void confirm()} className="inline-flex min-h-11 items-center rounded-full px-4 t-sm font-bold disabled:cursor-not-allowed disabled:opacity-60" style={SAVE}>{inCare ? care!.keep : t("elev.homeProgram.review.save")}</button>
             <button type="button" data-testid="home-program-back" disabled={saving} onClick={() => dispatch({ type: "back" })} className="inline-flex min-h-11 items-center rounded-full px-4 t-sm font-semibold" style={QUIET}>{t("elev.homeProgram.entry.back")}</button>
           </div>
         </>

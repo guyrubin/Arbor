@@ -34,7 +34,8 @@ import { dayKey } from "../../practice/signals";
 import { SayThis } from "../ui/AiBlock";
 import { hardMomentPilotText } from "../../content/hardMomentPilotText";
 import { hardMomentPublication } from "../../content/pilotRelease";
-import { hardMomentCatalogue, renderSayThis, type HardMomentCard } from "../../content/hardMomentCards";
+import { renderSayThis, type HardMomentCard } from "../../content/hardMomentCards";
+import { scriptCard } from "../behaviors/hardMomentLastTime";
 import { locText } from "../../content/hardMomentSurface";
 import { isolate } from "../../lib/bidi";
 import type { BehaviorLog } from "../../types";
@@ -348,7 +349,7 @@ export default function QuickLogModal({
   }, [open, hardMomentNow, hardMomentForm]);
   // B-DATA-16: the guide the parent said they used — its Say-this words,
   // quoted, and where they came from ("From the Refusal guide"); removable.
-  const usedScript = newLogScript ? hardMomentCatalogue.find((card) => card.id === newLogScript) : undefined;
+  const usedScript = scriptCard(newLogScript, new Date(), uiLang === "he" ? "he" : "en");
   const scriptLang = uiLang === "he" ? "he" : "en";
   const usedScriptTitle = usedScript ? locText(usedScript.title, scriptLang) : "";
   const usedScriptWords = usedScript ? locText(renderSayThis(usedScript, (childProfile.name || "").split(" ")[0]), scriptLang) : "";

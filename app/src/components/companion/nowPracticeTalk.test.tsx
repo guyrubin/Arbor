@@ -14,7 +14,8 @@ import { practiceText } from "../loop/PracticeCard";
 const state = vi.hoisted(() => ({ lang: "en" as "en" | "he", gender: "girl" as string | null, start: vi.fn(() => true) }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "c1", name: "Noa", gender: state.gender } }) }));
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: state.lang, t: (k: string, v?: Record<string, string | number>) => translate(state.lang as UiLang, k, v) }) }));
-vi.mock("../loop/PracticeCard", async (original) => ({ ...(await original<typeof import("../loop/PracticeCard")>()), default: () => null }));
+// SHELL-04: the card is stubbed to what this suite reads — its details' extra slot (Talk it through, Adapt).
+vi.mock("../loop/PracticeCard", async (original) => ({ ...(await original<typeof import("../loop/PracticeCard")>()), default: (p: { detailsExtra?: unknown }) => p.detailsExtra ?? null }));
 vi.mock("../../lib/companionConversation", async (original) => ({ ...(await original<typeof import("../../lib/companionConversation")>()), startConversationVoice: state.start }));
 
 import { NowPracticeLead, practiceWords } from "./NowLoopBlocks";
@@ -32,7 +33,8 @@ function findElement(node: unknown, match: (props: Record<string, any>) => boole
   if (!React.isValidElement(node)) return null;
   const props = node.props as Record<string, any>;
   if (match(props)) return node as React.ReactElement<any>;
-  return findElement(props.children, match);
+  // SHELL-04: Talk it through and Adapt sit in the practice card's details (its detailsExtra slot).
+  return findElement(props.children, match) ?? findElement(props.detailsExtra, match);
 }
 
 beforeEach(() => { state.start.mockClear(); state.lang = "en"; state.gender = "girl"; });

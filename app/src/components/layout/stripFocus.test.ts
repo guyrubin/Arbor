@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const read = (f: string) => strip(readFileSync(path.join(here, f), "utf8"));
 // Everything the sm–lg strip renders: the shell row, its header, the child switcher, the phone dock.
-const STRIP = ["Shell.tsx", "ChildContextHeader.tsx", "AccountMenu.tsx", "MobileNav.tsx"];
+const STRIP = ["Shell.tsx", "ChildContextHeader.tsx", "AccountMenu.tsx", "MobileNav.tsx", "PlaceEyebrow.tsx"];
 
 /** A strip source that prints a focus line, or reads the onboarding worry / goals to make one. */
 const focusLine = (src: string) =>
@@ -25,7 +25,9 @@ describe("B-SHELL-42 — the strip's Working on line is gone, everywhere it coul
 
   it("NEGATIVE CONTROL: the 10 Oct strip button, put back into the real Shell, is caught", () => {
     const shell = read("Shell.tsx");
-    const shipped = shell.replace("<SafetyRing />", '<button data-testid="strip-working-on">{t("top.focus")} {profile.challenges[0]}</button>\n              <SafetyRing />');
+    // SHELL-06: the strip's actions are the Kids Studio button alone now.
+    const anchor = '<KidsStudioButton variant="round" source="strip" />';
+    const shipped = shell.replace(anchor, '<button data-testid="strip-working-on">{t("top.focus")} {profile.challenges[0]}</button>\n              ' + anchor);
     expect(shipped).not.toBe(shell);
     expect(focusLine(shipped)).toBe(true);
   });

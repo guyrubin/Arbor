@@ -5,7 +5,9 @@
  *   1. Valley: five portals open their rooms; the dock's Play, Make, Read, My creations and
  *      All games land on the right views.
  *   2. Rooms: every object is hit-testable (not occluded); the first tap reacts and offers
- *      "Play"; the second opens the activity; Back returns to the same room. All 20 menu
+ *      "Play"; the second opens the activity; Back returns to the same room. The Story room's
+ *      theatre opens Story Stage (KIDS-07): pick, place, act it out, Make a puppet (the props on
+ *      Clay Theatre's set, Back to the stage as left), Watch a story, undo, Back to the room. All 20 menu
  *      activities are reached. Age-gated activities are absent at 38 months, present at 74.
  *   3. Chaos Garage: build, Undo, test drive, result, Try again keeps parts, back to the
  *      Toybox; the 5-tap ball secret; the plate's objects react in place and the bench drawer's
@@ -71,6 +73,12 @@ const MENU_ACTIVITIES = [
   'clay-theatre', 'bottle-lab', 'ice-age-friend', 'tiny-builders', 'fox-trail', 'maker-desk',
 ];
 const ROOMS = ['toybox', 'story', 'sound', 'trail', 'cozy'];
+/** KS-01 / KS-12 "Age 3–5" (4 Dec): a child under six sees three places (Toybox, Story, Cozy);
+ *  Sound and Trail are hidden, not locked (kidSession.ts YOUNG_ROOMS). */
+const roomsFor = months => (months < 72 ? ['toybox', 'story', 'cozy'] : ROOMS);
+/** The activities that live only in Sound and Trail (studio3Rooms.ts): not on a 3–5's valley. */
+const OLDER_ROOM_ACTIVITIES = ['rhythm-garden', 'sound-explorer', 'memory', 'puzzle', 'pattern', 'river-rescue', 'sneak', 'fox-trail', 'ice-age-friend'];
+const offeredFor = months => MENU_ACTIVITIES.filter(id => (months >= 48 || !GATED_AT_38_MONTHS.includes(id)) && (months >= 72 || !OLDER_ROOM_ACTIVITIES.includes(id)));
 /** Activities a 38-month-old is not offered (catalogue age bands start at 48m). */
 const GATED_AT_38_MONTHS = ['pattern'];
 /** The default games and the object that opens each one on the 3.0 path. */
@@ -82,8 +90,8 @@ const BAR_BACK = `${LAYER} > header > button:first-child`;
  *  the source) so a renamed place or a pill naming the wrong one fails. Hebrew drops the
  *  definite ה after ל ("חזרה לעולם הנעים"). */
 const PLACE_NAMES = {
-  en: { toybox: 'Toybox Mayhem', story: 'Story Stage', sound: 'Sound Workshop', trail: 'Mystery Trail', cozy: 'Cozy World', playbank: 'Playbank', stories: 'Hero Stories', studio: 'Studio', feelings: 'Feelings', valley: 'Home', books: 'My books', allGames: 'All games' },
-  he: { toybox: 'בלגן בארגז הצעצועים', story: 'במת הסיפור', sound: 'סדנת הצלילים', trail: 'שביל התעלומה', cozy: 'העולם הנעים', playbank: 'עולם המשחקים', stories: 'סיפורי גיבורים', studio: 'הסטודיו', feelings: 'עולם הרגשות', valley: 'בית', books: 'הספרים שלי', allGames: 'כל המשחקים' },
+  en: { toybox: 'Toybox Mayhem', story: 'Story Stage', sound: 'Sound Workshop', trail: 'Mystery Trail', cozy: 'Cozy World', playbank: 'Playbank', stories: 'Hero Stories', studio: 'Studio', feelings: 'Feelings', valley: 'Home', books: 'My books', allGames: 'All games', stage: 'Story Stage' },
+  he: { toybox: 'בלגן בארגז הצעצועים', story: 'במת הסיפור', sound: 'סדנת הצלילים', trail: 'שביל התעלומה', cozy: 'העולם הנעים', playbank: 'עולם המשחקים', stories: 'סיפורי גיבורים', studio: 'הסטודיו', feelings: 'עולם הרגשות', valley: 'בית', books: 'הספרים שלי', allGames: 'כל המשחקים', stage: 'במת הסיפור' },
 };
 const backTo = (lang, name) => (lang === 'he' ? `חזרה ל${name.startsWith('ה') ? name.slice(1) : name}` : `Back to ${name}`);
 /** The bar's Back pill names its destination: its label text is the place's own name (shown
@@ -235,9 +243,10 @@ async function portal(cell, room) {
   await waitView(cell.page, `studio-room:${room}`, `portal ${room}`);
 }
 async function barBack(cell) { await cell.press(cell.page.locator(BAR_BACK)); }
-const ALL_GAMES = '.s3-dock [aria-controls="s3-all-games"]';
-/** KS3-I A1/A5: the dock has no Let's make; Chaos Garage opens from the All games sheet's garage
- *  tile (under the Toybox), as the Toybox's own garage spot also does. */
+// 5 Dec (stage home): All games is the last picture card among the places, not a dock button.
+const ALL_GAMES = '[data-studio3-all][aria-controls="s3-all-games"]';
+/** KS3-I A1/A5: Chaos Garage opens from the All games sheet's garage tile (under the Toybox), as the
+ *  Toybox's own garage spot and (KS-Studio, 4 Dec) the dock's Let's make also do. */
 async function openGarageFromSheet(cell) {
   await cell.press(cell.page.locator(ALL_GAMES));
   await cell.press(cell.page.locator('#s3-all-games [data-studio3-sheet-tile="chaos-garage"]'));
@@ -311,7 +320,7 @@ async function part1Valley(cell, record) {
   await atValley(page);
   await waitView(page, 'home', 'Kids Studio 3.0 is the default home');
   await noOverflow(page, 'valley');
-  await minTarget(page.locator('[data-studio3-portal], .s3-dock button'), 'valley');
+  await minTarget(page.locator('[data-studio3-portal], [data-studio3-all], .s3-dock button'), 'valley');
   assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), ROOMS, 'The valley shows the five places');
   await shot(cell, 'valley');
   for (const room of ROOMS) {
@@ -321,6 +330,8 @@ async function part1Valley(cell, record) {
   }
   const dock = [
     ['play', '[data-studio3-play]', 'studio-room:toybox'],
+    // KS-Studio (4 Dec): Let's make, the white second pill, opens Chaos Garage while the Toybox is open.
+    ['make', '.s3-dock [data-studio3-make]', 'studio-garage'],
     ['read', '.s3-dock [data-studio3-read]', 'journeys'],
     ['mine', '.s3-dock [data-studio-open-collection]', 'studio-collection'],
   ];
@@ -336,7 +347,7 @@ async function part1Valley(cell, record) {
   await cell.press(page.locator(ALL_GAMES));
   const sheet = await sheetIndex(page);
   assert.deepEqual(sheet.rooms, ROOMS.filter(room => sheet.rooms.includes(room)), 'All games lists the rooms in the valley\'s order');
-  const offered = MENU_ACTIVITIES.filter(id => cell.months >= 48 || !GATED_AT_38_MONTHS.includes(id));
+  const offered = offeredFor(cell.months);
   assert.deepEqual([...sheet.tiles].sort(), [...offered, 'chaos-garage'].sort(), 'All games = the menu + Chaos Garage');
   assert.equal(await page.locator('#s3-all-games [data-studio3-world]').count(), 0, 'All games shows no world doors');
   await minTarget(page.locator('#s3-all-games button'), 'All games sheet');
@@ -359,7 +370,8 @@ async function part2Rooms(cell, record) {
   await cell.go();
   await atValley(page);
   const reached = new Set(), rooms = {};
-  for (const room of ROOMS) {
+  assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), roomsFor(cell.months), `The valley shows the places a ${cell.months}-month-old is given`);
+  for (const room of roomsFor(cell.months)) {
     await portal(cell, room);
     await noOverflow(page, `room ${room}`);
     await shot(cell, `room-${room}`);
@@ -407,6 +419,68 @@ async function part2Rooms(cell, record) {
         await barBack(cell);
         await atRoom(page, 'toybox');
         rooms[room].push({ spot: spot.key, garage: true, back: 'toybox', hits: hit.hits });
+      } else if (opened === 'studio-stage') {
+        // KS-05 Story Stage (KIDS-07): pick a prop, place it on a painted spot, act it out; Make a
+        // puppet carries the placed props to Clay Theatre's set and Back returns to the stage as it
+        // was left; Watch a story (Story Theater) comes back to it too; undo; every control is a
+        // full target; Back returns to the Story room.
+        const stage = page.locator('[data-studio3-stage]');
+        await stage.waitFor();
+        assert.equal(await stage.getAttribute('data-studio3-stage'), 'empty', 'Story Stage opens empty');
+        await expectBackTo(cell, room, `${room}/stage`);
+        await noOverflow(page, 'Story Stage');
+        await minTarget(page.locator('[data-stage-tray], [data-stage-spot], [data-stage-undo], [data-stage-act], [data-stage-puppet], [data-stage-watch], [data-stage-books]'), 'Story Stage');
+        await cell.press(page.locator('[data-stage-tray="basket"]'));
+        assert.equal(await stage.getAttribute('data-studio3-stage'), 'picked', 'A tray prop is picked');
+        await cell.press(page.locator('[data-stage-spot="middle"]'));
+        assert.equal(await page.locator('[data-stage-spot="middle"] [data-stage-prop="basket"]').count(), 1, 'The prop stands on the middle spot');
+        await cell.press(page.locator('[data-stage-act]'));
+        assert.equal(await stage.getAttribute('data-studio3-stage'), 'acting', 'Act it out! starts the show');
+        await shot(cell, 'story-stage-acting');
+        let puppet = false;
+        if (await page.locator('[data-stage-puppet]').count()) {
+          await cell.press(page.locator('[data-stage-puppet]'));
+          await waitView(page, 'studio-game:clay-theatre', 'Make a puppet');
+          await expectBackTo(cell, 'stage', 'Make a puppet');
+          // The maker's opening names the stage it came from, then waits for its real "Tap to begin".
+          const opening = page.locator('.play-opening__place');
+          if (await opening.count()) assert.equal(((await opening.first().textContent()) ?? '').trim().toLowerCase(), PLACE_NAMES[cell.viewport.lang === 'he' ? 'he' : 'en'].stage.toLowerCase(), 'Make a puppet: Clay Theatre names the stage');
+          const begin = page.locator('[data-play-skip]');
+          await begin.waitFor({ timeout: 10_000 }).catch(() => {});
+          if (await begin.count()) await begin.first().click({ force: true });
+          const can = page.locator('[data-can]').first();
+          await can.waitFor({ timeout: 15_000 });
+          // The cans roll in after the opening; a tap during the roll-in may land before they take it.
+          for (let tries = 0; tries < 4 && await page.locator('[data-adventure="clay-theatre"][data-chapter="cans"]').count(); tries++) {
+            if (await can.count()) await can.click({ force: true });
+            await page.waitForFunction(() => document.querySelector('[data-adventure="clay-theatre"]')?.getAttribute('data-chapter') !== 'cans', null, { timeout: 2_500 }).catch(() => {});
+          }
+          await page.locator('[data-stage-props="basket"] [data-stage-prop="basket"]').waitFor({ timeout: 10_000 })
+            .catch(() => assert.fail('Make a puppet: the placed basket stands on Clay Theatre\'s set'));
+          await shot(cell, 'story-stage-puppet-props');
+          await barBack(cell);
+          await waitView(page, 'studio-stage', 'Back from the puppet');
+          await stage.waitFor();
+          assert.equal(await page.locator('[data-stage-spot="middle"] [data-stage-prop="basket"]').count(), 1, 'Back from the puppet: the stage is as the child left it');
+          puppet = true;
+        }
+        let watched = false;
+        if (await page.locator('[data-stage-watch]').count()) {
+          await cell.press(page.locator('[data-stage-watch]'));
+          await waitView(page, 'studio-game:feelings-forest', 'Watch a story');
+          await expectBackTo(cell, 'stage', 'Watch a story');
+          await barBack(cell);
+          await waitView(page, 'studio-stage', 'Back from Story Theater');
+          watched = true;
+        }
+        await cell.press(page.locator('[data-stage-undo]'));
+        assert.equal(await page.locator('[data-stage-spot] [data-stage-prop]').count(), 0, 'Undo takes the prop back to the tray');
+        assert.equal(await view(page), 'studio-stage', 'Nothing on the stage leaves it');
+        await expectBackTo(cell, room, `${room}/stage after a trip`);
+        await barBack(cell);
+        await atRoom(page, room);
+        if (watched) reached.add('feelings-forest');
+        rooms[room].push({ spot: spot.key, stage: true, puppet, watched, back: room, hits: hit.hits });
       } else if (opened === 'journeys') {
         // My books names the room it was opened from; inside an open book Back returns to My books.
         await expectBackTo(cell, room, `${room}/books`);
@@ -431,7 +505,7 @@ async function part2Rooms(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  const expected = MENU_ACTIVITIES.filter(id => cell.months >= 48 || !GATED_AT_38_MONTHS.includes(id));
+  const expected = offeredFor(cell.months);
   assert.deepEqual(expected.filter(id => !reached.has(id)), [], `Every menu activity a ${cell.months}-month-old is offered opens from a room`);
   if (cell.months < 48) assert.deepEqual(GATED_AT_38_MONTHS.filter(id => reached.has(id)), [], 'Age-gated activities are absent for a 38-month-old');
   record.part2 = { months: cell.months, reached: [...reached].sort(), rooms };
@@ -814,7 +888,7 @@ async function part7Quest(cell, record) {
  *  cells; here each opens from its room object and Back returns to the same room. */
 const ROOM_FINISHES = [
   ['toybox', 'blocks', 'tiny-builders'], ['toybox', 'mouse', 'windup-race'], ['toybox', 'jack', 'maker-desk'],
-  ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest'], ['story', 'boat', 'paper-boat'],
+  ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest', 'watch'], ['story', 'boat', 'paper-boat'],
   ['trail', 'path', 'fox-trail'], ['trail', 'bridge', 'sneak'],
   ['cozy', 'cushion-amber', 'calm-builder'], ['cozy', 'cushion-teal', 'mend-bowl'],
   ['cozy', 'cushion-white', 'season-dial'], ['cozy', 'cushion-blue', 'stitch-garden'],
@@ -825,12 +899,14 @@ async function part8RoomFinishes(cell, record) {
   await cell.go();
   await atValley(page);
   const finishes = [];
-  for (const [room, spot, id] of ROOM_FINISHES) {
+  for (const [room, spot, id, door] of ROOM_FINISHES) {
     const game = MAKER_GAMES.find(item => item.id === id);
     assert.ok(game, `${id} has a kids-maker-cycle driver`);
     await portal(cell, room);
     await page.locator(`[data-studio3-spot="${spot}"]`).click({ force: true });
     await cell.press(page.locator(`[data-studio3-open="${spot}"]`));
+    // KS-05: Story Theater is the Story room theatre's Watch a story door on Story Stage.
+    if (door) { await waitView(page, 'studio-stage', `${room}/${spot}`); await cell.press(page.locator(`[data-stage-${door}]`)); }
     await waitView(page, `studio-game:${id}`, `${room}/${spot}`);
     const session = page.locator('[data-studio-phase]');
     await session.waitFor();
@@ -875,6 +951,7 @@ async function part8RoomFinishes(cell, record) {
     await page.clock.resume();
     await shot(cell, `room-${id}-result`);
     await barBack(cell);
+    if (door) { await waitView(page, 'studio-stage', `Back from ${id} to the stage`); await barBack(cell); }
     await atRoom(page, room);
     finishes.push({ id, path: `${room}/${spot}`, place: finishPlace, openingPlace: opened, inputs, backTo: room, played: Object.keys(played ?? {}).length });
     await barBack(cell);
@@ -912,8 +989,12 @@ async function part9HomeFinish(cell, record) {
   assert.deepEqual(bleed, { x: 0, w: viewport.w }, 'The valley is full bleed');
   // Every dock button carries its word, not an icon alone.
   const dock = await page.locator('.s3-dock button').evaluateAll(els => els.map(el => el.innerText.trim()));
-  // KS3-I A5: Let's play (the one dark primary), Read, My creations, All games.
+  // KS3-I A5 + KS-Studio (4 Dec): Let's play (the one dark primary), Let's make (white), Read,
+  // My creations. 5 Dec: All games moved out of the dock to the last place card.
   assert.equal(dock.length, 4, 'The dock has four buttons');
+  assert.equal(await page.locator('.s3-dock [aria-controls="s3-all-games"]').count(), 0, 'All games is a place card, not a dock button');
+  assert.equal(await page.locator(ALL_GAMES).count(), 1, 'One All games card');
+  assert.equal(await page.locator('.s3-dock .studio-v2__action-button:not(.studio-v2__action-button--alt)').count(), 1, 'One dark primary in the dock');
   assert.equal(await page.locator('.s3-dock [data-studio3-play]').getAttribute('data-studio3-play'), 'continue', "Let's play continues the creation");
   for (const word of dock) assert.ok(word.length > 0, `Every dock button shows a word (${JSON.stringify(dock)})`);
   await minTarget(page.locator('.s3-dock button'), 'labelled dock');
@@ -1035,7 +1116,15 @@ async function part11ContinueResume(cell, record, kind) {
   const id = kind === 'corner' ? 'calm-builder' : 'rhythm-garden';
   await waitView(page, `studio-game:${id}`, `Continue my ${kind} opens ${id}`);
   const open = page.locator(kind === 'corner' ? '[data-cc-open]' : '[data-band-open]');
-  // The reopen control is there without the intro: at most a second of game time.
+  // The reopen control is there without the intro: at most a second of game time. Game time is
+  // paused while the maker's code and art finish loading in real time (CI is slower than a laptop),
+  // so a slow load cannot fail the check and an intro cannot use the wait to play out.
+  for (let tries = 0; ; tries++) {
+    // pauseAt must lie ahead of the page clock, which keeps running while the call travels.
+    try { await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 50)); break; }
+    catch (error) { if (tries >= 5) throw error; }
+  }
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
   let waited = 0;
   for (; waited <= 1000 && !(await open.count() && await open.first().isVisible()); waited += 100) await page.clock.runFor(100);
   assert.ok(await open.count() === 1 && await open.isVisible(), `${id}: the reopen control is shown within a second of the Continue tap (${kind})`);

@@ -3,7 +3,8 @@ import { Sparkle, Undo2 } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
-import { STUDIO3_GARAGE, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_GARAGE } from "../../../../lib/studio3Art";
+import { studio3CastCopy } from "./studio3CastCopy";
 import { kidSfx } from "../../audio/kidAudio";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
@@ -11,7 +12,7 @@ import { GARAGE_OUTCOME_SFX, GARAGE_SFX, GARAGE_SPOT_SFX, GARAGE_SPRING_SFX, STU
 import { prefersReducedMotion } from "../../hero/HeroFigure";
 import {
   GARAGE_ADDONS, GARAGE_ADDONS_YOUNG, GARAGE_RUN_MS, GARAGE_START, GARAGE_WHEELS,
-  garageMissionDone, garageOutcome, nextWinds, type GarageBuild, type GarageOutcome,
+  garageMissionDone, garageOutcome, nextWinds, readGarageDraft, writeGarageDraft, type GarageBuild, type GarageOutcome,
 } from "./garageRules";
 import { studio3Copy } from "./studio3Copy";
 import { useGameVoice } from "../../game/useGameVoice";
@@ -73,11 +74,16 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const copy = studio3Copy(lang).garage;
-  const host = studio3Host("toybox");
   const months = knownAgeMonthsOf(childProfile);
   const young = months !== null && months < 60;
   const addons = young ? GARAGE_ADDONS_YOUNG : GARAGE_ADDONS;
-  const [build, setBuild] = useState<GarageBuild>(() => secret ? { ...GARAGE_START, wheels: "bouncy" } : GARAGE_START);
+  const [build, setBuild] = useState<GarageBuild>(() => {
+    // The ball's secret is a fresh car with bouncy wheels; any other open picks up this tab's build.
+    if (secret) return { ...GARAGE_START, wheels: "bouncy" };
+    const draft = readGarageDraft(childProfile.id);
+    return draft && (!young || GARAGE_ADDONS_YOUNG.includes(draft.addon)) ? draft : GARAGE_START;
+  });
+  useEffect(() => { writeGarageDraft(childProfile.id, build); }, [childProfile.id, build]);
   const [history, setHistory] = useState<GarageBuild[]>([]);
   const [phase, setPhase] = useState<Phase>("build");
   const [changed, setChanged] = useState(0);
@@ -92,6 +98,18 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
   const stage = useRef<HTMLDivElement | null>(null);
   const [offstage, setOffstage] = useState<readonly GarageSpotKey[]>([]);
   const outcome: GarageOutcome = useMemo(() => garageOutcome(build), [build]);
+  // Season v52 (Guy, 5 Dec): Bebe and GobGob are the pit crew. A tap makes one hop and give a
+  // building tip through the guide's bubble; both cheer on the run's result.
+  const castCopy = studio3CastCopy(lang);
+  const [crewHop, setCrewHop] = useState<{ who: "bebe" | "gobgob"; n: number } | null>(null);
+  const crewTaps = useRef<Record<string, number>>({});
+  const crewTalk = (who: "bebe" | "gobgob") => {
+    const lines = castCopy.garage.build[who] ?? [];
+    const tap = crewTaps.current[who] ?? 0;
+    crewTaps.current[who] = tap + 1;
+    setCrewHop({ who, n: (crewHop?.n ?? 0) + 1 });
+    if (lines.length) setSay(`${castCopy.names[who]}: ${lines[tap % lines.length]}`);
+  };
   // KS3-I B3: the run's honest result is heard once it lands (title, then its line).
   const heard = copy.result[outcome];
   useGameVoice({ childId: childProfile.id, lang, text: [heard.title, heard.line], cueKey: `run:${outcome}`, enabled: phase === "done" });
@@ -213,7 +231,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       </div>
       {phase === "ready" && <div className="s3-run__go"><p className="s3-say">{copy.ready}</p><button type="button" className="studio-v2__action-button" data-studio3-go="" onClick={() => setPhase("driving")}>{copy.go}</button></div>}
       {phase === "done" && <div className="s3-result" role="status" data-studio3-outcome={outcome}>
-        <div className="s3-result__head"><img src={host.cheer} alt="" draggable={false} /><h2>{result.title}</h2></div>
+        <div className="s3-result__head"><span className="s3-result__crew" aria-hidden="true" data-studio3-crew-cheer=""><img src={STUDIO3_CAST.bebe.src360} alt="" draggable={false} /><img src={STUDIO3_CAST.gobgob.src360} alt="" draggable={false} /></span><h2>{result.title}</h2></div>
         <p>{result.line}</p>
         {!young && garageMissionDone(outcome) && <p className="s3-mission" data-done="true"><i aria-hidden="true" />{copy.missionDone}</p>}
         <div className="s3-result__actions">
@@ -241,7 +259,14 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
         <span className="s3-garage__car" data-changed={changed > 0}><GarageRover build={build} alt={copy.carAlt} /></span>
       </div>
       {!young && <p className="s3-mission"><i aria-hidden="true" />{copy.mission}</p>}
-      <div className="s3-host"><img src={host.src480} alt="" draggable={false} /><p className="s3-say" aria-live="polite" key={say ?? outcome}>{say ?? copy.tip[outcome]}</p></div>
+      <div className="s3-host" data-studio3-crew="">
+        <span className="s3-crew" style={{ pointerEvents: "auto" }}>
+          {(["bebe", "gobgob"] as const).map((who) => <button key={who} type="button" data-who={who} data-studio3-crew-member={who} data-hop={crewHop?.who === who ? crewHop.n : undefined} aria-label={castCopy.talkTo(castCopy.names[who])} onClick={() => crewTalk(who)}>
+            <img key={crewHop?.who === who ? crewHop.n : 0} src={STUDIO3_CAST[who].src360} srcSet={`${STUDIO3_CAST[who].src360} 1x, ${STUDIO3_CAST[who].src} 2x`} alt="" draggable={false} decoding="async" />
+          </button>)}
+        </span>
+        <p className="s3-say" aria-live="polite" key={say ?? outcome}>{say ?? copy.tip[outcome]}</p>
+      </div>
     </div>
     <div className="s3-tray">
       <div className="s3-tray__row" role="group" aria-label={copy.wheels}>

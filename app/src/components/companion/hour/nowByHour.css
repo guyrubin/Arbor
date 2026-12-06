@@ -128,3 +128,157 @@
   .ds.nh-desk .nh-list { grid-template-columns: minmax(0, 1fr); }
   .ds .nh-sheet-face.has-art { flex-direction: column; }
 }
+
+/* ── Polish 4 Dec (S3 Now) ────────────────────────────────────────────────────
+   NOW-02/03: the evening's book focus card (AB-Now-D: the 210×280 cover at the start, the violet timed
+   kicker, the serif "Read “…” together", the why, the evening track, the night dots, Open book + Read it
+   on the phone, the source thread). The phone (AB-Phone) is the compact card with time chips above it. */
+.ds .nh-sheet-book { min-height: 400px; display: flex; }
+.ds.nh-phone .nh-sheet-book { min-height: 0; }
+.ds .nh-sheet-book .now-main-column { flex: 1; }
+.ds .nh-book { display: flex; gap: 28px; min-width: 0; flex: 1; }
+.ds .nh-book-cover { position: relative; flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; inline-size: 210px; block-size: 280px; box-sizing: border-box; padding: 22px 18px 22px 30px; border-radius: 6px 16px 16px 6px; background: linear-gradient(160deg, #fbf6ec, #efe3cf); box-shadow: 0 0 0 1px #e3d7c2, 0 30px 40px -24px color-mix(in srgb, var(--ink) 60%, transparent); color: var(--ink); overflow: hidden; }
+[dir="rtl"] .ds .nh-book-cover, .ds[dir="rtl"] .nh-book-cover { border-radius: 16px 6px 6px 16px; padding: 22px 30px 22px 18px; }
+.ds .nh-book-spine { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 12px; background: #d9c9ae; }
+.ds .nh-book-cover b { font-family: var(--font-display) !important; font-weight: 600 !important; font-size: 24px; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ds .nh-book-cover small { font-size: 12.5px; font-weight: 600 !important; color: var(--ink-soft); }
+.ds .nh-book-words { display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; }
+.ds .nh-book-kicker { margin: 0; font-size: 12px; font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
+.ds[dir="rtl"] .nh-book-kicker { letter-spacing: 0; font-size: 13px; }
+.ds .nh-book-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 42px; line-height: 1.06; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+.ds .nh-book-why { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-soft); max-inline-size: 62ch; }
+.ds .nh-book-nights { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 12px; color: var(--ink-soft); }
+.ds .nh-book-nights b { font-weight: 600 !important; color: var(--ink); }
+.ds .nh-book-dots { display: inline-flex; gap: 4px; }
+.ds .nh-book-dots i { display: block; inline-size: 9px; block-size: 9px; border-radius: 50%; background: color-mix(in srgb, var(--k-step) 16%, var(--card)); }
+.ds .nh-book-dots i.past { background: var(--k-step); }
+.ds .nh-book-dots i.here { background: var(--card); box-shadow: inset 0 0 0 2px var(--k-step); }
+.ds .nh-book-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-start: auto; }
+.ds .nh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 56px; padding: 0 24px; border: 0; border-radius: 999px; font: 600 16px/1.2 var(--font-sans) !important; white-space: nowrap; cursor: pointer; }
+.ds .nh-btn.pri { background: var(--sapphire); color: #fff; box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--sapphire) 80%, transparent); }
+.ds .nh-btn.sec { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.ds .nh-btn.text { min-block-size: 44px; padding: 0 12px; background: transparent; color: var(--sapphire-deep); }
+.ds .nh-btn:disabled { opacity: .55; cursor: default; }
+.ds .nh-btn:focus-visible, .ds .nh-ask-opt:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
+.ds .nh-thread { display: inline-flex; align-items: center; gap: 6px; min-block-size: 28px; margin-inline-start: auto; padding: 0 10px 0 6px; border-radius: 999px; background: var(--tint-2); font-size: 12px; font-weight: 600 !important; color: var(--sapphire-deep); white-space: nowrap; }
+.ds .nh-thread b { display: inline-grid; place-items: center; inline-size: 18px; block-size: 18px; border-radius: 50%; background: var(--sapphire); color: #fff; font-size: 10px; }
+
+/* The evening track (desktop): a tinted band, done stops green, the current one ringed violet, "Now" orange. */
+.ds .nh-evening { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; border-radius: 18px; background: linear-gradient(90deg, #f4f1fd, #eef1fb 60%, #e9edf8); }
+.ds[dir="rtl"] .nh-evening { background: linear-gradient(270deg, #f4f1fd, #eef1fb 60%, #e9edf8); }
+.ds .nh-evening-head { display: flex; align-items: center; gap: 10px; }
+.ds .nh-evening-title { font-size: 10.5px; font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ds[dir="rtl"] .nh-evening-title { letter-spacing: 0; font-size: 12px; }
+.ds .nh-evening-out { margin-inline-start: auto; font-size: 11.5px; font-weight: 600 !important; color: var(--k-step); }
+.ds .nh-track { position: relative; block-size: 76px; margin-block-start: 4px; }
+.ds .nh-track-line, .ds .nh-track-fill { position: absolute; inset-inline-start: 0; inset-block-start: 22px; block-size: 4px; border-radius: 2px; }
+.ds .nh-track-line { inset-inline-end: 0; background: #dcd6f3; }
+.ds .nh-track-fill { background: var(--k-plan); }
+.ds .nh-track-now { position: absolute; inset-block-start: -4px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.ds[dir="rtl"] .nh-track-now, .ds[dir="rtl"] .nh-stop { transform: translateX(50%); }
+.ds .nh-track-now b { padding: 1px 7px; border-radius: 999px; background: var(--k-hard); color: #fff; font-size: 10px; font-weight: 700 !important; }
+.ds .nh-track-now i { display: block; inline-size: 2px; block-size: 16px; background: var(--k-hard); }
+.ds .nh-stop { position: absolute; inset-block-start: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; white-space: nowrap; }
+.ds .nh-stop .dot { display: block; inline-size: 14px; block-size: 14px; margin-block-start: 2px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #b9aee6; }
+.ds .nh-stop.done .dot { inline-size: 18px; block-size: 18px; margin-block-start: 0; background: var(--k-plan); box-shadow: 0 0 0 3px #fff; }
+.ds .nh-stop.current .dot { inline-size: 22px; block-size: 22px; margin-block-start: -2px; background: var(--k-step); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--k-step); }
+.ds .nh-stop .t { min-block-size: 14px; font-size: 11px; font-weight: 700 !important; color: #8a96b4; }
+.ds .nh-stop.done .t { color: var(--k-plan); }
+.ds .nh-stop.current .t { color: var(--k-step); }
+.ds .nh-stop .s { font-size: 12px; font-weight: 500 !important; color: #4a5878; }
+.ds .nh-stop.done .s { color: var(--ink); }
+.ds .nh-stop.current .s { font-weight: 700 !important; color: var(--ink); }
+
+/* The phone's time chips (AB-Phone): under the greeting, the current one filled navy. */
+.ds .nh-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ds .nh-chip { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 14px; border-radius: 999px; background: var(--card); box-shadow: var(--e1); font-size: 13px; font-weight: 600 !important; color: var(--ink-soft); }
+.ds .nh-chip b { font-weight: 700 !important; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.ds .nh-chip.done { color: var(--k-plan); }
+.ds .nh-chip.current { background: var(--ink); color: #fff; }
+.ds .nh-chip.current b { color: #fff; }
+
+/* Phone: the compact book card — a small cover, the short kicker, the title, the night line, a full-width Open the book. */
+.ds.nh-phone .nh-book { gap: 14px; flex-wrap: wrap; }
+.ds.nh-phone .nh-book-cover { inline-size: 76px; block-size: 102px; padding: 10px 8px 10px 16px; border-radius: 4px 10px 10px 4px; }
+.ds.nh-phone .nh-book-spine { inline-size: 7px; }
+.ds.nh-phone .nh-book-cover b { font-size: 12px; }
+.ds.nh-phone .nh-book-cover small { display: none; }
+.ds.nh-phone .nh-book-words { gap: 8px; }
+.ds.nh-phone .nh-book-kicker { font-size: 11px; }
+.ds.nh-phone .nh-book-title { font-size: 23px; }
+.ds.nh-phone .nh-book-actions { flex-basis: 100%; margin-block-start: 4px; }
+.ds.nh-phone .nh-book-actions .nh-btn.pri { flex: 1 1 100%; min-block-size: 56px; }
+.ds.nh-phone .nh-thread { margin-inline-start: 0; }
+.ds.nh-phone .nh-book { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.ds.nh-phone .nh-book-actions { grid-column: 1 / -1; }
+
+/* NOW-04: the weekday one-tap (three answer pills, a note in small type). */
+.ds .nh-ask { display: flex; flex-direction: column; gap: 8px; }
+.ds .nh-ask-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block-start: 4px; }
+.ds .nh-ask-opt { min-block-size: 44px; border: 0; border-radius: 12px; background: #f4f6fb; color: var(--ink); font: 600 13.5px/1.2 var(--font-sans) !important; cursor: pointer; }
+.ds .nh-ask-opt:disabled { opacity: .6; }
+.ds .nh-ask-note { font-size: 12px; }
+.ds .nh-item[data-hour-item="lookBackAsk"] .nh-tile { background: #e8f0fc; color: var(--k-moment); }
+.ds .nh-item[data-hour-item="beforeTomorrow"] .nh-tile { background: var(--k-step-w); color: var(--k-step); }
+.ds .nh-item[data-hour-item="lookBackAsk"] .nh-item-eyebrow { color: var(--k-moment); }
+.ds .nh-item[data-hour-item="beforeTomorrow"] .nh-item-eyebrow { color: var(--k-step); }
+.ds.nh-desk .nh-item-eyebrow, .ds.nh-phone .nh-item-eyebrow { letter-spacing: .09em; text-transform: uppercase; font-size: 11px; font-weight: 700 !important; }
+.ds[dir="rtl"] .nh-item-eyebrow { letter-spacing: 0 !important; text-transform: none !important; font-size: 12px !important; }
+
+/* NOW-07: Before tomorrow's owned, timed rows. */
+.ds .nh-rows li { gap: 10px; padding: 10px 12px; border-radius: 14px; background: #f4f6fb; }
+.ds .nh-row-av { flex: none; display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--k-date); color: #fff; font: 700 11px/1 var(--font-sans) !important; }
+.ds .nh-row-av.ico { background: var(--k-step); }
+.ds .nh-rows .what b { font-size: 13.5px; font-weight: 600 !important; }
+.ds .nh-rows .when { margin-inline-start: auto; font-size: 11.5px; font-weight: 700 !important; color: var(--sapphire-deep); white-space: nowrap; }
+
+/* NOW-08: the children's rail — avatar, name over age, the newest in the display face, the tag line, the tinted Next panel. */
+.ds .nh-child-head { flex-wrap: nowrap; gap: 12px; }
+.ds .nh-child-av { flex: none; display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; object-fit: cover; background: #eef0fb; color: var(--ink); font: 700 17px/1 var(--font-sans) !important; }
+.ds .nh-child-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ds .nh-child-newest .nh-child-label { font-family: var(--font-display) !important; font-weight: 400 !important; color: var(--ink); }
+.ds .nh-child-newest { font-family: var(--font-display) !important; font-size: 16.5px; line-height: 1.35; }
+.ds .nh-child-tag { margin: 0; font-size: 12px; color: var(--ink-soft); }
+.ds .nh-child-next { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #eef3fb; font-size: 12.5px; line-height: 1.35; }
+.ds .nh-child-next .nh-child-label { color: var(--ink); font-weight: 700 !important; }
+.ds .nh-child-leaf { flex: none; fill: #fff; stroke: var(--k-moment); stroke-width: 1.8; stroke-dasharray: 3 2; }
+.ds.nh-phone .nh-child-av { inline-size: 40px; block-size: 40px; font-size: 15px !important; }
+
+/* JOURNEY-11: the routine focus in its kind colour (AB-FirstWeek Day 6). */
+.ds .nh-sheet-routine { background: linear-gradient(160deg, #f6f2ff, var(--card) 62%); }
+.ds .nh-routine-focus { display: flex; flex-direction: column; gap: 12px; }
+.ds .nh-rf-kicker { margin: 0; font-size: 12px; font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
+.ds[dir="rtl"] .nh-rf-kicker { letter-spacing: 0; font-size: 13px; }
+.ds .nh-rf-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: clamp(26px, 3.4vw, 42px); line-height: 1.08; color: var(--ink); text-wrap: balance; }
+.ds .nh-rf-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ds .nh-rf-step { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 44px; padding: 4px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 400 15px/1.35 var(--font-sans) !important; text-align: start; cursor: pointer; }
+.ds .nh-rf-mark { flex: none; display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #c9b6f5; color: var(--k-step); font: 700 12.5px/1 var(--font-sans) !important; }
+.ds [data-state="done"] .nh-rf-mark { background: var(--k-plan); box-shadow: none; color: #fff; }
+.ds [data-state="done"] .nh-rf-text { color: var(--muted); }
+.ds [data-state="current"] .nh-rf-mark { background: var(--k-step); box-shadow: none; color: #fff; }
+.ds [data-state="current"] .nh-rf-text { font-weight: 700; }
+.ds .nh-rf-done { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start; min-block-size: 56px; min-inline-size: 160px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--k-step); color: #fff; font: 600 16px/1.2 var(--font-sans) !important; cursor: pointer; box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--k-step) 80%, transparent); }
+.ds.nh-phone .nh-rf-done { align-self: stretch; }
+.ds .nh-rf-done:focus-visible, .ds .nh-rf-step:focus-visible { outline: 2px solid var(--k-step); outline-offset: 2px; }
+
+/* JOURNEY-05: Works best with two. */
+.ds .nh-share { display: flex; flex-direction: column; gap: 10px; }
+.ds .nh-share-card { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; border-radius: 24px; background: var(--card); box-shadow: var(--e2); }
+.ds .nh-share-eyebrow { margin: 0; font-size: 11.5px; font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; color: var(--k-step); }
+.ds[dir="rtl"] .nh-share-eyebrow { letter-spacing: 0; font-size: 12.5px; }
+.ds .nh-share-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 26px; line-height: 1.12; color: var(--ink); text-wrap: balance; }
+.ds .nh-share-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+.ds .nh-share-rows li { display: flex; align-items: center; gap: 10px; }
+.ds .nh-share-ico { display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 50%; background: var(--k-step-w); color: var(--k-step); flex: none; }
+.ds .nh-share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds .nh-share-free { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+.ds .nh-share-form { display: flex; flex-direction: column; gap: 8px; }
+.ds .nh-share-label { font-size: 13px; font-weight: 600 !important; }
+.ds .nh-share-input { min-block-size: 48px; padding: 10px 14px; border: 1px solid var(--rule-strong); border-radius: 14px; background: var(--card); font: inherit !important; color: var(--ink); }
+.ds .nh-share-ready { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+@container (max-width: 880px) {
+  .ds .nh-book { flex-direction: column; }
+  .ds .nh-book-title { font-size: 32px; }
+}
+.ds .nh-rf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

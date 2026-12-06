@@ -71,6 +71,11 @@ async function mountedCloseProof() {
     if (name === "../ui/Icon") return { __esModule: true, default: () => null };
     if (name === "../ui/ArborMark") return { ArborMark: () => null };
     if (name === "../ErrorBoundary") return { ErrorBoundary: props => props.children };
+    // S6: the answer view's top row (only drawn over a settled answer).
+    if (name === "../coach/answerViewCopy") return { answerViewCopy: () => ({ eyebrow: "Arbor's answer", back: place => `Back to ${place}` }) };
+    if (name === "../../lib/formatDate") return { fmtDayTimeV10: () => "" };
+    if (name === "../../lib/age/format") return { formatChildAge: () => "" };
+    if (name === "../../lib/companionPlaces") return { homeForTab: () => ({ kind: "place", place: { en: "Now", he: "Now" } }) };
     if (name.endsWith(".css")) return {};
     throw new Error(`UNMOCKED_IMPORT:${name}`);
   }, component, component.exports);

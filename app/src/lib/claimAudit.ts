@@ -167,6 +167,7 @@ export const CLAIM_REGISTRY: Readonly<Record<string, ClaimBasis>> = {
   "elev.plan.family.1": { kind: "freeSharing" },
   "set.plan.familyDesc": { kind: "freeSharing" },
   "pw.body.coParentSeats": { kind: "freeSharing" },
+  "elev.plusMoment.row.adult.detail": { kind: "freeSharing" },
   // the free plan's limits
   "coach.paywall.body": { kind: "freeLimits" },
   "pw.body.maxChildren": { kind: "freeLimits" },

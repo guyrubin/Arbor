@@ -8,14 +8,16 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HERO_STORIES } from "../../lib/heroJourneys";
-import { KID_THEME_IDS, kidArt, storyCoverKey, storyCoverArt } from "../../lib/kidThemeManifest";
+import { KID_THEME_IDS, kidArt, storyCoverKey, storyCoverArt, storySceneArt, storySceneHasCast } from "../../lib/kidThemeManifest";
 import { JOSEPH_STORY_ART, JOSEPH_STORY_ID, STORY_ART_BEATS } from "../../lib/storyPlateArt";
-import { KidBookCover, KID_BOOK_PLATES, kidBookFallbackArt } from "../kidmode/KidBookCover";
+import { KidBookCover, KidBookTitleCard, KID_BOOK_PLATES, kidBookFallbackArt } from "../kidmode/KidBookCover";
 import { StoryArtwork } from "./StoryArtwork";
 import { LanguageProvider } from "../../context/LanguageContext";
 
 const A = "data:image/svg+xml,synthetic-identity-A";
 const B = "data:image/svg+xml,synthetic-identity-B";
+const FIG_A = "data:image/svg+xml,synthetic-figure-A";
+const FIG_B = "data:image/svg+xml,synthetic-figure-B";
 const identities = [A, B, A, undefined] as const;
 const langs = ["en", "he"] as const;
 const layouts = ["row", "grid"] as const;
@@ -35,6 +37,8 @@ describe("B-BOOK-31 shared legacy cover identity matrix (synthetic markup)", () 
     const safe = storyCoverArt(theme, story.id);
     if (raw?.hasHero) expect(safe).toBeNull();
     if (safe) expect(safe.hasHero).toBe(false);
+    const scene = storySceneArt(story.id);
+    if (scene) expect(scene.hasHero).toBe(false);
     for (const own of identities) {
       const markup = renderToStaticMarkup(<KidBookCover storyId={story.id}
         title={lang === "he" ? story.titleHe : story.title} pack={story.pack}
@@ -48,7 +52,31 @@ describe("B-BOOK-31 shared legacy cover identity matrix (synthetic markup)", () 
       const ownSlot = !safe || (theme === "film3d" && story.id === JOSEPH_STORY_ID);
       expectOnlyOwn(markup, own, ownSlot && !!own);
       if (safe) expect(markup).toContain(safe.src480);
-      else expect(markup).toContain("data-kid-book-titlecard");
+      else {
+        expect(markup).toContain("data-kid-book-titlecard");
+        if (scene) {
+          expect(markup).toContain(scene.src480);
+          expect(markup).toContain('data-kid-book-scene="' + story.id + '"');
+        }
+      }
+      // Repeat with a distinct approved full-body figure for each identity.
+      const figure = own === A ? FIG_A : own === B ? FIG_B : undefined;
+      const full = renderToStaticMarkup(<KidBookCover storyId={story.id}
+        title={lang === "he" ? story.titleHe : story.title} pack={story.pack}
+        theme={theme} readLabel={lang === "he" ? "נקרא" : "Read"}
+        onOpen={() => {}} layout={layout} figure={figure}
+        hero={own ? <img src={own} alt="" /> : undefined} />);
+      const stands = !!figure && !safe && !(scene && storySceneHasCast(story.id));
+      expectOnlyOwn(full, own, ownSlot && !!own && !stands);
+      for (const candidate of [FIG_A, FIG_B]) {
+        if (stands && candidate === figure) expect(full).toContain('src="' + candidate + '"');
+        else expect(full).not.toContain(candidate);
+      }
+      expect(full.includes("data-kid-book-own-figure")).toBe(stands);
+      if (raw?.hasHero) {
+        expect(full).not.toContain(raw.src);
+        expect(full).not.toContain(raw.src480);
+      }
     }
   });
 });
@@ -72,25 +100,25 @@ describe("B-BOOK-31 rotated shared title-card plates", () => {
   const cases = KID_THEME_IDS.flatMap(theme => KID_BOOK_PLATES.flatMap(plate =>
     langs.map(lang => ({ theme, plate, lang }))));
   it.each(cases)("$theme / $plate / $lang", ({ theme, plate, lang }) => {
-    const story = HERO_STORIES.find(s => !storyCoverArt(theme, s.id));
-    expect(story, "a real catalogue title requiring the fallback").toBeDefined();
-    if (!story) throw new Error("No fallback catalogue title");
+    // Every real legacy title now has a scene or reviewed cover. Exercise
+    // the generic fallback directly so a story-specific scene cannot mask it.
     const art = kidBookFallbackArt(theme, plate);
     expect(art?.hasHero).toBe(false);
     for (const own of identities) {
-      const markup = renderToStaticMarkup(<KidBookCover storyId={story.id}
-        title={lang === "he" ? story.titleHe : story.title} pack={story.pack}
-        theme={theme} readLabel={lang === "he" ? "נקרא" : "Read"}
-        onOpen={() => {}} layout="grid" plate={plate}
+      const markup = renderToStaticMarkup(<KidBookTitleCard title={lang === "he" ? "ספר בדיקה" : "Test book"}
+        pack="wisdom" theme={theme} plate={plate}
         hero={own ? <img src={own} alt="" /> : undefined} />);
       expect(markup).toContain('data-kid-book-plate="' + plate + '"');
       expect(markup).toContain(art!.src480);
       expectOnlyOwn(markup, own, !!own);
-      const raw = kidArt(theme, storyCoverKey(story.id));
-      if (raw?.hasHero) {
-        expect(markup).not.toContain(raw.src);
-        expect(markup).not.toContain(raw.src480);
-      }
     }
+  });
+});
+
+describe("B-BOOK-31 shared cast is not the active child's full-body identity", () => {
+  it("pins the two crew-bearing scene exceptions, not the solo whale scene", () => {
+    expect(storySceneHasCast("the-lion-who-was-afraid")).toBe(true);
+    expect(storySceneHasCast("the-dragon-of-responsibility")).toBe(true);
+    expect(storySceneHasCast("jonah-and-the-great-fish")).toBe(false);
   });
 });

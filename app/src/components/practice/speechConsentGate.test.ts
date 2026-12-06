@@ -111,62 +111,50 @@ describe("STORE-K2 — voice consent reduction (unit)", () => {
   });
 });
 
-describe("STORE-K2 — SpeechCoachTab wiring (source-pinned)", () => {
-  it("the recognizer constructor is obtained ONLY through the consent gate", () => {
-    // B-KID-03: the gate also receives kidMode, and refuses in the kid register.
-    expect(stripped).toMatch(/const\s+Ctor\s*=\s*platformAsrAllowed\(voiceConsent,\s*kidMode\)\s*\?\s*getRecognitionCtor\(\)\s*:\s*null/);
+/* CARE-03 / A2-06 (Guy, 5 Dec 2026): #/speech keeps its route and practice
+   flow but no longer scores a child. STORE-K2's reason for a consent gate here
+   was the platform recognizer and the cloud score call; both are gone from
+   SpeechCoachTab, so the strongest form of the old guard is that the file can
+   no longer reach either at all — in any register, with any grant. */
+describe("STORE-K2 → CARE-03 — SpeechCoachTab has no recognizer and no egress path", () => {
+  it("no platform recognizer can be constructed or started from the tab", () => {
+    expect(stripped).not.toMatch(/getRecognitionCtor|SpeechRecognition|webkitSpeechRecognition/);
+    expect(stripped).not.toMatch(/new\s+Ctor\(/);
+    expect(stripped).not.toMatch(/recog(Ref)?\.(start|stop|abort)\(/);
   });
 
-  it("no start path bypasses the gate: every recognizer construction/start is downstream of that Ctor", () => {
-    // Exactly one construction, exactly one start, and both use the gated Ctor.
-    expect([...stripped.matchAll(/new\s+Ctor\(\)/g)]).toHaveLength(1);
-    expect([...stripped.matchAll(/\.start\(\)/g)].filter((m) => stripped.slice(Math.max(0, m.index! - 40), m.index!).includes("recog"))).toHaveLength(1);
-    // No second, ungated handle on the constructor: the only other call site is
-    // the display-only availability probe, which never constructs.
-    const ctorCalls = [...stripped.matchAll(/(?<!function\s)getRecognitionCtor\(\)/g)];
-    expect(ctorCalls).toHaveLength(2);
-    expect(stripped).toContain("const recognitionAvailable = useMemo(() => getRecognitionCtor() !== null, []);");
+  it("no cloud score call and no client-side match verdict", () => {
+    expect(stripped).not.toMatch(/scoreUtterance|score-utterance|speechScorer|matchResult/);
+    expect(stripped).not.toMatch(/setAutoResult|autoResult|autoVerdictOk/);
   });
 
-  it("consent state starts unknown and a failed read stays closed (never granted)", () => {
-    expect(stripped).toMatch(/useState<VoiceConsentState>\("unknown"\)/);
-    expect(stripped).toMatch(/\.catch\(\(\)\s*=>\s*\{\s*if\s*\(alive\)\s*setVoiceConsent\("absent"\);\s*\}\)/);
-    expect(stripped).not.toMatch(/catch[\s\S]{0,80}setVoiceConsent\("granted"\)/);
+  it("with nothing leaving the device, no consent read or grant is made from this surface", () => {
+    expect(stripped).not.toContain("api.grantConsent(");
+    expect(stripped).not.toContain("api.listConsent(");
+    expect(stripped).not.toContain("speech-consent-door");
   });
 
-  it("the grant is recorded for THIS child under the voice purpose", () => {
-    expect(stripped).toMatch(/api\.grantConsent\(\{\s*childId:\s*childProfile\.id,\s*purpose:\s*VOICE_CONSENT_PURPOSE\s*\}\)/);
-    expect(stripped).toContain("api.listConsent(childProfile.id)");
+  it("the local recording stays (listen back), and the parent's said-together turn is the primary move", () => {
+    expect(stripped).toContain("navigator.mediaDevices.getUserMedia({ audio: true })");
+    expect(stripped).toContain('t("prac.speech.recordLocal")');
+    expect(stripped).toContain('onClick={saidTogether} data-testid="speech-said-together"');
   });
 
-  it("the consent invite is a PARENT surface — never offered inside Kid Mode", () => {
-    expect(stripped).toMatch(/!kidMode\s*&&\s*voiceConsent\s*===\s*"absent"/);
+  it("kid mode is still read from the one store (registers never mix)", () => {
     expect(stripped).toContain("useSyncExternalStore(subscribeKidMode, isKidModeActive)");
-  });
-
-  it("consent is an explicit two-step act (checkbox arms the button), never a silent grant", () => {
-    expect(stripped).toMatch(/disabled=\{!consentChecked\s*\|\|\s*consentBusy\}/);
-    expect(stripped).toMatch(/onClick=\{\(\)\s*=>\s*void allowVoiceConsent\(\)\}/);
-  });
-
-  it("parent scoring (the no-recognizer floor) is untouched", () => {
-    expect(stripped).toContain('saveAttempt(b.result, "parent")');
   });
 });
 
-describe("STORE-K2 — consent copy exists in both languages", () => {
+describe("STORE-K2 — the consent copy still in use exists in both languages", () => {
+  // Speech Coach's own disclosure keys (title/body/uses/stores/controls/cta)
+  // were removed with the recognizer (CARE-03). Care's clip coach keeps its
+  // own disclosure (careR2Copy.clip) and reuses these two keys.
   const KEYS = [
-    "prac.speech.voiceConsent.title",
-    "prac.speech.voiceConsent.body",
-    "prac.speech.voiceConsent.uses",
-    "prac.speech.voiceConsent.stores",
-    "prac.speech.voiceConsent.controls",
     "prac.speech.voiceConsent.checkbox",
-    "prac.speech.voiceConsent.cta",
     "prac.speech.voiceConsent.error",
   ];
 
-  it("every consent key is present and non-empty in EN and HE", () => {
+  it("every consent key in use is present and non-empty in EN and HE", () => {
     for (const dict of [en, he]) {
       for (const k of KEYS) {
         expect(dict[k], `${k} missing`).toBeTruthy();
@@ -175,9 +163,18 @@ describe("STORE-K2 — consent copy exists in both languages", () => {
     }
   });
 
-  it("the invite states the egress honestly (the recording leaves the device)", () => {
-    expect(en["prac.speech.voiceConsent.body"]).toMatch(/leaves the phone/i);
+  it("the tick names the parent, and the error line never mentions scoring (EN + HE)", () => {
     expect(en["prac.speech.voiceConsent.checkbox"]).toMatch(/parent or guardian/i);
+    expect(en["prac.speech.voiceConsent.error"]).not.toMatch(/scor/i);
+    expect(he["prac.speech.voiceConsent.error"]).not.toMatch(/דירוג|ציון/);
+  });
+
+  it("the removed Speech Coach disclosure keys are gone (no stale scoring copy)", () => {
+    for (const dict of [en, he]) {
+      for (const k of ["title", "body", "uses", "stores", "controls", "cta"]) {
+        expect(dict[`prac.speech.voiceConsent.${k}`], k).toBeUndefined();
+      }
+    }
   });
 });
 
@@ -192,9 +189,8 @@ describe("B-KID-03 · no recogniser and no score call inside the kid register", 
     expect(speechScoringAllowed(false)).toBe(true);
   });
 
-  it("the cloud score call sits behind speechScoringAllowed(kidMode)", () => {
-    expect(stripped).toContain("if (speechScoringAllowed(kidMode) && level !== \"story\" && autoVerdictOk) {");
-    expect([...stripped.matchAll(/scoreUtterance\(\{/g)]).toHaveLength(1);
+  it("no score call exists anywhere in the tab (CARE-03: neither register scores)", () => {
+    expect([...stripped.matchAll(/scoreUtterance\(/g)]).toHaveLength(0);
   });
 
   it("the kid branch has no scoring tiles, no saveAttempt, and a 'Hear it' control that speaks the target word", () => {
@@ -206,10 +202,10 @@ describe("B-KID-03 · no recogniser and no score call inside the kid register", 
     expect(kidBranch).toContain('t("elev.play.soundlab.hearIt")');
   });
 
-  it("the parent door is unchanged: consent invite + parent scoring tiles", () => {
+  it("the parent door: the parent's said-it-together turn, and no consent invite (nothing leaves the device)", () => {
     const parentBranch = stripped.slice(0, stripped.indexOf("const kidSounds ="));
-    expect(parentBranch).toContain('saveAttempt(b.result, "parent")');
-    expect(parentBranch).toMatch(/!kidMode\s*&&\s*voiceConsent\s*===\s*"absent"/);
+    expect(parentBranch).toContain('onClick={saidTogether} data-testid="speech-said-together"');
+    expect(parentBranch).not.toMatch(/voiceConsent\s*===\s*"absent"/);
   });
 
   it("kid copy (EN + HE) no longer asks the child to 'tap how it went'", () => {

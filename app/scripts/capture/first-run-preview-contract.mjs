@@ -64,7 +64,7 @@ export const FIRST_RUN_PREVIEW_REQUIRED_ASSERTIONS = Object.freeze({
   'observation-details-close': ['REAL_DETAILS_CLOSE', 'FOCUS_RESTORED_TO_EXACT_ROW', 'HISTORY_RECORD_UNCHANGED'],
   'observation-completed-reload': ['COMPLETED_ROW_SURVIVES_RELOAD', 'NO_REPEATED_OBSERVATION_TASK', 'NO_STALE_RECEIPT', 'SAME_CHILD_NO_DUPLICATE'],
   // Arbor 2.0 H11: the tap path, the default child entry (a second preview child, after the talk path above).
-  'topic-selected': ['TOPIC_SELECTED_BY_REAL_CLICK', 'TOPIC_SELECTION_CHECK_VISIBLE', 'LANGUAGES_PREFILLED_ONE_LINE', 'TAP_PRIMARY_EXACT', 'NO_CHILD_CREATED'],
+  'topic-selected': ['TOPIC_SELECTED_BY_REAL_CLICK', 'TOPIC_SELECTION_CHECK_VISIBLE', 'LANGUAGES_DEFERRED_FROM_FIRST_SCREEN', 'TAP_PRIMARY_EXACT', 'NO_CHILD_CREATED'],
   ...Object.fromEntries(FIRST_RUN_TAP_TOPICS.map(topic => [`first-answer-${topic}`, ['FIRST_ANSWER_VISIBLE', 'FIRST_ANSWER_PRIMARY_EXACT', 'ONE_FILLED_PRIMARY', 'GENERAL_FOR_NOW_LINE', 'FIRST_ANSWER_UNDER_2_MIN', 'NOTHING_KEPT_YET', 'ONE_TAP_CHILD']])),
   'tap-routine-kept': ['ONE_ROUTINE_PLAN_WRITTEN', 'KEPT_RECEIPT_NAMES_ROUTINE', 'UNDO_REACHABLE', 'NOTICE_STEP_VISIBLE'],
   'notice-three-pencil': ['THREE_PENCIL_LEAVES', 'NOTICE_DONE_PRIMARY_EXACT', 'NO_ACTION_ACCEPTED'],
@@ -125,7 +125,7 @@ export function firstRunPreviewText(lang) {
     purpose: lang === 'he' ? 'כתבו רגע אחד ששמתם לב אליו. המילים שלכם יישמרו לצד השאלה ברשומות שלכם.' : 'Write one moment you noticed. Your words will stay with this question in your record.',
     chosen: lang === 'he' ? 'השאלה שבחרתם' : 'The question you chose',
     answer: lang === 'he' ? 'מה שמתם לב אליו' : 'What you noticed',
-    suggested: lang === 'he' ? 'הניסוח הוצע על ידי Arbor' : 'Wording suggested by Arbor',
+    suggested: lang === 'he' ? 'הניסוח הוצע על ידי ארבור' : 'Wording suggested by Arbor',
     parentAuthor: lang === 'he' ? 'אתם' : 'You',
     history: lang === 'he' ? 'תיעדתם את מה ששמתם לב אליו' : 'You recorded what you noticed',
     try: lang === 'he' ? 'ננסה את זה היום' : "I'll try it today",

@@ -73,7 +73,9 @@ describe("H07 · five tabs, the five places, nothing else", () => {
     expect(list).toHaveLength(5);
     for (const [i, place] of COMPANION_PLACES.entries()) {
       expect(list[i], place.id).toContain(`data-home="${place.id}"`);
-      expect(list[i], place.id).toContain(`>${place.icon}</span>`);
+      // SHELL-09: the Arbor line set (PlaceIcon) — rings for My child, one leaf for For you.
+      expect(list[i], place.id).toContain(`data-place-icon="${place.glyph}"`);
+      expect(list[i], place.id).not.toContain('class="msr"');
       expect(words(list[i]), place.id).toBe(lang === "he" ? place.he : place.en);
       // HE: the place names carry no Latin
       if (lang === "he") expect(words(list[i]), place.id).not.toMatch(/[A-Za-z]/);
@@ -114,7 +116,8 @@ describe("H07 · the current tab is the dark pill; one at most", () => {
       expect(current.map((t) => /data-home="([^"]+)"/.exec(t)![1]), tab).toEqual(expected);
       for (const t of current) {
         expect(t, tab).toMatch(/class="[^"]*\bis-on\b/);
-        expect(t, tab).toMatch(FILLED);
+        // SHELL-09: the line set has no filled state; the dark pill alone marks the tab.
+        expect(t, tab).not.toMatch(FILLED);
       }
       for (const t of tabs(html).filter((t) => !t.includes('aria-current="page"'))) expect(t, tab).not.toMatch(/\bis-on\b/);
     }

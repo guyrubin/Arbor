@@ -26,7 +26,8 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { buildFamilyCalendar, type CalendarChild, type CalendarChoice } from "../lib/calendarFeed.js";
-import { dayKey, FAMILY_PLAN_COLLECTION, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { dayKey, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { listHouseholdPlan } from "./householdPlan.js";
 import { logger } from "./logger.js";
 
 export const CALENDAR_FEED_COLLECTION = "calendarFeed";
@@ -116,20 +117,27 @@ export class FirestoreCalendarFeedStore implements CalendarFeedStore {
   async remove(uid: string) { await this.ref(uid).delete(); }
   async children(uid: string): Promise<CalendarChild[]> {
     const kids = await this.db.collection("users").doc(uid).collection("children").get();
+    // A2-03: the household's plan (server/householdPlan.ts). A date naming one child sits under
+    // that child (its name may lead the title); a date naming none or several is the family's.
+    const plan = (await listHouseholdPlan(this.db, uid, kids.docs.map((k) => k.id)))
+      .filter((d) => d && typeof d.date === "string" && typeof d.title === "string" && typeof d.id === "string");
+    const ids = new Set(kids.docs.map((k) => k.id));
+    const onlyChild = (d: FamilyPlanDate) => {
+      const named = Array.isArray(d.childIds) ? d.childIds.filter((c) => ids.has(c)) : [];
+      return named.length === 1 ? named[0] : null;
+    };
     const out: CalendarChild[] = [];
     for (const kid of kids.docs) {
       const p = kid.data() as { name?: unknown; bedtimeFrom?: unknown };
-      const rows = await kid.ref.collection(FAMILY_PLAN_COLLECTION).get();
-      const dates = rows.docs
-        .map((d) => d.data() as FamilyPlanDate)
-        .filter((d) => d && typeof d.date === "string" && typeof d.title === "string" && typeof d.id === "string");
       out.push({
         id: kid.id,
         name: typeof p.name === "string" ? p.name.split(" ")[0] : "",
         ...(typeof p.bedtimeFrom === "string" ? { bedtimeFrom: p.bedtimeFrom } : {}),
-        dates,
+        dates: plan.filter((d) => onlyChild(d) === kid.id),
       });
     }
+    const family = plan.filter((d) => onlyChild(d) === null);
+    if (family.length) out.push({ id: "household", name: "", dates: family });
     return out;
   }
 }

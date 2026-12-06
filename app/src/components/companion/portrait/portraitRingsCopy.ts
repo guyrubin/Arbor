@@ -7,6 +7,7 @@
  * Templates use {name}, {area}, {n}, {date}, {age}, {place}, {words}.
  */
 import { resolveHebrewSlash, type ChildGenderish } from "../../../lib/hebrewSlashGender";
+import { genderedEn } from "../../../lib/today/fromRecord";
 
 export interface PortraitRingsCopy {
   tabsLabel: string;
@@ -67,6 +68,10 @@ export interface PortraitRingsCopy {
   moveTo: string;
   remove: string;
   editElsewhere: string;
+  /** E05 (V15): the record's quiet door to the parent's conversation, prefilled, never sent. */
+  askRecord: string;
+  /** The draft the parent sees and can edit: {date} and {words} are the record's own. */
+  askRecordDraft: string;
   removed: string;
   moved: string;
   answerRemoved: string;
@@ -121,6 +126,8 @@ export interface PortraitRingsCopy {
   // My child on the phone (H25)
   weeksTitle: string;
   weeksSub: string;
+  weeksUnfiled: string;
+  weeksUnfiledOne: string;
   weekOf: string;
   weekNone: string;
   weeksFoot: string;
@@ -225,6 +232,8 @@ const EN: PortraitRingsCopy = {
   moveTo: "Move it to",
   remove: "Remove",
   editElsewhere: "Edit or remove it where it lives",
+  askRecord: "Ask Arbor about this",
+  askRecordDraft: "About what we kept on {date}: “{words}”. What could help next?",
   removed: "Removed from {name}’s record.",
   moved: "Moved to {area}.",
   answerRemoved: "Seen it taken off. The row is back in Milestones.",
@@ -276,7 +285,9 @@ const EN: PortraitRingsCopy = {
   notSureLine: "Not sure. Arbor will describe it again another time.",
   guideNever: "a guide, never a test",
   weeksTitle: "{name}, week by week",
-  weeksSub: "{n} things kept since {date}, in {k} of 8 areas.",
+  weeksSub: "{n} things filed since {date}, in {k} of 8 areas.",
+  weeksUnfiled: "{u} more waiting to be filed.",
+  weeksUnfiledOne: "1 more waiting to be filed.",
   weekOf: "Week of {date}",
   weekNone: "nothing kept",
   weeksFoot: "What you kept, not how {name} is doing. An empty week is a busy week.",
@@ -385,6 +396,8 @@ const HE: PortraitRingsCopy = {
   moveTo: "להעביר אל",
   remove: "להסיר",
   editElsewhere: "לערוך או להסיר במקום שבו זה נמצא",
+  askRecord: "לשאול את ארבור על זה",
+  askRecordDraft: "לגבי מה ששמרנו ב־{date}: \"{words}\". מה יכול לעזור בהמשך?",
   removed: "הוסר מהתיעוד של {name}.",
   moved: "הועבר אל {area}.",
   answerRemoved: "״ראיתי״ הוסר. השורה חזרה לאבני הדרך.",
@@ -436,7 +449,9 @@ const HE: PortraitRingsCopy = {
   notSureLine: "לא בטוחים. ארבור יתאר את זה שוב בפעם אחרת.",
   guideNever: "מדריך, אף פעם לא מבחן",
   weeksTitle: "{name}, שבוע אחרי שבוע",
-  weeksSub: "{n} דברים נשמרו מאז {date}, ב־{k} מתוך 8 תחומים.",
+  weeksSub: "{n} דברים תויקו מאז {date}, ב־{k} מתוך 8 תחומים.",
+  weeksUnfiled: "עוד {u} מחכים לתיוק.",
+  weeksUnfiledOne: "עוד אחד מחכה לתיוק.",
   weekOf: "השבוע של {date}",
   weekNone: "לא נשמר דבר",
   weeksFoot: "מה ששמרתם, לא איך {name} מתפתח/ת. שבוע ריק הוא שבוע עמוס.",
@@ -494,8 +509,14 @@ export const PORTRAIT_RINGS_COPY: Readonly<Record<"en" | "he", PortraitRingsCopy
 export const portraitRingsCopy = (uiLang: string): PortraitRingsCopy => PORTRAIT_RINGS_COPY[uiLang === "he" ? "he" : "en"];
 
 /** Fill a template's {slots}; a Hebrew slash form takes the child's profile
- *  gender (one form, never a slash on screen: lib/hebrewSlashGender). */
+ *  gender (one form, never a slash on screen: lib/hebrewSlashGender), and an
+ *  English "they/their/them" about the child reads she/he for a girl/boy
+ *  (lib/today/fromRecord genderedEn, B-TODAY-28). Only the TEMPLATE is
+ *  pronoun-resolved, before the slots are filled, so a parent's own words in a
+ *  slot are never rewritten. Unknown/other/unspecified stay neutral in English.
+ *  (V15 wave 3: "Mia stopped doing something they used to do" on a girl.) */
 export function fill(template: string, vars: Record<string, string | number>, gender?: ChildGenderish): string {
-  const out = template.replace(/\{(\w+)\}/g, (all, key: string) => (key in vars ? String(vars[key]) : all));
+  const en = gender === "girl" || gender === "boy" ? genderedEn(template, gender) : template;
+  const out = en.replace(/\{(\w+)\}/g, (all, key: string) => (key in vars ? String(vars[key]) : all));
   return resolveHebrewSlash(out, gender);
 }

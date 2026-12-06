@@ -4,13 +4,12 @@ import { useAuth } from "../../context/AuthContext";
 import { ReceiptNoteLine, undoThen, useReceiptNote } from "../ui/Receipt";
 import { routeHash } from "../../lib/routes";
 import { useHashQuery } from "../../hooks/useHashQuery";
-import { DsRoot, Guide, MoreLink, Route, RouteHead, RouteSection, scrollToSection, Token } from "../../design/primitives";
-import { Draw, FrameFigure, FrameHead, RailTile, ReadGuide } from "../moments/v10/frame";
-import Icon from "../ui/Icon";
+import { DsRoot, MoreLink, RouteHead, scrollToSection } from "../../design/primitives";
 import "../moments/mychild.css";
 import { useComposition } from "../../design/useComposition";
-import { ChainStrip, type ChainNode } from "../together/ChainStrip";
-import { PlayDidThere, PlayGames, PlayHandOver, PlayPreview, PlayTogetherIdeas, usePlayStudio } from "../together/PlayStudio";
+import { PlayGames, PlayPreview, PlayTogetherIdeas, usePlayStudio } from "../together/PlayStudio";
+import { Modal } from "../ui/Modal";
+import { Sheet, useCompactSurface } from "../ui/Sheet";
 import { TOGETHER_COPY } from "../together/togetherCopy";
 import TogetherFrame, { type TogetherCard } from "../together/TogetherFrame";
 import { TOGETHER_FRAME_COPY } from "../together/togetherFrameCopy";
@@ -38,6 +37,16 @@ import type { ChildProfile } from "../../types";
 // GP-01: the months-precise age label is THE parent-facing age render.
 import { ageLabel } from "../../lib/childAge";
 import { ageYearsOf } from "../../lib/age/forChild";
+
+/** Which sheet an address opens (null: none). */
+function sheetFor(play: string | null, section: string | null): { kind: "pick"; id: string } | { kind: "more" } | null {
+  if (play) return { kind: "pick", id: play };
+  if (section === "games" || section === "more-ideas" || section === "courses") return { kind: "more" };
+  return null;
+}
+
+/** The route's declared move (surfaceContract "log-play"): the first game card opens the game where it is logged. */
+const LOG_PLAY_MOVE = { "data-primary-move": "log-play" } as const;
 
 /* Grow › Daily Play — the activity library. Today's top picks for this child,
    matched to their band and recently-logged concerns. The single hero pick also
@@ -150,7 +159,7 @@ function ScopedDailyPlayTab() {
         const last = actionLoop.find((entry) => entry.status === "completed" && entry.outcome);
         return last?.outcome ? { recommendation: last.recommendation, outcome: last.outcome } : undefined;
       })(),
-    }, 4),
+    }, 6),
     [concernDomains, goalDomains, ageYearsOf(childProfile), childProfile.interests, doneIds, sessionLength, actionLoop]
   );
 
@@ -314,114 +323,44 @@ function ScopedDailyPlayTab() {
     try { localStorage.setItem(`arbor.plan.duration.${childProfile.id}`, v); } catch { /* ignore */ }
   };
 
-  // ── v10.1 composition ─────────────────────────────────────────────────────
+  // ── AB-Together-D composition (TOGETHER-01) ──────────────────────────────
+  // The Together frame is the whole page: Tonight, the three game cards, the
+  // banner and the rail. Each card's one action opens that game in a sheet
+  // (its steps, the time I have today, We played it); "More games and
+  // courses" in the lede opens the rest (the Kids Studio worlds, small things
+  // to do together, the courses and the other ideas). The rail's Kids Studio
+  // card and the button top right are the two doors to Kids Studio.
   const composition = useComposition();
   const phone = composition === "phone";
-  const copy = TOGETHER_COPY[uiLang === "he" ? "he" : "en"];
+  const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  const frameCopy = TOGETHER_FRAME_COPY[lang];
+  const copy = TOGETHER_COPY[lang];
   const studio = usePlayStudio();
-  // #/daily-play?section=games (Routines' "Continue a favorite" with nothing played yet) lands on the games.
-  const requestedSection = useHashQuery().get("section");
+  const compact = useCompactSurface();
+  const Surface = compact ? Sheet : Modal;
+  // Addresses open the sheets: #/daily-play?play=<activity id>|today opens that game;
+  // ?section=games|more-ideas|courses (Routines' "Continue a favorite") opens the sheet that holds them.
+  const query = useHashQuery();
+  const requestedPlay = query.get("play");
+  const requestedSection = query.get("section");
+  const [sheet, setSheet] = useState<{ kind: "pick"; id: string } | { kind: "more" } | null>(() => sheetFor(requestedPlay, requestedSection));
   useEffect(() => {
-    if (requestedSection !== "games" && requestedSection !== "more-ideas") return;
-    const id = window.setTimeout(() => scrollToSection(requestedSection), 60);
+    const next = sheetFor(requestedPlay, requestedSection);
+    if (!next) return;
+    setSheet(next);
+    if (next.kind !== "more" || !requestedSection) return;
+    const id = window.setTimeout(() => scrollToSection(requestedSection), 120);
     return () => window.clearTimeout(id);
-  }, [requestedSection]);
-  // The chain: your focus or what came up → today's play idea → the games in Kids Studio.
-  const pickedBecause = goal ? goalLabel(goal, t)
-    : concernDomains.includes(course.domain) ? copy.chainCameUp(playDomainLabel(course.domain, uiLang), firstName)
-    : null;
-  const chain: ChainNode[] = [
-    ...(pickedBecause ? [{ kind: "you" as const, tag: goal ? t("elev.goal.profile.title") : copy.chainPicked, text: pickedBecause }] : []),
-    ...(dailyPlan ? [{ kind: "arbor" as const, tag: copy.arborSuggests, text: copy.chainOneIdea }] : []),
-    ...(studio.kidAvailable && studio.worlds.length > 0 ? [{ kind: "kid" as const, tag: copy.chainKid(firstName), text: copy.chainPlays }] : []),
-  ];
-  const stops = [
-    { id: "idea", title: copy.stopIdea, sub: copy.stopIdeaSub },
-    { id: "handover", title: copy.stopHandOver, sub: copy.stopHandOverSub(firstName) },
-    ...(studio.kidAvailable ? [{ id: "games", title: copy.stopGames, sub: copy.stopGamesSub }] : []),
-    { id: "courses", title: copy.stopCourses, sub: copy.stopCoursesSub },
-  ];
-  const n = (id: string) => stops.findIndex((s) => s.id === id) + 1;
+  }, [requestedPlay, requestedSection]);
 
-  const ideaStation = (
-    <section className="tg-stack pl-idea" data-module="play-daily-plan" aria-label={t("plan.card.eyebrow")} style={{ gap: 10, minWidth: 0 }}>
-      {/* E6: the age fact is the band figure's sub-line when there is a play idea; the chip stands in without one. */}
-      {/* The plan card offers "Choose what you're working on" itself when no focus is set; the line shows the focus once one is. */}
-      {(goal || !dailyPlan) && <GoalFocusLine goals={activeGoals} testId="daily-play-goals-edit" onClick={() => setGoalModalOwner(childProfile.id)} />}
-      {/* CI-30: the goal-linked play idea — post-activity observation writes to goalObservations (COPPA-reviewed path). */}
-      <DailyPlanCard
-        plan={dailyPlan}
-        noGoal={!goal}
-        childName={firstName}
-        done={planDone}
-        onDid={handlePlanDid}
-        onCoach={handlePlanCoach}
-        onObservationSubmit={handlePlanObservation}
-        // v10.1: one "Time I have today" — the plan card's chips choose the length
-        // for today's idea and for the More ideas below it.
-        sessionLength={sessionLength}
-        onSessionLengthChange={(v) => { handleSessionLength(v); handlePlanSessionLength(v); }}
-        ageYears={ageYearsOf(childProfile)}
-        onSetGoal={() => setGoalModalOwner(childProfile.id)}
-        titleInBand
-      />
-    </section>
-  );
-  const ideasRail = <PlayTogetherIdeas studio={studio} onMoreIdeas={() => scrollToSection("more-ideas")} />;
-  // V77: the drawn guide replaces the colour key (the same three kinds, one palette).
-  const guideTile = (
-    <RailTile icon="grid_view" title={copy.howToRead}>
-      <ReadGuide
-        phone={phone}
-        steps={[
-          { drawing: Draw.cards(), label: copy.stopIdea },
-          { drawing: <><span className="pl-ico pl-game" style={{ width: 18, height: 18, borderRadius: 6 }} /><Icon name="arrow_forward" size={15} className="rtl:-scale-x-100" /><span className="ds-pencil" style={{ padding: "0 4px" }}><Icon name="lock" size={14} /></span></>, label: copy.handOver },
-          { drawing: <span className="ax"><i className="tok kid" style={{ left: "20%" }} /><i className="tok kid" style={{ left: "50%" }} /><i className="tok kid" style={{ left: "80%" }} /></span>, label: copy.didThere(firstName) },
-        ]}
-        keyItems={[
-          { mark: <span className="ds-pencil" style={{ padding: "0 6px" }} aria-hidden="true"><Icon name="edit" size={14} /></span>, label: copy.keyIdea },
-          ...(studio.kidAvailable ? [{ mark: <Token kind="kid" size="sm" label="" />, label: copy.keyGames }] : []),
-          { mark: <Token kind="plan" size="sm" label="" />, label: copy.keyCourse },
-        ]}
-      />
-    </RailTile>
-  );
-  // Today's play idea in the reader's language (the band's title and minutes).
-  const bandIdea = dailyPlan ? localizeActivity(dailyPlan.scoredActivity.activity, uiLang) : null;
-  const headerBand = (
-    <div className="scene now" style={{ padding: phone ? "16px 14px 14px" : "22px 28px 18px", gap: phone ? 12 : 16 }}>
-      <i className="orb" aria-hidden="true" data-art="living-forms" style={{ width: 360, height: 360, right: -170, top: -230, opacity: 0.55 }} />
-      {/* V77: the band's hero is today's play idea itself — its title, "We did this" (primary)
-          and "Coach me on this", and the minutes; the card below draws neither (each once).
-          No idea yet: the library title and its line. */}
-      <FrameHead
-        phone={phone}
-        kicker={copy.playKicker}
-        startHere={copy.startHere}
-        title={<span id="play-title">{bandIdea ? bandIdea.title : t("play.libTitle", { name: firstName })}</span>}
-        sub={bandIdea ? t("plan.card.eyebrow") : t("play.libSubtitle", { name: firstName })}
-        action={dailyPlan && (
-          <span className="line" style={{ gap: 10, flexWrap: "wrap" }}>
-            {!planDone && <button type="button" className="btn primary nowrap min-h-11" data-testid="play-band-did" onClick={() => handlePlanDid(dailyPlan)}><Icon name="check" size={18} />{t("play.did")}</button>}
-            <button type="button" className="btn ghost nowrap min-h-11" style={{ background: "var(--card)" }} data-testid="play-band-coach" onClick={() => handlePlanCoach(dailyPlan)}>{t("play.coach")}</button>
-          </span>
-        )}
-        figure={bandIdea && <FrameFigure n={bandIdea.durationMin} unit={copy.minUnit} sub={ageLabel(childProfile, t)} />}
-      />
-      {/* Size pass: the phone drops the strip; why the idea was picked is one line in the band. */}
-      {phone
-        ? pickedBecause && <p className="pl-p" dir="auto" style={{ position: "relative" }}><b className="strong">{goal ? t("elev.goal.profile.title") : copy.chainPicked}</b> · {pickedBecause}</p>
-        : <ChainStrip nodes={chain} composition={composition} label={copy.chainLabel(firstName)} />}
-    </div>
-  );
-
-  // H19: today's three games as Together cards (areas, plays this week, "We played it").
-  const cardCopy = TOGETHER_FRAME_COPY[uiLang === "he" ? "he" : "en"].card;
+  // H19: today's three games as Together cards (areas, plays this week, Play now).
+  const cardCopy = frameCopy.card;
   const nowDate = new Date();
   const todayKey = routineDayKey(nowDate);
-  const frameCards: TogetherCard[] = picks.slice(0, 3).map((p) => {
+  const playedTodayIds = new Set(playLogs.filter((l) => typeof l.id === "string" && l.id.endsWith(`.${todayKey}`)).map((l) => l.id.slice(0, -(todayKey.length + 1))));
+  const frameCards: TogetherCard[] = picks.slice(0, 3).map((p, i) => {
     const a = localizeActivity(p.activity, uiLang);
-    const playedToday = playLogs.some((l) => l.id === `${p.activity.id}.${todayKey}`);
+    const playedToday = playedTodayIds.has(p.activity.id);
     return {
       key: p.activity.id,
       areas: toDomains("play", p.activity.domain).slice(0, 2),
@@ -429,143 +368,165 @@ function ScopedDailyPlayTab() {
       title: a.title,
       desc: a.whatItBuilds,
       count: cardCopy.played(playsThisWeek(playLogs, p.activity.id, nowDate)),
-      action: { label: playedToday ? cardCopy.playedToday : cardCopy.playNow, done: playedToday, disabled: playedToday, onClick: () => markDone(p), testId: "together-card-play" },
+      action: {
+        label: playedToday ? cardCopy.playedToday : frameCopy.playNowT,
+        done: playedToday,
+        onClick: () => setSheet({ kind: "pick", id: p.activity.id }),
+        testId: "together-card-play",
+        // The route's one declared move rides on the first card (it opens the game, where it is logged).
+        ...(i === 0 ? { moveProps: LOG_PLAY_MOVE } : {}),
+      },
     };
   });
 
-  return (
-    <DsRoot composition={composition} className="ds-mychild play-v10" data-testid="play-screen" dir={uiLang === "he" ? "rtl" : "ltr"}>
-      <div className="tg-stack" style={{ gap: phone ? 12 : 16 }}>
-        {/* H19: Tonight first, then this tab's cards and the seven days. */}
-        <TogetherFrame tab="play" cards={frameCards} />
-        <Guide label={copy.onThisPage} mini={phone} stops={stops} />
-        <ReceiptNoteLine note={playReceipt.note} testId="play-receipt" />
-        <Route composition={composition}>
-          {/* 1 · the header band: the page's h1, why today's idea, the chain. */}
-          <RouteSection id="idea" n={1} on aria-labelledby="play-title">
-            {headerBand}
-          </RouteSection>
-
-          {/* 2 · the stage (today's play idea, the hand-over, the gate) and the rail (guide, ideas). */}
-          <RouteSection id="handover" n={2}>
-            {phone ? (
-              <div className="tg-stack" style={{ gap: 12 }}>
-                <div className="mcst" style={{ padding: "12px 12px 14px" }}>
-                  {ideaStation}
-                  <PlayHandOver studio={studio} composition={composition} />
-                </div>
-                {studio.kidAvailable && <PlayDidThere composition={composition} />}
-                {guideTile}
-                {ideasRail}
-              </div>
-            ) : (
-              <div className="rowa">
-                <div className="stg">
-                  <div className="mcst" style={{ flex: 1 }}>
-                    {ideaStation}
-                    <PlayHandOver studio={studio} composition={composition} />
-                  </div>
-                </div>
-                <div className="rlc" style={{ gap: 14 }}>
-                  {guideTile}
-                  {ideasRail}
-                </div>
-              </div>
-            )}
-            {!phone && studio.kidAvailable && <PlayDidThere composition={composition} />}
-          </RouteSection>
-
-          {studio.kidAvailable && (
-            <RouteSection id="games" n={n("games")}>
-              <PlayGames studio={studio} composition={composition} />
-            </RouteSection>
+  const openPick = sheet?.kind !== "pick" ? null
+    : sheet.id === "today" ? dailyPlan?.scoredActivity ?? null
+    : picks.find((p) => p.activity.id === sheet.id) ?? null;
+  // Today's idea (the plan card, with its goal line and its time chips) opens even with no idea yet: it offers the focus.
+  const isPlanPick = sheet?.kind === "pick" && (sheet.id === "today" || (!!dailyPlan && !!openPick && dailyPlan.scoredActivity.activity.id === openPick.activity.id));
+  const pickSheet = sheet?.kind === "pick" && (isPlanPick || openPick) && (
+    <Surface open onClose={() => setSheet(null)} title={frameCopy.playSheetT} maxWidth="max-w-2xl">
+      <DsRoot composition={composition} className="ds-mychild play-v10" data-testid="play-sheet" dir={lang === "he" ? "rtl" : "ltr"}>
+        <div className="tg-stack" style={{ gap: 12 }}>
+          <section className={isPlanPick ? "tg-stack pl-idea" : "tg-stack"} data-module={isPlanPick ? "play-daily-plan" : "play-pick"} aria-label={isPlanPick || !openPick ? t("plan.card.eyebrow") : localizeActivity(openPick.activity, uiLang).title} style={{ gap: 10, minWidth: 0 }}>
+          {isPlanPick || !openPick ? (
+            <>
+              {/* The plan card offers "Choose what you're working on" itself when no focus is set; the line shows the focus once one is. */}
+              {(goal || !dailyPlan) && <GoalFocusLine goals={activeGoals} testId="daily-play-goals-edit" onClick={() => setGoalModalOwner(childProfile.id)} />}
+              {/* CI-30: the goal-linked play idea — post-activity observation writes to goalObservations (COPPA-reviewed path). */}
+              <DailyPlanCard
+                plan={dailyPlan}
+                noGoal={!goal}
+                childName={firstName}
+                done={planDone}
+                onDid={handlePlanDid}
+                onCoach={handlePlanCoach}
+                onObservationSubmit={handlePlanObservation}
+                // One "Time I have today": the plan card's chips choose the length for today's idea and the other ideas.
+                sessionLength={sessionLength}
+                onSessionLengthChange={(v) => { handleSessionLength(v); handlePlanSessionLength(v); }}
+                ageYears={ageYearsOf(childProfile)}
+                onSetGoal={() => setGoalModalOwner(childProfile.id)}
+              />
+            </>
+          ) : (
+            <>
+              <SessionLengthChips value={sessionLength} onChange={handleSessionLength} ageYears={ageYearsOf(childProfile)} tapped={true} />
+              {/* E6: each pick was selected with ageYearsOf(childProfile) — render the fact. */}
+              <div><AgeChip profile={childProfile} /></div>
+              <DailyPlayCard
+                pick={openPick}
+                childName={firstName}
+                done={doneIds.includes(openPick.activity.id)}
+                onDid={markDone}
+                onCoach={coach}
+                concernLabel={openPick.reason === "concern-match" ? playDomainLabel(openPick.activity.domain, uiLang, openPick.activity.id) : undefined}
+                goalLabel={openPick.reason === "goal-match" && goal?.domainId === openPick.activity.domain ? goalLabel(goal, t) : undefined}
+                sessionLength={sessionLength}
+              />
+            </>
           )}
+          </section>
+          <ReceiptNoteLine note={playReceipt.note} testId="play-receipt" />
+        </div>
+      </DsRoot>
+    </Surface>
+  );
 
-          <RouteSection id="courses" n={n("courses")}>
-            <div className={phone ? "tg-stack" : "g12"} style={phone ? { gap: 12 } : { alignItems: "start" }}>
-              <section className="vt pl-course" aria-label={copy.playCourse} style={{ gridColumn: "span 7", borderRadius: 18, gap: 8, padding: phone ? "12px 12px 14px" : "14px 18px 16px", minWidth: 0 }}>
-                {/* E6: shown only when the course's bands include this child's band. */}
-                {course.bands.includes(childBand) && <AgeChip profile={childProfile} />}
-                <CourseCard
-                  course={course}
-                  childName={firstName}
-                  completedIds={doneFor(course.id)}
-                  onToggle={toggleFor(course)}
-                  onCoach={coachActivity}
-                  // Honesty gate (masterplan 3.1): a per-child rationale exists ONLY
-                  // when the course's domain actually came from the child's logged
-                  // concern domains — recommendCourse's no-signal fallback fails this
-                  // check and the card then mounts the bare TrustLink instead.
-                  why={concernDomains.includes(course.domain)
-                    ? t("course.why", { area: playDomainLabel(course.domain, uiLang), name: firstName })
-                    : undefined}
-                />
-              </section>
-              {/* Readiness tracks — goal courses the parent chooses (school / sibling / sleep) */}
-              <section data-module="play-readiness" className="vt pl-course" aria-labelledby="play-readiness-title" style={{ gridColumn: "span 5", borderRadius: 18, gap: 8, padding: phone ? "12px 12px 14px" : "14px 18px 16px", minWidth: 0 }}>
-                <TomorrowTogether />
-                <div>
-                  <h2 className="pl-t" id="play-readiness-title" style={{ margin: 0, fontSize: 19 }}>{t("play.readinessTitle")}</h2>
-                  <p className="pl-p" style={{ marginTop: 2 }}>{t("play.readinessSubtitle")}</p>
-                </div>
-                <div role="tablist" aria-label={t("play.readinessTitle")} className="line" style={{ flexWrap: "wrap", gap: 8 }}>
-                  {READINESS_COURSES.map((rc) => (
-                    <button key={rc.id} type="button" role="tab" aria-selected={rc.id === readinessId} className={rc.id === readinessId ? "pl-chip on" : "pl-chip"} style={{ minHeight: 44, border: 0 }} onClick={() => setReadinessId(rc.id)}>
-                      {localizeCourse(rc, uiLang).title}
-                    </button>
-                  ))}
-                </div>
-                {/* E6: readiness tracks are parent-chosen — chip only when band-true. */}
-                {readinessCourse.bands.includes(childBand) && <AgeChip profile={childProfile} />}
-                <CourseCard
-                  course={readinessCourse}
-                  childName={firstName}
-                  completedIds={doneFor(readinessCourse.id)}
-                  onToggle={toggleFor(readinessCourse)}
-                  onCoach={coachActivity}
-                />
-                {/* p1-comic-reader: deep-link into the Comic Studio from today's practice. */}
-                <MoreLink onClick={() => setActiveTab("comics")}>{t("elev.growth.play.comicCta")}</MoreLink>
-              </section>
-            </div>
-          </RouteSection>
-
-          {/* More ideas: the picks (the route's log-play move), after the courses; the board's guide has four stops, so no number. */}
-          <section className="rsec" id="more-ideas" aria-labelledby="play-more-title">
-            <div className="tg-stack" style={{ gap: 12 }}>
-              <div style={{ paddingInlineStart: phone ? 0 : 8 }}><RouteHead id="play-more-title" title={t("companion.together-view.more-ideas")} sub={copy.moreIdeasSub} /></div>
-              {/* CI-31: one selection controls all the idea cards. With a play idea its card
-                  carries the chips; without one they stand here. */}
-              {!dailyPlan && <SessionLengthChips value={sessionLength} onChange={handleSessionLength} ageYears={ageYearsOf(childProfile)} tapped={true} />}
-              <div data-module="play-picks" data-primary-move="log-play" className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                <div className="lg:col-span-2"><SourceActivities /></div>
-                {/* Today's play idea is shown once, in its own card above. */}
-                {picks.filter((p) => p.activity.id !== dailyPlan?.scoredActivity.activity.id).map((p) => (
-                  <div key={p.activity.id}>
-                    {/* E6: each pick was selected with ageYearsOf(childProfile) — render the fact. */}
-                    <div className="mb-1.5"><AgeChip profile={childProfile} /></div>
-                    <DailyPlayCard
-                      pick={p}
-                      childName={firstName}
-                      done={doneIds.includes(p.activity.id)}
-                      onDid={markDone}
-                      onCoach={coach}
-                      concernLabel={p.reason === "concern-match" ? playDomainLabel(p.activity.domain, uiLang, p.activity.id) : undefined}
-                      goalLabel={
-                        p.reason === "goal-match" && goal?.domainId === p.activity.domain
-                          ? goalLabel(goal, t)
-                          : undefined
-                      }
-                      sessionLength={sessionLength}
-                    />
-                  </div>
+  const moreSheet = sheet?.kind === "more" && (
+    <Surface open onClose={() => setSheet(null)} title={frameCopy.moreTitle.play} maxWidth="max-w-4xl">
+      <DsRoot composition={composition} className="ds-mychild play-v10" data-testid="play-more-sheet" dir={lang === "he" ? "rtl" : "ltr"}>
+        <div className="tg-stack" style={{ gap: 16 }}>
+          <ReceiptNoteLine note={playReceipt.note} testId="play-receipt" />
+          {/* The Kids Studio worlds (the games) — opened from here or from the rail's Kids Studio card. */}
+          {studio.kidAvailable && <div id="games"><PlayGames studio={studio} composition={composition} /></div>}
+          <PlayTogetherIdeas studio={studio} onMoreIdeas={() => scrollToSection("more-ideas")} />
+          <div id="courses" className={phone ? "tg-stack" : "g12"} style={phone ? { gap: 12 } : { alignItems: "start" }}>
+            <section className="vt pl-course" aria-label={copy.playCourse} style={{ gridColumn: "span 7", borderRadius: 18, gap: 8, padding: phone ? "12px 12px 14px" : "14px 18px 16px", minWidth: 0 }}>
+              {/* E6: shown only when the course's bands include this child's band. */}
+              {course.bands.includes(childBand) && <AgeChip profile={childProfile} />}
+              <CourseCard
+                course={course}
+                childName={firstName}
+                completedIds={doneFor(course.id)}
+                onToggle={toggleFor(course)}
+                onCoach={coachActivity}
+                // Honesty gate (masterplan 3.1): a per-child rationale exists ONLY
+                // when the course's domain actually came from the child's logged
+                // concern domains — recommendCourse's no-signal fallback fails this
+                // check and the card then mounts the bare TrustLink instead.
+                why={concernDomains.includes(course.domain)
+                  ? t("course.why", { area: playDomainLabel(course.domain, uiLang), name: firstName })
+                  : undefined}
+              />
+            </section>
+            {/* Readiness tracks — goal courses the parent chooses (school / sibling / sleep) */}
+            <section data-module="play-readiness" className="vt pl-course" aria-labelledby="play-readiness-title" style={{ gridColumn: "span 5", borderRadius: 18, gap: 8, padding: phone ? "12px 12px 14px" : "14px 18px 16px", minWidth: 0 }}>
+              <TomorrowTogether />
+              <div>
+                <h2 className="pl-t" id="play-readiness-title" style={{ margin: 0, fontSize: 19 }}>{t("play.readinessTitle")}</h2>
+                <p className="pl-p" style={{ marginTop: 2 }}>{t("play.readinessSubtitle")}</p>
+              </div>
+              <div role="tablist" aria-label={t("play.readinessTitle")} className="line" style={{ flexWrap: "wrap", gap: 8 }}>
+                {READINESS_COURSES.map((rc) => (
+                  <button key={rc.id} type="button" role="tab" aria-selected={rc.id === readinessId} className={rc.id === readinessId ? "pl-chip on" : "pl-chip"} style={{ minHeight: 44, border: 0 }} onClick={() => setReadinessId(rc.id)}>
+                    {localizeCourse(rc, uiLang).title}
+                  </button>
                 ))}
               </div>
+              {/* E6: readiness tracks are parent-chosen — chip only when band-true. */}
+              {readinessCourse.bands.includes(childBand) && <AgeChip profile={childProfile} />}
+              <CourseCard
+                course={readinessCourse}
+                childName={firstName}
+                completedIds={doneFor(readinessCourse.id)}
+                onToggle={toggleFor(readinessCourse)}
+                onCoach={coachActivity}
+              />
+              {/* p1-comic-reader: deep-link into the Comic Studio from today's practice. */}
+              <MoreLink onClick={() => { setSheet(null); setActiveTab("comics"); }}>{t("elev.growth.play.comicCta")}</MoreLink>
+            </section>
+          </div>
+          {/* More ideas: the picks past the three cards. */}
+          <section id="more-ideas" aria-labelledby="play-more-title" className="tg-stack" style={{ gap: 12 }}>
+            <RouteHead id="play-more-title" title={t("companion.together-view.more-ideas")} sub={copy.moreIdeasSub} />
+            {/* CI-31: one selection controls all the idea cards. */}
+            <SessionLengthChips value={sessionLength} onChange={handleSessionLength} ageYears={ageYearsOf(childProfile)} tapped={true} />
+            <div data-module="play-picks" className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <div className="lg:col-span-2"><SourceActivities /></div>
+              {picks.slice(3).map((p) => (
+                <div key={p.activity.id}>
+                  {/* E6: each pick was selected with ageYearsOf(childProfile) — render the fact. */}
+                  <div className="mb-1.5"><AgeChip profile={childProfile} /></div>
+                  <DailyPlayCard
+                    pick={p}
+                    childName={firstName}
+                    done={doneIds.includes(p.activity.id)}
+                    onDid={markDone}
+                    onCoach={coach}
+                    concernLabel={p.reason === "concern-match" ? playDomainLabel(p.activity.domain, uiLang, p.activity.id) : undefined}
+                    goalLabel={p.reason === "goal-match" && goal?.domainId === p.activity.domain ? goalLabel(goal, t) : undefined}
+                    sessionLength={sessionLength}
+                  />
+                </div>
+              ))}
             </div>
           </section>
-        </Route>
-      </div>
+        </div>
+      </DsRoot>
+    </Surface>
+  );
 
+  return (
+    <DsRoot composition={composition} className="ds-mychild play-v10" data-testid="play-screen" dir={lang === "he" ? "rtl" : "ltr"}>
+      <div className="tg-stack" style={{ gap: phone ? 12 : 16 }}>
+        {/* The page's one h1 (the shell's pill names the tab visually; the frame's display line is a greeting). */}
+        <h1 className="sr-only" id="play-title">{frameCopy.playT}</h1>
+        {/* H19 / TOGETHER-01: the frame is the page — Tonight, the three games, the banner and the rail. */}
+        <TogetherFrame tab="play" cards={frameCards} more={{ label: frameCopy.more.play, testId: "together-more-play", onClick: () => setSheet({ kind: "more" }) }} />
+      </div>
+      {pickSheet}
+      {moreSheet}
       <PlayPreview studio={studio} />
       {studio.heroStep}
       {/* CI-28: Goal Builder modal — opened from the focus line */}

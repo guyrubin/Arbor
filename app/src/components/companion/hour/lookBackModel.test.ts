@@ -45,3 +45,22 @@ describe("H04 Phase B · Sunday look-back", () => {
     for (const line of flat(LOOK_BACK_COPY.he)) expect(line.replace(/x|y/g, "")).not.toMatch(/[A-Za-z]/);
   });
 });
+
+describe("NOW-04 · the weekday one-tap writes the coming Sunday's look-back row", () => {
+  // Imported lazily so the Sunday suite above keeps its own import list.
+  it("dates the answer for the coming Sunday, is not offered on Sunday itself, and quotes the last kept answer", async () => {
+    const { upcomingLookBackWeekId, weekdayAskDay, weekdayAskRow, lastKeptLookBack, lookBackWeekId, LOOK_BACK_COPY: copy } = await import("./lookBackModel");
+    const wed = new Date(2026, 10, 25, 19);
+    expect(upcomingLookBackWeekId(wed)).toBe("2026-11-29");
+    // The row the weekday writes is the row Sunday's look-back reads.
+    expect(upcomingLookBackWeekId(wed)).toBe(lookBackWeekId(new Date(2026, 10, 29, 18)));
+    expect(weekdayAskDay(wed)).toBe(true);
+    expect(weekdayAskDay(new Date(2026, 10, 29, 18))).toBe(false);
+    expect(weekdayAskRow(wed, "harder", "Out the door")).toMatchObject({ id: "2026-11-29", feel: "harder", subject: "Out the door" });
+    const rows = [weekdayAskRow(new Date(2026, 10, 12, 19), "same", "x"), weekdayAskRow(new Date(2026, 10, 19, 19), "easier", "x"), weekdayAskRow(wed, "harder", "x")];
+    expect(lastKeptLookBack(rows, wed)?.id).toBe("2026-11-22");
+    // Words only: no score, percent or question mark in either language's note.
+    for (const lang of ["en", "he"] as const) expect(copy[lang].ask.note).not.toMatch(/%|\d+\s*\/\s*\d+/);
+    expect(copy.he.ask.eyebrow).not.toMatch(/[A-Za-z]/);
+  });
+});

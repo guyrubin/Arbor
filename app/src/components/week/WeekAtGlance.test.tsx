@@ -63,18 +63,35 @@ afterEach(() => { vi.useRealTimers(); });
 describe("H14 · Now › Week at a glance", () => {
   for (const lang of ["en", "he"] as const) {
     const c = WEEK_COPY[lang];
-    // polish 2 Dec (AB-Week-D render): every place follows the pair; the children's lines follow the tiles.
-    it(`${lang}: one h1, the range, the brief, needs you then coming up, every place, the children`, () => {
+    // NOW-06 (AB-Week-D): every place follows the pair, and the week ends there (no children section);
+    // the child's full report hangs off the My child card.
+    it(`${lang}: one h1, the range, the brief, needs you then coming up, every place — and nothing after`, () => {
       const html = render(lang);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).toContain(c.title.week[0]);
-      const order = ["week-eyebrow", "week-brief", "week-needs", "week-coming", "week-places", "week-children"].map((id) => html.indexOf(`data-testid="${id}"`));
+      const order = ["week-eyebrow", "week-brief", "week-needs", "week-coming", "week-places", "week-report-link"].map((id) => html.indexOf(`data-testid="${id}"`));
       expect(order.every((i) => i > 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(html).toContain(c.needsTitle);
-      expect(html.match(/data-testid="week-child-line"/g)).toHaveLength(2);
+      expect(html).not.toContain('data-testid="week-children"');
+      expect(html).not.toContain('data-testid="week-child-line"');
+      // The report link sits with the My child card, the first place.
+      expect(html.indexOf('data-testid="week-report-link"')).toBeLessThan(html.indexOf('data-place="together"'));
       expect(html.match(/data-testid="week-place"/g)).toHaveLength(5);
       expect(html).toContain('aria-pressed="true"');
+    });
+
+    it(`${lang}: NOW-05 / A2-03 the shell's scope chip is the one marker: the page draws no family chip; on the phone the shell header carries PLACE › VIEW too`, () => {
+      const desk = render(lang);
+      expect(desk).not.toContain('data-testid="week-family"');
+      expect(desk).toContain('data-testid="week-eyebrow"');
+      state.fw = fw(FAMILY());
+      const phone = renderToStaticMarkup(<WeekAtGlance phone />);
+      expect(phone).not.toContain('data-testid="week-family"');
+      const eyebrow = phone.match(/data-testid="week-eyebrow"[^>]*>([^<]*)</)![1];
+      expect(eyebrow).not.toContain("›");
+      expect(eyebrow.trim().length).toBeGreaterThan(0);
+      expect(phone.match(/<h1\b/g)).toHaveLength(1);
     });
 
     it(`${lang}: one filled button in the queue (its first row); every control is a 44 px control`, () => {

@@ -152,6 +152,20 @@ function hasLinkedCollapsedPanel(markup: string): boolean {
   return attribute(panelTag, "role") === "region" && attribute(panelTag, "aria-labelledby") === buttonId && /\shidden(?:=|\s|>)/.test(panelTag);
 }
 
+/** S6 re-pin, round 2 (T-Answer-States §4 "Depth comes from asking, not from
+ * opening panels"; T-Answer-D: exactly two side cards): optional depth no
+ * longer opens section by section, and it is not a third card beside the
+ * answer. Every depth section is mounted once inside ONE closed panel behind
+ * the quiet "More from this answer" link under the card, outside "See them"
+ * (what Arbor used), and none of them is an accordion of its own. */
+function inClosedSide(html: string, id: string): boolean {
+  const from = html.indexOf('data-testid="answer-more-toggle"');
+  if (from < 0 || !hasLinkedCollapsedPanel(html.slice(html.lastIndexOf("<button", from)))) return false;
+  const more = section(html, "answer-more");
+  const own = section(html, id);
+  return more.includes(`data-testid="${id}"`) && !section(html, "answer-used").includes(`data-testid="${id}"`) && own !== "" && !/<button\b[^>]*aria-expanded/.test(own);
+}
+
 function assertInitialHierarchy(html: string, answer: CoachContract): void {
   expect(html.match(/data-testid="coach-answer-cards"/g)).toHaveLength(1);
   const steps = section(html, "coach-report-next");
@@ -171,7 +185,7 @@ function assertInitialHierarchy(html: string, answer: CoachContract): void {
     expect(visibleText(html, escapeHtml(value)), value).toBe(false);
   }
   for (const id of ["coach-report-understanding", "coach-report-details", "coach-report-actions"]) {
-    expect(hasLinkedCollapsedPanel(section(html, id)), id).toBe(true);
+    expect(inClosedSide(html, id), id).toBe(true);
   }
   // "See them": what Arbor used, one tap away, closed until asked.
   expect(hasLinkedCollapsedPanel(html.slice(html.indexOf('data-testid="answer-about"'))), "see them").toBe(true);
@@ -271,7 +285,7 @@ describe("AI-17 negative controls — the structural matchers reject a regressed
     ]);
     expect(out.match(/data-testid="test-grouped-keep"/g)).toHaveLength(4);
     const actions = section(out, "coach-report-actions");
-    expect(hasLinkedCollapsedPanel(actions)).toBe(true);
+    expect(inClosedSide(out, "coach-report-actions")).toBe(true);
     const groups = [...actions.matchAll(/<div class="coach-report__save-row"[^>]*>/g)];
     expect(groups).toHaveLength(kept.length);
     const labels = ["Step 1", "Step 2", "Say this", "Watch for · 1"];
@@ -327,12 +341,16 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
   });
 
   // H01 re-pin: was the say-quote (F-TALK-2), before that the sans card.
-  it("renders the parent script as the say-bubble under its Say this header, copyable", () => {
+  // S6 re-pin (T-Answer-States §2): the bubble carries one round read-aloud
+  // button and no Copy row.
+  it("renders the parent script as the say-bubble under its Say this header, with read-aloud and no Copy row", () => {
     expect(html).toContain('aria-label="Say this"');
     expect(html).toContain("“I am right here. I will check on you in two minutes.”");
     expect(html).toContain('data-presentation="bubble"');
     expect(section(html, "coach-report-say")).toContain(">Say this</h3>");
-    expect(html).toContain("Copy");
+    // The read-aloud button needs speech support, which static markup lacks; its source is pinned.
+    expect(readFileSync(resolve(__dirname, "../ui/AiBlock.tsx"), "utf8")).toMatch(/<SpeakButton[^>]*className="answer-say__speak"/);
+    expect(html).not.toMatch(/>Copy</);
   });
 
   // H01: up to three steps lead, all visible, in order, under "Try this".
@@ -341,7 +359,7 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
     expect(html).not.toContain("Try today");
     const steps = section(html, "coach-report-next");
     const details = section(html, "coach-report-details");
-    expect(hasLinkedCollapsedPanel(details)).toBe(true);
+    expect(inClosedSide(html, "coach-report-details")).toBe(true);
     for (const [index, step] of contract.todayPlan.entries()) {
       expect(html.split(step)).toHaveLength(2);
       expect(visibleText(html, step)).toBe(true);
@@ -357,7 +375,7 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
   // stays in the closed "More ways to use this".
   it("groups the teacher-note action in closed secondary actions, with no plan door", () => {
     const actions = section(html, "coach-report-actions");
-    expect(hasLinkedCollapsedPanel(actions)).toBe(true);
+    expect(inClosedSide(html, "coach-report-actions")).toBe(true);
     expect(html).not.toContain('data-testid="coach-plan-door"');
     expect(actions).toContain("More ways to use this");
     expect(actions).toContain("Teacher note");
@@ -371,7 +389,10 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
     for (const c of [contract, { ...contract, riskLevel: "moderate" }]) {
       const out = render({ lang: "en", contract: c });
       assertInitialHierarchy(out, c);
-      const ordered = ["answer-about", "coach-report-sources", "coach-report-opening", "coach-report-next", "say-this", "coach-report-understanding", "coach-report-details", "coach-report-observe", "coach-report-actions", "coach-answer-footer"];
+      // S6 re-pin: the card holds the reading path and its buttons; what Arbor
+      // used (sources, then the non-diagnostic footer) and the optional depth
+      // follow it, beside the card.
+      const ordered = ["answer-about", "coach-report-opening", "coach-report-next", "say-this", "coach-report-sources", "coach-answer-footer", "coach-report-understanding", "coach-report-details", "coach-report-observe", "coach-report-actions"];
       const positions = ordered.map(id => out.indexOf(`data-testid="${id}"`));
       expect(positions.every(position => position >= 0)).toBe(true);
       expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -412,7 +433,7 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
 
     it(`[${lang}] council/source detail stays attached and collapsed with readable titles and legacy fallback`, () => {
       const out = render({ lang, council, onGoDeeper: noop });
-      expect(hasLinkedCollapsedPanel(section(out, "coach-report-council"))).toBe(true);
+      expect(inClosedSide(out, "coach-report-council")).toBe(true);
       // H01: the sources sit behind "See them", closed until asked.
       expect(hasLinkedCollapsedPanel(out.slice(out.indexOf('data-testid="answer-about"')))).toBe(true);
       expect(visibleText(out, 'data-testid="coach-report-sources"')).toBe(false);
@@ -427,18 +448,24 @@ describe("AI-17 — structured hierarchy preserves the complete answer", () => {
     });
   }
 
-  it("every disclosure is a native button linked both ways to a uniquely named mounted panel", () => {
+  // S6 re-pin: one disclosure ("See them") linked both ways to one mounted
+  // panel holding every depth section; the sections are no longer accordions.
+  it("the one disclosure is a native button linked both ways to the mounted panel that holds every depth section", () => {
     const out = render({ council, contract: { ...contract, text: "Long context retained without truncation. ".repeat(20), document: { documentType: "school note", keyPoints: ["One point"], questionsForProfessional: ["One question?"], handoffNote: "One note", suggestedMemory: [] } } });
     // H01: the read, the asks and the help are headers on the path now; the
     // sources sit behind "See them" (checked in assertInitialHierarchy).
     const ids = ["coach-report-understanding", "coach-report-details", "coach-report-document", "coach-report-actions", "coach-report-council"];
+    const see = out.slice(out.indexOf('data-testid="answer-about"'));
+    expect(hasLinkedCollapsedPanel(see)).toBe(true);
+    // Negative controls reject a dangling control, a wrong label and an exposed panel.
+    expect(hasLinkedCollapsedPanel(see.replace(/aria-controls="[^"]*"/, 'aria-controls="missing"'))).toBe(false);
+    expect(hasLinkedCollapsedPanel(see.replace(/aria-labelledby="[^"]*"/, 'aria-labelledby="missing"'))).toBe(false);
+    expect(hasLinkedCollapsedPanel(see.replace('hidden=""', ""))).toBe(false);
     for (const id of ids) {
-      const markup = section(out, id);
-      expect(hasLinkedCollapsedPanel(markup), id).toBe(true);
-      // Negative controls reject a dangling control, a wrong label and an exposed panel.
-      expect(hasLinkedCollapsedPanel(markup.replace(/aria-controls="[^"]*"/, 'aria-controls="missing"')), id).toBe(false);
-      expect(hasLinkedCollapsedPanel(markup.replace(/aria-labelledby="[^"]*"/, 'aria-labelledby="missing"')), id).toBe(false);
-      expect(hasLinkedCollapsedPanel(markup.replace('hidden=""', "")), id).toBe(false);
+      expect(inClosedSide(out, id), id).toBe(true);
+      // A section that became its own accordion again is rejected.
+      const own = section(out, id);
+      expect(inClosedSide(out.replace(own, own.replace("<h4", '<button type="button" aria-expanded="false"></button><h4')), id), id).toBe(false);
     }
     const domIds = [...out.matchAll(/(?:\s)id="([^"]*)"/g)].map(match => match[1]);
     expect(new Set(domIds).size).toBe(domIds.length);

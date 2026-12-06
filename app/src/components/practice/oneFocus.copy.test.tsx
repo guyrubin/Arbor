@@ -8,7 +8,7 @@ import { goalTileById, type ActiveGoal } from "../../practice/goalBuilder";
 const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", goals: [] as ActiveGoal[], setActiveTab: vi.fn(), buttons: [] as any[] }));
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang, t: (key: string, vars?: Record<string, string | number>) => translate(h.lang, key, vars) }) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "parent-a", displayName: "Parent" } }) }));
-vi.mock("../../context/ProfileContext", () => ({ useProfile: () => ({ profiles: [{ id: "child-a" }] }) }));
+vi.mock("../../context/ProfileContext", () => ({ useProfile: () => ({ profiles: [{ id: "child-a" }] }), useProfileOptional: () => ({ profiles: [{ id: "child-a" }] }) }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("../../context/ArborContext", () => ({ useArbor: () => ({
   childProfile: { id: "child-a", name: "Noa", age: 4, birthDate: "2022-01-01", strengths: [], interests: [], languages: [], challenges: [], activeGoals: h.goals },
@@ -47,7 +47,10 @@ for (const lang of ["en", "he"] as const) describe(`Current Parent routes · ${l
   beforeEach(() => { h.lang = lang; });
   // v3 F-CHILD-3 re-pin: goals left About (#/profile); Milestones and Daily play carry the line.
   // H15 (Release 2): the goal card left My child › Portrait (not on B-Portrait-D); Daily Play keeps the goal picker.
+  // TOGETHER-01: the goal line and the plan card live in today's game sheet (#/daily-play?play=today).
+  const atToday = () => vi.stubGlobal("window", { location: { hash: "#/daily-play?play=today" }, addEventListener: () => {}, removeEventListener: () => {} });
   it.each([["daily-play", DailyPlayTab, "daily-play-goals-edit"]] as const)("%s renders one newest-goal line from a stored three-goal profile", (_, Component, id) => {
+    atToday();
     const html = renderToStaticMarkup(<Component />);
     const line = html.match(new RegExp(`<button[^>]*data-testid="${id}"[\\s\\S]*?</button>`))?.[0];
     expect(line).toBeTruthy();
@@ -59,6 +62,7 @@ for (const lang of ["en", "he"] as const) describe(`Current Parent routes · ${l
   });
   it.each([["daily-play", DailyPlayTab]] as const)("%s keeps the empty-goal invitation optional and uses the same plain words", (_, Component) => {
     h.goals = [];
+    atToday();
     const html = renderToStaticMarkup(<Component />);
     expect(visibleText(html)).toContain(translate(lang, "elev.goal.profile.empty"));
     expect(visibleText(html)).not.toMatch(/\bfocus(?:es)?\b|מיקוד/i);

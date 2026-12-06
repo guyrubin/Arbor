@@ -23,7 +23,7 @@
  */
 import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Sticker } from "lucide-react";
 import { useKidMode } from "./KidModeContext";
 import { shieldShellSiblings } from "./kidModeShield";
 import { trapTabKey, type TrapRoot } from "./kidModeFocusTrap";
@@ -53,7 +53,10 @@ import { kidStageFor } from "./kidStageArt";
 import { KID_WORLD_NAME_KEY, SNEAK_FREEZE_WORLD, flaggedWorldNameKey, sneakFreezeFlagOn, type KidSurface } from "./kidWorlds";
 import { studio3FlagOn } from "./studioV2/studio3/studio3Flag";
 import { isStudio3Room } from "./studioV2/studio3/studio3Rooms";
+import { readStageDraft, stagePlacedProps, storyStageCopy } from "./studioV2/studio3/storyStageModel";
 import { studio3Copy } from "./studioV2/studio3/studio3Copy";
+import { beginKidSession, currentKidSession, finishHandover, noteKidPlace, openRooms } from "./kidSession";
+import { KidGoodbye, KidHandover, KidSessionSun, useKidSessionClock } from "./KidSessionChrome";
 import { ALL_GAMES_SHEET, backToLabel, decodeOrigin, encodeOrigin, originFrom, originName, originTarget, originWords, studio3BackOrigin, type StudioOrigin } from "./studioV2/studio3/studio3Origin";
 
 // ── EXISTING surfaces — imported unchanged, never forked ──────────────────────
@@ -66,6 +69,7 @@ const StudioQuest = lazy(() => import("./studioV2/StudioQuest"));
 const Studio3Home = lazy(() => import("./studioV2/studio3/Studio3Home"));
 const Studio3Room = lazy(() => import("./studioV2/studio3/Studio3Room"));
 const ChaosGarage = lazy(() => import("./studioV2/studio3/ChaosGarage"));
+const StoryStage = lazy(() => import("./studioV2/studio3/StoryStage"));
 const HeroJourneyTab = lazy(() => import("../tabs/HeroJourneyTab"));
 const PracticeHubTab = lazy(() => import("../practice/PracticeHubTab"));
 const FeelingsLabTab = lazy(() => import("../practice/FeelingsLabTab"));
@@ -85,9 +89,9 @@ const SURFACE_META: Record<KidSurface, { labelKey: string; Comp?: React.Componen
 };
 
 type LegacyView = "home" | KidSurface;
-export type StudioView = "studio-world" | "studio-game" | "studio-collection" | "studio-quest" | "studio-room" | "studio-garage";
+export type StudioView = "studio-world" | "studio-game" | "studio-collection" | "studio-quest" | "studio-room" | "studio-garage" | "studio-stage";
 type View = LegacyView | StudioView;
-const isStudioView = (view: string): view is StudioView => ["studio-world", "studio-game", "studio-collection", "studio-quest", "studio-room", "studio-garage"].includes(view);
+const isStudioView = (view: string): view is StudioView => ["studio-world", "studio-game", "studio-collection", "studio-quest", "studio-room", "studio-garage", "studio-stage"].includes(view);
 /** KS3-I A8: a saved view restores only if a child door opens it today (the home, a Studio view,
  *  the arcade, My books). Retired doors (comics, feelings) land on the home. */
 export function restoredKidView(view?: string, worldId?: string | null): View {
@@ -96,7 +100,7 @@ export function restoredKidView(view?: string, worldId?: string | null): View {
   if (view === "studio-collection" || view === "studio-quest") return view;
   // Kids Studio 3.0: a room or the garage restores only while the device keeps the switch on.
   if (view === "studio-room") return studio3FlagOn() && isStudio3Room(worldId) ? view : "home";
-  if (view === "studio-garage") return studio3FlagOn() ? view : "home";
+  if (view === "studio-garage" || view === "studio-stage") return studio3FlagOn() ? view : "home";
   return view === "arcade" || view === "journeys" ? view : "home";
 }
 
@@ -228,9 +232,13 @@ export default function KidModeOverlay() {
   const surfaceBack = useKidSurfaceBack();
   const bookBack = view === "journeys" ? surfaceBack : null;
   const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On });
+  // Story Stage's "Back to the books" pill is true only when the child arrived on the stage from
+  // My books (a book opened on the stage, then Back); any other arrival names the real origin.
+  const [stageFromBooks, setStageFromBooks] = useState(false);
   const studioBack = () => {
     if (bookBack) { bookBack(); return; }
     const target = originTarget(backOrigin);
+    setStageFromBooks(view === "journeys" && target.view === "studio-stage");
     setOrigin(null);
     setArcadeWorldId(target.id);
     setView(target.view);
@@ -240,12 +248,14 @@ export default function KidModeOverlay() {
   // KS3-I A7: the valley's greeting is spoken once per visit (a Kid Mode sitting for one child), not
   // on every return to the valley: Studio3Home unmounts on each view change, so the guard lives here.
   const homeGreetedRef = useRef(false);
+  // KS-Studio §2–3: this sitting began with Sprout's hand-over, so the valley's header is "Where to?".
+  const [handedOver, setHandedOver] = useState(false);
   const priorScope = useRef(scopeKey);
   useLayoutEffect(() => {
     if (priorScope.current === scopeKey) return;
     priorScope.current = scopeKey;
     setOpenBookId(null); setArcadeWorldId(null); setOrigin(null); setView("home");
-    homeScrollRef.current = 0; homeGreetedRef.current = false; kidHush();
+    homeScrollRef.current = 0; homeGreetedRef.current = false; setHandedOver(false); kidHush();
   }, [scopeKey]);
   useEffect(() => {
     if (view === "studio-game" && (!arcadeWorldId || !studioActivityFits(arcadeWorldId as StudioActivityId, childProfile, uiLang === "he" ? "he" : "en", undefined, { sneakEnabled: sneakFreezeFlagOn() }))) {
@@ -261,6 +271,11 @@ export default function KidModeOverlay() {
   useEffect(() => {
     if (isKidModeOpen && !wasOpenRef.current) {
       homeScrollRef.current = 0; homeGreetedRef.current = false;
+      // KS-Studio: the sitting the parent planned in the sheet (or an open-ended one from any other door).
+      // Sprout's hand-over says hello, so the valley does not say it again this visit.
+      const handover = beginKidSession(childProfile.id).handover;
+      homeGreetedRef.current = handover;
+      setHandedOver(handover);
       const p = readKidModeState();
       const asked = restoredKidView(p.view, p.worldId);
       // B-GAME-18: a grown-up's door landed on a game — that sitting is prompted.
@@ -270,8 +285,10 @@ export default function KidModeOverlay() {
       setOrigin(asked === "home" ? null : decodeOrigin(p.origin));
       if (p.book) { setOpenBookId(p.book); setReadTogether(p.together === true); }
     }
+    // A reload while open keeps its sitting; one from before sittings existed starts open-ended.
+    else if (isKidModeOpen && !currentKidSession()) beginKidSession(childProfile.id);
     wasOpenRef.current = isKidModeOpen;
-  }, [isKidModeOpen]);
+  }, [isKidModeOpen]); // eslint-disable-line react-hooks/exhaustive-deps -- the transition, not the child
 
   // B-KID-74: a game's finish screen offers Home through the ONE overlay home.
   useEffect(() => {
@@ -301,6 +318,20 @@ export default function KidModeOverlay() {
   }, [isKidModeOpen, childProfile.id]);
   // Navigation cancels whatever was being said (the next view speaks its own).
   useEffect(() => { kidHush(); }, [view, arcadeWorldId]);
+  // KS-Studio §3–4: the sitting's clock (active time only) and the places the child opened. A place
+  // is a room, the garage, a game, a world or a book shelf; My creations and the quest are not.
+  const { session: kidSession, left: timeLeftNow, done: timeUp } = useKidSessionClock(isKidModeOpen);
+  useEffect(() => {
+    if (!isKidModeOpen || view === "home" || view === "studio-collection" || view === "studio-quest") return;
+    noteKidPlace(kidViewKey(view, arcadeWorldId));
+  }, [isKidModeOpen, view, arcadeWorldId]);
+  useEffect(() => { if (timeUp) kidHush(); }, [timeUp]);
+  // KS-01 "Age 3–5" and "Parent limited": the places open in this sitting. A hidden place is absent
+  // (never shown locked); a saved view into one lands on the valley.
+  const rooms = openRooms(childProfile, kidSession?.childId === childProfile.id ? kidSession.rooms : null);
+  useEffect(() => {
+    if (view === "studio-room" && isStudio3Room(arcadeWorldId) && !rooms.includes(arcadeWorldId)) { setArcadeWorldId(null); setView("home"); }
+  }, [view, arcadeWorldId, rooms.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps -- the room set by value
 
   // KID-LOCK LEAK 1: persist the current kid surface while open, so the next
   // reload restores it. Device-local UI state only — no child data.
@@ -393,6 +424,7 @@ export default function KidModeOverlay() {
   const s3 = studio3Copy(uiLang === "he" ? "he" : "en");
   const barTitle = view === "studio-room" ? (isStudio3Room(arcadeWorldId) ? s3.rooms[arcadeWorldId].title : studio.invitation)
     : view === "studio-garage" ? s3.garage.title
+    : view === "studio-stage" ? storyStageCopy(uiLang === "he" ? "he" : "en").title
     : view === "studio-world" ? studio.worlds[arcadeWorldId as StudioWorldId]?.title
     : view === "studio-game" ? activity ? studio.activities[activity.id].title : studio.invitation
     : view === "studio-collection" ? studio.collection
@@ -409,14 +441,21 @@ export default function KidModeOverlay() {
   // place's own name, the accessible name "Back to <place>"). The finish card's origin words stay
   // a 3.0 feature (the 2.0 finish card is unchanged).
   const kidLang = uiLang === "he" ? "he" : "en";
+  const handoverOn = !!kidSession?.handover && kidSession.childId === childProfile.id && !timeUp;
+  // While Sprout's hand-over or goodbye covers the screen, nothing under it takes focus or a tap.
+  const covered = handoverOn || timeUp;
+  const kidFirstName = (childProfile.name || "").trim().split(/\s+/)[0] || null;
   const backName = bookBack ? t("kidBooks.title") : originName(backOrigin, kidLang);
   const backAria = backToLabel(backName, kidLang);
   const gameOrigin = studio3On && view === "studio-game" ? originWords(backOrigin, kidLang) : undefined;
+  // KS-05: "Make a puppet" opens Clay Theatre with the props the child placed on Story Stage.
+  const stageDraft = studio3On && view === "studio-game" && arcadeWorldId === "clay-theatre" && backOrigin.kind === "stage" ? readStageDraft(childProfile.id) : null;
+  const stageProps = stageDraft ? stagePlacedProps(stageDraft) : undefined;
   // KS3-I A10: a child under five gets the larger touch size (--kid-touch, studioBar.css).
   const ageMonths = ageMonthsFromProfile(childProfile);
   const young = typeof ageMonths === "number" && ageMonths < 60;
-  // KS3-I A10: on a 3.0 room or the garage the bar floats over the picture (frosted pills).
-  const barOverlay = studio3On && (view === "studio-room" || view === "studio-garage");
+  // KS3-I A10: on a 3.0 room, the garage or Story Stage the bar floats over the picture (frosted pills).
+  const barOverlay = studio3On && (view === "studio-room" || view === "studio-garage" || view === "studio-stage");
 
   return (
     // KID-LOCK LEAK 1: initial={false} — on a rehydrated mount (reload while
@@ -476,6 +515,7 @@ export default function KidModeOverlay() {
           {/* ── Surface back-bar (only when a surface is open) ──────────────── */}
           {view !== "home" && (
             <header
+              inert={covered || undefined}
               className={studioSkin ? "studio-v2-bar" : undefined}
               data-kid-bar-float={sneakOpen || barOverlay ? "" : undefined}
               data-kid-bar-overlay={barOverlay ? "" : undefined}
@@ -557,6 +597,14 @@ export default function KidModeOverlay() {
                   keeps ONE per-child Sound control (voice + effects), at the
                   far side beside the grown-ups exit. KS3-I A9: one exit label
                   on both homes (the button's own "Hold to exit", as on the valley). */}
+              {/* KS-00 §4 / KS-09: My creations is reachable from every room's HUD. */}
+              {studio3On && view !== "studio-collection" && (
+                <button type="button" data-kid-bar-creations="" aria-label={studio.collection} title={studio.collection} onClick={() => openStudio("studio-collection")}
+                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, minHeight: "44px", minWidth: "44px", borderRadius: "var(--r)", background: "var(--arbor-paper-deep)", color: "var(--arbor-clay)", border: "1px solid var(--arbor-rule)", cursor: "pointer" }}>
+                  <Sticker className="w-5 h-5" aria-hidden="true" />
+                </button>
+              )}
+              {timeLeftNow !== null && <KidSessionSun left={timeLeftNow} lang={kidLang} />}
               <KidSoundToggle childId={childProfile.id} lang={uiLang === "he" ? "he" : "en"} />
               <HoldExitButton onExit={closeKidMode} />
             </header>
@@ -565,6 +613,7 @@ export default function KidModeOverlay() {
           {/* ── Content area ───────────────────────────────────────────────── */}
           <div
             ref={contentRef}
+            inert={covered || undefined}
             onScroll={view === "home" ? (e) => { homeScrollRef.current = e.currentTarget.scrollTop; } : undefined}
             style={{
               position: "relative",
@@ -605,18 +654,20 @@ export default function KidModeOverlay() {
                 >
                   {view === "home" ? (
                     studio3On ? (
-                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET} visitGreeted={homeGreetedRef} onRoom={(room) => openStudio("studio-room", room)} onGarage={(from) => openGarage(false, from)} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={openBooks} onExit={closeKidMode} onQuest={() => openStudio("studio-quest", undefined, here())} onOpenBook={setOpenBookId} onActivity={openActivity} /></Suspense>
+                      <Suspense fallback={<KidStageFallback studio />}><Studio3Home rooms={rooms} hud={timeLeftNow !== null ? <KidSessionSun left={timeLeftNow} lang={kidLang} /> : null} initialSheetOpen={arcadeWorldId === ALL_GAMES_SHEET} visitGreeted={homeGreetedRef} handedOver={handedOver} onRoom={(room) => openStudio("studio-room", room)} onGarage={(from) => openGarage(false, from)} onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onBooks={openBooks} onExit={closeKidMode} onQuest={() => openStudio("studio-quest", undefined, here())} onOpenBook={setOpenBookId} onActivity={openActivity} /></Suspense>
                     ) : (
                       <Suspense fallback={<KidStageFallback studio />}><StudioHome onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onQuest={() => openStudio("studio-quest")} onExit={closeKidMode} onOpenBook={setOpenBookId} /></Suspense>
                     )
                   ) : view === "studio-room" && isStudio3Room(arcadeWorldId) ? (
-                    <Suspense fallback={<KidStageFallback studio />}><Studio3Room room={arcadeWorldId} onActivity={openActivity} onGarage={(opts) => openGarage(opts?.secret)} onBooks={openBooks} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><Studio3Room room={arcadeWorldId} onActivity={openActivity} onGarage={(opts) => openGarage(opts?.secret)} onBooks={openBooks} onStage={() => { setStageFromBooks(false); openStudio("studio-stage", undefined, here()); }} /></Suspense>
+                  ) : view === "studio-stage" ? (
+                    <Suspense fallback={<KidStageFallback studio />}><StoryStage onActivity={openActivity} onBooks={openBooks} fromBooks={stageFromBooks} back={{ label: originWords(backOrigin, kidLang).back, onBack: studioBack }} /></Suspense>
                   ) : view === "studio-garage" ? (
                     <Suspense fallback={<KidStageFallback studio />}><ChaosGarage secret={arcadeWorldId === "secret"} onBack={studioBack} backLabel={backAria} /></Suspense>
                   ) : view === "studio-world" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioWorld worldId={arcadeWorldId as StudioWorldId} onActivity={openActivity} onBooks={openBooks} onOpenBook={setOpenBookId} /></Suspense>
                   ) : view === "studio-game" ? (
-                    <Suspense fallback={<KidStageFallback studio />}><StudioGame activityId={arcadeWorldId as StudioActivityId} onBack={studioBack} origin={gameOrigin} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><StudioGame activityId={arcadeWorldId as StudioActivityId} onBack={studioBack} origin={gameOrigin} stageProps={stageProps} /></Suspense>
                   ) : view === "studio-collection" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioCollection onQuest={() => openStudio("studio-quest", undefined, here())} onActivity={openActivity} onOpenBook={setOpenBookId} onHome={() => setView("home")} onMake={studio3On ? () => openGarage() : undefined} /></Suspense>
                   ) : view === "studio-quest" ? (
@@ -640,6 +691,13 @@ export default function KidModeOverlay() {
                 </motion.div>
             </KidErrorBoundary>
           </div>
+          {/* KS-Studio §2: Hello, from Sprout — once per sitting, before the valley. */}
+          {handoverOn && (
+            <KidHandover childId={childProfile.id} name={kidFirstName} lang={kidLang} onGo={() => { homeGreetedRef.current = true; finishHandover(); }} />
+          )}
+          {/* KS-Studio §4: the time is up — Sprout's goodbye, then the grown-up gate. The view under it
+              stays mounted, so nothing unsaved is lost if the grown-up dismisses the gate. */}
+          {timeUp && <KidGoodbye key={`${scopeKey}:goodbye`} childId={childProfile.id} name={kidFirstName} lang={kidLang} onExit={closeKidMode} />}
           {openBookId && (
             <Suspense fallback={null}>
               <KidBookReaderView key={`${scopeKey}:${openBookId}:${readTogether ? "together" : "child"}`} bookId={openBookId} together={readTogether} onClose={() => { setOpenBookId(null); setReadTogether(false); }} />

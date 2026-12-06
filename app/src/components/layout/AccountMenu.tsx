@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useId, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { Icon } from "../ui/Icon";
+import { PlaceIcon, type PlaceGlyph } from "../ui/PlaceIcon";
 import { useProfile } from "../../context/ProfileContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useArbor } from "../../context/ArborContext";
@@ -180,7 +181,7 @@ export function ChildIdentity({ child, t, onDark = false }: { child: ChildProfil
 }
 
 /** One row of the avatar menu: glyph · label, a 44 px target, the inline-end chevron-free row. */
-function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; label: string; onClick: () => void; row: AccountMenuRow; tone?: "ink" | "muted" }) {
+function MenuRow({ icon, glyph, label, onClick, row, tone = "ink" }: { icon: string; glyph?: PlaceGlyph; label: string; onClick: () => void; row: AccountMenuRow; tone?: "ink" | "muted" | "safety" }) {
   return (
     <button
       type="button"
@@ -198,25 +199,45 @@ function MenuRow({ icon, label, onClick, row, tone = "ink" }: { icon: string; la
         background: "transparent",
         border: "none",
         cursor: "pointer",
-        color: tone === "muted" ? "var(--arbor-muted)" : "var(--arbor-ink)",
+        color: tone === "muted" ? "var(--arbor-muted)" : tone === "safety" ? "var(--arbor-peach-ink)" : "var(--arbor-ink)",
         minHeight: "44px",
         fontSize: "var(--t-sm)",
         fontWeight: 600,
       }}
     >
       <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "10px", background: "var(--arbor-paper-deep)", color: "var(--arbor-ink-soft)", flexShrink: 0 }}>
-        <Icon name={icon} size={16} />
+        {glyph ? <PlaceIcon name={glyph} size={17} /> : <Icon name={icon} size={16} />}
       </span>
       <span dir="auto" style={{ minWidth: 0, overflowWrap: "anywhere" }}>{label}</span>
     </button>
   );
 }
 
+/** Below md (768): the phone, where no rail shows, so the menu carries Care and Safety. A media
+ *  QUERY like useCompactSurface; without matchMedia it reads false (the rail's rows are not doubled). */
+const PHONE_QUERY = "(max-width: 767.98px)";
+const subscribePhone = (onChange: () => void) => {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+const readPhone = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(PHONE_QUERY).matches;
+export function usePhoneSurface(): boolean {
+  return useSyncExternalStore(subscribePhone, readPhone, () => false);
+}
+
 /** The rows of the avatar menu, in the order H07 fixes (from B-SHELL-35): the children (switch) ·
- *  Add a child · Edit {name}'s details · Care (phone only: the rail holds it at lg) · Reminders ·
- *  Your plan · Your data · Settings · Pause Arbor (moved here from the retired Menu) · Sign out
- *  (only when signed in). Exported so the order renders in a static test. */
-export const ACCOUNT_MENU_ROWS = ["add", "edit", "care", "reminders", "plan", "data", "settings", "pause", "sign-out"] as const;
+ *  Add a child · Edit {name}'s details · Care and Safety (phone only, below md: A-System §3
+ *  callout 4, "Care, Safety, settings in the avatar menu"; the rail holds both from md, 768) ·
+ *  People and sharing (CARE-02, DS-Objects "Menu › People and sharing") · Records (CARE-02: the
+ *  parent's full record and its export, #/reports, once the Care pill row is gone) · Reminders ·
+ *  Your plan · Your data ·
+ *  Settings · Pause Arbor (moved here from the retired Menu) · Sign out (only when signed in).
+ *  Exported so the order renders in a static test. */
+export const ACCOUNT_MENU_ROWS = ["add", "edit", "care", "safety", "sharing", "records", "reminders", "plan", "data", "settings", "pause", "sign-out"] as const;
+/** The rows only the phone menu carries (the rail holds them from md, 768 px). */
+export const COMPACT_ONLY_ROWS: ReadonlySet<AccountMenuRow> = new Set<AccountMenuRow>(["care", "safety"]);
 export type AccountMenuRow = (typeof ACCOUNT_MENU_ROWS)[number];
 
 export function AccountMenuBody({
@@ -233,7 +254,7 @@ export function AccountMenuBody({
   activeChild: ChildProfile;
   t: (key: string, vars?: Record<string, string | number>) => string;
   signedIn: boolean;
-  /** Below lg: the menu also holds Care (the rail's Care row is lg-only). */
+  /** Below md (the phone): the menu also holds Care and Safety (the rail holds them from md). */
   compact?: boolean;
   /** Pause Arbor's row reads "Arbor is paused" while it is. */
   paused?: boolean;
@@ -241,10 +262,13 @@ export function AccountMenuBody({
   onAction: (row: AccountMenuRow) => void;
 }) {
   const name = activeChild.name?.trim().split(/\s+/)[0] || activeChild.name;
-  const ROW: Record<AccountMenuRow, { icon: string; key: string; vars?: Record<string, string> }> = {
+  const ROW: Record<AccountMenuRow, { icon: string; glyph?: PlaceGlyph; key: string; vars?: Record<string, string> }> = {
     add: { icon: "add", key: "nav.account.add" },
     edit: { icon: "edit", key: "nav.account.edit", vars: { name } },
-    care: { icon: CARE_DOOR.icon, key: "nav.account.care" },
+    care: { icon: CARE_DOOR.icon, glyph: CARE_DOOR.glyph, key: "nav.account.care" },
+    safety: { icon: "gpp_maybe", glyph: "safety", key: "nav.account.safety" },
+    sharing: { icon: "share", key: "nav.account.sharing" },
+    records: { icon: "description", key: "nav.account.records" },
     reminders: { icon: "notifications", key: "nav.account.reminders" },
     plan: { icon: "workspace_premium", key: "nav.account.plan" },
     data: { icon: "database", key: "nav.account.data" },
@@ -261,13 +285,14 @@ export function AccountMenuBody({
         ))}
       </div>
       <div style={{ borderTop: "1px solid var(--arbor-rule)", marginBlock: "4px" }} />
-      {ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (row !== "care" || compact)).map((row) => (
+      {ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (!COMPACT_ONLY_ROWS.has(row) || compact)).map((row) => (
         <MenuRow
           key={row}
           row={row}
           icon={ROW[row].icon}
+          glyph={ROW[row].glyph}
           label={t(ROW[row].key, ROW[row].vars)}
-          tone={row === "sign-out" ? "muted" : "ink"}
+          tone={row === "sign-out" ? "muted" : row === "safety" ? "safety" : "ink"}
           onClick={() => onAction(row)}
         />
       ))}
@@ -280,10 +305,13 @@ export function AccountMenuBody({
  * band's inline start (above every title) at lg and up, the phone header row's inline start below
  * lg. It names the screen's one scope (lib/scope): the child in view ("Dylan · 3 years", the dark
  * ink chip that switches the child), the family ("Family · Dylan and Leni") or the parent ("You ·
- * Maya") — today always the child, because the honesty gate (LIVE_SCOPE) holds the family and You
- * markers until their data stops following the child. It is "the one place the child is
+ * Maya"). A2-03 opened the honesty gate (LIVE_SCOPE): the family plan is the household's and the
+ * parent's reads are their own, so Family carries the family marker and For you the You
+ * marker; the child places keep the dark child chip. A2-03 review (F): Now and coach/Ask keep
+ * the dark child chip too (every /chat request carries one child), so Family is the Family place's
+ * (and Safety's) marker only. Every marker opens the same menu. It is "the one place the child is
  * switched; the markers open it": the children (switch), Add a child, Edit {name}'s details, Care
- * (phone; the rail holds it at lg), Reminders, Your plan, Your data, Settings, Pause Arbor and
+ * (phone; the rail holds it from md), People and sharing, Records, Reminders, Your plan, Your data, Settings, Pause Arbor and
  * Sign out. At lg it is a popover under the chip; below lg the same rows as a Sheet. Like
  * SettingsModal, nothing of it is mounted while Kid Mode is open.
  *
@@ -301,6 +329,7 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
   const { user, signOut, firebaseEnabled } = useAuth();
   const { t, uiLang } = useLanguage();
   const compact = useCompactSurface();
+  const phone = usePhoneSurface();
   const kidLocked = useSyncExternalStore(subscribeKidMode, isKidModeActive, isKidModeActive);
   const arborPause = useArborPause();
   const [open, setOpen] = useState(false);
@@ -311,12 +340,17 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
   const asSheet = compact;
   const menuId = useId();
   const lang = uiLang === "he" ? "he" : "en";
-  // H07: the screen's one scope marker (the honesty gate keeps it the child today).
-  const scope = scopeShownFor(homeIdForTab(activeTab ?? "overview"), activeTab);
+  // H07: the screen's one scope marker (A2-03: Family on Family, You on For you; the child on Now and coach).
+  // Rule 3: with one child the family marker IS the child chip (exactly today's app).
+  const designed = scopeShownFor(homeIdForTab(activeTab ?? "overview"), activeTab);
+  const scope = designed === "family" && profiles.length < 2 ? "child" : designed;
   const scopeText = scope === "child" ? "" : scopeLabel(scope, {
     profiles, childLine: activeChild.name, parentName: user?.displayName ?? null, lang, t,
   });
   const dark = scope === "child";
+  // A2-03 / NOW-05 (AB-Phone screen 1): the phone strip draws the compact "Family ▾" chip, so the
+  // PLACE › VIEW crumb beside it stays readable; the full "Family · Dylan and Leni" is its name.
+  const chipText = scope === "family" && placement === "strip" ? t("scope.family.bare") : scopeText;
 
   // KID-LOCK: a menu left open when Kid Mode engages must not reappear over the kid surface.
   useEffect(() => {
@@ -346,6 +380,9 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
     if (row === "add") setShowAdd(true);
     else if (row === "edit") setShowEdit(true);
     else if (row === "care") setActiveTab(CARE_DOOR.tab);
+    else if (row === "safety") setActiveTab("safety");
+    else if (row === "sharing") setActiveTab("sharing");
+    else if (row === "records") setActiveTab("reports");
     else if (row === "reminders") setActiveTab("smart-reminders");
     else if (row === "plan") requestOpenSettings({ focus: "plan" });
     else if (row === "data") requestOpenSettings({ focus: "data" });
@@ -359,7 +396,7 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
       activeChild={activeChild}
       t={t}
       signedIn={Boolean(firebaseEnabled && user)}
-      compact={compact}
+      compact={phone}
       paused={arborPause.paused}
       onPick={(id) => { setActiveChild(id); close(); }}
       onAction={onAction}
@@ -399,11 +436,21 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
           boxSizing: "border-box",
         }}
       >
-        <Avatar name={activeChild.name} photoURL={childPicture(activeChild).url} size={placement === "topbar" ? 30 : 28} />
+        {/* A2-03: the marker's picture follows its scope — the child's picture, the children's
+            initials stacked for the family (from two children), the parent's for You. */}
+        {scope === "family" && profiles.length > 1
+          ? (
+            <span className="scope-faces" aria-hidden="true" data-scope-faces>
+              {profiles.slice(0, 3).map((p) => <Avatar key={p.id} name={(p.name ?? "").trim().split(/\s+/)[0]} size={placement === "topbar" ? 24 : 22} />)}
+            </span>
+          )
+          : scope === "you"
+            ? <Avatar name={(user?.displayName ?? "").trim().split(/\s+/)[0] || t("scope.you.bare")} photoURL={user?.photoURL ?? null} size={placement === "topbar" ? 30 : 28} />
+            : <Avatar name={activeChild.name} photoURL={childPicture(activeChild).url} size={placement === "topbar" ? 30 : 28} />}
         <span data-identity-slot style={{ flex: "1 1 auto", minWidth: "4ch", overflow: "hidden", display: "flex" }}>
           {scope === "child"
             ? <ChildIdentity child={activeChild} t={t} onDark={dark} />
-            : <span dir="auto" data-scope-label style={{ fontSize: "var(--t-sm)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{scopeText}</span>}
+            : <span dir="auto" data-scope-label style={{ fontSize: "var(--t-sm)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{chipText}</span>}
         </span>
         {activeChild.demo === true && <DemoDot t={t} />}
         <Icon

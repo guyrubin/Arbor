@@ -1,5 +1,6 @@
 import type { BehaviorLog, Milestone } from "../types";
 import { trackKeepThis, type KeepFieldId } from "./kpiEvents";
+import { MAX_CONVERSATION_PROPOSALS, proposalFields } from "./conversationProposalFields";
 
 export type ConversationProposalTarget = "observation" | "milestone" | "journal" | "report_fact";
 export type ConversationProposalStatus = "draft" | "confirmed" | "discarded" | "committed" | "undone";
@@ -59,40 +60,30 @@ export type ConversationChangeRecord = ConversationProposal & {
   providerCanWrite: false;
 };
 
-const clampConfidence = (value: unknown) => {
-  const n = typeof value === "number" && Number.isFinite(value) ? value : 0;
-  return Math.max(0, Math.min(1, n));
-};
-
-/** Provider output is untrusted. This is the single client normalization seam. */
+/** Provider output is untrusted. This is the single client normalization seam;
+ *  the field schema is shared with the server route (lib/conversationProposalFields). */
 export function normalizeConversationProposals(
   raw: unknown,
   context: { sessionId: string; turnId: string; childId: string; language: "en" | "he"; now?: string },
 ): ConversationProposal[] {
   if (!Array.isArray(raw)) return [];
   const now = context.now ?? new Date().toISOString();
-  return raw.slice(0, 8).flatMap((item, index) => {
-    if (!item || typeof item !== "object") return [];
-    const value = item as Record<string, unknown>;
-    const target = value.target;
-    if (target !== "observation" && target !== "milestone" && target !== "journal" && target !== "report_fact") return [];
-    const summary = typeof value.summary === "string" ? value.summary.trim().slice(0, 600) : "";
-    const sourceExcerpt = typeof value.sourceExcerpt === "string" ? value.sourceExcerpt.trim().slice(0, 400) : "";
-    if (!summary || !sourceExcerpt) return [];
-    const milestoneStatus = value.milestoneStatus;
+  return raw.slice(0, MAX_CONVERSATION_PROPOSALS).flatMap((item, index) => {
+    const fields = proposalFields(item);
+    if (!fields) return [];
     return [{
       id: `${context.turnId}-${index}`,
       sessionId: context.sessionId,
       turnId: context.turnId,
       childId: context.childId,
-      target,
-      summary,
-      sourceExcerpt,
+      target: fields.target,
+      summary: fields.summary,
+      sourceExcerpt: fields.sourceExcerpt,
       sourceLanguage: context.language,
-      confidence: clampConfidence(value.confidence),
-      occurredAt: typeof value.occurredAt === "string" && !Number.isNaN(Date.parse(value.occurredAt)) ? value.occurredAt : undefined,
-      milestoneId: typeof value.milestoneId === "string" ? value.milestoneId : undefined,
-      milestoneStatus: milestoneStatus === "yes" || milestoneStatus === "not_sure" || milestoneStatus === "not_yet" ? milestoneStatus : undefined,
+      confidence: fields.confidence,
+      occurredAt: fields.occurredAt,
+      milestoneId: fields.milestoneId,
+      milestoneStatus: fields.milestoneStatus,
       status: "draft" as const,
       createdAt: now,
     }];
@@ -172,4 +163,23 @@ export function proposalConfidenceLabel(confidence: number): "clear" | "check" |
   if (confidence >= 0.85) return "clear";
   if (confidence >= 0.6) return "check";
   return "uncertain";
+}
+
+/**
+ * UX-04 / AI-03 — the exact effect a parent approves. Derived from the same
+ * fields `ArborContext.commitConversationProposal` writes, so the preview can
+ * never promise a different change than the owner write makes: a milestone
+ * proposal sets ONLY that milestone's observation status; every other target
+ * becomes one Journal row, dated `occurredAt` when the parent said a date.
+ */
+export type ConversationProposalEffect =
+  | { kind: "milestone"; milestoneId: string; status: "yes" | "not_sure" | "not_yet" }
+  | { kind: "journal"; occurredAt?: string };
+
+export function conversationProposalEffect(proposal: ConversationProposal): ConversationProposalEffect | null {
+  if (proposal.target === "milestone") {
+    if (!proposal.milestoneId || !proposal.milestoneStatus) return null;
+    return { kind: "milestone", milestoneId: proposal.milestoneId, status: proposal.milestoneStatus };
+  }
+  return { kind: "journal", ...(proposal.occurredAt ? { occurredAt: proposal.occurredAt } : {}) };
 }

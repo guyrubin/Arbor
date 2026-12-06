@@ -21,8 +21,6 @@
 /* the head: scope chip, the display h1, the two tabs */
 .ds .fyw-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px}
 .ds .fyw-eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.ds .fyw-scope{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:0 12px 0 4px;border-radius:999px;font-size:12px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--rule-strong);color:var(--ink)}
-.ds .fyw-scope .av{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lav-ink);color:var(--card);font-size:10.5px;font-weight:700}
 .ds .fyw-h1{margin:0;font-family:var(--font-display);font-weight:500;font-size:52px;line-height:1.02;letter-spacing:-.02em}
 .ds .fyw-h1 i{font-style:italic;font-weight:400}
 .ds .fyw-views{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb, var(--card) 85%, transparent);box-shadow:var(--shadow-tile)}
@@ -223,3 +221,48 @@
 .ds .fyw-speak>button{display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--ink) !important;box-shadow:inset 0 0 0 1.5px var(--k-date);font:600 13px var(--font-sans)}
 .ds .fyw-speak>button[aria-pressed="true"]{background:var(--k-plan-w);color:var(--k-plan-i) !important;box-shadow:none}
 .ds .fyw-speak>button:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+
+/* S9 (AB-ForYou-D / AB-ForYou-Phone) ────────────────────────────────────────── */
+/* FORYOU-03: each page has its short name and its colour (--fyb-c, from the fixed palette) */
+.ds .fyb-dot{display:block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--fyb-c,var(--k-step))}
+.ds .fyb-sit .fyw-small{padding-inline-start:18px}
+.ds .fyb-sit.on{box-shadow:inset 4px 0 0 var(--fyb-c,var(--k-step)),var(--shadow-tile)}
+.ds[dir="rtl"] .fyb-sit.on{box-shadow:inset -4px 0 0 var(--fyb-c,var(--k-step)),var(--shadow-tile)}
+.ds .fyb-sit .fyb-tag{background:color-mix(in srgb, var(--fyb-c,var(--k-step)) 10%, var(--card));color:var(--fyb-c,var(--k-step))}
+.ds .fyb-title{background:var(--fyb-c,var(--k-step));font-size:15px;min-height:30px}
+.ds .fyb-page .fyb-steps li.cur{background:color-mix(in srgb, var(--fyb-c,var(--k-step)) 8%, var(--card));box-shadow:inset 0 0 0 1.5px var(--fyb-c,var(--k-step))}
+.ds .fyb-page .fyb-steps li.cur .n{background:var(--fyb-c,var(--k-step))}
+.ds .fyb-name{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:var(--well)}
+.ds .fyb-swatch{width:32px;height:32px;min-width:32px;border-radius:50%;border:0;cursor:pointer;background:var(--fyb-c);box-shadow:inset 0 0 0 2px var(--card);margin:6px 2px}
+.ds .fyb-swatch[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--card),0 0 0 2px var(--fyb-c)}
+.ds .fyb-swatch:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:3px}
+
+/* FORYOU-05: the brief's row — Listen · N min is the navy primary, Read a soft lilac pill, then the car and the sources */
+.ds .fyw-speak.pri>button{background:var(--k-date);color:var(--card) !important;box-shadow:none;min-height:44px;padding:0 16px}
+.ds .fyw-speak.pri>button[aria-pressed="true"]{background:var(--ink-deep);color:var(--card) !important}
+.ds .fyw-btn.soft{background:var(--k-step-w);color:var(--k-step-i);box-shadow:none}
+.ds .fyw-brief-row{gap:8px}
+.ds .fyw-brief-open{all:unset;cursor:pointer;font:inherit;color:inherit;border-radius:8px}
+.ds .fyw-brief-open:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+.ds.fyw[data-composition="phone"] .fyw-brief-row{flex-wrap:nowrap;gap:6px}
+.ds.fyw[data-composition="phone"] .fyw-brief-row .fyw-btn,.ds.fyw[data-composition="phone"] .fyw-brief-row .fyw-speak>button{padding:0 12px}
+.ds.fyw[data-composition="phone"] .fyw-src-ic{display:none}
+
+/* FORYOU-06: next for you — the day in a lilac tile, the kind in purple, a calendar action that flips to a check */
+.ds .fyw-next{gap:0}
+.ds .fyw-next li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--rule)}
+.ds .fyw-next li:first-child{border-top:0}
+.ds .fyw-next .fyw-next-go{flex:1;min-width:0;width:auto;padding:4px 0}
+.ds .fyw-next .day{display:grid;place-items:center;flex:none;min-width:44px;height:44px;padding:0 6px;border-radius:12px;background:var(--k-step-w);color:var(--k-step-i);font-size:11.5px;font-weight:700;line-height:1.15;text-align:center}
+.ds .fyw-next .k{font-size:11px;font-weight:700;color:var(--k-step)}
+.ds .fyw-next b{font-size:13.5px;line-height:1.3}
+.ds .fyw-next .fyw-cal{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;border:0;cursor:pointer;background:var(--well);color:var(--ink)}
+.ds .fyw-next .fyw-cal.on{background:var(--k-plan-w);color:var(--k-plan-i)}
+.ds .fyw-next .fyw-cal:focus-visible,.ds .fyw-next-go:focus-visible{outline:3px solid var(--sapphire-bright);outline-offset:2px}
+.ds .fyw-speak.car>button{box-shadow:inset 0 0 0 1.5px var(--rule-strong)}
+.ds .fyb-title{font-family:var(--font-sans) !important;font-weight:700}
+.ds .fyb-sit .fyw-row{flex-wrap:nowrap;align-items:center}
+.ds .fyb-sit .fyw-row>b{font-size:14px;line-height:1.3;min-width:0}
+.ds .fyb-sit .fyb-tag{flex:none;white-space:nowrap}
+.ds.fyw[data-composition="phone"] .fyb-rename .lbl{display:none}
+.ds.fyw[data-composition="phone"] .fyb-rename{min-inline-size:44px;justify-content:center}

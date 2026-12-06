@@ -240,14 +240,6 @@ export function evaluateTrace(
   };
 }
 
-/** Stars (0–3) for a finished trace — pure mapping from coverage, for the win UI. */
-export function traceStars(coverage: number): 0 | 1 | 2 | 3 {
-  if (coverage >= 0.95) return 3;
-  if (coverage >= 0.8) return 2;
-  if (coverage >= 0.5) return 1;
-  return 0;
-}
-
 /** Convert normalized 0–1 stroke points into an SVG path `d` string for a box of `size`. */
 export function strokeToSvgPath(stroke: TracePoint[], size: number): string {
   if (stroke.length === 0) return "";

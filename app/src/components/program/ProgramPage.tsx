@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
 import { Sheet, useCompactSurface } from "../ui/Sheet";
@@ -16,7 +16,9 @@ import CoachSessions, { agreeToTry, type CoachSessionDoc } from "./CoachSessions
 import FamilyGoals from "./FamilyGoals";
 import ProgramKidWorldDoor from "./ProgramKidWorldDoor";
 import { programKidWorldDoor } from "./programKidWorld";
-import { programById, programWeek } from "../../content/programs";
+import ProgramRunNow, { EnrolmentWriteLine, trackEnrolmentWrite, type EnrolmentWrite, type EnrolmentWriteKind } from "./ProgramRunNow";
+import { fmtDayV10 } from "../../lib/formatDate";
+import { programById, programMeta, programWeek } from "../../content/programs";
 import type { FamilyGoal } from "../../lib/goals";
 import {
   captureBaseline,
@@ -25,6 +27,7 @@ import {
   pauseEnrolment,
   resumeEnrolment,
   setEnrolmentNote,
+  validEnrolments,
   type ProgramEnrolment,
 } from "../../lib/programs/enrolment";
 import { programWeekMeasures } from "../../lib/programs/measures";
@@ -63,9 +66,11 @@ export interface ProgramPageViewProps {
   packetLine: string;
   onBack: () => void;
   onDoToday: () => void;
-  onResume: () => void;
-  onPause: () => void;
-  onFinish: () => void;
+  /** The existing enrolment writes (programs.upsert); a returned promise is
+   *  reported by the run block: pending, then the receipt only after it resolved. */
+  onResume: () => void | Promise<void>;
+  onPause: () => void | Promise<void>;
+  onFinish: () => void | Promise<void>;
   onEnrol: (programId: string) => void;
   /** B-PROG-07 seam: the family's goals, rendered inside the counts module. */
   goals?: React.ReactNode;
@@ -79,6 +84,12 @@ export interface ProgramPageViewProps {
    *  programPilotCount: how many of the programs on this page are still a
    *  draft — "one" on a program's page, "many" on the chooser above two). */
   pilot?: "one" | "many" | null;
+  /** V15 E06: the clock the run block reads (default: now). */
+  now?: Date;
+  /** V15 E06: the child's gender, for the Hebrew slash forms of this week's practices. */
+  gender?: string | null;
+  /** V15 E06: the newest finished enrolment when none is running (read-only line on the quiet page). */
+  finished?: { program: string; finishedAt: string } | null;
 }
 
 function CountRow({ c, week }: { c: ProgramCount; week: number }) {
@@ -142,6 +153,9 @@ export function ProgramPageView({
   coach,
   kidDoor,
   pilot = null,
+  now,
+  gender = null,
+  finished = null,
 }: ProgramPageViewProps) {
   const { t, uiLang } = useLanguage();
   const pilotCopy = programPilotText(uiLang === "he" ? "he" : "en", pilot ?? "one");
@@ -149,6 +163,14 @@ export function ProgramPageView({
   const compact = useCompactSurface();
   const [confirm, setConfirm] = useState<"toPause" | "toFinish" | null>(null);
   const ageT = (k: string, v?: Record<string, number>) => t(k, v);
+  const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  const clock = now ?? new Date();
+  // V15 E06: the last existing enrolment write (pause · resume · finish) and how it settled.
+  const [write, setWrite] = useState<EnrolmentWrite | null>(null);
+  const writeSeq = useRef(0);
+  const run = (kind: EnrolmentWriteKind, fn: () => void | Promise<void>) => {
+    void trackEnrolmentWrite(++writeSeq.current, kind, model?.week ?? 1, fn, setWrite);
+  };
 
   const back = (
     <button
@@ -174,6 +196,12 @@ export function ProgramPageView({
           </h1>
           <p data-testid="program-none-lede" className="mt-2 t-base leading-relaxed" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.none.lede")}</p>
           {pilotNote}
+          {finished && (
+            <p data-testid="program-finished" className="mt-2 t-sm" style={{ color: "var(--arbor-muted)" }}>
+              {t("elev.program.finished", { program: finished.program, date: fmtDayV10(finished.finishedAt, lang, clock) })}
+            </p>
+          )}
+          {write?.kind === "finish" && <div className="mt-2"><EnrolmentWriteLine write={write} programName={finished?.program ?? ""} /></div>}
         </header>
         <section data-module="program-choices" className="flex min-w-0 flex-col gap-3">
           {startable.map((p, i) => (
@@ -225,7 +253,7 @@ export function ProgramPageView({
       <button
         type="button"
         data-testid="program-confirm-yes"
-        onClick={() => { const which = confirm; setConfirm(null); if (which === "toPause") onPause(); else onFinish(); }}
+        onClick={() => { const which = confirm; setConfirm(null); if (which === "toPause") run("pause", onPause); else run("finish", onFinish); }}
         className="inline-flex min-h-11 items-center justify-center rounded-full px-5 t-sm font-bold"
         style={{ background: "var(--arbor-ink)", color: "var(--arbor-on-accent)" }}
       >
@@ -261,6 +289,7 @@ export function ProgramPageView({
           </div>
           {pilotNote}
         </header>
+        <ProgramRunNow model={model} now={clock} gender={gender} write={write} />
         <article data-testid="program-week-band" className="overflow-hidden" style={CARD}>
           {/* The band's caption is a FLAT fill: the page's ONE gradient is the
               primary move's control below (primaryMove.gradient ratchet). */}
@@ -273,7 +302,7 @@ export function ProgramPageView({
             <button
               type="button"
               data-testid={paused ? "program-resume" : "program-do-today"}
-              onClick={paused ? onResume : onDoToday}
+              onClick={paused ? () => run("resume", onResume) : onDoToday}
               {...PROGRAM_STAMP}
               className="mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
               style={PRIMARY}
@@ -397,6 +426,15 @@ export default function ProgramPage() {
   }, [model, inputs, programs]);
 
   const firstName = (childProfile.name || "").split(" ")[0];
+  // V15 E06: with nothing running, the newest finished enrolment, read-only.
+  const finished = useMemo(() => {
+    if (model) return null;
+    const done = validEnrolments(programs.items)
+      .filter((e) => e.status === "done" && typeof e.finishedAt === "string")
+      .sort((a, b) => (b.finishedAt ?? "").localeCompare(a.finishedAt ?? ""))[0];
+    const meta = done ? programMeta(done.programId) : undefined;
+    return done && meta ? { program: lang === "he" ? meta.name.he : meta.name.en, finishedAt: done.finishedAt as string } : null;
+  }, [model, programs.items, lang]);
   // B-PROG-13: the week's kid world, when it names one and Kid Mode can open it
   // for this child (programKidWorld: the parent doors' own rules, no new gate).
   const activeProgram = model && model.status === "active" ? programById(model.programId) : undefined;
@@ -412,13 +450,18 @@ export default function ProgramPage() {
       pilot={pilot}
       onBack={() => goToRoute("development")}
       onDoToday={() => goToRoute("overview")}
+      now={now}
+      gender={childProfile.gender ?? null}
+      finished={finished}
       onResume={() => {
         if (!model) return;
         const r = resumeEnrolment(programs.items, model.enrolment, new Date());
-        if ("enrolment" in r) void programs.upsert(r.enrolment);
+        if ("enrolment" in r) return programs.upsert(r.enrolment);
+        // Refused (another program is active): nothing was written.
+        return Promise.reject(new Error(r.reason));
       }}
-      onPause={() => { if (model) void programs.upsert(pauseEnrolment(model.enrolment, new Date())); }}
-      onFinish={() => { if (model) void programs.upsert(finishEnrolment(model.enrolment, new Date())); }}
+      onPause={() => (model ? programs.upsert(pauseEnrolment(model.enrolment, new Date())) : undefined)}
+      onFinish={() => (model ? programs.upsert(finishEnrolment(model.enrolment, new Date())) : undefined)}
       onEnrol={(programId) => {
         const r = enrolInProgram(programs.items, programId, new Date());
         if ("enrolment" in r) void programs.upsert(r.enrolment);

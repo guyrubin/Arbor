@@ -843,6 +843,10 @@ export interface PlaybookJourney {
   restored?: string;
   /** After a keep, the parent asked for the next suggestion. */
   keptSeen?: boolean;
+  /** S9 FORYOU-03: the page's short topic name, set by the parent (absent: derived from their question, no model). */
+  topic?: string;
+  /** S9 FORYOU-03: the page's colour from the fixed palette (absent: by its place in the list). */
+  color?: "rose" | "violet" | "indigo" | "amber" | "blue" | "teal";
 }
 
 export interface SchoolBrief {
@@ -867,9 +871,14 @@ export interface SpeechAttempt {
   sound: string;            // target sound id, e.g. "s", "r", "sh"
   level: SpeechLevel;
   target: string;           // the word/sentence practiced
-  result: 'got' | 'almost' | 'missed';
-  method: 'auto' | 'parent'; // browser speech recognition vs parent scoring
-  heard?: string;            // what speech recognition transcribed (if auto)
+  /**
+   * LEGACY (CARE-03 / A2-06): rows written before the scoring removal carry a
+   * rating. New rows are a count of a word practised together and omit it.
+   * Never rendered to a parent; read only to keep old data loading safely.
+   */
+  result?: 'got' | 'almost' | 'missed';
+  method: 'auto' | 'parent'; // legacy 'auto' = recogniser; every new row is 'parent'
+  heard?: string;            // LEGACY: old recogniser transcript; never written now
   timestamp: string;
 }
 

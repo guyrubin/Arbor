@@ -8,6 +8,8 @@
  * child. Reminders show in the app; H29 also sends asks and reminders to the
  * phone (lib/phoneAlerts, the line in components/phone/PhoneAlertsStatus).
  */
+import { isolate } from "../../lib/i18n";
+
 type Fn<A extends unknown[] = []> = (...a: A) => string;
 
 export interface FamilyPlanCopy {
@@ -113,6 +115,7 @@ export interface FamilyPlanCopy {
   stopsPhone: { change: string; found: string; alerts: string };
   changeHead: string;
   changeDraftFrom: Fn<[number, string]>;
+  changeDraftAt: Fn<[string]>;
   reviewApplyAskAgain: string;
   reviewThings: Fn<[number]>;
   figFound: Fn<[number]>;
@@ -242,7 +245,7 @@ export interface FamilyPlanCopy {
   coError: string;
   coUnavailable: string;
   /* ── Arbor 2.0 Release 1: H05 inbox, H06 family week, H08 next two weeks, H36 task card ── */
-  views: { label: string; overview: string; weeks: string; inbox: string };
+  views: { label: string; weeks: string; inbox: string };
   crumb: Fn<[string]>;
   weekTitle: string;
   weekKicker: Fn<[string]>;
@@ -250,6 +253,10 @@ export interface FamilyPlanCopy {
   figCovered: Fn<[number]>;
   figNeed: Fn<[number]>;
   figClash: Fn<[number]>;
+  /** FAMILY-08: the coverage card's asked chip — dates asked of an adult, waiting for an answer (not yet covered). */
+  figAsked: Fn<[number]>;
+  /** FAMILY-08: the coverage card's line, "6 of 9 covered" — the fortnight's dates an adult has, a count of logistics. */
+  coverOf: Fn<[number, number]>;
   legendWeek: string;
   laneWho: string;
   stateCovered: string;
@@ -274,6 +281,8 @@ export interface FamilyPlanCopy {
   comingUp: string;
   everyone: string;
   onlyWhose: Fn<[string]>;
+  /** The phone title when the reader filters to their own dates ("Only You's" reads wrong). */
+  onlyYours: string;
   adultHas: Fn<[string, number]>;
   fortnightEmpty: string;
   filterEmpty: string;
@@ -333,6 +342,66 @@ export interface FamilyPlanCopy {
   coOnlyThis: Fn<[string]>;
   coDoneAt: Fn<[string]>;
   coIfChanges: string;
+  /* ── AB-Family-D / AB-Family-Week (Design System 2030) ── */
+  famCrumb: (place: string, when?: string) => string;
+  readHero: string;
+  readLead: string;
+  readKicker: (via: "pasted" | "shared" | "hand", kept: number, merged: number) => string;
+  readHead: (n: number, need: number) => string;
+  readBodyKept: string;
+  readLinesTitle: string;
+  readYourMessage: string;
+  arborReadIt: string;
+  sugNeeds: string;
+  sugWith: string;
+  reviewNotKept: string;
+  sugPlain: string;
+  briefingPending: string;
+  sugMerged: string;
+  pendingNote: string;
+  pendingFrom: (via: "pasted" | "shared" | "voice") => string;
+  heldKicker: (v: number) => string;
+  landsTitle: (week: string) => string;
+  landsNew: string;
+  landsPlanned: string;
+  landsSuggested: string;
+  landsSuggestedN: (n: number) => string;
+  landsToday: string;
+  railInbox: string;
+  mediumPasted: string;
+  mediumShared: string;
+  outcomeRead: (kept: number, need: number) => string;
+  outcomePlanned: (what: string) => string;
+  railFoot: string;
+  usualTitle: string;
+  usualSub: string;
+  usualRail: string;
+  usualNoneYet: string;
+  briefingPreview: (time: string) => string;
+  weekTitleA: string;
+  weekTitleEm: string;
+  suggestsTitle: string;
+  suggestsFrom: (who: string, line: string, day: string) => string;
+  suggestsTwo: (whoA: string, whoB: string) => string;
+  suggestsNone: string;
+  askWho: (who: string) => string;
+  railReady: string;
+  railReadyNone: string;
+  railReminders: string;
+  remindEvening: (at: string, who: string) => string;
+  remindAsk: (at: string) => string;
+  remindFamily: string;
+  eveningCard: (time: string) => string;
+  eveningCardBody: string;
+  needDecision: (n: number) => string;
+  inWeek: string;
+  briefingOffer: (time: string) => string;
+  briefingChoose: string;
+  briefingSet: (time: string) => string;
+  briefingTimeLabel: string;
+  portraitTitle: (name: string) => string;
+  portraitSub: string;
+  portraitCta: (name: string) => string;
 }
 
 const en: FamilyPlanCopy = {
@@ -433,6 +502,7 @@ const en: FamilyPlanCopy = {
   stopsPhone: { change: "Change", found: "Found", alerts: "Reminders" },
   changeHead: "One change to review",
   changeDraftFrom: (v, at) => `Arbor draft · from version ${v} of the message, ${at}`,
+  changeDraftAt: (at) => `Arbor draft · ${at}`,
   reviewApplyAskAgain: "Apply and ask again",
   reviewThings: (n) => (n === 1 ? "One thing in this message" : `${["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] ?? n} things in this message`),
   figFound: (n) => (n === 1 ? "date found" : "dates found"),
@@ -578,7 +648,7 @@ const en: FamilyPlanCopy = {
   coDoneSaved: "Marked as done",
   coError: "That did not save. Try again.",
   coUnavailable: "The family plan is not available right now.",
-  views: { label: "Family plan views", overview: "This week", weeks: "Next two weeks", inbox: "Inbox" },
+  views: { label: "Family views", weeks: "Next two weeks", inbox: "Inbox" },
   crumb: (place) => `Family plan › ${place}`,
   weekTitle: "The family week",
   weekKicker: (range) => `Next two weeks · ${range}`,
@@ -586,7 +656,9 @@ const en: FamilyPlanCopy = {
   figCovered: () => "covered",
   figNeed: () => "need someone",
   figClash: (n) => (n === 1 ? "clash" : "clashes"),
-  legendWeek: "The row is the person; the mark is the state. Tap any date.",
+  figAsked: () => "asked, waiting",
+  coverOf: (n, m) => `${n} of ${m} covered`,
+  legendWeek: "Colour is the state, the row is the person. Tap any date.",
   laneWho: "Who",
   stateCovered: "Covered",
   stateAskedShort: "Asked",
@@ -610,6 +682,7 @@ const en: FamilyPlanCopy = {
   comingUp: "Coming up",
   everyone: "Everyone",
   onlyWhose: (who) => `Only ${who}'s`,
+  onlyYours: "Only yours",
   adultHas: (who, n) => `${who} has · ${n}`,
   fortnightEmpty: "Nothing in the next two weeks yet.",
   filterEmpty: "Nothing for this adult in the next two weeks.",
@@ -671,6 +744,65 @@ const en: FamilyPlanCopy = {
   coOnlyThis: (child) => `You see this date, not ${child}'s record.`,
   coDoneAt: (at) => `Done · ${at}`,
   coIfChanges: "If something changes",
+  famCrumb: (place, when) => `Family › ${place}${when ? ` · ${when}` : ""}`,
+  readHero: "A message, read for you",
+  readLead: "The family assistant: paste or share a message, and Arbor turns it into a plan, reminds the right adult and follows it through.",
+  readKicker: (via, kept, merged) => `Arbor read the ${via === "shared" ? "shared message" : via === "hand" ? "dates you added" : "message"} · ${kept} ${kept === 1 ? "thing" : "things"} kept${merged ? `, ${merged} already planned` : ""}`,
+  readHead: (n, need) => `${n === 1 ? "One thing" : `${["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][n] ?? n} things`} to do, each linked to its line. ${need === 0 ? "Each has an adult." : need === 1 ? "One needs someone." : `${need} need someone.`}`,
+  readBodyKept: "Kept by you. Each item is in the plan with its line; tap one to open it.",
+  readLinesTitle: "The lines Arbor read",
+  readYourMessage: "Your message",
+  arborReadIt: "Arbor read it",
+  sugNeeds: "suggested · needs someone",
+  sugWith: "suggested · goes with it",
+  reviewNotKept: "not kept",
+  sugPlain: "suggested",
+  briefingPending: "Nothing yet: suggestions never reach the evening line until you keep them.",
+  sugMerged: "merged, not added twice",
+  pendingNote: "Suggested, not saved yet. Nothing joins the plan until you keep it, and a repeat joins the date you already have instead of making a second one.",
+  pendingFrom: (via) => (via === "shared" ? "Arbor read the shared message" : via === "voice" ? "Arbor read your words" : "Arbor read the message"),
+  heldKicker: (v) => `Version ${v} · one thing changed`,
+  landsTitle: (week) => `Where it lands · week of ${week}`,
+  landsNew: "new from the message",
+  landsPlanned: "already planned",
+  landsSuggested: "Suggested",
+  landsSuggestedN: (n) => `${n}, not saved yet`,
+  landsToday: "today",
+  railInbox: "In the family inbox",
+  mediumPasted: "Pasted message",
+  mediumShared: "Shared from a chat",
+  outcomeRead: (kept, need) => `Read · ${kept} kept${need ? `, ${need} ${need === 1 ? "needs" : "need"} someone` : ""}`,
+  outcomePlanned: (what) => `Planned · ${what}`,
+  railFoot: "Add by pasting a message, or by sharing it to Arbor from a chat app.",
+  usualTitle: "Your usual week",
+  usualSub: "entered once · repeats",
+  usualRail: "Arbor suggests owners from this, never from anyone's calendar.",
+  usualNoneYet: "Nothing entered yet",
+  briefingPreview: (time) => `${time} · Evening line, preview`,
+  weekTitleA: "The family week,",
+  weekTitleEm: "covered",
+  suggestsTitle: "Arbor suggests",
+  suggestsFrom: (who, line, day) => `${who}'s usual week says “${line}”, and nothing else of theirs is in the plan on ${day}. Ask ${who}? Asking is not accepting.`,
+  suggestsTwo: (a, b) => `${b} also has a usual week entered. Arbor suggests from what you entered; it never reads anyone's calendar.`,
+  suggestsNone: "No usual week is entered yet, so Arbor has no one to suggest. Ask an adult, or take it yourself.",
+  askWho: (who) => `Ask ${who}`,
+  railReady: "To get ready",
+  railReadyNone: "Nothing to prepare for this one.",
+  railReminders: "Reminders",
+  remindEvening: (at, who) => `${at}: one reminder to ${who}.`,
+  remindAsk: (at) => `No answer by ${at}, and Arbor tells you once.`,
+  remindFamily: "the family",
+  eveningCard: (time) => `${time} · The evening line`,
+  eveningCardBody: "Every evening in Arbor: tomorrow's dates, who has each, and anything still open.",
+  needDecision: (n) => (n === 1 ? "1 date needs a decision" : `${n} dates need a decision`),
+  inWeek: "in the week",
+  briefingOffer: (time) => `One evening line a day, at ${time}?`,
+  briefingChoose: "Choose a time",
+  briefingSet: (time) => `Set for ${time}. It only sets a time; nothing is sent.`,
+  briefingTimeLabel: "Evening line time",
+  portraitTitle: (name) => `${isolate(name)}'s portrait starts when you tell Arbor about ${isolate(name)}`,
+  portraitSub: "Two minutes, by voice or typing, when you're ready.",
+  portraitCta: (name) => `Tell Arbor about ${name}`,
 };
 
 const he: FamilyPlanCopy = {
@@ -721,9 +853,9 @@ const he: FamilyPlanCopy = {
   calendarUnavailable: "לא ניתן לשמור את קובץ היומן במכשיר הזה",
   theMessage: "ההודעה",
   messagesKept: (dates, msgs) => `${dates === 1 ? "תאריך אחד נשמר" : `${dates} תאריכים נשמרו`} מ${msgs === 1 ? "הודעה אחת" : `${msgs} הודעות`}`,
-  noMessage: "עוד אין הודעה. הדביקו אחת ו-Arbor ינסח את התאריכים שהוא מוצא; אתם מחליטים מה נכנס לתוכנית.",
+  noMessage: "עוד אין הודעה. הדביקו אחת וארבור ינסח את התאריכים שהוא מוצא; אתם מחליטים מה נכנס לתוכנית.",
   requestsReminders: "בקשות ותזכורות",
-  alineRequest: (who) => `בקשה ל${who}, נשלחה ב-Arbor`,
+  alineRequest: (who) => `בקשה ל${who}, נשלחה בארבור`,
   alineReminder: (title, forWho) => `תזכורת ל${title}, ${forWho}`,
   askedNoAnswer: "נשלחה בקשה, עוד אין תשובה.",
   whatChanged: "מה השתנה",
@@ -743,19 +875,19 @@ const he: FamilyPlanCopy = {
   datesEmpty: "עוד אין תאריכים.",
   reviewTitle: "הודעה מהגן",
   reviewPaste: "הדביקו את ההודעה",
-  reviewPasteHint: "Arbor קורא אותה כדי למצוא תאריכים ושומר רק את השורות שמהן הגיעו התאריכים שנשמרו, לא את כל ההודעה.",
+  reviewPasteHint: "ארבור קורא אותה כדי למצוא תאריכים ושומר רק את השורות שמהן הגיעו התאריכים שנשמרו, לא את כל ההודעה.",
   reviewRead: "מציאת התאריכים",
   reviewReading: "קורא את ההודעה…",
   reviewFound: (dated, notes) => `${dated === 1 ? "נמצא תאריך אחד" : `נמצאו ${dated} תאריכים`}${notes ? `, ${notes === 1 ? "הערה אחת" : `${notes} הערות`} בלי תאריך` : ""}`,
-  reviewNothing: "Arbor לא מצא תאריכים בהודעה הזאת. אפשר להוסיף תאריך בעצמכם.",
-  reviewDraft: "טיוטה של Arbor · אתם מחליטים",
+  reviewNothing: "ארבור לא מצא תאריכים בהודעה הזאת. אפשר להוסיף תאריך בעצמכם.",
+  reviewDraft: "טיוטה של ארבור · אתם מחליטים",
   reviewTickHint: "סמנו מה נכנס לתוכנית",
   reviewAddToPlan: "להוסיף לתוכנית",
   reviewAddN: (n) => (n === 1 ? "הוספת תאריך אחד לתוכנית" : `הוספת ${n} לתוכנית המשפחתית`),
   reviewNotNow: "לא עכשיו",
   reviewEdit: "עריכה",
   reviewDone: "סיום",
-  reviewNoDate: "אין תאריך בהודעה. Arbor לא מנחש.",
+  reviewNoDate: "אין תאריך בהודעה. ארבור לא מנחש.",
   reviewAddADate: "הוספת תאריך",
   reviewKeepAsPrep: "לשמור כהכנה",
   reviewDuplicate: "כבר בתוכנית שלכם: לא יתווסף פעמיים.",
@@ -770,13 +902,14 @@ const he: FamilyPlanCopy = {
   reviewLater: "לבדוק אחר כך",
   stopsPhone: { change: "שינוי", found: "נמצא", alerts: "תזכורות" },
   changeHead: "שינוי אחד לבדיקה",
-  changeDraftFrom: (v, at) => `טיוטה של Arbor · מגרסה ${v} של ההודעה, ${at}`,
+  changeDraftFrom: (v, at) => `טיוטה של ארבור · מגרסה ${v} של ההודעה, ${at}`,
+  changeDraftAt: (at) => `טיוטה של ארבור · ${at}`,
   reviewApplyAskAgain: "לעדכן ולבקש שוב",
   reviewThings: (n) => (n === 1 ? "דבר אחד בהודעה הזאת" : `${n} דברים בהודעה הזאת`),
   figFound: (n) => (n === 1 ? "תאריך נמצא" : "תאריכים נמצאו"),
   figNoDate: (n) => (n === 1 ? "הערה בלי תאריך" : "הערות בלי תאריך"),
   beforeAdd: "לפני שמוסיפים",
-  keepsTitle: "Arbor שומר את השורות שבהן השתמש",
+  keepsTitle: "ארבור שומר את השורות שבהן השתמש",
   keepsSub: "לא את כל ההודעה.",
   relDay: (n) => (n === 0 ? "היום" : n === 1 ? "מחר" : n === -1 ? "אתמול" : n > 1 ? `בעוד ${n} ימים` : `לפני ${-n} ימים`),
   whatThisDoes: "מה זה עושה",
@@ -798,9 +931,9 @@ const he: FamilyPlanCopy = {
   coStepAsked: "נשאלתם. עוד לא שלכם.",
   coStepAccepted: "שלכם ברגע שתגידו כן.",
   coStepDone: "אתם מסמנים אחרי התאריך.",
-  oneChangeToReview: "טיוטה של Arbor · שינוי אחד לבדיקה",
+  oneChangeToReview: "טיוטה של ארבור · שינוי אחד לבדיקה",
   staysNote: "אין תאריך בהודעה: נשאר כהערה",
-  changeDraftOne: "טיוטה של Arbor · דבר אחד השתנה",
+  changeDraftOne: "טיוטה של ארבור · דבר אחד השתנה",
   kindTags: { deadline: "מועד אחרון", event: "אירוע", join: "אירוע", note: "הערה" },
   changeStill: (when) => `בתוכנית שלכם עדיין ${when} עד שתעדכנו.`,
   askSomeoneElse: "לבקש ממישהו אחר",
@@ -808,10 +941,10 @@ const he: FamilyPlanCopy = {
   lineOf: (n) => `שורה ${n} בהודעה`,
   prepWith: (title) => `להביא, ל${title}`,
   foundOf: (i, n) => `נמצא ${i} מתוך ${n}`,
-  reviewError: "Arbor לא הצליח לקרוא את ההודעה כרגע. נסו שוב, או הוסיפו את התאריכים בעצמכם.",
-  reviewBlocked: "Arbor לא יכול לנסח בבטחה מההודעה הזאת. הוסיפו את התאריכים בעצמכם.",
+  reviewError: "ארבור לא הצליח לקרוא את ההודעה כרגע. נסו שוב, או הוסיפו את התאריכים בעצמכם.",
+  reviewBlocked: "ארבור לא יכול לנסח בבטחה מההודעה הזאת. הוסיפו את התאריכים בעצמכם.",
   reviewCrisis: "ייתכן שההודעה הזאת צריכה יותר מתוכנית. בטיחות ועזרה דחופה נמצאים בסרגל העליון.",
-  reviewQuota: "Arbor הגיע למגבלה לעכשיו. הוסיפו את התאריכים בעצמכם, או נסו שוב מאוחר יותר.",
+  reviewQuota: "ארבור הגיע למגבלה לעכשיו. הוסיפו את התאריכים בעצמכם, או נסו שוב מאוחר יותר.",
   reviewOffline: "אין חיבור. הוסיפו את התאריכים בעצמכם, או נסו שוב כשתחזרו לרשת.",
   kinds: { deadline: "מועד אחרון", event: "אירוע", join: "מבקשים שהורה יצטרף", note: "הערה" },
   manualTitle: "הוספת תאריך",
@@ -832,7 +965,7 @@ const he: FamilyPlanCopy = {
   notePrefill: (title, when) => `תוכל/י לקחת את ${title} ב${when}?`,
   askButton: (who) => `לבקש מ${who}`,
   takeButton: "אני לוקח/ת",
-  askHint: "הבקשה מגיעה אליו ב-Arbor ונשארת פתוחה עד שיגיד כן.",
+  askHint: "הבקשה מגיעה אליו בארבור ונשארת פתוחה עד שיגיד כן.",
   askFlowNow: "עכשיו: עוד אף אחד",
   askFlowAsked: "כשמבקשים: נשלחה בקשה, אין תשובה",
   askFlowYes: "רק כשיגיד כן: זה אצלו",
@@ -867,7 +1000,7 @@ const he: FamilyPlanCopy = {
   receipt: {
     added: (n) => (n === 1 ? "תאריך אחד נוסף לתוכנית" : `${n} תאריכים נוספו לתוכנית`),
     took: () => "זה אצלך",
-    asked: () => "הבקשה נשלחה ב-Arbor",
+    asked: () => "הבקשה נשלחה בארבור",
     changed: () => "השינוי עודכן",
     held: () => "נשמר לבדיקה",
     done: () => "סומן שבוצע",
@@ -905,7 +1038,7 @@ const he: FamilyPlanCopy = {
   coAsksYou: (who) => `${who} מבקש ממך`,
   coTakeIt: "אני לוקח/ת",
   coCant: "לא הפעם",
-  coYesMeans: "אם הגן ישנה אותו, Arbor ישאל אותך שוב.",
+  coYesMeans: "אם הגן ישנה אותו, ארבור ישאל אותך שוב.",
   coYesFor: (n) => `ה״כן״ שלך הוא לגרסה ${n}.`,
   coAddCalendar: "להוסיף ליומן שלי כשאני אומר/ת כן",
   coChanged: "התאריך השתנה מאז שביקשו ממך. זו הגרסה החדשה.",
@@ -916,7 +1049,7 @@ const he: FamilyPlanCopy = {
   coDoneSaved: "סומן שבוצע",
   coError: "זה לא נשמר. נסו שוב.",
   coUnavailable: "התוכנית המשפחתית לא זמינה כרגע.",
-  views: { label: "תצוגות התוכנית המשפחתית", overview: "השבוע", weeks: "השבועיים הקרובים", inbox: "הודעות שהגיעו" },
+  views: { label: "תצוגות המשפחה", weeks: "השבועיים הקרובים", inbox: "תיבת ההודעות" },
   crumb: (place) => `התוכנית המשפחתית › ${place}`,
   weekTitle: "השבוע המשפחתי",
   weekKicker: (range) => `השבועיים הקרובים · ${range}`,
@@ -924,7 +1057,9 @@ const he: FamilyPlanCopy = {
   figCovered: () => "מכוסים",
   figNeed: () => "צריכים מישהו",
   figClash: (n) => (n === 1 ? "התנגשות" : "התנגשויות"),
-  legendWeek: "השורה היא האדם, הסימון הוא המצב. אפשר להקיש על כל תאריך.",
+  figAsked: () => "ממתינים לתשובה",
+  coverOf: (n, m) => `${n} מתוך ${m} מכוסים`,
+  legendWeek: "הצבע הוא המצב, השורה היא האדם. אפשר להקיש על כל תאריך.",
   laneWho: "מי",
   stateCovered: "מכוסה",
   stateAskedShort: "נשלחה בקשה",
@@ -940,7 +1075,7 @@ const he: FamilyPlanCopy = {
   selectedNone: "אפשר להקיש על תאריך בשבוע כדי לראות אותו כאן.",
   forChild: (name) => `בשביל ${name}`,
   askedWaiting: (who, at) => `נשלחה בקשה ל${who} · ${at}`,
-  askedRule: "זה לא אצלם עד שיאשרו, ולכן התאריך עדיין נספר כפתוח. אם אין תשובה עד 18:00 ביום שלפני, Arbor יזכיר לך פעם אחת.",
+  askedRule: "זה לא אצלם עד שיאשרו, ולכן התאריך עדיין נספר כפתוח. אם אין תשובה עד 18:00 ביום שלפני, ארבור יזכיר לך פעם אחת.",
   declinedOpen: (who, at) => `התקבלה תשובה ״לא הפעם״ מ${who} ב-${at}, ולכן זה שוב פתוח.`,
   withdrawAsk: "ביטול הבקשה",
   askReminder: (title) => `עוד אין תשובה לגבי ${title}`,
@@ -948,6 +1083,7 @@ const he: FamilyPlanCopy = {
   comingUp: "בקרוב",
   everyone: "כולם",
   onlyWhose: (who) => `רק של ${who}`,
+  onlyYours: "רק שלך",
   adultHas: (who, n) => `אצל ${who} · ${n}`,
   fortnightEmpty: "עוד אין כלום בשבועיים הקרובים.",
   filterEmpty: "אין כלום אצל המבוגר הזה בשבועיים הקרובים.",
@@ -956,7 +1092,7 @@ const he: FamilyPlanCopy = {
   getReadyLeft: (n) => `${n} לעשות`,
   getReadyHint: "אפשר לסמן כאן או בתאריך עצמו.",
   getReadyNone: "אין מה להכין בשבועיים הקרובים.",
-  caughtTitle: "מה Arbor תפס השבוע",
+  caughtTitle: "מה ארבור תפס השבוע",
   caught: {
     datesKept: (n) => (n === 1 ? "תאריך נשמר" : "תאריכים נשמרו"),
     timesChanged: (n) => (n === 1 ? "שעה השתנתה" : "שעות השתנו"),
@@ -967,10 +1103,10 @@ const he: FamilyPlanCopy = {
   carryNote: "ספירה של התאריכים שכל מבוגר לקח, כדי לחלק בהגינות. לא ציון.",
   openNextTwoWeeks: "השבועיים הקרובים",
   kindLabel: { date: "תאריך", bring: "להביא", pay: "תשלום", form: "טופס", due: "מועד אחרון" },
-  payNote: "תזכורת בלבד; Arbor אף פעם לא משלם",
+  payNote: "תזכורת בלבד; ארבור אף פעם לא משלם",
   bringNote: "הולך עם מי שלוקח את זה",
   inboxTitle: "ההודעות של המשפחה",
-  inboxLead: "מדביקים הודעה מהגן ו-Arbor מנסח ממנה מה צריך לעשות, כל פריט מקושר לשורה שלו. שום דבר לא נכנס לתוכנית עד ששומרים.",
+  inboxLead: "מדביקים הודעה מהגן וארבור מנסח ממנה מה צריך לעשות, כל פריט מקושר לשורה שלו. שום דבר לא נכנס לתוכנית עד ששומרים.",
   inboxListTitle: "מה הגיע",
   inboxPasted: (at) => `הודעה שהודבקה · ${at}`,
   inboxByHand: "נוסף ידנית",
@@ -979,17 +1115,17 @@ const he: FamilyPlanCopy = {
   inboxStatus: (kept, need) => (need ? `${kept} בתוכנית · ${need} צריכים מישהו` : `${kept} בתוכנית`),
   inboxEmpty: "עוד לא הגיע כלום.",
   inboxFoot: "אפשר להדביק הודעה מקבוצת הגן או ממייל.",
-  itemsTitle: "מה Arbor קרא",
+  itemsTitle: "מה ארבור קרא",
   itemsSub: "כל פריט מהשורה שלו",
   itemsEmpty: "בוחרים הודעה כדי לראות את הפריטים שלה.",
   briefingTitle: "שורת הערב",
-  briefingLabel: "הערב, ב-Arbor",
+  briefingLabel: "הערב, בארבור",
   briefingTomorrow: (list) => `מחר: ${list}.`,
   briefingTomorrowNone: "אין כלום בתוכנית מחר.",
   briefingNeeds: (n) => (n === 1 ? "תאריך אחד עדיין צריך מישהו." : `${n} תאריכים עדיין צריכים מישהו.`),
   briefingNotDone: (title) => `${title} עוד לא סומן שבוצע.`,
   briefingRule: "לכל היותר אחת ביום, אף פעם לא בין 21:00 ל-07:00. בתוך האפליקציה עד שיופעלו התראות בטלפון.",
-  neverTitle: "Arbor אף פעם לא",
+  neverTitle: "ארבור אף פעם לא",
   never: ["משלם או מעביר כסף", "כותב לגן בשמך", "מסמן משהו כבוצע", "ממציא תאריך"],
   everyTick: "כל פריט מקושר לשורה שלו; כל סימון אומר מי ומתי.",
   timeSavedTitle: "כמה זמן זה חסך לך השבוע",
@@ -1009,6 +1145,65 @@ const he: FamilyPlanCopy = {
   coOnlyThis: (child) => `רואים כאן את התאריך הזה, לא את הרשומה של ${child}.`,
   coDoneAt: (at) => `בוצע · ${at}`,
   coIfChanges: "אם משהו משתנה",
+  famCrumb: (place, when) => `משפחה › ${place}${when ? ` · ${when}` : ""}`,
+  readHero: "הודעה, קראנו בשבילכם",
+  readLead: "העוזר המשפחתי: מדביקים או משתפים הודעה, וארבור הופך אותה לתוכנית, מזכיר למבוגר הנכון ומלווה עד הסוף.",
+  readKicker: (via, kept, merged) => `ארבור קרא את ${via === "shared" ? "ההודעה ששותפה" : via === "hand" ? "התאריכים שהוספתם" : "ההודעה"} · ${kept === 1 ? "דבר אחד נשמר" : `${kept} דברים נשמרו`}${merged ? `, ${merged} כבר בתוכנית` : ""}`,
+  readHead: (n, need) => `${n === 1 ? "דבר אחד לעשות, מקושר לשורה שלו." : `${n} דברים לעשות, כל אחד מקושר לשורה שלו.`} ${need === 0 ? "לכל אחד יש מבוגר." : need === 1 ? "אחד צריך מישהו." : `${need} צריכים מישהו.`}`,
+  readBodyKept: "שמרתם. כל פריט נמצא בתוכנית עם השורה שלו; אפשר להקיש עליו כדי לפתוח.",
+  readLinesTitle: "השורות שארבור קרא",
+  readYourMessage: "ההודעה שלכם",
+  arborReadIt: "ארבור קרא",
+  sugNeeds: "הצעה · צריך מישהו",
+  sugWith: "הצעה · הולך יחד איתו",
+  reviewNotKept: "לא נשמר",
+  sugPlain: "הצעה",
+  briefingPending: "עוד כלום: הצעות לא מגיעות לשורת הערב עד ששומרים אותן.",
+  sugMerged: "אוחד, לא נוסף פעמיים",
+  pendingNote: "הצעה, עוד לא נשמרה. שום דבר לא נכנס לתוכנית עד ששומרים, ופריט שחוזר מצטרף לתאריך שכבר יש במקום ליצור עוד אחד.",
+  pendingFrom: (via) => (via === "shared" ? "ארבור קרא את ההודעה ששותפה" : via === "voice" ? "ארבור קרא את המילים שלכם" : "ארבור קרא את ההודעה"),
+  heldKicker: (v) => `גרסה ${v} · דבר אחד השתנה`,
+  landsTitle: (week) => `איפה זה נוחת · השבוע של ${week}`,
+  landsNew: "חדש מההודעה",
+  landsPlanned: "כבר בתוכנית",
+  landsSuggested: "הצעה",
+  landsSuggestedN: (n) => `${n}, עוד לא נשמרו`,
+  landsToday: "היום",
+  railInbox: "בתיבה המשפחתית",
+  mediumPasted: "הודעה שהודבקה",
+  mediumShared: "שותף מצ׳אט",
+  outcomeRead: (kept, need) => `נקרא · ${kept} נשמרו${need ? `, ${need === 1 ? "אחד צריך" : `${need} צריכים`} מישהו` : ""}`,
+  outcomePlanned: (what) => `בתוכנית · ${what}`,
+  railFoot: "מוסיפים בהדבקת הודעה, או בשיתוף שלה לארבור מאפליקציית צ׳אט.",
+  usualTitle: "השבוע הרגיל שלכם",
+  usualSub: "מזינים פעם אחת · חוזר",
+  usualRail: "ארבור מציע מי ייקח לפי זה, אף פעם לא לפי יומן של מישהו.",
+  usualNoneYet: "עוד לא הוזן",
+  briefingPreview: (time) => `${time} · שורת הערב, תצוגה מקדימה`,
+  weekTitleA: "השבוע המשפחתי,",
+  weekTitleEm: "מכוסה",
+  suggestsTitle: "ארבור מציע",
+  suggestsFrom: (who, line, day) => `בשבוע הרגיל של ${who} כתוב ״${line}״, ואין ל${who} שום דבר אחר בתוכנית ב${day}. לבקש מ${who}? בקשה היא לא אישור.`,
+  suggestsTwo: (a, b) => `גם ל${b} יש שבוע רגיל. ארבור מציע לפי מה שהזנתם, ואף פעם לא קורא יומן של מישהו.`,
+  suggestsNone: "עוד לא הוזן שבוע רגיל, ולכן אין לארבור את מי להציע. אפשר לבקש ממבוגר, או לקחת בעצמכם.",
+  askWho: (who) => `לבקש מ${who}`,
+  railReady: "מה להכין",
+  railReadyNone: "אין מה להכין לזה.",
+  railReminders: "תזכורות",
+  remindEvening: (at, who) => `${at}: תזכורת אחת ל${who}.`,
+  remindAsk: (at) => `אם אין תשובה עד ${at}, ארבור יזכיר לכם פעם אחת.`,
+  remindFamily: "המשפחה",
+  eveningCard: (time) => `${time} · שורת הערב`,
+  eveningCardBody: "כל ערב בארבור: התאריכים של מחר, אצל מי כל אחד, ומה עוד פתוח.",
+  needDecision: (n) => (n === 1 ? "תאריך אחד מחכה להחלטה" : `${n} תאריכים מחכים להחלטה`),
+  inWeek: "בשבוע",
+  briefingOffer: (time) => `שורת ערב אחת ביום, ב-${time}?`,
+  briefingChoose: "לבחור שעה",
+  briefingSet: (time) => `נקבע ל-${time}. זה רק קובע שעה; שום דבר לא נשלח.`,
+  briefingTimeLabel: "השעה של שורת הערב",
+  portraitTitle: (name) => `הדיוקן של ${name} מתחיל כשמספרים לארבור על ${name}`,
+  portraitSub: "שתי דקות, בקול או בכתיבה, מתי שנוח לכם.",
+  portraitCta: (name) => `לספר לארבור על ${name}`,
 };
 
 export const familyPlanCopy: Record<"en" | "he", FamilyPlanCopy> = { en, he };

@@ -222,7 +222,7 @@ export const he: Record<string, string> = {
   "elev.pulse.today.windDown": "ההרגעה מתחילה בסביבות {time}",
   "elev.pulse.today.captured": "{count} רגעים נשמרו היום",
   "elev.pulse.today.capturedOne": "רגע אחד נשמר היום",
-  "elev.pulse.today.empty": "ארבור לומדת את הקצב של {name}",
+  "elev.pulse.today.empty": "ארבור לומד את הקצב של {name}",
 
   "elev.pulse.journal.week": "{count} רגעים השבוע",
   "elev.pulse.journal.weekOne": "רגע אחד השבוע",
@@ -257,7 +257,7 @@ export const he: Record<string, string> = {
   "elev.ob.birthday.label": "תאריך לידה",
   "elev.sr.back": "חזרה למסך היום",
   "elev.sr.open": "פתחו תזכורות",
-  "elev.memory.catchingUp": "ארבור משלימה פער — נסו שוב בעוד רגע.",
+  "elev.memory.catchingUp": "ארבור משלים פער — נסו שוב בעוד רגע.",
   "elev.nav.linkMoved": "הקישור הזה עבר — הנה מסך היום.",
 
   "elev.band.0-12m": "עד גיל שנה",
@@ -271,10 +271,10 @@ export const he: Record<string, string> = {
   "elev.pulse.profile.album": "האלבום גדל: {count} רגעים",
   "elev.pulse.profile.albumOne": "האלבום גדל: הרגע הראשון נשמר",
   "elev.pulse.profile.empty": "האלבום של {name} מתחיל כאן",
-  "elev.pulse.profile.memory": "ארבור זוכרת {n} דברים על {name}",
-  "elev.pulse.profile.memoryWaiting": "ארבור זוכרת {n} דברים על {name} · {k} מחכים לכם",
-  "elev.pulse.profile.memoryOne": "ארבור זוכרת דבר אחד על {name}",
-  "elev.pulse.profile.memoryOneWaiting": "ארבור זוכרת דבר אחד על {name} · {k} מחכים לכם",
+  "elev.pulse.profile.memory": "ארבור זוכר {n} דברים על {name}",
+  "elev.pulse.profile.memoryWaiting": "ארבור זוכר {n} דברים על {name} · {k} מחכים לכם",
+  "elev.pulse.profile.memoryOne": "ארבור זוכר דבר אחד על {name}",
+  "elev.pulse.profile.memoryOneWaiting": "ארבור זוכר דבר אחד על {name} · {k} מחכים לכם",
   "elev.pulse.profile.waitingOnly": "{k} דברים על {name} מחכים לכם",
 
   // ── Builder E1 · Today hub + Weekly (object backlog, 2026-09-07) ──────────
@@ -283,9 +283,9 @@ export const he: Record<string, string> = {
 
 
 
-  "elev.today.receipt.helped": "אמרתם שזה עזר. זה נכנס לצעד שארבור תציע בפעם הבאה.",
-  "elev.today.receipt.somewhat": "אמרתם שזה עזר קצת. זה נכנס לצעד שארבור תציע בפעם הבאה.",
-  "elev.today.receipt.notToday": "אמרתם שלא היום. זה נכנס לצעד שארבור תציע בפעם הבאה — ולא נדרש מכם דבר נוסף.",
+  "elev.today.receipt.helped": "אמרתם שזה עזר. זה נכנס לצעד שארבור יציע בפעם הבאה.",
+  "elev.today.receipt.somewhat": "אמרתם שזה עזר קצת. זה נכנס לצעד שארבור יציע בפעם הבאה.",
+  "elev.today.receipt.notToday": "אמרתם שלא היום. זה נכנס לצעד שארבור יציע בפעם הבאה — ולא נדרש מכם דבר נוסף.",
 
   "elev.ql.voice.stop": "עצירה",
   // REC-01 — gender-neutral; native review owed.

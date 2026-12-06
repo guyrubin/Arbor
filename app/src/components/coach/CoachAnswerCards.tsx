@@ -14,11 +14,16 @@ import WhatArborUsed from "./WhatArborUsed";
 import { trackShareInitiated, trackShareCompleted } from "../../lib/loopEvents";
 import { track } from "../../lib/analytics";
 import { toDomains, domainLabel } from "../../lib/domains/registry";
-import AnswerActions, { type AnswerHost } from "./AnswerActions";
+import AnswerActions, { answerButtonsFor, type AnswerHost } from "./AnswerActions";
+import AnswerSide from "./AnswerSide";
+import { answerViewCopy } from "./answerViewCopy";
 import { AnswerSectionFrame } from "./AnswerParts";
 import { ANSWER_MAX_STEPS, answerEscalationLines, answerPlan, type AnswerSection } from "./answerModel";
 
 export type { AnswerHost } from "./AnswerActions";
+
+/** The buttons that open a short form (the others act at once: read aloud, the timer, keep the moment). */
+const FORM_BUTTONS = new Set(["save", "routine", "remind", "askVisit", "visitNotes", "calendar"]);
 
 /**
  * Pure helper: returns the G2-safe disclosure header for N sources.
@@ -385,26 +390,6 @@ function AnswerFeedback({ contract, lens, surface, lang, sources }: {
   );
 }
 
-/** Optional sections stay mounted: closing one must not discard a pending
- * Keep, document proposal, receipt or clipboard state. Native buttons provide
- * Enter/Space behavior and retain focus when their panel closes. */
-function ReportDisclosure({ id, title, open, onToggle, children, testId, icon }: {
-  id: string; title: string; open: boolean; onToggle: () => void;
-  children: React.ReactNode; testId: string; icon?: React.ReactNode;
-}) {
-  return (
-    <section className="coach-report__disclosure" data-testid={testId}>
-      <button type="button" id={`${id}-toggle`} aria-expanded={open} aria-controls={id} onClick={onToggle}>
-        <span>{icon}{title}</span>
-        <Icon name={open ? "expand_less" : "expand_more"} size={19} />
-      </button>
-      <div id={id} role="region" aria-labelledby={`${id}-toggle`} hidden={!open} className="coach-report__disclosure-body">
-        {children}
-      </div>
-    </section>
-  );
-}
-
 /** H01 — Arbor's answer. One reading path: the calm safety line (urgent
  * signs only), "Arbor, about {name} · See them", then at most four coloured
  * headers on one rail (answerModel: explains → to do → to say → ask someone;
@@ -418,8 +403,13 @@ export default function CoachAnswerCards({
   contract, lens, council, lang = "en", onGoDeeper,
   onAddToHandoff, onManageMemory, reviewUnavailable = false,
   todayStep, onTryIt, onUndoTryIt, renderKeepAction, onProposeMemory, provenance, basedOn, onOpenFact,
-  onPrepareVisit, goDeeperReads, onRead, childName, childFirstName, host,
+  onPrepareVisit, goDeeperReads, onRead, childName, childFirstName, host, sideSlot, depthAsked = false,
 }: {
+  /** S6: the host shows the "why" / "what else" follow-ups under this answer,
+   *  so its reasons and further steps are asked for, not listed again. */
+  depthAsked?: boolean;
+  /** S6: the answer view's side column (desk); the side content portals into it. */
+  sideSlot?: HTMLElement | null;
   contract: CoachContract;
   /** EXTRA-TALK: opt-in provenance line for a settled Talk answer. Absent →
    *  no line (history renders and the markup snapshots stay byte-identical). */
@@ -509,11 +499,6 @@ export default function CoachAnswerCards({
       ? [{ ...candidate, key: `${candidate.field}-${index}`, action }]
       : [];
   }) : [];
-  const disclosure = (panel: string, title: string, testId: string, children: React.ReactNode, icon?: React.ReactNode) => (
-    <ReportDisclosure id={`${reportId}-${panel}`} title={title} testId={testId} open={Boolean(openPanels[panel])} onToggle={() => toggle(panel)} icon={icon}>
-      {children}
-    </ReportDisclosure>
-  );
   // H01: the old "Turn into a plan" door left the screen (B-ASKJB-04/05); the
   // answer's buttons now start a routine or save it in place. The remaining
   // secondary uses live in "More ways to use this".
@@ -584,7 +569,6 @@ export default function CoachAnswerCards({
       </ul>
     </section>
   );
-  const hasSeeThem = Boolean(used || sourceList || chips.length > 0);
   const seeId = `${reportId}-see`;
   const seeOpen = Boolean(openPanels.see);
 
@@ -624,7 +608,6 @@ export default function CoachAnswerCards({
                   <button type="button" className="answer-step__row" data-testid="answer-step" onClick={() => onTryIt!(step)}
                     aria-describedby={`${reportId}-step-hint`}>
                     {number}{words}
-                    <Icon name="flag" size={16} className="answer-step__go" />
                   </button>
                 </li>
               );
@@ -633,7 +616,9 @@ export default function CoachAnswerCards({
           })}
         </ol>
         {status && status !== "hidden" && (
-          <p className="answer-step__hint" id={`${reportId}-step-hint`} data-testid="coach-try-it" data-state={status} role={status === "accepted" ? "status" : undefined}>
+          // ANSWER-07: the helper line shows only once a step is today's ("tried today");
+          // before that it stays the rows' spoken description, not a visible line.
+          <p className={status === "accepted" ? "answer-step__hint" : "answer-step__hint sr-only"} id={`${reportId}-step-hint`} data-testid="coach-try-it" data-state={status} role={status === "accepted" ? "status" : undefined}>
             {status === "accepted" ? t("coach.tryIt.accepted")
               : status === "replace" && todayStep ? t("coach.tryIt.replaces", { current: todayStep.recommendation })
               : t("answer.step.tryHint")}
@@ -686,7 +671,215 @@ export default function CoachAnswerCards({
   const docQuestions = doc && !remainder.documentQuestionsShown ? doc.questionsForProfessional : [];
   const docHandoff = doc && !remainder.documentNoteShown ? doc.handoffNote : "";
 
+  // S6 (T-Answer-D, T-Answer-States §4 "Depth comes from asking, not from
+  // opening panels"): the card is the reading path, the buttons and the one
+  // receipt. Beside it sit exactly two groups, What Arbor used (the dated
+  // record and one sources line) and What each button makes; a phone's
+  // "See them" sheet carries only the first. "Why" and "more steps" are the
+  // two follow-ups under the latest answer (depthAsked), so they are not also
+  // listed; the answer's remaining tools wait behind one quiet link under it.
+  const view = answerViewCopy(lang);
+  const makes = host ? answerButtonsFor(contract, kind, host) : [];
+  const allForms = makes.every((b) => FORM_BUTTONS.has(b.id));
+  const sideGroup = (key: string, title: string, tone: string, children: React.ReactNode, testId?: string) => (
+    <section className="answer-side__card" data-side={key} data-testid={testId} aria-labelledby={`${seeId}-${key}`}>
+      <h3 className="answer-side__head" id={`${seeId}-${key}`} style={{ color: tone }}><i aria-hidden="true" style={{ background: tone }} />{title}</h3>
+      {children}
+    </section>
+  );
+  const usedGroup = sideGroup("used", view.usedTitle, "var(--arbor-a-explain)", <>
+    {used}
+    {sourceList}
+    <footer className="coach-report__footer answer-side__foot" data-testid="coach-answer-footer">
+      {/* One sources line: the non-diagnostic note and, since the composer
+          collapses to the Line over an answer, the AI disclosure with it. */}
+      <p className="coach-report__meta">{t("answer.sources.note")} <span data-testid="answer-ai-line">{view.aiLine}</span></p>
+    </footer>
+  </>);
+  const makesGroup = makes.length > 0 ? sideGroup("makes", view.makesTitle, "var(--arbor-a-do)", <>
+    <ul className="answer-makes" data-testid="answer-makes">
+      {makes.map((b) => (
+        <li key={b.id} className="answer-makes__row" data-answer-button={b.id}>
+          <span className="answer-makes__icon" aria-hidden="true"><Icon name={b.icon} size={17} /></span>
+          <span className="answer-makes__text"><b>{t(b.labelKey)}</b><span>{t(b.landsKey)}</span></span>
+        </li>
+      ))}
+    </ul>
+    <p className="answer-side__note">{allForms ? view.makesNote : view.makesNoteMixed}</p>
+  </>) : null;
+  const moreId = `${reportId}-more`;
+  const moreOpen = Boolean(openPanels.more);
+  const more = (
+    <>
+        {remainder.context && (
+          <section className="coach-report__section" data-testid="coach-report-context">
+            <h4>{t("coach.report.context")}</h4>
+            <MarkdownBlock text={remainder.context} className="coach-report__lead" />
+          </section>
+        )}
+        {!depthAsked && contract.nonDiagnosticHypotheses?.length > 0 && (
+          <section className="coach-report__section" data-testid="coach-report-understanding">
+            <h4>{t("coach.cards.why")}</h4>
+            <ul className="coach-report__understanding">
+              {contract.nonDiagnosticHypotheses.map((h, i) => (
+                <li key={i} dir="auto"><strong>{h.label}</strong>{h.rationale && <p>{h.rationale}</p>}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!depthAsked && hasDetails && (
+          <section className="coach-report__section" data-testid="coach-report-details">
+            <h4>{t("coach.report.details")}</h4>
+            {moreSteps.length > 0 && (
+              <ol className="coach-report__steps" start={stepOffset + 1}>
+                {moreSteps.map((step, index) => (
+                  <li key={index}>
+                    <span className="coach-report__step-number" aria-hidden="true">{stepOffset + index + 1}</span>
+                    <div className="coach-report__step-content"><p id={`${reportId}-step-${stepOffset + index}`} dir="auto">{step}</p></div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {remainder.observe.length > 0 && (
+              <section className="coach-report__section" data-testid="coach-report-observe">
+                <h4><Icon name="visibility" size={18} />{t("coach.cards.watchFor")}</h4>
+                <ul className="coach-report__list">
+                  {remainder.observe.map((line, index) => <li key={index} id={`${reportId}-observe-${index}`} dir="auto">{line}</li>)}
+                </ul>
+              </section>
+            )}
+            {contract.avoid?.length > 0 && (
+              <section className="coach-report__section" data-testid="coach-report-avoid">
+                <h4>{t("coach.cards.avoid")}</h4>
+                <ul className="coach-report__list">{contract.avoid.map((line, index) => <li key={index} dir="auto">{line}</li>)}</ul>
+              </section>
+            )}
+          </section>
+        )}
+        {doc && (
+          <section className="coach-report__section coach-report__document" data-testid="coach-report-document">
+            <h4><Icon name="description" size={18} />{doc.documentType ? t("coach.doc.titleTyped", { type: doc.documentType }) : t("coach.doc.title")}</h4>
+            {doc.keyPoints.length > 0 && <section className="coach-report__section">
+              <h4>{t("coach.doc.keyPoints")}</h4>
+              <ul className="coach-report__list">{doc.keyPoints.map((point, i) => <li key={i} dir="auto">{point}</li>)}</ul>
+            </section>}
+            {docQuestions.length > 0 && <section className="coach-report__section">
+              <h4>{t("coach.doc.askPro")}</h4>
+              <ul className="coach-report__list">{docQuestions.map((q, i) => <li key={i} dir="auto">{q}</li>)}</ul>
+            </section>}
+            {docHandoff && <p dir="auto">{docHandoff}</p>}
+            {doc.suggestedMemory.length > 0 && onProposeMemory && <section className="coach-report__section">
+              <h4>{t("coach.doc.remember")}</h4>
+              <ul className="coach-report__list" data-testid="coach-doc-memory">
+                {doc.suggestedMemory.map((fact, i) => (
+                  <li key={i}>
+                    <p dir="auto">{fact}</p>
+                    <button type="button" aria-busy={proposed[i] === "saving"} disabled={proposed[i] === "saving" || proposed[i] === "saved"} onClick={() => void proposeFact(fact, i)}>
+                      <Icon name={proposed[i] === "saved" ? "check" : "bookmark_add"} size={16} />
+                      {proposed[i] === "saving" ? t("coach.doc.saving") : proposed[i] === "saved" ? t("coach.doc.saved") : proposed[i] === "error" ? t("coach.doc.retry") : t("coach.doc.save")}
+                    </button>
+                    {proposed[i] === "saved" && <span className="sr-only" role="status">{t("coach.doc.saved")}</span>}
+                    {proposed[i] === "error" && <p role="alert" className="coach-report__meta">{t("coach.doc.error")}</p>}
+                  </li>
+                ))}
+              </ul>
+              <p className="coach-report__meta">{t("coach.doc.pendingNote")}</p>
+            </section>}
+          </section>
+        )}
+        {council && council.length > 0 && (
+          <section className="coach-report__section" data-testid="coach-report-council">
+            <h4>{t("coach.cards.council", { n: council.length })}</h4>
+            <ul className="coach-report__understanding">
+              {council.map((c) => (
+                <li key={c.scholarId} dir="auto">
+                  <strong>{c.name}</strong><span className="coach-report__meta"> · {c.concept}</span>
+                  {c.takeaway && <p>{c.takeaway}</p>}
+                  {c.suggestion && <p>{c.suggestion}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {door && (
+          <section className="coach-report__section" data-testid="coach-report-actions">
+            <h4>{t("coach.report.actions")}</h4>
+            {keepActions.length > 0 && (
+              <section className="coach-report__section coach-report__save-advice">
+                <h4>{t("coach.report.keepAdvice")}</h4>
+                <div className="coach-report__save-list">
+                  {keepActions.map(({ key, label, sourceId, action }) => (
+                    <div key={key} className="coach-report__save-row" role="group" aria-label={label} aria-describedby={sourceId}>
+                      <span className="coach-report__save-label">{label}</span>
+                      {action}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {hasTools && <div className="coach-report__tools">
+              {contract.handoffNotes?.teacher && (
+                <button type="button" onClick={() => onAddToHandoff(contract.handoffNotes.teacher)}>
+                  <Icon name="send" size={17} />{t("coach.cards.teacherNote")}
+                </button>
+              )}
+              {contract.handoffNotes?.professional && (
+                <button type="button" data-testid="coach-professional-note" onClick={() => onAddToHandoff(contract.handoffNotes.professional, "pediatrician")}>
+                  <Icon name="send" size={17} />{t("coach.cards.professionalNote")}
+                </button>
+              )}
+              {docNote && (
+                <button type="button" className="coach-report__doc-handoff" data-testid="coach-doc-handoff" onClick={() => onAddToHandoff(docNote, "pediatrician")}>
+                  <Icon name="send" size={17} />{t("coach.doc.toConsult")}
+                </button>
+              )}
+              {onPrepareVisit && (
+                <button type="button" data-testid="coach-prepare-visit" onClick={onPrepareVisit} aria-label={t("coach.specialist.aria")}>
+                  <Icon name="stethoscope" size={17} />{t("coach.specialist.cta")}
+                </button>
+              )}
+              {!council?.length && onGoDeeper && (
+                <button type="button" data-testid="coach-go-deeper" onClick={onGoDeeper}>
+                  <Icon name="group" size={18} />{t("coach.cards.goDeeper")}
+                </button>
+              )}
+            </div>}
+            {reads.length > 0 && (
+              <div className="coach-report__reads" data-testid="coach-go-deeper-reads">
+                <span className="coach-report__meta">{t("learn.goDeeper")}</span>
+                {reads.map((card) => (
+                  <button key={card.id} type="button" onClick={() => onRead?.(card.id)}>
+                    <Icon name="local_library" size={17} /><span dir="auto">{card.title}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        {onManageMemory && !reviewUnavailable && (contract.memoryProposals?.length ?? 0) > 0 && (
+          <button type="button" className="coach-report__review" onClick={onManageMemory}>{t("coach.memory.reviewChip")}</button>
+        )}
+        {memoryRow}
+        {feedback}
+      {/* How this answer was made: the lens and area chips, the count-free
+          "you decide" line (EXTRA-TALK) and the way to how Arbor decides. An
+          answer led by the urgent safety line carries no "you decide" line. */}
+      {chips.length > 0 && <div className="coach-report__chips">{chips}</div>}
+      {provenance && !prominentHelp && (
+        <p className="coach-provenance" data-testid="coach-provenance">
+          <Icon name="verified" size={14} />
+          <span>{t(provenanceKey(contract, provenance.topic))}</span>
+        </p>
+      )}
+      <div className="coach-report__attribution">
+        <TrustLink surface="coach-answer" />
+      </div>
+    </>
+  );
+  const seeLabel = sideSlot ? view.listedBeside : seeOpen ? t("answer.sources.hide") : t("answer.sources.see");
+
   return (
+    <div className="answer-wrap" data-testid="coach-answer-wrap" data-split={sideSlot ? "true" : undefined}>
     <article
       className="coach-report answer"
       data-testid="coach-answer-cards"
@@ -729,23 +922,19 @@ export default function CoachAnswerCards({
           <b>{childFirstName ? t("answer.about", { name: childFirstName }) : t("answer.title")}</b>
           <span className="answer-about__from">
             {basedOn ? t("answer.sources.record") : t("answer.sources.general")}
-            {hasSeeThem && <>
-              {" · "}
-              <button type="button" className="answer-about__see" aria-expanded={seeOpen} aria-controls={seeId} id={`${seeId}-toggle`} data-testid="answer-see-them" onClick={() => toggle("see")}>
-                {seeOpen ? t("answer.sources.hide") : t("answer.sources.see")}
-              </button>
-            </>}
+            {" · "}
+            <button type="button" className="answer-about__see" aria-expanded={sideSlot ? undefined : seeOpen} aria-controls={seeId} id={`${seeId}-toggle`} data-testid="answer-see-them"
+              onClick={() => {
+                if (!sideSlot) { toggle("see"); return; }
+                const column = document.getElementById(seeId);
+                column?.focus?.({ preventScroll: true });
+                column?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+              }}>
+              {seeLabel}
+            </button>
           </span>
         </div>
       </header>
-      {hasSeeThem && (
-        <div id={seeId} role="region" aria-labelledby={`${seeId}-toggle`} hidden={!seeOpen} className="answer-used" data-testid="answer-used">
-          {used}
-          {sourceList}
-          {chips.length > 0 && <div className="coach-report__chips">{chips}</div>}
-          <p className="coach-report__meta">{t("answer.sources.note")}</p>
-        </div>
-      )}
 
       {sections.length > 0 && (
         <div className="answer-path" data-testid="answer-path" data-sections={sections.length}>
@@ -764,168 +953,8 @@ export default function CoachAnswerCards({
         </div>
       )}
 
+      {/* The receipt (inside AnswerActions) is the card's last element. */}
       {host && <AnswerActions contract={contract} kind={kind} lang={lang} host={host} />}
-
-      {remainder.context && disclosure("context", t("coach.report.context"), "coach-report-context",
-        <MarkdownBlock text={remainder.context} className="coach-report__lead" />
-      )}
-
-      {contract.nonDiagnosticHypotheses?.length > 0 && disclosure("why", t("coach.cards.why"), "coach-report-understanding",
-        <ul className="coach-report__understanding">
-          {contract.nonDiagnosticHypotheses.map((h, i) => (
-            <li key={i} dir="auto"><strong>{h.label}</strong>{h.rationale && <p>{h.rationale}</p>}</li>
-          ))}
-        </ul>
-      )}
-
-      {hasDetails && disclosure("details", t("coach.report.details"), "coach-report-details", <>
-        {moreSteps.length > 0 && (
-          <section className="coach-report__section">
-            <h4>{t("coach.cards.moreSteps")}</h4>
-            <ol className="coach-report__steps" start={stepOffset + 1}>
-              {moreSteps.map((step, index) => (
-                <li key={index}>
-                  <span className="coach-report__step-number" aria-hidden="true">{stepOffset + index + 1}</span>
-                  <div className="coach-report__step-content"><p id={`${reportId}-step-${stepOffset + index}`} dir="auto">{step}</p></div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-        <div className="coach-report__considerations">
-          {remainder.observe.length > 0 && (
-            <section className="coach-report__section" data-testid="coach-report-observe">
-              <h4><Icon name="visibility" size={18} />{t("coach.cards.watchFor")}</h4>
-              <ul className="coach-report__list">
-                {remainder.observe.map((line, index) => <li key={index} id={`${reportId}-observe-${index}`} dir="auto">{line}</li>)}
-              </ul>
-            </section>
-          )}
-          {contract.avoid?.length > 0 && (
-            <section className="coach-report__section" data-testid="coach-report-avoid">
-              <h4>{t("coach.cards.avoid")}</h4>
-              <ul className="coach-report__list">{contract.avoid.map((line, index) => <li key={index} dir="auto">{line}</li>)}</ul>
-            </section>
-          )}
-        </div>
-      </>)}
-
-      {doc && disclosure("document", doc.documentType ? t("coach.doc.titleTyped", { type: doc.documentType }) : t("coach.doc.title"), "coach-report-document",
-        <div className="coach-report__document">
-          {doc.keyPoints.length > 0 && <section className="coach-report__section">
-            <h4>{t("coach.doc.keyPoints")}</h4>
-            <ul className="coach-report__list">{doc.keyPoints.map((point, i) => <li key={i} dir="auto">{point}</li>)}</ul>
-          </section>}
-          {docQuestions.length > 0 && <section className="coach-report__section">
-            <h4>{t("coach.doc.askPro")}</h4>
-            <ul className="coach-report__list">{docQuestions.map((q, i) => <li key={i} dir="auto">{q}</li>)}</ul>
-          </section>}
-          {docHandoff && <p dir="auto">{docHandoff}</p>}
-          {doc.suggestedMemory.length > 0 && onProposeMemory && <section className="coach-report__section">
-            <h4>{t("coach.doc.remember")}</h4>
-            <ul className="coach-report__list" data-testid="coach-doc-memory">
-              {doc.suggestedMemory.map((fact, i) => (
-                <li key={i}>
-                  <p dir="auto">{fact}</p>
-                  <button type="button" aria-busy={proposed[i] === "saving"} disabled={proposed[i] === "saving" || proposed[i] === "saved"} onClick={() => void proposeFact(fact, i)}>
-                    <Icon name={proposed[i] === "saved" ? "check" : "bookmark_add"} size={16} />
-                    {proposed[i] === "saving" ? t("coach.doc.saving") : proposed[i] === "saved" ? t("coach.doc.saved") : proposed[i] === "error" ? t("coach.doc.retry") : t("coach.doc.save")}
-                  </button>
-                  {proposed[i] === "saved" && <span className="sr-only" role="status">{t("coach.doc.saved")}</span>}
-                  {proposed[i] === "error" && <p role="alert" className="coach-report__meta">{t("coach.doc.error")}</p>}
-                </li>
-              ))}
-            </ul>
-            <p className="coach-report__meta">{t("coach.doc.pendingNote")}</p>
-          </section>}
-        </div>, <Icon name="description" size={18} />
-      )}
-
-      {council && council.length > 0 && disclosure("council", t("coach.cards.council", { n: council.length }), "coach-report-council",
-        <ul className="coach-report__understanding">
-          {council.map((c) => (
-            <li key={c.scholarId} dir="auto">
-              <strong>{c.name}</strong><span className="coach-report__meta"> · {c.concept}</span>
-              {c.takeaway && <p>{c.takeaway}</p>}
-              {c.suggestion && <p>{c.suggestion}</p>}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {door && disclosure("actions", t("coach.report.actions"), "coach-report-actions", <>
-        {keepActions.length > 0 && (
-          <section className="coach-report__section coach-report__save-advice">
-            <h4>{t("coach.report.keepAdvice")}</h4>
-            <div className="coach-report__save-list">
-              {keepActions.map(({ key, label, sourceId, action }) => (
-                <div key={key} className="coach-report__save-row" role="group" aria-label={label} aria-describedby={sourceId}>
-                  <span className="coach-report__save-label">{label}</span>
-                  {action}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-        {hasTools && <div className="coach-report__tools">
-          {contract.handoffNotes?.teacher && (
-            <button type="button" onClick={() => onAddToHandoff(contract.handoffNotes.teacher)}>
-              <Icon name="send" size={17} />{t("coach.cards.teacherNote")}
-            </button>
-          )}
-          {contract.handoffNotes?.professional && (
-            <button type="button" data-testid="coach-professional-note" onClick={() => onAddToHandoff(contract.handoffNotes.professional, "pediatrician")}>
-              <Icon name="send" size={17} />{t("coach.cards.professionalNote")}
-            </button>
-          )}
-          {docNote && (
-            <button type="button" className="coach-report__doc-handoff" data-testid="coach-doc-handoff" onClick={() => onAddToHandoff(docNote, "pediatrician")}>
-              <Icon name="send" size={17} />{t("coach.doc.toConsult")}
-            </button>
-          )}
-          {onPrepareVisit && (
-            <button type="button" data-testid="coach-prepare-visit" onClick={onPrepareVisit} aria-label={t("coach.specialist.aria")}>
-              <Icon name="stethoscope" size={17} />{t("coach.specialist.cta")}
-            </button>
-          )}
-          {!council?.length && onGoDeeper && (
-            <button type="button" data-testid="coach-go-deeper" onClick={onGoDeeper}>
-              <Icon name="group" size={18} />{t("coach.cards.goDeeper")}
-            </button>
-          )}
-        </div>}
-        {reads.length > 0 && (
-          <div className="coach-report__reads" data-testid="coach-go-deeper-reads">
-            <span className="coach-report__meta">{t("learn.goDeeper")}</span>
-            {reads.map((card) => (
-              <button key={card.id} type="button" onClick={() => onRead?.(card.id)}>
-                <Icon name="local_library" size={17} /><span dir="auto">{card.title}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {memoryRow}
-        {feedback}
-      </>)}
-
-      <footer className="coach-report__footer" data-testid="coach-answer-footer">
-        {/* EXTRA-TALK: one muted line, never a verdict, never a number. An
-            answer led by the urgent safety line carries no "you decide" line. */}
-        {provenance && !prominentHelp && (
-          <p className="coach-provenance" data-testid="coach-provenance">
-            <Icon name="verified" size={14} />
-            <span>{t(provenanceKey(contract, provenance.topic))}</span>
-          </p>
-        )}
-        <div className="coach-report__attribution">
-          <TrustLink surface="coach-answer" />
-        </div>
-        {onManageMemory && !reviewUnavailable && (contract.memoryProposals?.length ?? 0) > 0 && (
-          <button type="button" className="coach-report__review" onClick={onManageMemory}>{t("coach.memory.reviewChip")}</button>
-        )}
-        {!door && memoryRow}
-        {!door && feedback}
-      </footer>
       {copyFallback !== null && (
         <label className="coach-report__copy-fallback">
           <span>{inputText(lang, "companion.input.select-the-text-to-copy-it")}</span>
@@ -933,5 +962,19 @@ export default function CoachAnswerCards({
         </label>
       )}
     </article>
+    <AnswerSide id={seeId} toggleId={`${seeId}-toggle`} open={seeOpen} onClose={() => toggle("see")} slot={sideSlot} title={view.sheetTitle} makes={makesGroup}>
+      {usedGroup}
+    </AnswerSide>
+    {/* The answer's remaining tools: one quiet link, closed until asked. */}
+    <div className="answer-more">
+      <button type="button" className="answer-more__toggle" id={`${moreId}-toggle`} aria-expanded={moreOpen} aria-controls={moreId} data-testid="answer-more-toggle" onClick={() => toggle("more")}>
+        {view.moreTitle}
+        <Icon name="expand_more" size={18} className="answer-more__chev" />
+      </button>
+      <div id={moreId} role="region" aria-labelledby={`${moreId}-toggle`} hidden={!moreOpen} className="answer-more__body" data-testid="answer-more">
+        {more}
+      </div>
+    </div>
+    </div>
   );
 }

@@ -37,8 +37,9 @@ const TABLE_A: Record<ActiveTab, HomeId> = {
   development: "child", milestones: "child", language: "child", screening: "child", copilot: "child",
   // Journal / Profile → My child (strengths is retired to profile)
   journal: "child", timeline: "child", profile: "child", memory: "child", strengths: "child", science: "child",
-  // Behaviors → My child; plans and the retired routines → Now › Plans (v10, see above)
-  behaviors: "child", plans: "now", routines: "now",
+  // Behaviors → My child; plans and the retired routines → Together (NOW-09: routines and
+  // plans are the child's, DS-Scope §1; v10 had put them under Now › Plans)
+  behaviors: "child", plans: "together", routines: "together",
   // Practice → Together (journey is retired to practice; Daily Play is play the family shares)
   practice: "together", speech: "together", mimic: "together", feelings: "together", adventures: "together", journey: "together", "daily-play": "together",
   // H19 (Arbor 2.0 R2): Together › Programs
@@ -129,14 +130,14 @@ describe("v3 IA-04 · Back returns to a place", () => {
     }
   });
 
-  it("Behaviors returns to My child, not Now; Plans and Routines sit in Now (v10)", () => {
+  it("Behaviors returns to My child, not Now; Plans and Routines sit in Together (NOW-09)", () => {
     // Before IA-04 the Behaviors hub fell through to Now.
     expect(placeForTab("behaviors").tab).toBe("development");
     expect(placeForTab("behaviors").id).toBe("child");
     // v10 re-pin: Plans is Now's third pill; a routine started in Together
     // becomes a plan there.
-    expect(placeForTab("plans").id).toBe("now");
-    expect(placeForTab("routines").id).toBe("now");
+    expect(placeForTab("plans").id).toBe("together");
+    expect(placeForTab("routines").id).toBe("together");
   });
 
   it("old deep links keep the place of the route they now land on", () => {

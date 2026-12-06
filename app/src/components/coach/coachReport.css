@@ -185,10 +185,11 @@
    Colour sits on the header and its icon only; text stays ink. Logical
    properties throughout, so Hebrew mirrors. Nothing here animates unless the
    parent allows motion. */
-.coach-report.answer { padding: 18px; border-radius: 24px; background: var(--arbor-paper-elevated); }
+/* ANSWER-10: the card lifts off the page, board e2 on a phone, e3 from 600 px. */
+.coach-report.answer { --answer-e2: 0 0 0 1px color-mix(in srgb, var(--arbor-ink) 6%, transparent), 0 12px 32px -18px color-mix(in srgb, var(--arbor-ink) 28%, transparent); padding: 18px; border-radius: 24px; background: var(--arbor-paper-elevated); box-shadow: var(--answer-e2); }
 .answer > * + * { margin-block-start: 16px; }
 @container (min-width: 600px) {
-  .coach-report.answer { padding: 26px 32px; border-radius: 28px; }
+  .coach-report.answer { padding: 26px 32px; border-radius: 28px; box-shadow: var(--arbor-shadow-primary); }
   .answer > * + * { margin-block-start: 22px; }
 }
 /* The wide grid of the v10.3 layer does not apply to the reading path. */
@@ -272,7 +273,10 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
 .answer-step__n { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--arbor-a-do); color: var(--arbor-a-do); font-size: 12.5px; font-weight: 700; }
 .answer-step__n.is-first { background: var(--arbor-a-do); color: var(--arbor-on-accent); box-shadow: none; }
 .answer-step__n.is-tried { background: var(--arbor-k-plan); color: var(--arbor-on-accent); box-shadow: none; }
+/* ANSWER-07: only step 1 is emphasised; the row is a button, whose own weight must not bold the rest. */
+.answer-step__text { font-weight: 400; }
 .answer-step:first-child .answer-step__text { font-weight: 600; }
+@container (min-width: 600px) { .answer-step__row { font-size: 16.5px; line-height: 1.45; } }
 .answer-step[data-state="accepted"] .answer-step__text { color: var(--arbor-ink-soft); }
 .answer-step__go { color: var(--arbor-muted); }
 .answer-step__undo { display: inline-flex; align-items: center; min-block-size: var(--touch-min); min-inline-size: var(--touch-min); justify-content: center; padding-inline: 8px; color: var(--arbor-clay-deep); font-size: var(--t-sm); font-weight: 600; }
@@ -285,8 +289,13 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
 .answer-say__bubble { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-start-start-radius: 20px; border-start-end-radius: 20px; border-end-end-radius: 20px; border-end-start-radius: 6px; background: var(--arbor-a-say-w); }
 .answer-say__words { flex: 1; min-inline-size: 0; margin: 0; font-family: var(--font-display); font-style: italic; font-size: 16.5px; line-height: 1.38; color: var(--arbor-ink); overflow-wrap: anywhere; }
 @container (min-width: 600px) { .answer-say__words { font-size: 21px; } .answer-say__bubble { padding: 14px 16px; } }
-.answer-say__speak { flex: none; justify-content: center; min-block-size: 44px; min-inline-size: 44px; border-radius: 999px; padding-inline: 12px; background: var(--arbor-paper-elevated); }
-.answer-say__speak > span { font-size: var(--t-sm); }
+/* ANSWER-06: one filled teal circle, 36 on a phone, 44 from 600 px; the word is its accessible name only.
+   The 36 px circle keeps a 44 px hit area through its margin-free touch overhang. */
+.answer-say__speak { position: relative; display: grid !important; place-items: center; flex: none; inline-size: 36px; block-size: 36px; min-inline-size: 0 !important; min-block-size: 0 !important; padding: 0; border-radius: 50%; background: var(--arbor-a-say); color: var(--arbor-on-accent) !important; }
+.answer-say__speak::before { content: ""; position: absolute; inset: -4px; }
+.answer-say__speak > span:not(.msr) { display: none; }
+.answer-say__speak[aria-pressed="true"] { background: var(--arbor-ink); }
+@container (min-width: 600px) { .answer-say__speak { inline-size: 44px; block-size: 44px; } .answer-say__speak::before { inset: 0; } }
 .answer-say__controls { display: flex; justify-content: flex-end; }
 .answer-say__copy { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--touch-min); padding-inline: 8px; color: var(--arbor-muted); font-size: var(--t-sm); font-weight: 600; }
 
@@ -308,11 +317,21 @@ button.answer-step__row:hover { background: var(--arbor-a-do-w); }
   .answer-buttons[data-count="2"] { grid-template-columns: 1.3fr 1fr; }
   .answer-buttons[data-count="1"] { grid-template-columns: minmax(0, 360px); }
   .answer-buttons > :first-child { grid-column: auto; }
-  .answer-btn { min-block-size: 56px; font-size: 16px; } /* polish 2 Dec (T-Answer-D): the large pair, 56 px */
+  .answer-btn { min-block-size: 52px; font-size: 15px; } /* ANSWER-02 (T-Answer-System §2): 52 on a desk */
 }
-/* 8 · the receipt: one ink line, Undo as a text button. */
-.answer-receipt { display: grid; gap: 4px; padding: 6px 12px; border-radius: 16px; background: var(--arbor-paper-deep); }
-.answer-receipt__after { margin: 0; font-size: var(--t-sm); color: var(--arbor-ink-soft); }
+/* 8 · ANSWER-09 the receipt: an ink bar, a mint tick, white 14 px words that are
+   themselves the way to where it landed, Undo in mint. No separate Open. */
+.answer-receipt { --answer-mint: color-mix(in srgb, var(--arbor-success) 40%, var(--arbor-on-accent)); display: grid; gap: 4px; padding: 6px 8px 6px 14px; padding-inline: 14px 8px; border-radius: 16px; background: var(--arbor-ink); color: var(--arbor-on-accent); }
+.answer-receipt [data-receipt] { color: var(--arbor-on-accent) !important; font-size: 14px; line-height: 1.4; display: flex; align-items: center; gap: 10px; min-block-size: 40px; }
+.answer-receipt [data-receipt] > .msr { display: grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; margin: 0 !important; border-radius: 50%; background: var(--answer-mint); color: var(--arbor-ink); font-size: 16px !important; }
+.answer-receipt [data-testid="receipt-open"] { display: none !important; }
+.answer-receipt [data-receipt-row] > button { color: var(--answer-mint) !important; }
+.answer-receipt [data-receipt-row] > [data-receipt] { flex: 1 1 auto; min-inline-size: 0; }
+.answer-receipt [data-receipt-row] > button { margin-inline-start: auto; }
+.answer-receipt__link { color: inherit; text-decoration: none; }
+.answer-receipt__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.answer-receipt a:focus-visible, .answer-receipt button:focus-visible { outline-color: var(--answer-mint) !important; }
+.answer-receipt__after { margin: 0; padding-block-end: 4px; font-size: var(--t-sm); color: color-mix(in srgb, var(--arbor-on-accent) 84%, var(--arbor-ink)); }
 @media (max-width: 767.98px) {
   .answer-receipt { position: sticky; inset-block-end: 88px; z-index: 2; box-shadow: var(--arbor-shadow-card); }
 }
@@ -381,3 +400,45 @@ html[lang="he"] [role="dialog"]:has(.answer-form) h3[id] { text-transform: none;
 
 /* the live scaffold (state "Arriving") */
 .answer--live { container-type: inline-size; color: var(--arbor-ink); }
+
+/* ══ S6 (T-Answer-D, T-Answer-System §2) — beside the card ═══════════════════
+   What used to open under the buttons lives beside the card in three plain
+   groups (what Arbor used · what each button makes · more from this answer):
+   the answer view's side column on a desk, a sheet behind "See them" on a
+   phone, in place under "Arbor, about …" elsewhere. */
+.answer-wrap { container-type: inline-size; display: grid; gap: 14px; min-inline-size: 0; }
+.answer-side { display: grid; gap: 14px; min-inline-size: 0; color: var(--arbor-ink); }
+.answer-side[hidden] { display: none; }
+.answer-side.is-inline { padding: 14px 16px; border-radius: 18px; background: var(--arbor-paper-deep); }
+.answer-side__card { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+.answer-side.is-column .answer-side__card { padding: 18px 20px; border-radius: 22px; background: var(--arbor-paper-elevated); box-shadow: var(--arbor-shadow-card); }
+.answer-side.is-sheet .answer-side__card + .answer-side__card, .answer-side.is-inline .answer-side__card + .answer-side__card { padding-block-start: 14px; border-block-start: 1px solid var(--arbor-rule); }
+.arbor-app .answer-side__head { display: flex; align-items: center; gap: 8px; margin: 0; padding-block-end: 6px; font-family: var(--font-sans) !important; font-size: 10.5px; font-weight: 700 !important; letter-spacing: .09em; text-transform: uppercase; line-height: 1.5; }
+html[lang="he"] .arbor-app .answer-side__head { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.answer-side__head > i { display: block; flex: none; inline-size: 3px; block-size: 12px; border-radius: 2px; }
+.answer-side .coach-used-title { display: none; }
+.answer-side .coach-used { margin: 0; padding: 0; background: transparent; box-shadow: none; }
+/* beside the card the record reads as a list (T-Answer-D: one row per item, a hairline between) */
+.answer-side .coach-used-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.answer-side .coach-used-tile { padding: 10px 0; border-radius: 0; background: transparent; border-block-start: 1px solid var(--arbor-rule); }
+.answer-side .coach-used-text > b { font-size: 13px; }
+.answer-side .coach-used-text small { font-size: 12.5px; line-height: 1.45; }
+.answer-side.is-sheet [data-side="used"] > .answer-side__head { display: none; }
+.answer-side__foot { display: grid; gap: 6px; margin-block-start: 6px; padding-block-start: 8px; border-block-start: 1px solid var(--arbor-rule); }
+.answer-side__foot .coach-report__meta { margin: 0; font-size: 12px; line-height: 1.45; color: var(--arbor-muted); }
+.answer-side__note { margin: 0; padding-block-start: 8px; border-block-start: 1px solid var(--arbor-rule); font-size: 12px; line-height: 1.45; color: var(--arbor-muted); }
+.answer-makes { display: grid; margin: 0; padding: 0; list-style: none; }
+.answer-makes__row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding-block: 10px; border-block-start: 1px solid var(--arbor-rule); }
+.answer-makes__icon { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 11px; background: var(--arbor-a-do-w); color: var(--arbor-a-do); }
+.answer-makes__text { display: flex; flex-direction: column; min-inline-size: 0; }
+.answer-makes__text > b { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.answer-makes__text > span { font-size: 12px; line-height: 1.4; color: var(--arbor-muted); }
+/* S6 (T-Answer-States §4): the answer's remaining tools wait behind one quiet
+   link under the card, never a third side card or a stack of panels. */
+.answer-more { display: grid; justify-items: start; gap: 8px; min-inline-size: 0; }
+.answer-more__toggle { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; padding: 0 6px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--arbor-muted); cursor: pointer; }
+.answer-more__toggle:hover { color: var(--arbor-ink); text-decoration: underline; text-underline-offset: 3px; }
+.answer-more__toggle[aria-expanded="true"] .answer-more__chev { transform: rotate(180deg); }
+.answer-more__body { display: grid; gap: 12px; inline-size: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 18px; background: var(--arbor-paper-deep); color: var(--arbor-ink); }
+.answer-more__body[hidden] { display: none; }
+.answer-more__body > .coach-report__section + .coach-report__section { margin-block-start: 0; }

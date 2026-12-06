@@ -1,8 +1,9 @@
 /**
- * B-PLAY-20: the parent's Learn reads for the active child, synced.
+ * B-PLAY-20: the parent's Learn reads, synced. A2-03: they are the parent's
+ * own (users/{uid}/parentLearnReads), no longer one child's.
  *
- * Reads and writes the registered `learnReads` child collection through
- * `useChildCollection` — Firestore when signed in (the SDK's persistent cache
+ * Reads and writes the parent's collection through `useScopedCollection`
+ * (old per-child `learnReads` rows carried forward) — Firestore when signed in (the SDK's persistent cache
  * keeps a read made offline and sends it on reconnect), the device's
  * `arbor.learnReads.<childId>` key when signed out — so both memory modes
  * behave the same.
@@ -15,9 +16,10 @@
  * nothing is lost either way.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useChildCollection } from "../hooks/useChildCollection";
+import { useScopedCollection } from "../hooks/useScopedCollection";
+import { PARENT_LEARN_READS_COLLECTION, laterRead } from "../lib/scopeMigration";
 import { clearLearnReadLedger, markLearnCardRead, MAX_TRACKED_READS, readLearnReadIds } from "./learnReadState";
-import { LEARN_READS, learnReadIdsFromRows, learnReadMigrationRows, learnReadRow, mergeLearnReadIds, type LearnRead } from "./learnReads";
+import { learnReadIdsFromRows, learnReadMigrationRows, learnReadRow, mergeLearnReadIds, type LearnRead } from "./learnReads";
 
 /** One lift per child scope at a time, across every mounted reader. */
 const lifting = new Set<string>();
@@ -29,12 +31,15 @@ export interface LearnReads {
   markRead: (cardId: string) => void;
 }
 
-export function useLearnReads(childId: string): LearnReads {
-  const col = useChildCollection<LearnRead>(childId, LEARN_READS, {
+export function useLearnReads(childId: string, childIds: readonly string[] = [childId]): LearnReads {
+  // A2-03: the parent's own reads (users/{uid}/parentLearnReads), read first; each child's
+  // old `learnReads` rows carry forward (the later open wins a shared card).
+  const col = useScopedCollection<LearnRead>(PARENT_LEARN_READS_COLLECTION, childIds, {
     orderByField: "readAt",
     orderDir: "desc",
     max: MAX_TRACKED_READS,
     trackConfirmation: true,
+    prefer: laterRead,
   });
   const [device, setDevice] = useState<{ childId: string; ids: string[] }>(() => ({ childId, ids: readLearnReadIds(childId) }));
   const deviceIds = device.childId === childId ? device.ids : readLearnReadIds(childId);
@@ -43,7 +48,8 @@ export function useLearnReads(childId: string): LearnReads {
   const syncedIds = useMemo(() => learnReadIdsFromRows(col.items), [col.items]);
   const readIds = useMemo(() => mergeLearnReadIds(syncedIds, deviceIds), [syncedIds, deviceIds]);
 
-  const { upsert, loaded, error, confirmed, remote } = col;
+  // The device ledger lifts on the parent's own read (not waiting for the old per-child fallback).
+  const { upsert, homeLoaded: loaded, homeConfirmed: confirmed, error, remote } = col;
   useEffect(() => {
     if (!childId || !loaded || error || !confirmed || deviceIds.length === 0) return;
     const scope = `${remote ? "remote" : "local"}:${childId}`;

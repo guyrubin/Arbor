@@ -148,7 +148,7 @@ export const he: Record<string, string> = {
   "elev.family.way.title": "הדרך של המשפחה שלנו",
   "elev.family.way.empty": "עוד לא נבחרו ערכים — הוסיפו את הראשון.",
   "elev.family.way.starter": "ערכים להתחלה",
-  "elev.family.way.tone": "ארבור מדברת איתכם: {tone}",
+  "elev.family.way.tone": "ארבור מדבר איתכם: {tone}",
   "elev.family.way.edit": "עריכה",
   "elev.family.way.done": "סיום",
   "elev.rh.ritual.open": "פתחו את בניית המשפחה",

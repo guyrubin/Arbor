@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { Fig, Guide, Route, RouteHead, RouteSection, Scene, SideRail, Snap, SnapDots, StartHere, Tile, TokenLegend, type GuideStop } from "../../../design/primitives";
 import type { Composition } from "../../../design/useComposition";
@@ -13,6 +13,7 @@ import { ChallengeBook } from "./ChallengeBook";
 import { mirrorPoints, Road, zigzagPoints } from "./Road";
 import { plansCopy } from "./plansCopy";
 import { planName, stepName } from "../../../lib/plans/planNames";
+import { ChallengeRunNow, trackNightWrite, type NightWrite, type NightWriteKind } from "./ChallengeRunNow";
 
 /**
  * Challenge Plans, homed under Now › Plans (Guy, 16 Nov). One page per running
@@ -50,6 +51,8 @@ export interface ChallengeScreenProps {
   onNight: (plan: ActivePlan) => void;
   onUndoNight: (plan: ActivePlan) => void;
   onJournal: (plan: ActivePlan) => void;
+  /** V15 CC-04: the same night write as onNight / onUndoNight, awaited, for the today-first block's receipt. Absent → that block is read-only. */
+  writeNight?: (plan: ActivePlan, kind: NightWriteKind) => Promise<void>;
 }
 
 const fmt = (lang: "en" | "he", d: Date, opts: Intl.DateTimeFormatOptions) => {
@@ -160,6 +163,8 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
   const listed = [...p.composable, ...running.map((r) => r.def).filter((d) => !p.composable.some((x) => x.id === d.id))];
   const [notTonight, setNotTonight] = useState(false);
   const [journaled, setJournaled] = useState(false);
+  const [nightWrite, setNightWrite] = useState<NightWrite | null>(null);
+  const nightSeq = useRef(0);
 
   const stops: GuideStop[] = plan && !desk
     ? [
@@ -319,6 +324,18 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
     </article>
   ));
 
+  /* V15 CC-04: today first, above the plan's full page (steps, nights, the list). */
+  const runWrite = (kind: NightWriteKind) => {
+    if (!plan || !p.writeNight) return;
+    const target = plan;
+    void trackNightWrite({ id: ++nightSeq.current, planId: target.doc.id, day: dayKey(p.now), kind }, () => p.writeNight!(target, kind), setNightWrite);
+  };
+  const runNow = plan && !plan.review && (
+    <ChallengeRunNow plan={plan} now={p.now} lang={lang} write={nightWrite}
+      onRecord={p.writeNight ? () => runWrite("record") : undefined}
+      onUndo={p.writeNight ? () => runWrite("undo") : undefined} />
+  );
+
   const stepsTile = plan && book && (
     <Tile className={desk ? "x4" : undefined} icon="checklist" kind="plan" title={c.theSteps} titleId="cp-steps" link={<button type="button" className="ds-link" onClick={() => p.onChange(plan)} aria-label={s("review.change")}>{c.change}<Icon name="chevron_right" size={15} className="rtl:-scale-x-100" /></button>}>
       <ol className="stack ds-col" style={{ gap: 14, margin: 0, padding: 0, listStyle: "none" }} data-plan-steps="">
@@ -425,6 +442,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
       <Route composition={composition} tight={!desk}>
         {plan && desk && (
           <RouteSection id="cp-stage" n={1} on>
+            {runNow}
             <div className="g12" data-module="plans-challenge">
               <div className="x8" style={{ display: "flex", flexDirection: "column" }}>{stage}</div>
               <SideRail id="cp-today" n={2} title={c.today} sub={c.todaySub(childName)} titleId="cp-today-title" className="x4">{todayCards}</SideRail>
@@ -434,6 +452,7 @@ export function ChallengeScreen(p: ChallengeScreenProps) {
         {plan && !desk && (
           <>
             <RouteSection id="cp-stage" n={1} on>
+              {runNow}
               <div className="stack ds-col" style={{ gap: 12 }} data-module="plans-challenge">
                 {stage}
                 {plan.review ? (

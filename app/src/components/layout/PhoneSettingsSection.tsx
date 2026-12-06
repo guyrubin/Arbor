@@ -10,9 +10,18 @@
  *
  * D2 (1 Dec): the lock-screen card and widgets are off by default and show no
  * child's name unless the parent turns the name on (a second switch that
- * appears only while the surface is on). A surface that only the store apps
- * can draw shows "In the Arbor app for iPhone and Android" on the web
- * instead of a switch that would do nothing.
+ * appears only while the surface is on).
+ *
+ * Never overclaim (CAPS-01/02/04/07): a switch renders only where something
+ * stands behind it.
+ *  - Lock screen and widgets need the ArborPhone plugin (lib/phoneSurfaces
+ *    phoneSurfacesAvailable): Android ships it, the iOS targets are not built,
+ *    so everywhere else the row says "In the Arbor app for Android".
+ *  - Keep to Arbor from the share sheet: an iPhone has no share extension
+ *    yet, so the row says "Not on iPhone yet". Shares are text only.
+ *  - Phone alerts: in a store app (lib/push pushSupport "native-pending")
+ *    nothing can arrive yet, so the row says it comes with the next update.
+ *  - Health, watch and car listening are "not on this phone yet" rows.
  *
  * Layout: the v10.1 Settings group (.set-sec, .set-row) with small group
  * labels; one outlined action per row and no filled button.
@@ -29,7 +38,9 @@ import { setPhoneSetting, type CalendarKind, type PhoneSettings } from "../../li
 import { usePhoneSettings } from "../../lib/usePhoneSettings";
 import { loadPrefs } from "../../growth/jitaiPrefs";
 import { speakText, stopVoice } from "../../lib/voice";
-import { isNativePlatform } from "../../lib/runtime";
+import { isNativePlatform, nativePlatform } from "../../lib/runtime";
+import { phoneSurfacesAvailable } from "../../lib/phoneSurfaces";
+import { pushSupport, type PushSupport } from "../../lib/push";
 import { calendarLinkActive, googleCalendarUrl, makeCalendarLink, stopCalendarLink, updateCalendarLink, webcalUrl } from "../../lib/calendarLink";
 import { buildFamilyCalendar, calendarEventCount } from "../../lib/calendarFeed";
 import { defaultIcsEgressDeps, saveIcsFile } from "../../lib/careTrack";
@@ -89,7 +100,29 @@ function GroupLabel({ children }: { children: React.ReactNode }) {
   return <p className="set-group-label">{children}</p>;
 }
 
-export default function PhoneSettingsSection({ native = isNativePlatform }: { native?: boolean }) {
+/** An iPhone or iPad: the iOS store app, or Safari on one (no Web Share Target there either). */
+export function onIosDevice(platform: string = nativePlatform): boolean {
+  if (platform === "ios") return true;
+  if (platform !== "web" || typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
+}
+
+export interface PhoneSettingsProps {
+  /** A store app (Capacitor native shell). */
+  native?: boolean;
+  /** The ArborPhone plugin is in this binary (lock screen and widgets can draw). */
+  surfaces?: boolean;
+  /** An iPhone or iPad, where Keep to Arbor is not in the share sheet yet. */
+  ios?: boolean;
+  /** Whether this device can receive phone alerts (lib/push). */
+  push?: PushSupport;
+}
+
+export default function PhoneSettingsSection({ native = isNativePlatform, surfaces, ios, push }: PhoneSettingsProps) {
+  const canDraw = surfaces ?? phoneSurfacesAvailable();
+  const iphone = ios ?? onIosDevice();
+  const alertsPending = (push ?? pushSupport()) === "native-pending";
   const { uiLang } = useLanguage();
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
   const c = phoneSettingsCopy(lang);
@@ -167,7 +200,7 @@ export default function PhoneSettingsSection({ native = isNativePlatform }: { na
   };
   const kind = (k: CalendarKind, on: boolean) => set("calendar", { kinds: { ...s.calendar.kinds, [k]: on } });
 
-  const appOnly = (testId: string) => <span className="set-app-only" data-testid={testId}>{c.appOnly}</span>;
+  const appOnly = (testId: string, text: string = c.appOnly) => <span className="set-app-only" data-testid={testId}>{text}</span>;
 
   return (
     <section className="vt set-sec set-phone" data-testid="settings-phone" aria-labelledby="set-phone-title">
@@ -234,30 +267,34 @@ export default function PhoneSettingsSection({ native = isNativePlatform }: { na
       </div>
 
       <GroupLabel>{c.group.outside}</GroupLabel>
-      <Row icon="notifications" title={c.alerts.title} sub={c.alerts.sub(quiet)} testId="settings-phone-alerts">
-        <Switch on={s.alerts.on} label={c.alerts.title} onChange={(v) => set("alerts", { on: v })} testId="settings-phone-alerts-switch" />
+      <Row icon="notifications" title={c.alerts.title} sub={alertsPending ? c.alerts.nativeSub : c.alerts.sub(quiet)} testId="settings-phone-alerts">
+        {alertsPending
+          ? appOnly("settings-phone-alerts-pending", c.alerts.nativeLabel)
+          : <Switch on={s.alerts.on} label={c.alerts.title} onChange={(v) => set("alerts", { on: v })} testId="settings-phone-alerts-switch" />}
       </Row>
       <Row icon="bedtime" title={c.lockScreen.title} sub={c.lockScreen.sub} testId="settings-phone-lockscreen">
-        {native ? <Switch on={s.lockScreen.on} label={c.lockScreen.title} onChange={(v) => set("lockScreen", { on: v })} testId="settings-phone-lockscreen-switch" /> : appOnly("settings-phone-lockscreen-app-only")}
+        {canDraw ? <Switch on={s.lockScreen.on} label={c.lockScreen.title} onChange={(v) => set("lockScreen", { on: v })} testId="settings-phone-lockscreen-switch" /> : appOnly("settings-phone-lockscreen-app-only")}
       </Row>
-      {native && s.lockScreen.on && (
+      {canDraw && s.lockScreen.on && (
         <div className="set-subs">
           <SubSwitch label={name ? c.lockScreen.names(name) : c.lockScreen.namesGeneric} note={c.lockScreen.namesNote} on={s.lockScreen.showChildName} onChange={(v) => set("lockScreen", { showChildName: v })} testId="settings-phone-lockscreen-names" />
         </div>
       )}
       <Row icon="dashboard" title={c.widgets.title} sub={c.widgets.sub} testId="settings-phone-widgets">
-        {native ? <Switch on={s.widgets.on} label={c.widgets.title} onChange={(v) => set("widgets", { on: v })} testId="settings-phone-widgets-switch" /> : appOnly("settings-phone-widgets-app-only")}
+        {canDraw ? <Switch on={s.widgets.on} label={c.widgets.title} onChange={(v) => set("widgets", { on: v })} testId="settings-phone-widgets-switch" /> : appOnly("settings-phone-widgets-app-only")}
       </Row>
-      {native && s.widgets.on && (
+      {canDraw && s.widgets.on && (
         <div className="set-subs">
           <SubSwitch label={name ? c.widgets.names(name) : c.widgets.namesGeneric} note={c.widgets.namesNote} on={s.widgets.showChildName} onChange={(v) => set("widgets", { showChildName: v })} testId="settings-phone-widgets-names" />
         </div>
       )}
       <Row icon="ios_share" title={c.share.title} sub={c.share.sub} testId="settings-phone-share">
-        <Switch on={s.share.on} label={c.share.title} onChange={(v) => set("share", { on: v })} testId="settings-phone-share-switch" />
+        {iphone
+          ? appOnly("settings-phone-share-not-yet", c.share.notOnIphone)
+          : <Switch on={s.share.on} label={c.share.title} onChange={(v) => set("share", { on: v })} testId="settings-phone-share-switch" />}
       </Row>
       <Row icon="mic" title={c.voiceAssistant.title} sub={c.voiceAssistant.sub} testId="settings-phone-assistant">
-        {native ? <Switch on={s.voiceAssistant.on} label={c.voiceAssistant.title} onChange={(v) => set("voiceAssistant", { on: v })} testId="settings-phone-assistant-switch" /> : appOnly("settings-phone-assistant-app-only")}
+        {native ? <Switch on={s.voiceAssistant.on} label={c.voiceAssistant.title} onChange={(v) => set("voiceAssistant", { on: v })} testId="settings-phone-assistant-switch" /> : appOnly("settings-phone-assistant-app-only", c.appOnlyBoth)}
       </Row>
       <Row icon="cloud_off" title={c.offline.title} sub={c.offline.sub} testId="settings-phone-offline">
         <Switch on={s.offline.on} label={c.offline.title} onChange={(v) => set("offline", { on: v })} testId="settings-phone-offline-switch" />
@@ -266,6 +303,7 @@ export default function PhoneSettingsSection({ native = isNativePlatform }: { na
       <GroupLabel>{c.group.notYet}</GroupLabel>
       <Row icon="favorite" title={c.health.title} sub={c.health.sub} testId="settings-phone-health" />
       <Row icon="watch" title={c.watch.title} sub={c.watch.sub} testId="settings-phone-watch" />
+      <Row icon="directions_car" title={c.car.title} sub={c.car.sub} testId="settings-phone-car" />
     </section>
   );
 }

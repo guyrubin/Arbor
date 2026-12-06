@@ -160,7 +160,7 @@ describe("v3 IA-05 · a route row names its home and reads as a crumb", () => {
   });
 
   it.each(["plans", "Growth Plans", "תוכניות", "תוכניות התפתחות", translate("en", "plan.title"), translate("he", "plan.title")])(
-    "v10: Plans' name or an old one, %j, opens Now › Plans first", (query) => {
+    "v10: Plans' name or an old one, %j, opens Together › Plans first (NOW-09)", (query) => {
       for (const lang of ["en", "he"] as const) {
         h.lang = lang; h.memos = [];
         const first = render(query).ordered[0];
@@ -171,9 +171,10 @@ describe("v3 IA-05 · a route row names its home and reads as a crumb", () => {
   );
 
   it.each([
-    ["en", "Together", "Routines", ["Now", "Plans"]],
-    ["he", "ביחד", "שגרות", ["עכשיו", "תוכניות"]],
-  ] as const)("v10: a routines query reads Routines under Together with its glyph; a plan record reads Now › Plans (%s)", (lang, together, routines, plansCrumb) => {
+    // NOW-09: plans live in Together (the child's routines), so a plan record reads Together › Plans.
+    ["en", "Together", "Routines", ["Together", "Plans"]],
+    ["he", "ביחד", "שגרות", ["ביחד", "תוכניות"]],
+  ] as const)("v10: a routines query reads Routines under Together with its glyph; a plan record reads Together › Plans (%s)", (lang, together, routines, plansCrumb) => {
     h.lang = lang;
     const first = render("routines").ordered[0];
     expect(first.id).toBe("route:practice");
@@ -225,8 +226,10 @@ describe("v3 IA-05 · a route row names its home and reads as a crumb", () => {
     expect(rows.map(r => r.id)).toEqual(expected);
     expect(rows.find(r => r.id === "jump:weekly")!.label).toBe(translate(lang, "nav.pill.weekly"));
     expect(rows.find(r => r.id === "jump:overview")!.label).toBe(lang === "he" ? COMPANION_PLACES[0].he : COMPANION_PLACES[0].en);
-    rows.find(r => r.id === "jump:reports")!.go();
-    expect(h.actions.setActiveTab).toHaveBeenLastCalledWith("reports");
+    // CARE-02: Care is one page, so its jump is Care itself (People and Records left the row).
+    expect(rows.some(r => r.id === "jump:reports")).toBe(false);
+    rows.find(r => r.id === "jump:consult")!.go();
+    expect(h.actions.setActiveTab).toHaveBeenLastCalledWith("consult");
   });
 
   it("the route list the index still builds stays home by home, Sidebar order (a stable sort)", () => {

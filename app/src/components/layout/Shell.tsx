@@ -5,12 +5,10 @@ import { CarriedReceiptLine, clearCarriedReceipt, useCarriedReceipt } from "../u
 import { useArbor, ActiveTab } from "../../context/ArborContext";
 import { useToast } from "../../context/ToastContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { backTargetFor, chromeLitHome, homeForTab, isCompanionHome, placeForTab } from "../../lib/companionPlaces";
+import { backTargetFor, isCompanionHome } from "../../lib/companionPlaces";
 import { useHashQuery } from "../../hooks/useHashQuery";
-import WeekPillBadge from "../week/WeekPillBadge";
-import { sectionForTab, pillRowFor, litPillFor } from "../../lib/navigation";
+import { sectionForTab, pillRowFor, pageDrawsScope } from "../../lib/navigation";
 import { useComposition } from "../../design/useComposition";
-import { NewTag } from "../../design/primitives";
 import { useNowClock } from "../companion/useNowClock";
 import { useShellSlots } from "../../lib/shellSlots";
 import { ShellRowEndView } from "./ShellRowEnd";
@@ -19,9 +17,10 @@ import Sidebar from "./Sidebar";
 import CompanionWorkspace from "../companion/CompanionWorkspace";
 import { requestCompanionConversation } from "../../lib/companionConversation";
 import Topbar from "./Topbar";
-// IA-01 / IA-18: the Safety life-ring takes the strip slot the duplicate Ask
-// door used to hold (Ask is already a primary MobileNav tab 8mm below).
-import SafetyRing from "./SafetyRing";
+// SHELL-06 (A-System §3): the phone header is chip · PLACE › VIEW · Kids Studio. Safety and Care
+// are rows of the avatar menu (the rail holds them from md); the views open from the eyebrow.
+import PlaceEyebrow from "./PlaceEyebrow";
+import { PillTabs, usePlaceTabsState } from "./PlaceTabs";
 import ChildContextHeader from "./ChildContextHeader";
 import MobileNav from "./MobileNav";
 import PlanSheetEnsurer from "./PlanSheetEnsurer";
@@ -208,23 +207,6 @@ const tabRegistry: Record<ActiveTab, React.ComponentType> = {
   programs: TogetherProgramsTab, // H19 (Arbor 2.0 R2): Together › Programs
 };
 
-/**
- * IA-07 — the hub pill row's edge affordance. Colour keywords only: this is a
- * MASK, so only its alpha is read, and a token here would be meaningless (and
- * a raw hex would fail the palette ratchet).
- */
-const PILL_EDGE_FADE =
-  "linear-gradient(to right, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)";
-
-/** v3 IA-02 — the name the pill row's tablist announces: its home, the place
- *  or the door the route belongs to, in the reader's language. */
-function pillRowHomeName(tab: ActiveTab, lang: string, t?: (key: string) => string): string {
-  // H07: Safety names itself (its page sits under Care, but it is its own entry).
-  if (tab === "safety" && t) return t("nav.tab.safety");
-  const home = chromeLitHome(homeForTab(tab));
-  const named = home.kind === "place" ? home.place : home.door;
-  return lang === "he" ? named.he : named.en;
-}
 
 /**
  * Item 11 — the one place a route's declared contract meets its rendered tree.
@@ -293,8 +275,8 @@ export default function Shell() {
   const now = useNowClock();
   // V77: what the route puts at the end of its pill row (lib/shellSlots).
   const { rowEnd } = useShellSlots();
-  // v4: the About pill names the child ("About Mia"); without a name it is "About".
-  const childFirstName = childProfile.name?.trim().split(/\s+/)[0] ?? "";
+  // CHILD-05: a place that draws its tabs in its own head (PlaceTabs) takes them out of the band.
+  const { inHead: tabsInHead } = usePlaceTabsState();
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   // F-02: <main> is the scrollport at every width, so a tab
@@ -305,23 +287,8 @@ export default function Shell() {
   // NOT in ArborContext.setActiveTab (which would also fire for non-visual
   // state churn and would scroll-jump under the still-visible outgoing tab).
   const mainRef = useRef<HTMLElement>(null);
-  // v10: the pill row is sticky at the top of <main>, the scroll container. A
-  // section scrolled into view (a guide stop, a shelf, a jump) would land under
-  // it, so <main> keeps a top scroll padding as tall as the row (measured, so
-  // a wrapped desktop row or the phone row is covered too).
-  const shellRowRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const row = shellRowRef.current;
-    const main = mainRef.current;
-    if (!main) return;
-    if (!row) { main.style.scrollPaddingTop = ""; return; }
-    const sync = () => { main.style.scrollPaddingTop = `${Math.ceil(row.getBoundingClientRect().height) + 8}px`; };
-    sync();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(sync);
-    ro.observe(row);
-    return () => { ro.disconnect(); main.style.scrollPaddingTop = ""; };
-  });
+  // SHELL-06: no sticky pill row sits inside <main> any more (the desk's tabs are in the band,
+  // the phone's views open from the header eyebrow), so <main> keeps no row-tall scroll padding.
   // Child changes retire the entire route boundary immediately. There is no
   // outgoing-child exit to await, so reset its scroll before the new paint.
   const scrollChildRef = useRef(childProfile.id);
@@ -394,45 +361,13 @@ export default function Shell() {
   // bounded Retry available while the provider's webhook is still pending.
   useBillingReturn();
 
-  // v10 / polish 2 Dec: the home's ONE pill tablist (pillRowFor alone). One composition renders at a
-  // time: the phone sticks it under the strip; the desk sets it in the band (AB-Now-D, the white
-  // pill group). Never two copies of the row's markup.
-  const pillTabs = (
-    <div
-      role="tablist"
-      data-testid="secondary-sibling-nav"
-      aria-label={t("nav.pills.aria", { place: pillRowHomeName(activeTab, uiLang) })}
-      className="pills ds-pillrow no-scrollbar"
-      style={composition === "phone" ? { maskImage: PILL_EDGE_FADE, WebkitMaskImage: PILL_EDGE_FADE } : undefined}
-    >
-      {pillRow.map((it) => {
-        // B-ASKJB-36 (critic r1): the Kept reader is a mode of My child,
-        // not its Milestones reading — no pill reads selected there.
-        const on = it.tab === litPillFor(activeTab);
-        return (
-          <button
-            key={it.tab}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            ref={on ? activePillRef : undefined}
-            onClick={() => { void selectionHaptic(); setActiveTab(it.tab); }}
-            className={on ? "pill on" : "pill"}
-          >
-            {it.tab === "overview" && !it.labelKey
-              ? (uiLang === "he" ? placeForTab(it.tab).he : placeForTab(it.tab).en)
-              : it.tab === "profile" && childFirstName
-                ? t("nav.pill.profile.named", { name: childFirstName })
-                : t(it.labelKey ?? "nav.tab." + it.tab)}
-            {(it.tab as string) === "family-plan" && <NewTag>{t("nav.pill.new")}</NewTag>}
-            {/* H14: the needs-you count, the one badge DS-Objects draws (the Week tab). */}
-            {it.tab === "weekly" && <WeekPillBadge />}
-          </button>
-        );
-      })}
-    </div>
-  );
-  const deskPills = <div className="ds shell-band-pills">{pillTabs}</div>;
+  // v10 / polish 2 Dec: the home's ONE pill tablist (pillRowFor alone), in the desktop band
+  // (AB-Now-D, the white pill group) unless the place draws it in its own head (CHILD-05,
+  // PlaceTabs). The phone draws no row: its views open from the header eyebrow (SHELL-06).
+  const deskPills = composition === "desk" && pillRow.length > 1 && tabsInHead === 0
+    ? <div className="ds shell-band-pills"><PillTabs where="band" activePillRef={activePillRef} /></div>
+    : null;
+
 
   return (
     // AP-048: KidModeProvider wraps the shell so Topbar and KidModeOverlay share the same flag.
@@ -453,31 +388,32 @@ export default function Shell() {
       </a>
       <div
         // B-SHELL-01: two columns at every width — the third (AI rail) track is gone.
-        className="page-shell grid grid-cols-1 lg:grid-cols-[100px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] h-full min-h-0 relative transition-all duration-300 max-w-full overflow-x-hidden"
+        // SHELL-11 (DS-Spec §4): from md the icon rail (72 px) holds the places; from lg it is 100 px with names.
+        className="page-shell grid grid-cols-1 md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[100px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] h-full min-h-0 relative transition-all duration-300 max-w-full overflow-x-hidden"
       >
         <Sidebar />
 
         {/* The viewport-bounded column gives main and the launcher separate space at every width. */}
         <div className="flex flex-col min-h-0 min-w-0 h-full overflow-hidden">
-          <Topbar pills={composition === "desk" && pillRow.length > 1 ? deskPills : null} />
+          <Topbar pills={deskPills} />
           {/* v3 F-SHELL-3 (IA-03): the phone header no longer scrolls away. It
               sits in the column between the (desktop-only) Topbar and the
               workspace, outside <main>, so it stays on screen at every scroll
               position. IA-03 / IA-16 / MOB-26: ONE 44 px strip, not three rows.
 
-              H07 / H13 / H03 (Arbor 2.0, A-System §3): the scope chip at the
-              inline start (it switches the child; its menu holds Care, Pause
-              Arbor and settings), the place's name, then Safety (one tap
-              reaches a human, IA-01) and the round Kids Studio button at the
-              inline end. Search left the row: it is the Arbor Line's. Hebrew
+              H07 / H13 / H03 / SHELL-06 (Arbor 2.0, A-System §3, AB-Phone): the
+              scope chip at the inline start (it switches the child; its menu
+              holds Care, Safety, People and sharing, Pause Arbor and settings),
+              the PLACE › VIEW eyebrow (it opens the place's views), and the
+              round Kids Studio button at the inline end. No pill row and no
+              Safety ring: Safety is the menu's row and first in any urgent
+              answer. Search left the row: it is the Arbor Line's. Hebrew
               mirrors the whole row. */}
           <ChildContextHeader
             className="lg:hidden"
             identity={<AccountMenu placement="strip" />}
-            place={<span className="strip-place" data-testid="strip-place">{pillRowHomeName(activeTab, uiLang, t)}</span>}
+            place={<PlaceEyebrow />}
             actions={<div className="flex items-center gap-2">
-              {/* IA-01: Safety life-ring — one tap from every screen. */}
-              <SafetyRing />
               {/* H13: the round Kids Studio button, the row's last control (top right; mirrored in Hebrew). */}
               <KidsStudioButton variant="round" source="strip" />
             </div>
@@ -501,15 +437,12 @@ export default function Shell() {
           {/* Polish 2 Dec (AB-Now-D, A-System §2): on desktop the home's pills sit in the band
               (Topbar, above), and the page opens with the scope chip above the title, the day
               and time beside it as the eyebrow. The phone keeps its sticky pill row here. */}
-          {composition === "desk" && (
+          {/* NOW-05 (one marker per screen): a page that draws its own scope marker
+              (Week's family chip and eyebrow) gets no shell line above it. */}
+          {composition === "desk" && !pageDrawsScope(activeTab) && (
             <div className="shell-scope-line" data-testid="shell-scope-line">
               <AccountMenu placement="topbar" />
               <ShellRowEndView now={now} uiLang={uiLang} end={rowEnd} />
-            </div>
-          )}
-          {composition !== "desk" && pillRow.length > 1 && (
-            <div className="ds ds-shellrow" data-composition={composition} ref={shellRowRef}>
-              {pillTabs}
             </div>
           )}
 

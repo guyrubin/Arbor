@@ -4,42 +4,29 @@ import { Icon } from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { SectionCard, TrustSafetyBar, cardCls, Chip, type PastelKey } from "../ui/kit";
-import { TrustPanel } from "../ui/TrustPanel";
 import { RegisterShell, PlayButton, ChoiceTile, ProgressPips, MascotSay } from "../ui/playkit";
 import { GameShell } from "../kidmode/game/GameShell";
-import { BAND_LABEL, SOUND_LIBRARY, type SoundEntry } from "../../practice/content";
-import { CATEGORY_ROUNDS, EXPRESS_PROMPTS, VOCAB_SETS } from "../../practice/playContent";
-import { matchResult, ageAppropriateSoundIds, isSoundAgeAppropriate } from "../../practice/signals";
-import { scoreUtterance, recognitionLangFor, autoListenSupported } from "../../lib/speechScorer";
+import { SOUND_LIBRARY, type SoundEntry } from "../../practice/content";
+import { CATEGORY_ROUNDS, EXPRESS_PROMPTS, VOCAB_SETS, type ExpressPrompt } from "../../practice/playContent";
+import { ageAppropriateSoundIds, isSoundAgeAppropriate } from "../../practice/signals";
 import { usePracticeData } from "../../practice/usePracticeData";
 import type { PracticeEvent, SpeechAttempt, SpeechLevel } from "../../types";
 import { track } from "../../lib/analytics";
-import { api } from "../../lib/api";
+import { goToRoute } from "../../hooks/useHashQuery";
 import { isKidModeActive, noteKidActivity, subscribeKidMode } from "../../lib/kidModeGate";
 import { SpeakButton } from "../ui/SpeakButton";
 import { mediaAlreadyGranted, mediaControlHidden, resolveMediaPermission, type MediaPermission } from "../../practice/mediaPermission";
-import { platformAsrAllowed, speechScoringAllowed, voiceConsentState, VOICE_CONSENT_PURPOSE, type VoiceConsentState } from "./speechConsentGate";
 import EarlyReadingTrack from "./EarlyReadingTrack";
 import { parentDoorTarget } from "../kidmode/studioV2/studioCatalog";
 import { useKidModeEntry } from "../kidmode/useKidModeEntry";
 import { ageYearsOf } from "../../lib/age/forChild";
 
-/* Minimal typing for the (vendor-prefixed) Web Speech API. */
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-function getRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
-  const w = window as unknown as Record<string, unknown>;
-  return (w.SpeechRecognition as new () => SpeechRecognitionLike) || (w.webkitSpeechRecognition as new () => SpeechRecognitionLike) || null;
-}
+// Express-mode kind chip: copy keys, so a Hebrew session never sees the English id.
+const EXPRESS_KIND_KEY: Record<ExpressPrompt["kind"], string> = {
+  question: "prac.lang.express.kind.question",
+  scene: "prac.lang.express.kind.scene",
+  "story-starter": "prac.lang.express.kind.story-starter",
+};
 
 const LADDER: { level: SpeechLevel; labelKey: string; hintKey: string }[] = [
   { level: "word", labelKey: "prac.speech.ladder.word", hintKey: "prac.speech.ladder.word.hint" },
@@ -49,11 +36,7 @@ const LADDER: { level: SpeechLevel; labelKey: string; hintKey: string }[] = [
 
 export default function SpeechCoachTab() {
   const { childProfile, setActiveTab, seedCoach } = useArbor();
-  const { t, aiLang, uiLang } = useLanguage();
-  // AIX-S2: the auto-listen verdict path (on-device recognition + cloud scoring)
-  // is honest ONLY for English sessions — SOUND_LIBRARY targets are English.
-  // For HE, autoResult stays null and the parent-scoring floor takes over.
-  const autoVerdictOk = autoListenSupported(aiLang);
+  const { t, uiLang } = useLanguage();
   // W2-SHELLPLAY critic r1 (law 8): the sound drill is English content.
   // Critic r2 (law 6): chosen by the UI language ONLY — an English-reading
   // family whose AI language is Hebrew keeps the whole English drill.
@@ -90,8 +73,7 @@ export default function SpeechCoachTab() {
   const [expressIdx, setExpressIdx] = useState(0);
   const [languageSaved, setLanguageSaved] = useState<string | null>(null);
   // W2-SHELLPLAY critic r2: a round has an end. Words said together this round
-  // (every scored try counts — a count of the parent's own marks, never a
-  // score), and whether the last word of the round has been said.
+  // (every said-together turn counts — a count, never a rating), and whether the last word of the round has been said.
   const [roundSaid, setRoundSaid] = useState(0);
   const [roundDone, setRoundDone] = useState(false);
 
@@ -106,21 +88,19 @@ export default function SpeechCoachTab() {
   const expressPrompt = EXPRESS_PROMPTS[expressIdx % EXPRESS_PROMPTS.length];
   const fillChild = (text: string) => text.replace(/\{name\}/g, first);
 
-  // ---- Record & Compare (feature 2). Audio stays on-device; only scores persist. ----
+  // ---- Record & listen back (feature 2). CARE-03 (A2-06): the recording
+  // stays on this device for listening back. No recogniser, no cloud score
+  // call and no verdict exist on this surface in either register — Arbor
+  // keeps no speech measure; only a count of words practised is written. ----
   const [recState, setRecState] = useState<"idle" | "recording" | "review">("idle");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [heard, setHeard] = useState<string | null>(null);
-  const [autoResult, setAutoResult] = useState<SpeechAttempt["result"] | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
-  const [lastSaved, setLastSaved] = useState<SpeechAttempt["result"] | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const sittingCounted = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
-  const recogRef = useRef<SpeechRecognitionLike | null>(null);
   // B-KID-74: leaving the world while the mic permission/open is still pending
   // must not leave a live stream behind (the unmount cleanup ran before it existed).
   const unmountedRef = useRef(false);
-  const recognitionAvailable = useMemo(() => getRecognitionCtor() !== null, []);
 
   // KID-23: the record button used to render whatever the device said. On an
   // origin the parent had already blocked, the tap called getUserMedia, the
@@ -147,43 +127,9 @@ export default function SpeechCoachTab() {
     return () => { live = false; };
   }, []);
 
-  // ---- STORE-K2: voice_processing consent gate for the PLATFORM recognizer ----
-  // The browser SpeechRecognition API is not on-device (Android WebView routes
-  // the utterance to the platform speech service), so it must sit behind the
-  // SAME parental grant the cloud scoring endpoint enforces (451 fail-closed).
-  // "unknown" = grants not read yet or the read failed → no recognizer.
-  const [voiceConsent, setVoiceConsent] = useState<VoiceConsentState>("unknown");
-  const [consentChecked, setConsentChecked] = useState(false);
-  const [consentBusy, setConsentBusy] = useState(false);
-  const [consentError, setConsentError] = useState(false);
-  // Consent is a PARENT decision: the invite is never offered to a child, so in
-  // Kid Mode the tab simply runs the parent-scoring floor with no recognizer.
+  // Parent and kid registers: the kid branch (Sound Lab) renders in Kid Mode.
   const kidMode = useSyncExternalStore(subscribeKidMode, isKidModeActive);
   const micHidden = mediaControlHidden(micPermission) || (kidMode && !micGranted);
-
-  useEffect(() => {
-    let alive = true;
-    setVoiceConsent("unknown");
-    setConsentChecked(false);
-    setConsentError(false);
-    api.listConsent(childProfile.id)
-      .then((r) => { if (alive) setVoiceConsent(voiceConsentState(r.grants)); })
-      .catch(() => { if (alive) setVoiceConsent("absent"); }); // fail closed
-    return () => { alive = false; };
-  }, [childProfile.id]);
-
-  const allowVoiceConsent = async () => {
-    setConsentBusy(true);
-    setConsentError(false);
-    try {
-      await api.grantConsent({ childId: childProfile.id, purpose: VOICE_CONSENT_PURPOSE });
-      setVoiceConsent("granted");
-    } catch {
-      setConsentError(true);
-    } finally {
-      setConsentBusy(false);
-    }
-  };
 
   const cleanupAudio = () => {
     if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -194,7 +140,6 @@ export default function SpeechCoachTab() {
     // Unmount: stop any live capture and free the blob URL.
     unmountedRef.current = true;
     mediaRef.current?.stream.getTracks().forEach((t) => t.stop());
-    recogRef.current?.abort();
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -202,9 +147,6 @@ export default function SpeechCoachTab() {
   const startRecording = async () => {
     if (micHidden) return; // B-KID-41: never a permission prompt in front of the child
     setMicError(null);
-    setHeard(null);
-    setAutoResult(null);
-    setLastSaved(null);
     cleanupAudio();
     let captureStream: MediaStream | null = null;
     try {
@@ -214,7 +156,7 @@ export default function SpeechCoachTab() {
       const rec = new MediaRecorder(stream);
       chunksRef.current = [];
       rec.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
-      rec.onstop = async () => {
+      rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         if (unmountedRef.current) return; // left the world: no count, no scoring
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
@@ -224,56 +166,11 @@ export default function SpeechCoachTab() {
         // B-KID-51 (KC-08): ONE kid activity per finished sitting: the
         // first finished recording of this visit counts; more rounds do not.
         if (kidMode && !sittingCounted.current) { sittingCounted.current = true; noteKidActivity(); }
-        // Cloud upgrade: if a child-ASR provider (SoapBox/Whisper) is configured,
-        // score the recording for a more accurate result. Otherwise the on-device
-        // Web Speech transcript above remains the result; parent scoring is the floor.
-        // AIX-S2: gated on autoVerdictOk — the cloud path carries no language
-        // field and the targets are EN, so it can never be honest for HE.
-        // B-KID-03: never from the kid register (speechScoringAllowed).
-        if (speechScoringAllowed(kidMode) && level !== "story" && autoVerdictOk) {
-          try {
-            const score = await scoreUtterance({ target, sound: sound.id, level, audioBlob: blob });
-            if (score && score.source === "cloud") {
-              setHeard(score.heard ?? null);
-              setAutoResult(score.result);
-            }
-          } catch { /* keep the on-device result */ }
-        }
+        // CARE-03 (A2-06): nothing is sent to be scored, from either register.
       };
       mediaRef.current = rec;
       rec.start();
       setRecState("recording");
-
-      // STORE-K2 (WS-4.0 SDK audit, finding 2): the platform recognizer sends the
-      // child's audio to the device's speech service, so it may be constructed
-      // ONLY under an active voice_processing grant — the same purpose that gates
-      // /api/score-utterance (451 fail-closed). No grant, or not read yet → Ctor
-      // is null, nothing starts, and the parent-scoring floor carries the session.
-      // B-KID-03: and never in Kid Mode, whatever the grant says.
-      const Ctor = platformAsrAllowed(voiceConsent, kidMode) ? getRecognitionCtor() : null;
-      // AIX-S2: never render an en-US mis-transcript verdict about an HE child —
-      // the whole auto-listen path is suppressed for non-EN sessions.
-      if (Ctor && level !== "story" && autoVerdictOk) {
-        const recog = new Ctor();
-        recog.lang = recognitionLangFor(aiLang);
-        recog.interimResults = false;
-        recog.maxAlternatives = 1;
-        recog.onresult = (e) => {
-          const transcript = Array.from({ length: e.results.length }, (_, i) => e.results[i][0]?.transcript ?? "").join(" ").trim();
-          if (transcript) {
-            setHeard(transcript);
-            setAutoResult(matchResult(target, transcript).result);
-          }
-        };
-        recog.onerror = () => { /* recognition is best-effort; parent scoring is the floor */ };
-        recog.onend = () => { recogRef.current = null; };
-        recogRef.current = recog;
-        try { recog.start(); } catch {
-          // The optional platform transcript must not shut down the local
-          // recorder. Parent review/listen-back remains available unchanged.
-          recogRef.current = null;
-        }
-      }
     } catch {
       captureStream?.getTracks().forEach((track) => track.stop());
       mediaRef.current = null;
@@ -286,35 +183,10 @@ export default function SpeechCoachTab() {
   };
 
   const stopRecording = () => {
-    recogRef.current?.stop();
     if (mediaRef.current?.state === "recording") mediaRef.current.stop();
     else setRecState("idle");
   };
 
-  const saveAttempt = (result: SpeechAttempt["result"], method: SpeechAttempt["method"]) => {
-    const attempt: SpeechAttempt = {
-      id: `sp-${Date.now()}`,
-      sound: sound.id,
-      level,
-      target,
-      result,
-      method,
-      heard: method === "auto" && heard ? heard : undefined,
-      timestamp: new Date().toISOString(),
-    };
-    void data.speech.upsert(attempt);
-    setLastSaved(result);
-    setRecState("idle");
-    setHeard(null);
-    setAutoResult(null);
-    cleanupAudio();
-    track("speech_attempt", { sound: sound.id, level, result, method });
-    // N1-01-R5 / B-KID-03: saveAttempt is parent-register only now; the kid
-    // activity is counted once, when a Kid Mode recording finishes (onstop).
-    setRoundSaid((n) => n + 1);
-    if (result === "got" && itemIdx < items.length - 1) setItemIdx((i) => i + 1);
-    else if (result === "got" && level !== "story") setRoundDone(true);
-  };
   // The open loop for tomorrow: the next least-practised age-appropriate sound
   // (attempt counts only — no accuracy read), never the one just practised.
   const nextSound = useMemo(() => {
@@ -323,7 +195,7 @@ export default function SpeechCoachTab() {
     const pool = SOUND_LIBRARY.filter((s) => appropriate.has(s.id) && s.id !== sound.id);
     return pool.reduce<SoundEntry | null>((best, s) => (best === null || (tries.get(s.id) ?? 0) < (tries.get(best.id) ?? 0) ? s : best), null);
   }, [ageYearsOf(childProfile), data.stats, sound.id]);
-  const anotherRound = () => { setItemIdx(0); setRoundSaid(0); setRoundDone(false); setLastSaved(null); };
+  const anotherRound = () => { setItemIdx(0); setRoundSaid(0); setRoundDone(false); };
 
   const savePracticeEvent = (kind: PracticeEvent["kind"], correct?: boolean, meta?: string, score?: number) => {
     const event: PracticeEvent = {
@@ -349,8 +221,8 @@ export default function SpeechCoachTab() {
   const chooseCategory = (idx: number) => {
     if (categoryPick !== null) return;
     setCategoryPick(idx);
-    const option = categoryRound.options[idx];
-    savePracticeEvent("vocab-category", option.correct, categoryRound.id);
+    // CARE-03 / A2-06: a pick is practice to talk through, never marked right or wrong about the child.
+    savePracticeEvent("vocab-category", undefined, categoryRound.id);
   };
 
   const nextCategory = () => {
@@ -364,23 +236,37 @@ export default function SpeechCoachTab() {
   };
 
   // ---- Per-sound progress (feature 3) ----
-  const statForActive = data.stats.find((s) => s.sound === sound.id);
   const bands: SoundEntry["band"][] = ["early", "middle", "late"];
 
   const askCoach = (prompt: string) => {
     seedCoach({ prompt, source: "speech-coach" });
   };
 
-  const RESULT_BTN: { result: SpeechAttempt["result"]; labelKey: string; tone: PastelKey }[] = [
-    // W2-SHELLPLAY critic r1 (law 1): descriptive labels; no hue carries
-    // correctness (the tone field is no longer read for colour).
-    { result: "got", labelKey: "elev.practice.speech.result.got", tone: "sky" },
-    { result: "almost", labelKey: "elev.practice.speech.result.almost", tone: "sky" },
-    { result: "missed", labelKey: "elev.practice.speech.result.missed", tone: "sky" },
-  ];
+  // CARE-03 (CAP-Speech: "It doesn't assess speech… no speech measure"): the
+  // parent no longer rates each word (the Said it / Almost / Not yet row is
+  // gone). One neutral move counts a turn together and moves the round on.
+  // A2-06: the turn is kept as a COUNT — one speechAttempts row with the
+  // sound, level and word practised, and no `result` / `heard` field. That row
+  // feeds the try count on the sound picker and the practice moment; nothing
+  // about how it sounded is written.
+  const saidTogether = () => {
+    const practised: SpeechAttempt = {
+      id: `sp-${Date.now()}`,
+      sound: sound.id,
+      level,
+      target,
+      method: "parent",
+      timestamp: new Date().toISOString(),
+    };
+    void data.speech.upsert(practised);
+    setRoundSaid((n) => n + 1);
+    track("speech_turn", { sound: sound.id, level });
+    if (itemIdx < items.length - 1) setItemIdx((i) => i + 1);
+    else if (level !== "story") setRoundDone(true);
+  };
 
-  // KID-03: the PARENT register — the drill sheet with dose, per-sound
-  // progress, coach hand-off, consent and the language switch. Everything in
+  // KID-03: the PARENT register — the say-it-together sheet, try counts,
+  // the Care link and the language switch. Everything in
   // this branch is parent-only; the kid subset below renders in Kid Mode.
   if (!kidMode) {
   return (
@@ -397,7 +283,7 @@ export default function SpeechCoachTab() {
 
       {/* §3f row 2 / item 11 — MODULE 1 of 2: the sound drill and the two rows
           that belong to it. B-PLAY-07 order: the say-it-together card and the
-          parent scoring row follow the header; then the "about 5 minutes
+          parent's said-it-together turn follow the header; then the "about 5 minutes
           together" guide line; then the sound picker. One module, one job. */}
       <section data-module="speech-practice" className="space-y-6">
 
@@ -420,16 +306,15 @@ export default function SpeechCoachTab() {
           </button>
         </SectionCard>
       ) : (
-      <SectionCard title={`${sound.label} · ${sound.ipa}`} icon={<Icon name="mic" size={20} />} tone="sky"
-        action={<Chip tone="sky">{t("prac.speech.typicalAge", { age: sound.typicalAge })}</Chip>}>
+      <SectionCard title={`${sound.label} · ${sound.ipa}`} icon={<Icon name="mic" size={20} />} tone="sky">
         <p className="text-xs rounded-xl p-3 mb-4" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)" }}>
           <b>{t("prac.speech.modelLabel")}</b> {sound.cue}
         </p>
 
         {/* Target — the say-it-together card. W2-SHELLPLAY critic r1: flat
             paper with a hairline (no decorative gradient); the parent's
-            scoring row sits INSIDE it, directly under Back/Next, so the
-            primary move is on the fold; Record and the consent invite follow. */}
+            said-it-together turn sits INSIDE it, directly under Back/Next, so
+            the primary move is on the fold; Record (local listen-back) follows. */}
         <div className="rounded-[var(--play-radius-lg)] p-5 sm:p-6 text-center mb-4" style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
           <p className="text-[12px] uppercase font-extrabold tracking-wider mb-3" style={{ color: "var(--arbor-sky-ink)" }}>
             {level === "story" ? t("prac.speech.target.story") : t("prac.speech.target.together", { current: itemIdx + 1, total: items.length })}
@@ -450,7 +335,7 @@ export default function SpeechCoachTab() {
             </div>
           )}
 
-          {/* Parent scoring — the universal floor, and the declared primaryMove
+          {/* The parent's turn (CARE-03: a count, never a rating) — the declared primaryMove
               for #/speech ("complete-speech-round"). W2-SHELLPLAY critic r1 (law
               1): ONE neutral treatment — no hue carries correctness; critic r2:
               no gradient on any result either (hue ranked "Said it" again);
@@ -461,6 +346,9 @@ export default function SpeechCoachTab() {
           <div data-testid="speech-round-done" className="mt-5 pt-4 text-start space-y-3" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
             <p className="t-base font-bold" style={{ color: "var(--arbor-ink)" }}>
               {t(roundSaid === 1 ? "elev.practice.speech.roundDone.one" : "elev.practice.speech.roundDone", { n: roundSaid })}
+            </p>
+            <p data-testid="speech-round-kept" className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>
+              {t("elev.practice.speech.roundDone.kept", { name: first })}
             </p>
             {nextSound && (
               <p className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>
@@ -481,21 +369,13 @@ export default function SpeechCoachTab() {
             {kidModeStep}
           </div>
           ) : (
-          <div className="mt-5 pt-4 flex flex-wrap items-center justify-center gap-2" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
-            <span className="w-full text-[12px] font-bold" style={{ color: "var(--arbor-muted)" }}>{t("prac.speech.howDidItSound")}</span>
-            {RESULT_BTN.map((b) => (
-              <button key={b.result} onClick={() => saveAttempt(b.result, "parent")}
-                data-testid={`speech-result-${b.result}`}
-                className="text-[13px] font-extrabold px-4 min-h-[44px] rounded-xl transition active:scale-[0.98]"
-                style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
-                {t(b.labelKey)}
-              </button>
-            ))}
-            {lastSaved && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-bold" style={{ color: "var(--arbor-ink-soft)" }}>
-                <Icon name="check" size={14} /> {t("prac.read.saved")}
-              </span>
-            )}
+          <div data-testid="speech-turn-row" className="mt-5 pt-4 flex flex-wrap items-center justify-center gap-2" style={{ borderTop: "1px solid var(--arbor-rule)" }}>
+            <button type="button" onClick={saidTogether} data-testid="speech-said-together"
+              className="text-[13px] font-extrabold px-5 min-h-[44px] rounded-xl transition active:scale-[0.98]"
+              style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}>
+              {t("prac.speech.saidTogether")}
+            </button>
+            <span className="w-full text-[12px]" style={{ color: "var(--arbor-muted)" }}>{t("prac.speech.saidTogether.hint", { name: first })}</span>
           </div>
           )}
           </div>
@@ -509,7 +389,7 @@ export default function SpeechCoachTab() {
         </div>
 
         {/* Ladder — 44 px tabs (W2-SHELLPLAY critic r1). Critic r2: BELOW the
-            scoring row, so the round is scored on the fold at 375. */}
+            said-it-together turn, so the round moves on the fold at 375. */}
         <div role="tablist" aria-label={t("prac.speech.ladder.aria")} className="flex flex-wrap items-center gap-2 mb-4">
           {LADDER.map((l) => {
             const on = l.level === level;
@@ -541,68 +421,13 @@ export default function SpeechCoachTab() {
               <audio src={audioUrl} controls className="h-8" />
             </span>
           )}
-          {(!recognitionAvailable || !autoVerdictOk) && (
-            <span className="text-[12px]" style={{ color: "var(--arbor-muted)" }}>
-              <Icon name="mic_off" size={12} className="inline me-1" />
-              {!autoVerdictOk ? t("prac.speech.parentJudged") : t("prac.speech.noAutoListen")}
-            </span>
-          )}
+          {/* CARE-03 / A2-06: the recording is for listening back only. */}
+          <span data-testid="speech-record-local" className="text-[12px]" style={{ color: "var(--arbor-muted)" }}>
+            {t("prac.speech.recordLocal")}
+          </span>
         </div>
         {micError && <p className="text-[12px] mb-3" style={{ color: "var(--arbor-pink-ink)" }}>{micError}</p>}
 
-        {/* STORE-K2 consent invite — parent surface only. W2-SHELLPLAY critic
-            r1: a one-line door (closed disclosure) after the scoring row; the
-            TrustPanel and the consent opens on tap. Instant listening stays
-            off until the grown-up allows it; practice works fully without it. */}
-        {!kidMode && voiceConsent === "absent" && recognitionAvailable && autoVerdictOk && (
-          <details data-testid="speech-consent-door" className="rounded-2xl mb-3" style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
-            <summary className="list-none cursor-pointer flex items-center gap-1.5 px-3 min-h-[44px] text-xs font-extrabold" style={{ color: "var(--arbor-ink)" }}>
-              <Icon name="hearing" size={14} style={{ color: "var(--arbor-green-ink)" }} />
-              {t("prac.speech.voiceConsent.title")}
-              <Icon name="expand_more" size={16} className="ms-auto" style={{ color: "var(--arbor-muted)" }} />
-            </summary>
-            <div className="px-3 pb-3 space-y-2.5">
-            <p className="text-[12px] leading-snug" style={{ color: "var(--arbor-muted)" }}>
-              {t("prac.speech.voiceConsent.body", { name: first })}
-            </p>
-            <TrustPanel
-              tone="panel"
-              uses={[t("prac.speech.voiceConsent.uses")]}
-              stores={[t("prac.speech.voiceConsent.stores")]}
-              controls={[t("prac.speech.voiceConsent.controls")]}
-            />
-            <label className="flex items-start gap-2 text-[12px] leading-snug cursor-pointer" style={{ color: "var(--arbor-ink)" }}>
-              <input type="checkbox" checked={consentChecked} onChange={(e) => setConsentChecked(e.target.checked)} className="mt-0.5" style={{ accentColor: "var(--arbor-clay)" }} />
-              <span>{t("prac.speech.voiceConsent.checkbox", { name: first })}</span>
-            </label>
-            <button
-              type="button"
-              onClick={() => void allowVoiceConsent()}
-              disabled={!consentChecked || consentBusy}
-              className="text-xs font-extrabold px-3.5 min-h-[44px] rounded-xl transition disabled:opacity-40"
-              style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", border: "1px solid var(--arbor-rule)" }}
-            >
-              {t("prac.speech.voiceConsent.cta")}
-            </button>
-            {consentError && (
-              <p className="text-[12px]" style={{ color: "var(--arbor-pink-ink)" }}>{t("prac.speech.voiceConsent.error")}</p>
-            )}
-            </div>
-          </details>
-        )}
-
-        {heard && (
-          <div className="rounded-xl p-3 mb-3 text-xs flex items-center gap-2" style={{ background: "var(--arbor-sky-soft)", color: "var(--arbor-sky-ink)" }}>
-            <Icon name="hearing" size={16} className="flex-shrink-0" />
-            <span>{t("prac.speech.heardPrefix")} <b>&ldquo;{heard}&rdquo;</b>{autoResult && <> — {t("prac.speech.heardLooksLike")} <b>{autoResult === "got" ? t("prac.speech.heard.match") : autoResult === "almost" ? t("prac.speech.heard.close") : t("prac.speech.heard.different")}</b></>}</span>
-            {autoResult && (
-              <button onClick={() => saveAttempt(autoResult, "auto")}
-                className="ms-auto font-extrabold rounded-full px-3 min-h-[44px]" style={{ background: "var(--arbor-paper-elevated)", color: "var(--arbor-sky-ink)", border: "1px solid var(--arbor-rule)" }}>
-                {t("prac.speech.saveScore")}
-              </button>
-            )}
-          </div>
-        )}
       </SectionCard>
       )}
 
@@ -620,6 +445,12 @@ export default function SpeechCoachTab() {
         <p className="text-[12px]" style={{ color: "var(--arbor-muted)" }}>
           {t("elev.practice.speech.littleOften")}
         </p>
+        {/* CARE-03: the therapist's home practice lives in Care (CAP-Speech), not here. */}
+        <button type="button" data-testid="speech-care-practice" onClick={() => goToRoute("consult", { view: "practice", who: "slp" })}
+          className="mt-3 inline-flex min-h-[44px] items-center gap-1 text-start text-[13px] font-bold" style={{ color: "var(--arbor-sky-ink)" }}>
+          {t("prac.speech.carePractice", { name: first })}
+          <Icon name={uiLang === "he" ? "chevron_left" : "chevron_right"} size={16} />
+        </button>
       </div>
 
       {/* Sound Studio (feature 1): age-banded sound picker — English sounds, so
@@ -629,12 +460,11 @@ export default function SpeechCoachTab() {
         <div className="space-y-4">
           {bands.map((band) => (
             <div key={band}>
-              <p className="text-[12px] uppercase font-bold tracking-wider mb-2" style={{ color: "var(--arbor-muted)" }}>{BAND_LABEL[band]}</p>
+              <p className="text-[12px] uppercase font-bold tracking-wider mb-2" style={{ color: "var(--arbor-muted)" }}>{t(`prac.speech.band.${band}`)}</p>
               <div className="flex flex-wrap gap-2">
                 {SOUND_LIBRARY.filter((s) => s.band === band).map((s) => {
                   const on = s.id === soundId;
                   const st = data.stats.find((x) => x.sound === s.id);
-                  const appropriate = isSoundAgeAppropriate(s.band, ageYearsOf(childProfile));
                   return (
                     <button
                       key={s.id}
@@ -642,8 +472,8 @@ export default function SpeechCoachTab() {
                       className="play-pressable min-w-[52px] h-[52px] px-3 rounded-2xl text-base font-extrabold transition inline-flex items-center justify-center gap-1"
                       style={on
                         ? { background: "var(--arbor-clay)", color: "var(--arbor-on-accent)", boxShadow: "var(--shadow-sm)" }
-                        : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)", border: "2px solid var(--arbor-rule)", opacity: appropriate ? 1 : 0.5 }}
-                      title={appropriate ? t("prac.speech.sound.tip", { label: s.label, age: s.typicalAge }) : t("prac.speech.sound.tipLate", { label: s.label, age: s.typicalAge, name: first })}
+                        : { background: "var(--arbor-paper-elevated)", color: "var(--arbor-ink)", border: "2px solid var(--arbor-rule)" }}
+                      title={st && st.attempts > 0 ? t(st.attempts === 1 ? "prac.speech.sound.tipCount.one" : "prac.speech.sound.tipCount", { label: s.label, n: st.attempts }) : s.label}
                     >
                       {s.id.toUpperCase()}
                       {/* KID-03/GP-20: a COUNT of tries, never an accuracy percentage. */}
@@ -685,13 +515,13 @@ export default function SpeechCoachTab() {
       <SectionCard title={t("prac.lang.title")} icon={<Icon name="menu_book" size={20} />} tone="mint"
         action={<Chip tone="mint">{t("prac.lang.chip")}</Chip>}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className={`${cardCls} p-4`}>
+          <div data-testid="speech-vocab" className={`${cardCls} p-4`}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Icon name="sell" size={16} style={{ color: "var(--arbor-green-ink)" }} />
                 <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("prac.lang.naming.title")}</p>
               </div>
-              <Chip tone="mint">{vocabSet.category}</Chip>
+              <Chip tone="mint">{speechHe ? vocabSet.categoryHe : vocabSet.category}</Chip>
             </div>
             <div className="flex flex-wrap gap-2 mb-4">
               {VOCAB_SETS.map((set) => (
@@ -701,13 +531,13 @@ export default function SpeechCoachTab() {
                   className="rounded-full px-3 py-1.5 text-[12px] font-extrabold"
                   style={set.id === vocabSetId ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" } : { background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}
                 >
-                  {set.emoji} {set.category}
+                  {set.emoji} {speechHe ? set.categoryHe : set.category}
                 </button>
               ))}
             </div>
             <div className="rounded-2xl p-5 text-center" style={{ background: "var(--arbor-paper-deep)" }}>
               <p className="text-5xl">{vocabItem.emoji}</p>
-              <p className="text-xl font-extrabold mt-2" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{vocabItem.word}</p>
+              <p className="text-xl font-extrabold mt-2" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{speechHe ? vocabItem.wordHe : vocabItem.word}</p>
               <p className="text-[12px] mt-1" style={{ color: "var(--arbor-muted)" }}>{t("prac.lang.naming.ask", { name: first })}</p>
             </div>
             <button onClick={markNamed} className="mt-3 w-full inline-flex items-center justify-center gap-1.5 text-xs font-extrabold px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--arbor-clay)" }}>
@@ -716,7 +546,7 @@ export default function SpeechCoachTab() {
             </button>
           </div>
 
-          <div className={`${cardCls} p-4`}>
+          <div data-testid="speech-category" className={`${cardCls} p-4`}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Icon name="sell" size={16} style={{ color: "var(--arbor-sky-ink)" }} />
@@ -725,27 +555,19 @@ export default function SpeechCoachTab() {
               <Chip tone="sky">{t("prac.lang.category.count", { current: categoryIdx + 1, total: CATEGORY_ROUNDS.length })}</Chip>
             </div>
             <div className="flex items-center justify-between gap-2 mb-3">
-              <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{categoryRound.question}</p>
+              <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{speechHe ? categoryRound.questionHe : categoryRound.question}</p>
               <ProgressPips total={CATEGORY_ROUNDS.length} current={categoryIdx % CATEGORY_ROUNDS.length} tone="sky" />
             </div>
             <div className="grid grid-cols-3 gap-2">
               {categoryRound.options.map((option, idx) => {
-                const picked = categoryPick === idx;
-                // idle before a pick; after a pick: picked → correct/wrong,
-                // the right answer → correct (reveal), everything else → dim.
-                const state: "idle" | "correct" | "wrong" | "dim" =
-                  categoryPick === null
-                    ? "idle"
-                    : picked
-                      ? option.correct ? "correct" : "wrong"
-                      : option.correct
-                        ? "correct"
-                        : "dim";
+                // CARE-03 / A2-06: no tile is ever coloured right or wrong, before or after a pick;
+                // the parent and child talk it through (prac.lang.category.talk).
+                const state = "idle" as const;
                 return (
                   <ChoiceTile
                     key={`${categoryRound.id}-${option.word}`}
                     emoji={option.emoji}
-                    label={option.word}
+                    label={speechHe ? option.wordHe : option.word}
                     onClick={() => chooseCategory(idx)}
                     disabled={categoryPick !== null}
                     state={state}
@@ -754,9 +576,9 @@ export default function SpeechCoachTab() {
               })}
             </div>
             {categoryPick !== null && (
-              <div className="mt-3 rounded-2xl p-3 flex items-center gap-3" style={{ background: categoryRound.options[categoryPick].correct ? "var(--arbor-green-soft)" : "var(--arbor-yellow-soft)" }}>
+              <div className="mt-3 rounded-2xl p-3 flex items-center gap-3" style={{ background: "var(--arbor-paper-deep)" }}>
                 <p className="text-[12px] flex-1" style={{ color: "var(--arbor-ink)" }}>
-                  {categoryRound.options[categoryPick].correct ? t("prac.lang.category.correct") : t("prac.lang.category.wrong")}
+                  {t("prac.lang.category.talk")}
                 </p>
                 <button onClick={nextCategory} className="text-[12px] font-extrabold px-3 py-1.5 rounded-xl text-white" style={{ background: "var(--arbor-sky-ink)" }}>
                   {t("prac.speech.next")}
@@ -765,20 +587,20 @@ export default function SpeechCoachTab() {
             )}
           </div>
 
-          <div className={`${cardCls} p-4`}>
+          <div data-testid="speech-express" className={`${cardCls} p-4`}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Icon name="chat_bubble" size={16} style={{ color: "var(--arbor-peach-ink)" }} />
                 <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("prac.lang.express.title")}</p>
               </div>
-              <Chip tone="coral">{expressPrompt.kind.replace("-", " ")}</Chip>
+              <Chip tone="coral">{t(EXPRESS_KIND_KEY[expressPrompt.kind])}</Chip>
             </div>
             <div className="rounded-2xl p-5" style={{ background: "var(--arbor-paper-deep)" }}>
               <p className="text-4xl">{expressPrompt.emoji}</p>
               <p className="text-base font-extrabold mt-3 leading-snug" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-                {fillChild(expressPrompt.prompt)}
+                {fillChild(speechHe ? expressPrompt.promptHe : expressPrompt.prompt)}
               </p>
-              <p className="text-[12px] mt-3 leading-relaxed" style={{ color: "var(--arbor-muted)" }}><b>{t("prac.lang.express.tipLabel")}</b> {expressPrompt.parentTip}</p>
+              <p className="text-[12px] mt-3 leading-relaxed" style={{ color: "var(--arbor-muted)" }}><b>{t("prac.lang.express.tipLabel")}</b> {speechHe ? expressPrompt.parentTipHe : expressPrompt.parentTip}</p>
             </div>
             <button onClick={completeExpress} className="mt-3 w-full inline-flex items-center justify-center gap-1.5 text-xs font-extrabold px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--arbor-peach-ink)" }}>
               {languageSaved === "expressive" ? <Icon name="check" size={14} /> : <Icon name="auto_awesome" size={14} />}
@@ -792,45 +614,9 @@ export default function SpeechCoachTab() {
           sight words → reading, age-gated, plus the finger letter-trace game. */}
       <EarlyReadingTrack age={ageYearsOf(childProfile)} first={first} onLog={savePracticeEvent} />
 
-      {/* Sound Progress Tracking (feature 3) */}
-      <SectionCard title={t("prac.speech.progress.title", { name: first })} icon={<Icon name="insights" size={20} />} tone="lav"
-        action={
-          <button onClick={() => askCoach(t("prac.speech.progress.coachPrompt", { name: first, age: ageLabel(childProfile, t), sound: sound.label, tries: statForActive?.attempts ?? 0, level }))}
-            className="inline-flex items-center gap-2 font-bold text-xs px-4 py-2.5 rounded-xl transition" style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}>
-            <Icon name="auto_awesome" size={14} /> {t("prac.speech.progress.coachCta")}
-          </button>
-        }>
-        {data.stats.length === 0 ? (
-          <p className="text-xs" style={{ color: "var(--arbor-muted)" }}>
-            {t("prac.speech.progress.empty")}
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {data.stats.map((s) => {
-              const entry = SOUND_LIBRARY.find((x) => x.id === s.sound);
-              return (
-                <div key={s.sound} className={`${cardCls} p-4 flex items-center gap-4`}>
-                  <span className="text-xl font-extrabold w-10 text-center" style={{ color: "var(--arbor-lav-ink)" }}>{s.sound.toUpperCase()}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold truncate" style={{ color: "var(--arbor-ink)" }}>{entry?.label ?? s.sound}</p>
-                    {/* Clinical firewall (KID-03/KID-04/GP-20): the row is a
-                        COUNT of tries and the ladder level reached. The accuracy
-                        percentage, its fill bar and the up/down trend glyph all
-                        graded the child on a parent surface — they are gone, not
-                        moved to a tooltip or an aria value. */}
-                    <p className="text-[12px] mt-1" style={{ color: "var(--arbor-muted)" }}>
-                      {t("prac.speech.progress.stat", { tries: s.attempts, level: s.levelReached })}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        <p className="text-[12px] mt-4" style={{ color: "var(--arbor-muted)" }}>
-          {t("prac.speech.progress.footer")}
-        </p>
-      </SectionCard>
+      {/* CARE-03: the per-sound progress card is gone — Arbor keeps no speech
+          measure (CAP-Speech). Counts for the visit come from the therapist's
+          home cards in Care. */}
         </div>
       </details>
 

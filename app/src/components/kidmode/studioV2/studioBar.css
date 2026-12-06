@@ -19,5 +19,27 @@
 .arbor-play[data-kid-young]>.studio-v2-bar>button[data-kid-back]{min-inline-size:var(--kid-touch,56px);min-block-size:var(--kid-touch,56px)}
 /* KS3-I A10: on a 3.0 room or the garage the bar is a transparent overlay over the picture: Back,
    the place's name, Sound and the exit are frosted pills, and the view takes the full height. */
-.arbor-play>.studio-v2-bar[data-kid-bar-overlay]>[data-kid-bar-title]{flex:0 1 auto!important;padding:6px 14px;border-radius:999px;background:var(--studio-frost);box-shadow:0 4px 14px var(--studio-shade);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);margin-inline-end:auto}
+.arbor-play>.studio-v2-bar[data-kid-bar-overlay]>[data-kid-bar-title]{flex:0 1 auto!important;min-inline-size:0!important;padding:6px 14px;border-radius:999px;background:var(--studio-frost);box-shadow:0 4px 14px var(--studio-shade);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);margin-inline-end:auto}
 .arbor-play>.studio-v2-bar[data-kid-bar-overlay]~div{--s3-bar-h:0px}
+/* KS-00 §4 HUD (back, title, My creations, sound, leaf): the place's name stays on ONE line and ends
+   in an ellipsis when the bar is full; it never shrinks into a clipped circle or wraps. */
+.arbor-play>.studio-v2-bar>[data-kid-bar-title]{display:block!important;-webkit-line-clamp:unset!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Under ~400 px the Back pill is its arrow alone (its accessible name still says where it goes). */
+@media(max-width:400px){.arbor-play>.studio-v2-bar>button[data-kid-back]>[data-kid-back-label]{display:none}}
+@media(max-width:440px){.arbor-play>.studio-v2-bar{gap:6px!important}.arbor-play>.studio-v2-bar>button[data-kid-bar-creations]{min-inline-size:44px!important;padding-inline:0}}
+/* KS-00 §4 on a phone: the full HUD (back, title, My creations, sun, sound, leaf) leaves the place's
+   name its whole width. The controls tighten to the 44 px touch floor, the leaf's caption hangs
+   under the leaf instead of widening it, and a name that still does not fit takes a second line
+   rather than an ellipsis, so "Chaos Garage" is never cut to "Chao…". */
+@media(max-width:440px){
+  .arbor-play>.studio-v2-bar{gap:4px!important;padding-inline:8px!important}
+  .arbor-play:not([data-kid-young])>.studio-v2-bar>button[data-kid-back]{min-inline-size:44px;min-block-size:44px;padding-inline:0!important;justify-content:center}
+  .arbor-play>.studio-v2-bar>button:not([data-kid-back]){min-inline-size:44px!important}
+  .arbor-play>.studio-v2-bar .kid-sun{inline-size:34px;block-size:34px}
+  .arbor-play>.studio-v2-bar .kid-sun svg{inline-size:30px;block-size:30px}
+  .arbor-play>.studio-v2-bar>div:has(>[data-kid-exit-caption]){flex:none}
+  .arbor-play>.studio-v2-bar>div>[data-kid-exit-caption]{position:absolute;inset-block-start:calc(100% + 2px);inset-inline-end:0}
+  .arbor-play>.studio-v2-bar>div>button:has(>[data-kid-exit-leaf]){inline-size:48px!important;block-size:48px!important}
+  .arbor-play>.studio-v2-bar>[data-kid-bar-title]{font-size:16px!important;line-height:1.15!important;white-space:normal;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;text-overflow:clip}
+  .arbor-play>.studio-v2-bar[data-kid-bar-overlay]>[data-kid-bar-title]{padding:6px 10px}
+}

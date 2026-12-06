@@ -27,7 +27,6 @@ vi.mock("../../context/LanguageContext", async () => {
   return { useLanguage: () => ({ uiLang: state.lang, t: (key: string, vars?: Record<string, string | number>) => tr(state.lang, key, vars) }) };
 });
 vi.mock("../search/TopbarSearch", () => ({ default: () => React.createElement("i", { "data-band": "search" }) }));
-vi.mock("./SafetyRing", () => ({ default: () => React.createElement("i", { "data-band": "safety" }) }));
 // H07: the scope chip (AccountMenu) opens the band at its inline start.
 vi.mock("./AccountMenu", () => ({ default: () => React.createElement("i", { "data-band": "scope" }) }));
 vi.mock("../ui/OfflineChip", () => ({ default: () => React.createElement("i", { "data-band": "offline" }) }));

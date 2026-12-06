@@ -52,8 +52,9 @@ describe("B-SHELL-23 · targets, tokens and comments", () => {
     const menu = read("components/layout/AccountMenu.tsx");
     expect(sidebar).not.toContain('data-testid="sidebar-account"');
     expect(menu).toMatch(/function MenuRow[\s\S]*?minHeight: "44px"/);
-    // H07: Care is a row of the menu only below lg (the rail holds it at lg).
-    expect(menu).toContain('ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (row !== "care" || compact))');
+    // H07 / SHELL-06: Care and Safety are rows of the menu only below lg (the rail holds them at lg).
+    expect(menu).toContain('ACCOUNT_MENU_ROWS.filter((row) => (row !== "sign-out" || signedIn) && (!COMPACT_ONLY_ROWS.has(row) || compact))');
+    expect(menu).toContain('new Set<AccountMenuRow>(["care", "safety"])');
     expect(menu).toContain("signedIn={Boolean(firebaseEnabled && user)}");
     for (const src of [sidebar, menu]) {
       expect(src).not.toContain('role="menu"');

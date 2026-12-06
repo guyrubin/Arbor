@@ -389,14 +389,13 @@ export const NO_PILL_ROW_TABS: ReadonlySet<ActiveTab> = new Set<ActiveTab>(["att
  * screen in place and is never a pill. 15 pills: 4 · 3 · 3 · 0 · 2 · 3 (Now's
  * fourth, Family plan, joins with its route). Every folded route stays a deep
  * link and lights the pill it belongs to (PILL_LIT).
- *   - Now:      Now · Weekly report · Plans (moved from Together: it had no link
- *               there) · Family plan.
+ *   - Now:      Today · Week (NOW-09: Plans went back to Together, lit as Routines).
  *   - My child: Milestones · Moments · About <name>.
  *   - Together: Routines · Play · Stories (the old in-page filter row, now the
  *               shell's row).
  *   - Talk:     none; a panel over any page.
  *   - For you, the parent: For you · Library.
- *   - Care, together: Visits · People · Records; Safety keeps this row.
+ *   - Care: no row (CARE-02); People and sharing is in the avatar menu.
  * One glyph per destination, checked with SECTIONS by
  * components/ui/iconFamily.guard.test.ts; `history` stays Talk's.
  */
@@ -410,7 +409,8 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
     // H14 (Arbor 2.0, AB-Now-D / AB-Week-D): Now's two tabs are Today and Week.
     { tab: "overview", label: "Today", msIcon: "home", labelKey: "nav.pill.today" },
     { tab: "weekly", label: "Week", msIcon: "bar_chart", labelKey: "nav.pill.weekly" },
-    { tab: "plans", label: "Plans", msIcon: "tune", labelKey: "nav.pill.plans" },
+    // NOW-09 (AB-Now-D, DS-Scope §1): Now is Today and Week only. Plans are the child's
+    // routines and live in Together (TAB_HOME); Now's focus card and Week keep their doors.
   ],
   // H07 (Arbor 2.0): Family is a place of its own; its pill is the Family plan the
   // Now row used to carry. One pill draws no row (Shell shows a row above one), so
@@ -439,10 +439,11 @@ export const HOME_PILLS: Readonly<Record<PillHome, readonly NavItem[]>> = {
   learn: [
     { tab: "masterclasses", label: "For you", msIcon: "school", labelKey: "nav.pill.foryou" },
   ],
+  // CARE-02 (AB-Care-D): Care is one page with no tab row; #/consult is Care. People and
+  // sharing is a row of the avatar menu (DS-Objects "Menu › People and sharing"), and
+  // #/sharing, #/reports stay addresses whose Back returns to Care.
   care: [
-    { tab: "consult", label: "Visits", msIcon: "assessment", labelKey: "nav.pill.visits" },
-    { tab: "sharing", label: "People", msIcon: "share", labelKey: "nav.pill.people" },
-    { tab: "reports", label: "Records", msIcon: "description", labelKey: "nav.pill.records" },
+    { tab: "consult", label: "Care", msIcon: "assessment", labelKey: "nav.pill.visits" },
   ],
 };
 /** @deprecated v4 alias of HOME_PILLS. */
@@ -458,7 +459,6 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   // Now
   "day-windows": "weekly",
   "smart-reminders": "overview",
-  routines: "plans",
   // My child
   // H15: #/milestones is its own pill now (the milestone map).
   screening: "development",
@@ -470,6 +470,9 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   strengths: "profile",
   science: "profile",
   // Together
+  // NOW-09: a plan (and the retired routines id) is a routine of the child's: it lights Routines.
+  plans: "practice",
+  routines: "practice",
   journey: "practice",
   speech: "daily-play",
   mimic: "daily-play",
@@ -485,7 +488,7 @@ export const PILL_LIT: Readonly<Partial<Record<ActiveTab, ActiveTab>>> = {
   "school-brief": "consult",
   "find-pro": "consult",
   appointments: "consult",
-  "care-team": "sharing",
+  // CARE-02: People and sharing (#/sharing, #/care-team) is a menu row, not a pill; it lights none.
 };
 
 /** The pill `tab` lights in its home's row (itself when it is a pill). */
@@ -507,7 +510,21 @@ export function litPillFor(tab: ActiveTab): ActiveTab | null {
 }
 
 /** Homes whose first pill is the home's own name ("Now", "For you"). */
-const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "family", "learn"]);
+const FIRST_PILL_IS_HOME: ReadonlySet<HomeId> = new Set<HomeId>(["now", "family", "learn", "care"]);
+
+/**
+ * NOW-05 (DS-Scope §4: one scope marker per screen) — routes whose page draws its own scope
+ * marker and eyebrow beside its title (AB-Week-D: "Family · Dylan and Leni · NOW › WEEK · …";
+ * For you: the parent's own "You" chip and "For you · <day>").
+ * The shell draws no scope line above them, so the screen never carries two markers.
+ */
+// The desk scope line also carries the account menu (Care, Safety, settings: A-System section 3), so it
+// is never hidden. A page may draw its own marker only until the shell chip reads the right scope
+// (Family · names / You · parent, the household scope); then the page marker goes, not the shell line.
+export const PAGE_DRAWS_SCOPE: ReadonlySet<ActiveTab> = new Set<ActiveTab>([]);
+export function pageDrawsScope(tab: ActiveTab): boolean {
+  return PAGE_DRAWS_SCOPE.has(tab);
+}
 
 /**
  * v10 — the top bar's breadcrumb after the home's title: place › pill › view.
@@ -572,8 +589,9 @@ const SECTION_HOME: Record<HubId, HomeId> = { today: "now", growth: "child", jou
  *  Care (its own hub already resolves there). */
 const TAB_HOME: Partial<Record<ActiveTab, HomeId>> = {
   "daily-play": "together",
-  plans: "now",
-  routines: "now",
+  // NOW-09 (DS-Scope §1): routines and plans are the child's, so they live in Together.
+  plans: "together",
+  routines: "together",
   science: "child",
   family: "together",
   // H07: the Family place. #/family stays Family formation (a Stories ritual); the

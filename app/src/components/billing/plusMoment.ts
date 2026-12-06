@@ -13,10 +13,12 @@ import { trialDaysLeft } from "./trialNotice";
  * `trialEndsAt`, `trialDays`, `accessEnded` and `isAdmin` from
  * /api/entitlement and never runs a trial clock of its own.
  *
- * Fourteen days, one mention: days 1–10 say nothing about Plus; on day 11
- * ONE card on Now, opened by the family's own record; dismiss it and Arbor
- * never raises it again (Settings and the ask-time card remain). The card
- * shows on the local day it first appears, and never again in that trial.
+ * Fourteen days, one mention: days 1–10 say nothing about Plus; from day 11
+ * ONE card on Now, on the open where a Sunday look-back was just kept
+ * (JOURNEY-07: "One card on day 11, after the look-back"), directly under its
+ * receipt, opened by the family's own record; dismiss it and Arbor never
+ * raises it again (Settings and the ask-time card remain). The card shows on
+ * the local day it first appears, and never again in that trial.
  *
  * Every hide rule is a named reason, so a test can pin each branch.
  */
@@ -47,6 +49,7 @@ export type PlusMomentHideReason =
   | "shown_before"
   | "hard_moment"
   | "kid_mode"
+  | "no_look_back"
   | "empty_record";
 
 export type PlusMomentVisibility = { show: true; day: number } | { show: false; reason: PlusMomentHideReason };
@@ -86,7 +89,13 @@ export const inQuietTrialDays = (e: PlusMomentEntitlement, now: number): boolean
 
 // ── The family's own record ─────────────────────────────────────────────────
 
-export type PlusMomentRowId = "routines" | "moments" | "milestones" | "knows";
+/**
+ * The board's rows (AB-Plus screen 1), each a kind with its own colour (a
+ * kind, never a verdict): a routine running, the portrait's first leaf, the
+ * other adult joined, the look-back just kept. A missing kind falls back to
+ * the moments kept, so the card never invents a row.
+ */
+export type PlusMomentRowId = "routines" | "portrait" | "adult" | "lookBack" | "moments";
 export type PlusMomentRow = {
   id: PlusMomentRowId;
   icon: string;
@@ -99,9 +108,12 @@ export type PlusMomentRecordInput = {
   actionPlans?: readonly ActionPlan[] | null;
   behaviorLogs?: readonly unknown[] | null;
   playLogs?: readonly unknown[] | null;
-  /** The count of milestones the parent checked (ArborContext.checkedMilestones). */
+  /** The count of milestones the parent checked (ArborContext.checkedMilestones): the portrait's leaves. */
   checkedMilestones?: number | null;
-  approvedMemoryItems?: readonly unknown[] | null;
+  /** A co-parent who accepted the family invite: the day it was accepted, already formatted. */
+  adultJoinedOn?: string | null;
+  /** The look-back kept on this open: what it was about and the parent's own word. */
+  lookBack?: { subject: string; word: string; first: boolean } | null;
   name: string;
   now: number;
 };
@@ -110,9 +122,10 @@ const count = (n: unknown): number => (typeof n === "number" && Number.isFinite(
 const plural = (base: string, n: number) => (n === 1 ? `${base}.one` : base);
 
 /**
- * At most four rows, in the board's order, each hidden at 0: running
- * routines, moments kept, milestones noticed, things Arbor knows. A count is
- * never shown against a total ("x of y"), as a streak or as a comparison.
+ * At most four rows, in the board's order, each hidden when it has nothing:
+ * routines running, the portrait's leaves, the adult who joined, the
+ * look-back; then moments kept fills a missing one. A count is never shown
+ * against a total ("x of y"), as a streak or as a comparison.
  */
 export function plusMomentRecord(input: PlusMomentRecordInput): PlusMomentRow[] {
   const rows: PlusMomentRow[] = [];
@@ -125,36 +138,43 @@ export function plusMomentRecord(input: PlusMomentRecordInput): PlusMomentRow[] 
     const top = routines.reduce((best, r) => (r.days > best.days ? r : best), routines[0]);
     rows.push({
       id: "routines",
-      icon: "repeat",
+      icon: "arrow_forward",
       line: { key: plural("elev.plusMoment.row.routines", routines.length), vars: { n: routines.length } },
       detail: { key: plural("elev.plusMoment.row.routines.detail", top.days), vars: { routine: top.plan.title, days: top.days } },
     });
   }
+  const leaves = count(input.checkedMilestones);
+  if (leaves > 0) {
+    rows.push({
+      id: "portrait",
+      icon: "eco",
+      line: { key: "elev.plusMoment.row.portrait", vars: { name: input.name } },
+      detail: { key: plural("elev.plusMoment.row.portrait.detail", leaves), vars: { n: leaves } },
+    });
+  }
+  if (input.adultJoinedOn) {
+    rows.push({
+      id: "adult",
+      icon: "group",
+      line: { key: "elev.plusMoment.row.adult", vars: {} },
+      detail: { key: "elev.plusMoment.row.adult.detail", vars: { date: input.adultJoinedOn } },
+    });
+  }
+  if (input.lookBack) {
+    rows.push({
+      id: "lookBack",
+      icon: "check",
+      line: { key: input.lookBack.first ? "elev.plusMoment.row.lookBack.first" : "elev.plusMoment.row.lookBack", vars: {} },
+      detail: { key: "elev.plusMoment.row.lookBack.detail", vars: { subject: input.lookBack.subject, word: input.lookBack.word } },
+    });
+  }
   const moments = (input.behaviorLogs?.length ?? 0) + (input.playLogs?.length ?? 0);
-  if (moments > 0) {
+  if (rows.length < 4 && moments > 0) {
     rows.push({
       id: "moments",
       icon: "edit_note",
       line: { key: plural("elev.plusMoment.row.moments", moments), vars: { n: moments } },
       detail: { key: "elev.plusMoment.row.moments.detail", vars: { name: input.name } },
-    });
-  }
-  const milestones = count(input.checkedMilestones);
-  if (milestones > 0) {
-    rows.push({
-      id: "milestones",
-      icon: "visibility",
-      line: { key: plural("elev.plusMoment.row.milestones", milestones), vars: { n: milestones } },
-      detail: { key: "elev.plusMoment.row.milestones.detail", vars: { name: input.name } },
-    });
-  }
-  const knows = input.approvedMemoryItems?.length ?? 0;
-  if (knows > 0) {
-    rows.push({
-      id: "knows",
-      icon: "bookmark",
-      line: { key: plural("elev.plusMoment.row.knows", knows), vars: { n: knows } },
-      detail: { key: "elev.plusMoment.row.knows.detail", vars: {} },
     });
   }
   return rows.slice(0, 4);
@@ -179,6 +199,8 @@ export type PlusMomentInput = {
   kidMode?: boolean;
   ledger: PlusMomentLedger | null;
   recordRows: number;
+  /** JOURNEY-07: a Sunday look-back was kept on this open (today). The card sits under its receipt. */
+  lookBackKept?: boolean;
 };
 
 /** Whether the day-11 card shows on this open, and why not when it does not. */
@@ -197,6 +219,8 @@ export function plusMomentVisible(input: PlusMomentInput): PlusMomentVisibility 
   if (ledger?.dismissed) return { show: false, reason: "dismissed" };
   if (ledger && ledger.shownDay !== localDayKey(now)) return { show: false, reason: "shown_before" };
   if (input.lead === "urgent" || input.recentHardMoment) return { show: false, reason: "hard_moment" };
+  // Once stamped for today the card stays for the rest of that day; before that, only under a kept look-back.
+  if (!input.lookBackKept && !ledger) return { show: false, reason: "no_look_back" };
   if (input.recordRows <= 0) return { show: false, reason: "empty_record" };
   return { show: true, day };
 }

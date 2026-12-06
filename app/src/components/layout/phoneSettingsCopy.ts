@@ -59,6 +59,9 @@ const en = {
   alerts: {
     title: "Phone alerts",
     sub: (quiet: string) => `Family-plan asks and reminders. At most two a day, never a child’s name, none in quiet hours (${quiet}).`,
+    /** H29 in the store apps: no native push yet (lib/push.ts "native-pending"), so no switch. */
+    nativeSub: "Family-plan asks and reminders as phone alerts come with the next update of the Arbor app. Until then, they show in Arbor.",
+    nativeLabel: "Next update",
   },
   lockScreen: {
     title: "Bedtime on the lock screen",
@@ -76,7 +79,9 @@ const en = {
   },
   share: {
     title: "Keep to Arbor from the share sheet",
-    sub: "Share a message, a photo or a school PDF to Arbor. Nothing joins the plan until you keep it.",
+    sub: "Share a message or a link to Arbor. Nothing joins the plan until you keep it.",
+    /** iPhone has no Keep to Arbor share extension yet (app/MOBILE.md). */
+    notOnIphone: "Not on iPhone yet",
   },
   voiceAssistant: {
     title: "Keep it with Siri or Google Assistant",
@@ -86,9 +91,13 @@ const en = {
     title: "Tonight with no signal",
     sub: "Now, tonight’s story and the portrait stay on this phone. Keeps wait and sync later; answers need a connection.",
   },
-  appOnly: "In the Arbor app for iPhone and Android",
+  /** Lock screen and widgets: Android ships them; the iOS targets are not built yet. */
+  appOnly: "In the Arbor app for Android",
+  /** The voice assistant: Siri shortcuts and Google Assistant both ship. */
+  appOnlyBoth: "In the Arbor app for iPhone and Android",
   health: { title: "Health", sub: "Not on this phone yet. Arbor doesn’t read or write Apple Health or Health Connect." },
   watch: { title: "Watch", sub: "Not on this phone yet. There is no Arbor app for the watch." },
+  car: { title: "Listen in the car", sub: "Not on this phone yet. Read-aloud and stories don’t play through CarPlay or Android Auto." },
   on: "On",
   off: "Off",
 };
@@ -149,6 +158,8 @@ const he: PhoneSettingsCopy = {
   alerts: {
     title: "התראות בטלפון",
     sub: (quiet) => `בקשות ותזכורות מתוכנית המשפחה. עד שתיים ביום, בלי שם של ילד או ילדה, ולא בשעות השקט (${quiet}).`,
+    nativeSub: "בקשות ותזכורות מתוכנית המשפחה יגיעו כהתראות בטלפון בעדכון הבא של אפליקציית ארבור. עד אז הן מופיעות בארבור.",
+    nativeLabel: "בעדכון הבא",
   },
   lockScreen: {
     title: "שעת השינה במסך הנעילה",
@@ -166,7 +177,8 @@ const he: PhoneSettingsCopy = {
   },
   share: {
     title: "לשמור בארבור מתפריט השיתוף",
-    sub: "שתפו לארבור הודעה, תמונה או קובץ PDF מבית הספר. שום דבר לא נכנס לתוכנית עד שתשמרו.",
+    sub: "שתפו לארבור הודעה או קישור. שום דבר לא נכנס לתוכנית עד שתשמרו.",
+    notOnIphone: "עוד לא ב-\u2068iPhone\u2069",
   },
   voiceAssistant: {
     title: "לשמור עם \u2068Siri\u2069 או \u2068Google Assistant\u2069",
@@ -176,9 +188,11 @@ const he: PhoneSettingsCopy = {
     title: "הערב גם בלי קליטה",
     sub: "עכשיו, הסיפור של הערב והדיוקן נשמרים בטלפון הזה. מה ששמרתם מחכה ומסתנכרן אחר כך; תשובות צריכות חיבור.",
   },
-  appOnly: "באפליקציית ארבור ל-\u2068iPhone\u2069 ול-\u2068Android\u2069",
+  appOnly: "באפליקציית ארבור ל-\u2068Android\u2069",
+  appOnlyBoth: "באפליקציית ארבור ל-\u2068iPhone\u2069 ול-\u2068Android\u2069",
   health: { title: "בריאות", sub: "עוד לא בטלפון הזה. ארבור לא קורא ולא כותב ל-\u2068Apple Health\u2069 או ל-\u2068Health Connect\u2069." },
   watch: { title: "שעון", sub: "עוד לא בטלפון הזה. אין אפליקציית ארבור לשעון." },
+  car: { title: "להאזין ברכב", sub: "עוד לא בטלפון הזה. ההקראה והסיפורים לא מתנגנים דרך \u2068CarPlay\u2069 או \u2068Android Auto\u2069." },
   on: "פועל",
   off: "כבוי",
 };

@@ -15,7 +15,7 @@ const en = {
   tonightEmptySub: "A bedtime routine puts the evening in one order.",
   tonightLabel: "Tonight, in order",
   start: (title: string) => `Start ${title.toLocaleLowerCase()}`,
-  startSub: (time: string | null, steps: number) => [time, steps === 1 ? "1 step" : `${steps} steps`].filter(Boolean).join(" · "),
+  startSub: (time: string | null, steps: number, owner?: string | null) => [time, owner ? isolate(owner) : null, steps === 1 ? "1 step" : `${steps} steps`].filter(Boolean).join(" · "),
   open: (title: string) => `Open ${title.toLocaleLowerCase()}`,
   chooseBedtime: "Choose a bedtime routine",
   allDoneTonight: "All done tonight",
@@ -43,7 +43,28 @@ const en = {
     stories: { t: "Arbor can turn today into a story.", d: "It uses only moments you kept, and shows you the text before anyone reads it.", b: "Write today's story", prompt: "Write a short bedtime story from today" },
     programs: { t: "Arbor fits each day's practice into a moment you already have.", d: "Bath, snack, the car. Say “that didn't work” and next week gets easier.", b: "Ask about a program", prompt: "What is this week's program practice for, and when could we fit it in?" },
   },
+  // TOGETHER-06: the banner reports the last Sunday look-back when there is one.
+  aiLookBack: {
+    t: "Arbor adjusts routines from your Sunday look-back.",
+    d: (subject: string, feel: "easier" | "same" | "harder") => `Last Sunday you said ${isolate(subject)} was ${feel === "easier" ? "easier" : feel === "harder" ? "harder" : "about the same"}${feel === "easier" ? ". Keep what helped, or ask for one more change." : ". Ask for one change, in pencil, until you keep it."}`,
+    b: "Ask for one change",
+    prompt: (subject: string, feel: "easier" | "same" | "harder") => `Last Sunday I said ${subject} was ${feel === "same" ? "about the same" : feel}. Suggest one change to that routine.`,
+  },
   cardsLabel: (tab: string) => `${tab}: what the family does`,
+  // TOGETHER-01: everything that left the page opens in one sheet from here.
+  more: {
+    routines: "More routines",
+    play: "More games and courses",
+    stories: "More stories",
+    programs: "All programs",
+  },
+  moreTitle: {
+    play: "More games and courses",
+    stories: "More stories",
+  },
+  playNowT: "Play now",
+  playSheetT: "Today's game",
+  storyOwnT: "Today's story",
   emptyCards: {
     routines: "No routines started yet. Pick one below and it appears here with its steps.",
     play: "No games picked for today yet.",
@@ -58,6 +79,13 @@ const en = {
     daysThisWeek: (n: number) => (n === 0 ? "Not ticked yet this week" : n === 1 ? "Ticked on 1 day this week" : `Ticked on ${n} days this week`),
     openSteps: "Open the steps",
     allDoneToday: "All steps ticked today",
+    // TOGETHER-04: the steps tick on the card itself.
+    allStepsDone: "All steps done today",
+    doneToday: "Done today",
+    stepLine: (k: number, n: number) => (k >= n ? `All ${n} steps done today` : `${k} of ${n} steps · tap a step as you go`),
+    stepsBar: (k: number, n: number) => `${k} of ${n} steps ticked today`,
+    stepPressed: (label: string) => `Step: ${label}`,
+    tickFailed: "That tick was not saved. Tap the step again.",
     seeRoutine: "See the steps",
     readyMade: "Ready-made",
     notStartedYet: "Not started yet. Start it as a plan",
@@ -97,7 +125,8 @@ const en = {
   kidsAlso: "also the button, top right",
   kidsTitle: (name: string) => (name ? `Hand over to ${isolate(name)}` : "Hand over the phone"),
   kidsBody: "The same sheet as the Kids Studio button: you choose what is open and for how long. Only the grown-up gate brings back this page.",
-  kidsStart: "Start Kids Studio",
+  /** The sitting length the parent last chose in the sheet (15 until they choose). */
+  kidsStart: (minutes: number) => `Start Kids Studio · ${minutes} min`,
   kidsNote: "Nothing played there is scored or joins the portrait unless you keep it. Microphone off.",
 };
 
@@ -114,7 +143,7 @@ const he: TogetherFrameCopy = {
   tonightEmptySub: "שגרת שינה מסדרת את הערב בסדר אחד.",
   tonightLabel: "הערב, לפי הסדר",
   start: (title: string) => `להתחיל: ${title}`,
-  startSub: (time: string | null, steps: number) => [time, steps === 1 ? "צעד אחד" : `${steps} צעדים`].filter(Boolean).join(" · "),
+  startSub: (time: string | null, steps: number, owner?: string | null) => [time, owner ? isolate(owner) : null, steps === 1 ? "צעד אחד" : `${steps} צעדים`].filter(Boolean).join(" · "),
   open: (title: string) => `לפתוח: ${title}`,
   chooseBedtime: "לבחור שגרת שינה",
   allDoneTonight: "הכול נעשה הערב",
@@ -133,16 +162,35 @@ const he: TogetherFrameCopy = {
   lede: {
     routines: "צעדים שעושים באותה דרך ובאותה שעה. כל אחת הגיעה מתשובה או משגרה מוכנה שהתחלתם.",
     play: (name: string) => `משחקים קצרים בשביל ${name || "הילד"}, בלי מסך. כל אחד אומר באיזה תחום הוא נוגע; העיקר לשחק, התיעוד לבחירתכם.`,
-    stories: (name: string) => `ספרים שבהם ${name || "הילד"} בתפקיד הראשי, בקריאה שלכם או בקול של Arbor.`,
+    stories: (name: string) => `ספרים שבהם ${name || "הילד"} בתפקיד הראשי, בקריאה שלכם או בקול של ארבור.`,
     programs: (name: string) => `כמה שבועות של מיומנות אחת בשבילכם, חמש דקות ביום. כל תוכנית סופרת ימים שתרגלתם, אף פעם לא איך ${name || "הילד"} מתקדם.`,
   },
   ai: {
-    routines: { t: "Arbor מתאים שגרות לפי מבט לאחור.", d: "ספרו מה נהיה קל או קשה, והוא יציע שינוי אחד, בעיפרון, עד שתשמרו.", b: "לשאול על שגרה", prompt: "עזרו לי להתאים את אחת השגרות שלנו" },
-    play: { t: "Arbor בונה משחקים סביב מה שהילד אוהב.", d: "ספרו לו משהו חדש, והמשחק הבא ישתנה.", b: "משחק חדש", prompt: "הציעו משחק קצר חדש לשחק יחד היום" },
-    stories: { t: "Arbor יכול להפוך את היום לסיפור.", d: "הוא משתמש רק ברגעים ששמרתם, ומראה לכם את הטקסט לפני שמישהו קורא.", b: "לכתוב את הסיפור של היום", prompt: "כתבו סיפור קצר לפני השינה מהיום" },
-    programs: { t: "Arbor משבץ את התרגול היומי ברגע שכבר קיים.", d: "אמבטיה, ארוחת ביניים, הנסיעה. אמרו ״זה לא עבד״ והשבוע הבא יהיה קל יותר.", b: "לשאול על תוכנית", prompt: "בשביל מה התרגול של השבוע בתוכנית, ומתי אפשר לשבץ אותו?" },
+    routines: { t: "ארבור מתאים שגרות לפי מבט לאחור.", d: "ספרו מה נהיה קל או קשה, והוא יציע שינוי אחד, בעיפרון, עד שתשמרו.", b: "לשאול על שגרה", prompt: "עזרו לי להתאים את אחת השגרות שלנו" },
+    play: { t: "ארבור בונה משחקים סביב מה שהילד אוהב.", d: "ספרו לו משהו חדש, והמשחק הבא ישתנה.", b: "משחק חדש", prompt: "הציעו משחק קצר חדש לשחק יחד היום" },
+    stories: { t: "ארבור יכול להפוך את היום לסיפור.", d: "הוא משתמש רק ברגעים ששמרתם, ומראה לכם את הטקסט לפני שמישהו קורא.", b: "לכתוב את הסיפור של היום", prompt: "כתבו סיפור קצר לפני השינה מהיום" },
+    programs: { t: "ארבור משבץ את התרגול היומי ברגע שכבר קיים.", d: "אמבטיה, ארוחת ביניים, הנסיעה. אמרו ״זה לא עבד״ והשבוע הבא יהיה קל יותר.", b: "לשאול על תוכנית", prompt: "בשביל מה התרגול של השבוע בתוכנית, ומתי אפשר לשבץ אותו?" },
+  },
+  aiLookBack: {
+    t: "ארבור מתאים שגרות לפי המבט לאחור של יום ראשון.",
+    d: (subject: string, feel: "easier" | "same" | "harder") => `ביום ראשון אמרתם ש${isolate(subject)} ${feel === "easier" ? "נהיה קל יותר. שמרו על מה שעזר, או בקשו שינוי נוסף." : feel === "harder" ? "נהיה קשה יותר. בקשו שינוי אחד, בעיפרון, עד שתשמרו." : "נשאר בערך אותו דבר. בקשו שינוי אחד, בעיפרון, עד שתשמרו."}`,
+    b: "לבקש שינוי אחד",
+    prompt: (subject: string, feel: "easier" | "same" | "harder") => `ביום ראשון אמרתי ש${subject} ${feel === "easier" ? "נהיה קל יותר" : feel === "harder" ? "נהיה קשה יותר" : "נשאר אותו דבר"}. הציעו שינוי אחד בשגרה הזאת.`,
   },
   cardsLabel: (tab: string) => `${tab}: מה שהמשפחה עושה`,
+  more: {
+    routines: "עוד שגרות",
+    play: "עוד משחקים וקורסים",
+    stories: "עוד סיפורים",
+    programs: "כל התוכניות",
+  },
+  moreTitle: {
+    play: "עוד משחקים וקורסים",
+    stories: "עוד סיפורים",
+  },
+  playNowT: "לשחק עכשיו",
+  playSheetT: "המשחק של היום",
+  storyOwnT: "הסיפור של היום",
   emptyCards: {
     routines: "עוד לא התחלתם שגרה. בחרו אחת למטה והיא תופיע כאן עם הצעדים.",
     play: "עוד לא נבחרו משחקים להיום.",
@@ -156,6 +204,12 @@ const he: TogetherFrameCopy = {
     daysThisWeek: (n: number) => (n === 0 ? "עוד לא סומן השבוע" : n === 1 ? "סומן ביום אחד השבוע" : `סומן ב־${n} ימים השבוע`),
     openSteps: "לפתוח את הצעדים",
     allDoneToday: "כל הצעדים סומנו היום",
+    allStepsDone: "כל הצעדים נעשו היום",
+    doneToday: "נעשה היום",
+    stepLine: (k: number, n: number) => (k >= n ? `כל ${n} הצעדים נעשו היום` : `${k} מתוך ${n} צעדים · סמנו צעד תוך כדי`),
+    stepsBar: (k: number, n: number) => `${k} מתוך ${n} צעדים סומנו היום`,
+    stepPressed: (label: string) => `צעד: ${label}`,
+    tickFailed: "הסימון לא נשמר. נסו לסמן את הצעד שוב.",
     seeRoutine: "לראות את הצעדים",
     readyMade: "שגרה מוכנה",
     notStartedYet: "עוד לא התחלתם. אפשר להתחיל אותה כתוכנית",
@@ -195,7 +249,7 @@ const he: TogetherFrameCopy = {
   kidsAlso: "גם הכפתור למעלה",
   kidsTitle: (name: string) => (name ? `להעביר ל${name}` : "להעביר את הטלפון"),
   kidsBody: "אותו גיליון כמו כפתור הסטודיו לילדים: אתם בוחרים מה פתוח ולכמה זמן. רק השער של המבוגרים מחזיר לעמוד הזה.",
-  kidsStart: "להתחיל את הסטודיו לילדים",
+  kidsStart: (minutes: number) => `להתחיל את הסטודיו לילדים · ${minutes} דק׳`,
   kidsNote: "שום דבר שמשחקים שם לא מקבל ציון ולא נכנס לדיוקן אלא אם תשמרו. המיקרופון כבוי.",
 };
 

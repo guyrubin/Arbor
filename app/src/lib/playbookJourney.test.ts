@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { InsightRecord } from "../types";
 import {
   EMPTY_JOURNEY, activeAttempt, activeCorrection, approaches, correct, decide, journeyCounts, journeyOf, journeyStage, nextAfterKeep,
-  notForUs, proposal, reflect, restore, stepIndex, stopTrying, suggestions, tryIt, undoCorrection,
+  notForUs, proposal, reflect, restore, stepIndex, stopTrying, suggestions, tryEndsOn, tryIt, undoCorrection,
 } from "./playbookJourney";
 
 /* H33 (Arbor 2.0, AB-ForYou-D › Your playbook): understand, choose, try, reflect, adapt;
@@ -109,5 +109,23 @@ describe("H33 · corrections of Arbor's reading persist and can be undone", () =
   it("the journey survives a JSON round trip (Firestore rows are plain JSON)", () => {
     const j = decide(reflect(tryIt(correct(EMPTY_JOURNEY, "not_about_this", at(21)), approaches(row)[0], at(22)), "easier", at(29)), "keep", at(29));
     expect(journeyOf({ journey: JSON.parse(JSON.stringify(j)) })).toEqual(j);
+  });
+});
+
+describe("FORYOU-07 · a try ends on the Sunday at least seven days out (the Sunday ask)", () => {
+  it("started Fri 4 Dec → Sun 13 Dec; started Sun 22 Nov → Sun 29 Nov; started Mon 23 Nov → Sun 6 Dec", () => {
+    expect(tryEndsOn(new Date(2026, 11, 4, 17, 0))).toBe("2026-12-13");
+    expect(tryEndsOn(new Date(2026, 10, 22, 9, 0))).toBe("2026-11-29");
+    expect(tryEndsOn(new Date(2026, 10, 23, 9, 0))).toBe("2026-12-06");
+    expect(activeAttempt(tryIt(EMPTY_JOURNEY, "x", new Date(2026, 11, 4)))?.endsOn).toBe("2026-12-13");
+    for (let d = 1; d <= 14; d++) {
+      const end = tryEndsOn(new Date(2026, 11, d));
+      const [y, m, day] = end.split("-").map(Number);
+      const e = new Date(y, m - 1, day);
+      expect(e.getDay()).toBe(0);
+      const gap = Math.round((e.getTime() - new Date(2026, 11, d).getTime()) / 86_400_000);
+      expect(gap).toBeGreaterThanOrEqual(7);
+      expect(gap).toBeLessThanOrEqual(13);
+    }
   });
 });

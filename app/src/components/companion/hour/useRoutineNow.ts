@@ -73,3 +73,15 @@ export function useRoutineFocus(now: Date, lang: "en" | "he"): RhythmCard | null
   if (!routine) return null;
   return todaysRhythm([routine], () => plan, day, lang)[0] ?? null;
 }
+
+/** NOW-03: tonight's started bedtime routine (finished or not), for the evening strip; or null. */
+export function useBedtimeRoutine(now: Date, lang: "en" | "he"): RhythmCard | null {
+  const { childProfile, actionPlans = [] } = useArbor();
+  const months = ageMonthsFromProfile(childProfile, now);
+  const templates = useMemo(() => routineTemplatesForAge(months), [months]);
+  const day = routineDayKey(now);
+  return useMemo(() => {
+    const planFor = (routineId: string): ActionPlan | null => actionPlans.find((plan) => routineIdOfPlan(plan) === routineId) ?? null;
+    return todaysRhythm(templates, planFor, day, lang).find((card) => card.routine.id === "bedtime") ?? null;
+  }, [templates, actionPlans, day, lang]);
+}

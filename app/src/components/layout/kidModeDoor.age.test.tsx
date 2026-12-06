@@ -86,9 +86,31 @@ describe("H13 · the Kids Studio sheet by age (one sheet, both doors)", () => {
       if (lang === "he") expect(dylan).toContain('dir="rtl"');
     });
   }
-  it("the sheet claims nothing H24 owns: no minutes, no microphone line, no worlds list", () => {
-    const html = sheet(DYLAN, "en");
-    expect(html).not.toMatch(/\bmin\b|minutes|microphone|no ads/i);
+  it("H24: who, which places and how long (15 by default), and never a microphone claim before D7", () => {
+    for (const lang of ["en", "he"] as const) {
+      const html = sheet(DYLAN, lang);
+      expect(html).toContain('data-testid="kids-studio-rooms"');
+      expect(html).toMatch(/role="radio" aria-checked="true" class="ks-chip" data-kids-studio-minutes="15"/);
+      expect(html.match(/data-kids-studio-minutes=/g)).toHaveLength(3);
+      // D7 is not verified across the worlds: no "microphone off" line in either language.
+      expect(html).not.toMatch(/microphone|מיקרופון/i);
+    }
+  });
+  it("H24: an under-3 sibling is shown but cannot be picked, and the last open place cannot be switched off", () => {
+    for (const lang of ["en", "he"] as const) {
+      const html = renderToStaticMarkup(React.createElement(KidsStudioSheetBody, {
+        child: DYLAN, lang, pinSet: false, t: (k: string, v?: Record<string, string | number>) => translate(lang, k, v),
+        onStart: () => undefined, onSetPin: () => undefined, profiles: [DYLAN, LENI], rooms: ["story"],
+      }));
+      const radios = html.match(/<button[^>]*role="radio"[^>]*>/g) ?? [];
+      const leni = radios.find((b) => !/data-kids-studio-minutes/.test(b) && /aria-checked="false"/.test(b));
+      expect(leni, "the under-3 chip").toMatch(/disabled/);
+      const switches = html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
+      expect(switches).toHaveLength(3); // Dylan is five: three places
+      const onSwitches = switches.filter((b) => /aria-checked="true"/.test(b));
+      expect(onSwitches).toHaveLength(1);
+      expect(onSwitches[0]).toMatch(/disabled/);
+    }
   });
 });
 

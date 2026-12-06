@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import type { FamilyStamps } from "./familyPlanPrimary";
 import { PhoneAlertsStatus } from "../phone/PhoneAlertsStatus";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { useLanguage } from "../../context/LanguageContext";
@@ -8,10 +9,12 @@ import type { Appointment } from "../../lib/careTrack";
 import { dayKey } from "../../lib/familyPlan/model";
 import type { FortnightRow } from "../../lib/familyPlan/week";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
-import { FortnightFigs } from "./FamilyWeek";
+import { fortnightCover } from "./FamilyWeek";
 import { adultLabel, dayNum, weekdayShort, type Lang } from "./format";
 import { StateMark, coveredLine, reasonLine, rowBelongsTo, stateWord } from "./weekParts";
 import { UsualWeek } from "./UsualWeek";
+import { AdultAvatar, type AdultIdentity } from "./adultTone";
+import { dateChildNames, type PlanKid } from "./dateChildren";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -42,18 +45,23 @@ export function visitsInFortnight(appts: readonly Appointment[], days: readonly 
  * opens the date. The one primary: "Who takes this?" for the first date that
  * needs someone. Reminders are in the app only.
  */
-export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, onAsk, onAddMessage, onVisit }: {
+export function NextTwoWeeksList({ plan, lang, c, childName, childId, kids, onOpen, onAsk, onAddMessage, onVisit, identity, stamp }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; childName: string; childId: string;
-  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onVisit: () => void;
+  /** The household's children: each date names its own (dateChildren), never the child in view. */
+  kids?: readonly PlanKid[];
+  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onVisit: () => void; identity: AdultIdentity; stamp: FamilyStamps;
 }) {
   const { t } = useLanguage();
   const appts = useChildCollection<Appointment>(childId, "appointments");
+  const household = kids?.length ? kids : [{ id: childId, name: childName }];
   const [who, setWho] = useState<string | null>(null);
   const f = plan.fortnight;
   const all = [...f.needs, ...f.covered];
   const visits = useMemo(() => {
     const planned = new Set(all.filter((r) => r.item.time).map((r) => `${r.item.date} ${r.item.time}`));
-    return visitsInFortnight(appts.items, f.days, (a) => appointmentRoleLabel(a, t)).filter((v) => !planned.has(`${v.date} ${v.time}`));
+    // A visit already synced into the plan (visitPlanSync: id `visit-<apptId>`) is the plan date; drawn once, even when its time moved.
+    const ids = new Set(all.map((r) => r.item.id));
+    return visitsInFortnight(appts.items, f.days, (a) => appointmentRoleLabel(a, t)).filter((v) => !planned.has(`${v.date} ${v.time}`) && !ids.has(v.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appts.items, f, t]);
   const mine = (r: FortnightRow) => !who || rowBelongsTo(r.item, who);
@@ -63,11 +71,13 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
   const first = needs.find((r) => r.state === "none" || r.state === "clash") ?? needs[0] ?? null;
   const whoName = who ? adultLabel(plan.roster.adults.find((a) => a.uid === who) ?? { uid: who, email: null }, plan.me.uid, c) : "";
   const empty = all.length === 0 && visits.length === 0;
+  const cover = fortnightCover(plan);
 
   const dateCell = (date: string) => <span className="d">{weekdayShort(date, lang)}<br /><b style={{ fontSize: 15, color: "var(--ink)" }}>{dayNum(date)}</b></span>;
   const row = (r: FortnightRow) => {
     const sub = r.state === "covered" || r.state === "done" ? coveredLine(r.item, plan, c) : reasonLine(r, plan, c);
     const bring = r.item.prep?.find((p) => !p.done)?.text;
+    const forWho = dateChildNames(r.item, household, lang);
     return (
       <li key={r.item.id}>
         <button type="button" className="fw-row" onClick={() => onOpen(r.item.id)} data-state={r.state} data-testid="family-week-row"
@@ -75,9 +85,9 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
           {dateCell(r.item.date)}
           <span className="t">
             <b dir="auto">{r.item.time ? `${r.item.title}, ${r.item.time}` : r.item.title}</b>
-            <bdi>{childName} · {sub}{bring ? ` · ${bring}` : ""}</bdi>
+            <bdi>{forWho ? `${forWho} · ` : ""}{sub}{bring ? ` · ${bring}` : ""}</bdi>
           </span>
-          <span className="s"><StateMark state={r.state} />{stateWord(r.state, c)}</span>
+          <span className="s">{r.item.holder && (r.state === "covered" || r.state === "done") ? <AdultAvatar adult={r.item.holder} id={identity} c={c} size="xs" /> : <StateMark state={r.state} />}{stateWord(r.state, c)}</span>
         </button>
       </li>
     );
@@ -85,10 +95,11 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
 
   return (
     <div className="fp-col" style={{ gap: 16 }}>
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list-head" aria-labelledby="nw-title">
-        <span className="kicker">{c.crumb(c.views.weeks)}</span>
-        <h1 className="hero" id="nw-title" style={{ fontSize: 26, lineHeight: 1.1 }}>{c.phoneWeekTitle}</h1>
-        {!empty && <FortnightFigs plan={plan} c={c} size="sm" />}
+      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list-head")} aria-labelledby="nw-title">
+        <span className="kicker">{c.famCrumb(c.views.weeks)}</span>
+        {/* FAMILY-08 (AB-FamilyWeek-Phone 1 and 3): the title is the fortnight's coverage, "6 of 9 covered";
+            with one adult chosen it is "Only Yoav's". Each row below carries its own state. */}
+        <h1 className="hero" id="nw-title" style={{ fontSize: 26, lineHeight: 1.1 }}>{who ? (who === plan.me.uid ? c.onlyYours : c.onlyWhose(whoName)) : cover.total > 0 ? c.coverOf(cover.covered, cover.total) : c.phoneWeekTitle}</h1>
         {plan.roster.adults.length > 1 && (
           <div className="fw-chips" role="group" aria-label={c.everyone}>
             <button type="button" aria-pressed={!who} onClick={() => setWho(null)}>{c.everyone}</button>
@@ -99,8 +110,7 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
         )}
       </section>
 
-      <section className="fp-col" style={{ gap: 10 }} data-module="family-week-list" aria-labelledby={needs.length > 0 ? "nw-needs" : undefined}>
-        {who && <h2 className="h3" style={{ fontSize: 17 }}>{c.onlyWhose(whoName)}</h2>}
+      <section className="fp-col" style={{ gap: 10 }} {...stamp.module("family-week-list")} aria-labelledby={needs.length > 0 ? "nw-needs" : undefined}>
         {/* D5 (Release 2): one person's view shows their usual week as a parent entered it (AB-FamilyWeek-Phone 3). */}
         {who && <UsualWeek plan={plan} adult={plan.roster.adults.find((a) => a.uid === who) ?? { uid: who, role: "co_parent" }} c={c} />}
         {empty ? <p className="small">{c.fortnightEmpty}</p> : who && needs.length + coming.length === 0 ? <p className="small">{c.filterEmpty}</p> : null}
@@ -111,10 +121,10 @@ export function NextTwoWeeksList({ plan, lang, c, childName, childId, onOpen, on
           </>
         )}
         {first ? (
-          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={() => onAsk(first.item.id)} data-primary-move="family-plan-who-takes"
+          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={() => onAsk(first.item.id)} {...stamp.primary("who")}
             aria-label={`${c.whoTakes} ${c.tokenLabel(first.item.title, `${weekdayShort(first.item.date, lang)} ${dayNum(first.item.date)}`)}`}>{c.whoTakes}</button>
         ) : (
-          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} data-primary-move="family-plan-add-message">{c.addMessage}</button>
+          <button type="button" className="btn primary block" style={{ minHeight: 48 }} onClick={onAddMessage} {...stamp.primary("add")}>{c.addMessage}</button>
         )}
         {(coming.length > 0 || (showVisits && visits.length > 0)) && (
           <>

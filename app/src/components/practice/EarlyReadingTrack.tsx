@@ -14,7 +14,6 @@ import {
   evaluateTrace,
   isReadingStageAppropriate,
   strokeToSvgPath,
-  traceStars,
   type ReadingStage,
   type TraceLetter,
   type TracePoint,
@@ -55,16 +54,15 @@ const TRACE_SIZE = 280; // px box
 
 function LetterTrace({ onLog }: { onLog: LogEvent }) {
   const { t } = useLanguage();
-  // B-KID-35 (KC-20, law 3): in Kid Mode a traced letter is a win, full stop —
-  // no graded star row (60 % coverage showed one lit star of three) and no
-  // live coverage bar. The parent door keeps both.
+  // B-KID-35 (KC-20, law 3) and CARE-03 / A2-06: a traced letter is a win, full stop, in Kid Mode
+  // and on the parent's #/speech page alike: no graded star row (60 % coverage showed one lit star
+  // of three), no live coverage bar, and no coverage score stored with the practice.
   const kidMode = useSyncExternalStore(subscribeKidMode, isKidModeActive);
   const [idx, setIdx] = useState(0);
   const [strokeIdx, setStrokeIdx] = useState(0);
   const [drawing, setDrawing] = useState(false);
   const [path, setPath] = useState<TracePoint[]>([]);
-  const [coverage, setCoverage] = useState(0);
-  const [done, setDone] = useState<{ stars: 0 | 1 | 2 | 3 } | null>(null);
+  const [done, setDone] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const letter: TraceLetter = TRACE_LETTERS[idx % TRACE_LETTERS.length];
@@ -81,7 +79,6 @@ function LetterTrace({ onLog }: { onLog: LogEvent }) {
   const reset = (nextStroke = strokeIdx) => {
     setDrawing(false);
     setPath([]);
-    setCoverage(0);
     setStrokeIdx(nextStroke);
   };
 
@@ -98,11 +95,7 @@ function LetterTrace({ onLog }: { onLog: LogEvent }) {
     if (!drawing) return;
     const p = toNorm(e);
     if (!p) return;
-    setPath((prev) => {
-      const next = [...prev, p];
-      setCoverage(evaluateTrace(guide, next).coverage);
-      return next;
-    });
+    setPath((prev) => [...prev, p]);
   };
 
   const finishStroke = () => {
@@ -110,24 +103,21 @@ function LetterTrace({ onLog }: { onLog: LogEvent }) {
     setDrawing(false);
     const evaluation = evaluateTrace(guide, path);
     if (!evaluation.passed) {
-      // Gentle retry — keep the coverage visible so progress feels real.
+      // Gentle retry: the stroke clears and the child goes again.
       return;
     }
     if (strokeIdx + 1 < totalStrokes) {
       reset(strokeIdx + 1);
       return;
     }
-    // Whole letter complete — average coverage across the stroke set isn't tracked
-    // per-stroke; use the final stroke's coverage as the celebration score, which
-    // is forgiving and always ≥ the pass threshold here.
-    const stars = traceStars(evaluation.coverage);
-    setDone({ stars });
+    // Whole letter complete: a win, nothing graded.
+    setDone(true);
     celebrateBurst();
-    onLog("letter-trace", true, `trace:${letter.id}`, Math.round(evaluation.coverage * 100));
+    onLog("letter-trace", true, `trace:${letter.id}`);
   };
 
   const nextLetter = () => {
-    setDone(null);
+    setDone(false);
     setIdx((i) => (i + 1) % TRACE_LETTERS.length);
     reset(0);
   };
@@ -181,13 +171,6 @@ function LetterTrace({ onLog }: { onLog: LogEvent }) {
         <div className="flex-1 min-w-0 w-full">
           {done ? (
             <div className="text-center sm:text-start play-pop-in">
-              {!kidMode && (
-              <div className="flex justify-center sm:justify-start gap-1 mb-2" aria-label={t("prac.read.trace.stars", { n: done.stars })}>
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className="text-2xl" style={{ filter: i < done.stars ? "none" : "grayscale(1)", opacity: i < done.stars ? 1 : 0.35 }}>⭐</span>
-                ))}
-              </div>
-              )}
               <p className="text-base font-extrabold" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
                 {t("prac.read.trace.win", { letter: letter.letter, sound: letter.sound })}
               </p>
@@ -208,11 +191,6 @@ function LetterTrace({ onLog }: { onLog: LogEvent }) {
               <p className="text-[12px] mb-3" style={{ color: "var(--arbor-muted)" }}>
                 {t("prac.read.trace.stroke", { current: Math.min(strokeIdx + 1, totalStrokes), total: totalStrokes })}
               </p>
-              {!kidMode && (
-              <div className="h-2.5 rounded-full overflow-hidden mb-3" style={{ background: "rgba(41,51,63,0.08)" }}>
-                <div className="h-full rounded-full transition-all" style={{ width: `${Math.round(coverage * 100)}%`, background: "var(--arbor-clay)" }} />
-              </div>
-              )}
               {totalStrokes > 1 && <ProgressPips total={totalStrokes} current={Math.min(strokeIdx, totalStrokes - 1)} tone="lav" />}
               <div className="flex flex-wrap gap-2 mt-4">
                 <button onClick={() => sayAloud(letter.sound)} className="play-pressable inline-flex items-center gap-1.5 text-xs font-extrabold px-4 min-h-[44px] rounded-full" style={{ background: "var(--arbor-lav-soft)", color: "var(--arbor-lav-ink)" }}>

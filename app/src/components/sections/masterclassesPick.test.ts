@@ -44,9 +44,12 @@ const PRE_CHANGE = `
         />
 `.replace(/\r\n/g, "\n");
 
-const RANKED_PICK = /todaysLearnPick\(\s*LEARN_CARDS/;
+// S9 FORYOU-01: the brief is the same ranking narrowed to the week's focus (focusBriefPick
+// calls todaysLearnPick over the focus-matching reads; asserted on weekFocus.ts below).
+const RANKED_PICK = /focusBriefPick\(\s*LEARN_CARDS/;
+const focusSrc = readFileSync(path.join(__dirname, "..", "foryou", "weekFocus.ts"), "utf8").replace(/\r\n/g, "\n");
 const SEEDED_DAY = /dayKey:\s*pickDayKey\(/;
-const CTA_OPENS_PICK = /onClick=\{\(\) => todaysRead \? requestLearnRead\(\{ cardId: todaysRead\.card\.id/;
+const CTA_OPENS_PICK = /data-testid="academy-hero-cta"[\s\S]{0,200}onClick=\{\(\) => todaysRead \? requestLearnRead\(\{ cardId: todaysRead\.card\.id/;
 // B-PLAY-18: the stat trio is gone; the pick's reading minutes ride its own line.
 const PICK_MINUTES = /const pickMinutes = todaysRead \? todaysRead\.card\.minutes/;
 const WHY_LINE = /data-testid="academy-pick-why"/;
@@ -60,6 +63,9 @@ describe("LC-04 · the hub hero runs the real ranking", () => {
   it("today's read comes from rankLearnCards' scorer over the Learn catalogue", () => {
     expect(RANKED_PICK.exec(src)).toBeTruthy();
     expect(RANKED_PICK.exec(PRE_CHANGE)).toBeNull(); // negative control
+    // The focus narrows the pool; the scorer and the per-day seed are todaysLearnPick's own.
+    expect(focusSrc).toMatch(/if \(!focus\) return todaysLearnPick\(cards, signals, opts\);/);
+    expect(focusSrc).toMatch(/return todaysLearnPick\(pool, /);
   });
 
   it("the pick is seeded per day, so it is stable today and rotates tomorrow", () => {
@@ -96,17 +102,23 @@ describe("LC-04 · the hub hero runs the real ranking", () => {
 });
 
 describe("W2-SHELLPLAY r1 · the pick reads first; the rail never stacks two empty states", () => {
-  // H22: the brief's Read is the page's one filled button (the violet primary), never the success green.
-  it("H22: the brief's Read is the page's one primary, never the success green as a fill", () => {
+  // H22 → S9 FORYOU-05 (AB-ForYou-D): "Listen · N min" is the brief's navy fill and Read the soft
+  // lilac pill; Read still carries the page's one primary MOVE, never the success green or the gradient.
+  it("H22/S9: the brief's Read carries the one primary move (soft pill beside the navy Listen), never the success green as a fill", () => {
     const cta = src.slice(src.indexOf('data-testid="academy-hero-cta"'), src.indexOf("</button>", src.indexOf('data-testid="academy-hero-cta"')));
-    expect(cta).toContain('className="fyw-btn pri"');
+    expect(cta).toContain('todaysRead ? "fyw-btn soft" : "fyw-btn pri"');
+    expect(src).toContain('<span className="fyw-speak pri"><SpeakButton text={listenText} lang={uiLang} label={fy.listenMin(todaysRead.card.minutes)} size="md" /></span>');
     expect(cta).not.toContain('background: "var(--arbor-green-ink)"');
     expect(cta).not.toContain("--gradient-cta");
   });
   // H22: the h1 is the place ("For you, this week" / "your playbook"); the brief's title is an h2.
   it("H22: the place's h1, the brief's title an h2 under it", () => {
     expect(src).toContain('<h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>');
-    expect(src).toContain('<h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">{pickTitle ?? fy.briefNone}</h2>');
+    const h2 = src.slice(src.indexOf('<h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">'), src.indexOf("</h2>", src.indexOf('id="fy-pick-title"')));
+    expect(h2.length).toBeGreaterThan(40);
+    expect(h2).toContain("{pickTitle ?? fy.briefNone}");
+    // S9 FORYOU-01: a focus with no matching read names the focus, never an unrelated title.
+    expect(h2).toContain("noBriefOn ? fy.briefNoneOn(");
   });
   // H22: the Learning Map rail (For You, Scholar Hub) left For you with the catalogue ("no generic library").
   it("H22: no Learning Map rail and no catalogue on For you", () => {
@@ -198,13 +210,13 @@ describe("v3 EXTRA-FORYOU — For you, the parent", () => {
   });
 
   it("the tag and the quoted question show only when the question MOVED the pick", () => {
-    expect(src).toContain("const pickTopic = todaysRead?.fromTopic && activeFamilyTopic ? activeFamilyTopic.title : null;");
+    expect(src).toContain('const pickTopic = todaysRead?.fromTopic && activeFamilyTopic && (!focus || focus.source === "question") ? activeFamilyTopic.title : null;');
     // NEGATIVE CONTROL: a question merely existing is not a reason.
     expect(code).not.toMatch(/\{activeFamilyTopic && \(/);
     const why = between('<b>{fy.briefWhy}</b>', "</span>\n        )}");
     expect(why).toContain('<b data-testid="academy-pick-topic">{t("elev.learnCare.pick.topicTag")}</b>');
     expect(why.indexOf("academy-pick-topic")).toBeLessThan(why.indexOf('data-why={pickMoment ? "moment" : undefined}'));
-    expect(src.indexOf('<b>{fy.briefWhy}</b>')).toBeLessThan(src.indexOf('data-testid="academy-hero-cta"'));
+    expect(src.indexOf('<b>{fy.briefWhy}</b>')).toBeLessThan(src.indexOf("{desk && readMove}"));
   });
   it("the question is quoted whole and bidi-isolated, never spliced into a translated sentence", () => {
     expect(src).toContain("“<bdi>{pickTopic ?? pickMoment!.text}</bdi>”");

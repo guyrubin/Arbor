@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import type { ConversationProposal } from "../../lib/conversationProposals";
-import { proposalConfidenceLabel } from "../../lib/conversationProposals";
+import { conversationProposalEffect, proposalConfidenceLabel } from "../../lib/conversationProposals";
 import { useArborOptional } from "../../context/ArborContext";
 import { useToastOptional } from "../../context/ToastContext";
 import { undoKeptCapture, undoRefusalOf } from "../../lib/captureUndo";
@@ -25,6 +25,8 @@ const COPY = {
     observation: "Observation", milestone: "Milestone", journal: "Journal", report_fact: "Report fact",
     clear: "Clear", check: "Check", uncertain: "Needs clarification",
     destination: "Save to", journalDestination: "Journal", milestoneDestination: "Milestones",
+    markAs: "Mark as", dated: "Date", incomplete: "This suggestion is incomplete and cannot be saved.",
+    yes: "Seen", not_sure: "Not sure yet", not_yet: "Not yet",
   },
   he: {
     title: "בדיקה לפני השמירה", none: "עדיין לא נשמר דבר.", save: "שמירה", discard: "ויתור",
@@ -32,6 +34,8 @@ const COPY = {
     observation: "תצפית", milestone: "אבן דרך", journal: "יומן", report_fact: "פרט לדוח",
     clear: "ברור", check: "כדאי לבדוק", uncertain: "דרושה הבהרה",
     destination: "שמירה ב", journalDestination: "יומן", milestoneDestination: "אבני דרך",
+    markAs: "סימון כ", dated: "תאריך", incomplete: "ההצעה חסרה ולא ניתן לשמור אותה.",
+    yes: "ראינו", not_sure: "עדיין לא בטוחים", not_yet: "עדיין לא",
   },
 } as const;
 
@@ -71,7 +75,10 @@ export default function ConversationProposalTray({
    * must never have. BLOCK #1: a milestone confirmation gets no Undo.
    */
   const confirmThenOfferUndo = async (proposal: ConversationProposal) => {
-    await onConfirm(proposal);
+    // AI-04: a rejected owner write is the caller's to report (it raises the
+    // error toast and keeps the draft); here it only means "no Kept", never an
+    // unhandled rejection from a void-ed click handler.
+    try { await onConfirm(proposal); } catch { return; }
     if (proposal.target === "milestone" || !arbor || !toastCtx) return;
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const landed = changesRef.current.some(
@@ -115,12 +122,20 @@ export default function ConversationProposalTray({
         {proposals.map((proposal) => {
           const confidence = proposalConfidenceLabel(proposal.confidence);
           const busy = !!busyId;
+          const effect = conversationProposalEffect(proposal);
           return (
             <article key={proposal.id} className="rounded-2xl p-3" style={{ background: "var(--arbor-paper-deep)", border: "1px solid var(--arbor-rule)" }}>
               <div className="flex flex-wrap items-center gap-2 text-[12px] font-extrabold uppercase tracking-wide" style={{ color: "var(--arbor-green-ink)" }}>
                 <span>{c[proposal.target]}</span><span aria-hidden>·</span><span>{c[confidence]}</span>
               </div>
-              {inline && <p className="mt-1 text-xs" style={{ color: "var(--arbor-muted)" }}>{c.destination}: {proposal.target === "milestone" ? c.milestoneDestination : c.journalDestination}</p>}
+              {/* UX-04: the exact owner write this Save makes, from the same fields
+                  commitConversationProposal uses (lib/conversationProposals). */}
+              <p data-testid="proposal-effect" className="mt-1 text-xs" style={{ color: "var(--arbor-muted)" }}>
+                {c.destination}: {effect?.kind === "milestone" ? c.milestoneDestination : c.journalDestination}
+                {effect?.kind === "milestone" && <> · {c.markAs}: <strong>{c[effect.status]}</strong></>}
+                {effect?.kind === "journal" && effect.occurredAt && <> · {c.dated}: <bdi>{effect.occurredAt}</bdi></>}
+              </p>
+              {!effect && <p role="alert" className="mt-1 text-[12px] font-bold" style={{ color: "var(--arbor-clay-ink)" }}>{c.incomplete}</p>}
               <label className="mt-2 block">
                 <span className="sr-only">{c[proposal.target]}</span>
                 <textarea
@@ -139,7 +154,7 @@ export default function ConversationProposalTray({
               {proposal.conflict && <p role="alert" className="mt-2 text-[12px] font-bold" style={{ color: "var(--arbor-clay-ink)" }}>{c.conflict}</p>}
               <div className="mt-3 flex justify-end gap-2">
                 <button type="button" disabled={busy} onClick={() => onDiscard(proposal.id)} className="min-h-11 rounded-xl px-3 text-xs font-bold" style={{ color: "var(--arbor-muted)" }}>{c.discard}</button>
-                <button type="button" disabled={busy || !proposal.summary.trim() || proposal.conflict?.code === "missing_milestone"} onClick={() => void confirmThenOfferUndo(proposal)} className="min-h-11 rounded-xl px-4 text-xs font-extrabold disabled:opacity-50" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>{c.save}</button>
+                <button type="button" disabled={busy || !effect || !proposal.summary.trim() || proposal.conflict?.code === "missing_milestone"} onClick={() => void confirmThenOfferUndo(proposal)} className="min-h-11 rounded-xl px-4 text-xs font-extrabold disabled:opacity-50" style={{ background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" }}>{c.save}</button>
               </div>
             </article>
           );

@@ -88,26 +88,27 @@ export const CALM_TOOLS: { id: string; emoji: string; title: string; how: string
 export interface VocabSet {
   id: string;
   category: string;
+  categoryHe: string;
   emoji: string;
-  items: { emoji: string; word: string }[];
+  items: { emoji: string; word: string; wordHe: string }[];
 }
 
 export const VOCAB_SETS: VocabSet[] = [
-  { id: "animals", category: "Animals", emoji: "🦁", items: [
-    { emoji: "🐘", word: "elephant" }, { emoji: "🦒", word: "giraffe" }, { emoji: "🐧", word: "penguin" },
-    { emoji: "🦋", word: "butterfly" }, { emoji: "🐢", word: "turtle" }, { emoji: "🦉", word: "owl" },
+  { id: "animals", category: "Animals", categoryHe: "חיות", emoji: "🦁", items: [
+    { emoji: "🐘", word: "elephant", wordHe: "פיל" }, { emoji: "🦒", word: "giraffe", wordHe: "ג׳ירפה" }, { emoji: "🐧", word: "penguin", wordHe: "פינגווין" },
+    { emoji: "🦋", word: "butterfly", wordHe: "פרפר" }, { emoji: "🐢", word: "turtle", wordHe: "צב" }, { emoji: "🦉", word: "owl", wordHe: "ינשוף" },
   ]},
-  { id: "food", category: "Food", emoji: "🍎", items: [
-    { emoji: "🍓", word: "strawberry" }, { emoji: "🥦", word: "broccoli" }, { emoji: "🧀", word: "cheese" },
-    { emoji: "🥨", word: "pretzel" }, { emoji: "🍉", word: "watermelon" }, { emoji: "🥕", word: "carrot" },
+  { id: "food", category: "Food", categoryHe: "אוכל", emoji: "🍎", items: [
+    { emoji: "🍓", word: "strawberry", wordHe: "תות" }, { emoji: "🥦", word: "broccoli", wordHe: "ברוקולי" }, { emoji: "🧀", word: "cheese", wordHe: "גבינה" },
+    { emoji: "🥨", word: "pretzel", wordHe: "בייגלה" }, { emoji: "🍉", word: "watermelon", wordHe: "אבטיח" }, { emoji: "🥕", word: "carrot", wordHe: "גזר" },
   ]},
-  { id: "home", category: "Around the house", emoji: "🏠", items: [
-    { emoji: "🪜", word: "ladder" }, { emoji: "🧹", word: "broom" }, { emoji: "🔦", word: "flashlight" },
-    { emoji: "🧺", word: "basket" }, { emoji: "⏰", word: "alarm clock" }, { emoji: "🪞", word: "mirror" },
+  { id: "home", category: "Around the house", categoryHe: "בבית", emoji: "🏠", items: [
+    { emoji: "🪜", word: "ladder", wordHe: "סולם" }, { emoji: "🧹", word: "broom", wordHe: "מטאטא" }, { emoji: "🔦", word: "flashlight", wordHe: "פנס" },
+    { emoji: "🧺", word: "basket", wordHe: "סל" }, { emoji: "⏰", word: "alarm clock", wordHe: "שעון מעורר" }, { emoji: "🪞", word: "mirror", wordHe: "מראה" },
   ]},
-  { id: "vehicles", category: "Things that go", emoji: "🚀", items: [
-    { emoji: "🚜", word: "tractor" }, { emoji: "🚁", word: "helicopter" }, { emoji: "⛵", word: "sailboat" },
-    { emoji: "🚂", word: "train" }, { emoji: "🛴", word: "scooter" }, { emoji: "🚒", word: "fire truck" },
+  { id: "vehicles", category: "Things that go", categoryHe: "דברים שנוסעים", emoji: "🚀", items: [
+    { emoji: "🚜", word: "tractor", wordHe: "טרקטור" }, { emoji: "🚁", word: "helicopter", wordHe: "מסוק" }, { emoji: "⛵", word: "sailboat", wordHe: "סירת מפרש" },
+    { emoji: "🚂", word: "train", wordHe: "רכבת" }, { emoji: "🛴", word: "scooter", wordHe: "קורקינט" }, { emoji: "🚒", word: "fire truck", wordHe: "כבאית" },
   ]},
 ];
 
@@ -115,43 +116,49 @@ export const VOCAB_SETS: VocabSet[] = [
 export interface CategoryRound {
   id: string;
   question: string;
-  options: { emoji: string; word: string; correct: boolean }[];
+  questionHe: string;
+  options: { emoji: string; word: string; wordHe: string; correct: boolean }[];
 }
 
 export const CATEGORY_ROUNDS: CategoryRound[] = [
-  { id: "cat-fruit", question: "Which one is a fruit?", options: [
-    { emoji: "🍌", word: "banana", correct: true }, { emoji: "🚗", word: "car", correct: false }, { emoji: "🧦", word: "sock", correct: false } ]},
-  { id: "cat-animal", question: "Which one is an animal?", options: [
-    { emoji: "🪑", word: "chair", correct: false }, { emoji: "🐸", word: "frog", correct: true }, { emoji: "🍕", word: "pizza", correct: false } ]},
-  { id: "cat-wear", question: "Which one do you wear?", options: [
-    { emoji: "🥾", word: "boots", correct: true }, { emoji: "🌳", word: "tree", correct: false }, { emoji: "🥄", word: "spoon", correct: false } ]},
-  { id: "cat-cold", question: "Which one is cold?", options: [
-    { emoji: "🔥", word: "fire", correct: false }, { emoji: "🍦", word: "ice cream", correct: true }, { emoji: "☀️", word: "sun", correct: false } ]},
-  { id: "cat-fly", question: "Which one can fly?", options: [
-    { emoji: "🐠", word: "fish", correct: false }, { emoji: "🦅", word: "eagle", correct: true }, { emoji: "🐌", word: "snail", correct: false } ]},
-  { id: "cat-kitchen", question: "Which one belongs in the kitchen?", options: [
-    { emoji: "🍳", word: "frying pan", correct: true }, { emoji: "🛏️", word: "bed", correct: false }, { emoji: "⚽", word: "ball", correct: false } ]},
+  { id: "cat-fruit", question: "Which one is a fruit?", questionHe: "איזה מאלה הוא פרי?", options: [
+    { emoji: "🍌", word: "banana", wordHe: "בננה", correct: true }, { emoji: "🚗", word: "car", wordHe: "מכונית", correct: false }, { emoji: "🧦", word: "sock", wordHe: "גרב", correct: false } ]},
+  { id: "cat-animal", question: "Which one is an animal?", questionHe: "איזו מאלה היא חיה?", options: [
+    { emoji: "🪑", word: "chair", wordHe: "כיסא", correct: false }, { emoji: "🐸", word: "frog", wordHe: "צפרדע", correct: true }, { emoji: "🍕", word: "pizza", wordHe: "פיצה", correct: false } ]},
+  { id: "cat-wear", question: "Which one do you wear?", questionHe: "מה מאלה לובשים?", options: [
+    { emoji: "🥾", word: "boots", wordHe: "מגפיים", correct: true }, { emoji: "🌳", word: "tree", wordHe: "עץ", correct: false }, { emoji: "🥄", word: "spoon", wordHe: "כף", correct: false } ]},
+  { id: "cat-cold", question: "Which one is cold?", questionHe: "איזו מאלה קרה?", options: [
+    { emoji: "🔥", word: "fire", wordHe: "אש", correct: false }, { emoji: "🍦", word: "ice cream", wordHe: "גלידה", correct: true }, { emoji: "☀️", word: "sun", wordHe: "שמש", correct: false } ]},
+  { id: "cat-fly", question: "Which one can fly?", questionHe: "מי מאלה יכול לעוף?", options: [
+    { emoji: "🐠", word: "fish", wordHe: "דג", correct: false }, { emoji: "🦅", word: "eagle", wordHe: "נשר", correct: true }, { emoji: "🐌", word: "snail", wordHe: "חילזון", correct: false } ]},
+  { id: "cat-kitchen", question: "Which one belongs in the kitchen?", questionHe: "מה מאלה שייך למטבח?", options: [
+    { emoji: "🍳", word: "frying pan", wordHe: "מחבת", correct: true }, { emoji: "🛏️", word: "bed", wordHe: "מיטה", correct: false }, { emoji: "⚽", word: "ball", wordHe: "כדור", correct: false } ]},
 ];
 
-/** Express mode: open-ended prompts. No right answers — effort is the win. */
+/** Express mode: open-ended prompts. No right answers — effort is the win.
+ *  Hebrew (A2-03 review, H): read aloud to a child of either gender, so every promptHe
+ *  speaks to the child in the plural ("ספרו לי", "הייתם") and a story starter narrates as
+ *  "we" ("התעוררנו"): no singular second person and no gendered "I" (playContent.he.test.ts). */
 export interface ExpressPrompt {
   id: string;
   kind: "question" | "scene" | "story-starter";
   emoji: string;
   prompt: string;          // {name} templated
+  promptHe: string;
   parentTip: string;
+  parentTipHe: string;
 }
 
 export const EXPRESS_PROMPTS: ExpressPrompt[] = [
-  { id: "q-superpower", kind: "question", emoji: "🦸", prompt: "If you had one superpower for a whole day, what would you do with it?", parentTip: "Wait 5 full seconds after asking. Then ask one 'and then what?'" },
-  { id: "q-animal-talk", kind: "question", emoji: "🐾", prompt: "If your pet (or a cat) could talk, what would it complain about?", parentTip: "Silly answers are perfect — expand them: 'The cat hates Mondays? Why?'" },
-  { id: "q-best-part", kind: "question", emoji: "🌟", prompt: "What was the best part and the trickiest part of your day?", parentTip: "Answer it yourself first — modeling beats prompting." },
-  { id: "scene-park", kind: "scene", emoji: "🎡", prompt: "🌳🎡🍦 A park with a ferris wheel and an ice-cream cart. Tell me everything happening in this place.", parentTip: "Prompt for detail: who is there? what do you hear? what happens next?" },
-  { id: "scene-space", kind: "scene", emoji: "🪐", prompt: "🚀👩‍🚀🪐 A rocket, an astronaut, and a ringed planet. Describe this adventure.", parentTip: "Ask 'why' once: why did she fly there?" },
-  { id: "scene-beach", kind: "scene", emoji: "🏖️", prompt: "🏖️🦀⛱️ A beach with a crab under an umbrella. What's the story here?", parentTip: "If they give one word, repeat it inside a full sentence and pause." },
-  { id: "story-door", kind: "story-starter", emoji: "🚪", prompt: "Once there was a tiny door behind the bookshelf that nobody had ever noticed, until one day…", parentTip: "Take turns: one sentence each. You go second." },
-  { id: "story-shrunk", kind: "story-starter", emoji: "🔍", prompt: "One morning I woke up as small as a spoon, and the first thing I saw was…", parentTip: "Keep your sentences shorter than theirs — leave the room to them." },
-  { id: "story-dragon", kind: "story-starter", emoji: "🐲", prompt: "The dragon knocked on our door and asked, very politely, to borrow…", parentTip: "Accept ANY direction the story goes. Coherence comes later; flow comes first." },
+  { id: "q-superpower", kind: "question", emoji: "🦸", prompt: "If you had one superpower for a whole day, what would you do with it?", promptHe: "אם היה לכם כוח־על אחד ליום שלם, מה הייתם עושים איתו?", parentTip: "Wait 5 full seconds after asking. Then ask one 'and then what?'", parentTipHe: "חכו חמש שניות שלמות אחרי השאלה. אחר כך שאלו פעם אחת: ״ומה קרה אז?״" },
+  { id: "q-animal-talk", kind: "question", emoji: "🐾", prompt: "If your pet (or a cat) could talk, what would it complain about?", promptHe: "אם חתול היה יכול לדבר, על מה הוא היה מתלונן?", parentTip: "Silly answers are perfect — expand them: 'The cat hates Mondays? Why?'", parentTipHe: "תשובות מצחיקות הן מצוינות — הרחיבו אותן: ״החתול לא אוהב ימי ראשון? למה?״" },
+  { id: "q-best-part", kind: "question", emoji: "🌟", prompt: "What was the best part and the trickiest part of your day?", promptHe: "ספרו לי: מה היה הכי כיף היום, ומה היה הכי מאתגר?", parentTip: "Answer it yourself first — modeling beats prompting.", parentTipHe: "ענו בעצמכם קודם — כשאתם מדגימים, קל יותר לענות." },
+  { id: "scene-park", kind: "scene", emoji: "🎡", prompt: "🌳🎡🍦 A park with a ferris wheel and an ice-cream cart. Tell me everything happening in this place.", promptHe: "🌳🎡🍦 פארק עם גלגל ענק ועגלת גלידה. ספרו לי כל מה שקורה כאן.", parentTip: "Prompt for detail: who is there? what do you hear? what happens next?", parentTipHe: "בקשו עוד פרטים: מי נמצא שם? מה שומעים? מה קורה אחר כך?" },
+  { id: "scene-space", kind: "scene", emoji: "🪐", prompt: "🚀👩‍🚀🪐 A rocket, an astronaut, and a ringed planet. Describe this adventure.", promptHe: "🚀👩‍🚀🪐 חללית, אסטרונאוטית ושבתאי עם הטבעות שלו. ספרו לי על ההרפתקה הזאת.", parentTip: "Ask 'why' once: why did she fly there?", parentTipHe: "שאלו ״למה?״ פעם אחת: למה היא טסה לשם?" },
+  { id: "scene-beach", kind: "scene", emoji: "🏖️", prompt: "🏖️🦀⛱️ A beach with a crab under an umbrella. What's the story here?", promptHe: "🏖️🦀⛱️ חוף ים עם סרטן מתחת לשמשייה. ספרו לי מה הסיפור כאן.", parentTip: "If they give one word, repeat it inside a full sentence and pause.", parentTipHe: "אם התשובה היא מילה אחת, חזרו עליה בתוך משפט שלם ועצרו רגע." },
+  { id: "story-door", kind: "story-starter", emoji: "🚪", prompt: "Once there was a tiny door behind the bookshelf that nobody had ever noticed, until one day…", promptHe: "פעם הייתה דלת קטנטנה שהסתתרה ליד מדף הספרים, ואף אחד לא שם לב אליה, עד שיום אחד…", parentTip: "Take turns: one sentence each. You go second.", parentTipHe: "מספרים בתורות: משפט אחד כל אחד, ואתם ממשיכים אחריהם." },
+  { id: "story-shrunk", kind: "story-starter", emoji: "🔍", prompt: "One morning I woke up as small as a spoon, and the first thing I saw was…", promptHe: "בוקר אחד התעוררנו בגודל של כפית, והדבר הראשון שראינו היה…", parentTip: "Keep your sentences shorter than theirs — leave the room to them.", parentTipHe: "שמרו על משפטים קצרים יותר משלהם — השאירו להם את הבמה." },
+  { id: "story-dragon", kind: "story-starter", emoji: "🐲", prompt: "The dragon knocked on our door and asked, very politely, to borrow…", promptHe: "הדרקון דפק על הדלת שלנו וביקש, בנימוס רב, לשאול מאיתנו…", parentTip: "Accept ANY direction the story goes. Coherence comes later; flow comes first.", parentTipHe: "קבלו כל כיוון שהסיפור לוקח. קודם הזרימה; הסדר יבוא אחר כך." },
 ];
 
 /* ---------------- Memory Match (Epic 8) ---------------- */

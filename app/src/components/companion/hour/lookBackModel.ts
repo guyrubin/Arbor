@@ -102,6 +102,32 @@ export function previousLookBack(rows: readonly LookBackRow[], now: Date): LookB
   return rows.find((row) => row.id === lastWeek) ?? null;
 }
 
+/**
+ * NOW-04 (AB-Now-D evening, AB-Phone screen 1): on a weekday the same question is asked
+ * once, in one tap, ahead of Sunday. The answer is written to the coming Sunday's row (the
+ * row SundayLookBack reads), so on Sunday the look-back already holds it, with its Undo.
+ */
+export function upcomingLookBackWeekId(now: Date, lookBackDay = LOOK_BACK_WEEKDAY): string {
+  const ahead = (lookBackDay - now.getDay() + 7) % 7;
+  return routineDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead));
+}
+
+/** The weekday ask is offered on an evening that is not the look-back's own (Sunday from 16:00 leads with it). */
+export function weekdayAskDay(now: Date, lookBackDay = LOOK_BACK_WEEKDAY): boolean {
+  return now.getDay() !== lookBackDay;
+}
+
+/** The weekday answer's row: dated for the coming Sunday (pure; the caller writes it). */
+export function weekdayAskRow(now: Date, feel: LookBackFeel, subject: string): LookBackRow {
+  return { id: upcomingLookBackWeekId(now), feel, subject: subject.slice(0, 120), at: now.toISOString() };
+}
+
+/** The last answer kept before this week's (what "Last Sunday you said …" quotes on a weekday). */
+export function lastKeptLookBack(rows: readonly LookBackRow[], now: Date): LookBackRow | null {
+  const upcoming = upcomingLookBackWeekId(now);
+  return [...rows].filter((row) => row.id < upcoming).sort((a, b) => (a.id < b.id ? 1 : -1))[0] ?? null;
+}
+
 export const LOOK_BACK_COPY = {
   en: {
     eyebrow: "Sunday look-back · two minutes",
@@ -122,6 +148,15 @@ export const LOOK_BACK_COPY = {
     thread: "7 days of your record",
     last: (word: string) => `Last Sunday you said “${word}”.`,
     note: "Counts in your words, never a grade.",
+    ask: {
+      eyebrow: "Arbor asks · one tap",
+      eyebrowPhone: "One tap · for Sunday’s look-back",
+      mornings: (name: string) => `How were mornings with ${name} this week?`,
+      week: (name: string) => `How is this week going with ${name}?`,
+      last: (word: string) => `Last Sunday you said “${word}”. `,
+      note: "This goes to Sunday’s look-back. Nothing is scored.",
+      kept: (word: string) => `Kept for Sunday’s look-back · ${word}`,
+    },
   },
   he: {
     eyebrow: "מבט לאחור של יום ראשון · שתי דקות",
@@ -142,5 +177,14 @@ export const LOOK_BACK_COPY = {
     thread: "7 ימים מהרשומה שלכם",
     last: (word: string) => `ביום ראשון שעבר אמרתם „${word}”.`,
     note: "ספירה במילים שלכם, אף פעם לא ציון.",
+    ask: {
+      eyebrow: "שאלה אחת · הקשה אחת",
+      eyebrowPhone: "הקשה אחת · למבט לאחור של יום ראשון",
+      mornings: (name: string) => `איך היו הבקרים עם ${name} השבוע?`,
+      week: (name: string) => `איך עובר השבוע עם ${name}?`,
+      last: (word: string) => `ביום ראשון שעבר אמרתם „${word}”. `,
+      note: "זה עובר למבט לאחור של יום ראשון. שום דבר לא מקבל ציון.",
+      kept: (word: string) => `נשמר למבט לאחור של יום ראשון · ${word}`,
+    },
   },
 } as const;

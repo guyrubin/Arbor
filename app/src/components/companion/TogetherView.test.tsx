@@ -120,7 +120,7 @@ describe("Together › Routines, the page (H19: the frame, then the catalog)", (
   const calmPlan = (lang: "en" | "he") => routineToPlan(routineById("calm"), lang, "Noa", Date.now() - 86_400_000);
   const catalogTag = (html: string) => html.match(/<details[^>]*data-module="together-routines"[^>]*>/)?.[0] ?? "";
 
-  it.each(["en", "he"] as const)("nothing started: the frame says its cards are ready-made, the catalog is open below; two modules, the move only on the catalog (%s)", (lang) => {
+  it.each(["en", "he"] as const)("nothing started: the frame says its cards are ready-made, the catalog is folded below (TOGETHER-09); two modules, the move only on the catalog (%s)", (lang) => {
     state.lang = lang; const html = render();
     const frame = TOGETHER_FRAME_COPY[lang];
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
@@ -136,8 +136,11 @@ describe("Together › Routines, the page (H19: the frame, then the catalog)", (
     expect(cards.match(/class="tgf-count"/g)).toHaveLength(3);
     expect(cards.match(new RegExp(esc(frame.card.notStartedYet), "g"))).toHaveLength(3);
     expect(cards).not.toContain(`>${esc(frame.card.readyMade)}<`);
-    // The catalog: open, titled, holding the day map once.
-    expect(catalogTag(html)).toMatch(/ open=""/);
+    // TOGETHER-09 re-pin: the catalog is folded (the page reads band, cards, banner, rail),
+    // titled, holding the day map once; "More routines" in the lede opens it.
+    expect(catalogTag(html)).not.toMatch(/ open/);
+    expect(html).toContain('data-testid="together-more-routines"');
+    expect(html).toContain(esc(frame.more.routines));
     expect(html).toContain(esc(frame.catalog));
     expect(html.match(/data-module=/g)).toHaveLength(2);
     expect(html).toContain('data-module="together-tonight"');
@@ -285,13 +288,19 @@ describe("H19 — Together › Routines by composition", () => {
 /* ── Together › Play: the Kids Studio side (moved from #/practice) ──────── */
 
 describe("Together › Play keeps the games, the previews, the ideas and the gate (PlayStudio)", () => {
-  it("DailyPlayTab renders them: the games only when Kids Studio is open at this age, the hand-over, the ideas and the preview", () => {
+  // TOGETHER-01 re-pin (AB-Together-D): the frame is the page. The games and the ideas open in the
+  // "More games and courses" sheet; the second hand-over and its gate left (the rail's Kids Studio card
+  // and the button top right are the two doors to the one Kids Studio sheet).
+  it("DailyPlayTab renders them in its sheet: the games only when Kids Studio is open at this age, the ideas and the preview; no second hand-over", () => {
     const tab = readFileSync(new URL("../tabs/DailyPlayTab.tsx", import.meta.url), "utf8");
     expect(tab).toContain("const studio = usePlayStudio();");
-    expect(tab).toMatch(/\{studio\.kidAvailable && \(\s*<RouteSection id="games"[^>]*>\s*<PlayGames studio=\{studio\}/);
-    expect(tab.match(/<PlayHandOver studio=\{studio\}/g)).toHaveLength(2);
+    expect(tab).toMatch(/\{studio\.kidAvailable && <div id="games"><PlayGames studio=\{studio\}/);
+    expect(tab).not.toContain("<PlayHandOver");
     expect(tab).toContain("<PlayTogetherIdeas studio={studio}");
     expect(tab).toContain("<PlayPreview studio={studio} />");
+    const more = tab.slice(tab.indexOf("const moreSheet"), tab.indexOf("return (", tab.indexOf("const moreSheet")));
+    expect(more).toContain("<PlayGames studio={studio}");
+    expect(more).toContain("<PlayTogetherIdeas studio={studio}");
   });
 
   // v3 F-TOG-3 re-pin kept: the PIN ask reads "Set a PIN"; it still opens Settings at the PIN.

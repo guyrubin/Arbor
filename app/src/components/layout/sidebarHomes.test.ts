@@ -81,17 +81,21 @@ describe("H07 · five places, a divider, Care, Safety at the foot — nothing el
       const name = lang === "he" ? place.he : place.en;
       expect(list[i].text, place.id).toContain(name);
       // The glyph is the first thing in the row: inline-start in both directions.
-      expect(list[i].body.startsWith('<span class="msr"'), place.id).toBe(true);
-      expect(list[i].body.indexOf(`>${place.icon}</span>`), place.id).toBeGreaterThan(-1);
+      // SHELL-09: the Arbor line set (PlaceIcon), the place's own glyph.
+      expect(list[i].body.startsWith("<svg"), place.id).toBe(true);
+      expect(list[i].body, place.id).toContain(`data-place-icon="${place.glyph}"`);
+      expect(list[i].body, place.id).not.toContain('class="msr"');
       if (lang === "he") expect(name, place.id).not.toMatch(/[A-Za-z]/);
     }
     // the divider sits between the places and Care
     const divider = html.indexOf('role="separator"');
     expect(divider).toBeGreaterThan(html.indexOf('data-home="learn"'));
     expect(divider).toBeLessThan(html.indexOf('data-home="care"'));
-    expect(list[5].text).toBe(CARE_DOOR.icon + (lang === "he" ? CARE_SHORT.he : CARE_SHORT.en));
+    expect(list[5].text).toBe(lang === "he" ? CARE_SHORT.he : CARE_SHORT.en);
+    expect(list[5].body).toContain('data-place-icon="care"');
     // polish 2 Dec (A-System §2): Safety's rail name is the board's short one; its full name is its label.
-    expect(list[6].text).toBe("gpp_maybe" + translate(lang, "companion.rail.safety"));
+    expect(list[6].text).toBe(translate(lang, "companion.rail.safety"));
+    expect(list[6].body).toContain('data-place-icon="safety"');
     // Safety is the last control in the rail
     expect(html.lastIndexOf("<button")).toBe(html.slice(0, html.indexOf('data-testid="sidebar-safety"')).lastIndexOf("<button"));
     // 5 places + Care + Safety; no Menu, no ask, no identity chip
@@ -106,6 +110,8 @@ describe("H07 · five places, a divider, Care, Safety at the foot — nothing el
     expect(list.find((r) => r.home === "care")!.open).toMatch(/\brail-care\b/);
     const css = readFileSync(new URL("./shellChrome.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.rail-place \{[^}]*inline-size: 68px; min-block-size: 60px;[^}]*font-size: 12px/);
+    // SHELL-11 (DS-Spec §4): from md to lg the rail is icons only; a name shows on hover and focus.
+    expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1023\.98px\) \{[\s\S]*\.rail-place:hover \.rail-name, \.rail-place:focus-visible \.rail-name \{ opacity: 1; clip-path: none; \}/);
     expect(css).toMatch(/\.rail-care \{ min-block-size: 52px;/);
   });
 
@@ -156,7 +162,8 @@ describe("v3 IA-01 / H07 · exactly one current entry on every route, from table
       // v3 F-SHELL-2: Talk is a panel over Now, so its routes light Now.
       coach: "now", scholar: "now",
       behaviors: "child", milestones: "child", development: "child",
-      plans: "now",
+      // NOW-09: plans are the child's routines — they light Together.
+      plans: "together",
       stories: "together", practice: "together",
       weekly: "now", overview: "now",
     };
@@ -167,16 +174,16 @@ describe("v3 IA-01 / H07 · exactly one current entry on every route, from table
     expect(homeIdOf("learn")).toBe("learn");
   });
 
-  it("the current row is the only one with the white tile and a filled glyph", () => {
+  // SHELL-09 re-pin: the line set has one stroke and no filled state (AB-Now-D: the current
+  // place is the white tile, its glyph the same line); the tile alone marks it.
+  it("the current row is the only one with the white tile; every glyph is the same line, never filled", () => {
     for (const tab of ["consult", "masterclasses", "coach", "milestones", "stories", "weekly", "family-plan", "safety"] as const) {
       for (const row of rows(render(tab))) {
-        if (row.current) {
-          expect(row.open, `${tab} ${row.home}`).toMatch(/class="[^"]*\bis-on\b/);
-          expect(fillOf(row.body), `${tab} ${row.home}`).toBe("1");
-        } else {
-          expect(row.open, `${tab} ${row.home}`).not.toMatch(/\bis-on\b/);
-          expect(fillOf(row.body), `${tab} ${row.home}`).toBe("0");
-        }
+        if (row.current) expect(row.open, `${tab} ${row.home}`).toMatch(/class="[^"]*\bis-on\b/);
+        else expect(row.open, `${tab} ${row.home}`).not.toMatch(/\bis-on\b/);
+        expect(fillOf(row.body), `${tab} ${row.home}`).toBeUndefined();
+        expect(row.body, `${tab} ${row.home}`).toContain('fill="none"');
+        expect(row.body, `${tab} ${row.home}`).toContain('stroke-width="1.9"');
       }
     }
   });

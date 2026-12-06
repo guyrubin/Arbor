@@ -30,7 +30,11 @@ const state = vi.hoisted(() => ({
   playItems: [] as unknown[], loaded: true, failed: false,
   openCaptureSheet: vi.fn(), setActiveTab: vi.fn(), saveMoment: vi.fn(async () => true),
   buttons: [] as Record<string, any>[],
+  comp: "phone" as "phone" | "desk",
 }));
+// AB-Phone (S5): on a phone the open area lives in a sheet that opens from the
+// rings; the desk keeps it beside them. The first-time open area is read on desk.
+vi.mock("../../design/useComposition", () => ({ useComposition: () => state.comp }));
 vi.mock("../../context/ArborContext", () => {
   const value = () => ({
     childProfile: { id: "child-a", name: "Noa", age: 4, interests: [], strengths: [], activeGoals: [] },
@@ -126,7 +130,9 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
   const readText = (html: string) => textOf(html.replace(/<span class="msr[^"]*"[^>]*>[^<]*<\/span>/g, " "));
   it.each(LANGS)("%s: every area says nothing yet in words, the open area says so plainly, nothing in numbers", (lang) => {
     state.lang = lang;
+    state.comp = "desk";
     const html = renderToStaticMarkup(<ChildPortrait />);
+    state.comp = "phone";
     const c = portraitRingsCopy(lang);
     const rings = branch(html, /<figure class="pr-rings[^"]*" data-testid="growth-rings"[\s\S]*?<\/figure>/);
     expect(occurrences(rings, 'data-testid="dev-map-tile"')).toBe(8);
@@ -137,6 +143,10 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
     expect(readText(area)).toContain(c.noneTitle);
     expectNoNumbers(readText(rings));
     expectNoNumbers(readText(area));
+    // The phone's first-time rings say the same, in words, with nothing in numbers.
+    const phoneRings = branch(renderToStaticMarkup(<ChildPortrait />), /<figure class="pr-rings[^"]*" data-testid="growth-rings"[\s\S]*?<\/figure>/);
+    expect(occurrences(readText(phoneRings), c.nothingYet)).toBe(8);
+    expectNoNumbers(readText(phoneRings));
   });
 });
 
@@ -145,12 +155,12 @@ describe("VIS-07 · My child: the first-time Portrait (H15)", () => {
    (picture, "A good moment needs no other reason.", one Keep a moment) was
    dropped on purpose: like My child, the first-time state is the page itself.
    H19 (Arbor 2.0 R2): the doors left; the frame's cards are ready-made and say
-   so, and the catalog under it is open.
+   so, and the catalog under it is folded (TOGETHER-09: "More routines" opens it).
    What stays pinned: the first visit renders the routines, says
    nothing it cannot back up (no empty sentence, no stand-in CTA), writes
    nothing, and a pending or failed read never blanks the page. */
 describe("VIS-07 · Together: the first-time Routines page is the routines (v10.1)", () => {
-  it.each(LANGS)("%s: nothing on record still draws every routine (catalog open), with no empty branch and no Keep a moment", (lang) => {
+  it.each(LANGS)("%s: nothing on record still draws every routine (in the folded catalog), with no empty branch and no Keep a moment", (lang) => {
     state.lang = lang;
     const html = renderTogether();
     expect(html).toContain(`dir="${lang === "he" ? "rtl" : "ltr"}"`);
@@ -164,7 +174,8 @@ describe("VIS-07 · Together: the first-time Routines page is the routines (v10.
     expect(html.match(/data-primary-move="start-routine"/g)).toHaveLength(tiles.length);
     expect(html.match(/data-primary-move=/g)).toHaveLength(tiles.length);
     expect(html.match(/data-module=/g)).toHaveLength(2); // H19: the Together frame and the catalog
-    expect(html).toMatch(/<details[^>]*data-testid="together-catalog" open=""/);
+    expect(html).toMatch(/<details[^>]*data-testid="together-catalog">/);
+    expect(html).toContain('data-testid="together-more-routines"');
     expect(html).not.toContain('data-testid="together-door-story"');
     // Nothing ticked this week: no "Done together this week" line.
     expect(html).not.toContain('data-testid="together-done-week"');

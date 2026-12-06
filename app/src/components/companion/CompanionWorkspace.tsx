@@ -17,9 +17,14 @@ import { openFamilyTopicSheet } from "./familyTopicEvents";
 import CompanionPanelMenu, { type CompanionPanelAction } from "./CompanionPanelMenu";
 import ArborLine, { LINE_FOCUS_EVENT, requestLineFocus } from "../line/ArborLine";
 import { clearLineCrisis } from "../../lib/lineCrisis";
+import { answerViewCopy } from "../coach/answerViewCopy";
+import { fmtDayTimeV10 } from "../../lib/formatDate";
+import { formatChildAge } from "../../lib/age/format";
+import { homeForTab } from "../../lib/companionPlaces";
 import "./companionWorkspace.css";
 
 const CoachTab = lazy(() => import("../tabs/CoachTab"));
+type SettledAnswerInfo = import("../tabs/CoachTab").SettledAnswerInfo;
 
 /** The route segment of a place address: "#/language/said?x=1" -> "language".
  *  A sub-route (lib/routes SUB_ROUTES) is that route's own address, so it is
@@ -29,7 +34,7 @@ const placeKey = (hash: string) => hash.replace(/^#\/?/, "").split("?")[0].split
 /** Mounted above routes: changing a view must not restart a draft, turn or microphone session. */
 export default function CompanionWorkspace({ children, kidLocked }: { children: React.ReactNode; kidLocked: boolean }) {
   const { activeTab, setActiveTab, childProfile, activeFamilyTopic, setChatInput, chatInput, openHardMomentNow, newConversation } = useArbor();
-  const { uiLang } = useLanguage();
+  const { uiLang, t } = useLanguage();
   // B-ASKJB-39: the hard-moment sheet is one tap from every parent screen. Same gate
   // as Now's door (a pilot guide fits this child and language); Now keeps its own door.
   const hardMomentDoor = useMemo(() => {
@@ -64,7 +69,13 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLDivElement>(null);
   const visible = open && !kidLocked;
-  const modal = visible && (!wide || expanded);
+  // S6 (T-Answer-D, ANSWER-01/03): once the thread holds a settled answer the
+  // conversation is the place's main view at every width: no drawer, no
+  // full-screen overlay. The shell's rail, child row and phone tab bar stay;
+  // the page underneath stays mounted (hidden) and comes back with "< Place".
+  const [settled, setSettled] = useState<SettledAnswerInfo>(null);
+  const answerView = visible && !expanded && settled !== null;
+  const modal = visible && !answerView && (!wide || expanded);
   const lineVoice = useLineVoice();
   const lineHears = lineListening(lineVoice);
   const close = () => {
@@ -262,7 +273,7 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
     dropQueuedConversationVoice();
     // H03 · B-ASKJB-49 (line.md PR-C): the helplines card is cleared on a child switch.
     clearLineCrisis();
-    setOpen(false); setMounted(false); setExpanded(false);
+    setOpen(false); setMounted(false); setExpanded(false); setSettled(null);
   }, [childProfile.id]);
   // H03 · B-ASKJB-49: arriving at Safety by any route (the card's own door, the rail, a deep
   // link) clears the card: Safety carries the helplines itself.
@@ -309,12 +320,36 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
   };
   const openQuestion = () => openFamilyTopicSheet();
   const topicTitle = activeFamilyTopic?.title ?? "";
-  return <div ref={workspaceRef} className={`companion-workspace${visible ? " is-open" : ""}${expanded ? " is-expanded" : ""}`}>
+  // S6 (T-Answer-D): the answer view's top row, "< Place · <child>, <age> · ARBOR'S ANSWER · <when>".
+  const view = answerViewCopy(uiLang);
+  const home = homeForTab(activeTab);
+  const homeName = (home.kind === "place" ? home.place : home.door)[uiLang === "he" ? "he" : "en"];
+  const childFirstName = (childProfile.name || "").split(" ")[0] || childProfile.name || "";
+  const childChip = [childFirstName, formatChildAge(childProfile, t)].filter(Boolean).join(", ");
+  const answerWhen = settled?.at ? fmtDayTimeV10(settled.at, uiLang === "he" ? "he" : "en") : "";
+  const answerTop = answerView && (
+    <header className="answer-top" data-testid="answer-top">
+      <button type="button" className="answer-top__back" data-testid="answer-back" onClick={close} aria-label={view.back(homeName)}>
+        <Icon name="chevron_left" size={18} className="rtl:-scale-x-100" />{homeName}
+      </button>
+      <span className="answer-top__child" data-testid="answer-child">
+        {childProfile.photoUrl
+          ? <img src={childProfile.photoUrl} alt="" width={22} height={22} />
+          : <span className="answer-top__initial" aria-hidden="true">{childFirstName.charAt(0)}</span>}
+        <bdi>{childChip}</bdi>
+      </span>
+      <p id="companion-conversation-title" className="answer-top__eyebrow" role="heading" aria-level={2}>{view.eyebrow}{answerWhen && <span className="answer-top__when"> · {answerWhen}</span>}</p>
+      <span className="answer-top__end">
+        <CompanionPanelMenu uiLang={uiLang === "he" ? "he" : "en"} panelVisible={visible} wide={false} expanded={false} onSelect={panelAction} />
+      </span>
+    </header>
+  );
+  return <div ref={workspaceRef} className={`companion-workspace${visible ? " is-open" : ""}${expanded ? " is-expanded" : ""}${answerView ? " is-answer-view" : ""}`}>
     {routeIsConversation && placeChildren.current !== undefined ? placeChildren.current : children}
     <div className="companion-panel-layer" data-arbor-dialog-layer>
     {modal && <button type="button" tabIndex={-1} className="companion-workspace-backdrop" aria-label={inputText(uiLang, "companion.input.close-conversation")} onClick={close} />}
-    {mounted && !kidLocked && <aside ref={panelRef} tabIndex={-1} hidden={!visible} className="arbor-parent companion-conversation" role={modal ? "dialog" : "complementary"} aria-modal={modal || undefined} aria-labelledby="companion-conversation-title">
-      <header className="companion-conversation-heading">
+    {mounted && !kidLocked && <aside ref={panelRef} tabIndex={-1} hidden={!visible} className="arbor-parent companion-conversation" role={modal ? "dialog" : answerView ? "region" : "complementary"} aria-modal={modal || undefined} aria-labelledby="companion-conversation-title">
+      {answerView ? answerTop : <header className="companion-conversation-heading">
         <ArborMark size={30} />
         <div className="companion-conversation-identity">
           <h2 id="companion-conversation-title">{inputText(uiLang, "companion.door.talk")}</h2>
@@ -338,9 +373,9 @@ export default function CompanionWorkspace({ children, kidLocked }: { children: 
         {activeTab !== "safety" && <button type="button" className="companion-chrome-button" data-testid="conversation-search" onClick={requestLineFocus} aria-label={inputText(uiLang, "top.searchHint")} title={inputText(uiLang, "top.searchHint")}><Icon name="search" size={22} /></button>}
         <CompanionPanelMenu uiLang={uiLang === "he" ? "he" : "en"} panelVisible={visible} wide={wide} expanded={expanded} onSelect={panelAction} />
         <button type="button" className="companion-chrome-button" onClick={close} aria-label={inputText(uiLang, "companion.input.close-conversation-and-return-to-the-page")}><Icon name="close" size={22} /></button>
-      </header>
+      </header>}
       <ErrorBoundary><Suspense fallback={<p className="companion-loading" role="status">{inputText(uiLang, "companion.input.opening-your-conversation")}</p>}>
-        <CoachTab key={childProfile.id} embedded visible={visible} />
+        <CoachTab key={childProfile.id} embedded visible={visible} answerView={answerView} onSettledAnswer={setSettled} />
       </Suspense></ErrorBoundary>
     </aside>}
     </div>

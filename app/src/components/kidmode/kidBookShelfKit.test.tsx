@@ -6,12 +6,12 @@
  * room is the Studio picture grid. Render and source guards.
  */
 import React from "react";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { KidBookCover, KidBookTitleCard, kidBookFallbackArt } from "./KidBookCover";
+import { KidBookCover, KidBookTitleCard, kidBookFallbackArt, STORY_SCENES } from "./KidBookCover";
 import { KID_SHELF_STORIES } from "../../lib/heroJourneys";
 import { KID_THEME_IDS, kidArt } from "../../lib/kidThemeManifest";
 
@@ -36,11 +36,34 @@ describe("B-KID-172 the shelf: every cover shows a picture", () => {
         expect(html, story.id).not.toContain("--arbor-green-cta-start");
         expect(html, story.id).toContain("Synthetic title");
         if (html.includes("data-kid-book-fallback-art")) {
-          expect(srcs, story.id).toEqual([fallback!.src480]);
+          expect(srcs, story.id).toEqual([STORY_SCENES[story.id]?.src480 ?? fallback!.src480]);
           expect(html, story.id).toContain("data-kid-book-title-plate");
         }
       }
     }
+  });
+
+  it("5 Dec storybook cover: every story scene is a shipped first-party file from a child-free set, and the child's OWN figure stands in it", () => {
+    const pub = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../public");
+    for (const [id, scene] of Object.entries(STORY_SCENES)) {
+      expect(scene.src480, id).toMatch(/^\/visuals\/(worlds\/v2|stories\/v1|stories\/scenes|studio-v2\/film\/s52-)/);
+      expect(existsSync(path.join(pub, scene.src480)), scene.src480).toBe(true);
+      expect(existsSync(path.join(pub, scene.src)), scene.src).toBe(true);
+    }
+    const own = "data:image/png;base64,T1dO";
+    const html = renderToStaticMarkup(<KidBookCover {...base} theme="storybook" storyId="noahs-ark" title="Synthetic title" layout="grid" hero={<i data-own-disc="" />} figure={own} />);
+    expect(html).toContain("data-kid-book-own-figure");
+    expect(html).toContain(own);
+    expect(html).not.toContain("data-own-disc");
+    expect(html).toContain('data-kid-book-scene="noahs-ark"');
+    const none = renderToStaticMarkup(<KidBookCover {...base} theme="storybook" storyId="noahs-ark" title="Synthetic title" layout="grid" hero={<i data-own-disc="" />} />);
+    expect(none).not.toContain("data-kid-book-own-figure");
+    expect(none).toContain("data-own-disc");
+    // Season v52 (5 Dec): a cast frame keeps the child's own portrait, never a second standing figure.
+    const cast = renderToStaticMarkup(<KidBookCover {...base} theme="storybook" storyId="the-lion-who-was-afraid" title="Synthetic title" layout="grid" hero={<i data-own-disc="" />} figure={own} />);
+    expect(cast).toContain("s52-book-lion-crew");
+    expect(cast).not.toContain("data-kid-book-own-figure");
+    expect(cast).toContain("data-own-disc");
   });
 
   it("the loading placeholder under a real cover stays the plain pearl card (no second picture to fetch)", () => {

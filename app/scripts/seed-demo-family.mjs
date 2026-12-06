@@ -28,7 +28,7 @@
  * --apply --target firestore --uid <uid> --project <id>   ← GUY ONLY (account act)
  *   The production Auth user is created by Guy; this then writes users/{uid}
  *   { demo: true }, users/{uid}/children/<childId> (demo: true) + every
- *   subcollection, retentionRollups/{uid} { cohort: "demo" } (the B-MEAS-07
+ *   subcollection (the family plan's dates in users/{uid}/householdPlanDates, A2-03), retentionRollups/{uid} { cohort: "demo" } (the B-MEAS-07
  *   tag path: cohort readers drop it like an internal family), and the memory
  *   ledger through FirestoreMemoryStore. Builders never run it. The exact
  *   command is printed by --help.
@@ -82,12 +82,34 @@ export function childSubcollectionsFromSource(src = readFileSync(path.join(APP_D
   return [...body.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]);
 }
 
+/**
+ * A2-03: per-child collections that moved into the household home. The seed
+ * writes their rows there (each naming its child), never the old per-child path
+ * a carried child's reader no longer trusts. Kept equal to the household entries
+ * of ACCOUNT_SCOPED_COLLECTIONS (lib/scopeHomes.ts) by seedDemoFamily.test.ts.
+ */
+export const HOUSEHOLD_HOME_OF = Object.freeze({ familyPlanDates: "householdPlanDates" });
+
+/** A household row names the child it is about (lib/scopeHomes.ts stampChild). */
+export function householdRow(doc, childId) {
+  const ids = Array.isArray(doc.childIds) ? doc.childIds.filter((c) => typeof c === "string") : [];
+  return { ...doc, childIds: ids.includes(childId) ? ids : [...ids, childId] };
+}
+
+/** The path one seeded doc is written to (Firestore). */
+export function demoDocPath(uid, childId, name, id) {
+  const home = HOUSEHOLD_HOME_OF[name];
+  if (home) return `users/${uid}/${home}/${id}`;
+  const childBase = `users/${uid}/children/${childId}`;
+  return `${childBase}/${name}/${id}`;
+}
+
 /** Every write the seed makes, as data. Throws when a collection is not export/erase-covered. */
 export function planDemoWrites(family, { target, uid, allowed = childSubcollectionsFromSource() }) {
   const childId = family.child.id;
   const collections = Object.entries(family.collections).map(([name, docs]) => {
     if (!allowed.includes(name)) throw new Error(`demo collection "${name}" is not in CHILD_SUBCOLLECTIONS — export/erase would miss it`);
-    return { name, count: docs.length, docs };
+    return { name, count: docs.length, docs, ...(HOUSEHOLD_HOME_OF[name] ? { home: HOUSEHOLD_HOME_OF[name] } : {}) };
   });
   const parentUid = target === "firestore" ? uid : SANDBOX_UID;
   // P2A AGES: the family's other children, each with her own collections.
@@ -95,7 +117,7 @@ export function planDemoWrites(family, { target, uid, allowed = childSubcollecti
     childId: sib.child.id,
     collections: Object.entries(sib.collections).map(([name, docs]) => {
       if (!allowed.includes(name)) throw new Error(`demo collection "${name}" is not in CHILD_SUBCOLLECTIONS — export/erase would miss it`);
-      return { name, count: docs.length, docs };
+      return { name, count: docs.length, docs, ...(HOUSEHOLD_HOME_OF[name] ? { home: HOUSEHOLD_HOME_OF[name] } : {}) };
     }),
   }));
   return {
@@ -135,11 +157,11 @@ export function planProgramStates(states, { allowed = childSubcollectionsFromSou
 export function renderPlan(plan, { apply }) {
   const lines = [];
   lines.push(`seed-demo-family · ${apply ? "APPLY" : "DRY RUN — writes nothing"} · target ${plan.target} · parent ${plan.parentUid} · child ${plan.childId}`);
-  for (const c of plan.collections) lines.push(`  ${c.name.padEnd(16)} ${String(c.count).padStart(4)} docs`);
+  for (const c of plan.collections) lines.push(`  ${c.name.padEnd(16)} ${String(c.count).padStart(4)} docs${c.home ? ` → household (${c.home})` : ""}`);
   lines.push(`  milestones noticed ${plan.noticedMilestones}`);
   for (const sib of plan.siblings ?? []) {
     lines.push(`  sibling ${sib.childId}`);
-    for (const c of sib.collections) lines.push(`    ${c.name.padEnd(14)} ${String(c.count).padStart(4)} docs`);
+    for (const c of sib.collections) lines.push(`    ${c.name.padEnd(14)} ${String(c.count).padStart(4)} docs${c.home ? ` → household (${c.home})` : ""}`);
   }
   for (const f of plan.flags) lines.push(`  flag  ${f.path} ← ${JSON.stringify(f.merge)}`);
   for (const m of plan.memory) lines.push(`  memory ${m.op}: ${m.fact}`);
@@ -214,14 +236,17 @@ async function applyFirestore(family, plan, args) {
   const base = `users/${args.uid}/children/${family.child.id}`;
   await db.doc(`users/${args.uid}`).set({ demo: true, displayName: family.parent.displayName }, { merge: true });
   await db.doc(base).set(family.child, { merge: true });
+  // A2-03: the family plan's dates go to the household home (demoDocPath), naming their child.
+  const write = (childId, name, d) =>
+    db.doc(demoDocPath(args.uid, childId, name, d.id)).set(HOUSEHOLD_HOME_OF[name] ? householdRow(d, childId) : d);
   for (const c of plan.collections) {
-    for (const d of c.docs) await db.doc(`${base}/${c.name}/${d.id}`).set(d);
+    for (const d of c.docs) await write(family.child.id, c.name, d);
   }
   for (const sib of family.siblings ?? []) {
     const sibBase = `users/${args.uid}/children/${sib.child.id}`;
     await db.doc(sibBase).set(sib.child, { merge: true });
     for (const [name, docs] of Object.entries(sib.collections)) {
-      for (const d of docs) await db.doc(`${sibBase}/${name}/${d.id}`).set(d);
+      for (const d of docs) await write(sib.child.id, name, d);
     }
   }
   await db.doc(`retentionRollups/${args.uid}`).set({ cohort: "demo" }, { merge: true });
@@ -229,7 +254,7 @@ async function applyFirestore(family, plan, args) {
   const memoryStore = new FirestoreMemoryStore({ firebaseProjectId: args.project, firestoreDatabaseId: process.env.FIRESTORE_DATABASE_ID || "(default)" });
   const familyId = (await memoryStore.ensureFamilyForUser(args.uid)).familyId;
   await seedMemory(memoryStore, family, familyId);
-  return { wrote: [`users/${args.uid}`, base, `retentionRollups/${args.uid}`, "children/<childId>/memoryEvents"], plan };
+  return { wrote: [`users/${args.uid}`, base, `users/${args.uid}/householdPlanDates`, `retentionRollups/${args.uid}`, "children/<childId>/memoryEvents"], plan };
 }
 
 export async function runDemoSeed(args, { log = console.log, apply = { sandbox: applySandbox, firestore: applyFirestore } } = {}) {

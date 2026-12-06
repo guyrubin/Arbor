@@ -29,6 +29,8 @@ import {
   demoSeedFor,
 } from "../initialData";
 import { useProfile } from "./ProfileContext";
+import { useScopedCollection } from "../hooks/useScopedCollection";
+import { PARENT_SAVED_LEARN_COLLECTION } from "../lib/scopeMigration";
 import { useFamilyWaySync } from "../hooks/useFamilyWaySync";
 import { chooseFamilyLens } from "../lib/familyWay";
 import { api, ApiError, authHeaders, EscalationRequiredError, getAiLanguage, PaywallError, streamCouncil } from "../lib/api";
@@ -260,7 +262,13 @@ function useArborState() {
 
   // Active child comes from ProfileContext so every AI call, log, and plan is
   // scoped to the selected child rather than a hardcoded profile.
-  const { activeChild, updateChild, captureOnboardingLifetime } = useProfile();
+  const { activeChild, updateChild, captureOnboardingLifetime, profiles } = useProfile();
+  // A2-03: the children whose old per-child rows the parent's own collections carry forward
+  // (the active child first, so its old row wins a shared id).
+  const childIdsForParent = useMemo(
+    () => [activeChild.id, ...(profiles ?? []).map((p) => p.id).filter((id) => id !== activeChild.id)],
+    [activeChild.id, profiles],
+  );
   const childProfile: ChildProfile = activeChild;
   const topicState = useFamilyTopics(childProfile.id);
   const { activeFamilyTopic } = topicState;
@@ -427,7 +435,9 @@ function useArborState() {
   });
   // Learn Library bookmarks — stores the card id only (curated-content
   // reference, not a child fact; Child Memory is NOT the store for these).
-  const savedLearnCol = useChildCollection<SavedLearnItem>(childProfile.id, "savedLearn", {
+  // A2-03: the parent's own (users/{uid}/parentSavedLearn), so they stay put
+  // when the child is switched; old per-child `savedLearn` rows carry forward.
+  const savedLearnCol = useScopedCollection<SavedLearnItem>(PARENT_SAVED_LEARN_COLLECTION, childIdsForParent, {
     orderByField: "savedAt",
     orderDir: "desc",
     max: 200,
@@ -452,7 +462,7 @@ function useArborState() {
   // B-PLAY-20: what the parent opened in Learn — the registered `learnReads`
   // child collection (card id + read time only), lifted once from the old
   // device ledger. One reader for the Library and Now.
-  const { readIds: learnReadIds, markRead: markLearnRead } = useLearnReads(childProfile.id);
+  const { readIds: learnReadIds, markRead: markLearnRead } = useLearnReads(childProfile.id, childIdsForParent);
   const savedLearnIds = useMemo(() => savedLearnCol.items.map((s) => s.id), [savedLearnCol.items]);
   const toggleSavedLearn = (cardId: string) => {
     if (savedLearnCol.items.some((s) => s.id === cardId)) {

@@ -3,7 +3,7 @@
  *  Reuse first: the valley, portals, rooms and hosts are files the Studio already ships; the
  *  pack under /visuals/studio-v2/kids3 holds only what had no shipped equivalent (three rooms,
  *  a v30 stage, a canal garden, five toys, the Wind-up Racer rover in side view and its parts).
- *  No person, no text, no likeness in any of it. Provenance: docs/design/kids-studio-3-art.json. */
+ *  No person, no text, no likeness in any of it, except the Season v52 cast cards below. Provenance: docs/design/kids-studio-3-art.json. */
 import { STUDIO_WORLD_HOSTS, STUDIO_CREW_CHEER, type CrewId } from "./studioStageArt";
 import { STUDIO_VALLEY, studioArt, type StudioArtKey } from "./kidThemeManifest";
 
@@ -35,6 +35,41 @@ export const STUDIO3_PORTALS: Record<Studio3RoomId, { src: string; position: str
   sound: { src: `${FILM}/room-music-480.webp`, position: "50% 82%" },
   trail: { src: `${FILM}/room-canal-480.webp`, position: "50% 62%" },
   cozy: v30Portal("studio.portal.feelings"),
+};
+
+/** Season v52 (Guy, 5 Dec): each place card on the home shows the show's cast (Bebe, GobGob,
+ *  Aya, Chock and Pep) in a frame from the season that matches the room. Bebe and GobGob are the
+ *  shared cast, never a child's own hero; the files carry `crew` in their stem and are named in
+ *  lib/childLikenessFiles.named.ts under Guy's 5 Dec approval. Source jobs: Higgsfield project
+ *  "Bebe & GobGob — Season v52", recorded in docs/design/kids-studio-3-art.json (pack "season-v52"). */
+export interface Studio3CastCard { src: string; src480: string; position: string }
+const castCard = (stem: string, position = "50% 50%"): Studio3CastCard => ({ src: `${FILM}/${stem}.webp`, src480: `${FILM}/${stem}-480.webp`, position });
+export const STUDIO3_CAST_CARDS: Record<Studio3RoomId | "all", Studio3CastCard> = {
+  toybox: castCard("s52-room-toybox-crew", "40% 60%"),
+  story: castCard("s52-room-story-crew", "62% 55%"),
+  sound: castCard("s52-room-sound-crew", "58% 45%"),
+  trail: castCard("s52-room-trail-crew", "40% 50%"),
+  cozy: castCard("s52-room-cozy-crew", "50% 45%"),
+  all: castCard("s52-all-games-crew", "45% 60%"),
+};
+
+/** Season v52 cast cut-outs (Guy, 5 Dec): the show's five, cut from the season's locked
+ *  character plates (02_SEASON_LOCKS). Bebe and GobGob are named in childLikenessFiles.named.ts. */
+export type Studio3CastId = "bebe" | "gobgob" | "aya" | "chock" | "pep";
+export interface Studio3CastArt { src: string; src360: string; /** width / height */ aspect: number }
+const cast = (stem: string, aspect: number): Studio3CastArt => ({ src: `${FILM}/s52-cast-${stem}.webp`, src360: `${FILM}/s52-cast-${stem}-360.webp`, aspect });
+export const STUDIO3_CAST: Record<Studio3CastId, Studio3CastArt> = {
+  bebe: cast("bebe", 0.33), gobgob: cast("gobgob", 0.415), aya: cast("aya", 0.51), chock: cast("chock-front", 0.46), pep: cast("pep", 0.866),
+};
+/** Who stands where in each room: plate percentages like a spot (x = centre, y = feet, h = height),
+ *  on floor the room's objects leave free (checked against studio3Rooms' spots). */
+export interface Studio3CastPlace { who: Studio3CastId; x: number; y: number; h: number; flip?: boolean }
+export const STUDIO3_ROOM_CAST: Record<Studio3RoomId, readonly Studio3CastPlace[]> = {
+  toybox: [{ who: "gobgob", x: 76, y: 95, h: 40 }, { who: "pep", x: 13, y: 97, h: 22 }],
+  story: [{ who: "aya", x: 70, y: 65, h: 22 }, { who: "bebe", x: 93, y: 99, h: 46, flip: true }],
+  sound: [{ who: "gobgob", x: 93, y: 97, h: 40, flip: true }, { who: "aya", x: 63.5, y: 80, h: 21 }],
+  trail: [{ who: "chock", x: 7, y: 87, h: 26 }, { who: "pep", x: 71, y: 60, h: 16, flip: true }, { who: "bebe", x: 95, y: 97, h: 44, flip: true }],
+  cozy: [{ who: "gobgob", x: 5, y: 96, h: 34 }, { who: "aya", x: 94, y: 94, h: 30, flip: true }],
 };
 
 /** One shipped host per room (the same crew cut-outs StudioWorld uses) and its cheer pose. */
@@ -76,6 +111,14 @@ export const STUDIO3_GARAGE = {
   rover: `${K3}/rover-side.webp`,
   wheels: { big: `${K3}/toy-wheel-big.webp`, small: `${K3}/toy-wheel-small.webp`, bouncy: `${K3}/toy-wheel-bouncy.webp` },
   addons: { wing: `${K3}/toy-addon-wing.webp`, bumper: `${K3}/toy-addon-bumper.webp`, flag: `${K3}/toy-addon-flag.webp` },
+} as const;
+
+/** KS-05 Story Stage (KIDS-07): the shipped v30 toy theatre (curtains open, three painted spots on
+ *  the boards) and the shipped story-props-v2 sheet (3 x 2 cells) for the prop tray. Both are on
+ *  disk and in docs/design/kids-studio-3-art.json / the adventures pack already; no new art. */
+export const STUDIO3_STAGE = {
+  plate: { src800: `${K3}/story-stage-v30-800.webp`, srcLarge: `${K3}/story-stage-v30.webp`, largeWidth: 1600, aspect: 1600 / 905 },
+  props: "/visuals/studio-v2/adventures/story-props-v2.webp",
 } as const;
 
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */

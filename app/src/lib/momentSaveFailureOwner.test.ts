@@ -20,6 +20,8 @@ const SRC = path.resolve(__dirname, "..");
 
 const OWNS_FAILURE = [
   "components/kidmode/KidExitRecap.tsx",
+  // KS-09 KS-11: the Kids Studio hand-back card keeps its counts and shows its own "Not kept" line.
+  "components/kidmode/KidsStudioHandBackCard.tsx",
   "components/overview/QuickLogModal.tsx",
   // B-PROG-16: the handback keeps the draft and shows its own "didn't save" line.
   "components/program/ProgramBookHandback.tsx",
@@ -37,6 +39,8 @@ const SEAM_TOASTS = [
   "components/tabs/PlansTab.tsx",
   "components/kidmode/SneakHandBackCard.tsx",
   "components/tabs/BedtimeStoriesTab.tsx",
+  // S2 (A-System §5): the Arbor Line's Keep has no inline error; the suggestion stays and the seam toasts.
+  "components/line/ArborLine.tsx",
 ];
 
 const stripComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");

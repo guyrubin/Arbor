@@ -39,3 +39,19 @@ export const GARAGE_RUN_MS: Record<GarageOutcome, number> = { short: 1700, boing
 export function nextWinds(winds: GarageWinds): GarageWinds {
   return winds === 3 ? 1 : ((winds + 1) as GarageWinds);
 }
+
+/** KS-09 "Unsaved builds stay recoverable": the build on the bench is kept on this device for the
+ *  sitting (sessionStorage, one per child), so a goodbye, a reload or a trip to another room does not
+ *  lose it. A toy choice only (wheels, winds, add-on), never synced; the key carries the child id as
+ *  its own dot segment, so erasing the child removes it (lib/childLocalState, pinned in its test). */
+const draftKey = (childId: string) => `arbor.kids.garageDraft.${childId}`;
+export function readGarageDraft(childId: string): GarageBuild | null {
+  try {
+    const raw = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(draftKey(childId));
+    const v = raw ? JSON.parse(raw) as GarageBuild : null;
+    return v && GARAGE_WHEELS.includes(v.wheels) && [1, 2, 3].includes(v.winds) && GARAGE_ADDONS.includes(v.addon) ? v : null;
+  } catch { return null; }
+}
+export function writeGarageDraft(childId: string, build: GarageBuild): void {
+  try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(draftKey(childId), JSON.stringify(build)); } catch { /* storage unavailable: the build lives for this view */ }
+}

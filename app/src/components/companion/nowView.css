@@ -4,9 +4,25 @@
 .now-urgent-lead { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-base); color: var(--arbor-ink); min-inline-size: 0; overflow-wrap: anywhere; }
 .now-urgent-lead p { margin: 0; }
 .now-lifecycle-note { margin-block-start: 8px; font-size: var(--t-sm); color: var(--arbor-clay-deep); }
-/* H11: the first evening's close under the lifecycle note: plain lines, no control. */
-.now-first-evening { margin-block-start: 6px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--t-sm); color: var(--arbor-muted); }
-.now-first-evening li[data-line="end"] { color: var(--arbor-ink); font-weight: 700; }
+/* H11 + JOURNEY-04 (AB-Onboard step 4, AB-FirstWeek Day 1): the first evening's close as Now's lead —
+   the serif headline, the kept routine in the routine colour, the dashed pencil card, the dashed Next time. No control. */
+.now-first-evening { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+.now-first-evening p { margin: 0; }
+.now-first-evening .nfe-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-muted); }
+[dir="rtl"] .now-first-evening .nfe-eyebrow, [dir="rtl"] .now-first-evening .nfe-kicker { letter-spacing: 0; text-transform: none; }
+.now-first-evening .nfe-title { margin: 0; font-family: var(--font-display) !important; font-weight: 500 !important; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; letter-spacing: -.01em; color: var(--arbor-ink); text-wrap: balance; }
+.now-first-evening .nfe-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.now-first-evening .nfe-kept { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 22px; background: var(--arbor-k-step-w); color: var(--arbor-k-step-i); }
+.now-first-evening .nfe-kept .nfe-kicker { color: var(--arbor-lav-ink); }
+.now-first-evening .nfe-kept-title { font-family: var(--font-display) !important; font-weight: 500 !important; font-size: 24px; line-height: 1.15; color: var(--arbor-ink); }
+.now-first-evening .nfe-kept-meta { font-size: 13px; color: var(--arbor-ink-soft); }
+.now-first-evening .nfe-steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.now-first-evening .nfe-steps li { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 12px 0 5px; border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: 13px; font-weight: 600; }
+.now-first-evening .nfe-steps b { display: inline-grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--arbor-lav-ink); color: #fff; font-size: 11.5px; }
+.now-first-evening .nfe-pencil, .now-first-evening .nfe-next { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 20px; border: 1.5px dashed var(--arbor-pencil); background: transparent; font-size: 14.5px; line-height: 1.4; color: var(--arbor-ink); }
+.now-first-evening .nfe-pencil .nfe-kicker, .now-first-evening .nfe-next .nfe-kicker { color: var(--arbor-clay-deep); }
+.now-first-evening .nfe-trial { font-size: 13px; color: var(--arbor-ink-soft); }
+.now-first-evening .nfe-end { text-align: center; font-size: 13px; color: var(--arbor-ink-soft); }
 .now-loop-lead { min-inline-size: 0; }
 .now-loop-adapt { margin-block-start: 10px; }
 /* B-VOICE-02: the practice lead's two ways to talk it over, each at the 44 px
@@ -337,3 +353,16 @@
 .now-tonight-more[open] > summary { margin-block-end: 14px; }
 
 .now-handback-art { position: relative; inline-size: 90px; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--arbor-rule); border-radius: 8px; }
+
+/* SHELL-04 (A-System §6): Now's practice card reads kind/why-now · title · one fact · one filled action + one outline · source. */
+.now-page [data-presentation="action-first"] .practice-kicker-one { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--arbor-clay-deep, var(--arbor-ink-soft)); }
+.now-page[dir="rtl"] [data-presentation="action-first"] .practice-kicker-one, [dir="rtl"] .now-page [data-presentation="action-first"] .practice-kicker-one { letter-spacing: 0; font-size: 13px; text-transform: none; }
+.now-page [data-presentation="action-first"] .practice-title-one { margin: 10px 0 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(26px, 3.2vw, 38px); line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
+.now-page [data-presentation="action-first"] [data-testid="practice-do"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.now-page [data-presentation="action-first"] [data-testid="practice-answers"] > [data-answer="did"] { flex: 0 1 auto; min-inline-size: 160px; }
+.now-page [data-presentation="action-first"] [data-testid="practice-answers"] > [data-answer="not_today"] { flex: 0 1 auto; }
+.now-page .practice-thread-row { margin: 12px 0 0; display: flex; }
+.now-page .practice-thread { display: inline-flex; align-items: center; gap: 6px; min-block-size: 28px; padding: 0 10px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink-soft); font-size: 12px; font-weight: 600; }
+.now-page .practice-details .now-loop-actions { margin-block-start: 8px; }
+.now-page .nh-sheet [data-presentation="action-first"] { box-shadow: none; background: transparent; padding: 0; border-radius: 0; overflow: visible; }
+.now-page [data-presentation="action-first"] [data-testid="practice-do"] { margin-block-start: 8px; }

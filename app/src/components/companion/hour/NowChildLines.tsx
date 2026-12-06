@@ -23,6 +23,8 @@ import type { BehaviorLog, ChildProfile, Milestone } from "../../../types";
 import { parentWords } from "../../../lib/recordCounts";
 import { isPhotoOnlyMoment } from "../../../lib/kept/photoOnly";
 import { NOW_HOUR_COPY } from "./nowHourCopy";
+import { childPicture } from "../../../lib/childPicture";
+import { shelfLabel } from "../../../lib/shelves/registry";
 
 /**
  * H04 (DS-Objects: "each child’s line, newest and next"): one summary line
@@ -113,22 +115,33 @@ function ChildLine({ profile, active, now, onOpen }: { profile: ChildProfile; ac
   const words = newest ? ownWords(newest) : "";
   const age = formatChildAge(profile, t, now);
   const nextText = sibling ?? (next ? milestoneText(next, "title", t, { gender: profile.gender ?? null }) : "");
+  const pic = childPicture(profile);
+  const pronoun = profile.gender === "boy" ? "his" : profile.gender === "girl" ? "her" : null;
+  const shelf = newest?.shelf ? shelfLabel(newest.shelf, t) : null;
+  const day = newest?.timestamp ? fmtDay(newest.timestamp, lang) : null;
+  // NOW-08 (AB-Now-D rail): avatar, name over age, the portrait door; the newest words in the
+  // display face, then its area · day tag; then what to notice next on a tinted panel with the leaf.
   return <li className="nh-child" data-testid="now-child-line" data-child-id={profile.id} data-active={active ? "true" : undefined}>
     <div className="nh-child-head">
-      <b className="nh-child-name" dir="auto">{isolate(name, lang)}</b>
-      {age && <span className="nh-child-age">{age}</span>}
+      {pic.url ? <img className="nh-child-av" src={pic.url} alt="" width={48} height={48} loading="lazy" decoding="async" />
+        : <span className="nh-child-av" aria-hidden="true">{pic.initial || "·"}</span>}
+      <span className="nh-child-who">
+        <b className="nh-child-name" dir="auto">{isolate(name, lang)}</b>
+        {age && <span className="nh-child-age">{age}</span>}
+      </span>
       <button type="button" className="nh-child-open" data-testid="now-child-open" onClick={onOpen}>
-        {copy.openPortrait(isolate(name, lang))}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" />
+        {lang === "en" && pronoun ? copy.openPortraitShort(pronoun) : copy.openPortrait(isolate(name, lang))}<Icon name="chevron_right" size={18} className="rtl:-scale-x-100" />
       </button>
     </div>
     {/* Moments kept without words (a photo, a structured answer) omit the row; "nothing kept" is said only when nothing is. */}
-    {(words || (logs.loaded && logs.items.length === 0)) && <p className="nh-child-row" data-testid="now-child-newest">
+    {(words || (logs.loaded && logs.items.length === 0)) && <p className="nh-child-row nh-child-newest" data-testid="now-child-newest">
       <span className="nh-child-label">{copy.newest}</span>{" "}
-      {words ? <><bdi dir="auto" className="nh-child-quote">{t("elev.loop.ms.quoted", { text: words })}</bdi>{newest?.timestamp && <span className="nh-child-day"> · {fmtDay(newest.timestamp, lang)}</span>}</>
-        : <span>{copy.nothingKept}</span>}
+      {words ? <bdi dir="auto" className="nh-child-quote">{t("elev.loop.ms.quoted", { text: words })}</bdi> : <span>{copy.nothingKept}</span>}
     </p>}
-    {nextText && <p className="nh-child-row" data-testid="now-child-next" data-next={sibling ? "continuation" : "notice"}>
-      <span className="nh-child-label">{sibling ? copy.nextUp : copy.next}</span>{" "}<bdi dir="auto">{nextText}</bdi>
+    {words && day && <p className="nh-child-tag" data-testid="now-child-tag">{shelf ? `${shelf} · ${day}` : `${day} · ${copy.fromYourWords}`}</p>}
+    {nextText && <p className="nh-child-row nh-child-next" data-testid="now-child-next" data-next={sibling ? "continuation" : "notice"}>
+      <svg className="nh-child-leaf" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 C17 7 17 17 12 21 C7 17 7 7 12 3Z" /></svg>
+      <span><span className="nh-child-label">{sibling ? copy.nextUp : copy.next}</span>{" "}<bdi dir="auto">{nextText}</bdi></span>
     </p>}
   </li>;
 }

@@ -55,7 +55,9 @@ describe("H11 first evening on Now", () => {
     const now = readFileSync(path.join(here, "NowView.tsx"), "utf8");
     expect(now).toContain('"first-evening": "elev.lifecycle.day.title"');
     // H11 r2: the close does not depend on the proactive slot, and marks itself seen when drawn.
-    expect(now).toMatch(/lifecycleNote && firstEvening && lead !== "practice" && <NowFirstEvening[^>]*onShown=\{lifecycle\.markShown\}/);
+    // JOURNEY-04 (AB-FirstWeek Day 1): on day 0 the close LEADS Now (not a note under another lead).
+    expect(now).toContain("const firstEveningLead = firstEvening && lead !== \"urgent\";");
+    expect(now).toMatch(/firstEveningLead \? <NowFirstEvening[^>]*onShown=\{lifecycle\.markShown\}/);
     expect(now).toMatch(/\(firstEvening \|\| todayOffer\.offer\?\.kind === "what-changed"\)/);
   });
 });

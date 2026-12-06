@@ -16,11 +16,14 @@ import { translate } from "../lib/domains/registry";
 /* Pure scoring engine for the Practice Studio + Development Copilot.
    No I/O, no Date.now() inside the math (callers pass `today`) — unit-testable. */
 
-export const RESULT_WEIGHT: Record<SpeechAttempt["result"], number> = { got: 1, almost: 0.5, missed: 0 };
+export const RESULT_WEIGHT: Record<NonNullable<SpeechAttempt["result"]>, number> = { got: 1, almost: 0.5, missed: 0 };
 
 export interface SoundStats {
   sound: string;
-  attempts: number;
+  attempts: number;          // every word practised (legacy rated rows + count-only rows)
+  /** CARE-03 / A2-06: legacy rated rows only. Count-only rows (written since
+   *  the scoring removal) carry no result and never enter the accuracy reads. */
+  rated?: number;
   accuracy: number;          // 0–100 weighted accuracy, all-time
   recentAccuracy: number;    // 0–100 over the last 10 attempts
   trend: "up" | "down" | "flat";
@@ -39,15 +42,17 @@ export function soundStats(attempts: SpeechAttempt[]): SoundStats[] {
   const out: SoundStats[] = [];
   for (const [sound, list] of bySound) {
     const sorted = [...list].sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1));
-    const pct = (xs: SpeechAttempt[]) =>
+    // Only legacy rated rows feed the (never rendered) accuracy reads.
+    const ratedRows = sorted.filter((x): x is SpeechAttempt & { result: NonNullable<SpeechAttempt["result"]> } => x.result !== undefined);
+    const pct = (xs: typeof ratedRows) =>
       xs.length === 0 ? 0 : Math.round((xs.reduce((s, x) => s + RESULT_WEIGHT[x.result], 0) / xs.length) * 100);
-    const accuracy = pct(sorted);
-    const recent = sorted.slice(-10);
-    const earlier = sorted.slice(0, Math.max(0, sorted.length - 10));
+    const accuracy = pct(ratedRows);
+    const recent = ratedRows.slice(-10);
+    const earlier = ratedRows.slice(0, Math.max(0, ratedRows.length - 10));
     const recentAccuracy = pct(recent);
     const earlierAccuracy = earlier.length > 0 ? pct(earlier) : recentAccuracy;
     const trend: SoundStats["trend"] =
-      sorted.length < 4 || Math.abs(recentAccuracy - earlierAccuracy) < 8
+      ratedRows.length < 4 || Math.abs(recentAccuracy - earlierAccuracy) < 8
         ? "flat"
         : recentAccuracy > earlierAccuracy
           ? "up"
@@ -56,7 +61,7 @@ export function soundStats(attempts: SpeechAttempt[]): SoundStats[] {
       if (a.result === "got" && LEVEL_ORDER.indexOf(a.level) > LEVEL_ORDER.indexOf(best)) return a.level;
       return best;
     }, "sound");
-    out.push({ sound, attempts: sorted.length, accuracy, recentAccuracy, trend, levelReached });
+    out.push({ sound, attempts: sorted.length, rated: ratedRows.length, accuracy, recentAccuracy, trend, levelReached });
   }
   return out.sort((a, b) => b.attempts - a.attempts);
 }
@@ -269,7 +274,9 @@ export function domainBands(
   for (const [domain, c] of counts) milestonePct.set(domain, c.total > 0 ? (c.done / c.total) * 100 : 0);
 
   const stats = soundStats(speech);
-  const speechSignal = stats.length > 0 ? stats.reduce((s, x) => s + x.recentAccuracy, 0) / stats.length : null;
+  // CARE-03 / A2-06: only sounds with legacy RATED rows can speak; count-only practice has no accuracy.
+  const rated = stats.filter((x) => (x.rated ?? x.attempts) > 0);
+  const speechSignal = rated.length > 0 ? rated.reduce((s, x) => s + x.recentAccuracy, 0) / rated.length : null;
 
   // W2-SHELLPLAY critic r2 (law 1): Story Quest is a picture-choice game the
   // child plays — its first-try answers never move a band. `adventures` stays

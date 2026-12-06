@@ -56,6 +56,8 @@ vi.mock("../../hooks/useWeeklyRecap", async () => {
 });
 vi.mock("../referral/InviteCard", () => ({ default: () => null }));
 vi.mock("../overview/QuickLogModal", () => ({ default: () => null }));
+// NOW-06: Now › Week ends at the place cards; this suite reads the child's full week, which opens at #/weekly?view=childweek.
+vi.mock("../../hooks/useHashQuery", async (original) => ({ ...(await original<typeof import("../../hooks/useHashQuery")>()), useHashQuery: () => new URLSearchParams("view=childweek") }));
 
 import { recapWeekId, recapWeekStartMs } from "../../hooks/useWeeklyRecap";
 import { DOMAIN_IDS } from "../../lib/domains/registry";
@@ -100,7 +102,7 @@ const render = (lang: "en" | "he", reports: unknown[], records: unknown[] = RECO
 };
 const stamps = (html: string) => html.match(/data-primary-move="accept-recap-recommendation"/g) ?? [];
 /** Top-level modules = stamped modules that are not demoted (surfaceContract moduleBudget). */
-/* H14: Now › Week opens on the family glance (`week-family`) before the child's four stops. */
+/* NOW-06: Now › Week is the family glance alone (`week-family`); the child's four stops open as the report view (#/weekly?view=childweek). */
 const topModules = (html: string) =>
   [...html.matchAll(/<[a-z]+ [^>]*data-module="([a-z-]+)"[^>]*>/g)].filter((m) => !m[0].includes("data-module-demoted")).map((m) => m[1]);
 const tagOf = (html: string, testId: string) => [...html.matchAll(new RegExp(`<[a-z]+ [^>]*data-testid="${testId}"[^>]*>`, "g"))].map((m) => m[0]);
@@ -115,7 +117,7 @@ describe("#/weekly — the v10 Weekly report (boards N-Week-D/M), the week drawn
   for (const lang of ["en", "he"] as const) {
     it(`${lang}: records, nothing stored → the week, what helped, the band, your day; one stamp`, () => {
       const html = render(lang, []);
-      expect(topModules(html)).toEqual(["week-family", "weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
+      expect(topModules(html)).toEqual(["weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
       // The figures are counts with their unit in words; a zero gets no figure.
       expect(read(html)).toContain(`3 ${WEEKLY_COPY[lang].momentsKept(3)}`);
       expect(read(html)).toContain(`1 ${WEEKLY_COPY[lang].stepsHelped(1)}`);
@@ -147,7 +149,7 @@ describe("#/weekly — the v10 Weekly report (boards N-Week-D/M), the week drawn
 
     it(`${lang}: nothing to count, nothing stored → the empty card, then the band and your day`, () => {
       const html = render(lang, [], [], []);
-      expect(topModules(html)).toEqual(["week-family", "weekly-empty", "weekly-carry", "weekly-day"]);
+      expect(topModules(html)).toEqual(["weekly-empty", "weekly-carry", "weekly-day"]);
       expect(html).not.toContain('data-module="weekly-glance"');
       expect(html).not.toContain('data-module="weekly-helped"');
       expect(stamps(html)).toHaveLength(1);
@@ -155,7 +157,7 @@ describe("#/weekly — the v10 Weekly report (boards N-Week-D/M), the week drawn
 
     it(`${lang}: a stored AI digest → the same report, the suggestion in the band as Arbor's draft; the letter is gone`, () => {
       const html = render(lang, [stored(lang, "ai")]);
-      expect(topModules(html)).toEqual(["week-family", "weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
+      expect(topModules(html)).toEqual(["weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
       expect(html).not.toMatch(/weekly-recap|recap-next|recap-accept|weekly-insight|weekly-after-story/);
       expect(html).toContain(TRY[lang]);
       expect(html).toContain(WEEKLY_COPY[lang].arborDraft);
@@ -164,7 +166,7 @@ describe("#/weekly — the v10 Weekly report (boards N-Week-D/M), the week drawn
 
     it(`${lang}: the digest call failed → the same report; no insight card, no draft label`, () => {
       const html = render(lang, [stored(lang, "failed")]);
-      expect(topModules(html)).toEqual(["week-family", "weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
+      expect(topModules(html)).toEqual(["weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
       expect(html).not.toContain("weekly-insight");
       expect(html).not.toContain(WEEKLY_COPY[lang].arborDraft);
       expect(stamps(html)).toHaveLength(1);
@@ -172,7 +174,7 @@ describe("#/weekly — the v10 Weekly report (boards N-Week-D/M), the week drawn
 
     it(`${lang}: a stored week with nothing in it still renders the report, with no zero figures`, () => {
       const html = render(lang, [stored(lang, "ai")], [], []);
-      expect(topModules(html)).toEqual(["week-family", "weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
+      expect(topModules(html)).toEqual(["weekly-glance", "weekly-helped", "weekly-carry", "weekly-day"]);
       expect(html).not.toContain('class="wk10-figs"');
       expect(html).toContain(WEEKLY_COPY[lang].noAreas);
     });
@@ -233,6 +235,12 @@ describe("#/weekly — the v10 Weekly report (boards N-Week-D/M), the week drawn
   it("source: WeeklyTab places and stamps every stop; the invite stays demoted", () => {
     const src = readFileSync(new URL("./WeeklyTab.tsx", import.meta.url), "utf8");
     expect([...src.matchAll(/data-module="([a-z-]+)"/g)].map((m) => m[1])).toEqual(["week-family", "weekly-helped", "weekly-carry", "weekly-day", "weekly-invite"]);
+    // NOW-06: the family glance and the child's report are two views of #/weekly, never one long page.
+    expect(src).toContain('{!reportView && <section id={STOP.family}');
+    expect(src).toContain('{reportView && <>');
+    expect(src).toContain('hashQuery.get("view") === "childweek" || activeTab === "day-windows"');
+    // NOW-10: Week adds no sentence of its own to the shell's row.
+    expect(src).not.toContain("useShellRowEnd");
     // The week and the empty card exclude each other and share one stamp.
     expect(src).toContain('const stage: "weekly-glance" | "weekly-empty" | null = dashboardShown && week ? "weekly-glance" : !selected ? "weekly-empty" : null;');
     expect(src.match(/\{\.\.\.stageStamp\}/g)).toHaveLength(2);

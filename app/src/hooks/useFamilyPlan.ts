@@ -14,12 +14,15 @@
  * actions), and fires a counts-only analytics event (no names, no text).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useChildCollection, type ChildCollection } from "./useChildCollection";
+import type { ChildCollection } from "./useChildCollection";
+import { useScopedCollection } from "./useScopedCollection";
+import { useProfileOptional } from "../context/ProfileContext";
+import { HOUSEHOLD_PLAN_COLLECTION, stampChild } from "../lib/scopeMigration";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { track } from "../lib/analytics";
 import {
-  FAMILY_PLAN_COLLECTION, USUAL_WEEK_ID, isPlanDate, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
+  USUAL_WEEK_ID, childrenNamedIn, isPlanDate, mergePlanWrites, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
   type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type FamilyUsualWeek, type NewDateInput,
 } from "../lib/familyPlan/model";
 import {
@@ -61,9 +64,25 @@ export interface FamilyPlanWeek {
   usualRecord: FamilyUsualWeek | null;
 }
 
-/** The week's dates and states for one child (cheap: one cached child-collection listener). */
+/** A2-03: an old per-child row carried into the household names its child (dates only). */
+const stampPlanRow = (row: FamilyPlanDate, childId: string): FamilyPlanDate => (isPlanDate(row) ? stampChild(row, childId) : row);
+/** A2-03 review (A): a late old write and the household's copy made one; two usual weeks keep every adult's line (model.ts). */
+const mergePlanRows = mergePlanWrites;
+
+/**
+ * A2-03 (household scope): the household's plan, whichever child is in view. Reads the
+ * household home first, falling back to (and carrying forward) each child's old rows.
+ * `childId` only orders the fallback (the active child's old row wins a shared id).
+ */
+export function useHouseholdPlan(childId: string, opts: { enabled?: boolean } = {}): ChildCollection<FamilyPlanDate> {
+  const profiles = useProfileOptional()?.profiles;
+  const ids = useMemo(() => [childId, ...(profiles ?? []).map((p) => p.id).filter((id) => id !== childId)].filter(Boolean), [childId, profiles]);
+  return useScopedCollection<FamilyPlanDate>(HOUSEHOLD_PLAN_COLLECTION, ids, { trackConfirmation: true, stamp: stampPlanRow, merge: mergePlanRows, enabled: opts.enabled ?? true });
+}
+
+/** The week's dates and states of the household (cheap: one cached household listener). */
 export function useFamilyPlanDates(childId: string): FamilyPlanWeek & { collection: ChildCollection<FamilyPlanDate>; now: Date } {
-  const collection = useChildCollection<FamilyPlanDate>(childId, FAMILY_PLAN_COLLECTION, { trackConfirmation: true });
+  const collection = useHouseholdPlan(childId);
   const now = useMinuteClock();
   const minute = Math.floor(now.getTime() / 60_000);
   // D5: the usual-week record shares the collection; every date reader sees dates only.
@@ -78,9 +97,19 @@ export function useFamilyPlanDates(childId: string): FamilyPlanWeek & { collecti
   return { loaded: collection.loaded, all, ...derived, usual: usualRecord?.usual ?? {}, usualRecord, collection, now };
 }
 
-export type FamilyPlanAdults = { state: "loading" | "ready" | "failed" | "signed-out"; adults: FamilyPlanAdult[]; invited: ShareGrant[] };
+export type FamilyPlanAdults = {
+  state: "loading" | "ready" | "failed" | "signed-out"; adults: FamilyPlanAdult[]; invited: ShareGrant[];
+  /** FAMILY-09: the reader's own account name, for their avatar initial (display only, never written to a date). */ selfName?: string | null;
+  /** A2-03: each joined co-parent's uid → the children their live grants name (a date naming another child is not theirs to see). */
+  grantedChildren?: Readonly<Record<string, readonly string[]>>;
+};
 
-/** The owner, then the co-parents who joined this child's family on a share grant. */
+/**
+ * The owner, then the co-parents who joined the family on a share grant. A2-03 (household
+ * scope): the roster reads every grant the owner made (one adult once), and keeps the
+ * children each co-parent's grants name: a co-parent sees only dates naming those children
+ * (or the family's own dates), so the owner is offered them only for such dates (askableAdults).
+ */
 export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: FamilyPlanAdult } {
   const { user } = useAuth();
   const uid = user?.uid ?? "local-sandbox";
@@ -91,21 +120,24 @@ export function useFamilyAdults(childId: string): FamilyPlanAdults & { me: Famil
     if (!signedIn) { setRoster({ state: "signed-out", grants: [] }); return; }
     let live = true;
     setRoster({ state: "loading", grants: [] });
-    api.listShares(childId)
+    api.listShares()
       .then((r) => { if (live) setRoster({ state: "ready", grants: r.shares || [] }); })
       .catch(() => { if (live) setRoster({ state: "failed", grants: [] }); });
     return () => { live = false; };
-  }, [childId, signedIn]);
+  }, [signedIn]);
   const family = roster.grants.filter((g) => g.accessMode === "family_workspace" && g.role === "co_parent" && !g.revokedAt);
-  const joined: FamilyPlanAdult[] = family
-    .filter((g) => g.acceptedAt && g.recipientUid)
+  const once = <T,>(rows: T[], key: (r: T) => string) => rows.filter((r, i) => rows.findIndex((o) => key(o) === key(r)) === i);
+  const joined: FamilyPlanAdult[] = once(family.filter((g) => g.acceptedAt && g.recipientUid), (g) => g.recipientUid!)
     .map((g) => ({ uid: g.recipientUid!, role: "co_parent", email: g.recipientEmail, grantId: g.id }));
+  const joinedEmails = new Set(joined.map((a) => (a.email ?? "").toLowerCase()));
   // H36 (Release 2): a carer asked for one date is an adult in that date's lane, under a stable
   // plan identity (carer:<grant>), live or not, so a done or handed-back date still names who.
   const carers: FamilyPlanAdult[] = roster.grants
     .filter((g) => g.role === "carer" && g.taskId)
     .map((g) => ({ uid: carerUid(g.id), role: "carer", email: g.recipientEmail, grantId: g.id }));
-  return { state: roster.state, adults: [me, ...joined, ...carers], invited: family.filter((g) => !g.acceptedAt), me };
+  const grantedChildren: Record<string, string[]> = {};
+  for (const g of family) if (g.acceptedAt && g.recipientUid && g.childId) grantedChildren[g.recipientUid] = [...new Set([...(grantedChildren[g.recipientUid] ?? []), g.childId])];
+  return { state: roster.state, adults: [me, ...joined, ...carers], grantedChildren, invited: once(family.filter((g) => !g.acceptedAt && !joinedEmails.has(g.recipientEmail.toLowerCase())), (g) => g.recipientEmail.toLowerCase()), me, selfName: user?.displayName ?? null };
 }
 
 /** One receipt for the last parent action, with Undo. */
@@ -129,6 +161,10 @@ export interface ReviewKeep {
 
 export function useFamilyPlan(childId: string) {
   const week = useFamilyPlanDates(childId);
+  // A2-03: a new date names the children it concerns (childrenNamedIn), so a child's erase takes it.
+  const profiles = useProfileOptional()?.profiles;
+  const kidsRef = useRef<{ id: string; name?: string | null }[]>([]);
+  kidsRef.current = profiles?.length ? profiles.map((p) => ({ id: p.id, name: p.name })) : childId ? [{ id: childId }] : [];
   const roster = useFamilyAdults(childId);
   const { collection } = week;
   const { me } = roster;
@@ -187,7 +223,7 @@ export function useFamilyPlan(childId: string) {
     let duplicates = 0;
     for (const r of rows) {
       if (matchDraft(r, [...allRef.current, ...fresh]).kind === "duplicate") { duplicates += 1; continue; }
-      const input: NewDateInput = { id: newId("fp"), kind: r.kind, title: r.title, date: r.date, time: r.time || undefined, sourceLine: r.sourceLine, sourceLineNo: r.sourceLineNo, messageId, origin, prep: r.prep };
+      const input: NewDateInput = { id: newId("fp"), kind: r.kind, title: r.title, date: r.date, time: r.time || undefined, sourceLine: r.sourceLine, sourceLineNo: r.sourceLineNo, messageId, origin, prep: r.prep, childIds: childrenNamedIn(r.title, kidsRef.current) };
       fresh.push(createDate(input, me.uid, now));
     }
     track("family_plan_dates_added", { count: fresh.length, duplicates_skipped: duplicates, source: via === "share" ? "share" : origin });
@@ -242,7 +278,7 @@ export function useFamilyPlan(childId: string) {
     if (!item?.pendingChange) return false;
     const now = new Date().toISOString();
     const p = item.pendingChange;
-    const twin = createDate({ id: newId("fp"), kind: item.kind, title: item.title, date: p.date, time: p.time, sourceLine: p.sourceLine, messageId: item.messageId, origin: item.origin }, me.uid, now);
+    const twin = createDate({ id: newId("fp"), kind: item.kind, title: item.title, date: p.date, time: p.time, sourceLine: p.sourceLine, messageId: item.messageId, origin: item.origin, ...(item.childIds ? { childIds: item.childIds } : {}) }, me.uid, now);
     track("family_plan_dates_added", { count: 1, duplicates_skipped: 0, source: "kept_both" });
     return commit("added", [dropPendingChange(item, now), twin], 1);
   }, [commit, me.uid]);
@@ -251,7 +287,10 @@ export function useFamilyPlan(childId: string) {
     const item = find(id);
     if (!item) return false;
     try {
-      return commit("edited", [editDate(item, patch, me.uid, new Date().toISOString(), reaskNote)], 1);
+      // A2-03: an edit keeps the children the date names. A new title never adds one: that
+      // would show the date to an adult whose consent covers only the added child.
+      const next = editDate(item, patch, me.uid, new Date().toISOString(), reaskNote);
+      return commit("edited", [next], 1);
     } catch {
       setError(true);
       return false;

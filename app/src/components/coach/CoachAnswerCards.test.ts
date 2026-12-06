@@ -493,7 +493,7 @@ describe("ASK-6 — memory footer rendering", () => {
     );
     expect(html).toContain("מבוסס על 2 עובדות שאישרתם");
     expect(html).toContain("ניהול");
-    expect(html).toContain("ארבור מציעה לזכור משהו");
+    expect(html).toContain("ארבור מציע לזכור משהו");
     expect(html).not.toContain(SECRET_FACT);
     expect(html).not.toContain("Grounded in");
   });
@@ -528,9 +528,14 @@ describe("Structured report — first action and script before optional reasonin
     expect(plan).toBeLessThan(script);
     expect(script).toBeLessThan(why);
     const explanation = html.slice(why, html.indexOf('data-testid="coach-report-details"'));
-    expect(explanation).toContain('aria-expanded="false"');
-    expect(explanation).toContain('role="region"');
-    expect(explanation).toContain('hidden=""');
+    // S6 re-pin (no accordions under the buttons): the reasoning is mounted in
+    // the one closed panel "See them" opens, not behind a toggle of its own.
+    const side = /<div[^>]*data-testid="answer-used"[^>]*>/.exec(html);
+    expect(side?.[0]).toContain('role="region"');
+    expect(side?.[0]).toContain('hidden=""');
+    expect(side!.index).toBeLessThan(why);
+    expect(/<button[^>]*data-testid="answer-see-them"[^>]*>/.exec(html)?.[0]).toContain('aria-expanded="false"');
+    expect(explanation).not.toContain("aria-expanded");
     expect(explanation).toContain("Transition fatigue");
     expect(explanation).toContain("Long day, short notice.");
     expect(explanation).not.toContain("(possible)");
@@ -626,9 +631,10 @@ describe("Structured report — complete depth without duplicate advice", () => 
       expect(steps.split('answer-step__n is-first').length - 1).toBe(1);
       expect(html.split('data-testid="coach-try-it"').length - 1).toBe(1);
       for (const step of contract.todayPlan) expect(html.split(step).length - 1).toBe(1);
-      const details = html.slice(positions[5]);
-      expect(details).toContain('aria-expanded="false"');
-      expect(details).toContain('hidden=""');
+      // S6 re-pin: the details wait in the one closed panel beside the card.
+      const side = /<div[^>]*data-testid="answer-used"[^>]*>/.exec(html);
+      expect(side?.[0]).toContain('hidden=""');
+      expect(side!.index).toBeLessThan(positions[4]);
       expect(html).not.toContain("PRIVATE FACT");
     });
 

@@ -13,7 +13,7 @@ import CompanionConsentReview from "./CompanionConsentReview";
 import { COMPANION_CONSENT_COPY } from "./companionConsentCopy";
 import "./companionComposer.css";
 
-export default function CompanionComposer({ childId, conversationRevision, language, value, onChange: setDraft, busy, visible, onSend, onVoice, voiceActive, voiceLabel, onKeep, onAttachmentsChange, onHardMoment, footAction, voiceResting = false }: {
+export default function CompanionComposer({ childId, conversationRevision, language, value, onChange: setDraft, busy, visible, onSend, onVoice, voiceActive, voiceLabel, onKeep, onAttachmentsChange, onHardMoment, footAction, voiceResting = false, placeholder, wellAccessory }: {
   childId: string; conversationRevision: number; language: "en" | "he"; value: string; onChange: (value: string) => void;
   busy: boolean; visible: boolean; onSend: (prompt?: string, options?: { attachments?: ComposerAttachment[] }) => Promise<boolean | undefined>;
   onVoice: () => void; voiceActive: boolean; voiceLabel: string;
@@ -29,6 +29,10 @@ export default function CompanionComposer({ childId, conversationRevision, langu
   /** B-AIOPS-02: the family's voice time for today is spent — no hint
    *  inviting the parent to continue by voice. */
   voiceResting?: boolean;
+  /** S6: the answer view's follow-up wording ("Ask a follow-up about …"). */
+  placeholder?: string;
+  /** S6: one quiet control inside the field's row, before voice (the Line's "Knows" chip). */
+  wellAccessory?: React.ReactNode;
 }) {
   const he = language === "he";
   const consent = useCompanionConsent(childId);
@@ -207,8 +211,9 @@ export default function CompanionComposer({ childId, conversationRevision, langu
         </button>
         <textarea ref={textareaRef} className="field-bare" value={value} onChange={event => onChange(event.target.value)} rows={1} disabled={busy || sending || voiceActive}
           onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }}
-          placeholder={inputText(language, "companion.input.ask-placeholder")}
+          placeholder={placeholder ?? inputText(language, "companion.input.ask-placeholder")}
           aria-label={inputText(language, "companion.input.what-would-you-like-to-share-with-arbor")} />
+        {wellAccessory}
         {/* The voice door: an icon at rest (its name is the live label, its
             tooltip "Talk it through"); while live it reads "Stop". */}
         <button type="button" className="companion-live-button" disabled={!voiceActive && (busy || preparing || draftPending)} onClick={onVoice} aria-pressed={voiceActive} aria-label={voiceLabel}

@@ -20,27 +20,33 @@ export function StepFirstAnswer({ state, answer, onKeep, ready }: {
   const { t } = useLanguage();
   const name = state.name.trim();
   const disabled = state.busy || !ready;
-  return <section className="first-run-step" data-testid="onboarding-answer" data-topic={answer.topic}>
-    <p className="first-run-kicker" data-testid="onboarding-answer-eyebrow">{answer.eyebrow}</p>
-    <h1 dir="auto">{answer.title}</h1>
-    <div className="first-run-authored-card first-run-answer">
-      {answer.urgent ? <div role="alert" className="flex flex-col gap-3.5">
+  // JOURNEY-02 (AB-Onboard step 2): no card box. The eyebrow, then "What's often
+  // going on" (blue rule) with its line as the serif headline, "Try this" (violet
+  // rule, the first number filled), "Say this" (teal rule) as a quote panel.
+  // Topics without a reviewed going-on line keep their title as the headline,
+  // and the routine topics keep their reviewed board's steps until the
+  // clinically reviewed three steps and say line land (notNow: JOURNEY-02 content).
+  const headline = !answer.urgent && answer.going ? answer.going : answer.title;
+  return <section className="first-run-step first-run-answer" data-testid="onboarding-answer" data-topic={answer.topic}>
+    <p className="first-run-answer-eyebrow" data-testid="onboarding-answer-eyebrow" dir="auto">{answer.eyebrow}</p>
+    {answer.urgent ? <>
+      <h1 dir="auto">{answer.title}</h1>
+      <div role="alert" className="flex flex-col gap-3.5">
         <p className="first-run-notice" dir="auto">{answer.steps[0]}</p>
         <UrgentSupport showInstructions={false} />
-      </div> : <>
-        {answer.going && <div><h2 className="first-run-subhead">{t("ob.answer.going")}</h2><p dir="auto">{answer.going}</p></div>}
-        <div>
-          <h2 className="first-run-subhead">{t("ob.answer.try")}</h2>
-          {answer.steps.length > 1
-            ? <ol className="first-run-try">{answer.steps.map((step, i) => <li key={i} dir="auto"><span aria-hidden="true">{i + 1}</span><span>{step}</span></li>)}</ol>
-            : <p className="first-run-notice" dir="auto">{answer.steps[0]}</p>}
-        </div>
-        {answer.say && <div><h2 className="first-run-subhead">{t("ob.answer.say")}</h2><p className="first-run-say" dir="auto">{answer.say}</p></div>}
-        {answer.why && <div><h2 className="first-run-subhead">{t("ob.answer.why")}</h2><p className="first-run-hint" dir="auto">{answer.why}</p></div>}
-        {answer.pilot && <p className="first-run-hint">{answer.pilot}</p>}
-        {answer.escalation && <p className="first-run-hint" data-testid="onboarding-escalation">{answer.escalation}</p>}
-      </>}
-    </div>
+      </div>
+    </> : <>
+      {answer.going && <h2 className="first-run-hd" data-tone="going">{t("ob.answer.going")}</h2>}
+      <h1 className="first-run-going" dir="auto" data-testid="onboarding-answer-headline">{headline}</h1>
+      <h2 className="first-run-hd" data-tone="try">{t("ob.answer.try")}</h2>
+      {answer.steps.length > 1
+        ? <ol className="first-run-try" data-testid="onboarding-answer-steps">{answer.steps.map((step, i) => <li key={i} dir="auto" data-first={i === 0 ? "true" : undefined}><span aria-hidden="true">{i + 1}</span><span>{step}</span></li>)}</ol>
+        : <p className="first-run-notice" dir="auto">{answer.steps[0]}</p>}
+      {answer.say && <><h2 className="first-run-hd" data-tone="say">{t("ob.answer.say")}</h2><p className="first-run-say-panel" dir="auto" data-testid="onboarding-answer-say">{answer.say}</p></>}
+      {answer.why && <p className="first-run-hint first-run-why" dir="auto"><span className="sr-only">{t("ob.answer.why")}: </span>{answer.why}</p>}
+      {answer.pilot && <p className="first-run-hint">{answer.pilot}</p>}
+      {answer.escalation && <p className="first-run-hint" data-testid="onboarding-escalation">{answer.escalation}</p>}
+    </>}
     {!answer.urgent && <p className="first-run-hint first-run-general"><Icon name="edit" size={16} /><span>{t("ob.answer.general", { name })}</span></p>}
     <div className="first-run-footer first-run-footer-pair">
       <button type="button" className="first-run-primary" disabled={disabled} aria-busy={state.busy}

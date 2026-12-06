@@ -14,7 +14,7 @@ import { DOMAIN_IDS, domainDef, domainName, domainShortName, type DomainId } fro
 import { DOMAIN_ICONS } from "../../lib/domains/icons";
 import { DOMAIN_TINT } from "../../lib/domains/visuals";
 import { AREA_DEFINITION, SUB_AREA_NAME } from "../../content/areaContent";
-import { areaLanes, areaShelves, type AreaLanes, type NoticeLane, type PlayLane, type ProgramLane } from "../../lib/areas/lanes";
+import { areaLanes, areaShelves, noReadyIdea, type AreaLanes, type NoticeLane, type PlayLane, type ProgramLane } from "../../lib/areas/lanes";
 import { areaPageFromQuery, openAreaPage } from "../../lib/areas/areaRoute";
 import { comparisonMonthsOf } from "../../lib/age/forChild";
 import { ageMonthsFromProfile } from "../../lib/childAge";
@@ -25,27 +25,38 @@ import { isolate } from "../../lib/bidi";
 import { challengePlanHref } from "../../lib/plans/challengeLinks";
 import { isPatternId } from "../../lib/library/plans/planVisibility";
 import type { ObserveStatus } from "../../lib/milestones/observe";
-import type { Milestone } from "../../types";
+import type { BehaviorLog, Milestone } from "../../types";
 import type { Observation } from "../../lib/observations";
 import { ageInWords, areaCopy, type AreaCopy } from "./areaCopy";
 import ActivityFull from "./ActivityFull";
 import MomentOfferCard from "./MomentOfferCard";
+import AreaWheel from "./AreaWheel";
+import AreaRecord from "./AreaRecord";
+import { keptByArea, portraitLeaves, type LeavesByDomain } from "../companion/portrait/portraitRings";
+import { WorriedLine } from "../companion/portrait/AreaPanel";
+import { fill, portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
+import { portraitDiscussionPrompt } from "../companion/portraitModel";
+import { fmtDayMonth } from "../../lib/formatDate";
+import "../companion/portrait/portrait.css";
 import "./areaPage.css";
 
 /** The page's ONE stamp: the area's first open Notice answer (surfaceContract development, mode area). */
 const AREA_STAMP = { "data-primary-move": "notice-in-area" } as const;
 
-/** Entries on the record filed on the area's shelves (all time): a count, never a comparison. */
-export function keptInArea(observations: readonly Pick<Observation, "shelf">[], domain: DomainId): number {
-  const shelves = new Set<string>(areaShelves(domain));
-  return observations.filter((o) => !!o.shelf && shelves.has(o.shelf)).length;
+/**
+ * S5C2-01 — things kept per area: the Portrait's leaves (`portraitLeaves`,
+ * filed by `recordAreas`), the one count the Portrait's rings, Moments' chips
+ * and this page all show. A count, never a comparison.
+ */
+export function areaRecord(observations: readonly Observation[], milestones: readonly Milestone[], logs: readonly BehaviorLog[], now: Date): LeavesByDomain {
+  return portraitLeaves(observations, milestones, logs, now);
 }
 
-/** Entries per sub-area of the registry where the record names one. */
+/** Entries per sub-area of the registry where the record names one (the area's own leaves). */
 export function subAreaCounts(observations: readonly Pick<Observation, "domains" | "subArea">[], domain: DomainId): Record<string, number> {
   const out: Record<string, number> = {};
   for (const id of domainDef(domain).subAreas) out[id] = 0;
-  for (const o of observations) if (o.subArea && o.domains.includes(domain) && o.subArea in out) out[o.subArea] += 1;
+  for (const o of observations) if (o.subArea && o.subArea in out) out[o.subArea] += 1;
   return out;
 }
 
@@ -83,12 +94,15 @@ export default function AreaPage() {
   }), [domain, lang, childProfile, firstName, gender, milestones, actionLoop, programRows.items, planRows.items, now]);
 
   const area = domainName(domain, t);
-  const counts = useMemo(() => Object.fromEntries(DOMAIN_IDS.map((d) => [d, keptInArea(observations, d)])) as Record<DomainId, number>, [observations]);
-  const subs = useMemo(() => subAreaCounts(observations, domain), [observations, domain]);
+  // Filed against the current time whenever the record changes: `now` above is fixed per child and
+  // area, so a thing kept on this page (dated a moment later) would read as "future" and stay hidden.
+  const leaves = useMemo(() => areaRecord(observations, milestones, behaviorLogs ?? [], new Date()), [observations, milestones, behaviorLogs]);
+  const counts = useMemo(() => keptByArea(leaves), [leaves]);
+  const subs = useMemo(() => subAreaCounts(leaves[domain].map((l) => l.observation), domain), [leaves, domain]);
   const count = counts[domain];
   const def = resolveHebrewSlash(AREA_DEFINITION[domain][lang], gender);
 
-  const days = useMemo(() => keptDays(observations, domain), [observations, domain]);
+  const days = useMemo(() => leaves[domain].map((l) => Date.parse(l.at)).filter(Number.isFinite).sort((a, b) => a - b), [leaves, domain]);
   const ageWord = ageInWords(lang, comparisonMonthsOf(childProfile, now));
   const others = lanes.others;
   const openOthers = () => {
@@ -99,6 +113,7 @@ export default function AreaPage() {
 
   const phone = composition === "phone";
   const subLine = domainDef(domain).subAreas.filter((id) => subs[id]).map((id) => `${SUB_AREA_NAME[id]?.[lang] ?? id} ${subs[id]}`).join(" · ");
+  const noMatch = noReadyIdea(lanes) ? <NoMatch domain={domain} copy={copy} area={area} name={name} /> : null;
   const notice = <NoticeSection lane={lanes.notice} domain={domain} copy={copy} name={name} area={area} count={count} ageWord={ageWord} phone={phone} onKeepWords={() => openCaptureSheet({ mode: "text" })} />;
 
   return (
@@ -108,6 +123,12 @@ export default function AreaPage() {
           <Icon name="arrow_back" size={18} className="rtl:-scale-x-100" aria-hidden />
           <span>{copy.back(name)}</span>
         </button>
+        {!phone && (
+          <div className="ar-wheel" data-testid="area-wheel">
+            {/* ANSWER-12 · S5C2-01 (CAP-Areas desk): the wheel draws the Portrait's own counts (the list's too), this area open. */}
+            <AreaWheel counts={counts} open={domain} name={firstName} nothingYet={copy.nothingYet} t={t} onArea={(d) => { if (d !== domain) openAreaPage(d); }} />
+          </div>
+        )}
         {!phone && (
           <ul className="ar-areas" role="list">
             {DOMAIN_IDS.map((d) => (
@@ -157,12 +178,16 @@ export default function AreaPage() {
         </header>
       )}
 
+      {/* Arbor 3.0 V15 slice A: the child's own dated record comes before any help or offer. */}
+      <AreaRecord key={`${childProfile.id}:${domain}:record`} domain={domain} leaves={leaves[domain]} copy={copy} name={name} />
+
       <MomentOfferCard key={`${childProfile.id}:${domain}`} domain={domain} copy={copy} />
 
       {phone ? (
         <>
           {notice}
           <HelpList lanes={lanes} copy={copy} area={area} name={name} onOthers={openOthers} />
+          {noMatch}
         </>
       ) : (
         <>
@@ -183,7 +208,7 @@ export default function AreaPage() {
 
         <PlaySection lane={lanes.play} domain={domain} copy={copy} name={name} />
 
-        <ProgramSection lane={lanes.program} domain={domain} copy={copy} />
+        <ProgramSection lane={lanes.program} domain={domain} copy={copy} lang={lang} />
 
         <section className="ar-lane" aria-labelledby="ar-lane-ai" data-lane="ai">
           <h2 id="ar-lane-ai" className="ar-lane-h"><Icon name="auto_awesome" size={16} aria-hidden />{copy.lane.ai}</h2>
@@ -193,6 +218,8 @@ export default function AreaPage() {
           <p className="ar-foot ar-push">{copy.ai.foot(name)}</p>
         </section>
       </div>
+
+      {noMatch}
 
       {lanes.doToday && <ActivityFull key={lanes.doToday.id} activity={lanes.doToday} copy={copy} id="ar-full" />}
 
@@ -223,10 +250,6 @@ function NoticeLeaf({ kept }: { kept: boolean }) {
 }
 
 /** The kept dates on the area's shelves (a dot each on a line to today): presence, never a measure. */
-export function keptDays(observations: readonly Pick<Observation, "shelf" | "at">[], domain: DomainId): number[] {
-  const shelves = new Set<string>(areaShelves(domain));
-  return observations.filter((o) => !!o.shelf && shelves.has(o.shelf)).map((o) => Date.parse(o.at)).filter(Number.isFinite).sort((a, b) => a - b);
-}
 
 function KeptLine({ days, now, lang, copy, area }: { days: number[]; now: Date; lang: "en" | "he"; copy: AreaCopy; area: string }) {
   const from = days[0];
@@ -392,7 +415,7 @@ function PlaySection({ lane, domain, copy, name }: { lane: PlayLane; domain: Dom
 
 /* ── 4 · Program ────────────────────────────────────────────────────────── */
 
-function ProgramSection({ lane, domain, copy }: { lane: ProgramLane; domain: DomainId; copy: AreaCopy }) {
+function ProgramSection({ lane, domain, copy, lang }: { lane: ProgramLane; domain: DomainId; copy: AreaCopy; lang: "en" | "he" }) {
   const openProgram = () => { try { window.location.hash = "#/development?view=program"; } catch { /* SSR */ } };
   return (
     <section className={`ar-lane${lane.kind === "none" || lane.kind === "older" ? " ar-lane-quiet" : ""}`} aria-labelledby="ar-lane-program" data-lane="program">
@@ -401,7 +424,8 @@ function ProgramSection({ lane, domain, copy }: { lane: ProgramLane; domain: Dom
         <>
           <p className="ar-item-title" dir="auto">{lane.name}</p>
           <p className="ar-item-line" dir="auto">{lane.skill}</p>
-          <div className="ar-dots" role="img" aria-label={copy.program.week(String(lane.week), String(lane.weeks))}>
+          {/* The week and dots come from the real enrolment (programWeekAt); a paused one says so in its label too. */}
+          <div className="ar-dots" role="img" aria-label={lane.paused ? copy.program.paused(String(lane.week), String(lane.weeks)) : copy.program.week(String(lane.week), String(lane.weeks))} data-testid="area-program-dots">
             {Array.from({ length: lane.weeks }, (_, i) => <i key={i} className={i < lane.week - 1 ? "past" : i === lane.week - 1 ? "here" : undefined} />)}
           </div>
           <p className="ar-meta">{lane.paused ? copy.program.paused(String(lane.week), String(lane.weeks)) : copy.program.week(String(lane.week), String(lane.weeks))}</p>
@@ -420,6 +444,7 @@ function ProgramSection({ lane, domain, copy }: { lane: ProgramLane; domain: Dom
           <p className="ar-item-title" dir="auto">{lane.name}</p>
           <p className="ar-item-line" dir="auto">{lane.describedAs}</p>
           <p className="ar-meta">{copy.program.startWeeks(String(lane.weeks))}</p>
+          {lane.finishedAt && <p className="ar-meta" data-testid="area-program-finished">{copy.program.finished(fmtDayMonth(lane.finishedAt, lang))}</p>}
           <button type="button" className="ar-link-btn ar-link-sm ar-push" onClick={openProgram}>{copy.program.startOpen}</button>
         </>
       )}
@@ -435,6 +460,34 @@ function ProgramSection({ lane, domain, copy }: { lane: ProgramLane; domain: Dom
           <p className="ar-empty" data-testid="area-empty-program">{domain === "family" ? copy.program.noneFamilyLine : copy.program.noneLine(String(lane.practices))}</p>
         </>
       )}
+    </section>
+  );
+}
+
+/* ── No approved match (V15 slice A) ─────────────────────────────────────── */
+
+/**
+ * "If no approved match: state that and provide existing safe exploration or
+ * Care entry." Shown only when Do today, Play it and Program are all empty: one
+ * plain line, the portrait's own "Ask about {area}" door (the same prompt it
+ * seeds), and the portrait's fixed Worried line to Care. Quiet links only: the
+ * page's one primary stays the Notice answer.
+ */
+function NoMatch({ domain, copy, area, name }: { domain: DomainId; copy: AreaCopy; area: string; name: string }) {
+  const { t, uiLang } = useLanguage();
+  const { childProfile, seedCoach } = useArbor();
+  const pr = portraitRingsCopy(uiLang);
+  const gender = childProfile.gender ?? null;
+  const explore = () => {
+    const prompt = portraitDiscussionPrompt([domain], (d) => domainName(d, t), uiLang === "he");
+    seedCoach?.({ prompt, source: "area-page" });
+  };
+  return (
+    <section className="ar-nomatch" aria-labelledby="ar-nomatch-h" data-testid="area-no-match">
+      <h2 id="ar-nomatch-h" className="ar-item-title">{copy.noMatch.title(area)}</h2>
+      <p className="ar-item-line">{copy.noMatch.line}</p>
+      <button type="button" className="ar-link-btn" onClick={explore} data-testid="area-no-match-explore">{fill(pr.askAbout, { area: domainShortName(domain, t) })}</button>
+      <WorriedLine name={name} copy={pr} gender={gender} />
     </section>
   );
 }
@@ -464,7 +517,7 @@ function HelpList({ lanes, copy, area, name, onOthers }: { lanes: AreaLanes; cop
       : { key: "do", label: copy.lane.doToday.replace(/^\d · /, ""), title: copy.doToday.empty },
     p.kind === "running" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: `${p.name} · ${p.paused ? copy.program.paused(String(p.week), String(p.weeks)) : copy.program.week(String(p.week), String(p.weeks))}`, onOpen: openProgram }
       : p.kind === "plan" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: `${p.title} · ${copy.program.planDay(String(p.day), String(p.days))}`, onOpen: () => { try { window.location.hash = challengePlanHref(isPatternId(p.patternId) ? p.patternId : null); } catch { /* SSR */ } } }
-      : p.kind === "start" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: p.name, sub: copy.program.startWeeks(String(p.weeks)), onOpen: openProgram }
+      : p.kind === "start" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: p.name, sub: p.finishedAt ? copy.program.finished(fmtDayMonth(p.finishedAt, lang)) : copy.program.startWeeks(String(p.weeks)), onOpen: openProgram }
       : p.kind === "older" ? { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: copy.program.olderTitle(p.band === "6-8" ? "6–8" : "9–12") }
       : { key: "program", label: copy.lane.program.replace(/^\d · /, ""), title: lanes.domain === "family" ? copy.program.noneFamilyTitle : copy.program.noneTitle, sub: lanes.domain === "family" ? copy.program.noneFamilyLine : copy.program.noneLine(String(p.practices)) },
     pl.kind === "activity" ? { key: "play", label: copy.lane.play.replace(/^\d · /, ""), title: copy.phone.doTitle(pl.activity.title, copy.doToday.minutes(String(pl.activity.minutes))), onOpen: () => goToRoute("daily-play") }

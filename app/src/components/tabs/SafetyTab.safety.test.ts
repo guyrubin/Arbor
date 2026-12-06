@@ -375,7 +375,7 @@ describe("W2-CAREPRO c2 r1 — copy versus persistence; flat crisis wash", () =>
   });
   it("NEGATIVE CONTROL: the r1 subtitle trips the no-record scan, and the page does track the dialled code", () => {
     expect(NO_RECORD.test("One tap reaches a person. Arbor never records the call.")).toBe(true);
-    expect(NO_RECORD.test("לחיצה אחת ואדם עונה. ארבור לא מתעדת את השיחה.")).toBe(true);
+    expect(NO_RECORD.test("לחיצה אחת ואדם עונה. ארבור לא מתעד את השיחה.")).toBe(true);
     expect(tracksDialled(tabSource), "SafetyTab tracks safety_*_tel_tap with code:").toBe(true);
   });
 

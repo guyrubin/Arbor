@@ -40,7 +40,8 @@ describe("Together restores, across Routines and Play", () => {
     expect(together).toContain('<TogetherFrame tab="routines"');
     expect(together.match(/<TogetherRoutines\b/g)).toHaveLength(1);
     expect(together).toMatch(/<details className="tg-catalog group" id="routines" data-module="together-routines"/);
-    expect(together).toContain("useState(() => !started || !!requestedRoutine)");
+    // TOGETHER-09: folded by default; only an address asking for a routine opens it on arrival.
+    expect(together).toContain("useState(() => !!requestedRoutine)");
     expect(read("components/companion/TogetherRoutines.tsx")).toContain('<section key={band} className="tgb" id={`band-${band}`}');
     // NEGATIVE CONTROL: the v10.1 hero band, guide, read guide and stage are gone.
     for (const gone of ["<Guide", "<FrameHead", "<IndexRow", "<ReadGuide", "<StageCard", "routinesModule", "<ChainStrip"]) expect(together, gone).not.toContain(gone);

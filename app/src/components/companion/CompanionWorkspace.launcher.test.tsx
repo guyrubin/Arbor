@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type Captured = { type: unknown; props: Record<string, any> };
 const state = vi.hoisted(() => ({
   lang: "en" as "en" | "he", chatInput: "", activeTab: "overview",
-  nodes: [] as Captured[], effects: [] as Array<() => void | (() => void)>, openCaptureSheet: vi.fn(), openHardMomentNow: vi.fn(),
+  nodes: [] as Captured[], comps: [] as Captured[], effects: [] as Array<() => void | (() => void)>, openCaptureSheet: vi.fn(), openHardMomentNow: vi.fn(),
   topic: null as null | { id: string; title: string },
 }));
 vi.mock("react", async (original) => {
@@ -38,6 +38,7 @@ vi.mock("react/jsx-runtime", async (original) => {
   const runtime = await original<typeof import("react/jsx-runtime")>();
   const capture = (type: unknown, props: unknown) => {
     if (typeof type === "string" && props) state.nodes.push({ type, props: props as Record<string, any> });
+    else if (typeof type === "function" && props) state.comps.push({ type, props: props as Record<string, any> });
   };
   return {
     ...runtime,
@@ -49,6 +50,7 @@ vi.mock("react/jsx-dev-runtime", async (original) => {
   const runtime = await original<typeof import("react/jsx-dev-runtime")>();
   return { ...runtime, jsxDEV: (...args: Parameters<typeof runtime.jsxDEV>) => {
     if (typeof args[0] === "string" && args[1]) state.nodes.push({ type: args[0], props: args[1] as Record<string, any> });
+    else if (typeof args[0] === "function" && args[1]) state.comps.push({ type: args[0], props: args[1] as Record<string, any> });
     return runtime.jsxDEV(...args);
   } };
 });
@@ -61,7 +63,7 @@ import { requestCompanionConversation, startConversationVoice } from "../../lib/
 const render = (kidLocked = false) => renderToStaticMarkup(<CompanionWorkspace kidLocked={kidLocked}><main>Page content</main></CompanionWorkspace>);
 const button = (label: string) => state.nodes.find(n => n.type === "button" && React.Children.toArray(n.props.children).includes(label))!.props;
 
-beforeEach(() => { vi.clearAllMocks(); state.nodes = []; state.effects = []; state.lang = "en"; state.chatInput = ""; state.activeTab = "overview"; state.topic = null; });
+beforeEach(() => { vi.clearAllMocks(); state.nodes = []; state.comps = []; state.effects = []; state.lang = "en"; state.chatInput = ""; state.activeTab = "overview"; state.topic = null; });
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -132,10 +134,18 @@ describe("H03 · the single global entry is the Arbor Line", () => {
   it.each(["en", "he"] as const)("keeps the hard-moment callback on secondary pages (%s)", lang => {
     state.lang = lang;
     state.activeTab = "milestones";
-    render();
-    const hardMoment = state.nodes.find(n => n.props["data-testid"] === "launcher-hard-moment");
-    expect(hardMoment).toBeDefined();
-    hardMoment!.props.onClick();
+    const html = render();
+    // S2 (SHELL-08): the resting Line draws no heart; the door waits beside Arbor's suggestion and
+    // in the quick rows (ArborLine.states.test pins it). The workspace still hands the gate and the
+    // one sheet to the Line on every page.
+    expect(html).not.toContain('data-testid="launcher-hard-moment"');
+    // Behaviour (critic S2-C1-05): the workspace hands the Line an open gate and a door that
+    // opens the hard-moment sheet once; the Line's own row and suggestion call it
+    // (ArborLine.crisis.test exercises those taps).
+    const line = state.comps.find(c => typeof c.props.onHardMoment === "function" && "hardMomentDoor" in c.props);
+    expect(line).toBeDefined();
+    expect(line!.props.hardMomentDoor).toBe(true);
+    line!.props.onHardMoment();
     expect(state.openHardMomentNow).toHaveBeenCalledOnce();
     expect(state.openCaptureSheet).not.toHaveBeenCalled();
   });

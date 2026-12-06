@@ -86,10 +86,10 @@ export const he: Record<string, string> = {
   "elev.firsts.dismiss": "סגירה",
 
   // ── ENG-14(a) · What Arbor knows ─────────────────────────────────────────
-  "elev.knows.title": "ארבור יודעת {count} דברים על {name}",
-  "elev.knows.titleOne": "ארבור יודעת דבר אחד על {name}",
+  "elev.knows.title": "ארבור יודע {count} דברים על {name}",
+  "elev.knows.titleOne": "ארבור יודע דבר אחד על {name}",
   "elev.knows.sub": "כל מה שכאן הגיע מכם, וכל פריט אפשר להסיר.",
-  "elev.knows.empty.title": "ארבור עדיין לא יודעת דבר על {name}",
+  "elev.knows.empty.title": "ארבור עדיין לא יודע דבר על {name}",
   "elev.knows.empty.sub": "מה שתספרו לארבור נשאר כאן, ונשאר שלכם.",
   "elev.knows.part.profile": "מתוך הפרופיל",
   "elev.knows.part.moments": "רגעים שנשמרו",

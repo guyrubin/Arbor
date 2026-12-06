@@ -28,6 +28,8 @@ jobs:
         run: node scripts/parent-handback-browser.mjs
       - name: Verify Together save ownership and acknowledgement (EN/HE)
         run: node scripts/together-save-browser.mjs
+      - name: Verify Arbor 3.0 V15 slices — area record first, routine current step (EN/HE, 320–1440)
+        run: node scripts/v15-slices-browser.mjs
       - name: Verify Kids plan save acknowledgement and snapshot lifetimes (EN/HE)
         run: node scripts/kids-plan-save-browser.mjs
       - name: Retain Kids plan save evidence

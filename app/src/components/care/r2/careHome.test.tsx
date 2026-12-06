@@ -13,7 +13,7 @@ import { translate } from "../../../lib/i18n";
 const DAY = 86_400_000;
 const h = vi.hoisted(() => ({ locale: "en" as "en" | "he", composition: "desk" as "desk" | "phone", query: "", cols: {} as Record<string, unknown[]>, prefill: null as null | Record<string, unknown> }));
 
-vi.mock("../../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.query) }));
+vi.mock("../../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.query), goToRoute: vi.fn() }));
 vi.mock("../../tabs/ConsultTab", () => ({ default: () => <div data-testid="the-builder" /> }));
 vi.mock("../../../design/useComposition", () => ({ useComposition: () => h.composition }));
 vi.mock("../../../context/ArborContext", () => ({
@@ -77,7 +77,12 @@ describe("H21 Care: the circle and one visit screen", () => {
     const c = careR2Copy(lang);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(c.title);
-    for (const id of ["care-circle", "care-person", "care-strip", "care-visit-screen", "care-preview", "care-questions", "care-from", "care-ledger", "care-calendar", "care-worried", "care-safety-now"]) expect(html, id).toContain(`data-testid="${id}"`);
+    for (const id of ["care-circle", "care-person", "care-strip", "care-visit-screen", "care-preview", "care-questions", "care-from", "care-ledger", "care-calendar-link", "care-worried", "care-safety-now", "care-practice-row"]) expect(html, id).toContain(`data-testid="${id}"`);
+    // CARE-06: no calendar card — one link on the next-visit line. SHELL-02: no page scope pill.
+    expect(html).not.toContain('data-testid="care-calendar"');
+    expect(html.indexOf('data-testid="care-calendar-link"')).toBeGreaterThan(html.indexOf('data-testid="care-person-next"'));
+    expect(html.indexOf('data-testid="care-calendar-link"')).toBeLessThan(html.indexOf('data-testid="care-strip"'));
+    expect(html).not.toContain("c2-eyebrow");
     expect(html).toContain(c.person.nobody.replace(/›/g, "›"));
     expect(html.match(/data-testid="care-screen-line"/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain('data-state="previewed"');
@@ -110,13 +115,31 @@ describe("H21 Care: the circle and one visit screen", () => {
     expect(html).not.toContain('data-testid="care-show-room"');
     expect(html.match(/data-primary-move=/g)).toHaveLength(1);
   });
-  it.each(["en", "he"] as const)("%s: on the phone, Needs someone now comes right after the header, before the circle; the call link is the 44px .call target", (lang) => {
+  // CARE-01 (AB-Care-Phone): one path in three steps. Before is chips, next visit,
+  // strip, their snippet, questions and Prepare — last. No safety card (the shell's
+  // Safety entry is the emergency route), ledger, calendar card, Worried or practice parts.
+  it.each(["en", "he"] as const)("%s: the phone's Before step ends at Prepare and carries none of the desk's side cards", (lang) => {
     h.composition = "phone"; h.locale = lang;
     const html = renderToStaticMarkup(<CareHome />);
     const at = (id: string) => html.indexOf(`data-testid="${id}"`);
-    expect(at("care-safety-now")).toBeGreaterThan(html.indexOf("<h1"));
-    expect(at("care-safety-now")).toBeLessThan(at("care-circle"));
-    expect(html).toMatch(/class="c2-link call"[^>]*data-testid="care-safety-call"/);
+    const order = ["care-circle", "care-person", "care-strip", "care-from", "care-questions-summary", "care-prepare-screen"].map(at);
+    for (const i of order) expect(i).toBeGreaterThan(-1);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+    for (const id of ["care-safety-now", "care-ledger", "care-calendar", "care-worried", "care-since-last", "care-home-cards", "care-home-none", "care-clip-coach", "care-phase-before", "care-phase-after"]) expect(html, id).not.toContain(`data-testid="${id}"`);
+    // nothing renders after the Prepare button but the page's close
+    expect(html.slice(at("care-prepare-screen")).match(/data-testid="/g)).toHaveLength(1);
+    // the outcome is reached from the last visit
+    expect(html).toContain('data-testid="care-open-outcome"');
+    expect(html).toContain(careR2Copy(lang).practice.lastVisit("").split(" ")[0]);
+  });
+  it("the phone's outcome step stands alone, with a way back to Before", () => {
+    h.composition = "phone";
+    h.cols.appointments = [{ id: "s0", who: "", role: "", profession: "slp", when: "", whenIso: at(-1), mode: "", status: "done" }];
+    h.cols.apptFollowUps = [];
+    const html = renderToStaticMarkup(<CareHome />);
+    expect(html).toContain('data-testid="care-outcome-form"');
+    expect(html).toContain('data-testid="care-outcome-back"');
+    for (const id of ["care-safety-now", "care-ledger", "care-strip", "care-prepare-screen", "care-phase-before"]) expect(html, id).not.toContain(`data-testid="${id}"`);
   });
   it("every current address still opens its home: the query addresses keep the builder", () => {
     expect(renderToStaticMarkup(<CareRoute />)).toContain('data-testid="care-home"');
@@ -134,8 +157,32 @@ describe("H21 Care: the circle and one visit screen", () => {
 });
 
 describe("H18 speech between visits on the speech therapist's screen", () => {
-  it("three daily cards with Tried it, the sheet's words kept and the photo discarded (D4), counts that feed the visit screen", () => {
+  // CARE-04: the desk Before view ends at From their side; one compact row opens
+  // Care › Speech therapist › Home practice, which holds the cards and the clip coach.
+  it.each(["en", "he"] as const)("%s: the desk Before view has one home-practice row and no practice parts", (lang) => {
+    h.locale = lang;
     const html = renderToStaticMarkup(<CareHome />);
+    const c = careR2Copy(lang);
+    expect(html.match(/data-testid="care-practice-row"/g)).toHaveLength(1);
+    expect(html).toContain('data-state="set"');
+    for (const id of ["care-home-cards", "care-home-none", "care-clip-coach", "home-program-entry"]) expect(html, id).not.toContain(`data-testid="${id}"`);
+    const main = html.slice(html.indexOf('class="c2-main"'), html.lastIndexOf('class="c2-side"'));
+    expect(main.lastIndexOf('data-testid="care-practice-row"')).toBeGreaterThan(main.indexOf('data-testid="care-from"'));
+    expect(c.practice.row("x", 2)).toMatch(/2/);
+  });
+  it("with no sheet the row offers to add one", () => {
+    h.cols.programs = [];
+    const html = renderToStaticMarkup(<CareHome />);
+    expect(html).toContain('data-state="none"');
+    expect(html).toContain(careR2Copy("en").practice.add);
+  });
+  it("three daily cards with Tried it, the sheet's words kept and the photo discarded (D4), counts that feed the visit screen", () => {
+    h.query = "view=practice&who=slp";
+    const html = renderToStaticMarkup(<CareHome />);
+    expect(html).toContain('data-testid="care-practice"');
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain(careR2Copy("en").practice.notTherapy.replace(/'/g, "&#x27;"));
+    expect(html).toContain('data-testid="care-home-fix"');
     const c = careR2Copy("en");
     expect(html.match(/data-testid="care-home-card"/g)).toHaveLength(3);
     expect(html).toContain('data-testid="care-home-d4"');
@@ -163,6 +210,20 @@ describe("H18 speech between visits on the speech therapist's screen", () => {
 });
 
 describe("H34 after the visit", () => {
+  // CARE-05: in Care the sheet flow is photo or paste → check the words → three cards,
+  // the profession preset from the chosen person, a styled control and the D4 note.
+  it.each(["en", "he"] as const)("%s: adding the home sheet opens Care's three-step flow, without 'Who gave it?'", (lang) => {
+    h.locale = lang; h.cols.programs = []; h.query = "view=practice&who=slp&sheet=add";
+    const html = renderToStaticMarkup(<CareHome />);
+    const c = careR2Copy(lang).practice;
+    expect(html).toContain('data-testid="care-sheet-flow"');
+    expect(html).toContain('data-variant="care"');
+    for (const step of c.steps) expect(html).toContain(step);
+    expect(html).not.toContain('data-testid="home-program-profession"');
+    expect(html).toContain('data-testid="home-source-d4"');
+    expect(html).toContain(c.d4Note);
+    expect(html).toMatch(/<input id="home-source-file" type="file"[^>]*class="sr-only"/);
+  });
   it("a visit that just happened with no outcome opens After with the outcome form in the parent's words", () => {
     h.cols.appointments = [{ id: "s0", who: "", role: "", profession: "slp", when: "", whenIso: at(-1), mode: "", status: "done" }];
     h.cols.apptFollowUps = [];

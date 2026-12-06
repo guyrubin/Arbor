@@ -58,6 +58,7 @@ describe("B-SHELL-02 — no bell, no notification centre", () => {
     expect(stripComments(shell)).toMatch(/shell-scope-line[\s\S]{0,120}<AccountMenu placement="topbar" \/>/);
     expect(band).not.toContain("<TopbarSearch");
     expect(band).not.toContain("<SafetyRing");
+    expect(band).not.toContain("<Safety");
     expect(band).not.toContain("KidModeButton");
     expect(band).not.toMatch(/TopbarBell|aria\.notifications|Notifications/);
   });
@@ -67,7 +68,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const topbar = readFileSync(path.join(here, "Topbar.tsx"), "utf8");
 const shell = readFileSync(path.join(here, "Shell.tsx"), "utf8");
 const mobileNav = readFileSync(path.join(here, "MobileNav.tsx"), "utf8");
-const safetyRing = readFileSync(path.join(here, "SafetyRing.tsx"), "utf8");
+const accountMenu = readFileSync(path.join(here, "AccountMenu.tsx"), "utf8");
+const placeTabs = readFileSync(path.join(here, "PlaceTabs.tsx"), "utf8");
+const placeEyebrow = readFileSync(path.join(here, "PlaceEyebrow.tsx"), "utf8");
 const childContextHeader = readFileSync(path.join(here, "ChildContextHeader.tsx"), "utf8");
 const indexCss = readFileSync(path.join(here, "..", "..", "index.css"), "utf8");
 const dsCss = readFileSync(path.join(here, "..", "..", "design", "ds.css"), "utf8");
@@ -76,10 +79,11 @@ const stripComments = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, "").re
 
 /* ── IA-01 / IA-18 / IA-25 (wave T) — Safety life-ring is canon chrome ───── */
 
-describe("IA-01 / H07 — Safety is one tap from every screen, at both widths", () => {
-  // H07 re-pin (Arbor 2.0, A-System §2): at lg Safety is pinned to the foot of the rail, on
-  // every screen; below lg its ring stays in the phone header row (one tap reaches a human —
-  // the design's avatar-menu placement would be two taps, so the ring stays: H07 risk 1).
+describe("IA-01 / H07 / SHELL-06 — Safety is reachable from every screen, at every width", () => {
+  // SHELL-06 re-pin (A-System §3 callout 4, "Care, Safety, settings in the avatar menu"): from
+  // md Safety is pinned to the foot of the rail, on every screen; below md it is a row of the
+  // avatar menu, one tap from the scope chip (and first in any urgent answer). The header row
+  // carries no Safety ring (AB-Phone: chip · PLACE › VIEW · Kids Studio).
   const sidebar = readFileSync(path.join(here, "Sidebar.tsx"), "utf8");
   // Critic r1: one predicate, run against the real rail AND against mutated copies (the
   // negative controls must fail it), so a broken guard cannot pass on its own.
@@ -97,42 +101,59 @@ describe("IA-01 / H07 — Safety is one tap from every screen, at both widths", 
       // polish 2 Dec: the foot is the Safety tile's own margin-block-start: auto (.rail-safety).
       && rail.slice(open, close).includes("rail-safety");
   };
+  /** The phone's Safety: a menu row that opens the safety route, for every compact menu. */
+  const safetyInCompactMenu = (source: string): boolean => {
+    const menu = stripComments(source);
+    return /ACCOUNT_MENU_ROWS = \[[^\]]*"safety"/.test(menu)
+      && /COMPACT_ONLY_ROWS[^=]*= new Set<AccountMenuRow>\(\[[^\]]*"safety"/.test(menu)
+      && menu.includes('else if (row === "safety") setActiveTab("safety");')
+      && menu.includes('safety: { icon: "gpp_maybe", glyph: "safety", key: "nav.account.safety" }');
+  };
 
-  it("the rail's foot holds Safety; the phone strip mounts <SafetyRing; the band and the tabs do not repeat it", () => {
+  it("the rail's foot holds Safety (md and up); the phone's avatar menu holds it; the strip, band and tabs do not repeat it", () => {
     expect(safetyAtRailFoot(sidebar)).toBe(true);
-    expect(stripComments(shell)).toContain("<SafetyRing");
+    expect(stripComments(sidebar)).toContain('className="shell-rail hidden md:flex');
+    expect(safetyInCompactMenu(accountMenu)).toBe(true);
+    expect(stripComments(shell)).not.toContain("<SafetyRing");
     expect(stripComments(topbar)).not.toContain("<SafetyRing");
     expect(stripComments(mobileNav)).not.toContain("<SafetyRing");
   });
 
-  it("Shell: the ring is the strip's first action, before Kids Studio", () => {
-    const strip = stripComments(shell.slice(shell.indexOf("actions={"), shell.indexOf("actions={") + 1800));
-    expect(strip).toContain("<SafetyRing");
-    expect(strip.indexOf("<SafetyRing")).toBeLessThan(strip.indexOf("<KidsStudioButton"));
+  it("the menu's Safety row sits right after Care, before every settings row", () => {
+    const rows = /ACCOUNT_MENU_ROWS = (\[[^\]]*\])/.exec(stripComments(accountMenu))?.[1] ?? "";
+    const order = JSON.parse(rows) as string[];
+    expect(order.indexOf("safety")).toBe(order.indexOf("care") + 1);
+    expect(order.indexOf("safety")).toBeLessThan(order.indexOf("reminders"));
+    expect(order.indexOf("safety")).toBeLessThan(order.indexOf("settings"));
   });
 
-  it("NEGATIVE CONTROL: the same predicate fails a rail without Safety, with Safety routed elsewhere, or with a button below it", () => {
+  it("NEGATIVE CONTROL: the same predicates fail a rail without Safety, with Safety routed elsewhere, or with a button below it, and a menu without its row", () => {
     expect(safetyAtRailFoot(sidebar.replace('data-testid="sidebar-safety"', 'data-testid="sidebar-other"'))).toBe(false);
     expect(safetyAtRailFoot(sidebar.replace('onClick={() => go("safety")}', 'onClick={() => go("overview")}'))).toBe(false);
     const tail = sidebar.lastIndexOf("</button>") + "</button>".length;
     expect(safetyAtRailFoot(sidebar.slice(0, tail) + '\n<button type="button">After</button>' + sidebar.slice(tail))).toBe(false);
     // polish 2 Dec: the foot is the rail-safety tile's own margin; without the class it is not at the foot.
     expect(safetyAtRailFoot(sidebar.replace("rail-place rail-safety", "rail-place"))).toBe(false);
+    expect(safetyInCompactMenu(accountMenu.replace('"care", "safety", "sharing"', '"care", "sharing"'))).toBe(false);
+    expect(safetyInCompactMenu(accountMenu.replace('setActiveTab("safety");', 'setActiveTab("overview");'))).toBe(false);
   });
 
-  it("the phone strip that holds the ring is outside <main>, so it never scrolls away", () => {
+  it("the phone strip that holds the scope chip is outside <main>, so it never scrolls away", () => {
     const strip = shell.indexOf("<ChildContextHeader");
     expect(strip).toBeGreaterThan(-1);
     expect(strip).toBeLessThan(shell.indexOf('<main id="main"'));
   });
 
-  it("SafetyRing: aria-label = nav.tab.safety, navigates to the safety route, ≥44px, hidden while kid-locked", () => {
-    const src = stripComments(safetyRing);
-    expect(src).toContain('t("nav.tab.safety")');
-    expect(src).toContain('setActiveTab("safety")');
-    expect(src).toMatch(/min-w-\[44px\] min-h-\[44px\]/);
-    expect(src).toContain("useSyncExternalStore(subscribeKidMode, isKidModeActive)");
-    expect(src).toMatch(/if \(kidLocked\) return null;/);
+  it("the menu's Safety row: its own keyed label in both languages, the safety route, a 44 px row, never mounted while kid-locked", () => {
+    const src = stripComments(accountMenu);
+    expect(src).toContain('minHeight: "44px"');
+    // The menu (popover and Sheet) is not mounted while Kid Mode is open.
+    expect(src).toContain("{!kidLocked && !asSheet && open && (");
+    expect(src).toContain("{!kidLocked && asSheet && (");
+    expect(src).toContain("useSyncExternalStore(subscribeKidMode, isKidModeActive, isKidModeActive)");
+    const i18n = readFileSync(path.join(here, "..", "..", "lib", "i18n.ts"), "utf8");
+    expect(i18n).toContain('"nav.account.safety": "Safety"');
+    expect(i18n).toContain('"nav.account.safety": "בטיחות"');
     // tokens only
     expect(src.match(/#[0-9a-fA-F]{3,6}\b/g) ?? []).toEqual([]);
   });
@@ -195,23 +216,18 @@ describe("UC-8a → H07 — the topbar band: no title to starve; the scope chip 
 });
 
 describe("UC-8b — the sticky sub-tab row is flush with the scrollport", () => {
-  // IA-07 widened this band with a mask + snap declaration, so the window has
-  // to reach past them to the sticky-inset lines this guard is about.
-  const stickyRow = shell.slice(shell.indexOf('role="tablist"') - 400, shell.indexOf('role="tablist"') + 2600);
-
-  // v10 re-pin: the row's layout moved to the design system (ds.css
-  // .ds.ds-shellrow). Back never renders beside a pill row any more (Shell:
-  // `back` is null when the row has more than one pill), so the row is the
-  // first thing in <main> and can cancel <main>'s top padding: stuck, it is
-  // flush with the scrollport and nothing slides through the gap above it.
-  it("is sticky and flush with the scrollport, and Back never renders beside it", () => {
+  // SHELL-06 re-pin: no pill row sits inside <main> any more — the desk's tablist is in the
+  // band (outside the scrollport) and the phone's views open from the header eyebrow. The
+  // design system keeps the sticky row's rule for any page row that still uses it, and Back
+  // still never renders beside a row.
+  it("no tablist is drawn inside <main>; the ds-shellrow rule stays sticky and flush; Back never renders beside a row", () => {
     const rule = /\.ds\.ds-shellrow \{([^}]*)\}/.exec(dsCss)?.[1] ?? "";
     expect(rule).toContain("position: sticky");
     expect(rule).toContain("top: calc(-1 * var(--arbor-main-pt, 0px))");
-    expect(rule).toContain("margin-block: calc(-1 * var(--arbor-main-pt, 0px)) 14px");
-    expect(rule).toContain("padding-block: calc(var(--arbor-main-pt, 0px) + 2px) 10px");
     expect(shell).toContain("const back = pillRow.length > 1 || isCompanionHome(activeTab) ? null : backTargetFor(activeTab);");
-    expect(shell.indexOf("{back && <button")).toBeLessThan(shell.indexOf('className="ds ds-shellrow"'));
+    const main = stripComments(shell).slice(stripComments(shell).indexOf('<main id="main"'), stripComments(shell).indexOf("</main>"));
+    expect(main).not.toContain("PillTabs");
+    expect(main).not.toContain('className="ds ds-shellrow"');
   });
 
   it("--arbor-main-pt matches <main>'s actual Tailwind top padding", () => {
@@ -261,7 +277,7 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
   it("B-SHELL-35: the mark left the strip too — the identity slot is the chip alone", () => {
     const src = stripComments(shell);
     const identity = src.slice(src.indexOf("identity={"), src.indexOf("actions={"));
-    expect(identity.trim()).toMatch(/^identity=\{<AccountMenu placement="strip" \/>\}\s*place=\{<span className="strip-place"/);
+    expect(identity.trim()).toMatch(/^identity=\{<AccountMenu placement="strip" \/>\}\s*place=\{<PlaceEyebrow \/>\}/);
     expect(src).not.toContain("<ArborMark");
   });
 
@@ -273,17 +289,25 @@ describe("IA-03 / MOB-26 — the mobile chrome is one strip, not three rows", ()
     expect("flex flex-col sm:flex-row sm:items-center").toContain("flex-col sm:flex-row");
   });
 
-  // H07 / H13 / H03 re-pin: the strip's accessories are Safety and the round Kids Studio
-  // button; search folded into the Arbor Line (no magnifier); Settings is the chip's.
-  it("the strip keeps exactly its two accessories — Safety and Kids Studio", () => {
+  // SHELL-06 re-pin (A-System §3, AB-Phone): the strip's one accessory is the round Kids Studio
+  // button; Safety is the avatar menu's row; search folded into the Arbor Line (no magnifier);
+  // Settings is the chip's.
+  it("the strip keeps exactly one accessory — Kids Studio", () => {
     const src = stripComments(shell);
     const actions = src.slice(src.indexOf("actions={"), src.indexOf("}/>"));
-    expect(actions).toContain("<SafetyRing />");
+    expect(actions).not.toContain("<SafetyRing");
     expect(actions).toContain('<KidsStudioButton variant="round" source="strip" />');
     expect(actions).not.toContain("KidModeButton");
     expect(actions).not.toContain("requestOpenSearch");
     expect((actions.match(/<button\b/g) ?? []).length).toBe(0);
     expect(actions).not.toContain("setSettingsOpen(true)");
+  });
+
+  it("the phone header draws no pill row under it (SHELL-06): the eyebrow opens the views", () => {
+    const src = stripComments(shell);
+    expect(src).not.toContain('{composition !== "desk" && pillRow.length > 1 && (');
+    expect(stripComments(placeEyebrow)).toContain('<PillTabs where="menu" />');
+    expect(stripComments(placeEyebrow)).toContain("aria-expanded={open}");
   });
 
   it("the sticky pill row spends 14 px below it, not a whole extra row of margin", () => {
@@ -314,7 +338,7 @@ describe("IA-04 / IA-17 → H07 — exactly one identity chip (the scope chip) a
     // polish 2 Dec: the desktop chip is the scope line's, mounted only for the desk composition.
     expect(band).not.toContain("<AccountMenu");
     expect(src.match(/<AccountMenu placement="topbar" \/>/g)).toHaveLength(1);
-    expect(src).toMatch(/composition === "desk" && \(\s*<div className="shell-scope-line"/);
+    expect(src).toMatch(/composition === "desk" && !pageDrawsScope\(activeTab\) && \(\s*<div className="shell-scope-line"/);
     const sidebar = stripComments(readFileSync(path.join(here, "Sidebar.tsx"), "utf8"));
     expect(sidebar).not.toContain("<AccountMenu");
     expect(existsSync(path.join(here, "..", "profile", "ProfileSwitcher.tsx"))).toBe(false);
@@ -410,33 +434,17 @@ describe("OBJ-SHELL-01 — the focus label is a key, not an English literal", ()
  * Guy default #16 additionally collapses Today to Overview + Weekly Report
  * below `md`; the two settings-grade panels keep their routes and their doors.
  */
-describe("IA-07 — the hub pill row tells you it scrolls, and lands on a pill", () => {
+describe("IA-07 → SHELL-06 — the active pill is always in view", () => {
+  // SHELL-06 re-pin: the phone's scrolling pill row (its edge fade and snap) is gone — the
+  // phone opens a place's views from the header eyebrow, where every view is listed in full.
+  // The desk band keeps landing on the lit pill after every navigation.
   const bare = stripComments(shell);
-  // polish 2 Dec: the desktop band carries its own copy of the pills (deskPills); the phone row is the last tablist.
-  const row = bare.slice(bare.lastIndexOf('role="tablist"') - 200, bare.indexOf("</div>", bare.lastIndexOf('role="tablist"')));
-
-  it("both edges fade, symmetrically (so RTL reads the same)", () => {
-    expect(bare).toContain("const PILL_EDGE_FADE =");
-    expect(bare).toMatch(/maskImage: PILL_EDGE_FADE/);
-    expect(bare).toMatch(/WebkitMaskImage: PILL_EDGE_FADE/);
-    const fade = bare.slice(bare.indexOf("const PILL_EDGE_FADE ="), bare.indexOf("const PILL_EDGE_FADE =") + 240);
-    expect(fade).toContain("transparent 0");
-    expect(fade).toContain("transparent 100%");
-    // a mask reads alpha only — no raw hex may creep in behind that fact
-    expect(fade).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
-  });
-
-  // v10 re-pin: the band's scroll behaviour lives in the design system; the
-  // phone row scrolls (desktop wraps, so nothing is ever scrolled past there).
-  it("the phone band snaps on the inline axis and every pill declares an anchor", () => {
-    expect(dsCss).toMatch(/\.ds\.ds-shellrow\[data-composition="phone"\] \.ds-pillrow \{[^}]*scroll-snap-type: x mandatory/);
-    expect(dsCss).toMatch(/\.ds\.ds-shellrow\[data-composition="phone"\] \.ds-pillrow \.pill \{[^}]*scroll-snap-align: start/);
-    expect(row).toContain('composition === "phone" ? { maskImage: PILL_EDGE_FADE, WebkitMaskImage: PILL_EDGE_FADE } : undefined');
-  });
+  const tabs = stripComments(placeTabs);
 
   it("the active pill is scrolled into view on every tab change", () => {
     expect(bare).toContain("const activePillRef = useRef<HTMLButtonElement>(null);");
-    expect(row).toContain("ref={on ? activePillRef : undefined}");
+    expect(bare).toContain('<PillTabs where="band" activePillRef={activePillRef} />');
+    expect(tabs).toContain("ref={on ? activePillRef : undefined}");
     expect(bare).toMatch(/pill\.scrollIntoView\(\{ block: "nearest", inline: "nearest" \}\);/);
     // …keyed on the route, not on every render
     expect(bare).toMatch(/pill\.scrollIntoView[\s\S]{0,80}\}, \[activeTab\]\);/);
@@ -444,20 +452,13 @@ describe("IA-07 — the hub pill row tells you it scrolls, and lands on a pill",
     expect(bare).not.toMatch(/scrollIntoView\(\{ block: "start"/);
   });
 
-  it("W2-SHELLPLAY r2: no pill sits under the fade at rest — inline padding and scroll-padding equal the 14 px fade", () => {
-    const fade = bare.slice(bare.indexOf("const PILL_EDGE_FADE ="), bare.indexOf("const PILL_EDGE_FADE =") + 240);
-    expect(fade).toContain("black 14px");
-    expect(fade).toContain("black calc(100% - 14px)");
-    expect(dsCss).toMatch(/\.ds\.ds-shellrow\[data-composition="phone"\] \{[^}]*margin-inline: -14px/);
-    expect(dsCss).toMatch(/\.ds\.ds-shellrow\[data-composition="phone"\] \.ds-pillrow \{[^}]*scroll-padding-inline: 14px; padding-inline: 14px/);
-    // NEGATIVE CONTROL: the r2 band (4 px padding under a 14 px fade) is caught
-    expect('className="sticky z-20 flex gap-2 overflow-x-auto mb-4 -mx-1 px-1 pb-2 no-scrollbar"').not.toContain("px-[14px]");
+  it("the phone's view list shows every view at once (a column), so none can sit past an edge", () => {
+    const css = readFileSync(path.join(here, "shellChrome.css"), "utf8");
+    expect(css).toMatch(/\.place-views-pop \.ds-pillrow \{[^}]*flex-direction: column/);
   });
 
-  it("negative control: the shipped row had no fade, no snap and no ref", () => {
+  it("negative control: the shipped row had no ref", () => {
     const preFix = 'className="sticky z-20 flex gap-2 overflow-x-auto mb-6 -mx-1 px-1 pb-2 no-scrollbar"';
-    expect(preFix).not.toContain("scrollSnap");
-    expect(preFix).not.toContain("maskImage");
     expect(preFix).not.toContain("activePillRef");
   });
 });
@@ -486,7 +487,7 @@ describe("TJB-25 — Today collapses to the Weekly Report below md", () => {
   it("Shell maps the home's whole row at every width — no pill is hidden by breakpoint", () => {
     expect(bare).not.toContain("isCompactHiddenTool");
     expect(bare).not.toContain('"hidden md:inline-flex"');
-    expect(bare).toContain("{pillRow.map((it) => {");
+    expect(stripComments(placeTabs)).toContain("{row.map((it) => {");
   });
 
   it("law 6 — both collapsed routes keep a door that is NOT the pill", () => {

@@ -20,6 +20,9 @@ import { StudioQuest } from "./StudioQuest";
 import { StudioWorld } from "./StudioWorld";
 import { souvenirToAward, souvenirStrip, QUEST_SOUVENIR_REF } from "../rewards/kidSouvenirs";
 import { StudioCollection } from "./StudioCollection";
+import { creationSaveState } from "./studioCreations";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 const render = (over: Partial<React.ComponentProps<typeof StudioCollection>> = {}) => renderToStaticMarkup(<StudioCollection onActivity={() => {}} onOpenBook={() => {}} onHome={() => {}} {...over} />);
 describe("Sky collection shell", () => {
   it("shows only the actual owned puzzle keepsake and shared sky, without an inner Home control", () => {
@@ -55,6 +58,42 @@ describe("Sky collection shell", () => {
     expect(home).not.toContain("Let’s make something");
   });
   it("does not invent silhouettes or owned rows for an empty collection", () => { h.items = []; expect(render()).not.toContain("data-earned"); });
+  it("KS-09: an empty collection shows ONE empty state (the first page), not a lede and two empty shelves", () => {
+    h.items = [];
+    const html = render({ onMake: () => {} });
+    expect(html).toContain("data-studio-keepsakes-first");
+    expect(html).not.toContain("studio-keepsakes__lede");
+    expect(html).not.toContain("data-studio-shelf");
+    expect(html).not.toContain("studio-keepsakes__shelf-empty");
+  });
+  it("KS-09: once a shelf holds something both shelves show, each on its panel, and the empty one says what waits there", () => {
+    h.items = [{ id: "world:puzzle", kind: "world", refId: "puzzle", earnedAt: "2026-10-13T09:00:00Z" }];
+    const html = render();
+    expect(html).toContain('data-studio-shelf="made"');
+    expect(html).toContain('data-studio-shelf="found"');
+    expect(html).toContain("studio-keepsakes__shelf-empty");
+    expect(html).not.toContain("data-studio-keepsakes-first");
+  });
+});
+
+describe("KS-09 save chips speak for their own card", () => {
+  const ok = { loaded: true, confirmed: true, error: null };
+  it("its own write wins; another kind's pending write does not turn it back to Saving", () => {
+    expect(creationSaveState("saving", ok, false)).toBe("saving");
+    expect(creationSaveState("failed", ok, false)).toBe("failed");
+    expect(creationSaveState(undefined, ok, false)).toBe("saved");
+    // the store is unconfirmed only because ANOTHER card's write is pending
+    expect(creationSaveState(undefined, { ...ok, confirmed: false }, true)).toBe("saved");
+    expect(creationSaveState(undefined, { ...ok, confirmed: false }, false)).toBe("saving");
+    expect(creationSaveState(undefined, { ...ok, error: new Error("x") }, false)).toBe("failed");
+    expect(creationSaveState(undefined, { loaded: false, confirmed: false, error: null }, false)).toBe("saving");
+  });
+  it("the chip is a plain label, not one live region per card", () => {
+    const src = readFileSync(path.join(__dirname, "StudioCreationResult.tsx"), "utf8");
+    const chip = src.slice(src.indexOf('className="studio-keepsakes__chip"'), src.indexOf("</span>", src.indexOf('className="studio-keepsakes__chip"')));
+    expect(chip).not.toContain('role="status"');
+    expect(src).toContain("saveOf(item.creation.kind)");
+  });
 });
 
 function nodes(value: any): any[] { return Array.isArray(value) ? value.flatMap(nodes) : value && typeof value === "object" ? [value, ...nodes(value.props?.children)] : []; }

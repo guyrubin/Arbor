@@ -403,3 +403,32 @@
 .c2 .c2-step .c2-btn.fill { background: var(--arbor-green-ink); }
 .c2 .c2-step .c2-btn.line { min-width: 88px; }
 @container (min-width: 520px) { .c2 .c2-step { grid-template-columns: minmax(0, 1fr) auto; } }
+
+/* ── S8 Care (CARE-01/04/05/06, SHELL-02) ─────────────────────────────────
+   AB-Care-Phone's three steps, the compact home-practice row, CAP-Speech's
+   Home practice screen and the calendar link on the next-visit line. */
+.c2 .c2-prow { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--arbor-lav-soft); color: var(--arbor-lav-ink); font: inherit; text-align: start; cursor: pointer; }
+.c2 .c2-prow > span { display: flex; flex-direction: column; gap: 2px; }
+.c2 .c2-prow b { font-size: 13.5px; font-weight: 700; }
+.c2 .c2-prow .c2-small { color: var(--arbor-ink-soft); }
+.c2 .c2-prow:hover { box-shadow: inset 0 0 0 1.5px var(--arbor-lav-ink); }
+.c2 .c2-from-btn { width: 100%; border: 0; font: inherit; color: var(--arbor-ink); text-align: start; cursor: pointer; align-items: stretch; }
+.c2 .c2-lastv { align-self: flex-start; gap: 2px; color: var(--arbor-sky-ink); }
+.c2 .c2-crumb { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--arbor-sky-ink); cursor: pointer; }
+.c2 .c2-band .nx .c2-cal, .c2 .c2-band-phone .c2-cal { min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--arbor-paper-deep); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.c2 .c2-band-phone .c2-cal { margin: 0; min-height: 36px; }
+.c2 .c2-cal-status { font-size: 12px; color: var(--arbor-paper-deep); }
+.c2 .c2-practice { display: flex; flex-direction: column; gap: 10px; }
+.c2 .c2-practice-h1 { margin: 0 0 6px; font-size: 44px; line-height: 1.08; }
+.c2 .c2-practice-col { display: flex; flex-direction: column; gap: 16px; }
+.c2 .c2-practice-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+@media (max-width: 1023px) { .c2 .c2-practice-grid { grid-template-columns: minmax(0, 1fr); } }
+.c2 .c2-practice .c2-set { background: var(--arbor-lav-soft); padding: 14px 16px; gap: 6px; }
+.c2 .c2-practice .c2-set .c2-hd i { background: var(--arbor-lav-ink); }
+.c2 .c2-practice .c2-hc { background: var(--arbor-paper-elevated); box-shadow: inset 0 0 0 1px var(--arbor-rule); padding: 14px; }
+.c2 .c2-practice .c2-hc .c2-btn.fill, .c2 .c2-practice .c2-hc .c2-btn.line { background: var(--arbor-lav-ink); color: var(--arbor-on-accent); box-shadow: none; }
+.c2 .c2-practice .c2-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.c2 .c2-practice .c2-counts li { padding: 12px 10px; border-radius: 14px; background: var(--arbor-paper-deep); text-align: center; font-size: 12.5px; color: var(--arbor-ink-soft); }
+.c2 .c2-note { background: var(--arbor-yellow-soft); box-shadow: inset 0 0 0 1.5px var(--arbor-yellow-ink); }
+.c2 .c2-note .c2-hd.kicker { color: var(--arbor-yellow-ink); }
+@media (max-width: 700px) { .c2 .c2-practice-h1 { font-size: 32px; } }

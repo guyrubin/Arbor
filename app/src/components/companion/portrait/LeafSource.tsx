@@ -61,6 +61,24 @@ export function leafStory(leaf: PortraitLeaf, ctx: { copy: PortraitRingsCopy; t:
   return { title, words, how, where, log, milestone, ageLine };
 }
 
+/** The longest stretch of the parent's words the Ask draft quotes. */
+const ASK_WORDS_MAX = 240;
+
+/**
+ * E05 (V15) — the draft "Ask Arbor about this" puts in the parent's composer:
+ * the record's own date and words, one neutral question, the same for a hard
+ * moment as for any other (no cheer, no judgement). The words go in verbatim
+ * (no template or gender pass over them), trimmed only when very long.
+ * Null when the record holds no words to quote.
+ */
+export function askRecordDraft(template: string, date: string, words: string | null | undefined): string | null {
+  const said = words?.trim();
+  if (!said) return null;
+  const quoted = said.length > ASK_WORDS_MAX ? `${said.slice(0, ASK_WORDS_MAX).trimEnd()}…` : said;
+  const day = date.replace(/[\u2066-\u2069]/g, "");
+  return template.replace("{date}", day).split("{words}").join(quoted);
+}
+
 export interface LeafSourceProps {
   leaf: PortraitLeaf;
   /** The open area's leaves, oldest first (Older / Newer walk them). */
@@ -70,6 +88,9 @@ export interface LeafSourceProps {
   onBack: () => void;
   onOpen: (leaf: PortraitLeaf) => void;
   onDone: (note: LeafNote) => void;
+  /** Phone: the record sits in a sheet above the conversation, so the host
+   *  closes that sheet, then calls `open` (FamilyTopicSheet's close-then-open). */
+  onAsk?: (open: () => void) => void;
 }
 
 /**
@@ -79,8 +100,8 @@ export interface LeafSourceProps {
  * sheet, or the kept words' editor), a moment moved to another area, any of
  * them removed, each with Undo. A word or a note is changed where it lives.
  */
-export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen, onDone }: LeafSourceProps) {
-  const { childProfile, milestones, behaviorLogs, openCaptureSheet, deleteLog, restoreLog, fileMomentOnShelf, restoreMilestone } = useArbor();
+export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen, onDone, onAsk }: LeafSourceProps) {
+  const { childProfile, milestones, behaviorLogs, openCaptureSheet, deleteLog, restoreLog, fileMomentOnShelf, restoreMilestone, seedCoach } = useArbor();
   const { t, uiLang } = useLanguage();
   const notices = useNoticeActions();
   const lang = uiLang === "he" ? "he" : "en";
@@ -112,6 +133,16 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
   const canMove = !!log;
   const editHere = !!log || leaf.kind === "seen" || leaf.kind === "kept";
   const home = leaf.kind === "word" ? routeHash("language", { view: "said" }) : leaf.observation.origin === "playLogs" ? routeHash("daily-play") : routeHash("profile");
+
+  // E05 (V15): read-only door to the existing conversation seam. seedCoach only
+  // prefills the composer and opens the panel (no `send`); the parent edits and
+  // sends. No write, no new call.
+  const askDraft = askRecordDraft(copy.askRecordDraft, fmtDay(leaf.at, lang), story.words);
+  const ask = () => {
+    if (!askDraft) return;
+    const open = () => seedCoach?.({ prompt: askDraft, source: "leaf-source" });
+    if (onAsk) onAsk(open); else open();
+  };
 
   const edit = () => {
     if (log) openCaptureSheet({ editLogId: log.id, editLog: log });
@@ -185,6 +216,13 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
           </button>
         )}
       </div>
+      {askDraft && (
+        <div className="pr-leaf-actions">
+          <button type="button" className="pr-act" data-testid="leaf-ask" onClick={ask}>
+            <Icon name="forum" size={16} /><span>{copy.askRecord}</span>
+          </button>
+        </div>
+      )}
       {moving && canMove && (
         <div className="pr-move" role="group" aria-label={copy.moveTo} data-testid="leaf-move-to">
           <p className="pr-move-t">{copy.moveTo}</p>

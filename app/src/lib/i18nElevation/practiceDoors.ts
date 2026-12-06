@@ -188,9 +188,6 @@ export const en: Record<string, string> = {
   // carries correctness), the "when it's almost" line, the little-and-often
   // line (no repetition quota), and the honest Hebrew state (the sound drill is
   // English content).
-  "elev.practice.speech.result.got": "Said it",
-  "elev.practice.speech.result.almost": "Almost",
-  "elev.practice.speech.result.missed": "Not yet — model it again",
   "elev.practice.speech.almost": "When it comes out almost — smile and say the word back, slowly. Hearing it again is the whole correction.",
   "elev.practice.speech.littleOften": "Little and often works best — a few minutes most days, and stop while it's still fun.",
   "elev.practice.speech.he.title": "A Hebrew sound set is coming",
@@ -201,6 +198,7 @@ export const en: Record<string, string> = {
   "elev.practice.speech.roundDone": "{n} words said together this round.",
   "elev.practice.speech.roundDone.one": "1 word said together this round.",
   "elev.practice.speech.roundDone.next": "Tomorrow: {sound} — the sound practised least so far.",
+  "elev.practice.speech.roundDone.kept": "Kept in {name}'s moments as words practised together.",
   "elev.practice.speech.handover": "Hand over to Sound Lab",
   "elev.practice.speech.anotherRound": "Another round",
   // W2-SHELLPLAY critic r1: the subtitle names the one move (pick a world).
@@ -403,9 +401,6 @@ export const he: Record<string, string> = {
   "elev.practice.adventures.playAgain": "לשחק שוב",
   "elev.practice.adventures.more": "עוד הרפתקאות",
   "elev.practice.adventures.comic": "ליצור קומיקס גיבור",
-  "elev.practice.speech.result.got": "נאמר",
-  "elev.practice.speech.result.almost": "כמעט",
-  "elev.practice.speech.result.missed": "עוד לא — נדגים שוב",
   "elev.practice.speech.almost": "כשזה יוצא כמעט — חייכו ואמרו את המילה שוב, לאט. לשמוע אותה שוב זה כל התיקון.",
   "elev.practice.speech.littleOften": "מעט ולעתים קרובות עובד הכי טוב — כמה דקות ברוב הימים, ולעצור כשעוד כיף.",
   "elev.practice.speech.he.title": "ערכת צלילים בעברית בדרך",
@@ -414,6 +409,7 @@ export const he: Record<string, string> = {
   "elev.practice.speech.roundDone": "{n} מילים נאמרו יחד בסבב הזה.",
   "elev.practice.speech.roundDone.one": "מילה אחת נאמרה יחד בסבב הזה.",
   "elev.practice.speech.roundDone.next": "מחר: {sound} — הצליל שתורגל הכי מעט עד עכשיו.",
+  "elev.practice.speech.roundDone.kept": "נשמר ברגעים של {name} כמילים שתורגלו יחד.",
   "elev.practice.speech.handover": "להעביר למעבדת הצלילים",
   "elev.practice.speech.anotherRound": "סבב נוסף",
   "elev.practice.studio.subtitle": "עשרה עולמות מיומנות ש{name} משחק בהם כגיבור. בחרו אחד כדי להתחיל.",

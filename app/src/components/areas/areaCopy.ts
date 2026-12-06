@@ -37,7 +37,11 @@ export interface AreaCopy {
   program: {
     week: Fn2; paused: Fn2; open: string; planDay: Fn2; planOpen: string; startWeeks: Fn1; startOpen: string;
     noneTitle: string; noneLine: Fn1; noneFamilyTitle: string; noneFamilyLine: string; olderTitle: Fn1; olderLine: string;
+    /** A program this child already finished, with the real finish date (never a static week). */
+    finished: Fn1;
   };
+  /** Arbor 3.0 V15 slice A — no approved match in Do today, Play it or Program: said once, plainly. */
+  noMatch: { title: Fn1; line: string };
   ai: { foot: Fn1 };
   full: {
     title: string; steps: string; say: string; why: string; ageLine: string; ageFrom: Fn1; need: string; change: string; notice: string; source: string;
@@ -50,6 +54,11 @@ export interface AreaCopy {
   };
   door: string;
   phone: { helpIn: Fn1; heard: string; noticeAt: Fn1; noticeHint: string; kept: Fn1; nothingYet: string; doTitle: Fn2; open: string; close: string };
+  /** Arbor 3.0 V15 slice A — the area's own record, shown before the help. */
+  record: {
+    title: string; note: Fn1; all: string; filter: string; empty: string; emptySub: Fn1; showAll: Fn1; showFewer: string;
+    open: Fn2; helpBelow: string;
+  };
 }
 
 export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
@@ -124,6 +133,11 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       noneFamilyLine: "Context makes the other areas’ answers fit your family.",
       olderTitle: (age) => `Programs for ${age}: not written yet`,
       olderLine: "Talk Together and Steady Nights are for younger children. This lane says so instead of disappearing.",
+      finished: (date) => `You finished it on ${date}. You can start it again.`,
+    },
+    noMatch: {
+      title: (area) => `No ready-made idea for ${area} yet`,
+      line: "There is no activity, game or program written for this area at this age, and Arbor does not make one up. You can ask about it, or bring a worry to Care.",
     },
     ai: {
       foot: (name) => `It works from what you kept and tell it. It never reads ${name} and never compares areas.`,
@@ -177,6 +191,18 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       open: "Show the full activity",
       close: "Hide the full activity",
     },
+    record: {
+      title: "Recorded moments",
+      note: (name) => `A record of what you kept, not a measure of ${name}.`,
+      all: "All",
+      filter: "Show records for",
+      empty: "No observations recorded for this area yet.",
+      emptySub: (sub) => `No record names ${sub} directly. Records kept for the whole area are under All.`,
+      showAll: (n) => `Show all ${n}`,
+      showFewer: "Show fewer",
+      open: (date, what) => `Open the record from ${date}: ${what}`,
+      helpBelow: "Ideas for this area are below.",
+    },
   },
   he: {
     back: (name) => `הדיוקן של ${name}`,
@@ -192,7 +218,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     subAreas: "מה התחום הזה כולל",
     lane: { notice: "1 · לשים לב", doToday: "2 · לעשות היום", play: "3 · לשחק", program: "4 · תוכנית", ai: "5 · הבינה של ארבור כאן", others: "6 · עם אחרים" },
     heard: {
-      label: "ארבור שמעה, מהמילים שלכם השבוע",
+      label: "ארבור שמע, מהמילים שלכם השבוע",
       keptLabel: "נשמר מהמילים שלכם",
       skippedLabel: "הושאר בחוץ",
       thinks: (area) => `לדעת ארבור זה שייך לתחום: ${area}.`,
@@ -201,7 +227,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       notThis: "לא זה",
       pick: "לאיזה תחום?",
       kept: (area) => `נשמר תחת ${area}, עם התאריך והמילים שלכם.`,
-      skipped: "ארבור לא תציע את הרגע הזה שוב; הוא נשאר ביומן כמו שכתבתם.",
+      skipped: "ארבור לא יציע את הרגע הזה שוב; הוא נשאר ביומן כמו שכתבתם.",
       undo: "ביטול",
       failed: "לא נשמר. נסו שוב.",
     },
@@ -210,7 +236,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       headAt: (age) => `שלושה דברים לשים לב אליהם בגיל ${age}`,
       headNothing: "עוד אין. שלושה להתחלה",
       headListen: (age) => `דברים להקשיב להם בגיל ${age}`,
-      listenNote: "מגיל שש ארבור מקשיבה לסיפורים במילים שלכם במקום לאבני דרך, ולכן אין כאן קו גיל.",
+      listenNote: "מגיל שש ארבור מקשיב לסיפורים במילים שלכם במקום לאבני דרך, ולכן אין כאן קו גיל.",
       ageNote: "“רוב הילדים עד” הוא הגיל שבו בערך שלושה מכל ארבעה ילדים מגיעים לזה: השורה של המקור, אף פעם לא מצב.",
       routineNote: "אין כאן קו גיל: אלה שגרות לשים לב אליהן, לא אבני דרך.",
       keepWords: "לשמור במילים שלכם",
@@ -249,6 +275,11 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       noneFamilyLine: "ההקשר עוזר לתשובות בתחומים האחרים להתאים למשפחה שלכם.",
       olderTitle: (age) => `תוכניות לגילאי ${age}: עוד לא נכתבו`,
       olderLine: "מדברים ביחד ולילות רגועים נועדו לילדים צעירים יותר. השורה הזאת אומרת זאת במקום להיעלם.",
+      finished: (date) => `סיימתם אותה ב־${date}. אפשר להתחיל אותה שוב.`,
+    },
+    noMatch: {
+      title: (area) => `עוד אין רעיון מוכן לתחום ${area}`,
+      line: "אין פעילות, משחק או תוכנית שנכתבו לתחום הזה בגיל הזה, וארבור לא ממציאה אחד. אפשר לשאול עליו, או להביא דאגה ל״טיפול״.",
     },
     ai: {
       foot: (name) => `היא עובדת ממה ששמרתם וסיפרתם. היא אף פעם לא מעריכה את ${name} ולא משווה בין תחומים.`,
@@ -283,9 +314,9 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       easier: "קל יותר",
       same: "אותו דבר",
       harder: "קשה יותר",
-      idle: "הקשה אחת. היא קובעת מה ארבור תציע בפעם הבאה.",
-      noteHarder: "נרשם. בפעם הבאה ארבור תציע קודם את הגרסה הקלה.",
-      noteEasier: "נרשם. בפעם הבאה ארבור תציע את הגרסה המאתגרת.",
+      idle: "הקשה אחת. היא קובעת מה ארבור יציע בפעם הבאה.",
+      noteHarder: "נרשם. בפעם הבאה ארבור יציע קודם את הגרסה הקלה.",
+      noteEasier: "נרשם. בפעם הבאה ארבור יציע את הגרסה המאתגרת.",
       noteKept: "נשמר, עם התאריך של היום.",
       undo: "ביטול",
       failed: "לא נשמר. נסו שוב.",
@@ -293,7 +324,7 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
     door: "שש דרכים לעזור",
     phone: {
       helpIn: (area) => `עזרה ב${area}`,
-      heard: "ארבור שמעה",
+      heard: "ארבור שמע",
       noticeAt: (age) => `לשים לב בגיל ${age}`,
       noticeHint: "הקישו: ראיתי, עוד לא, לא בטוחים",
       kept: (subs) => (subs ? `נשמרו · ${subs}` : "נשמרו"),
@@ -301,6 +332,18 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       doTitle: (title, min) => `${title} · ${min}`,
       open: "להציג את הפעילות המלאה",
       close: "להסתיר את הפעילות המלאה",
+    },
+    record: {
+      title: "רגעים שתיעדתם",
+      note: (name) => `תיעוד של מה ששמרתם, לא מדד של ${name}.`,
+      all: "הכול",
+      filter: "להציג תיעוד עבור",
+      empty: "עדיין לא תועדו תצפיות בתחום הזה.",
+      emptySub: (sub) => `אין תיעוד שמציין ישירות את ${sub}. מה שנשמר לתחום כולו מופיע תחת הכול.`,
+      showAll: (n) => `להציג את כל ${n}`,
+      showFewer: "להציג פחות",
+      open: (date, what) => `לפתוח את התיעוד מ־${date}: ${what}`,
+      helpBelow: "רעיונות לתחום הזה מופיעים למטה.",
     },
   },
 };

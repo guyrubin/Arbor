@@ -136,14 +136,29 @@ describe("H22 · For you, this week: the brief keeps the pick and the open famil
       expect(cta).toContain(esc(FOR_YOU_WEEK_COPY[locale].read));
     });
 
-    it(`${locale}: no question, or one that moved nothing → no tag, no quote; an honest why-line instead`, () => {
+    it(`${locale}: no question → no tag, no quote; an honest why-line instead`, () => {
       harness.locale = locale;
-      for (const topic of [null, ask(UNRELATED)]) {
-        harness.topic = topic;
-        const html = render();
-        expect(html).not.toContain('data-testid="academy-pick-topic"');
-        expect(html).toContain('data-testid="academy-pick-why"');
-      }
+      harness.topic = null;
+      const html = render();
+      expect(html).not.toContain('data-testid="academy-pick-topic"');
+      expect(html).toContain('data-testid="academy-pick-why"');
+    });
+
+    // S9 FORYOU-01 (deliberate change): the open question IS the week's focus when nothing is
+    // saved. A question no read matches gets no brief at all: the page names the focus and says
+    // there is no brief on it yet, never an unrelated read under it (and still no tag, no quote).
+    it(`${locale}: a question no read matches → no brief, the focus named, no tag, no quote, no Read`, () => {
+      harness.locale = locale;
+      harness.topic = ask(UNRELATED);
+      const html = render();
+      const c = FOR_YOU_WEEK_COPY[locale];
+      expect(html).not.toContain('data-testid="academy-pick-topic"');
+      expect(html).not.toContain("<bdi>");
+      expect(html).not.toContain('data-testid="academy-hero-cta"');
+      expect(html).toContain('data-testid="foryou-brief-none"');
+      const brief = region(html, 'data-testid="academy-hub-hero"', "</section>");
+      expect(brief).toContain(esc(c.briefNoneOn(locale === "he" ? UNRELATED : "zebra kite accordion")));
+      for (const card of LEARN_CARDS) expect(brief).not.toContain(esc(locale === "he" ? card.title.he : card.title.en));
       expect(topicWords(UNRELATED).length).toBeGreaterThan(0);
       for (const card of LEARN_CARDS) expect(topicBoost(card, UNRELATED)).toBe(0);
     });
@@ -188,8 +203,18 @@ describe("H22 · the place: two tabs, one h1, one move, no generic library", () 
     harness.saved = [{ id: "saved-answer-1", kind: "saved-answer", dateKey: "x", createdAt: new Date(Date.now() - DAY).toISOString(), title: "Goodbyes at the door",
       lines: [{ field: "parentScript", text: "I love you. I'll be back after lunch." }] }];
     html = render();
-    expect(html).toContain(esc(FOR_YOU_WEEK_COPY.en.readSaved(1)));
-    expect(html).toContain(esc(FOR_YOU_WEEK_COPY.en.readNotRight));
+    // S9 FORYOU-02 (deliberate change): the read is built from the page's SHORT topic name, not
+    // the raw question, and ends on the week's focus; at most two sentences.
+    const c = FOR_YOU_WEEK_COPY.en;
+    const read = region(html, 'data-testid="foryou-week-read"', "</section>");
+    expect(read).toContain(esc(`${c.readJoin("You saved a page about goodbyes", null)} ${c.readAbout("goodbyes")}`));
+    expect(read).not.toContain("Goodbyes at the door");
+    expect(read).toContain(esc(c.readOpenPage("goodbyes")));
+    expect(html).toContain(esc(c.readNotRight));
+    // The brief follows the same focus (a read about goodbyes), and says why.
+    const brief = region(html, 'data-testid="academy-hub-hero"', "</section>");
+    expect(brief).toContain('data-why="focus"');
+    expect(brief).toContain(esc("Separation anxiety"));
     // The script card uses the parent's kept "Say this" line, nothing else.
     const script = region(html, 'data-testid="foryou-script"', "</section>");
     expect(script).toContain(esc("I love you. I'll be back after lunch."));

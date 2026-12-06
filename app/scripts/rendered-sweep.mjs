@@ -1055,6 +1055,23 @@ async function hourState(h, hour) {
   await h.top(end);
   return { via: `hour ${hour} · focus ${focus[0]} · items ${items.join(",") || "none"}` };
 }
+/**
+ * JOURNEY-07: the Plus card sits under a look-back kept today. Writes one synthetic
+ * look-back row for this week (kept at the page clock) into the throwaway context's
+ * sandbox record, then reloads so Now draws the card.
+ */
+async function keepLookBackToday(h) {
+  await h.page.evaluate(() => {
+    const id = localStorage.getItem("arbor.activeChildId");
+    if (!id) return;
+    const now = new Date();
+    const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    const pad = (n) => String(n).padStart(2, "0");
+    const week = `${sunday.getFullYear()}-${pad(sunday.getMonth() + 1)}-${pad(sunday.getDate())}`;
+    localStorage.setItem(`arbor.lookBacks.${id}`, JSON.stringify([{ id: week, feel: "easier", subject: "Out the door", at: now.toISOString() }]));
+  });
+  await h.page.reload({ waitUntil: "domcontentloaded" });
+}
 /** The Sunday on or after today, 19:40 local (the look-back hour once built; an evening until then), as the page clock. */
 function sundayClock(realNow = Date.now()) {
   const d = new Date(realNow);
@@ -1629,8 +1646,16 @@ const STATES = {
     {
       name: "after",
       run: async (h) => {
-        await h.click("[data-testid=care-phase-after]", [], "After the visit");
-        await h.top(await h.need("[data-testid=care-phase-after][aria-pressed=\"true\"]", "After the visit pressed"));
+        // CARE-01 (AB-Care-Phone): the phone reaches the outcome from the last visit, not a switch.
+        if (await h.has("[data-testid=care-phase-after]")) {
+          await h.click("[data-testid=care-phase-after]", [], "After the visit");
+          await h.top(await h.need("[data-testid=care-phase-after][aria-pressed=\"true\"]", "After the visit pressed"));
+        } else {
+          if (await h.has("[data-testid=care-open-outcome]")) await h.click("[data-testid=care-open-outcome]", [], "Last visit · Visit outcome");
+          // With no past visit there is no outcome step on the phone (AB-Care-Phone): the cell shows Before.
+          if (await h.has("[data-testid=care-outcome-back]")) await h.top(await h.need("[data-testid=care-outcome-back]", "the visit outcome step"));
+          else return { via: "#/consult · no last visit, so no outcome step on the phone" };
+        }
       },
     },
     {
@@ -1880,16 +1905,20 @@ const STATES = {
       name: "plus-moment",
       from: "overview",
       setup: async (context) => { await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement())); },
+      writes: "one synthetic look-back row kept at the page clock, in this throwaway context only",
       run: async (h) => {
+        await keepLookBackToday(h);
         await h.top(await h.need("[data-testid=plus-moment]", "the day-11 Plus moment"));
-        return { via: "entitlement read as a running trial on day 11 (this context only)" };
+        return { via: "entitlement read as a running trial on day 11, under a look-back kept today (this context only)" };
       },
     },
     {
       name: "plus-sheet",
       from: "overview",
       setup: async (context) => { await context.route(/\/api\/entitlement(\?|$)/, (route) => route.fulfill(plusTrialEntitlement())); },
+      writes: "one synthetic look-back row kept at the page clock, in this throwaway context only",
       run: async (h) => {
+        await keepLookBackToday(h);
         await h.click("[data-testid=plus-moment-open]", [], "See what Plus adds");
         await h.need("[data-testid=plan-comparison]", "the What Arbor Plus adds sheet");
         return { via: "day-11 card → See what Plus adds" };
@@ -1921,7 +1950,8 @@ const STATES = {
       // H07: the phone's five tabs (no Menu, no Talk) with the scope chip and Kids Studio above.
       name: "tabs",
       from: "overview",
-      only: (vp) => vp.w < 1024,
+      // SHELL-11 (DS-Spec §4): from 768 px the icon rail replaces the tab bar.
+      only: (vp) => vp.w < 768,
       run: async (h) => {
         await h.need("[data-testid=phone-tabs]", "the five tabs");
         const n = await h.page.locator("[data-testid=phone-tabs] button").count();
@@ -1934,7 +1964,8 @@ const STATES = {
       // H07: the desktop rail — five places, a divider, Care, and Safety at the foot.
       name: "rail",
       from: "overview",
-      only: (vp) => vp.w >= 1024,
+      // SHELL-11: the rail shows from 768 px (icons only below 1024).
+      only: (vp) => vp.w >= 768,
       run: async (h) => {
         await h.need("[data-testid=app-sidebar]", "the rail");
         const homes = await h.page.locator("[data-testid=app-sidebar] nav [data-home]").evaluateAll((els) => els.map((e) => e.getAttribute("data-home")));

@@ -46,6 +46,10 @@ import { countsSince, kidActivityLedgers, kidExitRecapWithBook, makeKidExitRecap
 import { offerSneakHandBack, reachedTheCatToday } from "./games/sneakFreeze/handBack";
 import { BOOK_READS, lastReadSince, type BookRead } from "../../lib/bookReads";
 import { bookAskAfter } from "../../lib/bookAskAfter";
+import { isKidModeActive } from "../../lib/kidModeGate";
+import { endKidSession, type KidSessionSummary } from "./kidSession";
+import { handBackWorthShowing, madeSince, offerKidsStudioHandBack } from "./kidsStudioHandBack";
+import { useStudioCreations, useStudioCreationsSaveState } from "./studioV2/studioCreations";
 
 export default function KidExitRecap() {
   const { childProfile, addMoment } = useArbor();
@@ -67,6 +71,16 @@ export default function KidExitRecap() {
   const bookReads = useChildCollection<BookRead>(childProfile.id, BOOK_READS);
   const readsRef = useRef<BookRead[]>([]);
   readsRef.current = bookReads.items;
+  // KS-09 KS-11: "made and kept" — the creations kept in this sitting, read back from the child's
+  // own store (read only). The baseline is what was kept when the sitting began.
+  const creations = useStudioCreations(childProfile.id);
+  const saveState = useStudioCreationsSaveState(childProfile.id);
+  const creationsBaselineRef = useRef<Map<string, string> | null>(null);
+  if (creations.loaded && !creationsBaselineRef.current) creationsBaselineRef.current = new Map(creations.items.map((i) => [i.creation.kind, JSON.stringify(i.creation)]));
+  const creationsRef = useRef(creations.items);
+  creationsRef.current = creations.items;
+  const savedRef = useRef(saveState);
+  savedRef.current = saveState;
 
   // The baseline: when this child's Kid Mode session began. Device-local, in
   // memory only — nothing is persisted.
@@ -101,6 +115,14 @@ export default function KidExitRecap() {
       offerSneakHandBack({ scope: scope ?? "", sessionStartMs: openedAtRef.current, childId: childProfile.id, name: (childProfile.name || "").split(" ")[0], gender: childProfile.gender, reached, keepLine: line || null });
       return;
     }
+    // KS-09 KS-11: the hand-back CARD — minutes, places and made-and-kept, one preview, Keep /
+    // Share / Not now. Counts only; nothing is written until the parent taps Keep.
+    const sitting = sittingRef.current;
+    const made = savedRef.current === "saved" && creationsBaselineRef.current ? madeSince(creationsBaselineRef.current, creationsRef.current) : [];
+    if (sitting && sitting.childId === childProfile.id && handBackWorthShowing({ timed: sitting.timed, places: sitting.places, made: made.length, ledgerLine: line })) {
+      offerKidsStudioHandBack({ scope: scope ?? "", childId: childProfile.id, name: firstName, gender: childProfile.gender, minutes: sitting.minutes, places: sitting.places, made: made.length, creation: made[0] ?? null, ledgerLine: line || null });
+      return;
+    }
     // A failed Keep re-offers the line as an error toast that says it was not
     // kept and carries Keep again. That toast is the failure's one message, so
     // addMoment's own failure toast stays quiet.
@@ -118,6 +140,11 @@ export default function KidExitRecap() {
     }
   };
 
+  // KS-Studio: the sitting ends on a real exit (the gate already closed; a development double-mount
+  // is not the end of play), whatever is offered: its minutes and places are read back once. This
+  // cleanup is declared first, so it runs before the recap speaks.
+  const sittingRef = useRef<KidSessionSummary | null>(null);
+  useEffect(() => () => { if (!isKidModeActive()) sittingRef.current = endKidSession(); }, []);
   useEffect(() => () => speakRef.current(), []);
 
   return null;

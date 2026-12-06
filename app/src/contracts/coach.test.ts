@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ESCALATE_IF_FALLBACK, HYPOTHESIS_UNCERTAINTY, buildSourceCards, resolveCitedSources, coachResponseZodSchema, createCoachResponseGeminiSchema, createFileTurnCoachResponseGeminiSchema, createSeededCoachResponseGeminiSchema, renderCoachResponse, scrubHandoffNotes, scrubHypothesisConfidence, toFileTurnContract, withEscalateIfFallback } from "./coach.js";
 import { sharedEscalation } from "../content/hardMomentCards.js";
 import { loadFramework } from "../services/framework.js";
+import { filterKnowledgeCards, type KnowledgeCard } from "../knowledge/wiki.js";
 
 const validCoach = {
   riskLevel: "routine",
@@ -127,6 +128,45 @@ describe("resolveCitedSources (B-AI-11: shown = cited ∩ supplied)", () => {
     expect(out.sourceCards.map((c) => c.id)).toEqual(["card-b"]);
     expect(out.citedCardIds).toEqual(["made-up", "card-b", "card-b"]);
     expect(resolveCitedSources(["made-up"], supplied).sourceCardsUsed).toEqual([]);
+  });
+});
+
+describe("V15 AI-02 — a cited source is only ever a card retrieval supplied", () => {
+  const card = (id: string, extra: Partial<KnowledgeCard> = {}): KnowledgeCard => ({
+    id, type: "intervention", domains: ["attachment_regulation"], age_bands: ["3-5y"],
+    allowed_uses: ["coach_context"], title: id, body: "", review_status: "reviewed", ...extra,
+  });
+  const library = [
+    card("reviewed-fit"),
+    card("eval-only", { allowed_uses: ["eval"] }),
+    card("wrong-age", { age_bands: ["9-12y"] }),
+    card("excluded-type", { type: "escalation" }),
+  ];
+  const supplied = filterKnowledgeCards(library, { allowedUse: "coach_context", ageBand: "3-5y", excludeTypes: ["escalation"] });
+
+  it("retrieval supplies only the admitted card", () => {
+    expect(supplied.map((c) => c.id)).toEqual(["reviewed-fit"]);
+  });
+
+  it("a card retrieval did not supply is never shown, however the model cites it", () => {
+    const out = resolveCitedSources(["eval-only", "wrong-age", "excluded-type", "reviewed-fit"], supplied);
+    expect(out.sourceCardsUsed).toEqual(["reviewed-fit"]);
+    expect(out.sourceCards.map((c) => c.id)).toEqual(["reviewed-fit"]);
+    // Raw citations are kept for the hallucination trend line, never rendered.
+    expect(out.citedCardIds).toContain("eval-only");
+  });
+
+  it("a card supplied on an earlier turn but not this one is not cited now", () => {
+    const earlier = resolveCitedSources(["reviewed-fit"], supplied);
+    expect(earlier.sourceCardsUsed).toEqual(["reviewed-fit"]);
+    expect(resolveCitedSources(["reviewed-fit"], []).sourceCardsUsed).toEqual([]);
+  });
+
+  it("prototype keys, URLs, hashes and non-string citations resolve to nothing", () => {
+    const hostile = ["constructor", "__proto__", "toString", "https://example.test/card", "#/learn", "javascript:alert(1)", " reviewed-fit"];
+    const out = resolveCitedSources([...hostile, 7, null, { id: "reviewed-fit" }] as unknown as string[], supplied);
+    expect(out.sourceCardsUsed).toEqual([]);
+    expect(out.sourceCards).toEqual([]);
   });
 });
 

@@ -92,7 +92,7 @@ describe("H27 the lock-screen bedtime card", () => {
   it("speaks Hebrew in Hebrew, right to left", () => {
     const s = buildPhoneSnapshot(base({ lang: "he" }));
     expect(s.dir).toBe("rtl");
-    expect(s.bedtime).toMatchObject({ eyebrow: "Arbor · תוכנית השינה", sub: "לילה 9 מתוך 14" });
+    expect(s.bedtime).toMatchObject({ eyebrow: "ארבור · תוכנית השינה", sub: "לילה 9 מתוך 14" });
     expect(s.labels.channelName).toBe("הערב");
   });
 

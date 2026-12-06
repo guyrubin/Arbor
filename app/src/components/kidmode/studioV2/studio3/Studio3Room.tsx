@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Music, Play, Sparkle } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
-import { STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST, STUDIO3_ROOM_CAST, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, studio3Host, type Studio3CastPlace, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { studio3CastCopy } from "./studio3CastCopy";
 import { kidMusicPlay, kidMusicStop } from "../../audio/kidMusic";
 import { createKidSoundBank, type KidSoundBank } from "../../audio/kidSoundBank";
 import { STUDIO3_SFX_BASE, studio3RoomSfx, studio3SpotSound } from "./studio3Sfx";
@@ -12,7 +13,11 @@ import { studioActivity, type StudioActivityId } from "../studioCatalog";
 import { useKidSouvenirs } from "../../rewards/useKidSouvenirs";
 import { studio3Spots, type Studio3Spot } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
+import { storyStageCopy } from "./storyStageModel";
 import { useGameVoice } from "../../game/useGameVoice";
+import { HeroFigure } from "../../hero/HeroFigure";
+import { useStudioHero } from "../useStudioHero";
+import { StudioPortrait } from "../StudioPortrait";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
 import "../studioBase.css";
 import "./studio3.css";
@@ -36,6 +41,7 @@ const HEAR_AGAIN = { en: "Hear it again", he: "לשמוע שוב" } as const;
 const DOOR_LINES = {
   chaosGarage: { en: "Build a car, then take it for a test drive!", he: "בונים מכונית ויוצאים לנסיעת מבחן!" },
   books: { en: "Pick a story to read together.", he: "בוחרים סיפור וקוראים יחד." },
+  storyStage: { en: storyStageCopy("en").door, he: storyStageCopy("he").door },
 } as const;
 
 /** KS3-I B3: where the Play pill's centre goes (px, plate LTR coordinates) so the whole pill
@@ -64,13 +70,15 @@ export interface Studio3RoomProps {
   onActivity: (id: StudioActivityId) => void;
   onGarage: (opts?: { secret?: boolean }) => void;
   onBooks: () => void;
+  /** KS-05: the Story room's theatre opens Story Stage (props, Act it out, Make a puppet). */
+  onStage?: () => void;
 }
 
 /** KS-02/05–08: one room of the valley. Every object answers the first touch (bounce, wobble,
  *  topple, run, spin or a ring) and offers its EXISTING game as a second, explicit choice
  *  ("Play …"), so a curious tap never yanks the child somewhere new. Activities the catalogue
  *  would not offer this child are not drawn. The plate scrolls sideways on narrow screens. */
-export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Studio3RoomProps) {
+export default function Studio3Room({ room, onActivity, onGarage, onBooks, onStage }: Studio3RoomProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -90,6 +98,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   };
   const plate = STUDIO3_ROOM_PLATES[room];
   const host = studio3Host(room);
+  // ONE guide across the Studio: the child's own hero (its sheet, else its portrait) leads every
+  // room, as it does on the valley; the room's crew friend guides only a child with no hero yet.
+  const hero = useStudioHero();
+  const guide: "sheet" | "portrait" | "crew" = hero.sheet ? "sheet" : hero.url ? "portrait" : "crew";
   const spots = studio3Spots(room, childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() });
   const [chosen, setChosen] = useState<string | null>(null);
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
@@ -103,6 +115,21 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const [said, setSaid] = useState(0);
   const [quiet, setQuiet] = useState(false);
   const balls = useRef(0);
+  // Season v52 (Guy, 5 Dec): the show's cast lives in the rooms. A tap makes them hop and say their
+  // own line through the same bubble and voice as the guide (one voice, one bubble at a time).
+  const castCopy = studio3CastCopy(lang);
+  const castHere = STUDIO3_ROOM_CAST[room];
+  const [castHop, setCastHop] = useState<{ who: string; n: number } | null>(null);
+  const castTaps = useRef<Record<string, number>>({});
+  const talk = (c: Studio3CastPlace) => {
+    const lines = castCopy.rooms[room][c.who] ?? [];
+    const tap = castTaps.current[c.who] ?? 0;
+    castTaps.current[c.who] = tap + 1;
+    setChosen(null);
+    setCastHop({ who: c.who, n: (castHop?.n ?? 0) + 1 });
+    setSaid((n) => n + 1);
+    if (lines.length) setLine(`${castCopy.names[c.who]}: ${lines[tap % lines.length]}`);
+  };
   // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
   useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}` });
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -157,10 +184,12 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     if (s.target.kind === "activity") return titles[s.target.id]?.title ?? null;
     if (s.target.kind === "chaosGarage") return copy.garage.door;
     if (s.target.kind === "books") return copy.dock.read;
+    if (s.target.kind === "storyStage") return storyStageCopy(lang).invite;
     return null;
   };
   // The bookshelf's pill says its name ("My books"); a shelf of books is read, not played.
-  const pillLabel = (s: Studio3Spot): string => s.target.kind === "books" ? copy.dock.read : copy.playThis(titleOf(s) ?? "");
+  // Story Stage's pill is its own invitation ("Put on a show"), not "Play …".
+  const pillLabel = (s: Studio3Spot): string => s.target.kind === "books" || s.target.kind === "storyStage" ? titleOf(s) ?? "" : copy.playThis(titleOf(s) ?? "");
   const touch = (s: Studio3Spot, index: number) => {
     const tap = taps.current[s.key] ?? 0;
     taps.current[s.key] = tap + 1;
@@ -189,7 +218,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     const title = titleOf(s);
     const about = s.target.kind === "activity" ? titles[s.target.id]?.description : undefined;
     const own = copy.spotLines[s.key];
-    const door = s.target.kind === "chaosGarage" || s.target.kind === "books" ? DOOR_LINES[s.target.kind][lang] : undefined;
+    const door = s.target.kind === "chaosGarage" || s.target.kind === "books" || s.target.kind === "storyStage" ? DOOR_LINES[s.target.kind][lang] : undefined;
     const said1 = own?.length ? own[tap % own.length] : about ?? door ?? (title ? copy.playThis(title) : null);
     if (said1) setLine(said1);
   };
@@ -197,6 +226,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     if (s.target.kind === "activity") onActivity(s.target.id);
     else if (s.target.kind === "chaosGarage") onGarage();
     else if (s.target.kind === "books") onBooks();
+    else if (s.target.kind === "storyStage") onStage?.();
   };
   // Bring the chosen object (and its Play button) into view on a narrow screen.
   const reveal = (s: Studio3Spot) => {
@@ -245,6 +275,14 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
       {/* The picture never mirrors with the language; only the HUD does. */}
       <div className="s3-room__plate" dir="ltr" style={{ ["--s3-ar" as string]: plate.aspect }}>
         <img src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes="(max-width: 640px) 220vw, 140vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
+        {castHere.map((c, i) => {
+          const art = STUDIO3_CAST[c.who];
+          return <button key={c.who} type="button" className="s3-cast" data-studio3-cast={c.who} data-flip={c.flip ? "" : undefined}
+            data-hop={castHop?.who === c.who ? castHop.n : undefined} aria-label={castCopy.talkTo(castCopy.names[c.who])} onClick={() => talk(c)}
+            style={{ left: `${c.x}%`, top: `${c.y}%`, height: `${c.h}%`, aspectRatio: `${art.aspect} / 1`, animationDelay: `${i * -0.9}s` }}>
+            <img key={castHop?.who === c.who ? castHop.n : 0} src={art.src360} srcSet={`${art.src360} 1x, ${art.src} 2x`} alt="" draggable={false} decoding="async" />
+          </button>;
+        })}
         {spots.map((s, i) => {
           const title = titleOf(s);
           const zone = !s.toy && !s.sprite;
@@ -284,11 +322,13 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     {/* KS3-I B3: while a spot is chosen its Play pill is the one control; the pan arrows step aside. */}
     {!chosenSpot && edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
     {!chosenSpot && edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
-    <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew}>
+    <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew} data-studio3-guide={guide}>
       {/* KS3-I B3: tapping the host says the line again (and brings the bubble back). */}
       <button type="button" data-studio3-host-replay="" aria-label={HEAR_AGAIN[lang]} onClick={() => setSaid((n) => n + 1)}
         style={{ appearance: "none", background: "none", border: 0, padding: 0, margin: 0, cursor: "pointer", pointerEvents: "auto", display: "block", minInlineSize: "var(--kid-touch, 44px)", minBlockSize: "var(--kid-touch, 44px)" }}>
-        <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />
+        {guide === "sheet" && hero.sheet ? <span className="s3-host__hero"><span className="s3-host__figure"><HeroFigure sheet={hero.sheet} pose={cheer ? "cheer" : "idle"} height={300} x={130} y={320} /></span></span>
+          : guide === "portrait" ? <span className="s3-host__hero s3-host__hero--portrait"><StudioPortrait className="studio-v2__hero-portrait" /></span>
+          : <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />}
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>

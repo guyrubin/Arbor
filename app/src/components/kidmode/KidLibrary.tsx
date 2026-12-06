@@ -28,6 +28,8 @@ import { kidIsolate } from "./kidText";
 import { heroSheetOwnerKey, subscribeHeroSheetOwner } from "../../lib/heroSheetStore";
 import { scopedKidLibraryKey } from "./kidLibraryScope";
 import type { KidBook } from "./kidBooks";
+import { useHeroSheetState } from "./hero/useHeroSheet";
+import { resolvePose } from "./hero/heroSheet";
 
 export interface KidLibraryProps {
   books: readonly KidBook[];
@@ -74,6 +76,10 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
   const [readingComic, setReadingComic] = useState(false);
   // B-BOOK-26: the child's own approved portrait on every title-card cover (never a shared likeness).
   const ownHero = resolveHeroUrl(childProfile) ? <HeroAvatar size={40} mood="wave" animate={false} ring={false} badge={false} decorative /> : undefined;
+  // 5 Dec: the child's OWN full figure stands in each story's scene: only a sheet drawn for this
+  // child (or their chosen stock hero), never the proof sheet or a placeholder (B-BOOK-31).
+  const own = useHeroSheetState(childProfile);
+  const figure = own.ready && (own.from === "child" || own.from === "device" || own.from === "stock") ? resolvePose(own.sheet, "idle")?.sprite.url ?? null : null;
   // The tile before and the tile above are a title card's neighbours; "above" is `columns` back,
   // measured from the laid-out grid (2 at phone width, 3+ in the sm+ auto-fit grid).
   const [grid, setGrid] = useState<HTMLUListElement | null>(null);
@@ -96,6 +102,7 @@ function ScopedKidLibrary({ books, theme, lang, childProfile, loadingId, onOpen,
                 readLabel={kidsStoriesText("kidBooks.readMark", lang)}
                 onOpen={() => { if (!loadingId) onOpen(b.story); }}
                 hero={ownHero}
+                figure={figure}
                 plate={plates[i]}
               />
             </li>

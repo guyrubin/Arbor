@@ -10,15 +10,16 @@ import { visitPlanWrites } from "../../../lib/care/visitPlanSync";
  *  so who takes the child lives in the family's week (lib/care/visitPlanSync).
  *  Runs where either side is open (Care, and Family › Next two weeks) with
  *  the plan that screen already reads. Writes only when both reads are loaded
- *  and only what differs. */
+ *  and only what differs. A2-03: the plan is the household's, so only this
+ *  child's visit dates are synced (a sibling's are never cancelled from here). */
 export function useVisitPlanSync(childId: string, plan: { loaded: boolean; all: readonly FamilyPlanDate[]; collection?: ChildCollection<FamilyPlanDate>; me: { uid: string } }): void {
   const { t } = useLanguage();
   const appts = useChildCollection<Appointment>(childId, "appointments");
   const col = plan.collection;
   useEffect(() => {
     if (!col || !appts.loaded || appts.error || !plan.loaded || col.error) return;
-    const writes = visitPlanWrites({ appts: appts.items, dates: plan.all, titleOf: (a) => appointmentRoleLabel(a, t), byUid: plan.me.uid, nowMs: Date.now() });
+    const writes = visitPlanWrites({ appts: appts.items, dates: plan.all, titleOf: (a) => appointmentRoleLabel(a, t), byUid: plan.me.uid, nowMs: Date.now(), childId });
     for (const w of writes) void col.upsert(w);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appts.loaded, appts.error, appts.items, plan.loaded, plan.all, col, plan.me.uid]);
+  }, [childId, appts.loaded, appts.error, appts.items, plan.loaded, plan.all, col, plan.me.uid]);
 }

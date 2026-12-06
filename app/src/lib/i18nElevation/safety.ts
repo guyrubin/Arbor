@@ -171,13 +171,13 @@ export const he: Record<string, string> = {
   "elev.safety.contacts.notes": "הערות",
 
   // ── B-CAREPRO-14: one door to the memory ledger (no second list here)
-  "elev.safety.memory.link": "לעבור על מה שארבור זוכרת",
+  "elev.safety.memory.link": "לעבור על מה שארבור זוכר",
 
   // ── Static safeguards
   "elev.safety.guard.medical.title": "מנגנון הסלמה רפואית",
   "elev.safety.guard.medical.body": "המאמן ההורי מזהה מונחים בסיכון גבוה (חום, פציעה, פגיעה עצמית, התעללות, נסיגה, מצוקה קשה) ומכוון הורים לעזרה מקצועית או דחופה.",
   "elev.safety.guard.gdpr.title": "GDPR ומזעור נתונים",
-  "elev.safety.guard.gdpr.body": "ארבור בנויה למזעור נתוני ילדים בהתאם ל־GDPR. אין אינטראקציה של ילדים עם AI ללא ליווי; פרטים נשמרים רק כתצפיות שאושרו על ידי ההורים.",
+  "elev.safety.guard.gdpr.body": "ארבור בנוי למזעור נתוני ילדים בהתאם ל־GDPR. אין אינטראקציה של ילדים עם AI ללא ליווי; פרטים נשמרים רק כתצפיות שאושרו על ידי ההורים.",
   "elev.safety.guard.handoff.title": "העברה בין אנשי מקצוע",
   "elev.safety.guard.handoff.body": "הסיכום להדפסה מחבר בין תצפיות מהבית לפרופילי טיפול מקצועיים, ומעניק לגננות, למורים ולמרפאות הקשר תצפיתי — לא אבחנתי — באופן מיידי.",
 

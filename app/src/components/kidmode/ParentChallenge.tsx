@@ -39,6 +39,9 @@ interface ParentChallengeProps {
   onSuccess: () => void;
   /** Card dismissed — stays safely inside Kid Mode. */
   onDismiss: () => void;
+  /** KS-Studio §4: "sheet" rises from the foot (a handle, top corners rounded, a light scrim) so
+   *  Sprout's goodbye stays visible above it. Layout only: the challenge itself is unchanged. */
+  placement?: "center" | "sheet";
 }
 
 const fieldStyle: React.CSSProperties = {
@@ -53,7 +56,7 @@ const fieldStyle: React.CSSProperties = {
   fontVariantNumeric: "tabular-nums",
 };
 
-export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChallengeProps) {
+export function ParentChallenge({ onSuccess, onDismiss, portalRoot, placement = "center" }: ParentChallengeProps) {
   const { t, uiLang } = useLanguage();
   const storedPin = useMemo(() => readParentPin(), []);
   // STORE-3: once a PIN exists, the exit gate is PIN-ONLY — no math fallback
@@ -148,22 +151,25 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
   );
 
   const isPin = mode === "pin";
+  const sheet = placement === "sheet";
 
   const content = (
     <div
       data-kid-parent-gate=""
+      data-kid-parent-gate-placement={placement}
       dir={uiLang === "he" ? "rtl" : "ltr"}
       style={{
         position: "fixed",
         inset: 0,
         zIndex: 80,
         display: "flex",
-        alignItems: "center",
+        alignItems: sheet ? "flex-end" : "center",
         justifyContent: "center",
-        padding: "20px",
+        padding: sheet ? "0" : "20px",
         boxSizing: "border-box",
         overflowY: "auto",
-        background: "rgba(41,51,63,0.45)",
+        // One scrim colour; the hand-over sheet dims less (KS-Studio).
+        background: `rgba(41,51,63,${sheet ? 0.12 : 0.45})`,
         opacity: entered ? 1 : 0,
         transition: "opacity 0.25s ease",
       }}
@@ -177,11 +183,12 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
         style={{
           position: "relative",
           width: "100%",
-          maxWidth: "340px",
+          maxWidth: sheet ? "480px" : "340px",
           maxHeight: "100%",
           overflowY: "auto",
           boxSizing: "border-box",
-          borderRadius: "22px",
+          borderRadius: sheet ? "22px 22px 0 0" : "22px",
+          ...(sheet ? { paddingBlockEnd: "max(24px, env(safe-area-inset-bottom))" } : null),
           border: "1px solid var(--arbor-rule)",
           background: "var(--arbor-paper-elevated)",
           boxShadow: "var(--shadow-sm)",
@@ -191,6 +198,7 @@ export function ParentChallenge({ onSuccess, onDismiss, portalRoot }: ParentChal
           transition: "transform 0.25s ease",
         }}
       >
+        {sheet && <span aria-hidden="true" data-kid-parent-gate-handle="" style={{ display: "block", width: "40px", height: "4px", borderRadius: "999px", background: "var(--arbor-rule-strong)", margin: "-12px auto 14px" }} />}
         {/* Dismiss = stay in Kid Mode (never an exit path). */}
         <button
           type="button"

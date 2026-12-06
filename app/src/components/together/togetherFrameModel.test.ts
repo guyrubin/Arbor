@@ -6,7 +6,7 @@ import { DOMAIN_IDS } from "../../lib/domains/registry";
 import type { ActionPlan, HeroJourneyRun } from "../../types";
 import {
   ROUTINE_AREAS, lastSevenDays, playsThisWeek, practiceDayKeys, routineAreas, routineDaysThisWeek, shelfArea, storyAreas,
-  storyNights, storyReadToday, tonightRoutines, weekStrip,
+  storyNights, storyReadToday, tonightRoutines, weekStrip, placeTonight, routineMinutes, routineOwner, BEDTIME_ANCHOR,
 } from "./togetherFrameModel";
 import { TOGETHER_FRAME_COPY } from "./togetherFrameCopy";
 
@@ -108,5 +108,69 @@ describe("H19 · the words: EN and HE, counts never a verdict", () => {
     expect(src).toContain("lanes(plan.dates, family.adults)");
     // The Kids Studio door asks for the one sheet (the second door, source "together").
     expect(src).toContain('requestKidsStudio({ source: "together" })');
+  });
+});
+
+describe("S7 Together: rail, track and owner (AB-Together-D)", () => {
+  it("TOGETHER-08: games played counts Kids Studio plays beside marked games, as counts", () => {
+    const at = (back: number, h = 10) => new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - back, h).toISOString();
+    const base = { now: NOW, plans: [], routineTitle: (p: ActionPlan) => p.title, runs: [], programs: [], labels: { stories: "Stories", play: "Play" } };
+    expect(weekStrip({ ...base, playLogs: [] }).rows.some((r) => r.kind === "play")).toBe(false);
+    const strip = weekStrip({ ...base, playLogs: [{ timestamp: at(0) }], kidPlays: [{ at: at(1) }, { at: at(1, 16) }, { at: at(12) }] });
+    expect(strip.totals.gamesPlayed).toBe(3);
+    const row = strip.rows.find((r) => r.kind === "play")!;
+    expect(row.days.filter(Boolean)).toHaveLength(2);
+    // Kids Studio alone still draws the play row.
+    expect(weekStrip({ ...base, playLogs: [], kidPlays: [{ at: at(2) }] }).totals.gamesPlayed).toBe(1);
+  });
+
+  it("TOGETHER-02: tonight's segments sit by minutes on an evening window with 20-minute ticks", () => {
+    const { segs, ticks } = placeTonight([{ time: "19:00", minutes: 15 }, { time: null, minutes: 10 }, { time: "20:00", minutes: 20 }]);
+    expect(segs.map((s) => [s.start, s.end])).toEqual([[1140, 1155], [1155, 1165], [1200, 1220]]);
+    expect(segs[0].left).toBeGreaterThan(0);
+    for (let i = 1; i < segs.length; i++) expect(segs[i].left).toBeGreaterThanOrEqual(segs[i - 1].left + segs[i - 1].width - 0.01);
+    expect(segs[2].left + segs[2].width).toBeLessThanOrEqual(100);
+    expect(ticks.map((t) => t.label)).toEqual(["19:00", "19:20", "19:40", "20:00", "20:20"]);
+    expect(ticks.filter((t) => t.last)).toHaveLength(1);
+    expect(ticks.at(-1)!.last).toBe(true);
+  });
+
+  it("TOGETHER-02: with no times Arbor anchors at 19:30 and never invents an order", () => {
+    const { segs, ticks } = placeTonight([{ time: null, minutes: 14 }, { time: null, minutes: 12 }]);
+    expect(segs[0].start).toBe(BEDTIME_ANCHOR);
+    expect(segs[1].start).toBe(segs[0].end);
+    expect(ticks[0].label).toBe("19:30");
+    expect(placeTonight([])).toEqual({ segs: [], ticks: [] });
+  });
+
+  it("routine minutes are about seven a step, between 10 and 25", () => {
+    expect(routineMinutes(1)).toBe(10);
+    expect(routineMinutes(3)).toBe(21);
+    expect(routineMinutes(9)).toBe(25);
+  });
+
+  it("TOGETHER-11: the owner is today's holder of a date with the routine's title, else null", () => {
+    const today = day(0);
+    const dates = [
+      { title: "Bedtime", date: day(1), holder: { uid: "a" } },
+      { title: " bedtime ", date: today, holder: { uid: "b" } },
+      { title: "Bath", date: today, holder: null },
+    ];
+    expect(routineOwner("Bedtime", dates, today)).toEqual({ uid: "b" });
+    expect(routineOwner("Bath", dates, today)).toBeNull();
+    expect(routineOwner("Morning", dates, today)).toBeNull();
+    expect(routineOwner("", dates, today)).toBeNull();
+  });
+
+  it("HEBREW-03: the Hebrew frame copy names Arbor in Hebrew and carries every new key", () => {
+    const flat = (o: unknown): string[] => typeof o === "string" ? [o] : typeof o === "function" ? [String((o as (...a: unknown[]) => unknown)("x", "y", "z"))] : o && typeof o === "object" ? Object.values(o).flatMap(flat) : [];
+    expect(flat(TOGETHER_FRAME_COPY.he).join(" ")).not.toMatch(/Arbor/);
+    for (const key of ["aiLookBack", "more", "playNowT", "storyOwnT"] as const) {
+      expect(TOGETHER_FRAME_COPY.en[key]).toBeTruthy();
+      expect(TOGETHER_FRAME_COPY.he[key]).toBeTruthy();
+    }
+    expect(TOGETHER_FRAME_COPY.en.card.allStepsDone).toBe("All steps done today");
+    expect(TOGETHER_FRAME_COPY.en.card.stepLine(2, 5)).toMatch(/2 of 5 steps · tap a step as you go/);
+    expect(TOGETHER_FRAME_COPY.he.startSub("19:30", 4, "דנה")).toContain("דנה");
   });
 });

@@ -1,19 +1,25 @@
 import React, { useMemo, useState } from "react";
+import type { FamilyStamps } from "./familyPlanPrimary";
 import type { Composition } from "../../design/useComposition";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
 import { track } from "../../lib/analytics";
 import { itemKindLabel } from "../../lib/familyPlan/kindLabel";
-import { addDays, dayKey, isSharedMessageId, type FamilyPlanDate } from "../../lib/familyPlan/model";
+import { addDays, dayKey, isSharedMessageId, parseDay, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { REMINDER_HOUR, fortnightState } from "../../lib/familyPlan/week";
 import { Icon } from "../ui/Icon";
-import { ThreadLine } from "./ReviewSheet";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
-import { momentLabel, whenLabel, type Lang } from "./format";
+import { adultLabel, dayMonth, momentLabel, weekdayShort, whenLabel, type Lang } from "./format";
 import { messageGroups, type MessageGroup } from "./PlanSections";
-import { StateMark, coveredLine, reasonLine, stateWord } from "./weekParts";
+import { HeldChangeCard, heldChangeOf } from "./PlanChange";
+import { StateMark, coveredLine, reasonLine, shortLabel, stateWord } from "./weekParts";
+import { AdultAvatar, type AdultIdentity } from "./adultTone";
+import { UsualWeek } from "./UsualWeek";
+import { RequestsCard } from "./Requests";
 
 /** The one device key the weekly time-saved tap keeps: the week id it was asked in (no names, no text). */
 export const TIME_SAVED_WEEK_KEY = "arbor.familyPlan.timeSavedAskedWeek";
+/** JOURNEY-06: the evening-line time a parent chose on their first arrival (device only; it only sets a time). */
+export const EVENING_TIME_KEY = "arbor.familyPlan.eveningTime";
 export type TimeSavedBucket = "0" | "15" | "30" | "60";
 const BUCKETS: readonly TimeSavedBucket[] = ["0", "15", "30", "60"];
 
@@ -24,8 +30,13 @@ export function weekId(now: Date): string {
   return dayKey(d);
 }
 
-const readWeek = (): string | null => {
-  try { return typeof window === "undefined" ? null : window.localStorage.getItem(TIME_SAVED_WEEK_KEY); } catch { return null; }
+const readKey = (key: string): string | null => {
+  try { return typeof window === "undefined" ? null : window.localStorage.getItem(key); } catch { return null; }
+};
+/** The evening line's time: the one the parent chose, else the reminder hour. */
+export const eveningTime = (): string => {
+  const v = readKey(EVENING_TIME_KEY);
+  return v && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : `${String(REMINDER_HOUR).padStart(2, "0")}:00`;
 };
 
 /**
@@ -47,107 +58,246 @@ export function eveningLine(plan: Pick<FamilyPlanApi, "all" | "window" | "fortni
 }
 
 /**
- * H05 — the family inbox (AB-Family-D / AB-Family-Phone), on the existing
- * Family plan v1 data: what came in (each pasted message, newest first, and
- * the dates added by hand), what Arbor read from the selected one (each item
- * with its kind label, its line, who has it and its state; a thing to bring
- * rides its date), the evening line, and what Arbor never does with the
- * weekly time-saved tap. Paste and H26's share to Arbor are the ways in
- * (photos and forwarding follow, D4); kind labels are
- * derived on the device (lib/familyPlan/kindLabel), never by a new prompt.
+ * The first day of "Where it lands": the Monday of the week the items land in;
+ * when they cross a Sunday (a form on Sunday, a visit on Monday), the strip
+ * starts on the first item's day so all of them that fit in seven days show.
  */
-export function FamilyInbox({ plan, lang, c, composition, onOpen, onAddMessage }: {
+export function landsStart(landing: readonly string[], now: Date): string {
+  if (!landing.length) return weekId(now);
+  const first = landing[0];
+  const monday = weekId(parseDay(first));
+  const last = landing.filter((d) => d <= addDays(first, 6)).pop() ?? first;
+  return last <= addDays(monday, 6) ? monday : first;
+}
+
+/** A draft item still in pencil (the pending read), for the "Where it lands" strip. */
+export interface DraftDay { id: string; title: string; date: string; time?: string }
+
+const viaOf = (g: MessageGroup): "pasted" | "shared" | "hand" => (g.byHand ? "hand" : isSharedMessageId(g.id) ? "shared" : "pasted");
+
+/** The lines a kept message's items came from, numbered as Arbor read them (the full message is never stored). */
+function keptLines(g: MessageGroup): { n: number; line: string; items: number[] }[] {
+  const by = new Map<number, { line: string; items: number[] }>();
+  g.dates.forEach((d, i) => {
+    if (!d.sourceLine || d.sourceLineNo == null) return;
+    const e = by.get(d.sourceLineNo) ?? { line: d.sourceLine, items: [] };
+    e.items.push(i + 1);
+    by.set(d.sourceLineNo, e);
+  });
+  return [...by.entries()].sort(([a], [b]) => a - b).map(([n, e]) => ({ n, ...e }));
+}
+
+/** The message pane: each line Arbor read, marked, with the numbers of the items it gave. */
+export function MessagePane({ title, lines }: { title: string; lines: { line: string; items: number[] }[] }) {
+  return (
+    <div className="fi-msg" data-testid="family-inbox-message">
+      <span className="fi-msg-h"><Icon name="chat" size={16} />{title}</span>
+      <p className="fi-msg-t" dir="auto">
+        {lines.map((l, i) => (
+          <React.Fragment key={i}>
+            {l.items.length ? <mark>{l.line}</mark> : l.line}
+            {l.items.length > 0 && <sup>{l.items.join(",")}</sup>}{" "}
+          </React.Fragment>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * H05 — Family › Inbox (AB-Family-D / AB-Family-Phone). The main column is
+ * "A message, read for you": the selected message (or a pending read, inline,
+ * in pencil until kept) with the lines Arbor read beside the items they gave,
+ * each with its kind, who has it and its state; a change held from a newer
+ * version shows here first. Below, where the week's items land. The rail:
+ * what came in (each source with its medium and outcome), each adult's usual
+ * week as a parent entered it, the evening line as a dark preview, and what
+ * Arbor never does, with the weekly time-saved tap. Paste and H26's share are
+ * the ways in; kind labels are derived on the device, never by a new prompt.
+ */
+export function FamilyInbox({ plan, lang, c, composition, onOpen, onAsk, onAddMessage, onAddDate, onCalendar, identity, stamp, pending = null, draft = [] }: {
   plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; composition: Composition;
-  onOpen: (id: string) => void; onAddMessage: () => void;
+  onOpen: (id: string) => void; onAsk: (id: string) => void; onAddMessage: () => void; onAddDate: () => void;
+  /** Every open date to the parent's own calendar (an .ics file; nothing is sent). */
+  onCalendar: () => void; identity: AdultIdentity; stamp: FamilyStamps;
+  /** FAMILY-04: a pending read reviewed inline (desk), in pencil until kept. */
+  pending?: React.ReactNode;
+  /** The pending read's dated items, drawn dashed in "Where it lands". */
+  draft?: DraftDay[];
 }) {
   const desk = composition === "desk";
   const groups = useMemo(() => messageGroups(plan.all), [plan.all]);
   const [picked, setPicked] = useState<string | null>(null);
   const selected = groups.find((g) => g.id === picked) ?? groups[0] ?? null;
+  const held = heldChangeOf(plan);
   const [saved, setSaved] = useState<TimeSavedBucket | null>(null);
   const thisWeek = weekId(plan.now);
-  const askedThisWeek = saved !== null || readWeek() === thisWeek;
+  const askedThisWeek = saved !== null || readKey(TIME_SAVED_WEEK_KEY) === thisWeek;
   const tap = (bucket: TimeSavedBucket) => {
     setSaved(bucket);
     try { window.localStorage.setItem(TIME_SAVED_WEEK_KEY, thisWeek); } catch { /* private mode */ }
     track("family_plan_time_saved", { bucket });
   };
-  const status = (g: MessageGroup) => {
-    const open = g.dates.filter((d) => d.status === "open");
-    const need = open.filter((d) => fortnightState(d, plan.clash.get(d.id)) !== "covered").length;
-    return c.inboxStatus(g.dates.length, need);
+  const needOf = (g: MessageGroup) => g.dates.filter((d) => d.status === "open" && fortnightState(d, plan.clash.get(d.id)) !== "covered").length;
+  const outcome = (g: MessageGroup) => {
+    if (g.byHand) {
+      const next = g.dates.find((d) => d.status === "open" && d.date >= plan.window.today) ?? g.dates[0];
+      return c.outcomePlanned(`${shortLabel(next.title, 22)} ${weekdayShort(next.date, lang)} ${parseDay(next.date).getDate()}`);
+    }
+    return c.outcomeRead(g.dates.length, needOf(g));
   };
   const evening = eveningLine(plan, c);
+  const head = selected ? momentLabel(selected.createdAt, lang) : undefined;
 
-  return (
-    <div className={desk ? "g12" : "fp-col"} style={{ rowGap: 20, gap: desk ? undefined : 16 }}>
-      <section className={desk ? "x4 fp-col" : "fp-col"} style={{ gap: 12 }} data-module="family-inbox-list" aria-labelledby="fi-title">
-        <span className="kicker">{c.crumb(c.views.inbox)}</span>
-        <h1 className="hero" id="fi-title" style={desk ? { fontSize: 36, lineHeight: 1.06 } : { fontSize: 26, lineHeight: 1.1 }}>{c.inboxTitle}</h1>
-        <p className="small" style={{ maxWidth: 460 }}>{c.inboxLead}</p>
-        <button type="button" className={desk ? "btn primary sm" : "btn primary block"} style={{ minHeight: 48, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddMessage} data-primary-move="family-plan-add-message">
-          <Icon name="description" size={16} />{c.addMessage}
-        </button>
-        <h2 className="h3" style={{ fontSize: 17, marginBlockStart: 6 }}>{c.inboxListTitle}</h2>
-        {groups.length === 0 ? <p className="small">{c.inboxEmpty}</p> : (
-          <ul className="fi-list">
-            {groups.map((g) => (
+  const readCard = selected && (
+    <div className="fi-read" data-testid="family-inbox-read">
+      <div className="line between" style={{ gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
+        <span className="fw-hd fi-kick">{c.readKicker(viaOf(selected), selected.dates.length, 0)}</span>
+      </div>
+      <h2 className="fi-head" id="fi-items-h">{c.readHead(selected.dates.length, needOf(selected))}</h2>
+      <div className={desk && keptLines(selected).length ? "fi-split" : "fp-col"} style={desk ? undefined : { gap: 10 }}>
+        {desk && keptLines(selected).length > 0 && (
+          <>
+            <MessagePane title={c.readLinesTitle} lines={keptLines(selected)} />
+            <span className="fi-arrow" aria-hidden="true"><Icon name="arrow_forward" size={22} className="rtl:-scale-x-100" /><small>{c.arborReadIt}</small></span>
+          </>
+        )}
+        <ol className="fp-lines" aria-label={c.itemsTitle}>
+          {selected.dates.flatMap((d, i) => [
+            <Item key={d.id} n={i + 1} item={d} plan={plan} lang={lang} c={c} onOpen={onOpen} identity={identity} quote={!desk} />,
+            ...(d.prep ?? []).map((p) => (
+              <li key={`${d.id}:${p.id}`} className="fi-item prep">
+                <span className="nx-n" aria-hidden="true">·</span>
+                <span className="k">{c.kindLabel.bring}</span>
+                <span className="w"><b dir="auto">{p.text}</b><span>{c.bringNote} · <bdi>{d.title}</bdi></span></span>
+                <span className="st" />
+              </li>
+            )),
+          ])}
+        </ol>
+      </div>
+      <p className="small">{c.readBodyKept}</p>
+    </div>
+  );
+
+  const main = (
+    <section className="fp-col" style={{ gap: 16 }} {...stamp.module("family-inbox-items")} aria-labelledby={pending ? undefined : selected ? "fi-items-h" : "fi-title"}>
+      {pending}
+      {!pending && (readCard ?? <p className="small">{c.inboxEmpty}</p>)}
+      {!pending && held && (
+        <div className="fi-read held">
+          <span className="fw-hd fi-kick">{c.heldKicker((held.version ?? 1) + 1)}</span>
+          <HeldChangeCard item={held} plan={plan} lang={lang} c={c} onAsk={onAsk} desk={desk} nested />
+        </div>
+      )}
+    </section>
+  );
+
+  // Where it lands: Monday to Sunday of this week (the board's 7-day strip), kept dates solid, a pending read's dashed.
+  // The week the selected message (or the pending read) lands in: its first date from today on, else this week.
+  const landing = (draft.length ? draft.map((x) => x.date) : (selected?.dates ?? []).filter((d) => d.status !== "cancelled").map((d) => d.date)).filter((d) => d >= plan.window.today).sort();
+  const monday = landsStart(landing, plan.now);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const fromSel = new Set(selected?.dates.map((d) => d.id) ?? []);
+  const lands = desk && (
+    <section className="vt fi-lands" {...stamp.module("family-inbox-lands")} aria-labelledby="fi-lands-h">
+      <div className="line" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <h2 className="fw-hd" id="fi-lands-h">{c.landsTitle(dayMonth(monday, lang))}</h2>
+        {draft.length > 0 && <span className="small"><b style={{ color: "var(--ink)" }}>{c.landsSuggested}</b> {c.landsSuggestedN(draft.length)}</span>}
+      </div>
+      <div className="fi-week">
+        {week.map((d) => {
+          const kept = plan.all.filter((x) => x.status !== "cancelled" && x.date === d);
+          const sug = draft.filter((x) => x.date === d);
+          return (
+            <div key={d} className={`fi-day${d === plan.window.today ? " today" : ""}`}>
+              <span className="fi-day-h">{weekdayShort(d, lang)} {parseDay(d).getDate()}{d === plan.window.today ? ` · ${c.landsToday}` : ""}</span>
+              {sug.map((x) => (
+                <span key={x.id} className="fi-chip new" data-state="suggested"><b dir="auto">{shortLabel(x.title, 18)}</b><small>{x.time ? `${x.time} · ` : ""}{c.landsSuggested}</small></span>
+              ))}
+              {kept.map((x) => {
+                const st = fortnightState(x, plan.clash.get(x.id));
+                return (
+                  <button key={x.id} type="button" className={`fi-chip${!pending && fromSel.has(x.id) ? " sel" : ""}`} data-state={st} onClick={() => onOpen(x.id)} aria-label={c.tokenLabel(x.title, `${whenLabel(x, lang)}, ${stateWord(st, c)}`)}>
+                    <span className="line" style={{ gap: 6, alignItems: "center" }}>{x.holder ? <AdultAvatar adult={x.holder} id={identity} c={c} size="xs" /> : <StateMark state={st} />}<b dir="auto">{shortLabel(x.title, 18)}</b></span>
+                    <small>{x.time ? `${x.time} · ` : ""}{stateWord(st, c)}</small>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <span className="fi-legend"><span><i className="d" />{c.landsNew}</span><span><i />{c.landsPlanned}</span></span>
+    </section>
+  );
+
+  const sources = (
+    <section className="vt fi-rail-card" {...stamp.module("family-inbox-list")} aria-labelledby="fi-list-h">
+      <h2 className="fw-hd" id="fi-list-h">{c.railInbox}</h2>
+      {groups.length === 0 ? <p className="small">{c.inboxEmpty}</p> : (
+        <ul className="fi-list">
+          {groups.map((g) => {
+            const via = viaOf(g);
+            return (
               <li key={g.id}>
-                <button type="button" className="fi-src" aria-pressed={selected?.id === g.id} onClick={() => setPicked(g.id)} data-testid="family-inbox-source">
-                  <span className="ic" aria-hidden="true"><Icon name={g.byHand ? "edit" : isSharedMessageId(g.id) ? "share" : "description"} size={18} /></span>
-                  <span>
-                    {/* H26: a message shared from a chat app says so. */}
-                    <b>{g.byHand ? c.inboxByHand : isSharedMessageId(g.id) ? c.inboxShared(momentLabel(g.createdAt, lang)) : c.inboxPasted(momentLabel(g.createdAt, lang))}</b>
-                    <span className="s">{status(g)}</span>
+                <button type="button" className="fi-src" aria-pressed={!pending && selected?.id === g.id} onClick={() => setPicked(g.id)} data-testid="family-inbox-source">
+                  <span className="ic" aria-hidden="true"><Icon name={via === "hand" ? "edit" : via === "shared" ? "share" : "description"} size={18} /></span>
+                  <span style={{ minWidth: 0 }}>
+                    <b>{via === "hand" ? c.inboxByHand : via === "shared" ? c.mediumShared : c.mediumPasted}</b>
+                    {via !== "hand" && <span className="s">{momentLabel(g.createdAt, lang)}</span>}
+                    <span className="o">{outcome(g)}</span>
                   </span>
                 </button>
               </li>
-            ))}
-          </ul>
-        )}
-        <p className="small">{c.inboxFoot}</p>
-      </section>
+            );
+          })}
+        </ul>
+      )}
+      <p className="small">{c.railFoot}</p>
+      <button type="button" className={pending ? "btn ghost sm" : desk ? "btn primary sm" : "btn primary block"} style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddMessage}
+        {...(pending ? {} : stamp.primary("add"))}>
+        <Icon name="description" size={16} />{c.addMessage}
+      </button>
+      <button type="button" className="btn ghost sm" style={{ minHeight: 44, alignSelf: desk ? "flex-start" : undefined }} onClick={onAddDate}>{c.addDate}</button>
+    </section>
+  );
 
-      <section className={desk ? "x8 vt" : "vt"} data-module="family-inbox-items" aria-labelledby="fi-items-h">
-        <div className="vh">
-          <h2 className="h3" id="fi-items-h">{c.itemsTitle}</h2>
-          <span className="small">{c.itemsSub}</span>
-        </div>
-        {!selected ? <p className="small">{c.itemsEmpty}</p> : (
-          <ol className="fp-lines" aria-label={c.itemsTitle}>
-            {selected.dates.flatMap((d, i) => [
-              <Item key={d.id} n={i + 1} item={d} plan={plan} lang={lang} c={c} onOpen={onOpen} />,
-              ...(d.prep ?? []).map((p) => (
-                <li key={`${d.id}:${p.id}`} className="fi-item prep">
-                  <span className="nx-n" aria-hidden="true" style={{ background: "var(--ink-soft)" }}>·</span>
-                  <span className="k">{c.kindLabel.bring}</span>
-                  <span className="w"><b dir="auto">{p.text}</b><span>{c.bringNote} · <bdi>{d.title}</bdi></span></span>
-                  <span className="st" />
-                </li>
-              )),
-            ])}
-          </ol>
-        )}
-      </section>
+  const requests = <RequestsCard plan={plan} lang={lang} c={c} onOpen={onOpen} onCalendar={onCalendar} />;
 
-      <section className={desk ? "x6 vt" : "vt"} data-module="family-inbox-briefing" aria-labelledby="fi-brief-h">
-        <div className="vh">
-          <h2 className="h3" id="fi-brief-h">{c.briefingTitle}</h2>
-          <span className="small">{c.briefingLabel} · {String(REMINDER_HOUR).padStart(2, "0")}:00</span>
+  const adults = plan.roster.adults.filter((a) => a.role !== "carer");
+  const rail = (
+    <section className="fp-col" style={{ gap: 12 }} {...stamp.module("family-inbox-rail")} aria-labelledby="fi-usual-h">
+      {requests}
+      <div className="vt fi-rail-card">
+        <div className="line between" style={{ alignItems: "baseline", gap: 8 }}>
+          <h2 className="fw-hd" id="fi-usual-h" style={{ color: "var(--fp-adult-3-fg)" }}>{c.usualTitle}</h2>
+          <span className="small">{c.usualSub}</span>
         </div>
-        <div className="fi-brief" data-testid="family-inbox-evening">
-          {evening.map((l, i) => <p key={i} dir="auto" style={{ margin: 0 }}>{l}</p>)}
-        </div>
-        <p className="small">{c.briefingRule}</p>
-      </section>
-
-      <section className={desk ? "x6 vt" : "vt"} data-module="family-inbox-promises" aria-labelledby="fi-never-h">
-        <div className="vh"><h2 className="h3" id="fi-never-h">{c.neverTitle}</h2></div>
+        <ul className="fi-usual">
+          {adults.map((a) => (
+            <li key={a.uid}>
+              <span className="line" style={{ gap: 8, alignItems: "center" }}><AdultAvatar adult={a} id={identity} c={c} size="xs" /><b><bdi>{adultLabel(a, plan.me.uid, c)}</bdi></b></span>
+              <UsualWeek plan={plan} adult={a} c={c} compact />
+            </li>
+          ))}
+        </ul>
+        <p className="small">{c.usualRail}</p>
+      </div>
+      <div className="fi-brief" data-testid="family-inbox-evening" aria-labelledby="fi-brief-h">
+        <h2 className="fw-hd" id="fi-brief-h">{c.briefingPreview(eveningTime())}</h2>
+        {pending
+          ? <p className="fi-brief-t">{c.briefingPending}</p>
+          : evening.map((l, i) => <p key={i} className="fi-brief-t" dir="auto">{l}</p>)}
+        <p className="fi-brief-r">{c.briefingRule}</p>
+      </div>
+      <div className="vt fi-rail-card" aria-labelledby="fi-never-h">
+        <h2 className="fw-hd" id="fi-never-h">{c.neverTitle}</h2>
         <ul className="fi-never">
-          {c.never.map((n) => <li key={n}><Icon name="block" size={18} /><span>{n}</span></li>)}
+          {c.never.map((n) => <li key={n}>{n}</li>)}
         </ul>
         <p className="small">{c.everyTick}</p>
-        <h3 className="h3" id="fi-saved-h" style={{ fontSize: 15, marginBlockStart: 8 }}>{c.timeSavedTitle}</h3>
+        <h3 className="h3" id="fi-saved-h" style={{ fontSize: 14, marginBlockStart: 4 }}>{c.timeSavedTitle}</h3>
         {askedThisWeek && saved === null ? <p className="small" role="status">{c.timeSavedThanks}</p> : (
           <>
             <div className="fi-saved" role="group" aria-labelledby="fi-saved-h">
@@ -158,13 +308,47 @@ export function FamilyInbox({ plan, lang, c, composition, onOpen, onAddMessage }
             <p className="small" role={saved ? "status" : undefined}>{saved ? c.timeSavedThanks : c.timeSavedNote}</p>
           </>
         )}
-      </section>
+      </div>
+    </section>
+  );
+
+  const header = (
+    <div className={desk ? "fi-headrow" : "fp-col"} style={desk ? undefined : { gap: 6 }}>
+      <div className="fp-col" style={{ gap: 6, minWidth: 0 }}>
+        <span className="kicker">{c.famCrumb(c.views.inbox, head)}</span>
+        <h1 className="hero fi-h1" id="fi-title">{c.readHero}</h1>
+      </div>
+      <p className="small fi-lead">{c.readLead}</p>
+    </div>
+  );
+
+  if (!desk) {
+    return (
+      <div className="fp-col" style={{ gap: 16 }}>
+        {header}
+        {main}
+        {sources}
+        {rail}
+      </div>
+    );
+  }
+  return (
+    <div className="fw-page">
+      <div className="fp-col fw-main" style={{ gap: 16 }}>
+        {header}
+        {main}
+        {lands}
+      </div>
+      <aside className="fp-col fw-rail" style={{ gap: 12 }}>
+        {sources}
+        {rail}
+      </aside>
     </div>
   );
 }
 
-/** One item Arbor read: its number, kind label, title and when, its line, who has it and its state. */
-function Item({ n, item, plan, lang, c, onOpen }: { n: number; item: FamilyPlanDate; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onOpen: (id: string) => void }) {
+/** One item Arbor read: its number, kind label, title and when, who has it and its state (the line, on the phone). */
+function Item({ n, item, plan, lang, c, onOpen, identity, quote }: { n: number; item: FamilyPlanDate; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onOpen: (id: string) => void; identity: AdultIdentity; quote: boolean }) {
   const kind = itemKindLabel(item);
   const state = fortnightState(item, plan.clash.get(item.id));
   const row = { item, state, ...(plan.clash.get(item.id) ? { clash: plan.clash.get(item.id)! } : {}) };
@@ -174,16 +358,18 @@ function Item({ n, item, plan, lang, c, onOpen }: { n: number; item: FamilyPlanD
       <span className="nx-n" aria-hidden="true">{n}</span>
       <span className="k">{c.kindLabel[kind]}</span>
       <span className="w">
-        <b dir="auto">{item.title}</b>
+        <button type="button" className="fi-title" onClick={() => onOpen(item.id)} aria-label={`${c.openDate}: ${item.title}`}><b dir="auto">{item.title}</b></button>
         <span>{item.kind === "deadline" ? c.dueOn(whenLabel(item, lang)) : whenLabel(item, lang)}{kind === "pay" ? ` · ${c.payNote}` : ""}</span>
-        {item.sourceLine && <ThreadLine n={item.sourceLineNo} line={item.sourceLine} quote={item.sourceLine} />}
+        {(quote || !item.sourceLineNo) && item.sourceLine && <q dir="auto" className="fi-q">{item.sourceLine}</q>}
+        {!quote && item.sourceLineNo && item.sourceLine && <span className="fp-visually-hidden">{item.sourceLine}</span>}
       </span>
       <span className="st">
-        <span className="small line" style={{ gap: 6, alignItems: "center", fontWeight: 600, color: "var(--ink)" }}><StateMark state={state} />{stateWord(state, c)}</span>
-        <bdi className="small">{who}</bdi>
-        <button type="button" className="fw-open" onClick={() => onOpen(item.id)} aria-label={`${c.openDate}: ${item.title}`}>{c.openDate}</button>
+        <span className="line" style={{ gap: 6, alignItems: "center" }}>
+          {item.holder ? <AdultAvatar adult={item.holder} id={identity} c={c} size="xs" /> : <StateMark state={state} />}
+          <span className="small fi-st" data-state={state} style={{ fontWeight: 600 }}>{stateWord(state, c)}</span>
+        </span>
+        <bdi className="small fi-who">{who}</bdi>
       </span>
     </li>
   );
 }
-

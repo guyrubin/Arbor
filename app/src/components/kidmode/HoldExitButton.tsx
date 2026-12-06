@@ -21,11 +21,14 @@
  *    key repeats and other pointers cannot restart or complete it. Losing
  *    focus, cancelling the pointer, or hiding the page abandons the hold.
  *
+ * KS-00 HoldExit (KIDS-09): the control is the LEAF in the HUD corner — a 56 px leaf on a white
+ * disc whose 5 px teal ring fills over the 3 s hold; its accessible name is "Grown-ups: hold for 3
+ * seconds". The hold and the challenge behind it are unchanged.
+ *
  * KID-1: all visible/accessible copy comes from the i18n `kid.*` namespace
  * (defaults included) — zero hardcoded English.
  */
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
-import { X } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { holdProgress, resolveHoldOutcome, HOLD_MS } from "./parentGate";
 import { ParentChallenge } from "./ParentChallenge";
@@ -179,7 +182,7 @@ export function HoldExitButton({ onExit, idleLabel, ariaIdle }: HoldExitButtonPr
   }, []);
 
   const progress = holdProgress(elapsed);
-  const circumference = 2 * Math.PI * 18; // radius=18
+  const circumference = 2 * Math.PI * 19.5; // radius=19.5 (a 5 px ring inside the 44 viewBox)
   const activeChallenge = challengeRef.current;
 
   return (
@@ -205,8 +208,9 @@ export function HoldExitButton({ onExit, idleLabel, ariaIdle }: HoldExitButtonPr
           width: "56px",
           height: "56px",
           borderRadius: "50%",
-          background: holding ? "var(--arbor-peach-soft)" : "var(--arbor-paper-elevated)",
-          border: "2px solid var(--arbor-rule-strong)",
+          background: "var(--studio-frost, var(--arbor-paper-elevated))",
+          border: "none",
+          boxShadow: "var(--k-d1, var(--shadow-xs))",
           cursor: "pointer",
           color: "var(--arbor-muted)",
           transition: "background 100ms",
@@ -232,26 +236,30 @@ export function HoldExitButton({ onExit, idleLabel, ariaIdle }: HoldExitButtonPr
           <circle
             cx="22"
             cy="22"
-            r="18"
+            r="19.5"
             fill="none"
-            stroke="var(--arbor-peach-soft)"
-            strokeWidth="3"
+            stroke="var(--studio-teal-soft, var(--arbor-green-soft))"
+            strokeWidth="5"
             opacity={0.9}
           />
           <circle
             cx="22"
             cy="22"
-            r="18"
+            r="19.5"
             fill="none"
-            stroke="var(--arbor-peach)"
-            strokeWidth="3"
+            stroke="var(--studio-teal, var(--arbor-green-mid))"
+            strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray={`${circumference}`}
             strokeDashoffset={`${circumference * (1 - progress / 100)}`}
             style={{ transition: holding ? "none" : "stroke-dashoffset 200ms" }}
           />
         </svg>
-        <X aria-hidden="true" style={{ width: "20px", height: "20px", pointerEvents: "none" }} />
+        {/* The leaf (KS-00 HoldExit). */}
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" style={{ position: "relative", pointerEvents: "none" }} data-kid-exit-leaf="">
+          <path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z" fill="color-mix(in srgb, var(--studio-teal, var(--arbor-green-mid)) 48%, var(--arbor-paper-elevated))" />
+          <path d="M5 19l8-8" stroke="var(--studio-teal-ink, var(--arbor-green-ink))" strokeWidth="2" strokeLinecap="round" />
+        </svg>
       </button>
       <span
         data-kid-exit-caption=""
