@@ -23,6 +23,9 @@ import { KidStageFallback } from "../../KidStageFallback";
 import { LANTERN_SPOT, lanternEntryOffered } from "../missions/lantern/lanternRules";
 import { lanternCopy } from "../missions/lantern/lanternCopy";
 import { LanternGlyph } from "../missions/lantern/LanternGlyph";
+import { missionsFlagOn } from "../missions/missionsFlag";
+import { festivalFits } from "../missions/festival/festivalRules";
+import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -114,6 +117,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   // Valley Missions: the lantern on the Toybox shelf (missions switch + the racer's own age fit).
   const lantern = room === "toybox" && lanternEntryOffered(childProfile, lang) ? lanternCopy(lang) : null;
   const [mission, setMission] = useState(false);
+  // Valley Missions: The Valley Festival's flag on the Story Stage (missions switch + Stitch Garden's fit).
+  const festivalOn = room === "story" && missionsFlagOn() && festivalFits(childProfile, lang);
+  const [festival, setFestival] = useState(false);
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
@@ -342,6 +348,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y + 1}%` }} onClick={() => { setChosen(null); setMission(true); }}>
           <Play size={20} aria-hidden="true" /><span className="s3-play__text"><span>{lantern.title}</span></span>
         </button>}
+        {festivalOn && <FestivalFlag lang={lang} childId={childProfile.id} onOpen={() => { setChosen(null); setFestival(true); }} />}
         {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
             It sits below a spot only when the spot is near the top and ends high; a tall spot (the
             bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
@@ -374,6 +381,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
+    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} />}
   </section>;
 }
 export { Studio3Room };

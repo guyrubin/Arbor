@@ -1,0 +1,53 @@
+/* The Valley Festival (missions pack festival-banner). Kid tokens only (studioTokens.css); the
+   cloth's own colours come from Stitch Garden's drawing. Logical properties; the stage picture
+   stays LTR. Reduced motion shows every last frame at once. */
+
+/* The flag on the Story Stage's roof: a plate object (centre x, foot y), above the room's zones. */
+.s3-room .fest-flag{position:absolute;transform:translate(-50%,-100%);z-index:3;display:block;aspect-ratio:220/336;min-inline-size:44px;min-block-size:44px;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%}
+.s3-room .fest-flag img{display:block;inline-size:100%;block-size:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 6px var(--studio-shade));transform-origin:20% 100%;animation:fest-flutter 3.6s ease-in-out infinite}
+.fest-flag:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:4px;border-radius:var(--studio-radius-control)}
+.fest-flag[data-waiting]::after{content:"";position:absolute;inset-block-start:-8px;inset-inline-start:50%;inline-size:14px;block-size:14px;margin-inline-start:-7px;border-radius:50%;background:var(--studio-signal);box-shadow:0 0 0 3px var(--studio-surface)}
+@keyframes fest-flutter{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+
+/* The mission: one panel over the room, its own close at the top. */
+.fest{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--studio-mist);color:var(--studio-text);font-family:var(--studio-font);overflow-y:auto;animation:fest-in .28s var(--studio-ease-soft) both}
+.fest__bar{display:flex;align-items:center;justify-content:space-between;gap:var(--studio-space-2);padding:var(--studio-space-2) var(--studio-space-3)}
+.fest__title{margin:0;font-size:20px;font-weight:800;line-height:1.2;color:var(--studio-text)}
+.fest .fest__close{display:grid;place-items:center;inline-size:48px;block-size:48px;flex:none;border:0;border-radius:50%;background:var(--studio-surface);color:var(--studio-text);box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
+.fest .fest__close:focus-visible,.fest .fest__go:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
+.fest__body{display:flex;flex-direction:column;align-items:center;gap:var(--studio-space-3);inline-size:100%;max-inline-size:720px;margin-inline:auto;padding:0 var(--studio-space-3) var(--studio-space-4)}
+.fest__cloth{inline-size:min(62vw,240px);aspect-ratio:440/450;padding:var(--studio-space-2);border-radius:var(--studio-radius-panel);background:var(--studio-surface);box-shadow:0 8px 20px var(--studio-shade)}
+.fest__cloth svg{display:block;inline-size:100%;block-size:100%}
+.fest__say{margin:0;max-inline-size:34em;padding:10px 16px;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 16px var(--studio-shade);font-weight:800;font-size:17px;line-height:1.3;text-align:center;animation:fest-rise .3s var(--studio-ease-soft) both}
+.fest__choices{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--studio-space-2)}
+.fest .fest__go{display:inline-flex;align-items:center;gap:8px;min-block-size:52px;padding:0 18px;border:0;border-radius:999px;background:var(--studio-surface);color:var(--studio-text);font:inherit;font-weight:800;font-size:16px;box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
+.fest .fest__go--main{background:var(--studio-action);color:var(--studio-action-ink)}
+.fest .fest__go--quiet{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:3px}
+@keyframes fest-in{from{opacity:0}to{opacity:1}}
+@keyframes fest-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* The stage: the Story plate framed on its puppet stage (crop set inline), one banner slot, three friends. */
+.fest-stage{position:relative;inline-size:100%;overflow:hidden;border-radius:var(--studio-radius-panel);background:var(--studio-pearl);box-shadow:0 8px 20px var(--studio-shade);container-type:inline-size}
+.fest-stage .fest-stage__plate{position:absolute;max-inline-size:none;max-block-size:none;block-size:auto;display:block;pointer-events:none}
+/* The banner hangs from the stage's wooden header (plate y 33 %) over the curtain (plate x 50 %). */
+.fest-stage__banner{position:absolute;inset-inline-start:50%;inset-block-start:30.6%;inline-size:27%;transform:translateX(-50%);transform-origin:50% 0}
+.fest-stage__cords{position:absolute;inset-block-start:-6%;inset-inline:24%;block-size:14%;border-inline:2px solid var(--studio-graphite-soft);border-block-start:2px solid var(--studio-graphite-soft);border-radius:6px 6px 0 0}
+.fest-stage__hoop{position:relative;display:block;inline-size:100%;aspect-ratio:440/450;filter:drop-shadow(0 6px 8px var(--studio-shade))}
+.fest-stage__hoop svg{display:block;inline-size:100%;block-size:100%}
+.fest-stage__friend{position:absolute;inset-block-end:2%;transform:translateX(-50%);transform-origin:50% 100%;pointer-events:none}
+.fest-stage__friend img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 6px var(--studio-shade))}
+.fest-stage__friend[data-flip] img{transform:scaleX(-1)}
+.fest-stage[data-show] .fest-stage__banner{animation:fest-drop .9s var(--studio-ease-spring) both}
+.fest-stage[data-show] .fest-stage__friend{animation:fest-hop .6s var(--studio-ease-spring) 2 both}
+@keyframes fest-drop{0%{transform:translateX(-50%) translateY(-120%) rotate(-6deg);opacity:0}60%{transform:translateX(-50%) translateY(4%) rotate(3deg);opacity:1}100%{transform:translateX(-50%) translateY(0) rotate(0);opacity:1}}
+@keyframes fest-hop{0%,100%{transform:translateX(-50%) translateY(0)}45%{transform:translateX(-50%) translateY(-9%)}}
+
+@media (max-height:520px) and (orientation:landscape){
+  .fest__body{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+  .fest-stage{inline-size:min(56vw,520px)}
+  .fest__say{flex:1 1 220px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .fest,.fest *,.fest-flag img,.s3-room .fest-flag{animation:none!important;transition:none!important}
+}
