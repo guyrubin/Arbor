@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   lang: "en" as "en" | "he",
   index: null as SearchIndexModule | null, cursor: 0,
   memos: [] as { deps: unknown[]; value: unknown }[],
-  actions: { setActiveTab: vi.fn(), openConversation: vi.fn(), setSelectedLens: vi.fn(), requestJournalFocus: vi.fn(), seedCoach: vi.fn(), openCaptureSheet: vi.fn() },
+  actions: { setActiveTab: vi.fn(), openConversation: vi.fn(), setSelectedLens: vi.fn(), requestJournalFocus: vi.fn(), seedCoach: vi.fn(), openCaptureSheet: vi.fn(), requestLearnRead: vi.fn() },
   talk: vi.fn(),
 }));
 vi.mock("react", () => ({
@@ -107,8 +107,10 @@ describe("KN-01 — the real search hook (question-first surface)", () => {
       const rows = render(QUESTIONS[lang]).catalog;
       expect(rows.map((row) => row.id)).toContain(PILOT_LEARN);
       for (const row of rows) {
-        h.actions.setActiveTab.mockClear();
+        h.actions.setActiveTab.mockClear(); h.actions.requestLearnRead.mockClear();
         row.go();
+        // KB-04: a Learn row opens that card through the Library's seam (catalogue id only).
+        if (row.id.startsWith("learn:")) expect(h.actions.requestLearnRead).toHaveBeenCalledWith({ cardId: row.id.slice("learn:".length), source: "search" });
         const [tab] = h.actions.setActiveTab.mock.calls[0] ?? [];
         // Every knowledge row navigates to a canonical route id, never content-supplied text.
         if (tab !== undefined) expect(ROUTE_IDS as readonly string[]).toContain(tab);

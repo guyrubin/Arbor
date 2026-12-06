@@ -152,7 +152,7 @@ export const askFirst = (q: string): boolean => q.trim().endsWith("?");
 export function useSearchResults(q: string, opts: { enabled: boolean; catalogLimit?: number; recordLimit?: number; onNavigate?: () => void }) {
   const {
     behaviorLogs, milestones, actionPlans, conversations, childProfile,
-    setActiveTab, openConversation, setSelectedLens, requestJournalFocus, seedCoach, openCaptureSheet,
+    setActiveTab, openConversation, setSelectedLens, requestJournalFocus, seedCoach, openCaptureSheet, requestLearnRead,
     familyTopics = NO_TOPICS, selectFamilyTopic, updateFamilyTopic,
   } = useArbor();
   const { t, uiLang } = useLanguage();
@@ -215,7 +215,10 @@ export function useSearchResults(q: string, opts: { enabled: boolean; catalogLim
       // v3 IA-05r: the Talk door's rows open the panel over the current page.
       go: () => {
         if (e.lens) setSelectedLens(e.lens);
-        if (e.tab === "coach") requestCompanionConversation({ source: "search" });
+        // V15 KB-04: a Learn row opens THAT card (the Library's deep-link seam), not the
+        // Library's front page. The id is the catalogue's own, never content-supplied.
+        if (e.kind === "learn" && requestLearnRead) requestLearnRead({ cardId: e.id.slice("learn:".length), source: "search" });
+        else if (e.tab === "coach") requestCompanionConversation({ source: "search" });
         // B-ASKJB-36: a page row opens its mode (a new history entry: Back returns).
         else if (e.view) { setActiveTab(e.tab); goToRoute(e.tab, { view: e.view }); }
         else setActiveTab(e.tab);
