@@ -9,6 +9,10 @@ type Lang = "en" | "he";
 export interface Studio3Copy {
   hello: (name: string | null) => string;
   rooms: Record<Studio3RoomId, { title: string; host: string }>;
+  /** The home's place cards: what a child finds inside, a few words, no count. */
+  tags: Record<Studio3RoomId, string>;
+  /** The home's "everything" card under the places (opens All games). */
+  allTag: string;
   /** The dock's words. `read` is the books' one name, equal to the library's title (kidBooks.title);
    *  My creations is studioCopy(lang).collection (KS3-I A4: one name per destination). */
   dock: { play: string; read: string; all: string; close: string };
@@ -65,6 +69,8 @@ const EN: Studio3Copy = {
     trail: { title: "Mystery Trail", host: "Something is hiding. Shall we look?" },
     cozy: { title: "Cozy World", host: "Let’s make this room yours." },
   },
+  tags: { toybox: "Build, race and tinker", story: "Stories, shows and boats", sound: "Drums, pads and music", trail: "Puzzles, clues and rescues", cozy: "Calm corners to make yours" },
+  allTag: "Every game in one place",
   dock: { play: "Let’s play", read: "My books", all: "All games", close: "Close" },
   whereTo: "Where shall we go?",
   mapTitle: "Where to?",
@@ -159,6 +165,8 @@ const HE: Studio3Copy = {
     trail: { title: "שביל התעלומה", host: "משהו מסתתר. נחפש?" },
     cozy: { title: "העולם הנעים", host: "החדר הזה יכול להיות שלך. נקשט אותו?" },
   },
+  tags: { toybox: "בונים, מרוצים ומתקנים", story: "סיפורים, הצגות וסירות", sound: "תופים, כריות ומוזיקה", trail: "פאזלים, רמזים והצלות", cozy: "פינות רגועות לעצב" },
+  allTag: "כל המשחקים במקום אחד",
   dock: { play: "בואו נשחק", read: "הספרים שלי", all: "כל המשחקים", close: "סגירה" },
   whereTo: "לאן נלך?",
   mapTitle: "לאן הולכים?",

@@ -243,7 +243,8 @@ async function portal(cell, room) {
   await waitView(cell.page, `studio-room:${room}`, `portal ${room}`);
 }
 async function barBack(cell) { await cell.press(cell.page.locator(BAR_BACK)); }
-const ALL_GAMES = '.s3-dock [aria-controls="s3-all-games"]';
+// 5 Dec (stage home): All games is the last picture card among the places, not a dock button.
+const ALL_GAMES = '[data-studio3-all][aria-controls="s3-all-games"]';
 /** KS3-I A1/A5: Chaos Garage opens from the All games sheet's garage tile (under the Toybox), as the
  *  Toybox's own garage spot and (KS-Studio, 4 Dec) the dock's Let's make also do. */
 async function openGarageFromSheet(cell) {
@@ -319,7 +320,7 @@ async function part1Valley(cell, record) {
   await atValley(page);
   await waitView(page, 'home', 'Kids Studio 3.0 is the default home');
   await noOverflow(page, 'valley');
-  await minTarget(page.locator('[data-studio3-portal], .s3-dock button'), 'valley');
+  await minTarget(page.locator('[data-studio3-portal], [data-studio3-all], .s3-dock button'), 'valley');
   assert.deepEqual(await page.locator('[data-studio3-portal]').evaluateAll(els => els.map(el => el.dataset.studio3Portal)), ROOMS, 'The valley shows the five places');
   await shot(cell, 'valley');
   for (const room of ROOMS) {
@@ -989,8 +990,10 @@ async function part9HomeFinish(cell, record) {
   // Every dock button carries its word, not an icon alone.
   const dock = await page.locator('.s3-dock button').evaluateAll(els => els.map(el => el.innerText.trim()));
   // KS3-I A5 + KS-Studio (4 Dec): Let's play (the one dark primary), Let's make (white), Read,
-  // My creations, All games.
-  assert.equal(dock.length, 5, 'The dock has five buttons');
+  // My creations. 5 Dec: All games moved out of the dock to the last place card.
+  assert.equal(dock.length, 4, 'The dock has four buttons');
+  assert.equal(await page.locator('.s3-dock [aria-controls="s3-all-games"]').count(), 0, 'All games is a place card, not a dock button');
+  assert.equal(await page.locator(ALL_GAMES).count(), 1, 'One All games card');
   assert.equal(await page.locator('.s3-dock .studio-v2__action-button:not(.studio-v2__action-button--alt)').count(), 1, 'One dark primary in the dock');
   assert.equal(await page.locator('.s3-dock [data-studio3-play]').getAttribute('data-studio3-play'), 'continue', "Let's play continues the creation");
   for (const word of dock) assert.ok(word.length > 0, `Every dock button shows a word (${JSON.stringify(dock)})`);

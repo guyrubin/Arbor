@@ -5,7 +5,7 @@ import { kidSessionCopy } from "../../kidSessionCopy";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { HERO_NAME_FALLBACK } from "../../../../lib/heroNameFallback";
-import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
+import { STUDIO3_CAST_CARDS, STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_VALLEY, type Studio3RoomId } from "../../../../lib/studio3Art";
 import { HoldExitButton } from "../../HoldExitButton";
 import { HeroFigure } from "../../hero/HeroFigure";
 import { ArborMascot } from "../../../ui/ArborMascot";
@@ -15,7 +15,6 @@ import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { prefetchKidSurfaces } from "../../kidPrefetch";
 import { useStudioHero } from "../useStudioHero";
 import { StudioPortrait } from "../StudioPortrait";
-import { StudioSprout } from "../StudioSprout";
 import { StudioActivityArt } from "../StudioActivityArt";
 import { CREATION_ACTIVITY, useConfirmedStudioCreations } from "../studioCreations";
 import { isStudio3ContinueKind, markStudio3Resume, studio3ContinueOrder, type Studio3ContinueKind } from "./studio3Continue";
@@ -29,50 +28,6 @@ import type { StudioOrigin } from "./studio3Origin";
 import "../studioBase.css";
 import "./studio3.css";
 
-/** Where each place floats, as fractions of the free band between the header and the
- *  rail/dock (x, y), on phones and portrait tablets (tall) and on wider screens (wide).
- *  The band is reserved in CSS (studio3.css: .s3-home__places), so a place can never sit
- *  under the header, the plan rail or the dock, and the fractions never push a ring or
- *  label outside it. Tall: the sound workshop on top, then two pairs at the sides, so the
- *  middle column is left to the hero. */
-const PORTAL_AT: Record<Studio3RoomId, { tall: [number, number]; wide: [number, number] }> = {
-  toybox: { tall: [0, 0.5], wide: [0.06, 0.58] },
-  story: { tall: [1, 0.5], wide: [0.28, 0.14] },
-  sound: { tall: [0.5, 0], wide: [0.5, 0] },
-  trail: { tall: [0, 1], wide: [0.72, 0.14] },
-  cozy: { tall: [1, 1], wide: [0.94, 0.58] },
-};
-/** KS-01 "Age 3–5" (and a sitting the parent narrowed to three or fewer places): the places spread
- *  over the hills, one on top and two below, so no gap shows where a hidden place would be. */
-function portalAt(room: Studio3RoomId, index: number, count: number): { tall: [number, number]; wide: [number, number] } {
-  if (count > 3) return PORTAL_AT[room];
-  const spots: { tall: [number, number]; wide: [number, number] }[] = count === 1
-    ? [{ tall: [0.5, 0.4], wide: [0.5, 0.3] }]
-    : count === 2
-      ? [{ tall: [0, 0.35], wide: [0.2, 0.4] }, { tall: [1, 0.75], wide: [0.8, 0.4] }]
-      // Three (ages 3–5): Story on top, Toybox and Cozy at the sides, above the bottom band where
-      // Sprout's own line stands at the pot (the 360 px phones' labels would meet it lower down).
-      : [{ tall: [0, 0.42], wide: [0.1, 0.55] }, { tall: [0.5, 0], wide: [0.5, 0.05] }, { tall: [1, 0.42], wide: [0.9, 0.55] }];
-  return spots[index] ?? PORTAL_AT[room];
-}
-/** Screens where the hero's line rides in the greeting card instead of over the valley:
- *  phones and portrait tablets (the middle of the valley is the portals'), and short
- *  landscape screens (no room above the hero). Must match studio3.css. */
-const LINE_IN_CARD = "(max-width: 640px), (orientation: portrait), (orientation: landscape) and (max-height: 520px)";
-/** Short landscape: the rail sits beside the dock, one row, so the plan line moves to the card. */
-const SHORT_LANDSCAPE = "(orientation: landscape) and (max-height: 520px)";
-function useMedia(query: string) {
-  const [on, setOn] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
-  useEffect(() => {
-    const mq = typeof window !== "undefined" ? window.matchMedia?.(query) : undefined;
-    if (!mq) return;
-    const sync = () => setOn(mq.matches);
-    sync();
-    mq.addEventListener?.("change", sync);
-    return () => mq.removeEventListener?.("change", sync);
-  }, [query]);
-  return on;
-}
 
 /** A tile opened from the All games sheet records this origin, so Back reopens the sheet. */
 const FROM_SHEET: StudioOrigin = { kind: "allGames" };
@@ -110,20 +65,17 @@ export interface Studio3HomeProps {
 
 type SproutHint = { key: string; line: string; go: () => void };
 
-/** KS-01 Studio Home 3.0: the v30 valley the child can touch. Five places float on the plate
- *  and open rooms. KS3-I A5: the dock holds ONE dark primary, Let's play (Continue my creation
- *  when there is one, else the room Sprout suggests), then My books · My creations · All games.
- *  KS3-I A1: All games is a picture index of every activity, grouped by room (the same set the
- *  rooms hold, plus Chaos Garage under the Toybox); a tile opens its activity directly. The
- *  child's own hero stands on the terrace; tapping them says "Where shall we go?". No count, no
- *  score, no streak.
- *  Home parity (Stream A): one compact rail above the dock carries what the legacy home's
- *  bottom rail did: a running Everyday Plan (title, tonight's step in the child's words,
- *  Open my book, I tried!, and in the evening the plan line), else the cozy-corner quest
- *  entry. The plan logic and its single write are shared with StudioHome (useStudioPlanRail).
- *  Layout (Stream A2): the header, the places' band and the rail/dock slots are reserved bands
- *  (studio3.css), so no place sits under the rail, dock or header on any screen, and nothing
- *  moves when the plan arrives; scripts/kids-studio3-home-layout-browser.mjs measures it. */
+/** KS-01 Studio Home 3.0, the stage layout (5 Dec): one screen a child reads at a glance.
+ *  - The stage: the child's own hero, scaled to fill its column, is the ONE guide. Its bubble
+ *    says the hello (Sprout's, for a child with no hero) and then a rotating suggestion with
+ *    "Take me"; tapping the figure moves to the next suggestion and says it aloud.
+ *  - The places: one picture card per open room, with its name, what is inside in a few words
+ *    and small pictures of its other activities, then an "All games" card that opens the
+ *    room-grouped picture index (KS3-I A1). The card Sprout suggests carries a soft ring.
+ *  - One compact rail (a running Everyday Plan, else a creation to continue, else the quest),
+ *    then the dock: Let's play (the one dark primary), Let's make, My books, My creations.
+ *  Header, stage + places, rail and dock are rows of one grid, so nothing overlaps at any size
+ *  and nothing moves when the plan arrives. No count, no score, no streak. */
 export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, onBooks, onExit, onQuest, onOpenBook, onActivity, initialSheetOpen = false, visitGreeted, handedOver = false, rooms: roomsProp, hud }: Studio3HomeProps) {
   useEffect(() => prefetchKidSurfaces(), []);
   const { uiLang } = useLanguage();
@@ -140,8 +92,6 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const quest = useStudioQuestProgress(childProfile.id);
   const { plan, step, evening, tried, tryPending, tryReady, tryStatus, loaded: planLoaded, openPlanBook, tryTonight } = useStudioPlanRail({ lang, onOpenBook, onWorld });
   const planLine = plan && step ? (evening ? home.plan.bubble(step) : home.plan.tonight(step)) : null;
-  const lineInCard = useMedia(LINE_IN_CARD);
-  const shortLandscape = useMedia(SHORT_LANDSCAPE);
   const [hop, setHop] = useState(0);
   const [allOpen, setAllOpen] = useState(initialSheetOpen);
   const [hint, setHint] = useState(0);
@@ -179,15 +129,25 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit (the guard above)
   const sheet = studio3SheetSections(childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() }).filter(({ room }) => rooms.includes(room));
-  // The portals' band starts under the greeting card, whatever its height (a long name, Hebrew,
-  // the plan line on a short landscape screen): its measured bottom feeds --s3-head-h.
-  const headRef = useRef<HTMLElement>(null);
-  const [headH, setHeadH] = useState(0);
+  // The hero fills its stage: the figure is drawn at 260 x 330 and scaled to the stage's
+  // measured box, so it is never a small figure lost in the sky or cut by the dock.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [heroScale, setHeroScale] = useState(0);
   const useMeasureEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
   useMeasureEffect(() => {
-    const el = headRef.current;
+    const el = stageRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const measure = () => setHeadH(Math.ceil(el.offsetTop + el.getBoundingClientRect().height) + 6);
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      // Beside the bubble (phones: a row) the figure takes the full height; under it (wide: a
+      // column) it takes what the bubble leaves.
+      const bubble = el.querySelector<HTMLElement>(".s3-home__bubble");
+      const column = getComputedStyle(el).display !== "grid";
+      const free = r.height - 8 - (column && bubble ? bubble.offsetHeight + 12 : 0);
+      const wide = column ? r.width : r.width * 0.44;
+      setHeroScale(Math.max(0.3, Math.min(1.7, Math.min(free / 330, wide / 260))));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -196,13 +156,6 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // The plan's line (morning: tonight's step; evening: the plan bubble) stays in the rail,
   // except on a short landscape screen, where the one-row rail has no room for it.
   const planLineAttrs = plan ? (evening ? { "data-kid-plan-bubble": plan.def.id, "aria-live": "polite" as const } : { "data-kid-plan-step": "" }) : {};
-  const planLineInCard = shortLandscape && !!planLine;
-  // The hero's line. A child with no hero: Sprout stands on the terrace (the only Sprout drawn) and
-  // says its own hello to the child in its own bubble, at every size (checklist #2), then "Where
-  // shall we go?" when tapped. A hero's hop says "Where shall we go?": over the valley on wide
-  // screens, in the greeting card on phones.
-  const terraceLine = mascot ? (hop > 0 ? copy.whereTo : handedOver ? null : home.sproutHello) : !lineInCard && hop > 0 ? copy.whereTo : null;
-  const cardHeroLine = !mascot && lineInCard && hop > 0 ? copy.whereTo : null;
   // Nothing moves when the plan arrives: until the plan rows have loaded there is no rail,
   // but its slot (--s3-rail-h) is reserved in CSS from the first paint.
   // One "today" card, by priority: a running plan, else a creation to continue, else the quest.
@@ -220,65 +173,65 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // suggests somewhere else than the primary goes.
   const primaryKey = creation ? "continue" : sproutHint.key;
   const play = creation ? continueCreation : sproutHint.go;
-  // The card's line: Sprout's hint from the first paint; a hero's hop line for a moment on phones;
-  // on a short landscape screen the plan's line until Sprout is tapped (a tap swaps the card to the
-  // hint, so the displaced Continue and quest stay one tap away there too; past the last hint the
-  // plan's line comes back).
-  const planShown = planLineInCard && !guided;
-  const hintShown = !planShown && !cardHeroLine;
-  const takeMe = hintShown && sproutHint.key !== primaryKey;
-  const cardLine = planShown ? planLine : cardHeroLine ?? sproutHint.line;
-  const cardLineAttrs = planShown ? planLineAttrs : {};
+  // ONE guide: the child's own hero (else Sprout, standing in the hero's place) speaks every line
+  // from a bubble beside the figure. First paint: the hello for a child with no hero, then the
+  // rotating suggestion; each tap of the figure moves to the next suggestion and says it.
+  const helloFirst = mascot && !handedOver && !guided;
+  // A running Everyday Plan: until the first tap, the guide says tonight's step (the evening line
+  // in the evening); the rail keeps the plan's name and its two buttons.
+  const planInBubble = !!planLine && !guided;
+  const takeMe = !planInBubble && sproutHint.key !== primaryKey;
   const nextHint = () => {
-    // The first tap where the hint is not yet showing brings it in; after that each tap moves on.
-    if (!hintShown && !guided) { setGuided(true); return sproutHint.line; }
+    // The first tap over the plan's line brings in the first suggestion; after that each moves on.
+    if (planInBubble) { setGuided(true); return sproutHint.line; }
+    setGuided(true);
     const next = hint + 1;
-    // Short landscape: past the last hint the card hands back to the plan's line.
-    if (planLineInCard && next % hints.length === 0) { setHint(next); setGuided(false); return planLine ?? hints[0].line; }
-    setHint(next); setGuided(true);
+    setHint(next);
     return hints[next % hints.length].line;
   };
-  // A7: every avatar's tap says "Where shall we go?". A child with no hero has no header Sprout
-  // (the terrace Sprout is the only one drawn), so its tap also moves Sprout's hint on: the card's
-  // suggestion and Let's play still change with each tap.
-  const onHeroTap = () => { setHop((n) => n + 1); if (mascot) nextHint(); kidSay(childProfile.id, copy.whereTo, lang); };
+  const onHeroTap = () => { setHop((n) => n + 1); kidSay(childProfile.id, nextHint(), lang); };
   // A10: one tap sound for every piece, except I tried!, whose cheer belongs to the saved
   // acknowledgement (useStudioPlanRail), never to the tap (kids-plan-save-browser).
   const onHomePiecePointerDown = (e: { target: EventTarget | null }) => {
     if ((e.target as Element | null)?.closest?.("[data-kid-plan-tried]")) return;
     onKidPiecePointerDown(e);
   };
-  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-sheet={allOpen ? "open" : undefined} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} style={headH ? ({ "--s3-head-h": `${headH}px` } as CSSProperties) : undefined} onPointerDownCapture={onHomePiecePointerDown}>
+  return <section className="studio-v2 s3-home" dir={lang === "he" ? "rtl" : "ltr"} data-studio-home="" data-studio3-home="" data-s3-rail={railKind} data-s3-avatar={avatar} data-s3-sheet={allOpen ? "open" : undefined} data-s3-young={young ? "" : undefined} data-s3-places={rooms.length} onPointerDownCapture={onHomePiecePointerDown}>
     <div className="s3-home__sky" aria-hidden="true">
       <picture>
         <source media="(max-width: 640px), (orientation: portrait)" srcSet={`${STUDIO3_VALLEY.tall480} 480w, ${STUDIO3_VALLEY.tall} 1024w`} sizes="100vw" />
         <img src={STUDIO3_VALLEY.wide480} srcSet={`${STUDIO3_VALLEY.wide480} 480w, ${STUDIO3_VALLEY.wide} 1536w`} sizes="100vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
       </picture>
     </div>
-    <header ref={headRef} className="s3-home__header">
-      <div className="s3-home__hello" data-hop={lineInCard && hop > 0}>
-        <div className="s3-home__hi">{!mascot && <StudioSprout size={44} label={home.guide} onTap={nextHint} />}<h1 data-s3-title={handedOver ? "where-to" : "hello"}>{handedOver ? copy.mapTitle : <bdi>{copy.hello(name)}</bdi>}</h1></div>
-        <div className="s3-home__guide">
-          <p dir="auto" aria-live="polite" data-s3-hint={hintShown ? sproutHint.key : undefined} {...cardLineAttrs}>{cardLine}</p>
-          {takeMe && <button type="button" className="s3-home__take" data-studio3-take-me={sproutHint.key} onClick={sproutHint.go}><span>{home.takeMe}</span><ArrowRight size={16} aria-hidden="true" /></button>}
-        </div>
-      </div>
+    <header className="s3-home__header">
+      <h1 className="s3-home__hello" data-hop={hop > 0} data-s3-title={handedOver ? "where-to" : "hello"}>{handedOver ? copy.mapTitle : <bdi>{copy.hello(name)}</bdi>}</h1>
       <div className="s3-home__hud">{hud}<HoldExitButton onExit={onExit} /></div>
     </header>
+    <div className="s3-home__main">
+    <div className="s3-home__stage" ref={stageRef} style={heroScale ? ({ "--s3-hero-scale": heroScale.toFixed(3) } as CSSProperties) : undefined}>
+      <div className="s3-say s3-home__bubble" data-hop={hop > 0} data-s3-say={mascot ? "no-hero" : "hero"}>
+        {helloFirst && !planInBubble && <strong dir="auto">{home.sproutHello}</strong>}
+        {planInBubble ? <p dir="auto" {...planLineAttrs} aria-live="polite" data-s3-plan-line="">{planLine}</p> : <p dir="auto" aria-live="polite" data-s3-hint={sproutHint.key}>{sproutHint.line}</p>}
+        {takeMe && <button type="button" className="s3-home__take" data-studio3-take-me={sproutHint.key} onClick={sproutHint.go}><span>{home.takeMe}</span><ArrowRight size={16} aria-hidden="true" /></button>}
+      </div>
+      <button type="button" className="s3-home__hero" data-hop={hop > 0} data-avatar-source={avatar} aria-label={mascot ? home.guide : copy.whereTo} onClick={onHeroTap}>
+        {hero.sheet ? <span className="s3-home__figure"><HeroFigure sheet={hero.sheet} pose={hop > 0 ? "cheer" : "idle"} height={300} x={130} y={320} /></span> : hero.url ? <span className="s3-home__figure"><StudioPortrait className="studio-v2__hero-portrait" /></span> : <span className="s3-home__figure s3-home__no-hero"><ArborMascot size={220} mood={hop > 0 ? "cheer" : "wave"} animate={false} /></span>}
+      </button>
+    </div>
     <nav className="s3-home__places" aria-label={copy.whereTo}>
-      {rooms.map((room, i) => {
-        const { tall, wide } = portalAt(room, i, rooms.length);
-        const portal = STUDIO3_PORTALS[room];
-        return <button key={room} type="button" className="s3-portal" data-studio3-portal={room} style={{ "--tx": tall[0], "--ty": tall[1], "--wx": wide[0], "--wy": wide[1], animationDelay: `${i * 60}ms` } as CSSProperties} onClick={() => onRoom(room)}>
-          <span className="s3-portal__ring" style={{ animationDelay: `${-i * 0.6}s` }}><img src={portal.src} alt="" draggable={false} decoding="async" style={{ objectPosition: portal.position }} /></span>
-          <span className="s3-portal__label">{copy.rooms[room].title}</span>
+      {sheet.map(({ room, tiles }, i) => {
+        const acts = tiles.filter((t) => t.kind !== "chaosGarage") as { kind: string; id: StudioActivityId }[];
+        return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={sproutHint.key === room || undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
+          <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}><img src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>
+          <span className="s3-place__text"><strong>{copy.rooms[room].title}</strong><small>{copy.tags[room]}</small></span>
+          {acts.length > 0 && <span className="s3-place__more" aria-hidden="true">{acts.slice(0, 3).map((t) => <i key={t.id}><StudioActivityArt id={t.id} /></i>)}</span>}
         </button>;
       })}
+      <button type="button" className="s3-place s3-place--all" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games" onClick={() => setAllOpen((o) => !o)}>
+        <span className="s3-place__art" aria-hidden="true" data-s3-cast="all"><img src={STUDIO3_CAST_CARDS.all.src480} srcSet={`${STUDIO3_CAST_CARDS.all.src480} 480w, ${STUDIO3_CAST_CARDS.all.src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS.all.position }} /></span>
+        <span className="s3-place__text"><strong><LayoutGrid size={18} aria-hidden="true" />{copy.dock.all}</strong><small>{copy.allTag}</small></span>
+      </button>
     </nav>
-    <button type="button" className="s3-home__hero" data-hop={hop > 0} data-avatar-source={avatar} aria-label={copy.whereTo} onClick={onHeroTap}>
-      {hero.sheet ? <span className="s3-home__figure"><HeroFigure sheet={hero.sheet} pose="idle" height={300} x={130} y={320} /></span> : hero.url ? <StudioPortrait className="studio-v2__hero-portrait" /> : <span className="s3-home__no-hero"><ArborMascot size={180} mood="wave" animate={false} /></span>}
-    </button>
-    {terraceLine && <p className="s3-say s3-home__say" aria-live="polite" data-s3-say={mascot ? "no-hero" : "hop"}>{terraceLine}</p>}
     {/* KS3-I A1: All games is a picture index of the rooms: each section is a room (its picture and
         its name), each tile an activity that room holds (or Chaos Garage under the Toybox). A tile
         opens its activity directly; Back reopens this sheet. No world names, no hero figures. */}
@@ -305,11 +258,11 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
         </section>;
       })}
     </div>}
+    </div>
     {railKind === "plan" && plan ? (
       <section className="s3-rail s3-rail--plan" aria-label={home.plan.kicker} data-kid-plan-rail={plan.def.id}>
         <div className="s3-rail__text">
           <h2 dir="auto"><small>{home.plan.kicker}</small> <span>{plan.def.title[lang]}</span></h2>
-          {planLine && !planLineInCard && <p dir="auto" className={evening ? "s3-rail__say" : undefined} {...planLineAttrs}>{planLine}</p>}
           {tryStatus === "error" ? <p role="alert" className="s3-rail__hint">{home.plan.triedError}</p> : !tried && !tryReady && <p role="status" className="s3-rail__hint">{home.plan.triedUnavailable}</p>}
         </div>
         <div className="s3-rail__actions">
@@ -350,7 +303,6 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
           destination: My books is the library's own title, My creations the creations page's. */}
       <button type="button" className="s3-dock__mini" data-studio3-read="" onClick={onBooks}><BookOpen size={24} aria-hidden="true" /><span>{copy.dock.read}</span></button>
       <button type="button" className="s3-dock__mini" data-studio-open-collection="" onClick={onCollection}><Sticker size={24} aria-hidden="true" /><span>{names.collection}</span></button>
-      <button type="button" className="s3-dock__mini" data-studio3-all="" aria-expanded={allOpen} aria-controls="s3-all-games" onClick={() => setAllOpen((o) => !o)}><LayoutGrid size={24} aria-hidden="true" /><span>{copy.dock.all}</span></button>
     </div>
   </section>;
 }

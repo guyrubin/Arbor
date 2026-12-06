@@ -13,7 +13,9 @@ const glyphs = { 'river-rescue': 'water', 'feelings-forest': 'mood', 'rhythm-gar
  *  `hero` (KS3-H-3, the 3.0 world pages): no stock-child crew frame; the tile shows the game's
  *  own neutral picture (its Bop card, else its cover or tile, else the world's portal) with the
  *  child's own hero standing in it, in that world's pose (sheet, else portrait, else the mascot). */
-export function StudioActivityArt({ id, hero = false }: { id: StudioActivityId; hero?: boolean }) {
+/** `crew` false (the 3.0 home's place cards): no Bebe/GobGob crew frame, so the only person on
+ *  the home is the child's own hero; the game's own neutral picture shows instead. */
+export function StudioActivityArt({ id, hero = false, crew: withCrew = true }: { id: StudioActivityId; hero?: boolean; crew?: boolean }) {
   const theme = useKidTheme();
   const activity = studioActivity(id);
   const key = isStudioCoverId(id) ? `studio.cover.${id}` : `world.${id}.tile`;
@@ -21,7 +23,7 @@ export function StudioActivityArt({ id, hero = false }: { id: StudioActivityId; 
   const fallback = activity ? kidArt(theme, `studio.portal.${activity.worldId}`) : null;
   // Bebe and GobGob in the film frame of the game this tile opens (B-KID-171); with the Next
   // Studio switch on, a host tile opens a Bop game, so the crew frame is that game's own.
-  const crew = hero ? null : studioCrewCover(id);
+  const crew = hero || !withCrew ? null : studioCrewCover(id);
   const art = crew ?? (candidate && !candidate.hasHero ? candidate : fallback && !fallback.hasHero ? fallback : null);
   // Without a crew frame, a device that opted in to the next games sees that game's own card.
   const next = studioNextCover(id);

@@ -124,6 +124,45 @@ const plate = (name: string): KidArt => ({
   hasHero: false,
 });
 
+/** 5 Dec (the storybook cover): each legacy story's own painted, child-free scene, chosen from
+ *  art the app already ships (the storybook worlds, the v1 story plates and Five Smooth Stones'
+ *  cover plate). The child's OWN hero stands in it (B-BOOK-26); no other child is ever drawn.
+ *  A story not listed keeps its Studio plate. Static first-party files, zero model calls. */
+const scene = (art: KidArt, objectPosition: string, storyId: string): KidArt => ({ ...art, objectPosition, provenanceId: `story-scene:${storyId}:${art.provenanceId}`, hasHero: false });
+/** Season v52 frames (Guy, 5 Dec): the show's own episode art where an episode tells the same
+ *  story (F01's lion shadow, F10's dragon train, F05's cut-paper whale). A `-crew` frame shows the
+ *  shared cast, Bebe and GobGob included (named in lib/childLikenessFiles.named.ts); it is the
+ *  story's world, never the child's own hero, so the child's own portrait rides on its cover. */
+const s52 = (stem: string): KidArt => ({ src: `/visuals/studio-v2/film/${stem}.webp`, src480: `/visuals/studio-v2/film/${stem}-480.webp`, width: 1536, objectPosition: "50% 50%", altKey: null, provenanceId: `season-v52:${stem}:2026-12-05`, hasHero: false });
+/** Story scenes that already show the cast: the child's own figure is not stood in them. */
+export function storySceneHasCast(storyId: string): boolean { return /-crew$/.test(STORY_SCENES[storyId]?.src.replace(/\.webp$/, "") ?? ""); }
+const SCENE_SOURCES: Readonly<Record<string, [KidArt, string]>> = {
+  "david-and-goliath": [{ src: "/visuals/stories/scenes/david-and-goliath-960.webp", src480: "/visuals/stories/scenes/david-and-goliath-480.webp", width: 960, objectPosition: "28% 50%", altKey: null, provenanceId: "five-smooth-stones:PL3-cover", hasHero: false }, "28% 50%"],
+  "moses-and-pharaoh": [world("story-quest", "60% 50%"), "60% 50%"],
+  "the-lion-who-was-afraid": [s52("s52-book-lion-crew"), "55% 50%"],
+  "noahs-ark": [world("mood-mountain", "62% 50%"), "62% 50%"],
+  "jonah-and-the-great-fish": [s52("s52-book-whale"), "24% 50%"],
+  "the-dragon-of-responsibility": [s52("s52-book-dragon-crew"), "30% 55%"],
+  "jacob-wrestling-the-angel": [plate("lantern-path"), "45% 50%"],
+  "the-garden-of-forgotten-seeds": [world("pattern-power", "50% 50%"), "50% 50%"],
+  "king-solomons-choice": [world("tonight-story", "60% 50%"), "60% 50%"],
+  "the-broken-music-box": [world("sound-lab", "55% 50%"), "55% 50%"],
+  "the-found-acorn-crown": [world("hero-stories", "40% 50%"), "40% 50%"],
+  "the-two-gifts": [world("mimic-studio", "55% 50%"), "55% 50%"],
+  "leave-the-tent": [world("play-together", "35% 50%"), "35% 50%"],
+  "the-two-paths-through-the-meadow": [world("hero-pose", "60% 50%"), "60% 50%"],
+  "the-two-mothers-and-the-quiet-judge": [world("tonight-story", "45% 50%"), "45% 50%"],
+  "the-tyrant-and-the-town": [world("story-quest", "85% 50%"), "85% 50%"],
+  "the-friendly-monster": [world("mind-vault", "40% 50%"), "40% 50%"],
+  "the-lantern-path": [plate("lantern-path"), "50% 50%"],
+  "the-cloud-orchestra": [plate("cloud-orchestra"), "50% 50%"],
+  "the-little-bridge-builders": [plate("little-bridge-builders"), "50% 50%"],
+};
+export const STORY_SCENES: Readonly<Record<string, KidArt>> = Object.fromEntries(Object.entries(SCENE_SOURCES).map(([id, [a, pos]]) => [id, scene(a, pos, id)]));
+/** The story's own child-free scene, or null. */
+export function storySceneArt(storyId: string): KidArt | null { return STORY_SCENES[storyId] ?? null; }
+
+
 const FILM3D_STORY_COVERS = [
   "david-and-goliath", "moses-and-pharaoh", "the-lion-who-was-afraid", "noahs-ark",
   "jonah-and-the-great-fish", "the-dragon-of-responsibility", "joseph-and-his-brothers",

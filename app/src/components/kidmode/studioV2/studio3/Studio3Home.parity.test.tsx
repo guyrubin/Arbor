@@ -384,7 +384,7 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain('data-s3-rail="pending"');
     expect(html).not.toContain("s3-rail ");
   });
-  it("a running plan keeps the card; the creation is Sprout's first hint and Let's play continues it (no second Take me)", () => {
+  it("a running plan keeps the card; the guide says tonight's step first, the creation is the first hint and Let's play continues it (no second Take me)", () => {
     h.rows = [plan];
     h.made = [CLOTH];
     const onActivity = vi.fn();
@@ -392,7 +392,10 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
     expect(html).toContain("data-kid-plan-rail");
     expect(html).not.toContain("data-studio3-continue");
     expect(html).not.toContain("data-studio3-take-me");
-    expect(strip(html)).toContain("My cloth is waiting.");
+    // Stage layout: tonight's step is the guide's first line; a tap brings the first hint (the cloth).
+    expect(html).toContain("data-s3-plan-line");
+    expect(readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8")).toContain("if (planInBubble) { setGuided(true); return sproutHint.line; }");
+    expect(studio3Copy("en").today.waiting.textile).toBe("My cloth is waiting.");
     expect(html).toContain('data-studio3-play="continue"');
     button("data-studio3-play")!.onClick();
     expect(onActivity).toHaveBeenCalledWith("stitch-garden");
@@ -468,18 +471,20 @@ describe("3.0 valley: one tap-sound seam (KS3-I A10)", () => {
 });
 
 describe("3.0 valley: the dock (KS3-I A4/A5)", () => {
-  it("KS-01: two big choices then three labelled minis, EN and HE: Let's play, Let's make, Read, My creations, All games", () => {
+  it("KS-01: two big choices then two labelled minis, EN and HE: Let's play, Let's make, Read, My creations; All games is the places' last card", () => {
     for (const lang of ["en", "he"] as const) {
       h.lang = lang;
       const html = valley();
       const dock = html.slice(html.indexOf('class="s3-dock"'));
       const buttons = [...dock.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => strip(m[1]).replace(/\s+/g, " ").trim());
       const c = studio3Copy(lang);
-      expect(buttons).toEqual([c.dock.play, kidSessionCopy(lang).dock.make, c.dock.read, studioCopy(lang).collection, c.dock.all]);
+      expect(buttons).toEqual([c.dock.play, kidSessionCopy(lang).dock.make, c.dock.read, studioCopy(lang).collection]);
       expect(dock).toContain("data-studio3-play");
       expect(dock).toContain("data-studio3-read");
       expect(dock).toContain("data-studio-open-collection");
-      expect(dock).toContain("data-studio3-all");
+      const places = html.slice(html.indexOf('class="s3-home__places"'), html.indexOf("</nav>"));
+      expect(places).toMatch(/class="s3-place s3-place--all" data-studio3-all=""/);
+      expect(strip(places)).toContain(c.dock.all);
     }
   });
   it("one name per destination: My creations and My books read the same everywhere, EN and HE", () => {
@@ -551,12 +556,15 @@ describe("3.0 valley: All games is a picture index of the rooms (KS3-I A1)", () 
 });
 
 describe("3.0 valley: the greeting and the hero's tap speak (KS3-I A7)", () => {
-  it("a hero tap says 'Where shall we go?' for every avatar, EN and HE", () => {
+  it("a hero tap says the next suggestion aloud for every avatar (the one guide), EN and HE", () => {
     for (const hero of [{ name: "Noa", sheet: null, url: "/portrait.png" }, { name: "Noa", sheet: null, url: null }]) for (const lang of ["en", "he"] as const) {
       h.hero = hero; h.lang = lang; h.buttons = []; h.say.mockClear();
       valley();
       (h.buttons.find((b) => b.className === "s3-home__hero") as { onClick: () => void }).onClick();
-      expect(h.say).toHaveBeenCalledWith("kid", studio3Copy(lang).whereTo, lang);
+      const said = h.say.mock.calls.at(-1)!;
+      expect(said[0]).toBe("kid");
+      expect(Object.values(studio3Copy(lang).sprout.rooms)).toContain(said[1]);
+      expect(said[2]).toBe(lang);
     }
   });
   it("a child with no hero: each terrace Sprout tap also moves Sprout's hint on (and Let's play with it)", () => {
@@ -564,10 +572,10 @@ describe("3.0 valley: the greeting and the hero's tap speak (KS3-I A7)", () => {
     valley();
     const hero = () => h.buttons.find((b) => b.className === "s3-home__hero") as { onClick: () => void };
     hero().onClick();
-    expect(h.say).toHaveBeenCalledWith("kid", studio3Copy("en").whereTo, "en");
+    expect(Object.values(studio3Copy("en").sprout.rooms)).toContain(h.say.mock.calls.at(-1)![1]);
     // A static render keeps no state, so read the handler's intent from the source instead.
     const src = readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8");
-    expect(src).toMatch(/const onHeroTap = \(\) => \{[^}]*if \(mascot\) nextHint\(\);/);
+    expect(src).toMatch(/const onHeroTap = \(\) => \{[^}]*kidSay\(childProfile\.id, nextHint\(\), lang\)/);
   });
   it("the greeting is spoken once per visit: Sprout's hello with no hero, the hero's hello otherwise", () => {
     const src = readFileSync(path.join(__dirname, "Studio3Home.tsx"), "utf8");
