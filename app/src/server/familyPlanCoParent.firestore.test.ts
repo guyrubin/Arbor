@@ -10,6 +10,7 @@ import { createTestConfig } from "../testConfig.js";
 import { buildGrant, type ShareGrant } from "../sharing/shares.js";
 import { askAdult, createDate } from "../lib/familyPlan/model.js";
 import { coParentAnswer, coParentHandBack } from "../lib/familyPlan/coParentView.js";
+import { MAX_KEEP_PAGES } from "./householdPlan.js";
 
 const db = vi.hoisted(() => ({ rows: new Map<string, Record<string, unknown>>(), writes: [] as string[] }));
 vi.mock("firebase-admin/app", () => ({ getApps: () => [{}], initializeApp: vi.fn(), applicationDefault: vi.fn() }));
@@ -140,6 +141,26 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     const both = await source.list(grant, co.uid, "2026-11-14", ["child-1", "child-2"]);
     expect(both?.dates.some((d) => d.id === "ask-later")).toBe(false);
     expect(both?.dates.length).toBe(60 - 20);
+  });
+
+  it("A2-03 final review: a filtered household read stops after MAX_KEEP_PAGES pages, however many siblings' dates there are", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    db.rows.set(`users/${owner.uid}/children/child-2`, { name: "Synthetic sibling" });
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    db.rows.delete(`users/${owner.uid}/children/child-1/familyPlanDates/visit`);
+    const { request: _r, ...unasked } = base;
+    const n = MAX_KEEP_PAGES * 60 + 5;
+    for (let i = 0; i < n; i += 1) {
+      db.rows.set(HOUSEHOLD(`sib-${String(i).padStart(4, "0")}`), { ...unasked, id: `sib-${i}`, title: "Sibling's date", date: "2099-01-15", childIds: ["child-2"] });
+    }
+    // Their child's date sits behind every sibling row: past the bound, so the read ends first.
+    db.rows.set(HOUSEHOLD("ask-later"), { ...base, id: "ask-later", title: "Later visit", date: "2099-02-10", childIds: ["child-1"] });
+    const plan = await source.list(grant, co.uid, "2026-11-14", ["child-1"]);
+    expect(plan?.dates).toEqual([]);
+    // Within the bound the same date is found.
+    for (let i = n - 10; i < n; i += 1) db.rows.delete(HOUSEHOLD(`sib-${String(i).padStart(4, "0")}`));
+    const near = await source.list(grant, co.uid, "2026-11-14", ["child-1"]);
+    expect(near?.dates.map((d) => d.id)).toEqual(["ask-later"]);
   });
 
   it("A2-03 (critic): a sibling's old rows not yet carried are read for a co-parent of that sibling only", async () => {

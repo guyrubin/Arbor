@@ -109,6 +109,9 @@ export async function findPlanDate(db: Firestore, ownerUid: string, childIds: st
  * (cancelled and done ones too) crowd out the reader's own. Further pages are read until 60 kept rows or
  * the end; every row read is returned (the caller filters after the merge, as before).
  */
+/** Most household pages one filtered read takes (60 rows each). */
+export const MAX_KEEP_PAGES = 8;
+
 export async function listHouseholdPlan(db: Firestore, ownerUid: string, childIds: readonly string[], fromDay?: string, keep?: (row: FamilyPlanDate) => boolean): Promise<FamilyPlanDate[]> {
   const col = ownerDoc(db, ownerUid).collection(HOUSEHOLD_PLAN_COLLECTION);
   const toRow = (d: FirebaseFirestore.QueryDocumentSnapshot) => ({ ...(d.data() as object), id: d.id }) as FamilyPlanDate;
@@ -120,7 +123,8 @@ export async function listHouseholdPlan(db: Firestore, ownerUid: string, childId
     const rows: FamilyPlanDate[] = [];
     let kept = 0;
     let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
-    for (;;) {
+    // Bounded: a granted child with few dates in a busy household never reads the whole future plan.
+    for (let page = 0; page < MAX_KEEP_PAGES; page += 1) {
       let q = ranged(col);
       if (cursor) q = q.startAfter(cursor);
       const docs = (await q.get()).docs;
@@ -132,6 +136,7 @@ export async function listHouseholdPlan(db: Firestore, ownerUid: string, childId
       if (docs.length < PAGE || kept >= PAGE) return rows;
       cursor = docs[docs.length - 1];
     }
+    return rows;
   };
   const [home, marker] = await Promise.all([householdRows(), householdMarker(db, ownerUid)]);
   const legacy = [];
