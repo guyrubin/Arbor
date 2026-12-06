@@ -26,6 +26,7 @@ import { LanternGlyph } from "../missions/lantern/LanternGlyph";
 import { missionsFlagOn } from "../missions/missionsFlag";
 import { festivalFits } from "../missions/festival/festivalRules";
 import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
+import { MysteryTrailPanel, MysteryTrailSpots } from "../missions/mystery/MysteryTrail";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -349,6 +350,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           <Play size={20} aria-hidden="true" /><span className="s3-play__text"><span>{lantern.title}</span></span>
         </button>}
         {festivalOn && <FestivalFlag lang={lang} childId={childProfile.id} onOpen={() => { setChosen(null); setFestival(true); }} />}
+        {/* Valley Missions (missionsFlag): the Missing Sign's entry marker and clue spots (trail only). */}
+        {room === "trail" && <MysteryTrailSpots child={childProfile} lang={lang} />}
         {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
             It sits below a spot only when the spot is near the top and ends high; a tall spot (the
             bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
@@ -382,6 +385,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
     {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} />}
+    {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} />}
   </section>;
 }
 export { Studio3Room };
