@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 import {
   getSearchIndex,
   searchCatalog,
+  questionTerms,
+  isQuestionPhrase,
   normalizeSearchText,
   type SearchEntry,
 } from "./searchIndex";
@@ -231,6 +233,18 @@ describe("searchCatalog — forgiving matching, both languages, ranked", () => {
 
   it("returns nothing for nonsense", () => {
     expect(searchCatalog("xyzzy_nomatch_zzzq")).toHaveLength(0);
+  });
+
+  it("V15 KN-01: a question's subject words — stop words dropped, EN stemmed, HE prefix as a variant", () => {
+    expect(questionTerms("Why does my toddler keep crying at bedtime?")).toEqual([["crying", "cry"], ["bedtime"]]);
+    expect(questionTerms("my 2 year old won't sleep at night")).toEqual([["sleep"], ["night"]]);
+    expect(questionTerms("איך מרגיעים את הילד שלי לפני השינה?")).toEqual([["מרגיעימ", "רגיעימ"], ["השינה", "שינה"]]);
+    expect(questionTerms("why my")).toEqual([]);
+    expect(questionTerms("למה שלי")).toEqual([]);
+    expect(searchCatalog("why my")).toEqual([]);
+    // Only a question-shaped query uses word overlap; keywords keep the phrase matcher.
+    for (const q of ["visit?", "my routines", "puddle game calm", "tantrums"]) expect(isQuestionPhrase(q), q).toBe(false);
+    for (const q of ["why tantrums", "my 2 year old won't sleep at night", "למה יש לילד שלי התקפי זעם?"]) expect(isQuestionPhrase(q), q).toBe(true);
   });
 });
 

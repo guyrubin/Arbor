@@ -31,8 +31,8 @@ vi.mock("../../context/ArborContext", () => ({
 }));
 vi.mock("../../context/LanguageContext", () => ({ useLanguage: () => ({ t: (key: string, vars?: Record<string, string | number>) => translate(h.lang, key, vars), uiLang: h.lang }) }));
 vi.mock("../../lib/companionConversation", () => ({ requestCompanionConversation: h.talk }));
-import { useSearchResults } from "./useSearchResults";
-import { exactRouteFor, getSearchIndex, searchCatalog } from "../../lib/searchIndex";
+import { askFirst, useSearchResults } from "./useSearchResults";
+import { exactRouteFor, getSearchIndex, questionTerms, searchCatalog } from "../../lib/searchIndex";
 import { translate } from "../../lib/i18n";
 import { ROUTE_IDS } from "../../lib/routes";
 import { LEARN_CARDS } from "../../learn/learnCards";
@@ -139,4 +139,77 @@ describe("KN-01 — the real search hook (question-first surface)", () => {
       expect(h.actions.seedCoach).toHaveBeenCalledWith({ prompt: q, source: "search" });
     });
   }
+});
+
+/** KN-01 "question first": a parent types the question, not the keyword. */
+describe("KN-01 — a real question finds the approved card (EN + HE)", () => {
+  const top = (query: string, context?: HardMomentContext) => idsOf(query, context)[0];
+  const SLEEP = new Set(LEARN_CARDS.filter((card) => card.category === "sleep").map((card) => "learn:" + card.id));
+
+  it("EN: tantrums and sleep questions reach the card that answers them", () => {
+    for (const context of [undefined, ctx("en", LIVE)]) {
+      expect(top("why does my toddler have tantrums?", context)).toBe(CORE_LEARN);
+      expect(top("my 2 year old won't sleep at night", context)).toBe("learn:sleep-regressions");
+    }
+  });
+
+  it("HE: the same questions, in the words of the HE titles", () => {
+    for (const context of [undefined, ctx("he", LIVE)]) {
+      expect(top("למה יש לילד שלי התקפי זעם?", context)).toBe(CORE_LEARN);
+      const sleep = idsOf("הילד שלי בן שנתיים ולא ישן בלילה, מה עושים עם השינה?", context);
+      expect(SLEEP.has(sleep[0]), sleep[0]).toBe(true);
+      expect(sleep).toContain("learn:sleep-regressions");
+    }
+  });
+
+  it("the real hook shows the card for the question, before Keep and Ask", () => {
+    vi.useFakeTimers(); vi.setSystemTime(LIVE);
+    for (const [lang, q] of [["en", "why does my toddler have tantrums?"], ["he", "למה יש לילד שלי התקפי זעם?"]] as const) {
+      h.lang = lang;
+      const ids = render(q).ordered.map((row) => row.id);
+      expect(ids).toContain(CORE_LEARN);
+      expect(ids[0]).toBe("ask"); // "?" asks first, as before
+    }
+  });
+
+  for (const locale of ["en", "he"] as const) {
+    const pilotQ = locale === "he" ? "איך בונים אצל הילד שלי סבילות לתסכול?" : "how do I build frustration tolerance in my toddler?";
+    const hmQ = locale === "he" ? "מה עושים כשהילד שלי נותן מכות?" : "why does my toddler keep hitting?";
+
+    it.runIf(pilotLoaded)(`${locale}: a question reaches a live pilot card, never an expired one`, () => {
+      expect(idsOf(pilotQ, ctx(locale, LIVE))).toContain(PILOT_LEARN);
+      for (const now of [EXPIRED, LATER, new Date("not a date")]) expect(idsOf(pilotQ, ctx(locale, now))).not.toContain(PILOT_LEARN);
+    });
+
+    it(`${locale}: a question about an expired or withdrawn guide finds nothing of it`, () => {
+      const id = "hard-moment:hitting";
+      expect(idsOf(hmQ, ctx(locale, LIVE))).toContain(id);
+      expect(idsOf(hmQ, ctx(locale, EXPIRED))).not.toContain(id);
+      expect(idsOf(hmQ, ctx(locale, LIVE, { release: { ...HARD_MOMENT_PILOT, withdrawnIds: ["hitting"] } }))).not.toContain(id);
+      expect(idsOf(hmQ)).not.toContain(id); // no child context, no guide
+    });
+  }
+
+  it("gibberish and a stop-word-only question show no match: Keep and Ask only", () => {
+    vi.useFakeTimers(); vi.setSystemTime(LIVE);
+    for (const [lang, q] of [["en", "blorft snazzleplex wibbet"], ["he", "גרפלוט זמבורק"], ["en", "why my"], ["en", "why does my toddler?"], ["he", "למה שלי"]] as const) {
+      h.lang = lang;
+      const result = render(q);
+      expect(result.catalog, q).toEqual([]);
+      expect(result.ordered.map((row) => row.id), q).toEqual(askFirst(q) ? ["ask", "keep"] : ["keep", "ask"]);
+    }
+  });
+
+  it("ranking is stable: same order every time, ties in catalogue order, short phrases unchanged", () => {
+    const q = "why does my toddler have tantrums?";
+    const first = idsOf(q, ctx("en", LIVE));
+    for (let i = 0; i < 3; i++) expect(idsOf(q, ctx("en", LIVE))).toEqual(first);
+    // Equal scores keep catalogue order: the Learn card precedes the later-indexed guide.
+    expect(first.indexOf(CORE_LEARN)).toBeLessThan(first.indexOf("hard-moment:tantrum"));
+    // Short phrases rank exactly as before: word overlap applies only when no phrase matches.
+    expect(idsOf("tantrums")[0]).toBe(CORE_LEARN);
+    expect(questionTerms("why does my 2 year old toddler have tantrums?")).toEqual([["tantrums", "tantrum"]]);
+    expect(questionTerms("למה לילד שלי יש התקפי זעם בלילה?")).toEqual([["התקפי", "תקפי"], ["זעמ"], ["בלילה", "לילה"]]);
+    expect(questionTerms("why my")).toEqual([]);
+  });
 });
