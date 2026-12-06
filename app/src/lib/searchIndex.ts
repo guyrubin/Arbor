@@ -484,11 +484,124 @@ function scoreEntry(e: SearchEntry, q: string): number {
   return best;
 }
 
+/* ── V15 KN-01: question-first matching ─────────────────────────────────── */
+
+/** Words that frame a question rather than name its subject (EN + HE, normalized,
+ *  apostrophes removed). Child/age words are framing too: nearly every question
+ *  says who it is about, so they would match everything and rank nothing. */
+const QUESTION_STOP_WORDS: ReadonlySet<string> = new Set([
+  // EN question words, auxiliaries, pronouns, determiners, negations
+  "why", "how", "what", "when", "where", "who", "whom", "which", "whats", "hows",
+  "do", "does", "did", "doing", "done", "is", "are", "am", "was", "were", "be", "been", "being",
+  "have", "has", "had", "having", "get", "gets", "getting", "got", "can", "could", "should", "would", "will", "shall", "may", "might", "must",
+  "my", "our", "your", "his", "her", "hers", "their", "its", "me", "we", "us", "you", "he", "she", "it", "they", "them", "i", "im", "ive", "id",
+  "a", "an", "the", "this", "that", "these", "those", "there", "here", "some", "any", "all", "every",
+  "to", "of", "in", "on", "at", "for", "with", "from", "by", "about", "into", "after", "before", "during", "so", "and", "or", "but", "if", "then", "than", "as",
+  "not", "no", "dont", "doesnt", "didnt", "wont", "cant", "isnt", "arent", "wasnt", "never",
+  "always", "still", "keep", "keeps", "just", "very", "really", "too", "much", "many", "more", "most", "lot", "lots",
+  "ok", "okay", "please", "help", "normal", "anymore", "suddenly", "start", "started", "starts", "stop", "stops",
+  "child", "children", "kid", "kids", "toddler", "toddlers", "baby", "babies", "son", "daughter", "boy", "girl", "little", "one",
+  "year", "years", "yr", "yrs", "old", "month", "months", "age", "aged",
+  // HE question words, particles, pronouns, framing
+  "למה", "מדוע", "איך", "כיצד", "מה", "מתי", "איפה", "היכן", "מי", "האם", "כמה", "איזה", "איזו",
+  "של", "שלי", "שלו", "שלה", "שלנו", "שלכם", "שלהם", "יש", "אין", "לא", "כן", "גם", "רק", "עוד", "כל", "כך", "מאוד", "ממש", "תמיד", "פתאום",
+  "את", "עם", "על", "אל", "אם", "או", "זה", "זו", "זאת", "הוא", "היא", "הם", "הן", "אני", "אנחנו", "אתה", "אתם", "לי", "לו", "לה", "לנו", "לכם", "אותו", "אותה",
+  "לפני", "אחרי", "כמו", "כדי", "אצל", "בלי", "אבל", "כי", "אז", "עכשיו",
+  "ילד", "ילדה", "ילדים", "ילדי", "פעוט", "פעוטה", "תינוק", "תינוקת", "בן", "בת", "שנה", "שנים", "שנתיים", "גיל", "חודש", "חודשים", "עושה", "קורה",
+].map(normalizeSearchText));
+
+const HE_PREFIXES = "והבלמשכ";
+const HEBREW = /[\u05d0-\u05ea]/;
+
+/** One query/index word's comparable forms: the word, its light EN stem, and a
+ *  Hebrew word with one prefix letter removed (4+ letters). Two words match when
+ *  their forms meet; stripping is a variant, never a replacement, so "שינה"
+ *  and "השינה" meet on "שינה". */
+function wordForms(word: string): string[] {
+  const forms = [word];
+  if (HEBREW.test(word)) {
+    if (word.length >= 4 && HE_PREFIXES.includes(word[0])) forms.push(word.slice(1));
+    return forms;
+  }
+  let stem = word;
+  if (stem.length > 4 && stem.endsWith("ies")) stem = stem.slice(0, -3) + "y";
+  else if (stem.length > 4 && /(ches|shes|sses|xes|zes)$/.test(stem)) stem = stem.slice(0, -2);
+  else if (stem.length > 3 && stem.endsWith("s") && !stem.endsWith("ss")) stem = stem.slice(0, -1);
+  else if (stem.length > 5 && stem.endsWith("ing")) stem = stem.slice(0, -3);
+  else if (stem.length > 4 && stem.endsWith("ed")) stem = stem.slice(0, -2);
+  if (stem !== word) forms.push(stem);
+  return forms;
+}
+
+/** Normalized text → words (letters/digits only; apostrophes joined: won't → wont). */
+function words(normalized: string): string[] {
+  return normalized.replace(/['\u2019\u05f3]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+const QUESTION_OPENERS: ReadonlySet<string> = new Set([
+  "why", "how", "what", "when", "where", "who", "which", "whats", "hows", "is", "are", "does", "do", "did", "can", "should", "will",
+  "למה", "מדוע", "איך", "כיצד", "מה", "מתי", "איפה", "היכן", "מי", "האם", "כמה",
+].map(normalizeSearchText));
+
+/**
+ * KN-01: is the query phrased as a question (sentence), not a keyword? Two+
+ * words opening with a question word, or three+ words that include framing
+ * words ("my 2 year old won't sleep at night"). A keyword query ("visit?",
+ * "my routines", "puddle game calm") keeps exactly the phrase matcher.
+ */
+export function isQuestionPhrase(query: string): boolean {
+  const chunks = normalizeSearchText(query).split(/\s+/).map((c) => words(c).join("")).filter(Boolean);
+  if (chunks.length >= 2 && QUESTION_OPENERS.has(chunks[0])) return true;
+  return chunks.length >= 3 && chunks.some((c) => wordForms(c).some((f) => QUESTION_STOP_WORDS.has(f)));
+}
+
+/** A query's subject terms: framing words, pure numbers and one-letter tokens dropped. */
+export function questionTerms(query: string): string[][] {
+  const out: string[][] = [];
+  for (const w of words(normalizeSearchText(query))) {
+    if (w.length < 2 || /^\d+$/.test(w)) continue;
+    const forms = wordForms(w);
+    if (forms.some((f) => QUESTION_STOP_WORDS.has(f))) continue;
+    out.push(forms);
+  }
+  return out;
+}
+
+/** Per-entry word forms (title, keywords + sub), computed once per entry object. */
+const entryForms = new WeakMap<SearchEntry, { title: Set<string>; keyword: Set<string> }>();
+function formsOf(e: SearchEntry): { title: Set<string>; keyword: Set<string> } {
+  let f = entryForms.get(e);
+  if (!f) {
+    const collect = (texts: readonly string[]) => new Set(texts.flatMap((t) => words(t).flatMap(wordForms)));
+    f = { title: collect(e.normTitles), keyword: collect(e.normKeywords) };
+    entryForms.set(e, f);
+  }
+  return f;
+}
+
+function termIn(forms: readonly string[], set: Set<string>): boolean {
+  for (const f of forms) {
+    if (set.has(f)) return true;
+    // A 4+ letter subject word also finds a longer word it begins (night → nightmares).
+    if (f.length >= 4) for (const w of set) if (w.length > f.length && w.startsWith(f)) return true;
+  }
+  return false;
+}
+
+/** Token overlap of a question with an entry: a title word 3, a keyword/sub word 1. */
+function termScore(e: SearchEntry, terms: readonly (readonly string[])[]): number {
+  if (!terms.length) return 0;
+  const f = formsOf(e);
+  let s = 0;
+  for (const t of terms) s += termIn(t, f.title) ? 3 : termIn(t, f.keyword) ? 1 : 0;
+  return s;
+}
+
 /**
  * Search the static catalog. Case/diacritic/HE-final-insensitive, EN+HE
  * always, ranked exact route intent > title-startsWith > word-startsWith >
- * title-substring > keyword. Stable within a rank (catalog order).
- * Returns up to `limit`.
+ * title-substring > keyword; with no phrase match at all, (KN-01) question-word
+ * overlap. Stable within a rank (catalog order). Returns up to `limit`.
  */
 export function searchCatalog(query: string, limit = 12, context?: HardMomentContext): SearchEntry[] {
   const q = normalizeSearchText(query);
@@ -499,6 +612,16 @@ export function searchCatalog(query: string, limit = 12, context?: HardMomentCon
   for (let i = 0; i < index.length; i++) {
     const s = scoreEntry(index[i], q);
     if (s > 0) scored.push({ e: index[i], s, i });
+  }
+  // KN-01: only when no phrase matches anything (so every short-phrase result
+  // and its ranking stay exactly as they were) is a query phrased as a
+  // question scored by the overlap of its subject words.
+  if (!scored.length && isQuestionPhrase(query)) {
+    const terms = questionTerms(query);
+    for (let i = 0; i < index.length; i++) {
+      const s = termScore(index[i], terms);
+      if (s > 0) scored.push({ e: index[i], s, i });
+    }
   }
   scored.sort((a, b) => b.s - a.s || a.i - b.i);
   return scored.slice(0, limit).map((x) => x.e);
