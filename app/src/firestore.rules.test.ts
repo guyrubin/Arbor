@@ -44,6 +44,27 @@ describeRules("Firestore security rules", () => {
     await assertFails(getDoc(doc(db, "children/c1")));
   });
 
+  /* ── UX-04 / AI-03: an approved AI proposal commits only into the caller's own child ── */
+
+  it.each(["behaviorLogs", "milestones", "conversationChanges"])(
+    "lets the owner commit an approved proposal into their own child's %s",
+    async (collectionName) => {
+      const db = testEnv.authenticatedContext("u1").firestore();
+      await assertSucceeds(setDoc(doc(db, `users/u1/children/c1/${collectionName}/p1`), { id: "p1", confirmedBy: "parent" }));
+    },
+  );
+
+  it.each(["behaviorLogs", "milestones", "conversationChanges"])(
+    "DENIES another account or a signed-out caller committing into the owner's child %s (a client-supplied childId grants nothing)",
+    async (collectionName) => {
+      const other = testEnv.authenticatedContext("u2").firestore();
+      await assertFails(setDoc(doc(other, `users/u1/children/c1/${collectionName}/p2`), { id: "p2", childId: "c1", confirmedBy: "parent" }));
+      await assertFails(getDoc(doc(other, `users/u1/children/c1/${collectionName}/p1`)));
+      const anon = testEnv.unauthenticatedContext().firestore();
+      await assertFails(setDoc(doc(anon, `users/u1/children/c1/${collectionName}/p3`), { id: "p3" }));
+    },
+  );
+
   /* ── Family plan v1: familyPlanDates under the child ─────────────────── */
 
   it("lets the owner read and write their child's family plan dates", async () => {

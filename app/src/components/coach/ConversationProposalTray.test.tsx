@@ -248,3 +248,43 @@ describe("B-DATA-08 · Undo of a milestone change checks the restored shape", ()
     expect(journalHe["elev.keep.undoFailed"]).toBeTruthy();
   });
 });
+
+describe("UX-04 · the preview shows exactly the change Save makes", () => {
+  it.each([
+    ["en", "yes", "Mark as: <strong>Seen</strong>", "Save to: Milestones"],
+    ["en", "not_yet", "Mark as: <strong>Not yet</strong>", "Save to: Milestones"],
+    ["he", "not_sure", "סימון כ: <strong>עדיין לא בטוחים</strong>", "שמירה ב: אבני דרך"],
+  ] as const)("a %s milestone proposal names its destination and the status it writes (%s)", (language, status, mark, dest) => {
+    const html = renderToStaticMarkup(<ConversationProposalTray {...props({ language, proposals: [{ ...proposal, milestoneStatus: status }] })} />);
+    expect(html).toContain('data-testid="proposal-effect"');
+    expect(html).toContain(dest);
+    expect(html).toContain(mark);
+  });
+  it("a journal proposal names the Journal and the exact date it will carry, in the floating tray too", () => {
+    const html = renderToStaticMarkup(<ConversationProposalTray {...props({ proposals: [{ ...proposal, target: "observation", milestoneId: undefined, milestoneStatus: undefined, occurredAt: "2026-12-01" }] })} />);
+    expect(html).toContain("Save to: Journal");
+    expect(html).toContain("Date: <bdi>2026-12-01</bdi>");
+    expect(html).not.toContain("Mark as");
+  });
+  it("a proposal whose effect cannot be stated cannot be approved", () => {
+    harness.callbackRender = true;
+    const confirm = vi.fn();
+    const tree = ConversationProposalTray(props({ proposals: [{ ...proposal, milestoneStatus: undefined }], onConfirm: confirm }));
+    expect(control(tree, "Save").disabled).toBe(true);
+    const html = renderToStaticMarkup(<ConversationProposalTray {...props({ proposals: [{ ...proposal, milestoneStatus: undefined }] })} />);
+    expect(html).toContain("This suggestion is incomplete and cannot be saved.");
+    expect(confirm).not.toHaveBeenCalled();
+  });
+  it("a commit that rejects raises no Kept acknowledgement", async () => {
+    vi.useFakeTimers();
+    harness.callbackRender = true;
+    const item = { ...proposal, target: "journal" as const };
+    const confirm = vi.fn(async () => { throw new Error("write rejected"); });
+    const tree = ConversationProposalTray(props({ proposals: [item], onConfirm: confirm }));
+    const pressed = control(tree, "Save").onClick();
+    await vi.runAllTimersAsync();
+    void pressed;
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(harness.toast).not.toHaveBeenCalled();
+  });
+});
