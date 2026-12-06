@@ -65,7 +65,7 @@ describe("B-ASKJB-35 (c) · the Plans page", () => {
     expect(card).not.toMatch(/successIndicators\.map/);
     expect(card).toContain('t("elev.words.plans.willAsk")');
     expect(translate("en", "elev.words.plans.willAsk")).toBe("Arbor will ask how it went.");
-    expect(translate("he", "elev.words.plans.willAsk")).toBe("ארבור תשאל איך זה הלך.");
+    expect(translate("he", "elev.words.plans.willAsk")).toBe("ארבור ישאל איך זה הלך.");
   });
   it("the step list renders act-first; no upper-case labels and nothing under 12 px on the page", () => {
     expect(steps).toContain("demoteObservationSteps(items.filter((i) => i.phaseIdx === phaseIdx))");

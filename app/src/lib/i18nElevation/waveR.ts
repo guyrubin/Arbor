@@ -200,7 +200,7 @@ export const he: Record<string, string> = {
   "elev.waveR.why.watch":
     "מבוסס על אבני הדרך שעדיין לא סימנתם בטווח הגילים הזה — ספירה של פריטים פתוחים, ותו לא.",
   "elev.waveR.why.memory":
-    "כל שורה כאן הוצעה מתוך משהו שאתם כתבתם, ומחכה לאישור שלכם לפני שארבור משתמשת בה.",
+    "כל שורה כאן הוצעה מתוך משהו שאתם כתבתם, ומחכה לאישור שלכם לפני שארבור משתמש בה.",
   "elev.waveR.why.words":
     "כל שורה היא ביטוי שאתם כתבתם, נשמר עם היום שבו נכתב לראשונה.",
 
@@ -219,8 +219,8 @@ export const he: Record<string, string> = {
 
   // ── GP-13 ────────────────────────────────────────────────────────────────
   "elev.waveR.mem.edit": "עריכה",
-  "elev.waveR.mem.edit.aria": "לתקן את מה שארבור זוכרת",
-  "elev.waveR.mem.edit.factLabel": "מה שארבור זוכרת",
+  "elev.waveR.mem.edit.aria": "לתקן את מה שארבור זוכר",
+  "elev.waveR.mem.edit.factLabel": "מה שארבור זוכר",
   "elev.waveR.mem.edit.retentionLabel": "לשמור למשך",
   "elev.waveR.mem.retention.3months": "3 חודשים",
   "elev.waveR.mem.retention.1year": "שנה",
@@ -282,7 +282,7 @@ export const he: Record<string, string> = {
   // ── AI-04 ────────────────────────────────────────────────────────────────
   "elev.waveR.provenance.chip": "מתוך שיחה עם ארבור",
   "elev.waveR.provenance.line":
-    "ארבור כתבה את המילים האלה בתשובה אליכם. ההחלטה לשמור אותן הייתה שלכם, ב־{date}.",
+    "ארבור כתב את המילים האלה בתשובה אליכם. ההחלטה לשמור אותן הייתה שלכם, ב־{date}.",
   "elev.waveR.provenance.asked": "שאלתם אז: {question}",
   "elev.waveR.provenance.prompt": "תוכן ההנחיה של ארבור, גרסה {version}",
 

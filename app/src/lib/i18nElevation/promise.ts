@@ -44,7 +44,7 @@ export const he: Record<string, string> = {
   "elev.promise.eyebrow": "מה קורה מעכשיו",
 
   "elev.promise.headline":
-    "Arbor מלווה את המסע של {name} ונותן לכם דבר אחד ברור לעשות בכל יום",
+    "ארבור מלווה את המסע של {name} ונותן לכם דבר אחד ברור לעשות בכל יום",
 
   "elev.promise.daily.label": "כל יום",
   "elev.promise.daily": "דבר אחד ברור לנסות עם {name}",

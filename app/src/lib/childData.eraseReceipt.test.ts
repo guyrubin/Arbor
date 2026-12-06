@@ -28,6 +28,8 @@ const fx = vi.hoisted(() => ({
   /** Owned Storage objects actually written for the fixture child (and sibling). */
   objects: new Set<string>(),
   firebaseEnabled: true,
+  /** Runs once, right after the household's dates are read (a write landing while the erase runs). */
+  afterHouseholdRead: null as null | (() => void),
 }));
 
 vi.mock("./firebase", () => ({
@@ -40,12 +42,28 @@ vi.mock("firebase/firestore", () => {
   const children = (path: string) => [...fx.docs.keys()].filter((p) => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes("/"));
   return {
     collection: (_db: unknown, path: string) => path,
-    doc: (_db: unknown, path: string) => ({ path }),
+    doc: (_db: unknown, path: string, id?: string) => ({ path: id ? `${path}/${id}` : path }),
     getDocs: async (path: string) => {
       if (path.endsWith(`/${fx.failCollection}`) && fx.failCollection) throw new Error("synthetic source unavailable");
-      return { docs: children(path).map((p) => ({ id: p.split("/").at(-1), ref: { path: p }, data: () => fx.docs.get(p) })) };
+      const docs = children(path).map((p) => ({ id: p.split("/").at(-1), ref: { path: p }, data: (() => { const v = fx.docs.get(p); return () => v; })() }));
+      if (path.endsWith("/householdPlanDates") && fx.afterHouseholdRead) { const hook = fx.afterHouseholdRead; fx.afterHouseholdRead = null; hook(); }
+      return { docs };
     },
     deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); },
+    // A2-03: the household's dates are rewritten without the erased child (doc(db, col, id)).
+    setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, row); },
+    // ...against the date as stored when the write lands (one transaction that re-reads it).
+    runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
+      const writes: Array<() => void> = [];
+      const tx = {
+        get: async (ref: { path: string }) => { const v = fx.docs.get(ref.path); return { exists: () => !!v, data: () => v }; },
+        set: (ref: { path: string }, row: Record<string, unknown>) => { writes.push(() => fx.docs.set(ref.path, row)); },
+        delete: (ref: { path: string }) => { writes.push(() => fx.docs.delete(ref.path)); },
+      };
+      const out = await fn(tx);
+      for (const w of writes) w();
+      return out;
+    },
   };
 });
 vi.mock("./api", () => ({
@@ -180,6 +198,7 @@ beforeEach(() => {
   fx.failCollection = "";
   fx.serverErase = "ok";
   fx.firebaseEnabled = true;
+  fx.afterHouseholdRead = null;
   fx.erased = { memoryEvents: 3, shares: 1, consents: 2, consultRequests: 1 };
   local = new MemStore();
   session = new MemStore();
@@ -252,6 +271,70 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(session.getItem(`arbor.screen.draft.${SIBLING}.band-3`)).toBe("{}");
   });
 
+  it("A2-03: the household's dates naming the child lose it, a date naming only the child goes; the family's dates and the parent's reads stay; the export carries them", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    // (The fixture children are both named "Synthetic", so the family's date does not say it.)
+    fx.docs.set(`${home}/only`, { id: "only", title: "School pickup", childIds: [CHILD] });
+    fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING] });
+    fx.docs.set(`${home}/family`, { id: "family", title: "Family day" });
+    fx.docs.set(`users/${UID}/parentSavedLearn/serve-and-return`, { savedAt: "2026-11-28T10:00:00.000Z" });
+    const out = await exportChildData(UID, { id: CHILD, name: "Synthetic" } as ChildProfile);
+    expect((out.accountScoped?.householdPlanDates ?? []).map((r) => (r as { id: string }).id).sort()).toEqual(["both", "family", "only"]);
+    expect(out.accountScoped?.parentSavedLearn).toHaveLength(1);
+    expect(out.exportReceipt.status).toBe("complete");
+
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(receipt.sinks!["household:planDates"]).toBe(2);
+    expect(fx.docs.has(`${home}/only`)).toBe(false);
+    expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
+    expect(fx.docs.get(`${home}/family`)).toEqual({ id: "family", title: "Family day" });
+    expect(fx.docs.has(`users/${UID}/parentSavedLearn/serve-and-return`)).toBe(true);
+  });
+
+  it("A2-03 review 6: a write that lands on a household date while the erase runs survives; the child still comes off", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING], request: { status: "asked" }, updatedAt: "2026-12-06T09:00:00.000Z" });
+    fx.docs.set(`${home}/only`, { id: "only", title: "School pickup", childIds: [CHILD], updatedAt: "2026-12-06T09:00:00.000Z" });
+    // After the erase read the household, the co-parent answers yes on the shared date, and the
+    // owner adds the sibling to the date that named only this child.
+    fx.afterHouseholdRead = () => {
+      fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING], request: { status: "accepted" }, updatedAt: "2026-12-06T10:00:00.000Z" });
+      fx.docs.set(`${home}/only`, { id: "only", title: "School pickup", childIds: [CHILD, SIBLING], updatedAt: "2026-12-06T10:00:00.000Z" });
+    };
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(receipt.sinks!["household:planDates"]).toBe(2);
+    expect(fx.docs.get(`${home}/both`)).toEqual({ id: "both", title: "School fair", childIds: [SIBLING], request: { status: "accepted" }, updatedAt: "2026-12-06T10:00:00.000Z" });
+    // The date now names the sibling too, so it stays (without the erased child).
+    expect(fx.docs.get(`${home}/only`)).toEqual({ id: "only", title: "School pickup", childIds: [SIBLING], updatedAt: "2026-12-06T10:00:00.000Z" });
+  });
+
+  it("A2-03 review 5: a family date (no childIds) stays whatever its title says; only dates naming the child by id change", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    fx.docs.set(base(CHILD), { id: CHILD, name: "לי" });
+    fx.docs.set(base(SIBLING), { id: SIBLING, name: "דילן" });
+    fx.docs.set(`${home}/bag`, { id: "bag", title: "להביא את התיק שלי" });
+    fx.docs.set(`${home}/pickup`, { id: "pickup", title: "איסוף ללי מהגן" });
+    fx.docs.set(`${home}/family`, { id: "family", title: "אסיפת הורים" });
+    fx.docs.set(`${home}/hers`, { id: "hers", title: "חוג", childIds: [CHILD] });
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(receipt.sinks!["household:planDates"]).toBe(1);
+    expect(fx.docs.has(`${home}/hers`)).toBe(false);
+    expect(fx.docs.get(`${home}/bag`)).toEqual({ id: "bag", title: "להביא את התיק שלי" });
+    expect(fx.docs.get(`${home}/pickup`)).toEqual({ id: "pickup", title: "איסוף ללי מהגן" });
+    expect(fx.docs.get(`${home}/family`)).toEqual({ id: "family", title: "אסיפת הורים" });
+  });
+
+  it("A2-03 review 5 (sandbox): the device's household dates are read the same way", async () => {
+    fx.firebaseEnabled = false;
+    fx.docs.clear();
+    local.setItem("arbor.children", JSON.stringify([{ id: CHILD, name: "אביב" }, { id: SIBLING, name: "לני" }]));
+    const key = "arbor.householdPlanDates.@household";
+    local.setItem(key, JSON.stringify([{ id: "spring", title: "טיול באביב" }, { id: "hers", title: "חוג", childIds: [CHILD] }, { id: "party", title: "יום הולדת ללני", childIds: [SIBLING] }]));
+    const receipt = await eraseEverything(undefined, CHILD);
+    expect(receipt.sinks!["household:planDates"]).toBe(1);
+    expect(JSON.parse(local.getItem(key)!)).toEqual([{ id: "spring", title: "טיול באביב" }, { id: "party", title: "יום הולדת ללני", childIds: [SIBLING] }]);
+  });
+
   it("every registered non-subcollection sink is on the receipt (the registry and the receipt cannot drift)", async () => {
     const receipt = await eraseEverything(UID, CHILD);
     for (const sink of OTHER_CHILD_SINKS) expect(receipt.sinks, sink.id).toHaveProperty([sink.id]);
@@ -313,7 +396,7 @@ describe("B-BOOK-20 · the receipt the parent reads reconciles with the ledger",
     const v = view(await eraseEverything(UID, CHILD));
     expect(v.finished).toBe(true);
     expect(v.rows).toMatchObject({ memoryEvents: 3, shares: 1, consents: 2, consultRequests: 1, storageFiles: 3, clientDocs: 3 });
-    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 1, unreached: 0 });
+    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 2, unreached: 0 }); // + the profile + A2-03 household:planDates
     expect(receiptTitleKey(v.finished)).toBe("sec.sharing.receipt.title");
   });
 
@@ -335,7 +418,7 @@ describe("B-BOOK-20 · the receipt the parent reads reconciles with the ledger",
     const v = view(await eraseEverything(UID, CHILD));
     expect(v.finished).toBe(false);
     expect(v.rows.records).toBe("not-reached");
-    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 1, unreached: 1 });
+    expect(v.places.records).toEqual({ total: CHILD_SUBCOLLECTIONS.length + 2, unreached: 1 }); // + the profile + A2-03 household:planDates
     expect(v.rows).toMatchObject({ memoryEvents: 3, storageFiles: 3, consultRequests: 1 });
   });
 

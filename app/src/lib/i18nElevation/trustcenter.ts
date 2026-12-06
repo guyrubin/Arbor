@@ -154,21 +154,21 @@ export const en: Record<string, string> = {
 };
 
 export const he: Record<string, string> = {
-  "elev.trust.title": "איך Arbor עובד",
+  "elev.trust.title": "איך ארבור עובד",
   "elev.trust.subtitle":
-    "מקום אחד שמסביר מה Arbor קורא, מה כל סימן אומר — ומה Arbor לעולם לא יעשה.",
+    "מקום אחד שמסביר מה ארבור קורא, מה כל סימן אומר — ומה ארבור לעולם לא יעשה.",
   "elev.trust.spine": "כל שורת “למה קיבלתי את זה?” באפליקציה מובילה חזרה לעמוד הזה.",
 
-  "elev.trust.nav.how": "איך Arbor עובד",
+  "elev.trust.nav.how": "איך ארבור עובד",
   "elev.trust.nav.data": "המידע שלכם",
   "elev.trust.nav.signs": "מה הסימנים אומרים",
-  "elev.trust.nav.not": "מה Arbor לא עושה",
+  "elev.trust.nav.not": "מה ארבור לא עושה",
   "elev.trust.nav.sources": "מקורות",
   "elev.trust.nav.more": "שאלות ויצירת קשר",
 
-  "elev.trust.how.title": "איך Arbor עובד",
+  "elev.trust.how.title": "איך ארבור עובד",
   "elev.trust.how.body":
-    "אתם משתפים רגעים קטנים מהיומיום; Arbor מחבר אותם למה שטיפוסי לגיל של הילד או הילדה, ומציע צעד קטן אחד בכל פעם. ככל שתשתפו יותר — ההצעות נעשות אישיות יותר, ואתם תמיד אלה שמחליטים מה הלאה.",
+    "אתם משתפים רגעים קטנים מהיומיום; ארבור מחבר אותם למה שטיפוסי לגיל של הילד או הילדה, ומציע צעד קטן אחד בכל פעם. ככל שתשתפו יותר — ההצעות נעשות אישיות יותר, ואתם תמיד אלה שמחליטים מה הלאה.",
   "elev.trust.how.uses.title": "על מה ההצעות מבוססות",
   "elev.trust.how.uses.age": "הגיל של הילד או הילדה",
   "elev.trust.how.uses.shared": "מה ששיתפתם",
@@ -178,13 +178,13 @@ export const he: Record<string, string> = {
   // VERBATIM from Maytal's mockup frame 2 — ships as-is.
   "elev.trust.how.lock": "המידע שלכם מאובטח — לא משתפים מידע אישי",
 
-  "elev.trust.data.title": "איזה מידע Arbor אוסף ואיך הוא משמש",
+  "elev.trust.data.title": "איזה מידע ארבור אוסף ואיך הוא משמש",
   "elev.trust.data.profile.label": "פרופיל הילד",
   // Builder F · GP-25
   "elev.trust.data.profile.desc":
     "שם, גיל, שפות, הקשר הגן או בית הספר, החוזקות והאתגרים שאתם כותבים, תחומי העניין שהוספתם, ותמונה או דמות מאויירת אם יצרתם.",
   "elev.trust.data.moments.label": "רגעים ורשומות ביומן",
-  "elev.trust.data.moments.desc": "רגעים שתיעדתם, רשומות ביומן, הערות מזכרת והדפוסים ש-Arbor מוצא בהם. מה שאתם כותבים נשאר במרחב המשפחתי שלכם.",
+  "elev.trust.data.moments.desc": "רגעים שתיעדתם, רשומות ביומן, הערות מזכרת והדפוסים שארבור מוצא בהם. מה שאתם כותבים נשאר במרחב המשפחתי שלכם.",
   "elev.trust.data.milestones.label": "אבני דרך, מדידות ותיעוד שפה",
   "elev.trust.data.milestones.desc": "אבני הדרך שסימנתם, הגובה והמשקל שהזנתם, והמילים והמשפטים שתיעדתם.",
   "elev.trust.data.play.label": "היסטוריית פעילויות",
@@ -195,10 +195,10 @@ export const he: Record<string, string> = {
   "elev.trust.data.plans.desc": "תוכניות פעולה וצעדי היום ואיך הם הלכו, שגרות, מטרות, כרטיסי למידה ששמרתם ומכתבים שבועיים.",
   "elev.trust.data.screening.label": "תשובות מבדיקת ההתפתחות",
   "elev.trust.data.screening.desc": "משמשות רק כדי להאיר מה ששווה שיחה.",
-  "elev.trust.data.coach.label": "שיחות עם Arbor",
-  "elev.trust.data.coach.desc": "נשמרות כדי שתוכלו לחזור אליהן; Arbor משתמש רק במה שאישרתם.",
+  "elev.trust.data.coach.label": "שיחות עם ארבור",
+  "elev.trust.data.coach.desc": "נשמרות כדי שתוכלו לחזור אליהן; ארבור משתמש רק במה שאישרתם.",
   // Builder F · GP-25
-  "elev.trust.data.memory.label": "מה ארבור זוכרת",
+  "elev.trust.data.memory.label": "מה ארבור זוכר",
   "elev.trust.data.memory.desc":
     "עובדות שאישרתם אחת־אחת במסך הזיכרון. שום דבר לא נשמר לפני אישור שלכם, ואפשר לשכוח כל אחת מהן.",
   "elev.trust.data.care.label": "פגישות, סיכומי ביקור ואנשי קשר",
@@ -209,7 +209,7 @@ export const he: Record<string, string> = {
   "elev.trust.data.manageCta": "ייצוא או מחיקה בהגדרות",
 
   "elev.trust.signs.title": "מה המשמעות של כל סימן",
-  "elev.trust.signs.intro": "‏Arbor משתמש בקומץ סימנים — כולם ספירות ותצפיות פשוטות.",
+  "elev.trust.signs.intro": "ארבור משתמש בקומץ סימנים — כולם ספירות ותצפיות פשוטות.",
   "elev.trust.signs.check.label": "סימון אבן דרך",
   "elev.trust.signs.check.desc":
     "ספירה מצטברת של אבני הדרך שסימנתם. היא רק גדלה ככל שאתם שמים לב ליותר.",
@@ -217,7 +217,7 @@ export const he: Record<string, string> = {
   "elev.trust.signs.flag.desc":
     "נקודת פתיחה לשיחה עם איש מקצוע — לא תוצאה. הסימן מסמן נושא, אף פעם לא את הילד.",
   "elev.trust.signs.prov.label": "מי שם לב",
-  "elev.trust.signs.prov.desc": "לכל רגע יש מקור: אתם, Arbor, או התרגול של הילד עצמו.",
+  "elev.trust.signs.prov.desc": "לכל רגע יש מקור: אתם, ארבור, או התרגול של הילד עצמו.",
   "elev.trust.signs.count.label": "רגעים ביחד",
   "elev.trust.signs.count.desc":
     "ספירה מצטברת של רגעים שנשמרו. היא לא מתאפסת ולעולם לא מושווית בין שבועות.",
@@ -225,23 +225,23 @@ export const he: Record<string, string> = {
     "התפתחות מתוארת בטווחים — מה שטיפוסי לגיל הזה — אף פעם לא מספר אחד לילד שלכם. לכל ילד ולכל ילדה קצב משלהם.",
   // ALLOWLISTED NEGATION (.never suffix) — mirrors the EN disclaimer.
   "elev.trust.signs.never":
-    "‏Arbor לעולם לא מציג ציונים, אחוזים, תוויות “סיכון גבוה” או דירוג — ובלי אזהרות אדומות, אף פעם.",
+    "ארבור לעולם לא מציג ציונים, אחוזים, תוויות “סיכון גבוה” או דירוג — ובלי אזהרות אדומות, אף פעם.",
 
-  "elev.trust.not.title": "מה Arbor לא עושה",
-  "elev.trust.not.diagnosis": "לא אבחנה — Arbor אף פעם לא מאבחן ולא מתייג את הילד.",
-  "elev.trust.not.substitute": "לא תחליף לאיש מקצוע — Arbor מכין אתכם לשיחה איתו.",
-  "elev.trust.not.medical": "בלי החלטות רפואיות — שום דבר ב־Arbor הוא לא ייעוץ רפואי.",
+  "elev.trust.not.title": "מה ארבור לא עושה",
+  "elev.trust.not.diagnosis": "לא אבחנה — ארבור אף פעם לא מאבחן ולא מתייג את הילד.",
+  "elev.trust.not.substitute": "לא תחליף לאיש מקצוע — ארבור מכין אתכם לשיחה איתו.",
+  "elev.trust.not.medical": "בלי החלטות רפואיות — שום דבר בארבור הוא לא ייעוץ רפואי.",
   "elev.trust.not.sell": "לא מוכר את המידע שלכם — המידע של המשפחה שלכם הוא לא מוצר.",
 
   "elev.trust.sources.title": "מאיפה המידע",
 
   "elev.trust.more.title": "שאלות ויצירת קשר",
-  "elev.trust.more.faq1.q": "‏Arbor יגיד לי אם משהו דורש תשומת לב?",
+  "elev.trust.more.faq1.q": "ארבור יגיד לי אם משהו דורש תשומת לב?",
   "elev.trust.more.faq1.a":
-    "‏Arbor מאיר, במילים פשוטות, מה ששווה שיחה עם איש מקצוע — ואף פעם לא מתייג את הילד.",
+    "ארבור מאיר, במילים פשוטות, מה ששווה שיחה עם איש מקצוע — ואף פעם לא מתייג את הילד.",
   "elev.trust.more.faq2.q": "מי יכול לראות מה ששיתפתי?",
   "elev.trust.more.faq2.a":
-    "רק החשבון המשפחתי שלכם. כל מה שיוצא מ־Arbor עובר דרככם, עם שלב אישור מפורש.",
+    "רק החשבון המשפחתי שלכם. כל מה שיוצא מארבור עובר דרככם, עם שלב אישור מפורש.",
   "elev.trust.more.faq3.q": "אפשר לקחת את המידע איתנו — או למחוק אותו?",
   "elev.trust.more.faq3.a": "כן. ייצוא ומחיקה מובנים, מתוך פרופיל הילד.",
   "elev.trust.more.contact": "דברו איתנו",
@@ -250,8 +250,8 @@ export const he: Record<string, string> = {
   "elev.trust.more.forPros": "מה זה מסמך מארבור",
   "elev.trust.more.forProsSub": "הדף לאיש מקצוע שמקבל מסמך כזה",
 
-  "elev.trust.link": "איך Arbor מחליט",
-  "elev.trust.link.aria": "איך Arbor מחליט — לפתיחת מרכז האמון",
+  "elev.trust.link": "איך ארבור מחליט",
+  "elev.trust.link.aria": "איך ארבור מחליט — לפתיחת מרכז האמון",
 };
 
 /**

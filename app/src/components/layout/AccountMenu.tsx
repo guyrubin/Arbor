@@ -305,8 +305,11 @@ export function AccountMenuBody({
  * band's inline start (above every title) at lg and up, the phone header row's inline start below
  * lg. It names the screen's one scope (lib/scope): the child in view ("Dylan · 3 years", the dark
  * ink chip that switches the child), the family ("Family · Dylan and Leni") or the parent ("You ·
- * Maya") — today always the child, because the honesty gate (LIVE_SCOPE) holds the family and You
- * markers until their data stops following the child. It is "the one place the child is
+ * Maya"). A2-03 opened the honesty gate (LIVE_SCOPE): the family plan is the household's and the
+ * parent's reads are their own, so Family carries the family marker and For you the You
+ * marker; the child places keep the dark child chip. A2-03 review (F): Now and coach/Ask keep
+ * the dark child chip too (every /chat request carries one child), so Family is the Family place's
+ * (and Safety's) marker only. Every marker opens the same menu. It is "the one place the child is
  * switched; the markers open it": the children (switch), Add a child, Edit {name}'s details, Care
  * (phone; the rail holds it from md), People and sharing, Records, Reminders, Your plan, Your data, Settings, Pause Arbor and
  * Sign out. At lg it is a popover under the chip; below lg the same rows as a Sheet. Like
@@ -337,12 +340,17 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
   const asSheet = compact;
   const menuId = useId();
   const lang = uiLang === "he" ? "he" : "en";
-  // H07: the screen's one scope marker (the honesty gate keeps it the child today).
-  const scope = scopeShownFor(homeIdForTab(activeTab ?? "overview"), activeTab);
+  // H07: the screen's one scope marker (A2-03: Family on Family, You on For you; the child on Now and coach).
+  // Rule 3: with one child the family marker IS the child chip (exactly today's app).
+  const designed = scopeShownFor(homeIdForTab(activeTab ?? "overview"), activeTab);
+  const scope = designed === "family" && profiles.length < 2 ? "child" : designed;
   const scopeText = scope === "child" ? "" : scopeLabel(scope, {
     profiles, childLine: activeChild.name, parentName: user?.displayName ?? null, lang, t,
   });
   const dark = scope === "child";
+  // A2-03 / NOW-05 (AB-Phone screen 1): the phone strip draws the compact "Family ▾" chip, so the
+  // PLACE › VIEW crumb beside it stays readable; the full "Family · Dylan and Leni" is its name.
+  const chipText = scope === "family" && placement === "strip" ? t("scope.family.bare") : scopeText;
 
   // KID-LOCK: a menu left open when Kid Mode engages must not reappear over the kid surface.
   useEffect(() => {
@@ -428,11 +436,21 @@ export default function AccountMenu({ placement }: { placement: "topbar" | "stri
           boxSizing: "border-box",
         }}
       >
-        <Avatar name={activeChild.name} photoURL={childPicture(activeChild).url} size={placement === "topbar" ? 30 : 28} />
+        {/* A2-03: the marker's picture follows its scope — the child's picture, the children's
+            initials stacked for the family (from two children), the parent's for You. */}
+        {scope === "family" && profiles.length > 1
+          ? (
+            <span className="scope-faces" aria-hidden="true" data-scope-faces>
+              {profiles.slice(0, 3).map((p) => <Avatar key={p.id} name={(p.name ?? "").trim().split(/\s+/)[0]} size={placement === "topbar" ? 24 : 22} />)}
+            </span>
+          )
+          : scope === "you"
+            ? <Avatar name={(user?.displayName ?? "").trim().split(/\s+/)[0] || t("scope.you.bare")} photoURL={user?.photoURL ?? null} size={placement === "topbar" ? 30 : 28} />
+            : <Avatar name={activeChild.name} photoURL={childPicture(activeChild).url} size={placement === "topbar" ? 30 : 28} />}
         <span data-identity-slot style={{ flex: "1 1 auto", minWidth: "4ch", overflow: "hidden", display: "flex" }}>
           {scope === "child"
             ? <ChildIdentity child={activeChild} t={t} onDark={dark} />
-            : <span dir="auto" data-scope-label style={{ fontSize: "var(--t-sm)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{scopeText}</span>}
+            : <span dir="auto" data-scope-label style={{ fontSize: "var(--t-sm)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{chipText}</span>}
         </span>
         {activeChild.demo === true && <DemoDot t={t} />}
         <Icon

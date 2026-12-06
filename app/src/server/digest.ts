@@ -121,7 +121,7 @@ export const buildDigestEmail = (input: {
   const subject = he
     ? `יש תובנה חדשה על ${isolate(childName)} 💚`
     : `A new insight about ${isolate(childName)} is waiting 💚`;
-  const preheader = n.preheader.trim() || (he ? "פתחו את Arbor ותגלו מה חדש" : "Open Arbor to see what's new");
+  const preheader = n.preheader.trim() || (he ? "פתחו את ארבור ותגלו מה חדש" : "Open Arbor to see what's new");
 
   const L = he
     ? {
@@ -129,7 +129,7 @@ export const buildDigestEmail = (input: {
         tryLbl: "שווה לנסות השבוע:",
         // B-INF-02: counts only — the milestone figure never states a total.
         counts: `השבוע במספרים: ${s.momentsLogged} רגעים נשמרו על פני ${s.daysCovered} ימים · ${s.resolvedCount} נפתרו יחד · אבני דרך שנצפו: ${s.milestonesDone}.`,
-        open: "פתחו את Arbor ותגלו מה חדש.",
+        open: "פתחו את ארבור ותגלו מה חדש.",
       }
     : {
         watch: "Worth a conversation:",
@@ -245,7 +245,7 @@ const fallbackDigestNarrativeHe = (childName: string, stats: WeeklyDigestStats) 
   if (stats.momentsLogged > 0) {
     const moments = stats.momentsLogged === 1 ? "רגע אחד" : `${stats.momentsLogged} רגעים`;
     const days = stats.daysCovered === 1 ? "ביום אחד" : `ב-${stats.daysCovered} ימים`;
-    highlights.push(`תיעדתם ${moments} ${days} — תשומת הלב הזו היא הבסיס לכל מה ש-Arbor יכול לראות.`);
+    highlights.push(`תיעדתם ${moments} ${days} — תשומת הלב הזו היא הבסיס לכל מה שארבור יכול לראות.`);
   }
   if (stats.resolvedCount > 0) highlights.push(stats.resolvedCount === 1 ? "רגע אחד סומן כנפתר." : `${stats.resolvedCount} רגעים סומנו כנפתרו.`);
   if (stats.milestonesDone > 0) highlights.push(stats.milestonesDone === 1 ? "אבן דרך אחת נצפתה עד כה." : `${stats.milestonesDone} אבני דרך נצפו עד כה.`);

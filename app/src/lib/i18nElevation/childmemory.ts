@@ -75,7 +75,7 @@ export const he: Record<string, string> = {
 
 
   "elev.childmem.action.approve": "אישור",
-  "elev.childmem.provenance.inference": "ארבור שמה לב לזה בשיחה שלכם ב־{date}:",
+  "elev.childmem.provenance.inference": "ארבור שם לב לזה בשיחה שלכם ב־{date}:",
   "elev.childmem.kept.topic": "נשמר. בפעם הבאה שתשאלו על {topic}, ארבור יתחיל מזה.",
   "elev.childmem.kept.any": "נשמר. ארבור יתחיל מזה בפעם הבאה שתשאלו.",
   "elev.childmem.action.dismiss": "לא רלוונטי",

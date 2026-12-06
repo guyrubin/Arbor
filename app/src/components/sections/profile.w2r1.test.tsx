@@ -259,7 +259,7 @@ describe("P1-NEXTLEVEL critic r2 — Profile never counts the approval queue", (
       expect(keys.length).toBeGreaterThan(2);
       for (const k of keys) expect(table[k], k).not.toContain("{n}");
     }
-    expect(dict.he["elev.profile.remembers.title"]).toBe("דברים שארבור זוכרת"); // one grammatical gender with "ארבור יודעת"
+    expect(dict.he["elev.profile.remembers.title"]).toBe("דברים שארבור זוכר"); // one grammatical gender with "ארבור יודע"
   });
 });
 

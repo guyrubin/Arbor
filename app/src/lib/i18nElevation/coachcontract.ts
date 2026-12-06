@@ -124,7 +124,7 @@ export const he: Record<string, string> = {
 
   "elev.coachcontract.stores.thread": "השיחה הזו נשמרת כדי שתוכלו לחזור אליה",
 
-  "elev.coachcontract.controls.memory": "אתם מאשרים או מסירים עובדות זיכרון בכל רגע במסך הילד שלי › אודות › כל מה שארבור זוכרת",
+  "elev.coachcontract.controls.memory": "אתם מאשרים או מסירים עובדות זיכרון בכל רגע במסך הילד שלי › אודות › כל מה שארבור זוכר",
   "elev.coachcontract.controls.weekly": "אפשר לכבות את ההקשר השבועי בכל רגע — הוא נעצר כבר מהשאלה הבאה",
 
   // AI-10 — משוב על התשובה (לא על הילד). פנייה בלשון רבים, שקטה.

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { recognitionLangFor, autoListenSupported } from "../../lib/speechScorer";
 import { en, he } from "../../lib/i18n";
 
 /**
@@ -25,22 +24,11 @@ const TAB_PATH = path.resolve(__dirname, "SpeechCoachTab.tsx");
 const code = fs.readFileSync(TAB_PATH, "utf8");
 const stripped = code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
-describe("AIX-S2 — recognition language derivation (unit)", () => {
-  it("derives he-IL / en-US exactly as the CoachTab dictation seam", () => {
-    expect(recognitionLangFor("he")).toBe("he-IL");
-    expect(recognitionLangFor("en")).toBe("en-US");
-  });
-
-  it("auto-listen verdicts are supported ONLY for English sessions (EN targets)", () => {
-    expect(autoListenSupported("en")).toBe(true);
-    expect(autoListenSupported("he")).toBe(false);
-  });
-});
-
 /* CARE-03 / A2-06: the recognizer and the cloud score call are gone from
    SpeechCoachTab, so an en-US mis-transcript verdict about a Hebrew child is
    now impossible in every session, not only suppressed for HE. The guard pins
-   that stronger state; the unit derivation above stays for any future caller. */
+   that stronger state. (lib/speechScorer.ts, which held the recognition-language
+   helpers, had no importer left and is deleted.) */
 describe("AIX-S2 → CARE-03 — SpeechCoachTab can render no transcript verdict in any language", () => {
   it("no recognition language, recognizer or en-US literal is left in the tab", () => {
     expect(stripped).not.toContain("recognitionLangFor");

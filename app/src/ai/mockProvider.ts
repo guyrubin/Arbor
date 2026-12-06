@@ -397,7 +397,7 @@ export function mockJsonFor(options: Pick<GenerateJsonOptions, "prompt" | "schem
 /** The mock's four describe follow-ups, one per round (then "" ends it). */
 const DESCRIBE_QUESTIONS: Record<Lang, string[]> = {
   en: ["What does that look like on a usual day?", "When does it tend to happen?", "What seems to help, even a little?", "What would you like from Arbor here?"],
-  he: ["איך זה נראה ביום רגיל?", "מתי זה קורה בדרך כלל?", "מה עוזר, אפילו קצת?", "מה הייתם רוצים מ-Arbor כאן?"],
+  he: ["איך זה נראה ביום רגיל?", "מתי זה קורה בדרך כלל?", "מה עוזר, אפילו קצת?", "מה הייתם רוצים מארבור כאן?"],
 };
 
 const FOCUS_LEAD: Record<Lang, string> = {

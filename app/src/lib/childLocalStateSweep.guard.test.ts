@@ -98,6 +98,9 @@ describe("the source scan is real, not vacuous", () => {
     expect(templates).toContain("arbor.week.anchor.seen.${childId}");
     expect(templates).toContain("arbor.${namespace}.${childId}");
     expect(templates).toContain("arbor.growth.month.seen.${monthKey}.${childId}");
+    // KIDS-07: the Kids Studio 3.0 drafts (sessionStorage) are per-child keys the erase must reach.
+    expect(templates).toContain("arbor.kids.stageDraft.${childId}");
+    expect(templates).toContain("arbor.kids.garageDraft.${childId}");
   });
 
   it("does NOT harvest arbor keys scoped to something other than a child", () => {

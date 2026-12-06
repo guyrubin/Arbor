@@ -6,13 +6,13 @@ import { describe, expect, it } from "vitest";
 import { studioActivity, type StudioActivityId } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
 import { studio3Copy } from "./studio3Copy";
-import { STUDIO3_ROOM_ORDER, STUDIO3_ROOMS, studio3RoomForActivity } from "./studio3Rooms";
+import { STUDIO3_ROOM_ORDER, STUDIO3_ROOMS, studio3RoomForActivity, studio3SpotActivities } from "./studio3Rooms";
 import {
   ALL_GAMES_SHEET, backToLabel, decodeOrigin, defaultGameOrigin, encodeOrigin, originFrom, originTarget, originWords, studio3BackOrigin, type StudioOrigin,
 } from "./studio3Origin";
 
 const ACTIVITIES: StudioActivityId[] = STUDIO3_ROOM_ORDER.flatMap((room) =>
-  STUDIO3_ROOMS[room].flatMap((s) => (s.target.kind === "activity" ? [s.target.id] : [])));
+  STUDIO3_ROOMS[room].flatMap(studio3SpotActivities));
 const LANGS = ["en", "he"] as const;
 
 describe("studio3Origin: every room activity × {room, All games world, collection replay}", () => {
