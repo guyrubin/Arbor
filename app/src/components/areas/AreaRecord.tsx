@@ -71,14 +71,17 @@ export default function AreaRecord({ domain, leaves, copy, name }: { domain: Dom
   // expanded when it is past the preview) and, once rendered, focused.
   const [focusId, setFocusId] = useState<string | null>(null);
   useEffect(() => {
+    // Read once, then gone, whatever happens: a key left by another exit never jumps focus later.
     const id = readReturnLeaf(childProfile.id);
     if (!id) return;
+    writeReturnLeaf(childProfile.id, null);
     const index = recordsFor(leaves, null).findIndex((l) => l.id === id);
     if (index < 0) return;
-    writeReturnLeaf(childProfile.id, null);
     if (index >= RECORD_PREVIEW) setAll(true);
     setFocusId(id);
-  }, [leaves, childProfile.id]);
+    // Mount only (per child): later record changes must not re-read a key already consumed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [childProfile.id]);
 
   const visible = all ? shown : shown.slice(0, RECORD_PREVIEW);
   useEffect(() => {

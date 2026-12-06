@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { PendingLine, Receipt } from "../ui/Receipt";
 import { useArbor } from "../../context/ArborContext";
@@ -109,6 +109,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   /** V15 slice B: the step this board's current-step control last marked (its Undo reverses exactly that). */
   const [marked, setMarked] = useState<{ planId: string; day: string; idx: number } | null>(null);
+  const dayHeadingId = useId();
   const latest = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
@@ -212,6 +213,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   }, [online, plansConfirmed, plan, liveStatus, day]);
   const reset = () => {
     if (routineIdOfPlan(plan) === null) return;
+    setMarked(null);
     write(resetRoutineToday(view, day), false);
   };
   const retry = () => {
@@ -264,9 +266,9 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
         </button>
       )}
       {!focus && (
-        <section data-testid="routine-run-current" aria-labelledby="routine-run-current-day" className="space-y-2 rounded-2xl px-4 py-3"
+        <section data-testid="routine-run-current" aria-labelledby={dayHeadingId} className="space-y-2 rounded-2xl px-4 py-3"
           style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
-          <p id="routine-run-current-day" data-testid="routine-run-current-day" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
+          <p id={dayHeadingId} data-testid="routine-run-current-day" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
           {firstOpen >= 0 && (
             <>
               <p className="t-sm font-semibold" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.plans.routineRun.current.step", { n: firstOpen + 1 })}</p>
@@ -302,7 +304,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
                 role="switch"
                 aria-checked={on}
                 data-testid={`routine-run-step-${i}`}
-                onClick={() => toggle(i)}
+                onClick={() => { setMarked(null); toggle(i); }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start t-base"
                 style={{
                   minBlockSize: "var(--touch-min)",

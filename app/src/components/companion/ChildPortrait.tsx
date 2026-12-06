@@ -166,20 +166,22 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           // On a phone the leaf opens below the rings: bring it into view.
           const openLeaf = (l: PortraitLeaf) => { goToRoute("development", { area: l.domain, leaf: l.id }); if (!desk) setAreaSheet(true); };
           const openArea = (d: DomainId) => { onOpen(d); if (leafId) goToRoute("development", { area: d }); if (!desk) setAreaSheet(true); };
-          // Arbor 3.0 V15 slice A: a record opened from an area page goes Back to that page (and that record).
-          const back = () => {
-            if (query.get("from") === "area" && typeof window !== "undefined" && window.history.length > 1) { window.history.back(); return; }
-            goToRoute("development", { area: shownDomain });
-          };
+          // Arbor 3.0 V15 slice A: a record opened from an area page goes Back to that page by
+          // address (never history.back(), which can leave the app), replacing the record's entry.
+          const fromArea = query.get("from") === "area";
+          const toArea = () => { try { window.location.replace(`#${routeHash("development", { view: "area", area: shownDomain })}`); } catch { /* SSR / tests */ } };
+          const portraitBack = () => goToRoute("development", { area: shownDomain });
+          const back = () => (fromArea ? toArea() : portraitBack());
           const pick = picks.find((p) => p.domain === shownDomain);
           const suggest = pick ? <NoticePickCard pick={pick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} /> : null;
           const panel = leaf ? (
             <LeafSource key={leaf.id} leaf={leaf} siblings={leaves[leaf.domain]} name={name} copy={copy}
-              onBack={back} onOpen={openLeaf} onDone={(n) => { setNote({ ...n, seq: Date.now() }); back(); }} />
+              onBack={back} onOpen={openLeaf} onDone={(n) => { setNote({ ...n, seq: Date.now() }); portraitBack(); }} />
           ) : (
             <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} since={summary.first} now={now} />
           );
-          const closeSheet = () => { setAreaSheet(false); if (leafId) goToRoute("development", { area: shownDomain }); };
+          // A removed or moved record keeps its receipt and Undo here, on the portrait (onDone above).
+          const closeSheet = () => { setAreaSheet(false); if (leafId) { if (fromArea) toArea(); else portraitBack(); } };
           // AB-Phone (My child › Portrait): the rings, then the newest thing kept in the parent's words, then what to notice next.
           const newest = !desk ? newestQuote(leaves, logs) : null;
           const nextPick = picks.find((p) => p.domain === shownDomain) ?? picks[0];

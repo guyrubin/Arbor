@@ -89,7 +89,9 @@ export default function AreaPage() {
   }), [domain, lang, childProfile, firstName, gender, milestones, actionLoop, programRows.items, planRows.items, now]);
 
   const area = domainName(domain, t);
-  const leaves = useMemo(() => areaRecord(observations, milestones, behaviorLogs ?? [], now), [observations, milestones, behaviorLogs, now]);
+  // Filed against the current time whenever the record changes: `now` above is fixed per child and
+  // area, so a thing kept on this page (dated a moment later) would read as "future" and stay hidden.
+  const leaves = useMemo(() => areaRecord(observations, milestones, behaviorLogs ?? [], new Date()), [observations, milestones, behaviorLogs]);
   const counts = useMemo(() => keptByArea(leaves), [leaves]);
   const subs = useMemo(() => subAreaCounts(leaves[domain].map((l) => l.observation), domain), [leaves, domain]);
   const count = counts[domain];

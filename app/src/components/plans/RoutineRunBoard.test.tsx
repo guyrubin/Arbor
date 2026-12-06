@@ -27,6 +27,7 @@ vi.mock("react", async (original) => {
   return { ...actual,
     useState: (initial: any) => { const i = h.cursor++, slots = h.slots; if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial; return [slots[i], (next: any) => { const value = typeof next === "function" ? next(slots[i]) : next; if (!Object.is(slots[i], value)) { slots[i] = value; h.dirty = true; } }]; },
     useRef: (initial: any) => { const i = h.cursor++; return h.slots[i] ??= { current: initial }; },
+    useId: () => ":routine-run:",
     useMemo: memo, useCallback: (fn: unknown, deps: unknown[]) => memo(() => fn, deps),
     // B-DATA-14: useOnline's store, read straight from the harness.
     useSyncExternalStore: () => h.online,
@@ -554,5 +555,19 @@ for (const lang of ["en", "he"] as const) describe(`V15 slice B · the current s
     expect(findId("routine-run-current-done", tree)).toBeUndefined();
     expect(findId("routine-run-current-day", tree)).toBeDefined();
     expect(byId("routine-run-done-today", tree)).toBeDefined();
+  });
+});
+
+describe("V15 slice B · review fixes", () => {
+  it("a list tap or Start today over drops the current-step Undo (it belongs to that control's own tick)", async () => {
+    h.lang = "en"; props = { plan: routinePlan([0]), now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    h.writes[0].resolve(); await flush();
+    expect(findId("routine-run-undo")).toBeDefined();
+    byId("routine-run-reset").props.onClick();
+    h.writes[1].resolve(); await flush();
+    expect(findId("routine-run-undo")).toBeUndefined();
+    tap(1); h.writes[2].resolve(); await flush();
+    expect(findId("routine-run-undo")).toBeUndefined();
   });
 });
