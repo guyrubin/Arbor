@@ -52,6 +52,20 @@ export function studio3SpotSound(room: Studio3RoomId, key: string, tap = 0): Stu
   return { sfx, rate: STUDIO3_SFX_RATE[key] ?? 1, pitched: false };
 }
 
+/** KS-06 Sound Workshop beat grid: each crew instrument is one of the room's own released clips at
+ *  a note of the same pentatonic key (STUDIO3_PENTATONIC), so the grid, the pads and the
+ *  xylophone always sound right together. The star harp rings high, the chimes in the middle,
+ *  the drum low; nothing new is fetched (studio3RoomSfx("sound") already holds both clips). */
+export const STUDIO3_BEAT_SOUND: Readonly<Record<"star" | "chimes" | "drum", { sfx: Studio3Sfx; note: number }>> = {
+  star: { sfx: "chimes", note: STUDIO3_PENTATONIC[4] },
+  chimes: { sfx: "chimes", note: STUDIO3_PENTATONIC[1] },
+  drum: { sfx: "drum-tap", note: STUDIO3_PENTATONIC[0] },
+};
+export function studio3BeatSound(row: keyof typeof STUDIO3_BEAT_SOUND): Studio3SpotSound {
+  const { sfx, note } = STUDIO3_BEAT_SOUND[row];
+  return { sfx, rate: semitoneRate(note), pitched: true };
+}
+
 export function studio3SpotSfx(room: Studio3RoomId, key: string): Studio3Sfx | null {
   return STUDIO3_SPOT_SFX[room]?.[key] ?? null;
 }

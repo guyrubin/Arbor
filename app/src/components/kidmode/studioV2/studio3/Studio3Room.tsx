@@ -29,6 +29,9 @@ import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntr
 import { MysteryTrailPanel, MysteryTrailSpots, useMysteryCardUp } from "../missions/mystery/MysteryTrail";
 import { clearValleyLaunch, valleyLaunchFor, type ValleyMissionId } from "../missions/discover/valleyMissions";
 import { ValleyNext } from "../missions/discover/ValleyNext";
+import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
+import { BEAT_SPOT_ROW, beatTempoOffered, type BeatRow } from "./soundWorkshopModel";
+import { SoundWorkshop } from "./SoundWorkshop";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -131,6 +134,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const festivalOn = room === "story" && missionsFlagOn() && festivalFits(childProfile, lang);
   const [festival, setFestival] = useState(launch === "valley-festival");
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
+  // KS-06: the Sound Workshop is the instrument (its beat tray). While the beat plays the room's
+  // loop rests and the visitor hops in time; a room object that is a crew instrument jumps its card.
+  const beatRoom = room === "sound";
+  const [beat, setBeat] = useState<{ playing: boolean; stepMs: number }>({ playing: false, stepMs: 320 });
+  const [beatSpot, setBeatSpot] = useState<{ row: BeatRow; n: number } | null>(null);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
   // P0 age eligibility (6 Dec): a room with no activity for this child but a door (the garage, the
@@ -202,10 +210,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
   // The Lantern Run's racer has its own sound: the room's loop rests until the child is back.
   useEffect(() => {
-    if (mission) return;
+    if (mission || beat.playing) return;
     kidMusicPlay(room === "toybox" ? "workshop" : room);
     return () => kidMusicStop();
-  }, [room, mission]);
+  }, [room, mission, beat.playing]);
   useEffect(() => {
     if (!react) return;
     const id = setTimeout(() => setReact(null), 1100);
@@ -242,6 +250,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     if (sound) bank.current?.play(sound.sfx, { rate: sound.rate, pitched: sound.pitched });
     // Every touch shows itself (a ping over the object), so the room answers with Sound off too.
     setReact({ key: s.key, n: (react?.n ?? 0) + 1 });
+    if (beatRoom && BEAT_SPOT_ROW[s.key]) setBeatSpot({ row: BEAT_SPOT_ROW[s.key], n: (beatSpot?.n ?? 0) + 1 });
     if (s.target.kind === "toy") {
       setChosen(null);
       // Each toy has its own lines (a Sound Workshop pad never says a Toybox line); they rotate per tap.
@@ -327,7 +336,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     <LanternRun child={childProfile} lang={lang} onLeave={() => { setMission(false); setLine(copy.rooms[room].host); }} next={valleyNext("lantern-run")} />
   </Suspense>;
 
-  return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} onPointerDownCapture={onGamePiecePointerDown}>
+  return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} data-s3-beat={beatRoom ? "" : undefined}
+    style={beatRoom ? { ["--s3-beat-ms" as string]: `${beat.stepMs}ms` } : undefined} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-room__scroll" ref={scroller} onScroll={readEdges}>
       {/* The picture never mirrors with the language; only the HUD does. */}
       <div className="s3-room__plate" dir="ltr" style={{ ["--s3-ar" as string]: plate.aspect }}>
@@ -335,6 +345,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
         {castHere.map((c, i) => {
           const art = STUDIO3_CAST[c.who];
           return <button key={c.who} type="button" className="s3-cast" data-studio3-cast={c.who} data-flip={c.flip ? "" : undefined}
+            data-beat-dance={beatRoom && beat.playing && c.who === "gobgob" ? "" : undefined}
             data-hop={castHop?.who === c.who ? castHop.n : undefined} aria-label={castCopy.talkTo(castCopy.names[c.who])} onClick={() => talk(c)}
             style={{ left: `${c.x}%`, top: `${c.y}%`, height: `${c.h}%`, aspectRatio: `${art.aspect} / 1`, animationDelay: `${i * -0.9}s` }}>
             <img key={castHop?.who === c.who ? castHop.n : 0} src={art.src360} srcSet={`${art.src360} 1x, ${art.src} 2x`} alt="" draggable={false} decoding="async" />
@@ -403,6 +414,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
     </div>
+    {beatRoom && <SoundWorkshop lang={lang} childId={childProfile.id} tempoOffered={beatTempoOffered(knownAgeMonthsOf(childProfile))} bank={bank} spotHit={beatSpot}
+      onPlaying={(playing, stepMs) => setBeat((b) => b.playing === playing && b.stepMs === stepMs ? b : { playing, stepMs })} />}
     {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
     {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}
   </section>;

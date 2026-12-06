@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSoundManifest } from "../../audio/kidSoundBank";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER } from "./studio3Rooms";
-import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_PAD_NOTE, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
+import { GARAGE_OUTCOME_SFX, GARAGE_SFX, STUDIO3_PAD_NOTE, STUDIO3_PENTATONIC, STUDIO3_SFX_BASE, STUDIO3_SFX_RATE, STUDIO3_SPOT_SFX, STUDIO3_XYLOPHONE_NOTES, semitoneRate, STUDIO3_BEAT_SOUND, studio3BeatSound, studio3RoomSfx, studio3SpotSfx, studio3SpotSound } from "./studio3Sfx";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
@@ -87,5 +87,17 @@ describe("Studio 3.0 room sounds (B-KID-180)", () => {
 
   it("an unknown spot has no sound (the synthesised tap plays)", () => {
     expect(studio3SpotSfx("story", "nope")).toBeNull();
+  });
+
+  it("KS-06 beat grid: each crew instrument is a released clip the Sound Workshop already loads, on a pentatonic note", () => {
+    const loaded = studio3RoomSfx("sound");
+    for (const row of ["star", "chimes", "drum"] as const) {
+      const s = studio3BeatSound(row);
+      expect(loaded).toContain(s.sfx);
+      expect(manifest.foley[s.sfx]).toBeGreaterThan(0);
+      expect(STUDIO3_PENTATONIC).toContain(STUDIO3_BEAT_SOUND[row].note);
+      expect(s).toEqual({ sfx: STUDIO3_BEAT_SOUND[row].sfx, rate: semitoneRate(STUDIO3_BEAT_SOUND[row].note), pitched: true });
+    }
+    expect(STUDIO3_BEAT_SOUND.star.note).toBeGreaterThan(STUDIO3_BEAT_SOUND.chimes.note);
   });
 });

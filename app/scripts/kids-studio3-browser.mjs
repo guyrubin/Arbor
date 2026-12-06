@@ -365,6 +365,46 @@ async function part1Valley(cell, record) {
   record.part1 = { portals: ROOMS.length, dock: dock.map(([name]) => name).concat('all-games'), sheet };
 }
 
+/** KS-06 Sound Workshop (A2-09): the room is the instrument. The 3 × 8 grid toggles (aria-pressed),
+ *  Play shows a playhead stepping every 320 ms, the crew card of each hit lights and the visitor
+ *  hops while it plays, Sound off says the pictures move instead, Mix it up gives every row two
+ *  hits, the speed control is there for 5–8 only, and there is no Keep (no false save receipt). */
+async function soundWorkshopBeat(cell) {
+  const { page } = cell;
+  const pads = page.locator('[data-beat-pad]');
+  assert.equal(await pads.count(), 24, 'Sound Workshop: a 3 × 8 beat grid');
+  const pad = page.locator('[data-beat-pad="star:1"]');
+  assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: star harp step 2 starts off');
+  await cell.press(pad);
+  assert.equal(await pad.getAttribute('aria-pressed'), 'true', 'Sound Workshop: a tap turns a pad on');
+  await cell.press(pad);
+  assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: a second tap turns it off');
+  assert.equal(await page.locator('[data-beat-sound-off]').count(), 1, 'Sound Workshop: with Sound off the chip says the pictures move instead');
+  const tempo = cell.months >= 60 && cell.months < 108;
+  assert.equal(await page.locator('[data-beat-tempo]').count(), tempo ? 1 : 0, `Sound Workshop: the speed control is for ages 5–8 only (${cell.months} months)`);
+  assert.equal(await page.locator('.s3-beat').getByText(/keep/i).count(), 0, 'Sound Workshop: no Keep my beat without a saved kind for it');
+  await minTarget(page.locator('[data-beat-play], [data-beat-remix], [data-beat-speed]'), 'Sound Workshop controls');
+  const play = page.locator('[data-beat-play]');
+  await cell.press(play);
+  assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');
+  assert.equal(await page.locator('[data-beat-pad][data-col]').count(), 3, 'Sound Workshop: the playhead marks one step of all three rows');
+  assert.equal(await page.locator('[data-beat-pad="star:0"][data-col]').count(), 1, 'Sound Workshop: the playhead starts at step 1');
+  assert.deepEqual(await page.locator('[data-beat-card][data-hit]').evaluateAll(els => els.map(el => el.dataset.beatCard)), ['star', 'drum'], 'Sound Workshop: the crew on step 1 light up (Sound off: the pictures move)');
+  assert.equal(await page.locator('[data-studio3-cast="gobgob"][data-beat-dance]').count(), 1, 'Sound Workshop: the visitor hops while the beat plays');
+  await page.clock.runFor(330);
+  assert.equal(await page.locator('[data-beat-pad="star:1"][data-col]').count(), 1, 'Sound Workshop: 320 ms later the playhead is on step 2');
+  await page.clock.runFor(320);
+  assert.deepEqual(await page.locator('[data-beat-card][data-hit]').evaluateAll(els => els.map(el => el.dataset.beatCard)), ['chimes', 'drum'], 'Sound Workshop: step 3 lights the chimes and the drum');
+  await shot(cell, 'sound-workshop-playing');
+  await cell.press(page.locator('[data-beat-remix]'));
+  const rows = await page.locator('[data-beat-row]').evaluateAll(els => els.map(el => el.querySelectorAll('[data-beat-pad][aria-pressed="true"]').length));
+  assert.deepEqual(rows, [2, 2, 2], 'Sound Workshop: Mix it up gives every row two hits');
+  await cell.press(play);
+  assert.equal(await page.locator('[data-beat-pad][data-col]').count(), 0, 'Sound Workshop: Stop hides the playhead');
+  assert.equal(await page.locator('[data-beat-dance]').count(), 0, 'Sound Workshop: the visitor rests when the beat stops');
+  await noOverflow(page, 'Sound Workshop beat');
+}
+
 async function part2Rooms(cell, record) {
   const { page } = cell;
   await cell.go();
@@ -375,6 +415,7 @@ async function part2Rooms(cell, record) {
     await portal(cell, room);
     await noOverflow(page, `room ${room}`);
     await shot(cell, `room-${room}`);
+    if (room === 'sound') await soundWorkshopBeat(cell);
     const spots = await page.locator('[data-studio3-spot]').evaluateAll(els => els.map(el => ({ key: el.dataset.studio3Spot, opens: el.hasAttribute('aria-expanded') })));
     assert.equal(await page.locator('[data-studio3-spot][disabled], [data-studio3-spot][aria-disabled="true"]').count(), 0, `${room}: nothing is shown locked`);
     rooms[room] = [];
