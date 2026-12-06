@@ -5,7 +5,7 @@
  */
 import { collection, doc, getDoc, getDocs, runTransaction } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
-import { SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, mergeMarkers, parseMarker, serializeMarker, type Row, type ScopeMarker } from "./scopeHomes";
+import { SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, changedAtOf, householdAfterChildErase, mergeMarkers, parseMarker, resolveCarryWrite, serializeMarker, type CarryDecision, type CarryOp, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
 
@@ -95,4 +95,59 @@ export async function readAccountHome(uid: string | null | undefined, name: stri
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
   return readJsonArray(accountHomeKey(name));
+}
+
+const opId = <T extends Row>(op: CarryOp<T>): string => (op.kind === "put" ? op.row.id : op.id);
+
+/**
+ * One carry write (copy-forward, C rewrite or C removal), applied against the household row as it
+ * stands when the write lands, never blindly from the carry's snapshot: signed in, inside one
+ * transaction that re-reads the row (resolveCarryWrite: unchanged → as computed; changed since the
+ * snapshot → merged, or skipped), so a co-parent's answer or the owner's own action that landed
+ * while the carry ran is never replaced by the stale copy. Returns what was decided and whether it
+ * was applied here. In the sandbox the decision is made against this device's current row and left
+ * to the caller to apply (useChildCollection holds the sandbox state the write must go through).
+ */
+export async function carryWrite<T extends Row>(
+  uid: string | null | undefined,
+  name: string,
+  op: CarryOp<T>,
+  merge?: (a: T, b: T) => T,
+  /** Not signed in: the row as this device's collection holds it now (default: its stored copy). */
+  localRow?: (id: string) => T | null,
+): Promise<{ decision: CarryDecision<T>; applied: boolean }> {
+  const changedAt = changedAtOf(name) as (row: T) => string | undefined;
+  const id = opId(op);
+  if (remoteActive(uid)) {
+    const ref = doc(db!, `users/${uid}/${name}`, id);
+    const decision = await runTransaction(db!, async (tx) => {
+      const snap = await tx.get(ref);
+      const current = snap.exists() ? ({ ...(snap.data() as object), id } as T) : null;
+      const d = resolveCarryWrite(op, current, changedAt, merge);
+      if (d.action === "set") tx.set(ref, d.row as Record<string, unknown>);
+      else if (d.action === "delete") tx.delete(ref);
+      return d;
+    });
+    return { decision, applied: true };
+  }
+  const current = localRow ? localRow(id) : (readJsonArray(accountHomeKey(name)).find((r) => !!r && typeof r === "object" && (r as Row).id === id) as T | undefined) ?? null;
+  return { decision: resolveCarryWrite(op, current, changedAt, merge), applied: false };
+}
+
+/**
+ * A child's erase on one household date, against the date as it stands now (one transaction that
+ * re-reads it): the child is taken off what is stored when the write lands, and the date goes only
+ * when that stored copy names no one else, so a co-parent's answer or the owner's edit made after
+ * the erase read the household is never replaced by the earlier copy. Returns what it did.
+ */
+export async function eraseChildFromHouseholdDate(uid: string, name: string, id: string, childId: string): Promise<"rewritten" | "removed" | "none"> {
+  const ref = doc(db!, `users/${uid}/${name}`, id);
+  return runTransaction(db!, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return "none" as const;
+    const { rewrite, remove } = householdAfterChildErase([{ ...(snap.data() as object), id } as Row & { childIds?: unknown }], childId);
+    if (remove.length) { tx.delete(ref); return "removed" as const; }
+    if (rewrite.length) { tx.set(ref, rewrite[0] as Record<string, unknown>); return "rewritten" as const; }
+    return "none" as const;
+  });
 }

@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
 import { api } from "./api";
 import { purgeComicPages } from "./comicPageStore";
@@ -11,7 +11,7 @@ import type { PortableBookAssets } from "./library/bookAssetExportContract";
 import { sweepChildLocalState } from "./childLocalState";
 import { familyWayExport } from "./familyWay";
 import { childSinkIds, subcollectionSinkId, validEraseCount, type SinkErasure } from "./childDataSinks";
-import { ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, accountHomeKey, householdAfterChildErase, readAccountHome } from "./scopeMigration";
+import { ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, accountHomeKey, eraseChildFromHouseholdDate, householdAfterChildErase, readAccountHome } from "./scopeMigration";
 import { ChildProfile, DeletionReceipt } from "../types";
 
 /** Per-child subcollections that hold parent-generated data. */
@@ -297,11 +297,11 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       const snap = await getDocs(collection(db, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`));
       const rows = snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as { id: string; childIds?: unknown });
       const { rewrite, remove } = householdAfterChildErase(rows, childId);
-      await Promise.all([
-        ...remove.map((id) => deleteDoc(doc(db!, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`, id))),
-        ...rewrite.map((row) => setDoc(doc(db!, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`, row.id), row as Record<string, unknown>)),
-      ]);
-      sinks["household:planDates"] = remove.length + rewrite.length;
+      // Each touched date is rewritten against what is stored when the write lands (a transaction
+      // that re-reads it), never from this earlier read: a co-parent's answer or an edit made
+      // meanwhile survives, and the child still comes off.
+      const done = await Promise.all([...remove, ...rewrite.map((r) => r.id)].map((id) => eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId)));
+      sinks["household:planDates"] = done.filter((d) => d !== "none").length;
     } catch {
       sinks["household:planDates"] = "not-reached";
       cacheClean = false;

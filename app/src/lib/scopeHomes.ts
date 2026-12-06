@@ -199,6 +199,55 @@ export interface HomeFirst<T extends Row> {
   ledger: CarryLedger;
   /** Household rows an old client deleted at their source, unchanged since the carry: delete them. */
   remove: string[];
+  /**
+   * The same writes (copyForward, then remove) as guarded operations: each carries the household
+   * row's version (its write time, null when absent) in THIS snapshot, so the write is applied
+   * against the row as it stands when it lands, never blindly over a write made since
+   * (resolveCarryWrite; lib/scopeMigration.ts carryWrite runs it in a transaction).
+   */
+  ops: CarryOp<T>[];
+}
+
+/**
+ * One carry write against the household row it was computed from. `expected` is that row's
+ * version in the snapshot (carryVersion: its write time, "" when it has none, null when the
+ * household had no row). `onlyIfUnchanged` marks a C rewrite (a carried child taken off a date),
+ * which holds only while the household copy is the one the ledger recorded.
+ */
+export type CarryOp<T extends Row> =
+  | { kind: "put"; row: T; expected: string | null; onlyIfUnchanged?: boolean }
+  | { kind: "remove"; id: string; expected: string | null };
+
+export type CarryDecision<T extends Row> = { action: "set"; row: T } | { action: "delete" } | { action: "skip" };
+
+/** A household row's version for a carry guard: its write time ("" without one), null when there is no row. */
+export function carryVersion<T extends Row>(row: T | null | undefined, changedAt?: (row: T) => string | undefined): string | null {
+  return row ? (changedAt?.(row) ?? "") : null;
+}
+
+/**
+ * What a carry write does to the household row as it stands NOW (`current`, read inside the
+ * transaction). Unchanged since the snapshot (same version): the write goes as computed. Changed
+ * (a co-parent's answer, the owner's own take, cancel or edit landed while the carry ran):
+ *   - a removal or a C rewrite is skipped (both hold only for the copy the ledger recorded);
+ *   - a row deleted since the snapshot stays deleted (the old row is never resurrected over it);
+ *   - given a merge function, the carried row is merged into the current one (household dates keep every
+ *     field group's latest line, so a newer answer is never replaced by the stale copy);
+ *   - without one, the carried row goes only when it is a newer write than the current one.
+ */
+export function resolveCarryWrite<T extends Row>(
+  op: CarryOp<T>,
+  current: T | null,
+  changedAt?: (row: T) => string | undefined,
+  merge?: (a: T, b: T) => T,
+): CarryDecision<T> {
+  const now = carryVersion(current, changedAt);
+  const unchanged = now === op.expected;
+  if (op.kind === "remove") return unchanged && current ? { action: "delete" } : { action: "skip" };
+  if (unchanged) return { action: "set", row: op.row };
+  if (!current || op.onlyIfUnchanged) return { action: "skip" };
+  if (merge) return { action: "set", row: { ...merge(current, op.row), id: op.row.id } };
+  return (changedAt?.(op.row) ?? "") > (changedAt?.(current) ?? "") ? { action: "set", row: op.row } : { action: "skip" };
 }
 
 /**
@@ -335,7 +384,12 @@ export function homeFirst<T extends Row>(
   for (const [id, row] of late) carried.set(id, row);
   const copyForward = [...carried.values(), ...[...rewritten.values()].filter((r) => !carried.has(r.id))];
   const shown = home.filter((r) => !late.has(r.id) && !removed.has(r.id)).map((r) => rewritten.get(r.id) ?? r);
-  return { rows: [...shown, ...[...carried.values()]], copyForward, children, watermarks, ledger, remove: [...removed] };
+  const was = (id: string) => carryVersion(homeById.get(id), t);
+  const ops: CarryOp<T>[] = [
+    ...copyForward.map((row): CarryOp<T> => (carried.has(row.id) ? { kind: "put", row, expected: was(row.id) } : { kind: "put", row, expected: was(row.id), onlyIfUnchanged: true })),
+    ...[...removed].map((id): CarryOp<T> => ({ kind: "remove", id, expected: was(id) })),
+  ];
+  return { rows: [...shown, ...[...carried.values()]], copyForward, children, watermarks, ledger, remove: [...removed], ops };
 }
 
 /**

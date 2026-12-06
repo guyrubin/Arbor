@@ -47,7 +47,7 @@ describe("A2-03 · read the new home first, fall back to the old rows", () => {
     expect(r.rows.map((x) => x.id)).toEqual(["b"]);
     expect(r.children).toEqual(["leni"]);
     const done = homeFirst<Date_>([d("b")], [], ["dylan", "leni"]);
-    expect(done).toEqual({ rows: [d("b")], copyForward: [], children: [], watermarks: {}, ledger: {}, remove: [] });
+    expect(done).toEqual({ rows: [d("b")], copyForward: [], children: [], watermarks: {}, ledger: {}, remove: [], ops: [] });
   });
 
   it("the earlier child (the active child, listed first) wins a shared id; read marks keep the later open", () => {

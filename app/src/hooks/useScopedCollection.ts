@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useChildCollection, type ChildCollection, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, adoptStoredMarker, changedAtOf, dropCarriedChild, homeFirst, readLegacyRowsChecked, readMarker, writeMarker, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, readLegacyRowsChecked, readMarker, writeMarker, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -101,18 +101,29 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
 
   // The copy-forward, once the new home's read is confirmed (never from a cache or error snapshot).
   const { upsert, remove, loaded, error, confirmed } = col;
+  // Not signed in, a carry write is decided against the rows this device holds at that moment.
+  // (A stable holder from useState, refreshed each render, works as a ref.)
+  const [homeRows] = useState(() => ({ current: col.items }));
+  homeRows.current = col.items;
   useEffect(() => {
     if (!enabled || !current || !loaded || error || !confirmed) return;
     if (merged.children.length === 0 && merged.copyForward.length === 0 && merged.remove.length === 0 && Object.keys(merged.watermarks).length === 0 && Object.keys(merged.ledger).length === 0) return;
     const lock = key;
     if (carrying.has(lock)) return;
     carrying.add(lock);
-    const { copyForward, children, watermarks, ledger } = merged;
+    const { ops, children, watermarks, ledger } = merged;
     void (async () => {
       try {
-        for (const row of copyForward) await upsert(row, { awaitServer: true });
-        // C: a carried row its old client deleted (household copy untouched since the carry).
-        for (const id of merged.remove) await remove(id, { awaitServer: true });
+        // Each copy-forward, C rewrite and C removal is applied against the household row as it
+        // stands when the write lands (carryWrite: a transaction that re-reads it), never from this
+        // snapshot: a co-parent's answer or the owner's own action made while the carry runs is
+        // merged with or kept, never replaced by the stale copy.
+        for (const op of ops) {
+          const { decision, applied } = await carryWrite<T>(uid, name, op, merge, (id) => homeRows.current.find((r) => r.id === id) ?? null);
+          if (applied) continue;
+          if (decision.action === "set") await upsert(decision.row, { awaitServer: true });
+          else if (decision.action === "delete") await remove(op.kind === "put" ? op.row.id : op.id, { awaitServer: true });
+        }
         // The marker last: a failed copy leaves the watermark where it was, so the next read carries again.
         // writeMarker merges with the stored marker (B), so a stale read never drops a child or a watermark.
         const sources: NonNullable<ScopeMarker["sources"]> = {};
@@ -134,7 +145,7 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
         carrying.delete(lock);
       }
     })();
-  }, [enabled, current, loaded, error, confirmed, merged, key, uid, name, upsert]);
+  }, [enabled, current, loaded, error, confirmed, merged, key, uid, name, upsert, remove, merge]);
 
   const ready = col.loaded && (!enabled || !!current);
   return { ...col, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };

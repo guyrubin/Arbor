@@ -28,6 +28,8 @@ const fx = vi.hoisted(() => ({
   /** Owned Storage objects actually written for the fixture child (and sibling). */
   objects: new Set<string>(),
   firebaseEnabled: true,
+  /** Runs once, right after the household's dates are read (a write landing while the erase runs). */
+  afterHouseholdRead: null as null | (() => void),
 }));
 
 vi.mock("./firebase", () => ({
@@ -43,11 +45,25 @@ vi.mock("firebase/firestore", () => {
     doc: (_db: unknown, path: string, id?: string) => ({ path: id ? `${path}/${id}` : path }),
     getDocs: async (path: string) => {
       if (path.endsWith(`/${fx.failCollection}`) && fx.failCollection) throw new Error("synthetic source unavailable");
-      return { docs: children(path).map((p) => ({ id: p.split("/").at(-1), ref: { path: p }, data: () => fx.docs.get(p) })) };
+      const docs = children(path).map((p) => ({ id: p.split("/").at(-1), ref: { path: p }, data: (() => { const v = fx.docs.get(p); return () => v; })() }));
+      if (path.endsWith("/householdPlanDates") && fx.afterHouseholdRead) { const hook = fx.afterHouseholdRead; fx.afterHouseholdRead = null; hook(); }
+      return { docs };
     },
     deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); },
     // A2-03: the household's dates are rewritten without the erased child (doc(db, col, id)).
     setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, row); },
+    // ...against the date as stored when the write lands (one transaction that re-reads it).
+    runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
+      const writes: Array<() => void> = [];
+      const tx = {
+        get: async (ref: { path: string }) => { const v = fx.docs.get(ref.path); return { exists: () => !!v, data: () => v }; },
+        set: (ref: { path: string }, row: Record<string, unknown>) => { writes.push(() => fx.docs.set(ref.path, row)); },
+        delete: (ref: { path: string }) => { writes.push(() => fx.docs.delete(ref.path)); },
+      };
+      const out = await fn(tx);
+      for (const w of writes) w();
+      return out;
+    },
   };
 });
 vi.mock("./api", () => ({
@@ -182,6 +198,7 @@ beforeEach(() => {
   fx.failCollection = "";
   fx.serverErase = "ok";
   fx.firebaseEnabled = true;
+  fx.afterHouseholdRead = null;
   fx.erased = { memoryEvents: 3, shares: 1, consents: 2, consultRequests: 1 };
   local = new MemStore();
   session = new MemStore();
@@ -272,6 +289,23 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
     expect(fx.docs.get(`${home}/family`)).toEqual({ id: "family", title: "Family day" });
     expect(fx.docs.has(`users/${UID}/parentSavedLearn/serve-and-return`)).toBe(true);
+  });
+
+  it("A2-03 review 6: a write that lands on a household date while the erase runs survives; the child still comes off", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING], request: { status: "asked" }, updatedAt: "2026-12-06T09:00:00.000Z" });
+    fx.docs.set(`${home}/only`, { id: "only", title: "School pickup", childIds: [CHILD], updatedAt: "2026-12-06T09:00:00.000Z" });
+    // After the erase read the household, the co-parent answers yes on the shared date, and the
+    // owner adds the sibling to the date that named only this child.
+    fx.afterHouseholdRead = () => {
+      fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING], request: { status: "accepted" }, updatedAt: "2026-12-06T10:00:00.000Z" });
+      fx.docs.set(`${home}/only`, { id: "only", title: "School pickup", childIds: [CHILD, SIBLING], updatedAt: "2026-12-06T10:00:00.000Z" });
+    };
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(receipt.sinks!["household:planDates"]).toBe(2);
+    expect(fx.docs.get(`${home}/both`)).toEqual({ id: "both", title: "School fair", childIds: [SIBLING], request: { status: "accepted" }, updatedAt: "2026-12-06T10:00:00.000Z" });
+    // The date now names the sibling too, so it stays (without the erased child).
+    expect(fx.docs.get(`${home}/only`)).toEqual({ id: "only", title: "School pickup", childIds: [SIBLING], updatedAt: "2026-12-06T10:00:00.000Z" });
   });
 
   it("A2-03 review 5: a family date (no childIds) stays whatever its title says; only dates naming the child by id change", async () => {
