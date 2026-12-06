@@ -15,11 +15,20 @@ const db = vi.hoisted(() => ({ rows: new Map<string, Record<string, unknown>>(),
 vi.mock("firebase-admin/app", () => ({ getApps: () => [{}], initializeApp: vi.fn(), applicationDefault: vi.fn() }));
 vi.mock("firebase-admin/firestore", () => {
   const snap = (path: string) => ({ id: path.split("/").at(-1), exists: db.rows.has(path), data: () => db.rows.get(path) });
-  const query = (path: string, from = ""): any => ({
-    where: (_f: string, _op: string, v: string) => query(path, v),
-    orderBy: () => query(path, from),
-    limit: () => query(path, from),
-    get: async () => ({ docs: [...db.rows.keys()].filter((k) => k.startsWith(`${path}/`) && !k.slice(path.length + 1).includes("/")).map(snap).filter((s) => String(s.data()?.date ?? "") >= from) }),
+  // Ranged reads honour orderBy("date") (then the document id, as Firestore does), limit and startAfter.
+  type Q = { from: string; ordered: boolean; lim?: number; after?: { date: string; id: string } };
+  const key = (s: { id?: string; data: () => any }) => [String(s.data()?.date ?? ""), String(s.id ?? "")] as const;
+  const query = (path: string, q: Q = { from: "", ordered: false }): any => ({
+    where: (_f: string, _op: string, v: string) => query(path, { ...q, from: v }),
+    orderBy: () => query(path, { ...q, ordered: true }),
+    limit: (n: number) => query(path, { ...q, lim: n }),
+    startAfter: (s: { id: string; data: () => any }) => query(path, { ...q, after: { date: key(s)[0], id: key(s)[1] } }),
+    get: async () => {
+      let docs = [...db.rows.keys()].filter((k) => k.startsWith(`${path}/`) && !k.slice(path.length + 1).includes("/")).map(snap).filter((s) => String(s.data()?.date ?? "") >= q.from);
+      if (q.ordered) docs = docs.sort((a, b) => key(a)[0].localeCompare(key(b)[0]) || key(a)[1].localeCompare(key(b)[1]));
+      if (q.after) { const a = q.after; docs = docs.filter((s) => key(s)[0] > a.date || (key(s)[0] === a.date && key(s)[1] > a.id)); }
+      return { docs: q.lim === undefined ? docs : docs.slice(0, q.lim) };
+    },
   });
   const ref = (path: string): any => ({ path, id: path.split("/").at(-1), get: async () => snap(path), collection: (name: string) => ({ ...query(`${path}/${name}`), doc: (id: string) => ref(`${path}/${name}/${id}`) }) });
   return { getFirestore: () => ({ doc: ref, runTransaction: async (fn: any) => fn({
@@ -110,6 +119,27 @@ describe("FirestoreFamilyPlanCoParentSource", () => {
     expect(db.writes).toEqual([]);
     // With a live grant for every child, the family's dates are all theirs too.
     expect((await source.list(grant, co.uid, "2026-11-14", ["child-1", "child-2"]))?.dates.map((d) => d.id)).toEqual(["visit", "sibling-fair", "both", "family-asked", "family"]);
+  });
+
+  it("A2-03 review: siblings' dates never crowd a co-parent's own out of the household's page (the page is 60 dates they see)", async () => {
+    const source = new FirestoreFamilyPlanCoParentSource(createTestConfig());
+    db.rows.set(`users/${owner.uid}/children/child-2`, { name: "Synthetic sibling" });
+    const base = db.rows.get(`users/${owner.uid}/children/child-1/familyPlanDates/visit`) as Record<string, unknown>;
+    db.rows.delete(`users/${owner.uid}/children/child-1/familyPlanDates/visit`);
+    const { request: _r, ...unasked } = base;
+    // 70 of the sibling's dates in January (cancelled and done ones count toward a page too).
+    for (let i = 0; i < 70; i += 1) {
+      const day = `2099-01-${String((i % 28) + 1).padStart(2, "0")}`;
+      db.rows.set(HOUSEHOLD(`sib-${String(i).padStart(3, "0")}`), { ...unasked, id: `sib-${i}`, title: "Sibling's date", date: day, childIds: ["child-2"], ...(i % 3 === 0 ? { status: "cancelled" } : {}) });
+    }
+    // Their child's later date, with a request addressed to them.
+    db.rows.set(HOUSEHOLD("ask-later"), { ...base, id: "ask-later", title: "Later visit", date: "2099-02-10", childIds: ["child-1"] });
+    const plan = await source.list(grant, co.uid, "2026-11-14", ["child-1"]);
+    expect(plan?.dates.map((d) => [d.id, d.request?.forYou])).toEqual([["ask-later", true]]);
+    // A co-parent of both children still gets one page of 60 dates (cancelled ones dropped from it after the cut).
+    const both = await source.list(grant, co.uid, "2026-11-14", ["child-1", "child-2"]);
+    expect(both?.dates.some((d) => d.id === "ask-later")).toBe(false);
+    expect(both?.dates.length).toBe(60 - 20);
   });
 
   it("A2-03 (critic): a sibling's old rows not yet carried are read for a co-parent of that sibling only", async () => {

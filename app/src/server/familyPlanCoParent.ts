@@ -77,12 +77,15 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
     // forward (the grant's child first; an old row is stamped with its child), then only the
     // dates this adult's consent covers (coParentSeesDate).
     const kids = await ownerChildIds(this.db, grant.ownerUid, grant.childId);
-    const [child, rows] = await Promise.all([ref.get(), listHouseholdPlan(this.db, grant.ownerUid, kids, fromDay)]);
+    // The household's page is 60 dates this adult sees, not 60 of the household's (siblings' dates
+    // would otherwise crowd theirs out of the page, as the per-child page never did).
+    const sees = (d: FamilyPlanDate) => coParentSeesDate(d, actorUid, grantedChildIds, kids);
+    const [child, rows] = await Promise.all([ref.get(), listHouseholdPlan(this.db, grant.ownerUid, kids, fromDay, sees)]);
     if (!child.exists) return null;
     return {
       childName: text(child.data()?.name, 120),
       ownerEmail: grant.ownerEmail,
-      dates: rows.filter(isPlanDate).filter((d) => coParentSeesDate(d, actorUid, grantedChildIds, kids)).filter((d) => d.date >= fromDay).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 60).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
+      dates: rows.filter(isPlanDate).filter(sees).filter((d) => d.date >= fromDay).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 60).filter((d) => d.status !== "cancelled").map((d) => coParentDateView(d, actorUid)),
     };
   }
   async mutate(grant: ShareGrant, actor: Identity, dateId: string, change: Parameters<FamilyPlanCoParentSource["mutate"]>[3], grantedChildIds: readonly string[] = [grant.childId]): Promise<CoParentPlanDate> {

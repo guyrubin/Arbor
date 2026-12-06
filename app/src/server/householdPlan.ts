@@ -101,13 +101,39 @@ export async function findPlanDate(db: Firestore, ownerUid: string, childIds: st
   return { item: merged.rows.find((r) => r.id === dateId) ?? null, ref };
 }
 
-/** The household's plan: its rows, then the old rows of each listed child not yet carried, and any late old row. */
-export async function listHouseholdPlan(db: Firestore, ownerUid: string, childIds: readonly string[], fromDay?: string): Promise<FamilyPlanDate[]> {
+/**
+ * The household's plan: its rows, then the old rows of each listed child not yet carried, and any late old row.
+ * With `fromDay`, each source is read a page of 60 dates from that day on. `keep` (a reader that sees only
+ * some of the household, e.g. a co-parent's grant) makes the household's page 60 dates it keeps: the
+ * household holds every child's dates, so a page of 60 cut before that filter would let siblings' dates
+ * (cancelled and done ones too) crowd out the reader's own. Further pages are read until 60 kept rows or
+ * the end; every row read is returned (the caller filters after the merge, as before).
+ */
+export async function listHouseholdPlan(db: Firestore, ownerUid: string, childIds: readonly string[], fromDay?: string, keep?: (row: FamilyPlanDate) => boolean): Promise<FamilyPlanDate[]> {
   const col = ownerDoc(db, ownerUid).collection(HOUSEHOLD_PLAN_COLLECTION);
-  const rowsOf = async (q: FirebaseFirestore.Query) => (await q.get()).docs.map((d) => ({ ...(d.data() as object), id: d.id }) as FamilyPlanDate);
+  const toRow = (d: FirebaseFirestore.QueryDocumentSnapshot) => ({ ...(d.data() as object), id: d.id }) as FamilyPlanDate;
+  const rowsOf = async (q: FirebaseFirestore.Query) => (await q.get()).docs.map(toRow);
   const PAGE = 60;
   const ranged = (q: FirebaseFirestore.Query) => (fromDay ? q.where("date", ">=", fromDay).orderBy("date").limit(PAGE) : q);
-  const [home, marker] = await Promise.all([rowsOf(ranged(col)), householdMarker(db, ownerUid)]);
+  const householdRows = async (): Promise<FamilyPlanDate[]> => {
+    if (!fromDay || !keep) return rowsOf(ranged(col));
+    const rows: FamilyPlanDate[] = [];
+    let kept = 0;
+    let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    for (;;) {
+      let q = ranged(col);
+      if (cursor) q = q.startAfter(cursor);
+      const docs = (await q.get()).docs;
+      for (const d of docs) {
+        const row = toRow(d);
+        rows.push(row);
+        if (isPlanDate(row) && keep(row)) kept += 1;
+      }
+      if (docs.length < PAGE || kept >= PAGE) return rows;
+      cursor = docs[docs.length - 1];
+    }
+  };
+  const [home, marker] = await Promise.all([householdRows(), householdMarker(db, ownerUid)]);
   const legacy = [];
   const complete: string[] = [];
   for (const childId of childIds) {
