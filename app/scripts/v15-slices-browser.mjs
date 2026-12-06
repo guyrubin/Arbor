@@ -43,9 +43,10 @@ function App(){const [n,render]=useState(0);
 createRoot(document.getElementById('root')).render(<App/>);`;
 
 const modules = {
-  ArborContext: `const arbor=()=>({childProfile:{id:window.fixture.child,name:'Sam Example',gender:null,birthDate:'2023-08-01'},milestones:[],behaviorLogs:[],plansConfirmed:true,
+  ArborContext: `import {applyRoutineStep} from './src/lib/routineTemplates';const arbor=()=>({childProfile:{id:window.fixture.child,name:'Sam Example',gender:null,birthDate:'2023-08-01'},milestones:[],behaviorLogs:[],plansConfirmed:true,
     setRoutineRun:(plan,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'run',plan,resolve:()=>{window.plan=plan;resolve();setTimeout(()=>window.rerender(),0);},reject});}),
-    setRoutineRunStep:(plan,day,idx,tick,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'step',plan,idx,resolve,reject});})});export const useArbor=arbor;export const useArborOptional=arbor;`,
+    setRoutineRunStep:(plan,day,idx,tick,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'step',plan,idx,resolve,reject});}),
+    setRoutineStep:(plan,day,ref,done,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'set',plan,ref,done,resolve:()=>{const r=applyRoutineStep(window.plan,day,ref,done);if(r.outcome==='set')window.plan=r.plan;resolve(r);setTimeout(()=>window.rerender(),0);},reject});})});export const useArbor=arbor;export const useArborOptional=arbor;`,
   LanguageContext: `import {translate} from './src/lib/i18n';export const useLanguage=()=>({uiLang:window.fixture.lang,t:(k,v)=>translate(window.fixture.lang,k,v)});`,
   celebrate: `export const celebrate=()=>{};`,
 };

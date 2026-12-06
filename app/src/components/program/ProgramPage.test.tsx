@@ -244,7 +244,7 @@ describe("B-PROG-05 — the container and the door", () => {
   const src = (rel: string) => readFileSync(path.resolve(__dirname, rel), "utf8");
   it("the container writes only what the engine returns (enrol · pause · resume · finish · baseline)", () => {
     const s = src("./ProgramPage.tsx");
-    for (const fn of ["enrolInProgram(", "pauseEnrolment(", "resumeEnrolment(", "finishEnrolment(", "captureBaseline("]) expect(s).toContain(fn);
+    for (const fn of ["enrolInProgram(", "pauseEnrolment(", "resumeEnrolmentSet(", "finishEnrolment(", "captureBaseline("]) expect(s).toContain(fn);
     expect(s).toContain('useChildCollection<ProgramEnrolment>(childId, "programs")');
     // ONE stamp literal on the page
     expect((s.match(/"data-primary-move"/g) || []).length).toBe(1);

@@ -242,3 +242,45 @@ export function markRoutineCelebrated(plan: ActionPlan, dayKey: string): ActionP
   if (routineIdOfPlan(plan) === null) return plan;
   return { ...plan, routineCelebratedOn: dayKey };
 }
+
+/* ── Arbor 3.0 V15 CC-03: a step is set, never toggled ─────────────────────
+   Two caregivers (or two tabs) can act on the same plan and day. A write names
+   the step it saw: its index AND its words (the step-text fingerprint; template
+   steps carry no id). The owner applies it to the plan AS STORED at write time
+   (a Firestore transaction, or the sandbox's fresh read): words that no longer
+   sit at that index are "stale" and nothing is written; a step already in the
+   asked state is a "noop" (same receipt, no write, never a toggle-off). The
+   data shape is unchanged: `routineRuns[day]` still holds indexes. */
+
+/** The step a caregiver saw: its place on the board and its words. */
+export type RoutineStepRef = { idx: number; text: string };
+export type RoutineStepOutcome = "set" | "noop" | "stale";
+export type RoutineStepResult = { outcome: RoutineStepOutcome; plan: ActionPlan; celebrates: boolean };
+
+/** The board's step words, in order, across the plan's phases. */
+export function routineStepTexts(plan: Pick<ActionPlan, "phases">): string[] {
+  return (plan.phases ?? []).flatMap((ph) => (ph.steps ?? []).map((s) => s.text));
+}
+
+/** Whether `ref` still names the same step on `plan` (index and words both). */
+export function routineStepMatches(plan: Pick<ActionPlan, "phases">, ref: RoutineStepRef): boolean {
+  return Number.isInteger(ref.idx) && ref.idx >= 0 && routineStepTexts(plan)[ref.idx] === ref.text;
+}
+
+/**
+ * Set step `ref` done (or not done) on `dayKey` of the STORED plan. Idempotent:
+ * the same call twice gives one write and then a noop. The write that finishes
+ * a day not yet celebrated on any device also marks it celebrated.
+ */
+export function applyRoutineStep(plan: ActionPlan | undefined, dayKey: string, ref: RoutineStepRef, done: boolean, keepDays = ROUTINE_RUN_KEEP_DAYS): RoutineStepResult {
+  if (!plan || routineIdOfPlan(plan) === null || !routineStepMatches(plan, ref)) {
+    return { outcome: "stale", plan: plan as ActionPlan, celebrates: false };
+  }
+  const today = routineRunToday(plan, dayKey);
+  if (today.includes(ref.idx) === done) return { outcome: "noop", plan, celebrates: false };
+  const run = done ? [...today, ref.idx].sort((x, y) => x - y) : today.filter((i) => i !== ref.idx);
+  const runs = prunedRuns({ ...(plan.routineRuns ?? {}), [dayKey]: run }, dayKey, routineStepCount(plan), keepDays);
+  const next: ActionPlan = { ...plan, routineRuns: runs };
+  const celebrates = done && isRoutineRunComplete(next, dayKey) && !routineCelebrated(plan, dayKey);
+  return { outcome: "set", plan: celebrates ? markRoutineCelebrated(next, dayKey) : next, celebrates };
+}

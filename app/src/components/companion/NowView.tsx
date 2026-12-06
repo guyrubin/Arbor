@@ -14,7 +14,7 @@ import { programSharedObjectOn } from "../../lib/programs/sharedObject";
 import ProgramBookHandback from "../program/ProgramBookHandback";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { planString } from "../../lib/plans/planStrings";
-import { leadPlan, nightMomentText, recordNight, unrecordNight } from "../../lib/plans/planWeek";
+import { leadPlan, nightMomentText, nightSet } from "../../lib/plans/planWeek";
 import type { PlanBookDoc } from "../../lib/library/plans/planBookDoc";
 import { dayKey } from "../../practice/signals";
 import { isObservationAction, type ActionLoopEntry } from "../../actionLoop/model";
@@ -602,14 +602,14 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
           bedtimeFrom={childProfile.bedtimeFrom ?? null} routine={bedtimeRoutine ? { label: localized(bedtimeRoutine.routine.title, lang), complete: bedtimeRoutine.complete } : null}
           source={planWhy} titleId={`${id}-plan`} primaryAttrs={MOVE_STAMP} onOpen={openPlan}
           onRead={() => goToRoute("plans", { challenge: plan.def.id, printout: "1" })}
-          onUndoNight={() => void planRows.upsert(unrecordNight(plan.doc, now))} />
+          onUndoNight={() => void planRows.transact(plan.doc.id, (stored) => nightSet(stored, "undo", now)).catch(() => {})} />
         : lead === "planNight" && plan ? <section className="now-loop-lead" data-module="now-plan-night" aria-labelledby={`${id}-plan`}>
           {/* H04: bedtime leads — tonight's night of the plan book, "Open the book" the one primary. */}
           <NowChallengePlan plan={plan} lang={lang} childName={name} now={now} evening={loop.evening} copy={v10}
             primaryAttrs={MOVE_STAMP}
             trail={{ label: hc.nightOf(Math.min(plan.day, plan.doc.durationDays), plan.doc.durationDays), aria: hc.nightsAria(Math.min(plan.day, plan.doc.durationDays), plan.doc.durationDays) }}
-            onNight={(happened) => { if (happened) void planRows.upsert(recordNight(plan.doc, now)); }}
-            onUndoNight={() => void planRows.upsert(unrecordNight(plan.doc, now))}
+            onNight={(happened) => { if (happened) void planRows.transact(plan.doc.id, (stored) => nightSet(stored, "record", now)).catch(() => {}); }}
+            onUndoNight={() => void planRows.transact(plan.doc.id, (stored) => nightSet(stored, "undo", now)).catch(() => {})}
             onJournal={() => void addMoment(nightMomentText(plan.def, lang, name))}
             onOpen={openPlan} />
         </section> : lead === "visit" && visit ? <section className="now-lead arbor-depth-primary" data-module="now-visit" aria-labelledby={`${id}-visit`}>
@@ -693,8 +693,8 @@ function NowContent({ topic, onTopicCreate, onTopicOpen, onTalkOpen }: NowViewPr
   // H04: when the plan book is the Focus, Tonight's step is not drawn again in "Waiting for you".
   if (lead !== "urgent" && lead !== "planNight" && plan) waiting.push({ key: "tonight", when: v10.whenTonight, sub: v10.whenTonightSub, current: !showNotice, grow: 2, body:
     <NowChallengePlan plan={plan} lang={lang} childName={name} now={now} evening={loop.evening} copy={v10}
-      onNight={(happened) => { if (happened) void planRows.upsert(recordNight(plan.doc, now)); }}
-      onUndoNight={() => void planRows.upsert(unrecordNight(plan.doc, now))}
+      onNight={(happened) => { if (happened) void planRows.transact(plan.doc.id, (stored) => nightSet(stored, "record", now)).catch(() => {}); }}
+      onUndoNight={() => void planRows.transact(plan.doc.id, (stored) => nightSet(stored, "undo", now)).catch(() => {})}
       onJournal={() => void addMoment(nightMomentText(plan.def, lang, name))}
       onOpen={openPlan} /> });
   else if (plansDoor && lead !== "planNight") waiting.push({ key: "tonight", when: v10.whenTonight, body: plansDoor });

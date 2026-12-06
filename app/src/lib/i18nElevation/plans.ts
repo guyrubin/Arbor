@@ -94,6 +94,7 @@ export const en: Record<string, string> = {
   "elev.plans.routineRun.current.next": "Then: {step}",
   "elev.plans.routineRun.current.done": "Mark this step done",
   "elev.plans.routineRun.current.undo": "Undo: {step}",
+  "elev.plans.routineRun.stale": "This changed on another device; here's the current step.",
 };
 
 export const he: Record<string, string> = {
@@ -166,4 +167,5 @@ export const he: Record<string, string> = {
   "elev.plans.routineRun.current.next": "אחר כך: {step}",
   "elev.plans.routineRun.current.done": "לסמן שהצעד נעשה",
   "elev.plans.routineRun.current.undo": "לבטל את הסימון: {step}",
+  "elev.plans.routineRun.stale": "זה השתנה במכשיר אחר; זה הצעד הנוכחי.",
 };

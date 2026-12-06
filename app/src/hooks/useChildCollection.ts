@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { collection, deleteDoc, doc, limit as fbLimit, onSnapshot, orderBy, query, setDoc, writeBatch, type QuerySnapshot } from "firebase/firestore";
+import { collection, deleteDoc, doc, limit as fbLimit, onSnapshot, orderBy, query, runTransaction, setDoc, writeBatch, type QuerySnapshot } from "firebase/firestore";
 import { db, firebaseEnabled } from "../lib/firebase";
 import { useAuth } from "../context/AuthContext";
 import { clearSyncError, getSyncSnapshot, reportSyncError, subscribeSyncStatus } from "../lib/syncStore";
 import { markSynced, trackPendingWrite } from "../lib/offline/freshnessStore";
 import { settleOrQueue, snapshotWritesConfirmed } from "../lib/firestoreWrite";
 import { sameLocalHistoryRows } from "../lib/historyWindow";
+import { transactRows, type TransactFn } from "../lib/rowTransact";
 
 type WithId = { id: string };
 
@@ -57,6 +58,14 @@ export interface ChildCollection<T extends WithId> {
   remove: (id: string, options?: ChildWriteOptions) => Promise<void>;
   /** Replace the whole collection in one shot (sandbox: state; remote: batch). */
   replaceAll: (next: T[]) => Promise<void>;
+  /**
+   * V15 CC-03: read-modify-write one row against the row AS STORED, so two
+   * tabs or devices never overwrite each other with a stale copy. Online: a
+   * Firestore transaction (it waits for the server). Offline: the row this
+   * phone last read, written as an upsert would be (kept on this phone).
+   * Sandbox: a fresh read of localStorage, where another tab writes too.
+   */
+  transact: <R>(id: string, fn: TransactFn<T, R>) => Promise<R>;
 }
 
 export type CollectionOpts<T> = { seed?: T[]; sandboxSeed?: T[]; orderByField?: string; orderDir?: "asc" | "desc"; max?: number; trackConfirmation?: boolean; acceptCachedNoPendingWrites?: boolean };
@@ -307,6 +316,46 @@ export function useChildCollection<T extends WithId>(
     catch { return false; }
   }, [scope, storedReceipt, loaded, error, confirmed, remote, items, lsKey]);
 
+  const transact = useCallback(
+    async <R,>(id: string, fn: TransactFn<T, R>): Promise<R> => {
+      if (scopeRef.current !== scope) throw new Error("The active child changed");
+      if (remote && db && uid) {
+        const ref = doc(db, colPath(uid), id);
+        const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+        let result: R;
+        if (offline) {
+          // No transaction offline: the phone's own copy, queued like an upsert.
+          const step = fn(itemsRef.current.find((r) => r.id === id));
+          result = step.result;
+          if (step.write) {
+            const write = setDoc(ref, { ...step.write, id } as Record<string, unknown>);
+            trackPendingWrite(write);
+            await settleOrQueue(write);
+          }
+        } else {
+          result = await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            const step = fn(snap.exists() ? ({ ...(snap.data() as object), id } as T) : undefined);
+            if (step.write) tx.set(ref, { ...step.write, id } as Record<string, unknown>);
+            return step.result;
+          });
+        }
+        if (scopeRef.current !== scope) throw new Error("The active child changed");
+        return result;
+      }
+      const { rows, result } = transactRows(readLocal(itemsRef.current), id, fn);
+      if (rows) {
+        localStorage.setItem(lsKey, JSON.stringify(rows));
+        itemsRef.current = rows;
+        setReceipt(++receiptRef.current);
+        setItems(rows);
+      }
+      return result;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [remote, uid, childId, name, scope, lsKey, readLocal]
+  );
+
   const ownerUid = remote ? uid : undefined; // A2-03: the account the rows belong to
-  return { items, loaded, error, remote, upsert, remove, replaceAll, confirmed, isCurrent, ownerUid };
+  return { items, loaded, error, remote, upsert, remove, replaceAll, transact, confirmed, isCurrent, ownerUid };
 }

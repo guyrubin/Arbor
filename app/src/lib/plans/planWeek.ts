@@ -81,6 +81,21 @@ export function unrecordNight(doc: PlanBookDoc, now: Date): PlanBookDoc {
   return { ...doc, ...(nights.length ? { nights } : { nights: [] }), updatedAt: now.toISOString() };
 }
 
+/**
+ * V15 CC-03: tonight's night as a SET against the row as stored (two
+ * caregivers, two tabs). "record" counts today at most once; "undo" removes
+ * today only while it is there. Already in that state: "noop", nothing
+ * written. The row gone: refused (nothing to count). Pure, for
+ * useChildCollection.transact (it may run more than once).
+ */
+export type NightSetOutcome = "set" | "noop";
+export function nightSet(doc: PlanBookDoc | undefined, kind: "record" | "undo", now: Date): { write?: PlanBookDoc; result: NightSetOutcome } {
+  if (!doc) throw new Error("The plan is no longer available");
+  const there = nightRecorded(doc, now);
+  if (kind === "record") return there ? { result: "noop" } : { write: recordNight(doc, now), result: "set" };
+  return there ? { write: unrecordNight(doc, now), result: "set" } : { result: "noop" };
+}
+
 /* ── S1 (surfacing): the child's "I tried!" and tonight's step ─────────────
  *  The kid home rail records the child's own tap as a LOCAL day key under
  *  `tries` (beside the parent's `nights`); both are counts. The parent card
