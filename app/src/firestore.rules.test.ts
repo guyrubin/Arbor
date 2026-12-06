@@ -318,6 +318,46 @@ describeRules("Firestore security rules", () => {
     await assertSucceeds(deleteDoc(ref));
   });
 
+  /* ── A2-10: a household date never names a child in the owner's erase record ── */
+
+  it("A2-10: with no erase record, the owner creates and updates household dates naming children", async () => {
+    const db = testEnv.authenticatedContext("u3").firestore();
+    const ref = doc(db, "users/u3/householdPlanDates/d1");
+    await assertSucceeds(setDoc(ref, { id: "d1", title: "Synthetic pickup", date: "2026-11-19", status: "open", childIds: ["c-alive", "c-gone"] }));
+    await assertSucceeds(setDoc(ref, { id: "d1", title: "Synthetic pickup (moved)", date: "2026-11-20", status: "open", childIds: ["c-alive"] }));
+  });
+
+  it("A2-10: REFUSES a create or update naming an erased child; allows living children, a family date and a delete", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const admin = context.firestore();
+      await setDoc(doc(admin, "users/u4/scopeMigrations/erased"), { children: { "c-gone": "2026-12-06T11:00:00.000Z" }, at: "2026-12-06T11:00:00.000Z" });
+      await setDoc(doc(admin, "users/u4/householdPlanDates/d-shared"), { id: "d-shared", title: "Synthetic trip", date: "2026-12-10", status: "open", childIds: ["c-alive"] });
+    });
+    const db = testEnv.authenticatedContext("u4").firestore();
+    // A new date (create) naming only the erased child, or the erased child among others.
+    await assertFails(setDoc(doc(db, "users/u4/householdPlanDates/d-new"), { id: "d-new", title: "Synthetic visit", date: "2026-12-08", status: "open", childIds: ["c-gone"] }));
+    await assertFails(setDoc(doc(db, "users/u4/householdPlanDates/d-new"), { id: "d-new", title: "Synthetic visit", date: "2026-12-08", status: "open", childIds: ["c-alive", "c-gone"] }));
+    // An update from a stale list that still names the erased child.
+    const shared = doc(db, "users/u4/householdPlanDates/d-shared");
+    await assertFails(setDoc(shared, { id: "d-shared", title: "Synthetic trip", date: "2026-12-10", status: "open", childIds: ["c-alive", "c-gone"] }));
+    // The same edits without the erased child, a family date naming no child, and a delete pass.
+    await assertSucceeds(setDoc(shared, { id: "d-shared", title: "Synthetic trip (coats)", date: "2026-12-10", status: "open", childIds: ["c-alive"] }));
+    await assertSucceeds(setDoc(doc(db, "users/u4/householdPlanDates/d-family"), { id: "d-family", title: "Synthetic bins", date: "2026-12-09", status: "open" }));
+    await assertSucceeds(setDoc(doc(db, "users/u4/householdPlanDates/d-family2"), { id: "d-family2", title: "Synthetic bins", date: "2026-12-09", status: "open", childIds: [] }));
+    await assertSucceeds(getDoc(shared));
+    await assertSucceeds(deleteDoc(shared));
+    // Another account is still refused whatever it names.
+    const other = testEnv.authenticatedContext("u2").firestore();
+    await assertFails(setDoc(doc(other, "users/u4/householdPlanDates/d-x"), { id: "d-x", title: "Synthetic", date: "2026-12-09", status: "open", childIds: ["c-alive"] }));
+  });
+
+  it("A2-10: the server's Admin SDK writes (co-parent answers, the erase) are not subject to the rule", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const admin = context.firestore();
+      await expect(setDoc(doc(admin, "users/u4/householdPlanDates/d-admin"), { id: "d-admin", title: "Synthetic", date: "2026-12-09", status: "open", childIds: ["c-gone"] })).resolves.toBeUndefined();
+    });
+  });
+
   it("allows admin SDK bypass in test setup sanity path", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();

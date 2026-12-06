@@ -53,7 +53,7 @@ export const OTHER_CHILD_SINKS = [
     kind: "account-home",
     where: "users/{uid}/householdPlanDates/* (A2-03; sandbox: localStorage arbor.householdPlanDates.@household): the dates whose childIds name the child",
     exportedAs: "accountScoped.householdPlanDates (the household's whole plan, in every child's export)",
-    erasedBy: "wipeClientChildData: first the erase record (scopeMigrations/erased, read by every carry write and every client household write so a write computed before the erase drops the child), then the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays",
+    erasedBy: "wipeClientChildData: first the erase record (scopeMigrations/erased, read by every carry write in its transaction and held live by every client household writer, and enforced by firestore.rules on household dates, so a write computed before the erase drops the child or is refused), then the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays",
   },
   {
     id: "server:memoryEvents",

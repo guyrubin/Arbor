@@ -22,7 +22,13 @@ const fs = vi.hoisted(() => ({
   serverNow: 0,
   /** A2-10: the next transaction fails as unreachable (Firestore code "unavailable"). */
   unreachable: false,
+  /** A2-10: live document listeners (onSnapshot), told of every committed write to their path. */
+  listeners: new Map<string, Set<(snap: unknown) => void>>(),
+  /** Each onSnapshot call's path, in order. */
+  subscribed: [] as string[],
 }));
+const docSnap = (v: Record<string, unknown> | undefined) => ({ exists: () => !!v, data: () => v });
+const notify = (path: string) => { for (const l of fs.listeners.get(path) ?? []) l(docSnap(fs.docs.get(path))); };
 const SERVER_TS = Symbol("serverTimestamp");
 /** A committed write: every serverTimestamp() sentinel becomes a Timestamp-like at the server's clock. */
 function resolveServerTimes(v: unknown, ms: number): unknown {
@@ -40,6 +46,14 @@ vi.mock("firebase/firestore", () => ({
   getDoc: async (ref: { path: string }) => { const v = fs.docs.get(ref.path); return { exists: () => !!v, data: () => v }; },
   setDoc: vi.fn(),
   serverTimestamp: () => SERVER_TS,
+  onSnapshot: (ref: { path: string }, next: (snap: unknown) => void) => {
+    fs.subscribed.push(ref.path);
+    const set = fs.listeners.get(ref.path) ?? new Set();
+    fs.listeners.set(ref.path, set);
+    set.add(next);
+    queueMicrotask(() => { if (set.has(next)) next(docSnap(fs.docs.get(ref.path))); });
+    return () => { set.delete(next); };
+  },
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
     if (fs.unreachable) { fs.unreachable = false; throw Object.assign(new Error("synthetic unreachable"), { code: "unavailable" }); }
     for (;;) {
@@ -48,8 +62,8 @@ vi.mock("firebase/firestore", () => ({
       const writes: Array<() => void> = [];
       const tx = {
         get: async (ref: { path: string }) => { const v = fs.docs.get(ref.path); read.set(ref.path, v); return { exists: () => !!v, data: () => v }; },
-        set: (ref: { path: string }, d: Record<string, unknown>) => { writes.push(() => fs.docs.set(ref.path, resolveServerTimes(d, fs.serverNow) as Record<string, unknown>)); },
-        delete: (ref: { path: string }) => { writes.push(() => fs.docs.delete(ref.path)); },
+        set: (ref: { path: string }, d: Record<string, unknown>) => { writes.push(() => { fs.docs.set(ref.path, resolveServerTimes(d, fs.serverNow) as Record<string, unknown>); notify(ref.path); }); },
+        delete: (ref: { path: string }) => { writes.push(() => { fs.docs.delete(ref.path); notify(ref.path); }); },
       };
       const out = await fn(tx);
       const hook = fs.beforeCommit; fs.beforeCommit = null; hook?.();
@@ -64,7 +78,7 @@ const {
   carryWrite, eraseChildFromHouseholdDate, householdAfterChildErase, homeFirst, readMarker, recordChildErase, resolveCarryWrite, stampChild, dropCarriedChild, writeMarker,
   adoptStoredMarker, oldRowHandled, addErased, parseErased, pruneErased, erasedRecordAt, withoutErased, migrationErasedKey, migrationMarkerKey, migrationSourcesKey,
   accountHomeKey, ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, PARENT_SAVED_LEARN_COLLECTION, PARENT_LEARN_READS_COLLECTION, SCOPE_MIGRATIONS_COLLECTION,
-  readErased, isErased, sandboxCarryDecision, sandboxRowsWithoutErased, writeHouseholdRow, laterRead,
+  readErased, isErased, sandboxCarryDecision, sandboxRowsWithoutErased, watchErased, knownErased, householdRowForWrite, laterRead,
 } = await import("./scopeMigration");
 const { visitPlanWrites } = await import("./care/visitPlanSync");
 const { createDate, editDate, mergeDateWrites } = await import("./familyPlan/model");
@@ -132,7 +146,7 @@ async function settle(kids: string[], oldRows: Record<string, P[]>, uid: string 
   return writes;
 }
 
-beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; fs.serverNow = Date.parse(T3); fs.unreachable = false; });
+beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; fs.serverNow = Date.parse(T3); fs.unreachable = false; fs.listeners.clear(); fs.subscribed.length = 0; });
 
 describe("A2-03 erase race · a carry computed before a child's erase never puts the child back", () => {
   it("P1: a first carry of the erased child's date (expected null) does not recreate it", async () => {
@@ -456,48 +470,62 @@ describe("A2-10 #1/#6 · the sandbox carry decision and its write are one step",
   });
 });
 
-describe("A2-10 #2 · household writers other than the carry never write an erased child back", () => {
+describe("A2-10 #2 · household writers other than the carry drop an erased child from the live record", () => {
   const visit = (childId: string) => visitPlanWrites({
     appts: [{ id: "appt-1", who: "Synthetic therapist", role: "speech", when: "Tue 10:00", mode: "in person", whenIso: "2026-12-08T10:00:00" }],
     dates: [], titleOf: () => "Synthetic speech visit", byUid: OWNER, nowMs: Date.parse("2026-12-06T09:00:00.000Z"), childId,
   });
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+  const ERASED = `${MIG}/${ERASED_CHILDREN_DOC}`;
 
-  it("Care's visit sync: a new visit date naming only the erased child is not written; a shared date edit keeps the living child", async () => {
-    const rows = visit("b");
-    expect(rows).toHaveLength(1);
-    expect(rows[0].childIds).toEqual(["b"]);
-    await recordChildErase(OWNER, "b", T3);
-    expect(await writeHouseholdRow<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, rows[0])).toEqual({ applied: true, row: null });
-    expect(stored(rows[0].id)).toBeUndefined();
-    // The owner edits a date from a list read before the erase (it still names b).
-    const edited = editDate({ ...trip(), childIds: ["a", "b"] }, { time: "10:00" }, OWNER, T2, "");
-    expect(await writeHouseholdRow<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, edited)).toMatchObject({ applied: true });
-    expect(stored("fp-1")).toMatchObject({ childIds: ["a"], time: "10:00" });
+  it("one live listener per owner, shared by every reader; the last to leave stops it", async () => {
+    const leaveA = watchErased(OWNER);
+    const leaveB = watchErased(OWNER);
+    expect(fs.subscribed).toEqual([ERASED]);
+    leaveA();
+    leaveA(); // leaving twice counts once
+    expect(fs.listeners.get(ERASED)?.size).toBe(1);
+    leaveB();
+    expect(fs.listeners.get(ERASED)?.size).toBe(0);
+    // A later reader starts a fresh one.
+    const leaveC = watchErased(OWNER);
+    expect(fs.subscribed).toEqual([ERASED, ERASED]);
+    leaveC();
   });
 
-  it("an erase that commits between the write's read and its commit makes it run again, and the erased child is dropped", async () => {
-    fs.beforeCommit = () => { fs.docs.set(`${MIG}/${ERASED_CHILDREN_DOC}`, { children: { b: T3 }, at: T3 }); };
-    const out = await writeHouseholdRow<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, visit("b")[0]);
-    expect(fs.transactions).toBe(2);
-    expect(out).toEqual({ applied: true, row: null });
-    expect(stored("visit-appt-1")).toBeUndefined();
-  });
-
-  it("offline or unreachable: the row is filtered against the last record this device knows, for the queued write", async () => {
-    await recordChildErase(OWNER, "b", T3);
-    fs.unreachable = true;
-    expect(await writeHouseholdRow<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, { ...trip(), childIds: ["a", "b"] })).toEqual({ applied: false, row: { ...trip(), childIds: ["a"] } });
-    vi.stubGlobal("navigator", { onLine: false });
+  it("Care's visit sync: once the record reaches this device, a visit date naming only the erased child is not written; a shared date edit keeps the living child", async () => {
+    const leave = watchErased(OWNER);
     try {
-      expect(await writeHouseholdRow<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, visit("b")[0])).toEqual({ applied: false, row: null });
-    } finally { vi.unstubAllGlobals(); }
-    expect(stored("fp-1")).toBeUndefined();
+      await tick();
+      const rows = visit("b");
+      expect(rows).toHaveLength(1);
+      expect(rows[0].childIds).toEqual(["b"]);
+      // Before the erase, the row goes as it is.
+      expect(householdRowForWrite<P>(OWNER, rows[0])).toBe(rows[0]);
+      await recordChildErase(OWNER, "b", T3);
+      // The live record (no read of its own, no transaction) now names b.
+      expect(Object.keys(knownErased(OWNER))).toEqual(["b"]);
+      expect(householdRowForWrite<P>(OWNER, rows[0])).toBeNull();
+      // The owner edits a date from a list read before the erase (it still names b).
+      const edited = editDate({ ...trip(), childIds: ["a", "b"] }, { time: "10:00" }, OWNER, T2, "");
+      expect(householdRowForWrite<P>(OWNER, edited)).toMatchObject({ childIds: ["a"], time: "10:00" });
+      // A family date naming no child goes as it is.
+      expect(householdRowForWrite<P>(OWNER, trip())).toEqual(trip());
+      expect(fs.transactions).toBe(1); // the erase record's own transaction only
+    } finally { leave(); }
   });
 
-  it("the household's returned upsert routes rows that name children through writeHouseholdRow", () => {
-    const hook = readFileSync(fileURLToPath(new URL("../hooks/useScopedCollection.ts", import.meta.url)), "utf8");
-    expect(hook).toMatch(/if \(!household \|\| !uid \|\| !namesChildren\(item\)\) return colUpsert\(item, options\);\s*const out = await writeHouseholdRow<T>\(uid, name, item, \{ merge: options\?\.merge \}\);\s*if \(!out\.applied && out\.row\) await colUpsert\(out\.row, options\);/);
-    expect(hook).toContain("return { ...col, upsert: guardedUpsert,");
+  it("an erase recorded on another device reaches this one through the listener alone", async () => {
+    const leave = watchErased(OWNER);
+    try {
+      await tick();
+      expect(knownErased(OWNER)).toEqual({});
+      fs.docs.set(ERASED, { children: { b: { toMillis: () => Date.parse(T3) } }, at: { toMillis: () => Date.parse(T3) } });
+      notify(ERASED);
+      expect(householdRowForWrite<P>(OWNER, { ...trip(), childIds: ["a", "b"] })).toEqual({ ...trip(), childIds: ["a"] });
+    } finally { leave(); }
+    // With no listener left, nothing is held: the server rule is what refuses then.
+    expect(knownErased(OWNER)).toEqual({});
   });
 });
 

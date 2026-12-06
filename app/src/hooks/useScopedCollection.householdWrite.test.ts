@@ -1,0 +1,186 @@
+/**
+ * A2-10 (review 2) — a signed-in household write goes the ordinary local-first way: the ACTUAL
+ * useScopedCollection and useChildCollection, with only React replaced (no renderer in this test
+ * stack) and Firestore faked at its boundary. The household's upsert drops a child the live erase
+ * record names (lib/scopeMigration.ts watchErased / householdRowForWrite) and then calls the
+ * collection's own upsert: setDoc (shown at once by the SDK's latency compensation), the
+ * "saved on this phone" count (trackPendingWrite), the B-DATA-14 offline answer and the
+ * active-scope check — never a transaction. A row left naming no child is not written.
+ * Synthetic ids and data only.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import type { ChildCollection } from "./useChildCollection";
+import type { ScopedCollection } from "./useScopedCollection";
+import { sameLocalHistoryRows } from "../lib/historyWindow";
+import * as syncStore from "../lib/syncStore";
+
+const fx = vi.hoisted(() => ({
+  docs: new Map<string, Record<string, unknown>>(),
+  listeners: new Map<string, Set<(snap: unknown) => void>>(),
+  subscribed: [] as string[],
+  setDoc: [] as Array<{ path: string; data: Record<string, unknown> }>,
+  transactions: 0,
+  pending: 0,
+  /** The next setDoc is refused by the rules (code permission-denied). */
+  refuse: false,
+}));
+const docSnap = (v: Record<string, unknown> | undefined) => ({ exists: () => !!v, data: () => v });
+vi.mock("../lib/firebase", () => ({ db: {}, firebaseEnabled: true }));
+vi.mock("firebase/firestore", () => ({
+  doc: (_db: unknown, path: string | { path: string }, id?: string) => {
+    const base = typeof path === "string" ? path : path.path;
+    return { path: id ? `${base}/${id}` : base };
+  },
+  collection: (_db: unknown, path: string) => ({ path }),
+  query: (ref: unknown) => ref,
+  orderBy: () => ({}),
+  limit: () => ({}),
+  writeBatch: () => ({ set: () => {}, commit: async () => {} }),
+  deleteDoc: async () => {},
+  getDoc: async (ref: { path: string }) => docSnap(fx.docs.get(ref.path)),
+  getDocs: async () => ({ docs: [], empty: true, metadata: { fromCache: false } }),
+  serverTimestamp: () => "server-time",
+  runTransaction: async () => { fx.transactions += 1; throw new Error("no transaction on an ordinary household write"); },
+  setDoc: (ref: { path: string }, data: Record<string, unknown>) => {
+    fx.setDoc.push({ path: ref.path, data });
+    if (fx.refuse) { fx.refuse = false; return Promise.reject(Object.assign(new Error("synthetic refusal"), { code: "permission-denied" })); }
+    return Promise.resolve();
+  },
+  onSnapshot: (ref: { path: string }, ...args: unknown[]) => {
+    fx.subscribed.push(ref.path);
+    const next = args.find((a) => typeof a === "function") as (snap: unknown) => void;
+    const set = fx.listeners.get(ref.path) ?? new Set();
+    fx.listeners.set(ref.path, set);
+    set.add(next);
+    if (ref.path.endsWith("/erased")) queueMicrotask(() => { if (set.has(next)) next(docSnap(fx.docs.get(ref.path))); });
+    return () => { set.delete(next); };
+  },
+}));
+
+const firestore = await import("firebase/firestore");
+const firebase = await import("../lib/firebase");
+const scopeMigration = await import("../lib/scopeMigration");
+const { settleOrQueue } = await import("../lib/firestoreWrite");
+const { HOUSEHOLD_PLAN_COLLECTION, ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION } = scopeMigration;
+
+const OWNER = "owner-hw";
+const ERASED = `users/${OWNER}/${SCOPE_MIGRATIONS_COLLECTION}/${ERASED_CHILDREN_DOC}`;
+const HOME = `users/${OWNER}/${HOUSEHOLD_PLAN_COLLECTION}`;
+type Row = { id: string; title?: string; childIds?: string[] };
+const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+
+const trackPendingWrite = vi.fn((write: Promise<unknown>) => { fx.pending += 1; void write.catch(() => {}).finally(() => { fx.pending -= 1; }); });
+const freshness = { trackPendingWrite, markSynced: vi.fn() };
+
+/** Load a hook module from source with its imports given here (React is a minimal stand-in). */
+function load<M>(file: string, imports: Record<string, unknown>): M {
+  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const module = { exports: {} as M };
+  new Function("require", "module", "exports", code)((n: string) => { if (!(n in imports)) throw Error("Unmocked boundary: " + n); return imports[n]; }, module, module.exports);
+  return module.exports;
+}
+
+/** One mounted reader: renders once, runs its effects, and can unmount (effect cleanups). */
+function mount(childIds: string[] = []) {
+  const cleanups: Array<() => void> = [];
+  const react = {
+    useState: (init: unknown) => [typeof init === "function" ? (init as () => unknown)() : init, () => {}],
+    useRef: (value: unknown) => ({ current: value }),
+    useMemo: (fn: () => unknown) => fn(),
+    useCallback: (fn: unknown) => fn,
+    useEffect: (fn: () => unknown) => { const c = fn(); if (typeof c === "function") cleanups.push(c as () => void); },
+    useSyncExternalStore: () => 0,
+  };
+  const childCollection = load<{ useChildCollection: unknown }>("./useChildCollection.ts", {
+    react, "firebase/firestore": firestore, "../lib/firebase": firebase,
+    "../context/AuthContext": { useAuth: () => ({ user: { uid: OWNER } }) },
+    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshness, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
+  });
+  const scoped = load<{ useScopedCollection: <T extends Row>(name: string, ids: readonly string[]) => ScopedCollection<T> }>("./useScopedCollection.ts", {
+    react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration,
+  });
+  const col = scoped.useScopedCollection<Row>(HOUSEHOLD_PLAN_COLLECTION, childIds);
+  return { col: col as ChildCollection<Row>, unmount: () => { for (const c of cleanups.splice(0).reverse()) c(); } };
+}
+
+beforeEach(() => {
+  fx.docs.clear(); fx.listeners.clear(); fx.subscribed.length = 0; fx.setDoc.length = 0; fx.transactions = 0; fx.pending = 0; fx.refuse = false;
+  trackPendingWrite.mockClear();
+  vi.stubGlobal("navigator", { onLine: true });
+});
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe("A2-10 · a signed-in household write is the ordinary local-first write", () => {
+  it("calls the collection's own upsert: setDoc on the household row and the saved-on-this-phone count, no transaction", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      const row: Row = { id: "fp-1", title: "Synthetic class trip", childIds: ["a"] };
+      await col.upsert(row);
+      expect(fx.setDoc).toEqual([{ path: `${HOME}/fp-1`, data: row }]);
+      expect(trackPendingWrite).toHaveBeenCalledTimes(1);
+      expect(fx.transactions).toBe(0);
+    } finally { unmount(); }
+  });
+
+  it("drops a child the live erase record names before the write, and skips a row left naming no child", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      // The erase (on any device) reaches this one through the shared listener.
+      fx.docs.set(ERASED, { children: { b: { toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") } }, at: { toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") } });
+      for (const l of fx.listeners.get(ERASED) ?? []) l(docSnap(fx.docs.get(ERASED)));
+      await col.upsert({ id: "fp-1", title: "Synthetic class trip", childIds: ["a", "b"] });
+      expect(fx.setDoc).toEqual([{ path: `${HOME}/fp-1`, data: { id: "fp-1", title: "Synthetic class trip", childIds: ["a"] } }]);
+      // A visit date naming only the erased child: no write, no pending count, no error.
+      await expect(col.upsert({ id: "visit-appt-1", title: "Synthetic speech visit", childIds: ["b"] })).resolves.toBeUndefined();
+      expect(fx.setDoc).toHaveLength(1);
+      expect(trackPendingWrite).toHaveBeenCalledTimes(1);
+      // A family date naming no child goes as it is.
+      await col.upsert({ id: "fp-bins", title: "Synthetic bins" });
+      expect(fx.setDoc[1]).toEqual({ path: `${HOME}/fp-bins`, data: { id: "fp-bins", title: "Synthetic bins" } });
+      expect(fx.transactions).toBe(0);
+    } finally { unmount(); }
+  });
+
+  it("the B-DATA-14 offline answer still runs: offline the write is kept on this phone and onQueued answers at once", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      const onQueued = vi.fn();
+      await col.upsert({ id: "fp-2", title: "Synthetic pickup", childIds: ["a"] }, { awaitServer: true, offline: { onQueued } });
+      expect(onQueued).toHaveBeenCalledTimes(1);
+      expect(fx.setDoc.map((w) => w.path)).toEqual([`${HOME}/fp-2`]);
+      expect(trackPendingWrite).toHaveBeenCalledTimes(1);
+    } finally { unmount(); }
+  });
+
+  it("a rules refusal (an erased child the device had not heard of yet) rejects once and is not resent", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      fx.refuse = true;
+      await expect(col.upsert({ id: "visit-appt-1", childIds: ["b"] })).rejects.toMatchObject({ code: "permission-denied" });
+      expect(fx.setDoc).toHaveLength(1);
+      // The record reaches the device; the same write computed again is now a no-op.
+      fx.docs.set(ERASED, { children: { b: { toMillis: () => 1 } }, at: { toMillis: () => 1 } });
+      for (const l of fx.listeners.get(ERASED) ?? []) l(docSnap(fx.docs.get(ERASED)));
+      await col.upsert({ id: "visit-appt-1", childIds: ["b"] });
+      expect(fx.setDoc).toHaveLength(1);
+    } finally { unmount(); }
+  });
+
+  it("every mounted household reader shares one live listener on the erase record", async () => {
+    const a = mount();
+    const b = mount();
+    await tick();
+    expect(fx.subscribed.filter((p) => p === ERASED)).toHaveLength(1);
+    a.unmount();
+    expect(fx.listeners.get(ERASED)?.size).toBe(1);
+    b.unmount();
+    expect(fx.listeners.get(ERASED)?.size).toBe(0);
+  });
+});

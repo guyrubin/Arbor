@@ -57,21 +57,43 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    // A2-10: a household family-plan date never names a child in the owner's
+    // erase record (users/{uid}/scopeMigrations/erased, { children: { [childId]: at }, at };
+    // app/src/lib/scopeHomes.ts ERASED_CHILDREN_DOC). The client drops such a child
+    // from the record it holds live; this closes the window of a device that has
+    // not received the record yet, or a write queued offline before it. Without a
+    // record, or with no childIds list, nothing is refused here.
+    function namesNoErasedChild(userId) {
+      let erasedPath = /databases/$(database)/documents/users/$(userId)/scopeMigrations/erased;
+      let ids = request.resource.data.get('childIds', []);
+      return !(ids is list)
+        || !exists(erasedPath)
+        || !get(erasedPath).data.get('children', {}).keys().hasAny(ids);
+    }
+
     match /users/{userId} {
       allow read, write: if isOwner(userId);
       // Everything under the account except the per-child tree (so that
       // learnReads can hold a strict shape) and the family's way (B-PLAY-21).
       match /{top}/{rest=**} {
-        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads';
+        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads' && top != 'householdPlanDates';
       }
       // A2-03 (household scope, app/src/lib/scopeMigration.ts): the homes above
-      // the child. householdPlanDates (the household's family plan), and the
-      // parent's own parentSavedLearn and scopeMigrations (which children's old
-      // rows were carried forward) keep the open owner rule above: owner-only
-      // from the client. A co-parent never reads the household tree directly;
+      // the child. The parent's own parentSavedLearn and scopeMigrations (which
+      // children's old rows were carried forward) keep the open owner rule above;
+      // householdPlanDates (the household's family plan) has its own owner rule
+      // below: owner-only from the client. A co-parent never reads the household tree directly;
       // they read a projection and answer through the server on a live
       // family_workspace grant (server/householdPlan.ts). The parent's read
       // marks hold the same strict shape as the per-child learnReads.
+      // A2-10: the household plan keeps the owner rule; a create or update naming
+      // an erased child is refused (namesNoErasedChild). The server (co-parent
+      // answers, account deletion) writes through the Admin SDK, which rules do
+      // not apply to.
+      match /householdPlanDates/{rest=**} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && namesNoErasedChild(userId);
+      }
       match /parentLearnReads/{cardId} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && validLearnRead(cardId);

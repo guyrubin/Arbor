@@ -3,7 +3,7 @@
  * holds the model): Firestore when signed in, this device's localStorage in
  * the sandbox.
  */
-import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
 import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
@@ -228,44 +228,54 @@ export function sandboxCarryDecision<T extends Row>(
   return resolveCarryWrite(op, current, changedAt, merge, readSandboxErased(), from);
 }
 
-/** Firestore codes for "the server could not be reached": the write then goes through the offline queue. */
-const UNREACHABLE = new Set(["unavailable", "deadline-exceeded"]);
-const isOffline = (): boolean => typeof navigator !== "undefined" && navigator.onLine === false;
+/**
+ * A2-10: the erase record as this device last received it, kept current by ONE live listener per
+ * signed-in owner (users/{uid}/scopeMigrations/erased), shared by every mounted household reader
+ * (watchErased counts them; the last one to leave stops it). A household write that is not a
+ * carry (the owner's date edits and new dates, Care's visit sync) is filtered against it as it is
+ * made (householdRowForWrite) and then goes the ordinary local-first way (setDoc: shown at once,
+ * kept on this phone offline). The window this cannot close (a device that has not yet received
+ * the record, or a write queued offline before it) is closed by firestore.rules: a household date
+ * naming a child in the owner's erase record is refused, and the SDK rolls the local write back.
+ */
+type LiveErased = { erased: ErasedChildren; refs: number; stop: () => void };
+const liveErased = new Map<string, LiveErased>();
+
+/** Start (or join) the owner's live erase-record listener. Returns the leave function. */
+export function watchErased(uid: string): () => void {
+  if (!remoteActive(uid)) return () => {};
+  let entry = liveErased.get(uid);
+  if (entry) entry.refs += 1;
+  else {
+    const fresh: LiveErased = { erased: {}, refs: 1, stop: () => {} };
+    liveErased.set(uid, fresh);
+    entry = fresh;
+    // A listener error keeps the last record it received; the rule still refuses an erased child.
+    fresh.stop = onSnapshot(erasedRef(uid), (snap) => { fresh.erased = parseErased(snap.exists() ? snap.data() : null); }, () => {});
+  }
+  const held = entry;
+  let left = false;
+  return () => {
+    if (left) return;
+    left = true;
+    held.refs -= 1;
+    if (held.refs > 0) return;
+    held.stop();
+    if (liveErased.get(uid) === held) liveErased.delete(uid);
+  };
+}
+
+/** The erase record this device holds now for `uid` (live listener; empty before its first answer). */
+export function knownErased(uid: string): ErasedChildren {
+  return liveErased.get(uid)?.erased ?? {};
+}
 
 /**
- * A2-10: a household write that is not a carry (the owner's own date edits and new dates, Care's
- * visit sync), signed in. The erase record is read in the SAME transaction as the write, and an
- * erased child is dropped from the row's childIds (withoutErased); a row left naming no child is
- * not written. An erase that commits between this read and the commit makes the transaction run
- * again; one that commits after it finds the row in the household it reads and takes the child
- * off. Returns `applied: true` when the transaction wrote (or skipped) the row. Offline (or the
- * server unreachable) a transaction cannot run: the row comes back filtered against the last erase
- * record this device knows (`applied: false`, `row` null when it named only erased children) for
- * the caller's queued write; that is the one remaining window (ADR 0007).
+ * A household row as a signed-in non-carry write may send it: erased children (live record)
+ * dropped from childIds; null when it named only erased children (the write is then skipped).
  */
-export async function writeHouseholdRow<T extends Row>(uid: string, name: string, row: T, opts: { merge?: boolean } = {}): Promise<{ applied: boolean; row: T | null }> {
-  const ref = doc(db!, `users/${uid}/${name}`, row.id);
-  const queued = async () => {
-    let erased: ErasedChildren = {};
-    try { const snap = await getDoc(erasedRef(uid)); erased = parseErased(snap.exists() ? snap.data() : null); } catch { /* no record on this device: the row as it is */ }
-    return { applied: false, row: withoutErased(row, erased) };
-  };
-  if (isOffline()) return queued();
-  try {
-    const written = await runTransaction(db!, async (tx) => {
-      const erasedSnap = await tx.get(erasedRef(uid));
-      const kept = withoutErased(row, parseErased(erasedSnap.exists() ? erasedSnap.data() : null));
-      if (kept) {
-        if (opts.merge) tx.set(ref, kept as Record<string, unknown>, { merge: true });
-        else tx.set(ref, kept as Record<string, unknown>);
-      }
-      return kept;
-    });
-    return { applied: true, row: written };
-  } catch (e) {
-    if (UNREACHABLE.has(String((e as { code?: unknown })?.code ?? ""))) return queued();
-    throw e;
-  }
+export function householdRowForWrite<T extends Row>(uid: string, row: T): T | null {
+  return withoutErased(row, knownErased(uid));
 }
 
 /**

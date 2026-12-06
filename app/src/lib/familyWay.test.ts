@@ -164,8 +164,9 @@ describe("B-PLAY-21 · where it lives: export holds both, account deletion remov
   it("the owner alone reads and writes it, in shape (firestore.rules validFamilyWay)", () => {
     const rules = readFileSync(path.join(REPO, "firestore.rules"), "utf8");
     expect(rules).toMatch(/function isOwner\(userId\) \{\s*return signedIn\(\) && request\.auth\.uid == userId;/);
-    // The open account match excludes familyWay, which has its own strict match.
-    expect(rules).toMatch(/match \/\{top\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads';/);
+    // The open account match excludes familyWay, which has its own strict match (and, since
+    // A2-10, householdPlanDates, whose own match refuses a date naming an erased child).
+    expect(rules).toMatch(/match \/\{top\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads' && top != 'householdPlanDates';/);
     expect(rules).toMatch(/match \/familyWay\/\{docId\} \{\s*allow read, delete: if isOwner\(userId\);\s*allow create, update: if isOwner\(userId\) && docId == 'current' && validFamilyWay\(\);/);
     expect(rules).toContain("d.keys().hasOnly(['charter', 'lens', 'updatedAt'])");
   });

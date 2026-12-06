@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useChildCollection, type ChildCollection, type ChildWriteOptions, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, sandboxRowsWithoutErased, writeHouseholdRow, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, householdRowForWrite, sandboxRowsWithoutErased, watchErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -28,12 +28,6 @@ export type AccountHome = "household" | "parent";
 export function useAccountCollection<T extends Row>(home: AccountHome, name: string, opts?: CollectionOpts<T> & { enabled?: boolean }): ChildCollection<T> {
   return useChildCollection<T>(opts?.enabled === false ? "" : `${ACCOUNT_HOME_PREFIX}${home}`, name, opts);
 }
-
-/** A household row that names children: the rows an erase can concern (A2-10). */
-const namesChildren = (row: unknown): boolean => {
-  const ids = row && typeof row === "object" ? (row as { childIds?: unknown }).childIds : undefined;
-  return Array.isArray(ids) && ids.length > 0;
-};
 
 /** One copy-forward per account and collection at a time, across every mounted reader. */
 const carrying = new Set<string>();
@@ -172,17 +166,21 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     })();
   }, [enabled, current, loaded, error, confirmed, merged, key, uid, name, upsert, remove, merge]);
 
-  // A2-10: a household write that names children (the owner's edits and new dates, Care's visit
-  // sync) is checked against the erase record in the same transaction that writes it
-  // (writeHouseholdRow); offline it is filtered against the last record this device knows and
-  // queued. A row naming no child, or another home's row, is written as before.
+  // A2-10: one live listener on the owner's erase record, shared by every mounted household reader.
+  useEffect(() => (household && uid ? watchErased(uid) : undefined), [household, uid]);
+
+  // A2-10: a signed-in household write (the owner's edits and new dates, Care's visit sync) drops
+  // the children in the erase record this device holds now (householdRowForWrite) and then goes
+  // the ordinary way (col.upsert: shown at once, kept on this phone offline, its receipts and the
+  // active-scope check). A row left naming no child is not written. A write from a device that has
+  // not yet received the record is refused by firestore.rules and rolled back by the SDK.
   const colUpsert = col.upsert;
-  const guardedUpsert = useCallback(async (item: T, options?: ChildWriteOptions) => {
-    if (!household || !uid || !namesChildren(item)) return colUpsert(item, options);
-    const out = await writeHouseholdRow<T>(uid, name, item, { merge: options?.merge });
-    if (!out.applied && out.row) await colUpsert(out.row, options);
-  }, [household, uid, name, colUpsert]);
+  const upsertHousehold = useCallback(async (item: T, options?: ChildWriteOptions) => {
+    if (!household || !uid) return colUpsert(item, options);
+    const kept = householdRowForWrite<T>(uid, item);
+    if (kept) await colUpsert(kept, options);
+  }, [household, uid, colUpsert]);
 
   const ready = col.loaded && (!enabled || !!current);
-  return { ...col, upsert: guardedUpsert, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
+  return { ...col, upsert: upsertHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
 }
