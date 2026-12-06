@@ -659,7 +659,7 @@ export default function KidModeOverlay() {
                       <Suspense fallback={<KidStageFallback studio />}><StudioHome onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onQuest={() => openStudio("studio-quest")} onExit={closeKidMode} onOpenBook={setOpenBookId} /></Suspense>
                     )
                   ) : view === "studio-room" && isStudio3Room(arcadeWorldId) ? (
-                    <Suspense fallback={<KidStageFallback studio />}><Studio3Room room={arcadeWorldId} onActivity={openActivity} onGarage={(opts) => openGarage(opts?.secret)} onBooks={openBooks} onStage={() => { setStageFromBooks(false); openStudio("studio-stage", undefined, here()); }} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><Studio3Room room={arcadeWorldId} onActivity={openActivity} onGarage={(opts) => openGarage(opts?.secret)} onBooks={openBooks} onStage={() => { setStageFromBooks(false); openStudio("studio-stage", undefined, here()); }} valley={{ rooms, openRoom: (room) => openStudio("studio-room", room) }} /></Suspense>
                   ) : view === "studio-stage" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StoryStage onActivity={openActivity} onBooks={openBooks} fromBooks={stageFromBooks} back={{ label: originWords(backOrigin, kidLang).back, onBack: studioBack }} /></Suspense>
                   ) : view === "studio-garage" ? (

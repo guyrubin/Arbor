@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Flag, Flower, Play, RotateCcw, Sparkle, X } from "lucide-react";
 import { useArbor } from "../../../../../context/ArborContext";
 import { useLanguage } from "../../../../../context/LanguageContext";
@@ -15,13 +15,15 @@ export interface FestivalMissionProps {
   onClose: () => void;
   /** Make: open the existing Stitch Garden maker (the room's own activity route). */
   onMake: () => void;
+  /** Valley Missions (missions/discover): shown under the finish's own buttons (next in the valley). */
+  next?: ReactNode;
 }
 
 /** The Valley Festival, played over the Story room: invite → (make | preview | ready-made) → stage →
  *  finish, with a close button on every stage. The child's cloth is offered only once the existing
  *  confirmed creation read returns it (owner + child scope, acknowledged): until then, and for a
  *  pending or failed save, the ready-made banner is the offer and nothing says "kept". */
-export default function FestivalMission({ onClose, onMake }: FestivalMissionProps) {
+export default function FestivalMission({ onClose, onMake, next }: FestivalMissionProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -93,6 +95,7 @@ export default function FestivalMission({ onClose, onMake }: FestivalMissionProp
           <button type="button" className="fest__go fest__go--main" data-festival-go="leave" onClick={() => go("leave")}>{copy.buttons.leave}</button>
         </>}
       </div>
+      {stage === "finish" && next}
     </div>
   </section>;
 }

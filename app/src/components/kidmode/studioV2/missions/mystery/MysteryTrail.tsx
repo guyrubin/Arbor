@@ -100,9 +100,11 @@ export function mysteryTakeRoute(trip: MysteryState, route: MysteryRoute, offer:
 
 export interface MysteryTrailPanelProps extends MysteryTrailProps {
   onActivity: (id: StudioActivityId) => void;
+  /** Valley Missions (missions/discover): shown under the ending's own buttons (next in the valley). */
+  next?: ReactNode;
 }
 
-export function MysteryTrailPanel({ child, lang, onActivity }: MysteryTrailPanelProps) {
+export function MysteryTrailPanel({ child, lang, onActivity, next: valleyNext }: MysteryTrailPanelProps) {
   const offer = useMysteryOffer(child, lang);
   const trip = useMysteryTrip(child?.id ?? "");
   // The room says its own arrival line first; the card's line follows it (one voice at a time).
@@ -152,5 +154,6 @@ export function MysteryTrailPanel({ child, lang, onActivity }: MysteryTrailPanel
     </div>}
     <p className="mys-panel__line" aria-live="polite"><span className="mys-panel__speaker">{copy.speaker}: </span>{lines.join(" ")}</p>
     <div className="mys-panel__actions">{actions}</div>
+    {trip.stage === "finish" && valleyNext}
   </aside>;
 }
