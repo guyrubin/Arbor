@@ -9,6 +9,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isPublishableContent, isRenderableMilestoneMedia, type GovernedContentRecord, type ContentLocale } from "./governance";
 import { PILOT_BETA_UNTIL, pilotBetaOpen, pilotFlagOn } from "./pilotWindow";
+import { PRACTICE_PILOT_UNTIL, practiceRenderable, programRenderable } from "./pilotRenderable";
+import { PRACTICES } from "./practices";
+import { PROGRAMS } from "./programs";
 import { HARD_MOMENT_PILOT, hardMomentPublication } from "./pilotRelease";
 import { hardMomentCards } from "./hardMomentCards";
 import { availableSourceActivities, SOURCE_ACTIVITIES } from "./sourceActivities";
@@ -63,6 +66,27 @@ describe("pilot expiry instant (+02:00, DST-free)", () => {
       }
     }
     expect(slpIntakeLit(SLP_INTAKE_SCHEMA, LAST)).toBe(true);
+  });
+});
+
+describe("draft practices and programs have their own window (owner decision, Guy, 6 Dec 2026)", () => {
+  const P_EXPIRY_UTC = Date.UTC(2027, 7, 31, 21, 0, 0, 0); // 2027-09-01T00:00:00+03:00 (IDT)
+  it("PRACTICE_PILOT_UNTIL is exactly 2027-08-31T21:00:00.000Z, later than PILOT_BETA_UNTIL", () => {
+    expect(Date.parse(PRACTICE_PILOT_UNTIL)).toBe(P_EXPIRY_UTC);
+    expect(Date.parse(PRACTICE_PILOT_UNTIL)).toBeGreaterThan(Date.parse(PILOT_BETA_UNTIL));
+  });
+  it("at the Learn/hard-moment instant drafts stay open; at their own instant and on a bad clock they close", () => {
+    const draft = PRACTICES.find((p) => p.reviewStatus === "draft")!;
+    expect(practiceRenderable(draft, AT)).toBe(true);
+    expect(practiceRenderable(draft, new Date(P_EXPIRY_UTC - 1))).toBe(true);
+    expect(practiceRenderable(draft, new Date(P_EXPIRY_UTC))).toBe(false);
+    expect(practiceRenderable(draft, BAD)).toBe(false);
+    for (const program of PROGRAMS.filter((p) => p.reviewStatus === "draft")) {
+      expect(programRenderable(program, AT)).toBe(true);
+      expect(programRenderable(program, new Date(P_EXPIRY_UTC - 1))).toBe(true);
+      expect(programRenderable(program, new Date(P_EXPIRY_UTC))).toBe(false);
+      expect(programRenderable(program, BAD)).toBe(false);
+    }
   });
 });
 
