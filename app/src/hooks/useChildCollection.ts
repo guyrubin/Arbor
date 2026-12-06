@@ -59,7 +59,15 @@ export interface ChildCollection<T extends WithId> {
   replaceAll: (next: T[]) => Promise<void>;
 }
 
-export type CollectionOpts<T> = { seed?: T[]; sandboxSeed?: T[]; orderByField?: string; orderDir?: "asc" | "desc"; max?: number; trackConfirmation?: boolean; acceptCachedNoPendingWrites?: boolean };
+export type CollectionOpts<T> = {
+  seed?: T[]; sandboxSeed?: T[]; orderByField?: string; orderDir?: "asc" | "desc"; max?: number; trackConfirmation?: boolean; acceptCachedNoPendingWrites?: boolean;
+  /**
+   * A2-10: the sandbox list as it may be stored, applied in the same synchronous step as every
+   * sandbox write (upsert, remove, replaceAll, the mirror). The household home passes the erase
+   * record's filter (lib/scopeMigration.ts sandboxRowsWithoutErased). Must be stable.
+   */
+  sandboxRows?: (rows: T[]) => T[];
+};
 
 /**
  * A child-scoped collection that persists to Firestore (real-time via onSnapshot)
@@ -108,6 +116,13 @@ export function useChildCollection<T extends WithId>(
   // Firestore path of the collection: under the child, or directly under the account.
   const colPath = (u: string) => (accountHome ? `users/${u}/${name}` : `users/${u}/children/${childId}/${name}`);
   const seededRef = useRef(false);
+  const sandboxRows = opts?.sandboxRows;
+  /** Sandbox: the list as stored (A2-10 sandboxRows), persisted in this same synchronous step. */
+  const persistLocal = useCallback((rows: T[]): T[] => {
+    const kept = sandboxRows ? sandboxRows(rows) : rows;
+    localStorage.setItem(lsKey, JSON.stringify(kept));
+    return kept;
+  }, [lsKey, sandboxRows]);
 
   // W0.6: the SyncStatusBanner's Retry bumps the store version — having it in
   // the subscribe-effect deps re-mounts the Firestore listener (full retry).
@@ -211,12 +226,12 @@ export function useChildCollection<T extends WithId>(
   useEffect(() => {
     if (!remote && loaded) {
       try {
-        localStorage.setItem(lsKey, JSON.stringify(items));
+        persistLocal(items);
       } catch {
         /* ignore */
       }
     }
-  }, [items, remote, loaded, lsKey]);
+  }, [items, remote, loaded, lsKey, persistLocal]);
 
   const upsert = useCallback(
     async (item: T, options?: ChildWriteOptions) => {
@@ -246,18 +261,18 @@ export function useChildCollection<T extends WithId>(
         if (scopeRef.current !== scope) throw new Error("The active child changed");
       } else {
         const previous = itemsRef.current;
-        const next = previous.some(value => value.id === item.id)
+        const listed = previous.some(value => value.id === item.id)
           ? previous.map(value => value.id === item.id ? (options?.merge ? { ...value, ...item } : item) : value)
           : [item, ...previous];
         // Persist before acknowledging the write. Quota/privacy-mode failures
         // reject the promise; the caller can keep its draft and offer retry.
-        localStorage.setItem(lsKey, JSON.stringify(next));
+        const next = persistLocal(listed);
         itemsRef.current = next;
         setReceipt(++receiptRef.current);
         setItems(next);
       }
     },
-    [remote, uid, childId, name, scope, lsKey]
+    [remote, uid, childId, name, scope, lsKey, persistLocal]
   );
 
   const remove = useCallback(
@@ -270,14 +285,13 @@ export function useChildCollection<T extends WithId>(
         else await settleOrQueue(write, options);
         if (scopeRef.current !== scope) throw new Error("The active child changed");
       } else {
-        const next = itemsRef.current.filter(item => item.id !== id);
-        localStorage.setItem(lsKey, JSON.stringify(next));
+        const next = persistLocal(itemsRef.current.filter(item => item.id !== id));
         itemsRef.current = next;
         setReceipt(++receiptRef.current);
         setItems(next);
       }
     },
-    [remote, uid, childId, name, scope, lsKey]
+    [remote, uid, childId, name, scope, lsKey, persistLocal]
   );
 
   const replaceAll = useCallback(
@@ -289,13 +303,13 @@ export function useChildCollection<T extends WithId>(
         next.forEach((it) => batch.set(doc(colRef, it.id), it as Record<string, unknown>));
         await batch.commit();
       } else {
-        localStorage.setItem(lsKey, JSON.stringify(next));
-        itemsRef.current = next;
+        const kept = persistLocal(next);
+        itemsRef.current = kept;
         setReceipt(++receiptRef.current);
-        setItems(next);
+        setItems(kept);
       }
     },
-    [remote, uid, childId, name, scope, lsKey]
+    [remote, uid, childId, name, scope, lsKey, persistLocal]
   );
 
   const isCurrent = useCallback(() => {

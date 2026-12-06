@@ -11,9 +11,9 @@
  * same way, so no write to the old home is lost and none is carried twice
  * (lib/scopeHomes.ts). Nothing old is deleted.
  */
-import { useEffect, useMemo, useState } from "react";
-import { useChildCollection, type ChildCollection, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, readLegacyRowsChecked, readMarker, writeMarker, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useChildCollection, type ChildCollection, type ChildWriteOptions, type CollectionOpts } from "./useChildCollection";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, sandboxRowsWithoutErased, writeHouseholdRow, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -28,6 +28,12 @@ export type AccountHome = "household" | "parent";
 export function useAccountCollection<T extends Row>(home: AccountHome, name: string, opts?: CollectionOpts<T> & { enabled?: boolean }): ChildCollection<T> {
   return useChildCollection<T>(opts?.enabled === false ? "" : `${ACCOUNT_HOME_PREFIX}${home}`, name, opts);
 }
+
+/** A household row that names children: the rows an erase can concern (A2-10). */
+const namesChildren = (row: unknown): boolean => {
+  const ids = row && typeof row === "object" ? (row as { childIds?: unknown }).childIds : undefined;
+  return Array.isArray(ids) && ids.length > 0;
+};
 
 /** One copy-forward per account and collection at a time, across every mounted reader. */
 const carrying = new Set<string>();
@@ -54,8 +60,11 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   if (!spec) throw new Error(`Unregistered account-scoped collection: ${name}`);
   const home: AccountHome = spec.home;
   const enabled = opts.enabled ?? true;
+  const household = name === HOUSEHOLD_PLAN_COLLECTION;
   const col = useAccountCollection<T>(home, name, {
     orderByField: opts.orderByField, orderDir: opts.orderDir, max: opts.max, trackConfirmation: opts.trackConfirmation, enabled,
+    // A2-10: every sandbox write of the household re-reads the erase record as it persists.
+    ...(household ? { sandboxRows: sandboxRowsWithoutErased as (rows: T[]) => T[] } : {}),
   });
   const uid = col.remote ? col.ownerUid ?? null : null;
   const kids = useMemo(() => [...new Set(childIds.filter(Boolean))], [childIds.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -73,9 +82,15 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     void (async () => {
       let marker: ScopeMarker = { children: [], carriedAt: {} };
       try { marker = await readMarker(uid, name); } catch { marker = { children: [], carriedAt: {} }; }
+      // A2-10: an erased child a stale profile list still names is not read at all: its old rows
+      // are neither shown nor carried, and their absence is never read as a delete (C) of the
+      // parent's own rows. (A carry racing the erase is caught again at write time: carryWrite.)
+      let erased: ErasedChildren = {};
+      try { erased = await readErased(uid); } catch { erased = {}; }
       const rows: LegacyRows<T>[] = [];
       const complete: string[] = [];
       for (const childId of kids) {
+        if (isErased(erased, childId)) continue;
         try {
           const read = await readLegacyRowsChecked<T>(uid, childId, spec.legacy);
           rows.push({ childId, rows: read.rows });
@@ -111,7 +126,7 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     const lock = key;
     if (carrying.has(lock)) return;
     carrying.add(lock);
-    const { ops, children, watermarks, ledger } = merged;
+    const { ops, children, watermarks, ledger, from } = merged;
     void (async () => {
       try {
         // Each copy-forward, C rewrite and C removal is applied against the household row as it
@@ -119,10 +134,20 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
         // snapshot: a co-parent's answer or the owner's own action made while the carry runs is
         // merged with or kept, never replaced by the stale copy.
         for (const op of ops) {
-          const { decision, applied } = await carryWrite<T>(uid, name, op, merge, (id) => homeRows.current.find((r) => r.id === id) ?? null);
+          const id = op.kind === "put" ? op.row.id : op.id;
+          const localRow = (rid: string) => homeRows.current.find((r) => r.id === rid) ?? null;
+          if (!uid) {
+            // Sandbox (A2-10): decided against the erase record and written in ONE synchronous step
+            // (no await between the decision and the upsert's localStorage write).
+            const decision = sandboxCarryDecision<T>(name, op, merge, localRow, from?.[id]);
+            if (decision.action === "set") await upsert(decision.row, { awaitServer: true });
+            else if (decision.action === "delete") await remove(id, { awaitServer: true });
+            continue;
+          }
+          const { decision, applied } = await carryWrite<T>(uid, name, op, merge, localRow, from?.[id]);
           if (applied) continue;
           if (decision.action === "set") await upsert(decision.row, { awaitServer: true });
-          else if (decision.action === "delete") await remove(op.kind === "put" ? op.row.id : op.id, { awaitServer: true });
+          else if (decision.action === "delete") await remove(id, { awaitServer: true });
         }
         // The marker last: a failed copy leaves the watermark where it was, so the next read carries again.
         // writeMarker merges with the stored marker (B), so a stale read never drops a child or a watermark.
@@ -147,6 +172,17 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     })();
   }, [enabled, current, loaded, error, confirmed, merged, key, uid, name, upsert, remove, merge]);
 
+  // A2-10: a household write that names children (the owner's edits and new dates, Care's visit
+  // sync) is checked against the erase record in the same transaction that writes it
+  // (writeHouseholdRow); offline it is filtered against the last record this device knows and
+  // queued. A row naming no child, or another home's row, is written as before.
+  const colUpsert = col.upsert;
+  const guardedUpsert = useCallback(async (item: T, options?: ChildWriteOptions) => {
+    if (!household || !uid || !namesChildren(item)) return colUpsert(item, options);
+    const out = await writeHouseholdRow<T>(uid, name, item, { merge: options?.merge });
+    if (!out.applied && out.row) await colUpsert(out.row, options);
+  }, [household, uid, name, colUpsert]);
+
   const ready = col.loaded && (!enabled || !!current);
-  return { ...col, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
+  return { ...col, upsert: guardedUpsert, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
 }

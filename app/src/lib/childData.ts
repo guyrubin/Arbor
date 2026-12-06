@@ -252,6 +252,15 @@ type SinkLedger = Record<string, SinkErasure>;
 
 /** Sandbox profile list (ProfileContext LS_PROFILES). */
 const SANDBOX_PROFILES_KEY = "arbor.children";
+/** The child ids in this device's sandbox profile list (null when it cannot be read). */
+function sandboxProfileIds(): string[] | null {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
+    return (Array.isArray(list) ? list : []).map((p) => (p && typeof p === "object" ? (p as { id?: unknown }).id : undefined)).filter((id): id is string => typeof id === "string");
+  } catch {
+    return null;
+  }
+}
 
 /** Client-side wipe only: all subcollections + the child doc (Firestore or
  *  localStorage). Server erasure is handled separately by `api.privacyErase`.
@@ -298,8 +307,12 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     // child back on a shared date nor recreates the child's date from the old row deleted above; a
     // carry that landed before the record is in the household read next. Without the record that
     // race is open, so the sink is not claimed (the dates are still rewritten).
+    // The profiles this device reads (A2-10): an older erase's entry whose child is still listed
+    // (its profile delete failed) is never pruned from the record; unreadable, nothing is pruned.
+    let listed: string[] | null = null;
+    try { listed = (await getDocs(collection(db, `users/${uid}/children`))).docs.map((d) => d.id); } catch { listed = null; }
     let recorded = true;
-    try { await recordChildErase(uid, childId); } catch { recorded = false; }
+    try { await recordChildErase(uid, childId, undefined, listed); } catch { recorded = false; }
     try {
       const snap = await getDocs(collection(db, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`));
       const rows = snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as { id: string; childIds?: unknown });
@@ -337,7 +350,7 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     }
     // A2-03: the household's dates on this device, as above (the erase record first).
     try {
-      await recordChildErase(undefined, childId);
+      await recordChildErase(undefined, childId, undefined, sandboxProfileIds());
       const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
       const stored: unknown = JSON.parse(localStorage.getItem(key) || "[]");
       const rows = (Array.isArray(stored) ? stored : []).filter((r): r is { id: string; childIds?: unknown } => !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string");

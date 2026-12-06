@@ -42,6 +42,16 @@ vi.mock("./firebase", () => ({
 vi.mock("firebase/auth", () => ({ onAuthStateChanged: () => () => undefined }));
 vi.mock("firebase/firestore", () => {
   const children = (path: string) => [...fx.docs.keys()].filter((p) => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes("/"));
+  // A2-10 (#8): serverTimestamp() is a placeholder until the write commits, as in Firestore; only
+  // the commit turns it into the server's time (a Timestamp-like), so nothing can read the time
+  // before the write lands.
+  const SERVER_TS = Symbol("serverTimestamp");
+  const SERVER_MS = Date.parse("2026-12-06T11:00:00.000Z");
+  const committed = (v: unknown): unknown => {
+    if (v === SERVER_TS) return { toMillis: () => SERVER_MS };
+    if (v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, committed(x)]));
+    return v;
+  };
   return {
     collection: (_db: unknown, path: string) => path,
     doc: (_db: unknown, path: string, id?: string) => ({ path: id ? `${path}/${id}` : path }),
@@ -53,9 +63,9 @@ vi.mock("firebase/firestore", () => {
     },
     deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); },
     // A2-03: the household's dates are rewritten without the erased child (doc(db, col, id)).
-    setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, row); },
-    // The erase record is stamped with the server's time (a Timestamp-like once written).
-    serverTimestamp: () => ({ toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") }),
+    setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, committed(row) as Record<string, unknown>); },
+    // The erase record is stamped with the server's time (a placeholder, resolved when the write commits).
+    serverTimestamp: () => SERVER_TS,
     // ...against the date as stored when the write lands (one transaction that re-reads it).
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
       const writes: Array<() => void> = [];
@@ -64,7 +74,7 @@ vi.mock("firebase/firestore", () => {
           if (fx.failErasedRecord && ref.path.endsWith("/scopeMigrations/erased")) throw new Error("synthetic record unavailable");
           const v = fx.docs.get(ref.path); return { exists: () => !!v, data: () => v };
         },
-        set: (ref: { path: string }, row: Record<string, unknown>) => { writes.push(() => fx.docs.set(ref.path, row)); },
+        set: (ref: { path: string }, row: Record<string, unknown>) => { writes.push(() => fx.docs.set(ref.path, committed(row) as Record<string, unknown>)); },
         delete: (ref: { path: string }) => { writes.push(() => fx.docs.delete(ref.path)); },
       };
       const out = await fn(tx);
@@ -330,6 +340,16 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(receipt.sinks!["household:planDates"]).toBe(1);
     expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
     expect(fx.docs.get(`${mig}/householdPlanDates`)).toEqual(marker);
+  });
+
+  it("A2-10 (#4): the erase never prunes an older entry whose child is still in the profile list; an unlisted one past 30 days goes", async () => {
+    const mig = `users/${UID}/scopeMigrations`;
+    const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });
+    // The sibling's own erase ran 6 Oct but its profile delete failed: it is still listed.
+    fx.docs.set(base(SIBLING), { id: SIBLING, name: "Synthetic sibling" });
+    fx.docs.set(`${mig}/erased`, { children: { [SIBLING]: ts("2026-10-06T08:00:00.000Z"), gone: ts("2026-10-06T08:00:00.000Z") }, at: ts("2026-11-20T08:00:00.000Z") });
+    await eraseEverything(UID, CHILD);
+    expect(Object.keys(parseErased(fx.docs.get(`${mig}/erased`))).sort()).toEqual([CHILD, SIBLING].sort());
   });
 
   it("A2-03 erase race: without the erase record the household sink is not claimed (the dates are still rewritten)", async () => {
