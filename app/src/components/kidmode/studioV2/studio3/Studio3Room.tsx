@@ -32,6 +32,8 @@ import { ValleyNext } from "../missions/discover/ValleyNext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
 import { BEAT_SPOT_ROW, beatTempoOffered, type BeatRow } from "./soundWorkshopModel";
 import { SoundWorkshop } from "./SoundWorkshop";
+import { CozyRoomPlate, CozyRoomTray, useCozyRoom } from "./CozyRoom";
+import type { CozyChange } from "./cozyRoomModel";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -139,6 +141,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const beatRoom = room === "sound";
   const [beat, setBeat] = useState<{ playing: boolean; stepMs: number }>({ playing: false, stepMs: 320 });
   const [beatSpot, setBeatSpot] = useState<{ row: BeatRow; n: number } | null>(null);
+  // KS-08: Cozy World is a room the child changes (lamp, little lights, daytime/evening) and finds
+  // as they left it on this device; the guide answers each change with its own line.
+  const cozyRoom = room === "cozy";
+  const cozy = useCozyRoom(childProfile.id, lang, cozyRoom);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
   // P0 age eligibility (6 Dec): a room with no activity for this child but a door (the garage, the
@@ -291,6 +297,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     view.current = { start: left, width: el.clientWidth };
     el.scrollTo?.({ left: lang === "he" ? -(max - left) : left, behavior: "smooth" });
   };
+  const decorate = (what: CozyChange) => {
+    setChosen(null);
+    setLine(cozy.change(what));
+    setSaid((n) => n + 1);
+  };
   const pan = (dir: 1 | -1) => {
     const el = scroller.current;
     if (!el) return;
@@ -337,11 +348,13 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   </Suspense>;
 
   return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} data-s3-beat={beatRoom ? "" : undefined}
+    data-s3-cozy={cozyRoom ? "" : undefined} data-s3-evening={cozyRoom && cozy.room.evening ? "" : undefined}
     style={beatRoom ? { ["--s3-beat-ms" as string]: `${beat.stepMs}ms` } : undefined} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-room__scroll" ref={scroller} onScroll={readEdges}>
       {/* The picture never mirrors with the language; only the HUD does. */}
       <div className="s3-room__plate" dir="ltr" style={{ ["--s3-ar" as string]: plate.aspect }}>
         <img src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes="(max-width: 640px) 220vw, 140vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
+        {cozyRoom && <CozyRoomPlate childId={childProfile.id} lang={lang} room={cozy.room} onChange={decorate} />}
         {castHere.map((c, i) => {
           const art = STUDIO3_CAST[c.who];
           return <button key={c.who} type="button" className="s3-cast" data-studio3-cast={c.who} data-flip={c.flip ? "" : undefined}
@@ -416,6 +429,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     </div>
     {beatRoom && <SoundWorkshop lang={lang} childId={childProfile.id} tempoOffered={beatTempoOffered(knownAgeMonthsOf(childProfile))} bank={bank} spotHit={beatSpot}
       onPlaying={(playing, stepMs) => setBeat((b) => b.playing === playing && b.stepMs === stepMs ? b : { playing, stepMs })} />}
+    {cozyRoom && <CozyRoomTray lang={lang} room={cozy.room} onChange={decorate} />}
     {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
     {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}
   </section>;

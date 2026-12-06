@@ -36,6 +36,9 @@
  *      and clear of the inline-end symbol (56 px on phones), EN and HE.
  *  13. Clay premiere (KS3-H-4): the hero's centre seat, dark silhouette then lit, clear of Chock
  *      and Pep (390 x 844 portrait included); Pep turns inward.
+ *  14. Cozy World kept (KS-08): a kept cloth lies in the room as the rug and a kept bowl sits on
+ *      the shelf, hiding no room object. (Part 2 decorates the room: lamp, little lights,
+ *      daytime/evening, the guide's lines, and the room as the child left it on return.)
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -59,7 +62,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' }];
@@ -188,6 +191,13 @@ async function openCell(browser, viewport, { months = 74, motion = 'reduce', pla
       // validates) and one earned souvenir (Memory, in the Mystery Trail's bush).
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([{ id: 'textile', ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation: { kind: 'textile', cloth: 'linen', motifs: [{ flower: 'daisy', cell: 0, thread: 0 }] } }]));
       localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.kidSouvenirs', JSON.stringify([{ id: 'world:memory', kind: 'world', refId: 'memory', earnedAt: '2026-11-17T10:00:00.000Z' }]));
+    }
+    if (made === 'cozy' && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
+      // KS-08: one synthetic kept cloth (the rug) and one gold-mended bowl (the shelf); the shapes studioCreations validates.
+      localStorage.setItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations', JSON.stringify([
+        { id: 'textile', ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation: { kind: 'textile', cloth: 'indigo', motifs: [{ flower: 'daisy', cell: 0, thread: 0 }, { flower: 'tulip', cell: 5, thread: 2 }] } },
+        { id: 'bowl', ownerId: 'local-sandbox', childId: 'studio-v2-synthetic-review', creation: { kind: 'bowl', glaze: 'celadon', pattern: 0, seams: [0, 1, 2, 3] } },
+      ]));
     }
     if ((made === 'corner' || made === 'dance') && !localStorage.getItem('arbor.v2-design-preview.studio-v2-synthetic-review.studioCreations')) {
       // KS3-H-2 (part 11): one synthetic kept corner (Calm Builder) or dance (Hero Band, on with
@@ -405,6 +415,55 @@ async function soundWorkshopBeat(cell) {
   await noOverflow(page, 'Sound Workshop beat');
 }
 
+/** KS-08 Cozy World (KS-05-Worlds, KS-Prototype): the tray turns the lamp and the little lights on
+ *  and off and the room to evening (the plate dimmed on pearl, never navy) and back; the guide
+ *  answers each change; the room comes back as the child left it. No Keep my room (gated P2). */
+const COZY_SAID = {
+  en: { lamp: 'Click! The lamp is off.', lights: 'So cozy in here.', evening: 'Evening now. Soft and quiet.', day: 'Good morning, room!', time: ['Evening', 'Daytime'] },
+  he: { lamp: 'קליק! המנורה כבויה.', lights: 'איזה נעים כאן.', evening: 'עכשיו ערב. רך ושקט.', day: 'בוקר טוב, חדר!', time: ['ערב', 'יום'] },
+};
+async function cozyDecorate(cell) {
+  const { page } = cell;
+  const said = COZY_SAID[cell.viewport.lang === 'he' ? 'he' : 'en'];
+  const roomEl = page.locator('[data-studio3-room="cozy"]');
+  const say = async () => ((await page.locator('.s3-say').textContent()) ?? '').trim();
+  const chip = which => page.locator(`[data-cozy-chip="${which}"]`);
+  await minTarget(page.locator('[data-cozy-chip], [data-cozy-lamp]'), 'Cozy World controls');
+  assert.equal(await page.locator('[data-cozy-tray]').getByText(/keep/i).count(), 0, 'Cozy World: no Keep my room (the board gates it, P2)');
+  assert.equal(await chip('lamp').getAttribute('aria-pressed'), 'true', 'Cozy World: the lamp starts on');
+  assert.equal(await page.locator('[data-cozy-lights="off"]').count(), 1, 'Cozy World: the little lights start off');
+  assert.equal(((await chip('time').textContent()) ?? '').trim(), said.time[0], 'Cozy World: the time chip offers the evening');
+  await cell.press(chip('lamp'));
+  assert.equal(await page.locator('[data-cozy-lamp="off"]').count(), 1, 'Cozy World: the lamp chip turns the lamp off');
+  assert.equal(await say(), said.lamp, 'Cozy World: the guide answers the lamp');
+  await cell.press(page.locator('[data-cozy-lamp]'));
+  assert.equal(await chip('lamp').getAttribute('aria-pressed'), 'true', 'Cozy World: a tap on the lamp itself turns it back on');
+  await cell.press(chip('lights'));
+  assert.equal(await page.locator('[data-cozy-lights="on"]').count(), 1, 'Cozy World: the little lights come on');
+  assert.equal(await say(), said.lights, 'Cozy World: the guide answers the little lights (the board\'s line)');
+  await cell.press(chip('time'));
+  assert.equal(await roomEl.getAttribute('data-s3-evening'), '', 'Cozy World: Evening dims the room');
+  assert.equal(await say(), said.evening, 'Cozy World: the guide answers the evening');
+  assert.equal(((await chip('time').textContent()) ?? '').trim(), said.time[1], 'Cozy World: in the evening the chip offers the daytime');
+  const plate = await page.locator('[data-studio3-room="cozy"] .s3-room__plate > img').evaluate(el => getComputedStyle(el).filter);
+  assert.match(plate, /brightness\(0\.82\)/, 'Cozy World: evening is the plate dimmed (brightness .82)');
+  const ground = await roomEl.evaluate(el => getComputedStyle(el).backgroundColor);
+  assert.equal(ground, 'rgb(230, 234, 236)', 'Cozy World: the room around the plate stays mist (dimmed pearl, never navy)');
+  await shot(cell, 'cozy-evening');
+  await noOverflow(page, 'Cozy World evening');
+  // Leave and come back: the room is as the child left it (lights on, evening).
+  await barBack(cell);
+  await atValley(page);
+  await portal(cell, 'cozy');
+  assert.equal(await roomEl.getAttribute('data-s3-evening'), '', 'Cozy World: the evening is still there on return');
+  assert.equal(await page.locator('[data-cozy-lights="on"]').count(), 1, 'Cozy World: the little lights are still on on return');
+  await cell.press(chip('time'));
+  assert.equal(await roomEl.getAttribute('data-s3-evening'), null, 'Cozy World: Daytime brings the day back');
+  assert.equal(await say(), said.day, 'Cozy World: the guide answers the daytime');
+  await cell.press(chip('lights'));
+  assert.equal(await page.locator('[data-cozy-lights="off"]').count(), 1, 'Cozy World: the little lights go off again');
+}
+
 async function part2Rooms(cell, record) {
   const { page } = cell;
   await cell.go();
@@ -416,6 +475,7 @@ async function part2Rooms(cell, record) {
     await noOverflow(page, `room ${room}`);
     await shot(cell, `room-${room}`);
     if (room === 'sound') await soundWorkshopBeat(cell);
+    if (room === 'cozy') await cozyDecorate(cell);
     const spots = await page.locator('[data-studio3-spot]').evaluateAll(els => els.map(el => ({ key: el.dataset.studio3Spot, opens: el.hasAttribute('aria-expanded') })));
     assert.equal(await page.locator('[data-studio3-spot][disabled], [data-studio3-spot][aria-disabled="true"]').count(), 0, `${room}: nothing is shown locked`);
     rooms[room] = [];
@@ -550,6 +610,28 @@ async function part2Rooms(cell, record) {
   assert.deepEqual(expected.filter(id => !reached.has(id)), [], `Every menu activity a ${cell.months}-month-old is offered opens from a room`);
   if (cell.months < 48) assert.deepEqual(GATED_AT_38_MONTHS.filter(id => reached.has(id)), [], 'Age-gated activities are absent for a 38-month-old');
   record.part2 = { months: cell.months, reached: [...reached].sort(), rooms };
+}
+
+/** KS-08 (KS-05-Worlds, KS-09): the child's kept cloth lies in Cozy World as the rug and the
+ *  gold-mended bowl sits on the shelf; neither hides a room object. */
+async function part14CozyKept(cell, record) {
+  const { page } = cell;
+  await cell.go();
+  await atValley(page);
+  await portal(cell, 'cozy');
+  await page.locator('[data-cozy-rug="indigo"]').waitFor({ timeout: 10_000 }).catch(() => assert.fail('Cozy World: the kept cloth is the rug'));
+  await page.locator('[data-cozy-bowl="celadon"]').waitFor({ timeout: 10_000 }).catch(() => assert.fail('Cozy World: the kept bowl sits on the shelf'));
+  for (const key of await page.locator('[data-studio3-spot]').evaluateAll(els => els.map(el => el.dataset.studio3Spot))) {
+    const hit = await hitTest(page, key);
+    assert.ok(hit.centre && hit.hits >= 3, `cozy/${key}: not occluded by the kept rug or bowl (${hit.hits}/5 hits; ${hit.blockers.join(', ')})`);
+  }
+  await page.locator('[data-cozy-rug]').evaluate(element => {
+    const scroller = element.closest('.s3-room__scroll'), box = element.getBoundingClientRect();
+    scroller.scrollBy({ left: box.x + box.width / 2 - innerWidth / 2, behavior: 'instant' });
+  });
+  await shot(cell, 'cozy-kept');
+  await noOverflow(page, 'Cozy World kept');
+  record.part14 = { rug: true, bowl: true };
 }
 
 async function part3Garage(cell, record) {
@@ -1387,6 +1469,7 @@ const runs = [
   [11, 'continue-corner', (cell, record) => part11ContinueResume(cell, record, 'corner'), { made: 'corner' }],
   [11, 'continue-dance', (cell, record) => part11ContinueResume(cell, record, 'dance'), { made: 'dance' }],
   [12, 'world-tiles', part12WorldTiles, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
+  [14, 'cozy-kept', part14CozyKept, { made: 'cozy' }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
 try {
