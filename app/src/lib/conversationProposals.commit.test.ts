@@ -80,7 +80,9 @@ describe("AI-03 · approval and ownership at the commit boundary", () => {
   it("the write path is the signed-in caller's own tree, and the server rules re-check it (not the client childId)", () => {
     const hook = src("hooks/useChildCollection.ts");
     expect(hook).toContain("const uid = user?.uid;");
-    expect(slice(hook, "const upsert = useCallback", "\n  );")).toContain("doc(db, `users/${uid}/children/${childId}/${name}`, item.id)");
+    // The collection path is the signed-in uid's own tree (account-home stores sit directly under it).
+    expect(hook).toContain("const colPath = (u: string) => (accountHome ? `users/${u}/${name}` : `users/${u}/children/${childId}/${name}`);");
+    expect(slice(hook, "const upsert = useCallback", "\n  );")).toContain("doc(db, colPath(uid), item.id)");
     const rules = readFileSync(path.join(__dirname, "..", "..", "..", "firestore.rules"), "utf8");
     expect(rules).toMatch(/function isOwner\(userId\) \{\s*return signedIn\(\) && request\.auth\.uid == userId;/);
     const childBlock = slice(rules, "match /children/{childId} {\n        allow read, write: if isOwner(userId);", "match /learnReads");
