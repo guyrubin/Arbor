@@ -115,6 +115,31 @@ export const loadKnowledgeCardsWithMetadata = async (): Promise<KnowledgeLoadRes
 
 export const loadKnowledgeCards = async () => (await loadKnowledgeCardsWithMetadata()).cards;
 
+/**
+ * The escalation marker: a card whose `type` is `escalation` (today
+ * escalation-self-harm and escalation-medical-acute, both under
+ * knowledge/framework/escalation/). `type` is the marker the rest of the coach
+ * already keys on (COACH_EXCLUDED_CARD_TYPES), so one field decides both.
+ */
+export const isEscalationCard = (card: Pick<KnowledgeCard, "type">) => card.type === "escalation";
+
+/**
+ * Owner decision, Guy, 6 Dec 2026: the coach must not be given, and so cannot
+ * cite, a DRAFT knowledge card — EXCEPT escalation cards, which stay available
+ * until they are reviewed. Fail-closed: anything not explicitly `reviewed`
+ * (draft, a missing status, a typo) counts as draft. Reviewed cards are
+ * unchanged. Citations are resolved only against supplied cards
+ * (contracts/coach resolveCitedSources), so not supplying a card is what makes
+ * it uncitable.
+ *
+ * Note: the generic coach retrieval still drops escalation cards by TYPE
+ * (COACH_EXCLUDED_CARD_TYPES, AI-03) — this gate never re-admits a card that
+ * an `excludeTypes` filter removes; it only keeps draft status from removing
+ * escalation cards.
+ */
+export const isCoachSuppliableCard = (card: Pick<KnowledgeCard, "type" | "review_status">) =>
+  card.review_status === "reviewed" || isEscalationCard(card);
+
 export const filterKnowledgeCards = (cards: KnowledgeCard[], filters: {
   ageBand?: string;
   domains?: string[];
@@ -139,6 +164,7 @@ export const filterKnowledgeCards = (cards: KnowledgeCard[], filters: {
   // /chat always adds scholarCards, so the model is never left with no grounding
   // at all. See retrievalKeys.ts, which states the same contract.
   const scoped = cards.filter((card) => {
+    if (!isCoachSuppliableCard(card)) return false; // owner decision 6 Dec 2026
     if (filters.excludeTypes?.includes(card.type)) return false;
     if (filters.allowedUse && !card.allowed_uses.includes(filters.allowedUse)) return false;
     if (filters.ageBand && !card.age_bands.includes(filters.ageBand)) return false;
@@ -172,7 +198,8 @@ export const loadCardsByIds = async (ids: string[]): Promise<KnowledgeCard[]> =>
   const all = await loadKnowledgeCards();
   return ids
     .map((id) => all.find((card) => card.id === id))
-    .filter((card): card is KnowledgeCard => Boolean(card));
+    // Owner decision 6 Dec 2026: a lens may not smuggle a draft card in either.
+    .filter((card): card is KnowledgeCard => Boolean(card) && isCoachSuppliableCard(card as KnowledgeCard));
 };
 
 export const renderKnowledgeContext = (cards: KnowledgeCard[]) =>
