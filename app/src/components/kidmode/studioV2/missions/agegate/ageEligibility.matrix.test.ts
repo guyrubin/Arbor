@@ -94,6 +94,10 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
     expect(count(107)).toBe(20);
     expect(count(108)).toBe(0);
   });
+  it("the cozy-corner quest follows Cozy World: offered 60–107 months, not from 108 months or with no age (Studio3Home gates its rail on it)", () => {
+    const offered = Object.fromEntries(MONTHS.map((m) => [m === null ? "unknown" : String(m), openRooms(child(m), null, "en", NOW).includes("cozy")]));
+    expect(offered).toEqual({ 60: true, 72: true, 96: true, 107: true, 108: false, 120: false, unknown: false });
+  });
   it("a parent's narrowed choice of only empty places falls back to the places that have something", () => {
     expect(openRooms(child(120), ["trail", "cozy"], "en", NOW)).toEqual(["toybox", "story"]);
     expect(openRooms(child(120), ["story"], "he", NOW)).toEqual(["story"]);

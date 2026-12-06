@@ -25,6 +25,8 @@ import { studioActivityFits, type StudioActivityId, type StudioWorldId } from ".
 import { STUDIO3_ROOM_ORDER, studio3SheetSections } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import type { StudioOrigin } from "./studio3Origin";
+import { launchValleyMission, valleyFinished, valleyInvite, valleyMissionsFor, valleyTurn, VALLEY_MISSION_ROOM } from "../missions/discover/valleyMissions";
+import { valleyCopy } from "../missions/discover/valleyCopy";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -160,11 +162,20 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // but its slot (--s3-rail-h) is reserved in CSS from the first paint.
   // One "today" card, by priority: a running plan, else a creation to continue, else the quest.
   // Whatever it displaces is Sprout's first hint (below), so nothing is lost from the home.
-  const railKind = !planLoaded ? "pending" : plan ? "plan" : !made.loaded ? "pending" : creation ? "continue" : "quest";
+  // The quest is the Cozy World's corner: it is offered only where Cozy World is open for this
+  // child (P0 age eligibility, roomsForChild / studio3RoomHasOffer). Otherwise no rail, and no hint.
+  const questOpen = rooms.includes("cozy");
+  const railKind = !planLoaded ? "pending" : plan ? "plan" : !made.loaded ? "pending" : creation ? "continue" : questOpen ? "quest" : "none";
   const nextQuestStep = quest.loaded && !quest.completed ? questCopy.steps[quest.steps.length] : null;
+  // Valley Missions (missions/discover): one age-eligible mission's ask leads the guide's
+  // suggestions after whatever the rail displaced (a creation, the quest); Let's play, or "Take me" beside a
+  // Continue, opens that room straight on the mission. Session-local rotation.
+  const valleyId = valleyInvite(valleyMissionsFor(childProfile, lang, rooms), valleyFinished(childProfile.id), valleyTurn(childProfile.id));
+  const valleyHint: SproutHint[] = valleyId ? [{ key: `valley:${valleyId}`, line: valleyCopy(lang).invite[valleyId], go: () => launchValleyMission(valleyId, childProfile.id, onRoom) }] : [];
   const hints: SproutHint[] = [
     ...(creation && railKind === "plan" ? [{ key: "continue", line: copy.today.waiting[creation.kind], go: continueCreation }] : []),
-    ...((railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
+    ...(questOpen && (railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
+    ...valleyHint,
     ...rooms.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => onRoom(room) })),
   ];
   const sproutHint = hints[hint % hints.length];
@@ -180,6 +191,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // A running Everyday Plan: until the first tap, the guide says tonight's step (the evening line
   // in the evening); the rail keeps the plan's name and its two buttons.
   const planInBubble = !!planLine && !guided;
+  const valleyShown = !!valleyId && sproutHint.key === `valley:${valleyId}`;
   const takeMe = !planInBubble && sproutHint.key !== primaryKey;
   const nextHint = () => {
     // The first tap over the plan's line brings in the first suggestion; after that each moves on.
@@ -212,7 +224,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
       <div className="s3-say s3-home__bubble" data-hop={hop > 0} data-s3-say={mascot ? "no-hero" : "hero"}>
         {helloFirst && !planInBubble && <strong dir="auto">{home.sproutHello}</strong>}
         {planInBubble ? <p dir="auto" {...planLineAttrs} aria-live="polite" data-s3-plan-line="">{planLine}</p> : <p dir="auto" aria-live="polite" data-s3-hint={sproutHint.key}>{sproutHint.line}</p>}
-        {takeMe && <button type="button" className="s3-home__take" data-studio3-take-me={sproutHint.key} onClick={sproutHint.go}><span>{home.takeMe}</span><ArrowRight size={16} aria-hidden="true" /></button>}
+        {takeMe && <button type="button" className="s3-home__take" data-studio3-take-me={sproutHint.key} onClick={sproutHint.go}><span>{valleyShown ? valleyCopy(lang).go : home.takeMe}</span><ArrowRight size={16} aria-hidden="true" /></button>}
       </div>
       <button type="button" className="s3-home__hero" data-hop={hop > 0} data-avatar-source={avatar} aria-label={mascot ? home.guide : copy.whereTo} onClick={onHeroTap}>
         {hero.sheet ? <span className="s3-home__figure"><HeroFigure sheet={hero.sheet} pose={hop > 0 ? "cheer" : "idle"} height={300} x={130} y={320} /></span> : hero.url ? <span className="s3-home__figure"><StudioPortrait className="studio-v2__hero-portrait" /></span> : <span className="s3-home__figure s3-home__no-hero"><ArborMascot size={220} mood={hop > 0 ? "cheer" : "wave"} animate={false} /></span>}
@@ -224,7 +236,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
       {rooms.map((room, i) => {
         const tiles = sheet.find((sec) => sec.room === room)?.tiles ?? [];
         const acts = tiles.filter((t) => t.kind !== "chaosGarage") as { kind: string; id: StudioActivityId }[];
-        return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={sproutHint.key === room || undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
+        return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={sproutHint.key === room || (valleyShown && valleyId && VALLEY_MISSION_ROOM[valleyId] === room) || undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
           <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}><img src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>
           <span className="s3-place__text"><strong>{copy.rooms[room].title}</strong><small>{copy.tags[room]}</small></span>
           {acts.length > 0 && <span className="s3-place__more" aria-hidden="true">{acts.slice(0, 3).map((t) => <i key={t.id}><StudioActivityArt id={t.id} /></i>)}</span>}

@@ -223,6 +223,19 @@ describe("3.0 valley: quest entry (checklist #8)", () => {
     button("data-studio-open-quest")!.onClick();
     expect(onQuest).toHaveBeenCalledTimes(1);
   });
+  it("P0 age eligibility: where Cozy World is hidden (9+ / unknown age), the cozy quest is not offered, EN and HE", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang; h.roots = [];
+      const html = valley({ rooms: ["toybox", "story"] });
+      expect(html).not.toContain("data-studio-open-quest");
+      expect(html).not.toContain('data-s3-hint="quest"');
+      expect(h.roots.at(-1)?.["data-s3-rail"]).toBe("none");
+    }
+    // A creation to continue still takes the rail, and Sprout never suggests the hidden quest.
+    h.lang = "en";
+    const html = valley({ rooms: ["toybox", "story", "cozy"] });
+    expect(html).toContain('data-studio-open-quest=""');
+  });
   it("while the quest loads, the rail says so (the legacy questLoading line), EN and HE", () => {
     h.loaded.studioQuestProgress = false;
     const html = valley();
@@ -373,9 +386,13 @@ describe("3.0 valley: Continue my creation (BP H6) in the one today card", () =>
   it("an activity this child is not offered (age) falls through to the quest", () => {
     h.age = 2;
     h.made = [CLOTH];
-    const html = valley();
+    // Where Cozy World is open, the quest takes the card; where the age hides it, no rail.
+    const html = valley({ rooms: ["toybox", "story", "cozy"] });
     expect(html).not.toContain("data-studio3-continue");
     expect(html).toContain("data-studio-open-quest");
+    const hidden = valley();
+    expect(hidden).not.toContain("data-studio3-continue");
+    expect(hidden).not.toContain("data-studio-open-quest");
   });
   it("while creations load, the card waits (nothing jumps from quest to continue)", () => {
     h.made = [CLOTH];

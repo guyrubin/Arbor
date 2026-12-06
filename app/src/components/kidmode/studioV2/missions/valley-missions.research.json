@@ -73,7 +73,7 @@
           "room": "toybox",
           "copy": {
             "en": "Let's wind the spring and see how far Rover goes.",
-            "he": "נמתח את הקפיץ ונראה כמה רחוק רובר נוסע."
+            "he": "נמתח את הקפיץ ונראה עד לאן רובר ייסע."
           },
           "next": [
             "drive",
@@ -100,8 +100,8 @@
           "type": "optional-retry",
           "room": "toybox",
           "copy": {
-            "en": "Rover stopped here. Wind again, or change your plan.",
-            "he": "רובר עצר כאן. אפשר למתוח שוב או לשנות את התוכנית."
+            "en": "Rover is having a rest. The lantern is safe and sound.",
+            "he": "רובר נח רגע. הפנס שמור ובטוח."
           },
           "next": [
             "drive",
@@ -220,8 +220,8 @@
           "type": "authored-choice",
           "room": "cozy",
           "copy": {
-            "en": "The stage needs a decoration. Make one, use your cloth, or choose a ready-made banner.",
-            "he": "לבמה דרוש קישוט. אפשר להכין, לבחור בבד שלנו או להשתמש בקישוט מוכן."
+            "en": "The stage needs a decoration. Use your cloth, choose a ready-made banner, or make a new one.",
+            "he": "הבמה צריכה קישוט. אפשר לתלות את הבד שלנו, לבחור קישוט מוכן או להכין בד חדש."
           },
           "next": [
             "make",
@@ -237,7 +237,7 @@
           "room": "cozy",
           "copy": {
             "en": "Choose flowers and colors for your cloth.",
-            "he": "נבחר פרחים וצבעים לבד."
+            "he": "נבחר פרחים וצבעים בשביל הבד שלנו."
           },
           "next": [
             "preview",
@@ -276,7 +276,7 @@
           "room": "story",
           "copy": {
             "en": "Look! Your decoration is part of the show.",
-            "he": "הנה! הקישוט שלנו הוא חלק מהמופע."
+            "he": "תראו! הקישוט שלנו הוא חלק מההצגה."
           },
           "next": [
             "finish",
@@ -369,7 +369,7 @@
           "room": "trail",
           "copy": {
             "en": "The trail sign is out of place. Shall we look for clues?",
-            "he": "השלט שבשביל לא במקום. נחפש רמזים?"
+            "he": "השלט של השביל זז ממקומו. נחפש רמזים?"
           },
           "next": [
             "look",
@@ -392,7 +392,7 @@
           "room": "trail",
           "copy": {
             "en": "Try the puzzle first, or follow the delivery path.",
-            "he": "ננסה את החידה קודם, או נמשיך בשביל המשלוח."
+            "he": "ננסה קודם את החידה, או נלך בדרך המשלוח."
           },
           "next": [
             "puzzle",

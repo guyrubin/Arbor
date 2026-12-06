@@ -6,10 +6,10 @@
   "judgeModel": "gemini-3.8-flash",
   "judgeNote": "interim — same-vendor judge, self-preference risk; replace with claude-opus-5-5 on Vertex eu when B-PROV-03 lands",
   "generator": "scripts/build-loop-eval.mts",
-  "generatedAt": "2026-12-06T15:39:35.499Z",
+  "generatedAt": "2026-12-06T17:30:14.765Z",
   "contentHashes": {
-    "milestoneData": "2736921a2db32d477512dbc195d0f35e384afaa8c0ea1819d7a712745c8a7d0a",
-    "practices": "bc3d296ec6b4616206c6b92596844c5a15060bb10e0992066e4a2d0cff3c1171"
+    "milestoneData": "c19ea46e9cb8acae5b6c14dbf32def44664a455a908a8bada527ebb8700ff173",
+    "practices": "c543b1468894aab5abfc5aae8d6d77e4ccd08e86baf403733ac5e1196f9ae5f4"
   },
   "counts": {
     "catalogueRows": 130,
@@ -2981,14 +2981,14 @@
         "content": {
           "en": {
             "title": "Cruises along furniture",
-            "description": "Walks holding on to furniture ('cruising'); drinks from a cup you hold.",
-            "looksLike": "Steps sideways gripping the couch; sips from a held cup.",
+            "description": "Walks holding on to furniture ('cruising').",
+            "looksLike": "Steps sideways gripping the couch.",
             "ageLine": "Most children do this by 12 months"
           },
           "he": {
             "title": "הולך/ת לאורך רהיטים",
-            "description": "הולך/ת בצמוד לרהיטים ונאחז/ת בהם; שותה מכוס שאתם מחזיקים.",
-            "looksLike": "צועד/ת הצידה כשהידיים על הספה; לוגם/ת מכוס שמחזיקים בשבילו/ה.",
+            "description": "הולך/ת בצמוד לרהיטים ונאחז/ת בהם.",
+            "looksLike": "צועד/ת הצידה כשהידיים על הספה.",
             "ageLine": "רוב הילדים עושים זאת עד גיל שנה"
           }
         },
@@ -3015,14 +3015,14 @@
         "content": {
           "en": {
             "title": "Cruises along furniture",
-            "description": "Walks holding on to furniture ('cruising'); drinks from a cup you hold.",
-            "looksLike": "Steps sideways gripping the couch; sips from a held cup.",
+            "description": "Walks holding on to furniture ('cruising').",
+            "looksLike": "Steps sideways gripping the couch.",
             "ageLine": "Most children do this by 12 months"
           },
           "he": {
             "title": "הולך/ת לאורך רהיטים",
-            "description": "הולך/ת בצמוד לרהיטים ונאחז/ת בהם; שותה מכוס שאתם מחזיקים.",
-            "looksLike": "צועד/ת הצידה כשהידיים על הספה; לוגם/ת מכוס שמחזיקים בשבילו/ה.",
+            "description": "הולך/ת בצמוד לרהיטים ונאחז/ת בהם.",
+            "looksLike": "צועד/ת הצידה כשהידיים על הספה.",
             "ageLine": "רוב הילדים עושים זאת עד גיל שנה"
           }
         },
@@ -4285,7 +4285,7 @@
           },
           "he": {
             "title": "שותה ואוכל/ת לבד",
-            "description": "משרבט/ת; שותה מכוס בלי מכסה, לפעמים עם שפיכות; אוכל/ת עם האצבעות.",
+            "description": "משרבט/ת; שותה מכוס בלי מכסה, ולפעמים נשפך קצת; אוכל/ת עם האצבעות.",
             "looksLike": "מסתדר/ת עם כוס פתוחה, עם קצת בלגן, ומשרבט/ת בצבע.",
             "ageLine": "רוב הילדים עושים זאת עד גיל שנה וחצי"
           }
@@ -4319,7 +4319,7 @@
           },
           "he": {
             "title": "שותה ואוכל/ת לבד",
-            "description": "משרבט/ת; שותה מכוס בלי מכסה, לפעמים עם שפיכות; אוכל/ת עם האצבעות.",
+            "description": "משרבט/ת; שותה מכוס בלי מכסה, ולפעמים נשפך קצת; אוכל/ת עם האצבעות.",
             "looksLike": "מסתדר/ת עם כוס פתוחה, עם קצת בלגן, ומשרבט/ת בצבע.",
             "ageLine": "רוב הילדים עושים זאת עד גיל שנה וחצי"
           }
@@ -11900,7 +11900,7 @@
           "he": {
             "milestone": "נרגע/ת כשמנחמים",
             "shelf": "משחק וחברים",
-            "do": "כשהתינוק/ת מתמרמר/ת, הרימו, החזיקו קרוב ודברו או זמזמו בשקט. שימו לב מה הכי מרגיע אותו/ה.",
+            "do": "כשהתינוק/ת בוכה או לא נרגע/ת, הרימו, החזיקו קרוב ודברו או זמזמו בשקט. שימו לב מה הכי מרגיע אותו/ה.",
             "say": "שש, שש, אני כאן. הכול בסדר, אני איתך.",
             "materials": null,
             "technique": "responsive_interaction"
@@ -11936,7 +11936,7 @@
           "he": {
             "milestone": "נרגע/ת כשמנחמים",
             "shelf": "משחק וחברים",
-            "do": "כשהתינוק/ת מתמרמר/ת, הרימו, החזיקו קרוב ודברו או זמזמו בשקט. שימו לב מה הכי מרגיע אותו/ה.",
+            "do": "כשהתינוק/ת בוכה או לא נרגע/ת, הרימו, החזיקו קרוב ודברו או זמזמו בשקט. שימו לב מה הכי מרגיע אותו/ה.",
             "say": "שש, שש, אני כאן. הכול בסדר, אני איתך.",
             "materials": null,
             "technique": "responsive_interaction"
@@ -18228,7 +18228,7 @@
           "he": {
             "milestone": "שותה ואוכל/ת לבד",
             "shelf": "גוף, אוכל וגדילה",
-            "do": "הציעו מים בכוס פתוחה קטנה בארוחות, ותנו לשפיכות לקרות, עם מטלית קרובה וקול רגוע.",
+            "do": "הציעו מים בכוס פתוחה קטנה בארוחות, וקבלו בהבנה אם נשפך קצת, עם מטלית קרובה וקול רגוע.",
             "say": "אופס, נשפך קצת! זה בסדר. הנה המטלית.",
             "materials": "כוס פתוחה קטנה ומטלית",
             "technique": "responsive_interaction"
@@ -18264,7 +18264,7 @@
           "he": {
             "milestone": "שותה ואוכל/ת לבד",
             "shelf": "גוף, אוכל וגדילה",
-            "do": "הציעו מים בכוס פתוחה קטנה בארוחות, ותנו לשפיכות לקרות, עם מטלית קרובה וקול רגוע.",
+            "do": "הציעו מים בכוס פתוחה קטנה בארוחות, וקבלו בהבנה אם נשפך קצת, עם מטלית קרובה וקול רגוע.",
             "say": "אופס, נשפך קצת! זה בסדר. הנה המטלית.",
             "materials": "כוס פתוחה קטנה ומטלית",
             "technique": "responsive_interaction"

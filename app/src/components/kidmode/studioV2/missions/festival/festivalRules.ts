@@ -45,17 +45,21 @@ export function festivalOwnCloth(confirmed: readonly SavedStudioCreation[]): Tex
 }
 
 /** The approved neutral banner: an authored cloth drawn with Stitch Garden's own shipped drawing,
- *  never saved and never called the child's. */
+ *  never saved and never called the child's. A mirrored ring of garden flowers that fills the round
+ *  hoop (no symbol, letter or holiday sign, so it suits any family's festival): tulips at the top,
+ *  bluebells at the sides, poppies at the heart, sunflowers at the bottom. */
 export const FESTIVAL_READY_BANNER: TextileCreation = {
   kind: "textile",
   cloth: "linen",
   motifs: [
-    { flower: "poppy", cell: 1, thread: 0 },
-    { flower: "daisy", cell: 2, thread: 1 },
-    { flower: "bluebell", cell: 5, thread: 3 },
-    { flower: "tulip", cell: 6, thread: 2 },
+    { flower: "tulip", cell: 1, thread: 2 },
+    { flower: "tulip", cell: 2, thread: 2 },
+    { flower: "bluebell", cell: 4, thread: 3 },
+    { flower: "poppy", cell: 5, thread: 0 },
+    { flower: "poppy", cell: 6, thread: 0 },
+    { flower: "bluebell", cell: 7, thread: 3 },
     { flower: "sunflower", cell: 9, thread: 1 },
-    { flower: "daisy", cell: 10, thread: 3 },
+    { flower: "sunflower", cell: 10, thread: 1 },
   ],
 };
 

@@ -26,7 +26,9 @@ import { LanternGlyph } from "../missions/lantern/LanternGlyph";
 import { missionsFlagOn } from "../missions/missionsFlag";
 import { festivalFits } from "../missions/festival/festivalRules";
 import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
-import { MysteryTrailPanel, MysteryTrailSpots } from "../missions/mystery/MysteryTrail";
+import { MysteryTrailPanel, MysteryTrailSpots, useMysteryCardUp } from "../missions/mystery/MysteryTrail";
+import { clearValleyLaunch, valleyLaunchFor, type ValleyMissionId } from "../missions/discover/valleyMissions";
+import { ValleyNext } from "../missions/discover/ValleyNext";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -83,13 +85,16 @@ export interface Studio3RoomProps {
   onBooks: () => void;
   /** KS-05: the Story room's theatre opens Story Stage (props, Act it out, Make a puppet). */
   onStage?: () => void;
+  /** Valley Missions (missions/discover): the sitting's open rooms and the overlay's room door, so
+   *  a mission's ending can offer the next mission in another room. Without it, no such offer. */
+  valley?: { rooms: readonly Studio3RoomId[]; openRoom: (room: Studio3RoomId) => void };
 }
 
 /** KS-02/05–08: one room of the valley. Every object answers the first touch (bounce, wobble,
  *  topple, run, spin or a ring) and offers its EXISTING game as a second, explicit choice
  *  ("Play …"), so a curious tap never yanks the child somewhere new. Activities the catalogue
  *  would not offer this child are not drawn. The plate scrolls sideways on narrow screens. */
-export default function Studio3Room({ room, onActivity, onGarage, onBooks, onStage }: Studio3RoomProps) {
+export default function Studio3Room({ room, onActivity, onGarage, onBooks, onStage, valley }: Studio3RoomProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -117,10 +122,14 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const [chosen, setChosen] = useState<string | null>(null);
   // Valley Missions: the lantern on the Toybox shelf (missions switch + the racer's own age fit).
   const lantern = room === "toybox" && lanternEntryOffered(childProfile, lang) ? lanternCopy(lang) : null;
-  const [mission, setMission] = useState(false);
+  // Valley Missions: arriving from the valley guide's ask opens the room straight on its mission.
+  const [launch] = useState(() => valleyLaunchFor(room));
+  useEffect(() => { clearValleyLaunch(); }, []);
+  const valleyNext = (current: ValleyMissionId) => valley ? <ValleyNext current={current} child={childProfile} lang={lang} rooms={valley.rooms} onOpenRoom={valley.openRoom} /> : null;
+  const [mission, setMission] = useState(launch === "lantern-run");
   // Valley Missions: The Valley Festival's flag on the Story Stage (missions switch + Stitch Garden's fit).
   const festivalOn = room === "story" && missionsFlagOn() && festivalFits(childProfile, lang);
-  const [festival, setFestival] = useState(false);
+  const [festival, setFestival] = useState(launch === "valley-festival");
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
@@ -151,8 +160,18 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     setSaid((n) => n + 1);
     if (lines.length) setLine(`${castCopy.names[c.who]}: ${lines[tap % lines.length]}`);
   };
+  // One voice at a time: while a mission card is up over the room (the Missing Sign's card, the
+  // Festival's panel), its speaker talks and the room guide steps back (no bubble, no voice).
+  const mysteryUp = useMysteryCardUp(room === "trail" ? childProfile : null, lang);
+  const missionUp = mysteryUp || (festivalOn && festival);
   // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
-  useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}` });
+  useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}`, enabled: !missionUp });
+  // ...and when the mission closes, the guide comes back with the room's arrival line.
+  const wasUp = useRef(missionUp);
+  useEffect(() => {
+    if (wasUp.current && !missionUp) { setLine(copy.rooms[room].host); setSaid((n) => n + 1); }
+    wasUp.current = missionUp;
+  }, [missionUp]);
   const scroller = useRef<HTMLDivElement | null>(null);
   const [edge, setEdge] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
 
@@ -305,7 +324,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     setLine(lantern.entryLine);
   };
   if (mission && lantern) return <Suspense fallback={<KidStageFallback studio />}>
-    <LanternRun child={childProfile} lang={lang} onLeave={() => { setMission(false); setLine(copy.rooms[room].host); }} />
+    <LanternRun child={childProfile} lang={lang} onLeave={() => { setMission(false); setLine(copy.rooms[room].host); }} next={valleyNext("lantern-run")} />
   </Suspense>;
 
   return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} onPointerDownCapture={onGamePiecePointerDown}>
@@ -382,10 +401,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           : guide === "portrait" ? <span className="s3-host__hero s3-host__hero--portrait"><StudioPortrait className="studio-v2__hero-portrait" /></span>
           : <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />}
       </button>
-      <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
+      <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
     </div>
-    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} />}
-    {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} />}
+    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
+    {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}
   </section>;
 }
 export { Studio3Room };

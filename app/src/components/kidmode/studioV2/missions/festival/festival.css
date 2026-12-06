@@ -11,6 +11,10 @@
 
 /* The mission: one panel over the room, its own close at the top. */
 .fest{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--studio-mist);color:var(--studio-text);font-family:var(--studio-font);overflow-y:auto;animation:fest-in .28s var(--studio-ease-soft) both}
+/* In the room the kid bar floats over the picture (Back, the place's name, Sound, the exit and its
+   caption): the panel starts below it, so its title and close are never under the bar's pills. */
+.s3-room .fest{padding-block-start:calc(84px + env(safe-area-inset-top,0px))}
+@media(max-width:440px){.s3-room .fest{padding-block-start:calc(96px + env(safe-area-inset-top,0px))}}
 .fest__bar{display:flex;align-items:center;justify-content:space-between;gap:var(--studio-space-2);padding:var(--studio-space-2) var(--studio-space-3)}
 .fest__title{margin:0;font-size:20px;font-weight:800;line-height:1.2;color:var(--studio-text)}
 .fest .fest__close{display:grid;place-items:center;inline-size:48px;block-size:48px;flex:none;border:0;border-radius:50%;background:var(--studio-surface);color:var(--studio-text);box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
@@ -43,9 +47,18 @@
 @keyframes fest-hop{0%,100%{transform:translateX(-50%) translateY(0)}45%{transform:translateX(-50%) translateY(-9%)}}
 
 @media (max-height:520px) and (orientation:landscape){
-  .fest__body{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start}
-  .fest-stage{inline-size:min(56vw,520px)}
-  .fest__say{flex:1 1 220px}
+  /* A phone on its side: the picture on one side, the words and choices beside it, all of it
+     inside the screen under the bar (no scrolling to reach a choice or the close). */
+  .s3-room .fest{padding-block-start:calc(82px + env(safe-area-inset-top,0px))}
+  .fest__bar{padding-block:0 6px}
+  .fest__title{font-size:18px}
+  .fest .fest__close{inline-size:44px;block-size:44px}
+  .fest__body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;justify-items:center;column-gap:var(--studio-space-3);row-gap:var(--studio-space-2);max-inline-size:none}
+  .fest__body>.fest-stage,.fest__body>.fest__cloth{grid-row:1/3}
+  .fest-stage{inline-size:min(50vw,520px,calc((100svh - 160px) * 1.6))}
+  .fest__cloth{inline-size:min(40vw,calc(100svh - 160px))}
+  .fest__say{font-size:16px}
+  .fest .fest__go{min-block-size:48px;padding:0 14px;font-size:15px}
 }
 
 @media (prefers-reduced-motion:reduce){
