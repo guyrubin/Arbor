@@ -11,7 +11,7 @@ import type { PortableBookAssets } from "./library/bookAssetExportContract";
 import { sweepChildLocalState } from "./childLocalState";
 import { familyWayExport } from "./familyWay";
 import { childSinkIds, subcollectionSinkId, validEraseCount, type SinkErasure } from "./childDataSinks";
-import { ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, accountHomeKey, eraseChildFromHouseholdDate, householdAfterChildErase, readAccountHome } from "./scopeMigration";
+import { ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, accountHomeKey, eraseChildFromHouseholdDate, householdAfterChildErase, readAccountHome, recordChildErase } from "./scopeMigration";
 import { ChildProfile, DeletionReceipt } from "../types";
 
 /** Per-child subcollections that hold parent-generated data. */
@@ -293,6 +293,13 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     // A2-03: the household's dates that name this child lose it; a date that named only
     // this child goes with it. A date naming no child is the family's and stays (its title
     // is never read as the child's name: householdAfterChildErase).
+    // First the erase record (recordChildErase): a carry computed before this erase that lands
+    // after it reads the record in its own transaction and drops the child, so it neither puts the
+    // child back on a shared date nor recreates the child's date from the old row deleted above; a
+    // carry that landed before the record is in the household read next. Without the record that
+    // race is open, so the sink is not claimed (the dates are still rewritten).
+    let recorded = true;
+    try { await recordChildErase(uid, childId); } catch { recorded = false; }
     try {
       const snap = await getDocs(collection(db, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`));
       const rows = snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as { id: string; childIds?: unknown });
@@ -301,7 +308,7 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       // that re-reads it), never from this earlier read: a co-parent's answer or an edit made
       // meanwhile survives, and the child still comes off.
       const done = await Promise.all([...remove, ...rewrite.map((r) => r.id)].map((id) => eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId)));
-      sinks["household:planDates"] = done.filter((d) => d !== "none").length;
+      sinks["household:planDates"] = recorded ? done.filter((d) => d !== "none").length : "not-reached";
     } catch {
       sinks["household:planDates"] = "not-reached";
       cacheClean = false;
@@ -328,8 +335,9 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
         try { localStorage.removeItem(key); sinks[subcollectionSinkId(name)] = "cleared"; } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
       }
     }
-    // A2-03: the household's dates on this device, as above.
+    // A2-03: the household's dates on this device, as above (the erase record first).
     try {
+      await recordChildErase(undefined, childId);
       const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
       const stored: unknown = JSON.parse(localStorage.getItem(key) || "[]");
       const rows = (Array.isArray(stored) ? stored : []).filter((r): r is { id: string; childIds?: unknown } => !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string");

@@ -5,7 +5,7 @@
  */
 import { collection, doc, getDoc, getDocs, runTransaction } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
-import { SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, changedAtOf, householdAfterChildErase, mergeMarkers, parseMarker, resolveCarryWrite, serializeMarker, type CarryDecision, type CarryOp, type Row, type ScopeMarker } from "./scopeHomes";
+import { ACCOUNT_SCOPED_COLLECTIONS, ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, householdAfterChildErase, markerWithout, mergeMarkers, parseErased, parseMarker, resolveCarryWrite, serializeMarker, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
 
@@ -19,6 +19,8 @@ export const migrationMarkerKey = (name: string): string => `arbor.scopeMigratio
 export const migrationWatermarkKey = (name: string): string => `arbor.scopeMigrations.${name}.carriedAt`;
 /** Sandbox key of the marker's carry ledger (child id → old row id → write time). */
 export const migrationSourcesKey = (name: string): string => `arbor.scopeMigrations.${name}.sources`;
+/** Sandbox key of the erase record (erased child id → erase time; scopeHomes ERASED_CHILDREN_DOC). */
+export const migrationErasedKey = "arbor.scopeMigrations.erased";
 
 const readJson = (key: string): unknown => {
   try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
@@ -45,6 +47,17 @@ export async function readMarker(uid: string | null | undefined, name: string): 
 const readSandboxMarker = (name: string): ScopeMarker =>
   parseMarker(readJsonArray(migrationMarkerKey(name)), readJson(migrationWatermarkKey(name)), readJson(migrationSourcesKey(name)));
 
+const erasedRef = (uid: string) => doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, ERASED_CHILDREN_DOC);
+const readSandboxErased = (): ErasedChildren => parseErased(readJson(migrationErasedKey));
+
+const writeSandboxMarker = (name: string, marker: ScopeMarker): void => {
+  const stored = serializeMarker(marker, "");
+  localStorage.setItem(migrationMarkerKey(name), JSON.stringify(stored.children));
+  localStorage.setItem(migrationWatermarkKey(name), JSON.stringify(stored.carriedAt));
+  if (Object.keys(stored.sources).length) localStorage.setItem(migrationSourcesKey(name), JSON.stringify(stored.sources));
+  else localStorage.removeItem(migrationSourcesKey(name));
+};
+
 /**
  * B: record a carry MONOTONICALLY. The marker this writer read may be stale (another tab or
  * device carried meanwhile), so the write never replaces the stored one: inside one transaction
@@ -56,17 +69,53 @@ export async function writeMarker(uid: string | null | undefined, name: string, 
     const ref = doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, name);
     return runTransaction(db!, async (tx) => {
       const snap = await tx.get(ref);
-      const merged = mergeMarkers(parseMarker(snap.exists() ? snap.data() : null), marker);
+      const erased = await tx.get(erasedRef(uid!));
+      // A reader that read before a child's erase never puts that child back on the marker.
+      const merged = markerWithout(mergeMarkers(parseMarker(snap.exists() ? snap.data() : null), marker), parseErased(erased.exists() ? erased.data() : null));
       tx.set(ref, serializeMarker(merged, new Date().toISOString()));
       return merged;
     });
   }
-  const merged = mergeMarkers(readSandboxMarker(name), marker);
-  const stored = serializeMarker(merged, "");
-  localStorage.setItem(migrationMarkerKey(name), JSON.stringify(stored.children));
-  localStorage.setItem(migrationWatermarkKey(name), JSON.stringify(stored.carriedAt));
-  if (Object.keys(stored.sources).length) localStorage.setItem(migrationSourcesKey(name), JSON.stringify(stored.sources));
+  const merged = markerWithout(mergeMarkers(readSandboxMarker(name), marker), readSandboxErased());
+  writeSandboxMarker(name, merged);
   return merged;
+}
+
+/**
+ * A2-03 erase race: record a child's erase BEFORE the erase reads the household (childData.ts).
+ * One transaction (sandbox: one synchronous read-modify-write) adds the child to the erase record
+ * (scopeHomes ERASED_CHILDREN_DOC) and takes it off every account home's marker (its carried
+ * entry, watermark and ledger). Every carry write reads the record in its own transaction
+ * (carryWrite), so a carry computed before the erase that lands after it can neither put the
+ * child back on a shared date nor recreate the child's own date; a carry that committed first is
+ * already in the household the erase reads next.
+ */
+export async function recordChildErase(uid: string | null | undefined, childId: string, nowIso = new Date().toISOString()): Promise<void> {
+  const names = Object.keys(ACCOUNT_SCOPED_COLLECTIONS);
+  if (remoteActive(uid)) {
+    await runTransaction(db!, async (tx) => {
+      const eRef = erasedRef(uid);
+      const refs = names.map((name) => doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, name));
+      const erasedSnap = await tx.get(eRef);
+      const markers = await Promise.all(refs.map((r) => tx.get(r)));
+      const erased = addErased(parseErased(erasedSnap.exists() ? erasedSnap.data() : null), childId, nowIso);
+      tx.set(eRef, { children: erased, at: nowIso });
+      markers.forEach((snap, i) => {
+        if (!snap.exists()) return;
+        const marker = parseMarker(snap.data());
+        const next = markerWithout(marker, { [childId]: nowIso });
+        if (JSON.stringify(next) !== JSON.stringify(marker)) tx.set(refs[i], serializeMarker(next, nowIso));
+      });
+    });
+    return;
+  }
+  localStorage.setItem(migrationErasedKey, JSON.stringify(addErased(readSandboxErased(), childId, nowIso)));
+  for (const name of names) {
+    if (localStorage.getItem(migrationMarkerKey(name)) === null) continue;
+    const marker = readSandboxMarker(name);
+    const next = markerWithout(marker, { [childId]: nowIso });
+    if (JSON.stringify(next) !== JSON.stringify(marker)) writeSandboxMarker(name, next);
+  }
 }
 
 /** One child's old rows of `legacyName` (Firestore when signed in, this device otherwise). */
@@ -122,8 +171,11 @@ export async function carryWrite<T extends Row>(
     const ref = doc(db!, `users/${uid}/${name}`, id);
     const decision = await runTransaction(db!, async (tx) => {
       const snap = await tx.get(ref);
+      // The erase record, read in the same transaction: an erase that commits before this write
+      // makes it re-run, so the carry always sees an erase that ran before it lands.
+      const erasedSnap = await tx.get(erasedRef(uid));
       const current = snap.exists() ? ({ ...(snap.data() as object), id } as T) : null;
-      const d = resolveCarryWrite(op, current, changedAt, merge);
+      const d = resolveCarryWrite(op, current, changedAt, merge, parseErased(erasedSnap.exists() ? erasedSnap.data() : null));
       if (d.action === "set") tx.set(ref, d.row as Record<string, unknown>);
       else if (d.action === "delete") tx.delete(ref);
       return d;
@@ -131,7 +183,7 @@ export async function carryWrite<T extends Row>(
     return { decision, applied: true };
   }
   const current = localRow ? localRow(id) : (readJsonArray(accountHomeKey(name)).find((r) => !!r && typeof r === "object" && (r as Row).id === id) as T | undefined) ?? null;
-  return { decision: resolveCarryWrite(op, current, changedAt, merge), applied: false };
+  return { decision: resolveCarryWrite(op, current, changedAt, merge, readSandboxErased()), applied: false };
 }
 
 /**

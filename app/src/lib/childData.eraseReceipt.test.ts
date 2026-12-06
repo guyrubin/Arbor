@@ -30,6 +30,8 @@ const fx = vi.hoisted(() => ({
   firebaseEnabled: true,
   /** Runs once, right after the household's dates are read (a write landing while the erase runs). */
   afterHouseholdRead: null as null | (() => void),
+  /** A2-03 erase race: the erase record's transaction fails. */
+  failErasedRecord: false,
 }));
 
 vi.mock("./firebase", () => ({
@@ -56,7 +58,10 @@ vi.mock("firebase/firestore", () => {
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
       const writes: Array<() => void> = [];
       const tx = {
-        get: async (ref: { path: string }) => { const v = fx.docs.get(ref.path); return { exists: () => !!v, data: () => v }; },
+        get: async (ref: { path: string }) => {
+          if (fx.failErasedRecord && ref.path.endsWith("/scopeMigrations/erased")) throw new Error("synthetic record unavailable");
+          const v = fx.docs.get(ref.path); return { exists: () => !!v, data: () => v };
+        },
         set: (ref: { path: string }, row: Record<string, unknown>) => { writes.push(() => fx.docs.set(ref.path, row)); },
         delete: (ref: { path: string }) => { writes.push(() => fx.docs.delete(ref.path)); },
       };
@@ -199,6 +204,7 @@ beforeEach(() => {
   fx.serverErase = "ok";
   fx.firebaseEnabled = true;
   fx.afterHouseholdRead = null;
+  fx.failErasedRecord = false;
   fx.erased = { memoryEvents: 3, shares: 1, consents: 2, consultRequests: 1 };
   local = new MemStore();
   session = new MemStore();
@@ -308,6 +314,29 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(fx.docs.get(`${home}/only`)).toEqual({ id: "only", title: "School pickup", childIds: [SIBLING], updatedAt: "2026-12-06T10:00:00.000Z" });
   });
 
+  it("A2-03 erase race: the erase record is written before the household is read, and the child leaves the carry marker", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    const mig = `users/${UID}/scopeMigrations`;
+    fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING], updatedAt: "2026-12-06T09:00:00.000Z" });
+    fx.docs.set(`${mig}/householdPlanDates`, { children: [CHILD, SIBLING], carriedAt: { [CHILD]: "2026-12-01T08:00:00.000Z", [SIBLING]: "2026-12-01T08:00:00.000Z" }, sources: { [CHILD]: { both: "2026-12-06T09:00:00.000Z" } }, at: "2026-12-01T08:00:00.000Z" });
+    let recordAtRead: unknown = null;
+    fx.afterHouseholdRead = () => { recordAtRead = fx.docs.get(`${mig}/erased`); };
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(recordAtRead).toMatchObject({ children: { [CHILD]: expect.any(String) } });
+    expect(receipt.sinks!["household:planDates"]).toBe(1);
+    expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
+    expect(fx.docs.get(`${mig}/householdPlanDates`)).toMatchObject({ children: [SIBLING], carriedAt: { [SIBLING]: "2026-12-01T08:00:00.000Z" }, sources: {} });
+  });
+
+  it("A2-03 erase race: without the erase record the household sink is not claimed (the dates are still rewritten)", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING] });
+    fx.failErasedRecord = true;
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(receipt.sinks!["household:planDates"]).toBe("not-reached");
+    expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
+  });
+
   it("A2-03 review 5: a family date (no childIds) stays whatever its title says; only dates naming the child by id change", async () => {
     const home = `users/${UID}/householdPlanDates`;
     fx.docs.set(base(CHILD), { id: CHILD, name: "לי" });
@@ -333,6 +362,8 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     const receipt = await eraseEverything(undefined, CHILD);
     expect(receipt.sinks!["household:planDates"]).toBe(1);
     expect(JSON.parse(local.getItem(key)!)).toEqual([{ id: "spring", title: "טיול באביב" }, { id: "party", title: "יום הולדת ללני", childIds: [SIBLING] }]);
+    // A2-03 erase race: the device's erase record names the child (an in-flight carry drops it).
+    expect(Object.keys(JSON.parse(local.getItem("arbor.scopeMigrations.erased")!))).toEqual([CHILD]);
   });
 
   it("every registered non-subcollection sink is on the receipt (the registry and the receipt cannot drift)", async () => {

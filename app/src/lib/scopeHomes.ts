@@ -36,6 +36,9 @@
  * alerts). Account deletion's recursive delete of users/{uid} removes every
  * home here. A child's erase removes that child from each household date that
  * names it, and the date itself when it named only that child (childData.ts).
+ * Before it reads the household it records the child as erased (ERASED_CHILDREN_DOC), and every
+ * carry write drops an erased child (resolveCarryWrite), so a carry computed before the erase
+ * that lands after it never puts the child back (ADR 0007, F).
  *
  * Pure (no Firebase, no React): the server (server/householdPlan.ts) and the
  * client's storage seam (lib/scopeMigration.ts) share it.
@@ -220,6 +223,67 @@ export type CarryOp<T extends Row> =
 
 export type CarryDecision<T extends Row> = { action: "set"; row: T } | { action: "delete" } | { action: "skip" };
 
+/**
+ * A2-03 erase race: the children whose erase has run, each with its erase time
+ * (users/{uid}/scopeMigrations/erased `{ children: { [childId]: at }, at }`; sandbox: arbor.scopeMigrations.erased).
+ * The erase records it in one transaction BEFORE it reads the household (lib/scopeMigration.ts
+ * recordChildErase), and every carry write reads it in its own transaction (carryWrite): a carry
+ * computed before the erase that lands after it drops the erased child (withoutErased), and a row
+ * that would then name no child is not written. A carry that commits before the record is in the
+ * household before the erase reads it, so the erase takes the child off it. Kept apart from the
+ * per-home markers, so a build that rewrites a marker whole never wipes it. Ids and times only;
+ * an entry older than ERASE_TOMBSTONE_DAYS is dropped on the next erase (a carry is in flight for
+ * seconds, not weeks).
+ */
+export const ERASED_CHILDREN_DOC = "erased";
+export const ERASE_TOMBSTONE_DAYS = 30;
+export type ErasedChildren = Record<string, string>;
+
+/** Parse the stored erase record: `{ children: { id: at } }` (Firestore) or the bare map (sandbox). */
+export function parseErased(data: unknown): ErasedChildren {
+  const obj = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  const raw = obj && obj.children && typeof obj.children === "object" && !Array.isArray(obj.children) ? (obj.children as Record<string, unknown>) : obj;
+  const out: ErasedChildren = {};
+  if (!raw) return out;
+  for (const [id, at] of Object.entries(raw)) if (id && typeof at === "string" && at) out[id] = at;
+  return out;
+}
+
+/** The erase record with `childId` added at `nowIso`, entries older than ERASE_TOMBSTONE_DAYS dropped. */
+export function addErased(stored: ErasedChildren, childId: string, nowIso: string): ErasedChildren {
+  const now = Date.parse(nowIso);
+  const cutoff = Number.isFinite(now) ? new Date(now - ERASE_TOMBSTONE_DAYS * 86_400_000).toISOString() : "";
+  const out: ErasedChildren = {};
+  for (const [id, at] of Object.entries(stored)) if (at >= cutoff) out[id] = at;
+  out[childId] = nowIso;
+  return out;
+}
+
+/**
+ * A row as a carry may write it once `erased` children are gone: an erased child is dropped from
+ * its childIds; null when it named children and every one is erased (the row is not written). A
+ * row with no childIds (the family's date, a parent's saved read) is returned as it is.
+ */
+export function withoutErased<T extends Row>(row: T, erased: Readonly<ErasedChildren> | undefined): T | null {
+  const ids = (row as { childIds?: unknown }).childIds;
+  if (!erased || !Array.isArray(ids)) return row;
+  const named = ids.filter((c): c is string => typeof c === "string");
+  const rest = named.filter((c) => !Object.prototype.hasOwnProperty.call(erased, c));
+  if (rest.length === named.length) return row;
+  return rest.length ? ({ ...row, childIds: rest } as T) : null;
+}
+
+/** The marker without an erased child: its carried entry, watermark and ledger go with it. */
+export function markerWithout(marker: ScopeMarker, erased: Readonly<ErasedChildren>): ScopeMarker {
+  const gone = (c: string) => Object.prototype.hasOwnProperty.call(erased, c);
+  const children = marker.children.filter((c) => !gone(c));
+  const carriedAt: Record<string, string> = {};
+  for (const [c, w] of Object.entries(marker.carriedAt)) if (!gone(c)) carriedAt[c] = w;
+  const sources: CarryLedger = {};
+  for (const [c, l] of Object.entries(marker.sources ?? {})) if (!gone(c)) sources[c] = l;
+  return Object.keys(sources).length ? { children, carriedAt, sources } : { children, carriedAt };
+}
+
 /** A household row's version for a carry guard: its write time ("" without one), null when there is no row. */
 export function carryVersion<T extends Row>(row: T | null | undefined, changedAt?: (row: T) => string | undefined): string | null {
   return row ? (changedAt?.(row) ?? "") : null;
@@ -234,8 +298,26 @@ export function carryVersion<T extends Row>(row: T | null | undefined, changedAt
  *   - given a merge function, the carried row is merged into the current one (household dates keep every
  *     field group's latest line, so a newer answer is never replaced by the stale copy);
  *   - without one, the carried row goes only when it is a newer write than the current one.
+ * Whatever is written, a child in `erased` (the erase record, read in the same transaction) is
+ * dropped from it first; a row left naming no child is skipped (withoutErased).
  */
 export function resolveCarryWrite<T extends Row>(
+  op: CarryOp<T>,
+  current: T | null,
+  changedAt?: (row: T) => string | undefined,
+  merge?: (a: T, b: T) => T,
+  erased?: Readonly<ErasedChildren>,
+): CarryDecision<T> {
+  const d = decideCarryWrite(op, current, changedAt, merge);
+  if (d.action !== "set") return d;
+  // An erased child never comes back through a carry computed before its erase: neither on a
+  // shared date (the version guard and the merge's union of childIds would restore it) nor as a
+  // date of its own recreated from the old row the erase deleted.
+  const row = withoutErased(d.row, erased);
+  return row ? { action: "set", row } : { action: "skip" };
+}
+
+function decideCarryWrite<T extends Row>(
   op: CarryOp<T>,
   current: T | null,
   changedAt?: (row: T) => string | undefined,

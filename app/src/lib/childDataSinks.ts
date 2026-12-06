@@ -53,7 +53,7 @@ export const OTHER_CHILD_SINKS = [
     kind: "account-home",
     where: "users/{uid}/householdPlanDates/* (A2-03; sandbox: localStorage arbor.householdPlanDates.@household): the dates whose childIds name the child",
     exportedAs: "accountScoped.householdPlanDates (the household's whole plan, in every child's export)",
-    erasedBy: "wipeClientChildData: the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays",
+    erasedBy: "wipeClientChildData: first the erase record (scopeMigrations/erased, read by every carry write so a carry computed before the erase drops the child), then the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays",
   },
   {
     id: "server:memoryEvents",
@@ -211,7 +211,7 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   householdPlanDates: "account: A2-03 the household's family plan at users/{uid}/householdPlanDates (lib/scopeMigration.ts); a date names the children it concerns (childIds), so a child's erase is the household:planDates sink; exported as accountScoped in every child's export; removed by account deletion's recursive delete of users/{uid}",
   parentSavedLearn: "account: A2-03 the parent's own Learn bookmarks at users/{uid}/parentSavedLearn (card id and time only; no child data); exported as accountScoped; removed by account deletion's recursive delete of users/{uid}",
   parentLearnReads: "account: A2-03 the parent's own Learn read marks at users/{uid}/parentLearnReads (exactly {id, cardId, readAt}; no child data); exported as accountScoped; removed by account deletion's recursive delete of users/{uid}",
-  scopeMigrations: "account: A2-03 which children's old per-child rows were carried into an account home, each child's watermark and carry ledger (child ids, old row ids and times only; no content); removed by account deletion's recursive delete of users/{uid}",
+  scopeMigrations: "account: A2-03 which children's old per-child rows were carried into an account home, each child's watermark and carry ledger (child ids, old row ids and times only; no content); a child's erase takes the child off every marker and adds it to the erase record scopeMigrations/erased (child id and erase time only; an entry older than 30 days is dropped when a later erase writes the record), which every carry reads so a carry computed before the erase never puts the child back; removed by account deletion's recursive delete of users/{uid}",
   offerRedemptions: "account: the family's one offer redemption per uid (B-GROWTH-43: offer id, version, link or typed, date; no child data); removed by account deletion",
 };
 
@@ -271,6 +271,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.scopeMigrations.${name}": "A2-03 sandbox: which children's old per-child rows were carried into an account home (child ids only, no content)",
   "arbor.scopeMigrations.${name}.carriedAt": "A2-03 sandbox: each carried child's watermark, the latest old-row write time handled (child ids and times only, no content)",
   "arbor.scopeMigrations.${name}.sources": "A2-03 sandbox: each carried child's carry ledger, the old row ids handled and their write times (ids and times only, no content)",
+  "arbor.scopeMigrations.erased": "A2-03 erase race sandbox: the erase record, each erased child's id and erase time (ids and times only, no content; an entry older than 30 days is dropped when a later erase writes it), read by every carry so a carry computed before an erase never puts the child back",
   "arbor.actionLoop.carryOverSkipped": "a dismissed carry-over id",
   "arbor.activation.reported": "an analytics stamp",
   "arbor.activeChildId": "which child is selected (an id; reset when that child is deleted)",
