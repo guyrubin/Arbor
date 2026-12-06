@@ -100,7 +100,7 @@ export const FOR_YOU_COPY = {
     pickKickerCourse: (min: number) => `הקורס הבא · ${min} דק׳`,
     startHere: "מתחילים כאן",
     notThisOne: "לא את זה",
-    arborSuggests: "הצעה של Arbor",
+    arborSuggests: "הצעה של ארבור",
     youWrote: (day: string) => `כתבתם · ${day}`,
     yourProgram: "התוכנית שלכם",
     practiceLine: (program: string, n: number) => `${program}, שבוע ${n}`,

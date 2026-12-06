@@ -93,6 +93,36 @@ describe("LC-18 · every arbor.*.<childId> key goes", () => {
   });
 });
 
+describe("KIDS-07 · the Kids Studio drafts in this tab go with the child", () => {
+  // Story Stage's placed props and Chaos Garage's bench build live in sessionStorage under
+  // arbor.kids.stageDraft.<childId> / arbor.kids.garageDraft.<childId>, written by their own
+  // modules (not a hand-typed key here), so a renamed key that escaped the sweep fails this.
+  it("eraseEverything removes this child's stage and garage drafts, and keeps a sibling's", async () => {
+    const session = new MemStore();
+    vi.stubGlobal("sessionStorage", session as unknown as Storage);
+    const { writeStageDraft, readStageDraft, stageReduce, STAGE_START } = await import("../components/kidmode/studioV2/studio3/storyStageModel");
+    const { writeGarageDraft, readGarageDraft } = await import("../components/kidmode/studioV2/studio3/garageRules");
+    const stage = stageReduce(stageReduce(STAGE_START, { type: "pick", prop: "basket" }), { type: "place", spot: 1 });
+    for (const id of [CHILD, OTHER]) {
+      writeStageDraft(id, stage);
+      writeGarageDraft(id, { wheels: "big", winds: 2, addon: "flag" });
+    }
+    expect(readStageDraft(CHILD)).not.toBeNull();
+    expect(readGarageDraft(CHILD)).not.toBeNull();
+    expect(session.length).toBe(4);
+    const { eraseEverything } = await import("./childData");
+    const receipt = await eraseEverything(undefined, CHILD);
+    expect(readStageDraft(CHILD), "the Story Stage draft survived the erase").toBeNull();
+    expect(readGarageDraft(CHILD), "the Chaos Garage draft survived the erase").toBeNull();
+    expect([...session.map.keys()].filter((k) => k.endsWith(`.${CHILD}`))).toEqual([]);
+    // A sibling's drafts stay; the receipt counts the two drafts with the local strays.
+    expect(readStageDraft(OTHER)!.placed).toEqual([null, "basket", null]);
+    expect(readGarageDraft(OTHER)).toEqual({ wheels: "big", winds: 2, addon: "flag" });
+    expect(receipt.counts.clientDocs).toBe(STRAY.length + 2);
+    expect(receipt.sinks["device:webStorage"]).toBe(STRAY.length + 2);
+  });
+});
+
 describe("LC-18 · the wiring is the shared sweep, not a second copy", () => {
   it("childData delegates to the shared detailed sweep rather than re-implementing it", () => {
     const src = read("lib/childData.ts");

@@ -13,7 +13,7 @@ import { LEARN_CARDS_BATCH3B } from "./learnCardsBatch3b";
 import { LEARN_CARDS_BATCH3C } from "./learnCardsBatch3c";
 import { LEARN_CARDS_BATCH4A } from "./learnCardsBatch4a";
 import { LEARN_CARDS_BATCH4B } from "./learnCardsBatch4b";
-import { publishedLearnPilotCards } from "./learnPilotRelease";
+import { isLearnPilotCard, isLearnPilotPublishable, publishedLearnPilotCards } from "./learnPilotRelease";
 
 /**
  * Batch 4 ships under the editorial pilot, so it is assembled THROUGH the
@@ -40,5 +40,19 @@ export const LEARN_CARDS: LearnCard[] = [
   ...LEARN_CARDS_PILOT,
 ];
 
-export const learnCardById = (id: string): LearnCard | undefined =>
-  LEARN_CARDS.find((c) => c.id === id);
+/**
+ * V15 KN-03 / KB-02: a pilot card reached by DIRECT id (deep link, saved
+ * bookmark, program lesson) or from the catalogue cached at module load is
+ * re-checked against the clock at call time, so a session that loaded before
+ * the pilot expired (or a withdrawn card) never renders it, and an unreadable
+ * clock renders no pilot card.
+ */
+const liveAt = (card: LearnCard, now: Date): boolean => !isLearnPilotCard(card.id) || isLearnPilotPublishable(card, now);
+
+export const learnCardById = (id: string, now: Date = new Date()): LearnCard | undefined => {
+  const card = LEARN_CARDS.find((c) => c.id === id);
+  return card && liveAt(card, now) ? card : undefined;
+};
+
+/** The catalogue as it stands at `now` (the module-load list minus any pilot card that has since closed). */
+export const liveLearnCards = (now: Date = new Date()): LearnCard[] => LEARN_CARDS.filter((card) => liveAt(card, now));

@@ -11,6 +11,7 @@ import type { PortableBookAssets } from "./library/bookAssetExportContract";
 import { sweepChildLocalState } from "./childLocalState";
 import { familyWayExport } from "./familyWay";
 import { childSinkIds, subcollectionSinkId, validEraseCount, type SinkErasure } from "./childDataSinks";
+import { ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, accountHomeKey, eraseChildFromHouseholdDate, householdAfterChildErase, readAccountHome } from "./scopeMigration";
 import { ChildProfile, DeletionReceipt } from "../types";
 
 /** Per-child subcollections that hold parent-generated data. */
@@ -153,7 +154,11 @@ export async function exportChildData(uid: string | undefined, child: ChildProfi
       privateBookAssets?: PortableBookAssets;
       /** B-PLAY-21: the family-level charter and tone (lib/familyWay.ts), never per child. */
       familyWay?: { charter: string[] | null; lens: string | null };
-      exportReceipt: { status: "complete" | "incomplete"; scope: string; serverData: "included" | "unavailable"; collections: Record<string, "included" | "unavailable"> };
+      /** A2-03: the homes above the child (lib/scopeMigration.ts): the household's plan
+       *  and the parent's own saved reads and read marks, carried in every child's export
+       *  like the family's way. */
+      accountScoped?: Record<string, unknown[]>;
+      exportReceipt: { status: "complete" | "incomplete"; scope: string; serverData: "included" | "unavailable"; collections: Record<string, "included" | "unavailable">; accountScoped?: Record<string, "included" | "unavailable"> };
     } = {
       exportedAt: new Date().toISOString(),
       profile: child,
@@ -213,6 +218,20 @@ export async function exportChildData(uid: string | undefined, child: ChildProfi
       if (scoped.length !== rows.length) out.exportReceipt.collections.studioCreations = "unavailable";
       out.collections.studioCreations = scoped;
     }
+    // A2-03: the household's plan and the parent's own reads (account homes, not under the child).
+    out.accountScoped = {};
+    out.exportReceipt.accountScoped = {};
+    for (const name of Object.keys(ACCOUNT_SCOPED_COLLECTIONS)) {
+      session.assertCurrent();
+      try {
+        out.accountScoped[name] = await session.read(() => readAccountHome(uid, name));
+        out.exportReceipt.accountScoped[name] = "included";
+      } catch {
+        session.assertCurrent();
+        out.accountScoped[name] = [];
+        out.exportReceipt.accountScoped[name] = "unavailable";
+      }
+    }
     session.assertCurrent();
     out.familyWay = familyWayExport();
     out.privateBookAssets = await session.read(() => exportPrivateBookAssets(uid, child.id, out.collections.bookAssets, {
@@ -221,6 +240,7 @@ export async function exportChildData(uid: string | undefined, child: ChildProfi
     session.assertCurrent();
     out.exportReceipt.status = out.exportReceipt.serverData === "included"
       && Object.values(out.exportReceipt.collections).every((s) => s === "included")
+      && Object.values(out.exportReceipt.accountScoped ?? {}).every((s) => s === "included")
       && out.privateBookAssets.status === "complete" ? "complete" : "incomplete";
     session.assertCurrent();
     return out;
@@ -270,6 +290,22 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
         cacheClean = false;
       }
     }
+    // A2-03: the household's dates that name this child lose it; a date that named only
+    // this child goes with it. A date naming no child is the family's and stays (its title
+    // is never read as the child's name: householdAfterChildErase).
+    try {
+      const snap = await getDocs(collection(db, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`));
+      const rows = snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as { id: string; childIds?: unknown });
+      const { rewrite, remove } = householdAfterChildErase(rows, childId);
+      // Each touched date is rewritten against what is stored when the write lands (a transaction
+      // that re-reads it), never from this earlier read: a co-parent's answer or an edit made
+      // meanwhile survives, and the child still comes off.
+      const done = await Promise.all([...remove, ...rewrite.map((r) => r.id)].map((id) => eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId)));
+      sinks["household:planDates"] = done.filter((d) => d !== "none").length;
+    } catch {
+      sinks["household:planDates"] = "not-reached";
+      cacheClean = false;
+    }
     try {
       await deleteDoc(doc(db, `users/${uid}/children/${childId}`));
       sinks.profile = 1;
@@ -291,6 +327,20 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
         /* ignore */
         try { localStorage.removeItem(key); sinks[subcollectionSinkId(name)] = "cleared"; } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
       }
+    }
+    // A2-03: the household's dates on this device, as above.
+    try {
+      const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
+      const stored: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+      const rows = (Array.isArray(stored) ? stored : []).filter((r): r is { id: string; childIds?: unknown } => !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string");
+      const { rewrite, remove } = householdAfterChildErase(rows, childId);
+      if (remove.length + rewrite.length > 0) {
+        const changed = new Map(rewrite.map((r) => [r.id, r] as const));
+        localStorage.setItem(key, JSON.stringify(rows.filter((r) => !remove.includes(r.id)).map((r) => changed.get(r.id) ?? r)));
+      }
+      sinks["household:planDates"] = remove.length + rewrite.length;
+    } catch {
+      sinks["household:planDates"] = "not-reached";
     }
     // Sandbox: the profile is a row of the device's profile list. Drop it here
     // so the receipt can count it (ProfileContext.deleteChild drops the same

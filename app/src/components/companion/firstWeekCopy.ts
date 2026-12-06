@@ -25,7 +25,7 @@ export const FIRST_WEEK_COPY = {
     shareError: "That didn’t send. Try again.",
   },
   he: {
-    eyebrow: "הערב הראשון שלכם עם Arbor",
+    eyebrow: "הערב הראשון שלכם עם ארבור",
     keptEyebrow: "נשמר · שגרה",
     keptSteps: (n: number) => (n === 1 ? "צעד אחד" : n === 2 ? "שני צעדים" : n === 3 ? "שלושה צעדים" : `${n} צעדים`),
     keptFrom: "מהתשובה של הערב",

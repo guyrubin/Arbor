@@ -49,6 +49,8 @@ export interface ChildCollection<T extends WithId> {
   error: boolean;
   /** True when backed by Firestore (vs localStorage sandbox). */
   remote: boolean;
+  /** A2-03: the signed-in owner the remote rows belong to (absent in the sandbox). */
+  ownerUid?: string;
   /** Create or replace a single item. */
   upsert: (item: T, options?: ChildWriteOptions) => Promise<void>;
   /** Delete an item by id. */
@@ -56,6 +58,8 @@ export interface ChildCollection<T extends WithId> {
   /** Replace the whole collection in one shot (sandbox: state; remote: batch). */
   replaceAll: (next: T[]) => Promise<void>;
 }
+
+export type CollectionOpts<T> = { seed?: T[]; sandboxSeed?: T[]; orderByField?: string; orderDir?: "asc" | "desc"; max?: number; trackConfirmation?: boolean; acceptCachedNoPendingWrites?: boolean };
 
 /**
  * A child-scoped collection that persists to Firestore (real-time via onSnapshot)
@@ -68,8 +72,12 @@ export interface ChildCollection<T extends WithId> {
 export function useChildCollection<T extends WithId>(
   childId: string,
   name: string,
-  opts?: { seed?: T[]; sandboxSeed?: T[]; orderByField?: string; orderDir?: "asc" | "desc"; max?: number; trackConfirmation?: boolean; acceptCachedNoPendingWrites?: boolean }
+  opts?: CollectionOpts<T>
 ): ChildCollection<T> {
+  // A2-03 (household scope): an account home id (ACCOUNT_HOME_PREFIX + "household" | "parent",
+  // from hooks/useScopedCollection.ts useAccountCollection) reads users/{uid}/<name> instead
+  // of a child's subcollection. Child ids never start with the prefix.
+  const accountHome = childId.startsWith("@"); // lib/scopeHomes.ts ACCOUNT_HOME_PREFIX
   const { user } = useAuth();
   const remote = firebaseEnabled && !!user && user.uid !== "local-sandbox" && !!db;
   const uid = user?.uid;
@@ -97,6 +105,8 @@ export function useChildCollection<T extends WithId>(
   const itemsRef = useRef(items);
   itemsRef.current = items;
   const lsKey = `arbor.${name}.${childId}`;
+  // Firestore path of the collection: under the child, or directly under the account.
+  const colPath = (u: string) => (accountHome ? `users/${u}/${name}` : `users/${u}/children/${childId}/${name}`);
   const seededRef = useRef(false);
 
   // W0.6: the SyncStatusBanner's Retry bumps the store version — having it in
@@ -135,7 +145,7 @@ export function useChildCollection<T extends WithId>(
     setConfirmed(false);
 
     if (remote && db && uid) {
-      const colRef = collection(db, `users/${uid}/children/${childId}/${name}`);
+      const colRef = collection(db, colPath(uid));
       // Bound large collections with orderBy + limit (pagination guardrail).
       const q = opts?.orderByField
         ? query(colRef, orderBy(opts.orderByField, opts.orderDir || "desc"), fbLimit(opts.max || 300))
@@ -212,7 +222,7 @@ export function useChildCollection<T extends WithId>(
     async (item: T, options?: ChildWriteOptions) => {
       if (scopeRef.current !== scope) throw new Error("The active child changed");
       if (remote && db && uid) {
-        const ref = doc(db, `users/${uid}/children/${childId}/${name}`, item.id);
+        const ref = doc(db, colPath(uid), item.id);
         const write = options?.merge ? setDoc(ref, item as Record<string, unknown>, { merge: true }) : setDoc(ref, item as Record<string, unknown>);
         trackPendingWrite(write); // H31: "N saved on this phone · will sync"
         // Existing callers retain queued-write semantics. A receipt that claims
@@ -254,7 +264,7 @@ export function useChildCollection<T extends WithId>(
     async (id: string, options?: ChildWriteOptions) => {
       if (scopeRef.current !== scope) throw new Error("The active child changed");
       if (remote && db && uid) {
-        const write = deleteDoc(doc(db, `users/${uid}/children/${childId}/${name}`, id));
+        const write = deleteDoc(doc(db, colPath(uid), id));
         trackPendingWrite(write);
         if (options?.awaitServer) await write;
         else await settleOrQueue(write, options);
@@ -274,7 +284,7 @@ export function useChildCollection<T extends WithId>(
     async (next: T[]) => {
       if (scopeRef.current !== scope) throw new Error("The active child changed");
       if (remote && db && uid) {
-        const colRef = collection(db, `users/${uid}/children/${childId}/${name}`);
+        const colRef = collection(db, colPath(uid));
         const batch = writeBatch(db);
         next.forEach((it) => batch.set(doc(colRef, it.id), it as Record<string, unknown>));
         await batch.commit();
@@ -297,5 +307,6 @@ export function useChildCollection<T extends WithId>(
     catch { return false; }
   }, [scope, storedReceipt, loaded, error, confirmed, remote, items, lsKey]);
 
-  return { items, loaded, error, remote, upsert, remove, replaceAll, confirmed, isCurrent };
+  const ownerUid = remote ? uid : undefined; // A2-03: the account the rows belong to
+  return { items, loaded, error, remote, upsert, remove, replaceAll, confirmed, isCurrent, ownerUid };
 }

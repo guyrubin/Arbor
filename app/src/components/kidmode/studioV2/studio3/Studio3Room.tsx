@@ -13,6 +13,7 @@ import { studioActivity, type StudioActivityId } from "../studioCatalog";
 import { useKidSouvenirs } from "../../rewards/useKidSouvenirs";
 import { studio3Spots, type Studio3Spot } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
+import { storyStageCopy } from "./storyStageModel";
 import { useGameVoice } from "../../game/useGameVoice";
 import { HeroFigure } from "../../hero/HeroFigure";
 import { useStudioHero } from "../useStudioHero";
@@ -40,6 +41,7 @@ const HEAR_AGAIN = { en: "Hear it again", he: "לשמוע שוב" } as const;
 const DOOR_LINES = {
   chaosGarage: { en: "Build a car, then take it for a test drive!", he: "בונים מכונית ויוצאים לנסיעת מבחן!" },
   books: { en: "Pick a story to read together.", he: "בוחרים סיפור וקוראים יחד." },
+  storyStage: { en: storyStageCopy("en").door, he: storyStageCopy("he").door },
 } as const;
 
 /** KS3-I B3: where the Play pill's centre goes (px, plate LTR coordinates) so the whole pill
@@ -68,13 +70,15 @@ export interface Studio3RoomProps {
   onActivity: (id: StudioActivityId) => void;
   onGarage: (opts?: { secret?: boolean }) => void;
   onBooks: () => void;
+  /** KS-05: the Story room's theatre opens Story Stage (props, Act it out, Make a puppet). */
+  onStage?: () => void;
 }
 
 /** KS-02/05–08: one room of the valley. Every object answers the first touch (bounce, wobble,
  *  topple, run, spin or a ring) and offers its EXISTING game as a second, explicit choice
  *  ("Play …"), so a curious tap never yanks the child somewhere new. Activities the catalogue
  *  would not offer this child are not drawn. The plate scrolls sideways on narrow screens. */
-export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Studio3RoomProps) {
+export default function Studio3Room({ room, onActivity, onGarage, onBooks, onStage }: Studio3RoomProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -184,10 +188,12 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     if (s.target.kind === "activity") return titles[s.target.id]?.title ?? null;
     if (s.target.kind === "chaosGarage") return copy.garage.door;
     if (s.target.kind === "books") return copy.dock.read;
+    if (s.target.kind === "storyStage") return storyStageCopy(lang).invite;
     return null;
   };
   // The bookshelf's pill says its name ("My books"); a shelf of books is read, not played.
-  const pillLabel = (s: Studio3Spot): string => s.target.kind === "books" ? copy.dock.read : copy.playThis(titleOf(s) ?? "");
+  // Story Stage's pill is its own invitation ("Put on a show"), not "Play …".
+  const pillLabel = (s: Studio3Spot): string => s.target.kind === "books" || s.target.kind === "storyStage" ? titleOf(s) ?? "" : copy.playThis(titleOf(s) ?? "");
   const touch = (s: Studio3Spot, index: number) => {
     const tap = taps.current[s.key] ?? 0;
     taps.current[s.key] = tap + 1;
@@ -216,7 +222,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     const title = titleOf(s);
     const about = s.target.kind === "activity" ? titles[s.target.id]?.description : undefined;
     const own = copy.spotLines[s.key];
-    const door = s.target.kind === "chaosGarage" || s.target.kind === "books" ? DOOR_LINES[s.target.kind][lang] : undefined;
+    const door = s.target.kind === "chaosGarage" || s.target.kind === "books" || s.target.kind === "storyStage" ? DOOR_LINES[s.target.kind][lang] : undefined;
     const said1 = own?.length ? own[tap % own.length] : about ?? door ?? (title ? copy.playThis(title) : null);
     if (said1) setLine(said1);
   };
@@ -224,6 +230,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
     if (s.target.kind === "activity") onActivity(s.target.id);
     else if (s.target.kind === "chaosGarage") onGarage();
     else if (s.target.kind === "books") onBooks();
+    else if (s.target.kind === "storyStage") onStage?.();
   };
   // Bring the chosen object (and its Play button) into view on a narrow screen.
   const reveal = (s: Studio3Spot) => {

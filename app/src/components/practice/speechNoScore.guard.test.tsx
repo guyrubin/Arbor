@@ -20,6 +20,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { en, he, translate, type UiLang } from "../../lib/i18n";
 import { soundStats } from "../../practice/signals";
 import { watchSignals } from "../../practice/watch";
+import { CATEGORY_ROUNDS, EXPRESS_PROMPTS, VOCAB_SETS } from "../../practice/playContent";
 import type { SpeechAttempt } from "../../types";
 
 const harness = vi.hoisted(() => ({
@@ -160,6 +161,7 @@ describe("CARE-03 · the speech surface renders no score, percent or norm wordin
     const keys = new Set([...src.matchAll(/\bt\(\s*"([^"]+)"/g)].map((m) => m[1]));
     for (const m of src.matchAll(/t\(([a-zA-Z]+) \? "([^"]+)" : "([^"]+)"/g)) { keys.add(m[2]); keys.add(m[3]); }
     for (const band of ["early", "middle", "late"]) keys.add(`prac.speech.band.${band}`);
+    for (const kind of ["question", "scene", "story-starter"]) keys.add(`prac.lang.express.kind.${kind}`);
     expect(keys.size).toBeGreaterThan(25);
     const bad: string[] = [];
     for (const key of keys) {
@@ -219,5 +221,57 @@ describe("CARE-03 · the category pick never colours an answer right or wrong", 
     const round = src.slice(src.indexOf("categoryRound.options.map("), src.indexOf("categoryPick !== null && ("));
     expect(round).toContain('const state = "idle" as const;');
     expect(round).not.toMatch(/"correct"|"wrong"|"dim"/);
+  });
+});
+
+describe("Hebrew session · the Words & Express content is Hebrew, not English", () => {
+  // useState order in SpeechCoachTab: 3 = vocabSetId, 4 = vocabIdx, 5 = categoryIdx, 7 = expressIdx.
+  const section = (html: string, from: string, to: string) => {
+    const start = html.indexOf(`data-testid="${from}"`);
+    expect(start, from).toBeGreaterThan(-1);
+    const end = to === "</button>" ? html.indexOf(to, start) : html.indexOf(`data-testid="${to}"`, start);
+    expect(end, to).toBeGreaterThan(start);
+    // Drop aria-hidden icon ligatures (a glyph name like "sell" is not copy), tags,
+    // a cut-off trailing tag, and entities (&#x27; is markup, not copy).
+    return html.slice(html.indexOf(">", start) + 1, end)
+      .replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, " ")
+      .replace(/<[^>]+>/g, " ").replace(/<[^>]*$/, " ").replace(/&[#\w]+;/g, " ")
+      // The synthetic child's own (Latin) name is the family's data, not copy.
+      .replace(/Dylan/g, " ");
+  };
+  const LATIN = /[A-Za-z]/;
+
+  it("every category round and express prompt renders with no Latin letters, and every vocab set too", () => {
+    const rounds = Math.max(CATEGORY_ROUNDS.length, EXPRESS_PROMPTS.length);
+    for (let i = 0; i < rounds; i++) {
+      const html = render("he", false, { 5: i, 7: i });
+      const category = section(html, "speech-category", "speech-express");
+      const express = section(html, "speech-express", "</button>");
+      for (const [name, body] of [["category", category], ["express", express]] as const) {
+        expect(body.match(LATIN), `${name} #${i}: ${body}`).toBeNull();
+        expect(/[\u0590-\u05FF]/.test(body), `${name} #${i}`).toBe(true);
+        expect(body.match(HE_BANNED), `${name} #${i}`).toBeNull();
+      }
+      expect(category).toContain(CATEGORY_ROUNDS[i % CATEGORY_ROUNDS.length].questionHe);
+      expect(express).toContain(EXPRESS_PROMPTS[i % EXPRESS_PROMPTS.length].promptHe);
+    }
+    for (const set of VOCAB_SETS) {
+      for (let j = 0; j < set.items.length; j++) {
+        const vocab = section(render("he", false, { 3: set.id, 4: j }), "speech-vocab", "speech-category");
+        expect(vocab.match(LATIN), `${set.id} #${j}: ${vocab}`).toBeNull();
+        expect(vocab).toContain(set.items[j].wordHe);
+      }
+    }
+  });
+
+  it("the English session keeps the English content (selected by the UI language only)", () => {
+    const html = render("en", false, { 5: 0, 7: 0 });
+    expect(section(html, "speech-category", "speech-express")).toContain(CATEGORY_ROUNDS[0].question);
+    expect(section(html, "speech-express", "</button>")).toContain(EXPRESS_PROMPTS[0].prompt);
+    expect(html).not.toContain(CATEGORY_ROUNDS[0].questionHe);
+  });
+
+  it("NEGATIVE CONTROL: an English word in the Hebrew section trips the Latin check", () => {
+    expect(LATIN.test("מה מאלה זה פרי? banana")).toBe(true);
   });
 });

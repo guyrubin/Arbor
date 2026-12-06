@@ -61,7 +61,7 @@ describe("What Arbor used (V77, read-only)", () => {
   it("HE: Hebrew title and counts", () => {
     h.lang = "he";
     const text = strip(renderToStaticMarkup(<WhatArborUsed basedOn={basedOn} guides={guides} onOpenFact={() => {}} />));
-    expect(text).toContain("על מה ארבור נשענה");
+    expect(text).toContain("על מה ארבור נשען");
     expect(text).toContain("מדריך אחד");
     expect(text).not.toContain("What Arbor used");
     h.lang = "en";

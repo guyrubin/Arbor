@@ -81,9 +81,10 @@ describe("H14 · Now › Week at a glance", () => {
       expect(html).toContain('aria-pressed="true"');
     });
 
-    it(`${lang}: NOW-05 on the phone the shell header carries the scope chip and PLACE › VIEW, so the page draws neither again`, () => {
+    it(`${lang}: NOW-05 / A2-03 the shell's scope chip is the one marker: the page draws no family chip; on the phone the shell header carries PLACE › VIEW too`, () => {
       const desk = render(lang);
-      expect(desk).toContain('data-testid="week-family"');
+      expect(desk).not.toContain('data-testid="week-family"');
+      expect(desk).toContain('data-testid="week-eyebrow"');
       state.fw = fw(FAMILY());
       const phone = renderToStaticMarkup(<WeekAtGlance phone />);
       expect(phone).not.toContain('data-testid="week-family"');

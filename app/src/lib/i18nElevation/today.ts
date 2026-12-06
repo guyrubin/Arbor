@@ -105,7 +105,7 @@ export const he: Record<string, string> = {
   "elev.hero.today.play.cta": "מתחילים את המשימה של היום",
 
   "elev.hero.today.capture.eyebrow": "היום · סוף היום",
-  "elev.hero.today.capture.title": "שווה לשמור רגע קטן אחד מהיום — ארבור זוכרת בשבילכם",
+  "elev.hero.today.capture.title": "שווה לשמור רגע קטן אחד מהיום — ארבור זוכר בשבילכם",
   "elev.hero.today.capture.cta": "לשמור רגע מהיום",
 
   "elev.hero.today.stat.captured": "נשמרו היום",
@@ -113,7 +113,7 @@ export const he: Record<string, string> = {
   "elev.hero.today.stat.story": "רגעים בסיפור",
 
   "elev.today.family.title": "התמונה המלאה",
-  "elev.today.family.sub": "כל מה שארבור שומרת בשבילכם, במבט אחד",
+  "elev.today.family.sub": "כל מה שארבור שומר בשבילכם, במבט אחד",
   "elev.today.hub.behaviors": "רגעים",
   "elev.today.hub.growth": "התפתחות",
   "elev.today.hub.academy": "אקדמיה",

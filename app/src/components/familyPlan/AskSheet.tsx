@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { FamilyPlanAdult, FamilyPlanDate } from "../../lib/familyPlan/model";
 import { stateOf } from "../../lib/familyPlan/model";
 import type { FamilyPlanApi } from "../../hooks/useFamilyPlan";
+import { askableAdults } from "../../lib/familyPlan/coParentView";
 import { Token } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
 import { FpDialog } from "./FpDialog";
@@ -9,6 +10,7 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultInitial, adultLabel, dayNum, weekdayShort, whenLabel, type Lang } from "./format";
 import { carerApi, carerLink } from "../../lib/carerApi";
 import { carerUid } from "../../lib/familyPlan/carerView";
+import { dateChildNames, dateChildren, type PlanKid } from "./dateChildren";
 
 /** H36: the "someone who isn't a parent" choice (a carer asked by email for this one date). */
 const CARER_PICK: FamilyPlanAdult = { uid: "carer:new", role: "carer", email: null };
@@ -23,10 +25,11 @@ const CARER_PICK: FamilyPlanAdult = { uid: "carer:new", role: "carer", email: nu
  * parent sends them the link. They see this task only, and their access ends
  * when it is done or handed back.
  */
-export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, childId, prefer = null }: { item: FamilyPlanDate | null; prefer?: string | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onInvite: () => void; childName?: string; childId?: string }) {
+export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, childId, kids, prefer = null }: { item: FamilyPlanDate | null; prefer?: string | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onInvite: () => void; childName?: string; childId?: string; kids?: readonly PlanKid[] }) {
   const { roster, me } = plan;
-  // A carer is asked for one date only, never again from this sheet.
-  const others = roster.adults.filter((a) => a.uid !== me.uid && a.role !== "carer");
+  // A carer is asked for one date only, never again from this sheet. A2-03: a co-parent only
+  // for a date naming a child their grants cover (they could not see it otherwise).
+  const others = (item ? askableAdults(item, roster) : roster.adults).filter((a) => a.uid !== me.uid && a.role !== "carer");
   const [pick, setPick] = useState<FamilyPlanAdult | null>(null);
   const [note, setNote] = useState("");
   const [carerEmail, setCarerEmail] = useState("");
@@ -47,13 +50,18 @@ export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, ch
   const carerValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(carerEmail.trim());
   const label = carer ? (carerEmail.trim().split("@")[0] || c.carerSomeone) : pick ? adultLabel(pick, me.uid, c) : "";
   const isMe = pick?.uid === me.uid;
+  // A2-03: the date names its own children (never the child in view); a carer's grant is filed
+  // under the date's first named child, else (a family date) the child in view.
+  const household = kids?.length ? kids : childId ? [{ id: childId, name: childName ?? null }] : [];
+  const forWho = dateChildNames(item, household, lang);
+  const carerChildId = dateChildren(item, household)[0]?.id || childId;
   const submit = async () => {
     if (!pick) return;
     if (carer) {
-      if (!childId || !carerValid) return;
+      if (!carerChildId || !carerValid) return;
       setCarerFailed(false);
       try {
-        const grant = await carerApi.invite(childId, item.id, carerEmail.trim().toLowerCase(), item.date);
+        const grant = await carerApi.invite(carerChildId, item.id, carerEmail.trim().toLowerCase(), item.date);
         const ok = await plan.ask(item.id, { uid: carerUid(grant.id), role: "carer", email: carerEmail.trim().toLowerCase(), grantId: grant.id }, note);
         if (ok) setSentLink(carerLink(grant.id)); else setCarerFailed(true);
       } catch { setCarerFailed(true); }
@@ -87,8 +95,8 @@ export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, ch
         <div className="fp-col" style={{ gap: 4, minWidth: 0 }}>
           <b dir="auto" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 19, lineHeight: 1.2 }}>{item.title}</b>
           {/* FA-Ask: the child it is for, then what is asked (the day is in the tile). */}
-          {childName ? (
-            <span className="small line" style={{ gap: 6, alignItems: "center" }}><span className="av sm" aria-hidden="true">{adultInitial(childName)}</span><bdi>{childName}</bdi> · {c.kinds[item.kind]}</span>
+          {forWho ? (
+            <span className="small line" style={{ gap: 6, alignItems: "center" }}><span className="av sm" aria-hidden="true">{adultInitial(forWho)}</span><bdi>{forWho}</bdi> · {c.kinds[item.kind]}</span>
           ) : <span className="small">{c.kinds[item.kind]} · {whenLabel(item, lang)}</span>}
         </div>
       </div>
@@ -110,7 +118,7 @@ export function AskSheet({ item, onClose, plan, lang, c, onInvite, childName, ch
             </button>
           );
         })}
-        {childId && (
+        {carerChildId && (
           <button type="button" aria-pressed={carer} onClick={() => setPick(CARER_PICK)} data-testid="family-ask-carer">
             <span className="av lg c" aria-hidden="true"><Icon name="person_add" size={18} /></span>
             <b>{c.carerSomeone}</b>

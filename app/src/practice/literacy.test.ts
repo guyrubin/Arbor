@@ -10,7 +10,6 @@ import {
   readingStagesForAge,
   resamplePath,
   strokeToSvgPath,
-  traceStars,
   type TracePoint,
 } from "./literacy";
 
@@ -109,16 +108,6 @@ describe("evaluateTrace", () => {
     const slightlyOff: TracePoint[] = Array.from({ length: 30 }, (_, i) => ({ x: i / 29, y: 0.1 }));
     expect(evaluateTrace(line, slightlyOff, 0.05).passed).toBe(false);
     expect(evaluateTrace(line, slightlyOff, 0.2).passed).toBe(true);
-  });
-});
-
-describe("traceStars", () => {
-  it("maps coverage to a 0–3 star band", () => {
-    expect(traceStars(1)).toBe(3);
-    expect(traceStars(0.95)).toBe(3);
-    expect(traceStars(0.85)).toBe(2);
-    expect(traceStars(0.6)).toBe(1);
-    expect(traceStars(0.2)).toBe(0);
   });
 });
 

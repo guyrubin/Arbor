@@ -22,7 +22,8 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { buildGrant, canAcceptCarer, type ShareGrant, type ShareStore } from "../sharing/shares.js";
-import { FAMILY_PLAN_COLLECTION, dayKey, isDay, isPlanDate, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { dayKey, isDay, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { findPlanDate } from "./householdPlan.js";
 import { carerAnswer, carerEndsAt, carerHandBack, carerPickedUp, carerTaskView, type CarerError, type CarerTask } from "../lib/familyPlan/carerView.js";
 
 type Identity = { uid: string; email: string; emailVerified: boolean };
@@ -58,30 +59,25 @@ export class FirestoreCarerSource implements CarerSource {
     this.db = getFirestore(config.firestoreDatabaseId);
   }
   private child(g: Pick<ShareGrant, "ownerUid" | "childId">) { return this.db.doc(`users/${g.ownerUid}/children/${g.childId}`); }
+  // A2-03: the household's date (server/householdPlan.ts), else the child's old row.
   async date(ownerUid: string, childId: string, dateId: string) {
-    const row = await this.child({ ownerUid, childId }).collection(FAMILY_PLAN_COLLECTION).doc(dateId).get();
-    const data = row.exists ? row.data() : null;
-    return isPlanDate(data) ? data : null;
+    return (await findPlanDate(this.db, ownerUid, childId, dateId)).item;
   }
   async task(grant: ShareGrant) {
     if (!grant.taskId) return null;
     const ref = this.child(grant);
-    const [child, row] = await Promise.all([ref.get(), ref.collection(FAMILY_PLAN_COLLECTION).doc(grant.taskId).get()]);
+    const [child, found] = await Promise.all([ref.get(), findPlanDate(this.db, grant.ownerUid, grant.childId, grant.taskId)]);
     if (!child.exists) return null;
-    const data = row.exists ? row.data() : null;
     // Only the child's name is read from the child document, and only its first word reaches the view.
-    return carerTaskView(isPlanDate(data) ? data : null, grant, typeof child.data()?.name === "string" ? child.data()!.name : null);
+    return carerTaskView(found.item, grant, typeof child.data()?.name === "string" ? child.data()!.name : null);
   }
   async mutate(grant: ShareGrant, actor: Identity, change: (item: FamilyPlanDate | null) => Outcome) {
     return this.db.runTransaction(async (tx) => {
       const grantRef = this.db.doc(`shares/${grant.id}`);
       const current = (await tx.get(grantRef)).data() as ShareGrant | undefined;
       if (!current || !current.taskId) throw new CarerFailure("access_ended");
-      const ref = this.child(current).collection(FAMILY_PLAN_COLLECTION).doc(current.taskId);
       const childRef = this.child(current);
-      const [row, child] = await Promise.all([tx.get(ref), tx.get(childRef)]);
-      const data = row.exists ? row.data() : null;
-      const live = isPlanDate(data) ? data : null;
+      const [{ item: live, ref }, child] = await Promise.all([findPlanDate(this.db, current.ownerUid, current.childId, current.taskId, tx), tx.get(childRef)]);
       // The end follows the LIVE date (a moved date re-asks the carer), capped 30 days from the ask.
       if (!carerAuthorized(current, actor, liveEndOf(current, live))) throw new CarerFailure("access_ended");
       if (!child.exists) throw new CarerFailure("access_ended");

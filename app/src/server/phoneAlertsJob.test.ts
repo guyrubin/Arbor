@@ -9,7 +9,7 @@ import { askAdult, createDate, type FamilyPlanAdult } from "../lib/familyPlan/mo
 import type { PlanDateRef } from "../lib/phoneAlerts.js";
 import { noopPhoneAlertSender, type PhoneAlertMessage, type PhoneAlertSender } from "./phoneAlertSender.js";
 import { runPhoneAlertsJob, type PlanDateSource } from "./phoneAlertsJob.js";
-import { LocalPushTokenStore } from "./pushTokens.js";
+import { LocalPushTokenStore, alertKey } from "./pushTokens.js";
 import { createApiRouter } from "../routes/api.js";
 import { createTestConfig } from "../testConfig.js";
 import { loadFramework } from "../services/framework.js";
@@ -36,7 +36,7 @@ const plan = (): PlanDateRef[] => {
 };
 const source = (rows: PlanDateRef[]): PlanDateSource => ({ async listPlanDates() { return rows; } });
 /** CO is a live co-parent of child-1 (the job reaches no one else but the owner). */
-const familyAdults = async (ownerUid: string, childId: string) => new Set(ownerUid === OWNER.uid && childId === "child-1" ? [CO.uid] : []);
+const familyAdults = async (ownerUid: string): Promise<ReadonlyMap<string, readonly string[]>> => new Map(ownerUid === OWNER.uid ? [[CO.uid, ["child-1"]]] : []);
 
 function recordingSender(): PhoneAlertSender & { sent: Array<{ tokens: string[]; msg: PhoneAlertMessage }> } {
   const sent: Array<{ tokens: string[]; msg: PhoneAlertMessage }> = [];
@@ -75,6 +75,38 @@ describe("H29 phone-alerts job", () => {
     expect(JSON.stringify((await store.get(CO.uid))?.sent)).not.toContain("child-1");
   });
 
+  it("A2-03: a date moving from its old per-child row to the household copy is not alerted again", async () => {
+    const store = await setup();
+    const sender = recordingSender();
+    const now = Date.parse("2026-11-16T07:05:00Z");
+    // The first run reads the old row (child-1); the parent's app then carries the date forward.
+    const r1 = await runPhoneAlertsJob({ store, familyAdults, source: source(plan()), sender, now });
+    expect(r1.sent).toBe(1);
+    const household = plan().map((r) => ({ ...r, childId: "", item: { ...r.item, childIds: ["child-1"] } }));
+    const r2 = await runPhoneAlertsJob({ store, familyAdults, source: source(household), sender, now: now + 15 * 60_000 });
+    expect(r2.sent).toBe(0);
+    expect(r2.decisions.already).toBe(1);
+    expect(sender.sent).toHaveLength(1);
+  });
+
+  it("A2-03 rollout: an alert sent under the per-child key before the household is not sent again", async () => {
+    const store = await setup();
+    const sender = recordingSender();
+    const now = Date.parse("2026-11-16T07:05:00Z");
+    const [ref] = plan();
+    const req = ref.item.request!;
+    // What the job before A2-03 wrote to the sent log for this ask: owner/child/date.
+    await store.markSent(CO.uid, [alertKey(`ask:${OWNER.uid}/child-1/${ref.item.id}@v${req.forVersion}@${req.askedAt}`)], "2026-11-16", 1, now - 15 * 60_000);
+    const household = [{ ...ref, childId: "", item: { ...ref.item, childIds: ["child-1"] } }];
+    const r = await runPhoneAlertsJob({ store, familyAdults, source: source(household), sender, now });
+    expect(r.sent).toBe(0);
+    expect(r.decisions.already).toBe(1);
+    // And from the old row itself, as before.
+    const old = await runPhoneAlertsJob({ store, familyAdults, source: source(plan()), sender, now });
+    expect(old.sent).toBe(0);
+    expect(sender.sent).toHaveLength(0);
+  });
+
   it("an ask made in quiet hours waits for the morning", async () => {
     const store = await setup();
     const sender = recordingSender();
@@ -108,9 +140,20 @@ describe("H29 phone-alerts job", () => {
     expect(r.sent).toBe(0);
     expect(r.unauthorized).toBe(1);
     expect(sender.sent).toHaveLength(0);
-    // A grant for another child does not count either.
-    const other = await runPhoneAlertsJob({ store, source: source(plan()), sender, now, familyAdults: async () => new Set<string>() });
+    // Not a co-parent of this owner at all.
+    const none = await runPhoneAlertsJob({ store, source: source(plan()), sender, now, familyAdults: async () => new Map() });
+    expect(none.sent).toBe(0);
+    // A2-03: a grant for another child does not count either, for the old row (read from child-1)
+    // and for its household copy (which names child-1).
+    const sibling = async () => new Map([[CO.uid, ["child-2"]]]);
+    const other = await runPhoneAlertsJob({ store, source: source(plan()), sender, now, familyAdults: sibling });
     expect(other.sent).toBe(0);
+    expect(other.unauthorized).toBe(1);
+    const household = plan().map((r) => ({ ...r, childId: "", item: { ...r.item, childIds: ["child-1"] } }));
+    const otherHome = await runPhoneAlertsJob({ store, source: source(household), sender, now, familyAdults: sibling });
+    expect(otherHome.sent).toBe(0);
+    expect(otherHome.unauthorized).toBe(1);
+    expect(sender.sent).toHaveLength(0);
   });
 
   it("one adult's failure never stops the others", async () => {

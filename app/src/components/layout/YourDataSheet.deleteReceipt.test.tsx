@@ -124,9 +124,9 @@ describe.each(["en", "he"] as const)("delete receipt (%s)", (lang) => {
     expect(rows(tree)[t("elev.learnCare.receipt.storageFiles")]).toBe(7);
     expect(Object.keys(rows(tree))).toHaveLength(7);
     expect(rowValues(tree)).toContain(t("sec.sharing.receipt.body", { name: "Synthetic", date: "" }).split("{")[0].slice(0, 12));
-    // The places, in plain words: the saved records stand for 3 places here
-    // (2 collections + the profile), the device for 6 (H27/H28: + device:phoneSurfaces).
-    expect(notes(tree)[t("elev.learnCare.receipt.records")]).toBe(t("elev.learnCare.receipt.placesAll", { n: 3 }));
+    // The places, in plain words: the saved records stand for 4 places here
+    // (2 collections + the profile + A2-03 household:planDates), the device for 6 (H27/H28: + device:phoneSurfaces).
+    expect(notes(tree)[t("elev.learnCare.receipt.records")]).toBe(t("elev.learnCare.receipt.placesAll", { n: 4 }));
     expect(notes(tree)[t("elev.learnCare.receipt.clientDocs")]).toBe(t("elev.learnCare.receipt.placesAll", { n: 6 }));
     expect(byTestId(tree, "delete-receipt-ledger")).toBeUndefined();
   });
@@ -154,7 +154,7 @@ describe.each(["en", "he"] as const)("delete receipt (%s)", (lang) => {
     }
     // Each row's state comes from its own places: the saved records the
     // device erased are counted, the server failure does not mark them.
-    expect(shown[t("elev.learnCare.receipt.records")]).toBe(3);
+    expect(shown[t("elev.learnCare.receipt.records")]).toBe(4);
     expect(shown[t("elev.learnCare.receipt.clientDocs")]).toBe(4); // the device half did run
     expect(Object.keys(shown)).toHaveLength(7);
     expect(notes(tree)[t("sec.sharing.receipt.memoryEvents")]).toBe(t("elev.learnCare.receipt.placesSome", { n: 2, m: 2 }));
@@ -172,7 +172,7 @@ describe.each(["en", "he"] as const)("delete receipt (%s)", (lang) => {
     expect(titleOf(tree)).toBe(t("elev.learnCare.receipt.unfinishedTitle"));
     const shown = rows(tree);
     expect(Object.entries(shown).filter(([, v]) => v === t("elev.learnCare.receipt.notReached")).map(([k]) => k)).toEqual([t("elev.learnCare.receipt.records")]);
-    expect(notes(tree)[t("elev.learnCare.receipt.records")]).toBe(t("elev.learnCare.receipt.placesOne", { n: 3 }));
+    expect(notes(tree)[t("elev.learnCare.receipt.records")]).toBe(t("elev.learnCare.receipt.placesOne", { n: 4 }));
   });
 
   it("Try again erases the same child again and folds into one finished receipt", async () => {

@@ -47,7 +47,7 @@ const h = vi.hoisted(() => {
     server.set(row.id, row);
     publish();
   };
-  const useChildCollection = () => ({ items: serverItems, loaded: true, error: false, confirmed: state.confirmed, remote: true, upsert, remove: async () => {}, replaceAll: async () => {}, isCurrent: () => true });
+  const useChildCollection = () => ({ items: serverItems, loaded: true, error: false, confirmed: state.confirmed, remote: true, upsert, remove: async (id: string) => { if (state.failWrites) throw new Error("permission-denied"); state.writes += 1; server.delete(id); publish(); }, replaceAll: async () => {}, isCurrent: () => true });
   const runtime = () => {
     const ctx = { slots: [] as Slot[], i: 0, effects: [] as (() => void)[], dirty: false };
     return <T,>(hook: () => T): T => {
@@ -156,6 +156,33 @@ describe("B-PLAY-20 — a read on one device shows on the second signed-in devic
   });
 });
 
+describe("A2-03 — the reads are the parent's: old per-child rows fall back, then carry forward", () => {
+  const OLD = JSON.stringify([{ id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" }]);
+
+  it("reads the old per-child row at once, copies it into the parent's home, records the child, and keeps the old row", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: OLD });
+    d.run();
+    await flush();
+    expect(d.run().readIds).toEqual(["old-card"]);
+    await flush();
+    d.run();
+    await flush();
+    expect(h.server.get("old-card")).toEqual({ id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" });
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads") ?? "[]")).toEqual([KID]);
+    expect(d.map.get(`arbor.learnReads.${KID}`)).toBe(OLD); // never deleted in this change
+    // Another device reads the parent's home; the card shows once.
+    expect(device().run().readIds).toEqual(["old-card"]);
+  });
+
+  it("a child already carried is not read again: an old row the home no longer holds does not come back", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: OLD, "arbor.scopeMigrations.parentLearnReads": JSON.stringify([KID]) });
+    d.run();
+    await flush();
+    expect(d.run().readIds).toEqual([]);
+    expect(h.server.size).toBe(0);
+  });
+});
+
 describe("B-PLAY-20 — the device ledger is lifted once, never lost", () => {
   const legacy = () => ({ [learnReadKey(KID)]: JSON.stringify(["newest-card", "older-card"]) });
 
@@ -244,7 +271,8 @@ describe("B-PLAY-20 — one reader: the Library and Now read the synced reads", 
       expect(src).toContain("learnReadIds");
     }
     const ctx = readFileSync(new URL("../context/ArborContext.tsx", import.meta.url), "utf8");
-    expect(ctx).toContain("useLearnReads(childProfile.id)");
+    // A2-03: the reads are the parent's; the children only order the old rows' carry-forward.
+    expect(ctx).toMatch(/useLearnReads\(childProfile\.id[,)]/);
   });
 });
 
@@ -260,5 +288,65 @@ describe("B-PLAY-20 — private reflections stay on the device", () => {
     const src = readFileSync(new URL("../components/sections/Masterclasses.tsx", import.meta.url), "utf8");
     expect(src).toContain('const REFLECT_KEY = "arbor.masterclasses.reflection";');
     expect(src).not.toMatch(/useChildCollection|learnReads/);
+  });
+});
+
+describe("A2-03 (production) — an old-path write after the carry (an older cached client) is still read, once", () => {
+  const OLD = [{ id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" }];
+  const LATE = { id: "late-card", cardId: "late-card", readAt: "2026-11-12T08:00:00.000Z" };
+
+  it("carries the late row into the parent's home, moves the watermark past it, and never writes it twice", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: JSON.stringify(OLD) });
+    d.run(); await flush(); d.run(); await flush(); d.run(); await flush();
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads") ?? "[]")).toEqual([KID]);
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads.carriedAt") ?? "{}")).toEqual({ [KID]: OLD[0].readAt });
+    // An older client, which knows only the per-child path, writes there after the carry.
+    d.map.set(`arbor.learnReads.${KID}`, JSON.stringify([...OLD, LATE]));
+    const writesBefore = h.state.writes;
+    const again = device(Object.fromEntries(d.map));
+    again.run(); await flush();
+    expect(again.run().readIds).toEqual(["late-card", "old-card"]);
+    await flush(); again.run(); await flush(); again.run(); await flush();
+    expect(h.server.get("late-card")).toEqual(LATE);
+    expect(h.state.writes - writesBefore).toBe(1);
+    expect(JSON.parse(again.map.get("arbor.scopeMigrations.parentLearnReads.carriedAt") ?? "{}")).toEqual({ [KID]: LATE.readAt });
+    // A third mount reads the same rows: no duplicate, no second write.
+    const third = device(Object.fromEntries(again.map));
+    third.run(); await flush(); third.run(); await flush();
+    expect(third.run().readIds).toEqual(["late-card", "old-card"]);
+    expect(h.state.writes - writesBefore).toBe(1);
+  });
+
+  it("an old row at or below the watermark stays gone once the home no longer holds it", async () => {
+    const d = device({
+      [`arbor.learnReads.${KID}`]: JSON.stringify([...OLD, LATE]),
+      "arbor.scopeMigrations.parentLearnReads": JSON.stringify([KID]),
+      "arbor.scopeMigrations.parentLearnReads.carriedAt": JSON.stringify({ [KID]: LATE.readAt }),
+    });
+    d.run(); await flush(); d.run(); await flush();
+    expect(d.run().readIds).toEqual([]);
+    expect(h.server.size).toBe(0);
+  });
+});
+
+describe("A2-03 review (C) — an older client's delete on the old path is carried, an edit made after the carry is not undone", () => {
+  const OLD = [
+    { id: "old-card", cardId: "old-card", readAt: "2026-11-10T08:00:00.000Z" },
+    { id: "kept-card", cardId: "kept-card", readAt: "2026-11-09T08:00:00.000Z" },
+  ];
+
+  it("a carried read mark its old client removed at the source disappears; one re-read since the carry survives", async () => {
+    const d = device({ [`arbor.learnReads.${KID}`]: JSON.stringify(OLD) });
+    d.run(); await flush(); d.run(); await flush(); d.run(); await flush();
+    expect(JSON.parse(d.map.get("arbor.scopeMigrations.parentLearnReads.sources") ?? "{}")).toEqual({ [KID]: { "old-card": OLD[0].readAt, "kept-card": OLD[1].readAt } });
+    // Since the carry, the parent re-opened kept-card in the new home (a newer read).
+    h.server.set("kept-card", { id: "kept-card", cardId: "kept-card", readAt: "2026-11-20T08:00:00.000Z" }); h.publish();
+    // Then an older client, which knows only the per-child path, removed both there.
+    d.map.set(`arbor.learnReads.${KID}`, JSON.stringify([]));
+    const again = device(Object.fromEntries(d.map));
+    again.run(); await flush(); again.run(); await flush(); again.run(); await flush();
+    expect(h.server.has("old-card")).toBe(false);
+    expect(h.server.get("kept-card")?.readAt).toBe("2026-11-20T08:00:00.000Z");
+    expect(again.run().readIds).toEqual(["kept-card"]);
   });
 });

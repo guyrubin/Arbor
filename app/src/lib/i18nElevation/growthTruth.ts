@@ -44,7 +44,6 @@ export const en: Record<string, string> = {
 
   // ── OBJ-GROWTH-06 · "worth a conversation" rows speak the check's own voice
   "elev.growthTruth.watch.fromCheck": "From your latest Development Check",
-  "elev.growthTruth.watch.soundsTypical": "Some sounds usually arrive later than this age — a speech-language professional is the right person to look",
 
   // ── OBJ-GROWTH-05 · the weekly focus and the Academy cards say WHY without
   //    ever naming a ranking of the child's areas (law 1, weakest-domain
@@ -103,7 +102,7 @@ export const he: Record<string, string> = {
   "elev.growthTruth.drawer.age": "גיל",
   "elev.growthTruth.drawer.years": "שנים",
   "elev.growthTruth.drawer.months": "חודשים",
-  "elev.growthTruth.drawer.ageHint": "ארבור שומרת את הגיל בחודשים כדי שאבני הדרך, הבדיקות והבחירות יישארו מתואמות.",
+  "elev.growthTruth.drawer.ageHint": "ארבור שומר את הגיל בחודשים כדי שאבני הדרך, הבדיקות והבחירות יישארו מתואמות.",
 
   "elev.growthTruth.window.noticed": "{checked} מתוך {total} נצפו בחלון הגיל {band}",
   "elev.growthTruth.window.hint": "נספרים חלון הגיל הנוכחי והקודם לו. אבני דרך מאוחרות יותר עדיין כאן — פתחו אותן למטה.",
@@ -124,7 +123,6 @@ export const he: Record<string, string> = {
   "elev.growthTruth.hero.empty": "עדיין לא שמתם לב לכלום — רגע אחד מתחיל את התמונה.",
 
   "elev.growthTruth.watch.fromCheck": "מבדיקת ההתפתחות האחרונה שלכם",
-  "elev.growthTruth.watch.soundsTypical": "חלק מהצלילים מגיעים בדרך כלל מאוחר יותר מהגיל הזה — קלינאי/ת תקשורת היא הכתובת לבדוק",
 
   "elev.growthTruth.focus.why.practised": "נבחר לפי מה שתרגלתם עם {name} לאחרונה. חזרות קטנות ויומיומיות הן מה שמזיז את זה.",
   "elev.growthTruth.focus.why.day0": "נבחר לפי הגיל של {name} — תרגלו משהו, וזה יתחדד.",
@@ -132,7 +130,7 @@ export const he: Record<string, string> = {
   "elev.growthTruth.learn.why.explored": "נבחר לפי הגיל של {name} ואבני הדרך שסימנתם — המלצה עורכת, לא קריאה של {name}.",
   "elev.growthTruth.learn.rail.noSignal": "סמנו אבן דרך בצמיחה, וההצעות כאן יתאימו את עצמן ל{name}",
 
-  "elev.growthTruth.profile.cta.review": "לסקור מה ארבור זוכרת",
+  "elev.growthTruth.profile.cta.review": "לסקור מה ארבור זוכר",
   "elev.growthTruth.profile.cta.addFact": "להוסיף עובדה על {name}",
 
   "elev.growthTruth.profile.openStrengths": "לפתוח חוזקות ואתגרים",

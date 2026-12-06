@@ -41,7 +41,7 @@ export type CarerError = "not_found" | "not_asked" | "not_for_you" | "date_chang
 const first = (name: string | null | undefined): string => (typeof name === "string" ? name.trim().split(/\s+/)[0] ?? "" : "").slice(0, 60);
 
 /** The ONE ask a carer sees. Null when the row is not their task. Pure. */
-export function carerTaskView(item: FamilyPlanDate | null, grant: { id: string; taskId?: string; expiresAt: string | null; ownerName?: string; ownerEmail: string | null }, childName: string | null): CarerTask | null {
+export function carerTaskView(item: FamilyPlanDate | null, grant: { id: string; taskId?: string; childId?: string; expiresAt: string | null; ownerName?: string; ownerEmail: string | null }, childName: string | null): CarerTask | null {
   if (!item || item.id !== grant.taskId || item.status === "cancelled") return null;
   const me = carerUid(grant.id);
   const req = item.request && item.request.toUid === me ? item.request : null;
@@ -58,7 +58,9 @@ export function carerTaskView(item: FamilyPlanDate | null, grant: { id: string; 
     : "closed";
   return {
     grantId: grant.id,
-    childFirstName: first(childName),
+    // A2-03: a household date names its own children; the grant's child is named only when the
+    // date does not name other children (a grant filed under another child never misnames it).
+    childFirstName: Array.isArray(item.childIds) && item.childIds.length > 0 && grant.childId && !item.childIds.includes(grant.childId) ? "" : first(childName),
     askedBy: (grant.ownerName || grant.ownerEmail || "").slice(0, 80),
     title: item.title,
     date: item.date,

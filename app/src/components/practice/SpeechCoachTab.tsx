@@ -7,7 +7,7 @@ import { SectionCard, TrustSafetyBar, cardCls, Chip, type PastelKey } from "../u
 import { RegisterShell, PlayButton, ChoiceTile, ProgressPips, MascotSay } from "../ui/playkit";
 import { GameShell } from "../kidmode/game/GameShell";
 import { SOUND_LIBRARY, type SoundEntry } from "../../practice/content";
-import { CATEGORY_ROUNDS, EXPRESS_PROMPTS, VOCAB_SETS } from "../../practice/playContent";
+import { CATEGORY_ROUNDS, EXPRESS_PROMPTS, VOCAB_SETS, type ExpressPrompt } from "../../practice/playContent";
 import { ageAppropriateSoundIds, isSoundAgeAppropriate } from "../../practice/signals";
 import { usePracticeData } from "../../practice/usePracticeData";
 import type { PracticeEvent, SpeechAttempt, SpeechLevel } from "../../types";
@@ -20,6 +20,13 @@ import EarlyReadingTrack from "./EarlyReadingTrack";
 import { parentDoorTarget } from "../kidmode/studioV2/studioCatalog";
 import { useKidModeEntry } from "../kidmode/useKidModeEntry";
 import { ageYearsOf } from "../../lib/age/forChild";
+
+// Express-mode kind chip: copy keys, so a Hebrew session never sees the English id.
+const EXPRESS_KIND_KEY: Record<ExpressPrompt["kind"], string> = {
+  question: "prac.lang.express.kind.question",
+  scene: "prac.lang.express.kind.scene",
+  "story-starter": "prac.lang.express.kind.story-starter",
+};
 
 const LADDER: { level: SpeechLevel; labelKey: string; hintKey: string }[] = [
   { level: "word", labelKey: "prac.speech.ladder.word", hintKey: "prac.speech.ladder.word.hint" },
@@ -508,13 +515,13 @@ export default function SpeechCoachTab() {
       <SectionCard title={t("prac.lang.title")} icon={<Icon name="menu_book" size={20} />} tone="mint"
         action={<Chip tone="mint">{t("prac.lang.chip")}</Chip>}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className={`${cardCls} p-4`}>
+          <div data-testid="speech-vocab" className={`${cardCls} p-4`}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Icon name="sell" size={16} style={{ color: "var(--arbor-green-ink)" }} />
                 <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("prac.lang.naming.title")}</p>
               </div>
-              <Chip tone="mint">{vocabSet.category}</Chip>
+              <Chip tone="mint">{speechHe ? vocabSet.categoryHe : vocabSet.category}</Chip>
             </div>
             <div className="flex flex-wrap gap-2 mb-4">
               {VOCAB_SETS.map((set) => (
@@ -524,13 +531,13 @@ export default function SpeechCoachTab() {
                   className="rounded-full px-3 py-1.5 text-[12px] font-extrabold"
                   style={set.id === vocabSetId ? { background: "var(--arbor-green-soft)", color: "var(--arbor-green-ink)" } : { background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}
                 >
-                  {set.emoji} {set.category}
+                  {set.emoji} {speechHe ? set.categoryHe : set.category}
                 </button>
               ))}
             </div>
             <div className="rounded-2xl p-5 text-center" style={{ background: "var(--arbor-paper-deep)" }}>
               <p className="text-5xl">{vocabItem.emoji}</p>
-              <p className="text-xl font-extrabold mt-2" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{vocabItem.word}</p>
+              <p className="text-xl font-extrabold mt-2" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{speechHe ? vocabItem.wordHe : vocabItem.word}</p>
               <p className="text-[12px] mt-1" style={{ color: "var(--arbor-muted)" }}>{t("prac.lang.naming.ask", { name: first })}</p>
             </div>
             <button onClick={markNamed} className="mt-3 w-full inline-flex items-center justify-center gap-1.5 text-xs font-extrabold px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--arbor-clay)" }}>
@@ -539,7 +546,7 @@ export default function SpeechCoachTab() {
             </button>
           </div>
 
-          <div className={`${cardCls} p-4`}>
+          <div data-testid="speech-category" className={`${cardCls} p-4`}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Icon name="sell" size={16} style={{ color: "var(--arbor-sky-ink)" }} />
@@ -548,7 +555,7 @@ export default function SpeechCoachTab() {
               <Chip tone="sky">{t("prac.lang.category.count", { current: categoryIdx + 1, total: CATEGORY_ROUNDS.length })}</Chip>
             </div>
             <div className="flex items-center justify-between gap-2 mb-3">
-              <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{categoryRound.question}</p>
+              <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{speechHe ? categoryRound.questionHe : categoryRound.question}</p>
               <ProgressPips total={CATEGORY_ROUNDS.length} current={categoryIdx % CATEGORY_ROUNDS.length} tone="sky" />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -560,7 +567,7 @@ export default function SpeechCoachTab() {
                   <ChoiceTile
                     key={`${categoryRound.id}-${option.word}`}
                     emoji={option.emoji}
-                    label={option.word}
+                    label={speechHe ? option.wordHe : option.word}
                     onClick={() => chooseCategory(idx)}
                     disabled={categoryPick !== null}
                     state={state}
@@ -580,20 +587,20 @@ export default function SpeechCoachTab() {
             )}
           </div>
 
-          <div className={`${cardCls} p-4`}>
+          <div data-testid="speech-express" className={`${cardCls} p-4`}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Icon name="chat_bubble" size={16} style={{ color: "var(--arbor-peach-ink)" }} />
                 <p className="text-sm font-extrabold" style={{ color: "var(--arbor-ink)" }}>{t("prac.lang.express.title")}</p>
               </div>
-              <Chip tone="coral">{expressPrompt.kind.replace("-", " ")}</Chip>
+              <Chip tone="coral">{t(EXPRESS_KIND_KEY[expressPrompt.kind])}</Chip>
             </div>
             <div className="rounded-2xl p-5" style={{ background: "var(--arbor-paper-deep)" }}>
               <p className="text-4xl">{expressPrompt.emoji}</p>
               <p className="text-base font-extrabold mt-3 leading-snug" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-                {fillChild(expressPrompt.prompt)}
+                {fillChild(speechHe ? expressPrompt.promptHe : expressPrompt.prompt)}
               </p>
-              <p className="text-[12px] mt-3 leading-relaxed" style={{ color: "var(--arbor-muted)" }}><b>{t("prac.lang.express.tipLabel")}</b> {expressPrompt.parentTip}</p>
+              <p className="text-[12px] mt-3 leading-relaxed" style={{ color: "var(--arbor-muted)" }}><b>{t("prac.lang.express.tipLabel")}</b> {speechHe ? expressPrompt.parentTipHe : expressPrompt.parentTip}</p>
             </div>
             <button onClick={completeExpress} className="mt-3 w-full inline-flex items-center justify-center gap-1.5 text-xs font-extrabold px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--arbor-peach-ink)" }}>
               {languageSaved === "expressive" ? <Icon name="check" size={14} /> : <Icon name="auto_awesome" size={14} />}

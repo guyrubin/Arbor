@@ -127,3 +127,22 @@ describe("a held change (One change to review)", () => {
     expect(() => holdChange(d, { date: "2026-02-31" }, "x")).toThrow("invalid_date");
   });
 });
+
+describe("A2-03 · a new household date names the children it concerns", () => {
+  const kids = [{ id: "c-dylan", name: "Dylan Example" }, { id: "c-leni", name: "Leni Example" }];
+  it("names the children the title says, else none (the family's)", async () => {
+    const { childrenNamedIn } = await import("./model");
+    expect(childrenNamedIn("Return Dylan's visit form", kids)).toEqual(["c-dylan"]);
+    expect(childrenNamedIn("Dylan and Leni: school photos", kids)).toEqual(["c-dylan", "c-leni"]);
+    expect(childrenNamedIn("Bins out", kids)).toEqual([]);
+    expect(childrenNamedIn("Dylanesque party", kids)).toEqual([]);
+    expect(childrenNamedIn("טופס של Leni", kids)).toEqual(["c-leni"]);
+    // A one-child household: every date is that child's.
+    expect(childrenNamedIn("Bins out", [kids[0]])).toEqual(["c-dylan"]);
+  });
+  it("createDate keeps the childIds it is given ([] stays: the family's) and leaves them off otherwise", () => {
+    expect(createDate({ id: "a", kind: "event", title: "Bins", date: "2026-11-19", origin: "manual", childIds: [] }, owner.uid, T0).childIds).toEqual([]);
+    expect(createDate({ id: "b", kind: "event", title: "Form", date: "2026-11-19", origin: "manual", childIds: ["c-dylan", "c-dylan"] }, owner.uid, T0).childIds).toEqual(["c-dylan"]);
+    expect("childIds" in createDate({ id: "c", kind: "event", title: "Old", date: "2026-11-19", origin: "manual" }, owner.uid, T0)).toBe(false);
+  });
+});

@@ -13,6 +13,8 @@ vi.mock('react', async original => {
   return { ...actual,
     useState(initial: any) { const slot = h.slots[h.cursor++] ??= { value: typeof initial === 'function' ? initial() : initial }; return [slot.value, (next: any) => { slot.value = typeof next === 'function' ? next(slot.value) : next; }]; },
     useRef(initial: any) { return (h.slots[h.cursor++] ??= { value: { current: initial } }).value; },
+    // No provider in this stand-in: a context reads its default (Story Stage's hand-off is empty here).
+    useContext(context: { _currentValue?: unknown }) { return context._currentValue; },
     useMemo(make: () => any, deps: readonly unknown[]) { const index = h.cursor++, old = h.slots[index]; if (same(old, deps)) return old!.value; const value = make(); h.slots[index] = { value, deps }; return value; },
     useCallback(fn: any, deps: readonly unknown[]) { const index = h.cursor++, old = h.slots[index]; if (same(old, deps)) return old!.value; h.slots[index] = { value: fn, deps }; return fn; },
     useEffect(effect: () => void | (() => void), deps: readonly unknown[]) {
