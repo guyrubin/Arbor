@@ -7,6 +7,7 @@
  * Templates use {name}, {area}, {n}, {date}, {age}, {place}, {words}.
  */
 import { resolveHebrewSlash, type ChildGenderish } from "../../../lib/hebrewSlashGender";
+import { genderedEn } from "../../../lib/today/fromRecord";
 
 export interface PortraitRingsCopy {
   tabsLabel: string;
@@ -508,8 +509,14 @@ export const PORTRAIT_RINGS_COPY: Readonly<Record<"en" | "he", PortraitRingsCopy
 export const portraitRingsCopy = (uiLang: string): PortraitRingsCopy => PORTRAIT_RINGS_COPY[uiLang === "he" ? "he" : "en"];
 
 /** Fill a template's {slots}; a Hebrew slash form takes the child's profile
- *  gender (one form, never a slash on screen: lib/hebrewSlashGender). */
+ *  gender (one form, never a slash on screen: lib/hebrewSlashGender), and an
+ *  English "they/their/them" about the child reads she/he for a girl/boy
+ *  (lib/today/fromRecord genderedEn, B-TODAY-28). Only the TEMPLATE is
+ *  pronoun-resolved, before the slots are filled, so a parent's own words in a
+ *  slot are never rewritten. Unknown/other/unspecified stay neutral in English.
+ *  (V15 wave 3: "Mia stopped doing something they used to do" on a girl.) */
 export function fill(template: string, vars: Record<string, string | number>, gender?: ChildGenderish): string {
-  const out = template.replace(/\{(\w+)\}/g, (all, key: string) => (key in vars ? String(vars[key]) : all));
+  const en = gender === "girl" || gender === "boy" ? genderedEn(template, gender) : template;
+  const out = en.replace(/\{(\w+)\}/g, (all, key: string) => (key in vars ? String(vars[key]) : all));
   return resolveHebrewSlash(out, gender);
 }

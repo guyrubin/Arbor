@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   comp: "desk" as "desk" | "phone",
   obs: [] as unknown[],
   programs: [] as unknown[],
+  gender: null as string | null,
 }));
 vi.mock("../../design/useComposition", () => ({ useComposition: () => state.comp }));
 
@@ -27,7 +28,7 @@ vi.mock("../../context/ArborContext", async () => {
   const milestones = ALL_MILESTONES.map((m) => ({ ...m, checked: false }));
   return {
     useArbor: () => ({
-      childProfile: { id: "child-1", name: "Sam Example", gender: null, birthDate: state.dob },
+      childProfile: { id: "child-1", name: "Sam Example", gender: state.gender, birthDate: state.dob },
       milestones, behaviorLogs: state.logs, actionLoop: [],
       openCaptureSheet: () => undefined, seedCoach: () => undefined, fileMomentOnShelf: async () => undefined, restoreLog: async () => undefined,
       recordPracticeDose: () => undefined, removeTodayAction: async () => undefined,
@@ -209,6 +210,25 @@ describe("H17 · My child › an area", () => {
     state.area = "talking"; state.comp = "desk"; state.lang = "en";
     expect(render()).not.toContain('data-testid="area-no-match"');
     state.dob = "2023-08-01";
+  });
+
+  it("V15 wave 3: the no-match Worried line takes the child's stored gender — girl/boy in EN and HE, neutral only when unknown", () => {
+    const d = new Date(); d.setMonth(d.getMonth() - 5);
+    state.dob = d.toISOString().slice(0, 10); state.area = "family"; state.comp = "desk";
+    const want: Record<string, Record<"en" | "he", string>> = {
+      girl: { en: "Worried, or Sam stopped doing something she used to do?", he: "דואגים, או ש⁨Sam⁩ הפסיקה לעשות משהו שעשתה קודם?" },
+      boy: { en: "Worried, or Sam stopped doing something he used to do?", he: "דואגים, או ש⁨Sam⁩ הפסיק לעשות משהו שעשה קודם?" },
+      unknown: { en: "Worried, or Sam stopped doing something they used to do?", he: "דואגים, או ש⁨Sam⁩ הפסיק לעשות משהו שעשה קודם?" },
+    };
+    for (const g of ["girl", "boy", "unknown"] as const) for (const lang of ["en", "he"] as const) {
+      state.gender = g === "unknown" ? null : g; state.lang = lang;
+      const html = render();
+      const block = html.slice(html.indexOf('data-testid="area-no-match"'));
+      const title = /class="pr-worried-t">([^<]*)</.exec(block)?.[1];
+      expect(title, `${g} ${lang}`).toBe(want[g][lang]);
+      expect(title, `${g} ${lang}`).not.toContain("/");
+    }
+    state.gender = null; state.lang = "en"; state.area = "talking"; state.dob = "2023-08-01";
   });
 
   it("V15: the Program lane reads the real enrolment — paused says paused (dots too), finished never shows as a running week", () => {
