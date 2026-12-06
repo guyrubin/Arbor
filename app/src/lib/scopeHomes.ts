@@ -212,9 +212,9 @@ export interface HomeFirst<T extends Row> {
   /**
    * Each op's provenance, by its row id (absent when there are no ops): the children whose old
    * rows (or whose old rows' deletion, C) the write comes from. A write whose every source child
-   * is erased by the time it lands is skipped (resolveCarryWrite): no content that came only from
-   * an erased child's row lands, and an erased child's missing old rows never delete the parent's
-   * own rows (A2-10).
+   * is erased by the time it lands is skipped when it is a removal or a row without childIds
+   * (resolveCarryWrite): an erased child's missing old rows never delete the parent's own rows
+   * (A2-10); a household date is decided by the children it names (withoutErased).
    */
   from?: Record<string, string[]>;
 }
@@ -378,10 +378,14 @@ export function carryVersion<T extends Row>(row: T | null | undefined, changedAt
  * Whatever is written, a child in `erased` (the erase record, read in the same transaction) is
  * dropped from it first; a row left naming no child is skipped (withoutErased).
  *
- * `from` is the op's provenance (HomeFirst.from): when every child it names is erased, the op is
- * skipped whatever it is (A2-10). A late edit read from an erased child's own old row never lands
- * on a shared date, and a removal read from an erased child's deleted old rows (C) never deletes
- * the parent's own saved read or read mark, nor any household date.
+ * `from` is the op's provenance (HomeFirst.from): when every child it names is erased, a removal
+ * is skipped, and so is a put of a row that names no children (a parent's saved read or read
+ * mark) (A2-10): a removal read from an erased child's deleted old rows (C) never deletes the
+ * parent's own saved read or read mark, nor any household date. A put of a household date (a row
+ * with childIds) is decided by its children instead (withoutErased): a parent's late edit read
+ * from the erased child's old row still lands on a date that names a living child, naming only
+ * the living children (A2-10 review round 4), and a date naming only erased children is not
+ * written.
  */
 export function resolveCarryWrite<T extends Row>(
   op: CarryOp<T>,
@@ -391,7 +395,8 @@ export function resolveCarryWrite<T extends Row>(
   erased?: Readonly<ErasedChildren>,
   from?: readonly string[],
 ): CarryDecision<T> {
-  if (from && from.length > 0 && from.every((c) => isErased(erased, c))) return { action: "skip" };
+  const household = op.kind === "put" && Array.isArray((op.row as { childIds?: unknown }).childIds);
+  if (!household && from && from.length > 0 && from.every((c) => isErased(erased, c))) return { action: "skip" };
   const d = decideCarryWrite(op, current, changedAt, merge);
   if (d.action !== "set") return d;
   // An erased child never comes back through a carry computed before its erase: neither on a

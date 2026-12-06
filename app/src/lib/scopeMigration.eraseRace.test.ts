@@ -187,10 +187,11 @@ describe("A2-03 erase race · a carry computed before a child's erase never puts
     expect(stored("fp-1")).toMatchObject({ childIds: ["a"], updatedAt: T0 });
     await carry(read.ops, read.from);
     expect(stored("fp-1")?.childIds).toEqual(["a"]);
-    // A2-10 (#3): the late edit was read only from b's own old row, which b's erase deleted, so
-    // its content does not land on the shared date either: the date stays as the family had it.
+    // The late edit itself still lands for the family.
+    expect(stored("fp-1")?.title).toBe("Synthetic class trip (coats)");
+    // A2-10 review round 4: it came only through b's old row, yet it is the parent's edit to a
+    // date that still names living a, so it lands (naming a only), as before A2-10.
     expect(read.from).toEqual({ "fp-1": ["b"] });
-    expect(stored("fp-1")?.title).toBe("Synthetic class trip");
   });
 
   it("P3: the household row was edited (newer) before the erase; the merge path's union of children does not restore b", async () => {
@@ -539,6 +540,16 @@ describe("A2-10 #3 · content read only from an erased child's old row never lan
     await eraseFromHousehold("b");
     await carry(read.ops, read.from);
     expect(stored("fp-1")).toMatchObject({ childIds: ["a"], title: "Synthetic class trip (coats)" });
+  });
+
+  it("review round 4: a household put from only an erased child's row is decided by the children it names, not skipped by provenance", () => {
+    const shared = { kind: "put" as const, row: { ...trip(), title: "Synthetic class trip (coats)", childIds: ["a", "b"] }, expected: T0 };
+    const current = { ...trip(), childIds: ["a"] };
+    expect(resolveCarryWrite(shared, current, at, merge, { b: T3 }, ["b"])).toEqual({ action: "set", row: { ...shared.row, childIds: ["a"] } });
+    const own = { kind: "put" as const, row: { ...trip(), childIds: ["b"] }, expected: null };
+    expect(resolveCarryWrite(own, null, at, merge, { b: T3 }, ["b"])).toEqual({ action: "skip" });
+    // A removal read only from an erased child's deleted rows is still skipped.
+    expect(resolveCarryWrite({ kind: "remove" as const, id: "fp-1", expected: T0 }, current, at, merge, { b: T3 }, ["b"])).toEqual({ action: "skip" });
   });
 
   it("a first carry of a date only the erased child's old row held is skipped by provenance alone (even with childIds stripped)", () => {

@@ -392,4 +392,46 @@ describe("A2-10 self-heal · a signed-in household reader takes an erased child 
       expect(fx.committed.filter((c) => c === `delete ${HOME}/visit-x`)).toHaveLength(1);
     } finally { reader.unmount(); }
   });
+  it("review round 4: the erasing device whose profile delete failed has already dropped b from its list; it neither heals off nor drops another device's dates for b while b's profile exists", async () => {
+    // The record is written, the profile delete failed: ProfileContext.deleteChild dropped b from
+    // this device's in-memory list anyway, so this reader is given ["a"] only.
+    putProfile("b");
+    recordErase("b");
+    const reader = mountReader(["a"]);
+    try {
+      expect((await reader.settle()).settled).toBe(true);
+      // Device B still lists b (its profile exists) and keeps writing b's date with a new time.
+      for (let round = 0; round < HEALS_PER_DATE + 1; round += 1) {
+        staleWrite({ id: "b-swim", title: "Synthetic swim lesson", childIds: ["b"], updatedAt: `2026-12-06T12:0${round}:00.000Z` });
+        staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "b"], updatedAt: `2026-12-06T12:0${round}:00.000Z` });
+        expect((await reader.settle()).settled).toBe(true);
+        expect(stored("b-swim")).toMatchObject({ childIds: ["b"] });
+        expect(stored("shared")).toMatchObject({ childIds: ["a", "b"] });
+      }
+      expect(fx.committed.filter((c) => c.includes(`${HOME}/`))).toEqual([]);
+      // This device's own write for b (the parent's new date, or its visit sync) is stored too.
+      await reader.col().upsert({ id: "b-new", title: "Synthetic swim kit", childIds: ["b"], updatedAt: T2 });
+      expect(stored("b-new")).toMatchObject({ childIds: ["b"] });
+      // Once the profile goes ("Finish deleting"), the heal takes b off and writes drop it.
+      deleteProfile("b");
+      expect((await reader.settle()).settled).toBe(true);
+      expect(stored("b-swim")).toBeUndefined();
+      expect(stored("b-new")).toBeUndefined();
+      expect(stored("shared")).toMatchObject({ childIds: ["a"] });
+      await reader.col().upsert({ id: "fp-late", title: "Synthetic fair", childIds: ["a", "b"], updatedAt: T2 });
+      expect(stored("fp-late")).toMatchObject({ childIds: ["a"] });
+    } finally { reader.unmount(); }
+  });
+
+  it("review round 4: while profiles load (the list holds only the active or demo child), a recorded child whose profile exists is living", async () => {
+    putProfile("b");
+    recordErase("b");
+    staleWrite({ id: "b-visit", title: "Synthetic speech visit", childIds: ["b"], updatedAt: T1 });
+    const reader = mountReader(["dylan-demo"]);
+    try {
+      expect((await reader.settle()).settled).toBe(true);
+      expect(stored("b-visit")).toMatchObject({ childIds: ["b"] });
+      expect(fx.committed.filter((c) => c.includes(`${HOME}/`))).toEqual([]);
+    } finally { reader.unmount(); }
+  });
 });
