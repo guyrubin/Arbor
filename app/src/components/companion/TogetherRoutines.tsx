@@ -12,6 +12,7 @@ import Icon from "../ui/Icon";
 import { LivingForm } from "../../design/primitives";
 import type { Composition } from "../../design/useComposition";
 import RoutineRunSheet, { type RoutineStart } from "./RoutineRunSheet";
+import { takeRoutineReturn } from "./routineWhy";
 import RoutineRunBoard from "../plans/RoutineRunBoard";
 import { Sheet, useCompactSurface } from "../ui/Sheet";
 import { Modal } from "../ui/Modal";
@@ -108,11 +109,25 @@ export default function TogetherRoutines({ composition, headingId, primaryMovePr
     handledRoutine.current = key;
     setOpenedState({ childId: childProfile.id, routineId: requestedRoutine });
   }, [requestedRoutine, templates, childProfile.id]);
+  // V15 IA-04: back from a step's "why" read, the same child's marker (read
+  // once, then gone) reopens that routine on the same day key and focuses its
+  // current step; the step itself comes from the stored plan. Another child or
+  // another day restores nothing.
+  const [returnedTo, setReturnedTo] = useState<{ childId: string; routineId: string } | null>(null);
+  useEffect(() => {
+    const mark = takeRoutineReturn(childProfile.id, routineDayKey(Date.now()));
+    if (!mark || !templates.some((r) => r.id === mark.routine)) return;
+    setOpenedState({ childId: childProfile.id, routineId: mark.routine });
+    setReturnedTo({ childId: childProfile.id, routineId: mark.routine });
+    // Mount only (per child): a consumed marker is never read again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [childProfile.id]);
   const closeRoutine = () => {
     setOpenedState({ childId: childProfile.id, routineId: null });
     if (requestedRoutine && typeof window !== "undefined" && window.location.hash.includes("routine=")) {
       window.history.replaceState(window.history.state, "", `#${routeHash("practice")}`);
     }
+    setReturnedTo(null);
   };
 
   const startRoutine = (routine: Routine) => {
@@ -299,6 +314,7 @@ export default function TogetherRoutines({ composition, headingId, primaryMovePr
           childName={childName}
           onStart={() => startRoutine(opened)}
           onClose={closeRoutine}
+          returning={returnedTo !== null && returnedTo.childId === childProfile.id && returnedTo.routineId === opened.id}
         />
       )}
     </div>

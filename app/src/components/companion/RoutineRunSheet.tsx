@@ -10,6 +10,7 @@ import "./togetherRhythm.css";
 import { Modal } from "../ui/Modal";
 import { PendingLine, Receipt } from "../ui/Receipt";
 import { Sheet, useCompactSurface } from "../ui/Sheet";
+import { RoutineWhy } from "./routineWhy";
 
 /* ════════════════════════════════════════════════════════════════════════════
    RoutineRunSheet — v3 FEAT-07: one ready-made routine, opened from its
@@ -35,8 +36,10 @@ export type RoutineStart = {
   status: "pending" | "saved" | "failed";
 };
 
-export default function RoutineRunSheet({ routine, plan, start, childName, onStart, onClose }: {
+export default function RoutineRunSheet({ routine, plan, start, childName, onStart, onClose, returning = false }: {
   routine: Routine;
+  /** V15 IA-04: reopened on the way back from this step's "why" read (focus the current step once). */
+  returning?: boolean;
   /** The routine's plan once it is stored, else null. */
   plan: ActionPlan | null;
   /** This routine's start, when one was made on this page. */
@@ -65,7 +68,7 @@ export default function RoutineRunSheet({ routine, plan, start, childName, onSta
           <Receipt testId="together-routine-started" size="sm">{t("companion.together-view.routines-in-plan")}</Receipt>
         )}
         {plan ? (
-          <RoutineRunBoard plan={plan} />
+          <RoutineRunBoard plan={plan} focusCurrent={returning} currentAside={(current) => <RoutineWhy routine={routine} current={current} />} />
         ) : (
           <>
             <h3 className="together-routine-sheet-label">{t("companion.together-view.routines-preview")}</h3>
