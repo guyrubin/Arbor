@@ -611,6 +611,20 @@ describe("A2-10 review 3 · two erased children on one shared date: the erase dr
     namesNoErased();
   });
 
+  it("review round 2: another recorded child the erasing device still lists (its profile delete failed) is living and stays on the date", async () => {
+    put({ ...trip("d"), childIds: ["x", "y", "z"] });
+    put({ ...trip("xy"), childIds: ["x", "y"] });
+    await recordChildErase(OWNER, "x", T3, ["x", "y", "z"]); // x's profile delete failed: x is still listed
+    await recordChildErase(OWNER, "y", T3, ["x", "y", "z"]);
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "y", ["x", "y", "z"])).toBe("rewritten");
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "xy", "y", ["x", "y", "z"])).toBe("rewritten");
+    expect(stored("d")?.childIds).toEqual(["x", "z"]);
+    expect(stored("xy")?.childIds).toEqual(["x"]);
+    // childData passes the profile list it read to every household rewrite.
+    const src = readFileSync(fileURLToPath(new URL("./childData.ts", import.meta.url)), "utf8");
+    expect(src).toContain("eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId, listed)");
+  });
+
   it("with no record yet, the erased child still comes off (as before)", async () => {
     put({ ...trip("d"), childIds: ["x", "z"] });
     expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "x")).toBe("rewritten");

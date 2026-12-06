@@ -338,7 +338,7 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       // Each touched date is rewritten against what is stored when the write lands (a transaction
       // that re-reads it), never from this earlier read: a co-parent's answer or an edit made
       // meanwhile survives, and the child still comes off.
-      const done = await Promise.all([...remove, ...rewrite.map((r) => r.id)].map((id) => eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId)));
+      const done = await Promise.all([...remove, ...rewrite.map((r) => r.id)].map((id) => eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId, listed)));
       sinks["household:planDates"] = recorded ? done.filter((d) => d !== "none").length : "not-reached";
     } catch {
       sinks["household:planDates"] = "not-reached";

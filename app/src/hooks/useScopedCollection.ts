@@ -181,30 +181,33 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   // and write time per session; the date keeps its updatedAt); on this device, the rows are
   // written back without the erased child in one synchronous step (replaceAll, which applies the
   // device's erase record as it persists: sandboxRowsWithoutErased). Rows naming no erased child
-  // are never touched.
+  // are never touched, nor is a child this reader's profile list still names (`kids`: living, as
+  // in the sandbox; erasedUnlisted): a profile whose delete failed, or an erase cut short before
+  // the profile went, keeps its dates until the profile is gone.
   const { items: homeItems, replaceAll } = col;
   useEffect(() => {
     if (!household || !enabled || !loaded || error) return;
     if (uid) {
-      if (erasedLive) void healHouseholdRows<T>(uid, name, homeItems, erasedLive);
+      if (erasedLive) void healHouseholdRows<T>(uid, name, homeItems, erasedLive, kids);
       return;
     }
     if (col.remote) return;
     if (sandboxRowsWithoutErased(homeItems) !== homeItems) void replaceAll(homeItems).catch(() => { /* storage unavailable: the next read tries again */ });
-  }, [household, enabled, loaded, error, uid, col.remote, name, homeItems, erasedLive, replaceAll]);
+  }, [household, enabled, loaded, error, uid, col.remote, name, homeItems, erasedLive, replaceAll, kids]);
 
   // A2-10: a signed-in household write (the owner's edits and new dates, Care's visit sync) drops
-  // the children in the erase record this device holds now (householdRowForWrite) and then goes
+  // the children in the erase record this device holds now, except a child the profile list still
+  // names (householdRowForWrite: living, its new dates are stored), and then goes
   // the ordinary way (col.upsert: shown at once, kept on this phone offline, its receipts and the
   // active-scope check). A row left naming no child is not written. Nothing is refused or resent:
   // a write from a device that has not yet received the record is healed by the next reader.
   const colUpsert = col.upsert;
   const upsertHousehold = useCallback(async (item: T, options?: ChildWriteOptions) => {
     if (!household || !uid) return colUpsert(item, options);
-    const kept = householdRowForWrite<T>(uid, item);
+    const kept = householdRowForWrite<T>(uid, item, kids);
     if (!kept) return;
     return colUpsert(kept, options);
-  }, [household, uid, colUpsert]);
+  }, [household, uid, colUpsert, kids]);
 
   const ready = col.loaded && (!enabled || !!current);
   return { ...col, upsert: upsertHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };

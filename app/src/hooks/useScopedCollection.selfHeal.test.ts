@@ -154,7 +154,7 @@ function load<M>(file: string, imports: Record<string, unknown>): M {
 }
 
 /** One household reader (useFamilyPlan's options), mounted under the hooks runtime. */
-function mountReader() {
+function mountReader(initialIds: readonly string[] = []) {
   const runtime = hooksRuntime();
   const freshness = { trackPendingWrite: () => {}, markSynced: () => {} };
   const childCollection = load<{ useChildCollection: unknown }>("./useChildCollection.ts", {
@@ -166,8 +166,10 @@ function mountReader() {
     react: runtime.react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration,
   });
   let col: ScopedCollection<Row> | null = null;
-  const render = () => { col = scoped.useScopedCollection<Row>(HOUSEHOLD_PLAN_COLLECTION, [], { trackConfirmation: true }); };
-  return { settle: () => runtime.settle(render), unmount: runtime.unmount, renders: runtime.renders, col: () => col! };
+  // The profile list the reader is given (useHouseholdPlan: the active child, then every listed one).
+  let ids = initialIds;
+  const render = () => { col = scoped.useScopedCollection<Row>(HOUSEHOLD_PLAN_COLLECTION, ids, { trackConfirmation: true }); };
+  return { settle: () => runtime.settle(render), unmount: runtime.unmount, renders: runtime.renders, col: () => col!, list: (next: readonly string[]) => { ids = next; } };
 }
 
 beforeEach(() => {
@@ -300,6 +302,61 @@ describe("A2-10 self-heal · a signed-in household reader takes an erased child 
       expect(stored("fp-new")).toEqual({ id: "fp-new", title: "Synthetic fair", childIds: ["a"], updatedAt: T2 });
       await reader.settle();
       expect(fx.committed).toEqual([]);
+    } finally { reader.unmount(); }
+  });
+
+  it("review round 2: a child still listed is living, whatever the record says: its dates are not healed and the parent's new dates for it are stored; once its profile goes, the heal takes it off", async () => {
+    // An erase cut short (the app killed before the profile delete, or the delete refused): b is
+    // in the record and still in the profile list.
+    recordErase("b");
+    staleWrite({ id: "b-visit", title: "Synthetic speech visit", childIds: ["b"], updatedAt: T1 });
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "b"], updatedAt: T1 });
+    const reader = mountReader(["a", "b"]);
+    try {
+      const { settled } = await reader.settle();
+      expect(settled).toBe(true);
+      // (The carry marker is written for the listed children; no household date is.)
+      const homeWrites = () => fx.committed.filter((c) => c.includes(`${HOME}/`));
+      expect(homeWrites()).toEqual([]);
+      expect(stored("b-visit")).toMatchObject({ childIds: ["b"] });
+      expect(stored("shared")).toMatchObject({ childIds: ["a", "b"] });
+      // The parent's new date for b is stored, not dropped.
+      await reader.col().upsert({ id: "b-new", title: "Synthetic swim lesson", childIds: ["b"], updatedAt: T2 });
+      expect(stored("b-new")).toEqual({ id: "b-new", title: "Synthetic swim lesson", childIds: ["b"], updatedAt: T2 });
+      await reader.settle();
+      expect(reader.col().items.map((r) => r.id).sort()).toEqual(["b-new", "b-visit", "shared"]);
+      expect(homeWrites()).toEqual([]);
+      // The profile goes (the erase is finished): b is no longer listed and comes off every date.
+      reader.list(["a"]);
+      const after = await reader.settle();
+      expect(after.settled).toBe(true);
+      expect(stored("b-visit")).toBeUndefined();
+      expect(stored("b-new")).toBeUndefined();
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["a"], updatedAt: T1 });
+      // And a write naming b now drops it again.
+      await reader.col().upsert({ id: "fp-late", title: "Synthetic fair", childIds: ["a", "b"], updatedAt: T2 });
+      expect(stored("fp-late")).toMatchObject({ childIds: ["a"] });
+    } finally { reader.unmount(); }
+  });
+
+  it("review round 2: a child erased later on a date this reader already healed is healed off it too (the once-per-session key names the erased children)", async () => {
+    recordErase("b");
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["x", "b", "c"], updatedAt: T1 });
+    const reader = mountReader(["x", "c"]);
+    try {
+      await reader.settle();
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["x", "c"], updatedAt: T1 });
+      // c's erase is recorded (its household rewrite not reached) and its profile goes.
+      recordErase("b", "c");
+      reader.list(["x"]);
+      const { settled } = await reader.settle();
+      expect(settled).toBe(true);
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["x"], updatedAt: T1 });
+      expect(fx.committed.filter((c) => c === `set ${HOME}/shared`)).toHaveLength(2);
+      // Settled: another pass makes no transaction.
+      const before = fx.transactions;
+      await reader.settle();
+      expect(fx.transactions).toBe(before);
     } finally { reader.unmount(); }
   });
 });

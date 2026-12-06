@@ -318,6 +318,20 @@ export const isErased = (erased: Readonly<ErasedChildren> | undefined, childId: 
   !!erased && Object.prototype.hasOwnProperty.call(erased, childId);
 
 /**
+ * A2-10: the erase record as a household reader or writer applies it: without the children the
+ * profile list still names (`listed`). A listed child is living, whatever the record says: a
+ * profile whose delete failed (or an erase cut short before the profile went) is still shown, and
+ * its dates and the parent's new ones for it are kept; the record entry is never pruned while the
+ * child is listed (pruneErased), so once the profile goes the child comes off again. `listed`
+ * omitted or null: the record as it is. The same object when nothing is dropped.
+ */
+export function erasedUnlisted(erased: Readonly<ErasedChildren>, listed?: readonly string[] | null): ErasedChildren {
+  if (!listed || listed.length === 0 || !listed.some((c) => isErased(erased, c))) return erased as ErasedChildren;
+  const keep = new Set(listed);
+  return Object.fromEntries(Object.entries(erased).filter(([id]) => !keep.has(id)));
+}
+
+/**
  * Household rows as a writer may store them once `erased` children are gone (withoutErased on
  * each; a row left naming no child is dropped). The same array when nothing changes.
  */

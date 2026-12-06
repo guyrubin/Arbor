@@ -412,7 +412,8 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     const home = `users/${UID}/householdPlanDates`;
     const mig = `users/${UID}/scopeMigrations`;
     const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });
-    // The sibling's erase recorded it; its household rewrite failed, so both still name it.
+    // The sibling's erase recorded it and deleted its profile; its household rewrite failed, so both still name it.
+    fx.docs.delete(base(SIBLING));
     fx.docs.set(`${mig}/erased`, { children: { [SIBLING]: ts("2026-12-06T10:00:00.000Z") }, at: ts("2026-12-06T10:00:00.000Z") });
     fx.docs.set(`${home}/three`, { id: "three", title: "Synthetic fair", childIds: [CHILD, SIBLING, "synthetic-third"] });
     fx.docs.set(`${home}/two`, { id: "two", title: "Synthetic pickup", childIds: [CHILD, SIBLING] });
@@ -427,6 +428,17 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
       expect(ids.some((c) => recorded.includes(c)), path).toBe(false);
     }
     expect(receipt.sinks!["household:planDates"]).toBe(2);
+  });
+
+  it("A2-10 review round 2: a recorded sibling still listed (its profile delete failed) is living: the erase keeps it on the dates", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    const mig = `users/${UID}/scopeMigrations`;
+    const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });
+    fx.docs.set(`${mig}/erased`, { children: { [SIBLING]: ts("2026-12-06T10:00:00.000Z") }, at: ts("2026-12-06T10:00:00.000Z") });
+    fx.docs.set(`${home}/two`, { id: "two", title: "Synthetic pickup", childIds: [CHILD, SIBLING] });
+    await eraseEverything(UID, CHILD);
+    expect(fx.docs.has(base(SIBLING))).toBe(true);
+    expect(fx.docs.get(`${home}/two`)).toMatchObject({ childIds: [SIBLING] });
   });
 
   it("A2-10 review 1 (sandbox): the device's erase record is written before the child's rows are removed", async () => {

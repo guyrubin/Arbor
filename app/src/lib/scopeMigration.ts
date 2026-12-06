@@ -6,7 +6,7 @@
 import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
 import { defaultChildProfile } from "../initialData";
-import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
+import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, erasedUnlisted, householdAfterChildErase, isErased, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
 
@@ -77,9 +77,7 @@ export function sandboxRowsWithoutErased<T extends Row>(rows: T[]): T[] {
   // comes straight back under its fixed id once erased (an empty list reads as [demo child],
   // ProfileContext readLocalProfiles), and a profile whose delete failed is still shown. Its new
   // dates are kept, as on main; the erase's own household rewrite has already taken the old ones off.
-  const listed = new Set(sandboxListedChildIds());
-  const live: ErasedChildren = Object.fromEntries(Object.entries(erased).filter(([id]) => !listed.has(id)));
-  return rowsWithoutErased(rows, live);
+  return rowsWithoutErased(rows, erasedUnlisted(erased, sandboxListedChildIds()));
 }
 
 /** The child ids this device's profile list names now, as ProfileContext reads it (an empty or unreadable list is the demo child). */
@@ -305,9 +303,11 @@ export function knownErased(uid: string): ErasedChildren {
 /**
  * A household row as a signed-in non-carry write may send it: erased children (live record)
  * dropped from childIds; null when it named only erased children (the write is then skipped).
+ * A child the writer's profile list still names (`listed`) is living and kept (erasedUnlisted),
+ * as in the sandbox (sandboxRowsWithoutErased): the parent's new dates for it are stored.
  */
-export function householdRowForWrite<T extends Row>(uid: string, row: T): T | null {
-  return withoutErased(row, knownErased(uid));
+export function householdRowForWrite<T extends Row>(uid: string, row: T, listed?: readonly string[] | null): T | null {
+  return withoutErased(row, erasedUnlisted(knownErased(uid), listed));
 }
 
 /**
@@ -319,16 +319,17 @@ export function householdRowForWrite<T extends Row>(uid: string, row: T): T | nu
  * write time (updatedAt), as the erase's own rewrite does (householdAfterChildErase), so a carry
  * ledger entry still matches it (homeFirst rule C) and a carry's version guard reads it as the
  * same write. A date naming no erased child (already healed, edited since, or no record) is left
- * as it is: "none", no write.
+ * as it is: "none", no write. A child the reader's profile list still names (`listed`) is living
+ * (erasedUnlisted): it is never healed off a date, and a date naming it is never removed.
  */
-export async function healHouseholdDate(uid: string, name: string, id: string): Promise<"rewritten" | "removed" | "none"> {
+export async function healHouseholdDate(uid: string, name: string, id: string, listed?: readonly string[] | null): Promise<"rewritten" | "removed" | "none"> {
   const ref = doc(db!, `users/${uid}/${name}`, id);
   return runTransaction(db!, async (tx) => {
     const snap = await tx.get(ref);
     const erasedSnap = await tx.get(erasedRef(uid));
     if (!snap.exists()) return "none" as const;
     const row = { ...(snap.data() as object), id } as Row;
-    const kept = withoutErased(row, parseErased(erasedSnap.exists() ? erasedSnap.data() : null));
+    const kept = withoutErased(row, erasedUnlisted(parseErased(erasedSnap.exists() ? erasedSnap.data() : null), listed));
     if (kept === row) return "none" as const;
     if (!kept) { tx.delete(ref); return "removed" as const; }
     tx.set(ref, kept as Record<string, unknown>);
@@ -338,29 +339,34 @@ export async function healHouseholdDate(uid: string, name: string, id: string): 
 
 /** At most this many heals of one date per session: a writer that keeps putting an erased child back (an older build) is not chased forever. */
 export const HEALS_PER_DATE = 3;
-/** Each heal this session, by account, collection, date and the date's write time (and a count per date). */
+/** Each heal this session, by account, collection, date, the date's write time and the erased children it named (and a count per date). */
 const healed = new Set<string>();
 const healsPerDate = new Map<string, number>();
 
 /**
  * A2-10 self-heal: a signed-in household reader holding the live erase record (`erased`) and the
  * household rows (`rows`) heals every row whose childIds names an erased child (healHouseholdDate).
- * Rows naming no erased child are never touched. Each (row id, updatedAt) is healed at most once
- * per session (and one date at most HEALS_PER_DATE times), so the heal never loops: its own write
- * keeps the same (id, updatedAt), the carry never adds an erased child back (resolveCarryWrite
+ * Rows naming no erased child are never touched, nor is a child the reader's profile list still
+ * names (`listed`: living, erasedUnlisted). Each (row id, updatedAt, erased children it names) is
+ * healed at most once per session (and one date at most HEALS_PER_DATE times), so the heal never
+ * loops: its own write keeps the same (id, updatedAt) and names none of those children, while a
+ * child erased later (its own household rewrite not reached) makes a new key and is healed off the
+ * same date too; the carry never adds an erased child back (resolveCarryWrite
  * reads the record in its transaction), and a second device's heal of the same date re-reads it
  * and finds nothing to do. A heal that fails (offline, unreachable) or finds nothing to do on the
  * server ("none": the reader's row may be its own write still in flight) is forgotten, so a later
  * read tries again; a "none" writes nothing, so it starts no snapshot of its own. Returns the ids it healed.
  */
-export async function healHouseholdRows<T extends Row>(uid: string, name: string, rows: readonly T[], erased: Readonly<ErasedChildren>): Promise<string[]> {
+export async function healHouseholdRows<T extends Row>(uid: string, name: string, rows: readonly T[], erasedRecord: Readonly<ErasedChildren>, listed?: readonly string[] | null): Promise<string[]> {
+  const erased = erasedUnlisted(erasedRecord, listed);
   if (!remoteActive(uid) || Object.keys(erased).length === 0) return [];
   const changedAt = changedAtOf(name);
   const due: Array<{ id: string; date: string; version: string }> = [];
   for (const row of rows) {
     if (!row || typeof row !== "object" || withoutErased(row, erased) === row) continue;
     const date = `${uid}\u0000${name}\u0000${row.id}`;
-    const version = `${date}\u0000${changedAt(row) ?? ""}`;
+    const named = ((row as { childIds?: unknown }).childIds as unknown[]).filter((c): c is string => typeof c === "string" && isErased(erased, c));
+    const version = `${date}\u0000${changedAt(row) ?? ""}\u0000${[...new Set(named)].sort().join("\u0000")}`;
     if (healed.has(version) || (healsPerDate.get(date) ?? 0) >= HEALS_PER_DATE) continue;
     healed.add(version);
     healsPerDate.set(date, (healsPerDate.get(date) ?? 0) + 1);
@@ -376,7 +382,7 @@ export async function healHouseholdRows<T extends Row>(uid: string, name: string
       // "none": the server copy the transaction read names no erased child, so nothing was
       // healed. This reader may hold a write the server has not got yet (this device's own
       // pending edit, shown at once): forgotten, so the snapshot that confirms it is healed.
-      if ((await healHouseholdDate(uid, name, id)) !== "none") done.push(id);
+      if ((await healHouseholdDate(uid, name, id, listed)) !== "none") done.push(id);
       else forget();
     } catch {
       forget();
@@ -400,9 +406,11 @@ export function _resetHouseholdHeals(): void {
  * A2-10 (review 3): the erase record is read in the same transaction and EVERY child it names
  * comes off the date too, not only `childId`: a date naming two erased children (two siblings
  * erased, one erase's household write failed or both ran at once) is written naming neither, and
- * the date goes when no living child is left on it.
+ * the date goes when no living child is left on it. Another erased child the erasing device's
+ * profile list still names (`listed`: its profile delete failed) is living and stays on the date
+ * (erasedUnlisted); `childId` itself always comes off.
  */
-export async function eraseChildFromHouseholdDate(uid: string, name: string, id: string, childId: string): Promise<"rewritten" | "removed" | "none"> {
+export async function eraseChildFromHouseholdDate(uid: string, name: string, id: string, childId: string, listed?: readonly string[] | null): Promise<"rewritten" | "removed" | "none"> {
   const ref = doc(db!, `users/${uid}/${name}`, id);
   return runTransaction(db!, async (tx) => {
     const snap = await tx.get(ref);
@@ -410,7 +418,7 @@ export async function eraseChildFromHouseholdDate(uid: string, name: string, id:
     let erased: ErasedChildren = {};
     try {
       const erasedSnap = await tx.get(erasedRef(uid));
-      erased = parseErased(erasedSnap.exists() ? erasedSnap.data() : null);
+      erased = erasedUnlisted(parseErased(erasedSnap.exists() ? erasedSnap.data() : null), listed?.filter((c) => c !== childId));
     } catch { erased = {}; }
     if (!snap.exists()) return "none" as const;
     const { rewrite, remove } = householdAfterChildErase([{ ...(snap.data() as object), id } as Row & { childIds?: unknown }], childId);
