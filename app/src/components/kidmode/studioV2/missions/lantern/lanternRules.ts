@@ -75,6 +75,8 @@ export interface LanternState {
   stops: PlaceId[];
   /** Each drive is a fresh racer round. */
   round: number;
+  /** A pinned pack seed the child chose after an arrival (lanternImprove.ts); none: the route's own. */
+  seed?: number;
 }
 export type LanternAction =
   | { type: "go" }          // invite -> bench
@@ -97,7 +99,8 @@ export function lanternReduce(state: LanternState, action: LanternAction, routes
   switch (action.type) {
     case "leave": return can(s, "leave") ? { ...state, stage: "leave" } : state;
     case "go": return s === "invite" ? { ...state, stage: "bench" } : state;
-    case "route": return s === "bench" && routes.some((r) => r.id === action.route) ? { ...state, route: action.route } : state;
+    // A road picked on the bench drives on its own pinned seed (an improve seed is let go).
+    case "route": return s === "bench" && routes.some((r) => r.id === action.route) ? { stage: state.stage, route: action.route, stops: state.stops, round: state.round } : state;
     case "drive":
       if (s === "bench") return { ...state, stage: "drive", stops: [], round: state.round + 1 };
       if (s === "retry") return { ...state, stage: "drive" }; // the same round: Rover goes on from where it rests

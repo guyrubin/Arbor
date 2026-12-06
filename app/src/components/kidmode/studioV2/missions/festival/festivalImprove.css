@@ -1,0 +1,25 @@
+/* The Valley Festival's improve (festivalImprove.ts, FestivalImproveChoices.tsx). Studio tokens
+   only. The banner's other places on the puppet stage, and the finish's picture choices. */
+
+/* Where the banner hangs (FestivalStage data-spot). The curtain is festival.css's own place. */
+.fest-stage__banner[data-spot=roof]{inset-block-start:-1%;inline-size:21%}
+.fest-stage__banner[data-spot=roof] .fest-stage__cords{display:none}
+.fest-stage__banner[data-spot=ledge]{inset-block-start:58%;inline-size:21%}
+.fest-stage__banner[data-spot=ledge] .fest-stage__cords{display:none}
+
+.fest-improve{display:flex;flex-direction:column;align-items:center;gap:var(--studio-space-2);inline-size:100%}
+.fest-improve__heading{margin:0;font-weight:800;font-size:17px;color:var(--studio-text)}
+.fest-improve__row{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--studio-space-2)}
+.fest .fest-improve__choice{display:inline-flex;flex-direction:column;align-items:center;gap:6px;min-inline-size:104px;min-block-size:56px;padding:10px 12px;border:2px solid var(--studio-line);border-radius:var(--studio-radius-control);background:var(--studio-surface);color:var(--studio-text);font:inherit;font-weight:800;font-size:15px;box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
+.fest .fest-improve__choice:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
+.fest-improve__cloth{display:block;inline-size:64px;aspect-ratio:440/450}
+.fest-improve__cloth svg{display:block;inline-size:100%;block-size:100%}
+
+/* A tiny drawing of the puppet stage with the place marked: a picture, not words. */
+.fest-mini{position:relative;display:block;inline-size:64px;block-size:52px}
+.fest-mini__roof{position:absolute;inset-inline:14%;inset-block-start:4%;block-size:18%;border-radius:10px 10px 2px 2px;background:var(--studio-graphite-soft)}
+.fest-mini__box{position:absolute;inset-inline:8%;inset-block-start:20%;inset-block-end:4%;border-radius:4px;background:var(--studio-graphite-soft);box-shadow:inset 0 0 0 6px var(--studio-graphite-soft),inset 0 0 0 30px var(--studio-signal)}
+.fest-mini__mark{position:absolute;inset-inline-start:50%;inline-size:18px;block-size:18px;margin-inline-start:-9px;border-radius:50%;background:var(--studio-surface);box-shadow:0 0 0 3px var(--studio-teal-ink)}
+.fest-mini[data-spot=curtain] .fest-mini__mark{inset-block-start:34%}
+.fest-mini[data-spot=roof] .fest-mini__mark{inset-block-start:-6%}
+.fest-mini[data-spot=ledge] .fest-mini__mark{inset-block-start:66%}

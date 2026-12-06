@@ -1,0 +1,9 @@
+/* The Lantern Run's improve choices (LanternImproveChoices.tsx): the bench's road-choice look,
+   below the arrival's own buttons. Studio tokens only; no motion. */
+.lantern-improve{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 0;padding:0;border:0}
+.lantern-improve legend{padding:0;margin-block-end:8px;font-weight:800;font-size:16px}
+.lantern-improve__choice{display:grid;gap:2px;justify-items:start;text-align:start;min-block-size:var(--studio-tap,56px);padding:10px 14px;border:2px solid var(--studio-line);border-radius:var(--k-r-sm,14px);background:var(--studio-surface);color:var(--studio-game-text);font:inherit;cursor:pointer;touch-action:manipulation}
+.lantern-improve__choice strong{font-size:17px;font-weight:800}
+.lantern-improve__choice small{font-size:14px;font-weight:700;color:var(--studio-game-soft)}
+.lantern-improve__choice:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
+@media (max-width:640px){.lantern-improve{grid-template-columns:1fr}}

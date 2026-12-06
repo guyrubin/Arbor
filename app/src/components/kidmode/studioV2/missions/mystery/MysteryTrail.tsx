@@ -18,8 +18,10 @@ import { studioCopy } from "../../studioCopy";
 import type { StudioActivityId, StudioLanguage } from "../../studioCatalog";
 import { STUDIO3_ROOMS } from "../../studio3/studio3Rooms";
 import { missionsFlagOn } from "../missionsFlag";
-import { MYSTERY_CLUES, MYSTERY_ROUTE_ACTIVITY, mysteryChoices, mysteryCluesDone, mysteryCopy, mysteryGo, mysteryLook, mysteryNextFor, mysteryOffer, mysteryStart, type MysteryClue, type MysteryOffer, type MysteryRoute, type MysteryStageId, type MysteryState } from "./mysteryMission";
+import { MYSTERY_CLUES, MYSTERY_ROUTE_ACTIVITY, mysteryChoices, mysteryCluesDone, mysteryCopy, mysteryGo, mysteryNextFor, mysteryOffer, mysteryStart, type MysteryClue, type MysteryOffer, type MysteryRoute, type MysteryStageId, type MysteryState } from "./mysteryMission";
 import { mysteryWrite, useMysteryTrip } from "./mysteryStore";
+import { MysteryCluePicture } from "./MysteryCluePicture";
+import { mysteryLookIn, mysteryNewTrip, mysteryNextClue, mysteryReplayCopy, mysteryReplayOffer, mysteryTripNumber, mysteryVariant, type MysteryVariant } from "./mysteryReplay";
 import "./mysteryTrail.css";
 
 /** Where the entry marker stands on the trail plate (% like a spot: x centre, y foot line): the
@@ -37,50 +39,74 @@ export function useMysteryOffer(child: MysteryTrailProps["child"], lang: StudioL
   return mysteryOffer(child, lang);
 }
 
+/** This trip's replay variant (mysteryReplay.ts) and the offer in its suggested order, or nulls. */
+export function useMysteryReplay(child: MysteryTrailProps["child"], lang: StudioLanguage, trip: MysteryState | null): { offer: MysteryOffer | null; variant: MysteryVariant | null } {
+  const base = useMysteryOffer(child, lang);
+  if (!base || !child) return { offer: null, variant: null };
+  const variant = mysteryVariant(mysteryTripNumber(child.id), base);
+  return { offer: mysteryReplayOffer(base, variant, trip), variant };
+}
+
 const clueSpot = (key: MysteryClue) => STUDIO3_ROOMS.trail.find((s) => s.key === key);
 
 export function MysteryTrailSpots({ child, lang }: MysteryTrailProps) {
-  const offer = useMysteryOffer(child, lang);
   const trip = useMysteryTrip(child?.id ?? "");
+  const { offer, variant } = useMysteryReplay(child, lang, trip);
   const [shake, setShake] = useState<{ key: MysteryClue; n: number } | null>(null);
   useEffect(() => {
     if (!shake) return;
     const id = setTimeout(() => setShake(null), 1100);
     return () => clearTimeout(id);
   }, [shake]);
-  if (!offer || !child) return null;
+  // Six (picture prompt): the next clue spot is brought into view on the panned plate, once each.
+  const nextClue = variant?.picture && trip?.stage === "look" ? mysteryNextClue(trip, variant) : null;
+  useEffect(() => {
+    if (!nextClue || typeof document === "undefined") return;
+    const el = document.querySelector<HTMLElement>(`[data-mystery-clue="${nextClue}"]`);
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [nextClue]);
+  if (!offer || !child || !variant) return null;
   const copy = mysteryCopy(lang);
   if (!trip) {
     return <button type="button" className="mys-entry" data-mystery-entry="" dir={lang === "he" ? "rtl" : "ltr"} aria-label={copy.title}
-      style={{ left: `${MYSTERY_ENTRY_AT.x}%`, top: `${MYSTERY_ENTRY_AT.y}%` }} onClick={() => mysteryWrite(mysteryStart(child.id, Date.now()))}>
+      style={{ left: `${MYSTERY_ENTRY_AT.x}%`, top: `${MYSTERY_ENTRY_AT.y}%` }} onClick={() => { mysteryNewTrip(child.id); mysteryWrite(mysteryStart(child.id, Date.now())); }}>
       <Search size={20} aria-hidden="true" /><span>{copy.entry}</span>
     </button>;
   }
   if (trip.stage !== "look") return null;
-  return <>{MYSTERY_CLUES.slice(0, offer.profile.clues).map((key) => {
+  return <>{variant.clues.map((key) => {
     const s = clueSpot(key);
     if (!s) return null;
     const looked = trip.clues.includes(key);
-    return <button key={key} type="button" className="mys-clue" data-mystery-clue={key} data-looked={looked ? "" : undefined}
+    return <button key={key} type="button" className="mys-clue" data-mystery-clue={key} data-looked={looked ? "" : undefined} data-mystery-next={nextClue === key ? "" : undefined}
       data-react={shake?.key === key ? "wobble" : undefined} aria-pressed={looked} aria-label={copy.clues[key]}
       style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w ?? 10}%`, height: `${s.h}%` }}
-      onClick={() => { setShake({ key, n: (shake?.n ?? 0) + 1 }); mysteryWrite(mysteryLook(trip, key, offer, Date.now())); }}>
+      onClick={() => { setShake({ key, n: (shake?.n ?? 0) + 1 }); mysteryWrite(mysteryLookIn(trip, key, variant, Date.now())); }}>
       <span className="mys-clue__mark" key={shake?.key === key ? shake.n : 0} aria-hidden="true"><Search size={18} /></span>
     </button>;
   })}</>;
 }
 
 /** The card's words for the current stage (also what Pep says). */
-export function mysteryLine(trip: MysteryState, offer: MysteryOffer, lang: StudioLanguage): string[] {
+export function mysteryLine(trip: MysteryState, offer: MysteryOffer, lang: StudioLanguage, variant?: MysteryVariant | null): string[] {
   const copy = mysteryCopy(lang);
+  const replay = mysteryReplayCopy(lang);
   switch (trip.stage) {
     case "invite": return [copy.invite];
     case "look": {
       const last = trip.clues[trip.clues.length - 1];
-      if (mysteryCluesDone(trip, offer)) return [copy.clues[last], copy.cluesDone];
+      if (mysteryCluesDone(trip, offer)) return variant?.landing ? [copy.clues[last], copy.cluesDone, replay.landing[variant.landing]] : [copy.clues[last], copy.cluesDone];
+      if (variant?.picture && !last) return [replay.findThis];
       return last ? [copy.clues[last]] : [copy.look];
     }
-    case "choose": return [mysteryChoices(offer).length > 1 ? copy.choose : copy.chooseOne];
+    case "choose": {
+      const choices = mysteryChoices(offer);
+      if (trip.taken.length && choices[0] && !trip.taken.includes(choices[0])) return [replay.again];
+      if (choices.length < 2) return [choices[0] === "delivery" ? replay.chooseOne : copy.chooseOne];
+      if (variant?.landing && mysteryCluesDone(trip, offer)) return [replay.chooseFor[variant.landing]];
+      return [choices[0] === "delivery" ? replay.chooseDeliveryFirst : copy.choose];
+    }
     case "puzzle": return [copy.back.puzzle];
     case "delivery": return [copy.back.delivery];
     case "finish": return [copy.finish];
@@ -103,13 +129,13 @@ export interface MysteryTrailPanelProps extends MysteryTrailProps {
 }
 
 export function MysteryTrailPanel({ child, lang, onActivity }: MysteryTrailPanelProps) {
-  const offer = useMysteryOffer(child, lang);
   const trip = useMysteryTrip(child?.id ?? "");
+  const { offer, variant } = useMysteryReplay(child, lang, trip);
   // The room says its own arrival line first; the card's line follows it (one voice at a time).
   const [ready, setReady] = useState(false);
   useEffect(() => { const id = setTimeout(() => setReady(true), 400); return () => clearTimeout(id); }, []);
   const [heard, setHeard] = useState(0);
-  const lines = trip && offer ? mysteryLine(trip, offer, lang) : [];
+  const lines = trip && offer ? mysteryLine(trip, offer, lang, variant) : [];
   const copy = mysteryCopy(lang);
   const signLines = trip?.stage === "finish" && heard > 0 ? [copy.signSays, copy.sign] : lines;
   useGameVoice({ childId: child?.id ?? "", lang: lang === "he" ? "he" : "en", text: signLines, cueKey: `${trip?.stage ?? ""}:${trip?.clues.length ?? 0}:${heard}`, enabled: ready && !!trip && !!offer });
@@ -128,7 +154,8 @@ export function MysteryTrailPanel({ child, lang, onActivity }: MysteryTrailPanel
   else if (trip.stage === "look") {
     const done = mysteryCluesDone(trip, offer);
     actions = <>
-      <span className="mys-pips" aria-hidden="true">{MYSTERY_CLUES.slice(0, offer.profile.clues).map((k) => <i key={k} data-on={trip.clues.includes(k) ? "" : undefined} />)}</span>
+      {variant?.picture && <MysteryCluePicture clue={mysteryNextClue(trip, variant)} lang={lang} />}
+      <span className="mys-pips" aria-hidden="true">{(variant?.clues ?? MYSTERY_CLUES.slice(0, offer.profile.clues)).map((k) => <i key={k} data-on={trip.clues.includes(k) ? "" : undefined} />)}</span>
       <button type="button" className="mys-btn" data-primary={done ? "" : undefined} data-quiet={done ? undefined : ""} data-mystery-go="choose" onClick={() => go("choose")}>{done ? copy.next : copy.skip}</button>
     </>;
   } else if (trip.stage === "choose") actions = <>{mysteryChoices(offer).map((r, i) => routeButton(r, i === 0))}{leave(copy.notNow)}</>;

@@ -1,6 +1,7 @@
 import { STUDIO3_CAST, STUDIO3_ROOM_PLATES, type Studio3CastId } from "../../../../../lib/studio3Art";
 import { TextileScene } from "../../games/makers/stitchGarden/StitchArt";
 import type { FestivalBanner } from "./festivalRules";
+import type { FestivalSpot } from "./festivalImprove";
 
 /** The festival's one stage renderer: the Story room's own plate, framed on its puppet stage, with
  *  ONE banner slot (a confirmed cloth or the ready-made banner, drawn by Stitch Garden's shipped
@@ -22,15 +23,17 @@ export interface FestivalStageProps {
   label: string;
   show?: boolean;
   take?: number;
+  /** Where on the puppet stage the banner hangs (festivalImprove.ts); the curtain by default. */
+  spot?: FestivalSpot;
 }
 
-export default function FestivalStage({ banner, lang, label, show = false, take = 0 }: FestivalStageProps) {
+export default function FestivalStage({ banner, lang, label, show = false, take = 0, spot = "curtain" }: FestivalStageProps) {
   const plate = STUDIO3_ROOM_PLATES.story;
   return <div className="fest-stage" dir="ltr" role="img" aria-label={label} data-festival-stage={banner ? banner.source : "plain"} data-show={show ? "" : undefined} key={take}
     style={{ aspectRatio: `${(CROP.w * plate.aspect) / CROP.h}` }}>
     <img className="fest-stage__plate" src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes="(max-width: 640px) 180vw, 900px" alt="" draggable={false} decoding="async"
       style={PLATE_BOX} />
-    {banner && <div className="fest-stage__banner" data-festival-banner={banner.source} data-cloth={banner.cloth.cloth} data-motifs={banner.cloth.motifs.length}>
+    {banner && <div className="fest-stage__banner" data-festival-banner={banner.source} data-spot={spot} data-cloth={banner.cloth.cloth} data-motifs={banner.cloth.motifs.length}>
       <span className="fest-stage__cords" aria-hidden="true" />
       <span className="fest-stage__hoop">
         <TextileScene cloth={banner.cloth.cloth} motifs={banner.cloth.motifs.map((motif) => ({ motif }))} view="keptHoop" held={2} lang={lang} />
