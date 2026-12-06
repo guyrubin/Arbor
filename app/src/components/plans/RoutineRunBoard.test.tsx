@@ -571,3 +571,55 @@ describe("V15 slice B · review fixes", () => {
     expect(findId("routine-run-undo")).toBeUndefined();
   });
 });
+
+/* V15 IA-04 (real-app trip, 6 Dec 2026): back from a step's "why" read, focus must
+   land on the current-step block. In the running app it landed on the sheet's
+   Close: the board focused in its passive effect, StrictMode's replay re-registered
+   the dialog (dispose blurs what is inside), and the dialog stack's queued
+   reconcile then focused the first tabbable, while the board's once-guard was
+   already spent. The focus now waits one task, after that reconcile, and a
+   cleared timer is retried rather than marked done. */
+describe("V15 IA-04 · focus on return survives the dialog stack", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const wire = (tree: ReturnType<typeof render>) => {
+    const section = byId("routine-run-current", tree);
+    const focus = vi.fn();
+    (section.props.ref as { current: unknown }).current = { focus };
+    return focus;
+  };
+
+  it("does not focus synchronously (the dialog's microtask comes first), then focuses the current step once", async () => {
+    vi.useFakeTimers();
+    props = { plan: routinePlan([0]), now: NOW } as typeof props;
+    (props as Record<string, unknown>).focusCurrent = true;
+    const focus = wire(render());
+    await flush();
+    expect(focus).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    expect(focus).toHaveBeenCalledTimes(1);
+    render(); vi.advanceTimersByTime(10);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("a replayed effect (cleanup before the timer fires) is retried, not spent", () => {
+    vi.useFakeTimers();
+    props = { plan: routinePlan([0]), now: NOW } as typeof props;
+    (props as Record<string, unknown>).focusCurrent = true;
+    const focus = wire(render());
+    h.slots.forEach((slot) => slot?.cleanup?.()); // StrictMode's disconnect
+    vi.advanceTimersByTime(10);
+    expect(focus).not.toHaveBeenCalled();
+    (props as Record<string, unknown>).focusCurrent = false; render();
+    (props as Record<string, unknown>).focusCurrent = true; render();
+    vi.advanceTimersByTime(0);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("a normal open never moves focus", () => {
+    vi.useFakeTimers();
+    props = { plan: routinePlan([0]), now: NOW } as typeof props;
+    const focus = wire(render());
+    vi.advanceTimersByTime(10);
+    expect(focus).not.toHaveBeenCalled();
+  });
+});

@@ -75,12 +75,30 @@ export function takeRoutineReturn(childId: string, day: string): RoutineReturn |
   } catch { return null; }
 }
 
+/** The read's own back ("Back to library", LearnLibrary closeCard) retraces history
+ *  only from an entry carrying `arborLearnCard`. requestLearnRead pushed the
+ *  `#/learn` entry synchronously; naming the card on it makes that back return to
+ *  the routine sheet (the entry before), as browser Back does. */
+export function markReadEntry(cardId: string): void {
+  try {
+    if (!/^#\/?learn\b/.test(window.location.hash)) return;
+    window.history.replaceState({ ...(window.history.state ?? {}), arborLearnCard: cardId }, "", window.location.href);
+  } catch { /* history unavailable: the reader still opens */ }
+}
+
 /** The neutral draft Ask Arbor is seeded with: the routine and the step, nothing about the child. */
 export function routineAskDraft(template: string, routineTitle: string, step: string): string {
   return template.split("{routine}").join(routineTitle).split("{step}").join(step.trim());
 }
 
-export function RoutineWhy({ routine, current }: { routine: Routine; current: RoutineCurrentStep }) {
+export function RoutineWhy({ routine, current, onAsk }: {
+  routine: Routine;
+  current: RoutineCurrentStep;
+  /** Called before Ask Arbor opens. The wide host passes its close: a Modal shields
+   *  the page, and the conversation panel would open inert behind it. The phone's
+   *  Sheet passes nothing (the conversation stacks above it). */
+  onAsk?: () => void;
+}) {
   const { childProfile, requestLearnRead, seedCoach } = useArbor();
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -97,6 +115,7 @@ export function RoutineWhy({ routine, current }: { routine: Routine; current: Ro
           const childId = childProfile?.id;
           if (childId) writeRoutineReturn({ childId, routine: routine.id, day: current.day, step: current.index });
           requestLearnRead?.({ cardId: card.id, source: "routine-why" });
+          markReadEntry(card.id);
         }}>
         <Icon name="menu_book" size={18} /><span dir="auto">{t("elev.plans.routineRun.why.link")}</span>
       </a>
@@ -105,7 +124,7 @@ export function RoutineWhy({ routine, current }: { routine: Routine; current: Ro
   const draft = routineAskDraft(t("elev.plans.routineRun.why.askDraft"), localized(routine.title, lang), current.text);
   return (
     <button type="button" data-testid="routine-why-ask" className={cls} style={style}
-      onClick={() => seedCoach?.({ prompt: draft, source: "routine-why" })}>
+      onClick={() => { onAsk?.(); seedCoach?.({ prompt: draft, source: "routine-why" }); }}>
       <Icon name="chat_bubble" size={18} /><span dir="auto">{t("elev.plans.routineRun.why.ask")}</span>
     </button>
   );

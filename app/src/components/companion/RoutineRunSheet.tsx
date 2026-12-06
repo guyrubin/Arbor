@@ -55,7 +55,8 @@ export default function RoutineRunSheet({ routine, plan, start, childName, onSta
   const pending = start?.status === "pending";
   const failed = start?.status === "failed";
   // v3 F-TOG-3: below lg the routine opens as a bottom sheet (grab handle, thumb-reach close); Modal stays the wide answer.
-  const Surface = useCompactSurface() ? Sheet : Modal;
+  const compact = useCompactSurface();
+  const Surface = compact ? Sheet : Modal;
   return (
     <Surface open onClose={onClose} title={title}>
       <div className="companion-preview together-routine-sheet" data-testid="together-routine-sheet" data-routine={routine.id} dir={lang === "he" ? "rtl" : "ltr"}>
@@ -68,7 +69,7 @@ export default function RoutineRunSheet({ routine, plan, start, childName, onSta
           <Receipt testId="together-routine-started" size="sm">{t("companion.together-view.routines-in-plan")}</Receipt>
         )}
         {plan ? (
-          <RoutineRunBoard plan={plan} focusCurrent={returning} currentAside={(current) => <RoutineWhy routine={routine} current={current} />} />
+          <RoutineRunBoard plan={plan} focusCurrent={returning} currentAside={(current) => <RoutineWhy routine={routine} current={current} onAsk={compact ? undefined : onClose} />} />
         ) : (
           <>
             <h3 className="together-routine-sheet-label">{t("companion.together-view.routines-preview")}</h3>

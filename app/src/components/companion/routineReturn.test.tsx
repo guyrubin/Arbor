@@ -55,7 +55,7 @@ import { routineById } from "../../lib/routines";
 import { routineDayKey, routineToPlan, toggleRoutineStep } from "../../lib/routineTemplates";
 import { learnCardById } from "../../learn/learnCards";
 import { CHILD_DEVICE_KEY_PREFIXES } from "../../lib/childDataSinks";
-import { RETURN_ROUTINE_PREFIX, ROUTINE_WHY_CARD, RoutineWhy, returnRoutineKey, routineWhyCard, takeRoutineReturn, writeRoutineReturn } from "./routineWhy";
+import { RETURN_ROUTINE_PREFIX, ROUTINE_WHY_CARD, RoutineWhy, markReadEntry, returnRoutineKey, routineWhyCard, takeRoutineReturn, writeRoutineReturn } from "./routineWhy";
 
 const NOW = new Date(2026, 9, 12, 19, 30).getTime();
 const DAY = routineDayKey(NOW);
@@ -223,6 +223,55 @@ describe("V15 IA-04 · the return marker", () => {
       expect(routineById(routine).id, routine).toBe(routine);
       expect(learnCardById(card), `${routine} → ${card}`).toBeDefined();
     }
+  });
+});
+
+/* V15 IA-04 (real-app trip, 6 Dec 2026): two doors the browser run found shut. */
+describe("V15 IA-04 · the read's own back and the wide Ask", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("the link names the read on the #/learn entry, so the reader's own back retraces to the routine", () => {
+    const replaced: unknown[][] = [];
+    const win = {
+      sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      location: { hash: "#/practice?routine=bedtime", href: "http://x/#/practice?routine=bedtime" },
+      history: { state: { keep: 1 } as unknown, replaceState: (...a: unknown[]) => { replaced.push(a); win.history.state = a[0]; } },
+    };
+    vi.stubGlobal("window", win);
+    h.requestLearnRead.length = 0;
+    // requestLearnRead pushes #/learn synchronously (setActiveTab); the stub stands in for that.
+    const el = RoutineWhy({ routine: routineById(ROUTINE), current: { index: 1, text: "x", day: DAY } }) as React.ReactElement<{ onClick: (e: { preventDefault: () => void }) => void }>;
+    const orig = h.requestLearnRead.push.bind(h.requestLearnRead);
+    h.requestLearnRead.push = (...r: unknown[]) => { win.location.hash = "#/learn"; win.location.href = "http://x/#/learn"; return orig(...r); };
+    el.props.onClick({ preventDefault: () => {} });
+    expect(replaced).toEqual([[{ keep: 1, arborLearnCard: "bedtime-routine" }, "", "http://x/#/learn"]]);
+    // LearnLibrary.closeCard goes back only from an entry naming a card.
+    const lib = readFileSync(new URL("../sections/LearnLibrary.tsx", import.meta.url), "utf8");
+    expect(lib).toMatch(/if \(state\.arborLearnCard\) \{ try \{ window\.history\.back\(\)/);
+  });
+
+  it("the entry is left alone when the read did not open on #/learn", () => {
+    const replace = vi.fn();
+    vi.stubGlobal("window", { location: { hash: "#/practice", href: "http://x/#/practice" }, history: { state: null, replaceState: replace } });
+    markReadEntry("bedtime-routine");
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("Ask Arbor (no read) calls the host's onAsk before it seeds the composer, and sends nothing", () => {
+    h.withdrawn = true; h.seeds.length = 0;
+    const order: string[] = [];
+    const el = RoutineWhy({ routine: routineById("potty"), current: { index: 0, text: "Sit", day: DAY }, onAsk: () => order.push(`close:${h.seeds.length}`) }) as React.ReactElement<{ onClick: () => void; "data-testid": string }>;
+    expect(el.props["data-testid"]).toBe("routine-why-ask");
+    el.props.onClick();
+    expect(order).toEqual(["close:0"]);
+    expect(h.seeds).toHaveLength(1);
+    expect(h.seeds[0]).toMatchObject({ source: "routine-why" });
+  });
+
+  it("only the wide host (Modal) closes before Ask: the phone Sheet keeps the routine under the conversation", () => {
+    const sheet = readFileSync(new URL("./RoutineRunSheet.tsx", import.meta.url), "utf8");
+    expect(sheet).toMatch(/onAsk=\{compact \? undefined : onClose\}/);
+    expect(sheet).toMatch(/const Surface = compact \? Sheet : Modal/);
   });
 });
 
