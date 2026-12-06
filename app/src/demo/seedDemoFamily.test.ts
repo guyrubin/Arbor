@@ -414,7 +414,7 @@ describe("W2-CAREPRO c2 r1 · the demo memory seed renders a group at volume", (
  * re-recorded (then `npm run seed:demo -- --apply` re-seeds the sandbox). */
 describe("W2-CAREPRO c2 r2 · the demo content is pinned to DEMO_FAMILY_VERSION", () => {
   // polish 2 Dec: the Care visit's own plan date (visit-demo-appt-2) replaces the manual speech date.
-  const PINNED = { version: "2026-12-02.1", sha256: "52bf0ca864b9ef3e3e4df71bdc4f1e1305f444032fd0864f086d82d05007ee9a" };
+  const PINNED = { version: "2026-12-06.1", sha256: "50ac7ca1797c31ead0c92094ac6507f84ead2881eb9629dcacc6f678e0d83153" };
   const contentHash = async () => {
     const { createHash } = await import("node:crypto");
     const body = JSON.stringify([buildDemoFamily({ now: NOW, lang: "en" }), buildDemoFamily({ now: NOW, lang: "he" })]);
@@ -480,9 +480,9 @@ describe("B-LOOP-17 · the loop's seeded record", () => {
   const catalogue = (id: string) => initialMilestones.find((m) => m.id === id)!;
   const practiceRows = (rows: readonly ActionLoopEntry[]) => rows.filter((r) => r.source === "practice");
 
-  it("the version string is bumped to 2026-12-02.1 (polish 2 Dec: the speech date is the Care visit mirror; .11-16.1 = Family plan v1: three dates; .10-08.1 = B-LOOP-14 r2 CDC rows split, cdc-60m-12 retired; .07.3 = r1 catalogue text; .07.2 = night lines, P5-LOOP c2 r1)", () => {
-    expect(DEMO_FAMILY_VERSION).toBe("2026-12-02.1");
-    expect(buildDemoFamily({ now: NOW }).version).toBe("2026-12-02.1");
+  it("the version string is bumped to 2026-12-06.1 (V15 6 Dec: cdc-12m-8 cup clause dropped, HE calques fixed; .12-02.1 = polish 2 Dec: the speech date is the Care visit mirror; .11-16.1 = Family plan v1: three dates; .10-08.1 = B-LOOP-14 r2 CDC rows split, cdc-60m-12 retired; .07.3 = r1 catalogue text; .07.2 = night lines, P5-LOOP c2 r1)", () => {
+    expect(DEMO_FAMILY_VERSION).toBe("2026-12-06.1");
+    expect(buildDemoFamily({ now: NOW }).version).toBe("2026-12-06.1");
   });
 
   it("the dry run prints the new counts per collection, child and sibling, and writes nothing", async () => {

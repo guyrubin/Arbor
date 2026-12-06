@@ -403,7 +403,7 @@ export const PRACTICES: readonly Practice[] = [
     materials: L("Any simple card or board game at home", "משחק קלפים או קופסה פשוט שיש בבית"),
   }),
   P("cdc-2m-1", "responsive_interaction", 5, S.whoUnicefCcd, {
-    do: L("When your baby fusses, pick them up, hold them close and talk or hum softly. Notice what settles them best.", "כשהתינוק/ת מתמרמר/ת, הרימו, החזיקו קרוב ודברו או זמזמו בשקט. שימו לב מה הכי מרגיע אותו/ה."),
+    do: L("When your baby fusses, pick them up, hold them close and talk or hum softly. Notice what settles them best.", "כשהתינוק/ת בוכה או לא נרגע/ת, הרימו, החזיקו קרוב ודברו או זמזמו בשקט. שימו לב מה הכי מרגיע אותו/ה."),
     say: L("Shh, shh, I've got you. You're safe with me.", "שש, שש, אני כאן. הכול בסדר, אני איתך."),
   }),
   P("cdc-2m-2", "serve_and_return", 5, S.harvardServeReturn, {
@@ -791,7 +791,7 @@ export const PRACTICES: readonly Practice[] = [
     say: L("You picked up the pasta! I'm eating pasta too.", "הרמת פסטה! גם לי יש פסטה."),
   }),
   P("cdc-18m-9", "responsive_interaction", 10, S.whoFeeding, {
-    do: L("Offer water in a small open cup at meals and let spills happen, with a cloth nearby and a calm voice.", "הציעו מים בכוס פתוחה קטנה בארוחות, ותנו לשפיכות לקרות, עם מטלית קרובה וקול רגוע."),
+    do: L("Offer water in a small open cup at meals and let spills happen, with a cloth nearby and a calm voice.", "הציעו מים בכוס פתוחה קטנה בארוחות, וקבלו בהבנה אם נשפך קצת, עם מטלית קרובה וקול רגוע."),
     say: L("Oops, a little spill! That's okay. Here's the cloth.", "אופס, נשפך קצת! זה בסדר. הנה המטלית."),
     materials: L("A small open cup and a cloth", "כוס פתוחה קטנה ומטלית"),
   }),
