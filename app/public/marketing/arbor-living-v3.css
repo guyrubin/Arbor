@@ -111,12 +111,12 @@ html:not(.js) .fallback-art,.no-webgl .fallback-art{display:block;position:absol
 .chapters time,.chapters small{font-size:.8rem;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px;min-width:3.4em}
 .chapters b{font-weight:650;font-size:.98rem}
 .chapters span{grid-column:2;font-size:.86rem;line-height:1.4;color:var(--muted);display:none}
-.chapters button[aria-current="true"]{background:var(--well)}
-.chapters button[aria-current="true"] span{display:block;min-height:4.2em}
-.filmonly .chapters button[aria-current="true"] span{min-height:7em}
-.chapters button[aria-current="true"] time,.chapters button[aria-current="true"] small{color:var(--sapphire-deep)}
+.chapters button[aria-current="step"]{background:var(--well)}
+.chapters button[aria-current="step"] span{display:block;min-height:4.2em}
+.filmonly .chapters button[aria-current="step"] span{min-height:7em}
+.chapters button[aria-current="step"] time,.chapters button[aria-current="step"] small{color:var(--sapphire-deep)}
 .chapters button::after{content:"";position:absolute;inset:auto 14px 5px;height:2px;border-radius:2px;background:var(--sapphire);transform-origin:left;transform:scaleX(var(--p,0));opacity:0}
-.chapters button[aria-current="true"]::after{opacity:1}
+.chapters button[aria-current="step"]::after{opacity:1}
 .film-ctl{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;margin-inline-start:14px;font-size:.86rem;font-weight:600;color:var(--muted)}
 .film-ctl .ms{font-size:1.3em}
 .film-ctl .ms.pz{box-sizing:border-box;width:.62em;height:.7em;margin-inline:.19em;border-inline:.21em solid currentColor}
@@ -641,7 +641,7 @@ html:not(.js) .fam-again,.still .fam-again,.fam-again[hidden]{display:none}
   .chapters button{grid-template-columns:1fr;padding:8px 4px 12px;text-align:center;border-radius:12px;gap:0}
   .chapters time,.chapters small{min-width:0;padding:0;font-size:.72rem}
   .chapters b{font-size:.78rem;white-space:nowrap}
-  .chapters button span,.chapters button[aria-current="true"] span{display:none}
+  .chapters button span,.chapters button[aria-current="step"] span{display:none}
   .chapters button::after{inset:auto 8px 4px}
   .film-cap{display:block;grid-row:3;text-align:center;font-size:.95rem;color:var(--ink-soft);min-height:3em;max-width:34ch}
   .place{grid-template-columns:minmax(0,1fr);justify-items:center}
@@ -722,3 +722,19 @@ html:not(.js) .fam-again,.still .fam-again,.fam-again[hidden]{display:none}
 .filmonly .hero-copy::before{content:"Arbor";display:block;margin-bottom:30px;padding-inline-start:54px;background:url(/brand/arbor-mark-128.webp) left center/42px 42px no-repeat;font:600 1.7rem/42px ArborDisplay,Georgia,serif;color:var(--ink)}
 .filmonly .hero-stage{min-height:0;height:720px}
 .filmonly .hero-stage .phone{--pw:296px}
+
+/* Portfolio introductions: the existing art carries meaning without autoplay. */
+.family-offering { background: var(--paper); border-block: 1px solid var(--rule); }
+.family-offering .sec-head .lead { max-width: 60ch; }
+.family-offering-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2.4vw, 28px); margin-block-start: 2rem; }
+.offering-card { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: 1px solid var(--rule); border-radius: 18px; background: #fff; }
+.offering-card > img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 2.2; object-fit: cover; object-position: center; border-block-end: 1px solid var(--rule); }
+.offering-body { display: grid; grid-template-rows: auto 1fr auto; gap: .85rem; padding: clamp(18px, 3vw, 32px); }
+.offering-body :is(h3,p) { margin: 0; }
+.offering-body > p { max-inline-size: 57ch; color: var(--ink-soft); }
+.offering-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-inline-size: 0; }
+.offering-links a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.offering-links a:focus-visible { outline-offset: 4px; }
+@media (max-width: 700px) { .family-offering-grid { grid-template-columns: minmax(0,1fr); } }
+
+@media (max-width: 375px) { .top .brand { gap: 5px; font-size: 1.02rem; } .top .brand img { width: 27px; height: 27px; } }
