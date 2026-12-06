@@ -21,6 +21,8 @@ const fx = vi.hoisted(() => ({
   listeners: new Map<string, Set<(snap: unknown) => void>>(),
   subscribed: [] as string[],
   setDoc: [] as Array<{ path: string; data: Record<string, unknown> }>,
+  /** A2-10 review 4: every set and delete in the order the device issued them. */
+  writes: [] as string[],
   transactions: 0,
   pending: 0,
   /** The next setDoc is refused by the rules (code permission-denied). */
@@ -41,13 +43,14 @@ vi.mock("firebase/firestore", () => ({
   orderBy: () => ({}),
   limit: () => ({}),
   writeBatch: () => ({ set: () => {}, commit: async () => {} }),
-  deleteDoc: async () => {},
+  deleteDoc: async (ref: { path: string }) => { fx.writes.push(`delete ${ref.path}`); },
   getDoc: async (ref: { path: string }) => docSnap(fx.docs.get(ref.path)),
   getDocs: async () => ({ docs: [], empty: true, metadata: { fromCache: false } }),
   serverTimestamp: () => "server-time",
   runTransaction: async () => { fx.transactions += 1; throw new Error("no transaction on an ordinary household write"); },
   setDoc: (ref: { path: string }, data: Record<string, unknown>) => {
     fx.setDoc.push({ path: ref.path, data });
+    fx.writes.push(`set ${ref.path} ${JSON.stringify(data.childIds ?? null)}`);
     if (fx.refuse) { fx.refuse = false; return Promise.reject(Object.assign(new Error("synthetic refusal"), { code: "permission-denied" })); }
     if (fx.holdNext) { fx.holdNext = false; return new Promise<void>((resolve, reject) => { fx.held.push({ resolve, reject }); }); }
     return Promise.resolve();
@@ -110,7 +113,7 @@ function mount(childIds: string[] = []) {
 }
 
 beforeEach(() => {
-  fx.docs.clear(); fx.listeners.clear(); fx.subscribed.length = 0; fx.setDoc.length = 0; fx.transactions = 0; fx.pending = 0; fx.refuse = false;
+  fx.docs.clear(); fx.listeners.clear(); fx.subscribed.length = 0; fx.setDoc.length = 0; fx.writes.length = 0; fx.transactions = 0; fx.pending = 0; fx.refuse = false;
   fx.holdNext = false; fx.held.length = 0;
   for (const e of syncStore.getSyncSnapshot().errors) syncStore.clearSyncError(e.name, e.childId);
   trackPendingWrite.mockClear();
@@ -245,6 +248,60 @@ describe("A2-10 review 3 · a refused household edit keeps the parent's change f
       for (let i = 0; i < 5; i += 1) await tick();
       expect(fx.setDoc).toHaveLength(1);
       expect(errors()).toEqual([BANNER]);
+    } finally { unmount(); }
+  });
+
+  it("review 4: an edit queued offline, then Undo (a delete) of the same date, then the edit refused: it is not resent, so the date stays undone", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await col.upsert({ id: "fp-9", title: "Synthetic swim lesson", childIds: ["a", "b"] }); // W1, kept on this phone
+      await col.remove("fp-9"); // W2: the parent's Undo
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal()); // W1 refused on reconnect, after W2 was issued
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.writes).toEqual([`set ${HOME}/fp-9 ["a","b"]`, `delete ${HOME}/fp-9`]);
+      expect(fx.transactions).toBe(0);
+      expect(errors()).toEqual([]);
+    } finally { unmount(); }
+  });
+
+  it("review 4: a later edit of the same date supersedes a refused earlier one: only the later edit's own resend is made", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await col.upsert({ id: "fp-8", title: "Synthetic recital", childIds: ["a", "b"] }); // W1, held
+      fx.holdNext = true;
+      await col.upsert({ id: "fp-8", title: "Synthetic recital (moved)", childIds: ["a", "b"] }); // W3, held
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal());
+      fx.held[1].reject(refusal());
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.setDoc.slice(2)).toEqual([{ path: `${HOME}/fp-8`, data: { id: "fp-8", title: "Synthetic recital (moved)", childIds: ["a"] } }]);
+      expect(errors()).toEqual([]);
+    } finally { unmount(); }
+  });
+
+  it("review 4: a write to another date does not supersede: the refused edit is still resent without the erased child", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await col.upsert({ id: "fp-7", title: "Synthetic dentist", childIds: ["a", "b"] });
+      await col.remove("fp-other");
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal());
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.writes).toEqual([`set ${HOME}/fp-7 ["a","b"]`, `delete ${HOME}/fp-other`, `set ${HOME}/fp-7 ["a"]`]);
+      expect(errors()).toEqual([]);
     } finally { unmount(); }
   });
 });

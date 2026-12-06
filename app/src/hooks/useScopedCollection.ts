@@ -33,6 +33,19 @@ export function useAccountCollection<T extends Row>(home: AccountHome, name: str
 /** One copy-forward per account and collection at a time, across every mounted reader. */
 const carrying = new Set<string>();
 
+/**
+ * A2-10 (review 4): the parent's household writes on this device, numbered per account and date
+ * (`uid:name:id`) across every mounted reader. A refused write is resent only while it is still
+ * the latest write this device made to that date: a later edit, delete or Undo has already said
+ * what the date should be, and resending the stale row after it would bring the date back.
+ */
+const householdWrites = new Map<string, number>();
+function nextHouseholdWrite(key: string): number {
+  const n = (householdWrites.get(key) ?? 0) + 1;
+  householdWrites.set(key, n);
+  return n;
+}
+
 export interface ScopedOptions<T extends Row> {
   orderByField?: string;
   orderDir?: "asc" | "desc";
@@ -183,16 +196,31 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   // without that child (an ordinary write again, never a transaction). A row naming only erased
   // children has nothing of a living child's to keep. A refusal for any other reason, or a resend
   // that cannot be made, rejects in time or raises the sync banner after the receipt, never silent.
+  //
+  // A2-10 (review 4): the resend is a full write of the row as it was edited, issued only once the
+  // refusal arrives, after any write the parent queued behind it has landed. So it is made only
+  // while the refused write is still the latest this device made to that date (householdWrites):
+  // after a later edit, delete or Undo of the date, the refused edit is superseded and dropped
+  // without a resend and without the banner (the later write stands, and reports its own refusal).
+  // A write from another device is not ordered against it: the refused edit was always going to
+  // land after it (last write wins, as for any edit made offline), and the resend keeps that order.
   const colUpsert = col.upsert;
+  const colRemove = col.remove;
   const upsertHousehold = useCallback(async (item: T, options?: ChildWriteOptions) => {
     if (!household || !uid) return colUpsert(item, options);
     const kept = householdRowForWrite<T>(uid, item);
     if (!kept) return;
+    const writeKey = `${uid}:${name}:${kept.id}`;
+    const seq = nextHouseholdWrite(writeKey);
+    const superseded = () => householdWrites.get(writeKey) !== seq;
     const banner = () => reportSyncError(`${name}:write`, `${ACCOUNT_HOME_PREFIX}${home}`);
     const { onLateRejection: callerLate, ...rest } = options ?? {};
-    /** true: the edit is kept (resent without the erased children, or nothing living to keep). */
+    /** true: the edit is kept (resent without the erased children, nothing living to keep, or superseded by a later write). */
     const resend = async (): Promise<boolean> => {
-      const again = withoutErased(kept, await readErased(uid));
+      if (superseded()) return true;
+      const erasedNow = await readErased(uid);
+      if (superseded()) return true;
+      const again = withoutErased(kept, erasedNow);
       if (again === kept) return false;
       if (again) await colUpsert(again, { ...rest, onLateRejection: (err) => { banner(); callerLate?.(err); } });
       return true;
@@ -209,6 +237,13 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     }
   }, [household, uid, colUpsert, name, home]);
 
+  // A2-10 (review 4): a signed-in household delete is numbered too, so an earlier refused edit of
+  // the same date is never resent after it (the parent's delete or Undo stands).
+  const removeHousehold = useCallback(async (id: string, options?: ChildWriteOptions) => {
+    if (household && uid) nextHouseholdWrite(`${uid}:${name}:${id}`);
+    return colRemove(id, options);
+  }, [household, uid, colRemove, name]);
+
   const ready = col.loaded && (!enabled || !!current);
-  return { ...col, upsert: upsertHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
+  return { ...col, upsert: upsertHousehold, remove: removeHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
 }
