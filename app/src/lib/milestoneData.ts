@@ -153,7 +153,7 @@ export const CDC_MILESTONES: Milestone[] = [
   cdc(12, "12 months", "cognition_executive_function", 5, "Puts things in a container", "Puts something in a container, like a block in a cup.", "Drops a block into a cup, then often dumps it to do it again."),
   cdc(12, "12 months", "cognition_executive_function", 6, "Looks for hidden things", "Looks for things they see you hide, like a toy under a blanket.", "Watches you cover a toy and pulls the cover off to find it."),
   cdc(12, "12 months", "sensory_motor_patterns", 7, "Pulls up to stand", "Pulls up to stand holding furniture.", "Grabs the couch and hauls themselves to standing."),
-  cdc(12, "12 months", "sensory_motor_patterns", 8, "Cruises along furniture", "Walks holding on to furniture ('cruising'); drinks from a cup you hold.", "Steps sideways gripping the couch; sips from a held cup."),
+  cdc(12, "12 months", "sensory_motor_patterns", 8, "Cruises along furniture", "Walks holding on to furniture ('cruising').", "Steps sideways gripping the couch."),
   cdc(12, "12 months", "sensory_motor_patterns", 9, "Picks up small things with finger and thumb", "Picks up small bits between thumb and finger (pincer grasp).", "Neatly pinches a small piece of food rather than raking it."),
 
   // ─────────────────────────────── 15 months ──────────────────────────────
