@@ -1,0 +1,14 @@
+/* The lantern (missions/lantern): a prop drawn in code. Unlit graphite and glass; lit in the
+   signal colour, a mark, never a surface wash (studioTokens.css). Also the Toybox shelf toy,
+   whose pin, ping and Play pill are the room's own (studio3.css). */
+.lantern-glyph{display:block;overflow:visible}
+.lantern-glyph__metal{stroke:var(--studio-graphite);fill:none}
+.lantern-glyph__cap{fill:var(--studio-graphite)}
+.lantern-glyph__glass{fill:color-mix(in srgb,var(--studio-mist) 70%,var(--studio-surface));stroke:var(--studio-graphite);stroke-width:2.5}
+.lantern-glyph__flame{fill:var(--studio-graphite-soft);opacity:.45}
+.lantern-glyph[data-lit] .lantern-glyph__glass{fill:color-mix(in srgb,var(--studio-signal) 22%,var(--studio-surface))}
+.lantern-glyph[data-lit] .lantern-glyph__flame{fill:var(--studio-signal);opacity:1}
+.lantern-glyph__halo{fill:color-mix(in srgb,var(--studio-signal) 18%,transparent)}
+
+.s3-room .lantern-entry{aspect-ratio:2/3}
+.s3-room .lantern-entry>.lantern-glyph{block-size:100%;inline-size:auto;filter:drop-shadow(0 10px 8px var(--studio-shade));pointer-events:none}
