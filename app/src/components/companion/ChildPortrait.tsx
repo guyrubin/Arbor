@@ -166,7 +166,11 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           // On a phone the leaf opens below the rings: bring it into view.
           const openLeaf = (l: PortraitLeaf) => { goToRoute("development", { area: l.domain, leaf: l.id }); if (!desk) setAreaSheet(true); };
           const openArea = (d: DomainId) => { onOpen(d); if (leafId) goToRoute("development", { area: d }); if (!desk) setAreaSheet(true); };
-          const back = () => goToRoute("development", { area: shownDomain });
+          // Arbor 3.0 V15 slice A: a record opened from an area page goes Back to that page (and that record).
+          const back = () => {
+            if (query.get("from") === "area" && typeof window !== "undefined" && window.history.length > 1) { window.history.back(); return; }
+            goToRoute("development", { area: shownDomain });
+          };
           const pick = picks.find((p) => p.domain === shownDomain);
           const suggest = pick ? <NoticePickCard pick={pick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} /> : null;
           const panel = leaf ? (

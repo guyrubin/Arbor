@@ -50,6 +50,11 @@ export interface AreaCopy {
   };
   door: string;
   phone: { helpIn: Fn1; heard: string; noticeAt: Fn1; noticeHint: string; kept: Fn1; nothingYet: string; doTitle: Fn2; open: string; close: string };
+  /** Arbor 3.0 V15 slice A — the area's own record, shown before the help. */
+  record: {
+    title: string; note: Fn1; all: string; filter: string; empty: string; emptySub: Fn1; showAll: Fn1; showFewer: string;
+    open: Fn2; helpBelow: string;
+  };
 }
 
 export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
@@ -177,6 +182,18 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       open: "Show the full activity",
       close: "Hide the full activity",
     },
+    record: {
+      title: "Recorded moments",
+      note: (name) => `A record of what you kept, not a measure of ${name}.`,
+      all: "All",
+      filter: "Show records for",
+      empty: "No observations recorded for this area yet.",
+      emptySub: (sub) => `No record names ${sub} directly. Records kept for the whole area are under All.`,
+      showAll: (n) => `Show all ${n}`,
+      showFewer: "Show fewer",
+      open: (date, what) => `Open the record from ${date}: ${what}`,
+      helpBelow: "Ideas for this area are below.",
+    },
   },
   he: {
     back: (name) => `הדיוקן של ${name}`,
@@ -301,6 +318,18 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       doTitle: (title, min) => `${title} · ${min}`,
       open: "להציג את הפעילות המלאה",
       close: "להסתיר את הפעילות המלאה",
+    },
+    record: {
+      title: "רגעים שתיעדתם",
+      note: (name) => `תיעוד של מה ששמרתם, לא מדד של ${name}.`,
+      all: "הכול",
+      filter: "להציג תיעוד עבור",
+      empty: "עדיין לא תועדו תצפיות בתחום הזה.",
+      emptySub: (sub) => `אין תיעוד שמציין ישירות את ${sub}. מה שנשמר לתחום כולו מופיע תחת הכול.`,
+      showAll: (n) => `להציג את כל ${n}`,
+      showFewer: "להציג פחות",
+      open: (date, what) => `לפתוח את התיעוד מ־${date}: ${what}`,
+      helpBelow: "רעיונות לתחום הזה מופיעים למטה.",
     },
   },
 };

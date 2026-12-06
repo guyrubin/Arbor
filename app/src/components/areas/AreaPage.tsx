@@ -31,6 +31,7 @@ import { ageInWords, areaCopy, type AreaCopy } from "./areaCopy";
 import ActivityFull from "./ActivityFull";
 import MomentOfferCard from "./MomentOfferCard";
 import AreaWheel from "./AreaWheel";
+import AreaRecord from "./AreaRecord";
 import { keptByArea, portraitLeaves, type LeavesByDomain } from "../companion/portrait/portraitRings";
 import "./areaPage.css";
 
@@ -168,6 +169,9 @@ export default function AreaPage() {
           </div>
         </header>
       )}
+
+      {/* Arbor 3.0 V15 slice A: the child's own dated record comes before any help or offer. */}
+      <AreaRecord key={`${childProfile.id}:${domain}:record`} domain={domain} leaves={leaves[domain]} copy={copy} name={name} />
 
       <MomentOfferCard key={`${childProfile.id}:${domain}`} domain={domain} copy={copy} />
 

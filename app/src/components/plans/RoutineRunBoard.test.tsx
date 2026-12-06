@@ -266,16 +266,15 @@ describe("FEAT-07 · the rows and the contract stamp", () => {
     expect(count).not.toMatch(/%|\{\w+\}\s*(of|\/|מתוך)\s*\{\w+\}|\d+\s*(of|\/|מתוך)\s*\d+/);
   });
 
-  it("the host's stamp lands on the first step still to do, and moves with it", () => {
+  it("the host's stamp lands on the current step's own control (V15 slice B), never on a row", () => {
     props = { plan: routinePlan([0]), primaryProps: STAMP, now: NOW };
-    const stamped = () => steps().filter((r) => r.props["data-primary-move"] === "advance-plan-step").map((r) => r.props["data-testid"]);
-    expect(stamped()).toEqual(["routine-run-step-1"]);
-    expect(byId("routine-run-step-1").props.style.background).toBe("var(--arbor-gradient-primary)");
-    tap(1);
-    expect(stamped()).toEqual(["routine-run-step-2"]);
+    const all = () => elements(render()).filter((el) => el.props["data-primary-move"] === "advance-plan-step").map((el) => el.props["data-testid"]);
+    expect(all()).toEqual(["routine-run-current-done"]);
+    expect(byId("routine-run-current-done").props.style.background).toBe("var(--arbor-gradient-primary)");
+    expect(steps().some((r) => "data-primary-move" in r.props)).toBe(false);
     // Without a host stamp the board carries no move at all.
     dispose(); props = { plan: routinePlan(), now: NOW };
-    expect(steps().some((r) => "data-primary-move" in r.props)).toBe(false);
+    expect(elements(render()).some((el) => "data-primary-move" in el.props)).toBe(false);
   });
 
   it("the file never names a contract move itself, and holds no share or bar", () => {
@@ -485,5 +484,75 @@ describe("FEAT-07 · the routine run board · focus variant (Now)", () => {
     expect(h.writes).toHaveLength(1);
     expect(routineRunToday(h.writes[0].plan, TODAY)).toEqual([0, 1]);
     h.writes[0].resolve(); await flush();
+  });
+});
+
+/* Arbor 3.0 V15 · slice B — the bedtime routine's current step comes before the
+   sequence, with its date, and ticks through the same owner write as the list. */
+for (const lang of ["en", "he"] as const) describe(`V15 slice B · the current step first · ${lang}`, () => {
+  beforeEach(() => { h.lang = lang; });
+  const order = (tree: React.ReactNode) => elements(tree).map((el) => el.props["data-testid"]).filter((id): id is string => typeof id === "string");
+
+  it("shows today's date, the step to do now and what follows, above the whole list", () => {
+    props = { plan: routinePlan([0]), now: NOW };
+    const tree = render();
+    const ids = order(tree);
+    expect(ids.indexOf("routine-run-current")).toBeLessThan(ids.indexOf("routine-run-step-0"));
+    expect(ids.indexOf("routine-run-current-done")).toBeLessThan(ids.indexOf("routine-run-step-0"));
+    const plan = props.plan;
+    const text = (plan.phases ?? []).flatMap((ph) => (ph.steps ?? []).map((st) => st.text));
+    expect(byId("routine-run-current-text", tree).props.children).toBe(text[1]);
+    expect(byId("routine-run-current-next", tree).props.children).toBe(translate(lang, "elev.plans.routineRun.current.next", { step: text[2] }));
+    const day = String(byId("routine-run-current-day", tree).props.children);
+    expect(day).toMatch(lang === "he" ? /היום/ : /Today/);
+    expect(day).toMatch(/12/);
+    expect(byId("routine-run-current-done", tree).props.style.minBlockSize).toBe("var(--touch-min)");
+  });
+
+  it("Mark done writes only the current step through the owner, stays pending until acknowledged, and Undo reverses exactly it", async () => {
+    props = { plan: routinePlan([0]), now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    expect(h.writes).toHaveLength(1);
+    expect(h.writes[0].plan.id).toBe(props.plan.id);
+    expect(routineRunToday(h.writes[0].plan, TODAY)).toEqual([0, 1]);
+    // While the write is on its way: pending, the control holds (no duplicate write), no receipt, no Undo.
+    expect(byId("routine-run-pending").props.active).toBe(true);
+    expect(byId("routine-run-current-done").props.disabled).toBe(true);
+    expect(findId("routine-run-undo")).toBeUndefined();
+    expect(findId("routine-run-saved")).toBeUndefined();
+    h.writes[0].resolve(); await flush();
+    expect(byId("routine-run-saved").type).toBe(Receipt);
+    const undo = byId("routine-run-undo");
+    undo.props.onClick();
+    expect(h.writes).toHaveLength(2);
+    expect(routineRunToday(h.writes[1].plan, TODAY)).toEqual([0]);
+    h.writes[1].resolve(); await flush();
+    expect(findId("routine-run-undo")).toBeUndefined();
+  });
+
+  it("a failed mark shows the retry, no receipt and no Undo", async () => {
+    props = { plan: routinePlan(), now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    h.writes[0].reject(new Error("offline")); await flush();
+    expect(byId("routine-run-failed").props.role).toBe("alert");
+    expect(findId("routine-run-undo")).toBeUndefined();
+    expect(findId("routine-run-saved")).toBeUndefined();
+  });
+
+  it("a second plan of the same routine gets no Undo from the first plan's mark", async () => {
+    props = { plan: routinePlan([0]), now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    h.writes[0].resolve(); await flush();
+    expect(findId("routine-run-undo")).toBeDefined();
+    props = { plan: routinePlan([0, 1]), now: NOW };
+    expect(findId("routine-run-undo")).toBeUndefined();
+  });
+
+  it("all steps done: no current control, the day's line stands", () => {
+    props = { plan: routinePlan([0, 1, 2, 3]), now: NOW };
+    const tree = render();
+    expect(findId("routine-run-current-done", tree)).toBeUndefined();
+    expect(findId("routine-run-current-day", tree)).toBeDefined();
+    expect(byId("routine-run-done-today", tree)).toBeDefined();
   });
 });

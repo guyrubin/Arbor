@@ -59,7 +59,7 @@ describe("H17 · My child › an area", () => {
       state.lang = lang; state.area = area;
       const html = render();
       const lanes = [...html.matchAll(/data-lane="([a-z]+)"/g)].map((m) => m[1]);
-      expect(lanes, `${lang} ${area}`).toEqual(["notice", "do", "play", "program", "ai", "others"]);
+      expect(lanes, `${lang} ${area}`).toEqual(["record", "notice", "do", "play", "program", "ai", "others"]);
       expect(html).toContain(`data-area="${area}"`);
       expect(html).toContain(lang === "he" ? 'dir="rtl"' : 'dir="ltr"');
       expect(verdictTextTokens([text(html)]), `${lang} ${area}`).toBe(0);
