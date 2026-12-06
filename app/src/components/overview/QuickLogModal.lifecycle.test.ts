@@ -14,6 +14,7 @@ import { createCaptureSession } from "../../lib/captureSession";
 import { undoSavedCapture } from "../../lib/savedCaptureUndo";
 import { routeHash } from "../../lib/routes";
 import * as hardMomentCardsModule from "../../content/hardMomentCards";
+import * as recordDateModule from "../../lib/recordDate";
 import * as hardMomentSurfaceModule from "../../content/hardMomentSurface";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), "src", path), "utf8");
@@ -149,6 +150,7 @@ function captureHarness(options: { save?: () => Promise<any>; edit?: boolean; ch
     "../../lib/kept/captureKeep": captureKeep,
     "../../lib/savedCaptureUndo": { undoSavedCapture },
     "../../lib/routes": { routeHash },
+    "../../lib/recordDate": recordDateModule,
     "../../content/hardMomentCards": hardMomentCardsModule,
     "../../content/hardMomentSurface": hardMomentSurfaceModule,
     // The modal's guide lookup; its call-time release gate is proven in content/knowledgeById.failClosed.test.ts.
@@ -1143,5 +1145,66 @@ describe("B-ASKJB-48 — a concern with no canonical type: the parent chooses th
     expect(h.state.newLogType).toBe("Sibling Conflict");
     await review.props.onConfirm(formEvent());
     expect(h.state.handleAddLog).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("V15 UX-03 — the existing edit sheet corrects a record's day", () => {
+  const dayInput = (tree: View) => one(tree, n => n.props["data-testid"] === "quicklog-edit-day");
+  const submit = (tree: View) => one(tree, n => n.props["data-testid"] === "quicklog-moment-form").props.onSubmit(formEvent());
+  const at = new Date(2026, 9, 12, 10, 0); // local 12 Oct 2026, three days after the saved row
+
+  it("one native date control, 44 px, bounded birth date → today, only when editing", () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(at);
+    try {
+      const fresh = captureHarness();
+      expect(nodes(fresh.render()).some(n => n.props["data-testid"] === "quicklog-edit-day")).toBe(false);
+      const h = captureHarness({ edit: true });
+      h.state.childProfile = { ...h.state.childProfile, birthDate: "2023-08-01" };
+      const input = dayInput(h.render());
+      expect(input.props).toMatchObject({ type: "date", min: "2023-08-01", max: "2026-10-12", value: recordDateModule.recordDayOf(saved.timestamp) });
+      expect(input.props.className).toContain("min-h-[44px]");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("a future day or a day before birth is refused with copy and no write; a past day moves the row", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(at);
+    try {
+      const h = captureHarness({ edit: true });
+      h.state.childProfile = { ...h.state.childProfile, birthDate: "2023-08-01" };
+      dayInput(h.render()).props.onChange({ target: { value: "2026-10-13" } });
+      let tree = h.render();
+      expect(text(one(tree, n => n.props["data-testid"] === "quicklog-edit-day-error"))).toBe("elev.waveR.record.futureDate");
+      await submit(tree);
+      expect(h.state.handleAddLog).not.toHaveBeenCalled();
+      expect(h.toast).toHaveBeenCalledWith("elev.waveR.record.futureDate", "error");
+
+      dayInput(h.render()).props.onChange({ target: { value: "2023-07-31" } });
+      await submit(h.render());
+      expect(h.state.handleAddLog).not.toHaveBeenCalled();
+      expect(h.toast).toHaveBeenCalledWith("elev.waveR.record.beforeBirth", "error");
+
+      dayInput(h.render()).props.onChange({ target: { value: "2026-10-11" } });
+      tree = h.render();
+      expect(nodes(tree).some(n => n.props["data-testid"] === "quicklog-edit-day-error")).toBe(false);
+      await submit(tree);
+      expect(h.state.handleAddLog).toHaveBeenCalledTimes(1);
+      const { timestamp } = h.state.handleAddLog.mock.calls[0][1];
+      expect(recordDateModule.recordDayOf(timestamp)).toBe("2026-10-11");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("the same day keeps the row's time exactly (no timestamp rewrite)", async () => {
+    const h = captureHarness({ edit: true, save: async () => null });
+    await submit(h.render());
+    expect(h.state.handleAddLog).toHaveBeenCalledWith(expect.anything(), { callerShowsFailure: true });
+  });
+
+  it("the context seam writes the corrected time on an edit only; a new row is always now", async () => {
+    const original = { ...saved };
+    const h = contextHarness(original);
+    expect(await h.handleAddLog(formEvent(), { timestamp: "2026-10-08T09:00:00.000Z" })).toMatchObject({ id: saved.id, timestamp: "2026-10-08T09:00:00.000Z" });
+    const fresh = contextHarness();
+    const row = await fresh.handleAddLog(formEvent(), { timestamp: "2020-01-01T00:00:00.000Z" });
+    expect(row.timestamp).not.toBe("2020-01-01T00:00:00.000Z");
   });
 });

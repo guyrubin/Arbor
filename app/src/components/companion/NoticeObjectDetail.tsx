@@ -242,7 +242,7 @@ export default function NoticeObjectDetail({ target, onClose, editEvidence = fal
     </article>
     {editing && active && milestone && editorSeed.current !== undefined && <FirstKeepsakeSheet
       key={`${notices.scopeKey}:${milestone.id}`} open milestoneId={milestone.id} milestoneTitle={sourceTitle}
-      childId={childProfile.id} childName={childProfile.name?.split(" ")[0] ?? ""} keepsake={editorSeed.current}
+      childId={childProfile.id} childName={childProfile.name?.split(" ")[0] ?? ""} birthDate={childProfile.birthDate} keepsake={editorSeed.current}
       initialNoticedOn={milestone.observedWhen === "today" && validDate(milestone.observedAt) ? localDayKey(new Date(milestone.observedAt!)) : ""}
       pendingAcknowledgementMessage={copy.pending}
       canShare={false} beforeShare={() => false} onSave={saveEvidence} onRemove={removeEvidence} onSaved={evidenceSaved} onClose={() => { editorSeed.current = undefined; evidenceAttempt.current = null; setEditing(false); }}

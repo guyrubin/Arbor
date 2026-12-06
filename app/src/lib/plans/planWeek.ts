@@ -39,6 +39,14 @@ export interface ActivePlan {
 /** The day key of an ISO time, in the local zone of `now`'s environment. */
 const dayOfIso = (iso: string): string => localDayKey(new Date(iso));
 
+/** V15 UX-03 — the first day of reflection: the approval's LOCAL day plus the
+ *  plan's duration, by calendar (noon of that day), never `approvedAt + n × 24 h`,
+ *  which a DST change between the two days can push onto the wrong day. */
+export function planReflectFrom(doc: Pick<PlanBookDoc, "approvedAt" | "durationDays">): Date {
+  const a = new Date(doc.approvedAt);
+  return new Date(a.getFullYear(), a.getMonth(), a.getDate() + doc.durationDays, 12);
+}
+
 /** The child's active plans, newest approval first. A plan past its duration
  *  stays active (for the keep / change / close choice) until the parent
  *  closes it. */

@@ -28,7 +28,9 @@ export const returnLeafKey = (childId: string): string => `${RETURN_LEAF_PREFIX}
  */
 export function recordsFor(leaves: readonly PortraitLeaf[], sub: string | null): PortraitLeaf[] {
   const list = sub ? leaves.filter((l) => l.observation.subArea === sub) : leaves.slice();
-  return list.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  // V15 UX-03: by instant (a stored time may carry an offset), newest first.
+  const t = (l: PortraitLeaf) => Date.parse(l.at) || 0;
+  return list.sort((a, b) => t(b) - t(a));
 }
 
 /** The record's own address: the existing source view on My child (LeafSource), marked to return here. */

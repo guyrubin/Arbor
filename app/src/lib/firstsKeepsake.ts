@@ -51,6 +51,7 @@
    Pure + clock-injected; the I/O helpers are best-effort and never throw.
    ════════════════════════════════════════════════════════════════════════════ */
 import { childScopedKey } from "./childLocalState";
+import { isDayKey } from "./recordDate";
 
 /** The per-child namespace. `arbor.firstsKeepsakes.<childId>`. */
 export const FIRSTS_KEEPSAKE_NAMESPACE = "firstsKeepsakes";
@@ -100,13 +101,14 @@ export interface KeepsakeDraft {
   photoUrl?: string;
 }
 
-export type KeepsakeError = "note" | "date" | "future";
+export type KeepsakeError = "note" | "date" | "future" | "beforeBirth";
 
 /** Copy for each refusal, so the component never invents a sentence. */
 export const KEEPSAKE_ERROR_KEYS: Record<KeepsakeError, string> = {
   note: "elev.waveR.keepsake.needNote",
   date: "elev.waveR.keepsake.needDate",
   future: "elev.waveR.keepsake.futureDate",
+  beforeBirth: "elev.waveR.keepsake.beforeBirth",
 };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -122,11 +124,13 @@ export function localDayKey(now: Date = new Date()): string {
  * What is wrong with this draft, or null when it is keepable.
  * The photo is never validated here — a keepsake without one is complete.
  */
-export function validateKeepsake(draft: KeepsakeDraft, today: string): KeepsakeError | null {
+export function validateKeepsake(draft: KeepsakeDraft, today: string, birthDate?: string): KeepsakeError | null {
   if (!draft.note || !draft.note.trim()) return "note";
   if (!draft.noticedOn || !DATE_RE.test(draft.noticedOn)) return "date";
   if (Number.isNaN(Date.parse(draft.noticedOn))) return "date";
   if (draft.noticedOn > today) return "future";
+  // V15 UX-03: a past day back to the child's birth date, never before it.
+  if (isDayKey(birthDate) && draft.noticedOn < birthDate) return "beforeBirth";
   return null;
 }
 
