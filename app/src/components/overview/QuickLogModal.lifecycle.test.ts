@@ -151,6 +151,8 @@ function captureHarness(options: { save?: () => Promise<any>; edit?: boolean; ch
     "../../lib/routes": { routeHash },
     "../../content/hardMomentCards": hardMomentCardsModule,
     "../../content/hardMomentSurface": hardMomentSurfaceModule,
+    // The modal's guide lookup; its call-time release gate is proven in content/knowledgeById.failClosed.test.ts.
+    "../behaviors/hardMomentLastTime": { scriptCard: (id?: string) => hardMomentCardsModule.hardMomentCatalogue.find((c) => c.id === id) },
     "../../lib/image": { fileToThumbnail: () => { const pending = deferred<string>(); photos.push(pending); return pending.promise; } },
     "../../lib/api": { api: { extractLog: () => { const pending = deferred<any>(); extracts.push(pending); return pending.promise; } }, getAiLanguage: () => "en", EscalationRequiredError },
     "../../safety/escalation": { escalationCategories: [{ category: "self-harm", label: "Safety", resources: [] }], renderEscalationMarkdown: () => "Seek immediate support" },
