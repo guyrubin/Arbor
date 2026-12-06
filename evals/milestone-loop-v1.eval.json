@@ -6,10 +6,10 @@
   "judgeModel": "gemini-3.8-flash",
   "judgeNote": "interim — same-vendor judge, self-preference risk; replace with claude-opus-5-5 on Vertex eu when B-PROV-03 lands",
   "generator": "scripts/build-loop-eval.mts",
-  "generatedAt": "2026-10-09T12:15:34.038Z",
+  "generatedAt": "2026-12-06T15:39:35.499Z",
   "contentHashes": {
-    "milestoneData": "b80a02815230365f7180bb94232880ee98c8b32e01a367aee089b843a3dabda8",
-    "practices": "a6dacacc62a5ae932d75fd4da84a97215c33b2e7764104cecc82cdaccf30cbac"
+    "milestoneData": "2736921a2db32d477512dbc195d0f35e384afaa8c0ea1819d7a712745c8a7d0a",
+    "practices": "bc3d296ec6b4616206c6b92596844c5a15060bb10e0992066e4a2d0cff3c1171"
   },
   "counts": {
     "catalogueRows": 130,
