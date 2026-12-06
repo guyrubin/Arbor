@@ -8,7 +8,7 @@
  *
  * Honest reading: the curated activity tags stop at 6–8 y (72–107 months). From 108 months, and
  * for a child with no age (read as the first band), no room holds an activity: only the Toybox's
- * Chaos Garage door and Story Stage's bookshelf remain. Those places stay; the Sound Workshop,
+ * Chaos Garage door and Story Stage's doors (bookshelf, prop stage) remain. Those places stay; the Sound Workshop,
  * Mystery Trail and Cozy World (toys only for that child) are hidden rather than left as dead ends.
  * No retag, no upper-age clamp, no gate bypass; 9–12 content stays HELD for editorial review.
  * Under 6 (60 months) stays Toybox / Story / Cozy, the existing KS-01 policy (not widened).
@@ -26,6 +26,7 @@ const AS_OF = "2026-12-06";
 const MONTHS = [60, 72, 96, 107, 108, 120, null] as const;
 const child = (m: number | null) => (m === null ? { id: "synthetic-unknown" } : { id: `synthetic-${m}`, ageMonths: m, ageMonthsAsOf: AS_OF }) as never;
 
+/** doors = Chaos Garage, the bookshelf and the prop stage (KIDS-07; its Watch door is age-gated). */
 type Cell = "hidden" | { activities: number; doors: number; toys: number };
 function row(m: number | null, lang: "en" | "he", sneakEnabled = true) {
   const c = child(m);
@@ -35,7 +36,7 @@ function row(m: number | null, lang: "en" | "he", sneakEnabled = true) {
     const spots = studio3Spots(room, c, lang, { sneakEnabled }, NOW);
     return [room, {
       activities: spots.filter((s) => s.target.kind === "activity").length,
-      doors: spots.filter((s) => s.target.kind === "books" || s.target.kind === "chaosGarage").length,
+      doors: spots.filter((s) => s.target.kind !== "activity" && s.target.kind !== "toy").length,
       toys: spots.filter((s) => s.target.kind === "toy").length,
     }];
   })) as Record<Studio3RoomId, Cell>;
@@ -43,9 +44,9 @@ function row(m: number | null, lang: "en" | "he", sneakEnabled = true) {
   return { open, rooms, sheet };
 }
 
-const FULL = { toybox: { activities: 4, doors: 1, toys: 1 }, story: { activities: 3, doors: 1, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 5, doors: 0, toys: 3 } } as const;
+const FULL = { toybox: { activities: 4, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 5, doors: 0, toys: 3 } } as const;
 const UNDER_SIX = { ...FULL, sound: "hidden", trail: "hidden" } as const;
-const NO_ACTIVITY = { toybox: { activities: 0, doors: 1, toys: 1 }, story: { activities: 0, doors: 1, toys: 3 }, sound: "hidden", trail: "hidden", cozy: "hidden" } as const;
+const NO_ACTIVITY = { toybox: { activities: 0, doors: 1, toys: 1 }, story: { activities: 0, doors: 2, toys: 3 }, sound: "hidden", trail: "hidden", cozy: "hidden" } as const;
 /** Exactly what each child is offered, per room (after the P0 fix). */
 const EXPECTED: Record<string, unknown> = { 60: UNDER_SIX, 72: FULL, 96: FULL, 107: FULL, 108: NO_ACTIVITY, 120: NO_ACTIVITY, unknown: NO_ACTIVITY };
 /** All games sheet: room → tile count (activities + Chaos Garage). */
@@ -90,7 +91,7 @@ describe("P0 age/locale eligibility matrix (synthetic 60–120 months + unknown,
   });
   it("the age boundary is exact: 107 months is offered the 6–8 y set, 108 months none of it (held, not clamped)", () => {
     const count = (m: number) => STUDIO3_ROOM_ORDER.reduce((n, room) => n + studio3Spots(room, child(m), "en", {}, NOW).filter((s) => s.target.kind === "activity").length, 0);
-    expect(count(107)).toBe(21);
+    expect(count(107)).toBe(20);
     expect(count(108)).toBe(0);
   });
   it("a parent's narrowed choice of only empty places falls back to the places that have something", () => {
