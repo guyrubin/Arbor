@@ -344,7 +344,14 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       sinks["household:planDates"] = "not-reached";
       cacheClean = false;
     }
+    // A2-10 (review 3): without the record the child's carried old rows were kept (above), so the
+    // profile is kept too: the erase is visibly unfinished (the child is listed again on the next
+    // read, the pending erase offers "Finish deleting"), and no reader is left holding rows of a
+    // child it can no longer tell apart from a living one. The phone-alerts job reads
+    // familyPlanDates across every child (collectionGroup) with no profile or record check, so a
+    // deleted profile over kept rows would go on sending the erased child's dates as alerts.
     try {
+      if (!recorded) throw new Error("erase record not written: the profile is kept for the retry");
       await deleteDoc(doc(db, `users/${uid}/children/${childId}`));
       sinks.profile = 1;
     } catch {

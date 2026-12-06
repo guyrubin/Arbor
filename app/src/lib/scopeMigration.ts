@@ -3,7 +3,7 @@
  * holds the model): Firestore when signed in, this device's localStorage in
  * the sandbox.
  */
-import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
 import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
@@ -283,15 +283,29 @@ export function householdRowForWrite<T extends Row>(uid: string, row: T): T | nu
  * re-reads it): the child is taken off what is stored when the write lands, and the date goes only
  * when that stored copy names no one else, so a co-parent's answer or the owner's edit made after
  * the erase read the household is never replaced by the earlier copy. Returns what it did.
+ *
+ * A2-10 (review 3): this runs on the client, so firestore.rules applies to it (namesNoErasedChild:
+ * a household date naming a child in the erase record is refused). The erase record is read in the
+ * same transaction and EVERY child it names comes off the date too, not only `childId`: a date
+ * naming two erased children (two siblings erased, one erase's household write failed or both ran
+ * at once) is written naming neither, so neither erase is refused, and the date goes when no
+ * living child is left on it. `firestore` is the app's instance unless given (the rules test).
  */
-export async function eraseChildFromHouseholdDate(uid: string, name: string, id: string, childId: string): Promise<"rewritten" | "removed" | "none"> {
-  const ref = doc(db!, `users/${uid}/${name}`, id);
-  return runTransaction(db!, async (tx) => {
+export async function eraseChildFromHouseholdDate(uid: string, name: string, id: string, childId: string, firestore: Firestore = db!): Promise<"rewritten" | "removed" | "none"> {
+  const ref = doc(firestore, `users/${uid}/${name}`, id);
+  return runTransaction(firestore, async (tx) => {
     const snap = await tx.get(ref);
+    // Unreadable record: only `childId` comes off, as before (the write is no worse than that).
+    let erased: ErasedChildren = {};
+    try {
+      const erasedSnap = await tx.get(doc(firestore, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, ERASED_CHILDREN_DOC));
+      erased = parseErased(erasedSnap.exists() ? erasedSnap.data() : null);
+    } catch { erased = {}; }
     if (!snap.exists()) return "none" as const;
     const { rewrite, remove } = householdAfterChildErase([{ ...(snap.data() as object), id } as Row & { childIds?: unknown }], childId);
-    if (remove.length) { tx.delete(ref); return "removed" as const; }
-    if (rewrite.length) { tx.set(ref, rewrite[0] as Record<string, unknown>); return "rewritten" as const; }
+    const kept = rewrite.length ? withoutErased(rewrite[0], erased) : null;
+    if (remove.length || (rewrite.length && !kept)) { tx.delete(ref); return "removed" as const; }
+    if (kept) { tx.set(ref, kept as Record<string, unknown>); return "rewritten" as const; }
     return "none" as const;
   });
 }

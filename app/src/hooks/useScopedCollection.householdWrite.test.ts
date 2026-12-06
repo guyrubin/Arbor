@@ -25,6 +25,9 @@ const fx = vi.hoisted(() => ({
   pending: 0,
   /** The next setDoc is refused by the rules (code permission-denied). */
   refuse: false,
+  /** A2-10 review 3: the next setDoc stays unanswered until the test settles it (a write queued offline). */
+  holdNext: false,
+  held: [] as Array<{ resolve: () => void; reject: (err: unknown) => void }>,
 }));
 const docSnap = (v: Record<string, unknown> | undefined) => ({ exists: () => !!v, data: () => v });
 vi.mock("../lib/firebase", () => ({ db: {}, firebaseEnabled: true }));
@@ -46,6 +49,7 @@ vi.mock("firebase/firestore", () => ({
   setDoc: (ref: { path: string }, data: Record<string, unknown>) => {
     fx.setDoc.push({ path: ref.path, data });
     if (fx.refuse) { fx.refuse = false; return Promise.reject(Object.assign(new Error("synthetic refusal"), { code: "permission-denied" })); }
+    if (fx.holdNext) { fx.holdNext = false; return new Promise<void>((resolve, reject) => { fx.held.push({ resolve, reject }); }); }
     return Promise.resolve();
   },
   onSnapshot: (ref: { path: string }, ...args: unknown[]) => {
@@ -99,7 +103,7 @@ function mount(childIds: string[] = []) {
     "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshness, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
   });
   const scoped = load<{ useScopedCollection: <T extends Row>(name: string, ids: readonly string[]) => ScopedCollection<T> }>("./useScopedCollection.ts", {
-    react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration,
+    react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration, "../lib/syncStore": syncStore,
   });
   const col = scoped.useScopedCollection<Row>(HOUSEHOLD_PLAN_COLLECTION, childIds);
   return { col: col as ChildCollection<Row>, unmount: () => { for (const c of cleanups.splice(0).reverse()) c(); } };
@@ -107,6 +111,8 @@ function mount(childIds: string[] = []) {
 
 beforeEach(() => {
   fx.docs.clear(); fx.listeners.clear(); fx.subscribed.length = 0; fx.setDoc.length = 0; fx.transactions = 0; fx.pending = 0; fx.refuse = false;
+  fx.holdNext = false; fx.held.length = 0;
+  for (const e of syncStore.getSyncSnapshot().errors) syncStore.clearSyncError(e.name, e.childId);
   trackPendingWrite.mockClear();
   vi.stubGlobal("navigator", { onLine: true });
 });
@@ -182,5 +188,63 @@ describe("A2-10 · a signed-in household write is the ordinary local-first write
     expect(fx.listeners.get(ERASED)?.size).toBe(1);
     b.unmount();
     expect(fx.listeners.get(ERASED)?.size).toBe(0);
+  });
+});
+
+describe("A2-10 review 3 · a refused household edit keeps the parent's change for the living children", () => {
+  const refusal = () => Object.assign(new Error("synthetic refusal"), { code: "permission-denied" });
+  /** The erase of b, committed on another device: on the server, not yet heard by this one. */
+  const eraseElsewhere = () => fx.docs.set(ERASED, { children: { b: { toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") } }, at: { toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") } });
+  const errors = () => syncStore.getSyncSnapshot().errors.map((e) => `${e.name}:${e.childId}`);
+  const BANNER = `${HOUSEHOLD_PLAN_COLLECTION}:write:@household`;
+
+  it("the reviewers' scenario: an edit queued offline on [a, b], b erased elsewhere, refused on reconnect: the edit is sent again naming a only", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      const edit: Row = { id: "fp-1", title: "Synthetic class trip (coats ticked)", childIds: ["a", "b"] };
+      await expect(col.upsert(edit)).resolves.toBeUndefined(); // kept on this phone
+      expect(fx.setDoc).toEqual([{ path: `${HOME}/fp-1`, data: edit }]);
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal()); // the rules refuse it on reconnect; the SDK rolls it back
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.setDoc[1]).toEqual({ path: `${HOME}/fp-1`, data: { id: "fp-1", title: "Synthetic class trip (coats ticked)", childIds: ["a"] } });
+      expect(fx.setDoc).toHaveLength(2);
+      expect(fx.transactions).toBe(0);
+      expect(errors()).toEqual([]);
+    } finally { unmount(); }
+  });
+
+  it("a refusal in time (online, the record not yet heard by the listener) also resends without the erased child", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      eraseElsewhere();
+      fx.refuse = true;
+      await expect(col.upsert({ id: "fp-2", title: "Synthetic pickup (moved)", childIds: ["a", "b"] })).resolves.toBeUndefined();
+      expect(fx.setDoc.map((w) => w.data.childIds)).toEqual([["a", "b"], ["a"]]);
+      // A row naming only the erased child has nothing of a living child's to keep.
+      fx.refuse = true;
+      await expect(col.upsert({ id: "visit-appt-1", childIds: ["b"] })).resolves.toBeUndefined();
+      expect(fx.setDoc).toHaveLength(3);
+      expect(fx.transactions).toBe(0);
+    } finally { unmount(); }
+  });
+
+  it("a late refusal with no erased child to drop is never silent: the sync banner reports it, and nothing is resent", async () => {
+    const { col, unmount } = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await col.upsert({ id: "fp-3", title: "Synthetic bins", childIds: ["a"] });
+      fx.held[0].reject(refusal());
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.setDoc).toHaveLength(1);
+      expect(errors()).toEqual([BANNER]);
+    } finally { unmount(); }
   });
 });

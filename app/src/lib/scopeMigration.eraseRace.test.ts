@@ -577,3 +577,42 @@ describe("A2-10 #4 · the erase record never drops a child still in the profile 
     expect(src).toContain("await recordChildErase(undefined, childId, undefined, sandboxProfileIds());");
   });
 });
+
+describe("A2-10 review 3 · two erased children on one shared date never deadlock the erase", () => {
+  /** firestore.rules namesNoErasedChild, as a check on what is stored: no household date names a recorded child. */
+  const namesNoErased = () => {
+    const recorded = Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`)));
+    for (const [path, row] of fs.docs) {
+      if (!path.startsWith(`${HOME}/`)) continue;
+      const ids = ((row as { childIds?: unknown }).childIds as string[] | undefined) ?? [];
+      expect(ids.filter((c) => recorded.includes(c)), path).toEqual([]);
+    }
+  };
+
+  it("the reviewer's scenario: x's household write failed after its record, then y is erased; y's rewrite and x's retry both drop every recorded child", async () => {
+    put({ ...trip("d"), childIds: ["x", "y", "z"] });
+    await recordChildErase(OWNER, "x", T3); // x's household transaction never ran
+    await recordChildErase(OWNER, "y", T3);
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "y")).toBe("rewritten");
+    expect(stored("d")?.childIds).toEqual(["z"]);
+    namesNoErased();
+    // x's retry ("Finish deleting"): the date no longer names x.
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "x")).toBe("none");
+    expect(stored("d")?.childIds).toEqual(["z"]);
+  });
+
+  it("two devices erasing two siblings at once: both finish, the date keeps the living child, and a date naming only the two goes", async () => {
+    put({ ...trip("d"), childIds: ["x", "y", "z"] });
+    put({ ...trip("only"), childIds: ["x", "y"] });
+    await Promise.all([eraseFromHousehold("x"), eraseFromHousehold("y")]);
+    expect(stored("d")?.childIds).toEqual(["z"]);
+    expect(stored("only")).toBeUndefined();
+    namesNoErased();
+  });
+
+  it("with no record yet, the erased child still comes off (as before)", async () => {
+    put({ ...trip("d"), childIds: ["x", "z"] });
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "x")).toBe("rewritten");
+    expect(stored("d")?.childIds).toEqual(["z"]);
+  });
+});

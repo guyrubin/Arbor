@@ -89,7 +89,8 @@ service cloud.firestore {
       // A2-10: the household plan keeps the owner rule; a create or update naming
       // an erased child is refused (namesNoErasedChild). The server (co-parent
       // answers, account deletion) writes through the Admin SDK, which rules do
-      // not apply to.
+      // not apply to. The erase's own rewrite is a client write under this rule:
+      // it drops every child in the record (eraseChildFromHouseholdDate).
       match /householdPlanDates/{rest=**} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && namesNoErasedChild(userId);

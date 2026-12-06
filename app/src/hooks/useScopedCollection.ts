@@ -12,8 +12,9 @@
  * (lib/scopeHomes.ts). Nothing old is deleted.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { reportSyncError } from "../lib/syncStore";
 import { useChildCollection, type ChildCollection, type ChildWriteOptions, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, householdRowForWrite, sandboxRowsWithoutErased, watchErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, householdRowForWrite, sandboxRowsWithoutErased, watchErased, withoutErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -174,12 +175,39 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   // the ordinary way (col.upsert: shown at once, kept on this phone offline, its receipts and the
   // active-scope check). A row left naming no child is not written. A write from a device that has
   // not yet received the record is refused by firestore.rules and rolled back by the SDK.
+  //
+  // A2-10 (review 3): that refusal must not cost the parent their edit for the living children (a
+  // date edit or prep tick queued offline while a sibling on the date was erased elsewhere). When
+  // the write is refused, in time or after it was kept on this phone (onLateRejection), the erase
+  // record is read again; if it names a child the row still names, the same edit is sent once more
+  // without that child (an ordinary write again, never a transaction). A row naming only erased
+  // children has nothing of a living child's to keep. A refusal for any other reason, or a resend
+  // that cannot be made, rejects in time or raises the sync banner after the receipt, never silent.
   const colUpsert = col.upsert;
   const upsertHousehold = useCallback(async (item: T, options?: ChildWriteOptions) => {
     if (!household || !uid) return colUpsert(item, options);
     const kept = householdRowForWrite<T>(uid, item);
-    if (kept) await colUpsert(kept, options);
-  }, [household, uid, colUpsert]);
+    if (!kept) return;
+    const banner = () => reportSyncError(`${name}:write`, `${ACCOUNT_HOME_PREFIX}${home}`);
+    const { onLateRejection: callerLate, ...rest } = options ?? {};
+    /** true: the edit is kept (resent without the erased children, or nothing living to keep). */
+    const resend = async (): Promise<boolean> => {
+      const again = withoutErased(kept, await readErased(uid));
+      if (again === kept) return false;
+      if (again) await colUpsert(again, { ...rest, onLateRejection: (err) => { banner(); callerLate?.(err); } });
+      return true;
+    };
+    const late = (err: unknown) => {
+      void resend().then((ok) => { if (!ok) { banner(); callerLate?.(err); } }, () => { banner(); callerLate?.(err); });
+    };
+    try {
+      await colUpsert(kept, { ...rest, onLateRejection: late });
+    } catch (err) {
+      let ok = false;
+      try { ok = await resend(); } catch { ok = false; }
+      if (!ok) throw err;
+    }
+  }, [household, uid, colUpsert, name, home]);
 
   const ready = col.loaded && (!enabled || !!current);
   return { ...col, upsert: upsertHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };

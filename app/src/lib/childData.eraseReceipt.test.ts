@@ -395,6 +395,40 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(retry.sinks![subcollectionSinkId("savedLearn")]).toBe(1);
   });
 
+  it("A2-10 review 3: without the erase record the profile is kept too (no deleted profile over kept old rows the phone-alerts job still reads); the retry deletes it", async () => {
+    fx.failErasedRecord = true;
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(fx.docs.has(`${base(CHILD)}/familyPlanDates/d1`)).toBe(true);
+    expect(fx.docs.has(base(CHILD))).toBe(true);
+    expect(receipt.sinks!.profile).toBe("not-reached");
+    expect(receiptFinished(receipt)).toBe(false);
+    fx.failErasedRecord = false;
+    const retry = await eraseEverything(UID, CHILD);
+    expect(fx.docs.has(base(CHILD))).toBe(false);
+    expect(retry.sinks!.profile).toBe(1);
+  });
+
+  it("A2-10 review 3: a date naming two erased children (a sibling's erase already recorded, its household write never ran) is written naming neither, so the rule's erased-child check never refuses it", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    const mig = `users/${UID}/scopeMigrations`;
+    const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });
+    // The sibling's erase recorded it; its household rewrite failed, so both still name it.
+    fx.docs.set(`${mig}/erased`, { children: { [SIBLING]: ts("2026-12-06T10:00:00.000Z") }, at: ts("2026-12-06T10:00:00.000Z") });
+    fx.docs.set(`${home}/three`, { id: "three", title: "Synthetic fair", childIds: [CHILD, SIBLING, "synthetic-third"] });
+    fx.docs.set(`${home}/two`, { id: "two", title: "Synthetic pickup", childIds: [CHILD, SIBLING] });
+    const receipt = await eraseEverything(UID, CHILD);
+    const recorded = Object.keys(parseErased(fx.docs.get(`${mig}/erased`)));
+    expect(recorded.sort()).toEqual([CHILD, SIBLING].sort());
+    expect(fx.docs.get(`${home}/three`)).toMatchObject({ childIds: ["synthetic-third"] });
+    expect(fx.docs.has(`${home}/two`)).toBe(false);
+    for (const [path, row] of fx.docs) {
+      if (!path.startsWith(`${home}/`)) continue;
+      const ids = (row as { childIds?: string[] }).childIds ?? [];
+      expect(ids.some((c) => recorded.includes(c)), path).toBe(false);
+    }
+    expect(receipt.sinks!["household:planDates"]).toBe(2);
+  });
+
   it("A2-10 review 1 (sandbox): the device's erase record is written before the child's rows are removed", async () => {
     fx.firebaseEnabled = false;
     fx.docs.clear();

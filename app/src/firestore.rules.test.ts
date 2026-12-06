@@ -351,7 +351,28 @@ describeRules("Firestore security rules", () => {
     await assertFails(setDoc(doc(other, "users/u4/householdPlanDates/d-x"), { id: "d-x", title: "Synthetic", date: "2026-12-09", status: "open", childIds: ["c-alive"] }));
   });
 
-  it("A2-10: the server's Admin SDK writes (co-parent answers, the erase) are not subject to the rule", async () => {
+  it("A2-10 review 3: the erase's client-side household rewrite (eraseChildFromHouseholdDate, under the rules) finishes when a date names two erased children", async () => {
+    // Two siblings on one shared date are both in the record (one erase's household write failed,
+    // or two devices erased them at once). Each erase's own transaction drops every recorded child.
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const admin = context.firestore();
+      await setDoc(doc(admin, "users/u5/scopeMigrations/erased"), { children: { "c-x": "2026-12-06T11:00:00.000Z", "c-y": "2026-12-06T11:01:00.000Z" }, at: "2026-12-06T11:01:00.000Z" });
+      await setDoc(doc(admin, "users/u5/householdPlanDates/d-shared"), { id: "d-shared", title: "Synthetic fair", date: "2026-12-10", status: "open", childIds: ["c-x", "c-y", "c-z"] });
+      await setDoc(doc(admin, "users/u5/householdPlanDates/d-two"), { id: "d-two", title: "Synthetic pickup", date: "2026-12-11", status: "open", childIds: ["c-x", "c-y"] });
+    });
+    const { eraseChildFromHouseholdDate } = await import("./lib/scopeMigration");
+    const db = testEnv.authenticatedContext("u5").firestore();
+    // The rules-unit-testing context is the same modular Firestore instance, typed as compat.
+    const client = db as unknown as NonNullable<Parameters<typeof eraseChildFromHouseholdDate>[4]>;
+    await expect(eraseChildFromHouseholdDate("u5", "householdPlanDates", "d-shared", "c-y", client)).resolves.toBe("rewritten");
+    await expect(eraseChildFromHouseholdDate("u5", "householdPlanDates", "d-shared", "c-x", client)).resolves.toBe("none");
+    await expect(eraseChildFromHouseholdDate("u5", "householdPlanDates", "d-two", "c-x", client)).resolves.toBe("removed");
+    const shared = await getDoc(doc(db, "users/u5/householdPlanDates/d-shared"));
+    expect(shared.data()?.childIds).toEqual(["c-z"]);
+    expect((await getDoc(doc(db, "users/u5/householdPlanDates/d-two"))).exists()).toBe(false);
+  });
+
+  it("A2-10: the server's Admin SDK writes (co-parent answers, account deletion) are not subject to the rule", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const admin = context.firestore();
       await expect(setDoc(doc(admin, "users/u4/householdPlanDates/d-admin"), { id: "d-admin", title: "Synthetic", date: "2026-12-09", status: "open", childIds: ["c-gone"] })).resolves.toBeUndefined();

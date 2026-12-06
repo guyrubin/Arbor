@@ -31,6 +31,13 @@ export interface ChildWriteOptions {
    * sandbox merges into the stored row the same way.
    */
   merge?: boolean;
+  /**
+   * A2-10 (review 3): told when the server refuses this write AFTER it was kept on this phone
+   * (offline, or no answer within QUEUED_ACK_MS), when the SDK has already rolled it back. The
+   * household home uses it to resend the parent's edit without a child erased meanwhile
+   * (hooks/useScopedCollection.ts upsertHousehold).
+   */
+  onLateRejection?: (err: unknown) => void;
 }
 
 export interface ChildCollection<T extends WithId> {
@@ -263,9 +270,10 @@ export function useChildCollection<T extends WithId>(
             onQueued();
             void write.then(
               () => { if (scopeRef.current === scope) onSynced?.(); },
-              () => {
+              (err: unknown) => {
                 reportSyncError(`${name}:write`, childId);
                 if (scopeRef.current === scope) onRejected?.();
+                options.onLateRejection?.(err);
               },
             );
           }
