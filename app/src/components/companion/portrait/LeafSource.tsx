@@ -88,6 +88,9 @@ export interface LeafSourceProps {
   onBack: () => void;
   onOpen: (leaf: PortraitLeaf) => void;
   onDone: (note: LeafNote) => void;
+  /** Phone: the record sits in a sheet above the conversation, so the host
+   *  closes that sheet, then calls `open` (FamilyTopicSheet's close-then-open). */
+  onAsk?: (open: () => void) => void;
 }
 
 /**
@@ -97,7 +100,7 @@ export interface LeafSourceProps {
  * sheet, or the kept words' editor), a moment moved to another area, any of
  * them removed, each with Undo. A word or a note is changed where it lives.
  */
-export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen, onDone }: LeafSourceProps) {
+export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen, onDone, onAsk }: LeafSourceProps) {
   const { childProfile, milestones, behaviorLogs, openCaptureSheet, deleteLog, restoreLog, fileMomentOnShelf, restoreMilestone, seedCoach } = useArbor();
   const { t, uiLang } = useLanguage();
   const notices = useNoticeActions();
@@ -135,7 +138,11 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
   // prefills the composer and opens the panel (no `send`); the parent edits and
   // sends. No write, no new call.
   const askDraft = askRecordDraft(copy.askRecordDraft, fmtDay(leaf.at, lang), story.words);
-  const ask = () => { if (askDraft) seedCoach?.({ prompt: askDraft, source: "leaf-source" }); };
+  const ask = () => {
+    if (!askDraft) return;
+    const open = () => seedCoach?.({ prompt: askDraft, source: "leaf-source" });
+    if (onAsk) onAsk(open); else open();
+  };
 
   const edit = () => {
     if (log) openCaptureSheet({ editLogId: log.id, editLog: log });

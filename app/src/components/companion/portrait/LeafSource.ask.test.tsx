@@ -58,10 +58,10 @@ const leafOf = (l: BehaviorLog): PortraitLeaf => {
   const o = toObservations({ behaviorLogs: [l], milestones: [] }, { id: "child-a" }).find(x => x.id === `behaviorLogs:${l.id}`)!;
   return { id: o.id, domain: "talking", at: AT, kind: leafKind(o, [l]), observation: o };
 };
-const render = (leaf: PortraitLeaf) => {
+const render = (leaf: PortraitLeaf, onAsk?: (open: () => void) => void) => {
   state.buttons = [];
   const copy = portraitRingsCopy(state.lang);
-  return renderToStaticMarkup(<LeafSource leaf={leaf} siblings={[leaf]} name="Noa" copy={copy} onBack={vi.fn()} onOpen={vi.fn()} onDone={vi.fn()} />);
+  return renderToStaticMarkup(<LeafSource leaf={leaf} siblings={[leaf]} name="Noa" copy={copy} onBack={vi.fn()} onOpen={vi.fn()} onDone={vi.fn()} onAsk={onAsk} />);
 };
 const ask = () => state.buttons.find(b => b["data-testid"] === "leaf-ask");
 const day = (lang: "en" | "he") => fmtDayV10(AT, lang).replace(/[⁦-⁩]/g, "");
@@ -130,5 +130,23 @@ describe("E05 — Ask Arbor about this record (prefill only)", () => {
     expect(askRecordDraft("{date} {words}", "x", null)).toBeNull();
     expect(askRecordDraft("{date} {words}", "x", "   ")).toBeNull();
     expect(state.seedCoach).not.toHaveBeenCalled();
+  });
+
+  it("phone: the host closes the record sheet BEFORE the conversation opens (the draft is never hidden under it)", () => {
+    const l = log("p1", "Waved at the bus."); state.logs = [l];
+    const order: string[] = [];
+    state.seedCoach.mockImplementation(() => { order.push("seed"); });
+    render(leafOf(l), (open) => { order.push("close-sheet"); open(); });
+    ask()!.onClick!();
+    expect(order).toEqual(["close-sheet", "seed"]);
+    expect((state.seedCoach.mock.calls[0][0] as { prompt: string }).prompt).toContain("Waved at the bus.");
+  });
+
+  it("phone: a host that does not open (e.g. it decides to stay) sends nothing either", () => {
+    const l = log("p2", "Waved at the bus."); state.logs = [l];
+    render(leafOf(l), () => { /* host keeps the sheet; no open */ });
+    ask()!.onClick!();
+    expect(state.seedCoach).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
