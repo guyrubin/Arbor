@@ -11,6 +11,7 @@ import ts from "typescript";
 import type { ChildCollection } from "./useChildCollection";
 import { settleOrQueue } from "../lib/firestoreWrite";
 import { sameLocalHistoryRows } from "../lib/historyWindow";
+import { transactRows } from "../lib/rowTransact";
 import * as syncStore from "../lib/syncStore";
 import * as freshnessStore from "../lib/offline/freshnessStore";
 
@@ -33,7 +34,7 @@ function sandboxCollection(name: string, sandboxRows?: (rows: Row[]) => Row[]): 
     react,
     "firebase/firestore": {},
     "../lib/firebase": { db: null, firebaseEnabled: false }, "../context/AuthContext": { useAuth: () => ({ user: null }) },
-    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshnessStore, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
+    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshnessStore, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows }, "../lib/rowTransact": { transactRows },
   };
   const code = ts.transpileModule(readFileSync(new URL("./useChildCollection.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const module = { exports: {} as { useChildCollection: (child: string, name: string, opts?: { sandboxRows?: (rows: Row[]) => Row[] }) => ChildCollection<Row> } };
@@ -89,7 +90,7 @@ function loadCollectionModule(react: unknown) {
     react,
     "firebase/firestore": {},
     "../lib/firebase": { db: null, firebaseEnabled: false }, "../context/AuthContext": { useAuth: () => ({ user: null }) },
-    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshnessStore, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
+    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshnessStore, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows }, "../lib/rowTransact": { transactRows },
   };
   const code = ts.transpileModule(readFileSync(new URL("./useChildCollection.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const module = { exports: {} as { useChildCollection: <R extends { id: string }>(child: string, name: string, opts?: { sandboxRows?: (rows: R[]) => R[] }) => ChildCollection<R> } };

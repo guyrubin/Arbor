@@ -14,6 +14,7 @@ import ts from "typescript";
 import type { ChildCollection } from "./useChildCollection";
 import type { ScopedCollection } from "./useScopedCollection";
 import { sameLocalHistoryRows } from "../lib/historyWindow";
+import { transactRows } from "../lib/rowTransact";
 import * as syncStore from "../lib/syncStore";
 
 const fx = vi.hoisted(() => ({
@@ -93,7 +94,7 @@ function mount(childIds: string[] = []) {
   const childCollection = load<{ useChildCollection: unknown }>("./useChildCollection.ts", {
     react, "firebase/firestore": firestore, "../lib/firebase": firebase,
     "../context/AuthContext": { useAuth: () => ({ user: { uid: OWNER } }) },
-    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshness, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
+    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshness, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows }, "../lib/rowTransact": { transactRows },
   });
   const scoped = load<{ useScopedCollection: <T extends Row>(name: string, ids: readonly string[]) => ScopedCollection<T> }>("./useScopedCollection.ts", {
     react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration, "../lib/syncStore": syncStore,

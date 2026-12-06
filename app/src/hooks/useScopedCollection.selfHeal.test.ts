@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import type { ScopedCollection } from "./useScopedCollection";
 import { sameLocalHistoryRows } from "../lib/historyWindow";
+import { transactRows } from "../lib/rowTransact";
 import * as syncStore from "../lib/syncStore";
 
 const fx = vi.hoisted(() => ({
@@ -178,7 +179,7 @@ function mountReader(initialIds: readonly string[] = []) {
   const childCollection = load<{ useChildCollection: unknown }>("./useChildCollection.ts", {
     react: runtime.react, "firebase/firestore": firestore, "../lib/firebase": firebase,
     "../context/AuthContext": { useAuth: () => ({ user: { uid: OWNER } }) },
-    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshness, "../lib/firestoreWrite": { settleOrQueue, snapshotWritesConfirmed: () => true }, "../lib/historyWindow": { sameLocalHistoryRows },
+    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshness, "../lib/firestoreWrite": { settleOrQueue, snapshotWritesConfirmed: () => true }, "../lib/historyWindow": { sameLocalHistoryRows }, "../lib/rowTransact": { transactRows },
   });
   const scoped = load<{ useScopedCollection: <T extends Row>(name: string, ids: readonly string[], opts?: { trackConfirmation?: boolean }) => ScopedCollection<T> }>("./useScopedCollection.ts", {
     react: runtime.react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration,
