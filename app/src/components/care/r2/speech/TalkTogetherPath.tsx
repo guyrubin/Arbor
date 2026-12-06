@@ -5,6 +5,7 @@ import { useObservations } from "../../../../hooks/useObservations";
 import { programPageModel } from "../../../../lib/programPage";
 import { programById, programWeek } from "../../../../content/programs";
 import { PRACTICES } from "../../../../content/practices";
+import { practiceRenderable } from "../../../../content/pilotRenderable";
 import { practiceDoseEntry, todayDose } from "../../../../lib/practice/choosePractice";
 import { resolveHebrewSlash } from "../../../../lib/hebrewSlashGender";
 import { openProgramPage } from "../../../foryou/ForYouPrograms";
@@ -30,7 +31,8 @@ export default function TalkTogetherPath({ programs }: { programs: readonly unkn
   if (!model || model.programId !== "talk-together" || model.status !== "active") return null;
   const program = programById(model.programId);
   const week = program ? programWeek(program, model.week) : undefined;
-  const practice = week ? PRACTICES.find((p) => p.id === week.practices[(now.getDate() - 1) % Math.max(1, week.practices.length)]) : undefined;
+  const found = week ? PRACTICES.find((p) => p.id === week.practices[(now.getDate() - 1) % Math.max(1, week.practices.length)]) : undefined;
+  const practice = found && practiceRenderable(found, now) ? found : undefined;
   const say = practice ? (lang === "he" ? resolveHebrewSlash(practice.say.he, childProfile.gender ?? null) : practice.say.en) : "";
   const todo = practice ? (lang === "he" ? resolveHebrewSlash(practice.do.he, childProfile.gender ?? null) : practice.do.en) : "";
   const dose = todayDose(actionLoop ?? [], childProfile.id, now);

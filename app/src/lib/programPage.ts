@@ -22,6 +22,7 @@ import { PROGRAMS, PROGRAM_DOSE, programById, programMeta, programWeek } from ".
 import { activeEnrolment, programWeekAt, validEnrolments, type ProgramEnrolment } from "./programs/enrolment";
 import { programWeekMeasures } from "./programs/measures";
 import { resolveHebrewSlash } from "./hebrewSlashGender";
+import { programRenderable } from "../content/pilotRenderable";
 
 export type ProgramLang = "en" | "he";
 type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -103,7 +104,8 @@ export function programPageModel(
   if (!enrolment || (enrolment.status !== "active" && enrolment.status !== "paused")) return null;
   const program = programById(enrolment.programId);
   const meta = programMeta(enrolment.programId);
-  if (!program || !meta) return null;
+  // V15 KB-03 / KB-05: a retired program, or a draft past the pilot window (or on an unreadable clock), has no page.
+  if (!program || !meta || !programRenderable(program, now)) return null;
   const weeks = Math.max(1, program.weeks.length);
   const week = programWeekAt(enrolment, program, now);
   const content = programWeek(program, week);
@@ -228,8 +230,8 @@ export function programStoryTheme(
   return content ? { shelf: program.shelf, skill: loc(content.skill, lang, gender) } : null;
 }
 
-export function startablePrograms(ageMonths: number | null, lang: ProgramLang): StartableProgram[] {
-  return PROGRAMS.map((program) => {
+export function startablePrograms(ageMonths: number | null, lang: ProgramLang, now: Date = new Date()): StartableProgram[] {
+  return PROGRAMS.filter((program) => programRenderable(program, now)).map((program) => {
     const meta = programMeta(program.id)!;
     const from = (meta as { enrolFromMonths?: number }).enrolFromMonths ?? 0;
     return {

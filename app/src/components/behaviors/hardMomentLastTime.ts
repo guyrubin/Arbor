@@ -11,6 +11,8 @@
  */
 import type { ActionLoopEntry } from "../../actionLoop/model";
 import { hardMomentCatalogue, type HardMomentCard } from "../../content/hardMomentCards";
+import { hardMomentPublication, parseHardMomentAgeBand } from "../../content/pilotRelease";
+import type { ContentLocale } from "../../content/governance";
 import type { BehaviorLog } from "../../types";
 
 /** True when a ledger row is this card's booked step. */
@@ -40,9 +42,15 @@ export function heldRowsSince(loop: readonly ActionLoopEntry[], sinceMs: number,
 }
 
 /** B-DATA-16 — the authored guide a stored `coRegulationScript` names (any
- *  age pack), or undefined for an unknown / retired id. */
-export function scriptCard(id: string | undefined): HardMomentCard | undefined {
-  return id ? hardMomentCatalogue.find((card) => card.id === id) : undefined;
+ *  age pack), or undefined for an unknown / retired id. V15 KN-03: a stored id
+ *  is a direct lookup from persisted data, so the guide passes the same
+ *  call-time publication policy as every list (retired, withdrawn, an expired
+ *  pilot or an unreadable clock names nothing); the age is the guide's own band. */
+export function scriptCard(id: string | undefined, now: Date = new Date(), locale: ContentLocale = "en"): HardMomentCard | undefined {
+  const card = id ? hardMomentCatalogue.find((item) => item.id === id) : undefined;
+  if (!card) return undefined;
+  const ageMonths = parseHardMomentAgeBand(card.ageBands[0] ?? "")?.startMonths;
+  return hardMomentPublication(card, { locale, ageMonths, now }) ? card : undefined;
 }
 
 /** B-DATA-16 — the newest hard moment on which the parent said they used this

@@ -20,7 +20,7 @@ export function useLearnCards(): LearnCard[] | null {
   const [cards, setCards] = useState<LearnCard[] | null>(null);
   useEffect(() => {
     let live = true;
-    void import("../../../learn/learnCards").then((m) => { if (live) setCards(m.LEARN_CARDS); }).catch(() => {});
+    void import("../../../learn/learnCards").then((m) => { if (live) setCards(m.liveLearnCards()); }).catch(() => {});
     return () => { live = false; };
   }, []);
   return cards;

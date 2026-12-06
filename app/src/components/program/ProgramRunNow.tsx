@@ -5,6 +5,7 @@ import { fmtDayV10 } from "../../lib/formatDate";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
 import { programById, programWeek } from "../../content/programs";
 import { PRACTICES } from "../../content/practices";
+import { practiceRenderable } from "../../content/pilotRenderable";
 import { daysBetween, dayKey } from "../../lib/programs/enrolment";
 import { programWeekDays } from "../../lib/programs/measures";
 import type { ProgramPageModel } from "../../lib/programPage";
@@ -63,7 +64,7 @@ export function programRunFacts(model: ProgramPageModel, now: Date, lang: "en" |
   const content = program ? programWeek(program, model.week) : undefined;
   const practices = (content?.practices ?? [])
     .map((id) => PRACTICES.find((p) => p.id === id))
-    .filter((p): p is (typeof PRACTICES)[number] => !!p)
+    .filter((p): p is (typeof PRACTICES)[number] => !!p && practiceRenderable(p, now))
     .map((p) => ({ id: p.id, text: lang === "he" ? resolveHebrewSlash(p.do.he, gender ?? null) : p.do.en }));
   const range = programWeekDays(model.enrolment, model.week);
   const elapsed = daysBetween(range.from, dayKey(now));
