@@ -296,3 +296,8 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
   .ds .ar-record-subs::-webkit-scrollbar { display: none; }
   .ds .ar-record-sub { flex: none; white-space: nowrap; }
 }
+
+/* V15 slice A — no approved match: one plain line, the ask door, the fixed Care line (quiet, never a second primary). */
+.ds .ar-nomatch { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); }
+.ds .ar-nomatch .pr-worried { margin-block-start: 4px; }
+.ds .ar-nomatch .pr-link { min-block-size: 44px; }

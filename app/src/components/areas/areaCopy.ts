@@ -37,7 +37,11 @@ export interface AreaCopy {
   program: {
     week: Fn2; paused: Fn2; open: string; planDay: Fn2; planOpen: string; startWeeks: Fn1; startOpen: string;
     noneTitle: string; noneLine: Fn1; noneFamilyTitle: string; noneFamilyLine: string; olderTitle: Fn1; olderLine: string;
+    /** A program this child already finished, with the real finish date (never a static week). */
+    finished: Fn1;
   };
+  /** Arbor 3.0 V15 slice A — no approved match in Do today, Play it or Program: said once, plainly. */
+  noMatch: { title: Fn1; line: string };
   ai: { foot: Fn1 };
   full: {
     title: string; steps: string; say: string; why: string; ageLine: string; ageFrom: Fn1; need: string; change: string; notice: string; source: string;
@@ -129,6 +133,11 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       noneFamilyLine: "Context makes the other areas’ answers fit your family.",
       olderTitle: (age) => `Programs for ${age}: not written yet`,
       olderLine: "Talk Together and Steady Nights are for younger children. This lane says so instead of disappearing.",
+      finished: (date) => `You finished it on ${date}. You can start it again.`,
+    },
+    noMatch: {
+      title: (area) => `No ready-made idea for ${area} yet`,
+      line: "There is no activity, game or program written for this area at this age, and Arbor does not make one up. You can ask about it, or bring a worry to Care.",
     },
     ai: {
       foot: (name) => `It works from what you kept and tell it. It never reads ${name} and never compares areas.`,
@@ -266,6 +275,11 @@ export const AREA_COPY: { en: AreaCopy; he: AreaCopy } = {
       noneFamilyLine: "ההקשר עוזר לתשובות בתחומים האחרים להתאים למשפחה שלכם.",
       olderTitle: (age) => `תוכניות לגילאי ${age}: עוד לא נכתבו`,
       olderLine: "מדברים ביחד ולילות רגועים נועדו לילדים צעירים יותר. השורה הזאת אומרת זאת במקום להיעלם.",
+      finished: (date) => `סיימתם אותה ב־${date}. אפשר להתחיל אותה שוב.`,
+    },
+    noMatch: {
+      title: (area) => `עוד אין רעיון מוכן לתחום ${area}`,
+      line: "אין פעילות, משחק או תוכנית שנכתבו לתחום הזה בגיל הזה, וארבור לא ממציאה אחד. אפשר לשאול עליו, או להביא דאגה ל״טיפול״.",
     },
     ai: {
       foot: (name) => `היא עובדת ממה ששמרתם וסיפרתם. היא אף פעם לא מעריכה את ${name} ולא משווה בין תחומים.`,
