@@ -79,7 +79,7 @@ const {
   adoptStoredMarker, oldRowHandled, addErased, parseErased, pruneErased, erasedRecordAt, withoutErased, migrationErasedKey, migrationMarkerKey, migrationSourcesKey,
   accountHomeKey, ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, PARENT_SAVED_LEARN_COLLECTION, PARENT_LEARN_READS_COLLECTION, SCOPE_MIGRATIONS_COLLECTION,
   readErased, isErased, sandboxCarryDecision, sandboxRowsWithoutErased, watchErased, knownErased, householdRowForWrite, laterRead,
-  healHouseholdDate, healHouseholdRows, _resetHouseholdHeals,
+  healHouseholdDate, healHouseholdRows, _resetHouseholdHeals, HEALS_PER_DATE,
 } = await import("./scopeMigration");
 const { visitPlanWrites } = await import("./care/visitPlanSync");
 const { createDate, editDate, mergeDateWrites } = await import("./familyPlan/model");
@@ -671,6 +671,22 @@ describe("A2-10 self-heal · a date a stale writer put an erased child back on i
     const before = fs.transactions;
     expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).toEqual([]);
     expect(fs.transactions).toBe(before);
+  });
+
+  it("review round 1: a heal that finds nothing on the server (the reader holds a write still in flight) is not remembered; the committed write is healed", async () => {
+    await recordChildErase(OWNER, "b", T3);
+    put({ ...trip("shared"), childIds: ["a"], updatedAt: T1 });
+    const own = { ...trip("shared"), childIds: ["a", "b"], updatedAt: T2 }; // this device's pending write
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [own], rec())).toEqual([]);
+    expect(stored("shared")).toMatchObject({ childIds: ["a"], updatedAt: T1 });
+    put(own); // it commits
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [own], rec())).toEqual(["shared"]);
+    expect(stored("shared")).toMatchObject({ childIds: ["a"], updatedAt: T2 });
+    // A "none" does not count against the per-date cap either.
+    for (let n = 0; n < HEALS_PER_DATE + 1; n += 1) expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [{ ...own, updatedAt: `2026-12-06T13:0${n}:00.000Z` }], rec())).toEqual([]);
+    const late = { ...own, updatedAt: "2026-12-06T14:00:00.000Z" };
+    put(late);
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [late], rec())).toEqual(["shared"]);
   });
 
   it("no loop with the carry: after the heal, a carry computed from b's old row (before the erase) does not put b back, and the heal has nothing left", async () => {

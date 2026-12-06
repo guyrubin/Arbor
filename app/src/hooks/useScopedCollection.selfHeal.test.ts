@@ -23,11 +23,13 @@ const fx = vi.hoisted(() => ({
   /** Each committed transaction write, as "set <path>" / "delete <path>". */
   committed: [] as string[],
   beforeCommit: null as null | (() => void),
+  /** This device's own writes not yet on the server: listeners see them, transactions do not (latency compensation). */
+  pending: new Map<string, Record<string, unknown>>(),
 }));
 const docSnap = (v: Record<string, unknown> | undefined) => ({ exists: () => !!v, data: () => v });
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
 const querySnap = (path: string) => {
-  const docs = [...fx.docs].filter(([p]) => parentOf(p) === path).map(([p, v]) => ({ id: p.slice(path.length + 1), data: () => v }));
+  const docs = [...new Map([...fx.docs, ...fx.pending])].filter(([p]) => parentOf(p) === path).map(([p, v]) => ({ id: p.slice(path.length + 1), data: () => v }));
   return { docs, empty: docs.length === 0, metadata: { fromCache: false, hasPendingWrites: false } };
 };
 /** Tell every listener on `path` and on its collection. */
@@ -95,6 +97,10 @@ const recordErase = (...ids: string[]) => { fx.docs.set(ERASED, { children: Obje
 /** A write from a device that has not seen the record (or an older build): a plain set, no filter. */
 const staleWrite = (row: Row) => { fx.docs.set(`${HOME}/${row.id}`, row as Record<string, unknown>); notify(`${HOME}/${row.id}`); };
 const stored = (id: string) => fx.docs.get(`${HOME}/${id}`) as Row | undefined;
+/** This device's own write, shown to its listeners at once while the server has not got it yet. */
+const pendingWrite = (row: Row) => { fx.pending.set(`${HOME}/${row.id}`, row as Record<string, unknown>); notify(`${HOME}/${row.id}`); };
+/** The pending write reaches the server (its listeners hear the confirmation). */
+const commitPending = (id: string) => { const path = `${HOME}/${id}`; fx.docs.set(path, fx.pending.get(path)!); fx.pending.delete(path); notify(path); };
 const flush = async () => { for (let k = 0; k < 6; k += 1) await new Promise<void>((r) => setTimeout(r, 0)); };
 
 function hooksRuntime() {
@@ -165,7 +171,7 @@ function mountReader() {
 }
 
 beforeEach(() => {
-  fx.docs.clear(); fx.listeners.clear(); fx.transactions = 0; fx.committed.length = 0; fx.beforeCommit = null;
+  fx.docs.clear(); fx.listeners.clear(); fx.pending.clear(); fx.transactions = 0; fx.committed.length = 0; fx.beforeCommit = null;
   _resetHouseholdHeals();
   vi.stubGlobal("navigator", { onLine: true });
 });
@@ -192,6 +198,32 @@ describe("A2-10 self-heal · a signed-in household reader takes an erased child 
       expect(stored("family")).toBe(family);
       expect(reader.col().items.map((r) => r.id).sort()).toEqual(["clean", "family", "shared"]);
       // Settled: another render pass makes no transaction.
+      const before = fx.transactions;
+      await reader.settle();
+      expect(fx.transactions).toBe(before);
+    } finally { reader.unmount(); }
+  });
+
+  it("review round 1: this device's own write naming b, still in flight when the record arrives, is healed once it commits (a heal that found nothing on the server is not remembered)", async () => {
+    staleWrite({ id: "shared", title: "Synthetic trip", childIds: ["a"], updatedAt: T1 });
+    const reader = mountReader();
+    try {
+      await reader.settle();
+      // The parent's edit on this device (it has not got the record yet): shown at once, not on the server.
+      pendingWrite({ id: "shared", title: "Synthetic trip (moved)", childIds: ["a", "b"], updatedAt: T2 });
+      recordErase("b");
+      await reader.settle();
+      // The heal's transaction read the server copy (no b): nothing to do, nothing written.
+      expect(fx.committed).toEqual([]);
+      expect(stored("shared")).toMatchObject({ childIds: ["a"], updatedAt: T1 });
+      // The write commits with b; the reader that confirms it heals it (updatedAt kept).
+      commitPending("shared");
+      const { settled } = await reader.settle();
+      expect(settled).toBe(true);
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic trip (moved)", childIds: ["a"], updatedAt: T2 });
+      expect(fx.committed).toEqual([`set ${HOME}/shared`]);
+      expect(reader.col().items.find((r) => r.id === "shared")?.childIds).toEqual(["a"]);
+      // Settled: another pass makes no transaction.
       const before = fx.transactions;
       await reader.settle();
       expect(fx.transactions).toBe(before);

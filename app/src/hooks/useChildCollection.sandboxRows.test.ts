@@ -17,6 +17,8 @@ import * as freshnessStore from "../lib/offline/freshnessStore";
 vi.mock("../lib/firebase", () => ({ db: null, firebaseEnabled: false }));
 const { visitPlanWrites } = await import("../lib/care/visitPlanSync");
 const { accountHomeKey, carryWrite, recordChildErase, sandboxRowsWithoutErased, HOUSEHOLD_PLAN_COLLECTION } = await import("../lib/scopeMigration");
+const { defaultChildProfile } = await import("../initialData");
+const { childrenNamedIn } = await import("../lib/familyPlan/model");
 
 type Row = { id: string; title?: string; childIds?: string[] };
 const KEY = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
@@ -126,6 +128,29 @@ describe("A2-10 · the household's sandbox writes re-read the erase record as th
     await recordChildErase(null, "b", "2026-12-06T11:00:00.000Z");
     await col.replaceAll([{ id: "only-b", childIds: ["b"] }, { id: "both", childIds: ["a", "b"] }, { id: "family", title: "Synthetic family date" }]);
     expect(saved()).toEqual([{ id: "both", childIds: ["a"] }, { id: "family", title: "Synthetic family date" }]);
+  });
+
+  it("review round 1: the demo child comes back under its fixed id once erased; its new dates are stored (as on main), an unlisted erased child's are not", async () => {
+    const col = sandboxCollection(HOUSEHOLD_PLAN_COLLECTION, sandboxRowsWithoutErased);
+    // The sandbox erase of the demo child (childData.ts wipeClientChildData): recorded, its profile dropped.
+    await recordChildErase(null, defaultChildProfile.id, "2026-12-06T11:00:00.000Z", []);
+    store.set("arbor.children", "[]"); // empty list: the app runs on the demo child again (ProfileContext readLocalProfiles)
+    const names = childrenNamedIn("Synthetic swim class", [{ id: defaultChildProfile.id }]);
+    expect(names).toEqual([defaultChildProfile.id]);
+    await col.upsert({ id: "fp-demo", title: "Synthetic swim class", childIds: names });
+    expect(saved()).toEqual([{ id: "fp-demo", title: "Synthetic swim class", childIds: [defaultChildProfile.id] }]);
+    // Once the parent has added a child, the list names only that child: the demo id is filtered again.
+    store.set("arbor.children", JSON.stringify([{ id: "a" }]));
+    await col.upsert({ id: "fp-old", childIds: [defaultChildProfile.id, "a"] });
+    expect(saved().find((r) => r.id === "fp-old")).toEqual({ id: "fp-old", childIds: ["a"] });
+  });
+
+  it("review round 1: a child whose profile is still listed (its delete failed) keeps the dates the parent writes for it", async () => {
+    const col = sandboxCollection(HOUSEHOLD_PLAN_COLLECTION, sandboxRowsWithoutErased);
+    await recordChildErase(null, "b", "2026-12-06T11:00:00.000Z", ["a", "b"]);
+    store.set("arbor.children", JSON.stringify([{ id: "a" }, { id: "b" }]));
+    await col.upsert({ id: "fp-b", childIds: ["b"] });
+    expect(saved()).toEqual([{ id: "fp-b", childIds: ["b"] }]);
   });
 
   it("without the option (every other collection) the write is as before", async () => {

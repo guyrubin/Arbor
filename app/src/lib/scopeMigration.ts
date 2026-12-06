@@ -5,6 +5,7 @@
  */
 import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
+import { defaultChildProfile } from "../initialData";
 import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
@@ -21,6 +22,9 @@ export const migrationWatermarkKey = (name: string): string => `arbor.scopeMigra
 export const migrationSourcesKey = (name: string): string => `arbor.scopeMigrations.${name}.sources`;
 /** Sandbox key of the erase record (erased child id → erase time; scopeHomes ERASED_CHILDREN_DOC). */
 export const migrationErasedKey = "arbor.scopeMigrations.erased";
+
+/** Sandbox key of the device's profile list (ProfileContext LS_PROFILES). */
+const SANDBOX_PROFILES_KEY = "arbor.children";
 
 const readJson = (key: string): unknown => {
   try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
@@ -67,7 +71,23 @@ export async function readErased(uid: string | null | undefined): Promise<Erased
  * child back, whatever was decided before.
  */
 export function sandboxRowsWithoutErased<T extends Row>(rows: T[]): T[] {
-  return rowsWithoutErased(rows, readSandboxErased());
+  const erased = readSandboxErased();
+  if (Object.keys(erased).length === 0) return rows;
+  // A child this device lists again is living, whatever the record says: the built-in demo child
+  // comes straight back under its fixed id once erased (an empty list reads as [demo child],
+  // ProfileContext readLocalProfiles), and a profile whose delete failed is still shown. Its new
+  // dates are kept, as on main; the erase's own household rewrite has already taken the old ones off.
+  const listed = new Set(sandboxListedChildIds());
+  const live: ErasedChildren = Object.fromEntries(Object.entries(erased).filter(([id]) => !listed.has(id)));
+  return rowsWithoutErased(rows, live);
+}
+
+/** The child ids this device's profile list names now, as ProfileContext reads it (an empty or unreadable list is the demo child). */
+function sandboxListedChildIds(): string[] {
+  const ids = readJsonArray(SANDBOX_PROFILES_KEY)
+    .map((p) => (p && typeof p === "object" ? (p as { id?: unknown }).id : undefined))
+    .filter((id): id is string => typeof id === "string");
+  return ids.length ? ids : [defaultChildProfile.id];
 }
 
 const writeSandboxMarker = (name: string, marker: ScopeMarker): void => {
@@ -329,8 +349,9 @@ const healsPerDate = new Map<string, number>();
  * per session (and one date at most HEALS_PER_DATE times), so the heal never loops: its own write
  * keeps the same (id, updatedAt), the carry never adds an erased child back (resolveCarryWrite
  * reads the record in its transaction), and a second device's heal of the same date re-reads it
- * and finds nothing to do. A heal that fails (offline, unreachable) is forgotten, so a later read
- * tries again. Returns the ids it healed.
+ * and finds nothing to do. A heal that fails (offline, unreachable) or finds nothing to do on the
+ * server ("none": the reader's row may be its own write still in flight) is forgotten, so a later
+ * read tries again; a "none" writes nothing, so it starts no snapshot of its own. Returns the ids it healed.
  */
 export async function healHouseholdRows<T extends Row>(uid: string, name: string, rows: readonly T[], erased: Readonly<ErasedChildren>): Promise<string[]> {
   if (!remoteActive(uid) || Object.keys(erased).length === 0) return [];
@@ -347,11 +368,18 @@ export async function healHouseholdRows<T extends Row>(uid: string, name: string
   }
   const done: string[] = [];
   for (const { id, date, version } of due) {
-    try {
-      if ((await healHouseholdDate(uid, name, id)) !== "none") done.push(id);
-    } catch {
+    const forget = () => {
       healed.delete(version);
       healsPerDate.set(date, Math.max(0, (healsPerDate.get(date) ?? 1) - 1));
+    };
+    try {
+      // "none": the server copy the transaction read names no erased child, so nothing was
+      // healed. This reader may hold a write the server has not got yet (this device's own
+      // pending edit, shown at once): forgotten, so the snapshot that confirms it is healed.
+      if ((await healHouseholdDate(uid, name, id)) !== "none") done.push(id);
+      else forget();
+    } catch {
+      forget();
     }
   }
   return done;
