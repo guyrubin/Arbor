@@ -176,7 +176,7 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           const suggest = pick ? <NoticePickCard pick={pick} gender={gender} suggested onAnswer={answer} onHold={holdPicks} milestones={milestones} /> : null;
           const panel = leaf ? (
             <LeafSource key={leaf.id} leaf={leaf} siblings={leaves[leaf.domain]} name={name} copy={copy}
-              onBack={back} onOpen={openLeaf} onDone={(n) => { setNote({ ...n, seq: Date.now() }); portraitBack(); }} />
+              onBack={back} onOpen={openLeaf} onDone={(n) => { setNote({ ...n, seq: Date.now() }); if (!desk) setAreaSheet(true); portraitBack(); }} />
           ) : (
             <AreaPanel domain={shownDomain} leaves={leaves[shownDomain]} name={name} copy={copy} onLeaf={openLeaf} onExplore={() => exploreDomain(shownDomain)} suggest={suggest} since={summary.first} now={now} />
           );
