@@ -42,6 +42,15 @@
  *  15. Story Stage joins (A2-09): a played Paper Boat spread's Play this moment stands the boat on
  *      the stage; Make a boat reopens the maker and Back returns to the stage as left. (Part 2
  *      plays a Story Theater scene from Watch a story and finds it on the stage as its prop.)
+ *  16. Sound Workshop with motion (KS-06, A2-09): with Sound off a toggled cell lights on its
+ *      step, the playhead moves, the crew cards of each hit squash and GobGob hops, and nothing
+ *      audible starts (no Web Audio source, speech, capture or media). (Part 2 covers the grid,
+ *      Mix it up, the speed gate and reduced motion.)
+ *  17. Reader → stage → back (KS-05 joins): a book read to its END offers Play this moment; the
+ *      stage's Back to the book reopens it, closing it returns to the stage as left, and the
+ *      stage's Back returns to the valley.
+ *  18. Missing Sign (KS-07): the Valley Missions entry in the trail room opens Pep's invitation;
+ *      Look for clues lights the clue spots; a clue is looked at; closing stays in the room.
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -65,7 +74,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' }];
@@ -733,6 +742,168 @@ async function part15PaperBoatMoment(cell, record) {
   await barBack(cell);
   await atRoom(page, 'story');
   record.part15 = { moment: 'boat', makeBoat: true, back: 'story' };
+}
+
+/** Sound off, nothing audible: the probe's Web Audio sources, speech and media plays since `before`
+ *  (only the overlay's silent voice unlock, a data: WAV, may play). */
+async function audioSince(page, before) {
+  const now = await page.evaluate(() => ({ audio: { ...window.gameCycleAudio }, media: [...window.studio3Media] }));
+  return {
+    audibleSources: now.audio.audibleSources - before.audio.audibleSources,
+    speech: now.audio.speech - before.audio.speech,
+    captures: now.audio.captures - before.audio.captures,
+    media: now.media.slice(before.media.length).filter(src => !src.startsWith('data:audio/wav')),
+  };
+}
+
+/** KS-06 (KS-05-Worlds "With sound off, every beat is still a picture: the crew jumps on its hit";
+ *  KS-Prototype test "Sound-off parity: every beat visible"), with motion allowed: a toggled cell
+ *  sounds on its step, the playhead moves, the crew card of each hit squashes and GobGob hops,
+ *  and with Sound off nothing audible starts (no Web Audio source, speech or media). EN and HE. */
+async function part16SoundWorkshopMotion(cell, record) {
+  const { page } = cell;
+  await cell.go();
+  await atValley(page);
+  await portal(cell, 'sound');
+  assert.equal(await page.locator('[data-beat-sound-off]').count(), 1, 'Sound Workshop: Sound is off (the chip says the pictures move instead)');
+  const before = await page.evaluate(() => ({ audio: { ...window.gameCycleAudio }, media: [...window.studio3Media] }));
+  const pad = page.locator('[data-beat-pad="chimes:1"]');
+  assert.equal(await pad.getAttribute('aria-pressed'), 'false', 'Sound Workshop: chimes step 2 starts off');
+  await cell.press(pad);
+  assert.equal(await pad.getAttribute('aria-pressed'), 'true', 'Sound Workshop: a tap turns the chimes on at step 2');
+  const play = page.locator('[data-beat-play]');
+  await cell.press(play);
+  assert.equal(await play.getAttribute('aria-pressed'), 'true', 'Sound Workshop: Play starts the beat');
+  const step = async () => page.locator('[data-beat-pad][data-col]').first().getAttribute('data-beat-pad');
+  assert.equal(await step(), 'star:0', 'Sound Workshop: the playhead starts at step 1');
+  const lit = () => page.locator('[data-beat-card][data-hit]').evaluateAll(els => els.map(el => el.dataset.beatCard));
+  const moves = () => page.locator('[data-beat-card][data-hit] > .s3-beat__jump').evaluateAll(els => els.map(el => getComputedStyle(el).animationName));
+  assert.deepEqual(await lit(), ['star', 'drum'], 'Sound Workshop: step 1 lights the star harp and the drum');
+  assert.deepEqual(await moves(), ['s3-squash', 's3-squash'], 'Sound Workshop: with Sound off the crew on the hit still jump (s3-squash)');
+  const hop = await page.locator('[data-studio3-cast="gobgob"][data-beat-dance] img').first().evaluate(el => getComputedStyle(el).animationName);
+  assert.equal(hop, 's3-cast-hop', 'Sound Workshop: GobGob hops in time while the beat plays');
+  await page.clock.runFor(330);
+  assert.equal(await step(), 'star:1', 'Sound Workshop: the playhead moves to step 2');
+  assert.ok((await lit()).includes('chimes'), 'Sound Workshop: the chimes the child turned on light on step 2');
+  assert.ok((await moves()).every(name => name === 's3-squash'), 'Sound Workshop: every hit on step 2 is a moving picture');
+  await shot(cell, 'sound-workshop-motion');
+  await page.clock.runFor(320 * 6);
+  assert.deepEqual(await audioSince(page, before), { audibleSources: 0, speech: 0, captures: 0, media: [] }, 'Sound Workshop with Sound off: no audible Web Audio source, speech, capture or media while the beat plays');
+  await cell.press(play);
+  assert.equal(await page.locator('[data-beat-pad][data-col]').count(), 0, 'Sound Workshop: Stop hides the playhead');
+  await cell.press(pad);
+  await noOverflow(page, 'Sound Workshop (motion)');
+  record.part16 = { soundOff: true, squash: true, hop, silent: true };
+}
+
+/** Turns an open book's pages (Open, Choose, a choice card, Go, Next) until its END screen. */
+async function readToEnd(cell) {
+  const { page } = cell;
+  for (let turn = 0; turn < 80; turn++) {
+    if (await page.locator('[data-book-end-screen]:visible').count()) return;
+    const pick = async selector => {
+      const target = page.locator(`${selector}:visible:not([disabled])`).first();
+      if (!(await target.count())) return false;
+      await cell.press(target);
+      return true;
+    };
+    if (await pick('[data-book-open]') || await pick('[data-book-choose]') || await pick('[data-choice-card]:not([aria-pressed="true"])')
+      || await pick('[data-book-go]') || await pick('[data-book-item]') || await pick('[data-book-next]')) { await page.clock.runFor(400); continue; }
+    await page.clock.runFor(800);
+  }
+  assert.fail(`The book reaches its END screen (stuck on page ${await page.locator('[data-book-page]').getAttribute('data-book-page').catch(() => 'none')})`);
+}
+
+/** KS-05 joins / KS-09 "Read → Play → Make → Return": a book read to its END offers Play this
+ *  moment; the stage opens over the book's place; the stage's Back to the book opens that book
+ *  again, and closing it leaves the child on the stage, whose Back returns to where the book was
+ *  opened (the valley). EN and HE. */
+async function part17ReaderStage(cell, record) {
+  const { page } = cell;
+  const he = cell.viewport.lang === 'he';
+  await cell.go();
+  await atValley(page);
+  const rail = page.locator('[data-studio3-home] [data-kid-plan-rail]');
+  await rail.waitFor({ timeout: 10_000 });
+  await cell.press(rail.locator('[data-kid-plan-open]'));
+  const book = page.locator('[data-kid-library-book="plan-poo-sit.synthetic"]');
+  await book.waitFor({ timeout: 10_000 });
+  await readToEnd(cell);
+  const door = page.locator('[data-book-end-screen] [data-book-play-moment]');
+  assert.equal(await door.count(), 1, 'Book END: Play this moment is offered');
+  // The label beside the toy's (aria-hidden) glyph ligature.
+  const words = await door.evaluate(el => [...el.querySelectorAll('*'), el].flatMap(node => [...node.childNodes]).filter(text => text.nodeType === 3 && !text.parentElement.closest('[aria-hidden="true"]')).map(text => text.textContent).join('').trim());
+  assert.equal(words, he ? 'לשחק את הרגע' : 'Play this moment', 'Book END: the board\'s words for the door');
+  await minTarget(page.locator('[data-book-end-screen] button:visible'), 'Book END actions');
+  await shot(cell, 'book-end-play-moment');
+  await cell.press(door);
+  await waitView(page, 'studio-stage', 'Play this moment from the book');
+  const stage = page.locator('[data-studio3-stage]');
+  await stage.waitFor();
+  await book.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => assert.fail('Play this moment: the book closes onto the stage'));
+  const again = page.locator('[data-stage-book]');
+  assert.equal(await again.count(), 1, 'Story Stage from a book: Back to the book is offered');
+  assert.equal(((await again.textContent()) ?? '').trim(), he ? 'חוזרים לספר' : 'Back to the book', 'Story Stage: the words for Back to the book');
+  assert.equal(await page.locator('[data-stage-books]').count(), 0, 'Story Stage from a book: not Back to the books (the child came from one book)');
+  await expectBackTo(cell, 'valley', 'Story Stage from the book');
+  await minTarget(page.locator('[data-stage-tray]:not([data-out]), [data-stage-spot], [data-stage-act], [data-stage-book]'), 'Story Stage from a book');
+  await noOverflow(page, 'Story Stage from a book');
+  // Play: one prop onto the stage, then back to the book, and the stage is as the child left it.
+  await cell.press(page.locator('[data-stage-tray]:not([data-out])').first());
+  await cell.press(page.locator('[data-stage-spot="middle"]'));
+  const placed = await page.locator('[data-stage-spot="middle"] [data-stage-prop]').getAttribute('data-stage-prop');
+  assert.ok(placed, 'Story Stage: a prop stands on the stage');
+  await shot(cell, 'book-story-stage');
+  await cell.press(again);
+  await book.waitFor({ timeout: 10_000 }).catch(() => assert.fail('Back to the book opens the same book again'));
+  await shot(cell, 'book-again');
+  const close = page.locator('[data-book-close]:visible, [data-book-end-close]:visible').first();
+  await cell.press(close);
+  await book.waitFor({ state: 'detached', timeout: 5_000 });
+  assert.equal(await view(page), 'studio-stage', 'Closing the book returns to the stage');
+  assert.equal(await page.locator(`[data-stage-spot="middle"] [data-stage-prop="${placed}"]`).count(), 1, 'Back from the book: the stage is as the child left it');
+  await barBack(cell);
+  await atValley(page);
+  record.part17 = { book: 'plan-poo-sit.synthetic', playMoment: true, stageProp: placed, backToBook: true, back: 'valley' };
+}
+
+/** KS-07 Mystery Trail: the Valley Missions "Missing Sign" entry (missions on by default) opens in
+ *  the trail room, Pep invites, Look for clues lights the clue spots, a clue is looked at, and
+ *  closing leaves the child in the trail room. EN and HE, age 6. */
+async function part18MissingSign(cell, record) {
+  const { page } = cell;
+  const he = cell.viewport.lang === 'he';
+  await cell.go();
+  await atValley(page);
+  await portal(cell, 'trail');
+  const entry = page.locator('[data-mystery-entry]');
+  await entry.waitFor({ timeout: 10_000 }).catch(() => assert.fail('Mystery Trail: the Missing Sign entry is in the trail room'));
+  assert.equal(((await entry.textContent()) ?? '').trim(), he ? 'תעלומה!' : 'A mystery!', 'Mystery Trail: the entry\'s words');
+  assert.equal(await entry.getAttribute('aria-label'), he ? 'תעלומת השלט שנעלם' : 'The Mystery of the Missing Sign', 'Mystery Trail: the entry names the mission');
+  await minTarget(entry, 'Missing Sign entry');
+  await cell.press(entry);
+  const panel = page.locator('[data-mystery-stage]');
+  await panel.waitFor({ timeout: 5_000 }).catch(() => assert.fail('Mystery Trail: the entry opens the mission'));
+  assert.equal(await panel.getAttribute('data-mystery-stage'), 'invite', 'Missing Sign: it starts with Pep\'s invitation');
+  await page.clock.runFor(500);
+  assert.match(((await panel.locator('.mys-panel__line').textContent()) ?? ''), he ? /השלט של השביל זז ממקומו/ : /The trail sign is out of place/, 'Missing Sign: Pep\'s invitation');
+  await minTarget(panel.locator('button'), 'Missing Sign panel');
+  await noOverflow(page, 'Missing Sign invite');
+  await shot(cell, 'missing-sign-invite');
+  await cell.press(panel.locator('[data-mystery-go="look"]'));
+  assert.equal(await panel.getAttribute('data-mystery-stage'), 'look', 'Missing Sign: Look for clues');
+  const clues = page.locator('[data-mystery-clue]');
+  assert.ok(await clues.count() >= 2, 'Missing Sign: the look stage lights the clue spots');
+  const clue = page.locator('[data-mystery-clue][data-mystery-next]').first();
+  const first = (await clue.count()) ? clue : clues.first();
+  const key = await first.getAttribute('data-mystery-clue');
+  await cell.press(first);
+  assert.equal(await page.locator(`[data-mystery-clue="${key}"]`).getAttribute('aria-pressed'), 'true', `Missing Sign: the ${key} clue is looked at`);
+  await shot(cell, 'missing-sign-look');
+  await cell.press(panel.locator('[data-mystery-close]'));
+  await atRoom(page, 'trail');
+  assert.equal(await page.locator('[data-mystery-stage]:not([data-mystery-stage="leave"])').count(), 0, 'Missing Sign: closing ends the trip and leaves the child in the trail room');
+  record.part18 = { entry: true, stage: 'look', clue: key, closed: true };
 }
 
 async function part3Garage(cell, record) {
@@ -1572,6 +1743,9 @@ const runs = [
   [12, 'world-tiles', part12WorldTiles, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
   [14, 'cozy-kept', part14CozyKept, { made: 'cozy' }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [15, 'paper-boat-moment', part15PaperBoatMoment, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [16, 'sound-workshop-motion', part16SoundWorkshopMotion, { motion: 'no-preference' }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [17, 'reader-stage', part17ReaderStage, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [18, 'missing-sign', part18MissingSign, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
 try {
