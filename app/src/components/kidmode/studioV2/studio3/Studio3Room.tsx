@@ -103,7 +103,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
-  const [line, setLine] = useState(() => nothingFits ? (spots.length ? copy.emptyRoom.toys : copy.emptyRoom.bare) : copy.rooms[room].host);
+  // P0 age eligibility (6 Dec): a room with no activity for this child but a door (the garage, the
+  // bookshelf) arrives pointing at that door, not at a game it does not hold.
+  const doorOnly = !nothingFits && !spots.some((s) => s.target.kind === "activity");
+  const doorLine = spots.some((s) => s.target.kind === "chaosGarage") ? copy.emptyRoom.garage : copy.emptyRoom.books;
+  const [line, setLine] = useState(() => nothingFits ? (spots.length ? copy.emptyRoom.toys : copy.emptyRoom.bare) : doorOnly ? doorLine : copy.rooms[room].host);
   const taps = useRef<Record<string, number>>({});
   const [cheer, setCheer] = useState(false);
   // The guide's bubble steps back a few seconds after each line (a touch brings it back), so it

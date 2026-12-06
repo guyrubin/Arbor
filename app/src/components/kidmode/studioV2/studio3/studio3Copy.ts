@@ -39,7 +39,8 @@ export interface Studio3Copy {
   spotLines: Record<string, readonly string[]>;
   /** Checklist #17: a room where nothing fits this child (age, language, Sneak switch) says so
    *  kindly; `toys` when the room still has toys to touch, `bare` when it has none. */
-  emptyRoom: { toys: string; bare: string };
+  /** garage / books: a room with no activity for this child, only that door (P0, 6 Dec). */
+  emptyRoom: { toys: string; bare: string; garage: string; books: string };
   spotNames: Record<string, string>;
   /** B-KID-180: each toy's own line (the Sound Workshop instruments name their note). */
   toySays: Record<string, string>;
@@ -126,7 +127,7 @@ const EN: Studio3Copy = {
     horse: ["Giddy-up, little horse!", "Rock, rock, gallop!"],
     teacup: ["A teacup. Tea for two?", "Clink! Careful, it’s warm."],
   },
-  emptyRoom: { toys: "Play with the toys here, or let’s visit another room.", bare: "This room is getting ready for you. Shall we visit another one?" },
+  emptyRoom: { toys: "Play with the toys here, or let’s visit another room.", bare: "This room is getting ready for you. Shall we visit another one?", garage: "Chaos Garage is open. Build a car and take it for a drive!", books: "The bookshelf is ready. Pick a story to read!" },
   look: { left: "Look left", right: "Look right" },
   garage: {
     title: "Chaos Garage", door: "Chaos Garage", wheels: "Wheels", wind: "Wind it", addon: "Add-on", undo: "Undo", testDrive: "Test drive!", go: "Go!", ready: "Ready?",
@@ -222,7 +223,7 @@ const HE: Studio3Copy = {
     horse: ["הופ הופ, סוס קטן!", "מתנדנדים ודוהרים!"],
     teacup: ["ספל תה. תה לשניים?", "דינג! זהירות, חם."],
   },
-  emptyRoom: { toys: "משחקים כאן עם הצעצועים, או מבקרים בחדר אחר?", bare: "החדר הזה עוד מתכונן בשבילך. נבקר בחדר אחר?" },
+  emptyRoom: { toys: "משחקים כאן עם הצעצועים, או מבקרים בחדר אחר?", bare: "החדר הזה עוד מתכונן בשבילך. נבקר בחדר אחר?", garage: "מוסך הבלגן פתוח. בונים מכונית ויוצאים לנסיעה!", books: "מדף הספרים מוכן. בוחרים סיפור לקריאה!" },
   look: { left: "להסתכל שמאלה", right: "להסתכל ימינה" },
   garage: {
     title: "מוסך הבלגן", door: "מוסך הבלגן", wheels: "גלגלים", wind: "למתוח", addon: "תוספת", undo: "ביטול", testDrive: "נסיעת מבחן!", go: "סע!", ready: "מוכנים?",

@@ -322,7 +322,7 @@ export default function KidModeOverlay() {
   useEffect(() => { if (timeUp) kidHush(); }, [timeUp]);
   // KS-01 "Age 3–5" and "Parent limited": the places open in this sitting. A hidden place is absent
   // (never shown locked); a saved view into one lands on the valley.
-  const rooms = openRooms(childProfile, kidSession?.childId === childProfile.id ? kidSession.rooms : null);
+  const rooms = openRooms(childProfile, kidSession?.childId === childProfile.id ? kidSession.rooms : null, uiLang === "he" ? "he" : "en");
   useEffect(() => {
     if (view === "studio-room" && isStudio3Room(arcadeWorldId) && !rooms.includes(arcadeWorldId)) { setArcadeWorldId(null); setView("home"); }
   }, [view, arcadeWorldId, rooms.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps -- the room set by value
