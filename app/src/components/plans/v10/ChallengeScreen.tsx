@@ -5,7 +5,7 @@ import type { Composition } from "../../../design/useComposition";
 import { planString } from "../../../lib/plans/planStrings";
 import { fmtDayV10 } from "../../../lib/formatDate";
 import { daysBetween, dayKey } from "../../../lib/programs/enrolment";
-import { activePlans, nightRecorded, nightsCount, planReflectFrom, tonightStepForChild, tonightStepForParent, type ActivePlan } from "../../../lib/plans/planWeek";
+import { activePlans, nightRecorded, nightsCount, planReflectFrom, tonightStepForChild, tonightStepForParent, type ActivePlan, type NightSetOutcome } from "../../../lib/plans/planWeek";
 import { planBookFromDoc } from "../../../lib/library/plans/planBookDoc";
 import type { PatternDef } from "../../../lib/library/plans/patterns";
 import type { HeGender, PatternId } from "../../../lib/library/types";
@@ -52,7 +52,7 @@ export interface ChallengeScreenProps {
   onUndoNight: (plan: ActivePlan) => void;
   onJournal: (plan: ActivePlan) => void;
   /** V15 CC-04: the same night write as onNight / onUndoNight, awaited, for the today-first block's receipt. Absent → that block is read-only. */
-  writeNight?: (plan: ActivePlan, kind: NightWriteKind) => Promise<void>;
+  writeNight?: (plan: ActivePlan, kind: NightWriteKind) => Promise<void | NightSetOutcome>;
 }
 
 const fmt = (lang: "en" | "he", d: Date, opts: Intl.DateTimeFormatOptions) => {

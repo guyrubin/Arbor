@@ -98,6 +98,7 @@ export const en: Record<string, string> = {
   "elev.plans.routineRun.why.aria": "Why this step helps: read “{card}”",
   "elev.plans.routineRun.why.ask": "Ask Arbor about this step",
   "elev.plans.routineRun.why.askDraft": "We’re doing our {routine} routine and the step now is “{step}”. Why can this step help, and how could I make it easier for us?",
+  "elev.plans.routineRun.stale": "This changed on another device; here's the current step.",
 };
 
 export const he: Record<string, string> = {
@@ -174,4 +175,5 @@ export const he: Record<string, string> = {
   "elev.plans.routineRun.why.aria": "למה הצעד הזה עוזר: לקרוא את „{card}”",
   "elev.plans.routineRun.why.ask": "לשאול את ארבור על הצעד הזה",
   "elev.plans.routineRun.why.askDraft": "אנחנו בשגרת „{routine}”, והצעד עכשיו הוא „{step}”. למה הצעד הזה יכול לעזור, ואיך אפשר להקל עלינו בו?",
+  "elev.plans.routineRun.stale": "זה השתנה במכשיר אחר; זה הצעד הנוכחי.",
 };

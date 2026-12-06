@@ -119,6 +119,16 @@ describe("V15 CC-04 — the receipt shows only after the write resolved", () => 
     expect(stale).not.toContain('data-testid="challenge-run-undo"');
   });
 
+  it("CC-03: a record that was a no-op (tonight already counted elsewhere) keeps the receipt but offers no Undo", async () => {
+    const doc = recordNight(row(new Date(2026, 10, 8, 19)), NOW);
+    const html = render(doc, { ...write("saved"), noop: true });
+    expect(html).toContain('data-testid="challenge-run-receipt"');
+    expect(html).not.toContain('data-testid="challenge-run-undo"');
+    let current: NightWrite | null = null;
+    await trackNightWrite({ id: 3, planId: "x", day: "2026-11-16", kind: "record" }, () => Promise.resolve("noop" as const), (next) => { current = next(current); });
+    expect(current).toMatchObject({ status: "saved", noop: true });
+  });
+
   it("the screen places the block above the plan's full page, only for a running plan with the write wired", () => {
     const props = { lang: "en" as const, childName: "Noa", gender: "f" as const, composable: authoredPatterns(), now: NOW, focus: null,
       onFocus: noop, onStart: noop, onOpenBook: noop, onChange: noop, onPrint: noop, onKeep: noop, onClose: noop, onNight: noop, onUndoNight: noop, onJournal: noop };
@@ -136,7 +146,9 @@ describe("V15 CC-04 — the receipt shows only after the write resolved", () => 
 
   it("the write is the plan's existing one: recordNight / unrecordNight through the books upsert; the block itself writes nothing", () => {
     const tab = readFileSync(path.resolve(__dirname, "../../tabs/PlansTab.tsx"), "utf8");
-    expect(tab).toContain('writeNight={(p, kind) => planRows.upsert((kind === "record" ? recordNight : unrecordNight)(p.doc, new Date()))}');
+    // V15 CC-03: the same owner, as a set against the row as stored (nightSet through books' transact).
+    expect(tab).toContain('writeNight={(p, kind) => planRows.transact(p.doc.id, (stored) => nightSet(stored, kind, new Date()))}');
+    expect(tab).not.toMatch(/planRows\.upsert\((?:un)?recordNight/);
     const own = readFileSync(path.resolve(__dirname, "./ChallengeRunNow.tsx"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(own).not.toMatch(/upsert|setDoc|useChildCollection|fetch\(/);
   });
