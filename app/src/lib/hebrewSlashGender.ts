@@ -85,6 +85,10 @@ export function resolveHebrewSlash(text: string, gender: ChildGenderish): string
   return text.replace(PAIR, (whole, base: string, alt: string) => {
     const irregular = IRREGULAR[whole];
     if (irregular) return girl ? irregular[1] : irregular[0];
+    // an irregular pair behind a clitic particle ("שעשה/תה" → "שעשתה", V15 wave 3: was "שתה")
+    const lead = clitic(base);
+    const behind = lead ? IRREGULAR[whole.slice(lead.length)] : undefined;
+    if (behind) return lead + (girl ? behind[1] : behind[0]);
     if (alt.length === 1 && (alt === "ת" || alt === "ה" || alt === "י")) return girl ? feminine(base, alt) : base;
     // a whole-word alternative ("איש/אשת"; "שהוא/היא" keeps its particle)
     return girl ? wholeWordFeminine(base, alt) : base;
