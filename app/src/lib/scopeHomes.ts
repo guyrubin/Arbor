@@ -41,7 +41,6 @@
  * client's storage seam (lib/scopeMigration.ts) share it.
  */
 
-import { titleNamesChild } from "./familyPlan/model.js";
 export const HOUSEHOLD_PLAN_COLLECTION = "householdPlanDates";
 export const PARENT_SAVED_LEARN_COLLECTION = "parentSavedLearn";
 export const PARENT_LEARN_READS_COLLECTION = "parentLearnReads";
@@ -339,6 +338,18 @@ export function homeFirst<T extends Row>(
   return { rows: [...shown, ...[...carried.values()]], copyForward, children, watermarks, ledger, remove: [...removed] };
 }
 
+/**
+ * After this reader's own carry, the marker it gets back is the STORED one (writeMarker
+ * merges): it can hold another device's ledger entries for old rows written after this
+ * reader's snapshot of the old rows. Paired with that stale snapshot, such an entry would
+ * look like a row an old client deleted (C) and remove a live household date. So the stored
+ * marker is adopted with no child read whole (`complete: []`, no deletions), and the caller
+ * reads the old rows again before any deletion is judged.
+ */
+export function adoptStoredMarker<S extends { marker: ScopeMarker; complete: readonly string[] }>(snapshot: S, stored: ScopeMarker): S {
+  return { ...snapshot, marker: stored, complete: [] };
+}
+
 /** A household date carried from one child names that child (DS-Scope: a date names the children it concerns). */
 export function stampChild<T extends Row & { childIds?: string[] }>(row: T, childId: string): T {
   const ids = Array.isArray(row.childIds) ? row.childIds.filter((c) => typeof c === "string") : [];
@@ -366,16 +377,16 @@ export const laterRead = (kept: { readAt?: unknown }, other: { readAt?: unknown 
 /**
  * A child's erase and the household: each household date that names the child
  * loses it; a date that named ONLY that child is removed. A date naming no
- * child is the family's and stays. Returns what to rewrite and what to delete.
+ * child is the family's and stays, whatever its title says: a title is never
+ * read as a child's name here (a word like "שלי" or "באביב" is not a child, and
+ * a family date deleted by mistake cannot come back). Returns what to rewrite
+ * and what to delete.
  */
-export function householdAfterChildErase<T extends Row & { childIds?: unknown }>(rows: readonly T[], childId: string, childName?: string | null): { rewrite: T[]; remove: string[] } {
+export function householdAfterChildErase<T extends Row & { childIds?: unknown }>(rows: readonly T[], childId: string): { rewrite: T[]; remove: string[] } {
   const rewrite: T[] = [];
   const remove: string[] = [];
   for (const row of rows) {
     const ids = Array.isArray(row.childIds) ? (row.childIds as unknown[]).filter((c): c is string => typeof c === "string") : [];
-    // A date filed as the family's whose title names the child (a nickname aside: a Hebrew
-    // prefix, or a date made before its child was named) still carries the child: it goes.
-    if (ids.length === 0 && childName && titleNamesChild((row as { title?: unknown }).title, childName)) { remove.push(row.id); continue; }
     if (!ids.includes(childId)) continue;
     const rest = ids.filter((c) => c !== childId);
     if (rest.length === 0) remove.push(row.id);

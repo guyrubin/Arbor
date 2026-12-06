@@ -253,17 +253,6 @@ type SinkLedger = Record<string, SinkErasure>;
 /** Sandbox profile list (ProfileContext LS_PROFILES). */
 const SANDBOX_PROFILES_KEY = "arbor.children";
 
-/** The sandbox profile's name, read before the profile row goes (null when unreadable). */
-function sandboxChildName(childId: string): string | null {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
-    const me = (Array.isArray(list) ? list : []).find((p) => p && typeof p === "object" && (p as { id?: unknown }).id === childId) as { name?: unknown } | undefined;
-    return typeof me?.name === "string" ? me.name : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Client-side wipe only: all subcollections + the child doc (Firestore or
  *  localStorage). Server erasure is handled separately by `api.privacyErase`.
  *  Each sink's outcome is written into `sinks` for the receipt. */
@@ -302,21 +291,12 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       }
     }
     // A2-03: the household's dates that name this child lose it; a date that named only
-    // this child goes with it. A date naming no child is the family's and stays.
-    // A family date whose title names the child (a Hebrew prefix kept it unnamed) goes too,
-    // so the child's name is read from the profile before the profile goes.
-    let childName: string | null = null;
-    try {
-      const kids = await getDocs(collection(db, `users/${uid}/children`));
-      const me = kids.docs.find((d) => d.id === childId)?.data() as { name?: unknown } | undefined;
-      childName = typeof me?.name === "string" ? me.name : null;
-    } catch {
-      /* no name: only dates naming the child by id go */
-    }
+    // this child goes with it. A date naming no child is the family's and stays (its title
+    // is never read as the child's name: householdAfterChildErase).
     try {
       const snap = await getDocs(collection(db, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`));
       const rows = snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as { id: string; childIds?: unknown });
-      const { rewrite, remove } = householdAfterChildErase(rows, childId, childName);
+      const { rewrite, remove } = householdAfterChildErase(rows, childId);
       await Promise.all([
         ...remove.map((id) => deleteDoc(doc(db!, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`, id))),
         ...rewrite.map((row) => setDoc(doc(db!, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`, row.id), row as Record<string, unknown>)),
@@ -353,7 +333,7 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
       const stored: unknown = JSON.parse(localStorage.getItem(key) || "[]");
       const rows = (Array.isArray(stored) ? stored : []).filter((r): r is { id: string; childIds?: unknown } => !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string");
-      const { rewrite, remove } = householdAfterChildErase(rows, childId, sandboxChildName(childId));
+      const { rewrite, remove } = householdAfterChildErase(rows, childId);
       if (remove.length + rewrite.length > 0) {
         const changed = new Map(rewrite.map((r) => [r.id, r] as const));
         localStorage.setItem(key, JSON.stringify(rows.filter((r) => !remove.includes(r.id)).map((r) => changed.get(r.id) ?? r)));

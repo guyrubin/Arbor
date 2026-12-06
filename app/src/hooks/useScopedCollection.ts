@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useChildCollection, type ChildCollection, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, changedAtOf, dropCarriedChild, homeFirst, readLegacyRowsChecked, readMarker, writeMarker, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, adoptStoredMarker, changedAtOf, dropCarriedChild, homeFirst, readLegacyRowsChecked, readMarker, writeMarker, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -61,6 +61,8 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   const kids = useMemo(() => [...new Set(childIds.filter(Boolean))], [childIds.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = `${col.remote ? uid : "local"}:${name}:${kids.join("|")}`;
   const [legacy, setLegacy] = useState<{ key: string; marker: ScopeMarker; rows: LegacyRows<T>[]; complete: string[] } | null>(null);
+  // Bumped after each carry: the old rows are read again under the stored marker (adoptStoredMarker).
+  const [reread, setReread] = useState(0);
   // prefer, stamp and merge are module-level functions in every caller (stable across renders).
   const { prefer, stamp, merge } = opts;
 
@@ -83,7 +85,7 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
       if (live) setLegacy({ key, marker, rows, complete });
     })();
     return () => { live = false; };
-  }, [key, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, enabled, reread]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = legacy && legacy.key === key ? legacy : null;
   const changedAt = useMemo(() => changedAtOf(name) as (row: T) => string | undefined, [name]);
@@ -122,7 +124,10 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
           ...(Object.keys(sources).length ? { sources } : {}),
         };
         const stored = await writeMarker(uid, name, marker);
-        setLegacy((l) => (l && l.key === lock ? { ...l, marker: stored } : l));
+        // The stored marker may name old rows this snapshot never saw: no deletion is read from
+        // the old snapshot under it, and the old rows are read again (adoptStoredMarker).
+        setLegacy((l) => (l && l.key === lock ? adoptStoredMarker(l, stored) : l));
+        setReread((n) => n + 1);
       } catch {
         /* the old rows stay readable; the next confirmed read carries them again */
       } finally {

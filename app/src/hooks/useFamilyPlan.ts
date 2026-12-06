@@ -287,12 +287,10 @@ export function useFamilyPlan(childId: string) {
     const item = find(id);
     if (!item) return false;
     try {
+      // A2-03: an edit keeps the children the date names. A new title never adds one: that
+      // would show the date to an adult whose consent covers only the added child.
       const next = editDate(item, patch, me.uid, new Date().toISOString(), reaskNote);
-      // A2-03: a renamed date that now names a child concerns that child too (never drops one).
-      const named = patch.title ? childrenNamedIn(patch.title, kidsRef.current) : [];
-      const had = Array.isArray(item.childIds) ? item.childIds : [];
-      const childIds = [...new Set([...had, ...named])];
-      return commit("edited", [childIds.length !== had.length ? { ...next, childIds } : next], 1);
+      return commit("edited", [next], 1);
     } catch {
       setError(true);
       return false;

@@ -274,31 +274,31 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(fx.docs.has(`users/${UID}/parentSavedLearn/serve-and-return`)).toBe(true);
   });
 
-  it("A2-03 review 4: a family date whose Hebrew title names the child with a prefix goes with the child; the sibling's and the family's stay", async () => {
+  it("A2-03 review 5: a family date (no childIds) stays whatever its title says; only dates naming the child by id change", async () => {
     const home = `users/${UID}/householdPlanDates`;
-    fx.docs.set(base(CHILD), { id: CHILD, name: "דילן" });
-    fx.docs.set(base(SIBLING), { id: SIBLING, name: "לני" });
-    fx.docs.set(`${home}/pickup`, { id: "pickup", title: "איסוף לדילן מהגן" });
-    fx.docs.set(`${home}/class`, { id: "class", title: "ודילן לחוג" });
-    fx.docs.set(`${home}/party`, { id: "party", title: "יום הולדת ללני" });
+    fx.docs.set(base(CHILD), { id: CHILD, name: "לי" });
+    fx.docs.set(base(SIBLING), { id: SIBLING, name: "דילן" });
+    fx.docs.set(`${home}/bag`, { id: "bag", title: "להביא את התיק שלי" });
+    fx.docs.set(`${home}/pickup`, { id: "pickup", title: "איסוף ללי מהגן" });
     fx.docs.set(`${home}/family`, { id: "family", title: "אסיפת הורים" });
+    fx.docs.set(`${home}/hers`, { id: "hers", title: "חוג", childIds: [CHILD] });
     const receipt = await eraseEverything(UID, CHILD);
-    expect(receipt.sinks!["household:planDates"]).toBe(2);
-    expect(fx.docs.has(`${home}/pickup`)).toBe(false);
-    expect(fx.docs.has(`${home}/class`)).toBe(false);
-    expect(fx.docs.has(`${home}/party`)).toBe(true);
-    expect(fx.docs.has(`${home}/family`)).toBe(true);
+    expect(receipt.sinks!["household:planDates"]).toBe(1);
+    expect(fx.docs.has(`${home}/hers`)).toBe(false);
+    expect(fx.docs.get(`${home}/bag`)).toEqual({ id: "bag", title: "להביא את התיק שלי" });
+    expect(fx.docs.get(`${home}/pickup`)).toEqual({ id: "pickup", title: "איסוף ללי מהגן" });
+    expect(fx.docs.get(`${home}/family`)).toEqual({ id: "family", title: "אסיפת הורים" });
   });
 
-  it("A2-03 review 4 (sandbox): the device's household dates are read the same way", async () => {
+  it("A2-03 review 5 (sandbox): the device's household dates are read the same way", async () => {
     fx.firebaseEnabled = false;
     fx.docs.clear();
-    local.setItem("arbor.children", JSON.stringify([{ id: CHILD, name: "דילן" }, { id: SIBLING, name: "לני" }]));
+    local.setItem("arbor.children", JSON.stringify([{ id: CHILD, name: "אביב" }, { id: SIBLING, name: "לני" }]));
     const key = "arbor.householdPlanDates.@household";
-    local.setItem(key, JSON.stringify([{ id: "pickup", title: "איסוף לדילן מהגן" }, { id: "party", title: "יום הולדת ללני" }]));
+    local.setItem(key, JSON.stringify([{ id: "spring", title: "טיול באביב" }, { id: "hers", title: "חוג", childIds: [CHILD] }, { id: "party", title: "יום הולדת ללני", childIds: [SIBLING] }]));
     const receipt = await eraseEverything(undefined, CHILD);
     expect(receipt.sinks!["household:planDates"]).toBe(1);
-    expect(JSON.parse(local.getItem(key)!)).toEqual([{ id: "party", title: "יום הולדת ללני" }]);
+    expect(JSON.parse(local.getItem(key)!)).toEqual([{ id: "spring", title: "טיול באביב" }, { id: "party", title: "יום הולדת ללני", childIds: [SIBLING] }]);
   });
 
   it("every registered non-subcollection sink is on the receipt (the registry and the receipt cannot drift)", async () => {

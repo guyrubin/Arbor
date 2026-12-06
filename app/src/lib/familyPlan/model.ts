@@ -305,9 +305,11 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
 /** The asker takes the date themself. Closes an open request to someone else. */
 /**
  * A2-03: the children a new date concerns. In a one-child household every date is that
- * child's. Otherwise the children whose first name the title says as a word ("Return
+ * child's. Otherwise the children whose first name the title says as a name ("Return
  * Dylan's visit form" → Dylan); a title naming none is the family's ([]). Nothing is
- * guessed beyond the words the parent or the message used.
+ * guessed beyond the words the parent or the message used, and an ordinary word is never
+ * read as a name: a wrong name shows a sibling's date to an adult whose consent covers
+ * only the named child (coParentSeesDate), so a doubtful match names no one.
  */
 export function childrenNamedIn(title: string, children: readonly { id: string; name?: string | null }[]): string[] {
   const kids = children.filter((c) => c && typeof c.id === "string" && c.id);
@@ -317,26 +319,41 @@ export function childrenNamedIn(title: string, children: readonly { id: string; 
 }
 
 /**
- * Hebrew attaches its one-letter prepositions and conjunctions to the word they
- * govern (ו and, ב in, ל to/for, מ from, ש that, כ as, ה the), up to four deep
- * ("וכשלדילן": and when Dylan; "ולדילן": and for Dylan). A Hebrew name with such a
- * prefix is still that name ("ללני" → לני, "ודילן" → דילן).
+ * Hebrew attaches its one-letter prepositions and conjunctions to the word they govern;
+ * the ones that come before a given name are ו and, ל to/for, ש that, כ as/when and מ from,
+ * up to four deep ("וכשלדילן": and when Dylan; "ולדילן": and for Dylan; "ללני" → לני).
+ * Not ה (the article never comes before a name) and not ב (in: "בגיל", "באביב" are words).
  */
-const HE_PREFIX = /^[ובלמשכה]{1,4}$/u;
+const HE_NAME_PREFIX = /^[ולשכמ]{1,4}$/u;
 const HEBREW = /^\p{Script=Hebrew}/u;
+const UPPER = /^\p{Lu}/u;
+/** A Hebrew name shorter than this is an everyday word too often (לי, ים, טל, גל, חן): never read from a title. */
+const HE_MIN_NAME = 3;
+/**
+ * Given names that are also everyday words ("טיול אביב", "חיסון לגיל 3", "Will you bring…",
+ * "May 3 dentist"): never read from a title. A date the parent means for that child still
+ * shows to them; it is filed as the family's, which no co-parent sees on a partial grant.
+ */
+const WORD_NAMES: ReadonlySet<string> = new Set([
+  "אביב", "גיל", "אור", "שקד", "נועם", "הדר", "שחר", "יער", "רון", "דור", "אגם", "ענבר", "דקל", "ברק", "אלון", "ארז",
+  "אילן", "רותם", "אורן", "תמר", "שירה", "רינה", "נגה", "גפן", "זיו", "עמית", "אושר", "נוי", "חיים", "יונה", "אדם", "אלה",
+  "שמחה", "תהילה", "מעיין", "שגיא", "עוז", "אמת", "שלום", "שני", "שלי",
+  "may", "will", "june", "april", "august", "mark", "grace", "hope", "joy", "rose", "faith", "summer", "autumn", "art",
+  "bill", "sky", "river", "dawn",
+]);
 
-const titleWords = (title: string): string[] => String(title ?? "").toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** The title's words, original case kept (an English name is a capitalised word). */
+const titleWords = (title: string): string[] => String(title ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 function wordsName(words: readonly string[], name: string | null | undefined): boolean {
   const first = String(name ?? "").trim().toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)[0];
-  if (!first) return false;
-  const hebrew = HEBREW.test(first);
-  return words.some((w) => w === first || (hebrew && w.length > first.length && w.endsWith(first) && HE_PREFIX.test(w.slice(0, w.length - first.length))));
-}
-
-/** A2-03 erase: does this title name the child (first name as a word, Hebrew prefixes allowed)? */
-export function titleNamesChild(title: unknown, name: string | null | undefined): boolean {
-  return typeof title === "string" && wordsName(titleWords(title), name);
+  if (!first || WORD_NAMES.has(first)) return false;
+  if (HEBREW.test(first)) {
+    if ([...first].length < HE_MIN_NAME) return false;
+    return words.some((w) => w === first || (w.length > first.length && w.endsWith(first) && HE_NAME_PREFIX.test(w.slice(0, w.length - first.length))));
+  }
+  // Other scripts: the whole word, written as a name (capitalised where the script has case).
+  return words.some((w) => w.toLocaleLowerCase() === first && (UPPER.test(w) || w.toLocaleLowerCase() === w.toLocaleUpperCase()));
 }
 
 export function takeIt(item: FamilyPlanDate, me: FamilyPlanAdult, nowIso: string): FamilyPlanDate {

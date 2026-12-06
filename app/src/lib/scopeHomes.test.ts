@@ -2,6 +2,8 @@
  * A2-03 (household scope) — the lazy copy-forward: read the new home first, fall back to the
  * old per-child rows of each child not yet carried, never delete. Synthetic data only.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, PARENT_LEARN_READS_COLLECTION, PARENT_SAVED_LEARN_COLLECTION,
@@ -293,10 +295,10 @@ describe("A2-03 review · a late old write meets the household copy (A), deletio
   });
 });
 
-describe("A2-03 (review 4) · Hebrew names with a prefix, and an erase that reads the title", async () => {
-  const { childrenNamedIn, titleNamesChild } = await import("./familyPlan/model");
+describe("A2-03 (review 4, 5) · Hebrew names with a prefix; an erase never reads the title", async () => {
+  const { childrenNamedIn } = await import("./familyPlan/model");
   const kids = [{ id: "d", name: "דילן" }, { id: "l", name: "לני" }];
-  it("a Hebrew title ties the date to the child its prefixed name names (ל/ב/ו/מ/ש/כ/ה, up to four)", () => {
+  it("a Hebrew title ties the date to the child its prefixed name names (ו/ל/ש/כ/מ, up to four)", () => {
     expect(childrenNamedIn("יום הולדת ללני", kids)).toEqual(["l"]);
     expect(childrenNamedIn("רופא שיניים לדילן", kids)).toEqual(["d"]);
     expect(childrenNamedIn("חוג של דילן ולני", kids)).toEqual(["d", "l"]);
@@ -307,18 +309,52 @@ describe("A2-03 (review 4) · Hebrew names with a prefix, and an erase that read
     expect(childrenNamedIn("אסיפת הורים", kids)).toEqual([]);
     expect(childrenNamedIn("קלני", kids)).toEqual([]);
     expect(childrenNamedIn("ולללללני", kids)).toEqual([]);
-    // English is unchanged: a word, never a prefix.
+    // The article and "in" never come before a name.
+    expect(childrenNamedIn("הדילן", kids)).toEqual([]);
+    expect(childrenNamedIn("בדילן", kids)).toEqual([]);
+    // English: a capitalised word, never a prefix.
     expect(childrenNamedIn("Leni's party", [{ id: "d", name: "Dylan" }, { id: "l", name: "Leni" }])).toEqual(["l"]);
     expect(childrenNamedIn("Bleni fair", [{ id: "d", name: "Dylan" }, { id: "l", name: "Leni" }])).toEqual([]);
-    expect(titleNamesChild("איסוף לדילן", "דילן")).toBe(true);
-    expect(titleNamesChild(undefined, "דילן")).toBe(false);
   });
 
-  it("the erase takes a family date whose title names the child (stored before the fix), and leaves the rest", () => {
-    const rows = [d("he", "איסוף לדילן מהגן"), d("he2", "ודילן לחוג"), d("fam", "אסיפת הורים"), d("leni", "יום הולדת ללני"), d("shared", "חוג של דילן ולני", ["l"])];
-    expect(householdAfterChildErase(rows, "d", "דילן")).toEqual({ rewrite: [], remove: ["he", "he2"] });
-    // Without a name only ids decide (the earlier behaviour).
-    expect(householdAfterChildErase(rows, "d")).toEqual({ rewrite: [], remove: [] });
+  it("review 5: an everyday word never names a child (the over-match leaked a sibling's date and erased family dates)", () => {
+    const he = (name: string) => [{ id: "d", name: "דילן" }, { id: "x", name }];
+    // Short Hebrew names behind a prefix: שלי / בלי (לי), מים / הים (ים), בטל (טל).
+    expect(childrenNamedIn("דילן רופא שיניים, בלי אוכל לפני", he("לי"))).toEqual(["d"]);
+    expect(childrenNamedIn("להביא את התיק שלי", he("לי"))).toEqual([]);
+    expect(childrenNamedIn("תזכיר לי", he("לי"))).toEqual([]);
+    expect(childrenNamedIn("בקבוק מים", he("ים"))).toEqual([]);
+    expect(childrenNamedIn("יום כיף בים", he("ים"))).toEqual([]);
+    expect(childrenNamedIn("החוג בטל", he("טל"))).toEqual([]);
+    // Names that are words: באביב / אביב (spring), בגיל / לגיל (age).
+    expect(childrenNamedIn("טיול באביב", he("אביב"))).toEqual([]);
+    expect(childrenNamedIn("טיול אביב", he("אביב"))).toEqual([]);
+    expect(childrenNamedIn("חיסון בגיל 4", he("גיל"))).toEqual([]);
+    expect(childrenNamedIn("חיסון לגיל 4", he("גיל"))).toEqual([]);
+    // English: a lower-case word is not a name, and a name that is a month or a verb is never read.
+    const en = (name: string) => [{ id: "d", name: "Dylan" }, { id: "x", name }];
+    expect(childrenNamedIn("Who will bring snacks", en("Will"))).toEqual([]);
+    expect(childrenNamedIn("Will you bring snacks", en("Will"))).toEqual([]);
+    expect(childrenNamedIn("Payment may be due", en("May"))).toEqual([]);
+    expect(childrenNamedIn("May 3 dentist", en("May"))).toEqual([]);
+    expect(childrenNamedIn("bring the leni form", [{ id: "d", name: "Dylan" }, { id: "l", name: "Leni" }])).toEqual([]);
+  });
+
+  it("review 5: the co-parent of the over-matched child does not see the sibling's date", async () => {
+    const { coParentSeesDate } = await import("./familyPlan/coParentView");
+    const { createDate } = await import("./familyPlan/model");
+    const household = [{ id: "dylan", name: "דילן" }, { id: "li", name: "לי" }];
+    const title = "דילן רופא שיניים, בלי אוכל לפני";
+    const date = createDate({ id: "x", kind: "event", title, date: "2099-12-01", origin: "manual", childIds: childrenNamedIn(title, household) }, "owner-1", "2026-12-01T08:00:00.000Z");
+    expect(date.childIds).toEqual(["dylan"]);
+    expect(coParentSeesDate(date, "co-li", ["li"], ["dylan", "li"])).toBe(false);
+  });
+
+  it("the erase takes only dates naming the child by id; a family date stays whatever its title says", () => {
+    const rows = [d("he", "איסוף לדילן מהגן"), d("he2", "ודילן לחוג"), d("fam", "אסיפת הורים"), d("mine", "להביא את התיק שלי"), d("spring", "טיול באביב"), d("only", "חוג", ["d"]), d("shared", "חוג של דילן ולני", ["d", "l"])];
+    expect(householdAfterChildErase(rows, "d")).toEqual({ rewrite: [{ ...rows[6], childIds: ["l"] }], remove: ["only"] });
+    expect(householdAfterChildErase(rows, "li")).toEqual({ rewrite: [], remove: [] });
+    expect(householdAfterChildErase(rows, "aviv")).toEqual({ rewrite: [], remove: [] });
   });
 });
 
@@ -354,5 +390,57 @@ describe("A2-03 (review 4) · each child's usual-week record survives the first 
     const b = { id: "x", title: "new", updatedAt: "2026-11-20T08:00:00.000Z" };
     expect(homeFirst<typeof a>([], [{ childId: "dylan", rows: [a] }, { childId: "leni", rows: [b] }], [], { changedAt: t }).rows.map((x) => x.title)).toEqual(["new"]);
     expect(homeFirst<typeof a>([], [{ childId: "dylan", rows: [b] }, { childId: "leni", rows: [a] }], [], { changedAt: t }).rows.map((x) => x.title)).toEqual(["new"]);
+  });
+});
+
+describe("A2-03 review 5 · a carry's stored marker never pairs with an older snapshot of the old rows", async () => {
+  const { adoptStoredMarker, dropCarriedChild, mergeMarkers } = await import("./scopeHomes");
+  const { createDate } = await import("./familyPlan/model");
+  type P = import("./familyPlan/model").FamilyPlanDate;
+  const at = (r: P) => r.updatedAt;
+  const T0 = "2026-11-20T08:00:00.000Z";
+  const T1 = "2026-11-21T08:00:00.000Z";
+  const T2 = "2026-11-22T08:00:00.000Z";
+  const row = (id: string, t: string): P => ({ ...createDate({ id, kind: "event", title: `Synthetic ${id}`, date: "2099-12-01", origin: "manual" }, "owner-1", t), updatedAt: t });
+  const opts = (marker: { carriedAt: Record<string, string>; sources?: Record<string, Record<string, string>> }, complete: string[]) =>
+    ({ stamp: stampChild, changedAt: at, carriedAt: marker.carriedAt, sources: marker.sources, complete, dropChild: dropCarriedChild });
+
+  it("device 1's snapshot predates an old client's write that device 2 carried: X is never deleted, and stays", () => {
+    // A was carried with Z. Device 1 reads A's old rows [Z, L] against M0.
+    const M0 = { children: ["a"], carriedAt: { a: T0 }, sources: { a: { z: T0 } } };
+    const Z = row("z", T0), L = row("l", T1), X = row("x", T2);
+    const snapshot = { key: "k", marker: M0, rows: [{ childId: "a", rows: [Z, L] }], complete: ["a"] };
+    // An old client writes X; device 2 reads [Z, L, X] and carries L and X.
+    const dev2 = homeFirst<P>([stampChild(Z, "a")], [{ childId: "a", rows: [Z, L, X] }], M0.children, opts(M0, ["a"]));
+    expect(dev2.copyForward.map((r) => r.id).sort()).toEqual(["l", "x"]);
+    let stored = mergeMarkers(M0, { children: ["a"], carriedAt: { ...M0.carriedAt, ...dev2.watermarks }, sources: { a: { ...M0.sources.a, ...dev2.ledger.a } } });
+    const household = [stampChild(Z, "a"), ...dev2.copyForward];
+    // Device 1 carries L from its snapshot and writes its marker; writeMarker returns the merged one.
+    const dev1 = homeFirst<P>([stampChild(Z, "a")], snapshot.rows, M0.children, opts(M0, ["a"]));
+    stored = mergeMarkers(stored, { children: ["a"], carriedAt: { ...M0.carriedAt, ...dev1.watermarks }, sources: { a: { ...M0.sources.a, ...dev1.ledger.a } } });
+    expect(stored.sources?.a).toEqual({ z: T0, l: T1, x: T2 });
+    // The hazard: the stale snapshot read whole under the stored marker reads X as deleted at its source.
+    const hazard = homeFirst<P>(household, snapshot.rows, stored.children, opts(stored, snapshot.complete));
+    expect(hazard.remove).toEqual(["x"]);
+    // The fix: the stored marker is adopted with no child read whole, so nothing is deleted from it.
+    const adopted = adoptStoredMarker(snapshot, stored);
+    expect(adopted.marker).toBe(stored);
+    expect(adopted.complete).toEqual([]);
+    expect(adopted.rows).toBe(snapshot.rows);
+    const safe = homeFirst<P>(household, adopted.rows, adopted.marker.children, opts(adopted.marker, adopted.complete));
+    expect(safe.remove).toEqual([]);
+    expect(safe.rows.map((r) => r.id).sort()).toEqual(["l", "x", "z"]);
+    // The re-read that follows sees X at its source: nothing deleted, nothing carried twice.
+    const fresh = homeFirst<P>(household, [{ childId: "a", rows: [Z, L, X] }], stored.children, opts(stored, ["a"]));
+    expect(fresh.remove).toEqual([]);
+    expect(fresh.copyForward).toEqual([]);
+    expect(fresh.rows.map((r) => r.id).sort()).toEqual(["l", "x", "z"]);
+  });
+
+  it("the hook adopts the stored marker that way and reads the old rows again after every carry", () => {
+    const src = readFileSync(join(__dirname, "../hooks/useScopedCollection.ts"), "utf8");
+    expect(src).toMatch(/const stored = await writeMarker\([^)]*\);\s*(\/\/[^\n]*\n\s*)*setLegacy\(\(l\) => \(l && l\.key === lock \? adoptStoredMarker\(l, stored\) : l\)\);\s*setReread\(\(n\) => n \+ 1\);/);
+    expect(src).toMatch(/\}, \[key, enabled, reread\]\);/);
+    expect(src).not.toMatch(/\{ \.\.\.l, marker: stored \}/);
   });
 });
