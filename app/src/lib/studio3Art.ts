@@ -124,5 +124,11 @@ export const STUDIO3_STAGE = {
   moments: "/visuals/studio-v2/adventures/canal-pieces-v2.webp",
 } as const;
 
+/** KS-08 Cozy World (A2-09): the board's lamp (KS-05-Worlds, bop/item-lamp), the shipped Bop item
+ *  that stands on the cozy room's table. Already on disk; no new art. */
+export const STUDIO3_COZY = {
+  lamp: { src: "/visuals/studio-v2/bop/item-lamp.webp", aspect: 245 / 300 },
+} as const;
+
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */
 export const STUDIO3_VALLEY = { wide: STUDIO_VALLEY.wide.src, wide480: STUDIO_VALLEY.wide.src480, tall: STUDIO_VALLEY.tall.src, tall480: STUDIO_VALLEY.tall.src480 } as const;

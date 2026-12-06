@@ -1,7 +1,9 @@
 /** KS3-I C4 (DUP-08): the 3.0 valley and its three v30 portals read the Studio's own art table
  *  (kidThemeManifest), so a URL has one source. The rendered URLs and crops are unchanged. */
 import { describe, expect, it } from "vitest";
-import { STUDIO3_PORTALS, STUDIO3_VALLEY } from "./studio3Art";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { STUDIO3_COZY, STUDIO3_PORTALS, STUDIO3_VALLEY } from "./studio3Art";
 import { STUDIO_VALLEY, kidArt } from "./kidThemeManifest";
 
 describe("studio3Art: one source for the valley and the v30 portals", () => {
@@ -25,5 +27,9 @@ describe("studio3Art: one source for the valley and the v30 portals", () => {
     expect(sky?.src).toBe(STUDIO_VALLEY.wide.src);
     expect(sky?.src480).toBe(STUDIO3_VALLEY.wide480);
     expect(STUDIO_VALLEY.wide).toMatchObject({ width: 1536, height: 1024 });
+  });
+  it("A2-09: the cozy room's lamp comes from here (B-KID-70 c), the shipped Bop lamp on disk", () => {
+    expect(STUDIO3_COZY.lamp.src).toBe("/visuals/studio-v2/bop/item-lamp.webp");
+    expect(existsSync(path.join(__dirname, "..", "..", "public", STUDIO3_COZY.lamp.src))).toBe(true);
   });
 });

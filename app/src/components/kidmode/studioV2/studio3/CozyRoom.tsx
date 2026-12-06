@@ -1,12 +1,13 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COZY_START, cozyLine, cozyRoomCopy, cozyTimeLabel, readCozyRoom, toggleCozy, writeCozyRoom, type CozyChange, type CozyRoomState } from "./cozyRoomModel";
+import { STUDIO3_COZY } from "../../../../lib/studio3Art";
 import "./cozyRoom.css";
 
 /** The kept rug and bowl load only in Cozy World (their maker drawings are their own chunk). */
 const CozyKept = lazy(() => import("./CozyKept"));
 
 /** The board's lamp (KS-05-Worlds KS-08: bop/item-lamp), standing on the table by the bottles. */
-const COZY_LAMP = { src: "/visuals/studio-v2/bop/item-lamp.webp", aspect: 245 / 300, x: 57, y: 70.5, h: 13 } as const;
+const COZY_LAMP = { ...STUDIO3_COZY.lamp, x: 57, y: 70.5, h: 13 } as const;
 /** The little lights (the board's nine), strung round the top of the round window. The board hangs
  *  them in a row along the top edge; in the 3.0 room the kid bar floats over that edge (and on a
  *  phone covers it), so the string follows the window frame, where every screen shows it. Plate
