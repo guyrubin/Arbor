@@ -42,7 +42,8 @@ const noop = () => {};
 const store = new Map<string, string>();
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
 const home = (onRoom: (r: string) => void = noop) => renderToStaticMarkup(<Studio3Home onRoom={onRoom as never} onGarage={noop} onWorld={noop} onCollection={noop} onBooks={noop} onExit={noop} onQuest={noop} />);
-const takeMe = () => h.buttons.filter((b) => b["data-studio3-take-me"] !== undefined).at(-1) as { onClick: () => void; "data-studio3-take-me": string } | undefined;
+/** With no creation to continue, Let's play goes where the guide suggests (no "Take me" repeating it). */
+const takeMe = () => h.buttons.filter((b) => b["data-studio3-play"] !== undefined).at(-1) as { onClick: () => void; "data-studio3-play": string } | undefined;
 
 beforeEach(() => {
   h.lang = "en"; h.months = 84; h.buttons = []; store.clear(); resetMissionsFlagForTests(); resetValleyForTests(); mysteryWrite(null);
@@ -52,45 +53,45 @@ afterEach(() => { vi.unstubAllGlobals(); resetMissionsFlagForTests(); resetValle
 
 describe.each(["en", "he"] as const)("the valley bubble (%s)", (lang) => {
   const c = valleyCopy(lang);
-  it("one bubble, one ask, one button; it rings the mission's room card", () => {
+  it("one bubble, one ask; Let's play takes it (no Take me repeating it); it rings the mission's room card", () => {
     h.lang = lang;
     const html = home();
     expect(html.match(/s3-home__bubble/g)).toHaveLength(1);
-    expect(html).toContain('data-s3-hint="valley:lantern"');
-    expect(html).toContain(esc(c.invite.lantern));
-    expect(html).toContain('data-studio3-take-me="valley:lantern"');
-    expect(html).toContain(esc(c.go));
+    expect(html).toContain('data-s3-hint="valley:lantern-run"');
+    expect(html).toContain(esc(c.invite["lantern-run"]));
+    expect(html).toContain('data-studio3-play="valley:lantern-run"');
+    expect(html).not.toContain("data-studio3-take-me");
     expect(html).toMatch(/data-studio3-portal="toybox"[^>]*data-suggested="true"/);
   });
-  it("its button opens the Toybox straight on the Lantern Run", () => {
+  it("Let's play opens the Toybox straight on the Lantern Run", () => {
     h.lang = lang;
     const opened: string[] = [];
     home((r) => opened.push(r));
     takeMe()!.onClick();
     expect(opened).toEqual(["toybox"]);
-    expect(valleyLaunchFor("toybox")).toBe("lantern");
+    expect(valleyLaunchFor("toybox")).toBe("lantern-run");
   });
 });
 
 describe("rotation and eligibility on the home", () => {
   it("the next visit after a launch asks for the next mission; a finished one steps aside", () => {
     home((r) => void r); takeMe()!.onClick();
-    expect(home()).toContain('data-s3-hint="valley:festival"');
-    markValleyFinished("kid", "festival");
-    expect(home()).toContain('data-s3-hint="valley:mystery"');
+    expect(home()).toContain('data-s3-hint="valley:valley-festival"');
+    markValleyFinished("kid", "valley-festival");
+    expect(home()).toContain('data-s3-hint="valley:missing-sign"');
   });
   it("the trail mission starts its trip and opens the trail", () => {
-    markValleyFinished("kid", "lantern"); markValleyFinished("kid", "festival");
+    markValleyFinished("kid", "lantern-run"); markValleyFinished("kid", "valley-festival");
     const opened: string[] = [];
     home((r) => opened.push(r)); takeMe()!.onClick();
     expect(opened).toEqual(["trail"]); expect(mysteryRead("kid")?.stage).toBe("invite");
   });
   it("a five-year-old (60 m) is never asked to the trail", () => {
     h.months = 60;
-    markValleyFinished("kid", "lantern"); markValleyFinished("kid", "festival");
+    markValleyFinished("kid", "lantern-run"); markValleyFinished("kid", "valley-festival");
     const html = home();
-    expect(html).not.toContain("valley:mystery");
-    expect(html).toMatch(/data-s3-hint="valley:(lantern|festival)"/);
+    expect(html).not.toContain("valley:missing-sign");
+    expect(html).toMatch(/data-s3-hint="valley:(lantern-run|valley-festival)"/);
   });
   it("108 months or an unknown age: no mission fits, the bubble is the room suggestion it was", () => {
     for (const m of [108, null]) {

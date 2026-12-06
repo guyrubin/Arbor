@@ -165,13 +165,14 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const railKind = !planLoaded ? "pending" : plan ? "plan" : !made.loaded ? "pending" : creation ? "continue" : "quest";
   const nextQuestStep = quest.loaded && !quest.completed ? questCopy.steps[quest.steps.length] : null;
   // Valley Missions (missions/discover): one age-eligible mission's ask leads the guide's
-  // suggestions; its button opens that room straight on the mission. Session-local rotation.
+  // suggestions after whatever the rail displaced (a creation, the quest); Let's play, or "Take me" beside a
+  // Continue, opens that room straight on the mission. Session-local rotation.
   const valleyId = valleyInvite(valleyMissionsFor(childProfile, lang, rooms), valleyFinished(childProfile.id), valleyTurn(childProfile.id));
   const valleyHint: SproutHint[] = valleyId ? [{ key: `valley:${valleyId}`, line: valleyCopy(lang).invite[valleyId], go: () => launchValleyMission(valleyId, childProfile.id, onRoom) }] : [];
   const hints: SproutHint[] = [
-    ...valleyHint,
     ...(creation && railKind === "plan" ? [{ key: "continue", line: copy.today.waiting[creation.kind], go: continueCreation }] : []),
     ...((railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
+    ...valleyHint,
     ...rooms.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => onRoom(room) })),
   ];
   const sproutHint = hints[hint % hints.length];
@@ -188,7 +189,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // in the evening); the rail keeps the plan's name and its two buttons.
   const planInBubble = !!planLine && !guided;
   const valleyShown = !!valleyId && sproutHint.key === `valley:${valleyId}`;
-  const takeMe = !planInBubble && (sproutHint.key !== primaryKey || valleyShown);
+  const takeMe = !planInBubble && sproutHint.key !== primaryKey;
   const nextHint = () => {
     // The first tap over the plan's line brings in the first suggestion; after that each moves on.
     if (planInBubble) { setGuided(true); return sproutHint.line; }

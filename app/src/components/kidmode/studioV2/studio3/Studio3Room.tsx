@@ -126,10 +126,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const [launch] = useState(() => valleyLaunchFor(room));
   useEffect(() => { clearValleyLaunch(); }, []);
   const valleyNext = (current: ValleyMissionId) => valley ? <ValleyNext current={current} child={childProfile} lang={lang} rooms={valley.rooms} onOpenRoom={valley.openRoom} /> : null;
-  const [mission, setMission] = useState(launch === "lantern");
+  const [mission, setMission] = useState(launch === "lantern-run");
   // Valley Missions: The Valley Festival's flag on the Story Stage (missions switch + Stitch Garden's fit).
   const festivalOn = room === "story" && missionsFlagOn() && festivalFits(childProfile, lang);
-  const [festival, setFestival] = useState(launch === "festival");
+  const [festival, setFestival] = useState(launch === "valley-festival");
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
@@ -314,7 +314,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     setLine(lantern.entryLine);
   };
   if (mission && lantern) return <Suspense fallback={<KidStageFallback studio />}>
-    <LanternRun child={childProfile} lang={lang} onLeave={() => { setMission(false); setLine(copy.rooms[room].host); }} next={valleyNext("lantern")} />
+    <LanternRun child={childProfile} lang={lang} onLeave={() => { setMission(false); setLine(copy.rooms[room].host); }} next={valleyNext("lantern-run")} />
   </Suspense>;
 
   return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} onPointerDownCapture={onGamePiecePointerDown}>
@@ -393,8 +393,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
-    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("festival")} />}
-    {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("mystery")} />}
+    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
+    {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}
   </section>;
 }
 export { Studio3Room };

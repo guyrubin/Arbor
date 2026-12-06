@@ -21,17 +21,17 @@ import { festivalFits } from "../festival/festivalRules";
 import { mysteryOffer, mysteryStart } from "../mystery/mysteryMission";
 import { mysteryRead, mysteryWrite } from "../mystery/mysteryStore";
 
-export type ValleyMissionId = "lantern" | "festival" | "mystery";
+export type ValleyMissionId = "lantern-run" | "valley-festival" | "missing-sign";
 /** The valley's order (also the rotation's order). */
-export const VALLEY_MISSIONS: readonly ValleyMissionId[] = ["lantern", "festival", "mystery"];
+export const VALLEY_MISSIONS: readonly ValleyMissionId[] = ["lantern-run", "valley-festival", "missing-sign"];
 /** The room each mission stands in. */
-export const VALLEY_MISSION_ROOM: Readonly<Record<ValleyMissionId, Studio3RoomId>> = { lantern: "toybox", festival: "story", mystery: "trail" };
+export const VALLEY_MISSION_ROOM: Readonly<Record<ValleyMissionId, Studio3RoomId>> = { "lantern-run": "toybox", "valley-festival": "story", "missing-sign": "trail" };
 
 /** Does this mission's own entry show for this child (switch on, its gate)? The room is not checked. */
 export function valleyMissionFits(id: ValleyMissionId, child: AgedChild | null | undefined, lang: StudioLanguage, now?: Date): boolean {
   if (!missionsFlagOn()) return false;
-  if (id === "lantern") return lanternEntryOffered(child, lang, now);
-  if (id === "festival") return festivalFits(child, lang, now);
+  if (id === "lantern-run") return lanternEntryOffered(child, lang, now);
+  if (id === "valley-festival") return festivalFits(child, lang, now);
   return !!mysteryOffer(child, lang, now);
 }
 
@@ -90,8 +90,8 @@ export function clearValleyLaunch(): void { pending = null; }
  *  "Not now"). The Missing Sign's invite is its trip's first stage; a trip already under way is
  *  kept as it is. `from` is the mission whose ending offered this one: a finished trail trip ends. */
 export function launchValleyMission(id: ValleyMissionId, childId: string, openRoom: (room: Studio3RoomId) => void, from?: ValleyMissionId, now = Date.now()): void {
-  if (from === "mystery") mysteryWrite(null);
-  if (id === "mystery") { if (!mysteryRead(childId, now)) mysteryWrite(mysteryStart(childId, now)); }
+  if (from === "missing-sign") mysteryWrite(null);
+  if (id === "missing-sign") { if (!mysteryRead(childId, now)) mysteryWrite(mysteryStart(childId, now)); }
   else pending = { id, at: now };
   advanceTurn(childId);
   openRoom(VALLEY_MISSION_ROOM[id]);
