@@ -13,6 +13,12 @@
  *   4. The card's own owner action ("Add to today"): the owner write lands in the
  *      child's action loop, the receipt ("Added to today") shows only after it, and the
  *      new step is visible where it lives (Now › Your next small step).
+ *   5. IA-04: Together's bedtime sheet (`#/practice?routine=bedtime`; "Start as a plan"
+ *      first if it is not running), step 1 marked so step 2 is current → the step's
+ *      "why" link → the bedtime Learn read → back, twice: browser Back, then the read's
+ *      own "Back to library". Each time the sheet reopens on the same step and text,
+ *      focus is on the current-step block, the child-scoped return marker is consumed.
+ *      Potty has no read: "Ask Arbor about this step" prefills the composer, sends nothing.
  *   No console errors, no horizontal overflow, at every step.
  *
  * KN-05 (automated part): axe-core is not a dependency (`npm ls axe-core` is empty), so
@@ -50,9 +56,9 @@ const started = Date.now();
 // ── Copy the journey reads (src/lib/i18n.ts, src/lib/i18nCompanion.ts, learn/learnCardsCore.ts).
 const COPY = {
   en: { query: 'tantrums', card: 'Tantrums are development, not defiance', close: 'Close conversation and return to the page',
-    add: 'Add to today', added: 'Added to today', tryToday: 'Next storm, try saying almost nothing.' },
+    add: 'Add to today', added: 'Added to today', tryToday: 'Next storm, try saying almost nothing.', readerBack: 'Back to library' },
   he: { query: 'התקפי זעם', card: 'התקפי זעם הם התפתחות, לא התרסה', close: 'סגירת השיחה וחזרה למסך',
-    add: 'הוספה להיום', added: 'נוסף להיום', tryToday: 'בסערה הבאה, נסו לומר כמעט כלום.' },
+    add: 'הוספה להיום', added: 'נוסף להיום', tryToday: 'בסערה הבאה, נסו לומר כמעט כלום.', readerBack: 'חזרה לספרייה' },
 };
 const CELLS = [390, 1440].flatMap((w) => ['en', 'he'].map((lang) => ({ w, h: w < 768 ? 844 : 900, lang })));
 
@@ -239,10 +245,80 @@ try {
     await noOverflow('Challenge plan');
     await page.screenshot({ path: path.join(output, `${id}-plan.png`) });
 
+    // ── IA-04 · a routine step's "why" door and the trip back (browser Back, then the reader's own back)
+    const sheet = page.locator('[data-testid="together-routine-sheet"][data-routine="bedtime"]');
+    const current = page.locator('[data-testid="routine-run-current"]');
+    const currentText = page.locator('[data-testid="routine-run-current-text"]');
+    const marker = () => page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('arbor.routineWhy.return.')));
+    const focusInCurrent = () => page.evaluate(() => { const c = document.querySelector('[data-testid="routine-run-current"]'); return !!c && !!document.activeElement && c.contains(document.activeElement); });
+    const openIndex = () => page.locator('[data-testid="routine-run-board"] ol button[role="switch"]').evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-checked') !== 'true'));
+    await page.evaluate(() => { location.hash = '#/practice?routine=bedtime'; });
+    await sheet.waitFor();
+    if (await page.locator('[data-testid="routine-run-board"]').count() === 0) {
+      await sheet.locator('[data-testid="together-routine-start"]').click(); // the app's own "Start as a plan"
+      await page.locator('[data-testid="routine-run-board"]').waitFor();
+    }
+    if (await openIndex() === 0) {
+      await page.locator('[data-testid="routine-run-current-done"]').click();
+      await page.waitForFunction(() => document.querySelector('[data-testid="routine-run-step-0"]')?.getAttribute('aria-checked') === 'true');
+      await page.locator('[data-testid="routine-run-current-done"]:not([disabled])').waitFor();
+    }
+    const stepIdx = await openIndex();
+    assert.equal(stepIdx, 1, `${id} IA-04 step 2 is current`);
+    const stepText = (await currentText.innerText()).trim();
+    const why = current.locator('[data-testid="routine-why-link"]');
+    assert.equal(await why.getAttribute('data-card'), 'bedtime-routine', `${id} IA-04 the why link names the bedtime read`);
+    await noOverflow('routine sheet, step 2');
+    const trips = [];
+    for (const via of ['browser-back', 'reader-back']) {
+      await why.click();
+      const heading = page.locator('[data-testid="learn-reader-heading"]');
+      await heading.waitFor();
+      assert.match(await page.evaluate(() => location.hash), /^#\/learn/, `${id} IA-04 ${via}: Learn route`);
+      assert.ok((await why.count()) === 0 || !(await why.isVisible()), `${id} IA-04 ${via}: left the sheet`);
+      assert.ok((await page.evaluate(() => Object.keys(sessionStorage).some((k) => k.startsWith('arbor.routineWhy.return.')))), `${id} IA-04 ${via}: marker written`);
+      await noOverflow(`Learn read (${via})`);
+      if (via === 'browser-back') await page.goBack();
+      else await page.getByRole('button', { name: L.readerBack, exact: true }).click();
+      await sheet.waitFor({ timeout: 10_000 });
+      await page.waitForFunction(() => { const c = document.querySelector('[data-testid="routine-run-current"]'); return !!c && c.contains(document.activeElement); }, null, { timeout: 5_000 }).catch(() => {});
+      assert.equal(await openIndex(), stepIdx, `${id} IA-04 ${via}: same step current`);
+      assert.equal((await currentText.innerText()).trim(), stepText, `${id} IA-04 ${via}: same step text`);
+      assert.ok(await focusInCurrent(), `${id} IA-04 ${via}: focus on the current step (got ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))})`);
+      assert.deepEqual(await marker(), [], `${id} IA-04 ${via}: marker consumed`);
+      await noOverflow(`routine sheet after ${via}`);
+      trips.push(via);
+    }
+    await page.screenshot({ path: path.join(output, `${id}-ia04-return.png`) });
+
+    // ── IA-04 · potty has no read: Ask Arbor prefilled, nothing sent
+    await page.evaluate(() => { location.hash = '#/practice'; });
+    await page.evaluate(() => { location.hash = '#/practice?routine=potty'; });
+    const potty = page.locator('[data-testid="together-routine-sheet"][data-routine="potty"]');
+    await potty.waitFor();
+    if (await potty.locator('[data-testid="routine-run-board"]').count() === 0) {
+      await potty.locator('[data-testid="together-routine-start"]').click();
+      await potty.locator('[data-testid="routine-run-board"]').waitFor();
+    }
+    assert.equal(await potty.locator('[data-testid="routine-why-link"]').count(), 0, `${id} IA-04 potty: no read link`);
+    const pottyStep = (await potty.locator('[data-testid="routine-run-current-text"]').innerText()).trim();
+    const beforeAsk = writes.length;
+    await potty.locator('[data-testid="routine-why-ask"]').click();
+    const pottyComposer = page.locator('.companion-conversation textarea');
+    await pottyComposer.waitFor();
+    const pottyDraft = (await pottyComposer.inputValue()).replace(/[⁦-⁩]/g, '');
+    assert.ok(pottyDraft.includes(pottyStep), `${id} IA-04 potty: composer prefilled with the step ("${pottyStep}" in "${pottyDraft}")`);
+    await page.waitForTimeout(800);
+    assert.deepEqual(writes.slice(beforeAsk), [], `${id} IA-04 potty: Ask sent nothing`);
+    await noOverflow('potty Ask');
+    await page.getByRole('button', { name: L.close, exact: true }).click();
+    await page.locator('.companion-conversation').waitFor({ state: 'hidden' });
+    assert.deepEqual(writes.slice(beforeAsk), [], `${id} IA-04 potty: closing sent nothing`);
+
     assert.deepEqual(errors, [], `${id} console errors`);
-    results.push({ cell: id, ok: true, ms: Date.now() - t0, record: leaf, draft, writesBeforeOwnerAction: 0, surfaces });
+    results.push({ cell: id, ok: true, ms: Date.now() - t0, record: leaf, draft, writesBeforeOwnerAction: 0, surfaces, ia04: { step: stepIdx + 1, trips, pottyDraft } });
     await context.close();
-    console.log(`  ${id}: journey ok · a11y ${surfaces.map((s) => `${s.surface} ${s.interactive}`).join(', ')} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    console.log(`  ${id}: journey ok · IA-04 ${trips.join('+')} + potty ok · a11y ${surfaces.map((s) => `${s.surface} ${s.interactive}`).join(', ')} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
 } finally {
   clearTimeout(watchdog);

@@ -137,12 +137,18 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   const dayHeadingId = useId();
   const currentRef = useRef<HTMLElement | null>(null);
   // V15 IA-04: back from a "why" read, focus lands on the step the parent left,
-  // once. A plain useEffect runs after the dialog's layout-effect focus, so it wins.
+  // once. The dialog stack places its own focus in a microtask after the
+  // sheet registers, and a re-registration (StrictMode's effect replay) blurs
+  // whatever was inside, so the focus waits one task (after that reconcile)
+  // and a cleared timer is retried, never marked done.
   const focusedOnce = useRef(false);
   useEffect(() => {
     if (!focusCurrent || focusedOnce.current) return;
-    focusedOnce.current = true;
-    currentRef.current?.focus({ preventScroll: false });
+    const timer = setTimeout(() => {
+      focusedOnce.current = true;
+      currentRef.current?.focus({ preventScroll: false });
+    }, 0);
+    return () => clearTimeout(timer);
   }, [focusCurrent]);
   const latest = useRef(0);
   const mounted = useRef(true);
