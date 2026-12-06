@@ -44,7 +44,7 @@ export const he: Record<string, string> = {
   "elev.sincevisit.row.play.many": "{n} פעילויות הושלמו",
   "elev.sincevisit.row.convo.one": "השיחה שלכם עם ארבור התקדמה",
   "elev.sincevisit.row.convo.many": "{n} שיחות עם ארבור התעדכנו",
-  "elev.sincevisit.row.noticed": "ארבור שמה לב למשהו — שווה מבט",
+  "elev.sincevisit.row.noticed": "ארבור שם לב למשהו — שווה מבט",
   "elev.sincevisit.more": "עוד {n} ביומן",
   "elev.sincevisit.resume": "ממשיכים מאיפה שהפסקנו",
 };

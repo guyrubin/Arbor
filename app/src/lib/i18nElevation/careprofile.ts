@@ -176,8 +176,8 @@ export const he: Record<string, string> = {
   "elev.profile.ms.noticed": "שמתם לב ל־{n} אבני דרך",
   "elev.profile.ms.noticedOne": "שמתם לב לאבן דרך אחת",
   "elev.profile.remembers.title": "דברים שארבור זוכר",
-  "elev.profile.remembers.noticedAbout": "ארבור שמה לב למשהו בנושא {topic} — לבדוק",
-  "elev.profile.remembers.noticed": "ארבור שמה לב למשהו לבדוק איתכם",
+  "elev.profile.remembers.noticedAbout": "ארבור שם לב למשהו בנושא {topic} — לבדוק",
+  "elev.profile.remembers.noticed": "ארבור שם לב למשהו לבדוק איתכם",
   "elev.profile.who.title": "על {name}",
   // v3 FEAT-09 — סיכום לצוות המטפל, ו"השאלה שלנו" כשורה אחת שההורה בוחר להוסיף.
   "elev.consult.h1.summary": "להכין סיכום לביקור",

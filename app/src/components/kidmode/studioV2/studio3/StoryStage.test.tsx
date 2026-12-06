@@ -15,13 +15,16 @@ vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusic
 import StoryStage, { STORY_STAGE_WATCH } from "./StoryStage";
 import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, storyStageCopy, type StageState } from "./storyStageModel";
 import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
+import { originWords } from "./studio3Origin";
 import { stagePropSpots } from "../games/makers/clayTheatre/clayTheatreRules";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
 const noop = () => {};
-/** `null`: no initial stage (the child's saved one, or empty); `books: false`: no books door. */
-const render = (initial: StageState | null = STAGE_START, { books = true } = {}) => renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} initial={initial ?? undefined} />);
+/** `null`: no initial stage (the child's saved one, or empty); `books: false`: no books door;
+ *  `fromBooks`: the child arrived from My books; `back`: the real origin's Back words. */
+const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined } = {}) =>
+  renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
 
 beforeEach(() => { h.lang = "en"; h.age = 4; });
 
@@ -103,6 +106,33 @@ describe("StoryStage render", () => {
     }
     // without a books door the button is not drawn
     expect(render(STAGE_START, { books: false })).not.toContain("data-stage-books");
+  });
+  it("Back to the books only when the child came from the books; otherwise the pill names the real origin", () => {
+    h.age = 6;
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const room = originWords({ kind: "inRoom", room: "story" }, lang).back;
+      const fromRoom = render(STAGE_START, { fromBooks: false, back: room });
+      expect(fromRoom).not.toContain("data-stage-books");
+      expect(fromRoom).not.toContain(storyStageCopy(lang).books);
+      expect(fromRoom).toContain("data-stage-back");
+      expect(fromRoom).toContain(room);
+      const fromBooks = render(STAGE_START, { fromBooks: true, back: room });
+      expect(fromBooks).toContain("data-stage-books");
+      expect(fromBooks).not.toContain("data-stage-back");
+      // not from the books and no origin given: no "back" pill at all, never a false one
+      expect(render(STAGE_START, { fromBooks: false })).not.toMatch(/data-stage-books|data-stage-back/);
+    }
+  });
+  it("after Undo the guide gives a neutral cue, never the place praise", () => {
+    const placed2 = [{ type: "pick", prop: "map" }, { type: "place", spot: 0 }, { type: "pick", prop: "plant" }, { type: "place", spot: 1 }].reduce((a, x) => stageReduce(a, x as never), STAGE_START);
+    const undone = stageReduce(placed2, { type: "undo" });
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const html = render(undone);
+      expect(html).toContain(storyStageCopy(lang).say.again);
+      expect(html).not.toContain(storyStageCopy(lang).say.place);
+    }
   });
   it("comes back to the stage the child left (this tab's draft), saying so", () => {
     const left = [{ type: "pick", prop: "map" }, { type: "place", spot: 2 }].reduce((a, x) => stageReduce(a, x as never), STAGE_START);

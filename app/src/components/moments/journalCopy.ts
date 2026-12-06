@@ -181,7 +181,7 @@ const HE: JournalCopy = {
   undo: "ביטול",
   failed: "לא נשמר. נסו שוב.",
   waitingNone: "שום דבר לא מחכה. כל רגע ששמרתם מתויק.",
-  noticed: "ארבור שמה לב",
+  noticed: "ארבור שם לב",
   momentsN: (n) => (n === 1 ? "רגע אחד" : `${n} רגעים`),
   keepNote: "לשמור כהערה",
   notUseful: "לא מועיל",

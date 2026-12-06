@@ -1083,7 +1083,7 @@ const he: FamilyPlanCopy = {
   comingUp: "בקרוב",
   everyone: "כולם",
   onlyWhose: (who) => `רק של ${who}`,
-  onlyYours: "רק שלך",
+  onlyYours: "רק שלכם",
   adultHas: (who, n) => `אצל ${who} · ${n}`,
   fortnightEmpty: "עוד אין כלום בשבועיים הקרובים.",
   filterEmpty: "אין כלום אצל המבוגר הזה בשבועיים הקרובים.",

@@ -92,6 +92,23 @@ describe("Story Stage: the authored scene states (empty, picked, placed, acting,
   });
 });
 
+describe("Story Stage: Undo is a step back, never praised", () => {
+  it("an Undo that leaves props gives the neutral cue; one that empties the stage says the prop went back", () => {
+    const two = run({ type: "pick", prop: "map" }, { type: "place", spot: 0 }, { type: "pick", prop: "plant" }, { type: "place", spot: 1 });
+    for (const lang of ["en", "he"] as const) {
+      const c = storyStageCopy(lang);
+      const once = stageReduce(two, { type: "undo" });
+      expect(stageLines(once, lang)).toEqual([c.say.again]);
+      expect(stageLines(once, lang)).not.toContain(c.say.place);
+      expect(stageLines(stageReduce(once, { type: "undo" }), lang)).toEqual([c.say.undo]);
+      // putting a picked prop back, or stopping the show, with props on the stage: the same neutral cue
+      expect(stageLines(stageReduce(stageReduce(two, { type: "pick", prop: "bench" }), { type: "undo" }), lang)).toEqual([c.say.again]);
+      expect(c.say.again).not.toBe(c.say.place);
+    }
+    expect(storyStageCopy("en").say.again).not.toMatch(/lovely|great|yay|!/i);
+  });
+});
+
 describe("Story Stage copy: English and Hebrew, kid register", () => {
   const all = (lang: "en" | "he") => {
     const c = storyStageCopy(lang);

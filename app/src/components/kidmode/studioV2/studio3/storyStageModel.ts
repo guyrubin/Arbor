@@ -108,7 +108,9 @@ export interface StoryStageCopy {
   /** The props the child placed, standing on Clay Theatre's set (its group name). */
   onSet: string;
   /** The guide's line for each moment. */
-  say: { start: string; pick: string; place: string; full: string; undo: string; curtain: string; back: string };
+  /** `again`: the neutral cue after an Undo that leaves props on the stage (never the "place"
+   *  praise: Undo is a step back, not something to cheer). */
+  say: { start: string; pick: string; place: string; full: string; undo: string; again: string; curtain: string; back: string };
   propNames: Record<StagePropId, string>;
   /** Each prop's authored part in the show (one line each). */
   propActs: Record<StagePropId, string>;
@@ -134,6 +136,7 @@ const EN: StoryStageCopy = {
     place: "Lovely! Add another, or act it out!",
     full: "The stage is ready. Act it out!",
     undo: "Back to the tray it goes.",
+    again: "Pick a prop, or act it out.",
     curtain: "The curtain opens!",
     back: "Your stage is just as you left it.",
   },
@@ -167,6 +170,7 @@ const HE: StoryStageCopy = {
     place: "יופי! עוד חפץ, או שמציגים!",
     full: "הבמה מוכנה. מציגים!",
     undo: "חוזר למגש.",
+    again: "בוחרים חפץ, או מציגים.",
     curtain: "המסך נפתח!",
     back: "הבמה מחכה בדיוק כמו שהשארת אותה.",
   },
@@ -214,7 +218,7 @@ export function stageLines(s: StageState, lang: Lang): string[] {
     case "place": return [c.say.place];
     case "full": return [c.say.full];
     case "back": return [stageHasProps(s) ? c.say.back : c.say.start];
-    case "undo": return [stageHasProps(s) ? c.say.place : c.say.undo];
+    case "undo": return [stageHasProps(s) ? c.say.again : c.say.undo];
     default: return [c.say.start];
   }
 }

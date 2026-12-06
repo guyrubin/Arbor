@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef } from "react";
-import { BookOpen, Drama, Hand, Undo2, Clapperboard } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Drama, Hand, Undo2, Clapperboard } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
@@ -43,8 +43,14 @@ export interface StoryStageProps {
   /** "Make a puppet" (Clay Theatre, with the placed props on its set) and "Watch a story" (Story
    *  Theater). Back from either returns to this stage, as the child left it. */
   onActivity: (id: StudioActivityId) => void;
-  /** "Back to the books" (My books; its Back returns here). */
+  /** "Back to the books" (My books; its Back returns here). Drawn only when `fromBooks`: the
+   *  pill says "back", so it appears only when the child really came to the stage from the books. */
   onBooks?: () => void;
+  /** The child arrived on the stage from My books (a book opened here, then Back). */
+  fromBooks?: boolean;
+  /** Otherwise the pill names the place the child really came from (the bar's own Back words):
+   *  `label` is that place's "Back to <place>" words (studio3Origin originWords().back). */
+  back?: { label: string; onBack: () => void };
   /** Start from a given stage (tests). Otherwise the stage this child left in this tab, or empty. */
   initial?: StageState;
 }
@@ -54,7 +60,7 @@ export interface StoryStageProps {
  *  register with authored lines only; nothing is scored, timed or locked; the microphone is never
  *  used (D7). The picture never mirrors; the tray and buttons follow the child's language.
  *  Reduced motion: no pulse, curtain or wobble (storyStage.css). */
-export default function StoryStage({ onActivity, onBooks, initial }: StoryStageProps) {
+export default function StoryStage({ onActivity, onBooks, fromBooks = false, back, initial }: StoryStageProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -73,6 +79,9 @@ export default function StoryStage({ onActivity, onBooks, initial }: StoryStageP
   const lines = stageLines(state, lang);
   const { speaking } = useGameVoice({ childId: childProfile.id, lang, text: lines, cueKey: `stage:${cue}` });
   const puppet = studioActivityFits(STORY_STAGE_PUPPET, childProfile, lang);
+  // "Back to the books" only when the child came from the books; otherwise the real origin.
+  const books = fromBooks && onBooks ? onBooks : null;
+  const backPill = books ? null : back ?? null;
   const watch = STORY_STAGE_WATCH && studioActivityFits(STORY_STAGE_WATCH, childProfile, lang) ? STORY_STAGE_WATCH : null;
   useEffect(() => {
     kidMusicPlay("story");
@@ -109,9 +118,10 @@ export default function StoryStage({ onActivity, onBooks, initial }: StoryStageP
         </div>
       </div>
       {/* KS-05 joins: read or watch → the stage → back to the book. Frosted pills on the picture's foot. */}
-      {(watch || onBooks) && <div className="s3-stage__more">
+      {(watch || books || backPill) && <div className="s3-stage__more">
         {watch && <button type="button" className="s3-stage__pill" data-stage-watch="" onClick={() => onActivity(watch)}><Clapperboard size={18} aria-hidden="true" />{copy.watch}</button>}
-        {onBooks && <button type="button" className="s3-stage__pill" data-stage-books="" onClick={onBooks}><BookOpen size={18} aria-hidden="true" />{copy.books}</button>}
+        {books && <button type="button" className="s3-stage__pill" data-stage-books="" onClick={books}><BookOpen size={18} aria-hidden="true" />{copy.books}</button>}
+        {backPill && <button type="button" className="s3-stage__pill" data-stage-back="" onClick={backPill.onBack}>{lang === "he" ? <ArrowRight size={18} aria-hidden="true" /> : <ArrowLeft size={18} aria-hidden="true" />}{backPill.label}</button>}
       </div>}
     </div>
     <div className="s3-tray s3-stage__tray">

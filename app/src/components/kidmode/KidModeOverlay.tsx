@@ -232,9 +232,13 @@ export default function KidModeOverlay() {
   const surfaceBack = useKidSurfaceBack();
   const bookBack = view === "journeys" ? surfaceBack : null;
   const backOrigin = studio3BackOrigin(view, arcadeWorldId, origin, { rooms: studio3On });
+  // Story Stage's "Back to the books" pill is true only when the child arrived on the stage from
+  // My books (a book opened on the stage, then Back); any other arrival names the real origin.
+  const [stageFromBooks, setStageFromBooks] = useState(false);
   const studioBack = () => {
     if (bookBack) { bookBack(); return; }
     const target = originTarget(backOrigin);
+    setStageFromBooks(view === "journeys" && target.view === "studio-stage");
     setOrigin(null);
     setArcadeWorldId(target.id);
     setView(target.view);
@@ -655,9 +659,9 @@ export default function KidModeOverlay() {
                       <Suspense fallback={<KidStageFallback studio />}><StudioHome onWorld={(id) => openStudio("studio-world", id)} onCollection={() => openStudio("studio-collection")} onQuest={() => openStudio("studio-quest")} onExit={closeKidMode} onOpenBook={setOpenBookId} /></Suspense>
                     )
                   ) : view === "studio-room" && isStudio3Room(arcadeWorldId) ? (
-                    <Suspense fallback={<KidStageFallback studio />}><Studio3Room room={arcadeWorldId} onActivity={openActivity} onGarage={(opts) => openGarage(opts?.secret)} onBooks={openBooks} onStage={() => openStudio("studio-stage", undefined, here())} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><Studio3Room room={arcadeWorldId} onActivity={openActivity} onGarage={(opts) => openGarage(opts?.secret)} onBooks={openBooks} onStage={() => { setStageFromBooks(false); openStudio("studio-stage", undefined, here()); }} /></Suspense>
                   ) : view === "studio-stage" ? (
-                    <Suspense fallback={<KidStageFallback studio />}><StoryStage onActivity={openActivity} onBooks={openBooks} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><StoryStage onActivity={openActivity} onBooks={openBooks} fromBooks={stageFromBooks} back={{ label: originWords(backOrigin, kidLang).back, onBack: studioBack }} /></Suspense>
                   ) : view === "studio-garage" ? (
                     <Suspense fallback={<KidStageFallback studio />}><ChaosGarage secret={arcadeWorldId === "secret"} onBack={studioBack} backLabel={backAria} /></Suspense>
                   ) : view === "studio-world" ? (

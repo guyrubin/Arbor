@@ -101,6 +101,13 @@ describe("H07 · the markers' words", () => {
     for (const k of ["scope.family", "scope.you", "scope.you.bare"]) expect(translate("he", k).replace(/\{[a-z]+\}/g, "")).not.toMatch(/[A-Za-z]/);
   });
 
+  it("HE you: one named parent is never addressed with the plural pronoun; the marker reuses the For you pill's word", () => {
+    expect(scopeLabel("you", { profiles: KIDS, childLine, parentName: "מאיה לוי", lang: "he", t: tHe })).toBe("בשבילך · מאיה");
+    expect(scopeLabel("you", { profiles: KIDS, childLine, parentName: null, lang: "he", t: tHe })).toBe("בשבילך");
+    expect(translate("he", "scope.you.bare")).toBe(translate("he", "nav.pill.foryou"));
+    for (const k of ["scope.you", "scope.you.bare"]) expect(translate("he", k)).not.toMatch(/(^|[^\u05D0-\u05EA])אתם([^\u05D0-\u05EA]|$)/);
+  });
+
   it("never a count or a verdict: no digits in any marker but the age the caller already shows", () => {
     for (const scope of ["family", "you"] as const) {
       expect(scopeLabel(scope, { profiles: KIDS, childLine, parentName: "Maya", lang: "en", t: tEn })).not.toMatch(/\d/);

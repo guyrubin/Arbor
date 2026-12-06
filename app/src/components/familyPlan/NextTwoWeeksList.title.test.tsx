@@ -2,7 +2,7 @@
  * w2 — the phone "Next two weeks" title with one adult chosen.
  *
  * The chips filter the list to one adult; the title then says whose list it
- * is: "Only {name}'s" for another adult and "Only yours" / "רק שלך" for the
+ * is: "Only {name}'s" for another adult and "Only yours" / "רק שלכם" (the plural parent register) for the
  * reader, never the fortnight coverage line. The filter lives in the list's
  * own state, so this renders the REAL NextTwoWeeksList with that state seeded
  * (useState index 0 = the chosen adult). Synthetic adults only.
@@ -91,10 +91,10 @@ describe("w2 · the phone list title names whose list it is when one adult is ch
     expect(titleOf("en", me.uid)).toBe("Only yours");
   });
 
-  it("HE: another adult → רק של {name}; the reader → רק שלך", () => {
+  it("HE: another adult → רק של {name}; the reader → רק שלכם (plural parent register)", () => {
     const c = familyPlanCopy.he;
     expect(titleOf("he", co.uid)).toBe(c.onlyWhose("Parent.two"));
-    expect(titleOf("he", me.uid)).toBe("רק שלך");
+    expect(titleOf("he", me.uid)).toBe("רק שלכם");
   });
 
   it("with nobody chosen the title is the fortnight line, not a filter title", () => {
