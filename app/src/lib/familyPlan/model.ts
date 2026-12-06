@@ -312,11 +312,31 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
 export function childrenNamedIn(title: string, children: readonly { id: string; name?: string | null }[]): string[] {
   const kids = children.filter((c) => c && typeof c.id === "string" && c.id);
   if (kids.length === 1) return [kids[0].id];
-  const words = new Set(String(title ?? "").toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
-  return kids.filter((c) => {
-    const first = String(c.name ?? "").trim().toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)[0];
-    return !!first && words.has(first);
-  }).map((c) => c.id);
+  const words = titleWords(title);
+  return kids.filter((c) => wordsName(words, c.name)).map((c) => c.id);
+}
+
+/**
+ * Hebrew attaches its one-letter prepositions and conjunctions to the word they
+ * govern (ו and, ב in, ל to/for, מ from, ש that, כ as, ה the), up to four deep
+ * ("וכשלדילן": and when Dylan; "ולדילן": and for Dylan). A Hebrew name with such a
+ * prefix is still that name ("ללני" → לני, "ודילן" → דילן).
+ */
+const HE_PREFIX = /^[ובלמשכה]{1,4}$/u;
+const HEBREW = /^\p{Script=Hebrew}/u;
+
+const titleWords = (title: string): string[] => String(title ?? "").toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+function wordsName(words: readonly string[], name: string | null | undefined): boolean {
+  const first = String(name ?? "").trim().toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)[0];
+  if (!first) return false;
+  const hebrew = HEBREW.test(first);
+  return words.some((w) => w === first || (hebrew && w.length > first.length && w.endsWith(first) && HE_PREFIX.test(w.slice(0, w.length - first.length))));
+}
+
+/** A2-03 erase: does this title name the child (first name as a word, Hebrew prefixes allowed)? */
+export function titleNamesChild(title: unknown, name: string | null | undefined): boolean {
+  return typeof title === "string" && wordsName(titleWords(title), name);
 }
 
 export function takeIt(item: FamilyPlanDate, me: FamilyPlanAdult, nowIso: string): FamilyPlanDate {
@@ -562,6 +582,31 @@ export function isPlanDate(row: unknown): row is FamilyPlanDate {
 export function isUsualWeek(row: unknown): row is FamilyUsualWeek {
   const r = row as Partial<FamilyUsualWeek> | null;
   return !!r && typeof r === "object" && r.id === USUAL_WEEK_ID && r.kind === "usual" && !!r.usual && typeof r.usual === "object";
+}
+
+/**
+ * A2-03: two children's usual-week records (each child once held its own) made one:
+ * every adult's line is kept; where both hold a line for the same adult, the newer
+ * record's line wins. Nothing a parent typed is dropped by the move.
+ */
+export function mergeUsualWeeks(a: FamilyUsualWeek, b: FamilyUsualWeek): FamilyUsualWeek {
+  const [older, newer] = (a.updatedAt ?? "") > (b.updatedAt ?? "") ? [b, a] : [a, b];
+  const usual: Record<string, string> = {};
+  for (const [uid, line] of Object.entries(older.usual ?? {})) if (typeof line === "string" && line) usual[uid] = line;
+  for (const [uid, line] of Object.entries(newer.usual ?? {})) if (typeof line === "string" && line) usual[uid] = line;
+  return { ...newer, usual };
+}
+
+/**
+ * A2-03 review (A): two writes of one plan row made one (the household's merge): a date's
+ * writes by mergeDateWrites, two usual-week records by mergeUsualWeeks (every adult's line,
+ * the newer line per adult); anything else, the newer row.
+ */
+export function mergePlanWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPlanDate {
+  if (isPlanDate(a) && isPlanDate(b)) return mergeDateWrites(a, b);
+  const ua: unknown = a, ub: unknown = b;
+  if (isUsualWeek(ua) && isUsualWeek(ub)) return mergeUsualWeeks(ua, ub) as unknown as FamilyPlanDate;
+  return (a.updatedAt ?? "") > (b.updatedAt ?? "") ? a : b;
 }
 
 /** Set (or, with blank text, clear) one adult's usual week. Pure. */

@@ -40,6 +40,8 @@
  * Pure (no Firebase, no React): the server (server/householdPlan.ts) and the
  * client's storage seam (lib/scopeMigration.ts) share it.
  */
+
+import { titleNamesChild } from "./familyPlan/model.js";
 export const HOUSEHOLD_PLAN_COLLECTION = "householdPlanDates";
 export const PARENT_SAVED_LEARN_COLLECTION = "parentSavedLearn";
 export const PARENT_LEARN_READS_COLLECTION = "parentLearnReads";
@@ -321,7 +323,12 @@ export function homeFirst<T extends Row>(
       }
       const row = opts.stamp ? opts.stamp(raw, childId) : raw;
       const kept = carried.get(row.id);
-      if (!kept || (opts.prefer && opts.prefer(kept, row))) carried.set(row.id, row);
+      if (!kept) carried.set(row.id, row);
+      // Two children hold the same id (each once had its own usual-week record): given a
+      // merge option they become one row (nothing either child's record held is dropped);
+      // else `prefer` decides, else a newer write (by `changedAt`) replaces the older.
+      else if (opts.merge) carried.set(row.id, opts.merge(kept, row));
+      else if (opts.prefer ? opts.prefer(kept, row) : !!t && (t(row) ?? "") > (t(kept) ?? "")) carried.set(row.id, row);
     }
     if (isWhole && t) ledger[childId] ??= {};
     watermarks[childId] = next;
@@ -361,11 +368,14 @@ export const laterRead = (kept: { readAt?: unknown }, other: { readAt?: unknown 
  * loses it; a date that named ONLY that child is removed. A date naming no
  * child is the family's and stays. Returns what to rewrite and what to delete.
  */
-export function householdAfterChildErase<T extends Row & { childIds?: unknown }>(rows: readonly T[], childId: string): { rewrite: T[]; remove: string[] } {
+export function householdAfterChildErase<T extends Row & { childIds?: unknown }>(rows: readonly T[], childId: string, childName?: string | null): { rewrite: T[]; remove: string[] } {
   const rewrite: T[] = [];
   const remove: string[] = [];
   for (const row of rows) {
     const ids = Array.isArray(row.childIds) ? (row.childIds as unknown[]).filter((c): c is string => typeof c === "string") : [];
+    // A date filed as the family's whose title names the child (a nickname aside: a Hebrew
+    // prefix, or a date made before its child was named) still carries the child: it goes.
+    if (ids.length === 0 && childName && titleNamesChild((row as { title?: unknown }).title, childName)) { remove.push(row.id); continue; }
     if (!ids.includes(childId)) continue;
     const rest = ids.filter((c) => c !== childId);
     if (rest.length === 0) remove.push(row.id);

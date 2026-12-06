@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, PARENT_LEARN_READS_COLLECTION, PARENT_SAVED_LEARN_COLLECTION,
-  homeFirst, householdAfterChildErase, laterRead, stampChild,
+  changedAtOf, homeFirst, householdAfterChildErase, laterRead, stampChild,
 } from "./scopeHomes";
 import { CHILD_SUBCOLLECTIONS } from "./childData";
 
@@ -290,5 +290,69 @@ describe("A2-03 review · a late old write meets the household copy (A), deletio
       expect(m.sources).toEqual({ dylan: { x: T2 } });
     }
     expect(parseMarker({ children: ["dylan"], carriedAt: { dylan: T1 }, sources: { dylan: { x: T1 }, stranger: { y: T1 } } })).toEqual({ children: ["dylan"], carriedAt: { dylan: T1 }, sources: { dylan: { x: T1 } } });
+  });
+});
+
+describe("A2-03 (review 4) · Hebrew names with a prefix, and an erase that reads the title", async () => {
+  const { childrenNamedIn, titleNamesChild } = await import("./familyPlan/model");
+  const kids = [{ id: "d", name: "דילן" }, { id: "l", name: "לני" }];
+  it("a Hebrew title ties the date to the child its prefixed name names (ל/ב/ו/מ/ש/כ/ה, up to four)", () => {
+    expect(childrenNamedIn("יום הולדת ללני", kids)).toEqual(["l"]);
+    expect(childrenNamedIn("רופא שיניים לדילן", kids)).toEqual(["d"]);
+    expect(childrenNamedIn("חוג של דילן ולני", kids)).toEqual(["d", "l"]);
+    expect(childrenNamedIn("איסוף לדילן מהגן", kids)).toEqual(["d"]);
+    expect(childrenNamedIn("וכשלדילן יש חוג", kids)).toEqual(["d"]);
+    expect(childrenNamedIn("תור לרופא של דילן", kids)).toEqual(["d"]);
+    // A family date stays the family's; a longer word that merely ends in the name is not the name.
+    expect(childrenNamedIn("אסיפת הורים", kids)).toEqual([]);
+    expect(childrenNamedIn("קלני", kids)).toEqual([]);
+    expect(childrenNamedIn("ולללללני", kids)).toEqual([]);
+    // English is unchanged: a word, never a prefix.
+    expect(childrenNamedIn("Leni's party", [{ id: "d", name: "Dylan" }, { id: "l", name: "Leni" }])).toEqual(["l"]);
+    expect(childrenNamedIn("Bleni fair", [{ id: "d", name: "Dylan" }, { id: "l", name: "Leni" }])).toEqual([]);
+    expect(titleNamesChild("איסוף לדילן", "דילן")).toBe(true);
+    expect(titleNamesChild(undefined, "דילן")).toBe(false);
+  });
+
+  it("the erase takes a family date whose title names the child (stored before the fix), and leaves the rest", () => {
+    const rows = [d("he", "איסוף לדילן מהגן"), d("he2", "ודילן לחוג"), d("fam", "אסיפת הורים"), d("leni", "יום הולדת ללני"), d("shared", "חוג של דילן ולני", ["l"])];
+    expect(householdAfterChildErase(rows, "d", "דילן")).toEqual({ rewrite: [], remove: ["he", "he2"] });
+    // Without a name only ids decide (the earlier behaviour).
+    expect(householdAfterChildErase(rows, "d")).toEqual({ rewrite: [], remove: [] });
+  });
+});
+
+describe("A2-03 (review 4) · each child's usual-week record survives the first carry", async () => {
+  const { mergePlanWrites } = await import("./familyPlan/model");
+  type Row_ = { id: string; kind: string; usual: Record<string, string>; updatedAt: string; updatedBy: string };
+  const usual = (lines: Record<string, string>, at: string): Row_ => ({ id: "usual-week", kind: "usual", usual: lines, updatedAt: at, updatedBy: "me" });
+  const t = changedAtOf(HOUSEHOLD_PLAN_COLLECTION);
+  const merge = mergePlanWrites as unknown as (a: Row_, b: Row_) => Row_;
+
+  it("two children's records become one: every adult's line, the newer line per adult, whichever child is active", () => {
+    const dylan = usual({ co: "Mon", me: "Thu" }, "2026-11-01T08:00:00.000Z");
+    const leni = usual({ co: "Tue", gran: "Fri" }, "2026-11-20T08:00:00.000Z");
+    for (const order of [[["dylan", dylan], ["leni", leni]], [["leni", leni], ["dylan", dylan]]] as const) {
+      const r = homeFirst<Row_>([], order.map(([childId, row]) => ({ childId, rows: [row] })), [], { merge, changedAt: t, complete: ["dylan", "leni"] });
+      expect(r.rows).toHaveLength(1);
+      expect(r.rows[0].usual).toEqual({ co: "Tue", me: "Thu", gran: "Fri" });
+      expect(r.rows[0].updatedAt).toBe("2026-11-20T08:00:00.000Z");
+      expect(r.copyForward.map((x) => x.usual)).toEqual([{ co: "Tue", me: "Thu", gran: "Fri" }]);
+      // The ledger records both records as handled; the merged copy holds both, so nothing is lost by it.
+      expect(r.ledger).toEqual({ dylan: { "usual-week": dylan.updatedAt }, leni: { "usual-week": leni.updatedAt } });
+      // The next read (the carry written): nothing hidden, nothing to copy again.
+      const next = homeFirst<Row_>(r.copyForward, order.map(([childId, row]) => ({ childId, rows: [row] })), ["dylan", "leni"], {
+        merge, changedAt: t, carriedAt: r.watermarks, sources: r.ledger, complete: ["dylan", "leni"],
+      });
+      expect(next.rows.map((x) => x.usual)).toEqual([{ co: "Tue", me: "Thu", gran: "Fri" }]);
+      expect(next.copyForward).toEqual([]);
+    }
+  });
+
+  it("without a merge, the newer write of a shared id wins over the earlier child's (changedAt)", () => {
+    const a = { id: "x", title: "old", updatedAt: "2026-11-01T08:00:00.000Z" };
+    const b = { id: "x", title: "new", updatedAt: "2026-11-20T08:00:00.000Z" };
+    expect(homeFirst<typeof a>([], [{ childId: "dylan", rows: [a] }, { childId: "leni", rows: [b] }], [], { changedAt: t }).rows.map((x) => x.title)).toEqual(["new"]);
+    expect(homeFirst<typeof a>([], [{ childId: "dylan", rows: [b] }, { childId: "leni", rows: [a] }], [], { changedAt: t }).rows.map((x) => x.title)).toEqual(["new"]);
   });
 });

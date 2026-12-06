@@ -23,7 +23,7 @@
  */
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
 import { HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, changedAtOf, dropCarriedChild, homeFirst, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
-import { FAMILY_PLAN_COLLECTION, isPlanDate, mergeDateWrites, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { FAMILY_PLAN_COLLECTION, isPlanDate, mergePlanWrites, type FamilyPlanDate } from "../lib/familyPlan/model.js";
 
 export { HOUSEHOLD_PLAN_COLLECTION };
 
@@ -55,7 +55,8 @@ export async function carriedChildren(db: Firestore, ownerUid: string, tx?: Tran
 
 const planChangedAt = changedAtOf(HOUSEHOLD_PLAN_COLLECTION) as (row: FamilyPlanDate) => string | undefined;
 const stampPlan = (r: FamilyPlanDate, c: string) => (isPlanDate(r) ? stampChild(r, c) : r);
-const mergePlan = (a: FamilyPlanDate, b: FamilyPlanDate) => (isPlanDate(a) && isPlanDate(b) ? mergeDateWrites(a, b) : (a.updatedAt ?? "") > (b.updatedAt ?? "") ? a : b);
+/** The client's merge (dates field by field, usual weeks per adult). */
+const mergePlan = mergePlanWrites;
 /** The shared read options: merge a late old write into the household copy (A), judge carried rows by the ledger (E) and read a carried row deleted at its source as deleted (C). */
 const planOpts = (marker: ScopeMarker, complete: readonly string[]) => ({
   stamp: stampPlan, merge: mergePlan, changedAt: planChangedAt, carriedAt: marker.carriedAt, sources: marker.sources, complete, dropChild: dropCarriedChild,
