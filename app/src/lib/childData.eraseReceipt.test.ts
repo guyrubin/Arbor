@@ -54,6 +54,8 @@ vi.mock("firebase/firestore", () => {
     deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); },
     // A2-03: the household's dates are rewritten without the erased child (doc(db, col, id)).
     setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, row); },
+    // The erase record is stamped with the server's time (a Timestamp-like once written).
+    serverTimestamp: () => ({ toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") }),
     // ...against the date as stored when the write lands (one transaction that re-reads it).
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
       const writes: Array<() => void> = [];
@@ -123,6 +125,7 @@ vi.mock("./bookAssetExport", () => ({
 
 import { CHILD_SUBCOLLECTIONS, eraseEverything, exportChildData } from "./childData";
 import { childSinkIds, erasedRecordCount, OTHER_CHILD_SINKS, subcollectionSinkId } from "./childDataSinks";
+import { parseErased } from "./scopeHomes";
 import { _setComicPageBackend, _resetComicPageStore, getComicPage, type ComicPageBackend, type ComicPageRecord } from "./comicPageStore";
 import { _setHeroRenderBackend, _resetHeroRenderFront, type HeroRenderBackend, type SavedHeroRender } from "./heroRenderStore";
 import { setBookAssetBackend, type BookAssetBackend } from "./bookAssetStore";
@@ -323,7 +326,7 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     let recordAtRead: unknown = null;
     fx.afterHouseholdRead = () => { recordAtRead = fx.docs.get(`${mig}/erased`); };
     const receipt = await eraseEverything(UID, CHILD);
-    expect(recordAtRead).toMatchObject({ children: { [CHILD]: expect.any(String) } });
+    expect(parseErased(recordAtRead)).toEqual({ [CHILD]: "2026-12-06T11:00:00.000Z" });
     expect(receipt.sinks!["household:planDates"]).toBe(1);
     expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
     expect(fx.docs.get(`${mig}/householdPlanDates`)).toEqual(marker);

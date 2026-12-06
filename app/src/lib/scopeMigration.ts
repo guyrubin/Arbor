@@ -3,9 +3,9 @@
  * holds the model): Firestore when signed in, this device's localStorage in
  * the sandbox.
  */
-import { collection, doc, getDoc, getDocs, runTransaction } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
-import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, resolveCarryWrite, serializeMarker, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
+import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, serializeMarker, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
 
@@ -93,13 +93,22 @@ export async function writeMarker(uid: string | null | undefined, name: string, 
  * read as "not yet carried" on every read, and each carry's marker write would strip it again,
  * without end. The ledger also keeps an old row that survived the erase handled (oldRowHandled),
  * so phone alerts and the server's household reads never use it.
+ *
+ * `nowIso` stamps the sandbox record only (one device, one clock); signed in, the server's time
+ * stamps every entry and the record, and the prune reads only server times (scopeHomes pruneErased).
  */
 export async function recordChildErase(uid: string | null | undefined, childId: string, nowIso = new Date().toISOString()): Promise<void> {
   if (remoteActive(uid)) {
     await runTransaction(db!, async (tx) => {
       const eRef = erasedRef(uid);
       const erasedSnap = await tx.get(eRef);
-      tx.set(eRef, { children: addErased(parseErased(erasedSnap.exists() ? erasedSnap.data() : null), childId, nowIso), at: nowIso });
+      const data = erasedSnap.exists() ? erasedSnap.data() : null;
+      // Server time only: the new entry and the record's `at` are stamped by the server, and the
+      // prune runs against the record's stored `at`, never this device's clock (pruneErased).
+      // A device clock weeks slow or fast can neither expire another erase's entry nor have its
+      // own entry expired early, so a carry in flight never finds the child gone from the record.
+      const kept = pruneErased(parseErased(data), erasedRecordAt(data));
+      tx.set(eRef, { children: { ...kept, [childId]: serverTimestamp() }, at: serverTimestamp() });
     });
     return;
   }

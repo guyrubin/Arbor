@@ -236,29 +236,68 @@ export type CarryDecision<T extends Row> = { action: "set"; row: T } | { action:
  * row that survived the erase stays handled (oldRowHandled). Ids and times only;
  * an entry older than ERASE_TOMBSTONE_DAYS is dropped on the next erase (a carry is in flight for
  * seconds, not weeks).
+ *
+ * Signed in, every time in the record is the SERVER's (serverTimestamp on each entry and on the
+ * record's `at`), and an erase prunes against the record's stored `at`, never its own clock: a
+ * device whose clock is weeks off can neither stamp an entry that a correct device then reads as
+ * expired, nor expire another device's entry early, so an erased child stays in the record for
+ * the full window whatever the clocks say (pruneErased).
  */
 export const ERASED_CHILDREN_DOC = "erased";
 export const ERASE_TOMBSTONE_DAYS = 30;
 export type ErasedChildren = Record<string, string>;
 
-/** Parse the stored erase record: `{ children: { id: at } }` (Firestore) or the bare map (sandbox). */
+/**
+ * A stored time as an ISO string: a string as it is, a Firestore Timestamp (anything with
+ * toMillis) converted; undefined for anything else.
+ */
+function erasedTime(at: unknown): string | undefined {
+  if (typeof at === "string") return at || undefined;
+  const ms = at && typeof at === "object" && typeof (at as { toMillis?: unknown }).toMillis === "function" ? (at as { toMillis: () => number }).toMillis() : NaN;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
+}
+
+/** Parse the stored erase record: `{ children: { id: at } }` (Firestore, server Timestamps) or the bare map (sandbox). */
 export function parseErased(data: unknown): ErasedChildren {
   const obj = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
   const raw = obj && obj.children && typeof obj.children === "object" && !Array.isArray(obj.children) ? (obj.children as Record<string, unknown>) : obj;
   const out: ErasedChildren = {};
   if (!raw) return out;
-  for (const [id, at] of Object.entries(raw)) if (id && typeof at === "string" && at) out[id] = at;
+  for (const [id, at] of Object.entries(raw)) {
+    const t = id ? erasedTime(at) : undefined;
+    if (t) out[id] = t;
+  }
   return out;
 }
 
-/** The erase record with `childId` added at `nowIso`, entries older than ERASE_TOMBSTONE_DAYS dropped. */
-export function addErased(stored: ErasedChildren, childId: string, nowIso: string): ErasedChildren {
-  const now = Date.parse(nowIso);
-  const cutoff = Number.isFinite(now) ? new Date(now - ERASE_TOMBSTONE_DAYS * 86_400_000).toISOString() : "";
+/** The stored record's own write time (`at`: the server's, signed in), undefined without one. */
+export function erasedRecordAt(data: unknown): string | undefined {
+  const obj = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  return obj && obj.children ? erasedTime(obj.at) : undefined;
+}
+
+/**
+ * The erase record without entries older than ERASE_TOMBSTONE_DAYS before `referenceIso`. Signed
+ * in, the reference is the record's stored `at` (the server time of its last write) and every
+ * entry is a server time, so no device clock decides what expires; without a reference nothing
+ * is dropped.
+ */
+export function pruneErased(stored: ErasedChildren, referenceIso: string | undefined): ErasedChildren {
+  const ref = referenceIso ? Date.parse(referenceIso) : NaN;
+  if (!Number.isFinite(ref)) return { ...stored };
+  const cutoff = new Date(ref - ERASE_TOMBSTONE_DAYS * 86_400_000).toISOString();
   const out: ErasedChildren = {};
   for (const [id, at] of Object.entries(stored)) if (at >= cutoff) out[id] = at;
-  out[childId] = nowIso;
   return out;
+}
+
+/**
+ * The sandbox erase record (one device, one clock) with `childId` added at `nowIso`, entries older
+ * than ERASE_TOMBSTONE_DAYS dropped. Signed in, recordChildErase uses pruneErased against the
+ * record's server `at` and stamps the entry with the server time instead.
+ */
+export function addErased(stored: ErasedChildren, childId: string, nowIso: string): ErasedChildren {
+  return { ...pruneErased(stored, nowIso), [childId]: nowIso };
 }
 
 /**

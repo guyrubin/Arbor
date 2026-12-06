@@ -7,7 +7,8 @@
  * transaction before it reads the household, and every carry write reads that record in its own
  * transaction and drops the erased child (resolveCarryWrite → withoutErased). Firestore is the
  * transactional fake the carryWrite tests use (a change between read and commit re-runs the
- * function). Synthetic ids and data only.
+ * function). serverTimestamp() is resolved at commit to the fake server clock (fs.serverNow), which
+ * is apart from the clock each erasing device passes (nowIso). Synthetic ids and data only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +16,18 @@ const fs = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
   transactions: 0,
   beforeCommit: null as null | (() => void),
+  /** The server's clock (ms): what serverTimestamp() resolves to when a write commits. */
+  serverNow: 0,
 }));
+const SERVER_TS = Symbol("serverTimestamp");
+/** A committed write: every serverTimestamp() sentinel becomes a Timestamp-like at the server's clock. */
+function resolveServerTimes(v: unknown, ms: number): unknown {
+  if (v === SERVER_TS) return { toMillis: () => ms };
+  if (v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype) {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolveServerTimes(x, ms)]));
+  }
+  return v;
+}
 vi.mock("./firebase", () => ({ db: {}, firebaseEnabled: true }));
 vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, path: string, id: string) => ({ path: `${path}/${id}` }),
@@ -23,6 +35,7 @@ vi.mock("firebase/firestore", () => ({
   getDocs: vi.fn(),
   getDoc: async (ref: { path: string }) => { const v = fs.docs.get(ref.path); return { exists: () => !!v, data: () => v }; },
   setDoc: vi.fn(),
+  serverTimestamp: () => SERVER_TS,
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
     for (;;) {
       fs.transactions += 1;
@@ -30,7 +43,7 @@ vi.mock("firebase/firestore", () => ({
       const writes: Array<() => void> = [];
       const tx = {
         get: async (ref: { path: string }) => { const v = fs.docs.get(ref.path); read.set(ref.path, v); return { exists: () => !!v, data: () => v }; },
-        set: (ref: { path: string }, d: Record<string, unknown>) => { writes.push(() => fs.docs.set(ref.path, d)); },
+        set: (ref: { path: string }, d: Record<string, unknown>) => { writes.push(() => fs.docs.set(ref.path, resolveServerTimes(d, fs.serverNow) as Record<string, unknown>)); },
         delete: (ref: { path: string }) => { writes.push(() => fs.docs.delete(ref.path)); },
       };
       const out = await fn(tx);
@@ -44,7 +57,7 @@ vi.mock("firebase/firestore", () => ({
 
 const {
   carryWrite, eraseChildFromHouseholdDate, homeFirst, readMarker, recordChildErase, resolveCarryWrite, stampChild, dropCarriedChild, writeMarker,
-  adoptStoredMarker, oldRowHandled, addErased, parseErased, withoutErased, migrationErasedKey, migrationMarkerKey, migrationSourcesKey,
+  adoptStoredMarker, oldRowHandled, addErased, parseErased, pruneErased, erasedRecordAt, withoutErased, migrationErasedKey, migrationMarkerKey, migrationSourcesKey,
   accountHomeKey, ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, PARENT_SAVED_LEARN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION,
 } = await import("./scopeMigration");
 const { createDate, editDate, mergeDateWrites } = await import("./familyPlan/model");
@@ -113,7 +126,7 @@ async function settle(kids: string[], oldRows: Record<string, P[]>, uid: string 
   return writes;
 }
 
-beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; });
+beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; fs.serverNow = Date.parse(T3); });
 
 describe("A2-03 erase race · a carry computed before a child's erase never puts the child back", () => {
   it("P1: a first carry of the erased child's date (expected null) does not recreate it", async () => {
@@ -206,7 +219,10 @@ describe("A2-03 erase race · the erase record and the markers", () => {
     fs.docs.set(`${MIG}/${PARENT_SAVED_LEARN_COLLECTION}`, { children: ["b"], carriedAt: { b: T0 }, sources: {}, at: T0 });
     const stale = await readMarker(OWNER, HOUSEHOLD_PLAN_COLLECTION);
     await recordChildErase(OWNER, "b", T3);
-    expect(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`)).toEqual({ children: { b: T3 }, at: T3 });
+    const rec = fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`);
+    expect(Object.keys(rec ?? {}).sort()).toEqual(["at", "children"]);
+    expect(parseErased(rec)).toEqual({ b: T3 });
+    expect(erasedRecordAt(rec)).toBe(T3);
     expect(await readMarker(OWNER, HOUSEHOLD_PLAN_COLLECTION)).toEqual(household);
     expect(await readMarker(OWNER, PARENT_SAVED_LEARN_COLLECTION)).toEqual({ children: ["b"], carriedAt: { b: T0 } });
     const after = await writeMarker(OWNER, HOUSEHOLD_PLAN_COLLECTION, stale);
@@ -249,6 +265,56 @@ describe("A2-03 erase race · the erase record and the markers", () => {
     expect(parseErased({ b: T0 })).toEqual({ b: T0 });
     expect(parseErased(null)).toEqual({});
     expect(addErased({ old: "2026-10-01T00:00:00.000Z", b: T0 }, "c", T3)).toEqual({ b: T0, c: T3 });
+  });
+
+  it("signed in, every time in the record is the server's: a device clock weeks off stamps nothing", async () => {
+    await recordChildErase(OWNER, "b", "2026-10-27T10:00:00.000Z");
+    fs.serverNow = Date.parse(T3) + 5_000;
+    await recordChildErase(OWNER, "c", "2027-02-01T10:00:00.000Z");
+    const rec = fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`);
+    expect(parseErased(rec)).toEqual({ b: T3, c: "2026-12-06T11:00:05.000Z" });
+    expect(erasedRecordAt(rec)).toBe("2026-12-06T11:00:05.000Z");
+  });
+
+  it("clock skew: an erase by a device whose clock is far off never drops another erase's entry, so a carry in flight cannot recreate the erased child", async () => {
+    // A carry of b's date computed before b's erase (first carry, expected null).
+    const first = homeFirst<P>([], [{ childId: "b", rows: [trip()] }], [], { stamp: stampChild, merge, changedAt: at, complete: ["b"] });
+    // Device A, its clock more than 30 days slow, erases b; seconds later a correct device erases c.
+    await eraseFromHousehold("b", "2026-10-27T10:00:00.000Z");
+    fs.serverNow += 5_000;
+    await eraseFromHousehold("c", T3);
+    expect(Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`))).sort()).toEqual(["b", "c"]);
+    await carry(first.ops);
+    expect(stored("fp-1")).toBeUndefined();
+  });
+
+  it("clock skew the other way: a device whose clock runs months fast cannot expire a fresh entry either", async () => {
+    await recordChildErase(OWNER, "b", T3);
+    fs.serverNow += 5_000;
+    await recordChildErase(OWNER, "c", "2027-03-01T00:00:00.000Z");
+    expect(Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`))).sort()).toEqual(["b", "c"]);
+  });
+
+  it("an entry still expires after 30 days of SERVER time, measured against the record's own stored time", async () => {
+    fs.serverNow = Date.parse("2026-10-01T00:00:00.000Z");
+    await recordChildErase(OWNER, "old", T3);
+    fs.serverNow = Date.parse("2026-11-15T00:00:00.000Z");
+    await recordChildErase(OWNER, "b", T3);
+    // The prune reads the record's stored time (1 Oct) from before this write: "old" is not yet 30 days older than it.
+    expect(Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`))).sort()).toEqual(["b", "old"]);
+    fs.serverNow = Date.parse("2026-11-15T00:00:05.000Z");
+    await recordChildErase(OWNER, "c", "2026-01-01T00:00:00.000Z");
+    expect(Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`))).sort()).toEqual(["b", "c"]);
+  });
+
+  it("pruneErased: no reference time drops nothing; a reference drops only entries more than 30 days before it", () => {
+    const rec = { old: "2026-10-01T00:00:00.000Z", b: T0 };
+    expect(pruneErased(rec, undefined)).toEqual(rec);
+    expect(pruneErased(rec, "not a time")).toEqual(rec);
+    expect(pruneErased(rec, T3)).toEqual({ b: T0 });
+    expect(parseErased({ children: { b: { toMillis: () => Date.parse(T0) } }, at: { toMillis: () => Date.parse(T3) } })).toEqual({ b: T0 });
+    expect(erasedRecordAt({ children: {}, at: { toMillis: () => Date.parse(T3) } })).toBe(T3);
+    expect(erasedRecordAt({ b: T0 })).toBeUndefined();
   });
 
   it("withoutErased: an erased child leaves childIds; a row naming only erased children is not written; a row with no childIds is untouched", () => {
