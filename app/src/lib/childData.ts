@@ -252,6 +252,20 @@ type SinkLedger = Record<string, SinkErasure>;
 
 /** Sandbox profile list (ProfileContext LS_PROFILES). */
 const SANDBOX_PROFILES_KEY = "arbor.children";
+/** The child ids in this device's sandbox profile list (null when it cannot be read). */
+function sandboxProfileIds(): string[] | null {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(SANDBOX_PROFILES_KEY) || "[]");
+    return (Array.isArray(list) ? list : []).map((p) => (p && typeof p === "object" ? (p as { id?: unknown }).id : undefined)).filter((id): id is string => typeof id === "string");
+  } catch {
+    return null;
+  }
+}
+
+/** A2-10 (review 1): the per-child collections an account home is carried from (savedLearn,
+ *  learnReads, familyPlanDates). Signed in, they are deleted only once the erase record names the
+ *  child, so no reader takes their absence for the parent's own delete. */
+const CARRIED_LEGACY_COLLECTIONS: ReadonlySet<string> = new Set(Object.values(ACCOUNT_SCOPED_COLLECTIONS).map((c) => c.legacy));
 
 /** Client-side wipe only: all subcollections + the child doc (Firestore or
  *  localStorage). Server erasure is handled separately by `api.privacyErase`.
@@ -279,7 +293,26 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
   await purge("device:phoneSurfaces", async () => { if (!(await clearPhoneSurfaces())) throw new Error("phone surfaces not cleared"); });
   if (remoteActive(uid) && db) {
     let cacheClean = true;
+    // A2-10 (review 1): the erase record goes FIRST, before any of the child's rows is deleted. A
+    // reader (another device) that still lists the child reads its old savedLearn / learnReads /
+    // familyPlanDates rows whole; once they are gone it would read their absence as the parent
+    // deleting their own saved read or read mark (homeFirst rule C) unless the record already
+    // names the child (readers skip it; carryWrite re-checks it in its own transaction). So the
+    // record is in place before the first delete, and while it is not (its write failed) the
+    // child's carried old rows are not deleted: their sinks are "not-reached", the receipt stays
+    // unfinished and the pending erase (lib/pendingErase) retries, the record first again.
+    // The profiles this device reads (A2-10): an older erase's entry whose child is still listed
+    // (its profile delete failed) is never pruned from the record; unreadable, nothing is pruned.
+    let listed: string[] | null = null;
+    try { listed = (await getDocs(collection(db, `users/${uid}/children`))).docs.map((d) => d.id); } catch { listed = null; }
+    let recorded = true;
+    try { await recordChildErase(uid, childId, undefined, listed); } catch { recorded = false; }
     for (const name of CHILD_SUBCOLLECTIONS) {
+      if (!recorded && CARRIED_LEGACY_COLLECTIONS.has(name)) {
+        sinks[subcollectionSinkId(name)] = "not-reached";
+        cacheClean = false;
+        continue;
+      }
       try {
         const snap = await getDocs(collection(db, `users/${uid}/children/${childId}/${name}`));
         await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
@@ -298,8 +331,6 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     // child back on a shared date nor recreates the child's date from the old row deleted above; a
     // carry that landed before the record is in the household read next. Without the record that
     // race is open, so the sink is not claimed (the dates are still rewritten).
-    let recorded = true;
-    try { await recordChildErase(uid, childId); } catch { recorded = false; }
     try {
       const snap = await getDocs(collection(db, `users/${uid}/${HOUSEHOLD_PLAN_COLLECTION}`));
       const rows = snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as { id: string; childIds?: unknown });
@@ -307,13 +338,20 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
       // Each touched date is rewritten against what is stored when the write lands (a transaction
       // that re-reads it), never from this earlier read: a co-parent's answer or an edit made
       // meanwhile survives, and the child still comes off.
-      const done = await Promise.all([...remove, ...rewrite.map((r) => r.id)].map((id) => eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId)));
+      const done = await Promise.all([...remove, ...rewrite.map((r) => r.id)].map((id) => eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId, listed)));
       sinks["household:planDates"] = recorded ? done.filter((d) => d !== "none").length : "not-reached";
     } catch {
       sinks["household:planDates"] = "not-reached";
       cacheClean = false;
     }
+    // A2-10 (review 3): without the record the child's carried old rows were kept (above), so the
+    // profile is kept too: the erase is visibly unfinished (the child is listed again on the next
+    // read, the pending erase offers "Finish deleting"), and no reader is left holding rows of a
+    // child it can no longer tell apart from a living one. The phone-alerts job reads
+    // familyPlanDates across every child (collectionGroup) with no profile or record check, so a
+    // deleted profile over kept rows would go on sending the erased child's dates as alerts.
     try {
+      if (!recorded) throw new Error("erase record not written: the profile is kept for the retry");
       await deleteDoc(doc(db, `users/${uid}/children/${childId}`));
       sinks.profile = 1;
     } catch {
@@ -324,6 +362,9 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
     // The SDK's offline cache drops a document when its delete goes through.
     sinks["device:firestoreCache"] = cacheClean ? "cleared" : "not-reached";
   } else {
+    // A2-10 (review 1): the device's erase record first, as above, before any of the child's rows goes.
+    let recorded = true;
+    try { await recordChildErase(undefined, childId, undefined, sandboxProfileIds()); } catch { recorded = false; }
     for (const name of CHILD_SUBCOLLECTIONS) {
       const key = `arbor.${name}.${childId}`;
       try {
@@ -335,9 +376,9 @@ async function wipeClientChildData(uid: string | undefined, childId: string, sin
         try { localStorage.removeItem(key); sinks[subcollectionSinkId(name)] = "cleared"; } catch { sinks[subcollectionSinkId(name)] = "not-reached"; }
       }
     }
-    // A2-03: the household's dates on this device, as above (the erase record first).
+    // A2-03: the household's dates on this device, as above (the erase record written first).
     try {
-      await recordChildErase(undefined, childId);
+      if (!recorded) throw new Error("erase record not written");
       const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
       const stored: unknown = JSON.parse(localStorage.getItem(key) || "[]");
       const rows = (Array.isArray(stored) ? stored : []).filter((r): r is { id: string; childIds?: unknown } => !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string");

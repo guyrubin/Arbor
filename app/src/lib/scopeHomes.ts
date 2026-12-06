@@ -209,6 +209,14 @@ export interface HomeFirst<T extends Row> {
    * (resolveCarryWrite; lib/scopeMigration.ts carryWrite runs it in a transaction).
    */
   ops: CarryOp<T>[];
+  /**
+   * Each op's provenance, by its row id (absent when there are no ops): the children whose old
+   * rows (or whose old rows' deletion, C) the write comes from. A write whose every source child
+   * is erased by the time it lands is skipped when it is a removal or a row without childIds
+   * (resolveCarryWrite): an erased child's missing old rows never delete the parent's own rows
+   * (A2-10); a household date is decided by the children it names (withoutErased).
+   */
+  from?: Record<string, string[]>;
 }
 
 /**
@@ -241,7 +249,9 @@ export type CarryDecision<T extends Row> = { action: "set"; row: T } | { action:
  * record's `at`), and an erase prunes against the record's stored `at`, never its own clock: a
  * device whose clock is weeks off can neither stamp an entry that a correct device then reads as
  * expired, nor expire another device's entry early, so an erased child stays in the record for
- * the full window whatever the clocks say (pruneErased).
+ * the full window whatever the clocks say (pruneErased). An entry whose child is still listed
+ * in the profiles the erasing device reads (a profile whose delete failed) is never pruned
+ * (A2-10): the child can still be read, so its old rows could still be carried.
  */
 export const ERASED_CHILDREN_DOC = "erased";
 export const ERASE_TOMBSTONE_DAYS = 30;
@@ -282,22 +292,59 @@ export function erasedRecordAt(data: unknown): string | undefined {
  * entry is a server time, so no device clock decides what expires; without a reference nothing
  * is dropped.
  */
-export function pruneErased(stored: ErasedChildren, referenceIso: string | undefined): ErasedChildren {
+export function pruneErased(stored: ErasedChildren, referenceIso: string | undefined, listed?: readonly string[] | null): ErasedChildren {
   const ref = referenceIso ? Date.parse(referenceIso) : NaN;
-  if (!Number.isFinite(ref)) return { ...stored };
+  // `listed === null`: the profiles could not be read, so no entry is known safe to drop.
+  if (!Number.isFinite(ref) || listed === null) return { ...stored };
+  const keep = new Set(listed ?? []);
   const cutoff = new Date(ref - ERASE_TOMBSTONE_DAYS * 86_400_000).toISOString();
   const out: ErasedChildren = {};
-  for (const [id, at] of Object.entries(stored)) if (at >= cutoff) out[id] = at;
+  for (const [id, at] of Object.entries(stored)) if (at >= cutoff || keep.has(id)) out[id] = at;
   return out;
 }
 
 /**
  * The sandbox erase record (one device, one clock) with `childId` added at `nowIso`, entries older
- * than ERASE_TOMBSTONE_DAYS dropped. Signed in, recordChildErase uses pruneErased against the
- * record's server `at` and stamps the entry with the server time instead.
+ * than ERASE_TOMBSTONE_DAYS dropped unless their child is still `listed`. Signed in,
+ * recordChildErase uses pruneErased against the record's server `at` and stamps the entry with
+ * the server time instead.
  */
-export function addErased(stored: ErasedChildren, childId: string, nowIso: string): ErasedChildren {
-  return { ...pruneErased(stored, nowIso), [childId]: nowIso };
+export function addErased(stored: ErasedChildren, childId: string, nowIso: string, listed?: readonly string[] | null): ErasedChildren {
+  return { ...pruneErased(stored, nowIso, listed), [childId]: nowIso };
+}
+
+/** Is `childId` in the erase record? */
+export const isErased = (erased: Readonly<ErasedChildren> | undefined, childId: string): boolean =>
+  !!erased && Object.prototype.hasOwnProperty.call(erased, childId);
+
+/**
+ * A2-10: the erase record as a household reader or writer applies it: without the children the
+ * profile list still names (`listed`). A listed child is living, whatever the record says: a
+ * profile whose delete failed (or an erase cut short before the profile went) is still shown, and
+ * its dates and the parent's new ones for it are kept; the record entry is never pruned while the
+ * child is listed (pruneErased), so once the profile goes the child comes off again. `listed`
+ * omitted or null: the record as it is. The same object when nothing is dropped.
+ */
+export function erasedUnlisted(erased: Readonly<ErasedChildren>, listed?: readonly string[] | null): ErasedChildren {
+  if (!listed || listed.length === 0 || !listed.some((c) => isErased(erased, c))) return erased as ErasedChildren;
+  const keep = new Set(listed);
+  return Object.fromEntries(Object.entries(erased).filter(([id]) => !keep.has(id)));
+}
+
+/**
+ * Household rows as a writer may store them once `erased` children are gone (withoutErased on
+ * each; a row left naming no child is dropped). The same array when nothing changes.
+ */
+export function rowsWithoutErased<T extends Row>(rows: readonly T[], erased: Readonly<ErasedChildren> | undefined): T[] {
+  if (!erased || Object.keys(erased).length === 0) return rows as T[];
+  let changed = false;
+  const out: T[] = [];
+  for (const row of rows) {
+    const kept = row && typeof row === "object" ? withoutErased(row, erased) : row;
+    if (kept !== row) changed = true;
+    if (kept) out.push(kept);
+  }
+  return changed ? out : (rows as T[]);
 }
 
 /**
@@ -309,7 +356,7 @@ export function withoutErased<T extends Row>(row: T, erased: Readonly<ErasedChil
   const ids = (row as { childIds?: unknown }).childIds;
   if (!erased || !Array.isArray(ids)) return row;
   const named = ids.filter((c): c is string => typeof c === "string");
-  const rest = named.filter((c) => !Object.prototype.hasOwnProperty.call(erased, c));
+  const rest = named.filter((c) => !isErased(erased, c));
   if (rest.length === named.length) return row;
   return rest.length ? ({ ...row, childIds: rest } as T) : null;
 }
@@ -330,6 +377,15 @@ export function carryVersion<T extends Row>(row: T | null | undefined, changedAt
  *   - without one, the carried row goes only when it is a newer write than the current one.
  * Whatever is written, a child in `erased` (the erase record, read in the same transaction) is
  * dropped from it first; a row left naming no child is skipped (withoutErased).
+ *
+ * `from` is the op's provenance (HomeFirst.from): when every child it names is erased, a removal
+ * is skipped, and so is a put of a row that names no children (a parent's saved read or read
+ * mark) (A2-10): a removal read from an erased child's deleted old rows (C) never deletes the
+ * parent's own saved read or read mark, nor any household date. A put of a household date (a row
+ * with childIds) is decided by its children instead (withoutErased): a parent's late edit read
+ * from the erased child's old row still lands on a date that names a living child, naming only
+ * the living children (A2-10 review round 4), and a date naming only erased children is not
+ * written.
  */
 export function resolveCarryWrite<T extends Row>(
   op: CarryOp<T>,
@@ -337,7 +393,10 @@ export function resolveCarryWrite<T extends Row>(
   changedAt?: (row: T) => string | undefined,
   merge?: (a: T, b: T) => T,
   erased?: Readonly<ErasedChildren>,
+  from?: readonly string[],
 ): CarryDecision<T> {
+  const household = op.kind === "put" && Array.isArray((op.row as { childIds?: unknown }).childIds);
+  if (!household && from && from.length > 0 && from.every((c) => isErased(erased, c))) return { action: "skip" };
   const d = decideCarryWrite(op, current, changedAt, merge);
   if (d.action !== "set") return d;
   // An erased child never comes back through a carry computed before its erase: neither on a
@@ -409,6 +468,12 @@ export function homeFirst<T extends Row>(
   const late = new Map<string, T>();
   const rewritten = new Map<string, T>();
   const removed = new Set<string>();
+  // A2-10 provenance: which children's old rows each carried, late, rewritten or removed row comes from.
+  const carriedFrom = new Map<string, Set<string>>();
+  const lateFrom = new Map<string, Set<string>>();
+  const rewrittenFrom = new Map<string, Set<string>>();
+  const removedFrom = new Map<string, Set<string>>();
+  const note = (m: Map<string, Set<string>>, id: string, childId: string) => { const s = m.get(id) ?? new Set<string>(); s.add(childId); m.set(id, s); };
   const children: string[] = [];
   const watermarks: Record<string, string> = {};
   const ledger: CarryLedger = {};
@@ -417,6 +482,7 @@ export function homeFirst<T extends Row>(
   const record = (childId: string, id: string, at: string) => { (ledger[childId] ??= {})[id] = at; };
   const takeLate = (raw: T, childId: string, at: string) => {
     const row = opts.stamp ? opts.stamp(raw, childId) : raw;
+    note(lateFrom, raw.id, childId);
     const kept = late.get(raw.id);
     if (kept && (t?.(kept) ?? "") >= at) {
       if (opts.merge) late.set(raw.id, opts.merge(kept, row));
@@ -454,13 +520,16 @@ export function homeFirst<T extends Row>(
       // C: a ledger entry whose old row is gone, its household copy untouched since the carry.
       if (hadLedger && isWhole) {
         for (const [id, at] of Object.entries(opts.sources![childId])) {
-          if (seen.has(id) || late.has(id) || removed.has(id)) continue;
-          const current = rewritten.get(id) ?? homeById.get(id);
+          if (seen.has(id) || late.has(id)) continue;
+          const wasRemoved = removed.has(id);
+          const current = wasRemoved ? homeById.get(id) : rewritten.get(id) ?? homeById.get(id);
           if (!current || (t(current) ?? "") !== at) continue;
           const next2 = opts.dropChild ? opts.dropChild(current, childId) : null;
           if (next2 === current) continue;
-          if (next2) rewritten.set(id, next2);
-          else { removed.add(id); rewritten.delete(id); }
+          // Already removed by another child's deletion: this child is one more source of it.
+          if (wasRemoved) { note(removedFrom, id, childId); continue; }
+          if (next2) { rewritten.set(id, next2); note(rewrittenFrom, id, childId); }
+          else { removed.add(id); rewritten.delete(id); note(removedFrom, id, childId); for (const c of rewrittenFrom.get(id) ?? []) note(removedFrom, id, c); rewrittenFrom.delete(id); }
         }
       }
       continue;
@@ -483,6 +552,7 @@ export function homeFirst<T extends Row>(
       }
       const row = opts.stamp ? opts.stamp(raw, childId) : raw;
       const kept = carried.get(row.id);
+      note(carriedFrom, row.id, childId);
       if (!kept) carried.set(row.id, row);
       // Two children hold the same id (each once had its own usual-week record): given a
       // merge option they become one row (nothing either child's record held is dropped);
@@ -501,7 +571,14 @@ export function homeFirst<T extends Row>(
     ...copyForward.map((row): CarryOp<T> => (carried.has(row.id) ? { kind: "put", row, expected: was(row.id) } : { kind: "put", row, expected: was(row.id), onlyIfUnchanged: true })),
     ...[...removed].map((id): CarryOp<T> => ({ kind: "remove", id, expected: was(id) })),
   ];
-  return { rows: [...shown, ...[...carried.values()]], copyForward, children, watermarks, ledger, remove: [...removed], ops };
+  // A late row replaces a carried one with its id, so its content comes from the late rows' children.
+  const from: Record<string, string[]> = {};
+  for (const op of ops) {
+    const id = op.kind === "put" ? op.row.id : op.id;
+    const src = removed.has(id) ? removedFrom.get(id) : late.has(id) ? lateFrom.get(id) : carried.has(id) ? carriedFrom.get(id) : rewrittenFrom.get(id);
+    if (src?.size) from[id] = [...src].sort();
+  }
+  return { rows: [...shown, ...[...carried.values()]], copyForward, children, watermarks, ledger, remove: [...removed], ops, ...(Object.keys(from).length ? { from } : {}) };
 }
 
 /**

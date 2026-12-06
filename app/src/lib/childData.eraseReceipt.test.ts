@@ -32,6 +32,8 @@ const fx = vi.hoisted(() => ({
   afterHouseholdRead: null as null | (() => void),
   /** A2-03 erase race: the erase record's transaction fails. */
   failErasedRecord: false,
+  /** A2-10 review 1: runs before each document delete (what the erase record held at that moment). */
+  beforeDelete: null as null | ((path: string) => void),
 }));
 
 vi.mock("./firebase", () => ({
@@ -42,6 +44,16 @@ vi.mock("./firebase", () => ({
 vi.mock("firebase/auth", () => ({ onAuthStateChanged: () => () => undefined }));
 vi.mock("firebase/firestore", () => {
   const children = (path: string) => [...fx.docs.keys()].filter((p) => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes("/"));
+  // A2-10 (#8): serverTimestamp() is a placeholder until the write commits, as in Firestore; only
+  // the commit turns it into the server's time (a Timestamp-like), so nothing can read the time
+  // before the write lands.
+  const SERVER_TS = Symbol("serverTimestamp");
+  const SERVER_MS = Date.parse("2026-12-06T11:00:00.000Z");
+  const committed = (v: unknown): unknown => {
+    if (v === SERVER_TS) return { toMillis: () => SERVER_MS };
+    if (v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, committed(x)]));
+    return v;
+  };
   return {
     collection: (_db: unknown, path: string) => path,
     doc: (_db: unknown, path: string, id?: string) => ({ path: id ? `${path}/${id}` : path }),
@@ -51,11 +63,11 @@ vi.mock("firebase/firestore", () => {
       if (path.endsWith("/householdPlanDates") && fx.afterHouseholdRead) { const hook = fx.afterHouseholdRead; fx.afterHouseholdRead = null; hook(); }
       return { docs };
     },
-    deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); },
+    deleteDoc: async (ref: { path: string }) => { fx.beforeDelete?.(ref.path); fx.docs.delete(ref.path); },
     // A2-03: the household's dates are rewritten without the erased child (doc(db, col, id)).
-    setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, row); },
-    // The erase record is stamped with the server's time (a Timestamp-like once written).
-    serverTimestamp: () => ({ toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") }),
+    setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, committed(row) as Record<string, unknown>); },
+    // The erase record is stamped with the server's time (a placeholder, resolved when the write commits).
+    serverTimestamp: () => SERVER_TS,
     // ...against the date as stored when the write lands (one transaction that re-reads it).
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
       const writes: Array<() => void> = [];
@@ -64,7 +76,7 @@ vi.mock("firebase/firestore", () => {
           if (fx.failErasedRecord && ref.path.endsWith("/scopeMigrations/erased")) throw new Error("synthetic record unavailable");
           const v = fx.docs.get(ref.path); return { exists: () => !!v, data: () => v };
         },
-        set: (ref: { path: string }, row: Record<string, unknown>) => { writes.push(() => fx.docs.set(ref.path, row)); },
+        set: (ref: { path: string }, row: Record<string, unknown>) => { writes.push(() => fx.docs.set(ref.path, committed(row) as Record<string, unknown>)); },
         delete: (ref: { path: string }) => { writes.push(() => fx.docs.delete(ref.path)); },
       };
       const out = await fn(tx);
@@ -125,6 +137,7 @@ vi.mock("./bookAssetExport", () => ({
 
 import { CHILD_SUBCOLLECTIONS, eraseEverything, exportChildData } from "./childData";
 import { childSinkIds, erasedRecordCount, OTHER_CHILD_SINKS, subcollectionSinkId } from "./childDataSinks";
+import { receiptFinished } from "./pendingErase";
 import { parseErased } from "./scopeHomes";
 import { _setComicPageBackend, _resetComicPageStore, getComicPage, type ComicPageBackend, type ComicPageRecord } from "./comicPageStore";
 import { _setHeroRenderBackend, _resetHeroRenderFront, type HeroRenderBackend, type SavedHeroRender } from "./heroRenderStore";
@@ -208,6 +221,7 @@ beforeEach(() => {
   fx.firebaseEnabled = true;
   fx.afterHouseholdRead = null;
   fx.failErasedRecord = false;
+  fx.beforeDelete = null;
   fx.erased = { memoryEvents: 3, shares: 1, consents: 2, consultRequests: 1 };
   local = new MemStore();
   session = new MemStore();
@@ -332,6 +346,16 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(fx.docs.get(`${mig}/householdPlanDates`)).toEqual(marker);
   });
 
+  it("A2-10 (#4): the erase never prunes an older entry whose child is still in the profile list; an unlisted one past 30 days goes", async () => {
+    const mig = `users/${UID}/scopeMigrations`;
+    const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });
+    // The sibling's own erase ran 6 Oct but its profile delete failed: it is still listed.
+    fx.docs.set(base(SIBLING), { id: SIBLING, name: "Synthetic sibling" });
+    fx.docs.set(`${mig}/erased`, { children: { [SIBLING]: ts("2026-10-06T08:00:00.000Z"), gone: ts("2026-10-06T08:00:00.000Z") }, at: ts("2026-11-20T08:00:00.000Z") });
+    await eraseEverything(UID, CHILD);
+    expect(Object.keys(parseErased(fx.docs.get(`${mig}/erased`))).sort()).toEqual([CHILD, SIBLING].sort());
+  });
+
   it("A2-03 erase race: without the erase record the household sink is not claimed (the dates are still rewritten)", async () => {
     const home = `users/${UID}/householdPlanDates`;
     fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING] });
@@ -339,6 +363,94 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     const receipt = await eraseEverything(UID, CHILD);
     expect(receipt.sinks!["household:planDates"]).toBe("not-reached");
     expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
+  });
+
+  it("A2-10 review 1: the erase record names the child before ANY of its rows is deleted (no reader takes a deleted old row for the parent's own delete)", async () => {
+    const mig = `users/${UID}/scopeMigrations`;
+    const atDelete: Record<string, string[]> = {};
+    fx.beforeDelete = (path) => {
+      if (path.startsWith(`${base(CHILD)}/`) || path === base(CHILD)) atDelete[path] = Object.keys(parseErased(fx.docs.get(`${mig}/erased`)));
+    };
+    await eraseEverything(UID, CHILD);
+    for (const name of ["savedLearn", "learnReads", "familyPlanDates"]) expect(atDelete[`${base(CHILD)}/${name}/d1`], name).toEqual([CHILD]);
+    expect(Object.keys(atDelete)).toHaveLength(CHILD_SUBCOLLECTIONS.length + 1); // every row and the profile
+    for (const [path, named] of Object.entries(atDelete)) expect(named, path).toEqual([CHILD]);
+  });
+
+  it("A2-10 review 1: without the erase record the carried old rows stay (not-reached), everything else goes, and the erase stays unfinished for the retry", async () => {
+    fx.failErasedRecord = true;
+    const receipt = await eraseEverything(UID, CHILD);
+    for (const name of ["savedLearn", "learnReads", "familyPlanDates"]) {
+      expect(receipt.sinks![subcollectionSinkId(name)], name).toBe("not-reached");
+      expect(fx.docs.has(`${base(CHILD)}/${name}/d1`), name).toBe(true);
+    }
+    expect(receipt.sinks![subcollectionSinkId("behaviorLogs")]).toBe(1);
+    expect(fx.docs.has(`${base(CHILD)}/behaviorLogs/d1`)).toBe(false);
+    expect(receipt.sinks!["device:firestoreCache"]).toBe("not-reached");
+    expect(receiptFinished(receipt)).toBe(false);
+    // The retry (lib/pendingErase): the record goes first, then the rows.
+    fx.failErasedRecord = false;
+    const retry = await eraseEverything(UID, CHILD);
+    for (const name of ["savedLearn", "learnReads", "familyPlanDates"]) expect(fx.docs.has(`${base(CHILD)}/${name}/d1`), name).toBe(false);
+    expect(retry.sinks![subcollectionSinkId("savedLearn")]).toBe(1);
+  });
+
+  it("A2-10 review 3: without the erase record the profile is kept too (no deleted profile over kept old rows the phone-alerts job still reads); the retry deletes it", async () => {
+    fx.failErasedRecord = true;
+    const receipt = await eraseEverything(UID, CHILD);
+    expect(fx.docs.has(`${base(CHILD)}/familyPlanDates/d1`)).toBe(true);
+    expect(fx.docs.has(base(CHILD))).toBe(true);
+    expect(receipt.sinks!.profile).toBe("not-reached");
+    expect(receiptFinished(receipt)).toBe(false);
+    fx.failErasedRecord = false;
+    const retry = await eraseEverything(UID, CHILD);
+    expect(fx.docs.has(base(CHILD))).toBe(false);
+    expect(retry.sinks!.profile).toBe(1);
+  });
+
+  it("A2-10 review 3: a date naming two erased children (a sibling's erase already recorded, its household write never ran) is written naming neither", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    const mig = `users/${UID}/scopeMigrations`;
+    const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });
+    // The sibling's erase recorded it and deleted its profile; its household rewrite failed, so both still name it.
+    fx.docs.delete(base(SIBLING));
+    fx.docs.set(`${mig}/erased`, { children: { [SIBLING]: ts("2026-12-06T10:00:00.000Z") }, at: ts("2026-12-06T10:00:00.000Z") });
+    fx.docs.set(`${home}/three`, { id: "three", title: "Synthetic fair", childIds: [CHILD, SIBLING, "synthetic-third"] });
+    fx.docs.set(`${home}/two`, { id: "two", title: "Synthetic pickup", childIds: [CHILD, SIBLING] });
+    const receipt = await eraseEverything(UID, CHILD);
+    const recorded = Object.keys(parseErased(fx.docs.get(`${mig}/erased`)));
+    expect(recorded.sort()).toEqual([CHILD, SIBLING].sort());
+    expect(fx.docs.get(`${home}/three`)).toMatchObject({ childIds: ["synthetic-third"] });
+    expect(fx.docs.has(`${home}/two`)).toBe(false);
+    for (const [path, row] of fx.docs) {
+      if (!path.startsWith(`${home}/`)) continue;
+      const ids = (row as { childIds?: string[] }).childIds ?? [];
+      expect(ids.some((c) => recorded.includes(c)), path).toBe(false);
+    }
+    expect(receipt.sinks!["household:planDates"]).toBe(2);
+  });
+
+  it("A2-10 review round 2: a recorded sibling still listed (its profile delete failed) is living: the erase keeps it on the dates", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    const mig = `users/${UID}/scopeMigrations`;
+    const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });
+    fx.docs.set(`${mig}/erased`, { children: { [SIBLING]: ts("2026-12-06T10:00:00.000Z") }, at: ts("2026-12-06T10:00:00.000Z") });
+    fx.docs.set(`${home}/two`, { id: "two", title: "Synthetic pickup", childIds: [CHILD, SIBLING] });
+    await eraseEverything(UID, CHILD);
+    expect(fx.docs.has(base(SIBLING))).toBe(true);
+    expect(fx.docs.get(`${home}/two`)).toMatchObject({ childIds: [SIBLING] });
+  });
+
+  it("A2-10 review 1 (sandbox): the device's erase record is written before the child's rows are removed", async () => {
+    fx.firebaseEnabled = false;
+    fx.docs.clear();
+    local.setItem("arbor.children", JSON.stringify([{ id: CHILD, name: "Synthetic" }, { id: SIBLING, name: "Synthetic sibling" }]));
+    local.setItem(`arbor.savedLearn.${CHILD}`, JSON.stringify([{ id: "card-1", savedAt: "2026-12-05T08:00:00.000Z" }]));
+    let recordAtRemove: string | null | undefined;
+    const removeItem = local.removeItem.bind(local);
+    local.removeItem = (k: string) => { if (k === `arbor.savedLearn.${CHILD}` && recordAtRemove === undefined) recordAtRemove = local.getItem("arbor.scopeMigrations.erased"); removeItem(k); };
+    await eraseEverything(undefined, CHILD);
+    expect(Object.keys(JSON.parse(recordAtRemove ?? "{}"))).toEqual([CHILD]);
   });
 
   it("A2-03 review 5: a family date (no childIds) stays whatever its title says; only dates naming the child by id change", async () => {

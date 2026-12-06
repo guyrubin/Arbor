@@ -11,6 +11,8 @@
  * is apart from the clock each erasing device passes (nowIso). Synthetic ids and data only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const fs = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
@@ -18,7 +20,15 @@ const fs = vi.hoisted(() => ({
   beforeCommit: null as null | (() => void),
   /** The server's clock (ms): what serverTimestamp() resolves to when a write commits. */
   serverNow: 0,
+  /** A2-10: the next transaction fails as unreachable (Firestore code "unavailable"). */
+  unreachable: false,
+  /** A2-10: live document listeners (onSnapshot), told of every committed write to their path. */
+  listeners: new Map<string, Set<(snap: unknown) => void>>(),
+  /** Each onSnapshot call's path, in order. */
+  subscribed: [] as string[],
 }));
+const docSnap = (v: Record<string, unknown> | undefined) => ({ exists: () => !!v, data: () => v });
+const notify = (path: string) => { for (const l of fs.listeners.get(path) ?? []) l(docSnap(fs.docs.get(path))); };
 const SERVER_TS = Symbol("serverTimestamp");
 /** A committed write: every serverTimestamp() sentinel becomes a Timestamp-like at the server's clock. */
 function resolveServerTimes(v: unknown, ms: number): unknown {
@@ -36,15 +46,24 @@ vi.mock("firebase/firestore", () => ({
   getDoc: async (ref: { path: string }) => { const v = fs.docs.get(ref.path); return { exists: () => !!v, data: () => v }; },
   setDoc: vi.fn(),
   serverTimestamp: () => SERVER_TS,
+  onSnapshot: (ref: { path: string }, next: (snap: unknown) => void) => {
+    fs.subscribed.push(ref.path);
+    const set = fs.listeners.get(ref.path) ?? new Set();
+    fs.listeners.set(ref.path, set);
+    set.add(next);
+    queueMicrotask(() => { if (set.has(next)) next(docSnap(fs.docs.get(ref.path))); });
+    return () => { set.delete(next); };
+  },
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
+    if (fs.unreachable) { fs.unreachable = false; throw Object.assign(new Error("synthetic unreachable"), { code: "unavailable" }); }
     for (;;) {
       fs.transactions += 1;
       const read = new Map<string, Record<string, unknown> | undefined>();
       const writes: Array<() => void> = [];
       const tx = {
         get: async (ref: { path: string }) => { const v = fs.docs.get(ref.path); read.set(ref.path, v); return { exists: () => !!v, data: () => v }; },
-        set: (ref: { path: string }, d: Record<string, unknown>) => { writes.push(() => fs.docs.set(ref.path, resolveServerTimes(d, fs.serverNow) as Record<string, unknown>)); },
-        delete: (ref: { path: string }) => { writes.push(() => fs.docs.delete(ref.path)); },
+        set: (ref: { path: string }, d: Record<string, unknown>) => { writes.push(() => { fs.docs.set(ref.path, resolveServerTimes(d, fs.serverNow) as Record<string, unknown>); notify(ref.path); }); },
+        delete: (ref: { path: string }) => { writes.push(() => { fs.docs.delete(ref.path); notify(ref.path); }); },
       };
       const out = await fn(tx);
       const hook = fs.beforeCommit; fs.beforeCommit = null; hook?.();
@@ -56,10 +75,13 @@ vi.mock("firebase/firestore", () => ({
 }));
 
 const {
-  carryWrite, eraseChildFromHouseholdDate, homeFirst, readMarker, recordChildErase, resolveCarryWrite, stampChild, dropCarriedChild, writeMarker,
+  carryWrite, eraseChildFromHouseholdDate, householdAfterChildErase, homeFirst, readMarker, recordChildErase, resolveCarryWrite, stampChild, dropCarriedChild, writeMarker,
   adoptStoredMarker, oldRowHandled, addErased, parseErased, pruneErased, erasedRecordAt, withoutErased, migrationErasedKey, migrationMarkerKey, migrationSourcesKey,
-  accountHomeKey, ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, PARENT_SAVED_LEARN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION,
+  accountHomeKey, ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, PARENT_SAVED_LEARN_COLLECTION, PARENT_LEARN_READS_COLLECTION, SCOPE_MIGRATIONS_COLLECTION,
+  readErased, isErased, sandboxCarryDecision, sandboxRowsWithoutErased, watchErased, knownErased, householdRowForWrite, laterRead,
+  healHouseholdDate, healHouseholdRows, _resetHouseholdHeals, HEALS_PER_DATE,
 } = await import("./scopeMigration");
+const { visitPlanWrites } = await import("./care/visitPlanSync");
 const { createDate, editDate, mergeDateWrites } = await import("./familyPlan/model");
 type P = import("./familyPlan/model").FamilyPlanDate;
 
@@ -76,18 +98,17 @@ const trip = (id = "fp-1") => createDate({ id, kind: "event", title: "Synthetic 
 const stored = (id: string) => fs.docs.get(`${HOME}/${id}`) as unknown as P | undefined;
 const put = (row: P) => fs.docs.set(`${HOME}/${row.id}`, row as unknown as Record<string, unknown>);
 
-/** Apply a read's carry writes as useScopedCollection does. */
-async function carry(ops: ReturnType<typeof homeFirst<P>>["ops"]) {
-  for (const op of ops) await carryWrite<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, op, merge);
+/** Apply a read's carry writes as useScopedCollection does (each with its provenance, HomeFirst.from). */
+async function carry(ops: ReturnType<typeof homeFirst<P>>["ops"], from?: Record<string, string[]>) {
+  for (const op of ops) await carryWrite<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, op, merge, undefined, from?.[op.kind === "put" ? op.row.id : op.id]);
 }
 
-/** The erase's household part, as childData.ts runs it: the record first, then each date naming the child. */
+/** The erase's household part, as childData.ts runs it: the record first, then the dates householdAfterChildErase picks. */
 async function eraseFromHousehold(childId: string, nowIso = T3) {
   await recordChildErase(OWNER, childId, nowIso);
-  for (const [path, row] of [...fs.docs]) {
-    if (!path.startsWith(`${HOME}/`)) continue;
-    if (Array.isArray(row.childIds) && row.childIds.includes(childId)) await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, path.slice(HOME.length + 1), childId);
-  }
+  const rows = [...fs.docs].filter(([path]) => path.startsWith(`${HOME}/`)).map(([path, row]) => ({ ...row, id: path.slice(HOME.length + 1) }) as { id: string; childIds?: unknown });
+  const { rewrite, remove } = householdAfterChildErase(rows, childId);
+  for (const id of [...remove, ...rewrite.map((r) => r.id)]) await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, id, childId);
 }
 
 /**
@@ -104,7 +125,7 @@ async function settle(kids: string[], oldRows: Record<string, P[]>, uid: string 
     const m = homeFirst<P>(home(), rows, snap.marker.children, { stamp: stampChild, merge, changedAt: at, carriedAt: snap.marker.carriedAt, sources: snap.marker.sources, complete: snap.complete, dropChild: dropCarriedChild });
     if (m.children.length === 0 && m.copyForward.length === 0 && m.remove.length === 0 && Object.keys(m.watermarks).length === 0 && Object.keys(m.ledger).length === 0) return writes;
     for (const op of m.ops) {
-      const { decision, applied } = await carryWrite<P>(uid, HOUSEHOLD_PLAN_COLLECTION, op, merge, (id) => home().find((r) => r.id === id) ?? null);
+      const { decision, applied } = await carryWrite<P>(uid, HOUSEHOLD_PLAN_COLLECTION, op, merge, (id) => home().find((r) => r.id === id) ?? null, m.from?.[op.kind === "put" ? op.row.id : op.id]);
       if (applied) continue;
       const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
       const list = home().filter((r) => r.id !== (op.kind === "put" ? op.row.id : op.id));
@@ -126,7 +147,7 @@ async function settle(kids: string[], oldRows: Record<string, P[]>, uid: string 
   return writes;
 }
 
-beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; fs.serverNow = Date.parse(T3); });
+beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; fs.serverNow = Date.parse(T3); fs.unreachable = false; fs.listeners.clear(); fs.subscribed.length = 0; _resetHouseholdHeals(); });
 
 describe("A2-03 erase race · a carry computed before a child's erase never puts the child back", () => {
   it("P1: a first carry of the erased child's date (expected null) does not recreate it", async () => {
@@ -135,14 +156,14 @@ describe("A2-03 erase race · a carry computed before a child's erase never puts
     expect(first.ops).toEqual([{ kind: "put", row: { ...trip(), childIds: ["b"] }, expected: null }]);
     // b's erase runs (the old row goes with CHILD_SUBCOLLECTIONS; the household has no such date).
     await eraseFromHousehold("b");
-    await carry(first.ops);
+    await carry(first.ops, first.from);
     expect(stored("fp-1")).toBeUndefined();
   });
 
   it("P1 (inside the transaction): an erase that commits between the carry's read and its commit re-runs the carry, which then skips", async () => {
     const first = homeFirst<P>([], [{ childId: "b", rows: [trip()] }], [], { stamp: stampChild, merge, changedAt: at, complete: ["b"] });
     fs.beforeCommit = () => { fs.docs.set(`${MIG}/${ERASED_CHILDREN_DOC}`, { children: { b: T3 }, at: T3 }); };
-    await carry(first.ops);
+    await carry(first.ops, first.from);
     expect(fs.transactions).toBe(2);
     expect(stored("fp-1")).toBeUndefined();
   });
@@ -150,7 +171,7 @@ describe("A2-03 erase race · a carry computed before a child's erase never puts
   it("P1 (shared first carry): a sibling's own copy of the same date is still carried, naming only the sibling", async () => {
     const first = homeFirst<P>([], [{ childId: "a", rows: [trip()] }, { childId: "b", rows: [trip()] }], [], { stamp: stampChild, merge, changedAt: at, complete: ["a", "b"] });
     await eraseFromHousehold("b");
-    await carry(first.ops);
+    await carry(first.ops, first.from);
     expect(stored("fp-1")?.childIds).toEqual(["a"]);
   });
 
@@ -164,10 +185,13 @@ describe("A2-03 erase race · a carry computed before a child's erase never puts
     await eraseFromHousehold("b");
     // The erase kept the date's write time, so the guard reads it as unchanged.
     expect(stored("fp-1")).toMatchObject({ childIds: ["a"], updatedAt: T0 });
-    await carry(read.ops);
+    await carry(read.ops, read.from);
     expect(stored("fp-1")?.childIds).toEqual(["a"]);
     // The late edit itself still lands for the family.
     expect(stored("fp-1")?.title).toBe("Synthetic class trip (coats)");
+    // A2-10 review round 4: it came only through b's old row, yet it is the parent's edit to a
+    // date that still names living a, so it lands (naming a only), as before A2-10.
+    expect(read.from).toEqual({ "fp-1": ["b"] });
   });
 
   it("P3: the household row was edited (newer) before the erase; the merge path's union of children does not restore b", async () => {
@@ -177,7 +201,7 @@ describe("A2-03 erase race · a carry computed before a child's erase never puts
     const read = homeFirst<P>([home], [{ childId: "b", rows: [late] }], ["b"], { stamp: stampChild, merge, changedAt: at, carriedAt: { b: T0 } });
     put(editDate(home, { time: "10:00" }, OWNER, T2, ""));
     await eraseFromHousehold("b");
-    await carry(read.ops);
+    await carry(read.ops, read.from);
     expect(stored("fp-1")?.childIds).toEqual(["a"]);
     expect(stored("fp-1")?.childIds).not.toContain("b");
     expect(stored("fp-1")?.time).toBe("10:00");
@@ -192,20 +216,20 @@ describe("A2-03 erase race · a carry computed before a child's erase never puts
     expect(r.ops).toEqual([{ kind: "put", row: { ...two, childIds: ["b"] }, expected: T1, onlyIfUnchanged: true }]);
     await eraseFromHousehold("b");
     expect(stored("fp-2")).toMatchObject({ childIds: ["a"], updatedAt: T1 });
-    await carry(r.ops);
+    await carry(r.ops, r.from);
     // Not the erased child restored and the living child removed.
     expect(stored("fp-2")?.childIds).toEqual(["a"]);
     // a's old client deleted the date at its source; the household copy is still the ledger's, so
     // the next complete read takes a off, and the date (naming no one else) goes.
     const next = homeFirst<P>([stored("fp-2")!], [{ childId: "a", rows: [] }], ["a"], opts);
     expect(next.ops).toEqual([{ kind: "remove", id: "fp-2", expected: T1 }]);
-    await carry(next.ops);
+    await carry(next.ops, next.from);
     expect(stored("fp-2")).toBeUndefined();
   });
 
   it("a carry that commits before the erase record is in the household the erase reads, and the child comes off", async () => {
     const first = homeFirst<P>([], [{ childId: "b", rows: [trip()] }], [], { stamp: stampChild, merge, changedAt: at, complete: ["b"] });
-    await carry(first.ops);
+    await carry(first.ops, first.from);
     expect(stored("fp-1")?.childIds).toEqual(["b"]);
     await eraseFromHousehold("b");
     expect(stored("fp-1")).toBeUndefined();
@@ -284,7 +308,7 @@ describe("A2-03 erase race · the erase record and the markers", () => {
     fs.serverNow += 5_000;
     await eraseFromHousehold("c", T3);
     expect(Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`))).sort()).toEqual(["b", "c"]);
-    await carry(first.ops);
+    await carry(first.ops, first.from);
     expect(stored("fp-1")).toBeUndefined();
   });
 
@@ -362,5 +386,362 @@ describe("A2-03 erase race · sandbox", () => {
     map.set(migrationSourcesKey(HOUSEHOLD_PLAN_COLLECTION), JSON.stringify({ a: {} }));
     expect(await settle(["a", "b"], { a: [], b: [trip()] }, null)).toBeLessThanOrEqual(1);
     expect(map.get(accountHomeKey(HOUSEHOLD_PLAN_COLLECTION)) ?? "[]").not.toContain('"b"');
+  });
+});
+
+/* ── A2-10: follow-ups from the adversarial review of the erase-race fix ─────────────────── */
+
+type Saved = { id: string; savedAt?: string; readAt?: string };
+const savedAt = (r: Saved) => r.savedAt;
+const SAVED = `users/${OWNER}/${PARENT_SAVED_LEARN_COLLECTION}`;
+const READS = `users/${OWNER}/${PARENT_LEARN_READS_COLLECTION}`;
+
+describe("A2-10 #0 · an erased child's deleted old rows never delete the parent's own rows", () => {
+  it("the reviewer's probe: a stale reader listing [a, b], b's ledger {card-1: T1}, b's old rows gone: card-1 stays", async () => {
+    fs.docs.set(`${SAVED}/card-1`, { savedAt: T1 });
+    const marker = { children: ["a", "b"], carriedAt: { a: T1, b: T1 }, sources: { a: {}, b: { "card-1": T1 } } };
+    // b's erase: the record, and its old savedLearn rows deleted (CHILD_SUBCOLLECTIONS).
+    await recordChildErase(OWNER, "b", T3);
+    const m = homeFirst<Saved>([{ id: "card-1", savedAt: T1 }], [{ childId: "a", rows: [] }, { childId: "b", rows: [] }], marker.children, { changedAt: savedAt, carriedAt: marker.carriedAt, sources: marker.sources, complete: ["a", "b"], dropChild: dropCarriedChild });
+    // The read alone still proposes the removal (the reader did not skip b), with b as its only source.
+    expect(m.ops).toEqual([{ kind: "remove", id: "card-1", expected: T1 }]);
+    expect(m.from).toEqual({ "card-1": ["b"] });
+    for (const op of m.ops) await carryWrite<Saved>(OWNER, PARENT_SAVED_LEARN_COLLECTION, op, undefined, undefined, m.from?.["card-1"]);
+    expect(fs.docs.get(`${SAVED}/card-1`)).toEqual({ savedAt: T1 });
+  });
+
+  it("read marks too; and a removal that a living child's deleted old row also asks for still goes", async () => {
+    fs.docs.set(`${READS}/card-2`, { readAt: T1 });
+    fs.docs.set(`${READS}/card-3`, { readAt: T1 });
+    await recordChildErase(OWNER, "b", T3);
+    const opts = { changedAt: (r: Saved) => r.readAt, prefer: laterRead, carriedAt: { a: T1, b: T1 }, sources: { a: { "card-3": T1 }, b: { "card-2": T1, "card-3": T1 } }, complete: ["a", "b"], dropChild: dropCarriedChild };
+    const m = homeFirst<Saved>([{ id: "card-2", readAt: T1 }, { id: "card-3", readAt: T1 }], [{ childId: "a", rows: [] }, { childId: "b", rows: [] }], ["a", "b"], opts);
+    expect(m.from).toEqual({ "card-2": ["b"], "card-3": ["a", "b"] });
+    for (const op of m.ops) await carryWrite<Saved>(OWNER, PARENT_LEARN_READS_COLLECTION, op, undefined, undefined, m.from?.[op.kind === "put" ? op.row.id : op.id]);
+    expect(fs.docs.get(`${READS}/card-2`)).toEqual({ readAt: T1 });
+    // a's own old client deleted card-3 at its source (C): that is not the erased child's doing.
+    expect(fs.docs.has(`${READS}/card-3`)).toBe(false);
+  });
+
+  it("the reader skips a child in the erase record (useScopedCollection reads it first): nothing is proposed, so it settles at once", async () => {
+    fs.docs.set(`${SAVED}/card-1`, { savedAt: T1 });
+    await recordChildErase(OWNER, "b", T3);
+    const erased = await readErased(OWNER);
+    const kids = ["a", "b"].filter((c) => !isErased(erased, c));
+    expect(kids).toEqual(["a"]);
+    const m = homeFirst<Saved>([{ id: "card-1", savedAt: T1 }], kids.map((childId) => ({ childId, rows: [] })), ["a", "b"], { changedAt: savedAt, carriedAt: { a: T1, b: T1 }, sources: { a: {}, b: { "card-1": T1 } }, complete: kids, dropChild: dropCarriedChild });
+    expect(m.ops).toEqual([]);
+    const hook = readFileSync(fileURLToPath(new URL("../hooks/useScopedCollection.ts", import.meta.url)), "utf8");
+    expect(hook).toMatch(/erased = await readErased\(uid\);[\s\S]*for \(const childId of kids\) \{\s*if \(isErased\(erased, childId\)\) continue;/);
+  });
+});
+
+describe("A2-10 #1/#6 · the sandbox carry decision and its write are one step", () => {
+  const map = new Map<string, string>();
+  beforeEach(() => {
+    map.clear();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, String(v)); }, removeItem: (k: string) => { map.delete(k); } });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("the reviewer's probe: recordChildErase between carryWrite's decision and the write; the write (through the household's sandbox filter) drops b", async () => {
+    const key = accountHomeKey(HOUSEHOLD_PLAN_COLLECTION);
+    const pending = carryWrite<P>(null, HOUSEHOLD_PLAN_COLLECTION, { kind: "put", row: { ...trip(), childIds: ["b"] }, expected: null }, merge, () => null);
+    await recordChildErase(null, "b", T3);
+    const { decision } = await pending;
+    // The decision is stale (made before the erase)...
+    expect(decision).toMatchObject({ action: "set" });
+    // ...but every sandbox household write re-reads the record as it persists (useChildCollection sandboxRows).
+    if (decision.action === "set") map.set(key, JSON.stringify(sandboxRowsWithoutErased([decision.row])));
+    expect(JSON.parse(map.get(key)!)).toEqual([]);
+    // A shared date keeps its living child.
+    expect(sandboxRowsWithoutErased([{ ...trip(), childIds: ["a", "b"] }])).toEqual([{ ...trip(), childIds: ["a"] }]);
+  });
+
+  it("sandboxCarryDecision reads the record at the moment it decides; the hook writes it with no await in between", () => {
+    const op = { kind: "put" as const, row: { ...trip(), childIds: ["b"] }, expected: null };
+    expect(sandboxCarryDecision<P>(HOUSEHOLD_PLAN_COLLECTION, op, merge, () => null)).toMatchObject({ action: "set" });
+    map.set(migrationErasedKey, JSON.stringify({ b: T3 }));
+    expect(sandboxCarryDecision<P>(HOUSEHOLD_PLAN_COLLECTION, op, merge, () => null)).toEqual({ action: "skip" });
+    const hook = readFileSync(fileURLToPath(new URL("../hooks/useScopedCollection.ts", import.meta.url)), "utf8");
+    const branch = hook.slice(hook.indexOf("if (!uid) {"), hook.indexOf("const { decision, applied } = await carryWrite"));
+    expect(branch).toMatch(/const decision = sandboxCarryDecision<T>\(name, op, merge, localRow, from\?\.\[id\]\);\s*if \(decision\.action === "set"\) await upsert\(decision\.row/);
+    const code = branch.replace(/\/\/.*$/gm, "");
+    expect(code.slice(0, code.indexOf("await upsert"))).not.toContain("await ");
+    expect(hook).toContain("sandboxRows: sandboxRowsWithoutErased");
+  });
+});
+
+describe("A2-10 #2 · household writers other than the carry drop an erased child from the live record", () => {
+  const visit = (childId: string) => visitPlanWrites({
+    appts: [{ id: "appt-1", who: "Synthetic therapist", role: "speech", when: "Tue 10:00", mode: "in person", whenIso: "2026-12-08T10:00:00" }],
+    dates: [], titleOf: () => "Synthetic speech visit", byUid: OWNER, nowMs: Date.parse("2026-12-06T09:00:00.000Z"), childId,
+  });
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+  const ERASED = `${MIG}/${ERASED_CHILDREN_DOC}`;
+
+  it("one live listener per owner, shared by every reader; the last to leave stops it", async () => {
+    const leaveA = watchErased(OWNER);
+    const leaveB = watchErased(OWNER);
+    expect(fs.subscribed).toEqual([ERASED]);
+    leaveA();
+    leaveA(); // leaving twice counts once
+    expect(fs.listeners.get(ERASED)?.size).toBe(1);
+    leaveB();
+    expect(fs.listeners.get(ERASED)?.size).toBe(0);
+    // A later reader starts a fresh one.
+    const leaveC = watchErased(OWNER);
+    expect(fs.subscribed).toEqual([ERASED, ERASED]);
+    leaveC();
+  });
+
+  it("Care's visit sync: once the record reaches this device, a visit date naming only the erased child is not written; a shared date edit keeps the living child", async () => {
+    const leave = watchErased(OWNER);
+    try {
+      await tick();
+      const rows = visit("b");
+      expect(rows).toHaveLength(1);
+      expect(rows[0].childIds).toEqual(["b"]);
+      // Before the erase, the row goes as it is.
+      expect(householdRowForWrite<P>(OWNER, rows[0])).toBe(rows[0]);
+      await recordChildErase(OWNER, "b", T3);
+      // The live record (no read of its own, no transaction) now names b.
+      expect(Object.keys(knownErased(OWNER))).toEqual(["b"]);
+      expect(householdRowForWrite<P>(OWNER, rows[0])).toBeNull();
+      // The owner edits a date from a list read before the erase (it still names b).
+      const edited = editDate({ ...trip(), childIds: ["a", "b"] }, { time: "10:00" }, OWNER, T2, "");
+      expect(householdRowForWrite<P>(OWNER, edited)).toMatchObject({ childIds: ["a"], time: "10:00" });
+      // A family date naming no child goes as it is.
+      expect(householdRowForWrite<P>(OWNER, trip())).toEqual(trip());
+      expect(fs.transactions).toBe(1); // the erase record's own transaction only
+    } finally { leave(); }
+  });
+
+  it("an erase recorded on another device reaches this one through the listener alone", async () => {
+    const leave = watchErased(OWNER);
+    try {
+      await tick();
+      expect(knownErased(OWNER)).toEqual({});
+      fs.docs.set(ERASED, { children: { b: { toMillis: () => Date.parse(T3) } }, at: { toMillis: () => Date.parse(T3) } });
+      notify(ERASED);
+      expect(householdRowForWrite<P>(OWNER, { ...trip(), childIds: ["a", "b"] })).toEqual({ ...trip(), childIds: ["a"] });
+    } finally { leave(); }
+    // With no listener left, nothing is held (the self-heal of the next reader covers that window).
+    expect(knownErased(OWNER)).toEqual({});
+  });
+});
+
+describe("A2-10 #3 · content read only from an erased child's old row never lands", () => {
+  it("a late edit read from a living child's old row still lands after a sibling's erase (naming the living child)", async () => {
+    put({ ...trip(), childIds: ["a", "b"] });
+    const late = editDate(trip(), { title: "Synthetic class trip (coats)" }, OWNER, T1, "");
+    const read = homeFirst<P>([{ ...trip(), childIds: ["a", "b"] }], [{ childId: "a", rows: [late] }], ["a"], { stamp: stampChild, merge, changedAt: at, carriedAt: { a: T0 } });
+    expect(read.from).toEqual({ "fp-1": ["a"] });
+    await eraseFromHousehold("b");
+    await carry(read.ops, read.from);
+    expect(stored("fp-1")).toMatchObject({ childIds: ["a"], title: "Synthetic class trip (coats)" });
+  });
+
+  it("review round 4: a household put from only an erased child's row is decided by the children it names, not skipped by provenance", () => {
+    const shared = { kind: "put" as const, row: { ...trip(), title: "Synthetic class trip (coats)", childIds: ["a", "b"] }, expected: T0 };
+    const current = { ...trip(), childIds: ["a"] };
+    expect(resolveCarryWrite(shared, current, at, merge, { b: T3 }, ["b"])).toEqual({ action: "set", row: { ...shared.row, childIds: ["a"] } });
+    const own = { kind: "put" as const, row: { ...trip(), childIds: ["b"] }, expected: null };
+    expect(resolveCarryWrite(own, null, at, merge, { b: T3 }, ["b"])).toEqual({ action: "skip" });
+    // A removal read only from an erased child's deleted rows is still skipped.
+    expect(resolveCarryWrite({ kind: "remove" as const, id: "fp-1", expected: T0 }, current, at, merge, { b: T3 }, ["b"])).toEqual({ action: "skip" });
+  });
+
+  it("a first carry of a date only the erased child's old row held is skipped by provenance alone (even with childIds stripped)", () => {
+    const op = { kind: "put" as const, row: { ...trip() }, expected: null };
+    expect(resolveCarryWrite(op, null, at, merge, { b: T3 }, ["b"])).toEqual({ action: "skip" });
+    expect(resolveCarryWrite(op, null, at, merge, { b: T3 }, ["a", "b"])).toEqual({ action: "set", row: op.row });
+  });
+});
+
+describe("A2-10 #4 · the erase record never drops a child still in the profile list", () => {
+  it("signed in: an entry past 30 days stays while its child is listed; an unreadable list prunes nothing", async () => {
+    fs.serverNow = Date.parse("2026-10-01T00:00:00.000Z");
+    await recordChildErase(OWNER, "listed", T3);
+    await recordChildErase(OWNER, "gone", T3);
+    fs.serverNow = Date.parse("2026-11-15T00:00:00.000Z");
+    await recordChildErase(OWNER, "b", T3, ["listed", "a"]);
+    fs.serverNow = Date.parse("2026-11-15T00:00:05.000Z");
+    await recordChildErase(OWNER, "c", T3, null);
+    expect(Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`))).sort()).toEqual(["b", "c", "gone", "listed"]);
+    fs.serverNow = Date.parse("2026-11-15T00:00:10.000Z");
+    await recordChildErase(OWNER, "d", T3, ["listed"]);
+    expect(Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`))).sort()).toEqual(["b", "c", "d", "listed"]);
+  });
+
+  it("pruneErased / addErased keep a listed child; null keeps everything", () => {
+    const rec = { old: "2026-10-01T00:00:00.000Z", b: T0 };
+    expect(pruneErased(rec, T3, ["old"])).toEqual(rec);
+    expect(pruneErased(rec, T3, null)).toEqual(rec);
+    expect(pruneErased(rec, T3, [])).toEqual({ b: T0 });
+    expect(addErased(rec, "c", T3, ["old"])).toEqual({ ...rec, c: T3 });
+  });
+
+  it("childData passes the profile list it reads to recordChildErase (signed in and on the device)", () => {
+    const src = readFileSync(fileURLToPath(new URL("./childData.ts", import.meta.url)), "utf8");
+    expect(src).toMatch(/listed = \(await getDocs\(collection\(db, `users\/\$\{uid\}\/children`\)\)\)\.docs\.map\(\(d\) => d\.id\);/);
+    expect(src).toContain("await recordChildErase(uid, childId, undefined, listed);");
+    expect(src).toContain("await recordChildErase(undefined, childId, undefined, sandboxProfileIds());");
+  });
+});
+
+describe("A2-10 review 3 · two erased children on one shared date: the erase drops both", () => {
+  /** What is stored: no household date names a recorded child. */
+  const namesNoErased = () => {
+    const recorded = Object.keys(parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`)));
+    for (const [path, row] of fs.docs) {
+      if (!path.startsWith(`${HOME}/`)) continue;
+      const ids = ((row as { childIds?: unknown }).childIds as string[] | undefined) ?? [];
+      expect(ids.filter((c) => recorded.includes(c)), path).toEqual([]);
+    }
+  };
+
+  it("the reviewer's scenario: x's household write failed after its record, then y is erased; y's rewrite and x's retry both drop every recorded child", async () => {
+    put({ ...trip("d"), childIds: ["x", "y", "z"] });
+    await recordChildErase(OWNER, "x", T3); // x's household transaction never ran
+    await recordChildErase(OWNER, "y", T3);
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "y")).toBe("rewritten");
+    expect(stored("d")?.childIds).toEqual(["z"]);
+    namesNoErased();
+    // x's retry ("Finish deleting"): the date no longer names x.
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "x")).toBe("none");
+    expect(stored("d")?.childIds).toEqual(["z"]);
+  });
+
+  it("two devices erasing two siblings at once: both finish, the date keeps the living child, and a date naming only the two goes", async () => {
+    put({ ...trip("d"), childIds: ["x", "y", "z"] });
+    put({ ...trip("only"), childIds: ["x", "y"] });
+    await Promise.all([eraseFromHousehold("x"), eraseFromHousehold("y")]);
+    expect(stored("d")?.childIds).toEqual(["z"]);
+    expect(stored("only")).toBeUndefined();
+    namesNoErased();
+  });
+
+  it("review round 2: another recorded child the erasing device still lists (its profile delete failed) is living and stays on the date", async () => {
+    put({ ...trip("d"), childIds: ["x", "y", "z"] });
+    put({ ...trip("xy"), childIds: ["x", "y"] });
+    await recordChildErase(OWNER, "x", T3, ["x", "y", "z"]); // x's profile delete failed: x is still listed
+    await recordChildErase(OWNER, "y", T3, ["x", "y", "z"]);
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "y", ["x", "y", "z"])).toBe("rewritten");
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "xy", "y", ["x", "y", "z"])).toBe("rewritten");
+    expect(stored("d")?.childIds).toEqual(["x", "z"]);
+    expect(stored("xy")?.childIds).toEqual(["x"]);
+    // childData passes the profile list it read to every household rewrite.
+    const src = readFileSync(fileURLToPath(new URL("./childData.ts", import.meta.url)), "utf8");
+    expect(src).toContain("eraseChildFromHouseholdDate(uid!, HOUSEHOLD_PLAN_COLLECTION, id, childId, listed)");
+  });
+
+  it("with no record yet, the erased child still comes off (as before)", async () => {
+    put({ ...trip("d"), childIds: ["x", "z"] });
+    expect(await eraseChildFromHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "d", "x")).toBe("rewritten");
+    expect(stored("d")?.childIds).toEqual(["z"]);
+  });
+});
+
+describe("A2-10 self-heal · a date a stale writer put an erased child back on is healed in a transaction", () => {
+  const rec = () => parseErased(fs.docs.get(`${MIG}/${ERASED_CHILDREN_DOC}`));
+  const home = () => [...fs.docs].filter(([p]) => p.startsWith(`${HOME}/`)).map(([p, r]) => ({ ...r, id: p.slice(HOME.length + 1) }) as unknown as P);
+
+  it("stale write restores b: healed to [a] with updatedAt kept; b's own date goes; a family date and a clean date are never touched", async () => {
+    await eraseFromHousehold("b");
+    put({ ...trip("shared"), childIds: ["a", "b"], updatedAt: T1 });
+    put({ ...trip("only-b"), childIds: ["b"], updatedAt: T1 });
+    put({ ...trip("clean"), childIds: ["a"], updatedAt: T1 });
+    put(trip("family"));
+    const before = fs.transactions;
+    expect((await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).sort()).toEqual(["only-b", "shared"]);
+    expect(fs.transactions - before).toBe(2); // one per row naming b, none for the others
+    expect(stored("shared")).toEqual({ ...trip("shared"), childIds: ["a"], updatedAt: T1 });
+    expect(stored("only-b")).toBeUndefined();
+    expect(stored("clean")?.childIds).toEqual(["a"]);
+    expect(stored("family")).toEqual(trip("family"));
+  });
+
+  it("two devices heal the same date at once: one writes, the other re-reads and finds nothing to do", async () => {
+    await recordChildErase(OWNER, "b", T3);
+    put({ ...trip("shared"), childIds: ["a", "b"], updatedAt: T1 });
+    const results = await Promise.all([healHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "shared"), healHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "shared")]);
+    expect(results.sort()).toEqual(["none", "rewritten"]);
+    expect(stored("shared")?.childIds).toEqual(["a"]);
+    expect(await healHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "shared")).toBe("none");
+  });
+
+  it("a parent's concurrent edit is kept: the transaction re-runs against it", async () => {
+    await recordChildErase(OWNER, "b", T3);
+    put({ ...trip("shared"), childIds: ["a", "b"], updatedAt: T1 });
+    fs.beforeCommit = () => put(editDate({ ...trip("shared"), childIds: ["a", "b"] }, { time: "10:00" }, OWNER, T2, ""));
+    expect(await healHouseholdDate(OWNER, HOUSEHOLD_PLAN_COLLECTION, "shared")).toBe("rewritten");
+    expect(stored("shared")).toMatchObject({ childIds: ["a"], time: "10:00", updatedAt: T2 });
+  });
+
+  it("a record that no longer names the child (re-read in the transaction) leaves the date as it is", async () => {
+    put({ ...trip("shared"), childIds: ["a", "b"], updatedAt: T1 });
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), { b: T3 })).toEqual([]);
+    expect(stored("shared")?.childIds).toEqual(["a", "b"]);
+  });
+
+  it("idempotent: one (id, updatedAt) is healed once per session; a heal that failed is tried again", async () => {
+    await recordChildErase(OWNER, "b", T3);
+    put({ ...trip("shared"), childIds: ["a", "b"], updatedAt: T1 });
+    fs.unreachable = true;
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).toEqual([]);
+    expect(stored("shared")?.childIds).toEqual(["a", "b"]);
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).toEqual(["shared"]);
+    put({ ...trip("shared"), childIds: ["a", "b"], updatedAt: T1 });
+    const before = fs.transactions;
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).toEqual([]);
+    expect(fs.transactions).toBe(before);
+  });
+
+  it("review round 1: a heal that finds nothing on the server (the reader holds a write still in flight) is not remembered; the committed write is healed", async () => {
+    await recordChildErase(OWNER, "b", T3);
+    put({ ...trip("shared"), childIds: ["a"], updatedAt: T1 });
+    const own = { ...trip("shared"), childIds: ["a", "b"], updatedAt: T2 }; // this device's pending write
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [own], rec())).toEqual([]);
+    expect(stored("shared")).toMatchObject({ childIds: ["a"], updatedAt: T1 });
+    put(own); // it commits
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [own], rec())).toEqual(["shared"]);
+    expect(stored("shared")).toMatchObject({ childIds: ["a"], updatedAt: T2 });
+    // A "none" does not count against the per-date cap either.
+    for (let n = 0; n < HEALS_PER_DATE + 1; n += 1) expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [{ ...own, updatedAt: `2026-12-06T13:0${n}:00.000Z` }], rec())).toEqual([]);
+    const late = { ...own, updatedAt: "2026-12-06T14:00:00.000Z" };
+    put(late);
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, [late], rec())).toEqual(["shared"]);
+  });
+
+  it("no loop with the carry: after the heal, a carry computed from b's old row (before the erase) does not put b back, and the heal has nothing left", async () => {
+    put({ ...trip(), childIds: ["a", "b"] });
+    const late = editDate(trip(), { title: "Synthetic class trip (coats)" }, OWNER, T1, "");
+    const read = homeFirst<P>([{ ...trip(), childIds: ["a", "b"] }], [{ childId: "a", rows: [late] }], ["a"], { stamp: stampChild, merge, changedAt: at, carriedAt: { a: T0 } });
+    await eraseFromHousehold("b");
+    put({ ...trip(), childIds: ["a", "b"] }); // a stale device writes b back
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).toEqual(["fp-1"]);
+    await carry(read.ops, read.from);
+    expect(stored("fp-1")).toMatchObject({ childIds: ["a"], title: "Synthetic class trip (coats)" });
+    const before = fs.transactions;
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).toEqual([]);
+    expect(fs.transactions).toBe(before);
+  });
+
+  it("P4 with the self-heal: a stale write puts b back on [a] (same updatedAt); the heal keeps T1, so the ledger still matches and a's deletion still finishes", async () => {
+    const two = { ...trip("fp-2"), childIds: ["a", "b"], updatedAt: T1 };
+    put(two);
+    const opts = { stamp: stampChild, merge, changedAt: at, carriedAt: { a: T1 }, sources: { a: { "fp-2": T1 } }, complete: ["a"], dropChild: dropCarriedChild };
+    const r = homeFirst<P>([two], [{ childId: "a", rows: [] }], ["a"], opts);
+    await eraseFromHousehold("b");
+    put(two); // a device that had not seen the record writes [a, b] at T1 back
+    expect(await healHouseholdRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, home(), rec())).toEqual(["fp-2"]);
+    expect(stored("fp-2")).toMatchObject({ childIds: ["a"], updatedAt: T1 });
+    await carry(r.ops, r.from);
+    expect(stored("fp-2")?.childIds).toEqual(["a"]);
+    const next = homeFirst<P>([stored("fp-2")!], [{ childId: "a", rows: [] }], ["a"], opts);
+    expect(next.ops).toEqual([{ kind: "remove", id: "fp-2", expected: T1 }]);
+    await carry(next.ops, next.from);
+    expect(stored("fp-2")).toBeUndefined();
   });
 });

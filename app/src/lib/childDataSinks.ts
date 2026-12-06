@@ -53,7 +53,7 @@ export const OTHER_CHILD_SINKS = [
     kind: "account-home",
     where: "users/{uid}/householdPlanDates/* (A2-03; sandbox: localStorage arbor.householdPlanDates.@household): the dates whose childIds name the child",
     exportedAs: "accountScoped.householdPlanDates (the household's whole plan, in every child's export)",
-    erasedBy: "wipeClientChildData: first the erase record (scopeMigrations/erased, read by every carry write so a carry computed before the erase drops the child), then the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays",
+    erasedBy: "wipeClientChildData: first the erase record (scopeMigrations/erased), then the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays. Carries are transactional against the record; ordinary edits are filtered from the live record; a write from a device that has not yet seen the record (or an older build) can briefly re-add the erased child's id, and the next up-to-date reader removes it (self-heal); nothing a parent edits is refused",
   },
   {
     id: "server:memoryEvents",
