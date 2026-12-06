@@ -35,7 +35,7 @@ function App(){const [n,render]=useState(0);
   window.remount=()=>{window.fixture.mount=(window.fixture.mount||0)+1;window.rerender();};
   if(!window.plan)window.plan=routineToPlan(routineById('bedtime'),window.fixture.lang,'Noa',NOW-86400000*3);
   const lang=window.fixture.lang;const c=window.fixture.child;
-  return <div className="ds" dir={lang==='he'?'rtl':'ltr'} style={{padding:12}}>
+  return <div className="arbor-app ds" dir={lang==='he'?'rtl':'ltr'} style={{padding:12}}>
     <AreaRecord key={c+':'+(window.fixture.mount||0)} domain="talking" leaves={window.LEAVES[c]} copy={AREA_COPY[lang]} name="Sam"/>
     <div style={{height:24}}/>
     <RoutineRunBoard plan={window.plan} now={NOW} primaryProps={{'data-primary-move':'advance-plan-step'}}/>
@@ -62,7 +62,8 @@ if (process.argv.includes('--build-only')) { console.log('V15 slices bundle buil
 
 // The app's own tokens the two surfaces read (index.css is Tailwind-processed, so the
 // values are restated here from DESIGN.md / index.css; layout, not colour, is under test).
-const TOKENS = ':root{--sapphire:#1558c0;--ink:#1a1a2e;--ink-soft:#475569;--card:#fff;--rule-strong:#94a3b8;--arbor-paper-deep:#eef1f6;--arbor-paper-elevated:#fff;--arbor-ink:#1a1a2e;--arbor-ink-soft:#475569;--arbor-rule:#d5dbe5;--arbor-muted:#475569;--arbor-clay-deep:#124da8;--touch-min:44px;--shadow-tile:none;font-family:sans-serif}'
+const TOKENS = ':root{--sapphire:#1558c0;--ink:#1a1a2e;--ink-soft:#475569;--card:#fff;--rule-strong:#94a3b8;--arbor-paper-deep:#eef1f6;--arbor-paper-elevated:#fff;--arbor-ink:#1a1a2e;--arbor-ink-soft:#475569;--arbor-rule:#d5dbe5;--arbor-muted:#475569;--arbor-clay:#1558c0;--arbor-clay-deep:#124da8;--touch-min:44px;--shadow-tile:none;font-family:sans-serif}'
+  + '.arbor-app a:focus-visible,.arbor-app button:focus-visible{outline:2px solid var(--arbor-clay);outline-offset:2px;border-radius:8px}'
   + '.space-y-2>*+*{margin-top:8px}.space-y-3>*+*{margin-top:12px}.flex{display:flex}.inline-flex{display:inline-flex}.w-full{width:100%}.items-center{align-items:center}.justify-center{justify-content:center}.gap-2{gap:8px}.gap-3{gap:12px}.flex-1{flex:1 1 0%}.min-w-0{min-width:0}.min-h-11{min-height:44px}.px-3{padding-inline:12px}.px-4{padding-inline:16px}.py-2{padding-block:8px}.py-3{padding-block:12px}.rounded-full{border-radius:999px}.rounded-xl{border-radius:12px}.rounded-2xl{border-radius:16px}.flex-wrap{flex-wrap:wrap}.text-start{text-align:start}';
 
 // The app's own self-hosted icon subset and .msr rule (index.html), so glyphs take their real width.
@@ -71,7 +72,7 @@ const ICON_CSS = "@font-face{font-family:'Material Symbols Rounded';font-weight:
   + ".msr{font-family:'Material Symbols Rounded';font-weight:normal;line-height:1;display:inline-block;white-space:nowrap;direction:ltr;vertical-align:middle;-webkit-font-feature-settings:'liga';text-transform:none;letter-spacing:normal}";
 const CELLS = [320, 360, 390, 768, 1440].flatMap((w) => ['en', 'he'].map((lang) => ({ w, h: w < 768 ? 740 : 900, lang })));
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-const results = [];
+const results = []; const contrastSeen = {};
 try {
   for (const cell of CELLS) {
     const context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce', deviceScaleFactor: 1 });
@@ -167,6 +168,96 @@ try {
     assert.ok(overflow <= 0, `${id} horizontal overflow ${overflow}`);
     const small = await page.evaluate(() => [...document.querySelectorAll('button,a[href]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 44; }).map((e) => e.outerHTML.slice(0, 80)));
     assert.deepEqual(small, [], `${id} targets under 44 px`);
+    // ── Accessibility acceptance (V15 spec): zoom reflow, names and roles, keyboard only,
+    //    visible focus, text contrast. One extra pass per cell; synthetic data as above.
+    await page.evaluate(() => window.remount());
+    await items.first().waitFor();
+    const L = cell.lang === 'he'
+      ? { filter: 'להציג תיעוד עבור', done: 'לסמן שהצעד נעשה', undo: 'לבטל את הסימון', day: 'היום' }
+      : { filter: 'Show records for', done: 'Mark this step done', undo: 'Undo', day: 'Today' };
+    // Text that does not fit its box (horizontal clip) in either slice.
+    const clipped = () => page.evaluate(() => [...document.querySelectorAll('.ar-record-item, .ar-record-t, [data-testid="routine-run-current"], [data-testid="routine-run-current"] p, [data-testid="routine-run-current"] button')]
+      .filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => `${e.className || e.dataset.testid}: ${e.scrollWidth}>${e.clientWidth}`));
+    // Names and roles.
+    const group = page.getByRole('group', { name: L.filter, exact: true });
+    assert.equal(await group.count(), 1, `${id} filter group named`);
+    const chips = group.getByRole('button');
+    const chipCount = await chips.count();
+    assert.equal(chipCount, await page.locator('.ar-record-sub').count(), `${id} every chip is a button`);
+    for (let i = 0; i < chipCount; i++) assert.match(await chips.nth(i).getAttribute('aria-pressed') ?? '', /^(true|false)$/, `${id} chip ${i} aria-pressed`);
+    await page.locator('[data-testid="area-record-more"]').click();
+    const leafIds = await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-leaf')));
+    for (const leaf of leafIds) {
+      const row = page.locator(`[data-leaf="${leaf}"]`);
+      const date = (await row.locator('time').innerText()).trim();
+      const words = (await row.locator('.ar-record-t').innerText()).trim();
+      assert.ok(date && words, `${id} ${leaf} has date and words`);
+      const named = page.getByRole('link', { name: date }).and(page.getByRole('link', { name: words })).and(row);
+      assert.equal(await named.count(), 1, `${id} ${leaf} link name carries "${date}" and its words`);
+    }
+    const currentBlock = page.locator('[data-testid="routine-run-current"]');
+    const dayText = (await page.locator('[data-testid="routine-run-current-day"]').innerText()).trim();
+    assert.ok(dayText.startsWith(L.day), `${id} current-step label text`);
+    assert.equal(await page.evaluate(() => { const s = document.querySelector('[data-testid="routine-run-current"]'); return document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''; }), dayText, `${id} aria-labelledby resolves`);
+    assert.equal(await page.getByRole('region', { name: dayText, exact: true }).and(currentBlock).count(), 1, `${id} current step is a named region`);
+    const markDone = page.getByRole('button', { name: L.done, exact: true });
+    assert.equal(await markDone.and(page.locator('[data-testid="routine-run-current-done"]')).count(), 1, `${id} Mark done named`);
+    const switches = page.locator('[data-testid="routine-run-board"] ol').getByRole('switch');
+    assert.equal(await switches.count(), await page.locator('[data-testid^="routine-run-step-"]').count(), `${id} list rows are switches`);
+    for (let i = 0; i < await switches.count(); i++) assert.match(await switches.nth(i).getAttribute('aria-checked') ?? '', /^(true|false)$/, `${id} switch ${i} aria-checked`);
+    // Contrast of the secondary record text and the lane note against their painted background.
+    const contrast = await page.evaluate(() => {
+      const rgb = (s) => (s.match(/[\d.]+/g) ?? []).map(Number);
+      const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const bg = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0) return c; } return [255, 255, 255]; };
+      return ['.ar-record-s', '.ar-note'].map((sel) => { const el = document.querySelector(sel); const a = lum(rgb(getComputedStyle(el).color)); const b = lum(bg(el)); return { sel, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) }; });
+    });
+    for (const c of contrast) assert.ok(c.ratio >= 4.5, `${id} ${c.sel} contrast ${c.ratio.toFixed(2)}:1`);
+    contrastSeen[contrast.map((c) => `${c.sel} ${c.ratio.toFixed(2)}:1`).join(', ')] = true;
+    // Reflow: no overflow and no clipped text, here and (1440 cell) at 200% zoom = 720 CSS px.
+    assert.deepEqual(await clipped(), [], `${id} clipped text`);
+    if (cell.w === 1440) {
+      await page.setViewportSize({ width: 720, height: 450 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${id} 200% zoom overflow`);
+      assert.deepEqual(await clipped(), [], `${id} 200% zoom clipped text`);
+      await page.setViewportSize({ width: cell.w, height: cell.h });
+    }
+    await page.locator('[data-testid="area-record-more"]').click(); // back to the preview
+    // Keyboard only. From the section heading, Tab walks All → sub-area chips → records in DOM order.
+    await page.locator('#ar-record-h').click(); // sets the sequential-focus start point at the section heading
+    const order = await page.evaluate(() => [...document.querySelectorAll('.ar-record-sub, .ar-record-item')].map((e) => e.dataset.leaf ?? e.dataset.sub ?? 'all'));
+    const tabbed = [];
+    for (let i = 0; i < order.length; i++) { await page.keyboard.press('Tab'); tabbed.push(await page.evaluate(() => { const e = document.activeElement; return e?.dataset.leaf ?? e?.dataset.sub ?? (e?.classList.contains('ar-record-sub') ? 'all' : e?.outerHTML.slice(0, 60)); })); }
+    assert.deepEqual(tabbed, order, `${id} keyboard order`);
+    // Visible focus on the (keyboard-focused) record link: the app's own ring, not the browser default.
+    const ring = (sel) => page.evaluate((s) => { const e = document.querySelector(s); const c = getComputedStyle(e); return { focus: e === document.activeElement && e.matches(':focus-visible'), ring: (!['none', 'auto'].includes(c.outlineStyle) && parseFloat(c.outlineWidth) > 0) || c.boxShadow !== 'none' }; }, sel);
+    assert.deepEqual(await ring('.ar-record-item:focus'), { focus: true, ring: true }, `${id} record focus ring`);
+    // Enter on a chip filters.
+    await page.locator('[data-sub="expressive"]').focus();
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-leaf'))), ['words:a4', 'words:a1'], `${id} Enter filters`);
+    assert.equal(await page.locator('[data-sub="expressive"]').getAttribute('aria-pressed'), 'true');
+    // B by keyboard: Tab reaches Mark done; Enter (not click) writes; Tab reaches Undo; Enter reverses.
+    let hops = 0;
+    while (hops++ < 40 && !(await page.evaluate(() => document.activeElement?.dataset.testid === 'routine-run-current-done'))) await page.keyboard.press('Tab');
+    assert.ok(hops <= 40, `${id} Tab reaches Mark done`);
+    assert.deepEqual(await ring('[data-testid="routine-run-current-done"]'), { focus: true, ring: true }, `${id} Mark done focus ring`);
+    const before = await page.evaluate(() => window.writes.length);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => window.writes.length), before + 1, `${id} Enter writes`);
+    await page.evaluate((n) => window.writes[n].resolve(), before);
+    await page.locator('[data-testid="routine-run-undo"]').waitFor();
+    const undo = page.getByRole('button', { name: L.undo }).and(page.locator('[data-testid="routine-run-undo"]'));
+    assert.equal(await undo.count(), 1, `${id} Undo named`);
+    const firstStep = (await page.locator('[data-testid="routine-run-step-0"]').innerText()).replace('check_circle', '').trim();
+    assert.equal(await page.getByRole('button', { name: firstStep }).and(page.locator('[data-testid="routine-run-undo"]')).count(), 1, `${id} Undo names its step`);
+    hops = 0;
+    while (hops++ < 5 && !(await page.evaluate(() => document.activeElement?.dataset.testid === 'routine-run-undo'))) await page.keyboard.press('Tab');
+    assert.ok(hops <= 5, `${id} Tab reaches Undo`);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => window.writes.length), before + 2, `${id} Enter undoes`);
+    await page.evaluate((n) => window.writes[n].resolve(), before + 1);
+    await page.waitForFunction(() => document.querySelector('[data-testid="routine-run-step-0"]')?.getAttribute('aria-checked') === 'false');
     await page.screenshot({ path: path.join(output, `${id}.png`), fullPage: true });
     assert.deepEqual(errors, [], `${id} page errors`);
     results.push({ cell: id, ok: true });
@@ -176,3 +267,4 @@ try {
 } finally { await browser.close(); }
 await writeFile(path.join(output, 'results.json'), JSON.stringify(results, null, 2));
 console.log(`V15 slices A and B: ${results.length} cells passed (${results.map((r) => r.cell).join(', ')}).`);
+console.log(`Accessibility: names/roles, keyboard order and Enter, focus rings, reflow (320 px = 640 at 200%; 1440 at 200% = 720 px), contrast ${Object.keys(contrastSeen).join(' | ')}.`);
