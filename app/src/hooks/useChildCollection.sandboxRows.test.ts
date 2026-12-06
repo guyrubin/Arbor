@@ -15,6 +15,7 @@ import * as syncStore from "../lib/syncStore";
 import * as freshnessStore from "../lib/offline/freshnessStore";
 
 vi.mock("../lib/firebase", () => ({ db: null, firebaseEnabled: false }));
+const { visitPlanWrites } = await import("../lib/care/visitPlanSync");
 const { accountHomeKey, carryWrite, recordChildErase, sandboxRowsWithoutErased, HOUSEHOLD_PLAN_COLLECTION } = await import("../lib/scopeMigration");
 
 type Row = { id: string; title?: string; childIds?: string[] };
@@ -36,6 +37,61 @@ function sandboxCollection(name: string, sandboxRows?: (rows: Row[]) => Row[]): 
   const module = { exports: {} as { useChildCollection: (child: string, name: string, opts?: { sandboxRows?: (rows: Row[]) => Row[] }) => ChildCollection<Row> } };
   new Function("require", "module", "exports", code)((n: string) => { if (!(n in imports)) throw Error("Unmocked boundary: " + n); return imports[n]; }, module, module.exports);
   return module.exports.useChildCollection("@household", name, sandboxRows ? { sandboxRows } : undefined);
+}
+/**
+ * A2-10 review 1: the same module under a minimal hooks runtime that re-renders only on a changed
+ * state value (as React bails out on Object.is) and re-runs an effect only when its deps change,
+ * so a write that changes state on every render shows up as a render loop.
+ */
+function hooksRuntime() {
+  type Slot = { v?: unknown; current?: unknown; fn?: unknown; deps?: unknown[]; cleanup?: unknown };
+  const slots: Slot[] = [];
+  const pending: Array<() => void> = [];
+  let i = 0;
+  let dirty = false;
+  const changed = (a?: unknown[], b?: unknown[]) => !a || !b || a.length !== b.length || a.some((v, k) => !Object.is(v, b[k]));
+  const react = {
+    useState: (init: unknown) => {
+      const k = i++;
+      if (!slots[k]) slots[k] = { v: typeof init === "function" ? (init as () => unknown)() : init };
+      const slot = slots[k];
+      return [slot.v, (n: unknown) => { const v = typeof n === "function" ? (n as (p: unknown) => unknown)(slot.v) : n; if (!Object.is(v, slot.v)) { slot.v = v; dirty = true; } }];
+    },
+    useRef: (init: unknown) => { const k = i++; if (!slots[k]) slots[k] = { current: init }; return slots[k]; },
+    useCallback: (fn: unknown, deps?: unknown[]) => { const k = i++; const slot = slots[k]; if (slot && !changed(slot.deps, deps)) return slot.fn; slots[k] = { fn, deps }; return fn; },
+    useEffect: (fn: () => unknown, deps?: unknown[]) => {
+      const k = i++;
+      const slot = slots[k];
+      if (slot && deps && !changed(slot.deps, deps)) return;
+      slots[k] = { deps, cleanup: slot?.cleanup };
+      pending.push(() => { const c = slots[k].cleanup; if (typeof c === "function") c(); slots[k].cleanup = fn(); });
+    },
+    useSyncExternalStore: () => 0,
+  };
+  /** Render until nothing changes (or the cap): how many renders it took and whether it settled. */
+  const run = (render: () => void, cap = 200) => {
+    let renders = 0;
+    dirty = true;
+    while (dirty && renders < cap) {
+      dirty = false; i = 0; renders += 1;
+      render();
+      for (const effect of pending.splice(0)) effect();
+    }
+    return { renders, settled: !dirty };
+  };
+  return { react, run };
+}
+function loadCollectionModule(react: unknown) {
+  const imports: Record<string, unknown> = {
+    react,
+    "firebase/firestore": {},
+    "../lib/firebase": { db: null, firebaseEnabled: false }, "../context/AuthContext": { useAuth: () => ({ user: null }) },
+    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshnessStore, "../lib/firestoreWrite": { settleOrQueue }, "../lib/historyWindow": { sameLocalHistoryRows },
+  };
+  const code = ts.transpileModule(readFileSync(new URL("./useChildCollection.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const module = { exports: {} as { useChildCollection: <R extends { id: string }>(child: string, name: string, opts?: { sandboxRows?: (rows: R[]) => R[] }) => ChildCollection<R> } };
+  new Function("require", "module", "exports", code)((n: string) => { if (!(n in imports)) throw Error("Unmocked boundary: " + n); return imports[n]; }, module, module.exports);
+  return module.exports;
 }
 const saved = () => JSON.parse(store.get(KEY) ?? "[]") as Row[];
 
@@ -83,5 +139,51 @@ describe("A2-10 · the household's sandbox writes re-read the erase record as th
     const mirror = src.slice(src.indexOf("// Mirror to localStorage in sandbox mode."), src.indexOf("const upsert = useCallback("));
     expect(mirror).toContain("persistLocal(items);");
     expect(mirror).not.toContain("localStorage.setItem");
+  });
+});
+
+describe("A2-10 review 1 · a sandbox write the erase record drops changes no state", () => {
+  type Plan = import("../lib/familyPlan/model").FamilyPlanDate;
+  /** Care's visit sync (useVisitPlanSync) for a stale tab still holding b's appointment in memory. */
+  function mountVisitSync() {
+    const { react, run } = hooksRuntime();
+    const { useChildCollection } = loadCollectionModule(react);
+    const appts = [{ id: "appt-1", who: "Synthetic therapist", role: "speech", when: "Tue 10:00", mode: "in person", whenIso: "2026-12-08T10:00:00" }];
+    let writes = 0;
+    const render = () => {
+      const col = useChildCollection<Plan>("@household", HOUSEHOLD_PLAN_COLLECTION, { sandboxRows: sandboxRowsWithoutErased });
+      react.useEffect(() => {
+        if (!col.loaded || col.error) return;
+        for (const w of visitPlanWrites({ appts, dates: col.items, titleOf: () => "Synthetic speech visit", byUid: "local", nowMs: Date.parse("2026-12-06T09:00:00.000Z"), childId: "b" })) { writes += 1; void col.upsert(w); }
+      }, [col.loaded, col.error, col.items, col]);
+    };
+    return { run: () => run(render), writes: () => writes };
+  }
+
+  it("the reviewer's probe: a visit date naming only the erased child is dropped once, and the visit sync settles", async () => {
+    await recordChildErase(null, "b", "2026-12-06T11:00:00.000Z");
+    const mounted = mountVisitSync();
+    const { renders, settled } = mounted.run();
+    expect(settled).toBe(true);
+    expect(renders).toBeLessThan(5);
+    expect(mounted.writes()).toBe(1);
+    expect(saved()).toEqual([]);
+  });
+
+  it("control: without the erase the visit date lands and the sync stops", () => {
+    const mounted = mountVisitSync();
+    const { renders, settled } = mounted.run();
+    expect(settled).toBe(true);
+    expect(renders).toBeLessThan(5);
+    expect(saved()).toEqual([expect.objectContaining({ id: expect.stringContaining("appt-1"), childIds: ["b"] })]);
+  });
+
+  it("a stale list holding the erased child's date is cleaned on the first write, then settles", async () => {
+    store.set(KEY, JSON.stringify([{ id: "visit-old", title: "Synthetic old visit", childIds: ["b"] }, { id: "family", title: "Synthetic family date" }]));
+    await recordChildErase(null, "b", "2026-12-06T11:00:00.000Z");
+    const mounted = mountVisitSync();
+    const { settled } = mounted.run();
+    expect(settled).toBe(true);
+    expect(saved()).toEqual([{ id: "family", title: "Synthetic family date" }]);
   });
 });

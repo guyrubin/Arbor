@@ -123,6 +123,19 @@ export function useChildCollection<T extends WithId>(
     localStorage.setItem(lsKey, JSON.stringify(kept));
     return kept;
   }, [lsKey, sandboxRows]);
+  /**
+   * Sandbox: take the stored list as the collection's state. A2-10 (review 1): a write that left
+   * the stored list as it was (the erase record dropped the row: a visit date naming only an
+   * erased child) changes no state, so a writer that recomputes the same write from `items`
+   * (useVisitPlanSync) settles instead of rewriting on every render.
+   */
+  const commitLocal = useCallback((next: T[]) => {
+    const previous = itemsRef.current;
+    if (next === previous || (next.length === previous.length && JSON.stringify(next) === JSON.stringify(previous))) return;
+    itemsRef.current = next;
+    setReceipt(++receiptRef.current);
+    setItems(next);
+  }, []);
 
   // W0.6: the SyncStatusBanner's Retry bumps the store version — having it in
   // the subscribe-effect deps re-mounts the Firestore listener (full retry).
@@ -267,12 +280,10 @@ export function useChildCollection<T extends WithId>(
         // Persist before acknowledging the write. Quota/privacy-mode failures
         // reject the promise; the caller can keep its draft and offer retry.
         const next = persistLocal(listed);
-        itemsRef.current = next;
-        setReceipt(++receiptRef.current);
-        setItems(next);
+        commitLocal(next);
       }
     },
-    [remote, uid, childId, name, scope, lsKey, persistLocal]
+    [remote, uid, childId, name, scope, lsKey, persistLocal, commitLocal]
   );
 
   const remove = useCallback(
@@ -286,12 +297,10 @@ export function useChildCollection<T extends WithId>(
         if (scopeRef.current !== scope) throw new Error("The active child changed");
       } else {
         const next = persistLocal(itemsRef.current.filter(item => item.id !== id));
-        itemsRef.current = next;
-        setReceipt(++receiptRef.current);
-        setItems(next);
+        commitLocal(next);
       }
     },
-    [remote, uid, childId, name, scope, lsKey, persistLocal]
+    [remote, uid, childId, name, scope, lsKey, persistLocal, commitLocal]
   );
 
   const replaceAll = useCallback(
@@ -304,12 +313,10 @@ export function useChildCollection<T extends WithId>(
         await batch.commit();
       } else {
         const kept = persistLocal(next);
-        itemsRef.current = kept;
-        setReceipt(++receiptRef.current);
-        setItems(kept);
+        commitLocal(kept);
       }
     },
-    [remote, uid, childId, name, scope, lsKey, persistLocal]
+    [remote, uid, childId, name, scope, lsKey, persistLocal, commitLocal]
   );
 
   const isCurrent = useCallback(() => {

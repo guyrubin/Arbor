@@ -32,6 +32,8 @@ const fx = vi.hoisted(() => ({
   afterHouseholdRead: null as null | (() => void),
   /** A2-03 erase race: the erase record's transaction fails. */
   failErasedRecord: false,
+  /** A2-10 review 1: runs before each document delete (what the erase record held at that moment). */
+  beforeDelete: null as null | ((path: string) => void),
 }));
 
 vi.mock("./firebase", () => ({
@@ -61,7 +63,7 @@ vi.mock("firebase/firestore", () => {
       if (path.endsWith("/householdPlanDates") && fx.afterHouseholdRead) { const hook = fx.afterHouseholdRead; fx.afterHouseholdRead = null; hook(); }
       return { docs };
     },
-    deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); },
+    deleteDoc: async (ref: { path: string }) => { fx.beforeDelete?.(ref.path); fx.docs.delete(ref.path); },
     // A2-03: the household's dates are rewritten without the erased child (doc(db, col, id)).
     setDoc: async (ref: { path: string }, row: Record<string, unknown>) => { fx.docs.set(ref.path, committed(row) as Record<string, unknown>); },
     // The erase record is stamped with the server's time (a placeholder, resolved when the write commits).
@@ -135,6 +137,7 @@ vi.mock("./bookAssetExport", () => ({
 
 import { CHILD_SUBCOLLECTIONS, eraseEverything, exportChildData } from "./childData";
 import { childSinkIds, erasedRecordCount, OTHER_CHILD_SINKS, subcollectionSinkId } from "./childDataSinks";
+import { receiptFinished } from "./pendingErase";
 import { parseErased } from "./scopeHomes";
 import { _setComicPageBackend, _resetComicPageStore, getComicPage, type ComicPageBackend, type ComicPageRecord } from "./comicPageStore";
 import { _setHeroRenderBackend, _resetHeroRenderFront, type HeroRenderBackend, type SavedHeroRender } from "./heroRenderStore";
@@ -218,6 +221,7 @@ beforeEach(() => {
   fx.firebaseEnabled = true;
   fx.afterHouseholdRead = null;
   fx.failErasedRecord = false;
+  fx.beforeDelete = null;
   fx.erased = { memoryEvents: 3, shares: 1, consents: 2, consultRequests: 1 };
   local = new MemStore();
   session = new MemStore();
@@ -359,6 +363,48 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     const receipt = await eraseEverything(UID, CHILD);
     expect(receipt.sinks!["household:planDates"]).toBe("not-reached");
     expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
+  });
+
+  it("A2-10 review 1: the erase record names the child before ANY of its rows is deleted (no reader takes a deleted old row for the parent's own delete)", async () => {
+    const mig = `users/${UID}/scopeMigrations`;
+    const atDelete: Record<string, string[]> = {};
+    fx.beforeDelete = (path) => {
+      if (path.startsWith(`${base(CHILD)}/`) || path === base(CHILD)) atDelete[path] = Object.keys(parseErased(fx.docs.get(`${mig}/erased`)));
+    };
+    await eraseEverything(UID, CHILD);
+    for (const name of ["savedLearn", "learnReads", "familyPlanDates"]) expect(atDelete[`${base(CHILD)}/${name}/d1`], name).toEqual([CHILD]);
+    expect(Object.keys(atDelete)).toHaveLength(CHILD_SUBCOLLECTIONS.length + 1); // every row and the profile
+    for (const [path, named] of Object.entries(atDelete)) expect(named, path).toEqual([CHILD]);
+  });
+
+  it("A2-10 review 1: without the erase record the carried old rows stay (not-reached), everything else goes, and the erase stays unfinished for the retry", async () => {
+    fx.failErasedRecord = true;
+    const receipt = await eraseEverything(UID, CHILD);
+    for (const name of ["savedLearn", "learnReads", "familyPlanDates"]) {
+      expect(receipt.sinks![subcollectionSinkId(name)], name).toBe("not-reached");
+      expect(fx.docs.has(`${base(CHILD)}/${name}/d1`), name).toBe(true);
+    }
+    expect(receipt.sinks![subcollectionSinkId("behaviorLogs")]).toBe(1);
+    expect(fx.docs.has(`${base(CHILD)}/behaviorLogs/d1`)).toBe(false);
+    expect(receipt.sinks!["device:firestoreCache"]).toBe("not-reached");
+    expect(receiptFinished(receipt)).toBe(false);
+    // The retry (lib/pendingErase): the record goes first, then the rows.
+    fx.failErasedRecord = false;
+    const retry = await eraseEverything(UID, CHILD);
+    for (const name of ["savedLearn", "learnReads", "familyPlanDates"]) expect(fx.docs.has(`${base(CHILD)}/${name}/d1`), name).toBe(false);
+    expect(retry.sinks![subcollectionSinkId("savedLearn")]).toBe(1);
+  });
+
+  it("A2-10 review 1 (sandbox): the device's erase record is written before the child's rows are removed", async () => {
+    fx.firebaseEnabled = false;
+    fx.docs.clear();
+    local.setItem("arbor.children", JSON.stringify([{ id: CHILD, name: "Synthetic" }, { id: SIBLING, name: "Synthetic sibling" }]));
+    local.setItem(`arbor.savedLearn.${CHILD}`, JSON.stringify([{ id: "card-1", savedAt: "2026-12-05T08:00:00.000Z" }]));
+    let recordAtRemove: string | null | undefined;
+    const removeItem = local.removeItem.bind(local);
+    local.removeItem = (k: string) => { if (k === `arbor.savedLearn.${CHILD}` && recordAtRemove === undefined) recordAtRemove = local.getItem("arbor.scopeMigrations.erased"); removeItem(k); };
+    await eraseEverything(undefined, CHILD);
+    expect(Object.keys(JSON.parse(recordAtRemove ?? "{}"))).toEqual([CHILD]);
   });
 
   it("A2-03 review 5: a family date (no childIds) stays whatever its title says; only dates naming the child by id change", async () => {
