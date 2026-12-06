@@ -13,7 +13,9 @@ import { WindupRound, type WindupVisit } from "../../games/makers/windupRace/Win
 import type { PlaceId } from "../../games/makers/windupRace/windupRaceRules";
 import { lanternCopy, lanternReadBack } from "./lanternCopy";
 import { LanternGlyph } from "./LanternGlyph";
-import { lanternReduce, lanternRoute, lanternRoutesFor, lanternStart, type LanternAction, type LanternRouteId, type LanternState } from "./lanternRules";
+import { lanternRoute, lanternRoutesFor, lanternStart, type LanternAction, type LanternRouteId, type LanternState } from "./lanternRules";
+import { lanternImproveWords, lanternRunReduce, lanternSeedOf, type LanternImprove, type LanternRunAction } from "./lanternImprove";
+import { LanternImproveChoices } from "./LanternImproveChoices";
 import "../../studioGame.css";
 import "./lanternStages.css";
 
@@ -31,12 +33,14 @@ export interface LanternRunProps {
 
 export default function LanternRun({ child, lang, onLeave, initial }: LanternRunProps) {
   const routes = useMemo(() => lanternRoutesFor(child), [child]);
-  const [state, dispatch] = useReducer((s: LanternState, a: LanternAction) => lanternReduce(s, a, routes), undefined, () => ({ ...lanternStart(routes), ...initial }));
+  const [state, dispatch] = useReducer((s: LanternState, a: LanternRunAction) => lanternRunReduce(s, a, routes), undefined, () => ({ ...lanternStart(routes), ...initial }));
   const c = lanternCopy(lang);
   const dir = lang === "he" ? "rtl" : "ltr";
   const route = lanternRoute(state.route);
   const shown = route.id === "wind-explorer" ? "wind-explorer" : "gentle";
 
+  // The change chosen after an arrival (lanternImprove.ts): its line leads the next drive's strip.
+  const [changed, setChanged] = useState<LanternImprove | null>(null);
   const leaving = state.stage === "leave";
   const onLeaveRef = useRef(onLeave); onLeaveRef.current = onLeave;
   useEffect(() => { if (leaving) onLeaveRef.current(); }, [leaving]);
@@ -55,19 +59,20 @@ export default function LanternRun({ child, lang, onLeave, initial }: LanternRun
   const spoken = state.stage === "invite" ? c.invite : state.stage === "bench" ? c.bench : state.stage === "arrival" ? [c.arrival, ...readBack] : "";
   useGameVoice({ childId: child?.id ?? "", lang, text: spoken, cueKey: `lantern:${state.stage}:${state.round}`, enabled: !!spoken });
 
-  const go = (action: LanternAction) => dispatch(action);
+  const go = (action: LanternAction) => { if (action.type !== "drive") setChanged(null); dispatch(action); };
+  const improve = (choice: LanternImprove) => { setChanged(choice); dispatch({ type: "improve", choice }); };
   const leaveButton = (extra = "") => <button type="button" className={`studio-game-button-v2 lantern-leave${extra}`} data-lantern-leave="" onClick={() => go({ type: "leave" })}>{c.leave}</button>;
 
   if (leaving) return null;
 
   if (state.stage === "drive" || state.stage === "retry") {
     const visit: WindupVisit = {
-      chapter: route.chapter, seed: route.seed,
+      chapter: route.chapter, seed: lanternSeedOf(state),
       onGoal: () => go({ type: "goal" }),
       onStop: (place: PlaceId) => go({ type: "stop", place }),
     };
-    const strip = state.stage === "retry" ? c.retry : hint ? c.drive[shown] : null;
-    return <div className="studio-game-view studio-game-view--play lantern lantern-drive" data-lantern-stage={state.stage} data-lantern-route={route.id} data-lantern-chapter={route.chapter} role="region" aria-label={c.title} dir={dir}>
+    const strip = state.stage === "retry" ? c.retry : hint ? (changed ? lanternImproveWords(lang, changed).line : c.drive[shown]) : null;
+    return <div className="studio-game-view studio-game-view--play lantern lantern-drive" data-lantern-stage={state.stage} data-lantern-route={route.id} data-lantern-chapter={route.chapter} data-lantern-seed={lanternSeedOf(state)} role="region" aria-label={c.title} dir={dir}>
       <div className="studio-game-view__mechanic">
         <WindupRound key={state.round} onAgain={noop} mission={visit} />
       </div>
@@ -125,6 +130,7 @@ export default function LanternRun({ child, lang, onLeave, initial }: LanternRun
             <button type="button" className="studio-game-button-v2 studio-game-button-v2--primary" data-lantern-again="" onClick={() => go({ type: "again" })}><RotateCw size={20} aria-hidden="true" />{c.again}</button>
             {leaveButton()}
           </div>
+          <LanternImproveChoices lang={lang} current={{ route: state.route, seed: lanternSeedOf(state) }} routes={routes} onChoose={improve} />
         </>}
       </div>
     </div>
