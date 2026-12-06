@@ -47,7 +47,7 @@ import { PLAY_ACTIVITIES } from "../playbank/content";
 import { ALL_MILESTONES } from "./milestoneData";
 import { HERO_STORIES } from "./heroJourneys";
 import { WORLDS } from "../practice/worlds";
-import { LEARN_CARDS } from "../learn/learnCards";
+import { LEARN_CARDS, learnCardById } from "../learn/learnCards";
 import { LEARN_CATEGORIES } from "../learn/learnLibrary";
 import { MASTERCLASSES, FRAME_LABELS } from "./masterclasses";
 import { ROUTINES } from "./routines";
@@ -393,12 +393,23 @@ function buildIndex(): readonly SearchEntry[] {
 /** Module memo — the index is built exactly once, on first use. */
 let memo: readonly SearchEntry[] | undefined;
 
-/** Static metadata is cached; governed hard-moment entries are revalidated each call. */
+/**
+ * V15 KN-01: the memo is built once, but a Learn card that ships under the
+ * editorial pilot is re-checked against the clock on every query — the same
+ * call-time gate as a direct id (learnCardById, KN-03). A session that loaded
+ * before the pilot expired, or before a card was withdrawn, never finds it by
+ * question. An unreadable clock keeps no pilot card.
+ */
+function liveStatic(base: readonly SearchEntry[], now: Date): SearchEntry[] {
+  return base.filter((e) => e.kind !== "learn" || learnCardById(e.id.slice("learn:".length), now) !== undefined);
+}
+
+/** Static metadata is cached; governed hard-moment and pilot Learn entries are revalidated each call. */
 export function getSearchIndex(context?: HardMomentContext): readonly SearchEntry[] {
   const base = (memo ??= buildIndex());
   // Missing child context leaves this catalog out; never index an age guess.
   if (!context) return base;
-  return [...base, ...availableHardMomentCards(context).map((card) => entry(
+  return [...liveStatic(base, context.now ?? new Date()), ...availableHardMomentCards(context).map((card) => entry(
     `hard-moment:${card.id}`, "hard-moment",
     pair(card.title.en, card.title.he),
     pair(translate("en", "hm.cat." + card.category), translate("he", "hm.cat." + card.category)),
@@ -483,7 +494,8 @@ export function searchCatalog(query: string, limit = 12, context?: HardMomentCon
   const q = normalizeSearchText(query);
   if (!q) return [];
   const scored: { e: SearchEntry; s: number; i: number }[] = [];
-  const index = getSearchIndex(context);
+  // KN-01: a question only ever reaches knowledge live right now, with or without child context.
+  const index = context ? getSearchIndex(context) : liveStatic(getSearchIndex(), new Date());
   for (let i = 0; i < index.length; i++) {
     const s = scoreEntry(index[i], q);
     if (s > 0) scored.push({ e: index[i], s, i });
