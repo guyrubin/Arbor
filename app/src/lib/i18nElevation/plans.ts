@@ -88,6 +88,12 @@ export const en: Record<string, string> = {
   "elev.plans.routineRun.reset": "Start today over",
   "elev.plans.routineRun.hint": "A routine starts fresh every day. Tick its steps on its board, here or in Together under Routines.",
   "elev.plans.routineRun.editSteps": "Edit the steps",
+  // Arbor 3.0 V15 slice B: the step to do now, above the whole sequence (the same tick, the same owner).
+  "elev.plans.routineRun.current.day": "Today · {date}",
+  "elev.plans.routineRun.current.step": "Step {n} now",
+  "elev.plans.routineRun.current.next": "Then: {step}",
+  "elev.plans.routineRun.current.done": "Mark this step done",
+  "elev.plans.routineRun.current.undo": "Undo: {step}",
 };
 
 export const he: Record<string, string> = {
@@ -154,4 +160,10 @@ export const he: Record<string, string> = {
   "elev.plans.routineRun.reset": "להתחיל את היום מחדש",
   "elev.plans.routineRun.hint": "שגרה מתחילה מחדש בכל יום. מסמנים את הצעדים בלוח שלה, כאן או במסך ביחד תחת שגרות.",
   "elev.plans.routineRun.editSteps": "עריכת הצעדים",
+  // Arbor 3.0 V15 slice B: הצעד של עכשיו, מעל כל הרצף (אותו סימון, אותו בעלים).
+  "elev.plans.routineRun.current.day": "היום · {date}",
+  "elev.plans.routineRun.current.step": "עכשיו: צעד {n}",
+  "elev.plans.routineRun.current.next": "אחר כך: {step}",
+  "elev.plans.routineRun.current.done": "לסמן שהצעד נעשה",
+  "elev.plans.routineRun.current.undo": "לבטל את הסימון: {step}",
 };

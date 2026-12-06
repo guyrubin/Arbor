@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { PendingLine, Receipt } from "../ui/Receipt";
 import { useArbor } from "../../context/ArborContext";
@@ -6,6 +6,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { celebrate } from "../../lib/celebrate";
 import { savedOnPhoneKey } from "../../lib/firestoreWrite";
 import { useOnline } from "../../hooks/useSyncStatus";
+import { fmtDayV10 } from "../../lib/formatDate";
 import { localized, ROUTINES } from "../../lib/routines";
 import {
   foldRoutineOfflineTicks,
@@ -106,6 +107,9 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   const { t, uiLang } = useLanguage();
   const online = useOnline();
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  /** V15 slice B: the step this board's current-step control last marked (its Undo reverses exactly that). */
+  const [marked, setMarked] = useState<{ planId: string; day: string; idx: number } | null>(null);
+  const dayHeadingId = useId();
   const latest = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
@@ -209,12 +213,33 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   }, [online, plansConfirmed, plan, liveStatus, day]);
   const reset = () => {
     if (routineIdOfPlan(plan) === null) return;
+    setMarked(null);
     write(resetRoutineToday(view, day), false);
   };
   const retry = () => {
     if (!live || live.status !== "failed") return;
     write(withRun(plan, live.next), live.celebrates && !routineCelebrated(plan, day), live.next.routineOfflineTicks ? live.send : undefined);
   };
+
+  // V15 slice B: the current step's own control. It ticks through the same owner
+  // path as the list (toggle → setRoutineRun / setRoutineRunStep), and its Undo
+  // reverses that one step only while it is still ticked on this plan and day.
+  const markCurrent = () => {
+    if (firstOpen < 0) return;
+    setMarked({ planId: plan.id, day, idx: firstOpen });
+    toggle(firstOpen);
+  };
+  const undoable = marked && marked.planId === plan.id && marked.day === day && ticked.includes(marked.idx) && live?.status === "saved" ? marked.idx : null;
+  const undoMarked = () => {
+    if (undoable === null) return;
+    setMarked(null);
+    toggle(undoable);
+  };
+  const dayLabel = (() => {
+    const [y, m, d] = day.split("-").map(Number);
+    return fmtDayV10(new Date(y, (m || 1) - 1, d || 1), uiLang === "he" ? "he" : "en", new Date(y, (m || 1) - 1, d || 1));
+  })();
+  const nextOpen = firstOpen < 0 ? -1 : steps.findIndex((_, i) => i > firstOpen && !ticked.includes(i));
 
   const focus = variant === "focus";
   return (
@@ -240,6 +265,31 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
           <Icon name="check" size={19} />{doneLabel ?? t("elev.plans.routineRun.title")}
         </button>
       )}
+      {!focus && (
+        <section data-testid="routine-run-current" aria-labelledby={dayHeadingId} className="space-y-2 rounded-2xl px-4 py-3"
+          style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
+          <p id={dayHeadingId} data-testid="routine-run-current-day" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
+          {firstOpen >= 0 && (
+            <>
+              <p className="t-sm font-semibold" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.plans.routineRun.current.step", { n: firstOpen + 1 })}</p>
+              <p data-testid="routine-run-current-text" dir="auto" className="t-lg font-semibold" style={{ color: "var(--arbor-ink)" }}>{steps[firstOpen]}</p>
+              {nextOpen >= 0 && <p data-testid="routine-run-current-next" dir="auto" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.next", { step: steps[nextOpen] })}</p>}
+              <button type="button" data-testid="routine-run-current-done" {...stampAttrs} onClick={markCurrent} disabled={pending}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 t-base font-semibold"
+                style={{ minBlockSize: "var(--touch-min)", border: "1px solid var(--arbor-rule)", background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", ...(stampStyle ?? {}) }}>
+                <Icon name="check" size={20} />{t("elev.plans.routineRun.current.done")}
+              </button>
+            </>
+          )}
+          {undoable !== null && (
+            <button type="button" data-testid="routine-run-undo" onClick={undoMarked}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 t-sm font-semibold"
+              style={{ color: "var(--arbor-clay-deep)", border: "1px solid var(--arbor-rule)" }}>
+              <Icon name="undo" size={18} /><span dir="auto">{t("elev.plans.routineRun.current.undo", { step: steps[undoable] })}</span>
+            </button>
+          )}
+        </section>
+      )}
       {!focus && <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.plans.routineRun.title")}</h3>
         <p data-testid="routine-run-count" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.today", { done, left })}</p>
@@ -247,7 +297,6 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
       {!focus && <ol className="space-y-2" aria-label={t("elev.plans.routineRun.title")}>
         {steps.map((text, i) => {
           const on = ticked.includes(i);
-          const stamped = i === firstOpen && primaryProps !== undefined;
           return (
             <li key={i}>
               <button
@@ -255,15 +304,13 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
                 role="switch"
                 aria-checked={on}
                 data-testid={`routine-run-step-${i}`}
-                {...(stamped ? stampAttrs : {})}
-                onClick={() => toggle(i)}
+                onClick={() => { setMarked(null); toggle(i); }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start t-base"
                 style={{
                   minBlockSize: "var(--touch-min)",
                   background: on ? "var(--arbor-paper-deep)" : "var(--arbor-paper-elevated)",
                   border: "1px solid var(--arbor-rule)",
                   color: "var(--arbor-ink)",
-                  ...(stamped ? stampStyle : {}),
                 }}
               >
                 {on ? (

@@ -40,7 +40,9 @@ export const SOURCE_ACTIVITIES: readonly SourceActivity[] = [
 ];
 
 export function availableSourceActivities(months: number | null, now = new Date()): SourceActivity[] {
-  if (months == null || !Number.isFinite(months) || now < new Date("2026-10-08T00:00:00Z") || now >= new Date(PILOT_BETA_UNTIL)) return [];
+  // An unreadable clock keeps the pilot closed (pilotWindow.ts contract): NaN fails both
+  // date comparisons below, so without this check an Invalid Date opened the set.
+  if (months == null || !Number.isFinite(months) || !Number.isFinite(now.getTime()) || now < new Date("2026-10-08T00:00:00Z") || now >= new Date(PILOT_BETA_UNTIL)) return [];
   return SOURCE_ACTIVITIES.filter(a => a.reviewStatus === "draft" && months >= a.minMonths && months <= a.maxMonths);
 }
 export const sourceActivityForLog = (a: SourceActivity, lang: "en" | "he"): PlayActivity => ({
