@@ -272,6 +272,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.scopeMigrations.${name}.carriedAt": "A2-03 sandbox: each carried child's watermark, the latest old-row write time handled (child ids and times only, no content)",
   "arbor.scopeMigrations.${name}.sources": "A2-03 sandbox: each carried child's carry ledger, the old row ids handled and their write times (ids and times only, no content)",
   "arbor.scopeMigrations.erased": "A2-03 erase race sandbox: the erase record, each erased child's id and erase time (ids and times only, no content; an entry older than 30 days is dropped when a later erase writes it), read by every carry so a carry computed before an erase never puts the child back",
+  "arbor.householdWrite.": "A2-10 review 5 prefix: per account and household date (`<uid>:<name>:<date id>`), a token naming the latest write this device made to that date in any tab, so a refused edit is never resent over a later one (an id and a token only, no content, not per child)",
   "arbor.actionLoop.carryOverSkipped": "a dismissed carry-over id",
   "arbor.activation.reported": "an analytics stamp",
   "arbor.activeChildId": "which child is selected (an id; reset when that child is deleted)",

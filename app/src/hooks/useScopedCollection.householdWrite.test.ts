@@ -305,3 +305,96 @@ describe("A2-10 review 3 · a refused household edit keeps the parent's change f
     } finally { unmount(); }
   });
 });
+
+describe("A2-10 review 5 · the latest write to a date is the device's, across every tab", () => {
+  const refusal = () => Object.assign(new Error("synthetic refusal"), { code: "permission-denied" });
+  const eraseElsewhere = () => fx.docs.set(ERASED, { children: { b: { toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") } }, at: { toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") } });
+  const errors = () => syncStore.getSyncSnapshot().errors.map((e) => `${e.name}:${e.childId}`);
+  /** The origin's localStorage, shared by every tab (each mount() loads its own copy of the hook module, as a tab does). */
+  let shared: Map<string, string>;
+  let failSet = false;
+  beforeEach(() => {
+    shared = new Map(); failSet = false;
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => shared.get(k) ?? null,
+      setItem: (k: string, v: string) => { if (failSet) throw new Error("synthetic quota"); shared.set(k, v); },
+      removeItem: (k: string) => { shared.delete(k); },
+    });
+  });
+
+  it("the reviewers' interleaving: tab A's edit queued offline, tab B deletes the date, A's edit refused: not resent, the date stays deleted", async () => {
+    const tabA = mount();
+    const tabB = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await tabA.col.upsert({ id: "fp-6", title: "Synthetic library day (bag ticked)", childIds: ["a", "b"] }); // W1, kept on this phone
+      await tabB.col.remove("fp-6"); // the parent deletes the date in another tab
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal()); // W1 refused on reconnect; the rejection reaches tab A
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.writes).toEqual([`set ${HOME}/fp-6 ["a","b"]`, `delete ${HOME}/fp-6`]);
+      expect(fx.transactions).toBe(0);
+      expect(errors()).toEqual([]);
+    } finally { tabA.unmount(); tabB.unmount(); }
+  });
+
+  it("tab B's later edit of the date stands: tab A's refused edit is not resent over it, B's own refusal is resent", async () => {
+    const tabA = mount();
+    const tabB = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await tabA.col.upsert({ id: "fp-5", title: "Synthetic recital", childIds: ["a", "b"] }); // W1, held
+      fx.holdNext = true;
+      await tabB.col.upsert({ id: "fp-5", title: "Synthetic recital (moved)", childIds: ["a", "b"] }); // W2, held
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal());
+      fx.held[1].reject(refusal());
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.setDoc.slice(2)).toEqual([{ path: `${HOME}/fp-5`, data: { id: "fp-5", title: "Synthetic recital (moved)", childIds: ["a"] } }]);
+      expect(errors()).toEqual([]);
+    } finally { tabA.unmount(); tabB.unmount(); }
+  });
+
+  it("another tab's write to a different date does not supersede: the refused edit is resent without the erased child", async () => {
+    const tabA = mount();
+    const tabB = mount();
+    try {
+      await tick();
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await tabA.col.upsert({ id: "fp-4", title: "Synthetic dentist", childIds: ["a", "b"] });
+      await tabB.col.remove("fp-other");
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal());
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.writes).toEqual([`set ${HOME}/fp-4 ["a","b"]`, `delete ${HOME}/fp-other`, `set ${HOME}/fp-4 ["a"]`]);
+      expect(errors()).toEqual([]);
+    } finally { tabA.unmount(); tabB.unmount(); }
+  });
+
+  it("storage that cannot be written falls back to the tab's own record: the refused edit is still resent, never dropped on a stale token", async () => {
+    const tabA = mount();
+    const tabB = mount();
+    try {
+      await tick();
+      await tabB.col.upsert({ id: "fp-3", title: "Synthetic bins", childIds: ["a"] }); // an earlier write leaves B's token stored
+      failSet = true;
+      vi.stubGlobal("navigator", { onLine: false });
+      fx.holdNext = true;
+      await tabA.col.upsert({ id: "fp-3", title: "Synthetic bins (moved)", childIds: ["a", "b"] });
+      eraseElsewhere();
+      vi.stubGlobal("navigator", { onLine: true });
+      fx.held[0].reject(refusal());
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(fx.setDoc.at(-1)).toEqual({ path: `${HOME}/fp-3`, data: { id: "fp-3", title: "Synthetic bins (moved)", childIds: ["a"] } });
+      expect(errors()).toEqual([]);
+    } finally { tabA.unmount(); tabB.unmount(); }
+  });
+});

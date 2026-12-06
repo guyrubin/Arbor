@@ -34,16 +34,38 @@ export function useAccountCollection<T extends Row>(home: AccountHome, name: str
 const carrying = new Set<string>();
 
 /**
- * A2-10 (review 4): the parent's household writes on this device, numbered per account and date
- * (`uid:name:id`) across every mounted reader. A refused write is resent only while it is still
- * the latest write this device made to that date: a later edit, delete or Undo has already said
- * what the date should be, and resending the stale row after it would bring the date back.
+ * A2-10 (review 4, made device-wide in review 5): the parent's household writes, marked per account
+ * and date (`uid:name:id`). A refused write is resent only while it is still the latest write this
+ * device made to that date: a later edit, delete or Undo has already said what the date should be,
+ * and resending the stale row after it would bring the date back.
+ *
+ * "This device" is every tab of the app, not one JavaScript context: Firestore runs with multi-tab
+ * persistence (lib/firebase.ts), so the tabs share one write queue, and a refusal comes back to the
+ * tab that made the write. Each write therefore stores a token unique to it in localStorage, which
+ * every tab of the origin reads synchronously (`arbor.householdWrite.<uid>:<name>:<id>`; a date id,
+ * never child data); a write is superseded once that key holds another write's token. Last set
+ * wins, so two tabs never need to agree on a counter. Where localStorage cannot be written (storage
+ * off or full) the write falls back to this tab's own record, the narrower guarantee.
  */
-const householdWrites = new Map<string, number>();
-function nextHouseholdWrite(key: string): number {
-  const n = (householdWrites.get(key) ?? 0) + 1;
-  householdWrites.set(key, n);
-  return n;
+const householdWrites = new Map<string, string>();
+const HOUSEHOLD_WRITE_PREFIX = "arbor.householdWrite.";
+const thisTab = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+let householdWriteCount = 0;
+function sharedStore(): Storage | null {
+  try { return typeof globalThis.localStorage === "undefined" ? null : globalThis.localStorage; } catch { return null; }
+}
+/** Marks a household write to one date as the device's latest; returns the check that it still is. */
+function markHouseholdWrite(key: string): () => boolean {
+  householdWriteCount += 1;
+  const token = `${thisTab}:${householdWriteCount}`;
+  householdWrites.set(key, token);
+  let shared = false;
+  try { const store = sharedStore(); if (store) { store.setItem(HOUSEHOLD_WRITE_PREFIX + key, token); shared = true; } } catch { shared = false; }
+  return () => {
+    if (householdWrites.get(key) !== token) return true;
+    if (!shared) return false;
+    try { const stored = sharedStore()?.getItem(HOUSEHOLD_WRITE_PREFIX + key); return stored != null && stored !== token; } catch { return false; }
+  };
 }
 
 export interface ScopedOptions<T extends Row> {
@@ -199,7 +221,8 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   //
   // A2-10 (review 4): the resend is a full write of the row as it was edited, issued only once the
   // refusal arrives, after any write the parent queued behind it has landed. So it is made only
-  // while the refused write is still the latest this device made to that date (householdWrites):
+  // while the refused write is still the latest this device made to that date, in any of its tabs
+  // (markHouseholdWrite, review 5):
   // after a later edit, delete or Undo of the date, the refused edit is superseded and dropped
   // without a resend and without the banner (the later write stands, and reports its own refusal).
   // A write from another device is not ordered against it: the refused edit was always going to
@@ -211,8 +234,7 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     const kept = householdRowForWrite<T>(uid, item);
     if (!kept) return;
     const writeKey = `${uid}:${name}:${kept.id}`;
-    const seq = nextHouseholdWrite(writeKey);
-    const superseded = () => householdWrites.get(writeKey) !== seq;
+    const superseded = markHouseholdWrite(writeKey);
     const banner = () => reportSyncError(`${name}:write`, `${ACCOUNT_HOME_PREFIX}${home}`);
     const { onLateRejection: callerLate, ...rest } = options ?? {};
     /** true: the edit is kept (resent without the erased children, nothing living to keep, or superseded by a later write). */
@@ -237,10 +259,10 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     }
   }, [household, uid, colUpsert, name, home]);
 
-  // A2-10 (review 4): a signed-in household delete is numbered too, so an earlier refused edit of
+  // A2-10 (review 4): a signed-in household delete is marked too (in every tab, review 5), so an earlier refused edit of
   // the same date is never resent after it (the parent's delete or Undo stands).
   const removeHousehold = useCallback(async (id: string, options?: ChildWriteOptions) => {
-    if (household && uid) nextHouseholdWrite(`${uid}:${name}:${id}`);
+    if (household && uid) markHouseholdWrite(`${uid}:${name}:${id}`);
     return colRemove(id, options);
   }, [household, uid, colRemove, name]);
 
