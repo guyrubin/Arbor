@@ -189,7 +189,7 @@ describe("BD-13 · 4 · the shipped marketing pages", () => {
   });
 
   it("no page sells a plan that is not sold, a standing free tier, 'unlimited', or a forbidden claim", () => {
-    const offenders = pages.flatMap((rel) => auditMarketingPage(readFileSync(path.join(MARKETING, rel), "utf8")).map((h) => `${rel}: ${h}`));
+    const offenders = pages.flatMap((rel) => auditMarketingPage(readFileSync(path.join(MARKETING, rel), "utf8"), rel).map((h) => `${rel}: ${h}`));
     expect(offenders).toEqual([]);
   });
 
@@ -239,6 +239,18 @@ describe("BD-13 · 4 · the shipped marketing pages", () => {
       }
     }
     expect(offersSeen, "an Offer returned to a marketing page: check its price against lib/pricing.ts, then raise this pin").toBe(0);
+  });
+
+  it("allows the exact master-brand labels, not a resurrected Family tier", () => {
+    const page = "arbor-marketing-landing-page-en.html";
+    const brand = '<title>Arbor Family | Parenting support and Kids Studio</title>'
+      + '<header><a class="brand" href="#top" aria-label="Arbor Family, back to top"><img src="/brand/arbor-mark-128.webp" alt="" width="34" height="34">Arbor Family</a></header>'
+      + '<section class="sec family-offering" id="family" aria-labelledby="family-title"><p class="kicker">Meet Arbor Family</p><h3>Arbor Family App</h3></section>';
+    expect(auditMarketingPage(brand, page)).toEqual([]);
+    expect(auditMarketingPage(brand, "other.html").join("\n")).toContain("plan-not-sold");
+    expect(auditMarketingPage(brand + '<section id="plans"><h3>Arbor Family App</h3></section>', page).join("\n")).toContain("plan-not-sold");
+    expect(auditMarketingPage(brand.replace("Meet Arbor Family", "Buy Arbor Family"), page).join("\n")).toContain("plan-not-sold");
+    expect(auditMarketingPage(brand.replace("Arbor Family App</h3>", "Arbor Family App subscription</h3>"), page).join("\n")).toContain("plan-not-sold");
   });
 
   it("negative controls: the IL page's old tiers are caught", () => {
