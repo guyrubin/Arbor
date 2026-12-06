@@ -307,7 +307,8 @@ describe("Kids Studio 3.0 room guide gives the room back (critic, 3 Dec 2026)", 
     const ms = Number(room.match(/STUDIO3_SAY_MS = (\d+)/)?.[1]);
     expect(ms).toBeGreaterThanOrEqual(4000);
     expect(ms).toBeLessThanOrEqual(8000);
-    expect(room).toMatch(/data-quiet=\{quiet \? "" : undefined\}/);
+    // (a mission card over the room also quiets it: one voice at a time, Studio3Room.voice.test)
+    expect(room).toMatch(/data-quiet=\{quiet \|\| missionUp \? "" : undefined\}/);
     expect(room).toMatch(/setSaid\(\(n\) => n \+ 1\)/);
     expect(css).toMatch(/\.s3-room \.s3-say\[data-quiet\]\{opacity:0;visibility:hidden;/);
     // the rise animation must not hold opacity at 1 over the fade

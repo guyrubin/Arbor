@@ -47,6 +47,14 @@ export function useMysteryReplay(child: MysteryTrailProps["child"], lang: Studio
   return { offer: mysteryReplayOffer(base, variant, trip), variant };
 }
 
+/** One voice at a time: whether Pep's card (MysteryTrailPanel) is up for this child. While it is,
+ *  the room's own guide steps back (no bubble, no voice) so two characters never talk at once. */
+export function useMysteryCardUp(child: MysteryTrailProps["child"], lang: StudioLanguage): boolean {
+  const trip = useMysteryTrip(child?.id ?? "");
+  const { offer } = useMysteryReplay(child, lang, trip);
+  return !!(offer && child && trip);
+}
+
 const clueSpot = (key: MysteryClue) => STUDIO3_ROOMS.trail.find((s) => s.key === key);
 
 export function MysteryTrailSpots({ child, lang }: MysteryTrailProps) {

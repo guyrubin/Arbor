@@ -26,7 +26,7 @@ import { LanternGlyph } from "../missions/lantern/LanternGlyph";
 import { missionsFlagOn } from "../missions/missionsFlag";
 import { festivalFits } from "../missions/festival/festivalRules";
 import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
-import { MysteryTrailPanel, MysteryTrailSpots } from "../missions/mystery/MysteryTrail";
+import { MysteryTrailPanel, MysteryTrailSpots, useMysteryCardUp } from "../missions/mystery/MysteryTrail";
 import { clearValleyLaunch, valleyLaunchFor, type ValleyMissionId } from "../missions/discover/valleyMissions";
 import { ValleyNext } from "../missions/discover/ValleyNext";
 import "../studioBase.css";
@@ -160,8 +160,18 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     setSaid((n) => n + 1);
     if (lines.length) setLine(`${castCopy.names[c.who]}: ${lines[tap % lines.length]}`);
   };
+  // One voice at a time: while a mission card is up over the room (the Missing Sign's card, the
+  // Festival's panel), its speaker talks and the room guide steps back (no bubble, no voice).
+  const mysteryUp = useMysteryCardUp(room === "trail" ? childProfile : null, lang);
+  const missionUp = mysteryUp || (festivalOn && festival);
   // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
-  useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}` });
+  useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}`, enabled: !missionUp });
+  // ...and when the mission closes, the guide comes back with the room's arrival line.
+  const wasUp = useRef(missionUp);
+  useEffect(() => {
+    if (wasUp.current && !missionUp) { setLine(copy.rooms[room].host); setSaid((n) => n + 1); }
+    wasUp.current = missionUp;
+  }, [missionUp]);
   const scroller = useRef<HTMLDivElement | null>(null);
   const [edge, setEdge] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
 
@@ -391,7 +401,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           : guide === "portrait" ? <span className="s3-host__hero s3-host__hero--portrait"><StudioPortrait className="studio-v2__hero-portrait" /></span>
           : <img src={cheer ? host.cheer : host.src480} alt="" draggable={false} decoding="async" style={{ display: "block" }} />}
       </button>
-      <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
+      <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
     </div>
     {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
     {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}

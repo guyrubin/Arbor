@@ -8,7 +8,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
-const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", age: 6, muted: false, say: vi.fn((..._a: unknown[]) => 1) }));
+const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", age: 6, muted: false, flag: false, say: vi.fn((..._a: unknown[]) => 1) }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
   const equal = (a?: readonly unknown[], b?: readonly unknown[]) => !!a && !!b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -34,12 +34,17 @@ vi.mock("../../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ item
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: vi.fn(), kidSay: h.say, useKidReadAloudMuted: () => h.muted, onKidHush: () => () => {} }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
 vi.mock("../../audio/kidSoundBank", () => ({ createKidSoundBank: () => ({ load: async () => undefined, dispose: () => undefined, unlock: () => undefined, play: () => false }) }));
+// The missions switch is off in node (no storage); the one-voice tests turn it on.
+vi.mock("../missions/missionsFlag", () => ({ missionsFlagOn: () => h.flag }));
 vi.mock("../../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () => false, voiceState: () => ({ speaking: false }), subscribeVoice: () => () => {} }));
 
 import Studio3Room, { STUDIO3_PLAY_CLEAR_ABOVE, STUDIO3_PLAY_CLEAR_BELOW, STUDIO3_PLAY_EDGE, STUDIO3_PLAY_MARGIN, studio3PlayCentre, studio3PlayTop } from "./Studio3Room";
 import { studio3Copy } from "./studio3Copy";
 import { studioCopy } from "../studioCopy";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
+import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
+import { mysteryStart } from "../missions/mystery/mysteryMission";
+import { mysteryWrite, resetMysteryForTests } from "../missions/mystery/mysteryStore";
 
 type Node = ReactElement<Record<string, unknown> & { children?: unknown }>;
 function nodes(node: unknown): Node[] { if (Array.isArray(node)) return node.flatMap(nodes); if (!isValidElement(node)) return []; return [node as Node, ...nodes((node as Node).props.children)]; }
@@ -53,7 +58,7 @@ function draw(room: "trail" | "story" | "toybox" = "trail"): Node[] {
 const said = (tree: Node[]) => tree.find((n) => n.props.className === "s3-say")?.props.children;
 const find = (tree: Node[], test: (n: Node) => boolean) => tree.find(test);
 
-beforeEach(() => { vi.useFakeTimers(); h.slots = []; h.effects = []; h.lang = "en"; h.age = 6; h.muted = false; h.say.mockClear(); });
+beforeEach(() => { vi.useFakeTimers(); resetMysteryForTests(); h.slots = []; h.effects = []; h.lang = "en"; h.age = 6; h.muted = false; h.flag = false; h.say.mockClear(); });
 afterEach(() => { for (const slot of h.slots) slot?.cleanup?.(); vi.useRealTimers(); });
 
 describe("Studio3Room is heard (KS3-I B3)", () => {
@@ -139,5 +144,60 @@ describe("P0 age eligibility (6 Dec 2026): a room with only a door points at it"
     expect(said(draw("story"))).toBe(studio3Copy(lang).emptyRoom.books);
     h.slots = []; h.age = 6;
     expect(said(draw("toybox"))).toBe(studio3Copy(lang).rooms.toybox.host);
+  });
+});
+
+describe("One voice at a time: a mission card quiets the room guide (6 Dec 2026)", () => {
+  const bubble = (tree: Node[]) => tree.find((n) => n.props.className === "s3-say")!;
+  beforeEach(() => { h.flag = true; });
+  const steppedBack = (tree: Node[]) => bubble(tree).props["data-studio3-stepped-back"] === "" && bubble(tree).props["data-quiet"] === "";
+  for (const lang of ["en", "he"] as const) it(`Mystery Trail: Pep's card up hides and hushes the guide; closing it brings the guide back (${lang})`, () => {
+    h.lang = lang;
+    const host = studio3Copy(lang).rooms.trail.host;
+    let tree = draw("trail"); vi.advanceTimersByTime(200);
+    expect(h.say).toHaveBeenCalledTimes(1);
+    expect(steppedBack(tree)).toBe(false);
+    // The Missing Sign's card opens: the guide's bubble steps back and the guide says nothing.
+    mysteryWrite(mysteryStart("kid", Date.now()));
+    tree = draw("trail"); vi.advanceTimersByTime(400);
+    expect(steppedBack(tree)).toBe(true);
+    expect(h.say).toHaveBeenCalledTimes(1);
+    // A toy touched under the card still answers with its ping, but the guide stays quiet.
+    (find(tree, (n) => n.props["data-studio3-spot"] === "magnifier")?.props.onClick as (() => void) | undefined)?.();
+    tree = draw("trail"); vi.advanceTimersByTime(400);
+    expect(steppedBack(tree)).toBe(true);
+    expect(h.say).toHaveBeenCalledTimes(1);
+    // The card closes: the guide comes back with the room's line, shown and heard.
+    mysteryWrite(null);
+    draw("trail");
+    tree = draw("trail"); vi.advanceTimersByTime(200);
+    expect(steppedBack(tree)).toBe(false);
+    expect(bubble(tree).props["data-quiet"]).toBeUndefined();
+    expect(said(tree)).toBe(host);
+    expect(h.say).toHaveBeenCalledTimes(2);
+    expect(h.say).toHaveBeenLastCalledWith("kid", host, lang);
+  });
+  it("Valley Festival: the panel up quiets the Story room's guide; closing it brings the guide back", () => {
+    let tree = draw("story"); vi.advanceTimersByTime(200);
+    expect(h.say).toHaveBeenCalledTimes(1);
+    (find(tree, (n) => n.type === FestivalFlag)!.props.onOpen as () => void)();
+    tree = draw("story"); vi.advanceTimersByTime(400);
+    expect(find(tree, (n) => n.type === FestivalOverlay)).toBeDefined();
+    expect(steppedBack(tree)).toBe(true);
+    expect(h.say).toHaveBeenCalledTimes(1);
+    (find(tree, (n) => n.type === FestivalOverlay)!.props.onClose as () => void)();
+    draw("story");
+    tree = draw("story"); vi.advanceTimersByTime(200);
+    expect(steppedBack(tree)).toBe(false);
+    expect(h.say).toHaveBeenCalledTimes(2);
+    expect(h.say).toHaveBeenLastCalledWith("kid", studio3Copy("en").rooms.story.host, "en");
+  });
+  it("Lantern Run replaces the room outright, so the guide is never under it", () => {
+    h.lang = "en";
+    const tree = draw("toybox");
+    (find(tree, (n) => n.props["data-lantern-entry"] === "")!.props.onClick as () => void)();
+    (find(draw("toybox"), (n) => n.props["data-lantern-entry"] === "")!.props.onClick as () => void)();
+    const run = draw("toybox");
+    expect(run.some((n) => n.props.className === "s3-say")).toBe(false);
   });
 });
