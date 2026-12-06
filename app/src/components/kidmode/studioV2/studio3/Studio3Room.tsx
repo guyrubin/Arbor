@@ -18,6 +18,7 @@ import { HeroFigure } from "../../hero/HeroFigure";
 import { useStudioHero } from "../useStudioHero";
 import { StudioPortrait } from "../StudioPortrait";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
+import { MysteryTrailPanel, MysteryTrailSpots } from "../missions/mystery/MysteryTrail";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -293,6 +294,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
               : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}
+        {/* Valley Missions (missionsFlag): the Missing Sign's entry marker and clue spots (trail only). */}
+        {room === "trail" && <MysteryTrailSpots child={childProfile} lang={lang} />}
         {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
             It sits below a spot only when the spot is near the top and ends high; a tall spot (the
             bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
@@ -325,6 +328,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
+    {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} />}
   </section>;
 }
 export { Studio3Room };

@@ -293,6 +293,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.flags.programSharedObject": "feature flag (B-PROG-16: shared-object handback, dark until a reviewed week map)",
   "arbor.flags.programWeekLesson": "feature flag (B-PROG-14: example, words, reason and fallback on the week door, dark until B-GA-02)",
   "arbor.flags.familyWaySync": "feature flag (B-PLAY-21: the charter and tone follow the account, on by default; 0 = this device only)",
+  "arbor.flags.missions": "feature flag (Kids Studio Valley Missions, on by default; ?missions=0 opts a device out)",
   "arbor.flags.nowByHour": "feature flag (H04: Now by the hour; on everywhere, production included; 1 = on, 0 = the v10.1 Now on this device)",
   "arbor.flags.sneakFreeze": "feature flag",
   "arbor.flags.studio3": "feature flag (Kids Studio 3.0: valley rooms and the Chaos Garage, off by default; ?studio3=1 opts a device in)",
