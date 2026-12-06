@@ -295,6 +295,34 @@ export function watchErased(uid: string, onChange?: (erased: ErasedChildren) => 
   };
 }
 
+/**
+ * A2-10 review round 3: whether the owner's profile of `childId` exists, live. Signed in, the
+ * profile list a reader is given is read once (ProfileContext), so a device open when another
+ * device erased the child still lists it; a child the erase record names counts as listed
+ * (living) only while its profile doc exists. `onChange(false)` only on a server answer: a cache
+ * answer or an unreadable doc says nothing (the child stays living, as before).
+ */
+export function watchChildProfile(uid: string, childId: string, onChange: (exists: boolean) => void): () => void {
+  if (!remoteActive(uid)) return () => {};
+  return onSnapshot(doc(db!, `users/${uid}/children`, childId), (snap) => {
+    const fromCache = snap.metadata?.fromCache === true;
+    if (snap.exists()) onChange(true);
+    else if (!fromCache) onChange(false);
+  }, () => {});
+}
+
+/** A2-10 review round 3: the household rows this device stores NOW (null when nothing readable is stored). */
+export function readSandboxHousehold<T extends Row>(name: string): T[] | null {
+  try {
+    const raw = localStorage.getItem(accountHomeKey(name));
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The erase record this device holds now for `uid` (live listener; empty before its first answer). */
 export function knownErased(uid: string): ErasedChildren {
   return liveErased.get(uid)?.erased ?? {};

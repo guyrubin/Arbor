@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useChildCollection, type ChildCollection, type ChildWriteOptions, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, healHouseholdRows, homeFirst, householdRowForWrite, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, sandboxRowsWithoutErased, watchErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, healHouseholdRows, homeFirst, householdRowForWrite, isErased, readErased, readLegacyRowsChecked, readMarker, readSandboxHousehold, sandboxCarryDecision, sandboxRowsWithoutErased, watchChildProfile, watchErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -174,40 +174,61 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     return household && uid ? watchErased(uid, setErasedLive) : undefined;
   }, [household, uid]);
 
+  // A2-10 review round 3: signed in, `kids` comes from a profile list read once (ProfileContext),
+  // so a device open when another device erased a child still lists it until it reloads. A child
+  // the live record names counts as listed (living) only while its profile doc exists (watched
+  // live, only for those children): once the profile is gone, this device's writes drop the child
+  // and its heal takes it off, as on the erasing device.
+  const listedErased = household && uid && erasedLive ? kids.filter((c) => isErased(erasedLive, c)).join("|") : "";
+  const [profileGone, setProfileGone] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (!uid || !listedErased) return;
+    const stops = listedErased.split("|").map((c) => watchChildProfile(uid, c, (exists) => {
+      const k = `${uid}\u0000${c}`;
+      setProfileGone((g) => (g[k] === !exists ? g : { ...g, [k]: !exists }));
+    }));
+    return () => { for (const stop of stops) stop(); };
+  }, [uid, listedErased]);
+  const livingKids = useMemo(() => (uid ? kids.filter((c) => !profileGone[`${uid}\u0000${c}`]) : kids), [uid, kids, profileGone]);
+
   // A2-10 self-heal: a device that had not yet received the erase record (or an older build) can
   // write an erased child's id back onto a shared date. A reader holding both the live record and
   // the household rows takes it off again: signed in, each such date is rewritten in a
   // transaction that re-reads the date and the record (healHouseholdRows; at most once per date
-  // and write time per session; the date keeps its updatedAt); on this device, the rows are
-  // written back without the erased child in one synchronous step (replaceAll, which applies the
-  // device's erase record as it persists: sandboxRowsWithoutErased). Rows naming no erased child
-  // are never touched, nor is a child this reader's profile list still names (`kids`: living, as
-  // in the sandbox; erasedUnlisted): a profile whose delete failed, or an erase cut short before
-  // the profile went, keeps its dates until the profile is gone.
+  // and write time per session; the date keeps its updatedAt). On this device, when the rows this
+  // reader holds name an erased child, the rows STORED now (not this reader's copy, which may be
+  // older than another reader's edits: each sandbox reader loads storage once) are written back
+  // through replaceAll, which applies the device's erase record as it persists
+  // (sandboxRowsWithoutErased) in the same synchronous step as the read, and become this reader's
+  // rows. Rows naming no erased child are never touched, nor is a living child: one this reader's
+  // profile list still names (`livingKids`; signed in, only while its profile exists; erasedUnlisted):
+  // a profile whose delete failed, or an erase cut short before the profile went, keeps its dates
+  // until the profile is gone.
   const { items: homeItems, replaceAll } = col;
   useEffect(() => {
     if (!household || !enabled || !loaded || error) return;
     if (uid) {
-      if (erasedLive) void healHouseholdRows<T>(uid, name, homeItems, erasedLive, kids);
+      if (erasedLive) void healHouseholdRows<T>(uid, name, homeItems, erasedLive, livingKids);
       return;
     }
-    if (col.remote) return;
-    if (sandboxRowsWithoutErased(homeItems) !== homeItems) void replaceAll(homeItems).catch(() => { /* storage unavailable: the next read tries again */ });
-  }, [household, enabled, loaded, error, uid, col.remote, name, homeItems, erasedLive, replaceAll, kids]);
+    if (col.remote || sandboxRowsWithoutErased(homeItems) === homeItems) return;
+    const stored = readSandboxHousehold<T>(name);
+    if (stored) void replaceAll(stored).catch(() => { /* storage unavailable: the next read tries again */ });
+  }, [household, enabled, loaded, error, uid, col.remote, name, homeItems, erasedLive, replaceAll, livingKids]);
 
   // A2-10: a signed-in household write (the owner's edits and new dates, Care's visit sync) drops
-  // the children in the erase record this device holds now, except a child the profile list still
-  // names (householdRowForWrite: living, its new dates are stored), and then goes
+  // the children in the erase record this device holds now, except a living child (`livingKids`: listed,
+  // and signed in its profile still exists; householdRowForWrite: its new dates are stored), and then goes
   // the ordinary way (col.upsert: shown at once, kept on this phone offline, its receipts and the
   // active-scope check). A row left naming no child is not written. Nothing is refused or resent:
   // a write from a device that has not yet received the record is healed by the next reader.
   const colUpsert = col.upsert;
   const upsertHousehold = useCallback(async (item: T, options?: ChildWriteOptions) => {
     if (!household || !uid) return colUpsert(item, options);
-    const kept = householdRowForWrite<T>(uid, item, kids);
+    const kept = householdRowForWrite<T>(uid, item, livingKids);
     if (!kept) return;
     return colUpsert(kept, options);
-  }, [household, uid, colUpsert, kids]);
+  }, [household, uid, colUpsert, livingKids]);
 
   const ready = col.loaded && (!enabled || !!current);
   return { ...col, upsert: upsertHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };

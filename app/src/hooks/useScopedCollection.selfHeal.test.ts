@@ -97,6 +97,10 @@ const recordErase = (...ids: string[]) => { fx.docs.set(ERASED, { children: Obje
 /** A write from a device that has not seen the record (or an older build): a plain set, no filter. */
 const staleWrite = (row: Row) => { fx.docs.set(`${HOME}/${row.id}`, row as Record<string, unknown>); notify(`${HOME}/${row.id}`); };
 const stored = (id: string) => fx.docs.get(`${HOME}/${id}`) as Row | undefined;
+/** The owner's profile doc of a child (review round 3: an erased child is living only while it exists). */
+const profilePath = (childId: string) => `users/${OWNER}/children/${childId}`;
+const putProfile = (childId: string) => { fx.docs.set(profilePath(childId), { name: `Synthetic ${childId}` }); notify(profilePath(childId)); };
+const deleteProfile = (childId: string) => { fx.docs.delete(profilePath(childId)); notify(profilePath(childId)); };
 /** This device's own write, shown to its listeners at once while the server has not got it yet. */
 const pendingWrite = (row: Row) => { fx.pending.set(`${HOME}/${row.id}`, row as Record<string, unknown>); notify(`${HOME}/${row.id}`); };
 /** The pending write reaches the server (its listeners hear the confirmation). */
@@ -307,7 +311,8 @@ describe("A2-10 self-heal · a signed-in household reader takes an erased child 
 
   it("review round 2: a child still listed is living, whatever the record says: its dates are not healed and the parent's new dates for it are stored; once its profile goes, the heal takes it off", async () => {
     // An erase cut short (the app killed before the profile delete, or the delete refused): b is
-    // in the record and still in the profile list.
+    // in the record and still in the profile list (its profile exists).
+    putProfile("b");
     recordErase("b");
     staleWrite({ id: "b-visit", title: "Synthetic speech visit", childIds: ["b"], updatedAt: T1 });
     staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "b"], updatedAt: T1 });
@@ -327,6 +332,7 @@ describe("A2-10 self-heal · a signed-in household reader takes an erased child 
       expect(reader.col().items.map((r) => r.id).sort()).toEqual(["b-new", "b-visit", "shared"]);
       expect(homeWrites()).toEqual([]);
       // The profile goes (the erase is finished): b is no longer listed and comes off every date.
+      deleteProfile("b");
       reader.list(["a"]);
       const after = await reader.settle();
       expect(after.settled).toBe(true);
@@ -357,6 +363,33 @@ describe("A2-10 self-heal · a signed-in household reader takes an erased child 
       const before = fx.transactions;
       await reader.settle();
       expect(fx.transactions).toBe(before);
+    } finally { reader.unmount(); }
+  });
+  it("review round 3: a device that still lists x from its one-shot profile read, once x's profile is gone, drops x from its writes and heals it off (no cap reached, nothing re-added)", async () => {
+    // Device B was open when another device erased x: its profile list (read once) still names x.
+    putProfile("x");
+    recordErase("x");
+    staleWrite({ id: "visit-x", title: "Synthetic speech visit", childIds: ["x"], updatedAt: T1 });
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "x"], updatedAt: T1 });
+    const reader = mountReader(["a", "x"]);
+    try {
+      expect((await reader.settle()).settled).toBe(true);
+      // While x's profile exists (an erase cut short), x is living: nothing healed.
+      expect(stored("visit-x")).toMatchObject({ childIds: ["x"] });
+      // The erasing device deletes the profile; B's list still names x.
+      deleteProfile("x");
+      expect((await reader.settle()).settled).toBe(true);
+      expect(stored("visit-x")).toBeUndefined();
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["a"], updatedAt: T1 });
+      // Care's visit sync on B keeps recomputing x's visit date: it is never written again.
+      for (let round = 0; round < HEALS_PER_DATE + 2; round += 1) {
+        if (!stored("visit-x")) await reader.col().upsert({ id: "visit-x", title: "Synthetic speech visit", childIds: ["x"], updatedAt: T2 });
+        await reader.col().upsert({ id: "shared", title: "Synthetic class trip", childIds: ["a", "x"], updatedAt: T2 });
+        await reader.settle();
+      }
+      expect(stored("visit-x")).toBeUndefined();
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["a"], updatedAt: T2 });
+      expect(fx.committed.filter((c) => c === `delete ${HOME}/visit-x`)).toHaveLength(1);
     } finally { reader.unmount(); }
   });
 });

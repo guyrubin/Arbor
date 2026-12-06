@@ -216,7 +216,7 @@ describe("A2-10 review 1 · a sandbox write the erase record drops changes no st
 
 describe("A2-10 self-heal (sandbox) · the household reader writes an erased child back off in one synchronous step", () => {
   type Plan = { id: string; title?: string; childIds?: string[]; updatedAt?: string };
-  async function mountReader() {
+  async function mountReader(initialIds: readonly string[] = []) {
     const { react, run } = hooksRuntime();
     const childCollection = loadCollectionModule(react);
     const scopeMigration = await import("../lib/scopeMigration");
@@ -225,9 +225,31 @@ describe("A2-10 self-heal (sandbox) · the household reader writes an erased chi
     const module = { exports: {} as { useScopedCollection: (name: string, ids: readonly string[]) => ChildCollection<Plan> } };
     new Function("require", "module", "exports", code)((n: string) => { if (!(n in imports)) throw Error("Unmocked boundary: " + n); return imports[n]; }, module, module.exports);
     let col: ChildCollection<Plan> | null = null;
-    const render = () => { col = module.exports.useScopedCollection(HOUSEHOLD_PLAN_COLLECTION, []); };
-    return { run: () => run(render), col: () => col! };
+    let ids = initialIds;
+    const render = () => { col = module.exports.useScopedCollection(HOUSEHOLD_PLAN_COLLECTION, ids); };
+    return { run: () => run(render), col: () => col!, list: (next: readonly string[]) => { ids = next; } };
   }
+  /** Render, let the fallback read land, render again: the reader as mounted. */
+  async function settled(reader: Awaited<ReturnType<typeof mountReader>>) {
+    reader.run();
+    await flush();
+    const out = reader.run();
+    await flush();
+    return reader.run().settled && out.settled;
+  }
+  const PROFILES = "arbor.children";
+  /** The sandbox erase as wipeClientChildData runs it: the record, the household rewrite, then the profile. */
+  async function sandboxErase(childId: string) {
+    const { householdAfterChildErase } = await import("../lib/scopeMigration");
+    const profiles = (JSON.parse(store.get(PROFILES) ?? "[]") as Array<{ id: string }>);
+    await recordChildErase(null, childId, "2026-12-06T11:00:00.000Z", profiles.map((p) => p.id));
+    const rows = JSON.parse(store.get(KEY) ?? "[]") as Plan[];
+    const { rewrite, remove } = householdAfterChildErase(rows, childId);
+    const changed = new Map(rewrite.map((r) => [r.id, r] as const));
+    store.set(KEY, JSON.stringify(rows.filter((r) => !remove.includes(r.id)).map((r) => changed.get(r.id) ?? r)));
+    store.set(PROFILES, JSON.stringify(profiles.filter((p) => p.id !== childId)));
+  }
+  const storedIds = () => saved().map((r) => r.id).sort();
   const flush = async () => { for (let k = 0; k < 4; k += 1) await new Promise<void>((r) => setTimeout(r, 0)); };
 
   it("rows an older build stored naming b: the reader's state and storage lose b, a date naming only b goes, the family date stays; it settles", async () => {
@@ -242,6 +264,47 @@ describe("A2-10 self-heal (sandbox) · the household reader writes an erased chi
     expect(out.renders).toBeLessThan(5);
     expect(reader.col().items).toEqual([{ id: "both", childIds: ["a"], updatedAt: "2026-12-05T08:00:00.000Z" }, family]);
     expect(saved()).toEqual([{ id: "both", childIds: ["a"], updatedAt: "2026-12-05T08:00:00.000Z" }, family]);
+  });
+
+  it("review round 3: a reader mounted before the parent's edits never writes its older copy back after an erase (a new date kept, a deleted one not restored)", async () => {
+    store.set(PROFILES, JSON.stringify([{ id: "a" }, { id: "x" }]));
+    store.set(KEY, JSON.stringify([{ id: "d-x", childIds: ["x"] }, { id: "d-ax", childIds: ["a", "x"] }, { id: "d-a", childIds: ["a"] }]));
+    // The always-mounted nav badge (W) and the weekly plan (F): each loads storage once.
+    const badge = await mountReader(["a", "x"]);
+    const plan = await mountReader(["a", "x"]);
+    expect(await settled(badge)).toBe(true);
+    expect(await settled(plan)).toBe(true);
+    await plan.col().upsert({ id: "d-new", childIds: ["a"] });
+    await plan.col().remove("d-a");
+    expect(storedIds()).toEqual(["d-ax", "d-new", "d-x"]);
+    await sandboxErase("x");
+    expect(saved()).toEqual([{ id: "d-new", childIds: ["a"] }, { id: "d-ax", childIds: ["a"] }]);
+    badge.list(["a"]);
+    plan.list(["a"]);
+    expect(await settled(badge)).toBe(true);
+    expect(await settled(plan)).toBe(true);
+    expect(saved()).toEqual([{ id: "d-new", childIds: ["a"] }, { id: "d-ax", childIds: ["a"] }]);
+    // The healed reader now holds what is stored, not its older copy.
+    expect(badge.col().items.map((r) => r.id).sort()).toEqual(["d-ax", "d-new"]);
+  });
+
+  it("review round 3: a sibling's erase while the badge holds an older copy does not delete the date the parent just added", async () => {
+    store.set(PROFILES, JSON.stringify([{ id: "a" }, { id: "b" }]));
+    store.set(KEY, JSON.stringify([{ id: "d-b", childIds: ["b"] }, { id: "d-a", childIds: ["a"] }]));
+    const badge = await mountReader(["a", "b"]);
+    const plan = await mountReader(["a", "b"]);
+    expect(await settled(badge)).toBe(true);
+    expect(await settled(plan)).toBe(true);
+    await plan.col().upsert({ id: "new", childIds: ["a"] });
+    await sandboxErase("b");
+    expect(storedIds()).toEqual(["d-a", "new"]);
+    // The plan re-renders first, then the badge (whose copy predates the new date).
+    plan.list(["a"]);
+    badge.list(["a"]);
+    expect(await settled(plan)).toBe(true);
+    expect(await settled(badge)).toBe(true);
+    expect(storedIds()).toEqual(["d-a", "new"]);
+    expect(badge.col().items.map((r) => r.id).sort()).toEqual(["d-a", "new"]);
   });
 
   it("control: with nothing erased the rows stay as stored", async () => {
