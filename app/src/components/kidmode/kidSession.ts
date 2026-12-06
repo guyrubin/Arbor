@@ -14,7 +14,8 @@
  * score, a result, a correctness figure or anything the child said or made.
  */
 import { ageMonthsFromProfile, type ChildAgeProfile } from "../../lib/childAge";
-import { STUDIO3_ROOM_ORDER } from "./studioV2/studio3/studio3Rooms";
+import { STUDIO3_ROOM_ORDER, studio3RoomHasOffer } from "./studioV2/studio3/studio3Rooms";
+import { sneakFreezeFlagOn } from "./kidWorlds";
 import type { Studio3RoomId } from "../../lib/studio3Art";
 import { KIDS_STUDIO_MINUTES_KEY, rememberKidsStudioMinutes } from "../../lib/kidsStudioMinutes";
 
@@ -36,9 +37,19 @@ export function roomsForAge(child: ChildAgeProfile | null | undefined): Studio3R
   return isYoungBand(child) ? STUDIO3_ROOM_ORDER.filter((r) => YOUNG_ROOMS.includes(r)) : [...STUDIO3_ROOM_ORDER];
 }
 
-/** The places open in this sitting: the age's places, narrowed to the parent's choice (never widened). */
-export function openRooms(child: ChildAgeProfile | null | undefined, chosen: readonly Studio3RoomId[] | null | undefined): Studio3RoomId[] {
-  const byAge = roomsForAge(child);
+/** P0 age eligibility (6 Dec 2026): the age's places, less any place that offers this child nothing
+ *  to open (no activity the catalogue offers, no garage door, no bookshelf). Such a place is hidden,
+ *  never shown empty or locked; it only narrows roomsForAge (never widens it). Toybox (Chaos Garage)
+ *  and Story Stage (the bookshelf) always have something, so the result is never empty. Every room
+ *  activity is offered in both languages; `lang` is passed so the real catalogue gate decides. */
+export function roomsForChild(child: ChildAgeProfile | null | undefined, lang: "en" | "he" = "en", now?: Date): Studio3RoomId[] {
+  const options = { sneakEnabled: sneakFreezeFlagOn() };
+  return roomsForAge(child).filter((room) => studio3RoomHasOffer(room, child, lang, options, now));
+}
+
+/** The places open in this sitting: the child's places, narrowed to the parent's choice (never widened). */
+export function openRooms(child: ChildAgeProfile | null | undefined, chosen: readonly Studio3RoomId[] | null | undefined, lang: "en" | "he" = "en", now?: Date): Studio3RoomId[] {
+  const byAge = roomsForChild(child, lang, now);
   if (!chosen) return byAge;
   const narrowed = byAge.filter((r) => chosen.includes(r));
   return narrowed.length ? narrowed : byAge;

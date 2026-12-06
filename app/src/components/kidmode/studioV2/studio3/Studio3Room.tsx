@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Music, Play, Sparkle } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
@@ -19,8 +19,19 @@ import { HeroFigure } from "../../hero/HeroFigure";
 import { useStudioHero } from "../useStudioHero";
 import { StudioPortrait } from "../StudioPortrait";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
+import { KidStageFallback } from "../../KidStageFallback";
+import { LANTERN_SPOT, lanternEntryOffered } from "../missions/lantern/lanternRules";
+import { lanternCopy } from "../missions/lantern/lanternCopy";
+import { LanternGlyph } from "../missions/lantern/LanternGlyph";
+import { missionsFlagOn } from "../missions/missionsFlag";
+import { festivalFits } from "../missions/festival/festivalRules";
+import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
+import { MysteryTrailPanel, MysteryTrailSpots } from "../missions/mystery/MysteryTrail";
 import "../studioBase.css";
 import "./studio3.css";
+
+/** Valley Missions (missions/lantern): the Lantern Run, with the racer, loads only when opened. */
+const LanternRun = lazy(() => import("../missions/lantern/LanternRun"));
 
 /** Toy taps in a row that bounce the ball into the garage (the Toybox's one secret). */
 export const STUDIO3_BALL_SECRET_TAPS = 5;
@@ -104,10 +115,20 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const guide: "sheet" | "portrait" | "crew" = hero.sheet ? "sheet" : hero.url ? "portrait" : "crew";
   const spots = studio3Spots(room, childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() });
   const [chosen, setChosen] = useState<string | null>(null);
+  // Valley Missions: the lantern on the Toybox shelf (missions switch + the racer's own age fit).
+  const lantern = room === "toybox" && lanternEntryOffered(childProfile, lang) ? lanternCopy(lang) : null;
+  const [mission, setMission] = useState(false);
+  // Valley Missions: The Valley Festival's flag on the Story Stage (missions switch + Stitch Garden's fit).
+  const festivalOn = room === "story" && missionsFlagOn() && festivalFits(childProfile, lang);
+  const [festival, setFestival] = useState(false);
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
-  const [line, setLine] = useState(() => nothingFits ? (spots.length ? copy.emptyRoom.toys : copy.emptyRoom.bare) : copy.rooms[room].host);
+  // P0 age eligibility (6 Dec): a room with no activity for this child but a door (the garage, the
+  // bookshelf) arrives pointing at that door, not at a game it does not hold.
+  const doorOnly = !nothingFits && !spots.some((s) => s.target.kind === "activity");
+  const doorLine = spots.some((s) => s.target.kind === "chaosGarage") ? copy.emptyRoom.garage : copy.emptyRoom.books;
+  const [line, setLine] = useState(() => nothingFits ? (spots.length ? copy.emptyRoom.toys : copy.emptyRoom.bare) : doorOnly ? doorLine : copy.rooms[room].host);
   const taps = useRef<Record<string, number>>({});
   const [cheer, setCheer] = useState(false);
   // The guide's bubble steps back a few seconds after each line (a touch brings it back), so it
@@ -160,10 +181,12 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     return () => { b.dispose(); if (bank.current === b) bank.current = null; };
   }, [lang, room]);
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
+  // The Lantern Run's racer has its own sound: the room's loop rests until the child is back.
   useEffect(() => {
+    if (mission) return;
     kidMusicPlay(room === "toybox" ? "workshop" : room);
     return () => kidMusicStop();
-  }, [room]);
+  }, [room, mission]);
   useEffect(() => {
     if (!react) return;
     const id = setTimeout(() => setReact(null), 1100);
@@ -229,7 +252,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     else if (s.target.kind === "storyStage") onStage?.();
   };
   // Bring the chosen object (and its Play button) into view on a narrow screen.
-  const reveal = (s: Studio3Spot) => {
+  const reveal = (s: Pick<Studio3Spot, "x">) => {
     const el = scroller.current;
     if (!el) return;
     const plateW = el.scrollWidth;
@@ -270,6 +293,21 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     setPillAt((prev) => prev?.key === chosenSpot.key && prev.at === at && Math.abs(prev.left - left) < 1 && Math.abs(prev.top - top) < 1 ? prev : { key: chosenSpot.key, left, top, at });
   }, [chosenSpot?.key, lang, tight]);
 
+  // Valley Missions: the first tap on the lantern shows itself and Pep's ask; the second (or its
+  // Play pill) opens the invite, which has its own "Not now".
+  const touchLantern = () => {
+    if (!lantern) return;
+    setReact({ key: "lantern", n: (react?.n ?? 0) + 1 });
+    setSaid((n) => n + 1);
+    if (chosen === "lantern") { setChosen(null); setMission(true); return; }
+    setChosen("lantern");
+    reveal(LANTERN_SPOT);
+    setLine(lantern.entryLine);
+  };
+  if (mission && lantern) return <Suspense fallback={<KidStageFallback studio />}>
+    <LanternRun child={childProfile} lang={lang} onLeave={() => { setMission(false); setLine(copy.rooms[room].host); }} />
+  </Suspense>;
+
   return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} onPointerDownCapture={onGamePiecePointerDown}>
     <div className="s3-room__scroll" ref={scroller} onScroll={readEdges}>
       {/* The picture never mirrors with the language; only the HUD does. */}
@@ -300,6 +338,20 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
               : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}
+        {lantern && <button type="button" className="s3-spot lantern-entry" data-lantern-entry="" data-react={react?.key === "lantern" ? "wobble" : undefined}
+          aria-expanded={chosen === "lantern"} aria-label={lantern.title} onClick={touchLantern}
+          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y}%`, height: `${LANTERN_SPOT.h}%` }}>
+          <LanternGlyph className="lantern-glyph" />
+          {react?.key === "lantern" && <span className="s3-ping" key={react.n} aria-hidden="true"><Sparkle size={18} /></span>}
+          {chosen !== "lantern" && <span className="s3-pin" aria-hidden="true"><Play size={16} /></span>}
+        </button>}
+        {lantern && chosen === "lantern" && <button type="button" className="s3-play" dir={lang === "he" ? "rtl" : "ltr"} data-lantern-open="" data-at="below"
+          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y + 1}%` }} onClick={() => { setChosen(null); setMission(true); }}>
+          <Play size={20} aria-hidden="true" /><span className="s3-play__text"><span>{lantern.title}</span></span>
+        </button>}
+        {festivalOn && <FestivalFlag lang={lang} childId={childProfile.id} onOpen={() => { setChosen(null); setFestival(true); }} />}
+        {/* Valley Missions (missionsFlag): the Missing Sign's entry marker and clue spots (trail only). */}
+        {room === "trail" && <MysteryTrailSpots child={childProfile} lang={lang} />}
         {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
             It sits below a spot only when the spot is near the top and ends high; a tall spot (the
             bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
@@ -320,8 +372,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       </div>
     </div>
     {/* KS3-I B3: while a spot is chosen its Play pill is the one control; the pan arrows step aside. */}
-    {!chosenSpot && edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
-    {!chosenSpot && edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
+    {!chosen && edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
+    {!chosen && edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
     <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew} data-studio3-guide={guide}>
       {/* KS3-I B3: tapping the host says the line again (and brings the bubble back). */}
       <button type="button" data-studio3-host-replay="" aria-label={HEAR_AGAIN[lang]} onClick={() => setSaid((n) => n + 1)}
@@ -332,6 +384,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
+    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} />}
+    {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} />}
   </section>;
 }
 export { Studio3Room };

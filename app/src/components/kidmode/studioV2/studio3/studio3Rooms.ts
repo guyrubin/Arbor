@@ -106,6 +106,15 @@ export function studio3Spots(room: Studio3RoomId, child: AgedChild | null | unde
   return STUDIO3_ROOMS[room].filter((s) => s.target.kind !== "activity" || studioActivityFits(s.target.id, child, lang, now, options));
 }
 
+/** P0 age eligibility (6 Dec 2026): a room offers this child something to OPEN when it holds an
+ *  activity the catalogue offers (the real gate: studio3Spots → studioActivityFits), Chaos Garage's
+ *  door or the bookshelf. Toys alone are not an offer: a room of toys and nothing to open is a dead
+ *  end for that child (e.g. the curated activity tags stop at 6–8 y, so from 108 months the Sound
+ *  Workshop, Mystery Trail and Cozy World hold no activity). Nothing here widens or retags a gate. */
+export function studio3RoomHasOffer(room: Studio3RoomId, child: AgedChild | null | undefined, lang: StudioLanguage, options: { sneakEnabled?: boolean } = {}, now?: Date): boolean {
+  return studio3Spots(room, child, lang, options, now).some((s) => s.target.kind !== "toy");
+}
+
 /** One tile of the All games sheet: an activity, or Chaos Garage (under the Toybox). */
 export type Studio3SheetTile = { kind: "activity"; id: StudioActivityId } | { kind: "chaosGarage" };
 /** KS3-I A1: the All games sheet is a picture index of the rooms. Each section is a room (in

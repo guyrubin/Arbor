@@ -8,7 +8,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
-const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", muted: false, say: vi.fn((..._a: unknown[]) => 1) }));
+const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", age: 6, muted: false, say: vi.fn((..._a: unknown[]) => 1) }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
   const equal = (a?: readonly unknown[], b?: readonly unknown[]) => !!a && !!b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -27,7 +27,7 @@ vi.mock("react", async (original) => {
     useContext: () => null,
   };
 });
-vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: 6, languages: ["English"] } }) }));
+vi.mock("../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Noa", gender: "girl", age: h.age, languages: ["English"] } }) }));
 vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 vi.mock("../useStudioHero", () => ({ useStudioHero: () => ({ name: "Noa", sheet: null, url: null }) }));
 vi.mock("../../rewards/useKidSouvenirs", () => ({ useKidSouvenirs: () => ({ items: [], loaded: true, confirmed: true }) }));
@@ -53,7 +53,7 @@ function draw(room: "trail" | "story" | "toybox" = "trail"): Node[] {
 const said = (tree: Node[]) => tree.find((n) => n.props.className === "s3-say")?.props.children;
 const find = (tree: Node[], test: (n: Node) => boolean) => tree.find(test);
 
-beforeEach(() => { vi.useFakeTimers(); h.slots = []; h.effects = []; h.lang = "en"; h.muted = false; h.say.mockClear(); });
+beforeEach(() => { vi.useFakeTimers(); h.slots = []; h.effects = []; h.lang = "en"; h.age = 6; h.muted = false; h.say.mockClear(); });
 afterEach(() => { for (const slot of h.slots) slot?.cleanup?.(); vi.useRealTimers(); });
 
 describe("Studio3Room is heard (KS3-I B3)", () => {
@@ -128,5 +128,16 @@ describe("The Play pill stays in reach (KS3-I B3)", () => {
     expect(studio3PlayTop(20, 140, 60, 720)).toEqual({ top: 140 + STUDIO3_PLAY_CLEAR_BELOW, at: "below" });
     // A spot as tall as the room: above, held on the screen.
     expect(studio3PlayTop(30, 700, 60, 720)).toEqual({ top: STUDIO3_PLAY_MARGIN, at: "above" });
+  });
+});
+
+describe("P0 age eligibility (6 Dec 2026): a room with only a door points at it", () => {
+  for (const lang of ["en", "he"] as const) it(`from 9, Toybox points at Chaos Garage and Story Stage at the books (${lang})`, () => {
+    h.age = 9; h.lang = lang;
+    expect(said(draw("toybox"))).toBe(studio3Copy(lang).emptyRoom.garage);
+    h.slots = [];
+    expect(said(draw("story"))).toBe(studio3Copy(lang).emptyRoom.books);
+    h.slots = []; h.age = 6;
+    expect(said(draw("toybox"))).toBe(studio3Copy(lang).rooms.toybox.host);
   });
 });

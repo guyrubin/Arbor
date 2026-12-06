@@ -16,7 +16,7 @@ import { createRacerSound, type RacerSound } from './windupRaceAudio';
 import { WINDUP_RACE_COPY } from './windupRaceCopy';
 import {
   CHAPTERS, MAX_CLICKS, STEP, buildPlay, daylight, dragKey, placeReached, startRun, stepRun, tension, turnsLeft, wheelAngle, wind,
-  type Course, type Line, type RunEvent, type RunState,
+  type ChapterId, type Course, type Line, type PlaceId, type RunEvent, type RunState,
 } from './windupRaceRules';
 import { Fx, LINE_Z, Palette, World, buildScenery, sunFor, type Frame, type PepPose, type Scenery, type Sun } from './windupWorld';
 
@@ -57,15 +57,29 @@ export default function WindupRace() {
   return <WindupRound key={round} onAgain={() => setRound(n => n + 1)} />;
 }
 
-export function WindupRound({ onAgain }: { onAgain: () => void }) {
+/** A one-chapter visit (Kids Studio missions, studioV2/missions/lantern): the round opens on
+ *  `chapter` with a pinned `seed`, reports each stop at a named place, and hands its genuine
+ *  flower (the chapter's own goal) to `onGoal` instead of travelling on. The physics, controls
+ *  and course are the racer's own; nothing here changes a run. Without it the round is the
+ *  four-chapter racer exactly as before. */
+export interface WindupVisit {
+  chapter: ChapterId;
+  seed: number;
+  onGoal: () => void;
+  onStop?: (place: PlaceId) => void;
+}
+
+export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission?: WindupVisit }) {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en';
   const w = WINDUP_RACE_COPY[lang], shared = ADVENTURE_COPY[lang];
   const reduced = useReducedMotion();
-  const [seed] = useState(() => roundSeed());
+  const missionRef = useRef(mission); missionRef.current = mission;
+  const first = mission ? Math.max(0, CHAPTERS.indexOf(mission.chapter)) : 0;
+  const [seed] = useState(() => (mission ? mission.seed : roundSeed()));
   const [light] = useState(() => daylight(visit.plays++));
   const courses = useMemo(() => buildPlay(seed), [seed]);
   const [phase, setPhaseState] = useState<Phase>('openShot');
-  const [chapter, setChapter] = useState(0);
+  const [chapter, setChapter] = useState(first);
   const [clicks, setClicksState] = useState(0);
   const [coach, setCoachState] = useState<{ line: string; mood: CoachMood }>({ line: w.hello, mood: 'happy' });
   const [toast, setToast] = useState<{ text: string; show: boolean }>({ text: '', show: false });
@@ -88,9 +102,9 @@ export function WindupRound({ onAgain }: { onAgain: () => void }) {
 
   const game = useRef<Game | null>(null);
   if (!game.current) {
-    const course = courses[0];
+    const course = courses[first];
     game.current = {
-      phase: 'openShot', phaseT: 0, clock: 0, chapter: 0, course, scenery: buildScenery(course), sun: sunFor(light),
+      phase: 'openShot', phaseT: 0, clock: 0, chapter: first, course, scenery: buildScenery(course), sun: sunFor(light),
       clicks: 0, turn: 0, keyAngle: 0.5, keyVel: 0, backTurns: 0, run: null, restX: course.start, line: 'low', lean: false, leanK: 0, balls: undefined,
       roverZ: 0, sx: 1, sy: 1, svx: 0, svy: 0, tremble: 0, glow: 0.2, pitch: 0, hop: 0, hopV: 0,
       blooms: course.blooms.map(() => 0), goalBloom: 0, chain: 0, cushion: 0, signTurn: -0.6,
@@ -242,7 +256,9 @@ export function WindupRound({ onAgain }: { onAgain: () => void }) {
       fxRef.current?.burst(0.5, 0.42, 'confetti', { tones: ['poppy', 'amber', 'teal', 'white', 'rose'] });
     } else {
       setPhase('resting'); play.current?.place(2);
-      say(fillLine(W.stopped, W.places[placeReached(G.course, run.x)]), 'happy');
+      const place = placeReached(G.course, run.x);
+      say(fillLine(W.stopped, W.places[place]), 'happy');
+      missionRef.current?.onStop?.(place);
     }
   }, [G, say, setClicks, setPhase]);
 
@@ -344,7 +360,8 @@ export function WindupRound({ onAgain }: { onAgain: () => void }) {
     else if (G.phase === 'crouching' && G.phaseT >= CROUCH_S) launch();
     else if (G.phase === 'resting' && G.phaseT >= REST_S) beginWinding();
     else if (G.phase === 'flourish' && G.phaseT >= FLOURISH_S) {
-      if (G.chapter >= CHAPTERS.length - 1) { setPhase('finale'); if (!G.told.has('swell')) { G.told.add('swell'); play.current?.setPiece(); } sound.current?.fanfare(); say(W.finale, 'wow'); G.fx.petals(rx, 3.5, 1.5, 24, 0); }
+      if (missionRef.current) { setPhase('finished'); missionRef.current.onGoal(); }
+      else if (G.chapter >= CHAPTERS.length - 1) { setPhase('finale'); if (!G.told.has('swell')) { G.told.add('swell'); play.current?.setPiece(); } sound.current?.fanfare(); say(W.finale, 'wow'); G.fx.petals(rx, 3.5, 1.5, 24, 0); }
       else setPhase('travelling');
     } else if (G.phase === 'travelling') {
       G.fade = clamp(G.phaseT / TRAVEL_S);
@@ -591,7 +608,9 @@ export function WindupRound({ onAgain }: { onAgain: () => void }) {
 
   // The set-piece run is framed like a film: bars in, the HUD out of the way, until Rover is at rest.
   const framed = chapter === 3 && (phase === 'crouching' || phase === 'running');
-  const steps = CHAPTERS.map((id, index) => ({ key: id, label: w.chapters[id], done: index < chapter || (index === chapter && (phase === 'flourish' || phase === 'travelling' || phase === 'finale')), icon: <ChapterMark index={index} /> }));
+  const allSteps = CHAPTERS.map((id, index) => ({ key: id, label: w.chapters[id], done: index < chapter || (index === chapter && (phase === 'flourish' || phase === 'travelling' || phase === 'finale' || phase === 'finished')), icon: <ChapterMark index={index} /> }));
+  // A one-chapter visit shows only its own run on the strip.
+  const steps = mission ? allSteps.filter((_, index) => index === chapter) : allSteps;
   const windingNow = phase === 'winding';
   const forkOpen = !!courses[chapter].fork && !locked && (windingNow || phase === 'running') && G.restX < (courses[chapter].fork?.at ?? 0);
   const needFull = chapter === 3;
@@ -611,7 +630,7 @@ export function WindupRound({ onAgain }: { onAgain: () => void }) {
           <PlayFx ref={fxRef} layer={6} />
         </div>}>
         <HudCoach who="pep" mood={coach.mood} line={phase === 'openShot' ? w.hello : coach.line} onPoke={pokePep} pokeLabel={w.pep} quiet={framed} />
-        <HudQuest steps={steps} current={chapter} label={w.quest} />
+        <HudQuest steps={steps} current={mission ? 0 : chapter} label={w.quest} />
         <HudToast show={toast.show}>{toast.text}</HudToast>
         <HudDock label={w.title}>
           {windingNow && <HudButton label={w.windButton} icon={<RotateCw />} tone="paper" size="l" onClick={tapWind} cue={clicks === 0} data={{ 'data-wr-wind': '' }} />}

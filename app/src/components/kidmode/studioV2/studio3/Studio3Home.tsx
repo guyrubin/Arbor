@@ -85,7 +85,7 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   const names = studioCopy(lang);
   const hero = useStudioHero();
   const { childProfile } = useArbor();
-  const rooms = STUDIO3_ROOM_ORDER.filter((r) => (roomsProp ?? openRooms(childProfile, null)).includes(r));
+  const rooms = STUDIO3_ROOM_ORDER.filter((r) => (roomsProp ?? openRooms(childProfile, null, lang)).includes(r));
   const young = isYoungBand(childProfile);
   const session = kidSessionCopy(lang);
   const questCopy = studioQuestText[lang];
@@ -219,7 +219,10 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
       </button>
     </div>
     <nav className="s3-home__places" aria-label={copy.whereTo}>
-      {sheet.map(({ room, tiles }, i) => {
+      {/* One card per open room (P0, 6 Dec): a room whose only offer is a door (the bookshelf, the
+          garage) keeps its card; openRooms already hid any room with nothing to open. */}
+      {rooms.map((room, i) => {
+        const tiles = sheet.find((sec) => sec.room === room)?.tiles ?? [];
         const acts = tiles.filter((t) => t.kind !== "chaosGarage") as { kind: string; id: StudioActivityId }[];
         return <button key={room} type="button" className="s3-place" data-studio3-portal={room} data-suggested={sproutHint.key === room || undefined} style={{ animationDelay: `${i * 60}ms` }} onClick={() => onRoom(room)}>
           <span className="s3-place__art" aria-hidden="true" data-s3-cast={room}><img src={STUDIO3_CAST_CARDS[room].src480} srcSet={`${STUDIO3_CAST_CARDS[room].src480} 480w, ${STUDIO3_CAST_CARDS[room].src} 1536w`} sizes="(max-width: 760px) 50vw, 360px" alt="" draggable={false} decoding="async" style={{ objectPosition: STUDIO3_CAST_CARDS[room].position }} /></span>

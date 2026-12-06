@@ -7,7 +7,7 @@ import { formatChildAge } from "../../lib/age/format";
 import { useProfileOptional } from "../../context/ProfileContext";
 import { STUDIO3_PORTALS, type Studio3RoomId } from "../../lib/studio3Art";
 import { studio3Copy } from "./studioV2/studio3/studio3Copy";
-import { KID_SESSION_DEFAULT_MINUTES, KID_SESSION_MINUTES, openRooms, planKidSession, roomsForAge, type KidSessionMinutes } from "./kidSession";
+import { KID_SESSION_DEFAULT_MINUTES, KID_SESSION_MINUTES, openRooms, planKidSession, roomsForChild, type KidSessionMinutes } from "./kidSession";
 import { kidSessionCopy } from "./kidSessionCopy";
 import { genderedKey } from "../../lib/today/fromRecord";
 import { KIDS_STUDIO_OPEN_EVENT, type KidsStudioRequest } from "../../lib/kidsStudioBus";
@@ -77,7 +77,7 @@ export function KidsStudioSheetBody({
   const name = firstName(child, t);
   const available = kidModeOpenFor(child);
   const family = profiles?.length ? profiles : [child];
-  const ageRooms = roomsForAge(child);
+  const ageRooms = roomsForChild(child, lang);
   const on = rooms ? ageRooms.filter((r) => rooms.includes(r)) : ageRooms;
   const toggle = (room: Studio3RoomId) => {
     const next = on.includes(room) ? on.filter((r) => r !== room) : ageRooms.filter((r) => r === room || on.includes(r));
@@ -197,7 +197,7 @@ export function KidsStudioSheet({ open, onClose, source, onPickChild }: { open: 
         onStart={() => {
           trackPracticeStudioOpen("kidmode", source === "together" ? "hero" : "kids-studio");
           // The sitting the parent chose; the next real open for this child consumes it.
-          planKidSession({ childId: childProfile.id, minutes, rooms: openRooms(childProfile, rooms) });
+          planKidSession({ childId: childProfile.id, minutes, rooms: openRooms(childProfile, rooms, lang) });
           request();
         }}
         onSetPin={() => { onClose(); requestOpenSettings({ focus: "pin" }); }}

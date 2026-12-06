@@ -1,0 +1,64 @@
+/* Valley Missions: The Missing Sign (MysteryTrail.tsx). Studio tokens only (no raw colour). */
+
+/* The entry marker on the trail plate: a frosted pill at the top of the stone path. */
+.s3-room .mys-entry{position:absolute;z-index:3;transform:translate(-50%,-100%);display:inline-flex;align-items:center;gap:6px;min-block-size:var(--studio-tap,56px);padding:0 18px;border:0;border-radius:999px;background:var(--studio-frost);color:var(--studio-graphite);font:800 16px/1.1 var(--studio-font);box-shadow:0 0 0 3px var(--studio-signal),0 8px 18px var(--studio-shade);white-space:nowrap;cursor:pointer;animation:mys-bob 2.6s ease-in-out infinite}
+.s3-room .mys-entry svg{color:var(--studio-signal)}
+
+/* A lit clue spot over an existing trail prop (look stage only); it sits over the prop's own spot. */
+.s3-room .mys-clue{position:absolute;z-index:4;transform:translate(-50%,-100%);min-inline-size:56px;min-block-size:56px;border:0;padding:0;border-radius:24px;background:none;box-shadow:inset 0 0 0 4px var(--studio-surface),0 0 0 4px var(--studio-signal);cursor:pointer}
+.s3-room .mys-clue[data-looked]{box-shadow:inset 0 0 0 4px var(--studio-surface),0 0 0 4px var(--studio-done)}
+.s3-room .mys-clue[data-react=wobble]{animation:s3-wobble .5s ease-in-out 2}
+.mys-clue__mark{position:absolute;inset-block-start:50%;inset-inline-start:50%;translate:-50% -50%;display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:50%;background:var(--studio-surface);color:var(--studio-signal);box-shadow:0 6px 14px var(--studio-shade);pointer-events:none}
+.mys-clue[data-looked] .mys-clue__mark{color:var(--studio-done)}
+
+/* Pep's card over the room: top centre under the floating bar (76 px and the exit caption), clear
+   of the guide's bottom corner. */
+.s3-room .mys-panel{position:absolute;z-index:8;inset-block-start:calc(96px + env(safe-area-inset-top,0px));inset-inline:0;margin-inline:auto;inline-size:min(520px,calc(100% - 20px));box-sizing:border-box;padding:10px 12px 12px;border-radius:var(--studio-radius-card,20px);background:var(--studio-frost);color:var(--studio-graphite);font-family:var(--studio-font);box-shadow:var(--studio-lift);animation:s3-rise .3s var(--studio-ease-soft) both}
+.mys-panel__head{display:flex;align-items:center;gap:8px}
+.mys-panel__pep{inline-size:auto;block-size:40px;flex:none}
+.mys-panel__title{flex:1;margin:0;font-size:14px;font-weight:800;color:var(--studio-graphite-soft);line-height:1.2}
+.mys-panel__close{flex:none;display:grid;place-items:center;inline-size:44px;block-size:44px;border:0;border-radius:50%;background:var(--studio-mist);color:var(--studio-graphite);cursor:pointer}
+.mys-panel__line{margin:6px 0 10px;font-size:17px;font-weight:800;line-height:1.3}
+.mys-panel__speaker{color:var(--studio-teal-ink)}
+.mys-panel__actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mys-btn{min-block-size:48px;padding:0 16px;border:0;border-radius:var(--studio-radius-control,12px);background:var(--studio-surface);color:var(--studio-graphite);font:800 15px/1.15 var(--studio-font);box-shadow:inset 0 0 0 2px var(--studio-line);cursor:pointer}
+.mys-btn[data-primary]{background:var(--studio-action);color:var(--studio-action-ink);box-shadow:none}
+.mys-btn[data-quiet]{background:none;box-shadow:none;color:var(--studio-graphite-soft);text-decoration:underline;text-underline-offset:3px}
+.mys-pips{display:inline-flex;gap:6px;margin-inline-end:auto}
+.mys-pips i{inline-size:14px;block-size:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--studio-line);background:var(--studio-surface)}
+.mys-pips i[data-on]{background:var(--studio-done);box-shadow:none}
+
+/* The ending's read-back: the trail sign, hung again, drawn in the studio's own surfaces. */
+.mys-sign{position:relative;display:flex;flex-direction:column;align-items:center;margin:8px 0 2px}
+.mys-sign__board{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 22px;border-radius:10px;background:var(--studio-surface);box-shadow:inset 0 0 0 3px var(--studio-graphite-soft),0 6px 14px var(--studio-shade);animation:mys-hang .6s var(--studio-ease-spring) both;transform-origin:50% 0}
+.mys-sign__board small{font-size:13px;font-weight:700;color:var(--studio-graphite-soft)}
+.mys-sign__board strong{font-size:22px;font-weight:900;color:var(--studio-graphite)}
+.mys-sign__post{inline-size:8px;block-size:16px;border-radius:0 0 4px 4px;background:var(--studio-graphite-soft)}
+.mys-sign__hear{position:absolute;inset-block-start:50%;inset-inline-end:0;translate:0 -50%;display:grid;place-items:center;inline-size:44px;block-size:44px;border:0;border-radius:50%;background:var(--studio-mist);color:var(--studio-graphite);cursor:pointer}
+
+@keyframes mys-bob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes mys-hang{0%{rotate:-8deg;opacity:0}60%{rotate:4deg;opacity:1}100%{rotate:0deg}}
+
+@media (max-width:480px),(max-height:520px){
+  .s3-room .mys-panel{padding:8px 10px 10px}
+  .mys-panel__title{font-size:13px}
+  .mys-panel__pep{block-size:32px}
+  .mys-panel__line{font-size:15px;margin:4px 0 8px}
+  .mys-btn{min-block-size:44px;padding:0 12px;font-size:14px}
+  .mys-sign__board{padding:6px 18px}
+  .mys-sign__board strong{font-size:18px}
+}
+/* A short landscape phone: the card stands at the inline end, under the bar, opposite the guide,
+   so the middle of the trail (the clue spots) stays open. */
+@media (max-height:520px) and (min-width:600px){
+  .s3-room .mys-panel{inset-block-start:calc(84px + env(safe-area-inset-top,0px));inset-inline-start:auto;inset-inline-end:10px;margin-inline:0;inline-size:min(360px,44%)}
+  /* While the child looks for clues the card steps down to the bottom corner: the clues sit high. */
+  .s3-room .mys-panel[data-mystery-stage=look]{inset-block-start:auto;inset-block-end:max(10px,env(safe-area-inset-bottom,0px))}
+  .mys-panel__pep{display:none}
+  .mys-sign{flex-direction:row;gap:8px;justify-content:center}
+  .mys-sign__post{display:none}
+  .mys-sign__hear{position:static;translate:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .s3-room .mys-entry,.s3-room .mys-clue,.s3-room .mys-panel,.mys-sign__board{animation:none!important;transition:none!important}
+}

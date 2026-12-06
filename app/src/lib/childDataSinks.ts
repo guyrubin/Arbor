@@ -298,6 +298,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.firstPlanTracked": "an analytics stamp",
   "arbor.firstSteps": "legacy onboarding marker (read once, then removed)",
   "arbor.flags.guidedTier": "feature flag",
+  "arbor.flags.missions": "feature flag (Kids Studio Valley Missions kill switch, device-wide, no child record)",
   "arbor.forYou.checkin": "H22: the parent's own private weekly check-in on this device (a week id, Okay / Stretched / I need help and when); never sent, never per child",
   "arbor.forYou.calAdded": "S9 FORYOU-06: which Next for you rows the parent added to their calendar on this device (a day and a hash of the row, never its words); never sent, no child record",
   "arbor.forYou.scriptKept": "polish 2 Dec: the lines of the drafted script the parent kept on For you › This week, and when; the parent's own words on this device, never sent, no child record",
