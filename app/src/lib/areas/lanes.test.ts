@@ -3,7 +3,7 @@ import { ALL_MILESTONES } from "../milestoneData";
 import { DOMAIN_IDS, domainDef, type DomainId } from "../domains/registry";
 import { shelfOfMilestone } from "../milestones/selectByShelf";
 import { shelfDef } from "../shelves/registry";
-import { areaLanes, areaShelves, noticeLane, olderBand, programLane, type AreaLaneInput } from "./lanes";
+import { areaLanes, areaShelves, noReadyIdea, noticeLane, olderBand, programLane, type AreaLaneInput } from "./lanes";
 import { triedItEntry, triedItId, lastTried, changeOrder, triedToday } from "./triedIt";
 import { areaPageFromQuery, areaPageHash } from "./areaRoute";
 import { verdictTextTokens } from "../../../scripts/capture/verdict-tokens.mjs";
@@ -100,6 +100,38 @@ describe("H17 · the six lanes, every area", () => {
     expect(lane.kind).toBe("running");
     if (lane.kind === "running") { expect(lane.week).toBeGreaterThanOrEqual(3); expect(lane.weeks).toBeGreaterThan(lane.week - 1); }
     expect(programLane(input("moving", 30, { programRows: rows })).kind).toBe("none");
+  });
+
+  it("V15: a paused enrolment keeps the week it was paused in, read from the enrolment, not a static week", () => {
+    const row = (over: Record<string, unknown>) => ({ id: "talk-together.2026-10-01", programId: "talk-together", startedAt: "2026-10-01", enrolledAt: "2026-10-01T08:00:00.000Z", currentWeek: 1, status: "paused", baseline: { childProxy: null, capturedAt: null }, updatedAt: "2026-10-01T08:00:00.000Z", ...over });
+    // Paused on day 15 → week 3, whatever today is (NOW is 2 Dec, nine weeks on).
+    const paused = programLane(input("talking", 30, { programRows: [row({ pausedAt: "2026-10-16" })] }));
+    expect(paused).toMatchObject({ kind: "running", week: 3, paused: true });
+    // The same enrolment, active, reads today's week from its start day.
+    const active = programLane(input("talking", 30, { programRows: [row({ status: "active" })] }));
+    expect(active.kind).toBe("running");
+    if (active.kind === "running") { expect(active.paused).toBe(false); expect(active.week).toBe(Math.min(active.weeks, 10)); }
+    // A paused week moves with pausedAt: no fixed number survives a different record.
+    expect(programLane(input("talking", 30, { programRows: [row({ pausedAt: "2026-10-03" })] }))).toMatchObject({ kind: "running", week: 1, paused: true });
+  });
+
+  it("V15: a finished enrolment never shows as a running week; the lane offers a fresh start with the real finish date", () => {
+    const done = { id: "talk-together.2026-09-01", programId: "talk-together", startedAt: "2026-09-01", enrolledAt: "2026-09-01T08:00:00.000Z", currentWeek: 6, status: "done", finishedAt: "2026-10-20T09:00:00.000Z", baseline: { childProxy: null, capturedAt: null }, updatedAt: "2026-10-20T09:00:00.000Z" };
+    const lane = programLane(input("talking", 30, { programRows: [done] }));
+    expect(lane.kind).toBe("start");
+    if (lane.kind === "start") { expect(lane.programId).toBe("talk-together"); expect(lane.finishedAt).toBe("2026-10-20T09:00:00.000Z"); }
+    // No record of finishing → no finished date.
+    const fresh = programLane(input("talking", 30));
+    expect(fresh.kind === "start" && fresh.finishedAt).toBeFalsy();
+  });
+
+  it("V15: noReadyIdea is true only when Do today, Play it and Program are all empty (Family for a baby)", () => {
+    expect(noReadyIdea(areaLanes(input("family", 5)))).toBe(true);
+    expect(noReadyIdea(areaLanes(input("talking", 5)))).toBe(false);
+    for (const d of DOMAIN_IDS) for (const months of [14, 30, 50, 80, 120]) {
+      const l = areaLanes(input(d, months));
+      expect(noReadyIdea(l), `${d}@${months}`).toBe(!l.doToday && l.play.kind === "empty" && (l.program.kind === "none" || l.program.kind === "older"));
+    }
   });
 
   it("no lane word is a verdict", () => {
