@@ -103,7 +103,7 @@ describe("TODAY-3 — no incident write without explicit confirm", () => {
     const confirm = /const confirm = async[\s\S]*?\n  };/.exec(modal)?.[0] ?? "";
     expect(submitGateHolds(modal)).toBe(true);
     expect(confirm).toBeTruthy();
-    expect(confirm).toContain('await handleAddLog(e, { callerShowsFailure: true, ...contentProvenance })');
+    expect(confirm).toContain('await handleAddLog(e, { callerShowsFailure: true, ...contentProvenance, ...correctedDay })');
     expect(modal).toContain('onConfirm={confirm}');
     expect(behaviors).not.toMatch(/handleAddLog\(|addMoment\(|const submitLog/);
   });

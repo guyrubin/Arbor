@@ -26,6 +26,7 @@ import {
   finishEnrolment,
   pauseEnrolment,
   resumeEnrolment,
+  resumeEnrolmentSet,
   setEnrolmentNote,
   validEnrolments,
   type ProgramEnrolment,
@@ -455,12 +456,21 @@ export default function ProgramPage() {
       finished={finished}
       onResume={() => {
         if (!model) return;
-        const r = resumeEnrolment(programs.items, model.enrolment, new Date());
-        if ("enrolment" in r) return programs.upsert(r.enrolment);
-        // Refused (another program is active): nothing was written.
-        return Promise.reject(new Error(r.reason));
+        // V15 CC-03: against the enrolment AS STORED (programs.transact): already
+        // active (resumed on another device or tab) is a no-op, so startedAt is
+        // never moved forward twice. Refused (another program is active): nothing written.
+        const now = new Date();
+        return programs.transact(model.enrolment.id, (stored) => {
+          const r = resumeEnrolmentSet(programs.items, stored, now);
+          if ("reason" in r) throw new Error(r.reason);
+          return r.write ? { write: r.write, result: undefined } : { result: undefined };
+        });
       }}
-      onPause={() => (model ? programs.upsert(pauseEnrolment(model.enrolment, new Date())) : undefined)}
+      // V15 CC-03: already paused elsewhere is a no-op (pausedAt is never moved later).
+      onPause={() => (model ? programs.transact(model.enrolment.id, (stored) => {
+        const next = stored ? pauseEnrolment(stored, new Date()) : stored;
+        return next && next !== stored ? { write: next, result: undefined } : { result: undefined };
+      }) : undefined)}
       onFinish={() => (model ? programs.upsert(finishEnrolment(model.enrolment, new Date())) : undefined)}
       onEnrol={(programId) => {
         const r = enrolInProgram(programs.items, programId, new Date());

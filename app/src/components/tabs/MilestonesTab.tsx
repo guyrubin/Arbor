@@ -1479,6 +1479,7 @@ export default function MilestonesTab() {
         milestoneTitle={openKeepsake ? milestoneText(openKeepsake, "title", t, msGender) : ""}
         childId={childProfile.id}
         childName={firstName}
+        birthDate={childProfile.birthDate}
         keepsake={openKeepsake ? keepsakes[openKeepsake.id] ?? null : null}
         canShare={Boolean(openKeepsake && keptNotes.rows.has(openKeepsake.id)) && !keptNotes.disabled}
         beforeShare={keptNotes.beforeExport}

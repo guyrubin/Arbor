@@ -19,8 +19,10 @@ import {
   routineDaysComplete,
   routineIdOfPlan,
   routineRunToday,
+  applyRoutineStep,
   routineStepCount,
-  toggleRoutineStep,
+  type RoutineStepRef,
+  type RoutineStepResult,
 } from "../../lib/routineTemplates";
 import type { ActionPlan, RoutineOfflineTick } from "../../types";
 
@@ -53,6 +55,13 @@ import type { ActionPlan, RoutineOfflineTick } from "../../types";
    Parent register: tokens only, logical properties, 44 px switches.
    The host passes its contract stamp (primaryProps) for the first step still
    to do; this file never names the move itself.
+   V15 CC-03 (two caregivers, two tabs): every tap SETS a step to the state the
+   caregiver saw it going to, named by index AND words (setRoutineStep, a
+   read-modify-write of the plan as stored). Marking a done step is a no-op
+   with the same receipt; a step whose words moved is refused with "This
+   changed on another device; here's the current step." and the board shows
+   the stored plan. Undo is offered only for this board's own mark that
+   actually wrote (not a no-op) and is still on that step.
    ════════════════════════════════════════════════════════════════════════════ */
 
 /** The host's contract stamp + primary fill (the same shape PlanTrackCard takes). */
@@ -67,13 +76,22 @@ type Attempt = {
   /** True when this write finishes today's run AND marks the day celebrated. */
   celebrates: boolean;
   /** queued: kept on this phone, not yet acknowledged (B-DATA-14). */
-  status: "pending" | "queued" | "saved" | "failed";
+  status: "pending" | "queued" | "saved" | "failed" | "stale";
+  /** CC-03: the stored plan's run fields when this attempt began; a snapshot that moved since wins over `next`. */
+  seen: string;
+  /** CC-03: a step write, retried as the same set (never rebuilt from a later view). */
+  step?: { ref: RoutineStepRef; done: boolean };
+  /** CC-03: the step was already in that state: same receipt, nothing written, no Undo. */
+  noop?: boolean;
   /** How it was sent: an offline step write retries as the same step write. */
   send?: Send;
   /** Wave 4: the words of each held tick a fold could not place (its step changed elsewhere). */
   lost?: string[];
 };
-type Send = (offline: { onQueued: () => void; onSynced: () => void; onRejected: () => void }) => Promise<void> | void;
+type Send = (offline: { onQueued: () => void; onSynced: () => void; onRejected: () => void }) => Promise<void | RoutineStepResult> | void;
+
+/** CC-03: the stored plan's run fields, to tell when another device's write has arrived. */
+const runKey = (plan: ActionPlan) => JSON.stringify([plan.routineRuns ?? null, plan.routineOfflineTicks ?? null, plan.routineCelebratedOn ?? null]);
 
 /** The stored plan with an attempt's run (and celebrated day) laid over it.
  *  An offline attempt carries this phone's held ticks; a fold carries none. */
@@ -93,8 +111,15 @@ function routineTitle(plan: ActionPlan, lang: "en" | "he"): string {
   return routine ? localized(routine.title, lang) : plan.title;
 }
 
-export default function RoutineRunBoard({ plan, primaryProps, now, variant = "board", doneLabel }: {
+/** V15 IA-04: what the host may hang under the current step (its quiet "why" door). */
+export type RoutineCurrentStep = { index: number; text: string; day: string };
+
+export default function RoutineRunBoard({ plan, primaryProps, now, variant = "board", doneLabel, focusCurrent = false, currentAside }: {
   plan: ActionPlan;
+  /** V15 IA-04: move focus to the current-step block once, on mount (a return only, never a normal open). */
+  focusCurrent?: boolean;
+  /** V15 IA-04: a quiet secondary control under the current step (the host's "why" door). */
+  currentAside?: (current: RoutineCurrentStep) => React.ReactNode;
   primaryProps?: RunStampProps;
   /** JOURNEY-11: "focus" is Now's routine focus card — the steps as done, current and next,
    *  and ONE filled Done that ticks the current step (it carries the host's stamp). */
@@ -103,13 +128,28 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   /** The clock (ms); the local day decides which run is today's. */
   now?: number;
 }) {
-  const { setRoutineRun, setRoutineRunStep, plansConfirmed } = useArbor();
+  const { setRoutineRun, setRoutineRunStep, setRoutineStep, plansConfirmed } = useArbor();
   const { t, uiLang } = useLanguage();
   const online = useOnline();
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   /** V15 slice B: the step this board's current-step control last marked (its Undo reverses exactly that). */
-  const [marked, setMarked] = useState<{ planId: string; day: string; idx: number } | null>(null);
+  const [marked, setMarked] = useState<{ planId: string; day: string; idx: number; text: string; attempt: number } | null>(null);
   const dayHeadingId = useId();
+  const currentRef = useRef<HTMLElement | null>(null);
+  // V15 IA-04: back from a "why" read, focus lands on the step the parent left,
+  // once. The dialog stack places its own focus in a microtask after the
+  // sheet registers, and a re-registration (StrictMode's effect replay) blurs
+  // whatever was inside, so the focus waits one task (after that reconcile)
+  // and a cleared timer is retried, never marked done.
+  const focusedOnce = useRef(false);
+  useEffect(() => {
+    if (!focusCurrent || focusedOnce.current) return;
+    const timer = setTimeout(() => {
+      focusedOnce.current = true;
+      currentRef.current?.focus({ preventScroll: false });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [focusCurrent]);
   const latest = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
@@ -124,7 +164,11 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   // server) so a second tap never builds on a snapshot that has not caught up;
   // after a failed write, the plan as stored. Ticks this phone holds from
   // offline are laid over the run (B-DATA-14).
-  const base: ActionPlan = live && live.status !== "failed" ? withRun(plan, live.next) : plan;
+  // CC-03: once the stored plan moved since the attempt began (another tab or
+  // device, or this write landing), the stored plan wins; a stale refusal
+  // always shows the stored plan.
+  const seen = runKey(plan);
+  const base: ActionPlan = live && live.status !== "failed" && live.status !== "stale" && live.seen === seen ? withRun(plan, live.next) : plan;
   const view: ActionPlan = foldRoutineOfflineTicks(base).plan;
   const held = heldRoutineTicks(base) > 0;
   // The record as persisted: the stored plan, or this board's write once the
@@ -141,10 +185,10 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   const firstOpen = steps.findIndex((_, i) => !ticked.includes(i));
   const { style: stampStyle, ...stampAttrs } = primaryProps ?? {};
 
-  const write = (next: ActionPlan, celebrates: boolean, send: Send = (offline) => setRoutineRun(next, offline), lost: string[] = []) => {
+  const write = (next: ActionPlan, celebrates: boolean, send: Send = (offline) => setRoutineRun(next, offline), lost: string[] = [], step?: Attempt["step"]) => {
     const id = ++latest.current;
     const planId = plan.id;
-    setAttempt({ id, planId, day, next, celebrates, status: "pending", send, lost });
+    setAttempt({ id, planId, day, next, celebrates, status: "pending", send, lost, seen, step });
     const settle = (status: Attempt["status"]) => {
       if (!mounted.current || latest.current !== id) return false;
       setAttempt((a) => (a && a.id === id ? { ...a, status } : a));
@@ -155,7 +199,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
       // Persisted with the day marked: the one moment for this day.
       if (settle("saved") && celebrates) celebrate({ kind: "routine" });
     };
-    let request: Promise<void>;
+    let request: Promise<void | RoutineStepResult>;
     try {
       request = Promise.resolve(send({
         onQueued: () => { queued = true; settle("queued"); },
@@ -164,9 +208,17 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
       }));
     } catch (error) { request = Promise.reject(error); }
     request.then(
-      () => {
+      (result) => {
         // Kept on this phone: the receipt waits for onSynced.
         if (queued) return;
+        if (result && typeof result === "object" && "outcome" in result) {
+          if (!mounted.current || latest.current !== id) return;
+          if (result.outcome === "stale") { settle("stale"); return; }
+          // The owner's answer from the plan as stored: what it wrote and whether it finished the day.
+          setAttempt((a) => (a && a.id === id ? { ...a, next: result.outcome === "set" ? result.plan : a.next, celebrates: result.celebrates, noop: result.outcome === "noop" } : a));
+          if (settle("saved") && result.celebrates) celebrate({ kind: "routine" });
+          return;
+        }
         saved();
       },
       () => {
@@ -175,25 +227,27 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
       },
     );
   };
-  const toggle = (idx: number) => {
-    if (routineIdOfPlan(plan) === null) return;
-    const next = toggleRoutineStep(view, day, idx);
-    if (next === view) return;
-    // Celebrate only the write that finishes a day not yet celebrated anywhere.
-    const finishes = !isRoutineRunComplete(view, day) && isRoutineRunComplete(next, day);
-    const celebrates = finishes && !routineCelebrated(view, day);
+  /** CC-03: set step `idx` (as this board shows it) done or not done. Never a toggle. */
+  const setStep = (idx: number, done: boolean, text: string | undefined = steps[idx]): number | null => {
+    if (routineIdOfPlan(plan) === null || text === undefined) return null;
+    const ref: RoutineStepRef = { idx, text };
     if (!online) {
       // B-DATA-14 (wave 4): only this step is written. The celebration waits
-      // for the fold that lands the run on the server (below). Tapping a step
-      // this phone already holds a tick for takes it back (null): the server's
-      // value stands, so another phone's tick is never overridden.
+      // for the fold that lands the run on the server (below). Setting a step
+      // back to what the server holds takes this phone's held tick back (null):
+      // the server's value stands, so another phone's tick is never overridden.
       const mine = base.routineOfflineTicks?.[day]?.[String(idx)];
-      const tick: RoutineOfflineTick | null = mine ? null : { text: steps[idx], done: !ticked.includes(idx), at: new Date(now ?? Date.now()).toISOString() };
+      if (mine && mine.text === text && mine.done === done) return null;
+      const tick: RoutineOfflineTick | null = mine ? null : { text, done, at: new Date(now ?? Date.now()).toISOString() };
+      if (!mine && ticked.includes(idx) === done) return null;
       const ticks = { ...(base.routineOfflineTicks ?? {}), [day]: { ...(base.routineOfflineTicks?.[day] ?? {}), [String(idx)]: tick } };
       write({ ...base, routineOfflineTicks: ticks }, false, (offline) => setRoutineRunStep(base, day, idx, tick, offline));
-      return;
+      return latest.current;
     }
-    write(celebrates ? markRoutineCelebrated(next, day) : next, celebrates);
+    const local = applyRoutineStep(view, day, ref, done);
+    const next = local.outcome === "set" ? local.plan : view;
+    write(next, local.celebrates, (offline) => setRoutineStep(view, day, ref, done, offline), [], { ref, done });
+    return latest.current;
   };
   // B-DATA-14 (wave 4): back online on a confirmed read, the ticks the plan
   // holds from offline are folded into its runs and written once (the field
@@ -218,22 +272,29 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   };
   const retry = () => {
     if (!live || live.status !== "failed") return;
+    // CC-03: a step write retries as the same set, against the plan as stored then.
+    if (live.step) { setStep(live.step.ref.idx, live.step.done, live.step.ref.text); return; }
     write(withRun(plan, live.next), live.celebrates && !routineCelebrated(plan, day), live.next.routineOfflineTicks ? live.send : undefined);
   };
 
-  // V15 slice B: the current step's own control. It ticks through the same owner
-  // path as the list (toggle → setRoutineRun / setRoutineRunStep), and its Undo
-  // reverses that one step only while it is still ticked on this plan and day.
+  // V15 slice B: the current step's own control. It sets the step done through
+  // the same owner path as the list (setRoutineStep / setRoutineRunStep), and
+  // its Undo sets that one step not done only while this board's own mark is
+  // the last write here, actually wrote (CC-03: not a no-op over another
+  // caregiver's tick), and the step still has the same words and is still done.
   const markCurrent = () => {
     if (firstOpen < 0) return;
-    setMarked({ planId: plan.id, day, idx: firstOpen });
-    toggle(firstOpen);
+    const text = steps[firstOpen];
+    const attemptId = setStep(firstOpen, true, text);
+    setMarked(attemptId === null ? null : { planId: plan.id, day, idx: firstOpen, text, attempt: attemptId });
   };
-  const undoable = marked && marked.planId === plan.id && marked.day === day && ticked.includes(marked.idx) && live?.status === "saved" ? marked.idx : null;
+  const undoable = marked && marked.planId === plan.id && marked.day === day && live?.id === marked.attempt && live.status === "saved" && !live.noop
+    && steps[marked.idx] === marked.text && ticked.includes(marked.idx) ? marked.idx : null;
   const undoMarked = () => {
-    if (undoable === null) return;
+    if (undoable === null || !marked) return;
+    const { idx, text } = marked;
     setMarked(null);
-    toggle(undoable);
+    setStep(idx, false, text);
   };
   const dayLabel = (() => {
     const [y, m, d] = day.split("-").map(Number);
@@ -251,7 +312,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
             const state = on ? "done" : i === firstOpen ? "current" : "next";
             return (
               <li key={i} data-state={state}>
-                <button type="button" role="switch" aria-checked={on} data-testid={`routine-run-step-${i}`} onClick={() => toggle(i)} className="nh-rf-step">
+                <button type="button" role="switch" aria-checked={on} data-testid={`routine-run-step-${i}`} onClick={() => setStep(i, !on)} className="nh-rf-step">
                   <span className="nh-rf-mark" aria-hidden="true">{on ? <Icon name="check" size={16} /> : i + 1}</span>
                   <span dir="auto" className="nh-rf-text">{text}</span>
                 </button>
@@ -261,12 +322,12 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
         </ol>
       ) : null}
       {focus && firstOpen >= 0 && (
-        <button type="button" data-testid="routine-run-done" className="nh-rf-done" {...stampAttrs} onClick={() => toggle(firstOpen)}>
+        <button type="button" data-testid="routine-run-done" className="nh-rf-done" {...stampAttrs} onClick={() => setStep(firstOpen, true)}>
           <Icon name="check" size={19} />{doneLabel ?? t("elev.plans.routineRun.title")}
         </button>
       )}
       {!focus && (
-        <section data-testid="routine-run-current" aria-labelledby={dayHeadingId} className="space-y-2 rounded-2xl px-4 py-3"
+        <section ref={currentRef} data-testid="routine-run-current" tabIndex={-1} aria-labelledby={dayHeadingId} className="space-y-2 rounded-2xl px-4 py-3"
           style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
           <p id={dayHeadingId} data-testid="routine-run-current-day" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
           {firstOpen >= 0 && (
@@ -279,6 +340,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
                 style={{ minBlockSize: "var(--touch-min)", border: "1px solid var(--arbor-rule)", background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", ...(stampStyle ?? {}) }}>
                 <Icon name="check" size={20} />{t("elev.plans.routineRun.current.done")}
               </button>
+              {currentAside?.({ index: firstOpen, text: steps[firstOpen], day })}
             </>
           )}
           {undoable !== null && (
@@ -304,7 +366,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
                 role="switch"
                 aria-checked={on}
                 data-testid={`routine-run-step-${i}`}
-                onClick={() => { setMarked(null); toggle(i); }}
+                onClick={() => { setMarked(null); setStep(i, !on); }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start t-base"
                 style={{
                   minBlockSize: "var(--touch-min)",
@@ -351,6 +413,9 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
         <div role="alert" data-testid="routine-run-lost" className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>
           {live.lost.map((step, n) => <p key={n} dir="auto">{t("elev.closeloop.routines.lostStep", { step })}</p>)}
         </div>
+      )}
+      {live?.status === "stale" && (
+        <p role="status" data-testid="routine-run-stale" className="t-sm" style={{ color: "var(--arbor-ink-soft)" }}>{t("elev.plans.routineRun.stale")}</p>
       )}
       {live?.status === "failed" && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

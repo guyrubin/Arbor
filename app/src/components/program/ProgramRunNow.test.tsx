@@ -146,9 +146,13 @@ describe("V15 E06 — the existing writes report pending, then the receipt only 
 
   it("the container's actions call only the existing owner write (programs.upsert of the engine's document)", () => {
     const s = readFileSync(path.resolve(__dirname, "./ProgramPage.tsx"), "utf8");
-    expect(s).toContain("onPause={() => (model ? programs.upsert(pauseEnrolment(model.enrolment, new Date())) : undefined)}");
+    // V15 CC-03: pause and resume are sets against the enrolment as stored (programs.transact),
+    // a no-op when it is already in that state; finish keeps the upsert.
+    expect(s).toContain("onPause={() => (model ? programs.transact(model.enrolment.id, (stored) => {");
+    expect(s).toContain("const next = stored ? pauseEnrolment(stored, new Date()) : stored;");
+    expect(s).toContain("return programs.transact(model.enrolment.id, (stored) => {");
+    expect(s).toContain("const r = resumeEnrolmentSet(programs.items, stored, now);");
     expect(s).toContain("onFinish={() => (model ? programs.upsert(finishEnrolment(model.enrolment, new Date())) : undefined)}");
-    expect(s).toMatch(/if \("enrolment" in r\) return programs\.upsert\(r\.enrolment\);/);
     const run = readFileSync(path.resolve(__dirname, "./ProgramRunNow.tsx"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(run).not.toMatch(/upsert|setDoc|useChildCollection|fetch\(/);
   });

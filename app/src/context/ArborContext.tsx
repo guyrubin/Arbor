@@ -62,7 +62,8 @@ import { hydrateMilestones } from "./milestoneHydration";
 import { completeObservation, isObservationAction, isUrgentOnboardingAction, activeActionFor, sortActionLoop, todayActionId, type ChildResponse, type HeldAnswer, type PlanStepRef } from "../actionLoop/model";
 import { planStepStatusAfter } from "../lib/plans";
 import { withFocusGoal } from "../practice/goalBuilder";
-import { foldRoutineOfflineTicks, routineIdOfPlan } from "../lib/routineTemplates";
+import { applyRoutineStep, foldRoutineOfflineTicks, routineIdOfPlan, type RoutineStepRef, type RoutineStepResult } from "../lib/routineTemplates";
+import { QUEUED_ACK_MS } from "../lib/firestoreWrite";
 import { answeredToday, fromRecordRowId, fromRecordEntry, type FromRecordAnswer, type FromRecordOpener } from "../lib/today/fromRecord";
 import { recentTypeCounts } from "../lib/planRecord";
 import { appendVoiceUser, applyVoiceDelta, settleVoiceTurn } from "../lib/voiceTranscript";
@@ -1614,7 +1615,7 @@ function useArborState() {
   // B-TODAY-20: returns the written row (null when invalid) so the capture
   // sheet's reply panel can echo and Undo exactly that row.
   // `callerShowsFailure`: see addMoment — one failed write, one message.
-  const handleAddLog = async (e: React.FormEvent, { callerShowsFailure = false, contentSource }: { callerShowsFailure?: boolean; contentSource?: BehaviorLog["contentSource"] } = {}): Promise<BehaviorLog | null> => {
+  const handleAddLog = async (e: React.FormEvent, { callerShowsFailure = false, contentSource, timestamp }: { callerShowsFailure?: boolean; contentSource?: BehaviorLog["contentSource"]; timestamp?: string } = {}): Promise<BehaviorLog | null> => {
     e.preventDefault();
     const invalid = validateLogDraft({ behaviorType: newLogType, trigger: newLogTrigger, response: newLogResponse });
     if (invalid) {
@@ -1627,7 +1628,9 @@ function useArborState() {
       ...existing,
       ...(contentSource ? { contentSource } : {}),
       id: existing ? existing.id : `log-${Date.now()}`,
-      timestamp: existing ? existing.timestamp : new Date().toISOString(),
+      // V15 UX-03: an edit may move the row to a corrected PAST day (the
+      // sheet validated it against birth date and today); a new row is now.
+      timestamp: existing ? (timestamp ?? existing.timestamp) : new Date().toISOString(),
       behaviorType: newLogType,
       // OBJ-BEH-03 / B-DATA-09: a Moment is "she said butterfly for the
       // first time" — it has no severity to grade, and the form never asks
@@ -1999,6 +2002,31 @@ function useArborState() {
   const setRoutineRunStep = (plan: ActionPlan, day: string, idx: number, tick: RoutineOfflineTick | null, offline?: ChildWriteOptions["offline"]) => plansCol.remote
     ? plansCol.upsert({ id: plan.id, routineOfflineTicks: { [day]: { [String(idx)]: tick } } } as unknown as ActionPlan, { merge: true, awaitServer: true, ...(offline ? { offline } : {}) })
     : plansCol.upsert(foldRoutineOfflineTicks({ ...plan, routineOfflineTicks: { [day]: { [String(idx)]: tick } } }).plan);
+  // V15 CC-03: a step is SET (done or not done), never toggled, against the plan
+  // AS STORED (plansCol.transact: a transaction, or the sandbox's fresh read).
+  // A step whose words moved is refused as "stale"; one already in that state is
+  // a "noop" with no write. Online with no answer in bounded time, the same
+  // step goes as this phone's own merge write (B-DATA-14 wave 4), whose fold
+  // matches by the step's words: a late transaction and the fold set the same
+  // state, so neither can tick a different step.
+  const setRoutineStep = async (plan: ActionPlan, day: string, step: RoutineStepRef, done: boolean, offline?: ChildWriteOptions["offline"]): Promise<RoutineStepResult> => {
+    const tx = plansCol.transact<RoutineStepResult>(plan.id, (stored) => {
+      const r = applyRoutineStep(stored, day, step, done);
+      return { write: r.outcome === "set" ? r.plan : undefined, result: r };
+    });
+    if (!offline || !plansCol.remote) return tx;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<"late">((resolve) => { timer = setTimeout(() => resolve("late"), QUEUED_ACK_MS); });
+    try {
+      const first = await Promise.race([tx, late]);
+      if (first !== "late") return first;
+    } finally { clearTimeout(timer); }
+    tx.catch(() => {});
+    const local = applyRoutineStep(plan, day, step, done);
+    if (local.outcome !== "set") return local;
+    await setRoutineRunStep(plan, day, step.idx, { text: step.text, done, at: new Date().toISOString() }, offline);
+    return { ...local, celebrates: false };
+  };
   const deleteMilestone = (id: string) => void milestonesCol.remove(id);
 
   // Toggle milestone checking
@@ -2273,6 +2301,7 @@ function useArborState() {
     startRoutinePlan,
     setRoutineRun,
     setRoutineRunStep,
+    setRoutineStep,
     deleteMilestone,
     planChallengeTopic,
     setPlanChallengeTopic,

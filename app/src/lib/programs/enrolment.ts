@@ -190,6 +190,21 @@ export function resumeEnrolment(rows: readonly unknown[], enrolment: ProgramEnro
   };
 }
 
+/**
+ * V15 CC-03: resume as a SET against the enrolment as stored (two caregivers,
+ * two tabs): a stored enrolment already active is a no-op (no write), so a
+ * stale "paused" view can never move `startedAt` forward a second time. The
+ * row gone is refused. `rows` are the child's enrolments as last read; the
+ * stored one replaces its own row for the one-active check.
+ */
+export function resumeEnrolmentSet(rows: readonly unknown[], stored: ProgramEnrolment | undefined, now: Date = new Date()): { ok: true; write?: ProgramEnrolment } | { ok: false; reason: string } {
+  if (!stored) return { ok: false, reason: "gone" };
+  const current = [...rows.filter((r) => !(r && typeof r === "object" && (r as { id?: unknown }).id === stored.id)), stored];
+  const r = resumeEnrolment(current, stored, now);
+  if ("reason" in r) return { ok: false, reason: r.reason };
+  return r.resumed ? { ok: true, write: r.enrolment } : { ok: true };
+}
+
 /** Finish an enrolment (from active or paused). Done is final; a new enrolment starts the program again. */
 export function finishEnrolment(enrolment: ProgramEnrolment, now: Date = new Date()): ProgramEnrolment {
   if (enrolment.status === "done") return enrolment;

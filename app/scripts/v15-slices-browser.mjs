@@ -5,6 +5,8 @@
  * B: the routine run board — today's date and the step to do now above the
  *    list, Mark done writing through the owner and holding while pending,
  *    the receipt after acknowledgement, Undo reversing exactly that step.
+ * IA-04: the current step's quiet "why" link (44 px, not the primary), its return marker,
+ *    and focus back on the current-step block after a return.
  * Synthetic children, records and writes; network blocked. Not authenticated,
  * physical-device or family acceptance. */
 import assert from 'node:assert/strict';
@@ -19,9 +21,9 @@ await mkdir(output, { recursive: true });
 const fixture = `
 import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import AreaRecord from './src/components/areas/AreaRecord';import {AREA_COPY} from './src/components/areas/areaCopy';
-import RoutineRunBoard from './src/components/plans/RoutineRunBoard';
+import RoutineRunBoard from './src/components/plans/RoutineRunBoard';import {RoutineWhy} from './src/components/companion/routineWhy';
 import {routineToPlan} from './src/lib/routineTemplates';import {routineById} from './src/lib/routines';
-window.writes=[];
+window.writes=[];window.learnReads=[];window.seeds=[];
 const word=(id,child,at,phrase,subArea)=>({id:'words:'+id,domain:'talking',at,kind:'word',observation:{id:'words:'+id,childId:child,at,domains:['talking'],subArea,kind:'parent_reflection',value:{type:'word',phrase},source:'parent_typed',origin:'words',ageAtObservationMonths:30,pretermCorrected:false}});
 window.LEAVES={
   'child-a':[word('a1','child-a','2026-11-02T09:00:00.000Z','said ball at the park','expressive'),word('a2','child-a','2026-11-20T09:00:00.000Z','pointed and said more'),word('a3','child-a','2026-10-11T09:00:00.000Z','followed two steps','receptive'),word('a4','child-a','2026-12-01T09:00:00.000Z','named the dog','expressive'),word('a5','child-a','2026-09-30T09:00:00.000Z','waved bye'),word('a6','child-a','2026-09-12T09:00:00.000Z','a long sentence about the red bus that went past the window twice this morning while we waited')],
@@ -38,14 +40,16 @@ function App(){const [n,render]=useState(0);
   return <div className="arbor-app ds" dir={lang==='he'?'rtl':'ltr'} style={{padding:12}}>
     <AreaRecord key={c+':'+(window.fixture.mount||0)} domain="talking" leaves={window.LEAVES[c]} copy={AREA_COPY[lang]} name="Sam"/>
     <div style={{height:24}}/>
-    <RoutineRunBoard plan={window.plan} now={NOW} primaryProps={{'data-primary-move':'advance-plan-step'}}/>
+    <RoutineRunBoard key={'board:'+(window.fixture.boardMount||0)} plan={window.plan} now={NOW} primaryProps={{'data-primary-move':'advance-plan-step'}} focusCurrent={!!window.fixture.returning} currentAside={(cur)=><RoutineWhy routine={routineById('bedtime')} current={cur}/>}/>
   </div>;}
 createRoot(document.getElementById('root')).render(<App/>);`;
 
 const modules = {
-  ArborContext: `const arbor=()=>({childProfile:{id:window.fixture.child,name:'Sam Example',gender:null,birthDate:'2023-08-01'},milestones:[],behaviorLogs:[],plansConfirmed:true,
+  ArborContext: `import {applyRoutineStep} from './src/lib/routineTemplates';const arbor=()=>({childProfile:{id:window.fixture.child,name:'Sam Example',gender:null,birthDate:'2023-08-01'},milestones:[],behaviorLogs:[],plansConfirmed:true,
+    requestLearnRead:(r)=>window.learnReads.push(r),seedCoach:(o)=>window.seeds.push(o),
     setRoutineRun:(plan,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'run',plan,resolve:()=>{window.plan=plan;resolve();setTimeout(()=>window.rerender(),0);},reject});}),
-    setRoutineRunStep:(plan,day,idx,tick,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'step',plan,idx,resolve,reject});})});export const useArbor=arbor;export const useArborOptional=arbor;`,
+    setRoutineRunStep:(plan,day,idx,tick,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'step',plan,idx,resolve,reject});}),
+    setRoutineStep:(plan,day,ref,done,offline)=>new Promise((resolve,reject)=>{window.writes.push({kind:'set',plan,ref,done,resolve:()=>{const r=applyRoutineStep(window.plan,day,ref,done);if(r.outcome==='set')window.plan=r.plan;resolve(r);setTimeout(()=>window.rerender(),0);},reject});})});export const useArbor=arbor;export const useArborOptional=arbor;`,
   LanguageContext: `import {translate} from './src/lib/i18n';export const useLanguage=()=>({uiLang:window.fixture.lang,t:(k,v)=>translate(window.fixture.lang,k,v)});`,
   celebrate: `export const celebrate=()=>{};`,
 };
@@ -162,6 +166,24 @@ try {
     await page.evaluate(() => window.writes[1].resolve());
     await page.waitForFunction(() => document.querySelector('[data-testid="routine-run-step-0"]')?.getAttribute('aria-checked') === 'false');
     assert.equal(await page.locator('[data-testid="routine-run-current-text"]').innerText(), stepText, `${id} undo restored the step`);
+
+    // ── IA-04 · the step's quiet "why" link: visible, 44 px, not the primary; leaving marks the
+    //    return (child, routine, day, step); a remount on return focuses the current-step block.
+    const why = page.locator('[data-testid="routine-why-link"]');
+    assert.equal(await why.count(), 1, `${id} why link`);
+    const wb = await why.boundingBox();
+    assert.ok(await why.isVisible() && wb.height >= 44 && wb.width >= 44, `${id} why link 44 px`);
+    assert.equal(await why.getAttribute('data-primary-move'), null, `${id} why link is not the primary`);
+    assert.equal(await page.locator('[data-primary-move]').count(), 1, `${id} one primary`);
+    assert.equal(await why.getAttribute('href'), '#/learn');
+    assert.match(await why.getAttribute('aria-label'), cell.lang === 'he' ? /למה הצעד הזה עוזר/ : /Why this step helps/);
+    await why.click();
+    assert.deepEqual(await page.evaluate(() => window.learnReads.map((r) => r.cardId)), ['bedtime-routine'], `${id} opens its read`);
+    const mark = JSON.parse(await page.evaluate(() => sessionStorage.getItem('arbor.routineWhy.return.child-a')));
+    assert.deepEqual({ childId: mark.childId, routine: mark.routine, step: mark.step }, { childId: 'child-a', routine: 'bedtime', step: 0 }, `${id} return marker`);
+    await page.evaluate(() => { window.fixture.returning = true; window.fixture.boardMount = (window.fixture.boardMount || 0) + 1; window.rerender(); });
+    await page.waitForFunction(() => document.activeElement?.dataset.testid === 'routine-run-current');
+    await page.evaluate(() => { window.fixture.returning = false; sessionStorage.clear(); window.learnReads.length = 0; });
 
     // ── Layout: no horizontal overflow, nothing clipped, every button 44 px.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

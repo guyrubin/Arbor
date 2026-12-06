@@ -12,10 +12,12 @@ import type { ActionPlan, RoutineOfflineTick } from "../../types";
 const h = vi.hoisted(() => ({
   cursor: 0, slots: [] as any[], effects: [] as (() => void)[], dirty: false,
   lang: "en" as "en" | "he",
-  writes: [] as { plan: ActionPlan; resolve: () => void; reject: (e: unknown) => void; offline?: { onQueued: () => void; onSynced?: () => void; onRejected?: () => void }; step?: { day: string; idx: number; tick: RoutineOfflineTick | null } }[],
+  writes: [] as { plan: ActionPlan; resolve: () => void; reject: (e: unknown) => void; offline?: { onQueued: () => void; onSynced?: () => void; onRejected?: () => void }; step?: { day: string; idx: number; tick: RoutineOfflineTick | null }; set?: { day: string; ref: { idx: number; text: string }; done: boolean; outcome: string } }[],
   celebrate: vi.fn(),
   online: true,
   confirmed: true,
+  stored: null as ActionPlan | null,
+  apply: null as unknown as typeof import("../../lib/routineTemplates").applyRoutineStep,
 }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
@@ -39,6 +41,13 @@ vi.mock("../../context/ArborContext", () => ({
     setRoutineRun: (plan: ActionPlan, offline?: { onQueued: () => void; onSynced?: () => void; onRejected?: () => void }) => new Promise<void>((resolve, reject) => { h.writes.push({ plan, resolve, reject, offline }); }),
     // B-DATA-14 (wave 4): the one-step merge write; `plan` is the board's copy it was built from.
     setRoutineRunStep: (plan: ActionPlan, day: string, idx: number, tick: RoutineOfflineTick | null, offline?: { onQueued: () => void; onSynced?: () => void; onRejected?: () => void }) => new Promise<void>((resolve, reject) => { h.writes.push({ plan, resolve, reject, offline, step: { day, idx, tick } }); }),
+    // V15 CC-03: the step SET through the owner. The harness's owner reads the
+    // plan it is handed (h.stored, when a test sets one, stands in for the
+    // plan as stored on the server) and settles with the owner's own answer.
+    setRoutineStep: (plan: ActionPlan, day: string, ref: { idx: number; text: string }, done: boolean, offline?: { onQueued: () => void; onSynced?: () => void; onRejected?: () => void }) => new Promise((resolve, reject) => {
+      const result = h.apply(h.stored ?? plan, day, ref, done);
+      h.writes.push({ plan: result.outcome === "set" ? result.plan : plan, resolve: () => resolve(result), reject, offline, set: { day, ref, done, outcome: result.outcome } });
+    }),
     plansConfirmed: h.confirmed,
   }),
 }));
@@ -49,7 +58,8 @@ import RoutineRunBoard from "./RoutineRunBoard";
 import { PendingLine, Receipt } from "../ui/Receipt";
 import { translate } from "../../lib/i18n";
 import { localized, routineById } from "../../lib/routines";
-import { routineRunToday, routineToPlan, toggleRoutineStep } from "../../lib/routineTemplates";
+import { applyRoutineStep, routineRunToday, routineToPlan, toggleRoutineStep } from "../../lib/routineTemplates";
+h.apply = applyRoutineStep;
 
 type El = React.ReactElement<Record<string, any>>;
 const NOW = new Date(2026, 9, 12, 8, 0).getTime();
@@ -88,7 +98,7 @@ function dispose() { h.slots.forEach((slot) => slot?.cleanup?.()); h.slots = [];
 const steps = () => elements(render()).filter((el) => typeof el.props["data-testid"] === "string" && el.props["data-testid"].startsWith("routine-run-step-"));
 
 beforeEach(() => {
-  h.cursor = 0; h.slots = []; h.effects = []; h.dirty = false; h.lang = "en"; h.writes = []; h.celebrate.mockClear(); h.online = true; h.confirmed = true;
+  h.cursor = 0; h.slots = []; h.effects = []; h.dirty = false; h.lang = "en"; h.writes = []; h.celebrate.mockClear(); h.online = true; h.confirmed = true; h.stored = null;
   Board = RoutineRunBoard;
   props = { plan: routinePlan(), now: NOW };
 });
@@ -569,5 +579,147 @@ describe("V15 slice B · review fixes", () => {
     expect(findId("routine-run-undo")).toBeUndefined();
     tap(1); h.writes[2].resolve(); await flush();
     expect(findId("routine-run-undo")).toBeUndefined();
+  });
+});
+
+/* V15 CC-03 — two caregivers (or two tabs) on the same plan and day. h.stored
+   is the plan as stored on the server; props.plan is this board's (possibly
+   stale) snapshot. The owner's answer is applyRoutineStep on the stored plan. */
+describe("V15 CC-03 · a second caregiver and a stale step index", () => {
+  const words = (plan: ActionPlan) => (plan.phases ?? []).flatMap((ph) => (ph.steps ?? []).map((st) => st.text));
+  beforeEach(() => { h.lang = "en"; });
+
+  it("every write names the step by index AND words, as a set, never a toggle", () => {
+    props = { plan: routinePlan([0]), now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    expect(h.writes[0].set).toEqual({ day: TODAY, ref: { idx: 1, text: words(props.plan)[1] }, done: true, outcome: "set" });
+    tap(0); // a done row: the tap SETS it not done
+    expect(h.writes[1].set).toMatchObject({ ref: { idx: 0, text: words(props.plan)[0] }, done: false });
+  });
+
+  it("stale index: the step's words moved on another device; refused calmly, nothing written, the stored plan shows", async () => {
+    const mine = routinePlan([0]);
+    props = { plan: mine, now: NOW };
+    // Elsewhere the plan's steps were reordered: index 1 now holds other words.
+    const steps = mine.phases![0].steps!;
+    const reordered: ActionPlan = { ...mine, phases: [{ ...mine.phases![0], steps: [steps[0], steps[2], steps[1], steps[3]] }] };
+    h.stored = reordered;
+    byId("routine-run-current-done").props.onClick();
+    expect(h.writes[0].set?.outcome).toBe("stale");
+    expect(routineRunToday(h.writes[0].plan, TODAY)).toEqual([0]); // the owner wrote nothing
+    h.writes[0].resolve(); await flush();
+    expect(byId("routine-run-stale").props.children).toBe("This changed on another device; here's the current step.");
+    expect(findId("routine-run-saved")).toBeUndefined();
+    expect(findId("routine-run-undo")).toBeUndefined();
+    // The snapshot arrives: the board renders the stored plan's current step.
+    props = { plan: reordered, now: NOW };
+    expect(byId("routine-run-current-text").props.children).toBe(steps[2].text);
+  });
+
+  it("double mark: the other caregiver already ticked the step; a no-op with the same receipt and no Undo", async () => {
+    const stale = routinePlan([0]);
+    h.stored = toggleRoutineStep(stale, TODAY, 1); // caregiver B marked step 1 first
+    props = { plan: stale, now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    expect(h.writes[0].set?.outcome).toBe("noop");
+    h.writes[0].resolve(); await flush();
+    expect(byId("routine-run-saved").props.children).toBe(translate("en", "elev.plans.routineRun.saved"));
+    // Undo would remove B's tick: never offered for a no-op.
+    expect(findId("routine-run-undo")).toBeUndefined();
+    // Marking twice from the same board is idempotent too: no toggle-off.
+    expect(applyRoutineStep(h.stored, TODAY, { idx: 1, text: words(stale)[1] }, true).outcome).toBe("noop");
+    expect(routineRunToday(h.stored, TODAY)).toEqual([0, 1]);
+  });
+
+  it("undo by the other caregiver: this board's Undo disappears, and a stale Undo can never tick the step back on", async () => {
+    const start = routinePlan([0]);
+    props = { plan: start, now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    const afterMine = h.writes[0].plan;
+    h.writes[0].resolve(); await flush();
+    const undo = byId("routine-run-undo");
+    // Caregiver B unticks step 1 on another device; this board has not re-rendered yet.
+    h.stored = toggleRoutineStep(afterMine, TODAY, 1);
+    undo.props.onClick();
+    expect(h.writes[1].set).toMatchObject({ ref: { idx: 1 }, done: false, outcome: "noop" });
+    h.writes[1].resolve(); await flush();
+    expect(routineRunToday(h.stored, TODAY)).toEqual([0]);
+    // The snapshot lands: no Undo (nothing of this board's is still there).
+    props = { plan: h.stored, now: NOW };
+    expect(findId("routine-run-undo")).toBeUndefined();
+  });
+
+  it("Undo is withheld once another device's write moved the stored plan and the step's words changed", async () => {
+    const start = routinePlan([0]);
+    props = { plan: start, now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    h.writes[0].resolve(); await flush();
+    expect(findId("routine-run-undo")).toBeDefined();
+    const after = h.writes[0].plan;
+    const steps = after.phases![0].steps!;
+    props = { plan: { ...after, phases: [{ ...after.phases![0], steps: [steps[0], { ...steps[1], text: "Different words" }, steps[2], steps[3]] }] }, now: NOW };
+    expect(findId("routine-run-undo")).toBeUndefined();
+  });
+
+  it("a snapshot from another device wins over this board's last write (no masking of their tick)", async () => {
+    const start = routinePlan([0]);
+    props = { plan: start, now: NOW };
+    byId("routine-run-current-done").props.onClick();
+    h.writes[0].resolve(); await flush();
+    // B ticks step 3 after A's write landed; A's snapshot carries both.
+    props = { plan: toggleRoutineStep(h.writes[0].plan, TODAY, 3), now: NOW };
+    expect(byId("routine-run-count").props.children).toBe(translate("en", "elev.plans.routineRun.today", { done: 3, left: 1 }));
+  });
+});
+
+/* V15 IA-04 (real-app trip, 6 Dec 2026): back from a step's "why" read, focus must
+   land on the current-step block. In the running app it landed on the sheet's
+   Close: the board focused in its passive effect, StrictMode's replay re-registered
+   the dialog (dispose blurs what is inside), and the dialog stack's queued
+   reconcile then focused the first tabbable, while the board's once-guard was
+   already spent. The focus now waits one task, after that reconcile, and a
+   cleared timer is retried rather than marked done. */
+describe("V15 IA-04 · focus on return survives the dialog stack", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const wire = (tree: ReturnType<typeof render>) => {
+    const section = byId("routine-run-current", tree);
+    const focus = vi.fn();
+    (section.props.ref as { current: unknown }).current = { focus };
+    return focus;
+  };
+
+  it("does not focus synchronously (the dialog's microtask comes first), then focuses the current step once", async () => {
+    vi.useFakeTimers();
+    props = { plan: routinePlan([0]), now: NOW } as typeof props;
+    (props as Record<string, unknown>).focusCurrent = true;
+    const focus = wire(render());
+    await flush();
+    expect(focus).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    expect(focus).toHaveBeenCalledTimes(1);
+    render(); vi.advanceTimersByTime(10);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("a replayed effect (cleanup before the timer fires) is retried, not spent", () => {
+    vi.useFakeTimers();
+    props = { plan: routinePlan([0]), now: NOW } as typeof props;
+    (props as Record<string, unknown>).focusCurrent = true;
+    const focus = wire(render());
+    h.slots.forEach((slot) => slot?.cleanup?.()); // StrictMode's disconnect
+    vi.advanceTimersByTime(10);
+    expect(focus).not.toHaveBeenCalled();
+    (props as Record<string, unknown>).focusCurrent = false; render();
+    (props as Record<string, unknown>).focusCurrent = true; render();
+    vi.advanceTimersByTime(0);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("a normal open never moves focus", () => {
+    vi.useFakeTimers();
+    props = { plan: routinePlan([0]), now: NOW } as typeof props;
+    const focus = wire(render());
+    vi.advanceTimersByTime(10);
+    expect(focus).not.toHaveBeenCalled();
   });
 });

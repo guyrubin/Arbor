@@ -30,7 +30,7 @@ import { authoredPatterns, getPattern } from "../../lib/library/plans/planBooks"
 import { heGender } from "../../lib/library/bookText";
 import type { PlanBookDoc } from "../../lib/library/plans/planBookDoc";
 import type { PatternDef } from "../../lib/library/plans/patterns";
-import { activePlans, closePlan, keepPlan, nightMomentText, recordNight, unrecordNight, type ActivePlan } from "../../lib/plans/planWeek";
+import { activePlans, closePlan, keepPlan, nightMomentText, nightSet, type ActivePlan } from "../../lib/plans/planWeek";
 import { composerFromDoc } from "../../lib/plans/composerFromDoc";
 import { openPrintablePlan } from "../../lib/plans/planPrint";
 import { usePlanVisibility } from "../../lib/plans/usePlanVisibility";
@@ -209,9 +209,9 @@ export default function PlansTab() {
             onPrint={(p) => goToRoute("plans", { challenge: p.def.id, printout: "1" })}
             onKeep={(p) => void planRows.upsert(keepPlan(p.doc, new Date()))}
             onClose={(p) => void planRows.upsert(closePlan(p.doc, new Date()))}
-            onNight={(p) => void planRows.upsert(recordNight(p.doc, new Date()))}
-            onUndoNight={(p) => void planRows.upsert(unrecordNight(p.doc, new Date()))}
-            writeNight={(p, kind) => planRows.upsert((kind === "record" ? recordNight : unrecordNight)(p.doc, new Date()))}
+            onNight={(p) => void planRows.transact(p.doc.id, (stored) => nightSet(stored, "record", new Date())).catch(() => {})}
+            onUndoNight={(p) => void planRows.transact(p.doc.id, (stored) => nightSet(stored, "undo", new Date())).catch(() => {})}
+            writeNight={(p, kind) => planRows.transact(p.doc.id, (stored) => nightSet(stored, kind, new Date()))}
             onJournal={(p) => void addMoment(nightMomentText(p.def, lang, first))}
           />
     ));

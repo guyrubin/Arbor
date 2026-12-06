@@ -39,6 +39,14 @@ export interface ActivePlan {
 /** The day key of an ISO time, in the local zone of `now`'s environment. */
 const dayOfIso = (iso: string): string => localDayKey(new Date(iso));
 
+/** V15 UX-03 — the first day of reflection: the approval's LOCAL day plus the
+ *  plan's duration, by calendar (noon of that day), never `approvedAt + n × 24 h`,
+ *  which a DST change between the two days can push onto the wrong day. */
+export function planReflectFrom(doc: Pick<PlanBookDoc, "approvedAt" | "durationDays">): Date {
+  const a = new Date(doc.approvedAt);
+  return new Date(a.getFullYear(), a.getMonth(), a.getDate() + doc.durationDays, 12);
+}
+
 /** The child's active plans, newest approval first. A plan past its duration
  *  stays active (for the keep / change / close choice) until the parent
  *  closes it. */
@@ -79,6 +87,21 @@ export function unrecordNight(doc: PlanBookDoc, now: Date): PlanBookDoc {
   const key = localDayKey(now);
   const nights = (doc.nights ?? []).filter((d) => d !== key);
   return { ...doc, ...(nights.length ? { nights } : { nights: [] }), updatedAt: now.toISOString() };
+}
+
+/**
+ * V15 CC-03: tonight's night as a SET against the row as stored (two
+ * caregivers, two tabs). "record" counts today at most once; "undo" removes
+ * today only while it is there. Already in that state: "noop", nothing
+ * written. The row gone: refused (nothing to count). Pure, for
+ * useChildCollection.transact (it may run more than once).
+ */
+export type NightSetOutcome = "set" | "noop";
+export function nightSet(doc: PlanBookDoc | undefined, kind: "record" | "undo", now: Date): { write?: PlanBookDoc; result: NightSetOutcome } {
+  if (!doc) throw new Error("The plan is no longer available");
+  const there = nightRecorded(doc, now);
+  if (kind === "record") return there ? { result: "noop" } : { write: recordNight(doc, now), result: "set" };
+  return there ? { write: unrecordNight(doc, now), result: "set" } : { result: "noop" };
 }
 
 /* ── S1 (surfacing): the child's "I tried!" and tonight's step ─────────────

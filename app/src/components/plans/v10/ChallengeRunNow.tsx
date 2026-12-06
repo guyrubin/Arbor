@@ -4,7 +4,7 @@ import { Receipt } from "../../ui/Receipt";
 import { fmtDayV10 } from "../../../lib/formatDate";
 import { planString } from "../../../lib/plans/planStrings";
 import { stepName } from "../../../lib/plans/planNames";
-import { dayKey, nightRecorded, nightsCount, tonightStepForParent, type ActivePlan } from "../../../lib/plans/planWeek";
+import { dayKey, nightRecorded, nightsCount, planReflectFrom, tonightStepForParent, type ActivePlan, type NightSetOutcome } from "../../../lib/plans/planWeek";
 import { plansCopy } from "./plansCopy";
 
 /**
@@ -26,22 +26,22 @@ export interface NightWrite {
   day: string;
   kind: NightWriteKind;
   status: "pending" | "saved" | "failed";
+  /** V15 CC-03: the night was already in that state (another caregiver or tab): same receipt, nothing written, no Undo. */
+  noop?: boolean;
 }
 
 /** The write's lifecycle, like trackEnrolmentWrite: pending at once, saved only after resolve, failed on reject. */
 export function trackNightWrite(
   seed: Omit<NightWrite, "status">,
-  write: () => void | Promise<void>,
+  write: () => void | Promise<void | NightSetOutcome>,
   set: (next: (prev: NightWrite | null) => NightWrite | null) => void,
 ): Promise<void> {
   set(() => ({ ...seed, status: "pending" }));
-  const settle = (status: NightWrite["status"]) => set((prev) => (prev && prev.id === seed.id ? { ...prev, status } : prev));
+  const settle = (status: NightWrite["status"], noop = false) => set((prev) => (prev && prev.id === seed.id ? { ...prev, status, ...(noop ? { noop } : {}) } : prev));
   return Promise.resolve()
     .then(write)
-    .then(() => settle("saved"), () => settle("failed"));
+    .then((outcome) => settle("saved", outcome === "noop"), () => settle("failed"));
 }
-
-const DAY_MS = 86_400_000;
 
 /** The block's facts, from the plan's row (exported for the proving tests). */
 export function challengeRunFacts(plan: ActivePlan, now: Date, lang: "en" | "he") {
@@ -50,7 +50,7 @@ export function challengeRunFacts(plan: ActivePlan, now: Date, lang: "en" | "he"
   const today = dayKey(now);
   const last = night >= total;
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-  const reflectFrom = new Date(new Date(plan.doc.approvedAt).getTime() + total * DAY_MS);
+  const reflectFrom = planReflectFrom(plan.doc);
   return {
     today,
     night,
@@ -91,7 +91,9 @@ export function ChallengeRunNow({ plan, now, lang, write, onRecord, onUndo }: {
   const mine = write && write.planId === plan.doc.id && write.day === f.today ? write : null;
   const pending = mine?.status === "pending";
   // Undo reverses only this block's own count, while today is still counted.
-  const undoable = !!onUndo && mine?.kind === "record" && mine.status === "saved" && f.recorded;
+  // V15 CC-03: a record that was a no-op (today already counted by another
+  // caregiver or tab) is not this block's count, so it offers no Undo.
+  const undoable = !!onUndo && mine?.kind === "record" && mine.status === "saved" && !mine.noop && f.recorded;
   const btn: React.CSSProperties = { minHeight: "var(--touch-min)" };
   return (
     <section
