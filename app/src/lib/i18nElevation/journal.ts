@@ -193,7 +193,7 @@ export const he: Record<string, string> = {
   // ── E2 · Journal hero
   "elev.hero.journal.eyebrow": "יומן",
   "elev.hero.journal.title": "רגעים קטנים הופכים לסיפור ההתפתחות של {name}",
-  "elev.hero.journal.sub": "מתעדים בנשימה אחת — ארבור שומרת את הסיפור בשבילכם",
+  "elev.hero.journal.sub": "מתעדים בנשימה אחת — ארבור שומר את הסיפור בשבילכם",
   "elev.hero.journal.cta": "לשמור רגע",
   "elev.stat.journal.week": "רגעים השבוע",
   "elev.stat.journal.total": "רגעים בסיפור",
@@ -351,10 +351,10 @@ export const he: Record<string, string> = {
   "elev.journal.lastKept.next": "מה קרה היום עם {name}?",
 
   // ── N1-08 · ביטול שמירה
-  "elev.keep.kept": "נשמר · ארבור הציעה, אתם אישרתם",
+  "elev.keep.kept": "נשמר · ארבור הציע, אתם אישרתם",
   "elev.keep.undo": "ביטול",
   "elev.keep.undoAria": "ביטול השמירה הזאת",
   "elev.keep.undone": "הוחזר. שום דבר לא נשמר.",
   "elev.keep.undoFailed": "לא הצלחנו לבטל. הרשומה עדיין ביומן שלכם.",
-  "elev.keep.provenance": "ארבור הציעה · אתם אישרתם",
+  "elev.keep.provenance": "ארבור הציע · אתם אישרתם",
 };

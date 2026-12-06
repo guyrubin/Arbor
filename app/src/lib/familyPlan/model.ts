@@ -3,8 +3,9 @@
  *
  * A Family plan date is one dated thing about the child's kindergarten or
  * school day (a deadline, an event, a time a parent is asked to join) and the
- * adult who has it. It lives under the child as the `familyPlanDates`
- * subcollection (lib/childData.ts CHILD_SUBCOLLECTIONS: export + erase), the
+ * adult who has it. A2-03: it lives in the household, users/{uid}/householdPlanDates
+ * (lib/scopeMigration.ts; read first, the old per-child `familyPlanDates`
+ * rows carried forward lazily and still in CHILD_SUBCOLLECTIONS), the
  * owner writes it from the client (hooks/useFamilyPlan.ts) and a co-parent in
  * the same family answers a request through the server on their share grant
  * (server/familyPlanCoParent.ts). Nothing here judges the child: a date is
@@ -138,6 +139,10 @@ export interface FamilyPlanDate {
   status: "open" | "done" | "cancelled";
   doneAt?: string;
   history: FamilyPlanHistory[];
+  /** A2-03 (household scope): the children the date concerns, when it names them. A date
+   *  carried forward from one child's old plan names that child; a date naming none is the
+   *  family's. A child's erase removes the child here (and a date that named only them). */
+  childIds?: string[];
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -259,6 +264,9 @@ export interface NewDateInput {
   /** H20: the appointment a "visit" date mirrors. */
   apptId?: string;
   prep?: string[];
+  /** A2-03: the children the date concerns ([] = the family's). Omitted on rows that predate
+   *  household scope; every creation path in the app passes it. */
+  childIds?: readonly string[];
 }
 
 /** A new date nobody has yet. Throws on an invalid title, day or time. */
@@ -280,6 +288,7 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
     ...(sourceLine && input.sourceLineNo && input.sourceLineNo > 0 ? { sourceLineNo: Math.trunc(input.sourceLineNo) } : {}),
     ...(input.messageId ? { messageId: input.messageId } : {}),
     ...(input.apptId ? { apptId: input.apptId } : {}),
+    ...(input.childIds ? { childIds: [...new Set(input.childIds.filter((c) => typeof c === "string" && c))] } : {}),
     origin: input.origin,
     version: 1,
     holder: null,
@@ -294,6 +303,59 @@ export function createDate(input: NewDateInput, byUid: string, nowIso: string): 
 }
 
 /** The asker takes the date themself. Closes an open request to someone else. */
+/**
+ * A2-03: the children a new date concerns. In a one-child household every date is that
+ * child's. Otherwise the children whose first name the title says as a name ("Return
+ * Dylan's visit form" → Dylan); a title naming none is the family's ([]). Nothing is
+ * guessed beyond the words the parent or the message used, and an ordinary word is never
+ * read as a name: a wrong name shows a sibling's date to an adult whose consent covers
+ * only the named child (coParentSeesDate), so a doubtful match names no one.
+ */
+export function childrenNamedIn(title: string, children: readonly { id: string; name?: string | null }[]): string[] {
+  const kids = children.filter((c) => c && typeof c.id === "string" && c.id);
+  if (kids.length === 1) return [kids[0].id];
+  const words = titleWords(title);
+  return kids.filter((c) => wordsName(words, c.name)).map((c) => c.id);
+}
+
+/**
+ * Hebrew attaches its one-letter prepositions and conjunctions to the word they govern;
+ * the ones that come before a given name are ו and, ל to/for, ש that, כ as/when and מ from,
+ * up to four deep ("וכשלדילן": and when Dylan; "ולדילן": and for Dylan; "ללני" → לני).
+ * Not ה (the article never comes before a name) and not ב (in: "בגיל", "באביב" are words).
+ */
+const HE_NAME_PREFIX = /^[ולשכמ]{1,4}$/u;
+const HEBREW = /^\p{Script=Hebrew}/u;
+const UPPER = /^\p{Lu}/u;
+/** A Hebrew name shorter than this is an everyday word too often (לי, ים, טל, גל, חן): never read from a title. */
+const HE_MIN_NAME = 3;
+/**
+ * Given names that are also everyday words ("טיול אביב", "חיסון לגיל 3", "Will you bring…",
+ * "May 3 dentist"): never read from a title. A date the parent means for that child still
+ * shows to them; it is filed as the family's, which no co-parent sees on a partial grant.
+ */
+const WORD_NAMES: ReadonlySet<string> = new Set([
+  "אביב", "גיל", "אור", "שקד", "נועם", "הדר", "שחר", "יער", "רון", "דור", "אגם", "ענבר", "דקל", "ברק", "אלון", "ארז",
+  "אילן", "רותם", "אורן", "תמר", "שירה", "רינה", "נגה", "גפן", "זיו", "עמית", "אושר", "נוי", "חיים", "יונה", "אדם", "אלה",
+  "שמחה", "תהילה", "מעיין", "שגיא", "עוז", "אמת", "שלום", "שני", "שלי",
+  "may", "will", "june", "april", "august", "mark", "grace", "hope", "joy", "rose", "faith", "summer", "autumn", "art",
+  "bill", "sky", "river", "dawn",
+]);
+
+/** The title's words, original case kept (an English name is a capitalised word). */
+const titleWords = (title: string): string[] => String(title ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+function wordsName(words: readonly string[], name: string | null | undefined): boolean {
+  const first = String(name ?? "").trim().toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)[0];
+  if (!first || WORD_NAMES.has(first)) return false;
+  if (HEBREW.test(first)) {
+    if ([...first].length < HE_MIN_NAME) return false;
+    return words.some((w) => w === first || (w.length > first.length && w.endsWith(first) && HE_NAME_PREFIX.test(w.slice(0, w.length - first.length))));
+  }
+  // Other scripts: the whole word, written as a name (capitalised where the script has case).
+  return words.some((w) => w.toLocaleLowerCase() === first && (UPPER.test(w) || w.toLocaleLowerCase() === w.toLocaleUpperCase()));
+}
+
 export function takeIt(item: FamilyPlanDate, me: FamilyPlanAdult, nowIso: string): FamilyPlanDate {
   const request = item.request && item.request.status === "asked" ? { ...item.request, status: "closed" as const, answeredAt: nowIso } : item.request ?? null;
   return withHistory(item, { at: nowIso, kind: "took", by: me.uid, version: item.version }, { holder: me, request });
@@ -467,6 +529,47 @@ export function editDate(
   return next;
 }
 
+/* ── A2-03 review (A): two writes of one date made one ─────────────────────
+   During the household rollout an older client may still write a date on the
+   old per-child path after the household changed it. Neither copy replaces the
+   other wholesale: the newer write is the base, every child either names is
+   kept, the histories are joined, and each group of fields comes from the copy
+   whose own history line for that group is the later one (a cancel, a move, an
+   answer or a hand-over the household recorded after the old copy's last
+   change of the same fields stays). Field times are the history lines' times;
+   a group neither copy's history names keeps the newer write. */
+const FIELD_GROUPS: ReadonlyArray<{ kinds: readonly FamilyPlanHistoryKind[]; fields: readonly (keyof FamilyPlanDate)[] }> = [
+  { kinds: ["done", "cancelled"], fields: ["status", "doneAt"] },
+  { kinds: ["changed"], fields: ["date", "time", "version", "previous", "pendingChange", "sourceLine", "sourceLineNo"] },
+  { kinds: ["asked", "took", "accepted", "declined", "request_closed"], fields: ["request", "holder"] },
+  { kinds: ["edited"], fields: ["title", "kind"] },
+  { kinds: ["prep_added"], fields: ["prep"] },
+];
+
+const lastLineAt = (item: FamilyPlanDate, kinds: readonly FamilyPlanHistoryKind[]): string =>
+  (Array.isArray(item.history) ? item.history : []).reduce((m, l) => (l && kinds.includes(l.kind) && typeof l.at === "string" && l.at > m ? l.at : m), "");
+
+const lineKey = (l: FamilyPlanHistory) => `${l.at}|${l.kind}|${l.by ?? ""}|${l.version ?? ""}|${l.who ?? ""}`;
+
+export function mergeDateWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPlanDate {
+  const [older, newer] = (a.updatedAt ?? "") > (b.updatedAt ?? "") ? [b, a] : [a, b];
+  const out: FamilyPlanDate = { ...newer };
+  const patch = out as unknown as Record<string, unknown>;
+  for (const g of FIELD_GROUPS) {
+    if (lastLineAt(older, g.kinds) <= lastLineAt(newer, g.kinds)) continue;
+    for (const f of g.fields) {
+      if (Object.prototype.hasOwnProperty.call(older, f)) patch[f] = (older as unknown as Record<string, unknown>)[f];
+      else delete patch[f];
+    }
+  }
+  const lines = new Map<string, FamilyPlanHistory>();
+  for (const l of [...(older.history ?? []), ...(newer.history ?? [])]) if (l && typeof l.at === "string") lines.set(lineKey(l), l);
+  out.history = [...lines.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-HISTORY_MAX);
+  const ids = [...(Array.isArray(older.childIds) ? older.childIds : []), ...(Array.isArray(newer.childIds) ? newer.childIds : [])].filter((c): c is string => typeof c === "string" && !!c);
+  if (Array.isArray(older.childIds) || Array.isArray(newer.childIds)) out.childIds = [...new Set(ids)];
+  return out;
+}
+
 /* ── D5 (Arbor 2.0 Release 2, H05/H06/H08): each adult's usual week ───────────
    The optional usual-availability line for each adult ("free Thursday
    mornings"), typed by a parent and NEVER inferred: no calendar is read and
@@ -496,6 +599,31 @@ export function isPlanDate(row: unknown): row is FamilyPlanDate {
 export function isUsualWeek(row: unknown): row is FamilyUsualWeek {
   const r = row as Partial<FamilyUsualWeek> | null;
   return !!r && typeof r === "object" && r.id === USUAL_WEEK_ID && r.kind === "usual" && !!r.usual && typeof r.usual === "object";
+}
+
+/**
+ * A2-03: two children's usual-week records (each child once held its own) made one:
+ * every adult's line is kept; where both hold a line for the same adult, the newer
+ * record's line wins. Nothing a parent typed is dropped by the move.
+ */
+export function mergeUsualWeeks(a: FamilyUsualWeek, b: FamilyUsualWeek): FamilyUsualWeek {
+  const [older, newer] = (a.updatedAt ?? "") > (b.updatedAt ?? "") ? [b, a] : [a, b];
+  const usual: Record<string, string> = {};
+  for (const [uid, line] of Object.entries(older.usual ?? {})) if (typeof line === "string" && line) usual[uid] = line;
+  for (const [uid, line] of Object.entries(newer.usual ?? {})) if (typeof line === "string" && line) usual[uid] = line;
+  return { ...newer, usual };
+}
+
+/**
+ * A2-03 review (A): two writes of one plan row made one (the household's merge): a date's
+ * writes by mergeDateWrites, two usual-week records by mergeUsualWeeks (every adult's line,
+ * the newer line per adult); anything else, the newer row.
+ */
+export function mergePlanWrites(a: FamilyPlanDate, b: FamilyPlanDate): FamilyPlanDate {
+  if (isPlanDate(a) && isPlanDate(b)) return mergeDateWrites(a, b);
+  const ua: unknown = a, ub: unknown = b;
+  if (isUsualWeek(ua) && isUsualWeek(ub)) return mergeUsualWeeks(ua, ub) as unknown as FamilyPlanDate;
+  return (a.updatedAt ?? "") > (b.updatedAt ?? "") ? a : b;
 }
 
 /** Set (or, with blank text, clear) one adult's usual week. Pure. */

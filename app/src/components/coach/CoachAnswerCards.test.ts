@@ -493,7 +493,7 @@ describe("ASK-6 — memory footer rendering", () => {
     );
     expect(html).toContain("מבוסס על 2 עובדות שאישרתם");
     expect(html).toContain("ניהול");
-    expect(html).toContain("ארבור מציעה לזכור משהו");
+    expect(html).toContain("ארבור מציע לזכור משהו");
     expect(html).not.toContain(SECRET_FACT);
     expect(html).not.toContain("Grounded in");
   });

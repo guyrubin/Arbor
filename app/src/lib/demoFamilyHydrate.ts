@@ -1,4 +1,5 @@
 import { CHILD_SUBCOLLECTIONS } from "./childData";
+import { ACCOUNT_SCOPED_COLLECTIONS, accountHomeKey, stampChild } from "./scopeHomes";
 
 /**
  * B-DIST-01 — sandbox only. When `npm run seed:demo -- --apply` has written a
@@ -11,7 +12,10 @@ import { CHILD_SUBCOLLECTIONS } from "./childData";
  * drive read a populated record on day 1.
  *
  * Only collections in CHILD_SUBCOLLECTIONS are written (export / erase cover
- * every one). A marker (`version@seededAt`) makes a reload a no-op; a re-seed
+ * every one). A2-03: a collection that moved above the child (the family
+ * plan's dates) is written into its account home (`arbor.householdPlanDates.@household`),
+ * each row naming its child and replacing the home's row of the same id, never
+ * into the old per-child key a carried child's reader no longer trusts. A marker (`version@seededAt`) makes a reload a no-op; a re-seed
  * re-writes. No bundle (404), a slow server or a malformed body → the app
  * renders exactly as before.
  */
@@ -72,7 +76,9 @@ export async function hydrateDemoFamily({
   const writeCollections = (id: string, collections: Record<string, unknown>) => {
     for (const [name, docs] of Object.entries(collections)) {
       if (!CHILD_SUBCOLLECTIONS.includes(name) || !Array.isArray(docs)) continue;
-      storage.setItem(`arbor.${name}.${id}`, JSON.stringify(docs));
+      const home = accountHomeOf(name);
+      if (home) writeAccountHome(storage, home, id, docs);
+      else storage.setItem(`arbor.${name}.${id}`, JSON.stringify(docs));
     }
   };
   writeCollections(childId, body.collections);
@@ -94,4 +100,28 @@ export async function hydrateDemoFamily({
   storage.setItem(LS_ACTIVE, childId);
   storage.setItem(DEMO_FAMILY_MARKER, marker);
   return "seeded";
+}
+
+/** The account home a per-child collection moved to (A2-03), when it is the household's. */
+function accountHomeOf(legacyName: string): string | null {
+  const hit = Object.entries(ACCOUNT_SCOPED_COLLECTIONS).find(([, spec]) => spec.legacy === legacyName && spec.home === "household");
+  return hit ? hit[0] : null;
+}
+
+/** Merge one child's rows into the account home by id (each names the child; the seed's row replaces the home's). */
+function writeAccountHome(storage: StorageLike, home: string, childId: string, docs: unknown[]) {
+  const key = accountHomeKey(home);
+  let existing: unknown[] = [];
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(key) || "[]");
+    if (Array.isArray(parsed)) existing = parsed;
+  } catch {
+    existing = [];
+  }
+  const rows = docs
+    .filter((d): d is { id: string } => !!d && typeof d === "object" && typeof (d as { id?: unknown }).id === "string")
+    .map((d) => stampChild(d as { id: string; childIds?: string[] }, childId));
+  const ids = new Set(rows.map((r) => r.id));
+  const kept = existing.filter((r) => !(r && typeof r === "object" && ids.has(String((r as { id?: unknown }).id))));
+  storage.setItem(key, JSON.stringify([...kept, ...rows]));
 }

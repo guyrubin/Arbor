@@ -8,7 +8,7 @@ import { betweenStrip, shownLines, stepPlacesForRole, visitScreenLines } from ".
 import { appendLedger, listLedger, parseLedger, shareStateOf } from "./shareLedger";
 import { answerQuestion, draftSteps, makeOutcome, makeQuestion, moveQuestion, questionsFor, setStep, splitLines, undoStep, type VisitQuestion } from "./visitOutcome";
 import { cardDiff, changesIn, diffIsEmpty } from "./cardDiff";
-import { moveKeepingHolder, planDateForVisit, visitDateId, visitPlanWrites } from "./visitPlanSync";
+import { moveKeepingHolder, planDateForVisit, visitDateId, visitDatesOf, visitPlanWrites } from "./visitPlanSync";
 import { createDate, takeIt, type FamilyPlanDate } from "../familyPlan/model";
 import { familyPlanToIcs } from "../familyPlan/ics";
 import { recordExport } from "../../consult/exportHistory";
@@ -177,6 +177,21 @@ describe("H20 visits are family-plan dates with who takes the child", () => {
     expect(gone[0].status).toBe("cancelled");
     expect(planDateForVisit([d0], "s1")?.id).toBe("visit-s1");
     expect(moveKeepingHolder(d0, "2026-11-26", undefined, "me", "t").time).toBeUndefined();
+  });
+  it("A2-03 (critic): in the household's plan, one child's appointments never cancel a sibling's visit date", () => {
+    const leni = createDate({ id: "visit-leni-appt", kind: "event", title: "Physio", date: "2026-11-24", time: "09:00", origin: "visit", apptId: "leni-appt", childIds: ["leni"] }, "me", "t");
+    // Dylan in view with no appointments: Leni's date is not his to cancel.
+    expect(visitPlanWrites({ appts: [], dates: [leni], titleOf: () => "", byUid: "me", nowMs: NOW, childId: "dylan" })).toEqual([]);
+    // Dylan's own new visit names him; Leni's date is untouched.
+    const w = visitPlanWrites({ appts: [appt("d1", "slp", at(25))], dates: [leni], titleOf: () => "Speech therapist", byUid: "me", nowMs: NOW, childId: "dylan" });
+    expect(w.map((d) => [d.id, d.childIds])).toEqual([[visitDateId("d1"), ["dylan"]]]);
+    // Leni's own removed appointment still cancels her date.
+    expect(visitPlanWrites({ appts: [], dates: [leni], titleOf: () => "", byUid: "me", nowMs: NOW, childId: "leni" })[0]).toMatchObject({ id: "visit-leni-appt", status: "cancelled" });
+    // A visit date that names no child is in play only for the child whose appointment it mirrors.
+    const unnamed = createDate({ id: "visit-x", kind: "event", title: "Visit", date: "2026-11-24", time: "09:00", origin: "visit", apptId: "x" }, "me", "t");
+    expect(visitDatesOf([unnamed], [], "dylan")).toEqual([]);
+    expect(visitDatesOf([unnamed], [{ id: "x" }], "dylan")).toHaveLength(1);
+    expect(placeVisitDate({ apptId: "d2", whenIso: at(26), title: "OT", me, adults: [me], nowIso: "t", childId: "dylan" }).date.childIds).toEqual(["dylan"]);
   });
   it("the calendar file says who takes it, and names the child only when chosen", () => {
     const d0: FamilyPlanDate = takeIt(createDate({ id: "visit-s1", kind: "event", title: "Speech therapist", date: "2026-11-25", time: "10:00", origin: "visit", apptId: "s1" }, "me", "t"), me, "t");

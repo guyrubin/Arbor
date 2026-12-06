@@ -12,35 +12,54 @@
  *  6. children are never compared: a marker carries names and an age, never a count
  *     or a verdict (the clinical firewall).
  *
- * HONESTY GATE (Gated in the H07 spec): Now, Family (children/{child}/familyPlanDates)
- * and For you (savedLearn, learnReads — child subcollections) all follow the active
- * child today. Saying "Family · Dylan and Leni" or "You · Maya" there would be false
- * (rule 2). So LIVE_SCOPE ships false for both: every chip renders the child marker,
- * which is exactly the design for a one-child family. Flip `family` only after the
- * household-plan migration (B-GA-08/09, H05/H06) and `you` only when H22 moves the
- * parent's own things off the child.
+ * HONESTY GATE (Gated in the H07 spec): a place may SAY "Family" or "You" only once
+ * its data stops following the child (rule 2). A2-03 (5 Dec, Guy: build it now) moved
+ * the family plan's dates to the household (users/{uid}/householdPlanDates) with the
+ * co-parent's grant admitting them to it, and the parent's saved reads and read marks
+ * to the parent (users/{uid}/parentSavedLearn, parentLearnReads), with a lazy
+ * copy-forward from the old per-child rows (lib/scopeMigration.ts). So both markers
+ * are live: Family reads "Family · Dylan and Leni", For you "You · Maya". Now and
+ * coach/Ask keep the child: their requests carry one child (PLACE_SCOPE, F).
  */
 import type { HomeId } from "./navigation";
 import type { ActiveTab } from "./routes";
 
 export type Scope = "family" | "child" | "you";
 
-/** The scope each place is ABOUT (the design). Talk is a panel over Now. */
+/**
+ * The scope each place is ABOUT (the design). Talk is a panel over Now.
+ *
+ * A2-03 review (F, the H03 / G-EVAL honesty gate, lib/lineScope.ts): every /chat request
+ * carries exactly ONE child, so a place whose Arbor Line asks about one child names that
+ * child, never the family: Now and coach/Ask keep the dark child chip (which child is in
+ * view). Family is shown only where the data is truly the household's: the Family place
+ * (the family plan). For you's data is the parent's own ("You"). Safety is designed for the
+ * household (ROUTE_SCOPE) but its contacts and review mark still live per child, so it keeps
+ * the child marker (ROUTE_DATA_FOLLOWS_CHILD) until they move.
+ */
 export const PLACE_SCOPE: Readonly<Record<HomeId, Scope>> = Object.freeze({
-  now: "family",
+  now: "child",
   family: "family",
   child: "child",
   together: "child",
   learn: "you",
   care: "child",
-  talk: "family",
+  talk: "child",
 });
 
 /** Route overrides of the place's scope: Safety is for the whole household. */
 export const ROUTE_SCOPE: Readonly<Partial<Record<ActiveTab, Scope>>> = Object.freeze({ safety: "family" });
 
+/**
+ * The honesty gate per route: a route designed for a wider scope whose data still follows the
+ * child. Safety's emergency contacts are children/{id}/contacts and its review mark is keyed by
+ * the child (components/tabs/SafetyTab.tsx), so switching the child changes what it shows: its
+ * marker names the child in view until that data moves to the household.
+ */
+export const ROUTE_DATA_FOLLOWS_CHILD: ReadonlySet<ActiveTab> = new Set<ActiveTab>(["safety"]);
+
 /** The honesty gate: a non-child scope is shown only once its data no longer follows the child. */
-export const LIVE_SCOPE: Readonly<Record<Exclude<Scope, "child">, boolean>> = Object.freeze({ family: false, you: false });
+export const LIVE_SCOPE: Readonly<Record<Exclude<Scope, "child">, boolean>> = Object.freeze({ family: true, you: true });
 
 /** The scope a place is designed for (before the honesty gate). */
 export function scopeFor(home: HomeId, tab?: ActiveTab): Scope {
@@ -53,6 +72,7 @@ export function scopeFor(home: HomeId, tab?: ActiveTab): Scope {
  */
 export function scopeShownFor(home: HomeId, tab?: ActiveTab, live: Readonly<Record<Exclude<Scope, "child">, boolean>> = LIVE_SCOPE): Scope {
   const scope = scopeFor(home, tab);
+  if (tab && ROUTE_DATA_FOLLOWS_CHILD.has(tab)) return "child";
   return scope === "child" || live[scope] ? scope : "child";
 }
 

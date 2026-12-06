@@ -142,7 +142,7 @@ export const he: Record<string, string> = {
   "elev.describe.skipQuestion": "לדלג",
   "elev.describe.adding": "מוסיפים לרשימה…",
   "elev.describe.followUpFailed": "התשובה לא נשלחה. נסו שוב, דלגו על השאלה או לחצו על סיימתי.",
-  "elev.describe.aiLine": "הבינה המלאכותית של ארבור ניסחה את זה מהמילים שלכם — בדקו לפני שאתם שומרים.",
+  "elev.describe.aiLine": "ארבור ניסח את זה בבינה מלאכותית מהמילים שלכם — בדקו לפני שאתם שומרים.",
   "elev.describe.keepThese": "לשמור את אלה",
   "elev.describe.readback.heard": "זה מה ששמעתי",
   "elev.describe.keepRight": "נכון, לשמור",

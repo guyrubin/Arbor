@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Camera, Clapperboard, Hand, Play, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../../../../context/LanguageContext';
 import { selectionHaptic } from '../../../../../../lib/native';
@@ -14,7 +14,7 @@ import {
   CREW, FPS, GEL_IDS, GROUND, SHOTS, STEPS, STORIES, TUNES, TUNE_IDS, TWOS, PULL_ENOUGH,
   carriedPose, chaptersDone, chooseStory, clayLine, crewMood, directJobs, drawingAt, drawingPose, filmDone, filmFrames, frameOfKey, heroOf, keyNear, knead, lumpPose, movedEnough,
   newShow, nextAct, nextKnead, nextPull, placeBuddy, premiereAt, pressPrint, pull, pullAmount, setGel, setTune, shapeDone, shoot, showLook, stageLayout, startPose, storiesFor,
-  toAnimate, toDirect, toPremiere, toPx, toSet, unshoot,
+  stagePropSpots, toAnimate, toDirect, toPremiere, toPx, toSet, unshoot,
   type ClayId, type CrewId, type CrewMood, type GelId, type PremierePhase, type Show, type StageLayout, type StoryId, type TuneId,
 } from './clayTheatreRules';
 import { FULL_PULLS, HEROES, PULL_IDS, heroHit, posePoint, unposePoint, type Pose, type PullId, type Pulls } from './clayBody';
@@ -23,6 +23,9 @@ import { mixRgb, paintClay, paintShadow, readPalette, type Palette, type RGB } f
 import { clayTone, filmView, paintGel, paintScene, type Scene, type View } from './clayScene';
 import { createClayTicker } from './clayTicker';
 import { GEL_SPOTS, KIT_CREW, KIT_GELS, KIT_LAMP, KIT_LENS, KIT_ROOM, KIT_RUG, KIT_TILES, LENS_SCREEN } from './clayKit';
+import { STUDIO3_STAGE } from '../../../../../../lib/studio3Art';
+import { STAGE_PROP_CELL, storyStageCopy } from '../../../studio3/storyStageModel';
+import { StageHandoffContext } from '../../../studio3/stageHandoff';
 import '../makerPalette.css';
 import './clayTheatre.css';
 
@@ -67,8 +70,13 @@ function springTo(s: Spring, to: number, dt: number, stiffness: number, damping:
 const px = (v: number) => `${Math.round(v * 10) / 10}px`;
 const boxStyle = (b: { x: number; y: number; w: number; h: number }): CSSProperties => ({ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) });
 
+const STAGE_PROP_SIZE = 64;
+
 export default function ClayTheatre() {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en', rtl = lang === 'he';
+  // KS-05 Story Stage's "Make a puppet": the props the child placed stand on this set. They dress
+  // the room only; the four films and their chapters stay as they are.
+  const stageProps = useContext(StageHandoffContext);
   const w = CLAY_THEATRE_COPY[lang], shared = ADVENTURE_COPY[lang];
   const reduced = useReducedMotion();
   const [seed] = useState(() => roundSeed() + sitting.shows++ * 7919);
@@ -577,6 +585,12 @@ export default function ClayTheatre() {
           {layout && <img className="ct-room" src={KIT_ROOM.src} alt="" draggable={false} decoding="async" style={boxStyle(layout.room)} data-play-depth="3" />}
           <span className="ct-shaft" aria-hidden="true" />
           <canvas className="ct-set" ref={canvasRef} aria-hidden="true" data-hidden={chapter === 'cans' || (premiering && prem?.phase !== 'dim')} />
+          {layout && story && stageProps && stageProps.length > 0 && !premiering && <div className="ct-stage-props" data-stage-props={stageProps.join(' ')} role="img" aria-label={`${storyStageCopy(lang).onSet}: ${stageProps.map(p => storyStageCopy(lang).propNames[p]).join(', ')}`}>
+            {stagePropSpots(layout.cloth, stageProps.length).map(([x, y], i) => {
+              const [cx, cy] = STAGE_PROP_CELL[stageProps[i]], [left, foot] = toPx(layout, [x, y]), size = STAGE_PROP_SIZE * layout.unit;
+              return <span key={stageProps[i]} className="ct-stage-prop" data-stage-prop={stageProps[i]} style={{ left: px(left - size / 2), top: px(foot - size), width: px(size), height: px(size), backgroundImage: `url(${STUDIO3_STAGE.props})`, backgroundPosition: `${cx}% ${cy}%` }} />;
+            })}
+          </div>}
           <div className="ct-touch" data-set="" onPointerDown={setDown} onPointerMove={setMove} onPointerUp={setUp} onPointerCancel={setUp} />
           {layout && phase === 'play' && chapter === 'cans' && <div className="ct-cans" role="group" aria-label={w.cans} style={boxStyle(layout.cans)}>
             {offered.map((id, i) => <FilmCan key={id} story={id} index={i} label={clayLine(w.can, w.stories[id])} palette={pal.current} seed={seed} onPick={() => pickCan(id)} onPeek={on => setPeek(on ? id : p => (p === id ? null : p))} />)}

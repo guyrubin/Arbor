@@ -1,8 +1,9 @@
 /**
  * FAMILY-09 (AB-Family-Week / AB-FamilyWeek-Phone): each adult has one stable
  * avatar colour, reused on lanes, rows and chips, so "You" and "Yoav" never
- * read as the same "Y". This is identity, not state: the date's state stays a
- * shape and a word (weekParts StateMark), and nothing here is about a child.
+ * read as the same "Y". This is identity, not state: the date's state is its
+ * own colour with a shape and a word (weekParts StateMark), and nothing here
+ * is about a child. FAMILY-08: `bar` fills the adult's "who's carrying" bar.
  * The reader's initial comes from their own name (or the part of their
  * sign-in email before the @), never from the word "You".
  */
@@ -12,12 +13,12 @@ import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultInitial, adultLabel } from "./format";
 
 /** The board's adult palette: Maya violet, Yoav blue, Savta Ruth teal, then two more. */
-export const ADULT_TONES: readonly { bg: string; fg: string }[] = [1, 2, 3, 4, 5].map((n) => ({ bg: `var(--fp-adult-${n}-bg)`, fg: `var(--fp-adult-${n}-fg)` }));
+export const ADULT_TONES: readonly { bg: string; fg: string; bar: string }[] = [1, 2, 3, 4, 5].map((n) => ({ bg: `var(--fp-adult-${n}-bg)`, fg: `var(--fp-adult-${n}-fg)`, bar: `var(--fp-adult-${n}-bar)` }));
 
 const hash = (s: string) => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
 /** One stable tone per adult: the roster order first (the reader is 0), else a hash of the uid. */
-export function adultTone(uid: string, roster: readonly Pick<FamilyPlanAdult, "uid">[]): { bg: string; fg: string } {
+export function adultTone(uid: string, roster: readonly Pick<FamilyPlanAdult, "uid">[]): { bg: string; fg: string; bar: string } {
   const i = roster.findIndex((a) => a.uid === uid);
   if (i >= 0) return ADULT_TONES[i % ADULT_TONES.length];
   // An adult not (yet) in the roster (an asked adult who left, a carer) takes a tone the roster isn't using.

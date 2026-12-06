@@ -1,6 +1,7 @@
 /**
  * H06 / H08 — the small shared pieces of the Next two weeks views: a state
- * mark (shape, never a verdict colour), the state word, and the one-line
+ * mark (a shape in the state's colour — FAMILY-01; a date's state, never a
+ * child's), the state word, and the one-line
  * reason a date still needs someone. Pure over the plan; no writes.
  */
 import React from "react";

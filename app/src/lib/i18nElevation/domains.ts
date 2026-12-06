@@ -72,5 +72,5 @@ export const he: Record<string, string> = {
   "elev.domains.sub.speech_sounds": "הגיית צלילים",
 
   // #/science — הכותרת מעל שמונת השמות
-  "elev.domains.science.title": "התחומים שארבור מתעדת",
+  "elev.domains.science.title": "התחומים שארבור מתעד",
 };

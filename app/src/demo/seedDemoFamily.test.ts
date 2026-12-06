@@ -228,6 +228,38 @@ describe("B-DIST-01 · the sandbox run", () => {
     expect(await hydrateDemoFamily({ fetchImpl: okFetch, storage })).toBe("current");
   });
 
+  it("A2-03 (production): the family plan's dates hydrate into the household home, naming their child; a re-seed replaces them by id", async () => {
+    const storage = memoryStorage();
+    storage.setItem("arbor.householdPlanDates.@household", JSON.stringify([{ id: "parent-own-date", title: "Synthetic own date" }]));
+    expect(await hydrateDemoFamily({ fetchImpl: okFetch, storage })).toBe("seeded");
+    // Never the old per-child key: once a child is carried its reader no longer trusts it.
+    expect(storage.getItem(`arbor.familyPlanDates.${DEMO_CHILD_ID}`)).toBeNull();
+    const home = JSON.parse(storage.getItem("arbor.householdPlanDates.@household")!) as { id: string; childIds?: string[] }[];
+    const seeded = bundle.collections.familyPlanDates as { id: string }[];
+    expect(home.map((r) => r.id)).toEqual(["parent-own-date", ...seeded.map((r) => r.id)]);
+    for (const r of home.slice(1)) expect(r.childIds).toContain(DEMO_CHILD_ID);
+    // A re-seed (a new marker) replaces the seeded rows by id: no duplicate.
+    storage.setItem(DEMO_FAMILY_MARKER, "older-seed");
+    expect(await hydrateDemoFamily({ fetchImpl: okFetch, storage })).toBe("seeded");
+    expect(JSON.parse(storage.getItem("arbor.householdPlanDates.@household")!)).toHaveLength(1 + seeded.length);
+  });
+
+  it("A2-03 (production): the Firestore apply writes the family plan's dates to users/{uid}/householdPlanDates, naming the child", async () => {
+    const { ACCOUNT_SCOPED_COLLECTIONS } = await import("../lib/scopeHomes");
+    const household = Object.fromEntries(Object.entries(ACCOUNT_SCOPED_COLLECTIONS).filter(([, v]) => v.home === "household").map(([name, v]) => [v.legacy, name]));
+    expect(seedScript.HOUSEHOLD_HOME_OF).toEqual(household);
+    expect(seedScript.demoDocPath("demo-uid", "kid", "familyPlanDates", "d1")).toBe("users/demo-uid/householdPlanDates/d1");
+    expect(seedScript.demoDocPath("demo-uid", "kid", "keepsakes", "k1")).toBe("users/demo-uid/children/kid/keepsakes/k1");
+    expect(seedScript.householdRow({ id: "d1", childIds: ["sib"] }, "kid")).toEqual({ id: "d1", childIds: ["sib", "kid"] });
+    expect(seedScript.householdRow({ id: "d1" }, "kid")).toEqual({ id: "d1", childIds: ["kid"] });
+    const plan = seedScript.planDemoWrites(buildDemoFamily({ now: NOW }), { target: "firestore", uid: "demo-uid" });
+    expect(plan.collections.find((c: { name: string }) => c.name === "familyPlanDates")?.home).toBe("householdPlanDates");
+    expect(seedScript.renderPlan(plan, { apply: false })).toMatch(/\n  familyPlanDates\s+3 docs → household \(householdPlanDates\)/);
+    const src = readFileSync(new URL("../../scripts/seed-demo-family.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/db\.doc\(demoDocPath\(/);
+    expect(src).not.toMatch(/\$\{base\}\/\$\{c\.name\}/);
+  });
+
   it("W2-GROWTH r2 (Law 8): a two-locale bundle hydrates in the parent's UI language; a language switch re-hydrates", async () => {
     const en = buildDemoFamily({ now: NOW, lang: "en" });
     const he = buildDemoFamily({ now: NOW, lang: "he" });

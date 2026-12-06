@@ -213,9 +213,9 @@ export function composePlanBook(def: PatternDef, c: PlanComposition): PlanBook {
       const own = c.ownStep!;
       if (own.origin === "practitioner") {
         // B-BOOK-79 door (a): a step relayed from the professional who works with the child — labelled, never presented as Arbor's
-        return { en: `${own.text.en} (a step from the professional who works with your child, in your words: "${own.sourceText}", phrased by Arbor and approved by you)`, he: `${own.text.he.m} (שלב מאיש או אשת המקצוע שעובדים עם הילד, במילים שלכם: "${own.sourceText}", נוסח על ידי Arbor ואושר על ידיכם)` };
+        return { en: `${own.text.en} (a step from the professional who works with your child, in your words: "${own.sourceText}", phrased by Arbor and approved by you)`, he: `${own.text.he.m} (שלב מאיש או אשת המקצוע שעובדים עם הילד, במילים שלכם: "${own.sourceText}", נוסח על ידי ארבור ואושר על ידיכם)` };
       }
-      return { en: `${own.text.en} (your own step: "${own.sourceText}", phrased by Arbor and approved by you)`, he: `${own.text.he.m} (השלב שלכם: "${own.sourceText}", נוסח על ידי Arbor ואושר על ידיכם)` };
+      return { en: `${own.text.en} (your own step: "${own.sourceText}", phrased by Arbor and approved by you)`, he: `${own.text.he.m} (השלב שלכם: "${own.sourceText}", נוסח על ידי ארבור ואושר על ידיכם)` };
     }
     return fillParentLine(def.menu.find((m) => m.id === s.menuId)!.parentLine, c);
   });

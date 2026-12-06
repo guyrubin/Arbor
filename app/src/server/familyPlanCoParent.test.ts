@@ -7,12 +7,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { createFamilyPlanCoParentRouter, PlanError, type FamilyPlanCoParentSource } from "./familyPlanCoParent.js";
+import { createFamilyPlanCoParentRouter, grantedChildrenOf, PlanError, type FamilyPlanCoParentSource } from "./familyPlanCoParent.js";
 import { coParentAuthorized } from "./coParent.js";
 import { buildGrant, LocalShareStore, type ShareGrant } from "../sharing/shares.js";
 import { createTestConfig } from "../testConfig.js";
 import { askAdult, createDate, takeIt, applyChange, type FamilyPlanDate } from "../lib/familyPlan/model.js";
-import { coParentDateView } from "../lib/familyPlan/coParentView.js";
+import { askableAdults, coParentDateView, coParentMayBeAsked, coParentSeesDate } from "../lib/familyPlan/coParentView.js";
 
 const owner = { uid: "owner-1", email: "parent.one@example.test", emailVerified: true };
 const co = { uid: "co-1", email: "parent.two@example.test", emailVerified: true };
@@ -160,5 +160,44 @@ describe("the co-parent's family plan routes", () => {
     expect((await fetch(url)).status).toBe(503);
     expect((await fetch(`${url}/visit/answer`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answer: "yes", version: 1 }) })).status).toBe(503);
     await new Promise<void>((resolve) => s.close(() => resolve()));
+  });
+});
+
+describe("A2-03 · a co-parent's dates follow their grants, not the whole household", () => {
+  it("the children an adult may see: every live co-parent grant they hold from the owner, never a revoked one or another adult's", async () => {
+    const shares = new LocalShareStore();
+    const mk = async (childId: string, email = co.email) => {
+      const g = await shares.create(buildGrant({ ownerUid: owner.uid, ownerEmail: owner.email, childId, childName: null, recipientEmail: email, role: "co_parent", scopes: ["story_timeline"], duration: "until_revoked", accessMode: "family_workspace" }));
+      return g;
+    };
+    const first = await mk("child-1");
+    await shares.acceptCoParent(first.id, co.uid, co.email);
+    const firstLive = (await shares.get(first.id))!;
+    expect(await grantedChildrenOf(shares, firstLive, co.uid)).toEqual(["child-1"]);
+    const second = await mk("child-2");
+    await shares.acceptCoParent(second.id, co.uid, co.email);
+    const third = await mk("child-3");
+    await shares.acceptCoParent(third.id, co.uid, co.email);
+    await shares.revoke(third.id, owner.uid);
+    const someoneElse = await mk("child-4", stranger.email);
+    await shares.acceptCoParent(someoneElse.id, stranger.uid, stranger.email);
+    expect((await grantedChildrenOf(shares, firstLive, co.uid)).sort()).toEqual(["child-1", "child-2"]);
+  });
+
+  it("the rule: a named date by its children; the family's date by full cover or the owner's own ask", () => {
+    const base = createDate({ id: "x", kind: "event", title: "Synthetic", date: "2099-11-20", origin: "manual" }, owner.uid, NOW);
+    expect(coParentSeesDate({ ...base, childIds: ["child-2"] }, co.uid, ["child-1"], ["child-1", "child-2"])).toBe(false);
+    const askedSibling = askAdult({ ...base, childIds: ["child-2"] }, owner.uid, { uid: co.uid, role: "co_parent", email: co.email }, "", NOW);
+    expect(coParentSeesDate(askedSibling, co.uid, ["child-1"], ["child-1", "child-2"])).toBe(false);
+    expect(coParentSeesDate({ ...base, childIds: ["child-2", "child-1"] }, co.uid, ["child-1"], ["child-1", "child-2"])).toBe(true);
+    expect(coParentSeesDate(base, co.uid, ["child-1"], ["child-1", "child-2"])).toBe(false);
+    expect(coParentSeesDate(base, co.uid, ["child-1", "child-2"], ["child-1", "child-2"])).toBe(true);
+    expect(coParentSeesDate(askAdult(base, owner.uid, { uid: co.uid, role: "co_parent", email: co.email }, "", NOW), co.uid, ["child-1"], ["child-1", "child-2"])).toBe(true);
+    expect(coParentMayBeAsked({ childIds: ["child-2"] }, ["child-1"])).toBe(false);
+    expect(coParentMayBeAsked({ childIds: [] }, ["child-1"])).toBe(true);
+    // The owner's ask choices: a sibling's co-parent is not offered for a date naming only child-1.
+    const roster = { adults: [{ uid: owner.uid, role: "owner" as const }, { uid: co.uid, role: "co_parent" as const }, { uid: "co-2", role: "co_parent" as const }, { uid: "carer:g1", role: "carer" as const }], grantedChildren: { [co.uid]: ["child-1"], "co-2": ["child-2"] } };
+    expect(askableAdults({ childIds: ["child-1"] }, roster).map((a) => a.uid)).toEqual([owner.uid, co.uid, "carer:g1"]);
+    expect(askableAdults({}, roster).map((a) => a.uid)).toEqual([owner.uid, co.uid, "co-2", "carer:g1"]);
   });
 });

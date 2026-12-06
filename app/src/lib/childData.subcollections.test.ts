@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHILD_SUBCOLLECTIONS, exportChildData, eraseEverything } from "./childData";
 import { STORAGE_PREFIXES } from "./childDataSinks";
+import { ACCOUNT_SCOPED_COLLECTIONS } from "./scopeHomes";
 import { childBookAssetPrefix, isBookAssetRel } from "./library/bookAssetPaths";
 import type { ChildProfile } from "../types";
 
@@ -279,6 +280,13 @@ const DRIVER_FILES = new Set([
   "src/hooks/useChildCollection.ts",
   "src/hooks/useChildHistory.ts",
 ]);
+/**
+ * A2-03 (household scope): the two drivers of the account homes. Their collection names are
+ * dynamic, drawn ONLY from ACCOUNT_SCOPED_COLLECTIONS: the account homes themselves (not
+ * child stores: classified in OTHER_FIRESTORE_COLLECTIONS, childDataSinks.guard.test.ts) and
+ * the per-child collections they carry forward, which must stay registered child stores.
+ */
+const SCOPE_DRIVERS = new Set(["src/lib/scopeMigration.ts", "src/hooks/useScopedCollection.ts"]);
 const SEARCH_ROOTS = [SRC_ROOT, join(APP_ROOT, "scripts"), join(REPO_ROOT, "functions"), join(APP_ROOT, "functions")];
 
 interface SourceFile { file: string; code: string }
@@ -360,6 +368,10 @@ function auditSinks(files: readonly SourceFile[]): SinkAudit {
 
   for (const f of files) {
     const appRel = f.file.startsWith("app/") ? f.file.slice(4) : f.file;
+    if (SCOPE_DRIVERS.has(appRel)) {
+      for (const { legacy } of Object.values(ACCOUNT_SCOPED_COLLECTIONS)) add(collections, legacy, f.file);
+      continue;
+    }
     for (const m of f.code.matchAll(hookRe)) {
       const name = resolve(m[1], f.file);
       if (name) add(collections, name, f.file);

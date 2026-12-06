@@ -228,7 +228,7 @@ export function CareHome() {
         const whenIso = new Date(outcome.nextVisit).toISOString();
         await apptsCol.upsert({ id, who: person?.contact?.name ?? "", role: PROFESSION_ROLE_EN[role], profession: role, when: "", whenIso, mode: "In person", status: "confirmed" });
         // The plan date mirrors it at once, however far away, and asks the other adult or is yours.
-        const { date, planned } = placeVisitDate({ apptId: id, whenIso, title: roleLabel, me: roster.me, adults: roster.adults, nowIso: new Date().toISOString() });
+        const { date, planned } = placeVisitDate({ apptId: id, whenIso, title: roleLabel, me: roster.me, adults: roster.adults, nowIso: new Date().toISOString(), childId });
         await plan.collection.upsert(date);
         return { placedId: id, planned };
       }

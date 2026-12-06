@@ -651,8 +651,14 @@ describe("W2-SHELLPLAY r1 · #/speech — the round is scored on the fold, in on
     expect(door).toContain("--gradient-cta");
     // NEGATIVE CONTROL: the r1 shape (gradient on "Said it" only) is caught
     expect('style={b.result === "got"\n ? { background: "var(--gradient-cta)" }').toMatch(/b\.result === "got"\s*\?/);
-    expect(translate("en", "elev.practice.speech.result.got")).toBe("Said it");
-    expect(translate("en", "elev.practice.speech.result.missed")).toBe("Not yet — model it again");
+    // The rating copy itself is gone from both dictionaries (no key left to render).
+    for (const lang of ["en", "he"] as const) {
+      for (const k of ["got", "almost", "missed"]) {
+        expect(translate(lang, `elev.practice.speech.result.${k}`)).toBe(`elev.practice.speech.result.${k}`);
+        expect(translate(lang, `prac.speech.result.${k}`)).toBe(`prac.speech.result.${k}`);
+      }
+      expect(translate(lang, "prac.speech.howDidItSound")).toBe("prac.speech.howDidItSound");
+    }
     // NEGATIVE CONTROL: the pre-fix triad
     expect('b.tone === "mint" ? "var(--arbor-green-soft)" : b.tone === "yellow" ? "var(--arbor-yellow-soft)" : "var(--arbor-pink-soft)"').toMatch(/green-soft|yellow-soft|pink-soft/);
   });

@@ -38,7 +38,7 @@ export interface GuidedTierCoach {
 
 /** PLACEHOLDERS (GUY row P6-G3): replace both, then set `placeholder: false`. */
 export const GUIDED_TIER_COACH: GuidedTierCoach = {
-  name: { en: "Arbor pilot coach", he: "מלווה הפיילוט של Arbor" },
+  name: { en: "Arbor pilot coach", he: "מלווה הפיילוט של ארבור" },
   bookingUrl: "https://cal.com/arbor-pilot-coach",
   placeholder: true,
 };

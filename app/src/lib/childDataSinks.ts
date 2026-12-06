@@ -22,7 +22,7 @@
 
 /** `cloud-storage`, hyphenated on purpose: the bare quoted word is a Material
  *  Symbols ligature to the icon-font subsetter (scripts/build-icon-font.mjs). */
-export type ChildSinkKind = "profile" | "server" | "cloud-storage" | "device";
+export type ChildSinkKind = "profile" | "server" | "cloud-storage" | "device" | "account-home";
 
 export interface ChildDataSink {
   /** Stable id: the erase receipt's key and the DPIA register's row. */
@@ -47,6 +47,13 @@ export const OTHER_CHILD_SINKS = [
     where: "users/{uid}/children/{childId} (sandbox: localStorage arbor.children)",
     exportedAs: "profile",
     erasedBy: "wipeClientChildData deletes the document; sandbox: ProfileContext.deleteChild drops the row",
+  },
+  {
+    id: "household:planDates",
+    kind: "account-home",
+    where: "users/{uid}/householdPlanDates/* (A2-03; sandbox: localStorage arbor.householdPlanDates.@household): the dates whose childIds name the child",
+    exportedAs: "accountScoped.householdPlanDates (the household's whole plan, in every child's export)",
+    erasedBy: "wipeClientChildData: the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays",
   },
   {
     id: "server:memoryEvents",
@@ -165,7 +172,7 @@ export function erasedRecordCount(sinks: Readonly<Record<string, SinkErasure>> |
   if (!sinks) return 0;
   let n = 0;
   for (const [id, v] of Object.entries(sinks)) {
-    if ((id === "profile" || id.startsWith("firestore:")) && validEraseCount(v)) n += v;
+    if ((id === "profile" || id.startsWith("firestore:") || id.startsWith("household:")) && validEraseCount(v)) n += v;
   }
   return n;
 }
@@ -201,6 +208,10 @@ export const OTHER_FIRESTORE_COLLECTIONS: Readonly<Record<string, OtherChildSink
   opsLedger: "aggregate: AI Studio prepay reserved milliseconds since a top-up date (server/prepayBalance.ts), no uid or child",
   studioCostLedger: "aggregate: B-KID-150 production cost per SHARED kid asset (plates, overlays, shared narration, video, music; server/studioCostLedger.ts), no uid, family or child",
   calendarFeed: "account: H32 the family's calendar subscription at users/{uid}/calendarFeed/current (a SHA-256 of the link secret, the chosen kinds, the names choice and language; no child data: the feed reads the live dates at each refresh, so a child's erase drops them); removed by account deletion's recursive delete of users/{uid} and by DELETE /api/calendar/feed",
+  householdPlanDates: "account: A2-03 the household's family plan at users/{uid}/householdPlanDates (lib/scopeMigration.ts); a date names the children it concerns (childIds), so a child's erase is the household:planDates sink; exported as accountScoped in every child's export; removed by account deletion's recursive delete of users/{uid}",
+  parentSavedLearn: "account: A2-03 the parent's own Learn bookmarks at users/{uid}/parentSavedLearn (card id and time only; no child data); exported as accountScoped; removed by account deletion's recursive delete of users/{uid}",
+  parentLearnReads: "account: A2-03 the parent's own Learn read marks at users/{uid}/parentLearnReads (exactly {id, cardId, readAt}; no child data); exported as accountScoped; removed by account deletion's recursive delete of users/{uid}",
+  scopeMigrations: "account: A2-03 which children's old per-child rows were carried into an account home, each child's watermark and carry ledger (child ids, old row ids and times only; no content); removed by account deletion's recursive delete of users/{uid}",
   offerRedemptions: "account: the family's one offer redemption per uid (B-GROWTH-43: offer id, version, link or typed, date; no child data); removed by account deletion",
 };
 
@@ -257,6 +268,9 @@ export const CACHE_STORAGE_CACHES: Readonly<Record<string, string>> = {
  */
 export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.": "the namespace root the sweep matches on",
+  "arbor.scopeMigrations.${name}": "A2-03 sandbox: which children's old per-child rows were carried into an account home (child ids only, no content)",
+  "arbor.scopeMigrations.${name}.carriedAt": "A2-03 sandbox: each carried child's watermark, the latest old-row write time handled (child ids and times only, no content)",
+  "arbor.scopeMigrations.${name}.sources": "A2-03 sandbox: each carried child's carry ledger, the old row ids handled and their write times (ids and times only, no content)",
   "arbor.actionLoop.carryOverSkipped": "a dismissed carry-over id",
   "arbor.activation.reported": "an analytics stamp",
   "arbor.activeChildId": "which child is selected (an id; reset when that child is deleted)",
@@ -366,7 +380,8 @@ export const RECEIPT_ROWS: readonly ReceiptRowId[] = ["records", "memoryEvents",
  *  only from its own places (critic r2: consult requests are server-held and
  *  have their own row, so a server failure never marks the saved records). */
 export function receiptRowOf(sinkId: string): ReceiptRowId {
-  if (sinkId === "profile" || sinkId.startsWith("firestore:")) return "records";
+  // A2-03: the household's dates that named the child are saved records too (not this device's).
+  if (sinkId === "profile" || sinkId.startsWith("firestore:") || sinkId.startsWith("household:")) return "records";
   if (sinkId === "server:memoryEvents" || sinkId === "server:familyChildRef") return "memoryEvents";
   if (sinkId === "server:shares") return "shares";
   if (sinkId === "server:consents") return "consents";

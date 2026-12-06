@@ -14,7 +14,6 @@ export const WEEK_COPY = {
   en: {
     eyebrow: (span: string) => `Now › Week · ${span}`,
     title: { week: ["Your week,", "at a glance"], month: ["Your month,", "at a glance"] } satisfies Record<WeekRange, readonly [string, string]>,
-    family: (names: string) => `Family · ${names}`,
     and: " and ",
     rangeAria: "Range",
     range: { week: "This week", month: "Last 4 weeks" } satisfies Record<WeekRange, string>,
@@ -98,7 +97,6 @@ export const WEEK_COPY = {
   he: {
     eyebrow: (span: string) => `עכשיו › שבוע · ${span}`,
     title: { week: ["השבוע שלכם,", "במבט אחד"], month: ["החודש שלכם,", "במבט אחד"] } satisfies Record<WeekRange, readonly [string, string]>,
-    family: (names: string) => `המשפחה · ${names}`,
     and: " ו־",
     rangeAria: "טווח",
     range: { week: "השבוע", month: "4 השבועות האחרונים" } satisfies Record<WeekRange, string>,

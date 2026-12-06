@@ -34,6 +34,7 @@ import type { ActionLoopEntry } from "../../actionLoop/model";
 import { recentPracticeIds } from "../practice/choosePractice";
 import { olderActivity, olderFor, playActivity, playDomain, practiceActivity, type ActivityLang, type AreaActivity } from "./activity";
 import type { ChildGenderish } from "../hebrewSlashGender";
+import { practiceRenderable, programRenderable } from "../../content/pilotRenderable";
 
 /** The catalogue runs to 66 months; past it the lanes run on the parent's words. */
 export const CATALOGUE_END_MONTHS = 66;
@@ -59,7 +60,7 @@ export type PlayLane =
 export type ProgramLane =
   | { kind: "running"; programId: string; name: string; week: number; weeks: number; skill: string; paused: boolean }
   | { kind: "plan"; patternId: string; title: string; day: number; days: number }
-  | { kind: "start"; programId: string; name: string; describedAs: string; weeks: number }
+  | { kind: "start"; programId: string; name: string; describedAs: string; weeks: number; finishedAt?: string }
   | { kind: "older"; band: OlderBand }
   | { kind: "none"; practices: number };
 
@@ -136,7 +137,8 @@ export function doTodayLane(input: AreaLaneInput): AreaActivity | null {
   const { domain, lang, childName, gender, comparisonMonths, ageMonths, now } = input;
   const band = olderBand(ageMonths);
   if (!band) {
-    const practices = input.practices ?? PRACTICES;
+    // V15 KB-01: only practices their owning gate lets reach a parent now.
+    const practices = (input.practices ?? PRACTICES).filter((p) => practiceRenderable(p, now));
     const recent = recentPracticeIds(input.actionLoops ?? [], input.childId, now);
     for (const shelf of areaShelves(domain)) {
       const p = shelfTryPractice({ childId: input.childId, milestones: input.milestones, comparisonMonths, practices, coverage: emptyCoverage(), today: now, recentPracticeIds: recent }, shelf);
@@ -165,7 +167,8 @@ export function programLane(input: AreaLaneInput): ProgramLane {
   const { domain, lang, now } = input;
   const shelves = new Set<string>(areaShelves(domain));
   const rows = input.programRows ?? [];
-  const live = validEnrolments(rows).filter((e) => e.status !== "done");
+  const valid = validEnrolments(rows);
+  const live = valid.filter((e) => e.status !== "done");
   for (const e of live) {
     const program = PROGRAMS.find((p) => p.id === e.programId);
     if (!program || !shelves.has(program.shelf)) continue;
@@ -179,17 +182,31 @@ export function programLane(input: AreaLaneInput): ProgramLane {
   const band = olderBand(input.ageMonths);
   if (band) return { kind: "older", band };
   for (const program of PROGRAMS) {
-    if (!shelves.has(program.shelf)) continue;
+    if (!shelves.has(program.shelf) || !programRenderable(program, now)) continue;
     const meta = programMeta(program.id);
     if (!meta) continue;
     const from = (meta as { enrolFromMonths?: number }).enrolFromMonths ?? meta.builtFor.fromMonths;
     const months = input.ageMonths;
     // The same rule as For you's Start (lib/programPage startablePrograms canEnrol): from the enrol age on.
     if (months !== null && months < from) continue;
-    return { kind: "start", programId: program.id, name: meta.name[lang], describedAs: meta.describedAs[lang], weeks: program.weeks.length };
+    // V15 (no static week as progress): a program this child already finished says so, with its real date.
+    const finishedAt = valid
+      .filter((e) => e.status === "done" && e.programId === program.id && typeof e.finishedAt === "string")
+      .map((e) => e.finishedAt as string).sort().pop();
+    return { kind: "start", programId: program.id, name: meta.name[lang], describedAs: meta.describedAs[lang], weeks: program.weeks.length, ...(finishedAt ? { finishedAt } : {}) };
   }
-  const practices = (input.practices ?? PRACTICES).filter((p) => shelves.has(p.shelf)).length;
+  const practices = (input.practices ?? PRACTICES).filter((p) => shelves.has(p.shelf) && practiceRenderable(p, now)).length;
   return { kind: "none", practices };
+}
+
+/**
+ * V15 slice A — "if no approved match, state that": true when the area has no
+ * authored activity, game, story, plan or program to offer now (Do today,
+ * Play it and Program all empty). The page then says so once and offers only
+ * the existing safe doors (ask about the area, Care). Never a judgement of the child.
+ */
+export function noReadyIdea(lanes: Pick<AreaLanes, "doToday" | "play" | "program">): boolean {
+  return !lanes.doToday && lanes.play.kind === "empty" && (lanes.program.kind === "none" || lanes.program.kind === "older");
 }
 
 export function areaLanes(input: AreaLaneInput): AreaLanes {

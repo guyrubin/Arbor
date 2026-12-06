@@ -82,6 +82,8 @@ export interface NeedItem {
   kind: NeedKind;
   action: NeedAction;
   childIds: string[];
+  /** A2-03: a household date that names no child (the family's): the screen names no child. */
+  family?: true;
   /** The date's own title, or "" for a visit or notes (the screen words those). */
   title: string;
   /** When it happens (ms), or null (notes). */
@@ -106,6 +108,8 @@ export interface ComingItem {
   at: number;
   timed: boolean;
   childIds: string[];
+  /** A2-03: a household date that names no child (the family's). */
+  family?: true;
   who: ComingWho;
   done: boolean;
   appointment?: Appointment;
@@ -179,7 +183,8 @@ export function mergeDates(children: readonly WeekChildInput[]): Merged[] {
       const k = twinKey(d);
       const m = out.get(k);
       if (m) {
-        m.rows.push({ childId: c.id, dateId: d.id });
+        // A2-03: one household row listed under several children is still ONE row to write.
+        if (!m.rows.some((r) => r.dateId === d.id)) m.rows.push({ childId: c.id, dateId: d.id });
         if (!m.childIds.includes(c.id)) m.childIds.push(c.id);
       } else {
         out.set(k, { key: k, item: d, rows: [{ childId: c.id, dateId: d.id }], childIds: [c.id] });
@@ -188,6 +193,9 @@ export function mergeDates(children: readonly WeekChildInput[]): Merged[] {
   }
   return [...out.values()].sort((a, b) => bySoonest(a.item, b.item));
 }
+
+/** A2-03: a household date with an explicit empty childIds is the family's, not any one child's. */
+const familyOnly = (d: FamilyPlanDate): { family?: true } => (Array.isArray(d.childIds) && d.childIds.length === 0 ? { family: true } : {});
 
 /* ── week buckets ───────────────────────────────────────────────────────── */
 
@@ -239,7 +247,7 @@ export function familyWeek(input: { children: readonly WeekChildInput[]; now: Da
   for (const m of openAhead) {
     const d = m.item;
     const at = startMs(d);
-    const base = { childIds: m.childIds, title: d.title, at, timed: !!d.time, rows: m.rows };
+    const base = { childIds: m.childIds, ...familyOnly(d), title: d.title, at, timed: !!d.time, rows: m.rows };
     if (d.pendingChange) {
       needs.push({ ...base, key: `change:${m.key}`, kind: "change", action: "plan" });
       continue;
@@ -283,7 +291,7 @@ export function familyWeek(input: { children: readonly WeekChildInput[]; now: Da
       const who: ComingWho = state === "has" && d.holder ? { kind: "adult", uid: d.holder.uid, email: d.holder.email }
         : state === "asked" && d.request ? { kind: "asked", uid: d.request.toUid, email: d.request.toEmail ?? null }
         : { kind: "nobody" };
-      return { key: `date:${m.key}`, title: d.title, at: startMs(d), timed: !!d.time, childIds: m.childIds, who, done: d.status === "done" };
+      return { key: `date:${m.key}`, title: d.title, at: startMs(d), timed: !!d.time, childIds: m.childIds, ...familyOnly(d), who, done: d.status === "done" };
     });
   const comingEnd = parseDay(addDays(comingLast, 1)).getTime();
   for (const c of children) {

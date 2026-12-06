@@ -7,7 +7,7 @@
  * "לשמור כ‑PDF" (#/school-brief) mixed a platform font into the line and the
  * Arbor capture's exact-font check failed with FONT_RENDERED_GLYPHS_UNPROVEN in
  * both Hebrew cells. Hebrew joins a prefix to a Latin word with the maqaf U+05BE
- * ("ל־Arbor"), which IBM Plex Sans Hebrew and Heebo carry. This walks every
+ * ("כ־PDF"), which IBM Plex Sans Hebrew and Heebo carry. This walks every
  * non-test .ts/.tsx under src so the character cannot come back anywhere.
  */
 import fs from "node:fs";
