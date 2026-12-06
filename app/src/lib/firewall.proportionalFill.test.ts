@@ -58,6 +58,7 @@ const NOT_CHILD_RECORD: Entry[] = [
   { file: "components/kidmode/studioV2/games/makers/clayTheatre/ClayTheatre.tsx", match: "width: `${LENS_SCREEN.width * 100}%`", why: "where the ProofLens's own screen sits on the kit picture of the tripod: LENS_SCREEN is a measured fraction of that image, fixed art geometry, not the child's progress or a stored record" },
   { file: "components/kidmode/studioV2/games/makers/makerDesk/MakerDesk.tsx", match: "width: `${LID_TARGET.width}%`", why: "the computer's hit target fits the visible lid glass: LID_TARGET is derived from the four fixed measured corners of the kit picture, not the child's progress or a stored record" },
   { file: "components/kidmode/studioV2/studio3/ChaosGarage.tsx", match: "width: `${s.w}%`", why: "where each reactive garage spot sits on the garage picture: s comes from the authored GARAGE_SPOTS table, fixed scene geometry, not the child's progress or a stored record" },
+  { file: "components/kidmode/studioV2/missions/festival/FestivalStage.tsx", match: "width: `${(100 / CROP.w) * 100}%`", why: "the Valley Festival frames the Story room plate on its puppet stage: CROP is a fixed authored window on that picture, scene geometry, not the child's progress or a stored record" },
   { file: "components/kidmode/studioV2/games/makers/foxTrail/FoxTrail.tsx", match: "width: `${c[2]}%`", why: "the width of a drifting cloud in the dusk sky: c comes from the authored CLOUDS table, fixed scenery, not the child's progress or a stored record" },
 ];
 

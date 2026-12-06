@@ -18,6 +18,9 @@ import { HeroFigure } from "../../hero/HeroFigure";
 import { useStudioHero } from "../useStudioHero";
 import { StudioPortrait } from "../StudioPortrait";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
+import { missionsFlagOn } from "../missions/missionsFlag";
+import { festivalFits } from "../missions/festival/festivalRules";
+import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntry";
 import "../studioBase.css";
 import "./studio3.css";
 
@@ -100,6 +103,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
   const guide: "sheet" | "portrait" | "crew" = hero.sheet ? "sheet" : hero.url ? "portrait" : "crew";
   const spots = studio3Spots(room, childProfile, lang, { sneakEnabled: sneakFreezeFlagOn() });
   const [chosen, setChosen] = useState<string | null>(null);
+  // Valley Missions: The Valley Festival's flag on the Story Stage (missions switch + Stitch Garden's fit).
+  const festivalOn = room === "story" && missionsFlagOn() && festivalFits(childProfile, lang);
+  const [festival, setFestival] = useState(false);
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   // Checklist #17: a room with nothing that fits this child arrives with a kind line, not silence.
   const nothingFits = !spots.some((s) => s.target.kind !== "toy");
@@ -293,6 +299,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
               : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}
+        {festivalOn && <FestivalFlag lang={lang} childId={childProfile.id} onOpen={() => { setChosen(null); setFestival(true); }} />}
         {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
             It sits below a spot only when the spot is near the top and ends high; a tall spot (the
             bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
@@ -325,6 +332,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks }: Stu
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet ? "" : undefined}>{line}</p>
     </div>
+    {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} />}
   </section>;
 }
 export { Studio3Room };
