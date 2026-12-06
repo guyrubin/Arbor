@@ -140,6 +140,21 @@ export const PLANS_COPY = {
     printUnavailable: "This plan cannot be printed right now.",
     parentCopy: "Parent copy",
     nothingReaches: (name: string) => `Nothing reaches ${isolate(name, "en")} until you approve.`,
+    /* V15 CC-04: the running plan's today-first block (ChallengeRunNow). Counts, never verdicts. */
+    run: {
+      label: "Today first",
+      today: (date: string) => `Today · ${date}`,
+      night: (n: number, total: number) => `Night ${n} of ${total}`,
+      stepNow: "Today's step",
+      next: (n: number, date: string) => `Next: night ${n}, ${date}`,
+      nextReflect: (date: string) => `Next: looking back together, from ${date}`,
+      counted: (n: number) => `Counted for today · ${n} ${n === 1 ? "night" : "nights"} confirmed so far`,
+      pending: "Saving…",
+      savedRecord: (n: number) => `Counted for today · ${n} ${n === 1 ? "night" : "nights"} confirmed.`,
+      savedUndo: "Today's count is taken back.",
+      failed: "That did not save. Nothing changed. Try again.",
+      undo: "Undo today's count",
+    },
   },
   he: {
     onThisPage: "בעמוד הזה",
@@ -260,6 +275,20 @@ export const PLANS_COPY = {
     printUnavailable: "אי אפשר להדפיס את התוכנית הזאת כרגע.",
     parentCopy: "עותק להורים",
     nothingReaches: (name: string) => `שום דבר לא מגיע אל ${isolate(name, "he")} לפני שתאשרו.`,
+    run: {
+      label: "קודם היום",
+      today: (date: string) => `היום · ${date}`,
+      night: (n: number, total: number) => `לילה ${n} מתוך ${total}`,
+      stepNow: "הצעד של היום",
+      next: (n: number, date: string) => `הבא: לילה ${n}, ${date}`,
+      nextReflect: (date: string) => `הבא: מסתכלים אחורה יחד, מ־${date}`,
+      counted: (n: number) => `נספר להיום · ${n} ${n === 1 ? "לילה אושר" : "לילות אושרו"} עד עכשיו`,
+      pending: "שומרים…",
+      savedRecord: (n: number) => `נספר להיום · ${n} ${n === 1 ? "לילה אושר" : "לילות אושרו"}.`,
+      savedUndo: "הספירה של היום בוטלה.",
+      failed: "זה לא נשמר. שום דבר לא השתנה. נסו שוב.",
+      undo: "לבטל את הספירה של היום",
+    },
   },
 } as const;
 

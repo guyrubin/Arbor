@@ -211,6 +211,7 @@ export default function PlansTab() {
             onClose={(p) => void planRows.upsert(closePlan(p.doc, new Date()))}
             onNight={(p) => void planRows.upsert(recordNight(p.doc, new Date()))}
             onUndoNight={(p) => void planRows.upsert(unrecordNight(p.doc, new Date()))}
+            writeNight={(p, kind) => planRows.upsert((kind === "record" ? recordNight : unrecordNight)(p.doc, new Date()))}
             onJournal={(p) => void addMoment(nightMomentText(p.def, lang, first))}
           />
     ));

@@ -18,6 +18,7 @@ import { parseProgramDocument, parseRecommendationDraft, PROGRAM_IMPORT_VERSION 
 import { createHash, randomUUID } from "node:crypto";
 import type { ArborConfig } from "../config/env.js";
 import { normalizeAvatarStyle } from "../lib/avatarStyle.js";
+import { sanitizeConversationProposals } from "../lib/conversationProposalFields.js";
 import { isAbortError, newAbortError, type ModelCallBudget, type ModelProvider } from "../ai/modelRouter.js";
 import { abortableIterate, raceWithAbort, isTransientModelError } from "../ai/modelRetry.js";
 import type { MemoryStore } from "../memory/types.js";
@@ -2734,8 +2735,10 @@ Finalized parent transcript: ${privacy.redact(transcript.trim())}${REDACTION_DIR
         } } } },
       }), budget.signal);
       budget.settle();
-      const restored = privacy.restoreDeep(raw) as { proposals?: Array<Record<string, unknown>> };
-      const proposals = Array.isArray(restored.proposals) ? restored.proposals.slice(0, 8) : [];
+      const restored = privacy.restoreDeep(raw) as { proposals?: unknown } | null;
+      // V15 AI-01: server-side seam (shared field schema with the client): known
+      // fields only, capped, and a milestone id only from THIS request's list.
+      const proposals = sanitizeConversationProposals(restored?.proposals, { milestoneIds: new Set(safeMilestones.map((item) => item.id)) });
       const screenable = proposals.map((item) => `${item?.summary ?? ""}\n${item?.sourceExcerpt ?? ""}`).join("\n");
       if (screenable) {
         const verdict = await screenModelOutput(modelProvider, screenable);

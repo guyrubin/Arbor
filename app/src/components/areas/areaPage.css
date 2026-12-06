@@ -279,7 +279,7 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 .ds .ar-record { --lane-ink: var(--ink); margin-block: 16px; }
 .ds .ar-record-subs { display: flex; flex-wrap: wrap; gap: 8px; }
 .ds .ar-record-sub { min-block-size: 44px; padding: 0 14px; border: 1.5px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 600 !important; }
-.ds .ar-record-sub[aria-pressed="true"] { border-color: var(--sapphire); background: var(--sapphire); color: #fff; }
+.ds .ar-record-sub[aria-pressed="true"] { border-color: var(--sapphire); background: var(--sapphire); color: var(--arbor-on-accent, #fff); }
 .ds .ar-record-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ds .ar-record-item { display: flex; align-items: center; gap: 10px; min-block-size: 44px; padding: 10px 12px; border-radius: 14px; background: var(--arbor-paper-deep, var(--bg-soft)); color: var(--ink); text-decoration: none; }
 .ds .ar-record-item.hard { background: var(--arbor-k-hard-w, var(--arbor-paper-deep)); }
