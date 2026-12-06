@@ -669,7 +669,7 @@ export default function KidModeOverlay() {
                   ) : view === "studio-game" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioGame activityId={arcadeWorldId as StudioActivityId} onBack={studioBack} origin={gameOrigin} stageProps={stageProps} /></Suspense>
                   ) : view === "studio-collection" ? (
-                    <Suspense fallback={<KidStageFallback studio />}><StudioCollection onQuest={() => openStudio("studio-quest", undefined, here())} onActivity={openActivity} onOpenBook={setOpenBookId} onHome={() => setView("home")} onMake={studio3On ? () => openGarage() : undefined} /></Suspense>
+                    <Suspense fallback={<KidStageFallback studio />}><StudioCollection onQuest={!studio3On || rooms.includes("cozy") ? () => openStudio("studio-quest", undefined, here()) : undefined} onActivity={openActivity} onOpenBook={setOpenBookId} onHome={() => setView("home")} onMake={studio3On ? () => openGarage() : undefined} /></Suspense>
                   ) : view === "studio-quest" ? (
                     <Suspense fallback={<KidStageFallback studio />}><StudioQuest onHome={() => setView("home")} /></Suspense>
                   ) : view === "arcade" ? (

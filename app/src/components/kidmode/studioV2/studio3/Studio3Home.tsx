@@ -160,11 +160,14 @@ export default function Studio3Home({ onRoom, onGarage, onWorld, onCollection, o
   // but its slot (--s3-rail-h) is reserved in CSS from the first paint.
   // One "today" card, by priority: a running plan, else a creation to continue, else the quest.
   // Whatever it displaces is Sprout's first hint (below), so nothing is lost from the home.
-  const railKind = !planLoaded ? "pending" : plan ? "plan" : !made.loaded ? "pending" : creation ? "continue" : "quest";
+  // The quest is the Cozy World's corner: it is offered only where Cozy World is open for this
+  // child (P0 age eligibility, roomsForChild / studio3RoomHasOffer). Otherwise no rail, and no hint.
+  const questOpen = rooms.includes("cozy");
+  const railKind = !planLoaded ? "pending" : plan ? "plan" : !made.loaded ? "pending" : creation ? "continue" : questOpen ? "quest" : "none";
   const nextQuestStep = quest.loaded && !quest.completed ? questCopy.steps[quest.steps.length] : null;
   const hints: SproutHint[] = [
     ...(creation && railKind === "plan" ? [{ key: "continue", line: copy.today.waiting[creation.kind], go: continueCreation }] : []),
-    ...((railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
+    ...(questOpen && (railKind === "plan" || railKind === "continue") && quest.loaded && !quest.completed ? [{ key: "quest", line: copy.sprout.quest, go: onQuest }] : []),
     ...rooms.map((room) => ({ key: room, line: copy.sprout.rooms[room], go: () => onRoom(room) })),
   ];
   const sproutHint = hints[hint % hints.length];

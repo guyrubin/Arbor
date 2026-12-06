@@ -37,6 +37,9 @@
 .lantern-strip__glyph{block-size:34px;inline-size:auto;flex:none}
 .lantern-strip__again{min-block-size:44px;padding:8px 14px;font-size:15px}
 @media (max-width:640px){.lantern-routes{grid-template-columns:1fr}}
+/* A phone on its side (390 px high): the strip and the way back start just under the racer's top
+   row, so "Back to the toybox" stays inside the screen under the retry strip. */
+@media (max-height:520px) and (orientation:landscape){.lantern-drive__bar{inset-block-start:calc(76px + 60px)}}
 
 @media (prefers-reduced-motion:reduce){.lantern-scene[data-lit]>.lantern-scene__lantern{animation:none}}
 @media (forced-colors:active){.lantern-route{border:2px solid ButtonText}.lantern-route[aria-pressed=true]{outline:3px solid Highlight}}
