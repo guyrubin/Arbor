@@ -93,8 +93,15 @@ function routineTitle(plan: ActionPlan, lang: "en" | "he"): string {
   return routine ? localized(routine.title, lang) : plan.title;
 }
 
-export default function RoutineRunBoard({ plan, primaryProps, now, variant = "board", doneLabel }: {
+/** V15 IA-04: what the host may hang under the current step (its quiet "why" door). */
+export type RoutineCurrentStep = { index: number; text: string; day: string };
+
+export default function RoutineRunBoard({ plan, primaryProps, now, variant = "board", doneLabel, focusCurrent = false, currentAside }: {
   plan: ActionPlan;
+  /** V15 IA-04: move focus to the current-step block once, on mount (a return only, never a normal open). */
+  focusCurrent?: boolean;
+  /** V15 IA-04: a quiet secondary control under the current step (the host's "why" door). */
+  currentAside?: (current: RoutineCurrentStep) => React.ReactNode;
   primaryProps?: RunStampProps;
   /** JOURNEY-11: "focus" is Now's routine focus card — the steps as done, current and next,
    *  and ONE filled Done that ticks the current step (it carries the host's stamp). */
@@ -110,6 +117,15 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   /** V15 slice B: the step this board's current-step control last marked (its Undo reverses exactly that). */
   const [marked, setMarked] = useState<{ planId: string; day: string; idx: number } | null>(null);
   const dayHeadingId = useId();
+  const currentRef = useRef<HTMLElement | null>(null);
+  // V15 IA-04: back from a "why" read, focus lands on the step the parent left,
+  // once. A plain useEffect runs after the dialog's layout-effect focus, so it wins.
+  const focusedOnce = useRef(false);
+  useEffect(() => {
+    if (!focusCurrent || focusedOnce.current) return;
+    focusedOnce.current = true;
+    currentRef.current?.focus({ preventScroll: false });
+  }, [focusCurrent]);
   const latest = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
@@ -266,7 +282,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
         </button>
       )}
       {!focus && (
-        <section data-testid="routine-run-current" aria-labelledby={dayHeadingId} className="space-y-2 rounded-2xl px-4 py-3"
+        <section ref={currentRef} data-testid="routine-run-current" tabIndex={-1} aria-labelledby={dayHeadingId} className="space-y-2 rounded-2xl px-4 py-3"
           style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
           <p id={dayHeadingId} data-testid="routine-run-current-day" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
           {firstOpen >= 0 && (
@@ -279,6 +295,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
                 style={{ minBlockSize: "var(--touch-min)", border: "1px solid var(--arbor-rule)", background: "var(--arbor-paper-deep)", color: "var(--arbor-ink)", ...(stampStyle ?? {}) }}>
                 <Icon name="check" size={20} />{t("elev.plans.routineRun.current.done")}
               </button>
+              {currentAside?.({ index: firstOpen, text: steps[firstOpen], day })}
             </>
           )}
           {undoable !== null && (
