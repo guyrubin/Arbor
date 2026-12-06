@@ -16,6 +16,8 @@ vi.mock("../../../audio/kidSoundBank", () => ({ createKidSoundBank: () => ({ loa
 
 import Studio3Room from "../../studio3/Studio3Room";
 import { festivalCopy } from "./festivalCopy";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 const noop = () => {};
 const room = (r: "story" | "trail" | "cozy" = "story") => renderToStaticMarkup(<Studio3Room room={r} onActivity={noop} onGarage={noop} onBooks={noop} />);
@@ -40,5 +42,10 @@ describe("Valley Festival door", () => {
     expect(room("cozy")).not.toContain("data-festival-flag");
     h.age = 10;
     expect(room()).not.toContain("data-festival-flag");
+  });
+  it("in the room the panel starts below the floating kid bar, so its title and close are never under the bar (W2 QA)", () => {
+    const css = readFileSync(path.join(__dirname, "festival.css"), "utf8");
+    expect(css).toMatch(/\.s3-room \.fest\{padding-block-start:calc\(84px \+ env\(safe-area-inset-top,0px\)\)\}/);
+    expect(css).toMatch(/@media\(max-width:440px\)\{\.s3-room \.fest\{padding-block-start:calc\(96px/);
   });
 });

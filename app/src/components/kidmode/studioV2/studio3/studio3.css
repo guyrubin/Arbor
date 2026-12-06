@@ -175,6 +175,10 @@
   .s3-dock .studio-v2__action-button{min-block-size:46px}
   .s3-dock__mini{block-size:44px;font-size:13px}
 }
+/* No today card (no plan, no creation, and the cozy quest not offered because Cozy World is hidden
+   for this child's age): the rail's row closes, so the places get its room instead of a blank band.
+   Not on a short landscape screen, where that row also holds the dock. */
+@media not all and (orientation:landscape) and (max-height:520px){.s3-home[data-s3-rail="none"]{--s3-rail-h:0px}}
 /* Short landscape (a phone on its side): the rail beside the dock in one row; smaller cards. */
 @media (orientation:landscape) and (max-height:520px){
   .s3-home{min-block-size:max(320px,100svh);--s3-rail-h:62px;grid-template-columns:minmax(0,1fr) min(440px,46vw);grid-template-rows:auto minmax(0,1fr) var(--s3-rail-h);grid-template-areas:"head head" "main main" "dock rail";gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom))}
