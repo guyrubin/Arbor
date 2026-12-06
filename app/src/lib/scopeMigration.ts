@@ -300,11 +300,15 @@ export function watchErased(uid: string, onChange?: (erased: ErasedChildren) => 
  * profile list a reader is given is read once (ProfileContext), so a device open when another
  * device erased the child still lists it; a child the erase record names counts as listed
  * (living) only while its profile doc exists. `onChange(false)` only on a server answer: a cache
- * answer or an unreadable doc says nothing (the child stays living, as before).
+ * answer or an unreadable doc says nothing (the child stays living, as before). Metadata changes
+ * are listened to, so a cache "missing" answer is followed by the server's confirmation.
  */
 export function watchChildProfile(uid: string, childId: string, onChange: (exists: boolean) => void): () => void {
   if (!remoteActive(uid)) return () => {};
-  return onSnapshot(doc(db!, `users/${uid}/children`, childId), (snap) => {
+  // includeMetadataChanges (review round 5): with the persistent cache, a later listener on a
+  // profile already known gone gets a cache answer first; the server's confirmation changes only
+  // the sync state, which the SDK raises only with this option. Without it, "gone" never arrives.
+  return onSnapshot(doc(db!, `users/${uid}/children`, childId), { includeMetadataChanges: true }, (snap) => {
     const fromCache = snap.metadata?.fromCache === true;
     if (snap.exists()) onChange(true);
     else if (!fromCache) onChange(false);

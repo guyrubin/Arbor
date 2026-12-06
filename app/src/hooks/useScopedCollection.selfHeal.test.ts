@@ -25,6 +25,13 @@ const fx = vi.hoisted(() => ({
   beforeCommit: null as null | (() => void),
   /** This device's own writes not yet on the server: listeners see them, transactions do not (latency compensation). */
   pending: new Map<string, Record<string, unknown>>(),
+  /**
+   * Profile docs this device's persistent cache already knows are missing (a listener saw them
+   * gone). As in the SDK: a later listener gets a cache answer first (exists=false,
+   * fromCache=true); the server's confirmation changes only the sync state, so it is raised only
+   * to a listener that asked for metadata changes.
+   */
+  cachedMissing: new Set<string>(),
 }));
 const docSnap = (v: Record<string, unknown> | undefined) => ({ exists: () => !!v, data: () => v });
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
@@ -58,6 +65,13 @@ vi.mock("firebase/firestore", () => ({
     const set = fx.listeners.get(ref.path) ?? new Set();
     fx.listeners.set(ref.path, set);
     set.add(next);
+    const profileDoc = !ref.collection && ref.path.includes("/children/");
+    if (profileDoc && !fx.docs.has(ref.path) && fx.cachedMissing.has(ref.path)) {
+      const opts = args.find((a) => a && typeof a === "object") as { includeMetadataChanges?: boolean } | undefined;
+      queueMicrotask(() => { if (set.has(next)) next({ ...docSnap(undefined), metadata: { fromCache: true } }); });
+      if (opts?.includeMetadataChanges) setTimeout(() => { if (set.has(next) && !fx.docs.has(ref.path)) next({ ...docSnap(undefined), metadata: { fromCache: false } }); }, 0);
+      return () => { set.delete(next); };
+    }
     queueMicrotask(() => { if (set.has(next)) next(ref.collection ? querySnap(ref.path) : docSnap(fx.docs.get(ref.path))); });
     return () => { set.delete(next); };
   },
@@ -100,7 +114,7 @@ const stored = (id: string) => fx.docs.get(`${HOME}/${id}`) as Row | undefined;
 /** The owner's profile doc of a child (review round 3: an erased child is living only while it exists). */
 const profilePath = (childId: string) => `users/${OWNER}/children/${childId}`;
 const putProfile = (childId: string) => { fx.docs.set(profilePath(childId), { name: `Synthetic ${childId}` }); notify(profilePath(childId)); };
-const deleteProfile = (childId: string) => { fx.docs.delete(profilePath(childId)); notify(profilePath(childId)); };
+const deleteProfile = (childId: string) => { fx.docs.delete(profilePath(childId)); fx.cachedMissing.add(profilePath(childId)); notify(profilePath(childId)); };
 /** This device's own write, shown to its listeners at once while the server has not got it yet. */
 const pendingWrite = (row: Row) => { fx.pending.set(`${HOME}/${row.id}`, row as Record<string, unknown>); notify(`${HOME}/${row.id}`); };
 /** The pending write reaches the server (its listeners hear the confirmation). */
@@ -177,7 +191,7 @@ function mountReader(initialIds: readonly string[] = []) {
 }
 
 beforeEach(() => {
-  fx.docs.clear(); fx.listeners.clear(); fx.pending.clear(); fx.transactions = 0; fx.committed.length = 0; fx.beforeCommit = null;
+  fx.docs.clear(); fx.listeners.clear(); fx.pending.clear(); fx.cachedMissing.clear(); fx.transactions = 0; fx.committed.length = 0; fx.beforeCommit = null;
   _resetHouseholdHeals();
   vi.stubGlobal("navigator", { onLine: true });
 });
@@ -421,6 +435,31 @@ describe("A2-10 self-heal · a signed-in household reader takes an erased child 
       await reader.col().upsert({ id: "fp-late", title: "Synthetic fair", childIds: ["a", "b"], updatedAt: T2 });
       expect(stored("fp-late")).toMatchObject({ childIds: ["a"] });
     } finally { reader.unmount(); }
+  });
+
+  it("review round 5: a reader mounted after this device's cache already knows c's profile is gone (route change, reload) still treats c as erased and heals an older build's write-back", async () => {
+    // Device A erased c and its profile is gone; a reader on A saw that from the server.
+    putProfile("c");
+    recordErase("c");
+    deleteProfile("c");
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "c"], updatedAt: T1 });
+    const first = mountReader(["a"]);
+    try {
+      expect((await first.settle()).settled).toBe(true);
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["a"], updatedAt: T1 });
+    } finally { first.unmount(); }
+    // Every listener on c's profile released; device B (an older build) writes c back onto the date.
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "c"], updatedAt: T2 });
+    // A reloads: a new session, a new reader. Its profile listener hears the cache first.
+    _resetHouseholdHeals();
+    const second = mountReader(["a"]);
+    try {
+      expect((await second.settle()).settled).toBe(true);
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["a"], updatedAt: T2 });
+      // And this device's own edit naming c drops it.
+      await second.col().upsert({ id: "fp-late", title: "Synthetic fair", childIds: ["a", "c"], updatedAt: T2 });
+      expect(stored("fp-late")).toMatchObject({ childIds: ["a"] });
+    } finally { second.unmount(); }
   });
 
   it("review round 4: while profiles load (the list holds only the active or demo child), a recorded child whose profile exists is living", async () => {
