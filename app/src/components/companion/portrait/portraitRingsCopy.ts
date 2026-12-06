@@ -67,6 +67,10 @@ export interface PortraitRingsCopy {
   moveTo: string;
   remove: string;
   editElsewhere: string;
+  /** E05 (V15): the record's quiet door to the parent's conversation, prefilled, never sent. */
+  askRecord: string;
+  /** The draft the parent sees and can edit: {date} and {words} are the record's own. */
+  askRecordDraft: string;
   removed: string;
   moved: string;
   answerRemoved: string;
@@ -227,6 +231,8 @@ const EN: PortraitRingsCopy = {
   moveTo: "Move it to",
   remove: "Remove",
   editElsewhere: "Edit or remove it where it lives",
+  askRecord: "Ask Arbor about this",
+  askRecordDraft: "About what we kept on {date}: “{words}”. What could help next?",
   removed: "Removed from {name}’s record.",
   moved: "Moved to {area}.",
   answerRemoved: "Seen it taken off. The row is back in Milestones.",
@@ -389,6 +395,8 @@ const HE: PortraitRingsCopy = {
   moveTo: "להעביר אל",
   remove: "להסיר",
   editElsewhere: "לערוך או להסיר במקום שבו זה נמצא",
+  askRecord: "לשאול את ארבור על זה",
+  askRecordDraft: "לגבי מה ששמרנו ב־{date}: \"{words}\". מה יכול לעזור בהמשך?",
   removed: "הוסר מהתיעוד של {name}.",
   moved: "הועבר אל {area}.",
   answerRemoved: "״ראיתי״ הוסר. השורה חזרה לאבני הדרך.",
