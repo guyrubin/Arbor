@@ -39,6 +39,9 @@
  *  14. Cozy World kept (KS-08): a kept cloth lies in the room as the rug and a kept bowl sits on
  *      the shelf, hiding no room object. (Part 2 decorates the room: lamp, little lights,
  *      daytime/evening, the guide's lines, and the room as the child left it on return.)
+ *  15. Story Stage joins (A2-09): a played Paper Boat spread's Play this moment stands the boat on
+ *      the stage; Make a boat reopens the maker and Back returns to the stage as left. (Part 2
+ *      plays a Story Theater scene from Watch a story and finds it on the stage as its prop.)
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -62,7 +65,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' }];
@@ -464,6 +467,31 @@ async function cozyDecorate(cell) {
   assert.equal(await page.locator('[data-cozy-lights="off"]').count(), 1, 'Cozy World: the little lights go off again');
 }
 
+/** A2-09: Story Theater's scene cells (StoryProp) as Story Stage props (STAGE_SCENE_PROP). */
+const SCENE_CELL_PROP = { '0% 0%': 'blocks', '50% 0%': 'tower', '100% 0%': 'map', '0% 100%': 'basket', '50% 100%': 'plant', '100% 100%': 'bench' };
+/** Plays one Story Theater scene (name the feeling, choose a kind way) and returns the stage prop
+ *  it should come back as, or null when the game could not be reached in this cell. */
+async function storyTheaterScene(cell) {
+  const { page } = cell;
+  const start = page.locator('[data-studio-start]');
+  await Promise.race([start.waitFor({ timeout: 10_000 }), page.locator('[data-feeling]').first().waitFor({ timeout: 10_000 })]).catch(() => {});
+  if (await start.count()) await cell.press(start);
+  const skip = page.locator('[data-play-skip]');
+  if (await skip.count()) await skip.first().click({ force: true }).catch(() => {});
+  const choices = page.locator('[data-feeling]');
+  if (!(await choices.first().waitFor({ timeout: 10_000 }).then(() => true, () => false))) return null;
+  const cellPos = await page.locator('.forest-prop .story-object').first().evaluate(el => getComputedStyle(el).backgroundPosition);
+  const prop = SCENE_CELL_PROP[cellPos];
+  assert.ok(prop, `Story Theater: the scene's picture is a story-props-v2 cell (${cellPos})`);
+  for (let i = 0; i < await choices.count(); i++) {
+    await cell.press(choices.nth(i));
+    if (await page.locator('.forest-choices--support').count()) break;
+  }
+  await cell.press(page.locator('.forest-choices--support button').first());
+  await page.locator('.forest-stage[data-phase="outcome"]').waitFor({ timeout: 5_000 });
+  return prop;
+}
+
 async function part2Rooms(cell, record) {
   const { page } = cell;
   await cell.go();
@@ -565,23 +593,37 @@ async function part2Rooms(cell, record) {
           assert.equal(await page.locator('[data-stage-spot="middle"] [data-stage-prop="basket"]').count(), 1, 'Back from the puppet: the stage is as the child left it');
           puppet = true;
         }
-        let watched = false;
+        let watched = false, scene = null;
         if (await page.locator('[data-stage-watch]').count()) {
           await cell.press(page.locator('[data-stage-watch]'));
           await waitView(page, 'studio-game:feelings-forest', 'Watch a story');
           await expectBackTo(cell, 'stage', 'Watch a story');
+          // A2-09 (KS-05 joins): play one Story Theater scene; Back finds it on the stage as an
+          // authored state (its own prop, the guide's scene line) and the show plays it.
+          scene = await storyTheaterScene(cell);
           await barBack(cell);
           await waitView(page, 'studio-stage', 'Back from Story Theater');
+          await stage.waitFor();
+          if (scene) {
+            const he = cell.viewport.lang === 'he';
+            assert.equal(((await page.locator('[data-stage-say]').textContent()) ?? '').trim(), he ? 'הסיפור של נבט על הבמה. מציגים!' : 'Sprout’s story is on the stage. Act it out!', 'Back from Story Theater: the guide names the scene on the stage');
+            assert.equal(await page.locator(`[data-stage-spot] [data-stage-prop="${scene}"]`).count(), 1, `Back from Story Theater: the scene stands on the stage as its prop (${scene})`);
+            assert.equal(await page.locator('[data-stage-spot] [data-stage-prop="basket"]').count(), 1, 'Back from Story Theater: the child\'s own prop is still on the stage');
+            await cell.press(page.locator('[data-stage-act]'));
+            assert.match(((await page.locator('[data-stage-say]').textContent()) ?? ''), he ? /נבט/ : /Sprout/, 'Act it out! plays the Story Theater scene in the theatre\'s words');
+            await shot(cell, 'story-stage-scene');
+          }
           watched = true;
         }
-        await cell.press(page.locator('[data-stage-undo]'));
+        // Undo walks every placement back (the child's prop, and a scene that came back from Story Theater).
+        for (let left = await page.locator('[data-stage-spot] [data-stage-prop]').count(); left > 0; left--) await cell.press(page.locator('[data-stage-undo]'));
         assert.equal(await page.locator('[data-stage-spot] [data-stage-prop]').count(), 0, 'Undo takes the prop back to the tray');
         assert.equal(await view(page), 'studio-stage', 'Nothing on the stage leaves it');
         await expectBackTo(cell, room, `${room}/stage after a trip`);
         await barBack(cell);
         await atRoom(page, room);
         if (watched) reached.add('feelings-forest');
-        rooms[room].push({ spot: spot.key, stage: true, puppet, watched, back: room, hits: hit.hits });
+        rooms[room].push({ spot: spot.key, stage: true, puppet, watched, scene, back: room, hits: hit.hits });
       } else if (opened === 'journeys') {
         // My books names the room it was opened from; inside an open book Back returns to My books.
         await expectBackTo(cell, room, `${room}/books`);
@@ -632,6 +674,65 @@ async function part14CozyKept(cell, record) {
   await shot(cell, 'cozy-kept');
   await noOverflow(page, 'Cozy World kept');
   record.part14 = { rug: true, bowl: true };
+}
+
+/** A2-09 (KS-05 joins, KS-09 "Book → Play this moment → Make a boat"): a played Paper Boat spread
+ *  offers Play this moment; the stage opens with the boat standing on it as a stage prop (the
+ *  guide says so, the boat joins the tray); Make a boat opens the Paper Boat maker again and its
+ *  Back returns to the stage as left; the stage's Back returns to the Story room. */
+async function part15PaperBoatMoment(cell, record) {
+  const { page } = cell;
+  const he = cell.viewport.lang === 'he';
+  await cell.go();
+  await atValley(page);
+  await portal(cell, 'story');
+  await page.locator('[data-studio3-spot="boat"]').click({ force: true });
+  await cell.press(page.locator('[data-studio3-open="boat"]'));
+  await waitView(page, 'studio-game:paper-boat', 'story/boat');
+  await page.locator('[data-studio-phase]').waitFor();
+  if (await page.locator('[data-studio-start]').count()) await cell.press(page.locator('[data-studio-start]'));
+  const root = page.locator('[data-adventure="paper-boat"]');
+  await root.waitFor({ state: 'visible' });
+  await pauseMakerClock(page);
+  const advance = ms => page.clock.runFor(ms);
+  const until = async (selector, budget, label) => {
+    for (let t = 0; t <= budget; t += 250) { if (await page.locator(selector).count()) return; await advance(250); }
+    assert.fail(`Paper Boat: ${label} within ${budget} ms of game time`);
+  };
+  const skip = page.locator('[data-play-skip]');
+  if (await skip.count()) { await cell.press(skip.first()); await advance(300); }
+  await until('[data-pb-boat-button]', 10_000, 'the book opens');
+  assert.equal(await page.locator('[data-pb-moment]').count(), 0, 'Paper Boat: no Play this moment before the moment is played');
+  await page.locator('[data-pb-boat-button]').focus();
+  await page.locator('[data-pb-boat-button]').press('Enter');
+  await until('[data-pb-moment]', 50_000, 'a played spread offers Play this moment');
+  const door = page.locator('[data-pb-moment]');
+  assert.equal(((await door.textContent()) ?? '').trim(), he ? 'לשחק את הרגע' : 'Play this moment', 'Paper Boat: the board\'s words for the door');
+  await shot(cell, 'paper-boat-moment');
+  await cell.press(door);
+  await page.clock.resume();
+  await waitView(page, 'studio-stage', 'Play this moment');
+  const stage = page.locator('[data-studio3-stage]');
+  await stage.waitFor();
+  assert.equal(await page.locator('[data-stage-spot="middle"] [data-stage-prop="boat"]').count(), 1, 'Play this moment: the boat stands on the stage');
+  assert.equal(await page.locator('[data-stage-tray="boat"]').count(), 1, 'Play this moment: the boat joins the tray');
+  assert.equal(((await page.locator('[data-stage-say]').textContent()) ?? '').trim(), he ? 'סירת הנייר מפליגה אל הבמה! מוסיפים חפצים, ואז מציגים.' : 'The paper boat sails onto the stage! Add props, then act it out.', 'Play this moment: the guide greets the boat');
+  await expectBackTo(cell, 'story', 'Story Stage from the Paper Boat');
+  await minTarget(page.locator('[data-stage-tray]:not([data-out]), [data-stage-spot], [data-stage-act], [data-stage-boat]'), 'Story Stage with the boat');
+  await noOverflow(page, 'Story Stage with the boat');
+  await cell.press(page.locator('[data-stage-act]'));
+  assert.equal(await stage.getAttribute('data-studio3-stage'), 'acting', 'The boat acts its part');
+  await shot(cell, 'story-stage-boat');
+  await cell.press(page.locator('[data-stage-boat]'));
+  await waitView(page, 'studio-game:paper-boat', 'Make a boat');
+  await expectBackTo(cell, 'stage', 'Make a boat');
+  await barBack(cell);
+  await waitView(page, 'studio-stage', 'Back from Make a boat');
+  await stage.waitFor();
+  assert.equal(await page.locator('[data-stage-spot="middle"] [data-stage-prop="boat"]').count(), 1, 'Back from Make a boat: the stage is as the child left it');
+  await barBack(cell);
+  await atRoom(page, 'story');
+  record.part15 = { moment: 'boat', makeBoat: true, back: 'story' };
 }
 
 async function part3Garage(cell, record) {
@@ -1470,6 +1571,7 @@ const runs = [
   [11, 'continue-dance', (cell, record) => part11ContinueResume(cell, record, 'dance'), { made: 'dance' }],
   [12, 'world-tiles', part12WorldTiles, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
   [14, 'cozy-kept', part14CozyKept, { made: 'cozy' }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [15, 'paper-boat-moment', part15PaperBoatMoment, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
 try {

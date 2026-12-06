@@ -104,6 +104,7 @@ export function BookEnd({
   initialGrownUp = false,
   goodnight = false,
   compact = false,
+  playMoment,
 }: {
   book: AnyBook;
   lang: BookLang;
@@ -120,6 +121,9 @@ export function BookEnd({
   goodnight?: boolean;
   /** Compact paper pages keep all closing actions at 56px or larger. */
   compact?: boolean;
+  /** KS-05 joins (A2-09, kid mode only): "Play this moment" takes the book onto Story Stage
+   *  (Read → Play → Make → Return). Never at bedtime: the goodnight ending only closes. */
+  playMoment?: { label: string; onPlay: () => void };
 }) {
   const [open, setOpen] = useState(initialGrownUp);
   const last = book.pages[book.pages.length - 1];
@@ -164,6 +168,11 @@ export function BookEnd({
         {!goodnight && (
           <KidToy tone="go" size="l" glyph="replay" data-book-read-again="" onClick={onReadAgain}>
             {bookString("readAgain", lang)}
+          </KidToy>
+        )}
+        {!goodnight && playMoment && (
+          <KidToy tone="sapphire" size="l" glyph="celebration" data-book-play-moment="" onClick={playMoment.onPlay}>
+            {playMoment.label}
           </KidToy>
         )}
         <KidToy tone="paper" size="l" glyph="close" data-book-end-close="" onClick={onClose}>

@@ -11,6 +11,8 @@ const h = vi.hoisted(() => {
   const sound = () => vi.fn((..._args: unknown[]): boolean => true);
   const names = ['swish', 'thup', 'pops', 'tick', 'lap', 'chime', 'ring', 'spray', 'creak', 'bump', 'gust', 'rumble', 'bell', 'lamp', 'poke', 'toy', 'home', 'close', 'rain', 'stopAll', 'dispose'] as const;
   return { cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: 'en',
+    /** A2-09: the Story Stage door the overlay provides (StageDoorContext); null = no door. */
+    door: null as null | { playMoment?: () => void },
     play: { tap: sound(), pick: sound(), place: sound(), back: sound(), chapter: sound(), setPiece: sound(), ambience: sound(), note: sound(), breath: sound(), stop: vi.fn(), dispose: vi.fn() },
     audio: Object.fromEntries(names.map(name => [name, vi.fn()])) as Record<(typeof names)[number], ReturnType<typeof vi.fn>> };
 });
@@ -26,6 +28,7 @@ vi.mock('react', async original => {
     useState(initial: any) { const slot = h.slots[h.cursor++] ??= { value: typeof initial === 'function' ? initial() : initial }; return [slot.value, (next: any) => { slot.value = typeof next === 'function' ? next(slot.value) : next; }]; },
     useRef(initial: any) { return (h.slots[h.cursor++] ??= { value: { current: initial } }).value; },
     useId() { return 'pb'; },
+    useContext() { return h.door; },
     useCallback(fn: unknown) { h.cursor++; return fn; },
     useEffect: effect, useLayoutEffect: effect,
   };
@@ -161,7 +164,7 @@ describe('The Paper Boat, read from cover to cover', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
     vi.stubGlobal('requestAnimationFrame', (frame: (time: number) => void) => setTimeout(() => frame(performance.now()), 16));
     vi.stubGlobal('cancelAnimationFrame', (id: ReturnType<typeof setTimeout>) => clearTimeout(id));
-    h.slots = []; h.cursor = 0;
+    h.slots = []; h.cursor = 0; h.door = null;
     for (const fn of [...Object.values(h.audio), ...Object.values(h.play)]) fn.mockClear();
     vi.stubGlobal('document', { hidden: false, addEventListener() {}, removeEventListener() {} });
     vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} });
@@ -189,5 +192,39 @@ describe('The Paper Boat, read from cover to cover', () => {
     expect(of(tree, HudQuest)!.props.steps.some((s: { done: boolean }) => s.done)).toBe(false);
     expect(h.audio.ring.mock.calls.length).toBe(first);
     expect(String(root(tree).props['data-pb-stream'])).not.toBe(stones);
+  });
+  /** A2-09 (KS-05 joins): a spread the child has played hands off to "Play this moment" on Story
+   *  Stage, only where the overlay opened that door; without it the book offers nothing new. */
+  const moment = (tree: Node[]) => tree.find(n => n.type === HudButton && n.props.data?.['data-pb-moment'] !== undefined);
+  it.each(['en', 'he'] as const)('A2-09 in %s: a played spread offers Play this moment, which leaves the book for the stage', lang => {
+    h.lang = lang;
+    const playMoment = vi.fn();
+    h.door = { playMoment };
+    let tree = render();
+    of(tree, PlayOpening)!.props.onDone();
+    tree = until('data-pb-open', true, 6);
+    // not before the moment has been played
+    expect(moment(tree)).toBeUndefined();
+    tree.find(n => n.props['data-pb-boat-button'] !== undefined)!.props.onClick!({ detail: 0 });
+    tree = until('data-pb-rocks', true, 40);
+    const door = moment(tree)!;
+    expect(door, 'the played spread offers the stage').toBeTruthy();
+    expect(door.props.label).toBe(lang === 'he' ? 'לשחק את הרגע' : 'Play this moment');
+    // a finger that went down before the door appeared (held on the wheel) does not lift onto it
+    door.props.onClick!({ detail: 1 });
+    expect(playMoment).not.toHaveBeenCalled();
+    // a keyboard press (detail 0) and a fresh tap open it
+    door.props.onClick!({ detail: 0 });
+    expect(playMoment).toHaveBeenCalledTimes(1);
+    expect(h.audio.stopAll).toHaveBeenCalled();
+  });
+  it('A2-09: without the stage door a played spread offers no Play this moment', () => {
+    h.lang = 'en';
+    let tree = render();
+    of(tree, PlayOpening)!.props.onDone();
+    tree = until('data-pb-open', true, 6);
+    tree.find(n => n.props['data-pb-boat-button'] !== undefined)!.props.onClick!({ detail: 0 });
+    tree = until('data-pb-rocks', true, 40);
+    expect(moment(tree)).toBeUndefined();
   });
 });

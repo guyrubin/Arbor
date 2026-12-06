@@ -119,6 +119,9 @@ export const STUDIO3_GARAGE = {
 export const STUDIO3_STAGE = {
   plate: { src800: `${K3}/story-stage-v30-800.webp`, srcLarge: `${K3}/story-stage-v30.webp`, largeWidth: 1600, aspect: 1600 / 905 },
   props: "/visuals/studio-v2/adventures/story-props-v2.webp",
+  /** A2-09 joins: the Paper Boat's "Play this moment" piece, the boat cell of the shipped
+   *  canal-pieces-v2 sheet (the KS-10 "canal-pieces boat"; same 3 x 2 grid). */
+  moments: "/visuals/studio-v2/adventures/canal-pieces-v2.webp",
 } as const;
 
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */

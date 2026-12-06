@@ -5,6 +5,8 @@
  *  opens, the props wobble) → undo. Nothing is counted or judged; every prop line is authored here,
  *  EN and HE. Pure, so tests can walk every state. No microphone (D7). */
 
+import { FOREST_STORIES, type KindAction } from "../games/adventures/forestStories";
+
 /** The six cells of the shipped story-props-v2 sheet (3 columns x 2 rows), named for what they show. */
 export const STAGE_PROPS = ["blocks", "tower", "map", "basket", "plant", "bench"] as const;
 export type StagePropId = (typeof STAGE_PROPS)[number];
@@ -12,6 +14,35 @@ export type StagePropId = (typeof STAGE_PROPS)[number];
 export const STAGE_PROP_CELL: Record<StagePropId, [number, number]> = {
   blocks: [0, 0], tower: [50, 0], map: [100, 0], basket: [0, 100], plant: [50, 100], bench: [100, 100],
 };
+
+/* ── KS-05 joins (A2-09): a moment from a book, and a scene from Story Theater ──────────────
+ * "Play this moment" (the Paper Boat book) brings the book's own piece onto the stage: the boat,
+ * cut from the shipped canal-pieces-v2 sheet (KS-10 assets: "canal-pieces boat"; same 3 x 2 grid,
+ * the boat is its first cell). It joins the tray for as long as the moment is on this stage. */
+export const STAGE_MOMENTS = ["boat"] as const;
+export type StageMomentProp = (typeof STAGE_MOMENTS)[number];
+/** Anything that can stand on the stage: a kit prop, or a book moment's piece. */
+export type StagePieceId = StagePropId | StageMomentProp;
+export const STAGE_MOMENT_CELL: Record<StageMomentProp, [number, number]> = { boat: [0, 0] };
+export const isKitProp = (p: StagePieceId | null | undefined): p is StagePropId => !!p && (STAGE_PROPS as readonly string[]).includes(p);
+
+/** Story Theater (feelings-forest): each of its scenes stands on the stage as the kit prop its own
+ *  picture is cut from (FeelingsForest's StoryProp uses the same story-props-v2 cells), so the
+ *  theatre's scene choices become authored stage states with no new art. A scene carries only
+ *  which story and which kind way the child chose, to replay it; nothing is counted or judged
+ *  (ruling G10: no metrics on choices), and every way is a valid one. */
+export const STAGE_SCENE_PROP = {
+  tower: "blocks", turn: "tower", "new-path": "map", picnic: "basket", seed: "plant", bench: "bench",
+} as const satisfies Record<string, StagePropId>;
+export type StageSceneStory = keyof typeof STAGE_SCENE_PROP;
+export interface StageScene { story: StageSceneStory; action: KindAction }
+const KIND_ACTIONS: readonly KindAction[] = ["together", "space", "help"];
+export function isStageScene(v: unknown): v is StageScene {
+  if (!v || typeof v !== "object") return false;
+  const { story, action } = v as { story?: unknown; action?: unknown };
+  return typeof story === "string" && Object.prototype.hasOwnProperty.call(STAGE_SCENE_PROP, story)
+    && FOREST_STORIES.some((s) => s.id === story) && KIND_ACTIONS.includes(action as KindAction);
+}
 
 /** The three painted rings on the v30 stage boards, in % of the plate (x centre, y foot line).
  *  Measured on story-stage-v30 (1600 x 905): rings at x 287/513/800 of 800, y 64.5 %. */
@@ -26,26 +57,34 @@ export type StagePhase = "empty" | "picked" | "placed" | "acting";
 
 export interface StageState {
   /** One prop (or none) on each painted spot, in STAGE_SPOTS order. */
-  placed: readonly (StagePropId | null)[];
+  placed: readonly (StagePieceId | null)[];
   /** The prop lifted from the tray, waiting for a spot. */
-  picked: StagePropId | null;
+  picked: StagePieceId | null;
   /** Each placement, newest last, with what the spot held before (Undo walks it back). */
-  history: readonly { spot: number; prev: StagePropId | null }[];
+  history: readonly { spot: number; prev: StagePieceId | null }[];
   acting: boolean;
   /** The last thing that happened, so the guide's line follows it ("back": the stage the child
-   *  left, as they left it, after a puppet, a story or the books). */
-  last: "start" | "pick" | "place" | "undo" | "act" | "full" | "back";
+   *  left, as they left it, after a puppet, a story or the books; "moment": a book's "Play this
+   *  moment" just put its piece on the stage; "scene": a Story Theater scene just came back). */
+  last: "start" | "pick" | "place" | "undo" | "act" | "full" | "back" | "moment" | "scene";
+  /** KS-05 joins: the book moment on this stage (its piece joins the tray). */
+  moment?: StageMomentProp | null;
+  /** KS-05 joins: the Story Theater scene on this stage (its prop plays the scene when acting). */
+  scene?: StageScene | null;
 }
 
 export const STAGE_START: StageState = { placed: [null, null, null], picked: null, history: [], acting: false, last: "start" };
 
 export type StageAction =
-  | { type: "pick"; prop: StagePropId }
+  | { type: "pick"; prop: StagePieceId }
   | { type: "place"; spot: number }
   | { type: "undo" }
   | { type: "act" };
 
-export const isOnStage = (s: StageState, prop: StagePropId): boolean => s.placed.includes(prop);
+export const isOnStage = (s: StageState, prop: StagePieceId): boolean => s.placed.includes(prop);
+/** The tray: the six kit props, then the book moment's piece while a moment is on this stage. */
+export const stageTray = (s: StageState): StagePieceId[] => [...STAGE_PROPS, ...(s.moment ? [s.moment] : [])];
+const inTray = (s: StageState, p: StagePieceId): boolean => isKitProp(p) || s.moment === p;
 export const stageHasProps = (s: StageState): boolean => s.placed.some((p) => p !== null);
 export const stageFull = (s: StageState): boolean => s.placed.every((p) => p !== null);
 
@@ -61,7 +100,7 @@ export function stagePhase(s: StageState): StagePhase {
 export function stageReduce(s: StageState, a: StageAction): StageState {
   switch (a.type) {
     case "pick": {
-      if (isOnStage(s, a.prop)) return s;
+      if (isOnStage(s, a.prop) || !inTray(s, a.prop)) return s;
       return { ...s, picked: s.picked === a.prop ? null : a.prop, acting: false, last: "pick" };
     }
     case "place": {
@@ -69,7 +108,7 @@ export function stageReduce(s: StageState, a: StageAction): StageState {
       const placed = s.placed.slice();
       const prev = placed[a.spot];
       placed[a.spot] = s.picked;
-      const next: StageState = { placed, picked: null, history: [...s.history, { spot: a.spot, prev }], acting: false, last: "place" };
+      const next: StageState = { ...s, placed, picked: null, history: [...s.history, { spot: a.spot, prev }], acting: false, last: "place" };
       return stageFull(next) ? { ...next, last: "full" } : next;
     }
     case "undo": {
@@ -78,7 +117,7 @@ export function stageReduce(s: StageState, a: StageAction): StageState {
       if (!step) return s.acting ? { ...s, acting: false, last: "undo" } : s;
       const placed = s.placed.slice();
       placed[step.spot] = step.prev;
-      return { placed, picked: null, history: s.history.slice(0, -1), acting: false, last: "undo" };
+      return { ...s, placed, picked: null, history: s.history.slice(0, -1), acting: false, last: "undo" };
     }
     case "act":
       return stageHasProps(s) ? { ...s, picked: null, acting: true, last: "act" } : s;
@@ -86,6 +125,31 @@ export function stageReduce(s: StageState, a: StageAction): StageState {
 }
 
 export const canUndo = (s: StageState): boolean => !!s.picked || s.history.length > 0 || s.acting;
+
+/** A piece arriving from outside the stage stands on the middle ring if it is free, else the first
+ *  free ring, else the middle (what stood there goes back to the tray). One placement, so Undo
+ *  takes it back to the tray like any other. A piece already on the stage stays where it is. */
+function standOnStage(s: StageState, piece: StagePieceId): StageState {
+  if (isOnStage(s, piece)) return { ...s, picked: null, acting: false };
+  const middle = Math.floor(s.placed.length / 2);
+  const free = s.placed[middle] === null ? middle : s.placed.findIndex((p) => p === null);
+  const spot = free >= 0 ? free : middle;
+  const placed = s.placed.slice();
+  const prev = placed[spot];
+  placed[spot] = piece;
+  return { ...s, placed, picked: null, acting: false, history: [...s.history, { spot, prev }] };
+}
+
+/** "Play this moment": the book's piece comes onto the stage and joins the tray. Pure. */
+export function stageWithMoment(s: StageState, moment: StageMomentProp): StageState {
+  return { ...standOnStage({ ...s, moment }, moment), last: "moment" };
+}
+
+/** Back from Story Theater: the scene the child last played stands on the stage as its prop, and
+ *  acting plays that scene (the story, then the kind way the child chose). Pure. */
+export function stageWithScene(s: StageState, scene: StageScene): StageState {
+  return { ...standOnStage({ ...s, scene }, STAGE_SCENE_PROP[scene.story]), last: "scene" };
+}
 
 type Lang = "en" | "he";
 
@@ -105,15 +169,20 @@ export interface StoryStageCopy {
   /** KS-05 joins: watch Story Theater from the stage, and go back to the book (My books). */
   watch: string;
   books: string;
+  /** KS-05 joins (A2-09): back to the one book the child pressed "Play this moment" in. */
+  book: string;
+  /** The book's door onto the stage, and the stage's door to the Paper Boat maker (board words). */
+  playMoment: string;
+  makeBoat: string;
   /** The props the child placed, standing on Clay Theatre's set (its group name). */
   onSet: string;
   /** The guide's line for each moment. */
   /** `again`: the neutral cue after an Undo that leaves props on the stage (never the "place"
    *  praise: Undo is a step back, not something to cheer). */
-  say: { start: string; pick: string; place: string; full: string; undo: string; again: string; curtain: string; back: string };
-  propNames: Record<StagePropId, string>;
+  say: { start: string; pick: string; place: string; full: string; undo: string; again: string; curtain: string; back: string; moment: string; scene: string };
+  propNames: Record<StagePieceId, string>;
   /** Each prop's authored part in the show (one line each). */
-  propActs: Record<StagePropId, string>;
+  propActs: Record<StagePieceId, string>;
   spotNames: Record<StageSpotKey, string>;
   /** "<spot>: <prop>" for a filled spot's accessible name. */
   spotWith: (spot: string, prop: string) => string;
@@ -129,6 +198,9 @@ const EN: StoryStageCopy = {
   puppet: "Make a puppet",
   watch: "Watch a story",
   books: "Back to the books",
+  book: "Back to the book",
+  playMoment: "Play this moment",
+  makeBoat: "Make a boat",
   onSet: "Your props from the stage",
   say: {
     start: "Pick a prop from the tray.",
@@ -139,8 +211,10 @@ const EN: StoryStageCopy = {
     again: "Pick a prop, or act it out.",
     curtain: "The curtain opens!",
     back: "Your stage is just as you left it.",
+    moment: "The paper boat sails onto the stage! Add props, then act it out.",
+    scene: "Sprout’s story is on the stage. Act it out!",
   },
-  propNames: { blocks: "Soft blocks", tower: "Block tower", map: "Map", basket: "Picnic basket", plant: "Little plant", bench: "Bench" },
+  propNames: { blocks: "Soft blocks", tower: "Block tower", map: "Map", basket: "Picnic basket", plant: "Little plant", bench: "Bench", boat: "Paper boat" },
   propActs: {
     blocks: "Three soft blocks hop along. Hop, hop, hop!",
     tower: "The tower wobbles… and stands up tall!",
@@ -148,6 +222,8 @@ const EN: StoryStageCopy = {
     basket: "A picnic! Who would like a snack?",
     plant: "A little seed grows, and grows, and grows!",
     bench: "A rest on the bench. Ahh, that’s cozy.",
+    // The board's book line (KS-Prototype bookLine), without "lost" (EN and HE alike): the kid copy firewall bars loss framing.
+    boat: "The little boat sailed past the hills, looking for the parcel.",
   },
   spotNames: { left: "Left of the stage", middle: "Middle of the stage", right: "Right of the stage" },
   spotWith: (spot, prop) => `${spot}: ${prop}`,
@@ -163,6 +239,9 @@ const HE: StoryStageCopy = {
   puppet: "מכינים בובה",
   watch: "צופים בסיפור",
   books: "חוזרים לספרים",
+  book: "חוזרים לספר",
+  playMoment: "לשחק את הרגע",
+  makeBoat: "להכין סירה",
   onSet: "החפצים שלנו מהבמה",
   say: {
     start: "בוחרים חפץ מהמגש.",
@@ -173,8 +252,10 @@ const HE: StoryStageCopy = {
     again: "בוחרים חפץ, או מציגים.",
     curtain: "המסך נפתח!",
     back: "הבמה מחכה בדיוק כמו שהשארנו אותה.",
+    moment: "סירת הנייר מפליגה אל הבמה! מוסיפים חפצים, ואז מציגים.",
+    scene: "הסיפור של נבט על הבמה. מציגים!",
   },
-  propNames: { blocks: "קוביות רכות", tower: "מגדל קוביות", map: "מפה", basket: "סל פיקניק", plant: "צמח קטן", bench: "ספסל" },
+  propNames: { blocks: "קוביות רכות", tower: "מגדל קוביות", map: "מפה", basket: "סל פיקניק", plant: "צמח קטן", bench: "ספסל", boat: "סירת נייר" },
   propActs: {
     blocks: "שלוש קוביות רכות קופצות. הופ, הופ, הופ!",
     tower: "המגדל מתנדנד… ונשאר עומד!",
@@ -182,6 +263,7 @@ const HE: StoryStageCopy = {
     basket: "פיקניק! מי רוצה משהו לנשנש?",
     plant: "זרע קטן גדל, וגדל, וגדל!",
     bench: "נחים רגע על הספסל. איזה נעים.",
+    boat: "הסירה הקטנה הפליגה ליד הגבעות וחיפשה את החבילה.",
   },
   spotNames: { left: "הצד השמאלי של הבמה", middle: "אמצע הבמה", right: "הצד הימני של הבמה" },
   spotWith: (spot, prop) => `${spot}: ${prop}`,
@@ -194,7 +276,7 @@ export function storyStageCopy(lang: Lang): StoryStageCopy {
 /** The placed props in the child's reading order: left to right in English, right to left in
  *  Hebrew. The picture never mirrors (STAGE_SPOTS stay where they are painted), so only the
  *  narration's order follows the language: a Hebrew reader hears the right-hand prop first. */
-export function stageReadingOrder(s: StageState, lang: Lang): StagePropId[] {
+export function stageReadingOrder(s: StageState, lang: Lang): StagePieceId[] {
   const ltr = stagePlacedProps(s);
   return lang === "he" ? ltr.reverse() : ltr;
 }
@@ -212,19 +294,33 @@ export function stageSpotOrder(lang: Lang): number[] {
  *  placed prop's authored part, in the child's reading order across the stage) while acting. */
 export function stageLines(s: StageState, lang: Lang): string[] {
   const c = storyStageCopy(lang);
-  if (s.acting) return [c.say.curtain, ...stageReadingOrder(s, lang).map((p) => c.propActs[p])];
+  if (s.acting) return [c.say.curtain, ...stageReadingOrder(s, lang).flatMap((p) => sceneOf(s, p) ? sceneLines(sceneOf(s, p)!, lang) : [c.propActs[p]])];
   switch (s.last) {
     case "pick": return [s.picked ? c.say.pick : c.say.undo];
     case "place": return [c.say.place];
     case "full": return [c.say.full];
     case "back": return [stageHasProps(s) ? c.say.back : c.say.start];
+    case "moment": return [s.moment && isOnStage(s, s.moment) ? c.say.moment : c.say.start];
+    case "scene": return [s.scene && isOnStage(s, STAGE_SCENE_PROP[s.scene.story]) ? c.say.scene : c.say.start];
     case "undo": return [stageHasProps(s) ? c.say.again : c.say.undo];
     default: return [c.say.start];
   }
 }
 
-/** The props on the stage, left to right (what "Make a puppet" carries to Clay Theatre's set). */
-export const stagePlacedProps = (s: StageState): StagePropId[] => s.placed.filter((p): p is StagePropId => p !== null);
+/** The scene a placed prop plays, when it is the Story Theater scene's own prop. */
+const sceneOf = (s: StageState, p: StagePieceId): StageScene | null => s.scene && STAGE_SCENE_PROP[s.scene.story] === p ? s.scene : null;
+/** A Story Theater scene as the show tells it: Sprout's story, then the kind way the child chose,
+ *  both in the theatre's own authored words (forestStories, EN and HE). */
+export function sceneLines(scene: StageScene, lang: Lang): string[] {
+  const story = FOREST_STORIES.find((f) => f.id === scene.story);
+  return story ? [story.story[lang], story.responses[scene.action][lang]] : [];
+}
+
+/** The pieces on the stage, left to right. */
+export const stagePlacedProps = (s: StageState): StagePieceId[] => s.placed.filter((p): p is StagePieceId => p !== null);
+/** The kit props on the stage, left to right (what "Make a puppet" carries to Clay Theatre's set:
+ *  its set draws only the story-props-v2 sheet, so a book moment's piece stays on the stage). */
+export const stageKitProps = (s: StageState): StagePropId[] => s.placed.filter(isKitProp);
 
 /* ── the stage the child left (device-local, this tab only) ─────────────────────────────────
  * "Make a puppet", "Watch a story" and "Back to the books" leave the stage; coming back finds it
@@ -232,30 +328,43 @@ export const stagePlacedProps = (s: StageState): StagePropId[] => s.placed.filte
  * a creation (nothing to export). It is still about one child, so the key carries the child id as
  * its own dot segment and erasing that child removes it (lib/childLocalState sweeps both storages;
  * childLocalState.test.ts pins this key and the garage's). Only the placed props and their Undo
- * history are kept; a show or a lifted prop is not. */
+ * history are kept, with the book moment on the stage and the Story Theater scene (which story and
+ * which kind way, to replay it: never a count); a show or a lifted prop is not. The same key
+ * carries a moment or a scene into the stage (A2-09 joins), so no new store is added. */
 const draftKey = (childId: string) => `arbor.kids.stageDraft.${childId}`;
 const isProp = (p: unknown): p is StagePropId => typeof p === "string" && (STAGE_PROPS as readonly string[]).includes(p);
+const isMoment = (p: unknown): p is StageMomentProp => typeof p === "string" && (STAGE_MOMENTS as readonly string[]).includes(p);
 
 /** A saved stage, checked (an old or broken value is ignored). Pure. */
 export function decodeStageDraft(raw: string | null): StageState | null {
   if (!raw) return null;
   try {
-    const v = JSON.parse(raw) as { placed?: unknown; history?: unknown };
-    if (!Array.isArray(v.placed) || v.placed.length !== STAGE_SPOTS.length || !v.placed.every((p) => p === null || isProp(p))) return null;
-    const placed = v.placed as (StagePropId | null)[];
+    const v = JSON.parse(raw) as { placed?: unknown; history?: unknown; moment?: unknown; scene?: unknown; arrive?: unknown };
+    const moment = isMoment(v.moment) ? v.moment : null;
+    const scene = isStageScene(v.scene) ? { story: v.scene.story, action: v.scene.action } : null;
+    // A moment's piece is only valid while its moment is on this stage.
+    const piece = (p: unknown): p is StagePieceId => isProp(p) || (moment !== null && p === moment);
+    if (!Array.isArray(v.placed) || v.placed.length !== STAGE_SPOTS.length || !v.placed.every((p) => p === null || piece(p))) return null;
+    const placed = v.placed as (StagePieceId | null)[];
     if (new Set(placed.filter(Boolean)).size !== placed.filter(Boolean).length) return null;
-    const history = Array.isArray(v.history) ? v.history.filter((h): h is { spot: number; prev: StagePropId | null } =>
+    const history = Array.isArray(v.history) ? v.history.filter((h): h is { spot: number; prev: StagePieceId | null } =>
       !!h && typeof h === "object" && Number.isInteger((h as { spot: unknown }).spot) && (h as { spot: number }).spot >= 0 && (h as { spot: number }).spot < STAGE_SPOTS.length
-      && ((h as { prev: unknown }).prev === null || isProp((h as { prev: unknown }).prev))) : [];
-    return { placed, picked: null, history, acting: false, last: placed.some(Boolean) ? "back" : "start" };
+      && ((h as { prev: unknown }).prev === null || piece((h as { prev: unknown }).prev))) : [];
+    // An arrival (a book moment or a Story Theater scene) is greeted once, by its own line.
+    const arrive = v.arrive === "moment" && moment ? "moment" : v.arrive === "scene" && scene ? "scene" : null;
+    return { placed, picked: null, history, acting: false, last: arrive ?? (placed.some(Boolean) ? "back" : "start"), moment, scene };
   } catch { return null; }
 }
 export function encodeStageDraft(s: StageState): string {
-  return JSON.stringify({ placed: s.placed, history: s.history });
+  const arrive = s.last === "moment" || s.last === "scene" ? s.last : undefined;
+  return JSON.stringify({ placed: s.placed, history: s.history, ...(s.moment ? { moment: s.moment } : {}), ...(s.scene ? { scene: s.scene } : {}), ...(arrive ? { arrive } : {}) });
 }
 export function readStageDraft(childId: string): StageState | null {
   try { return decodeStageDraft(typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(draftKey(childId))); } catch { return null; }
 }
+/** The stage as it is left: an arrival's greeting is said once, so coming back again finds the
+ *  stage "as you left it" (the plain back line), not the arrival line a second time. */
+export const settledStage = (s: StageState): StageState => (s.last === "moment" || s.last === "scene" ? { ...s, last: "back" } : s);
 export function writeStageDraft(childId: string, s: StageState): void {
   try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(draftKey(childId), encodeStageDraft(s)); } catch { /* storage unavailable: the stage lives for this view */ }
 }

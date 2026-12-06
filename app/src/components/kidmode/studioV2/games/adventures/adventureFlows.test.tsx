@@ -4,7 +4,9 @@ import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type Slot = { value?: any; deps?: readonly unknown[]; cleanup?: () => void };
 const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: 'en', muted: false, hush: null as null | (() => void),
-  audio: { sequence: vi.fn(() => true), play: vi.fn(() => true), stop: vi.fn(), dispose: vi.fn() }, say: vi.fn(), sound: vi.fn() }));
+  audio: { sequence: vi.fn(() => true), play: vi.fn(() => true), stop: vi.fn(), dispose: vi.fn() }, say: vi.fn(), sound: vi.fn(),
+  /** A2-09: the Story Stage door the overlay provides (StageDoorContext); null = no door. */
+  door: null as null | { scene?: (scene: unknown) => void } }));
 vi.mock('react', async original => {
   const actual = await original<typeof import('react')>();
   return { ...actual,
@@ -15,6 +17,7 @@ vi.mock('react', async original => {
       h.slots[index] = { value: callback, deps }; return callback;
     },
     useRef(initial: any) { return (h.slots[h.cursor++] ??= { value: { current: initial } }).value; },
+    useContext() { return h.door; },
     useEffect(effect: () => void | (() => void), deps: readonly unknown[]) {
       const index = h.cursor++, old = h.slots[index];
       if (old?.deps?.length === deps.length && old.deps.every((v, i) => Object.is(v, deps[i]))) return;
@@ -47,7 +50,7 @@ function clickButton(tree: unknown, text: string) { const b = button(tree, text)
 function clickCell(tree: unknown, cell: number) { const b = nodes(tree).find(n => n.props['data-cell'] === cell)!; expect(b.props.disabled).not.toBe(true); b.props.onClick!(); }
 const finished = (tree: unknown) => nodes(tree).some(n => n.type === GameFinish);
 beforeEach(() => {
-  h.cursor=0;h.slots=[];h.effects=[];h.lang='en';h.muted=false;h.hush=null;vi.clearAllMocks();vi.useFakeTimers();vi.spyOn(Math,'random').mockReturnValue(0);
+  h.cursor=0;h.slots=[];h.effects=[];h.lang='en';h.muted=false;h.hush=null;h.door=null;vi.clearAllMocks();vi.useFakeTimers();vi.spyOn(Math,'random').mockReturnValue(0);
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 afterEach(() => { h.slots.forEach(s => s.cleanup?.()); vi.useRealTimers(); vi.restoreAllMocks();vi.unstubAllGlobals(); });
@@ -156,4 +159,26 @@ it('offering company does not turn a difficult feeling into a victory pose', () 
  const joyful=['excited','proud'].includes(story.feeling);
  expect(nodes(tree).find(n=>n.type===AdventureSprout)!.props.action).toBe(joyful?'celebrate':'comfort');
  expect(nodes(tree).find(n=>n.type===StudioPlayHero)!.props.celebrate).toBe(joyful);
+});
+describe.each(['en','he'] as const)('A2-09 Story Theater scene hand-over to Story Stage (%s)', lang => {
+  it('opened from the stage, the scene played goes back as which story and which kind way only (no feeling guess, no count)', () => {
+    h.lang=lang;const scene=vi.fn();h.door={ scene };let tree=render(FeelingsForest);
+    const story=FOREST_STORIES.find(s=>words(tree).includes(s.story[lang]))!;
+    const wrong=nodes(tree).find(n=>n.type==='button'&&n.props['data-feeling']&&n.props['data-feeling']!==story.feeling)!;
+    wrong.props.onClick!();tree=render(FeelingsForest);
+    clickButton(tree,FEELING_NAMES[story.feeling][lang]);tree=render(FeelingsForest);
+    // naming the feeling hands nothing over; only a chosen kind way makes a scene
+    expect(scene).not.toHaveBeenCalled();
+    const actions=nodes(tree).filter(n=>n.type==='button'&&n.props.children instanceof Array&&words(n.props.children).length>0);
+    actions[1].props.onClick!();
+    expect(scene).toHaveBeenCalledTimes(1);
+    expect(scene.mock.calls[0][0]).toEqual({ story: story.id, action: 'space' });
+  });
+  it('without the stage door nothing is handed over', () => {
+    h.lang=lang;let tree=render(FeelingsForest);
+    const story=FOREST_STORIES.find(s=>words(tree).includes(s.story[lang]))!;
+    clickButton(tree,FEELING_NAMES[story.feeling][lang]);tree=render(FeelingsForest);
+    const actions=nodes(tree).filter(n=>n.type==='button'&&n.props.children instanceof Array&&words(n.props.children).length>0);
+    expect(()=>actions[0].props.onClick!()).not.toThrow();
+  });
 });

@@ -92,6 +92,8 @@ export interface BookReaderProps {
   onComplete?: () => void;
   /** Optional private-save retry, fitted between the existing close/sound toys. */
   progressNotice?: ReactNode;
+  /** KS-05 joins (A2-09): the END screen's "Play this moment" (kid mode, Story room open). */
+  playMoment?: { label: string; onPlay: () => void };
   /** Test seam: the stage size before it is measured. */
   initialBox?: Box;
   /** The child's hero sheet with its manifest read (loadHeroSheet); default =
@@ -176,6 +178,7 @@ export function BookReader({
   onProgress,
   onComplete,
   progressNotice,
+  playMoment,
   initialBox,
   sheet: sheetProp,
   prints = true,
@@ -685,7 +688,7 @@ export function BookReader({
                     setHoldUntil(0);
                     prompted.current = null;
                     dispatch({ type: "toCover" });
-                  }} onClose={onClose} goodnight={readMode === "bedtime"} />
+                  }} onClose={onClose} goodnight={readMode === "bedtime"} playMoment={playMoment} />
                 ) : onCover ? (
                   <div className="bk-cover-words" ref={wordsRef}>
                     <h1 className="bk-title" style={{ fontSize: px(layout.titlePx) }}>

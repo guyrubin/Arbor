@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { Anchor, ArrowLeft, ArrowRight, BookOpen, CloudRain, Flower2, Lamp, RotateCcw, RotateCw } from 'lucide-react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Anchor, ArrowLeft, ArrowRight, BookOpen, CloudRain, Drama, Flower2, Lamp, RotateCcw, RotateCw } from 'lucide-react';
 import { useLanguage } from '../../../../../../context/LanguageContext';
 import { GameFinish, GameShell } from '../../../../game/GameShell';
 import { kidHush } from '../../../../audio/kidAudio';
@@ -21,6 +21,8 @@ import { PaperWheel, WHEEL_BOX } from './PaperBoatWheel';
 import { createBoatAudio, type BoatAudio } from './paperBoatAudio';
 import { Boat, HintHand, PAPER_GRAIN, WATER_DEEP, WATER_LIGHT } from './PaperBoatArt';
 import { KIT_ROOM, KIT_TABLE, spreadArt } from './paperBoatKit';
+import { StageDoorContext } from '../../../studio3/stageHandoff';
+import { storyStageCopy } from '../../../studio3/storyStageModel';
 import '../makerPalette.css';
 import './paperBoat.css';
 
@@ -79,6 +81,9 @@ const coverRise = (f: Fit, scale: number, lifting: boolean) => {
 export default function PaperBoat() {
   const { uiLang } = useLanguage(); const lang = uiLang === 'he' ? 'he' : 'en';
   const w = PAPER_BOAT_COPY[lang], shared = ADVENTURE_COPY[lang];
+  // KS-05 joins (A2-09): a spread the child has played hands off to "Play this moment" on Story
+  // Stage, with the boat as a stage prop. Only where the overlay opened the door (3.0, Story room open).
+  const stageDoor = useContext(StageDoorContext);
   const dir: Dir = lang === 'he' ? 'rtl' : 'ltr', order = pageOrder(dir);
   const reduced = useReducedMotion();
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
@@ -129,6 +134,10 @@ export default function PaperBoat() {
   const lastInput = useRef(-99);
   const closing = useRef<number | null>(null);
   const quietClick = useRef(0);
+  /** A2-09: when the last press began, and when "Play this moment" appeared (a finger already down
+   *  on the wheel when the storm calms must not lift onto the new door). */
+  const downAt = useRef(-1);
+  const momentAt = useRef<number | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audio = useRef<BoatAudio | null>(null);
   const sound = useRef<PlaySound | null>(null);
@@ -613,13 +622,15 @@ export default function PaperBoat() {
     const Orientation = (globalThis as { DeviceOrientationEvent?: { requestPermission?: unknown } }).DeviceOrientationEvent;
     const tiltFree = !!Orientation && typeof Orientation.requestPermission !== 'function';
     window.addEventListener('pointermove', pointer, { passive: true });
+    const pressed = () => { downAt.current = now(); };
+    window.addEventListener('pointerdown', pressed, { capture: true, passive: true });
     if (tiltFree) window.addEventListener('deviceorientation', lean, { passive: true });
     say(w.coach.open);
     const settleShot = setTimeout(() => setShot({ x: 0.5, y: 0.5, zoom: 1.04 }), 80);
     if (typeof Image !== 'undefined') for (const src of [...spreadArt(0), ...spreadArt(1)]) { const img = new Image(); img.src = src; }
     return () => {
       cancelAnimationFrame(raf); clearTimeout(settleShot); if (toastTimer.current) clearTimeout(toastTimer.current);
-      document.removeEventListener('visibilitychange', visibility); window.removeEventListener('pointermove', pointer); if (tiltFree) window.removeEventListener('deviceorientation', lean);
+      document.removeEventListener('visibilitychange', visibility); window.removeEventListener('pointermove', pointer); window.removeEventListener('pointerdown', pressed, { capture: true }); if (tiltFree) window.removeEventListener('deviceorientation', lean);
       instance.dispose(); play.dispose(); audio.current = null; sound.current = null; readings += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -701,6 +712,13 @@ export default function PaperBoat() {
   const showNext = settled && canTurn(b, 'next');
   const showBack = settled && canTurn(b, 'back') && !finale && !wheelOut;
   const showEnd = settled && canFinish(b) && homeDone && !finale;
+  const showMoment = !!stageDoor?.playMoment && settled && !covered && !finale && spreadDone(b, spread);
+  if (!showMoment) momentAt.current = null; else if (momentAt.current === null) momentAt.current = now();
+  /** Only a press that began after the door appeared opens it (a keyboard press always does). */
+  const playMoment = (event?: { detail?: number }) => {
+    if (event?.detail && momentAt.current !== null && downAt.current < momentAt.current) return;
+    leave(); stageDoor?.playMoment?.();
+  };
   const Forward = dir === 'rtl' ? ArrowLeft : ArrowRight, Backward = dir === 'rtl' ? ArrowRight : ArrowLeft;
   const toys = settled && !finale ? toyTargets(spread, liveScene).map(toy => ({ toy, at: project(toy.x, toy.y, toy.z) })).sort((p, q) => p.toy.y - q.toy.y) : [];
   // An arriving spread's pieces stand only part of the way until its page has landed.
@@ -791,6 +809,7 @@ export default function PaperBoat() {
             {wheelOut && (dir === 'rtl' ? <HudButton label={w.steerRight} icon={<RotateCw aria-hidden="true" />} iconOnly disabled={!playable} onClick={() => turnWheel(wheelAngle + 30)} data={{ 'data-pb-steer': 'right' }} /> : <HudButton label={w.steerLeft} icon={<RotateCcw aria-hidden="true" />} iconOnly disabled={!playable} onClick={() => turnWheel(wheelAngle - 30)} data={{ 'data-pb-steer': 'left' }} />)}
             {wheelOut && <PaperWheel angle={wheelAngle} nudge={nudge} enabled={playable} tucked={!playable} marks={wheelSpread === 2 ? 'steadyBand' : 'lanes'} steady={steady || (wheelSpread === 2 && b.storm.calmed)} calm={calmShown.current} aim={aim} label={w.wheel} valueText={valueText} onTurn={turnWheel} onHold={value => { held.current = value; touch(); if (value) { gust.current = null; sound.current?.pick(); buzz(); } }} />}
             {wheelOut && (dir === 'rtl' ? <HudButton label={w.steerLeft} icon={<RotateCcw aria-hidden="true" />} iconOnly disabled={!playable} onClick={() => turnWheel(wheelAngle - 30)} data={{ 'data-pb-steer': 'left' }} /> : <HudButton label={w.steerRight} icon={<RotateCw aria-hidden="true" />} iconOnly disabled={!playable} onClick={() => turnWheel(wheelAngle + 30)} data={{ 'data-pb-steer': 'right' }} />)}
+            {showMoment && <HudButton label={storyStageCopy(lang).playMoment} icon={<Drama aria-hidden="true" />} onClick={playMoment} data={{ 'data-pb-moment': '' }} />}
             {showBack && <HudButton label={w.back} icon={<Backward aria-hidden="true" />} iconOnly onClick={() => startTurn('back')} data={{ 'data-pb-turn': 'back' }} />}
             {showNext && <HudButton label={w.next} icon={<Forward aria-hidden="true" />} tone="go" size="l" cue onClick={() => startTurn('next')} data={{ 'data-pb-turn': 'next' }} />}
             {showEnd && <HudButton label={w.end} icon={<BookOpen aria-hidden="true" />} tone="go" size="l" cue onClick={finish} data={{ 'data-pb-turn': 'end' }} />}

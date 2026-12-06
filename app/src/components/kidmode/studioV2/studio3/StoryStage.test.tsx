@@ -12,8 +12,9 @@ vi.mock("../../../../context/LanguageContext", () => ({ useLanguage: () => ({ ui
 vi.mock("../../audio/kidAudio", () => ({ kidSfx: () => undefined, kidSay: () => 0, useKidReadAloudMuted: () => false, onKidHush: () => () => {}, kidHush: () => undefined }));
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
 
-import StoryStage, { STORY_STAGE_WATCH } from "./StoryStage";
-import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, storyStageCopy, type StageState } from "./storyStageModel";
+import StoryStage, { STORY_STAGE_BOAT, STORY_STAGE_WATCH } from "./StoryStage";
+import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, stageWithMoment, stageWithScene, storyStageCopy, type StageState } from "./storyStageModel";
+import { FOREST_STORIES } from "../games/adventures/forestStories";
 import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
 import { originWords } from "./studio3Origin";
 import { stagePropSpots } from "../games/makers/clayTheatre/clayTheatreRules";
@@ -23,8 +24,8 @@ const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
 const noop = () => {};
 /** `null`: no initial stage (the child's saved one, or empty); `books: false`: no books door;
  *  `fromBooks`: the child arrived from My books; `back`: the real origin's Back words. */
-const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined } = {}) =>
-  renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
+const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined, book = false } = {}) =>
+  renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} onBook={book ? noop : undefined} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
 
 beforeEach(() => { h.lang = "en"; h.age = 4; });
 
@@ -159,6 +160,63 @@ describe("StoryStage render", () => {
     expect(stagePropSpots(cloth, 9)).toHaveLength(3);
   });
   it("the art it draws is on disk", () => {
-    for (const p of [STUDIO3_STAGE.plate.src800, STUDIO3_STAGE.plate.srcLarge, STUDIO3_STAGE.props]) expect(existsSync(path.join(PUBLIC, p)), p).toBe(true);
+    for (const p of [STUDIO3_STAGE.plate.src800, STUDIO3_STAGE.plate.srcLarge, STUDIO3_STAGE.props, STUDIO3_STAGE.moments]) expect(existsSync(path.join(PUBLIC, p)), p).toBe(true);
+  });
+  it("A2-09 Paper Boat: Play this moment stands the boat on the stage, in the tray, with Make a boat, in both languages", () => {
+    expect(STORY_STAGE_BOAT).toBe("paper-boat");
+    h.age = 6;
+    const s = stageWithMoment(STAGE_START, "boat");
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const c = storyStageCopy(lang);
+      const html = render(s);
+      expect(html).toMatch(/data-stage-spot="middle"[^>]*>.*?data-stage-prop="boat"/);
+      expect(html.match(/data-stage-tray="/g)).toHaveLength(7);
+      expect(html).toContain(`url(${STUDIO3_STAGE.moments})`);
+      expect(html).toContain("data-stage-boat");
+      expect(html).toContain(c.makeBoat);
+      expect(html).toContain(c.say.moment);
+      expect(html).toContain(`aria-label="${c.spotWith(c.spotNames.middle, c.propNames.boat)}"`);
+    }
+    expect(storyStageCopy("he").makeBoat).toBe("להכין סירה");
+    expect(storyStageCopy("he").playMoment).toBe("לשחק את הרגע");
+    // no moment: no boat in the tray and no Make a boat (the board's stage: Undo, Act it out, Make a puppet)
+    const plain = render();
+    expect(plain).not.toContain("data-stage-boat");
+    expect(plain).not.toContain('data-stage-prop="boat"');
+  });
+  it("A2-09 Paper Boat: Make a boat follows the catalogue (hidden, not locked, where the maker does not fit)", () => {
+    h.age = 2;
+    expect(render(stageWithMoment(STAGE_START, "boat"))).not.toContain("data-stage-boat");
+  });
+  it("A2-09 Read → Play → Make → Return: Back to the book takes the place of the other way back", () => {
+    h.age = 6;
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const room = originWords({ kind: "inRoom", room: "story" }, lang).back;
+      const html = render(STAGE_START, { fromBooks: true, back: room, book: true });
+      expect(html).toContain("data-stage-book=");
+      expect(html).toContain(storyStageCopy(lang).book);
+      expect(html).not.toContain("data-stage-books");
+      expect(html).not.toContain("data-stage-back");
+      // the way to make something stays on the stage (Make a puppet)
+      expect(html).toContain("data-stage-puppet");
+    }
+  });
+  it("A2-09 Story Theater: the scene played comes back as the stage's state and the show plays it", () => {
+    h.age = 6;
+    const picnic = FOREST_STORIES.find((f) => f.id === "picnic")!;
+    const s = stageWithScene(STAGE_START, { story: "picnic", action: "help" });
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const html = render(s);
+      expect(html).toMatch(/data-stage-spot="middle"[^>]*>.*?data-stage-prop="basket"/);
+      expect(html).toContain(storyStageCopy(lang).say.scene);
+      const acting = render(stageReduce(s, { type: "act" }));
+      expect(acting).toContain(picnic.story[lang].replace(/"/g, "&quot;"));
+      expect(acting).toContain(picnic.responses.help[lang].replace(/"/g, "&quot;"));
+      // nothing on the stage grades the choice
+      expect(acting).not.toMatch(/score|correct|wrong|נכון|טעות/i);
+    }
   });
 });

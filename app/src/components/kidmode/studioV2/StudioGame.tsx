@@ -35,7 +35,7 @@ import { StudioPlaceContext, StudioResumeContext } from './studioPlace';
 import { peekStudio3Resume, spendStudio3Resume } from './studio3/studio3Continue';
 import { STUDIO3_ROOM_PLATES, studio3Host, type Studio3RoomId } from '../../../lib/studio3Art';
 import type { StagePropId } from './studio3/storyStageModel';
-import { StageHandoffContext } from './studio3/stageHandoff';
+import { StageDoorContext, StageHandoffContext, type StageDoor } from './studio3/stageHandoff';
 import type { StudioOriginWords } from './studio3/studio3Origin';
 import { useGameVoice } from '../game/useGameVoice';
 import { StudioGameBackContext, useStudioGameBack } from './studioGameBack';
@@ -94,16 +94,19 @@ interface StudioGameProps {
   origin?: StudioOriginWords;
   /** KS-05: Clay Theatre opened by Story Stage's "Make a puppet" stands the placed props on its set. */
   stageProps?: readonly StagePropId[];
+  /** KS-05 joins (A2-09): the game's door onto Story Stage (the Paper Boat's "Play this moment",
+   *  Story Theater's scene hand-over). Absent where the join does not apply. */
+  stageDoor?: StageDoor;
 }
 
 /** Owner, child and activity changes retire the old play session immediately. */
-export function StudioGame({ activityId, onBack, origin, stageProps }: StudioGameProps) {
+export function StudioGame({ activityId, onBack, origin, stageProps, stageDoor }: StudioGameProps) {
   const { childProfile } = useArbor();
   const { user } = useAuth();
-  return <StudioGameSession key={JSON.stringify([user?.uid ?? "local", childProfile.id, activityId])} activityId={activityId} onBack={onBack} origin={origin} stageProps={stageProps} />;
+  return <StudioGameSession key={JSON.stringify([user?.uid ?? "local", childProfile.id, activityId])} activityId={activityId} onBack={onBack} origin={origin} stageProps={stageProps} stageDoor={stageDoor} />;
 }
 
-export function StudioGameSession({ activityId, onBack, origin, stageProps }: StudioGameProps) {
+export function StudioGameSession({ activityId, onBack, origin, stageProps, stageDoor }: StudioGameProps) {
   const { childProfile } = useArbor();
   const { user } = useAuth();
   const { uiLang } = useLanguage();
@@ -251,7 +254,9 @@ export function StudioGameSession({ activityId, onBack, origin, stageProps }: St
           <Suspense fallback={<KidStageFallback worldId={activityId} studio />}>
             <StudioResumeContext.Provider value={resume && round === 0}>
               <StageHandoffContext.Provider value={activityId === "clay-theatre" && stageProps?.length ? stageProps : null}>
-                <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+                <StageDoorContext.Provider value={stageDoor ?? null}>
+                  <Component key={round} {...(activityId === "mimic" ? { onBack } : {})} />
+                </StageDoorContext.Provider>
               </StageHandoffContext.Provider>
             </StudioResumeContext.Provider>
           </Suspense>

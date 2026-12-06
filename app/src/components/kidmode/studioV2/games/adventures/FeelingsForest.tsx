@@ -1,5 +1,5 @@
 import { NEXT_GAME_COPY } from "../../../../../lib/i18nGameNext";
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { AdventureSprout, useAdventureVoice } from './AdventureGuide';
 import { FeelingSprite } from './AdventureSprite';
 import { StudioAdventureScene } from '../../StudioAdventureScene';
@@ -14,6 +14,8 @@ import { AdventureHeading, AdventureSteps } from './AdventureShared';
 import { ADVENTURE_COPY } from './adventureCopy';
 import { defaultChallenge, shuffled } from './adventureRules';
 import { ACTION_NAMES, FEELING_NAMES, FOREST_STORIES, type Feeling, type KindAction } from './forestStories';
+import { StageDoorContext } from '../../studio3/stageHandoff';
+import { isStageScene } from '../../studio3/storyStageModel';
 
 const ACTION_GLYPHS = { together: Heart, space: HandHeart, help: HelpCircle };
 export default function FeelingsForest() {
@@ -24,6 +26,9 @@ export default function FeelingsForest() {
   const [round, setRound] = useState(0); const [phase, setPhase] = useState<'feeling' | 'support' | 'outcome' | 'done'>('feeling');
   const [action, setAction] = useState<KindAction>('together'); const [status, setStatus] = useState('');
   const story = stories[round];
+  // KS-05 joins (A2-09): opened from Story Stage, the scene the child plays goes back onto the stage
+  // (which story and which kind way; every way is valid and nothing is counted, ruling G10).
+  const stageDoor = useContext(StageDoorContext);
   const joyful = story.feeling === 'excited' || story.feeling === 'proud';
   const ActionGlyph = ACTION_GLYPHS[action];
   const [order] = useState(() => shuffled<Feeling>(['sad', 'worried', 'angry', 'excited', 'proud', 'lonely']));
@@ -48,7 +53,7 @@ export default function FeelingsForest() {
           }}><FeelingSprite feeling={feeling} /><span>{FEELING_NAMES[feeling][lang]}</span></button>;
         })}</div>}
         {phase === 'support' && <div className="forest-choices forest-choices--support" role="group" aria-label={w.forestKind}>{(['together', 'space', 'help'] as const).map(choice => {
-          const Glyph = ACTION_GLYPHS[choice]; return <button type="button" key={choice} onClick={() => { setAction(choice); setPhase('outcome'); setStatus(''); }}><Glyph size={32} aria-hidden="true" /><span>{ACTION_NAMES[choice][lang]}</span></button>;
+          const Glyph = ACTION_GLYPHS[choice]; return <button type="button" key={choice} onClick={() => { setAction(choice); setPhase('outcome'); setStatus(''); const scene = { story: story.id, action: choice }; if (stageDoor?.scene && isStageScene(scene)) stageDoor.scene(scene); }}><Glyph size={32} aria-hidden="true" /><span>{ACTION_NAMES[choice][lang]}</span></button>;
         })}</div>}
         <p className="adventure-status" role="status">{status}</p>
         {phase === 'outcome' && <div className="adventure-actions"><button type="button" className="studio-game-button-v2" onClick={() => { setPhase('support'); setStatus(''); }}>{nextWords.otherHelp}</button><button type="button" className="studio-game-button-v2 studio-game-button-v2--primary adventure-go" onClick={next}>{round === 2 ? w.finish : w.forestNext}<ArrowRight size={20} aria-hidden="true" /></button></div>}
