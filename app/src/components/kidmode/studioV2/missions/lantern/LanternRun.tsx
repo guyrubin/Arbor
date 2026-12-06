@@ -4,7 +4,7 @@
  *  arrival (the chapter's own flower: the lantern is lit, the story is read back) -> leave.
  *  Every stage has a way back to the Toybox; leaving mid-run unmounts the racer, which stops
  *  its loop, timers and sound. No score, timer or record: state lives in this component only. */
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, RotateCw } from "lucide-react";
 import type { AgedChild } from "../../../../../lib/age/forChild";
 import { STUDIO3_CAST, STUDIO3_GARAGE, STUDIO3_ROOM_PLATES } from "../../../../../lib/studio3Art";
@@ -29,9 +29,11 @@ export interface LanternRunProps {
   onLeave: () => void;
   /** Tests start at a later stage; the Toybox always starts at the invite. */
   initial?: Partial<LanternState>;
+  /** Valley Missions (missions/discover): shown under the arrival's own buttons (next in the valley). */
+  next?: ReactNode;
 }
 
-export default function LanternRun({ child, lang, onLeave, initial }: LanternRunProps) {
+export default function LanternRun({ child, lang, onLeave, initial, next }: LanternRunProps) {
   const routes = useMemo(() => lanternRoutesFor(child), [child]);
   const [state, dispatch] = useReducer((s: LanternState, a: LanternRunAction) => lanternRunReduce(s, a, routes), undefined, () => ({ ...lanternStart(routes), ...initial }));
   const c = lanternCopy(lang);
@@ -131,6 +133,7 @@ export default function LanternRun({ child, lang, onLeave, initial }: LanternRun
             {leaveButton()}
           </div>
           <LanternImproveChoices lang={lang} current={{ route: state.route, seed: lanternSeedOf(state) }} routes={routes} onChoose={improve} />
+          {next}
         </>}
       </div>
     </div>
