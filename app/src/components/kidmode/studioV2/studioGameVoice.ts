@@ -102,7 +102,7 @@ const BASE: Partial<Record<StudioActivityId, GameVoice>> = {
     he: { intro: "מוצאים מה בא אחר כך בשורה.", beats: ["מביטים לאורך השורה", "נוגעים במה שבא אחר כך", "שש שורות בסט"], finish: "שישה דפוסים, הושלמו", finishLine: "שש שורות, כל מקום ריק התמלא. איה קופצת לאורך השורה עוד פעם." } },
   puzzle: { guide: "chock",
     en: { intro: "Put every piece back in the picture.", beats: ["Pick a piece", "Tap where it belongs", "Fill the whole picture"], finish: "Your picture is complete!", finishLine: "Every piece found its place. The whole picture is back together." },
-    he: { intro: "מחזירים כל חלק למקום שלו בתמונה.", beats: ["בוחרים חלק", "נוגעים במקום שלו", "משלימים את כל התמונה"], finish: "התמונה שלך שלמה!", finishLine: "כל חלק מצא את המקום שלו. התמונה חזרה להיות שלמה." } },
+    he: { intro: "מחזירים כל חלק למקום שלו בתמונה.", beats: ["בוחרים חלק", "נוגעים במקום שלו", "משלימים את כל התמונה"], finish: "התמונה שלמה!", finishLine: "כל חלק מצא את המקום שלו. התמונה חזרה להיות שלמה." } },
   sneak: { guide: "aya",
     en: { intro: "Tiptoe to the cat, freeze when it looks.", beats: ["Hold to tiptoe", "Let go to freeze", "Reach the cat three times"], finish: "Three tags!", finishLine: "Three times all the way to the cat, one tiptoe at a time." },
     he: { intro: "מתגנבים אל החתול, וקופאים כשהוא מסתכל.", beats: ["מחזיקים כדי להתגנב", "משחררים כדי לקפוא", "מגיעים לחתול שלוש פעמים"], finish: "שלוש נגיעות!", finishLine: "שלוש פעמים עד החתול, צעד שקט אחרי צעד." } },
@@ -111,14 +111,14 @@ const BASE: Partial<Record<StudioActivityId, GameVoice>> = {
     he: { intro: "מקשיבים, נותנים שם לרגש, ועוזרים.", beats: ["מקשיבים לסיפור", "נותנים שם לרגש", "בוחרים איך לעזור"], finish: "פיניתם מקום לרגשות", finishLine: "שלושה סיפורים, שלושה רגשות עם שם, שלוש דרכים לעזור." } },
   "calm-builder": { guide: "aya",
     en: { intro: "Fill an empty corner with things you like.", beats: ["Pick a place", "Put in things you like", "Choose the light"], finish: "A corner of your own", finishLine: "Aya settles in, ears soft. The corner is ready whenever you need it." },
-    he: { intro: "ממלאים פינה ריקה בדברים שאוהבים.", beats: ["בוחרים מקום", "מכניסים דברים שאוהבים", "בוחרים תאורה"], finish: "פינה משלך", finishLine: "איה מתיישבת, האוזניים רכות. הפינה מוכנה בכל פעם שצריך." } },
+    he: { intro: "ממלאים פינה ריקה בדברים שאוהבים.", beats: ["בוחרים מקום", "מכניסים דברים שאוהבים", "בוחרים תאורה"], finish: "פינה משלנו", finishLine: "איה מתיישבת, האוזניים רכות. הפינה מוכנה בכל פעם שצריך." } },
   // KS3-I B4: Chock is the friend this game draws (SoundExplorer's BopFriend), so Chock hosts it.
   "sound-explorer": { guide: "chock",
     en: { intro: "Listen, then find what made the sound.", beats: ["Listen to the sound", "Look at the clue", "Tap what made it"], finish: "Every sound found its maker", finishLine: "Chock's ears twitch at every sound." },
     he: { intro: "מקשיבים, ומוצאים מה השמיע את הצליל.", beats: ["מקשיבים לצליל", "מסתכלים ברמז", "נוגעים במה שהשמיע אותו"], finish: "כל צליל מצא את מי שהשמיע אותו", finishLine: "האוזניים של צ׳וק רוטטות בכל צליל." } },
   "rhythm-garden": { guide: "sprout",
     en: { intro: "Listen to the tune, then play it back.", beats: ["Listen to the pods", "Play the tune back", "Make a tune of your own"], finish: "Your orbit has its own song", finishLine: "Three tunes played back, then one of your own." },
-    he: { intro: "מקשיבים למנגינה, ואז מנגנים אותה בחזרה.", beats: ["מקשיבים לכלי הצליל", "מנגנים את המנגינה בחזרה", "יוצרים מנגינה משלכם"], finish: "למסלול שלך יש שיר משלו", finishLine: "שלוש מנגינות בחזרה, ואחר כך אחת משלכם." } },
+    he: { intro: "מקשיבים למנגינה, ואז מנגנים אותה בחזרה.", beats: ["מקשיבים לכלי הצליל", "מנגנים את המנגינה בחזרה", "יוצרים מנגינה משלכם"], finish: "למסלול שלנו יש שיר משלו", finishLine: "שלוש מנגינות בחזרה, ואחר כך אחת משלכם." } },
 };
 
 /** A world's own host: the companion who stands in that world's door. */
