@@ -231,7 +231,9 @@ export type CarryDecision<T extends Row> = { action: "set"; row: T } | { action:
  * computed before the erase that lands after it drops the erased child (withoutErased), and a row
  * that would then name no child is not written. A carry that commits before the record is in the
  * household before the erase reads it, so the erase takes the child off it. Kept apart from the
- * per-home markers, so a build that rewrites a marker whole never wipes it. Ids and times only;
+ * per-home markers, so a build that rewrites a marker whole never wipes it. The markers keep the
+ * erased child carried (watermark and ledger): a reader that still lists it settles, and an old
+ * row that survived the erase stays handled (oldRowHandled). Ids and times only;
  * an entry older than ERASE_TOMBSTONE_DAYS is dropped on the next erase (a carry is in flight for
  * seconds, not weeks).
  */
@@ -271,17 +273,6 @@ export function withoutErased<T extends Row>(row: T, erased: Readonly<ErasedChil
   const rest = named.filter((c) => !Object.prototype.hasOwnProperty.call(erased, c));
   if (rest.length === named.length) return row;
   return rest.length ? ({ ...row, childIds: rest } as T) : null;
-}
-
-/** The marker without an erased child: its carried entry, watermark and ledger go with it. */
-export function markerWithout(marker: ScopeMarker, erased: Readonly<ErasedChildren>): ScopeMarker {
-  const gone = (c: string) => Object.prototype.hasOwnProperty.call(erased, c);
-  const children = marker.children.filter((c) => !gone(c));
-  const carriedAt: Record<string, string> = {};
-  for (const [c, w] of Object.entries(marker.carriedAt)) if (!gone(c)) carriedAt[c] = w;
-  const sources: CarryLedger = {};
-  for (const [c, l] of Object.entries(marker.sources ?? {})) if (!gone(c)) sources[c] = l;
-  return Object.keys(sources).length ? { children, carriedAt, sources } : { children, carriedAt };
 }
 
 /** A household row's version for a carry guard: its write time ("" without one), null when there is no row. */

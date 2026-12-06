@@ -5,7 +5,7 @@
  */
 import { collection, doc, getDoc, getDocs, runTransaction } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
-import { ACCOUNT_SCOPED_COLLECTIONS, ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, householdAfterChildErase, markerWithout, mergeMarkers, parseErased, parseMarker, resolveCarryWrite, serializeMarker, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
+import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, resolveCarryWrite, serializeMarker, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
 
@@ -69,14 +69,12 @@ export async function writeMarker(uid: string | null | undefined, name: string, 
     const ref = doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, name);
     return runTransaction(db!, async (tx) => {
       const snap = await tx.get(ref);
-      const erased = await tx.get(erasedRef(uid!));
-      // A reader that read before a child's erase never puts that child back on the marker.
-      const merged = markerWithout(mergeMarkers(parseMarker(snap.exists() ? snap.data() : null), marker), parseErased(erased.exists() ? erased.data() : null));
+      const merged = mergeMarkers(parseMarker(snap.exists() ? snap.data() : null), marker);
       tx.set(ref, serializeMarker(merged, new Date().toISOString()));
       return merged;
     });
   }
-  const merged = markerWithout(mergeMarkers(readSandboxMarker(name), marker), readSandboxErased());
+  const merged = mergeMarkers(readSandboxMarker(name), marker);
   writeSandboxMarker(name, merged);
   return merged;
 }
@@ -84,38 +82,28 @@ export async function writeMarker(uid: string | null | undefined, name: string, 
 /**
  * A2-03 erase race: record a child's erase BEFORE the erase reads the household (childData.ts).
  * One transaction (sandbox: one synchronous read-modify-write) adds the child to the erase record
- * (scopeHomes ERASED_CHILDREN_DOC) and takes it off every account home's marker (its carried
- * entry, watermark and ledger). Every carry write reads the record in its own transaction
+ * (scopeHomes ERASED_CHILDREN_DOC). Every carry write reads the record in its own transaction
  * (carryWrite), so a carry computed before the erase that lands after it can neither put the
  * child back on a shared date nor recreate the child's own date; a carry that committed first is
  * already in the household the erase reads next.
+ *
+ * The carry markers are left as they are: the erased child stays carried, with its watermark and
+ * ledger. A reader that still lists the child (another tab or device open during the erase, or a
+ * profile whose delete failed) then sees it as carried and settles; a marker without it would
+ * read as "not yet carried" on every read, and each carry's marker write would strip it again,
+ * without end. The ledger also keeps an old row that survived the erase handled (oldRowHandled),
+ * so phone alerts and the server's household reads never use it.
  */
 export async function recordChildErase(uid: string | null | undefined, childId: string, nowIso = new Date().toISOString()): Promise<void> {
-  const names = Object.keys(ACCOUNT_SCOPED_COLLECTIONS);
   if (remoteActive(uid)) {
     await runTransaction(db!, async (tx) => {
       const eRef = erasedRef(uid);
-      const refs = names.map((name) => doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, name));
       const erasedSnap = await tx.get(eRef);
-      const markers = await Promise.all(refs.map((r) => tx.get(r)));
-      const erased = addErased(parseErased(erasedSnap.exists() ? erasedSnap.data() : null), childId, nowIso);
-      tx.set(eRef, { children: erased, at: nowIso });
-      markers.forEach((snap, i) => {
-        if (!snap.exists()) return;
-        const marker = parseMarker(snap.data());
-        const next = markerWithout(marker, { [childId]: nowIso });
-        if (JSON.stringify(next) !== JSON.stringify(marker)) tx.set(refs[i], serializeMarker(next, nowIso));
-      });
+      tx.set(eRef, { children: addErased(parseErased(erasedSnap.exists() ? erasedSnap.data() : null), childId, nowIso), at: nowIso });
     });
     return;
   }
   localStorage.setItem(migrationErasedKey, JSON.stringify(addErased(readSandboxErased(), childId, nowIso)));
-  for (const name of names) {
-    if (localStorage.getItem(migrationMarkerKey(name)) === null) continue;
-    const marker = readSandboxMarker(name);
-    const next = markerWithout(marker, { [childId]: nowIso });
-    if (JSON.stringify(next) !== JSON.stringify(marker)) writeSandboxMarker(name, next);
-  }
 }
 
 /** One child's old rows of `legacyName` (Firestore when signed in, this device otherwise). */

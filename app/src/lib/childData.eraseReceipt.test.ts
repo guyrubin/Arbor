@@ -314,18 +314,19 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(fx.docs.get(`${home}/only`)).toEqual({ id: "only", title: "School pickup", childIds: [SIBLING], updatedAt: "2026-12-06T10:00:00.000Z" });
   });
 
-  it("A2-03 erase race: the erase record is written before the household is read, and the child leaves the carry marker", async () => {
+  it("A2-03 erase race: the erase record is written before the household is read; the carry marker keeps the child carried (a reader still listing it settles)", async () => {
     const home = `users/${UID}/householdPlanDates`;
     const mig = `users/${UID}/scopeMigrations`;
     fx.docs.set(`${home}/both`, { id: "both", title: "School fair", childIds: [CHILD, SIBLING], updatedAt: "2026-12-06T09:00:00.000Z" });
-    fx.docs.set(`${mig}/householdPlanDates`, { children: [CHILD, SIBLING], carriedAt: { [CHILD]: "2026-12-01T08:00:00.000Z", [SIBLING]: "2026-12-01T08:00:00.000Z" }, sources: { [CHILD]: { both: "2026-12-06T09:00:00.000Z" } }, at: "2026-12-01T08:00:00.000Z" });
+    const marker = { children: [CHILD, SIBLING], carriedAt: { [CHILD]: "2026-12-01T08:00:00.000Z", [SIBLING]: "2026-12-01T08:00:00.000Z" }, sources: { [CHILD]: { both: "2026-12-06T09:00:00.000Z" } }, at: "2026-12-01T08:00:00.000Z" };
+    fx.docs.set(`${mig}/householdPlanDates`, marker);
     let recordAtRead: unknown = null;
     fx.afterHouseholdRead = () => { recordAtRead = fx.docs.get(`${mig}/erased`); };
     const receipt = await eraseEverything(UID, CHILD);
     expect(recordAtRead).toMatchObject({ children: { [CHILD]: expect.any(String) } });
     expect(receipt.sinks!["household:planDates"]).toBe(1);
     expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
-    expect(fx.docs.get(`${mig}/householdPlanDates`)).toMatchObject({ children: [SIBLING], carriedAt: { [SIBLING]: "2026-12-01T08:00:00.000Z" }, sources: {} });
+    expect(fx.docs.get(`${mig}/householdPlanDates`)).toEqual(marker);
   });
 
   it("A2-03 erase race: without the erase record the household sink is not claimed (the dates are still rewritten)", async () => {
