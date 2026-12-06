@@ -290,3 +290,9 @@ html[lang="he"] .ds .ar-kicker, .ds[dir="rtl"] .ar-kicker { letter-spacing: 0; t
 .ds .ar-record-s { font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
 .ds .ar-record-item:focus-visible, .ds .ar-record-sub:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 2px; }
 @media (max-width: 380px) { .ds .ar-record-d { min-inline-size: 52px; font-size: 12px; } }
+/* Phones: the sub-area filter is one row that scrolls sideways, so the records stay near the top. */
+@media (max-width: 767px) {
+  .ds .ar-record-subs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -4px; padding: 2px 4px 4px; }
+  .ds .ar-record-subs::-webkit-scrollbar { display: none; }
+  .ds .ar-record-sub { flex: none; white-space: nowrap; }
+}

@@ -10,6 +10,7 @@ import { leafStory } from "../companion/portrait/LeafSource";
 import { HARD_MARK, areaHue, type PortraitLeaf } from "../companion/portrait/portraitRings";
 import { portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
 import type { AreaCopy } from "./areaCopy";
+import "./areaPage.css";
 
 /** How many records show before "Show all" (newest first). */
 export const RECORD_PREVIEW = 4;
@@ -66,7 +67,9 @@ export default function AreaRecord({ domain, leaves, copy, name }: { domain: Dom
   const subs = domainDef(domain).subAreas;
   const shown = useMemo(() => recordsFor(leaves, sub), [leaves, sub]);
 
-  // Back from a record lands on that record again (its row expanded into view, focused).
+  // Back from a record lands on that record again: its row is shown (the list
+  // expanded when it is past the preview) and, once rendered, focused.
+  const [focusId, setFocusId] = useState<string | null>(null);
   useEffect(() => {
     const id = readReturnLeaf(childProfile.id);
     if (!id) return;
@@ -74,11 +77,17 @@ export default function AreaRecord({ domain, leaves, copy, name }: { domain: Dom
     if (index < 0) return;
     writeReturnLeaf(childProfile.id, null);
     if (index >= RECORD_PREVIEW) setAll(true);
-    const focus = () => itemRefs.current.get(id)?.focus();
-    if (typeof window !== "undefined" && "requestAnimationFrame" in window) window.requestAnimationFrame(focus); else focus();
+    setFocusId(id);
   }, [leaves, childProfile.id]);
 
   const visible = all ? shown : shown.slice(0, RECORD_PREVIEW);
+  useEffect(() => {
+    if (!focusId) return;
+    const el = itemRefs.current.get(focusId);
+    if (!el) return;
+    el.focus();
+    setFocusId(null);
+  }, [focusId, visible]);
   const subName = (id: string) => SUB_AREA_NAME[id]?.[lang] ?? id;
 
   return (
