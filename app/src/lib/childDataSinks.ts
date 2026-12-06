@@ -53,7 +53,7 @@ export const OTHER_CHILD_SINKS = [
     kind: "account-home",
     where: "users/{uid}/householdPlanDates/* (A2-03; sandbox: localStorage arbor.householdPlanDates.@household): the dates whose childIds name the child",
     exportedAs: "accountScoped.householdPlanDates (the household's whole plan, in every child's export)",
-    erasedBy: "wipeClientChildData: first the erase record (scopeMigrations/erased, read by every carry write in its transaction and held live by every client household writer, and enforced by firestore.rules on household dates, so a write computed before the erase drops the child or is refused), then the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays",
+    erasedBy: "wipeClientChildData: first the erase record (scopeMigrations/erased), then the child leaves each date's childIds; a date that named only the child is deleted; a date naming no child is the family's and stays. Carries are transactional against the record; ordinary edits are filtered from the live record; a write from a device that has not yet seen the record (or an older build) can briefly re-add the erased child's id, and the next up-to-date reader removes it (self-heal); nothing a parent edits is refused",
   },
   {
     id: "server:memoryEvents",
@@ -272,7 +272,6 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.scopeMigrations.${name}.carriedAt": "A2-03 sandbox: each carried child's watermark, the latest old-row write time handled (child ids and times only, no content)",
   "arbor.scopeMigrations.${name}.sources": "A2-03 sandbox: each carried child's carry ledger, the old row ids handled and their write times (ids and times only, no content)",
   "arbor.scopeMigrations.erased": "A2-03 erase race sandbox: the erase record, each erased child's id and erase time (ids and times only, no content; an entry older than 30 days is dropped when a later erase writes it), read by every carry so a carry computed before an erase never puts the child back",
-  "arbor.householdWrite.": "A2-10 review 5 prefix: per account and household date (`<uid>:<name>:<date id>`), a token naming the latest write this device made to that date in any tab, so a refused edit is never resent over a later one (an id and a token only, no content, not per child)",
   "arbor.actionLoop.carryOverSkipped": "a dismissed carry-over id",
   "arbor.activation.reported": "an analytics stamp",
   "arbor.activeChildId": "which child is selected (an id; reset when that child is deleted)",

@@ -1,0 +1,273 @@
+/**
+ * A2-10 self-heal — the ACTUAL useScopedCollection and useChildCollection under a minimal hooks
+ * runtime (re-renders on a changed state value, re-runs an effect when its deps change), with
+ * Firestore faked at its boundary as a transactional store whose listeners hear every commit.
+ *
+ * A device that has not yet received the erase record (or an older build) writes an erased
+ * child's id back onto a shared date. A signed-in household reader that holds the live record and
+ * the household rows takes it off again, in a transaction that re-reads the date and the record;
+ * the date keeps its write time; a date naming only erased children goes; a date naming no erased
+ * child is never touched; the reader settles (no loop). Synthetic ids and data only.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import type { ScopedCollection } from "./useScopedCollection";
+import { sameLocalHistoryRows } from "../lib/historyWindow";
+import * as syncStore from "../lib/syncStore";
+
+const fx = vi.hoisted(() => ({
+  docs: new Map<string, Record<string, unknown>>(),
+  listeners: new Map<string, Set<(snap: unknown) => void>>(),
+  transactions: 0,
+  /** Each committed transaction write, as "set <path>" / "delete <path>". */
+  committed: [] as string[],
+  beforeCommit: null as null | (() => void),
+}));
+const docSnap = (v: Record<string, unknown> | undefined) => ({ exists: () => !!v, data: () => v });
+const parentOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
+const querySnap = (path: string) => {
+  const docs = [...fx.docs].filter(([p]) => parentOf(p) === path).map(([p, v]) => ({ id: p.slice(path.length + 1), data: () => v }));
+  return { docs, empty: docs.length === 0, metadata: { fromCache: false, hasPendingWrites: false } };
+};
+/** Tell every listener on `path` and on its collection. */
+const notify = (path: string) => {
+  for (const l of fx.listeners.get(path) ?? []) l(docSnap(fx.docs.get(path)));
+  for (const l of fx.listeners.get(parentOf(path)) ?? []) l(querySnap(parentOf(path)));
+};
+vi.mock("../lib/firebase", () => ({ db: {}, firebaseEnabled: true }));
+vi.mock("firebase/firestore", () => ({
+  doc: (_db: unknown, path: string | { path: string }, id?: string) => {
+    const base = typeof path === "string" ? path : path.path;
+    return { path: id ? `${base}/${id}` : base };
+  },
+  collection: (_db: unknown, path: string) => ({ path, collection: true }),
+  query: (ref: unknown) => ref,
+  orderBy: () => ({}),
+  limit: () => ({}),
+  writeBatch: () => ({ set: () => {}, commit: async () => {} }),
+  deleteDoc: async (ref: { path: string }) => { fx.docs.delete(ref.path); notify(ref.path); },
+  getDoc: async (ref: { path: string }) => docSnap(fx.docs.get(ref.path)),
+  getDocs: async (ref: { path: string }) => querySnap(ref.path),
+  serverTimestamp: () => ({ toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") }),
+  setDoc: async (ref: { path: string }, data: Record<string, unknown>) => { fx.docs.set(ref.path, data); notify(ref.path); },
+  onSnapshot: (ref: { path: string; collection?: boolean }, ...args: unknown[]) => {
+    const next = args.find((a) => typeof a === "function") as (snap: unknown) => void;
+    const set = fx.listeners.get(ref.path) ?? new Set();
+    fx.listeners.set(ref.path, set);
+    set.add(next);
+    queueMicrotask(() => { if (set.has(next)) next(ref.collection ? querySnap(ref.path) : docSnap(fx.docs.get(ref.path))); });
+    return () => { set.delete(next); };
+  },
+  runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
+    for (;;) {
+      fx.transactions += 1;
+      const read = new Map<string, Record<string, unknown> | undefined>();
+      const writes: Array<() => void> = [];
+      const tx = {
+        get: async (ref: { path: string }) => { const v = fx.docs.get(ref.path); read.set(ref.path, v); return docSnap(v); },
+        set: (ref: { path: string }, d: Record<string, unknown>) => { writes.push(() => { fx.docs.set(ref.path, d); fx.committed.push(`set ${ref.path}`); notify(ref.path); }); },
+        delete: (ref: { path: string }) => { writes.push(() => { fx.docs.delete(ref.path); fx.committed.push(`delete ${ref.path}`); notify(ref.path); }); },
+      };
+      const out = await fn(tx);
+      const hook = fx.beforeCommit; fx.beforeCommit = null; hook?.();
+      if ([...read].some(([p, v]) => fx.docs.get(p) !== v)) continue;
+      for (const w of writes) w();
+      return out;
+    }
+  },
+}));
+
+const firestore = await import("firebase/firestore");
+const firebase = await import("../lib/firebase");
+const scopeMigration = await import("../lib/scopeMigration");
+const { settleOrQueue } = await import("../lib/firestoreWrite");
+const { HOUSEHOLD_PLAN_COLLECTION, ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, _resetHouseholdHeals, HEALS_PER_DATE } = scopeMigration;
+
+const OWNER = "owner-heal";
+const ERASED = `users/${OWNER}/${SCOPE_MIGRATIONS_COLLECTION}/${ERASED_CHILDREN_DOC}`;
+const HOME = `users/${OWNER}/${HOUSEHOLD_PLAN_COLLECTION}`;
+const T1 = "2026-12-05T08:00:00.000Z";
+const T2 = "2026-12-06T12:00:00.000Z";
+type Row = { id: string; title?: string; childIds?: string[]; updatedAt?: string };
+const ts1 = { toMillis: () => Date.parse("2026-12-06T11:00:00.000Z") };
+const recordErase = (...ids: string[]) => { fx.docs.set(ERASED, { children: Object.fromEntries(ids.map((c) => [c, ts1])), at: ts1 }); notify(ERASED); };
+/** A write from a device that has not seen the record (or an older build): a plain set, no filter. */
+const staleWrite = (row: Row) => { fx.docs.set(`${HOME}/${row.id}`, row as Record<string, unknown>); notify(`${HOME}/${row.id}`); };
+const stored = (id: string) => fx.docs.get(`${HOME}/${id}`) as Row | undefined;
+const flush = async () => { for (let k = 0; k < 6; k += 1) await new Promise<void>((r) => setTimeout(r, 0)); };
+
+function hooksRuntime() {
+  type Slot = { v?: unknown; current?: unknown; fn?: unknown; deps?: unknown[]; cleanup?: unknown; memo?: unknown };
+  const slots: Slot[] = [];
+  const pending: Array<() => void> = [];
+  let i = 0;
+  let dirty = false;
+  const changed = (a?: unknown[], b?: unknown[]) => !a || !b || a.length !== b.length || a.some((v, k) => !Object.is(v, b[k]));
+  const react = {
+    useState: (init: unknown) => {
+      const k = i++;
+      if (!slots[k]) slots[k] = { v: typeof init === "function" ? (init as () => unknown)() : init };
+      const slot = slots[k];
+      return [slot.v, (n: unknown) => { const v = typeof n === "function" ? (n as (p: unknown) => unknown)(slot.v) : n; if (!Object.is(v, slot.v)) { slot.v = v; dirty = true; } }];
+    },
+    useRef: (init: unknown) => { const k = i++; if (!slots[k]) slots[k] = { current: init }; return slots[k]; },
+    useMemo: (fn: () => unknown, deps?: unknown[]) => { const k = i++; const slot = slots[k]; if (slot && !changed(slot.deps, deps)) return slot.memo; const memo = fn(); slots[k] = { memo, deps }; return memo; },
+    useCallback: (fn: unknown, deps?: unknown[]) => { const k = i++; const slot = slots[k]; if (slot && !changed(slot.deps, deps)) return slot.fn; slots[k] = { fn, deps }; return fn; },
+    useEffect: (fn: () => unknown, deps?: unknown[]) => {
+      const k = i++;
+      const slot = slots[k];
+      if (slot && deps && !changed(slot.deps, deps)) return;
+      slots[k] = { deps, cleanup: slot?.cleanup };
+      pending.push(() => { const c = slots[k].cleanup; if (typeof c === "function") c(); slots[k].cleanup = fn(); });
+    },
+    useSyncExternalStore: () => 0,
+  };
+  let renders = 0;
+  const unmount = () => { for (const s of slots) if (s && typeof s.cleanup === "function") { (s.cleanup as () => void)(); s.cleanup = undefined; } };
+  /** Render, run effects, let async work land; repeat until nothing changes (or the cap). */
+  const settle = async (render: () => void, cap = 60) => {
+    dirty = true;
+    let rounds = 0;
+    while (dirty && rounds < cap) {
+      dirty = false; i = 0; renders += 1; rounds += 1;
+      render();
+      for (const effect of pending.splice(0)) effect();
+      await flush();
+    }
+    return { settled: !dirty, rounds };
+  };
+  return { react, settle, unmount, renders: () => renders };
+}
+
+function load<M>(file: string, imports: Record<string, unknown>): M {
+  const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const module = { exports: {} as M };
+  new Function("require", "module", "exports", code)((n: string) => { if (!(n in imports)) throw Error("Unmocked boundary: " + n); return imports[n]; }, module, module.exports);
+  return module.exports;
+}
+
+/** One household reader (useFamilyPlan's options), mounted under the hooks runtime. */
+function mountReader() {
+  const runtime = hooksRuntime();
+  const freshness = { trackPendingWrite: () => {}, markSynced: () => {} };
+  const childCollection = load<{ useChildCollection: unknown }>("./useChildCollection.ts", {
+    react: runtime.react, "firebase/firestore": firestore, "../lib/firebase": firebase,
+    "../context/AuthContext": { useAuth: () => ({ user: { uid: OWNER } }) },
+    "../lib/syncStore": syncStore, "../lib/offline/freshnessStore": freshness, "../lib/firestoreWrite": { settleOrQueue, snapshotWritesConfirmed: () => true }, "../lib/historyWindow": { sameLocalHistoryRows },
+  });
+  const scoped = load<{ useScopedCollection: <T extends Row>(name: string, ids: readonly string[], opts?: { trackConfirmation?: boolean }) => ScopedCollection<T> }>("./useScopedCollection.ts", {
+    react: runtime.react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration,
+  });
+  let col: ScopedCollection<Row> | null = null;
+  const render = () => { col = scoped.useScopedCollection<Row>(HOUSEHOLD_PLAN_COLLECTION, [], { trackConfirmation: true }); };
+  return { settle: () => runtime.settle(render), unmount: runtime.unmount, renders: runtime.renders, col: () => col! };
+}
+
+beforeEach(() => {
+  fx.docs.clear(); fx.listeners.clear(); fx.transactions = 0; fx.committed.length = 0; fx.beforeCommit = null;
+  _resetHouseholdHeals();
+  vi.stubGlobal("navigator", { onLine: true });
+});
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe("A2-10 self-heal · a signed-in household reader takes an erased child back off", () => {
+  it("a stale write restores b on a shared date: healed to the living child, updatedAt kept; b's own date goes; other dates untouched; the reader settles", async () => {
+    recordErase("b");
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "b"], updatedAt: T1 });
+    staleWrite({ id: "only-b", title: "Synthetic speech visit", childIds: ["b"], updatedAt: T1 });
+    const clean = { id: "clean", title: "Synthetic pickup", childIds: ["a"], updatedAt: T1 };
+    const family = { id: "family", title: "Synthetic bins", updatedAt: T1 };
+    staleWrite(clean);
+    staleWrite(family);
+    const reader = mountReader();
+    try {
+      const { settled } = await reader.settle();
+      expect(settled).toBe(true);
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip", childIds: ["a"], updatedAt: T1 });
+      expect(stored("only-b")).toBeUndefined();
+      // Never touched: no transaction wrote them, and they are the very objects stored.
+      expect(fx.committed.sort()).toEqual([`delete ${HOME}/only-b`, `set ${HOME}/shared`]);
+      expect(stored("clean")).toBe(clean);
+      expect(stored("family")).toBe(family);
+      expect(reader.col().items.map((r) => r.id).sort()).toEqual(["clean", "family", "shared"]);
+      // Settled: another render pass makes no transaction.
+      const before = fx.transactions;
+      await reader.settle();
+      expect(fx.transactions).toBe(before);
+    } finally { reader.unmount(); }
+  });
+
+  it("the record arriving later (an erase on another device) heals the rows already held", async () => {
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "b"], updatedAt: T1 });
+    const reader = mountReader();
+    try {
+      await reader.settle();
+      expect(fx.transactions).toBe(0);
+      recordErase("b");
+      await reader.settle();
+      expect(stored("shared")).toMatchObject({ childIds: ["a"], updatedAt: T1 });
+    } finally { reader.unmount(); }
+  });
+
+  it("idempotent and loop-free: the same stale (id, updatedAt) is healed once per session; a stale writer that keeps re-adding b is not chased past the cap", async () => {
+    recordErase("b");
+    staleWrite({ id: "shared", childIds: ["a", "b"], updatedAt: T1 });
+    const reader = mountReader();
+    try {
+      await reader.settle();
+      expect(stored("shared")?.childIds).toEqual(["a"]);
+      const healsOf = () => fx.committed.filter((c) => c === `set ${HOME}/shared`).length;
+      expect(healsOf()).toBe(1);
+      // The same write again (same updatedAt): not healed again this session.
+      staleWrite({ id: "shared", childIds: ["a", "b"], updatedAt: T1 });
+      await reader.settle();
+      expect(healsOf()).toBe(1);
+      expect(stored("shared")?.childIds).toEqual(["a", "b"]);
+      // A newer stale write is healed, up to HEALS_PER_DATE heals of one date per session.
+      for (let n = 0; n < HEALS_PER_DATE + 2; n += 1) {
+        staleWrite({ id: "shared", childIds: ["a", "b"], updatedAt: `2026-12-06T13:0${n}:00.000Z` });
+        const { settled } = await reader.settle();
+        expect(settled).toBe(true);
+      }
+      expect(healsOf()).toBe(HEALS_PER_DATE);
+    } finally { reader.unmount(); }
+  });
+
+  it("a parent's edit that lands while the heal runs is kept (the transaction re-reads the date)", async () => {
+    recordErase("b");
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "b"], updatedAt: T1 });
+    // The parent edits the date on a device that has not seen the record either: still names b.
+    fx.beforeCommit = () => { fx.docs.set(`${HOME}/shared`, { id: "shared", title: "Synthetic class trip (coats)", time: "10:00", childIds: ["a", "b"], updatedAt: T2 }); };
+    const reader = mountReader();
+    try {
+      await reader.settle();
+      expect(stored("shared")).toEqual({ id: "shared", title: "Synthetic class trip (coats)", time: "10:00", childIds: ["a"], updatedAt: T2 });
+    } finally { reader.unmount(); }
+  });
+
+  it("an up-to-date parent's edit landing meanwhile is left exactly as written (nothing to heal on the re-read)", async () => {
+    recordErase("b");
+    staleWrite({ id: "shared", title: "Synthetic class trip", childIds: ["a", "b"], updatedAt: T1 });
+    const edit = { id: "shared", title: "Synthetic class trip (moved)", childIds: ["a"], updatedAt: T2 };
+    fx.beforeCommit = () => { fx.docs.set(`${HOME}/shared`, edit); };
+    const reader = mountReader();
+    try {
+      await reader.settle();
+      expect(stored("shared")).toBe(edit);
+      expect(fx.committed).toEqual([]);
+    } finally { reader.unmount(); }
+  });
+
+  it("the reader's own household write still drops b (live record) and goes the ordinary way", async () => {
+    recordErase("b");
+    const reader = mountReader();
+    try {
+      await reader.settle();
+      await reader.col().upsert({ id: "fp-new", title: "Synthetic fair", childIds: ["a", "b"], updatedAt: T2 });
+      expect(stored("fp-new")).toEqual({ id: "fp-new", title: "Synthetic fair", childIds: ["a"], updatedAt: T2 });
+      await reader.settle();
+      expect(fx.committed).toEqual([]);
+    } finally { reader.unmount(); }
+  });
+});

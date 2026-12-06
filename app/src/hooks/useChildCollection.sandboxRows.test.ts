@@ -44,7 +44,7 @@ function sandboxCollection(name: string, sandboxRows?: (rows: Row[]) => Row[]): 
  * so a write that changes state on every render shows up as a render loop.
  */
 function hooksRuntime() {
-  type Slot = { v?: unknown; current?: unknown; fn?: unknown; deps?: unknown[]; cleanup?: unknown };
+  type Slot = { v?: unknown; current?: unknown; fn?: unknown; deps?: unknown[]; cleanup?: unknown; memo?: unknown };
   const slots: Slot[] = [];
   const pending: Array<() => void> = [];
   let i = 0;
@@ -59,6 +59,7 @@ function hooksRuntime() {
     },
     useRef: (init: unknown) => { const k = i++; if (!slots[k]) slots[k] = { current: init }; return slots[k]; },
     useCallback: (fn: unknown, deps?: unknown[]) => { const k = i++; const slot = slots[k]; if (slot && !changed(slot.deps, deps)) return slot.fn; slots[k] = { fn, deps }; return fn; },
+    useMemo: (fn: () => unknown, deps?: unknown[]) => { const k = i++; const slot = slots[k]; if (slot && !changed(slot.deps, deps)) return slot.memo; const memo = fn(); slots[k] = { memo, deps }; return memo; },
     useEffect: (fn: () => unknown, deps?: unknown[]) => {
       const k = i++;
       const slot = slots[k];
@@ -185,5 +186,46 @@ describe("A2-10 review 1 · a sandbox write the erase record drops changes no st
     const { settled } = mounted.run();
     expect(settled).toBe(true);
     expect(saved()).toEqual([{ id: "family", title: "Synthetic family date" }]);
+  });
+});
+
+describe("A2-10 self-heal (sandbox) · the household reader writes an erased child back off in one synchronous step", () => {
+  type Plan = { id: string; title?: string; childIds?: string[]; updatedAt?: string };
+  async function mountReader() {
+    const { react, run } = hooksRuntime();
+    const childCollection = loadCollectionModule(react);
+    const scopeMigration = await import("../lib/scopeMigration");
+    const code = ts.transpileModule(readFileSync(new URL("./useScopedCollection.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const imports: Record<string, unknown> = { react, "./useChildCollection": childCollection, "../lib/scopeMigration": scopeMigration };
+    const module = { exports: {} as { useScopedCollection: (name: string, ids: readonly string[]) => ChildCollection<Plan> } };
+    new Function("require", "module", "exports", code)((n: string) => { if (!(n in imports)) throw Error("Unmocked boundary: " + n); return imports[n]; }, module, module.exports);
+    let col: ChildCollection<Plan> | null = null;
+    const render = () => { col = module.exports.useScopedCollection(HOUSEHOLD_PLAN_COLLECTION, []); };
+    return { run: () => run(render), col: () => col! };
+  }
+  const flush = async () => { for (let k = 0; k < 4; k += 1) await new Promise<void>((r) => setTimeout(r, 0)); };
+
+  it("rows an older build stored naming b: the reader's state and storage lose b, a date naming only b goes, the family date stays; it settles", async () => {
+    const family = { id: "family", title: "Synthetic family date" };
+    store.set(KEY, JSON.stringify([{ id: "both", childIds: ["a", "b"], updatedAt: "2026-12-05T08:00:00.000Z" }, { id: "only-b", childIds: ["b"] }, family]));
+    await recordChildErase(null, "b", "2026-12-06T11:00:00.000Z");
+    const reader = await mountReader();
+    let out = reader.run();
+    await flush();
+    out = reader.run();
+    expect(out.settled).toBe(true);
+    expect(out.renders).toBeLessThan(5);
+    expect(reader.col().items).toEqual([{ id: "both", childIds: ["a"], updatedAt: "2026-12-05T08:00:00.000Z" }, family]);
+    expect(saved()).toEqual([{ id: "both", childIds: ["a"], updatedAt: "2026-12-05T08:00:00.000Z" }, family]);
+  });
+
+  it("control: with nothing erased the rows stay as stored", async () => {
+    const rows = [{ id: "both", childIds: ["a", "b"] }];
+    store.set(KEY, JSON.stringify(rows));
+    const reader = await mountReader();
+    reader.run();
+    await flush();
+    expect(reader.run().settled).toBe(true);
+    expect(reader.col().items).toEqual(rows);
   });
 });

@@ -3,7 +3,7 @@
  * holds the model): Firestore when signed in, this device's localStorage in
  * the sandbox.
  */
-import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
 import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, householdAfterChildErase, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
@@ -234,30 +234,42 @@ export function sandboxCarryDecision<T extends Row>(
  * (watchErased counts them; the last one to leave stops it). A household write that is not a
  * carry (the owner's date edits and new dates, Care's visit sync) is filtered against it as it is
  * made (householdRowForWrite) and then goes the ordinary local-first way (setDoc: shown at once,
- * kept on this phone offline). The window this cannot close (a device that has not yet received
- * the record, or a write queued offline before it) is closed by firestore.rules: a household date
- * naming a child in the owner's erase record is refused, and the SDK rolls the local write back.
+ * kept on this phone offline). Nothing a parent edits is refused. A write from a device that has
+ * not yet received the record (or an older build) can briefly put the erased child's id back on a
+ * shared date; the next up-to-date reader takes it off again (healHouseholdRows, the self-heal).
  */
-type LiveErased = { erased: ErasedChildren; refs: number; stop: () => void };
+type LiveErased = { erased: ErasedChildren; received: boolean; refs: number; stop: () => void; subscribers: Set<(erased: ErasedChildren) => void> };
 const liveErased = new Map<string, LiveErased>();
 
-/** Start (or join) the owner's live erase-record listener. Returns the leave function. */
-export function watchErased(uid: string): () => void {
+/**
+ * Start (or join) the owner's live erase-record listener. Returns the leave function. `onChange`
+ * is told the record each time it arrives (at once when this device already holds it).
+ */
+export function watchErased(uid: string, onChange?: (erased: ErasedChildren) => void): () => void {
   if (!remoteActive(uid)) return () => {};
   let entry = liveErased.get(uid);
   if (entry) entry.refs += 1;
   else {
-    const fresh: LiveErased = { erased: {}, refs: 1, stop: () => {} };
+    const fresh: LiveErased = { erased: {}, received: false, refs: 1, stop: () => {}, subscribers: new Set() };
     liveErased.set(uid, fresh);
     entry = fresh;
-    // A listener error keeps the last record it received; the rule still refuses an erased child.
-    fresh.stop = onSnapshot(erasedRef(uid), (snap) => { fresh.erased = parseErased(snap.exists() ? snap.data() : null); }, () => {});
+    // A listener error keeps the last record it received.
+    fresh.stop = onSnapshot(erasedRef(uid), (snap) => {
+      fresh.erased = parseErased(snap.exists() ? snap.data() : null);
+      fresh.received = true;
+      for (const s of [...fresh.subscribers]) s(fresh.erased);
+    }, () => {});
   }
   const held = entry;
+  if (onChange) {
+    held.subscribers.add(onChange);
+    if (held.received) onChange(held.erased);
+  }
   let left = false;
   return () => {
     if (left) return;
     left = true;
+    if (onChange) held.subscribers.delete(onChange);
     held.refs -= 1;
     if (held.refs > 0) return;
     held.stop();
@@ -279,26 +291,97 @@ export function householdRowForWrite<T extends Row>(uid: string, row: T): T | nu
 }
 
 /**
+ * A2-10 self-heal, one household date: against the date AND the erase record as they stand now
+ * (one transaction that re-reads both, so a parent's edit or another device's heal that lands
+ * meanwhile re-runs it): every child the record names comes off the date's childIds; the date goes
+ * when it named erased children only (they were its only sources: it is an erased child's own
+ * date); otherwise it stays for the living children. Nothing else changes: the date keeps its
+ * write time (updatedAt), as the erase's own rewrite does (householdAfterChildErase), so a carry
+ * ledger entry still matches it (homeFirst rule C) and a carry's version guard reads it as the
+ * same write. A date naming no erased child (already healed, edited since, or no record) is left
+ * as it is: "none", no write.
+ */
+export async function healHouseholdDate(uid: string, name: string, id: string): Promise<"rewritten" | "removed" | "none"> {
+  const ref = doc(db!, `users/${uid}/${name}`, id);
+  return runTransaction(db!, async (tx) => {
+    const snap = await tx.get(ref);
+    const erasedSnap = await tx.get(erasedRef(uid));
+    if (!snap.exists()) return "none" as const;
+    const row = { ...(snap.data() as object), id } as Row;
+    const kept = withoutErased(row, parseErased(erasedSnap.exists() ? erasedSnap.data() : null));
+    if (kept === row) return "none" as const;
+    if (!kept) { tx.delete(ref); return "removed" as const; }
+    tx.set(ref, kept as Record<string, unknown>);
+    return "rewritten" as const;
+  });
+}
+
+/** At most this many heals of one date per session: a writer that keeps putting an erased child back (an older build) is not chased forever. */
+export const HEALS_PER_DATE = 3;
+/** Each heal this session, by account, collection, date and the date's write time (and a count per date). */
+const healed = new Set<string>();
+const healsPerDate = new Map<string, number>();
+
+/**
+ * A2-10 self-heal: a signed-in household reader holding the live erase record (`erased`) and the
+ * household rows (`rows`) heals every row whose childIds names an erased child (healHouseholdDate).
+ * Rows naming no erased child are never touched. Each (row id, updatedAt) is healed at most once
+ * per session (and one date at most HEALS_PER_DATE times), so the heal never loops: its own write
+ * keeps the same (id, updatedAt), the carry never adds an erased child back (resolveCarryWrite
+ * reads the record in its transaction), and a second device's heal of the same date re-reads it
+ * and finds nothing to do. A heal that fails (offline, unreachable) is forgotten, so a later read
+ * tries again. Returns the ids it healed.
+ */
+export async function healHouseholdRows<T extends Row>(uid: string, name: string, rows: readonly T[], erased: Readonly<ErasedChildren>): Promise<string[]> {
+  if (!remoteActive(uid) || Object.keys(erased).length === 0) return [];
+  const changedAt = changedAtOf(name);
+  const due: Array<{ id: string; date: string; version: string }> = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || withoutErased(row, erased) === row) continue;
+    const date = `${uid}\u0000${name}\u0000${row.id}`;
+    const version = `${date}\u0000${changedAt(row) ?? ""}`;
+    if (healed.has(version) || (healsPerDate.get(date) ?? 0) >= HEALS_PER_DATE) continue;
+    healed.add(version);
+    healsPerDate.set(date, (healsPerDate.get(date) ?? 0) + 1);
+    due.push({ id: row.id, date, version });
+  }
+  const done: string[] = [];
+  for (const { id, date, version } of due) {
+    try {
+      if ((await healHouseholdDate(uid, name, id)) !== "none") done.push(id);
+    } catch {
+      healed.delete(version);
+      healsPerDate.set(date, Math.max(0, (healsPerDate.get(date) ?? 1) - 1));
+    }
+  }
+  return done;
+}
+
+/** Tests only: forget this session's heals. */
+export function _resetHouseholdHeals(): void {
+  healed.clear();
+  healsPerDate.clear();
+}
+
+/**
  * A child's erase on one household date, against the date as it stands now (one transaction that
  * re-reads it): the child is taken off what is stored when the write lands, and the date goes only
  * when that stored copy names no one else, so a co-parent's answer or the owner's edit made after
  * the erase read the household is never replaced by the earlier copy. Returns what it did.
  *
- * A2-10 (review 3): this runs on the client, so firestore.rules applies to it (namesNoErasedChild:
- * a household date naming a child in the erase record is refused). The erase record is read in the
- * same transaction and EVERY child it names comes off the date too, not only `childId`: a date
- * naming two erased children (two siblings erased, one erase's household write failed or both ran
- * at once) is written naming neither, so neither erase is refused, and the date goes when no
- * living child is left on it. `firestore` is the app's instance unless given (the rules test).
+ * A2-10 (review 3): the erase record is read in the same transaction and EVERY child it names
+ * comes off the date too, not only `childId`: a date naming two erased children (two siblings
+ * erased, one erase's household write failed or both ran at once) is written naming neither, and
+ * the date goes when no living child is left on it.
  */
-export async function eraseChildFromHouseholdDate(uid: string, name: string, id: string, childId: string, firestore: Firestore = db!): Promise<"rewritten" | "removed" | "none"> {
-  const ref = doc(firestore, `users/${uid}/${name}`, id);
-  return runTransaction(firestore, async (tx) => {
+export async function eraseChildFromHouseholdDate(uid: string, name: string, id: string, childId: string): Promise<"rewritten" | "removed" | "none"> {
+  const ref = doc(db!, `users/${uid}/${name}`, id);
+  return runTransaction(db!, async (tx) => {
     const snap = await tx.get(ref);
     // Unreadable record: only `childId` comes off, as before (the write is no worse than that).
     let erased: ErasedChildren = {};
     try {
-      const erasedSnap = await tx.get(doc(firestore, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, ERASED_CHILDREN_DOC));
+      const erasedSnap = await tx.get(erasedRef(uid));
       erased = parseErased(erasedSnap.exists() ? erasedSnap.data() : null);
     } catch { erased = {}; }
     if (!snap.exists()) return "none" as const;

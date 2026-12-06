@@ -34,11 +34,7 @@ export function savedOnPhoneKey(online: boolean = typeof navigator === "undefine
 
 export async function settleOrQueue(
   write: Promise<void>,
-  opts: {
-    online?: () => boolean; ackMs?: number; requireAcknowledgement?: boolean;
-    /** A2-10: told of a rejection that arrives after the write was kept (queued), besides the log. */
-    onLateRejection?: (err: unknown) => void;
-  } = {},
+  opts: { online?: () => boolean; ackMs?: number; requireAcknowledgement?: boolean } = {},
 ): Promise<"acknowledged" | "queued"> {
   const online = opts.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false);
   if (opts.requireAcknowledgement) {
@@ -58,10 +54,7 @@ export async function settleOrQueue(
       return "acknowledged";
     } finally { clearTimeout(timer); }
   }
-  const late = (err: unknown) => {
-    console.warn("[arbor] a queued write was rejected after it was kept", err);
-    opts.onLateRejection?.(err);
-  };
+  const late = (err: unknown) => console.warn("[arbor] a queued write was rejected after it was kept", err);
   if (!online()) {
     write.catch(late);
     return "queued";

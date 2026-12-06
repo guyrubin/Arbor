@@ -12,9 +12,8 @@
  * (lib/scopeHomes.ts). Nothing old is deleted.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { reportSyncError } from "../lib/syncStore";
 import { useChildCollection, type ChildCollection, type ChildWriteOptions, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, homeFirst, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, householdRowForWrite, sandboxRowsWithoutErased, watchErased, withoutErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, healHouseholdRows, homeFirst, householdRowForWrite, isErased, readErased, readLegacyRowsChecked, readMarker, sandboxCarryDecision, sandboxRowsWithoutErased, watchErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -32,41 +31,6 @@ export function useAccountCollection<T extends Row>(home: AccountHome, name: str
 
 /** One copy-forward per account and collection at a time, across every mounted reader. */
 const carrying = new Set<string>();
-
-/**
- * A2-10 (review 4, made device-wide in review 5): the parent's household writes, marked per account
- * and date (`uid:name:id`). A refused write is resent only while it is still the latest write this
- * device made to that date: a later edit, delete or Undo has already said what the date should be,
- * and resending the stale row after it would bring the date back.
- *
- * "This device" is every tab of the app, not one JavaScript context: Firestore runs with multi-tab
- * persistence (lib/firebase.ts), so the tabs share one write queue, and a refusal comes back to the
- * tab that made the write. Each write therefore stores a token unique to it in localStorage, which
- * every tab of the origin reads synchronously (`arbor.householdWrite.<uid>:<name>:<id>`; a date id,
- * never child data); a write is superseded once that key holds another write's token. Last set
- * wins, so two tabs never need to agree on a counter. Where localStorage cannot be written (storage
- * off or full) the write falls back to this tab's own record, the narrower guarantee.
- */
-const householdWrites = new Map<string, string>();
-const HOUSEHOLD_WRITE_PREFIX = "arbor.householdWrite.";
-const thisTab = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-let householdWriteCount = 0;
-function sharedStore(): Storage | null {
-  try { return typeof globalThis.localStorage === "undefined" ? null : globalThis.localStorage; } catch { return null; }
-}
-/** Marks a household write to one date as the device's latest; returns the check that it still is. */
-function markHouseholdWrite(key: string): () => boolean {
-  householdWriteCount += 1;
-  const token = `${thisTab}:${householdWriteCount}`;
-  householdWrites.set(key, token);
-  let shared = false;
-  try { const store = sharedStore(); if (store) { store.setItem(HOUSEHOLD_WRITE_PREFIX + key, token); shared = true; } } catch { shared = false; }
-  return () => {
-    if (householdWrites.get(key) !== token) return true;
-    if (!shared) return false;
-    try { const stored = sharedStore()?.getItem(HOUSEHOLD_WRITE_PREFIX + key); return stored != null && stored !== token; } catch { return false; }
-  };
-}
 
 export interface ScopedOptions<T extends Row> {
   orderByField?: string;
@@ -202,70 +166,46 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
     })();
   }, [enabled, current, loaded, error, confirmed, merged, key, uid, name, upsert, remove, merge]);
 
-  // A2-10: one live listener on the owner's erase record, shared by every mounted household reader.
-  useEffect(() => (household && uid ? watchErased(uid) : undefined), [household, uid]);
+  // A2-10: one live listener on the owner's erase record, shared by every mounted household
+  // reader; this reader holds the record it last received (null until the first answer).
+  const [erasedLive, setErasedLive] = useState<ErasedChildren | null>(null);
+  useEffect(() => {
+    setErasedLive(null);
+    return household && uid ? watchErased(uid, setErasedLive) : undefined;
+  }, [household, uid]);
+
+  // A2-10 self-heal: a device that had not yet received the erase record (or an older build) can
+  // write an erased child's id back onto a shared date. A reader holding both the live record and
+  // the household rows takes it off again: signed in, each such date is rewritten in a
+  // transaction that re-reads the date and the record (healHouseholdRows; at most once per date
+  // and write time per session; the date keeps its updatedAt); on this device, the rows are
+  // written back without the erased child in one synchronous step (replaceAll, which applies the
+  // device's erase record as it persists: sandboxRowsWithoutErased). Rows naming no erased child
+  // are never touched.
+  const { items: homeItems, replaceAll } = col;
+  useEffect(() => {
+    if (!household || !enabled || !loaded || error) return;
+    if (uid) {
+      if (erasedLive) void healHouseholdRows<T>(uid, name, homeItems, erasedLive);
+      return;
+    }
+    if (col.remote) return;
+    if (sandboxRowsWithoutErased(homeItems) !== homeItems) void replaceAll(homeItems).catch(() => { /* storage unavailable: the next read tries again */ });
+  }, [household, enabled, loaded, error, uid, col.remote, name, homeItems, erasedLive, replaceAll]);
 
   // A2-10: a signed-in household write (the owner's edits and new dates, Care's visit sync) drops
   // the children in the erase record this device holds now (householdRowForWrite) and then goes
   // the ordinary way (col.upsert: shown at once, kept on this phone offline, its receipts and the
-  // active-scope check). A row left naming no child is not written. A write from a device that has
-  // not yet received the record is refused by firestore.rules and rolled back by the SDK.
-  //
-  // A2-10 (review 3): that refusal must not cost the parent their edit for the living children (a
-  // date edit or prep tick queued offline while a sibling on the date was erased elsewhere). When
-  // the write is refused, in time or after it was kept on this phone (onLateRejection), the erase
-  // record is read again; if it names a child the row still names, the same edit is sent once more
-  // without that child (an ordinary write again, never a transaction). A row naming only erased
-  // children has nothing of a living child's to keep. A refusal for any other reason, or a resend
-  // that cannot be made, rejects in time or raises the sync banner after the receipt, never silent.
-  //
-  // A2-10 (review 4): the resend is a full write of the row as it was edited, issued only once the
-  // refusal arrives, after any write the parent queued behind it has landed. So it is made only
-  // while the refused write is still the latest this device made to that date, in any of its tabs
-  // (markHouseholdWrite, review 5):
-  // after a later edit, delete or Undo of the date, the refused edit is superseded and dropped
-  // without a resend and without the banner (the later write stands, and reports its own refusal).
-  // A write from another device is not ordered against it: the refused edit was always going to
-  // land after it (last write wins, as for any edit made offline), and the resend keeps that order.
+  // active-scope check). A row left naming no child is not written. Nothing is refused or resent:
+  // a write from a device that has not yet received the record is healed by the next reader.
   const colUpsert = col.upsert;
-  const colRemove = col.remove;
   const upsertHousehold = useCallback(async (item: T, options?: ChildWriteOptions) => {
     if (!household || !uid) return colUpsert(item, options);
     const kept = householdRowForWrite<T>(uid, item);
     if (!kept) return;
-    const writeKey = `${uid}:${name}:${kept.id}`;
-    const superseded = markHouseholdWrite(writeKey);
-    const banner = () => reportSyncError(`${name}:write`, `${ACCOUNT_HOME_PREFIX}${home}`);
-    const { onLateRejection: callerLate, ...rest } = options ?? {};
-    /** true: the edit is kept (resent without the erased children, nothing living to keep, or superseded by a later write). */
-    const resend = async (): Promise<boolean> => {
-      if (superseded()) return true;
-      const erasedNow = await readErased(uid);
-      if (superseded()) return true;
-      const again = withoutErased(kept, erasedNow);
-      if (again === kept) return false;
-      if (again) await colUpsert(again, { ...rest, onLateRejection: (err) => { banner(); callerLate?.(err); } });
-      return true;
-    };
-    const late = (err: unknown) => {
-      void resend().then((ok) => { if (!ok) { banner(); callerLate?.(err); } }, () => { banner(); callerLate?.(err); });
-    };
-    try {
-      await colUpsert(kept, { ...rest, onLateRejection: late });
-    } catch (err) {
-      let ok = false;
-      try { ok = await resend(); } catch { ok = false; }
-      if (!ok) throw err;
-    }
-  }, [household, uid, colUpsert, name, home]);
-
-  // A2-10 (review 4): a signed-in household delete is marked too (in every tab, review 5), so an earlier refused edit of
-  // the same date is never resent after it (the parent's delete or Undo stands).
-  const removeHousehold = useCallback(async (id: string, options?: ChildWriteOptions) => {
-    if (household && uid) markHouseholdWrite(`${uid}:${name}:${id}`);
-    return colRemove(id, options);
-  }, [household, uid, colRemove, name]);
+    return colUpsert(kept, options);
+  }, [household, uid, colUpsert]);
 
   const ready = col.loaded && (!enabled || !!current);
-  return { ...col, upsert: upsertHousehold, remove: removeHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
+  return { ...col, upsert: upsertHousehold, items: merged.rows, loaded: ready, confirmed: col.confirmed && ready, homeLoaded: col.loaded, homeConfirmed: col.confirmed };
 }

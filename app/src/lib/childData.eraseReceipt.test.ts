@@ -408,7 +408,7 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(retry.sinks!.profile).toBe(1);
   });
 
-  it("A2-10 review 3: a date naming two erased children (a sibling's erase already recorded, its household write never ran) is written naming neither, so the rule's erased-child check never refuses it", async () => {
+  it("A2-10 review 3: a date naming two erased children (a sibling's erase already recorded, its household write never ran) is written naming neither", async () => {
     const home = `users/${UID}/householdPlanDates`;
     const mig = `users/${UID}/scopeMigrations`;
     const ts = (iso: string) => ({ toMillis: () => Date.parse(iso) });

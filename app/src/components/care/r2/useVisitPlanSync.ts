@@ -19,10 +19,7 @@ export function useVisitPlanSync(childId: string, plan: { loaded: boolean; all: 
   useEffect(() => {
     if (!col || !appts.loaded || appts.error || !plan.loaded || col.error) return;
     const writes = visitPlanWrites({ appts: appts.items, dates: plan.all, titleOf: (a) => appointmentRoleLabel(a, t), byUid: plan.me.uid, nowMs: Date.now(), childId });
-    // A refused write (firestore.rules refuses a date naming an erased child) is rolled back by the
-    // SDK; the next read recomputes from the plan as it stands, and the household upsert drops a
-    // child the live erase record names, so the refusal is not retried (A2-10).
-    for (const w of writes) col.upsert(w).catch(() => { /* rolled back; the next read decides again */ });
+    for (const w of writes) void col.upsert(w);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [childId, appts.loaded, appts.error, appts.items, plan.loaded, plan.all, col, plan.me.uid]);
 }
