@@ -26,8 +26,8 @@ const COPY: Record<Lang, FestivalCopy> = {
     entryWaiting: "The Valley Festival: a cloth can hang on the stage",
     close: "Close the festival",
     invite: {
-      withCloth: "The stage needs a decoration. Make one, use your cloth, or choose a ready-made banner.",
-      noCloth: "The stage needs a decoration. Make a cloth, or choose a ready-made banner.",
+      withCloth: "The stage needs a decoration. Use your cloth, choose a ready-made banner, or make a new one.",
+      noCloth: "The stage needs a decoration. Choose a ready-made banner, or make a cloth.",
       waiting: "When your cloth is kept, it can hang here too.",
     },
     make: "Choose flowers and colors for your cloth.",
@@ -44,8 +44,8 @@ const COPY: Record<Lang, FestivalCopy> = {
     entryWaiting: "חגיגת העמק: אפשר לתלות בד על הבמה",
     close: "לסגור את החגיגה",
     invite: {
-      withCloth: "הבמה צריכה קישוט. אפשר להכין אחד, לתלות את הבד שלנו או לבחור קישוט מוכן.",
-      noCloth: "הבמה צריכה קישוט. אפשר להכין בד או לבחור קישוט מוכן.",
+      withCloth: "הבמה צריכה קישוט. אפשר לתלות את הבד שלנו, לבחור קישוט מוכן או להכין בד חדש.",
+      noCloth: "הבמה צריכה קישוט. אפשר לבחור קישוט מוכן או להכין בד.",
       waiting: "כשהבד יישמר, אפשר יהיה לתלות גם אותו כאן.",
     },
     make: "נבחר פרחים וצבעים בשביל הבד שלנו.",

@@ -100,8 +100,8 @@
           "type": "optional-retry",
           "room": "toybox",
           "copy": {
-            "en": "Rover stopped here. Wind again, or change your plan.",
-            "he": "רובר עצר כאן. אפשר למתוח שוב או לשנות את התוכנית."
+            "en": "Rover is having a rest. The lantern is safe and sound.",
+            "he": "רובר נח רגע. הפנס שמור ובטוח."
           },
           "next": [
             "drive",
@@ -220,8 +220,8 @@
           "type": "authored-choice",
           "room": "cozy",
           "copy": {
-            "en": "The stage needs a decoration. Make one, use your cloth, or choose a ready-made banner.",
-            "he": "הבמה צריכה קישוט. אפשר להכין אחד, לתלות את הבד שלנו או לבחור קישוט מוכן."
+            "en": "The stage needs a decoration. Use your cloth, choose a ready-made banner, or make a new one.",
+            "he": "הבמה צריכה קישוט. אפשר לתלות את הבד שלנו, לבחור קישוט מוכן או להכין בד חדש."
           },
           "next": [
             "make",
