@@ -30,6 +30,15 @@ jobs:
         run: node scripts/together-save-browser.mjs
       - name: Verify Arbor 3.0 V15 slices — area record first, routine current step (EN/HE, 320–1440)
         run: node scripts/v15-slices-browser.mjs
+      - name: Verify Arbor 3.0 V15 journey — record → Ask (prefill only) → search → Learn card → Add to today, plus V15 accessibility tree (EN/HE, 390/1440)
+        run: node scripts/v15-journey-browser.mjs
+      - name: Retain V15 journey evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v15-journey-evidence
+          path: app/output/v15-journey
+          retention-days: 7
       - name: Verify Kids plan save acknowledgement and snapshot lifetimes (EN/HE)
         run: node scripts/kids-plan-save-browser.mjs
       - name: Retain Kids plan save evidence
