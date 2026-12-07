@@ -59,6 +59,12 @@
   .s3-beat__card{inline-size:46px;block-size:46px}
   .s3-beat__card .s3-beat__inst{inline-size:36px;block-size:36px}
 }
+/* A phone on its side: too short for the room and the tray in one screen. The room keeps the size
+   it has without the tray (studio3.css .s3-room), floor pads and all, and the tray follows below
+   it, one scroll down, instead of covering its foot. */
+@media (orientation:landscape) and (max-height:520px){
+  .s3-room[data-s3-beat]{block-size:calc(max(100svh - var(--s3-bar-h,76px), 440px) + var(--s3-beat-h,212px))}
+}
 /* Reduced motion: no squash, no hop, no pop. Each hit is still a picture: the lit instrument
    and the ring (above), the lit pad under the playhead. */
 @media (prefers-reduced-motion:reduce){

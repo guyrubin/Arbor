@@ -51,6 +51,8 @@
  *      stage's Back returns to the valley.
  *  18. Missing Sign (KS-07): the Valley Missions entry in the trail room opens Pep's invitation;
  *      Look for clues lights the clue spots; a clue is looked at; closing stays in the room.
+ *  19. Sound Workshop on its side (A2-09): at 844 x 390 the room keeps its full picture and every
+ *      spot is hit-testable; the beat tray follows below it, its pads and controls reachable.
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -66,7 +68,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { RELEASE_VIEWPORTS } from './capture/release-config.mjs';
+import { DEVICE_VIEWPORTS, RELEASE_VIEWPORTS } from './capture/release-config.mjs';
 import { GAMES, installGameCycleAudioProbe, playCycle } from './kids-game-cycle-browser.mjs';
 import { WORLDS } from './kids-stage-art-browser.mjs';
 import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids-maker-cycle-browser.mjs';
@@ -74,10 +76,12 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
-const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' }];
+const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
+  // A2-09 (part 19): a phone on its side, the device box of record (release-config.mjs).
+  ...DEVICE_VIEWPORTS.filter(viewport => viewport.id.startsWith('landscape-'))];
 
 /** The menu the rooms must reach: STUDIO_GAME_SELECTION (9, Sound Explorer since KS3-I A2) +
  *  STUDIO_MAKERS (12) in src/components/kidmode/studioV2/studioCatalog.ts. A room may add more;
@@ -168,8 +172,8 @@ async function syntheticHeroSheetJson() {
 // ── One browser context per cell and part: synthetic, muted, offline ───────────────────
 async function openCell(browser, viewport, { months = 74, motion = 'reduce', plan = false, clock = true, made = false, realHero = false } = {}) {
   const heroSheet = realHero ? await syntheticHeroSheetJson() : 'null';
-  // Every mobile cell (the release phones and the 390 x 844 Play-line phone) is a touch phone.
-  const phone = viewport.id.startsWith('mobile');
+  // Every mobile cell (the release phones, the 390 x 844 Play-line phone and the phone on its side) is a touch phone.
+  const phone = viewport.id.startsWith('mobile') || viewport.id.startsWith('landscape');
   const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: motion, hasTouch: phone, isMobile: phone });
   const problems = [];
   await context.route('**/*', route => {
@@ -794,6 +798,66 @@ async function part16SoundWorkshopMotion(cell, record) {
   await cell.press(pad);
   await noOverflow(page, 'Sound Workshop (motion)');
   record.part16 = { soundOff: true, squash: true, hop, silent: true };
+}
+
+/** KS-06 on a phone on its side (A2-09 review round 2): 844 x 390 is too short for the room and
+ *  the beat tray in one screen. The room keeps the picture it has without the tray, so every spot
+ *  the guide sends the child to (the floor pads, the drum, the chimes) is whole and hit-testable
+ *  once scrolled to, covered by nothing of the room's own, and the tray's pads, Play, Mix it up and the speed control follow below
+ *  it, reachable and uncovered. EN and HE. */
+async function part19SoundWorkshopLandscape(cell, record) {
+  const { page } = cell;
+  await cell.go();
+  await atValley(page);
+  await portal(cell, 'sound');
+  const room = page.locator('[data-studio3-room="sound"]');
+  const layout = await room.evaluate(el => {
+    const scroll = el.querySelector('.s3-room__scroll').getBoundingClientRect(), tray = el.querySelector('.s3-beat').getBoundingClientRect();
+    return { picture: Math.round(scroll.height), pictureEnd: Math.round(scroll.bottom), trayStart: Math.round(tray.top) };
+  });
+  assert.ok(layout.picture >= 440, `Sound Workshop on its side: the room picture keeps its full size without the tray (${layout.picture} px)`);
+  assert.ok(layout.trayStart >= layout.pictureEnd - 1, `Sound Workshop on its side: the tray starts below the picture (${layout.trayStart} vs ${layout.pictureEnd})`);
+  const keys = await room.locator('[data-studio3-spot]').evaluateAll(els => els.map(el => el.dataset.studio3Spot));
+  assert.ok(keys.length >= 3, 'Sound Workshop on its side: the room has its spots');
+  const spots = {};
+  for (const key of keys) {
+    await page.locator(`[data-studio3-spot="${key}"]`).evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+    const hit = await hitTest(page, key);
+    // The five points again, sorted by what covers a missed one: nothing of the room's own (the
+    // tray, the crew, the guide, another spot) may, and none may be off screen. The kid bar above
+    // the room may clip a top-edge corner (HE chimes, the same with the tray hidden, as on main).
+    const cover = await page.locator(`[data-studio3-spot="${key}"]`).evaluate(element => {
+      const box = element.getBoundingClientRect(), room = element.closest('[data-studio3-room]'), out = { room: [], offscreen: 0, bar: 0 };
+      for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.5], [0.7, 0.5], [0.5, 0.3], [0.5, 0.7]]) {
+        const x = box.x + box.width * fx, y = box.y + box.height * fy;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) { out.offscreen++; continue; }
+        const target = document.elementFromPoint(x, y);
+        if (target === element || element.contains(target)) continue;
+        if (target && room.contains(target)) out.room.push(String(target.className?.baseVal ?? target.className ?? target.tagName) || target.tagName);
+        else out.bar++;
+      }
+      return out;
+    });
+    spots[key] = hit.hits;
+    assert.ok(hit.centre, `Sound Workshop on its side: spot ${key} answers a tap at its centre`);
+    assert.deepEqual(cover.room, [], `Sound Workshop on its side: nothing in the room covers spot ${key}`);
+    assert.equal(cover.offscreen, 0, `Sound Workshop on its side: spot ${key} is wholly on screen once scrolled to`);
+    assert.ok(hit.hits >= 4 && cover.bar <= 1, `Sound Workshop on its side: spot ${key} is hit-testable (${hit.hits}/5)`);
+  }
+  for (const selector of ['[data-beat-pad="drum:0"]', '[data-beat-play]', '[data-beat-remix]', '[data-beat-tempo]']) {
+    const control = page.locator(selector).first();
+    await control.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const top = await control.evaluate(el => { const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; const t = document.elementFromPoint(x, y); return y >= 0 && y <= innerHeight && !!t && (t === el || el.contains(t)); });
+    assert.ok(top, `Sound Workshop on its side: ${selector} is on screen and uncovered once scrolled to`);
+  }
+  const pad = page.locator('[data-beat-pad="drum:1"]');
+  const was = await pad.getAttribute('aria-pressed');
+  await cell.press(pad);
+  assert.notEqual(await pad.getAttribute('aria-pressed'), was, 'Sound Workshop on its side: a tap on the tray toggles a pad');
+  await cell.press(pad);
+  await shot(cell, 'sound-workshop-landscape');
+  await noOverflow(page, 'Sound Workshop on its side');
+  record.part19 = { ...layout, spots };
 }
 
 /** Turns an open book's pages (Open, Choose, a choice card, Go, Next) until its END screen. */
@@ -1746,6 +1810,7 @@ const runs = [
   [16, 'sound-workshop-motion', part16SoundWorkshopMotion, { motion: 'no-preference' }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [17, 'reader-stage', part17ReaderStage, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [18, 'missing-sign', part18MissingSign, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [19, 'sound-workshop-landscape', part19SoundWorkshopLandscape, {}, ['landscape-en', 'landscape-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
 try {
