@@ -1,6 +1,6 @@
 /** The Bottle Post (Connected Valley, "make → use → return"; ROS proposal 2026-12-06 kids play
  *  depth §3 P1). The second cross-room link after the Valley Festival: a bottle made in Bottle Lab
- *  (Cozy World) is USED on the Mystery Trail's canal, where it does a job: it carries a picture
+ *  (the Toybox glass shelf) is USED on the Mystery Trail's canal, where it does a job: it carries a picture
  *  message down the water from Chock at the bridge to Bebe, and Bebe answers the message. Then
  *  the child may send another, or go back to the bottle in Bottle Lab and make it better.
  *
