@@ -77,7 +77,7 @@ export const STUDIO_GAME_COMPONENTS: Partial<Record<StudioActivityId, React.Comp
 };
 const WORDS = {
   en: { start: "Let's play", back: "Back to the world", again: "Play again", unavailable: "Let's choose something else together.", tried: "I tried it", skip: "Try another", mimicDone: "You made those faces your own", mimicPassed: "You can try a face whenever you’re ready" },
-  he: { start: "בואו נשחק", back: "בחזרה לעולם", again: "לשחק שוב", unavailable: "אפשר לבחור משהו אחר יחד.", tried: "ניסיתי", skip: "ננסה עוד אחת", mimicDone: "ניסית את ההבעות בדרך שלך", mimicPassed: "אפשר לנסות הבעה כשמתאים לך" },
+  he: { start: "בואו נשחק", back: "בחזרה לעולם", again: "לשחק שוב", unavailable: "אפשר לבחור משהו אחר יחד.", tried: "ניסיתי", skip: "ננסה עוד אחת", mimicDone: "ניסינו את ההבעות בדרך שלנו", mimicPassed: "אפשר לנסות הבעה כשמתחשק" },
 };
 /** Kids Studio 3.0 (Stream C): the room plate stands in for the world plate when the game came from a room. */
 function Studio3RoomPlate({ room, sizes, priority = false }: { room: Studio3RoomId; sizes: string; priority?: boolean }) {

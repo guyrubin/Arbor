@@ -46,7 +46,7 @@ export function useStudioQuestProgress(childId: string) {
 }
 export const studioQuestText = {
   en: { title: "A cozy corner", intro: "Make a little place of your own. You can leave and return.", steps: ["Choose a cozy spot", "Add something soft", "Choose a light", "Take a little pause"], done: "Your cozy corner is ready", ending: "You made a place of your own.", home: "My sky", saving: "Keeping your corner…", pending: "Checking that your corner was kept. You can return when connected.", error: "Your corner could not be saved. You can try again.", loading: "Opening your corner…" },
-  he: { title: "פינה נעימה", intro: "ניצור מקום קטן משלך. אפשר לצאת ולחזור.", steps: ["בוחרים מקום נעים", "מוסיפים משהו רך", "בוחרים אור", "עוצרים לרגע"], done: "הפינה הנעימה שלך מוכנה", ending: "יצרת מקום קטן משלך.", home: "השמיים שלי", saving: "שומרים את הפינה…", pending: "בודקים שהפינה נשמרה. אפשר לחזור כשיש חיבור.", error: "לא הצלחנו לשמור את הפינה. אפשר לנסות שוב.", loading: "פותחים את הפינה…" },
+  he: { title: "פינה נעימה", intro: "ניצור מקום קטן משלנו. אפשר לצאת ולחזור.", steps: ["בוחרים מקום נעים", "מוסיפים משהו רך", "בוחרים אור", "עוצרים לרגע"], done: "הפינה הנעימה שלי מוכנה", ending: "יצרנו מקום קטן משלנו.", home: "השמיים שלי", saving: "שומרים את הפינה…", pending: "בודקים שהפינה נשמרה. אפשר לחזור כשיש חיבור.", error: "לא הצלחנו לשמור את הפינה. אפשר לנסות שוב.", loading: "פותחים את הפינה…" },
 };
 export const questChoiceText: Record<"en" | "he", Record<QuestChoice, string>> = {
   en: { left: "Left corner", middle: "In the middle", right: "Right corner", pillow: "A soft pillow", blanket: "A little blanket", lamp: "A warm lamp", daylight: "Window light", quiet: "A quiet moment", look: "Look around my corner" },
@@ -55,5 +55,5 @@ export const questChoiceText: Record<"en" | "he", Record<QuestChoice, string>> =
 /** The creations page's own lines. Its name is studioCopy(lang).collection (one key, KS3-I A4). */
 export const studioCollectionText = {
   en: { home: "My sky", empty: "A place for things you make and stories you read.", book: "A story keepsake", unknown: "A keepsake to remember", loading: "Opening your collection…", firstTitle: "Your first keepsake is waiting.", firstSteps: ["Visit a room in the valley", "Make something, or finish a story", "It stays here for you"], firstMake: "Let’s make something", firstHome: "Go to my sky" },
-  he: { home: "השמיים שלי", empty: "מקום לדברים שיצרת ולסיפורים שקראת.", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…", firstTitle: "המזכרת הראשונה שלך מחכה.", firstSteps: ["מבקרים בחדר בעמק", "יוצרים משהו, או מסיימים סיפור", "וזה נשמר כאן בשבילך"], firstMake: "בואו ניצור משהו", firstHome: "לשמיים שלי" },
+  he: { home: "השמיים שלי", empty: "מקום לדברים שיצרנו ולסיפורים שקראנו.", book: "מזכרת מסיפור", unknown: "מזכרת ששומרים", loading: "פותחים את האוסף…", firstTitle: "המזכרת הראשונה שלי מחכה.", firstSteps: ["מבקרים בחדר בעמק", "יוצרים משהו, או מסיימים סיפור", "וזה נשמר כאן, בשמיים שלי"], firstMake: "בואו ניצור משהו", firstHome: "לשמיים שלי" },
 };

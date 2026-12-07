@@ -79,7 +79,7 @@ describe('KS3-H-4: the premiere seats the child\u2019s own hero, not the stock c
       expect(html).toContain(`aria-label="${CLAY_THEATRE_COPY[lang].crew.hero}"`);
       for (const id of ['aya', 'chock', 'pep']) expect(html).toContain(`data-crew="${id}"`);
     }
-    expect(CLAY_THEATRE_COPY.en.crew.hero).toBe('Your hero'); expect(CLAY_THEATRE_COPY.he.crew.hero).toBe('הגיבור שלך');
+    expect(CLAY_THEATRE_COPY.en.crew.hero).toBe('Your hero'); expect(CLAY_THEATRE_COPY.he.crew.hero).toBe('הגיבור שלי');
   });
   it('the end children keep their five-seat facing, height and lean: Pep, last, turns inward to the row', () => {
     const side = (html: string, id: string) => html.match(new RegExp(`data-crew="${id}"[^>]*>(?:(?!data-crew=).)*?ct-seat__side"[^>]*transform:scaleX\\((-?1)\\)`))?.[1];

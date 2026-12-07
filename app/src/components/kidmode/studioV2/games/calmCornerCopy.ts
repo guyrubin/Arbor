@@ -29,7 +29,7 @@ export const CALM_CORNER_COPY = {
   },
   he: {
     title: "בונים פינה נעימה", instruction: "נוגעים בדבר, והוא קופץ לפינה.",
-    room: "הפינה שלך", tray: "דברים לפינה שלך", spot: "מקום", aya: "איה",
+    room: "הפינה שלי", tray: "דברים לפינה שלי", spot: "מקום", aya: "איה",
     things: { cushion: "כרית", plant: "עציץ", books: "מחברת", lamp: "מנורה", blanket: "שטיח", panda: "עכבר צעצוע", flowers: "פרח", basket: "כדור" },
     scene: "להחליף מקום", scenes: { treehouse: "חדר זכוכית", garden: "גינה", sky: "בין העננים" },
     light: "להחליף אור", lights: { day: "אור יום", evening: "שעת ערב", night: "אור כוכבים" },
@@ -45,8 +45,8 @@ export const CALM_CORNER_COPY = {
       kept: "הפינה, בדיוק כמו שהייתה.",
       poke: "איה מרחרחת את הדברים החדשים.",
     },
-    fullToast: "הפינה שלך מלאה",
-    finish: "פינה משלך", share: "אם מתחשק, אפשר לספר למבוגר מה כדאי לשים בפינה אמיתית.",
+    fullToast: "הפינה מלאה",
+    finish: "פינה משלנו", share: "אם מתחשק, אפשר לספר למבוגר מה כדאי לשים בפינה אמיתית.",
     again: "לשחק שוב", home: "הביתה",
   },
 } as const;
