@@ -1,0 +1,74 @@
+/* The Bottle Post (Connected Valley: Bottle Lab's bottle used on the trail's canal). Kid tokens
+   only (studioTokens.css); the bottle's own colours come from Bottle Lab's drawing. Logical
+   properties; the canal picture stays LTR. Reduced motion shows every last frame at once. */
+
+/* The bottle on the canal bank: a plate object (centre x, foot y), above the room's zones. */
+.s3-room .bp-door{position:absolute;transform:translate(-50%,-100%);z-index:3;display:block;aspect-ratio:220/340;min-inline-size:44px;min-block-size:44px;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%}
+.s3-room .bp-door .bp-door__art{display:block;inline-size:100%;block-size:100%;pointer-events:none;filter:drop-shadow(0 6px 5px var(--studio-shade));transform-origin:50% 100%;animation:bp-rock 3.4s ease-in-out infinite}
+.bp-door:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:4px;border-radius:var(--studio-radius-control)}
+.bp-door[data-waiting]::after{content:"";position:absolute;inset-block-start:-8px;inset-inline-start:50%;inline-size:14px;block-size:14px;margin-inline-start:-7px;border-radius:50%;background:var(--studio-signal);box-shadow:0 0 0 3px var(--studio-surface)}
+@keyframes bp-rock{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg)}}
+
+/* The mission: one panel over the room, its own close at the top (below the floating kid bar). */
+.bp{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--studio-mist);color:var(--studio-text);font-family:var(--studio-font);overflow-y:auto;animation:bp-in .28s var(--studio-ease-soft) both}
+.s3-room .bp{padding-block-start:calc(84px + env(safe-area-inset-top,0px))}
+@media(max-width:440px){.s3-room .bp{padding-block-start:calc(96px + env(safe-area-inset-top,0px))}}
+.bp__bar{display:flex;align-items:center;justify-content:space-between;gap:var(--studio-space-2);padding:var(--studio-space-2) var(--studio-space-3)}
+.bp__title{margin:0;font-size:20px;font-weight:800;line-height:1.2;color:var(--studio-text)}
+.bp .bp__close{display:grid;place-items:center;inline-size:48px;block-size:48px;flex:none;border:0;border-radius:50%;background:var(--studio-surface);color:var(--studio-text);box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
+.bp .bp__close:focus-visible,.bp .bp__go:focus-visible,.bp .bp__note:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
+.bp__body{display:flex;flex-direction:column;align-items:center;gap:var(--studio-space-3);inline-size:100%;max-inline-size:760px;margin-inline:auto;padding:0 var(--studio-space-3) var(--studio-space-4)}
+.bp__bottle{inline-size:min(44vw,200px);aspect-ratio:220/340;padding:var(--studio-space-2);border-radius:var(--studio-radius-panel);background:var(--studio-surface);box-shadow:0 8px 20px var(--studio-shade)}
+.bp__say{margin:0;max-inline-size:34em;padding:10px 16px;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 16px var(--studio-shade);font-weight:800;font-size:17px;line-height:1.3;text-align:center;animation:bp-rise .3s var(--studio-ease-soft) both}
+.bp__choices{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--studio-space-2)}
+.bp .bp__go{display:inline-flex;align-items:center;gap:8px;min-block-size:52px;padding:0 18px;border:0;border-radius:999px;background:var(--studio-surface);color:var(--studio-text);font:inherit;font-weight:800;font-size:16px;box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
+.bp .bp__go--main{background:var(--studio-action);color:var(--studio-action-ink)}
+.bp .bp__go--quiet{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:3px}
+
+/* The picture messages: a picture first, its words second (a six-year-old needs no reading). */
+.bp__notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;inline-size:100%;max-inline-size:420px}
+.bp .bp__note{display:flex;flex-direction:column;align-items:center;gap:4px;inline-size:100%;min-block-size:44px;padding:8px 6px 10px;border:0;border-radius:var(--studio-radius-card,20px);background:var(--studio-surface);color:var(--studio-text);font:inherit;font-weight:800;font-size:14px;line-height:1.2;text-align:center;box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
+.bp .bp__note[aria-pressed=true]{box-shadow:0 0 0 4px var(--studio-signal),0 4px 12px var(--studio-shade)}
+.bp__note-art{display:block;inline-size:52px;block-size:52px}
+/* The bottle card on the pick stage is smaller on a phone, so the pictures stay in view. */
+.bp[data-bottle-post=pick] .bp__bottle{inline-size:min(34vw,170px)}
+
+/* The canal: the trail plate cropped to its water (crop set inline), two friends, one bottle. */
+.bp-canal{position:relative;inline-size:100%;overflow:hidden;border-radius:var(--studio-radius-panel);background:var(--studio-pearl);box-shadow:0 8px 20px var(--studio-shade);container-type:inline-size}
+.bp-canal .bp-canal__plate{position:absolute;max-inline-size:none;max-block-size:none;block-size:auto;display:block;pointer-events:none}
+.bp-canal__friend{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 100%;pointer-events:none;transition:left .9s var(--studio-ease-soft),top .9s var(--studio-ease-soft),height .9s var(--studio-ease-soft)}
+.bp-canal__friend img{display:block;inline-size:100%;block-size:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 6px var(--studio-shade))}
+.bp-canal__friend[data-flip] img{transform:scaleX(-1)}
+.bp-canal__bottle{position:absolute;inline-size:19%;aspect-ratio:348/220;transform:translate(-50%,-78%);pointer-events:none}
+.bp-canal__bob{display:block;inline-size:100%;block-size:100%;transform-origin:50% 80%;animation:bp-bob 1.6s ease-in-out infinite}
+.bp-canal__opened{position:absolute;inline-size:9%;aspect-ratio:1;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px var(--studio-shade));animation:bp-pop .5s var(--studio-ease-spring) both}
+.bp-canal[data-show] .bp-canal__bottle{animation:bp-float 3.2s var(--studio-ease-soft) both}
+.bp-canal[data-show] .bp-canal__friend[data-bottle-post-friend=bebe]{animation:bp-hop .6s var(--studio-ease-spring) 3s 2 both}
+@keyframes bp-float{from{left:var(--bp-from)}to{left:var(--bp-to)}}
+@keyframes bp-bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6%) rotate(2deg)}}
+@keyframes bp-hop{0%,100%{transform:translate(-50%,-100%)}45%{transform:translate(-50%,-109%)}}
+@keyframes bp-pop{from{opacity:0;transform:translate(-50%,-60%) scale(.6)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+@keyframes bp-in{from{opacity:0}to{opacity:1}}
+@keyframes bp-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+@media (max-height:520px) and (orientation:landscape){
+  /* A phone on its side: the picture on one side, the words and choices beside it. */
+  .s3-room .bp{padding-block-start:calc(82px + env(safe-area-inset-top,0px))}
+  .bp__bar{padding-block:0 6px}
+  .bp__title{font-size:18px}
+  .bp .bp__close{inline-size:44px;block-size:44px}
+  .bp__body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;justify-items:center;column-gap:var(--studio-space-3);row-gap:var(--studio-space-2);max-inline-size:none}
+  .bp__body>.bp-canal,.bp__body>.bp__bottle{grid-row:1/4}
+  .bp-canal{inline-size:min(50vw,560px,calc((100svh - 150px) * 2))}
+  .bp__bottle{inline-size:min(30vw,calc((100svh - 160px) * .64))}
+  .bp__say{font-size:16px}
+  .bp .bp__go{min-block-size:48px;padding:0 14px;font-size:15px}
+  .bp__notes{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;max-inline-size:none}
+  .bp .bp__note{padding:4px 4px 6px;font-size:12px;gap:2px}
+  .bp[data-bottle-post=pick] .bp__bottle{inline-size:min(24vw,calc((100svh - 160px) * .64))}
+  .bp__note-art{inline-size:36px;block-size:36px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .bp,.bp *,.s3-room .bp-door,.s3-room .bp-door .bp-door__art{animation:none!important;transition:none!important}
+}
