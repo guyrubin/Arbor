@@ -47,7 +47,7 @@ import { STORY_COMIC, clearJourneyPageFailure, generateJourneyPage, journeyPageK
 import { useKidSafeNav } from "../kidmode/useKidSafeNav";
 import { isKidModeActive, noteKidActivity, subscribeKidMode } from "../../lib/kidModeGate";
 import { trackBookFinished, trackBookOpened } from "../../lib/kpiEvents";
-import { BOOK_READS, bookReadRow, type BookRead } from "../../lib/bookReads";
+import { BOOK_READS, bookReadRow, lastFinishByBook, type BookRead } from "../../lib/bookReads";
 import { ComicPage, usePrefersReducedMotion } from "../ui/playkit";
 import { statesText } from "../../lib/i18nElevation/states";
 import { HeroAvatar, resolveHeroUrl } from "../ui/HeroAvatar";
@@ -208,8 +208,11 @@ export function kidBookOpening(
 const METRIC_COLORS: Record<DevelopmentMetricId, string> = METRIC_VARS;
 
 
-export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
+export default function HeroJourneyTab({ initialStoryId, pinNonce = 0, onOpenLibraryBook }: {
   initialStoryId?: string;
+  /** Kid Mode (Valley book, 7 Dec 2026): opens a library book in the overlay's reader. With it,
+   *  My books leads with the stock books this child's age fits (The Festival of Many Flowers). */
+  onOpenLibraryBook?: (bookId: string) => void;
   /** B-KID-124: a fresh value on every tap of a cover, so the SAME book tapped
    *  again (after Home) opens again even when this tab stayed mounted. */
   pinNonce?: number;
@@ -291,7 +294,8 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
   const runs = runsCol.items;
   // K2: one David book per child - a child who has Five Smooth Stones no longer
   // sees the legacy story on the kid shelf or as Tonight's story
-  const libraryBooks = useChildLibraryBooks(childProfile.id);
+  const libraryBooks = useChildLibraryBooks(childProfile.id, childProfile);
+  const stockBooks = useMemo(() => libraryBooks.filter((e) => e.stock), [libraryBooks]);
   const kidShelf = useMemo(() => kidShelfFor(libraryBooks), [libraryBooks]);
   // B-KID-46 (KB-03): the language a story is told in. A story that cannot be
   // told in it (no Hebrew beats) is not listed — catalogue and Tonight pick
@@ -1046,6 +1050,9 @@ export default function HeroJourneyTab({ initialStoryId, pinNonce = 0 }: {
           childProfile={childProfile}
           loadingId={loadingId}
           onOpen={(story) => { openKidBook(story, false); }}
+          libraryBooks={stockBooks}
+          readLibraryBooks={new Set(lastFinishByBook(readsCol.items, Date.now()).keys())}
+          onOpenLibraryBook={onOpenLibraryBook}
         />
       </motion.div>
     ) : (

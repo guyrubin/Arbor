@@ -60,6 +60,8 @@ import { studio3Copy } from "./studioV2/studio3/studio3Copy";
 import { beginKidSession, currentKidSession, finishHandover, noteKidPlace, openRooms } from "./kidSession";
 import { KidGoodbye, KidHandover, KidSessionSun, useKidSessionClock } from "./KidSessionChrome";
 import { ALL_GAMES_SHEET, backToLabel, bookMomentOrigin, boatMomentReturn, decodeOrigin, encodeOrigin, originFrom, originName, originTarget, originWords, studio3BackOrigin, type StudioOrigin } from "./studioV2/studio3/studio3Origin";
+import { valleyBookCopy, valleyBookHandoff } from "./studioV2/missions/book/valleyBook";
+import { launchValleyMission } from "./studioV2/missions/discover/valleyMissions";
 
 // ── EXISTING surfaces — imported unchanged, never forked ──────────────────────
 const StudioHome = lazy(() => import("./studioV2/StudioHome"));
@@ -504,6 +506,13 @@ export default function KidModeOverlay() {
     setOpenBookId(null); setReadTogether(false);
     playMoment(bookMomentOrigin(view, here(), backOrigin), { id, title }, "book");
   } : undefined;
+  // Valley book (missions/book): the Festival of Many Flowers' ending may hand off to the Valley
+  // Festival (one optional door, in place of "Play this moment"), only where that mission is open.
+  const bookMissionId = studio3On && openBookId ? valleyBookHandoff(openBookId, childProfile, kidLang, rooms) : null;
+  const bookMission = bookMissionId ? { label: valleyBookCopy(kidLang).make, onGo: () => {
+    setOpenBookId(null); setReadTogether(false);
+    launchValleyMission(bookMissionId, childProfile.id, (room) => openStudio("studio-room", room, here()));
+  } } : undefined;
   // KS3-I A10: a child under five gets the larger touch size (--kid-touch, studioBar.css).
   const ageMonths = ageMonthsFromProfile(childProfile);
   const young = typeof ageMonths === "number" && ageMonths < 60;
@@ -732,7 +741,7 @@ export default function KidModeOverlay() {
                     </Suspense>
                   ) : view === "journeys" ? (
                     <Suspense fallback={<KidStageFallback storyId={arcadeWorldId ?? undefined} />}>
-                      <HeroJourneyTab initialStoryId={arcadeWorldId ?? undefined} pinNonce={pinNonce} />
+                      <HeroJourneyTab initialStoryId={arcadeWorldId ?? undefined} pinNonce={pinNonce} onOpenLibraryBook={setOpenBookId} />
                     </Suspense>
                   ) : view === "comics" ? (
                     <Suspense fallback={<KidStageFallback />}>
@@ -753,7 +762,7 @@ export default function KidModeOverlay() {
           {timeUp && <KidGoodbye key={`${scopeKey}:goodbye`} childId={childProfile.id} name={kidFirstName} lang={kidLang} onExit={closeKidMode} />}
           {openBookId && (
             <Suspense fallback={null}>
-              <KidBookReaderView key={`${scopeKey}:${openBookId}:${readTogether ? "together" : "child"}`} bookId={openBookId} together={readTogether} onPlayMoment={bookMoment} onClose={() => { setOpenBookId(null); setReadTogether(false); }} />
+              <KidBookReaderView key={`${scopeKey}:${openBookId}:${readTogether ? "together" : "child"}`} bookId={openBookId} together={readTogether} onPlayMoment={bookMoment} mission={bookMission} onClose={() => { setOpenBookId(null); setReadTogether(false); }} />
             </Suspense>
           )}
         </motion.div>

@@ -16,6 +16,7 @@ const env = vi.hoisted(() => ({
   speech: vi.fn(() => 7),
   narrate: vi.fn((_units: readonly string[]) => () => {}),
   voice: "recorded" as "recorded" | "none",
+  library: [] as unknown[],
 }));
 vi.mock("react", async original => {
   const real = await original<typeof import("react")>();
@@ -40,7 +41,7 @@ vi.mock("../../hooks/useChildCollection", () => ({ useChildCollection: (childId:
   env.collections.push({ childId, name });
   return { items: [], loaded: true, upsert: env.upsert, remove: vi.fn() };
 } }));
-vi.mock("./useChildLibraryBooks", () => ({ useChildLibraryBooks: () => [] }));
+vi.mock("./useChildLibraryBooks", () => ({ useChildLibraryBooks: () => env.library }));
 vi.mock("../../lib/api", () => ({ api: { generateHeroJourney: env.text } }));
 vi.mock("../../lib/heroComics", async original => ({ ...await original<typeof import("../../lib/heroComics")>(), generateJourneyPage: env.image }));
 vi.mock("../../lib/kidModeGate", () => ({
@@ -56,6 +57,9 @@ vi.mock("../../lib/voice", () => ({ speakText: env.speech, stopVoice: vi.fn(), v
 vi.mock("../../lib/tts", () => ({ stopSpeaking: vi.fn() }));
 vi.mock("../../lib/celebrate", () => ({ celebrate: vi.fn() }));
 
+import KidLibrary from "./KidLibrary";
+import { stockLibraryBookEntries } from "../../lib/bookAssets";
+import { FESTIVAL_BOOK_ID } from "../../lib/library/books/festivalOfManyFlowers";
 import HeroJourneyTab, { authoredJourneyRender, clearJourneyMemo, journeyMemoKey, rememberJourney } from "../tabs/HeroJourneyTab";
 import { HeroScenePlayer } from "../stories/HeroScenePlayer";
 import { DecisionChoices } from "../stories/DecisionChoices";
@@ -129,7 +133,7 @@ let fetchSpy: ReturnType<typeof vi.fn<() => never>>;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-09T18:00:00Z"));
-  env.kid = true; env.lang = "en"; env.collections = []; env.listeners.clear();
+  env.kid = true; env.lang = "en"; env.collections = []; env.library = []; env.listeners.clear();
   env.profile = { id: "synthetic-child", name: "Test Hero", age: 6, gender: "boy", avatar: { style: "comichero", source: "descriptor", createdAt: "2026-10-09T18:00:00Z" }, photoUrl: "data:image/png;base64,c3ludGhldGlj" } as unknown as ChildProfile;
   env.text.mockReset(); env.image.mockClear(); env.speech.mockClear(); env.narrate.mockClear(); env.upsert.mockClear(); env.voice = "recorded";
   clearJourneyMemo(); backend = new Map(); reads = vi.fn();
@@ -181,6 +185,27 @@ async function readPath(tab: ReturnType<typeof harness<any>>, story: HeroStorySp
 }
 
 describe("B-BOOK-28: actual legacy kid open/page/choice/ending boundaries", () => {
+  // Valley book (7 Dec 2026): The Festival of Many Flowers is a stock library book on My books for
+  // ages 5-8. Listing it and handing its id to the library reader cost no text, image, TTS, store
+  // or network call (its full read is in allBooks.fullRead.zeroCall).
+  for (const lang of ["en", "he"] as const) for (const age of [5, 6, 8, 9, 10] as const) it(`valley book ${lang}/age ${age}: My books lists the festival book for 5-8 only and opens it with zero calls`, () => {
+    env.lang = lang;
+    env.profile = { ...env.profile, age, birthDate: undefined } as ChildProfile;
+    env.library = stockLibraryBookEntries(env.profile, new Date("2026-10-09T18:00:00Z"));
+    const open = vi.fn();
+    const tab = harness(HeroJourneyTab, { onOpenLibraryBook: open });
+    const library = find(tab.tree, node => node.type === KidLibrary)!;
+    expect(library).toBeTruthy();
+    const ids = (library.props.libraryBooks ?? []).map((entry: any) => entry.book.id);
+    if (age <= 8) {
+      expect(ids).toEqual([FESTIVAL_BOOK_ID]);
+      library.props.onOpenLibraryBook(FESTIVAL_BOOK_ID);
+      expect(open).toHaveBeenCalledWith(FESTIVAL_BOOK_ID);
+    } else expect(ids).toEqual([]);
+    expect(env.text).not.toHaveBeenCalled(); expect(env.image).not.toHaveBeenCalled();
+    expect(env.speech).not.toHaveBeenCalled(); expect(fetchSpy).not.toHaveBeenCalled();
+    tab.unmount();
+  });
   for (const lang of ["en", "he"] as const) for (const identity of ["none", "remote", "profile-only"] as const) it(`B-BOOK-83 ${lang}/${identity}: the complete static Joseph cover opens, Back returns to it, and reread needs no generated hero`, async () => {
     env.lang = lang;
     const story = HERO_STORIES.find(story => story.id === JOSEPH_STORY_ID)!;

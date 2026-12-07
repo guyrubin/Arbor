@@ -91,6 +91,18 @@ describe('actual canonical book paint predicate', () => {
       (f: ReturnType<typeof fixture>) => { f.go.bounds = box(590, 500, 225, 80); },
     ]) { const f = fixture(true); change(f); expect(f.ready()).toBe(false); }
   });
+  it('accepts three distinct decoded authored choice pictures, never a duplicate, a mix or an undecoded one', () => {
+    const authored = (f: ReturnType<typeof fixture>, files: string[], skip = -1) => f.cards.forEach((card, index) => {
+      if (index === skip) return;
+      const picture = card.single['.bk-card-pic']!, img = new Element(box(picture.bounds.left, picture.bounds.top, 152, 116));
+      img.tagName = 'IMG'; img.src = img.currentSrc = `http://fixture/visuals/studio-v2/bop/${files[index]}.webp`;
+      picture.style = { ...picture.style, backgroundImage: 'none' }; picture.many = { img: [img] };
+    });
+    const ok = fixture(true); authored(ok, ['a', 'b', 'c']); expect(ok.ready()).toBe(true);
+    const dup = fixture(true); authored(dup, ['a', 'a', 'c']); expect(dup.ready()).toBe(false);
+    const mix = fixture(true); authored(mix, ['a', 'b', 'c'], 1); expect(mix.ready()).toBe(false);
+    const raw = fixture(true); authored(raw, ['a', 'b', 'c']); raw.cards[2].single['.bk-card-pic']!.many.img[0].naturalWidth = 0; expect(raw.ready()).toBe(false);
+  });
   it('retains the mandatory decoded and painted art-state plate guard', () => {
     const f = fixture(), state = new Element(box(26, 85, 414, 276)); state.tagName = 'IMG';
     f.current.many['[data-book-plate] > img, [data-book-state-plate] > img'].push(state);
