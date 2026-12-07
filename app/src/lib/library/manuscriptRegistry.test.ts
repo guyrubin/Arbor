@@ -39,6 +39,7 @@ const key = (h: LintHit) => `${h.rule} ${h.pageId} ${h.lang}`;
  */
 const ALLOWLIST: Readonly<Record<string, readonly { key: string; since: string; reason: string }[]>> = {
   "five-smooth-stones": [],
+  "festival-of-many-flowers": [],
   "abrams-long-road": [
     { key: "sentence p6c en", since: "2026-11-27", reason: "engine fixture, not polished further (BR1): the packing list is one 18-word sentence; FROZEN in manuscriptLint.test.ts, may only shrink" },
     { key: "sentence p6c he-m", since: "2026-11-27", reason: "same sentence, HE-m (18 words)" },

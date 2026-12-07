@@ -1,0 +1,92 @@
+{
+  "schema": "arbor-studio-mission-proposal/v1",
+  "packId": "example-draft-pack",
+  "date": "2026-12-07",
+  "status": "draft",
+  "runtimeImport": false,
+  "releaseReady": false,
+  "provenance": {
+    "drafter": "ai-offline",
+    "author": "Kids editorial (accountable human editor)",
+    "date": "2026-12-07",
+    "tool": "offline drafting step, outside the app; record the tool/model here",
+    "promptRef": "where the drafting brief is kept (outside the runtime)"
+  },
+  "review": {
+    "editorial": null,
+    "nativeHebrew": null,
+    "rights": null
+  },
+  "missions": [
+    {
+      "id": "example-cozy-cloth",
+      "title": { "en": "A Cloth for the Cozy Corner", "he": "בד לפינה הנעימה" },
+      "priority": "example",
+      "promise": "One sentence: what the child makes or does, and what changes because of it.",
+      "targetMinutes": [3, 6],
+      "cast": ["aya", "bebe"],
+      "rooms": ["cozy"],
+      "existingActivities": ["stitch-garden"],
+      "existingCreationKinds": ["textile"],
+      "newPersistence": "none",
+      "assets": ["room:cozy", "cast:aya", "cozy:lamp"],
+      "stages": [
+        {
+          "id": "invite",
+          "type": "authored-choice",
+          "room": "cozy",
+          "copy": { "en": "Aya has a plain cloth. Shall we add some flowers?", "he": "לאיה יש בד חלק. נוסיף לו פרחים?" },
+          "next": ["make", "leave"]
+        },
+        {
+          "id": "make",
+          "type": "existing-activity",
+          "activityId": "stitch-garden",
+          "room": "cozy",
+          "copy": { "en": "Pick flowers and colors for the cloth.", "he": "נבחר פרחים וצבעים בשביל הבד." },
+          "next": ["finish", "leave"]
+        },
+        {
+          "id": "finish",
+          "type": "authored-finish",
+          "room": "cozy",
+          "copy": { "en": "The cozy corner looks brighter now.", "he": "הפינה הנעימה נראית עכשיו שמחה יותר." },
+          "next": ["make", "leave"]
+        },
+        { "id": "leave", "type": "terminal", "room": "cozy", "next": [] }
+      ],
+      "profiles": [
+        { "id": "picture-choice", "ages": [5, 6], "review": "candidate", "support": "One picture choice, no reading needed." },
+        { "id": "design-choice", "ages": [7, 8], "review": "candidate", "support": "Choose motifs and colors." }
+      ],
+      "integration": "Which existing component/adapter runs each stage; no new engine, store or network call.",
+      "acceptance": ["Every stage can leave at once.", "The finish appears only after the real activity ends."]
+    }
+  ],
+  "readingProof": {
+    "id": "example-reading-proof",
+    "status": "draft",
+    "existingReaderProof": {
+      "title": "Existing eligible book",
+      "selection": "Parent-selected current book through the existing reader.",
+      "modes": ["alone", "together", "bedtime"]
+    },
+    "originalBookToPlayProof": {
+      "workingTitle": { "en": "The Cloth That Wanted Flowers", "he": "הבד שרצה פרחים" },
+      "status": "original editorial draft, unpublished",
+      "relatedMission": "example-cozy-cloth",
+      "room": "cozy",
+      "targetActivity": "stitch-garden",
+      "beats": [
+        { "id": "cover", "en": "The Cloth That Wanted Flowers", "he": "הבד שרצה פרחים", "action": "Open; no mandatory choice" },
+        { "id": "middle", "en": "Aya and Bebe looked at the plain cloth and smiled.", "he": "איה ובבה הסתכלו על הבד החלק וחייכו.", "action": "One focal picture" },
+        { "id": "ending", "en": "Now the cloth was full of flowers. The end.", "he": "עכשיו הבד היה מלא פרחים. הסוף.", "action": "Genuine END; reread or close" },
+        { "id": "optional-play", "en": "Would we like to make a cloth too?", "he": "רוצים להכין גם בד?", "action": "Only after a non-bedtime read; close is equally available" }
+      ],
+      "profiles": [
+        { "ages": [5, 6], "status": "candidate-review", "format": "Short read-aloud." },
+        { "ages": [7, 8], "status": "candidate-review", "format": "Slightly richer text." }
+      ]
+    }
+  }
+}

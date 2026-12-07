@@ -16,7 +16,7 @@ import { createRacerSound, type RacerSound } from './windupRaceAudio';
 import { WINDUP_RACE_COPY } from './windupRaceCopy';
 import {
   CHAPTERS, MAX_CLICKS, STEP, buildPlay, daylight, dragKey, placeReached, startRun, stepRun, tension, turnsLeft, wheelAngle, wind,
-  type ChapterId, type Course, type Line, type PlaceId, type RunEvent, type RunState,
+  type ChapterId, type Course, type Line, type PlaceId, type RoverTune, type RunEvent, type RunEventKind, type RunState,
 } from './windupRaceRules';
 import { Fx, LINE_Z, Palette, World, buildScenery, sunFor, type Frame, type PepPose, type Scenery, type Sun } from './windupWorld';
 
@@ -60,13 +60,18 @@ export default function WindupRace() {
 /** A one-chapter visit (Kids Studio missions, studioV2/missions/lantern): the round opens on
  *  `chapter` with a pinned `seed`, reports each stop at a named place, and hands its genuine
  *  flower (the chapter's own goal) to `onGoal` instead of travelling on. The physics, controls
- *  and course are the racer's own; nothing here changes a run. Without it the round is the
+ *  and course are the racer's own; only a garage `tune` (bounded, below) changes a run. Without it the round is the
  *  four-chapter racer exactly as before. */
 export interface WindupVisit {
   chapter: ChapterId;
   seed: number;
   onGoal: () => void;
   onStop?: (place: PlaceId) => void;
+  /** Kids Studio missions/garage: a Chaos Garage build's bounded tune for every run of this visit
+   *  (windupRaceRules RoverTune). Absent: the racer's own Rover, exactly as before. */
+  tune?: RoverTune;
+  /** Each thing that happens on a run, as it happens (the garage names the part that did it). */
+  onEvent?: (kind: RunEventKind) => void;
 }
 
 export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission?: WindupVisit }) {
@@ -185,7 +190,7 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
   }, [G, say, setPhase]);
 
   const launch = useCallback(() => {
-    G.run = startRun(G.course, G.restX, G.clicks, G.line, G.balls);
+    G.run = startRun(G.course, G.restX, G.clicks, G.line, G.balls, missionRef.current?.tune);
     G.acc = 0; G.rate = 1; G.kick = 1; G.flash = reducedRef.current ? 0 : 0.35; G.shake = 9; G.freeze = reducedRef.current ? 0 : 0.06;
     G.svx = -2.4; G.svy = 2; G.ribbon = [];
     G.fx.dust(G.restX - 0.5, G.roverZ, 14, 3);
@@ -213,6 +218,7 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
   const onEvents = useCallback((events: RunEvent[]) => {
     const W = wRef.current, run = G.run!;
     for (const event of events) {
+      missionRef.current?.onEvent?.(event.kind);
       if (event.kind === 'bloom') {
         G.blooms[event.value] = Math.max(G.blooms[event.value], 0.001);
         play.current?.place(G.chain++);

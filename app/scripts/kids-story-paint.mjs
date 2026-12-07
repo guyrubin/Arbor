@@ -39,7 +39,7 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
   if (current.querySelector('[data-book-state-plate]') || !painted(group)) return false;
   const cards = [...group.querySelectorAll('[data-choice-card]')];
   if (cards.length !== 3 || cards.some((card, index) => card.getAttribute('data-choice-card') !== expectedChoiceIds[index])) return false;
-  const positions = new Set();
+  const positions = new Set(), modes = new Set();
   for (const card of cards) {
     const box = rect(card), picture = card.querySelector('.bk-card-pic'), label = card.querySelector('.bk-card-label');
     if (!painted(card, card.hasAttribute('data-dimmed') ? .6 : 1) || box.width < 44 || box.height < 44 || !inside(box, paper)) return false;
@@ -52,10 +52,20 @@ export function canonicalBookPaintReady({ expectedChoiceIds = [] } = {}, root = 
     // Verify that actual CSS image source, not merely a colored card box.
     const style = view.getComputedStyle(picture);
     const urls = [...style.backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(match => match[1]);
-    if (!urls.includes(base.currentSrc || base.src) || !style.backgroundPosition || !style.backgroundSize) return false;
-    positions.add(style.backgroundPosition);
+    // A book may instead author its own picture per choice (`choiceArt`, e.g. The Festival of Many
+    // Flowers): then each card holds exactly one decoded, painted <img> of a distinct committed file.
+    const own = urls.includes(base.currentSrc || base.src);
+    const art = picture.querySelectorAll('img');
+    modes.add(own);
+    if (own) {
+      if (!style.backgroundPosition || !style.backgroundSize) return false;
+      positions.add(style.backgroundPosition);
+    } else {
+      if (art.length !== 1 || !decoded(art[0]) || !painted(art[0]) || !inside(rect(art[0]), box)) return false;
+      positions.add(art[0].currentSrc || art[0].src);
+    }
   }
-  if (positions.size !== 3) return false;
+  if (positions.size !== 3 || modes.size !== 1) return false; // all crops of the page, or all authored art
   const back = current.querySelector('[data-book-back]'), go = current.querySelector('[data-book-go]');
   return [back, go].every(button => painted(button, button?.disabled ? .45 : 1)
     && rect(button).width >= 44 && rect(button).height >= 44 && inside(rect(button), paper));

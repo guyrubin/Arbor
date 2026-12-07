@@ -99,7 +99,7 @@ describe.each(["en", "he"] as const)("endings offer the next mission (%s)", (lan
     const next = <ValleyNext current="missing-sign" child={kid()} lang={lang} rooms={ALL} onOpenRoom={noop} />;
     mysteryWrite({ ...mysteryStart("kid", Date.now()), stage: "finish", taken: ["puzzle"] });
     const end = renderToStaticMarkup(<MysteryTrailPanel child={kid()} lang={lang} onActivity={noop} next={next} />);
-    expect(end).toContain('data-valley-next="lantern-run"'); expect(end).toContain("data-mystery-leave"); expect(end).toContain('data-mystery-go="choose"');
+    expect(end).toContain('data-valley-next="valley-band"'); expect(end).toContain("data-mystery-leave"); expect(end).toContain('data-mystery-go="choose"');
     mysteryWrite({ ...mysteryStart("kid", Date.now()), stage: "choose" });
     expect(renderToStaticMarkup(<MysteryTrailPanel child={kid()} lang={lang} onActivity={noop} next={next} />)).not.toContain("data-valley-next");
   });
@@ -125,7 +125,7 @@ describe("the ask itself", () => {
   });
   it("the switch off: no ask at any ending", () => {
     store.set(MISSIONS_FLAG_KEY, "0"); resetMissionsFlagForTests();
-    for (const current of ["lantern-run", "valley-festival", "missing-sign"] as const) expect(renderToStaticMarkup(<ValleyNext current={current} child={kid()} lang="en" rooms={ALL} onOpenRoom={noop} />)).toBe("");
+    for (const current of ["lantern-run", "valley-festival", "missing-sign", "bottle-post"] as const) expect(renderToStaticMarkup(<ValleyNext current={current} child={kid()} lang="en" rooms={ALL} onOpenRoom={noop} />)).toBe("");
   });
   it("no numeral, count or score in the ending's ask", () => {
     for (const lang of ["en", "he"] as const) {

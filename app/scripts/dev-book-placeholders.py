@@ -56,6 +56,13 @@ PLATES = {
         "PL6": ("morning", "The brook"),
         "PL7": ("day", "The duel"),
     },
+    # The valley's own book: crops of approved Kids Studio art (the real plates are committed).
+    "festival-of-many-flowers": {
+        "PLstage": ("day", "The toy theatre with flower garlands, curtains open, empty stage"),
+        "PLroom": ("day", "The Story room: felt puppet theatre, clay table, paper-boat pond"),
+        "PLcloth": ("day", "A round linen cloth in a wooden hoop, seen from above"),
+        "PLcrew": ("dusk", "The season friends watching a shadow-puppet show under a lamp"),
+    },
     # B-BOOK-75 Everyday Plans: the pattern's SHARED plates (hero slot empty);
     # briefs in src/lib/library/plans/planPlates.ts. Placeholders only.
     "plan-poo-sit": {

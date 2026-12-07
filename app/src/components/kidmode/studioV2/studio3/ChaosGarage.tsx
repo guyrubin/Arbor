@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Sparkle, Undo2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Flag, Sparkle, Undo2 } from "lucide-react";
 import { useArbor } from "../../../../context/ArborContext";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
@@ -17,8 +17,13 @@ import {
 import { studio3Copy } from "./studio3Copy";
 import { useGameVoice } from "../../game/useGameVoice";
 import { onGamePiecePointerDown } from "../../game/gamePiece";
+import { garageDriveOffered, garageDriveOlder } from "../missions/garage/garageDriveRules";
+import { garageDriveCopy } from "../missions/garage/garageDriveCopy";
 import "../studioBase.css";
 import "./studio3.css";
+
+/** Wave 4: the build drives the real Wind-up Racer (missions/garage), loaded only when opened. */
+const GarageDrive = lazy(() => import("../missions/garage/GarageDrive"));
 
 /** The shipped Wind-up Racer rover, side-on, with the build's parts on fixed sockets. */
 export function GarageRover({ build, driving = false, alt }: { build: GarageBuild; driving?: boolean; alt: string }) {
@@ -63,7 +68,7 @@ export interface ChaosGarageProps {
   secret?: boolean;
 }
 
-type Phase = "build" | "ready" | "driving" | "done";
+type Phase = "build" | "ready" | "driving" | "done" | "track";
 
 /** KS-03/04 Chaos Garage + Chaos Run: build (wheels × wind × add-on, one Undo), test at once
  *  on a side-scrolling course with a following camera, see one funny, honest result and one
@@ -146,10 +151,14 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     return () => ro.disconnect();
   }, [phase]);
   // B-KID-180: the garage keeps the toybox's workshop loop (unbroken across the door).
+  // On the big track the racer brings its own sound: the workshop loop rests until the garage is back.
+  const onTrack = phase === "track";
   useEffect(() => {
+    if (onTrack) return;
     kidMusicPlay("workshop");
     return () => kidMusicStop();
-  }, []);
+  }, [onTrack]);
+  const trackOffered = useMemo(() => garageDriveOffered(childProfile, lang), [childProfile, lang]);
   useEffect(() => {
     if (!changed) return;
     const id = setTimeout(() => setChanged(0), 450);
@@ -217,6 +226,16 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
     setSay(null);
   };
 
+  if (phase === "track") {
+    // A part changed on the track comes back to the bench as an ordinary build change (Undo takes it back).
+    const fromTrack = (next: GarageBuild) => {
+      if (next.wheels === build.wheels && next.winds === build.winds && next.addon === build.addon) return;
+      setHistory((h) => [...h, build]);
+      setBuild(next);
+    };
+    return <Suspense fallback={null}><GarageDrive child={childProfile} lang={lang} build={build} older={garageDriveOlder(childProfile)} onBuild={fromTrack} onLeave={() => setPhase("build")} /></Suspense>;
+  }
+
   if (phase !== "build") {
     const result = copy.result[outcome];
     return <section className="studio-v2 s3-run" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-run={phase} onPointerDownCapture={onGamePiecePointerDown}>
@@ -283,6 +302,7 @@ export default function ChaosGarage({ onBack, backLabel, secret = false }: Chaos
       <div className="s3-tray__go">
         <button type="button" className="s3-tray__undo" disabled={!history.length} onClick={undo}><Undo2 size={20} aria-hidden="true" />{copy.undo}</button>
         <button type="button" className="studio-v2__action-button" data-studio3-test="" onClick={() => setPhase("ready")}>{copy.testDrive}</button>
+        {trackOffered && <button type="button" className="s3-tray__track" data-garage-track="" aria-label={garageDriveCopy(lang).doorLabel} onClick={() => setPhase("track")}><Flag size={20} aria-hidden="true" />{garageDriveCopy(lang).door}</button>}
       </div>
     </div>
   </section>;

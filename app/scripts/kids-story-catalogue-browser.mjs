@@ -11,7 +11,7 @@ import { canonicalBookPaintReady } from './kids-story-paint.mjs';
 import { inspectPlanFixturePng, observePlanFixturePaint } from './kids-story-pixels.mjs';
 
 const LEGACY = ['david-and-goliath', 'moses-and-pharaoh', 'noahs-ark', 'jonah-and-the-great-fish', 'joseph-and-his-brothers', 'jacob-wrestling-the-angel'];
-const BOOKS = ['five-smooth-stones'];
+const BOOKS = ['five-smooth-stones', 'festival-of-many-flowers'];
 const PLANS = ['plan-poo-sit', 'plan-sleep-alone', 'plan-dropoff', 'plan-big-feelings', 'plan-screen-end', 'plan-new-food', 'plan-toilet-start', 'plan-stay-in-bed'];
 const CHILD = 'catalogue-synthetic-review';
 const normalize = value => String(value ?? '').replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
@@ -30,7 +30,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
   ]);
   const titles = [...LEGACY.map(id => ({ kind: 'legacy', id })), ...BOOKS.map(id => ({ kind: 'book', id })), ...PLANS.map(id => ({ kind: 'plan', id }))];
   const jobs = titles.flatMap(title => cells.map(cell => ({ title, cell, label: `${title.kind}-${title.id}-${cell.label}` })));
-  assert.equal(jobs.length, 120, 'the full catalogue keeps all 120 independent cells');
+  assert.equal(jobs.length, 128, 'the full catalogue keeps all 128 independent cells');
   assert.equal(new Set(jobs.map(job => job.label)).size, jobs.length, 'each cell owns a unique evidence folder');
   const results = new Array(jobs.length);
   const reportErrors = [];
@@ -394,10 +394,12 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
         const coverWords = await glyphs(page.locator('.bk-title, .bk-name-line, .bk-cover-line'));
         const open = await page.locator('[data-book-open]').boundingBox();
         const ownHero = page.locator('[data-book-hero]');
-        const hero = await ownHero.boundingBox();
+        // A stock book (every page `hero: null`, e.g. The Festival of Many Flowers) draws no own hero anywhere.
+        const coverHasHero = spec.paths.some(branch => branch.pages.some(p => p.hero));
+        const hero = coverHasHero ? await ownHero.boundingBox() : null;
         check(coverWords.length >= 2 && coverWords.every(word => word.visible && inside(word.inkRect, paper)), 'all cover title/name/line glyphs stay on the physical cover or title page');
-        check(await ownHero.count() === 1, 'cover retains exactly one approved synthetic identity');
-        check(separate(open, hero), 'cover Open control does not cover the own hero');
+        check(await ownHero.count() === (coverHasHero ? 1 : 0), coverHasHero ? 'cover retains exactly one approved synthetic identity' : 'stock cover draws no own hero');
+        if (coverHasHero) check(separate(open, hero), 'cover Open control does not cover the own hero');
         frames.push({ name: 'cover-geometry', paper, words: coverWords, open, hero });
         await persist();
         const advance = async (at, branch) => {
@@ -528,7 +530,7 @@ export async function verifyStoryCatalogue({ browser, base, output }) {
   await reportWrites;
   assert.equal(results.filter(Boolean).length, jobs.length, 'every scheduled cell records a result');
   assert.deepEqual(results.map(result => result.label), jobs.map(job => job.label), 'final results retain all unique cells in deterministic catalogue order');
-  assert.equal(new Set(results.map(result => result.label)).size, 120, 'all 120 independent cells are retained');
+  assert.equal(new Set(results.map(result => result.label)).size, 128, 'all 128 independent cells are retained');
   await writeResults();
   const failed = results.filter(result => !result.passed);
   if (failed.length || reportErrors.length) throw new AggregateError([...failed.map(result => new Error(`${result.kind}/${result.title}/${result.viewport}/${result.gender}: ${result.issues.join('; ')}`)), ...reportErrors.map(error => new Error(error))], `Story catalogue failed ${failed.length}/${results.length} cells with ${reportErrors.length} reporting errors; every cell's progress and screenshots are retained in story-catalogue.`);

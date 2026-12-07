@@ -26,7 +26,7 @@ afterEach(() => { vi.unstubAllGlobals(); resetMissionsFlagForTests(); resetValle
 const EXPECTED: Record<string, ValleyMissionId[]> = {
   48: ["lantern-run", "valley-festival"],          // under six: Toybox, Story, Cozy open; no trail
   60: ["lantern-run", "valley-festival"],
-  84: ["lantern-run", "valley-festival", "missing-sign"],
+  84: ["lantern-run", "valley-festival", "missing-sign", "valley-band", "bottle-post"], // 6–8: the Lost Tune and the Bottle Post too
   108: [],                               // 9+: the 6–8 activities are held, so no mission entry shows
   unknown: [],                           // never guessed
 };
@@ -45,7 +45,7 @@ describe("eligibility per age (EN/HE, the real gates)", () => {
   it("a room the parent's sheet closed takes its mission out (never widened)", () => {
     const c = child(84);
     expect(valleyMissionsFor(c, "en", openRooms(c, ["toybox", "cozy"], "en", NOW), NOW)).toEqual(["lantern-run"]);
-    expect(valleyMissionsFor(c, "en", ["story", "trail"], NOW)).toEqual(["valley-festival", "missing-sign"]);
+    expect(valleyMissionsFor(c, "en", ["story", "trail"], NOW)).toEqual(["valley-festival", "missing-sign", "bottle-post"]);
   });
   it("the switch off (?missions=0 stored) offers nothing at any age", () => {
     store.set(MISSIONS_FLAG_KEY, "0"); resetMissionsFlagForTests();
@@ -93,7 +93,9 @@ describe("the ending's next in the valley", () => {
   it("prefers one not finished this session, in the valley's order after the current one", () => {
     expect(valleyNextFor("lantern-run", [...VALLEY_MISSIONS], new Set())).toBe("valley-festival");
     expect(valleyNextFor("lantern-run", [...VALLEY_MISSIONS], new Set(["valley-festival"]))).toBe("missing-sign");
-    expect(valleyNextFor("missing-sign", [...VALLEY_MISSIONS], new Set())).toBe("lantern-run");
+    expect(valleyNextFor("missing-sign", [...VALLEY_MISSIONS], new Set())).toBe("valley-band");
+    expect(valleyNextFor("valley-band", [...VALLEY_MISSIONS], new Set())).toBe("bottle-post");
+    expect(valleyNextFor("bottle-post", [...VALLEY_MISSIONS], new Set())).toBe("lantern-run");
     expect(valleyNextFor("valley-festival", ["lantern-run", "valley-festival"], new Set(["lantern-run", "valley-festival"]))).toBe("lantern-run");
     expect(valleyNextFor("lantern-run", ["lantern-run"], new Set())).toBeNull();
   });

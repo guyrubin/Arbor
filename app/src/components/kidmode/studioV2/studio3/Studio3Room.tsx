@@ -29,10 +29,15 @@ import { FestivalFlag, FestivalOverlay } from "../missions/festival/FestivalEntr
 import { MysteryTrailPanel, MysteryTrailSpots, useMysteryCardUp } from "../missions/mystery/MysteryTrail";
 import { clearValleyLaunch, valleyLaunchFor, type ValleyMissionId } from "../missions/discover/valleyMissions";
 import { ValleyNext } from "../missions/discover/ValleyNext";
+import { bottlePostFits } from "../missions/bottlepost/bottlePostRules";
+import { BottlePostDoor, BottlePostOverlay } from "../missions/bottlepost/BottlePostEntry";
 import { knownAgeMonthsOf } from "../../../../lib/age/forChild";
 import { BEAT_SPOT_ROW, beatTempoOffered, type BeatRow } from "./soundWorkshopModel";
 import { SoundWorkshop } from "./SoundWorkshop";
 import { CozyRoomPlate, CozyRoomTray, useCozyRoom } from "./CozyRoom";
+import { BAND_SPOT, bandFits } from "../missions/sound/bandRules";
+import { bandCopy } from "../missions/sound/bandCopy";
+import { BandEntry, BandOverlay } from "../missions/sound/BandEntry";
 import type { CozyChange } from "./cozyRoomModel";
 import "../studioBase.css";
 import "./studio3.css";
@@ -135,6 +140,13 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   // Valley Missions: The Valley Festival's flag on the Story Stage (missions switch + Stitch Garden's fit).
   const festivalOn = room === "story" && missionsFlagOn() && festivalFits(childProfile, lang);
   const [festival, setFestival] = useState(launch === "valley-festival");
+  // Valley Missions: The Lost Tune's music box in the Sound Workshop (missions switch + ages 5–8 + the room's composing fit).
+  const bandOn = room === "sound" && bandFits(childProfile, lang);
+  const [band, setBand] = useState(launch === "valley-band");
+  const bandUp = bandOn && band;
+  // Valley Missions: the Bottle Post's bottle on the canal bank (missions switch, six–eight, Bottle Lab's fit).
+  const bottlePostOn = room === "trail" && bottlePostFits(childProfile, lang);
+  const [bottlePost, setBottlePost] = useState(launch === "bottle-post");
   const [react, setReact] = useState<{ key: string; n: number } | null>(null);
   // KS-06: the Sound Workshop is the instrument (its beat tray). While the beat plays the room's
   // loop rests and the visitor hops in time; a room object that is a crew instrument jumps its card.
@@ -177,7 +189,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   // One voice at a time: while a mission card is up over the room (the Missing Sign's card, the
   // Festival's panel), its speaker talks and the room guide steps back (no bubble, no voice).
   const mysteryUp = useMysteryCardUp(room === "trail" ? childProfile : null, lang);
-  const missionUp = mysteryUp || (festivalOn && festival);
+  const missionUp = mysteryUp || (festivalOn && festival) || bandUp || (bottlePostOn && bottlePost);
   // KS3-I B3: the guide is heard: the host line on arrival, then each new toy or activity line.
   useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${said}:${line}`, enabled: !missionUp });
   // ...and when the mission closes, the guide comes back with the room's arrival line.
@@ -216,10 +228,10 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   // B-KID-180: each room plays its own loop (the toybox shares the garage's workshop track).
   // The Lantern Run's racer has its own sound: the room's loop rests until the child is back.
   useEffect(() => {
-    if (mission || beat.playing) return;
+    if (mission || beat.playing || bandUp) return;
     kidMusicPlay(room === "toybox" ? "workshop" : room);
     return () => kidMusicStop();
-  }, [room, mission, beat.playing]);
+  }, [room, mission, beat.playing, bandUp]);
   useEffect(() => {
     if (!react) return;
     const id = setTimeout(() => setReact(null), 1100);
@@ -343,6 +355,15 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     reveal(LANTERN_SPOT);
     setLine(lantern.entryLine);
   };
+  // The Lost Tune: the first tap on the music box shows itself and the ask; the second opens it.
+  const touchBand = () => {
+    setReact({ key: "band", n: (react?.n ?? 0) + 1 });
+    setSaid((n) => n + 1);
+    if (chosen === "band") { setChosen(null); setBand(true); return; }
+    setChosen("band");
+    reveal(BAND_SPOT);
+    setLine(bandCopy(lang).entryLine);
+  };
   if (mission && lantern) return <Suspense fallback={<KidStageFallback studio />}>
     <LanternRun child={childProfile} lang={lang} onLeave={() => { setMission(false); setLine(copy.rooms[room].host); }} next={valleyNext("lantern-run")} />
   </Suspense>;
@@ -395,9 +416,12 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y + 1}%` }} onClick={() => { setChosen(null); setMission(true); }}>
           <Play size={20} aria-hidden="true" /><span className="s3-play__text"><span>{lantern.title}</span></span>
         </button>}
+        {bandOn && <BandEntry lang={lang} chosen={chosen === "band"} react={react?.key === "band" ? react.n : null} onTouch={touchBand} onOpen={() => { setChosen(null); setBand(true); }} />}
         {festivalOn && <FestivalFlag lang={lang} childId={childProfile.id} onOpen={() => { setChosen(null); setFestival(true); }} />}
         {/* Valley Missions (missionsFlag): the Missing Sign's entry marker and clue spots (trail only). */}
         {room === "trail" && <MysteryTrailSpots child={childProfile} lang={lang} />}
+        {/* The Bottle Post's door steps aside while the Missing Sign's card is up (one mission at a time). */}
+        {bottlePostOn && !mysteryUp && <BottlePostDoor lang={lang} childId={childProfile.id} onOpen={() => { setChosen(null); setBottlePost(true); }} />}
         {/* The plate stays LTR (the picture never mirrors); the button reads in the child's language.
             It sits below a spot only when the spot is near the top and ends high; a tall spot (the
             bush, the stage) takes it at its top, clamped, so it stays on a short screen (844x390). */}
@@ -430,11 +454,13 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       </button>
       <p className="s3-say" aria-live="polite" key={line} data-quiet={quiet || missionUp ? "" : undefined} data-studio3-stepped-back={missionUp ? "" : undefined}>{line}</p>
     </div>
-    {beatRoom && <SoundWorkshop lang={lang} childId={childProfile.id} tempoOffered={beatTempoOffered(knownAgeMonthsOf(childProfile))} bank={bank} spotHit={beatSpot}
+    {beatRoom && !bandUp && <SoundWorkshop lang={lang} childId={childProfile.id} tempoOffered={beatTempoOffered(knownAgeMonthsOf(childProfile))} bank={bank} spotHit={beatSpot}
       onPlaying={(playing, stepMs) => setBeat((b) => b.playing === playing && b.stepMs === stepMs ? b : { playing, stepMs })} />}
     {cozyRoom && <CozyRoomTray lang={lang} room={cozy.room} onChange={decorate} />}
     {festivalOn && festival && <FestivalOverlay key={childProfile.id} onClose={() => setFestival(false)} onMake={() => { setFestival(false); onActivity("stitch-garden"); }} next={valleyNext("valley-festival")} />}
+    {bandUp && <BandOverlay key={childProfile.id} lang={lang} childId={childProfile.id} bank={bank} onClose={() => setBand(false)} next={valleyNext("valley-band")} />}
     {room === "trail" && <MysteryTrailPanel child={childProfile} lang={lang} onActivity={onActivity} next={valleyNext("missing-sign")} />}
+    {bottlePostOn && bottlePost && <BottlePostOverlay key={childProfile.id} onClose={() => setBottlePost(false)} onMake={() => { setBottlePost(false); onActivity("bottle-lab"); }} next={valleyNext("bottle-post")} />}
   </section>;
 }
 export { Studio3Room };

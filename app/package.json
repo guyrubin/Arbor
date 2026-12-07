@@ -10,6 +10,7 @@
     "build:hosting:prod": "node scripts/check-hosting-env.mjs && npm run build",
     "build:icon-font": "node scripts/build-icon-font.mjs",
     "plans:packet": "tsx scripts/plan-review-packet.ts",
+    "missions:validate": "tsx scripts/missions-validate.mts",
     "start": "node dist/server.cjs",
     "clean": "node -e \"const fs=require('fs'); fs.rmSync('dist',{recursive:true,force:true}); fs.rmSync('server.js',{force:true});\"",
     "lint": "tsc --noEmit",

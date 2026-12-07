@@ -112,7 +112,7 @@ describe("B-KID-124: the pin is keyed by story + tap", () => {
     expect(tab).not.toContain("kidPersonalise");
     expect(tab).not.toContain("kidLateRenderApplies");
     expect(overlay).toContain("setPinNonce((n) => n + 1);");
-    expect(overlay).toContain("<HeroJourneyTab initialStoryId={arcadeWorldId ?? undefined} pinNonce={pinNonce} />");
+    expect(overlay).toContain("<HeroJourneyTab initialStoryId={arcadeWorldId ?? undefined} pinNonce={pinNonce} onOpenLibraryBook={setOpenBookId} />");
     expect(overlay).toContain("<KidStageFallback storyId={arcadeWorldId ?? undefined} />");
   });
 });
