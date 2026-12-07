@@ -480,3 +480,6 @@
 @media (prefers-reduced-motion:reduce){
   .s3-cast img,.s3-cast[data-hop] img,.s3-crew [data-hop] img,.s3-result__crew img{animation:none}
 }
+/* Wave 4: the garage's door to the big track (missions/garage): the build drives the real racer. */
+.s3-tray__track{display:inline-flex;align-items:center;gap:8px;min-block-size:54px;padding:0 16px;border:0;border-radius:14px;background:var(--studio-teal-soft);color:var(--studio-teal-ink);box-shadow:inset 0 0 0 2px var(--studio-teal-ink);font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+.s3-tray__track:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}

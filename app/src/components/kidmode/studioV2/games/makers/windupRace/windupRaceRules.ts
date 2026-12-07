@@ -226,6 +226,37 @@ export function zoneAt(course: Course, x: number): ZoneKind {
 
 /* ---------- the run ---------- */
 
+/** A build's honest say over the physics (Kids Studio missions/garage: Chaos Garage parts on the
+ * real racer). Each field scales ONE existing quantity of this engine and is held inside
+ * TUNE_BOUNDS, so no build is a different game and none is unwinnable. A run without a tune is the
+ * racer exactly as it always was: every line below reads the tune only when one was given. */
+export interface RoverTune {
+  /** × ROLLING, the floor's (and the rug's) rolling friction: easy-rolling wheels or a light body < 1. */
+  rolling: number;
+  /** × CLICK_ENERGY, what one click of the key stores: a tight spring > 1. */
+  spring: number;
+  /** × every gust's push, on the floor and in the air: a wing catches more, a heavy bumper less. */
+  wind: number;
+  /** × AIR_GRAVITY: a wing < 1 keeps Rover up longer. */
+  float: number;
+  /** The share of speed kept on landing (the racer's own is 0.96): bouncy wheels keep it all. */
+  landing: number;
+}
+/** The racer's own Rover, written as a tune (a run with it is the same run as one without). */
+export const NEUTRAL_TUNE: Readonly<RoverTune> = { rolling: 1, spring: 1, wind: 1, float: 1, landing: 0.96 };
+export const TUNE_BOUNDS: Readonly<Record<keyof RoverTune, readonly [number, number]>> = {
+  rolling: [0.8, 1.2], spring: [1, 1.25], wind: [0.5, 1.3], float: [0.7, 1.2], landing: [0.9, 1],
+};
+/** A tune held inside its bounds (a missing or broken field is the racer's own value). */
+export function boundedTune(tune: Partial<RoverTune>): RoverTune {
+  const out = { ...NEUTRAL_TUNE };
+  for (const key of Object.keys(TUNE_BOUNDS) as (keyof RoverTune)[]) {
+    const v = tune[key], [lo, hi] = TUNE_BOUNDS[key];
+    if (typeof v === 'number' && Number.isFinite(v)) out[key] = Math.max(lo, Math.min(hi, v));
+  }
+  return out;
+}
+
 export type RunEventKind = 'fork' | 'ramp' | 'air' | 'apex' | 'land' | 'rollback' | 'gust' | 'calm' | 'rug' | 'ball' | 'bloom' | 'goal' | 'cushion' | 'stop';
 export interface RunEvent { kind: RunEventKind; t: number; x: number; /** bloom: its index; gust: its push; land: how hard; air: the speed. */ value: number }
 export interface RunInput { lean: boolean; line: Line }
@@ -250,32 +281,37 @@ export interface RunState {
   goal: boolean; cushioned: boolean; rolledBack: boolean; apexed: boolean;
   still: number;
   done: boolean;
+  /** A Garage build's tune (absent: the racer's own Rover). */
+  tune?: RoverTune;
 }
 
 /** Rover at rest at `x`, the spring wound `clicks` clicks, about to be let go.
  * `balls` carries on from the last run of the chapter (a nudged ball stays where it rolled). */
-export function startRun(course: Course, x: number, clicks: number, line: Line = 'low', balls?: RunState['balls']): RunState {
+export function startRun(course: Course, x: number, clicks: number, line: Line = 'low', balls?: RunState['balls'], tune?: RoverTune): RunState {
   const at = Math.max(ROVER_HALF, Number.isFinite(x) ? x : course.start);
   const locked = !!course.fork && at > course.fork.at && at < course.fork.rejoin;
   const ground = groundAt(course, at, line);
   let nextBloom = 0;
   while (nextBloom < course.blooms.length && course.blooms[nextBloom] <= at + ROVER_HALF) nextBloom++;
-  return {
+  const run: RunState = {
     t: 0, x: at, v: 0, y: ground.h, vy: 0, air: false, energy: springEnergy(clicks), wound: springEnergy(clicks), line, lineLocked: locked, lean: false,
     gust: 0, gustIndex: -1, onRug: false, hill: ground.hill, pitch: Math.atan(ground.slope),
     balls: balls ? balls.map(ball => ({ ...ball, v: 0 })) : course.balls.map(ball => ({ x: ball.at, v: 0, hit: false, line: ball.line })),
     nextBloom, reach: at + ROVER_HALF, goal: at + ROVER_HALF >= course.goal, cushioned: false, rolledBack: false, apexed: false, still: 0, done: false,
   };
+  if (tune) { run.tune = boundedTune(tune); run.energy = run.wound = springEnergy(clicks) * run.tune.spring; }
+  return run;
 }
 
 const BALL_ROLLING = 3;
 /** The spring's turns still to give, 0..MAX_CLICKS (the key spins back as it unwinds). */
-export function turnsLeft(run: RunState): number { return run.energy / CLICK_ENERGY; }
+export function turnsLeft(run: RunState): number { return run.tune ? run.energy / (CLICK_ENERGY * run.tune.spring) : run.energy / CLICK_ENERGY; }
 
 /** One fixed step (STEP seconds) of a run. Mutates `run`; pushes what happened onto `events`. */
 export function stepRun(course: Course, run: RunState, input: RunInput, events: RunEvent[] = []): RunState {
   if (run.done) return run;
   const say = (kind: RunEventKind, value = 0) => { events.push({ kind, t: run.t, x: run.x, value }); };
+  const tune = run.tune;
   run.lean = !!input.lean;
   // The signpost can be turned until Rover's nose reaches it.
   if (!run.lineLocked) run.line = input.line === 'high' ? 'high' : 'low';
@@ -285,22 +321,23 @@ export function stepRun(course: Course, run: RunState, input: RunInput, events: 
   if (gust.index !== run.gustIndex) { if (gust.index >= 0) say('gust', gust.push); else say('calm'); run.gustIndex = gust.index; }
   run.gust = gust.push;
   const blow = (speed: number) => {
-    if (gust.push < 0) return gust.push * (run.lean ? LEAN_HEAD : 1) * Math.min(1, Math.max(0, speed) / 3);
-    if (gust.push > 0) return speed > 0.3 ? gust.push * (run.lean ? LEAN_TAIL : 1) : 0;
+    const push = tune ? gust.push * tune.wind : gust.push;
+    if (gust.push < 0) return push * (run.lean ? LEAN_HEAD : 1) * Math.min(1, Math.max(0, speed) / 3);
+    if (gust.push > 0) return speed > 0.3 ? push * (run.lean ? LEAN_TAIL : 1) : 0;
     return 0;
   };
 
   if (run.air) {
     run.v = Math.max(0.3, run.v + blow(run.v) * AIR_WIND * STEP);
     const climbing = run.vy > 0;
-    run.vy -= AIR_GRAVITY * STEP;
+    run.vy -= (tune ? AIR_GRAVITY * tune.float : AIR_GRAVITY) * STEP;
     if (climbing && run.vy <= 0 && !run.apexed) { run.apexed = true; say('apex', run.y); }
     run.y += run.vy * STEP; run.x += run.v * STEP;
     run.pitch = Math.atan2(run.vy, Math.max(1, run.v)) * 0.6;
     const ground = groundAt(course, run.x, run.line);
     if (run.y <= ground.h) {
       const impact = -run.vy;
-      run.y = ground.h; run.vy = 0; run.air = false; run.v *= 0.96; run.hill = ground.hill;
+      run.y = ground.h; run.vy = 0; run.air = false; run.v *= tune ? tune.landing : 0.96; run.hill = ground.hill;
       say('land', impact);
     }
   } else {
@@ -316,7 +353,7 @@ export function stepRun(course: Course, run: RunState, input: RunInput, events: 
     const cushion = depth > 0 && run.v > 0 ? -CUSHION_K * depth - CUSHION_DAMP * run.v : 0;
     const air = blow(run.v);
     const push = drive + gravity + cushion + air;
-    const rolling = ROLLING * (onRug ? RUG_DRAG : 1);
+    const rolling = (tune ? ROLLING * tune.rolling : ROLLING) * (onRug ? RUG_DRAG : 1);
     let a: number;
     if (Math.abs(run.v) < 1e-9) a = Math.abs(push) <= STATIC ? 0 : push - Math.sign(push) * rolling;
     else a = push - Math.sign(run.v) * rolling;
@@ -380,8 +417,8 @@ export function stepRun(course: Course, run: RunState, input: RunInput, events: 
 }
 
 /** A whole run, start to rest, with a pilot deciding the touches (tests and tuning only). */
-export function rollOut(course: Course, x: number, clicks: number, pilot: (run: RunState) => Partial<RunInput> = () => ({}), line: Line = 'low'): { run: RunState; events: RunEvent[] } {
-  const run = startRun(course, x, clicks, line), events: RunEvent[] = [];
+export function rollOut(course: Course, x: number, clicks: number, pilot: (run: RunState) => Partial<RunInput> = () => ({}), line: Line = 'low', tune?: RoverTune): { run: RunState; events: RunEvent[] } {
+  const run = startRun(course, x, clicks, line, undefined, tune), events: RunEvent[] = [];
   let guard = Math.ceil(MAX_RUN_SECONDS / STEP) + 10;
   while (!run.done && guard-- > 0) { const touch = pilot(run); stepRun(course, run, { lean: !!touch.lean, line: touch.line ?? line }, events); }
   return { run, events };
@@ -391,8 +428,8 @@ export const steadyPilot = (run: RunState): Partial<RunInput> => ({ lean: run.gu
 
 /** The fewest clicks that carry Rover from the start to the flower in one run
  * (tests only: the game never shows it), or null when one run cannot. */
-export function minimumClicks(course: Course, pilot = steadyPilot, line: Line = 'low'): number | null {
-  for (let clicks = 0; clicks <= MAX_CLICKS; clicks++) if (rollOut(course, course.start, clicks, pilot, line).run.goal) return clicks;
+export function minimumClicks(course: Course, pilot = steadyPilot, line: Line = 'low', tune?: RoverTune): number | null {
+  for (let clicks = 0; clicks <= MAX_CLICKS; clicks++) if (rollOut(course, course.start, clicks, pilot, line, tune).run.goal) return clicks;
   return null;
 }
 
