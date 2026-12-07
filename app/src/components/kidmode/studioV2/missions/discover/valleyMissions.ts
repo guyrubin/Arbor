@@ -20,18 +20,21 @@ import { lanternEntryOffered } from "../lantern/lanternRules";
 import { festivalFits } from "../festival/festivalRules";
 import { mysteryOffer, mysteryStart } from "../mystery/mysteryMission";
 import { mysteryRead, mysteryWrite } from "../mystery/mysteryStore";
+import { bandFits } from "../sound/bandRules";
 
-export type ValleyMissionId = "lantern-run" | "valley-festival" | "missing-sign";
+export type ValleyMissionId = "lantern-run" | "valley-festival" | "missing-sign" | "valley-band";
 /** The valley's order (also the rotation's order). */
-export const VALLEY_MISSIONS: readonly ValleyMissionId[] = ["lantern-run", "valley-festival", "missing-sign"];
+export const VALLEY_MISSIONS: readonly ValleyMissionId[] = ["lantern-run", "valley-festival", "missing-sign", "valley-band"];
 /** The room each mission stands in. */
-export const VALLEY_MISSION_ROOM: Readonly<Record<ValleyMissionId, Studio3RoomId>> = { "lantern-run": "toybox", "valley-festival": "story", "missing-sign": "trail" };
+export const VALLEY_MISSION_ROOM: Readonly<Record<ValleyMissionId, Studio3RoomId>> = { "lantern-run": "toybox", "valley-festival": "story", "missing-sign": "trail", "valley-band": "sound" };
 
 /** Does this mission's own entry show for this child (switch on, its gate)? The room is not checked. */
 export function valleyMissionFits(id: ValleyMissionId, child: AgedChild | null | undefined, lang: StudioLanguage, now?: Date): boolean {
   if (!missionsFlagOn()) return false;
   if (id === "lantern-run") return lanternEntryOffered(child, lang, now);
   if (id === "valley-festival") return festivalFits(child, lang, now);
+  // The Lost Tune (missions/sound): the Sound Workshop's composing fit, ages 5–8 by a known age.
+  if (id === "valley-band") return bandFits(child, lang, now);
   return !!mysteryOffer(child, lang, now);
 }
 
