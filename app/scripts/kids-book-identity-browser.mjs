@@ -19,7 +19,8 @@ export async function verifyMountedBookIdentity({ browser, base, output }) {
   const results = [];
   for (const cell of RELEASE_VIEWPORTS) {
     const context = await browser.newContext({ viewport: { width: cell.w, height: cell.h }, reducedMotion: 'reduce' });
-    let releaseA, noteA;
+    let releaseA, noteA, noteSettled;
+    const settled = new Promise(resolve => { noteSettled = resolve; });
     const delayed = new Promise(resolve => { releaseA = resolve; });
     const requested = new Promise(resolve => { noteA = resolve; });
     let holdFirst = true;
@@ -35,7 +36,11 @@ export async function verifyMountedBookIdentity({ browser, base, output }) {
         noteA();
         await delayed;
         // The old browser request may have been cancelled on prop replacement.
-        return route.fulfill({ contentType: 'image/svg+xml', body: svg(identity, kind) }).catch(() => {});
+        try {
+          await route.fulfill({ contentType: 'image/svg+xml', body: svg(identity, kind) });
+          noteSettled('fulfilled');
+        } catch { noteSettled('cancelled'); }
+        return;
       }
       return route.fulfill({ contentType: 'image/svg+xml', body: svg(identity, kind) });
     });
@@ -52,7 +57,7 @@ export async function verifyMountedBookIdentity({ browser, base, output }) {
         const counts = images.filter(img => img.getAttribute('src') === own + '-portrait.svg').length === 3
           && images.filter(img => img.getAttribute('src') === own + '-figure.svg').length === 2;
         return images.length === 5 && counts && root.querySelector('[data-story-own-hero="approved"]')
-          && (!decoded || images.every(img => img.complete && img.naturalWidth > 0));
+          && (!decoded || images.every(img => img.complete && img.naturalWidth > 0 && img.currentSrc === new URL(img.getAttribute('src'), document.baseURI).href));
       }, { identity, prefix, decoded });
     };
     const select = id => page.locator('[data-identity-select="' + id + '"]').click();
@@ -68,6 +73,7 @@ export async function verifyMountedBookIdentity({ browser, base, output }) {
       await Promise.race([requested, page.waitForTimeout(10000).then(() => { throw new Error('A portrait request never started'); })]);
       await select('B'); await inspect('B', false); await decode(); await inspect('B', true);
       releaseA();
+      const delayedOutcome = await Promise.race([settled, page.waitForTimeout(10000).then(() => { throw new Error('Delayed request did not settle'); })]);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await inspect('B', true);
       await page.screenshot({ path: path.join(folder, cell.id + '-B.png'), fullPage: true, animations: 'disabled' });
@@ -75,7 +81,7 @@ export async function verifyMountedBookIdentity({ browser, base, output }) {
       await select('none'); await inspect('none', false);
       await page.screenshot({ path: path.join(folder, cell.id + '-none.png'), fullPage: true, animations: 'disabled' });
       assert.deepEqual(errors, []);
-      results.push({ case: 'mounted-book-identity', viewport: cell.id, lang: cell.lang, passed: true, transitions: ['A-pending', 'B-decoded', 'A-released-while-B', 'A-decoded', 'none'] });
+      results.push({ case: 'mounted-book-identity', viewport: cell.id, lang: cell.lang, passed: true, delayedOutcome, transitions: ['A-pending', 'B-decoded', 'A-released-while-B', 'A-decoded', 'none'] });
     } finally {
       releaseA();
       await context.close();
