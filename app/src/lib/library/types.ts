@@ -301,6 +301,9 @@ export interface BookBase {
    *  art agent's next round adds it). Used only when the sheet's manifest is
    *  read and lacks the pose. */
   poseFallbacks?: Record<Pose, Pose>;
+  /** The text's review state, where it is recorded (e.g. "editorial + native Hebrew review
+   *  pending"). Shown to no child; a book without it predates the field. */
+  review?: { status: string; since: string };
 }
 
 export interface Book extends BookBase {

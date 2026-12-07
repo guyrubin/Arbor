@@ -24,7 +24,7 @@
 import { fetchBookAssetResult, openBookAssetReadScope } from "./bookAssetStore";
 import type { BookAssetsDoc } from "./library/bookAssetPaths";
 import { readCues, type CueTimes } from "./library/bookArtStates";
-import { getLibraryBook } from "./library/books";
+import { getLibraryBook, isStockLibraryBook, LIBRARY_BOOKS, STOCK_LIBRARY_BOOK_IDS } from "./library/books";
 import { missingBookPoses } from "./library/bookPoses";
 import type { HeroSheet } from "./library/heroSheet";
 import { cueFileOf, sharedNarrationUrls } from "./library/narrationFiles";
@@ -35,6 +35,7 @@ import { activePlans } from "./plans/planWeek";
 import { loadStaticJson } from "./library/staticJson";
 import type { AnyBook } from "./library/types";
 import { firebaseEnabled } from "./firebase";
+import { bandFor, fits, knownAgeMonthsOf, type AgedChild } from "./age/forChild";
 
 /** K2 sandbox: a build WITHOUT Firebase (the local sandbox) keeps the book
  *  docs on the device (the builder's local commit, components/kidmode/hero/
@@ -50,6 +51,34 @@ export interface LibraryBookEntry {
   /** PR C: a plan book's narration doc (`bookAssets/{pattern}`, the child's own
    *  set), when any of it is rendered; absent = the book reads in silence. */
   narration?: BookAssetsDoc;
+  /** A STOCK book (no hero on any page): it has no private files at all; `doc` is the empty
+   *  stand-in below and the reader never asks the book-asset proxy for anything. */
+  stock?: true;
+}
+
+/** The empty stand-in doc of a stock book: no sheet, no narration, no files (nothing to fetch). */
+export function stockBookDoc(bookId: string): BookAssetsDoc {
+  return { id: bookId, bookId, sheetId: "stock", setId: "stock", sheetManifest: { poses: {} }, files: [], bytes: 0, createdAt: "2026-12-07T00:00:00.000Z" };
+}
+
+/** The stock books this child may open: each registered stock book whose canonical age bands hold
+ *  the child's band. A child with no known age gets none (never a guess). Stock books carry no
+ *  9–12 band, so a 9–10-year-old is never offered one. Pure; no storage, no network. */
+export function stockLibraryBookEntries(child: AgedChild | null | undefined, now?: Date): LibraryBookEntry[] {
+  if (knownAgeMonthsOf(child, now) === null) return [];
+  const band = bandFor(child, now);
+  const out: LibraryBookEntry[] = [];
+  for (const id of STOCK_LIBRARY_BOOK_IDS) {
+    const book = Object.prototype.hasOwnProperty.call(LIBRARY_BOOKS, id) ? LIBRARY_BOOKS[id] : undefined;
+    if (book && isStockLibraryBook(book) && fits(book.ageBands, band)) out.push({ book, doc: stockBookDoc(id), stock: true });
+  }
+  return out;
+}
+
+/** The empty assets of a stock book (no sheet, no voice files): the reader shows its words with
+ *  silent timing, as for any book whose narration is not recorded. */
+export function stockBookAssets(bookId: string): ResolvedBookAssets {
+  return { sheet: { id: `stock:${bookId}`, poses: {}, anchors: {}, prints: {}, choices: {} }, narration: { files: {}, cues: {} }, revoke: () => {} };
 }
 
 /** The poses a bookAssets doc really has files for. */

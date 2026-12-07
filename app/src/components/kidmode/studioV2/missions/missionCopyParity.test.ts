@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { festivalCopy } from "./festival/festivalCopy";
 import { lanternCopy } from "./lantern/lanternCopy";
 import { MYSTERY_COPY } from "./mystery/mysteryMission";
+import { valleyBookCopy } from "./book/valleyBook";
 import { studio3Copy } from "../studio3/studio3Copy";
 import { studio3CastCopy } from "../studio3/studio3CastCopy";
 import { storyStageCopy } from "../studio3/storyStageModel";
@@ -23,6 +24,7 @@ const MISSIONS = {
   lantern: { en: lanternCopy("en"), he: lanternCopy("he") },
   festival: { en: festivalCopy("en"), he: festivalCopy("he") },
   mystery: { en: MYSTERY_COPY.en, he: MYSTERY_COPY.he },
+  valleyBook: { en: valleyBookCopy("en"), he: valleyBookCopy("he") },
   doorOnlyRoom: { en: { garage: studio3Copy("en").emptyRoom.garage, books: studio3Copy("en").emptyRoom.books }, he: { garage: studio3Copy("he").emptyRoom.garage, books: studio3Copy("he").emptyRoom.books } },
 };
 
