@@ -9,6 +9,7 @@ import { MYSTERY_COPY } from "./mystery/mysteryMission";
 import { studio3Copy } from "../studio3/studio3Copy";
 import { studio3CastCopy } from "../studio3/studio3CastCopy";
 import { storyStageCopy } from "../studio3/storyStageModel";
+import { bandCopy } from "./sound/bandCopy";
 
 type Tree = { [k: string]: unknown };
 /** Every leaf as [path, text]; a line-builder function is called with a sample title. */
@@ -23,6 +24,7 @@ const MISSIONS = {
   lantern: { en: lanternCopy("en"), he: lanternCopy("he") },
   festival: { en: festivalCopy("en"), he: festivalCopy("he") },
   mystery: { en: MYSTERY_COPY.en, he: MYSTERY_COPY.he },
+  band: { en: bandCopy("en"), he: bandCopy("he") },
   doorOnlyRoom: { en: { garage: studio3Copy("en").emptyRoom.garage, books: studio3Copy("en").emptyRoom.books }, he: { garage: studio3Copy("he").emptyRoom.garage, books: studio3Copy("he").emptyRoom.books } },
 };
 

@@ -99,7 +99,7 @@ describe.each(["en", "he"] as const)("endings offer the next mission (%s)", (lan
     const next = <ValleyNext current="missing-sign" child={kid()} lang={lang} rooms={ALL} onOpenRoom={noop} />;
     mysteryWrite({ ...mysteryStart("kid", Date.now()), stage: "finish", taken: ["puzzle"] });
     const end = renderToStaticMarkup(<MysteryTrailPanel child={kid()} lang={lang} onActivity={noop} next={next} />);
-    expect(end).toContain('data-valley-next="lantern-run"'); expect(end).toContain("data-mystery-leave"); expect(end).toContain('data-mystery-go="choose"');
+    expect(end).toContain('data-valley-next="valley-band"'); expect(end).toContain("data-mystery-leave"); expect(end).toContain('data-mystery-go="choose"');
     mysteryWrite({ ...mysteryStart("kid", Date.now()), stage: "choose" });
     expect(renderToStaticMarkup(<MysteryTrailPanel child={kid()} lang={lang} onActivity={noop} next={next} />)).not.toContain("data-valley-next");
   });

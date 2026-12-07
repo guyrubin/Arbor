@@ -26,7 +26,7 @@ afterEach(() => { vi.unstubAllGlobals(); resetMissionsFlagForTests(); resetValle
 const EXPECTED: Record<string, ValleyMissionId[]> = {
   48: ["lantern-run", "valley-festival"],          // under six: Toybox, Story, Cozy open; no trail
   60: ["lantern-run", "valley-festival"],
-  84: ["lantern-run", "valley-festival", "missing-sign"],
+  84: ["lantern-run", "valley-festival", "missing-sign", "valley-band"], // 6–8: the Sound Workshop's Lost Tune too
   108: [],                               // 9+: the 6–8 activities are held, so no mission entry shows
   unknown: [],                           // never guessed
 };
@@ -93,7 +93,8 @@ describe("the ending's next in the valley", () => {
   it("prefers one not finished this session, in the valley's order after the current one", () => {
     expect(valleyNextFor("lantern-run", [...VALLEY_MISSIONS], new Set())).toBe("valley-festival");
     expect(valleyNextFor("lantern-run", [...VALLEY_MISSIONS], new Set(["valley-festival"]))).toBe("missing-sign");
-    expect(valleyNextFor("missing-sign", [...VALLEY_MISSIONS], new Set())).toBe("lantern-run");
+    expect(valleyNextFor("missing-sign", [...VALLEY_MISSIONS], new Set())).toBe("valley-band");
+    expect(valleyNextFor("valley-band", [...VALLEY_MISSIONS], new Set())).toBe("lantern-run");
     expect(valleyNextFor("valley-festival", ["lantern-run", "valley-festival"], new Set(["lantern-run", "valley-festival"]))).toBe("lantern-run");
     expect(valleyNextFor("lantern-run", ["lantern-run"], new Set())).toBeNull();
   });
