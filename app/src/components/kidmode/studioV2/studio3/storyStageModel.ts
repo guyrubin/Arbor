@@ -65,8 +65,9 @@ export interface StageState {
   acting: boolean;
   /** The last thing that happened, so the guide's line follows it ("back": the stage the child
    *  left, as they left it, after a puppet, a story or the books; "moment": a book's "Play this
-   *  moment" just put its piece on the stage; "scene": a Story Theater scene just came back). */
-  last: "start" | "pick" | "place" | "undo" | "act" | "full" | "back" | "moment" | "scene";
+   *  moment" just put its piece on the stage; "scene": a Story Theater scene just came back;
+   *  "book": a library book's "Play this moment" brought the child here, and the guide names it). */
+  last: "start" | "pick" | "place" | "undo" | "act" | "full" | "back" | "moment" | "scene" | "book";
   /** KS-05 joins: the book moment on this stage (its piece joins the tray). */
   moment?: StageMomentProp | null;
   /** KS-05 joins: the Story Theater scene on this stage (its prop plays the scene when acting). */
@@ -145,6 +146,13 @@ export function stageWithMoment(s: StageState, moment: StageMomentProp): StageSt
   return { ...standOnStage({ ...s, moment }, moment), last: "moment" };
 }
 
+/** "Play this moment" from a library book (A2-09 follow-up): no piece of the book is cut for the
+ *  stage, so the book arrives as its own name in the guide's line (stageLines `bookTitle`); the
+ *  stage is otherwise as the child left it. Pure. */
+export function stageWithBook(s: StageState): StageState {
+  return { ...s, picked: null, acting: false, last: "book" };
+}
+
 /** Back from Story Theater: the scene the child last played stands on the stage as its prop, and
  *  acting plays that scene (the story, then the kind way the child chose). Pure. */
 export function stageWithScene(s: StageState, scene: StageScene): StageState {
@@ -176,6 +184,9 @@ export interface StoryStageCopy {
   makeBoat: string;
   /** The props the child placed, standing on Clay Theatre's set (its group name). */
   onSet: string;
+  /** A library book's "Play this moment": the guide names the book the child just read (its own
+   *  title, in the stage's language), so the stage visibly holds that book's moment. */
+  bookOn: (title: string) => string;
   /** The guide's line for each moment. */
   /** `again`: the neutral cue after an Undo that leaves props on the stage (never the "place"
    *  praise: Undo is a step back, not something to cheer). */
@@ -202,6 +213,7 @@ const EN: StoryStageCopy = {
   playMoment: "Play this moment",
   makeBoat: "Make a boat",
   onSet: "Your props from the stage",
+  bookOn: (title) => `The story “${title}” comes onto the stage! Pick props, then act it out.`,
   say: {
     start: "Pick a prop from the tray.",
     pick: "Now tap a circle on the stage.",
@@ -243,6 +255,7 @@ const HE: StoryStageCopy = {
   playMoment: "לשחק את הרגע",
   makeBoat: "להכין סירה",
   onSet: "החפצים שלנו מהבמה",
+  bookOn: (title) => `הסיפור "${title}" עולה על הבמה! בוחרים חפצים, ואז מציגים.`,
   say: {
     start: "בוחרים חפץ מהמגש.",
     pick: "עכשיו נוגעים בעיגול על הבמה.",
@@ -291,8 +304,9 @@ export function stageSpotOrder(lang: Lang): number[] {
 }
 
 /** What the guide says now: one line for a move, or the show itself (the curtain line, then each
- *  placed prop's authored part, in the child's reading order across the stage) while acting. */
-export function stageLines(s: StageState, lang: Lang): string[] {
+ *  placed prop's authored part, in the child's reading order across the stage) while acting.
+ *  `bookTitle`: the title of the book whose "Play this moment" opened the stage (its arrival line). */
+export function stageLines(s: StageState, lang: Lang, bookTitle?: string | null): string[] {
   const c = storyStageCopy(lang);
   if (s.acting) return [c.say.curtain, ...stageReadingOrder(s, lang).flatMap((p) => sceneOf(s, p) ? sceneLines(sceneOf(s, p)!, lang) : [c.propActs[p]])];
   switch (s.last) {
@@ -302,6 +316,7 @@ export function stageLines(s: StageState, lang: Lang): string[] {
     case "back": return [stageHasProps(s) ? c.say.back : c.say.start];
     case "moment": return [s.moment && isOnStage(s, s.moment) ? c.say.moment : c.say.start];
     case "scene": return [s.scene && isOnStage(s, STAGE_SCENE_PROP[s.scene.story]) ? c.say.scene : c.say.start];
+    case "book": return [bookTitle?.trim() ? c.bookOn(bookTitle.trim()) : stageHasProps(s) ? c.say.back : c.say.start];
     case "undo": return [stageHasProps(s) ? c.say.again : c.say.undo];
     default: return [c.say.start];
   }
@@ -351,12 +366,12 @@ export function decodeStageDraft(raw: string | null): StageState | null {
       !!h && typeof h === "object" && Number.isInteger((h as { spot: unknown }).spot) && (h as { spot: number }).spot >= 0 && (h as { spot: number }).spot < STAGE_SPOTS.length
       && ((h as { prev: unknown }).prev === null || piece((h as { prev: unknown }).prev))) : [];
     // An arrival (a book moment or a Story Theater scene) is greeted once, by its own line.
-    const arrive = v.arrive === "moment" && moment ? "moment" : v.arrive === "scene" && scene ? "scene" : null;
+    const arrive = v.arrive === "moment" && moment ? "moment" : v.arrive === "scene" && scene ? "scene" : v.arrive === "book" ? "book" : null;
     return { placed, picked: null, history, acting: false, last: arrive ?? (placed.some(Boolean) ? "back" : "start"), moment, scene };
   } catch { return null; }
 }
 export function encodeStageDraft(s: StageState): string {
-  const arrive = s.last === "moment" || s.last === "scene" ? s.last : undefined;
+  const arrive = s.last === "moment" || s.last === "scene" || s.last === "book" ? s.last : undefined;
   return JSON.stringify({ placed: s.placed, history: s.history, ...(s.moment ? { moment: s.moment } : {}), ...(s.scene ? { scene: s.scene } : {}), ...(arrive ? { arrive } : {}) });
 }
 export function readStageDraft(childId: string): StageState | null {
@@ -364,7 +379,7 @@ export function readStageDraft(childId: string): StageState | null {
 }
 /** The stage as it is left: an arrival's greeting is said once, so coming back again finds the
  *  stage "as you left it" (the plain back line), not the arrival line a second time. */
-export const settledStage = (s: StageState): StageState => (s.last === "moment" || s.last === "scene" ? { ...s, last: "back" } : s);
+export const settledStage = (s: StageState): StageState => (s.last === "moment" || s.last === "scene" || s.last === "book" ? { ...s, last: "back" } : s);
 export function writeStageDraft(childId: string, s: StageState): void {
   try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(draftKey(childId), encodeStageDraft(s)); } catch { /* storage unavailable: the stage lives for this view */ }
 }

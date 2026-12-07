@@ -108,3 +108,23 @@ export function soundWorkshopCopy(lang: "en" | "he"): SoundWorkshopCopy {
     : { names: { star: "Star harp", chimes: "Chimes", drum: "Drum" }, play: "Play", stop: "Stop", remix: "Mix it up",
       soundOff: "Sound off · pictures move instead", speed: "Beat speed", speeds, grid: "My beat", pad: (name, step) => `${name} ${step}` };
 }
+
+/** The strums still waiting to sound (a second chimes hit on one step plays BEAT_STRUM_MS later).
+ *  Every pending one is cleared together on Stop and when the tray unmounts, so no strum sounds
+ *  after the beat has stopped (a fast tempo can leave more than one waiting). */
+export interface PendingStrums {
+  later: (play: () => void, ms: number) => void;
+  clear: () => void;
+  readonly size: number;
+}
+export function pendingStrums(): PendingStrums {
+  const ids = new Set<ReturnType<typeof setTimeout>>();
+  return {
+    later(play, ms) {
+      const id = setTimeout(() => { ids.delete(id); play(); }, ms);
+      ids.add(id);
+    },
+    clear() { for (const id of ids) clearTimeout(id); ids.clear(); },
+    get size() { return ids.size; },
+  };
+}
