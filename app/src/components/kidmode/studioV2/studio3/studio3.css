@@ -230,6 +230,10 @@
 .s3-spot{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:flex-end;justify-content:center;min-inline-size:56px;min-block-size:56px;border:0;background:none;padding:0;border-radius:18px}
 .s3-spot img{display:block;block-size:100%;inline-size:auto;filter:drop-shadow(0 10px 8px var(--studio-shade));pointer-events:none}
 .s3-spot[data-zone]{border-radius:24px}
+/* A2-11: Bottle Lab's glass shelf in the Toybox: its own tinted glass discs stacked on the window
+   sill (lib/studio3Art STUDIO3_GLASS_SHELF). A picture inside the zone: it takes no pointer. */
+.s3-glass{position:absolute;inset:0;display:block;pointer-events:none}
+.s3-spot .s3-glass>img{position:absolute;inset-inline-start:50%;translate:-50% 0;inline-size:62%;block-size:auto}
 /* Rooms v2: a looping toy from a 4x4 sheet, played by two stepped animations (columns every
    4 frames, rows every 16) at 12 fps. Reduced motion stops it on frame 1 (rule at the end). */
 .s3-sprite-wrap{display:block;block-size:100%;pointer-events:none}

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { STUDIO3_GARAGE, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
+import { STUDIO3_GARAGE, STUDIO3_GLASS_SHELF, STUDIO3_PORTALS, STUDIO3_ROOM_PLATES, STUDIO3_SPRITES, STUDIO3_TOYS, STUDIO3_VALLEY, studio3Host } from "../../../../lib/studio3Art";
 import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivity, studioActivityFits, studioMenuActivities } from "../studioCatalog";
 import { studioCopy } from "../studioCopy";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3SpotActivities, studio3Spots } from "./studio3Rooms";
@@ -101,6 +101,32 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
     // toys and the garage are never filtered
     expect(studio3Spots("toybox", child(6), "he", {}, NOW).map((s) => s.key)).toEqual(expect.arrayContaining(["ball", "chaosGarage"]));
   });
+  it("A2-11 (Guy, 7 Dec 2026): Cozy World's own objects open the makers; Bottle Lab stands on the Toybox's glass shelf", () => {
+    const opens = (room: (typeof STUDIO3_ROOM_ORDER)[number]) => Object.fromEntries(STUDIO3_ROOMS[room].filter((s) => s.target.kind === "activity").map((s) => [s.key, (s.target as { id: string }).id]));
+    expect(opens("cozy")).toEqual({ window: "season-dial", throw: "stitch-garden", shelf: "mend-bowl", calm: "calm-builder" });
+    // the coloured cushions are no longer doors (the teal one is Calm Builder's, the plate draws no stones)
+    for (const s of STUDIO3_ROOMS.cozy) if (s.key.startsWith("cushion-")) expect(s.target, s.key).toEqual({ kind: "toy" });
+    expect(STUDIO3_ROOMS.cozy.some((s) => s.key === "table")).toBe(false);
+    expect(opens("toybox").glassShelf).toBe("bottle-lab");
+    expect(STUDIO3_ROOMS.toybox.find((s) => s.key === "glassShelf")!.decor).toBe("glassDiscs");
+    expect(studio3RoomForActivity("bottle-lab")).toBe("toybox");
+    expect(studio3RoomForActivity("season-dial")).toBe("cozy");
+    // each door has a name of its own in both languages (it joins the maker's title in the label)
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    for (const key of ["window", "throw", "shelf", "calm", "glassShelf"]) {
+      expect(en.spotNames[key], key).toBeTruthy();
+      expect(he.spotNames[key], key).toMatch(HEBREW);
+      expect(en.spotLines[key]?.length, key).toBeGreaterThan(0);
+    }
+  });
+  it("A2-11: the makers' doors keep today's gate: an object appears exactly when its maker is offered", () => {
+    for (const years of [2, 3, 4, 5, 6, 9]) for (const lang of ["en", "he"] as const) {
+      for (const [room, key, id] of [["cozy", "window", "season-dial"], ["cozy", "throw", "stitch-garden"], ["cozy", "shelf", "mend-bowl"], ["cozy", "calm", "calm-builder"], ["toybox", "glassShelf", "bottle-lab"]] as const) {
+        const shown = studio3Spots(room, child(years), lang, {}, NOW).some((s) => s.key === key);
+        expect(shown, `${years}y ${lang} ${room}/${key}`).toBe(studioActivityFits(id, child(years), lang, NOW, {}));
+      }
+    }
+  });
   it("room ids are validated", () => {
     expect(isStudio3Room("toybox")).toBe(true);
     expect(isStudio3Room("playbank")).toBe(false);
@@ -114,7 +140,7 @@ describe("Kids Studio 3.0 art: shipped files first, every path exists", () => {
       ...Object.values(STUDIO3_ROOM_PLATES).flatMap((p) => [p.src800, p.srcLarge]),
       ...Object.values(STUDIO3_PORTALS).map((p) => p.src), ...Object.values(STUDIO3_VALLEY), ...Object.values(STUDIO3_TOYS), ...Object.values(STUDIO3_SPRITES).map((s) => s.src),
       STUDIO3_GARAGE.plate.src800, STUDIO3_GARAGE.plate.srcLarge, STUDIO3_GARAGE.course.src, STUDIO3_GARAGE.course.src1000, STUDIO3_GARAGE.rover,
-      ...Object.values(STUDIO3_GARAGE.wheels), ...Object.values(STUDIO3_GARAGE.addons),
+      ...Object.values(STUDIO3_GARAGE.wheels), ...Object.values(STUDIO3_GARAGE.addons), ...STUDIO3_GLASS_SHELF.discs.map((d) => d.src),
       ...STUDIO3_ROOM_ORDER.flatMap((r) => { const h = studio3Host(r); return [h.src, h.src480, h.cheer]; }),
     ];
     for (const p of paths) expect(onDisk(p), p).toBe(true);

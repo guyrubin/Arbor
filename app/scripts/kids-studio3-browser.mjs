@@ -36,8 +36,9 @@
  *      and clear of the inline-end symbol (56 px on phones), EN and HE.
  *  13. Clay premiere (KS3-H-4): the hero's centre seat, dark silhouette then lit, clear of Chock
  *      and Pep (390 x 844 portrait included); Pep turns inward.
- *  14. Cozy World kept (KS-08): a kept cloth lies in the room as the rug and a kept bowl sits on
- *      the shelf, hiding no room object. (Part 2 decorates the room: lamp, little lights,
+ *  14. Cozy World kept (KS-08): a kept cloth lies in the room as the rug at the foot of Stitch
+ *      Garden's blanket and a kept bowl sits on the shelf that opens Mend the Bowl (A2-11), hiding
+ *      no room object. (Part 2 decorates the room: lamp, little lights,
  *      daytime/evening, the guide's lines, and the room as the child left it on return.)
  *  15. Story Stage joins (A2-09): a played Paper Boat spread's Play this moment stands the boat on
  *      the stage; Make a boat reopens the maker and Back returns to the stage as left. (Part 2
@@ -55,6 +56,12 @@
  *      Look for clues lights the clue spots; a clue is looked at; closing stays in the room.
  *  19. Sound Workshop on its side (A2-09): at 844 x 390 the room keeps its full picture and every
  *      spot is hit-testable; the beat tray follows below it, its pads and controls reachable.
+ *  20. Maker doors (A2-11, KS-08): Cozy World's own objects open the makers (the window Weather
+ *      Maker, the stitched blanket Stitch Garden, the wall shelf Mend the Bowl, the calm cushion
+ *      Calm Builder) and Bottle Lab opens from the Toybox's glass shelf, EN and HE, phone and
+ *      desktop: each object is named (EN/HE), a full target, not occluded, answers the first touch
+ *      with its own line (by keyboard on desktop), and its Play opens the maker; Back returns to
+ *      the room.
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -78,7 +85,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
@@ -682,6 +689,14 @@ async function part14CozyKept(cell, record) {
     const hit = await hitTest(page, key);
     assert.ok(hit.centre && hit.hits >= 3, `cozy/${key}: not occluded by the kept rug or bowl (${hit.hits}/5 hits; ${hit.blockers.join(', ')})`);
   }
+  // A2-11: each kept creation is shown on the object that opens its maker.
+  const centreIn = async (picture, spot) => page.evaluate(([pic, key]) => {
+    const p = document.querySelector(pic).getBoundingClientRect(), s = document.querySelector(`[data-studio3-spot="${key}"]`).getBoundingClientRect();
+    const x = p.x + p.width / 2;
+    return x >= s.left && x <= s.right && p.top <= s.bottom + 4 && p.bottom >= s.top;
+  }, [picture, spot]);
+  assert.ok(await centreIn('[data-cozy-rug]', 'throw'), 'Cozy World: the kept rug lies at the stitched blanket that opens Stitch Garden');
+  assert.ok(await centreIn('[data-cozy-bowl]', 'shelf'), 'Cozy World: the kept bowl sits on the shelf that opens Mend the Bowl');
   await page.locator('[data-cozy-rug]').evaluate(element => {
     const scroller = element.closest('.s3-room__scroll'), box = element.getBoundingClientRect();
     scroller.scrollBy({ left: box.x + box.width / 2 - innerWidth / 2, behavior: 'instant' });
@@ -1432,10 +1447,10 @@ const ROOM_FINISHES = [
   ['toybox', 'blocks', 'tiny-builders'], ['toybox', 'mouse', 'windup-race'], ['toybox', 'jack', 'maker-desk'],
   ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest', 'watch'], ['story', 'boat', 'paper-boat'],
   ['trail', 'path', 'fox-trail'], ['trail', 'bridge', 'sneak'],
-  ['cozy', 'cushion-amber', 'calm-builder'], ['cozy', 'cushion-teal', 'mend-bowl'],
-  ['cozy', 'cushion-white', 'season-dial'], ['cozy', 'cushion-blue', 'stitch-garden'],
+  ['cozy', 'calm', 'calm-builder'], ['cozy', 'shelf', 'mend-bowl'],
+  ['cozy', 'window', 'season-dial'], ['cozy', 'throw', 'stitch-garden'],
 ];
-const ROOM_OPENS_NATIVE = [['toybox', 'crank', 'crank-works'], ['trail', 'dome', 'ice-age-friend'], ['cozy', 'table', 'bottle-lab']];
+const ROOM_OPENS_NATIVE = [['toybox', 'crank', 'crank-works'], ['trail', 'dome', 'ice-age-friend'], ['toybox', 'glassShelf', 'bottle-lab']];
 async function part8RoomFinishes(cell, record) {
   const { page, phone, viewport, context } = cell;
   await cell.go();
@@ -1863,6 +1878,57 @@ async function part13ClayPremiere(cell, record) {
   record.part13 = { w: viewport.w, ...measured };
 }
 
+/** A2-11 (Guy, 7 Dec 2026; KS-08 "makers open from objects"): the room's own objects are the
+ *  makers' doors. Names, first lines and the maker each opens are written out here (not read from
+ *  the source), so a renamed object or a door opening the wrong maker fails. */
+const MAKER_DOORS = [
+  { room: 'cozy', key: 'window', id: 'season-dial', name: { en: 'Window', he: 'חלון' }, line: { en: 'Turn the year outside the window.', he: 'מסובבים את השנה מחוץ לחלון.' } },
+  { room: 'cozy', key: 'throw', id: 'stitch-garden', name: { en: 'Stitched blanket', he: 'שמיכה רקומה' }, line: { en: 'Stitch a cloth, and it becomes the rug.', he: 'רוקמים בד, והוא נהיה השטיח.' } },
+  { room: 'cozy', key: 'shelf', id: 'mend-bowl', name: { en: 'Shelf', he: 'מדף' }, line: { en: 'Mend a bowl with gold, and it sits on this shelf.', he: 'מתקנים קערה בזהב, והיא יושבת על המדף הזה.' } },
+  { room: 'cozy', key: 'calm', id: 'calm-builder', name: { en: 'Teal cushion', he: 'כרית טורקיז' }, line: { en: 'A calm, soft spot. Let’s make a quiet corner.', he: 'פינה רכה ורגועה. בואו נבנה פינה שקטה.' } },
+  { room: 'toybox', key: 'glassShelf', id: 'bottle-lab', name: { en: 'Glass shelf', he: 'מדף זכוכית' }, line: { en: 'Coloured glass! Let’s make a bottle that glows.', he: 'זכוכית צבעונית! בואו נכין בקבוק שזוהר.' } },
+];
+async function part20MakerDoors(cell, record) {
+  const { page, phone } = cell;
+  const lang = cell.viewport.lang === 'he' ? 'he' : 'en';
+  await cell.go();
+  await atValley(page);
+  const doors = [];
+  for (const door of MAKER_DOORS) {
+    await portal(cell, door.room);
+    if (door.room === 'cozy') assert.equal(await page.locator('[data-studio3-spot="table"], [data-studio3-spot^="cushion-"][aria-expanded]').count(), 0, 'Cozy World: no table or coloured-cushion door');
+    if (door.room === 'toybox') assert.equal(await page.locator('[data-studio3-spot="glassShelf"] [data-studio3-glass] img').count(), 4, 'Toybox: Bottle Lab\'s glass discs stand on the glass shelf');
+    const spot = page.locator(`[data-studio3-spot="${door.key}"]`);
+    const label = (await spot.getAttribute('aria-label')) ?? '';
+    assert.ok(label.endsWith(`, ${door.name[lang]}`), `${door.room}/${door.key}: named "${door.name[lang]}" (${lang}): "${label}"`);
+    const hit = await hitTest(page, door.key);
+    assert.ok(hit.centre && hit.hits >= 3, `${door.room}/${door.key}: not occluded (${hit.hits}/5 hits; ${hit.blockers.join(', ')})`);
+    await minTarget(spot, `${door.room}/${door.key}`);
+    // First touch: the object reacts, says its own line and offers Play; by keyboard on desktop.
+    if (phone) await cell.press(spot); else { await spot.focus(); await page.keyboard.press('Enter'); }
+    assert.equal(await spot.getAttribute('aria-expanded'), 'true', `${door.room}/${door.key}: the first touch offers Play`);
+    assert.ok(await page.locator(`[data-studio3-spot="${door.key}"][data-react]`).count(), `${door.room}/${door.key}: the first touch reacts`);
+    assert.equal(((await page.locator('.s3-say').textContent()) ?? '').trim(), door.line[lang], `${door.room}/${door.key}: the guide says the object's line (${lang})`);
+    assert.equal(await view(page), `studio-room:${door.room}`, `${door.room}/${door.key}: the first touch stays in the room`);
+    const play = page.locator(`[data-studio3-open="${door.key}"]`);
+    await play.waitFor();
+    await minTarget(play, `${door.room}/${door.key} Play`);
+    await shot(cell, `door-${door.room}-${door.key}`);
+    if (phone) await cell.press(play); else { await play.focus(); await page.keyboard.press('Enter'); }
+    await waitView(page, `studio-game:${door.id}`, `${door.room}/${door.key}`);
+    await page.locator(`[data-studio-game="${door.id}"][data-studio-phase]`).waitFor();
+    assert.equal(await page.locator('[data-studio-game-unavailable]').count(), 0, `${door.id}: offered from ${door.room}/${door.key}`);
+    await expectBackTo(cell, door.room, `${door.room}/${door.id}`);
+    await barBack(cell);
+    await atRoom(page, door.room);
+    await waitView(page, `studio-room:${door.room}`, `Back from ${door.id}`);
+    doors.push({ door: `${door.room}/${door.key}`, opens: door.id, back: door.room, hits: hit.hits, keyboard: !phone });
+    await barBack(cell);
+    await atValley(page);
+  }
+  record.part20 = { doors };
+}
+
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
@@ -1895,6 +1961,7 @@ const runs = [
   [17, 'book-stage-boat', part17BookStageBoat, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [18, 'missing-sign', part18MissingSign, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [19, 'sound-workshop-landscape', part19SoundWorkshopLandscape, {}, ['landscape-en', 'landscape-he']],
+  [20, 'maker-doors', part20MakerDoors, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
 try {

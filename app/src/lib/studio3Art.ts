@@ -130,5 +130,14 @@ export const STUDIO3_COZY = {
   lamp: { src: "/visuals/studio-v2/bop/item-lamp.webp", aspect: 245 / 300 },
 } as const;
 
+/** A2-11 (Guy, 7 Dec 2026): Bottle Lab's glass shelf in the Toybox. Bottle Lab's own shipped
+ *  tint discs (makers/bottle-lab-disc-*, recoloured from bop/item-disc; bottleKit.ts records them),
+ *  stood in a little stack on the Toybox's window sill. Already on disk; no new art. */
+export const STUDIO3_GLASS_SHELF = {
+  discs: (["clear", "sea", "amber", "rose"] as const).map((tint) => ({ tint, src: `/visuals/studio-v2/makers/bottle-lab-disc-${tint}-480.webp` })),
+  /** width / height of each disc picture */
+  aspect: 295 / 141,
+} as const;
+
 /** The valley the home stands in: the shipped v30 plate (tall crop on phones). */
 export const STUDIO3_VALLEY = { wide: STUDIO_VALLEY.wide.src, wide480: STUDIO_VALLEY.wide.src480, tall: STUDIO_VALLEY.tall.src, tall480: STUDIO_VALLEY.tall.src480 } as const;
