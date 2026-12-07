@@ -108,7 +108,7 @@ const EN: Studio3Copy = {
     story: ["Pick a story and put on a show!", "The curtain is ready. Who comes on stage?", "Books, boats and clay. Where shall we start?"],
     sound: ["Tap the pads, then play the drum!", "Every pad sings its own note.", "Can you make a little tune?"],
     trail: ["Something is hiding. Shall we look?", "Footprints! Where do they go?", "Look behind the bush, and under the bridge."],
-    cozy: ["Let’s make this your room.", "Touch the window, the shelf, the blanket or the teal cushion to make something.", "A quiet room. Let’s make something slowly."],
+    cozy: ["Let’s make this your room.", "Touch the window, shelf, blanket or teal cushion to make something.", "A quiet room. Let’s make something slowly."],
   },
   spotLines: {
     ball: ["Boing! Again?", "Bounce, bounce!", "Where will it roll?"],
