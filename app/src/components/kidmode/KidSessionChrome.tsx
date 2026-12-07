@@ -18,6 +18,7 @@ import { ParentChallenge } from "./ParentChallenge";
 import { kidSay } from "./audio/kidAudio";
 import { currentKidSession, pauseKidClock, resumeKidClock, subscribeKidSession, sunStep, sunWords, timeLeft, type KidSession } from "./kidSession";
 import { kidSessionCopy } from "./kidSessionCopy";
+import { trackKsSessionGoodbye } from "../../lib/arborEvents";
 import "./kidSession.css";
 
 function useReducedMotion(): boolean {
@@ -106,6 +107,8 @@ export function KidGoodbye({ childId, name, lang, onExit }: { childId: string; n
   const [gate, setGate] = useState(false);
   useEffect(() => {
     kidSay(childId, [copy.sleepy, copy.bye(name)], lang);
+    // A2-01: child-side, content-free: only the minutes the parent planned (the kid gate tags it).
+    trackKsSessionGoodbye(currentKidSession()?.minutes ?? null);
     // The gate rises over the goodbye a moment later, so the child sees Sprout say bye first.
     const id = setTimeout(() => setGate(true), 1_800);
     return () => clearTimeout(id);

@@ -10,6 +10,7 @@ import { fmtDayMonth } from "../../lib/formatDate";
 import { bandForAgeMonths, milestoneBandLabel, milestoneText } from "../../lib/milestoneData";
 import { routeHash } from "../../lib/routes";
 import { trackCompanionPlaceOpen } from "../../lib/kpiEvents";
+import { trackPortraitOpen } from "../../lib/arborEvents";
 import { Receipt, undoThen } from "../ui/Receipt";
 import MilestoneAreas from "./MilestoneAreas";
 import MilestonesViewSwitch from "./MilestonesViewSwitch";
@@ -72,6 +73,8 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
   const query = useHashQuery();
   const now = useNowClock();
   useEffect(() => { trackCompanionPlaceOpen("child"); }, [childProfile.id]);
+  // A2-01: the portrait opened (view ids only; never the child).
+  useEffect(() => { trackPortraitOpen({ lens, layout: desk ? "desk" : "phone" }); }, [childProfile.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per child opened
   const record = useObservationRecord();
   const observations = useMemo(() => record.observations.filter((o) => o.childId === childProfile.id), [record.observations, childProfile.id]);
   const logs = record.sources.behaviorLogs ?? behaviorLogs ?? [];

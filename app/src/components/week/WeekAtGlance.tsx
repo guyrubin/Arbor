@@ -6,6 +6,7 @@ import { useArbor } from "../../context/ArborContext";
 import { useProfileOptional } from "../../context/ProfileContext";
 import { goToRoute } from "../../hooks/useHashQuery";
 import { track } from "../../lib/analytics";
+import { trackPlanDateCovered } from "../../lib/arborEvents";
 import { isolate } from "../../lib/bidi";
 import { fmtDayTimeV10, fmtDayV10, fmtTimeV10 } from "../../lib/formatDate";
 import { appointmentRoleLabel } from "../../lib/appointmentLabel";
@@ -116,6 +117,8 @@ export default function WeekAtGlance({ phone = false, week: injected }: { phone?
         await col.upsert(plain(item.action === "take" ? takeIt(row, me, nowIso) : markDone(row, meUid, nowIso)));
       }
       track(item.action === "take" ? "week_need_took" : "week_need_done", { rows: before.length });
+      // A2-01: taking an uncovered need covers its date(s): one meaningful step.
+      if (item.action === "take" && before.length > 0) trackPlanDateCovered("self");
       setReceipt({
         key: item.key,
         text: item.action === "take" ? c.took(item.title) : c.ticked(item.title),

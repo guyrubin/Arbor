@@ -9,6 +9,7 @@
  */
 import { track } from "./analytics";
 import { trackSessionClose } from "./kpiEvents";
+import { noteSessionDay2 } from "./arborEvents";
 
 export const LoopEvent = {
   Install: "install",
@@ -134,6 +135,9 @@ export function trackSessionOpen(): void {
     /* storage blocked → don't suppress the event */
   }
   track("session_open");
+  // A2-01: the first session on a later local day than the install stamp
+  // (`arbor.installed`, above) emits session_day2 once per device.
+  noteSessionDay2();
 }
 
 /* ── N1-01: session_close ──────────────────────────────────────────────────

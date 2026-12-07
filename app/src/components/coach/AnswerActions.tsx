@@ -7,6 +7,7 @@ import { speakText, stopVoice, voiceSupported } from "../../lib/voice";
 import { appointmentToIcs, defaultIcsEgressDeps, saveIcsFile, type Appointment, type IcsEgressDeps, type IcsFile } from "../../lib/careTrack";
 import { fmtDayTimeV10, fmtDayV10 } from "../../lib/formatDate";
 import { trackAnswerButtonTap } from "../../lib/kpiEvents";
+import { noteAnswerShown, noteKept, trackAnswerPrimaryTap } from "../../lib/arborEvents";
 import { routeHash } from "../../lib/routes";
 import type { ActionPlan, CoachContract } from "../../types";
 import { AnswerForm } from "./AnswerParts";
@@ -95,6 +96,8 @@ export default function AnswerActions({ contract, kind, lang, host }: {
   const [calm, setCalm] = useState(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // A2-01: a settled answer reached the parent (first_answer_shown, once per device).
+  useEffect(() => { try { noteAnswerShown({ kind, surface: host.surface }); } catch { /* telemetry never breaks an answer */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per answer
 
   const show = (n: Omit<Note, "seq">) => setNote((prev) => ({ ...n, seq: (prev?.seq ?? 0) + 1 }));
   const clear = () => { if (mounted.current) setNote(null); };
@@ -118,7 +121,10 @@ export default function AnswerActions({ contract, kind, lang, host }: {
     : [...has.observe, ...has.questions];
 
   const tap = (button: AnswerButton) => {
-    try { trackAnswerButtonTap({ kind, slot: button.slot, surface: host.surface }); } catch { /* telemetry never breaks an answer */ }
+    try {
+      trackAnswerButtonTap({ kind, slot: button.slot, surface: host.surface });
+      if (button.slot === "primary") trackAnswerPrimaryTap({ kind, surface: host.surface });
+    } catch { /* telemetry never breaks an answer */ }
     setError(null);
     switch (button.id) {
       case "read": return readAloud();
@@ -180,6 +186,7 @@ export default function AnswerActions({ contract, kind, lang, host }: {
     const saved = host.saveAnswer({ title: saveTitle, lines: picked, answerKind: kind, promptKey: TYPED_TURN_PROMPT.key, promptVersion: TYPED_TURN_PROMPT.version });
     if (!saved) throw new Error("nothing to save");
     await saved.write;
+    try { noteKept("keep_answer"); } catch { /* telemetry never breaks an answer */ }
     return {
       text: t("answer.receipt.saved"), testId: "answer-receipt",
       link: { where: where("playbook"), href: "#/masterclasses?view=playbook" },

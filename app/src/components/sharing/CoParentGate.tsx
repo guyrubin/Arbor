@@ -8,6 +8,7 @@ import type { CoParentWorkspace } from "../../sharing/coParentTypes";
 import type { ShareGrant } from "../../types";
 import Icon from "../ui/Icon";
 import { CoParentRequests, type CoParentRequestTicket } from "../../lib/coParentRequests";
+import { trackSecondAdultAccept } from "../../lib/arborEvents";
 
 // Family plan v1: requests addressed to this co-parent, loaded only inside a joined workspace.
 const CoParentFamilyPlan = React.lazy(() => import("../familyPlan/CoParentFamilyPlan"));
@@ -125,7 +126,10 @@ function CoParentSession({ children }: { children: React.ReactNode }) {
     setWorkspace(null); setSelected(null); setNote(""); setNotice("");
     setBusy(true); setLoading(false); setError(null);
     try {
+      const firstAccept = !shares.find((g) => g.id === id)?.acceptedAt;
       await coParentApi.accept(id);
+      // A2-01: a second adult joined the family (the first acceptance only; "Open" again is not one).
+      if (firstAccept) trackSecondAdultAccept("co_parent");
       if (!requests.current.belongs(ticket)) return;
       const next = await coParentApi.workspace(id);
       if (!requests.current.latest(ticket)) return;

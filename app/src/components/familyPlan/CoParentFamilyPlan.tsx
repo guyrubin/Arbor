@@ -5,6 +5,7 @@ import type { FamilyPlanDate } from "../../lib/familyPlan/model";
 import { familyPlanToIcs } from "../../lib/familyPlan/ics";
 import { defaultIcsEgressDeps, saveIcsFile } from "../../lib/careTrack";
 import { track } from "../../lib/analytics";
+import { trackPlanDateCovered } from "../../lib/arborEvents";
 import { DsRoot, Token } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
 import { familyPlanCopy } from "./familyPlanCopy";
@@ -55,6 +56,8 @@ export default function CoParentFamilyPlan({ grantId, lang, initial = null }: { 
       const row = await coParentApi.answerFamilyPlan(grantId, d.id, a, d.version);
       replace(row);
       track("family_plan_answered", { answer: a });
+      // A2-01: the co-parent's yes landed, so the date is covered.
+      if (a === "yes" && d.state !== "has" && row.state === "has") trackPlanDateCovered("co_parent");
       setNotice({ id: d.id, text: a === "yes" ? c.coYouHaveIt : c.coCant });
       if (a === "yes" && calendar) {
         const file = familyPlanToIcs([asIcsRow(row)], Date.now());

@@ -16,6 +16,7 @@ import { carerApi, CarerError } from "../../lib/carerApi";
 import type { CarerTask } from "../../lib/familyPlan/carerView";
 import Icon from "../ui/Icon";
 import "./carer.css";
+import { trackPlanDateCovered } from "../../lib/arborEvents";
 
 export const CARER_COPY = {
   en: {
@@ -148,7 +149,13 @@ export function CarerTaskPage({ grantId, onClose }: { grantId: string; onClose: 
     try { const next = await run(); if (next) setTask(next); } catch (e) { fail(e); } finally { setBusy(false); }
   };
   return <CarerTaskBody task={task} failure={failure} busy={busy} lang={lang} c={c}
-    onYes={() => void act(() => carerApi.answer(grantId, "yes", task!.version))}
+    onYes={() => void act(async () => {
+      const wasAsked = task?.status === "asked";
+      const next = await carerApi.answer(grantId, "yes", task!.version);
+      // A2-01: the carer's yes landed and the date is theirs now.
+      if (wasAsked && next?.status === "accepted") trackPlanDateCovered("carer");
+      return next;
+    })}
     onNo={() => void act(() => carerApi.answer(grantId, "no", task!.version))}
     onPickedUp={() => void act(() => carerApi.pickedUp(grantId))}
     onHandBack={() => void act(() => carerApi.handBack(grantId))}

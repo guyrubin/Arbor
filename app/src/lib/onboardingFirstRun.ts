@@ -19,6 +19,7 @@ import { hasOnboardingNoticeReview } from "../content/onboardingNoticeRelease";
 import { screenForImmediateEscalation } from "../safety/escalation";
 import { DescribeSession, describedWorries, emptyDescribeState, type DescribeServices, type DescribeSessionState } from "./describeChild";
 import type { FamilyPlanExtractItem } from "./familyPlan/draft";
+import { trackTalkSignupKept } from "./arborEvents";
 
 export type OnboardingChoice = DomainId | "hard-moment" | "nothing";
 /** H11 (Arbor 2.0): the five first-week topics on the tap path's first screen. */
@@ -233,8 +234,19 @@ export class FirstRunController {
       undo: receipt => describe().undo(receipt),
       now: () => this.services.now?.() ?? new Date(),
     }, { maxFollowUps: ONBOARDING_FOLLOW_UPS });
-    this.describe.subscribe(() => this.put({ describe: this.describe.snapshot() }));
+    this.describe.subscribe(() => {
+      const previous = this.state.describe.status;
+      const next = this.describe.snapshot();
+      this.put({ describe: next });
+      // A2-01: a Talk sign-up's readback landed ("Keep these" → kept), once per run.
+      if (next.status === "kept" && previous !== "kept" && this.state.mode === "talk" && !this.talkKeptReported) {
+        this.talkKeptReported = true;
+        trackTalkSignupKept(this.state.opening);
+      }
+    });
   }
+  /** A2-01: talk_signup_kept is reported once per sign-up run (an undo and re-keep is the same keep). */
+  private talkKeptReported = false;
   /** D2: once Arbor played the words back, they are not stored as written. */
   private persistable(worry: OnboardingDraft): OnboardingDraft {
     const status = this.describe.snapshot().status;

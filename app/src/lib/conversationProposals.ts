@@ -1,5 +1,6 @@
 import type { BehaviorLog, Milestone } from "../types";
 import { trackKeepThis, type KeepFieldId } from "./kpiEvents";
+import { noteKept } from "./arborEvents";
 import { MAX_CONVERSATION_PROPOSALS, proposalFields } from "./conversationProposalFields";
 
 export type ConversationProposalTarget = "observation" | "milestone" | "journal" | "report_fact";
@@ -155,6 +156,7 @@ export function noteKeepCommitted(
   field?: KeepFieldId,
 ): boolean {
   if (record.status !== "committed" || !record.commitRef) return false;
+  noteKept("keep_record"); // A2-01: a meaningful action, and first_keep once per device
   trackKeepThis({ field: field ?? KEEP_FIELD_BY_TARGET[record.target], surface });
   return true;
 }

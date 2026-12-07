@@ -19,7 +19,8 @@ import { listLedger, SHARE_LEDGER_EVENT, type LedgerEntry } from "../../../lib/c
 import { latestOutcome, questionsFor, type OutcomeFollowUp, type OutcomeStep, type VisitOutcome, type VisitQuestion } from "../../../lib/care/visitOutcome";
 import { planDateForVisit, visitDateId } from "../../../lib/care/visitPlanSync";
 import { placePractice, placeVisitDate, unplacePractice } from "../../../lib/care/stepPlacement";
-import { activeHomeEnrolmentFor, homeEnrolments, startHomeProgram, toggleExerciseDay, type HomeProgramEnrolment } from "../../../content/programs/homeProgram";
+import { activeHomeEnrolmentFor, exerciseDoneToday, homeEnrolments, startHomeProgram, toggleExerciseDay, type HomeProgramEnrolment } from "../../../content/programs/homeProgram";
+import { trackHomeCardTried } from "../../../lib/arborEvents";
 import type { FamilyGoal } from "../../../lib/goals";
 import type { LangObservation } from "../../../growth/vocabAgg";
 import type { SleepLogEntry } from "../../../types";
@@ -550,7 +551,12 @@ export function CareHome() {
             {sheetEntry || (
               <HomeCards enrolment={active} roleLabel={roleLabel} nextLabel={nextLabel} sinceLabel={sinceLabel} practiced={strip.practiced} toGo={strip.toGo} hideHead
                 words={langObsCol.items.filter((o) => sinceMs == null || Date.parse(o.timestamp) >= sinceMs).length}
-                onTried={(exId) => { if (active) void programsCol.upsert(toggleExerciseDay(active, exId)); }} onAdd={() => setHomeOpen("add")} onFix={() => setHomeOpen("fix")}
+                onTried={(exId) => {
+                  if (!active) return;
+                  const was = exerciseDoneToday(active, exId), next = toggleExerciseDay(active, exId);
+                  // A2-01: off → on for today, after the write landed (an un-tick is not a try).
+                  void programsCol.upsert(next).then(() => { if (!was && exerciseDoneToday(next, exId)) trackHomeCardTried(active.home.profession); });
+                }} onAdd={() => setHomeOpen("add")} onFix={() => setHomeOpen("fix")}
                 onFeeds={() => goToRoute("consult")} />
             )}
             {role === "slp" && <TalkTogetherPath programs={programsCol.items} />}
