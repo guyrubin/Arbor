@@ -103,6 +103,10 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "shelf", x: 30, y: 55, w: 12, h: 14, reaction: "wobble", target: { kind: "activity", id: "mend-bowl" } },
     { key: "calm", x: 22, y: 91, w: 26, h: 18, reaction: "bounce", target: { kind: "activity", id: "calm-builder" } },
     { key: "cushion-amber", x: 30.5, y: 74, w: 20, h: 10, reaction: "bounce", target: { kind: "toy" } },
+    // A2-12: the plate still draws three bottles on the little table. They are a toy (they clink and
+    // say a line), not a door: Bottle Lab lives on the Toybox's glass shelf (A2-11). The zone traces
+    // the bottles only, between the window's foot (58 %) and the table top, clear of every maker door.
+    { key: "bottles", x: 50.2, y: 72, w: 10.4, h: 13, reaction: "wobble", target: { kind: "toy" } },
     { key: "cloud", sprite: "cloud", x: 14, y: 42, h: 18, reaction: "bounce", target: { kind: "toy" } },
     { key: "horse", sprite: "horse", x: 40, y: 89, h: 12, reaction: "wobble", target: { kind: "toy" } },
     { key: "teacup", toy: "teacup", x: 42.7, y: 71, h: 8, reaction: "wobble", target: { kind: "toy" } },

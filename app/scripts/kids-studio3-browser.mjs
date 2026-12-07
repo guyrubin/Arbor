@@ -61,7 +61,8 @@
  *      Calm Builder) and Bottle Lab opens from the Toybox's glass shelf, EN and HE, phone and
  *      desktop: each object is named (EN/HE), a full target, not occluded, answers the first touch
  *      with its own line (by keyboard on desktop), and its Play opens the maker; Back returns to
- *      the room.
+ *      the room. A2-12: the bottles drawn on the Cozy table are a toy: named, not covered at their
+ *      centre, a line of their own on each tap, and no Play (they open no maker).
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -1926,8 +1927,36 @@ async function part20MakerDoors(cell, record) {
     await barBack(cell);
     await atValley(page);
   }
-  record.part20 = { doors };
+  // A2-12: the bottles the Cozy plate draws on its table are a toy, not a door: named, a line of
+  // their own on each tap (the second says gently where bottles are made), never a Play button.
+  await portal(cell, 'cozy');
+  const bottles = page.locator('[data-studio3-spot="bottles"]');
+  assert.equal(await bottles.getAttribute('aria-label'), BOTTLES_TOY.name[lang], `cozy/bottles: named "${BOTTLES_TOY.name[lang]}" (${lang})`);
+  assert.equal(await bottles.getAttribute('aria-expanded'), null, 'cozy/bottles: a toy, not a door (no Play to expand)');
+  const bottlesHit = await hitTest(page, 'bottles');
+  assert.ok(bottlesHit.centre && bottlesHit.hits >= 3, `cozy/bottles: not covered at its centre (${bottlesHit.hits}/5 hits; ${bottlesHit.blockers.join(', ')})`);
+  await minTarget(bottles, 'cozy/bottles');
+  const bottleLines = [];
+  for (const line of BOTTLES_TOY.lines[lang]) {
+    if (phone) await cell.press(bottles); else { await bottles.focus(); await page.keyboard.press('Enter'); }
+    assert.ok(await page.locator('[data-studio3-spot="bottles"][data-react]').count(), 'cozy/bottles: a tap reacts');
+    assert.equal(((await page.locator('.s3-say').textContent()) ?? '').trim(), line, `cozy/bottles: the guide says the bottles' line (${lang})`);
+    assert.equal(await page.locator('[data-studio3-open]').count(), 0, 'cozy/bottles: no Play button, no maker offered');
+    assert.equal(await view(page), 'studio-room:cozy', 'cozy/bottles: the tap stays in Cozy World');
+    bottleLines.push(line);
+  }
+  await shot(cell, 'toy-cozy-bottles');
+  await barBack(cell);
+  await atValley(page);
+  record.part20 = { doors, bottles: { hits: bottlesHit.hits, lines: bottleLines } };
 }
+const BOTTLES_TOY = {
+  name: { en: 'Little bottles', he: 'בקבוקונים' },
+  lines: {
+    en: ['Clink, clink! Three little bottles.', 'Bottles get made in the Toybox, on the glass shelf.'],
+    he: ['קלינק, קלינק! שלושה בקבוקונים.', 'בקבוקים מכינים בארגז הצעצועים, על מדף הזכוכית.'],
+  },
+};
 
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,

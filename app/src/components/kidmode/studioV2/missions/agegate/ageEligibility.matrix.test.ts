@@ -45,8 +45,9 @@ function row(m: number | null, lang: "en" | "he", sneakEnabled = true) {
 }
 
 /** A2-11 (Guy, 7 Dec 2026): Bottle Lab moved from the Cozy table to the Toybox's glass shelf, and two
- *  of Cozy World's coloured cushions became toys (its makers open from the room's objects). */
-const FULL = { toybox: { activities: 5, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 4, doors: 0, toys: 5 } } as const;
+ *  of Cozy World's coloured cushions became toys (its makers open from the room's objects).
+ *  A2-12: the bottles the Cozy plate draws on its table are a toy again (a sixth Cozy toy, no door). */
+const FULL = { toybox: { activities: 5, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 4, doors: 0, toys: 6 } } as const;
 const UNDER_SIX = { ...FULL, sound: "hidden", trail: "hidden" } as const;
 const NO_ACTIVITY = { toybox: { activities: 0, doors: 1, toys: 1 }, story: { activities: 0, doors: 2, toys: 3 }, sound: "hidden", trail: "hidden", cozy: "hidden" } as const;
 /** Exactly what each child is offered, per room (after the P0 fix). */

@@ -113,6 +113,16 @@ describe("A2-11 Cozy World: the room's objects open the makers (KS-08)", () => {
       for (const c of ["cushion-amber", "cushion-blue"]) expect(tag(html, `data-studio3-spot="${c}"`)).not.toContain("aria-expanded");
     }
   });
+  it("A2-12: the bottles on the table are a toy with its own name (no Play, no door), EN and HE", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const t = tag(room(), 'data-studio3-spot="bottles"');
+      expect(t, lang).toMatch(/^<button type="button"/);
+      expect(t, lang).not.toContain("aria-expanded");
+      expect(t, lang).toContain(`aria-label="${lang === "he" ? "בקבוקונים" : "Little bottles"}"`);
+      expect(room()).not.toContain('data-studio3-open="bottles"');
+    }
+  });
 });
 
 describe("KS-08 Cozy World: kept creations", () => {

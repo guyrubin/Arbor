@@ -16,7 +16,7 @@ export const STUDIO3_SPOT_SFX: Readonly<Record<Studio3RoomId, Readonly<Record<st
   story: { stage: "curtain", books: "page", flapbook: "page", boat: "splash", rockboat: "splash" },
   sound: { drum: "drum-tap", drumtoy: "drum-tap", "pad-amber": "drum-tap", "pad-blue": "drum-tap", "pad-violet": "drum-tap", xylophone: "chimes", speakerBox: "chimes", chimes: "chimes", maracas: "chimes" },
   trail: { bush: "bush", canal: "splash", sailboat: "splash", crate: "tumble", barrel: "tumble", bridge: "drum-tap", dome: "chimes" },
-  cozy: { window: "chimes", throw: "pillow", shelf: "bottle", calm: "pillow", "cushion-amber": "pillow", "cushion-blue": "pillow", cloud: "pillow", horse: "pillow", teacup: "bottle" },
+  cozy: { window: "chimes", throw: "pillow", shelf: "bottle", calm: "pillow", "cushion-amber": "pillow", "cushion-blue": "pillow", bottles: "bottle", cloud: "pillow", horse: "pillow", teacup: "bottle" },
 };
 
 /** Chaos Run: what the rover's landing sounds like (none for a clean jump: the cheer cue carries it). */

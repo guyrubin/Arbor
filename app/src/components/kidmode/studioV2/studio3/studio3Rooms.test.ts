@@ -7,6 +7,8 @@ import { STUDIO_GAME_SELECTION, STUDIO_MAKER_IDS, STUDIO_V2_WORLDS, studioActivi
 import { studioCopy } from "../studioCopy";
 import { STUDIO3_ROOMS, STUDIO3_ROOM_ORDER, isStudio3Room, studio3RoomForActivity, studio3SheetSections, studio3SpotActivities, studio3Spots } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
+import { studio3SpotSfx } from "./studio3Sfx";
+import { kidHebrewGendersChild } from "../../../../lib/kidHebrewGenderFree";
 import { STUDIO3_FLAG_KEY, resetStudio3FlagForTests, studio3FlagOn } from "./studio3Flag";
 import { restoredKidView, kidViewKey } from "../../KidModeOverlay";
 
@@ -118,6 +120,37 @@ describe("Kids Studio 3.0 rooms reuse the catalogue (no new game but the garage)
       expect(he.spotNames[key], key).toMatch(HEBREW);
       expect(en.spotLines[key]?.length, key).toBeGreaterThan(0);
     }
+  });
+  it("A2-12: the bottles the Cozy plate draws on the table are a toy with a name, lines and a clink, never a door", () => {
+    const bottles = STUDIO3_ROOMS.cozy.find((s) => s.key === "bottles")!;
+    expect(bottles.target).toEqual({ kind: "toy" });
+    expect(STUDIO3_ROOMS.cozy.some((s) => s.key === "table" || (s.target.kind === "activity" && s.target.id === "bottle-lab"))).toBe(false);
+    expect(studio3SpotSfx("cozy", "bottles")).toBe("bottle");
+    const en = studio3Copy("en"), he = studio3Copy("he");
+    expect(en.spotNames.bottles).toBe("Little bottles");
+    expect(he.spotNames.bottles).toMatch(HEBREW);
+    expect(he.spotLines.bottles).toHaveLength(en.spotLines.bottles.length);
+    for (const l of he.spotLines.bottles) { expect(l).toMatch(HEBREW); expect(kidHebrewGendersChild(l), l).toBe(false); }
+    // one line says gently where bottles are made, and names the Toybox's glass shelf
+    expect(en.spotLines.bottles.some((l) => /Toybox/.test(l))).toBe(true);
+    expect(he.spotLines.bottles.some((l) => l.includes("ארגז הצעצועים"))).toBe(true);
+    // the zone traces the drawn bottles (x 45-55.4 %, y 59-72 % of the plate) and touches no maker door
+    const box = (s: typeof bottles) => ({ x0: s.x - (s.w ?? 0) / 2, x1: s.x + (s.w ?? 0) / 2, y0: s.y - s.h, y1: s.y });
+    const b = box(bottles);
+    expect(b.x0).toBeLessThanOrEqual(45); expect(b.x1).toBeGreaterThanOrEqual(55); expect(b.y0).toBeLessThanOrEqual(60); expect(b.y1).toBeGreaterThanOrEqual(71);
+    for (const door of STUDIO3_ROOMS.cozy.filter((s) => s.target.kind === "activity")) {
+      const d = box(door);
+      const ox = Math.min(b.x1, d.x1) - Math.max(b.x0, d.x0), oy = Math.min(b.y1, d.y1) - Math.max(b.y0, d.y0);
+      expect(ox > 0 && oy > 0, `bottles overlap ${door.key}`).toBe(false);
+    }
+    // clear of the guide's bottom corner bands (below 85 %, outer 30 %)
+    expect(b.y1 > 85 && (b.x0 < 30 || b.x1 > 70)).toBe(false);
+  });
+  it("A2-12: the Cozy room line names all four maker doors, EN and HE", () => {
+    const en = studio3Copy("en").roomLines.cozy.join(" "), he = studio3Copy("he").roomLines.cozy.join(" ");
+    for (const w of ["window", "shelf", "blanket", "teal cushion"]) expect(en).toContain(w);
+    for (const w of ["בחלון", "במדף", "בשמיכה", "בכרית הטורקיז"]) expect(he).toContain(w);
+    for (const l of studio3Copy("he").roomLines.cozy) expect(kidHebrewGendersChild(l), l).toBe(false);
   });
   it("A2-11: the makers' doors keep today's gate: an object appears exactly when its maker is offered", () => {
     for (const years of [2, 3, 4, 5, 6, 9]) for (const lang of ["en", "he"] as const) {
