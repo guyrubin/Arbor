@@ -97,11 +97,12 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     // The plate draws no calm stones, so Calm Builder opens from the teal cushion it already
     // draws (a cushion is the first thing of a Calm Builder corner). Bottle Lab moved to the Toybox.
     { key: "window", x: 50, y: 58, w: 22, h: 40, reaction: "glow", target: { kind: "activity", id: "season-dial" } },
+    { key: "cushion-blue", x: 69, y: 74, w: 21, h: 10, reaction: "bounce", target: { kind: "toy" } },
+    // The blue cushion is listed before the throw so the Stitch Garden door draws above it where they meet.
     { key: "throw", x: 75, y: 93, w: 28, h: 22, reaction: "bounce", target: { kind: "activity", id: "stitch-garden" } },
     { key: "shelf", x: 30, y: 55, w: 12, h: 14, reaction: "wobble", target: { kind: "activity", id: "mend-bowl" } },
     { key: "calm", x: 22, y: 91, w: 26, h: 18, reaction: "bounce", target: { kind: "activity", id: "calm-builder" } },
     { key: "cushion-amber", x: 30.5, y: 74, w: 20, h: 10, reaction: "bounce", target: { kind: "toy" } },
-    { key: "cushion-blue", x: 69, y: 74, w: 21, h: 10, reaction: "bounce", target: { kind: "toy" } },
     { key: "cloud", sprite: "cloud", x: 14, y: 42, h: 18, reaction: "bounce", target: { kind: "toy" } },
     { key: "horse", sprite: "horse", x: 40, y: 89, h: 12, reaction: "wobble", target: { kind: "toy" } },
     { key: "teacup", toy: "teacup", x: 42.7, y: 71, h: 8, reaction: "wobble", target: { kind: "toy" } },
