@@ -555,7 +555,7 @@ export function CareHome() {
                   if (!active) return;
                   const was = exerciseDoneToday(active, exId), next = toggleExerciseDay(active, exId);
                   // A2-01: off → on for today, after the write landed (an un-tick is not a try).
-                  void programsCol.upsert(next).then(() => { if (!was && exerciseDoneToday(next, exId)) trackHomeCardTried(active.home.profession); });
+                  void programsCol.upsert(next).then(() => { if (!was && exerciseDoneToday(next, exId)) trackHomeCardTried(); });
                 }} onAdd={() => setHomeOpen("add")} onFix={() => setHomeOpen("fix")}
                 onFeeds={() => goToRoute("consult")} />
             )}

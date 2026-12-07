@@ -116,10 +116,10 @@ describe("A2-01 — the eleven events and their exact keys", () => {
     expect(calls).toEqual([{ event: "portrait_open", props: { lens: "map", layout: "phone" } }]);
   });
 
-  it("home_card_tried: the plan's profession id, plus a meaningful action", () => {
-    trackHomeCardTried("slp");
+  it("home_card_tried: no props (no profession or care specialty), plus a meaningful action", () => {
+    trackHomeCardTried();
     expect(calls).toEqual([
-      { event: "home_card_tried", props: { profession: "slp" } },
+      { event: "home_card_tried", props: {} },
       { event: "meaningful_action", props: { via: "home_card" } },
     ]);
   });
@@ -143,7 +143,7 @@ describe("A2-01 — the eleven events and their exact keys", () => {
     trackPlanDateCovered("self");
     trackSecondAdultAccept("co_parent");
     trackPortraitOpen({ lens: "rings", layout: "desk" });
-    trackHomeCardTried("ot");
+    trackHomeCardTried();
     trackKsSessionGoodbye(20);
     store.set(LS_INSTALLED, new Date(2026, 11, 1, 9).toISOString());
     noteSessionDay2(new Date(2026, 11, 2, 9).getTime());
@@ -243,7 +243,6 @@ describe("A2-01 — NEGATIVE CONTROLS: no child content reaches the sink", () =>
       trackPlanDateCovered(h);
       trackSecondAdultAccept(h);
       trackPortraitOpen({ lens: h, layout: h });
-      trackHomeCardTried(h);
       trackMeaningfulAction(h as never);
       noteKept(h as never);
     }
@@ -269,7 +268,7 @@ describe("A2-01 — registers: parent events never fire in Kid Mode; the goodbye
     trackPlanDateCovered("self");
     trackSecondAdultAccept("co_parent");
     trackPortraitOpen({ lens: "rings", layout: "desk" });
-    trackHomeCardTried("slp");
+    trackHomeCardTried();
     trackMeaningfulAction("home_card");
     noteSessionDay2(new Date(2026, 11, 3).getTime());
     expect(calls).toEqual([]);
@@ -296,7 +295,7 @@ describe("A2-01 — every event is emitted at its real trigger (source pins)", (
     ["plan_date_covered (carer yes)", "components/sharing/CarerGate.tsx", /trackPlanDateCovered\("carer"\)/],
     ["second_adult_accept", "components/sharing/CoParentGate.tsx", /await coParentApi\.accept\(id\);[\s\S]{0,200}if \(firstAccept\) trackSecondAdultAccept\("co_parent"\)/],
     ["portrait_open", "components/companion/ChildPortrait.tsx", /trackPortraitOpen\(\{ lens, layout: desk \? "desk" : "phone" \}\)/],
-    ["home_card_tried", "components/care/r2/CareHome.tsx", /if \(!was && exerciseDoneToday\(next, exId\)\) trackHomeCardTried\(active\.home\.profession\)/],
+    ["home_card_tried", "components/care/r2/CareHome.tsx", /if \(!was && exerciseDoneToday\(next, exId\)\) trackHomeCardTried\(\)/],
     ["ks_session_goodbye", "components/kidmode/KidSessionChrome.tsx", /trackKsSessionGoodbye\(currentKidSession\(\)\?\.minutes \?\? null\)/],
     ["session_day2", "lib/loopEvents.ts", /track\("session_open"\);[\s\S]{0,200}noteSessionDay2\(\);/],
   ];

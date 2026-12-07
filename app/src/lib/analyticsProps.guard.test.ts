@@ -221,6 +221,20 @@ describe("A2-01 — the eleven Arbor 2.0 events pass the props guard", () => {
     }
   });
 
+  it("home_card_tried carries no profession or care-specialty key (Guy, 7 Dec 2026), at the allow-list, the helper and the call site", async () => {
+    const { ARBOR_EVENT_PROP_KEYS } = await import("./arborEvents");
+    const CARE_KEY = /profession|specialty|speciality|discipline|therap|clinician|provider|care_?type|plan_?kind/i;
+    expect(ARBOR_EVENT_PROP_KEYS.home_card_tried).toEqual([]);
+    const body = helper.match(/export function trackHomeCardTried\(([^)]*)\)[^{]*\{([\s\S]*?)\n\}/);
+    expect(body, "trackHomeCardTried is declared in lib/arborEvents.ts").toBeTruthy();
+    expect(body![1].trim(), "trackHomeCardTried takes no argument").toBe("");
+    expect(body![2]).toMatch(/parentTrack\(ArborEvent\.HomeCardTried, \{\}\)/);
+    expect(body![2]).not.toMatch(CARE_KEY);
+    const sites = sourceFiles(SRC).filter((f) => f !== helperFile).flatMap((f) => [...strip(fs.readFileSync(f, "utf8")).matchAll(/\btrackHomeCardTried\(([^)]*)\)/g)].map((m) => ({ file: path.relative(SRC, f), args: m[1] })));
+    expect(sites.length).toBeGreaterThan(0);
+    for (const site of sites) expect(site.args.trim(), `${site.file}: trackHomeCardTried(${site.args})`).toBe("");
+  });
+
   it("the helper module passes no banned prop and never spreads a caller's object", () => {
     expect(freeTextPropViolations(fs.readFileSync(helperFile, "utf8"))).toEqual([]);
     const calls = analyticsCalls(helper);

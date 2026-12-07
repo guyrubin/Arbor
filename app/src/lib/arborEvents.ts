@@ -109,7 +109,8 @@ export const ARBOR_EVENT_PROP_KEYS: Record<ArborEventName, readonly string[]> = 
   plan_date_covered: ["by"],
   second_adult_accept: ["role"],
   portrait_open: ["lens", "layout"],
-  home_card_tried: ["profession"],
+  /** No props (Guy, 7 Dec 2026): a care specialty is health-adjacent, so the event names nothing about the plan. */
+  home_card_tried: [],
   ks_session_goodbye: ["minutes"],
 };
 
@@ -266,13 +267,12 @@ export function trackPortraitOpen(args: { lens: string; layout: string }): void 
   });
 }
 
-export const HOME_CARD_PROFESSIONS = ["slp", "ot", "pt", "psychology", "pediatrician", "tipat_halav"] as const;
-
-/** A Care home card was marked tried for today (off → on only). The
- *  profession of the plan is the one prop; never the card's words. */
-export function trackHomeCardTried(profession: string): void {
+/** A Care home card was marked tried for today (off → on only). It carries
+ *  no props: not the card's words, and not the plan's profession (Guy, 7 Dec
+ *  2026: a care specialty says something about the child's care). */
+export function trackHomeCardTried(): void {
   if (isKidModeActive()) return;
-  parentTrack(ArborEvent.HomeCardTried, { profession: oneOf(HOME_CARD_PROFESSIONS, profession) });
+  parentTrack(ArborEvent.HomeCardTried, {});
   trackMeaningfulAction("home_card");
 }
 
