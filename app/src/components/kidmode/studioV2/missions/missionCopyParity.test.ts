@@ -7,6 +7,8 @@ import { festivalCopy } from "./festival/festivalCopy";
 import { lanternCopy } from "./lantern/lanternCopy";
 import { garageDriveCopy } from "./garage/garageDriveCopy";
 import { MYSTERY_COPY } from "./mystery/mysteryMission";
+import { bottlePostCopy } from "./bottlepost/bottlePostCopy";
+import { valleyCopy } from "./discover/valleyCopy";
 import { studio3Copy } from "../studio3/studio3Copy";
 import { studio3CastCopy } from "../studio3/studio3CastCopy";
 import { storyStageCopy } from "../studio3/storyStageModel";
@@ -27,6 +29,8 @@ const MISSIONS = {
   mystery: { en: MYSTERY_COPY.en, he: MYSTERY_COPY.he },
   garageDrive: { en: garageDriveCopy("en"), he: garageDriveCopy("he") },
   band: { en: bandCopy("en"), he: bandCopy("he") },
+  bottlePost: { en: bottlePostCopy("en"), he: bottlePostCopy("he") },
+  valley: { en: valleyCopy("en"), he: valleyCopy("he") },
   doorOnlyRoom: { en: { garage: studio3Copy("en").emptyRoom.garage, books: studio3Copy("en").emptyRoom.books }, he: { garage: studio3Copy("he").emptyRoom.garage, books: studio3Copy("he").emptyRoom.books } },
 };
 

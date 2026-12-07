@@ -125,7 +125,7 @@ describe("the ask itself", () => {
   });
   it("the switch off: no ask at any ending", () => {
     store.set(MISSIONS_FLAG_KEY, "0"); resetMissionsFlagForTests();
-    for (const current of ["lantern-run", "valley-festival", "missing-sign"] as const) expect(renderToStaticMarkup(<ValleyNext current={current} child={kid()} lang="en" rooms={ALL} onOpenRoom={noop} />)).toBe("");
+    for (const current of ["lantern-run", "valley-festival", "missing-sign", "bottle-post"] as const) expect(renderToStaticMarkup(<ValleyNext current={current} child={kid()} lang="en" rooms={ALL} onOpenRoom={noop} />)).toBe("");
   });
   it("no numeral, count or score in the ending's ask", () => {
     for (const lang of ["en", "he"] as const) {
