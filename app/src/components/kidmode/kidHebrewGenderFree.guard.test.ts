@@ -18,6 +18,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { KID_HEBREW_GENDERED_YOU } from "../../lib/kidHebrewGenderFree";
 import { studioCopy, studioHomeCopy } from "./studioV2/studioCopy";
 import { studioCollectionText, studioQuestText, questChoiceText } from "./studioV2/studioProgress";
 import { GAME_COPY } from "./studioV2/games/gameCopy";
@@ -28,18 +29,9 @@ import { MEND_BOWL_COPY } from "./studioV2/games/makers/mendBowl/mendBowlCopy";
 import { STITCH_GARDEN_COPY } from "./studioV2/games/makers/stitchGarden/stitchGardenCopy";
 import { CLAY_THEATRE_COPY } from "./studioV2/games/makers/clayTheatre/clayTheatreCopy";
 
-/** Second-person singular words (and their ש-/ו- prefixed forms) a read-aloud parent must gender. */
-const GENDERED_YOU = new RegExp(
-  "(?:^|[^א-ת])[שו]?(?:" + [
-    // your / for you / you (object) / with you / your turn / your own
-    "שלך", "משלך", "בשבילך", "אותך", "לך", "ממך", "אליך", "עליך", "איתך", "לידך", "תורך", "אתה",
-    // you-did past forms
-    "עשית", "מצאת", "הכנת", "בחרת", "ניסית", "עפת", "השארת", "יצרת", "הצלחת", "קראת", "סיימת",
-    "תיקנת", "רקמת", "עיצבת", "הקשבת", "נתת", "בנית", "ציירת", "שמעת", "גילית", "ראית",
-    // singular imperatives / futures
-    "סע", "סעי", "נסה", "נסי", "בחר", "בחרי", "לחץ", "לחצי", "גע", "געי", "תוכל", "תוכלי",
-  ].join("|") + ")(?=$|[^א-ת])",
-);
+/** Second-person singular words (and their ש-/ו- prefixed forms) a read-aloud parent must gender.
+ *  One home (lib/kidHebrewGenderFree.ts), shared with the mission editorial validator. */
+const GENDERED_YOU = KID_HEBREW_GENDERED_YOU;
 
 /** Files whose Hebrew is dialogue toward a character, reviewed by hand (see header). */
 const CHARACTER_DIALOGUE = new Set(["studioV2/games/adventures/forestStories.ts"]);

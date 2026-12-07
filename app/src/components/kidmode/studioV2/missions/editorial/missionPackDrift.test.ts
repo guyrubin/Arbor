@@ -1,0 +1,171 @@
+/** Content ↔ code drift guard, driven by the pack's own entries. Each mission in
+ *  valley-missions.research.json that has shipped as typed TS is BOUND below to its runtime module;
+ *  for every bound mission the runtime must keep the pack's id, title (EN/HE), stage set and every
+ *  `next` edge (a runtime-only edge must be declared in `extraEdges`), rooms, activities and age
+ *  profiles, and the real gate must offer it at exactly the pack's candidate ages within 5–10
+ *  (never 9–10). A pack mission with no binding is design staging and is allowed; a runtime valley
+ *  mission that is not in the pack is tolerated (it is reported, not failed), so a mission another
+ *  builder adds before its pack entry does not break this guard. Synthetic children only. */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LANTERN_ACTIVITY, LANTERN_MISSION_ID, LANTERN_NEXT, LANTERN_ROUTES, lanternRoutesFor } from "../lantern/lanternRules";
+import { lanternCopy } from "../lantern/lanternCopy";
+import { FESTIVAL_MISSION_ID, FESTIVAL_NEXT } from "../festival/festivalRules";
+import { festivalCopy } from "../festival/festivalCopy";
+import { MYSTERY_COPY, MYSTERY_MISSION_ID, MYSTERY_PROFILES, MYSTERY_ROOM, MYSTERY_ROUTE_ACTIVITY, MYSTERY_STAGES, mysteryProfileFor } from "../mystery/mysteryMission";
+import { VALLEY_MISSIONS, VALLEY_MISSION_ROOM, valleyMissionFits, type ValleyMissionId } from "../discover/valleyMissions";
+import { resetMissionsFlagForTests } from "../missionsFlag";
+import { studio3RoomForActivity } from "../../studio3/studio3Rooms";
+import type { Mission, MissionPack } from "./missionPackSchema";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PACK = JSON.parse(readFileSync(path.join(HERE, "..", "valley-missions.research.json"), "utf8")) as MissionPack;
+const NOW = new Date(Date.UTC(2026, 11, 7));
+const child = (years: number) => ({ id: `synthetic-${years}y`, ageMonths: years * 12 + 3, ageMonthsAsOf: "2026-12-07" }) as never;
+
+interface Binding {
+  /** The runtime module's own mission id constant (must equal the pack id). */
+  runtimeId: string;
+  valleyId: ValleyMissionId;
+  title: { en: string; he: string };
+  graph: Readonly<Record<string, readonly string[]>>;
+  /** Edges the release added on purpose (replay), as "from>to". Anything else extra is drift. */
+  extraEdges: readonly string[];
+  /** Catalogue activities the runtime launches. */
+  activities: readonly string[];
+  /** Active pack profile ids the runtime resolves for this age (empty when the runtime has no
+   *  profile switch). It must include the age's own candidate profile and never an older one. */
+  profilesAt(years: number): string[];
+}
+
+/** Pack mission id → its shipped runtime. Add a row when a pack mission ships as TS. */
+const BINDINGS: Readonly<Record<string, Binding>> = {
+  "lantern-relay": {
+    runtimeId: LANTERN_MISSION_ID,
+    valleyId: "lantern-run",
+    title: { en: lanternCopy("en").title, he: lanternCopy("he").title },
+    graph: LANTERN_NEXT,
+    extraEdges: [],
+    activities: [LANTERN_ACTIVITY],
+    profilesAt: (y) => lanternRoutesFor(child(y), NOW).map((r) => r.id),
+  },
+  "festival-banner": {
+    runtimeId: FESTIVAL_MISSION_ID,
+    valleyId: "valley-festival",
+    title: { en: festivalCopy("en").title, he: festivalCopy("he").title },
+    graph: FESTIVAL_NEXT,
+    extraEdges: ["finish>stage"],
+    activities: ["stitch-garden"],
+    // The festival has no runtime profile switch: its offer is the maker's own fit.
+    profilesAt: () => [],
+  },
+  "trail-mystery": {
+    runtimeId: MYSTERY_MISSION_ID,
+    valleyId: "missing-sign",
+    title: { en: MYSTERY_COPY.en.title, he: MYSTERY_COPY.he.title },
+    graph: MYSTERY_STAGES,
+    extraEdges: [],
+    activities: Object.values(MYSTERY_ROUTE_ACTIVITY),
+    profilesAt: (y) => { const p = mysteryProfileFor(child(y), NOW); return p ? [p.id] : []; },
+  },
+};
+
+const store = new Map<string, string>();
+beforeEach(() => {
+  store.clear(); resetMissionsFlagForTests();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+});
+afterEach(() => { vi.unstubAllGlobals(); resetMissionsFlagForTests(); });
+
+const candidateAges = (m: Mission) => new Set(m.profiles.filter((p) => p.review === "candidate").flatMap((p) => p.ages));
+
+describe("mission pack ↔ shipped mission code (driven by the pack's entries)", () => {
+  it("the three shipped missions are bound and present in the pack", () => {
+    for (const id of ["lantern-relay", "festival-banner", "trail-mystery"]) {
+      expect(BINDINGS[id], id).toBeTruthy();
+      expect(PACK.missions.some((m) => m.id === id), id).toBe(true);
+    }
+  });
+
+  it("every binding names a pack mission (no stale binding)", () => {
+    for (const id of Object.keys(BINDINGS)) expect(PACK.missions.map((m) => m.id), id).toContain(id);
+  });
+
+  for (const mission of PACK.missions) {
+    const b = BINDINGS[mission.id];
+    if (!b) {
+      it.skip(`${mission.id}: design staging only (no runtime binding yet)`, () => undefined);
+      continue;
+    }
+    describe(mission.id, () => {
+      it("keeps the pack id and EN/HE title", () => {
+        expect(b.runtimeId).toBe(mission.id);
+        expect(b.title).toEqual({ en: mission.title.en, he: mission.title.he });
+      });
+
+      it("keeps the pack's stages and every pack edge; extra edges are declared", () => {
+        expect(Object.keys(b.graph).sort()).toEqual(mission.stages.map((s) => s.id).sort());
+        const declared = new Set(b.extraEdges);
+        for (const s of mission.stages) {
+          const runtime = b.graph[s.id] ?? [];
+          for (const n of s.next) expect(runtime, `${s.id} → ${n}`).toContain(n);
+          for (const n of runtime) if (!s.next.includes(n)) expect(declared.has(`${s.id}>${n}`), `undeclared runtime edge ${s.id} → ${n}`).toBe(true);
+        }
+        for (const e of b.extraEdges) { const [from, to] = e.split(">"); expect(b.graph[from], e).toContain(to); }
+      });
+
+      it("stands in a pack room and launches only the pack's activities, each in its own room", () => {
+        expect(mission.rooms).toContain(VALLEY_MISSION_ROOM[b.valleyId]);
+        for (const a of b.activities) {
+          expect(mission.existingActivities, a).toContain(a);
+          expect(mission.rooms, a).toContain(studio3RoomForActivity(a));
+        }
+      });
+
+      it("resolves only active pack profiles, and the real gate offers it at exactly the pack's candidate ages (5–10)", () => {
+        const active = new Set(mission.profiles.filter((p) => p.review === "candidate").map((p) => p.id));
+        const ages = candidateAges(mission);
+        for (let years = 5; years <= 10; years++) {
+          const resolved = b.profilesAt(years);
+          for (const id of resolved) {
+            expect(active.has(id), `${years}y resolves ${id}`).toBe(true);
+            // A gentler (younger) profile may stay on offer; an older one never comes down.
+            expect(Math.min(...mission.profiles.find((p) => p.id === id)!.ages), `${years}y resolves older ${id}`).toBeLessThanOrEqual(years);
+          }
+          if (resolved.length) {
+            const own = mission.profiles.find((p) => p.review === "candidate" && p.ages.includes(years));
+            if (own) expect(resolved, `${years}y gets its own profile`).toContain(own.id);
+          }
+          for (const lang of ["en", "he"] as const) {
+            const offered = valleyMissionFits(b.valleyId, child(years), lang, NOW);
+            expect(offered, `${years}y ${lang}`).toBe(ages.has(years) && years <= 8);
+          }
+        }
+      });
+    });
+  }
+
+  it("lantern routes are the pack's profiles field for field (chapter, seed, ages, review)", () => {
+    const pack = PACK.missions.find((m) => m.id === "lantern-relay")!;
+    expect(LANTERN_ROUTES.map((r) => ({ id: r.id, chapter: r.chapter, seed: r.seed, ages: [...r.ages], review: r.review })))
+      .toEqual(pack.profiles.map((p) => ({ id: p.id, chapter: p.chapter, seed: p.seed, ages: p.ages, review: p.review })));
+  });
+
+  it("the trail mystery's runtime profiles are the pack's candidates, and its room is the pack's", () => {
+    const pack = PACK.missions.find((m) => m.id === "trail-mystery")!;
+    expect(Object.keys(MYSTERY_PROFILES).sort()).toEqual(pack.profiles.filter((p) => p.review === "candidate").map((p) => p.id).sort());
+    expect(pack.rooms).toEqual([MYSTERY_ROOM]);
+  });
+
+  it("valley missions without a pack entry are tolerated, but every bound one is in the valley", () => {
+    const bound = new Set(Object.values(BINDINGS).map((b) => b.valleyId));
+    for (const id of bound) expect(VALLEY_MISSIONS).toContain(id);
+    const unpacked = VALLEY_MISSIONS.filter((id) => !bound.has(id));
+    // Reported, not failed: a mission added to the valley before its pack entry (author it in the
+    // pack, validate with `npm run missions:validate`, then add its row to BINDINGS).
+    if (unpacked.length) console.info(`[missions drift] valley missions not yet in the pack: ${unpacked.join(", ")}`);
+    expect(Array.isArray(unpacked)).toBe(true);
+  });
+});
