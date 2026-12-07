@@ -17,7 +17,8 @@ vi.mock("./analytics", () => ({
 }));
 
 import {
-  ArborEvent, ARBOR_EVENT_PROP_KEYS, LS_FIRST_ANSWER_SHOWN, LS_FIRST_KEEP, LS_INSTALLED, LS_SESSION_DAY2,
+  ArborEvent, ARBOR_EVENT_PROP_KEYS, LS_FIRST_ANSWER_SHOWN, LS_FIRST_EVENTS_SINCE, LS_FIRST_KEEP, LS_INSTALLED,
+  LS_SESSION_DAY2, PREDATES_EVENTS, seedFirstEventLatches,
   MEANINGFUL_ACTION_DEFINITION, OTHER, noteAnswerShown, noteKept, noteSessionDay2, trackAnswerPrimaryTap,
   trackHomeCardTried, trackKsSessionGoodbye, trackMeaningfulAction, trackPlanDateCovered, trackPortraitOpen,
   trackSecondAdultAccept, trackTalkSignupKept,
@@ -182,6 +183,51 @@ describe("A2-01 — session_day2 from the existing device-local install stamp", 
     expect(noteSessionDay2(day(2))).toBe(false);
     expect(calls).toEqual([]);
     expect(store.has(LS_SESSION_DAY2)).toBe(false);
+  });
+});
+
+describe("A2-01 — devices that had Arbor before these events shipped", () => {
+  const at = (m: number, d: number, h = 9) => new Date(2026, m, d, h).getTime();
+
+  it("walk-through: installed 1 Oct, daily use, deploy 8 Dec — no session_day2, first_answer_shown or first_keep", () => {
+    store.set(LS_INSTALLED, new Date(at(9, 1)).toISOString()); // the pre-release install stamp
+    expect(seedFirstEventLatches(at(11, 8))).toBe(true); // the first boot after deploy
+    expect(noteSessionDay2(at(11, 8, 10))).toBe(false);
+    expect(noteAnswerShown({ kind: "try", surface: "coach" })).toBe(false);
+    noteKept("keep_answer");
+    expect(names()).toEqual(["meaningful_action"]); // keeps still count; no false "first"
+    for (const k of [LS_FIRST_ANSWER_SHOWN, LS_FIRST_KEEP, LS_SESSION_DAY2]) expect(store.get(k)).toBe(PREDATES_EVENTS);
+  });
+
+  it("NEGATIVE CONTROL: without the seed, the same device fires all three at the wrong moment", () => {
+    store.set(LS_INSTALLED, new Date(at(9, 1)).toISOString());
+    expect(noteSessionDay2(at(11, 8, 10))).toBe(true);
+    expect(calls[0].props).toEqual({ day_offset: 68 });
+    expect(noteAnswerShown({ kind: "try", surface: "coach" })).toBe(true);
+  });
+
+  it("a fresh install (no stamp yet) is not latched and reports its real firsts", () => {
+    expect(seedFirstEventLatches(at(11, 8))).toBe(false);
+    expect(store.has(LS_FIRST_EVENTS_SINCE)).toBe(true);
+    store.set(LS_INSTALLED, new Date(at(11, 8)).toISOString()); // trackAppStart writes it after the seed
+    expect(seedFirstEventLatches(at(11, 9))).toBe(false); // later boots: the marker holds, nothing re-seeded
+    expect(noteAnswerShown({ kind: "try", surface: "coach" })).toBe(true);
+    noteKept("keep_answer");
+    expect(noteSessionDay2(at(11, 9))).toBe(true);
+    expect(names()).toEqual(["first_answer_shown", "meaningful_action", "first_keep", "session_day2"]);
+  });
+
+  it("an existing latch value is never overwritten, and the seed emits nothing", () => {
+    store.set(LS_INSTALLED, new Date(at(9, 1)).toISOString());
+    store.set(LS_FIRST_KEEP, "2026-10-02T09:00:00.000Z");
+    seedFirstEventLatches(at(11, 8));
+    expect(store.get(LS_FIRST_KEEP)).toBe("2026-10-02T09:00:00.000Z");
+    expect(calls).toEqual([]);
+  });
+
+  it("the boot path seeds BEFORE it writes the install stamp (source pin)", () => {
+    const body = read("lib/loopEvents.ts").match(/export function trackAppStart[\s\S]*?\n}/)?.[0] ?? "";
+    expect(body).toMatch(/seedFirstEventLatches\(\);[\s\S]*once\(LS_INSTALLED\)/);
   });
 });
 

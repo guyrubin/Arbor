@@ -53,6 +53,20 @@
  * device-local) and fires once, on the first session opened on a later LOCAL
  * day; its prop is the whole-day offset. No new personal data is stored and
  * nothing leaves the device but the event.
+ *
+ * DEVICES THAT HAD ARBOR BEFORE THESE EVENTS SHIPPED
+ * ──────────────────────────────────────────────────
+ * The three latches are new keys, so a device that already used Arbor has
+ * none of them, and its install stamp may be months old. Left alone, its next
+ * answer would send first_answer_shown, its next keep first_keep, and its next
+ * session session_day2 with a day offset of months. So the boot path
+ * (lib/loopEvents.trackAppStart) calls `seedFirstEventLatches` BEFORE it
+ * writes the install stamp: if the stamp is already there and this device has
+ * never been through this step (no `arbor.firstEventsSince`), the device
+ * predates the events, and all three latches are set without emitting
+ * anything. A fresh install has no stamp yet, so it only records the marker
+ * and reports its real firsts. Pre-existing devices therefore never report
+ * these three events: an honest under-count, never a false first.
  */
 import { track } from "./analytics";
 import { isKidModeActive } from "./kidModeGate";
@@ -134,6 +148,33 @@ export const LS_FIRST_KEEP = "arbor.firstKeep";
 export const LS_SESSION_DAY2 = "arbor.sessionDay2";
 /** Written by lib/loopEvents.trackAppStart on the first open (an ISO time). */
 export const LS_INSTALLED = "arbor.installed";
+/** Set once per device the first time the boot path runs with these events. */
+export const LS_FIRST_EVENTS_SINCE = "arbor.firstEventsSince";
+/** The value written into a latch that was set for a pre-existing device. */
+export const PREDATES_EVENTS = "predates";
+
+/**
+ * Called by lib/loopEvents.trackAppStart BEFORE the install stamp is written.
+ * On a device that already had Arbor (install stamp present, marker absent),
+ * latches the three once-per-device events without emitting anything, so they
+ * never fire at the wrong moment after the release. Emits nothing, ever.
+ * Returns true when it latched a pre-existing device.
+ */
+export function seedFirstEventLatches(nowMs: number = Date.now()): boolean {
+  try {
+    if (localStorage.getItem(LS_FIRST_EVENTS_SINCE)) return false;
+    const predates = Boolean(localStorage.getItem(LS_INSTALLED));
+    if (predates) {
+      for (const key of [LS_FIRST_ANSWER_SHOWN, LS_FIRST_KEEP, LS_SESSION_DAY2]) {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, PREDATES_EVENTS);
+      }
+    }
+    localStorage.setItem(LS_FIRST_EVENTS_SINCE, new Date(nowMs).toISOString());
+    return predates;
+  } catch {
+    return false; // storage blocked: firstOnDevice reports nothing either
+  }
+}
 
 /* ── the main measure ───────────────────────────────────────────────────── */
 

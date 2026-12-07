@@ -296,6 +296,7 @@ export const ACCOUNT_DEVICE_KEYS: Readonly<Record<string, string>> = {
   "arbor.familyRituals.practised": "family ritual ids and times, not per child",
   "arbor.familyWay.updatedAt": "when this device last changed the family's charter or tone (B-PLAY-21 sync stamp), not per child",
   "arbor.firstAnswerShown": "A2-01: an analytics stamp (when this device first showed an answer; a timestamp only)",
+  "arbor.firstEventsSince": "A2-01: an analytics stamp (when this device first booted with the once-per-device events; a timestamp only)",
   "arbor.firstKeep": "A2-01: an analytics stamp (when this device first kept something; a timestamp only)",
   "arbor.firstPlanTracked": "an analytics stamp",
   "arbor.firstSteps": "legacy onboarding marker (read once, then removed)",

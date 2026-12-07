@@ -9,7 +9,7 @@
  */
 import { track } from "./analytics";
 import { trackSessionClose } from "./kpiEvents";
-import { noteSessionDay2 } from "./arborEvents";
+import { noteSessionDay2, seedFirstEventLatches } from "./arborEvents";
 
 export const LoopEvent = {
   Install: "install",
@@ -45,6 +45,10 @@ function once(key: string): boolean {
 
 /** Emit `install` (first ever open on this device) + `app_open` (every boot). Call once at startup. */
 export function trackAppStart(): void {
+  // A2-01: must run BEFORE the install stamp below is written — it tells a
+  // device that predates the A2-01 events (stamp already there) from a fresh
+  // install, and latches the once-per-device events on the former.
+  seedFirstEventLatches();
   if (once(LS_INSTALLED)) track(LoopEvent.Install);
   track(LoopEvent.AppOpen);
   // N1-01: bind the session's closing partner from the one place the app is
