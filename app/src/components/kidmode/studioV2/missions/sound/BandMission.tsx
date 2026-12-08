@@ -8,7 +8,8 @@ import { useConfirmedStudioCreations } from "../../studioCreations";
 import { pendingStrums } from "../../studio3/soundWorkshopModel";
 import { bandCopy } from "./bandCopy";
 import { BAND_STEP_MS, BAND_STEPS, bandDelayTo, bandHits, bandSchedule, bandShowOver, bandStepOf } from "./bandClock";
-import { BAND_LAYERS, bandOwnMelody, bandReady, bandReduce, bandStart, bandTuneFor, type BandAction, type BandLayer, type BandState } from "./bandRules";
+import { BAND_LAYERS, bandKeepMix, bandMixFor, bandOwnMelody, bandReady, bandReduce, bandResume, bandTuneFor, type BandAction, type BandLayer, type BandState } from "./bandRules";
+import { useMissionEscape, useReturnFocus, useStepFocus } from "../useStepFocus";
 import "./band.css";
 
 export interface BandMissionProps {
@@ -55,7 +56,10 @@ export default function BandMission({ lang, childId, bank, onClose, next }: Band
   const muted = useKidReadAloudMuted(childId);
   const made = useConfirmedStudioCreations(childId);
   const own = bandOwnMelody(made.items);
-  const [state, setState] = useState<BandState>(bandStart);
+  // The child's last mix from earlier in this app session (memory only) opens straight back in the
+  // build, silent until a tap; otherwise the band starts at its invite.
+  const [state, setState] = useState<BandState>(() => bandResume(bandMixFor(childId)));
+  useEffect(() => { bandKeepMix(childId, state); }, [childId, state.on, state.tune, state.remix]); // eslint-disable-line react-hooks/exhaustive-deps -- the mix's own parts
   const act = (action: BandAction) => {
     if (action.type === "leave") { onClose(); return; }
     setState((s) => bandReduce(s, action));
@@ -71,7 +75,7 @@ export default function BandMission({ lang, childId, bank, onClose, next }: Band
   const ownRef = useRef(own); ownRef.current = own;
   const mutedRef = useRef(muted); mutedRef.current = muted;
   const [strums] = useState(pendingStrums);
-  const clockOn = (stage === "build" && state.on.length > 0) || stage === "perform";
+  const clockOn = (stage === "build" && state.on.length > 0 && !state.held) || stage === "perform";
   const sound = (k: number) => {
     // The mute path: Sound off plays nothing (the bank is silent then too); the pictures carry it.
     if (mutedRef.current) return;
@@ -116,7 +120,15 @@ export default function BandMission({ lang, childId, bank, onClose, next }: Band
   useGameVoice({ childId, lang, text: line, cueKey: `${stage}:${state.take}:${line}`, enabled: stage !== "perform" });
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { closeRef.current?.focus(); }, []);
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+  // A new stage: focus moves to its first control (the first piece, Play again; the close while
+  // the band plays), never left on the page body when the old stage's button goes away.
+  // Closed: focus goes back to the door in the room that opened it.
+  useReturnFocus("[data-band-entry]");
+  const rootRef = useRef<HTMLElement | null>(null);
+  // Escape closes the mission, also inside Kid Mode (whose page-wide Escape lock would swallow onKeyDown).
+  useMissionEscape(rootRef, onClose);
+  useStepFocus(rootRef, stage, stage === "perform" ? "[data-band-close]" : ".band__body button");
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onClose(); };
 
   const canPerform = stage === "build" && (bandReady(state.on) || (state.remix && state.on.length > 0));
   const plate = STUDIO3_ROOM_PLATES.sound;
@@ -142,7 +154,7 @@ export default function BandMission({ lang, childId, bank, onClose, next }: Band
     {Array.from({ length: BAND_STEPS }, (_, s) => <span key={s} data-now={s === step || undefined} />)}
   </div>;
 
-  return <section className="band" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} data-band={stage} data-band-tune={tune} onKeyDown={onKey}>
+  return <section ref={rootRef} className="band" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} data-band={stage} data-band-tune={tune} onKeyDown={onKey}>
     <div className="band__bar">
       <h2 className="band__title">{copy.title}</h2>
       <button type="button" ref={closeRef} className="band__close" aria-label={copy.close} data-band-close="" onClick={() => act({ type: "leave" })}><X size={24} aria-hidden="true" /></button>

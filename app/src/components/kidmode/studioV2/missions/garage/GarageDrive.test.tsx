@@ -6,10 +6,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoverTune } from "../../games/makers/windupRace/windupRaceRules";
 
-const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", visits: [] as { chapter: string; seed: number; tune?: RoverTune }[], voice: [] as unknown[], months: 72 }));
+const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", visits: [] as { chapter: string; seed: number; tune?: RoverTune }[], voice: [] as unknown[], months: 72, focus: [] as [string, string | null, boolean][] }));
 vi.mock("../../games/makers/windupRace/WindupRace", () => ({
   WindupRound: (props: { mission?: { chapter: string; seed: number; tune?: RoverTune } }) => { if (props.mission) h.visits.push({ chapter: props.mission.chapter, seed: props.mission.seed, tune: props.mission.tune }); return <div data-stub-racer={props.mission?.chapter ?? "full"} />; },
 }));
+vi.mock("../useStepFocus", () => ({ useReturnFocus: () => {}, useStepFocus: (_root: unknown, step: string, selector?: string | null, onMount?: boolean) => { h.focus.push([step, selector ?? null, !!onMount]); } }));
 vi.mock("../../../game/useGameVoice", () => ({ useGameVoice: (o: { text: unknown; enabled: boolean }) => { if (o.enabled) h.voice.push(o.text); return { speaking: false }; } }));
 vi.mock("../../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Synthetic", ageMonths: h.months, ageMonthsAsOf: new Date().toISOString().slice(0, 10), languages: ["English"] } }) }));
 vi.mock("../../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
@@ -101,5 +102,17 @@ describe("the garage's door to the big track", () => {
     store.set(MISSIONS_FLAG_KEY, "0"); resetMissionsFlagForTests();
     h.months = 84;
     expect(garage()).not.toContain("data-garage-track");
+  });
+});
+
+describe("wave 5: keyboard and screen reader", () => {
+  it("each stage and each fresh drive hands focus to its own control (also on arrival from the garage bench)", () => {
+    h.focus = []; view("en", false);
+    expect(h.focus.at(-1)).toEqual(["drive:1", "[data-garage-drive-leave]", true]);
+    h.focus = []; view("en", false, { stage: "rest" });
+    expect(h.focus.at(-1)).toEqual(["rest:1", "[data-garage-drive-wind]", true]);
+    h.focus = []; const html = view("en", true, { stage: "arrival", round: 3 });
+    expect(h.focus.at(-1)).toEqual(["arrival:3", "[data-garage-drive-again]", true]);
+    expect(html).toContain("data-garage-drive-again");
   });
 });
