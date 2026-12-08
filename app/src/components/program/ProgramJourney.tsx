@@ -1,6 +1,7 @@
 import React from "react";
 import { Icon } from "../ui/Icon";
 import { useArbor } from "../../context/ArborContext";
+import { useAskAbout } from "../coach/objects/askAbout";
 import { fmtDayV10 } from "../../lib/formatDate";
 import { goToRoute } from "../../hooks/useHashQuery";
 import { resolveHebrewSlash } from "../../lib/hebrewSlashGender";
@@ -223,7 +224,9 @@ export function JourneyAround({ journey, programName, selected, c, lang, now, pa
   let arbor: ReturnType<typeof useArbor> | null = null;
   try { arbor = useArbor(); } catch { arbor = null; }
   const requestLearnRead = arbor?.requestLearnRead;
-  const seedCoach = arbor?.seedCoach;
+  // Same provider rule for the shared context-in helper (it reads Arbor + Language).
+  let askAbout: ReturnType<typeof useAskAbout> | null = null;
+  try { askAbout = useAskAbout(); } catch { askAbout = null; }
   const reads = journeyReads(journey, selected, now).slice(0, 3);
   const stage = journey.stages.find((s) => s.n === selected) ?? journey.stages[0];
   const openRead = (card: LearnCard) => {
@@ -277,7 +280,7 @@ export function JourneyAround({ journey, programName, selected, c, lang, now, pa
               type="button"
               className="pj-link"
               data-testid="journey-ask"
-              onClick={() => seedCoach?.({ prompt: c.askDraft(programName, stage.n, stage.title), source: "program-journey" })}
+              onClick={() => askAbout?.({ kind: "program", id: journey.programId, week: stage.n }, c.askDraft(stage.title), "program-journey")}
             >
               <span className="pj-link-ic" aria-hidden="true"><Icon name="auto_awesome" size={18} aria-hidden /></span>
               <span className="pj-link-t"><b>{c.ask}</b><small dir="auto">{c.weekShort(stage.n)} · {stage.title}</small></span>

@@ -65,7 +65,8 @@ export interface JourneyCopy {
   routine: { title: string; sub: string };
   stories: { title: string; sub: string };
   ask: string;
-  askDraft: Fn3;
+  /** The draft after the "About: program · week" chip (the chip names program and week). */
+  askDraft: Fn1;
   previewWeeks: string;
   careRail: Fn1;
   careOpenWeek: Fn1;
@@ -125,7 +126,7 @@ const EN: JourneyCopy = {
   routine: { title: "Bedtime routine", sub: "The routine this program builds on" },
   stories: { title: "Stories", sub: "Shared books at bedtime" },
   ask: "Ask Arbor about this week",
-  askDraft: (p, n, t) => `About ${p}, week ${n} (${t}): `,
+  askDraft: (t) => `${t}: `,
   previewWeeks: "See the weeks",
   careRail: (p) => `${p}: the weeks`,
   careOpenWeek: (n) => `Open week ${n} in the program`,
@@ -185,7 +186,7 @@ const HE: JourneyCopy = {
   routine: { title: "שגרת השכבה", sub: "השגרה שהתוכנית נשענת עליה" },
   stories: { title: "סיפורים", sub: "ספרים משותפים לפני השינה" },
   ask: "לשאול את Arbor על השבוע הזה",
-  askDraft: (p, n, t) => `על ${p}, שבוע ${n} (${t}): `,
+  askDraft: (t) => `${t}: `,
   previewWeeks: "לראות את השבועות",
   careRail: (p) => `${p}: השבועות`,
   careOpenWeek: (n) => `לפתוח את שבוע ${n} בתוכנית`,

@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useState } from "react";
-import { useArbor } from "../../context/ArborContext";
+import { useAskAbout } from "../coach/objects/askAbout";
 import { domainDef, type DomainId } from "../../lib/domains/registry";
 import { fmtDayMonth } from "../../lib/formatDate";
 import { SUB_AREA_NAME } from "../../content/areaContent";
@@ -33,7 +33,7 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
   lang: "en" | "he";
   phone: boolean;
 }) {
-  const { seedCoach } = useArbor();
+  const askAbout = useAskAbout();
   const c = recordsCopy(lang).landscape;
   const land = useMemo(() => landscapeOf(leaves, domain), [leaves, domain]);
   const subs = domainDef(domain).subAreas;
@@ -43,7 +43,7 @@ export default function AreaLandscape({ domain, leaves, sub, onSelect, onShowRec
   const subName = (id: string) => SUB_AREA_NAME[id]?.[lang] ?? id;
   const selected = sub ? land.regions.find((r) => r.id === sub) ?? null : null;
   const reads = useConnectedReads(sub ? [sub] : [], [domain], sub ? 3 : 2);
-  const ask = () => { if (sub) seedCoach?.({ prompt: c.askDraft(subName(sub), areaName), source: "area-landscape" }); };
+  const ask = () => { if (sub) askAbout({ kind: "area", id: domain, sub }, c.askDraft(subName(sub), areaName), "area-landscape"); };
 
   if (subs.length === 0) {
     // An area with no separate parts: one region, said honestly.

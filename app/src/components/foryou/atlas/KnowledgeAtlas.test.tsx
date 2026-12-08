@@ -15,6 +15,7 @@ vi.mock("../../../context/ArborContext", () => ({
     seedCoach: () => {}, requestLearnRead: () => {}, acceptTodayAction: () => { h.writes += 1; return Promise.resolve(); },
   }),
 }));
+vi.mock("../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: "en", t: (k: string) => k }) }));
 vi.mock("../../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.hash), goToRoute: () => {} }));
 vi.mock("../../../hooks/useObservations", () => ({ useObservations: () => [] }));
 vi.mock("../../../design/useComposition", () => ({ useComposition: () => h.composition }));

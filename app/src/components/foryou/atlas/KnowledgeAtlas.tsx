@@ -16,6 +16,7 @@ import { keptByArea, portraitLeaves } from "../../companion/portrait/portraitRin
 import { resolveHebrewSlash } from "../../../lib/hebrewSlashGender";
 import { isolate } from "../../../lib/bidi";
 import { track } from "../../../lib/analytics";
+import { useAskAbout } from "../../coach/objects/askAbout";
 import { AtlasFigure } from "./AtlasFigure";
 import { atlasCopy, type AtlasCopy, type AtlasLens } from "./atlasCopy";
 import { ageSpan, buildAtlasIndex, connectionsFor, domainNeighbours, type AtlasConnection, type AtlasDomain, type AtlasFamily, type AtlasIndex } from "./atlasIndex";
@@ -336,6 +337,7 @@ function Overview({ ctx }: { ctx: Ctx }) {
 function DomainWorkspace({ ctx, domain, family }: { ctx: Ctx; domain: AtlasDomain; family?: AtlasFamily }) {
   const { index, s, c, lang, go, slash, name } = ctx;
   const { seedCoach } = useArbor();
+  const askAbout = useAskAbout();
   const layer = index.layers.find((l) => l.id === domain.layer)!;
   const cards = domain.cardIds.map((id) => index.card(id)!).filter(Boolean);
   const span = ageSpan(cards);
@@ -344,7 +346,13 @@ function DomainWorkspace({ ctx, domain, family }: { ctx: Ctx; domain: AtlasDomai
   const first = (family?.cards ?? domain.families[0]?.cards ?? [])[0];
   const total = Math.max(1, domain.cardIds.length);
   const askLabel = domain.label[lang];
-  const ask = () => { returnFocusKey = "do:ask"; seedCoach({ prompt: c.askPrompt[s.lens](askLabel, name), source: "foryou-atlas-domain" }); };
+  // A child-area domain IS a My child area: Ask Arbor carries its "About" chip. Self/family domains have no object kind: prefill only.
+  const ask = () => {
+    returnFocusKey = "do:ask";
+    const prompt = c.askPrompt[s.lens](askLabel, name);
+    if (domain.area) askAbout({ kind: "area", id: domain.area }, prompt, "foryou-atlas-domain");
+    else seedCoach({ prompt, source: "foryou-atlas-domain" });
+  };
 
   return (
     <div className={`atl-ws tone-${domain.layer}`} data-testid="atlas-domain" data-domain={domain.id}>
@@ -644,7 +652,8 @@ function ApplyPanel({ ctx, card }: { ctx: Ctx; card: LearnCard }) {
 /** The read's existing owners: the Learn reader, Add to today (the reader's own write), Ask Arbor (prefill only). */
 function ApplyActions({ ctx, card, compact }: { ctx: Ctx; card: LearnCard; compact?: boolean }) {
   const { c, lang, s } = ctx;
-  const { requestLearnRead, acceptTodayAction, actionLoop, actionLoopConfirmed, seedCoach } = useArbor();
+  const { requestLearnRead, acceptTodayAction, actionLoop, actionLoopConfirmed } = useArbor();
+  const askAbout = useAskAbout();
   const tryText = card.tryToday[lang].trim();
   const taken = (actionLoop ?? []).some((a) => a.source === "learn-read" && a.recommendation === tryText);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
@@ -662,7 +671,7 @@ function ApplyActions({ ctx, card, compact }: { ctx: Ctx; card: LearnCard; compa
     try { track("learn_add_today", { card: card.id, source: "foryou-atlas" }); } catch { /* noop */ }
   };
   const open = () => { returnFocusKey = "act:open"; requestLearnRead({ cardId: card.id, source: "foryou-atlas" }); };
-  const ask = () => { returnFocusKey = "act:ask"; seedCoach({ prompt: card.ask[lang], source: "foryou-atlas-read" }); };
+  const ask = () => { returnFocusKey = "act:ask"; askAbout({ kind: "learn", id: card.id }, card.ask[lang], "foryou-atlas-read"); };
   const doing = s.step === "do";
   return (
     <div className={`atl-actions${compact ? " compact" : ""}`} data-testid={compact ? "atlas-actions-aside" : "atlas-actions"}>
