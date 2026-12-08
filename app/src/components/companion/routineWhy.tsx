@@ -7,6 +7,7 @@ import { routeHash } from "../../lib/routes";
 import { localized, type Routine } from "../../lib/routines";
 import type { RoutineCurrentStep } from "../plans/RoutineRunBoard";
 import Icon from "../ui/Icon";
+import { useAskAbout } from "../coach/objects/askAbout";
 
 /* ════════════════════════════════════════════════════════════════════════════
    V15 IA-04 (Guy, 6 Dec 2026) — a routine step's quiet "why" door.
@@ -99,7 +100,8 @@ export function RoutineWhy({ routine, current, onAsk }: {
    *  Sheet passes nothing (the conversation stacks above it). */
   onAsk?: () => void;
 }) {
-  const { childProfile, requestLearnRead, seedCoach } = useArbor();
+  const { childProfile, requestLearnRead } = useArbor();
+  const askAbout = useAskAbout();
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const card = routineWhyCard(routine.id);
@@ -124,7 +126,7 @@ export function RoutineWhy({ routine, current, onAsk }: {
   const draft = routineAskDraft(t("elev.plans.routineRun.why.askDraft"), localized(routine.title, lang), current.text);
   return (
     <button type="button" data-testid="routine-why-ask" className={cls} style={style}
-      onClick={() => { onAsk?.(); seedCoach?.({ prompt: draft, source: "routine-why" }); }}>
+      onClick={() => { onAsk?.(); askAbout({ kind: "routine", id: routine.id, step: current.index + 1 }, draft, "routine-why"); }}>
       <Icon name="chat_bubble" size={18} /><span dir="auto">{t("elev.plans.routineRun.why.ask")}</span>
     </button>
   );

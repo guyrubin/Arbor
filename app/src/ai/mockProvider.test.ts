@@ -229,3 +229,42 @@ describe("B-INF-04 · a Today / Ask / Kid pass answers every AI route with zero 
     expect(outbound).toEqual([]);
   });
 });
+
+import { mockAnswerObjectIds } from "./mockProvider";
+describe("V15 AI-02 mock fixture — cites the objects the prompt offered", () => {
+  it("reads the ARBOR OBJECTS keys (max three) and nothing without the block", () => {
+    const prompt = 'x\n\nARBOR OBJECTS (existing places):\n- learn.bedtime-routine — Learn read: "Bedtime"\n- routine.bedtime — ready-made routine: "Calm bedtime"\n- area.body — development area: "Body"\n- area.talking — development area: "Talking"';
+    expect(mockAnswerObjectIds(prompt)).toEqual(["learn.bedtime-routine", "routine.bedtime", "area.body"]);
+    expect(mockAnswerObjectIds("- routine.bedtime — ready-made routine")).toEqual([]);
+  });
+});
+
+describe("V15 AI-02 · /chat returns only server-validated typed object refs (trusted boundary)", () => {
+  const body = (language: "en" | "he") => ({
+    message: language === "he" ? "איך עושים את השינה רגועה יותר?" : "How can bedtime be calmer?",
+    childProfile: CHILD,
+    language,
+    libraryContext: { id: "bedtime-routine", title: "Bedtime routine", keyPoints: ["Same steps each night."] },
+    objectContext: [
+      { kind: "routine", id: "bedtime" },
+      { kind: "learn", id: "https://evil.example/read" },
+      { kind: "program", id: "steady-nights" },
+      { kind: "routine", id: "not-a-routine", href: "#/admin" },
+      { kind: "area", id: "body", action: "delete" },
+    ],
+  });
+  it.each(["en", "he"] as const)("picks ∩ catalog → bare { kind, id }; unknown, hostile and client-claimed program ids never return (%s)", async (lang) => {
+    const { status, text } = await post("/chat", body(lang));
+    expect(status, text.slice(0, 300)).toBe(200);
+    const contract = JSON.parse(text).contract;
+    expect(contract.answerObjects).toEqual([{ kind: "learn", id: "bedtime-routine" }, { kind: "routine", id: "bedtime" }, { kind: "area", id: "body" }]);
+    expect(JSON.stringify(contract.answerObjects)).not.toMatch(/href|action|evil|admin|steady-nights/);
+    // An object pick is not a knowledge citation.
+    expect(contract.sourceCardsUsed ?? []).toEqual([]);
+    expect((contract.citedCardIds ?? []).some((id: string) => id.includes("."))).toBe(false);
+  });
+  it("a turn with no objects returns none", async () => {
+    const { text } = await post("/chat", { message: "He melts down when play ends.", childProfile: CHILD });
+    expect(JSON.parse(text).contract.answerObjects).toBeUndefined();
+  });
+});

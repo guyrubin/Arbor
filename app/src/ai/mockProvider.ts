@@ -375,6 +375,13 @@ export function mockJsonFor(options: Pick<GenerateJsonOptions, "prompt" | "schem
   if (id === "family_plan_extract") {
     out.familyPlanItems = mockFamilyPlanItems(options.prompt ?? "").items;
   }
+  if (id === "coach_chat") {
+    // V15 AI-02: the fixture "cites" the typed objects the prompt offered
+    // (ARBOR OBJECTS block), so the sandbox renders object cards. The server
+    // still intersects these with its own catalog — the mock picks nothing new.
+    const picks = mockAnswerObjectIds(options.prompt ?? "");
+    if (picks.length) out.sourceCardsUsed = picks;
+  }
   if (id === "describe_child") {
     // The prompt lists the questions already asked ("never repeat one"); four ends it.
     const asked = /^Questions already asked \(never repeat one\): (.*)$/m.exec(options.prompt ?? "");
@@ -392,6 +399,15 @@ export function mockJsonFor(options: Pick<GenerateJsonOptions, "prompt" | "schem
     }
   }
   return out;
+}
+
+/** The object keys an ARBOR OBJECTS prompt block offers, in order (at most three). */
+export function mockAnswerObjectIds(prompt: string): string[] {
+  const at = prompt.indexOf("ARBOR OBJECTS (");
+  if (at < 0) return [];
+  const ids: string[] = [];
+  for (const m of prompt.slice(at).matchAll(/^- ((?:learn|routine|program|area)\.[a-z0-9._-]+) — /gm)) ids.push(m[1]);
+  return ids.slice(0, 3);
 }
 
 /** The mock's four describe follow-ups, one per round (then "" ends it). */
