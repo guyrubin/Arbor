@@ -87,8 +87,58 @@ describeRules("Firestore security rules", () => {
   });
 
   it("the family-scoped child tree: a family member may, a non-member may not", async () => {
-    await assertSucceeds(setDoc(doc(testEnv.authenticatedContext("u1").firestore(), "children/c1/familyPlanDates/d2"), { id: "d2" }));
-    await assertFails(getDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/familyPlanDates/d2")));
+    await assertSucceeds(setDoc(doc(testEnv.authenticatedContext("u1").firestore(), "children/c1/memoryEvents/e2"), { id: "e2" }));
+    await assertSucceeds(getDoc(doc(testEnv.authenticatedContext("u1").firestore(), "children/c1/memoryEvents/e2")));
+    await assertFails(getDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/memoryEvents/e2")));
+    await assertFails(setDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/memoryEvents/e3"), { id: "e3" }));
+  });
+
+  /* ── OWN-1: families, members and family-scoped children are provisioned by the server only ── */
+
+  it("OWN-1: a signed-in non-member cannot create a family or make itself a member (the legacy shared id included)", async () => {
+    const db = testEnv.authenticatedContext("u2").firestore();
+    await assertFails(setDoc(doc(db, "families/x"), { familyId: "x" }));
+    for (const familyId of ["x", "f1", "default-family"]) {
+      await assertFails(setDoc(doc(db, `families/${familyId}/members/u2`), { userId: "u2", role: "parent" }));
+      await assertFails(setDoc(doc(db, `families/${familyId}/childRefs/c1`), { childId: "c1", familyId }));
+    }
+    await assertFails(getDoc(doc(db, "families/f1")));
+    await assertFails(getDoc(doc(db, "families/f1/members/u1")));
+  });
+
+  it("OWN-1: even a real member cannot add, change or remove a membership, or create a family", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    await assertFails(setDoc(doc(db, "families/f1/members/u1"), { userId: "u1", role: "owner" }));
+    await assertFails(setDoc(doc(db, "families/f1/members/u3"), { userId: "u3", role: "parent" }));
+    await assertFails(deleteDoc(doc(db, "families/f1/members/u1")));
+    await assertFails(setDoc(doc(db, "families/f1/childRefs/c9"), { childId: "c9", familyId: "f1" }));
+    await assertFails(setDoc(doc(db, "families/f-new"), { familyId: "f-new" }));
+  });
+
+  it("OWN-1: a signed-in user cannot create a family-scoped child document", async () => {
+    await assertFails(setDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/y"), { childId: "y", familyId: "default-family" }));
+    await assertFails(setDoc(doc(testEnv.authenticatedContext("u1").firestore(), "children/y"), { childId: "y", familyId: "f1" }));
+  });
+
+  it("OWN-1: the plan homes never live in the family-scoped tree (member or not)", async () => {
+    for (const uid of ["u1", "u2"]) {
+      const db = testEnv.authenticatedContext(uid).firestore();
+      for (const name of ["familyPlanDates", "householdPlanDates"]) {
+        await assertFails(setDoc(doc(db, `children/c1/${name}/d9`), { id: "d9" }));
+        await assertFails(getDoc(doc(db, `children/c1/${name}/d9`)));
+        await assertFails(setDoc(doc(db, `children/y/${name}/d9`), { id: "d9" }));
+      }
+    }
+  });
+
+  it("OWN-1: a real member (provisioned by the server) still reads the family and the child, and updates the child in place", async () => {
+    const db = testEnv.authenticatedContext("u1").firestore();
+    await assertSucceeds(getDoc(doc(db, "families/f1")));
+    await assertSucceeds(getDoc(doc(db, "families/f1/members/u1")));
+    await assertSucceeds(getDoc(doc(db, "children/c1")));
+    await assertSucceeds(setDoc(doc(db, "children/c1"), { childId: "c1", familyId: "f1", name: "Synthetic" }));
+    await assertFails(setDoc(doc(db, "children/c1"), { childId: "c1", familyId: "x" }));
+    await assertFails(deleteDoc(doc(db, "children/c1")));
   });
 
   it("H32: no client reads or writes the calendar subscription record (the owner included; the server owns it)", async () => {

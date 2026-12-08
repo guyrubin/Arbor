@@ -99,22 +99,41 @@ service cloud.firestore {
       }
     }
 
+    // OWN-1: families and members are provisioned by the server only
+    // (families/familyService.ts through /api/onboarding/family-child, Admin
+    // SDK, which bypasses these rules). Membership is what canReadChild trusts,
+    // so no client may create a family, add or change a member (itself
+    // included) or write a family's childRefs. Members keep their reads.
     match /families/{familyId} {
       allow read, update: if isFamilyMember(familyId);
-      allow create: if signedIn();
+      allow create, delete: if false;
       match /members/{memberId} {
         allow read: if isFamilyMember(familyId);
-        allow write: if signedIn() && request.auth.uid == memberId;
+        allow write: if false;
+      }
+      match /childRefs/{childId} {
+        allow read: if isFamilyMember(familyId);
+        allow write: if false;
       }
     }
 
+    // The family-scoped child document is also provisioned by the server only.
+    // A member may update it but never move it to another family.
     match /children/{childId} {
-      allow read, update: if canReadChild(childId);
-      allow create: if signedIn();
+      allow read: if canReadChild(childId);
+      allow update: if canReadChild(childId)
+        && request.resource.data.familyId == resource.data.familyId;
+      allow create, delete: if false;
 
+      // The plan homes are account-scoped (users/{uid}/children/{childId}/
+      // familyPlanDates, users/{uid}/householdPlanDates); they never live in
+      // the family-scoped tree.
       match /{subcollection}/{docId} {
-        allow read: if canReadChild(childId);
-        allow write: if canReadChild(childId) && subcollection != 'learnReads';
+        allow read: if canReadChild(childId)
+          && subcollection != 'familyPlanDates' && subcollection != 'householdPlanDates';
+        allow write: if canReadChild(childId)
+          && subcollection != 'learnReads'
+          && subcollection != 'familyPlanDates' && subcollection != 'householdPlanDates';
       }
       // B-PLAY-20: family members write a child's learnReads only in shape.
       match /learnReads/{cardId} {
