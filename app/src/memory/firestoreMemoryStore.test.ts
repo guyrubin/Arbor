@@ -25,11 +25,14 @@ class Doc {
   async set(data: Data, opts?: { merge?: boolean }) { this.db.write(this.path, data, opts); }
 }
 class Col {
-  constructor(readonly db: Db, readonly segs: string[]) {}
+  constructor(readonly db: Db, readonly segs: string[], readonly filter?: { field: string; value: unknown }) {}
   doc(id: string) { return new Doc(this.db, [...this.segs, id]); }
+  where(field: string, _op: string, value: unknown) { return new Col(this.db, this.segs, { field, value }); }
+  limit() { return this; }
   async get() {
     const prefix = `${this.segs.join("/")}/`;
-    const docs = [...this.db.docs.keys()].filter(p => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"));
+    const docs = [...this.db.docs.keys()].filter(p => p.startsWith(prefix) && !p.slice(prefix.length).includes("/")
+      && (!this.filter || this.db.docs.get(p)?.[this.filter.field] === this.filter.value));
     return { docs: docs.map(p => ({ id: p.slice(prefix.length), ref: new Doc(this.db, p.split("/")) })) };
   }
 }
@@ -103,6 +106,9 @@ describe("B-DATA-15 — appendEvent refuses a family that does not own the child
   });
 
   it("a pre-OWN-1 fact's own 'default-family' transition still appends to its re-parented child", async () => {
+    // Without a legacy fact in its ledger, a 'default-family' stamp is refused.
+    await expect(store.appendEvent(event("default-family", "kid-1", "evt-3"))).rejects.toThrow(/not authorized/);
+    db.write("children/kid-1/memoryEvents/evt-legacy", { ...event("default-family", "kid-1", "evt-legacy") });
     await store.appendEvent(event("default-family", "kid-1", "evt-3"));
     expect(db.docs.has("children/kid-1/memoryEvents/evt-3")).toBe(true);
     expect(db.docs.get("children/kid-1")?.familyId).toBe("fam-owner");

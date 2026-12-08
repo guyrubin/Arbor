@@ -302,12 +302,88 @@ describeRules("Firestore security rules", () => {
     const { createTestConfig } = await import("./testConfig");
     const ops = createFirestoreDeletionOps(
       createTestConfig({ firebaseProjectId: "arbor-rules-test", firestoreDatabaseId: "(default)" }),
-      { eraseChild: async () => 0, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined },
+      { eraseChild: async () => 0, mayEraseChild: async () => false, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined },
     );
     await ops.userTree("u9");
     await testEnv.withSecurityRulesDisabled(async (context) => {
       expect((await getDoc(doc(context.firestore(), "users/u9/familyWay/current"))).exists()).toBe(false);
     });
+  });
+
+  /* ── OWN-1: a client-writable profile doc is never authority over another family's child ── */
+
+  it("account deletion with a planted profile doc for another family's child leaves that child's server data intact", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "families/fam-v"), { familyId: "fam-v" });
+      await setDoc(doc(db, "families/fam-v/members/victim-v"), { userId: "victim-v", role: "parent" });
+      await setDoc(doc(db, "children/kid-v"), { childId: "kid-v", familyId: "fam-v" });
+      await setDoc(doc(db, "children/kid-v/memoryEvents/e1"), { childId: "kid-v", familyId: "fam-v", fact: "Synthetic" });
+      await setDoc(doc(db, "families/fam-own/members/deleter-v"), { userId: "deleter-v", role: "parent" });
+      await setDoc(doc(db, "children/kid-own"), { childId: "kid-own", familyId: "fam-own" });
+    });
+    const deleter = testEnv.authenticatedContext("deleter-v").firestore();
+    // The owner rule lets an account write its own users tree for any id.
+    await assertSucceeds(setDoc(doc(deleter, "users/deleter-v/children/kid-v"), { id: "kid-v", name: "Planted" }));
+    await assertSucceeds(setDoc(doc(deleter, "users/deleter-v/children/kid-own"), { id: "kid-own", name: "Synthetic" }));
+
+    const { createFirestoreDeletionOps } = await import("./server/accountDeletion");
+    const { createTestConfig } = await import("./testConfig");
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const { FamilyService } = await import("./families/familyService");
+    const erased: string[] = [];
+    let families: InstanceType<typeof FamilyService> | undefined;
+    const ops = createFirestoreDeletionOps(
+      createTestConfig({ firebaseProjectId: "arbor-rules-test", firestoreDatabaseId: "(default)" }),
+      {
+        // Stands in for the per-child server erase: it deletes the child doc and its ledger.
+        eraseChild: async (_uid, childId) => { erased.push(childId); await getFirestore().recursiveDelete(getFirestore().collection("children").doc(childId)); return 1; },
+        mayEraseChild: (uid, childId) => families!.mayEraseChild(uid, childId),
+        pushTokensRemove: async () => undefined,
+        digestOptInRemove: async () => undefined,
+      },
+    );
+    families = new FamilyService(getFirestore());
+    await ops.childData("deleter-v");
+    await ops.userTree("deleter-v");
+    expect(erased).toEqual(["kid-own"]);
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      expect((await getDoc(doc(db, "children/kid-v"))).exists()).toBe(true);
+      expect((await getDoc(doc(db, "children/kid-v/memoryEvents/e1"))).exists()).toBe(true);
+      expect((await getDoc(doc(db, "children/kid-own"))).exists()).toBe(false);
+      expect((await getDoc(doc(db, "users/deleter-v/children/kid-v"))).exists()).toBe(false);
+    });
+  });
+
+  it("legacy claim on real createTimes: the creator claims, a later profile for the same id is refused and changes nothing", async () => {
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const { createFirestoreDeletionOps } = await import("./server/accountDeletion");
+    const { createTestConfig } = await import("./testConfig");
+    // Initializes the Admin app against the emulator project (as the deletion test does).
+    createFirestoreDeletionOps(createTestConfig({ firebaseProjectId: "arbor-rules-test", firestoreDatabaseId: "(default)" }),
+      { eraseChild: async () => 0, mayEraseChild: async () => false, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined });
+    const { FamilyService, LEGACY_FAMILY_ID } = await import("./families/familyService");
+    const admin = getFirestore();
+    // A pre-OWN-1 child: its creator's profile first, then the child doc in the placeholder family.
+    await admin.doc("users/legacy-owner/children/kid-l").set({ id: "kid-l", name: "Synthetic" });
+    await admin.doc("children/kid-l").set({ childId: "kid-l", familyId: LEGACY_FAMILY_ID });
+    await admin.doc("children/kid-l/memoryEvents/e1").set({ childId: "kid-l", familyId: LEGACY_FAMILY_ID, fact: "Synthetic" });
+    // Window 0: the emulator cannot backdate, so "later" here is milliseconds, not days.
+    const families = new FamilyService(admin, { legacyClaimWindowMs: 0 });
+    const stranger = testEnv.authenticatedContext("legacy-stranger").firestore();
+    await assertSucceeds(setDoc(doc(stranger, "users/legacy-stranger/children/kid-l"), { id: "kid-l", name: "Planted" }));
+    const strangerFamily = (await families.ensureFamilyForUser("legacy-stranger")).familyId;
+    expect(await families.ensureChild(strangerFamily, "kid-l", {}, "legacy-stranger")).toBe(false);
+    expect((await admin.doc("children/kid-l").get()).data()?.familyId).toBe(LEGACY_FAMILY_ID);
+    expect(await families.ownsChild("legacy-stranger", "kid-l")).toBe(false);
+    expect(await families.mayEraseChild("legacy-stranger", "kid-l")).toBe(false);
+    const ownerFamily = (await families.ensureFamilyForUser("legacy-owner")).familyId;
+    expect(await families.ensureChild(ownerFamily, "kid-l", {}, "legacy-owner")).toBe(true);
+    expect((await admin.doc("children/kid-l").get()).data()?.familyId).toBe(ownerFamily);
+    expect(await families.ownsChild("legacy-owner", "kid-l")).toBe(true);
+    expect(await families.ownsChild("legacy-stranger", "kid-l")).toBe(false);
+    expect((await admin.doc("children/kid-l/memoryEvents/e1").get()).exists).toBe(true);
   });
 
   it("the family-scoped child tree: members write learnReads only in shape; non-members never", async () => {

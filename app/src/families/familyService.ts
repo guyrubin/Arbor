@@ -12,11 +12,21 @@ export const ERASE_TOMBSTONE_DAYS = 30;
 
 /** OWN-1 legacy claim: a legacy child (familyId 'default-family' or none) moves
  *  only into the family of the account that provably created it. The proof is
- *  the account's own profile doc `users/{uid}/children/{childId}` with a
- *  Firestore createTime (server-assigned, not client-settable) before this
- *  instant. Every legacy child predates it; a profile doc written after it
- *  (any account may write one under its own tree, for any id) proves nothing. */
-export const LEGACY_CLAIM_CUTOFF_MS = Date.parse("2026-12-08T00:00:00.000Z");
+ *  RELATIVE, not a calendar date (a date fixed in source would strand every
+ *  child the still-live release parents to 'default-family' before this one
+ *  ships): the account's own profile doc `users/{uid}/children/{childId}` must
+ *  have a Firestore createTime (server-assigned, not client-settable) no later
+ *  than this window after the child's anchor, the createTime of `children/{id}`
+ *  (or of its oldest ledger event when that doc is missing). A child created
+ *  from a profile has the profile first; a server-issued id (`issueChild`) has
+ *  the child doc first and the profile moments later, and that id is returned
+ *  only to its issuer. A profile doc written later for an id someone learnt
+ *  (any account may write one under its own tree, for any id) proves nothing.
+ *  The window allows for a device that was offline between issue and write. */
+export const LEGACY_CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** The unclaimed-legacy counter keeps at most this many ids per process. */
+const UNCLAIMED_LEGACY_CAP = 10_000;
 
 /** Why a legacy child was (or was not) moved to a claimant's family. */
 export type LegacyClaim = "proven" | "no-claimant" | "no-proof" | "shared" | "lookup-failed";
@@ -37,7 +47,8 @@ const recordStands = (record: Record<string, unknown> | undefined): boolean =>
 
 /** A Firestore Timestamp, Date or ISO string → epoch ms (NaN when absent). */
 const toMillis = (v: unknown): number =>
-  v instanceof Date ? v.getTime()
+  typeof v === "number" ? v
+  : v instanceof Date ? v.getTime()
   : typeof v === "string" ? Date.parse(v)
   : v && typeof (v as { toMillis?: unknown }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis()
   : NaN;
@@ -56,34 +67,41 @@ const isLegacyFamily = (familyId: unknown): boolean =>
   typeof familyId !== "string" || !familyId || familyId === LEGACY_FAMILY_ID;
 
 export class FamilyService {
-  private readonly legacyCutoffMs: number;
-  /** Legacy children left where they are this process lifetime (ids are kept
-   *  in memory only, to count each once; the log line carries counts only). */
+  private readonly legacyWindowMs: number;
+  /** Legacy children a claimant was refused this process lifetime, kept in
+   *  memory only so each is logged once (the log line carries counts only).
+   *  Per instance and reset on restart: a signal, not an inventory. The
+   *  inventory before a migration is a one-off admin query (runbook). */
   private readonly unclaimedLegacy = new Set<string>();
 
-  constructor(private readonly db: FirebaseFirestore.Firestore, options: { legacyCutoffMs?: number } = {}) {
-    this.legacyCutoffMs = options.legacyCutoffMs ?? LEGACY_CLAIM_CUTOFF_MS;
+  constructor(private readonly db: FirebaseFirestore.Firestore, options: { legacyClaimWindowMs?: number } = {}) {
+    this.legacyWindowMs = options.legacyClaimWindowMs ?? LEGACY_CLAIM_WINDOW_MS;
   }
 
   /** May `uid` move the legacy child `childId` into its family? Only when its
-   *  own profile doc for that id was created before the cutoff AND no other
-   *  account holds one from before the cutoff too (pre-OWN-1 ids such as a
-   *  name slug could collide; their one shared ledger then mixes households,
-   *  and handing it to either would show it the other's facts). Fails closed. */
-  async legacyClaim(uid: string | undefined, childId: string): Promise<LegacyClaim> {
+   *  own profile doc for that id was created no later than the window after
+   *  the child's anchor (`anchorCreateTime`, see LEGACY_CLAIM_WINDOW_MS) AND no
+   *  other account holds such a doc too (pre-OWN-1 ids such as a name slug
+   *  could collide; their one shared ledger then mixes households, and handing
+   *  it to either would show it the other's facts). Fails closed.
+   *
+   *  Other accounts' profiles are found by their `id` field. Every profile is
+   *  written with it (ProfileContext: setDoc(doc(path, child.id), child)); a
+   *  profile without it would be invisible here, and the first claimant of a
+   *  collided id would then win. Only the exact profile path counts. */
+  async legacyClaim(uid: string | undefined, childId: string, anchorCreateTime: unknown): Promise<LegacyClaim> {
     if (!uid) return "no-claimant";
-    const before = (createTime: unknown) => toMillis(createTime) < this.legacyCutoffMs;
+    const anchor = toMillis(anchorCreateTime);
+    const inWindow = (createTime: unknown) => Number.isFinite(anchor) && toMillis(createTime) <= anchor + this.legacyWindowMs;
     try {
       const own = await this.db.collection("users").doc(uid).collection("children").doc(childId).get();
-      if (!own.exists || !before(own.createTime)) return "no-proof";
-      // Profiles are written at users/{uid}/children/{child.id} with the id in
-      // the doc (ProfileContext); collection-group field index in
-      // firestore.indexes.json. Only that exact path counts.
+      if (!own.exists || !inWindow(own.createTime)) return "no-proof";
+      // Collection-group field index on children.id (firestore.indexes.json).
       const profiles = await this.db.collectionGroup("children").where("id", "==", childId).get();
       for (const doc of profiles.docs) {
         const segs = doc.ref.path.split("/");
         const isProfile = segs.length === 4 && segs[0] === "users" && segs[2] === "children" && segs[3] === childId;
-        if (isProfile && segs[1] !== uid && before(doc.createTime)) return "shared";
+        if (isProfile && segs[1] !== uid && inWindow(doc.createTime)) return "shared";
       }
       return "proven";
     } catch {
@@ -91,7 +109,17 @@ export class FamilyService {
     }
   }
 
+  /** The anchor of a child whose `children/{id}` doc is missing: the oldest
+   *  createTime in a ledger left under it (Firestore keeps subcollections of a
+   *  missing doc). undefined = no ledger, so the id is genuinely new. */
+  private async orphanLedgerAnchor(childId: string): Promise<number | undefined> {
+    const events = await this.db.collection("children").doc(childId).collection("memoryEvents").get();
+    if (!events.docs.length) return undefined;
+    return Math.min(...events.docs.map((d) => toMillis((d as { createTime?: unknown }).createTime)));
+  }
+
   private noteUnclaimedLegacy(childId: string, reason: LegacyClaim) {
+    if (this.unclaimedLegacy.has(childId) || this.unclaimedLegacy.size >= UNCLAIMED_LEGACY_CAP) return;
     this.unclaimedLegacy.add(childId);
     logger.warn("Legacy child left in the placeholder family", { reason, unclaimedLegacyChildren: this.unclaimedLegacy.size });
   }
@@ -155,11 +183,17 @@ export class FamilyService {
    *  exists, only its owner (ownsChild). Once it is gone (an earlier erase reached
    *  its last step), a member of the family named in the child's unexpired erase
    *  tombstone, so a retry after a lost response still reaches every sink. Fails
-   *  closed: no doc and no tombstone, an expired one, or a non-member → false. */
+   *  closed: no doc and no tombstone, an expired one, or a non-member → false.
+   *  A legacy child (placeholder family) only by the account that provably
+   *  created it (legacyClaim). */
   async mayEraseChild(uid: string, childId: string): Promise<boolean> {
     if (!uid || !childId) return false;
     const childSnap = await this.db.collection("children").doc(childId).get();
-    if (childSnap.exists) return this.ownsChild(uid, childId);
+    if (childSnap.exists) {
+      // A legacy child is nobody's until claimed; its proven creator may erase it.
+      if (isLegacyFamily(childSnap.data()?.familyId)) return (await this.legacyClaim(uid, childId, childSnap.createTime)) === "proven";
+      return this.ownsChild(uid, childId);
+    }
     const tomb = (await this.db.collection(ERASED_CHILDREN_COLLECTION).doc(childId).get()).data();
     const familyId = typeof tomb?.familyId === "string" ? tomb.familyId : "";
     // Round 7: the shared placeholder family is nobody's (its members are unrelated accounts).
@@ -200,10 +234,17 @@ export class FamilyService {
 
       const existing = await transaction.get(childRef);
       const ownerFamily = existing.exists ? (existing.data()?.familyId as unknown) : undefined;
-      if (existing.exists && ownerFamily !== familyId) {
-        if (!isLegacyFamily(ownerFamily)) return false;
-        const claim = await this.legacyClaim(claimantUid, childId);
-        if (claim !== "proven") { unclaimed = claim; return false; }
+      // A ledger left under a missing child doc is a legacy child too: it is
+      // claimed like one, never handed to whoever names its id first.
+      const orphanAnchor = existing.exists ? undefined : await this.orphanLedgerAnchor(childId);
+      if ((existing.exists && ownerFamily !== familyId) || orphanAnchor !== undefined) {
+        if (existing.exists && !isLegacyFamily(ownerFamily)) return false;
+        const claim = await this.legacyClaim(claimantUid, childId, existing.exists ? existing.createTime : orphanAnchor);
+        if (claim !== "proven") {
+          // A ledger append (no claimant) is routine, not a refused claim.
+          if (claim !== "no-claimant") unclaimed = claim;
+          return false;
+        }
       }
 
       transaction.set(familyRef, { familyId, updatedAt: now }, { merge: true });
@@ -252,7 +293,9 @@ export class FamilyService {
    *  stamped `familyId` be written to `childId`'s memory ledger? Yes when the
    *  child is (now) parented to that family; when the stamp is the legacy
    *  'default-family' of a pre-OWN-1 fact (no request mints it — it is only
-   *  carried by that fact's own later transitions) and the child doc exists;
+   *  carried by that fact's own later transitions), the child doc exists and
+   *  its ledger already holds a legacy-stamped event (this guard does not
+   *  check WHICH family may transition it: the routes' ownsChild does);
    *  or when the stamping family shares a member with the owning real family
    *  (one parent, two family docs from concurrent first-login provisioning).
    *  Any other family — a caller who is not a member of the owning family —
@@ -260,7 +303,12 @@ export class FamilyService {
   async admitsLedgerAppend(familyId: string, childId: string): Promise<boolean> {
     if (await this.ensureChild(familyId, childId)) return true;
     const childSnap = await this.db.collection("children").doc(childId).get();
-    if (familyId === LEGACY_FAMILY_ID) return childSnap.exists;
+    if (familyId === LEGACY_FAMILY_ID) {
+      if (!childSnap.exists) return false;
+      const legacyFacts = await this.db.collection("children").doc(childId).collection("memoryEvents")
+        .where("familyId", "==", LEGACY_FAMILY_ID).limit(1).get();
+      return legacyFacts.docs.length > 0;
+    }
     const owner = childSnap.data()?.familyId;
     if (typeof owner !== "string" || isLegacyFamily(owner)) return false;
     const members = await this.db.collection("families").doc(familyId).collection("members").get();

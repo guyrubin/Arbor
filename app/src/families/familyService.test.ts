@@ -4,7 +4,8 @@
  *
  * A legacy child (familyId 'default-family' or none) moves to a caller's
  * family only when the caller's own profile doc users/{uid}/children/{id} was
- * created before the cutoff and no other account holds such a doc too.
+ * created no later than a window after the child's own doc (or its oldest
+ * ledger event) and no other account holds such a doc too.
  * Otherwise it stays where it is, unchanged, and nobody owns it.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,12 +28,15 @@ class Doc {
   async get() { return this.db.snap(this.path); }
 }
 class Col {
-  constructor(readonly db: Db, readonly segs: string[]) {}
+  constructor(readonly db: Db, readonly segs: string[], readonly filter?: { field: string; value: unknown }) {}
   doc(id: string) { return new Doc(this.db, [...this.segs, id]); }
+  where(field: string, _op: string, value: unknown) { return new Col(this.db, this.segs, { field, value }); }
+  limit() { return this; }
   async get() {
     const prefix = `${this.segs.join("/")}/`;
-    const paths = [...this.db.docs.keys()].filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"));
-    return { docs: paths.map((p) => ({ id: p.slice(prefix.length), ref: new Doc(this.db, p.split("/")) })) };
+    const paths = [...this.db.docs.keys()].filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/")
+      && (!this.filter || this.db.docs.get(p)?.[this.filter.field] === this.filter.value));
+    return { docs: paths.map((p) => ({ id: p.slice(prefix.length), ref: new Doc(this.db, p.split("/")), ...this.db.snap(p) })) };
   }
 }
 class Db {
@@ -72,9 +76,10 @@ class Db {
   }
 }
 
-const CUTOFF = Date.parse("2026-12-01T00:00:00.000Z");
+const DAY = 86_400_000;
 const BEFORE = Date.parse("2026-10-15T09:00:00.000Z");
-const AFTER = CUTOFF + 86_400_000;
+/** Well outside the claim window after a child created at BEFORE. */
+const AFTER = BEFORE + 30 * DAY;
 
 let db: Db;
 let families: FamilyService;
@@ -93,7 +98,7 @@ const seedLegacyChild = (childId: string, profileOwner: string | null, profileCr
 beforeEach(async () => {
   db = new Db();
   logged.lines.length = 0;
-  families = new FamilyService(db as unknown as FirebaseFirestore.Firestore, { legacyCutoffMs: CUTOFF });
+  families = new FamilyService(db as unknown as FirebaseFirestore.Firestore);
   ownerFamily = (await families.ensureFamilyForUser("parent-1")).familyId;
   otherFamily = (await families.ensureFamilyForUser("stranger-1")).familyId;
 });
@@ -139,10 +144,12 @@ describe("legacy child claim — only the account that provably created it", () 
     expect(await families.ownsChild("parent-1", "kid-legacy")).toBe(false);
   });
 
-  it("missing provenance: no profile doc, or one created after the cutoff → not re-parented, counted in the log", async () => {
+  it("missing provenance: no profile doc, or one created long after the child → not re-parented, counted in the log once", async () => {
     seedLegacyChild("kid-noproof", null);
     seedLegacyChild("kid-late", "parent-1", AFTER);
     expect(await families.ensureChild(ownerFamily, "kid-noproof", {}, "parent-1")).toBe(false);
+    expect(await families.ensureChild(ownerFamily, "kid-late", {}, "parent-1")).toBe(false);
+    // Every app load asks again; the same child is logged once.
     expect(await families.ensureChild(ownerFamily, "kid-late", {}, "parent-1")).toBe(false);
     expect(db.docs.get("children/kid-noproof")?.familyId).toBe(LEGACY_FAMILY_ID);
     expect(db.docs.get("children/kid-late")?.familyId).toBe(LEGACY_FAMILY_ID);
@@ -162,7 +169,7 @@ describe("legacy child claim — only the account that provably created it", () 
     expect(db.docs.get("children/kid-legacy")?.familyId).toBe(LEGACY_FAMILY_ID);
   });
 
-  it("two accounts with a pre-cutoff profile for the same id: neither gets it (one ledger, two households)", async () => {
+  it("two accounts with a proving profile for the same id: neither gets it (one ledger, two households)", async () => {
     seedLegacyChild("kid-shared", "parent-1");
     db.write("users/stranger-1/children/kid-shared", { id: "kid-shared", name: "Other kid" }, undefined, BEFORE);
     expect(await families.ensureChild(ownerFamily, "kid-shared", {}, "parent-1")).toBe(false);
@@ -190,7 +197,7 @@ describe("legacy child claim — only the account that provably created it", () 
     expect(await families.mayEraseChild("parent-1", "kid-erased")).toBe(false);
   });
 
-  it("nothing is ever parented to the placeholder family, and a legacy-stamped append needs an existing child", async () => {
+  it("nothing is ever parented to the placeholder family, and a legacy-stamped append needs an existing child with a legacy fact", async () => {
     expect(await families.ensureChild(LEGACY_FAMILY_ID, "kid-new", {}, "parent-1")).toBe(false);
     expect(db.docs.has("children/kid-new")).toBe(false);
     expect(await families.admitsLedgerAppend(LEGACY_FAMILY_ID, "kid-new")).toBe(false);
@@ -198,6 +205,39 @@ describe("legacy child claim — only the account that provably created it", () 
     await families.ensureChild(ownerFamily, "kid-legacy", {}, "parent-1");
     // A pre-OWN-1 fact's own later transition still appends to its re-parented child.
     expect(await families.admitsLedgerAppend(LEGACY_FAMILY_ID, "kid-legacy")).toBe(true);
+    // A real family's child with no legacy fact in its ledger takes no legacy-stamped append.
+    await families.ensureChild(ownerFamily, "kid-real", {}, "parent-1");
+    expect(await families.admitsLedgerAppend(LEGACY_FAMILY_ID, "kid-real")).toBe(false);
+  });
+
+  it("a child the still-live release issued into the placeholder family (after any fixed date, before this deploy) is claimed by its issuer only", async () => {
+    // The old release resolved a placeholder-family member's family as 'default-family',
+    // so /onboarding/child-id stamped the new child with it; the profile write follows within seconds.
+    const issued = Date.parse("2026-12-10T08:00:00.000Z");
+    db.write("children/child-issued", { childId: "child-issued", familyId: LEGACY_FAMILY_ID, issuedAt: "2026-12-10T08:00:00.000Z" }, undefined, issued);
+    db.write("users/parent-1/children/child-issued", { id: "child-issued", name: "Kid" }, undefined, issued + 5_000);
+    // A profile planted for the id weeks later proves nothing.
+    db.write("users/stranger-1/children/child-issued", { id: "child-issued", name: "Taken" }, undefined, issued + 30 * DAY);
+    expect(await families.ensureChild(otherFamily, "child-issued", {}, "stranger-1")).toBe(false);
+    expect(db.docs.get("children/child-issued")?.familyId).toBe(LEGACY_FAMILY_ID);
+    expect(await families.mayEraseChild("stranger-1", "child-issued")).toBe(false);
+    expect(await families.mayEraseChild("parent-1", "child-issued")).toBe(true);
+    expect(await families.ensureChild(ownerFamily, "child-issued", {}, "parent-1")).toBe(true);
+    expect(await families.ownsChild("parent-1", "child-issued")).toBe(true);
+    expect(await families.ownsChild("stranger-1", "child-issued")).toBe(false);
+  });
+
+  it("a ledger left under a missing child doc is a legacy child: never handed to whoever names it first", async () => {
+    db.write("children/kid-orphan/memoryEvents/evt-1", { childId: "kid-orphan", familyId: LEGACY_FAMILY_ID, fact: "Naps at noon" }, undefined, BEFORE);
+    db.write("users/stranger-1/children/kid-orphan", { id: "kid-orphan" }, undefined, AFTER);
+    expect(await families.ensureChild(otherFamily, "kid-orphan", {}, "stranger-1")).toBe(false);
+    expect(db.docs.has("children/kid-orphan")).toBe(false);
+    // A ledger append names no claimant: nothing is created either.
+    expect(await families.ensureChild(otherFamily, "kid-orphan")).toBe(false);
+    expect(db.docs.has("children/kid-orphan")).toBe(false);
+    db.write("users/parent-1/children/kid-orphan", { id: "kid-orphan" }, undefined, BEFORE - DAY);
+    expect(await families.ensureChild(ownerFamily, "kid-orphan", {}, "parent-1")).toBe(true);
+    expect(db.docs.get("children/kid-orphan")?.familyId).toBe(ownerFamily);
   });
 
   it("a real family's child is still never moved, whatever the caller's profile docs say", async () => {

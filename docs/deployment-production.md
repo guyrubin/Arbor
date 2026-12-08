@@ -94,6 +94,22 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 > If `VITE_FIREBASE_*` are omitted, the client runs in open **sandbox mode** (no
 > login gate) — fine for demos, not for production.
 
+> **OWN-1 legacy claim and the `children.id` index.** `FamilyService.legacyClaim`
+> queries the `children` collection group by `id` (a field override in
+> `firestore.indexes.json`). Arbor Deploy shifts traffic before it deploys the
+> Firestore config, so on the release that first adds the override the query
+> fails until the index has built: every legacy owner's claim answers
+> `lookup-failed` and `/onboarding/family-child` 403s for that child. It fails
+> closed and the app retries on the next load, so nothing is lost; to avoid the
+> window, deploy the indexes first (`firebase deploy --only firestore:indexes`)
+> and wait for them to show Enabled before promoting.
+>
+> **Inventory of unclaimed legacy children** (before a manual migration): the
+> server's warn line is per instance and resets on restart, so count with a
+> one-off Admin SDK query instead: `children` where `familyId == "default-family"`
+> (plus docs with no `familyId`), and `collectionGroup("memoryEvents")` hits whose
+> parent `children/{id}` doc is missing. Expect the last count to be zero.
+
 ## 4. Post-deploy verification
 
 - `curl https://<hosting-domain>/api/health` (or the chat route) returns 200.

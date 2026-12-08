@@ -362,6 +362,38 @@ describe("B-GA-09 round 7 · account deletion never erases another family's chil
     expect(res.status).toBe(403);
   });
 
+  it("a profile doc planted under the account's own tree for another family's child: account deletion removes only that copy", async () => {
+    otherFamilysChild();
+    // Any account may write users/{self}/children/{anyId}; the copy names the child, it does not make it this account's.
+    docs.set(`users/${OWNER}/children/kid-x`, { id: "kid-x", name: "Planted" });
+    await coParentConsult("kid-x");
+    const base = await serve();
+    const receipt = await (await deleteAccount(base)).json() as { complete: boolean; classes: Array<{ class: string; note?: string }> };
+    expect(receipt.complete).toBe(true);
+    expect(receipt.classes.find((c) => c.class === "childData")?.note).toMatch(/1 profile copy\(ies\) of a child this account does not own removed/);
+    // The other family's child is untouched: its doc, ledger, pointer, consult request and book files.
+    expect(docs.has("children/kid-x")).toBe(true);
+    expect(docs.has("children/kid-x/memoryEvents/e1")).toBe(true);
+    expect(docs.has("families/fam-2/childRefs/kid-x")).toBe(true);
+    expect(docs.has("erasedChildren/kid-x")).toBe(false);
+    expect([...objects]).toContain("children/kid-x/books/synthetic-book/manifest.json");
+    expect(await consultStore.listByChild("synthetic-co-parent", "kid-x")).toHaveLength(1);
+    // The account's own copy went with its users tree; its own child was erased as before.
+    expect(docs.has(`users/${OWNER}/children/kid-x`)).toBe(false);
+    expect(docs.has(`children/${CHILD}`)).toBe(false);
+  });
+
+  it("a planted profile for a legacy child (placeholder family) does not erase it either", async () => {
+    docs.set("children/kid-legacy", { childId: "kid-legacy", familyId: "default-family" });
+    docs.set("children/kid-legacy/memoryEvents/e1", { childId: "kid-legacy", familyId: "default-family" });
+    docs.set(`users/${OWNER}/children/kid-legacy`, { id: "kid-legacy", name: "Planted" });
+    const base = await serve();
+    expect((await deleteAccount(base)).status).toBe(200);
+    expect(docs.has("children/kid-legacy")).toBe(true);
+    expect(docs.has("children/kid-legacy/memoryEvents/e1")).toBe(true);
+    expect(docs.has("erasedChildren/kid-legacy")).toBe(false);
+  });
+
   it("a second /account/delete does not 500 (critic r6 probe)", async () => {
     const base = await serve();
     const a = await deleteAccount(base);

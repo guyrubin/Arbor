@@ -5125,6 +5125,8 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         // The same per-child erase as /privacy/erase (server/childErase); the erase record goes too.
         eraseChild: async (ownerUid, childId) => childEraseTotal(await eraseChildServerData(childEraseStores, ownerUid, childId, { dropRecord: true })),
         pendingChildIds,
+        // Fails closed on a store without the owner check (never reached: firestore adapter only).
+        mayEraseChild: (u, childId) => memoryStore.mayEraseChild ? memoryStore.mayEraseChild(u, childId) : Promise.resolve(false),
         pushTokensRemove: (u) => pushTokenStore.remove(u),
         // B-DATA-01: the digest consent row holds the email address.
         digestOptInRemove: (u) => digestOptIns.remove(u),

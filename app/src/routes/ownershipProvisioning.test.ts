@@ -43,8 +43,7 @@ import { createAdminMetricsStore } from "../server/adminMetrics.js";
 import { createWaitlistStore } from "../server/waitlist.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 
-/** Pre-OWN-1 profile docs are dated before this; anything written by a test run is after it. */
-const LEGACY_CUTOFF = Date.parse("2026-12-01T00:00:00.000Z");
+/** A pre-OWN-1 child and its creator's profile; anything written by a test run is weeks later. */
 const PRE_CUTOFF = Date.parse("2026-10-15T09:00:00.000Z");
 
 // ── In-memory Firestore mock (exactly the FamilyService surface) ─────────────
@@ -114,7 +113,7 @@ class MockDb {
  *  with an in-memory ledger (appendEvent runs the same ensureChild write). */
 class TestOwnershipMemoryStore implements MemoryStore {
   readonly db = new MockDb();
-  readonly families = new FamilyService(this.db as unknown as FirebaseFirestore.Firestore, { legacyCutoffMs: LEGACY_CUTOFF });
+  readonly families = new FamilyService(this.db as unknown as FirebaseFirestore.Firestore);
   private events: MemoryLedgerEvent[] = [];
 
   async listEvents(childId?: string) {
@@ -341,6 +340,7 @@ describe("OWN-1 — 'default-family' backfill (existing accounts)", () => {
   });
 
   it("its creator's onboarding re-parents it and its ledger events survive", async () => {
+    if (!store.childDoc("kid-3")) seedLegacy("kid-3", "parent-1");
     // Unowned → the review read fails closed, for the creator too, until the claim.
     expect((await getJson(owner, "/api/memory/kid-3")).status).toBe(403);
     const res = await postJson(owner, "/api/onboarding/family-child", { childId: "kid-3" });

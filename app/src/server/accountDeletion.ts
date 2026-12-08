@@ -181,6 +181,10 @@ export interface FirestoreDeletionStores {
   /** Children this device still has an unfinished erase for, each already checked
    *  with mayEraseChild by the route (DeleteAccountModal sends them). */
   pendingChildIds?: readonly string[];
+  /** FamilyService.mayEraseChild: the owner check every per-child server erase
+   *  needs. A profile doc under users/{uid}/children is client-writable for any
+   *  id, so it is never authority to erase that id's server data. */
+  mayEraseChild: (uid: string, childId: string) => Promise<boolean>;
   pushTokensRemove: (uid: string) => Promise<void>;
   /** B-DATA-01: DigestOptInStore.remove — the same delete DELETE /digest/email-optin runs. */
   digestOptInRemove: (uid: string) => Promise<void>;
@@ -278,7 +282,18 @@ export function createFirestoreDeletionOps(
       // /privacy/erase uses (server/childErase). The client tree under
       // users/{uid} falls to userTree's recursiveDelete afterwards.
       const children = await db.collection(`users/${uid}/children`).get();
-      const ids = new Set(children.docs.map((child) => child.id));
+      // The account may write users/{uid}/children/{anyId}, so a profile doc
+      // names a child, it does not prove it is this account's: only an id this
+      // account may erase (its family's child, its family's unfinished erase, or
+      // a legacy child it provably created) reaches the server erase. For any
+      // other id only the account's own profile copy goes, with userTree.
+      const ids = new Set<string>();
+      let notOwned = 0;
+      for (const child of children.docs) {
+        if (await stores.mayEraseChild(uid, child.id)) ids.add(child.id);
+        else notOwned += 1;
+      }
+      const owned = ids.size;
       // B-GA-09 round 7: children this device still has an unfinished erase for
       // (the route checked each with mayEraseChild).
       for (const id of stores.pendingChildIds ?? []) ids.add(id);
@@ -323,8 +338,9 @@ export function createFirestoreDeletionOps(
         deleted += await stores.eraseChild(uid, childId);
         deleted += 1; // the child profile doc itself (eraseChild removes children/{id}; the users-tree copy falls to userTree)
       }
-      const left = ids.size - children.size;
-      return { deleted, note: `${children.size} child profile(s) erased${left > 0 ? `; ${left} left by an unfinished erase` : ""}${stale > 0 ? `; ${stale} stale reference(s) to another family's child removed` : ""}` };
+      if (notOwned > 0) logger.info("Account deletion removed profile copies of children it does not own; their server data is untouched", { profileCopies: notOwned });
+      const left = ids.size - owned;
+      return { deleted, note: `${owned} child profile(s) erased${left > 0 ? `; ${left} left by an unfinished erase` : ""}${notOwned > 0 ? `; ${notOwned} profile copy(ies) of a child this account does not own removed, its server data untouched` : ""}${stale > 0 ? `; ${stale} stale reference(s) to another family's child removed` : ""}` };
     },
 
     async families(uid) {

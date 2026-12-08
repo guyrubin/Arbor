@@ -219,6 +219,7 @@ describe("B-DATA-01 · digestOptIn and retentionRollups die with the account", (
     expect(fake.docs.has("digestOptIn/uid-opted")).toBe(true);
     const ops = createFirestoreDeletionOps(config, {
       eraseChild: async () => 0,
+      mayEraseChild: async () => false,
       pushTokensRemove: async () => undefined,
       digestOptInRemove: (u) => digest.remove(u),
     });
@@ -238,7 +239,7 @@ describe("B-DATA-01 · digestOptIn and retentionRollups die with the account", (
     fake.docs.set("referralGrants/uid-ref", { uid: "uid-ref", count: 2, activatedBy: ["uid-gone", "uid-y"] });
     fake.docs.set("offerRedemptions/uid-gone", { offerId: "referral_month", offerVersion: 1, via: "typed", at: "2026-10-28T09:00:00.000Z" });
     fake.docs.set("offerRedemptions/uid-y", { offerId: "referral_month", offerVersion: 1, via: "link", at: "2026-10-28T09:00:00.000Z" });
-    const ops = createFirestoreDeletionOps(config, { eraseChild: async () => 0, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined });
+    const ops = createFirestoreDeletionOps(config, { eraseChild: async () => 0, mayEraseChild: async () => false, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined });
     expect(await ops.referral("uid-gone")).toBeGreaterThanOrEqual(3);
     expect(fake.docs.has("offerRedemptions/uid-gone")).toBe(false);
     expect(fake.docs.has("referralCodes/ARBOR-AAAAAAAA")).toBe(false);
