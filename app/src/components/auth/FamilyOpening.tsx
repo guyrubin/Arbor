@@ -25,8 +25,10 @@
  * the invite panel), one compact consent line for the family, and the kept
  * receipt under the cards.
  *
- * A school-note photo (D4: read on the device, then discarded) needs on-device
- * OCR, which does not exist: text only. No briefing scheduler: no 20:00 offer. */
+ * H05 S8 (ADR 0008): "Photo or screenshot" beside the message box reads a
+ * school note's photo ON THIS PHONE (lib/noteOcr) and puts its words in the
+ * box for the parent to check; the photo is never uploaded or kept, and read()
+ * below is unchanged (it sends only the text). No briefing scheduler: no 20:00 offer. */
 import React, { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { api, EscalationRequiredError } from "../../lib/api";
@@ -42,6 +44,7 @@ import AiDisclosureLine from "../companion/AiDisclosureLine";
 import { UrgentSupport } from "../safety/UrgentSupport";
 import { PencilChip } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
+import { NotePhotoButton, withReadText } from "../familyPlan/NotePhotoButton";
 
 export type FamilyPhase = "share" | "review" | "names" | "saving";
 export const FAMILY_PHASE_STEP: Record<FamilyPhase, 1 | 2 | 3 | 4> = { share: 1, review: 2, names: 3, saving: 4 };
@@ -247,6 +250,7 @@ export function FamilyOpening({ state, controller, uid, fields, consent, onAddCh
     <label className="first-run-field">{t("fp.open.label")}
       <textarea id="family-opening-text" data-testid="family-opening-text" dir="auto" rows={6} maxLength={4000} value={text} disabled={reading}
         onChange={e => { setText(e.target.value); setCrisis(false); setFailed(false); }} /></label>
+    <NotePhotoButton lang={lang} variant="opening" disabled={reading} onText={words => { setText(current => withReadText(current, words)); setCrisis(false); setFailed(false); }} />
     <AiDisclosureLine language={lang} />
     <div className="first-run-looks"><h2 className="first-run-subhead">{t("fp.open.looks")}</h2>
       <ul>{(["dates", "bring", "pay", "forms"] as const).map(key => <li key={key}><Icon name={{ dates: "event", bring: "backpack", pay: "credit_card", forms: "assignment" }[key]} size={18} /><span>{t(`fp.open.look.${key}`)}</span></li>)}</ul>
