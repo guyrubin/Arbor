@@ -93,6 +93,9 @@ export type FamilyPlanHistoryKind =
   /** H05 S3: the adult who had an open date left the family plan; it is open again (no actor). */
   | "left";
 
+/** The role a history line keeps for an adult who left (the owner never leaves). */
+export type FormerAdultRole = "co_parent" | "carer";
+
 export interface FamilyPlanHistory {
   at: string;
   kind: FamilyPlanHistoryKind;
@@ -102,6 +105,9 @@ export interface FamilyPlanHistory {
   version?: number;
   /** The other adult the line names (uid), e.g. who was asked. */
   who?: string;
+  /** H05 S3: `by` / `who` was an adult who left the family plan; the line keeps their role only. */
+  byRole?: FormerAdultRole;
+  whoRole?: FormerAdultRole;
   /** The day/time the line names, e.g. the old time that changed. */
   date?: string;
   time?: string;
@@ -660,9 +666,12 @@ const departs = (adult: DepartingAdult, uid: unknown, grantId: unknown): boolean
   (typeof uid === "string" && uid !== FORMER_ADULT_UID && adult.uids.includes(uid))
   || (typeof grantId === "string" && !!grantId && (adult.grantIds ?? []).includes(grantId));
 
+/** The role an adult who left kept: a carer's plan uid is `carer:<grantId>`, anyone else a co-parent. */
+const formerRoleOf = (uid: string): FormerAdultRole => (uid.startsWith("carer:") ? "carer" : "co_parent");
+
 /**
  * One plan row without the departing adult: holder and request keep only the role, history
- * lines lose the uid (`by`, `who`), the usual week loses the adult's line. An open request to
+ * lines lose the uid (`by`, `who`) and keep the role (`byRole`, `whoRole`), the usual week loses the adult's line. An open request to
  * them is closed (nobody is left to answer it). The same object when the row never named them,
  * so running it twice is a no-op. Pure.
  */
@@ -718,8 +727,8 @@ export function withoutAdult<T extends { id: string }>(row: T, adult: DepartingA
       const who = departs(adult, l.who, undefined);
       if (!by && !who) return l;
       const next = { ...l };
-      if (by) delete next.by;
-      if (who) delete next.who;
+      if (by) { next.byRole = formerRoleOf(l.by as string); delete next.by; }
+      if (who) { next.whoRole = formerRoleOf(l.who as string); delete next.who; }
       return next;
     });
     changed = true;

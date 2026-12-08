@@ -42,6 +42,7 @@ const householdPlan = {
   readmitAdult: async () => undefined,
   runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
   sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
+  reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
 };
 const rows = new Map<string, FamilyPlanDate>();
 /** The child's record, which must never reach the carer. */

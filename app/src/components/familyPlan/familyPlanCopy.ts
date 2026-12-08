@@ -173,6 +173,9 @@ export interface FamilyPlanCopy {
   askOne: string;
   takeItYourself: string;
   coParent: string;
+  /** H05 S3: an adult who left the family plan, by role only, mid-sentence ("Added by a co-parent"). */
+  formerCoParent: string;
+  formerCarer: string;
   invitedNotJoined: string;
   inviteCoParent: string;
   noteTo: Fn<[string]>;
@@ -560,6 +563,8 @@ const en: FamilyPlanCopy = {
   askOne: "Ask one person",
   takeItYourself: "Take it yourself",
   coParent: "Co-parent",
+  formerCoParent: "a co-parent",
+  formerCarer: "a carer",
   invitedNotJoined: "Invited, not joined",
   inviteCoParent: "Invite a co-parent",
   noteTo: (who) => `Your note to ${who}`,
@@ -962,6 +967,8 @@ const he: FamilyPlanCopy = {
   askOne: "לבקש מאדם אחד",
   takeItYourself: "לקחת בעצמך",
   coParent: "הורה שותף",
+  formerCoParent: "הורה שותף",
+  formerCarer: "מטפל/ת",
   invitedNotJoined: "הוזמן, עוד לא הצטרף",
   inviteCoParent: "הזמנת הורה שותף",
   noteTo: (who) => `ההודעה שלך ל${who}`,

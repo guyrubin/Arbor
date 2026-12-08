@@ -83,26 +83,27 @@ export function historyLine(h: FamilyPlanHistory, item: FamilyPlanDate, c: Famil
 }
 
 function historyText(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCopy, lang: Lang, meUid: string, plan: FamilyPlanApi): string {
-  const who = (uid?: string) => {
-    if (!uid) return "";
+  const who = (uid?: string, role?: FamilyPlanHistory["byRole"]) => {
+    // H05 S3: an adult who left keeps only the role on the line ("a co-parent took it").
+    if (!uid) return role === "carer" ? c.formerCarer : role === "co_parent" ? c.formerCoParent : "";
     const adult = plan.roster.adults.find((a) => a.uid === uid) ?? (item.holder?.uid === uid ? item.holder : null) ?? (item.request?.toUid === uid ? { uid, email: item.request.toEmail } : null);
     return adult ? adultLabel(adult, meUid, c, true) : c.coParent;
   };
   const old = h.date ? whenLabel({ date: h.date, time: h.time }, lang) : "";
   switch (h.kind) {
-    case "added": return c.history.added(who(h.by));
-    case "asked": return c.history.asked(who(h.by), who(h.who));
-    case "took": return c.history.took(who(h.by));
-    case "accepted": return c.history.accepted(who(h.by), c.versionLabel(h.version ?? item.version));
-    case "declined": return c.history.declined(who(h.by));
+    case "added": return c.history.added(who(h.by, h.byRole));
+    case "asked": return c.history.asked(who(h.by, h.byRole), who(h.who, h.whoRole));
+    case "took": return c.history.took(who(h.by, h.byRole));
+    case "accepted": return c.history.accepted(who(h.by, h.byRole), c.versionLabel(h.version ?? item.version));
+    case "declined": return c.history.declined(who(h.by, h.byRole));
     case "changed": return c.history.changed(old);
     case "reminder_stopped": return c.history.reminder_stopped(old);
     // H06: a withdrawn ask names who withdrew it and from whom; a closed-by-change line has no actor.
-    case "request_closed": return h.by && h.who ? c.historyWithdrawn(who(h.by), who(h.who)) : c.history.request_closed;
-    case "prep_added": return c.history.prep_added(who(h.by));
-    case "done": return c.history.done(who(h.by));
-    case "cancelled": return c.history.cancelled(who(h.by));
-    case "edited": return c.history.edited(who(h.by));
+    case "request_closed": return (h.by || h.byRole) && (h.who || h.whoRole) ? c.historyWithdrawn(who(h.by, h.byRole), who(h.who, h.whoRole)) : c.history.request_closed;
+    case "prep_added": return c.history.prep_added(who(h.by, h.byRole));
+    case "done": return c.history.done(who(h.by, h.byRole));
+    case "cancelled": return c.history.cancelled(who(h.by, h.byRole));
+    case "edited": return c.history.edited(who(h.by, h.byRole));
     case "left": return c.history.left;
   }
 }

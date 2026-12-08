@@ -964,11 +964,34 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
           return;
         }
       }
-      const revoked = await shareStore.revoke(req.params.id, uid);
+      // A revoke that fails or finds nothing leaves the grant live: its queued removal is dropped
+      // (and if that clear is lost, the queued retry spares a grant that is still live).
+      const dropPending = async () => { for (const p of pending) await householdPlan!.clearSweep(p.sweepId).catch(() => undefined); };
+      let revoked: Awaited<ReturnType<typeof shareStore.revoke>>;
+      try {
+        revoked = await shareStore.revoke(req.params.id, uid);
+      } catch (err) {
+        await dropPending();
+        throw err;
+      }
       if (!revoked) {
-        for (const p of pending) await householdPlan!.clearSweep(p.sweepId).catch(() => undefined);
+        await dropPending();
         res.status(404).json({ error: "Share not found or not yours to revoke" });
         return;
+      }
+      if (householdPlan) {
+        // Decided again once the revoke committed: two revokes of an adult's last two grants at
+        // once each saw the other still live above; the later of them sees both revoked here.
+        // (A read that fails here is logged; the phone-alerts sweep of revoked grants catches it.)
+        try {
+          const after = await shareStore.listByOwner(uid, undefined, { includeInactive: true });
+          const ended = after.find((g) => g.id === revoked!.id) ?? revoked;
+          const covered = new Set(pending.flatMap((p) => [...p.adult.uids, ...(p.adult.grantIds ?? [])]));
+          const more = adultsLeaving([ended], after).filter((a) => ![...a.uids, ...(a.grantIds ?? [])].some((k) => covered.has(k)));
+          if (more.length) pending = [...pending, ...(await queueAdultRemovals(householdPlan, uid, more))];
+        } catch (err: any) {
+          logger.error("Share revoke: household plan re-check failed", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
+        }
       }
       if (householdPlan && pending.length) {
         const r = await runAdultRemovals(householdPlan, uid, pending);

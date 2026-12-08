@@ -304,6 +304,7 @@ describe("B-DATA-01 · digestOptIn and retentionRollups die with the account", (
         readmitAdult: async () => undefined,
         runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
         sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
+        reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
       },
     });
     const result = await ops.shares("co-1", "co@example.test");

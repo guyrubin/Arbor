@@ -34,6 +34,9 @@ const cleared: string[] = [];
 let failRemove = false;
 let failQueue = false;
 let failList = false;
+let failRevoke = false;
+/** Runs inside the store's revoke, before it commits (a parallel request landing in between). */
+let duringRevoke: (() => Promise<void>) | null = null;
 
 const grant = (id: string, childId: string): ShareGrant => ({
   id, ownerUid: OWNER, ownerEmail: null, childId, childName: null, recipientEmail: "co@example.test", role: "co_parent", scopes: [],
@@ -50,7 +53,7 @@ beforeAll(async () => {
     config,
     modelProvider: {} as unknown as ModelProvider,
     memoryStore: new LocalMemoryStore(),
-    shareStore: new Proxy({}, { get: (_t, k) => { if (k === "listByOwner" && failList) return async () => { throw new Error("synthetic read failure"); }; const v = (shareStore as any)[k]; return typeof v === "function" ? v.bind(shareStore) : v; } }) as LocalShareStore,
+    shareStore: new Proxy({}, { get: (_t, k) => { if (k === "listByOwner" && failList) return async () => { throw new Error("synthetic read failure"); }; if (k === "revoke") return async (id: string, owner: string) => { if (failRevoke) throw new Error("synthetic revoke failure"); if (duringRevoke) { const f = duringRevoke; duringRevoke = null; await f(); } return shareStore.revoke(id, owner); }; const v = (shareStore as any)[k]; return typeof v === "function" ? v.bind(shareStore) : v; } }) as LocalShareStore,
     consentStore: new LocalConsentStore(),
     framework: loadFramework(),
     entitlementStore,
@@ -68,6 +71,7 @@ beforeAll(async () => {
       readmitAdult: async () => undefined,
       runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
       sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
+      reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
     },
   }));
   await new Promise<void>((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
@@ -76,7 +80,7 @@ beforeAll(async () => {
 afterAll(async () => { await new Promise<void>((r) => server.close(() => r())); });
 beforeEach(async () => {
   shareStore = new LocalShareStore();
-  removed.length = 0; queued.length = 0; cleared.length = 0; failRemove = false; failQueue = false; failList = false;
+  removed.length = 0; queued.length = 0; cleared.length = 0; failRemove = false; failQueue = false; failList = false; failRevoke = false; duringRevoke = null;
   await shareStore.create(grant("g-a", "kid-a"));
   await shareStore.create(grant("g-b", "kid-b"));
 });
@@ -114,6 +118,24 @@ describe("H05 S3 · revoke and the household plan", () => {
     failQueue = false;
     expect((await revoke("g-b")).status).toBe(200);
     expect(removed).toHaveLength(1);
+  });
+
+  it("a revoke that fails after the removal was queued drops the queued removal (the grant is still live)", async () => {
+    await revoke("g-a");
+    failRevoke = true;
+    expect((await revoke("g-b")).status).toBe(500);
+    expect(queued).toHaveLength(1);
+    expect(cleared).toEqual(["sweep-1"]);
+    expect(removed).toEqual([]);
+    expect((await shareStore.get("g-b"))?.revokedAt).toBeFalsy();
+  });
+
+  it("two revokes at once: the one that saw the other grant live decides again after it commits and takes the adult off", async () => {
+    // g-a's revoke lands between this request's grant read and its own revoke.
+    duringRevoke = async () => { await shareStore.revoke("g-a", OWNER); };
+    expect((await revoke("g-b")).status).toBe(200);
+    expect(removed).toEqual([{ owner: OWNER, adult: { uids: [CO], grantIds: ["g-b", "g-a"] } }]);
+    expect(cleared).toEqual(["sweep-1"]);
   });
 
   it("another parent cannot revoke, and nothing is cleared", async () => {

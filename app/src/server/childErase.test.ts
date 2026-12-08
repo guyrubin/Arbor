@@ -90,6 +90,7 @@ describe("H05 S2/S3 · the household plan in the server erase", () => {
     readmitAdult: async () => undefined,
     runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
     sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
+    reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
     ...over,
   });
   const grant = (id: string, childId: string) => ({ id, ownerUid: "u1", childId, role: "co_parent", recipientUid: "co-1", recipientEmail: "co@example.test", revokedAt: null, expiresAt: null }) as never;

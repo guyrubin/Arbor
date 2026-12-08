@@ -27,7 +27,7 @@ describe("H05 S3 · withoutAdult", () => {
     const out = withoutAdult(row, { uids: [CO], grantIds: ["g-co"] }, { today: TODAY });
     expect(out.holder).toEqual({ uid: "", role: "co_parent" });
     expect(out.request).toEqual({ toUid: "", fromUid: OWNER, note: "Can you?", askedAt: ISO, forVersion: 1, status: "closed" });
-    expect(out.history).toEqual([{ at: ISO, kind: "added", by: OWNER }, { at: ISO, kind: "asked", by: OWNER }, { at: ISO, kind: "took" }]);
+    expect(out.history).toEqual([{ at: ISO, kind: "added", by: OWNER }, { at: ISO, kind: "asked", by: OWNER, whoRole: "co_parent" }, { at: ISO, kind: "took", byRole: "co_parent" }]);
     expect(JSON.stringify(out)).not.toMatch(/synthetic-co|co@example|g-co/);
     // Twice is a no-op (the same object).
     expect(withoutAdult(out, { uids: [CO], grantIds: ["g-co"] }, { today: TODAY })).toBe(out);

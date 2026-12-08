@@ -22,9 +22,13 @@
  * client) and retried by the phone-alerts job's run; the record is deleted once done.
  *
  * Every way a grant ends reaches it: the owner's revoke (queued BEFORE the revoke, so a failure
- * leaves a retry, never nothing), the carer's own done, hand-back or "can't" (server/carer.ts),
- * a grant that reaches its end date (sweepExpiredGrants, run by the phone-alerts job; a carer's
- * end follows the live date), account deletion and child erase.
+ * leaves a retry, never nothing; decided again once the revoke commits, so two revokes at once
+ * cannot both miss the last grant), the carer's own done, hand-back or "can't" (server/carer.ts),
+ * a grant that reaches its end date or is revoked (sweepExpiredGrants, run by the phone-alerts
+ * job, pages the 45-day window; a carer's end follows the live date), account deletion and child
+ * erase. A queued removal only ever takes off grants that really ended (a revoke that failed
+ * after queueing leaves a live grant, which the retry spares). Adults who left before this
+ * shipped are taken off once by scripts/household-plan-backfill.mts (reconcileOwner).
  *
  * The removal first records the adult in users/{owner}/scopeMigrations/departed (one-way keys,
  * lib/familyPlan/model.ts withoutDeparted), so an owner's device that writes a row from an older
@@ -63,14 +67,18 @@ export interface HouseholdPlanLifecycle {
   readmitAdult(ownerUid: string, uid: string): Promise<void>;
   /** Retries queued removals; returns how many finished. */
   runQueuedSweeps(limit?: number): Promise<{ done: number; failed: number }>;
-  /** S3: co-parent and carer grants that reached their end date take their adult off. */
+  /** S3: co-parent and carer grants that ended (end date reached, or revoked) in the lookback take their adult off. */
   sweepExpiredGrants(now?: number, limit?: number): Promise<{ grants: number; adults: number; queued: number }>;
+  /** S3 backfill: every adult whose grants from the owner have all ended comes off (any age); `dryRun` only counts. */
+  reconcileOwner(ownerUid: string, now?: number, dryRun?: boolean): Promise<{ adults: number; rewritten: number }>;
 }
 
 /** A queued sweep this young is left alone: the revoke that queued it may still be running it. */
 export const SWEEP_GRACE_MS = 5 * 60_000;
 /** How far back the expiry sweep looks (a job down for longer still catches up within it). */
 export const EXPIRY_LOOKBACK_DAYS = 45;
+/** The sweep pages through the window (a swept or skipped grant never starves a newer one); at most this many pages a run. */
+export const SWEEP_MAX_PAGES = 25;
 
 export const ADULT_SWEEPS_COLLECTION = "householdAdultSweeps";
 
@@ -235,11 +243,25 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
   private async stillLive(ownerUid: string, uids: readonly string[], now: number): Promise<Set<string>> {
     const live = new Set<string>();
     for (const uid of uids) {
-      if (uid.startsWith("carer:")) continue; // one grant, one carer: never re-granted
+      if (uid.startsWith("carer:")) continue; // one grant, one carer: never re-granted (its grant is checked by id)
       const snap = await this.db.collection("shares").where("ownerUid", "==", ownerUid).where("recipientUid", "==", uid).get();
       if (snap.docs.some((d) => { const g = d.data() as ShareGrant; return (g.role === "co_parent" || g.role === "carer") && isShareActive(g, now); })) live.add(uid);
     }
     return live;
+  }
+
+  /**
+   * Is this grant's access still on? Revoked: no. A carer's (not revoked) ends two days after
+   * the task's LIVE date (the owner may have moved it); any other grant by its stored end.
+   */
+  private async grantLive(g: ShareGrant, now: number): Promise<boolean> {
+    if (g.revokedAt) return false;
+    if (g.role === "carer" && g.taskId && g.ownerUid) {
+      const row = (await findPlanDate(this.db, g.ownerUid, g.childId, g.taskId)).item;
+      const end = row ? carerEndsAt(row.date, g.createdAt) : null;
+      if (end) return Date.parse(end) > now;
+    }
+    return isShareActive(g, now);
   }
 
   async runQueuedSweeps(limit = 20, now = Date.now()): Promise<{ done: number; failed: number }> {
@@ -253,9 +275,18 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
       if (typeof v.queuedAt === "string" && now - Date.parse(v.queuedAt) < SWEEP_GRACE_MS) continue;
       try {
         if (typeof v.ownerUid === "string" && v.ownerUid) {
-          // An adult invited again and accepted since is live: only their old grants' rows go.
-          const live = await this.stillLive(v.ownerUid, strings(v.uids), now);
-          await this.removeAdult(v.ownerUid, { uids: strings(v.uids).filter((u) => !live.has(u)), grantIds: strings(v.grantIds) });
+          // Only what has really ended goes. A grant still live (a revoke that failed after the
+          // removal was queued, a 404 whose clear was lost) keeps its id, and its carer's uid;
+          // an adult invited again and accepted since keeps their uid (their old grants' rows go).
+          const liveGrants = new Set<string>();
+          for (const id of strings(v.grantIds)) {
+            const g = await this.db.collection("shares").doc(id).get();
+            if (g.exists && (await this.grantLive({ ...(g.data() as ShareGrant), id }, now))) liveGrants.add(id);
+          }
+          const liveUids = await this.stillLive(v.ownerUid, strings(v.uids), now);
+          const uids = strings(v.uids).filter((u) => !liveUids.has(u) && !(u.startsWith("carer:") && liveGrants.has(u.slice("carer:".length))));
+          const grantIds = strings(v.grantIds).filter((id) => !liveGrants.has(id));
+          if (uids.length + grantIds.length > 0) await this.removeAdult(v.ownerUid, { uids, grantIds });
         }
         await d.ref.delete();
         done += 1;
@@ -266,39 +297,59 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     return { done, failed };
   }
 
+  /** Every grant of the owner's, with its id. */
+  private async ownerGrants(ownerUid: string): Promise<ShareGrant[]> {
+    return (await this.db.collection("shares").where("ownerUid", "==", ownerUid).get()).docs.map((d) => ({ ...(d.data() as ShareGrant), id: (d.data() as ShareGrant).id ?? d.id }));
+  }
+
   async sweepExpiredGrants(now = Date.now(), limit = 200): Promise<{ grants: number; adults: number; queued: number }> {
     const nowIso = new Date(now).toISOString();
     const since = new Date(now - EXPIRY_LOOKBACK_DAYS * 86_400_000).toISOString();
-    const snap = await this.db.collection("shares").where("expiresAt", ">=", since).where("expiresAt", "<", nowIso).orderBy("expiresAt").limit(limit).get();
-    const due: Array<{ grant: ShareGrant; ref: DocumentReference }> = [];
-    for (const d of snap.docs) {
-      const g = { ...(d.data() as ShareGrant), id: (d.data() as ShareGrant).id ?? d.id };
-      // A revoked co-parent grant was handled by the revoke (queued first). A carer grant the carer
-      // ended themselves is revoked in their own transaction (server/carer.ts): swept here too,
-      // so a removal that could not even be queued then still happens (it is idempotent).
-      if ((g.role !== "co_parent" && g.role !== "carer") || (g.role === "co_parent" && g.revokedAt) || (g as ShareGrant & { householdSweptAt?: string }).householdSweptAt || !g.ownerUid) continue;
-      if (g.role === "carer" && g.taskId) {
-        // A carer's access ends two days after the task's LIVE date (the owner may have moved it).
-        const row = (await findPlanDate(this.db, g.ownerUid, g.childId, g.taskId)).item;
-        const end = row ? carerEndsAt(row.date, g.createdAt) : null;
-        if (end && Date.parse(end) > now) continue;
+    const due = new Map<string, { grant: ShareGrant; ref: DocumentReference }>();
+    // Grants that reached their end date, and grants revoked (a revoke handles its own removal, but
+    // two revokes of an adult's last two grants at once can each see the other still live): both
+    // windows are paged, so grants already swept or skipped never crowd out a newer one.
+    for (const field of ["expiresAt", "revokedAt"] as const) {
+      let after: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+      for (let page = 0; page < SWEEP_MAX_PAGES; page += 1) {
+        let q = this.db.collection("shares").where(field, ">=", since).where(field, "<", nowIso).orderBy(field).limit(limit);
+        if (after) q = q.startAfter(after);
+        const snap = await q.get();
+        for (const d of snap.docs) {
+          const g = { ...(d.data() as ShareGrant), id: (d.data() as ShareGrant).id ?? d.id };
+          if ((g.role !== "co_parent" && g.role !== "carer") || (g as ShareGrant & { householdSweptAt?: string }).householdSweptAt || !g.ownerUid || due.has(g.id)) continue;
+          // A carer whose date the owner moved later is still on: swept once their live end passes.
+          if (await this.grantLive(g, now)) continue;
+          due.set(g.id, { grant: g, ref: d.ref });
+        }
+        if (snap.docs.length < limit) break;
+        after = snap.docs[snap.docs.length - 1];
       }
-      due.push({ grant: g, ref: d.ref });
     }
     const byOwner = new Map<string, Array<{ grant: ShareGrant; ref: DocumentReference }>>();
-    for (const x of due) byOwner.set(x.grant.ownerUid, [...(byOwner.get(x.grant.ownerUid) ?? []), x]);
+    for (const x of due.values()) byOwner.set(x.grant.ownerUid, [...(byOwner.get(x.grant.ownerUid) ?? []), x]);
     let adults = 0;
     let queued = 0;
     for (const [ownerUid, list] of byOwner) {
-      const all = (await this.db.collection("shares").where("ownerUid", "==", ownerUid).get()).docs.map((d) => ({ ...(d.data() as ShareGrant), id: (d.data() as ShareGrant).id ?? d.id }));
-      const leaving = adultsLeaving(list.map((x) => x.grant), all, now);
+      const leaving = adultsLeaving(list.map((x) => x.grant), await this.ownerGrants(ownerUid), now);
       const r = await removeAdultsOrQueue(this, ownerUid, leaving);
       adults += leaving.length;
       queued += r.queued;
       // Done (or queued): the grant is not swept again.
       for (const x of list) await x.ref.set({ householdSweptAt: nowIso }, { merge: true });
     }
-    return { grants: due.length, adults, queued };
+    return { grants: due.size, adults, queued };
+  }
+
+  async reconcileOwner(ownerUid: string, now = Date.now(), dryRun = false): Promise<{ adults: number; rewritten: number }> {
+    const all = await this.ownerGrants(ownerUid);
+    const ended: ShareGrant[] = [];
+    for (const g of all) if ((g.role === "co_parent" || g.role === "carer") && !(await this.grantLive(g, now))) ended.push(g);
+    const leaving = adultsLeaving(ended, all, now);
+    if (dryRun) return { adults: leaving.length, rewritten: 0 };
+    let rewritten = 0;
+    for (const adult of leaving) rewritten += await this.removeAdult(ownerUid, adult);
+    return { adults: leaving.length, rewritten };
   }
 }
 
@@ -365,5 +416,6 @@ export function createHouseholdPlanLifecycle(config: ArborConfig): HouseholdPlan
     readmitAdult: (o, u) => get().readmitAdult(o, u),
     runQueuedSweeps: (n) => get().runQueuedSweeps(n),
     sweepExpiredGrants: (now, n) => get().sweepExpiredGrants(now, n),
+    reconcileOwner: (o, now, dry) => get().reconcileOwner(o, now, dry),
   };
 }
