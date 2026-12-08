@@ -117,43 +117,100 @@ const namePattern = (name: string) => {
   return new RegExp(`(?:(?<![\\p{L}\\p{M}\\p{N}_])|(?<=\\\\[nrt]))${prefix}${escapeRegExp(name)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu");
 };
 
+/** One household child: its stored name and, for a Hebrew-named child, the English spelling the parent typed (B-KID-168). */
+export type HouseholdChildName = string | { name?: string | null; nameLatin?: string | null } | null | undefined;
+
+/** Surname and other single-word forms shorter than this are not redacted on their own (they would shred ordinary words). */
+const MIN_SOLO_FORM = 2;
+
+const tidy = (raw: string | null | undefined) => (raw || "").trim().replace(/\s+/g, " ");
+
+/**
+ * The forms a note may use for one stored name: the whole name, its first
+ * word, every run of two or more adjacent words ("Maya Rose", "Rose Example")
+ * and first + last ("Maya Example" for "Maya Rose Example").
+ */
+const childForms = (full: string): string[] => {
+  const words = full.split(" ");
+  const forms = [full, words[0]];
+  for (let i = 0; i < words.length; i++) for (let j = i + 2; j <= words.length; j++) forms.push(words.slice(i, j).join(" "));
+  if (words.length > 2) forms.push(`${words[0]} ${words[words.length - 1]}`);
+  return [...new Set(forms)].filter((f) => f.length >= MIN_SOLO_FORM);
+};
+
+/** The last word of a multi-word name, as a family surname (none for a one-word name). */
+const surnameOf = (raw: string | null | undefined) => {
+  const words = tidy(raw).split(" ");
+  const last = words.length > 1 ? words[words.length - 1] : "";
+  return last.length >= MIN_SOLO_FORM ? last : "";
+};
+
 /**
  * H05 S7: the family-plan extract reads a whole household's message (a photo
  * of a school note names siblings too), so every household child is redacted,
- * not only the one the client named. Each CHILD gets one alias covering both
- * the full name and its first word ("Maya Example" and "Maya"), so a surname
- * never survives next to an alias. The named child (or, with none, the first
- * listed) is [Child]; each other child is [Child 2], [Child 3]… All forms of
- * all children are applied longest-first. Restoring gives the named child the
- * name the client sent and each other child its first name. Names shorter than
- * two characters are skipped, as in createRedaction. Pure.
+ * not only the one the client named. Each CHILD gets one alias covering every
+ * form of its stored name and of its Latin spelling (childForms: the whole
+ * name, its first word, adjacent-word runs and first + last), so "Maya Example",
+ * "Maya Rose", "Maya" and "Noa" for "נועה" all become that child's alias. The
+ * named child (or, with none, the first listed) is [Child]; each other child is
+ * [Child 2], [Child 3]… A surname standing alone ("the Example family",
+ * "משפחת כהן") becomes [Family] ([Family 2]… for a second surname): the last
+ * word of each multi-word child name, plus `familyNames` (the signed-in
+ * parent's own name, whose last word is the family surname when the household
+ * stores first names only). All forms are applied longest-first. Restoring
+ * gives the named child the name the client sent, each other child its first
+ * name and each [Family] its surname. Forms shorter than two characters are
+ * skipped, as in createRedaction. Pure.
  */
-export const createHouseholdRedaction = (childName: string | null | undefined, householdNames: readonly (string | null | undefined)[] = []): RedactionContext => {
+export const createHouseholdRedaction = (
+  childName: string | null | undefined,
+  householdNames: readonly HouseholdChildName[] = [],
+  familyNames: readonly (string | null | undefined)[] = [],
+): RedactionContext => {
   type Child = { forms: string[]; keys: Set<string>; restoreAs: string };
   const children: Child[] = [];
-  for (const raw of [childName, ...householdNames]) {
-    const full = (raw || "").trim().replace(/\s+/g, " ");
-    if (full.length < 2) continue;
-    const first = full.split(" ")[0];
-    const forms = [...new Set([full, first])].filter((f) => f.length >= 2);
+  const surnames: string[] = [];
+  const addSurname = (raw: string | null | undefined) => {
+    const s = surnameOf(raw);
+    if (s && !surnames.some((x) => x.toLocaleLowerCase() === s.toLocaleLowerCase())) surnames.push(s);
+  };
+  const entries: { names: string[] }[] = [childName, ...householdNames].map((entry) => {
+    const names = typeof entry === "string" ? [tidy(entry)] : entry ? [tidy(entry.name), tidy(entry.nameLatin)] : [];
+    return { names: names.filter((n) => n.length >= MIN_SOLO_FORM) };
+  });
+  for (const { names } of entries) {
+    if (!names.length) continue;
+    for (const n of names) addSurname(n);
+    const forms = [...new Set(names.flatMap(childForms))];
     const keys = forms.map((f) => f.toLocaleLowerCase());
-    // The same child under another form (the client sent "Maya", the household lists "Maya Example").
+    // The same child under another form (the client sent "Maya", the household
+    // lists "Maya Example"; or the client sent "Noa" for the stored "נועה").
     const same = children.find((c) => keys.some((k) => c.keys.has(k)));
     if (same) {
       for (const f of forms) if (!same.keys.has(f.toLocaleLowerCase())) { same.forms.push(f); same.keys.add(f.toLocaleLowerCase()); }
       continue;
     }
-    children.push({ forms, keys: new Set(keys), restoreAs: children.length === 0 ? full : first });
+    children.push({ forms, keys: new Set(keys), restoreAs: children.length === 0 ? names[0] : names[0].split(" ")[0] });
   }
+  for (const n of familyNames) addSurname(n);
+  // A child's own name form wins over a surname with the same spelling.
+  const familyForms = surnames.filter((s) => !children.some((c) => c.keys.has(s.toLocaleLowerCase())));
   const named = children[0]?.restoreAs ?? null;
   const base = createRedaction(named);
   const contactOnly = createRedaction(null);
-  if (children.length === 0) return base;
-  const patterns = children
-    .flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]`, re: namePattern(form) })))
-    // Longest first, so "Maya Example" goes whole before "Maya" can split it.
+  if (children.length === 0 && familyForms.length === 0) return base;
+  const familyAlias = (i: number) => (i === 0 ? "[Family]" : `[Family ${i + 1}]`);
+  const patterns = [
+    ...children.flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]` }))),
+    ...familyForms.map((form, i) => ({ form, alias: familyAlias(i) })),
+  ]
+    .map((p) => ({ ...p, re: namePattern(p.form) }))
+    // Longest first, so "Maya Example" goes whole before "Maya" or "Example" can split it.
     .sort((a, b) => b.form.length - a.form.length);
-  const backs = children.slice(1).map((c, i) => ({ name: c.restoreAs, re: new RegExp(`\\[\\s*child\\s*${i + 2}\\s*\\]`, "gi") }));
+  const backs = [
+    ...children.slice(1).map((c, i) => ({ name: c.restoreAs, re: new RegExp(`\\[\\s*child\\s*${i + 2}\\s*\\]`, "gi") })),
+    ...familyForms.map((name, i) => ({ name, re: new RegExp(i === 0 ? "\\[\\s*family\\s*\\]" : `\\[\\s*family\\s*${i + 1}\\s*\\]`, "gi") })),
+  ];
   const redact = (text: string) => {
     if (!text) return text;
     let out = text;

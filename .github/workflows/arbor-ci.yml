@@ -296,7 +296,7 @@ jobs:
       # (API stubbed, production CSP): a synthetic EN and HE note's words land in the
       # message box; no other origin, no image bytes in any request (extract is JSON
       # text), nothing stored, no worker left.
-      - name: Verify the built Family plan reads a note photo on this phone (offline, EN/HE)
+      - name: Verify the built Family plan reads a note photo on this device (offline, EN/HE)
         run: npx tsx scripts/note-ocr-plan-browser.mts
       - name: Verify closing voice review in English and Hebrew (offline)
         run: node scripts/voice-close-browser.mjs

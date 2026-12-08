@@ -14,9 +14,12 @@
  * running with no handle to end it. With the handle in hand first, every
  * worker is ended, whatever happens to the download.
  *
- * Getting the engine ready downloads its files (about 7 MB, never precached),
- * so it has its own, shorter limit: a lost connection there is "network", told
- * apart from a picture the engine could not read. A file the server answers
+ * Getting the engine ready downloads its files (about 7.5 MB on the first
+ * read, never precached), so it has its own limit, a STALL limit: it restarts
+ * whenever the engine reports loading progress, so a slow but moving download
+ * finishes (a fixed wall-clock limit would fail a slow link on every retry,
+ * since an aborted download is not cached). A load that stalls, or a lost
+ * connection, is "network", told apart from a picture the engine could not read. A file the server answers
  * with an error (missing, or an old version after an upgrade) is "failed", not
  * "network": the parent's connection is fine. Offline at the start is
  * "network" at once. The caller can cancel with an AbortSignal.
@@ -27,7 +30,7 @@
  */
 import { OCR_ASSET_BASE } from "./manifest";
 import { clearCanvas, decodeNoteImage, NoteDecodeError, type DecodeFailure } from "./decode";
-import { firstPassLangs, needsHebrewPass, type OcrLangs } from "./language";
+import { ocrLangsFor, type OcrLangs } from "./language";
 import { normaliseNoteText } from "./normalise";
 
 export type NoteReadOutcome = "ok" | "empty" | "failed" | "network" | "cancelled";
@@ -39,8 +42,12 @@ export interface NoteReadResult {
   reason?: DecodeFailure | "engine" | "timeout" | "offline" | "load-timeout" | "load-network" | "load-failed" | "cancelled";
 }
 
-/** The worker options: same-origin files only, nothing kept on the device. */
-export function workerOptions(origin: string = typeof location !== "undefined" ? location.origin : "") {
+/**
+ * The worker options: same-origin files only, nothing kept on the device.
+ * `onProgress` is told only THAT the engine reported progress (it restarts the
+ * load's stall limit); the engine's messages are never read or logged.
+ */
+export function workerOptions(origin: string = typeof location !== "undefined" ? location.origin : "", onProgress?: () => void) {
   const base = `${origin}${OCR_ASSET_BASE}`;
   return {
     workerPath: `${base}worker.min.js`,
@@ -50,7 +57,7 @@ export function workerOptions(origin: string = typeof location !== "undefined" ?
     workerBlobURL: false,
     cacheMethod: "none",
     gzip: true,
-    logger: () => {},
+    logger: () => { onProgress?.(); },
     errorHandler: () => {},
   };
 }
@@ -67,8 +74,13 @@ export interface ReadDeps {
   decode: (file: File) => Promise<HTMLCanvasElement>;
   /** Limit for each recognition pass. */
   timeoutMs: number;
-  /** Limit for getting the engine and its language data ready (each load). */
-  loadTimeoutMs: number;
+  /**
+   * Stall limit for getting the engine and its language data ready: a load
+   * fails as "network" only after this long with no progress from the engine.
+   * The core (3.9 MB) reports no progress while it downloads, so this is also
+   * its whole limit: 90 s is about 350 kbit/s sustained.
+   */
+  loadStallMs: number;
   /** false when the device says it is offline. */
   online: () => boolean;
   signal?: AbortSignal;
@@ -83,7 +95,7 @@ const defaultDeps = (): ReadDeps => ({
   },
   decode: (file) => decodeNoteImage(file),
   timeoutMs: 60_000,
-  loadTimeoutMs: 25_000,
+  loadStallMs: 90_000,
   online: () => (typeof navigator === "undefined" || navigator.onLine !== false),
 });
 
@@ -108,7 +120,7 @@ export function loadFailureReason(error: unknown): "load-network" | "load-failed
 
 export async function readNoteImage(file: File, uiLang: "en" | "he", deps: Partial<ReadDeps> = {}): Promise<NoteReadResult> {
   const d = { ...defaultDeps(), ...deps };
-  let langs: OcrLangs = firstPassLangs(uiLang);
+  const langs: OcrLangs = ocrLangsFor(uiLang);
   if (d.signal?.aborted) return { outcome: "cancelled", text: "", truncated: false, langs, reason: "cancelled" };
   if (!d.online()) return { outcome: "network", text: "", truncated: false, langs, reason: "offline" };
 
@@ -123,35 +135,42 @@ export async function readNoteImage(file: File, uiLang: "en" | "he", deps: Parti
   });
   cancelled.catch(() => undefined);
   /** One step under its own limit, and under the caller's cancel. */
-  const step = <T,>(p: Promise<T>, ms: number, reason: "timeout" | "load-timeout") => {
+  const step = <T,>(p: Promise<T>, ms: number, reason: "timeout") => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Stop(reason)), ms); timers.add(timer); });
     return Promise.race([p, limit, cancelled]).finally(() => { clearTimeout(timer); if (timer) timers.delete(timer); });
   };
+  /** Restarts the running load's stall limit; set while a load step runs. */
+  let progressed: (() => void) | undefined;
+  /** One loading step under the stall limit (restarted on the engine's progress), and under the caller's cancel. */
+  const loadStep = <T,>(p: Promise<T>) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_, reject) => {
+      const arm = () => {
+        if (timer) { clearTimeout(timer); timers.delete(timer); }
+        timer = setTimeout(() => reject(new Stop("load-timeout")), d.loadStallMs);
+        timers.add(timer);
+      };
+      arm();
+      progressed = arm;
+    });
+    return Promise.race([p, limit, cancelled]).finally(() => { progressed = undefined; clearTimeout(timer); if (timer) timers.delete(timer); });
+  };
   // A canvas or worker that arrives after the read has ended is zeroed / ended when it does.
   const end = (w: OcrWorker | null) => { if (w) void w.terminate().catch(() => undefined); };
-  /** Load language data into the worker, under the load limit. */
+  /** Load language data into the worker, under the stall limit. */
   const load = (w: OcrWorker, l: OcrLangs) =>
-    step(w.reinitialize(l, LSTM_ONLY).catch((error: unknown) => { throw new LoadError(loadFailureReason(error)); }), d.loadTimeoutMs, "load-timeout");
+    loadStep(w.reinitialize(l, LSTM_ONLY).catch((error: unknown) => { throw new LoadError(loadFailureReason(error)); }));
 
   try {
     const decoding = d.decode(file);
     decoding.then((c) => { canvas = c; if (finished) clearCanvas(c); }, () => undefined);
     const image = await step(decoding, d.timeoutMs, "timeout");
-    const creating = d.createWorker(LSTM_ONLY, workerOptions());
+    const creating = d.createWorker(LSTM_ONLY, workerOptions(undefined, () => progressed?.()));
     creating.then((w) => { worker = w; if (finished) end(w); }, () => undefined);
-    const w = await step(creating, d.loadTimeoutMs, "load-timeout");
+    const w = await loadStep(creating);
     await load(w, langs);
-    let page = (await step(w.recognize(image), d.timeoutMs, "timeout")).data;
-    if (langs === "eng" && needsHebrewPass(page.text, page.confidence)) {
-      const first = page;
-      langs = "heb+eng";
-      await load(w, langs);
-      const second = (await step(w.recognize(image), d.timeoutMs, "timeout")).data;
-      // Keep the Hebrew pass unless it read clearly less than the English one.
-      page = second.text.trim() && second.confidence + 5 >= first.confidence ? second : first;
-      if (page === first) langs = "eng";
-    }
+    const page = (await step(w.recognize(image), d.timeoutMs, "timeout")).data;
     const { text, truncated } = normaliseNoteText(page.text, uiLang);
     return { outcome: text.trim() ? "ok" : "empty", text, truncated, langs };
   } catch (error) {

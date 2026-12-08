@@ -23,18 +23,18 @@ describe("NotePhotoButton markup", () => {
     expect(html).not.toMatch(/<img|blob:/);
   });
 
-  it("says, in English and Hebrew, that the photo is read on this phone and not saved or sent", () => {
+  it("says, in English and Hebrew, that the photo is read on this device and not saved or sent", () => {
     const en = text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} />));
     expect(en).toContain("Photo or screenshot");
-    expect(en).toContain("It's read on this phone; the photo is not saved or sent.");
+    expect(en).toContain("It's read on this device; the photo is not saved or sent.");
     const he = text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} />));
     expect(he).toContain("תמונה או צילום מסך");
-    expect(he).toContain("היא נקראת בטלפון הזה; התמונה לא נשמרת ולא נשלחת.");
+    expect(he).toContain("היא נקראת במכשיר הזה; התמונה לא נשמרת ולא נשלחת.");
   });
 
-  it("shows 'Reading on this phone…' while it reads, in both languages", () => {
-    expect(text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("Reading on this phone…");
-    expect(text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("קורא בטלפון הזה…");
+  it("shows 'Reading on this device…' while it reads, in both languages", () => {
+    expect(text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("Reading on this device…");
+    expect(text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("קורא במכשיר הזה…");
   });
 
   it("after a read: check the words, remove other people's names, and the truncation line", () => {
@@ -68,12 +68,12 @@ describe("NotePhotoButton markup", () => {
     expect(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} />)).not.toContain("note-photo-cancel");
   });
 
-  it("says a connection is needed (not 'try a screenshot') when the engine could not get ready", () => {
+  it("says the connection is slow or offline (not 'try a screenshot') when the engine could not get ready", () => {
     const en = text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "network" }} />));
-    expect(en).toContain("needs an internet connection");
+    expect(en).toContain("the connection is slow or offline");
     expect(en).not.toContain("screenshot instead");
     const he = text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} initialStatus={{ at: "network" }} />));
-    expect(he).toContain("צריך חיבור לאינטרנט");
+    expect(he).toContain("החיבור לאינטרנט איטי או מנותק");
     expect(he).not.toContain("נסו צילום מסך");
   });
 
@@ -85,14 +85,14 @@ describe("NotePhotoButton markup", () => {
 });
 
 describe("readPickedNote", () => {
-  const ok = (over: Partial<NoteReadResult> = {}): NoteReadResult => ({ outcome: "ok", text: "Trip on 14/03 at 08:15", truncated: false, langs: "eng", ...over });
+  const ok = (over: Partial<NoteReadResult> = {}): NoteReadResult => ({ outcome: "ok", text: "Trip on 14/03 at 08:15", truncated: false, langs: "heb+eng", ...over });
 
   it("hands the words to the caller and sends only {outcome, lang}", async () => {
     const onText = vi.fn();
     const status = await readPickedNote(file(), "en", async () => ok(), onText);
     expect(onText).toHaveBeenCalledWith("Trip on 14/03 at 08:15");
     expect(status).toEqual({ at: "done", truncated: false });
-    expect(tracked).toEqual([{ event: "family_plan_photo_read", props: { outcome: "ok", lang: "eng" } }]);
+    expect(tracked).toEqual([{ event: "family_plan_photo_read", props: { outcome: "ok", lang: "heb+eng" } }]);
   });
 
   it("reports truncation", async () => {
@@ -114,16 +114,16 @@ describe("readPickedNote", () => {
 describe("readPickedNote: connection and cancel", () => {
   it("shows the connection state for 'network' and goes back to idle on 'cancelled'", async () => {
     const onText = vi.fn();
-    const res = (outcome: NoteReadResult["outcome"]): NoteReadResult => ({ outcome, text: "", truncated: false, langs: "eng" });
+    const res = (outcome: NoteReadResult["outcome"]): NoteReadResult => ({ outcome, text: "", truncated: false, langs: "heb+eng" });
     expect(await readPickedNote(file(), "en", async () => res("network"), onText)).toEqual({ at: "network" });
     expect(await readPickedNote(file(), "en", async () => res("cancelled"), onText)).toEqual({ at: "idle" });
     expect(onText).not.toHaveBeenCalled();
-    expect(tracked.map((e) => e.props)).toEqual([{ outcome: "network", lang: "eng" }, { outcome: "cancelled", lang: "eng" }]);
+    expect(tracked.map((e) => e.props)).toEqual([{ outcome: "network", lang: "heb+eng" }, { outcome: "cancelled", lang: "heb+eng" }]);
   });
 
   it("passes the cancel signal to the reader", async () => {
     const controller = new AbortController();
-    const read = vi.fn(async () => ({ outcome: "cancelled" as const, text: "", truncated: false, langs: "eng" as const }));
+    const read = vi.fn(async () => ({ outcome: "cancelled" as const, text: "", truncated: false, langs: "heb+eng" as const }));
     await readPickedNote(file(), "en", read, () => {}, controller.signal);
     expect(read).toHaveBeenCalledWith(expect.any(File), "en", controller.signal);
   });

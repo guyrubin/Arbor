@@ -1,5 +1,5 @@
 /** H05 (ADR 0008): "Photo or screenshot" — a school note read as text ON THIS
- * PHONE, then put into the message box for the parent to check and edit.
+ * DEVICE, then put into the message box for the parent to check and edit.
  *
  *  - `<input type="file" accept="image/*">` with NO `capture` attribute: on
  *    Android the Capacitor shell offers the photo library / picker only (an
@@ -11,8 +11,8 @@
  *    worker before the text comes back. Nothing is uploaded: the words go to
  *    Arbor only when the parent taps Read (the unchanged extract route).
  *  - One counts-only event: family_plan_photo_read { outcome, lang }.
- *  - A read can be stopped. A lost connection while the engine gets ready
- *    says so ("needs a connection"), not "try a screenshot".
+ *  - A read can be stopped. A slow or lost connection while the engine gets
+ *    ready says so ("the connection is slow or offline"), not "try a screenshot".
  *  - Not shown in the native iOS/Android apps (`native`): the engine's worker,
  *    3.9 MB core and language data have not yet been proven to load from
  *    capacitor://localhost / https://localhost (ADR 0008, native spike open).
@@ -23,6 +23,7 @@ import { translate } from "../../lib/i18n";
 import { isNativePlatform } from "../../lib/runtime";
 import { Icon } from "../ui/Icon";
 import type { NoteReadOutcome, NoteReadResult } from "../../lib/noteOcr/readNoteImage";
+import { NOTE_OCR_LANGS } from "../../lib/noteOcr/language";
 
 export type NotePhotoStatus = { at: "idle" } | { at: "reading" } | { at: "done"; truncated: boolean } | { at: "empty" } | { at: "failed" } | { at: "network" };
 type Read = (file: File, lang: "en" | "he", signal?: AbortSignal) => Promise<NoteReadResult>;
@@ -37,7 +38,7 @@ export async function readPickedNote(file: File, lang: "en" | "he", read: Read, 
   try {
     result = await read(file, lang, signal);
   } catch {
-    result = { outcome: "failed", text: "", truncated: false, langs: lang === "he" ? "heb+eng" : "eng" };
+    result = { outcome: "failed", text: "", truncated: false, langs: NOTE_OCR_LANGS };
   }
   track("family_plan_photo_read", { outcome: outcomeProp(result.outcome), lang: langProp(result.langs) });
   if (result.outcome === "ok" && result.text.trim()) {

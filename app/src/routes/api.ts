@@ -2601,11 +2601,14 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     try {
       const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines, language: lang });
       // H05 S7: every household child's name is redacted (a school note, or its
-      // photo read on the phone, names siblings too), not only the one sent.
+      // photo read on the device, names siblings too), not only the one sent.
       // A failed read keeps the client's name only; the request still runs.
       const uid = (req as any).user?.uid as string | undefined;
-      const household = uid ? await householdNames(uid).catch(() => { logger.warn("Arbor family-plan extract: household names unavailable", { requestId: requestIdOf(req) }); return [] as string[]; }) : [];
-      const privacy = createHouseholdRedaction(typeof childName === "string" ? childName : undefined, household);
+      const household = uid ? await householdNames(uid).catch(() => { logger.warn("Arbor family-plan extract: household names unavailable", { requestId: requestIdOf(req) }); return []; }) : [];
+      // The signed-in parent's own name (from the verified token) gives the
+      // family surname when the household stores first names only.
+      const parentName = (req as any).user?.name as string | undefined;
+      const privacy = createHouseholdRedaction(typeof childName === "string" ? childName : undefined, household, [parentName]);
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
         eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },

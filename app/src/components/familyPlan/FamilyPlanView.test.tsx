@@ -219,8 +219,8 @@ describe("FAMILY-04 · a read reviewed inline on desk", () => {
     expect(open).toContain('id="fp-message"');
     expect(renderToStaticMarkup(<ReviewSheet open={false} inline onClose={() => {}} plan={plan} lang="en" c={familyPlanCopy.en} onSafety={() => {}} />)).toBe("");
   });
-  // H05 S7 (ADR 0008): "Photo or screenshot" sits under the message box, read on this phone, with the AI line still shown.
-  it.each(["en", "he"] as const)("the paste step offers a photo or screenshot, read on this phone (%s)", (lang) => {
+  // H05 S7 (ADR 0008): "Photo or screenshot" sits under the message box, read on this device, with the AI line still shown.
+  it.each(["en", "he"] as const)("the paste step offers a photo or screenshot, read on this device (%s)", (lang) => {
     const html = renderToStaticMarkup(<ReviewSheet open inline onClose={() => {}} plan={plan} lang={lang} c={familyPlanCopy[lang]} onSafety={() => {}} />).replace(/&#x27;/g, "'");
     expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="image\/\*"/);
     expect(html).not.toMatch(/capture=/);

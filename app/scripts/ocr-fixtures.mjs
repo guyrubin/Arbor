@@ -9,8 +9,13 @@
  * keywords:    a few words the extract step relies on.
  * style: light (screenshot) · dark (dark-mode screenshot) · chat (bubbles
  * with timestamps) · paper (printed note, slightly skewed, warm paper).
+ * lang: the note's main language (its direction and the normaliser's);
+ * ui: the interface language the parent reads it in (default: lang). The
+ * eval reads each note with the languages the app picks for `ui`
+ * (src/lib/noteOcr/language.ts ocrLangsFor), so an English interface with a
+ * Hebrew or mixed note is exercised (the "mix-" items, also in --quick).
  *
- * @typedef {{ id: string, lang: "en" | "he", style: "light" | "dark" | "chat" | "paper", lines: string[], stamps?: string[], eventTokens: string[], stampTokens?: string[], keywords: string[] }} OcrFixture
+ * @typedef {{ id: string, lang: "en" | "he", ui?: "en" | "he", style: "light" | "dark" | "chat" | "paper", lines: string[], stamps?: string[], eventTokens: string[], stampTokens?: string[], keywords: string[] }} OcrFixture
  */
 
 /** @type {readonly OcrFixture[]} */
@@ -53,4 +58,15 @@ export const OCR_NOTE_FIXTURES = Object.freeze([
   { id: "he-vaccine-dark", lang: "he", style: "dark",
     lines: ["ביקור אחות בית הספר 11.05", "החזירו את הטופס עד 04.05", "התחלה בשעה 09:30"],
     eventTokens: ["11.05", "04.05", "09:30"], keywords: ["אחות", "הטופס", "התחלה"] },
+  // An English interface (an English-speaking parent in Israel): a Hebrew note,
+  // an English note with one Hebrew line, and a Hebrew note with one English line.
+  { id: "mix-he-note-en-ui", lang: "he", ui: "en", style: "light",
+    lines: ["אסיפת הורים ביום שני 23.03", "בשעה 18:00 בכיתה", "נא לאשר הגעה עד 20.03"],
+    eventTokens: ["23.03", "18:00", "20.03"], keywords: ["אסיפת", "הורים", "בכיתה", "לאשר"] },
+  { id: "mix-en-note-he-line", lang: "en", ui: "en", style: "light",
+    lines: ["Dear parents of Class 3A,", "The class party is on 18/06 at 16:00.", "מסיבת כיתה בחצר בית הספר", "Please bring a snack to share."],
+    eventTokens: ["18/06", "16:00"], keywords: ["party", "מסיבת", "בחצר", "snack"] },
+  { id: "mix-he-note-en-line", lang: "he", ui: "en", style: "dark",
+    lines: ["אסיפת הורים ביום שלישי 24.03", "Zoom link in the class group", "בשעה 19:30, נא לאשר עד 22.03"],
+    eventTokens: ["24.03", "19:30", "22.03"], keywords: ["אסיפת", "Zoom", "לאשר"] },
 ]);

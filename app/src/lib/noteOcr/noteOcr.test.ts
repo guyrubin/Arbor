@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { normaliseNoteText, NOTE_TEXT_MAX } from "./normalise";
-import { firstPassLangs, garbageRatio, hebrewRatio, needsHebrewPass } from "./language";
+import { NOTE_OCR_LANGS, ocrLangsFor } from "./language";
 import { decodeNoteImage, decodePlan, fitSize, greyAndMaybeInvert, guardNoteFile, readImageSize, NoteDecodeError, MAX_FILE_BYTES, MAX_SIDE } from "./decode";
 import { loadFailureReason, readNoteImage, workerOptions, type OcrWorker } from "./readNoteImage";
 import { OCR_ASSET_BASE, OCR_ASSET_FILES, OCR_ASSET_BYTES } from "./manifest";
@@ -36,17 +36,10 @@ describe("normaliseNoteText", () => {
 });
 
 describe("language", () => {
-  it("starts English for an English interface and both for a Hebrew one", () => {
-    expect(firstPassLangs("en")).toBe("eng");
-    expect(firstPassLangs("he")).toBe("heb+eng");
-  });
-  it("asks for a Hebrew pass on Hebrew letters, noise or nothing", () => {
-    expect(needsHebrewPass("Sports day on Thursday at 9:00, bring water and a hat. Pick up at 15:00 from the gate.", 85)).toBe(false);
-    expect(needsHebrewPass("", 0)).toBe(true);
-    expect(needsHebrewPass("~|} ]]} {{|| ^^ ~~ }}|", 30)).toBe(true);
-    expect(needsHebrewPass("Trip יום חמישי", 80)).toBe(true);
-    expect(hebrewRatio("abc")).toBe(0);
-    expect(garbageRatio("abc")).toBe(0);
+  it("reads with Hebrew and English in both interface languages (an English-only pass garbles any Hebrew line)", () => {
+    expect(NOTE_OCR_LANGS).toBe("heb+eng");
+    expect(ocrLangsFor("en")).toBe("heb+eng");
+    expect(ocrLangsFor("he")).toBe("heb+eng");
   });
 });
 
@@ -176,31 +169,23 @@ function engine(pages: { text: string; confidence: number }[]) {
 }
 
 describe("readNoteImage (engine mocked)", () => {
-  it("reads with English, ends the worker, zeroes the canvas, and returns cleaned text", async () => {
+  it("reads with Hebrew and English in one pass, ends the worker, zeroes the canvas, and returns cleaned text", async () => {
     const e = engine([{ text: "Sports day Thursday 9:00, bring water and a hat. Call 054-123-4567. Pick up at 15:00 from the school gate.", confidence: 88 }]);
     const c = canvas();
     const out = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => c });
-    expect(out).toMatchObject({ outcome: "ok", truncated: false, langs: "eng" });
+    expect(out).toMatchObject({ outcome: "ok", truncated: false, langs: "heb+eng" });
     expect(out.text).toContain("[phone removed]");
-    expect(e.calls).toEqual(["create", "reinit:eng", "recognize", "terminate"]);
+    expect(e.calls).toEqual(["create", "reinit:heb+eng", "recognize", "terminate"]);
     expect(e.createWorker.mock.calls[0][1]).toMatchObject({ workerBlobURL: false, cacheMethod: "none" });
     expect(c.width).toBe(0);
     expect(c.height).toBe(0);
   });
 
-  it("reads again with Hebrew when the English pass looks like a Hebrew page", async () => {
-    const e = engine([{ text: "~|} ]]} {{||", confidence: 20 }, { text: "טיול שנתי ביום חמישי 12.03 בשעה 8:00", confidence: 80 }]);
+  it("reads a Hebrew note in an English interface with Hebrew loaded from the start", async () => {
+    const e = engine([{ text: "טיול שנתי ביום חמישי 12.03 בשעה 8:00\nBring a hat", confidence: 90 }]);
     const out = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => canvas() });
-    expect(out.langs).toBe("heb+eng");
-    expect(out.text).toBe("טיול שנתי ביום חמישי 12.03 בשעה 8:00");
-    expect(e.calls).toEqual(["create", "reinit:eng", "recognize", "reinit:heb+eng", "recognize", "terminate"]);
-  });
-
-  it("starts with Hebrew and English in a Hebrew interface", async () => {
-    const e = engine([{ text: "אסיפת הורים ביום שני ב-18:00", confidence: 80 }]);
-    const out = await readNoteImage(file(), "he", { createWorker: e.createWorker, decode: async () => canvas() });
-    expect(e.calls.slice(0, 2)).toEqual(["create", "reinit:heb+eng"]);
-    expect(out.outcome).toBe("ok");
+    expect(out).toMatchObject({ outcome: "ok", langs: "heb+eng", text: "טיול שנתי ביום חמישי 12.03 בשעה 8:00\nBring a hat" });
+    expect(e.calls).toEqual(["create", "reinit:heb+eng", "recognize", "terminate"]);
   });
 
   it("is 'empty' when nothing was read", async () => {
@@ -236,7 +221,7 @@ describe("readNoteImage (engine mocked)", () => {
 
     let release!: (w: OcrWorker) => void;
     const late = engine([]);
-    const out2 = await readNoteImage(file(), "en", { createWorker: () => new Promise<OcrWorker>((r) => { release = r; }), decode: async () => canvas(), loadTimeoutMs: 20 });
+    const out2 = await readNoteImage(file(), "en", { createWorker: () => new Promise<OcrWorker>((r) => { release = r; }), decode: async () => canvas(), loadStallMs: 20 });
     expect(out2).toMatchObject({ outcome: "network", reason: "load-timeout" });
     release(late.w);
     await new Promise((r) => setTimeout(r, 10));
@@ -254,15 +239,28 @@ describe("readNoteImage (engine mocked)", () => {
     expect(e.createWorker).not.toHaveBeenCalled();
   });
 
-  it("gives the language-data load its own, shorter limit than recognition (a stalled download is 'network', not 'timeout')", async () => {
-    const out = await readNoteImage(file(), "en", { createWorker: () => new Promise<OcrWorker>(() => {}), decode: async () => canvas(), loadTimeoutMs: 20, timeoutMs: 60_000 });
+  it("gives the engine's loading its own stall limit (a stalled download is 'network', not 'timeout')", async () => {
+    const out = await readNoteImage(file(), "en", { createWorker: () => new Promise<OcrWorker>(() => {}), decode: async () => canvas(), loadStallMs: 20, timeoutMs: 60_000 });
     expect(out).toMatchObject({ outcome: "network", reason: "load-timeout" });
-    // A Hebrew pass that has to load heb data counts the same way.
-    const e = engine([{ text: "~|} ]]} {{||", confidence: 20 }]);
-    const firstLoad = e.w.reinitialize as ReturnType<typeof vi.fn>;
-    firstLoad.mockImplementationOnce(async () => undefined).mockImplementationOnce(() => new Promise(() => {}));
-    const out2 = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => canvas(), loadTimeoutMs: 20 });
+    // A language-data load that stalls counts the same way.
+    const e = engine([]);
+    (e.w.reinitialize as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise(() => {}));
+    const out2 = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => canvas(), loadStallMs: 20 });
     expect(out2).toMatchObject({ outcome: "network", reason: "load-timeout" });
+    expect(e.w.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a slow download finish while the engine keeps reporting progress (the limit is a stall, not a wall clock)", async () => {
+    const e = engine([{ text: "Sports day Thursday 9:00", confidence: 90 }]);
+    let progress: (() => void) | undefined;
+    const createWorker = vi.fn(async (_oem: number, options: { logger: () => void }) => { progress = options.logger; return e.w; });
+    // The language load takes 120 ms against a 40 ms stall limit, reporting progress every 15 ms.
+    (e.w.reinitialize as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise<void>((resolve) => {
+      const tick = setInterval(() => progress?.(), 15);
+      setTimeout(() => { clearInterval(tick); resolve(); }, 120);
+    }));
+    const out = await readNoteImage(file(), "en", { createWorker, decode: async () => canvas(), loadStallMs: 40 });
+    expect(out).toMatchObject({ outcome: "ok", text: "Sports day Thursday 9:00" });
     expect(e.w.terminate).toHaveBeenCalledTimes(1);
   });
 

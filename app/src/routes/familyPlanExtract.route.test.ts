@@ -1,5 +1,6 @@
 /**
- * H05 S7: /api/family-plan/extract redacts EVERY household child's first name
+ * H05 S7: /api/family-plan/extract redacts EVERY household child (each form
+ * of its name and of its Latin spelling, and the family surname)
  * (read on the server from the signed-in owner's children), not only the
  * childName the client sends; each comes back exactly in the draft. The prompt
  * version is unchanged, and the route's logger never sees the message.
@@ -25,6 +26,7 @@ import { logger } from "../server/logger.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 import { PROMPT_VERSIONS } from "../ai/prompts.js";
 import { createHouseholdRedaction } from "../server/redaction.js";
+import type { HouseholdChild } from "../server/householdNames.js";
 import { dayKey, addDays } from "../lib/familyPlan/model.js";
 
 let prompts: { prompt: string; promptVersion?: string }[] = [];
@@ -36,28 +38,30 @@ const stub = {
 } as unknown as ModelProvider;
 
 let householdCalls: string[] = [];
-let household: () => Promise<string[]> = async () => ["Maya Example", "Maya", "Eitan", "נועה"];
+type Entry = string | HouseholdChild;
+let household: () => Promise<Entry[]> = async () => ["Maya Example", "Maya", "Eitan", "נועה"];
 const servers: Server[] = [];
 let baseUrl = "";
 let anonUrl = "";
-const start = async (uid: string | null) => {
+let namedParentUrl = "";
+const start = async (uid: string | null, parentName?: string) => {
   const config = createTestConfig();
   const entitlementStore = createEntitlementStore(config);
   const app = express();
   app.use(express.json());
-  if (uid) app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid }; next(); });
+  if (uid) app.use((req, _res, next) => { (req as unknown as { user: { uid: string; name?: string } }).user = { uid, ...(parentName ? { name: parentName } : {}) }; next(); });
   app.use("/api", createApiRouter({
     config, modelProvider: stub, memoryStore: new LocalMemoryStore(), shareStore: new LocalShareStore(),
     consentStore: new LocalConsentStore(), framework: loadFramework(), entitlementStore,
     referralStore: createReferralStore(config, entitlementStore), counters: createCounterStore(config),
     consultStore: createConsultStore(config), adminMetrics: createAdminMetricsStore(config), waitlistStore: createWaitlistStore(config),
-    householdNames: async (u) => { householdCalls.push(u); return household(); },
+    householdNames: async (u) => { householdCalls.push(u); return (await household()).map((e) => (typeof e === "string" ? { name: e } : e)); },
   }));
   const server = await new Promise<Server>((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   servers.push(server);
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 };
-beforeAll(async () => { baseUrl = await start("owner-1"); anonUrl = await start(null); });
+beforeAll(async () => { baseUrl = await start("owner-1"); anonUrl = await start(null); namedParentUrl = await start("owner-2", "Dana Example"); });
 afterAll(async () => { await Promise.all(servers.map((s) => new Promise<void>((resolve) => s.close(() => resolve())))); });
 beforeEach(() => { prompts = []; householdCalls = []; reply = { familyPlanItems: [] }; household = async () => ["Maya Example", "Maya", "Eitan", "נועה"]; });
 
@@ -96,6 +100,39 @@ describe("family-plan extract: every household child's name is redacted (H05 S7)
     household = async () => ["Maya Example", "Eitan Example"];
     await post(baseUrl, { text: "Maya Example, Maya and Eitan Example: sports day Friday 09:00", language: "en", today: TODAY });
     expect(prompts[0].prompt).not.toMatch(/Example|Maya|Eitan/);
+  });
+
+  it("redacts a Hebrew-named child's Latin spelling as the same child, and restores the stored name", async () => {
+    household = async () => [{ name: "נועה", nameLatin: "Noa" }, "Eitan"];
+    reply = { familyPlanItems: [{ line: 1, quote: "[Child 2] brings", kind: "event", title: "[Child]'s recital", date: addDays(TODAY, 2), time: "17:00" }] };
+    const res = await post(baseUrl, { text: "Noa has a recital at 17:00. Eitan brings the flowers. נועה צריכה שמלה", language: "en", today: TODAY });
+    expect(res.status).toBe(200);
+    const sent = prompts[0].prompt;
+    expect(sent).not.toMatch(/Noa|נועה|Eitan/);
+    expect(sent).toContain("[Child] has a recital");
+    expect(sent).toContain("[Child] צריכה שמלה");
+    expect(sent).toContain("[Child 2] brings");
+    expect(sent).not.toContain("[Child 3]");
+    const body = await res.json() as { items: { title: string }[] };
+    expect(body.items[0].title).toBe("נועה's recital");
+  });
+
+  it("never sends a middle name or surname in any combination, nor a surname standing alone", async () => {
+    household = async () => ["Maya Rose Example", "Eitan Example"];
+    const text = "Maya Example, Maya Rose and Rose Example: sports day.\nThe Example family hosts. Mrs Example drives Eitan.\nמשפחת כהן מארחת";
+    await post(baseUrl, { text, language: "en", today: TODAY });
+    const sent = prompts[0].prompt;
+    expect(sent).not.toMatch(/Example|Maya|Rose|Eitan/);
+    expect(sent).toContain("[Child], [Child] and [Child]: sports day");
+    expect(sent).toContain("The [Family] family hosts. Mrs [Family] drives [Child 2]");
+  });
+
+  it("takes the family surname from the signed-in parent when the household stores first names only", async () => {
+    household = async () => ["Maya"];
+    await post(namedParentUrl, { text: "Maya Example: sports day. The Example family hosts.", language: "en", today: TODAY, childName: "Maya" });
+    const sent = prompts[0].prompt;
+    expect(sent).not.toMatch(/Example|Maya|Dana/);
+    expect(sent).toContain("[Child] [Family]: sports day. The [Family] family hosts.");
   });
 
   it("redacts the household's names even when the client names no child (the H09 opening)", async () => {
@@ -146,6 +183,21 @@ describe("createHouseholdRedaction", () => {
     const red = p.redact("Maya Example and Maya; Eitan Example and Eitan");
     expect(red).toBe("[Child] and [Child]; [Child 2] and [Child 2]");
     expect(p.restore("[Child 2] with [Child]")).toBe("Eitan with Maya Example");
+  });
+  it("redacts every form of a multi-word name as one child, and the surname alone as [Family]", () => {
+    const p = createHouseholdRedaction(undefined, ["Maya Rose Example", "Eitan Example"]);
+    expect(p.redact("Maya Example; Maya Rose; Rose Example; Maya Rose Example; the Example family; Eitan")).toBe("[Child]; [Child]; [Child]; [Child]; the [Family] family; [Child 2]");
+    expect(p.restore("[Child 2] and the [Family] family")).toBe("Eitan and the Example family");
+  });
+  it("redacts a Hebrew surname with its attached prefixes, from the parent's name", () => {
+    const p = createHouseholdRedaction("נועה", [], ["דנה כהן"]);
+    expect(p.redact("משפחת כהן ולכהן; נועה")).toBe("משפחת [Family] ול[Family]; [Child]");
+    expect(p.restore("ול[Family]")).toBe("ולכהן");
+  });
+  it("lets a child's own name win over a surname of the same spelling, and skips one-word parent names", () => {
+    const p = createHouseholdRedaction("Rose", ["Ann Rose"], ["Dana"]);
+    expect(p.redact("Rose and Ann")).toBe("[Child] and [Child 2]");
+    expect(p.redact("Dana")).toBe("Dana");
   });
   it("is the single-child redaction when there is one name", () => {
     expect(createHouseholdRedaction("Maya").redact("Maya's day")).toBe("[Child]'s day");

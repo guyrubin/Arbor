@@ -26,7 +26,7 @@
  * receipt under the cards.
  *
  * H05 S8 (ADR 0008): "Photo or screenshot" beside the message box reads a
- * school note's photo ON THIS PHONE (lib/noteOcr) and puts its words in the
+ * school note's photo ON THIS DEVICE (lib/noteOcr) and puts its words in the
  * box for the parent to check; the photo is never uploaded or kept, and read()
  * below is unchanged (it sends only the text). No briefing scheduler: no 20:00 offer. */
 import React, { useEffect, useRef, useState } from "react";

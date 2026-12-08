@@ -2,7 +2,7 @@
  * H05 S6 (ADR 0008): offline evaluation of the on-device note reader.
  *
  *   npm run eval:ocr                # every synthetic item, production CSP and no CSP
- *   npm run eval:ocr -- --quick     # 6 items (3 EN, 3 HE), the CI-sized run
+ *   npm run eval:ocr -- --quick     # 9 items (3 EN, 3 HE, 3 mixed in an EN interface), the CI-sized run
  *   npm run eval:ocr -- --json out.json
  *
  * What it does, entirely on this machine (no outbound request; any request
@@ -35,7 +35,7 @@ import { cspDirectives } from "../src/server/createApp.ts";
 import { copyOcrAssets } from "./copy-ocr-assets.mjs";
 import { normaliseNoteText } from "../src/lib/noteOcr/normalise.ts";
 import { workerOptions } from "../src/lib/noteOcr/readNoteImage.ts";
-import { firstPassLangs } from "../src/lib/noteOcr/language.ts";
+import { ocrLangsFor } from "../src/lib/noteOcr/language.ts";
 import { OCR_NOTE_FIXTURES, type OcrFixture } from "./ocr-fixtures.mjs";
 
 const appRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -63,7 +63,8 @@ function score(fixture: OcrFixture, text: string) {
   const expected = squash(fixture.lines.join(" "));
   const got = squash(text);
   const cer = expected.length ? Math.min(1, editDistance(got, expected) / expected.length) : 0;
-  const count = (tokens: readonly string[]) => ({ planted: tokens.length, kept: tokens.filter((t) => kept(text, t)).length });
+  // The planted (synthetic) tokens a read lost; never the read text itself.
+  const count = (tokens: readonly string[]) => ({ planted: tokens.length, kept: tokens.filter((t) => kept(text, t)).length, lost: tokens.filter((t) => !kept(text, t)) });
   return { cer, event: count(fixture.eventTokens), stamps: count(fixture.stampTokens ?? []), keywords: count(fixture.keywords) };
 }
 
@@ -86,7 +87,7 @@ async function serve(mode: string, version: string) {
 async function main() {
   const { version } = copyOcrAssets({ appRoot, log: () => {} });
   const fixtures = quick
-    ? [...OCR_NOTE_FIXTURES.filter((f) => f.lang === "en").slice(0, 3), ...OCR_NOTE_FIXTURES.filter((f) => f.lang === "he").slice(0, 3)]
+    ? [...OCR_NOTE_FIXTURES.filter((f) => f.lang === "en" && !f.id.startsWith("mix-")).slice(0, 3), ...OCR_NOTE_FIXTURES.filter((f) => f.lang === "he" && !f.id.startsWith("mix-")).slice(0, 3), ...OCR_NOTE_FIXTURES.filter((f) => f.id.startsWith("mix-"))]
     : OCR_NOTE_FIXTURES;
   const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}) });
   const report: Record<string, unknown>[] = [];
@@ -154,11 +155,11 @@ async function main() {
             return (await Promise.race([worker.recognize(canvas), stop])).data.text;
           } catch { return "\u0000FAILED"; }
           finally { if (worker) await worker.terminate().catch(() => undefined); canvas.width = 0; canvas.height = 0; }
-        }, { fixture, opts: { workerPath: opts.workerPath, corePath: opts.corePath, langPath: opts.langPath, workerBlobURL: opts.workerBlobURL, cacheMethod: opts.cacheMethod, gzip: opts.gzip }, langs: fixture.lang === "he" ? "heb+eng" : firstPassLangs("en") });
+        }, { fixture, opts: { workerPath: opts.workerPath, corePath: opts.corePath, langPath: opts.langPath, workerBlobURL: opts.workerBlobURL, cacheMethod: opts.cacheMethod, gzip: opts.gzip }, langs: ocrLangsFor(fixture.ui ?? fixture.lang) });
         if (raw === "\u0000FAILED") failed = true;
-        const { text } = normaliseNoteText(raw === "\u0000FAILED" ? "" : raw, fixture.lang);
+        const { text } = normaliseNoteText(raw === "\u0000FAILED" ? "" : raw, fixture.ui ?? fixture.lang);
         const s = score(fixture, text);
-        rows.push({ id: fixture.id, lang: fixture.lang, style: fixture.style, ms: Date.now() - started, ...s });
+        rows.push({ id: fixture.id, lang: fixture.lang, ui: fixture.ui ?? fixture.lang, style: fixture.style, ms: Date.now() - started, ...s });
       }
       const storage = await page.evaluate(async () => ({ local: localStorage.length, session: sessionStorage.length, idb: (await (indexedDB.databases?.() ?? Promise.resolve([]))).length }));
       await context.close();
@@ -175,6 +176,10 @@ async function main() {
         paperEventTokensKeptPct: pct(sum("event", (s) => s === "paper")),
         chatTimestampTokensKeptPct: pct(sum("stamps")),
         keywordsKeptPct: pct(sum("keywords")),
+        // Hebrew and mixed notes read in an English interface: the Hebrew must come
+        // out as Hebrew, not Latin junk (an eng-only read measured CER 0.59-0.85 on these).
+        mixedMeanCer: ((m) => (m.length ? Math.round((m.reduce((a, r) => a + (r.cer as number), 0) / m.length) * 1000) / 1000 : null))(rows.filter((r) => String(r.id).startsWith("mix-"))),
+        mixedKeywordsKeptPct: pct(rows.filter((r) => String(r.id).startsWith("mix-")).reduce<Count>((a, r) => { const v = r.keywords as { planted: number; kept: number }; return { planted: a.planted + v.planted, kept: a.kept + v.kept }; }, { planted: 0, kept: 0 })),
         meanCer: Math.round((rows.reduce((a, r) => a + (r.cer as number), 0) / Math.max(1, rows.length)) * 1000) / 1000,
         foreignRequests: [...new Set(foreign)],
         ocrFilesRequested: [...ocrRequests].map((p) => p.split("/").pop()).sort(),
@@ -183,17 +188,18 @@ async function main() {
       };
       report.push({ summary, rows });
       console.log(`\n[eval:ocr] mode=${mode} version=${version}`);
-      for (const r of rows) console.log(`  ${String(r.id).padEnd(16)} ${r.lang} ${String(r.style).padEnd(6)} event ${(r.event as { kept: number }).kept}/${(r.event as { planted: number }).planted} · keywords ${(r.keywords as { kept: number }).kept}/${(r.keywords as { planted: number }).planted} · CER ${(r.cer as number).toFixed(3)} · ${r.ms} ms`);
+      for (const r of rows) console.log(`  ${String(r.id).padEnd(20)} ${r.lang}/ui-${r.ui} ${String(r.style).padEnd(6)} event ${(r.event as { kept: number }).kept}/${(r.event as { planted: number }).planted} · keywords ${(r.keywords as { kept: number }).kept}/${(r.keywords as { planted: number }).planted} · CER ${(r.cer as number).toFixed(3)} · ${r.ms} ms${[...(r.event as { lost: string[] }).lost, ...(r.keywords as { lost: string[] }).lost].length ? ` · lost ${[...(r.event as { lost: string[] }).lost, ...(r.keywords as { lost: string[] }).lost].join(", ")}` : ""}`);
       console.log(`  summary ${JSON.stringify(summary)}`);
       if (summary.foreignRequests.length || summary.cspConsoleErrors || storage.idb || storage.local || storage.session) failed = true;
       if (summary.ocrFilesRequested.some((f) => !/^(worker\.min\.js|tesseract-core-(relaxedsimd-|simd-)?lstm\.wasm\.js|(eng|heb)\.traineddata\.gz)$/.test(f ?? ""))) failed = true;
       if ((summary.screenshotEventTokensKeptPct ?? 0) < 95) failed = true;
+      if (summary.mixedMeanCer !== null && summary.mixedMeanCer > 0.1) failed = true;
     }
   } finally {
     await browser.close();
   }
   if (jsonOut) writeFileSync(jsonOut, JSON.stringify(report, null, 2));
-  if (failed) { console.error("\n[eval:ocr] FAILED: a foreign request, a CSP error, stored data, an unexpected file, or screenshots under 95% of date/time tokens."); process.exit(1); }
+  if (failed) { console.error("\n[eval:ocr] FAILED: a foreign request, a CSP error, stored data, an unexpected file, screenshots under 95% of date/time tokens, or mixed-language notes in an English interface over 0.1 mean CER."); process.exit(1); }
   console.log("\n[eval:ocr] passed");
 }
 

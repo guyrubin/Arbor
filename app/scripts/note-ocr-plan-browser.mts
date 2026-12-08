@@ -1,5 +1,5 @@
 /**
- * H05 (ADR 0008): the BUILT app reads a school note's photo on this phone.
+ * H05 (ADR 0008): the BUILT app reads a school note's photo on this device.
  *
  *   npm run build && npx tsx scripts/note-ocr-plan-browser.mts
  *
@@ -209,7 +209,7 @@ try {
     console.log(`${lang}: ${NOTES[lang].expect.length}/${NOTES[lang].expect.length} words in the message box, ${ocrFiles.length} engine files from ${OCR_ASSET_VERSION}, chunk ${chunk}, 0 workers left, nothing stored, extract JSON text only (${Date.now() - t0} ms)`);
     await context.close();
   }
-  console.log("note-ocr-plan-browser: the built Family plan reads a note photo on this phone, EN and HE");
+  console.log("note-ocr-plan-browser: the built Family plan reads a note photo on this device, EN and HE");
 } finally {
   clearTimeout(watchdog);
   await browser.close();

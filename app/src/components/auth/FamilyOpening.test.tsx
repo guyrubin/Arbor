@@ -52,7 +52,7 @@ describe("H09 family opening: released (Release 2)", () => {
     expect(html).toContain('data-testid="family-opening-text"'); expect(html).toContain("data-ai-disclosure");
     expect((html.match(/class="first-run-primary"/g) ?? [])).toHaveLength(1);
     expect(html).toContain(translate(lang, "fp.open.read"));
-    // H05 S8 (ADR 0008): one "Photo or screenshot" picker beside the box, read on this phone; no camera capture.
+    // H05 S8 (ADR 0008): one "Photo or screenshot" picker beside the box, read on this device; no camera capture.
     expect((html.match(/data-testid="note-photo-input"/g) ?? [])).toHaveLength(1);
     expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="image\/\*"/);
     expect(html).not.toMatch(/capture=/);
