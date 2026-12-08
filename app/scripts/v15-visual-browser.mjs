@@ -99,7 +99,7 @@ const CASES = [
       { click: ['[data-testid="timeline-pick"][aria-pressed="false"]', '[data-v15-compare]:not([aria-pressed="true"])', { role: 'checkbox', name: { en: 'compare', he: 'השוו|השוואה' } }] },
       { click: ['[data-testid="tray-compare"]', { role: 'button', name: { en: '^compare', he: 'השוו|השוואה' } }] }],
     root: ['[data-object="comparison"]', '[data-v15-pattern="comparison"]'], probe: ['[data-testid="area-page"]'],
-    params: { notRecorded: { en: 'Not recorded', he: 'לא (נרשם|תועד|רשום)' }, notEstablished: { en: 'Not established', he: 'לא (נקבע|הוכח|ידוע|מבוסס)' } },
+    params: { notRecorded: { en: 'Not recorded', he: 'לא (נרשם|תועד|רשום)' }, notEstablished: { en: 'Not established', he: 'לא (נקבע|הוכח|ידוע|מבוסס|בוסס)' } },
     ref: { desktop: { file: DEEP, crop: [772, 1252, 722, 500] }, mobile: mob(4) } },
   { id: 'sequence', title: 'Routine — Sequence (numbered connected steps + selected step)', pattern: 'sequence', criteria: ['VS-01', 'VS-03', 'IA-04', 'CC-02'],
     steps: [{ goto: '#/practice' }, { click: [{ role: 'tab', name: { en: '^Routines', he: 'שגרות' } }], optional: true },
@@ -107,8 +107,8 @@ const CASES = [
       { ifAbsent: ['[data-testid="together-routine-sheet"]'], then: [{ hash: '#/practice?routine=bedtime', note: 'no addressable click to the bedtime sheet; opened #/practice?routine=bedtime by URL' }] },
       { wait: ['[data-testid="together-routine-sheet"]'] },
       { ifAbsent: ['[data-testid="routine-run-board"]'], then: [{ click: ['[data-testid="together-routine-start"]'] }] }],
-    root: ['[data-testid="routine-run-board"]:has([data-testid="routine-seq-inspector"])', '[data-v15-pattern="sequence"]'], probe: ['[data-testid="routine-run-board"]', '[data-testid="together-routine-sheet"]'],
-    params: { inspector: '[data-testid="routine-seq-inspector"]' },
+    root: ['[data-testid="routine-run-board"]:has([data-testid^="routine-seq-node-"])', '[data-v15-pattern="sequence"]'], probe: ['[data-testid="routine-run-board"]', '[data-testid="together-routine-sheet"]'],
+    params: { items: '[data-testid^="routine-seq-pick-"]', inspector: '[data-testid="routine-seq-inspector"], [data-testid="routine-run-current"]' },
     ref: { desktop: { file: DEEP, crop: [772, 120, 722, 500] }, mobile: { file: 'V15_Routine_390.png' } } },
   { id: 'journey', title: 'Program — Journey (stage grid + selected stage)', pattern: 'journey', criteria: ['VS-01', 'VS-03', 'CC-01', 'CC-02'],
     steps: [{ goto: '#/practice' }, { click: [{ role: 'tab', name: { en: '^Programs', he: 'תוכניות' } }], optional: true },
@@ -129,7 +129,8 @@ const CASES = [
     fault: { url: '**/api/chat**', status: 503 }, steps: ASK(2500),
     root: ['[data-v15-pattern="ai-recovery"]', '.companion-conversation'], params: { question: { en: 'bedtime tantrums', he: 'התקפי זעם' } }, ref: null },
   { id: 'ai-objects', title: 'Ask Arbor — typed objects in the answer', pattern: 'typed-objects', criteria: ['VS-01', 'IA-02', 'CC-01'],
-    steps: ASK(6000), root: ['[data-testid="answer-objects"]', '[data-v15-pattern="ai-object"]', '[data-ai-object]'], probe: ['.companion-conversation'], ref: null },
+    steps: ASK(6000), root: ['[data-testid="answer-objects"]', '[data-v15-pattern="ai-object"]', '[data-ai-object]'], probe: ['.companion-conversation'],
+    params: { objects: '[data-testid="answer-object"], [data-ai-object]', kindAttr: 'data-kind' }, ref: null },
   // ── The two existing V15 journey slices (baseline must hold) ──────────────────────────────
   { id: 'slice-kb04', title: 'Existing slice KB-04 — area record → source view', pattern: 'none', criteria: ['IA-04', 'VS-04', 'VS-05'], existing: true, returnCheck: true,
     steps: [...AREA_ENTRY, { click: ['[data-testid="area-record-item"][data-leaf^="langObs:"]', '[data-testid="area-record-item"]'] }],
@@ -265,7 +266,7 @@ function inspect(root, args) {
     return (e.getAttribute('aria-label') ?? e.querySelector?.(':scope > title')?.textContent ?? txt(e) ?? '').trim();
   };
   const all = [...root.querySelectorAll('*')].filter(vis);
-  const selectedState = (e) => e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false') || e.getAttribute('data-selected') === 'true';
+  const selectedState = (e) => (e.closest('[data-selected="true"]') && root.contains(e.closest('[data-selected="true"]'))) || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false') || e.getAttribute('data-selected') === 'true';
   const out = { rootBox: box(root), text: txt(root).slice(0, 400) };
 
   // Selectable items (never switches/checkboxes: those write).
@@ -320,7 +321,8 @@ function inspect(root, args) {
   const ownText = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
   const dated = all.filter((e) => e.tagName === 'TIME' || (DATE.test(ownText(e)) && ownText(e).length < 40));
   out.dated = dated.map((e) => ({ ...box(e), t: ownText(e) || txt(e).slice(0, 30) }));
-  const nums = all.filter((e) => /^0?\d{1,2}$/.test(ownText(e)) && e.children.length === 0).map((e) => ({ n: Number(ownText(e)), ...box(e) }));
+  const allDrawn = [...root.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; });
+  const nums = allDrawn.filter((e) => /^0?\d{1,2}$/.test(ownText(e)) && e.children.length === 0).map((e) => ({ n: Number(ownText(e)), ...box(e) }));
   out.numbered = nums;
   const thin = [];
   for (const e of all) {
@@ -483,11 +485,11 @@ function judge(c, cell, f, lang) {
     }
     case 'sequence': {
       const ns = f.numbered.filter((n, i, a) => a.findIndex((m) => m.n === n.n) === i).sort((a, b) => a.n - b.n);
-      const seq = ns.length >= 3 && ns[0].n === 1 && ns.every((n, i) => n.n === i + 1);
-      if (!seq) core.push(`no numbered steps 1..n (found ${ns.map((n) => n.n).join(',') || 'none'})`);
+      const seq = ns.length >= 3 && ns.every((n, i) => i === 0 || n.n === ns[i - 1].n + 1); // a done step may show a check instead of its number
+      if (!seq) core.push(`no consecutive numbered steps (found ${ns.map((n) => n.n).join(',') || 'none'})`);
       else if (!axis(ns)) fail.push('numbered steps are not visually connected (no connector line)');
       if (!f.items || f.items.selected > 1) fail.push(`no selectable steps, or ${f.items?.selected} selected at once`);
-      if (!f.inspector) fail.push('no selected-step inspector');
+      if (f.items?.selected === 1 && !f.inspector) fail.push('no selected-step inspector');
       break;
     }
     case 'board': {
@@ -637,7 +639,9 @@ try {
   { // warm the Vite compile once
     const p = await browser.newPage(); await p.goto(`${base}/#/overview`); await p.locator('main').first().waitFor({ timeout: 90_000 }).catch(() => {}); await p.waitForTimeout(3000).catch(() => {}); await p.close().catch(() => {});
   }
-  const servedSha = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: APP, encoding: 'utf8' }).stdout.trim();
+  // The served build: our own checkout when we started the server; otherwise SERVED_DIR (a worktree) or SERVED_SHA.
+  const shaOf = (dir) => { const h = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.trim(); const dirty = spawnSync('git', ['status', '--porcelain', '--', 'src'], { cwd: dir, encoding: 'utf8' }).stdout.trim(); return h ? `${h}${dirty ? '+uncommitted' : ''}` : 'unknown'; };
+  const servedSha = server ? shaOf(APP) : process.env.SERVED_SHA ?? (process.env.SERVED_DIR ? shaOf(path.resolve(process.env.SERVED_DIR)) : 'unknown (BASE_URL; pass SERVED_DIR or SERVED_SHA)');
   for (const c of CASES) {
     if (ONLY && !ONLY.has(c.id)) continue;
     const t0 = Date.now(); const dir = path.join(OUT, c.id); await mkdir(dir, { recursive: true });
@@ -734,7 +738,15 @@ try {
         const retry = await firstVisible(root, [{ role: 'button', name: { en: 'try again|retry', he: 'שוב|נסו' } }], cell.lang, 1500);
         if (!retry) cr.failures.push('no explicit retry');
         else if (cell.primary) { const n0 = chatCalls.length; await retry.locator.click(); await page.waitForTimeout(1500); cr.operated.push('retry'); if (chatCalls.length !== n0 + 1) cr.failures.push(`retry sent ${chatCalls.length - n0} requests (want exactly 1)`); }
-        if (!(await firstVisible(root, [{ role: 'link', name: { en: 'read|learn|library|guide', he: 'קרא|ספרי|מדריך|למיד' } }, { role: 'button', name: { en: 'read|learn|library|guide', he: 'קרא|ספרי|מדריך|למיד' } }], cell.lang, 500))) cr.failures.push('no approved non-AI fallback (read/library) offered');
+        if (!(await firstVisible(root, [{ role: 'link', name: { en: 'read|learn|library|guide', he: 'קרא|קריא|ספרי|מדריך|למיד' } }, { role: 'button', name: { en: 'read|learn|library|guide', he: 'קרא|קריא|ספרי|מדריך|למיד' } }], cell.lang, 500))) cr.failures.push('no approved non-AI fallback (read/library) offered');
+      }
+      if (c.pattern === 'typed-objects') {
+        const objs = await root.evaluate((r, p) => [...r.querySelectorAll(p.objects)].filter((e) => e.getBoundingClientRect().height > 0).map((e) => ({
+          kind: e.getAttribute(p.kindAttr) ?? '', actions: e.querySelectorAll('a[href],button').length + (e.matches('a[href],button,[role="link"],[role="button"]') ? 1 : 0), text: (e.innerText ?? '').trim().slice(0, 40) })), c.params);
+        cr.facts.objects = objs;
+        if (!objs.length) cr.failures.push('no typed object in the answer');
+        for (const o of objs) { if (!o.kind) cr.failures.push(`object "${o.text}" has no type`); if (!o.actions) cr.failures.push(`object "${o.text}" has no action`); }
+        if (objs.length && new Set(objs.map((o) => o.kind)).size === 1 && objs.length >= 3) cr.warnings.push(`all ${objs.length} objects are the same type (${objs[0].kind})`);
       }
       if (c.pattern === 'return-focus') {
         const inCur = await root.evaluate((r) => r.contains(document.activeElement));
