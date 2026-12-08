@@ -449,7 +449,7 @@ export function BookReader({
   const readerRef = useRef<HTMLDivElement | null>(null);
   // An art state's hold disables Next under the child's finger: the hold is a step too (focus goes to
   // the words while Next waits, and back to Next when it is ready).
-  useReaderFocus(readerRef, stageRef, `${state.at}:${choosing ? "cards" : "words"}:${holding ? "hold" : "go"}`);
+  useReaderFocus(readerRef, stageRef, `${state.at}:${choosing ? "pick" : "read"}:${holding ? "hold" : "go"}`);
 
   // ── keyboard: arrows (mirrored in HE), Space, Esc ──────────────────────────
   useEffect(() => {
