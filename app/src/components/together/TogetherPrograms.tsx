@@ -46,7 +46,7 @@ function ScopedPrograms() {
   const state = useForYouProgram(lang);
   const rows = useChildCollection<ProgramEnrolment>(childProfile.id, "programs").items;
   const [now] = useState(() => new Date());
-  const open = () => openProgramPage(setActiveTab as never);
+  const open = (program?: string) => openProgramPage(setActiveTab as never, { program, from: "programs" });
 
   // The program page's own model, fed the action loop, so practice days count.
   const counted = useMemo(() => state.models.map((m) => programPageModel(
@@ -66,7 +66,7 @@ function ScopedPrograms() {
         desc: m.skill,
         stones: { total: m.weeks, at: m.week, label: card.weekOf(m.week, m.weeks) },
         count: m.status === "paused" ? card.paused : card.practiceDays(days),
-        action: { label: m.programId === "steady-nights" ? card.tonightsStep : card.todaysFive, onClick: open, testId: "together-card-program", moveProps: i === 0 ? OPEN_PROGRAM_WEEK_MOVE : undefined },
+        action: { label: m.programId === "steady-nights" ? card.tonightsStep : card.todaysFive, onClick: () => open(m.programId), testId: "together-card-program", moveProps: i === 0 ? OPEN_PROGRAM_WEEK_MOVE : undefined },
       };
     })
     : state.startable.slice(0, 3).map((p, i) => ({
@@ -76,7 +76,7 @@ function ScopedPrograms() {
       title: p.name,
       desc: p.describedAs,
       count: card.notStarted,
-      action: { label: card.seeProgram, onClick: open, testId: "together-card-program", moveProps: i === 0 ? OPEN_PROGRAM_WEEK_MOVE : undefined },
+      action: { label: card.seeProgram, onClick: () => open(p.id), testId: "together-card-program", moveProps: i === 0 ? OPEN_PROGRAM_WEEK_MOVE : undefined },
     }));
 
   return (

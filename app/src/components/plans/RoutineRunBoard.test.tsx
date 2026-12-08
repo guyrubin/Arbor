@@ -723,3 +723,92 @@ describe("V15 IA-04 · focus on return survives the dialog stack", () => {
     expect(focus).not.toHaveBeenCalled();
   });
 });
+
+/* Arbor 3.0 V15 lane B2 — the routine as a SEQUENCE object: numbered nodes with
+   their state from the run, a selected-step inspector that writes only through
+   the same owner path, and earlier days read from the stored record only. */
+describe("V15 lane B2 · the sequence object", () => {
+  beforeEach(() => { h.lang = "en"; });
+  const node = (i: number, tree = render()) => byId(`routine-seq-node-${i}`, tree);
+
+  it("each node carries its state from today's run: done, the step now, later", () => {
+    props = { plan: routinePlan([0, 2]), now: NOW };
+    const tree = render();
+    expect([0, 1, 2, 3].map((i) => node(i, tree).props["data-state"])).toEqual(["done", "current", "done", "later"]);
+    // With no choice made, the step now is the selected one and the shipped current block stands.
+    expect(node(1, tree).props["data-selected"]).toBe("true");
+    expect(findId("routine-run-current", tree)).toBeDefined();
+    expect(findId("routine-seq-inspector", tree)).toBeUndefined();
+  });
+
+  it("picking another step opens its inspector (board-held selection); its action is the same owner set, never a toggle", async () => {
+    props = { plan: routinePlan([0]), now: NOW };
+    byId("routine-seq-pick-3").props.onClick();
+    const tree = render();
+    expect(findId("routine-run-current", tree)).toBeUndefined();
+    expect(byId("routine-seq-inspector-text", tree).props.children).toBe(props.plan.phases![0].steps![3].text);
+    expect(String(byId("routine-seq-inspector-state", tree).props.children.at(-1))).toBe("Not marked yet");
+    byId("routine-seq-inspector-act", tree).props.onClick();
+    expect(h.writes).toHaveLength(1);
+    expect(h.writes[0].set).toMatchObject({ ref: { idx: 3, text: props.plan.phases![0].steps![3].text }, done: true, outcome: "set" });
+    // While on its way the action holds (no duplicate write).
+    expect(byId("routine-seq-inspector-act").props.disabled).toBe(true);
+    h.writes[0].resolve(); await flush();
+    // Back to the step now restores the shipped current block.
+    byId("routine-seq-back-now").props.onClick();
+    expect(findId("routine-run-current")).toBeDefined();
+  });
+
+  it("a host-held selection (the address) drives the inspector and every pick reports to the host", () => {
+    const seen: unknown[] = [];
+    props = { plan: routinePlan([0]), now: NOW } as typeof props;
+    Object.assign(props, { selection: { step: 2, day: null }, onSelect: (s: unknown) => seen.push(s) });
+    expect(byId("routine-seq-inspector-text").props.children).toBe(props.plan.phases![0].steps![2].text);
+    byId("routine-seq-pick-1").props.onClick(); // the step now: no step in the address
+    byId("routine-seq-pick-3").props.onClick();
+    expect(seen).toEqual([{ step: null, day: null }, { step: 3, day: null }]);
+  });
+
+  it("an earlier day is read from the stored record, read only: no switch, no action, its own marks", () => {
+    const base = routinePlan();
+    const plan: ActionPlan = { ...base, routineRuns: { "2026-10-11": [1], [TODAY]: [0] } };
+    props = { plan, now: NOW } as typeof props;
+    Object.assign(props, { selection: { step: 1, day: "2026-10-11" }, onSelect: () => {} });
+    const tree = render();
+    expect([0, 1, 2, 3].map((i) => node(i, tree).props["data-state"])).toEqual(["unmarked", "done", "unmarked", "unmarked"]);
+    expect(steps()).toHaveLength(0);
+    expect(findId("routine-seq-inspector-act", tree)).toBeUndefined();
+    expect(byId("routine-seq-readonly", tree)).toBeDefined();
+    expect(findId("routine-run-current", tree)).toBeUndefined();
+  });
+
+  it("the day strip exists only when the record reaches an earlier day; a day before the start cannot be chosen", () => {
+    props = { plan: routinePlan(), now: NOW }; // started three days ago
+    const tree = render();
+    expect(byId("routine-seq-days", tree)).toBeDefined();
+    const before = elements(tree).filter((el) => typeof el.props["data-testid"] === "string" && el.props["data-testid"].startsWith("routine-seq-day-2"));
+    expect(before).toHaveLength(7);
+    expect(before.filter((el) => el.props.disabled).length).toBe(3);
+    dispose();
+    props = { plan: routineToPlan(routineById("bedtime"), "en", "Noa", NOW), now: NOW }; // started today
+    expect(findId("routine-seq-days")).toBeUndefined();
+  });
+
+  it("compact: the step now and the next one only; full again on demand", () => {
+    props = { plan: routinePlan([0]), now: NOW };
+    byId("routine-seq-fold").props.onClick();
+    expect(steps().map((el) => el.props["data-testid"])).toEqual(["routine-run-step-1", "routine-run-step-2"]);
+    expect(byId("routine-seq-fold").props["aria-expanded"]).toBe(false);
+    byId("routine-seq-fold").props.onClick();
+    expect(steps()).toHaveLength(4);
+  });
+
+  it("the header says who only from the host's record, else Not assigned; no time the template does not carry", () => {
+    props = { plan: routinePlan(), now: NOW } as typeof props;
+    Object.assign(props, { header: true });
+    expect(byId("routine-seq-who").props.children).toBe("Not assigned");
+    expect(byId("routine-seq-meta").props.children).toBe("Bedtime · 30 min template · 4 steps");
+    Object.assign(props, { who: "You" });
+    expect(byId("routine-seq-who").props.children).toBe("You");
+  });
+});

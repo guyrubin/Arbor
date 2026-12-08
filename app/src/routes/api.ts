@@ -6,7 +6,8 @@ import { createLiveUsageStore, withLiveUsageDeadline, type LiveUsageEvent } from
 import { createLiveBudgetStore, LIVE_RESTING_BODY } from "../server/liveBudget.js";
 import { spokenMsForChars, type ReserveResult } from "../server/liveBudget.js";
 import { entitlementForRequest } from "../server/entitlements.js";
-import { recordLiveBudgetRollup } from "../server/usageRollup.js";
+import { recordLiveBudgetRollup, recordRouteOutcomeRollup } from "../server/usageRollup.js";
+import { buildRouteOutcomeEvent, providerCallSnapshot, routeKeyOf } from "../ai/routeOutcome.js";
 import { createOpsAlerts, type OpsAlerts } from "../server/opsAlerts.js";
 import { createPrepayCounter, createPrepayMonitor, type PrepayCounter } from "../server/prepayBalance.js";
 import { liveVoiceNoticeId, voiceNoticeIdFor, VOICE_NOTICE_REQUIRED, VOICE_PROVIDER_UNAPPROVED } from "../ai/voiceProviderNotice.js";
@@ -40,6 +41,8 @@ import { sanitizeRecentTurns, sanitizeWeeklyContext } from "../ai/chatContext.js
 import { renderFamilyTopicBlock } from "../ai/familyTopicContext.js";
 import { renderCompanionLedgerBlock } from "../ai/companionLedgerContext.js";
 import { renderActiveProgramLine } from "../ai/programContext.js";
+import { buildAnswerObjectCatalog, renderAnswerObjectsBlock, selectAnswerObjects } from "../ai/approvedSelector.js";
+import { knownAgeMonthsOf } from "../lib/age/forChild.js";
 import { renderTodayPracticeLine } from "../ai/journalContext.js";
 import { assembleSpokenContext, liveContextWithoutNames, spokenChildId } from "../server/spokenContext.js";
 import { createDigestJobSource, createOidcJobVerifier, runWeeklyDigestJob, type DigestJobSource, type JobCallerVerifier } from "../server/digestJob.js";
@@ -374,6 +377,9 @@ const routeBudgetMs = (kind: RouteBudgetKind): number => {
 /** Calm parent-register copy for a deadline expiry — never technical, never alarming. */
 const DEADLINE_ERROR = {
   error: "Arbor is taking longer than usual",
+  // V15 UX-05: the same machine tag on the 504 JSON and the SSE `error`
+  // event, so a streamed deadline reads as a timeout too (no new data).
+  code: "deadline",
   details: "Nothing is wrong with your question — the answer just took too long to prepare. Please try again in a moment.",
 } as const;
 
@@ -390,19 +396,56 @@ type RouteBudget = {
 
 const createRouteBudget = (res: express.Response, kind: RouteBudgetKind): RouteBudget => {
   const totalMs = routeBudgetMs(kind);
+  const startedAt = Date.now();
   const controller = new AbortController();
+  const budget: ModelCallBudget = { signal: controller.signal, deadlineAt: startedAt + totalMs, totalMs };
   let timedOut = false;
-  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, totalMs);
+  // V15 AI-05: was a provider call still pending when OUR deadline fired?
+  // Read before the abort settles anything: that is "provider slow".
+  let providerPendingAtDeadline = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    providerPendingAtDeadline = providerCallSnapshot(budget).pending;
+    controller.abort();
+  }, totalMs);
   (timer as { unref?: () => void }).unref?.();
+  // V15 AI-05: ONE `ai.route_outcome` line per budgeted request (ai/routeOutcome.ts).
+  let recorded = false;
+  const recordOutcome = (clientGone: boolean) => {
+    if (recorded) return;
+    recorded = true;
+    try {
+      const snap = providerCallSnapshot(budget);
+      const event = buildRouteOutcomeEvent({
+        route: routeKeyOf(res.req?.route?.path ?? res.req?.path),
+        budgetKind: kind,
+        budgetMs: totalMs,
+        elapsedMs: Date.now() - startedAt,
+        status: res.statusCode,
+        timedOut,
+        providerPendingAtDeadline,
+        providerFailed: snap.failed,
+        clientGone,
+        providerCalls: snap.calls,
+      });
+      const fields = { requestId: res.req ? requestIdOf(res.req) : null, ...event };
+      if (event.outcome === "ok" || event.outcome === "refused") logger.info("ai.route_outcome", fields);
+      else logger.warn("ai.route_outcome", fields);
+      recordRouteOutcomeRollup(String(event.route), String(event.outcome), Number(event.elapsedMs));
+    } catch { /* telemetry must never break a request */ }
+  };
+  res.on("finish", () => recordOutcome(false));
   // The real client-disconnect signal is the RESPONSE 'close' while the
   // response is not yet ended (the request's own 'close' fires as soon as the
   // JSON body is consumed — long before an SSE response ends).
   res.on("close", () => {
-    if (!res.writableEnded) controller.abort();
+    const gone = !res.writableEnded;
+    if (gone) controller.abort();
     clearTimeout(timer);
+    recordOutcome(gone);
   });
   return {
-    budget: { signal: controller.signal, deadlineAt: Date.now() + totalMs, totalMs },
+    budget,
     signal: controller.signal,
     get timedOut() { return timedOut; },
     clientGone: () => controller.signal.aborted && !timedOut,
@@ -1050,7 +1093,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     // parent is looking at these turns) and `weeklyContext` (parent-toggle-
     // gated, counts/categories only) are OPTIONAL and hard-sanitized below;
     // requests without them produce a prompt byte-identical to coach_chat 1.0.0.
-    const { message, childProfile, scholarLens, language, libraryContext, recentTurns, weeklyContext, journal, topicId, privateMode } = req.body;
+    const { message, childProfile, scholarLens, language, libraryContext, recentTurns, weeklyContext, journal, topicId, privateMode, objectContext } = req.body;
     const languageDirective =
       language === "he"
         ? "\nIMPORTANT: Write every human-readable text value in the JSON response in natural, warm Hebrew (עברית). Keep JSON keys in English."
@@ -1184,12 +1227,22 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // B-PROG-01: the active program's one context line — built ONCE, so the
       // answer's provenance (V77 programEcho) is the object the prompt rendered.
       const activeProgram = programPromptLine(companion.program);
+      // V15 AI-02: the existing objects this answer may point to — re-validated
+      // here (live Learn read, age-offered routine, registry area, the server's
+      // own active enrolment). Offered through knowledgeContext; an empty
+      // catalog adds nothing (requests without objects stay byte-identical).
+      const objectCatalog = attachments.length ? new Map() : buildAnswerObjectCatalog({
+        candidates: objectContext,
+        learnCardId: libraryContext && typeof libraryContext === "object" ? (libraryContext as { id?: unknown }).id : undefined,
+        activeProgramId: activeProgram ? companion.program?.id ?? null : null,
+        ageMonths: knownAgeMonthsOf(childProfile && typeof childProfile === "object" ? childProfile : null),
+      });
       // EVAL-6: version-pinned named builder (ai/prompts.ts) — byte-identical
       // to the old inline template; promptVersion is stamped into telemetry.
       const prompt = buildChatPrompt({
         developmentalFramework,
         approvedMemory,
-        knowledgeContext: renderKnowledgeContext(knowledgeCards) + renderLibraryGrounding(libraryContext),
+        knowledgeContext: renderKnowledgeContext(knowledgeCards) + renderLibraryGrounding(libraryContext) + renderAnswerObjectsBlock(objectCatalog),
         childProfile,
         scholar,
         message,
@@ -1324,6 +1377,12 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // count above; absent when no program line was rendered.
       const programUsed = programEcho(companion.program, activeProgram);
       if (programUsed) structured.activeProgramUsed = programUsed;
+      // V15 AI-02: typed objects = the model's raw picks ∩ this turn's catalog,
+      // as bare { kind, id } refs (unknown, withdrawn, or not-offered ids drop).
+      const answerObjects = selectAnswerObjects(structured.citedCardIds, objectCatalog);
+      if (answerObjects.length) structured.answerObjects = answerObjects;
+      // An object pick is not a knowledge citation: the eval's raw cited list keeps knowledge ids only.
+      if (objectCatalog.size && structured.citedCardIds) structured.citedCardIds = structured.citedCardIds.filter((id) => !objectCatalog.has(id));
 
       // B-AI-01 eval fix: no graded hypothesis confidence (low/medium/high)
       // reaches the parent, and the rendered labels follow the session language.

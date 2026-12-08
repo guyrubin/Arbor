@@ -25,8 +25,15 @@ import { isPracticePublishable, PRACTICES, type Practice } from "../content/prac
 import { bandForAgeMonths } from "../lib/milestoneData.js";
 import { routeHash, type ActiveTab } from "../lib/routes.js";
 import type { PilotRelease } from "../content/pilotRelease.js";
+import { learnCardById } from "../learn/learnCards.js";
+import { ROUTINES, routinesForAge } from "../lib/routines.js";
+import { programName } from "../content/programs/index.js";
+import { isDomainId } from "../lib/domains/registry.js";
+import { en as DOMAIN_NAMES_EN, he as DOMAIN_NAMES_HE } from "../lib/i18nElevation/domains.js";
 
-export type ApprovedKind = "hard-moment" | "practice";
+/** V15 AI-02: "learn" | "routine" | "program" | "area" are the typed objects an answer may point to. */
+export type ApprovedKind = "hard-moment" | "practice" | AnswerObjectKind;
+export type AnswerObjectKind = "learn" | "routine" | "program" | "area";
 
 /** One server-approved item. `route`/`params` are app-owned; the model never sees or sets them. */
 export interface ApprovedCatalogItem {
@@ -124,6 +131,133 @@ export function selectApproved(modelOutput: unknown, catalog: ApprovedCatalog, l
     if (!item || item.id !== id) continue;
     seen.add(id);
     out.push(Object.freeze({ id: item.id, kind: item.kind, title: item.title, href: `#${routeHash(item.route, item.params)}` }));
+  }
+  return out;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   V15 AI-02 — native typed objects in a coach answer.
+
+   The turn's object catalog holds ONLY existing, eligible app objects the
+   server re-validated for this request: a live Learn read (learnCardById —
+   pilot window, withdrawn ids), a ready-made routine offered at this age
+   (routinesForAge), a development area (the domain registry) and the child's
+   ACTIVE program (server-read enrolment — never a client claim). Catalog keys
+   are namespaced `<kind>.<id>` so kinds never collide; the model picks keys
+   (through the existing `sourceCardsUsed` list) and the server returns bare
+   `{ kind, id }` refs. Titles, states and links are resolved by app code on
+   the client from its own registries; no model text ever reaches a link.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+export const ANSWER_OBJECT_KINDS: readonly AnswerObjectKind[] = ["learn", "routine", "program", "area"];
+/** A server-validated reference: exactly these two fields. */
+export interface AnswerObjectRef { readonly kind: AnswerObjectKind; readonly id: string }
+/** Candidates read from a request at most. */
+export const MAX_OBJECT_CANDIDATES = 6;
+
+const isAnswerKind = (v: unknown): v is AnswerObjectKind => typeof v === "string" && (ANSWER_OBJECT_KINDS as readonly string[]).includes(v);
+export const answerObjectKey = (kind: AnswerObjectKind, id: string): string => `${kind}.${id}`;
+
+const areaTitle = (id: string): LocalizedText => ({ en: DOMAIN_NAMES_EN[`elev.domains.${id}`] ?? id, he: DOMAIN_NAMES_HE[`elev.domains.${id}`] ?? id });
+
+/** One candidate → its catalog item, or null when it is not an eligible existing object right now. */
+function objectItem(kind: AnswerObjectKind, id: string, ctx: { ageMonths: number | null | undefined; now: Date; activeProgramId: string | null }): ApprovedCatalogItem | null {
+  if (!ID_PATTERN.test(id)) return null;
+  const key = answerObjectKey(kind, id);
+  if (!ID_PATTERN.test(key)) return null;
+  switch (kind) {
+    case "learn": {
+      const card = learnCardById(id, ctx.now);
+      return card ? { id: key, kind, title: card.title, route: "learn", params: {} } : null;
+    }
+    case "routine": {
+      const offered = routinesForAge(typeof ctx.ageMonths === "number" && Number.isFinite(ctx.ageMonths) ? ctx.ageMonths : null);
+      const routine = ROUTINES.find((r) => r.id === id);
+      return routine && offered.includes(routine) ? { id: key, kind, title: routine.title, route: "practice", params: { routine: id } } : null;
+    }
+    case "program": {
+      // Only the enrolment the server itself read — a client cannot name a program into the answer.
+      const name = id === ctx.activeProgramId ? programName(id) : undefined;
+      return name ? { id: key, kind, title: name, route: "development", params: { view: "program" } } : null;
+    }
+    case "area":
+      return isDomainId(id) ? { id: key, kind, title: areaTitle(id), route: "development", params: { view: "area", area: id } } : null;
+  }
+}
+
+/**
+ * The turn's object catalog. `candidates` is untrusted request input
+ * (`[{ kind, id }]`, read up to MAX_OBJECT_CANDIDATES); `learnCardId` is the
+ * Learn read the request was grounded on; `activeProgramId` comes from the
+ * server's own enrolment read. Anything not eligible right now is left out.
+ */
+export function buildAnswerObjectCatalog(input: {
+  candidates?: unknown;
+  learnCardId?: unknown;
+  activeProgramId?: string | null;
+  ageMonths: number | null | undefined;
+  now?: Date;
+}): ApprovedCatalog {
+  const ctx = { ageMonths: input.ageMonths, now: input.now ?? new Date(), activeProgramId: input.activeProgramId ?? null };
+  const pairs: [unknown, unknown][] = [];
+  if (typeof input.learnCardId === "string") pairs.push(["learn", input.learnCardId]);
+  if (Array.isArray(input.candidates)) {
+    for (const raw of input.candidates.slice(0, MAX_OBJECT_CANDIDATES)) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+      pairs.push([(raw as { kind?: unknown }).kind, (raw as { id?: unknown }).id]);
+    }
+  }
+  if (ctx.activeProgramId) pairs.push(["program", ctx.activeProgramId]);
+  const catalog = new Map<string, ApprovedCatalogItem>();
+  for (const [kind, id] of pairs) {
+    if (!isAnswerKind(kind) || typeof id !== "string") continue;
+    const item = objectItem(kind, id, ctx);
+    if (item && !catalog.has(item.id)) catalog.set(item.id, Object.freeze({ ...item, params: Object.freeze({ ...item.params }) }));
+  }
+  return catalog;
+}
+
+/** The model's picks (its raw cited ids) → bare `{ kind, id }` refs of catalog objects, capped at MAX_SELECTIONS. */
+export function selectAnswerObjects(modelIds: unknown, catalog: ApprovedCatalog): AnswerObjectRef[] {
+  return selectApproved(modelIds, catalog).flatMap((pick) => {
+    if (!isAnswerKind(pick.kind)) return [];
+    return [Object.freeze({ kind: pick.kind, id: pick.id.slice(pick.kind.length + 1) })];
+  });
+}
+
+/**
+ * The prompt block that offers the catalog to the model (rides the existing
+ * knowledgeContext channel, so the pinned template is untouched). Empty when
+ * the catalog is empty: those requests stay byte-identical.
+ */
+export function renderAnswerObjectsBlock(catalog: ApprovedCatalog): string {
+  if (catalog.size === 0) return "";
+  const what: Record<AnswerObjectKind, string> = { learn: "Learn read", routine: "ready-made routine", program: "the family's active program", area: "development area of the child's record" };
+  const lines = [...catalog.values()].flatMap((item) => isAnswerKind(item.kind) ? [`- ${item.id} — ${what[item.kind]}: "${item.title.en.slice(0, 120)}"`] : []);
+  return (
+    "\n\nARBOR OBJECTS (existing places in Arbor the parent can open; if your answer points the parent to one, add its id exactly as written to sourceCardsUsed; never invent an id, never write a link):\n" +
+    lines.join("\n")
+  );
+}
+
+/**
+ * Client normalization seam: a stored or received `answerObjects` list →
+ * known-kind, slug-shaped refs only (reads MAX_MODEL_IDS entries, no duplicates).
+ * The renderer then resolves each against its own registries, drops misses
+ * and shows at most MAX_SELECTIONS.
+ */
+export function normalizeAnswerObjects(raw: unknown): AnswerObjectRef[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AnswerObjectRef[] = [];
+  const seen = new Set<string>();
+  for (const item of raw.slice(0, MAX_MODEL_IDS)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const { kind, id } = item as { kind?: unknown; id?: unknown };
+    if (!isAnswerKind(kind) || typeof id !== "string" || !ID_PATTERN.test(id)) continue;
+    const key = answerObjectKey(kind, id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ kind, id });
   }
   return out;
 }

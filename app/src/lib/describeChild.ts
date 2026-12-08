@@ -23,6 +23,7 @@
 import type { ChildProfile } from "../types";
 import { isDomainId, type DomainId } from "./domains/registry";
 import { screenForImmediateEscalation } from "../safety/escalation";
+import { aiWaitFailureOf, type AiWaitFailure } from "./aiWaitPolicy";
 
 export const DESCRIBE_KINDS = ["strength", "interest", "worry", "focus", "preference", "milestone", "context"] as const;
 export type DescribeKind = (typeof DESCRIBE_KINDS)[number];
@@ -341,6 +342,9 @@ export interface DescribeSessionState {
   thread: ThreadTurn[];
   /** Why the last request did not produce what was asked for. */
   error: "" | "model" | "crisis" | "keepFailed" | "followUp";
+  /** V15 UX-05: what the last failed draft request was (timeout / offline /
+   *  error), so the recovery card says it honestly. "" when none. */
+  failure: "" | AiWaitFailure;
   /** After "Keep these": what was written, for Undo. */
   receipt: DescribeReceipt | null;
   /** Epoch ms when the Undo window closes. */
@@ -379,7 +383,7 @@ export interface DescribeServices {
   now?: () => Date;
 }
 
-const emptySession = (): DescribeSessionState => ({ status: "idle", items: [], thread: [], error: "", receipt: null, undoUntil: 0 });
+const emptySession = (): DescribeSessionState => ({ status: "idle", items: [], thread: [], error: "", failure: "", receipt: null, undoUntil: 0 });
 /** An idle conversation (nothing asked, nothing kept). */
 export const emptyDescribeState = (): DescribeSessionState => emptySession();
 
@@ -468,10 +472,10 @@ export class DescribeSession {
     const already = new Set(thread.map((turn) => normalize(turn.question)));
     if (question && thread.length - 1 < this.maxFollowUps && !already.has(normalize(question))) {
       const turn: ThreadTurn = { id: `q${round + 1}`, question, status: "open", ...(draft.nextQuestionLang ? { lang: draft.nextQuestionLang } : {}), ...(draft.nextQuestionToken ? { ttsToken: draft.nextQuestionToken } : {}) };
-      this.put({ status: "asking", items, thread: [...thread, turn], error: "" });
+      this.put({ status: "asking", items, thread: [...thread, turn], error: "", failure: "" });
       return "asking";
     }
-    this.put({ status: "ready", items, thread, error: "" });
+    this.put({ status: "ready", items, thread, error: "", failure: "" });
     return "ready";
   }
 
@@ -496,7 +500,7 @@ export class DescribeSession {
     } catch (error) {
       if (generation !== this.generation) return "failed";
       const crisis = isEscalation(error);
-      this.put({ ...emptySession(), status: "failed", error: crisis ? "crisis" : "model" });
+      this.put({ ...emptySession(), status: "failed", error: crisis ? "crisis" : "model", failure: crisis ? "" : aiWaitFailureOf(error) });
       return crisis ? "crisis" : "failed";
     }
   }
@@ -527,9 +531,28 @@ export class DescribeSession {
       return this.next(draft, round, items, thread);
     } catch (error) {
       if (generation !== this.generation) return "failed";
-      this.put({ status: "asking", thread: this.state.thread.map((t) => (t.id === turn.id ? { ...t, answer: undefined, status: "open" as const } : t)), error: isEscalation(error) ? "crisis" : "followUp" });
+      // V15 UX-05: the parent's answer stays on the open turn as its draft
+      // (the answer box re-opens with it) — a failed request never loses input.
+      const crisis = isEscalation(error);
+      this.put({ status: "asking", thread: this.state.thread.map((t) => (t.id === turn.id ? { ...t, answer: crisis ? undefined : words, status: "open" as const } : t)), error: crisis ? "crisis" : "followUp", failure: crisis ? "" : aiWaitFailureOf(error) });
       return isEscalation(error) ? "crisis" : "failed";
     }
+  }
+
+  /**
+   * V15 UX-05 — "Stop waiting" while a draft request is slow. The pending reply
+   * is dropped when it lands (generation bump); nothing is re-sent and nothing
+   * is written. The opening answer goes back to the input (the container
+   * still holds the words); a follow-up's answer goes back into its open
+   * question as the draft. Items drafted so far are kept.
+   */
+  stop(): boolean {
+    if (this.state.status !== "drafting") return false;
+    this.generation++;
+    const answering = this.state.thread.find((t) => t.status === "answering");
+    if (!answering) { this.put({ ...emptySession() }); return true; }
+    this.put({ status: "asking", thread: this.state.thread.map((t) => (t.id === answering.id ? { ...t, status: "open" as const } : t)), error: "", failure: "" });
+    return true;
   }
 
   /** Skip the open question: no answer, so nothing more to ask — the readback. */

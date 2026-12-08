@@ -18,11 +18,16 @@ import { primeQuestionVoice, type QuestionVoice } from "../../lib/describeChildC
 import { UrgentSupport } from "../safety/UrgentSupport";
 import { DictateButton } from "./DescribeChild";
 import AiDisclosureLine from "../companion/AiDisclosureLine";
+import { AiRecoveryCard, AiSlowNotice } from "../aiwait/AiWaitCards";
+import { useAiWait } from "../aiwait/useAiWait";
+import { singleFlight, type AiWaitFailure } from "../../lib/aiWaitPolicy";
 import "./describe.css";
 
-function AnswerBox({ turn, lang, busy, onSend, onSkip, onDone, onListen }: {
+function AnswerBox({ turn, lang, busy, onSend, onSkip, onDone, onListen, failure }: {
   turn: ThreadTurn; lang: "en" | "he"; busy: boolean;
   onSend: (text: string, viaMic: boolean) => void; onSkip: () => void; onDone: () => void; onListen: () => void;
+  /** V15 UX-05: the last send of this answer failed (the answer is back in the box). */
+  failure?: AiWaitFailure | null;
 }) {
   const { t, uiLang } = useLanguage();
   const fieldId = useId();
@@ -38,13 +43,17 @@ function AnswerBox({ turn, lang, busy, onSend, onSkip, onDone, onListen }: {
       <DictateButton lang={lang} value={answer} onChange={setAnswer} disabled={busy} label={t("elev.describe.speak")} aria={t("elev.describe.speak")}
         testId={`describe-answer-mic-${turn.id}`} onListen={onListen} onVoiceText={() => setViaMic(true)} dataUse={false} />
       <div className="describe-actions">
-        <button type="button" className="describe-secondary" disabled={busy || !answer.trim()} onClick={() => onSend(answer, viaMic)} data-testid="describe-answer-send">
+        {/* After a failed send the recovery card's Retry is the one send (same words). */}
+        {!failure && <button type="button" className="describe-secondary" disabled={busy || !answer.trim()} onClick={() => onSend(answer, viaMic)} data-testid="describe-answer-send">
           {busy ? t("elev.describe.adding") : t("elev.describe.answer")}
-        </button>
+        </button>}
         <button type="button" className="describe-link" disabled={busy} onClick={onSkip} data-testid="describe-question-skip">{t("elev.describe.skipQuestion")}</button>
         <button type="button" className="describe-link" disabled={busy} onClick={onDone} data-testid="describe-done">{t("elev.describe.toReadback")}</button>
       </div>
     </div>
+    {/* V15 UX-05: the answer is still in the box; ONE Retry sends it again
+        (Skip and "Done" above stay the ways on without AI). */}
+    {failure && !busy && <AiRecoveryCard failure={failure} onRetry={answer.trim() ? () => onSend(answer, viaMic) : undefined} testId="describe-followup-recovery" />}
     {/* B-GA-11: the conversation goes on here, so the Art. 50 line stays at its foot. */}
     <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} />
   </div>;
@@ -85,7 +94,11 @@ export default function DescribeThread({ name, lang, session, onAnswer, onSkip, 
     void primed.speak(open.question, open.lang ?? lang, open.ttsToken);
   }, [open, primedVoice, lang]);
   const busy = state.status === "drafting";
-  const send = async (text: string, viaMic: boolean) => {
+  const wait = useAiWait(busy, "describe");
+  // V15 UX-05: one request per tap, whichever button sent it.
+  const once = useRef(singleFlight()).current;
+  const send = (text: string, viaMic: boolean) => once(() => sendOnce(text, viaMic));
+  const sendOnce = async (text: string, viaMic: boolean) => {
     // Inside the tap: prime the voice now, speak after the reply (autoplay rule).
     voice.current?.cancel();
     const primed = viaMic ? primeQuestionVoice() : null;
@@ -105,12 +118,13 @@ export default function DescribeThread({ name, lang, session, onAnswer, onSkip, 
         {turn.status === "skipped" && <p className="describe-note">{t("elev.describe.skipped")}</p>}
       </li>)}
     </ol>
-    {busy && <p className="describe-note" role="status">{t("elev.describe.drafting")}</p>}
+    {busy && !wait.slow && <p className="describe-note" role="status">{t("elev.describe.drafting")}</p>}
+    {busy && wait.slow && <AiSlowNotice surface="describe" elapsedMs={wait.elapsedMs} onStop={() => session.stop()} testId="describe-thread-slow" />}
     {open && <AnswerBox key={open.id} turn={open} lang={lang} busy={busy} onListen={stopVoice}
+      failure={state.error === "followUp" ? (state.failure || "error") : null}
       onSend={(text, viaMic) => void send(text, viaMic)}
       onSkip={() => { stopVoice(); void (onSkip ? onSkip() : session.skip()); }}
       onDone={() => { stopVoice(); void (onDone ? onDone() : session.done()); }} />}
-    {state.error === "followUp" && <p className="describe-note" role="alert">{t("elev.describe.followUpFailed")}</p>}
     {/* B-ASKJB-49: the client screen or the route's 409: helplines in the
         answer's language, and the door to Safety where the app has one. */}
     {state.error === "crisis" && <UrgentSupport testId="describe-thread-urgent-support" requestLang={lang} lead={t("elev.safety.paused")} onSafety={onSafety} />}

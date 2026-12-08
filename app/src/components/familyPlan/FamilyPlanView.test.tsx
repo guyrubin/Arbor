@@ -1,8 +1,8 @@
 /**
  * Family (route `family-plan`) — the default address, rendered (node, static
  * markup) with synthetic data and with none, in EN and HE, desk and phone.
- * FAMILY-06 (AB-Family-D / AB-Family-Week): two views, Inbox (the default)
- * and Next two weeks; the retired "This week" address opens the inbox. The
+ * FAMILY-06 (AB-Family-D / AB-Family-Week): Inbox (the default) and Next two
+ * weeks, plus (V15 B4) the coordination Board; the retired "This week" address opens the inbox. The
  * held change the old view reviewed is rehomed on the inbox (old time struck
  * through, the new one large, nothing applied until the parent decides).
  * JOURNEY-06: the family opening's first arrival. FAMILY-04: a read reviewed
@@ -72,15 +72,17 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, 
 
 beforeEach(() => { h.lang = "en"; h.composition = "desk"; h.rows = seed(); h.query = ""; });
 
-describe("FAMILY-06 · two views, Inbox by default", () => {
-  it.each(["", "view=overview", "view=inbox"])("address '%s' opens the inbox; the switch has two segments, Inbox pressed, no This week", (q) => {
+describe("FAMILY-06 · Inbox by default (V15 B4 adds the Board as a third segment)", () => {
+  it.each(["", "view=overview", "view=inbox"])("address '%s' opens the inbox; the switch has Inbox, Next two weeks and Board, Inbox pressed, no This week", (q) => {
     h.query = q;
     const html = render();
     const c = familyPlanCopy.en;
     expect(html).toContain('data-view="inbox"');
     expect(html).toMatch(/aria-pressed="true"[^>]*>Inbox</);
     expect(count(html, 'data-testid="family-plan-views"')).toBe(1);
-    expect((html.match(/<div class="fp-views"[\s\S]*?<\/div>/)?.[0].match(/<button/g) ?? []).length).toBe(2);
+    const segs = html.match(/<div class="fp-views"[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect((segs.match(/<button/g) ?? []).length).toBe(3);
+    expect(text(segs).trim()).toBe(`${c.views.inbox} ${c.views.weeks} Board`);
     expect(text(html)).not.toContain("This week");
     expect(text(html)).toContain(c.readHero);
     expect(count(html, "<h1")).toBe(1);

@@ -335,6 +335,10 @@ export interface CoachContract {
    *  prompt carried (server/companionContext programEcho). Absent on older
    *  answers and when no program was in the context. */
   activeProgramUsed?: { id: string; week: number };
+  /** V15 AI-02: SERVER-set typed object refs — the model's picks from this
+   *  turn's approved object catalog (ai/approvedSelector selectAnswerObjects).
+   *  Bare kind + id; the client resolves title, state and link itself. */
+  answerObjects?: { kind: "learn" | "routine" | "program" | "area"; id: string }[];
 }
 
 /**

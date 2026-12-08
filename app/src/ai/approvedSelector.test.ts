@@ -119,3 +119,64 @@ describe("AI-01 selectApproved — the model picks ids, app code builds the link
     for (const pick of picks) expect(pick.href).toMatch(/^#\/(behaviors|journal\?shelf=[a-z-]+)$/);
   });
 });
+
+/* V15 AI-02 — typed answer objects: the server catalog for a turn and the
+   model's picks against it. Synthetic ids/context only. */
+import { buildAnswerObjectCatalog, normalizeAnswerObjects, renderAnswerObjectsBlock, selectAnswerObjects } from "./approvedSelector";
+import { learnCardById } from "../learn/learnCards";
+
+describe("V15 AI-02 answer objects — server-validated typed refs", () => {
+  const PILOT_CARD = "cognitive-flexibility";
+  const objects = (over: Partial<Parameters<typeof buildAnswerObjectCatalog>[0]> = {}) => buildAnswerObjectCatalog({
+    ageMonths: AGE, now: NOW, learnCardId: "bedtime-routine", activeProgramId: "steady-nights",
+    candidates: [{ kind: "routine", id: "bedtime" }, { kind: "area", id: "talking" }, { kind: "learn", id: PILOT_CARD }],
+    ...over,
+  });
+
+  it("offers only live, eligible existing objects under namespaced keys", () => {
+    expect(learnCardById(PILOT_CARD, NOW)).toBeDefined();
+    expect([...objects().keys()]).toEqual(["learn.bedtime-routine", "routine.bedtime", "area.talking", `learn.${PILOT_CARD}`, "program.steady-nights"]);
+  });
+
+  it("returns bare { kind, id } refs for picked keys; unknown, bare and hostile ids drop", () => {
+    const picks = selectAnswerObjects(["routine.bedtime", "bedtime", "learn.not-a-read", "https://evil.example", "#/practice?routine=bedtime", "area.talking"], objects());
+    expect(picks).toEqual([{ kind: "routine", id: "bedtime" }, { kind: "area", id: "talking" }]);
+    for (const p of picks) expect(Object.keys(p).sort()).toEqual(["id", "kind"]);
+  });
+
+  it("drops a withdrawn or expired Learn read (the pilot window closed)", () => {
+    const after = new Date(new Date(PILOT_BETA_UNTIL).getTime() + 1000);
+    expect(selectAnswerObjects([`learn.${PILOT_CARD}`], objects({ now: after }))).toEqual([]);
+  });
+
+  it("a client cannot name a program into the answer: only the server-read active enrolment", () => {
+    const c = objects({ activeProgramId: null, candidates: [{ kind: "program", id: "steady-nights" }, { kind: "program", id: "talk-together" }] });
+    expect(selectAnswerObjects(["program.steady-nights", "program.talk-together"], c)).toEqual([]);
+  });
+
+  it("drops routines not offered at the child's age, unknown areas and malformed candidates", () => {
+    const c = objects({ ageMonths: 96, candidates: [{ kind: "routine", id: "potty" }, { kind: "area", id: "sleep" }, "routine.bedtime", { kind: "url", id: "x" }, { kind: "routine", id: "../admin" }] });
+    expect(selectAnswerObjects(["routine.potty", "area.sleep", "url.x"], c)).toEqual([]);
+  });
+
+  it("the prompt block lists the keys (and is empty — byte-identical requests — when nothing is offered)", () => {
+    const block = renderAnswerObjectsBlock(objects());
+    expect(block).toContain("ARBOR OBJECTS");
+    expect(block).toContain('- routine.bedtime — ready-made routine: "Calm bedtime"');
+    expect(renderAnswerObjectsBlock(buildAnswerObjectCatalog({ ageMonths: AGE, now: NOW }))).toBe("");
+  });
+
+  it("the client seam keeps known kinds with slug ids only, deduped (the renderer resolves, then shows at most three)", () => {
+    expect(normalizeAnswerObjects([
+      { kind: "learn", id: "bedtime-routine", href: "javascript:alert(1)" },
+      { kind: "learn", id: "bedtime-routine" },
+      { kind: "record", id: "behaviorLogs:x" },
+      { kind: "area", id: "Talking" },
+      "routine.bedtime",
+      { kind: "routine", id: "bedtime" },
+      { kind: "area", id: "body" },
+      { kind: "area", id: "talking" },
+    ])).toEqual([{ kind: "learn", id: "bedtime-routine" }, { kind: "routine", id: "bedtime" }, { kind: "area", id: "body" }, { kind: "area", id: "talking" }]);
+    expect(normalizeAnswerObjects({ kind: "learn", id: "x" })).toEqual([]);
+  });
+});

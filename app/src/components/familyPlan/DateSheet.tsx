@@ -77,7 +77,7 @@ export function YesSteps({ item, c, lang, meUid }: { item: FamilyPlanDate; c: Fa
 }
 
 /** A history line starts with its actor; the line itself starts with a capital (EN "You asked Yoav"). */
-function historyLine(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCopy, lang: Lang, meUid: string, plan: FamilyPlanApi): string {
+export function historyLine(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCopy, lang: Lang, meUid: string, plan: FamilyPlanApi): string {
   const line = historyText(h, item, c, lang, meUid, plan);
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
@@ -107,7 +107,7 @@ function historyText(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCo
 }
 
 /** One date, prepared and closed: who has it, what to prepare, the message line, the history. */
-export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar }: { item: FamilyPlanDate | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onAsk: (id: string) => void; onCalendar: (items: FamilyPlanDate[]) => void }) {
+export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar, onBoard, boardLabel }: { item: FamilyPlanDate | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onAsk: (id: string) => void; onCalendar: (items: FamilyPlanDate[]) => void; /** V15 B4: the same date on the coordination board (absent when the sheet opened from the board). */ onBoard?: (id: string) => void; boardLabel?: string }) {
   const [prepText, setPrepText] = useState("");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: "", kind: "event", date: "", time: "" });
@@ -201,6 +201,7 @@ export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar }: {
           ))}
         </ol>
         <span className="small">{c.historyKeeps}</span>
+        {onBoard && boardLabel && <button type="button" className="ds-link" style={{ minHeight: 44, alignSelf: "flex-start" }} onClick={() => onBoard(item.id)} data-testid="family-plan-see-board">{boardLabel}</button>}
       </section>
 
       {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}
