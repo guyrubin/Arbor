@@ -279,6 +279,10 @@ jobs:
       # /assets/ocr/ files only, no CSP error, nothing stored, ≥95% of date/time tokens kept.
       - name: Verify the on-device note reader (offline, production CSP and none, EN/HE)
         run: npm run eval:ocr -- --quick
+      # H05: a language file that 404s or drops mid-download ends the reader's worker
+      # (none left alive after three picks) and is told apart: 'failed' vs 'network'.
+      - name: Verify the note reader leaves no worker after a failed language load (offline)
+        run: node scripts/note-ocr-worker-browser.mjs
       - name: Verify closing voice review in English and Hebrew (offline)
         run: node scripts/voice-close-browser.mjs
       # B-SHELL-40: the describe door against the mock server (started by the

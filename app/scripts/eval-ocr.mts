@@ -142,13 +142,15 @@ async function main() {
           for (let i = 0; i < d.length; i += 4) { const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]); d[i] = d[i + 1] = d[i + 2] = g; sum += g; }
           if (sum / (d.length / 4) < 110) for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255 - d[i];
           ctx.putImageData(img, 0, 0);
-          const T = (window as unknown as { Tesseract: { createWorker: (l: string, oem: number, o: unknown) => Promise<{ recognize: (c: HTMLCanvasElement) => Promise<{ data: { text: string } }>; terminate: () => Promise<unknown> }> } }).Tesseract;
+          const T = (window as unknown as { Tesseract: { createWorker: (l: string[], oem: number, o: unknown) => Promise<{ reinitialize: (l: string, oem: number) => Promise<unknown>; recognize: (c: HTMLCanvasElement) => Promise<{ data: { text: string } }>; terminate: () => Promise<unknown> }> } }).Tesseract;
           // A worker that cannot start (e.g. WebAssembly refused by the CSP) never answers: give up after 60 s.
           // (No named function here: the evaluated source must not need esbuild's __name helper.)
           const stop = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 60_000));
           let worker: Awaited<ReturnType<typeof T.createWorker>> | null = null;
           try {
-            worker = await Promise.race([T.createWorker(langs, 1, opts), stop]);
+            // As the app does: start with no language, then load it (readNoteImage.ts).
+            worker = await Promise.race([T.createWorker([], 1, opts), stop]);
+            await Promise.race([worker.reinitialize(langs, 1), stop]);
             return (await Promise.race([worker.recognize(canvas), stop])).data.text;
           } catch { return "\u0000FAILED"; }
           finally { if (worker) await worker.terminate().catch(() => undefined); canvas.width = 0; canvas.height = 0; }

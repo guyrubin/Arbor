@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { normaliseNoteText, NOTE_TEXT_MAX } from "./normalise";
 import { firstPassLangs, garbageRatio, hebrewRatio, needsHebrewPass } from "./language";
 import { decodeNoteImage, decodePlan, fitSize, greyAndMaybeInvert, guardNoteFile, readImageSize, NoteDecodeError, MAX_FILE_BYTES, MAX_SIDE } from "./decode";
-import { readNoteImage, workerOptions, type OcrWorker } from "./readNoteImage";
+import { loadFailureReason, readNoteImage, workerOptions, type OcrWorker } from "./readNoteImage";
 import { OCR_ASSET_BASE, OCR_ASSET_FILES, OCR_ASSET_BYTES } from "./manifest";
 
 describe("normaliseNoteText", () => {
@@ -171,7 +171,7 @@ function engine(pages: { text: string; confidence: number }[]) {
     reinitialize: vi.fn(async (langs: string) => { calls.push(`reinit:${langs}`); }),
     terminate: vi.fn(async () => { calls.push("terminate"); }),
   };
-  const createWorker = vi.fn(async (langs: string, _oem?: number, _options?: Record<string, unknown>) => { calls.push(`create:${langs}`); return w; });
+  const createWorker = vi.fn(async (_oem?: number, _options?: Record<string, unknown>) => { calls.push("create"); return w; });
   return { w, calls, createWorker };
 }
 
@@ -182,8 +182,8 @@ describe("readNoteImage (engine mocked)", () => {
     const out = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => c });
     expect(out).toMatchObject({ outcome: "ok", truncated: false, langs: "eng" });
     expect(out.text).toContain("[phone removed]");
-    expect(e.calls).toEqual(["create:eng", "recognize", "terminate"]);
-    expect(e.createWorker.mock.calls[0][2]).toMatchObject({ workerBlobURL: false, cacheMethod: "none" });
+    expect(e.calls).toEqual(["create", "reinit:eng", "recognize", "terminate"]);
+    expect(e.createWorker.mock.calls[0][1]).toMatchObject({ workerBlobURL: false, cacheMethod: "none" });
     expect(c.width).toBe(0);
     expect(c.height).toBe(0);
   });
@@ -193,13 +193,13 @@ describe("readNoteImage (engine mocked)", () => {
     const out = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => canvas() });
     expect(out.langs).toBe("heb+eng");
     expect(out.text).toBe("טיול שנתי ביום חמישי 12.03 בשעה 8:00");
-    expect(e.calls).toEqual(["create:eng", "recognize", "reinit:heb+eng", "recognize", "terminate"]);
+    expect(e.calls).toEqual(["create", "reinit:eng", "recognize", "reinit:heb+eng", "recognize", "terminate"]);
   });
 
   it("starts with Hebrew and English in a Hebrew interface", async () => {
     const e = engine([{ text: "אסיפת הורים ביום שני ב-18:00", confidence: 80 }]);
     const out = await readNoteImage(file(), "he", { createWorker: e.createWorker, decode: async () => canvas() });
-    expect(e.calls[0]).toBe("create:heb+eng");
+    expect(e.calls.slice(0, 2)).toEqual(["create", "reinit:heb+eng"]);
     expect(out.outcome).toBe("ok");
   });
 
@@ -259,10 +259,34 @@ describe("readNoteImage (engine mocked)", () => {
     expect(out).toMatchObject({ outcome: "network", reason: "load-timeout" });
     // A Hebrew pass that has to load heb data counts the same way.
     const e = engine([{ text: "~|} ]]} {{||", confidence: 20 }]);
-    (e.w.reinitialize as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise(() => {}));
+    const firstLoad = e.w.reinitialize as ReturnType<typeof vi.fn>;
+    firstLoad.mockImplementationOnce(async () => undefined).mockImplementationOnce(() => new Promise(() => {}));
     const out2 = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => canvas(), loadTimeoutMs: 20 });
     expect(out2).toMatchObject({ outcome: "network", reason: "load-timeout" });
     expect(e.w.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends the worker when a language file fails: a server error is 'failed', a dropped connection 'network'", async () => {
+    const missing = engine([]);
+    (missing.w.reinitialize as ReturnType<typeof vi.fn>).mockRejectedValueOnce("Error: Network error while fetching https://arbor.test/assets/ocr/x/eng.traineddata.gz. Response code: 404");
+    const started = Date.now();
+    expect(await readNoteImage(file(), "en", { createWorker: missing.createWorker, decode: async () => canvas() })).toMatchObject({ outcome: "failed", reason: "load-failed" });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(missing.w.terminate).toHaveBeenCalledTimes(1);
+    expect(missing.w.recognize).not.toHaveBeenCalled();
+
+    const dropped = engine([]);
+    (dropped.w.reinitialize as ReturnType<typeof vi.fn>).mockRejectedValueOnce("TypeError: Failed to fetch");
+    expect(await readNoteImage(file(), "he", { createWorker: dropped.createWorker, decode: async () => canvas() })).toMatchObject({ outcome: "network", reason: "load-network" });
+    expect(dropped.w.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells a server answer from a lost connection in the engine's load errors", () => {
+    expect(loadFailureReason("Error: Network error while fetching /x/heb.traineddata.gz. Response code: 404")).toBe("load-failed");
+    expect(loadFailureReason("TypeError: Failed to fetch")).toBe("load-network");
+    expect(loadFailureReason(new TypeError("NetworkError when attempting to fetch resource."))).toBe("load-network");
+    expect(loadFailureReason("TypeError: Load failed")).toBe("load-network");
+    expect(loadFailureReason("initialization failed")).toBe("load-failed");
   });
 
   it("is 'network' when the engine fails after the device went offline", async () => {

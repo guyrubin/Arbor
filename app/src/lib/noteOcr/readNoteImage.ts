@@ -8,9 +8,17 @@
  * before the text is returned (success, failure, timeout or cancel). The image
  * lives only in a canvas that is zeroed when the read ends.
  *
+ * The worker is created with no language, and the language data is then loaded
+ * with worker.reinitialize: tesseract.js never settles createWorker() when a
+ * language file fails to load, which would leave a worker (and its WASM heap)
+ * running with no handle to end it. With the handle in hand first, every
+ * worker is ended, whatever happens to the download.
+ *
  * Getting the engine ready downloads its files (about 7 MB, never precached),
  * so it has its own, shorter limit: a lost connection there is "network", told
- * apart from a picture the engine could not read. Offline at the start is
+ * apart from a picture the engine could not read. A file the server answers
+ * with an error (missing, or an old version after an upgrade) is "failed", not
+ * "network": the parent's connection is fine. Offline at the start is
  * "network" at once. The caller can cancel with an AbortSignal.
  *
  * The result is text for the parent to check and edit in the existing
@@ -28,7 +36,7 @@ export interface NoteReadResult {
   text: string;
   truncated: boolean;
   langs: OcrLangs;
-  reason?: DecodeFailure | "engine" | "timeout" | "offline" | "load-timeout" | "cancelled";
+  reason?: DecodeFailure | "engine" | "timeout" | "offline" | "load-timeout" | "load-network" | "load-failed" | "cancelled";
 }
 
 /** The worker options: same-origin files only, nothing kept on the device. */
@@ -54,7 +62,8 @@ export interface OcrWorker {
   terminate(): Promise<unknown>;
 }
 export interface ReadDeps {
-  createWorker: (langs: string, oem: number, options: ReturnType<typeof workerOptions>) => Promise<OcrWorker>;
+  /** Starts the engine with no language loaded; languages come through reinitialize. */
+  createWorker: (oem: number, options: ReturnType<typeof workerOptions>) => Promise<OcrWorker>;
   decode: (file: File) => Promise<HTMLCanvasElement>;
   /** Limit for each recognition pass. */
   timeoutMs: number;
@@ -67,10 +76,10 @@ export interface ReadDeps {
 
 const LSTM_ONLY = 1;
 const defaultDeps = (): ReadDeps => ({
-  createWorker: async (langs, oem, options) => {
+  createWorker: async (oem, options) => {
     const mod = await import("tesseract.js");
     const createWorker = (mod as unknown as { createWorker?: typeof mod.createWorker }).createWorker ?? (mod as unknown as { default: typeof mod }).default.createWorker;
-    return (await createWorker(langs, oem, options)) as unknown as OcrWorker;
+    return (await createWorker([], oem, options)) as unknown as OcrWorker;
   },
   decode: (file) => decodeNoteImage(file),
   timeoutMs: 60_000,
@@ -80,6 +89,21 @@ const defaultDeps = (): ReadDeps => ({
 
 class Stop extends Error {
   constructor(readonly reason: "timeout" | "load-timeout" | "cancelled") { super(reason); }
+}
+/** A language-data load that the engine reported as failed. */
+class LoadError extends Error {
+  constructor(readonly reason: "load-network" | "load-failed") { super(reason); }
+}
+/**
+ * tesseract.js rejects a failed language load with a string. A server answer
+ * ("... Response code: 404") is a missing or stale file; a fetch that never got
+ * an answer (Chromium "Failed to fetch", Firefox "NetworkError when attempting
+ * to fetch resource", Safari "Load failed") is the connection.
+ */
+export function loadFailureReason(error: unknown): "load-network" | "load-failed" {
+  const message = String(error instanceof Error ? error.message : error);
+  if (/Response code:\s*\d+/i.test(message)) return "load-failed";
+  return /Failed to fetch|NetworkError|Load failed|network connection was lost/i.test(message) ? "load-network" : "load-failed";
 }
 
 export async function readNoteImage(file: File, uiLang: "en" | "he", deps: Partial<ReadDeps> = {}): Promise<NoteReadResult> {
@@ -106,19 +130,23 @@ export async function readNoteImage(file: File, uiLang: "en" | "he", deps: Parti
   };
   // A canvas or worker that arrives after the read has ended is zeroed / ended when it does.
   const end = (w: OcrWorker | null) => { if (w) void w.terminate().catch(() => undefined); };
+  /** Load language data into the worker, under the load limit. */
+  const load = (w: OcrWorker, l: OcrLangs) =>
+    step(w.reinitialize(l, LSTM_ONLY).catch((error: unknown) => { throw new LoadError(loadFailureReason(error)); }), d.loadTimeoutMs, "load-timeout");
 
   try {
     const decoding = d.decode(file);
     decoding.then((c) => { canvas = c; if (finished) clearCanvas(c); }, () => undefined);
     const image = await step(decoding, d.timeoutMs, "timeout");
-    const creating = d.createWorker(langs, LSTM_ONLY, workerOptions());
+    const creating = d.createWorker(LSTM_ONLY, workerOptions());
     creating.then((w) => { worker = w; if (finished) end(w); }, () => undefined);
     const w = await step(creating, d.loadTimeoutMs, "load-timeout");
+    await load(w, langs);
     let page = (await step(w.recognize(image), d.timeoutMs, "timeout")).data;
     if (langs === "eng" && needsHebrewPass(page.text, page.confidence)) {
       const first = page;
       langs = "heb+eng";
-      await step(w.reinitialize(langs, LSTM_ONLY), d.loadTimeoutMs, "load-timeout");
+      await load(w, langs);
       const second = (await step(w.recognize(image), d.timeoutMs, "timeout")).data;
       // Keep the Hebrew pass unless it read clearly less than the English one.
       page = second.text.trim() && second.confidence + 5 >= first.confidence ? second : first;
@@ -130,10 +158,11 @@ export async function readNoteImage(file: File, uiLang: "en" | "he", deps: Parti
     if (error instanceof Stop && error.reason === "cancelled") return { outcome: "cancelled", text: "", truncated: false, langs, reason: "cancelled" };
     // The engine's files come over the network; a load that stalls, or any
     // failure while the device has gone offline, is a connection problem.
-    if ((error instanceof Stop && error.reason === "load-timeout") || (!(error instanceof NoteDecodeError) && !d.online())) {
-      return { outcome: "network", text: "", truncated: false, langs, reason: error instanceof Stop ? error.reason : "offline" };
+    if ((error instanceof Stop && error.reason === "load-timeout") || (error instanceof LoadError && error.reason === "load-network") || (!(error instanceof NoteDecodeError) && !d.online())) {
+      const reason = error instanceof Stop || error instanceof LoadError ? error.reason : "offline";
+      return { outcome: "network", text: "", truncated: false, langs, reason };
     }
-    const reason = error instanceof NoteDecodeError ? error.reason : error instanceof Stop ? error.reason : "engine";
+    const reason = error instanceof NoteDecodeError || error instanceof Stop || error instanceof LoadError ? error.reason : "engine";
     return { outcome: "failed", text: "", truncated: false, langs, reason };
   } finally {
     finished = true;
