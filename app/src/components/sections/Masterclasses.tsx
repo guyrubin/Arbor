@@ -213,7 +213,7 @@ export default function Masterclasses() {
   // generic library — the courses-by-area catalogue, the Library door and the
   // ritual door left this place. A course is reached from Your path (its next
   // lesson) and #/learn still opens a read from the brief.
-  const goProgram = () => openProgramPage(setActiveTab as never);
+  const goProgram = (program?: unknown) => openProgramPage(setActiveTab as never, { program: typeof program === "string" ? program : undefined, from: "masterclasses" });
   const fy = FOR_YOU_WEEK_COPY[lang];
   // H22 (fix): the parent line "I need help" dials, from the market order Safety uses.
   const helpLine = parentHelpLine(uiLang);

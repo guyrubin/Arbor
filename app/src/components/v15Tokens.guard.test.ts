@@ -7,7 +7,7 @@
  * the token and allowed. Scope:
  *   - AreaRecord.tsx, and the `.ar-record*` / `.ar-nomatch` rules of areaPage.css;
  *   - RoutineRunBoard's current block (`routine-run-current` … `</section>`);
- *   - ProgramRunNow.tsx;
+ *   - ProgramRunNow.tsx; ProgramJourney.tsx and programJourney.css (V15 B3);
  *   - LeafSource's ask button (`leaf-ask`) and the `.pr-act` rules it wears.
  */
 import { readFileSync } from "node:fs";
@@ -60,6 +60,9 @@ const SCOPE: Record<string, string> = {
   "areas/areaPage.css (.ar-record*, .ar-nomatch)": rules(read("areas/areaPage.css"), /\.ar-(record|nomatch)/),
   "plans/RoutineRunBoard.tsx (current block)": slice(read("plans/RoutineRunBoard.tsx"), 'data-testid="routine-run-current"', "</section>"),
   "program/ProgramRunNow.tsx": read("program/ProgramRunNow.tsx"),
+  // V15 B3: the program journey (stage map, inspector, its stylesheet).
+  "program/ProgramJourney.tsx": read("program/ProgramJourney.tsx"),
+  "program/programJourney.css": read("program/programJourney.css"),
   "companion/portrait/LeafSource.tsx (ask button)": leaf.slice(leaf.lastIndexOf("<button", askAt), leaf.indexOf("</button>", askAt) + 9),
   "companion/portrait/portrait.css (.pr-act)": rules(read("companion/portrait/portrait.css"), /\.pr-act(?![\w-])/),
 };

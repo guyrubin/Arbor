@@ -12,10 +12,20 @@ import { AreaForm } from "./AreaForm";
 import { ProgramStones } from "./ProgramStones";
 import type { ForYouCopy } from "./forYouCopy";
 
-/** The program page lives at #/development?view=program (B-PROG-05). */
-export function openProgramPage(setActiveTab: (tab: never) => void) {
+/** The program page lives at #/development?view=program (B-PROG-05). V15 B3:
+ *  the journey opens on one program (`program`), optionally one week
+ *  (`week`), and remembers where it was opened from (`from`) for its back. */
+export function openProgramPage(setActiveTab: (tab: never) => void, opts: { program?: string; week?: number; from?: string } = {}) {
+  let origin = "";
+  try { origin = window.location.hash; } catch { /* SSR */ }
   setActiveTab("development" as never);
-  window.location.hash = "#/development?view=program";
+  const q = new URLSearchParams({ view: "program" });
+  if (typeof opts.program === "string" && opts.program) q.set("program", opts.program);
+  if (typeof opts.week === "number" && opts.week > 0) q.set("week", String(opts.week));
+  if (typeof opts.from === "string" && opts.from) q.set("from", opts.from);
+  // The exact origin (its own query included), so the journey's back returns there.
+  if (/^#\/[a-z]/.test(origin) && !/view=program\b/.test(origin)) q.set("ret", origin.slice(1));
+  window.location.hash = `#/development?${q.toString()}`;
 }
 
 export interface ForYouProgramState {
@@ -62,7 +72,7 @@ export function programWeekLine(model: ProgramPageModel | null): string | null {
   return weekTitle(model.skill);
 }
 
-export function ForYouPrograms({ state, copy, composition, onOpen }: { state: ForYouProgramState; copy: ForYouCopy; composition: Composition; onOpen: () => void }) {
+export function ForYouPrograms({ state, copy, composition, onOpen }: { state: ForYouProgramState; copy: ForYouCopy; composition: Composition; onOpen: (programId?: string) => void }) {
   const { models, startable, pilotLabel } = state;
   const desk = composition === "desk";
   const artW = desk ? 112 : 84;
@@ -84,7 +94,7 @@ export function ForYouPrograms({ state, copy, composition, onOpen }: { state: Fo
         <ProgramStones rows={model.weekRows} copy={copy} />
         <p className="skill" dir="auto">{model.skill}</p>
         <div className="fy-prog-foot">
-          <button type="button" className="ghostb" data-testid="foryou-program-open" onClick={onOpen} >
+          <button type="button" className="ghostb" data-testid="foryou-program-open" onClick={() => onOpen(model.programId)} >
             {i === 0 ? copy.openThisWeek : copy.openProgram(model.name)}
           </button>
         </div>
@@ -112,7 +122,7 @@ export function ForYouPrograms({ state, copy, composition, onOpen }: { state: Fo
           <span className="small">{copy.programWeeksTotal(p.weeks)}</span>
           <p dir="auto">{p.describedAs}</p>
           <div className="fy-prog-foot">
-            <button type="button" className="ghostb" onClick={onOpen} aria-label={copy.openProgram(p.name)}>
+            <button type="button" className="ghostb" onClick={() => onOpen(p.id)} aria-label={copy.openProgram(p.name)}>
               {copy.seeProgram}
             </button>
           </div>

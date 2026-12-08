@@ -6,7 +6,8 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useArbor } from "../../context/ArborContext";
 import { useChildCollection } from "../../hooks/useChildCollection";
 import { useObservations } from "../../hooks/useObservations";
-import { goToRoute } from "../../hooks/useHashQuery";
+import { goToRoute, useHashQuery } from "../../hooks/useHashQuery";
+import { routeHash } from "../../lib/routes";
 import { ShelfGlyph } from "../ui/ShelfGlyph";
 import { ageMonthsOf } from "../../lib/age/forChild";
 import { formatAgeMonths } from "../../lib/age/format";
@@ -21,6 +22,8 @@ import { fmtDayV10 } from "../../lib/formatDate";
 import { programById, programMeta, programWeek } from "../../content/programs";
 import type { FamilyGoal } from "../../lib/goals";
 import {
+  activeEnrolment,
+  programWeekAt,
   captureBaseline,
   enrolInProgram,
   finishEnrolment,
@@ -34,6 +37,10 @@ import {
 import { programWeekMeasures } from "../../lib/programs/measures";
 import { PilotNote } from "../ui/PilotNote";
 import { programPilotText } from "../../content/hardMomentPilotText";
+import { programJourney, selectedStageN, type ProgramJourney } from "../../lib/programs/journey";
+import type { ProgramMeasureInputs } from "../../lib/programs/measures";
+import { JourneyAround, JourneyLegend, JourneyStages, StageAbout, StageRecord } from "./ProgramJourney";
+import { JOURNEY_FROM_ROUTE, journeyCopy, journeyFrom, journeyReturnHash, type JourneyFrom } from "./journeyCopy";
 import {
   programPacketLine,
   programPageModel,
@@ -91,6 +98,30 @@ export interface ProgramPageViewProps {
   gender?: string | null;
   /** V15 E06: the newest finished enrolment when none is running (read-only line on the quiet page). */
   finished?: { program: string; finishedAt: string } | null;
+  /** V15 B3: the counts' sources, so each journey stage shows what was recorded in its own week. */
+  inputs?: ProgramMeasureInputs;
+  /** V15 B3: the selected stage on open (the `week` query parameter), else this week. */
+  initialWeek?: string | null;
+  /** V15 B3: a stage was selected (the container mirrors it into the address). */
+  onSelectWeek?: (n: number) => void;
+  /** V15 B3: where the page was opened from (breadcrumb and back). */
+  from?: JourneyFrom | null;
+  /** V15 B3: every program the family can open, for the switcher (shown with two or more). */
+  programs?: JourneyProgramChip[];
+  onOpenProgram?: (programId: string) => void;
+  /** V15 B3: a program the family has NOT started, shown as a preview journey (model null). */
+  preview?: StartableProgram | null;
+  /** V15 B3: the OTHER program that is active (one runs at a time), when this one is paused or previewed. */
+  blockedBy?: { id: string; name: string } | null;
+  /** V15 B3: the quiet page's "See the weeks" (opens a preview journey). */
+  onPreview?: (programId: string) => void;
+}
+
+export interface JourneyProgramChip {
+  id: string;
+  name: string;
+  status: "active" | "paused" | "not-started";
+  week: number | null;
 }
 
 function CountRow({ c, week }: { c: ProgramCount; week: number }) {
@@ -157,6 +188,15 @@ export function ProgramPageView({
   now,
   gender = null,
   finished = null,
+  inputs,
+  initialWeek = null,
+  onSelectWeek,
+  from = null,
+  programs = [],
+  onOpenProgram,
+  preview = null,
+  blockedBy = null,
+  onPreview,
 }: ProgramPageViewProps) {
   const { t, uiLang } = useLanguage();
   const pilotCopy = programPilotText(uiLang === "he" ? "he" : "en", pilot ?? "one");
@@ -165,6 +205,7 @@ export function ProgramPageView({
   const [confirm, setConfirm] = useState<"toPause" | "toFinish" | null>(null);
   const ageT = (k: string, v?: Record<string, number>) => t(k, v);
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
+  const jc = journeyCopy(lang);
   const clock = now ?? new Date();
   // V15 E06: the last existing enrolment write (pause · resume · finish) and how it settled.
   const [write, setWrite] = useState<EnrolmentWrite | null>(null);
@@ -173,18 +214,140 @@ export function ProgramPageView({
     void trackEnrolmentWrite(++writeSeq.current, kind, model?.week ?? 1, fn, setWrite);
   };
 
+  // V15 B3: the journey of the program on this page (enrolled), or of the previewed one.
+  const shownId = model?.programId ?? preview?.id ?? null;
+  const journey: ProgramJourney | null = useMemo(() => {
+    const program = shownId ? programById(shownId) : undefined;
+    if (!program) return null;
+    return programJourney(program, model?.enrolment ?? null, inputs ?? { childId: "" }, clock, lang, gender, model?.week);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownId, model?.enrolment, model?.week, inputs, clock.getTime(), lang, gender]);
+  const [selected, setSelected] = useState<number>(() => (journey ? selectedStageN(initialWeek, journey) : 1));
+  // A different program (or a week opened from outside) re-seats the selection.
+  const seat = `${shownId}|${journey?.mode ?? ""}|${journey?.week ?? ""}|${initialWeek ?? ""}`;
+  const seatRef = useRef(seat);
+  useEffect(() => {
+    if (seatRef.current === seat || !journey) return;
+    seatRef.current = seat;
+    setSelected(selectedStageN(initialWeek, journey));
+  }, [seat, journey, initialWeek]);
+  const select = (n: number) => { setSelected(n); onSelectWeek?.(n); };
+  const stage = journey?.stages.find((s) => s.n === selected) ?? journey?.stages[0] ?? null;
+
+  const place = jc.places[from ?? "development"];
   const back = (
-    <button
-      type="button"
-      data-testid="program-back"
-      onClick={onBack}
-      className="-ms-1 inline-flex min-h-11 items-center gap-1 px-1 t-sm font-bold focus:outline-none focus-visible:ring-2"
-      style={{ color: "var(--arbor-muted)" }}
-    >
-      <Icon name="arrow_back" size={18} aria-hidden className="rtl:-scale-x-100" />
-      {t("elev.program.back")}
-    </button>
+    <nav className="pj-crumbs" aria-label={jc.kind}>
+      <button
+        type="button"
+        data-testid="program-back"
+        onClick={onBack}
+        className="-ms-1 inline-flex min-h-11 items-center gap-1 px-1 t-sm font-bold focus:outline-none focus-visible:ring-2"
+        style={{ color: "var(--arbor-muted)" }}
+        aria-label={from ? jc.backTo(place) : undefined}
+      >
+        <Icon name="arrow_back" size={18} aria-hidden className="rtl:-scale-x-100" />
+        {from ? place : t("elev.program.back")}
+      </button>
+      {journey && (
+        <span className="pj-crumb-trail" aria-hidden="true">
+          <span>/</span><span>{jc.programsCrumb}</span><span>/</span><b>{model?.name ?? preview?.name}</b>
+        </span>
+      )}
+      {journey && <span className="pj-kind"><Icon name="route" size={16} aria-hidden />{jc.kind}</span>}
+    </nav>
   );
+
+  const switcher = programs.length > 1 && onOpenProgram ? (
+    <nav className="pj-switch" aria-label={jc.yourPrograms} data-testid="journey-switch">
+      {programs.map((p) => {
+        const on = p.id === shownId;
+        const sub = p.status === "active" ? jc.status.active(p.week ?? 1, programById(p.id)?.weeks.length ?? 0) : p.status === "paused" ? jc.status.paused(p.week ?? 1) : jc.status.notStarted;
+        return (
+          <button key={p.id} type="button" className={`pj-sw${on ? " is-on" : ""}`} aria-current={on ? "page" : undefined} data-program-id={p.id} onClick={() => { if (!on) onOpenProgram(p.id); }}>
+            <b>{p.name}</b><small>{sub}</small>
+          </button>
+        );
+      })}
+    </nav>
+  ) : null;
+
+  const metaLine = (id: string, weeks: number, statusText: string, statusKind: string) => {
+    const meta = programMeta(id);
+    return (
+      <p className="pj-meta" data-testid="journey-meta">
+        <span>{jc.weeks(weeks)}</span>
+        {meta && <span>{jc.builtFor(formatAgeMonths(meta.builtFor.fromMonths, ageT), formatAgeMonths(meta.builtFor.toMonths, ageT))}</span>}
+        {programById(id)?.reviewStatus === "draft" && <span>{jc.pilot}</span>}
+        <span className={`pj-status is-${statusKind}`} data-testid="journey-status">{statusText}</span>
+      </p>
+    );
+  };
+
+  const mapHead = (hint: string) => (
+    <div className="pj-map-head">
+      <h2 className="pj-h2" id="pj-weeks-h">{jc.stagesTitle}</h2>
+      <p className="pj-quiet">{hint}</p>
+    </div>
+  );
+
+  // ── Preview: a program the family has not started ──
+  if (!model && preview && journey && stage) {
+    const canStart = preview.canEnrol && !blockedBy;
+    return (
+      <div data-testid="program-page" data-state="preview" data-program-id={preview.id} className="pj-page mx-auto flex w-full min-w-0 flex-col gap-5">
+        <section data-module="program-week" className="flex min-w-0 flex-col gap-4">
+          <header className="pj-head min-w-0">
+            {back}
+            <div className="mt-1 flex items-center gap-3">
+              <ShelfGlyph shelf={preview.shelf} size={44} />
+              <div className="min-w-0">
+                <h1 data-testid="program-header" className="t-2xl leading-tight tracking-[-0.02em]" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>{preview.name}</h1>
+                <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{preview.describedAs}</p>
+              </div>
+            </div>
+            {metaLine(preview.id, preview.weeks, jc.status.notStarted, "preview")}
+            {pilotNote}
+            {switcher}
+          </header>
+          <div className="pj-journey" data-testid="program-journey" data-mode="preview" aria-labelledby="pj-weeks-h">
+            <div className="pj-map">
+              {mapHead(jc.stagesHintPreview)}
+              <JourneyStages journey={journey} selected={stage.n} onSelect={select} c={jc} lang={lang} now={clock} label={jc.stagesTitle} />
+              <JourneyLegend journey={journey} c={jc} />
+            </div>
+            <article key={stage.n} data-testid="program-week-band" className="pj-inspector" aria-live="polite">
+              <p className="pj-kicker">{jc.inspectorKicker(stage.n, jc.state.preview)}</p>
+              <h2 data-testid="program-skill" className="pj-insp-title"><bdi dir="auto">{stage.title}</bdi></h2>
+              <p data-testid="program-week-open" className="pj-skill"><bdi dir="auto">{stage.skill}</bdi></p>
+              <StageAbout stage={stage} c={jc} lang={lang} gender={gender} />
+              <StageRecord journey={journey} stage={stage} c={jc} lang={lang} now={clock} gender={gender} />
+              <div className="pj-next">
+                <p className="pj-quiet">{blockedBy ? jc.blockedStart(blockedBy.name) : !preview.canEnrol ? jc.tooYoung(formatAgeMonths(preview.enrolFromMonths, ageT)) : jc.previewNote}</p>
+                {canStart && (
+                  <button type="button" data-testid="program-start" onClick={() => onEnrol(preview.id)} {...PROGRAM_STAMP}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1" style={PRIMARY}>
+                    <Icon name="play_arrow" size={18} aria-hidden />
+                    {t("elev.program.none.start", { program: preview.name })}
+                  </button>
+                )}
+                {blockedBy && onOpenProgram && (
+                  <button type="button" data-testid="journey-open-other" onClick={() => onOpenProgram(blockedBy.id)} {...PROGRAM_STAMP}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1" style={PRIMARY}>
+                    {jc.openOther(blockedBy.name)}
+                  </button>
+                )}
+              </div>
+            </article>
+            <JourneyAround journey={journey} programName={preview.name} selected={stage.n} c={jc} lang={lang} now={clock} part="knowledge" />
+          </div>
+        </section>
+        <section data-module="program-weeks" aria-labelledby="program-weeks-title" className="min-w-0">
+          <h2 id="program-weeks-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{jc.around}</h2>
+          <JourneyAround journey={journey} programName={preview.name} selected={stage.n} c={jc} lang={lang} now={clock} part="continuity" />
+        </section>
+      </div>
+    );
+  }
 
   if (!model) {
     const stampAt = startable.findIndex((p) => p.canEnrol);
@@ -219,23 +382,32 @@ export function ProgramPageView({
                 </div>
               </div>
               <p className="mt-2 t-sm leading-relaxed" style={{ color: "var(--arbor-ink-soft)" }}>{p.describedAs}</p>
-              {p.canEnrol ? (
-                <button
-                  type="button"
-                  data-testid="program-start"
-                  onClick={() => onEnrol(p.id)}
-                  {...(i === stampAt ? PROGRAM_STAMP : {})}
-                  className="mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
-                  style={i === stampAt ? PRIMARY : QUIET}
-                >
-                  <Icon name="play_arrow" size={18} aria-hidden />
-                  {t("elev.program.none.start", { program: p.name })}
-                </button>
-              ) : (
-                <p data-testid="program-from-age" className="mt-3 t-sm" style={{ color: "var(--arbor-muted)" }}>
-                  {t("elev.program.none.fromAge", { age: formatAgeMonths(p.enrolFromMonths, ageT) })}
-                </p>
-              )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {p.canEnrol ? (
+                  <button
+                    type="button"
+                    data-testid="program-start"
+                    onClick={() => onEnrol(p.id)}
+                    {...(i === stampAt ? PROGRAM_STAMP : {})}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
+                    style={i === stampAt ? PRIMARY : QUIET}
+                  >
+                    <Icon name="play_arrow" size={18} aria-hidden />
+                    {t("elev.program.none.start", { program: p.name })}
+                  </button>
+                ) : (
+                  <p data-testid="program-from-age" className="t-sm" style={{ color: "var(--arbor-muted)" }}>
+                    {t("elev.program.none.fromAge", { age: formatAgeMonths(p.enrolFromMonths, ageT) })}
+                  </p>
+                )}
+                {onPreview && (
+                  <button type="button" data-testid="program-preview" onClick={() => onPreview(p.id)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>
+                    <Icon name="route" size={18} aria-hidden />
+                    {jc.previewWeeks}
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </section>
@@ -272,10 +444,31 @@ export function ProgramPageView({
     </div>
   );
 
+  const isNow = !!stage && stage.n === model.week;
+  const stateText = paused ? jc.statusShort.paused : jc.statusShort.active;
+  const primary = paused && blockedBy && onOpenProgram ? (
+    <button type="button" data-testid="journey-open-other" onClick={() => onOpenProgram(blockedBy.id)} {...PROGRAM_STAMP}
+      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1" style={PRIMARY}>
+      {jc.openOther(blockedBy.name)}
+    </button>
+  ) : (
+    <button
+      type="button"
+      data-testid={paused ? "program-resume" : "program-do-today"}
+      onClick={paused ? () => run("resume", onResume) : onDoToday}
+      {...PROGRAM_STAMP}
+      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
+      style={PRIMARY}
+    >
+      <Icon name={paused ? "play_arrow" : "today"} size={18} aria-hidden />
+      {paused ? t("elev.program.resume", { n: model.week }) : t("elev.program.week.do")}
+    </button>
+  );
+
   return (
-    <div data-testid="program-page" data-state={model.status} data-program-id={model.programId} className="mx-auto flex w-full min-w-0 max-w-[720px] flex-col gap-4">
-      <section data-module="program-week" className="flex min-w-0 flex-col gap-3">
-        <header className="min-w-0">
+    <div data-testid="program-page" data-state={model.status} data-program-id={model.programId} className="pj-page mx-auto flex w-full min-w-0 flex-col gap-5">
+      <section data-module="program-week" className="flex min-w-0 flex-col gap-4">
+        <header className="pj-head min-w-0">
           {back}
           <div className="mt-1 flex items-center gap-3">
             <ShelfGlyph shelf={model.shelf} size={44} />
@@ -288,92 +481,93 @@ export function ProgramPageView({
               </p>
             </div>
           </div>
+          {metaLine(model.programId, model.weeks, stateText, model.status)}
           {pilotNote}
+          {switcher}
         </header>
-        <ProgramRunNow model={model} now={clock} gender={gender} write={write} />
-        <article data-testid="program-week-band" className="overflow-hidden" style={CARD}>
-          {/* The band's caption is a FLAT fill: the page's ONE gradient is the
-              primary move's control below (primaryMove.gradient ratchet). */}
-          <p className="px-4 py-2.5 t-sm font-bold" style={{ background: "var(--arbor-paper-deep)", color: "var(--arbor-muted)" }}>{t("elev.program.week.caption")}</p>
-          <div className="px-4 pb-4 pt-3">
-            <h2 data-testid="program-skill" className="t-lg font-semibold leading-snug" style={{ fontFamily: "var(--font-display)", color: "var(--arbor-ink)" }}>
-              <bdi dir="auto">{model.skill}</bdi>
-            </h2>
-            {!paused && <p className="mt-2 t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.week.doSub")}</p>}
-            <button
-              type="button"
-              data-testid={paused ? "program-resume" : "program-do-today"}
-              onClick={paused ? () => run("resume", onResume) : onDoToday}
-              {...PROGRAM_STAMP}
-              className="mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
-              style={PRIMARY}
-            >
-              <Icon name={paused ? "play_arrow" : "today"} size={18} aria-hidden />
-              {paused ? t("elev.program.resume", { n: model.week }) : t("elev.program.week.do")}
-            </button>
-            {!paused && kidDoor && <div data-testid="program-kid-door" className="flex flex-col items-start">{kidDoor}</div>}
-          </div>
-        </article>
-      </section>
-
-      <section data-module="program-counts" aria-labelledby="program-counts-title" className="min-w-0">
-        <h2 id="program-counts-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.counts.title")}</h2>
-        <p data-testid="program-counts-note" className="mt-1 t-sm" style={{ color: "var(--arbor-muted)" }}>
-          {model.week > 1 ? t("elev.program.counts.note") : t("elev.program.counts.firstWeekNote")}
-        </p>
-        <dl data-testid="program-counts" className="mt-2 px-4" style={CARD}>
-          {model.counts.map((c) => <CountRow key={c.id} c={c} week={model.week} />)}
-        </dl>
-        <details data-testid="program-pro" className="mt-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>
-            <Icon name="visibility" size={18} aria-hidden />
-            {t("elev.program.pro.door")}
-            <Icon name="expand_more" size={18} aria-hidden className="ms-auto" style={{ color: "var(--arbor-muted)" }} />
-          </summary>
-          <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.pro.note")}</p>
-          <p data-testid="program-packet-line" className="mt-2 border-s-2 ps-3 t-sm leading-relaxed" style={{ borderColor: "var(--arbor-rule-strong)", color: "var(--arbor-ink-soft)" }}>
-            <bdi dir="auto">{packetLine}</bdi>
-          </p>
-        </details>
-        {goals}
-      </section>
-
-      <section data-module="program-weeks" aria-labelledby="program-weeks-title" className="min-w-0">
-        <h2 id="program-weeks-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.weeks.title")}</h2>
-        <ol className="mt-2">
-          {model.weekRows.map((w) => (
-            <li
-              key={w.n}
-              data-testid="program-week-row"
-              data-week={w.n}
-              data-state={w.state}
-              className="border-t py-2.5 first:border-t-0"
-              style={{ borderColor: "var(--arbor-rule)" }}
-            >
-              <p className="t-sm" style={{ color: w.state === "future" ? "var(--arbor-muted)" : "var(--arbor-ink-soft)" }}>
-                <span className="font-semibold">{t("elev.program.weeks.row", { n: w.n })}</span>
-                {" · "}
-                <bdi dir="auto">{w.title}</bdi>
-                {w.state === "current" && <>{" · "}<span className="font-bold" style={{ color: "var(--arbor-ink)" }}>{t("elev.program.weeks.now")}</span></>}
-              </p>
-              {w.state === "current" && (
-                <p data-testid="program-week-open" className="mt-1 t-base leading-snug" style={{ color: "var(--arbor-ink)" }}><bdi dir="auto">{w.skill}</bdi></p>
+        {journey && stage ? (
+          <div className="pj-journey" data-testid="program-journey" data-mode="enrolled" aria-labelledby="pj-weeks-h">
+            <div className="pj-map">
+              {mapHead(jc.stagesHint)}
+              <JourneyStages journey={journey} selected={stage.n} onSelect={select} c={jc} lang={lang} now={clock} label={jc.stagesTitle} />
+              <JourneyLegend journey={journey} c={jc} />
+            </div>
+            <article key={stage.n} data-testid="program-week-band" data-week={stage.n} data-state={stage.state} className="pj-inspector" aria-live="polite">
+              <p className="pj-kicker">{jc.inspectorKicker(stage.n, jc.state[stage.state])}</p>
+              <h2 data-testid="program-skill" className="pj-insp-title"><bdi dir="auto">{stage.title}</bdi></h2>
+              <p data-testid="program-week-open" className="pj-skill"><bdi dir="auto">{stage.skill}</bdi></p>
+              {isNow ? (
+                <>
+                  <div className="pj-next pj-next-top">
+                    {paused && blockedBy && <p className="pj-quiet" data-testid="journey-blocked">{jc.blockedResume(blockedBy.name)}</p>}
+                    {primary}
+                    {!paused && <p className="pj-quiet">{t("elev.program.week.doSub")}</p>}
+                    {!paused && kidDoor && <div data-testid="program-kid-door" className="flex flex-col items-start">{kidDoor}</div>}
+                  </div>
+                  <ProgramRunNow model={model} now={clock} gender={gender} write={write} />
+                  {stage.coachLine && <StageAbout stage={stage} c={jc} lang={lang} gender={gender} listPractices={false} />}
+                  <StageRecord journey={journey} stage={stage} c={jc} lang={lang} now={clock} gender={gender} />
+                </>
+              ) : (
+                <>
+                  <StageAbout stage={stage} c={jc} lang={lang} gender={gender} />
+                  <StageRecord journey={journey} stage={stage} c={jc} lang={lang} now={clock} gender={gender} />
+                  <div className="pj-next">
+                    <p className="pj-quiet">{stage.state === "past" ? jc.pastNote(model.week) : jc.aheadNote(model.week)}</p>
+                    <button type="button" data-testid="journey-to-current" onClick={() => select(model.week)}
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 t-sm font-bold focus:outline-none focus-visible:ring-2" style={QUIET}>
+                      {jc.backToCurrent(model.week)}
+                    </button>
+                  </div>
+                </>
               )}
-            </li>
-          ))}
-        </ol>
-        {coach}
-        <div className="mt-3 flex gap-2">
-          {!paused && (
-            <button type="button" data-testid="program-pause" onClick={() => setConfirm("toPause")} className="inline-flex min-h-11 items-center rounded-full px-4 t-sm font-bold" style={QUIET}>
-              {t("elev.program.pause")}
-            </button>
-          )}
-          <button type="button" data-testid="program-finish" onClick={() => setConfirm("toFinish")} className="inline-flex min-h-11 items-center rounded-full px-4 t-sm font-bold" style={QUIET}>
-            {t("elev.program.finish")}
-          </button>
-        </div>
+            </article>
+            <JourneyAround journey={journey} programName={model.name} selected={stage.n} c={jc} lang={lang} now={clock} part="knowledge" />
+          </div>
+        ) : (
+          <ProgramRunNow model={model} now={clock} gender={gender} write={write} />
+        )}
       </section>
+
+      <div className="pj-lower">
+        <section data-module="program-counts" aria-labelledby="program-counts-title" className="min-w-0">
+          <h2 id="program-counts-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.counts.title")}</h2>
+          <p data-testid="program-counts-note" className="mt-1 t-sm" style={{ color: "var(--arbor-muted)" }}>
+            {model.week > 1 ? t("elev.program.counts.note") : t("elev.program.counts.firstWeekNote")}
+          </p>
+          <dl data-testid="program-counts" className="mt-2 px-4" style={CARD}>
+            {model.counts.map((c) => <CountRow key={c.id} c={c} week={model.week} />)}
+          </dl>
+          <details data-testid="program-pro" className="mt-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>
+              <Icon name="visibility" size={18} aria-hidden />
+              {t("elev.program.pro.door")}
+              <Icon name="expand_more" size={18} aria-hidden className="ms-auto" style={{ color: "var(--arbor-muted)" }} />
+            </summary>
+            <p className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.pro.note")}</p>
+            <p data-testid="program-packet-line" className="mt-2 border-s-2 ps-3 t-sm leading-relaxed" style={{ borderColor: "var(--arbor-rule-strong)", color: "var(--arbor-ink-soft)" }}>
+              <bdi dir="auto">{packetLine}</bdi>
+            </p>
+          </details>
+          {goals}
+        </section>
+
+        <section data-module="program-weeks" aria-labelledby="program-weeks-title" className="min-w-0">
+          <h2 id="program-weeks-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{jc.around}</h2>
+          {journey && stage && <JourneyAround journey={journey} programName={model.name} selected={stage.n} c={jc} lang={lang} now={clock} part="continuity" />}
+          {coach}
+          <div className="mt-3 flex gap-2">
+            {!paused && (
+              <button type="button" data-testid="program-pause" onClick={() => setConfirm("toPause")} className="inline-flex min-h-11 items-center rounded-full px-4 t-sm font-bold" style={QUIET}>
+                {t("elev.program.pause")}
+              </button>
+            )}
+            <button type="button" data-testid="program-finish" onClick={() => setConfirm("toFinish")} className="inline-flex min-h-11 items-center rounded-full px-4 t-sm font-bold" style={QUIET}>
+              {t("elev.program.finish")}
+            </button>
+          </div>
+        </section>
+      </div>
 
       {confirm && (compact
         ? <Sheet open onClose={() => setConfirm(null)} title={confirmTitle}>{confirmBox}</Sheet>
@@ -407,15 +601,55 @@ export default function ProgramPage() {
     () => ({ childId, actionLoops: actionLoop, sleepLogs: sleepLogs.items, observations }),
     [childId, actionLoop, sleepLogs.items, observations],
   );
+  // V15 B3: the journey opens on one program (`program`), one week (`week`), and
+  // remembers where it came from (`from`). Without `program`: the current enrolment.
+  const query = useHashQuery();
+  const programParam = query.get("program");
+  const weekParam = query.get("week");
+  const from = journeyFrom(query.get("from"));
+  const running = useMemo(() => validEnrolments(programs.items).filter((e) => e.status === "active" || e.status === "paused"), [programs.items]);
+  const asked = programParam && running.some((e) => e.programId === programParam) ? programParam : null;
   const model = useMemo(
-    () => programPageModel(programs.items, inputs, now, lang, childProfile.gender ?? null),
-    [programs.items, inputs, now, lang, childProfile.gender],
+    () => programPageModel(asked ? programs.items.filter((r) => (r as Partial<ProgramEnrolment>)?.programId === asked) : programs.items, inputs, now, lang, childProfile.gender ?? null),
+    [programs.items, asked, inputs, now, lang, childProfile.gender],
   );
   const months = ageMonthsOf(childProfile);
   const startable = useMemo(() => startablePrograms(Number.isFinite(months) ? months : null, lang), [months, lang]);
+  const preview = !model && programParam && programs.loaded ? startable.find((p) => p.id === programParam) ?? null : null;
+  const active = activeEnrolment(programs.items);
+  const shownId = model?.programId ?? preview?.id ?? null;
+  const blockedBy = active && shownId && active.programId !== shownId
+    ? { id: active.programId, name: (lang === "he" ? programMeta(active.programId)?.name.he : programMeta(active.programId)?.name.en) ?? active.programId }
+    : null;
+  // The switcher: the running programs first (active, then paused), then the ones not started.
+  const chips = useMemo<JourneyProgramChip[]>(() => {
+    const sorted = [...running].sort((a, b) => (a.status === b.status ? 0 : a.status === "active" ? -1 : 1));
+    const seen = new Set<string>();
+    const out: JourneyProgramChip[] = [];
+    for (const e of sorted) {
+      if (seen.has(e.programId)) continue;
+      const program = programById(e.programId);
+      const meta = programMeta(e.programId);
+      if (!program || !meta) continue;
+      seen.add(e.programId);
+      out.push({ id: e.programId, name: lang === "he" ? meta.name.he : meta.name.en, status: e.status as "active" | "paused", week: programWeekAt(e, program, now) });
+    }
+    for (const p of startable) if (!seen.has(p.id)) out.push({ id: p.id, name: p.name, status: "not-started", week: null });
+    return out;
+  }, [running, startable, lang, now]);
+  const ret = query.get("ret");
+  const openProgram = (id: string) => goToRoute("development", { view: "program", program: id, from, ret });
+  const selectWeek = (n: number) => {
+    // Mirror the selected stage into the address WITHOUT a history entry: a Learn
+    // read opened from here comes back (Back) to this exact program and week.
+    try {
+      const hash = `#${routeHash("development", { view: "program", program: shownId, week: String(n), from, ret })}`;
+      window.history.replaceState(window.history.state, "", hash);
+    } catch { /* SSR / tests */ }
+  };
   const packetLine = model ? programPacketLine(model, t) : "";
   // B-PROG-15: the enrolled program, or (on the quiet page) any program offered, still a draft.
-  const pilot = programPilotCount(model ? [model.programId] : startable.map((p) => p.id));
+  const pilot = programPilotCount(model ? [model.programId] : preview ? [preview.id] : startable.map((p) => p.id));
 
   // The family's own first-week child count, captured once when week 1 has closed.
   useEffect(() => {
@@ -449,7 +683,20 @@ export default function ProgramPage() {
       startable={startable}
       packetLine={packetLine}
       pilot={pilot}
-      onBack={() => goToRoute("development")}
+      onBack={() => {
+        const ret = journeyReturnHash(query.get("ret"));
+        if (ret) { try { window.location.hash = ret; return; } catch { /* SSR */ } }
+        goToRoute(from ? JOURNEY_FROM_ROUTE[from] : "development");
+      }}
+      inputs={inputs}
+      initialWeek={weekParam}
+      onSelectWeek={selectWeek}
+      from={from}
+      programs={chips}
+      onOpenProgram={openProgram}
+      onPreview={openProgram}
+      preview={preview}
+      blockedBy={blockedBy}
       onDoToday={() => goToRoute("overview")}
       now={now}
       gender={childProfile.gender ?? null}

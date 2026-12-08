@@ -10,6 +10,9 @@ import { practiceDoseEntry, todayDose } from "../../../../lib/practice/choosePra
 import { resolveHebrewSlash } from "../../../../lib/hebrewSlashGender";
 import { openProgramPage } from "../../../foryou/ForYouPrograms";
 import { careR2Copy } from "../careR2Copy";
+import { programJourney } from "../../../../lib/programs/journey";
+import { JourneyStages } from "../../../program/ProgramJourney";
+import { journeyCopy } from "../../../program/journeyCopy";
 
 /* H18 — the Talk Together week path (CAP-Speech "For you · Talk Together"):
    the weeks as a path (done, this week, next), today's five minutes with its
@@ -42,21 +45,23 @@ export default function TalkTogetherPath({ programs }: { programs: readonly unkn
     if (tried && dose) void removeTodayAction(dose.id);
     else recordPracticeDose(practiceDoseEntry({ practice, milestone: null, shelf: practice.shelf, programId: model.programId }, "did", childProfile.id, say, now));
   };
-  const rows = model.weekRows.filter((w) => w.n >= model.week - 2 && w.n <= model.week + 1);
+  // V15 B3: the same journey object as the program page (one stage grammar, the
+  // enrolment's own states); a stage opens that week on the program's journey.
+  const journey = program ? programJourney(program, model.enrolment, { childId: childProfile.id, actionLoops: actionLoop, observations }, now, lang, childProfile.gender ?? null) : null;
+  const jc = journeyCopy(lang);
+  const openWeek = (n: number) => openProgramPage(setActiveTab as never, { program: model.programId, week: n, from: "care" });
   return (
     <section className="c2-card" aria-labelledby="c2-tt-t" data-testid="care-talk-together">
       <span className="c2-small">{c.kicker(model.weeks)}</span>
       <h3 id="c2-tt-t" className="c2-t">{c.week(model.week, model.weekRows.find((w) => w.n === model.week)?.title ?? model.skill)}</h3>
-      <ol className="c2-weeks" aria-label={c.weeksLabel}>
-        {rows.map((w) => (
-          <li key={w.n} aria-current={w.state === "current" ? "step" : undefined}>
-            <span className={`w ${w.state}`} aria-hidden="true">{w.n}</span>
-            <span style={w.state === "current" ? { fontWeight: 700 } : w.state === "future" ? { color: "var(--arbor-muted)" } : undefined}>
-              {w.title}{w.n === model.week + 1 ? ` · ${c.nextWeek}` : ""}
-            </span>
-          </li>
-        ))}
-      </ol>
+      {journey && (
+        <div data-testid="care-talk-journey">
+          <JourneyStages journey={journey} selected={model.week} onSelect={openWeek} c={jc} lang={lang} now={now} label={jc.careRail(model.name)} compact testId="care-talk-stage" />
+          <p className="c2-small" style={{ marginTop: 6 }}>
+            {(() => { const next = model.weekRows.find((w) => w.n === model.week + 1); return next ? <bdi dir="auto">{`${next.title} · ${c.nextWeek}`}</bdi> : null; })()}
+          </p>
+        </div>
+      )}
       {practice && (
         <div className="c2-from">
           <span className="c2-small"><b>{c.today(practice.minutes)}</b></span>
@@ -69,7 +74,7 @@ export default function TalkTogetherPath({ programs }: { programs: readonly unkn
       <ul className="c2-counts">
         {model.counts.filter((x) => x.value != null).map((x) => <li key={x.id}>{x.value} · {x.label}</li>)}
       </ul>
-      <button type="button" className="c2-link" onClick={() => openProgramPage(setActiveTab as never)}>{c.open}</button>
+      <button type="button" className="c2-link" onClick={() => openProgramPage(setActiveTab as never, { program: model.programId, from: "care" })}>{c.open}</button>
     </section>
   );
 }
