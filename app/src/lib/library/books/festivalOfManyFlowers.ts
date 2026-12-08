@@ -120,7 +120,7 @@ const p3a: Page = {
   plateId: "PLcloth",
   phoneCrop: 0.5,
   hero: null,
-  text: line(`Bebe brought three felt flowers to the cloth.`, `בבה הביא אל הבד שלושה פרחי לבד.`),
+  text: line(`Felt flowers! Bebe brought three of them to the cloth.`, `פרחי לבד! בבה הביא שלושה כאלה אל הבד.`),
   overlays: FLOWER_SPOTS.flatMap((s) => [
     lay(`${s.id}-waiting`, BLOOM, s.from.x, s.from.y, 0.15, { showWhen: { item: s.id, done: false } }),
     lay(`${s.id}-sewn`, BLOOM, s.to.x, s.to.y, 0.2, { showWhen: { item: s.id, done: true } }),
@@ -128,7 +128,7 @@ const p3a: Page = {
   repair: {
     promptLabel: { en: `Sew on the flowers`, he: `לתפור את הפרחים` },
     items: FLOWER_SPOTS.map((s) => ({ id: s.id, label: { en: `Sew a flower`, he: `לתפור פרח` }, x: s.from.x, y: s.from.y, to: { ...s.to } })),
-    textAfter: line(`Snip, stitch, done. Now flowers bloomed on the cloth.`, `גזירה, תפירה, וזהו. עכשיו פרחים פרחו על הבד.`),
+    textAfter: line(`Snip, stitch, done! Now the cloth was blooming.`, `גזירה, תפירה, וזהו! עכשיו הבד פורח.`),
   },
 };
 /** HARD: rings, one inside the next. */
@@ -138,8 +138,8 @@ const p3b: Page = {
   phoneCrop: 0.5,
   hero: null,
   text: line(
-    `GobGob laid rings, one inside the next, like ripples in a pond. Round and round they went.`,
-    `גובגוב סידר עיגולים, אחד בתוך השני, כמו אדוות בבריכה. מסביב ומסביב.`,
+    `Rings inside rings! GobGob laid them one inside the next, like ripples in a pond.`,
+    `עיגולים בתוך עיגולים! גובגוב סידר אותם אחד בתוך השני, כמו אדוות בבריכה.`,
   ),
   overlays: [lay("rings", RINGS, 0.5, 0.5, 0.66)],
 };
@@ -150,8 +150,8 @@ const p3c: Page = {
   phoneCrop: 0.5,
   hero: null,
   text: line(
-    `Aya put one ring in the middle and flowers all around it. A bit of both!`,
-    `איה שמה עיגול אחד באמצע, ופרחים מסביב לו. קצת מכל אחד!`,
+    `A bit of both! Aya put one ring in the middle and flowers all around it.`,
+    `קצת משניהם! איה שמה עיגול אחד באמצע, ופרחים מסביב.`,
   ),
   overlays: [
     lay("ring", RINGS, 0.5, 0.5, 0.34),
@@ -171,8 +171,8 @@ const p4: Page = {
   text: line(`Bebe smiled. There was room for more than one good idea.`, `בבה חייך. היה מקום ליותר מרעיון טוב אחד.`),
   echo: {
     a: line(`The felt flowers looked ready to dance.`, `פרחי הלבד נראו מוכנים לרקוד.`),
-    b: line(`The rings looked like a pond after a pebble.`, `העיגולים נראו כמו בריכה אחרי שזורקים אבן.`),
-    c: line(`The ring sat in a little garden of flowers.`, `העיגול ישב בתוך גינה קטנה של פרחים.`),
+    b: line(`The rings looked like a pond when a pebble drops in.`, `העיגולים נראו כמו בריכה כשזורקים לתוכה אבן.`),
+    c: line(`The ring sat in a little garden of flowers.`, `העיגול היה באמצע גינה קטנה של פרחים.`),
   },
   overlays: [
     stand("aya", AYA, 0.66, 0.71, 0.28),
@@ -188,8 +188,8 @@ const p5: Page = {
   phoneCrop: 0.5,
   hero: null,
   text: line(
-    `They chose the colours together. Then they hung their work on a felt flag above the stage.`,
-    `הם בחרו יחד את הצבעים. אחר כך תלו את היצירה על דגל לבד מעל הבמה.`,
+    `They chose the colours together. Then they hung their cloth on the felt flag above the stage.`,
+    `הם בחרו יחד את הצבעים. אחר כך תלו את הבד על דגל הלבד שמעל הבמה.`,
   ),
   overlays: [
     // The Valley Festival's own door in the Story room: the felt flag on the puppet stage's roof
@@ -208,7 +208,7 @@ const p6: Page = {
   hero: null,
   text: line(
     `The curtain opened. Their decoration was part of the show. Aya bowed, GobGob waved, and Bebe clapped along.`,
-    `הווילון נפתח. הקישוט שלהם הפך לחלק מהמופע. איה קדה, גובגוב נופף, ובבה מחא כפיים.`,
+    `הווילון נפתח. הקישוט שלהם היה חלק מההצגה. איה קדה, גובגוב נופף, ובבה מחא כפיים בקצב.`,
   ),
   overlays: [
     stand("aya", AYA, 0.33, 0.67, 0.3),
@@ -229,12 +229,12 @@ const p7: Page = {
   phoneCrop: 0.66,
   hero: null,
   text: line(
-    `Every friend made something different. Pep and Chock came to watch too. The stage was full of ideas.`,
-    `כל חבר יצר משהו אחר. גם פפ וצ'וק באו לראות. הבמה התמלאה ברעיונות.`,
+    `Every friend added something of their own. Pep and Chock came to watch too. The stage was full of ideas.`,
+    `כל חבר הוסיף משהו משלו. גם פפ וצ'וק באו לראות. הבמה התמלאה ברעיונות.`,
   ),
   echo: {
     a: line(`Up above, the felt flowers swayed.`, `למעלה, פרחי הלבד התנדנדו.`),
-    b: line(`Up above, the rings shone like a pond.`, `למעלה, העיגולים נצצו כמו בריכה.`),
+    b: line(`Up above, the rings shimmered like a pond.`, `למעלה, העיגולים נצצו כמו מים בבריכה.`),
     c: line(`Up above, the flowers circled their ring.`, `למעלה, הפרחים הקיפו את העיגול שלהם.`),
   },
   closing: line(`Thank you for coming to the festival, {name}.`, `תודה שבאתם לחגיגה, {name}.`),
@@ -259,8 +259,8 @@ export const festivalOfManyFlowers: Book = {
     // a = felt flowers (EASY: the three-tap sewing page), b = rings (HARD), c = a bit of both (THIRD).
     choices: [
       { id: "a", type: "easy", label: { en: `Felt flowers`, he: `פרחי לבד` }, icon: "spa", branch: [p3a] },
-      { id: "b", type: "hard", label: { en: `Round rings`, he: `עיגולים בתוך עיגולים` }, icon: "interests", branch: [p3b] },
-      { id: "c", type: "third", label: { en: `A bit of both`, he: `קצת מכל אחד` }, icon: "auto_awesome", branch: [p3c] },
+      { id: "b", type: "hard", label: { en: `Rings inside rings`, he: `עיגולים בתוך עיגולים` }, icon: "interests", branch: [p3b] },
+      { id: "c", type: "third", label: { en: `A bit of both`, he: `קצת משניהם` }, icon: "auto_awesome", branch: [p3c] },
     ],
     // The shipped felt props themselves (public, child-free): the pictures on the three cards.
     choiceArt: { a: `${BOP}rover-bloom-open.webp`, b: `${BOP}rover-rug.webp`, c: `${BOP}item-band.webp` },
