@@ -56,6 +56,8 @@ export interface JourneyCopy {
   knowledgeNote: string;
   weekRead: Fn1;
   minutes: Fn1;
+  firstWeek: Fn1;
+  keepTitle: string;
   thisWeekRead: string;
   knowledgeNone: string;
   continuity: string;
@@ -114,6 +116,8 @@ const EN: JourneyCopy = {
   knowledgeNote: "Editorial navigation · not a causal claim",
   weekRead: (n) => `Week ${n}'s read`,
   minutes: (n) => `${n} min`,
+  firstWeek: (n) => `first week ${n}`,
+  keepTitle: "Hopes and what you share",
   thisWeekRead: "This week's read",
   knowledgeNone: "No approved read is linked to this program yet.",
   continuity: "Reflection and continuity",
@@ -172,6 +176,8 @@ const HE: JourneyCopy = {
   knowledgeNote: "ניווט עריכתי · לא טענה סיבתית",
   weekRead: (n) => `הקריאה של שבוע ${n}`,
   minutes: (n) => `${n} דק׳`,
+  firstWeek: (n) => `שבוע ראשון: ${n}`,
+  keepTitle: "תקוות ומה שמשתפים",
   thisWeekRead: "הקריאה של השבוע",
   knowledgeNone: "עוד אין קריאה מאושרת שמקושרת לתוכנית הזו.",
   continuity: "התבוננות והמשכיות",

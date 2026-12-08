@@ -141,3 +141,7 @@
   .pj-compact .pj-li:last-child::after { display: none; }
   .pj-compact .pj-tile { min-height: 66px; }
 }
+
+.pj-first { display: block; margin-top: 2px; font-size: 11.5px; color: var(--arbor-muted); font-variant-numeric: tabular-nums; }
+/* this week's counts (the page's count rows) inside the inspector */
+.pj-countlist { margin: 0; padding: 0 14px; border-radius: 14px; background: var(--arbor-paper); border: 1px solid var(--arbor-rule); }

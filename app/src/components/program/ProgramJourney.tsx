@@ -122,9 +122,21 @@ function countLabel(programId: string, cnt: JourneyCount, lang: Lang, gender?: s
 }
 
 /** The inspector's "What was recorded" block (exported for the proving tests). */
-export function StageRecord({ journey, stage, c, lang, now, gender }: { journey: ProgramJourney; stage: JourneyStage; c: JourneyCopy; lang: Lang; now: Date; gender?: string | null }) {
+export function StageRecord({ journey, stage, c, lang, now, gender, baselines, children }: {
+  journey: ProgramJourney;
+  stage: JourneyStage;
+  c: JourneyCopy;
+  lang: Lang;
+  now: Date;
+  gender?: string | null;
+  /** The family's OWN first-week counts (the program page's model), shown beside a later week's counts. */
+  baselines?: Partial<Record<JourneyCount["id"], number | null>>;
+  /** This week's counts as the program page already renders them (beside the first week): replaces the body. */
+  children?: React.ReactNode;
+}) {
   let body: React.ReactNode;
-  if (journey.mode === "preview") body = <p className="pj-quiet" data-testid="journey-record-preview">{c.previewRecorded}</p>;
+  if (children) body = children;
+  else if (journey.mode === "preview") body = <p className="pj-quiet" data-testid="journey-record-preview">{c.previewRecorded}</p>;
   else if (stage.state === "ahead") body = <p className="pj-quiet" data-testid="journey-record-ahead">{journey.status === "paused" ? c.notReachedPaused : c.notReached}</p>;
   else if (!stage.recorded) body = <p className="pj-quiet">{c.notLoaded}</p>;
   else if (nothingRecorded(stage)) body = <p className="pj-quiet" data-testid="journey-record-nothing">{c.nothingRecorded}</p>;
@@ -133,9 +145,10 @@ export function StageRecord({ journey, stage, c, lang, now, gender }: { journey:
       <dl className="pj-counts" data-testid="journey-record-counts">
         {stage.recorded.map((cnt) => {
           const { label, unit } = countLabel(journey.programId, cnt, lang, gender);
+          const first = stage.n > 1 ? baselines?.[cnt.id] ?? null : null;
           return (
             <div key={cnt.id} className="pj-count" data-count={cnt.id}>
-              <dt>{label}</dt>
+              <dt>{label}{first !== null && <span className="pj-first" data-testid="journey-record-first">{c.firstWeek(first)}</span>}</dt>
               <dd>{cnt.value === null ? <span className="pj-quiet">{c.notLoaded}</span> : <><bdi className="pj-num">{cnt.value}</bdi> <span className="pj-unit">{unit}</span></>}</dd>
             </div>
           );

@@ -445,6 +445,8 @@ export function ProgramPageView({
   );
 
   const isNow = !!stage && stage.n === model.week;
+  // The family's own first-week counts (the model's baseline column), beside any later week's record.
+  const firstWeek = Object.fromEntries(model.counts.map((c) => [c.id, c.baseline]));
   const stateText = paused ? jc.statusShort.paused : jc.statusShort.active;
   const primary = paused && blockedBy && onOpenProgram ? (
     <button type="button" data-testid="journey-open-other" onClick={() => onOpenProgram(blockedBy.id)} {...PROGRAM_STAMP}
@@ -506,12 +508,20 @@ export function ProgramPageView({
                   </div>
                   <ProgramRunNow model={model} now={clock} gender={gender} write={write} />
                   {stage.coachLine && <StageAbout stage={stage} c={jc} lang={lang} gender={gender} listPractices={false} />}
-                  <StageRecord journey={journey} stage={stage} c={jc} lang={lang} now={clock} gender={gender} />
+                  {/* This week's counts live HERE, once: each beside the family's own first week. */}
+                  <StageRecord journey={journey} stage={stage} c={jc} lang={lang} now={clock} gender={gender}>
+                    <p data-testid="program-counts-note" className="pj-quiet">
+                      {model.week > 1 ? t("elev.program.counts.note") : t("elev.program.counts.firstWeekNote")}
+                    </p>
+                    <dl data-testid="program-counts" className="pj-countlist">
+                      {model.counts.map((c) => <CountRow key={c.id} c={c} week={model.week} />)}
+                    </dl>
+                  </StageRecord>
                 </>
               ) : (
                 <>
                   <StageAbout stage={stage} c={jc} lang={lang} gender={gender} />
-                  <StageRecord journey={journey} stage={stage} c={jc} lang={lang} now={clock} gender={gender} />
+                  <StageRecord journey={journey} stage={stage} c={jc} lang={lang} now={clock} gender={gender} baselines={firstWeek} />
                   <div className="pj-next">
                     <p className="pj-quiet">{stage.state === "past" ? jc.pastNote(model.week) : jc.aheadNote(model.week)}</p>
                     <button type="button" data-testid="journey-to-current" onClick={() => select(model.week)}
@@ -531,13 +541,19 @@ export function ProgramPageView({
 
       <div className="pj-lower">
         <section data-module="program-counts" aria-labelledby="program-counts-title" className="min-w-0">
-          <h2 id="program-counts-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{t("elev.program.counts.title")}</h2>
-          <p data-testid="program-counts-note" className="mt-1 t-sm" style={{ color: "var(--arbor-muted)" }}>
-            {model.week > 1 ? t("elev.program.counts.note") : t("elev.program.counts.firstWeekNote")}
-          </p>
-          <dl data-testid="program-counts" className="mt-2 px-4" style={CARD}>
-            {model.counts.map((c) => <CountRow key={c.id} c={c} week={model.week} />)}
-          </dl>
+          {/* With the journey, this week's counts sit in its inspector (one place); this
+              module keeps what is only here: the professional's line and the family's hopes. */}
+          <h2 id="program-counts-title" className="t-sm font-bold" style={{ color: "var(--arbor-muted)" }}>{journey && stage ? jc.keepTitle : t("elev.program.counts.title")}</h2>
+          {!(journey && stage) && (
+            <>
+              <p data-testid="program-counts-note" className="mt-1 t-sm" style={{ color: "var(--arbor-muted)" }}>
+                {model.week > 1 ? t("elev.program.counts.note") : t("elev.program.counts.firstWeekNote")}
+              </p>
+              <dl data-testid="program-counts" className="mt-2 px-4" style={CARD}>
+                {model.counts.map((c) => <CountRow key={c.id} c={c} week={model.week} />)}
+              </dl>
+            </>
+          )}
           <details data-testid="program-pro" className="mt-3">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 t-sm font-bold" style={{ color: "var(--arbor-ink)" }}>
               <Icon name="visibility" size={18} aria-hidden />

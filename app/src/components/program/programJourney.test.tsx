@@ -167,6 +167,26 @@ describe("the journey on the program page", () => {
       expect(wk4).toMatch(/data-count="dose"[\s\S]*?class="pj-num">3</);
     });
 
+    it(`${lang}: this week's counts appear once, in the inspector, each beside the first week; the lower module keeps the professional's line`, () => {
+      const html = view(lang);
+      expect((html.match(/data-testid="program-counts"/g) || []).length).toBe(1);
+      expect((html.match(/data-testid="program-count"/g) || []).length).toBe(3);
+      const band = html.slice(html.indexOf('data-testid="program-week-band"'), html.indexOf('data-module="program-counts"'));
+      expect(band).toContain('data-testid="program-counts"');
+      expect(band).toContain('data-testid="program-count-baseline"');
+      expect(band).not.toContain('data-testid="journey-record-counts"');
+      const lower = html.slice(html.indexOf('data-module="program-counts"'));
+      expect(lower).toContain('data-testid="program-packet-line"');
+      expect(lower).not.toContain('data-testid="program-count"');
+    });
+
+    it(`${lang}: a past week's record carries the family's own first week beside it (week 1 carries none)`, () => {
+      const wk4 = view(lang, { initialWeek: "4" });
+      expect(text(wk4)).toContain(journeyCopy(lang).firstWeek(2));
+      const wk1 = view(lang, { initialWeek: "1" });
+      expect(wk1).not.toContain('data-testid="journey-record-first"');
+    });
+
     it(`${lang}: an ahead week has no record and says so; it never claims progress`, () => {
       const c = journeyCopy(lang);
       const html = view(lang, { initialWeek: "7" });
