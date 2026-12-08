@@ -32,6 +32,11 @@ import ActivityFull from "./ActivityFull";
 import MomentOfferCard from "./MomentOfferCard";
 import AreaWheel from "./AreaWheel";
 import AreaRecord from "./AreaRecord";
+import AreaLandscape from "../records/AreaLandscape";
+import RecordsTimeline, { type RecNav } from "../records/RecordsTimeline";
+import RecordsCompare from "../records/RecordsCompare";
+import { areaHashWith, recState, returnParam, timelineEntries } from "../records/recordsModel";
+import { recordsCopy } from "../records/recordsCopy";
 import { keptByArea, portraitLeaves, type LeavesByDomain } from "../companion/portrait/portraitRings";
 import { WorriedLine } from "../companion/portrait/AreaPanel";
 import { fill, portraitRingsCopy } from "../companion/portrait/portraitRingsCopy";
@@ -112,6 +117,26 @@ export default function AreaPage() {
   };
 
   const phone = composition === "phone";
+  // V15 Lane B1: the record objects' state lives in this page's own address (no new route).
+  const rs = useMemo(() => recState(query, domain), [query, domain]);
+  const recNav: RecNav = (patch, opts) => {
+    const next = `#${areaHashWith(domain, { ...rs, ...patch })}`;
+    try { if (opts?.replace) window.location.replace(next); else window.location.hash = next; } catch { /* SSR / tests */ }
+  };
+  const entries = useMemo(() => (rs.mode ? timelineEntries(leaves, actionLoop ?? [], new Date()) : []), [rs.mode, leaves, actionLoop]);
+  const rcCopy = recordsCopy(lang);
+  const showSubRecords = () => {
+    const el = document.getElementById("ar-record-list");
+    el?.scrollIntoView({ block: "start", behavior: "smooth" });
+    el?.focus({ preventScroll: true });
+  };
+  const timelineDoor = (
+    <button type="button" className="rc-door" onClick={() => recNav({ mode: "timeline", ta: domain, tt: "all", picks: [], open: null })} data-testid="area-timeline-door">
+      <Icon name="timeline" size={18} aria-hidden />
+      <span className="rc-door-b"><span className="rc-door-t">{rcCopy.timeline.open}</span><span className="rc-door-s">{rcCopy.timeline.openLine}</span></span>
+      <Icon name="chevron_right" size={18} aria-hidden className="rtl:-scale-x-100" />
+    </button>
+  );
   const subLine = domainDef(domain).subAreas.filter((id) => subs[id]).map((id) => `${SUB_AREA_NAME[id]?.[lang] ?? id} ${subs[id]}`).join(" · ");
   const noMatch = noReadyIdea(lanes) ? <NoMatch domain={domain} copy={copy} area={area} name={name} /> : null;
   const notice = <NoticeSection lane={lanes.notice} domain={domain} copy={copy} name={name} area={area} count={count} ageWord={ageWord} phone={phone} onKeepWords={() => openCaptureSheet({ mode: "text" })} />;
@@ -178,8 +203,19 @@ export default function AreaPage() {
         </header>
       )}
 
+      {rs.mode === "timeline" ? (
+        <RecordsTimeline key={`${childProfile.id}:timeline`} domain={domain} state={rs} nav={recNav} entries={entries} areaName={area} />
+      ) : rs.mode === "compare" ? (
+        <RecordsCompare key={`${childProfile.id}:compare`} domain={domain} state={rs} nav={recNav} entries={entries} name={firstName} />
+      ) : (
+        <>
+      {/* V15 Lane B1: the area's parts as a landscape; the selected part filters the record below. */}
+      <AreaLandscape key={`${childProfile.id}:${domain}:land`} domain={domain} leaves={leaves[domain]} sub={rs.sub}
+        onSelect={(sub) => recNav({ sub })} onShowRecords={showSubRecords} areaName={area} lang={lang} phone={phone} />
+
       {/* Arbor 3.0 V15 slice A: the child's own dated record comes before any help or offer. */}
-      <AreaRecord key={`${childProfile.id}:${domain}:record`} domain={domain} leaves={leaves[domain]} copy={copy} name={name} />
+      <AreaRecord key={`${childProfile.id}:${domain}:record`} domain={domain} leaves={leaves[domain]} copy={copy} name={name}
+        sub={rs.sub} onSub={(sub) => recNav({ sub }, { replace: true })} ret={returnParam(domain, { sub: rs.sub })} aside={timelineDoor} listId="ar-record-list" />
 
       <MomentOfferCard key={`${childProfile.id}:${domain}`} domain={domain} copy={copy} />
 
@@ -233,6 +269,8 @@ export default function AreaPage() {
           <button type="button" className="ar-btn ar-btn-others" onClick={openOthers} data-testid="area-others">{others.button[lang]}</button>
         </div>
       </section>
+        </>
+      )}
         </>
       )}
     </DsRoot>
