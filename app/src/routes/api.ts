@@ -1021,7 +1021,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       }
       const { familyId } = await memoryStore.ensureFamilyForUser(uid);
       await memoryStore.ensureFamilyChild({ familyId, childId, userId: uid, childProfile });
-      // A child already owned by another family is left untouched by
+      // A child already owned by another family, or a legacy child this
+      // account cannot be shown to have created, is left untouched by
       // ensureChild; posting its id must not read as a successful claim.
       if (memoryStore.ownsChild && !(await memoryStore.ownsChild(uid, childId))) {
         res.status(403).json({ error: "Not authorized for this child." });
@@ -5192,6 +5193,10 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         // The same per-child erase as /privacy/erase (server/childErase); the erase record goes too.
         eraseChild: async (ownerUid, childId) => childEraseTotal(await eraseChildServerData(childEraseStores, ownerUid, childId, { dropRecord: true })),
         pendingChildIds,
+        // Fails closed on a store without the owner check (never reached: firestore adapter only).
+        mayEraseChild: (u, childId) => memoryStore.mayEraseChild ? memoryStore.mayEraseChild(u, childId) : Promise.resolve(false),
+        // OWN-1: a failed ownership lookup throws here, so account deletion never reads it as "not owned".
+        ...(memoryStore.childEraseStanding ? { eraseStanding: (u: string, childId: string) => memoryStore.childEraseStanding!(u, childId) } : {}),
         pushTokensRemove: (u) => pushTokenStore.remove(u),
         // B-DATA-01: the digest consent row holds the email address.
         digestOptInRemove: (u) => digestOptIns.remove(u),

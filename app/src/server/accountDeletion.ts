@@ -4,7 +4,7 @@ import { getStorage } from "firebase-admin/storage";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import type { ArborConfig } from "../config/env.js";
 import { logger } from "./logger.js";
-import { ERASED_CHILDREN_COLLECTION, LEGACY_FAMILY_ID } from "../families/familyService.js";
+import { ERASED_CHILDREN_COLLECTION, LEGACY_FAMILY_ID, familyIdOfMembership, type EraseStanding } from "../families/familyService.js";
 
 /**
  * STORE-4 — full account deletion (Apple 5.1.1(v) / Play account-deletion /
@@ -181,6 +181,15 @@ export interface FirestoreDeletionStores {
   /** Children this device still has an unfinished erase for, each already checked
    *  with mayEraseChild by the route (DeleteAccountModal sends them). */
   pendingChildIds?: readonly string[];
+  /** FamilyService.mayEraseChild: the owner check every per-child server erase
+   *  needs. A profile doc under users/{uid}/children is client-writable for any
+   *  id, so it is never authority to erase that id's server data. */
+  mayEraseChild: (uid: string, childId: string) => Promise<boolean>;
+  /** FamilyService.eraseStanding: mayEraseChild with its reason, and a THROW when
+   *  ownership could not be decided (a legacy claim's lookup failed). Account
+   *  deletion uses it when present, so a failed lookup is never read as "not
+   *  owned" (which would delete the legacy owner's only proof with userTree). */
+  eraseStanding?: (uid: string, childId: string) => Promise<EraseStanding>;
   pushTokensRemove: (uid: string) => Promise<void>;
   /** B-DATA-01: DigestOptInStore.remove — the same delete DELETE /digest/email-optin runs. */
   digestOptInRemove: (uid: string) => Promise<void>;
@@ -195,6 +204,10 @@ export function createFirestoreDeletionOps(
     initializeApp({ credential: applicationDefault(), projectId: config.firebaseProjectId });
   }
   const db = getFirestore(config.firestoreDatabaseId);
+  const standingOf = (uid: string, childId: string): Promise<EraseStanding> =>
+    stores.eraseStanding
+      ? stores.eraseStanding(uid, childId)
+      : stores.mayEraseChild(uid, childId).then((may) => (may ? "erase" : "not-owned"));
 
   return {
     async revenuecat(uid) {
@@ -278,7 +291,32 @@ export function createFirestoreDeletionOps(
       // /privacy/erase uses (server/childErase). The client tree under
       // users/{uid} falls to userTree's recursiveDelete afterwards.
       const children = await db.collection(`users/${uid}/children`).get();
-      const ids = new Set(children.docs.map((child) => child.id));
+      // The account may write users/{uid}/children/{anyId}, so a profile doc
+      // names a child, it does not prove it is this account's: only an id this
+      // account may erase (its family's child, its family's unfinished erase, or
+      // a legacy child it provably created) reaches the server erase. For any
+      // other id only the account's own profile copy goes, with userTree.
+      // A child whose ownership could not be decided (a failed lookup) is NOT
+      // "not owned": the class fails after the decided children are erased, so
+      // the receipt is incomplete, Auth is kept and the parent can retry; and
+      // userTree keeps that profile, the only proof a legacy owner has.
+      const ids = new Set<string>();
+      let notOwned = 0;
+      let unprovenLegacy = 0;
+      let undecided = 0;
+      for (const child of children.docs) {
+        let standing: EraseStanding;
+        try {
+          standing = await standingOf(uid, child.id);
+        } catch {
+          undecided += 1;
+          continue;
+        }
+        if (standing === "erase") ids.add(child.id);
+        else if (standing === "unproven-legacy") unprovenLegacy += 1;
+        else notOwned += 1;
+      }
+      const owned = ids.size;
       // B-GA-09 round 7: children this device still has an unfinished erase for
       // (the route checked each with mayEraseChild).
       for (const id of stores.pendingChildIds ?? []) ids.add(id);
@@ -295,6 +333,8 @@ export function createFirestoreDeletionOps(
       let stale = 0;
       const memberships = await db.collectionGroup("members").where("userId", "==", uid).get();
       for (const member of memberships.docs) {
+        // Only a real families/{id}/members/{uid} doc is a membership.
+        if (!familyIdOfMembership(member.ref.path, uid)) continue;
         const familyRef = member.ref.parent.parent;
         if (!familyRef || familyRef.id === LEGACY_FAMILY_ID) continue;
         const found: Array<{ id: string; ref: FirebaseFirestore.DocumentReference }> = [];
@@ -321,8 +361,15 @@ export function createFirestoreDeletionOps(
         deleted += await stores.eraseChild(uid, childId);
         deleted += 1; // the child profile doc itself (eraseChild removes children/{id}; the users-tree copy falls to userTree)
       }
-      const left = ids.size - children.size;
-      return { deleted, note: `${children.size} child profile(s) erased${left > 0 ? `; ${left} left by an unfinished erase` : ""}${stale > 0 ? `; ${stale} stale reference(s) to another family's child removed` : ""}` };
+      if (notOwned > 0) logger.info("Account deletion removed profile copies of children it does not own; their server data is untouched", { profileCopies: notOwned });
+      // Counted apart: a legacy child with no proof may be this parent's own, and
+      // its server data stays in the placeholder family for a manual migration.
+      if (unprovenLegacy > 0) logger.warn("Account deletion left legacy children it could not prove this account created; their server data is untouched", { unprovenLegacyChildren: unprovenLegacy });
+      if (undecided > 0) {
+        throw new Error(`the ownership of ${undecided} child profile(s) could not be checked; their server data and profiles were kept, retry the deletion later`);
+      }
+      const left = ids.size - owned;
+      return { deleted, note: `${owned} child profile(s) erased${left > 0 ? `; ${left} left by an unfinished erase` : ""}${notOwned > 0 ? `; ${notOwned} profile copy(ies) of a child this account does not own removed, its server data untouched` : ""}${unprovenLegacy > 0 ? `; ${unprovenLegacy} legacy child(ren) without proof that this account created them: server data left for a manual check` : ""}${stale > 0 ? `; ${stale} stale reference(s) to another family's child removed` : ""}` };
     },
 
     async families(uid) {
@@ -331,6 +378,9 @@ export function createFirestoreDeletionOps(
       const memberships = await db.collectionGroup("members").where("userId", "==", uid).get();
       let deleted = 0;
       for (const member of memberships.docs) {
+        // Only a real families/{id}/members/{uid} doc is a membership (a stray
+        // one in the account's own tree goes with userTree).
+        if (!familyIdOfMembership(member.ref.path, uid)) continue;
         const familyRef = member.ref.parent.parent;
         await member.ref.delete();
         deleted += 1;
@@ -357,9 +407,34 @@ export function createFirestoreDeletionOps(
 
     async userTree(uid) {
       // users/{uid} recursiveDelete covers children/** (all 33 subcollections),
-      // insights, and users/{uid}/events (analytics + attribution).
-      await db.recursiveDelete(db.doc(`users/${uid}`));
-      return { deleted: 1, note: "users/{uid} tree removed recursively" };
+      // insights, and users/{uid}/events (analytics + attribution). It runs even
+      // when childData failed, so it re-checks every child profile itself and
+      // keeps any whose ownership could not be decided (any error): that
+      // profile is the only proof a legacy owner has for a later retry.
+      const userRef = db.doc(`users/${uid}`);
+      const keep = new Set<string>();
+      for (const child of (await db.collection(`users/${uid}/children`).get()).docs) {
+        try {
+          await standingOf(uid, child.id);
+        } catch {
+          keep.add(child.id);
+        }
+      }
+      if (keep.size === 0) {
+        await db.recursiveDelete(userRef);
+        return { deleted: 1, note: "users/{uid} tree removed recursively" };
+      }
+      for (const sub of await userRef.listCollections()) {
+        if (sub.id !== "children") {
+          await db.recursiveDelete(sub);
+          continue;
+        }
+        for (const ref of await sub.listDocuments()) {
+          if (!keep.has(ref.id)) await db.recursiveDelete(ref);
+        }
+      }
+      await userRef.delete();
+      throw new Error(`kept ${keep.size} child profile(s) whose ownership could not be checked; retry the deletion later`);
     },
 
     async storageFiles(uid) {

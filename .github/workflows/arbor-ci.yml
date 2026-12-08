@@ -267,6 +267,15 @@ jobs:
           path: app/output/kids-performance/story-catalogue/plan-plan-stay-in-bed-*/**
           retention-days: 7
       - run: npm test
+      # OWN-1: the Firestore rules suite (src/firestore.rules.test.ts) is skipped by
+      # npm test without an emulator. Run it here against the local emulator (Java
+      # 21 for the emulator jar; demo- project id, so no credentials are used).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Firestore rules suite (emulator)
+        run: npx --yes firebase-tools@15.38.1 emulators:exec --project demo-arbor-rules --only firestore "npx vitest run --config scripts/vitest.config.mjs src/firestore.rules.test.ts"
       - name: Validate mission packs (editorial pipeline, offline)
         run: npm run missions:validate
       - run: npm run check:framework

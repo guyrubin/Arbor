@@ -76,4 +76,7 @@ export type MemoryStore = {
   /** B-GA-09: may `uid` (re)run the erase of `childId`? The owner; or, once the child doc is gone, a member of the
    *  family named in the child's erase tombstone (30 days). Optional, like ownsChild. */
   mayEraseChild?(uid: string, childId: string): Promise<boolean>;
+  /** mayEraseChild with its reason, for account deletion; throws when ownership could not be
+   *  decided (FamilyService.eraseStanding). Optional, like mayEraseChild. */
+  childEraseStanding?(uid: string, childId: string): Promise<"erase" | "not-owned" | "unproven-legacy">;
 };

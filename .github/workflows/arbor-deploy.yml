@@ -205,6 +205,18 @@ jobs:
           npx --yes firebase-tools hosting:sites:list --project "$PROJECT_ID" --non-interactive > /dev/null
           echo "✓ firebase-tools authenticated before promote"
 
+      # OWN-1: indexes BEFORE traffic. A query the new API needs (e.g. the legacy
+      # claim's `children.id` collection-group override) fails until its index
+      # exists, so request the index build ahead of the promote. Index builds are
+      # asynchronous: this narrows the window, it does not wait for Enabled
+      # (docs/deployment-production.md). Additive: without --force nothing is deleted.
+      - name: Deploy Firestore indexes (before promote)
+        run: |
+          npx --yes firebase-tools deploy \
+            --only firestore:indexes \
+            --project "$PROJECT_ID" \
+            --non-interactive
+
       # OPS-A3 promote: shift 100% traffic to the exact revision recorded by the successful smoke job.
       # Rollback = re-run `update-traffic --to-revisions=<prev>=100` (prior revision held
       # 100% until this step, so it is the live rollback target).
