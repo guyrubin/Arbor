@@ -15,7 +15,7 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { FAMILY_PLAN_COLLECTION, isPlanDate } from "../lib/familyPlan/model.js";
 import { HOUSEHOLD_PLAN_COLLECTION, householdDateRef, legacyDateRef } from "./householdPlan.js";
-import { SCOPE_MIGRATIONS_COLLECTION, dropCarriedChild, oldRowHandled, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
+import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, dropCarriedChild, isErased, oldRowHandled, parseErased, parseMarker, stampChild, withoutErased, type ErasedChildren, type ScopeMarker } from "../lib/scopeHomes.js";
 import { mergeDateWrites } from "../lib/familyPlan/model.js";
 import type { FamilyPlanDate } from "../lib/familyPlan/model.js";
 import {
@@ -68,6 +68,8 @@ export const PHONE_ALERT_SCAN_PAGES = 100;
 /** Documents per batched read (getAll). */
 const BATCH = 100;
 const markerDocRef = (db: Firestore, uid: string) => db.doc(`users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}/${HOUSEHOLD_PLAN_COLLECTION}`);
+/** H05 S2: the owner's erase record (written by the client's wipe and by the server erase). */
+const erasedDocRef = (db: Firestore, uid: string) => db.doc(`users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}/${ERASED_CHILDREN_DOC}`);
 
 export interface PhoneAlertsJobReport {
   dryRun: boolean;
@@ -202,15 +204,23 @@ export class FirestorePlanDateSource implements PlanDateSource {
     const ranged = (group: string) => db.collectionGroup(group).where("date", ">=", fromDay).where("date", "<=", toDay);
     // A2-03 review (D): one marker read per owner per run, batched (getAll) and cached, never one per old row.
     const markers = new Map<string, ScopeMarker | null>();
+    // H05 S2: each owner's erase record, read with the marker: an erased child's dates never
+    // alert (an unreadable record, like an unreadable marker, means no alert for that owner).
+    const erased = new Map<string, ErasedChildren | null>();
     const loadMarkers = async (uids: Iterable<string>) => {
       const missing = [...new Set(uids)].filter((u) => !markers.has(u));
-      for (let i = 0; i < missing.length; i += BATCH) {
-        const chunk = missing.slice(i, i + BATCH);
+      const half = BATCH / 2;
+      for (let i = 0; i < missing.length; i += half) {
+        const chunk = missing.slice(i, i + half);
         try {
-          const snaps = await db.getAll(...chunk.map((u) => markerDocRef(db, u)));
-          snaps.forEach((snap, j) => markers.set(chunk[j], parseMarker(snap.exists ? snap.data() : null)));
+          const snaps = await db.getAll(...chunk.flatMap((u) => [markerDocRef(db, u), erasedDocRef(db, u)]));
+          chunk.forEach((u, j) => {
+            const [m, e] = [snaps[2 * j], snaps[2 * j + 1]];
+            markers.set(u, parseMarker(m.exists ? m.data() : null));
+            erased.set(u, parseErased(e.exists ? e.data() : null));
+          });
         } catch {
-          for (const u of chunk) markers.set(u, null); // unreadable: never alert from a row that may be stale
+          for (const u of chunk) { markers.set(u, null); erased.set(u, null); } // unreadable: never alert from a row that may be stale
         }
       }
     };
@@ -218,7 +228,7 @@ export class FirestorePlanDateSource implements PlanDateSource {
     const householdRead = await ranged(HOUSEHOLD_PLAN_COLLECTION).limit(limit).get().then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }));
     // The old per-child rows, paged: an old row of a carried child the carry already handled is
     // skipped BEFORE it counts toward the limit, so a backlog of them never crowds out the rest.
-    const legacyRead = await this.scanLegacy(ranged(FAMILY_PLAN_COLLECTION), limit, householdRead.ok, loadMarkers, markers).then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }));
+    const legacyRead = await this.scanLegacy(ranged(FAMILY_PLAN_COLLECTION), limit, householdRead.ok, loadMarkers, markers, erased).then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }));
     if ("e" in householdRead && "e" in legacyRead) throw householdRead.e;
     if ("e" in householdRead) logger.error("Phone alerts job: plan read failed", undefined, { collection: HOUSEHOLD_PLAN_COLLECTION, errorMessage: (householdRead.e as Error)?.message });
     if ("e" in legacyRead) logger.error("Phone alerts job: plan read failed", undefined, { collection: FAMILY_PLAN_COLLECTION, errorMessage: (legacyRead.e as Error)?.message });
@@ -317,7 +327,21 @@ export class FirestorePlanDateSource implements PlanDateSource {
       if (kept && kept.childId && (typeof kept.item.updatedAt === "string" ? kept.item.updatedAt : "") >= at) continue;
       chosen.set(key, { ownerUid: uid, childId, item: home ? mergeDateWrites(home, stampChild(item, childId)) : item });
     }
-    return [...chosen.values()].filter((r) => r.item.status === "open").slice(0, limit);
+    // H05 S2: the erase record decides last: an erased child comes off every date, a date that
+    // named only erased children (or an old row of an erased child) never alerts.
+    await loadMarkers([...chosen.values()].map((r) => r.ownerUid));
+    const out: PlanDateRef[] = [];
+    for (const r of chosen.values()) {
+      if (r.item.status !== "open") continue;
+      const gone = erased.get(r.ownerUid);
+      if (gone === undefined || gone === null) continue;
+      if (r.childId && isErased(gone, r.childId)) continue;
+      const item = withoutErased(r.item, gone);
+      if (!item) continue;
+      out.push(item === r.item ? r : { ...r, item });
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   /**
@@ -332,6 +356,7 @@ export class FirestorePlanDateSource implements PlanDateSource {
     householdOk: boolean,
     loadMarkers: (uids: Iterable<string>) => Promise<void>,
     markers: ReadonlyMap<string, ScopeMarker | null>,
+    erased: ReadonlyMap<string, ErasedChildren | null> = new Map(),
   ): Promise<{ rows: Array<{ uid: string; childId: string; id: string; item: FamilyPlanDate; stale: boolean }>; seen: string[]; complete: boolean }> {
     const rows: Array<{ uid: string; childId: string; id: string; item: FamilyPlanDate; stale: boolean }> = [];
     const seen: string[] = [];
@@ -353,6 +378,8 @@ export class FirestorePlanDateSource implements PlanDateSource {
         if (!isPlanDate(p.item)) continue;
         const marker = markers.get(p.uid);
         if (!marker) continue; // the marker is unreadable: never alert from a row that may be stale
+        const gone = erased.get(p.uid);
+        if (!gone || isErased(gone, p.childId)) continue; // H05 S2: an erased child's old row never counts
         const at = typeof p.item.updatedAt === "string" ? p.item.updatedAt : undefined;
         const stale = oldRowHandled(marker, p.childId, p.id, at);
         if (stale && householdOk) continue; // handled by the carry: never counts toward the limit

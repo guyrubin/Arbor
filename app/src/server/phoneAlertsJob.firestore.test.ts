@@ -31,6 +31,7 @@ vi.mock("firebase-admin/firestore", () => {
   const ref = (path: string): any => ({ path, get: async () => { if (path.includes("/scopeMigrations/")) db.reads.markers += 1; return snap(path); }, collection: (n: string) => ({ doc: (id: string) => ref(`${path}/${n}/${id}`) }) });
   const getAll = async (...refs: { path: string }[]) => {
     db.reads.batches += 1;
+    if (db.refuse.has("getAll")) throw new Error("synthetic unavailable");
     for (const r of refs) if (r.path.includes("/scopeMigrations/")) db.reads.markers += 1;
     return refs.map((r) => snap(r.path));
   };
@@ -105,8 +106,26 @@ describe("FirestorePlanDateSource (A2-03)", () => {
     db.rows.set("users/owner-2/children/k1/familyPlanDates/other", row("other", { date: "2026-11-26" }));
     const refs = await new FirestorePlanDateSource(createTestConfig()).listPlanDates("2026-11-16", "2026-11-30", 50);
     expect(refs.map((r) => r.item.id).sort()).toEqual(["h1", "late", "other"]);
-    // One marker read per owner for the whole run, in batches: never one per old row.
-    expect(db.reads.markers).toBe(2);
+    // One marker read per owner for the whole run, in batches: never one per old row
+    // (H05 S2: each owner's erase record is read in the same batch, so two docs per owner).
+    expect(db.reads.markers).toBe(4);
+  });
+
+  it("H05 S2: a child in the erase record raises no alert from the household or the old rows; its sibling still does", async () => {
+    db.rows.set("users/owner-1/scopeMigrations/erased", { children: { c1: ISO }, at: ISO });
+    db.rows.set("users/owner-1/householdPlanDates/only-c1", row("only-c1", { childIds: ["c1"] }));
+    db.rows.set("users/owner-1/householdPlanDates/shared", row("shared", { childIds: ["c1", "c2"] }));
+    db.rows.set("users/owner-1/children/c2/familyPlanDates/c2-old", row("c2-old"));
+    const refs = await new FirestorePlanDateSource(createTestConfig()).listPlanDates("2026-11-16", "2026-11-30", 50);
+    expect(refs.map((r) => r.item.id).sort()).toEqual(["c2-old", "h1", "shared"]);
+    // The shared date no longer names the erased child (o1 is c1's old row: gone).
+    expect(refs.find((r) => r.item.id === "shared")?.item.childIds).toEqual(["c2"]);
+  });
+
+  it("H05 S2: an unreadable erase record means no alert for that owner (like an unreadable marker)", async () => {
+    db.refuse.add("getAll");
+    const refs = await new FirestorePlanDateSource(createTestConfig()).listPlanDates("2026-11-16", "2026-11-30", 50);
+    expect(refs).toEqual([]);
   });
 
   it("A2-03 review (C): a carried date its older client deleted at the source stops alerting; one edited in the household since keeps alerting", async () => {

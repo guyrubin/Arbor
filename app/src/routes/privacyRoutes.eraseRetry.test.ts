@@ -67,14 +67,14 @@ vi.mock("firebase-admin/firestore", () => {
     collectionGroup: (name: string) => query((p) => parentOf(p).split("/").at(-1) === name),
     doc: (path: string) => ref(path),
     runTransaction: async <T>(fn: (t: any) => Promise<T>): Promise<T> =>
-      fn({ get: (r: any) => r.get(), set: (r: any, data: Record<string, unknown>, opts?: { merge?: boolean }) => { void r.set(data, opts); } }),
+      fn({ get: (r: any) => r.get(), set: (r: any, data: Record<string, unknown>, opts?: { merge?: boolean }) => { void r.set(data, opts); }, delete: (r: any) => { void r.delete(); } }),
     batch: () => {
       const doomed: string[] = [];
       return { delete: (r: { path: string }) => { doomed.push(r.path); }, commit: async () => { for (const p of doomed) docs.delete(p); } };
     },
     recursiveDelete: async (r: { path: string }) => { for (const p of [...docs.keys()]) if (p === r.path || p.startsWith(`${r.path}/`)) docs.delete(p); },
   };
-  return { getFirestore: () => db, FieldPath: { documentId: () => "__id__" }, FieldValue: { arrayRemove: (v: unknown) => ({ __arrayRemove: v }) } };
+  return { getFirestore: () => db, FieldPath: { documentId: () => "__id__" }, FieldValue: { arrayRemove: (v: unknown) => ({ __arrayRemove: v }), serverTimestamp: () => "2026-12-08T09:00:00.000Z" } };
 });
 vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({ revokeRefreshTokens: async () => undefined, deleteUser: async (uid: string) => { authDeleted.push(uid); } }) }));
 vi.mock("firebase-admin/storage", () => {
@@ -192,6 +192,29 @@ function failConsentsOnce() {
     return real(childId);
   };
 }
+
+describe("H05 S2 · /privacy/erase alone erases the child from the household plan", () => {
+  it("the erase record names the child, household dates lose it, its old rows go, and the receipt counts them; the retry counts 0", async () => {
+    const base = await serve();
+    const home = `users/${OWNER}/householdPlanDates`;
+    docs.set(`${home}/only`, { kind: "event", date: "2026-12-10", title: "Synthetic", childIds: [CHILD] });
+    docs.set(`${home}/shared`, { kind: "event", date: "2026-12-11", title: "Synthetic", childIds: [CHILD, "kid-b"] });
+    docs.set(`${home}/family`, { kind: "event", date: "2026-12-12", title: "Synthetic", childIds: [] });
+    docs.set(`users/${OWNER}/children/${CHILD}/familyPlanDates/o1`, { kind: "event", date: "2026-12-10", title: "Synthetic" });
+    const res = await erase(base);
+    expect(res.status).toBe(200);
+    const body = await res.json() as { familyPlan?: Record<string, number> };
+    expect(body.familyPlan).toEqual({ householdPlanDates: 2, legacyPlanDates: 1 });
+    expect(docs.has(`${home}/only`)).toBe(false);
+    expect(docs.get(`${home}/shared`)?.childIds).toEqual(["kid-b"]);
+    expect(docs.has(`${home}/family`)).toBe(true);
+    expect(docs.has(`users/${OWNER}/children/${CHILD}/familyPlanDates/o1`)).toBe(false);
+    expect(Object.keys((docs.get(`users/${OWNER}/scopeMigrations/erased`)?.children ?? {}) as object)).toEqual([CHILD]);
+    const again = await erase(base);
+    expect(again.status).toBe(200);
+    expect((await again.json() as { familyPlan?: Record<string, number> }).familyPlan).toEqual({ householdPlanDates: 0, legacyPlanDates: 0 });
+  });
+});
 
 describe("B-GA-09 · a retried erase still passes the owner check", () => {
   it("Storage fails once: the anchor survives the failure, the retry passes the owner check and finishes", async () => {

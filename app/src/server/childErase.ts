@@ -18,13 +18,33 @@
  *  7. with `dropRecord` (account deletion), the erase record itself: the erase
  *     is finished and the account is going. The route keeps it (30-day TTL) so
  *     a retry after a lost response still passes.
+ *
+ * H05 S2/S3 (server/householdPlanLifecycle.ts), between 1 and 2, when a household
+ * store is wired (Firestore) and this is not account deletion (`dropRecord`: the
+ * owner's users/{uid} tree goes whole with userTree):
+ *  1a. the child joins the household erase record users/{uid}/scopeMigrations/erased
+ *      (one transaction, merged; the readers and the phone alerts honour it);
+ *  1b. household dates naming the child lose it, a date naming only the child goes,
+ *      and the child's old familyPlanDates rows are deleted;
+ *  1c. a co-parent or carer whose only grants from this owner were for this child
+ *      leaves the household plan (uid, email, usual-week line; the role stays),
+ *      read from the grants BEFORE step 2 deletes them, so a retry finds them again.
+ * A failure in 1a or 1b throws: the profile stays and the erase can be retried.
  */
 import type { MemoryStore } from "../memory/types.js";
 import { eraseChildBookAssets, type BookAssetBucket } from "./bookAssets.js";
+import { adultsLeaving, removeAdultsOrQueue, type HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
+import type { ShareGrant, ListByOwnerOptions } from "../sharing/shares.js";
 
 export interface ChildEraseStores {
   memoryStore: Pick<MemoryStore, "eraseChild" | "recordErase" | "dropEraseRecord">;
-  shareStore: { eraseByChild(ownerUid: string, childId: string): Promise<number> };
+  shareStore: {
+    eraseByChild(ownerUid: string, childId: string): Promise<number>;
+    /** H05 S3: the grants an erase ends (absent: no adult is taken off the household plan). */
+    listByOwner?(ownerUid: string, childId?: string, opts?: ListByOwnerOptions): Promise<ShareGrant[]>;
+  };
+  /** H05 S2/S3: the household plan's server writer (none in the sandbox: the plan is on the device). */
+  householdPlan?: HouseholdPlanLifecycle;
   consentStore: { eraseByChild(childId: string): Promise<number> };
   consultStore: { eraseByChild(childId: string): Promise<number> };
   /** The Storage bucket; none configured = the Storage step is skipped (and says so). */
@@ -41,6 +61,8 @@ export interface ChildEraseResult {
    *  with no bucket the client receipt must read "Not reached", never "erased · 0". */
   storage?: { photos: number; books: number };
   storageNote: string;
+  /** H05 S2: the household plan, only when it was reached (the client receipt merges these). */
+  familyPlan?: { householdPlanDates: number; legacyPlanDates: number; adultsRewritten: number; adultsQueued: number };
 }
 
 export async function eraseChildServerData(
@@ -50,6 +72,18 @@ export async function eraseChildServerData(
   opts: { dropRecord?: boolean } = {},
 ): Promise<ChildEraseResult> {
   await stores.memoryStore.recordErase?.(childId);
+  let familyPlan: ChildEraseResult["familyPlan"];
+  if (stores.householdPlan && !opts.dropRecord) {
+    await stores.householdPlan.recordChildErase(uid, childId);
+    const plan = await stores.householdPlan.eraseChild(uid, childId);
+    let adults = { rewritten: 0, queued: 0 };
+    if (stores.shareStore.listByOwner) {
+      const all = await stores.shareStore.listByOwner(uid, undefined, { includeInactive: true });
+      const ending = all.filter((g) => g.childId === childId);
+      adults = await removeAdultsOrQueue(stores.householdPlan, uid, adultsLeaving(ending, all));
+    }
+    familyPlan = { ...plan, adultsRewritten: adults.rewritten, adultsQueued: adults.queued };
+  }
   const shares = await stores.shareStore.eraseByChild(uid, childId);
   const consents = await stores.consentStore.eraseByChild(childId);
   const consultRequests = await stores.consultStore.eraseByChild(childId);
@@ -80,7 +114,7 @@ export async function eraseChildServerData(
   }
   const memoryEvents = await stores.memoryStore.eraseChild(childId);
   if (opts.dropRecord) await stores.memoryStore.dropEraseRecord?.(childId);
-  return { memoryEvents, shares, consents, consultRequests, storageFiles, storage, storageNote };
+  return { memoryEvents, shares, consents, consultRequests, storageFiles, storage, storageNote, ...(familyPlan ? { familyPlan } : {}) };
 }
 
 /** Everything one erase removed, as one count (account deletion's receipt). */

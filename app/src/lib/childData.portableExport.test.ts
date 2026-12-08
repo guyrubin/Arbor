@@ -35,7 +35,8 @@ describe("B-BOOK-20 record and file completeness are one receipt", () => {
     for (const name of ["heroSheet", "bookAssets"]) expect(result.collections[name]).toHaveLength(1);
     expect(vi.mocked(exportPrivateBookAssets)).toHaveBeenCalledWith("synthetic-owner", child.id, result.collections.bookAssets, { signal: expect.any(AbortSignal), metadataComplete: true });
     // Only this child's tree, and (A2-03) the owner's account homes: never another child's tree.
-    const homes = Object.keys(ACCOUNT_SCOPED_COLLECTIONS).map((n) => `users/synthetic-owner/${n}`);
+    // H05 S4: plus the household's erase record and carry marker (users/{uid}/scopeMigrations).
+    const homes = [...Object.keys(ACCOUNT_SCOPED_COLLECTIONS).map((n) => `users/synthetic-owner/${n}`), "users/synthetic-owner/scopeMigrations"];
     expect(fixture.paths.filter((p) => !p.startsWith("users/synthetic-owner/children/synthetic-child/")).sort()).toEqual([...homes].sort());
     expect(result.exportReceipt.accountScoped).toEqual(Object.fromEntries(Object.keys(ACCOUNT_SCOPED_COLLECTIONS).map((n) => [n, "included"])));
     expect(Object.keys(result.accountScoped ?? {}).sort()).toEqual(Object.keys(ACCOUNT_SCOPED_COLLECTIONS).sort());

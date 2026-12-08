@@ -86,6 +86,7 @@ import { logger, requestIdOf } from "../server/logger.js";
 import { requireChildOwnership } from "../server/requireChildOwnership.js";
 import { createBookAssetsRouter, defaultBookAssetBucket, type BookAssetBucket } from "../server/bookAssets.js";
 import { childEraseTotal, eraseChildServerData, type ChildEraseStores } from "../server/childErase.js";
+import { adultsLeaving, createHouseholdPlanLifecycle, removeAdultsOrQueue } from "../server/householdPlanLifecycle.js";
 import { ChildErasedError } from "../families/familyService.js";
 import { createBookAssetsDocStore, createBookSheetRouter } from "../server/bookSheet.js";
 import { createPlansRouter } from "../server/plans.js";
@@ -177,6 +178,9 @@ type ApiDeps = {
   phoneAlertSender?: import("../server/phoneAlertSender.js").PhoneAlertSender;
   /** H29: the job's read of the family plan (collection group in prod). Injectable. */
   planDateSource?: import("../server/phoneAlertsJob.js").PlanDateSource;
+  /** H05 S2/S3: the household plan's server writer (erase, adults leaving). Injectable;
+   *  defaults to Firestore with the firestore memory adapter, none otherwise. */
+  householdPlanLifecycle?: import("../server/householdPlanLifecycle.js").HouseholdPlanLifecycle;
   /** H29: Cloud Scheduler's OIDC check for /jobs/phone-alerts. Injectable. */
   phoneAlertsJobVerifier?: JobCallerVerifier;
   /** CARE-2: read seam for the recipient shared view (injectable for tests);
@@ -537,7 +541,7 @@ const escalationFallbackLogged = (parsed: unknown, language: "en" | "he", req: P
   return value;
 };
 
-export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore: pushTokenStoreIn, phoneAlertSender: phoneAlertSenderIn, planDateSource: planDateSourceIn, phoneAlertsJobVerifier, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger }: ApiDeps) => {
+export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore: pushTokenStoreIn, phoneAlertSender: phoneAlertSenderIn, planDateSource: planDateSourceIn, householdPlanLifecycle: householdPlanLifecycleIn, phoneAlertsJobVerifier, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger }: ApiDeps) => {
   const router = express.Router();
   // B-AIOPS-04: activate the eval-only dark prompt candidates (none in production:
   // config/env refuses ARBOR_PROMPT_CANDIDATES when ARBOR_ENV=prod).
@@ -585,7 +589,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   // Per-child authorization (closes the IDOR on child-scoped reads/erasure).
   const requireOwnership = requireChildOwnership(memoryStore);
   // B-GA-09 round 7: the one per-child server erase, for /privacy/erase and account deletion.
-  const childEraseStores: ChildEraseStores = { memoryStore, shareStore, consentStore, consultStore, storageBucket: config.storageBucket };
+  // H05 S2/S3: the household plan's server writer (Firestore only: in the sandbox the plan is on the device).
+  const householdPlan = householdPlanLifecycleIn ?? (config.memoryAdapter === "firestore" ? createHouseholdPlanLifecycle(config) : undefined);
+  const childEraseStores: ChildEraseStores = { memoryStore, shareStore, consentStore, consultStore, storageBucket: config.storageBucket, householdPlan };
   // B-GA-09 round 5: a retried erase must still pass after an earlier attempt removed the child doc (the anchor).
   const requireEraseOwnership = memoryStore.mayEraseChild
     ? requireChildOwnership({ ownsChild: (uid: string, childId: string) => memoryStore.mayEraseChild!(uid, childId) })
@@ -942,6 +948,17 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       if (!revoked) {
         res.status(404).json({ error: "Share not found or not yours to revoke" });
         return;
+      }
+      // H05 S3 (i): the adult's last live grant from this owner ended, so the household plan
+      // forgets them (uid, email, usual-week line; past dates keep the role). Best effort:
+      // a failure is queued for the next run, never a failed revoke.
+      if (householdPlan) {
+        try {
+          const all = await shareStore.listByOwner(uid, undefined, { includeInactive: true });
+          await removeAdultsOrQueue(householdPlan, uid, adultsLeaving([revoked], all));
+        } catch (err: any) {
+          logger.error("Share revoke: household plan not cleared", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
+        }
       }
       res.json(revoked);
     } catch (error: any) {
@@ -5143,10 +5160,11 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
       // consult requests (a co-parent's too) and both Storage prefixes, each
       // counted; the ledger and the child doc (the owner check's anchor) last.
       // With no bucket the Storage step is skipped and claims no count.
-      const { memoryEvents, shares, consents, consultRequests, storageFiles, storage, storageNote } =
+      const { memoryEvents, shares, consents, consultRequests, storageFiles, storage, storageNote, familyPlan } =
         await eraseChildServerData(childEraseStores, uid, childId);
-      logger.info("GDPR erasure executed", { requestId: requestIdOf(req), childId, memoryEvents, shares, consents, consultRequests, storageFiles });
-      res.json({ erased: { memoryEvents, shares, consents, consultRequests, storageFiles }, storage, storageNote, childId, erasedAt: new Date().toISOString() });
+      logger.info("GDPR erasure executed", { requestId: requestIdOf(req), childId, memoryEvents, shares, consents, consultRequests, storageFiles, ...(familyPlan ?? {}) });
+      // H05 S2: `familyPlan` only when the household was reached (the client merges its counts).
+      res.json({ erased: { memoryEvents, shares, consents, consultRequests, storageFiles }, storage, storageNote, ...(familyPlan ? { familyPlan: { householdPlanDates: familyPlan.householdPlanDates, legacyPlanDates: familyPlan.legacyPlanDates } } : {}), childId, erasedAt: new Date().toISOString() });
     } catch (error: any) {
       logger.error("Arbor Privacy Erasure Error", error, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Failed to erase server-side data", details: error.message });
@@ -5416,6 +5434,15 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
     }
     try {
       planDates = planDates ?? createPlanDateSource(config);
+      // H05 S3: household-plan removals of a departed adult that failed earlier, retried here.
+      if (householdPlan && req.query.dryRun !== "1" && req.query.dryRun !== "true") {
+        try {
+          const sweeps = await householdPlan.runQueuedSweeps();
+          if (sweeps.done + sweeps.failed > 0) logger.info("Household adult sweeps ran", { requestId: requestIdOf(req), ...sweeps });
+        } catch (err: any) {
+          logger.error("Household adult sweeps failed", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
+        }
+      }
       const report = await runPhoneAlertsJob({
         store: pushTokenStore,
         source: planDates,

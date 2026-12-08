@@ -452,7 +452,8 @@ export function applyChange(
   const holder = item.holder ?? null;
   const asked = item.request && (item.request.status === "asked" || item.request.status === "accepted") ? item.request : null;
   const reaskTo: FamilyPlanAdult | null =
-    holder && holder.uid !== byUid ? holder : asked && asked.toUid !== byUid ? { uid: asked.toUid, role: asked.toUid.startsWith("carer:") ? "carer" : "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
+    // H05 S3: an adult who left the family (uid emptied, householdWithoutAdult) is never asked again.
+    holder && holder.uid && holder.uid !== byUid ? holder : asked && asked.toUid && asked.toUid !== byUid ? { uid: asked.toUid, role: asked.toUid.startsWith("carer:") ? "carer" : "co_parent", email: asked.toEmail ?? null, ...(asked.grantId ? { grantId: asked.grantId } : {}) } : null;
   if (item.request && item.request.status === "asked") lines.push({ at: nowIso, kind: "request_closed", version: item.version, who: item.request.toUid });
   const sourceLine = clean(change.sourceLine, SOURCE_LINE_MAX);
   let next: FamilyPlanDate = {
@@ -632,4 +633,170 @@ export function setUsualWeek(prev: FamilyUsualWeek | null, uid: string, text: st
   const line = text.replace(/\s+/g, " ").trim().slice(0, USUAL_MAX);
   if (line) usual[uid] = line; else delete usual[uid];
   return { id: USUAL_WEEK_ID, kind: "usual", usual, updatedAt: at, updatedBy: by };
+}
+
+/* ── H05 S3: an adult who leaves the household ────────────────────────────────
+   Guy, 8 Dec 2026 ("Remove it"): when a co-parent or carer loses their last
+   grant from the owner, deletes their own account, or the child their grant
+   named is erased, the household plan forgets who they were. Their uid, email
+   and grantId go from holder and request, their uid from the history lines,
+   and their line from the usual week. A date keeps only the ROLE ("a
+   co-parent had it"): `uid: ""` is an adult no longer in the family, matched by
+   no reader, alerted by no job and asked again by no change (applyChange). */
+
+/** The adult who leaves: every uid the plan may hold for them (a carer is `carer:<grantId>`),
+ *  and every grant they joined on (a request or holder names it). */
+export interface DepartingAdult {
+  uids: readonly string[];
+  grantIds?: readonly string[];
+}
+
+/** The plan's mark for an adult who left: the role only. */
+export const FORMER_ADULT_UID = "";
+
+const departs = (adult: DepartingAdult, uid: unknown, grantId: unknown): boolean =>
+  (typeof uid === "string" && uid !== FORMER_ADULT_UID && adult.uids.includes(uid))
+  || (typeof grantId === "string" && !!grantId && (adult.grantIds ?? []).includes(grantId));
+
+/**
+ * One plan row without the departing adult: holder and request keep only the role, history
+ * lines lose the uid (`by`, `who`), the usual week loses the adult's line. An open request to
+ * them is closed (nobody is left to answer it). The same object when the row never named them,
+ * so running it twice is a no-op. Pure.
+ */
+export function withoutAdult<T extends { id: string }>(row: T, adult: DepartingAdult, opts: { keepStatus?: boolean } = {}): T {
+  if (!row || typeof row !== "object" || adult.uids.length + (adult.grantIds?.length ?? 0) === 0) return row;
+  if (isUsualWeek(row)) {
+    const usual = { ...row.usual };
+    let changed = false;
+    for (const uid of adult.uids) if (Object.prototype.hasOwnProperty.call(usual, uid)) { delete usual[uid]; changed = true; }
+    if (row.updatedBy && adult.uids.includes(row.updatedBy)) { changed = true; }
+    if (!changed) return row;
+    return { ...row, usual, ...(row.updatedBy && adult.uids.includes(row.updatedBy) ? { updatedBy: FORMER_ADULT_UID } : {}) } as T;
+  }
+  if (!isPlanDate(row)) return row;
+  const item = row as unknown as FamilyPlanDate;
+  let changed = false;
+  const patch: Partial<FamilyPlanDate> = {};
+  const h = item.holder;
+  if (h && departs(adult, h.uid, h.grantId)) {
+    patch.holder = { uid: FORMER_ADULT_UID, role: h.role };
+    changed = true;
+  }
+  const r = item.request;
+  if (r) {
+    const to = departs(adult, r.toUid, r.grantId);
+    const from = departs(adult, r.fromUid, undefined);
+    if (to || from) {
+      const next: FamilyPlanRequest = { ...r };
+      if (to) { delete next.toEmail; delete next.grantId; }
+      patch.request = {
+        ...next,
+        ...(to ? { toUid: FORMER_ADULT_UID } : {}),
+        ...(from ? { fromUid: FORMER_ADULT_UID } : {}),
+        ...(r.status === "asked" && !opts.keepStatus ? { status: "closed" as const } : {}),
+      };
+      changed = true;
+    }
+  }
+  if (Array.isArray(item.history) && item.history.some((l) => l && (departs(adult, l.by, undefined) || departs(adult, l.who, undefined)))) {
+    patch.history = item.history.map((l) => {
+      if (!l) return l;
+      const by = departs(adult, l.by, undefined);
+      const who = departs(adult, l.who, undefined);
+      if (!by && !who) return l;
+      const next = { ...l };
+      if (by) delete next.by;
+      if (who) delete next.who;
+      return next;
+    });
+    changed = true;
+  }
+  if (typeof item.createdBy === "string" && departs(adult, item.createdBy, undefined)) {
+    patch.createdBy = FORMER_ADULT_UID;
+    changed = true;
+  }
+  return changed ? ({ ...row, ...patch } as T) : row;
+}
+
+/** The household's rows that change when `adult` leaves (each rewritten by withoutAdult). Pure. */
+export function householdWithoutAdult<T extends { id: string }>(rows: readonly T[], adult: DepartingAdult): T[] {
+  const out: T[] = [];
+  for (const row of rows) {
+    const next = withoutAdult(row, adult);
+    if (next !== row) out.push(next);
+  }
+  return out;
+}
+
+/* ── H05 S4 (B-GA-09): one child's export of the household plan ───────────── */
+
+/** Every adult a row names other than `ownerUid` (uids and grant ids). */
+function othersIn(row: unknown, ownerUid: string): DepartingAdult {
+  const uids = new Set<string>();
+  const grantIds = new Set<string>();
+  const add = (u: unknown) => { if (typeof u === "string" && u && u !== ownerUid) uids.add(u); };
+  if (isUsualWeek(row)) {
+    for (const u of Object.keys(row.usual)) add(u);
+    add(row.updatedBy);
+  } else if (isPlanDate(row)) {
+    add(row.holder?.uid);
+    if (row.holder?.grantId && row.holder.uid !== ownerUid) grantIds.add(row.holder.grantId);
+    add(row.request?.toUid);
+    add(row.request?.fromUid);
+    if (row.request?.grantId && row.request.toUid !== ownerUid) grantIds.add(row.request.grantId);
+    for (const l of row.history ?? []) { add(l?.by); add(l?.who); }
+    add(row.createdBy);
+  }
+  return { uids: [...uids], grantIds: [...grantIds] };
+}
+
+/**
+ * One plan row as a child's export carries it: the owner's own entries as stored, every
+ * other adult as their role only (no uid, email or grant id; a request's status as it was).
+ * In the usual week, another adult's line stays (a parent typed it) under "other adult N"
+ * instead of their uid. Pure.
+ */
+export function exportPlanRow<T extends { id: string }>(row: T, ownerUid: string): T {
+  const others = othersIn(row, ownerUid);
+  if (isUsualWeek(row)) {
+    if (others.uids.length === 0) return row;
+    const usual: Record<string, string> = {};
+    let n = 0;
+    for (const [u, line] of Object.entries(row.usual)) usual[u === ownerUid ? u : `other adult ${++n}`] = line;
+    return { ...row, usual, ...(row.updatedBy && row.updatedBy !== ownerUid ? { updatedBy: FORMER_ADULT_UID } : {}) } as T;
+  }
+  return withoutAdult(row, others, { keepStatus: true });
+}
+
+/**
+ * The household plan in ONE child's export: the dates naming the child, the family's dates
+ * (naming no child; they appear in every child's export), the usual week, and the child's old
+ * per-child rows not yet carried (the household copy wins by id). Erased children are taken
+ * off (`withoutErased`), siblings' own dates are left out, and every other adult is a role
+ * only (exportPlanRow). Pure.
+ */
+export function householdExportForChild<T extends { id: string; childIds?: unknown }>(
+  household: readonly T[],
+  legacy: readonly T[],
+  childId: string,
+  ownerUid: string,
+  withoutErasedRow: (row: T) => T | null = (r) => r,
+): T[] {
+  const out: T[] = [];
+  const seen = new Set<string>();
+  const take = (raw: T, fromLegacy: boolean) => {
+    if (!raw || typeof raw.id !== "string" || seen.has(raw.id)) return;
+    const row = withoutErasedRow(raw);
+    if (!row) return;
+    if (!isUsualWeek(row)) {
+      const ids = Array.isArray(row.childIds) ? (row.childIds as unknown[]).filter((c): c is string => typeof c === "string") : [];
+      if (!fromLegacy && ids.length > 0 && !ids.includes(childId)) return;
+    }
+    seen.add(raw.id);
+    out.push(exportPlanRow(row, ownerUid));
+  };
+  for (const r of household) take(r, false);
+  for (const r of legacy) take(r, true);
+  return out;
 }
