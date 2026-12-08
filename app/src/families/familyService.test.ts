@@ -15,7 +15,7 @@ vi.mock("../server/logger.js", () => ({
   logger: { warn: (message: string, fields?: Record<string, unknown>) => logged.lines.push({ message, fields }), info: () => {}, error: () => {} },
 }));
 
-import { FamilyService, LEGACY_FAMILY_ID } from "./familyService";
+import { FamilyService, LEGACY_FAMILY_ID, OwnershipUndecidedError } from "./familyService";
 
 type Data = Record<string, unknown>;
 const stamp = (ms: number) => ({ toMillis: () => ms });
@@ -184,6 +184,33 @@ describe("legacy child claim — only the account that provably created it", () 
     expect(await families.ensureChild(ownerFamily, "kid-legacy", {}, "parent-1")).toBe(false);
     expect(db.docs.get("children/kid-legacy")?.familyId).toBe(LEGACY_FAMILY_ID);
     expect(logged.lines[0].fields).toMatchObject({ reason: "lookup-failed" });
+  });
+
+  it("a failed lookup is undecided, never 'not owned': mayEraseChild refuses, eraseStanding throws", async () => {
+    seedLegacyChild("kid-legacy", "parent-1");
+    db.queryFails = true;
+    expect(await families.mayEraseChild("parent-1", "kid-legacy")).toBe(false);
+    await expect(families.eraseStanding("parent-1", "kid-legacy")).rejects.toBeInstanceOf(OwnershipUndecidedError);
+    db.queryFails = false;
+    expect(await families.eraseStanding("parent-1", "kid-legacy")).toBe("erase");
+    expect(await families.eraseStanding("stranger-1", "kid-legacy")).toBe("unproven-legacy");
+    expect(await families.eraseStanding("parent-1", "kid-unknown")).toBe("not-owned");
+  });
+
+  it("a child refused while the lookup failed is logged again when the reason changes", async () => {
+    seedLegacyChild("kid-late", "parent-1", AFTER);
+    db.queryFails = true;
+    // The own profile is read first; a late one is no-proof before the query runs, so fail that read too.
+    const realCollection = db.collection.bind(db);
+    db.collection = ((name: string) => { if (db.queryFails && name === "users") throw new Error("UNAVAILABLE"); return realCollection(name); }) as typeof db.collection;
+    expect(await families.ensureChild(ownerFamily, "kid-late", {}, "parent-1")).toBe(false);
+    expect(await families.ensureChild(ownerFamily, "kid-late", {}, "parent-1")).toBe(false);
+    db.queryFails = false;
+    expect(await families.ensureChild(ownerFamily, "kid-late", {}, "parent-1")).toBe(false);
+    expect(logged.lines.map((l) => l.fields)).toEqual([
+      { reason: "lookup-failed", unclaimedLegacyChildren: 1 },
+      { reason: "no-proof", unclaimedLegacyChildren: 1 },
+    ]);
   });
 
   it("an erased child is refused, even to its creator, and is not re-created", async () => {

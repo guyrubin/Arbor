@@ -1,7 +1,7 @@
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
-import { ChildErasedError, ERASED_CHILDREN_COLLECTION, ERASE_TOMBSTONE_DAYS, FamilyService } from "../families/familyService.js";
+import { ChildErasedError, ERASED_CHILDREN_COLLECTION, ERASE_TOMBSTONE_DAYS, FamilyService, type EraseStanding } from "../families/familyService.js";
 import type { MemoryLedgerEvent, MemoryStore } from "./types.js";
 
 export class FirestoreMemoryStore implements MemoryStore {
@@ -90,6 +90,11 @@ export class FirestoreMemoryStore implements MemoryStore {
   /** B-GA-09: the owner, or a member of the family that erased this child (FamilyService.mayEraseChild). */
   mayEraseChild(uid: string, childId: string): Promise<boolean> {
     return this.families.mayEraseChild(uid, childId);
+  }
+
+  /** mayEraseChild with its reason, for account deletion (FamilyService.eraseStanding). */
+  childEraseStanding(uid: string, childId: string): Promise<EraseStanding> {
+    return this.families.eraseStanding(uid, childId);
   }
 
   /** The family that owns (or owned) the child: the child doc, else its erase record. */

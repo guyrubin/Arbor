@@ -182,7 +182,10 @@ describe("B-PLAY-21 · where it lives: export holds both, account deletion remov
 
   it("account deletion removes both: the recursive users/{uid} delete and the arbor.* device wipe", () => {
     const deletion = readFileSync(path.join(SRC, "server", "accountDeletion.ts"), "utf8");
-    expect(deletion).toContain("await db.recursiveDelete(db.doc(`users/${uid}`));");
+    expect(deletion).toContain("const userRef = db.doc(`users/${uid}`);");
+    expect(deletion).toContain("await db.recursiveDelete(userRef);");
+    // OWN-1: when a child profile's ownership cannot be decided, every other subcollection (familyWay included) still goes.
+    expect(deletion).toMatch(/if \(sub\.id !== "children"\) \{\s*await db\.recursiveDelete\(sub\);/);
     for (const key of [FAMILY_CHARTER_KEY, LENS_KEY, FAMILY_WAY_STAMP_KEY]) expect(key.startsWith("arbor.")).toBe(true);
   });
 

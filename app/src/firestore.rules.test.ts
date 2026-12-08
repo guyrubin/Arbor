@@ -356,6 +356,65 @@ describeRules("Firestore security rules", () => {
     });
   });
 
+  it("account deletion while the legacy-claim index query fails keeps the legacy owner's proof and server data, and fails the receipt", async () => {
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const { createFirestoreDeletionOps, runAccountDeletion } = await import("./server/accountDeletion");
+    const { createTestConfig } = await import("./testConfig");
+    const { FamilyService, LEGACY_FAMILY_ID } = await import("./families/familyService");
+    const erased: string[] = [];
+    let families: InstanceType<typeof FamilyService> | undefined;
+    const real = createFirestoreDeletionOps(
+      createTestConfig({ firebaseProjectId: "arbor-rules-test", firestoreDatabaseId: "(default)" }),
+      {
+        eraseChild: async (_uid, childId) => { erased.push(childId); return 1; },
+        mayEraseChild: (uid, childId) => families!.mayEraseChild(uid, childId),
+        eraseStanding: (uid, childId) => families!.eraseStanding(uid, childId),
+        pushTokensRemove: async () => undefined,
+        digestOptInRemove: async () => undefined,
+      },
+    );
+    const admin = getFirestore();
+    await admin.doc("users/legacy-del/children/kid-ld").set({ id: "kid-ld", name: "Synthetic" });
+    await admin.doc("users/legacy-del/insights/i1").set({ note: "Synthetic" });
+    await admin.doc("children/kid-ld").set({ childId: "kid-ld", familyId: LEGACY_FAMILY_ID });
+    await admin.doc("children/kid-ld/memoryEvents/e1").set({ childId: "kid-ld", familyId: LEGACY_FAMILY_ID, fact: "Synthetic" });
+    // The children.id collection-group query fails (index still building); every other read is real.
+    const failingIndex = new Proxy(admin, {
+      get(target, prop) {
+        if (prop === "collectionGroup") {
+          return (name: string) => name === "children"
+            ? { where: () => ({ get: async () => { throw new Error("FAILED_PRECONDITION: index not ready"); } }) }
+            : target.collectionGroup(name);
+        }
+        const value = Reflect.get(target, prop);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    families = new FamilyService(failingIndex, { legacyClaimWindowMs: 60_000 });
+    const ok = async () => ({ deleted: 0 });
+    let authDeleted = false;
+    const receipt = await runAccountDeletion({
+      revenuecat: ok, entitlements: async () => 0, referral: async () => 0, pushTokens: async () => 0, aiQuota: ok,
+      consultRequests: async () => 0, waitlist: ok, shares: async () => 0, families: ok, digestOptIn: async () => 0,
+      retentionRollup: async () => 0, storageFiles: ok,
+      childData: real.childData, userTree: real.userTree,
+      authUser: async () => { authDeleted = true; },
+    }, "legacy-del", null);
+    expect(receipt.complete).toBe(false);
+    expect(authDeleted).toBe(false);
+    expect(erased).toEqual([]);
+    expect((await admin.doc("users/legacy-del/children/kid-ld").get()).exists).toBe(true);
+    expect((await admin.doc("users/legacy-del/insights/i1").get()).exists).toBe(false);
+    expect((await admin.doc("children/kid-ld/memoryEvents/e1").get()).exists).toBe(true);
+    // Once the index answers, the same owner's retry erases the child and completes.
+    families = new FamilyService(admin, { legacyClaimWindowMs: 60_000 });
+    expect(await families.eraseStanding("legacy-del", "kid-ld")).toBe("erase");
+    await real.childData("legacy-del");
+    expect(erased).toEqual(["kid-ld"]);
+    await real.userTree("legacy-del");
+    expect((await admin.doc("users/legacy-del/children/kid-ld").get()).exists).toBe(false);
+  });
+
   it("legacy claim on real createTimes: the creator claims, a later profile for the same id is refused and changes nothing", async () => {
     const { getFirestore } = await import("firebase-admin/firestore");
     const { createFirestoreDeletionOps } = await import("./server/accountDeletion");

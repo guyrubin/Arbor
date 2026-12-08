@@ -340,18 +340,19 @@ describe("OWN-1 — 'default-family' backfill (existing accounts)", () => {
   });
 
   it("its creator's onboarding re-parents it and its ledger events survive", async () => {
-    if (!store.childDoc("kid-3")) seedLegacy("kid-3", "parent-1");
+    // Its own id, seeded here: independent of whether the attacker test ran first.
+    seedLegacy("kid-5", "parent-1");
     // Unowned → the review read fails closed, for the creator too, until the claim.
-    expect((await getJson(owner, "/api/memory/kid-3")).status).toBe(403);
-    const res = await postJson(owner, "/api/onboarding/family-child", { childId: "kid-3" });
+    expect((await getJson(owner, "/api/memory/kid-5")).status).toBe(403);
+    const res = await postJson(owner, "/api/onboarding/family-child", { childId: "kid-5" });
     expect(res.status).toBe(200);
-    expect(store.childDoc("kid-3")?.familyId).toBe(ownerFamilyId);
+    expect(store.childDoc("kid-5")?.familyId).toBe(ownerFamilyId);
 
     // ownsChild flipped true; the ledger folds by childId, so events survive.
-    const read = await getJson(owner, "/api/memory/kid-3");
+    const read = await getJson(owner, "/api/memory/kid-5");
     expect(read.status).toBe(200);
-    expect(read.body.items.map((i: any) => i.memoryId)).toContain("mem-kid-3");
-    expect((await getJson(attacker, "/api/memory/kid-3")).status).toBe(403);
+    expect(read.body.items.map((i: any) => i.memoryId)).toContain("mem-kid-5");
+    expect((await getJson(attacker, "/api/memory/kid-5")).status).toBe(403);
   });
 
   it("no provenance: the child stays in the placeholder family, nobody owns it, nothing is lost", async () => {

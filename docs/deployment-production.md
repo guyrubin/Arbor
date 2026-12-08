@@ -96,13 +96,16 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 
 > **OWN-1 legacy claim and the `children.id` index.** `FamilyService.legacyClaim`
 > queries the `children` collection group by `id` (a field override in
-> `firestore.indexes.json`). Arbor Deploy shifts traffic before it deploys the
-> Firestore config, so on the release that first adds the override the query
-> fails until the index has built: every legacy owner's claim answers
-> `lookup-failed` and `/onboarding/family-child` 403s for that child. It fails
-> closed and the app retries on the next load, so nothing is lost; to avoid the
-> window, deploy the indexes first (`firebase deploy --only firestore:indexes`)
-> and wait for them to show Enabled before promoting.
+> `firestore.indexes.json`). Arbor Deploy requests the index build
+> (`firebase deploy --only firestore:indexes`) before it shifts traffic, but
+> index builds are asynchronous and the workflow does not wait for them. On the
+> release that first adds the override the query fails until the index has
+> built: every legacy owner's claim answers `lookup-failed`, and
+> `/onboarding/family-child`, export and erase 403 for that child. Account
+> deletion by such an owner keeps the child's profile, fails the child-data
+> class and keeps the sign-in (nothing is lost; the parent retries). The app
+> retries the claim on the next load. To avoid the window entirely, deploy the
+> indexes by hand first and wait for them to show Enabled before merging.
 >
 > **Inventory of unclaimed legacy children** (before a manual migration): the
 > server's warn line is per instance and resets on restart, so count with a

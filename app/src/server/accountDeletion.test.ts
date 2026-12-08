@@ -17,11 +17,16 @@ const fake = vi.hoisted(() => {
   const docs = new Map<string, Record<string, unknown>>();
   const docRef = (path: string) => ({
     path,
+    id: path.split("/").pop()!,
     get: async () => ({ exists: docs.has(path), data: () => docs.get(path) }),
     set: async (data: Record<string, unknown>, opts?: { merge?: boolean }) => {
       docs.set(path, opts?.merge ? { ...(docs.get(path) ?? {}), ...data } : { ...data });
     },
     delete: async () => { docs.delete(path); },
+    // OWN-1: the users-tree executor's selective delete (subcollection names under this doc).
+    listCollections: async () => [...new Set([...docs.keys()]
+      .filter((p) => p.startsWith(`${path}/`))
+      .map((p) => p.slice(path.length + 1).split("/")[0]))].map((name) => colRef(`${path}/${name}`)),
     // B-GROWTH-43: the referral executor's ledger update (FieldValue.arrayRemove).
     update: async (data: Record<string, unknown>) => {
       const cur = { ...(docs.get(path) ?? {}) };
@@ -43,8 +48,39 @@ const fake = vi.hoisted(() => {
       return { empty: hits.length === 0, size: hits.length, docs: hits };
     },
   });
+  /** Docs directly under a collection path (no deeper descendants). */
+  const childrenOf = (colPath: string) => [...docs.keys()].filter((p) => p.startsWith(`${colPath}/`) && !p.slice(colPath.length + 1).includes("/"));
+  function colRef(colPath: string) {
+    return {
+      id: colPath.split("/").pop(),
+      path: colPath,
+      doc: (id: string) => docRef(`${colPath}/${id}`),
+      where: (f: string, op: string, v: unknown) => query(colPath, f, op, v),
+      get: async () => {
+        const hits = childrenOf(colPath).map((p) => ({ id: p.split("/").pop()!, ref: docRef(p), data: () => docs.get(p) }));
+        return { empty: hits.length === 0, size: hits.length, docs: hits };
+      },
+      // Like Firestore, also names docs that only hold subcollections.
+      listDocuments: async () => [...new Set([...docs.keys()]
+        .filter((p) => p.startsWith(`${colPath}/`))
+        .map((p) => p.slice(colPath.length + 1).split("/")[0]))].map((id) => docRef(`${colPath}/${id}`)),
+    };
+  }
   const db = {
-    collection: (name: string) => ({ doc: (id: string) => docRef(`${name}/${id}`), where: (f: string, op: string, v: unknown) => query(name, f, op, v) }),
+    collection: (name: string) => colRef(name),
+    doc: (path: string) => docRef(path),
+    collectionGroup: (name: string) => ({
+      where: (field: string, _op: string, value: unknown) => ({
+        get: async () => {
+          const hits = [...docs.entries()].filter(([p, d]) => { const s = p.split("/"); return s[s.length - 2] === name && d[field] === value; })
+            .map(([p, d]) => ({ ref: { ...docRef(p), parent: { parent: docRef(p.split("/").slice(0, -2).join("/")) } }, data: () => d }));
+          return { empty: hits.length === 0, size: hits.length, docs: hits };
+        },
+      }),
+    }),
+    recursiveDelete: async (ref: { path: string }) => {
+      for (const p of [...docs.keys()]) if (p === ref.path || p.startsWith(`${ref.path}/`)) docs.delete(p);
+    },
     batch: () => {
       const pending: string[] = [];
       return { delete: (ref: { path: string }) => { pending.push(ref.path); }, commit: async () => { for (const p of pending) docs.delete(p); } };
@@ -61,6 +97,7 @@ vi.mock("firebase-admin/firestore", () => ({
 vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({}) }));
 vi.mock("firebase-admin/storage", () => ({ getStorage: () => ({}) }));
 
+import { OwnershipUndecidedError } from "../families/familyService.js";
 import {
   createFirestoreDeletionOps,
   DELETION_CLASS_ORDER,
@@ -268,5 +305,86 @@ describe("B-DATA-01 · digestOptIn and retentionRollups die with the account", (
     }
     // aiRuns / safetyReviews are rules-only (no writer in src) and not uid-keyed.
     expect(topLevel.map((m) => m.name)).toEqual(expect.arrayContaining(["aiRuns", "safetyReviews"]));
+  });
+});
+
+describe("OWN-1 · a failed ownership lookup is never read as 'not owned'", () => {
+  /** A synthetic legacy parent: one owned child, one legacy child whose claim lookup fails
+   *  (the children.id index still building, or a transient error), and other client data. */
+  const seed = () => {
+    for (const p of [...fake.docs.keys()]) if (p.startsWith("users/uid-legacy") || p.startsWith("children/")) fake.docs.delete(p);
+    fake.docs.set("users/uid-legacy", { displayName: "Synthetic" });
+    fake.docs.set("users/uid-legacy/children/kid-owned", { id: "kid-owned", name: "Synthetic A" });
+    fake.docs.set("users/uid-legacy/children/kid-legacy", { id: "kid-legacy", name: "Synthetic B" });
+    fake.docs.set("users/uid-legacy/children/kid-legacy/milestones/m1", { note: "Synthetic" });
+    fake.docs.set("users/uid-legacy/children/kid-planted", { id: "kid-planted", name: "Planted" });
+    fake.docs.set("users/uid-legacy/insights/i1", { note: "Synthetic" });
+    fake.docs.set("children/kid-legacy", { childId: "kid-legacy", familyId: "default-family" });
+    fake.docs.set("children/kid-legacy/memoryEvents/e1", { childId: "kid-legacy", familyId: "default-family", fact: "Synthetic" });
+  };
+  const deletionOps = (erased: string[]) => createFirestoreDeletionOps(createTestConfig({ memoryAdapter: "firestore" }), {
+    eraseChild: async (_uid, childId) => { erased.push(childId); return 1; },
+    mayEraseChild: async () => { throw new Error("eraseStanding is used when present"); },
+    eraseStanding: async (_uid, childId) => {
+      if (childId === "kid-owned") return "erase";
+      if (childId === "kid-legacy") throw new OwnershipUndecidedError(childId); // the index query failed
+      return "not-owned";
+    },
+    pushTokensRemove: async () => undefined,
+    digestOptInRemove: async () => undefined,
+  });
+
+  it("childData erases the decided children, then fails; userTree keeps the undecided profile", async () => {
+    seed();
+    const erased: string[] = [];
+    const ops = deletionOps(erased);
+    await expect(ops.childData("uid-legacy")).rejects.toThrow(/could not be checked/);
+    expect(erased).toEqual(["kid-owned"]);
+    await expect(ops.userTree("uid-legacy")).rejects.toThrow(/kept 1 child profile/);
+    // The proof (and its subtree) stays; everything else of the users tree goes.
+    expect(fake.docs.has("users/uid-legacy/children/kid-legacy")).toBe(true);
+    expect(fake.docs.has("users/uid-legacy/children/kid-legacy/milestones/m1")).toBe(true);
+    expect(fake.docs.has("users/uid-legacy/children/kid-owned")).toBe(false);
+    expect(fake.docs.has("users/uid-legacy/children/kid-planted")).toBe(false);
+    expect(fake.docs.has("users/uid-legacy/insights/i1")).toBe(false);
+    expect(fake.docs.has("users/uid-legacy")).toBe(false);
+    // The legacy child's server data is untouched.
+    expect(fake.docs.has("children/kid-legacy/memoryEvents/e1")).toBe(true);
+  });
+
+  it("the receipt is incomplete and the Auth user is kept, so the parent can retry", async () => {
+    seed();
+    const real = deletionOps([]);
+    const ops = okOps();
+    ops.childData = real.childData;
+    ops.userTree = real.userTree;
+    const receipt = await runAccountDeletion(ops, "uid-legacy", null);
+    expect(receipt.complete).toBe(false);
+    expect(receipt.authDeleted).toBe(false);
+    expect(ops.order).not.toContain("authUser");
+    expect(receipt.classes.find((c) => c.class === "childData")?.failed).toBe(1);
+    expect(receipt.classes.find((c) => c.class === "userTree")?.failed).toBe(1);
+    expect(fake.docs.has("users/uid-legacy/children/kid-legacy")).toBe(true);
+  });
+
+  it("once the lookup answers, a retry completes: an unproven legacy child is counted apart", async () => {
+    seed();
+    const ops = createFirestoreDeletionOps(createTestConfig({ memoryAdapter: "firestore" }), {
+      eraseChild: async () => 1,
+      mayEraseChild: async () => false,
+      eraseStanding: async (_uid, childId) => (childId === "kid-owned" ? "erase" : childId === "kid-legacy" ? "unproven-legacy" : "not-owned"),
+      pushTokensRemove: async () => undefined,
+      digestOptInRemove: async () => undefined,
+    });
+    const result = await ops.childData("uid-legacy");
+    expect(result.note).toMatch(/1 legacy child\(ren\) without proof/);
+    expect(result.note).toMatch(/1 profile copy\(ies\) of a child this account does not own/);
+    expect(await ops.userTree("uid-legacy")).toEqual({ deleted: 1, note: "users/{uid} tree removed recursively" });
+    expect([...fake.docs.keys()].some((p) => p.startsWith("users/uid-legacy"))).toBe(false);
+  });
+
+  it("api.ts passes the throwing ownership check to account deletion", () => {
+    const api = readFileSync(resolve(__dirname, "../routes/api.ts"), "utf8");
+    expect(api).toContain("eraseStanding: (u: string, childId: string) => memoryStore.childEraseStanding!(u, childId)");
   });
 });

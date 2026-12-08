@@ -31,6 +31,24 @@ const UNCLAIMED_LEGACY_CAP = 10_000;
 /** Why a legacy child was (or was not) moved to a claimant's family. */
 export type LegacyClaim = "proven" | "no-claimant" | "no-proof" | "shared" | "lookup-failed";
 
+/** May an account's deletion erase a child's server data?
+ *  - "erase": it may (owner, its family's unfinished erase, or a legacy child it provably created);
+ *  - "not-owned": the id is another family's child, or nothing this account can reach;
+ *  - "unproven-legacy": a legacy child this account has no proof for (no-proof, or another
+ *    account holds an in-window profile too): its server data stays where it is.
+ *  A question that could not be answered (OwnershipUndecidedError) is none of these. */
+export type EraseStanding = "erase" | "not-owned" | "unproven-legacy";
+
+/** The ownership of a child could not be decided (a failed lookup, e.g. an index
+ *  still building or a transient Firestore error). Never read as "not owned":
+ *  account deletion keeps the profile, which is the only proof a legacy owner has. */
+export class OwnershipUndecidedError extends Error {
+  constructor(readonly childId: string) {
+    super("The ownership of a child profile could not be checked");
+    this.name = "OwnershipUndecidedError";
+  }
+}
+
 /** B-GA-09 round 8: a write to a child whose erase is under way or done. The
  *  routes answer it as 410 Gone; nothing is written and nothing re-created. */
 export class ChildErasedError extends Error {
@@ -72,7 +90,7 @@ export class FamilyService {
    *  memory only so each is logged once (the log line carries counts only).
    *  Per instance and reset on restart: a signal, not an inventory. The
    *  inventory before a migration is a one-off admin query (runbook). */
-  private readonly unclaimedLegacy = new Set<string>();
+  private readonly unclaimedLegacy = new Map<string, LegacyClaim>();
 
   constructor(private readonly db: FirebaseFirestore.Firestore, options: { legacyClaimWindowMs?: number } = {}) {
     this.legacyWindowMs = options.legacyClaimWindowMs ?? LEGACY_CLAIM_WINDOW_MS;
@@ -118,9 +136,13 @@ export class FamilyService {
     return Math.min(...events.docs.map((d) => toMillis((d as { createTime?: unknown }).createTime)));
   }
 
+  /** Logged once per child and reason: a child first refused while the index
+   *  was building (lookup-failed) is logged again when it is refused for another
+   *  reason (no-proof, shared), so the line says why it is unclaimed now. */
   private noteUnclaimedLegacy(childId: string, reason: LegacyClaim) {
-    if (this.unclaimedLegacy.has(childId) || this.unclaimedLegacy.size >= UNCLAIMED_LEGACY_CAP) return;
-    this.unclaimedLegacy.add(childId);
+    const known = this.unclaimedLegacy.get(childId);
+    if (known === reason || (known === undefined && this.unclaimedLegacy.size >= UNCLAIMED_LEGACY_CAP)) return;
+    this.unclaimedLegacy.set(childId, reason);
     logger.warn("Legacy child left in the placeholder family", { reason, unclaimedLegacyChildren: this.unclaimedLegacy.size });
   }
 
@@ -185,21 +207,38 @@ export class FamilyService {
    *  tombstone, so a retry after a lost response still reaches every sink. Fails
    *  closed: no doc and no tombstone, an expired one, or a non-member → false.
    *  A legacy child (placeholder family) only by the account that provably
-   *  created it (legacyClaim). */
+   *  created it (legacyClaim); a claim that could not be decided → false here. */
   async mayEraseChild(uid: string, childId: string): Promise<boolean> {
-    if (!uid || !childId) return false;
+    try {
+      return (await this.eraseStanding(uid, childId)) === "erase";
+    } catch (err) {
+      if (err instanceof OwnershipUndecidedError) return false;
+      throw err;
+    }
+  }
+
+  /** mayEraseChild with the reason, for account deletion. Throws
+   *  OwnershipUndecidedError when a legacy claim could not be decided, so the
+   *  caller never mistakes a failed lookup for "not this account's child". */
+  async eraseStanding(uid: string, childId: string): Promise<EraseStanding> {
+    if (!uid || !childId) return "not-owned";
     const childSnap = await this.db.collection("children").doc(childId).get();
     if (childSnap.exists) {
       // A legacy child is nobody's until claimed; its proven creator may erase it.
-      if (isLegacyFamily(childSnap.data()?.familyId)) return (await this.legacyClaim(uid, childId, childSnap.createTime)) === "proven";
-      return this.ownsChild(uid, childId);
+      if (isLegacyFamily(childSnap.data()?.familyId)) {
+        const claim = await this.legacyClaim(uid, childId, childSnap.createTime);
+        if (claim === "proven") return "erase";
+        if (claim === "no-proof" || claim === "shared") return "unproven-legacy";
+        throw new OwnershipUndecidedError(childId);
+      }
+      return (await this.ownsChild(uid, childId)) ? "erase" : "not-owned";
     }
     const tomb = (await this.db.collection(ERASED_CHILDREN_COLLECTION).doc(childId).get()).data();
     const familyId = typeof tomb?.familyId === "string" ? tomb.familyId : "";
     // Round 7: the shared placeholder family is nobody's (its members are unrelated accounts).
-    if (!familyId || familyId === LEGACY_FAMILY_ID || !(toMillis(tomb?.expireAt) > Date.now())) return false;
+    if (!familyId || familyId === LEGACY_FAMILY_ID || !(toMillis(tomb?.expireAt) > Date.now())) return "not-owned";
     const memberSnap = await this.db.collection("families").doc(familyId).collection("members").doc(uid).get();
-    return memberSnap.exists;
+    return memberSnap.exists ? "erase" : "not-owned";
   }
 
   /** OWN-1 backfill contract: a new child is parented to the caller's real

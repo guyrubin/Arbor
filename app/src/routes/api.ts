@@ -5127,6 +5127,8 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         pendingChildIds,
         // Fails closed on a store without the owner check (never reached: firestore adapter only).
         mayEraseChild: (u, childId) => memoryStore.mayEraseChild ? memoryStore.mayEraseChild(u, childId) : Promise.resolve(false),
+        // OWN-1: a failed ownership lookup throws here, so account deletion never reads it as "not owned".
+        ...(memoryStore.childEraseStanding ? { eraseStanding: (u: string, childId: string) => memoryStore.childEraseStanding!(u, childId) } : {}),
         pushTokensRemove: (u) => pushTokenStore.remove(u),
         // B-DATA-01: the digest consent row holds the email address.
         digestOptInRemove: (u) => digestOptIns.remove(u),
