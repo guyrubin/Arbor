@@ -19,7 +19,9 @@
  * per-child rows not yet carried forget them (lib/familyPlan/model.ts withoutAdult):
  * uid, email and grantId go, a date keeps only the role, and their usual-week line goes.
  * A rewrite that fails is queued in `householdAdultSweeps` (server-only: rules deny the
- * client) and retried by the phone-alerts job's run; the record is deleted once done.
+ * client) and retried by the phone-alerts job's run; the record is deleted once done. Account
+ * deletion deletes the records of the owner's household and settles those naming the adult; a
+ * run that still meets an owner with nothing left drops the record without writing.
  *
  * Every way a grant ends reaches it: the owner's revoke (queued BEFORE the revoke, so a failure
  * leaves a retry, never nothing; decided again once the revoke commits, so two revokes at once
@@ -181,12 +183,24 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     return { householdPlanDates, legacyPlanDates: legacy.docs.length };
   }
 
+  /** Does the owner still hold anything the plan lives in (household rows, or a child whose old rows may hold dates)? */
+  private async ownerHasPlan(ownerUid: string): Promise<boolean> {
+    const [rows, children] = await Promise.all([
+      this.household(ownerUid).limit(1).get(),
+      this.db.collection(`users/${ownerUid}/children`).limit(1).get(),
+    ]);
+    return rows.docs.length + children.docs.length > 0;
+  }
+
   private departedRef(ownerUid: string) {
     return this.db.doc(`users/${ownerUid}/${SCOPE_MIGRATIONS_COLLECTION}/${DEPARTED_ADULTS_DOC}`);
   }
 
   async removeAdult(ownerUid: string, adult: DepartingAdult): Promise<number> {
     if (adult.uids.length + (adult.grantIds?.length ?? 0) === 0) return 0;
+    // An owner with nothing left (their account was deleted) has no plan to rewrite: a late run
+    // (a queued sweep) must never recreate users/{owner} with the departed record.
+    if (!(await this.ownerHasPlan(ownerUid))) return 0;
     // The departed record first (merged in one transaction): from here every up-to-date writer
     // drops the adult, and a reader heals a row a stale writer puts them back on.
     const record = this.departedRef(ownerUid);
@@ -286,6 +300,7 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
           const liveUids = await this.stillLive(v.ownerUid, strings(v.uids), now);
           const uids = strings(v.uids).filter((u) => !liveUids.has(u) && !(u.startsWith("carer:") && liveGrants.has(u.slice("carer:".length))));
           const grantIds = strings(v.grantIds).filter((id) => !liveGrants.has(id));
+          // An owner whose account is gone: removeAdult writes nothing, and the record is dropped.
           if (uids.length + grantIds.length > 0) await this.removeAdult(v.ownerUid, { uids, grantIds });
         }
         await d.ref.delete();

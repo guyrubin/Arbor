@@ -4,7 +4,7 @@ import { getStorage } from "firebase-admin/storage";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import type { ArborConfig } from "../config/env.js";
 import { logger } from "./logger.js";
-import { departingAdultOf, removeAdultsOrQueue, FirestoreHouseholdPlanLifecycle, type HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
+import { ADULT_SWEEPS_COLLECTION, departingAdultOf, removeAdultsOrQueue, FirestoreHouseholdPlanLifecycle, type HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
 import type { ShareGrant } from "../sharing/shares.js";
 import { ERASED_CHILDREN_COLLECTION, LEGACY_FAMILY_ID, familyIdOfMembership, type EraseStanding } from "../families/familyService.js";
 
@@ -297,6 +297,24 @@ export function createFirestoreDeletionOps(
       const lifecycle = stores.householdPlan ?? new FirestoreHouseholdPlanLifecycle(db);
       let rewritten = 0;
       let queued = 0;
+      // Queued removals (householdAdultSweeps): this account's own household goes whole with
+      // userTree, so the removals queued for it go now (a late run would otherwise write into the
+      // deleted tree, and the records hold other adults' uids). A removal queued to take THIS adult
+      // off another owner's plan is run now and its record deleted; one that fails again stays,
+      // since only it still takes the adult off that plan.
+      const sweeps = db.collection(ADULT_SWEEPS_COLLECTION);
+      const ownSweeps = await deleteByQuery(db, sweeps.where("ownerUid", "==", uid));
+      for (const d of (await sweeps.where("uids", "array-contains", uid).get()).docs) {
+        const v = d.data() as { ownerUid?: unknown; uids?: unknown; grantIds?: unknown };
+        const strings = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string" && !!y) : []);
+        if (typeof v.ownerUid !== "string" || !v.ownerUid || v.ownerUid === uid) { await d.ref.delete(); continue; }
+        try {
+          rewritten += await lifecycle.removeAdult(v.ownerUid, { uids: strings(v.uids), grantIds: strings(v.grantIds) });
+          await d.ref.delete();
+        } catch {
+          queued += 1;
+        }
+      }
       for (const [ownerUid, grants] of byOwner) {
         const adult = departingAdultOf(grants);
         const r = await removeAdultsOrQueue(lifecycle, ownerUid, [{ uids: [...new Set([uid, ...adult.uids])], grantIds: adult.grantIds }]);
@@ -310,9 +328,11 @@ export function createFirestoreDeletionOps(
       }
       // H05 S3: an accepted grant whose recipient email changed since is still this adult's.
       count += await deleteByQuery(db, db.collection("shares").where("recipientUid", "==", uid));
-      return byOwner.size
-        ? { deleted: count, note: `${byOwner.size} household plan(s) cleared of this adult (${rewritten} row(s))${queued ? `; ${queued} queued for retry` : ""}` }
-        : count;
+      const notes = [
+        ...(byOwner.size || rewritten || queued ? [`${byOwner.size} household plan(s) cleared of this adult (${rewritten} row(s))${queued ? `; ${queued} queued for retry` : ""}`] : []),
+        ...(ownSweeps ? [`${ownSweeps} queued household removal(s) of this account's plan deleted`] : []),
+      ];
+      return notes.length ? { deleted: count + ownSweeps, note: notes.join("; ") } : count;
     },
 
     async childData(uid) {

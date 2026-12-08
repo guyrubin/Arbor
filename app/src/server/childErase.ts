@@ -30,6 +30,9 @@
  *      leaves the household plan (uid, email, usual-week line; the role stays),
  *      read from the grants BEFORE step 2 deletes them, so a retry finds them again.
  * A failure in 1a or 1b throws: the profile stays and the erase can be retried.
+ * The co-parent and carer grants for the child are still live during 1b; their server writers
+ * (server/householdPlan.ts findPlanDate, read in their transactions) honour the record from 1a,
+ * so an answer or a carer's tap in that window never carries an erased child's date forward.
  */
 import type { MemoryStore } from "../memory/types.js";
 import { eraseChildBookAssets, type BookAssetBucket } from "./bookAssets.js";

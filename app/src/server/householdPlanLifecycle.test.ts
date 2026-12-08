@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => ({ __server: true }) }, getFirestore: vi.fn() }));
 
+import { findPlanDate } from "./householdPlan";
 import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, removeAdultsOrQueue, ADULT_SWEEPS_COLLECTION, SWEEP_GRACE_MS } from "./householdPlanLifecycle";
 import { createDate, departedKey, parseDeparted, setUsualWeek, type FamilyPlanDate } from "../lib/familyPlan/model";
 import type { ShareGrant } from "../sharing/shares";
@@ -88,6 +89,21 @@ describe("H05 S2 · the server child erase", () => {
     expect(docs.has(`users/${OWNER}/children/kid-b/familyPlanDates/o2`)).toBe(true);
     expect(await life.eraseChild(OWNER, "kid-a")).toEqual({ householdPlanDates: 0, legacyPlanDates: 0 });
   });
+
+  it("once the child is in the erase record, a server writer's lookup never brings their date back (the race with a co-parent or carer write)", async () => {
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
+    // Not yet carried and not yet deleted: the erase is between 1a and the old rows' deletion.
+    docs.set(`users/${OWNER}/children/kid-a/familyPlanDates/o1`, date("o1"));
+    docs.set(`${home}/shared`, date("shared", { childIds: ["kid-a", "kid-b"] }));
+    docs.set(`${home}/only`, date("only", { childIds: ["kid-a"] }));
+    expect((await findPlanDate(db, OWNER, ["kid-a"], "o1")).item?.childIds).toEqual(["kid-a"]);
+    // Step 1a's record (stored with the server's time; the fake's serverTimestamp is not one).
+    docs.set(`users/${OWNER}/scopeMigrations/erased`, { children: { "kid-a": ISO }, at: ISO });
+    const inTx = (id: string) => db.runTransaction((tx: any) => findPlanDate(db, OWNER, ["kid-a", "kid-b"], id, tx));
+    expect((await inTx("o1")).item).toBeNull();
+    expect((await inTx("only")).item).toBeNull();
+    expect((await inTx("shared")).item?.childIds).toEqual(["kid-b"]);
+  });
 });
 
 describe("H05 S3 · an adult leaves the household plan", () => {
@@ -116,6 +132,7 @@ describe("H05 S3 · an adult leaves the household plan", () => {
   });
 
   it("a co-parent who accepts a new grant is taken off the departed record", async () => {
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
     const life = new FirestoreHouseholdPlanLifecycle(db);
     await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g1"] });
     await life.readmitAdult(OWNER, CO);
@@ -146,6 +163,17 @@ describe("H05 S3 · an adult leaves the household plan", () => {
     expect(await life.runQueuedSweeps()).toEqual({ done: 0, failed: 0 });
     expect(await life.runQueuedSweeps(20, Date.now() + SWEEP_GRACE_MS + 1)).toEqual({ done: 1, failed: 0 });
     expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
+    expect([...docs.keys()].filter((p) => p.startsWith(`${ADULT_SWEEPS_COLLECTION}/`))).toHaveLength(0);
+  });
+
+  it("an owner whose account was deleted with a removal queued: the run drops the record and writes nothing under users/{owner}", async () => {
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", email: "co@example.test", grantId: "g1" } }));
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    await life.queueAdultSweep(OWNER, { uids: [CO], grantIds: ["g1"] });
+    // Account deletion's userTree: the owner's whole tree goes.
+    for (const p of [...docs.keys()]) if (p.startsWith(`users/${OWNER}/`)) docs.delete(p);
+    expect(await life.runQueuedSweeps(20, Date.now() + SWEEP_GRACE_MS + 1)).toEqual({ done: 1, failed: 0 });
+    expect([...docs.keys()].filter((p) => p === `users/${OWNER}` || p.startsWith(`users/${OWNER}/`))).toEqual([]);
     expect([...docs.keys()].filter((p) => p.startsWith(`${ADULT_SWEEPS_COLLECTION}/`))).toHaveLength(0);
   });
 
