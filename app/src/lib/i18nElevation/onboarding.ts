@@ -176,6 +176,15 @@ export const en: Record<string, string> = {
   "fp.open.inviteBtn": "Invite",
   "fp.open.inviteEmail": "Their email",
   "fp.open.inviteSheetHint": "Optional. They see family items, not the children's records.",
+  // H05 (ADR 0008): a school note's photo or screenshot, read on this phone.
+  "fp.photo.choose": "Photo or screenshot",
+  "fp.photo.hint": "Choose a photo or a screenshot of the note. It's read on this phone; the photo is not saved or sent.",
+  "fp.photo.reading": "Reading on this phone…",
+  "fp.photo.done": "The words are below. Check them and fix anything that was misread before Arbor reads them.",
+  "fp.photo.names": "Remove other people's names you don't need.",
+  "fp.photo.truncated": "Only the first part was read.",
+  "fp.photo.empty": "No words could be read from this picture. Try a clearer photo or a screenshot, or type the words.",
+  "fp.photo.failed": "This picture couldn't be read here. Try a screenshot instead, or type the words.",
 };
 export const he: Record<string, string> = {
   "ob.first.loadError": "לא הצלחנו לטעון את פרטי הילדים. נסו שוב.",
@@ -348,4 +357,13 @@ export const he: Record<string, string> = {
   "fp.open.inviteBtn": "הזמנה",
   "fp.open.inviteEmail": "כתובת המייל",
   "fp.open.inviteSheetHint": "לא חובה. רואים את פריטי המשפחה, לא את התיעוד של הילדים.",
+  // H05 (ADR 0008)
+  "fp.photo.choose": "תמונה או צילום מסך",
+  "fp.photo.hint": "בחרו תמונה או צילום מסך של ההודעה. היא נקראת בטלפון הזה; התמונה לא נשמרת ולא נשלחת.",
+  "fp.photo.reading": "קורא בטלפון הזה…",
+  "fp.photo.done": "המילים מופיעות למטה. בדקו אותן ותקנו מה שלא נקרא נכון, לפני שארבור קורא אותן.",
+  "fp.photo.names": "מחקו שמות של אנשים אחרים שלא צריך.",
+  "fp.photo.truncated": "רק החלק הראשון נקרא.",
+  "fp.photo.empty": "לא הצלחנו לקרוא מילים מהתמונה הזו. נסו תמונה ברורה יותר או צילום מסך, או הקלידו את המילים.",
+  "fp.photo.failed": "לא הצלחנו לקרוא את התמונה הזו כאן. נסו צילום מסך, או הקלידו את המילים.",
 };

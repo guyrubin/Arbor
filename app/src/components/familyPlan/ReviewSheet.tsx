@@ -14,6 +14,7 @@ import { FpDialog } from "./FpDialog";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, whenLabel, type Lang } from "./format";
 import { MessagePane } from "./FamilyInbox";
+import { NotePhotoButton, withReadText } from "./NotePhotoButton";
 
 type Phase = { at: "paste" } | { at: "reading" } | { at: "review"; lineCount: number } | { at: "error"; message: string; crisis?: boolean };
 
@@ -181,6 +182,8 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
             <textarea id="fp-message" dir="auto" rows={8} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} disabled={phase.at === "reading"} aria-describedby="fp-message-hint" />
           </label>
           <span id="fp-message-hint" className="small">{c.reviewPasteHint}</span>
+          {/* H05 (ADR 0008): a note's photo or screenshot, read on this phone into the box above; the parent checks it, then Read. */}
+          {!inbound && <NotePhotoButton lang={lang} disabled={phase.at === "reading"} onText={(words) => { setText((cur) => withReadText(cur, words)); if (phase.at === "error") setPhase({ at: "paste" }); }} />}
           {/* H09 / B-GA-11: the pasted message goes to Arbor's AI (family-plan extract). */}
           <AiDisclosureLine language={lang} />
           {phase.at === "error" && phase.crisis && <UrgentSupport testId="family-plan-urgent-support" className="fp-col" requestLang={lang} lead={c.reviewCrisis} onSafety={() => { onClose(); onSafety(); }} />}

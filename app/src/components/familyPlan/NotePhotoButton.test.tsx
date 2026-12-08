@@ -1,0 +1,100 @@
+/**
+ * H05 S7 (ADR 0008): "Photo or screenshot" — the picker's markup and copy in
+ * EN and HE, and one pick read through to the textarea. Synthetic text only.
+ */
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const tracked: { event: string; props: Record<string, unknown> }[] = [];
+vi.mock("../../lib/analytics", () => ({ track: (event: string, props: Record<string, unknown>) => tracked.push({ event, props }) }));
+import { NotePhotoButton, readPickedNote, withReadText } from "./NotePhotoButton";
+import type { NoteReadResult } from "../../lib/noteOcr/readNoteImage";
+
+const file = () => new File([new Uint8Array([1])], "note.png", { type: "image/png" });
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+beforeEach(() => { tracked.length = 0; });
+
+describe("NotePhotoButton markup", () => {
+  it("is an image picker with no capture attribute (Android: library only)", () => {
+    const html = renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} />);
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="image\/\*"/);
+    expect(html).not.toMatch(/capture/);
+    expect(html).not.toMatch(/<img|blob:/);
+  });
+
+  it("says, in English and Hebrew, that the photo is read on this phone and not saved or sent", () => {
+    const en = text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} />));
+    expect(en).toContain("Photo or screenshot");
+    expect(en).toContain("It's read on this phone; the photo is not saved or sent.");
+    const he = text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} />));
+    expect(he).toContain("תמונה או צילום מסך");
+    expect(he).toContain("היא נקראת בטלפון הזה; התמונה לא נשמרת ולא נשלחת.");
+  });
+
+  it("shows 'Reading on this phone…' while it reads, in both languages", () => {
+    expect(text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("Reading on this phone…");
+    expect(text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("קורא בטלפון הזה…");
+  });
+
+  it("after a read: check the words, remove other people's names, and the truncation line", () => {
+    const done = text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "done", truncated: true }} />));
+    expect(done).toContain("Remove other people's names you don't need.");
+    expect(done).toContain("Only the first part was read.");
+    expect(text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "done", truncated: false }} />))).not.toContain("Only the first part");
+    const he = text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} initialStatus={{ at: "done", truncated: true }} />));
+    expect(he).toContain("מחקו שמות של אנשים אחרים שלא צריך.");
+    expect(he).toContain("רק החלק הראשון נקרא.");
+  });
+
+  it("has calm empty and failed states in both languages", () => {
+    for (const lang of ["en", "he"] as const) {
+      for (const at of ["empty", "failed"] as const) {
+        const html = renderToStaticMarkup(<NotePhotoButton lang={lang} onText={() => {}} initialStatus={{ at }} />);
+        expect(html).toContain('role="alert"');
+        expect(text(html)).toMatch(lang === "en" ? /type the words/ : /הקלידו את המילים/);
+      }
+    }
+  });
+
+  it("uses the opening's classes in the H09 opening", () => {
+    const html = renderToStaticMarkup(<NotePhotoButton lang="en" variant="opening" onText={() => {}} />);
+    expect(html).toContain("first-run-secondary");
+    expect(html).toContain("first-run-hint");
+  });
+});
+
+describe("readPickedNote", () => {
+  const ok = (over: Partial<NoteReadResult> = {}): NoteReadResult => ({ outcome: "ok", text: "Trip on 14/03 at 08:15", truncated: false, langs: "eng", ...over });
+
+  it("hands the words to the caller and sends only {outcome, lang}", async () => {
+    const onText = vi.fn();
+    const status = await readPickedNote(file(), "en", async () => ok(), onText);
+    expect(onText).toHaveBeenCalledWith("Trip on 14/03 at 08:15");
+    expect(status).toEqual({ at: "done", truncated: false });
+    expect(tracked).toEqual([{ event: "family_plan_photo_read", props: { outcome: "ok", lang: "eng" } }]);
+  });
+
+  it("reports truncation", async () => {
+    expect(await readPickedNote(file(), "he", async () => ok({ truncated: true, langs: "heb+eng" }), () => {})).toEqual({ at: "done", truncated: true });
+    expect(tracked[0].props).toEqual({ outcome: "ok", lang: "heb+eng" });
+  });
+
+  it("leaves the text untouched when nothing was read or the read failed", async () => {
+    const onText = vi.fn();
+    expect(await readPickedNote(file(), "en", async () => ok({ outcome: "empty", text: "" }), onText)).toEqual({ at: "empty" });
+    expect(await readPickedNote(file(), "en", async () => ok({ outcome: "failed", text: "" }), onText)).toEqual({ at: "failed" });
+    expect(await readPickedNote(file(), "en", async () => { throw new Error("chunk failed to load"); }, onText)).toEqual({ at: "failed" });
+    expect(onText).not.toHaveBeenCalled();
+    expect(tracked.map((e) => e.props.outcome)).toEqual(["empty", "failed", "failed"]);
+    for (const e of tracked) expect(Object.keys(e.props).sort()).toEqual(["lang", "outcome"]);
+  });
+});
+
+describe("withReadText", () => {
+  it("fills an empty box, or adds after what was typed, within 4000 characters", () => {
+    expect(withReadText("", "read")).toBe("read");
+    expect(withReadText("typed  \n", "read")).toBe("typed\nread");
+    expect(withReadText("a".repeat(3999), "bbbb").length).toBe(4000);
+  });
+});

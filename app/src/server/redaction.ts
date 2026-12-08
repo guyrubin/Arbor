@@ -110,3 +110,66 @@ export const createRedaction = (childName?: string | null): RedactionContext => 
  */
 export const REDACTION_DIRECTIVE =
   `\nPRIVACY: The child is referred to as ${CHILD_ALIAS}. Use the token ${CHILD_ALIAS} verbatim wherever the child's name belongs — never invent a name.`;
+
+/**
+ * H05 S7: the family-plan extract reads a whole household's message (a photo
+ * of a school note names siblings too), so every household child's first name
+ * is redacted, not only the one the client named. The named child (or, with
+ * none, the first listed) is [Child]; each other child is [Child 2], [Child 3]…
+ * and every alias is restored exactly in the model's output. Names shorter
+ * than two characters are skipped, as in createRedaction. Pure.
+ */
+export const createHouseholdRedaction = (childName: string | null | undefined, householdNames: readonly (string | null | undefined)[] = []): RedactionContext => {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const raw of [childName, ...householdNames]) {
+    const name = (raw || "").trim();
+    if (name.length < 2 || seen.has(name.toLocaleLowerCase())) continue;
+    seen.add(name.toLocaleLowerCase());
+    names.push(name);
+  }
+  const base = createRedaction(names[0]);
+  if (names.length <= 1) return base;
+  const others = names.slice(1).map((name, i) => {
+    const alias = `[Child ${i + 2}]`;
+    const prefix = /^[א-ת]/u.test(name) ? "([ובכלמשה]{0,3})" : "()";
+    return {
+      name,
+      alias,
+      re: new RegExp(`(?:(?<![\\p{L}\\p{M}\\p{N}_])|(?<=\\\\[nrt]))${prefix}${escapeRegExp(name)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu"),
+      back: new RegExp(`\\[\\s*child\\s*${i + 2}\\s*\\]`, "gi"),
+    };
+  });
+  // Longer names first, so "Ann" never eats the start of "Anna" (word bounds already guard this).
+  const byLength = [...others].sort((a, b) => b.name.length - a.name.length);
+  const redact = (text: string) => {
+    if (!text) return text;
+    let out = text;
+    for (const o of byLength) out = out.replace(o.re, (_m, attached: string) => attached + o.alias);
+    return base.redact(out);
+  };
+  const restore = (text: string) => {
+    if (!text) return text;
+    let out = text;
+    for (const o of others) out = out.replace(o.back, o.name);
+    return base.restore(out);
+  };
+  const restoreDeep = <T,>(value: T): T => {
+    if (typeof value === "string") return restore(value) as unknown as T;
+    if (Array.isArray(value)) return value.map((v) => restoreDeep(v)) as unknown as T;
+    if (value && typeof value === "object") {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = restoreDeep(v);
+      return out as unknown as T;
+    }
+    return value;
+  };
+  return {
+    redact,
+    restore,
+    restoreDeep,
+    // Not used by the extract route (JSON, not a stream); the named child only.
+    createStreamRestorer: base.createStreamRestorer,
+    childName: names[0],
+  };
+};

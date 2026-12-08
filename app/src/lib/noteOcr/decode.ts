@@ -91,7 +91,7 @@ export async function decodeNoteImage(file: File, doc: Document = document): Pro
     canvas.height = height;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new NoteDecodeError("decode");
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = "white"; // the page behind a transparent PNG (pixels for the reader, not UI colour)
     ctx.fillRect(0, 0, width, height);
     source.draw(ctx, width, height);
     const pixels = ctx.getImageData(0, 0, width, height);
