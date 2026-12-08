@@ -6,6 +6,7 @@ import { cardConcerns, learnCategoryById, matchLearnCards, type LearnCard } from
 import { ageMonthsFromProfile } from "../../lib/childAge";
 import { localized, type Routine } from "../../lib/routines";
 import type { RoutineSelectedStep } from "../plans/RoutineRunBoard";
+import { useAskAbout } from "../coach/objects/askAbout";
 import { ROUTINE_SEQUENCE_COPY } from "../plans/routineSequenceCopy";
 import Icon from "../ui/Icon";
 import { markReadEntry, routineAskDraft, routineWhyCard, routineWhyHref, RoutineWhy, writeRoutineReturn } from "./routineWhy";
@@ -39,7 +40,7 @@ const doorCls = "inline-flex items-center gap-1.5 rounded-full px-3 t-sm font-se
 const doorStyle: React.CSSProperties = { minBlockSize: "var(--touch-min)", color: "var(--arbor-clay-deep)" };
 
 export function RoutineStepDoors({ routine, step, onAsk }: { routine: Routine; step: RoutineSelectedStep; onAsk?: () => void }) {
-  const { seedCoach } = useArbor();
+  const askAbout = useAskAbout();
   const { t, uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const card = routineWhyCard(routine.id);
@@ -48,7 +49,7 @@ export function RoutineStepDoors({ routine, step, onAsk }: { routine: Routine; s
       <RoutineWhy routine={routine} current={step} onAsk={onAsk} />
       {card && (
         <button type="button" data-testid="routine-seq-ask" className={doorCls} style={doorStyle}
-          onClick={() => { onAsk?.(); seedCoach?.({ prompt: routineAskDraft(t("elev.plans.routineRun.why.askDraft"), localized(routine.title, lang), step.text), source: "routine-step" }); }}>
+          onClick={() => { onAsk?.(); askAbout({ kind: "routine", id: routine.id, step: step.index + 1 }, routineAskDraft(t("elev.plans.routineRun.why.askDraft"), localized(routine.title, lang), step.text), "routine-step"); }}>
           <Icon name="chat_bubble" size={18} /><span dir="auto">{t("elev.plans.routineRun.why.ask")}</span>
         </button>
       )}
@@ -63,7 +64,8 @@ export function RoutineKnowledge({ routine, day, step, onAsk }: {
   step: number;
   onAsk?: () => void;
 }) {
-  const { childProfile, requestLearnRead, seedCoach } = useArbor();
+  const { childProfile, requestLearnRead } = useArbor();
+  const askAbout = useAskAbout();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
   const sq = ROUTINE_SEQUENCE_COPY[lang];
@@ -101,7 +103,7 @@ export function RoutineKnowledge({ routine, day, step, onAsk }: {
         })}
         <li className="rk-wide">
           <button type="button" className="rk-card rk-ask" data-testid="routine-knowledge-ask"
-            onClick={() => { onAsk?.(); seedCoach?.({ prompt: sq.askRoutineDraft(title, stepWords), source: "routine-object" }); }}>
+            onClick={() => { onAsk?.(); askAbout({ kind: "routine", id: routine.id }, sq.askRoutineDraft(title, stepWords), "routine-object"); }}>
             <span className="rk-ic" aria-hidden="true"><Icon name="chat_bubble" size={18} /></span>
             <span className="rk-body">
               <span className="rk-title">{sq.askRoutine}</span>
