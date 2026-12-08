@@ -1233,6 +1233,8 @@ function useArborState() {
       } else if (eventName === "done") {
         finalPayload = data as ChatResponsePayload;
       } else if (eventName === "error") {
+        // V15 UX-05: a streamed deadline is the same timeout as the 504 JSON path.
+        if (data?.code === "deadline") throw new ApiError(data.details || data.error || "Streaming chat failed", 504);
         throw new Error(data.details || data.error || "Streaming chat failed");
       }
     };

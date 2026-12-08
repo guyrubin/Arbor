@@ -6,7 +6,8 @@ import { createLiveUsageStore, withLiveUsageDeadline, type LiveUsageEvent } from
 import { createLiveBudgetStore, LIVE_RESTING_BODY } from "../server/liveBudget.js";
 import { spokenMsForChars, type ReserveResult } from "../server/liveBudget.js";
 import { entitlementForRequest } from "../server/entitlements.js";
-import { recordLiveBudgetRollup } from "../server/usageRollup.js";
+import { recordLiveBudgetRollup, recordRouteOutcomeRollup } from "../server/usageRollup.js";
+import { buildRouteOutcomeEvent, providerCallSnapshot, routeKeyOf } from "../ai/routeOutcome.js";
 import { createOpsAlerts, type OpsAlerts } from "../server/opsAlerts.js";
 import { createPrepayCounter, createPrepayMonitor, type PrepayCounter } from "../server/prepayBalance.js";
 import { liveVoiceNoticeId, voiceNoticeIdFor, VOICE_NOTICE_REQUIRED, VOICE_PROVIDER_UNAPPROVED } from "../ai/voiceProviderNotice.js";
@@ -376,6 +377,9 @@ const routeBudgetMs = (kind: RouteBudgetKind): number => {
 /** Calm parent-register copy for a deadline expiry — never technical, never alarming. */
 const DEADLINE_ERROR = {
   error: "Arbor is taking longer than usual",
+  // V15 UX-05: the same machine tag on the 504 JSON and the SSE `error`
+  // event, so a streamed deadline reads as a timeout too (no new data).
+  code: "deadline",
   details: "Nothing is wrong with your question — the answer just took too long to prepare. Please try again in a moment.",
 } as const;
 
@@ -392,19 +396,56 @@ type RouteBudget = {
 
 const createRouteBudget = (res: express.Response, kind: RouteBudgetKind): RouteBudget => {
   const totalMs = routeBudgetMs(kind);
+  const startedAt = Date.now();
   const controller = new AbortController();
+  const budget: ModelCallBudget = { signal: controller.signal, deadlineAt: startedAt + totalMs, totalMs };
   let timedOut = false;
-  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, totalMs);
+  // V15 AI-05: was a provider call still pending when OUR deadline fired?
+  // Read before the abort settles anything: that is "provider slow".
+  let providerPendingAtDeadline = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    providerPendingAtDeadline = providerCallSnapshot(budget).pending;
+    controller.abort();
+  }, totalMs);
   (timer as { unref?: () => void }).unref?.();
+  // V15 AI-05: ONE `ai.route_outcome` line per budgeted request (ai/routeOutcome.ts).
+  let recorded = false;
+  const recordOutcome = (clientGone: boolean) => {
+    if (recorded) return;
+    recorded = true;
+    try {
+      const snap = providerCallSnapshot(budget);
+      const event = buildRouteOutcomeEvent({
+        route: routeKeyOf(res.req?.route?.path ?? res.req?.path),
+        budgetKind: kind,
+        budgetMs: totalMs,
+        elapsedMs: Date.now() - startedAt,
+        status: res.statusCode,
+        timedOut,
+        providerPendingAtDeadline,
+        providerFailed: snap.failed,
+        clientGone,
+        providerCalls: snap.calls,
+      });
+      const fields = { requestId: res.req ? requestIdOf(res.req) : null, ...event };
+      if (event.outcome === "ok" || event.outcome === "refused") logger.info("ai.route_outcome", fields);
+      else logger.warn("ai.route_outcome", fields);
+      recordRouteOutcomeRollup(String(event.route), String(event.outcome), Number(event.elapsedMs));
+    } catch { /* telemetry must never break a request */ }
+  };
+  res.on("finish", () => recordOutcome(false));
   // The real client-disconnect signal is the RESPONSE 'close' while the
   // response is not yet ended (the request's own 'close' fires as soon as the
   // JSON body is consumed — long before an SSE response ends).
   res.on("close", () => {
-    if (!res.writableEnded) controller.abort();
+    const gone = !res.writableEnded;
+    if (gone) controller.abort();
     clearTimeout(timer);
+    recordOutcome(gone);
   });
   return {
-    budget: { signal: controller.signal, deadlineAt: Date.now() + totalMs, totalMs },
+    budget,
     signal: controller.signal,
     get timedOut() { return timedOut; },
     clientGone: () => controller.signal.aborted && !timedOut,

@@ -122,6 +122,38 @@ export const recordUsageRollup = (provider: string, usage: RollupUsage, timing?:
 };
 
 /**
+ * V15 AI-05: one budgeted AI REQUEST's outcome (ai/routeOutcome.ts), beside
+ * the per-provider-call latency above. Counts per class and the same fixed
+ * histogram, so the day's p50/p95 per endpoint (including requests that hit
+ * the app deadline and never produced an `ai.usage` line) read with
+ * `percentileFromBuckets`:
+ *   byEndpoint.{route}.requests
+ *   byEndpoint.{route}.outcomes.{ok|refused|provider_slow|provider_error|app_deadline|app_error|client_gone}
+ *   byEndpoint.{route}.latencyBuckets.{le…|gt…}
+ * Fire-and-forget like recordUsageRollup: never throws, never blocks.
+ */
+export const routeOutcomeRollupFields = (route: string, outcome: string, elapsedMs: number): Record<string, unknown> => {
+  const key = /^[a-zA-Z0-9_-]{1,60}$/.test(route) ? route : "unknown";
+  const cls = /^[a-z_]{1,20}$/.test(outcome) ? outcome : "unknown";
+  return {
+    byEndpoint: {
+      [key]: {
+        requests: FieldValue.increment(1),
+        outcomes: { [cls]: FieldValue.increment(1) },
+        latencyBuckets: { [latencyBucketOf(Math.max(0, elapsedMs))]: FieldValue.increment(1) },
+      },
+    },
+  };
+};
+
+export const recordRouteOutcomeRollup = (route: string, outcome: string, elapsedMs: number): void => {
+  if (!db) return;
+  const date = usageDateKey();
+  db.collection("usageRollup").doc(date).set({ date, ...routeOutcomeRollupFields(route, outcome, elapsedMs), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    .catch((error) => logger.error("Route outcome rollup write failed", error, { date }));
+};
+
+/**
  * B-AIOPS-02/03: the family voice allowance's daily totals, for the cost
  * reads B-GA-26 and BD-06/52 take (docs/ops/incident-alerts.md "Cost and
  * budget outputs"). Counts and milliseconds only — no family, uid or content.
