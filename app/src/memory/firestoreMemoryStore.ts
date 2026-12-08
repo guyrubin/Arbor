@@ -73,7 +73,7 @@ export class FirestoreMemoryStore implements MemoryStore {
     childProfile?: Record<string, unknown>;
   }) {
     await this.families.ensureFamilyMembership(input.familyId, input.userId);
-    await this.families.ensureChild(input.familyId, input.childId, input.childProfile);
+    await this.families.ensureChild(input.familyId, input.childId, input.childProfile, input.userId);
   }
 
   /** B-DATA-15: a new child id, issued and parented server-side. */

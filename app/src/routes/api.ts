@@ -974,7 +974,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       }
       const { familyId } = await memoryStore.ensureFamilyForUser(uid);
       await memoryStore.ensureFamilyChild({ familyId, childId, userId: uid, childProfile });
-      // A child already owned by another family is left untouched by
+      // A child already owned by another family, or a legacy child this
+      // account cannot be shown to have created, is left untouched by
       // ensureChild; posting its id must not read as a successful claim.
       if (memoryStore.ownsChild && !(await memoryStore.ownsChild(uid, childId))) {
         res.status(403).json({ error: "Not authorized for this child." });
