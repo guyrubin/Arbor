@@ -143,6 +143,21 @@ describe("editorial flow: only human, hash-bound sign-offs approve", () => {
     expect(codes(approve((p, h) => { p.review.editorial = signed(p, h, "Claude"); }))).toContain("ai-signoff");
     expect(codes(approve((p) => { p.provenance.author = "Gemini model"; }))).toContain("ai-signoff");
   });
+  it("a mission's own provenance is checked like the pack's (human author, named AI tool)", () => {
+    rejects((p) => { mission(p, "valley-band").provenance.author = "Claude"; }, "ai-signoff");
+    rejects((p) => { delete mission(p, "bottle-post").provenance.tool; }, "provenance");
+    rejects((p) => { mission(p, "bottle-post").provenance.drafter = "robot"; }, "provenance");
+  });
+  it("the wave-4 missions record an AI-assisted draft with no invented human sign-off", () => {
+    for (const id of ["valley-band", "bottle-post"]) {
+      const m = mission(SHIPPED, id);
+      expect(m.provenance.drafter, id).toBe("ai-assisted");
+      expect(m.provenance.author, id).toMatch(/^pending\b/);
+      expect(m.review, id).toBeUndefined();
+    }
+    expect(SHIPPED.status).toBe("design-staging-only");
+    expect(SHIPPED.review).toBeUndefined();
+  });
   it("an edit after sign-off voids the approval", () => {
     expect(codes(approve((p) => { stage(p, "lantern-relay", "invite").copy.en = "A changed line after review."; }))).toContain("approval-stale");
   });

@@ -475,6 +475,315 @@
         "Both choices resolve to eligible activities, every node can exit, child can finish via either route; no new mechanic required.",
         "No loop traps, no mandatory success, fallback if an activity not eligible, preserve normal Back and direct room play."
       ]
+    },
+    {
+      "id": "valley-band",
+      "title": {
+        "en": "The Lost Tune",
+        "he": "המנגינה האבודה"
+      },
+      "priority": "wave-4-shipped",
+      "promise": "Bring back four pieces of one short loop on one shared beat, then play the tune for the valley band in the Sound Workshop.",
+      "provenance": {
+        "drafter": "ai-assisted",
+        "author": "pending: the accountable human editor is not yet named",
+        "date": "2026-12-07",
+        "tool": "Claude (Anthropic), Arbor Kids Studio wave-4 build session; shipped as typed TS in missions/sound (a070bc42)",
+        "promptRef": "ROS proposal 2026-12-06 kids play depth §3/§5 and the wave-4 build brief (kept outside the runtime); entry transcribed from the shipped code in wave 5 (2026-12-08)"
+      },
+      "targetMinutes": [
+        3,
+        8
+      ],
+      "cast": [
+        "aya",
+        "pep",
+        "gobgob"
+      ],
+      "rooms": [
+        "sound"
+      ],
+      "existingActivities": [
+        "rhythm-garden"
+      ],
+      "existingCreationKinds": [
+        "melody"
+      ],
+      "newPersistence": "none; session-only stage state; a kept melody is read only through the existing confirmed creation read (owner + child scope, acknowledged rows)",
+      "assets": [
+        "room:sound",
+        "cast:aya",
+        "cast:pep",
+        "cast:gobgob",
+        "sprite:drum",
+        "sprite:chimes"
+      ],
+      "stages": [
+        {
+          "id": "invite",
+          "type": "authored-choice",
+          "room": "sound",
+          "copy": {
+            "en": "Oh no! The valley band lost its tune. Only little pieces are left in the music box. Can we put them back together?",
+            "he": "אוי! להקת העמק איבדה את המנגינה. בתיבת הנגינה נשארו רק חלקים קטנים. נחבר אותם בחזרה?"
+          },
+          "next": [
+            "build",
+            "leave"
+          ]
+        },
+        {
+          "id": "build",
+          "type": "authored-choice",
+          "room": "sound",
+          "kind": "melody",
+          "copy": {
+            "en": "Tap a piece to bring it back. Every piece joins the same beat.",
+            "he": "נוגעים בחלק כדי להחזיר אותו. כל חלק מצטרף לאותו קצב."
+          },
+          "assets": [
+            "sprite:drum",
+            "sprite:chimes"
+          ],
+          "next": [
+            "perform",
+            "leave"
+          ]
+        },
+        {
+          "id": "perform",
+          "type": "existing-room-scene-projection-proposed",
+          "room": "sound",
+          "copy": {
+            "en": "The band is playing the tune!",
+            "he": "הלהקה מנגנת את המנגינה!"
+          },
+          "assets": [
+            "room:sound",
+            "cast:aya",
+            "cast:pep",
+            "cast:gobgob"
+          ],
+          "next": [
+            "finish",
+            "leave"
+          ]
+        },
+        {
+          "id": "finish",
+          "type": "authored-finish",
+          "room": "sound",
+          "copy": {
+            "en": "The valley band has its tune again. Everyone is dancing!",
+            "he": "ללהקת העמק יש שוב מנגינה. כולם רוקדים!"
+          },
+          "next": [
+            "perform",
+            "build",
+            "leave"
+          ]
+        },
+        {
+          "id": "leave",
+          "type": "terminal",
+          "room": "sound",
+          "next": []
+        }
+      ],
+      "profiles": [
+        {
+          "id": "layered-loop",
+          "ages": [
+            6,
+            7,
+            8
+          ],
+          "review": "candidate",
+          "support": "One profile, no runtime switch. bandFits allows 60-107 months by a known age, but the young-room rule keeps the Sound Workshop closed under six, so the offer starts at six. Any three of four pieces bring the tune back; no piece is right or wrong; a remix may change the tune."
+        }
+      ],
+      "integration": "Shipped as typed TS in missions/sound (bandRules BAND_NEXT, bandCopy, BandMission, BandEntry); the stage graph and gate are bound in editorial/missionPackDrift.test.ts. One shared beat clock (bandClock); sound-off plays in pictures. The melody stage piece reads a kept Sound Orbit melody only via the existing confirmed creation read; nothing is saved by the mission.",
+      "acceptance": [
+        "Free exit from every stage; the finish offers play again, remix or leave.",
+        "No score, timer or count; the tune is back with any three pieces.",
+        "Not offered under six (room closed) or from nine; unknown age is never guessed."
+      ]
+    },
+    {
+      "id": "bottle-post",
+      "title": {
+        "en": "The Bottle Post",
+        "he": "דואר הבקבוק"
+      },
+      "priority": "wave-4-shipped",
+      "promise": "A bottle made in Bottle Lab is used on the Mystery Trail canal to carry a picture message from Chock to Bebe, and Bebe answers it.",
+      "provenance": {
+        "drafter": "ai-assisted",
+        "author": "pending: the accountable human editor is not yet named",
+        "date": "2026-12-07",
+        "tool": "Claude (Anthropic), Arbor Kids Studio wave-4 build session; shipped as typed TS in missions/bottlepost (70f02ae7)",
+        "promptRef": "ROS proposal 2026-12-06 kids play depth §3/§5 and the wave-4 build brief (kept outside the runtime); entry transcribed from the shipped code in wave 5 (2026-12-08)"
+      },
+      "targetMinutes": [
+        3,
+        8
+      ],
+      "cast": [
+        "chock",
+        "bebe"
+      ],
+      "rooms": [
+        "trail",
+        "toybox"
+      ],
+      "existingActivities": [
+        "bottle-lab"
+      ],
+      "existingCreationKinds": [
+        "bottle"
+      ],
+      "newPersistence": "none; the child's bottle is read only through the existing confirmed creation read (owner + child scope, acknowledged rows); with none, an authored ready-made bottle that is never called the child's",
+      "assets": [
+        "room:trail",
+        "cast:chock",
+        "cast:bebe"
+      ],
+      "stages": [
+        {
+          "id": "invite",
+          "type": "authored-choice",
+          "room": "trail",
+          "copy": {
+            "en": "Chock has a message for Bebe, far down the canal. A bottle can carry it! Choose a ready-made bottle, or make one.",
+            "he": "לצ'וק יש הודעה לבבה, רחוק בהמשך התעלה. בקבוק יכול לשאת אותה! אפשר לבחור בקבוק מוכן או להכין בקבוק."
+          },
+          "assets": [
+            "room:trail",
+            "cast:chock",
+            "cast:bebe"
+          ],
+          "next": [
+            "preview",
+            "ready",
+            "make",
+            "leave"
+          ]
+        },
+        {
+          "id": "preview",
+          "type": "confirmed-creation-projection-proposed",
+          "kind": "bottle",
+          "room": "trail",
+          "copy": {
+            "en": "Your bottle! It can float the message to Bebe.",
+            "he": "הבקבוק שלנו! הוא יכול לצוף עם ההודעה עד בבה."
+          },
+          "next": [
+            "pick",
+            "ready",
+            "make",
+            "leave"
+          ]
+        },
+        {
+          "id": "ready",
+          "type": "approved-fallback-proposed",
+          "room": "trail",
+          "copy": {
+            "en": "Aya lent a ready-made bottle for the message.",
+            "he": "איה השאילה בקבוק מוכן בשביל ההודעה."
+          },
+          "next": [
+            "pick",
+            "leave"
+          ]
+        },
+        {
+          "id": "pick",
+          "type": "authored-choice",
+          "room": "trail",
+          "copy": {
+            "en": "Which picture goes in the bottle?",
+            "he": "איזו תמונה נכניס לבקבוק?"
+          },
+          "next": [
+            "float",
+            "leave"
+          ]
+        },
+        {
+          "id": "float",
+          "type": "existing-room-scene-projection-proposed",
+          "room": "trail",
+          "copy": {
+            "en": "Off it floats! The bottle carries the message down the canal.",
+            "he": "הוא צף! הבקבוק נושא את ההודעה בתעלה."
+          },
+          "assets": [
+            "room:trail",
+            "cast:chock",
+            "cast:bebe"
+          ],
+          "next": [
+            "finish",
+            "leave"
+          ]
+        },
+        {
+          "id": "finish",
+          "type": "authored-finish",
+          "room": "trail",
+          "copy": {
+            "en": "The bottle carried the message all the way!",
+            "he": "הבקבוק נשא את ההודעה כל הדרך!"
+          },
+          "next": [
+            "pick",
+            "make",
+            "leave"
+          ]
+        },
+        {
+          "id": "make",
+          "type": "existing-activity",
+          "activityId": "bottle-lab",
+          "room": "toybox",
+          "next": [
+            "leave"
+          ]
+        },
+        {
+          "id": "leave",
+          "type": "terminal",
+          "room": "trail",
+          "next": []
+        }
+      ],
+      "profiles": [
+        {
+          "id": "picture",
+          "ages": [
+            6
+          ],
+          "review": "candidate",
+          "support": "Three pictures with no face, one row, no reading needed."
+        },
+        {
+          "id": "more",
+          "ages": [
+            7,
+            8
+          ],
+          "review": "candidate",
+          "support": "All six pictures; Bebe's answer depends on the picture, none is right or wrong."
+        }
+      ],
+      "integration": "Shipped as typed TS in missions/bottlepost (bottlePostRules BOTTLE_POST_NEXT, bottlePostCopy, BottlePostMission, BottleCanal, BottlePostEntry). `make` is not a runtime state: it hands off to the existing Bottle Lab maker (catalogue home Toybox) and leaves the mission. Trail opens only from six (KS-01, not widened); nine and over is not offered; an unknown age is never guessed.",
+      "acceptance": [
+        "Free exit from every stage; replay sends another message; make it better returns to Bottle Lab.",
+        "A pending or failed bottle save is never shown as the child's; the ready-made bottle is never called the child's.",
+        "No score, timer or count; nothing is recorded."
+      ]
     }
   ],
   "heldExperiments": [
