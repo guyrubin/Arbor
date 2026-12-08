@@ -79,6 +79,8 @@ import VoiceOverlay from "../coach/VoiceOverlay";
 import MicrophoneNotice from "../ui/MicrophoneNotice";
 import { microphoneRecovery } from "../../lib/microphoneRecovery";
 import ConversationProposalTray from "../coach/ConversationProposalTray";
+import AnswerObjects from "../coach/objects/AnswerObjects";
+import AskAboutChip from "../coach/objects/AskAboutChip";
 import VoiceCloseCard from "../coach/VoiceCloseCard";
 import { voiceNextStep } from "../../lib/voiceTranscript";
 import CaptureProposalsTray from "../capture/CaptureProposalsTray";
@@ -237,6 +239,8 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
     openCaptureSheet,
     askHardMomentRef,
     setAskHardMomentRef,
+    askAbout,
+    setAskAbout,
     saveAnswer,
     unsaveAnswer,
     startRoutinePlan,
@@ -308,7 +312,8 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
         ageYears: ageYearsFromProfile(childProfile),
       },
       2
-    );
+    // V15 AI-02: a read the answer already shows as a typed object is not offered twice.
+    ).filter((card) => !lastMessage.contract?.answerObjects?.some((o) => o.kind === "learn" && o.id === card.id));
   }, [showFollowUps, lastMessage, childProfile]);
 
   // Masterplan 1.3 — the per-child weekly-context consent flag (persisted at
@@ -1680,6 +1685,8 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
               </button>
             </div>
           )}
+          {/* V15 context-in: the object this question is about — removable, prefilled not sent. */}
+          {askAbout && <AskAboutChip about={askAbout} onRemove={() => setAskAbout?.(null)} />}
           {noticeTalk && <NoticeTalkReview key={noticeTalk.requestId} request={noticeTalk} question={chatInput} he={uiLang === "he"} controller={noticeTalkController} />}
           <CompanionComposer key={childProfile.id} childId={childProfile.id} conversationRevision={conversationRevision} language={uiLang === "he" ? "he" : "en"}
             value={chatInput} onChange={value => { noticeTalkController.current?.revoke(); setChatInput(value); }} busy={isChatLoading} visible={visible}
@@ -2033,6 +2040,8 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
                       sideSlot={split && idx === latestSettledAnswer ? sideSlot : null}
                       // S6: the follow-ups under the latest answer ask "why" and "what else".
                       depthAsked={showFollowUps && idx === chatMessages.length - 1}
+                      // V15 AI-02: the existing objects this answer points to (server-selected, app-resolved, read-only).
+                      objects={!msg.chatLive && !msg.voiceLive && msg.contract.answerObjects?.length ? <AnswerObjects refs={msg.contract.answerObjects} activeProgram={msg.contract.activeProgramUsed ?? null} /> : undefined}
                     />
                     </>
                   ) : msg.chatLive ? (
@@ -2054,6 +2063,7 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
                   <>
                     {msg.attachments?.map(file => <div key={file.id} className="companion-file-receipt"><Icon name={file.kind === "photo" ? "photo" : "description"} size={20}/><span>{file.name}<small className="block">{inputText(uiLang, "companion.input.attached-to-this-turn-original-not-saved")}</small></span></div>)}
                     {/* V77 (N-Talk-D): expanded, the question card leads with "You asked" (shown only there). */}
+                    {msg.about && <AskAboutChip about={msg.about} variant="turn" />}
                     <span className="talk-you-asked">{t("elev.waveR.capture.asked")}</span>
                     <p className="whitespace-pre-wrap break-words">{msg.displayText || msg.text}</p>
                   </>

@@ -13,6 +13,7 @@
  * Static catalogue, no AI call at browse time, no child-data write beyond
  * the bookmark (card id only). TOKEN-DRIVEN styling; HE/RTL via logical CSS.
  */
+import { useAskAbout } from "../coach/objects/askAbout";
 import { fmtDayV10 } from "../../lib/formatDate";
 import { useShellCrumb } from "../../lib/shellSlots";
 import React, { useEffect, useMemo, useState } from "react";
@@ -81,9 +82,9 @@ const SHELF_PAGE = 30;
 const pick = (he: boolean, t: { en: string; he: string }) => (he ? t.he : t.en);
 
 export default function LearnLibrary() {
+  const askAbout = useAskAbout();
   const {
     childProfile,
-    seedCoach,
     savedLearnIds,
     toggleSavedLearn,
     behaviorLogs,
@@ -276,7 +277,8 @@ export default function LearnLibrary() {
         saved={savedLearnIds.includes(open.id)}
         onBack={closeCard}
         onToggleSave={() => toggleSavedLearn(open.id)}
-        onAsk={() => seedCoach({ prompt: askPrompt, source: "learn-library" })}
+        // V15 context-in: the read rides as a removable "About" chip; the card's own question stays the draft.
+        onAsk={() => askAbout({ kind: "learn", id: open.id }, askPrompt, "learn-library")}
         pulse={feedback[open.id]}
         onPulse={(v) => {
           const next = setLearnFeedback(open.id, feedback[open.id] === v ? null : v);

@@ -40,6 +40,8 @@ import { sanitizeRecentTurns, sanitizeWeeklyContext } from "../ai/chatContext.js
 import { renderFamilyTopicBlock } from "../ai/familyTopicContext.js";
 import { renderCompanionLedgerBlock } from "../ai/companionLedgerContext.js";
 import { renderActiveProgramLine } from "../ai/programContext.js";
+import { buildAnswerObjectCatalog, renderAnswerObjectsBlock, selectAnswerObjects } from "../ai/approvedSelector.js";
+import { knownAgeMonthsOf } from "../lib/age/forChild.js";
 import { renderTodayPracticeLine } from "../ai/journalContext.js";
 import { assembleSpokenContext, liveContextWithoutNames, spokenChildId } from "../server/spokenContext.js";
 import { createDigestJobSource, createOidcJobVerifier, runWeeklyDigestJob, type DigestJobSource, type JobCallerVerifier } from "../server/digestJob.js";
@@ -1049,7 +1051,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     // parent is looking at these turns) and `weeklyContext` (parent-toggle-
     // gated, counts/categories only) are OPTIONAL and hard-sanitized below;
     // requests without them produce a prompt byte-identical to coach_chat 1.0.0.
-    const { message, childProfile, scholarLens, language, libraryContext, recentTurns, weeklyContext, journal, topicId, privateMode } = req.body;
+    const { message, childProfile, scholarLens, language, libraryContext, recentTurns, weeklyContext, journal, topicId, privateMode, objectContext } = req.body;
     const languageDirective =
       language === "he"
         ? "\nIMPORTANT: Write every human-readable text value in the JSON response in natural, warm Hebrew (עברית). Keep JSON keys in English."
@@ -1183,12 +1185,22 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // B-PROG-01: the active program's one context line — built ONCE, so the
       // answer's provenance (V77 programEcho) is the object the prompt rendered.
       const activeProgram = programPromptLine(companion.program);
+      // V15 AI-02: the existing objects this answer may point to — re-validated
+      // here (live Learn read, age-offered routine, registry area, the server's
+      // own active enrolment). Offered through knowledgeContext; an empty
+      // catalog adds nothing (requests without objects stay byte-identical).
+      const objectCatalog = attachments.length ? new Map() : buildAnswerObjectCatalog({
+        candidates: objectContext,
+        learnCardId: libraryContext && typeof libraryContext === "object" ? (libraryContext as { id?: unknown }).id : undefined,
+        activeProgramId: activeProgram ? companion.program?.id ?? null : null,
+        ageMonths: knownAgeMonthsOf(childProfile && typeof childProfile === "object" ? childProfile : null),
+      });
       // EVAL-6: version-pinned named builder (ai/prompts.ts) — byte-identical
       // to the old inline template; promptVersion is stamped into telemetry.
       const prompt = buildChatPrompt({
         developmentalFramework,
         approvedMemory,
-        knowledgeContext: renderKnowledgeContext(knowledgeCards) + renderLibraryGrounding(libraryContext),
+        knowledgeContext: renderKnowledgeContext(knowledgeCards) + renderLibraryGrounding(libraryContext) + renderAnswerObjectsBlock(objectCatalog),
         childProfile,
         scholar,
         message,
@@ -1323,6 +1335,12 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // count above; absent when no program line was rendered.
       const programUsed = programEcho(companion.program, activeProgram);
       if (programUsed) structured.activeProgramUsed = programUsed;
+      // V15 AI-02: typed objects = the model's raw picks ∩ this turn's catalog,
+      // as bare { kind, id } refs (unknown, withdrawn, or not-offered ids drop).
+      const answerObjects = selectAnswerObjects(structured.citedCardIds, objectCatalog);
+      if (answerObjects.length) structured.answerObjects = answerObjects;
+      // An object pick is not a knowledge citation: the eval's raw cited list keeps knowledge ids only.
+      if (objectCatalog.size && structured.citedCardIds) structured.citedCardIds = structured.citedCardIds.filter((id) => !objectCatalog.has(id));
 
       // B-AI-01 eval fix: no graded hypothesis confidence (low/medium/high)
       // reaches the parent, and the rendered labels follow the session language.

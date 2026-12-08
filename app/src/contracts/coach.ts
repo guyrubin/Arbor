@@ -115,6 +115,8 @@ export type CoachResponse = z.infer<typeof coachResponseZodSchema> & {
   todayPlanProvenance?: { step: number; memoryId: string; kind: "approved_fact" }[];
   /** V77: server-set provenance — the active program this answer's prompt carried (never model-emitted). */
   activeProgramUsed?: { id: string; week: number };
+  /** V15 AI-02: server-set typed object refs (ai/approvedSelector selectAnswerObjects); never model-emitted. */
+  answerObjects?: { kind: "learn" | "routine" | "program" | "area"; id: string }[];
   /** B-AI-11: server-set, never rendered — see resolveCitedSources. */
   citedCardIds?: string[];
   suppliedCardIds?: string[];

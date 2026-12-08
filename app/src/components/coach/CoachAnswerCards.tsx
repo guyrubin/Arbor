@@ -403,8 +403,10 @@ export default function CoachAnswerCards({
   contract, lens, council, lang = "en", onGoDeeper,
   onAddToHandoff, onManageMemory, reviewUnavailable = false,
   todayStep, onTryIt, onUndoTryIt, renderKeepAction, onProposeMemory, provenance, basedOn, onOpenFact,
-  onPrepareVisit, goDeeperReads, onRead, childName, childFirstName, host, sideSlot, depthAsked = false,
+  onPrepareVisit, goDeeperReads, onRead, childName, childFirstName, host, sideSlot, depthAsked = false, objects,
 }: {
+  /** V15 AI-02: the existing objects this answer points to (AnswerObjects), shown in the card under its steps. */
+  objects?: React.ReactNode;
   /** S6: the host shows the "why" / "what else" follow-ups under this answer,
    *  so its reasons and further steps are asked for, not listed again. */
   depthAsked?: boolean;
@@ -953,6 +955,7 @@ export default function CoachAnswerCards({
         </div>
       )}
 
+      {objects}
       {/* The receipt (inside AnswerActions) is the card's last element. */}
       {host && <AnswerActions contract={contract} kind={kind} lang={lang} host={host} />}
       {copyFallback !== null && (
