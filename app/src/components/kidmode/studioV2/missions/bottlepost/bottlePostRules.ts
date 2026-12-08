@@ -97,8 +97,17 @@ export function bottlePostNotes(profile: BottlePostProfile): readonly BottlePost
  *  say "your bottle can carry it" on the way back. Nothing is stored; a reload, another child, or
  *  ten minutes forgets it. */
 export const BOTTLE_POST_MADE_MS = 10 * 60 * 1000;
-let made: { childId: string; at: number } | null = null;
-export function markBottlePostMaking(childId: string, now = Date.now()): void { made = { childId, at: now }; }
+let made: { childId: string; at: number; back: boolean } | null = null;
+export function markBottlePostMaking(childId: string, now = Date.now()): void { made = { childId, at: now, back: true }; }
+/** The RETURN end of make → use → return: the first time the canal's door is back on screen for
+ *  this child after a trip to Bottle Lab (inside the same window), the Bottle Post opens again on
+ *  its invite, so the bottle just made has its job waiting (no dead end in the room). One shot:
+ *  later visits to the room open it only on a tap. Memory only, like the note above. */
+export function takeBottlePostReturn(childId: string, now = Date.now()): boolean {
+  if (!made || !made.back || made.childId !== childId || now - made.at >= BOTTLE_POST_MADE_MS) return false;
+  made = { ...made, back: false };
+  return true;
+}
 export function bottlePostWasMaking(childId: string, now = Date.now()): boolean {
   return !!made && made.childId === childId && now - made.at < BOTTLE_POST_MADE_MS;
 }
