@@ -22,6 +22,16 @@
  * The packages are devDependencies: the Docker build stage (full `npm ci`)
  * runs this before `vite build`; the runtime stage (`npm ci --omit=dev`)
  * installs none of them. public/assets/ocr/ is git-ignored.
+ *
+ * Native builds ship none of it (ADR 0008: the button is hidden in the
+ * Capacitor apps until the native spike passes, so 14.6 MB in each binary
+ * would be dead weight). A build is native when ARBOR_NATIVE_BUILD is set
+ * (ios.yml, android.yml) or VITE_API_BASE is set (the MOBILE.md recipe); then
+ * this script copies nothing and removes any public/assets/ocr and
+ * dist/assets/ocr left by an earlier web build. As a second guard, the
+ * `capacitor:copy:after` hook (`--strip-native`) deletes assets/ocr from the
+ * platform's copied web dir, so a plain `npm run build && npx cap sync` never
+ * packs it either; dist/ itself is left as the web build made it.
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -105,9 +115,57 @@ export function copyOcrAssets({ appRoot, write = false, dryRun = false, log = co
   return { version, total, files: files.map((f) => f.name) };
 }
 
+/** True when this build is for the Capacitor apps (pure).
+ * @param {Record<string, string | undefined>} env */
+export function isNativeBuild(env) {
+  const flag = (env.ARBOR_NATIVE_BUILD ?? "").trim().toLowerCase();
+  if (flag && flag !== "0" && flag !== "false") return true;
+  return Boolean((env.VITE_API_BASE ?? "").trim());
+}
+
+/** The native build's step: copy nothing, remove what an earlier web build left.
+ * @param {{ appRoot: string, log?: (line: string) => void }} options */
+export function skipOcrAssetsForNative({ appRoot, log = console.log }) {
+  const removed = [];
+  for (const rel of [["public", "assets", "ocr"], ["dist", "assets", "ocr"]]) {
+    const dir = join(appRoot, ...rel);
+    if (existsSync(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+      removed.push(rel.join("/"));
+    }
+  }
+  log(`[ocr] native build: OCR files not copied${removed.length ? ` (removed ${removed.join(", ")})` : ""}`);
+  return { skipped: true, removed };
+}
+
+/** Where `npx cap copy|sync` puts the web dir for each platform (relative to the app root). */
+export const NATIVE_WEB_DIRS = Object.freeze({
+  ios: ["ios", "App", "App", "public"],
+  android: ["android", "app", "src", "main", "assets", "public"],
+});
+
+/** The `capacitor:copy:after` hook: delete assets/ocr from the copied web dir(s).
+ * @param {{ appRoot: string, platform?: string, log?: (line: string) => void }} options */
+export function stripOcrFromNativeCopy({ appRoot, platform, log = console.log }) {
+  const platforms = platform && platform in NATIVE_WEB_DIRS ? [platform] : Object.keys(NATIVE_WEB_DIRS);
+  const removed = [];
+  for (const p of platforms) {
+    const dir = join(appRoot, ...NATIVE_WEB_DIRS[p], "assets", "ocr");
+    if (existsSync(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+      removed.push(p);
+    }
+  }
+  if (removed.length) log(`[ocr] removed assets/ocr from the ${removed.join(" and ")} app bundle (web only, ADR 0008)`);
+  return { removed };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
-    copyOcrAssets({ appRoot: join(dirname(fileURLToPath(import.meta.url)), ".."), write: process.argv.includes("--write") });
+    const appRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+    if (process.argv.includes("--strip-native")) stripOcrFromNativeCopy({ appRoot: process.env.CAPACITOR_ROOT_DIR || appRoot, platform: process.env.CAPACITOR_PLATFORM_NAME });
+    else if (isNativeBuild(process.env) && !process.argv.includes("--write")) skipOcrAssetsForNative({ appRoot });
+    else copyOcrAssets({ appRoot, write: process.argv.includes("--write") });
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);

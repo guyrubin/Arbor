@@ -7,7 +7,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, exist
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { copyOcrAssets, OCR_SOURCES, ocrVersion, manifestSource, MAX_TOTAL_BYTES } from "./copy-ocr-assets.mjs";
+import { execFileSync } from "node:child_process";
+import { copyOcrAssets, OCR_SOURCES, ocrVersion, manifestSource, MAX_TOTAL_BYTES, isNativeBuild, skipOcrAssetsForNative, stripOcrFromNativeCopy, NATIVE_WEB_DIRS } from "./copy-ocr-assets.mjs";
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -84,5 +85,69 @@ describe("copy-ocr-assets", () => {
       expect(pkg.dependencies[name]).toBeUndefined();
     }
     expect(pkg.scripts.build).toMatch(/copy-ocr-assets\.mjs.*vite build/);
+  });
+
+  it("a native build is ARBOR_NATIVE_BUILD or VITE_API_BASE; a web build is neither", () => {
+    expect(isNativeBuild({})).toBe(false);
+    expect(isNativeBuild({ ARBOR_NATIVE_BUILD: "", VITE_API_BASE: "  " })).toBe(false);
+    expect(isNativeBuild({ ARBOR_NATIVE_BUILD: "0" })).toBe(false);
+    expect(isNativeBuild({ ARBOR_NATIVE_BUILD: "false" })).toBe(false);
+    expect(isNativeBuild({ ARBOR_NATIVE_BUILD: "1" })).toBe(true);
+    expect(isNativeBuild({ ARBOR_NATIVE_BUILD: "true" })).toBe(true);
+    expect(isNativeBuild({ VITE_API_BASE: "https://arborparentingapp.com" })).toBe(true);
+  });
+
+  it("a native build copies nothing and removes stale public/ and dist/ OCR files", () => {
+    const root = fakeApp();
+    copyOcrAssets({ appRoot: root, write: true, log: () => {} });
+    const stale = join(root, "dist", "assets", "ocr", "deadbeef");
+    mkdirSync(stale, { recursive: true });
+    writeFileSync(join(stale, "worker.min.js"), "x");
+    mkdirSync(join(root, "dist", "assets", "other"), { recursive: true });
+    const res = skipOcrAssetsForNative({ appRoot: root, log: () => {} });
+    expect(res.removed).toEqual(["public/assets/ocr", "dist/assets/ocr"]);
+    expect(existsSync(join(root, "public", "assets", "ocr"))).toBe(false);
+    expect(existsSync(join(root, "dist", "assets", "ocr"))).toBe(false);
+    expect(existsSync(join(root, "dist", "assets", "other"))).toBe(true);
+  });
+
+  it("the CLI skips under ARBOR_NATIVE_BUILD and copies for a web build", () => {
+    const root = fakeApp();
+    copyOcrAssets({ appRoot: root, write: true, log: () => {} });
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    writeFileSync(join(root, "scripts", "copy-ocr-assets.mjs"), readFileSync(join(appRoot, "scripts", "copy-ocr-assets.mjs")));
+    const run = (env: Record<string, string>, args: string[] = []) => {
+      const clean = { ...process.env };
+      delete clean.ARBOR_NATIVE_BUILD; delete clean.VITE_API_BASE; delete clean.CAPACITOR_ROOT_DIR; delete clean.CAPACITOR_PLATFORM_NAME;
+      return execFileSync(process.execPath, [join(root, "scripts", "copy-ocr-assets.mjs"), ...args], { env: { ...clean, ...env }, encoding: "utf8" });
+    };
+    expect(existsSync(join(root, "public", "assets", "ocr"))).toBe(true);
+    expect(run({ ARBOR_NATIVE_BUILD: "1" })).toMatch(/native build: OCR files not copied/);
+    expect(existsSync(join(root, "public", "assets", "ocr"))).toBe(false);
+    expect(run({})).toMatch(/copied 6 files/);
+    expect(readdirSync(join(root, "public", "assets", "ocr"))).toHaveLength(1);
+    // The capacitor:copy:after hook strips the platform's copy, leaving dist alone.
+    for (const p of Object.keys(NATIVE_WEB_DIRS) as (keyof typeof NATIVE_WEB_DIRS)[]) {
+      mkdirSync(join(root, ...NATIVE_WEB_DIRS[p], "assets", "ocr", "abc"), { recursive: true });
+    }
+    mkdirSync(join(root, "dist", "assets", "ocr", "abc"), { recursive: true });
+    run({ CAPACITOR_ROOT_DIR: root, CAPACITOR_PLATFORM_NAME: "android" }, ["--strip-native"]);
+    expect(existsSync(join(root, ...NATIVE_WEB_DIRS.android, "assets", "ocr"))).toBe(false);
+    expect(existsSync(join(root, ...NATIVE_WEB_DIRS.ios, "assets", "ocr"))).toBe(true);
+    expect(existsSync(join(root, "dist", "assets", "ocr"))).toBe(true);
+    expect(stripOcrFromNativeCopy({ appRoot: root, log: () => {} }).removed).toEqual(["ios"]);
+  });
+
+  it("native builds keep OCR out: the iOS and Android workflows set ARBOR_NATIVE_BUILD and cap copy strips it", () => {
+    const pkg = JSON.parse(readFileSync(join(appRoot, "package.json"), "utf8"));
+    expect(pkg.scripts["capacitor:copy:after"]).toBe("node scripts/copy-ocr-assets.mjs --strip-native");
+    for (const wf of ["ios.yml", "android.yml"]) {
+      const yml = readFileSync(join(appRoot, "..", ".github", "workflows", wf), "utf8");
+      expect(yml).toMatch(/^\s+ARBOR_NATIVE_BUILD: '1'$/m);
+    }
+    for (const wf of ["arbor-ci.yml", "arbor-deploy.yml"]) {
+      const yml = readFileSync(join(appRoot, "..", ".github", "workflows", wf), "utf8");
+      expect(yml).not.toMatch(/ARBOR_NATIVE_BUILD|VITE_API_BASE/);
+    }
   });
 });

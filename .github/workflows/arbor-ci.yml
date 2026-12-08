@@ -292,6 +292,12 @@ jobs:
       # (none left alive after three picks) and is told apart: 'failed' vs 'network'.
       - name: Verify the note reader leaves no worker after a failed language load (offline)
         run: node scripts/note-ocr-worker-browser.mjs
+      # H05: the BUILT app's lazy reader through "Photo or screenshot" in the Family plan
+      # (API stubbed, production CSP): a synthetic EN and HE note's words land in the
+      # message box; no other origin, no image bytes in any request (extract is JSON
+      # text), nothing stored, no worker left.
+      - name: Verify the built Family plan reads a note photo on this phone (offline, EN/HE)
+        run: npx tsx scripts/note-ocr-plan-browser.mts
       - name: Verify closing voice review in English and Hebrew (offline)
         run: node scripts/voice-close-browser.mjs
       # B-SHELL-40: the describe door against the mock server (started by the

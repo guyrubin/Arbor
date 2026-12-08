@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "predev": "node scripts/copy-mediapipe-wasm.mjs && node scripts/copy-ocr-assets.mjs",
+    "capacitor:copy:after": "node scripts/copy-ocr-assets.mjs --strip-native",
     "dev": "tsx server.ts",
     "build": "node scripts/copy-mediapipe-wasm.mjs && node scripts/copy-ocr-assets.mjs && node scripts/plan-plate-manifest.mjs && vite build && tsx scripts/build-public-guides.ts && tsx scripts/build-plan-landing.ts && node scripts/stamp-sw.mjs && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "build:hosting:prod": "node scripts/check-hosting-env.mjs && npm run build",
