@@ -8,7 +8,8 @@
  *   - AreaRecord.tsx, and the `.ar-record*` / `.ar-nomatch` rules of areaPage.css;
  *   - RoutineRunBoard's current block (`routine-run-current` … `</section>`);
  *   - ProgramRunNow.tsx;
- *   - LeafSource's ask button (`leaf-ask`) and the `.pr-act` rules it wears.
+ *   - LeafSource's ask button (`leaf-ask`) and the `.pr-act` rules it wears;
+ *   - the Family coordination board (FamilyBoard.tsx, familyBoard.css).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -62,6 +63,9 @@ const SCOPE: Record<string, string> = {
   "program/ProgramRunNow.tsx": read("program/ProgramRunNow.tsx"),
   "companion/portrait/LeafSource.tsx (ask button)": leaf.slice(leaf.lastIndexOf("<button", askAt), leaf.indexOf("</button>", askAt) + 9),
   "companion/portrait/portrait.css (.pr-act)": rules(read("companion/portrait/portrait.css"), /\.pr-act(?![\w-])/),
+  // V15 B4: the Family coordination board and its stylesheet.
+  "familyPlan/FamilyBoard.tsx": read("familyPlan/FamilyBoard.tsx"),
+  "familyPlan/familyBoard.css": read("familyPlan/familyBoard.css"),
 };
 
 describe("V15 VS-01 · tokens only on the V15 surfaces", () => {

@@ -114,6 +114,8 @@ export const SURFACE_CONTRACTS: readonly SurfaceContract[] = [
     // "family-plan-who-takes", or this contract's add-message when nothing
     // needs someone) and `?view=inbox` (H05, primary "family-plan-add-message").
     // `#/family-plan` stays the v10.1 week; H07's Family place maps to the params.
+    // V15 B4: `?view=board` (FamilyBoard: by status or `&by=person`, `&date=` selects)
+    // keeps the same budget and one primary ("who" for a date needing someone, else add-message).
     threadWrite: "none",
   },
   {
