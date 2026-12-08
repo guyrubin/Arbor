@@ -42,6 +42,8 @@ import { forYouCopy } from "../foryou/forYouCopy";
 import { AreaForm } from "../foryou/AreaForm";
 import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } from "../foryou/ForYouPrograms";
 import YourPlaybook from "../foryou/YourPlaybook";
+import KnowledgeAtlas from "../foryou/atlas/KnowledgeAtlas";
+import { ATLAS_COPY } from "../foryou/atlas/atlasCopy";
 import { CheckIn, CoachEntry, parentHelpLine, ForYouViews, NextForYou, ScriptCard, WeekRead, YourPath, forYouViewOf, weekSignals } from "../foryou/ForYouWeek";
 import { FOR_YOU_WEEK_COPY } from "../foryou/forYouWeekCopy";
 import { focusBriefPick, topicInSentence, weekFocus } from "../foryou/weekFocus";
@@ -346,7 +348,7 @@ export default function Masterclasses() {
               so the page draws no "You" chip of its own. */}
           <span className="fyw-eyebrow">{fy.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(today))}</span>
         </span>
-        <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>
+        <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>
       </div>
       <ForYouViews view={view} c={fy} count={savedAnswers.length} />
     </div>
@@ -360,6 +362,8 @@ export default function Masterclasses() {
           <div className="fyw-book">
             <YourPlaybook />
           </div>
+        ) : view === "atlas" ? (
+          <KnowledgeAtlas lang={lang} />
         ) : (
           <div className={desk ? "fyw-grid" : "fyw-stack"}>
             <div className="fyw-col" style={{ gap: 16, minWidth: 0 }}>

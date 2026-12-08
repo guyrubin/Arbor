@@ -10,7 +10,8 @@ import { ReceiptNoteLine, undoThen, useReceiptNote } from "../ui/Receipt";
 import Icon from "../ui/Icon";
 import type { ProgramPageModel } from "../../lib/programPage";
 import type { InsightRecord } from "../../types";
-import type { ForYouWeekCopy } from "./forYouWeekCopy";
+import { FOR_YOU_WEEK_COPY, type ForYouWeekCopy } from "./forYouWeekCopy";
+import { ATLAS_COPY } from "./atlas/atlasCopy";
 import { EMERGENCY_HELPLINE_IDS, FIND_A_HELPLINE_URL, HELPLINE_DIRECTORY, helplineOrderFor, type HelplineEntry } from "../../safety/escalation";
 import { loadAttribution } from "../../lib/attribution";
 import { track } from "../../lib/analytics";
@@ -47,19 +48,23 @@ function writeStored(key: string, v: unknown | null) {
 
 /* ── The two tabs ─────────────────────────────────────────────────────────── */
 
-export type ForYouViewId = "week" | "playbook";
+// V15 Lane A: a third view, the Knowledge map (`?view=atlas`); This week stays the default.
+export type ForYouViewId = "week" | "playbook" | "atlas";
 export function forYouViewOf(q: URLSearchParams): ForYouViewId {
+  if (q.get("view") === "atlas") return "atlas";
   return q.get("view") === "playbook" ? "playbook" : "week";
 }
 
 export function ForYouViews({ view, c, count }: { view: ForYouViewId; c: ForYouWeekCopy; count: number }) {
-  const go = (v: ForYouViewId) => goToRoute("masterclasses", v === "week" ? {} : { view: "playbook" });
+  const go = (v: ForYouViewId) => goToRoute("masterclasses", v === "week" ? {} : { view: v });
+  const atlasTab = ATLAS_COPY[c === FOR_YOU_WEEK_COPY.he ? "he" : "en"].tab;
   return (
     <div className="fyw-views" role="group" aria-label={c.views} data-testid="foryou-views">
       <button type="button" aria-pressed={view === "week"} onClick={() => go("week")}>{c.tabWeek}</button>
       <button type="button" aria-pressed={view === "playbook"} onClick={() => go("playbook")}>
         {c.tabBook}{count > 0 && <span className="n">{count}</span>}
       </button>
+      <button type="button" aria-pressed={view === "atlas"} onClick={() => go("atlas")} data-testid="foryou-view-atlas">{atlasTab}</button>
     </div>
   );
 }
