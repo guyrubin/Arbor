@@ -12,7 +12,8 @@ export interface BandCopy {
   entryLine: string;
   close: string;
   invite: string;
-  build: { start: string; ready: string; remix: string; rest: string };
+  /** `again`: a mix brought back from earlier in this app session (memory only; never called saved). */
+  build: { start: string; ready: string; remix: string; rest: string; again: string };
   /** What each piece says when it comes back. */
   back: Record<BandLayer, string>;
   show: string;
@@ -39,6 +40,7 @@ const COPY: Record<Lang, BandCopy> = {
       ready: "The tune is back together! Shall we take it to the band?",
       remix: "Mix it a new way: turn pieces on and off, or change the tune.",
       rest: "That piece is resting now.",
+      again: "Your mix from before is still here. Take it to the band, or change it.",
     },
     back: {
       beat: "Boom, boom! The beat is back.",
@@ -66,6 +68,7 @@ const COPY: Record<Lang, BandCopy> = {
       ready: "המנגינה שוב שלמה! מביאים אותה ללהקה?",
       remix: "מערבבים מחדש: מדליקים ומכבים חלקים, או מחליפים מנגינה.",
       rest: "החלק הזה נח עכשיו.",
+      again: "המיקס שלנו מקודם עדיין כאן. מביאים אותו ללהקה או משנים?",
     },
     back: {
       beat: "בום, בום! הקצב חזר.",

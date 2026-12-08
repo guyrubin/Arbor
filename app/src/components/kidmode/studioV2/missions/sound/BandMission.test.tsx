@@ -202,7 +202,7 @@ describe("The Lost Tune", () => {
     expect(t[0].props["data-band-tune"]).toBe("hop");
     expect(find(t, "data-band-layer", "melody")?.props["aria-pressed"]).toBe(true);
     expect(find(t, "data-band-layer", "beat")?.props["aria-pressed"]).toBe(false);
-    expect(lineOf(t)).toBe(bandCopy("en").build.remix);
+    expect(lineOf(t)).toBe(bandCopy("en").build.again);
     expect(find(t, "data-band-go", "perform")).toBeTruthy();
     // Nothing auto-plays on opening: the clock waits for the child's own tap.
     vi.advanceTimersByTime(3000); t = draw();

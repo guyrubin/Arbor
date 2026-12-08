@@ -10,6 +10,7 @@ import FestivalStage from "./FestivalStage";
 import { TextileScene } from "../../games/makers/stitchGarden/StitchArt";
 import { festivalChangeLine, festivalImproveCopy, festivalImproveProfile, festivalOwnCloths, festivalSameBanner, type FestivalChange, type FestivalSpot } from "./festivalImprove";
 import { FestivalImproveChoices } from "./FestivalImproveChoices";
+import { useMissionEscape } from "../useStepFocus";
 import "./festival.css";
 
 export interface FestivalMissionProps {
@@ -69,7 +70,11 @@ export default function FestivalMission({ onClose, onMake, next }: FestivalMissi
   useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${stage}:${take}` });
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { closeRef.current?.focus(); }, []);
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+  // Escape closes the Festival also inside Kid Mode, whose page-wide Escape lock (document capture,
+  // stopPropagation) never lets onKeyDown hear it; the listener marks it handled (no double close).
+  const rootRef = useRef<HTMLElement | null>(null);
+  useMissionEscape(rootRef, onClose);
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onClose(); };
 
   const baseLabel = !banner || stage === "invite" ? copy.banner.plain : banner.source === "own" ? copy.banner.own : copy.banner.ready;
   const stageLabel = banner && stage !== "invite" && spot !== "curtain" ? `${baseLabel}, ${festivalImproveCopy(lang).spot[spot].where}` : baseLabel;
@@ -81,7 +86,7 @@ export default function FestivalMission({ onClose, onMake, next }: FestivalMissi
     setChange(next);
   };
   const showsStage = stage === "invite" || stage === "stage" || stage === "finish";
-  return <section className="fest" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} data-festival={stage} onKeyDown={onKey}>
+  return <section ref={rootRef} className="fest" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} data-festival={stage} onKeyDown={onKey}>
     <div className="fest__bar">
       <h2 className="fest__title">{copy.title}</h2>
       <button type="button" ref={closeRef} className="fest__close" aria-label={copy.close} data-festival-close="" onClick={() => go("leave")}><X size={24} aria-hidden="true" /></button>

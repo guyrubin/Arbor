@@ -111,7 +111,7 @@ export default function BandMission({ lang, childId, bank, onClose, next }: Band
 
   const last = state.last;
   const line = stage === "invite" ? copy.invite
-    : stage === "build" ? (state.remix ? (last ? (last.on ? copy.back[last.layer] : copy.build.rest) : copy.build.remix)
+    : stage === "build" ? (state.held ? copy.build.again : state.remix ? (last ? (last.on ? copy.back[last.layer] : copy.build.rest) : copy.build.remix)
       : bandReady(state.on) ? copy.build.ready : last ? (last.on ? copy.back[last.layer] : copy.build.rest) : copy.build.start)
     : stage === "perform" ? copy.show
     : copy.finish;
