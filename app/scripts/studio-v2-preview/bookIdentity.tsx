@@ -26,7 +26,8 @@ function Review() {
           onOpen={() => {}} hero={own ? <img src={own} alt="" /> : undefined} figure={figure} />;
       })}
     </section>)}
-    <section style={{ width: 'min(100%, 360px)', height: 300 }}>
+    {/* StoryArtwork is absolute-positioned; scope it to its real reader-like frame. */}
+    <section style={{ position: 'relative', width: 'min(100%, 360px)', height: 300 }}>
       <StoryArtwork art={JOSEPH_STORY_ART.pages.growth} lang={uiLang} heroUrl={own} heroName="Synthetic" />
     </section>
   </main>;
