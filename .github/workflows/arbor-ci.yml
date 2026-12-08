@@ -274,6 +274,11 @@ jobs:
       - run: npm run eval:safety
       - run: npm run check:acceptance
       - run: npm run build
+      # H05 S6 (ADR 0008): the on-device note reader, offline, 6 synthetic notes drawn in
+      # the page (EN/HE), under Arbor's production CSP and with no CSP: same-origin
+      # /assets/ocr/ files only, no CSP error, nothing stored, ≥95% of date/time tokens kept.
+      - name: Verify the on-device note reader (offline, production CSP and none, EN/HE)
+        run: npm run eval:ocr -- --quick
       - name: Verify closing voice review in English and Hebrew (offline)
         run: node scripts/voice-close-browser.mjs
       # B-SHELL-40: the describe door against the mock server (started by the

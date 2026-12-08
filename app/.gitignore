@@ -16,6 +16,8 @@ ds-bundle/
 .design-sync/node_modules
 .design-sync/arbor-compiled.css
 public/mediapipe/wasm/
+# H05 (ADR 0008): on-device OCR runtime, copied from node_modules on every build
+public/assets/ocr/
 
 # B-BOOK-01: DEV-only book art (placeholder plates, hero sheets that may be a real
 # child's likeness, narration drafts) - never committed, never shipped
