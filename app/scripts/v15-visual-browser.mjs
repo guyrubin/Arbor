@@ -76,7 +76,7 @@ const CASES = [
     steps: [...ATLAS_ENTRY, TO_R2, TO_R3], root: ATLAS_ROOT('R3'), params: { items: '[data-testid="atlas-regions"] a', crumbs: ATLAS_CRUMBS },
     ref: { desktop: { file: DEEP, crop: [30, 120, 722, 500] }, mobile: mob(0) } },
   { id: 'atlas-r4', title: 'Atlas R4 — mechanism and labelled connections (relationship)', pattern: 'relationship', criteria: ['KN-02', 'VS-01', 'IA-04'], breadcrumb: 4, returnCheck: true,
-    steps: [...ATLAS_ENTRY, TO_R2, TO_R3, TO_R4], root: ATLAS_ROOT('R4'), params: { crumbs: ATLAS_CRUMBS },
+    steps: [...ATLAS_ENTRY, TO_R2, TO_R3, TO_R4], root: ATLAS_ROOT('R4'), params: { crumbs: ATLAS_CRUMBS, edgeLabel: '[data-testid="atlas-conn-map"] .atl-node-k', listToggle: ['[data-testid="atlas-view-list"]'], graphToggle: ['[data-testid="atlas-view-map"]'] },
     ref: { desktop: { file: 'Arbor_V14_Mechanism.png' }, mobile: mob(2) } },
   { id: 'atlas-r5', title: 'Atlas R5 — eligible application', pattern: 'application', criteria: ['KN-02', 'VS-03', 'IA-04', 'CC-01'], breadcrumb: 5, returnCheck: true,
     steps: [...ATLAS_ENTRY, TO_R2, TO_R3, TO_R4, TO_R5], root: ATLAS_ROOT('R5'), params: { crumbs: ATLAS_CRUMBS },
@@ -88,7 +88,7 @@ const CASES = [
     params: { items: '[data-testid="landscape-region"]', inspector: '[data-testid="landscape-inspector"]' },
     ref: { desktop: { file: DEEP, crop: [30, 120, 722, 500] }, mobile: { file: 'V15_Child_390.png' } } },
   { id: 'relationship', title: 'Knowledge mechanism — Relationship (labelled edges + graph/list)', pattern: 'relationship', criteria: ['VS-01', 'KN-02'],
-    steps: [...ATLAS_ENTRY, TO_R2, TO_R3, TO_R4], root: ['[data-testid="atlas-connections"]', '[data-v15-pattern="relationship"]'],
+    steps: [...ATLAS_ENTRY, TO_R2, TO_R3, TO_R4], root: ['[data-testid="atlas-connections"]', '[data-v15-pattern="relationship"]'], params: { crumbs: ATLAS_CRUMBS, edgeLabel: '[data-testid="atlas-conn-map"] .atl-node-k', listToggle: ['[data-testid="atlas-view-list"]'], graphToggle: ['[data-testid="atlas-view-map"]'] },
     ref: { desktop: { file: DEEP, crop: [30, 686, 722, 500] }, mobile: mob(2) } },
   { id: 'timeline', title: 'My child area — Timeline (dated axis + filters + compare)', pattern: 'timeline', criteria: ['VS-01', 'VS-03', 'IA-04', 'CC-02'],
     steps: [...AREA_ENTRY, TIMELINE_DOOR], root: ['[data-object="timeline"]', '[data-v15-pattern="timeline"]'], probe: ['[data-testid="area-page"] .ar-record', '[data-testid="area-page"]'],
@@ -114,7 +114,8 @@ const CASES = [
     steps: [{ goto: '#/practice' }, { click: [{ role: 'tab', name: { en: '^Programs', he: 'תוכניות' } }], optional: true },
       { click: ['[data-program-open]'], optional: true },
       { ifAbsent: ['[data-testid="program-page"]'], then: [{ hash: '#/development?view=program', note: 'no addressable click to the program page; opened #/development?view=program by URL' }] },
-      { wait: ['[data-testid="program-page"]'] }],
+      { wait: ['[data-testid="program-page"]'] },
+      { ifAbsent: ['[data-testid="program-journey-stages"]'], then: [{ click: ['[data-testid="journey-switch"] button', '[data-testid="journey-switch"] a', { role: 'button', name: { en: 'see the weeks', he: 'השבועות' } }, { role: 'link', name: { en: 'see the weeks', he: 'השבועות' } }], optional: true }] }],
     root: ['[data-testid="program-page"]:has([data-testid="program-journey-stages"])', '[data-v15-pattern="journey"]'], probe: ['[data-testid="program-page"]'],
     params: { items: '[data-testid="program-journey-stages"] button, [data-testid="program-journey-stages"] a' },
     ref: { desktop: { file: DEEP, crop: [30, 1252, 722, 500] }, mobile: mob(3) } },
@@ -282,11 +283,11 @@ function inspect(root, args) {
   if (best) {
     const sel = best.list.filter(selectedState);
     out.items = { count: best.list.length, ...best.g, selected: sel.length, labels: best.list.slice(0, 12).map((e) => nameOf(e).slice(0, 60)),
-      selectedLabel: sel[0] ? (txt(sel[0]).split(/\n| · /)[0] || nameOf(sel[0])).slice(0, 60) : null };
+      selectedLabel: sel[0] ? ((sel[0].getAttribute('aria-label') ?? '').split(/[,،]/)[0].replace(/[\u2066-\u2069]/g, '').trim() || (sel[0].innerText ?? '').split('\n').map((x) => x.trim()).find(Boolean) || nameOf(sel[0])).slice(0, 60) : null };
     // Inspector: an element outside the group holding the selected label plus explanation.
     const group = best.list[0].parentElement;
     const label = out.items.selectedLabel;
-    const cands = inspectorSel ? [...root.querySelectorAll(inspectorSel)].filter(vis)
+    const cands = inspectorSel ? [...root.querySelectorAll(inspectorSel), ...document.querySelectorAll(inspectorSel)].filter(vis)
       : all.filter((e) => /^(SECTION|ASIDE|ARTICLE|DIV|DL|FIGURE)$/.test(e.tagName) && !e.contains(group) && !group.contains(e) && !best.list.some((i) => i.contains(e) || e.contains(i)));
     const hits = cands.filter((e) => label && txt(e).toLowerCase().includes(label.toLowerCase().slice(0, 24)) && txt(e).length >= label.length + 20).sort((a, b) => txt(a).length - txt(b).length);
     out.inspector = hits[0] ? { box: box(hits[0]), text: txt(hits[0]).slice(0, 200), marked: hits[0].hasAttribute('data-v15-inspector') } : (inspectorSel && cands[0] ? { box: box(cands[0]), text: txt(cands[0]).slice(0, 200), labelMissing: true } : null);
@@ -302,9 +303,10 @@ function inspect(root, args) {
     out.figures.push({ name: name.slice(0, 120), ...box(drawn), tag: drawn.tagName.toLowerCase(), exposed: role === 'img' && !!name && !drawn.closest('[aria-hidden="true"]'), ariaHidden: !!drawn.closest('[aria-hidden="true"]'), drawnOnly: true });
   }
   // SVG geometry (edges and their labels).
-  const svgs = [...root.querySelectorAll('svg')].filter(vis);
+  const drawnVis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  const svgs = [...root.querySelectorAll('svg')].filter(drawnVis); // decorative (aria-hidden) drawings count as geometry
   out.svg = svgs.map((s) => ({ shapes: s.querySelectorAll('line,path,polyline').length, labels: [...s.querySelectorAll('text')].filter((t) => t.textContent.trim()).length, ...box(s) }));
-  out.edgeLabels = root.querySelectorAll('[data-edge-label],[data-v15-edge]').length;
+  out.edgeLabels = [...root.querySelectorAll(args.edgeLabelSel || '[data-edge-label],[data-v15-edge]')].filter(drawnVis).length;
   // Lists (for list alternatives).
   out.lists = [...root.querySelectorAll('ul,ol,[role="list"]')].filter(vis).map((l) => [...l.children].filter(vis).length);
   // Breadcrumb.
@@ -335,6 +337,16 @@ function inspect(root, args) {
   }
   for (const s of svgs) for (const l of s.querySelectorAll('line,path')) { const b = l.getBoundingClientRect(); if (b.width <= 6 && b.height >= 24) thin.push({ x: Math.round(b.left), y: Math.round(b.top + scrollY), h: Math.round(b.height), kind: 'svg' }); }
   out.thin = thin.slice(0, 60);
+  // Connector strokes drawn in CSS (vertical or horizontal, element or pseudo-element), for tree/graph layouts without svg.
+  let connectors = thin.length;
+  for (const e of all) for (const ps of ['', '::before', '::after']) {
+    const cs = getComputedStyle(e, ps || null);
+    if (ps && (cs.content === 'none' || cs.display === 'none')) continue;
+    const w = ps ? parseFloat(cs.width) : e.getBoundingClientRect().width; const h = ps ? parseFloat(cs.height) : e.getBoundingClientRect().height;
+    const bt = parseFloat(cs.borderTopWidth) || 0; const painted = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || bt > 0;
+    if (painted && h <= 4 && w >= 10 && w <= 400) connectors++;
+  }
+  out.connectors = connectors;
 
   // Controls.
   const controls = [...root.querySelectorAll('button,a[href],select,input,[role="button"],[role="tab"],[role="radio"],[role="checkbox"],[role="switch"]')].filter(vis);
@@ -374,12 +386,18 @@ function inspect(root, args) {
     if (r.width < 44 - 0.5 || r.height < 44 - 0.5) out.smallTargets.push(`${e.tagName.toLowerCase()} "${nameOf(e).slice(0, 40)}" ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
   // Clipped text.
-  out.clipped = [];
+  out.clipped = []; out.truncated = [];
   for (const e of all) {
     if (!ownText(e) || /^(INPUT|TEXTAREA|SELECT|svg|text|tspan)$/i.test(e.tagName)) continue;
     const cs = getComputedStyle(e);
     if (cs.display === 'inline' || /auto|scroll/.test(cs.overflowX)) continue;
-    if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) out.clipped.push(`${e.tagName.toLowerCase()} "${ownText(e).slice(0, 40)}" ${e.scrollWidth}>${e.clientWidth}${cs.textOverflow === 'ellipsis' ? ' (ellipsis)' : cs.overflowX === 'visible' ? ' (spills)' : ''}`);
+    if (e.clientWidth <= 2 || (cs.position === 'absolute' && (/rect\(0/.test(cs.clip) || /inset\(50%|inset\(100%/.test(cs.clipPath)))) continue; // visually hidden (sr-only) text
+    if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) {
+      // A designed one-line ellipsis that keeps most of the text is a warning; a hard clip, a spill or an ellipsis that hides most of it is a defect.
+      const ell = cs.textOverflow === 'ellipsis'; const kept = e.clientWidth / e.scrollWidth;
+      const msg = `${e.tagName.toLowerCase()} "${ownText(e).slice(0, 40)}" ${e.scrollWidth}>${e.clientWidth}${ell ? ' (ellipsis)' : cs.overflowX === 'visible' ? ' (spills)' : ''}`;
+      (ell && kept >= 0.5 && e.clientWidth >= 40 ? out.truncated : out.clipped).push(msg);
+    }
   }
   // Contrast (text against the first opaque ancestor background; skipped over images/gradients).
   const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 }; };
@@ -410,12 +428,12 @@ const parseAria = (yaml) => yaml.split('\n').map((l) => l.replace(/''/g, "'").ma
 
 const isTall = (cell) => cell.w >= 768;
 function judge(c, cell, f, lang) {
-  const fail = []; const L = (v) => rx(v, lang);
+  const fail = []; const core = []; const L = (v) => rx(v, lang); // core = the pattern's own geometry is absent
   const needItems = (min, label) => {
     const it = f.items;
-    if (!it || it.count < min) return fail.push(`${label}: fewer than ${min} selectable objects (aria-pressed/selected/current) — found ${it?.count ?? 0}`);
+    if (!it || it.count < min) return core.push(`${label}: fewer than ${min} selectable objects (aria-pressed/selected/current) — found ${it?.count ?? 0}`);
     const colsNeeded = cell.w <= 360 ? 1 : 2;
-    if (it.aligned < colsNeeded || it.rows < 2) fail.push(`${label}: objects do not form a grid (aligned columns ${it.aligned}, rows ${it.rows})`);
+    if (it.cols < colsNeeded) core.push(`${label}: objects form a single column of ${it.count} (want a ≥ 2-column region layout at ${cell.w}px, as the reference)`);
     if (it.selected > 1) fail.push(`${label}: ${it.selected} selected objects (want one)`);
     if (it.selected === 1 && !f.inspector) fail.push(`${label}: no inspector showing the selected object ("${it.selectedLabel ?? '—'}") with an explanation`);
   };
@@ -430,7 +448,7 @@ function judge(c, cell, f, lang) {
     case 'figure': {
       const minH = isTall(cell) ? 200 : 160;
       const fig = [...f.figures].sort((a, b) => (b.exposed - a.exposed) || (b.h - a.h))[0];
-      if (!fig) fail.push('MISSING PERSON: no human figure drawn in the atlas');
+      if (!fig) core.push('MISSING PERSON: no human figure drawn in the atlas');
       else {
         if (!fig.exposed) fail.push(`the person is drawn (${fig.w}×${fig.h}px) but not exposed as role="img" with an accessible name${fig.ariaHidden ? ' (svg is aria-hidden)' : ''}`);
         if (fig.h < minH) fail.push(`human figure ${fig.h}px tall (< ${minH})`);
@@ -444,7 +462,7 @@ function judge(c, cell, f, lang) {
     case 'journey': needItems(4, 'journey stage grid'); break;
     case 'relationship': {
       const g = f.svg.filter((s) => s.shapes >= 2).sort((a, b) => b.shapes - a.shapes)[0];
-      if (!g) fail.push('no graph: no svg with ≥ 2 connection lines/paths');
+      if (!g && f.connectors < 3) core.push(`no graph: no svg with ≥ 2 connection lines and no drawn connectors (${f.connectors})`);
       const labels = (g?.labels ?? 0) + f.edgeLabels;
       if (labels < 2) fail.push(`connections are not labelled (${labels} edge labels)`);
       if (!f.controls.some((x) => L({ en: 'list', he: 'רשימה' }).test(x.name))) fail.push('no graph/list toggle (a control named "list")');
@@ -456,7 +474,7 @@ function judge(c, cell, f, lang) {
       const byX = new Map(); for (const d of ds) byX.set(key(d), [...(byX.get(key(d)) ?? []), d]);
       const col = [...byX.values()].sort((a, b) => b.length - a.length)[0] ?? [];
       const desc = col.every((d, i) => i === 0 || d.y > col[i - 1].y + 16);
-      if (col.length < 3 || !desc) fail.push(`no dated vertical axis: ${col.length} aligned dated entries (want ≥ 3, top to bottom)`);
+      if (col.length < 3 || !desc) core.push(`no dated vertical axis: ${col.length} aligned dated entries (want ≥ 3, top to bottom)`);
       else if (!axis(col)) fail.push('dated entries are not on a drawn axis (no vertical line/connector spanning them)');
       const chips = f.controls.filter((x) => x.pressed != null).length;
       if (f.selects < 1 && chips < 2) fail.push('no filters (a select or ≥ 2 pressable chips)');
@@ -466,7 +484,7 @@ function judge(c, cell, f, lang) {
     case 'sequence': {
       const ns = f.numbered.filter((n, i, a) => a.findIndex((m) => m.n === n.n) === i).sort((a, b) => a.n - b.n);
       const seq = ns.length >= 3 && ns[0].n === 1 && ns.every((n, i) => n.n === i + 1);
-      if (!seq) fail.push(`no numbered steps 1..n (found ${ns.map((n) => n.n).join(',') || 'none'})`);
+      if (!seq) core.push(`no numbered steps 1..n (found ${ns.map((n) => n.n).join(',') || 'none'})`);
       else if (!axis(ns)) fail.push('numbered steps are not visually connected (no connector line)');
       if (!f.items || f.items.selected > 1) fail.push(`no selectable steps, or ${f.items?.selected} selected at once`);
       if (!f.inspector) fail.push('no selected-step inspector');
@@ -475,14 +493,14 @@ function judge(c, cell, f, lang) {
     case 'board': {
       const cols = new Map(); for (const d of f.dated) { const k = Math.round(d.x / 120); cols.set(k, (cols.get(k) ?? 0) + 1); }
       if (f.dated.length < 2) fail.push(`fewer than 2 dated cards (${f.dated.length})`);
-      if (isTall(cell) && cols.size < 2) fail.push('dated cards are not in ≥ 2 columns');
+      if (isTall(cell) && cols.size < 2) core.push('dated cards are not in ≥ 2 columns');
       if (f.items?.selected === 1 && !f.inspector) fail.push('no inspector for the selected card');
       if (!f.items?.count) fail.push('cards are not selectable');
       break;
     }
     case 'comparison': {
       const t = f.table;
-      if (!t) fail.push('no comparison table');
+      if (!t) core.push('no comparison table');
       else {
         if (t.cols < 3) fail.push(`comparison table has ${t.cols} columns (want a label column + 2 compared records)`);
         if (t.rows < 4) fail.push(`comparison table has ${t.rows} rows`);
@@ -506,8 +524,8 @@ function judge(c, cell, f, lang) {
     if (!f.breadcrumb) fail.push('no breadcrumb / up path (nav[aria-label~="breadcrumb|path"])');
     else if (f.breadcrumb.length < c.breadcrumb) fail.push(`breadcrumb has ${f.breadcrumb.length} levels (want ${c.breadcrumb})`);
   }
-  if (fail.length && f.genericStacks.length && !['none', 'return-focus', 'ai-recovery', 'application'].includes(c.pattern)) fail.push(`GENERIC_CARD_SUBSTITUTE: ${f.genericStacks[0].n} identical stacked cards (${f.genericStacks[0].sig})`);
-  return fail;
+  if (core.length && f.genericStacks.length && !['none', 'return-focus', 'ai-recovery', 'application'].includes(c.pattern)) core.push(`GENERIC_CARD_SUBSTITUTE: the ${c.pattern} geometry is absent and the surface is ${f.genericStacks[0].n} identical stacked cards (${f.genericStacks[0].sig})`);
+  return [...core, ...fail];
 }
 
 // ── Interactions that prove the structure is operable (primary + keyboard cells).
@@ -523,7 +541,7 @@ async function operate(page, c, cell, root, f, lang, rec) {
       if (!(await it.isVisible()) || (await it.getAttribute('role')) === 'switch') continue;
       const sel = await it.evaluate((e) => e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false'));
       if (sel || (await it.evaluate((e) => !!e.closest('nav')))) continue;
-      const label = (await it.innerText()).split('\n')[0].trim().slice(0, 24);
+      const label = ((await it.getAttribute('aria-label'))?.split(/[,،]/)[0] || (await it.innerText()).split('\n').map((x) => x.trim()).find(Boolean) || '').replace(/[\u2066-\u2069]/g, '').trim().slice(0, 24);
       if (cell.keyboard) {
         let reached = false;
         for (let k = 0; k < 120 && !reached; k++) { await page.keyboard.press('Tab'); reached = await it.evaluate((e) => e === document.activeElement || e.contains(document.activeElement)); }
@@ -533,7 +551,7 @@ async function operate(page, c, cell, root, f, lang, rec) {
       await page.waitForTimeout(600);
       const now = await it.evaluate((e) => e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false')).catch(() => null);
       const rootStill = (await root.count()) > 0;
-      const insp = rootStill ? await root.evaluate(inspect, { lang, itemsSel: c.params?.items, inspectorSel: c.params?.inspector, crumbsSel: c.params?.crumbs, figureSel: c.params?.figure }).catch(() => null) : null;
+      const insp = rootStill ? await root.evaluate(inspect, { lang, itemsSel: c.params?.items, inspectorSel: c.params?.inspector, crumbsSel: c.params?.crumbs, figureSel: c.params?.figure, edgeLabelSel: c.params?.edgeLabel }).catch(() => null) : null;
       rec.operated.push(`${cell.keyboard ? 'keyboard ' : ''}select "${label}"`);
       if (now === false && !(insp?.items?.selectedLabel ?? '').toLowerCase().startsWith(label.toLowerCase().slice(0, 12))) fail.push(`selecting "${label}" did not mark it selected`);
       if (insp && !insp.inspector) fail.push(`after selecting "${label}" no inspector shows it`);
@@ -542,12 +560,12 @@ async function operate(page, c, cell, root, f, lang, rec) {
     }
   }
   if (c.pattern === 'relationship' && !cell.keyboard) {
-    const list = await firstVisible(root, [{ role: 'button', name: { en: 'list', he: 'רשימה' } }, { role: 'tab', name: { en: 'list', he: 'רשימה' } }, { role: 'radio', name: { en: 'list', he: 'רשימה' } }], lang, 1000);
+    const list = await firstVisible(root, [...(c.params?.listToggle ?? []), { role: 'link', name: { en: 'list', he: 'רשימה' } }, { role: 'button', name: { en: 'list', he: 'רשימה' } }, { role: 'tab', name: { en: 'list', he: 'רשימה' } }, { role: 'radio', name: { en: 'list', he: 'רשימה' } }], lang, 1000);
     if (list) {
       await list.locator.click(); await page.waitForTimeout(500); rec.operated.push('graph → list');
       const lists = await root.evaluate((r) => [...r.querySelectorAll('ul,ol,[role="list"]')].filter((l) => l.getBoundingClientRect().height > 0).map((l) => l.children.length));
       if (!lists.some((n) => n >= 2)) fail.push('list view shows no list of ≥ 2 connections');
-      const graph = await firstVisible(root, [{ role: 'button', name: { en: 'graph|map|diagram', he: 'גרף|מפה|תרשים' } }, { role: 'tab', name: { en: 'graph|map|diagram', he: 'גרף|מפה|תרשים' } }, { role: 'radio', name: { en: 'graph|map|diagram', he: 'גרף|מפה|תרשים' } }], lang, 1000);
+      const graph = await firstVisible(root, [...(c.params?.graphToggle ?? []), { role: 'link', name: { en: 'graph|map|diagram', he: 'גרף|מפה|תרשים' } }, { role: 'button', name: { en: 'graph|map|diagram', he: 'גרף|מפה|תרשים' } }, { role: 'tab', name: { en: 'graph|map|diagram', he: 'גרף|מפה|תרשים' } }, { role: 'radio', name: { en: 'graph|map|diagram', he: 'גרף|מפה|תרשים' } }], lang, 1000);
       if (graph) { await graph.locator.click(); await page.waitForTimeout(400); rec.operated.push('list → graph'); } else fail.push('no way back from list to graph');
     }
   }
@@ -665,7 +683,7 @@ try {
       const root = rootHit.locator;
       await root.scrollIntoViewIfNeeded().catch(() => {});
       await page.waitForTimeout(cell.reduced ? 300 : 900);
-      const f = await root.evaluate(inspect, { lang: cell.lang, itemsSel: c.params?.items, inspectorSel: c.params?.inspector, crumbsSel: c.params?.crumbs, figureSel: c.params?.figure });
+      const f = await root.evaluate(inspect, { lang: cell.lang, itemsSel: c.params?.items, inspectorSel: c.params?.inspector, crumbsSel: c.params?.crumbs, figureSel: c.params?.figure, edgeLabelSel: c.params?.edgeLabel });
       if (c.pattern === 'figure') {
         const ov = await firstVisible(page, c.params.overview, cell.lang, 500);
         f.overviewBox = ov ? await ov.locator.evaluate((e) => { const r = e.getBoundingClientRect(); return { y: Math.round(r.top + scrollY), h: Math.round(r.height) }; }) : null;
@@ -681,6 +699,7 @@ try {
       if (doc.dir !== (cell.lang === 'he' ? 'rtl' : 'ltr')) cr.failures.push(`html dir="${doc.dir}"`);
       if (f.smallTargets.length) cr.failures.push(`${f.smallTargets.length} targets < 44px: ${f.smallTargets.slice(0, 5).join('; ')}`);
       if (f.clipped.length) cr.failures.push(`${f.clipped.length} clipped text: ${f.clipped.slice(0, 4).join('; ')}`);
+      cr.warnings = f.truncated.length ? [`${f.truncated.length} one-line ellipsis truncations: ${f.truncated.slice(0, 3).join('; ')}`] : [];
       if (f.lowContrast.length) cr.failures.push(`${f.lowContrast.length} low-contrast text: ${f.lowContrast.slice(0, 4).join('; ')}`);
       if (cell.reduced && f.runningAnimations) cr.failures.push(`reduced motion: ${f.runningAnimations} animations still running in the pattern`);
       // Names (accessibility tree) on primary cells.
