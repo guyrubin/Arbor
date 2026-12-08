@@ -15,7 +15,8 @@ vi.mock("../server/logger.js", () => ({
   logger: { warn: (message: string, fields?: Record<string, unknown>) => logged.lines.push({ message, fields }), info: () => {}, error: () => {} },
 }));
 
-import { FamilyService, LEGACY_FAMILY_ID, OwnershipUndecidedError } from "./familyService";
+import { FamilyService, LEGACY_FAMILY_ID, OwnershipUndecidedError, SHARED_LEGACY_CHILD_IDS } from "./familyService";
+import { defaultChildProfile } from "../initialData";
 
 type Data = Record<string, unknown>;
 const stamp = (ms: number) => ({ toMillis: () => ms });
@@ -177,6 +178,15 @@ describe("legacy child claim — only the account that provably created it", () 
     expect(await families.ensureChild(otherFamily, "kid-shared", {}, "stranger-1")).toBe(false);
     expect(db.docs.get("children/kid-shared")?.familyId).toBe(LEGACY_FAMILY_ID);
     expect(logged.lines[0].fields).toMatchObject({ reason: "shared" });
+  });
+
+  it("the sample-profile id every old install could use is never claimed, even by its earliest holder", async () => {
+    expect(SHARED_LEGACY_CHILD_IDS.has(defaultChildProfile.id)).toBe(true);
+    seedLegacyChild(defaultChildProfile.id, "parent-1");
+    const before = JSON.stringify(db.docs.get(`children/${defaultChildProfile.id}`));
+    expect(await families.ensureChild(ownerFamily, defaultChildProfile.id, {}, "parent-1")).toBe(false);
+    expect(JSON.stringify(db.docs.get(`children/${defaultChildProfile.id}`))).toBe(before);
+    expect(await families.legacyClaim("parent-1", defaultChildProfile.id, undefined)).toBe("shared");
   });
 
   it("a 'shared' claim is final: the other account's profile going later (account deletion) never makes the id 'proven'", async () => {

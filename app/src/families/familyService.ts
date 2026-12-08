@@ -34,6 +34,13 @@ export const LEGACY_CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000;
  *  only, no child data; removed only by the manual legacy migration. */
 export const LEGACY_SHARED_COLLECTION = "legacyShared";
 
+/** Ids every pre-OWN-1 install could use for its own child: the sample
+ *  profile (`defaultChildProfile.id` in initialData.ts, also the fallback
+ *  active profile). One legacy ledger under such an id can hold facts from
+ *  many households, whatever the profiles' dates say, so a claim is always
+ *  'shared'; only the manual legacy migration may split it. */
+export const SHARED_LEGACY_CHILD_IDS: ReadonlySet<string> = new Set(["dylan-demo"]);
+
 /** The unclaimed-legacy counter keeps at most this many ids per process. */
 const UNCLAIMED_LEGACY_CAP = 10_000;
 
@@ -121,6 +128,7 @@ export class FamilyService {
     if (!uid) return "no-claimant";
     const anchor = toMillis(anchorCreateTime);
     const inWindow = (createTime: unknown) => Number.isFinite(anchor) && toMillis(createTime) <= anchor + this.legacyWindowMs;
+    if (SHARED_LEGACY_CHILD_IDS.has(childId)) return "shared";
     try {
       // Once shared, always shared (LEGACY_SHARED_COLLECTION).
       const marker = this.db.collection(LEGACY_SHARED_COLLECTION).doc(childId);
