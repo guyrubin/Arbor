@@ -44,12 +44,17 @@ interface Binding {
    *  as a stage so the validator can check its activity and room. The runtime must still have every
    *  pack edge INTO it; its own pack edges must go only to a terminal (it leaves). */
   handoffs?: readonly string[];
+  /** Pack stage id → the runtime copy line that stage shows (EN/HE), where one stage maps cleanly
+   *  to one line. The pack's stage copy must equal it, so a copy edit updates the pack too. */
+  stageCopy?: Readonly<Record<string, { en: string; he: string }>>;
   /** Catalogue activities the runtime launches, or whose catalogue fit gates the mission. */
   activities: readonly string[];
   /** Active pack profile ids the runtime resolves for this age (empty when the runtime has no
    *  profile switch). It must include the age's own candidate profile and never an older one. */
   profilesAt(years: number): string[];
 }
+
+const both = (line: (lang: "en" | "he") => string) => ({ en: line("en"), he: line("he") });
 
 /** Pack mission id → its shipped runtime. Add a row when a pack mission ships as TS. */
 const BINDINGS: Readonly<Record<string, Binding>> = {
@@ -87,6 +92,10 @@ const BINDINGS: Readonly<Record<string, Binding>> = {
     title: { en: bandCopy("en").title, he: bandCopy("he").title },
     graph: BAND_NEXT,
     extraEdges: [],
+    stageCopy: {
+      invite: both((l) => bandCopy(l).invite), build: both((l) => bandCopy(l).build.start),
+      perform: both((l) => bandCopy(l).show), finish: both((l) => bandCopy(l).finish),
+    },
     // The band launches no activity; the Sound Workshop's composing activity's fit gates it.
     activities: [BAND_ACTIVITY],
     // No runtime profile switch: one profile, the offer is bandFits plus the room's own gate.
@@ -99,6 +108,12 @@ const BINDINGS: Readonly<Record<string, Binding>> = {
     graph: BOTTLE_POST_NEXT,
     extraEdges: [],
     handoffs: ["make"],
+    // The invite as first seen (no kept bottle yet) and the ready-made bottle's float and finish.
+    stageCopy: {
+      invite: both((l) => bottlePostCopy(l).invite.noBottle), preview: both((l) => bottlePostCopy(l).preview),
+      ready: both((l) => bottlePostCopy(l).ready), pick: both((l) => bottlePostCopy(l).pick),
+      float: both((l) => bottlePostCopy(l).float.ready), finish: both((l) => bottlePostCopy(l).finish.ready),
+    },
     activities: [BOTTLE_POST_MAKER],
     profilesAt: (y) => { const p = bottlePostProfile(child(y), NOW); return p ? [p] : []; },
   },
@@ -140,6 +155,14 @@ describe("mission pack ↔ shipped mission code (driven by the pack's entries)",
       it("keeps the pack id and EN/HE title", () => {
         expect(b.runtimeId).toBe(mission.id);
         expect(b.title).toEqual({ en: mission.title.en, he: mission.title.he });
+      });
+
+      it("keeps the runtime's stage copy (EN/HE) where a stage maps to one line", () => {
+        for (const [sid, line] of Object.entries(b.stageCopy ?? {})) {
+          const st = mission.stages.find((s) => s.id === sid);
+          expect(st, sid).toBeTruthy();
+          expect(st!.copy, `${mission.id}.${sid}`).toEqual(line);
+        }
       });
 
       it("keeps the pack's stages and every pack edge; extra edges are declared", () => {

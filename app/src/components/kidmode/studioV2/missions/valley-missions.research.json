@@ -525,7 +525,7 @@
           "room": "sound",
           "copy": {
             "en": "Oh no! The valley band lost its tune. Only little pieces are left in the music box. Can we put them back together?",
-            "he": "אוי! להקת העמק איבדה את המנגינה. בתיבת הנגינה נשארו רק חלקים קטנים. נחבר אותם בחזרה?"
+            "he": "אוי! להקת העמק איבדה את המנגינה. בתיבת הנגינה נשארו רק חלקים קטנים. נרכיב אותם מחדש?"
           },
           "next": [
             "build",
@@ -654,8 +654,8 @@
           "type": "authored-choice",
           "room": "trail",
           "copy": {
-            "en": "Chock has a message for Bebe, far down the canal. A bottle can carry it! Choose a ready-made bottle, or make one.",
-            "he": "לצ'וק יש הודעה לבבה, רחוק בהמשך התעלה. בקבוק יכול לשאת אותה! אפשר לבחור בקבוק מוכן או להכין בקבוק."
+            "en": "Chock has a message for Bebe, who is far down the canal. A bottle can carry it! Choose a ready-made bottle, or make one.",
+            "he": "לצ'וק יש הודעה לבבה, שנמצא רחוק במורד התעלה. בקבוק יכול לשאת אותה! אפשר לבחור בקבוק מוכן או להכין בקבוק."
           },
           "assets": [
             "room:trail",
@@ -690,8 +690,8 @@
           "type": "approved-fallback-proposed",
           "room": "trail",
           "copy": {
-            "en": "Aya lent a ready-made bottle for the message.",
-            "he": "איה השאילה בקבוק מוכן בשביל ההודעה."
+            "en": "Aya lent us a ready-made bottle for the message.",
+            "he": "איה השאילה לנו בקבוק מוכן בשביל ההודעה."
           },
           "next": [
             "pick",
@@ -717,7 +717,7 @@
           "room": "trail",
           "copy": {
             "en": "Off it floats! The bottle carries the message down the canal.",
-            "he": "הוא צף! הבקבוק נושא את ההודעה בתעלה."
+            "he": "הנה הוא צף! הבקבוק נושא את ההודעה במורד התעלה."
           },
           "assets": [
             "room:trail",
