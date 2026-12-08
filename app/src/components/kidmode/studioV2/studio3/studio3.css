@@ -487,6 +487,10 @@
 /* Wave 4: the garage's door to the big track (missions/garage): the build drives the real racer. */
 .s3-tray__track{display:inline-flex;align-items:center;gap:8px;min-block-size:54px;padding:0 16px;border:0;border-radius:14px;background:var(--studio-teal-soft);color:var(--studio-teal-ink);box-shadow:inset 0 0 0 2px var(--studio-teal-ink);font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
 .s3-tray__track:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
+/* Wave 5 (device): on a narrow phone (Hebrew is longer) Test drive keeps its whole word and Big track
+   folds onto two balanced lines instead of the row squeezing Test drive under its edges. */
+.s3-tray__go:has(>.s3-tray__track)>.studio-v2__action-button{flex:1 0 auto}
+.s3-tray__track{flex:0 1 auto;min-inline-size:0;line-height:1.15;text-align:center;text-wrap:balance}
 /* Short landscape (a phone on its side): the parts tray sits beside the garage instead of below it,
    so Undo, Test drive and Big track stay on screen without scrolling. */
 @media (orientation:landscape) and (max-height:520px){
