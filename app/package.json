@@ -18,6 +18,7 @@
     "test:coverage": "vitest run --config scripts/vitest.config.mjs --coverage",
     "eval:safety": "tsx scripts/safety-eval.mts",
     "eval:ocr": "tsx scripts/eval-ocr.mts",
+    "eval:ocr-decode": "tsx scripts/ocr-decode-budget.mts",
     "eval:judge": "tsx scripts/eval-judge.mts",
     "eval:loop:build": "tsx scripts/build-loop-eval.mts",
     "eval:loop": "tsx scripts/eval-judge.mts milestone-loop-v1",

@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { normaliseNoteText, NOTE_TEXT_MAX } from "./normalise";
 import { firstPassLangs, garbageRatio, hebrewRatio, needsHebrewPass } from "./language";
-import { fitSize, greyAndMaybeInvert, guardNoteFile, NoteDecodeError, MAX_FILE_BYTES } from "./decode";
+import { decodeNoteImage, decodePlan, fitSize, greyAndMaybeInvert, guardNoteFile, readImageSize, NoteDecodeError, MAX_FILE_BYTES, MAX_SIDE } from "./decode";
 import { readNoteImage, workerOptions, type OcrWorker } from "./readNoteImage";
 import { OCR_ASSET_BASE, OCR_ASSET_FILES, OCR_ASSET_BYTES } from "./manifest";
 
@@ -69,6 +69,79 @@ describe("decode guards", () => {
     const light = new Uint8ClampedArray([250, 250, 250, 255, 10, 10, 10, 255]);
     expect(greyAndMaybeInvert(light)).toBe(false);
     expect(light[0]).toBe(250);
+  });
+});
+
+// Synthetic image headers, built here: only the bytes the size reader looks at.
+const be16 = (n: number) => [(n >> 8) & 255, n & 255];
+const be32 = (n: number) => [(n >>> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255];
+const le16 = (n: number) => [n & 255, (n >> 8) & 255];
+const pngHeader = (w: number, h: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...be32(w), ...be32(h), 8, 6, 0, 0, 0]);
+/** SOI, an EXIF APP1 (orientation, padded past 40 KB like a real thumbnail), an APP2, then SOF0. */
+const jpegHeader = (w: number, h: number, orientation = 1) => {
+  const tiff = [0x4d, 0x4d, 0, 42, ...be32(8), ...be16(1), ...be16(0x0112), ...be16(3), ...be32(1), ...be16(orientation), 0, 0, ...be32(0)];
+  const app1Body = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff, ...new Array(40_000).fill(0)];
+  const app2Body = new Array(3_000).fill(7);
+  return new Uint8Array([0xff, 0xd8,
+    0xff, 0xe1, ...be16(app1Body.length + 2), ...app1Body,
+    0xff, 0xe2, ...be16(app2Body.length + 2), ...app2Body,
+    0xff, 0xc0, ...be16(17), 8, ...be16(h), ...be16(w), 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1,
+    0xff, 0xda]);
+};
+const webpX = (w: number, h: number) => new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0, 0, 0, 0,
+  (w - 1) & 255, ((w - 1) >> 8) & 255, ((w - 1) >> 16) & 255, (h - 1) & 255, ((h - 1) >> 8) & 255, ((h - 1) >> 16) & 255]);
+const reader = (bytes: Uint8Array) => async (o: number, n: number) => bytes.slice(o, o + n);
+
+describe("decode: the size is read from the header, and a large photo is resized in the decode", () => {
+  it("reads PNG, JPEG (past a large EXIF block, with its rotation), GIF and WebP sizes without decoding", async () => {
+    expect(await readImageSize(reader(pngHeader(1170, 2532)))).toEqual({ width: 1170, height: 2532 });
+    expect(await readImageSize(reader(jpegHeader(8000, 6000)))).toEqual({ width: 8000, height: 6000 });
+    expect(await readImageSize(reader(jpegHeader(8000, 6000, 6)))).toEqual({ width: 6000, height: 8000 });
+    expect(await readImageSize(reader(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, ...le16(640), ...le16(480)])))).toEqual({ width: 640, height: 480 });
+    expect(await readImageSize(reader(webpX(12000, 9000)))).toEqual({ width: 12000, height: 9000 });
+    expect(await readImageSize(reader(new Uint8Array([1, 2, 3, 4, 5, 6])))).toBeNull();
+  });
+  it("plans a resize to the 2400 px budget for 12, 48, 108 and 200 MP photos, and refuses what it can't bound", () => {
+    for (const [w, h] of [[4000, 3000], [8000, 6000], [12000, 9000], [16320, 12240], [3000, 4000]]) {
+      const plan = decodePlan({ width: w, height: h }, 20 * 1024 * 1024);
+      expect(plan.refuse).toBe(false);
+      const side = plan.resize?.resizeWidth ?? plan.resize?.resizeHeight ?? 0;
+      expect(side).toBe(MAX_SIDE);
+      expect(plan.resize?.resizeWidth && plan.resize?.resizeHeight).toBeFalsy();
+      expect(plan.resize?.resizeQuality).toBe("high");
+      if (w * h > 16_000_000) expect(plan.fullDecodeOk).toBe(false);
+    }
+    expect(decodePlan({ width: 1080, height: 2340 }, 900_000)).toEqual({ refuse: false, resize: null, fullDecodeOk: true });
+    expect(decodePlan({ width: 20000, height: 15000 }, 20 * 1024 * 1024).refuse).toBe(true);
+    expect(decodePlan(null, 20 * 1024 * 1024).refuse).toBe(true);
+    expect(decodePlan(null, 2 * 1024 * 1024).refuse).toBe(false);
+  });
+  it("never asks for a full-size bitmap of a synthetic 200 MP photo, and never falls back to a full-size <img>", async () => {
+    const calls: unknown[][] = [];
+    const created: string[] = [];
+    const ctx = { fillStyle: "", fillRect: () => {}, drawImage: () => {}, getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }), putImageData: () => {} };
+    const doc = { createElement: (tag: string) => { created.push(tag); return { width: 0, height: 0, getContext: () => ctx }; } } as unknown as Document;
+    const bytes = jpegHeader(16320, 12240);
+    const photo = new File([bytes], "IMG_0001.jpg", { type: "image/jpeg" });
+    vi.stubGlobal("createImageBitmap", async (...args: unknown[]) => {
+      calls.push(args);
+      const o = args[1] as ImageBitmapOptions | undefined;
+      if (!o?.resizeWidth) throw new Error("would decode at full size");
+      return { width: o.resizeWidth, height: Math.round(o.resizeWidth * 12240 / 16320), close: () => {} };
+    });
+    try {
+      const canvas = await decodeNoteImage(photo, doc);
+      expect(calls).toHaveLength(1);
+      expect(calls[0][1]).toEqual({ resizeWidth: 2400, resizeQuality: "high" });
+      expect([canvas.width, canvas.height]).toEqual([2400, 1800]);
+      // A failed resized decode of a large source is "failed", never retried whole in an <img>.
+      vi.stubGlobal("createImageBitmap", async () => { throw new Error("decoder out of memory"); });
+      created.length = 0;
+      await expect(decodeNoteImage(photo, doc)).rejects.toMatchObject({ reason: "decode" });
+      expect(created).not.toContain("img");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

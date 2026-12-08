@@ -23,8 +23,9 @@ export function firestoreHouseholdNames(config: ArborConfig): HouseholdNameSourc
     }
     const snap = await db.collection(`users/${uid}/children`).limit(12).get();
     const names = snap.docs.map((d) => d.get("name")).filter((n): n is string => typeof n === "string" && n.trim().length > 0).map((n) => n.trim());
-    // The whole name and its first word (a note usually says only the first).
-    return [...new Set(names.flatMap((n) => [n, n.split(/\s+/)[0]]))];
+    // Whole names, one per child: createHouseholdRedaction gives each child one
+    // alias for both the whole name and its first word (a note usually says only the first).
+    return [...new Set(names)];
   };
 }
 

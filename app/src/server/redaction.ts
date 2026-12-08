@@ -111,47 +111,59 @@ export const createRedaction = (childName?: string | null): RedactionContext => 
 export const REDACTION_DIRECTIVE =
   `\nPRIVACY: The child is referred to as ${CHILD_ALIAS}. Use the token ${CHILD_ALIAS} verbatim wherever the child's name belongs — never invent a name.`;
 
+/** A name pattern with the same word bounds and Hebrew prefixes as createRedaction. */
+const namePattern = (name: string) => {
+  const prefix = /^[\u05d0-\u05ea]/u.test(name) ? "([ובכלמשה]{0,3})" : "()";
+  return new RegExp(`(?:(?<![\\p{L}\\p{M}\\p{N}_])|(?<=\\\\[nrt]))${prefix}${escapeRegExp(name)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu");
+};
+
 /**
  * H05 S7: the family-plan extract reads a whole household's message (a photo
- * of a school note names siblings too), so every household child's first name
- * is redacted, not only the one the client named. The named child (or, with
- * none, the first listed) is [Child]; each other child is [Child 2], [Child 3]…
- * and every alias is restored exactly in the model's output. Names shorter
- * than two characters are skipped, as in createRedaction. Pure.
+ * of a school note names siblings too), so every household child is redacted,
+ * not only the one the client named. Each CHILD gets one alias covering both
+ * the full name and its first word ("Maya Example" and "Maya"), so a surname
+ * never survives next to an alias. The named child (or, with none, the first
+ * listed) is [Child]; each other child is [Child 2], [Child 3]… All forms of
+ * all children are applied longest-first. Restoring gives the named child the
+ * name the client sent and each other child its first name. Names shorter than
+ * two characters are skipped, as in createRedaction. Pure.
  */
 export const createHouseholdRedaction = (childName: string | null | undefined, householdNames: readonly (string | null | undefined)[] = []): RedactionContext => {
-  const seen = new Set<string>();
-  const names: string[] = [];
+  type Child = { forms: string[]; keys: Set<string>; restoreAs: string };
+  const children: Child[] = [];
   for (const raw of [childName, ...householdNames]) {
-    const name = (raw || "").trim();
-    if (name.length < 2 || seen.has(name.toLocaleLowerCase())) continue;
-    seen.add(name.toLocaleLowerCase());
-    names.push(name);
+    const full = (raw || "").trim().replace(/\s+/g, " ");
+    if (full.length < 2) continue;
+    const first = full.split(" ")[0];
+    const forms = [...new Set([full, first])].filter((f) => f.length >= 2);
+    const keys = forms.map((f) => f.toLocaleLowerCase());
+    // The same child under another form (the client sent "Maya", the household lists "Maya Example").
+    const same = children.find((c) => keys.some((k) => c.keys.has(k)));
+    if (same) {
+      for (const f of forms) if (!same.keys.has(f.toLocaleLowerCase())) { same.forms.push(f); same.keys.add(f.toLocaleLowerCase()); }
+      continue;
+    }
+    children.push({ forms, keys: new Set(keys), restoreAs: children.length === 0 ? full : first });
   }
-  const base = createRedaction(names[0]);
-  if (names.length <= 1) return base;
-  const others = names.slice(1).map((name, i) => {
-    const alias = `[Child ${i + 2}]`;
-    const prefix = /^[א-ת]/u.test(name) ? "([ובכלמשה]{0,3})" : "()";
-    return {
-      name,
-      alias,
-      re: new RegExp(`(?:(?<![\\p{L}\\p{M}\\p{N}_])|(?<=\\\\[nrt]))${prefix}${escapeRegExp(name)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu"),
-      back: new RegExp(`\\[\\s*child\\s*${i + 2}\\s*\\]`, "gi"),
-    };
-  });
-  // Longer names first, so "Ann" never eats the start of "Anna" (word bounds already guard this).
-  const byLength = [...others].sort((a, b) => b.name.length - a.name.length);
+  const named = children[0]?.restoreAs ?? null;
+  const base = createRedaction(named);
+  const contactOnly = createRedaction(null);
+  if (children.length === 0) return base;
+  const patterns = children
+    .flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]`, re: namePattern(form) })))
+    // Longest first, so "Maya Example" goes whole before "Maya" can split it.
+    .sort((a, b) => b.form.length - a.form.length);
+  const backs = children.slice(1).map((c, i) => ({ name: c.restoreAs, re: new RegExp(`\\[\\s*child\\s*${i + 2}\\s*\\]`, "gi") }));
   const redact = (text: string) => {
     if (!text) return text;
     let out = text;
-    for (const o of byLength) out = out.replace(o.re, (_m, attached: string) => attached + o.alias);
-    return base.redact(out);
+    for (const p of patterns) out = out.replace(p.re, (_m, attached: string) => attached + p.alias);
+    return contactOnly.redact(out);
   };
   const restore = (text: string) => {
     if (!text) return text;
     let out = text;
-    for (const o of others) out = out.replace(o.back, o.name);
+    for (const b of backs) out = out.replace(b.re, b.name);
     return base.restore(out);
   };
   const restoreDeep = <T,>(value: T): T => {
@@ -170,6 +182,6 @@ export const createHouseholdRedaction = (childName: string | null | undefined, h
     restoreDeep,
     // Not used by the extract route (JSON, not a stream); the named child only.
     createStreamRestorer: base.createStreamRestorer,
-    childName: names[0],
+    childName: named,
   };
 };
