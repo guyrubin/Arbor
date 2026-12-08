@@ -167,6 +167,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // OWN-1: legacyShared/{childId} records a legacy child id that two accounts
+    // could claim, so neither ever receives its ledger. Server only.
+    match /legacyShared/{childId} {
+      allow read, write: if false;
+    }
+
     match /aiRuns/{runId} {
       allow read: if signedIn() && resource.data.userId == request.auth.uid;
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;

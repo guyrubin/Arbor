@@ -112,6 +112,10 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 > one-off Admin SDK query instead: `children` where `familyId == "default-family"`
 > (plus docs with no `familyId`), and `collectionGroup("memoryEvents")` hits whose
 > parent `children/{id}` doc is missing. Expect the last count to be zero.
+> Ids in the server-only `legacyShared` collection are ids two accounts could
+> claim; the claim stays refused for them even after one of the two accounts
+> is deleted. A manual migration of such an id decides which household each
+> ledger fact belongs to, then removes its `legacyShared/{id}` record.
 
 ## 4. Post-deploy verification
 

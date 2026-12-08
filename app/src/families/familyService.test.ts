@@ -26,6 +26,7 @@ class Doc {
   get path() { return this.segs.join("/"); }
   collection(name: string) { return new Col(this.db, [...this.segs, name]); }
   async get() { return this.db.snap(this.path); }
+  async set(data: Data, opts?: { merge?: boolean }) { this.db.write(this.path, data, opts); }
 }
 class Col {
   constructor(readonly db: Db, readonly segs: string[], readonly filter?: { field: string; value: unknown }) {}
@@ -176,6 +177,32 @@ describe("legacy child claim — only the account that provably created it", () 
     expect(await families.ensureChild(otherFamily, "kid-shared", {}, "stranger-1")).toBe(false);
     expect(db.docs.get("children/kid-shared")?.familyId).toBe(LEGACY_FAMILY_ID);
     expect(logged.lines[0].fields).toMatchObject({ reason: "shared" });
+  });
+
+  it("a 'shared' claim is final: the other account's profile going later (account deletion) never makes the id 'proven'", async () => {
+    seedLegacyChild("kid-dup", "parent-1");
+    db.write("users/stranger-1/children/kid-dup", { id: "kid-dup", name: "Other kid" }, undefined, BEFORE);
+    // Account deletion of parent-1 reads the child as unproven (shared) and leaves its server data...
+    expect(await families.eraseStanding("parent-1", "kid-dup")).toBe("unproven-legacy");
+    expect(db.docs.has("legacyShared/kid-dup")).toBe(true);
+    // ...then userTree removes parent-1's profile copy.
+    db.docs.delete("users/parent-1/children/kid-dup");
+    db.created.delete("users/parent-1/children/kid-dup");
+    expect(await families.ensureChild(otherFamily, "kid-dup", {}, "stranger-1")).toBe(false);
+    expect(db.docs.get("children/kid-dup")?.familyId).toBe(LEGACY_FAMILY_ID);
+    expect(await families.eraseStanding("stranger-1", "kid-dup")).toBe("unproven-legacy");
+  });
+
+  it("a failed write of the 'shared' record fails the claim closed", async () => {
+    seedLegacyChild("kid-dup2", "parent-1");
+    db.write("users/stranger-1/children/kid-dup2", { id: "kid-dup2", name: "Other kid" }, undefined, BEFORE);
+    const write = db.write.bind(db);
+    db.write = (path, data, opts, createdMs) => {
+      if (path.startsWith("legacyShared/")) throw new Error("UNAVAILABLE");
+      write(path, data, opts, createdMs);
+    };
+    await expect(families.eraseStanding("parent-1", "kid-dup2")).rejects.toBeInstanceOf(OwnershipUndecidedError);
+    expect(await families.ensureChild(ownerFamily, "kid-dup2", {}, "parent-1")).toBe(false);
   });
 
   it("the profile lookup failing (index not ready) fails closed", async () => {

@@ -445,6 +445,49 @@ describeRules("Firestore security rules", () => {
     expect((await admin.doc("children/kid-l/memoryEvents/e1").get()).exists).toBe(true);
   });
 
+  it("OWN-1: no client reads or writes the legacy 'shared' record (the server owns it)", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "legacyShared/kid-s"), { childId: "kid-s", markedAt: "2026-12-01T00:00:00.000Z" });
+    });
+    const user = testEnv.authenticatedContext("u1").firestore();
+    await assertFails(getDoc(doc(user, "legacyShared/kid-s")));
+    await assertFails(deleteDoc(doc(user, "legacyShared/kid-s")));
+    await assertFails(setDoc(doc(user, "legacyShared/kid-new"), { childId: "kid-new" }));
+  });
+
+  it("legacy claim on real createTimes: a collided id stays unclaimed after one of its two accounts is deleted", async () => {
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const { createFirestoreDeletionOps } = await import("./server/accountDeletion");
+    const { createTestConfig } = await import("./testConfig");
+    const { FamilyService, LEGACY_FAMILY_ID } = await import("./families/familyService");
+    let families: InstanceType<typeof FamilyService> | undefined;
+    const erased: string[] = [];
+    const real = createFirestoreDeletionOps(
+      createTestConfig({ firebaseProjectId: "arbor-rules-test", firestoreDatabaseId: "(default)" }),
+      {
+        eraseChild: async (_uid, childId) => { erased.push(childId); return 1; },
+        mayEraseChild: (uid, childId) => families!.mayEraseChild(uid, childId),
+        eraseStanding: (uid, childId) => families!.eraseStanding(uid, childId),
+        pushTokensRemove: async () => undefined,
+        digestOptInRemove: async () => undefined,
+      },
+    );
+    const admin = getFirestore();
+    await admin.doc("users/dup-a/children/kid-dup").set({ id: "kid-dup", name: "Synthetic A" });
+    await admin.doc("users/dup-b/children/kid-dup").set({ id: "kid-dup", name: "Synthetic B" });
+    await admin.doc("children/kid-dup").set({ childId: "kid-dup", familyId: LEGACY_FAMILY_ID });
+    await admin.doc("children/kid-dup/memoryEvents/e1").set({ childId: "kid-dup", familyId: LEGACY_FAMILY_ID, fact: "Synthetic" });
+    families = new FamilyService(admin, { legacyClaimWindowMs: 60_000 });
+    await real.childData("dup-a");
+    await real.userTree("dup-a");
+    expect(erased).toEqual([]);
+    expect((await admin.doc("users/dup-a/children/kid-dup").get()).exists).toBe(false);
+    const bFamily = (await families.ensureFamilyForUser("dup-b")).familyId;
+    expect(await families.ensureChild(bFamily, "kid-dup", {}, "dup-b")).toBe(false);
+    expect((await admin.doc("children/kid-dup").get()).data()?.familyId).toBe(LEGACY_FAMILY_ID);
+    expect(await families.ownsChild("dup-b", "kid-dup")).toBe(false);
+  });
+
   it("the family-scoped child tree: members write learnReads only in shape; non-members never", async () => {
     const member = testEnv.authenticatedContext("u1").firestore();
     await assertSucceeds(setDoc(doc(member, "children/c1/learnReads/serve-and-return"), READ));

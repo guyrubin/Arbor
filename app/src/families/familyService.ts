@@ -25,6 +25,15 @@ export const ERASE_TOMBSTONE_DAYS = 30;
  *  The window allows for a device that was offline between issue and write. */
 export const LEGACY_CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+/** OWN-1: `legacyShared/{childId}` = { childId, markedAt }, server-only (rules
+ *  deny every client read and write). Written the first time a legacy claim
+ *  finds that two accounts hold a proving profile for one id, so the claim
+ *  stays 'shared' for good: when one of those profiles later goes (account
+ *  deletion removes it with users/{uid}), the other account must not turn
+ *  'proven' and receive the ledger, which holds both households' facts. Ids
+ *  only, no child data; removed only by the manual legacy migration. */
+export const LEGACY_SHARED_COLLECTION = "legacyShared";
+
 /** The unclaimed-legacy counter keeps at most this many ids per process. */
 const UNCLAIMED_LEGACY_CAP = 10_000;
 
@@ -106,12 +115,16 @@ export class FamilyService {
    *  Other accounts' profiles are found by their `id` field. Every profile is
    *  written with it (ProfileContext: setDoc(doc(path, child.id), child)); a
    *  profile without it would be invisible here, and the first claimant of a
-   *  collided id would then win. Only the exact profile path counts. */
+   *  collided id would then win. Only the exact profile path counts.
+   *  A 'shared' answer is recorded (LEGACY_SHARED_COLLECTION) and is final. */
   async legacyClaim(uid: string | undefined, childId: string, anchorCreateTime: unknown): Promise<LegacyClaim> {
     if (!uid) return "no-claimant";
     const anchor = toMillis(anchorCreateTime);
     const inWindow = (createTime: unknown) => Number.isFinite(anchor) && toMillis(createTime) <= anchor + this.legacyWindowMs;
     try {
+      // Once shared, always shared (LEGACY_SHARED_COLLECTION).
+      const marker = this.db.collection(LEGACY_SHARED_COLLECTION).doc(childId);
+      if ((await marker.get()).exists) return "shared";
       const own = await this.db.collection("users").doc(uid).collection("children").doc(childId).get();
       if (!own.exists || !inWindow(own.createTime)) return "no-proof";
       // Collection-group field index on children.id (firestore.indexes.json).
@@ -119,7 +132,11 @@ export class FamilyService {
       for (const doc of profiles.docs) {
         const segs = doc.ref.path.split("/");
         const isProfile = segs.length === 4 && segs[0] === "users" && segs[2] === "children" && segs[3] === childId;
-        if (isProfile && segs[1] !== uid && inWindow(doc.createTime)) return "shared";
+        if (isProfile && segs[1] !== uid && inWindow(doc.createTime)) {
+          // A failed write fails the claim closed (lookup-failed, below).
+          await marker.set({ childId, markedAt: new Date().toISOString() });
+          return "shared";
+        }
       }
       return "proven";
     } catch {
