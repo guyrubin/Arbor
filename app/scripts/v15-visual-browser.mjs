@@ -64,7 +64,7 @@ const CASES = [
   // ── Atlas R1–R5 (Lane A · atlas) ──────────────────────────────────────────────────────────
   { id: 'atlas-r1', title: 'Knowledge Atlas R1 — whole system and the person', pattern: 'figure', criteria: ['KN-01', 'KN-02', 'VS-01', 'VS-02', 'VS-04', 'VS-05'],
     steps: ATLAS_ENTRY, root: [...ATLAS_ROOT('R1'), '[data-v15-pattern="atlas"]'], probe: ['[data-testid="foryou-week"]', 'main'],
-    params: { overview: ['[data-testid="atlas-overview"]', '[data-atlas-overview]'], figure: '[data-testid="atlas-figure"] svg', figureBox: '[data-testid="atlas-figure"]',
+    params: { overview: ['[data-testid="atlas-overview"]', '[data-atlas-overview]'], figure: '[data-testid="atlas-figure"] svg', figureBox: '[data-testid="atlas-figure"]', shotAt: '[data-testid="atlas-person"]',
       lenses: { en: ['body|state', 'emotion|regulation', 'cognition|learning|thinking', 'self|identity', 'relationship|context'],
         he: ['גוף|מצב', 'רגש|ויסות', 'חשיב|למיד|קוגני|תפיס', 'עצמי|זהות', 'קשר|יחס|הקשר'] } },
     ref: { desktop: { file: 'Arbor_V14_Atlas.png' }, mobile: { file: 'Arbor_V14_Mobile_Art_atlas.png' } } },
@@ -715,6 +715,7 @@ try {
         if (lig.length) cr.failures.push(`names carry icon ligatures: ${lig.slice(0, 3).join(' · ')}`);
       }
       // Screenshots (viewport at the pattern, and the pattern itself).
+      if (c.params?.shotAt) await page.locator(c.params.shotAt).first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); // frame the part the reviewer must see
       await page.screenshot({ path: shot });
       await root.screenshot({ path: path.join(dir, `${cell.id}.root.png`), timeout: 8000 }).catch(() => {});
       cr.screenshot = path.relative(OUT, shot);
