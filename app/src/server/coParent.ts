@@ -2,6 +2,7 @@ import express from "express";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Transaction, type DocumentReference } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
+import type { HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
 import { buildGrant, canAcceptCoParent, type ShareGrant, type ShareStore } from "../sharing/shares.js";
 import type { CoParentWorkspace, CoParentActivity, CoParentActivitySelection } from "../sharing/coParentTypes.js";
 import { buildMomentLog } from "../content/behaviorTaxonomy.js";
@@ -146,7 +147,7 @@ export class FirestoreCoParentSource implements CoParentSource {
   async completeActivity(g: ShareGrant, actor: Identity, id: string) { await this.mutate(g, actor, "activity", "", id); }
 }
 
-export function createCoParentRouter(deps: { config: ArborConfig; shareStore: ShareStore; requireOwnership: express.RequestHandler; source?: CoParentSource }) {
+export function createCoParentRouter(deps: { config: ArborConfig; shareStore: ShareStore; requireOwnership: express.RequestHandler; source?: CoParentSource; householdPlan?: HouseholdPlanLifecycle }) {
   const router = express.Router();
   const source = deps.source ?? (deps.config.memoryAdapter === "firestore" ? new FirestoreCoParentSource(deps.config) : null);
   const identity = (req: express.Request): Identity => {
@@ -216,6 +217,12 @@ export function createCoParentRouter(deps: { config: ArborConfig; shareStore: Sh
     if (!actor.emailVerified) { res.status(403).json({ error: "verify_email" }); return; }
     if (!validId(req.params.grantId)) { res.status(403).json({ error: "access_ended" }); return; }
     try {
+      // H05 S3: an adult who left this household and is invited again is live once more: off the
+      // owner's departed record BEFORE the grant binds, so no writer strips their new answers.
+      if (deps.householdPlan) {
+        const found = await deps.shareStore.get(req.params.grantId);
+        if (found && found.ownerUid && canAcceptCoParent(found, actor.uid, actor.email)) await deps.householdPlan.readmitAdult(found.ownerUid, actor.uid);
+      }
       const grant = await deps.shareStore.acceptCoParent(req.params.grantId, actor.uid, actor.email);
       if (!grant) { res.status(403).json({ error: "access_ended" }); return; }
       res.json(grant);

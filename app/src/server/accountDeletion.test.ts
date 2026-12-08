@@ -300,7 +300,10 @@ describe("B-DATA-01 · digestOptIn and retentionRollups die with the account", (
         eraseChild: async () => ({ householdPlanDates: 0, legacyPlanDates: 0 }),
         removeAdult: async (owner, adult) => { if (owner === "owner-2") throw new Error("synthetic"); removed.push([owner, adult]); return 2; },
         queueAdultSweep: async (owner) => { queued.push(owner); },
+        clearSweep: async () => undefined,
+        readmitAdult: async () => undefined,
         runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
+        sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
       },
     });
     const result = await ops.shares("co-1", "co@example.test");

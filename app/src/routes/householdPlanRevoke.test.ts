@@ -30,7 +30,10 @@ let baseUrl = "";
 let shareStore = new LocalShareStore();
 const removed: Array<{ owner: string; adult: DepartingAdult }> = [];
 const queued: Array<{ owner: string; adult: DepartingAdult }> = [];
+const cleared: string[] = [];
 let failRemove = false;
+let failQueue = false;
+let failList = false;
 
 const grant = (id: string, childId: string): ShareGrant => ({
   id, ownerUid: OWNER, ownerEmail: null, childId, childName: null, recipientEmail: "co@example.test", role: "co_parent", scopes: [],
@@ -47,7 +50,7 @@ beforeAll(async () => {
     config,
     modelProvider: {} as unknown as ModelProvider,
     memoryStore: new LocalMemoryStore(),
-    shareStore: new Proxy({}, { get: (_t, k) => { const v = (shareStore as any)[k]; return typeof v === "function" ? v.bind(shareStore) : v; } }) as LocalShareStore,
+    shareStore: new Proxy({}, { get: (_t, k) => { if (k === "listByOwner" && failList) return async () => { throw new Error("synthetic read failure"); }; const v = (shareStore as any)[k]; return typeof v === "function" ? v.bind(shareStore) : v; } }) as LocalShareStore,
     consentStore: new LocalConsentStore(),
     framework: loadFramework(),
     entitlementStore,
@@ -60,8 +63,11 @@ beforeAll(async () => {
       recordChildErase: async () => undefined,
       eraseChild: async () => ({ householdPlanDates: 0, legacyPlanDates: 0 }),
       removeAdult: async (owner, adult) => { if (failRemove) throw new Error("synthetic"); removed.push({ owner, adult }); return 1; },
-      queueAdultSweep: async (owner, adult) => { queued.push({ owner, adult }); },
+      queueAdultSweep: async (owner, adult) => { if (failQueue) throw new Error("synthetic queue failure"); queued.push({ owner, adult }); return `sweep-${queued.length}`; },
+      clearSweep: async (id) => { cleared.push(id); },
+      readmitAdult: async () => undefined,
       runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
+      sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
     },
   }));
   await new Promise<void>((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
@@ -70,7 +76,7 @@ beforeAll(async () => {
 afterAll(async () => { await new Promise<void>((r) => server.close(() => r())); });
 beforeEach(async () => {
   shareStore = new LocalShareStore();
-  removed.length = 0; queued.length = 0; failRemove = false;
+  removed.length = 0; queued.length = 0; cleared.length = 0; failRemove = false; failQueue = false; failList = false;
   await shareStore.create(grant("g-a", "kid-a"));
   await shareStore.create(grant("g-b", "kid-b"));
 });
@@ -83,14 +89,31 @@ describe("H05 S3 · revoke and the household plan", () => {
     expect(removed).toEqual([]);
     expect((await revoke("g-b")).status).toBe(200);
     expect(removed).toEqual([{ owner: OWNER, adult: { uids: [CO], grantIds: ["g-b", "g-a"] } }]);
+    // Queued before the revoke, cleared once the removal ran.
+    expect(queued).toHaveLength(1);
+    expect(cleared).toEqual(["sweep-1"]);
   });
 
-  it("a failing household rewrite is queued and the revoke still answers 200", async () => {
+  it("a failing household rewrite stays queued (not cleared) and the revoke still answers 200", async () => {
     await revoke("g-a");
     failRemove = true;
     const res = await revoke("g-b");
     expect(res.status).toBe(200);
     expect(queued).toHaveLength(1);
+    expect(cleared).toEqual([]);
+  });
+
+  it("a grant list or queue that cannot be read or written fails the revoke BEFORE anything is revoked (503, retryable)", async () => {
+    await revoke("g-a");
+    failList = true;
+    expect((await revoke("g-b")).status).toBe(503);
+    failList = false;
+    failQueue = true;
+    expect((await revoke("g-b")).status).toBe(503);
+    expect((await shareStore.get("g-b"))?.revokedAt).toBeFalsy();
+    failQueue = false;
+    expect((await revoke("g-b")).status).toBe(200);
+    expect(removed).toHaveLength(1);
   });
 
   it("another parent cannot revoke, and nothing is cleared", async () => {

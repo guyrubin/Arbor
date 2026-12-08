@@ -196,6 +196,8 @@ export interface FamilyPlanCopy {
   history: {
     added: Fn<[string]>; asked: Fn<[string, string]>; took: Fn<[string]>; accepted: Fn<[string, string]>; declined: Fn<[string]>;
     changed: Fn<[string]>; reminder_stopped: Fn<[string]>; request_closed: string; prep_added: Fn<[string]>; done: Fn<[string]>; cancelled: Fn<[string]>; edited: Fn<[string]>;
+    /** H05 S3: the adult who had it is no longer in the family plan. */
+    left: string;
   };
   markDone: string;
   cancelDate: string;
@@ -590,6 +592,7 @@ const en: FamilyPlanCopy = {
     done: (who) => `${who} marked it done`,
     cancelled: (who) => `${who} cancelled it`,
     edited: (who) => `${who} edited it`,
+    left: "The adult who had it left the family plan, so it is open again",
   },
   markDone: "Mark as done",
   cancelDate: "Cancel this date",
@@ -991,6 +994,7 @@ const he: FamilyPlanCopy = {
     done: (who) => `${who} סימן שבוצע`,
     cancelled: (who) => `${who} ביטל`,
     edited: (who) => `${who} ערך`,
+    left: "מי שלקח את זה כבר לא בתוכנית המשפחתית, ולכן זה שוב פתוח",
   },
   markDone: "סימון שבוצע",
   cancelDate: "ביטול התאריך",

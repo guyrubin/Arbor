@@ -20,14 +20,26 @@
  * uid, email and grantId go, a date keeps only the role, and their usual-week line goes.
  * A rewrite that fails is queued in `householdAdultSweeps` (server-only: rules deny the
  * client) and retried by the phone-alerts job's run; the record is deleted once done.
+ *
+ * Every way a grant ends reaches it: the owner's revoke (queued BEFORE the revoke, so a failure
+ * leaves a retry, never nothing), the carer's own done, hand-back or "can't" (server/carer.ts),
+ * a grant that reaches its end date (sweepExpiredGrants, run by the phone-alerts job; a carer's
+ * end follows the live date), account deletion and child erase.
+ *
+ * The removal first records the adult in users/{owner}/scopeMigrations/departed (one-way keys,
+ * lib/familyPlan/model.ts withoutDeparted), so an owner's device that writes a row from an older
+ * copy, or a row that starts naming the adult while the rewrite runs, cannot keep them: the
+ * client's write filter drops them and a reader heals the row, as it does for an erased child.
+ * A co-parent who accepts a new grant is taken off the record (readmitAdult).
  */
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, erasedRecordAt, householdAfterChildErase, parseErased, pruneErased } from "../lib/scopeHomes.js";
-import { FAMILY_PLAN_COLLECTION, withoutAdult, type DepartingAdult } from "../lib/familyPlan/model.js";
+import { DEPARTED_ADULTS_DOC, FAMILY_PLAN_COLLECTION, addDeparted, parseDeparted, readmitDeparted, withoutAdult, type DepartingAdult } from "../lib/familyPlan/model.js";
 import { isShareActive, type ShareGrant } from "../sharing/shares.js";
-import { carerUid } from "../lib/familyPlan/carerView.js";
+import { carerEndsAt, carerUid } from "../lib/familyPlan/carerView.js";
+import { findPlanDate } from "./householdPlan.js";
 
 export interface ChildPlanErase {
   /** Household dates rewritten or removed. */
@@ -43,11 +55,22 @@ export interface HouseholdPlanLifecycle {
   eraseChild(ownerUid: string, childId: string): Promise<ChildPlanErase>;
   /** S3: the adult comes off the owner's household and old plan rows; returns rows rewritten. */
   removeAdult(ownerUid: string, adult: DepartingAdult): Promise<number>;
-  /** S3: a removal that failed, kept for a later run (throws when it cannot be kept). */
-  queueAdultSweep(ownerUid: string, adult: DepartingAdult): Promise<void>;
+  /** S3: a removal kept for a later run (throws when it cannot be kept); returns the record's id. */
+  queueAdultSweep(ownerUid: string, adult: DepartingAdult): Promise<string | void>;
+  /** S3: a queued removal that finished here (or is no longer due). */
+  clearSweep(id: string): Promise<void>;
+  /** S3: a co-parent who accepts a new grant is live again: off the owner's departed record. */
+  readmitAdult(ownerUid: string, uid: string): Promise<void>;
   /** Retries queued removals; returns how many finished. */
   runQueuedSweeps(limit?: number): Promise<{ done: number; failed: number }>;
+  /** S3: co-parent and carer grants that reached their end date take their adult off. */
+  sweepExpiredGrants(now?: number, limit?: number): Promise<{ grants: number; adults: number; queued: number }>;
 }
+
+/** A queued sweep this young is left alone: the revoke that queued it may still be running it. */
+export const SWEEP_GRACE_MS = 5 * 60_000;
+/** How far back the expiry sweep looks (a job down for longer still catches up within it). */
+export const EXPIRY_LOOKBACK_DAYS = 45;
 
 export const ADULT_SWEEPS_COLLECTION = "householdAdultSweeps";
 
@@ -150,40 +173,90 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     return { householdPlanDates, legacyPlanDates: legacy.docs.length };
   }
 
-  async removeAdult(ownerUid: string, adult: DepartingAdult): Promise<number> {
-    if (adult.uids.length + (adult.grantIds?.length ?? 0) === 0) return 0;
-    const refs: DocumentReference[] = [];
-    const collect = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => {
-      for (const d of docs) {
-        const row = { ...(d.data() as object), id: d.id } as Row;
-        if (withoutAdult(row, adult) !== row) refs.push(d.ref);
-      }
-    };
-    collect((await this.household(ownerUid).get()).docs);
-    // The old per-child rows not yet carried hold the same adults (a carry would bring them back).
-    for (const child of (await this.db.collection(`users/${ownerUid}/children`).get()).docs) {
-      collect((await this.db.collection(`users/${ownerUid}/children/${child.id}/${FAMILY_PLAN_COLLECTION}`).get()).docs);
-    }
-    let n = 0;
-    for (const ref of refs) if (await rewriteRow<Row>(this.db, ref, (row) => withoutAdult(row, adult))) n += 1;
-    return n;
+  private departedRef(ownerUid: string) {
+    return this.db.doc(`users/${ownerUid}/${SCOPE_MIGRATIONS_COLLECTION}/${DEPARTED_ADULTS_DOC}`);
   }
 
-  async queueAdultSweep(ownerUid: string, adult: DepartingAdult): Promise<void> {
-    await this.db.collection(ADULT_SWEEPS_COLLECTION).doc().set({
-      ownerUid, uids: [...adult.uids], grantIds: [...(adult.grantIds ?? [])], queuedAt: new Date().toISOString(),
+  async removeAdult(ownerUid: string, adult: DepartingAdult): Promise<number> {
+    if (adult.uids.length + (adult.grantIds?.length ?? 0) === 0) return 0;
+    // The departed record first (merged in one transaction): from here every up-to-date writer
+    // drops the adult, and a reader heals a row a stale writer puts them back on.
+    const record = this.departedRef(ownerUid);
+    await this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(record);
+      const nowIso = new Date().toISOString();
+      tx.set(record, { adults: addDeparted(parseDeparted(snap.exists ? snap.data() : null), adult, nowIso), at: nowIso });
+    });
+    const pass = async (): Promise<number> => {
+      const refs: DocumentReference[] = [];
+      const collect = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => {
+        for (const d of docs) {
+          const row = { ...(d.data() as object), id: d.id } as Row;
+          if (withoutAdult(row, adult) !== row) refs.push(d.ref);
+        }
+      };
+      collect((await this.household(ownerUid).get()).docs);
+      // The old per-child rows not yet carried hold the same adults (a carry would bring them back).
+      for (const child of (await this.db.collection(`users/${ownerUid}/children`).get()).docs) {
+        collect((await this.db.collection(`users/${ownerUid}/children/${child.id}/${FAMILY_PLAN_COLLECTION}`).get()).docs);
+      }
+      let n = 0;
+      for (const ref of refs) if (await rewriteRow<Row>(this.db, ref, (row) => withoutAdult(row, adult))) n += 1;
+      return n;
+    };
+    // A second pass catches a row that started naming the adult while the first one ran
+    // (the read above is not in the rewrite's transaction); later ones are the record's to heal.
+    const first = await pass();
+    return first + (first > 0 ? await pass() : 0);
+  }
+
+  async queueAdultSweep(ownerUid: string, adult: DepartingAdult): Promise<string> {
+    const ref = this.db.collection(ADULT_SWEEPS_COLLECTION).doc();
+    await ref.set({ ownerUid, uids: [...adult.uids], grantIds: [...(adult.grantIds ?? [])], queuedAt: new Date().toISOString() });
+    return ref.id;
+  }
+
+  async clearSweep(id: string): Promise<void> {
+    if (id) await this.db.collection(ADULT_SWEEPS_COLLECTION).doc(id).delete();
+  }
+
+  async readmitAdult(ownerUid: string, uid: string): Promise<void> {
+    const record = this.departedRef(ownerUid);
+    await this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(record);
+      if (!snap.exists) return;
+      const stored = parseDeparted(snap.data());
+      const next = readmitDeparted(stored, uid);
+      if (next !== stored) tx.set(record, { adults: next, at: new Date().toISOString() });
     });
   }
 
-  async runQueuedSweeps(limit = 20): Promise<{ done: number; failed: number }> {
+  /** The co-parent uids among `uids` who hold a live co-parent or carer grant from the owner again. */
+  private async stillLive(ownerUid: string, uids: readonly string[], now: number): Promise<Set<string>> {
+    const live = new Set<string>();
+    for (const uid of uids) {
+      if (uid.startsWith("carer:")) continue; // one grant, one carer: never re-granted
+      const snap = await this.db.collection("shares").where("ownerUid", "==", ownerUid).where("recipientUid", "==", uid).get();
+      if (snap.docs.some((d) => { const g = d.data() as ShareGrant; return (g.role === "co_parent" || g.role === "carer") && isShareActive(g, now); })) live.add(uid);
+    }
+    return live;
+  }
+
+  async runQueuedSweeps(limit = 20, now = Date.now()): Promise<{ done: number; failed: number }> {
     const snap = await this.db.collection(ADULT_SWEEPS_COLLECTION).limit(limit).get();
     let done = 0;
     let failed = 0;
     for (const d of snap.docs) {
-      const v = d.data() as { ownerUid?: unknown; uids?: unknown; grantIds?: unknown };
+      const v = d.data() as { ownerUid?: unknown; uids?: unknown; grantIds?: unknown; queuedAt?: unknown };
       const strings = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string" && !!s) : []);
+      // A revoke queues before it revokes and then runs the removal itself: leave it that long.
+      if (typeof v.queuedAt === "string" && now - Date.parse(v.queuedAt) < SWEEP_GRACE_MS) continue;
       try {
-        if (typeof v.ownerUid === "string" && v.ownerUid) await this.removeAdult(v.ownerUid, { uids: strings(v.uids), grantIds: strings(v.grantIds) });
+        if (typeof v.ownerUid === "string" && v.ownerUid) {
+          // An adult invited again and accepted since is live: only their old grants' rows go.
+          const live = await this.stillLive(v.ownerUid, strings(v.uids), now);
+          await this.removeAdult(v.ownerUid, { uids: strings(v.uids).filter((u) => !live.has(u)), grantIds: strings(v.grantIds) });
+        }
         await d.ref.delete();
         done += 1;
       } catch {
@@ -191,6 +264,41 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
       }
     }
     return { done, failed };
+  }
+
+  async sweepExpiredGrants(now = Date.now(), limit = 200): Promise<{ grants: number; adults: number; queued: number }> {
+    const nowIso = new Date(now).toISOString();
+    const since = new Date(now - EXPIRY_LOOKBACK_DAYS * 86_400_000).toISOString();
+    const snap = await this.db.collection("shares").where("expiresAt", ">=", since).where("expiresAt", "<", nowIso).orderBy("expiresAt").limit(limit).get();
+    const due: Array<{ grant: ShareGrant; ref: DocumentReference }> = [];
+    for (const d of snap.docs) {
+      const g = { ...(d.data() as ShareGrant), id: (d.data() as ShareGrant).id ?? d.id };
+      // A revoked co-parent grant was handled by the revoke (queued first). A carer grant the carer
+      // ended themselves is revoked in their own transaction (server/carer.ts): swept here too,
+      // so a removal that could not even be queued then still happens (it is idempotent).
+      if ((g.role !== "co_parent" && g.role !== "carer") || (g.role === "co_parent" && g.revokedAt) || (g as ShareGrant & { householdSweptAt?: string }).householdSweptAt || !g.ownerUid) continue;
+      if (g.role === "carer" && g.taskId) {
+        // A carer's access ends two days after the task's LIVE date (the owner may have moved it).
+        const row = (await findPlanDate(this.db, g.ownerUid, g.childId, g.taskId)).item;
+        const end = row ? carerEndsAt(row.date, g.createdAt) : null;
+        if (end && Date.parse(end) > now) continue;
+      }
+      due.push({ grant: g, ref: d.ref });
+    }
+    const byOwner = new Map<string, Array<{ grant: ShareGrant; ref: DocumentReference }>>();
+    for (const x of due) byOwner.set(x.grant.ownerUid, [...(byOwner.get(x.grant.ownerUid) ?? []), x]);
+    let adults = 0;
+    let queued = 0;
+    for (const [ownerUid, list] of byOwner) {
+      const all = (await this.db.collection("shares").where("ownerUid", "==", ownerUid).get()).docs.map((d) => ({ ...(d.data() as ShareGrant), id: (d.data() as ShareGrant).id ?? d.id }));
+      const leaving = adultsLeaving(list.map((x) => x.grant), all, now);
+      const r = await removeAdultsOrQueue(this, ownerUid, leaving);
+      adults += leaving.length;
+      queued += r.queued;
+      // Done (or queued): the grant is not swept again.
+      for (const x of list) await x.ref.set({ householdSweptAt: nowIso }, { merge: true });
+    }
+    return { grants: due.length, adults, queued };
   }
 }
 
@@ -213,6 +321,31 @@ export async function removeAdultsOrQueue(lifecycle: HouseholdPlanLifecycle, own
   return { rewritten, queued };
 }
 
+/**
+ * S3 (revoke, carer end): the removal is queued FIRST, then run, and its record cleared once it
+ * ran. A queue that cannot be written throws (the caller decides: the revoke answers 503 before
+ * revoking anything); a removal that fails stays queued for the phone-alerts run.
+ */
+export async function queueAdultRemovals(lifecycle: HouseholdPlanLifecycle, ownerUid: string, adults: readonly DepartingAdult[]): Promise<Array<{ adult: DepartingAdult; sweepId: string }>> {
+  const out: Array<{ adult: DepartingAdult; sweepId: string }> = [];
+  for (const adult of adults) out.push({ adult, sweepId: (await lifecycle.queueAdultSweep(ownerUid, adult)) || "" });
+  return out;
+}
+
+export async function runAdultRemovals(lifecycle: HouseholdPlanLifecycle, ownerUid: string, queued: ReadonlyArray<{ adult: DepartingAdult; sweepId: string }>): Promise<{ rewritten: number; left: number }> {
+  let rewritten = 0;
+  let left = 0;
+  for (const { adult, sweepId } of queued) {
+    try {
+      rewritten += await lifecycle.removeAdult(ownerUid, adult);
+      await lifecycle.clearSweep(sweepId);
+    } catch {
+      left += 1; // the queued record retries it
+    }
+  }
+  return { rewritten, left };
+}
+
 /** The production writer (Cloud Run ADC), connected on first use. */
 export function createHouseholdPlanLifecycle(config: ArborConfig): HouseholdPlanLifecycle {
   let real: FirestoreHouseholdPlanLifecycle | null = null;
@@ -228,6 +361,9 @@ export function createHouseholdPlanLifecycle(config: ArborConfig): HouseholdPlan
     eraseChild: (o, c) => get().eraseChild(o, c),
     removeAdult: (o, a) => get().removeAdult(o, a),
     queueAdultSweep: (o, a) => get().queueAdultSweep(o, a),
+    clearSweep: (id) => get().clearSweep(id),
+    readmitAdult: (o, u) => get().readmitAdult(o, u),
     runQueuedSweeps: (n) => get().runQueuedSweeps(n),
+    sweepExpiredGrants: (now, n) => get().sweepExpiredGrants(now, n),
   };
 }

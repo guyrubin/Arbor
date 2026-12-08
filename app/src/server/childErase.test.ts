@@ -86,7 +86,10 @@ describe("H05 S2/S3 · the household plan in the server erase", () => {
     eraseChild: async () => { calls.push("plan:dates"); return { householdPlanDates: 2, legacyPlanDates: 1 }; },
     removeAdult: async () => { calls.push("plan:adult"); return 3; },
     queueAdultSweep: async () => { calls.push("plan:queue"); },
+    clearSweep: async () => undefined,
+    readmitAdult: async () => undefined,
     runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
+    sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
     ...over,
   });
   const grant = (id: string, childId: string) => ({ id, ownerUid: "u1", childId, role: "co_parent", recipientUid: "co-1", recipientEmail: "co@example.test", revokedAt: null, expiresAt: null }) as never;

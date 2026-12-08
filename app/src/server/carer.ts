@@ -21,6 +21,8 @@ import express from "express";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
+import { departingAdultOf, queueAdultRemovals, runAdultRemovals, type HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
+import { logger } from "./logger.js";
 import { buildGrant, canAcceptCarer, type ShareGrant, type ShareStore } from "../sharing/shares.js";
 import { dayKey, isDay, type FamilyPlanDate } from "../lib/familyPlan/model.js";
 import { findPlanDate } from "./householdPlan.js";
@@ -94,7 +96,7 @@ export class FirestoreCarerSource implements CarerSource {
   }
 }
 
-export function createCarerRouter(deps: { config: ArborConfig; shareStore: ShareStore; requireOwnership: express.RequestHandler; source?: CarerSource | null }) {
+export function createCarerRouter(deps: { config: ArborConfig; shareStore: ShareStore; requireOwnership: express.RequestHandler; source?: CarerSource | null; householdPlan?: HouseholdPlanLifecycle }) {
   const router = express.Router();
   const source = deps.source !== undefined ? deps.source : deps.config.memoryAdapter === "firestore" ? new FirestoreCarerSource(deps.config) : null;
   const identity = (req: express.Request): Identity => {
@@ -197,7 +199,25 @@ export function createCarerRouter(deps: { config: ArborConfig; shareStore: Share
       try {
         if (!source) throw new Error("unavailable");
         const grant = res.locals.carerGrant as ShareGrant;
-        const task = await source.mutate(grant, identity(req), change(req, new Date().toISOString()));
+        // Whether the committed attempt ended the task (the transaction may run `change` again).
+        let ended = false;
+        const apply = change(req, new Date().toISOString());
+        const task = await source.mutate(grant, identity(req), (item) => {
+          const outcome = apply(item);
+          ended = !("error" in outcome) && !!outcome.ends;
+          return outcome;
+        });
+        // H05 S3: done, handed back or "can't": the carer's grant ended, so the owner's
+        // household plan forgets them (queued first; a failure stays queued for the next run).
+        if (ended && !grant.revokedAt && deps.householdPlan) {
+          try {
+            const pending = await queueAdultRemovals(deps.householdPlan, grant.ownerUid, [departingAdultOf([grant])]);
+            await runAdultRemovals(deps.householdPlan, grant.ownerUid, pending);
+          } catch (err: any) {
+            // The expiry sweep still finds the grant once its end date passes.
+            logger.error("Carer task ended: household plan removal not queued", undefined, { errorMessage: err?.message });
+          }
+        }
         res.json(task);
       } catch (err) { fail(res, err); }
     };

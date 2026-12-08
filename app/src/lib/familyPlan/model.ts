@@ -89,7 +89,9 @@ export type FamilyPlanHistoryKind =
   | "prep_added"
   | "done"
   | "cancelled"
-  | "edited";
+  | "edited"
+  /** H05 S3: the adult who had an open date left the family plan; it is open again (no actor). */
+  | "left";
 
 export interface FamilyPlanHistory {
   at: string;
@@ -664,7 +666,7 @@ const departs = (adult: DepartingAdult, uid: unknown, grantId: unknown): boolean
  * them is closed (nobody is left to answer it). The same object when the row never named them,
  * so running it twice is a no-op. Pure.
  */
-export function withoutAdult<T extends { id: string }>(row: T, adult: DepartingAdult, opts: { keepStatus?: boolean } = {}): T {
+export function withoutAdult<T extends { id: string }>(row: T, adult: DepartingAdult, opts: { keepStatus?: boolean; today?: string; nowIso?: string } = {}): T {
   if (!row || typeof row !== "object" || adult.uids.length + (adult.grantIds?.length ?? 0) === 0) return row;
   if (isUsualWeek(row)) {
     const usual = { ...row.usual };
@@ -679,8 +681,18 @@ export function withoutAdult<T extends { id: string }>(row: T, adult: DepartingA
   let changed = false;
   const patch: Partial<FamilyPlanDate> = {};
   const h = item.holder;
+  const lines: FamilyPlanHistory[] = [];
   if (h && departs(adult, h.uid, h.grantId)) {
-    patch.holder = { uid: FORMER_ADULT_UID, role: h.role };
+    // Past dates keep only the role ("a co-parent had it"). An open date still ahead is open
+    // again (nobody yet), so the owner is asked to find cover: a holder who left covers nothing.
+    // The export (keepStatus) describes the row as it was and clears nothing.
+    const today = opts.today ?? dayKey(new Date());
+    if (!opts.keepStatus && item.status === "open" && item.date >= today) {
+      patch.holder = null;
+      lines.push({ at: opts.nowIso ?? new Date().toISOString(), kind: "left", version: item.version });
+    } else {
+      patch.holder = { uid: FORMER_ADULT_UID, role: h.role };
+    }
     changed = true;
   }
   const r = item.request;
@@ -716,6 +728,7 @@ export function withoutAdult<T extends { id: string }>(row: T, adult: DepartingA
     patch.createdBy = FORMER_ADULT_UID;
     changed = true;
   }
+  if (lines.length) patch.history = [...(patch.history ?? item.history ?? []), ...lines].slice(-HISTORY_MAX);
   return changed ? ({ ...row, ...patch } as T) : row;
 }
 
@@ -727,6 +740,113 @@ export function householdWithoutAdult<T extends { id: string }>(rows: readonly T
     if (next !== row) out.push(next);
   }
   return out;
+}
+
+/* ── H05 S3: the departed-adults record ──────────────────────────────────────
+   A removal rewrites the rows the server reads, but an owner's device writes a
+   household row WHOLE from its own copy (an offline edit, an Undo, an Ask sheet
+   showing an old roster, a carry or merge of an older copy) and would put the
+   adult back. So the removal first records the adult in
+   users/{owner}/scopeMigrations/departed, as the erase record does for a child:
+   every signed-in household write passes it (householdRowForWrite), a carry reads
+   it in its transaction, and a reader holding it heals a row that names a departed
+   adult again. The record keeps no uid or grant id: each is a one-way key
+   (departedKey), matched against the ids a row names. A co-parent who accepts a
+   new grant is taken off the record again (their uid is live). */
+
+export const DEPARTED_ADULTS_DOC = "departed";
+/** Entries older than this are dropped at the next write (an offline device is back well before). */
+export const DEPARTED_KEEP_DAYS = 180;
+
+/** Departed key → when the adult left (ISO). */
+export type DepartedAdults = Record<string, string>;
+
+/** cyrb53: a small synchronous one-way hash (53 bits), so client and server key ids alike. */
+function hash53(text: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/** The record's key for a uid (`u`) or a grant id (`g`). */
+export const departedKey = (kind: "u" | "g", id: string): string => `${kind}${hash53(`${kind}:${id}`)}`;
+
+/** The keys an adult leaves in the record. */
+export function departedKeysOf(adult: DepartingAdult): string[] {
+  return [
+    ...adult.uids.filter((u) => !!u).map((u) => departedKey("u", u)),
+    ...(adult.grantIds ?? []).filter((g) => !!g).map((g) => departedKey("g", g)),
+  ];
+}
+
+/** Parse the stored record `{ adults: { key: iso }, at }`; anything else reads as empty. */
+export function parseDeparted(data: unknown): DepartedAdults {
+  const obj = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  const raw = obj && obj.adults && typeof obj.adults === "object" && !Array.isArray(obj.adults) ? (obj.adults as Record<string, unknown>) : null;
+  const out: DepartedAdults = {};
+  if (!raw) return out;
+  for (const [k, at] of Object.entries(raw)) if (k && typeof at === "string") out[k] = at;
+  return out;
+}
+
+/** The record with `adult` added and entries older than DEPARTED_KEEP_DAYS dropped. Pure. */
+export function addDeparted(stored: Readonly<DepartedAdults>, adult: DepartingAdult, nowIso: string): DepartedAdults {
+  const floor = Date.parse(nowIso) - DEPARTED_KEEP_DAYS * 86_400_000;
+  const out: DepartedAdults = {};
+  for (const [k, at] of Object.entries(stored)) if (!(Date.parse(at) < floor)) out[k] = at;
+  for (const k of departedKeysOf(adult)) out[k] = nowIso;
+  return out;
+}
+
+/** The record without a uid that is live again (a co-parent who accepted a new grant). Pure. */
+export function readmitDeparted(stored: Readonly<DepartedAdults>, uid: string): DepartedAdults {
+  const key = departedKey("u", uid);
+  if (!(key in stored)) return stored as DepartedAdults;
+  const { [key]: _gone, ...rest } = stored;
+  return rest;
+}
+
+/** Every uid and grant id a row names (any adult; the empty former-adult mark excluded). */
+function adultsNamedIn(row: unknown): DepartingAdult {
+  const uids = new Set<string>();
+  const grantIds = new Set<string>();
+  const add = (u: unknown) => { if (typeof u === "string" && u) uids.add(u); };
+  const grant = (g: unknown) => { if (typeof g === "string" && g) grantIds.add(g); };
+  if (isUsualWeek(row)) {
+    for (const u of Object.keys(row.usual)) add(u);
+    add(row.updatedBy);
+  } else if (isPlanDate(row)) {
+    add(row.holder?.uid);
+    grant(row.holder?.grantId);
+    add(row.request?.toUid);
+    add(row.request?.fromUid);
+    grant(row.request?.grantId);
+    for (const l of row.history ?? []) { add(l?.by); add(l?.who); }
+    add(row.createdBy);
+  }
+  return { uids: [...uids], grantIds: [...grantIds] };
+}
+
+/**
+ * One row as a writer may store it once the record's adults are gone (withoutAdult for each
+ * departed id the row names). The same object when it names none, so a heal never loops. Pure.
+ */
+export function withoutDeparted<T extends { id: string }>(row: T, record: Readonly<DepartedAdults> | undefined, opts: { today?: string; nowIso?: string } = {}): T {
+  if (!row || typeof row !== "object" || !record || Object.keys(record).length === 0) return row;
+  const named = adultsNamedIn(row);
+  const gone: DepartingAdult = {
+    uids: named.uids.filter((u) => departedKey("u", u) in record),
+    grantIds: (named.grantIds ?? []).filter((g) => departedKey("g", g) in record),
+  };
+  if (gone.uids.length + (gone.grantIds?.length ?? 0) === 0) return row;
+  return withoutAdult(row, gone, opts);
 }
 
 /* ── H05 S4 (B-GA-09): one child's export of the household plan ───────────── */

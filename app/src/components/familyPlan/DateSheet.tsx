@@ -103,6 +103,7 @@ function historyText(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCo
     case "done": return c.history.done(who(h.by));
     case "cancelled": return c.history.cancelled(who(h.by));
     case "edited": return c.history.edited(who(h.by));
+    case "left": return c.history.left;
   }
 }
 

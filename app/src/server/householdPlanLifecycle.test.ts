@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => ({ __server: true }) }, getFirestore: vi.fn() }));
 
-import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, removeAdultsOrQueue, ADULT_SWEEPS_COLLECTION } from "./householdPlanLifecycle";
-import { createDate, setUsualWeek, type FamilyPlanDate } from "../lib/familyPlan/model";
+import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, removeAdultsOrQueue, ADULT_SWEEPS_COLLECTION, SWEEP_GRACE_MS } from "./householdPlanLifecycle";
+import { createDate, departedKey, parseDeparted, setUsualWeek, type FamilyPlanDate } from "../lib/familyPlan/model";
 import type { ShareGrant } from "../sharing/shares";
 
 const docs = new Map<string, Record<string, unknown>>();
@@ -18,15 +18,20 @@ let autoId = 0;
 const parentOf = (p: string) => p.split("/").slice(0, -1).join("/");
 const ref = (path: string): any => ({
   path, id: path.split("/").at(-1),
+  collection: (sub: string) => col(`${path}/${sub}`),
   get: async () => ({ exists: docs.has(path), data: () => docs.get(path) }),
-  set: async (d: Record<string, unknown>) => { if (failWrites) throw new Error("synthetic write failure"); docs.set(path, d); },
+  set: async (d: Record<string, unknown>, o?: { merge?: boolean }) => { if (failWrites) throw new Error("synthetic write failure"); docs.set(path, o?.merge ? { ...(docs.get(path) ?? {}), ...d } : d); },
   delete: async () => { docs.delete(path); },
 });
-const col = (path: string, lim = Infinity): any => ({
+type Filter = (d: Record<string, unknown>) => boolean;
+const ops: Record<string, (a: any, b: any) => boolean> = { "==": (a, b) => a === b, "<": (a, b) => a != null && a < b, ">=": (a, b) => a != null && a >= b };
+const col = (path: string, lim = Infinity, filters: Filter[] = []): any => ({
   doc: (id?: string) => ref(`${path}/${id ?? `auto-${++autoId}`}`),
-  limit: (n: number) => col(path, n),
+  limit: (n: number) => col(path, n, filters),
+  orderBy: () => col(path, lim, filters),
+  where: (field: string, op: string, value: unknown) => col(path, lim, [...filters, (d) => ops[op](d[field], value)]),
   get: async () => {
-    const hits = [...docs.keys()].filter((p) => parentOf(p) === path).sort().slice(0, lim);
+    const hits = [...docs.keys()].filter((p) => parentOf(p) === path && filters.every((f) => f(docs.get(p)!))).sort().slice(0, lim);
     return { docs: hits.map((p) => ({ id: p.split("/").at(-1), ref: ref(p), data: () => docs.get(p) })) };
   },
 });
@@ -44,7 +49,7 @@ const ISO = "2026-12-01T09:00:00.000Z";
 const OWNER = "synthetic-owner";
 const CO = "synthetic-co";
 const date = (id: string, extra: Partial<FamilyPlanDate> = {}) => {
-  const { id: _id, ...row } = { ...createDate({ id, kind: "event", title: "Synthetic date", date: "2026-12-10", origin: "manual" }, OWNER, ISO), ...extra };
+  const { id: _id, ...row } = { ...createDate({ id, kind: "event", title: "Synthetic date", date: "2020-12-10", origin: "manual" }, OWNER, ISO), ...extra };
   return row as unknown as Record<string, unknown>;
 };
 const home = `users/${OWNER}/householdPlanDates`;
@@ -93,6 +98,24 @@ describe("H05 S3 · an adult leaves the household plan", () => {
     expect((docs.get(`${home}/usual-week`) as { usual: Record<string, string> }).usual).toEqual({ [OWNER]: "Mornings" });
     expect(JSON.stringify([...docs.values()])).not.toMatch(/synthetic-co|co@example/);
     expect(await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g1"] })).toBe(0);
+    // The departed record holds one-way keys only.
+    const record = docs.get(`users/${OWNER}/scopeMigrations/departed`);
+    expect(Object.keys(parseDeparted(record)).sort()).toEqual([departedKey("g", "g1"), departedKey("u", CO)].sort());
+    expect(JSON.stringify(record)).not.toMatch(/synthetic-co|"g1"/);
+  });
+
+  it("an open date ahead that the adult held is open again (nobody yet)", async () => {
+    docs.set(`${home}/ahead`, date("ahead", { date: "2099-01-10", holder: { uid: CO, role: "co_parent", email: "co@example.test", grantId: "g1" } }));
+    await new FirestoreHouseholdPlanLifecycle(db).removeAdult(OWNER, { uids: [CO], grantIds: ["g1"] });
+    expect(docs.get(`${home}/ahead`)?.holder).toBeNull();
+    expect((docs.get(`${home}/ahead`)?.history as Array<{ kind: string }>).at(-1)?.kind).toBe("left");
+  });
+
+  it("a co-parent who accepts a new grant is taken off the departed record", async () => {
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g1"] });
+    await life.readmitAdult(OWNER, CO);
+    expect(Object.keys(parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`)))).toEqual([departedKey("g", "g1")]);
   });
 
   it("revoke: only the LAST live grant to the adult takes them off (two children: revoking one clears nothing)", () => {
@@ -115,9 +138,42 @@ describe("H05 S3 · an adult leaves the household plan", () => {
     const failing = { ...life, removeAdult: async () => { throw new Error("synthetic"); }, queueAdultSweep: life.queueAdultSweep.bind(life) } as unknown as FirestoreHouseholdPlanLifecycle;
     expect(await removeAdultsOrQueue(failing, OWNER, [{ uids: [CO] }])).toEqual({ rewritten: 0, queued: 1 });
     expect([...docs.keys()].filter((p) => p.startsWith(`${ADULT_SWEEPS_COLLECTION}/`))).toHaveLength(1);
-    expect(await life.runQueuedSweeps()).toEqual({ done: 1, failed: 0 });
+    // Left alone within the grace (the revoke that queued it may still be running it), then done.
+    expect(await life.runQueuedSweeps()).toEqual({ done: 0, failed: 0 });
+    expect(await life.runQueuedSweeps(20, Date.now() + SWEEP_GRACE_MS + 1)).toEqual({ done: 1, failed: 0 });
     expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
     expect([...docs.keys()].filter((p) => p.startsWith(`${ADULT_SWEEPS_COLLECTION}/`))).toHaveLength(0);
+  });
+
+  it("a queued sweep spares an adult invited again and accepted since (their uid), still clearing the old grant's rows", async () => {
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", grantId: "g-old" } }));
+    docs.set(`shares/g-new`, grant("g-new", "kid-a") as unknown as Record<string, unknown>);
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    await life.queueAdultSweep(OWNER, { uids: [CO], grantIds: ["g-old"] });
+    expect(await life.runQueuedSweeps(20, Date.now() + SWEEP_GRACE_MS + 1)).toEqual({ done: 1, failed: 0 });
+    // Matched by the old grant id, so the date still loses them; the uid is not recorded departed.
+    expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
+    expect(Object.keys(parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`)))).toEqual([departedKey("g", "g-old")]);
+  });
+
+  it("expiry: a co-parent grant past its end date and a carer whose task ended take their adult off; a carer whose date moved later stays; each grant is swept once", async () => {
+    const now = Date.parse("2026-12-08T12:00:00.000Z");
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", grantId: "g-co" } }));
+    docs.set(`${home}/c1`, date("c1", { date: "2026-12-01", holder: { uid: "carer:g-c1", role: "carer", grantId: "g-c1" } }));
+    docs.set(`${home}/c2`, date("c2", { date: "2099-01-10", holder: { uid: "carer:g-c2", role: "carer", grantId: "g-c2" } }));
+    docs.set(`shares/g-co`, grant("g-co", "kid-a", { expiresAt: "2026-12-07T00:00:00.000Z" }) as unknown as Record<string, unknown>);
+    // Ended by the carer ("Picked up": revoked in their own transaction), end date passed.
+    docs.set(`shares/g-c1`, grant("g-c1", "kid-a", { role: "carer", recipientUid: "carer-account", taskId: "c1", expiresAt: "2026-12-03T00:00:00.000Z", revokedAt: "2026-12-01T18:00:00.000Z" }) as unknown as Record<string, unknown>);
+    // Stored end passed, but the owner moved the date later: the live end is ahead.
+    docs.set(`shares/g-c2`, grant("g-c2", "kid-a", { role: "carer", recipientUid: "carer-account-2", taskId: "c2", createdAt: "2026-12-06T00:00:00.000Z", expiresAt: "2026-12-07T00:00:00.000Z" }) as unknown as Record<string, unknown>);
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    expect(await life.sweepExpiredGrants(now)).toEqual({ grants: 2, adults: 2, queued: 0 });
+    expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
+    expect(docs.get(`${home}/c1`)?.holder).toEqual({ uid: "", role: "carer" });
+    expect(docs.get(`${home}/c2`)?.holder).toMatchObject({ uid: "carer:g-c2" });
+    expect(docs.get(`shares/g-co`)?.householdSweptAt).toBeTruthy();
+    expect(await life.sweepExpiredGrants(now)).toEqual({ grants: 0, adults: 0, queued: 0 });
   });
 
   it("a queue that cannot be written throws (the caller keeps the grants for a retry)", async () => {

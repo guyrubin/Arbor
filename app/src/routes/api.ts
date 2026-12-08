@@ -86,7 +86,7 @@ import { logger, requestIdOf } from "../server/logger.js";
 import { requireChildOwnership } from "../server/requireChildOwnership.js";
 import { createBookAssetsRouter, defaultBookAssetBucket, type BookAssetBucket } from "../server/bookAssets.js";
 import { childEraseTotal, eraseChildServerData, type ChildEraseStores } from "../server/childErase.js";
-import { adultsLeaving, createHouseholdPlanLifecycle, removeAdultsOrQueue } from "../server/householdPlanLifecycle.js";
+import { adultsLeaving, createHouseholdPlanLifecycle, queueAdultRemovals, runAdultRemovals } from "../server/householdPlanLifecycle.js";
 import { ChildErasedError } from "../families/familyService.js";
 import { createBookAssetsDocStore, createBookSheetRouter } from "../server/bookSheet.js";
 import { createPlansRouter } from "../server/plans.js";
@@ -596,11 +596,11 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   const requireEraseOwnership = memoryStore.mayEraseChild
     ? requireChildOwnership({ ownsChild: (uid: string, childId: string) => memoryStore.mayEraseChild!(uid, childId) })
     : requireOwnership;
-  router.use(createCoParentRouter({ config, shareStore, requireOwnership }));
+  router.use(createCoParentRouter({ config, shareStore, requireOwnership, householdPlan }));
   // Family plan v1: a co-parent answers a request on the same live grant.
   router.use(createFamilyPlanCoParentRouter({ config, shareStore }));
   // H36 (Release 2): a carer sees one ask, its instructions and "Picked up"; access ends with the task.
-  router.use(createCarerRouter({ config, shareStore, requireOwnership }));
+  router.use(createCarerRouter({ config, shareStore, requireOwnership, householdPlan }));
   // B-BOOK release: a child's private book files (hero sheet, prints, narration)
   // — read only through this owner-checked proxy (server/bookAssets.ts).
   // K2: the sandbox (MEMORY_ADAPTER=local, no Firebase) keeps them in a
@@ -944,21 +944,35 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   router.delete("/shares/:id", async (req, res) => {
     const { uid } = actorOf(req);
     try {
-      const revoked = await shareStore.revoke(req.params.id, uid);
-      if (!revoked) {
-        res.status(404).json({ error: "Share not found or not yours to revoke" });
-        return;
-      }
-      // H05 S3 (i): the adult's last live grant from this owner ended, so the household plan
-      // forgets them (uid, email, usual-week line; past dates keep the role). Best effort:
-      // a failure is queued for the next run, never a failed revoke.
+      // H05 S3 (i): when this is the adult's last live grant from this owner, the household plan
+      // forgets them (uid, email, usual-week line; past dates keep the role; open dates ahead are
+      // open again). The removal is queued BEFORE the revoke: a grant list or queue that cannot be
+      // read or written fails the revoke (503, nothing revoked, the owner retries), and once the
+      // grant is revoked the removal either runs here or stays queued for the phone-alerts run.
+      let pending: Awaited<ReturnType<typeof queueAdultRemovals>> = [];
       if (householdPlan) {
         try {
           const all = await shareStore.listByOwner(uid, undefined, { includeInactive: true });
-          await removeAdultsOrQueue(householdPlan, uid, adultsLeaving([revoked], all));
+          const target = all.find((g) => g.id === req.params.id);
+          if (target && !target.revokedAt) {
+            const ending = { ...target, revokedAt: new Date().toISOString() };
+            pending = await queueAdultRemovals(householdPlan, uid, adultsLeaving([ending], all.map((g) => (g.id === ending.id ? ending : g))));
+          }
         } catch (err: any) {
-          logger.error("Share revoke: household plan not cleared", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
+          logger.error("Share revoke: household plan removal could not be queued", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
+          res.status(503).json({ error: "Share revoke unavailable, try again" });
+          return;
         }
+      }
+      const revoked = await shareStore.revoke(req.params.id, uid);
+      if (!revoked) {
+        for (const p of pending) await householdPlan!.clearSweep(p.sweepId).catch(() => undefined);
+        res.status(404).json({ error: "Share not found or not yours to revoke" });
+        return;
+      }
+      if (householdPlan && pending.length) {
+        const r = await runAdultRemovals(householdPlan, uid, pending);
+        if (r.left) logger.error("Share revoke: household plan removal left queued", undefined, { requestId: requestIdOf(req), left: r.left });
       }
       res.json(revoked);
     } catch (error: any) {
@@ -5434,8 +5448,15 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
     }
     try {
       planDates = planDates ?? createPlanDateSource(config);
-      // H05 S3: household-plan removals of a departed adult that failed earlier, retried here.
+      // H05 S3: co-parent and carer grants that reached their end date take their adult off the
+      // household plan, then removals that failed earlier are retried here.
       if (householdPlan && req.query.dryRun !== "1" && req.query.dryRun !== "true") {
+        try {
+          const expired = await householdPlan.sweepExpiredGrants();
+          if (expired.grants > 0) logger.info("Household expired grants swept", { requestId: requestIdOf(req), ...expired });
+        } catch (err: any) {
+          logger.error("Household expired-grant sweep failed", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
+        }
         try {
           const sweeps = await householdPlan.runQueuedSweeps();
           if (sweeps.done + sweeps.failed > 0) logger.info("Household adult sweeps ran", { requestId: requestIdOf(req), ...sweeps });
