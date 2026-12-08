@@ -25,6 +25,10 @@ import {
   type RoutineStepResult,
 } from "../../lib/routineTemplates";
 import type { ActionPlan, RoutineOfflineTick } from "../../types";
+import { routineSlot } from "../companion/togetherRhythm";
+import { ROUTINE_SEQUENCE_COPY } from "./routineSequenceCopy";
+import { compactIndices, historyDays, sequenceStates, type SequenceSelection, type StepState } from "./routineSequenceModel";
+import "./routineSequence.css";
 
 /* ════════════════════════════════════════════════════════════════════════════
    RoutineRunBoard — v3 FEAT-07: a routine plan runs again every day.
@@ -113,9 +117,20 @@ function routineTitle(plan: ActionPlan, lang: "en" | "he"): string {
 
 /** V15 IA-04: what the host may hang under the current step (its quiet "why" door). */
 export type RoutineCurrentStep = { index: number; text: string; day: string };
+/** V15 lane B2: the step the sequence's inspector shows, with its state on the day it shows. */
+export type RoutineSelectedStep = RoutineCurrentStep & { state: StepState };
 
-export default function RoutineRunBoard({ plan, primaryProps, now, variant = "board", doneLabel, focusCurrent = false, currentAside }: {
+export default function RoutineRunBoard({ plan, primaryProps, now, variant = "board", doneLabel, focusCurrent = false, currentAside, header = false, who, selection, onSelect, stepAside }: {
   plan: ActionPlan;
+  /** V15 lane B2: the object's day/instance header (part of day, template time, steps, date, who). */
+  header?: boolean;
+  /** V15 lane B2: who runs it, when the host has a record of that (else "Not assigned"). */
+  who?: React.ReactNode;
+  /** V15 lane B2: the selected step and the day the sequence shows (host-held, e.g. in the address); absent → board-held. */
+  selection?: SequenceSelection;
+  onSelect?: (next: SequenceSelection) => void;
+  /** V15 lane B2: the host's doors for a selected step that is not the step now (its why read, Ask). */
+  stepAside?: (step: RoutineSelectedStep) => React.ReactNode;
   /** V15 IA-04: move focus to the current-step block once, on mount (a return only, never a normal open). */
   focusCurrent?: boolean;
   /** V15 IA-04: a quiet secondary control under the current step (the host's "why" door). */
@@ -134,6 +149,10 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   /** V15 slice B: the step this board's current-step control last marked (its Undo reverses exactly that). */
   const [marked, setMarked] = useState<{ planId: string; day: string; idx: number; text: string; attempt: number } | null>(null);
+  /** V15 lane B2: the selection when no host holds it, and the sequence's compact/full state. */
+  const [ownSelection, setOwnSelection] = useState<SequenceSelection>({ step: null, day: null });
+  const [collapsed, setCollapsed] = useState(false);
+  const paneId = useId();
   const dayHeadingId = useId();
   const currentRef = useRef<HTMLElement | null>(null);
   // V15 IA-04: back from a "why" read, focus lands on the step the parent left,
@@ -303,8 +322,49 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
   const nextOpen = firstOpen < 0 ? -1 : steps.findIndex((_, i) => i > firstOpen && !ticked.includes(i));
 
   const focus = variant === "focus";
+
+  // ── V15 lane B2: the routine as a sequence object ─────────────────────────
+  // Every state below reads the board's own view of today (the same ticks the
+  // list always drew) or, for an earlier day, the plan AS STORED. The strip is
+  // drawn only when the record reaches an earlier day.
+  const lang = uiLang === "he" ? "he" : "en";
+  const sq = ROUTINE_SEQUENCE_COPY[lang];
+  const routineId = routineIdOfPlan(plan);
+  const template = routineId === null ? undefined : ROUTINES.find((r) => r.id === routineId);
+  const history = focus ? [] : historyDays(stored, day);
+  const sel = selection ?? ownSelection;
+  const viewDay = sel.day && sel.day !== day && history.some((h) => h.day === sel.day && h.marks !== null) ? sel.day : day;
+  const today = viewDay === day;
+  const viewMarks = today ? ticked : routineRunToday(stored, viewDay);
+  const states = sequenceStates(steps.length, viewMarks, today);
+  const selStep = sel.step !== null && sel.step >= 0 && sel.step < steps.length ? sel.step : null;
+  // Today, the step now (or no choice) is shown by the current-step block itself.
+  const showCurrent = today && (selStep === null || selStep === firstOpen || (firstOpen < 0 && selStep === null));
+  const picked = selStep ?? (today && firstOpen >= 0 ? firstOpen : null);
+  const shown = collapsed ? compactIndices(states) : steps.map((_, i) => i);
+  const select = (next: SequenceSelection) => {
+    if (onSelect) onSelect(next); else setOwnSelection(next);
+    // On a phone the inspector sits above the sequence: bring it into view (no smooth scroll under reduced motion).
+    try {
+      const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (typeof window !== "undefined") window.requestAnimationFrame?.(() => currentRef.current?.scrollIntoView?.({ block: "nearest", behavior: reduce ? "auto" : "smooth" }));
+    } catch { /* no layout here */ }
+  };
+  const pick = (i: number) => select({ step: today && i === firstOpen ? null : i, day: today ? null : viewDay });
+  const dateOf = (key: string, withToday = false) => {
+    const [y, m, d] = key.split("-").map(Number);
+    const at = new Date(y, (m || 1) - 1, d || 1);
+    const [ty, tm, td] = day.split("-").map(Number);
+    return fmtDayV10(at, lang, withToday ? at : new Date(ty, (tm || 1) - 1, td || 1));
+  };
+  const viewLabel = today ? dayLabel : dateOf(viewDay);
+  const stateWord = (st: StepState) => (today
+    ? st === "done" ? sq.state.done : st === "current" ? sq.state.current : sq.state.upcoming
+    : st === "done" ? sq.state.doneThen : sq.state.unmarkedThen);
+  const partOfDay = template ? sq.part[routineSlot(template.id)] : null;
+  const templateTime = template ? localized(template.time, lang) : plan.routineSchedule?.time ?? null;
   return (
-    <div data-testid="routine-run-board" data-variant={focus ? "focus" : undefined} className="space-y-3">
+    <div data-testid="routine-run-board" data-variant={focus ? "focus" : undefined} className={focus ? "space-y-3" : "rs space-y-3"}>
       {focus ? (
         <ol className="nh-rf-steps" aria-label={t("elev.plans.routineRun.title")}>
           {steps.map((text, i) => {
@@ -326,8 +386,46 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
           <Icon name="check" size={19} />{doneLabel ?? t("elev.plans.routineRun.title")}
         </button>
       )}
-      {!focus && (
-        <section ref={currentRef} data-testid="routine-run-current" tabIndex={-1} aria-labelledby={dayHeadingId} className="space-y-2 rounded-2xl px-4 py-3"
+      {!focus && header && (
+        <header className="rs-head" data-testid="routine-seq-head">
+          <p className="rs-meta" data-testid="routine-seq-meta">{sq.meta(partOfDay, templateTime, total)}</p>
+          <dl className="rs-facts">
+            <div className="rs-fact"><dt><Icon name="today" size={16} /><span className="sr-only">{sq.date}</span></dt><dd data-testid="routine-seq-date">{t("elev.plans.routineRun.current.day", { date: dayLabel })}</dd></div>
+            <div className="rs-fact"><dt><Icon name="person" size={16} /><span>{sq.who}</span></dt><dd data-testid="routine-seq-who">{who ?? sq.notAssigned}</dd></div>
+          </dl>
+        </header>
+      )}
+      {!focus && history.length > 0 && (
+        <nav className="rs-days" aria-label={sq.lookBack} data-testid="routine-seq-days">
+          <div className="rs-days-head"><b>{sq.lookBack}</b><span>{sq.lookBackNote}</span></div>
+          <ol className="rs-days-row">
+            {history.map((h) => {
+              const [y, m, d] = h.day.split("-").map(Number);
+              const at = new Date(y, (m || 1) - 1, d || 1);
+              let wd = "";
+              try { wd = at.toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", { weekday: "short" }); } catch { /* no Intl */ }
+              const on = h.day === viewDay;
+              return (
+                <li key={h.day}>
+                  <button type="button" className="rs-day" data-testid={`routine-seq-day-${h.day}`} aria-pressed={on} disabled={h.marks === null}
+                    aria-label={sq.dayAria(h.isToday ? dayLabel : dateOf(h.day), h.marks === null ? null : h.marks.length)}
+                    onClick={() => select({ step: selStep, day: h.isToday ? null : h.day })}>
+                    <span className="rs-day-wd" aria-hidden="true">{wd}</span>
+                    <span className="rs-day-n" aria-hidden="true">{d}</span>
+                    <span className="rs-day-dots" aria-hidden="true">
+                      {h.marks === null ? <i className="none" /> : steps.map((_, i) => <i key={i} className={h.marks!.includes(i) ? "d" : undefined} />)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
+      {!focus && <div className="rs-grid" data-view={today ? "today" : "past"}>
+      <div className="rs-pane" id={paneId}>
+      {showCurrent && (
+        <section ref={currentRef} data-testid="routine-run-current" tabIndex={-1} aria-labelledby={dayHeadingId} className="rs-current space-y-2 rounded-2xl px-4 py-3"
           style={{ background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)" }}>
           <p id={dayHeadingId} data-testid="routine-run-current-day" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.current.day", { date: dayLabel })}</p>
           {firstOpen >= 0 && (
@@ -352,44 +450,91 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
           )}
         </section>
       )}
-      {!focus && <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{t("elev.plans.routineRun.title")}</h3>
-        <p data-testid="routine-run-count" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.today", { done, left })}</p>
-      </div>}
-      {!focus && <ol className="space-y-2" aria-label={t("elev.plans.routineRun.title")}>
-        {steps.map((text, i) => {
-          const on = ticked.includes(i);
-          return (
-            <li key={i}>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={on}
-                data-testid={`routine-run-step-${i}`}
-                onClick={() => { setMarked(null); setStep(i, !on); }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start t-base"
-                style={{
-                  minBlockSize: "var(--touch-min)",
-                  background: on ? "var(--arbor-paper-deep)" : "var(--arbor-paper-elevated)",
-                  border: "1px solid var(--arbor-rule)",
-                  color: "var(--arbor-ink)",
-                }}
-              >
-                {on ? (
-                  <Icon name="check_circle" size={22} />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="inline-block flex-none rounded-full"
-                    style={{ inlineSize: 22, blockSize: 22, border: "2px solid currentColor" }}
-                  />
-                )}
-                <span dir="auto" className="min-w-0 flex-1" style={on ? { textDecoration: "line-through", color: "var(--arbor-muted)" } : undefined}>{text}</span>
+      {!showCurrent && (
+        <section ref={currentRef} data-testid="routine-seq-inspector" tabIndex={-1} aria-labelledby={`${paneId}-h`} className="rs-insp" data-state={picked === null ? undefined : states[picked]}>
+          <p className="rs-eyebrow">{today ? t("elev.plans.routineRun.current.day", { date: dayLabel }) : viewLabel}{picked !== null && <> · {sq.stepOf(picked + 1, steps.length)}</>}</p>
+          {picked !== null ? (
+            <>
+              <h3 id={`${paneId}-h`} dir="auto" className="rs-insp-text" data-testid="routine-seq-inspector-text">{steps[picked]}</h3>
+              <p className="rs-pill" data-state={states[picked]} data-testid="routine-seq-inspector-state">
+                <Icon name={states[picked] === "done" ? "check_circle" : "radio_button_unchecked"} size={16} />{stateWord(states[picked])}
+              </p>
+              {today && (
+                <button type="button" data-testid="routine-seq-inspector-act" className="rs-act" disabled={pending}
+                  onClick={() => { setMarked(null); setStep(picked, states[picked] !== "done"); }}>
+                  <Icon name={states[picked] === "done" ? "undo" : "check"} size={20} />{states[picked] === "done" ? sq.unmark : sq.markEarly}
+                </button>
+              )}
+              {!today && <p className="rs-note" data-testid="routine-seq-readonly"><Icon name="lock" size={16} />{sq.readOnly}</p>}
+              {stepAside?.({ index: picked, text: steps[picked], day: viewDay, state: states[picked] })}
+            </>
+          ) : (
+            <>
+              <h3 id={`${paneId}-h`} className="rs-insp-text">{sq.daySummary(viewMarks.length, Math.max(0, total - viewMarks.length))}</h3>
+              <p className="rs-note" data-testid="routine-seq-readonly"><Icon name="lock" size={16} />{sq.readOnly}</p>
+            </>
+          )}
+          <div className="rs-insp-back">
+            {today && firstOpen >= 0 && (
+              <button type="button" className="rs-link" data-testid="routine-seq-back-now" onClick={() => select({ step: null, day: null })}>
+                <Icon name="keyboard_return" size={18} className="rs-flip" />{sq.backToNow}
               </button>
-            </li>
-          );
-        })}
-      </ol>}
+            )}
+            {!today && (
+              <button type="button" className="rs-link" data-testid="routine-seq-back-today" onClick={() => select({ step: selStep, day: null })}>
+                <Icon name="today" size={18} />{sq.backToToday}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      </div>
+      <section className="rs-seq" aria-labelledby={`${paneId}-seq`} data-collapsed={collapsed ? "true" : "false"}>
+        <div className="rs-seq-head flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 id={`${paneId}-seq`} className="t-base font-semibold" style={{ color: "var(--arbor-ink)" }}>{today ? t("elev.plans.routineRun.title") : sq.stepsOn(viewLabel)}</h3>
+          {today
+            ? <p data-testid="routine-run-count" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{t("elev.plans.routineRun.today", { done, left })}</p>
+            : <p data-testid="routine-seq-day-count" className="t-sm" style={{ color: "var(--arbor-muted)" }}>{sq.daySummary(viewMarks.length, Math.max(0, total - viewMarks.length))}</p>}
+        </div>
+        <ol className="rs-nodes" aria-label={t("elev.plans.routineRun.title")}>
+          {shown.map((i) => {
+            const text = steps[i];
+            const st = states[i];
+            const on = st === "done";
+            const chosen = picked === i;
+            const badge = <span className="rs-badge" aria-hidden="true">{on ? <Icon name="check" size={18} /> : String(i + 1).padStart(2, "0")}</span>;
+            return (
+              <li key={i} className="rs-node" data-state={st} data-selected={chosen ? "true" : undefined} data-testid={`routine-seq-node-${i}`}>
+                {today ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    data-testid={`routine-run-step-${i}`}
+                    aria-label={text}
+                    onClick={() => { setMarked(null); setStep(i, !on); }}
+                    className="rs-mark"
+                    style={{ minBlockSize: "var(--touch-min)", minInlineSize: "var(--touch-min)" }}
+                  >{badge}</button>
+                ) : <span className="rs-mark">{badge}</span>}
+                <button type="button" className="rs-pick" aria-pressed={chosen} aria-controls={paneId} data-testid={`routine-seq-pick-${i}`} onClick={() => pick(i)}>
+                  <span className="rs-pick-body">
+                    <span dir="auto" className="rs-step">{text}</span>
+                    <span className="rs-state">{stateWord(st)}</span>
+                  </span>
+                  <Icon name="chevron_right" size={20} className="rs-chev" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {steps.length > 2 && (
+          <button type="button" className="rs-link rs-fold" data-testid="routine-seq-fold" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
+            <Icon name={collapsed ? "expand_more" : "expand_less"} size={18} />{collapsed ? sq.showAll(steps.length) : sq.showLess}
+          </button>
+        )}
+      </section>
+      </div>}
       {days > 0 && (
         <p data-testid="routine-run-days" className="t-sm" style={{ color: "var(--arbor-muted)" }}>
           {days === 1 ? t("elev.plans.routineRun.days.one") : t("elev.plans.routineRun.days", { n: days })}
