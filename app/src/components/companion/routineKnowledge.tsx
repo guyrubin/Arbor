@@ -96,7 +96,7 @@ export function RoutineKnowledge({ routine, day, step, onAsk }: {
                   <span className="rk-title" dir="auto">{localized(card.title, lang)}</span>
                   <span className="rk-sub" dir="auto">{localized(cat.label, lang)} · {sq.minutes(card.minutes)}</span>
                 </span>
-                <Icon name="chevron_right" size={20} className="rs-chev" />
+                <Icon name="chevron_right" size={20} className="rs-chev rtl:-scale-x-100" />
               </a>
             </li>
           );
@@ -109,7 +109,7 @@ export function RoutineKnowledge({ routine, day, step, onAsk }: {
               <span className="rk-title">{sq.askRoutine}</span>
               <span className="rk-sub">{sq.askRoutineSub}</span>
             </span>
-            <Icon name="chevron_right" size={20} className="rs-chev" />
+            <Icon name="chevron_right" size={20} className="rs-chev rtl:-scale-x-100" />
           </button>
         </li>
       </ul>

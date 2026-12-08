@@ -239,8 +239,10 @@ describe("E01 · the V15 query modes resolve to their owner", () => {
     const portrait = read("components/companion/ChildPortrait.tsx");
     expect(portrait).toContain('query.get("leaf")');
     expect(portrait).toContain('query.get("from") === "area"');
-    expect(portrait).toContain('routeHash("development", { view: "area", area: shownDomain })');
-    expect(read("components/areas/AreaRecord.tsx")).toContain('routeHash("development", { area: leaf.domain, leaf: leaf.id, from: "area" })');
+    // V15 B1: the record's Back keeps the area page's selection through `ret`; with none it is the plain area route.
+    expect(portrait).toContain('areaReturnHash(query.get("ret"), shownDomain)');
+    expect(read("components/records/recordsModel.ts")).toContain('if (!ret) return routeHash("development", { view: "area", area: fallback });');
+    expect(read("components/areas/AreaRecord.tsx")).toContain('routeHash("development", { area: leaf.domain, leaf: leaf.id, from: "area", ret: ret || undefined })');
     expect(read("components/companion/TogetherRoutines.tsx")).toContain('useHashQuery().get("routine")');
   });
 });

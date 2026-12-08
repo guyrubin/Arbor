@@ -522,7 +522,7 @@ export default function RoutineRunBoard({ plan, primaryProps, now, variant = "bo
                     <span dir="auto" className="rs-step">{text}</span>
                     <span className="rs-state">{stateWord(st)}</span>
                   </span>
-                  <Icon name="chevron_right" size={20} className="rs-chev" />
+                  <Icon name="chevron_right" size={20} className="rs-chev rtl:-scale-x-100" />
                 </button>
               </li>
             );

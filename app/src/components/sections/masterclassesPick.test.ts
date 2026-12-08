@@ -113,7 +113,7 @@ describe("W2-SHELLPLAY r1 · the pick reads first; the rail never stacks two emp
   });
   // H22: the h1 is the place ("For you, this week" / "your playbook"); the brief's title is an h2.
   it("H22: the place's h1, the brief's title an h2 under it", () => {
-    expect(src).toContain('<h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>');
+    expect(src).toContain('<h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>');
     const h2 = src.slice(src.indexOf('<h2 className="fyw-brief-t" id="fy-pick-title" dir="auto">'), src.indexOf("</h2>", src.indexOf('id="fy-pick-title"')));
     expect(h2.length).toBeGreaterThan(40);
     expect(h2).toContain("{pickTitle ?? fy.briefNone}");

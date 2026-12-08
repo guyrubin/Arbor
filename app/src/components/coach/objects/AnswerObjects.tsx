@@ -136,7 +136,7 @@ export default function AnswerObjects({ refs, activeProgram }: { refs: unknown; 
                 <span className="aobj-title" dir="auto">{item.title}</span>
                 <span className="aobj-what" dir="auto">{item.what}</span>
               </span>
-              <Icon name="chevron_right" size={18} className="aobj-go" />
+              <Icon name="chevron_right" size={18} className="aobj-go rtl:-scale-x-100" />
             </a>
           </li>
         ))}

@@ -96,7 +96,7 @@ export default function RoutineRunSheet({ routine, plan, start, childName, onSta
   const firstOpen = plan ? (() => { const done = routineRunToday(plan, today); const n = routineStepCount(plan); for (let i = 0; i < n; i++) if (!done.includes(i)) return i; return Math.max(0, n - 1); })() : 0;
   const onAsk = compact ? undefined : onClose;
   return (
-    <Surface open onClose={onClose} title={title} maxWidth={plan ? "max-w-5xl" : undefined}>
+    <Surface open onClose={onClose} title={title} maxWidth={plan ? "max-w-5xl" : "max-w-lg"}>
       <div className="companion-preview together-routine-sheet" data-testid="together-routine-sheet" data-routine={routine.id} dir={lang === "he" ? "rtl" : "ltr"}>
         {/* v4: the routine's chip (the one icon object) names it beside its why-line. */}
         <div className="together-routine-identity">

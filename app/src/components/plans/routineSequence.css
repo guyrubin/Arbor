@@ -88,7 +88,7 @@ button.rs-mark:hover .rs-badge { border-color: var(--arbor-clay); }
 .rs-node[data-state="current"] .rs-state { color: var(--arbor-clay-deep); font-weight: 600; }
 .rs-node[data-state="done"] .rs-step { color: var(--arbor-ink-soft); }
 .rs-chev { flex: none; color: var(--arbor-muted); }
-[dir="rtl"] .rs-chev, [dir="rtl"] .rs-flip { transform: scaleX(-1); }
+[dir="rtl"] .rs-flip { transform: scaleX(-1); }
 .rs-fold { justify-self: start; }
 
 /* ── motion: compact ↔ full and a new selection settle in, unless reduced ── */

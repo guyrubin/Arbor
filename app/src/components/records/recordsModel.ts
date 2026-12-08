@@ -13,6 +13,7 @@
 import type { ActionLoopEntry } from "../../actionLoop/model";
 import { DOMAIN_IDS, domainDef, isDomainId, type DomainId } from "../../lib/domains/registry";
 import { shelfDef } from "../../lib/shelves/registry";
+import { routeHash } from "../../lib/routes";
 import type { LeavesByDomain, PortraitLeaf } from "../companion/portrait/portraitRings";
 import { RECORD_TYPES, SUB_AREA_READS, type RecordType } from "./recordsCopy";
 
@@ -75,7 +76,7 @@ export function returnParam(domain: DomainId, s: Partial<RecState>): string {
 
 /** The area page to go back to from a record: `ret` when it is a valid area address, else the plain area. */
 export function areaReturnHash(ret: string | null, fallback: DomainId): string {
-  if (!ret) return `/development?view=area&area=${fallback}`;
+  if (!ret) return routeHash("development", { view: "area", area: fallback });
   const q = new URLSearchParams(ret);
   const area = q.get("area");
   const domain = isDomainId(area) ? area : fallback;

@@ -25,7 +25,6 @@
 .aobj-title { font-size: 15px; font-weight: 800; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .aobj-what { font-size: 12px; line-height: 1.35; color: var(--arbor-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aobj-go { color: var(--arbor-muted); }
-[dir="rtl"] .aobj-go, .aobj-go:dir(rtl) { transform: scaleX(-1); }
 
 .aobj-card[data-kind="learn"] { --aobj-soft: var(--arbor-lav-soft); --aobj-ink: var(--arbor-lav-ink); }
 .aobj-card[data-kind="routine"] { --aobj-soft: var(--arbor-green-soft); --aobj-ink: var(--arbor-green-ink); }

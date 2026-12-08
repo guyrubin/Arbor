@@ -33,7 +33,6 @@
 .rk-sub { font-size: 12px; color: var(--arbor-muted); }
 .rk-ask { padding-inline-start: 10px; border-style: dashed; background: var(--arbor-tint); }
 .rk-ic { display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; flex: none; border-radius: 10px; background: var(--arbor-paper-elevated); color: var(--arbor-clay-deep); }
-[dir="rtl"] .rk .rs-chev { transform: scaleX(-1); }
 
 /* ── the library: each routine card's steps as a compact numbered sequence ──
    (the same marks the card always drew, numbered in reading order; a ticked

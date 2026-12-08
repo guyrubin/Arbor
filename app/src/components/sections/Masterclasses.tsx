@@ -472,7 +472,7 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5 max-w-[760px]">
       <button onClick={onBack} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold" style={{ color: "var(--arbor-muted)" }}>
-        <Icon name="arrow_back" size={16} /> {t("master.all")}
+        <Icon name="arrow_back" size={16} className="rtl:-scale-x-100" /> {t("master.all")}
       </button>
 
       <div>

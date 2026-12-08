@@ -185,7 +185,7 @@ const HE: JourneyCopy = {
   playbook: { title: "ספר ההורות שלכם", sub: "להבין, לנסות, להתבונן, להתאים" },
   routine: { title: "שגרת השכבה", sub: "השגרה שהתוכנית נשענת עליה" },
   stories: { title: "סיפורים", sub: "ספרים משותפים לפני השינה" },
-  ask: "לשאול את Arbor על השבוע הזה",
+  ask: "לשאול את ארבור על השבוע הזה",
   askDraft: (t) => `${t}: `,
   previewWeeks: "לראות את השבועות",
   careRail: (p) => `${p}: השבועות`,
