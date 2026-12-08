@@ -5,25 +5,30 @@
  * langPath are set explicitly; the library's defaults are a CDN), with no
  * blob worker, no IndexedDB language cache and no logging. The engine module
  * is imported only when a parent picks a photo, and the worker is terminated
- * before the text is returned (success, failure or timeout). The image lives
- * only in a canvas that is zeroed when the read ends.
+ * before the text is returned (success, failure, timeout or cancel). The image
+ * lives only in a canvas that is zeroed when the read ends.
+ *
+ * Getting the engine ready downloads its files (about 7 MB, never precached),
+ * so it has its own, shorter limit: a lost connection there is "network", told
+ * apart from a picture the engine could not read. Offline at the start is
+ * "network" at once. The caller can cancel with an AbortSignal.
  *
  * The result is text for the parent to check and edit in the existing
  * textarea; the unchanged /api/family-plan/extract reads it only when they tap
- * Read. Outcomes are counts-only for analytics: ok · empty · failed.
+ * Read. Outcomes are counts-only for analytics: ok · empty · failed · network · cancelled.
  */
 import { OCR_ASSET_BASE } from "./manifest";
 import { clearCanvas, decodeNoteImage, NoteDecodeError, type DecodeFailure } from "./decode";
 import { firstPassLangs, needsHebrewPass, type OcrLangs } from "./language";
 import { normaliseNoteText } from "./normalise";
 
-export type NoteReadOutcome = "ok" | "empty" | "failed";
+export type NoteReadOutcome = "ok" | "empty" | "failed" | "network" | "cancelled";
 export interface NoteReadResult {
   outcome: NoteReadOutcome;
   text: string;
   truncated: boolean;
   langs: OcrLangs;
-  reason?: DecodeFailure | "engine" | "timeout";
+  reason?: DecodeFailure | "engine" | "timeout" | "offline" | "load-timeout" | "cancelled";
 }
 
 /** The worker options: same-origin files only, nothing kept on the device. */
@@ -51,7 +56,13 @@ export interface OcrWorker {
 export interface ReadDeps {
   createWorker: (langs: string, oem: number, options: ReturnType<typeof workerOptions>) => Promise<OcrWorker>;
   decode: (file: File) => Promise<HTMLCanvasElement>;
+  /** Limit for each recognition pass. */
   timeoutMs: number;
+  /** Limit for getting the engine and its language data ready (each load). */
+  loadTimeoutMs: number;
+  /** false when the device says it is offline. */
+  online: () => boolean;
+  signal?: AbortSignal;
 }
 
 const LSTM_ONLY = 1;
@@ -62,52 +73,75 @@ const defaultDeps = (): ReadDeps => ({
     return (await createWorker(langs, oem, options)) as unknown as OcrWorker;
   },
   decode: (file) => decodeNoteImage(file),
-  timeoutMs: 90_000,
+  timeoutMs: 60_000,
+  loadTimeoutMs: 25_000,
+  online: () => (typeof navigator === "undefined" || navigator.onLine !== false),
 });
 
-class Timeout extends Error {}
+class Stop extends Error {
+  constructor(readonly reason: "timeout" | "load-timeout" | "cancelled") { super(reason); }
+}
 
 export async function readNoteImage(file: File, uiLang: "en" | "he", deps: Partial<ReadDeps> = {}): Promise<NoteReadResult> {
   const d = { ...defaultDeps(), ...deps };
   let langs: OcrLangs = firstPassLangs(uiLang);
+  if (d.signal?.aborted) return { outcome: "cancelled", text: "", truncated: false, langs, reason: "cancelled" };
+  if (!d.online()) return { outcome: "network", text: "", truncated: false, langs, reason: "offline" };
+
   let canvas: HTMLCanvasElement | null = null;
   let worker: OcrWorker | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Timeout()), d.timeoutMs); });
-  const work = (async () => {
-    canvas = await d.decode(file);
-    worker = await d.createWorker(langs, LSTM_ONLY, workerOptions());
-    let page = (await worker.recognize(canvas)).data;
+  let finished = false;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  let onAbort: (() => void) | undefined;
+  const cancelled = new Promise<never>((_, reject) => {
+    onAbort = () => reject(new Stop("cancelled"));
+    d.signal?.addEventListener("abort", onAbort, { once: true });
+  });
+  cancelled.catch(() => undefined);
+  /** One step under its own limit, and under the caller's cancel. */
+  const step = <T,>(p: Promise<T>, ms: number, reason: "timeout" | "load-timeout") => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Stop(reason)), ms); timers.add(timer); });
+    return Promise.race([p, limit, cancelled]).finally(() => { clearTimeout(timer); if (timer) timers.delete(timer); });
+  };
+  // A canvas or worker that arrives after the read has ended is zeroed / ended when it does.
+  const end = (w: OcrWorker | null) => { if (w) void w.terminate().catch(() => undefined); };
+
+  try {
+    const decoding = d.decode(file);
+    decoding.then((c) => { canvas = c; if (finished) clearCanvas(c); }, () => undefined);
+    const image = await step(decoding, d.timeoutMs, "timeout");
+    const creating = d.createWorker(langs, LSTM_ONLY, workerOptions());
+    creating.then((w) => { worker = w; if (finished) end(w); }, () => undefined);
+    const w = await step(creating, d.loadTimeoutMs, "load-timeout");
+    let page = (await step(w.recognize(image), d.timeoutMs, "timeout")).data;
     if (langs === "eng" && needsHebrewPass(page.text, page.confidence)) {
       const first = page;
       langs = "heb+eng";
-      await worker.reinitialize(langs, LSTM_ONLY);
-      const second = (await worker.recognize(canvas)).data;
+      await step(w.reinitialize(langs, LSTM_ONLY), d.loadTimeoutMs, "load-timeout");
+      const second = (await step(w.recognize(image), d.timeoutMs, "timeout")).data;
       // Keep the Hebrew pass unless it read clearly less than the English one.
       page = second.text.trim() && second.confidence + 5 >= first.confidence ? second : first;
       if (page === first) langs = "eng";
     }
-    return page.text;
-  })();
-  work.catch(() => undefined);
-  try {
-    const raw = await Promise.race([work, timeout]);
-    const { text, truncated } = normaliseNoteText(raw, uiLang);
+    const { text, truncated } = normaliseNoteText(page.text, uiLang);
     return { outcome: text.trim() ? "ok" : "empty", text, truncated, langs };
   } catch (error) {
-    const reason = error instanceof NoteDecodeError ? error.reason : error instanceof Timeout ? "timeout" : "engine";
+    if (error instanceof Stop && error.reason === "cancelled") return { outcome: "cancelled", text: "", truncated: false, langs, reason: "cancelled" };
+    // The engine's files come over the network; a load that stalls, or any
+    // failure while the device has gone offline, is a connection problem.
+    if ((error instanceof Stop && error.reason === "load-timeout") || (!(error instanceof NoteDecodeError) && !d.online())) {
+      return { outcome: "network", text: "", truncated: false, langs, reason: error instanceof Stop ? error.reason : "offline" };
+    }
+    const reason = error instanceof NoteDecodeError ? error.reason : error instanceof Stop ? error.reason : "engine";
     return { outcome: "failed", text: "", truncated: false, langs, reason };
   } finally {
-    clearTimeout(timer);
-    // The worker ends before any text reaches the caller. After a timeout, a
-    // worker or canvas that arrives later is ended and zeroed when it does.
-    let ended: OcrWorker | null = null;
-    const cleanup = async () => {
-      const w = worker as OcrWorker | null;
-      if (w && ended !== w) { ended = w; await w.terminate().catch(() => undefined); }
-      clearCanvas(canvas);
-    };
-    await cleanup();
-    void work.then(cleanup, cleanup);
+    finished = true;
+    for (const t of timers) clearTimeout(t);
+    if (onAbort) d.signal?.removeEventListener("abort", onAbort);
+    // The worker ends before any text reaches the caller.
+    const w = worker as OcrWorker | null;
+    if (w) await w.terminate().catch(() => undefined);
+    clearCanvas(canvas);
   }
 }

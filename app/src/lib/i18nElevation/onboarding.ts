@@ -185,6 +185,8 @@ export const en: Record<string, string> = {
   "fp.photo.truncated": "Only the first part was read.",
   "fp.photo.empty": "No words could be read from this picture. Try a clearer photo or a screenshot, or type the words.",
   "fp.photo.failed": "This picture couldn't be read here. Try a screenshot instead, or type the words.",
+  "fp.photo.network": "Reading a photo needs an internet connection to get ready. Connect and try again, or type the words.",
+  "fp.photo.cancel": "Stop",
 };
 export const he: Record<string, string> = {
   "ob.first.loadError": "לא הצלחנו לטעון את פרטי הילדים. נסו שוב.",
@@ -366,4 +368,6 @@ export const he: Record<string, string> = {
   "fp.photo.truncated": "רק החלק הראשון נקרא.",
   "fp.photo.empty": "לא הצלחנו לקרוא מילים מהתמונה הזו. נסו תמונה ברורה יותר או צילום מסך, או הקלידו את המילים.",
   "fp.photo.failed": "לא הצלחנו לקרוא את התמונה הזו כאן. נסו צילום מסך, או הקלידו את המילים.",
+  "fp.photo.network": "כדי להתכונן לקריאת תמונה צריך חיבור לאינטרנט. התחברו ונסו שוב, או הקלידו את המילים.",
+  "fp.photo.cancel": "עצירה",
 };

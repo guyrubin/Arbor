@@ -236,10 +236,54 @@ describe("readNoteImage (engine mocked)", () => {
 
     let release!: (w: OcrWorker) => void;
     const late = engine([]);
-    const out2 = await readNoteImage(file(), "en", { createWorker: () => new Promise<OcrWorker>((r) => { release = r; }), decode: async () => canvas(), timeoutMs: 20 });
-    expect(out2.reason).toBe("timeout");
+    const out2 = await readNoteImage(file(), "en", { createWorker: () => new Promise<OcrWorker>((r) => { release = r; }), decode: async () => canvas(), loadTimeoutMs: 20 });
+    expect(out2).toMatchObject({ outcome: "network", reason: "load-timeout" });
     release(late.w);
     await new Promise((r) => setTimeout(r, 10));
     expect(late.w.terminate).toHaveBeenCalled();
+  });
+
+  it("is 'network' at once when the device is offline, without decoding or starting the engine", async () => {
+    const e = engine([]);
+    const decode = vi.fn(async () => canvas());
+    const started = Date.now();
+    const out = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode, online: () => false });
+    expect(out).toMatchObject({ outcome: "network", reason: "offline", text: "" });
+    expect(Date.now() - started).toBeLessThan(50);
+    expect(decode).not.toHaveBeenCalled();
+    expect(e.createWorker).not.toHaveBeenCalled();
+  });
+
+  it("gives the language-data load its own, shorter limit than recognition (a stalled download is 'network', not 'timeout')", async () => {
+    const out = await readNoteImage(file(), "en", { createWorker: () => new Promise<OcrWorker>(() => {}), decode: async () => canvas(), loadTimeoutMs: 20, timeoutMs: 60_000 });
+    expect(out).toMatchObject({ outcome: "network", reason: "load-timeout" });
+    // A Hebrew pass that has to load heb data counts the same way.
+    const e = engine([{ text: "~|} ]]} {{||", confidence: 20 }]);
+    (e.w.reinitialize as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise(() => {}));
+    const out2 = await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => canvas(), loadTimeoutMs: 20 });
+    expect(out2).toMatchObject({ outcome: "network", reason: "load-timeout" });
+    expect(e.w.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("is 'network' when the engine fails after the device went offline", async () => {
+    let online = true;
+    const out = await readNoteImage(file(), "en", { createWorker: async () => { online = false; throw new Error("fetch failed"); }, decode: async () => canvas(), online: () => online });
+    expect(out).toMatchObject({ outcome: "network", reason: "offline" });
+  });
+
+  it("stops when the caller cancels: 'cancelled', the worker ended and the canvas zeroed", async () => {
+    const e = engine([]);
+    (e.w.recognize as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise(() => {}));
+    const c = canvas();
+    const controller = new AbortController();
+    const pending = readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => c, signal: controller.signal });
+    await new Promise((r) => setTimeout(r, 5));
+    controller.abort();
+    expect(await pending).toMatchObject({ outcome: "cancelled", text: "" });
+    expect(e.w.terminate).toHaveBeenCalledTimes(1);
+    expect(c.width).toBe(0);
+    const already = new AbortController();
+    already.abort();
+    expect(await readNoteImage(file(), "en", { createWorker: e.createWorker, decode: async () => c, signal: already.signal })).toMatchObject({ outcome: "cancelled" });
   });
 });

@@ -57,6 +57,26 @@ describe("NotePhotoButton markup", () => {
     }
   });
 
+  it("is not shown in the native apps until the native spike passes", () => {
+    expect(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} native />)).toBe("");
+    expect(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} native={false} />)).toContain("Photo or screenshot");
+  });
+
+  it("offers Stop while it reads, in both languages", () => {
+    expect(text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("Stop");
+    expect(text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} initialStatus={{ at: "reading" }} />))).toContain("עצירה");
+    expect(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} />)).not.toContain("note-photo-cancel");
+  });
+
+  it("says a connection is needed (not 'try a screenshot') when the engine could not get ready", () => {
+    const en = text(renderToStaticMarkup(<NotePhotoButton lang="en" onText={() => {}} initialStatus={{ at: "network" }} />));
+    expect(en).toContain("needs an internet connection");
+    expect(en).not.toContain("screenshot instead");
+    const he = text(renderToStaticMarkup(<NotePhotoButton lang="he" onText={() => {}} initialStatus={{ at: "network" }} />));
+    expect(he).toContain("צריך חיבור לאינטרנט");
+    expect(he).not.toContain("נסו צילום מסך");
+  });
+
   it("uses the opening's classes in the H09 opening", () => {
     const html = renderToStaticMarkup(<NotePhotoButton lang="en" variant="opening" onText={() => {}} />);
     expect(html).toContain("first-run-secondary");
@@ -88,6 +108,24 @@ describe("readPickedNote", () => {
     expect(onText).not.toHaveBeenCalled();
     expect(tracked.map((e) => e.props.outcome)).toEqual(["empty", "failed", "failed"]);
     for (const e of tracked) expect(Object.keys(e.props).sort()).toEqual(["lang", "outcome"]);
+  });
+});
+
+describe("readPickedNote: connection and cancel", () => {
+  it("shows the connection state for 'network' and goes back to idle on 'cancelled'", async () => {
+    const onText = vi.fn();
+    const res = (outcome: NoteReadResult["outcome"]): NoteReadResult => ({ outcome, text: "", truncated: false, langs: "eng" });
+    expect(await readPickedNote(file(), "en", async () => res("network"), onText)).toEqual({ at: "network" });
+    expect(await readPickedNote(file(), "en", async () => res("cancelled"), onText)).toEqual({ at: "idle" });
+    expect(onText).not.toHaveBeenCalled();
+    expect(tracked.map((e) => e.props)).toEqual([{ outcome: "network", lang: "eng" }, { outcome: "cancelled", lang: "eng" }]);
+  });
+
+  it("passes the cancel signal to the reader", async () => {
+    const controller = new AbortController();
+    const read = vi.fn(async () => ({ outcome: "cancelled" as const, text: "", truncated: false, langs: "eng" as const }));
+    await readPickedNote(file(), "en", read, () => {}, controller.signal);
+    expect(read).toHaveBeenCalledWith(expect.any(File), "en", controller.signal);
   });
 });
 
