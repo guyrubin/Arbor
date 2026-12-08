@@ -22,6 +22,26 @@ describe("normaliseNoteText", () => {
     expect(normaliseNoteText("Call 054-123-4567 or +44 20 7946 0958, mail teacher@school.example").text)
       .toBe("Call [phone removed] or [phone removed], mail [email removed]");
     expect(normaliseNoteText("טלפון 0541234567", "he").text).toBe("טלפון [טלפון הוסר]");
+    for (const phone of ["03-1234567", "050-12-34-567", "+972-54-123-4567", "+972 54 123 4567", "020 7946 0958"]) {
+      expect(normaliseNoteText(`Call ${phone} today`).text).toBe("Call [phone removed] today");
+    }
+    expect(normaliseNoteText("Call 054-123-4567 8-12").text).toBe("Call [phone removed] 8-12");
+  });
+  it("never turns a date, an hour range or a run of small numbers into a phone marker", () => {
+    for (const kept of [
+      "Trip 14-5-2026 8-12",
+      "14-05-26 8-12",
+      "Trip 14-05-2026 10-12 at the park",
+      "Meeting 2026-05-14 10-12",
+      "Grades 1-2 3-4 5-6 7-8 9",
+      "Room 101 102 103 104",
+      "Trip 05-06-2026 10-12",
+      "05 12 2026 10:30",
+      "01.03.2026 10-12",
+    ]) {
+      expect(normaliseNoteText(kept).text).toBe(kept);
+      expect(normaliseNoteText(kept, "he").text).toBe(kept);
+    }
   });
   it("collapses spaces and drops empty lines", () => {
     expect(normaliseNoteText("  Bring   a hat \r\n\r\n\n  Pay 20  ").text).toBe("Bring a hat\nPay 20");

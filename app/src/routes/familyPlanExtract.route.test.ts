@@ -155,16 +155,24 @@ describe("family-plan extract: every household child's name is redacted (H05 S7)
     expect(prompts[0].prompt).not.toContain("Maya");
   });
 
-  it("keeps the dates when a sibling is called June or May, and Hebrew names that are everyday words", async () => {
+  it("keeps the dates when a sibling is called June or May, and still redacts the names and Hebrew everyday-word names", async () => {
     household = async () => [{ name: "Noa Example" }, { name: "June" }, { name: "May" }, { name: "אור" }];
-    const text = "School trip on 14 June at 9:00; forms back by 2 May. June's hat, Noa Example drives.\nנא להביא פנס אור ביום שני";
+    const text = "School trip on 14 June at 9:00; forms back by 2 May. June's hat, Noa Example drives. June will bring MAY's form.\nנא להביא פנס אור ביום שני";
     const res = await post(namedParentUrl, { text, language: "en", today: TODAY, childName: "Noa" });
     expect(res.status).toBe(200);
     const sent = prompts[0].prompt;
     expect(sent).toContain("School trip on 14 June at 9:00; forms back by 2 May.");
-    expect(sent).toContain("[Child 2]'s hat, [Child] drives.");
-    expect(sent).toContain("נא להביא פנס אור ביום שני");
-    expect(sent).not.toMatch(/Noa|Example/);
+    expect(sent).toContain("[Child 2]'s hat, [Child] drives. [Child 2] will bring [Child 3]'s form.");
+    expect(sent).toContain("נא להביא פנס [Child 4] ביום שני");
+    expect(sent).not.toMatch(/Noa|Example|אור/);
+  });
+
+  it("redacts the named child when the name is also a Hebrew everyday word, as createRedaction does", async () => {
+    household = async () => [{ name: "רון כהן" }];
+    await post(namedParentUrl, { text: "רון ושירה: יעל תביא כובע מחר", language: "he", today: TODAY, childName: "רון" });
+    const sent = prompts[0].prompt;
+    expect(sent).toContain("[Child] ושירה");
+    expect(sent).not.toMatch(/רון/);
   });
 
   it("answers quickly with a very long childName (no regex per word run)", async () => {
@@ -221,14 +229,30 @@ describe("createHouseholdRedaction", () => {
     expect(p.redact("Rose and Ann")).toBe("[Child] and [Child 2]");
     expect(p.redact("Dana")).toBe("Dana");
   });
-  it("keeps months, weekdays and everyday words that are also a name, unless the context is a name", () => {
+  it("keeps a month or weekday that is also a name only where it stands as a date", () => {
     const p = createHouseholdRedaction("Noa", [{ name: "Noa Levi" }, { name: "June" }, { name: "אור" }, { name: "Rose" }], ["Dana Levi"]);
-    expect(p.redact("School trip on 14 June at 9:00")).toBe("School trip on 14 June at 9:00");
-    expect(p.redact("June's hat; June Levi")).toBe("[Child 2]'s hat; June [Family]");
-    expect(p.redact("נא להביא פנס אור")).toBe("נא להביא פנס אור");
+    expect(p.redact("School trip on 14 June at 9:00; Friday June 14; in June; the 3rd of June")).toBe("School trip on 14 June at 9:00; Friday June 14; in June; the 3rd of June");
+    expect(p.redact("June has a trip on 14 June. June will bring")).toBe("[Child 2] has a trip on 14 June. [Child 2] will bring");
+    expect(p.redact("June's hat; June Levi; JUNE")).toBe("[Child 2]'s hat; [Child 2] [Family]; [Child 2]");
     expect(p.redact("Rose and a rose")).toBe("[Child 4] and a rose");
-    expect(createHouseholdRedaction("שני", [], []).redact("ביום שני")).toBe("ביום שני");
+    const may = createHouseholdRedaction("May");
+    expect(may.redact("MAY and May; forms by 2 May; children may come")).toBe("[Child] and [Child]; forms by 2 May; children may come");
+    expect(may.restore("[Child] and [Child]")).toBe("May and May");
+    const shani = createHouseholdRedaction("שני", ["מאי"]);
+    expect(shani.redact("ביום שני, יום שני, השני, בשבת; שני תביא ולשני יש")).toBe("ביום שני, יום שני, השני, בשבת; [Child] תביא ול[Child] יש");
+    expect(shani.redact("מאי תביא כובע במאי, ממאי עד יוני, 5 מאי")).toBe("[Child 2] תביא כובע במאי, ממאי עד יוני, 5 מאי");
     expect(createHouseholdRedaction(undefined, ["Ann Brown"]).redact("the Brown family, a brown bag")).toBe("the [Family] family, a brown bag");
+  });
+  it("always redacts a child whose name is also a Hebrew everyday word, the named child as createRedaction does", () => {
+    for (const name of ["יעל", "רון", "אור", "שירה", "נוי", "הדר", "גיל", "טל", "גל", "שחר", "עדן", "ענבר", "אילן", "ברק", "אלון", "רז", "לב", "שי", "חן", "שקד", "אביב", "נגה", "צור"]) {
+      expect(createHouseholdRedaction(name).redact(`${name} תביא כובע מחר`)).toBe("[Child] תביא כובע מחר");
+      expect(createHouseholdRedaction("נועה", [name]).redact(`נועה ו${name}`)).toBe("[Child] ו[Child 2]");
+    }
+    const p = createHouseholdRedaction("רון", [{ name: "רון כהן" }]);
+    expect(p.redact("רון ושירה; נא להביא פנס")).toBe("[Child] ושירה; נא להביא פנס");
+    expect(p.restore("[Child] ושירה")).toBe("רון ושירה");
+    expect(createHouseholdRedaction("נועה", [], ["דנה טוב"]).redact("יום טוב")).toBe("יום טוב");
+    expect(createHouseholdRedaction("Will").redact("Will will bring")).toBe("[Child] [Child] bring");
   });
   it("caps names in characters and words, so a huge name stays cheap", () => {
     const long = Array.from({ length: 400 }, (_, i) => `w${i}`).join(" ");

@@ -138,11 +138,9 @@ const tidy = (raw: string | null | undefined) => {
 };
 
 /**
- * Single words that are also dates or everyday words. A note must keep them:
- * "14 June", "ביום שני", "פנס אור". As a whole one-word form (a child called
- * June or אור, a surname like Brown) they are not redacted on their own;
- * inside a longer form ("June Example") they still are. Lower case; Hebrew
- * without niqqud.
+ * Single words that are also dates. A note must keep them as dates ("14 June",
+ * "ביום שני", "במאי"), but a child called June or שני must still be redacted
+ * when the word is a name (calendarIsDate). Lower case; Hebrew without niqqud.
  */
 const CALENDAR_WORDS = new Set([
   "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
@@ -153,7 +151,15 @@ const CALENDAR_WORDS = new Set([
   "תשרי", "חשוון", "חשון", "מרחשוון", "כסלו", "כסליו", "טבת", "שבט", "אדר", "ניסן", "אייר", "איר", "סיוון", "סיון", "תמוז", "אב", "אלול",
   "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "יום",
 ]);
-/** Names (or surnames) that are also everyday words; English ones are still redacted when written with a capital. */
+const HEBREW_WEEKDAYS = new Set(["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "יום"]);
+/**
+ * Names (or surnames) that are also everyday words. A child's name is always
+ * redacted, Hebrew ones included (יעל, רון, אור are among the commonest Israeli
+ * names; "פנס אור" becomes "פנס [Child 2]" and is restored in the draft); a
+ * sibling's English one only when written with a capital ("Rose", not "rose").
+ * A surname alone follows the same capital rule in English and is kept in
+ * Hebrew ("שלום", "טוב" would shred the note).
+ */
 const COMMON_WORDS = new Set([
   "hope", "joy", "grace", "faith", "will", "bill", "mark", "pat", "art", "rose", "lily", "ivy", "summer", "autumn", "winter", "dawn",
   "sky", "river", "honey", "max", "page", "rich", "frank", "earnest", "chase", "hunter", "brown", "white", "black", "green",
@@ -161,15 +167,50 @@ const COMMON_WORDS = new Set([
   "אור", "טל", "גל", "חן", "שי", "ים", "דור", "עדן", "שקד", "אביב", "שחר", "נוי", "הדר", "שירה", "גיל", "רז", "אגם", "לב", "רון",
   "ברק", "אלון", "פרי", "שמש", "דגן", "זהב", "שלום", "טוב", "גבע", "הר", "כרמל", "ענבר", "נגה", "יעל", "צור", "אילן",
 ]);
-/** How a one-word form is redacted: always; only when written with a capital (English everyday word); only as a possessive ("June's"); or not on its own. */
-type SoloRule = "always" | "capital" | "possessive" | "never";
-const soloRule = (form: string): SoloRule => {
+/**
+ * How a one-word form is redacted: always; only when written with a capital
+ * (an English everyday word); unless it stands as a date (calendarIsDate: a
+ * month or weekday); or not on its own (a Hebrew everyday-word surname).
+ */
+type SoloRule = "always" | "capital" | "calendar" | "never";
+type FormKind = "named" | "sibling" | "surname";
+const soloRule = (form: string, kind: FormKind): SoloRule => {
   if (form.includes(" ")) return "always";
   const key = form.toLocaleLowerCase();
   const hebrew = HEBREW_START.test(form);
-  if (CALENDAR_WORDS.has(key)) return hebrew ? "never" : "possessive";
-  if (COMMON_WORDS.has(key)) return hebrew ? "never" : "capital";
+  if (CALENDAR_WORDS.has(key)) return "calendar";
+  if (COMMON_WORDS.has(key)) {
+    if (hebrew) return kind === "surname" ? "never" : "always";
+    return kind === "named" ? "always" : "capital";
+  }
   return "always";
+};
+
+/** A word before an English month or weekday that makes it a date ("on Friday", "in June", "the 14th of June"). */
+const EN_DATE_BEFORE = /(?:\p{N}(?:st|nd|rd|th)?|(?<![\p{L}\p{M}\p{N}_])(?:on|by|in|of|until|till|since|during|next|last|this|every|mid|early|late))[\s,.\-–/]*$/iu;
+/** "יום שני", "ביום שני", "14 במאי": a day word or a number before a Hebrew calendar word. */
+const HE_DATE_BEFORE = /(?:\p{N}|(?<![\p{L}\p{M}\p{N}_])[ובלמה]{0,2}יום)[\s,.\-–/]*$/u;
+/** A number right after ("June 14", "May 2026", "מאי 2026"). */
+const DATE_AFTER = /^[\s,.\-–/]*\p{N}/u;
+/**
+ * True when a calendar word that is also a household name stands as a date,
+ * so it is kept: next to a number, after on/by/in/of (and the like) in
+ * English; after יום, with ב attached ("בשבת", "במאי"), a month with ל or מ
+ * attached ("ליוני", "ממאי"), or with ה attached ("השני", an ordinal) in
+ * Hebrew. An English one in lower case ("may", "march") is a word, not a name.
+ * Anything else is the child ("June's hat", "June will bring", "MAY", "לשני").
+ */
+const calendarIsDate = (source: string, start: number, end: number, word: string, attached: string) => {
+  const before = source.slice(Math.max(0, start - 24), start);
+  const after = source.slice(end, end + 8);
+  if (DATE_AFTER.test(after)) return true;
+  if (!HEBREW_START.test(word)) {
+    if (word[0] === word[0].toLocaleLowerCase()) return true;
+    return EN_DATE_BEFORE.test(before);
+  }
+  if (/[בה]/u.test(attached)) return true;
+  if (/[למ]$/u.test(attached) && !HEBREW_WEEKDAYS.has(word)) return true;
+  return HE_DATE_BEFORE.test(before);
 };
 
 /**
@@ -207,10 +248,12 @@ const surnameOf = (raw: string | null | undefined) => {
  * parent's own name, whose last word is the family surname when the household
  * stores first names only). Every form goes into ONE regular expression,
  * longest first, so "Maya Example" goes whole before "Maya" or "Example" can
- * split it. A one-word form that is also a month, weekday or everyday word
- * (soloRule) is kept, so the model still sees "14 June" and "פנס אור": an
- * English one is redacted only as "June's" (a month) or with a capital ("Rose",
- * not "rose"), a Hebrew one never on its own. Names are capped
+ * split it. A one-word form that is also a month or weekday is kept only where
+ * it stands as a date (calendarIsDate: "14 June", "on Friday", "ביום שני"),
+ * so "June will bring" and "June's hat" still lose the name. A child's name
+ * that is also an everyday word is redacted (a Hebrew one always, the named
+ * child always, as createRedaction does; a sibling's English one with a
+ * capital: "Rose", not "rose"); soloRule. Names are capped
  * (REDACTION_NAME_MAX_CHARS / _WORDS) and so are the entries. Restoring gives
  * the named child the name the client sent, each other child its first name
  * and each [Family] its surname. Forms shorter than two characters are
@@ -257,13 +300,13 @@ export const createHouseholdRedaction = (
   type Form = { form: string; alias: string; rule: SoloRule };
   const byKey = new Map<string, Form>();
   for (const f of [
-    ...children.flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]` }))),
-    ...familyForms.map((form, i) => ({ form, alias: familyAlias(i) })),
+    ...children.flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]`, kind: (i === 0 ? "named" : "sibling") as FormKind }))),
+    ...familyForms.map((form, i) => ({ form, alias: familyAlias(i), kind: "surname" as FormKind })),
   ]) {
     const key = f.form.toLocaleLowerCase();
-    const rule = soloRule(f.form);
+    const rule = soloRule(f.form, f.kind);
     // The first alias to claim a spelling keeps it (children before surnames).
-    if (rule !== "never" && !byKey.has(key)) byKey.set(key, { ...f, rule });
+    if (rule !== "never" && !byKey.has(key)) byKey.set(key, { form: f.form, alias: f.alias, rule });
   }
   const forms = [...byKey.values()].sort((a, b) => b.form.length - a.form.length);
   const alt = (list: Form[]) => list.map((f) => escapeRegExp(f.form)).join("|");
@@ -291,7 +334,7 @@ export const createHouseholdRedaction = (
         const f = lookup(word);
         if (!f) return match;
         if (f.rule === "capital" && word[0] === word[0].toLocaleLowerCase()) return match;
-        if (f.rule === "possessive" && !/^['’]s(?![\p{L}\p{M}\p{N}_])/u.test(source.slice(offset + match.length))) return match;
+        if (f.rule === "calendar" && calendarIsDate(source, offset, offset + match.length, word, attached)) return match;
         return attached + f.alias;
       })
       : text;
