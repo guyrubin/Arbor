@@ -36,8 +36,9 @@
  *      and clear of the inline-end symbol (56 px on phones), EN and HE.
  *  13. Clay premiere (KS3-H-4): the hero's centre seat, dark silhouette then lit, clear of Chock
  *      and Pep (390 x 844 portrait included); Pep turns inward.
- *  14. Cozy World kept (KS-08): a kept cloth lies in the room as the rug and a kept bowl sits on
- *      the shelf, hiding no room object. (Part 2 decorates the room: lamp, little lights,
+ *  14. Cozy World kept (KS-08): a kept cloth lies in the room as the rug at the foot of Stitch
+ *      Garden's blanket and a kept bowl sits on the shelf that opens Mend the Bowl (A2-11), hiding
+ *      no room object. (Part 2 decorates the room: lamp, little lights,
  *      daytime/evening, the guide's lines, and the room as the child left it on return.)
  *  15. Story Stage joins (A2-09): a played Paper Boat spread's Play this moment stands the boat on
  *      the stage; Make a boat reopens the maker and Back returns to the stage as left. (Part 2
@@ -47,12 +48,21 @@
  *      audible starts (no Web Audio source, speech, capture or media). (Part 2 covers the grid,
  *      Mix it up, the speed gate and reduced motion.)
  *  17. Reader → stage → back (KS-05 joins): a book read to its END offers Play this moment; the
- *      stage's Back to the book reopens it, closing it returns to the stage as left, and the
- *      stage's Back returns to the valley.
+ *      stage's guide names the book; the stage's Back to the book reopens it, closing it returns to
+ *      the stage as left, a second loop (END → Play this moment again) keeps the starting place, and
+ *      the stage's Back returns to the valley. From a book's stage, Make a boat → the boat's Play
+ *      this moment keeps Back to the book.
  *  18. Missing Sign (KS-07): the Valley Missions entry in the trail room opens Pep's invitation;
  *      Look for clues lights the clue spots; a clue is looked at; closing stays in the room.
  *  19. Sound Workshop on its side (A2-09): at 844 x 390 the room keeps its full picture and every
  *      spot is hit-testable; the beat tray follows below it, its pads and controls reachable.
+ *  20. Maker doors (A2-11, KS-08): Cozy World's own objects open the makers (the window Weather
+ *      Maker, the stitched blanket Stitch Garden, the wall shelf Mend the Bowl, the calm cushion
+ *      Calm Builder) and Bottle Lab opens from the Toybox's glass shelf, EN and HE, phone and
+ *      desktop: each object is named (EN/HE), a full target, not occluded, answers the first touch
+ *      with its own line (by keyboard on desktop), and its Play opens the maker; Back returns to
+ *      the room. A2-12: the bottles drawn on the Cozy table are a toy: named, not covered at their
+ *      centre, a line of their own on each tap, and no Play (they open no maker).
  *
  * Objects are targeted by their data attributes (spot key, activity id from the overlay's
  * `data-kid-view`), never by coordinates, so re-measured rooms keep passing.
@@ -76,7 +86,7 @@ import { GAMES as MAKER_GAMES, pauseMakerClock, play as playMaker } from './kids
 const output = path.resolve(process.env.KIDS_STUDIO3_EVIDENCE_DIR || 'output/kids-studio3');
 await mkdir(output, { recursive: true });
 const partArg = process.argv.indexOf('--part');
-const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+const PARTS = new Set(partArg > 0 ? process.argv[partArg + 1].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
 /** KS3-H-1: the 390 x 844 phone the Play-line wrap was measured on, beside the release cells.
  *  Only parts that name these ids run on them. */
 const EXTRA_VIEWPORTS = [{ id: 'mobile390-en', w: 390, h: 844, lang: 'en' }, { id: 'mobile390-he', w: 390, h: 844, lang: 'he' },
@@ -680,6 +690,14 @@ async function part14CozyKept(cell, record) {
     const hit = await hitTest(page, key);
     assert.ok(hit.centre && hit.hits >= 3, `cozy/${key}: not occluded by the kept rug or bowl (${hit.hits}/5 hits; ${hit.blockers.join(', ')})`);
   }
+  // A2-11: each kept creation is shown on the object that opens its maker.
+  const centreIn = async (picture, spot) => page.evaluate(([pic, key]) => {
+    const p = document.querySelector(pic).getBoundingClientRect(), s = document.querySelector(`[data-studio3-spot="${key}"]`).getBoundingClientRect();
+    const x = p.x + p.width / 2;
+    return x >= s.left && x <= s.right && p.top <= s.bottom + 4 && p.bottom >= s.top;
+  }, [picture, spot]);
+  assert.ok(await centreIn('[data-cozy-rug]', 'throw'), 'Cozy World: the kept rug lies at the stitched blanket that opens Stitch Garden');
+  assert.ok(await centreIn('[data-cozy-bowl]', 'shelf'), 'Cozy World: the kept bowl sits on the shelf that opens Mend the Bowl');
   await page.locator('[data-cozy-rug]').evaluate(element => {
     const scroller = element.closest('.s3-room__scroll'), box = element.getBoundingClientRect();
     scroller.scrollBy({ left: box.x + box.width / 2 - innerWidth / 2, behavior: 'instant' });
@@ -693,15 +711,10 @@ async function part14CozyKept(cell, record) {
  *  offers Play this moment; the stage opens with the boat standing on it as a stage prop (the
  *  guide says so, the boat joins the tray); Make a boat opens the Paper Boat maker again and its
  *  Back returns to the stage as left; the stage's Back returns to the Story room. */
-async function part15PaperBoatMoment(cell, record) {
+/** The Paper Boat maker, open: starts it, plays its first spread (the boat's button) on a paused
+ *  game clock until "Play this moment" is offered, and returns that door (the clock stays paused). */
+async function playBoatToMoment(cell) {
   const { page } = cell;
-  const he = cell.viewport.lang === 'he';
-  await cell.go();
-  await atValley(page);
-  await portal(cell, 'story');
-  await page.locator('[data-studio3-spot="boat"]').click({ force: true });
-  await cell.press(page.locator('[data-studio3-open="boat"]'));
-  await waitView(page, 'studio-game:paper-boat', 'story/boat');
   await page.locator('[data-studio-phase]').waitFor();
   if (await page.locator('[data-studio-start]').count()) await cell.press(page.locator('[data-studio-start]'));
   const root = page.locator('[data-adventure="paper-boat"]');
@@ -719,7 +732,19 @@ async function part15PaperBoatMoment(cell, record) {
   await page.locator('[data-pb-boat-button]').focus();
   await page.locator('[data-pb-boat-button]').press('Enter');
   await until('[data-pb-moment]', 50_000, 'a played spread offers Play this moment');
-  const door = page.locator('[data-pb-moment]');
+  return page.locator('[data-pb-moment]');
+}
+
+async function part15PaperBoatMoment(cell, record) {
+  const { page } = cell;
+  const he = cell.viewport.lang === 'he';
+  await cell.go();
+  await atValley(page);
+  await portal(cell, 'story');
+  await page.locator('[data-studio3-spot="boat"]').click({ force: true });
+  await cell.press(page.locator('[data-studio3-open="boat"]'));
+  await waitView(page, 'studio-game:paper-boat', 'story/boat');
+  const door = await playBoatToMoment(cell);
   assert.equal(((await door.textContent()) ?? '').trim(), he ? 'לשחק את הרגע' : 'Play this moment', 'Paper Boat: the board\'s words for the door');
   await shot(cell, 'paper-boat-moment');
   await cell.press(door);
@@ -878,21 +903,37 @@ async function readToEnd(cell) {
   assert.fail(`The book reaches its END screen (stuck on page ${await page.locator('[data-book-page]').getAttribute('data-book-page').catch(() => 'none')})`);
 }
 
-/** KS-05 joins / KS-09 "Read → Play → Make → Return": a book read to its END offers Play this
- *  moment; the stage opens over the book's place; the stage's Back to the book opens that book
- *  again, and closing it leaves the child on the stage, whose Back returns to where the book was
- *  opened (the valley). EN and HE. */
-async function part17ReaderStage(cell, record) {
+/** The synthetic plan book's own title (lib/library/plans/patterns/planPooSit.ts), written out
+ *  here so a stage that names another book, or none, fails. */
+const PLAN_BOOK_TITLE = { en: 'The toilet champion', he: 'הבטן שלי לומדת לשחרר' };
+/** A2-09 follow-up: the guide's line as a library book's moment arrives (storyStageModel bookOn). */
+const bookOnStage = he => (he ? `הסיפור "${PLAN_BOOK_TITLE.he}" עולה על הבמה! בוחרים חפצים, ואז מציגים.` : `The story “${PLAN_BOOK_TITLE.en}” comes onto the stage! Pick props, then act it out.`);
+const BOAT_ON_STAGE = { en: 'The paper boat sails onto the stage! Add props, then act it out.', he: 'סירת הנייר מפליגה אל הבמה! מוסיפים חפצים, ואז מציגים.' };
+const stageSay = async page => ((await page.locator('[data-stage-say]').textContent()) ?? '').trim();
+/** The synthetic plan book, from the valley's plan rail, read to its END. */
+async function openPlanBookToEnd(cell) {
   const { page } = cell;
-  const he = cell.viewport.lang === 'he';
-  await cell.go();
-  await atValley(page);
   const rail = page.locator('[data-studio3-home] [data-kid-plan-rail]');
   await rail.waitFor({ timeout: 10_000 });
   await cell.press(rail.locator('[data-kid-plan-open]'));
   const book = page.locator('[data-kid-library-book="plan-poo-sit.synthetic"]');
   await book.waitFor({ timeout: 10_000 });
   await readToEnd(cell);
+  return book;
+}
+
+/** KS-05 joins / KS-09 "Read → Play → Make → Return": a book read to its END offers Play this
+ *  moment; the stage opens over the book's place, its guide naming the book (A2-09 follow-up: the
+ *  moment the button promises is on the stage); the stage's Back to the book opens that book
+ *  again, and closing it leaves the child on the stage. The second loop (Back to the book → END →
+ *  Play this moment again) still names the book and keeps the first loop's starting place: the
+ *  stage's Back returns to where the book was opened (the valley), never to the Story room. EN and HE. */
+async function part17ReaderStage(cell, record) {
+  const { page } = cell;
+  const he = cell.viewport.lang === 'he';
+  await cell.go();
+  await atValley(page);
+  const book = await openPlanBookToEnd(cell);
   const door = page.locator('[data-book-end-screen] [data-book-play-moment]');
   assert.equal(await door.count(), 1, 'Book END: Play this moment is offered');
   // The label beside the toy's (aria-hidden) glyph ligature.
@@ -909,6 +950,7 @@ async function part17ReaderStage(cell, record) {
   assert.equal(await again.count(), 1, 'Story Stage from a book: Back to the book is offered');
   assert.equal(((await again.textContent()) ?? '').trim(), he ? 'חוזרים לספר' : 'Back to the book', 'Story Stage: the words for Back to the book');
   assert.equal(await page.locator('[data-stage-books]').count(), 0, 'Story Stage from a book: not Back to the books (the child came from one book)');
+  assert.equal(await stageSay(page), bookOnStage(he), 'Play this moment: the guide names the book on the stage');
   await expectBackTo(cell, 'valley', 'Story Stage from the book');
   await minTarget(page.locator('[data-stage-tray]:not([data-out]), [data-stage-spot], [data-stage-act], [data-stage-book]'), 'Story Stage from a book');
   await noOverflow(page, 'Story Stage from a book');
@@ -926,9 +968,66 @@ async function part17ReaderStage(cell, record) {
   await book.waitFor({ state: 'detached', timeout: 5_000 });
   assert.equal(await view(page), 'studio-stage', 'Closing the book returns to the stage');
   assert.equal(await page.locator(`[data-stage-spot="middle"] [data-stage-prop="${placed}"]`).count(), 1, 'Back from the book: the stage is as the child left it');
+  // The second loop: Back to the book → its END → Play this moment again.
+  await cell.press(again);
+  await book.waitFor({ timeout: 10_000 }).catch(() => assert.fail('Second loop: Back to the book opens the same book again'));
+  await readToEnd(cell);
+  await cell.press(page.locator('[data-book-end-screen] [data-book-play-moment]'));
+  await book.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => assert.fail('Second loop: Play this moment closes the book onto the stage'));
+  await waitView(page, 'studio-stage', 'Second loop: Play this moment');
+  await stage.waitFor();
+  assert.equal(await stageSay(page), bookOnStage(he), 'Second loop: the guide names the book again');
+  assert.equal(await page.locator(`[data-stage-spot="middle"] [data-stage-prop="${placed}"]`).count(), 1, 'Second loop: the stage is as the child left it');
+  assert.equal(await page.locator('[data-stage-book]').count(), 1, 'Second loop: Back to the book is still offered');
+  await expectBackTo(cell, 'valley', 'Second loop: the stage keeps the first loop\'s starting place');
+  await shot(cell, 'book-story-stage-second-loop');
   await barBack(cell);
   await atValley(page);
-  record.part17 = { book: 'plan-poo-sit.synthetic', playMoment: true, stageProp: placed, backToBook: true, back: 'valley' };
+  record.part17 = { book: 'plan-poo-sit.synthetic', playMoment: true, namesBook: true, stageProp: placed, backToBook: true, secondLoop: true, back: 'valley' };
+}
+
+/** A2-09 follow-up, Read → Play → Make → Play: a book's Play this moment opens a stage that holds
+ *  the Paper Boat's moment (the stage this tab kept after part 15's path: the boat on the middle
+ *  ring, seeded here as the app writes it), so Make a boat is offered beside Back to the book; the
+ *  maker's own Play this moment comes back to that stage with Back to the book still there, and the
+ *  stage's Back still returns to where the book was opened (the valley). EN and HE. */
+async function part17BookStageBoat(cell, record) {
+  const { page } = cell;
+  const he = cell.viewport.lang === 'he';
+  await cell.go();
+  await atValley(page);
+  await page.evaluate(() => sessionStorage.setItem('arbor.kids.stageDraft.studio-v2-synthetic-review', JSON.stringify({ placed: [null, 'boat', null], history: [{ spot: 1, prev: null }], moment: 'boat' })));
+  const book = await openPlanBookToEnd(cell);
+  await cell.press(page.locator('[data-book-end-screen] [data-book-play-moment]'));
+  await waitView(page, 'studio-stage', 'Play this moment from the book');
+  const stage = page.locator('[data-studio3-stage]');
+  await stage.waitFor();
+  await book.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => assert.fail('Play this moment: the book closes onto the stage'));
+  assert.equal(await stageSay(page), bookOnStage(he), 'Book → stage: the guide names the book');
+  assert.equal(await page.locator('[data-stage-spot="middle"] [data-stage-prop="boat"]').count(), 1, 'Book → stage: the boat the child left is on the stage');
+  assert.equal(await page.locator('[data-stage-book]').count(), 1, 'Book → stage: Back to the book');
+  await cell.press(page.locator('[data-stage-boat]'));
+  await waitView(page, 'studio-game:paper-boat', 'Make a boat from the book\'s stage');
+  await expectBackTo(cell, 'stage', 'Make a boat from the book\'s stage');
+  const door = await playBoatToMoment(cell);
+  await cell.press(door);
+  await page.clock.resume();
+  await waitView(page, 'studio-stage', 'The boat\'s Play this moment from the book\'s stage');
+  await stage.waitFor();
+  assert.equal(await stageSay(page), BOAT_ON_STAGE[he ? 'he' : 'en'], 'Make → Play: the guide greets the boat');
+  const again = page.locator('[data-stage-book]');
+  assert.equal(await again.count(), 1, 'Make → Play: Back to the book is kept');
+  assert.equal(((await again.textContent()) ?? '').trim(), he ? 'חוזרים לספר' : 'Back to the book', 'Make → Play: the words for Back to the book');
+  await expectBackTo(cell, 'valley', 'Make → Play: the stage keeps where the book was opened');
+  await shot(cell, 'book-stage-boat-moment');
+  await cell.press(again);
+  await book.waitFor({ timeout: 10_000 }).catch(() => assert.fail('Make → Play → Back to the book opens the same book'));
+  await cell.press(page.locator('[data-book-close]:visible, [data-book-end-close]:visible').first());
+  await book.waitFor({ state: 'detached', timeout: 5_000 });
+  assert.equal(await view(page), 'studio-stage', 'Closing the book returns to the stage');
+  await barBack(cell);
+  await atValley(page);
+  record.part17 = { book: 'plan-poo-sit.synthetic', makeBoat: true, boatMoment: true, backToBook: true, back: 'valley' };
 }
 
 /** KS-07 Mystery Trail: the Valley Missions "Missing Sign" entry (missions on by default) opens in
@@ -1349,10 +1448,10 @@ const ROOM_FINISHES = [
   ['toybox', 'blocks', 'tiny-builders'], ['toybox', 'mouse', 'windup-race'], ['toybox', 'jack', 'maker-desk'],
   ['story', 'clay', 'clay-theatre'], ['story', 'stage', 'feelings-forest', 'watch'], ['story', 'boat', 'paper-boat'],
   ['trail', 'path', 'fox-trail'], ['trail', 'bridge', 'sneak'],
-  ['cozy', 'cushion-amber', 'calm-builder'], ['cozy', 'cushion-teal', 'mend-bowl'],
-  ['cozy', 'cushion-white', 'season-dial'], ['cozy', 'cushion-blue', 'stitch-garden'],
+  ['cozy', 'calm', 'calm-builder'], ['cozy', 'shelf', 'mend-bowl'],
+  ['cozy', 'window', 'season-dial'], ['cozy', 'throw', 'stitch-garden'],
 ];
-const ROOM_OPENS_NATIVE = [['toybox', 'crank', 'crank-works'], ['trail', 'dome', 'ice-age-friend'], ['cozy', 'table', 'bottle-lab']];
+const ROOM_OPENS_NATIVE = [['toybox', 'crank', 'crank-works'], ['trail', 'dome', 'ice-age-friend'], ['toybox', 'glassShelf', 'bottle-lab']];
 async function part8RoomFinishes(cell, record) {
   const { page, phone, viewport, context } = cell;
   await cell.go();
@@ -1780,6 +1879,85 @@ async function part13ClayPremiere(cell, record) {
   record.part13 = { w: viewport.w, ...measured };
 }
 
+/** A2-11 (Guy, 7 Dec 2026; KS-08 "makers open from objects"): the room's own objects are the
+ *  makers' doors. Names, first lines and the maker each opens are written out here (not read from
+ *  the source), so a renamed object or a door opening the wrong maker fails. */
+const MAKER_DOORS = [
+  { room: 'cozy', key: 'window', id: 'season-dial', name: { en: 'Window', he: 'חלון' }, line: { en: 'Turn the year outside the window.', he: 'מסובבים את השנה מחוץ לחלון.' } },
+  { room: 'cozy', key: 'throw', id: 'stitch-garden', name: { en: 'Stitched blanket', he: 'שמיכה רקומה' }, line: { en: 'Stitch a cloth, and it becomes the rug.', he: 'רוקמים בד, והוא נהיה השטיח.' } },
+  { room: 'cozy', key: 'shelf', id: 'mend-bowl', name: { en: 'Shelf', he: 'מדף' }, line: { en: 'Mend a bowl with gold, and it sits on this shelf.', he: 'מתקנים קערה בזהב, והיא יושבת על המדף הזה.' } },
+  { room: 'cozy', key: 'calm', id: 'calm-builder', name: { en: 'Teal cushion', he: 'כרית טורקיז' }, line: { en: 'A calm, soft spot. Let’s make a quiet corner.', he: 'פינה רכה ורגועה. בואו נבנה פינה שקטה.' } },
+  { room: 'toybox', key: 'glassShelf', id: 'bottle-lab', name: { en: 'Glass shelf', he: 'מדף זכוכית' }, line: { en: 'Coloured glass! Let’s make a bottle that glows.', he: 'זכוכית צבעונית! בואו נכין בקבוק שזוהר.' } },
+];
+async function part20MakerDoors(cell, record) {
+  const { page, phone } = cell;
+  const lang = cell.viewport.lang === 'he' ? 'he' : 'en';
+  await cell.go();
+  await atValley(page);
+  const doors = [];
+  for (const door of MAKER_DOORS) {
+    await portal(cell, door.room);
+    if (door.room === 'cozy') assert.equal(await page.locator('[data-studio3-spot="table"], [data-studio3-spot^="cushion-"][aria-expanded]').count(), 0, 'Cozy World: no table or coloured-cushion door');
+    if (door.room === 'toybox') assert.equal(await page.locator('[data-studio3-spot="glassShelf"] [data-studio3-glass] img').count(), 4, 'Toybox: Bottle Lab\'s glass discs stand on the glass shelf');
+    const spot = page.locator(`[data-studio3-spot="${door.key}"]`);
+    const label = (await spot.getAttribute('aria-label')) ?? '';
+    assert.ok(label.endsWith(`, ${door.name[lang]}`), `${door.room}/${door.key}: named "${door.name[lang]}" (${lang}): "${label}"`);
+    const hit = await hitTest(page, door.key);
+    assert.ok(hit.centre && hit.hits >= 3, `${door.room}/${door.key}: not occluded (${hit.hits}/5 hits; ${hit.blockers.join(', ')})`);
+    await minTarget(spot, `${door.room}/${door.key}`);
+    // First touch: the object reacts, says its own line and offers Play; by keyboard on desktop.
+    if (phone) await cell.press(spot); else { await spot.focus(); await page.keyboard.press('Enter'); }
+    assert.equal(await spot.getAttribute('aria-expanded'), 'true', `${door.room}/${door.key}: the first touch offers Play`);
+    assert.ok(await page.locator(`[data-studio3-spot="${door.key}"][data-react]`).count(), `${door.room}/${door.key}: the first touch reacts`);
+    assert.equal(((await page.locator('.s3-say').textContent()) ?? '').trim(), door.line[lang], `${door.room}/${door.key}: the guide says the object's line (${lang})`);
+    assert.equal(await view(page), `studio-room:${door.room}`, `${door.room}/${door.key}: the first touch stays in the room`);
+    const play = page.locator(`[data-studio3-open="${door.key}"]`);
+    await play.waitFor();
+    await minTarget(play, `${door.room}/${door.key} Play`);
+    await shot(cell, `door-${door.room}-${door.key}`);
+    if (phone) await cell.press(play); else { await play.focus(); await page.keyboard.press('Enter'); }
+    await waitView(page, `studio-game:${door.id}`, `${door.room}/${door.key}`);
+    await page.locator(`[data-studio-game="${door.id}"][data-studio-phase]`).waitFor();
+    assert.equal(await page.locator('[data-studio-game-unavailable]').count(), 0, `${door.id}: offered from ${door.room}/${door.key}`);
+    await expectBackTo(cell, door.room, `${door.room}/${door.id}`);
+    await barBack(cell);
+    await atRoom(page, door.room);
+    await waitView(page, `studio-room:${door.room}`, `Back from ${door.id}`);
+    doors.push({ door: `${door.room}/${door.key}`, opens: door.id, back: door.room, hits: hit.hits, keyboard: !phone });
+    await barBack(cell);
+    await atValley(page);
+  }
+  // A2-12: the bottles the Cozy plate draws on its table are a toy, not a door: named, a line of
+  // their own on each tap (the second says gently where bottles are made), never a Play button.
+  await portal(cell, 'cozy');
+  const bottles = page.locator('[data-studio3-spot="bottles"]');
+  assert.equal(await bottles.getAttribute('aria-label'), BOTTLES_TOY.name[lang], `cozy/bottles: named "${BOTTLES_TOY.name[lang]}" (${lang})`);
+  assert.equal(await bottles.getAttribute('aria-expanded'), null, 'cozy/bottles: a toy, not a door (no Play to expand)');
+  const bottlesHit = await hitTest(page, 'bottles');
+  assert.ok(bottlesHit.centre && bottlesHit.hits >= 3, `cozy/bottles: not covered at its centre (${bottlesHit.hits}/5 hits; ${bottlesHit.blockers.join(', ')})`);
+  await minTarget(bottles, 'cozy/bottles');
+  const bottleLines = [];
+  for (const line of BOTTLES_TOY.lines[lang]) {
+    if (phone) await cell.press(bottles); else { await bottles.focus(); await page.keyboard.press('Enter'); }
+    assert.ok(await page.locator('[data-studio3-spot="bottles"][data-react]').count(), 'cozy/bottles: a tap reacts');
+    assert.equal(((await page.locator('.s3-say').textContent()) ?? '').trim(), line, `cozy/bottles: the guide says the bottles' line (${lang})`);
+    assert.equal(await page.locator('[data-studio3-open]').count(), 0, 'cozy/bottles: no Play button, no maker offered');
+    assert.equal(await view(page), 'studio-room:cozy', 'cozy/bottles: the tap stays in Cozy World');
+    bottleLines.push(line);
+  }
+  await shot(cell, 'toy-cozy-bottles');
+  await barBack(cell);
+  await atValley(page);
+  record.part20 = { doors, bottles: { hits: bottlesHit.hits, lines: bottleLines } };
+}
+const BOTTLES_TOY = {
+  name: { en: 'Little bottles', he: 'בקבוקונים' },
+  lines: {
+    en: ['Clink, clink! Three little bottles.', 'Bottles get made in the Toybox, on the glass shelf.'],
+    he: ['קלינק, קלינק! שלושה בקבוקונים.', 'בקבוקים מכינים בארגז הצעצועים, על מדף הזכוכית.'],
+  },
+};
+
 // ── Matrix ──────────────────────────────────────────────────────────────────────────────
 const browser = await chromium.launch({ headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
@@ -1809,8 +1987,10 @@ const runs = [
   [15, 'paper-boat-moment', part15PaperBoatMoment, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [16, 'sound-workshop-motion', part16SoundWorkshopMotion, { motion: 'no-preference' }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [17, 'reader-stage', part17ReaderStage, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
+  [17, 'book-stage-boat', part17BookStageBoat, { plan: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [18, 'missing-sign', part18MissingSign, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [19, 'sound-workshop-landscape', part19SoundWorkshopLandscape, {}, ['landscape-en', 'landscape-he']],
+  [20, 'maker-doors', part20MakerDoors, {}, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he']],
   [13, 'clay-premiere', part13ClayPremiere, { realHero: true }, ['mobile-en', 'mobile-he', 'desktop-en', 'desktop-he', 'mobile390-en', 'mobile390-he']],
 ];
 try {

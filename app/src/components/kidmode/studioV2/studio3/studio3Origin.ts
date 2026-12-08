@@ -67,6 +67,23 @@ export function studio3BackOrigin(view: string, openId: string | null, origin: S
   return { kind: "valley" };
 }
 
+/** A2-09 joins: "Play this moment" in a book opens Story Stage over the place the book was read in
+ *  (`here`). A book the stage's own "Back to the book" reopened lies over the stage: its moment keeps
+ *  the stage's own origin (`stageBack`), never the stage itself, so the second Read → Play loop's
+ *  Back goes where the first one did. */
+export function bookMomentOrigin(view: string, here: StudioOrigin, stageBack: StudioOrigin): StudioOrigin {
+  return view === "studio-stage" ? stageBack : here;
+}
+
+/** A2-09 joins: the Paper Boat maker's "Play this moment". Opened from the stage (`gameBack` is the
+ *  stage), it returns to that stage with what the stage carried: its own origin and the book whose
+ *  moment opened it, so Read → Play → Make → Play keeps "Back to the book". Opened anywhere else,
+ *  the stage's Back goes where the maker's did, and no book rides along. */
+export function boatMomentReturn<B>(gameBack: StudioOrigin, stage: { from: StudioOrigin | null; book: B | null }): { from: StudioOrigin | null; book: B | null } {
+  if (gameBack.kind !== "stage") return { from: gameBack, book: null };
+  return { from: stage.from?.kind === "stage" ? null : stage.from, book: stage.book };
+}
+
 export function originTarget(origin: StudioOrigin): StudioOriginTarget {
   switch (origin.kind) {
     case "inRoom": return { view: "studio-room", id: origin.room };

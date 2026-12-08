@@ -35,10 +35,14 @@ export function useCozyRoom(childId: string, lang: "en" | "he", on: boolean) {
 }
 
 /** KS-08 Cozy World, inside the plate: the little lights across the top, the lamp (a tap turns it
- *  on or off, like its chip) and the child's kept creations (CozyKept). The picture never mirrors. */
+ *  on or off, like its chip), the wall shelf and the child's kept creations (CozyKept). The
+ *  makers' doors are the room's objects (studio3Rooms, A2-11). The picture never mirrors. */
 export function CozyRoomPlate({ childId, lang, room, onChange }: { childId: string; lang: "en" | "he"; room: CozyRoomState; onChange: (what: CozyChange) => void }) {
   const copy = cozyRoomCopy(lang);
   return <>
+    {/* A2-11: the wall shelf is Mend the Bowl's door (studio3Rooms "shelf"), so it is always there;
+        a kept bowl sits on it (CozyKept). A pearl ledge in the kid tokens, no picture. */}
+    <span className="s3-cozy__shelf" aria-hidden="true" data-cozy-shelf="" />
     <Suspense fallback={null}><CozyKept childId={childId} lang={lang} /></Suspense>
     <span className="s3-cozy__lights" aria-hidden="true" data-cozy-lights={room.lights ? "on" : "off"}>
       {COZY_LIGHT_SPOTS.map((p, i) => <i key={i} style={{ left: `${p.x}%`, top: `${p.y}%` }} />)}

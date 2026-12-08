@@ -96,11 +96,43 @@ describe("KS-08 Cozy World room", () => {
   });
 });
 
+describe("A2-11 Cozy World: the room's objects open the makers (KS-08)", () => {
+  const doors = { window: "season-dial", throw: "stitch-garden", shelf: "mend-bowl", calm: "calm-builder" } as const;
+  it("the window, the stitched blanket, the shelf and the calm cushion are the doors, named in EN and HE; no table, no coloured-cushion door", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const html = room();
+      const names = lang === "he" ? { window: "חלון", throw: "שמיכה רקומה", shelf: "מדף", calm: "כרית טורקיז" } : { window: "Window", throw: "Stitched blanket", shelf: "Shelf", calm: "Teal cushion" };
+      for (const key of Object.keys(doors) as (keyof typeof doors)[]) {
+        const t = tag(html, `data-studio3-spot="${key}"`);
+        expect(t, `${lang} ${key}`).toMatch(/^<button type="button"/);
+        expect(t, `${lang} ${key}`).toContain('aria-expanded="false"');
+        expect(t, `${lang} ${key}`).toContain(`, ${names[key]}"`);
+      }
+      expect(html).not.toContain('data-studio3-spot="table"');
+      for (const c of ["cushion-amber", "cushion-blue"]) expect(tag(html, `data-studio3-spot="${c}"`)).not.toContain("aria-expanded");
+    }
+  });
+  it("A2-12: the bottles on the table are a toy with its own name (no Play, no door), EN and HE", () => {
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const t = tag(room(), 'data-studio3-spot="bottles"');
+      expect(t, lang).toMatch(/^<button type="button"/);
+      expect(t, lang).not.toContain("aria-expanded");
+      expect(t, lang).toContain(`aria-label="${lang === "he" ? "בקבוקונים" : "Little bottles"}"`);
+      expect(room()).not.toContain('data-studio3-open="bottles"');
+    }
+  });
+});
+
 describe("KS-08 Cozy World: kept creations", () => {
   const textile = { kind: "textile", cloth: "sage", motifs: [{ flower: "tulip", cell: 5, thread: 2 }] };
   const bowl = { kind: "bowl", glaze: "rose", pattern: 1, seams: [0, 1, 2, 3, 4] };
-  it("nothing kept: the plain room (no rug, no shelf)", () => {
+  it("nothing kept: the plain room (no rug, no bowl); the wall shelf is there, Mend the Bowl's door", () => {
     expect(kept()).toBe("");
+    const html = room();
+    expect(tag(html, 'data-cozy-shelf=""')).toMatch(/aria-hidden="true"/);
+    expect(tag(html, 'data-studio3-spot="shelf"')).toMatch(/aria-label="[^"]+, Shelf"/);
   });
   it("a kept cloth lies on the floor as the rug, drawn by the maker's own art", () => {
     h.creations = [{ creation: textile }];
@@ -113,7 +145,7 @@ describe("KS-08 Cozy World: kept creations", () => {
   it("a kept bowl sits on the shelf, EN and HE", () => {
     h.creations = [{ creation: bowl }, { creation: { kind: "bottle" } }];
     let html = kept();
-    expect(html).toContain("data-cozy-shelf");
+    expect(html).toContain("data-cozy-shelf-bowl");
     expect(html).toMatch(/aria-label="Gold-mended bowl"[^>]*data-cozy-bowl="rose"/);
     expect(html).not.toContain("data-cozy-rug");
     h.lang = "he";

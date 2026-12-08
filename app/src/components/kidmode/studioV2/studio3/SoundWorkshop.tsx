@@ -4,7 +4,7 @@ import { useKidReadAloudMuted } from "../../audio/kidAudio";
 import type { KidSoundBank } from "../../audio/kidSoundBank";
 import { studio3BeatSound } from "./studio3Sfx";
 import {
-  BEAT_ROWS, BEAT_START, BEAT_STEPS, BEAT_STEP_MS, BEAT_STOPPED, BEAT_TEMPOS, beatHits, beatStepMs, nextBeatStep, remixBeat, soundWorkshopCopy, toggleBeat,
+  BEAT_ROWS, BEAT_START, BEAT_STEPS, BEAT_STEP_MS, BEAT_STOPPED, BEAT_TEMPOS, beatHits, beatStepMs, nextBeatStep, pendingStrums, remixBeat, soundWorkshopCopy, toggleBeat,
   type BeatGrid, type BeatRow, type BeatTempo,
 } from "./soundWorkshopModel";
 import "./soundWorkshop.css";
@@ -53,7 +53,7 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
   const playing = step !== BEAT_STOPPED;
   const stepMs = beatStepMs(tempo, tempoOffered);
   const mixes = useRef(0);
-  const strum = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [strums] = useState(pendingStrums);
 
   const sound = (rows: readonly BeatRow[]) => {
     const b = bank.current;
@@ -63,7 +63,7 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
     for (const row of [...rows.filter((r) => r !== "star"), ...rows.filter((r) => r === "star")]) {
       const s = studio3BeatSound(row);
       if (s.sfx === "chimes" && chimes) {
-        strum.current = setTimeout(() => bank.current?.play(s.sfx, { rate: s.rate, pitched: true }), BEAT_STRUM_MS);
+        strums.later(() => bank.current?.play(s.sfx, { rate: s.rate, pitched: true }), BEAT_STRUM_MS);
         continue;
       }
       if (s.sfx === "chimes") chimes = true;
@@ -83,12 +83,12 @@ export default function SoundWorkshop({ lang, childId, tempoOffered, bank, spotH
     }, stepMs);
     return () => clearInterval(id);
   }, [playing, stepMs]);
-  useEffect(() => () => { if (strum.current) clearTimeout(strum.current); onPlaying(false, stepMs); }, []);
+  useEffect(() => () => { strums.clear(); onPlaying(false, stepMs); }, []);
 
   const togglePlay = () => {
     bank.current?.unlock();
     // The room hears it in the same render (its loop rests, the visitor hops).
-    if (playing) { setStep(BEAT_STOPPED); onPlaying(false, stepMs); return; }
+    if (playing) { strums.clear(); setStep(BEAT_STOPPED); onPlaying(false, stepMs); return; }
     onPlaying(true, stepMs);
     setStep(0);
     setTick((n) => n + 1);

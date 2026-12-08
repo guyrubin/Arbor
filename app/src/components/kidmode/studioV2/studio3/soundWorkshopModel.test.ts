@@ -6,8 +6,11 @@ vi.mock("../../../../hooks/useChildCollection", () => ({ useChildCollection: () 
 
 import {
   BEAT_KEEP_OFFERED, BEAT_ROWS, BEAT_SPOT_ROW, BEAT_START, BEAT_STEPS, BEAT_STEP_MS, BEAT_STOPPED, BEAT_TEMPOS, beatHits, beatStepMs, beatTempoOffered,
-  nextBeatStep, remixBeat, soundWorkshopCopy, toggleBeat, validBeat, type BeatGrid,
+  nextBeatStep, pendingStrums, remixBeat, soundWorkshopCopy, toggleBeat, validBeat, type BeatGrid,
 } from "./soundWorkshopModel";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { STUDIO3_ROOMS } from "./studio3Rooms";
 import { validStudioCreation } from "../studioCreations";
 
@@ -108,5 +111,42 @@ describe("Sound Workshop grid", () => {
     expect(en.pad(en.names.star, 3)).toBe("Star harp 3");
     for (const c of [en, he]) for (const t of BEAT_TEMPOS) expect(c.speeds[t]).toBeTruthy();
     expect(JSON.stringify([en, he])).not.toMatch(/score|great|wrong|right|\d+%/i);
+  });
+});
+
+describe("A2-09 follow-up: every pending strum is cleared on Stop and unmount", () => {
+  /** SoundWorkshop's BEAT_STRUM_MS (the component is not imported into this model test). */
+  const BEAT_STRUM_MS = 70;
+  it("clears all pending strums, not only the last one", () => {
+    vi.useFakeTimers();
+    try {
+      const strums = pendingStrums();
+      const played = vi.fn();
+      strums.later(() => played("a"), BEAT_STRUM_MS);
+      strums.later(() => played("b"), BEAT_STRUM_MS);
+      strums.later(() => played("c"), BEAT_STRUM_MS);
+      expect(strums.size).toBe(3);
+      strums.clear();
+      expect(strums.size).toBe(0);
+      vi.advanceTimersByTime(BEAT_STRUM_MS * 10);
+      expect(played).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+  it("a strum that sounds leaves the pending set", () => {
+    vi.useFakeTimers();
+    try {
+      const strums = pendingStrums();
+      const played = vi.fn();
+      strums.later(played, BEAT_STRUM_MS);
+      vi.advanceTimersByTime(BEAT_STRUM_MS);
+      expect(played).toHaveBeenCalledTimes(1);
+      expect(strums.size).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it("the tray clears them on Stop and when it unmounts", () => {
+    const src = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "SoundWorkshop.tsx"), "utf8");
+    expect(src).toMatch(/if \(playing\) \{ strums\.clear\(\);/);
+    expect(src).toMatch(/useEffect\(\(\) => \(\) => \{ strums\.clear\(\);/);
+    expect(src).not.toMatch(/strum\.current = setTimeout/);
   });
 });

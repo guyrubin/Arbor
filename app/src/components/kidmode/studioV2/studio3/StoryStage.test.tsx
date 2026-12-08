@@ -13,7 +13,7 @@ vi.mock("../../audio/kidAudio", () => ({ kidSfx: () => undefined, kidSay: () => 
 vi.mock("../../audio/kidMusic", () => ({ kidMusicPlay: () => undefined, kidMusicStop: () => undefined }));
 
 import StoryStage, { STORY_STAGE_BOAT, STORY_STAGE_WATCH } from "./StoryStage";
-import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, stageWithMoment, stageWithScene, storyStageCopy, type StageState } from "./storyStageModel";
+import { STAGE_START, encodeStageDraft, stageReadingOrder, stageReduce, stageWithBook, stageWithMoment, stageWithScene, storyStageCopy, type StageState } from "./storyStageModel";
 import { FOREST_STORIES } from "../games/adventures/forestStories";
 import { STUDIO3_STAGE, studio3Host } from "../../../../lib/studio3Art";
 import { originWords } from "./studio3Origin";
@@ -24,8 +24,8 @@ const PUBLIC = path.join(HERE, "..", "..", "..", "..", "..", "public");
 const noop = () => {};
 /** `null`: no initial stage (the child's saved one, or empty); `books: false`: no books door;
  *  `fromBooks`: the child arrived from My books; `back`: the real origin's Back words. */
-const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined, book = false } = {}) =>
-  renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} onBook={book ? noop : undefined} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
+const render = (initial: StageState | null = STAGE_START, { books = true, fromBooks = true, back = undefined as string | undefined, book = false, bookTitle = undefined as string | undefined } = {}) =>
+  renderToStaticMarkup(<StoryStage onActivity={noop} onBooks={books ? noop : undefined} fromBooks={fromBooks} onBook={book ? noop : undefined} bookTitle={bookTitle} back={back ? { label: back, onBack: noop } : undefined} initial={initial ?? undefined} />);
 
 beforeEach(() => { h.lang = "en"; h.age = 4; });
 
@@ -217,6 +217,24 @@ describe("StoryStage render", () => {
       expect(acting).toContain(picnic.responses.help[lang].replace(/"/g, "&quot;"));
       // nothing on the stage grades the choice
       expect(acting).not.toMatch(/score|correct|wrong|נכון|טעות/i);
+    }
+  });
+  it("A2-09 follow-up: a library book's Play this moment arrives with the book's own name in the guide's line, EN and HE", () => {
+    h.age = 6;
+    const titles = { en: "Five Smooth Stones", he: "חָמֵשׁ אֲבָנִים חֲלָקוֹת" } as const;
+    for (const lang of ["en", "he"] as const) {
+      h.lang = lang;
+      const html = render(stageWithBook(STAGE_START), { book: true, bookTitle: titles[lang] });
+      const line = html.match(/data-stage-say="">([^<]*)</)?.[1] ?? "";
+      expect(line).toContain(titles[lang]);
+      expect(line.replace(/&quot;/g, '"')).toBe(storyStageCopy(lang).bookOn(titles[lang]));
+      // the book's way back is there, and nothing is cut from it that the stage cannot show
+      expect(html).toContain("data-stage-book=");
+      expect(html.match(/data-stage-tray="/g)).toHaveLength(6);
+      // with no book door (the book is not this stage's), the title is never named
+      const plain = render(stageWithBook(STAGE_START), { book: false, bookTitle: titles[lang] });
+      expect(plain).not.toContain(titles[lang]);
+      expect(plain).toContain(storyStageCopy(lang).say.start);
     }
   });
 });

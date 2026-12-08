@@ -8,8 +8,11 @@ import { studioCopy } from "../studioCopy";
 import { studio3Copy } from "./studio3Copy";
 import { STUDIO3_ROOM_ORDER, STUDIO3_ROOMS, studio3RoomForActivity, studio3SpotActivities } from "./studio3Rooms";
 import {
-  ALL_GAMES_SHEET, backToLabel, decodeOrigin, defaultGameOrigin, encodeOrigin, originFrom, originTarget, originWords, studio3BackOrigin, type StudioOrigin,
+  ALL_GAMES_SHEET, backToLabel, boatMomentReturn, bookMomentOrigin, decodeOrigin, defaultGameOrigin, encodeOrigin, originFrom, originTarget, originWords, studio3BackOrigin, type StudioOrigin,
 } from "./studio3Origin";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ACTIVITIES: StudioActivityId[] = STUDIO3_ROOM_ORDER.flatMap((room) =>
   STUDIO3_ROOMS[room].flatMap(studio3SpotActivities));
@@ -119,5 +122,45 @@ describe("studio3Origin: the garage, My books and the rooms", () => {
 
   it("decodes only known places", () => {
     for (const raw of ["room:attic", "world:moon", "garage", "", "room", 7, null]) expect(decodeOrigin(raw)).toBeNull();
+  });
+});
+
+describe("A2-09 follow-ups: Read → Play → Make → Play keeps where the child started", () => {
+  const book = { id: "five-smooth-stones" };
+  const starts: StudioOrigin[] = [{ kind: "valley" }, { kind: "collection" }, { kind: "world", world: "playbank" }, { kind: "inRoom", room: "story" }];
+  it("a book read to its END opens the stage over the place it was read in", () => {
+    for (const here of starts) expect(bookMomentOrigin("home", here, { kind: "inRoom", room: "story" })).toEqual(here);
+  });
+  it("the second loop (stage → Back to the book → END → Play this moment) keeps the first loop's origin, never the stage itself", () => {
+    for (const start of starts) {
+      // first loop: the stage is opened from where the book was read
+      const first = bookMomentOrigin("studio-world", start, { kind: "valley" });
+      const stageBack = studio3BackOrigin("studio-stage", null, first);
+      expect(stageBack).toEqual(start);
+      // second loop: the book lies over the stage; here() would be the stage
+      const second = bookMomentOrigin("studio-stage", originFrom("studio-stage", null), stageBack);
+      expect(second.kind).not.toBe("stage");
+      expect(studio3BackOrigin("studio-stage", null, second)).toEqual(start);
+      expect(originTarget(studio3BackOrigin("studio-stage", null, second))).toEqual(originTarget(start));
+    }
+  });
+  it("the Paper Boat's Play this moment, opened from a stage a book opened, keeps the book and the stage's own origin", () => {
+    for (const start of starts) {
+      const gameBack = studio3BackOrigin("studio-game", "paper-boat", originFrom("studio-stage", null));
+      expect(gameBack).toEqual({ kind: "stage" });
+      expect(boatMomentReturn(gameBack, { from: start, book })).toEqual({ from: start, book });
+    }
+    // a stage record is never the stage's own origin
+    expect(boatMomentReturn({ kind: "stage" }, { from: { kind: "stage" }, book })).toEqual({ from: null, book });
+  });
+  it("the Paper Boat opened anywhere else brings no book; the stage goes back where the maker would", () => {
+    for (const start of starts) expect(boatMomentReturn(start, { from: { kind: "valley" }, book })).toEqual({ from: start, book: null });
+  });
+  it("the overlay routes both moments through these rules", () => {
+    const src = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "KidModeOverlay.tsx"), "utf8");
+    expect(src).toContain("bookMomentOrigin(view, here(), backOrigin)");
+    expect(src).toMatch(/boatMomentReturn\(backOrigin, \{ from: stageFrom\.current, book: stageBook \}\)/);
+    // the reopened book's moment is a fresh arrival on the stage (it reads the moment again)
+    expect(src).toMatch(/<StoryStage key=\{stageArrival\}/);
   });
 });

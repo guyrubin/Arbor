@@ -187,3 +187,93 @@ describe("B-MEAS-05 — a _failed event's reason is an enum value, never provide
     expect(src).not.toMatch(/\.slice\(0,\s*120\)/);
   });
 });
+
+/* ══════════════════════════════════════════════════════════════════════════
+   A2-01 — the eleven Arbor 2.0 events are covered by this guard.
+
+   Each event's helper lives in lib/arborEvents.ts and is scanned by the test
+   above like every other track…( call. These pins add what is specific to the
+   eleven: every name is declared there with an explicit prop allow-list, no
+   allow-listed key is a prose name (nor a child/account id), the helper module
+   never spreads a caller's object into a prop bag, and every event has a live
+   call site outside the helper module (a helper nobody calls measures nothing).
+   ══════════════════════════════════════════════════════════════════════════ */
+describe("A2-01 — the eleven Arbor 2.0 events pass the props guard", () => {
+  const A2_EVENTS = [
+    "meaningful_action", "first_answer_shown", "first_keep", "session_day2", "talk_signup_kept", "answer_primary_tap",
+    "plan_date_covered", "second_adult_accept", "portrait_open", "home_card_tried", "ks_session_goodbye",
+  ] as const;
+  /** Keys that would identify a child or an account. Never an A2-01 prop. */
+  const ID_KEYS = ["child_id", "childId", "uid", "user_id", "email", "grant_id", "grantId", "child", "child_name"];
+  const helperFile = path.join(SRC, "lib", "arborEvents.ts");
+  const helper = strip(fs.readFileSync(helperFile, "utf8"));
+
+  it("every A2-01 event is declared with an explicit prop allow-list, none prose or an id", async () => {
+    const { ArborEvent, ARBOR_EVENT_PROP_KEYS } = await import("./arborEvents");
+    expect(Object.values(ArborEvent).sort()).toEqual([...A2_EVENTS].sort());
+    for (const event of A2_EVENTS) {
+      const keys = ARBOR_EVENT_PROP_KEYS[event];
+      expect(keys, event).toBeDefined();
+      for (const key of keys) {
+        expect(BANNED_PROP_NAMES as readonly string[], `${event}.${key}`).not.toContain(key);
+        expect(ID_KEYS, `${event}.${key}`).not.toContain(key);
+      }
+    }
+  });
+
+  it("home_card_tried carries no profession or care-specialty key (Guy, 7 Dec 2026), at the allow-list, the helper and the call site", async () => {
+    const { ARBOR_EVENT_PROP_KEYS } = await import("./arborEvents");
+    const CARE_KEY = /profession|specialty|speciality|discipline|therap|clinician|provider|care_?type|plan_?kind/i;
+    expect(ARBOR_EVENT_PROP_KEYS.home_card_tried).toEqual([]);
+    const body = helper.match(/export function trackHomeCardTried\(([^)]*)\)[^{]*\{([\s\S]*?)\n\}/);
+    expect(body, "trackHomeCardTried is declared in lib/arborEvents.ts").toBeTruthy();
+    expect(body![1].trim(), "trackHomeCardTried takes no argument").toBe("");
+    expect(body![2]).toMatch(/parentTrack\(ArborEvent\.HomeCardTried, \{\}\)/);
+    expect(body![2]).not.toMatch(CARE_KEY);
+    const sites = sourceFiles(SRC).filter((f) => f !== helperFile).flatMap((f) => [...strip(fs.readFileSync(f, "utf8")).matchAll(/\btrackHomeCardTried\(([^)]*)\)/g)].map((m) => ({ file: path.relative(SRC, f), args: m[1] })));
+    expect(sites.length).toBeGreaterThan(0);
+    for (const site of sites) expect(site.args.trim(), `${site.file}: trackHomeCardTried(${site.args})`).toBe("");
+  });
+
+  it("the helper module passes no banned prop and never spreads a caller's object", () => {
+    expect(freeTextPropViolations(fs.readFileSync(helperFile, "utf8"))).toEqual([]);
+    const calls = analyticsCalls(helper);
+    expect(calls.length).toBeGreaterThanOrEqual(3); // parentTrack + the two direct track() calls
+    for (const call of calls) expect(call.args, call.args).not.toMatch(/\.\.\.(?!\s*\()/);
+  });
+
+  it("every A2-01 event has a live call site outside lib/arborEvents.ts", () => {
+    const helperFor: Record<(typeof A2_EVENTS)[number], RegExp> = {
+      meaningful_action: /\bnoteKept\(|\btrackPlanDateCovered\(|\btrackSecondAdultAccept\(|\btrackHomeCardTried\(|\btrackTalkSignupKept\(/,
+      first_answer_shown: /\bnoteAnswerShown\(/,
+      first_keep: /\bnoteKept\(|\btrackTalkSignupKept\(/,
+      session_day2: /\bnoteSessionDay2\(/,
+      talk_signup_kept: /\btrackTalkSignupKept\(/,
+      answer_primary_tap: /\btrackAnswerPrimaryTap\(/,
+      plan_date_covered: /\btrackPlanDateCovered\(/,
+      second_adult_accept: /\btrackSecondAdultAccept\(/,
+      portrait_open: /\btrackPortraitOpen\(/,
+      home_card_tried: /\btrackHomeCardTried\(/,
+      ks_session_goodbye: /\btrackKsSessionGoodbye\(/,
+    };
+    const others = sourceFiles(SRC).filter((f) => f !== helperFile).map((f) => strip(fs.readFileSync(f, "utf8")));
+    for (const event of A2_EVENTS) {
+      expect(others.some((src) => helperFor[event].test(src)), event).toBe(true);
+    }
+  });
+
+  it("no call site open-codes an A2-01 event name (all eleven go through the helpers)", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(SRC)) {
+      if (file === helperFile) continue;
+      for (const call of analyticsCalls(strip(fs.readFileSync(file, "utf8")))) {
+        if (A2_EVENTS.some((e) => call.args.includes(`"${e}"`))) offenders.push(`${path.relative(SRC, file)}:${call.line}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("NEGATIVE CONTROL: an A2-01 helper that ships a child's name is caught", () => {
+    expect(freeTextPropViolations('track(ArborEvent.PortraitOpen, { name: child.name, lens: "rings" });')).toHaveLength(1);
+  });
+});

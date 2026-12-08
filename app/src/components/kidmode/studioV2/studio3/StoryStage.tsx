@@ -54,6 +54,9 @@ export interface StoryStageProps {
   /** KS-05 joins (A2-09): the child pressed "Play this moment" in a book; "Back to the book" opens
    *  that book again (Read → Play → Make → Return). Takes the place of the other way-back pill. */
   onBook?: () => void;
+  /** The title of that book, in the child's language: the guide names it as the book's moment
+   *  arrives (A2-09 follow-up: the stage visibly holds the book the child just read). */
+  bookTitle?: string;
   /** Otherwise the pill names the place the child really came from (the bar's own Back words):
    *  `label` is that place's "Back to <place>" words (studio3Origin originWords().back). */
   back?: { label: string; onBack: () => void };
@@ -66,7 +69,7 @@ export interface StoryStageProps {
  *  register with authored lines only; nothing is scored, timed or locked; the microphone is never
  *  used (D7). The picture never mirrors; the tray and buttons follow the child's language.
  *  Reduced motion: no pulse, curtain or wobble (storyStage.css). */
-export default function StoryStage({ onActivity, onBooks, fromBooks = false, onBook, back, initial }: StoryStageProps) {
+export default function StoryStage({ onActivity, onBooks, fromBooks = false, onBook, bookTitle, back, initial }: StoryStageProps) {
   const { childProfile } = useArbor();
   const { uiLang } = useLanguage();
   const lang = uiLang === "he" ? "he" : "en";
@@ -82,7 +85,7 @@ export default function StoryStage({ onActivity, onBooks, fromBooks = false, onB
   // The stage the child leaves (for a puppet, a story or the books) is the stage they come back to.
   useEffect(() => { writeStageDraft(childProfile.id, settledStage(state)); }, [childProfile.id, state]);
   const phase = stagePhase(state);
-  const lines = stageLines(state, lang);
+  const lines = stageLines(state, lang, onBook ? bookTitle : null);
   const { speaking } = useGameVoice({ childId: childProfile.id, lang, text: lines, cueKey: `stage:${cue}` });
   const puppet = studioActivityFits(STORY_STAGE_PUPPET, childProfile, lang);
   // "Make a boat" while the Paper Boat's moment is on this stage (KS-09: Book → Play → Make a boat).

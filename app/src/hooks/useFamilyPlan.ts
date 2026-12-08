@@ -21,8 +21,9 @@ import { HOUSEHOLD_PLAN_COLLECTION, stampChild } from "../lib/scopeMigration";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { track } from "../lib/analytics";
+import { trackPlanDateCovered } from "../lib/arborEvents";
 import {
-  USUAL_WEEK_ID, childrenNamedIn, isPlanDate, mergePlanWrites, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, markDone, takeIt, togglePrep, withdrawAsk,
+  USUAL_WEEK_ID, childrenNamedIn, isPlanDate, mergePlanWrites, isUsualWeek, setUsualWeek, addPrep, applyChange, askAdult, cancelDate, createDate, dropPendingChange, editDate, holdChange, isCovered, markDone, takeIt, togglePrep, withdrawAsk,
   type FamilyPlanAdult, type FamilyPlanDate, type FamilyPlanKind, type FamilyUsualWeek, type NewDateInput,
 } from "../lib/familyPlan/model";
 import {
@@ -236,7 +237,12 @@ export function useFamilyPlan(childId: string) {
     const item = find(id);
     if (!item) return false;
     track("family_plan_took", { had_request: item.request?.status === "asked" });
-    return commit("took", [takeIt(item, me, new Date().toISOString())], 1);
+    const wasCovered = isCovered(item);
+    const next = takeIt(item, me, new Date().toISOString());
+    const ok = await commit("took", [next], 1);
+    // A2-01: the date is now covered (it was not before, and the write landed).
+    if (ok && !wasCovered && isCovered(next)) trackPlanDateCovered("self");
+    return ok;
   }, [commit, me]);
 
   const ask = useCallback(async (id: string, to: FamilyPlanAdult, note: string) => {

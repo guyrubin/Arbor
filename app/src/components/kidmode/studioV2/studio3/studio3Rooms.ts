@@ -28,6 +28,9 @@ export interface Studio3Spot {
   h: number;
   /** Zone width in % of the plate width (zones only). */
   w?: number;
+  /** A zone that shows a picture of its own over the plate (lib/studio3Art): the Toybox's glass
+   *  shelf stands Bottle Lab's own glass discs on the window sill (A2-11). */
+  decor?: "glassDiscs";
   reaction: "bounce" | "wobble" | "topple" | "run" | "spin" | "glow";
   target: Studio3Target;
 }
@@ -41,6 +44,9 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "mouse", toy: "mouse", x: 62, y: 92, h: 11, reaction: "run", target: { kind: "activity", id: "windup-race" } },
     { key: "jack", toy: "jack", x: 29, y: 18.6, h: 16, reaction: "wobble", target: { kind: "activity", id: "maker-desk" } },
     { key: "crank", toy: "crank", x: 52, y: 18.6, h: 15, reaction: "spin", target: { kind: "activity", id: "crank-works" } },
+    // A2-11 (Guy, 7 Dec 2026): Bottle Lab moved off the Cozy table to a glass shelf here: the
+    // window sill in front of the glass, where Bottle Lab's own tinted glass discs stand.
+    { key: "glassShelf", decor: "glassDiscs", x: 21, y: 56.5, w: 13, h: 13, reaction: "glow", target: { kind: "activity", id: "bottle-lab" } },
     { key: "chaosGarage", x: 93.2, y: 64, w: 11.6, h: 46, reaction: "glow", target: { kind: "chaosGarage" } },
   ],
   // Rooms v2 (B-KID-180): coordinates measured on the rooms-v2 plates (1600 x 893).
@@ -84,11 +90,23 @@ export const STUDIO3_ROOMS: Record<Studio3RoomId, readonly Studio3Spot[]> = {
     { key: "magnifier", toy: "magnifier", x: 76, y: 74, h: 10, reaction: "spin", target: { kind: "toy" } },
   ],
   cozy: [
-    { key: "cushion-amber", x: 30.5, y: 74, w: 20, h: 10, reaction: "bounce", target: { kind: "activity", id: "calm-builder" } },
-    { key: "cushion-blue", x: 69, y: 74, w: 21, h: 10, reaction: "bounce", target: { kind: "activity", id: "stitch-garden" } },
-    { key: "cushion-teal", x: 22, y: 91, w: 26, h: 18, reaction: "bounce", target: { kind: "activity", id: "mend-bowl" } },
-    { key: "cushion-white", x: 75, y: 91, w: 28, h: 18, reaction: "bounce", target: { kind: "activity", id: "season-dial" } },
-    { key: "table", x: 50, y: 87, w: 10, h: 28, reaction: "glow", target: { kind: "activity", id: "bottle-lab" } },
+    // A2-11 (Guy, 7 Dec 2026; KS-05-Worlds KS-08 "makers open from objects"): the room's own
+    // objects open the makers, replacing the four coloured cushions as doors. The window opens
+    // Weather Maker; the white cushion with its stitched throw opens Stitch Garden (the kept cloth
+    // lies at its foot as the rug); the wall shelf opens Mend the Bowl (the kept bowl sits on it).
+    // The plate draws no calm stones, so Calm Builder opens from the teal cushion it already
+    // draws (a cushion is the first thing of a Calm Builder corner). Bottle Lab moved to the Toybox.
+    { key: "window", x: 50, y: 58, w: 22, h: 40, reaction: "glow", target: { kind: "activity", id: "season-dial" } },
+    { key: "cushion-blue", x: 69, y: 74, w: 21, h: 10, reaction: "bounce", target: { kind: "toy" } },
+    // The blue cushion is listed before the throw so the Stitch Garden door draws above it where they meet.
+    { key: "throw", x: 75, y: 93, w: 28, h: 22, reaction: "bounce", target: { kind: "activity", id: "stitch-garden" } },
+    { key: "shelf", x: 30, y: 55, w: 12, h: 14, reaction: "wobble", target: { kind: "activity", id: "mend-bowl" } },
+    { key: "calm", x: 22, y: 91, w: 26, h: 18, reaction: "bounce", target: { kind: "activity", id: "calm-builder" } },
+    { key: "cushion-amber", x: 30.5, y: 74, w: 20, h: 10, reaction: "bounce", target: { kind: "toy" } },
+    // A2-12: the plate still draws three bottles on the little table. They are a toy (they clink and
+    // say a line), not a door: Bottle Lab lives on the Toybox's glass shelf (A2-11). The zone traces
+    // the bottles only, between the window's foot (58 %) and the table top, clear of every maker door.
+    { key: "bottles", x: 50.2, y: 72, w: 10.4, h: 13, reaction: "wobble", target: { kind: "toy" } },
     { key: "cloud", sprite: "cloud", x: 14, y: 42, h: 18, reaction: "bounce", target: { kind: "toy" } },
     { key: "horse", sprite: "horse", x: 40, y: 89, h: 12, reaction: "wobble", target: { kind: "toy" } },
     { key: "teacup", toy: "teacup", x: 42.7, y: 71, h: 8, reaction: "wobble", target: { kind: "toy" } },

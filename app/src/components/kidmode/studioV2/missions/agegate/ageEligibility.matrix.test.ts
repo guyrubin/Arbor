@@ -44,15 +44,18 @@ function row(m: number | null, lang: "en" | "he", sneakEnabled = true) {
   return { open, rooms, sheet };
 }
 
-const FULL = { toybox: { activities: 4, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 5, doors: 0, toys: 3 } } as const;
+/** A2-11 (Guy, 7 Dec 2026): Bottle Lab moved from the Cozy table to the Toybox's glass shelf, and two
+ *  of Cozy World's coloured cushions became toys (its makers open from the room's objects).
+ *  A2-12: the bottles the Cozy plate draws on its table are a toy again (a sixth Cozy toy, no door). */
+const FULL = { toybox: { activities: 5, doors: 1, toys: 1 }, story: { activities: 2, doors: 2, toys: 3 }, sound: { activities: 2, doors: 0, toys: 7 }, trail: { activities: 7, doors: 0, toys: 3 }, cozy: { activities: 4, doors: 0, toys: 6 } } as const;
 const UNDER_SIX = { ...FULL, sound: "hidden", trail: "hidden" } as const;
 const NO_ACTIVITY = { toybox: { activities: 0, doors: 1, toys: 1 }, story: { activities: 0, doors: 2, toys: 3 }, sound: "hidden", trail: "hidden", cozy: "hidden" } as const;
 /** Exactly what each child is offered, per room (after the P0 fix). */
 const EXPECTED: Record<string, unknown> = { 60: UNDER_SIX, 72: FULL, 96: FULL, 107: FULL, 108: NO_ACTIVITY, 120: NO_ACTIVITY, unknown: NO_ACTIVITY };
 /** All games sheet: room → tile count (activities + Chaos Garage). */
 const EXPECTED_SHEET: Record<string, Record<string, number>> = {
-  60: { toybox: 5, story: 3, cozy: 5 },
-  72: { toybox: 5, story: 3, sound: 2, trail: 7, cozy: 5 }, 96: { toybox: 5, story: 3, sound: 2, trail: 7, cozy: 5 }, 107: { toybox: 5, story: 3, sound: 2, trail: 7, cozy: 5 },
+  60: { toybox: 6, story: 3, cozy: 4 },
+  72: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 96: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 }, 107: { toybox: 6, story: 3, sound: 2, trail: 7, cozy: 4 },
   108: { toybox: 1 }, 120: { toybox: 1 }, unknown: { toybox: 1 },
 };
 

@@ -13,7 +13,7 @@ import { backToLabel, decodeOrigin, encodeOrigin, studio3BackOrigin, originFrom,
 import { STUDIO3_ROOMS, studio3RoomForActivity } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import {
-  STAGE_MOMENT_CELL, STAGE_SCENE_PROP, isKitProp, isStageScene, sceneLines, settledStage, stageKitProps, stageTray, stageWithMoment, stageWithScene,
+  STAGE_MOMENT_CELL, STAGE_SCENE_PROP, isKitProp, isStageScene, sceneLines, settledStage, stageKitProps, stageTray, stageWithBook, stageWithMoment, stageWithScene,
 } from "./storyStageModel";
 import { FOREST_STORIES } from "../games/adventures/forestStories";
 import { STORY_PROP_CELL } from "../games/adventures/StoryProp";
@@ -332,5 +332,44 @@ describe("A2-09 joins: the stage the child left still carries the moment and the
     expect(odd.last).toBe("back");
     // an old draft (before A2-09) still opens as it was
     expect(decodeStageDraft(JSON.stringify({ placed: ["map", null, null], history: [] }))!.placed).toEqual(["map", null, null]);
+  });
+});
+
+describe("A2-09 follow-up: a library book's Play this moment names the book on the stage", () => {
+  const titles = { en: "The toilet champion", he: "הבטן שלי לומדת לשחרר" } as const;
+  it("the book arrives as its own name in the guide's line, EN and HE, in the kid register", () => {
+    for (const lang of ["en", "he"] as const) {
+      const c = storyStageCopy(lang);
+      const s = stageWithBook(STAGE_START);
+      expect(s.last).toBe("book");
+      expect(stageLines(s, lang, titles[lang])).toEqual([c.bookOn(titles[lang])]);
+      expect(c.bookOn(titles[lang])).toContain(titles[lang]);
+      if (lang === "he") expect(c.bookOn("x")).toMatch(HEBREW);
+      expect(findBannedKidCopy(c.bookOn(titles[lang]))).toEqual([]);
+      expect(c.bookOn(titles[lang])).not.toMatch(/score|correct|wrong|נכון|טעות/i);
+    }
+  });
+  it("without a title the arrival falls back to the plain line (never an empty name)", () => {
+    expect(stageLines(stageWithBook(STAGE_START), "en")).toEqual([storyStageCopy("en").say.start]);
+    expect(stageLines(stageWithBook(STAGE_START), "en", "  ")).toEqual([storyStageCopy("en").say.start]);
+    const placed = stageWithBook(run({ type: "pick", prop: "bench" }, { type: "place", spot: 1 }));
+    expect(stageLines(placed, "he")).toEqual([storyStageCopy("he").say.back]);
+  });
+  it("keeps the stage as the child left it (props, history, a boat moment) and ends a show", () => {
+    const left = stageReduce(stageWithMoment(run({ type: "pick", prop: "map" }, { type: "place", spot: 0 }), "boat"), { type: "act" });
+    const s = stageWithBook(left);
+    expect(s.placed).toEqual(left.placed);
+    expect(s.history).toEqual(left.history);
+    expect(s.moment).toBe("boat");
+    expect(s.acting).toBe(false);
+    expect(s.picked).toBeNull();
+  });
+  it("the arrival is greeted once: it survives the hand-over through the draft, then settles to the back line", () => {
+    const s = stageWithBook(run({ type: "pick", prop: "plant" }, { type: "place", spot: 2 }));
+    const round = decodeStageDraft(encodeStageDraft(s))!;
+    expect(round.last).toBe("book");
+    expect(round.placed).toEqual(s.placed);
+    expect(settledStage(round).last).toBe("back");
+    expect(decodeStageDraft(encodeStageDraft(settledStage(round)))!.last).toBe("back");
   });
 });

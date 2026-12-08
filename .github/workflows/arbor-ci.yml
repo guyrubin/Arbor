@@ -267,6 +267,8 @@ jobs:
           path: app/output/kids-performance/story-catalogue/plan-plan-stay-in-bed-*/**
           retention-days: 7
       - run: npm test
+      - name: Validate mission packs (editorial pipeline, offline)
+        run: npm run missions:validate
       - run: npm run check:framework
       - run: npm run check:floors
       - run: npm run eval:safety

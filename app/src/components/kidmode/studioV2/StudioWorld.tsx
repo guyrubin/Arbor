@@ -31,7 +31,7 @@ export default function StudioWorld({ worldId, onActivity, onBooks, onOpenBook }
   const copy = studioCopy(lang);
   const world = copy.worlds[worldId];
   const activities = studioMenuActivities(worldId, childProfile, lang, undefined, { sneakEnabled: sneakFreezeFlagOn() });
-  const books = useChildLibraryBooks(childProfile.id);
+  const books = useChildLibraryBooks(childProfile.id, childProfile);
   const souvenirs = useKidSouvenirs(childProfile.id);
   const theme = useKidTheme();
   const shelfArt = kidBookFallbackArt(theme);
