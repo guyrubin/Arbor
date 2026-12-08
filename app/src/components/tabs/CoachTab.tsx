@@ -86,6 +86,13 @@ import { liveUnavailableReason, trackLiveUnavailable } from "../../lib/kpiEvents
 // AI-06 / AI-24: one classifier from a thrown transport error (or from being
 // offline) to the honest, ACTIONABLE thing to say — never a generic retry.
 import { browserOnline, classifyAiFailure, type AiFailureCopy } from "../../lib/aiErrorCopy";
+// V15 UX-05 / AI-05: the honest slow state, a timeout said as a timeout, one
+// Retry per tap, and approved non-AI reads beside the failure.
+import { AiSlowNotice } from "../aiwait/AiWaitCards";
+import { ApprovedReads } from "../aiwait/ApprovedReads";
+import { useAiWait } from "../aiwait/useAiWait";
+import { aiWaitCopy } from "../aiwait/aiWaitCopy";
+import { singleFlight } from "../../lib/aiWaitPolicy";
 import { attachProposalConflicts, noteKeepCommitted, normalizeConversationProposals, type ConversationProposal } from "../../lib/conversationProposals";
 import { markPlanSeededFromAnswer, notePlanCreatedFromAnswer } from "../../lib/captureProposals";
 // AI-V3: recognition restart with backoff + circuit breaker lives in the pure
@@ -454,6 +461,16 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
       ? classifyAiFailure(apiErrorStatus == null ? null : { status: apiErrorStatus },
           { online, childName: childFirst, ...(fileConsentFailure ? { consentPurpose: "companion_attachments" as const } : {}) })
       : null);
+
+  // V15 UX-05: the coach wait clock (slow after the usual ~18 s answer), the
+  // timeout copy for a 504 (Arbor was slow — never the parent's words), and
+  // ONE request per Retry tap (a double tap before the re-render sends once).
+  const coachWait = useAiWait(isChatLoading, "coach");
+  const waitCopy = aiWaitCopy(uiLang);
+  const timedOut = failureCopy?.kind === "generic" && apiErrorStatus === 504;
+  const retryFlight = useRef(singleFlight()).current;
+  const retryOnce = (resend: () => Promise<unknown>) => (isChatLoading ? Promise.resolve(false) : retryFlight(resend));
+  const readApproved = (cardId: string) => requestLearnRead({ cardId, source: "coach-fallback" });
 
   // F-08: text for the ALWAYS-mounted polite chat-status live region (twin:
   // VoiceOverlay's caption block — "always mounted so aria-live announces
@@ -2257,6 +2274,18 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
             </div>
           )}
 
+          {/* V15 UX-05: past the usual time, the honest bounded wait under the
+              spinner row (whose Stop stays the one way to end it), and approved
+              reads the parent can open meanwhile — Arbor is not blocked. */}
+          {coachWait.slow && isChatLoading && (
+            <div className="me-auto max-w-[85%] w-full" data-testid="coach-slow">
+              <AiSlowNotice surface="coach" elapsedMs={coachWait.elapsedMs}>
+                <p className="aiwait-hint">{waitCopy.slow.keepUsing}</p>
+                {lastUserText?.trim() && <ApprovedReads question={lastUserText} onRead={readApproved} testId="coach-slow-reads" />}
+              </AiSlowNotice>
+            </div>
+          )}
+
           {/* B-AIOPS-02 — the resting line: the family's voice time for today
               is spent. Its own polite status in the place the thread ends (a
               resting state is not a failure, so it is never the alert card):
@@ -2290,14 +2319,16 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
               role="alert"
               data-testid="coach-failure-card"
               data-failure-kind={failureCopy.kind}
+              data-timed-out={timedOut ? "" : undefined}
               className="flex items-start gap-3 rounded-2xl p-4 me-auto max-w-[85%]"
-              style={{ background: "var(--arbor-pink-soft)", color: "var(--arbor-pink-ink)" }}
+              // V15 UX-05: a timeout is Arbor being slow, not an alarm — the calm wait tint.
+              style={timedOut ? { background: "var(--arbor-paper-elevated)", border: "1px solid var(--arbor-rule)", color: "var(--arbor-peach-ink)" } : { background: "var(--arbor-pink-soft)", color: "var(--arbor-pink-ink)" }}
             >
-              <Icon name={failureCopy.kind === "offline" ? "cloud_off" : failureCopy.kind === "consent" ? "lock" : "warning"} size={16} className="flex-shrink-0 mt-0.5" />
-              <div className="space-y-2">
-                <p className="text-xs leading-relaxed font-extrabold" dir="auto">{t(failureCopy.titleKey)}</p>
+              <Icon name={timedOut ? "schedule" : failureCopy.kind === "offline" ? "cloud_off" : failureCopy.kind === "consent" ? "lock" : "warning"} size={16} className="flex-shrink-0 mt-0.5" />
+              <div className="space-y-2 min-w-0 flex-1">
+                <p className="text-xs leading-relaxed font-extrabold" dir="auto">{timedOut ? waitCopy.failed.timeout.title : t(failureCopy.titleKey)}</p>
                 <p className="text-xs leading-relaxed" dir="auto" style={{ color: "var(--arbor-ink)" }}>
-                  {t(failureCopy.bodyKey, failureCopy.bodyParams)}
+                  {timedOut ? waitCopy.failed.timeout.body : t(failureCopy.bodyKey, failureCopy.bodyParams)}
                 </p>
                 {lastUserText?.trim() && failureCopy.kind !== "consent" && (
                   <p className="text-xs leading-relaxed" data-testid="coach-failure-kept" style={{ color: "var(--arbor-ink)" }}>{t("answer.failed.kept")}</p>
@@ -2306,9 +2337,11 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
                   {failureCopy.retryable && lastUserText && ![...chatMessages].reverse().find(m => m.sender === "user")?.attachments?.length && (
                     <button
                       type="button"
-                      onClick={() => handleChatSend(lastUserText)}
+                      onClick={() => void retryOnce(() => handleChatSend(lastUserText))}
+                      data-testid="coach-failure-retry"
                       className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
-                      style={{ background: T.paperElevated, border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
+                      // V15 UX-05: after a timeout, Retry is the one obvious next move (filled).
+                      style={timedOut ? { background: "var(--arbor-green-ink)", border: "1px solid var(--arbor-green-ink)", color: "var(--arbor-on-accent)" } : { background: T.paperElevated, border: "1px solid var(--arbor-rule)", color: "var(--arbor-ink)" }}
                     >
                       <Icon name="sync" size={14} /> {t("elev.aierrors.retry")}
                     </button>
@@ -2339,6 +2372,12 @@ export default function CoachTab({ embedded = false, visible = true, answerView 
                     </button>
                   )}
                 </div>
+                {/* V15 AI-05: the approved non-AI fallback — reviewed Learn
+                    reads matching the parent's own question (existing search,
+                    live catalogue only). Not beside a consent or crisis card. */}
+                {lastUserText?.trim() && failureCopy.kind !== "consent" && failureCopy.kind !== "escalation" && failureCopy.kind !== "paywall" && (
+                  <ApprovedReads question={lastUserText} onRead={readApproved} testId="coach-failure-reads" />
+                )}
               </div>
             </div>
           )}

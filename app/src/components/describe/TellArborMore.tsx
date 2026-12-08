@@ -31,6 +31,11 @@ import { UrgentSupport } from "../safety/UrgentSupport";
 import DescribeChild from "./DescribeChild";
 import DescribeReadback from "./DescribeReadback";
 import DescribeThread from "./DescribeThread";
+import { AiRecoveryCard, AiSlowNotice } from "../aiwait/AiWaitCards";
+import { useAiWait } from "../aiwait/useAiWait";
+import { aiWaitCopy } from "../aiwait/aiWaitCopy";
+import { singleFlight } from "../../lib/aiWaitPolicy";
+import Icon from "../ui/Icon";
 import "./describe.css";
 
 export default function TellArborMore({ onClose, aspect: openOn = null, mode = "write" }: {
@@ -40,7 +45,7 @@ export default function TellArborMore({ onClose, aspect: openOn = null, mode = "
   /** "voice": the mic comes first and takes the focus; dictation starts on the tap. */
   mode?: "write" | "voice";
 }) {
-  const { childProfile, milestones, setMilestoneObservation, restoreMilestone, retryMemoryReview, setActiveTab } = useArbor();
+  const { childProfile, milestones, setMilestoneObservation, restoreMilestone, retryMemoryReview, setActiveTab, openCaptureSheet } = useArbor();
   const { updateChild } = useProfile();
   const { t, aiLang, uiLang } = useLanguage();
   const Surface = useCompactSurface() ? Sheet : Modal;
@@ -76,8 +81,25 @@ export default function TellArborMore({ onClose, aspect: openOn = null, mode = "
   const conversing = state.status === "asking" || (drafting && state.thread.length > 1);
   const showInput = !conversing && (state.status === "idle" || state.status === "drafting" || state.status === "failed");
   const showReadback = state.status === "ready" || state.status === "committing" || state.status === "kept";
-  const start = async () => {
+  // V15 UX-05: the honest wait (opening answer only; the thread has its own)
+  // and ONE request per tap — a second tap while one runs sends nothing.
+  const wait = useAiWait(drafting && !conversing, "describe");
+  const once = useRef(singleFlight()).current;
+  const [stopped, setStopped] = useState(false);
+  const waitCopy = aiWaitCopy(uiLang);
+  const failedModel = state.status === "failed" && state.error === "model";
+  const start = () => once(send);
+  /** The approved non-AI path: the parent's own words, as a moment, through
+   *  the capture sheet (its own receipt and Undo). Only on the parent's tap. */
+  const keepAsMoment = () => {
+    const words = text.trim();
+    if (!words) return;
+    onClose();
+    openCaptureSheet({ initialText: words, initialTextParentWritten: true });
+  };
+  const send = async () => {
     setEmpty(false);
+    setStopped(false);
     // Inside the tap: a mic answer primes the voice for the first question.
     primed.current?.cancel();
     primed.current = viaMic ? primeQuestionVoice() : null;
@@ -89,21 +111,33 @@ export default function TellArborMore({ onClose, aspect: openOn = null, mode = "
     const milestone = live.current.milestones.find((m) => m.id === id);
     return milestone ? milestoneText(milestone, "title", t, { gender: childProfile.gender ?? null }) : undefined;
   };
+  const waitNotice = <>
+    {/* V15 UX-05: slow → the bounded wait and "Stop waiting" (the words stay). */}
+    {drafting && wait.slow && <AiSlowNotice surface="describe" elapsedMs={wait.elapsedMs} onStop={() => { if (session.stop()) setStopped(true); }} testId="describe-slow" />}
+    {stopped && state.status === "idle" && <p className="describe-note" role="status" data-testid="describe-stopped">{waitCopy.describe.stopped}</p>}
+    {/* V15 UX-05: a failed draft says what happened, keeps the words, and
+        offers ONE Retry and the approved non-AI path (keep as a moment). */}
+    {failedModel && <AiRecoveryCard failure={state.failure || "error"} onRetry={text.trim() ? () => void start() : undefined} testId="describe-recovery">
+      {text.trim() && <button type="button" className="aiwait-secondary" onClick={keepAsMoment} data-testid="describe-keep-moment">
+        <Icon name="edit_note" size={18} /><span>{waitCopy.describe.keepMoment}</span>
+      </button>}
+      {text.trim() && <p className="aiwait-hint">{waitCopy.describe.keepMomentHint}</p>}
+    </AiRecoveryCard>}
+  </>;
   return <Surface open onClose={onClose} title={t("elev.describe.title", { name })} maxWidth="max-w-2xl">
     <div className="describe-modal" dir={uiLang === "he" ? "rtl" : "ltr"} data-testid="tell-arbor-more" data-aspect={aspect ?? undefined} data-mode={mode}>
       {showInput && <>
         <p className="describe-sub">{t("elev.describe.sub")}</p>
         <DescribeChild name={name} lang={lang} value={text} onChange={(next) => { setText(next); setEmpty(false); }} disabled={drafting} autoFocus onVoiceText={() => setViaMic(true)}
-          aspect={aspect} onAspect={(id) => setAspect((current) => (current === id ? null : id))} opening={opening} voice={mode === "voice"} />
+          aspect={aspect} onAspect={(id) => setAspect((current) => (current === id ? null : id))} opening={opening} voice={mode === "voice"} notice={waitNotice} />
         {/* B-ASKJB-49: the client screen or the route's 409: helplines in the request's language. */}
         {state.error === "crisis" && <UrgentSupport testId="describe-urgent-support" requestLang={lang} lead={t("elev.safety.paused")} onSafety={() => { onClose(); setActiveTab("safety"); }} />}
-        {state.error === "model" && <p className="describe-note" role="alert">{t("elev.describe.failed")}</p>}
         {empty && <p className="describe-note" role="status">{t("elev.describe.empty")}</p>}
         <div className="describe-footer">
           <button type="button" className="describe-link" onClick={onClose} disabled={drafting}>{t("elev.describe.skip")}</button>
-          <button type="button" className="describe-keep-these" disabled={!text.trim() || drafting} onClick={() => void start()} data-testid="describe-play-back">
+          {!failedModel && <button type="button" className="describe-keep-these" disabled={!text.trim() || drafting} onClick={() => void start()} data-testid="describe-play-back">
             {drafting ? t("elev.describe.drafting") : t("ob.step.continue")}
-          </button>
+          </button>}
         </div>
       </>}
       {conversing && <DescribeThread name={name} lang={lang} session={session} primedVoice={primed} opening={opening} onSafety={() => { onClose(); setActiveTab("safety"); }} />}
