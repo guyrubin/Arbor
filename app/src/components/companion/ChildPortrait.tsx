@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { areaReturnHash } from "../records/recordsModel";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { DsRoot, scrollToSection } from "../../design/primitives";
@@ -172,7 +173,8 @@ export default function ChildPortrait({ onDiscuss, lens = "rings" }: ChildPortra
           // Arbor 3.0 V15 slice A: a record opened from an area page goes Back to that page by
           // address (never history.back(), which can leave the app), replacing the record's entry.
           const fromArea = query.get("from") === "area";
-          const toArea = () => { try { window.location.replace(`#${routeHash("development", { view: "area", area: shownDomain })}`); } catch { /* SSR / tests */ } };
+          // V15 Lane B1: `ret` restores the page's selection (part, timeline filters, picks) and the area it was opened from.
+          const toArea = () => { try { window.location.replace(`#${areaReturnHash(query.get("ret"), shownDomain)}`); } catch { /* SSR / tests */ } };
           const portraitBack = () => goToRoute("development", { area: shownDomain });
           const back = () => (fromArea ? toArea() : portraitBack());
           const pick = picks.find((p) => p.domain === shownDomain);
