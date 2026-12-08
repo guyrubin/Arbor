@@ -4,7 +4,7 @@ import { getStorage } from "firebase-admin/storage";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import type { ArborConfig } from "../config/env.js";
 import { logger } from "./logger.js";
-import { ERASED_CHILDREN_COLLECTION, LEGACY_FAMILY_ID } from "../families/familyService.js";
+import { ERASED_CHILDREN_COLLECTION, LEGACY_FAMILY_ID, familyIdOfMembership } from "../families/familyService.js";
 
 /**
  * STORE-4 — full account deletion (Apple 5.1.1(v) / Play account-deletion /
@@ -295,6 +295,8 @@ export function createFirestoreDeletionOps(
       let stale = 0;
       const memberships = await db.collectionGroup("members").where("userId", "==", uid).get();
       for (const member of memberships.docs) {
+        // Only a real families/{id}/members/{uid} doc is a membership.
+        if (!familyIdOfMembership(member.ref.path, uid)) continue;
         const familyRef = member.ref.parent.parent;
         if (!familyRef || familyRef.id === LEGACY_FAMILY_ID) continue;
         const found: Array<{ id: string; ref: FirebaseFirestore.DocumentReference }> = [];
@@ -331,6 +333,9 @@ export function createFirestoreDeletionOps(
       const memberships = await db.collectionGroup("members").where("userId", "==", uid).get();
       let deleted = 0;
       for (const member of memberships.docs) {
+        // Only a real families/{id}/members/{uid} doc is a membership (a stray
+        // one in the account's own tree goes with userTree).
+        if (!familyIdOfMembership(member.ref.path, uid)) continue;
         const familyRef = member.ref.parent.parent;
         await member.ref.delete();
         deleted += 1;

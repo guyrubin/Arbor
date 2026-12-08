@@ -165,7 +165,8 @@ describe("B-PLAY-21 · where it lives: export holds both, account deletion remov
     const rules = readFileSync(path.join(REPO, "firestore.rules"), "utf8");
     expect(rules).toMatch(/function isOwner\(userId\) \{\s*return signedIn\(\) && request\.auth\.uid == userId;/);
     // The open account match excludes familyWay, which has its own strict match.
-    expect(rules).toMatch(/match \/\{top\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads';/);
+    const excluded = "isOwner\\(userId\\) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads'";
+    expect(rules).toMatch(new RegExp(`match /\\{top\\}/\\{rest=\\*\\*\\} \\{\\s*allow read: if ${excluded};\\s*allow write: if ${excluded}\\s*&& noServerGroup\\(request\\.path\\);`));
     expect(rules).toMatch(/match \/familyWay\/\{docId\} \{\s*allow read, delete: if isOwner\(userId\);\s*allow create, update: if isOwner\(userId\) && docId == 'current' && validFamilyWay\(\);/);
     expect(rules).toContain("d.keys().hasOnly(['charter', 'lens', 'updatedAt'])");
   });

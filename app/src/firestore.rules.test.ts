@@ -87,10 +87,60 @@ describeRules("Firestore security rules", () => {
   });
 
   it("the family-scoped child tree: a family member may, a non-member may not", async () => {
-    await assertSucceeds(setDoc(doc(testEnv.authenticatedContext("u1").firestore(), "children/c1/memoryEvents/e2"), { id: "e2" }));
-    await assertSucceeds(getDoc(doc(testEnv.authenticatedContext("u1").firestore(), "children/c1/memoryEvents/e2")));
-    await assertFails(getDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/memoryEvents/e2")));
-    await assertFails(setDoc(doc(testEnv.authenticatedContext("u2").firestore(), "children/c1/memoryEvents/e3"), { id: "e3" }));
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "children/c1/memoryEvents/e2"), { eventId: "e2", childId: "c1", familyId: "f1" });
+    });
+    const member = testEnv.authenticatedContext("u1").firestore();
+    await assertSucceeds(setDoc(doc(member, "children/c1/savedStories/s1"), { id: "s1" }));
+    await assertSucceeds(getDoc(doc(member, "children/c1/savedStories/s1")));
+    await assertSucceeds(getDoc(doc(member, "children/c1/memoryEvents/e2")));
+    const other = testEnv.authenticatedContext("u2").firestore();
+    await assertFails(getDoc(doc(other, "children/c1/memoryEvents/e2")));
+    await assertFails(getDoc(doc(other, "children/c1/savedStories/s1")));
+    await assertFails(setDoc(doc(other, "children/c1/savedStories/s2"), { id: "s2" }));
+    await assertFails(setDoc(doc(other, "children/c1/memoryEvents/e3"), { eventId: "e3", childId: "c1" }));
+  });
+
+  it("the memory ledger is appended by the server only: no client writes memoryEvents in either tree", async () => {
+    const member = testEnv.authenticatedContext("u1").firestore();
+    // Not even a member, into its own child, with a matching or another child's id.
+    await assertFails(setDoc(doc(member, "children/c1/memoryEvents/e4"), { eventId: "e4", childId: "c1", familyId: "f1" }));
+    await assertFails(setDoc(doc(member, "children/c1/memoryEvents/e5"), { eventId: "e5", childId: "c-other", familyId: "f1" }));
+    await assertFails(deleteDoc(doc(member, "children/c1/memoryEvents/e2")));
+    // Nor under the account's own tree, at any depth.
+    await assertFails(setDoc(doc(member, "users/u1/children/c1/memoryEvents/e6"), { eventId: "e6", childId: "c-other" }));
+    await assertFails(setDoc(doc(member, "users/u1/children/c-any/notes/n1/memoryEvents/e7"), { eventId: "e7", childId: "c-other" }));
+    await assertFails(setDoc(doc(member, "users/u1/scratch/x/memoryEvents/e8"), { eventId: "e8", childId: "c-other" }));
+  });
+
+  it("families and members are provisioned by the server only: no `members` collection under an account's own tree", async () => {
+    const db = testEnv.authenticatedContext("u2").firestore();
+    await assertFails(setDoc(doc(db, "users/u2/x/f1/members/m"), { userId: "u2", role: "parent" }));
+    await assertFails(setDoc(doc(db, "users/u2/x/default-family/members/u2"), { userId: "u2", role: "parent" }));
+    await assertFails(setDoc(doc(db, "users/u2/children/c9/x/f1/members/u2"), { userId: "u2" }));
+    // The account's ordinary nested documents keep the owner rule.
+    await assertSucceeds(setDoc(doc(db, "users/u2/x/f1/notes/m"), { any: "shape" }));
+    await assertSucceeds(setDoc(doc(db, "users/u2/children/c9/milestones/m1"), { id: "m1" }));
+  });
+
+  it("the legacy shared 'default-family' is nobody's: its members neither read nor write its children", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const admin = context.firestore();
+      await setDoc(doc(admin, "families/default-family"), { familyId: "default-family" });
+      await setDoc(doc(admin, "families/default-family/members/u5"), { userId: "u5", role: "parent" });
+      await setDoc(doc(admin, "children/legacy-b"), { childId: "legacy-b", familyId: "default-family" });
+      await setDoc(doc(admin, "children/legacy-b/memoryEvents/e1"), { eventId: "e1", childId: "legacy-b", familyId: "default-family" });
+      await setDoc(doc(admin, "children/legacy-b/savedStories/s1"), { id: "s1" });
+    });
+    const db = testEnv.authenticatedContext("u5").firestore();
+    await assertFails(getDoc(doc(db, "families/default-family")));
+    await assertFails(getDoc(doc(db, "families/default-family/members/u5")));
+    await assertFails(getDoc(doc(db, "children/legacy-b")));
+    await assertFails(setDoc(doc(db, "children/legacy-b"), { childId: "legacy-b", familyId: "default-family", name: "x" }));
+    await assertFails(getDoc(doc(db, "children/legacy-b/memoryEvents/e1")));
+    await assertFails(setDoc(doc(db, "children/legacy-b/memoryEvents/e2"), { eventId: "e2", childId: "legacy-b" }));
+    await assertFails(getDoc(doc(db, "children/legacy-b/savedStories/s1")));
+    await assertFails(setDoc(doc(db, "children/legacy-b/savedStories/s2"), { id: "s2" }));
   });
 
   /* ── OWN-1: families, members and family-scoped children are provisioned by the server only ── */
@@ -113,6 +163,8 @@ describeRules("Firestore security rules", () => {
     await assertFails(deleteDoc(doc(db, "families/f1/members/u1")));
     await assertFails(setDoc(doc(db, "families/f1/childRefs/c9"), { childId: "c9", familyId: "f1" }));
     await assertFails(setDoc(doc(db, "families/f-new"), { familyId: "f-new" }));
+    await assertFails(setDoc(doc(db, "families/f1"), { familyId: "f1", ownerUid: "u1", plan: "family" }));
+    await assertFails(deleteDoc(doc(db, "families/f1")));
   });
 
   it("OWN-1: a signed-in user cannot create a family-scoped child document", async () => {
@@ -131,12 +183,12 @@ describeRules("Firestore security rules", () => {
     }
   });
 
-  it("OWN-1: a real member (provisioned by the server) still reads the family and the child, and updates the child in place", async () => {
+  it("OWN-1: a real member (provisioned by the server) still reads the family and the child, and never rewrites the child document", async () => {
     const db = testEnv.authenticatedContext("u1").firestore();
     await assertSucceeds(getDoc(doc(db, "families/f1")));
     await assertSucceeds(getDoc(doc(db, "families/f1/members/u1")));
     await assertSucceeds(getDoc(doc(db, "children/c1")));
-    await assertSucceeds(setDoc(doc(db, "children/c1"), { childId: "c1", familyId: "f1", name: "Synthetic" }));
+    await assertFails(setDoc(doc(db, "children/c1"), { childId: "c1", familyId: "f1", name: "Synthetic" }));
     await assertFails(setDoc(doc(db, "children/c1"), { childId: "c1", familyId: "x" }));
     await assertFails(deleteDoc(doc(db, "children/c1")));
   });

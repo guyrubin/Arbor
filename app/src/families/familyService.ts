@@ -30,14 +30,29 @@ const toMillis = (v: unknown): number =>
   : v && typeof (v as { toMillis?: unknown }).toMillis === "function" ? (v as { toMillis: () => number }).toMillis()
   : NaN;
 
+/** Families and members are provisioned by the server only, at exactly
+ *  `families/{familyId}/members/{uid}`. A collection-group hit on `members`
+ *  anywhere else (any other tree that happens to hold a `members` collection)
+ *  is not a membership. Returns the family id for a real membership doc of
+ *  `uid`, else null. */
+export function familyIdOfMembership(path: string, uid: string): string | null {
+  const segs = path.split("/");
+  return segs.length === 4 && segs[0] === "families" && segs[2] === "members" && segs[3] === uid && segs[1] ? segs[1] : null;
+}
+
 export class FamilyService {
   constructor(private readonly db: FirebaseFirestore.Firestore) {}
 
-  /** The family `uid` is a member of, or null. Read only: it never creates one. */
+  /** The family `uid` is a member of, or null. Read only: it never creates one.
+   *  Only a real `families/{id}/members/{uid}` doc counts, and never the legacy
+   *  shared placeholder family (its members are unrelated accounts). */
   async findFamilyForUser(uid: string): Promise<{ familyId: string } | null> {
-    const existing = await this.db.collectionGroup("members").where("userId", "==", uid).limit(1).get();
-    const familyId = existing.docs[0]?.ref.parent.parent?.id;
-    return familyId ? { familyId } : null;
+    const existing = await this.db.collectionGroup("members").where("userId", "==", uid).limit(50).get();
+    for (const doc of existing.docs) {
+      const familyId = familyIdOfMembership(doc.ref.path, uid);
+      if (familyId && familyId !== LEGACY_FAMILY_ID) return { familyId };
+    }
+    return null;
   }
 
   async ensureFamilyForUser(uid: string): Promise<{ familyId: string }> {

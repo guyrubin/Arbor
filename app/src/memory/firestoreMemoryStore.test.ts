@@ -47,9 +47,10 @@ class Db {
     const query = (field?: string, value?: unknown) => ({
       where: (f: string, _op: string, v: unknown) => query(f, v),
       limit: () => query(field, value),
+      orderBy: () => query(field, value),
       async get() {
         const hits = [...db.docs.entries()].filter(([p, d]) => { const s = p.split("/"); return s.length >= 2 && s[s.length - 2] === name && (field === undefined || d[field] === value); });
-        return { docs: hits.map(([p]) => ({ ref: new Doc(db, p.split("/")) })) };
+        return { docs: hits.map(([p, d]) => ({ ref: new Doc(db, p.split("/")), data: () => d })) };
       },
     });
     return query();
@@ -124,5 +125,27 @@ describe("B-DATA-15 — child ids are issued by the server", () => {
     await store.ensureFamilyChild({ familyId: "fam-stranger", childId: id, userId: "stranger-1" });
     expect(db.docs.get(`children/${id}`)?.familyId).toBe("fam-owner");
     await expect(store.appendEvent(event("fam-stranger", id, "evt-4"))).rejects.toThrow(/not authorized/);
+  });
+});
+
+describe("only server-provisioned paths count: families/{id}/members/{uid} and children/{id}/memoryEvents/*", () => {
+  it("findFamilyForUser ignores a members doc outside the root families collection, and the legacy shared family", async () => {
+    db.write("users/newcomer/x/fam-owner/members/m", { userId: "newcomer", role: "parent" });
+    db.write("families/default-family/members/newcomer", { userId: "newcomer", role: "parent" });
+    expect(await store.findFamilyForUser("newcomer")).toBeNull();
+    const { familyId } = await store.ensureFamilyForUser("newcomer");
+    expect(familyId).not.toBe("fam-owner");
+    expect(familyId).not.toBe("default-family");
+    expect(db.docs.has("families/fam-owner/members/newcomer")).toBe(false);
+    expect(await store.findFamilyForUser("parent-1")).toEqual({ familyId: "fam-owner" });
+  });
+
+  it("listEvents folds only the child's own ledger path, never a stray memoryEvents doc naming that child", async () => {
+    await store.appendEvent(event("fam-owner", "kid-1", "evt-own"));
+    db.write("users/stranger-1/children/kid-x/memoryEvents/evt-a", { ...event("fam-stranger", "kid-1", "evt-a") });
+    db.write("children/kid-stranger/memoryEvents/evt-b", { ...event("fam-stranger", "kid-1", "evt-b") });
+    const ids = (await store.listEvents("kid-1")).map((e) => e.eventId);
+    expect(ids).toEqual(["evt-own"]);
+    expect((await store.listEvents()).map((e) => e.eventId)).toEqual(["evt-own"]);
   });
 });

@@ -25,7 +25,16 @@ export class FirestoreMemoryStore implements MemoryStore {
       query = query.where("childId", "==", childId) as FirebaseFirestore.Query;
     }
     const snapshot = await query.get();
-    return snapshot.docs.map((doc) => doc.data() as MemoryLedgerEvent);
+    // The ledger lives at children/{childId}/memoryEvents/* only (appendEvent).
+    // A memoryEvents doc anywhere else, or one whose childId disagrees with its
+    // path, is not this child's memory and is never folded into it.
+    return snapshot.docs.flatMap((doc) => {
+      const event = doc.data() as MemoryLedgerEvent;
+      const segs = doc.ref.path.split("/");
+      const inLedger = segs.length === 4 && segs[0] === "children" && segs[2] === "memoryEvents"
+        && segs[1] === event?.childId && (!childId || segs[1] === childId);
+      return inLedger ? [event] : [];
+    });
   }
 
   async appendEvent(event: MemoryLedgerEvent) {
