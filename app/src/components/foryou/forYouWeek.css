@@ -205,8 +205,8 @@
    the switch at full width, a compact read with no mark, the brief without its art */
 .ds.fyw[data-composition="phone"] .fyw-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ds.fyw[data-composition="phone"] .fyw-head{align-items:stretch;flex-direction:column}
-.ds.fyw[data-composition="phone"] .fyw-views{display:grid;grid-template-columns:1fr 1fr}
-.ds.fyw[data-composition="phone"] .fyw-views button{justify-content:center}
+.ds.fyw[data-composition="phone"] .fyw-views{display:grid;grid-template-columns:1fr 1fr 1fr} /* V15 Lane A: three views, one row */
+.ds.fyw[data-composition="phone"] .fyw-views button{justify-content:center;padding:0 6px;font-size:13px}
 .ds.fyw[data-composition="phone"] .fyw-read{padding:14px 16px;gap:6px}
 .ds.fyw[data-composition="phone"] .fyw-read-mark{display:none}
 .ds.fyw[data-composition="phone"] .fyw-read-text{font-size:17px;line-height:1.35}
