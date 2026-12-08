@@ -24,6 +24,7 @@ import { isNativePlatform } from "../../lib/runtime";
 import { Icon } from "../ui/Icon";
 import type { NoteReadOutcome, NoteReadResult } from "../../lib/noteOcr/readNoteImage";
 import { NOTE_OCR_LANGS } from "../../lib/noteOcr/language";
+import { isOfflineOrChunkLoad } from "../../lib/noteOcr/chunkLoad";
 
 export type NotePhotoStatus = { at: "idle" } | { at: "reading" } | { at: "done"; truncated: boolean } | { at: "empty" } | { at: "failed" } | { at: "network" };
 type Read = (file: File, lang: "en" | "he", signal?: AbortSignal) => Promise<NoteReadResult>;
@@ -37,8 +38,10 @@ export async function readPickedNote(file: File, lang: "en" | "he", read: Read, 
   let result: NoteReadResult;
   try {
     result = await read(file, lang, signal);
-  } catch {
-    result = { outcome: "failed", text: "", truncated: false, langs: NOTE_OCR_LANGS };
+  } catch (err) {
+    // The reader's own chunk could not be loaded (offline on the first pick):
+    // that is the connection, not the picture (ADR 0008: offline is "network").
+    result = { outcome: isOfflineOrChunkLoad(err) ? "network" : "failed", text: "", truncated: false, langs: NOTE_OCR_LANGS };
   }
   track("family_plan_photo_read", { outcome: outcomeProp(result.outcome), lang: langProp(result.langs) });
   if (result.outcome === "ok" && result.text.trim()) {

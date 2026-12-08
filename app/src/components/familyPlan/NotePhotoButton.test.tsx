@@ -104,7 +104,7 @@ describe("readPickedNote", () => {
     const onText = vi.fn();
     expect(await readPickedNote(file(), "en", async () => ok({ outcome: "empty", text: "" }), onText)).toEqual({ at: "empty" });
     expect(await readPickedNote(file(), "en", async () => ok({ outcome: "failed", text: "" }), onText)).toEqual({ at: "failed" });
-    expect(await readPickedNote(file(), "en", async () => { throw new Error("chunk failed to load"); }, onText)).toEqual({ at: "failed" });
+    expect(await readPickedNote(file(), "en", async () => { throw new Error("engine broke"); }, onText)).toEqual({ at: "failed" });
     expect(onText).not.toHaveBeenCalled();
     expect(tracked.map((e) => e.props.outcome)).toEqual(["empty", "failed", "failed"]);
     for (const e of tracked) expect(Object.keys(e.props).sort()).toEqual(["lang", "outcome"]);
@@ -119,6 +119,22 @@ describe("readPickedNote: connection and cancel", () => {
     expect(await readPickedNote(file(), "en", async () => res("cancelled"), onText)).toEqual({ at: "idle" });
     expect(onText).not.toHaveBeenCalled();
     expect(tracked.map((e) => e.props)).toEqual([{ outcome: "network", lang: "heb+eng" }, { outcome: "cancelled", lang: "heb+eng" }]);
+  });
+
+  it("says 'offline', not 'try a screenshot', when the reader's chunk can't load on a first offline pick", async () => {
+    const onText = vi.fn();
+    // Chromium, Safari and Firefox messages for a dynamic import that did not load.
+    for (const message of ["Failed to fetch dynamically imported module: https://example.test/assets/readNoteImage-x.js", "Importing a module script failed.", "error loading dynamically imported module"]) {
+      expect(await readPickedNote(file(), "he", async () => { throw new TypeError(message); }, onText)).toEqual({ at: "network" });
+    }
+    vi.stubGlobal("navigator", { onLine: false });
+    try {
+      expect(await readPickedNote(file(), "en", async () => { throw new Error("anything"); }, onText)).toEqual({ at: "network" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(onText).not.toHaveBeenCalled();
+    expect(tracked.map((e) => e.props.outcome)).toEqual(["network", "network", "network", "network"]);
   });
 
   it("passes the cancel signal to the reader", async () => {

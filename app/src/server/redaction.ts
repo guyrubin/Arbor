@@ -111,24 +111,72 @@ export const createRedaction = (childName?: string | null): RedactionContext => 
 export const REDACTION_DIRECTIVE =
   `\nPRIVACY: The child is referred to as ${CHILD_ALIAS}. Use the token ${CHILD_ALIAS} verbatim wherever the child's name belongs — never invent a name.`;
 
-/** A name pattern with the same word bounds and Hebrew prefixes as createRedaction. */
-const namePattern = (name: string) => {
-  const prefix = /^[\u05d0-\u05ea]/u.test(name) ? "([ובכלמשה]{0,3})" : "()";
-  return new RegExp(`(?:(?<![\\p{L}\\p{M}\\p{N}_])|(?<=\\\\[nrt]))${prefix}${escapeRegExp(name)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu");
-};
+/** The word bounds and Hebrew prefixes createRedaction uses, around an alternation of names. */
+const BEFORE_NAME = "(?:(?<![\\p{L}\\p{M}\\p{N}_])|(?<=\\\\[nrt]))";
+const AFTER_NAME = "(?![\\p{L}\\p{M}\\p{N}_])";
+const HEBREW_START = /^[א-ת]/u;
 
 /** One household child: its stored name and, for a Hebrew-named child, the English spelling the parent typed (B-KID-168). */
 export type HouseholdChildName = string | { name?: string | null; nameLatin?: string | null } | null | undefined;
 
 /** Surname and other single-word forms shorter than this are not redacted on their own (they would shred ordinary words). */
 const MIN_SOLO_FORM = 2;
+/**
+ * Bounds on what one request can make the redaction do: a name is at most
+ * this many characters and words (the client's childName, and every stored
+ * name, Latin spelling and parent name, which come from client-written
+ * documents), and at most this many household entries are read.
+ */
+export const REDACTION_NAME_MAX_CHARS = 60;
+export const REDACTION_NAME_MAX_WORDS = 4;
+const MAX_HOUSEHOLD_ENTRIES = 16;
+const MAX_FAMILY_NAMES = 4;
 
-const tidy = (raw: string | null | undefined) => (raw || "").trim().replace(/\s+/g, " ");
+const tidy = (raw: string | null | undefined) => {
+  const words = (typeof raw === "string" ? raw : "").trim().split(/\s+/).filter(Boolean).slice(0, REDACTION_NAME_MAX_WORDS);
+  return words.join(" ").slice(0, REDACTION_NAME_MAX_CHARS).trim();
+};
+
+/**
+ * Single words that are also dates or everyday words. A note must keep them:
+ * "14 June", "ביום שני", "פנס אור". As a whole one-word form (a child called
+ * June or אור, a surname like Brown) they are not redacted on their own;
+ * inside a longer form ("June Example") they still are. Lower case; Hebrew
+ * without niqqud.
+ */
+const CALENDAR_WORDS = new Set([
+  "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+  "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+  "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+  "ינואר", "פברואר", "מרץ", "מרס", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
+  "תשרי", "חשוון", "חשון", "מרחשוון", "כסלו", "כסליו", "טבת", "שבט", "אדר", "ניסן", "אייר", "איר", "סיוון", "סיון", "תמוז", "אב", "אלול",
+  "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "יום",
+]);
+/** Names (or surnames) that are also everyday words; English ones are still redacted when written with a capital. */
+const COMMON_WORDS = new Set([
+  "hope", "joy", "grace", "faith", "will", "bill", "mark", "pat", "art", "rose", "lily", "ivy", "summer", "autumn", "winter", "dawn",
+  "sky", "river", "honey", "max", "page", "rich", "frank", "earnest", "chase", "hunter", "brown", "white", "black", "green",
+  "young", "king", "hill", "wood", "bell", "price", "rice", "long", "little", "short",
+  "אור", "טל", "גל", "חן", "שי", "ים", "דור", "עדן", "שקד", "אביב", "שחר", "נוי", "הדר", "שירה", "גיל", "רז", "אגם", "לב", "רון",
+  "ברק", "אלון", "פרי", "שמש", "דגן", "זהב", "שלום", "טוב", "גבע", "הר", "כרמל", "ענבר", "נגה", "יעל", "צור", "אילן",
+]);
+/** How a one-word form is redacted: always; only when written with a capital (English everyday word); only as a possessive ("June's"); or not on its own. */
+type SoloRule = "always" | "capital" | "possessive" | "never";
+const soloRule = (form: string): SoloRule => {
+  if (form.includes(" ")) return "always";
+  const key = form.toLocaleLowerCase();
+  const hebrew = HEBREW_START.test(form);
+  if (CALENDAR_WORDS.has(key)) return hebrew ? "never" : "possessive";
+  if (COMMON_WORDS.has(key)) return hebrew ? "never" : "capital";
+  return "always";
+};
 
 /**
  * The forms a note may use for one stored name: the whole name, its first
  * word, every run of two or more adjacent words ("Maya Rose", "Rose Example")
- * and first + last ("Maya Example" for "Maya Rose Example").
+ * and first + last ("Maya Example" for "Maya Rose Example"). The name is at
+ * most REDACTION_NAME_MAX_WORDS words, so this is at most a handful of forms.
  */
 const childForms = (full: string): string[] => {
   const words = full.split(" ");
@@ -157,9 +205,15 @@ const surnameOf = (raw: string | null | undefined) => {
  * "משפחת כהן") becomes [Family] ([Family 2]… for a second surname): the last
  * word of each multi-word child name, plus `familyNames` (the signed-in
  * parent's own name, whose last word is the family surname when the household
- * stores first names only). All forms are applied longest-first. Restoring
- * gives the named child the name the client sent, each other child its first
- * name and each [Family] its surname. Forms shorter than two characters are
+ * stores first names only). Every form goes into ONE regular expression,
+ * longest first, so "Maya Example" goes whole before "Maya" or "Example" can
+ * split it. A one-word form that is also a month, weekday or everyday word
+ * (soloRule) is kept, so the model still sees "14 June" and "פנס אור": an
+ * English one is redacted only as "June's" (a month) or with a capital ("Rose",
+ * not "rose"), a Hebrew one never on its own. Names are capped
+ * (REDACTION_NAME_MAX_CHARS / _WORDS) and so are the entries. Restoring gives
+ * the named child the name the client sent, each other child its first name
+ * and each [Family] its surname. Forms shorter than two characters are
  * skipped, as in createRedaction. Pure.
  */
 export const createHouseholdRedaction = (
@@ -174,8 +228,8 @@ export const createHouseholdRedaction = (
     const s = surnameOf(raw);
     if (s && !surnames.some((x) => x.toLocaleLowerCase() === s.toLocaleLowerCase())) surnames.push(s);
   };
-  const entries: { names: string[] }[] = [childName, ...householdNames].map((entry) => {
-    const names = typeof entry === "string" ? [tidy(entry)] : entry ? [tidy(entry.name), tidy(entry.nameLatin)] : [];
+  const entries: { names: string[] }[] = [childName, ...householdNames.slice(0, MAX_HOUSEHOLD_ENTRIES)].map((entry) => {
+    const names = typeof entry === "string" ? [tidy(entry)] : entry && typeof entry === "object" ? [tidy(entry.name), tidy(entry.nameLatin)] : [];
     return { names: names.filter((n) => n.length >= MIN_SOLO_FORM) };
   });
   for (const { names } of entries) {
@@ -192,7 +246,7 @@ export const createHouseholdRedaction = (
     }
     children.push({ forms, keys: new Set(keys), restoreAs: children.length === 0 ? names[0] : names[0].split(" ")[0] });
   }
-  for (const n of familyNames) addSurname(n);
+  for (const n of familyNames.slice(0, MAX_FAMILY_NAMES)) addSurname(n);
   // A child's own name form wins over a surname with the same spelling.
   const familyForms = surnames.filter((s) => !children.some((c) => c.keys.has(s.toLocaleLowerCase())));
   const named = children[0]?.restoreAs ?? null;
@@ -200,21 +254,47 @@ export const createHouseholdRedaction = (
   const contactOnly = createRedaction(null);
   if (children.length === 0 && familyForms.length === 0) return base;
   const familyAlias = (i: number) => (i === 0 ? "[Family]" : `[Family ${i + 1}]`);
-  const patterns = [
+  type Form = { form: string; alias: string; rule: SoloRule };
+  const byKey = new Map<string, Form>();
+  for (const f of [
     ...children.flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]` }))),
     ...familyForms.map((form, i) => ({ form, alias: familyAlias(i) })),
-  ]
-    .map((p) => ({ ...p, re: namePattern(p.form) }))
-    // Longest first, so "Maya Example" goes whole before "Maya" or "Example" can split it.
-    .sort((a, b) => b.form.length - a.form.length);
+  ]) {
+    const key = f.form.toLocaleLowerCase();
+    const rule = soloRule(f.form);
+    // The first alias to claim a spelling keeps it (children before surnames).
+    if (rule !== "never" && !byKey.has(key)) byKey.set(key, { ...f, rule });
+  }
+  const forms = [...byKey.values()].sort((a, b) => b.form.length - a.form.length);
+  const alt = (list: Form[]) => list.map((f) => escapeRegExp(f.form)).join("|");
+  const hebrew = forms.filter((f) => HEBREW_START.test(f.form));
+  const other = forms.filter((f) => !HEBREW_START.test(f.form));
+  const branches = [
+    ...(hebrew.length ? [`(?<prefix>[ובכלמשה]{0,3})(?<hebrew>${alt(hebrew)})`] : []),
+    ...(other.length ? [`(?<other>${alt(other)})`] : []),
+  ];
+  const re = branches.length ? new RegExp(`${BEFORE_NAME}(?:${branches.join("|")})${AFTER_NAME}`, "giu") : null;
+  const lookup = (m: string) => byKey.get(m.toLocaleLowerCase()) ?? forms.find((f) => f.form.localeCompare(m, undefined, { sensitivity: "accent" }) === 0);
   const backs = [
     ...children.slice(1).map((c, i) => ({ name: c.restoreAs, re: new RegExp(`\\[\\s*child\\s*${i + 2}\\s*\\]`, "gi") })),
     ...familyForms.map((name, i) => ({ name, re: new RegExp(i === 0 ? "\\[\\s*family\\s*\\]" : `\\[\\s*family\\s*${i + 1}\\s*\\]`, "gi") })),
   ];
   const redact = (text: string) => {
     if (!text) return text;
-    let out = text;
-    for (const p of patterns) out = out.replace(p.re, (_m, attached: string) => attached + p.alias);
+    const out = re
+      ? text.replace(re, (match: string, ...args: unknown[]) => {
+        const g = args[args.length - 1] as { prefix?: string; hebrew?: string; other?: string };
+        const offset = args[args.length - 3] as number;
+        const source = args[args.length - 2] as string;
+        const attached = g.prefix ?? "";
+        const word = g.hebrew ?? g.other ?? "";
+        const f = lookup(word);
+        if (!f) return match;
+        if (f.rule === "capital" && word[0] === word[0].toLocaleLowerCase()) return match;
+        if (f.rule === "possessive" && !/^['’]s(?![\p{L}\p{M}\p{N}_])/u.test(source.slice(offset + match.length))) return match;
+        return attached + f.alias;
+      })
+      : text;
     return contactOnly.redact(out);
   };
   const restore = (text: string) => {

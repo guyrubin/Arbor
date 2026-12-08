@@ -73,7 +73,7 @@ import { buildGrant, type ShareStore } from "../sharing/shares.js";
 import { getStorySpec } from "../lib/heroJourneys.js";
 import { ARBOR_PROFESSIONALS, filterProfessionals } from "../services/professionals.js";
 import { Type, Modality } from "@google/genai";
-import { createHouseholdRedaction, createRedaction, REDACTION_DIRECTIVE, type RedactionContext } from "../server/redaction.js";
+import { createHouseholdRedaction, createRedaction, REDACTION_DIRECTIVE, REDACTION_NAME_MAX_CHARS, type RedactionContext } from "../server/redaction.js";
 import { runAccountDeletion, createFirestoreDeletionOps } from "../server/accountDeletion.js";
 import { screenModelOutput, screenModelOutputLexical, renderBlockedOutputMarkdown, outputClassifierEnabled, type OutputScreenVerdict } from "../safety/outputScreen.js";
 import { screenStructuredModelOutput } from "../safety/structuredOutput.js";
@@ -2608,7 +2608,10 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // The signed-in parent's own name (from the verified token) gives the
       // family surname when the household stores first names only.
       const parentName = (req as any).user?.name as string | undefined;
-      const privacy = createHouseholdRedaction(typeof childName === "string" ? childName : undefined, household, [parentName]);
+      // The client's name is capped here and again in createHouseholdRedaction
+      // (characters and words), so one request cannot make the redaction big.
+      const named = typeof childName === "string" ? childName.slice(0, REDACTION_NAME_MAX_CHARS) : undefined;
+      const privacy = createHouseholdRedaction(named, household, [parentName]);
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
         eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },

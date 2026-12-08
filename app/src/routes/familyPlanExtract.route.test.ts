@@ -155,6 +155,28 @@ describe("family-plan extract: every household child's name is redacted (H05 S7)
     expect(prompts[0].prompt).not.toContain("Maya");
   });
 
+  it("keeps the dates when a sibling is called June or May, and Hebrew names that are everyday words", async () => {
+    household = async () => [{ name: "Noa Example" }, { name: "June" }, { name: "May" }, { name: "אור" }];
+    const text = "School trip on 14 June at 9:00; forms back by 2 May. June's hat, Noa Example drives.\nנא להביא פנס אור ביום שני";
+    const res = await post(namedParentUrl, { text, language: "en", today: TODAY, childName: "Noa" });
+    expect(res.status).toBe(200);
+    const sent = prompts[0].prompt;
+    expect(sent).toContain("School trip on 14 June at 9:00; forms back by 2 May.");
+    expect(sent).toContain("[Child 2]'s hat, [Child] drives.");
+    expect(sent).toContain("נא להביא פנס אור ביום שני");
+    expect(sent).not.toMatch(/Noa|Example/);
+  });
+
+  it("answers quickly with a very long childName (no regex per word run)", async () => {
+    const long = Array.from({ length: 400 }, (_, i) => `w${i}`).join(" ");
+    household = async () => [{ name: long, nameLatin: long }];
+    const t0 = Date.now();
+    const res = await post(baseUrl, { text: "w0 w1 w2: sports day Friday 09:00\n".repeat(100), language: "en", today: TODAY, childName: long });
+    expect(res.status).toBe(200);
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(prompts[0].prompt).toContain("[Child]: sports day Friday 09:00");
+  });
+
   it("never hands the message to the route's logger", async () => {
     const spies = (["info", "warn", "error", "debug"] as const).filter((k) => typeof (logger as Record<string, unknown>)[k] === "function").map((k) => vi.spyOn(logger as unknown as Record<string, (...a: unknown[]) => void>, k));
     household = async () => { throw new Error("down"); };
@@ -198,6 +220,24 @@ describe("createHouseholdRedaction", () => {
     const p = createHouseholdRedaction("Rose", ["Ann Rose"], ["Dana"]);
     expect(p.redact("Rose and Ann")).toBe("[Child] and [Child 2]");
     expect(p.redact("Dana")).toBe("Dana");
+  });
+  it("keeps months, weekdays and everyday words that are also a name, unless the context is a name", () => {
+    const p = createHouseholdRedaction("Noa", [{ name: "Noa Levi" }, { name: "June" }, { name: "אור" }, { name: "Rose" }], ["Dana Levi"]);
+    expect(p.redact("School trip on 14 June at 9:00")).toBe("School trip on 14 June at 9:00");
+    expect(p.redact("June's hat; June Levi")).toBe("[Child 2]'s hat; June [Family]");
+    expect(p.redact("נא להביא פנס אור")).toBe("נא להביא פנס אור");
+    expect(p.redact("Rose and a rose")).toBe("[Child 4] and a rose");
+    expect(createHouseholdRedaction("שני", [], []).redact("ביום שני")).toBe("ביום שני");
+    expect(createHouseholdRedaction(undefined, ["Ann Brown"]).redact("the Brown family, a brown bag")).toBe("the [Family] family, a brown bag");
+  });
+  it("caps names in characters and words, so a huge name stays cheap", () => {
+    const long = Array.from({ length: 400 }, (_, i) => `w${i}`).join(" ");
+    const t0 = Date.now();
+    const p = createHouseholdRedaction(long, [{ name: long, nameLatin: long }], [long]);
+    const red = p.redact("w0 w1 w2 w3 w4 w5 ".repeat(1000));
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(red.startsWith("[Child] w4 w5 ")).toBe(true);
+    expect(p.childName).toBe("w0 w1 w2 w3");
   });
   it("is the single-child redaction when there is one name", () => {
     expect(createHouseholdRedaction("Maya").redact("Maya's day")).toBe("[Child]'s day");

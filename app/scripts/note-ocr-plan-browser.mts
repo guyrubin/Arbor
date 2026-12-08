@@ -14,6 +14,9 @@
  *   2. the app loads its real lazy chunk (dist/assets/readNoteImage-*.js) and
  *      the self-hosted engine; the read words land in the message box;
  *   3. taps "Find the dates": the one extract POST is JSON with the text only.
+ * Then, in a fresh context that goes offline before the first pick (the lazy
+ * reader chunk was never loaded), the parent sees the "connection is slow or
+ * offline" copy (fp.photo.network), not "try a screenshot" (ADR 0008).
  * Fails on: any request to another origin (aborted and recorded), an /api
  * path outside the stub table, any request carrying image bytes (PNG
  * signature, its base64, a data: or blob: image), an OCR file outside
@@ -31,6 +34,7 @@ import helmet from "helmet";
 import { chromium, type Page, type Request } from "playwright";
 import { cspDirectives } from "../src/server/createApp.ts";
 import { OCR_ASSET_VERSION } from "../src/lib/noteOcr/manifest.ts";
+import { translate } from "../src/lib/i18n.ts";
 
 const appRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(appRoot, "dist");
@@ -207,6 +211,37 @@ try {
     assert.deepEqual(unknownApi, [], `${lang}: /api calls outside the stub table`);
     assert.deepEqual(pageErrors, [], `${lang}: page errors`);
     console.log(`${lang}: ${NOTES[lang].expect.length}/${NOTES[lang].expect.length} words in the message box, ${ocrFiles.length} engine files from ${OCR_ASSET_VERSION}, chunk ${chunk}, 0 workers left, nothing stored, extract JSON text only (${Date.now() - t0} ms)`);
+    await context.close();
+  }
+  // Offline on the first pick: the reader's own chunk cannot load, which is the
+  // connection, not the picture.
+  for (const lang of ["en", "he"] as const) {
+    const image = await drawNote(browser, lang);
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: lang === "he" ? "he-IL" : "en-GB", serviceWorkers: "block", reducedMotion: "reduce" });
+    await context.addInitScript((l) => { localStorage.setItem("arbor.uiLang", l); localStorage.setItem("arbor.aiLang", l); localStorage.setItem("arbor.kidmode.active", "false"); }, lang);
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      const body = url.pathname.startsWith("/api/") ? stubFor(route.request().method(), url.pathname) : null;
+      return body === null ? route.continue() : route.fulfill({ status: body === undefined ? 404 : 200, json: body ?? { error: "not stubbed" } });
+    });
+    const page = await context.newPage();
+    const chunkLoaded: string[] = [];
+    page.on("requestfinished", (r) => { if (/readNoteImage-|\/assets\/ocr\//.test(r.url())) chunkLoaded.push(r.url()); });
+    await page.goto(`${origin}/#/family-plan`);
+    const L = LABELS[lang];
+    await page.getByRole("button", { name: L.addMessage }).first().click();
+    const photo = page.getByTestId("note-photo").getByRole("button", { name: L.photo });
+    await photo.waitFor();
+    await context.setOffline(true);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), photo.click()]);
+    await chooser.setFiles({ name: "synthetic-note.png", mimeType: "image/png", buffer: image });
+    const problem = page.getByTestId("note-photo-problem");
+    await problem.waitFor({ timeout: 30_000 });
+    assert.equal((await problem.textContent())?.trim(), translate(lang, "fp.photo.network"), `${lang}: offline first pick did not say the connection is offline`);
+    assert.deepEqual(chunkLoaded, [], `${lang}: the reader chunk or engine loaded while offline`);
+    assert.equal(await page.locator("#fp-message").inputValue(), "", `${lang}: the message box changed`);
+    console.log(`${lang}: offline first pick says the connection is slow or offline`);
     await context.close();
   }
   console.log("note-ocr-plan-browser: the built Family plan reads a note photo on this device, EN and HE");
