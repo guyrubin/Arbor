@@ -30,8 +30,8 @@ export interface ValleyBookCopy {
 }
 
 const COPY: Record<StudioLanguage, ValleyBookCopy> = {
-  en: { make: "Make a banner" },
-  he: { make: "להכין קישוט" },
+  en: { make: "Decorate the stage" },
+  he: { make: "לקשט את הבמה" },
 };
 
 export function valleyBookCopy(lang: StudioLanguage): ValleyBookCopy {
