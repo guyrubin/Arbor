@@ -1,13 +1,16 @@
 /** Valley Missions, the DISCOVER and RETURN ends of the loop (ROS proposal 2026-12-06 kids play
- *  depth §5: discover → create → play → improve → keep/return). The three missions (Lantern Run,
- *  Valley Festival, Missing Sign) each live in their own room; this module finds the ones THIS
- *  child may be offered (the missions' own gates, never widened), picks one for the valley guide's
- *  bubble, and picks a different one for a mission's ending ("next in the valley").
+ *  depth §5: discover → create → play → improve → keep/return). The five missions (Lantern Run,
+ *  Valley Festival, Missing Sign, The Lost Tune, The Bottle Post) each stand in a room (the Missing
+ *  Sign and the Bottle Post share the Trail); this module finds the ones THIS child may be offered
+ *  (the missions' own gates, never widened), picks one for the valley guide's bubble, and picks a
+ *  different one for a mission's ending ("next in the valley").
  *
  *  Eligibility is exactly the rooms' own: a mission is offered only when its room is open in this
  *  sitting (openRooms → roomsForChild) AND its entry would show inside that room (Lantern: the
  *  racer's catalogue fit; Festival: Stitch Garden's fit; Mystery: the pack's age profile with a
- *  route that fits). All behind missionsFlagOn().
+ *  route that fits; Lost Tune: the Sound Workshop's composing fit, 5–8; Bottle Post: six–eight and
+ *  Bottle Lab's fit). All behind missionsFlagOn(). Each is bound to its editorial pack entry by
+ *  editorial/missionPackDrift.test.ts.
  *
  *  Memory is session-local and in memory only (this page, this child): which missions reached
  *  their real finish, and a turn that moves the rotation on. No storage, no network, no record,

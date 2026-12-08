@@ -100,18 +100,18 @@ export function validateMissionPack(input: unknown, reg: MissionRegistries, opts
 
 type Err = (code: IssueCode, path: string, message: string) => void;
 
-function checkProvenance(p: unknown, status: unknown, err: Err): void {
+function checkProvenance(p: unknown, status: unknown, err: Err, at = "provenance"): void {
   const needed = status === "in-review" || status === "approved";
   if (p === undefined) {
-    if (needed) err("provenance", "provenance", `A pack ${String(status)} needs provenance (drafter, author, date).`);
+    if (needed) err("provenance", at, `A pack ${String(status)} needs provenance (drafter, author, date).`);
     return;
   }
-  if (!isObj(p)) return err("provenance", "provenance", "provenance must be an object.");
-  if (!isStr(p.drafter) || !(DRAFTERS as readonly string[]).includes(p.drafter)) err("provenance", "provenance.drafter", `drafter must be one of ${DRAFTERS.join(", ")}.`);
-  if (!isStr(p.author) || !p.author.trim()) err("provenance", "provenance.author", "author names the accountable human author/editor.");
-  else if (AI_NAME.test(p.author)) err("ai-signoff", "provenance.author", "The accountable author must be a person or role, not a model.");
-  if (!isStr(p.date) || !ISO_DATE.test(p.date)) err("date", "provenance.date", "provenance.date must be YYYY-MM-DD.");
-  if (isStr(p.drafter) && p.drafter !== "human" && (!isStr(p.tool) || !p.tool.trim())) err("provenance", "provenance.tool", "An AI draft records the offline tool/model that drafted it.");
+  if (!isObj(p)) return err("provenance", at, "provenance must be an object.");
+  if (!isStr(p.drafter) || !(DRAFTERS as readonly string[]).includes(p.drafter)) err("provenance", `${at}.drafter`, `drafter must be one of ${DRAFTERS.join(", ")}.`);
+  if (!isStr(p.author) || !p.author.trim()) err("provenance", `${at}.author`, "author names the accountable human author/editor.");
+  else if (AI_NAME.test(p.author)) err("ai-signoff", `${at}.author`, "The accountable author must be a person or role, not a model.");
+  if (!isStr(p.date) || !ISO_DATE.test(p.date)) err("date", `${at}.date`, "provenance.date must be YYYY-MM-DD.");
+  if (isStr(p.drafter) && p.drafter !== "human" && (!isStr(p.tool) || !p.tool.trim())) err("provenance", `${at}.tool`, "An AI draft records the offline tool/model that drafted it.");
 }
 
 /** Returns the review kinds still missing. Approved needs all of them, signed by people. */
@@ -181,6 +181,8 @@ function checkMission(m: unknown, at: string, reg: MissionRegistries, missionIds
   else if (missionIds.has(id)) err("dup-id", `${at}.id`, `Duplicate mission id "${id}".`);
   else missionIds.add(id);
   checkBilingual(m.title, `${at}.title`, LIMITS.titleChars, err);
+  // A mission's own provenance is optional (the pack's covers it), but checked when present.
+  if (m.provenance !== undefined) checkProvenance(m.provenance, undefined, err, `${at}.provenance`);
 
   const tm = m.targetMinutes;
   if (!Array.isArray(tm) || tm.length !== 2 || !tm.every((n) => typeof n === "number" && n >= 1) || tm[0] > tm[1] || tm[1] > LIMITS.maxMinutes) {
