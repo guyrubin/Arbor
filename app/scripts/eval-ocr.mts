@@ -65,14 +65,16 @@ function score(fixture: OcrFixture, text: string) {
   const got = squash(text);
   const cer = expected.length ? Math.min(1, editDistance(got, expected) / expected.length) : 0;
   // The planted (synthetic) tokens a read lost; never the read text itself.
-  const count = (tokens: readonly string[]) => ({ planted: tokens.length, kept: tokens.filter((t) => kept(text, t)).length, lost: tokens.filter((t) => !kept(text, t)) });
+  const count = (tokens: readonly string[], within = text) => ({ planted: tokens.length, kept: tokens.filter((t) => kept(within, t)).length, lost: tokens.filter((t) => !kept(within, t)) });
+  // An event time relabelled as a chat stamp ("[sent 13:10]") is lost: the extract step reads it as message metadata.
+  const outsideStamps = text.replace(/\[(?:sent|נשלח) [^\]]*\]/g, " ");
   // A chat stamp that reaches the message box date-shaped ("19.02" for 19:02)
   // would be drafted as a date: fail the run (normalise marks stamps "[sent 19:02]").
   const stampsAsDates = (fixture.stampTokens ?? []).filter((t) => {
     const [h, m] = t.split(":");
     return new RegExp(`(?<![\\d./-])${h}[./-]${m}(?![\\d])`).test(text);
   }).length;
-  return { cer, event: count(fixture.eventTokens), stamps: count(fixture.stampTokens ?? []), keywords: count(fixture.keywords), stampsAsDates };
+  return { cer, event: count(fixture.eventTokens, outsideStamps), stamps: count(fixture.stampTokens ?? []), keywords: count(fixture.keywords), stampsAsDates };
 }
 
 async function serve(mode: string, version: string) {

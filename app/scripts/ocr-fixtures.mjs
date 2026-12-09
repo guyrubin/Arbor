@@ -4,7 +4,8 @@
  * images are drawn from these lines in the browser at run time and are never
  * written to disk.
  *
- * eventTokens: the dates and times the parent needs (must survive);
+ * eventTokens: the dates and times the parent needs (must survive, and not
+ *              only inside a "[sent …]" chat-stamp marker);
  * stampTokens: chat message timestamps (reported apart from event times);
  * keywords:    a few words the extract step relies on.
  * style: light (screenshot) · dark (dark-mode screenshot) · chat (bubbles
@@ -39,6 +40,12 @@ export const OCR_NOTE_FIXTURES = Object.freeze([
   { id: "en-dentist-dark", lang: "en", style: "dark",
     lines: ["Class dentist visit on 07/05/2026", "Consent form back by 30/04", "No food after 11:00 that day"],
     eventTokens: ["07/05/2026", "30/04", "11:00"], keywords: ["dentist", "Consent", "food"] },
+  // A same-day logistics message: the pickup time wraps to the end of a line, a stamp lands within ten minutes of it.
+  // (A lone dotted stamp with minutes up to 12, "13.04", reads the same as a date and cannot be told apart.)
+  { id: "en-chat-wrapped", lang: "en", style: "chat",
+    lines: ["Early dismissal today, pickup is at 13:10", "because of the staff meeting"],
+    stamps: ["", "13:17"],
+    eventTokens: ["13:10"], stampTokens: ["13:17"], keywords: ["dismissal", "pickup", "staff"] },
   { id: "he-trip-light", lang: "he", style: "light",
     lines: ["הורים יקרים של כיתה ב׳2,", "הטיול השנתי ביום חמישי 14.03", "יציאה בשעה 08:15 וחזרה ב-15:30", "נא להביא כובע ובקבוק מים"],
     eventTokens: ["14.03", "08:15", "15:30"], keywords: ["הטיול", "יציאה", "כובע", "מים"] },
@@ -58,6 +65,10 @@ export const OCR_NOTE_FIXTURES = Object.freeze([
   { id: "he-vaccine-dark", lang: "he", style: "dark",
     lines: ["ביקור אחות בית הספר 11.05", "החזירו את הטופס עד 04.05", "התחלה בשעה 09:30"],
     eventTokens: ["11.05", "04.05", "09:30"], keywords: ["אחות", "הטופס", "התחלה"] },
+  { id: "he-chat-wrapped", lang: "he", style: "chat",
+    lines: ["יציאה מוקדמת היום, האיסוף בשעה 13:10", "בגלל ישיבת צוות"],
+    stamps: ["", "13:04"],
+    eventTokens: ["13:10"], stampTokens: ["13:04"], keywords: ["מוקדמת", "האיסוף", "צוות"] },
   // An English interface (an English-speaking parent in Israel): a Hebrew note,
   // an English note with one Hebrew line, and a Hebrew note with one English line.
   { id: "mix-he-note-en-ui", lang: "he", ui: "en", style: "light",

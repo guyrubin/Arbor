@@ -61,21 +61,27 @@ const STAMP_NEAR_MINUTES = 10;
  * A chat screenshot prints the message time at the end of each bubble, and
  * the reader puts it at the end of the line or on a line of its own ("Forms
  * due back by 12.03.2026 18.43", "…ליום שלישי 17:00 19.02", "19:05"). A
- * line-closing time is a stamp when it is within ten minutes of an anchor:
- * another line-closing time that cannot be a date (written with a colon, or
- * minutes over 12: "18.43", "19:05"), is off the five-minute grid (a
- * timetable says 17:00, 17:45) and has a second line-closing time within ten
- * minutes. A stamp becomes "[sent 19:02]": kept for the parent to see, never
- * a date. Anything else (a timetable, a dd.mm date such as "עד 20.03", an
- * event time far from the stamps, a lone "Meeting moved to 18:43") is left
- * as read.
+ * line-closing time is a stamp when it is itself off the five-minute grid
+ * and within ten minutes of an anchor: a line-closing time that cannot be a
+ * date (written with a colon, or minutes over 12: "18.43", "19:05"), is off
+ * the grid (a timetable says 17:00, 17:45) and has a second line-closing time
+ * within ten minutes. A stamp becomes "[sent 19:02]": kept for the parent to
+ * see, never a date. An event time on the grid is never relabelled, even when
+ * it wraps to the end of a line beside a stamp ("pickup is at 13:10" next to
+ * "… meeting 13:04"): the extract step must read it as the event's time. A
+ * dotted one that cannot be a date ("18.45" beside "18:43") is only written
+ * as a time, "18:45", whether it was a stamp or the event's time.
+ * Anything else (a timetable, a dd.mm date such as "עד 20.03", an event time
+ * far from the stamps, a lone "Meeting moved to 18:43") is left as read.
  */
 const markChatStamps = (lines: string[], lang: "en" | "he") => {
   const times = lines.map((line) => {
     const m = line.match(TRAILING_TIME);
     if (!m) return null;
     const minute = Number(m[3]);
-    return { at: Number(m[1]) * 60 + minute, text: `${m[1]}:${m[3]}`, anchor: (m[2] === ":" || minute > 12) && minute % 5 !== 0 };
+    const offGrid = minute % 5 !== 0;
+    const notDate = m[2] === ":" || minute > 12;
+    return { at: Number(m[1]) * 60 + minute, text: `${m[1]}:${m[3]}`, offGrid, notDate, anchor: notDate && offGrid };
   });
   const found = times.filter((t): t is NonNullable<typeof t> => !!t);
   const near = (a: number, b: number) => Math.abs(a - b) <= STAMP_NEAR_MINUTES;
@@ -84,7 +90,8 @@ const markChatStamps = (lines: string[], lang: "en" | "he") => {
   return lines.map((line, i) => {
     const t = times[i];
     if (!t || !anchors.some((a) => near(a.at, t.at))) return line;
-    return line.replace(TRAILING_TIME, `[${SENT_MARK[lang]} ${t.text}]`);
+    if (t.offGrid) return line.replace(TRAILING_TIME, `[${SENT_MARK[lang]} ${t.text}]`);
+    return t.notDate ? line.replace(TRAILING_TIME, t.text) : line;
   });
 };
 
