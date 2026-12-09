@@ -327,6 +327,40 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(p.hide("כובע ולNoa")).toBe("כובע ול[Child B]");
   });
 
+  it.each([
+    "Victoria's day trip is Tuesday 14 Jan",
+    "Patrick's day out with class 3 is Friday",
+    "Victoria's night out at the school disco is Friday 7pm",
+    "Pack lunch, it is just Liam's day at the farm on Friday",
+  ])("an ordinary possessive is not a holiday: '%s' hides the sibling", (line) => {
+    const p = createFamilyPlanPrivacy("Noa", ["Liam", "Victoria", "Patrick"], [line]);
+    expect(p.household).toBe(true);
+    expect(p.lines[0]).not.toMatch(/Victoria|Patrick|Liam/);
+  });
+
+  it("a one-letter selected name keeps letter A, so a bare [Child] still means that child", () => {
+    const p = createFamilyPlanPrivacy("J", ["Liam"], ["Liam: class trip Monday 2026-12-14"]);
+    expect(p.lines).toEqual(["[Child B]: class trip Monday 2026-12-14"]);
+    expect(p.restoreReply(reply(["[Child]'s class trip", "[Child B]'s bus"])).familyPlanItems.map((i) => i.title)).toEqual(["J's class trip", "Liam's bus"]);
+  });
+
+  it("leaves a selected name longer than the UI allows to main's path, in milliseconds", () => {
+    const huge = "ab ".repeat(3333).trim();
+    const lines = Array.from({ length: 60 }, (_, i) => `Ari trip ${i} on Friday`);
+    const t0 = performance.now();
+    const p = createFamilyPlanPrivacy(huge, ["Ari"], lines);
+    expect(p.household).toBe(false);
+    expect(performance.now() - t0).toBeLessThan(500);
+  });
+
+  it("reads a full household against a long message without heavy work", () => {
+    const listed = Array.from({ length: 40 }, (_, k) => "x".repeat(2 + k));
+    const lines = Array.from({ length: 60 }, () => "ו ".repeat(200));
+    const t0 = performance.now();
+    createFamilyPlanPrivacy("ו".repeat(80), listed, lines);
+    expect(performance.now() - t0).toBeLessThan(1500);
+  });
+
   it("treats regex metacharacters in a name literally", () => {
     const p = createFamilyPlanPrivacy("Maya", ["J.R.", "(Bo)"], ["J.R. and JxRx: trip", "(Bo) swims"]);
     expect(p.lines).toEqual(["[Child B] and JxRx: trip", "[Child C] swims"]);

@@ -39,8 +39,8 @@ import { TITLE_MAX } from "./familyPlanExtract.js";
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /** Siblings the message names that get an alias (one letter is the selected child's). */
 export const MAX_OTHER_CHILD_NAMES = LETTERS.length - 1;
-/** At most this many listed siblings are read at all (a bound on the request). */
-const MAX_LISTED = 40;
+/** At most this many distinct siblings are read (as many as can take a letter). */
+const MAX_LISTED = 25;
 /** Matches the longest name the UI accepts (maxLength 80 on the name fields). */
 const MAX_NAME = 80;
 
@@ -74,13 +74,17 @@ const CAPITAL_ONLY = new Set(["grace", "hope", "joy", "faith", "dawn", "eve", "r
  * Christmas Eve, Victoria Day): a sibling's name inside one stays visible,
  * since the holiday is the date.
  */
+const B = "(?<![\\p{L}\\p{M}\\p{N}_])";
+const E = "(?![\\p{L}\\p{M}\\p{N}_])";
+/** Exact holiday phrases, word-bounded; English ones need the holiday's own capitals ("Victoria Day", not "Victoria's day trip"). */
 const HOLIDAY_SPANS = [
-  /ל\s*["״׳']?\s*ג\s+ב?עומר/gu,
-  /lag\s+b['’]?a['’]?\s*omer/giu,
-  /(?:st\.?|saint)\s+\p{L}+['’]s\s+day/giu,
-  /martin\s+luther\s+king(?:\s+jr\.?)?(?:['’]s)?\s+day/giu,
-  /(?:valentine|patrick|columbus|victoria|presidents?|guy\s+fawkes)['’]?s?\s+(?:day|night)/giu,
-  /(?:christmas|new\s+year['’]?s|halloween|all\s+hallows['’]?)\s+eve/giu,
+  new RegExp(`${B}ל\\s*["״׳']?\\s*ג\\s+ב?עומר${E}`, "gu"),
+  new RegExp(`${B}[Ll]ag\\s+[Bb]['’]?a['’]?\\s*[Oo]mer${E}`, "gu"),
+  new RegExp(`${B}(?:St\\.?|Saint)\\s+\\p{Lu}\\p{L}+['’]s\\s+Day${E}`, "gu"),
+  new RegExp(`${B}Martin\\s+Luther\\s+King(?:\\s+Jr\\.?)?(?:['’]s)?\\s+Day${E}`, "gu"),
+  new RegExp(`${B}(?:Valentine['’]s|Columbus|Victoria|Presidents['’]?|President['’]s)\\s+Day${E}`, "gu"),
+  new RegExp(`${B}Guy\\s+Fawkes\\s+Night${E}`, "gu"),
+  new RegExp(`${B}(?:Christmas|New\\s+Year['’]?s|Halloween)\\s+Eve${E}`, "gu"),
 ];
 const holidaySpans = (text: string): Array<[number, number]> =>
   HOLIDAY_SPANS.flatMap((re) => [...text.matchAll(re)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length] as [number, number]));
@@ -113,18 +117,28 @@ type Candidate = { start: number; end: number; index: number; prefix: string; sp
  * (one to three letters) as separate candidates. Same word boundary as
  * createRedaction (a letter, mark, digit or `_` never touches the match).
  */
-const occurrences = (text: string, name: string, index: number): Candidate[] => {
-  const out: Candidate[] = [];
-  const body = namePattern(name);
-  const whole = new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${body})(?![${WORD}])`, "giu");
-  for (const m of text.matchAll(whole)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: "", spelling: m[1] });
-  // Any name, Hebrew or not, can follow a Hebrew prefix (לNoa, ול-Liam is whole).
-  {
-    for (let n = 1; n <= 3; n++) {
-      const prefixed = new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{${n}})(${body})(?![${WORD}])`, "giu");
-      for (const m of text.matchAll(prefixed)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: m[1], spelling: m[2] });
-    }
+const patternCache = new Map<string, { whole: RegExp; prefixed: RegExp[] }>();
+/** A name's patterns, built once (the cache is bounded: names are capped and short). */
+const patternsFor = (name: string) => {
+  let p = patternCache.get(name);
+  if (!p) {
+    const body = namePattern(name);
+    p = {
+      whole: new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${body})(?![${WORD}])`, "giu"),
+      // Any name, Hebrew or not, can follow a Hebrew prefix (לNoa).
+      prefixed: [1, 2, 3].map((n) => new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{${n}})(${body})(?![${WORD}])`, "giu")),
+    };
+    if (patternCache.size > 500) patternCache.clear();
+    patternCache.set(name, p);
   }
+  return p;
+};
+const occurrences = (text: string, name: string, index: number): Candidate[] => {
+  if (name.length < 2) return [];
+  const out: Candidate[] = [];
+  const { whole, prefixed } = patternsFor(name);
+  for (const m of text.matchAll(whole)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: "", spelling: m[1] });
+  for (const re of prefixed) for (const m of text.matchAll(re)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: m[1], spelling: m[2] });
   return out;
 };
 
@@ -152,9 +166,13 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     household: false,
   };
 
-  const selected = single.childName && single.childName.length >= 2 ? single.childName : null;
+  // Main hides names of two characters or more; a longer one than the UI allows is left to main's path.
+  if (single.childName && single.childName.length > MAX_NAME) return singlePath;
+  // The selected child keeps letter A even when too short to match (an initial), so a bare [Child] still means them.
+  const selected = single.childName || null;
   const listed: string[] = [];
-  for (const raw of Array.isArray(othersRaw) ? othersRaw.slice(0, MAX_LISTED) : []) {
+  for (const raw of Array.isArray(othersRaw) ? othersRaw.slice(0, MAX_LISTED * 4) : []) {
+    if (listed.length >= MAX_LISTED) break;
     const n = cleanName(raw);
     if (!n || WORD_NAMES.has(n.toLocaleLowerCase())) continue;
     if ((selected && sameName(selected, n)) || listed.some((o) => sameName(o, n))) continue;
@@ -238,7 +256,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const directive = `\nPRIVACY: The children are referred to as ${aliases.join(", ")}. Use each token verbatim wherever that child's name belongs. Never invent a name, and never merge, rename or renumber the tokens.`;
   // The prompt is built from the aliased lines. As on main, the selected name is
   // also hidden anywhere else in the prompt; siblings are matched in the lines only.
-  const selectedRe = selected ? new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{0,3}?)(${namePattern(selected)})(?![${WORD}])`, "giu") : null;
+  const selectedRe = selected && selected.length >= 2 ? new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{0,3}?)(${namePattern(selected)})(?![${WORD}])`, "giu") : null;
   const prompt = (built: string) => contact.redact(selectedRe ? built.replace(selectedRe, (_m, prefix: string) => `${prefix}[Child A]`) : built) + directive;
 
   // Every spelling the message used for a name on a line, first use first.
