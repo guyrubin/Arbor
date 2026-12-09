@@ -61,7 +61,9 @@ const DAY_MONTH = "\\d{1,2}[./]\\d{1,2}(?:[./]\\d{2,4})?";
 const DATE_RANGE_ALL = new RegExp(`(?<![\\d./-])(${DAY_MONTH}|\\d{1,2})-(${DAY_MONTH})(?![\\d./-])`, "g");
 const plausibleRange = (left: string, right: string) =>
   plausibleDate(right) && (/[./]/.test(left) ? plausibleDate(left) : Number(left) >= 1 && Number(left) <= 31);
-const maskRunKeepingDates = (run: string) => {
+/** A time written H.MM (hour 0–23, minute 00–59) standing apart, as a photographed chat stamp reads ("12.03.2026 18.43"). */
+const DOTTED_TIME_ALL = /(?<![\d./-])(?:[01]?\d|2[0-3])\.[0-5]\d(?![\d./-])/g;
+const maskRunKeepingDates = (run: string, offset = 0, source = "") => {
   const mainRule = countDigits(run) >= 9 ? "[phone]" : run;
   let dates = 0;
   const withoutRanges = run.replace(DATE_RANGE_ALL, (m, left: string, right: string) => {
@@ -81,6 +83,11 @@ const maskRunKeepingDates = (run: string) => {
   }
   if (!dates) return mainRule;
   rest += withoutRanges.slice(last);
+  // A time beside a date is part of it: a dotted H.MM ("12.03.2026 18.43"),
+  // and the minutes of an H:MM the run starts in ("30 15.06.2026 11" of
+  // "10:30 15.06.2026 11:30": PHONE never spans a colon).
+  rest = rest.replace(DOTTED_TIME_ALL, " ");
+  if (/\d:$/.test(source.slice(Math.max(0, offset - 3), offset))) rest = rest.replace(/^([0-5]\d)(?!\d)/, "  ");
   // What is left beside the dates may only be an hour or two ("14.06.2026 10"
   // of "14.06.2026 10:30"); anything more is main's rule on the whole run.
   const groups: string[] = rest.match(/\d+/g) ?? [];
@@ -229,8 +236,8 @@ const tidy = (raw: string | null | undefined) => {
 
 /**
  * Single words that are also dates. A note must keep them as dates ("14 June",
- * "ביום שני", "במאי"), but a sibling called June or שני must still be redacted
- * when the word is a name (calendarIsDate); the named child always is.
+ * "ביום שני", "במאי"), so a sibling called June or שני is redacted only
+ * where the word clearly names a person (calendarIsPerson); the named child always is.
  * Lower case; Hebrew without niqqud.
  */
 const CALENDAR_WORDS = new Set([
@@ -257,10 +264,11 @@ const COMMON_WORDS = new Set([
   "young", "king", "hill", "wood", "bell", "price", "rice", "long", "little", "short",
   "אור", "טל", "גל", "חן", "שי", "ים", "דור", "עדן", "שקד", "אביב", "שחר", "נוי", "הדר", "שירה", "גיל", "רז", "אגם", "לב", "רון",
   "ברק", "אלון", "פרי", "שמש", "דגן", "זהב", "שלום", "טוב", "גבע", "הר", "כרמל", "ענבר", "נגה", "יעל", "צור", "אילן",
+  "לי", "אלה",
 ]);
 /**
  * How a form is redacted: always (the named child's, and multi-word); only when written with a capital
- * (an English everyday word); unless it stands as a date (calendarIsDate: a
+ * (an English everyday word); only where it clearly names a person (calendarIsPerson: a
  * month or weekday); or not on its own (a Hebrew everyday-word surname).
  */
 type SoloRule = "always" | "capital" | "calendar" | "never";
@@ -330,6 +338,48 @@ const calendarIsDate = (source: string, start: number, end: number, word: string
   return HE_DATE_BEFORE.test(before);
 };
 
+/** "June's", "June will", "June can": an English person cue after the word ("is", "has" are left out: "June is a busy month"). */
+const EN_PERSON_AFTER = /^(?:['’]s(?![\p{L}\p{M}\p{N}_])|\s+(?:will|won't|can|can't|cannot|could|would|should|must|wants|needs|brings|bring|took|takes|said|says|likes|loves|family)(?![\p{L}\p{M}\p{N}_]))/iu;
+/** "Thanks to June", "parents of"… are too close to dates; only "the … family" and "Mrs/Mr/Ms" precede a person. */
+const EN_PERSON_BEFORE = /(?<![\p{L}\p{M}\p{N}_])(?:mrs|mr|ms|miss)\.?\s+$/iu;
+/** "שני תביא", "של שני", "משפחת אדר": a Hebrew person cue (a following verb, or של / משפחת just before). */
+const HE_PERSON_AFTER = /^\s+(?:תביא|יביא|תבוא|יבוא|תגיע|יגיע|צריכה|צריך|רוצה|הביאה|הביא|אמרה|אמר|חולה)(?![\p{L}\p{M}\p{N}_])/u;
+const HE_PERSON_BEFORE = /(?<![\p{L}\p{M}\p{N}_])(?:של|משפחת)\s+$/u;
+/**
+ * True only when a sibling's or surname's word that is also a month or
+ * weekday clearly names a person, so it is redacted: a possessive or a
+ * following verb ("June's hat", "June will bring", "שני תביא"), "Mrs"
+ * before it or "family" after it ("the March family", "משפחת אדר", "של
+ * שני"), and never where it stands as a date (calendarIsDate). Everything
+ * else keeps the word, as main did (it redacted the named child only), so a
+ * date the parent needs is never lost ("אסיפה: שני בשעה 18:00", "בט״ו
+ * אדר", "Sports day — June.", "March trip forms", "Swimming May/June").
+ * A Hebrew word counts only bare or with ו attached ("ולשני" stays).
+ */
+const calendarIsPerson = (source: string, start: number, end: number, word: string, attached: string) => {
+  const before = source.slice(Math.max(0, start - 24), start);
+  const after = source.slice(end, end + 24);
+  if (HEBREW_START.test(word)) {
+    if (!/^ו?$/u.test(attached)) return false;
+    if (!HE_PERSON_AFTER.test(after) && !HE_PERSON_BEFORE.test(before)) return false;
+  } else {
+    if (word[0] === word[0].toLocaleLowerCase()) return false;
+    if (!EN_PERSON_AFTER.test(after) && !EN_PERSON_BEFORE.test(before)) return false;
+  }
+  return !calendarIsDate(source, start, end, word, attached);
+};
+
+/**
+ * A prefix letter attached to a sibling's or surname's Hebrew form: any
+ * (up to three) for a name of three or more letters that is not an
+ * everyday word; only ו ("and") for a short or everyday-word name, so
+ * "מבחן", "בטל", "בלי", "שלי", "מים", "כדור", "שרון" are never read as
+ * a prefix plus חן, טל, לי, ים, דור, רון. The named child keeps every
+ * prefix, as createRedaction does.
+ */
+const siblingPrefixOk = (form: string, attached: string) =>
+  !attached || attached === "ו" || ([...form].length >= 3 && !COMMON_WORDS.has(form));
+
 /**
  * The forms a note may use for one stored name: the whole name, its first
  * word, every run of two or more adjacent words ("Maya Rose", "Rose Example")
@@ -368,10 +418,11 @@ const surnameOf = (raw: string | null | undefined) => {
  * split it. The named child is redacted in every case and spelling, as
  * createRedaction does, its whole client name included (never capped). A
  * sibling's or surname's one-word form that is also a month or weekday is
- * kept only where it stands as a date (calendarIsDate: "14 June", "on
- * Friday", "ביום שני"), so "June will bring" and "June's hat" still lose the
- * name. A sibling's name that is also an everyday word is redacted (a Hebrew
- * one always, an English one with a capital: "Rose", not "rose"); soloRule.
+ * redacted only where it clearly names a person (calendarIsPerson: "June's
+ * hat", "June will bring", "שני תביא") and kept everywhere else, as main
+ * kept it, so a date is never lost. A sibling's name that is also an
+ * everyday word is redacted (a Hebrew one always, bare or after ו only;
+ * siblingPrefixOk; an English one with a capital: "Rose", not "rose"); soloRule.
  * Household entries are merged only into the client's child (an exact name or
  * Latin spelling, or the one entry that has the client's name as a form),
  * never with each other; a form two children share becomes a neutral [Name]
@@ -452,7 +503,7 @@ export const createHouseholdRedaction = (
   if (children.length === 0 && familyForms.length === 0) return base;
   const nameAlias = (i: number) => (i === 0 ? "[Name]" : `[Name ${i + 1}]`);
   const familyAlias = (i: number) => (i === 0 ? "[Family]" : `[Family ${i + 1}]`);
-  type Form = { form: string; alias: string; rule: SoloRule };
+  type Form = { form: string; alias: string; rule: SoloRule; kind: FormKind };
   const byKey = new Map<string, Form>();
   for (const f of [
     ...children.flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]`, kind: (i === 0 ? "named" : "sibling") as FormKind }))),
@@ -462,7 +513,7 @@ export const createHouseholdRedaction = (
     const key = f.form.toLocaleLowerCase();
     const rule = soloRule(f.form, f.kind);
     // The first alias to claim a spelling keeps it (children before surnames).
-    if (rule !== "never" && !byKey.has(key)) byKey.set(key, { form: f.form, alias: f.alias, rule });
+    if (rule !== "never" && !byKey.has(key)) byKey.set(key, { form: f.form, alias: f.alias, rule, kind: f.kind });
   }
   const forms = [...byKey.values()].sort((a, b) => b.form.length - a.form.length);
   const alt = (list: Form[]) => list.map((f) => escapeRegExp(f.form)).join("|");
@@ -494,7 +545,8 @@ export const createHouseholdRedaction = (
         const f = lookup(word);
         if (!f) return match;
         if (f.rule === "capital" && word[0] === word[0].toLocaleLowerCase()) return match;
-        if (f.rule === "calendar" && calendarIsDate(source, offset, offset + match.length, word, attached)) return match;
+        if (f.kind !== "named" && g.hebrew && !siblingPrefixOk(f.form, attached)) return match;
+        if (f.rule === "calendar" && !calendarIsPerson(source, offset, offset + match.length, word, attached)) return match;
         return attached + f.alias;
       })
       : unmailed;

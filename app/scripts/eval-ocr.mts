@@ -20,7 +20,8 @@
  *      the app's normaliser;
  *   4. reports, per item and in total, the share of planted date/time/keyword
  *      tokens kept (event times counted apart from chat timestamps) and the
- *      character error rate. Recognised text is never printed or saved.
+ *      character error rate, and fails when a chat stamp reaches the text
+ *      date-shaped ("19.02" for 19:02). Recognised text is never printed or saved.
  *
  * Synthetic content only: invented schools, names and numbers.
  */
@@ -65,7 +66,13 @@ function score(fixture: OcrFixture, text: string) {
   const cer = expected.length ? Math.min(1, editDistance(got, expected) / expected.length) : 0;
   // The planted (synthetic) tokens a read lost; never the read text itself.
   const count = (tokens: readonly string[]) => ({ planted: tokens.length, kept: tokens.filter((t) => kept(text, t)).length, lost: tokens.filter((t) => !kept(text, t)) });
-  return { cer, event: count(fixture.eventTokens), stamps: count(fixture.stampTokens ?? []), keywords: count(fixture.keywords) };
+  // A chat stamp that reaches the message box date-shaped ("19.02" for 19:02)
+  // would be drafted as a date: fail the run (normalise marks stamps "[sent 19:02]").
+  const stampsAsDates = (fixture.stampTokens ?? []).filter((t) => {
+    const [h, m] = t.split(":");
+    return new RegExp(`(?<![\\d./-])${h}[./-]${m}(?![\\d])`).test(text);
+  }).length;
+  return { cer, event: count(fixture.eventTokens), stamps: count(fixture.stampTokens ?? []), keywords: count(fixture.keywords), stampsAsDates };
 }
 
 async function serve(mode: string, version: string) {
@@ -175,6 +182,7 @@ async function main() {
         screenshotEventTokensKeptPct: pct(screenshots),
         paperEventTokensKeptPct: pct(sum("event", (s) => s === "paper")),
         chatTimestampTokensKeptPct: pct(sum("stamps")),
+        chatStampsReadAsDates: rows.reduce((a, r) => a + (r.stampsAsDates as number), 0),
         keywordsKeptPct: pct(sum("keywords")),
         // Hebrew and mixed notes read in an English interface: the Hebrew must come
         // out as Hebrew, not Latin junk (an eng-only read measured CER 0.59-0.85 on these).
@@ -193,13 +201,14 @@ async function main() {
       if (summary.foreignRequests.length || summary.cspConsoleErrors || storage.idb || storage.local || storage.session) failed = true;
       if (summary.ocrFilesRequested.some((f) => !/^(worker\.min\.js|tesseract-core-(relaxedsimd-|simd-)?lstm\.wasm\.js|(eng|heb)\.traineddata\.gz)$/.test(f ?? ""))) failed = true;
       if ((summary.screenshotEventTokensKeptPct ?? 0) < 95) failed = true;
+      if (summary.chatStampsReadAsDates) failed = true;
       if (summary.mixedMeanCer !== null && summary.mixedMeanCer > 0.1) failed = true;
     }
   } finally {
     await browser.close();
   }
   if (jsonOut) writeFileSync(jsonOut, JSON.stringify(report, null, 2));
-  if (failed) { console.error("\n[eval:ocr] FAILED: a foreign request, a CSP error, stored data, an unexpected file, screenshots under 95% of date/time tokens, or mixed-language notes in an English interface over 0.1 mean CER."); process.exit(1); }
+  if (failed) { console.error("\n[eval:ocr] FAILED: a foreign request, a CSP error, stored data, an unexpected file, screenshots under 95% of date/time tokens, a chat stamp read as a date, or mixed-language notes in an English interface over 0.1 mean CER."); process.exit(1); }
   console.log("\n[eval:ocr] passed");
 }
 

@@ -25,7 +25,7 @@ import { createWaitlistStore } from "../server/waitlist.js";
 import { logger } from "../server/logger.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 import { buildFamilyPlanExtractPrompt, PROMPT_VERSIONS } from "../ai/prompts.js";
-import { createHouseholdRedaction, createRedaction, REDACTION_DIRECTIVE } from "../server/redaction.js";
+import { createHouseholdRedaction, createRedaction, redactChildNameOnly, REDACTION_DIRECTIVE, type HouseholdChildName } from "../server/redaction.js";
 import { todayLine } from "../server/familyPlanExtract.js";
 import type { HouseholdChild } from "../server/householdNames.js";
 import { dayKey, addDays } from "../lib/familyPlan/model.js";
@@ -299,17 +299,17 @@ describe("createHouseholdRedaction", () => {
     expect(p.redact("Rose and Ann")).toBe("[Child] and [Child 2]");
     expect(p.redact("Dana")).toBe("Dana");
   });
-  it("keeps a month or weekday that is also a name only where it stands as a date", () => {
+  it("redacts a sibling's or surname's month or weekday only where it clearly names a person", () => {
     const p = createHouseholdRedaction("Noa", [{ name: "Noa Levi" }, { name: "June" }, { name: "אור" }, { name: "Rose" }], ["Dana Levi"]);
     expect(p.redact("School trip on 14 June at 9:00; Friday June 14; in June; the 3rd of June")).toBe("School trip on 14 June at 9:00; Friday June 14; in June; the 3rd of June");
-    expect(p.redact("June has a trip on 14 June. June will bring")).toBe("[Child 2] has a trip on 14 June. [Child 2] will bring");
-    expect(p.redact("June's hat; June Levi; JUNE")).toBe("[Child 2]'s hat; [Child 2] [Family]; [Child 2]");
+    expect(p.redact("June has a trip on 14 June. June will bring")).toBe("June has a trip on 14 June. [Child 2] will bring");
+    expect(p.redact("June's hat; June Levi; JUNE")).toBe("[Child 2]'s hat; June [Family]; JUNE");
     expect(p.redact("Rose and a rose")).toBe("[Child 4] and a rose");
     const may = createHouseholdRedaction("Noa", ["May"]);
-    expect(may.redact("MAY and May; forms by 2 May; children may come")).toBe("[Child 2] and [Child 2]; forms by 2 May; children may come");
+    expect(may.redact("MAY's and May's; forms by 2 May; children may come")).toBe("[Child 2]'s and [Child 2]'s; forms by 2 May; children may come");
     expect(may.restore("[Child 2] and [Child 2]")).toBe("May and May");
     const shani = createHouseholdRedaction("נועה", ["שני", "מאי"]);
-    expect(shani.redact("ביום שני, יום שני, השני, בשבת; שני תביא ולשני יש")).toBe("ביום שני, יום שני, השני, בשבת; [Child 2] תביא ול[Child 2] יש");
+    expect(shani.redact("ביום שני, יום שני, השני, בשבת; שני תביא ולשני יש; התיק של שני")).toBe("ביום שני, יום שני, השני, בשבת; [Child 2] תביא ולשני יש; התיק של [Child 2]");
     expect(shani.redact("מאי תביא כובע במאי, ממאי עד יוני, 5 מאי")).toBe("[Child 3] תביא כובע במאי, ממאי עד יוני, 5 מאי");
     expect(createHouseholdRedaction(undefined, ["Ann Brown"]).redact("the Brown family, a brown bag")).toBe("the [Family] family, a brown bag");
   });
@@ -440,6 +440,43 @@ describe("createHouseholdRedaction", () => {
     for (const [name, t] of [["שני", "בימים שני ורביעי"], ["יוני", "עד סוף יוני"], ["August", "through August. August holidays"]]) {
       expect(createHouseholdRedaction(name, [{ name }]).redact(t)).toBe(createRedaction(name).redact(t));
     }
+  });
+  // Review regressions: a sibling's or surname's calendar word never costs the note its date.
+  it("keeps a sibling's or the parent's surname's month or weekday wherever the line could be a date", () => {
+    const build = (p: ReturnType<typeof createHouseholdRedaction>, line: string) => redactChildNameOnly(p.redact(line), p.childName);
+    const cases: [string, HouseholdChildName[], string[], string[]][] = [
+      ["נועה", ["נועה", "שני"], [], ["אסיפת הורים: שני בשעה 18:00", "שני בערב - מסיבת חנוכה"]],
+      ["נועה", ["נועה", "אדר"], [], ["מסיבת פורים בט״ו אדר", "אדר - מסיבה"]],
+      ["Maya", ["Maya", "June"], [], ["Sports day — June.", "School closes: June, last week", "June is a busy month: sports day on the 14th."]],
+      ["Maya", [], ["Dana March"], ["March trip forms back Friday"]],
+      ["Maya", [], ["Dana May"], ["Swimming May/June", "The May trip is on the 3rd"]],
+    ];
+    for (const [child, household, family, lines] of cases) {
+      const p = createHouseholdRedaction(child, household, family);
+      for (const line of lines) expect(build(p, line)).toBe(line);
+    }
+    // A clear person cue still redacts the sibling and the surname.
+    expect(createHouseholdRedaction("Maya", ["June"]).redact("June's hat; June will bring; Mrs June")).toBe("[Child 2]'s hat; [Child 2] will bring; Mrs [Child 2]");
+    expect(createHouseholdRedaction("Maya", [], ["Dana March"]).redact("the March family hosts")).toBe("the [Family] family hosts");
+    expect(createHouseholdRedaction("נועה", ["אדר"]).redact("משפחת אדר; אדר תביא כובע")).toBe("משפחת [Child 2]; [Child 2] תביא כובע");
+  });
+  it("never reads an ordinary Hebrew word as a prefix plus a short or everyday-word sibling name", () => {
+    const lines = ["מבחן במתמטיקה ביום שלישי", "החוג בטל השבוע", "יום בלי תיק ביום רביעי, הציוד שלי", "להביא בקבוק מים", "יום כדור", "טיול לשרון"];
+    for (const name of ["חן", "טל", "לי", "ים", "דור", "רון", "אור", "גל"]) {
+      const p = createHouseholdRedaction("נועה", [name]);
+      for (const line of lines) expect(p.redact(line)).toBe(line);
+      // Standing alone, or with ו ("and"), it is still the sibling.
+      expect(p.redact(`${name} ונועה ו${name}`)).toBe("[Child 2] ו[Child] ו[Child 2]");
+    }
+    // A longer sibling name keeps its prefixes; the named child keeps every prefix, as createRedaction does.
+    expect(createHouseholdRedaction("נועה", ["איתן"]).redact("ולאיתן יש חוג")).toBe("ול[Child 2] יש חוג");
+    expect(createHouseholdRedaction("טל").redact("לטל יש חוג")).toBe(createRedaction("טל").redact("לטל יש חוג"));
+  });
+  it("keeps a date beside a dotted chat stamp, and several date-time pairs in a row, while still masking phones", () => {
+    const p = createHouseholdRedaction("Maya");
+    for (const t of ["Forms due back by 12.03.2026 18.43", "14.06.2026 10:30 15.06.2026 11:30 16.06.2026 12:30", "טופס עד 12.03.2026 19.02"]) expect(p.redact(t)).toBe(t);
+    expect(p.redact("12.03.2026 18.43 0541234567")).toContain("[phone]");
+    expect(p.redact("Call 06.12.34.56.78")).toBe(createRedaction("Maya").redact("Call 06.12.34.56.78"));
   });
   it("is the single-child redaction when there is one name", () => {
     expect(createHouseholdRedaction("Maya").redact("Maya's day")).toBe("[Child]'s day");

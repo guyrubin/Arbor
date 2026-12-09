@@ -43,6 +43,19 @@ describe("normaliseNoteText", () => {
       expect(normaliseNoteText(kept, "he").text).toBe(kept);
     }
   });
+  it("marks a chat screenshot's message stamps as sent times, so a dotted stamp never reads as a date, and leaves timetables alone", () => {
+    expect(normaliseNoteText("Reminder: swimming moves to Tuesday 17:00\nForms due back by 12.03.2026 18.43\nBring goggles and a towel 18.45").text)
+      .toBe("Reminder: swimming moves to Tuesday 17:00\nForms due back by 12.03.2026 [sent 18:43]\nBring goggles and a towel [sent 18:45]");
+    // As the Hebrew chat fixture reads: stamps on their own lines, a dd.mm date closing a line.
+    expect(normaliseNoteText("תזכורת: חוג שחייה עובר ליום שלישי 17:00 19.02\nטופס הסכמה עד 12.03\n19:05\nלהביא מגבת ומשקפת\n19:07", "he").text)
+      .toBe("תזכורת: חוג שחייה עובר ליום שלישי 17:00 [נשלח 19:02]\nטופס הסכמה עד 12.03\n[נשלח 19:05]\nלהביא מגבת ומשקפת\n[נשלח 19:07]");
+    // A timetable (times on the five-minute grid), dd.mm dates closing lines, or one line ending with a time, is left as read.
+    for (const kept of ["Ballet 17:00\nSwimming 17:45\nChoir 18.30", "Meeting moved to 18:43", "חוג 16.10\nציור 17.20", "אסיפת הורים ביום שני 23.03\nבשעה 18:00 בכיתה\nנא לאשר הגעה עד 20.03", "Trip 14.06\nForms by 14.05\nPay by 14.03"]) {
+      expect(normaliseNoteText(kept).text).toBe(kept);
+    }
+    // An event time far from the stamps stays a time.
+    expect(normaliseNoteText("Pickup 15:00\nok 18:42\nthanks 18:44").text).toBe("Pickup 15:00\nok [sent 18:42]\nthanks [sent 18:44]");
+  });
   it("collapses spaces and drops empty lines", () => {
     expect(normaliseNoteText("  Bring   a hat \r\n\r\n\n  Pay 20  ").text).toBe("Bring a hat\nPay 20");
   });
