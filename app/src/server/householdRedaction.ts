@@ -34,7 +34,7 @@
  *    case is a lost suggestion, never another child's name in a title.
  */
 import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
-import { TITLE_MAX } from "./familyPlanExtract.js";
+import { LINE_MAX, TITLE_MAX } from "./familyPlanExtract.js";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /** Siblings the message names that get an alias (one letter is the selected child's). */
@@ -79,8 +79,9 @@ const E = "(?![\\p{L}\\p{M}\\p{N}_])";
 /** Exact holiday phrases, word-bounded; English ones need the holiday's own capitals ("Victoria Day", not "Victoria's day trip"). */
 const HOLIDAY_SPANS = [
   new RegExp(`${B}ל\\s*["״׳']?\\s*ג\\s+ב?עומר${E}`, "gu"),
-  new RegExp(`${B}[Ll]ag\\s+[Bb]['’]?a['’]?\\s*[Oo]mer${E}`, "gu"),
-  new RegExp(`${B}(?:St\\.?|Saint)\\s+\\p{Lu}\\p{L}+['’]s\\s+Day${E}`, "gu"),
+  new RegExp(`${B}[Ll]ag\\s+[Bb]['’]?[ae]?['’-]?\\s*[Oo]mer${E}`, "gu"),
+  new RegExp(`${B}(?:St\\.?|Saint)\\s+\\p{Lu}\\p{L}+(?:['’]s|['’])?\\s+Day${E}`, "gu"),
+  new RegExp(`${B}(?:Patrick|Nicholas|Andrew|David|George|Stephen|Swithin|Martin|Lucy|Lucia|Joseph)['’]s\\s+Day${E}`, "gu"),
   new RegExp(`${B}Martin\\s+Luther\\s+King(?:\\s+Jr\\.?)?(?:['’]s)?\\s+Day${E}`, "gu"),
   new RegExp(`${B}(?:Valentine['’]s|Columbus|Victoria|Presidents['’]?|President['’]s)\\s+Day${E}`, "gu"),
   new RegExp(`${B}Guy\\s+Fawkes\\s+Night${E}`, "gu"),
@@ -92,8 +93,13 @@ const holidaySpans = (text: string): Array<[number, number]> =>
 const WORD = "\\p{L}\\p{M}\\p{N}_";
 const PREFIX = "[ובכלמשה]";
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** A name as a pattern: any run of whitespace (NBSP included) between its words. */
-const namePattern = (name: string) => name.split(/\s+/u).map(escapeRegExp).join("\\s+");
+/** One spelling as a pattern: any apostrophe or geresh for either, any gershayim or double quote for either. */
+const spellingPattern = (name: string) => name.split(/\s+/u).map((w) => escapeRegExp(w).replace(/['’׳`]/gu, "['’׳`]").replace(/["״]/gu, '["״]')).join("\\s+");
+/** A name as a pattern: any run of whitespace (NBSP included) between its words, composed or decomposed. */
+const namePattern = (name: string) => {
+  const forms = [...new Set([name.normalize("NFC"), name.normalize("NFD")])].map(spellingPattern);
+  return forms.length === 1 ? forms[0] : `(?:${forms.join("|")})`;
+};
 const sameName = (a: string, b: string) => new RegExp(`^${namePattern(a)}$`, "iu").test(b);
 const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase();
 
@@ -214,9 +220,44 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     return kept.sort((a, b) => a.start - b.start);
   };
 
+  /**
+   * A line cut at LINE_MAX can end in the first letters of a name ("Tom Alexand").
+   * That tail (two letters or more, starting at a word boundary, a strict prefix
+   * of the name) is hidden as the name, after the line's own matches.
+   */
+  const cutTail = (text: string, names: readonly string[], after: number): Candidate | null => {
+    if (text.length < LINE_MAX) return null;
+    for (let start = Math.max(after, text.length - MAX_NAME); start <= text.length - 2; start++) {
+      if (start > 0 && new RegExp(`[${WORD}]`, "u").test(text[start - 1])) continue;
+      const tail = text.slice(start);
+      for (let i = 0; i < names.length; i++) {
+        const name = names[i];
+        if (name.length < 2 || WORD_NAMES.has(tail.toLocaleLowerCase())) continue;
+        if (!isSelected(i) && CAPITAL_ONLY.has(name.toLocaleLowerCase()) && !startsUpper(tail)) continue;
+        const words = tail.split(/\s+/u);
+        const head = words.slice(0, -1).join(" ");
+        const last = words[words.length - 1];
+        const nameWords = name.split(/\s+/u);
+        if (words.length > nameWords.length || !last) continue;
+        if (head && !sameName(nameWords.slice(0, words.length - 1).join(" "), head)) continue;
+        const target = nameWords[words.length - 1];
+        const partial = words.length === nameWords.length ? last.length < target.length : last.length <= target.length;
+        if (partial && target.toLocaleLowerCase().startsWith(last.toLocaleLowerCase()) && tail.length < name.length) {
+          return { start, end: text.length, index: i, prefix: "", spelling: tail };
+        }
+      }
+    }
+    return null;
+  };
+
   // Which siblings the message names; only they take a letter (the cap counts them).
   const named = new Set<number>();
-  for (const l of cleanLines) for (const c of resolve(l, all)) if (!isSelected(c.index)) named.add(c.index);
+  for (const l of cleanLines) {
+    const kept = resolve(l, all);
+    for (const c of kept) if (!isSelected(c.index)) named.add(c.index);
+    const tail = cutTail(l, all, kept.length ? kept[kept.length - 1].end : 0);
+    if (tail && !isSelected(tail.index)) named.add(tail.index);
+  }
   if (!named.size) return singlePath;
   const others = listed.filter((_, k) => named.has(selected ? k + 1 : k)).slice(0, MAX_OTHER_CHILD_NAMES);
   const names = selected ? [selected, ...others] : others;
@@ -228,7 +269,9 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     let out = "";
     let at = 0;
     const spans: Array<[number, number, number, number]> = [];
-    for (const c of resolve(text, names)) {
+    const kept = resolve(text, names);
+    const tail = line > 0 ? cutTail(text, names, kept.length ? kept[kept.length - 1].end : 0) : null;
+    for (const c of tail ? [...kept, tail] : kept) {
       out += text.slice(at, c.start);
       const a0 = out.length;
       out += c.prefix + `[Child ${LETTERS[c.index]}]`;
@@ -259,11 +302,10 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const selectedRe = selected && selected.length >= 2 ? new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{0,3}?)(${namePattern(selected)})(?![${WORD}])`, "giu") : null;
   const prompt = (built: string) => contact.redact(selectedRe ? built.replace(selectedRe, (_m, prefix: string) => `${prefix}[Child A]`) : built) + directive;
 
-  // Every spelling the message used for a name on a line, first use first.
+  // For a quote: every spelling the message used for a name on its line, first use first, then the profile name.
   const spellingsFor = (index: number, line: number | null) => {
     const onLine = line !== null ? seen.filter((s) => s.line === line && s.index === index).map((s) => s.spelling) : [];
-    const anywhere = seen.filter((s) => s.index === index).map((s) => s.spelling);
-    return [...new Set([...onLine, ...anywhere, names[index]])];
+    return [...new Set([...onLine, names[index]])];
   };
   const seenIndexes = [...new Set(seen.map((s) => s.index))];
   // A bare [Child] is the selected child (the template's own meaning, as on main);
@@ -272,18 +314,19 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   const ALIAS = /\[\s*child\s*([a-z?])?\s*\]/gi;
   /** Restores one string with the k-th spelling of every alias; `lost` when an alias has no child. */
-  const restoreWith = (text: string, line: number | null, pick: (options: string[]) => string) => {
+  const restoreWith = (text: string, line: number | null, pick: (options: string[], index: number) => string) => {
     let lost = false;
     const out = text.replace(ALIAS, (m, letter?: string) => {
       const i = letter ? LETTERS.indexOf(letter.toUpperCase()) : bareIndex;
       if (i < 0 || i >= names.length) { lost = true; return m; }
-      return pick(spellingsFor(i, line));
+      return pick(spellingsFor(i, line), i);
     });
     return { text: out, lost };
   };
   const restoreValue = (value: unknown, line: number | null, key?: string): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
-      const first = restoreWith(value, line, (o) => o[0]);
+      // Every field but a quote gets the profile name back, as on main.
+      const first = restoreWith(value, line, (o, i) => (key === "quote" ? o[0] : names[i]));
       // A quote must be found in its source line. First the exact span: the quote as
       // the model copied it from the aliased line, mapped back to the parent's words.
       if (key === "quote" && line !== null && !first.lost) {

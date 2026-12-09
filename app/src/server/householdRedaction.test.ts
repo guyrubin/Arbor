@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFamilyPlanPrivacy, MAX_OTHER_CHILD_NAMES } from "./householdRedaction.js";
 import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
+import { messageLines } from "./familyPlanExtract.js";
 
 // Synthetic names only.
 const reply = (titles: string[], quotes?: string[]) => ({ familyPlanItems: titles.map((title, i) => ({ line: i + 1, quote: quotes?.[i] ?? "q", kind: "event", title, date: "", time: "" })) });
@@ -89,11 +90,11 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(sent(p)).toBe(mainPrompt(selected, [line]));
   });
 
-  it("aliases a case-folded spelling the matcher finds and restores the spelling the message used", () => {
+  it("aliases a case-folded spelling the matcher finds; the quote keeps it, the title gets the profile name", () => {
     const p = createFamilyPlanPrivacy(undefined, ["Νίκος", "Noa"], ["Ο ΝΊΚΟΣ και ο Νίκοσ έχουν εκδρομή", "NOA: swim"]);
     const s = sent(p);
     expect(s).not.toMatch(/Νίκο|ΝΊΚΟΣ|NOA/u);
-    expect(p.restoreReply(reply(["[Child B] swim"], ["NOA: swim"])).familyPlanItems[0]).toMatchObject({ title: "NOA swim", quote: "NOA: swim" });
+    expect(p.restoreReply(reply(["[Child B] swim"], ["NOA: swim"])).familyPlanItems[0]).toMatchObject({ title: "Noa swim", quote: "NOA: swim" });
   });
 
   it("drops a draft item whose alias cannot be restored, never guessing another child's name", () => {
@@ -365,4 +366,53 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     const p = createFamilyPlanPrivacy("Maya", ["J.R.", "(Bo)"], ["J.R. and JxRx: trip", "(Bo) swims"]);
     expect(p.lines).toEqual(["[Child B] and JxRx: trip", "[Child C] swims"]);
   });
+
+  // Round 10.
+  it("hides the first letters of a sibling's name left at the end of a line cut at its limit", () => {
+    const lead = "x".repeat(372) + " parents of Dan, Tom ";
+    const one = messageLines(lead + "Alexandra, thank you!")[0];
+    const two = messageLines("y".repeat(393) + " Ana Maria came")[0];
+    expect(one.endsWith("Tom Alexand")).toBe(true);
+    const p = createFamilyPlanPrivacy("Noa", ["Alexandra", "Ana Maria"], [one, two, "Noa trip"]);
+    expect(p.household).toBe(true);
+    expect(sent(p)).not.toMatch(/Alexan|Ana M/u);
+    expect(p.lines[0].endsWith("[Child B]")).toBe(true);
+    expect(p.lines[1].endsWith("[Child C]")).toBe(true);
+    // A quote across the hidden tail maps back to the parent's words.
+    const q = p.lines[0].slice(p.lines[0].lastIndexOf("Tom"));
+    expect(p.restoreReply({ familyPlanItems: [{ line: 1, quote: q, kind: "note", title: "Thanks", date: "", time: "" }] }).familyPlanItems[0].quote).toBe(one.slice(one.lastIndexOf("Tom")));
+  });
+
+  it("leaves a line under the limit alone, and a cut tail that is not a household name", () => {
+    const short = createFamilyPlanPrivacy("Noa", ["Alexandra"], ["Tom Alexand trip", "Noa"]);
+    expect(short.household).toBe(false);
+    const cut = messageLines("z".repeat(393) + " Bob Rober")[0];
+    expect(createFamilyPlanPrivacy("Noa", ["Alexandra"], [cut, "Noa"]).household).toBe(false);
+  });
+
+  it("matches a name written with a geresh, a curly apostrophe or decomposed accents", () => {
+    const p = createFamilyPlanPrivacy("נועה", ["ג'וליה", "Zoë"], ["ג׳וליה מסיבה ביום שישי", "ג’וליה ו-Zoe\u0308 trip"]);
+    expect(p.household).toBe(true);
+    expect(p.lines[0]).toBe("[Child B] מסיבה ביום שישי");
+    expect(sent(p)).not.toMatch(/וליה|Zo/u);
+  });
+
+  it("restores titles to the profile name, as main does, and quotes to the message's spelling", () => {
+    const p = createFamilyPlanPrivacy("Noa", ["Ari"], ["REMINDER: NOA AND ARI'S CLASS TRIP ON THURSDAY", "Bring a packed lunch"]);
+    const out = p.restoreReply({ familyPlanItems: [
+      { line: 2, quote: "Bring a packed lunch", kind: "note", title: "Packed lunch for [Child A]", date: "", time: "" },
+      { line: 1, quote: "[Child A] AND [Child B]'S CLASS TRIP", kind: "event", title: "[Child B]'s class trip", date: "", time: "" },
+    ] });
+    expect(out.familyPlanItems[0]).toMatchObject({ title: "Packed lunch for Noa" });
+    expect(out.familyPlanItems[1]).toMatchObject({ title: "Ari's class trip", quote: "NOA AND ARI'S CLASS TRIP" });
+  });
+
+  it.each([
+    "Lag B'Omer bonfire on Thursday", "Lag Ba-Omer bonfire Thursday", "Lag Be'Omer picnic",
+    "St Nicholas Day party Friday", "Patrick's Day parade",
+  ])("keeps the holiday in %s visible to the model", (line) => {
+    const p = createFamilyPlanPrivacy("Noa", ["Omer", "Nicholas", "Patrick"], [line, "Noa trip"]);
+    expect(p.lines[0]).toBe(line);
+  });
 });
+
