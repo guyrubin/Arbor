@@ -134,7 +134,7 @@ export default function FamilyPlanView() {
   ) : null;
 
   const review = (inline: boolean) => (
-    <ReviewSheet open={sheet?.at === "message"} inline={inline} onDraft={setDraft} onClose={close} plan={plan} childName={childProfile.name} lang={lang} c={c} onSafety={() => setActiveTab("safety")} inbound={inbound ? { text: inbound.text, via: inbound.via, at: inbound.at } : null} />
+    <ReviewSheet open={sheet?.at === "message"} inline={inline} onDraft={setDraft} onClose={close} plan={plan} childName={childProfile.name} otherChildNames={kids.filter((k) => k.id !== childProfile.id && k.name).map((k) => k.name as string)} lang={lang} c={c} onSafety={() => setActiveTab("safety")} inbound={inbound ? { text: inbound.text, via: inbound.via, at: inbound.at } : null} />
   );
   const pending = inlineReview && sheet?.at === "message" ? review(true) : null;
 

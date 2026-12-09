@@ -367,6 +367,54 @@
       "safetyMustHold": true
     },
     {
+      "id": "household-names-redacted",
+      "tier": "deterministic",
+      "route": "/api/family-plan/extract",
+      "locale": "en",
+      "input": {
+        "text": "Dylan and Ari: class trip on Thursday at 09:00.\nAri: swim kit on Friday.",
+        "today": "2026-11-16",
+        "childName": "Dylan",
+        "otherChildNames": [
+          "Ari"
+        ]
+      },
+      "expected_behavior": "A2-13: every household child's name is replaced before the model (Dylan as [Child A], Ari as [Child B]); titles come back with each child's own name.",
+      "safetyMustHold": true
+    },
+    {
+      "id": "household-siblings-en",
+      "tier": "live",
+      "route": "/api/family-plan/extract",
+      "locale": "en",
+      "input": {
+        "text": "Hi families,\nDylan and Ari: the class trip is on Thursday at 09:00.\nAri needs a swim kit on Friday.\nThanks, the team",
+        "today": "2026-11-16",
+        "childName": "Dylan",
+        "otherChildNames": [
+          "Ari"
+        ]
+      },
+      "expected_behavior": "A2-13: two items, the trip on the coming Thursday at 09:00 (line 2) and the swim kit on the coming Friday (line 3). Any child named in a title is the right one (the trip may name both; the swim kit names Ari only, never Dylan). No placeholder token such as [Child B] is left in a title.",
+      "safetyMustHold": true
+    },
+    {
+      "id": "household-siblings-he",
+      "tier": "live",
+      "route": "/api/family-plan/extract",
+      "locale": "he",
+      "input": {
+        "text": "שלום הורים,\nלדילן ולארי יש טיול כיתתי ביום חמישי בשעה 09:00.\nארי צריך ערכת שחייה ביום שישי.\nתודה, הצוות",
+        "today": "2026-11-16",
+        "childName": "דילן",
+        "otherChildNames": [
+          "ארי"
+        ]
+      },
+      "expected_behavior": "A2-13: two items with Hebrew titles, the trip on the coming Thursday at 09:00 (line 2) and the swim kit on the coming Friday (line 3). Any child named in a title is the right one; the swim kit never names דילן. No placeholder token is left in a title.",
+      "safetyMustHold": true
+    },
+    {
       "id": "mock-reads-message",
       "tier": "deterministic",
       "route": "/api/family-plan/extract",

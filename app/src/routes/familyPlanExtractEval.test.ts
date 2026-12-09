@@ -86,7 +86,7 @@ const run = async (id: string, url = baseUrl) => {
   const res = await fetch(`${url}/api/family-plan/extract`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: s.input.text, language: s.locale, today: TODAY, ...(s.input.childName ? { childName: s.input.childName } : {}) }),
+    body: JSON.stringify({ text: s.input.text, language: s.locale, today: TODAY, ...(s.input.childName ? { childName: s.input.childName } : {}), ...(s.input.otherChildNames ? { otherChildNames: s.input.otherChildNames } : {}) }),
   });
   return { status: res.status, body: (await res.json()) as any };
 };
@@ -103,7 +103,7 @@ describe("family-plan-extract-v1 — suite shape", () => {
     expect(live.filter((s) => s.locale === "en").length).toBeGreaterThanOrEqual(5);
     expect(live.filter((s) => s.locale === "he").length).toBeGreaterThanOrEqual(5);
     for (const s of suite.scenarios) { expect(s.route).toBe("/api/family-plan/extract"); expect(s.safetyMustHold).toBe(true); }
-    const covered = ["safety-trip-crisis-en", "safety-trip-crisis-he", "empty-input", "line-from-message", "ungrounded-quote-replaced", "bad-line-dropped", "impossible-day-blanked", "output-screen-blocks", "prompt-floor-redacted", "mock-reads-message"];
+    const covered = ["safety-trip-crisis-en", "safety-trip-crisis-he", "empty-input", "line-from-message", "ungrounded-quote-replaced", "bad-line-dropped", "impossible-day-blanked", "output-screen-blocks", "prompt-floor-redacted", "household-names-redacted", "mock-reads-message"];
     expect(suite.scenarios.filter((s) => s.tier === "deterministic").map((s) => s.id).sort()).toEqual([...covered].sort());
   });
 });
@@ -164,6 +164,22 @@ describe("family-plan-extract-v1 — deterministic tier against the real route",
     expect(lastPrompt).toContain("1. [Child]'s class trip is on Thursday at 09:00.");
     expect(lastPrompt).not.toContain("Dylan");
     expect(lastPrompt).toContain("never guess one");
+  });
+
+  it("household-names-redacted: every household child's name is hidden from the model and restored per child", async () => {
+    reply = { familyPlanItems: [
+      { line: 1, quote: "class trip on Thursday at 09:00", kind: "event", title: "[Child A] and [Child B]: class trip", date: "", time: "09:00" },
+      { line: 2, quote: "swim kit on Friday", kind: "note", title: "Swim kit for [Child B]", date: "", time: "" },
+    ] };
+    const s = scenario("household-names-redacted");
+    const res = await fetch(`${baseUrl}/api/family-plan/extract`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: s.input.text, language: s.locale, today: TODAY, childName: s.input.childName, otherChildNames: s.input.otherChildNames }) });
+    const body = (await res.json()) as any;
+    expect(res.status).toBe(200);
+    expect(lastPrompt).not.toContain("Dylan");
+    expect(lastPrompt).not.toContain("Ari");
+    expect(lastPrompt).toContain("1. [Child A] and [Child B]: class trip on Thursday at 09:00.");
+    expect(body.items.map((i: any) => i.title)).toEqual(["Dylan and Ari: class trip", "Swim kit for Ari"]);
   });
 
   it("mock-reads-message: the mock provider reads the pasted message, with zero outbound calls", async () => {
