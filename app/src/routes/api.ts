@@ -86,7 +86,7 @@ import { logger, requestIdOf } from "../server/logger.js";
 import { requireChildOwnership } from "../server/requireChildOwnership.js";
 import { createBookAssetsRouter, defaultBookAssetBucket, type BookAssetBucket } from "../server/bookAssets.js";
 import { childEraseTotal, eraseChildServerData, type ChildEraseStores } from "../server/childErase.js";
-import { adultsLeaving, createHouseholdPlanLifecycle, queueAdultRemovals, runAdultRemovals } from "../server/householdPlanLifecycle.js";
+import { adultsLeaving, createHouseholdPlanLifecycle, removeAdultsOrQueue } from "../server/householdPlanLifecycle.js";
 import { ChildErasedError } from "../families/familyService.js";
 import { createBookAssetsDocStore, createBookSheetRouter } from "../server/bookSheet.js";
 import { createPlansRouter } from "../server/plans.js";
@@ -944,58 +944,28 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   router.delete("/shares/:id", async (req, res) => {
     const { uid } = actorOf(req);
     try {
-      // H05 S3 (i): when this is the adult's last live grant from this owner, the household plan
-      // forgets them (uid, email, usual-week line; past dates keep the role; open dates ahead are
-      // open again). The removal is queued BEFORE the revoke: a grant list or queue that cannot be
-      // read or written fails the revoke (503, nothing revoked, the owner retries), and once the
-      // grant is revoked the removal either runs here or stays queued for the phone-alerts run.
-      let pending: Awaited<ReturnType<typeof queueAdultRemovals>> = [];
-      if (householdPlan) {
-        try {
-          const all = await shareStore.listByOwner(uid, undefined, { includeInactive: true });
-          const target = all.find((g) => g.id === req.params.id);
-          if (target && !target.revokedAt) {
-            const ending = { ...target, revokedAt: new Date().toISOString() };
-            pending = await queueAdultRemovals(householdPlan, uid, adultsLeaving([ending], all.map((g) => (g.id === ending.id ? ending : g))));
-          }
-        } catch (err: any) {
-          logger.error("Share revoke: household plan removal could not be queued", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
-          res.status(503).json({ error: "Share revoke unavailable, try again" });
-          return;
-        }
-      }
-      // A revoke that fails or finds nothing leaves the grant live: its queued removal is dropped
-      // (and if that clear is lost, the queued retry spares a grant that is still live).
-      const dropPending = async () => { for (const p of pending) await householdPlan!.clearSweep(p.sweepId).catch(() => undefined); };
-      let revoked: Awaited<ReturnType<typeof shareStore.revoke>>;
-      try {
-        revoked = await shareStore.revoke(req.params.id, uid);
-      } catch (err) {
-        await dropPending();
-        throw err;
-      }
+      // Revoking a co-parent or carer is a safety control: it never waits on, or fails with, the
+      // household plan. The grant is revoked first; then, when this was the adult's last live grant
+      // from this owner, the household plan forgets them (uid, email, usual-week line; past dates
+      // keep the role; open dates ahead are open again). Decided after the revoke commits, so two
+      // revokes of an adult's last two grants at once: the later sees both revoked. Best effort: a
+      // removal that fails here is queued for the next run; if even the read or the queue fails it
+      // is logged, and the phone-alerts sweep of grants revoked in the last 45 days
+      // (sweepExpiredGrants) takes the adult off.
+      const revoked = await shareStore.revoke(req.params.id, uid);
       if (!revoked) {
-        await dropPending();
         res.status(404).json({ error: "Share not found or not yours to revoke" });
         return;
       }
       if (householdPlan) {
-        // Decided again once the revoke committed: two revokes of an adult's last two grants at
-        // once each saw the other still live above; the later of them sees both revoked here.
-        // (A read that fails here is logged; the phone-alerts sweep of revoked grants catches it.)
         try {
           const after = await shareStore.listByOwner(uid, undefined, { includeInactive: true });
-          const ended = after.find((g) => g.id === revoked!.id) ?? revoked;
-          const covered = new Set(pending.flatMap((p) => [...p.adult.uids, ...(p.adult.grantIds ?? [])]));
-          const more = adultsLeaving([ended], after).filter((a) => ![...a.uids, ...(a.grantIds ?? [])].some((k) => covered.has(k)));
-          if (more.length) pending = [...pending, ...(await queueAdultRemovals(householdPlan, uid, more))];
+          const ended = after.find((g) => g.id === revoked.id) ?? revoked;
+          const r = await removeAdultsOrQueue(householdPlan, uid, adultsLeaving([ended], after));
+          if (r.queued) logger.error("Share revoke: household plan removal left queued", undefined, { requestId: requestIdOf(req), queued: r.queued });
         } catch (err: any) {
-          logger.error("Share revoke: household plan re-check failed", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
+          logger.error("Share revoke: household plan removal not run (the revoked-grant sweep retries it)", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
         }
-      }
-      if (householdPlan && pending.length) {
-        const r = await runAdultRemovals(householdPlan, uid, pending);
-        if (r.left) logger.error("Share revoke: household plan removal left queued", undefined, { requestId: requestIdOf(req), left: r.left });
       }
       res.json(revoked);
     } catch (error: any) {

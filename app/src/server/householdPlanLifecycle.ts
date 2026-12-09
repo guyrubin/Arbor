@@ -23,14 +23,18 @@
  * deletion deletes the records of the owner's household and settles those naming the adult; a
  * run that still meets an owner with nothing left drops the record without writing.
  *
- * Every way a grant ends reaches it: the owner's revoke (queued BEFORE the revoke, so a failure
- * leaves a retry, never nothing; decided again once the revoke commits, so two revokes at once
- * cannot both miss the last grant), the carer's own done, hand-back or "can't" (server/carer.ts),
+ * Every way a grant ends reaches it: the owner's revoke (revoked FIRST, never blocked by the plan;
+ * decided once the revoke commits, so two revokes at once cannot both miss the last grant; a
+ * removal that fails is queued, and one that cannot be queued is caught by the revoked-grant
+ * sweep below), the carer's own done, hand-back or "can't" (server/carer.ts),
  * a grant that reaches its end date or is revoked (sweepExpiredGrants, run by the phone-alerts
  * job, pages the 45-day window; a carer's end follows the live date), account deletion and child
- * erase. A queued removal only ever takes off grants that really ended (a revoke that failed
- * after queueing leaves a live grant, which the retry spares). Adults who left before this
- * shipped are taken off once by scripts/household-plan-backfill.mts (reconcileOwner).
+ * erase. A queued removal only ever takes off grants that really ended (a removal queued for a
+ * grant that is live again is spared by the retry). Adults who left before this shipped are taken
+ * off once by scripts/household-plan-backfill.mts (reconcileOwner): every owner with plan rows,
+ * and every non-owner uid or grant id their rows name that no live grant from the owner backs,
+ * so an adult whose grant records were already deleted (an account deleted, a child erased
+ * before H05) is found from the rows themselves.
  *
  * The removal first records the adult in users/{owner}/scopeMigrations/departed (one-way keys,
  * lib/familyPlan/model.ts withoutDeparted), so an owner's device that writes a row from an older
@@ -42,7 +46,7 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import { ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, erasedRecordAt, householdAfterChildErase, parseErased, pruneErased } from "../lib/scopeHomes.js";
-import { DEPARTED_ADULTS_DOC, FAMILY_PLAN_COLLECTION, addDeparted, parseDeparted, readmitDeparted, withoutAdult, type DepartingAdult } from "../lib/familyPlan/model.js";
+import { DEPARTED_ADULTS_DOC, FAMILY_PLAN_COLLECTION, FORMER_ADULT_UID, addDeparted, isPlanDate, isUsualWeek, parseDeparted, readmitDeparted, withoutAdult, type DepartingAdult } from "../lib/familyPlan/model.js";
 import { isShareActive, type ShareGrant } from "../sharing/shares.js";
 import { carerEndsAt, carerUid } from "../lib/familyPlan/carerView.js";
 import { findPlanDate } from "./householdPlan.js";
@@ -71,7 +75,10 @@ export interface HouseholdPlanLifecycle {
   runQueuedSweeps(limit?: number): Promise<{ done: number; failed: number }>;
   /** S3: co-parent and carer grants that ended (end date reached, or revoked) in the lookback take their adult off. */
   sweepExpiredGrants(now?: number, limit?: number): Promise<{ grants: number; adults: number; queued: number }>;
-  /** S3 backfill: every adult whose grants from the owner have all ended comes off (any age); `dryRun` only counts. */
+  /**
+   * S3 backfill: every adult whose grants from the owner have all ended comes off (any age), and
+   * every adult the rows name that no live grant backs (their grant records are gone); `dryRun` only counts.
+   */
   reconcileOwner(ownerUid: string, now?: number, dryRun?: boolean): Promise<{ adults: number; rewritten: number }>;
 }
 
@@ -126,8 +133,12 @@ export function adultsLeaving(
   now = Date.now(),
 ): DepartingAdult[] {
   const endingIds = new Set(ending.map((g) => g.id));
+  // Stored data is not trusted to be well formed: a missing or non-string email keys the grant alone.
   const key = (g: Pick<ShareGrant, "id" | "role" | "recipientUid" | "recipientEmail">) =>
-    g.role === "carer" ? `carer:${g.id}` : g.recipientUid ? `uid:${g.recipientUid}` : `email:${(g.recipientEmail ?? "").toLowerCase()}`;
+    g.role === "carer" ? `carer:${g.id}`
+      : typeof g.recipientUid === "string" && g.recipientUid ? `uid:${g.recipientUid}`
+      : typeof g.recipientEmail === "string" && g.recipientEmail ? `email:${g.recipientEmail.toLowerCase()}`
+      : `grant:${g.id}`;
   const stillIn = new Set(remaining.filter((g) => !endingIds.has(g.id) && isShareActive(g, now) && (g.role === "co_parent" || g.role === "carer")).map(key));
   const groups = new Map<string, ShareGrant[]>();
   for (const g of ending) {
@@ -142,6 +153,48 @@ export function adultsLeaving(
     for (const g of remaining) if (key(g) === k && !list.some((x) => x.id === g.id)) list.push(g);
   }
   return [...groups.values()].map(departingAdultOf).filter((a) => a.uids.length + (a.grantIds?.length ?? 0) > 0);
+}
+
+/**
+ * S3 backfill: every uid and grant id the owner's rows name, other than the owner's, that no
+ * live grant backs (`liveUids`: co-parent recipient uids and `carer:<grantId>` of live grants;
+ * `liveGrantIds`). A grant id is spared wherever a row pairs it with a live uid (a co-parent
+ * re-invited on a new grant keeps the rows of their old one). Pure.
+ */
+export function unbackedAdult(rows: readonly unknown[], ownerUid: string, liveUids: ReadonlySet<string>, liveGrantIds: ReadonlySet<string>): DepartingAdult {
+  const uids = new Set<string>();
+  const grantIds = new Set<string>();
+  const spared = new Set<string>();
+  const other = (u: unknown): u is string => typeof u === "string" && u !== FORMER_ADULT_UID && u !== ownerUid;
+  const uid = (u: unknown) => { if (other(u) && !liveUids.has(u)) uids.add(u); };
+  const pair = (u: unknown, g: unknown) => {
+    uid(u);
+    if (typeof g !== "string" || !g || liveGrantIds.has(g)) return;
+    if (typeof u === "string" && (u === ownerUid || liveUids.has(u))) spared.add(g);
+    else grantIds.add(g);
+  };
+  for (const row of rows) {
+    if (isUsualWeek(row)) {
+      for (const u of Object.keys(row.usual)) uid(u);
+      uid(row.updatedBy);
+    } else if (isPlanDate(row)) {
+      pair(row.holder?.uid, row.holder?.grantId);
+      pair(row.request?.toUid, row.request?.grantId);
+      uid(row.request?.fromUid);
+      for (const l of row.history ?? []) { uid(l?.by); uid(l?.who); }
+      uid(row.createdBy);
+    }
+  }
+  return { uids: [...uids], grantIds: [...grantIds].filter((g) => !spared.has(g)) };
+}
+
+/** The owner uid of a plan row's path (users/{owner}/householdPlanDates/{id} or users/{owner}/children/{child}/familyPlanDates/{id}); null for any other path. */
+export function ownerOfPlanPath(path: string): string | null {
+  const parts = path.split("/");
+  if (parts[0] !== "users" || !parts[1]) return null;
+  if (parts.length === 4 && parts[2] === HOUSEHOLD_PLAN_COLLECTION) return parts[1];
+  if (parts.length === 6 && parts[2] === "children" && parts[4] === FAMILY_PLAN_COLLECTION) return parts[1];
+  return null;
 }
 
 export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
@@ -285,7 +338,7 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     for (const d of snap.docs) {
       const v = d.data() as { ownerUid?: unknown; uids?: unknown; grantIds?: unknown; queuedAt?: unknown };
       const strings = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string" && !!s) : []);
-      // A revoke queues before it revokes and then runs the removal itself: leave it that long.
+      // A removal queued just now (a carer's end) is still being run by the request that queued it.
       if (typeof v.queuedAt === "string" && now - Date.parse(v.queuedAt) < SWEEP_GRACE_MS) continue;
       try {
         if (typeof v.ownerUid === "string" && v.ownerUid) {
@@ -356,15 +409,41 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     return { grants: due.size, adults, queued };
   }
 
+  /** Every household row and old per-child row the owner holds. */
+  private async ownerRows(ownerUid: string): Promise<Row[]> {
+    const rows: Row[] = (await this.household(ownerUid).get()).docs.map((d) => ({ ...(d.data() as object), id: d.id }) as Row);
+    for (const child of (await this.db.collection(`users/${ownerUid}/children`).get()).docs) {
+      const legacy = await this.db.collection(`users/${ownerUid}/children/${child.id}/${FAMILY_PLAN_COLLECTION}`).get();
+      for (const d of legacy.docs) rows.push({ ...(d.data() as object), id: d.id } as Row);
+    }
+    return rows;
+  }
+
   async reconcileOwner(ownerUid: string, now = Date.now(), dryRun = false): Promise<{ adults: number; rewritten: number }> {
     const all = await this.ownerGrants(ownerUid);
     const ended: ShareGrant[] = [];
-    for (const g of all) if ((g.role === "co_parent" || g.role === "carer") && !(await this.grantLive(g, now))) ended.push(g);
+    const liveGrantIds = new Set<string>();
+    const liveUids = new Set<string>();
+    for (const g of all) {
+      if (g.role !== "co_parent" && g.role !== "carer") continue;
+      if (await this.grantLive(g, now)) {
+        liveGrantIds.add(g.id);
+        if (g.role === "carer") liveUids.add(carerUid(g.id));
+        else if (typeof g.recipientUid === "string" && g.recipientUid) liveUids.add(g.recipientUid);
+      } else ended.push(g);
+    }
     const leaving = adultsLeaving(ended, all, now);
-    if (dryRun) return { adults: leaving.length, rewritten: 0 };
+    // Adults the rows still name whose grant records are gone (deleted with their account, or with
+    // a child erased before H05) or never backed by a live grant: found from the rows themselves.
+    const found = unbackedAdult(await this.ownerRows(ownerUid), ownerUid, liveUids, liveGrantIds);
+    const covered = new Set(leaving.flatMap((x) => [...x.uids, ...(x.grantIds ?? [])]));
+    const unbacked: DepartingAdult = { uids: found.uids.filter((u) => !covered.has(u)), grantIds: (found.grantIds ?? []).filter((g) => !covered.has(g)) };
+    const adults = [...leaving, ...(unbacked.uids.length + (unbacked.grantIds?.length ?? 0) > 0 ? [unbacked] : [])];
+    const count = leaving.length + unbacked.uids.length;
+    if (dryRun) return { adults: count, rewritten: 0 };
     let rewritten = 0;
-    for (const adult of leaving) rewritten += await this.removeAdult(ownerUid, adult);
-    return { adults: leaving.length, rewritten };
+    for (const adult of adults) rewritten += await this.removeAdult(ownerUid, adult);
+    return { adults: count, rewritten };
   }
 }
 
@@ -388,9 +467,9 @@ export async function removeAdultsOrQueue(lifecycle: HouseholdPlanLifecycle, own
 }
 
 /**
- * S3 (revoke, carer end): the removal is queued FIRST, then run, and its record cleared once it
- * ran. A queue that cannot be written throws (the caller decides: the revoke answers 503 before
- * revoking anything); a removal that fails stays queued for the phone-alerts run.
+ * S3 (carer end): the removal is queued FIRST, then run, and its record cleared once it ran. A
+ * queue that cannot be written throws (the caller logs it; the expiry sweep still finds the grant);
+ * a removal that fails stays queued for the phone-alerts run.
  */
 export async function queueAdultRemovals(lifecycle: HouseholdPlanLifecycle, ownerUid: string, adults: readonly DepartingAdult[]): Promise<Array<{ adult: DepartingAdult; sweepId: string }>> {
   const out: Array<{ adult: DepartingAdult; sweepId: string }> = [];

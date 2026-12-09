@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => ({ __server: true }) }, getFirestore: vi.fn() }));
 
 import { findPlanDate } from "./householdPlan";
-import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, removeAdultsOrQueue, ADULT_SWEEPS_COLLECTION, SWEEP_GRACE_MS } from "./householdPlanLifecycle";
+import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, ownerOfPlanPath, removeAdultsOrQueue, unbackedAdult, ADULT_SWEEPS_COLLECTION, SWEEP_GRACE_MS } from "./householdPlanLifecycle";
 import { createDate, departedKey, parseDeparted, setUsualWeek, type FamilyPlanDate } from "../lib/familyPlan/model";
 import type { ShareGrant } from "../sharing/shares";
 
@@ -253,6 +253,65 @@ describe("H05 S3 · an adult leaves the household plan", () => {
     expect(await life.reconcileOwner(OWNER, now)).toEqual({ adults: 1, rewritten: 1 });
     expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
     expect(docs.get(`${home}/d2`)?.holder).toMatchObject({ uid: "synthetic-live" });
+  });
+
+  it("backfill: an adult whose grant records are already deleted (account deleted, child erased before H05) comes off from the rows alone", async () => {
+    const now = Date.parse("2026-12-08T12:00:00.000Z");
+    const GONE = "synthetic-gone";
+    const BACK = "synthetic-back";
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
+    // No share doc names GONE any more. BACK was re-invited: their old grant's doc is gone, the new one is live.
+    docs.set(`shares/g-back-new`, grant("g-back-new", "kid-a", { recipientUid: BACK, recipientEmail: "back@example.test" }) as unknown as Record<string, unknown>);
+    docs.set(`${home}/d1`, date("d1", {
+      holder: { uid: GONE, role: "co_parent", email: "gone@example.test", grantId: "g-gone" },
+      history: [{ at: ISO, kind: "took", by: GONE }, { at: ISO, kind: "asked", by: OWNER, who: GONE }],
+    }));
+    docs.set(`${home}/d2`, date("d2", { request: { toUid: GONE, toEmail: "gone@example.test", grantId: "g-gone", fromUid: OWNER, note: "", askedAt: ISO, forVersion: 1, status: "asked" } }));
+    docs.set(`${home}/d3`, date("d3", { holder: { uid: BACK, role: "co_parent", email: "back@example.test", grantId: "g-back-old" } }));
+    docs.set(`${home}/usual-week`, setUsualWeek(setUsualWeek(setUsualWeek(null, OWNER, "Mornings", OWNER, ISO), GONE, "Thursdays", OWNER, ISO), BACK, "Fridays", OWNER, ISO) as unknown as Record<string, unknown>);
+    docs.set(`users/${OWNER}/children/kid-a/familyPlanDates/o1`, date("o1", { holder: { uid: GONE, role: "co_parent", email: "gone@example.test", grantId: "g-gone" } }));
+    docs.set(`users/${OWNER}/children/kid-a/familyPlanDates/usual-week`, setUsualWeek(null, GONE, "Weekends", GONE, ISO) as unknown as Record<string, unknown>);
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    expect(await life.reconcileOwner(OWNER, now, true)).toEqual({ adults: 1, rewritten: 0 });
+    expect(JSON.stringify([...docs.values()])).toMatch(/synthetic-gone/);
+    expect((await life.reconcileOwner(OWNER, now)).adults).toBe(1);
+    const rows = JSON.stringify([...docs.entries()].filter(([k]) => !k.startsWith("shares/")));
+    expect(rows).not.toMatch(/synthetic-gone|gone@example|g-gone|Thursdays|Weekends/);
+    expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
+    expect(docs.get(`${home}/d2`)?.request).toMatchObject({ toUid: "", status: "closed" });
+    // The re-invited adult keeps their rows, their old grant id included, and their line.
+    expect(docs.get(`${home}/d3`)?.holder).toEqual({ uid: BACK, role: "co_parent", email: "back@example.test", grantId: "g-back-old" });
+    expect((docs.get(`${home}/usual-week`) as { usual: Record<string, string> }).usual).toEqual({ [OWNER]: "Mornings", [BACK]: "Fridays" });
+    // Idempotent.
+    expect(await life.reconcileOwner(OWNER, now)).toEqual({ adults: 0, rewritten: 0 });
+  });
+
+  it("an owner with no grant left at all is still reconciled from the rows", async () => {
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: "synthetic-gone", role: "carer", grantId: "g-c" } }));
+    docs.set(`${home}/d2`, date("d2", { holder: { uid: "carer:g-c2", role: "carer", grantId: "g-c2" } }));
+    expect(await new FirestoreHouseholdPlanLifecycle(db).reconcileOwner(OWNER, Date.parse("2026-12-08T12:00:00.000Z"))).toEqual({ adults: 2, rewritten: 2 });
+    expect(JSON.stringify([...docs.values()])).not.toMatch(/synthetic-gone|g-c/);
+  });
+
+  it("unbackedAdult: the owner, the former-adult mark and live adults are never named; a grant id paired with a live uid is spared", () => {
+    const rows = [
+      date("a", { holder: { uid: "u-live", role: "co_parent", grantId: "g-old" }, request: { toUid: "u-dead", grantId: "g-dead", fromUid: OWNER, note: "", askedAt: ISO, forVersion: 1, status: "declined" } }),
+      date("b", { holder: { uid: "", role: "co_parent" }, history: [{ at: ISO, kind: "took", by: "carer:g-live" }] }),
+    ];
+    expect(unbackedAdult(rows, OWNER, new Set(["u-live", "carer:g-live"]), new Set(["g-live"]))).toEqual({ uids: ["u-dead"], grantIds: ["g-dead"] });
+  });
+
+  it("ownerOfPlanPath: household and old per-child plan rows only", () => {
+    expect(ownerOfPlanPath(`users/${OWNER}/householdPlanDates/d1`)).toBe(OWNER);
+    expect(ownerOfPlanPath(`users/${OWNER}/children/kid-a/familyPlanDates/d1`)).toBe(OWNER);
+    expect(ownerOfPlanPath(`elsewhere/${OWNER}/householdPlanDates/d1`)).toBeNull();
+    expect(ownerOfPlanPath(`users/${OWNER}/children/kid-a/other/x/familyPlanDates/d1`)).toBeNull();
+  });
+
+  it("adultsLeaving keys a grant whose stored email is missing or not a string by its own id (never throws)", () => {
+    const odd = grant("g-odd", "kid-a", { recipientUid: null, recipientEmail: 42 as unknown as string });
+    const none = grant("g-none", "kid-a", { recipientUid: null, recipientEmail: null as unknown as string });
+    expect(adultsLeaving([{ ...odd, revokedAt: ISO }], [odd, none])).toEqual([{ uids: [], grantIds: ["g-odd"] }]);
   });
 
   it("a queue that cannot be written throws (the caller keeps the grants for a retry)", async () => {

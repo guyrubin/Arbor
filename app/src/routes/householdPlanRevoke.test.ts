@@ -2,7 +2,8 @@
  * H05 S3 (i) — DELETE /api/shares/:id through the REAL router: when the owner revokes the
  * LAST live grant a co-parent holds from them, the household plan forgets that adult
  * (HouseholdPlanLifecycle.removeAdult); revoking one of two grants (two children) clears
- * nothing; a failing household rewrite is queued and never fails the revoke. Synthetic only.
+ * nothing; the grant is revoked FIRST, so a household rewrite, read or queue that fails never
+ * blocks or fails the revoke (a failing rewrite is queued). Synthetic only.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import express from "express";
@@ -93,9 +94,8 @@ describe("H05 S3 · revoke and the household plan", () => {
     expect(removed).toEqual([]);
     expect((await revoke("g-b")).status).toBe(200);
     expect(removed).toEqual([{ owner: OWNER, adult: { uids: [CO], grantIds: ["g-b", "g-a"] } }]);
-    // Queued before the revoke, cleared once the removal ran.
-    expect(queued).toHaveLength(1);
-    expect(cleared).toEqual(["sweep-1"]);
+    // Run after the revoke committed: nothing left queued.
+    expect(queued).toEqual([]);
   });
 
   it("a failing household rewrite stays queued (not cleared) and the revoke still answers 200", async () => {
@@ -107,35 +107,42 @@ describe("H05 S3 · revoke and the household plan", () => {
     expect(cleared).toEqual([]);
   });
 
-  it("a grant list or queue that cannot be read or written fails the revoke BEFORE anything is revoked (503, retryable)", async () => {
+  it("a grant list or queue that cannot be read or written never blocks the revoke (200, revoked)", async () => {
     await revoke("g-a");
     failList = true;
-    expect((await revoke("g-b")).status).toBe(503);
-    failList = false;
-    failQueue = true;
-    expect((await revoke("g-b")).status).toBe(503);
-    expect((await shareStore.get("g-b"))?.revokedAt).toBeFalsy();
-    failQueue = false;
     expect((await revoke("g-b")).status).toBe(200);
-    expect(removed).toHaveLength(1);
+    expect((await shareStore.get("g-b"))?.revokedAt).toBeTruthy();
+    expect(removed).toEqual([]);
+    // The rewrite and its queue both failing: still revoked.
+    failList = false;
+    await shareStore.create(grant("g-c", "kid-c"));
+    failRemove = true;
+    failQueue = true;
+    expect((await revoke("g-c")).status).toBe(200);
+    expect((await shareStore.get("g-c"))?.revokedAt).toBeTruthy();
   });
 
-  it("a revoke that fails after the removal was queued drops the queued removal (the grant is still live)", async () => {
+  it("a grant whose stored email is not a string can still be revoked, and its adult still leaves", async () => {
+    await shareStore.create({ ...grant("g-odd", "kid-c"), recipientEmail: 42 as unknown as string, recipientUid: "synthetic-other" });
+    expect((await revoke("g-odd")).status).toBe(200);
+    expect((await shareStore.get("g-odd"))?.revokedAt).toBeTruthy();
+    expect(removed).toEqual([{ owner: OWNER, adult: { uids: ["synthetic-other"], grantIds: ["g-odd"] } }]);
+  });
+
+  it("a revoke that fails runs no removal (the grant is still live)", async () => {
     await revoke("g-a");
     failRevoke = true;
     expect((await revoke("g-b")).status).toBe(500);
-    expect(queued).toHaveLength(1);
-    expect(cleared).toEqual(["sweep-1"]);
+    expect(queued).toEqual([]);
     expect(removed).toEqual([]);
     expect((await shareStore.get("g-b"))?.revokedAt).toBeFalsy();
   });
 
-  it("two revokes at once: the one that saw the other grant live decides again after it commits and takes the adult off", async () => {
-    // g-a's revoke lands between this request's grant read and its own revoke.
+  it("two revokes at once: the decision is taken after the revoke commits, so the adult comes off", async () => {
+    // g-a's revoke lands just before this request's own revoke commits.
     duringRevoke = async () => { await shareStore.revoke("g-a", OWNER); };
     expect((await revoke("g-b")).status).toBe(200);
     expect(removed).toEqual([{ owner: OWNER, adult: { uids: [CO], grantIds: ["g-b", "g-a"] } }]);
-    expect(cleared).toEqual(["sweep-1"]);
   });
 
   it("another parent cannot revoke, and nothing is cleared", async () => {
