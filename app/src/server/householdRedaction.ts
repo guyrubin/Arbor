@@ -56,6 +56,7 @@ const WORD_NAMES = new Set([
   // Hebrew Gregorian and Hebrew-calendar months, and weekdays (also with ב/ו/ה before them).
   "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
   "תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיון", "סיוון", "תמוז", "אב", "אלול",
+  "tishrei", "tishri", "cheshvan", "heshvan", "kislev", "tevet", "shevat", "shvat", "adar", "nisan", "nissan", "iyar", "iyyar", "sivan", "tamuz", "tammuz", "elul",
   "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "אביב", "קיץ", "סתיו", "חורף",
   // Hebrew numbers and time words, which carry hours and days (בשמונה בערב, ב-שבע).
   "אחת", "שתיים", "שתים", "שלוש", "ארבע", "חמש", "שש", "שבע", "שמונה", "תשע", "עשר", "אחד", "שניים", "שלושה", "ארבעה", "חמישה", "שישה", "שבעה", "תשעה", "עשרה",
@@ -209,7 +210,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     const name = names[c.index];
     // Text restore wrote back (bound for the output screen): the profile spelling is always hidden,
     // whatever case or holiday shape the model's title gave it.
-    if (restored && !c.prefix && c.spelling === name) return false;
+    if (restored && c.spelling === name) return false;
     if (spans.some(([a, b]) => c.start < b && c.end > a)) return true;
     const token = text.slice(c.start, c.end).toLocaleLowerCase();
     if (c.prefix && PREFIXED_WORDS.has(token)) return true;
@@ -317,6 +318,9 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     });
     return { text: out, lost };
   };
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  /** Restored text → the model's own text for it (aliases intact). */
+  const modelText = new Map<string, string>();
   const restoreValue = (value: unknown, line: number | null, key?: string): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
       // Every field but a quote gets the profile name back, as on main.
@@ -354,6 +358,8 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
         lost ||= r.lost;
         // A title that fit with the alias may outgrow the limit once a long name is back: clip it at a word.
         out[k] = k === "title" && typeof v === "string" && v.length <= TITLE_MAX && typeof r.value === "string" && r.value.length > TITLE_MAX ? clipTitle(r.value) : r.value;
+        // What the model wrote, aliases intact: the output screen reads this, not a re-match of the names.
+        if (k !== "quote" && typeof v === "string" && typeof out[k] === "string" && !r.lost) modelText.set(norm(out[k] as string), v);
       }
       return { value: out, lost };
     }
@@ -378,7 +384,8 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     const words = n.split(/\s+/u);
     return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])(${PREFIX}{0,3}?)${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
   });
-  const hide = (text: string) => trailing.reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true));
+  // Text restore wrote is screened as the model wrote it; any other text is re-matched.
+  const hide = (text: string) => modelText.get(norm(text)) ?? trailing.reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true));
 
   return { lines: aliasedLines, prompt, restoreReply, hide, household: true };
 }

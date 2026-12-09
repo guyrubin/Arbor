@@ -480,5 +480,32 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(p.lines[1]).toMatch(/\[Child [BC]\]$/u);
     expect(sent(p)).not.toContain("Am");
   });
+
+  // Round 13.
+  it.each([
+    ["נועה", "ישי", "ישי ונועה מביאים עוגה ביום שלישי", "תזכורת ש[Child B] מביא עוגה"],
+    ["נועה", "מונה", "מונה ונועה: כובע", "כובע ש[Child B] צריכה"],
+    ["Noa", "max", "Max צריך כובע, Noa גם", "כובע ל[Child B]"],
+    ["Dylan", "Ari", "Dylan and Ari: swim", "[Child B]s swim kit"],
+    ["Dylan", "Ari", "Dylan and Ari: trip", "[Child A]2 and [Child B]_trip"],
+  ])("screens the model's own title for %s / %s, never the restored name", (selected, sibling, line, title) => {
+    const p = createFamilyPlanPrivacy(selected, [sibling], [line]);
+    expect(p.household).toBe(true);
+    const restored = p.restoreReply({ familyPlanItems: [{ line: 1, quote: "q", kind: "note", title, date: "", time: "" }] }).familyPlanItems[0].title;
+    expect(restored).toContain(sibling);
+    expect(p.hide(restored)).toBe(title);
+    expect(p.hide(`  ${restored} `)).toBe(title);
+  });
+
+  it("still re-matches text restore did not write (a restored prefixed profile spelling is hidden)", () => {
+    const p = createFamilyPlanPrivacy("נועה", ["ישי"], ["ישי ונועה מביאים עוגה"]);
+    expect(p.hide("תזכורת שישי מביא עוגה")).toBe("תזכורת ש[Child B] מביא עוגה");
+  });
+
+  it.each([["Sivan", "Shavuot assembly on 6 Sivan at 9:00."], ["Adar", "Rosh Chodesh Adar party, bring costumes."], ["Nisan", "Spring break begins 14 Nisan."], ["Elul", "Elul assembly 1 Elul."]])(
+    "keeps a Hebrew month in Latin letters visible when a sibling is named %s, as on main", (name, line) => {
+      const p = createFamilyPlanPrivacy("Dylan", [name], [line, `${name}'s class trip Thursday.`, "Dylan swims"]);
+      expect(p.lines[0]).toBe(line);
+    });
 });
 
