@@ -20,19 +20,33 @@
  * call (a production write); record the dated receipt where the release is recorded.
  */
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { FieldPath, getFirestore, type Firestore, type Query, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { FirestoreHouseholdPlanLifecycle, ownerOfPlanPath } from "../src/server/householdPlanLifecycle.ts";
 import { HOUSEHOLD_PLAN_COLLECTION } from "../src/lib/scopeHomes.ts";
 import { FAMILY_PLAN_COLLECTION } from "../src/lib/familyPlan/model.ts";
 
+/** Reads a query a page at a time (document-name order), so no read holds the whole collection in memory. */
+const PAGE = 500;
+async function eachPage(query: Query, visit: (docs: QueryDocumentSnapshot[]) => void): Promise<void> {
+  let after: QueryDocumentSnapshot | undefined;
+  for (;;) {
+    const snap = await (after ? query.startAfter(after) : query).limit(PAGE).get();
+    visit(snap.docs);
+    if (snap.docs.length < PAGE) return;
+    after = snap.docs[snap.docs.length - 1];
+  }
+}
+
 async function owners(db: Firestore): Promise<string[]> {
   const out = new Set<string>();
   for (const group of [HOUSEHOLD_PLAN_COLLECTION, FAMILY_PLAN_COLLECTION]) {
-    const snap = await db.collectionGroup(group).select().get();
-    for (const d of snap.docs) { const o = ownerOfPlanPath(d.ref.path); if (o) out.add(o); }
+    await eachPage(db.collectionGroup(group).orderBy(FieldPath.documentId()).select(), (docs) => {
+      for (const d of docs) { const o = ownerOfPlanPath(d.ref.path); if (o) out.add(o); }
+    });
   }
-  const shares = await db.collection("shares").where("role", "in", ["co_parent", "carer"]).select("ownerUid").get();
-  for (const d of shares.docs) { const o = d.get("ownerUid"); if (typeof o === "string" && o) out.add(o); }
+  await eachPage(db.collection("shares").where("role", "in", ["co_parent", "carer"]).orderBy(FieldPath.documentId()).select("ownerUid"), (docs) => {
+    for (const d of docs) { const o = d.get("ownerUid"); if (typeof o === "string" && o) out.add(o); }
+  });
   return [...out];
 }
 

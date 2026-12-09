@@ -366,9 +366,9 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     // A request keeps its status as it was (an export describes, it never changes the date).
     expect(rows.find((r) => r.id === "with-erased")!.request).toMatchObject({ toUid: "", fromUid: UID, status: "asked", note: "Can you?" });
     expect(rows.find((r) => r.id === "with-erased")!.childIds).toEqual([CHILD]);
-    // The parent's own entries stay as stored; another adult's usual line stays without their uid.
+    // The parent's own entries stay as stored; another adult's usual-week line (their own words) is left out.
     expect(rows.find((r) => r.id === "family")!.holder).toEqual({ uid: UID, role: "owner", email: "owner@example.test" });
-    expect(rows.find((r) => r.id === "usual-week")!.usual).toEqual({ [UID]: "Mornings", "other adult 1": "Thursdays" });
+    expect(rows.find((r) => r.id === "usual-week")!.usual).toEqual({ [UID]: "Mornings" });
     expect(out.exportReceipt.householdPlanScope).toBe(HOUSEHOLD_PLAN_EXPORT_SCOPE);
     expect(out.exportReceipt.status).toBe("complete");
   });

@@ -692,11 +692,13 @@ export function withoutAdult<T extends { id: string }>(row: T, adult: DepartingA
   const h = item.holder;
   const lines: FamilyPlanHistory[] = [];
   if (h && departs(adult, h.uid, h.grantId)) {
-    // Past dates keep only the role ("a co-parent had it"). An open date still ahead is open
+    // Past dates keep only the role ("a co-parent had it"). An open date from YESTERDAY on is open
     // again (nobody yet), so the owner is asked to find cover: a holder who left covers nothing.
+    // Yesterday, not today: the server's day is UTC and a device's is local, so a date later
+    // today in a family west of UTC is never read as past (reopening yesterday is harmless).
     // The export (keepStatus) describes the row as it was and clears nothing.
-    const today = opts.today ?? dayKey(new Date());
-    if (!opts.keepStatus && item.status === "open" && item.date >= today) {
+    const from = addDays(opts.today ?? dayKey(new Date()), -1);
+    if (!opts.keepStatus && item.status === "open" && item.date >= from) {
       patch.holder = null;
       lines.push({ at: opts.nowIso ?? new Date().toISOString(), kind: "left", version: item.version });
     } else {
@@ -759,8 +761,10 @@ export function householdWithoutAdult<T extends { id: string }>(rows: readonly T
    users/{owner}/scopeMigrations/departed, as the erase record does for a child:
    every signed-in household write passes it (householdRowForWrite), a carry reads
    it in its transaction, and a reader holding it heals a row that names a departed
-   adult again. The record keeps no uid or grant id: each is a one-way key
-   (departedKey), matched against the ids a row names. A co-parent who accepts a
+   adult again. The record stores hashed identifiers, not the ids: each uid and
+   grant id is a one-way 53-bit key (departedKey), matched against the ids a row
+   names. The keys are pseudonymous, not anonymous (anyone holding a uid can
+   compute its key); entries go after DEPARTED_KEEP_DAYS. A co-parent who accepts a
    new grant is taken off the record again (their uid is live). */
 
 export const DEPARTED_ADULTS_DOC = "departed";
@@ -883,19 +887,24 @@ function othersIn(row: unknown, ownerUid: string): DepartingAdult {
 /**
  * One plan row as a child's export carries it: the owner's own entries as stored, every
  * other adult as their role only (no uid, email or grant id; a request's status as it was).
- * In the usual week, another adult's line stays (a parent typed it) under "other adult N"
- * instead of their uid. Pure.
+ * Another adult's own free text is left out: their usual-week line, and the note of a request
+ * they sent. The date's own fields (title, time, source line, prep lines) stay as stored. Pure.
  */
 export function exportPlanRow<T extends { id: string }>(row: T, ownerUid: string): T {
   const others = othersIn(row, ownerUid);
   if (isUsualWeek(row)) {
     if (others.uids.length === 0) return row;
     const usual: Record<string, string> = {};
-    let n = 0;
-    for (const [u, line] of Object.entries(row.usual)) usual[u === ownerUid ? u : `other adult ${++n}`] = line;
+    if (Object.prototype.hasOwnProperty.call(row.usual, ownerUid)) usual[ownerUid] = row.usual[ownerUid];
     return { ...row, usual, ...(row.updatedBy && row.updatedBy !== ownerUid ? { updatedBy: FORMER_ADULT_UID } : {}) } as T;
   }
-  return withoutAdult(row, others, { keepStatus: true });
+  const out = withoutAdult(row, others, { keepStatus: true });
+  const req = isPlanDate(row) ? row.request : null;
+  if (req && req.fromUid !== ownerUid && req.note) {
+    const r = (out as unknown as FamilyPlanDate).request;
+    return { ...out, request: r ? { ...r, note: "" } : r } as T;
+  }
+  return out;
 }
 
 /**

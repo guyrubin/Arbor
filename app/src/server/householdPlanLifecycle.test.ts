@@ -9,7 +9,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => ({ __server: true }) }, getFirestore: vi.fn() }));
 
 import { findPlanDate } from "./householdPlan";
-import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, ownerOfPlanPath, removeAdultsOrQueue, unbackedAdult, ADULT_SWEEPS_COLLECTION, SWEEP_GRACE_MS } from "./householdPlanLifecycle";
+import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, ownerOfPlanPath, removeAdultsOrQueue, runHouseholdSweeps, unbackedAdult, ADULT_SWEEPS_COLLECTION, SWEEP_ALERT_ATTEMPTS, SWEEP_CURSOR_DOC, SWEEP_GRACE_MS } from "./householdPlanLifecycle";
+import { logger } from "./logger";
 import { createDate, departedKey, parseDeparted, setUsualWeek, type FamilyPlanDate } from "../lib/familyPlan/model";
 import type { ShareGrant } from "../sharing/shares";
 
@@ -22,10 +23,15 @@ const ref = (path: string): any => ({
   collection: (sub: string) => col(`${path}/${sub}`),
   get: async () => ({ exists: docs.has(path), data: () => docs.get(path) }),
   set: async (d: Record<string, unknown>, o?: { merge?: boolean }) => { if (failWrites) throw new Error("synthetic write failure"); docs.set(path, o?.merge ? { ...(docs.get(path) ?? {}), ...d } : d); },
+  update: async (d: Record<string, unknown>) => {
+    if (failWrites) throw new Error("synthetic write failure");
+    if (!docs.has(path)) throw Object.assign(new Error(`5 NOT_FOUND: No document to update: ${path}`), { code: 5 });
+    docs.set(path, { ...docs.get(path)!, ...d });
+  },
   delete: async () => { docs.delete(path); },
 });
 type Filter = (d: Record<string, unknown>) => boolean;
-const ops: Record<string, (a: any, b: any) => boolean> = { "==": (a, b) => a === b, "<": (a, b) => a != null && a < b, ">=": (a, b) => a != null && a >= b };
+const ops: Record<string, (a: any, b: any) => boolean> = { "==": (a, b) => a === b, "<": (a, b) => a != null && a < b, "<=": (a, b) => a != null && a <= b, ">=": (a, b) => a != null && a >= b };
 type Q = { lim: number; filters: Filter[]; order?: string; after?: string };
 const col = (path: string, q: Q = { lim: Infinity, filters: [] }): any => ({
   doc: (id?: string) => ref(`${path}/${id ?? `auto-${++autoId}`}`),
@@ -200,12 +206,21 @@ describe("H05 S3 · an adult leaves the household plan", () => {
     // Stored end passed, but the owner moved the date later: the live end is ahead.
     docs.set(`shares/g-c2`, grant("g-c2", "kid-a", { role: "carer", recipientUid: "carer-account-2", taskId: "c2", createdAt: "2026-12-06T00:00:00.000Z", expiresAt: "2026-12-07T00:00:00.000Z" }) as unknown as Record<string, unknown>);
     const life = new FirestoreHouseholdPlanLifecycle(db);
-    expect(await life.sweepExpiredGrants(now)).toEqual({ grants: 2, adults: 2, queued: 0 });
+    expect(await life.sweepExpiredGrants(now)).toEqual({ grants: 3, adults: 2, queued: 0, deferred: 1, partial: false });
     expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
     expect(docs.get(`${home}/c1`)?.holder).toEqual({ uid: "", role: "carer" });
     expect(docs.get(`${home}/c2`)?.holder).toMatchObject({ uid: "carer:g-c2" });
     expect(docs.get(`shares/g-co`)?.householdSweptAt).toBeTruthy();
-    expect(await life.sweepExpiredGrants(now)).toEqual({ grants: 0, adults: 0, queued: 0 });
+    // The moved carer is queued for their live end (two days after the moved date, capped 30 days from the ask).
+    const deferred = [...docs.entries()].filter(([k]) => k.startsWith(`${ADULT_SWEEPS_COLLECTION}/`)).map(([, v]) => v);
+    expect(deferred).toEqual([expect.objectContaining({ ownerUid: OWNER, uids: ["carer:g-c2"], grantIds: ["g-c2"], nextAt: "2027-01-05T00:00:00.000Z", attempts: 0 })]);
+    expect(await life.sweepExpiredGrants(now)).toEqual({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false });
+    // Not due before its live end; at it, the carer comes off.
+    expect(await life.runQueuedSweeps(20, now)).toEqual({ done: 0, failed: 0 });
+    expect(await life.runQueuedSweeps(20, Date.parse("2027-01-05T00:00:00.001Z"))).toEqual({ done: 1, failed: 0 });
+    // Still an open date ahead (in the fixture): open again, nobody yet; the carer named nowhere.
+    expect(docs.get(`${home}/c2`)?.holder).toBeNull();
+    expect(JSON.stringify(docs.get(`${home}/c2`))).not.toMatch(/g-c2/);
   });
 
   it("a queued sweep spares a grant that is still live (its revoke failed after queueing): holder kept, no grant key recorded", async () => {
@@ -236,7 +251,7 @@ describe("H05 S3 · an adult leaves the household plan", () => {
     docs.set(`shares/g-a`, grant("g-a", "kid-a", { revokedAt: "2026-12-08T10:00:00.000Z" }) as unknown as Record<string, unknown>);
     docs.set(`shares/g-b`, grant("g-b", "kid-b", { revokedAt: "2026-12-08T10:00:00.001Z" }) as unknown as Record<string, unknown>);
     docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", email: "co@example.test", grantId: "g-b" } }));
-    expect(await new FirestoreHouseholdPlanLifecycle(db).sweepExpiredGrants(now)).toEqual({ grants: 2, adults: 1, queued: 0 });
+    expect(await new FirestoreHouseholdPlanLifecycle(db).sweepExpiredGrants(now)).toEqual({ grants: 2, adults: 1, queued: 0, deferred: 0, partial: false });
     expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
     expect(docs.get(`shares/g-a`)?.householdSweptAt && docs.get(`shares/g-b`)?.householdSweptAt).toBeTruthy();
   });
@@ -319,5 +334,111 @@ describe("H05 S3 · an adult leaves the household plan", () => {
     failWrites = true;
     const failing = { removeAdult: async () => { throw new Error("synthetic"); }, queueAdultSweep: life.queueAdultSweep.bind(life) } as never;
     await expect(removeAdultsOrQueue(failing, OWNER, [{ uids: [CO] }])).rejects.toThrow(/synthetic write failure/);
+  });
+
+});
+
+describe("H05 S3 · review 5: queue, cursor, races", () => {
+  const sweeps = () => [...docs.entries()].filter(([k]) => k.startsWith(`${ADULT_SWEEPS_COLLECTION}/`));
+
+  it("the queue runs due records oldest first; failing records are pushed back (attempts, backoff) and never starve a good one; repeated failure logs an error", async () => {
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    class Failing extends FirestoreHouseholdPlanLifecycle {
+      override async removeAdult(owner: string, adult: { uids: readonly string[]; grantIds?: readonly string[] }, opts?: object) {
+        if (owner === "synthetic-bad-owner") throw new Error("synthetic rewrite failure");
+        return super.removeAdult(owner, adult, opts);
+      }
+    }
+    const life = new Failing(db);
+    for (let i = 0; i < 20; i += 1) docs.set(`${ADULT_SWEEPS_COLLECTION}/bad-${i}`, { ownerUid: "synthetic-bad-owner", uids: [`u-${i}`], grantIds: [], queuedAt: ISO, nextAt: `2026-12-01T00:00:${String(i).padStart(2, "0")}.000Z`, attempts: 0 });
+    docs.set(`${ADULT_SWEEPS_COLLECTION}/good`, { ownerUid: OWNER, uids: [CO], grantIds: [], queuedAt: ISO, nextAt: "2026-12-01T00:01:00.000Z", attempts: 0 });
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent" } }));
+    const now = Date.parse("2026-12-08T12:00:00.000Z");
+    expect(await life.runQueuedSweeps(20, now)).toEqual({ done: 0, failed: 20 });
+    expect(docs.get(`${ADULT_SWEEPS_COLLECTION}/bad-0`)).toMatchObject({ attempts: 1, nextAt: new Date(now + 15 * 60_000).toISOString() });
+    // The next run (same clock): the failed records wait their backoff, the good one runs.
+    expect(await life.runQueuedSweeps(20, now)).toEqual({ done: 1, failed: 0 });
+    expect(docs.get(`${home}/d1`)?.holder).toEqual({ uid: "", role: "co_parent" });
+    expect(errors).not.toHaveBeenCalled();
+    docs.set(`${ADULT_SWEEPS_COLLECTION}/bad-0`, { ...docs.get(`${ADULT_SWEEPS_COLLECTION}/bad-0`)!, attempts: SWEEP_ALERT_ATTEMPTS - 1, nextAt: ISO });
+    await life.runQueuedSweeps(1, now);
+    expect(errors).toHaveBeenCalledWith("Household adult sweep keeps failing", undefined, expect.objectContaining({ sweepId: "bad-0", attempts: SWEEP_ALERT_ATTEMPTS }));
+    errors.mockRestore();
+  });
+
+  it("the expiry sweep keeps a cursor: a later run reads only what ended since; a run out of time stops, keeps the cursor and resumes", async () => {
+    const now = Date.parse("2026-12-08T12:00:00.000Z");
+    docs.set(`shares/g1`, grant("g1", "kid-a", { expiresAt: "2026-12-05T00:00:00.000Z" }) as unknown as Record<string, unknown>);
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", grantId: "g1" } }));
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    // Out of time before the first page: nothing handled, nothing moved.
+    expect(await life.sweepExpiredGrants(now, 200, 0)).toMatchObject({ grants: 0, partial: true });
+    expect(docs.has(SWEEP_CURSOR_DOC)).toBe(false);
+    expect(await life.sweepExpiredGrants(now)).toMatchObject({ grants: 1, partial: false });
+    expect(docs.get(SWEEP_CURSOR_DOC)).toMatchObject({ expiresAt: "2026-12-05T00:00:00.000Z" });
+    // Cost stays per run, not per window: an end date stored BEFORE the cursor after the cursor passed it
+    // (no writer does this today) is not read again; scripts/household-plan-backfill.mts covers any such grant.
+    docs.set(`shares/g-old`, grant("g-old", "kid-b", { recipientUid: "synthetic-other", expiresAt: "2026-12-04T00:00:00.000Z" }) as unknown as Record<string, unknown>);
+    docs.set(`shares/g2`, grant("g2", "kid-b", { recipientUid: "synthetic-later", expiresAt: "2026-12-07T00:00:00.000Z" }) as unknown as Record<string, unknown>);
+    expect(await life.sweepExpiredGrants(now)).toMatchObject({ grants: 1 });
+    expect(docs.get(`shares/g2`)?.householdSweptAt).toBeTruthy();
+    expect(docs.get(`shares/g-old`)?.householdSweptAt).toBeUndefined();
+  });
+
+  it("marking a grant swept never recreates one deleted meanwhile (a child erase or account deletion)", async () => {
+    const now = Date.parse("2026-12-08T12:00:00.000Z");
+    docs.set(`shares/g1`, grant("g1", "kid-a", { revokedAt: "2026-12-08T10:00:00.000Z" }) as unknown as Record<string, unknown>);
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", grantId: "g1" } }));
+    class Erasing extends FirestoreHouseholdPlanLifecycle {
+      override async removeAdult(owner: string, adult: { uids: readonly string[]; grantIds?: readonly string[] }, opts?: object) {
+        docs.delete("shares/g1"); // the erase deletes the grant while the removal runs
+        return super.removeAdult(owner, adult, opts);
+      }
+    }
+    expect(await new Erasing(db).sweepExpiredGrants(now)).toMatchObject({ grants: 1 });
+    expect(docs.has("shares/g1")).toBe(false);
+  });
+
+  it("a removal spares a co-parent who holds a live CO-PARENT grant (read in the record's transaction); a live carer grant never keeps their uid (as adultsLeaving)", async () => {
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", grantId: "g-old" } }));
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    // CO also holds a live carer ask: not a co-parent grant, so the uid still goes.
+    docs.set(`shares/g-carer`, grant("g-carer", "kid-a", { role: "carer", recipientUid: CO }) as unknown as Record<string, unknown>);
+    await life.queueAdultSweep(OWNER, { uids: [CO], grantIds: ["g-old"] });
+    expect(await life.runQueuedSweeps(20, Date.now() + SWEEP_GRACE_MS + 1)).toEqual({ done: 1, failed: 0 });
+    expect(Object.keys(parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`))).sort()).toEqual([departedKey("g", "g-old"), departedKey("u", CO)].sort());
+    // Accepted again on a co-parent grant: a removal decided before the accept keeps the uid.
+    docs.delete(`users/${OWNER}/scopeMigrations/departed`);
+    docs.set(`shares/g-new`, grant("g-new", "kid-a") as unknown as Record<string, unknown>);
+    await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g-old"] }, { spareLive: true });
+    expect(Object.keys(parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`)))).toEqual([departedKey("g", "g-old")]);
+    // Without spareLive (account deletion, a child's erase) the adult goes even while a grant is live.
+    await life.removeAdult(OWNER, { uids: [CO] });
+    expect(Object.keys(parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`)))).toContain(departedKey("u", CO));
+    expect(sweeps()).toHaveLength(0);
+  });
+
+  it("a server writer's lookup applies the departed record (a late answer cannot put a removed adult back), sparing the live adult writing", async () => {
+    docs.set(`users/${OWNER}/scopeMigrations/departed`, { adults: { [departedKey("u", CO)]: ISO, [departedKey("u", "synthetic-writer")]: ISO }, at: ISO });
+    docs.set(`${home}/d1`, date("d1", {
+      holder: { uid: CO, role: "co_parent", email: "co@example.test", grantId: "g1" },
+      history: [{ at: ISO, kind: "took", by: CO }, { at: ISO, kind: "took", by: "synthetic-writer" }],
+    }));
+    const found = await db.runTransaction((tx: any) => findPlanDate(db, OWNER, [], "d1", tx, { uids: ["synthetic-writer"], grantIds: ["g-w"] }));
+    expect(found.item?.holder).toEqual({ uid: "", role: "co_parent" });
+    expect(found.item?.history).toEqual([{ at: ISO, kind: "took", byRole: "co_parent" }, { at: ISO, kind: "took", by: "synthetic-writer" }]);
+  });
+
+  it("runHouseholdSweeps never throws and stops waiting at its budget (the alerts response is never held)", async () => {
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    const never = new Promise<never>(() => undefined);
+    const stub = { sweepExpiredGrants: () => never, runQueuedSweeps: () => never } as never;
+    const t = Date.now();
+    await runHouseholdSweeps(stub, "req", 20, 10);
+    expect(Date.now() - t).toBeLessThan(1000);
+    const throwing = { sweepExpiredGrants: async () => { throw new Error("x"); }, runQueuedSweeps: async () => { throw new Error("y"); } } as never;
+    await expect(runHouseholdSweeps(throwing, "req", 20, 10)).resolves.toBeUndefined();
+    errors.mockRestore();
   });
 });

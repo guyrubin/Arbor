@@ -41,7 +41,7 @@ const householdPlan = {
   clearSweep: async (id: string) => { planLog.push(`clear:${id}`); },
   readmitAdult: async () => undefined,
   runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
-  sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
+  sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
   reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
 };
 const rows = new Map<string, FamilyPlanDate>();
@@ -175,7 +175,7 @@ describe("H36 · yes, picked up, and access that ends", () => {
     expect(rows.get("pickup")!.status).toBe("done");
     expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(403);
     // H05 S3: the yes kept the grant (nothing removed); Picked up ended it: queued, removed, cleared.
-    expect(planLog).toEqual(["queue:owner-1", `remove:owner-1:${carerUid(grant.id)}`, "clear:sweep-1"]);
+    await vi.waitFor(() => expect(planLog).toEqual(["queue:owner-1", `remove:owner-1:${carerUid(grant.id)}`, "clear:sweep-1"]));
   });
   it("Picked up before a yes is refused (not theirs); a changed date asks again (409)", async () => {
     await call(savta, `carer/${grant.id}/accept`, {});
@@ -189,7 +189,7 @@ describe("H36 · yes, picked up, and access that ends", () => {
     expect(no.body.status).toBe("declined");
     expect(rows.get("pickup")!.holder ?? null).toBeNull();
     expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(403);
-    expect(planLog).toContain(`remove:owner-1:${carerUid(grant.id)}`);
+    await vi.waitFor(() => expect(planLog).toContain(`remove:owner-1:${carerUid(grant.id)}`));
   });
   it("Hand it back after a yes returns it to Nobody yet", async () => {
     await call(savta, `carer/${grant.id}/accept`, {});
@@ -199,7 +199,7 @@ describe("H36 · yes, picked up, and access that ends", () => {
     expect(back.body.status).toBe("handed_back");
     expect(rows.get("pickup")!.holder).toBeNull();
     expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(403);
-    expect(planLog).toContain(`remove:owner-1:${carerUid(grant.id)}`);
+    await vi.waitFor(() => expect(planLog).toContain(`remove:owner-1:${carerUid(grant.id)}`));
   });
   it("an expired grant ends access", () => {
     expect(carerAuthorized({ ...grant, recipientUid: savta.uid, expiresAt: "2026-01-01T00:00:00.000Z" }, savta)).toBe(false);

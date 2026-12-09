@@ -89,7 +89,7 @@ describe("H05 S2/S3 · the household plan in the server erase", () => {
     clearSweep: async () => undefined,
     readmitAdult: async () => undefined,
     runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
-    sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
+    sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
     reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
     ...over,
   });

@@ -291,7 +291,7 @@ async function readPlanRecords(uid: string | undefined): Promise<{ erased: Erase
 }
 
 /** H05 S4: what the household plan in one child's export holds (exportReceipt.householdPlanScope). */
-export const HOUSEHOLD_PLAN_EXPORT_SCOPE = "household dates naming this child, plus family dates naming no child (these appear in every child's export) and the usual week; other adults appear by role only";
+export const HOUSEHOLD_PLAN_EXPORT_SCOPE = "household dates naming this child, plus family dates naming no child (these appear in every child's export) and the usual week; other adults appear by role only (no uid, email or grant id), without their usual-week line or the notes of requests they sent";
 
 /** B-BOOK-20: what one erase did to each registered sink (DeletionReceipt.sinks). */
 type SinkLedger = Record<string, SinkErasure>;

@@ -26,7 +26,7 @@ import { logger } from "./logger.js";
 import { buildGrant, canAcceptCarer, type ShareGrant, type ShareStore } from "../sharing/shares.js";
 import { dayKey, isDay, type FamilyPlanDate } from "../lib/familyPlan/model.js";
 import { findPlanDate } from "./householdPlan.js";
-import { carerAnswer, carerEndsAt, carerHandBack, carerPickedUp, carerTaskView, type CarerError, type CarerTask } from "../lib/familyPlan/carerView.js";
+import { carerAnswer, carerEndsAt, carerHandBack, carerPickedUp, carerTaskView, carerUid, type CarerError, type CarerTask } from "../lib/familyPlan/carerView.js";
 
 type Identity = { uid: string; email: string; emailVerified: boolean };
 type Outcome = ReturnType<typeof carerAnswer>;
@@ -68,7 +68,7 @@ export class FirestoreCarerSource implements CarerSource {
   async task(grant: ShareGrant) {
     if (!grant.taskId) return null;
     const ref = this.child(grant);
-    const [child, found] = await Promise.all([ref.get(), findPlanDate(this.db, grant.ownerUid, grant.childId, grant.taskId)]);
+    const [child, found] = await Promise.all([ref.get(), findPlanDate(this.db, grant.ownerUid, grant.childId, grant.taskId, undefined, { uids: [carerUid(grant.id)], grantIds: [grant.id] })]);
     if (!child.exists) return null;
     // Only the child's name is read from the child document, and only its first word reaches the view.
     return carerTaskView(found.item, grant, typeof child.data()?.name === "string" ? child.data()!.name : null);
@@ -79,7 +79,7 @@ export class FirestoreCarerSource implements CarerSource {
       const current = (await tx.get(grantRef)).data() as ShareGrant | undefined;
       if (!current || !current.taskId) throw new CarerFailure("access_ended");
       const childRef = this.child(current);
-      const [{ item: live, ref }, child] = await Promise.all([findPlanDate(this.db, current.ownerUid, current.childId, current.taskId, tx), tx.get(childRef)]);
+      const [{ item: live, ref }, child] = await Promise.all([findPlanDate(this.db, current.ownerUid, current.childId, current.taskId, tx, { uids: [carerUid(grant.id)], grantIds: [grant.id] }), tx.get(childRef)]);
       // The end follows the LIVE date (a moved date re-asks the carer), capped 30 days from the ask.
       if (!carerAuthorized(current, actor, liveEndOf(current, live))) throw new CarerFailure("access_ended");
       if (!child.exists) throw new CarerFailure("access_ended");
@@ -207,18 +207,22 @@ export function createCarerRouter(deps: { config: ArborConfig; shareStore: Share
           ended = !("error" in outcome) && !!outcome.ends;
           return outcome;
         });
-        // H05 S3: done, handed back or "can't": the carer's grant ended, so the owner's
-        // household plan forgets them (queued first; a failure stays queued for the next run).
-        if (ended && !grant.revokedAt && deps.householdPlan) {
-          try {
-            const pending = await queueAdultRemovals(deps.householdPlan, grant.ownerUid, [departingAdultOf([grant])]);
-            await runAdultRemovals(deps.householdPlan, grant.ownerUid, pending);
-          } catch (err: any) {
-            // The expiry sweep still finds the grant once its end date passes.
-            logger.error("Carer task ended: household plan removal not queued", undefined, { errorMessage: err?.message });
-          }
-        }
         res.json(task);
+        // H05 S3: done, handed back or "can't": the carer's grant ended (revoked in the same
+        // transaction), so the owner's household plan forgets them, AFTER the response (queued
+        // first; a failure stays queued for the next run).
+        const lifecycle = deps.householdPlan;
+        if (ended && !grant.revokedAt && lifecycle) {
+          void (async () => {
+            try {
+              const pending = await queueAdultRemovals(lifecycle, grant.ownerUid, [departingAdultOf([grant])]);
+              await runAdultRemovals(lifecycle, grant.ownerUid, pending);
+            } catch (err: any) {
+              // The revoked-grant sweep still finds the grant.
+              logger.error("Carer task ended: household plan removal not queued", undefined, { errorMessage: err?.message });
+            }
+          })();
+        }
       } catch (err) { fail(res, err); }
     };
   router.post("/carer/:grantId/answer", (req, res, next) => {

@@ -97,7 +97,7 @@ export class FirestoreFamilyPlanCoParentSource implements FamilyPlanCoParentSour
       const current = grantDoc.data() as ShareGrant | undefined;
       if (!current || !coParentAuthorized(current, actor)) throw new PlanError("access_ended");
       // A2-03: the household row, else the child's old row (copied forward on write).
-      const found = await findPlanDate(this.db, current.ownerUid, kids, dateId, tx);
+      const found = await findPlanDate(this.db, current.ownerUid, kids, dateId, tx, { uids: [actor.uid], grantIds: [current.id ?? grant.id] });
       // A date outside this adult's consent is, for them, not there.
       const item = found.item && coParentSeesDate(found.item, actor.uid, grantedChildIds, kids) ? found.item : null;
       const { ref } = found;

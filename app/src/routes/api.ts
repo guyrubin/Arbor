@@ -86,7 +86,7 @@ import { logger, requestIdOf } from "../server/logger.js";
 import { requireChildOwnership } from "../server/requireChildOwnership.js";
 import { createBookAssetsRouter, defaultBookAssetBucket, type BookAssetBucket } from "../server/bookAssets.js";
 import { childEraseTotal, eraseChildServerData, type ChildEraseStores } from "../server/childErase.js";
-import { adultsLeaving, createHouseholdPlanLifecycle, removeAdultsOrQueue } from "../server/householdPlanLifecycle.js";
+import { adultsLeaving, createHouseholdPlanLifecycle, removeAdultsOrQueue, runHouseholdSweeps } from "../server/householdPlanLifecycle.js";
 import { ChildErasedError } from "../families/familyService.js";
 import { createBookAssetsDocStore, createBookSheetRouter } from "../server/bookSheet.js";
 import { createPlansRouter } from "../server/plans.js";
@@ -945,29 +945,33 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     const { uid } = actorOf(req);
     try {
       // Revoking a co-parent or carer is a safety control: it never waits on, or fails with, the
-      // household plan. The grant is revoked first; then, when this was the adult's last live grant
-      // from this owner, the household plan forgets them (uid, email, usual-week line; past dates
-      // keep the role; open dates ahead are open again). Decided after the revoke commits, so two
-      // revokes of an adult's last two grants at once: the later sees both revoked. Best effort: a
-      // removal that fails here is queued for the next run; if even the read or the queue fails it
-      // is logged, and the phone-alerts sweep of grants revoked in the last 45 days
-      // (sweepExpiredGrants) takes the adult off.
+      // household plan. The grant is revoked and the response sent FIRST; then, when this was the
+      // adult's last live grant from this owner, the household plan forgets them (uid, email,
+      // usual-week line; past dates keep the role; open dates ahead are open again). Decided after
+      // the revoke commits, so two revokes of an adult's last two grants at once: the later sees
+      // both revoked. Best effort: a removal that fails is queued for the next run; if even the read
+      // or the queue fails (or the instance stops first) it is logged, and the phone-alerts sweep of
+      // revoked grants (sweepExpiredGrants) takes the adult off.
       const revoked = await shareStore.revoke(req.params.id, uid);
       if (!revoked) {
         res.status(404).json({ error: "Share not found or not yours to revoke" });
         return;
       }
-      if (householdPlan) {
-        try {
-          const after = await shareStore.listByOwner(uid, undefined, { includeInactive: true });
-          const ended = after.find((g) => g.id === revoked.id) ?? revoked;
-          const r = await removeAdultsOrQueue(householdPlan, uid, adultsLeaving([ended], after));
-          if (r.queued) logger.error("Share revoke: household plan removal left queued", undefined, { requestId: requestIdOf(req), queued: r.queued });
-        } catch (err: any) {
-          logger.error("Share revoke: household plan removal not run (the revoked-grant sweep retries it)", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
-        }
-      }
       res.json(revoked);
+      if (householdPlan) {
+        const requestId = requestIdOf(req);
+        void (async () => {
+          try {
+            const after = await shareStore.listByOwner(uid, undefined, { includeInactive: true });
+            const ended = after.find((g) => g.id === revoked.id) ?? revoked;
+            const r = await removeAdultsOrQueue(householdPlan, uid, adultsLeaving([ended], after), { spareLive: true });
+            if (r.queued) logger.error("Share revoke: household plan removal left queued", undefined, { requestId, queued: r.queued });
+          } catch (err: any) {
+            logger.error("Share revoke: household plan removal not run (the revoked-grant sweep retries it)", undefined, { requestId, errorMessage: err?.message });
+          }
+        })();
+      }
+      return;
     } catch (error: any) {
       logger.error("Arbor Share Revoke Error", error, { requestId: requestIdOf(req) });
       res.status(500).json({ error: "Failed to revoke share", details: error.message });
@@ -5441,22 +5445,6 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
     }
     try {
       planDates = planDates ?? createPlanDateSource(config);
-      // H05 S3: co-parent and carer grants that reached their end date take their adult off the
-      // household plan, then removals that failed earlier are retried here.
-      if (householdPlan && req.query.dryRun !== "1" && req.query.dryRun !== "true") {
-        try {
-          const expired = await householdPlan.sweepExpiredGrants();
-          if (expired.grants > 0) logger.info("Household expired grants swept", { requestId: requestIdOf(req), ...expired });
-        } catch (err: any) {
-          logger.error("Household expired-grant sweep failed", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
-        }
-        try {
-          const sweeps = await householdPlan.runQueuedSweeps();
-          if (sweeps.done + sweeps.failed > 0) logger.info("Household adult sweeps ran", { requestId: requestIdOf(req), ...sweeps });
-        } catch (err: any) {
-          logger.error("Household adult sweeps failed", undefined, { requestId: requestIdOf(req), errorMessage: err?.message });
-        }
-      }
       const report = await runPhoneAlertsJob({
         store: pushTokenStore,
         source: planDates,
@@ -5467,6 +5455,10 @@ Return JSON with title, date, overview, keyStrengths, classroomChallenges, langu
         dryRun: req.query.dryRun === "1" || req.query.dryRun === "true",
       });
       logger.info("Phone alerts job ran", { requestId: requestIdOf(req), ...report });
+      // H05 S3: AFTER the alerts (never delaying or failing them), within a time budget: co-parent
+      // and carer grants that ended take their adult off the household plan, then removals that
+      // failed earlier are retried. Skipped on a dry run (it writes).
+      if (householdPlan && !report.dryRun) await runHouseholdSweeps(householdPlan, requestIdOf(req));
       res.json(report);
     } catch (error: any) {
       logger.error("Phone alerts job failed", undefined, { requestId: requestIdOf(req), errorMessage: error?.message });

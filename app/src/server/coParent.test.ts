@@ -25,6 +25,7 @@ const owner = { uid: "owner", email: "owner@example.test", emailVerified: true }
 const recipient = { uid: "recipient", email: "parent@example.test", emailVerified: true };
 /** H05 S3: owners whose departed record the accept took the adult off. */
 const readmitted: string[] = [];
+let failReadmit = false;
 const store = new LocalShareStore();
 let writes: { ownerUid: string; childId: string; text?: string; uid: string; activityId?: string }[] = [];
 const source: CoParentSource = {
@@ -56,7 +57,7 @@ beforeAll(async () => {
     if (req.header("x-uid")) (req as any).user = { uid: req.header("x-uid"), email: req.header("x-email"), emailVerified: req.header("x-verified") === "true", ...(req.header("x-name") ? { name: req.header("x-name") } : {}) };
     next();
   });
-  app.use("/api", createCoParentRouter({ config: createTestConfig(), shareStore: store, source, householdPlan: { readmitAdult: async (o: string, u: string) => { readmitted.push(`${o}:${u}`); } } as never, requireOwnership: (req, res, next) => { if ((req as any).user?.uid !== "owner") { res.status(403).end(); return; } next(); } }));
+  app.use("/api", createCoParentRouter({ config: createTestConfig(), shareStore: store, source, householdPlan: { readmitAdult: async (o: string, u: string) => { if (failReadmit) throw new Error("synthetic departed-record failure"); readmitted.push(`${o}:${u}`); } } as never, requireOwnership: (req, res, next) => { if ((req as any).user?.uid !== "owner") { res.status(403).end(); return; } next(); } }));
   await new Promise<void>((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/co-parent`;
 });
@@ -88,6 +89,18 @@ describe("free co-parent joins the existing child", () => {
     expect((await call("invitations", owner, { childId: "not-owned", recipientEmail: "third@example.test" })).status).toBe(403);
     expect((await call("invitations", owner, { childId: "child-one", recipientEmail: owner.email })).status).toBe(400);
   });
+  it("H05 S3: a departed-record failure never fails or blocks the accept (readmit is best effort, after it)", async () => {
+    const body = { childId: "child-one", recipientEmail: "readmit@example.test" };
+    const g = await (await call("invitations", owner, body)).json() as ShareGrant;
+    const before = readmitted.length;
+    failReadmit = true;
+    try {
+      expect((await call(`${g.id}/accept`, { uid: "readmit-user", email: "readmit@example.test", emailVerified: true }, {})).status).toBe(200);
+    } finally { failReadmit = false; }
+    expect((await store.get(g.id))?.recipientUid).toBe("readmit-user");
+    expect(readmitted.length).toBe(before);
+    await store.revoke(g.id, owner.uid);
+  });
   it("concurrent invitations reuse one active grant, so one revocation ends access", async () => {
     const body = { childId: "child-one", recipientEmail: "concurrent@example.test" };
     const responses = await Promise.all(Array.from({ length: 4 }, () => call("invitations", owner, body)));
@@ -106,7 +119,7 @@ describe("free co-parent joins the existing child", () => {
     expect((await fetch(`${base}/${grant.id}/workspace`)).status).toBe(401);
     expect(readmitted).toEqual([]);
     expect((await call(`${grant.id}/accept`, recipient, { uid: "attacker", childId: "other-child" })).status).toBe(200);
-    // H05 S3: an adult invited again is live: off the owner's departed record before the grant binds.
+    // H05 S3: an adult invited again is live: off the owner's departed record, after the accept succeeded.
     expect(readmitted).toEqual([`${grant.ownerUid}:${recipient.uid}`]);
     expect((await store.get(grant.id))?.recipientUid).toBe(recipient.uid);
     expect((await call(`${grant.id}/accept`, { ...recipient, uid: "email-reassigned-user" }, {})).status).toBe(403);

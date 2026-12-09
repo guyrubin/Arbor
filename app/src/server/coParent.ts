@@ -3,6 +3,7 @@ import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Transaction, type DocumentReference } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
 import type { HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
+import { logger } from "./logger.js";
 import { buildGrant, canAcceptCoParent, type ShareGrant, type ShareStore } from "../sharing/shares.js";
 import type { CoParentWorkspace, CoParentActivity, CoParentActivitySelection } from "../sharing/coParentTypes.js";
 import { buildMomentLog } from "../content/behaviorTaxonomy.js";
@@ -217,14 +218,19 @@ export function createCoParentRouter(deps: { config: ArborConfig; shareStore: Sh
     if (!actor.emailVerified) { res.status(403).json({ error: "verify_email" }); return; }
     if (!validId(req.params.grantId)) { res.status(403).json({ error: "access_ended" }); return; }
     try {
-      // H05 S3: an adult who left this household and is invited again is live once more: off the
-      // owner's departed record BEFORE the grant binds, so no writer strips their new answers.
-      if (deps.householdPlan) {
-        const found = await deps.shareStore.get(req.params.grantId);
-        if (found && found.ownerUid && canAcceptCoParent(found, actor.uid, actor.email)) await deps.householdPlan.readmitAdult(found.ownerUid, actor.uid);
-      }
       const grant = await deps.shareStore.acceptCoParent(req.params.grantId, actor.uid, actor.email);
       if (!grant) { res.status(403).json({ error: "access_ended" }); return; }
+      // H05 S3: an adult who left this household and is invited again is live once more: off the
+      // owner's departed record, only AFTER the accept succeeded and best effort (the accept never
+      // waits on or fails with the plan). A removal racing this accept reads the live grant in its
+      // own transaction (removeAdult spareLive), so the order cannot leave them recorded departed.
+      if (deps.householdPlan && grant.ownerUid) {
+        try {
+          await deps.householdPlan.readmitAdult(grant.ownerUid, actor.uid);
+        } catch (err: any) {
+          logger.error("Co-parent accept: departed record not updated", undefined, { errorMessage: err?.message });
+        }
+      }
       res.json(grant);
     } catch { res.status(503).json({ error: "sharing_unavailable" }); }
   });

@@ -86,6 +86,13 @@ describe("H05 S3 · an open date ahead is open again", () => {
     expect(withoutAdult(base("p", { holder }), { uids: [CO] }, { today: TODAY }).holder).toEqual({ uid: "", role: "co_parent" });
     expect(withoutAdult(base("e", { date: AHEAD, holder }), { uids: [CO] }, { today: TODAY, keepStatus: true }).holder).toEqual({ uid: "", role: "co_parent" });
   });
+
+  it("yesterday reopens too (a UTC server near midnight never reads a date later today, west of UTC, as past); two days back keeps the role", () => {
+    const holder = { uid: CO, role: "co_parent" as const, grantId: "g-co" };
+    // Server clock 2026-12-10 02:00 UTC is 21:00 on 9 Dec in New York: that evening's date must reopen.
+    expect(withoutAdult(base("ny", { date: "2026-12-09", holder }), { uids: [CO] }, { today: "2026-12-10" }).holder).toBeNull();
+    expect(withoutAdult(base("old", { date: "2026-12-08", holder }), { uids: [CO] }, { today: "2026-12-10" }).holder).toEqual({ uid: "", role: "co_parent" });
+  });
 });
 
 describe("H05 S3 · the departed-adults record", () => {
@@ -131,11 +138,13 @@ describe("H05 S4 · one child's export", () => {
     expect(out[0].title).toBe("household copy");
   });
 
-  it("exportPlanRow keeps the owner's entries and the request status, and keeps other adults' usual lines without their uid", () => {
-    const row = base("x", { request: { toUid: CO, toEmail: "co@example.test", fromUid: OWNER, note: "", askedAt: ISO, forVersion: 1, status: "asked" } });
-    expect(exportPlanRow(row, OWNER).request).toMatchObject({ toUid: "", fromUid: OWNER, status: "asked" });
+  it("exportPlanRow keeps the owner's entries and the request status; another adult's usual line and request note are left out", () => {
+    const row = base("x", { request: { toUid: CO, toEmail: "co@example.test", fromUid: OWNER, note: "Can you?", askedAt: ISO, forVersion: 1, status: "asked" } });
+    expect(exportPlanRow(row, OWNER).request).toMatchObject({ toUid: "", fromUid: OWNER, status: "asked", note: "Can you?" });
+    const theirs = base("z", { request: { toUid: OWNER, fromUid: CO, note: "Swap Thursday at the park?", askedAt: ISO, forVersion: 1, status: "asked" } });
+    expect(exportPlanRow(theirs, OWNER).request).toMatchObject({ toUid: OWNER, fromUid: "", note: "" });
     const week = setUsualWeek(setUsualWeek(null, OWNER, "Mornings", OWNER, ISO), CO, "Thursdays", OWNER, ISO);
-    expect(exportPlanRow(week, OWNER).usual).toEqual({ [OWNER]: "Mornings", "other adult 1": "Thursdays" });
+    expect(exportPlanRow(week, OWNER).usual).toEqual({ [OWNER]: "Mornings" });
     const own = base("y");
     expect(exportPlanRow(own, OWNER)).toBe(own);
   });

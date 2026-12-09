@@ -105,6 +105,8 @@ function historyText(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCo
     case "cancelled": return c.history.cancelled(who(h.by, h.byRole));
     case "edited": return c.history.edited(who(h.by, h.byRole));
     case "left": return c.history.left;
+    // A kind a newer server writes that this build does not know: no line, never a crash.
+    default: return "";
   }
 }
 

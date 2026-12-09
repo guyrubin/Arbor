@@ -36,6 +36,8 @@ let failRemove = false;
 let failQueue = false;
 let failList = false;
 let failRevoke = false;
+/** While set, the household removal waits on it (a slow plan). */
+let gate: Promise<void> | null = null;
 /** Runs inside the store's revoke, before it commits (a parallel request landing in between). */
 let duringRevoke: (() => Promise<void>) | null = null;
 
@@ -66,12 +68,12 @@ beforeAll(async () => {
     householdPlanLifecycle: {
       recordChildErase: async () => undefined,
       eraseChild: async () => ({ householdPlanDates: 0, legacyPlanDates: 0 }),
-      removeAdult: async (owner, adult) => { if (failRemove) throw new Error("synthetic"); removed.push({ owner, adult }); return 1; },
+      removeAdult: async (owner, adult) => { if (gate) await gate; if (failRemove) throw new Error("synthetic"); removed.push({ owner, adult }); return 1; },
       queueAdultSweep: async (owner, adult) => { if (failQueue) throw new Error("synthetic queue failure"); queued.push({ owner, adult }); return `sweep-${queued.length}`; },
       clearSweep: async (id) => { cleared.push(id); },
       readmitAdult: async () => undefined,
       runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
-      sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0 }),
+      sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
       reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
     },
   }));
@@ -81,12 +83,14 @@ beforeAll(async () => {
 afterAll(async () => { await new Promise<void>((r) => server.close(() => r())); });
 beforeEach(async () => {
   shareStore = new LocalShareStore();
-  removed.length = 0; queued.length = 0; cleared.length = 0; failRemove = false; failQueue = false; failList = false; failRevoke = false; duringRevoke = null;
+  removed.length = 0; queued.length = 0; cleared.length = 0; failRemove = false; failQueue = false; failList = false; failRevoke = false; duringRevoke = null; gate = null;
   await shareStore.create(grant("g-a", "kid-a"));
   await shareStore.create(grant("g-b", "kid-b"));
 });
 
-const revoke = (id: string, uid = OWNER) => fetch(`${baseUrl}/api/shares/${id}`, { method: "DELETE", headers: { "x-test-uid": uid } });
+/** The removal runs AFTER the response: let it settle before reading what it did. */
+const settle = () => new Promise((r) => setTimeout(r, 25));
+const revoke = async (id: string, uid = OWNER) => { const res = await fetch(`${baseUrl}/api/shares/${id}`, { method: "DELETE", headers: { "x-test-uid": uid } }); await settle(); return res; };
 
 describe("H05 S3 · revoke and the household plan", () => {
   it("revoking one of two grants clears nothing; revoking the last takes the adult off (every grant id they joined on)", async () => {
@@ -142,6 +146,19 @@ describe("H05 S3 · revoke and the household plan", () => {
     // g-a's revoke lands just before this request's own revoke commits.
     duringRevoke = async () => { await shareStore.revoke("g-a", OWNER); };
     expect((await revoke("g-b")).status).toBe(200);
+    expect(removed).toEqual([{ owner: OWNER, adult: { uids: [CO], grantIds: ["g-b", "g-a"] } }]);
+  });
+
+  it("the revoke answers before the plan cleanup runs: a slow household plan never holds the response", async () => {
+    await revoke("g-a");
+    let open!: () => void;
+    gate = new Promise<void>((r) => { open = r; });
+    const res = await fetch(`${baseUrl}/api/shares/g-b`, { method: "DELETE", headers: { "x-test-uid": OWNER } });
+    expect(res.status).toBe(200);
+    expect((await shareStore.get("g-b"))?.revokedAt).toBeTruthy();
+    expect(removed).toEqual([]); // still waiting on the plan
+    open();
+    await settle();
     expect(removed).toEqual([{ owner: OWNER, adult: { uids: [CO], grantIds: ["g-b", "g-a"] } }]);
   });
 
