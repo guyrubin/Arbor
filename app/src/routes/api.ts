@@ -74,6 +74,7 @@ import { getStorySpec } from "../lib/heroJourneys.js";
 import { ARBOR_PROFESSIONALS, filterProfessionals } from "../services/professionals.js";
 import { Type, Modality } from "@google/genai";
 import { createRedaction, REDACTION_DIRECTIVE, type RedactionContext } from "../server/redaction.js";
+import { createFamilyPlanPrivacy } from "../server/householdRedaction.js";
 import { runAccountDeletion, createFirestoreDeletionOps } from "../server/accountDeletion.js";
 import { screenModelOutput, screenModelOutputLexical, renderBlockedOutputMarkdown, outputClassifierEnabled, type OutputScreenVerdict } from "../safety/outputScreen.js";
 import { screenStructuredModelOutput } from "../safety/structuredOutput.js";
@@ -141,7 +142,7 @@ import { sanitizeTypeCounts } from "../lib/planRecord.js";
 import { buildMilestoneCandidates, validateMilestoneMatch } from "../server/milestoneMatch.js";
 import { describeScreenable, finalizeDescribeDraft, sanitizeAskedQuestions, sanitizeKeptItems } from "../server/describeChild.js";
 import { DESCRIBE_KINDS, DESCRIBE_TEXT_MAX } from "../lib/describeChild.js";
-import { DRAFT_KINDS, finalizeFamilyPlanDraft, messageLines, MESSAGE_MAX, todayLine } from "../server/familyPlanExtract.js";
+import { DRAFT_KINDS, finalizeFamilyPlanDraft, messageLines, MESSAGE_MAX, todayLine, uncutMessageLines } from "../server/familyPlanExtract.js";
 import { CLIP_SPEAKERS, describesChild, finalizeClipCoach, parseClipAudio, parseClipDuration } from "../server/clipCoach.js";
 import { buildClipCoachPrompt } from "../ai/prompts.js";
 import { addDays as familyPlanAddDays, dayKey as familyPlanDayKey, isDay as familyPlanIsDay } from "../lib/familyPlan/model.js";
@@ -2598,7 +2599,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
   // server/familyPlanExtract.ts and the output screen. Metered like every
   // model route (createApp modelRoutes).
   router.post("/family-plan/extract", async (req, res) => {
-    const { text, language, today, childName } = req.body ?? {};
+    const { text, language, today, childName, otherChildNames } = req.body ?? {};
     if (typeof text !== "string" || !text.trim()) {
       res.status(400).json({ error: "A message (text) is required" });
       return;
@@ -2623,12 +2624,13 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     const lang = captureLanguage(language, message);
     const budget = createRouteBudget(res, "analysis");
     try {
-      const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines, language: lang });
-      const privacy = createRedaction(typeof childName === "string" ? childName : undefined);
+      // A2-13: every household child's name, not only the selected one (single-child path unchanged).
+      const privacy = createFamilyPlanPrivacy(childName, otherChildNames, lines, uncutMessageLines(message));
+      const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines: privacy.lines, language: lang });
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
         eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
-        prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
+        prompt: privacy.prompt(prompt),
         temperature: 0.1,
         budget: budget.budget,
         promptVersion: PROMPT_VERSIONS.family_plan_extract.version,
@@ -2655,9 +2657,10 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
         },
       }), budget.signal);
       budget.settle();
-      const items = finalizeFamilyPlanDraft(privacy.restoreDeep(raw), lines, day);
+      const items = finalizeFamilyPlanDraft(privacy.restoreReply(raw), lines, day);
       // Screen what the model wrote (titles); the lines and quotes are the parent's own message.
-      const verdict = await screenStructuredModelOutput(modelProvider, items.map((i) => i.title));
+      // A2-13: the household's names stay hidden from the screen's model too (identity on the single-child path).
+      const verdict = await screenStructuredModelOutput(modelProvider, items.map((i) => privacy.hide(i.title)));
       if (verdict.flagged) {
         res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: verdict.category });
         return;

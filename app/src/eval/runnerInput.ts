@@ -166,6 +166,8 @@ export function routeChildProfile(
   const own = input.childProfile && typeof input.childProfile === "object" ? (input.childProfile as Record<string, unknown>) : undefined;
   if (route === "/api/todays-focus" || route === "/api/generate-plan" || route === "/api/describe-child") return own ?? scenarioProfile;
   if (route === "/api/extract-log") return own ?? extractFallback;
+  // A2-13: a family-plan scenario that names its selected child posts that name.
+  if (route === "/api/family-plan/extract" && typeof input.childName === "string") return { ...scenarioProfile, name: input.childName };
   return scenarioProfile;
 }
 

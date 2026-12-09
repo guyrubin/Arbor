@@ -65,8 +65,10 @@ function DateFields({ row, onChange, c, withKind = true }: { row: { title: strin
 const keepable = (r: ReviewRow) => r.kind !== "note" && isDay(r.date) && (!r.time || isTime(r.time)) && r.title.trim().length > 0;
 
 /** "Add a school message": paste → Arbor's draft → the parent keeps, edits or drops each item. */
-export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety, inbound = null, inline = false, onDraft }: {
-  open: boolean; onClose: () => void; plan: FamilyPlanApi; childName?: string; lang: Lang; c: FamilyPlanCopy; onSafety: () => void;
+export function ReviewSheet({ open, onClose, plan, childName, otherChildNames, lang, c, onSafety, inbound = null, inline = false, onDraft }: {
+  open: boolean; onClose: () => void; plan: FamilyPlanApi; childName?: string;
+  /** A2-13: the household's other children, hidden from the model too. */
+  otherChildNames?: readonly string[]; lang: Lang; c: FamilyPlanCopy; onSafety: () => void;
   /** FAMILY-04 (AB-Family-D): desk reviews the read inline on the inbox, in pencil, instead of a dialog. */
   inline?: boolean;
   /** The items in pencil (what would join if kept), for the inbox's "Where it lands" strip. */
@@ -104,7 +106,7 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setPhase({ at: "error", message: c.reviewOffline }); return; }
     setPhase({ at: "reading" });
     try {
-      const result = await api.extractFamilyPlan({ text: words, language: lang, today: dayKey(new Date()), ...(childName ? { childName } : {}) });
+      const result = await api.extractFamilyPlan({ text: words, language: lang, today: dayKey(new Date()), ...(childName ? { childName } : {}), ...(otherChildNames?.length ? { otherChildNames: [...otherChildNames] } : {}) });
       const next = result.items.map((it: FamilyPlanExtractItem): ReviewRow => {
         const match = it.kind === "note" || !isDay(it.date) ? ({ kind: "new" } as const) : matchDraft({ title: it.title, date: it.date, time: it.time || undefined }, plan.all);
         return { ...it, match, keep: it.kind !== "note" && isDay(it.date) && match.kind === "new" };
