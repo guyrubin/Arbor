@@ -9,34 +9,41 @@
  *    is byte-identical to before.
  *  - Otherwise each name gets a lettered alias, `[Child A]` (the selected child,
  *    when there is one), `[Child B]`, …, applied to the message lines only (the
- *    prompt template is never rewritten). Every name is tried whole, longest
- *    first, before any Hebrew prefix is considered, and a prefix is tried
- *    shortest first, so מאיה is never read as מ + איה and Eliana never as Eli.
- *  - A sibling's name that is also a date word (May, Jan, Sunday, שני, יוני…)
- *    or a common word is left visible: dates are what this route reads, and
- *    that residual exposure is what main already has for every sibling. A
- *    capitalised Latin name matches only where the message capitalises it
- *    ("Mark", not "please mark"); Hebrew function words that are names (בן, לי)
- *    stay visible, so לבן ("white") is never read as ל + בן. Emails and phone numbers are
- *    replaced before names, so a name inside an address never splits it.
+ *    prompt template is never rewritten). Every occurrence of every name is a
+ *    candidate; overlapping candidates are resolved in one fixed order:
+ *      1. a sibling's name that contains a selected-name match (Ana in Ana
+ *         Maria, איה in מאיה and ומאיה): every character main hides stays hidden, and
+ *         the sibling is not read as the selected child;
+ *      2. the selected child, exactly where main would hide it;
+ *      3. the remaining siblings, whole names before prefixed ones, longer first.
+ *  - A sibling candidate is dropped (another name may still claim the span) when
+ *    it is a date or common word (May, Jan, שני, בן…), when the prefix and the
+ *    name spell such a word (ש+ישי = שישי, בש+ישי = בשישי), inside a holiday
+ *    name (ל"ג בעומר), or, for a Latin name that is also an English word
+ *    (Mark, Will), where the message does not capitalise it. Dates are what this
+ *    route reads; that residual exposure is what main has for every sibling.
+ *    A sibling whose name is some other ordinary word (שירה) has that word
+ *    hidden and written back: the privacy-favoured choice.
+ *  - Emails and phone numbers are replaced before names, so a name inside an
+ *    address never splits it.
  *  - Restore is tolerant of spacing and case and writes back the spelling the
- *    message used. A bare `[Child]` means the selected child (as on main), or,
- *    with none selected, the one child the message names. An alias that
- *    cannot be restored drops that draft item: the worst case is a lost
- *    suggestion, never another child's name in a title.
+ *    message used on the item's own line. A bare `[Child]` means the selected
+ *    child (as on main), or, with none selected, the one child the message
+ *    names. An alias that cannot be restored drops that draft item: the worst
+ *    case is a lost suggestion, never another child's name in a title.
  */
 import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
 import { TITLE_MAX } from "./familyPlanExtract.js";
 
-/** Siblings beyond the selected child: at most this many names are considered. */
-export const MAX_OTHER_CHILD_NAMES = 7;
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/** Siblings the message names that get an alias (one letter is the selected child's). */
+export const MAX_OTHER_CHILD_NAMES = LETTERS.length - 1;
 /** At most this many listed siblings are read at all (a bound on the request). */
 const MAX_LISTED = 40;
 /** Matches the longest name the UI accepts (maxLength 80 on the name fields). */
 const MAX_NAME = 80;
-const LETTERS = "ABCDEFGH";
 
-/** Names that are also date words or common words; a sibling with one stays visible. */
+/** Date and common words: a sibling with one of these names stays visible, and so does a prefixed name that spells one. */
 const WORD_NAMES = new Set([
   // English months, weekdays and their abbreviations.
   "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
@@ -44,18 +51,21 @@ const WORD_NAMES = new Set([
   "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
   "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
   // English common words that are also names.
-  "summer", "autumn", "winter", "spring", "today", "will", "rose", "bat", "art", "sky", "joy", "hope", "grace", "faith", "dawn", "eve",
-  // Hebrew Gregorian and Hebrew-calendar months, and weekdays.
+  "summer", "autumn", "winter", "spring", "today", "rose", "bat", "art", "sky", "joy", "hope", "grace", "faith", "dawn", "eve",
+  // Hebrew Gregorian and Hebrew-calendar months, and weekdays (also with ב/ו/ה before them).
   "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
   "תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיון", "סיוון", "תמוז", "אב", "אלול",
   "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת",
   // Hebrew common words that are also names.
-  "אור", "שי", "חן", "טל", "רון", "גל", "דן", "עדי", "ים", "שקד", "הדר", "אביב", "שחר", "בר", "רז", "נוי", "אלה", "תום", "גיל", "עוז", "שיר", "פז", "צור",
+  "אור", "שי", "חן", "טל", "גל", "עדי", "ים", "שקד", "הדר", "אביב", "שחר", "בר", "רז", "נוי", "אלה", "תום", "גיל", "עוז", "שיר", "פז", "צור",
   // Hebrew function words that are also names (son, daughter, me, mine).
   "בן", "בת", "לי", "שלי",
   // Hebrew greetings and sign-offs that are also names (בברכה, שלום הורים, בשמחה).
   "ברכה", "שלום", "שמחה", "טובה", "מזל", "יפה",
 ]);
+
+/** Latin names that are also everyday English words: matched only where the message capitalises them. */
+const CAPITAL_ONLY = new Set(["mark", "will", "bill", "max", "ray", "jack", "pat", "sue", "rob", "drew", "chase", "hunter", "page", "lily", "holly", "ivy", "iris", "jade", "ruby", "amber", "pearl", "dash", "skip", "sandy", "frank", "grant", "lane", "reed", "rich", "noel", "ash", "bud", "gene"]);
 
 /**
  * Holiday names that contain a common given name (ל"ג בעומר, Lag BaOmer): a
@@ -66,31 +76,18 @@ const holidaySpans = (text: string): Array<[number, number]> =>
   HOLIDAY_SPANS.flatMap((re) => [...text.matchAll(re)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length] as [number, number]));
 
 const WORD = "\\p{L}\\p{M}\\p{N}_";
+const PREFIX = "[ובכלמשה]";
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isHebrewName = (s: string) => /^[א-ת]/u.test(s);
-const byLength = (a: string, b: string) => b.length - a.length;
 /** A name as a pattern: any run of whitespace (NBSP included) between its words. */
 const namePattern = (name: string) => name.split(/\s+/u).map(escapeRegExp).join("\\s+");
 const sameName = (a: string, b: string) => new RegExp(`^${namePattern(a)}$`, "iu").test(b);
+const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase();
 
 const cleanName = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
   const n = raw.replace(/\s+/g, " ").trim();
   return n.length >= 2 && n.length <= MAX_NAME ? n : null;
-};
-
-/**
- * One pass: a whole name with no prefix first (longest first), then a Hebrew
- * name after the shortest Hebrew prefix that works. Group 1 = name without
- * prefix; group 2 = prefix, group 3 = Hebrew name after it.
- */
-const nameMatcher = (names: readonly string[], takesPrefix: (name: string) => boolean) => {
-  const all = [...names].sort(byLength).map(namePattern).join("|");
-  const hebrew = names.filter((n) => isHebrewName(n) && takesPrefix(n)).sort(byLength).map(namePattern).join("|");
-  // Groups 2 and 3 always exist (an impossible branch when no name takes a
-  // prefix), so the replace callback's arguments never shift onto the offset.
-  const prefixed = `|([ובכלמשה]{1,3}?)(${hebrew || "(?!)"})`;
-  return new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(?:(${all})${prefixed})(?![${WORD}])`, "giu");
 };
 
 const clipTitle = (title: string) => {
@@ -99,7 +96,27 @@ const clipTitle = (title: string) => {
   return (space > TITLE_MAX / 2 ? cut.slice(0, space) : cut).trimEnd();
 };
 
-const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase();
+/** One name's occurrences: `prefix` is the Hebrew prefix outside the alias ("" for none). */
+type Candidate = { start: number; end: number; index: number; prefix: string; spelling: string };
+
+/**
+ * Every occurrence of one name in `text`, whole first; with Hebrew prefixes
+ * (one to three letters) as separate candidates. Same word boundary as
+ * createRedaction (a letter, mark, digit or `_` never touches the match).
+ */
+const occurrences = (text: string, name: string, index: number): Candidate[] => {
+  const out: Candidate[] = [];
+  const body = namePattern(name);
+  const whole = new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${body})(?![${WORD}])`, "giu");
+  for (const m of text.matchAll(whole)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: "", spelling: m[1] });
+  if (isHebrewName(name)) {
+    for (let n = 1; n <= 3; n++) {
+      const prefixed = new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{${n}})(${body})(?![${WORD}])`, "giu");
+      for (const m of text.matchAll(prefixed)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: m[1], spelling: m[2] });
+    }
+  }
+  return out;
+};
 
 export type FamilyPlanPrivacy = {
   /** The message lines as the model sees them (the same lines on the single-child path). */
@@ -126,11 +143,6 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   };
 
   const selected = single.childName && single.childName.length >= 2 ? single.childName : null;
-  const contact = createRedaction(null);
-  const cleanLines = lines.map((l) => contact.redact(l));
-  const joined = cleanLines.join("\n");
-  // Every distinct sibling the request lists (bounded), then only those the
-  // message names, then the cap: a large household's eighth child is still hidden.
   const listed: string[] = [];
   for (const raw of Array.isArray(othersRaw) ? othersRaw.slice(0, MAX_LISTED) : []) {
     const n = cleanName(raw);
@@ -138,89 +150,106 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     if ((selected && sameName(selected, n)) || listed.some((o) => sameName(o, n))) continue;
     listed.push(n);
   }
-  const others = listed.filter((n) => nameMatcher([n], () => true).test(joined)).slice(0, MAX_OTHER_CHILD_NAMES);
-  if (!others.length) return singlePath;
+  if (!listed.length) return singlePath;
 
-  const names = selected ? [selected, ...others] : others;
-  const isSelected = (i: number) => selected !== null && i === 0;
-  type Seen = { line: number; index: number; spelling: string };
-  const matchers = new Map<string, RegExp>();
-  const matcherWithout = (excluded: readonly number[]) => {
-    const key = excluded.join(",");
-    if (!matchers.has(key)) matchers.set(key, nameMatcher(names.filter((_, i) => !excluded.includes(i)), () => true));
-    return matchers.get(key)!;
-  };
-  /**
-   * Siblings: a capitalised name needs the message's capital; a name inside a
-   * holiday name, or one that with its prefix spells a date or common word
-   * (ש+ישי = שישי), stays visible. A rejected span is searched again without
-   * that name, so a shorter sibling inside it still hides.
-   */
-  const aliasSiblings = (text: string, line: number, seen: Seen[] | null, excluded: readonly number[], spans: Array<[number, number]>, base: number): string => {
-    if (excluded.length >= names.length) return text;
-    return text.replace(matcherWithout(excluded), (m: string, whole: string | undefined, prefix: string | undefined, hebrew: string | undefined, offset: number) => {
-      const matched = whole ?? hebrew ?? "";
-      const i = names.findIndex((n) => sameName(n, matched));
-      // Unreachable (the matcher is built from `names`); a match never stays in clear.
-      if (i < 0) return (prefix ?? "") + "[Child ?]";
-      const start = base + offset;
-      const inHoliday = spans.some(([a, b]) => start < b && start + m.length > a);
-      const spellsWord = prefix ? WORD_NAMES.has(m.toLocaleLowerCase()) : false;
-      if (inHoliday || spellsWord || (startsUpper(names[i]) && !startsUpper(matched))) return aliasSiblings(m, line, seen, [...excluded, i], spans, start);
-      seen?.push({ line, index: i, spelling: matched });
-      return (prefix ?? "") + `[Child ${LETTERS[i]}]`;
-    });
-  };
-  // The selected child first, with main's matching (any case, any prefix), so a
-  // sibling's alias can never take part of the selected name; then the siblings.
-  const selectedRe = selected ? nameMatcher([selected], () => true) : null;
-  const alias = (text: string, line: number, seen: Seen[] | null): string => {
-    const afterSelected = selectedRe
-      ? text.replace(selectedRe, (_m: string, whole: string | undefined, prefix: string | undefined, hebrew: string | undefined) => {
-        seen?.push({ line, index: 0, spelling: whole ?? hebrew ?? "" });
-        return (prefix ?? "") + "[Child A]";
-      })
-      : text;
-    return aliasSiblings(afterSelected, line, seen, selected ? [0] : [], holidaySpans(afterSelected), 0);
-  };
+  const contact = createRedaction(null);
   // Emails and phone numbers first, so a name inside an address never splits it.
+  const cleanLines = lines.map((l) => contact.redact(l));
+  const all = selected ? [selected, ...listed] : listed;
+  const isSelected = (i: number) => selected !== null && i === 0;
+
+  /** A sibling candidate that must stay visible (see the contract above). */
+  const rejected = (c: Candidate, text: string, spans: Array<[number, number]>, names: readonly string[]) => {
+    if (isSelected(c.index)) return false;
+    const name = names[c.index];
+    if (spans.some(([a, b]) => c.start < b && c.end > a)) return true;
+    const token = text.slice(c.start, c.end).toLocaleLowerCase();
+    for (let k = 0; k <= c.prefix.length; k++) if (WORD_NAMES.has(token.slice(k))) return true;
+    return CAPITAL_ONLY.has(name.toLocaleLowerCase()) && !startsUpper(c.spelling);
+  };
+
+  /** The candidates `text` keeps, in the contract's order, never overlapping. */
+  const resolve = (text: string, names: readonly string[]): Candidate[] => {
+    const spans = holidaySpans(text);
+    const found = names.flatMap((n, i) => occurrences(text, n, i)).filter((c) => !rejected(c, text, spans, names));
+    const mine = found.filter((c) => isSelected(c.index));
+    const theirs = found.filter((c) => !isSelected(c.index)).sort((a, b) => (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || (b.end - b.start) - (a.end - a.start) || a.prefix.length - b.prefix.length || a.start - b.start);
+    const kept: Candidate[] = [];
+    const free = (c: Candidate) => kept.every((k) => c.end <= k.start || c.start >= k.end);
+    // 1. A sibling's name that contains a selected-name match (compared without their prefixes).
+    const nameStart = (c: Candidate) => c.start + c.prefix.length;
+    for (const c of theirs) if (mine.some((s) => nameStart(s) >= nameStart(c) && s.end <= c.end) && free(c)) kept.push(c);
+    // 2. The selected child, whole before prefixed, longest first (main's matches).
+    for (const c of [...mine].sort((a, b) => (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || (b.end - b.start) - (a.end - a.start) || a.prefix.length - b.prefix.length || a.start - b.start)) if (free(c)) kept.push(c);
+    // 3. The remaining siblings.
+    for (const c of theirs) if (free(c)) kept.push(c);
+    return kept.sort((a, b) => a.start - b.start);
+  };
+
+  // Which siblings the message names; only they take a letter (the cap counts them).
+  const named = new Set<number>();
+  for (const l of cleanLines) for (const c of resolve(l, all)) if (!isSelected(c.index)) named.add(c.index);
+  if (!named.size) return singlePath;
+  const others = listed.filter((_, k) => named.has(selected ? k + 1 : k)).slice(0, MAX_OTHER_CHILD_NAMES);
+  const names = selected ? [selected, ...others] : others;
+
+  type Seen = { line: number; index: number; spelling: string };
+  const alias = (text: string, line: number, seen: Seen[] | null): string => {
+    let out = "";
+    let at = 0;
+    for (const c of resolve(text, names)) {
+      out += text.slice(at, c.start) + c.prefix + `[Child ${LETTERS[c.index]}]`;
+      at = c.end;
+      seen?.push({ line, index: c.index, spelling: c.spelling });
+    }
+    return out + text.slice(at);
+  };
   const seen: Seen[] = [];
   const aliasedLines = cleanLines.map((l, n) => alias(l, n + 1, seen));
-  if (!seen.some((s) => !isSelected(s.index))) return singlePath;
 
   const aliases = names.map((_, i) => `[Child ${LETTERS[i]}]`);
   const directive = `\nPRIVACY: The children are referred to as ${aliases.join(", ")}. Use each token verbatim wherever that child's name belongs. Never invent a name, and never merge, rename or renumber the tokens.`;
   // The prompt is built from the aliased lines. As on main, the selected name is
-  // also hidden anywhere else in the prompt; sibling names are matched in the
-  // message lines only, so the template is never rewritten.
-  const prompt = (built: string) =>
-    contact.redact(selectedRe ? built.replace(selectedRe, (_m, _w, prefix?: string) => (prefix ?? "") + "[Child A]") : built) + directive;
+  // also hidden anywhere else in the prompt; siblings are matched in the lines only.
+  const selectedRe = selected ? new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{0,3}?)(${namePattern(selected)})(?![${WORD}])`, "giu") : null;
+  const prompt = (built: string) => contact.redact(selectedRe ? built.replace(selectedRe, (_m, prefix: string) => `${prefix}[Child A]`) : built) + directive;
 
-  // The spelling to write back: the item's own line first, then the message's first use, then the profile.
-  const spellingFor = (index: number, line: number | null) =>
-    (line !== null ? seen.find((s) => s.line === line && s.index === index)?.spelling : undefined)
-    ?? seen.find((s) => s.index === index)?.spelling
-    ?? names[index];
+  // Every spelling the message used for a name on a line, first use first.
+  const spellingsFor = (index: number, line: number | null) => {
+    const onLine = line !== null ? seen.filter((s) => s.line === line && s.index === index).map((s) => s.spelling) : [];
+    const anywhere = seen.filter((s) => s.index === index).map((s) => s.spelling);
+    return [...new Set([...onLine, ...anywhere, names[index]])];
+  };
   const seenIndexes = [...new Set(seen.map((s) => s.index))];
   // A bare [Child] is the selected child (the template's own meaning, as on main);
   // with none selected, the one child the message names; otherwise it is lost.
   const bareIndex = selected !== null ? 0 : seenIndexes.length === 1 ? seenIndexes[0] : -1;
 
   const ALIAS = /\[\s*child\s*([a-z?])?\s*\]/gi;
-  const restoreValue = (value: unknown, line: number | null): { value: unknown; lost: boolean } => {
+  /** Restores one string with the k-th spelling of every alias; `lost` when an alias has no child. */
+  const restoreWith = (text: string, line: number | null, pick: (options: string[]) => string) => {
+    let lost = false;
+    const out = text.replace(ALIAS, (m, letter?: string) => {
+      const i = letter ? LETTERS.indexOf(letter.toUpperCase()) : bareIndex;
+      if (i < 0 || i >= names.length) { lost = true; return m; }
+      return pick(spellingsFor(i, line));
+    });
+    return { text: out, lost };
+  };
+  const restoreValue = (value: unknown, line: number | null, key?: string): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
-      let lost = false;
-      const out = value.replace(ALIAS, (m, letter?: string) => {
-        if (!letter) {
-          if (bareIndex >= 0) return spellingFor(bareIndex, line);
-          lost = true;
-          return m;
+      const first = restoreWith(value, line, (o) => o[0]);
+      // A quote must be found in its source line: try the line's other spellings before giving up.
+      if (key === "quote" && line !== null && !first.lost) {
+        const source = lines[line - 1] ?? "";
+        if (!source.includes(first.text)) {
+          for (let k = 1; k < 4; k++) {
+            const alt = restoreWith(value, line, (o) => o[Math.min(k, o.length - 1)]);
+            if (source.includes(alt.text)) return { value: alt.text, lost: false };
+          }
         }
-        const i = LETTERS.indexOf(letter.toUpperCase());
-        if (i < 0 || i >= names.length) { lost = true; return m; }
-        return spellingFor(i, line);
-      });
-      return { value: out, lost };
+      }
+      return { value: first.text, lost: first.lost };
     }
     if (Array.isArray(value)) {
       let lost = false;
@@ -231,7 +260,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
       let lost = false;
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-        const r = restoreValue(v, line);
+        const r = restoreValue(v, line, k);
         lost ||= r.lost;
         // A title that fit with the alias may outgrow the limit once a long name is back: clip it at a word.
         out[k] = k === "title" && typeof v === "string" && v.length <= TITLE_MAX && typeof r.value === "string" && r.value.length > TITLE_MAX ? clipTitle(r.value) : r.value;

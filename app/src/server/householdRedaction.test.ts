@@ -63,8 +63,9 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     const both = createFamilyPlanPrivacy("מאיה", ["איה"], ["למאיה ולאיה יש טיול", "מאיה ואיה"]);
     expect(both.lines).toEqual(["ל[Child A] ול[Child B] יש טיול", "[Child A] ו[Child B]"]);
     const noSelected = createFamilyPlanPrivacy(undefined, ["איה", "מאיה"], ["טיול למאיה"]);
-    expect(noSelected.lines).toEqual(["טיול ל[Child B]"]);
-    expect(noSelected.restoreReply(reply(["טיול ל[Child B]"])).familyPlanItems[0].title).toBe("טיול למאיה");
+    // Only מאיה is named, so it takes the first letter; איה is not read into it.
+    expect(noSelected.lines).toEqual(["טיול ל[Child A]"]);
+    expect(noSelected.restoreReply(reply(["טיול ל[Child A]"])).familyPlanItems[0].title).toBe("טיול למאיה");
   });
 
   it("hides Hebrew sibling names with attached prefixes and keeps the prefix outside the alias", () => {
@@ -174,20 +175,20 @@ describe("A2-13 household name redaction for the family-plan read", () => {
   });
 
   it("caps, trims and deduplicates the names it accepts", () => {
-    const many = Array.from({ length: 12 }, (_, i) => `Kid${String.fromCharCode(65 + i)}x`);
+    const many = Array.from({ length: 30 }, (_, i) => `Kid${String.fromCharCode(65 + Math.floor(i / 26))}${String.fromCharCode(65 + (i % 26))}x`);
     const p = createFamilyPlanPrivacy("Maya", [" maya ", "N", 7, "x".repeat(81), ...many], [many.join(" ")]);
     const s = sent(p);
     for (const n of many.slice(0, MAX_OTHER_CHILD_NAMES)) expect(s).not.toContain(n);
     expect(s).toContain(many[MAX_OTHER_CHILD_NAMES]);
-    expect(s).not.toContain("[Child I]");
+    expect(s).toContain("[Child Z]");
+    expect(s).not.toContain("maya");
   });
 
-  it("a rejected lowercase span is searched again, so a capitalised sibling inside it still hides", () => {
-    const p = createFamilyPlanPrivacy("Noa", ["Anna Lee", "Lee"], ["Field trip Friday: anna Lee and Lee need a hat."]);
-    expect(p.lines).toEqual(["Field trip Friday: anna [Child C] and [Child C] need a hat."]);
-    const mae = createFamilyPlanPrivacy("Noa", ["Ella Mae", "Mae"], ["ella Mae and Noa: party on Sunday"]);
-    expect(mae.household).toBe(true);
-    expect(mae.lines).toEqual(["ella [Child C] and [Child A]: party on Sunday"]);
+  it("a rejected lowercase span leaves the other names free to claim it, and ordinary names match in any case", () => {
+    const p = createFamilyPlanPrivacy("Noa", ["Mark", "Lee", "Liam"], ["Please mark Lee and liam for the trip.", "Mark: hat"]);
+    expect(p.lines).toEqual(["Please mark [Child C] and [Child D] for the trip.", "[Child B]: hat"]);
+    const lower = createFamilyPlanPrivacy("Noa", ["Olivia"], ["reminder: olivia's class photo is on 14 dec"]);
+    expect(lower.lines).toEqual(["reminder: [Child B]'s class photo is on 14 dec"]);
   });
 
   it.each([
@@ -242,6 +243,42 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     const title = p.restoreReply(reply(["Sign permission slip and pack lunch for [Child B] trip"])).familyPlanItems[0].title;
     expect(title.length).toBeLessThanOrEqual(80);
     expect(p.hide(title)).not.toMatch(/Annabelle|Josephine|Maximiliana/);
+  });
+
+  it("a sibling whose whole name holds the selected name is that sibling, never the selected child", () => {
+    const p = createFamilyPlanPrivacy("איה", ["מאיה", "נועה"], ["מאיה צריכה ערכת שחייה ביום שישי", "נועה: הצגה ביום ראשון", "איה ומאיה: טיול"]);
+    expect(p.lines).toEqual(["[Child B] צריכה ערכת שחייה ביום שישי", "[Child C]: הצגה ביום ראשון", "[Child A] ו[Child B]: טיול"]);
+    expect(p.restoreReply(reply(["ערכת שחייה ל[Child B]"])).familyPlanItems[0].title).toBe("ערכת שחייה למאיה");
+    const ron = createFamilyPlanPrivacy("רון", ["שרון"], ["הצגה של שרון ביום חמישי"]);
+    expect(ron.lines).toEqual(["הצגה של [Child B] ביום חמישי"]);
+    const ana = createFamilyPlanPrivacy("Ana", ["Ana Maria"], ["Ana Maria has her recital on 12 Dec.", "Ana needs gym kit Friday."]);
+    expect(ana.lines).toEqual(["[Child B] has her recital on 12 Dec.", "[Child A] needs gym kit Friday."]);
+  });
+
+  it.each(["ישי ונועה: הטיול בשישי בשעה 8:00", "אסיפה בשלישי בשעה 18:00", "ובשישי מסיבה"])("a weekday with two prefix letters (%s) keeps its day", (line) => {
+    const p = createFamilyPlanPrivacy("נועה", ["ישי"], [line]);
+    expect(p.lines[0]).toMatch(/שישי|שלישי/);
+  });
+
+  it("restores a quote with the spelling that grounds it in its own line", () => {
+    const line = "Dear parents, Noa and Maya: swim kit for NOA on Friday 10 Dec at 09:00";
+    const p = createFamilyPlanPrivacy("Maya", ["Noa"], [line]);
+    const out = p.restoreReply({ familyPlanItems: [{ line: 1, quote: "swim kit for [Child B] on Friday 10 Dec at 09:00", kind: "event", title: "Swim kit for [Child B]", date: "", time: "09:00" }] });
+    expect(line).toContain(out.familyPlanItems[0].quote);
+  });
+
+  it("never hides the selected child less than main, across overlapping names and prefixes", () => {
+    const selectedNames = ["איה", "מאיה", "רון", "Ana", "Rose Mary", "Eli", "נועה"];
+    const siblingNames = ["מאיה", "איה", "שרון", "Ana Maria", "Ella Rose", "Eliana", "נועה לי", "ישי", "Lee"];
+    const texts = ["מאיה ואיה", "ולמאיה ולאיה", "של שרון ורון", "Ana Maria and Ana", "Ella Rose Mary", "Eliana, Eli", "לנועה לי ולנועה", "בשישי ישי", "Lee and Eli"];
+    for (const sel of selectedNames) for (const sib of siblingNames) for (const text of texts) {
+      if (sel === sib) continue;
+      const main = createRedaction(sel).redact(text);
+      const ours = sent(createFamilyPlanPrivacy(sel, [sib], [text]));
+      // A whole-word occurrence main removed must not reach the model in clear.
+      const words = (s: string) => s.split(/[\s,.:]+/u).filter(Boolean);
+      for (const w of words(text)) if (!words(main).includes(w) && w.includes(sel.split(" ")[0])) expect(words(ours), `${sel} / ${sib} / ${text}`).not.toContain(w);
+    }
   });
 
   it("treats regex metacharacters in a name literally", () => {
