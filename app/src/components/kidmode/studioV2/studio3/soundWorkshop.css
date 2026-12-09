@@ -8,13 +8,21 @@
 .s3-room[data-s3-beat] .s3-host{inset-block-end:calc(var(--s3-beat-h,212px) + 8px);--s3-host-scale:.36}
 .s3-room[data-s3-beat] .s3-host img{block-size:clamp(72px,13vh,110px)}
 .s3-room[data-s3-beat] .s3-host__hero img{block-size:100%}
+/* W6 gap 5: the guide (tap: hear it again) and the visitor (tap: talk) are tap targets of this
+   room too, so here they are 48 px at the least (the guide's button reads --kid-touch). */
+.s3-room[data-s3-beat] .s3-host{--kid-touch:48px}
+.s3-room[data-s3-beat] .s3-cast{min-inline-size:48px;min-block-size:48px}
 .s3-room[data-s3-beat] .s3-pan{inset-block-start:calc((100% - var(--s3-beat-h,212px)) * .45)}
 
 .s3-beat{position:absolute;inset-inline:0;inset-block-end:0;z-index:7;gap:6px;padding-block-start:10px}
 .s3-beat__grid{display:flex;flex-direction:column;gap:5px}
 .s3-beat__row{display:grid;grid-template-columns:46px repeat(8,minmax(0,1fr));gap:5px;align-items:center}
 .s3-beat__row>.s3-beat__inst{inline-size:40px;block-size:38px;justify-self:center}
-.s3-beat__pad{block-size:40px;min-inline-size:0;padding:0;border:0;border-radius:11px;background:var(--studio-mist);cursor:pointer;transition:background-color .16s ease,transform .16s var(--studio-ease-spring)}
+/* W6 gap 5: every child tap target in the Sound room is at least 48 x 48 CSS px (the pads, Play,
+   Mix it up and the speeds here; the guide and the visitor below), at every DEVICE_VIEWPORTS size,
+   EN and HE, on its side too. Pads sit side by side with a gap: no hit area overlaps a neighbour.
+   soundWorkshopTargets.test.ts reads these rules. */
+.s3-beat__pad{block-size:48px;min-inline-size:48px;padding:0;border:0;border-radius:11px;background:var(--studio-mist);cursor:pointer;transition:background-color .16s ease,transform .16s var(--studio-ease-spring)}
 .s3-beat__pad[data-on]{background:var(--studio-teal)}
 /* The playhead the child can see: a ring round the step that is playing (the board's). */
 .s3-beat__pad[data-col]{outline:3px solid var(--studio-graphite);outline-offset:1px}
@@ -25,7 +33,7 @@
 .s3-beat__go>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-block-size:48px}
 .s3-beat__go .studio-v2__action-button{flex:0 1 auto;min-inline-size:120px;padding-inline:18px}
 .s3-beat__tempo{display:flex;gap:4px;padding:3px;border-radius:14px;background:var(--studio-pearl)}
-.s3-beat__tempo>button{min-block-size:44px;min-inline-size:44px;padding:0 12px;border:0;border-radius:11px;background:none;font-weight:800;font-size:14px;color:var(--studio-ink)}
+.s3-beat__tempo>button{min-block-size:48px;min-inline-size:48px;padding:0 12px;border:0;border-radius:11px;background:none;font-weight:800;font-size:14px;color:var(--studio-ink)}
 .s3-beat__tempo>button[aria-pressed=true]{background:var(--studio-surface);box-shadow:inset 0 0 0 3px var(--studio-teal-ink)}
 
 /* The crew: three cards over the room, each squashes on its hit (Sound off too). Pictures only:
@@ -44,7 +52,7 @@
 @media (max-width:640px){
   .s3-beat__row{grid-template-columns:38px repeat(8,minmax(0,1fr));gap:4px}
   .s3-beat__row>.s3-beat__inst{inline-size:34px;block-size:32px}
-  .s3-beat__pad{block-size:36px;border-radius:9px}
+  .s3-beat__pad{border-radius:9px}
   /* A phone's kid bar spans the whole top: the crew stand just below it. */
   .s3-beat__crew{inset-block-start:84px}
   .s3-beat__card{inline-size:52px;block-size:52px;border-radius:16px}
@@ -52,12 +60,33 @@
 }
 @media (max-height:520px){
   .s3-beat{gap:4px;padding-block-start:8px}
-  .s3-beat__pad{block-size:30px}
   .s3-beat__row>.s3-beat__inst{block-size:28px}
-  .s3-beat__go>button{min-block-size:44px}
   .s3-beat__crew{inset-block-start:6px}
   .s3-beat__card{inline-size:46px;block-size:46px}
   .s3-beat__card .s3-beat__inst{inline-size:36px;block-size:36px}
+}
+/* A phone held upright (under 480 px wide): eight 48 px steps and the instrument do not fit one
+   line. Each instrument's tune runs on two lines of four steps, read like a book (1-4, then 5-8),
+   its picture standing beside both; Play, Mix it up and the speeds stand in a column beside the
+   grid so the room keeps its picture. */
+@media (max-width:479.98px){
+  .s3-beat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px;row-gap:4px;padding:6px 8px max(8px,env(safe-area-inset-bottom))}
+  .s3-beat__grid{grid-column:1;grid-row:1/span 2;gap:4px}
+  /* Sound off: the chip stands under the controls, so the tray keeps its height (and the room its
+     picture: on a short phone the chimes stay clear of the kid bar). */
+  .s3-beat__chip{grid-column:2;grid-row:2;align-self:start;justify-content:center;inline-size:104px;min-block-size:0;padding:2px 6px;border-radius:12px;font-size:11px;line-height:1.15;text-align:center}
+  /* The pads touch edge to edge, so the grid stays short enough to leave the room its picture: each
+     is a whole 48 px hit area, its tile drawn 2 px inside it (a 4 px gutter that is still a tap
+     on that pad, never on its neighbour). The playhead ring sits on the tile. */
+  .s3-beat__row{grid-template-columns:28px repeat(4,minmax(48px,1fr));grid-template-rows:48px 48px;gap:0}
+  .s3-beat__pad{border:2px solid transparent;background-clip:padding-box}
+  .s3-beat__pad[data-col]{outline-offset:-2px}
+  .s3-beat__pad:focus-visible{outline-offset:-2px}
+  .s3-beat__row>.s3-beat__inst{grid-column:1;grid-row:1/span 2;inline-size:28px;block-size:30px}
+  .s3-beat__go{grid-column:2;grid-row:1;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;margin:0;inline-size:104px}
+  .s3-beat__go .studio-v2__action-button,.s3-beat__go>button{min-inline-size:0;block-size:48px;padding-block:0;padding-inline:8px}
+  .s3-beat__tempo{flex-direction:column;gap:0;padding:0}
+  .s3-beat__tempo>button{padding:0 6px}
 }
 /* A phone on its side: too short for the room and the tray in one screen. The room keeps the size
    it has without the tray (studio3.css .s3-room), floor pads and all, and the tray follows below
