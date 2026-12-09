@@ -72,6 +72,7 @@ beforeAll(async () => {
       queueAdultSweep: async (owner, adult) => { if (failQueue) throw new Error("synthetic queue failure"); queued.push({ owner, adult }); return `sweep-${queued.length}`; },
       clearSweep: async (id) => { cleared.push(id); },
       readmitAdult: async () => undefined,
+      queueReadmit: async () => undefined,
       runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
       sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
       reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),

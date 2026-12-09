@@ -88,6 +88,7 @@ describe("H05 S2/S3 · the household plan in the server erase", () => {
     queueAdultSweep: async () => { calls.push("plan:queue"); },
     clearSweep: async () => undefined,
     readmitAdult: async () => undefined,
+    queueReadmit: async () => undefined,
     runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
     sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
     reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
@@ -103,6 +104,15 @@ describe("H05 S2/S3 · the household plan in the server erase", () => {
     }), "u1", "kid-a");
     expect(calls).toEqual(["record", "plan:record", "plan:dates", "plan:adult", "shares", "consents", "consults", "ledger+anchor"]);
     expect(r.familyPlan).toEqual({ householdPlanDates: 2, legacyPlanDates: 1, adultsRewritten: 3, adultsQueued: 0 });
+  });
+
+  it("review 6: the leaving adult is removed with spareLive, so a sibling grant accepted meanwhile keeps them in", async () => {
+    const seen: unknown[] = [];
+    await eraseChildServerData(stores({
+      householdPlan: plan({ removeAdult: async (_o: string, _a: unknown, opts: unknown) => { seen.push(opts); return 0; } }),
+      shareStore: { listByOwner: async () => [grant("g1", "kid-a")], eraseByChild: async () => 1 },
+    }), "u1", "kid-a");
+    expect(seen).toEqual([{ spareLive: true }]);
   });
 
   it("an adult who still holds a live grant for a sibling stays", async () => {

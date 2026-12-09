@@ -25,6 +25,7 @@ const owner = { uid: "owner", email: "owner@example.test", emailVerified: true }
 const recipient = { uid: "recipient", email: "parent@example.test", emailVerified: true };
 /** H05 S3: owners whose departed record the accept took the adult off. */
 const readmitted: string[] = [];
+const readmitQueued: string[] = [];
 let failReadmit = false;
 const store = new LocalShareStore();
 let writes: { ownerUid: string; childId: string; text?: string; uid: string; activityId?: string }[] = [];
@@ -57,7 +58,7 @@ beforeAll(async () => {
     if (req.header("x-uid")) (req as any).user = { uid: req.header("x-uid"), email: req.header("x-email"), emailVerified: req.header("x-verified") === "true", ...(req.header("x-name") ? { name: req.header("x-name") } : {}) };
     next();
   });
-  app.use("/api", createCoParentRouter({ config: createTestConfig(), shareStore: store, source, householdPlan: { readmitAdult: async (o: string, u: string) => { if (failReadmit) throw new Error("synthetic departed-record failure"); readmitted.push(`${o}:${u}`); } } as never, requireOwnership: (req, res, next) => { if ((req as any).user?.uid !== "owner") { res.status(403).end(); return; } next(); } }));
+  app.use("/api", createCoParentRouter({ config: createTestConfig(), shareStore: store, source, householdPlan: { readmitAdult: async (o: string, u: string) => { if (failReadmit) throw new Error("synthetic departed-record failure"); readmitted.push(`${o}:${u}`); }, queueReadmit: async (o: string, u: string) => { readmitQueued.push(`${o}:${u}`); } } as never, requireOwnership: (req, res, next) => { if ((req as any).user?.uid !== "owner") { res.status(403).end(); return; } next(); } }));
   await new Promise<void>((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/co-parent`;
 });
@@ -99,6 +100,8 @@ describe("free co-parent joins the existing child", () => {
     } finally { failReadmit = false; }
     expect((await store.get(g.id))?.recipientUid).toBe("readmit-user");
     expect(readmitted.length).toBe(before);
+    // Review 6: the failed readmit is queued for the phone-alerts run's retry, never dropped.
+    expect(readmitQueued).toContain("owner:readmit-user");
     await store.revoke(g.id, owner.uid);
   });
   it("concurrent invitations reuse one active grant, so one revocation ends access", async () => {

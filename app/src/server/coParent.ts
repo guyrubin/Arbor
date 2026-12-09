@@ -228,7 +228,13 @@ export function createCoParentRouter(deps: { config: ArborConfig; shareStore: Sh
         try {
           await deps.householdPlan.readmitAdult(grant.ownerUid, actor.uid);
         } catch (err: any) {
-          logger.error("Co-parent accept: departed record not updated", undefined, { errorMessage: err?.message });
+          // Queued for the phone-alerts run's retry: otherwise every owner write would strip a live adult.
+          try {
+            await deps.householdPlan.queueReadmit(grant.ownerUid, actor.uid);
+            logger.warn("Co-parent accept: departed record not updated (readmit queued)", { errorMessage: err?.message });
+          } catch (queueErr: any) {
+            logger.error("Co-parent accept: departed record not updated and the readmit could not be queued", undefined, { errorMessage: err?.message, queueErrorMessage: queueErr?.message });
+          }
         }
       }
       res.json(grant);

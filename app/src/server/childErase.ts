@@ -83,7 +83,9 @@ export async function eraseChildServerData(
     if (stores.shareStore.listByOwner) {
       const all = await stores.shareStore.listByOwner(uid, undefined, { includeInactive: true });
       const ending = all.filter((g) => g.childId === childId);
-      adults = await removeAdultsOrQueue(stores.householdPlan, uid, adultsLeaving(ending, all));
+      // spareLive (the erased child's own grants excluded): an adult who accepts a sibling's new
+      // grant while this runs is never recorded departed.
+      adults = await removeAdultsOrQueue(stores.householdPlan, uid, adultsLeaving(ending, all), { spareLive: true });
     }
     familyPlan = { ...plan, adultsRewritten: adults.rewritten, adultsQueued: adults.queued };
   }

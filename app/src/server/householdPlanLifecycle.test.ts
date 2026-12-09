@@ -11,7 +11,7 @@ vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () =
 import { findPlanDate } from "./householdPlan";
 import { FirestoreHouseholdPlanLifecycle, adultsLeaving, departingAdultOf, ownerOfPlanPath, removeAdultsOrQueue, runHouseholdSweeps, unbackedAdult, ADULT_SWEEPS_COLLECTION, SWEEP_ALERT_ATTEMPTS, SWEEP_CURSOR_DOC, SWEEP_GRACE_MS } from "./householdPlanLifecycle";
 import { logger } from "./logger";
-import { createDate, departedKey, parseDeparted, setUsualWeek, type FamilyPlanDate } from "../lib/familyPlan/model";
+import { createDate, departedKey, parseDeparted, setUsualWeek, withoutDeparted, type FamilyPlanDate } from "../lib/familyPlan/model";
 import type { ShareGrant } from "../sharing/shares";
 
 const docs = new Map<string, Record<string, unknown>>();
@@ -440,5 +440,67 @@ describe("H05 S3 · review 5: queue, cursor, races", () => {
     const throwing = { sweepExpiredGrants: async () => { throw new Error("x"); }, runQueuedSweeps: async () => { throw new Error("y"); } } as never;
     await expect(runHouseholdSweeps(throwing, "req", 20, 10)).resolves.toBeUndefined();
     errors.mockRestore();
+  });
+});
+
+describe("H05 S3 · review 6: a live co-parent never stays on the departed record", () => {
+  const departed = () => Object.keys(parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`))).sort();
+  const sweeps = () => [...docs.entries()].filter(([k]) => k.startsWith(`${ADULT_SWEEPS_COLLECTION}/`));
+
+  it("a readmit that failed at accept is queued and the next run takes the live adult off the record (their date is no longer stripped)", async () => {
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g-old"] });
+    docs.set(`shares/g-new`, grant("g-new", "kid-a") as unknown as Record<string, unknown>);
+    const today = new Date().toISOString().slice(0, 10);
+    const row = { ...date("d1", { date: today, holder: { uid: CO, role: "co_parent", grantId: "g-new" } }), id: "d1" } as unknown as FamilyPlanDate;
+    // The accept's readmit failed: the live adult is still recorded and stripped from their own date.
+    expect((withoutDeparted(row, parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`)), { today }) as FamilyPlanDate).holder?.uid ?? null).not.toBe(CO);
+    await life.queueReadmit(OWNER, CO);
+    expect(await life.runQueuedSweeps(20, Date.now())).toEqual({ done: 1, failed: 0 });
+    expect(departed()).toEqual([departedKey("g", "g-old")]);
+    expect((withoutDeparted(row, parseDeparted(docs.get(`users/${OWNER}/scopeMigrations/departed`)), { today }) as FamilyPlanDate).holder?.uid).toBe(CO);
+    expect(sweeps()).toHaveLength(0);
+  });
+
+  it("a queued readmit whose adult was revoked again since leaves them departed; a failing one is kept and retried", async () => {
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g-old"] });
+    docs.set(`shares/g-new`, grant("g-new", "kid-a", { revokedAt: ISO }) as unknown as Record<string, unknown>);
+    await life.queueReadmit(OWNER, CO);
+    expect(await life.runQueuedSweeps(20, Date.now())).toEqual({ done: 1, failed: 0 });
+    expect(departed()).toContain(departedKey("u", CO));
+    docs.set(`shares/g-new`, grant("g-new", "kid-a") as unknown as Record<string, unknown>);
+    await life.queueReadmit(OWNER, CO);
+    failWrites = true;
+    expect(await life.runQueuedSweeps(20, Date.now())).toEqual({ done: 0, failed: 1 });
+    failWrites = false;
+    expect(sweeps()).toHaveLength(1);
+    expect(departed()).toContain(departedKey("u", CO));
+    expect(await life.runQueuedSweeps(20, Date.now() + 86_400_000)).toEqual({ done: 1, failed: 0 });
+    expect(departed()).toEqual([departedKey("g", "g-old")]);
+  });
+
+  it("a child erase's removal spares an adult who accepted a sibling's grant meanwhile; the erased child's own live grant never spares them", async () => {
+    docs.set(`users/${OWNER}/children/kid-a`, { id: "kid-a" });
+    docs.set(`shares/g-a`, grant("g-a", "kid-a") as unknown as Record<string, unknown>);
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g-a"] }, { spareLive: true });
+    expect(departed()).toContain(departedKey("u", CO));
+    docs.delete(`users/${OWNER}/scopeMigrations/departed`);
+    docs.set(`shares/g-b`, grant("g-b", "kid-b") as unknown as Record<string, unknown>);
+    await life.removeAdult(OWNER, { uids: [CO], grantIds: ["g-a"] }, { spareLive: true });
+    expect(departed()).toEqual([departedKey("g", "g-a")]);
+  });
+
+  it("the backfill removes with spareLive (an accept racing it never leaves the adult recorded)", async () => {
+    docs.set(`shares/g-gone`, grant("g-gone", "kid-a", { revokedAt: "2025-01-01T00:00:00.000Z" }) as unknown as Record<string, unknown>);
+    docs.set(`${home}/d1`, date("d1", { holder: { uid: CO, role: "co_parent", grantId: "g-gone" } }));
+    const life = new FirestoreHouseholdPlanLifecycle(db);
+    const spy = vi.spyOn(life, "removeAdult");
+    await life.reconcileOwner(OWNER, Date.parse("2026-12-08T12:00:00.000Z"));
+    expect(spy).toHaveBeenCalled();
+    for (const call of spy.mock.calls) expect(call[2]).toMatchObject({ spareLive: true });
   });
 });

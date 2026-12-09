@@ -237,6 +237,7 @@ describe("H29 /push routes and /jobs/phone-alerts", () => {
         queueAdultSweep: async () => "q",
         clearSweep: async () => undefined,
         readmitAdult: async () => undefined,
+        queueReadmit: async () => undefined,
         runQueuedSweeps: async (_n, _now, deadline) => { order.push(`queue:${Number.isFinite(deadline)}`); return { done: 0, failed: 0 }; },
         sweepExpiredGrants: async (_now, _n, deadline) => { order.push(`expiry:${Number.isFinite(deadline)}`); throw new Error("synthetic sweep failure"); },
         reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),

@@ -40,6 +40,7 @@ const householdPlan = {
   queueAdultSweep: async (o: string) => { planLog.push(`queue:${o}`); return "sweep-1"; },
   clearSweep: async (id: string) => { planLog.push(`clear:${id}`); },
   readmitAdult: async () => undefined,
+  queueReadmit: async () => undefined,
   runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
   sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
   reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),

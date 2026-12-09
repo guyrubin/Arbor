@@ -43,7 +43,7 @@
  * copy, or a row that starts naming the adult while the rewrite runs, cannot keep them: the
  * client's write filter drops them and a reader heals the row, as it does for an erased child.
  * A co-parent who accepts a new grant is taken off the record (readmitAdult, after the accept,
- * best effort); a removal with `spareLive` reads live co-parent grants in the record's own
+ * best effort; one that fails is queued (queueReadmit) and retried by the same run); a removal with `spareLive` reads live co-parent grants in the record's own
  * transaction, so an accept racing it never leaves a live adult recorded as departed. Server
  * writers (the co-parent's answer, the carer's tap) apply the record in their transactions
  * (server/householdPlan.ts findPlanDate), sparing the adult writing.
@@ -82,6 +82,11 @@ export interface HouseholdPlanLifecycle {
   clearSweep(id: string): Promise<void>;
   /** S3: a co-parent who accepts a new grant is live again: off the owner's departed record. */
   readmitAdult(ownerUid: string, uid: string): Promise<void>;
+  /**
+   * S3: a readmit that failed, kept for the queue's next run (throws when it cannot be kept). The
+   * run takes the uid off the departed record only while they still hold a live co-parent grant.
+   */
+  queueReadmit(ownerUid: string, uid: string): Promise<string | void>;
   /** Retries queued removals that are due, oldest first, until `deadline` (ms); returns how many finished. */
   runQueuedSweeps(limit?: number, now?: number, deadline?: number): Promise<{ done: number; failed: number }>;
   /** S3: co-parent and carer grants that ended (end date reached, or revoked) since the cursor take their adult off, until `deadline` (ms). */
@@ -94,7 +99,11 @@ export interface HouseholdPlanLifecycle {
 }
 
 export interface RemoveOptions {
-  /** Keep a co-parent uid that holds a live co-parent grant from the owner (read in the departed record's transaction). */
+  /**
+   * Keep a co-parent uid that holds a live co-parent grant from the owner (read in the departed
+   * record's transaction). The removal's own grant ids never count as live: a child erase names
+   * the erased child's grants, still live until the erase deletes them.
+   */
   spareLive?: boolean;
   now?: number;
 }
@@ -298,7 +307,7 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     await this.db.runTransaction(async (tx) => {
       adult = leaving;
       if (opts.spareLive) {
-        const live = await this.liveCoParentUids(ownerUid, leaving.uids, opts.now ?? Date.now(), (q) => tx.get(q));
+        const live = await this.liveCoParentUids(ownerUid, leaving.uids, opts.now ?? Date.now(), (q) => tx.get(q), new Set(leaving.grantIds ?? []));
         if (live.size) adult = { uids: leaving.uids.filter((u) => !live.has(u)), grantIds: leaving.grantIds };
       }
       if (adult.uids.length + (adult.grantIds?.length ?? 0) === 0) return;
@@ -343,6 +352,14 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     if (id) await this.db.collection(ADULT_SWEEPS_COLLECTION).doc(id).delete();
   }
 
+  async queueReadmit(ownerUid: string, uid: string): Promise<string> {
+    const ref = this.db.collection(ADULT_SWEEPS_COLLECTION).doc();
+    const queuedAt = new Date().toISOString();
+    // Due at once (idempotent); no `uids`, so account deletion's "removals naming this adult" never reads it as one.
+    await ref.set({ ownerUid, readmitUid: uid, uids: [], grantIds: [], queuedAt, nextAt: queuedAt, attempts: 0 });
+    return ref.id;
+  }
+
   async readmitAdult(ownerUid: string, uid: string): Promise<void> {
     const record = this.departedRef(ownerUid);
     await this.db.runTransaction(async (tx) => {
@@ -359,12 +376,12 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
    * as adultsLeaving: a carer grant is its own adult (`carer:<grantId>`) and never keeps a
    * co-parent's uid in.
    */
-  private async liveCoParentUids(ownerUid: string, uids: readonly string[], now: number, read: (q: FirebaseFirestore.Query) => Promise<FirebaseFirestore.QuerySnapshot> = (q) => q.get()): Promise<Set<string>> {
+  private async liveCoParentUids(ownerUid: string, uids: readonly string[], now: number, read: (q: FirebaseFirestore.Query) => Promise<FirebaseFirestore.QuerySnapshot> = (q) => q.get(), ending: ReadonlySet<string> = new Set()): Promise<Set<string>> {
     const live = new Set<string>();
     for (const uid of uids) {
       if (uid.startsWith("carer:")) continue; // one grant, one carer: never re-granted (its grant is checked by id)
       const snap = await read(this.db.collection("shares").where("ownerUid", "==", ownerUid).where("recipientUid", "==", uid));
-      if (snap.docs.some((d) => { const g = d.data() as ShareGrant; return g.role === "co_parent" && isShareActive(g, now); })) live.add(uid);
+      if (snap.docs.some((d) => { const g = d.data() as ShareGrant; return !ending.has(g.id ?? d.id) && !ending.has(d.id) && g.role === "co_parent" && isShareActive(g, now); })) live.add(uid);
     }
     return live;
   }
@@ -401,9 +418,19 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     let failed = 0;
     for (const d of snap.docs) {
       if (Date.now() >= deadline) break;
-      const v = d.data() as { ownerUid?: unknown; uids?: unknown; grantIds?: unknown; attempts?: unknown };
+      const v = d.data() as { ownerUid?: unknown; uids?: unknown; grantIds?: unknown; attempts?: unknown; readmitUid?: unknown };
       const strings = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string" && !!s) : []);
       try {
+        if (typeof v.readmitUid === "string" && v.readmitUid) {
+          // A failed readmit (server/coParent.ts accept): off the departed record only while the
+          // adult still holds a live co-parent grant (a revoke since keeps them departed).
+          if (typeof v.ownerUid === "string" && v.ownerUid && (await this.liveCoParentUids(v.ownerUid, [v.readmitUid], now)).has(v.readmitUid)) {
+            await this.readmitAdult(v.ownerUid, v.readmitUid);
+          }
+          await d.ref.delete();
+          done += 1;
+          continue;
+        }
         let later: { uids: string[]; grantIds: string[]; at: number } | null = null;
         if (typeof v.ownerUid === "string" && v.ownerUid) {
           // Only what has really ended goes. A grant still live (a revoke that failed after the
@@ -573,7 +600,8 @@ export class FirestoreHouseholdPlanLifecycle implements HouseholdPlanLifecycle {
     const count = leaving.length + unbacked.uids.length;
     if (dryRun) return { adults: count, rewritten: 0 };
     let rewritten = 0;
-    for (const adult of adults) rewritten += await this.removeAdult(ownerUid, adult);
+    // spareLive: an adult who accepts a new grant while the backfill runs is never recorded departed.
+    for (const adult of adults) rewritten += await this.removeAdult(ownerUid, adult, { spareLive: true, now });
     return { adults: count, rewritten };
   }
 }
@@ -688,6 +716,7 @@ export function createHouseholdPlanLifecycle(config: ArborConfig): HouseholdPlan
     queueAdultSweep: (o, a, at) => get().queueAdultSweep(o, a, at),
     clearSweep: (id) => get().clearSweep(id),
     readmitAdult: (o, u) => get().readmitAdult(o, u),
+    queueReadmit: (o, u) => get().queueReadmit(o, u),
     runQueuedSweeps: (n, now, deadline) => get().runQueuedSweeps(n, now, deadline),
     sweepExpiredGrants: (now, n, deadline) => get().sweepExpiredGrants(now, n, deadline),
     reconcileOwner: (o, now, dry) => get().reconcileOwner(o, now, dry),
