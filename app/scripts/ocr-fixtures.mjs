@@ -4,8 +4,7 @@
  * images are drawn from these lines in the browser at run time and are never
  * written to disk.
  *
- * eventTokens: the dates and times the parent needs (must survive, and not
- *              only inside a "[sent …]" chat-stamp marker);
+ * eventTokens: the dates and times the parent needs (must survive);
  * stampTokens: chat message timestamps (reported apart from event times);
  * keywords:    a few words the extract step relies on.
  * style: light (screenshot) · dark (dark-mode screenshot) · chat (bubbles

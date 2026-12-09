@@ -5,15 +5,14 @@
  *    teacher's or another parent's contact never travels with the note;
  *  - dates and times are kept (12.03.2026 10:30, 14-05-2026 10-12 and
  *    2026-05-14 are not phones: a phone starts with 0 or +);
- *  - a chat screenshot's message stamps (markChatStamps) are marked "[sent
- *    19:02]", so a stamp read with a dot ("19.02") never passes for a date;
+ *  - a chat screenshot's message stamps read with a dot ("19.02") are
+ *    written as times ("19:02", timeStamps), so they never pass for a date;
  *  - spaces are collapsed per line, empty lines dropped;
  *  - the text is capped at the textarea's 4000 characters (`truncated`).
  */
 export const NOTE_TEXT_MAX = 4000;
 export const PHONE_MARK = { en: "[phone removed]", he: "[טלפון הוסר]" } as const;
 export const EMAIL_MARK = { en: "[email removed]", he: "[מייל הוסר]" } as const;
-export const SENT_MARK = { en: "sent", he: "נשלח" } as const;
 
 const BIDI = /[‎‏‪-‮⁦-⁩؜﻿]/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -60,21 +59,19 @@ const STAMP_NEAR_MINUTES = 10;
 /**
  * A chat screenshot prints the message time at the end of each bubble, and
  * the reader puts it at the end of the line or on a line of its own ("Forms
- * due back by 12.03.2026 18.43", "…ליום שלישי 17:00 19.02", "19:05"). A
- * line-closing time is a stamp when it is itself off the five-minute grid
- * and within ten minutes of an anchor: a line-closing time that cannot be a
- * date (written with a colon, or minutes over 12: "18.43", "19:05"), is off
- * the grid (a timetable says 17:00, 17:45) and has a second line-closing time
- * within ten minutes. A stamp becomes "[sent 19:02]": kept for the parent to
- * see, never a date. An event time on the grid is never relabelled, even when
- * it wraps to the end of a line beside a stamp ("pickup is at 13:10" next to
- * "… meeting 13:04"): the extract step must read it as the event's time. A
- * dotted one that cannot be a date ("18.45" beside "18:43") is only written
- * as a time, "18:45", whether it was a stamp or the event's time.
- * Anything else (a timetable, a dd.mm date such as "עד 20.03", an event time
- * far from the stamps, a lone "Meeting moved to 18:43") is left as read.
+ * due back by 12.03.2026 18.43", "…ליום שלישי 17:00 19.02", "19:05"). An
+ * anchor is a line-closing time that cannot be a date (written with a colon,
+ * or minutes over 12: "18.43", "19:05"), is off the five-minute grid (a
+ * timetable says 17:00, 17:45) and has a second line-closing time within ten
+ * minutes. A dotted time within ten minutes of an anchor is written as a time
+ * ("19.02" → "19:02"), so a stamp never reaches extract as a date.
+ * Nothing is ever labelled a message stamp: a plain note's off-grid times look
+ * the same ("Bus 1 departs 07:42", "Bus 2 departs 07:48"), and an event time
+ * labelled as a stamp would be lost from the plan. The parent decides.
+ * Anything else (a timetable, a dd.mm date such as "עד 20.03", a dotted grid
+ * time that may be a date, a lone "Meeting moved to 18:43") is left as read.
  */
-const markChatStamps = (lines: string[], lang: "en" | "he") => {
+const timeStamps = (lines: string[]) => {
   const times = lines.map((line) => {
     const m = line.match(TRAILING_TIME);
     if (!m) return null;
@@ -90,8 +87,7 @@ const markChatStamps = (lines: string[], lang: "en" | "he") => {
   return lines.map((line, i) => {
     const t = times[i];
     if (!t || !anchors.some((a) => near(a.at, t.at))) return line;
-    if (t.offGrid) return line.replace(TRAILING_TIME, `[${SENT_MARK[lang]} ${t.text}]`);
-    return t.notDate ? line.replace(TRAILING_TIME, t.text) : line;
+    return t.offGrid || t.notDate ? line.replace(TRAILING_TIME, t.text) : line;
   });
 };
 
@@ -102,7 +98,7 @@ export function normaliseNoteText(raw: string, lang: "en" | "he" = "en"): { text
     .split("\n")
     .map((line) => maskPhones(line.replace(EMAIL, EMAIL_MARK[lang]), PHONE_MARK[lang]).replace(/[ \t ]+/g, " ").trim())
     .filter((line) => line.length > 0);
-  const text = markChatStamps(lines, lang).join("\n");
+  const text = timeStamps(lines).join("\n");
   if (text.length <= NOTE_TEXT_MAX) return { text, truncated: false };
   const cut = text.slice(0, NOTE_TEXT_MAX);
   const lastBreak = cut.lastIndexOf("\n");

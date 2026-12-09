@@ -43,32 +43,35 @@ describe("normaliseNoteText", () => {
       expect(normaliseNoteText(kept, "he").text).toBe(kept);
     }
   });
-  it("marks a chat screenshot's message stamps as sent times, so a dotted stamp never reads as a date, and leaves timetables alone", () => {
+  it("writes a chat screenshot's dotted stamps as times, so a stamp never reads as a date, and leaves timetables alone", () => {
     expect(normaliseNoteText("Reminder: swimming moves to Tuesday 17:00\nForms due back by 12.03.2026 18.43\nBring goggles and a towel 18.45").text)
-      .toBe("Reminder: swimming moves to Tuesday 17:00\nForms due back by 12.03.2026 [sent 18:43]\nBring goggles and a towel 18:45");
+      .toBe("Reminder: swimming moves to Tuesday 17:00\nForms due back by 12.03.2026 18:43\nBring goggles and a towel 18:45");
     // As the Hebrew chat fixture reads: stamps on their own lines, a dd.mm date closing a line.
-    // A stamp on the five-minute grid (19:05) stays a plain time: it could as well be the event's time.
     expect(normaliseNoteText("תזכורת: חוג שחייה עובר ליום שלישי 17:00 19.02\nטופס הסכמה עד 12.03\n19:05\nלהביא מגבת ומשקפת\n19:07", "he").text)
-      .toBe("תזכורת: חוג שחייה עובר ליום שלישי 17:00 [נשלח 19:02]\nטופס הסכמה עד 12.03\n19:05\nלהביא מגבת ומשקפת\n[נשלח 19:07]");
+      .toBe("תזכורת: חוג שחייה עובר ליום שלישי 17:00 19:02\nטופס הסכמה עד 12.03\n19:05\nלהביא מגבת ומשקפת\n19:07");
     // A timetable (times on the five-minute grid), dd.mm dates closing lines, or one line ending with a time, is left as read.
     for (const kept of ["Ballet 17:00\nSwimming 17:45\nChoir 18.30", "Meeting moved to 18:43", "חוג 16.10\nציור 17.20", "אסיפת הורים ביום שני 23.03\nבשעה 18:00 בכיתה\nנא לאשר הגעה עד 20.03", "Trip 14.06\nForms by 14.05\nPay by 14.03"]) {
       expect(normaliseNoteText(kept).text).toBe(kept);
     }
-    // An event time far from the stamps stays a time.
-    expect(normaliseNoteText("Pickup 15:00\nok 18:42\nthanks 18:44").text).toBe("Pickup 15:00\nok [sent 18:42]\nthanks [sent 18:44]");
   });
-  it("never relabels an event time on the five-minute grid as a sent stamp, even when it wraps to the end of a line beside one", () => {
-    expect(normaliseNoteText("Early dismissal today, pickup is at 13:10\nbecause of the staff meeting 13:04").text)
-      .toBe("Early dismissal today, pickup is at 13:10\nbecause of the staff meeting [sent 13:04]");
-    expect(normaliseNoteText("Tomorrow the bus leaves at\n08:00\nPlease be on time 07:56").text)
-      .toBe("Tomorrow the bus leaves at\n08:00\nPlease be on time [sent 07:56]");
-    expect(normaliseNoteText("Pickup changed to 13:15\nThanks 13:18").text).toBe("Pickup changed to 13:15\nThanks [sent 13:18]");
-    // A dotted grid time beside a stamp is written as a time, never as a sent stamp or a date.
-    expect(normaliseNoteText("Pickup is at 13.15\nThanks 13:18").text).toBe("Pickup is at 13:15\nThanks [sent 13:18]");
-    expect(normaliseNoteText("יציאה מוקדמת היום, האיסוף בשעה 13:10\nבגלל ישיבת צוות 13:04", "he").text)
-      .toBe("יציאה מוקדמת היום, האיסוף בשעה 13:10\nבגלל ישיבת צוות [נשלח 13:04]");
-    expect(normaliseNoteText("האוטובוס יוצא מחר בשעה\n08:00\nנא להגיע בזמן 07:56", "he").text)
-      .toBe("האוטובוס יוצא מחר בשעה\n08:00\nנא להגיע בזמן [נשלח 07:56]");
+  it("never labels a time as a message stamp, so a plain note's off-grid event times stay event times", () => {
+    // Off-grid transport times on a school note look like chat stamps; labelling them would drop the departure from the plan.
+    for (const [raw, lang] of [
+      ["Bus 1 departs 07:42\nBus 2 departs 07:48", "en"],
+      ["leave 08:12\nback 08:17", "en"],
+      ["הסעה א׳ יוצאת 07:42\nהסעה ב׳ יוצאת 07:48", "he"],
+      ["Early dismissal today, pickup is at 13:10\nbecause of the staff meeting 13:04", "en"],
+      ["Tomorrow the bus leaves at\n08:00\nPlease be on time 07:56", "en"],
+      ["האוטובוס יוצא מחר בשעה\n08:00\nנא להגיע בזמן 07:56", "he"],
+    ] as const) {
+      const out = normaliseNoteText(raw, lang).text;
+      expect(out).toBe(raw);
+      expect(out).not.toMatch(/\[(?:sent|נשלח)/);
+    }
+    // Dotted off-grid bus times beside each other are written as times, never left date-shaped or labelled.
+    expect(normaliseNoteText("הסעה א׳ יוצאת 07.42\nהסעה ב׳ יוצאת 07.48", "he").text).toBe("הסעה א׳ יוצאת 07:42\nהסעה ב׳ יוצאת 07:48");
+    // A dotted grid time beside a stamp is written as a time, never as a date.
+    expect(normaliseNoteText("Pickup is at 13.15\nThanks 13:18").text).toBe("Pickup is at 13:15\nThanks 13:18");
   });
   it("collapses spaces and drops empty lines", () => {
     expect(normaliseNoteText("  Bring   a hat \r\n\r\n\n  Pay 20  ").text).toBe("Bring a hat\nPay 20");
