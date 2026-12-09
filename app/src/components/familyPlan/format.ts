@@ -2,7 +2,7 @@
  * Family plan v1 — day, time and adult labels in the reader's language
  * (explicit locale, never the browser's: components/dateFormat.guard).
  */
-import { parseDay, startMs, type FamilyPlanAdult, type FamilyPlanDate } from "../../lib/familyPlan/model";
+import { FORMER_ADULT_UID, parseDay, startMs, type FamilyPlanAdult, type FamilyPlanDate } from "../../lib/familyPlan/model";
 import { fmtDayTimeV10, fmtDayV10, fmtTimeV10 } from "../../lib/formatDate";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 
@@ -61,12 +61,17 @@ export function daysFrom(today: string, day: string): number {
  * part of their sign-in email before the @ (the family already knows them by
  * it; Arbor does not hold display names for co-parents).
  */
-export function adultLabel(adult: Pick<FamilyPlanAdult, "uid" | "email"> | null | undefined, meUid: string, c: FamilyPlanCopy, midSentence = false): string {
+export function adultLabel(adult: (Pick<FamilyPlanAdult, "uid" | "email"> & { role?: FamilyPlanAdult["role"] }) | null | undefined, meUid: string, c: FamilyPlanCopy, midSentence = false): string {
   if (!adult) return c.nobodyYet;
   if (adult.uid === meUid) return midSentence ? c.youMid : c.you;
   const local = (adult.email ?? "").split("@")[0];
-  return local ? local.charAt(0).toLocaleUpperCase() + local.slice(1) : c.coParent;
+  if (local) return local.charAt(0).toLocaleUpperCase() + local.slice(1);
+  // H05 S3: a carer who left the plan keeps only the role (uid ""), never "Co-parent".
+  if (adult.uid === FORMER_ADULT_UID && adult.role === "carer") return midSentence ? c.formerCarer : capitalize(c.formerCarer);
+  return c.coParent;
 }
+
+const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 /** One initial for the adult's avatar. */
 export function adultInitial(label: string): string {

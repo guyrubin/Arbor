@@ -63,8 +63,9 @@ export function planCounts(items: readonly FamilyPlanDate[]): PlanCounts {
 
 /** Whose the date is for a clash: the adult who has it, else the adult asked (an ask is a claim on their time). */
 export function responsibleUid(item: FamilyPlanDate): string | null {
-  if (item.holder) return item.holder.uid;
-  if (item.request?.status === "asked") return item.request.toUid;
+  // H05 S3: an adult who left (uid "") is nobody's time: never a clash between two of their old dates.
+  if (item.holder) return item.holder.uid || null;
+  if (item.request?.status === "asked") return item.request.toUid || null;
   return null;
 }
 

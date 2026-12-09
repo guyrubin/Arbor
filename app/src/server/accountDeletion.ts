@@ -4,6 +4,8 @@ import { getStorage } from "firebase-admin/storage";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import type { ArborConfig } from "../config/env.js";
 import { logger } from "./logger.js";
+import { ADULT_SWEEPS_COLLECTION, departingAdultOf, removeAdultsOrQueue, FirestoreHouseholdPlanLifecycle, type HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
+import type { ShareGrant } from "../sharing/shares.js";
 import { ERASED_CHILDREN_COLLECTION, LEGACY_FAMILY_ID, familyIdOfMembership, type EraseStanding } from "../families/familyService.js";
 
 /**
@@ -51,7 +53,7 @@ export interface DeletionOps {
   aiQuota: (uid: string) => Promise<{ deleted: number; note?: string }>;
   consultRequests: (uid: string) => Promise<number>;
   waitlist: (email: string | null) => Promise<{ deleted: number; note?: string }>;
-  shares: (uid: string, email: string | null) => Promise<number>;
+  shares: (uid: string, email: string | null) => Promise<number | { deleted: number; note?: string }>;
   childData: (uid: string) => Promise<{ deleted: number; note?: string }>;
   families: (uid: string) => Promise<{ deleted: number; note?: string }>;
   /** B-DATA-01: the weekly-digest mailing consent `digestOptIn/{uid}` (holds the email). */
@@ -193,6 +195,8 @@ export interface FirestoreDeletionStores {
   pushTokensRemove: (uid: string) => Promise<void>;
   /** B-DATA-01: DigestOptInStore.remove — the same delete DELETE /digest/email-optin runs. */
   digestOptInRemove: (uid: string) => Promise<void>;
+  /** H05 S3: the household plan's writer (default: Firestore on the same database). */
+  householdPlan?: HouseholdPlanLifecycle;
 }
 
 export function createFirestoreDeletionOps(
@@ -278,12 +282,57 @@ export function createFirestoreDeletionOps(
     },
 
     async shares(uid, email) {
+      // H05 S3 (ii): before the grants this adult RECEIVED go, every owner who let them in
+      // forgets them in the household plan (uid, email, usual-week line; past dates keep the
+      // role). One owner's failure is queued for a later run (householdAdultSweeps) and never
+      // aborts the deletion; if even the queue fails, this class fails BEFORE any grant is
+      // deleted, so the retry still finds the owners.
+      const received = new Map<string, ShareGrant>();
+      for (const snap of await Promise.all([
+        db.collection("shares").where("recipientUid", "==", uid).get(),
+        ...(email ? [db.collection("shares").where("recipientEmail", "==", email.toLowerCase()).get()] : []),
+      ])) for (const d of snap.docs) { const g = d.data() as ShareGrant; if (g && g.ownerUid && g.ownerUid !== uid) received.set(d.ref.id, { ...g, id: g.id ?? d.ref.id }); }
+      const byOwner = new Map<string, ShareGrant[]>();
+      for (const g of received.values()) byOwner.set(g.ownerUid, [...(byOwner.get(g.ownerUid) ?? []), g]);
+      const lifecycle = stores.householdPlan ?? new FirestoreHouseholdPlanLifecycle(db);
+      let rewritten = 0;
+      let queued = 0;
+      // Queued removals (householdAdultSweeps): this account's own household goes whole with
+      // userTree, so the removals queued for it go now (a late run would otherwise write into the
+      // deleted tree, and the records hold other adults' uids). A removal queued to take THIS adult
+      // off another owner's plan is run now and its record deleted; one that fails again stays,
+      // since only it still takes the adult off that plan.
+      const sweeps = db.collection(ADULT_SWEEPS_COLLECTION);
+      const ownSweeps = await deleteByQuery(db, sweeps.where("ownerUid", "==", uid));
+      for (const d of (await sweeps.where("uids", "array-contains", uid).get()).docs) {
+        const v = d.data() as { ownerUid?: unknown; uids?: unknown; grantIds?: unknown };
+        const strings = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string" && !!y) : []);
+        if (typeof v.ownerUid !== "string" || !v.ownerUid || v.ownerUid === uid) { await d.ref.delete(); continue; }
+        try {
+          rewritten += await lifecycle.removeAdult(v.ownerUid, { uids: strings(v.uids), grantIds: strings(v.grantIds) });
+          await d.ref.delete();
+        } catch {
+          queued += 1;
+        }
+      }
+      for (const [ownerUid, grants] of byOwner) {
+        const adult = departingAdultOf(grants);
+        const r = await removeAdultsOrQueue(lifecycle, ownerUid, [{ uids: [...new Set([uid, ...adult.uids])], grantIds: adult.grantIds }]);
+        rewritten += r.rewritten;
+        queued += r.queued;
+      }
       let count = await deleteByQuery(db, db.collection("shares").where("ownerUid", "==", uid));
       if (email) {
         // Grants where this user is the RECIPIENT — deleting revokes their access.
         count += await deleteByQuery(db, db.collection("shares").where("recipientEmail", "==", email.toLowerCase()));
       }
-      return count;
+      // H05 S3: an accepted grant whose recipient email changed since is still this adult's.
+      count += await deleteByQuery(db, db.collection("shares").where("recipientUid", "==", uid));
+      const notes = [
+        ...(byOwner.size || rewritten || queued ? [`${byOwner.size} household plan(s) cleared of this adult (${rewritten} row(s))${queued ? `; ${queued} queued for retry` : ""}`] : []),
+        ...(ownSweeps ? [`${ownSweeps} queued household removal(s) of this account's plan deleted`] : []),
+      ];
+      return notes.length ? { deleted: count + ownSweeps, note: notes.join("; ") } : count;
     },
 
     async childData(uid) {

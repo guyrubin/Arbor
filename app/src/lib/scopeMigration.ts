@@ -6,7 +6,8 @@
 import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, firebaseEnabled } from "./firebase";
 import { defaultChildProfile } from "../initialData";
-import { ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, erasedUnlisted, householdAfterChildErase, isErased, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
+import { DEPARTED_ADULTS_DOC, parseDeparted, withoutDeparted, type DepartedAdults } from "./familyPlan/model";
+import { ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, accountHomeKey, addErased, changedAtOf, erasedRecordAt, erasedUnlisted, householdAfterChildErase, isErased, mergeMarkers, parseErased, parseMarker, pruneErased, resolveCarryWrite, rowsWithoutErased, serializeMarker, withoutErased, type CarryDecision, type CarryOp, type ErasedChildren, type Row, type ScopeMarker } from "./scopeHomes";
 
 export * from "./scopeHomes";
 
@@ -217,8 +218,12 @@ export async function carryWrite<T extends Row>(
       // The erase record, read in the same transaction: an erase that commits before this write
       // makes it re-run, so the carry always sees an erase that ran before it lands.
       const erasedSnap = await tx.get(erasedRef(uid));
+      // H05 S3: and the departed-adults record: a carried or merged old copy never brings back
+      // an adult who left the household (the household plan only).
+      const departedSnap = name === HOUSEHOLD_PLAN_COLLECTION ? await tx.get(departedRef(uid)) : null;
       const current = snap.exists() ? ({ ...(snap.data() as object), id } as T) : null;
-      const d = resolveCarryWrite(op, current, changedAt, merge, parseErased(erasedSnap.exists() ? erasedSnap.data() : null), from);
+      let d = resolveCarryWrite(op, current, changedAt, merge, parseErased(erasedSnap.exists() ? erasedSnap.data() : null), from);
+      if (d.action === "set" && departedSnap) d = { ...d, row: withoutDeparted(d.row as T, parseDeparted(departedSnap.exists() ? departedSnap.data() : null)) };
       if (d.action === "set") tx.set(ref, d.row as Record<string, unknown>);
       else if (d.action === "delete") tx.delete(ref);
       return d;
@@ -339,7 +344,96 @@ export function knownErased(uid: string): ErasedChildren {
  * as in the sandbox (sandboxRowsWithoutErased): the parent's new dates for it are stored.
  */
 export function householdRowForWrite<T extends Row>(uid: string, row: T, listed?: readonly string[] | null): T | null {
-  return withoutErased(row, erasedUnlisted(knownErased(uid), listed));
+  const kept = withoutErased(row, erasedUnlisted(knownErased(uid), listed));
+  // H05 S3: and without an adult who left the household (the live departed record): an Undo,
+  // an Ask sheet or an edit made from an older copy never writes them back.
+  return kept ? withoutDeparted(kept, knownDeparted(uid)) : kept;
+}
+
+/* ── H05 S3: the departed-adults record (lib/familyPlan/model.ts withoutDeparted) ─────────── */
+
+const departedRef = (uid: string) => doc(db!, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`, DEPARTED_ADULTS_DOC);
+type LiveDeparted = { record: DepartedAdults; received: boolean; refs: number; stop: () => void; subscribers: Set<(record: DepartedAdults) => void> };
+const liveDeparted = new Map<string, LiveDeparted>();
+
+/** Start (or join) the owner's live departed-adults listener (one per owner, shared). Returns the leave function. */
+export function watchDeparted(uid: string, onChange?: (record: DepartedAdults) => void): () => void {
+  if (!remoteActive(uid)) return () => {};
+  let entry = liveDeparted.get(uid);
+  if (entry) entry.refs += 1;
+  else {
+    const fresh: LiveDeparted = { record: {}, received: false, refs: 1, stop: () => {}, subscribers: new Set() };
+    liveDeparted.set(uid, fresh);
+    entry = fresh;
+    fresh.stop = onSnapshot(departedRef(uid), (snap) => {
+      fresh.record = parseDeparted(snap.exists() ? snap.data() : null);
+      fresh.received = true;
+      for (const s of [...fresh.subscribers]) s(fresh.record);
+    }, () => {});
+  }
+  const held = entry;
+  if (onChange) {
+    held.subscribers.add(onChange);
+    if (held.received) onChange(held.record);
+  }
+  let left = false;
+  return () => {
+    if (left) return;
+    left = true;
+    if (onChange) held.subscribers.delete(onChange);
+    held.refs -= 1;
+    if (held.refs > 0) return;
+    held.stop();
+    if (liveDeparted.get(uid) === held) liveDeparted.delete(uid);
+  };
+}
+
+/** The departed record this device holds now for `uid` (empty before its first answer). */
+export function knownDeparted(uid: string): DepartedAdults {
+  return liveDeparted.get(uid)?.record ?? {};
+}
+
+/** Each departed heal this session, by account, collection, row and write time (never loops). */
+const departedHealed = new Set<string>();
+
+/**
+ * H05 S3 self-heal: a reader holding the live departed record rewrites each household row that
+ * names a departed adult again (a stale device's write), in a transaction that re-reads the row
+ * and the record. At most once per (row, write time) per session; a failure or "nothing to do"
+ * is forgotten so a later read tries again. Returns the ids it rewrote.
+ */
+export async function healDepartedRows<T extends Row>(uid: string, name: string, rows: readonly T[], record: Readonly<DepartedAdults>): Promise<string[]> {
+  if (!remoteActive(uid) || Object.keys(record).length === 0) return [];
+  const changedAt = changedAtOf(name);
+  const done: string[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || withoutDeparted(row, record) === row) continue;
+    const key = `${uid}\u0000${name}\u0000${row.id}\u0000${changedAt(row) ?? ""}`;
+    if (departedHealed.has(key)) continue;
+    departedHealed.add(key);
+    try {
+      const ref = doc(db!, `users/${uid}/${name}`, row.id);
+      const wrote = await runTransaction(db!, async (tx) => {
+        const snap = await tx.get(ref);
+        const recordSnap = await tx.get(departedRef(uid));
+        if (!snap.exists()) return false;
+        const stored = { ...(snap.data() as object), id: row.id } as T;
+        const kept = withoutDeparted(stored, parseDeparted(recordSnap.exists() ? recordSnap.data() : null));
+        if (kept === stored) return false;
+        tx.set(ref, kept as Record<string, unknown>);
+        return true;
+      });
+      if (wrote) done.push(row.id); else departedHealed.delete(key);
+    } catch {
+      departedHealed.delete(key);
+    }
+  }
+  return done;
+}
+
+/** Tests only: forget this session's departed heals. */
+export function _resetDepartedHeals(): void {
+  departedHealed.clear();
 }
 
 /**

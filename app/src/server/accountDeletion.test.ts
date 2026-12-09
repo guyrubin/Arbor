@@ -286,6 +286,68 @@ describe("B-DATA-01 · digestOptIn and retentionRollups die with the account", (
     expect(fake.docs.has("offerRedemptions/uid-y")).toBe(true);
   });
 
+  it("H05 S3 (ii): before an adult's received grants go, each owner's household plan forgets them; one owner's failure is queued, never aborting", async () => {
+    const config = createTestConfig({ memoryAdapter: "firestore" });
+    fake.docs.set("shares/g1", { id: "g1", ownerUid: "owner-1", childId: "kid-a", role: "co_parent", recipientEmail: "co@example.test", recipientUid: "co-1" });
+    fake.docs.set("shares/g2", { id: "g2", ownerUid: "owner-2", childId: "kid-b", role: "carer", recipientEmail: "co@example.test", recipientUid: "co-1" });
+    fake.docs.set("shares/g3", { id: "g3", ownerUid: "owner-3", childId: "kid-c", role: "co_parent", recipientEmail: "other@example.test", recipientUid: "other" });
+    const removed: Array<[string, unknown]> = [];
+    const queued: string[] = [];
+    const ops = createFirestoreDeletionOps(config, {
+      eraseChild: async () => 0, mayEraseChild: async () => false, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined,
+      householdPlan: {
+        recordChildErase: async () => undefined,
+        eraseChild: async () => ({ householdPlanDates: 0, legacyPlanDates: 0 }),
+        removeAdult: async (owner, adult) => { if (owner === "owner-2") throw new Error("synthetic"); removed.push([owner, adult]); return 2; },
+        queueAdultSweep: async (owner) => { queued.push(owner); },
+        clearSweep: async () => undefined,
+        readmitAdult: async () => undefined,
+        queueReadmit: async () => undefined,
+        runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
+        sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
+        reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
+      },
+    });
+    const result = await ops.shares("co-1", "co@example.test");
+    expect(removed).toEqual([["owner-1", { uids: ["co-1"], grantIds: ["g1"] }]]);
+    expect(queued).toEqual(["owner-2"]);
+    expect(result).toMatchObject({ deleted: 2, note: expect.stringMatching(/2 household plan\(s\) cleared.*1 queued/) });
+    expect(fake.docs.has("shares/g1") || fake.docs.has("shares/g2")).toBe(false);
+    expect(fake.docs.has("shares/g3")).toBe(true);
+  });
+
+  it("H05 S3: queued household removals of the deleted account's plan go; one taking the adult off another plan runs and goes, or stays if it fails again", async () => {
+    const config = createTestConfig({ memoryAdapter: "firestore" });
+    fake.docs.set("householdAdultSweeps/own", { ownerUid: "owner-gone", uids: ["co-x"], grantIds: ["gx"], queuedAt: "2026-12-01T09:00:00.000Z" });
+    fake.docs.set("householdAdultSweeps/names-ok", { ownerUid: "owner-5", uids: ["owner-gone"], grantIds: ["g5"], queuedAt: "2026-12-01T09:00:00.000Z" });
+    fake.docs.set("householdAdultSweeps/names-fail", { ownerUid: "owner-6", uids: ["owner-gone"], grantIds: ["g6"], queuedAt: "2026-12-01T09:00:00.000Z" });
+    fake.docs.set("householdAdultSweeps/other", { ownerUid: "owner-7", uids: ["someone"], grantIds: ["g7"], queuedAt: "2026-12-01T09:00:00.000Z" });
+    const removed: Array<[string, unknown]> = [];
+    const ops = createFirestoreDeletionOps(config, {
+      eraseChild: async () => 0, mayEraseChild: async () => false, pushTokensRemove: async () => undefined, digestOptInRemove: async () => undefined,
+      householdPlan: {
+        recordChildErase: async () => undefined,
+        eraseChild: async () => ({ householdPlanDates: 0, legacyPlanDates: 0 }),
+        removeAdult: async (owner, adult) => { if (owner === "owner-6") throw new Error("synthetic"); removed.push([owner, adult]); return 1; },
+        queueAdultSweep: async () => undefined,
+        clearSweep: async () => undefined,
+        readmitAdult: async () => undefined,
+        queueReadmit: async () => undefined,
+        runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
+        sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
+        reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
+      },
+    });
+    const result = await ops.shares("owner-gone", null);
+    expect(fake.docs.has("householdAdultSweeps/own")).toBe(false);
+    expect(removed).toEqual([["owner-5", { uids: ["owner-gone"], grantIds: ["g5"] }]]);
+    expect(fake.docs.has("householdAdultSweeps/names-ok")).toBe(false);
+    expect(fake.docs.has("householdAdultSweeps/names-fail")).toBe(true); // still the only thing taking them off owner-6's plan
+    expect(fake.docs.has("householdAdultSweeps/other")).toBe(true);
+    expect(result).toMatchObject({ deleted: 1, note: expect.stringMatching(/1 queued for retry.*1 queued household removal/) });
+    for (const id of ["names-fail", "other"]) fake.docs.delete(`householdAdultSweeps/${id}`);
+  });
+
   it("api.ts wires the digest store's remove into the deletion ops", () => {
     const api = readFileSync(resolve(__dirname, "../routes/api.ts"), "utf8");
     expect(api).toContain("digestOptInRemove: (u) => digestOptIns.remove(u),");
