@@ -530,6 +530,7 @@ function judge(c, cell, f, lang) {
   return [...core, ...fail];
 }
 
+const innerHeightOf = (cell) => cell.h ?? 900;
 // ── Interactions that prove the structure is operable (primary + keyboard cells).
 async function operate(page, c, cell, root, f, lang, rec) {
   const fail = [];
@@ -556,6 +557,12 @@ async function operate(page, c, cell, root, f, lang, rec) {
       const insp = rootStill ? await root.evaluate(inspect, { lang, itemsSel: c.params?.items, inspectorSel: c.params?.inspector, crumbsSel: c.params?.crumbs, figureSel: c.params?.figure, edgeLabelSel: c.params?.edgeLabel }).catch(() => null) : null;
       rec.operated.push(`${cell.keyboard ? 'keyboard ' : ''}select "${label}"`);
       if (now === false && !(insp?.items?.selectedLabel ?? '').toLowerCase().startsWith(label.toLowerCase().slice(0, 12))) fail.push(`selecting "${label}" did not mark it selected`);
+      // Phone drill-in: the selection may replace the list with its inspector (with a way back). Accept that when
+      // the inspector named in the registry is on screen and names the selected object.
+      if (c.params?.inspector && !insp?.inspector) {
+        const drill = await page.locator(c.params.inspector).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { text: e.innerText, top: r.top, h: r.height }; }).catch(() => null);
+        if (drill && drill.h > 0 && drill.top < innerHeightOf(cell) && drill.text.toLowerCase().includes(label.toLowerCase().slice(0, 16))) { rec.operated.push(`drill-in inspector for "${label}"`); done = true; continue; }
+      }
       if (insp && !insp.inspector) fail.push(`after selecting "${label}" no inspector shows it`);
       else if (insp && label && !(insp.inspector?.text ?? '').toLowerCase().includes(label.toLowerCase().slice(0, 16))) fail.push(`inspector did not follow the selection to "${label}"`);
       done = true;

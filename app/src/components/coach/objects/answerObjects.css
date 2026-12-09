@@ -23,7 +23,7 @@
 .aobj-kind { text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
 .aobj-state { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink-soft); font-weight: 600; letter-spacing: 0; text-transform: none; }
 .aobj-title { font-size: 15px; font-weight: 800; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.aobj-what { font-size: 12px; line-height: 1.35; color: var(--arbor-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aobj-what { font-size: 12px; line-height: 1.35; color: var(--arbor-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .aobj-go { color: var(--arbor-muted); }
 
 .aobj-card[data-kind="learn"] { --aobj-soft: var(--arbor-lav-soft); --aobj-ink: var(--arbor-lav-ink); }

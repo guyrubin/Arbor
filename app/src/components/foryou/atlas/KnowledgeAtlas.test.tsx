@@ -44,7 +44,7 @@ describe("Knowledge map — R1", () => {
     expect(person).toBeGreaterThan(html.indexOf('data-testid="atlas-layer-child"'));
     for (const id of ["state", "emotion", "cognition", "identity", "relation"]) expect(html).toContain(`data-testid="atlas-figure-link-${id}"`);
     // the drawing is decorative; the links are a real list
-    expect(html).toMatch(/<svg class="atl-fig-svg"[^>]*aria-hidden="true"/);
+    expect(html).toMatch(/<svg class="atl-fig-svg"[^>]*role="img"[^>]*aria-label="[^"]+"/);
     expect(html).toContain(`<ol class="atl-fig-list" aria-label="${ATLAS_COPY.en.person.listTitle}"`);
   });
 
