@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFamilyPlanPrivacy, MAX_OTHER_CHILD_NAMES } from "./householdRedaction.js";
 import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
-import { messageLines } from "./familyPlanExtract.js";
+import { messageLines, uncutMessageLines } from "./familyPlanExtract.js";
 
 // Synthetic names only.
 const reply = (titles: string[], quotes?: string[]) => ({ familyPlanItems: titles.map((title, i) => ({ line: i + 1, quote: quotes?.[i] ?? "q", kind: "event", title, date: "", time: "" })) });
@@ -367,27 +367,60 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(p.lines).toEqual(["[Child B] and JxRx: trip", "[Child C] swims"]);
   });
 
-  // Round 10.
-  it("hides the first letters of a sibling's name left at the end of a line cut at its limit", () => {
-    const lead = "x".repeat(372) + " parents of Dan, Tom ";
-    const one = messageLines(lead + "Alexandra, thank you!")[0];
-    const two = messageLines("y".repeat(393) + " Ana Maria came")[0];
-    expect(one.endsWith("Tom Alexand")).toBe(true);
-    const p = createFamilyPlanPrivacy("Noa", ["Alexandra", "Ana Maria"], [one, two, "Noa trip"]);
+  // Rounds 10–11: a name the LINE_MAX cut splits is read from the uncut line and hidden whole.
+  /** What the route passes: the cut lines and the same lines uncut. */
+  const read = (selected: string | undefined, others: string[], text: string) =>
+    createFamilyPlanPrivacy(selected, others, messageLines(text), uncutMessageLines(text));
+  const pad = (n: number) => "x".repeat(n);
+
+  it("hides a sibling's name the line cut splits, and maps a quote across it back to the cut line", () => {
+    const text = pad(372) + " parents of Dan, Tom Alexandra, thank you!\n" + pad(393) + " Ana Maria came\nNoa trip";
+    const lines = messageLines(text);
+    expect(lines[0].endsWith("Tom Alexand")).toBe(true);
+    const p = read("Noa", ["Alexandra", "Ana Maria"], text);
     expect(p.household).toBe(true);
-    expect(sent(p)).not.toMatch(/Alexan|Ana M/u);
-    expect(p.lines[0].endsWith("[Child B]")).toBe(true);
+    expect(sent(p)).not.toMatch(/Alexan|Ana M|thank/u);
+    expect(p.lines[0].endsWith("Tom [Child B]")).toBe(true);
     expect(p.lines[1].endsWith("[Child C]")).toBe(true);
-    // A quote across the hidden tail maps back to the parent's words.
     const q = p.lines[0].slice(p.lines[0].lastIndexOf("Tom"));
-    expect(p.restoreReply({ familyPlanItems: [{ line: 1, quote: q, kind: "note", title: "Thanks", date: "", time: "" }] }).familyPlanItems[0].quote).toBe(one.slice(one.lastIndexOf("Tom")));
+    expect(p.restoreReply({ familyPlanItems: [{ line: 1, quote: q, kind: "note", title: "Thanks", date: "", time: "" }] }).familyPlanItems[0].quote).toBe("Tom Alexand");
   });
 
-  it("leaves a line under the limit alone, and a cut tail that is not a household name", () => {
-    const short = createFamilyPlanPrivacy("Noa", ["Alexandra"], ["Tom Alexand trip", "Noa"]);
-    expect(short.household).toBe(false);
-    const cut = messageLines("z".repeat(393) + " Bob Rober")[0];
-    expect(createFamilyPlanPrivacy("Noa", ["Alexandra"], [cut, "Noa"]).household).toBe(false);
+  it.each([
+    ["an email earlier on the line", "Write to teacher.long.address@school-example.org about it. " + pad(335) + " Alexander brings lunch", ["Alexander"], "Alexa"],
+    ["a Hebrew prefix", "הטיול ביום שלישי. " + pad(376) + " ולאביגיל יש חוג", ["אביגיל"], "לאבי"],
+    ["a cut after the first word of a two-word name", "Trip on 12 Dec. " + pad(379) + " Ana Maria brings hats", ["Ana Maria"], "Ana"],
+    ["a sibling whose name starts with the selected child's", "Trip on 12 Dec. " + pad(370) + " Noa Alexander brings hats", ["Noa Alexander"], "Alexand"],
+  ])("hides a split name with %s", (_case, text, others, part) => {
+    expect(messageLines(text)[0].length).toBe(400);
+    expect(uncutMessageLines(text)[0].length).toBeGreaterThan(400);
+    const p = read("Noa", others, text + "\nNoa swims");
+    expect(p.household).toBe(true);
+    expect(p.lines[0]).toMatch(/\[Child B\]$/u);
+    expect(sent(p)).not.toContain(part);
+    expect(p.lines[0]).not.toMatch(/\[Child A\]\s*$/u);
+  });
+
+  it.each([
+    ["8 am", ["Amy"], pad(392) + " at 8 am, bring towels"],
+    ["money to", ["Tobias"], pad(386) + " send money to the office"],
+    ["לא", ["לאה"], pad(383) + " בשעה 18:00 לא תתקיים בזום"],
+  ])("leaves a whole word at the cut alone (%s) when the sibling is not named", (_w, others, text) => {
+    const p = read("Noa", others, text + "\nNoa swims");
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt("Noa", messageLines(text + "\nNoa swims")));
+  });
+
+  it("leaves a short line alone, and a cut tail that is not a household name", () => {
+    expect(read("Noa", ["Alexandra"], "Tom Alexand trip\nNoa").household).toBe(false);
+    expect(read("Noa", ["Alexandra"], pad(393) + " Bob Roberts came\nNoa").household).toBe(false);
+  });
+
+  it("hides a capital-only sibling stored in lowercase on the output screen, after restore wrote it back", () => {
+    const p = createFamilyPlanPrivacy("Noa", ["mark"], ["Mark's class trip is on Tuesday 15 Dec, Noa stays home"]);
+    const title = p.restoreReply({ familyPlanItems: [{ line: 1, quote: "q", kind: "event", title: "[Child B]'s class trip", date: "", time: "" }] }).familyPlanItems[0].title;
+    expect(title).toBe("mark's class trip");
+    expect(p.hide(title)).toBe("[Child B]'s class trip");
   });
 
   it("matches a name written with a geresh, a curly apostrophe or decomposed accents", () => {

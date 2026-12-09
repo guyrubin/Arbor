@@ -34,7 +34,7 @@
  *    case is a lost suggestion, never another child's name in a title.
  */
 import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
-import { LINE_MAX, TITLE_MAX } from "./familyPlanExtract.js";
+import { TITLE_MAX } from "./familyPlanExtract.js";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /** Siblings the message names that get an alias (one letter is the selected child's). */
@@ -161,7 +161,12 @@ export type FamilyPlanPrivacy = {
   household: boolean;
 };
 
-export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown, lines: readonly string[]): FamilyPlanPrivacy {
+/**
+ * `uncut` is the same lines before the LINE_MAX cut (uncutMessageLines). A name
+ * the cut splits ("Tom Alexand|ra") is then hidden whole: the line the model sees
+ * runs to the end of that name, aliased, and nothing further.
+ */
+export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown, lines: readonly string[], uncut?: readonly string[]): FamilyPlanPrivacy {
   // Main's exact call: the raw selected name, never truncated.
   const single = createRedaction(typeof selectedRaw === "string" ? selectedRaw : undefined);
   const singlePath: FamilyPlanPrivacy = {
@@ -188,24 +193,25 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   const contact = createRedaction(null);
   // Emails and phone numbers first, so a name inside an address never splits it.
-  const cleanLines = lines.map((l) => contact.redact(l));
+  const cutLines = lines.map((l) => contact.redact(l));
   const all = selected ? [selected, ...listed] : listed;
   const isSelected = (i: number) => selected !== null && i === 0;
 
-  /** A sibling candidate that must stay visible (see the contract above). */
-  const rejected = (c: Candidate, text: string, spans: Array<[number, number]>, names: readonly string[]) => {
+  /** A sibling candidate that must stay visible (see the contract above). `restored` text keeps the profile spelling hidden. */
+  const rejected = (c: Candidate, text: string, spans: Array<[number, number]>, names: readonly string[], restored = false) => {
     if (isSelected(c.index)) return false;
     const name = names[c.index];
     if (spans.some(([a, b]) => c.start < b && c.end > a)) return true;
     const token = text.slice(c.start, c.end).toLocaleLowerCase();
     for (let k = 0; k <= c.prefix.length; k++) if (WORD_NAMES.has(token.slice(k))) return true;
+    if (restored && c.spelling === name) return false;
     return CAPITAL_ONLY.has(name.toLocaleLowerCase()) && !startsUpper(c.spelling);
   };
 
   /** The candidates `text` keeps, in the contract's order, never overlapping. */
-  const resolve = (text: string, names: readonly string[]): Candidate[] => {
+  const resolve = (text: string, names: readonly string[], restored = false): Candidate[] => {
     const spans = holidaySpans(text);
-    const found = names.flatMap((n, i) => occurrences(text, n, i)).filter((c) => !rejected(c, text, spans, names));
+    const found = names.flatMap((n, i) => occurrences(text, n, i)).filter((c) => !rejected(c, text, spans, names, restored));
     const mine = found.filter((c) => isSelected(c.index));
     const theirs = found.filter((c) => !isSelected(c.index)).sort((a, b) => (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || (b.end - b.start) - (a.end - a.start) || a.prefix.length - b.prefix.length || a.start - b.start);
     const kept: Candidate[] = [];
@@ -220,44 +226,23 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     return kept.sort((a, b) => a.start - b.start);
   };
 
-  /**
-   * A line cut at LINE_MAX can end in the first letters of a name ("Tom Alexand").
-   * That tail (two letters or more, starting at a word boundary, a strict prefix
-   * of the name) is hidden as the name, after the line's own matches.
-   */
-  const cutTail = (text: string, names: readonly string[], after: number): Candidate | null => {
-    if (text.length < LINE_MAX) return null;
-    for (let start = Math.max(after, text.length - MAX_NAME); start <= text.length - 2; start++) {
-      if (start > 0 && new RegExp(`[${WORD}]`, "u").test(text[start - 1])) continue;
-      const tail = text.slice(start);
-      for (let i = 0; i < names.length; i++) {
-        const name = names[i];
-        if (name.length < 2 || WORD_NAMES.has(tail.toLocaleLowerCase())) continue;
-        if (!isSelected(i) && CAPITAL_ONLY.has(name.toLocaleLowerCase()) && !startsUpper(tail)) continue;
-        const words = tail.split(/\s+/u);
-        const head = words.slice(0, -1).join(" ");
-        const last = words[words.length - 1];
-        const nameWords = name.split(/\s+/u);
-        if (words.length > nameWords.length || !last) continue;
-        if (head && !sameName(nameWords.slice(0, words.length - 1).join(" "), head)) continue;
-        const target = nameWords[words.length - 1];
-        const partial = words.length === nameWords.length ? last.length < target.length : last.length <= target.length;
-        if (partial && target.toLocaleLowerCase().startsWith(last.toLocaleLowerCase()) && tail.length < name.length) {
-          return { start, end: text.length, index: i, prefix: "", spelling: tail };
-        }
-      }
-    }
-    return null;
-  };
+  // A line the cut split inside a name runs on to that name's end (whole, so it is
+  // hidden whole). The extension is read from the uncut line with the same rules.
+  const commonPrefix = (a: string, b: string) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k; };
+  const cleanLines = cutLines.map((cut, n) => {
+    const full = uncut?.[n];
+    if (typeof full !== "string" || full.length <= lines[n].length || !full.startsWith(lines[n])) return cut;
+    const wide = contact.redact(full.slice(0, lines[n].length + MAX_NAME + 4));
+    const at = commonPrefix(cut, wide);
+    const ends = resolve(wide, all).filter((c) => c.start < at && c.end > at).map((c) => c.end);
+    return ends.length ? wide.slice(0, Math.max(...ends)) : cut;
+  });
+  /** Lines whose positions match the parent's own line (no contact redaction): quotes map back exactly. */
+  const exact = cleanLines.map((l, n) => cutLines[n] === lines[n] && l.startsWith(lines[n]));
 
   // Which siblings the message names; only they take a letter (the cap counts them).
   const named = new Set<number>();
-  for (const l of cleanLines) {
-    const kept = resolve(l, all);
-    for (const c of kept) if (!isSelected(c.index)) named.add(c.index);
-    const tail = cutTail(l, all, kept.length ? kept[kept.length - 1].end : 0);
-    if (tail && !isSelected(tail.index)) named.add(tail.index);
-  }
+  for (const l of cleanLines) for (const c of resolve(l, all)) if (!isSelected(c.index)) named.add(c.index);
   if (!named.size) return singlePath;
   const others = listed.filter((_, k) => named.has(selected ? k + 1 : k)).slice(0, MAX_OTHER_CHILD_NAMES);
   const names = selected ? [selected, ...others] : others;
@@ -265,13 +250,11 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   type Seen = { line: number; index: number; spelling: string };
   /** Per line: each replaced span, as [aliased start, aliased end, original start, original end]. */
   const segments = new Map<number, Array<[number, number, number, number]>>();
-  const alias = (text: string, line: number, seen: Seen[] | null): string => {
+  const alias = (text: string, line: number, seen: Seen[] | null, restored = false): string => {
     let out = "";
     let at = 0;
     const spans: Array<[number, number, number, number]> = [];
-    const kept = resolve(text, names);
-    const tail = line > 0 ? cutTail(text, names, kept.length ? kept[kept.length - 1].end : 0) : null;
-    for (const c of tail ? [...kept, tail] : kept) {
+    for (const c of resolve(text, names, restored)) {
       out += text.slice(at, c.start);
       const a0 = out.length;
       out += c.prefix + `[Child ${LETTERS[c.index]}]`;
@@ -333,8 +316,9 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
         const source = lines[line - 1] ?? "";
         const aliased = aliasedLines[line - 1] ?? "";
         const at = value ? aliased.indexOf(value) : -1;
-        if (at >= 0 && cleanLines[line - 1] === source) {
-          const span = source.slice(toOriginal(line, at, "start"), toOriginal(line, at + value.length, "end"));
+        if (at >= 0 && exact[line - 1]) {
+          // A name the cut split is clipped back to the parent's line.
+          const span = source.slice(toOriginal(line, at, "start"), Math.min(source.length, toOriginal(line, at + value.length, "end")));
           if (span) return { value: span, lost: false };
         }
         if (!source.includes(first.text)) {
@@ -383,7 +367,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     const words = n.split(/\s+/u);
     return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])(${PREFIX}{0,3}?)${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
   });
-  const hide = (text: string) => trailing.reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null));
+  const hide = (text: string) => trailing.reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true));
 
   return { lines: aliasedLines, prompt, restoreReply, hide, household: true };
 }

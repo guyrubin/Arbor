@@ -142,7 +142,7 @@ import { sanitizeTypeCounts } from "../lib/planRecord.js";
 import { buildMilestoneCandidates, validateMilestoneMatch } from "../server/milestoneMatch.js";
 import { describeScreenable, finalizeDescribeDraft, sanitizeAskedQuestions, sanitizeKeptItems } from "../server/describeChild.js";
 import { DESCRIBE_KINDS, DESCRIBE_TEXT_MAX } from "../lib/describeChild.js";
-import { DRAFT_KINDS, finalizeFamilyPlanDraft, messageLines, MESSAGE_MAX, todayLine } from "../server/familyPlanExtract.js";
+import { DRAFT_KINDS, finalizeFamilyPlanDraft, messageLines, MESSAGE_MAX, todayLine, uncutMessageLines } from "../server/familyPlanExtract.js";
 import { CLIP_SPEAKERS, describesChild, finalizeClipCoach, parseClipAudio, parseClipDuration } from "../server/clipCoach.js";
 import { buildClipCoachPrompt } from "../ai/prompts.js";
 import { addDays as familyPlanAddDays, dayKey as familyPlanDayKey, isDay as familyPlanIsDay } from "../lib/familyPlan/model.js";
@@ -2625,7 +2625,7 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     const budget = createRouteBudget(res, "analysis");
     try {
       // A2-13: every household child's name, not only the selected one (single-child path unchanged).
-      const privacy = createFamilyPlanPrivacy(childName, otherChildNames, lines);
+      const privacy = createFamilyPlanPrivacy(childName, otherChildNames, lines, uncutMessageLines(message));
       const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines: privacy.lines, language: lang });
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
