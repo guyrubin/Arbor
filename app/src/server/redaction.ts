@@ -38,18 +38,51 @@ const countDigits = (s: string) => (s.match(/\d/g) || []).length;
 const maskLongDigitRuns = (text: string) => text.replace(PHONE, (m) => (countDigits(m) >= 9 ? "[phone]" : m));
 
 /**
+ * A DATE_TOKEN match inside a PHONE run counts as a date only when it stands
+ * apart (no digit and separator just before it, no separator and digit
+ * just after it, so a slice of a
+ * dotted phone such as 054.123.45.67 or 06.12.34.56.78 is never one) and has a
+ * plausible day and month.
+ */
+const DATE_TOKEN_ALL = new RegExp(DATE_TOKEN.source, "g");
+const plausibleDate = (token: string) => {
+  const parts = token.split(/[./-]/).map(Number);
+  if (/^\d{4}-/.test(token)) return parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31;
+  const [a, b] = parts;
+  return a >= 1 && b >= 1 && a <= 31 && b <= 31 && (a <= 12 || b <= 12);
+};
+const maskRunKeepingDates = (run: string) => {
+  const mainRule = countDigits(run) >= 9 ? "[phone]" : run;
+  let rest = "";
+  let last = 0;
+  let dates = 0;
+  for (const m of run.matchAll(DATE_TOKEN_ALL)) {
+    const start = m.index ?? 0;
+    const end = start + m[0].length;
+    if (/\d[./-]$/.test(run.slice(0, start)) || /^[./-]\d/.test(run.slice(end)) || !plausibleDate(m[0])) continue;
+    rest += run.slice(last, start) + " ";
+    last = end;
+    dates += 1;
+  }
+  if (!dates) return mainRule;
+  rest += run.slice(last);
+  // What is left beside the dates may only be an hour or two ("14.06.2026 10"
+  // of "14.06.2026 10:30"); anything more is main's rule on the whole run.
+  const groups: string[] = rest.match(/\d+/g) ?? [];
+  if (groups.some((g) => g.length > 2) || countDigits(rest) > 2 * dates) return mainRule;
+  return run;
+};
+
+/**
  * H05: the family-plan extract's contact masking. A phone-shaped run (from a
  * 0 or +, maskPhones in lib/noteOcr/normalise) is masked first; then main's
- * rule masks every other 9+ digit run, except that the dates inside it are
- * kept and only the rest is checked, so "14.06.2026 10:30" or
- * "2026-06-14 08:30" reach the model as dates while a phone next to one is
- * still masked.
+ * rule masks every other 9+ digit run, except a run that is only dates and
+ * their hours (maskRunKeepingDates), so "14.06.2026 10:30" or
+ * "2026-06-14 08:30" reach the model as dates, while a dotted phone
+ * ("06.12.34.56.78") or a phone beside a date is masked as main masks it.
  */
 const maskContactsKeepingDates = (text: string) =>
-  maskPhones(text.replace(EMAIL, "[email]"), "[phone]").replace(PHONE, (m) => {
-    if (!DATE_TOKEN.test(m)) return countDigits(m) >= 9 ? "[phone]" : m;
-    return m.split(DATE_TOKEN).map((part, i) => (i % 2 === 1 ? part : maskLongDigitRuns(part))).join("");
-  });
+  maskPhones(text.replace(EMAIL, "[email]"), "[phone]").replace(PHONE, maskRunKeepingDates);
 
 export type RedactionContext = {
   /** Scrub PII from text that is about to be sent to a model. */
@@ -214,24 +247,35 @@ const soloRule = (form: string, kind: FormKind): SoloRule => {
   return "always";
 };
 
-/** A word before an English month or weekday that makes it a date ("on Friday", "in June", "the 14th of June"). */
-const EN_DATE_BEFORE = /(?:\p{N}(?:st|nd|rd|th)?|(?<![\p{L}\p{M}\p{N}_])(?:on|by|in|of|until|till|since|during|next|last|this|every|mid|early|late))[\s,.\-–/]*$/iu;
-/** "יום שני", "ביום שני", "14 במאי": a day word or a number before a Hebrew calendar word. */
-const HE_DATE_BEFORE = /(?:\p{N}|(?<![\p{L}\p{M}\p{N}_])[ובלמה]{0,2}יום)[\s,.\-–/]*$/u;
+const CALENDAR_ALT = [...CALENDAR_WORDS].sort((x, y) => y.length - x.length).join("|");
+/** A word before an English month or weekday that makes it a date ("on Friday", "in June", "through August", "the 14th of June"). */
+const EN_DATE_BEFORE = /(?:\p{N}(?:st|nd|rd|th)?|(?<![\p{L}\p{M}\p{N}_])(?:on|by|in|of|until|till|through|thru|to|from|before|after|between|since|during|next|last|this|every|mid|early|late))[\s,.\-–/]*$/iu;
+/** "יום שני", "ביום שני", "בימים שני", "סוף יוני", "ראש חודש סיון", "14 במאי": a day, month or number word before a Hebrew calendar word. */
+const HE_DATE_BEFORE = /(?:\p{N}|(?<![\p{L}\p{M}\p{N}_])[ובלמה]{0,2}(?:יום|ימי|ימים|סוף|תחילת|אמצע|חודש|עד))[\s,.\-–/]*$/u;
+/** Another month or weekday just before ("Mondays and Wednesdays, April", "ראשון ושני"). */
+const CALENDAR_BEFORE = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])[ובלמה]{0,2}(${CALENDAR_ALT})s?[\\s,]*(?:(?:and|or|&|to|through|-|–)[\\s,]*)?$`, "iu");
+/** Another month or weekday, or a range word, just after ("April to June", "שני ורביעי", "שני הבא", "August holidays"). */
+const CALENDAR_AFTER = new RegExp(`^[\\s,]*(?:(?:(?:and|or|&|to|through|until|till|-|–)[\\s]*|ו)?(${CALENDAR_ALT})s?(?![\\p{L}\\p{M}])|(?:הבא|הבאה|הקרוב|הקרובה|שעבר|האחרון|holidays?|break|vacation|term|half-term|camp)(?![\\p{L}\\p{M}]))`, "iu");
 /** A number right after ("June 14", "May 2026", "מאי 2026"). */
 const DATE_AFTER = /^[\s,.\-–/]*\p{N}/u;
 /**
  * True when a calendar word that is also a household name stands as a date,
- * so it is kept: next to a number, after on/by/in/of (and the like) in
- * English; after יום, with ב attached ("בשבת", "במאי"), a month with ל or מ
- * attached ("ליוני", "ממאי"), or with ה attached ("השני", an ordinal) in
- * Hebrew. An English one in lower case ("may", "march") is a word, not a name.
- * Anything else is the child ("June's hat", "June will bring", "MAY", "לשני").
+ * so it is kept: next to a number, after on/by/in/of/through/to (and the
+ * like) in English; after יום/ימים/ימי/סוף/תחילת/חודש/עד, with ב attached
+ * ("בשבת", "במאי"), a month with ל or מ attached ("ליוני", "ממאי"), or with ה
+ * attached ("השני", an ordinal) in Hebrew; in a list or range of months or
+ * weekdays ("Mondays and Wednesdays, April to June", "ראשון ושני", "שני
+ * ורביעי"); before "הבא"/"holidays" (and the like). An English one in lower
+ * case ("may", "march") is a word, not a name. Anything else is the child
+ * ("June's hat", "June will bring", "MAY", "לשני"). The named child is always
+ * redacted (soloRule), so this only ever keeps a sibling's or surname's word.
  */
 const calendarIsDate = (source: string, start: number, end: number, word: string, attached: string) => {
   const before = source.slice(Math.max(0, start - 24), start);
-  const after = source.slice(end, end + 8);
-  if (DATE_AFTER.test(after)) return true;
+  const after = source.slice(end, end + 24);
+  // A neighbouring month or weekday counts only when it is another word ("MAY and May" is the name twice).
+  const other = (m: RegExpMatchArray | null) => !!m && (!m[1] || m[1].toLocaleLowerCase() !== word.toLocaleLowerCase());
+  if (DATE_AFTER.test(after) || other(after.match(CALENDAR_AFTER)) || other(before.match(CALENDAR_BEFORE))) return true;
   if (!HEBREW_START.test(word)) {
     if (word[0] === word[0].toLocaleLowerCase()) return true;
     return EN_DATE_BEFORE.test(before);

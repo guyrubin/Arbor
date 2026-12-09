@@ -340,6 +340,39 @@ describe("createHouseholdRedaction", () => {
     expect(p.redact(contacts)).not.toMatch(/4567|b\.co/);
     expect(p.redact("14.06.2026 0541234567")).toBe("14.06.2026 [phone]");
   });
+  it("masks a dotted phone that holds a date shape as main did, with or without a name", () => {
+    const probes = [
+      "054.123.45.67", "Tel 01.23.45.67.89 ok", "+33 6.12.34.56.78", "call 14.06 or 12.03.45.67.89",
+      "06.12.34.56.78", "0470.12.34.56", "020.12.34.567", "+33.6.12.34.56.78", "+31 (0)6 12.34.56.78",
+      "Call 06.12.34.56.78 about Maya", "06.12 34 56 78",
+    ];
+    for (const t of probes) {
+      for (const [p, main] of [[createHouseholdRedaction("Ella", [], []), createRedaction("Ella")], [createHouseholdRedaction("Maya", []), createRedaction("Maya")], [createHouseholdRedaction(null, []), createRedaction(null)]] as const) {
+        const red = p.redact(t);
+        expect(red).toBe(main.redact(t));
+        expect(red).toContain("[phone]");
+        expect(red).not.toMatch(/\d{2}\.\d{2}\.\d{2}/);
+      }
+    }
+  });
+  it("keeps weekday and month lists, ranges and plurals as dates when a sibling has that name", () => {
+    const shani = createHouseholdRedaction("נועה", [{ name: "נועה" }, { name: "שני" }]);
+    for (const t of ["חוג ציור בימים שני ורביעי בשעה 16:00", "אין לימודים ביום ראשון ושני", "האסיפה תתקיים שני הבא ב-18:00", "בימי שני יש ספורט"]) {
+      expect(shani.redact(t)).toBe(t);
+    }
+    expect(shani.redact("שני תביא כובע; נועה")).toBe("[Child 2] תביא כובע; [Child]");
+    const yoni = createHouseholdRedaction("נועה", [{ name: "יוני" }, { name: "סיון" }]);
+    for (const t of ["עד סוף יוני יש להחזיר את הטופס", "בחודש יוני אין חוגים", "עד ראש חודש סיון"]) expect(yoni.redact(t)).toBe(t);
+    expect(yoni.redact("יוני תביא כובע")).toBe("[Child 2] תביא כובע");
+    const august = createHouseholdRedaction("Noa", ["August"]);
+    expect(august.redact("Summer camp runs through August. August holidays start. August will bring")).toBe("Summer camp runs through August. August holidays start. [Child 2] will bring");
+    const april = createHouseholdRedaction("Noa", ["April"]);
+    expect(april.redact("Mondays and Wednesdays, April to June. April will bring")).toBe("Mondays and Wednesdays, April to June. [Child 2] will bring");
+    // The named child is still redacted in every one of these, as createRedaction does.
+    for (const [name, t] of [["שני", "בימים שני ורביעי"], ["יוני", "עד סוף יוני"], ["August", "through August. August holidays"]]) {
+      expect(createHouseholdRedaction(name, [{ name }]).redact(t)).toBe(createRedaction(name).redact(t));
+    }
+  });
   it("is the single-child redaction when there is one name", () => {
     expect(createHouseholdRedaction("Maya").redact("Maya's day")).toBe("[Child]'s day");
     expect(createHouseholdRedaction(undefined, []).redact("no names")).toBe("no names");
