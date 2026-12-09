@@ -447,5 +447,38 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     const p = createFamilyPlanPrivacy("Noa", ["Omer", "Nicholas", "Patrick"], [line, "Noa trip"]);
     expect(p.lines[0]).toBe(line);
   });
+
+  // Round 12.
+  it.each([
+    ["Lucy", "Lucy's day at the zoo is on Friday", "[Child B]'s Day at the Zoo"],
+    ["George", "George's day out is Friday", "[Child B]'s Day Out"],
+    ["Victoria", "Victoria day trip Friday", "[Child B] Day Trip"],
+  ])("hides a restored %s on the output screen even when the title reads like a holiday", (name, line, title) => {
+    const p = createFamilyPlanPrivacy("Maya", [name], [line, "Maya swims"]);
+    expect(p.lines[0]).toContain("[Child B]");
+    const restored = p.restoreReply({ familyPlanItems: [{ line: 1, quote: "q", kind: "event", title, date: "", time: "" }] }).familyPlanItems[0].title;
+    expect(restored).toContain(name);
+    expect(p.hide(restored)).not.toContain(name);
+  });
+
+  it.each(["Friday: David's Day Out at the farm, Maya too", "Lucy's Day Off is Friday"])("hides a sibling in an ordinary capitalised phrase: %s", (line) => {
+    const p = createFamilyPlanPrivacy("Maya", ["David", "Lucy"], [line]);
+    expect(p.household).toBe(true);
+    expect(sent(p)).not.toMatch(/David|Lucy/u);
+  });
+
+  it.each([["חן", "מבחן בחשבון ביום רביעי 16.12"], ["טל", "הטיול בוטל ביום שני"], ["טל", "הטיול מבוטל ביום שני"]])("keeps a school word a prefix plus %s spells visible", (name, line) => {
+    const p = createFamilyPlanPrivacy("Noa", [name], [line, `${name} ו-Noa`]);
+    expect(p.lines[0]).toBe(line);
+    expect(p.lines[1]).toBe("[Child B] ו-[Child A]");
+  });
+
+  it("hides a decomposed sibling name that crosses the cut, however long its decomposed form", () => {
+    const nm = "Amélie Éloïse Hélène Bénédicte Thérèse Léonie Désirée Noémie Zoé Chloé Renée";
+    const text = "Ari swim\n" + "x".repeat(395) + " " + nm.normalize("NFD") + " trip Friday";
+    const p = createFamilyPlanPrivacy("Dylan", [nm, "Ari"], messageLines(text), uncutMessageLines(text));
+    expect(p.lines[1]).toMatch(/\[Child [BC]\]$/u);
+    expect(sent(p)).not.toContain("Am");
+  });
 });
 

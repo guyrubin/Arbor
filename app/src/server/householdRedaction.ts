@@ -67,6 +67,11 @@ const WORD_NAMES = new Set([
 ]);
 
 /** Latin names that are also everyday English words: matched only where the message capitalises them. */
+/**
+ * School-message words a Hebrew prefix plus a short sibling name can spell
+ * (מב+חן, בו+טל, מבו+טל): the word stays visible, as a date word does.
+ */
+const PREFIXED_WORDS = new Set(["מבחן", "מבחנים", "בוטל", "בוטלה", "בוטלו", "מבוטל", "מבוטלת", "מבוטלים", "מבוטלות", "שבוטל", "שבוטלה", "והבוטל"]);
 const CAPITAL_ONLY = new Set(["grace", "hope", "joy", "faith", "dawn", "eve", "rose", "sky", "art", "bat", "mark", "will", "bill", "max", "ray", "jack", "pat", "sue", "rob", "drew", "chase", "hunter", "page", "lily", "holly", "ivy", "iris", "jade", "ruby", "amber", "pearl", "dash", "skip", "sandy", "frank", "grant", "lane", "reed", "rich", "noel", "ash", "bud", "gene"]);
 
 /**
@@ -81,7 +86,8 @@ const HOLIDAY_SPANS = [
   new RegExp(`${B}ל\\s*["״׳']?\\s*ג\\s+ב?עומר${E}`, "gu"),
   new RegExp(`${B}[Ll]ag\\s+[Bb]['’]?[ae]?['’-]?\\s*[Oo]mer${E}`, "gu"),
   new RegExp(`${B}(?:St\\.?|Saint)\\s+\\p{Lu}\\p{L}+(?:['’]s|['’])?\\s+Day${E}`, "gu"),
-  new RegExp(`${B}(?:Patrick|Nicholas|Andrew|David|George|Stephen|Swithin|Martin|Lucy|Lucia|Joseph)['’]s\\s+Day${E}`, "gu"),
+  // Bare "Patrick's Day" is the holiday; "David's Day Out" is not (the other saints need St.).
+  new RegExp(`${B}Patrick['’]s\\s+Day${E}(?!\\s+\\p{Lu})`, "gu"),
   new RegExp(`${B}Martin\\s+Luther\\s+King(?:\\s+Jr\\.?)?(?:['’]s)?\\s+Day${E}`, "gu"),
   new RegExp(`${B}(?:Valentine['’]s|Columbus|Victoria|Presidents['’]?|President['’]s)\\s+Day${E}`, "gu"),
   new RegExp(`${B}Guy\\s+Fawkes\\s+Night${E}`, "gu"),
@@ -201,10 +207,13 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const rejected = (c: Candidate, text: string, spans: Array<[number, number]>, names: readonly string[], restored = false) => {
     if (isSelected(c.index)) return false;
     const name = names[c.index];
+    // Text restore wrote back (bound for the output screen): the profile spelling is always hidden,
+    // whatever case or holiday shape the model's title gave it.
+    if (restored && !c.prefix && c.spelling === name) return false;
     if (spans.some(([a, b]) => c.start < b && c.end > a)) return true;
     const token = text.slice(c.start, c.end).toLocaleLowerCase();
+    if (c.prefix && PREFIXED_WORDS.has(token)) return true;
     for (let k = 0; k <= c.prefix.length; k++) if (WORD_NAMES.has(token.slice(k))) return true;
-    if (restored && c.spelling === name) return false;
     return CAPITAL_ONLY.has(name.toLocaleLowerCase()) && !startsUpper(c.spelling);
   };
 
@@ -228,11 +237,13 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   // A line the cut split inside a name runs on to that name's end (whole, so it is
   // hidden whole). The extension is read from the uncut line with the same rules.
+  // How far past the cut a name can run: its longest matched form (NFC or NFD) plus a three-letter prefix.
+  const reach = Math.max(...all.map((n) => Math.max(n.normalize("NFC").length, n.normalize("NFD").length))) + 3;
   const commonPrefix = (a: string, b: string) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k; };
   const cleanLines = cutLines.map((cut, n) => {
     const full = uncut?.[n];
     if (typeof full !== "string" || full.length <= lines[n].length || !full.startsWith(lines[n])) return cut;
-    const wide = contact.redact(full.slice(0, lines[n].length + MAX_NAME + 4));
+    const wide = contact.redact(full.slice(0, lines[n].length + reach));
     const at = commonPrefix(cut, wide);
     const ends = resolve(wide, all).filter((c) => c.start < at && c.end > at).map((c) => c.end);
     return ends.length ? wide.slice(0, Math.max(...ends)) : cut;
