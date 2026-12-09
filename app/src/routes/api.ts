@@ -2624,9 +2624,9 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     const lang = captureLanguage(language, message);
     const budget = createRouteBudget(res, "analysis");
     try {
-      const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines, language: lang });
       // A2-13: every household child's name, not only the selected one (single-child path unchanged).
-      const privacy = createFamilyPlanPrivacy(childName, otherChildNames, prompt);
+      const privacy = createFamilyPlanPrivacy(childName, otherChildNames, lines);
+      const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines: privacy.lines, language: lang });
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
         eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
