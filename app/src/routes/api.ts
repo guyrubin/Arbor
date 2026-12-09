@@ -73,7 +73,7 @@ import { buildGrant, type ShareStore } from "../sharing/shares.js";
 import { getStorySpec } from "../lib/heroJourneys.js";
 import { ARBOR_PROFESSIONALS, filterProfessionals } from "../services/professionals.js";
 import { Type, Modality } from "@google/genai";
-import { createHouseholdRedaction, createRedaction, REDACTION_DIRECTIVE, type RedactionContext } from "../server/redaction.js";
+import { createHouseholdRedaction, createRedaction, redactChildNameOnly, REDACTION_DIRECTIVE, type RedactionContext } from "../server/redaction.js";
 import { runAccountDeletion, createFirestoreDeletionOps } from "../server/accountDeletion.js";
 import { screenModelOutput, screenModelOutputLexical, renderBlockedOutputMarkdown, outputClassifierEnabled, type OutputScreenVerdict } from "../safety/outputScreen.js";
 import { screenStructuredModelOutput } from "../safety/structuredOutput.js";
@@ -2599,7 +2599,6 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     const lang = captureLanguage(language, message);
     const budget = createRouteBudget(res, "analysis");
     try {
-      const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines, language: lang });
       // H05 S7: every household child's name is redacted (a school note, or its
       // photo read on the device, names siblings too), not only the one sent.
       // A failed read keeps the client's name only; the request still runs.
@@ -2612,10 +2611,20 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       // literal form); createHouseholdRedaction caps the forms derived from it.
       const named = typeof childName === "string" ? childName : undefined;
       const privacy = createHouseholdRedaction(named, household, [parentName]);
+      // The household redaction runs on the parent's message (and today's
+      // line) only, never on Arbor's own instructions, where a short sibling
+      // or surname form ("Or", "Day", "Do") would rewrite the safety contract
+      // and the date rules. The whole prompt then gets main's named-child-only
+      // redaction, so nothing is redacted less than before.
+      const prompt = redactChildNameOnly(buildFamilyPlanExtractPrompt({
+        today: privacy.redact(todayLine(day)),
+        lines: lines.map((line) => privacy.redact(line)),
+        language: lang,
+      }), privacy.childName);
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
         eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
-        prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
+        prompt: prompt + REDACTION_DIRECTIVE,
         temperature: 0.1,
         budget: budget.budget,
         promptVersion: PROMPT_VERSIONS.family_plan_extract.version,

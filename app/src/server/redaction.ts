@@ -51,21 +51,36 @@ const plausibleDate = (token: string) => {
   const [a, b] = parts;
   return a >= 1 && b >= 1 && a <= 31 && b <= 31 && (a <= 12 || b <= 12);
 };
+/**
+ * An unspaced date range: "14.06-16.06.2026", "01.06.2026-05.06.2026",
+ * "10-12.06.2026" (a day range in one month). Both ends must be plausible
+ * dates (a bare day 1–31 on the left), and nothing dotted or hyphenated runs
+ * on either side, so a dotted phone is never one.
+ */
+const DAY_MONTH = "\\d{1,2}[./]\\d{1,2}(?:[./]\\d{2,4})?";
+const DATE_RANGE_ALL = new RegExp(`(?<![\\d./-])(${DAY_MONTH}|\\d{1,2})-(${DAY_MONTH})(?![\\d./-])`, "g");
+const plausibleRange = (left: string, right: string) =>
+  plausibleDate(right) && (/[./]/.test(left) ? plausibleDate(left) : Number(left) >= 1 && Number(left) <= 31);
 const maskRunKeepingDates = (run: string) => {
   const mainRule = countDigits(run) >= 9 ? "[phone]" : run;
+  let dates = 0;
+  const withoutRanges = run.replace(DATE_RANGE_ALL, (m, left: string, right: string) => {
+    if (!plausibleRange(left, right)) return m;
+    dates += 2;
+    return " ".repeat(m.length);
+  });
   let rest = "";
   let last = 0;
-  let dates = 0;
-  for (const m of run.matchAll(DATE_TOKEN_ALL)) {
+  for (const m of withoutRanges.matchAll(DATE_TOKEN_ALL)) {
     const start = m.index ?? 0;
     const end = start + m[0].length;
-    if (/\d[./-]$/.test(run.slice(0, start)) || /^[./-]\d/.test(run.slice(end)) || !plausibleDate(m[0])) continue;
-    rest += run.slice(last, start) + " ";
+    if (/\d[./-]$/.test(withoutRanges.slice(0, start)) || /^[./-]\d/.test(withoutRanges.slice(end)) || !plausibleDate(m[0])) continue;
+    rest += withoutRanges.slice(last, start) + " ";
     last = end;
     dates += 1;
   }
   if (!dates) return mainRule;
-  rest += run.slice(last);
+  rest += withoutRanges.slice(last);
   // What is left beside the dates may only be an hour or two ("14.06.2026 10"
   // of "14.06.2026 10:30"); anything more is main's rule on the whole run.
   const groups: string[] = rest.match(/\d+/g) ?? [];
@@ -96,17 +111,33 @@ export type RedactionContext = {
   childName: string | null;
 };
 
-export const createRedaction = (childName?: string | null): RedactionContext => {
-  const name = (childName || "").trim();
+/** The child-name regex createRedaction uses (null for a name under two characters). */
+const childNameRegExp = (name: string) => {
   // Single-character "names" would shred ordinary words; skip them.
   // JavaScript's \\b is ASCII-oriented and never bounds a Hebrew name.
   // Keep Unicode letters/marks/numbers inside words. Hebrew prepositions and
   // conjunctions attach to names (למאיה, ולמאיה, ושלמאיה); preserve the prefix
   // outside the alias so restoring the response also preserves the grammar.
   const prefix = /^[\u05d0-\u05ea]/u.test(name) ? "([ובכלמשה]{0,3})" : "()";
-  const nameRe = name.length >= 2
+  return name.length >= 2
     ? new RegExp(`(?:(?<![\\p{L}\\p{M}\\p{N}_])|(?<=\\\\[nrt]))${prefix}${escapeRegExp(name)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu")
     : null;
+};
+
+/**
+ * Only the named child's literal name becomes [Child], exactly as
+ * createRedaction does, with no contact masking. The family-plan extract
+ * applies it to its whole prompt (Arbor's own instructions included, as main
+ * did), after the household redaction has run on the message lines only.
+ */
+export const redactChildNameOnly = (text: string, childName?: string | null) => {
+  const nameRe = childNameRegExp((childName || "").trim());
+  return text && nameRe ? text.replace(nameRe, (_match, attachedPrefix: string) => attachedPrefix + CHILD_ALIAS) : text;
+};
+
+export const createRedaction = (childName?: string | null): RedactionContext => {
+  const name = (childName || "").trim();
+  const nameRe = childNameRegExp(name);
 
   const redact = (text: string) => {
     if (!text) return text;
@@ -233,13 +264,27 @@ const COMMON_WORDS = new Set([
  * month or weekday); or not on its own (a Hebrew everyday-word surname).
  */
 type SoloRule = "always" | "capital" | "calendar" | "never";
+/**
+ * Short English function words a sibling's or surname's Latin form can share
+ * ("Or" for אור, "Do", "Day", "An"): redacted only with a capital, like an
+ * everyday word, so "Monday or Tuesday" and "sports day" keep their meaning.
+ * am/pm are times and never redacted as a sibling or surname. The named child
+ * is always redacted (soloRule).
+ */
+const FUNCTION_WORDS = new Set([
+  "or", "and", "do", "an", "a", "to", "on", "by", "in", "of", "at", "as", "is", "it", "be", "if", "no", "so", "up", "us", "we",
+  "me", "my", "he", "go", "day", "days", "date", "the", "for", "not", "all", "but", "can", "may", "bar", "per", "via", "hi", "ok",
+]);
+const TIME_WORDS = new Set(["am", "pm", "noon"]);
 type FormKind = "named" | "sibling" | "surname";
 const soloRule = (form: string, kind: FormKind): SoloRule => {
   // The named child is redacted in every case and spelling, as createRedaction does.
   if (kind === "named" || form.includes(" ")) return "always";
   const key = form.toLocaleLowerCase();
   const hebrew = HEBREW_START.test(form);
+  if (!hebrew && TIME_WORDS.has(key)) return "never";
   if (CALENDAR_WORDS.has(key)) return "calendar";
+  if (!hebrew && FUNCTION_WORDS.has(key)) return "capital";
   if (COMMON_WORDS.has(key)) {
     if (hebrew) return kind === "surname" ? "never" : "always";
     return "capital";
@@ -436,8 +481,11 @@ export const createHouseholdRedaction = (
   ];
   const redact = (text: string) => {
     if (!text) return text;
+    // Emails go first: a name swapped inside an address ("dana.[Family]@…")
+    // would no longer look like one and the rest of it would reach the model.
+    const unmailed = text.replace(EMAIL, "[email]");
     const out = re
-      ? text.replace(re, (match: string, ...args: unknown[]) => {
+      ? unmailed.replace(re, (match: string, ...args: unknown[]) => {
         const g = args[args.length - 1] as { prefix?: string; hebrew?: string; other?: string };
         const offset = args[args.length - 3] as number;
         const source = args[args.length - 2] as string;
@@ -449,7 +497,7 @@ export const createHouseholdRedaction = (
         if (f.rule === "calendar" && calendarIsDate(source, offset, offset + match.length, word, attached)) return match;
         return attached + f.alias;
       })
-      : text;
+      : unmailed;
     return maskContactsKeepingDates(out);
   };
   const restore = (text: string) => {

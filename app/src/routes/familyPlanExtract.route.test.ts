@@ -24,8 +24,9 @@ import { createAdminMetricsStore } from "../server/adminMetrics.js";
 import { createWaitlistStore } from "../server/waitlist.js";
 import { logger } from "../server/logger.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
-import { PROMPT_VERSIONS } from "../ai/prompts.js";
-import { createHouseholdRedaction, createRedaction } from "../server/redaction.js";
+import { buildFamilyPlanExtractPrompt, PROMPT_VERSIONS } from "../ai/prompts.js";
+import { createHouseholdRedaction, createRedaction, REDACTION_DIRECTIVE } from "../server/redaction.js";
+import { todayLine } from "../server/familyPlanExtract.js";
 import type { HouseholdChild } from "../server/householdNames.js";
 import { dayKey, addDays } from "../lib/familyPlan/model.js";
 
@@ -205,6 +206,55 @@ describe("family-plan extract: every household child's name is redacted (H05 S7)
     expect(prompts[0].prompt).toContain("[Child] 3 crayons in [Child]'s bag; [Child] will bring");
   });
 
+  it("never rewrites Arbor's own instructions with a sibling's or surname's short form (Or, Day, Do)", async () => {
+    // Synthetic: a sibling אור / Or and parents whose token surnames are Day and Do.
+    household = async () => [{ name: "נועה", nameLatin: "Noa" }, { name: "אור", nameLatin: "Or" }];
+    const dayParentUrl = await start("owner-3", "Sam Day");
+    const doParentUrl = await start("owner-4", "Lan Do");
+    const text = "Return the form by Monday or Tuesday. Or brings a hat.\nSports day on Friday, the Day family can do it";
+    for (const url of [baseUrl, dayParentUrl, doParentUrl]) {
+      prompts = [];
+      const res = await post(url, { text, language: "en", today: TODAY, childName: "Noa" });
+      expect(res.status).toBe(200);
+      const privacy = createHouseholdRedaction("Noa", [{ name: "נועה", nameLatin: "Noa" }, { name: "אור", nameLatin: "Or" }], url === dayParentUrl ? ["Sam Day"] : url === doParentUrl ? ["Lan Do"] : []);
+      const lines = text.split("\n").map((l) => privacy.redact(l));
+      // The template is exactly main's (only the named child's name redacted); only the note lines carry household aliases.
+      expect(prompts[0].prompt).toBe(buildFamilyPlanExtractPrompt({ today: todayLine(TODAY), lines, language: "en" }) + REDACTION_DIRECTIVE);
+      expect(prompts[0].prompt).toContain("Never diagnose autism, ADHD, anxiety, speech delay, trauma, or any condition");
+      expect(prompts[0].prompt).toContain("When the message gives no day for the item, date is \"\"");
+      expect(prompts[0].prompt).toContain("something the family must do or return by a day");
+      expect(prompts[0].prompt).not.toMatch(/\[Child 2\][^\n]*\[Child 2\][^\n]*\[Child 2\]/);
+      expect(prompts[0].prompt).toContain("Return the form by Monday or Tuesday. [Child 2] brings a hat.");
+      expect(prompts[0].prompt).toMatch(/Sports day on Friday, the (\[Family\]|Day) family can do it/);
+    }
+  });
+
+  it("still redacts the named child's name everywhere in the prompt, as main did", async () => {
+    household = async () => [];
+    await post(baseUrl, { text: "Return the form by Monday", language: "en", today: TODAY, childName: "Return" });
+    expect(prompts[0].prompt).toBe(createRedaction("Return").redact(buildFamilyPlanExtractPrompt({ today: todayLine(TODAY), lines: ["Return the form by Monday"], language: "en" })) + REDACTION_DIRECTIVE);
+  });
+
+  it("never sends a third party's email when a household name or surname is inside the address", async () => {
+    household = async () => [{ name: "Noa Cohen" }, { name: "Eitan Cohen" }];
+    const res = await post(namedParentUrl, { text: "Questions: rachel.cohen@school.org.il, eitan.levi@gmail.com\nParent rep: dana.example@gmail.com", language: "en", today: TODAY, childName: "Noa" });
+    expect(res.status).toBe(200);
+    const sent = prompts[0].prompt;
+    expect(sent).toContain("Questions: [email], [email]");
+    expect(sent).toContain("Parent rep: [email]");
+    expect(sent).not.toMatch(/rachel|levi|school\.org|gmail/);
+  });
+
+  it("sends unspaced date ranges to the model as dates, never as [phone]", async () => {
+    for (const line of ["Trip 14.06-16.06.2026", "טיול 14.06-16.06.2026", "Exams 01.06.2026-05.06.2026", "10-12.06.2026 camp"]) {
+      prompts = [];
+      const res = await post(baseUrl, { text: `${line}\nCall 054-123-4567`, language: "en", today: TODAY, childName: "Maya" });
+      expect(res.status).toBe(200);
+      expect(prompts[0].prompt).toContain(line);
+      expect(prompts[0].prompt).not.toContain("054-123-4567");
+    }
+  });
+
   it("never hands the message to the route's logger", async () => {
     const spies = (["info", "warn", "error", "debug"] as const).filter((k) => typeof (logger as Record<string, unknown>)[k] === "function").map((k) => vi.spyOn(logger as unknown as Record<string, (...a: unknown[]) => void>, k));
     household = async () => { throw new Error("down"); };
@@ -339,6 +389,24 @@ describe("createHouseholdRedaction", () => {
     expect(p.redact(contacts)).toBe(createRedaction(null).redact(contacts));
     expect(p.redact(contacts)).not.toMatch(/4567|b\.co/);
     expect(p.redact("14.06.2026 0541234567")).toBe("14.06.2026 [phone]");
+  });
+  it("keeps unspaced date ranges and masks dotted phones beside them", () => {
+    const p = createHouseholdRedaction("Maya");
+    for (const t of ["Trip 14.06-16.06.2026", "טיול 14.06-16.06.2026", "Exams 01.06.2026-05.06.2026", "10-12.06.2026 camp", "14/06-16/06/2026", "Trip 14.06-16.06.2026 08:30"]) expect(p.redact(t)).toBe(t);
+    for (const t of ["06.12-34.56.78", "12-34.56.78.90", "14.06-16.06.2026 0541234567", "Call 054.123-45.67"]) expect(p.redact(t)).toContain("[phone]");
+    expect(p.redact("14.06-16.06.2026 0541234567")).toBe("14.06-16.06.2026 [phone]");
+  });
+  it("masks an email before swapping a name or surname inside it", () => {
+    const p = createHouseholdRedaction("Noa", [{ name: "Noa Cohen" }, { name: "Eitan Cohen" }], ["Dana Cohen"]);
+    expect(p.redact("Questions: rachel.cohen@school.org.il ... Parent rep: dana.cohen@gmail.com, eitan@cohen.co.il"))
+      .toBe("Questions: [email] ... Parent rep: [email], [email]");
+  });
+  it("redacts a sibling's or surname's function-word form only with a capital, and never am/pm", () => {
+    const p = createHouseholdRedaction("Noa", [{ name: "אור", nameLatin: "Or" }], ["Sam Day", "Lan Am"]);
+    expect(p.redact("Monday or Tuesday. Or brings the hat; sports day 10 am")).toBe("Monday or Tuesday. [Child 2] brings the hat; sports day 10 am");
+    expect(p.redact("Ask Day at 10 AM")).toBe("Ask [Family] at 10 AM");
+    // The named child is still redacted in every case.
+    expect(createHouseholdRedaction("Or", []).redact("Monday or Tuesday")).toBe("Monday [Child] Tuesday");
   });
   it("masks a dotted phone that holds a date shape as main did, with or without a name", () => {
     const probes = [
