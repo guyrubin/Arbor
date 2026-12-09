@@ -6,9 +6,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoverTune } from "../../games/makers/windupRace/windupRaceRules";
 
-const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", visits: [] as { chapter: string; seed: number; tune?: RoverTune }[], voice: [] as unknown[], months: 72, focus: [] as [string, string | null, boolean][] }));
+const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", visits: [] as { chapter: string; seed: number; tune?: RoverTune }[], scopes: [] as (string | undefined)[], voice: [] as unknown[], months: 72, focus: [] as [string, string | null, boolean][] }));
 vi.mock("../../games/makers/windupRace/WindupRace", () => ({
-  WindupRound: (props: { mission?: { chapter: string; seed: number; tune?: RoverTune } }) => { if (props.mission) h.visits.push({ chapter: props.mission.chapter, seed: props.mission.seed, tune: props.mission.tune }); return <div data-stub-racer={props.mission?.chapter ?? "full"} />; },
+  WindupRound: (props: { mission?: { chapter: string; seed: number; tune?: RoverTune; focusScope?: string } }) => { if (props.mission) h.visits.push({ chapter: props.mission.chapter, seed: props.mission.seed, tune: props.mission.tune }); h.scopes.push(props.mission?.focusScope); return <div data-stub-racer={props.mission?.chapter ?? "full"} />; },
 }));
 vi.mock("../useStepFocus", () => ({ useReturnFocus: () => {}, useStepFocus: (_root: unknown, step: string, selector?: string | null, onMount?: boolean) => { h.focus.push([step, selector ?? null, !!onMount]); } }));
 vi.mock("../../../game/useGameVoice", () => ({ useGameVoice: (o: { text: unknown; enabled: boolean }) => { if (o.enabled) h.voice.push(o.text); return { speaking: false }; } }));
@@ -114,5 +114,15 @@ describe("wave 5: keyboard and screen reader", () => {
     h.focus = []; const html = view("en", true, { stage: "arrival", round: 3 });
     expect(h.focus.at(-1)).toEqual(["arrival:3", "[data-garage-drive-again]", true]);
     expect(html).toContain("data-garage-drive-again");
+  });
+});
+
+describe("wave 6: the racer's phases and the track's bar share focus", () => {
+  it("the racer is told the track is its focus scope, and the track carries that mark in every on-track stage", () => {
+    for (const stage of ["drive", "rest"] as const) {
+      h.scopes = []; const html = view("en", false, { stage });
+      expect(h.scopes.at(-1)).toBe("[data-garage-drive-stage]");
+      expect(html).toMatch(new RegExp(`<div[^>]*data-garage-drive-stage="${stage}"`));
+    }
   });
 });

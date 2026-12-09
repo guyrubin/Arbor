@@ -352,9 +352,10 @@
 .s3-car__body{position:absolute;inset:0;inline-size:100%;block-size:100%;z-index:2;filter:drop-shadow(0 8px 6px var(--studio-shade))}
 .s3-car__wheel{position:absolute;z-index:3;transform:translate(-50%,-50%);aspect-ratio:1}
 .s3-car__wheel[data-at=rear]{inset-inline-start:18.7%}.s3-car__wheel[data-at=front]{inset-inline-start:57%}
-.s3-car[data-wheels=big] .s3-car__wheel{inline-size:31%;inset-block-start:84%}
-.s3-car[data-wheels=small] .s3-car__wheel{inline-size:22%;inset-block-start:88%}
-.s3-car[data-wheels=bouncy] .s3-car__wheel{inline-size:27%;inset-block-start:86%}
+/* Wave 6: each wheel keeps its picture's own shape (small 237x261, big 349x360, bouncy 355x358); a square box stretched the small one ~10% wide. Same height as before, so the ground line is unchanged. */
+.s3-car[data-wheels=big] .s3-car__wheel{inline-size:calc(31% * 349 / 360);aspect-ratio:349/360;inset-block-start:84%}
+.s3-car[data-wheels=small] .s3-car__wheel{inline-size:calc(22% * 237 / 261);aspect-ratio:237/261;inset-block-start:88%}
+.s3-car[data-wheels=bouncy] .s3-car__wheel{inline-size:calc(27% * 355 / 358);aspect-ratio:355/358;inset-block-start:86%}
 .s3-car__addon[data-addon=wing]{position:absolute;z-index:1;inset-inline-start:4%;inset-block-start:-20%;inline-size:42%}
 .s3-car__addon[data-addon=bumper]{position:absolute;z-index:4;inset-inline-end:-10%;inset-block-start:50%;inline-size:21%}
 .s3-car__addon[data-addon=flag]{position:absolute;z-index:1;inset-inline-start:3%;inset-block-start:-46%;inline-size:13%}

@@ -16,6 +16,9 @@
 .wr-key:active { cursor: grabbing; }
 .wr-key[hidden] { display: none; }
 .wr-key:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: -8px; }
+/* Wave 6: in a phase without its own button the scene holds focus (script only, tabIndex -1). */
+.wr-canvas:focus { outline: none; }
+.wr-canvas:focus-visible { outline: 3px solid var(--studio-teal-ink); outline-offset: -6px; }
 
 /* The hint hand circles the key until the child has turned it. */
 .wr-hand { position: absolute; inset-block-start: 0; left: 0; z-index: 4; inline-size: 40px; block-size: 46px; margin: -6px 0 0 -14px; pointer-events: none; opacity: 0;
