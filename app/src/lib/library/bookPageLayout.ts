@@ -71,6 +71,10 @@ export interface LayoutContent {
   choosing?: boolean;
   /** The closing page reserves both actions and the grown-up toggle. */
   ending?: boolean;
+  /** The closing page's actions (Read again, Close and, in Kid Mode, the
+   *  hand-off; bedtime has only Close). Default 2. A stacked ending sets them
+   *  one per row, so each one is a row of height the sheet must hold. */
+  actions?: number;
 }
 
 export interface LayoutPlate {
@@ -95,6 +99,10 @@ export interface LayoutOpts {
   /** The sheet's measured sprite geometry per pose (the art agent's anchor:
    *  the centre of the lowest opaque band). Known = the box IS the sprite. */
   anchorOf?: AnchorOf;
+  /** Stacked only (wave 6): pixels the picture gives up because the reader
+   *  measured the real words and controls taller than the estimate. Never
+   *  below the short-phone floor (`stackedArtFloors`). */
+  artGive?: number;
 }
 
 /** A sprite's geometry: aspect = width / height of the (tight) image; footX =
@@ -166,6 +174,13 @@ export interface BookPageLayout {
   navPx: number;
   /** A dense stacked page uses 56 px controls to preserve readable words. */
   compactNav?: boolean;
+  /** Stacked (wave 6): the picture is shorter than the 3:4 window at its
+   *  300 px floor so the whole page fits a short phone without scrolling. The
+   *  window keeps its width and shows more of the plate (never letterboxed). */
+  short?: boolean;
+  /** Stacked: how many more pixels the picture can give (`artGive`) before it
+   *  reaches the short-phone floor; 0 when it cannot give any more. */
+  artGiveRoom?: number;
   /** Height of the choice-card row (0 when none), and one card's width and
    *  picture height. */
   cardsPx: number;
@@ -698,7 +713,21 @@ function layoutCover(c: Ctx): BookPageLayout | null {
 /** The stacked art window is never narrower than this (fix round 1). */
 export const STACKED_ART_MIN_W = 300;
 
-function layoutStacked(c: Ctx): BookPageLayout {
+/** Wave 6 (short phones, 375x667 / 390x664): rather than let the sheet
+ *  scroll, the picture first gives height down to `soft` (three quarters of
+ *  the 3:4 window) while the type stays readable, then down to `hard`: the
+ *  height at which the 300 px wide window shows the whole plate. Its width
+ *  never drops under the 300 px floor, so the window only shows more of the
+ *  plate; it is never stretched and never letterboxed. */
+export function stackedArtFloors(box: Box, plate: LayoutPlate = MASTER): { minW: number; floor: number; soft: number; hard: number } {
+  const colW = Math.min(box.width, 640);
+  const minW = Math.min(STACKED_ART_MIN_W, box.width - 16);
+  const floor = Math.min(colW / PHONE_WINDOW, Math.ceil(minW / PHONE_WINDOW));
+  const hard = Math.min(floor, Math.ceil(minW / (plate.width / plate.height)));
+  return { minW, floor, soft: Math.max(hard, Math.round(floor * 0.75)), hard };
+}
+
+function layoutStacked(c: Ctx, artGive = 0): BookPageLayout {
   const { box, aspect, dir, content, page } = c;
   const W = box.width;
   const H = box.height;
@@ -708,7 +737,8 @@ function layoutStacked(c: Ctx): BookPageLayout {
   let padB = 16;
   // The real 80px Next toy plus the sheet's 10px gap. Endings have two
   // 56px action rows, an 8px row gap, the 48px toggle and two 12px gaps.
-  let navPx = content.ending ? 2 * 56 + 8 + 48 + 24 : 80 + SHEET_GAP;
+  const actions = Math.max(1, content.actions ?? 2);
+  let navPx = content.ending ? actions * 56 + (actions - 1) * 8 + 48 + 24 : 80 + SHEET_GAP;
   if (content.ending) padB = 12;
   const textW = colW - 2 * padI;
   // the decision page's cards replace the words in a second state: the sheet is
@@ -723,7 +753,7 @@ function layoutStacked(c: Ctx): BookPageLayout {
   // picture. Only a dense, plain reading page borrows from the footer and
   // paper margins: 56 px toys plus the sheet's 10 px gap still give generous
   // tap targets. Use this only when the full words plus a real-font buffer
-  // fit: shorter Safari/SE screens keep their existing scrolling layout.
+  // fit: shorter Safari/SE screens take the short-phone picture below.
   // Covers, choices and pending repairs retain their layout.
   const compactFontBuffer = 8;
   const compactNavPx = 56 + SHEET_GAP;
@@ -747,13 +777,28 @@ function layoutStacked(c: Ctx): BookPageLayout {
   // under the floor, a non-decision page may set its words at 18 px rather
   // than shrink the picture under 300 px
   const lowTypes = [floorType - 1, 18].filter((t) => t >= 18 && t < floorType);
-  // Nothing fits: keep the smallest readable type and the 300px picture.
-  // The reader's DOM safety net makes the complete paper page scrollable.
-  const typePx = types.find((t) => artAt(t) >= targetArtH) ?? types.find((t) => artAt(t) >= floorArtH) ?? lowTypes.find((t) => artAt(t) >= floorArtH) ?? lowTypes[lowTypes.length - 1] ?? floorType;
+  // The words fit beside the 300 px wide 3:4 window (the usual case).
+  const atFloor = types.find((t) => artAt(t) >= targetArtH) ?? types.find((t) => artAt(t) >= floorArtH) ?? lowTypes.find((t) => artAt(t) >= floorArtH);
+  // Wave 6: a short phone. The 400 px window left the last words, the arrows
+  // or THE END's buttons under the fold. The picture gives height instead:
+  // first the largest readable type with the window at >= `soft`, else 18 px
+  // with the window at >= `hard`. Only when even that fails does the sheet
+  // scroll (the reader's DOM safety net).
+  const floors = stackedArtFloors(box, c.plate);
+  const readable = [...types, ...lowTypes];
+  const smallest = readable[readable.length - 1] ?? floorType;
+  const shortType = atFloor !== undefined ? undefined
+    : readable.find((t) => artAt(t) >= floors.soft) ?? (artAt(smallest) >= floors.hard ? smallest : undefined);
+  const typePx = atFloor ?? shortType ?? lowTypes[lowTypes.length - 1] ?? floorType;
   const natural = artAt(typePx);
   // A compact page gives the spare pixels to real glyph wrapping, rather
   // than growing its picture and reclaiming the font buffer as artwork.
-  const wordsArtH = compactNav ? floorArtH : Math.floor(Math.max(natural, floorArtH));
+  const shortFloor = shortType !== undefined ? floors.hard : floorArtH;
+  const fitArtH = compactNav ? floorArtH : Math.floor(Math.max(natural, shortFloor));
+  // The reader measured the real page taller than this estimate: the picture
+  // gives those pixels too, never under the short floor.
+  const giveFloor = Math.min(fitArtH, floors.hard);
+  const wordsArtH = Math.max(giveFloor, fitArtH - Math.max(0, Math.round(artGive)));
   // The cards state: keep the words' window when the cards fit under it at a
   // size a child can read; else step the window down (to none at all) until
   // they do. The cards never ride over the art.
@@ -769,11 +814,14 @@ function layoutStacked(c: Ctx): BookPageLayout {
     }
   }
   const sheetOverlap = 0;
-  const fits = natural >= floorArtH - 0.5;
-  const artW = Math.floor(artH * PHONE_WINDOW);
+  const short = !choosingPlan && artH < floorArtH && artH > 0;
+  // estimated: the words and controls fit beside a picture this tall
+  const fits = natural >= (short ? artH : floorArtH) - 0.5;
+  // a short window keeps the 300 px width (never wider than the plate at this height)
+  const artW = short ? Math.floor(Math.min(colW, artH * aspect, Math.max(artH * PHONE_WINDOW, floors.minW))) : Math.floor(artH * PHONE_WINDOW);
   const art: Rect = { x: Math.round((W - artW) / 2), y: 0, w: artW, h: artH };
-  const crop = phoneWindow(page, c.slot, c.plate, c.anchorOf);
   const plateDisplayW = artH * aspect;
+  const crop = short ? widenWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), artW / plateDisplayW) : phoneWindow(page, c.slot, c.plate, c.anchorOf);
   const plate: Rect = { x: art.x - crop.x0 * plateDisplayW, y: 0, w: plateDisplayW, h: artH };
   const sheetY = artH - sheetOverlap;
   const textPage: Rect = { x: colX, y: sheetY, w: colW, h: Math.max(0, H - sheetY) };
@@ -799,6 +847,8 @@ function layoutStacked(c: Ctx): BookPageLayout {
     titlePx,
     navPx,
     compactNav,
+    short,
+    artGiveRoom: choosingPlan || content.choosing ? 0 : Math.max(0, artH - giveFloor),
     cardsPx,
     cardW: plan?.cardW ?? 0,
     cardPicH: plan?.picH ?? 0,
@@ -810,6 +860,15 @@ function layoutStacked(c: Ctx): BookPageLayout {
     spine: dir === "ltr" ? "left" : "right",
     fits,
   };
+}
+
+/** The 3:4 window widened to `wf` (plate fractions) about its own centre:
+ *  it still holds everything the 3:4 window held. */
+function widenWindow(w: { x0: number; x1: number }, wf: number): { x0: number; x1: number } {
+  const f = Math.min(1, wf);
+  if (f <= w.x1 - w.x0) return w;
+  const x0 = clamp((w.x0 + w.x1) / 2 - f / 2, 0, 1 - f);
+  return { x0, x1: x0 + f };
 }
 
 /** A phone held sideways: landscape, under the open-book width, and wide
@@ -880,7 +939,7 @@ export function computeBookPageLayout(page: Page, box: Box, lang: BookLang, opts
     }
     return layoutFacing(c);
   }
-  return layoutStacked(c);
+  return layoutStacked(c, opts.artGive);
 }
 
 /**

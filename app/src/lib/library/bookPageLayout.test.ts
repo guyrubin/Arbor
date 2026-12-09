@@ -18,7 +18,8 @@ import { bookPlatesFor, getPlate } from "./books";
 import { PLAN_FIXTURE_BOOKS } from "./plans/planBooks";
 import { bookChoices, decisionOf } from "./bookShape";
 import { readPath } from "./bookFlow";
-import { computeBookPageLayout, estimateTextHeight, kidBookTokenPx, overlapArea, phoneWindow, planChoices, plansHeight, platePoint, type Box, type LayoutContent } from "./bookPageLayout";
+import { computeBookPageLayout, estimateTextHeight, kidBookTokenPx, overlapArea, phoneWindow, planChoices, plansHeight, platePoint, stackedArtFloors, type Box, type LayoutContent } from "./bookPageLayout";
+import { festivalOfManyFlowers } from "./books/festivalOfManyFlowers";
 import { heroDisplayName, lineFor, pageParagraphs, paragraphChars } from "./bookText";
 import type { BookLang, Page } from "./types";
 import { DEVICE_VIEWPORTS } from "../../../scripts/capture/release-config.mjs";
@@ -409,22 +410,26 @@ describe("Five Smooth Stones (the proof): every page lays out at 1920, 1280 and 
     }
   });
 
-  it("short SE/Safari pages retain the art floor and declare when full readable words require scrolling", () => {
+  // Wave 6 (9 Dec 2026): this case used to declare `fits: false` and scroll the sheet (the 400 px
+  // window was kept at any cost). On the SE and Safari boxes the picture now gives height instead,
+  // keeping its 300 px width, so the words and both arrows fit without scrolling.
+  it("short SE/Safari pages keep the 300 px wide picture but give it height so the words and arrows fit (no scroll)", () => {
     const page = dPages.find((p) => p.id === "p10")!;
     for (const cell of DEVICE_VIEWPORTS.filter(cell => /^(se|safari)-/.test(cell.id))) {
       const box = { width: cell.w, height: cell.h - 56 };
       for (const name of ["Noa", "Dylan", "Alexander"]) {
         const lang = cell.lang as BookLang;
         const paras = paragraphChars(pageParagraphs(page, { lang, gender: "f", choiceId: "b", repaired: [] }), name);
-        const l = computeBookPageLayout(page, box, lang, { content: { paras }, plate: getPlate(david.id, page.plateId)! });
-        expect(l.compactNav).toBe(false);
-        expect(l.fits).toBe(false);
-        expect(l.pad.block).toBe(16);
-        expect(l.navPx).toBe(90);
-        expect(l.art.w).toBe(300);
-        expect(l.text.h - l.navPx).toBeGreaterThan(0);
-        expect(l.textPage.y + l.textPage.h).toBeLessThanOrEqual(box.height);
-        expect(estimateTextHeight(paras, l.text.w, 18, l.lineHeight)).toBeGreaterThan(l.text.h - l.navPx);
+        const plate = getPlate(david.id, page.plateId)!;
+        const l = computeBookPageLayout(page, box, lang, { content: { paras }, plate });
+        const tag = `${cell.id} ${name}`;
+        expect(l.fits, tag).toBe(true);
+        expect(l.typePx, tag).toBeGreaterThanOrEqual(18);
+        expect(l.art.w, tag).toBe(300);
+        expect(l.art.h, tag).toBeLessThan(400);
+        expect(l.art.h, tag).toBeGreaterThanOrEqual(stackedArtFloors(box, plate).hard);
+        expect(estimateTextHeight(paras, l.text.w, l.typePx, l.lineHeight) + l.navPx, tag).toBeLessThanOrEqual(l.text.h);
+        expect(l.textPage.y + l.textPage.h, tag).toBeLessThanOrEqual(box.height);
       }
     }
   });
@@ -511,5 +516,82 @@ describe("Five Smooth Stones (the proof): every page lays out at 1920, 1280 and 
     expect(planChoices(466, 700, "second")!.arrangement).toBe("threeDown");
     expect(planChoices(1000, 260, "below")!.arrangement).toBe("row");
     expect(planChoices(0, 100, "second")).toBeNull();
+  });
+});
+
+// Wave 6 (9 Dec 2026): on the SE (375x667) and Safari (390x664) boxes, The Festival of Many Flowers'
+// p7 (three paragraphs) and THE END sat below the fold under a 400 px picture. Every page of every
+// path and both endings (the day END with its three actions in Kid Mode, the bedtime Goodnight)
+// now lay out to fit without the sheet scrolling, at every DEVICE_VIEWPORTS phone, EN and HE.
+describe("The Festival of Many Flowers fits every phone without scrolling (wave 6)", () => {
+  const title = festivalOfManyFlowers;
+  const plates = bookPlatesFor(title);
+  const phones = DEVICE_VIEWPORTS.filter((cell) => /^(se|mobile|safari|plus)-/.test(cell.id));
+  const names = ["Noa", "Alexander", "נועה"];
+  it("every page, every path, before and after a repair: words, prompt and arrows inside the screen; picture 300 px wide, unstretched", () => {
+    for (const cell of phones) {
+      const box = { width: cell.w, height: cell.h - 56 };
+      const lang = cell.lang as BookLang;
+      for (const choiceId of bookChoices(title).map((c) => c.id)) {
+        for (const page of readPath(title, choiceId)) for (const repaired of page.repair ? [[], page.repair.items.map((item) => item.id)] : [[]]) {
+          for (const name of names) for (const gender of ["m", "f"] as const) {
+            const paras = paragraphChars(pageParagraphs(page, { lang, gender, choiceId, repaired }), name);
+            const plate = plates[page.plateId];
+            const l = computeBookPageLayout(page, box, lang, { plate, content: { paras, prompt: !!page.repair && !repaired.length, choices: decisionOf(title)?.pageId === page.id ? 3 : undefined } });
+            const tag = `${cell.id}/${page.id}/${choiceId}/${repaired.length}/${name}/${gender}`;
+            expect(l.mode, tag).toBe("stacked");
+            expect(l.fits, tag).toBe(true);
+            expect(l.typePx, tag).toBeGreaterThanOrEqual(18);
+            expect(estimateTextHeight(paras, l.text.w, l.typePx, l.lineHeight) + l.navPx + (page.repair && !repaired.length ? 56 : 0), tag).toBeLessThanOrEqual(l.text.h);
+            expect(l.textPage.y + l.textPage.h, tag).toBeLessThanOrEqual(box.height);
+            expect(overlapArea(l.art, l.textPage), tag).toBe(0);
+            expect(l.art.w, tag).toBeGreaterThanOrEqual(Math.min(300, box.width - 16));
+            // never stretched: the plate keeps its own aspect, and the window never runs past it
+            expect(l.plate.w / l.plate.h, tag).toBeCloseTo(plate.width / plate.height, 5);
+            expect(l.crop.x0, tag).toBeGreaterThanOrEqual(-1e-9);
+            expect(l.crop.x1, tag).toBeLessThanOrEqual(1 + 1e-9);
+            if (l.hero) expect(l.hero.inWindow, tag).toBe(true);
+          }
+        }
+      }
+    }
+  });
+  it("THE END (Read again, the hand-off, Close, For the grown-up) and the bedtime Goodnight fit under the picture", () => {
+    for (const cell of phones) {
+      const box = { width: cell.w, height: cell.h - 56 };
+      const lang = cell.lang as BookLang;
+      for (const choiceId of bookChoices(title).map((c) => c.id)) {
+        const last = readPath(title, choiceId).at(-1)!;
+        for (const [actions, word] of [[3, lang === "en" ? "The End" : "הסוף"], [1, lang === "en" ? "Goodnight" : "לילה טוב"]] as const) {
+          for (const name of names) {
+            const paras = paragraphChars([lineFor(last.closing!, lang, "f")], name);
+            const end = computeBookPageLayout(last, box, lang, { plate: plates[last.plateId], content: { paras, title: word.length, ending: true, actions } });
+            const tag = `${cell.id}/${choiceId}/${actions}/${name}`;
+            expect(end.fits, tag).toBe(true);
+            expect(end.navPx, tag).toBe(actions * 56 + (actions - 1) * 8 + 48 + 24);
+            expect(estimateTextHeight(paras, end.text.w, end.typePx, end.lineHeight) + end.titlePx * 1.5 + end.navPx, tag).toBeLessThanOrEqual(end.text.h);
+            expect(end.textPage.y + end.textPage.h, tag).toBeLessThanOrEqual(box.height);
+            expect(end.art.w, tag).toBeGreaterThanOrEqual(300);
+          }
+        }
+      }
+    }
+  });
+  it("a tall phone keeps the 3:4 window as before; the reader's measured overflow is taken from the picture, never under its short floor", () => {
+    const page = title.pages.find((p) => p.id === "p7")!;
+    const plate = plates[page.plateId];
+    const paras = paragraphChars(pageParagraphs(page, { lang: "en", gender: "f", choiceId: "a", repaired: [] }), "Noa");
+    const tall = computeBookPageLayout(page, { width: 375, height: 812 - 56 }, "en", { plate, content: { paras } });
+    expect(tall.short).toBe(false);
+    expect(tall.art.w / tall.art.h).toBeCloseTo(3 / 4, 2);
+    const box = { width: 375, height: 667 - 56 };
+    const base = computeBookPageLayout(page, box, "en", { plate, content: { paras } });
+    const given = computeBookPageLayout(page, box, "en", { plate, content: { paras }, artGive: 30 });
+    expect(given.art.h).toBe(Math.max(stackedArtFloors(box, plate).hard, base.art.h - 30));
+    expect(given.text.h).toBe(base.text.h + (base.art.h - given.art.h));
+    const all = computeBookPageLayout(page, box, "en", { plate, content: { paras }, artGive: 999 });
+    expect(all.art.h).toBe(stackedArtFloors(box, plate).hard);
+    expect(all.art.w).toBe(300);
+    expect(all.artGiveRoom).toBe(0);
   });
 });

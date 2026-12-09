@@ -49,3 +49,27 @@ export function useReaderFocus(reader: RefObject<HTMLElement | null>, stage: Ref
     if (target && target !== (document.activeElement as unknown)) target.focus();
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opening and per turn
 }
+
+/** Wave 6 (Kid Mode): when the reader closes, focus goes back to whatever opened it (the shelf
+ *  tile, the plan rail's book, Story Stage's "Back to the book"), the way a mission's door gets it
+ *  back (missions/useStepFocus returnFocusTo). Only when focus was lost; an opener that is gone
+ *  falls back to the book's own tile (`fallback`), and nothing on screen means nothing moves. */
+export function returnReaderFocus(opener: HTMLElement | null, fallback: string | null, doc: Document | undefined = typeof document === "undefined" ? undefined : document): void {
+  if (!doc) return;
+  const active = doc.activeElement;
+  if (active && active !== doc.body && active !== doc.documentElement && active.isConnected) return;
+  const target = opener && opener.isConnected ? opener : fallback ? doc.querySelector<HTMLElement>(fallback) : null;
+  target?.focus();
+}
+
+/** The element that had focus when the reader opened (read once, on the first render, before the
+ *  reader takes focus), given focus back after the reader is gone. */
+export function useReaderOpener(fallback: string | null): void {
+  const opener = useRef<HTMLElement | null | undefined>(undefined);
+  if (opener.current === undefined) {
+    const doc = typeof document === "undefined" ? undefined : document;
+    const active = doc?.activeElement as HTMLElement | null | undefined;
+    opener.current = active && active !== doc?.body && active !== doc?.documentElement && typeof active.focus === "function" ? active : null;
+  }
+  useEffect(() => () => { setTimeout(() => returnReaderFocus(opener.current ?? null, fallback), 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- unmount only
+}

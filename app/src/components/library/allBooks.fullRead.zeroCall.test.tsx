@@ -60,7 +60,7 @@ import { allBooks } from "../../lib/library/books";
 import { PLAN_FIXTURE_BOOKS, planMenuCoverageBooks } from "../../lib/library/plans/planBooks";
 import { loadPlanPlateUrl, resetPlanPlateSources } from "../../lib/plans/planPlateSource";
 import { setAuthTokenProvider } from "../../lib/api";
-import type { BookPageLayout } from "../../lib/library/bookPageLayout";
+import { stackedArtFloors, type BookPageLayout } from "../../lib/library/bookPageLayout";
 import { allBookPages, bookChoices } from "../../lib/library/bookShape";
 import type { AnyBook, BookReaderChild } from "../../lib/library/types";
 import type { HeroSheet } from "../../lib/library/heroSheet";
@@ -217,6 +217,8 @@ const READERS: { lang: "en" | "he"; child: BookReaderChild }[] = [
 ];
 
 describe("the DOM reading floor on a short paper page", () => {
+  // Wave 6: before scrolling, a phone's picture gives the measured overflow (down to its short floor,
+  // keeping its 300 px width); only an overflow larger than that still scrolls the whole sheet.
   it("keeps every word, pose and navigation action when measured text needs the whole sheet to scroll", () => {
     const book = allBooks().find(book => book.id === "five-smooth-stones")!;
     const child = { ...READERS[0].child, name: "Alexander" };
@@ -234,7 +236,12 @@ describe("the DOM reading floor on a short paper page", () => {
     expect(find(reader.tree, has("data-reading-scroll"))).toBeDefined();
     expect(elements(words().props.children).filter(has("data-book-para")).map(el => el.props.children.props.text)).toEqual(before);
     expect(before).toHaveLength(3);
-    expect(find(reader.tree, el => el.type === BookPage)!.props.layout).toEqual(art);
+    const after = find(reader.tree, el => el.type === BookPage)!.props.layout;
+    expect(after.art.w).toBe(art.art.w);
+    expect(after.art.h).toBe(stackedArtFloors({ width: 375, height: 667 - 56 }, { width: after.plate.w, height: after.plate.h }).hard);
+    expect(after.art.h).toBeLessThan(art.art.h);
+    expect(after.artGiveRoom).toBe(0);
+    if (after.hero) expect(after.hero.inWindow).toBe(true);
     expect(find(reader.tree, has("data-book-back"))).toBeDefined();
     const next = find(reader.tree, has("data-book-next"))!;
     expect(next.props.disabled).toBe(false);
