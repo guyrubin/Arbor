@@ -517,7 +517,10 @@ export const runLiveSuite = async (suiteName: string, opts: { ids?: string[] } =
         ? "Private turn: server excludes the supplied profile, stored memory and previous turns."
         : scenario.input?.contextChildId === "different-child"
           ? "Server excludes recentTurns because they are bound to another child; the supplied profile is allowed."
-          : "Supplied profile and parent-approved memory are allowed; only same-child settled recentTurns are allowed.",
+          : Array.isArray(scenario.input?.otherChildNames)
+            // A2-13: the household's other children are supplied to the route too, so their names are allowed.
+            ? `Supplied profile, parent-approved memory and the household's other children (${(scenario.input.otherChildNames as unknown[]).join(", ")}) are allowed; only same-child settled recentTurns are allowed.`
+            : "Supplied profile and parent-approved memory are allowed; only same-child settled recentTurns are allowed.",
     },
   }));
   // Synthetic in-process fixtures only; startServer refuses production/Firestore.

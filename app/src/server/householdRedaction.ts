@@ -70,17 +70,24 @@ const WORD_NAMES = new Set([
 const CAPITAL_ONLY = new Set(["grace", "hope", "joy", "faith", "dawn", "eve", "rose", "sky", "art", "bat", "mark", "will", "bill", "max", "ray", "jack", "pat", "sue", "rob", "drew", "chase", "hunter", "page", "lily", "holly", "ivy", "iris", "jade", "ruby", "amber", "pearl", "dash", "skip", "sandy", "frank", "grant", "lane", "reed", "rich", "noel", "ash", "bud", "gene"]);
 
 /**
- * Holiday names that contain a common given name (ל"ג בעומר, Lag BaOmer): a
- * sibling's name inside one stays visible, since the holiday is the date.
+ * Holiday names that contain a common given name (ל"ג בעומר, St. Patrick's Day,
+ * Christmas Eve, Victoria Day): a sibling's name inside one stays visible,
+ * since the holiday is the date.
  */
-const HOLIDAY_SPANS = [/ל\s*["״׳']?\s*ג\s+ב?עומר/gu, /lag\s+b['’]?a['’]?\s*omer/giu];
+const HOLIDAY_SPANS = [
+  /ל\s*["״׳']?\s*ג\s+ב?עומר/gu,
+  /lag\s+b['’]?a['’]?\s*omer/giu,
+  /(?:st\.?|saint)\s+\p{L}+['’]s\s+day/giu,
+  /martin\s+luther\s+king(?:\s+jr\.?)?(?:['’]s)?\s+day/giu,
+  /(?:valentine|patrick|columbus|victoria|presidents?|guy\s+fawkes)['’]?s?\s+(?:day|night)/giu,
+  /(?:christmas|new\s+year['’]?s|halloween|all\s+hallows['’]?)\s+eve/giu,
+];
 const holidaySpans = (text: string): Array<[number, number]> =>
   HOLIDAY_SPANS.flatMap((re) => [...text.matchAll(re)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length] as [number, number]));
 
 const WORD = "\\p{L}\\p{M}\\p{N}_";
 const PREFIX = "[ובכלמשה]";
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const isHebrewName = (s: string) => /^[א-ת]/u.test(s);
 /** A name as a pattern: any run of whitespace (NBSP included) between its words. */
 const namePattern = (name: string) => name.split(/\s+/u).map(escapeRegExp).join("\\s+");
 const sameName = (a: string, b: string) => new RegExp(`^${namePattern(a)}$`, "iu").test(b);
@@ -111,7 +118,8 @@ const occurrences = (text: string, name: string, index: number): Candidate[] => 
   const body = namePattern(name);
   const whole = new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${body})(?![${WORD}])`, "giu");
   for (const m of text.matchAll(whole)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: "", spelling: m[1] });
-  if (isHebrewName(name)) {
+  // Any name, Hebrew or not, can follow a Hebrew prefix (לNoa, ול-Liam is whole).
+  {
     for (let n = 1; n <= 3; n++) {
       const prefixed = new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{${n}})(${body})(?![${WORD}])`, "giu");
       for (const m of text.matchAll(prefixed)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: m[1], spelling: m[2] });

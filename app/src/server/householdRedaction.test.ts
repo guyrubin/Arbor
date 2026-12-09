@@ -308,6 +308,25 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(p.hide("טופס חתום ולבוש חגיגי לאלכסנדרה רוז")).toBe("טופס חתום ולבוש חגיגי ל[Child B]");
   });
 
+  it.each([
+    ["Patrick", "St. Patrick's Day parade, wear green"],
+    ["Eve", "Christmas Eve concert at 17:00"],
+    ["Martin", "No school on Martin Luther King Day"],
+    ["Victoria", "Closed for Victoria Day"],
+    ["Valentine", "Valentine's Day cards due"],
+  ])("a sibling named %s never hides the holiday in '%s': main's prompt", (sibling, line) => {
+    const lines = [line, "Ana's class sings"];
+    const p = createFamilyPlanPrivacy("Ana", [sibling], lines);
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt("Ana", lines));
+  });
+
+  it("hides a Latin sibling name glued to a Hebrew prefix, as the selected child is", () => {
+    const p = createFamilyPlanPrivacy("Liam", ["Noa"], ["טיול שנתי ביום רביעי ל-Noa", "להביא כובע לLiam ולNoa"]);
+    expect(p.lines).toEqual(["טיול שנתי ביום רביעי ל-[Child B]", "להביא כובע ל[Child A] ול[Child B]"]);
+    expect(p.hide("כובע ולNoa")).toBe("כובע ול[Child B]");
+  });
+
   it("treats regex metacharacters in a name literally", () => {
     const p = createFamilyPlanPrivacy("Maya", ["J.R.", "(Bo)"], ["J.R. and JxRx: trip", "(Bo) swims"]);
     expect(p.lines).toEqual(["[Child B] and JxRx: trip", "[Child C] swims"]);
