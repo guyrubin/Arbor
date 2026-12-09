@@ -12,7 +12,8 @@ export interface BandCopy {
   entryLine: string;
   close: string;
   invite: string;
-  build: { start: string; ready: string; remix: string; rest: string };
+  /** `again`: a mix brought back from earlier in this app session (memory only; never called saved). */
+  build: { start: string; ready: string; remix: string; rest: string; again: string };
   /** What each piece says when it comes back. */
   back: Record<BandLayer, string>;
   show: string;
@@ -31,14 +32,15 @@ const COPY: Record<Lang, BandCopy> = {
   en: {
     title: "The Lost Tune",
     entry: "The Lost Tune: help the valley band",
-    entryLine: "The music box lost the band's tune. Want to help put it back together?",
+    entryLine: "The valley band lost its tune! Want to help put it back together?",
     close: "Close the lost tune",
     invite: "Oh no! The valley band lost its tune. Only little pieces are left in the music box. Can we put them back together?",
     build: {
       start: "Tap a piece to bring it back. Every piece joins the same beat.",
-      ready: "The tune is back together! Shall we play it for the band?",
+      ready: "The tune is back together! Shall we take it to the band?",
       remix: "Mix it a new way: turn pieces on and off, or change the tune.",
       rest: "That piece is resting now.",
+      again: "Your mix from before is still here. Take it to the band, or change it.",
     },
     back: {
       beat: "Boom, boom! The beat is back.",
@@ -50,7 +52,7 @@ const COPY: Record<Lang, BandCopy> = {
     finish: "The valley band has its tune again. Everyone is dancing!",
     layers: { beat: "Beat", bass: "Bass", melody: "Melody", sparkle: "Sparkles" },
     tunes: { valley: "Valley tune", hop: "Hopping tune", mine: "My Sound Orbit tune" },
-    buttons: { go: "Let's fix it", notNow: "Not now", perform: "Play it for the band", again: "Play it again", remix: "Mix it differently", leave: "Back to the room", tune: "Change the tune" },
+    buttons: { go: "Let's fix it", notNow: "Not now", perform: "Take it to the band", again: "Play it again", remix: "Mix it differently", leave: "Back to the room", tune: "Change the tune" },
     soundOff: "Sound is off. The band plays with pictures.",
     clock: "The beat",
     stage: "The band in the Sound Workshop",
@@ -58,14 +60,15 @@ const COPY: Record<Lang, BandCopy> = {
   he: {
     title: "המנגינה האבודה",
     entry: "המנגינה האבודה: עוזרים ללהקת העמק",
-    entryLine: "תיבת הנגינה איבדה את המנגינה של הלהקה. רוצים לעזור לחבר אותה?",
+    entryLine: "להקת העמק איבדה את המנגינה! רוצים לעזור להרכיב אותה מחדש?",
     close: "לסגור את המנגינה האבודה",
-    invite: "אוי! להקת העמק איבדה את המנגינה. בתיבת הנגינה נשארו רק חלקים קטנים. נחבר אותם בחזרה?",
+    invite: "אוי! להקת העמק איבדה את המנגינה. בתיבת הנגינה נשארו רק חלקים קטנים. נרכיב אותם מחדש?",
     build: {
       start: "נוגעים בחלק כדי להחזיר אותו. כל חלק מצטרף לאותו קצב.",
-      ready: "המנגינה שוב שלמה! מנגנים אותה ללהקה?",
+      ready: "המנגינה שוב שלמה! מביאים אותה ללהקה?",
       remix: "מערבבים מחדש: מדליקים ומכבים חלקים, או מחליפים מנגינה.",
       rest: "החלק הזה נח עכשיו.",
+      again: "המיקס שלנו מקודם עדיין כאן. מביאים אותו ללהקה או משנים?",
     },
     back: {
       beat: "בום, בום! הקצב חזר.",
@@ -76,8 +79,8 @@ const COPY: Record<Lang, BandCopy> = {
     show: "הלהקה מנגנת את המנגינה!",
     finish: "ללהקת העמק יש שוב מנגינה. כולם רוקדים!",
     layers: { beat: "קצב", bass: "בס", melody: "מנגינה", sparkle: "נצנצים" },
-    tunes: { valley: "מנגינת העמק", hop: "מנגינה קופצת", mine: "המנגינה שלי ממסלול הצלילים" },
-    buttons: { go: "בואו נתקן", notNow: "לא עכשיו", perform: "לנגן ללהקה", again: "לנגן שוב", remix: "לערבב אחרת", leave: "חזרה לחדר", tune: "להחליף מנגינה" },
+    tunes: { valley: "מנגינת העמק", hop: "מנגינה קופצנית", mine: "המנגינה שלי ממסלול הצלילים" },
+    buttons: { go: "בואו נתקן", notNow: "לא עכשיו", perform: "להביא ללהקה", again: "לנגן שוב", remix: "לערבב אחרת", leave: "חזרה לחדר", tune: "להחליף מנגינה" },
     soundOff: "הצליל כבוי. הלהקה מנגנת בתמונות.",
     clock: "הקצב",
     stage: "הלהקה בסדנת הצלילים",

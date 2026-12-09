@@ -2,8 +2,8 @@
  *  valley-missions.research.json that has shipped as typed TS is BOUND below to its runtime module;
  *  for every bound mission the runtime must keep the pack's id, title (EN/HE), stage set and every
  *  `next` edge (a runtime-only edge must be declared in `extraEdges`), rooms, activities and age
- *  profiles, and the real gate must offer it at exactly the pack's candidate ages within 5–10
- *  (never 9–10). A pack mission with no binding is design staging and is allowed; a runtime valley
+ *  profiles, and the real gate (the mission's entry fit AND its room's age gate) must offer it at
+ *  exactly the pack's candidate ages within 5–10 (never 9–10). A pack mission with no binding is design staging and is allowed; a runtime valley
  *  mission that is not in the pack is tolerated (it is reported, not failed), so a mission another
  *  builder adds before its pack entry does not break this guard. Synthetic children only. */
 import { readFileSync } from "node:fs";
@@ -15,7 +15,12 @@ import { lanternCopy } from "../lantern/lanternCopy";
 import { FESTIVAL_MISSION_ID, FESTIVAL_NEXT } from "../festival/festivalRules";
 import { festivalCopy } from "../festival/festivalCopy";
 import { MYSTERY_COPY, MYSTERY_MISSION_ID, MYSTERY_PROFILES, MYSTERY_ROOM, MYSTERY_ROUTE_ACTIVITY, MYSTERY_STAGES, mysteryProfileFor } from "../mystery/mysteryMission";
+import { BAND_ACTIVITY, BAND_MISSION_ID, BAND_NEXT } from "../sound/bandRules";
+import { bandCopy } from "../sound/bandCopy";
+import { BOTTLE_POST_ID, BOTTLE_POST_MAKER, BOTTLE_POST_NEXT, bottlePostProfile } from "../bottlepost/bottlePostRules";
+import { bottlePostCopy } from "../bottlepost/bottlePostCopy";
 import { VALLEY_MISSIONS, VALLEY_MISSION_ROOM, valleyMissionFits, type ValleyMissionId } from "../discover/valleyMissions";
+import { YOUNG_ROOMS } from "../../../kidSession";
 import { resetMissionsFlagForTests } from "../missionsFlag";
 import { studio3RoomForActivity } from "../../studio3/studio3Rooms";
 import type { Mission, MissionPack } from "./missionPackSchema";
@@ -33,12 +38,23 @@ interface Binding {
   graph: Readonly<Record<string, readonly string[]>>;
   /** Edges the release added on purpose (replay), as "from>to". Anything else extra is drift. */
   extraEdges: readonly string[];
-  /** Catalogue activities the runtime launches. */
+  /** Pack stages the runtime reaches only as an edge TARGET that leaves the mission (a hand-off to
+   *  an existing activity), so they are not keys of `graph`. Added for the Bottle Post, whose
+   *  `make` opens the Bottle Lab maker and ends the mission (BOTTLE_POST_NEXT): the pack models it
+   *  as a stage so the validator can check its activity and room. The runtime must still have every
+   *  pack edge INTO it; its own pack edges must go only to a terminal (it leaves). */
+  handoffs?: readonly string[];
+  /** Pack stage id → the runtime copy line that stage shows (EN/HE), where one stage maps cleanly
+   *  to one line. The pack's stage copy must equal it, so a copy edit updates the pack too. */
+  stageCopy?: Readonly<Record<string, { en: string; he: string }>>;
+  /** Catalogue activities the runtime launches, or whose catalogue fit gates the mission. */
   activities: readonly string[];
   /** Active pack profile ids the runtime resolves for this age (empty when the runtime has no
    *  profile switch). It must include the age's own candidate profile and never an older one. */
   profilesAt(years: number): string[];
 }
+
+const both = (line: (lang: "en" | "he") => string) => ({ en: line("en"), he: line("he") });
 
 /** Pack mission id → its shipped runtime. Add a row when a pack mission ships as TS. */
 const BINDINGS: Readonly<Record<string, Binding>> = {
@@ -70,7 +86,43 @@ const BINDINGS: Readonly<Record<string, Binding>> = {
     activities: Object.values(MYSTERY_ROUTE_ACTIVITY),
     profilesAt: (y) => { const p = mysteryProfileFor(child(y), NOW); return p ? [p.id] : []; },
   },
+  "valley-band": {
+    runtimeId: BAND_MISSION_ID,
+    valleyId: "valley-band",
+    title: { en: bandCopy("en").title, he: bandCopy("he").title },
+    graph: BAND_NEXT,
+    extraEdges: [],
+    stageCopy: {
+      invite: both((l) => bandCopy(l).invite), build: both((l) => bandCopy(l).build.start),
+      perform: both((l) => bandCopy(l).show), finish: both((l) => bandCopy(l).finish),
+    },
+    // The band launches no activity; the Sound Workshop's composing activity's fit gates it.
+    activities: [BAND_ACTIVITY],
+    // No runtime profile switch: one profile, the offer is bandFits plus the room's own gate.
+    profilesAt: () => [],
+  },
+  "bottle-post": {
+    runtimeId: BOTTLE_POST_ID,
+    valleyId: "bottle-post",
+    title: { en: bottlePostCopy("en").title, he: bottlePostCopy("he").title },
+    graph: BOTTLE_POST_NEXT,
+    extraEdges: [],
+    handoffs: ["make"],
+    // The invite as first seen (no kept bottle yet) and the ready-made bottle's float and finish.
+    stageCopy: {
+      invite: both((l) => bottlePostCopy(l).invite.noBottle), preview: both((l) => bottlePostCopy(l).preview),
+      ready: both((l) => bottlePostCopy(l).ready), pick: both((l) => bottlePostCopy(l).pick),
+      float: both((l) => bottlePostCopy(l).float.ready), finish: both((l) => bottlePostCopy(l).finish.ready),
+    },
+    activities: [BOTTLE_POST_MAKER],
+    profilesAt: (y) => { const p = bottlePostProfile(child(y), NOW); return p ? [p] : []; },
+  },
 };
+
+/** The room's own age gate (kidSession KS-01: under six, only the young rooms open). The valley
+ *  offers a mission only when its room is open AND its entry fits (valleyMissionsFor), so the
+ *  pack's candidate ages are checked against both. Synthetic children are whole years + 3 months. */
+const roomOpenAt = (id: ValleyMissionId, years: number) => years >= 6 || YOUNG_ROOMS.includes(VALLEY_MISSION_ROOM[id]);
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -82,8 +134,8 @@ afterEach(() => { vi.unstubAllGlobals(); resetMissionsFlagForTests(); });
 const candidateAges = (m: Mission) => new Set(m.profiles.filter((p) => p.review === "candidate").flatMap((p) => p.ages));
 
 describe("mission pack ↔ shipped mission code (driven by the pack's entries)", () => {
-  it("the three shipped missions are bound and present in the pack", () => {
-    for (const id of ["lantern-relay", "festival-banner", "trail-mystery"]) {
+  it("the five shipped missions are bound and present in the pack", () => {
+    for (const id of ["lantern-relay", "festival-banner", "trail-mystery", "valley-band", "bottle-post"]) {
       expect(BINDINGS[id], id).toBeTruthy();
       expect(PACK.missions.some((m) => m.id === id), id).toBe(true);
     }
@@ -105,10 +157,25 @@ describe("mission pack ↔ shipped mission code (driven by the pack's entries)",
         expect(b.title).toEqual({ en: mission.title.en, he: mission.title.he });
       });
 
+      it("keeps the runtime's stage copy (EN/HE) where a stage maps to one line", () => {
+        for (const [sid, line] of Object.entries(b.stageCopy ?? {})) {
+          const st = mission.stages.find((s) => s.id === sid);
+          expect(st, sid).toBeTruthy();
+          expect(st!.copy, `${mission.id}.${sid}`).toEqual(line);
+        }
+      });
+
       it("keeps the pack's stages and every pack edge; extra edges are declared", () => {
-        expect(Object.keys(b.graph).sort()).toEqual(mission.stages.map((s) => s.id).sort());
+        const handoffs = new Set(b.handoffs ?? []);
+        expect([...Object.keys(b.graph), ...handoffs].sort()).toEqual(mission.stages.map((s) => s.id).sort());
+        const terminals = new Set(mission.stages.filter((s) => s.next.length === 0).map((s) => s.id));
         const declared = new Set(b.extraEdges);
         for (const s of mission.stages) {
+          if (handoffs.has(s.id)) {
+            expect(Object.keys(b.graph), `hand-off ${s.id} is not a runtime state`).not.toContain(s.id);
+            for (const n of s.next) expect(terminals.has(n), `hand-off ${s.id} → ${n} must leave`).toBe(true);
+            continue;
+          }
           const runtime = b.graph[s.id] ?? [];
           for (const n of s.next) expect(runtime, `${s.id} → ${n}`).toContain(n);
           for (const n of runtime) if (!s.next.includes(n)) expect(declared.has(`${s.id}>${n}`), `undeclared runtime edge ${s.id} → ${n}`).toBe(true);
@@ -139,7 +206,7 @@ describe("mission pack ↔ shipped mission code (driven by the pack's entries)",
             if (own) expect(resolved, `${years}y gets its own profile`).toContain(own.id);
           }
           for (const lang of ["en", "he"] as const) {
-            const offered = valleyMissionFits(b.valleyId, child(years), lang, NOW);
+            const offered = valleyMissionFits(b.valleyId, child(years), lang, NOW) && roomOpenAt(b.valleyId, years);
             expect(offered, `${years}y ${lang}`).toBe(ages.has(years) && years <= 8);
           }
         }

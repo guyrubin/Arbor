@@ -12,6 +12,7 @@ import {
 } from "./bottlePostRules";
 import BottleCanal from "./BottleCanal";
 import BottleFloat, { NotePicture } from "./BottleFloat";
+import { useMissionEscape, useReturnFocus, useStepFocus } from "../useStepFocus";
 import "./bottlePost.css";
 
 export interface BottlePostMissionProps {
@@ -79,13 +80,22 @@ export default function BottlePostMission({ onClose, onMake, next }: BottlePostM
   useGameVoice({ childId: childProfile.id, lang, text: line, cueKey: `${stage}:${take}:${note ?? ""}:${capped}` });
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { closeRef.current?.focus(); }, []);
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+  // A new step (or the cap going on): focus moves to the step's own main control, never left on
+  // the page body when the button that led here goes away.
+  // Closed: focus goes back to the door in the room that opened it.
+  useReturnFocus("[data-bottle-post-door]");
+  const rootRef = useRef<HTMLElement | null>(null);
+  // Escape closes the mission, also inside Kid Mode (whose page-wide Escape lock would swallow onKeyDown).
+  useMissionEscape(rootRef, onClose);
+  useStepFocus(rootRef, `${stage}:${capped}`, stage === "pick" ? (capped ? '[data-bottle-post-go="float"]' : note ? "[data-bottle-post-cap]" : "button[data-bottle-post-note]")
+    : stage === "float" ? '[data-bottle-post-go="finish"]' : stage === "finish" ? '[data-bottle-post-go="pick"]' : stage === "invite" ? "[data-bottle-post-close]" : '[data-bottle-post-go="pick"]');
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onClose(); };
 
   const bottleLabel = source === "own" ? copy.labels.bottleOwn : copy.labels.bottleReady;
   const sceneLabel = stage === "invite" ? copy.labels.scene : source === "own" ? copy.labels.floatOwn : copy.labels.floatReady;
   const showsCanal = stage === "invite" || stage === "float" || stage === "finish";
   const notes = bottlePostNotes(profile);
-  return <section className="bp" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} data-bottle-post={stage} data-bottle-post-profile={profile} onKeyDown={onKey}>
+  return <section ref={rootRef} className="bp" aria-label={copy.title} dir={lang === "he" ? "rtl" : "ltr"} data-bottle-post={stage} data-bottle-post-profile={profile} onKeyDown={onKey}>
     <div className="bp__bar">
       <h2 className="bp__title">{copy.title}</h2>
       <button type="button" ref={closeRef} className="bp__close" aria-label={copy.close} data-bottle-post-close="" onClick={() => go("leave")}><X size={24} aria-hidden="true" /></button>

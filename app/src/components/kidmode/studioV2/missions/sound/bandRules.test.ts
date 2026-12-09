@@ -8,8 +8,8 @@ import { openRooms } from "../../../kidSession";
 import { MISSIONS_FLAG_KEY, resetMissionsFlagForTests } from "../missionsFlag";
 import { valleyMissionsFor } from "../discover/valleyMissions";
 import {
-  BAND_LAYERS, BAND_NEXT, BAND_READY_LAYERS, bandCanGo, bandFits, bandOwnMelody, bandReady, bandReduce, bandStart, bandTuneFor, bandTunes,
-  type BandAction, type BandStage, type BandState,
+  BAND_LAYERS, BAND_NEXT, BAND_READY_LAYERS, bandCanGo, bandFits, bandKeepMix, bandMixFor, bandOwnMelody, bandReady, bandReduce, bandResume, bandStart, bandTuneFor, bandTunes,
+  resetBandMixesForTests, type BandAction, type BandLayer, type BandStage, type BandState,
 } from "./bandRules";
 
 const NOW = new Date(Date.UTC(2026, 11, 7));
@@ -136,5 +136,42 @@ describe("eligibility (the real gates; ages 5–8 only)", () => {
     expect(bandFits(child(84), "en", NOW)).toBe(false);
     vi.unstubAllGlobals(); resetMissionsFlagForTests();
     expect(bandFits(child(84), "en", NOW)).toBe(false);
+  });
+});
+
+describe("the session mix (wave 5: memory only, this app session)", () => {
+  beforeEach(() => resetBandMixesForTests());
+  it("coming back in the same session finds the last mix; another child never does; nothing is stored", () => {
+    let s = run([{ type: "go" }, { type: "toggle", layer: "beat" }, { type: "toggle", layer: "melody" }, { type: "toggle", layer: "sparkle" }, { type: "perform" }, { type: "end" }, { type: "remix" }, { type: "tune", own: false }, { type: "toggle", layer: "beat" }]);
+    bandKeepMix("kid-a", s);
+    expect(bandMixFor("kid-a")).toEqual({ on: ["melody", "sparkle"], tune: "hop", remix: true });
+    expect(bandMixFor("kid-b")).toBeNull();
+    expect(bandMixFor("")).toBeNull();
+    expect(store.size).toBe(0); // no localStorage
+    s = bandResume(bandMixFor("kid-a"));
+    expect(s).toMatchObject({ stage: "build", on: ["melody", "sparkle"], tune: "hop", remix: true, held: true, last: null });
+    // It can be played straight away (a remix plays any pieces) and changed.
+    expect(bandReduce(s, { type: "perform" }).stage).toBe("perform");
+  });
+  it("a restored mix is silent until the child's own tap (held), and any tap lets it play", () => {
+    const s = bandResume({ on: ["beat", "bass", "melody"], tune: "valley", remix: false });
+    expect(s.held).toBe(true);
+    expect(bandReduce(s, { type: "toggle", layer: "sparkle" }).held).toBe(false);
+    expect(bandReduce(s, { type: "perform" }).held).toBe(false);
+    expect(bandReduce({ ...s, remix: true }, { type: "tune", own: false }).held).toBe(false);
+  });
+  it("a first build with nothing on is forgotten (the next visit starts at the invite)", () => {
+    bandKeepMix("kid", run([{ type: "go" }, { type: "toggle", layer: "beat" }]));
+    expect(bandMixFor("kid")).not.toBeNull();
+    bandKeepMix("kid", run([{ type: "go" }]));
+    expect(bandMixFor("kid")).toBeNull();
+    expect(bandResume(null)).toEqual(bandStart());
+  });
+  it("the mix is a copy: changing what was returned changes nothing remembered", () => {
+    bandKeepMix("kid", { on: ["beat"], tune: "mine", remix: true });
+    const mix = bandMixFor("kid")!;
+    (mix.on as BandLayer[]).push("bass");
+    expect(bandMixFor("kid")!.on).toEqual(["beat"]);
+    expect(bandMixFor("kid")!.tune).toBe("mine");
   });
 });

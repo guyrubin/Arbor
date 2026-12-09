@@ -1,6 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { bottlePostCopy } from "./bottlePostCopy";
-import { BOTTLE_POST_READY, bottlePostWasMaking } from "./bottlePostRules";
+import { BOTTLE_POST_READY, bottlePostWasMaking, takeBottlePostReturn } from "./bottlePostRules";
 import type { BottlePostMissionProps } from "./BottlePostMission";
 import "./bottlePost.css";
 
@@ -16,6 +16,10 @@ const BottleFloat = lazy(() => import("./BottleFloat"));
 export function BottlePostDoor({ lang, childId, onOpen }: { lang: "en" | "he"; childId: string; onOpen: () => void }) {
   const copy = bottlePostCopy(lang);
   const waiting = bottlePostWasMaking(childId);
+  // Back from Bottle Lab (the mission sent the child there): the canal's job opens again by itself,
+  // once, on its invite (which keeps its own Not now).
+  const onOpenRef = useRef(onOpen); onOpenRef.current = onOpen;
+  useEffect(() => { if (takeBottlePostReturn(childId)) onOpenRef.current(); }, [childId]);
   return <button type="button" className="bp-door" data-bottle-post-door="" data-waiting={waiting ? "" : undefined} aria-label={waiting ? copy.entryWaiting : copy.entry} onClick={onOpen}
     style={{ left: `${BOTTLE_POST_SPOT.x}%`, top: `${BOTTLE_POST_SPOT.y}%`, height: `${BOTTLE_POST_SPOT.h}%` }}>
     <span className="bp-door__art" aria-hidden="true"><Suspense fallback={null}><BottleFloat bottle={BOTTLE_POST_READY} capped /></Suspense></span>
