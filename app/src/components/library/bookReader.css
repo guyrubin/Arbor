@@ -295,6 +295,14 @@
 .arbor-play .bk-text[data-reading-scroll] { overflow-y: auto; overscroll-behavior: contain; }
 .arbor-play .bk-text[data-reading-scroll] .bk-words,
 .arbor-play .bk-text[data-reading-scroll] .bk-cover-words { flex: 0 0 auto; overflow: visible; justify-content: flex-start; }
+/* Wave 5 (device): on a short phone the sheet that scrolls shows a soft shade at its lower edge while
+   more is below (the arrows, the END's last buttons), and the shade lifts once the end is reached. */
+.arbor-play .bk-text[data-kind="sheet"]:is([data-reading-scroll], [data-end]) {
+  background:
+    linear-gradient(var(--studio-surface), var(--studio-surface)) 0 100% / 100% 30px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--studio-graphite) 26%, transparent), transparent) 0 100% / 100% 18px no-repeat scroll,
+    var(--studio-surface);
+}
 /* the child's name in running text: the teal of the cover's name line, so it
    reads as the child's own word (fix round 1, ruling 8: weight alone is not
    enough) */
@@ -351,6 +359,12 @@
 .arbor-play .bk-cover-title { isolation: isolate; }
 .arbor-play .bk-open-row { position: absolute; display: flex; justify-content: center; align-items: center; z-index: 2; }
 .arbor-play .bk-open-row .kid-toy { min-inline-size: 100%; white-space: nowrap; }
+/* Wave 5 (device): on a book's narrow cover page (a phone on its side, a laptop) "Open the book"
+   takes one line where it fits and two balanced lines where it does not, never three that spill
+   out of the button. Sized to the row it sits in. */
+.arbor-play .bk-reader .bk-nav:has(> [data-book-open]) { container-type: inline-size; }
+.arbor-play .bk-reader .bk-nav > [data-book-open] { padding-inline: min(32px, 8cqi); gap: min(8px, 2cqi); font-size: min(var(--kid-t-title, 24px), 11cqi); }
+.arbor-play .bk-reader .bk-nav > [data-book-open] .kid-toy-label { text-wrap: balance; }
 
 /* ── choice cards (fix round 2): picture + label, sized by the layout's
    plan (--card-w, --pic-w, --pic-h); "threeDown" = three-down with the label

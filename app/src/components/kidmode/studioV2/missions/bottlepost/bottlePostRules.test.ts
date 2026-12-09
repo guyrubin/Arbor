@@ -9,7 +9,7 @@ import { MISSIONS_FLAG_KEY, resetMissionsFlagForTests } from "../missionsFlag";
 import { validBottle, BOTTLE_STICKERS } from "../../games/makers/bottleLab/bottleLabRules";
 import {
   BOTTLE_POST_MADE_MS, BOTTLE_POST_NEXT, BOTTLE_POST_READY, bottlePostBottle, bottlePostCanGo, bottlePostFits, bottlePostNotes, bottlePostOwnBottle,
-  bottlePostProfile, bottlePostWasMaking, clearBottlePostMaking, markBottlePostMaking, type BottlePostStageId,
+  bottlePostProfile, bottlePostWasMaking, clearBottlePostMaking, markBottlePostMaking, takeBottlePostReturn, type BottlePostStageId,
 } from "./bottlePostRules";
 
 const NOW = new Date(Date.UTC(2026, 11, 7));
@@ -107,4 +107,17 @@ describe("the making note (memory only)", () => {
     clearBottlePostMaking();
     expect(bottlePostWasMaking("a", 1500)).toBe(false);
   });
+  it("wave 5: the way back from Bottle Lab opens the canal's job once, for this child, inside the window", () => {
+    expect(takeBottlePostReturn("a", 1000)).toBe(false); // never went to make
+    markBottlePostMaking("a", 1000);
+    expect(takeBottlePostReturn("b", 1500)).toBe(false); // another child
+    expect(takeBottlePostReturn("a", 1000 + BOTTLE_POST_MADE_MS)).toBe(false); // too late
+    expect(takeBottlePostReturn("a", 2000)).toBe(true);
+    expect(takeBottlePostReturn("a", 2500)).toBe(false); // one shot
+    expect(bottlePostWasMaking("a", 2500)).toBe(true); // the door's "your bottle can carry it" note stays
+    markBottlePostMaking("a", 3000); // a second trip to the maker: one more return
+    expect(takeBottlePostReturn("a", 3500)).toBe(true);
+    clearBottlePostMaking();
+  });
 });
+

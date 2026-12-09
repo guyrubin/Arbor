@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
-const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", items: [] as unknown[], say: vi.fn((..._a: unknown[]) => 1), childId: "kid" }));
+const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", items: [] as unknown[], say: vi.fn((..._a: unknown[]) => 1), childId: "kid", escape: [] as (() => void)[] }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
   const equal = (a?: readonly unknown[], b?: readonly unknown[]) => !!a && !!b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -24,6 +24,10 @@ vi.mock("react", async (original) => {
     useRef(initial: unknown) { return (h.slots[h.cursor++] ??= { value: { current: initial } }).value; },
     useEffect: effect, useLayoutEffect: effect,
   };
+});
+vi.mock("../useStepFocus", async (original) => {
+  const actual = await original<typeof import("../useStepFocus")>();
+  return { ...actual, useMissionEscape: (_root: unknown, onClose: () => void) => { h.escape.push(onClose); } };
 });
 vi.mock("../../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: h.childId, name: "Noa", gender: "girl", age: 6, languages: ["English"] } }) }));
 vi.mock("../../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
@@ -157,3 +161,26 @@ describe("FestivalStage", () => {
     expect(plain).not.toContain("data-festival-banner");
   });
 });
+
+describe("wave 5: Escape inside real Kid Mode", () => {
+  it("the Festival registers the Kid Mode-safe Escape listener with its close, and that listener closes it", async () => {
+    const { missionEscape } = await vi.importActual<typeof import("../useStepFocus")>("../useStepFocus");
+    h.escape = [];
+    draw();
+    expect(h.escape.length).toBeGreaterThan(0);
+    // The document-capture listener's work: Escape pressed inside the mission closes it once.
+    const inside = {}, root = { contains: (n: unknown) => n === inside };
+    let prevented = false;
+    expect(missionEscape({ key: "Escape", target: inside as never, preventDefault: () => { prevented = true; } }, root as never, h.escape.at(-1)!)).toBe(true);
+    expect(closed).toBe(1); expect(prevented).toBe(true);
+  });
+  it("an Escape the listener already handled does not close twice through onKeyDown", () => {
+    const t = draw();
+    const onKeyDown = t[0].props.onKeyDown as (e: { key: string; defaultPrevented: boolean }) => void;
+    onKeyDown({ key: "Escape", defaultPrevented: true });
+    expect(closed).toBe(0);
+    onKeyDown({ key: "Escape", defaultPrevented: false });
+    expect(closed).toBe(1);
+  });
+});
+
