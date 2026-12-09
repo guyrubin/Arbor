@@ -15,7 +15,7 @@ import { fill, type PortraitRingsCopy } from "./portraitRingsCopy";
  * Polish 2 Dec (B-Portrait-D): "Help in {area}" beside the open area and the
  * picked milestone — four of the area page's six ways (Do today, Program,
  * Play, With others), each a tile into the area's own page
- * (lib/areas/areaRoute), and "All six ways" to the same page. The lanes come
+ * (lib/areas/areaRoute), and "All about {area}" to the same page. The lanes come
  * from the area page's pure model, so the tiles say what that page says.
  */
 export default function AreaHelp({ domain, copy }: { domain: DomainId; copy: PortraitRingsCopy }) {
@@ -59,7 +59,7 @@ export default function AreaHelp({ domain, copy }: { domain: DomainId; copy: Por
     <section className="pr-help" data-testid="portrait-area-help" aria-labelledby={`pr-help-${domain}`}>
       <div className="pr-help-head">
         <h3 className="pr-eyebrow" id={`pr-help-${domain}`}>{fill(copy.helpIn, { area })}</h3>
-        <a className="pr-link pr-help-all" href={href} data-testid="portrait-area-page" aria-label={fill(copy.helpInAria, { area })}>{copy.allSixWays}</a>
+        <a className="pr-link pr-help-all" href={href} data-testid="portrait-area-page" aria-label={fill(copy.helpInAria, { area })}>{fill(copy.allSixWays, { area })}</a>
       </div>
       <ul className="pr-help-grid" role="list">
         {tiles.map((tile) => (

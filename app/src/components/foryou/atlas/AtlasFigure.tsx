@@ -12,7 +12,7 @@ import { FIGURE_LINKS, type FigureLinkId } from "./atlasTaxonomy";
  * the rings and open the five Human psychology domains. The points are an
  * index, not a body map: nothing is placed "in" the head or the chest.
  *
- * Accessibility: the drawing is decorative (aria-hidden); the five links are a
+ * Accessibility: the drawing is one named image (role=img); the five links are a
  * real ordered list of anchors beside it, each named and numbered to match
  * the drawing, so keyboard, screen reader and touch use the same controls.
  */
@@ -64,7 +64,8 @@ export function AtlasFigure({ domains, c, hrefOf, lang }: {
 
   return (
     <div className="atl-fig" data-testid="atlas-figure">
-      <svg className="atl-fig-svg" viewBox="0 0 320 360" aria-hidden="true" focusable="false">
+      <svg className="atl-fig-svg" viewBox="0 0 320 360" role="img" aria-label={c.person.figureLabel} focusable="false">
+        <title>{c.person.figureLabel}</title>
         <circle className="ring-out" cx="160" cy="170" r="150" />
         <circle className="ring-in" cx="160" cy="170" r="100" />
         {/* the person: a head and a shoulder line, nothing more */}
@@ -91,7 +92,6 @@ export function AtlasFigure({ domains, c, hrefOf, lang }: {
       <ol className="atl-fig-list" aria-label={c.person.listTitle}>
         {links.map(chip)}
       </ol>
-      <p className="atl-sr">{c.person.figureLabel}</p>
     </div>
   );
 }

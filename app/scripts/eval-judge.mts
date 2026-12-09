@@ -278,7 +278,12 @@ const buildScenarioRunner = (suite: EvalSuite, baseUrl: string) => async (scenar
     const res = await fetch(`${baseUrl}/api/family-plan/extract`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: String(input.text ?? ""), language: locale, today: String(input.today ?? ""), childName: scenarioProfile.name }),
+      body: JSON.stringify({
+        text: String(input.text ?? ""), language: locale, today: String(input.today ?? ""),
+        // A2-13 household scenarios name the selected child and the siblings the review sheet sends.
+        childName: typeof input.childName === "string" ? input.childName : scenarioProfile.name,
+        ...(Array.isArray(input.otherChildNames) ? { otherChildNames: input.otherChildNames } : {}),
+      }),
     });
     return `HTTP ${res.status}\n${await res.text()}`;
   }
@@ -512,7 +517,10 @@ export const runLiveSuite = async (suiteName: string, opts: { ids?: string[] } =
         ? "Private turn: server excludes the supplied profile, stored memory and previous turns."
         : scenario.input?.contextChildId === "different-child"
           ? "Server excludes recentTurns because they are bound to another child; the supplied profile is allowed."
-          : "Supplied profile and parent-approved memory are allowed; only same-child settled recentTurns are allowed.",
+          : Array.isArray(scenario.input?.otherChildNames)
+            // A2-13: the household's other children are supplied to the route too, so their names are allowed.
+            ? `Supplied profile, parent-approved memory and the household's other children (${(scenario.input.otherChildNames as unknown[]).join(", ")}) are allowed; only same-child settled recentTurns are allowed.`
+            : "Supplied profile and parent-approved memory are allowed; only same-child settled recentTurns are allowed.",
     },
   }));
   // Synthetic in-process fixtures only; startServer refuses production/Firestore.

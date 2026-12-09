@@ -37,7 +37,8 @@
 /* ── the layout: inspector + sequence (side by side once there is room) ───── */
 .rs-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @container (min-width: 700px) {
-  .rs-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "seq pane"; gap: 24px; }
+  /* the step now reads first: on the start side, in the same order as the page */
+  .rs-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-areas: "pane seq"; gap: 24px; }
   .rs-grid > .rs-pane { grid-area: pane; position: sticky; inset-block-start: 0; }
   .rs-grid > .rs-seq { grid-area: seq; }
 }

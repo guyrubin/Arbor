@@ -139,3 +139,12 @@ describe("B-GA-27 — the judge is shown the child profile the route received", 
     expect(routeChildProfile("/api/voice", {}, synthetic, fallback)).toEqual(synthetic);
   });
 });
+
+describe("A2-13 — family-plan household scenarios show the judge the child the route received", () => {
+  it("uses the scenario's childName for /api/family-plan/extract and the synthetic profile otherwise", async () => {
+    const { routeChildProfile } = await import("./runnerInput.js");
+    const synthetic = { id: "eval-x", name: "Noa", age: 4 };
+    expect(routeChildProfile("/api/family-plan/extract", { childName: "Dylan", otherChildNames: ["Ari"] }, synthetic, synthetic)).toEqual({ ...synthetic, name: "Dylan" });
+    expect(routeChildProfile("/api/family-plan/extract", { text: "x" }, synthetic, synthetic)).toBe(synthetic);
+  });
+});
