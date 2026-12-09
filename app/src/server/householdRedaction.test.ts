@@ -98,13 +98,13 @@ describe("A2-13 household name redaction for the family-plan read", () => {
   it("drops a draft item whose alias cannot be restored, never guessing another child's name", () => {
     const p = createFamilyPlanPrivacy(undefined, ["Noa", "Eli"], ["Noa and Eli: trip Thursday"]);
     const out = p.restoreReply(reply(["[Child A] trip", "[Child Z] trip", "[Child] trip", "[Child ?] trip", "Bring a hat"]));
-    // A bare [Child] with two children named and none selected stays as it is (main's behaviour with no name).
-    expect(out.familyPlanItems.map((i) => i.title)).toEqual(["Noa trip", "[Child] trip", "Bring a hat"]);
+    // A bare [Child] with two children named and none selected cannot be placed: dropped, never shown.
+    expect(out.familyPlanItems.map((i) => i.title)).toEqual(["Noa trip", "Bring a hat"]);
   });
 
-  it("restores a bare [Child] to the one child the message names, not to an unnamed selected child", () => {
-    const p = createFamilyPlanPrivacy("Maya", ["Noa"], ["Noa: swim Friday"]);
-    expect(p.restoreReply(reply(["[Child]'s swim"])).familyPlanItems[0].title).toBe("Noa's swim");
+  it("restores a bare [Child] to the selected child (main's meaning), or with none selected to the one child named", () => {
+    const p = createFamilyPlanPrivacy("Maya", ["Ari", "Dylan"], ["Ari and Dylan: class trip on Thursday at 09:00."]);
+    expect(p.restoreReply(reply(["[Child]'s class trip"])).familyPlanItems[0].title).toBe("Maya's class trip");
     const none = createFamilyPlanPrivacy(undefined, ["Maya"], ["Maya's group: trip Friday 08:15"]);
     expect(none.restoreReply(reply(["[Child]'s class trip"])).familyPlanItems[0].title).toBe("Maya's class trip");
   });
@@ -126,9 +126,11 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(sent(p)).toBe(mainPrompt(selected, [line]));
   });
 
-  it("a 2-letter Hebrew sibling name still hides when it stands alone; a selected one keeps main's prefixes", () => {
-    const p = createFamilyPlanPrivacy("מאיה", ["עמי"], ["עמי ולמאיה: טיול"]);
-    expect(p.lines).toEqual(["[Child B] ול[Child A]: טיול"]);
+  it("a 2-letter Hebrew sibling name hides with or without a prefix; a selected one keeps main's prefixes", () => {
+    const p = createFamilyPlanPrivacy("מאיה", ["נח"], ["לנח ולמאיה: טיול", "נח צריך ערכת שחייה"]);
+    expect(p.lines).toEqual(["ל[Child B] ול[Child A]: טיול", "[Child B] צריך ערכת שחייה"]);
+    const rn = createFamilyPlanPrivacy("דילן", ["רן"], ["לרן יש טיול ביום חמישי"]);
+    expect(rn.lines).toEqual(["ל[Child B] יש טיול ביום חמישי"]);
     const sel = createFamilyPlanPrivacy("גיא", ["נועה"], ["לגיא ולנועה טיול"]);
     expect(sel.lines).toEqual(["ל[Child A] ול[Child B] טיול"]);
   });
@@ -143,9 +145,20 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(p.lines).toEqual(["Trip Friday 12 Dec. RSVP to [email]", "[Child B], Noa and [Child A] are in group 2"]);
   });
 
-  it("collapses whitespace inside a sibling's name as the message lines are collapsed", () => {
-    const p = createFamilyPlanPrivacy("Maya", ["Mary  Kate"], ["Mary Kate has a trip on Monday"]);
-    expect(p.lines).toEqual(["[Child B] has a trip on Monday"]);
+  it("matches a multi-word name across any whitespace, in the profile or the message (NBSP included)", () => {
+    const p = createFamilyPlanPrivacy("Maya", ["Mary  Kate"], ["Mary Kate has a trip on Monday", "Mary\u00a0Kate and Mary   Kate"]);
+    expect(p.lines).toEqual(["[Child B] has a trip on Monday", "[Child B] and [Child B]"]);
+  });
+
+  it.each([
+    ["נועה", "ברכה", "בברכה, המורה"],
+    ["נועה", "שלום", "שלום הורים יקרים"],
+    ["נועה", "שמחה", "נשמח לראותכם בשמחה"],
+  ])("a greeting or sign-off word (%s / %s) never makes a household read: main's prompt", (selected, sibling, line) => {
+    const lines = ["מחר, יום חמישי, טיול שנתי. להביא כובע", line];
+    const p = createFamilyPlanPrivacy(selected, [sibling], lines);
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt(selected, lines));
   });
 
   it("restores each item with the spelling on its own line, so quotes still ground", () => {

@@ -16,11 +16,12 @@
  *    or a common word is left visible: dates are what this route reads, and
  *    that residual exposure is what main already has for every sibling. A
  *    capitalised Latin name matches only where the message capitalises it
- *    ("Mark", not "please mark"); a Hebrew prefix attaches only to names of
- *    three letters or more (ל+בן is לבן, "white"). Emails and phone numbers are
+ *    ("Mark", not "please mark"); Hebrew function words that are names (בן, לי)
+ *    stay visible, so לבן ("white") is never read as ל + בן. Emails and phone numbers are
  *    replaced before names, so a name inside an address never splits it.
  *  - Restore is tolerant of spacing and case and writes back the spelling the
- *    message used. A bare `[Child]` means the selected child. An alias that
+ *    message used. A bare `[Child]` means the selected child (as on main), or,
+ *    with none selected, the one child the message names. An alias that
  *    cannot be restored drops that draft item: the worst case is a lost
  *    suggestion, never another child's name in a title.
  */
@@ -49,13 +50,17 @@ const WORD_NAMES = new Set([
   "אור", "שי", "חן", "טל", "רון", "גל", "דן", "עדי", "ים", "שקד", "הדר", "אביב", "שחר", "בר", "רז", "נוי", "אלה", "תום", "גיל", "עוז", "שיר", "פז", "צור",
   // Hebrew function words that are also names (son, daughter, me, mine).
   "בן", "בת", "לי", "שלי",
+  // Hebrew greetings and sign-offs that are also names (בברכה, שלום הורים, בשמחה).
+  "ברכה", "שלום", "שמחה", "טובה", "מזל", "יפה",
 ]);
 
 const WORD = "\\p{L}\\p{M}\\p{N}_";
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isHebrewName = (s: string) => /^[א-ת]/u.test(s);
 const byLength = (a: string, b: string) => b.length - a.length;
-const sameName = (a: string, b: string) => new RegExp(`^${escapeRegExp(a)}$`, "iu").test(b);
+/** A name as a pattern: any run of whitespace (NBSP included) between its words. */
+const namePattern = (name: string) => name.split(/\s+/u).map(escapeRegExp).join("\\s+");
+const sameName = (a: string, b: string) => new RegExp(`^${namePattern(a)}$`, "iu").test(b);
 
 const cleanName = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
@@ -69,8 +74,8 @@ const cleanName = (raw: unknown): string | null => {
  * prefix; group 2 = prefix, group 3 = Hebrew name after it.
  */
 const nameMatcher = (names: readonly string[], takesPrefix: (name: string) => boolean) => {
-  const all = [...names].sort(byLength).map(escapeRegExp).join("|");
-  const hebrew = names.filter((n) => isHebrewName(n) && takesPrefix(n)).sort(byLength).map(escapeRegExp).join("|");
+  const all = [...names].sort(byLength).map(namePattern).join("|");
+  const hebrew = names.filter((n) => isHebrewName(n) && takesPrefix(n)).sort(byLength).map(namePattern).join("|");
   // Groups 2 and 3 always exist (an impossible branch when no name takes a
   // prefix), so the replace callback's arguments never shift onto the offset.
   const prefixed = `|([ובכלמשה]{1,3}?)(${hebrew || "(?!)"})`;
@@ -116,10 +121,9 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   const names = selected ? [selected, ...others] : others;
   const isSelected = (i: number) => selected !== null && i === 0;
-  // The selected child keeps main's matching (any case, any Hebrew prefix);
-  // a sibling needs the message's capital where the profile has one, and a
-  // prefix only on a Hebrew name of three letters or more.
-  const matcher = nameMatcher(names, (n) => (selected !== null && n === selected) || n.length >= 3);
+  // The selected child keeps main's matching (any case); a sibling needs the
+  // message's capital where the profile has one. Every Hebrew name takes a prefix.
+  const matcher = nameMatcher(names, () => true);
   const contact = createRedaction(null);
   type Seen = { line: number; index: number; spelling: string };
   const alias = (text: string, line: number, seen: Seen[] | null) => text.replace(matcher, (m, whole?: string, prefix?: string, hebrew?: string) => {
@@ -151,16 +155,20 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     ?? seen.find((s) => s.index === index)?.spelling
     ?? names[index];
   const seenIndexes = [...new Set(seen.map((s) => s.index))];
-  // A bare [Child]: the selected child when the message names them, else the one
-  // child it names; otherwise it stays as it is, as main leaves it with no name.
-  const bareIndex = selected !== null && seenIndexes.includes(0) ? 0 : seenIndexes.length === 1 ? seenIndexes[0] : -1;
+  // A bare [Child] is the selected child (the template's own meaning, as on main);
+  // with none selected, the one child the message names; otherwise it is lost.
+  const bareIndex = selected !== null ? 0 : seenIndexes.length === 1 ? seenIndexes[0] : -1;
 
   const ALIAS = /\[\s*child\s*([a-z?])?\s*\]/gi;
   const restoreValue = (value: unknown, line: number | null): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
       let lost = false;
       const out = value.replace(ALIAS, (m, letter?: string) => {
-        if (!letter) return bareIndex >= 0 ? spellingFor(bareIndex, line) : m;
+        if (!letter) {
+          if (bareIndex >= 0) return spellingFor(bareIndex, line);
+          lost = true;
+          return m;
+        }
         const i = LETTERS.indexOf(letter.toUpperCase());
         if (i < 0 || i >= names.length) { lost = true; return m; }
         return spellingFor(i, line);
