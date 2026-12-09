@@ -17,6 +17,9 @@
 #      Cloud Run log line "Phone alerts job ran" (counts only: recipients, dates,
 #      decisions send / not_due / stale / already / quiet / capped). Then drop
 #      `?dryRun=1`.
+#      H05 S3: while `?dryRun=1` stays, the household plan's sweeps (adults whose
+#      grants ended, and queued removals that failed) do NOT run: they write.
+#      Removals made at revoke time still happen; retries and expiries wait.
 #
 #   gcloud scheduler jobs create http arbor-phone-alerts --location europe-west4 \
 #     --schedule "*/15 * * * *" --time-zone "Etc/UTC" \

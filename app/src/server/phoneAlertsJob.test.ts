@@ -215,4 +215,49 @@ describe("H29 /push routes and /jobs/phone-alerts", () => {
       server.close();
     }
   });
+
+  it("H05 S3: the household sweeps run AFTER the alerts, a failing sweep never fails the run, and a dry run skips them", async () => {
+    const config = createTestConfig();
+    const entitlementStore = createEntitlementStore(config);
+    const order: string[] = [];
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: "u-route" }; next(); });
+    app.use("/api", createApiRouter({
+      config, modelProvider: {} as ModelProvider, memoryStore: new LocalMemoryStore(), shareStore: new LocalShareStore(),
+      consentStore: new LocalConsentStore(), framework: loadFramework(), entitlementStore,
+      referralStore: createReferralStore(config, entitlementStore), counters: createCounterStore(config),
+      consultStore: createConsultStore(config), adminMetrics: createAdminMetricsStore(config), waitlistStore: createWaitlistStore(config),
+      pushTokenStore: new LocalPushTokenStore(), phoneAlertSender: noopPhoneAlertSender,
+      planDateSource: { async listPlanDates() { order.push("alerts"); return []; } },
+      householdPlanLifecycle: {
+        recordChildErase: async () => undefined,
+        eraseChild: async () => ({ householdPlanDates: 0, legacyPlanDates: 0 }),
+        removeAdult: async () => 0,
+        queueAdultSweep: async () => "q",
+        clearSweep: async () => undefined,
+        readmitAdult: async () => undefined,
+        queueReadmit: async () => undefined,
+        runQueuedSweeps: async (_n, _now, deadline) => { order.push(`queue:${Number.isFinite(deadline)}`); return { done: 0, failed: 0 }; },
+        sweepExpiredGrants: async (_now, _n, deadline) => { order.push(`expiry:${Number.isFinite(deadline)}`); throw new Error("synthetic sweep failure"); },
+        reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
+      },
+      phoneAlertsJobVerifier: async (auth) => auth === "Bearer ok",
+    }));
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise((r) => server.once("listening", r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+    try {
+      await fetch(`${base}/push/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: TOKEN_CO, platform: "web", prefs: { timeZone: TZ, locale: "en" } }) });
+      const job = await fetch(`${base}/jobs/phone-alerts`, { method: "POST", headers: { Authorization: "Bearer ok" } });
+      expect(job.status).toBe(200);
+      expect(await job.json()).toMatchObject({ recipients: 1 });
+      expect(order).toEqual(["alerts", "expiry:true", "queue:true"]);
+      order.length = 0;
+      expect((await fetch(`${base}/jobs/phone-alerts?dryRun=1`, { method: "POST", headers: { Authorization: "Bearer ok" } })).status).toBe(200);
+      expect(order).toEqual(["alerts"]);
+    } finally {
+      server.close();
+    }
+  });
 });

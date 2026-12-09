@@ -58,6 +58,7 @@ vi.mock("../../hooks/useFamilyPlan", () => ({
 import FamilyPlanView from "./FamilyPlanView";
 import { familyPlanCopy } from "./familyPlanCopy";
 import { ReviewSheet } from "./ReviewSheet";
+import { translate } from "../../lib/i18n";
 
 const seed = () => {
   const form = takeIt(createDate({ id: "form", kind: "deadline", title: "Return the visit form", date: day(2), origin: "message", messageId: "m1", sourceLine: "Please return the signed form by Wednesday.", sourceLineNo: 2 }, me.uid, ISO), me, ISO);
@@ -217,5 +218,19 @@ describe("FAMILY-04 · a read reviewed inline on desk", () => {
     expect(open).not.toContain("data-fp-dialog");
     expect(open).toContain('id="fp-message"');
     expect(renderToStaticMarkup(<ReviewSheet open={false} inline onClose={() => {}} plan={plan} lang="en" c={familyPlanCopy.en} onSafety={() => {}} />)).toBe("");
+  });
+  // H05 S7 (ADR 0008): "Photo or screenshot" sits under the message box, read on this device, with the AI line still shown.
+  it.each(["en", "he"] as const)("the paste step offers a photo or screenshot, read on this device (%s)", (lang) => {
+    const html = renderToStaticMarkup(<ReviewSheet open inline onClose={() => {}} plan={plan} lang={lang} c={familyPlanCopy[lang]} onSafety={() => {}} />).replace(/&#x27;/g, "'");
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="image\/\*"/);
+    expect(html).not.toMatch(/capture=/);
+    expect(html).toContain(translate(lang, "fp.photo.choose"));
+    expect(html).toContain(translate(lang, "fp.photo.hint"));
+    expect(html).toContain("data-ai-disclosure");
+    expect(html.indexOf('id="fp-message"')).toBeLessThan(html.indexOf('data-testid="note-photo"'));
+  });
+  it("a shared or spoken message gets no photo picker", () => {
+    const html = renderToStaticMarkup(<ReviewSheet open inline onClose={() => {}} plan={plan} lang="en" c={familyPlanCopy.en} onSafety={() => {}} inbound={{ text: "Trip Friday", via: "share", at: 1 }} />);
+    expect(html).not.toContain('data-testid="note-photo"');
   });
 });

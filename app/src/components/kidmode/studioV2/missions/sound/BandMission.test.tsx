@@ -8,7 +8,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
-const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], muted: false, items: [] as unknown[], voice: [] as { text: unknown; enabled?: boolean }[] }));
+const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], muted: false, items: [] as unknown[], voice: [] as { text: unknown; enabled?: boolean }[], focus: [] as [string, string | null][] }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
   const equal = (a?: readonly unknown[], b?: readonly unknown[]) => !!a && !!b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -26,11 +26,13 @@ vi.mock("react", async (original) => {
 });
 vi.mock("../../studioCreations", () => ({ useConfirmedStudioCreations: () => ({ loaded: true, items: h.items }) }));
 vi.mock("../../../audio/kidAudio", () => ({ useKidReadAloudMuted: () => h.muted }));
+vi.mock("../useStepFocus", () => ({ useReturnFocus: () => {}, useMissionEscape: () => {}, useStepFocus: (_root: unknown, step: string, selector?: string | null) => { h.focus.push([step, selector ?? null]); } }));
 vi.mock("../../../game/useGameVoice", () => ({ useGameVoice: (o: { text: unknown; enabled?: boolean }) => { h.voice.push(o); return { speaking: false }; } }));
 
 import BandMission from "./BandMission";
 import { bandCopy } from "./bandCopy";
 import { BAND_SHOW_LOOPS, BAND_STEPS, BAND_STEP_MS } from "./bandClock";
+import { bandMixFor, resetBandMixesForTests } from "./bandRules";
 
 type Node = ReactElement<Record<string, unknown> & { children?: unknown }>;
 function nodes(node: unknown): Node[] { if (Array.isArray(node)) return node.flatMap(nodes); if (!isValidElement(node)) return []; return [node as Node, ...nodes((node as Node).props.children)]; }
@@ -41,7 +43,7 @@ let closed = 0;
 let lang: "en" | "he" = "en";
 const next = <i data-test-next="" />;
 function draw(): Node[] {
-  h.cursor = 0; h.effects = []; h.voice = [];
+  h.cursor = 0; h.effects = []; h.voice = []; h.focus = [];
   const tree = nodes(BandMission({ lang, childId: "kid", bank, onClose: () => { closed += 1; }, next }));
   h.effects.splice(0).forEach((fn) => fn());
   return tree;
@@ -57,7 +59,7 @@ function steps(k: number): Node[] { let t = draw(); for (let i = 0; i < k; i++) 
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
-  h.slots = []; h.muted = false; h.items = []; lang = "en"; closed = 0; play.mockClear(); unlock.mockClear();
+  h.slots = []; h.muted = false; h.items = []; lang = "en"; closed = 0; play.mockClear(); unlock.mockClear(); resetBandMixesForTests();
 });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -181,4 +183,63 @@ describe("The Lost Tune", () => {
     expect(t[0].props["aria-label"]).toBe(bandCopy("he").title);
     expect(lineOf(t)).toBe(bandCopy("he").invite);
   });
+
+  it("wave 5: leave and come back in the same session — the mix is still there, silent until the child taps", () => {
+    let t = tap(draw(), "data-band-go", "build");
+    for (const layer of ["beat", "melody", "sparkle"]) t = tap(t, "data-band-layer", layer);
+    t = tap(draw(), "data-band-go", "perform");
+    t = steps(BAND_STEPS * BAND_SHOW_LOOPS);
+    t = tap(t, "data-band-go", "remix");
+    t = tap(t, "data-band-go", "tune");
+    t = tap(t, "data-band-layer", "beat");
+    t = tap(t, "data-band-close");
+    expect(closed).toBe(1);
+    expect(bandMixFor("kid")).toEqual({ on: ["melody", "sparkle"], tune: "hop", remix: true });
+    // The overlay unmounts (its effects clean up); the next opening is a fresh mount (fresh hook slots).
+    h.slots.forEach((slot) => slot.cleanup?.()); h.slots = []; play.mockClear();
+    t = draw();
+    expect(stageOf(t)).toBe("build");
+    expect(t[0].props["data-band-tune"]).toBe("hop");
+    expect(find(t, "data-band-layer", "melody")?.props["aria-pressed"]).toBe(true);
+    expect(find(t, "data-band-layer", "beat")?.props["aria-pressed"]).toBe(false);
+    expect(lineOf(t)).toBe(bandCopy("en").build.again);
+    expect(find(t, "data-band-go", "perform")).toBeTruthy();
+    // Nothing auto-plays on opening: the clock waits for the child's own tap.
+    vi.advanceTimersByTime(3000); t = draw();
+    expect(play).not.toHaveBeenCalled();
+    expect(clockOf(t)).toBe(-1);
+    t = tap(t, "data-band-go", "perform");
+    expect(stageOf(t)).toBe("perform");
+    expect(play).toHaveBeenCalled();
+    // Another child opens on the invite.
+    h.slots = [];
+    expect(stageOf(nodes(BandMission({ lang, childId: "other", bank, onClose: () => {}, next }))  )).toBe("invite");
+  });
+  it("wave 5: the session mix's words never promise it is kept (no save words in the band's copy)", () => {
+    for (const l of ["en", "he"] as const) {
+      const words = JSON.stringify(bandCopy(l));
+      expect(words).not.toMatch(/sav(e|ed)|forever|always|kept/i);
+      expect(words).not.toMatch(/נשמר|שמרנו|לתמיד|לנצח/);
+    }
+  });
+  it("wave 5: each new stage hands focus to its own control (the first piece, the close while the band plays, Play again)", () => {
+    let t = draw();
+    expect(h.focus.at(-1)).toEqual(["invite", ".band__body button"]);
+    t = tap(t, "data-band-go", "build");
+    expect(h.focus.at(-1)).toEqual(["build", ".band__body button"]);
+    for (const layer of ["beat", "bass", "melody"]) t = tap(t, "data-band-layer", layer);
+    t = tap(draw(), "data-band-go", "perform");
+    expect(h.focus.at(-1)).toEqual(["perform", "[data-band-close]"]);
+    t = steps(BAND_STEPS * BAND_SHOW_LOOPS);
+    expect(h.focus.at(-1)).toEqual(["finish", ".band__body button"]);
+    expect(find(t, "data-band-go", "again")).toBeTruthy();
+  });
+  it("wave 5: an Escape already handled by the Kid Mode-safe listener does not close twice", () => {
+    const t = draw();
+    (t[0].props.onKeyDown as (e: { key: string; defaultPrevented: boolean }) => void)({ key: "Escape", defaultPrevented: true });
+    expect(closed).toBe(0);
+    (t[0].props.onKeyDown as (e: { key: string; defaultPrevented: boolean }) => void)({ key: "Escape", defaultPrevented: false });
+    expect(closed).toBe(1);
+  });
 });
+

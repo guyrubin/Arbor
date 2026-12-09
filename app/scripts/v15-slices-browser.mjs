@@ -146,10 +146,13 @@ try {
     const current = page.locator('[data-testid="routine-run-current-done"]');
     const firstRow = page.locator('[data-testid="routine-run-step-0"]');
     const cb = await current.boundingBox(); const rb = await firstRow.boundingBox();
-    // One column: the control sits above the list. Two columns (the sequence object): it leads the row on the start side.
-    const rtl = cell.lang === 'he';
-    const leadsRow = rtl ? cb.x > rb.x : cb.x < rb.x;
-    assert.ok(cb.y < rb.y || (leadsRow && cb.y <= rb.y + 200), `${id} current control first (above, or leading the row)`);
+    // Narrow: the current control sits above the list. Wide (routineSequence.css .rs-grid two columns):
+    // it sits in the pane beside the sequence and must start no lower than the first step's row.
+    const beside = cb.x >= rb.x + rb.width || cb.x + cb.width <= rb.x;
+    // Beside: the current-step card (the pane's top section, holding Mark done) starts no lower than the first step.
+    const pb = beside ? await page.locator('[data-testid="routine-run-current"]').boundingBox() : null;
+    if (beside) assert.ok(pb.y <= rb.y && cb.y > pb.y && cb.y + cb.height <= pb.y + pb.height + 1, `${id} current card level with the first step and holds Mark done (beside: ${JSON.stringify({ pb, cb, rb })})`);
+    else assert.ok(cb.y < rb.y, `${id} current control above the list (${JSON.stringify({ cb, rb })})`);
     assert.ok(cb.height >= 44 && cb.width >= 44, `${id} 44 px target`);
     assert.equal(await current.getAttribute('data-primary-move'), 'advance-plan-step');
     assert.match(await page.locator('[data-testid="routine-run-current-day"]').innerText(), cell.lang === 'he' ? /היום/ : /Today/);
@@ -274,8 +277,9 @@ try {
     await page.locator('[data-testid="routine-run-undo"]').waitFor();
     const undo = page.getByRole('button', { name: L.undo }).and(page.locator('[data-testid="routine-run-undo"]'));
     assert.equal(await undo.count(), 1, `${id} Undo named`);
+    // The sequence layout's tick is an icon badge named by aria-label; the older list shows the text.
     const step0 = page.locator('[data-testid="routine-run-step-0"]');
-    const firstStep = ((await step0.getAttribute('aria-label')) ?? (await step0.innerText())).replace('check_circle', '').trim();
+    const firstStep = ((await step0.getAttribute('aria-label')) ?? (await step0.innerText()).replace('check_circle', '')).trim();
     assert.equal(await page.getByRole('button', { name: firstStep }).and(page.locator('[data-testid="routine-run-undo"]')).count(), 1, `${id} Undo names its step`);
     hops = 0;
     while (hops++ < 5 && !(await page.evaluate(() => document.activeElement?.dataset.testid === 'routine-run-undo'))) await page.keyboard.press('Tab');

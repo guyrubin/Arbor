@@ -173,6 +173,9 @@ export interface FamilyPlanCopy {
   askOne: string;
   takeItYourself: string;
   coParent: string;
+  /** H05 S3: an adult who left the family plan, by role only, mid-sentence ("Added by a co-parent"). */
+  formerCoParent: string;
+  formerCarer: string;
   invitedNotJoined: string;
   inviteCoParent: string;
   noteTo: Fn<[string]>;
@@ -196,6 +199,8 @@ export interface FamilyPlanCopy {
   history: {
     added: Fn<[string]>; asked: Fn<[string, string]>; took: Fn<[string]>; accepted: Fn<[string, string]>; declined: Fn<[string]>;
     changed: Fn<[string]>; reminder_stopped: Fn<[string]>; request_closed: string; prep_added: Fn<[string]>; done: Fn<[string]>; cancelled: Fn<[string]>; edited: Fn<[string]>;
+    /** H05 S3: the adult who had it is no longer in the family plan. */
+    left: string;
   };
   markDone: string;
   cancelDate: string;
@@ -558,6 +563,8 @@ const en: FamilyPlanCopy = {
   askOne: "Ask one person",
   takeItYourself: "Take it yourself",
   coParent: "Co-parent",
+  formerCoParent: "a co-parent",
+  formerCarer: "a carer",
   invitedNotJoined: "Invited, not joined",
   inviteCoParent: "Invite a co-parent",
   noteTo: (who) => `Your note to ${who}`,
@@ -590,6 +597,7 @@ const en: FamilyPlanCopy = {
     done: (who) => `${who} marked it done`,
     cancelled: (who) => `${who} cancelled it`,
     edited: (who) => `${who} edited it`,
+    left: "The adult who had it left the family plan, so it is open again",
   },
   markDone: "Mark as done",
   cancelDate: "Cancel this date",
@@ -959,6 +967,8 @@ const he: FamilyPlanCopy = {
   askOne: "לבקש מאדם אחד",
   takeItYourself: "לקחת בעצמך",
   coParent: "הורה שותף",
+  formerCoParent: "הורה שותף",
+  formerCarer: "מטפל/ת",
   invitedNotJoined: "הוזמן, עוד לא הצטרף",
   inviteCoParent: "הזמנת הורה שותף",
   noteTo: (who) => `ההודעה שלך ל${who}`,
@@ -991,6 +1001,7 @@ const he: FamilyPlanCopy = {
     done: (who) => `${who} סימן שבוצע`,
     cancelled: (who) => `${who} ביטל`,
     edited: (who) => `${who} ערך`,
+    left: "מי שלקח את זה כבר לא בתוכנית המשפחתית, ולכן זה שוב פתוח",
   },
   markDone: "סימון שבוצע",
   cancelDate: "ביטול התאריך",

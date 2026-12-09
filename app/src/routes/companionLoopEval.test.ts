@@ -212,7 +212,11 @@ function declaration(name: string) {
   if (!found) throw new Error(`Missing actual action control: ${name}`);
   return found;
 }
-function accountUserTreeExecutor(db: { doc(path: string): { path: string }; recursiveDelete(ref: { path: string }): Promise<void> }): DeletionOps["userTree"] {
+function accountUserTreeExecutor(db: {
+  doc(path: string): { path: string };
+  collection(path: string): { get(): Promise<{ docs: Array<{ id: string }> }> };
+  recursiveDelete(ref: { path: string }): Promise<void>;
+}, standingOf: (uid: string, childId: string) => Promise<string> = async () => "erase"): DeletionOps["userTree"] {
   const source = ts.createSourceFile("accountDeletion.ts", readFileSync(resolve(ROOT, "app/src/server/accountDeletion.ts"), "utf8"), ts.ScriptTarget.Latest, true);
   let method = "";
   const visit = (node: ts.Node) => {
@@ -222,7 +226,8 @@ function accountUserTreeExecutor(db: { doc(path: string): { path: string }; recu
   visit(source);
   if (!method) throw new Error("Missing production account userTree executor");
   const code = ts.transpileModule(`return ({ ${method} }).userTree;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  return new Function("db", code)(db);
+  // OWN-1: the executor re-checks each child profile's ownership (standingOf) before the delete.
+  return new Function("db", "standingOf", code)(db, standingOf);
 }
 function controls(childId = CHILD) {
   const actionLoop = rows(UID, childId);
@@ -413,6 +418,8 @@ const cases: Record<string, (sc: Scenario) => Promise<void>> = {
     // double, so changing its recursive-delete path cannot leave this green.
     ops.userTree = accountUserTreeExecutor({
       doc: path => ({ path }),
+      // The pending row lives in the account's child tree; its ownership is decided ("erase").
+      collection: path => ({ get: async () => ({ docs: path === `users/${UID}/children` ? [{ id: CHILD }] : [] }) }),
       recursiveDelete: async ref => {
         order.push("userTree"); expect(ref.path).toBe(`users/${UID}`);
         if (failTree) throw new Error("synthetic child tree unavailable");

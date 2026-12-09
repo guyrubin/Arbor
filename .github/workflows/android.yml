@@ -27,6 +27,8 @@ jobs:
       run:
         working-directory: app
     env:
+      # H05 (ADR 0008): the note reader is web only for now; the OCR files (14.6 MB) stay out of the app.
+      ARBOR_NATIVE_BUILD: '1'
       VITE_HAS_GEMINI_API: 'true'
       VITE_FIREBASE_API_KEY: AIzaSyAa0MZ87e_ofMHlBFdfCxPBSAelC0ghqvs
       VITE_FIREBASE_AUTH_DOMAIN: arborprd-westeu.firebaseapp.com

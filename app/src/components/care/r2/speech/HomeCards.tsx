@@ -6,8 +6,9 @@ import { cardDiff, diffIsEmpty } from "../../../../lib/care/cardDiff";
 import { careR2Copy } from "../careR2Copy";
 
 /* H18 — the therapist's home sheet as three daily cards (CAP-Speech "Sheet to
-   daily cards"). The sheet's words are kept (D4: a photographed sheet was read
-   as text and the photo discarded — lib/programImport keeps no file bytes);
+   daily cards"). The sheet's words are kept (a photographed sheet is sent to
+   Arbor's AI via /api/vision to be read as text; neither the server nor
+   lib/programImport keeps the file bytes; ADR 0008);
    each card has Tried it, counted as practice days for the visit screen. */
 
 export const DAILY_CARDS = 3;

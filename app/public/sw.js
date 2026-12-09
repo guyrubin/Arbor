@@ -212,6 +212,15 @@ self.addEventListener("fetch", event => {
      into the current release (src/lib/staleBuild.ts). */
   const isShellForAsset = res => url.pathname.startsWith("/assets/")
     && /^text\/html\b/i.test(res.headers.get("content-type") || "");
+  /* H05 (ADR 0008): the on-device note reader's files (worker, WASM core,
+     language data; about 15 MB, content-addressed under /assets/ocr/<version>/)
+     go straight to the network and the browser's HTTP cache. They are never
+     put in arbor-shell-* (a phone that never reads a note photo never keeps
+     them) and never served from it; an SPA page in their place is a 404. */
+  if (url.pathname.startsWith("/assets/ocr/")) {
+    event.respondWith(fetch(req).then(res => (isShellForAsset(res) ? new Response("", { status: 404, statusText: "Not Found" }) : res)).catch(() => Response.error()));
+    return;
+  }
   /* Preserve ignoreVary: font preloads carry Origin, install addAll does not.
      Respecting Vary here previously made the cached icon font miss offline. */
   let write = Promise.resolve();

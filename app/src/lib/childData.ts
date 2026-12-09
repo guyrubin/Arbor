@@ -11,7 +11,8 @@ import type { PortableBookAssets } from "./library/bookAssetExportContract";
 import { sweepChildLocalState } from "./childLocalState";
 import { familyWayExport } from "./familyWay";
 import { childSinkIds, subcollectionSinkId, validEraseCount, type SinkErasure } from "./childDataSinks";
-import { ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, accountHomeKey, eraseChildFromHouseholdDate, householdAfterChildErase, readAccountHome, recordChildErase } from "./scopeMigration";
+import { ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, accountHomeKey, eraseChildFromHouseholdDate, ERASED_CHILDREN_DOC, SCOPE_MIGRATIONS_COLLECTION, erasedUnlisted, householdAfterChildErase, oldRowHandled, parseErased, parseMarker, readAccountHome, readErased, readMarker, recordChildErase, withoutErased, type ErasedChildren, type ScopeMarker } from "./scopeMigration";
+import { exportPlanRow, householdExportForChild } from "./familyPlan/model";
 import { ChildProfile, DeletionReceipt } from "../types";
 
 /** Per-child subcollections that hold parent-generated data. */
@@ -158,7 +159,7 @@ export async function exportChildData(uid: string | undefined, child: ChildProfi
        *  and the parent's own saved reads and read marks, carried in every child's export
        *  like the family's way. */
       accountScoped?: Record<string, unknown[]>;
-      exportReceipt: { status: "complete" | "incomplete"; scope: string; serverData: "included" | "unavailable"; collections: Record<string, "included" | "unavailable">; accountScoped?: Record<string, "included" | "unavailable"> };
+      exportReceipt: { status: "complete" | "incomplete"; scope: string; serverData: "included" | "unavailable"; collections: Record<string, "included" | "unavailable">; accountScoped?: Record<string, "included" | "unavailable">; householdPlanScope?: string };
     } = {
       exportedAt: new Date().toISOString(),
       profile: child,
@@ -232,6 +233,38 @@ export async function exportChildData(uid: string | undefined, child: ChildProfi
         out.exportReceipt.accountScoped[name] = "unavailable";
       }
     }
+    // H05 S4 (B-GA-09): the household plan in THIS child's export holds only the dates naming
+    // this child, the family's dates (naming no child: in every child's export) and the usual
+    // week; the child's old rows not yet carried join it (the household copy wins by id); an
+    // erased sibling is taken off; every adult but the parent exporting is a role only, never
+    // an email or uid (householdExportForChild). The child's own old rows are minimised alike.
+    const planOwner = uid || "local-sandbox";
+    if (out.collections.familyPlanDates) {
+      out.collections.familyPlanDates = (out.collections.familyPlanDates as Array<{ id: string }>).map((r) => (r && typeof r === "object" ? exportPlanRow(r, planOwner) : r));
+    }
+    if (out.exportReceipt.accountScoped[HOUSEHOLD_PLAN_COLLECTION] === "included") {
+      try {
+        const records = await session.read(() => readPlanRecords(uid));
+        const erased = erasedUnlisted(records.erased, [child.id]);
+        type PlanRow = { id: string; childIds?: unknown; updatedAt?: unknown };
+        // The child's old rows the carry has not handled yet (a handled one is the household's now).
+        const legacy = (out.exportReceipt.collections.familyPlanDates === "included" ? (out.collections.familyPlanDates ?? []) as PlanRow[] : [])
+          .filter((r) => r && !oldRowHandled(records.marker, child.id, r.id, typeof r.updatedAt === "string" ? r.updatedAt : undefined));
+        out.accountScoped[HOUSEHOLD_PLAN_COLLECTION] = householdExportForChild<PlanRow>(
+          (out.accountScoped[HOUSEHOLD_PLAN_COLLECTION] ?? []) as PlanRow[],
+          legacy,
+          child.id,
+          planOwner,
+          (r) => withoutErased(r, erased),
+        );
+        out.exportReceipt.householdPlanScope = HOUSEHOLD_PLAN_EXPORT_SCOPE;
+      } catch {
+        session.assertCurrent();
+        // Without the erase record an erased sibling could show: nothing is exported in its place.
+        out.accountScoped[HOUSEHOLD_PLAN_COLLECTION] = [];
+        out.exportReceipt.accountScoped[HOUSEHOLD_PLAN_COLLECTION] = "unavailable";
+      }
+    }
     session.assertCurrent();
     out.familyWay = familyWayExport();
     out.privateBookAssets = await session.read(() => exportPrivateBookAssets(uid, child.id, out.collections.bookAssets, {
@@ -246,6 +279,19 @@ export async function exportChildData(uid: string | undefined, child: ChildProfi
     return out;
   });
 }
+
+/** The household's erase record for the export (read with the export's own collection reads). */
+async function readPlanRecords(uid: string | undefined): Promise<{ erased: ErasedChildren; marker: ScopeMarker }> {
+  if (remoteActive(uid) && db) {
+    const snap = await getDocs(collection(db, `users/${uid}/${SCOPE_MIGRATIONS_COLLECTION}`));
+    const doc = (id: string) => snap.docs.find((d) => d.id === id)?.data() ?? null;
+    return { erased: parseErased(doc(ERASED_CHILDREN_DOC)), marker: parseMarker(doc(HOUSEHOLD_PLAN_COLLECTION)) };
+  }
+  return { erased: await readErased(uid), marker: await readMarker(uid, HOUSEHOLD_PLAN_COLLECTION) };
+}
+
+/** H05 S4: what the household plan in one child's export holds (exportReceipt.householdPlanScope). */
+export const HOUSEHOLD_PLAN_EXPORT_SCOPE = "household dates naming this child, plus family dates naming no child (these appear in every child's export) and the usual week; other adults appear by role only (no uid, email or grant id), without their usual-week line or the notes of requests they sent";
 
 /** B-BOOK-20: what one erase did to each registered sink (DeletionReceipt.sinks). */
 type SinkLedger = Record<string, SinkErasure>;
@@ -438,10 +484,12 @@ export async function eraseEverything(uid: string | undefined, childId: string):
   // B-BOOK-20: the receipt lists EVERY registered sink. A server sink the
   // erase could not reach says so ("not-reached"), never a silent zero.
   const sinks: SinkLedger = {};
+  let plan: PlanCounts | undefined;
   try {
     const res = await api.privacyErase(childId);
     if (res?.erased) counts = res.erased;
     recordServerSinks(sinks, res);
+    plan = res?.familyPlan; // H05 S2: merged below
   } catch {
     /* best effort: client wipe still proceeds, receipt reports zeros */
   }
@@ -449,9 +497,29 @@ export async function eraseEverything(uid: string | undefined, childId: string):
   // what the server erased — the device the parent is holding was absent from
   // it. `clientDocs` is what the local sweep actually removed.
   const clientDocs = await wipeClientChildData(uid, childId, sinks);
+  mergeServerPlanSinks(sinks, plan);
   const ordered: SinkLedger = {};
   for (const id of childSinkIds(CHILD_SUBCOLLECTIONS)) ordered[id] = sinks[id] ?? "not-reached";
   return { childId, erasedAt: new Date().toISOString(), counts: { ...counts, clientDocs }, sinks: ordered };
+}
+
+/**
+ * H05 S2: the server erase already took the child off the household plan and deleted its old
+ * familyPlanDates rows, so the client wipe that follows finds less (or nothing) and would read
+ * "· 0". The two counts are one erase: each sink shows the server's count plus the client's, and
+ * a sink the client did not reach but the server did shows the server's count. Without a
+ * server count the client's result stands as it is ("not-reached" stays "not-reached").
+ */
+type PlanCounts = { householdPlanDates?: unknown; legacyPlanDates?: unknown };
+export function mergeServerPlanSinks(sinks: SinkLedger, server: PlanCounts | undefined): void {
+  if (!server) return;
+  const merge = (id: string, n: unknown) => {
+    if (!validEraseCount(n)) return;
+    const client = sinks[id];
+    sinks[id] = typeof client === "number" ? client + n : n;
+  };
+  merge("household:planDates", server.householdPlanDates);
+  merge(subcollectionSinkId("familyPlanDates"), server.legacyPlanDates);
 }
 
 /** The server's erase answer, per registered server and Storage sink. */

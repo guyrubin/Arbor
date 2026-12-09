@@ -86,7 +86,7 @@ describe("AI-03 · approval and ownership at the commit boundary", () => {
     const rules = readFileSync(path.join(__dirname, "..", "..", "..", "firestore.rules"), "utf8");
     expect(rules).toMatch(/function isOwner\(userId\) \{\s*return signedIn\(\) && request\.auth\.uid == userId;/);
     const childBlock = slice(rules, "match /children/{childId} {\n        allow read, write: if isOwner(userId);", "match /learnReads");
-    expect(childBlock).toMatch(/match \/\{sub\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && sub != 'learnReads';/);
+    expect(childBlock).toMatch(/match \/\{sub\}\/\{rest=\*\*\} \{\s*allow read: if isOwner\(userId\) && sub != 'learnReads';\s*allow write: if isOwner\(userId\) && sub != 'learnReads' && noServerGroup\(request\.path\);/);
     // No other rule opens the per-child subcollections the commit writes.
     for (const name of ["behaviorLogs", "milestones", "conversationChanges"]) expect(rules).not.toContain(`match /${name}`);
   });

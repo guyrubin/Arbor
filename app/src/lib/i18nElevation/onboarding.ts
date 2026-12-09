@@ -176,6 +176,17 @@ export const en: Record<string, string> = {
   "fp.open.inviteBtn": "Invite",
   "fp.open.inviteEmail": "Their email",
   "fp.open.inviteSheetHint": "Optional. They see family items, not the children's records.",
+  // H05 (ADR 0008): a school note's photo or screenshot, read on this device.
+  "fp.photo.choose": "Photo or screenshot",
+  "fp.photo.hint": "Choose a photo or a screenshot of the note. It's read on this device; the photo is not saved or sent.",
+  "fp.photo.reading": "Reading on this device…",
+  "fp.photo.done": "The words are in the message box. Check them and fix anything that was misread before Arbor reads them.",
+  "fp.photo.names": "Remove other people's names you don't need.",
+  "fp.photo.truncated": "Only the first part was read.",
+  "fp.photo.empty": "No words could be read from this picture. Try a clearer photo or a screenshot, or type the words.",
+  "fp.photo.failed": "This picture couldn't be read here. Try a screenshot instead, or type the words.",
+  "fp.photo.network": "Reading a photo couldn't get ready: the connection is slow or offline. Try again on a better connection, or type the words.",
+  "fp.photo.cancel": "Stop",
 };
 export const he: Record<string, string> = {
   "ob.first.loadError": "לא הצלחנו לטעון את פרטי הילדים. נסו שוב.",
@@ -348,4 +359,15 @@ export const he: Record<string, string> = {
   "fp.open.inviteBtn": "הזמנה",
   "fp.open.inviteEmail": "כתובת המייל",
   "fp.open.inviteSheetHint": "לא חובה. רואים את פריטי המשפחה, לא את התיעוד של הילדים.",
+  // H05 (ADR 0008)
+  "fp.photo.choose": "תמונה או צילום מסך",
+  "fp.photo.hint": "בחרו תמונה או צילום מסך של ההודעה. היא נקראת במכשיר הזה; התמונה לא נשמרת ולא נשלחת.",
+  "fp.photo.reading": "קורא במכשיר הזה…",
+  "fp.photo.done": "המילים מופיעות בתיבת ההודעה. בדקו אותן ותקנו מה שלא נקרא נכון, לפני שארבור קורא אותן.",
+  "fp.photo.names": "מחקו שמות של אנשים אחרים שלא צריך.",
+  "fp.photo.truncated": "רק החלק הראשון נקרא.",
+  "fp.photo.empty": "לא הצלחנו לקרוא מילים מהתמונה הזו. נסו תמונה ברורה יותר או צילום מסך, או הקלידו את המילים.",
+  "fp.photo.failed": "לא הצלחנו לקרוא את התמונה הזו כאן. נסו צילום מסך, או הקלידו את המילים.",
+  "fp.photo.network": "לא הצלחנו להתכונן לקריאת התמונה: החיבור לאינטרנט איטי או מנותק. נסו שוב בחיבור טוב יותר, או הקלידו את המילים.",
+  "fp.photo.cancel": "עצירה",
 };

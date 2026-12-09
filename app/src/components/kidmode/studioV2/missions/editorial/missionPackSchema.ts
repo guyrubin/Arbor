@@ -97,6 +97,9 @@ export interface Mission {
   assets?: string[];
   integration?: string;
   acceptance?: string[];
+  /** Optional per-mission provenance, for a mission drafted apart from the rest of its pack (e.g.
+   *  written as code first and transcribed back into the pack). Checked like the pack's own. */
+  provenance?: PackProvenance;
 }
 
 export interface BookBeat { id: string; en: string; he: string; action?: string }

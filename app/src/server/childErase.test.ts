@@ -79,3 +79,67 @@ describe("B-GA-09 · the one per-child server erase", () => {
     expect(deletion).not.toMatch(/eraseChildBookAssets|consentEraseByChild|memoryEraseChild/);
   });
 });
+
+describe("H05 S2/S3 · the household plan in the server erase", () => {
+  const plan = (over: Record<string, unknown> = {}) => ({
+    recordChildErase: async () => { calls.push("plan:record"); },
+    eraseChild: async () => { calls.push("plan:dates"); return { householdPlanDates: 2, legacyPlanDates: 1 }; },
+    removeAdult: async () => { calls.push("plan:adult"); return 3; },
+    queueAdultSweep: async () => { calls.push("plan:queue"); },
+    clearSweep: async () => undefined,
+    readmitAdult: async () => undefined,
+    queueReadmit: async () => undefined,
+    runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
+    sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
+    reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
+    ...over,
+  });
+  const grant = (id: string, childId: string) => ({ id, ownerUid: "u1", childId, role: "co_parent", recipientUid: "co-1", recipientEmail: "co@example.test", revokedAt: null, expiresAt: null }) as never;
+
+  it("order: erase record, household record, household dates and old rows, the leaving adult, then shares and the rest; counts returned", async () => {
+    calls.length = 0;
+    const r = await eraseChildServerData(stores({
+      householdPlan: plan(),
+      shareStore: { listByOwner: async () => [grant("g1", "kid-a")], eraseByChild: async () => { calls.push("shares"); return 1; } },
+    }), "u1", "kid-a");
+    expect(calls).toEqual(["record", "plan:record", "plan:dates", "plan:adult", "shares", "consents", "consults", "ledger+anchor"]);
+    expect(r.familyPlan).toEqual({ householdPlanDates: 2, legacyPlanDates: 1, adultsRewritten: 3, adultsQueued: 0 });
+  });
+
+  it("review 6: the leaving adult is removed with spareLive, so a sibling grant accepted meanwhile keeps them in", async () => {
+    const seen: unknown[] = [];
+    await eraseChildServerData(stores({
+      householdPlan: plan({ removeAdult: async (_o: string, _a: unknown, opts: unknown) => { seen.push(opts); return 0; } }),
+      shareStore: { listByOwner: async () => [grant("g1", "kid-a")], eraseByChild: async () => 1 },
+    }), "u1", "kid-a");
+    expect(seen).toEqual([{ spareLive: true }]);
+  });
+
+  it("an adult who still holds a live grant for a sibling stays", async () => {
+    calls.length = 0;
+    await eraseChildServerData(stores({
+      householdPlan: plan(),
+      shareStore: { listByOwner: async () => [grant("g1", "kid-a"), grant("g2", "kid-b")], eraseByChild: async () => 1 },
+    }), "u1", "kid-a");
+    expect(calls).not.toContain("plan:adult");
+  });
+
+  it("a failure in the household step throws before the shares and the anchor (the profile stays; the retry finds the grants)", async () => {
+    calls.length = 0;
+    const failing = stores({ householdPlan: plan({ eraseChild: async () => { throw new Error("synthetic household failure"); } }) });
+    await expect(eraseChildServerData(failing, "u1", "kid-a")).rejects.toThrow(/synthetic household/);
+    expect(calls).toEqual(["record", "plan:record"]);
+  });
+
+  it("account deletion (dropRecord) skips the household steps: the users/{uid} tree goes whole", async () => {
+    calls.length = 0;
+    const r = await eraseChildServerData(stores({ householdPlan: plan() }), "u1", "kid-a", { dropRecord: true });
+    expect(calls.filter((c) => c.startsWith("plan:"))).toEqual([]);
+    expect(r.familyPlan).toBeUndefined();
+  });
+
+  it("without a household writer (the sandbox) nothing is claimed", async () => {
+    const r = await eraseChildServerData(stores(), "u1", "kid-a");
+    expect(r.familyPlan).toBeUndefined();
+  });
+});

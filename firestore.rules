@@ -5,15 +5,28 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // The pre-OWN-1 shared placeholder family ('default-family') is nobody's:
+    // its members are unrelated accounts, so membership there grants nothing.
     function isFamilyMember(familyId) {
       return signedIn()
+        && familyId != 'default-family'
         && exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid));
     }
 
     function canReadChild(childId) {
       return signedIn()
         && exists(/databases/$(database)/documents/children/$(childId))
+        && get(/databases/$(database)/documents/children/$(childId)).data.familyId != 'default-family'
         && isFamilyMember(get(/databases/$(database)/documents/children/$(childId)).data.familyId);
+    }
+
+    // The server reads two collection groups across every tree and trusts what
+    // it finds: `members` (which family an account belongs to) and
+    // `memoryEvents` (a child's saved-memory ledger). Both are written by the
+    // server only, so no client-writable path may carry either name.
+    function noServerGroup(path) {
+      let segments = string(path).split('/');
+      return !('members' in segments) && !('memoryEvents' in segments);
     }
 
     // A user owns everything under their own document, including children and
@@ -62,7 +75,9 @@ service cloud.firestore {
       // Everything under the account except the per-child tree (so that
       // learnReads can hold a strict shape) and the family's way (B-PLAY-21).
       match /{top}/{rest=**} {
-        allow read, write: if isOwner(userId) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads';
+        allow read: if isOwner(userId) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads';
+        allow write: if isOwner(userId) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads'
+          && noServerGroup(request.path);
       }
       // A2-03 (household scope, app/src/lib/scopeMigration.ts): the homes above
       // the child. householdPlanDates (the household's family plan), and the
@@ -90,7 +105,8 @@ service cloud.firestore {
       match /children/{childId} {
         allow read, write: if isOwner(userId);
         match /{sub}/{rest=**} {
-          allow read, write: if isOwner(userId) && sub != 'learnReads';
+          allow read: if isOwner(userId) && sub != 'learnReads';
+          allow write: if isOwner(userId) && sub != 'learnReads' && noServerGroup(request.path);
         }
         match /learnReads/{cardId} {
           allow read, delete: if isOwner(userId);
@@ -99,22 +115,40 @@ service cloud.firestore {
       }
     }
 
+    // OWN-1: families and members are provisioned by the server only
+    // (families/familyService.ts through /api/onboarding/family-child, Admin
+    // SDK, which bypasses these rules). Membership is what canReadChild trusts,
+    // so no client may create or change a family, add or change a member
+    // (itself included) or write a family's childRefs. Members keep their reads.
     match /families/{familyId} {
-      allow read, update: if isFamilyMember(familyId);
-      allow create: if signedIn();
+      allow read: if isFamilyMember(familyId);
+      allow create, update, delete: if false;
       match /members/{memberId} {
         allow read: if isFamilyMember(familyId);
-        allow write: if signedIn() && request.auth.uid == memberId;
+        allow write: if false;
+      }
+      match /childRefs/{childId} {
+        allow read: if isFamilyMember(familyId);
+        allow write: if false;
       }
     }
 
+    // The family-scoped child document is also provisioned by the server only
+    // (no client path writes it; profiles live under users/{uid}/children).
+    // Its memory ledger (memoryEvents) is appended by the server only.
     match /children/{childId} {
-      allow read, update: if canReadChild(childId);
-      allow create: if signedIn();
+      allow read: if canReadChild(childId);
+      allow create, update, delete: if false;
 
+      // The plan homes are account-scoped (users/{uid}/children/{childId}/
+      // familyPlanDates, users/{uid}/householdPlanDates); they never live in
+      // the family-scoped tree.
       match /{subcollection}/{docId} {
-        allow read: if canReadChild(childId);
-        allow write: if canReadChild(childId) && subcollection != 'learnReads';
+        allow read: if canReadChild(childId)
+          && subcollection != 'familyPlanDates' && subcollection != 'householdPlanDates';
+        allow write: if canReadChild(childId)
+          && subcollection != 'learnReads' && subcollection != 'memoryEvents'
+          && subcollection != 'familyPlanDates' && subcollection != 'householdPlanDates';
       }
       // B-PLAY-20: family members write a child's learnReads only in shape.
       match /learnReads/{cardId} {
@@ -130,6 +164,12 @@ service cloud.firestore {
     // /api/carer/:grantId/task, a projection of that one date. Deny outright so
     // no client can list grants, read a grant's task id or forge a recipient.
     match /shares/{shareId} {
+      allow read, write: if false;
+    }
+
+    // OWN-1: legacyShared/{childId} records a legacy child id that two accounts
+    // could claim, so neither ever receives its ledger. Server only.
+    match /legacyShared/{childId} {
       allow read, write: if false;
     }
 

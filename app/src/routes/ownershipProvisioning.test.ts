@@ -13,8 +13,10 @@
  *     entirely (the IDOR: a caller could graft a child into an arbitrary
  *     family). Identity comes from req.user only.
  *  3. The 'default-family' backfill: a child doc stamped with the legacy
- *     'default-family' id is re-parented by onboarding (ensureChild merge
- *     OVERWRITES familyId) and its existing ledger events survive.
+ *     'default-family' id is re-parented by onboarding ONLY for the account
+ *     whose own profile doc for it predates the claim cutoff (ensureChild
+ *     merge OVERWRITES familyId) and its existing ledger events survive;
+ *     another account posting the same id gets 403 and changes nothing.
  *  4. Memory appends (/memory/:childId/propose) derive familyId from the uid,
  *     never from the request body.
  *  5. PATCH /memory/:memoryId resolves memoryId→childId from the ledger and
@@ -41,6 +43,9 @@ import { createAdminMetricsStore } from "../server/adminMetrics.js";
 import { createWaitlistStore } from "../server/waitlist.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 
+/** A pre-OWN-1 child and its creator's profile; anything written by a test run is weeks later. */
+const PRE_CUTOFF = Date.parse("2026-10-15T09:00:00.000Z");
+
 // ── In-memory Firestore mock (exactly the FamilyService surface) ─────────────
 
 class MockDoc {
@@ -50,14 +55,8 @@ class MockDoc {
   /** DocumentReference.parent is a CollectionReference (whose .parent is the owning doc). */
   get parent() { return new MockCollection(this.db, this.pathSegs.slice(0, -1)); }
   collection(name: string) { return new MockCollection(this.db, [...this.pathSegs, name]); }
-  async get() {
-    const data = this.db.docs.get(this.path);
-    return { exists: data !== undefined, data: () => data };
-  }
-  set(data: Record<string, unknown>, opts?: { merge?: boolean }) {
-    const prev = this.db.docs.get(this.path);
-    this.db.docs.set(this.path, opts?.merge && prev ? { ...prev, ...data } : { ...data });
-  }
+  async get() { return this.db.snap(this.path); }
+  set(data: Record<string, unknown>, opts?: { merge?: boolean }) { this.db.write(this.path, data, opts); }
 }
 
 class MockCollection {
@@ -75,6 +74,18 @@ class MockCollection {
 
 class MockDb {
   readonly docs = new Map<string, Record<string, unknown>>();
+  /** Firestore's server-assigned createTime, stamped on a doc's first write. */
+  readonly created = new Map<string, number>();
+  write(path: string, data: Record<string, unknown>, opts?: { merge?: boolean }, createdMs = Date.now()) {
+    const prev = this.docs.get(path);
+    this.docs.set(path, opts?.merge && prev ? { ...prev, ...data } : { ...data });
+    if (!this.created.has(path)) this.created.set(path, createdMs);
+  }
+  snap(path: string) {
+    const data = this.docs.get(path);
+    const ms = this.created.get(path);
+    return { exists: data !== undefined, data: () => data, createTime: data !== undefined && ms !== undefined ? { toMillis: () => ms } : undefined };
+  }
   collection(name: string) { return new MockCollection(this, [name]); }
   collectionGroup(name: string) {
     const db = this;
@@ -88,7 +99,7 @@ class MockDb {
         });
         if (field !== undefined) matches = matches.filter(([, d]) => d[field] === value);
         if (max !== undefined) matches = matches.slice(0, max);
-        return { docs: matches.map(([p]) => ({ ref: new MockDoc(db, p.split("/")) })) };
+        return { docs: matches.map(([p]) => ({ ref: new MockDoc(db, p.split("/")), ...db.snap(p) })) };
       },
     });
     return makeQuery();
@@ -127,7 +138,7 @@ class TestOwnershipMemoryStore implements MemoryStore {
   }
   async ensureFamilyChild(input: { familyId: string; childId: string; userId: string; childProfile?: Record<string, unknown> }) {
     await this.families.ensureFamilyMembership(input.familyId, input.userId);
-    await this.families.ensureChild(input.familyId, input.childId, input.childProfile);
+    await this.families.ensureChild(input.familyId, input.childId, input.childProfile, input.userId);
   }
   ownsChild(uid: string, childId: string) {
     return this.families.ownsChild(uid, childId);
@@ -304,34 +315,53 @@ describe("OWN-1 — a child owned by another family cannot be claimed by posting
 });
 
 describe("OWN-1 — 'default-family' backfill (existing accounts)", () => {
-  it("onboarding re-parents a child stamped 'default-family' and its ledger events survive", async () => {
-    // A pre-fix account: the memory append path stamped 'default-family'.
-    await store.appendEvent({
-      eventId: "evt-legacy-1",
-      memoryId: "mem-legacy-1",
-      familyId: "default-family",
-      childId: "kid-3",
-      eventType: "proposed",
-      status: "pending",
-      fact: "Sleeps better after a bath",
-      source: "conversation",
-      retention: "3 months",
-      createdAt: new Date().toISOString(),
-      actor: "system",
+  /** A pre-fix account's child: the placeholder family, one ledger event, and its creator's own profile doc. */
+  const seedLegacy = (childId: string, creator: string | null) => {
+    store.db.write(`children/${childId}`, { childId, familyId: "default-family" }, undefined, PRE_CUTOFF);
+    if (creator) store.db.write(`users/${creator}/children/${childId}`, { id: childId, name: "Kid Three" }, undefined, PRE_CUTOFF);
+    (store as unknown as { events: MemoryLedgerEvent[] }).events.push({
+      eventId: `evt-${childId}`, memoryId: `mem-${childId}`, familyId: "default-family", childId,
+      eventType: "proposed", status: "pending", fact: "Sleeps better after a bath", source: "conversation",
+      retention: "3 months", createdAt: new Date().toISOString(), actor: "system",
     });
-    expect(store.childDoc("kid-3")?.familyId).toBe("default-family");
-    // Unowned → the review read fails closed.
-    expect((await getJson(owner, "/api/memory/kid-3")).status).toBe(403);
+  };
 
-    // The client-side backfill call (idempotent onboarding) re-parents it.
-    const res = await postJson(owner, "/api/onboarding/family-child", { childId: "kid-3" });
+  it("another account posting a legacy child's id is refused and the child is unchanged", async () => {
+    seedLegacy("kid-3", "parent-1");
+    const before = { ...store.childDoc("kid-3") };
+    // Its own profile doc for that id, written now, proves nothing.
+    store.db.write("users/attacker-1/children/kid-3", { id: "kid-3", name: "Taken" });
+    const claim = await postJson(attacker, "/api/onboarding/family-child", { childId: "kid-3", childProfile: { name: "Taken" } });
+    expect(claim.status).toBe(403);
+    expect(store.childDoc("kid-3")).toEqual(before);
+    expect(store.childDoc("kid-3")?.familyId).toBe("default-family");
+    expect((await getJson(attacker, "/api/memory/kid-3")).status).toBe(403);
+    expect((await postJson(attacker, "/api/memory/kid-3/propose", { fact: "Injected" })).status).toBe(403);
+  });
+
+  it("its creator's onboarding re-parents it and its ledger events survive", async () => {
+    // Its own id, seeded here: independent of whether the attacker test ran first.
+    seedLegacy("kid-5", "parent-1");
+    // Unowned → the review read fails closed, for the creator too, until the claim.
+    expect((await getJson(owner, "/api/memory/kid-5")).status).toBe(403);
+    const res = await postJson(owner, "/api/onboarding/family-child", { childId: "kid-5" });
     expect(res.status).toBe(200);
-    expect(store.childDoc("kid-3")?.familyId).toBe(ownerFamilyId);
+    expect(store.childDoc("kid-5")?.familyId).toBe(ownerFamilyId);
 
     // ownsChild flipped true; the ledger folds by childId, so events survive.
-    const read = await getJson(owner, "/api/memory/kid-3");
+    const read = await getJson(owner, "/api/memory/kid-5");
     expect(read.status).toBe(200);
-    expect(read.body.items.map((i: any) => i.memoryId)).toContain("mem-legacy-1");
+    expect(read.body.items.map((i: any) => i.memoryId)).toContain("mem-kid-5");
+    expect((await getJson(attacker, "/api/memory/kid-5")).status).toBe(403);
+  });
+
+  it("no provenance: the child stays in the placeholder family, nobody owns it, nothing is lost", async () => {
+    seedLegacy("kid-4", null);
+    const claim = await postJson(owner, "/api/onboarding/family-child", { childId: "kid-4" });
+    expect(claim.status).toBe(403);
+    expect(store.childDoc("kid-4")?.familyId).toBe("default-family");
+    expect((await getJson(owner, "/api/memory/kid-4")).status).toBe(403);
+    expect((await store.listEvents("kid-4")).length).toBe(1);
   });
 });
 

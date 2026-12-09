@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
-const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", items: [] as unknown[], say: vi.fn((..._a: unknown[]) => 1), childId: "kid", months: 84 }));
+const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: "en" as "en" | "he", items: [] as unknown[], say: vi.fn((..._a: unknown[]) => 1), childId: "kid", months: 84, focus: [] as [string, string | null][] }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
   const equal = (a?: readonly unknown[], b?: readonly unknown[]) => !!a && !!b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -26,6 +26,7 @@ vi.mock("react", async (original) => {
     useEffect: effect, useLayoutEffect: effect,
   };
 });
+vi.mock("../useStepFocus", () => ({ useReturnFocus: () => {}, useMissionEscape: () => {}, useStepFocus: (_root: unknown, step: string, selector?: string | null) => { h.focus.push([step, selector ?? null]); } }));
 vi.mock("../../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: h.childId, name: "Noa", ageMonths: h.months, ageMonthsAsOf: new Date().toISOString().slice(0, 10), languages: ["English"] } }) }));
 vi.mock("../../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
 vi.mock("../../studioCreations", () => ({ useConfirmedStudioCreations: () => ({ loaded: true, items: h.items }) }));
@@ -35,6 +36,7 @@ vi.mock("../../../../../lib/voice", () => ({ stopVoice: vi.fn(), isActive: () =>
 import BottlePostMission from "./BottlePostMission";
 import BottleCanal from "./BottleCanal";
 import BottleFloat from "./BottleFloat";
+import { BottlePostDoor } from "./BottlePostEntry";
 import { BOTTLE_POST_READY, bottlePostWasMaking, clearBottlePostMaking, markBottlePostMaking } from "./bottlePostRules";
 import { bottlePostCopy } from "./bottlePostCopy";
 import { peekStudio3Resume, spendStudio3Resume } from "../../studio3/studio3Continue";
@@ -248,3 +250,42 @@ describe("BottleCanal and BottleFloat", () => {
     expect(renderToStaticMarkup(<BottleFloat bottle={kept as never} />)).not.toContain("data-capped");
   });
 });
+
+describe("wave 5: the play pass", () => {
+  it("make → Bottle Lab → back: the canal's job opens again by itself, once (no dead end in the room)", () => {
+    let t = tap(draw(), "make");
+    expect(makes).toBe(1);
+    // Back in the trail room: the door mounts and its effect opens the mission on its invite.
+    let opened = 0;
+    const door = () => { h.cursor = 0; h.effects = []; h.slots = []; BottlePostDoor({ lang: "en", childId: "kid", onOpen: () => { opened += 1; } }); h.effects.splice(0).forEach((fn) => fn()); };
+    door();
+    expect(opened).toBe(1);
+    door(); // a later visit to the room: only a tap opens it
+    expect(opened).toBe(1);
+    // With the bottle now kept, the reopened invite offers it.
+    h.slots = []; h.items = [confirmedBottle];
+    t = draw();
+    expect(stageOf(t)).toBe("invite");
+    expect(go(t, "preview")).toBeTruthy();
+    expect(lineOf(t)).toBe(bottlePostCopy("en").invite.withBottle);
+  });
+  it("a room visit that did not come from the mission's make never opens it by itself", () => {
+    let opened = 0;
+    h.cursor = 0; h.effects = []; h.slots = [];
+    BottlePostDoor({ lang: "en", childId: "kid", onOpen: () => { opened += 1; } });
+    h.effects.splice(0).forEach((fn) => fn());
+    expect(opened).toBe(0);
+  });
+  it("each new step hands focus to its own main control, never the page body", () => {
+    let t = draw();
+    expect(h.focus.at(-1)).toEqual(["invite:false", "[data-bottle-post-close]"]);
+    t = tap(t, "ready"); expect(h.focus.at(-1)).toEqual(["ready:false", '[data-bottle-post-go="pick"]']);
+    t = tap(t, "pick"); expect(h.focus.at(-1)).toEqual(["pick:false", "button[data-bottle-post-note]"]);
+    t = press(t, "data-bottle-post-note", "sun"); expect(h.focus.at(-1)).toEqual(["pick:false", "[data-bottle-post-cap]"]);
+    t = press(t, "data-bottle-post-cap"); expect(h.focus.at(-1)).toEqual(["pick:true", '[data-bottle-post-go="float"]']);
+    t = tap(t, "float"); expect(h.focus.at(-1)).toEqual(["float:true", '[data-bottle-post-go="finish"]']);
+    t = tap(t, "finish"); expect(h.focus.at(-1)).toEqual(["finish:true", '[data-bottle-post-go="pick"]']);
+    for (const [, sel] of h.focus) expect(sel).toBeTruthy();
+  });
+});
+

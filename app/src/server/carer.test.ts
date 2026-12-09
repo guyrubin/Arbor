@@ -31,6 +31,20 @@ const PARTY = addDays(TODAY, 10);
 /** Noon UTC on a day key, as an epoch (for the faked clock). */
 const noonOf = (day: string) => Date.parse(`${day}T12:00:00.000Z`);
 const store = new LocalShareStore();
+/** H05 S3: what the carer routes asked the household plan to forget (queued first, then run). */
+const planLog: string[] = [];
+const householdPlan = {
+  recordChildErase: async () => undefined,
+  eraseChild: async () => ({ householdPlanDates: 0, legacyPlanDates: 0 }),
+  removeAdult: async (o: string, a: { uids: readonly string[] }) => { planLog.push(`remove:${o}:${a.uids.join(",")}`); return 1; },
+  queueAdultSweep: async (o: string) => { planLog.push(`queue:${o}`); return "sweep-1"; },
+  clearSweep: async (id: string) => { planLog.push(`clear:${id}`); },
+  readmitAdult: async () => undefined,
+  queueReadmit: async () => undefined,
+  runQueuedSweeps: async () => ({ done: 0, failed: 0 }),
+  sweepExpiredGrants: async () => ({ grants: 0, adults: 0, queued: 0, deferred: 0, partial: false }),
+  reconcileOwner: async () => ({ adults: 0, rewritten: 0 }),
+};
 const rows = new Map<string, FamilyPlanDate>();
 /** The child's record, which must never reach the carer. */
 const CHILD = { name: "Synthetic Child", challenges: ["SECRET-CHALLENGE"], notes: "SECRET-NOTE" };
@@ -73,7 +87,7 @@ beforeAll(async () => {
   });
   const requireOwnership: express.RequestHandler = (req, res, next) => { if ((req as any).user?.uid !== owner.uid) { res.status(403).end(); return; } next(); };
   const config = createTestConfig();
-  app.use("/api", createCarerRouter({ config, shareStore: store, requireOwnership, source }));
+  app.use("/api", createCarerRouter({ config, shareStore: store, requireOwnership, source, householdPlan }));
   app.use("/api", createFamilyPlanCoParentRouter({ config, shareStore: store, source: { list: async () => ({ childName: CHILD.name, ownerEmail: null, dates: [] }), mutate: async () => { throw new Error("never"); } } }));
   app.use("/api", createCoParentRouter({ config, shareStore: store, requireOwnership, source: { childExists: async () => true, activities: async () => null, chooseActivity: async () => {}, completeOwnedActivity: async () => {}, load: async () => ({ childId: "child-1", childName: CHILD.name, ownerEmail: null, activity: null, moments: [{ id: "m", text: "SECRET-NOTE", at: NOW, addedByYou: false }] }), addMoment: async () => {}, completeActivity: async () => {} } }));
   await new Promise<void>((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
@@ -84,6 +98,7 @@ afterAll(async () => { await new Promise<void>((resolve) => server.close(() => r
 let grant: ShareGrant;
 beforeEach(async () => {
   rows.clear();
+  planLog.length = 0;
   const pickup = addPrep(createDate({ id: "pickup", kind: "join", title: "Early pickup", date: PICKUP, time: "13:00", origin: "message", sourceLine: "We close at 13:00" }, owner.uid, NOW), "Sunflower group, gate B", "p1", owner.uid, NOW);
   rows.set("pickup", pickup);
   rows.set("party", createDate({ id: "party", kind: "event", title: "Noa's party", date: PARTY, origin: "manual" }, owner.uid, NOW));
@@ -160,6 +175,8 @@ describe("H36 · yes, picked up, and access that ends", () => {
     expect(done.body.doneAt).toBeTruthy();
     expect(rows.get("pickup")!.status).toBe("done");
     expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(403);
+    // H05 S3: the yes kept the grant (nothing removed); Picked up ended it: queued, removed, cleared.
+    await vi.waitFor(() => expect(planLog).toEqual(["queue:owner-1", `remove:owner-1:${carerUid(grant.id)}`, "clear:sweep-1"]));
   });
   it("Picked up before a yes is refused (not theirs); a changed date asks again (409)", async () => {
     await call(savta, `carer/${grant.id}/accept`, {});
@@ -173,6 +190,7 @@ describe("H36 · yes, picked up, and access that ends", () => {
     expect(no.body.status).toBe("declined");
     expect(rows.get("pickup")!.holder ?? null).toBeNull();
     expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(403);
+    await vi.waitFor(() => expect(planLog).toContain(`remove:owner-1:${carerUid(grant.id)}`));
   });
   it("Hand it back after a yes returns it to Nobody yet", async () => {
     await call(savta, `carer/${grant.id}/accept`, {});
@@ -182,6 +200,7 @@ describe("H36 · yes, picked up, and access that ends", () => {
     expect(back.body.status).toBe("handed_back");
     expect(rows.get("pickup")!.holder).toBeNull();
     expect((await call(savta, `carer/${grant.id}/task`)).status).toBe(403);
+    await vi.waitFor(() => expect(planLog).toContain(`remove:owner-1:${carerUid(grant.id)}`));
   });
   it("an expired grant ends access", () => {
     expect(carerAuthorized({ ...grant, recipientUid: savta.uid, expiresAt: "2026-01-01T00:00:00.000Z" }, savta)).toBe(false);

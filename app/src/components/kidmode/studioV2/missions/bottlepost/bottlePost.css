@@ -10,14 +10,17 @@
 @keyframes bp-rock{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg)}}
 
 /* The mission: one panel over the room, its own close at the top (below the floating kid bar). */
-.bp{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--studio-mist);color:var(--studio-text);font-family:var(--studio-font);overflow-y:auto;animation:bp-in .28s var(--studio-ease-soft) both}
+.bp{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--studio-mist);color:var(--studio-text);font-family:var(--studio-font);overflow:hidden;animation:bp-in .28s var(--studio-ease-soft) both}
 .s3-room .bp{padding-block-start:calc(84px + env(safe-area-inset-top,0px))}
 @media(max-width:440px){.s3-room .bp{padding-block-start:calc(96px + env(safe-area-inset-top,0px))}}
 .bp__bar{display:flex;align-items:center;justify-content:space-between;gap:var(--studio-space-2);padding:var(--studio-space-2) var(--studio-space-3)}
 .bp__title{margin:0;font-size:20px;font-weight:800;line-height:1.2;color:var(--studio-text)}
 .bp .bp__close{display:grid;place-items:center;inline-size:48px;block-size:48px;flex:none;border:0;border-radius:50%;background:var(--studio-surface);color:var(--studio-text);box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
 .bp .bp__close:focus-visible,.bp .bp__go:focus-visible,.bp .bp__note:focus-visible{outline:3px solid var(--studio-teal-ink);outline-offset:3px}
-.bp__body{display:flex;flex-direction:column;align-items:center;gap:var(--studio-space-3);inline-size:100%;max-inline-size:760px;margin-inline:auto;padding:0 var(--studio-space-3) var(--studio-space-4)}
+/* Wave 5 (device): the panel's body scrolls under its own title and close, never up under the kid
+   bar; the column stays 760px wide while the scrollbar keeps to the screen's edge. */
+.bp__body{flex:1 1 auto;min-block-size:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:var(--studio-space-3);inline-size:100%;padding:0 max(var(--studio-space-3),calc((100% - 760px) / 2 + var(--studio-space-3))) max(var(--studio-space-4),env(safe-area-inset-bottom,0px))}
+.bp__body>*{flex-shrink:0}
 .bp__bottle{inline-size:min(44vw,200px);aspect-ratio:220/340;padding:var(--studio-space-2);border-radius:var(--studio-radius-panel);background:var(--studio-surface);box-shadow:0 8px 20px var(--studio-shade)}
 .bp__say{margin:0;max-inline-size:34em;padding:10px 16px;border-radius:18px;background:var(--studio-surface);box-shadow:0 6px 16px var(--studio-shade);font-weight:800;font-size:17px;line-height:1.3;text-align:center;animation:bp-rise .3s var(--studio-ease-soft) both}
 .bp__choices{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--studio-space-2)}
@@ -57,7 +60,7 @@
   .bp__bar{padding-block:0 6px}
   .bp__title{font-size:18px}
   .bp .bp__close{inline-size:44px;block-size:44px}
-  .bp__body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;justify-items:center;column-gap:var(--studio-space-3);row-gap:var(--studio-space-2);max-inline-size:none}
+  .bp__body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;justify-items:center;column-gap:var(--studio-space-3);row-gap:var(--studio-space-2);align-content:start}
   .bp__body>.bp-canal,.bp__body>.bp__bottle{grid-row:1/4}
   .bp-canal{inline-size:min(50vw,560px,calc((100svh - 150px) * 2))}
   .bp__bottle{inline-size:min(30vw,calc((100svh - 160px) * .64))}

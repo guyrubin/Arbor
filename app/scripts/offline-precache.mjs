@@ -101,8 +101,10 @@ export function collectOfflinePrecache(bundle, { root, placeModules = OFFLINE_PL
 
 /** Replace the worker's two list tokens with the build's lists (pure). */
 export function inlineOfflineLists(src, lists) {
-  const shell = Array.isArray(lists?.shell) ? lists.shell.filter((u) => typeof u === "string" && u.startsWith("/")) : [];
-  const places = Array.isArray(lists?.places) ? lists.places.filter((u) => typeof u === "string" && u.startsWith("/")) : [];
+  // H05 (ADR 0008): the on-device note reader's files are never precached.
+  const keep = (u) => typeof u === "string" && u.startsWith("/") && !u.startsWith("/assets/ocr/") && !/tesseract/i.test(u);
+  const shell = Array.isArray(lists?.shell) ? lists.shell.filter(keep) : [];
+  const places = Array.isArray(lists?.places) ? lists.places.filter(keep) : [];
   return src
     .replace("/*__OFFLINE_SHELL__*/[]", JSON.stringify(shell))
     .replace("/*__OFFLINE_PLACES__*/[]", JSON.stringify(places));

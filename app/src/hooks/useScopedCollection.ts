@@ -13,7 +13,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useChildCollection, type ChildCollection, type ChildWriteOptions, type CollectionOpts } from "./useChildCollection";
-import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, healHouseholdRows, homeFirst, householdRowForWrite, isErased, readErased, readLegacyRowsChecked, readMarker, readSandboxHousehold, sandboxCarryDecision, sandboxRowsWithoutErased, watchChildProfile, watchErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
+import type { DepartedAdults } from "../lib/familyPlan/model";
+import { ACCOUNT_HOME_PREFIX, ACCOUNT_SCOPED_COLLECTIONS, HOUSEHOLD_PLAN_COLLECTION, adoptStoredMarker, carryWrite, changedAtOf, dropCarriedChild, healDepartedRows, healHouseholdRows, homeFirst, householdRowForWrite, isErased, readErased, readLegacyRowsChecked, readMarker, readSandboxHousehold, sandboxCarryDecision, sandboxRowsWithoutErased, watchChildProfile, watchDeparted, watchErased, writeMarker, type ErasedChildren, type LegacyRows, type Row, type ScopeMarker } from "../lib/scopeMigration";
 
 /**
  * A2-03: the two homes above the child. `household` holds what the family shares (the
@@ -214,6 +215,19 @@ export function useScopedCollection<T extends Row>(name: string, childIds: reado
   // delete failed, or an erase cut short before the profile went, keeps its dates until the
   // profile is gone.
   const { items: homeItems, replaceAll } = col;
+
+  // H05 S3: the owner's departed-adults record, live (one listener per owner). Every household
+  // write drops those adults (householdRowForWrite reads it), and a row a stale device wrote with
+  // one of them again is healed here, as an erased child is.
+  const [departedLive, setDepartedLive] = useState<DepartedAdults | null>(null);
+  useEffect(() => {
+    setDepartedLive(null);
+    return household && uid ? watchDeparted(uid, setDepartedLive) : undefined;
+  }, [household, uid]);
+  useEffect(() => {
+    if (!household || !enabled || !loaded || error || !uid || !departedLive) return;
+    void healDepartedRows<T>(uid, name, homeItems, departedLive);
+  }, [household, enabled, loaded, error, uid, name, homeItems, departedLive]);
   useEffect(() => {
     if (!household || !enabled || !loaded || error) return;
     if (uid) {
