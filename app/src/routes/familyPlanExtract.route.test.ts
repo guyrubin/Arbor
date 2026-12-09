@@ -25,7 +25,7 @@ import { createWaitlistStore } from "../server/waitlist.js";
 import { logger } from "../server/logger.js";
 import type { ModelProvider } from "../ai/modelRouter.js";
 import { PROMPT_VERSIONS } from "../ai/prompts.js";
-import { createHouseholdRedaction } from "../server/redaction.js";
+import { createHouseholdRedaction, createRedaction } from "../server/redaction.js";
 import type { HouseholdChild } from "../server/householdNames.js";
 import { dayKey, addDays } from "../lib/familyPlan/model.js";
 
@@ -185,6 +185,26 @@ describe("family-plan extract: every household child's name is redacted (H05 S7)
     expect(prompts[0].prompt).toContain("[Child]: sports day Friday 09:00");
   });
 
+  it("sends a photographed note's dd.mm.yyyy and ISO dates with their times to the model, never as [phone]", async () => {
+    for (const line of ["טיול ביום שני 14.06.2026 10:30", "Trip on 14.06.2026 08:30-12:00", "Trip 2026-06-14 08:30", "Dates: 14.06 - 16.06.2026"]) {
+      prompts = [];
+      const res = await post(baseUrl, { text: `${line}\nCall 054-123-4567`, language: "en", today: TODAY, childName: "Maya" });
+      expect(res.status).toBe(200);
+      expect(prompts[0].prompt).toContain(line);
+      expect(prompts[0].prompt).not.toContain("054-123-4567");
+    }
+  });
+
+  it("redacts the named child's whole long name and calendar-word names as main did", async () => {
+    household = async () => [];
+    await post(baseUrl, { text: "Maya Rose Lee Ann Example is coming. June 3 crayons in June's bag; june will bring", language: "en", today: TODAY, childName: "Maya Rose Lee Ann Example" });
+    expect(prompts[0].prompt).toContain("[Child] is coming.");
+    expect(prompts[0].prompt).not.toMatch(/Example/);
+    prompts = [];
+    await post(baseUrl, { text: "June 3 crayons in June's bag; june will bring", language: "en", today: TODAY, childName: "June" });
+    expect(prompts[0].prompt).toContain("[Child] 3 crayons in [Child]'s bag; [Child] will bring");
+  });
+
   it("never hands the message to the route's logger", async () => {
     const spies = (["info", "warn", "error", "debug"] as const).filter((k) => typeof (logger as Record<string, unknown>)[k] === "function").map((k) => vi.spyOn(logger as unknown as Record<string, (...a: unknown[]) => void>, k));
     household = async () => { throw new Error("down"); };
@@ -235,12 +255,12 @@ describe("createHouseholdRedaction", () => {
     expect(p.redact("June has a trip on 14 June. June will bring")).toBe("[Child 2] has a trip on 14 June. [Child 2] will bring");
     expect(p.redact("June's hat; June Levi; JUNE")).toBe("[Child 2]'s hat; [Child 2] [Family]; [Child 2]");
     expect(p.redact("Rose and a rose")).toBe("[Child 4] and a rose");
-    const may = createHouseholdRedaction("May");
-    expect(may.redact("MAY and May; forms by 2 May; children may come")).toBe("[Child] and [Child]; forms by 2 May; children may come");
-    expect(may.restore("[Child] and [Child]")).toBe("May and May");
-    const shani = createHouseholdRedaction("שני", ["מאי"]);
-    expect(shani.redact("ביום שני, יום שני, השני, בשבת; שני תביא ולשני יש")).toBe("ביום שני, יום שני, השני, בשבת; [Child] תביא ול[Child] יש");
-    expect(shani.redact("מאי תביא כובע במאי, ממאי עד יוני, 5 מאי")).toBe("[Child 2] תביא כובע במאי, ממאי עד יוני, 5 מאי");
+    const may = createHouseholdRedaction("Noa", ["May"]);
+    expect(may.redact("MAY and May; forms by 2 May; children may come")).toBe("[Child 2] and [Child 2]; forms by 2 May; children may come");
+    expect(may.restore("[Child 2] and [Child 2]")).toBe("May and May");
+    const shani = createHouseholdRedaction("נועה", ["שני", "מאי"]);
+    expect(shani.redact("ביום שני, יום שני, השני, בשבת; שני תביא ולשני יש")).toBe("ביום שני, יום שני, השני, בשבת; [Child 2] תביא ול[Child 2] יש");
+    expect(shani.redact("מאי תביא כובע במאי, ממאי עד יוני, 5 מאי")).toBe("[Child 3] תביא כובע במאי, ממאי עד יוני, 5 מאי");
     expect(createHouseholdRedaction(undefined, ["Ann Brown"]).redact("the Brown family, a brown bag")).toBe("the [Family] family, a brown bag");
   });
   it("always redacts a child whose name is also a Hebrew everyday word, the named child as createRedaction does", () => {
@@ -261,7 +281,64 @@ describe("createHouseholdRedaction", () => {
     const red = p.redact("w0 w1 w2 w3 w4 w5 ".repeat(1000));
     expect(Date.now() - t0).toBeLessThan(1000);
     expect(red.startsWith("[Child] w4 w5 ")).toBe(true);
-    expect(p.childName).toBe("w0 w1 w2 w3");
+    expect(p.redact(`${long} is coming`)).toBe("[Child] is coming");
+    expect(p.childName).toBe(long);
+  });
+  // Review regressions vs origin/main's createRedaction (the named child is never redacted less).
+  it("redacts the named child in every case and position when the name is also a month or weekday, as createRedaction does", () => {
+    const probes: [string, string][] = [
+      ["June", "Please send June's hat in June. June 3 crayons for in June's bag. june will bring"],
+      ["June", "Thanks to June, 2 cookies each"],
+      ["June", "Put the form in June's bag. The parents of June and Noa. june has a fever, back on Friday"],
+      ["April", "In April's class. april will bring. Thanks April, 3 pens"],
+      ["May", "In May's class … by May"],
+      ["Sunday", "on Sunday"],
+      ["August", "This August is our star pupil"],
+      ["שני", "בשני יש מבחן. השני. שני 5 שנים. בשני יש חום"],
+      ["מאי", "למאי יש מבחן. ממאי קיבלנו"],
+    ];
+    for (const [name, text] of probes) {
+      const main = createRedaction(name).redact(text);
+      expect(createHouseholdRedaction(name).redact(text)).toBe(main);
+      expect(createHouseholdRedaction(name, [{ name }, "Eitan"]).redact(text)).toBe(main);
+      expect(main).not.toMatch(new RegExp(`${name}(?![\\p{L}])`, "iu"));
+    }
+  });
+  it("never merges two household children, nor restores a shared form to one child's name", () => {
+    const rose = createHouseholdRedaction("Maya Rose Example", ["Maya Rose Example", "Lily Rose Example"]);
+    const red = rose.redact("Lily has the dentist on 14 June at 10:00. Maya has a trip. Rose Example class");
+    expect(red).toBe("[Child 2] has the dentist on 14 June at 10:00. [Child] has a trip. [Name] class");
+    expect(rose.restore(red)).toBe("Lily has the dentist on 14 June at 10:00. Maya Rose Example has a trip. Rose Example class");
+    const mary = createHouseholdRedaction("Mary Ann", ["Mary Kate"]);
+    const red2 = mary.redact("Mary Kate brings cake on Friday; Mary Ann too; Mary");
+    expect(red2).toBe("[Child 2] brings cake on Friday; [Child] too; [Name]");
+    expect(mary.restore(red2)).toBe("Mary Kate brings cake on Friday; Mary Ann too; Mary");
+    // No client name: two household children are still never one alias.
+    const none = createHouseholdRedaction(undefined, ["Mary Ann", "Mary Kate"]);
+    expect(none.restore(none.redact("Mary Kate and Mary Ann"))).toBe("Mary Kate and Mary Ann");
+    // A first name two entries both have does not pick one of them for the client.
+    const two = createHouseholdRedaction("Mary", ["Mary Ann", "Mary Kate"]);
+    expect(two.restore(two.redact("Mary Kate and Mary Ann; Mary"))).toBe("Mary Kate and Mary Ann; Mary");
+  });
+  it("redacts the client's whole name past the word and character caps, as createRedaction does", () => {
+    for (const name of ["Maya Rose Lee Ann Example", "מריה חוסה דה לוס אנחלס גרסיה", "Ana María de los Ángeles García Fernández-Rodríguez de la Vega"]) {
+      const text = `${name} is coming`;
+      expect(createRedaction(name).redact(text)).toBe("[Child] is coming");
+      expect(createHouseholdRedaction(name).redact(text)).toBe("[Child] is coming");
+      expect(createHouseholdRedaction(`  ${name.replace(/ /g, "  ")} `, [{ name }]).redact(text)).toBe("[Child] is coming");
+      expect(createHouseholdRedaction(name).restore("[Child] is coming")).toBe(text);
+    }
+  });
+  it("keeps dd.mm.yyyy and ISO dates with a time, and still masks phones", () => {
+    const p = createHouseholdRedaction("Maya");
+    expect(p.redact("טיול ביום שני 14.06.2026 10:30")).toBe("טיול ביום שני 14.06.2026 10:30");
+    expect(p.redact("Trip on 14.06.2026 08:30-12:00")).toBe("Trip on 14.06.2026 08:30-12:00");
+    expect(p.redact("Trip 2026-06-14 08:30")).toBe("Trip 2026-06-14 08:30");
+    expect(p.redact("Dates: 14.06 - 16.06.2026")).toBe("Dates: 14.06 - 16.06.2026");
+    const contacts = "Call 054-123-4567, +972 54 123 4567, 972541234567 or (03) 123 4567; a@b.co";
+    expect(p.redact(contacts)).toBe(createRedaction(null).redact(contacts));
+    expect(p.redact(contacts)).not.toMatch(/4567|b\.co/);
+    expect(p.redact("14.06.2026 0541234567")).toBe("14.06.2026 [phone]");
   });
   it("is the single-child redaction when there is one name", () => {
     expect(createHouseholdRedaction("Maya").redact("Maya's day")).toBe("[Child]'s day");

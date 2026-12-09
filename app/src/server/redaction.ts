@@ -11,6 +11,8 @@
  * verbatim — substitution back to the real name is exact and lossless.
  */
 
+import { maskPhones } from "../lib/noteOcr/normalise.js";
+
 export const CHILD_ALIAS = "[Child]";
 
 /** Matches the alias case-insensitively and tolerant of model spacing drift. */
@@ -21,9 +23,33 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 // 9+ digits total, so ages, durations, and counts are never touched.
 const PHONE = /(?:\+?\d[\d\s().-]{7,}\d)/g;
 
+/**
+ * A date written with dots, slashes or hyphens (14.06, 14.06.2026, 14/6/26,
+ * 14-06-2026, 2026-06-14). Main's PHONE run can swallow one with the hour
+ * after it ("14.06.2026 10" of "14.06.2026 10:30").
+ */
+const DATE_TOKEN = /((?<!\d)(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{2,4}|\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?)(?!\d))/;
+
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const countDigits = (s: string) => (s.match(/\d/g) || []).length;
+
+/** Main's phone masking: a 9+ digit run with separators becomes [phone]. */
+const maskLongDigitRuns = (text: string) => text.replace(PHONE, (m) => (countDigits(m) >= 9 ? "[phone]" : m));
+
+/**
+ * H05: the family-plan extract's contact masking. A phone-shaped run (from a
+ * 0 or +, maskPhones in lib/noteOcr/normalise) is masked first; then main's
+ * rule masks every other 9+ digit run, except that the dates inside it are
+ * kept and only the rest is checked, so "14.06.2026 10:30" or
+ * "2026-06-14 08:30" reach the model as dates while a phone next to one is
+ * still masked.
+ */
+const maskContactsKeepingDates = (text: string) =>
+  maskPhones(text.replace(EMAIL, "[email]"), "[phone]").replace(PHONE, (m) => {
+    if (!DATE_TOKEN.test(m)) return countDigits(m) >= 9 ? "[phone]" : m;
+    return m.split(DATE_TOKEN).map((part, i) => (i % 2 === 1 ? part : maskLongDigitRuns(part))).join("");
+  });
 
 export type RedactionContext = {
   /** Scrub PII from text that is about to be sent to a model. */
@@ -54,8 +80,7 @@ export const createRedaction = (childName?: string | null): RedactionContext => 
     let out = text;
     if (nameRe) out = out.replace(nameRe, (_match, attachedPrefix: string) => attachedPrefix + CHILD_ALIAS);
     out = out.replace(EMAIL, "[email]");
-    out = out.replace(PHONE, (m) => (countDigits(m) >= 9 ? "[phone]" : m));
-    return out;
+    return maskLongDigitRuns(out);
   };
 
   const restore = (text: string) => {
@@ -123,7 +148,8 @@ export type HouseholdChildName = string | { name?: string | null; nameLatin?: st
 const MIN_SOLO_FORM = 2;
 /**
  * Bounds on what one request can make the redaction do: a name is at most
- * this many characters and words (the client's childName, and every stored
+ * this many characters and words (the forms derived from the client's
+ * childName, which is also kept whole as one literal form, and every stored
  * name, Latin spelling and parent name, which come from client-written
  * documents), and at most this many household entries are read.
  */
@@ -139,8 +165,9 @@ const tidy = (raw: string | null | undefined) => {
 
 /**
  * Single words that are also dates. A note must keep them as dates ("14 June",
- * "ביום שני", "במאי"), but a child called June or שני must still be redacted
- * when the word is a name (calendarIsDate). Lower case; Hebrew without niqqud.
+ * "ביום שני", "במאי"), but a sibling called June or שני must still be redacted
+ * when the word is a name (calendarIsDate); the named child always is.
+ * Lower case; Hebrew without niqqud.
  */
 const CALENDAR_WORDS = new Set([
   "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
@@ -168,20 +195,21 @@ const COMMON_WORDS = new Set([
   "ברק", "אלון", "פרי", "שמש", "דגן", "זהב", "שלום", "טוב", "גבע", "הר", "כרמל", "ענבר", "נגה", "יעל", "צור", "אילן",
 ]);
 /**
- * How a one-word form is redacted: always; only when written with a capital
+ * How a form is redacted: always (the named child's, and multi-word); only when written with a capital
  * (an English everyday word); unless it stands as a date (calendarIsDate: a
  * month or weekday); or not on its own (a Hebrew everyday-word surname).
  */
 type SoloRule = "always" | "capital" | "calendar" | "never";
 type FormKind = "named" | "sibling" | "surname";
 const soloRule = (form: string, kind: FormKind): SoloRule => {
-  if (form.includes(" ")) return "always";
+  // The named child is redacted in every case and spelling, as createRedaction does.
+  if (kind === "named" || form.includes(" ")) return "always";
   const key = form.toLocaleLowerCase();
   const hebrew = HEBREW_START.test(form);
   if (CALENDAR_WORDS.has(key)) return "calendar";
   if (COMMON_WORDS.has(key)) {
     if (hebrew) return kind === "surname" ? "never" : "always";
-    return kind === "named" ? "always" : "capital";
+    return "capital";
   }
   return "always";
 };
@@ -248,59 +276,98 @@ const surnameOf = (raw: string | null | undefined) => {
  * parent's own name, whose last word is the family surname when the household
  * stores first names only). Every form goes into ONE regular expression,
  * longest first, so "Maya Example" goes whole before "Maya" or "Example" can
- * split it. A one-word form that is also a month or weekday is kept only where
- * it stands as a date (calendarIsDate: "14 June", "on Friday", "ביום שני"),
- * so "June will bring" and "June's hat" still lose the name. A child's name
- * that is also an everyday word is redacted (a Hebrew one always, the named
- * child always, as createRedaction does; a sibling's English one with a
- * capital: "Rose", not "rose"); soloRule. Names are capped
- * (REDACTION_NAME_MAX_CHARS / _WORDS) and so are the entries. Restoring gives
- * the named child the name the client sent, each other child its first name
- * and each [Family] its surname. Forms shorter than two characters are
- * skipped, as in createRedaction. Pure.
+ * split it. The named child is redacted in every case and spelling, as
+ * createRedaction does, its whole client name included (never capped). A
+ * sibling's or surname's one-word form that is also a month or weekday is
+ * kept only where it stands as a date (calendarIsDate: "14 June", "on
+ * Friday", "ביום שני"), so "June will bring" and "June's hat" still lose the
+ * name. A sibling's name that is also an everyday word is redacted (a Hebrew
+ * one always, an English one with a capital: "Rose", not "rose"); soloRule.
+ * Household entries are merged only into the client's child (an exact name or
+ * Latin spelling, or the one entry that has the client's name as a form),
+ * never with each other; a form two children share becomes a neutral [Name]
+ * restored as written. Derived forms are capped (REDACTION_NAME_MAX_CHARS /
+ * _WORDS) and so are the entries. Restoring gives the named child the name the
+ * client sent, each other child its first name (its stored name when that
+ * first name is shared) and each [Family] its surname. Contacts are masked
+ * keeping dates (maskContactsKeepingDates). Forms shorter than two characters
+ * are skipped, as in createRedaction. Pure.
  */
 export const createHouseholdRedaction = (
   childName: string | null | undefined,
   householdNames: readonly HouseholdChildName[] = [],
   familyNames: readonly (string | null | undefined)[] = [],
 ): RedactionContext => {
-  type Child = { forms: string[]; keys: Set<string>; restoreAs: string };
+  type Child = { forms: string[]; keys: Set<string>; restoreAs: string; fullName: string };
   const children: Child[] = [];
   const surnames: string[] = [];
   const addSurname = (raw: string | null | undefined) => {
     const s = surnameOf(raw);
     if (s && !surnames.some((x) => x.toLocaleLowerCase() === s.toLocaleLowerCase())) surnames.push(s);
   };
-  const entries: { names: string[] }[] = [childName, ...householdNames.slice(0, MAX_HOUSEHOLD_ENTRIES)].map((entry) => {
+  const lower = (s: string) => s.toLocaleLowerCase();
+  const householdEntries = householdNames.slice(0, MAX_HOUSEHOLD_ENTRIES).map((entry) => {
     const names = typeof entry === "string" ? [tidy(entry)] : entry && typeof entry === "object" ? [tidy(entry.name), tidy(entry.nameLatin)] : [];
-    return { names: names.filter((n) => n.length >= MIN_SOLO_FORM) };
-  });
-  for (const { names } of entries) {
-    if (!names.length) continue;
+    const kept = names.filter((n) => n.length >= MIN_SOLO_FORM);
+    return { names: kept, forms: [...new Set(kept.flatMap(childForms))] };
+  }).filter((e) => e.names.length);
+  // The client's whole name, whitespace-normalised and uncapped (createRedaction
+  // redacts all of it), is one form; the capped name gives the sub-forms.
+  const client = (typeof childName === "string" ? childName : "").trim().split(/\s+/).filter(Boolean).join(" ");
+  const addChild = (names: string[], forms: string[], restoreAs: string) => {
     for (const n of names) addSurname(n);
-    const forms = [...new Set(names.flatMap(childForms))];
-    const keys = forms.map((f) => f.toLocaleLowerCase());
-    // The same child under another form (the client sent "Maya", the household
-    // lists "Maya Example"; or the client sent "Noa" for the stored "נועה").
-    const same = children.find((c) => keys.some((k) => c.keys.has(k)));
-    if (same) {
-      for (const f of forms) if (!same.keys.has(f.toLocaleLowerCase())) { same.forms.push(f); same.keys.add(f.toLocaleLowerCase()); }
-      continue;
-    }
-    children.push({ forms, keys: new Set(keys), restoreAs: children.length === 0 ? names[0] : names[0].split(" ")[0] });
+    children.push({ forms, keys: new Set(forms.map(lower)), restoreAs, fullName: names[0] });
+  };
+  let siblings = householdEntries;
+  if (client.length >= MIN_SOLO_FORM) {
+    const clientForms = [...new Set([client, ...childForms(tidy(client))])];
+    // The client's child is the household entry whose name or Latin spelling
+    // IS the client's name ("Noa" for נועה / Noa), else the one entry that has
+    // it as a form ("Maya" for "Maya Example"). Two entries that both have it
+    // ("Mary" for "Mary Ann" and "Mary Kate") are left apart. Household
+    // entries are never merged with each other.
+    // (Stored names are capped, so the capped client name is compared too.)
+    const clientKeys = new Set([lower(client), lower(tidy(client))]);
+    const exact = householdEntries.filter((e) => e.names.some((n) => clientKeys.has(lower(n))));
+    const partial = householdEntries.filter((e) => !exact.includes(e) && e.forms.some((f) => clientKeys.has(lower(f))));
+    const merged = exact.length ? exact.concat(partial.length === 1 ? partial : []) : partial.length === 1 ? partial : [];
+    siblings = householdEntries.filter((e) => !merged.includes(e));
+    addChild([client, ...merged.flatMap((e) => e.names)], [...new Set([...clientForms, ...merged.flatMap((e) => e.forms)])], client);
   }
+  for (const e of siblings) addChild(e.names, e.forms, children.length === 0 ? e.names[0] : e.names[0].split(" ")[0]);
+  // A form two children share ("Rose Example" for Maya Rose Example and Lily
+  // Rose Example, "Mary" for Mary Ann and Mary Kate) is redacted to a neutral
+  // [Name] alias that restores to the form itself, never to one child's name.
+  const owners = new Map<string, number>();
+  for (const c of children) for (const k of c.keys) owners.set(k, (owners.get(k) ?? 0) + 1);
+  // A sibling is restored as its first name unless another child shares it
+  // ("Mary" for Mary Kate beside Mary Ann): then as its stored name.
+  children.forEach((c, i) => {
+    if (i > 0 && (owners.get(lower(c.restoreAs)) ?? 0) > 1) c.restoreAs = c.fullName;
+  });
+  const shared: { form: string; namedOwns: boolean }[] = [];
+  children.forEach((c, i) => {
+    c.forms = c.forms.filter((f) => {
+      if ((owners.get(lower(f)) ?? 0) < 2) return true;
+      const s = shared.find((x) => lower(x.form) === lower(f));
+      if (s) s.namedOwns ||= i === 0 && client.length >= MIN_SOLO_FORM;
+      else shared.push({ form: f, namedOwns: i === 0 && client.length >= MIN_SOLO_FORM });
+      return false;
+    });
+  });
   for (const n of familyNames.slice(0, MAX_FAMILY_NAMES)) addSurname(n);
   // A child's own name form wins over a surname with the same spelling.
-  const familyForms = surnames.filter((s) => !children.some((c) => c.keys.has(s.toLocaleLowerCase())));
+  const familyForms = surnames.filter((s) => !owners.has(lower(s)));
   const named = children[0]?.restoreAs ?? null;
   const base = createRedaction(named);
-  const contactOnly = createRedaction(null);
   if (children.length === 0 && familyForms.length === 0) return base;
+  const nameAlias = (i: number) => (i === 0 ? "[Name]" : `[Name ${i + 1}]`);
   const familyAlias = (i: number) => (i === 0 ? "[Family]" : `[Family ${i + 1}]`);
   type Form = { form: string; alias: string; rule: SoloRule };
   const byKey = new Map<string, Form>();
   for (const f of [
     ...children.flatMap((c, i) => c.forms.map((form) => ({ form, alias: i === 0 ? CHILD_ALIAS : `[Child ${i + 1}]`, kind: (i === 0 ? "named" : "sibling") as FormKind }))),
+    ...shared.map((s, i) => ({ form: s.form, alias: nameAlias(i), kind: (s.namedOwns ? "named" : "sibling") as FormKind })),
     ...familyForms.map((form, i) => ({ form, alias: familyAlias(i), kind: "surname" as FormKind })),
   ]) {
     const key = f.form.toLocaleLowerCase();
@@ -320,6 +387,7 @@ export const createHouseholdRedaction = (
   const lookup = (m: string) => byKey.get(m.toLocaleLowerCase()) ?? forms.find((f) => f.form.localeCompare(m, undefined, { sensitivity: "accent" }) === 0);
   const backs = [
     ...children.slice(1).map((c, i) => ({ name: c.restoreAs, re: new RegExp(`\\[\\s*child\\s*${i + 2}\\s*\\]`, "gi") })),
+    ...shared.map((s, i) => ({ name: s.form, re: new RegExp(i === 0 ? "\\[\\s*name\\s*\\]" : `\\[\\s*name\\s*${i + 1}\\s*\\]`, "gi") })),
     ...familyForms.map((name, i) => ({ name, re: new RegExp(i === 0 ? "\\[\\s*family\\s*\\]" : `\\[\\s*family\\s*${i + 1}\\s*\\]`, "gi") })),
   ];
   const redact = (text: string) => {
@@ -338,7 +406,7 @@ export const createHouseholdRedaction = (
         return attached + f.alias;
       })
       : text;
-    return contactOnly.redact(out);
+    return maskContactsKeepingDates(out);
   };
   const restore = (text: string) => {
     if (!text) return text;
