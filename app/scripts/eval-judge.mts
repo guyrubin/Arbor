@@ -278,7 +278,12 @@ const buildScenarioRunner = (suite: EvalSuite, baseUrl: string) => async (scenar
     const res = await fetch(`${baseUrl}/api/family-plan/extract`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: String(input.text ?? ""), language: locale, today: String(input.today ?? ""), childName: scenarioProfile.name }),
+      body: JSON.stringify({
+        text: String(input.text ?? ""), language: locale, today: String(input.today ?? ""),
+        // A2-13 household scenarios name the selected child and the siblings the review sheet sends.
+        childName: typeof input.childName === "string" ? input.childName : scenarioProfile.name,
+        ...(Array.isArray(input.otherChildNames) ? { otherChildNames: input.otherChildNames } : {}),
+      }),
     });
     return `HTTP ${res.status}\n${await res.text()}`;
   }

@@ -14,7 +14,11 @@
  *    shortest first, so מאיה is never read as מ + איה and Eliana never as Eli.
  *  - A sibling's name that is also a date word (May, Jan, Sunday, שני, יוני…)
  *    or a common word is left visible: dates are what this route reads, and
- *    that residual exposure is what main already has for every sibling.
+ *    that residual exposure is what main already has for every sibling. A
+ *    capitalised Latin name matches only where the message capitalises it
+ *    ("Mark", not "please mark"); a Hebrew prefix attaches only to names of
+ *    three letters or more (ל+בן is לבן, "white"). Emails and phone numbers are
+ *    replaced before names, so a name inside an address never splits it.
  *  - Restore is tolerant of spacing and case and writes back the spelling the
  *    message used. A bare `[Child]` means the selected child. An alias that
  *    cannot be restored drops that draft item: the worst case is a lost
@@ -42,7 +46,9 @@ const WORD_NAMES = new Set([
   "תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיון", "סיוון", "תמוז", "אב", "אלול",
   "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת",
   // Hebrew common words that are also names.
-  "אור", "שי", "חן", "טל", "רון", "גל", "דן", "עדי", "ים", "שקד", "הדר", "ליאור", "אביב", "שחר", "בר", "רז", "נוי", "אלה", "תום", "גיל", "עוז", "שיר", "פז", "צור",
+  "אור", "שי", "חן", "טל", "רון", "גל", "דן", "עדי", "ים", "שקד", "הדר", "אביב", "שחר", "בר", "רז", "נוי", "אלה", "תום", "גיל", "עוז", "שיר", "פז", "צור",
+  // Hebrew function words that are also names (son, daughter, me, mine).
+  "בן", "בת", "לי", "שלי",
 ]);
 
 const WORD = "\\p{L}\\p{M}\\p{N}_";
@@ -53,7 +59,7 @@ const sameName = (a: string, b: string) => new RegExp(`^${escapeRegExp(a)}$`, "i
 
 const cleanName = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
-  const n = raw.trim();
+  const n = raw.replace(/\s+/g, " ").trim();
   return n.length >= 2 && n.length <= MAX_NAME ? n : null;
 };
 
@@ -62,22 +68,26 @@ const cleanName = (raw: unknown): string | null => {
  * name after the shortest Hebrew prefix that works. Group 1 = name without
  * prefix; group 2 = prefix, group 3 = Hebrew name after it.
  */
-const nameMatcher = (names: readonly string[]) => {
+const nameMatcher = (names: readonly string[], takesPrefix: (name: string) => boolean) => {
   const all = [...names].sort(byLength).map(escapeRegExp).join("|");
-  const hebrew = names.filter(isHebrewName).sort(byLength).map(escapeRegExp).join("|");
-  // Groups 2 and 3 always exist (an impossible branch when no name is Hebrew), so
-  // the replace callback's arguments never shift onto the match offset.
+  const hebrew = names.filter((n) => isHebrewName(n) && takesPrefix(n)).sort(byLength).map(escapeRegExp).join("|");
+  // Groups 2 and 3 always exist (an impossible branch when no name takes a
+  // prefix), so the replace callback's arguments never shift onto the offset.
   const prefixed = `|([ובכלמשה]{1,3}?)(${hebrew || "(?!)"})`;
   return new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(?:(${all})${prefixed})(?![${WORD}])`, "giu");
 };
+
+const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase();
 
 export type FamilyPlanPrivacy = {
   /** The message lines as the model sees them (the same lines on the single-child path). */
   lines: string[];
   /** The full prompt as it goes to the model, directive included. */
   prompt: (built: string) => string;
-  /** Restores names in the parsed reply; in the household path drops items it cannot restore. */
+  /** Restores names in the parsed reply; in the household path drops items with an alias it cannot restore. */
   restoreReply: <T>(reply: T) => T;
+  /** Hides the household's names again in restored text bound for another model (the output screen). */
+  hide: (text: string) => string;
   /** True when more than one child's name is hidden in this request. */
   household: boolean;
 };
@@ -89,6 +99,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     lines: [...lines],
     prompt: (p) => single.redact(p) + REDACTION_DIRECTIVE,
     restoreReply: (r) => single.restoreDeep(r),
+    hide: (t) => t,
     household: false,
   };
 
@@ -101,67 +112,86 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     others.push(n);
     if (others.length >= MAX_OTHER_CHILD_NAMES) break;
   }
-  if (!others.length || !nameMatcher(others).test(lines.join("\n"))) return singlePath;
+  if (!others.length) return singlePath;
 
   const names = selected ? [selected, ...others] : others;
-  const spelling = new Map<number, string>(); // alias index → the spelling the message used first
-  const matcher = nameMatcher(names);
-  const aliasLine = (line: string) => line.replace(matcher, (_m, whole?: string, prefix?: string, hebrew?: string) => {
+  const isSelected = (i: number) => selected !== null && i === 0;
+  // The selected child keeps main's matching (any case, any Hebrew prefix);
+  // a sibling needs the message's capital where the profile has one, and a
+  // prefix only on a Hebrew name of three letters or more.
+  const matcher = nameMatcher(names, (n) => (selected !== null && n === selected) || n.length >= 3);
+  const contact = createRedaction(null);
+  type Seen = { line: number; index: number; spelling: string };
+  const alias = (text: string, line: number, seen: Seen[] | null) => text.replace(matcher, (m, whole?: string, prefix?: string, hebrew?: string) => {
     const matched = whole ?? hebrew ?? "";
     const i = names.findIndex((n) => sameName(n, matched));
     // Unreachable (the matcher is built from `names`); a match never stays in clear.
     if (i < 0) return (prefix ?? "") + "[Child ?]";
-    if (!spelling.has(i)) spelling.set(i, matched);
+    if (!isSelected(i) && startsUpper(names[i]) && !startsUpper(matched)) return m;
+    seen?.push({ line, index: i, spelling: matched });
     return (prefix ?? "") + `[Child ${LETTERS[i]}]`;
   });
-  const aliasedLines = lines.map(aliasLine);
-  const contact = createRedaction(null);
+  // Emails and phone numbers first, so a name inside an address never splits it.
+  const seen: Seen[] = [];
+  const aliasedLines = lines.map((l, n) => alias(contact.redact(l), n + 1, seen));
+  if (!seen.some((s) => !isSelected(s.index))) return singlePath;
+
   const aliases = names.map((_, i) => `[Child ${LETTERS[i]}]`);
   const directive = `\nPRIVACY: The children are referred to as ${aliases.join(", ")}. Use each token verbatim wherever that child's name belongs. Never invent a name, and never merge, rename or renumber the tokens.`;
   // The prompt is built from the aliased lines. As on main, the selected name is
   // also hidden anywhere else in the prompt; sibling names are matched in the
   // message lines only, so the template is never rewritten.
-  const selectedRe = selected ? nameMatcher([selected]) : null;
+  const selectedRe = selected ? nameMatcher([selected], () => true) : null;
   const prompt = (built: string) =>
     contact.redact(selectedRe ? built.replace(selectedRe, (_m, _w, prefix?: string) => (prefix ?? "") + "[Child A]") : built) + directive;
 
+  // The spelling to write back: the item's own line first, then the message's first use, then the profile.
+  const spellingFor = (index: number, line: number | null) =>
+    (line !== null ? seen.find((s) => s.line === line && s.index === index)?.spelling : undefined)
+    ?? seen.find((s) => s.index === index)?.spelling
+    ?? names[index];
+  const seenIndexes = [...new Set(seen.map((s) => s.index))];
+  // A bare [Child]: the selected child when the message names them, else the one
+  // child it names; otherwise it stays as it is, as main leaves it with no name.
+  const bareIndex = selected !== null && seenIndexes.includes(0) ? 0 : seenIndexes.length === 1 ? seenIndexes[0] : -1;
+
   const ALIAS = /\[\s*child\s*([a-z?])?\s*\]/gi;
-  const nameFor = (letter?: string): string | null => {
-    if (!letter) return selected ? spelling.get(0) ?? selected : null;
-    const i = LETTERS.indexOf(letter.toUpperCase());
-    return i >= 0 && i < names.length ? spelling.get(i) ?? names[i] : null;
-  };
-  const restoreValue = (value: unknown): { value: unknown; lost: boolean } => {
+  const restoreValue = (value: unknown, line: number | null): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
       let lost = false;
       const out = value.replace(ALIAS, (m, letter?: string) => {
-        const name = nameFor(letter);
-        if (!name) { lost = true; return m; }
-        return name;
+        if (!letter) return bareIndex >= 0 ? spellingFor(bareIndex, line) : m;
+        const i = LETTERS.indexOf(letter.toUpperCase());
+        if (i < 0 || i >= names.length) { lost = true; return m; }
+        return spellingFor(i, line);
       });
       return { value: out, lost };
     }
     if (Array.isArray(value)) {
       let lost = false;
-      const out = value.map((v) => { const r = restoreValue(v); lost ||= r.lost; return r.value; });
+      const out = value.map((v) => { const r = restoreValue(v, line); lost ||= r.lost; return r.value; });
       return { value: out, lost };
     }
     if (value && typeof value === "object") {
       let lost = false;
       const out: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(value as Record<string, unknown>)) { const r = restoreValue(v); lost ||= r.lost; out[k] = r.value; }
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) { const r = restoreValue(v, line); lost ||= r.lost; out[k] = r.value; }
       return { value: out, lost };
     }
     return { value, lost: false };
   };
+  const lineOf = (item: unknown) => {
+    const n = (item as { line?: unknown } | null)?.line;
+    return typeof n === "number" && Number.isInteger(n) ? n : null;
+  };
   const restoreReply = <T,>(reply: T): T => {
     const items = (reply as unknown as { familyPlanItems?: unknown } | null)?.familyPlanItems;
     if (Array.isArray(items)) {
-      const kept = items.map(restoreValue).filter((r) => !r.lost).map((r) => r.value);
+      const kept = items.map((item) => restoreValue(item, lineOf(item))).filter((r) => !r.lost).map((r) => r.value);
       return { ...(reply as object), familyPlanItems: kept } as T;
     }
-    return restoreValue(reply).value as T;
+    return restoreValue(reply, null).value as T;
   };
 
-  return { lines: aliasedLines, prompt, restoreReply, household: true };
+  return { lines: aliasedLines, prompt, restoreReply, hide: (t) => alias(t, 0, null), household: true };
 }

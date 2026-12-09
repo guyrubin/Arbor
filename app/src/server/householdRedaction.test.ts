@@ -38,7 +38,7 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(p.household).toBe(true);
     const s = sent(p);
     for (const n of ["Maya", "Noa", "Eli", "054-123-4567"]) expect(s).not.toContain(n);
-    expect(p.lines).toEqual(["[Child A] and [Child B]: trip Thursday.", "[Child C]: dentist Monday 9:00, call 054-123-4567."]);
+    expect(p.lines).toEqual(["[Child A] and [Child B]: trip Thursday.", "[Child C]: dentist Monday 9:00, call [phone]."]);
     const out = p.restoreReply(reply(["[Child A] and [Child B] trip", "[child c] dentist", "[ Child  B ] pickup", "[Child] reading"]));
     expect(out.familyPlanItems.map((i) => i.title)).toEqual(["Maya and Noa trip", "Eli dentist", "Noa pickup", "Maya reading"]);
   });
@@ -56,8 +56,10 @@ describe("A2-13 household name redaction for the family-plan read", () => {
   });
 
   it("never reads a Hebrew name as prefix + a shorter sibling's name (מאיה is not מ + איה)", () => {
+    // Aya is not named: main's single-child path, not a household read of מ + איה.
     const solo = createFamilyPlanPrivacy("מאיה", ["איה"], ["מאיה צריכה להביא חולצה לבנה ביום שלישי"]);
-    expect(solo.lines).toEqual(["[Child A] צריכה להביא חולצה לבנה ביום שלישי"]);
+    expect(solo.household).toBe(false);
+    expect(sent(solo)).toBe(mainPrompt("מאיה", ["מאיה צריכה להביא חולצה לבנה ביום שלישי"]));
     const both = createFamilyPlanPrivacy("מאיה", ["איה"], ["למאיה ולאיה יש טיול", "מאיה ואיה"]);
     expect(both.lines).toEqual(["ל[Child A] ול[Child B] יש טיול", "[Child A] ו[Child B]"]);
     const noSelected = createFamilyPlanPrivacy(undefined, ["איה", "מאיה"], ["טיול למאיה"]);
@@ -96,7 +98,66 @@ describe("A2-13 household name redaction for the family-plan read", () => {
   it("drops a draft item whose alias cannot be restored, never guessing another child's name", () => {
     const p = createFamilyPlanPrivacy(undefined, ["Noa", "Eli"], ["Noa and Eli: trip Thursday"]);
     const out = p.restoreReply(reply(["[Child A] trip", "[Child Z] trip", "[Child] trip", "[Child ?] trip", "Bring a hat"]));
-    expect(out.familyPlanItems.map((i) => i.title)).toEqual(["Noa trip", "Bring a hat"]);
+    // A bare [Child] with two children named and none selected stays as it is (main's behaviour with no name).
+    expect(out.familyPlanItems.map((i) => i.title)).toEqual(["Noa trip", "[Child] trip", "Bring a hat"]);
+  });
+
+  it("restores a bare [Child] to the one child the message names, not to an unnamed selected child", () => {
+    const p = createFamilyPlanPrivacy("Maya", ["Noa"], ["Noa: swim Friday"]);
+    expect(p.restoreReply(reply(["[Child]'s swim"])).familyPlanItems[0].title).toBe("Noa's swim");
+    const none = createFamilyPlanPrivacy(undefined, ["Maya"], ["Maya's group: trip Friday 08:15"]);
+    expect(none.restoreReply(reply(["[Child]'s class trip"])).familyPlanItems[0].title).toBe("Maya's class trip");
+  });
+
+  it("hides a sibling named ליאור (a name, not a word)", () => {
+    const p = createFamilyPlanPrivacy("מאיה", ["ליאור", "נעם"], ["ליאור ונעם צריכים להביא כובע ביום חמישי"]);
+    expect(p.lines).toEqual(["[Child B] ו[Child C] צריכים להביא כובע ביום חמישי"]);
+  });
+
+  it.each([
+    ["נועה", "בן", "ביום שישי 12.12 יש להגיע בלבוש לבן"],
+    ["נועה", "בן", "הבן או הבת צריכים להביא כובע"],
+    ["נועה", "לי", "תזכירו לי: אסיפת הורים ביום שני 15.12 בשעה 19:00"],
+    ["נועה", "לי", "הילד שלי יביא עוגה"],
+    ["Maya", "Mark", "Please mark Friday 12 Dec: class trip, bus leaves 08:15"],
+  ])("does not read the ordinary word in '%s/%s: %s' as a sibling (main's prompt)", (selected, sibling, line) => {
+    const p = createFamilyPlanPrivacy(selected, [sibling], [line]);
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt(selected, [line]));
+  });
+
+  it("a 2-letter Hebrew sibling name still hides when it stands alone; a selected one keeps main's prefixes", () => {
+    const p = createFamilyPlanPrivacy("מאיה", ["עמי"], ["עמי ולמאיה: טיול"]);
+    expect(p.lines).toEqual(["[Child B] ול[Child A]: טיול"]);
+    const sel = createFamilyPlanPrivacy("גיא", ["נועה"], ["לגיא ולנועה טיול"]);
+    expect(sel.lines).toEqual(["ל[Child A] ול[Child B] טיול"]);
+  });
+
+  it("matches a capitalised sibling only where the message capitalises it, and an all-caps spelling too", () => {
+    const p = createFamilyPlanPrivacy("Maya", ["Mark"], ["Mark: trip Friday. Please mark it.", "MARK brings snacks"]);
+    expect(p.lines).toEqual(["[Child B]: trip Friday. Please mark it.", "[Child B] brings snacks"]);
+  });
+
+  it("replaces an email before names, so a sibling's name inside it never splits the address", () => {
+    const p = createFamilyPlanPrivacy("Maya", ["Dana"], ["Trip Friday 12 Dec. RSVP to teacher.dana@example.com", "Dana, Noa and Maya are in group 2"]);
+    expect(p.lines).toEqual(["Trip Friday 12 Dec. RSVP to [email]", "[Child B], Noa and [Child A] are in group 2"]);
+  });
+
+  it("collapses whitespace inside a sibling's name as the message lines are collapsed", () => {
+    const p = createFamilyPlanPrivacy("Maya", ["Mary  Kate"], ["Mary Kate has a trip on Monday"]);
+    expect(p.lines).toEqual(["[Child B] has a trip on Monday"]);
+  });
+
+  it("restores each item with the spelling on its own line, so quotes still ground", () => {
+    const p = createFamilyPlanPrivacy("Noa", ["Maya"], ["MAYA's class: notes", "Reminder for everyone: Maya swim Friday 16:00"]);
+    const out = p.restoreReply({ familyPlanItems: [{ line: 2, quote: "[Child B] swim Friday 16:00", kind: "event", title: "[Child B] swim", date: "", time: "16:00" }] });
+    expect(out.familyPlanItems[0]).toMatchObject({ quote: "Maya swim Friday 16:00", title: "Maya swim" });
+  });
+
+  it("hides the household's names again for the output screen, and is the identity on the single-child path", () => {
+    const p = createFamilyPlanPrivacy("Maya", ["Noa"], ["Maya and Noa: trip"]);
+    expect(p.hide("Noa's class trip with Maya")).toBe("[Child B]'s class trip with [Child A]");
+    expect(createFamilyPlanPrivacy("Maya", [], ["Maya: trip"]).hide("Maya's trip")).toBe("Maya's trip");
   });
 
   it("caps, trims and deduplicates the names it accepts", () => {

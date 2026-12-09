@@ -2659,7 +2659,8 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
       budget.settle();
       const items = finalizeFamilyPlanDraft(privacy.restoreReply(raw), lines, day);
       // Screen what the model wrote (titles); the lines and quotes are the parent's own message.
-      const verdict = await screenStructuredModelOutput(modelProvider, items.map((i) => i.title));
+      // A2-13: the household's names stay hidden from the screen's model too (identity on the single-child path).
+      const verdict = await screenStructuredModelOutput(modelProvider, items.map((i) => privacy.hide(i.title)));
       if (verdict.flagged) {
         res.status(422).json({ error: "Arbor could not safely complete this draft. Please try a different request.", outputBlocked: true, blockedCategory: verdict.category });
         return;
