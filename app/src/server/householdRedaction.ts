@@ -52,7 +52,7 @@ const WORD_NAMES = new Set([
   "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
   "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
   // English seasons and day words.
-  "summer", "autumn", "winter", "spring", "today", "tonight", "noon",
+  "summer", "autumn", "winter", "spring", "today", "tonight", "noon", "min", "mins", "hr", "hrs", "sec", "secs",
   // Hebrew Gregorian and Hebrew-calendar months, and weekdays (also with ב/ו/ה before them).
   "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
   "תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיון", "סיוון", "תמוז", "אב", "אלול",
@@ -72,7 +72,7 @@ const WORD_NAMES = new Set([
  * School-message words a Hebrew prefix plus a short sibling name can spell
  * (מב+חן, בו+טל, מבו+טל): the word stays visible, as a date word does.
  */
-const PREFIXED_WORDS = new Set(["מבחן", "מבחנים", "בוטל", "בוטלה", "בוטלו", "מבוטל", "מבוטלת", "מבוטלים", "מבוטלות", "שבוטל", "שבוטלה", "והבוטל"]);
+const PREFIXED_WORDS = new Set(["מבחן", "מבחנים", "בוטל", "בוטלה", "בוטלו", "מבוטל", "מבוטלת", "מבוטלים", "מבוטלות", "בטל", "לבטל", "בתום"]);
 const CAPITAL_ONLY = new Set(["grace", "hope", "joy", "faith", "dawn", "eve", "rose", "sky", "art", "bat", "mark", "will", "bill", "max", "ray", "jack", "pat", "sue", "rob", "drew", "chase", "hunter", "page", "lily", "holly", "ivy", "iris", "jade", "ruby", "amber", "pearl", "dash", "skip", "sandy", "frank", "grant", "lane", "reed", "rich", "noel", "ash", "bud", "gene"]);
 
 /**
@@ -92,6 +92,8 @@ const HOLIDAY_SPANS = [
   new RegExp(`${B}Martin\\s+Luther\\s+King(?:\\s+Jr\\.?)?(?:['’]s)?\\s+Day${E}`, "gu"),
   new RegExp(`${B}(?:Valentine['’]s|Columbus|Victoria|Presidents['’]?|President['’]s)\\s+Day${E}`, "gu"),
   new RegExp(`${B}Guy\\s+Fawkes\\s+Night${E}`, "gu"),
+  new RegExp(`${B}(?:Ash\\s+Wednesday|Fast\\s+of\\s+Esther|Lincoln['’]s\\s+Birthday)${E}`, "gu"),
+  new RegExp(`${B}ב?תענית\\s+אסתר${E}`, "gu"),
   new RegExp(`${B}(?:Christmas|New\\s+Year['’]?s|Halloween)\\s+Eve${E}`, "gu"),
 ];
 const holidaySpans = (text: string): Array<[number, number]> =>
@@ -101,7 +103,10 @@ const WORD = "\\p{L}\\p{M}\\p{N}_";
 const PREFIX = "[ובכלמשה]";
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** One spelling as a pattern: any apostrophe or geresh for either, any gershayim or double quote for either. */
-const spellingPattern = (name: string) => name.split(/\s+/u).map((w) => escapeRegExp(w).replace(/['’׳`]/gu, "['’׳`]").replace(/["״]/gu, '["״]')).join("\\s+");
+const DASH = "[-\\u2010-\\u2015\\u05BE]";
+/** Between a name's parts: a space, or a hyphen, maqaf or dash (Anne-Marie, Anne Marie, בת־אל). */
+const JOIN = `(?:\\s*${DASH}\\s*|\\s+)`;
+const spellingPattern = (name: string) => name.split(new RegExp(`\\s*${DASH}\\s*|\\s+`, "u")).filter(Boolean).map((w) => escapeRegExp(w).replace(/['’׳`]/gu, "['’׳`]").replace(/["״]/gu, '["״]')).join(JOIN);
 /** A name as a pattern: any run of whitespace (NBSP included) between its words, composed or decomposed. */
 const namePattern = (name: string) => {
   const forms = [...new Set([name.normalize("NFC"), name.normalize("NFD")])].map(spellingPattern);
@@ -213,22 +218,28 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     if (restored && c.spelling === name) return false;
     if (spans.some(([a, b]) => c.start < b && c.end > a)) return true;
     const token = text.slice(c.start, c.end).toLocaleLowerCase();
-    if (c.prefix && PREFIXED_WORDS.has(token)) return true;
-    for (let k = 0; k <= c.prefix.length; k++) if (WORD_NAMES.has(token.slice(k))) return true;
+    for (let k = 0; k <= c.prefix.length; k++) if (WORD_NAMES.has(token.slice(k)) || (k < c.prefix.length && PREFIXED_WORDS.has(token.slice(k)))) return true;
     return CAPITAL_ONLY.has(name.toLocaleLowerCase()) && !startsUpper(c.spelling);
   };
 
   /** The candidates `text` keeps, in the contract's order, never overlapping. */
-  const resolve = (text: string, names: readonly string[], restored = false): Candidate[] => {
-    const spans = holidaySpans(text);
+  const nameStart = (c: Candidate) => c.start + c.prefix.length;
+  const resolve = (text: string, names: readonly string[], restored = false, context = text): Candidate[] => {
+    // A cut line's holidays are read from the words after the cut too ("Victoria D|ay").
+    const spans = holidaySpans(context.startsWith(text) ? context : text);
     const found = names.flatMap((n, i) => occurrences(text, n, i)).filter((c) => !rejected(c, text, spans, names, restored));
     const mine = found.filter((c) => isSelected(c.index));
-    const theirs = found.filter((c) => !isSelected(c.index)).sort((a, b) => (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || (b.end - b.start) - (a.end - a.start) || a.prefix.length - b.prefix.length || a.start - b.start);
+    // Longest name first (a prefixed "ל+נועה אור" over a whole "אור" inside it), then whole before prefixed.
+    const theirs = found.filter((c) => !isSelected(c.index)).sort((a, b) => (b.end - nameStart(b)) - (a.end - nameStart(a)) || (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || a.prefix.length - b.prefix.length || a.start - b.start);
     const kept: Candidate[] = [];
     const free = (c: Candidate) => kept.every((k) => c.end <= k.start || c.start >= k.end);
     // 1. A sibling's name that contains a selected-name match (compared without their prefixes).
-    const nameStart = (c: Candidate) => c.start + c.prefix.length;
-    for (const c of theirs) if (mine.some((s) => nameStart(s) >= nameStart(c) && s.end <= c.end) && free(c)) kept.push(c);
+    // Only when it cuts into no other selected match, so every character main hides stays hidden.
+    const inside = (s: Candidate, c: Candidate) => nameStart(s) >= nameStart(c) && s.end <= c.end;
+    for (const c of theirs) {
+      const touching = mine.filter((s) => s.start < c.end && s.end > c.start);
+      if (touching.length && touching.every((s) => inside(s, c)) && free(c)) kept.push(c);
+    }
     // 2. The selected child, whole before prefixed, longest first (main's matches).
     for (const c of [...mine].sort((a, b) => (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || (b.end - b.start) - (a.end - a.start) || a.prefix.length - b.prefix.length || a.start - b.start)) if (free(c)) kept.push(c);
     // 3. The remaining siblings.
@@ -241,10 +252,15 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   // How far past the cut a name can run: its longest matched form (NFC or NFD) plus a three-letter prefix.
   const reach = Math.max(...all.map((n) => Math.max(n.normalize("NFC").length, n.normalize("NFD").length))) + 3;
   const commonPrefix = (a: string, b: string) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k; };
-  const cleanLines = cutLines.map((cut, n) => {
+  /** Per line: the contact-redacted uncut window past the cut (the line itself when it was not cut). */
+  const contexts = cutLines.map((cut, n) => {
     const full = uncut?.[n];
     if (typeof full !== "string" || full.length <= lines[n].length || !full.startsWith(lines[n])) return cut;
-    const wide = contact.redact(full.slice(0, lines[n].length + reach));
+    return contact.redact(full.slice(0, lines[n].length + Math.max(reach, 40)));
+  });
+  const cleanLines = cutLines.map((cut, n) => {
+    const wide = contexts[n];
+    if (wide === cut) return cut;
     const at = commonPrefix(cut, wide);
     const ends = resolve(wide, all).filter((c) => c.start < at && c.end > at).map((c) => c.end);
     return ends.length ? wide.slice(0, Math.max(...ends)) : cut;
@@ -254,7 +270,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   // Which siblings the message names; only they take a letter (the cap counts them).
   const named = new Set<number>();
-  for (const l of cleanLines) for (const c of resolve(l, all)) if (!isSelected(c.index)) named.add(c.index);
+  cleanLines.forEach((l, n) => { for (const c of resolve(l, all, false, contexts[n])) if (!isSelected(c.index)) named.add(c.index); });
   if (!named.size) return singlePath;
   const others = listed.filter((_, k) => named.has(selected ? k + 1 : k)).slice(0, MAX_OTHER_CHILD_NAMES);
   const names = selected ? [selected, ...others] : others;
@@ -266,7 +282,7 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     let out = "";
     let at = 0;
     const spans: Array<[number, number, number, number]> = [];
-    for (const c of resolve(text, names, restored)) {
+    for (const c of resolve(text, names, restored, line > 0 ? contexts[line - 1] : text)) {
       out += text.slice(at, c.start);
       const a0 = out.length;
       out += c.prefix + `[Child ${LETTERS[c.index]}]`;

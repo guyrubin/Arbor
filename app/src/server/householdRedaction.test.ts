@@ -507,5 +507,61 @@ describe("A2-13 household name redaction for the family-plan read", () => {
       const p = createFamilyPlanPrivacy("Dylan", [name], [line, `${name}'s class trip Thursday.`, "Dylan swims"]);
       expect(p.lines[0]).toBe(line);
     });
+
+  // Round 14.
+  it("lets a prefixed longer sibling name win over a shorter whole one inside it", () => {
+    const p = createFamilyPlanPrivacy("דן", ["אור", "נועה אור"], ["לנועה אור יש טיול ביום חמישי", "אור ודן"]);
+    expect(p.lines[0]).toBe("ל[Child C] יש טיול ביום חמישי");
+    expect(sent(p)).not.toContain("נועה");
+  });
+
+  it.each([
+    ["נועה", "בת-אל", "נועה ובת־אל: טיול ביום חמישי"],
+    ["Noa", "Anne-Marie", "Anne Marie brings cake on Monday, Noa too"],
+    ["Noa", "Jean-Luc", "Noa and Jean–Luc: trip on Thursday"],
+    ["Noa", "Anne Marie", "Anne-Marie brings cake, Noa too"],
+  ])("matches %s's sibling %s across hyphen, maqaf, dash and space spellings", (selected, sibling, line) => {
+    const p = createFamilyPlanPrivacy(selected, [sibling], [line]);
+    expect(p.household).toBe(true);
+    expect(sent(p)).not.toMatch(/בת|Anne|Marie|Jean|Luc/u);
+  });
+
+  it("never shows part of the selected name that main hides when a sibling's name overlaps it", () => {
+    const line = "Mia Lee Mia Lee brings cake on Friday";
+    const p = createFamilyPlanPrivacy("Mia Lee", ["Lee Mia Lee"], [line]);
+    expect(sent(p)).not.toMatch(/Mia|Lee/u);
+  });
+
+  it.each([
+    ["Min", "Pickup is 30 min early on Friday, at 12:30"],
+    ["טל", "הטיול של יום חמישי ובוטל, נועה תגיע ב-8:00"],
+    ["טל", "יש לבטל את ההרשמה עד יום רביעי 20.12"],
+    ["תום", "האיסוף בתום יום הלימודים, 13:30"],
+  ])("keeps main's prompt when sibling %s is never named: %s", (sibling, line) => {
+    const selected = /[a-z]/i.test(sibling) ? "Noa" : "נועה";
+    const p = createFamilyPlanPrivacy(selected, [sibling], [line]);
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt(selected, [line]));
+  });
+
+  it.each([
+    ["אסתר", "אין לימודים בתענית אסתר, נא לאסוף ב-12:00"],
+    ["Esther", "No school on the Fast of Esther; pickup 12:00"],
+    ["Ash", "No school on Ash Wednesday"],
+    ["Lincoln", "School closed for Lincoln's Birthday"],
+  ])("keeps the holiday visible with a sibling named %s", (sibling, line) => {
+    const selected = /[a-z]/i.test(sibling) ? "Noa" : "נועה";
+    expect(createFamilyPlanPrivacy(selected, [sibling], [line]).lines[0]).toBe(line);
+  });
+
+  it("judges a holiday at the cut from the words after it", () => {
+    const patrick = "y".repeat(386) + " Patrick's Day Out at the zoo\nNoa swims";
+    const pp = createFamilyPlanPrivacy("Noa", ["Patrick"], messageLines(patrick), uncutMessageLines(patrick));
+    expect(pp.household).toBe(true);
+    expect(sent(pp)).not.toContain("Patrick");
+    const victoria = "y".repeat(389) + " Victoria Day, no school\nNoa swims";
+    const pv = createFamilyPlanPrivacy("Noa", ["Victoria"], messageLines(victoria), uncutMessageLines(victoria));
+    expect(pv.lines[0].endsWith("Victoria D")).toBe(true);
+  });
 });
 
