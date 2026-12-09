@@ -105,19 +105,32 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** One spelling as a pattern: any apostrophe or geresh for either, any gershayim or double quote for either. */
 const DASH = "[-\\u2010-\\u2015\\u05BE]";
 /** Between a name's parts: a space, or a hyphen, maqaf or dash (Anne-Marie, Anne Marie, בת־אל). */
-const JOIN = `(?:\\s*${DASH}\\s*|\\s+)`;
+const JOIN = `(?=\\s|${DASH})\\s*(?:${DASH}\\s*)?`;
 const spellingPattern = (name: string) => name.split(new RegExp(`\\s*${DASH}\\s*|\\s+`, "u")).filter(Boolean).map((w) => escapeRegExp(w).replace(/['’׳`]/gu, "['’׳`]").replace(/["״]/gu, '["״]')).join(JOIN);
 /** A name as a pattern: any run of whitespace (NBSP included) between its words, composed or decomposed. */
 const namePattern = (name: string) => {
-  const forms = [...new Set([name.normalize("NFC"), name.normalize("NFD")])].map(spellingPattern);
+  // The spelling as given too: main matches those exact code points (marks in any order).
+  const forms = [...new Set([name, name.normalize("NFC"), name.normalize("NFD")])].map(spellingPattern);
   return forms.length === 1 ? forms[0] : `(?:${forms.join("|")})`;
 };
 const sameName = (a: string, b: string) => new RegExp(`^${namePattern(a)}$`, "iu").test(b);
 const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase();
 
+const MAX_NAME_PARTS = 6;
+/**
+ * For a cheap presence test before any name pattern runs: no marks, one case,
+ * one apostrophe, one quote, and a single space for any dash or whitespace.
+ * Looser than the matcher, never stricter, so it only skips text a name cannot match.
+ */
+const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/gu, "σ")
+  .replace(/['’׳`]/gu, "'").replace(/["״]/gu, '"').replace(new RegExp(`${DASH}|\\s+`, "gu"), " ").replace(/ {2,}/g, " ");
+let foldedText = { text: "", folded: "" };
+const foldOf = (text: string) => (foldedText.text === text ? foldedText.folded : (foldedText = { text, folded: fold(text) }).folded);
 const cleanName = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
   const n = raw.replace(/\s+/g, " ").trim();
+  // A name has a letter or digit, and at most MAX_NAME_PARTS parts (bounded matching work).
+  if (!/[\p{L}\p{N}]/u.test(n) || n.split(new RegExp(`\\s*${DASH}\\s*|\\s+`, "u")).filter(Boolean).length > MAX_NAME_PARTS) return null;
   return n.length >= 2 && n.length <= MAX_NAME ? n : null;
 };
 
@@ -141,22 +154,41 @@ const patternsFor = (name: string) => {
   let p = patternCache.get(name);
   if (!p) {
     const body = namePattern(name);
+    // No lookarounds here: a Unicode-class lookaround costs about a millisecond to compile,
+    // so the word boundary is checked by `bounded` with one shared character test.
     p = {
-      whole: new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${body})(?![${WORD}])`, "giu"),
+      whole: new RegExp(`(${body})`, "giu"),
       // Any name, Hebrew or not, can follow a Hebrew prefix (לNoa).
-      prefixed: [1, 2, 3].map((n) => new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(${PREFIX}{${n}})(${body})(?![${WORD}])`, "giu")),
+      prefixed: [1, 2, 3].map((n) => new RegExp(`(${PREFIX}{${n}})(${body})`, "giu")),
     };
     if (patternCache.size > 500) patternCache.clear();
     patternCache.set(name, p);
   }
   return p;
 };
+const WORD_CHAR = new RegExp(`^[${WORD}]$`, "u");
+const ESCAPE_BEFORE = /\\[nrt]$/;
+/** The same boundary createRedaction uses: no letter, mark, digit or `_` touches the match (a JSON escape such as \n may precede it). */
+const boundedAt = (text: string, start: number, end: number) => {
+  const before = start === 0 ? "" : String.fromCodePoint(text.codePointAt(start - 1 - (start > 1 && /[\uDC00-\uDFFF]/.test(text[start - 1]) ? 1 : 0)) ?? 0);
+  const after = end >= text.length ? "" : String.fromCodePoint(text.codePointAt(end) ?? 0);
+  return (!before || !WORD_CHAR.test(before) || ESCAPE_BEFORE.test(text.slice(Math.max(0, start - 2), start))) && (!after || !WORD_CHAR.test(after));
+};
+/** Every match of `re` that sits on a word boundary, left to right, never overlapping (matchAll's order). */
+function* bounded(re: RegExp, text: string): Generator<RegExpExecArray> {
+  re.lastIndex = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const end = m.index + m[0].length;
+    if (m[0].length && boundedAt(text, m.index, end)) { yield m; re.lastIndex = end; } else re.lastIndex = m.index + ((text.codePointAt(m.index) ?? 0) > 0xffff ? 2 : 1);
+  }
+}
 const occurrences = (text: string, name: string, index: number): Candidate[] => {
   if (name.length < 2) return [];
+  if (!foldOf(text).includes(fold(name).trim())) return [];
   const out: Candidate[] = [];
   const { whole, prefixed } = patternsFor(name);
-  for (const m of text.matchAll(whole)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: "", spelling: m[1] });
-  for (const re of prefixed) for (const m of text.matchAll(re)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: m[1], spelling: m[2] });
+  for (const m of bounded(whole, text)) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: "", spelling: m[1] });
+  for (const re of prefixed) for (const m of bounded(re, text)) if (m[2]) out.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, index, prefix: m[1], spelling: m[2] });
   return out;
 };
 
@@ -191,14 +223,19 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   // Main hides names of two characters or more; a longer one than the UI allows is left to main's path.
   if (single.childName && single.childName.length > MAX_NAME) return singlePath;
+  // A selected name with no letter or digit (a stray "--") is left to main's path.
+  if (single.childName && !/[\p{L}\p{N}]/u.test(single.childName)) return singlePath;
   // The selected child keeps letter A even when too short to match (an initial), so a bare [Child] still means them.
   const selected = single.childName || null;
   const listed: string[] = [];
+  const haystack = fold((uncut ?? lines).join("\n"));
   for (const raw of Array.isArray(othersRaw) ? othersRaw.slice(0, MAX_LISTED * 4) : []) {
     if (listed.length >= MAX_LISTED) break;
     const n = cleanName(raw);
     if (!n || WORD_NAMES.has(n.toLocaleLowerCase())) continue;
     if ((selected && sameName(selected, n)) || listed.some((o) => sameName(o, n))) continue;
+    // A sibling the message never spells builds no patterns.
+    if (!haystack.includes(fold(n).trim())) continue;
     listed.push(n);
   }
   if (!listed.length) return singlePath;
@@ -224,7 +261,8 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   /** The candidates `text` keeps, in the contract's order, never overlapping. */
   const nameStart = (c: Candidate) => c.start + c.prefix.length;
-  const resolve = (text: string, names: readonly string[], restored = false, context = text): Candidate[] => {
+  /** `widened` collects the children whose name widened a kept span (they are named there too). */
+  const resolve = (text: string, names: readonly string[], restored = false, context = text, widened?: Set<number>): Candidate[] => {
     // A cut line's holidays are read from the words after the cut too ("Victoria D|ay").
     const spans = holidaySpans(context.startsWith(text) ? context : text);
     const found = names.flatMap((n, i) => occurrences(text, n, i)).filter((c) => !rejected(c, text, spans, names, restored));
@@ -244,13 +282,28 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     for (const c of [...mine].sort((a, b) => (a.prefix ? 1 : 0) - (b.prefix ? 1 : 0) || (b.end - b.start) - (a.end - a.start) || a.prefix.length - b.prefix.length || a.start - b.start)) if (free(c)) kept.push(c);
     // 3. The remaining siblings.
     for (const c of theirs) if (free(c)) kept.push(c);
-    return kept.sort((a, b) => a.start - b.start);
+    // A name that only partly overlaps a kept one ("נועה אור|יוסף") widens it, so no word of either stays out.
+    kept.sort((a, b) => a.start - b.start);
+    for (const c of found) {
+      const hit = kept.find((k) => c.start < k.end && c.end > k.start);
+      if (!hit || (c.start >= hit.start && c.end <= hit.end)) continue;
+      widened?.add(c.index);
+      if (c.start < hit.start) { hit.start = c.start; hit.prefix = ""; }
+      hit.end = Math.max(hit.end, c.end);
+    }
+    const merged: Candidate[] = [];
+    for (const k of kept) {
+      const last = merged[merged.length - 1];
+      if (last && k.start < last.end) last.end = Math.max(last.end, k.end);
+      else merged.push(k);
+    }
+    return merged;
   };
 
   // A line the cut split inside a name runs on to that name's end (whole, so it is
   // hidden whole). The extension is read from the uncut line with the same rules.
   // How far past the cut a name can run: its longest matched form (NFC or NFD) plus a three-letter prefix.
-  const reach = Math.max(...all.map((n) => Math.max(n.normalize("NFC").length, n.normalize("NFD").length))) + 3;
+  const reach = Math.max(...all.map((n) => Math.max(n.length, n.normalize("NFC").length, n.normalize("NFD").length))) + 3;
   const commonPrefix = (a: string, b: string) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k; };
   /** Per line: the contact-redacted uncut window past the cut (the line itself when it was not cut). */
   const contexts = cutLines.map((cut, n) => {
@@ -262,15 +315,22 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     const wide = contexts[n];
     if (wide === cut) return cut;
     const at = commonPrefix(cut, wide);
+    // An address or number the cut splits ("…Alexa|ndra@…") goes as its whole [email]/[phone] token.
+    const token = at < cut.length ? /^\[(?:email|phone)\]/.exec(wide.slice(at)) : null;
+    const base = token ? wide.slice(0, at + token[0].length) : cut;
     const ends = resolve(wide, all).filter((c) => c.start < at && c.end > at).map((c) => c.end);
-    return ends.length ? wide.slice(0, Math.max(...ends)) : cut;
+    return ends.length ? wide.slice(0, Math.max(at + (token?.[0].length ?? 0), ...ends)) : base;
   });
   /** Lines whose positions match the parent's own line (no contact redaction): quotes map back exactly. */
   const exact = cleanLines.map((l, n) => cutLines[n] === lines[n] && l.startsWith(lines[n]));
 
   // Which siblings the message names; only they take a letter (the cap counts them).
   const named = new Set<number>();
-  cleanLines.forEach((l, n) => { for (const c of resolve(l, all, false, contexts[n])) if (!isSelected(c.index)) named.add(c.index); });
+  cleanLines.forEach((l, n) => {
+    const widened = new Set<number>();
+    for (const c of resolve(l, all, false, contexts[n], widened)) if (!isSelected(c.index)) named.add(c.index);
+    for (const i of widened) if (!isSelected(i)) named.add(i);
+  });
   if (!named.size) return singlePath;
   const others = listed.filter((_, k) => named.has(selected ? k + 1 : k)).slice(0, MAX_OTHER_CHILD_NAMES);
   const names = selected ? [selected, ...others] : others;
@@ -396,12 +456,13 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
 
   // For the output screen: the full names, then any leading words of a
   // multi-word name left at the end of a title that was clipped mid-name.
-  const trailing = names.flatMap((n, i) => {
+  let trailingRes: Array<{ i: number; re: RegExp }> | null = null;
+  const trailing = () => (trailingRes ??= names.flatMap((n, i) => {
     const words = n.split(/\s+/u);
     return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])(${PREFIX}{0,3}?)${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
-  });
+  }));
   // Text restore wrote is screened as the model wrote it; any other text is re-matched.
-  const hide = (text: string) => modelText.get(norm(text)) ?? trailing.reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true));
+  const hide = (text: string) => modelText.get(norm(text)) ?? trailing().reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null, true));
 
   return { lines: aliasedLines, prompt, restoreReply, hide, household: true };
 }

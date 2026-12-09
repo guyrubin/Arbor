@@ -221,7 +221,7 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     const p = createFamilyPlanPrivacy("Rose Mary", ["Ella Rose"], ["Ella Rose Mary will bring hats Sunday", "Ella Rose: swim"]);
     const s = sent(p);
     expect(s).not.toMatch(/Rose|Mary/);
-    expect(p.lines).toEqual(["Ella [Child A] will bring hats Sunday", "[Child B]: swim"]);
+    expect(p.lines).toEqual(["[Child A] will bring hats Sunday", "[Child B]: swim"]);
   });
 
   it("never reads prefix + sibling as a weekday or date word (ש+ישי = שישי): main's prompt", () => {
@@ -474,7 +474,7 @@ describe("A2-13 household name redaction for the family-plan read", () => {
   });
 
   it("hides a decomposed sibling name that crosses the cut, however long its decomposed form", () => {
-    const nm = "Amélie Éloïse Hélène Bénédicte Thérèse Léonie Désirée Noémie Zoé Chloé Renée";
+    const nm = "Amélie Éloïse Hélène Bénédicte Thérèse Léonie";
     const text = "Ari swim\n" + "x".repeat(395) + " " + nm.normalize("NFD") + " trip Friday";
     const p = createFamilyPlanPrivacy("Dylan", [nm, "Ari"], messageLines(text), uncutMessageLines(text));
     expect(p.lines[1]).toMatch(/\[Child [BC]\]$/u);
@@ -562,6 +562,60 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     const victoria = "y".repeat(389) + " Victoria Day, no school\nNoa swims";
     const pv = createFamilyPlanPrivacy("Noa", ["Victoria"], messageLines(victoria), uncutMessageLines(victoria));
     expect(pv.lines[0].endsWith("Victoria D")).toBe(true);
+  });
+
+  // Round 15.
+  it("sends an address the cut splits as its whole token, never part of a name inside it", () => {
+    const head = "Alexandra and Noa trip Tuesday. Dear parents ";
+    const text = head + "y".repeat(400 - head.length - 6) + " Alexandra@gmail.com see you\nNoa";
+    expect(messageLines(text)[0].endsWith("Alexa")).toBe(true);
+    const p = createFamilyPlanPrivacy("Noa", ["Alexandra"], messageLines(text), uncutMessageLines(text));
+    expect(p.household).toBe(true);
+    expect(sent(p)).not.toContain("Alexa");
+    expect(p.lines[0].endsWith("[email]")).toBe(true);
+  });
+
+  it.each([
+    ["Noa", ["נועה אור", "אור יוסף"], "נועה אור יוסף יום שני", /יוסף|נועה|אור/u],
+    [undefined, ["Lee Ann", "Noa Lee"], "Noa Lee Ann trip Tuesday", /Noa|Lee|Ann/u],
+    ["Noa Lee", ["Lee Ann"], "Noa Lee Ann trip Tuesday", /Noa|Lee|Ann/u],
+  ])("hides every word of two names that share one (%s)", (selected, others, line, leak) => {
+    const p = createFamilyPlanPrivacy(selected, others, [line]);
+    expect(p.household).toBe(true);
+    expect(p.lines[0]).not.toMatch(leak);
+  });
+
+  it("matches a profile name whose marks are in neither normal form, as main does", () => {
+    const sel = "\u05E9\u05C1\u05B7\u05D9";
+    expect(sel).not.toBe(sel.normalize("NFC"));
+    const line = `טיול ל${sel} ותום ביום שני בשמונה`;
+    const p = createFamilyPlanPrivacy(sel, ["תום"], [line]);
+    expect(p.household).toBe(true);
+    expect(sent(p)).not.toContain(sel);
+    expect(createRedaction(sel).redact(line)).not.toContain(sel);
+  });
+
+  it.each([["--"], ["- -"], ["——"]])("ignores a name with no letter or digit (%s)", (dash) => {
+    const lines = ["Trip on Monday.", "Bring hat , please !"];
+    const p = createFamilyPlanPrivacy("Noa", [dash], lines);
+    expect(p.household).toBe(false);
+    expect(createFamilyPlanPrivacy(dash, ["Ari"], ["Ari -- trip"]).household).toBe(false);
+  });
+
+  it("bounds the work: many long many-part names finish quickly", () => {
+    const text = Array.from({ length: 10 }, () => "בב ".repeat(400)).join("\n");
+    const names = Array.from({ length: 100 }, (_, i) => ("ב ".repeat(38) + "ק" + i).slice(0, 80));
+    const t0 = performance.now();
+    createFamilyPlanPrivacy("דן", names, messageLines(text), uncutMessageLines(text));
+    const fewParts = Array.from({ length: 100 }, (_, i) => `ב ב ב ב ב ק${i}`);
+    createFamilyPlanPrivacy("דן", fewParts, messageLines(text), uncutMessageLines(text));
+    expect(performance.now() - t0).toBeLessThan(150);
+  });
+
+  it("matches names next to astral characters and emoji without stalling", () => {
+    const p = createFamilyPlanPrivacy("Noa", ["Ari", "𝒜ri"], ["🎉Ari🎉 and Noa: party 😀😀 Friday", "𝒜ri𝒜ri 𝒜ri"]);
+    expect(p.lines[0]).toBe("🎉[Child B]🎉 and [Child A]: party 😀😀 Friday");
+    expect(p.lines[1]).toBe("𝒜ri𝒜ri [Child C]");
   });
 });
 
