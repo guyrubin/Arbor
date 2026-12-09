@@ -30,6 +30,8 @@ import { TITLE_MAX } from "./familyPlanExtract.js";
 
 /** Siblings beyond the selected child: at most this many names are considered. */
 export const MAX_OTHER_CHILD_NAMES = 7;
+/** At most this many listed siblings are read at all (a bound on the request). */
+const MAX_LISTED = 40;
 /** Matches the longest name the UI accepts (maxLength 80 on the name fields). */
 const MAX_NAME = 80;
 const LETTERS = "ABCDEFGH";
@@ -124,20 +126,23 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   };
 
   const selected = single.childName && single.childName.length >= 2 ? single.childName : null;
-  const others: string[] = [];
-  for (const raw of Array.isArray(othersRaw) ? othersRaw : []) {
+  const contact = createRedaction(null);
+  const cleanLines = lines.map((l) => contact.redact(l));
+  const joined = cleanLines.join("\n");
+  // Every distinct sibling the request lists (bounded), then only those the
+  // message names, then the cap: a large household's eighth child is still hidden.
+  const listed: string[] = [];
+  for (const raw of Array.isArray(othersRaw) ? othersRaw.slice(0, MAX_LISTED) : []) {
     const n = cleanName(raw);
     if (!n || WORD_NAMES.has(n.toLocaleLowerCase())) continue;
-    if ((selected && sameName(selected, n)) || others.some((o) => sameName(o, n))) continue;
-    others.push(n);
-    if (others.length >= MAX_OTHER_CHILD_NAMES) break;
+    if ((selected && sameName(selected, n)) || listed.some((o) => sameName(o, n))) continue;
+    listed.push(n);
   }
+  const others = listed.filter((n) => nameMatcher([n], () => true).test(joined)).slice(0, MAX_OTHER_CHILD_NAMES);
   if (!others.length) return singlePath;
 
   const names = selected ? [selected, ...others] : others;
   const isSelected = (i: number) => selected !== null && i === 0;
-  // The selected child keeps main's matching (any case); a sibling needs the
-  // message's capital where the profile has one. Every Hebrew name takes a prefix.
   type Seen = { line: number; index: number; spelling: string };
   const matchers = new Map<string, RegExp>();
   const matcherWithout = (excluded: readonly number[]) => {
@@ -145,29 +150,42 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     if (!matchers.has(key)) matchers.set(key, nameMatcher(names.filter((_, i) => !excluded.includes(i)), () => true));
     return matchers.get(key)!;
   };
-  const contact = createRedaction(null);
-  const alias = (text: string, line: number, seen: Seen[] | null, excluded: readonly number[] = []): string => {
+  /**
+   * Siblings: a capitalised name needs the message's capital; a name inside a
+   * holiday name, or one that with its prefix spells a date or common word
+   * (ש+ישי = שישי), stays visible. A rejected span is searched again without
+   * that name, so a shorter sibling inside it still hides.
+   */
+  const aliasSiblings = (text: string, line: number, seen: Seen[] | null, excluded: readonly number[], spans: Array<[number, number]>, base: number): string => {
     if (excluded.length >= names.length) return text;
-    const spans = excluded.length ? [] : holidaySpans(text);
     return text.replace(matcherWithout(excluded), (m: string, whole: string | undefined, prefix: string | undefined, hebrew: string | undefined, offset: number) => {
       const matched = whole ?? hebrew ?? "";
       const i = names.findIndex((n) => sameName(n, matched));
       // Unreachable (the matcher is built from `names`); a match never stays in clear.
       if (i < 0) return (prefix ?? "") + "[Child ?]";
-      if (!isSelected(i)) {
-        const end = offset + m.length;
-        const inHoliday = spans.some(([a, b]) => offset < b && end > a);
-        // A capitalised sibling needs the message's capital; a rejected span is
-        // searched again without that name, so a shorter sibling inside it still hides.
-        if (inHoliday || (startsUpper(names[i]) && !startsUpper(matched))) return alias(m, line, seen, [...excluded, i]);
-      }
+      const start = base + offset;
+      const inHoliday = spans.some(([a, b]) => start < b && start + m.length > a);
+      const spellsWord = prefix ? WORD_NAMES.has(m.toLocaleLowerCase()) : false;
+      if (inHoliday || spellsWord || (startsUpper(names[i]) && !startsUpper(matched))) return aliasSiblings(m, line, seen, [...excluded, i], spans, start);
       seen?.push({ line, index: i, spelling: matched });
       return (prefix ?? "") + `[Child ${LETTERS[i]}]`;
     });
   };
+  // The selected child first, with main's matching (any case, any prefix), so a
+  // sibling's alias can never take part of the selected name; then the siblings.
+  const selectedRe = selected ? nameMatcher([selected], () => true) : null;
+  const alias = (text: string, line: number, seen: Seen[] | null): string => {
+    const afterSelected = selectedRe
+      ? text.replace(selectedRe, (_m: string, whole: string | undefined, prefix: string | undefined, hebrew: string | undefined) => {
+        seen?.push({ line, index: 0, spelling: whole ?? hebrew ?? "" });
+        return (prefix ?? "") + "[Child A]";
+      })
+      : text;
+    return aliasSiblings(afterSelected, line, seen, selected ? [0] : [], holidaySpans(afterSelected), 0);
+  };
   // Emails and phone numbers first, so a name inside an address never splits it.
   const seen: Seen[] = [];
-  const aliasedLines = lines.map((l, n) => alias(contact.redact(l), n + 1, seen));
+  const aliasedLines = cleanLines.map((l, n) => alias(l, n + 1, seen));
   if (!seen.some((s) => !isSelected(s.index))) return singlePath;
 
   const aliases = names.map((_, i) => `[Child ${LETTERS[i]}]`);
@@ -175,7 +193,6 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   // The prompt is built from the aliased lines. As on main, the selected name is
   // also hidden anywhere else in the prompt; sibling names are matched in the
   // message lines only, so the template is never rewritten.
-  const selectedRe = selected ? nameMatcher([selected], () => true) : null;
   const prompt = (built: string) =>
     contact.redact(selectedRe ? built.replace(selectedRe, (_m, _w, prefix?: string) => (prefix ?? "") + "[Child A]") : built) + directive;
 
@@ -236,5 +253,13 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     return restoreValue(reply, null).value as T;
   };
 
-  return { lines: aliasedLines, prompt, restoreReply, hide: (t) => alias(t, 0, null), household: true };
+  // For the output screen: the full names, then any leading words of a
+  // multi-word name left at the end of a title that was clipped mid-name.
+  const trailing = names.flatMap((n, i) => {
+    const words = n.split(/\s+/u);
+    return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
+  });
+  const hide = (text: string) => trailing.reduce((t, { i, re }) => t.replace(re, `[Child ${LETTERS[i]}]`), alias(text, 0, null));
+
+  return { lines: aliasedLines, prompt, restoreReply, hide, household: true };
 }

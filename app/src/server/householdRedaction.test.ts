@@ -215,6 +215,35 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(title.startsWith("Bring the signed permission slip for Alexandria-Rose and the zoo trip")).toBe(true);
   });
 
+  it("hides the selected name first, so a sibling's alias never takes part of it", () => {
+    const p = createFamilyPlanPrivacy("Rose Mary", ["Ella Rose"], ["Ella Rose Mary will bring hats Sunday", "Ella Rose: swim"]);
+    const s = sent(p);
+    expect(s).not.toMatch(/Rose|Mary/);
+    expect(p.lines).toEqual(["Ella [Child A] will bring hats Sunday", "[Child B]: swim"]);
+  });
+
+  it("never reads prefix + sibling as a weekday or date word (ש+ישי = שישי): main's prompt", () => {
+    const lines = ["הורים יקרים,", "ביום שישי 12.12 בשעה 08:30 מסיבת חנוכה בגן.", "ביום שלישי יש לשלוח תחפושת."];
+    const p = createFamilyPlanPrivacy("נועה", ["ישי"], lines);
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt("נועה", lines));
+    const named = createFamilyPlanPrivacy("נועה", ["ישי"], ["ביום שישי לישי יש חוג"]);
+    expect(named.lines).toEqual(["ביום שישי ל[Child B] יש חוג"]);
+  });
+
+  it("caps the siblings the message names, not the order they are listed in", () => {
+    const p = createFamilyPlanPrivacy("Noa", ["Ari", "Ben", "Cal", "Dov", "Eli", "Gil", "Hal", "Ivo"], ["Ivo and Ari: swim kit on Friday."]);
+    expect(p.lines).toEqual(["[Child C] and [Child B]: swim kit on Friday."]);
+  });
+
+  it("hides the leading words of a long name left at the end of a clipped title, for the output screen", () => {
+    const long = "Annabelle Josephine Maximiliana Cordelia Evangeline";
+    const p = createFamilyPlanPrivacy("Mia", [long], [`${long}: permission slip and lunch on Friday`]);
+    const title = p.restoreReply(reply(["Sign permission slip and pack lunch for [Child B] trip"])).familyPlanItems[0].title;
+    expect(title.length).toBeLessThanOrEqual(80);
+    expect(p.hide(title)).not.toMatch(/Annabelle|Josephine|Maximiliana/);
+  });
+
   it("treats regex metacharacters in a name literally", () => {
     const p = createFamilyPlanPrivacy("Maya", ["J.R.", "(Bo)"], ["J.R. and JxRx: trip", "(Bo) swims"]);
     expect(p.lines).toEqual(["[Child B] and JxRx: trip", "[Child C] swims"]);
