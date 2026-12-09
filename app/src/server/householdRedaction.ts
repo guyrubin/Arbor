@@ -105,32 +105,33 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** One spelling as a pattern: any apostrophe or geresh for either, any gershayim or double quote for either. */
 const DASH = "[-\\u2010-\\u2015\\u05BE]";
 /** Between a name's parts: a space, or a hyphen, maqaf or dash (Anne-Marie, Anne Marie, בת־אל). */
-const JOIN = `(?=\\s|${DASH})\\s*(?:${DASH}\\s*)?`;
+const JOIN = `(?:\\s|${DASH})+`;
 const spellingPattern = (name: string) => name.split(new RegExp(`\\s*${DASH}\\s*|\\s+`, "u")).filter(Boolean).map((w) => escapeRegExp(w).replace(/['’׳`]/gu, "['’׳`]").replace(/["״]/gu, '["״]')).join(JOIN);
 /** A name as a pattern: any run of whitespace (NBSP included) between its words, composed or decomposed. */
 const namePattern = (name: string) => {
   // The spelling as given too: main matches those exact code points (marks in any order).
   const forms = [...new Set([name, name.normalize("NFC"), name.normalize("NFD")])].map(spellingPattern);
-  return forms.length === 1 ? forms[0] : `(?:${forms.join("|")})`;
+  // Main's exact pattern is always one of them, so nothing main hides is missed.
+  const all = [...new Set([...forms, escapeRegExp(name)])];
+  return all.length === 1 ? all[0] : `(?:${all.join("|")})`;
 };
 const sameName = (a: string, b: string) => new RegExp(`^${namePattern(a)}$`, "iu").test(b);
 const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase();
 
-const MAX_NAME_PARTS = 6;
 /**
  * For a cheap presence test before any name pattern runs: no marks, one case,
  * one apostrophe, one quote, and a single space for any dash or whitespace.
  * Looser than the matcher, never stricter, so it only skips text a name cannot match.
  */
-const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/gu, "σ")
+const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase().toLowerCase().replace(/ς/gu, "σ")
   .replace(/['’׳`]/gu, "'").replace(/["״]/gu, '"').replace(new RegExp(`${DASH}|\\s+`, "gu"), " ").replace(/ {2,}/g, " ");
 let foldedText = { text: "", folded: "" };
 const foldOf = (text: string) => (foldedText.text === text ? foldedText.folded : (foldedText = { text, folded: fold(text) }).folded);
 const cleanName = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
   const n = raw.replace(/\s+/g, " ").trim();
-  // A name has a letter or digit, and at most MAX_NAME_PARTS parts (bounded matching work).
-  if (!/[\p{L}\p{N}]/u.test(n) || n.split(new RegExp(`\\s*${DASH}\\s*|\\s+`, "u")).filter(Boolean).length > MAX_NAME_PARTS) return null;
+  // A name has a letter or digit (MAX_NAME bounds its pattern).
+  if (!/[\p{L}\p{N}]/u.test(n)) return null;
   return n.length >= 2 && n.length <= MAX_NAME ? n : null;
 };
 

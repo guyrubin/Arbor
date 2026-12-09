@@ -617,5 +617,45 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(p.lines[0]).toBe("🎉[Child B]🎉 and [Child A]: party 😀😀 Friday");
     expect(p.lines[1]).toBe("𝒜ri𝒜ri [Child C]");
   });
+
+  // Round 16.
+  it.each([["Sam", "Noa and ſam swim Friday", "ſam"], ["Μιχάλης", "Noa and µιχάλης swim Friday", "µιχάλης"]])("finds sibling %s in a case-fold spelling", (name, line, spelled) => {
+    const p = createFamilyPlanPrivacy("Noa", [name], [line]);
+    expect(p.household).toBe(true);
+    expect(sent(p)).not.toContain(spelled);
+  });
+
+  it.each([["Anne--Marie", "Anne--Marie and Dan: trip on Friday 14 Nov"], ["Anne - - Marie", "Anne - - Marie and Dan: trip on Friday"], ["Ann.e", "Ann.e and Dan: trip"]])(
+    "never sends a selected name main hides (%s)", (sel, line) => {
+      expect(createRedaction(sel).redact(line)).not.toContain(sel);
+      const p = createFamilyPlanPrivacy(sel, ["Dan"], [line]);
+      expect(p.household).toBe(true);
+      expect(sent(p)).not.toContain(sel);
+    });
+
+  it("hides a sibling with a many-part name", () => {
+    const line = "Dylan and María de los Ángeles García de la Cruz: class trip on Thursday at 09:00.";
+    const p = createFamilyPlanPrivacy("Dylan", ["María de los Ángeles García de la Cruz"], [line]);
+    expect(p.lines[0]).toBe("[Child A] and [Child B]: class trip on Thursday at 09:00.");
+  });
+
+  it("fuzz: never sends a selected name that main hides (seeded, 400 names)", () => {
+    let seed = 1234567;
+    const rand = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    const parts = ["a", "N", "o", "é", "e\u0301", "א", "ב", "ש", "\u05C1", "\u05B7", "י", "-", "--", " ", " - ", "'", "׳", "״", ".", "ſ", "Ω", "ß", "1"];
+    const siblings = ["Dan", "ארי", "Lee Ann", "בן"];
+    for (let k = 0; k < 400; k++) {
+      let sel = "";
+      const len = 2 + rand(7);
+      for (let j = 0; j < len; j++) sel += parts[rand(parts.length)];
+      sel = sel.trim();
+      if (sel.length < 2) continue;
+      const sib = siblings[rand(siblings.length)];
+      const line = [`${sel} and ${sib}: trip Friday`, `ל${sel} ו${sib} יש חוג`, `${sib}, ${sel}! swim`][rand(3)];
+      const p = createFamilyPlanPrivacy(sel, [sib], [line]);
+      const main = mainPrompt(sel, [line]);
+      if (!main.includes(sel)) expect(sent(p).includes(sel), JSON.stringify({ sel, sib, line })).toBe(false);
+    }
+  });
 });
 
