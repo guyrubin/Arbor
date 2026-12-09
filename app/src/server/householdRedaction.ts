@@ -26,6 +26,7 @@
  *    suggestion, never another child's name in a title.
  */
 import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
+import { TITLE_MAX } from "./familyPlanExtract.js";
 
 /** Siblings beyond the selected child: at most this many names are considered. */
 export const MAX_OTHER_CHILD_NAMES = 7;
@@ -54,6 +55,14 @@ const WORD_NAMES = new Set([
   "ברכה", "שלום", "שמחה", "טובה", "מזל", "יפה",
 ]);
 
+/**
+ * Holiday names that contain a common given name (ל"ג בעומר, Lag BaOmer): a
+ * sibling's name inside one stays visible, since the holiday is the date.
+ */
+const HOLIDAY_SPANS = [/ל\s*["״׳']?\s*ג\s+ב?עומר/gu, /lag\s+b['’]?a['’]?\s*omer/giu];
+const holidaySpans = (text: string): Array<[number, number]> =>
+  HOLIDAY_SPANS.flatMap((re) => [...text.matchAll(re)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length] as [number, number]));
+
 const WORD = "\\p{L}\\p{M}\\p{N}_";
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isHebrewName = (s: string) => /^[א-ת]/u.test(s);
@@ -80,6 +89,12 @@ const nameMatcher = (names: readonly string[], takesPrefix: (name: string) => bo
   // prefix), so the replace callback's arguments never shift onto the offset.
   const prefixed = `|([ובכלמשה]{1,3}?)(${hebrew || "(?!)"})`;
   return new RegExp(`(?:(?<![${WORD}])|(?<=\\\\[nrt]))(?:(${all})${prefixed})(?![${WORD}])`, "giu");
+};
+
+const clipTitle = (title: string) => {
+  const cut = title.slice(0, TITLE_MAX);
+  const space = cut.lastIndexOf(" ");
+  return (space > TITLE_MAX / 2 ? cut.slice(0, space) : cut).trimEnd();
 };
 
 const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase();
@@ -123,18 +138,33 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const isSelected = (i: number) => selected !== null && i === 0;
   // The selected child keeps main's matching (any case); a sibling needs the
   // message's capital where the profile has one. Every Hebrew name takes a prefix.
-  const matcher = nameMatcher(names, () => true);
-  const contact = createRedaction(null);
   type Seen = { line: number; index: number; spelling: string };
-  const alias = (text: string, line: number, seen: Seen[] | null) => text.replace(matcher, (m, whole?: string, prefix?: string, hebrew?: string) => {
-    const matched = whole ?? hebrew ?? "";
-    const i = names.findIndex((n) => sameName(n, matched));
-    // Unreachable (the matcher is built from `names`); a match never stays in clear.
-    if (i < 0) return (prefix ?? "") + "[Child ?]";
-    if (!isSelected(i) && startsUpper(names[i]) && !startsUpper(matched)) return m;
-    seen?.push({ line, index: i, spelling: matched });
-    return (prefix ?? "") + `[Child ${LETTERS[i]}]`;
-  });
+  const matchers = new Map<string, RegExp>();
+  const matcherWithout = (excluded: readonly number[]) => {
+    const key = excluded.join(",");
+    if (!matchers.has(key)) matchers.set(key, nameMatcher(names.filter((_, i) => !excluded.includes(i)), () => true));
+    return matchers.get(key)!;
+  };
+  const contact = createRedaction(null);
+  const alias = (text: string, line: number, seen: Seen[] | null, excluded: readonly number[] = []): string => {
+    if (excluded.length >= names.length) return text;
+    const spans = excluded.length ? [] : holidaySpans(text);
+    return text.replace(matcherWithout(excluded), (m: string, whole: string | undefined, prefix: string | undefined, hebrew: string | undefined, offset: number) => {
+      const matched = whole ?? hebrew ?? "";
+      const i = names.findIndex((n) => sameName(n, matched));
+      // Unreachable (the matcher is built from `names`); a match never stays in clear.
+      if (i < 0) return (prefix ?? "") + "[Child ?]";
+      if (!isSelected(i)) {
+        const end = offset + m.length;
+        const inHoliday = spans.some(([a, b]) => offset < b && end > a);
+        // A capitalised sibling needs the message's capital; a rejected span is
+        // searched again without that name, so a shorter sibling inside it still hides.
+        if (inHoliday || (startsUpper(names[i]) && !startsUpper(matched))) return alias(m, line, seen, [...excluded, i]);
+      }
+      seen?.push({ line, index: i, spelling: matched });
+      return (prefix ?? "") + `[Child ${LETTERS[i]}]`;
+    });
+  };
   // Emails and phone numbers first, so a name inside an address never splits it.
   const seen: Seen[] = [];
   const aliasedLines = lines.map((l, n) => alias(contact.redact(l), n + 1, seen));
@@ -183,7 +213,12 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
     if (value && typeof value === "object") {
       let lost = false;
       const out: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(value as Record<string, unknown>)) { const r = restoreValue(v, line); lost ||= r.lost; out[k] = r.value; }
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        const r = restoreValue(v, line);
+        lost ||= r.lost;
+        // A title that fit with the alias may outgrow the limit once a long name is back: clip it at a word.
+        out[k] = k === "title" && typeof v === "string" && v.length <= TITLE_MAX && typeof r.value === "string" && r.value.length > TITLE_MAX ? clipTitle(r.value) : r.value;
+      }
       return { value: out, lost };
     }
     return { value, lost: false };

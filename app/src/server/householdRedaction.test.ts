@@ -182,6 +182,39 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     expect(s).not.toContain("[Child I]");
   });
 
+  it("a rejected lowercase span is searched again, so a capitalised sibling inside it still hides", () => {
+    const p = createFamilyPlanPrivacy("Noa", ["Anna Lee", "Lee"], ["Field trip Friday: anna Lee and Lee need a hat."]);
+    expect(p.lines).toEqual(["Field trip Friday: anna [Child C] and [Child C] need a hat."]);
+    const mae = createFamilyPlanPrivacy("Noa", ["Ella Mae", "Mae"], ["ella Mae and Noa: party on Sunday"]);
+    expect(mae.household).toBe(true);
+    expect(mae.lines).toEqual(["ella [Child C] and [Child A]: party on Sunday"]);
+  });
+
+  it.each([
+    ["נועה", "עומר", ["הורים יקרים,", "ביום ל\"ג בעומר אין לימודים בגן"]],
+    ["נועה", "עומר", ["ביום ל״ג בעומר אין לימודים"]],
+    ["Noa", "Omer", ["Dear parents,", "No school on Lag Ba'Omer"]],
+    ["Noa", "Omer", ["No school on Lag BaOmer"]],
+  ])("a sibling named %s/%s never hides the holiday ל\"ג בעומר / Lag BaOmer: main's prompt", (selected, sibling, lines) => {
+    const p = createFamilyPlanPrivacy(selected, [sibling], lines);
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt(selected, lines));
+  });
+
+  it("still hides a sibling named עומר outside the holiday, in the same message", () => {
+    const p = createFamilyPlanPrivacy("נועה", ["עומר"], ["ביום ל\"ג בעומר אין לימודים", "לעומר יש חוג ביום שני"]);
+    expect(p.lines).toEqual(["ביום ל\"ג בעומר אין לימודים", "ל[Child B] יש חוג ביום שני"]);
+  });
+
+  it("clips a title that only outgrew the 80-character limit because a long name came back", () => {
+    const p = createFamilyPlanPrivacy("Mia", ["Alexandria-Rose"], ["Alexandria-Rose: bring the signed permission slip by Wednesday"]);
+    const aliased = "Bring the signed permission slip for [Child B] and the zoo trip lunch bag too";
+    expect(aliased.length).toBeLessThanOrEqual(80);
+    const title = p.restoreReply(reply([aliased])).familyPlanItems[0].title;
+    expect(title.length).toBeLessThanOrEqual(80);
+    expect(title.startsWith("Bring the signed permission slip for Alexandria-Rose and the zoo trip")).toBe(true);
+  });
+
   it("treats regex metacharacters in a name literally", () => {
     const p = createFamilyPlanPrivacy("Maya", ["J.R.", "(Bo)"], ["J.R. and JxRx: trip", "(Bo) swims"]);
     expect(p.lines).toEqual(["[Child B] and JxRx: trip", "[Child C] swims"]);
