@@ -281,6 +281,33 @@ describe("A2-13 household name redaction for the family-plan read", () => {
     }
   });
 
+  it("hides siblings whose names are ordinary words, and English ones where they are capitalised", () => {
+    const he = createFamilyPlanPrivacy("נועה", ["תום", "עדי", "טל"], ["נועה ותום מביאים עוגה ביום שלישי", "לעדי ולטל יש טיול ביום חמישי"]);
+    expect(he.lines).toEqual(["[Child A] ו[Child B] מביאים עוגה ביום שלישי", "ל[Child C] ול[Child D] יש טיול ביום חמישי"]);
+    const en = createFamilyPlanPrivacy("Noa", ["Grace", "Hope"], ["Noa and Grace: recital Friday", "We hope Hope brings cupcakes Tuesday"]);
+    expect(en.lines).toEqual(["[Child A] and [Child B]: recital Friday", "We hope [Child C] brings cupcakes Tuesday"]);
+  });
+
+  it.each(["אסיפת הורים ביום שני בשמונה בערב", "טיול ביום שמונה בדצמבר"])("a sibling named מונה never hides the number in '%s': main's prompt", (line) => {
+    const p = createFamilyPlanPrivacy("נועה", ["מונה"], [line]);
+    expect(p.household).toBe(false);
+    expect(sent(p)).toBe(mainPrompt("נועה", [line]));
+  });
+
+  it("restores a quote position by position when one line spells a sibling two ways", () => {
+    const line = "Maya and DANA: Dana trip on Monday";
+    const p = createFamilyPlanPrivacy("Maya", ["Dana"], [line]);
+    expect(p.lines).toEqual(["[Child A] and [Child B]: [Child B] trip on Monday"]);
+    const out = p.restoreReply({ familyPlanItems: [{ line: 1, quote: "[Child B]: [Child B] trip", kind: "event", title: "Trip", date: "", time: "" }] });
+    expect(out.familyPlanItems[0].quote).toBe("DANA: Dana trip");
+  });
+
+  it("hides a clipped Hebrew name with its prefix at the end of a title, for the output screen", () => {
+    const long = "אלכסנדרה רוז מרגרטה";
+    const p = createFamilyPlanPrivacy("נועה", [long], [`ל${long} יש טיול ביום חמישי`]);
+    expect(p.hide("טופס חתום ולבוש חגיגי לאלכסנדרה רוז")).toBe("טופס חתום ולבוש חגיגי ל[Child B]");
+  });
+
   it("treats regex metacharacters in a name literally", () => {
     const p = createFamilyPlanPrivacy("Maya", ["J.R.", "(Bo)"], ["J.R. and JxRx: trip", "(Bo) swims"]);
     expect(p.lines).toEqual(["[Child B] and JxRx: trip", "[Child C] swims"]);

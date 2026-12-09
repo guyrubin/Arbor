@@ -17,13 +17,14 @@
  *      2. the selected child, exactly where main would hide it;
  *      3. the remaining siblings, whole names before prefixed ones, longer first.
  *  - A sibling candidate is dropped (another name may still claim the span) when
- *    it is a date or common word (May, Jan, שני, בן…), when the prefix and the
- *    name spell such a word (ש+ישי = שישי, בש+ישי = בשישי), inside a holiday
+ *    it is a date, number or time word (May, Jan, שני, שמונה) or one of a few
+ *    function words and sign-offs (בן, לי, ברכה), when the prefix and the name
+ *    spell such a word (ש+ישי = שישי, בש+ישי = בשישי, ש+מונה = שמונה), inside a holiday
  *    name (ל"ג בעומר), or, for a Latin name that is also an English word
- *    (Mark, Will), where the message does not capitalise it. Dates are what this
+ *    (Mark, Grace, Hope), where the message does not capitalise it. Dates are what this
  *    route reads; that residual exposure is what main has for every sibling.
- *    A sibling whose name is some other ordinary word (שירה) has that word
- *    hidden and written back: the privacy-favoured choice.
+ *    A sibling whose name is some other ordinary word (תום, עדי, שירה) has that
+ *    word hidden and written back: the privacy-favoured choice.
  *  - Emails and phone numbers are replaced before names, so a name inside an
  *    address never splits it.
  *  - Restore is tolerant of spacing and case and writes back the spelling the
@@ -50,14 +51,15 @@ const WORD_NAMES = new Set([
   "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
   "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
   "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
-  // English common words that are also names.
-  "summer", "autumn", "winter", "spring", "today", "rose", "bat", "art", "sky", "joy", "hope", "grace", "faith", "dawn", "eve",
+  // English seasons and day words.
+  "summer", "autumn", "winter", "spring", "today", "tonight", "noon",
   // Hebrew Gregorian and Hebrew-calendar months, and weekdays (also with ב/ו/ה before them).
   "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
   "תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיון", "סיוון", "תמוז", "אב", "אלול",
-  "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת",
-  // Hebrew common words that are also names.
-  "אור", "שי", "חן", "טל", "גל", "עדי", "ים", "שקד", "הדר", "אביב", "שחר", "בר", "רז", "נוי", "אלה", "תום", "גיל", "עוז", "שיר", "פז", "צור",
+  "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "אביב", "קיץ", "סתיו", "חורף",
+  // Hebrew numbers and time words, which carry hours and days (בשמונה בערב, ב-שבע).
+  "אחת", "שתיים", "שתים", "שלוש", "ארבע", "חמש", "שש", "שבע", "שמונה", "תשע", "עשר", "אחד", "שניים", "שלושה", "ארבעה", "חמישה", "שישה", "שבעה", "תשעה", "עשרה",
+  "שעה", "בוקר", "צהריים", "ערב", "לילה", "חצי", "רבע",
   // Hebrew function words that are also names (son, daughter, me, mine).
   "בן", "בת", "לי", "שלי",
   // Hebrew greetings and sign-offs that are also names (בברכה, שלום הורים, בשמחה).
@@ -65,7 +67,7 @@ const WORD_NAMES = new Set([
 ]);
 
 /** Latin names that are also everyday English words: matched only where the message capitalises them. */
-const CAPITAL_ONLY = new Set(["mark", "will", "bill", "max", "ray", "jack", "pat", "sue", "rob", "drew", "chase", "hunter", "page", "lily", "holly", "ivy", "iris", "jade", "ruby", "amber", "pearl", "dash", "skip", "sandy", "frank", "grant", "lane", "reed", "rich", "noel", "ash", "bud", "gene"]);
+const CAPITAL_ONLY = new Set(["grace", "hope", "joy", "faith", "dawn", "eve", "rose", "sky", "art", "bat", "mark", "will", "bill", "max", "ray", "jack", "pat", "sue", "rob", "drew", "chase", "hunter", "page", "lily", "holly", "ivy", "iris", "jade", "ruby", "amber", "pearl", "dash", "skip", "sandy", "frank", "grant", "lane", "reed", "rich", "noel", "ash", "bud", "gene"]);
 
 /**
  * Holiday names that contain a common given name (ל"ג בעומר, Lag BaOmer): a
@@ -194,15 +196,32 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const names = selected ? [selected, ...others] : others;
 
   type Seen = { line: number; index: number; spelling: string };
+  /** Per line: each replaced span, as [aliased start, aliased end, original start, original end]. */
+  const segments = new Map<number, Array<[number, number, number, number]>>();
   const alias = (text: string, line: number, seen: Seen[] | null): string => {
     let out = "";
     let at = 0;
+    const spans: Array<[number, number, number, number]> = [];
     for (const c of resolve(text, names)) {
-      out += text.slice(at, c.start) + c.prefix + `[Child ${LETTERS[c.index]}]`;
+      out += text.slice(at, c.start);
+      const a0 = out.length;
+      out += c.prefix + `[Child ${LETTERS[c.index]}]`;
+      spans.push([a0, out.length, c.start, c.end]);
       at = c.end;
       seen?.push({ line, index: c.index, spelling: c.spelling });
     }
+    if (seen) segments.set(line, spans);
     return out + text.slice(at);
+  };
+  /** An offset in a line's aliased text, as an offset in its original text (a replaced span maps to its edge). */
+  const toOriginal = (line: number, offset: number, edge: "start" | "end") => {
+    let delta = 0;
+    for (const [a0, a1, o0, o1] of segments.get(line) ?? []) {
+      if (offset <= a0) break;
+      if (offset < a1) return edge === "start" ? o0 : o1;
+      delta = o1 - a1;
+    }
+    return offset + delta;
   };
   const seen: Seen[] = [];
   const aliasedLines = cleanLines.map((l, n) => alias(l, n + 1, seen));
@@ -239,9 +258,16 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   const restoreValue = (value: unknown, line: number | null, key?: string): { value: unknown; lost: boolean } => {
     if (typeof value === "string") {
       const first = restoreWith(value, line, (o) => o[0]);
-      // A quote must be found in its source line: try the line's other spellings before giving up.
+      // A quote must be found in its source line. First the exact span: the quote as
+      // the model copied it from the aliased line, mapped back to the parent's words.
       if (key === "quote" && line !== null && !first.lost) {
         const source = lines[line - 1] ?? "";
+        const aliased = aliasedLines[line - 1] ?? "";
+        const at = value ? aliased.indexOf(value) : -1;
+        if (at >= 0 && cleanLines[line - 1] === source) {
+          const span = source.slice(toOriginal(line, at, "start"), toOriginal(line, at + value.length, "end"));
+          if (span) return { value: span, lost: false };
+        }
         if (!source.includes(first.text)) {
           for (let k = 1; k < 4; k++) {
             const alt = restoreWith(value, line, (o) => o[Math.min(k, o.length - 1)]);
@@ -286,9 +312,9 @@ export function createFamilyPlanPrivacy(selectedRaw: unknown, othersRaw: unknown
   // multi-word name left at the end of a title that was clipped mid-name.
   const trailing = names.flatMap((n, i) => {
     const words = n.split(/\s+/u);
-    return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
+    return words.slice(1).map((_, k) => ({ i, re: new RegExp(`(?<![${WORD}])(${PREFIX}{0,3}?)${namePattern(words.slice(0, words.length - 1 - k).join(" "))}\\s*$`, "iu") }));
   });
-  const hide = (text: string) => trailing.reduce((t, { i, re }) => t.replace(re, `[Child ${LETTERS[i]}]`), alias(text, 0, null));
+  const hide = (text: string) => trailing.reduce((t, { i, re }) => t.replace(re, (_m, prefix: string) => `${prefix}[Child ${LETTERS[i]}]`), alias(text, 0, null));
 
   return { lines: aliasedLines, prompt, restoreReply, hide, household: true };
 }

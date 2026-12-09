@@ -213,7 +213,10 @@ export function FamilyOpening({ state, controller, uid, fields, consent, onAddCh
     if (!text.trim() || reading) return;
     setReading(true); setFailed(false); setCrisis(false);
     try {
-      const result = await api.extractFamilyPlan({ text, language: lang, today: dayKey(new Date()) });
+      // A2-13: the children named on this screen are hidden from the model, as in the review sheet.
+      const firstName = state.name.trim();
+      const otherChildNames = extras.map((child) => child.name.trim()).filter(Boolean);
+      const result = await api.extractFamilyPlan({ text, language: lang, today: dayKey(new Date()), ...(firstName ? { childName: firstName } : {}), ...(otherChildNames.length ? { otherChildNames } : {}) });
       setItems(result.items.filter(keepableItem)); setEditing(null); setReadAt(Date.now()); onPhase("review");
     } catch (error) {
       if (error instanceof EscalationRequiredError) setCrisis(true); else setFailed(true);
