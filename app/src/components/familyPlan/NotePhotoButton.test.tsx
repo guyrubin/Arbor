@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const tracked: { event: string; props: Record<string, unknown> }[] = [];
 vi.mock("../../lib/analytics", () => ({ track: (event: string, props: Record<string, unknown>) => tracked.push({ event, props }) }));
-import { NotePhotoButton, readPickedNote, withReadText } from "./NotePhotoButton";
+import { NotePhotoButton, readPickedNote, readTextCut, withReadText } from "./NotePhotoButton";
 import type { NoteReadResult } from "../../lib/noteOcr/readNoteImage";
 
 const file = () => new File([new Uint8Array([1])], "note.png", { type: "image/png" });
@@ -108,6 +108,23 @@ describe("readPickedNote", () => {
     expect(onText).not.toHaveBeenCalled();
     expect(tracked.map((e) => e.props.outcome)).toEqual(["empty", "failed", "failed"]);
     for (const e of tracked) expect(Object.keys(e.props).sort()).toEqual(["lang", "outcome"]);
+  });
+});
+
+describe("readPickedNote: Stop and a full box", () => {
+  const ok: NoteReadResult = { outcome: "ok", text: "Trip on 14/03 at 08:15", truncated: false, langs: "heb+eng" };
+  it("puts nothing in the box when Stop was tapped as the read finished", async () => {
+    const onText = vi.fn();
+    const stop = new AbortController();
+    const status = await readPickedNote(file(), "en", async () => { stop.abort(); return ok; }, onText, stop.signal);
+    expect(onText).not.toHaveBeenCalled();
+    expect(status).toEqual({ at: "idle" });
+  });
+  it("says only the first part was read when the box could not hold all the words", async () => {
+    expect(await readPickedNote(file(), "en", async () => ok, () => true)).toEqual({ at: "done", truncated: true });
+    expect(readTextCut("x".repeat(3990), "Trip on 14/03 at 08:15")).toBe(true);
+    expect(readTextCut("Hello", "Trip on 14/03 at 08:15")).toBe(false);
+    expect(withReadText("Hello", "Trip")).toBe("Hello\nTrip");
   });
 });
 

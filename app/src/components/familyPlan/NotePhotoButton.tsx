@@ -34,7 +34,10 @@ const outcomeProp = (o: string): NoteReadOutcome | "other" => (OUTCOMES.includes
 const langProp = (l: string): "eng" | "heb+eng" | "other" => (l === "eng" || l === "heb+eng" ? l : "other");
 
 /** One pick, read: the counts-only event, the words to the caller, and the status to show. */
-export async function readPickedNote(file: File, lang: "en" | "he", read: Read, onText: (text: string) => void, signal?: AbortSignal): Promise<NotePhotoStatus> {
+/** The caller puts the words in its box and answers true when the box could not hold all of them. */
+export type OnNoteText = (text: string) => boolean | void;
+
+export async function readPickedNote(file: File, lang: "en" | "he", read: Read, onText: OnNoteText, signal?: AbortSignal): Promise<NotePhotoStatus> {
   let result: NoteReadResult;
   try {
     result = await read(file, lang, signal);
@@ -44,9 +47,11 @@ export async function readPickedNote(file: File, lang: "en" | "he", read: Read, 
     result = { outcome: isOfflineOrChunkLoad(err) ? "network" : "failed", text: "", truncated: false, langs: NOTE_OCR_LANGS };
   }
   track("family_plan_photo_read", { outcome: outcomeProp(result.outcome), lang: langProp(result.langs) });
+  // Stop tapped while the read was finishing: nothing goes in the box.
+  if (signal?.aborted) return { at: "idle" };
   if (result.outcome === "ok" && result.text.trim()) {
-    onText(result.text);
-    return { at: "done", truncated: result.truncated };
+    const cut = onText(result.text) === true;
+    return { at: "done", truncated: result.truncated || cut };
   }
   if (result.outcome === "cancelled") return { at: "idle" };
   return { at: result.outcome === "empty" ? "empty" : result.outcome === "network" ? "network" : "failed" };
@@ -55,10 +60,12 @@ export async function readPickedNote(file: File, lang: "en" | "he", read: Read, 
 /** The reader, loaded only when a parent picks a photo (keeps the engine out of the first load). */
 const defaultRead: Read = async (file, lang, signal) => (await import("../../lib/noteOcr/readNoteImage")).readNoteImage(file, lang, { signal });
 
-export function NotePhotoButton({ lang, onText, disabled = false, variant = "plan", read = defaultRead, initialStatus = { at: "idle" }, native = isNativePlatform }: {
+export function NotePhotoButton({ lang, onText, onBusy, disabled = false, variant = "plan", read = defaultRead, initialStatus = { at: "idle" }, native = isNativePlatform }: {
   lang: "en" | "he";
-  /** The read words (already cleaned); the caller puts them in its textarea. */
-  onText: (text: string) => void;
+  /** The read words (already cleaned); the caller puts them in its textarea (true = they did not all fit). */
+  onText: OnNoteText;
+  /** Told when a read starts and ends, so the caller holds its own Read button meanwhile. */
+  onBusy?: (busy: boolean) => void;
   disabled?: boolean;
   /** Family plan sheet ("plan") or the H09 opening ("opening"): only the class names differ. */
   variant?: "plan" | "opening";
@@ -77,6 +84,7 @@ export function NotePhotoButton({ lang, onText, disabled = false, variant = "pla
   useEffect(() => () => stop.current?.abort(), []);
   const t = (key: string) => translate(lang, key);
   const busy = status.at === "reading";
+  useEffect(() => { onBusy?.(busy); }, [busy]);
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -89,7 +97,7 @@ export function NotePhotoButton({ lang, onText, disabled = false, variant = "pla
     setStatus({ at: "reading" });
     const next = await readPickedNote(file, lang, read, onText, controller.signal);
     if (stop.current === controller) stop.current = null;
-    if (!controller.signal.aborted || next.at === "done") setStatus(next);
+    if (!controller.signal.aborted) setStatus(next);
   };
   const onCancel = () => {
     stop.current?.abort();
@@ -107,7 +115,7 @@ export function NotePhotoButton({ lang, onText, disabled = false, variant = "pla
         disabled={disabled || busy} onChange={(e) => void onPick(e)} data-testid="note-photo-input" />
       <button type="button" className={plan ? "btn ghost sm" : "first-run-secondary"} style={{ alignSelf: "flex-start" }}
         disabled={disabled || busy} aria-describedby={`${id}-hint`} aria-busy={busy} onClick={() => input.current?.click()}>
-        <Icon name="photo" size={18} /> {busy ? t("fp.photo.reading") : t("fp.photo.choose")}
+        <Icon name="photo" size={18} /> {t("fp.photo.choose")}
       </button>
       <span id={`${id}-hint`} className={hintClass}>{t("fp.photo.hint")}</span>
       {busy && <p role="status" className={hintClass}>{t("fp.photo.reading")}</p>}
@@ -129,6 +137,12 @@ export function NotePhotoButton({ lang, onText, disabled = false, variant = "pla
 
 /** The textarea's new value: the read words added after anything already typed, within the 4000-character box. */
 export function withReadText(current: string, read: string, max = 4000): string {
-  const next = current.trim() ? `${current.replace(/\s+$/, "")}\n${read}` : read;
-  return next.slice(0, max);
+  return joinedReadText(current, read).slice(0, max);
 }
+
+/** Would adding the read words to the box cut some of them off? */
+export function readTextCut(current: string, read: string, max = 4000): boolean {
+  return joinedReadText(current, read).length > max;
+}
+
+const joinedReadText = (current: string, read: string) => (current.trim() ? `${current.replace(/\s+$/, "")}\n${read}` : read);

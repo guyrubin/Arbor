@@ -44,7 +44,7 @@ import AiDisclosureLine from "../companion/AiDisclosureLine";
 import { UrgentSupport } from "../safety/UrgentSupport";
 import { PencilChip } from "../../design/primitives";
 import { Icon } from "../ui/Icon";
-import { NotePhotoButton, withReadText } from "../familyPlan/NotePhotoButton";
+import { NotePhotoButton, readTextCut, withReadText } from "../familyPlan/NotePhotoButton";
 
 export type FamilyPhase = "share" | "review" | "names" | "saving";
 export const FAMILY_PHASE_STEP: Record<FamilyPhase, 1 | 2 | 3 | 4> = { share: 1, review: 2, names: 3, saving: 4 };
@@ -186,6 +186,9 @@ export function FamilyOpening({ state, controller, uid, fields, consent, onAddCh
   const lang: "en" | "he" = uiLang === "he" ? "he" : "en";
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
+  const textNow = useRef(text);
+  textNow.current = text;
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [crisis, setCrisis] = useState(false);
   const [failed, setFailed] = useState(false);
   // A reload after the child exists resumes with the rows held on the draft.
@@ -250,7 +253,7 @@ export function FamilyOpening({ state, controller, uid, fields, consent, onAddCh
     <label className="first-run-field">{t("fp.open.label")}
       <textarea id="family-opening-text" data-testid="family-opening-text" dir="auto" rows={6} maxLength={4000} value={text} disabled={reading}
         onChange={e => { setText(e.target.value); setCrisis(false); setFailed(false); }} /></label>
-    <NotePhotoButton lang={lang} variant="opening" disabled={reading} onText={words => { setText(current => withReadText(current, words)); setCrisis(false); setFailed(false); }} />
+    <NotePhotoButton lang={lang} variant="opening" disabled={reading} onBusy={setPhotoBusy} onText={words => { const cut = readTextCut(textNow.current, words); setText(current => withReadText(current, words)); setCrisis(false); setFailed(false); return cut; }} />
     <AiDisclosureLine language={lang} />
     <div className="first-run-looks"><h2 className="first-run-subhead">{t("fp.open.looks")}</h2>
       <ul>{(["dates", "bring", "pay", "forms"] as const).map(key => <li key={key}><Icon name={{ dates: "event", bring: "backpack", pay: "credit_card", forms: "assignment" }[key]} size={18} /><span>{t(`fp.open.look.${key}`)}</span></li>)}</ul>
@@ -258,7 +261,7 @@ export function FamilyOpening({ state, controller, uid, fields, consent, onAddCh
     </div>
     {crisis && <UrgentSupport testId="family-opening-urgent-support" requestLang={lang} />}
     {failed && <p role="alert" className="first-run-error">{t("fp.open.error")}</p>}
-    <div className="first-run-footer"><button type="button" className="first-run-primary" disabled={!text.trim() || reading} aria-busy={reading} onClick={() => void read()}>
+    <div className="first-run-footer"><button type="button" className="first-run-primary" disabled={!text.trim() || reading || photoBusy} aria-busy={reading} onClick={() => void read()}>
       {reading ? t("fp.open.reading") : t("fp.open.read")}
     </button></div>
   </section>;

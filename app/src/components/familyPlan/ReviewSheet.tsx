@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, EscalationRequiredError, PaywallError } from "../../lib/api";
 import { track } from "../../lib/analytics";
 import { dayKey, isDay, isTime, type FamilyPlanKind, FAMILY_PLAN_KINDS } from "../../lib/familyPlan/model";
@@ -14,7 +14,7 @@ import { FpDialog } from "./FpDialog";
 import type { FamilyPlanCopy } from "./familyPlanCopy";
 import { adultLabel, dayNum, whenLabel, type Lang } from "./format";
 import { MessagePane } from "./FamilyInbox";
-import { NotePhotoButton, withReadText } from "./NotePhotoButton";
+import { NotePhotoButton, readTextCut, withReadText } from "./NotePhotoButton";
 
 type Phase = { at: "paste" } | { at: "reading" } | { at: "review"; lineCount: number } | { at: "error"; message: string; crisis?: boolean };
 
@@ -76,6 +76,9 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
   inbound?: { text: string; via: "share" | "voice"; at: number } | null;
 }) {
   const [text, setText] = useState("");
+  const textNow = useRef(text);
+  textNow.current = text;
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>({ at: "paste" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
@@ -183,13 +186,13 @@ export function ReviewSheet({ open, onClose, plan, childName, lang, c, onSafety,
           </label>
           <span id="fp-message-hint" className="small">{c.reviewPasteHint}</span>
           {/* H05 (ADR 0008): a note's photo or screenshot, read on this device into the box above; the parent checks it, then Read. */}
-          {!inbound && <NotePhotoButton lang={lang} disabled={phase.at === "reading"} onText={(words) => { setText((cur) => withReadText(cur, words)); if (phase.at === "error") setPhase({ at: "paste" }); }} />}
+          {!inbound && <NotePhotoButton lang={lang} disabled={phase.at === "reading"} onBusy={setPhotoBusy} onText={(words) => { const cut = readTextCut(textNow.current, words); setText((cur) => withReadText(cur, words)); if (phase.at === "error") setPhase({ at: "paste" }); return cut; }} />}
           {/* H09 / B-GA-11: the pasted message goes to Arbor's AI (family-plan extract). */}
           <AiDisclosureLine language={lang} />
           {phase.at === "error" && phase.crisis && <UrgentSupport testId="family-plan-urgent-support" className="fp-col" requestLang={lang} lead={c.reviewCrisis} onSafety={() => { onClose(); onSafety(); }} />}
           {phase.at === "error" && !phase.crisis && <p role="alert" className="fp-err">{phase.message}</p>}
           <div className="fp-actions">
-            <button type="button" className="btn primary" disabled={!text.trim() || phase.at === "reading"} onClick={() => void read()}>
+            <button type="button" className="btn primary" disabled={!text.trim() || phase.at === "reading" || photoBusy} onClick={() => void read()}>
               {phase.at === "reading" ? c.reviewReading : c.reviewRead}
             </button>
             <button type="button" className="btn ghost" onClick={onClose}>{c.reviewNotNow}</button>
