@@ -66,8 +66,8 @@ function score(fixture: OcrFixture, text: string) {
   const cer = expected.length ? Math.min(1, editDistance(got, expected) / expected.length) : 0;
   // The planted (synthetic) tokens a read lost; never the read text itself.
   const count = (tokens: readonly string[], within = text) => ({ planted: tokens.length, kept: tokens.filter((t) => kept(within, t)).length, lost: tokens.filter((t) => !kept(within, t)) });
-  // A chat stamp that reaches the message box date-shaped ("19.02" for 19:02)
-  // would be drafted as a date: fail the run (normalise writes such a stamp "19:02").
+  // A chat stamp left date-shaped ("19.02" for 19:02) is reported, not failed:
+  // the device never rewrites times or dates (ADR 0008); the parent checks the text.
   const stampsAsDates = (fixture.stampTokens ?? []).filter((t) => {
     const [h, m] = t.split(":");
     return new RegExp(`(?<![\\d./-])${h}[./-]${m}(?![\\d])`).test(text);
@@ -201,14 +201,13 @@ async function main() {
       if (summary.foreignRequests.length || summary.cspConsoleErrors || storage.idb || storage.local || storage.session) failed = true;
       if (summary.ocrFilesRequested.some((f) => !/^(worker\.min\.js|tesseract-core-(relaxedsimd-|simd-)?lstm\.wasm\.js|(eng|heb)\.traineddata\.gz)$/.test(f ?? ""))) failed = true;
       if ((summary.screenshotEventTokensKeptPct ?? 0) < 95) failed = true;
-      if (summary.chatStampsReadAsDates) failed = true;
       if (summary.mixedMeanCer !== null && summary.mixedMeanCer > 0.1) failed = true;
     }
   } finally {
     await browser.close();
   }
   if (jsonOut) writeFileSync(jsonOut, JSON.stringify(report, null, 2));
-  if (failed) { console.error("\n[eval:ocr] FAILED: a foreign request, a CSP error, stored data, an unexpected file, screenshots under 95% of date/time tokens, a chat stamp read as a date, or mixed-language notes in an English interface over 0.1 mean CER."); process.exit(1); }
+  if (failed) { console.error("\n[eval:ocr] FAILED: a foreign request, a CSP error, stored data, an unexpected file, screenshots under 95% of date/time tokens, or mixed-language notes in an English interface over 0.1 mean CER."); process.exit(1); }
   console.log("\n[eval:ocr] passed");
 }
 
