@@ -54,6 +54,18 @@ describe("normaliseNoteText", () => {
       expect(normaliseNoteText(kept).text).toBe(kept);
     }
   });
+  it("keeps a dd.mm date closing a text line even beside evening stamps of the same hour, so the date reaches extract", () => {
+    for (const [raw, lang] of [
+      ["School trip on 19.02\n19:03\nBring lunch\n19:05", "en"],
+      ["טיול שנתי ביום 19.02\n19:04\nאישורים עד 20.03\n19:06", "he"],
+      ["Trip on 19.02\nOk thanks 19:05\nSee you 19:07", "en"],
+      ["טיול ביום 19.02\nתודה 19:05\nנתראה 19:07", "he"],
+    ] as const) {
+      expect(normaliseNoteText(raw, lang).text).toBe(raw);
+    }
+    // The same token alone on its line is a stamp and is written as a time.
+    expect(normaliseNoteText("Hi\n19.02\n19:05\nok 19:07").text).toBe("Hi\n19:02\n19:05\nok 19:07");
+  });
   it("never labels a time as a message stamp, so a plain note's off-grid event times stay event times", () => {
     // Off-grid transport times on a school note look like chat stamps; labelling them would drop the departure from the plan.
     for (const [raw, lang] of [

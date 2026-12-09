@@ -54,6 +54,7 @@ export const maskPhones = (line: string, mark: string) =>
 
 /** A time closing a line, H:MM or H.MM (hour 0–23, minute 00–59), after other text or alone on its line. */
 const TRAILING_TIME = /(?:(?<=\S\s+)|^)([01]?\d|2[0-3])([:.])([0-5]\d)$/u;
+const LINE_END_TIME = /(?:^|\s)([01]?\d|2[0-3])[:.][0-5]\d$/u;
 const STAMP_NEAR_MINUTES = 10;
 
 /**
@@ -64,7 +65,10 @@ const STAMP_NEAR_MINUTES = 10;
  * or minutes over 12: "18.43", "19:05"), is off the five-minute grid (a
  * timetable says 17:00, 17:45) and has a second line-closing time within ten
  * minutes. A dotted time within ten minutes of an anchor is written as a time
- * ("19.02" → "19:02"), so a stamp never reaches extract as a date.
+ * ("19.02" → "19:02"), so a stamp never reaches extract as a date, but a
+ * token that may be a date ("19.02") only when it stands alone on its line or
+ * right after another time: "School trip on 19.02" keeps its date, and extract
+ * or the parent handles a stamp left date-shaped.
  * Nothing is ever labelled a message stamp: a plain note's off-grid times look
  * the same ("Bus 1 departs 07:42", "Bus 2 departs 07:48"), and an event time
  * labelled as a stamp would be lost from the plan. The parent decides.
@@ -78,7 +82,10 @@ const timeStamps = (lines: string[]) => {
     const minute = Number(m[3]);
     const offGrid = minute % 5 !== 0;
     const notDate = m[2] === ":" || minute > 12;
-    return { at: Number(m[1]) * 60 + minute, text: `${m[1]}:${m[3]}`, offGrid, notDate, anchor: notDate && offGrid };
+    // A date-shaped token ("19.02") is a stamp only alone on its line or right after another time ("17:00 19.02"); "Trip on 19.02" stays a date.
+    const before = line.slice(0, m.index).trimEnd();
+    const stampPlace = before === "" || LINE_END_TIME.test(before);
+    return { at: Number(m[1]) * 60 + minute, text: `${m[1]}:${m[3]}`, offGrid, notDate, stampPlace, anchor: notDate && offGrid };
   });
   const found = times.filter((t): t is NonNullable<typeof t> => !!t);
   const near = (a: number, b: number) => Math.abs(a - b) <= STAMP_NEAR_MINUTES;
@@ -87,6 +94,7 @@ const timeStamps = (lines: string[]) => {
   return lines.map((line, i) => {
     const t = times[i];
     if (!t || !anchors.some((a) => near(a.at, t.at))) return line;
+    if (!t.notDate && !t.stampPlace) return line;
     return t.offGrid || t.notDate ? line.replace(TRAILING_TIME, t.text) : line;
   });
 };
