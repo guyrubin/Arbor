@@ -27,6 +27,8 @@ const recipient = { uid: "recipient", email: "parent@example.test", emailVerifie
 const readmitted: string[] = [];
 const readmitQueued: string[] = [];
 let failReadmit = false;
+// Review 7: a readmit held open (a departed doc under contention, a Firestore stall).
+let readmitHold: Promise<void> | null = null;
 const store = new LocalShareStore();
 let writes: { ownerUid: string; childId: string; text?: string; uid: string; activityId?: string }[] = [];
 const source: CoParentSource = {
@@ -58,7 +60,7 @@ beforeAll(async () => {
     if (req.header("x-uid")) (req as any).user = { uid: req.header("x-uid"), email: req.header("x-email"), emailVerified: req.header("x-verified") === "true", ...(req.header("x-name") ? { name: req.header("x-name") } : {}) };
     next();
   });
-  app.use("/api", createCoParentRouter({ config: createTestConfig(), shareStore: store, source, householdPlan: { readmitAdult: async (o: string, u: string) => { if (failReadmit) throw new Error("synthetic departed-record failure"); readmitted.push(`${o}:${u}`); }, queueReadmit: async (o: string, u: string) => { readmitQueued.push(`${o}:${u}`); } } as never, requireOwnership: (req, res, next) => { if ((req as any).user?.uid !== "owner") { res.status(403).end(); return; } next(); } }));
+  app.use("/api", createCoParentRouter({ config: createTestConfig(), shareStore: store, source, householdPlan: { readmitAdult: async (o: string, u: string) => { if (readmitHold) await readmitHold; if (failReadmit) throw new Error("synthetic departed-record failure"); readmitted.push(`${o}:${u}`); }, queueReadmit: async (o: string, u: string) => { readmitQueued.push(`${o}:${u}`); } } as never, requireOwnership: (req, res, next) => { if ((req as any).user?.uid !== "owner") { res.status(403).end(); return; } next(); } }));
   await new Promise<void>((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/co-parent`;
 });
@@ -97,11 +99,31 @@ describe("free co-parent joins the existing child", () => {
     failReadmit = true;
     try {
       expect((await call(`${g.id}/accept`, { uid: "readmit-user", email: "readmit@example.test", emailVerified: true }, {})).status).toBe(200);
+      expect((await store.get(g.id))?.recipientUid).toBe("readmit-user");
+      // Review 6: the failed readmit is queued for the phone-alerts run's retry, never dropped
+      // (review 7: after the response, so the failure stays injected until it is queued).
+      await vi.waitFor(() => expect(readmitQueued).toContain("owner:readmit-user"));
     } finally { failReadmit = false; }
-    expect((await store.get(g.id))?.recipientUid).toBe("readmit-user");
     expect(readmitted.length).toBe(before);
-    // Review 6: the failed readmit is queued for the phone-alerts run's retry, never dropped.
-    expect(readmitQueued).toContain("owner:readmit-user");
+    await store.revoke(g.id, owner.uid);
+  });
+  it("H05 review 7: the accept answers before the departed-record update, which never slows it", async () => {
+    const body = { childId: "child-one", recipientEmail: "slow-readmit@example.test" };
+    const g = await (await call("invitations", owner, body)).json() as ShareGrant;
+    let release!: () => void;
+    readmitHold = new Promise<void>((resolve) => { release = resolve; });
+    try {
+      const response = await Promise.race([
+        call(`${g.id}/accept`, { uid: "slow-readmit-user", email: "slow-readmit@example.test", emailVerified: true }, {}),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("accept waited on the household plan")), 1000)),
+      ]);
+      expect(response.status).toBe(200);
+      expect((await store.get(g.id))?.recipientUid).toBe("slow-readmit-user");
+      expect(readmitted).not.toContain("owner:slow-readmit-user");
+    } finally { readmitHold = null; release(); }
+    // The readmit still runs, after the response.
+    await vi.waitFor(() => expect(readmitted).toContain("owner:slow-readmit-user"));
+    readmitted.splice(readmitted.indexOf("owner:slow-readmit-user"), 1);
     await store.revoke(g.id, owner.uid);
   });
   it("concurrent invitations reuse one active grant, so one revocation ends access", async () => {
@@ -123,7 +145,7 @@ describe("free co-parent joins the existing child", () => {
     expect(readmitted).toEqual([]);
     expect((await call(`${grant.id}/accept`, recipient, { uid: "attacker", childId: "other-child" })).status).toBe(200);
     // H05 S3: an adult invited again is live: off the owner's departed record, after the accept succeeded.
-    expect(readmitted).toEqual([`${grant.ownerUid}:${recipient.uid}`]);
+    await vi.waitFor(() => expect(readmitted).toEqual([`${grant.ownerUid}:${recipient.uid}`]));
     expect((await store.get(grant.id))?.recipientUid).toBe(recipient.uid);
     expect((await call(`${grant.id}/accept`, { ...recipient, uid: "email-reassigned-user" }, {})).status).toBe(403);
     const response = await call(`${grant.id}/workspace`);
