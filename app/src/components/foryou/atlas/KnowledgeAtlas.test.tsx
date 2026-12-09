@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
    is an anchor in the For you hash, so Back returns), then back up by the
    page's own up path. Synthetic child only. */
 
-const h = vi.hoisted(() => ({ hash: "view=atlas", composition: "desk" as "desk" | "phone", writes: 0 }));
+const h = vi.hoisted(() => ({ hash: "view=atlas", composition: "desk" as "desk" | "phone", writes: 0, kept: null as null | Record<string, number> }));
 vi.mock("../../../context/ArborContext", () => ({
   useArbor: () => ({
     childProfile: { id: "child-atlas", name: "Sam Example", gender: null, birthDate: "2023-06-01" },
@@ -19,6 +19,10 @@ vi.mock("../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLan
 vi.mock("../../../hooks/useHashQuery", () => ({ useHashQuery: () => new URLSearchParams(h.hash), goToRoute: () => {} }));
 vi.mock("../../../hooks/useObservations", () => ({ useObservations: () => [] }));
 vi.mock("../../../design/useComposition", () => ({ useComposition: () => h.composition }));
+vi.mock("../../companion/portrait/portraitRings", async (orig) => {
+  const real = await orig<typeof import("../../companion/portrait/portraitRings")>();
+  return { ...real, keptByArea: (leaves: Parameters<typeof real.keptByArea>[0]) => (h.kept ?? real.keptByArea(leaves)) as ReturnType<typeof real.keptByArea> };
+});
 
 import KnowledgeAtlas from "./KnowledgeAtlas";
 import { ATLAS_COPY } from "./atlasCopy";
@@ -61,6 +65,17 @@ describe("Knowledge map — R1", () => {
     expect(area).toContain('data-testid="atlas-open-area"');
     expect(area).toContain('href="#/development?view=area&amp;area=talking"');
     expect(area).toContain('data-testid="atlas-record"');
+    expect(area).not.toContain('data-testid="atlas-record-timeline"');
+  });
+
+  it("an area with kept records also opens its timeline, not only the area page", () => {
+    const q = follow(render("view=atlas&lens=child"), "atlas-node-area-talking");
+    h.kept = { talking: 3 };
+    try {
+      const area = render(q);
+      expect(area).toContain('data-testid="atlas-record-timeline"');
+      expect(area).toContain('href="#/development?view=area&amp;area=talking&amp;rec=timeline"');
+    } finally { h.kept = null; }
   });
 });
 

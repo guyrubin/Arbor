@@ -32,7 +32,7 @@ export interface AtlasCopy {
     regions: string; regionsHint: string; isTitle: string; isLine: Fn2; knownTitle: string; known: Fn3; drawnFrom: Fn1;
     notKnownTitle: string; notKnownSelf: string; notKnownChild: Fn1; editorial: string;
     connectsTitle: string; inCommon: Fn1; noConnects: string; doTitle: string; startWith: string; playbook: string;
-    openArea: Fn1; ask: Fn1; recordTitle: string; recordCount: Fn2; recordNone: Fn1; tracks: string; recordOpen: Fn1; knowledgeOnly: string;
+    openArea: Fn1; ask: Fn1; recordTitle: string; recordCount: Fn2; recordNone: Fn1; tracks: string; recordOpen: Fn1; recordOverTime: string; knowledgeOnly: string;
     noReadsArea: string;
   };
   r3: { title: Fn1; min: Fn1; ages: Fn2; open: string; withdrawn: string };
@@ -100,7 +100,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
       doTitle: "What you can do", startWith: "Start with this read", playbook: "Your playbook", openArea: (a) => `Open ${a} in My child`,
       ask: (d) => `Ask Arbor about ${d}`,
       recordTitle: "In My child", recordCount: (n, a) => (n === "1" ? `1 thing kept in ${a}` : `${n} things kept in ${a}`), recordNone: (a) => `Nothing kept in ${a} yet`,
-      tracks: "What the area tracks", recordOpen: (a) => `See the record in ${a}`, knowledgeOnly: "This domain holds knowledge, not records.",
+      tracks: "What the area tracks", recordOpen: (a) => `See the record in ${a}`, recordOverTime: "See it over time", knowledgeOnly: "This domain holds knowledge, not records.",
       noReadsArea: "No approved read is placed in this area yet. The area page still holds the record.",
     },
     r3: { title: (f) => `Reads in ${f}`, min: (n) => `${n} min`, ages: (a, b) => `Ages ${a}–${b}`, open: "Open", withdrawn: "That read is no longer available, so it is not shown." },
@@ -187,7 +187,7 @@ export const ATLAS_COPY: { en: AtlasCopy; he: AtlasCopy } = {
       doTitle: "מה אפשר לעשות", startWith: "להתחיל בקריאה הזו", playbook: "המדריך שלכם", openArea: (a) => `לפתוח את ${a} בילד/ה שלי`,
       ask: (d) => `לשאול את ארבור על ${d}`,
       recordTitle: "בילד/ה שלי", recordCount: (n, a) => (n === "1" ? `דבר אחד נשמר ב${a}` : `${n} דברים נשמרו ב${a}`), recordNone: (a) => `עוד לא נשמר דבר ב${a}`,
-      tracks: "מה התחום עוקב אחריו", recordOpen: (a) => `לראות את הרישום ב${a}`, knowledgeOnly: "התחום הזה מחזיק ידע, לא רישומים.",
+      tracks: "מה התחום עוקב אחריו", recordOpen: (a) => `לראות את הרישום ב${a}`, recordOverTime: "לראות לאורך זמן", knowledgeOnly: "התחום הזה מחזיק ידע, לא רישומים.",
       noReadsArea: "עוד אין קריאה מאושרת בתחום הזה. דף התחום עדיין מחזיק את הרישום.",
     },
     r3: { title: (f) => `קריאות ב${f}`, min: (n) => `${n} דק׳`, ages: (a, b) => `גילים ${a}–${b}`, open: "לפתוח", withdrawn: "הקריאה הזו כבר לא זמינה, ולכן היא לא מוצגת." },
