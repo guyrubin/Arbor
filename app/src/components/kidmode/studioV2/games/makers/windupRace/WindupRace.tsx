@@ -14,6 +14,8 @@ import { ROVER_BEARING, lerp, project, roverView, shotCamera, type Camera, type 
 import { ROVER_FRONT, ROVER_MARKS } from './windupKit';
 import { createRacerSound, type RacerSound } from './windupRaceAudio';
 import { WINDUP_RACE_COPY } from './windupRaceCopy';
+import { windupFocusStep, windupFocusTarget } from './windupFocus';
+import { useStepFocus } from '../../../missions/useStepFocus';
 import {
   CHAPTERS, MAX_CLICKS, STEP, buildPlay, daylight, dragKey, placeReached, startRun, stepRun, tension, turnsLeft, wheelAngle, wind,
   type ChapterId, type Course, type Line, type PlaceId, type RoverTune, type RunEvent, type RunEventKind, type RunState,
@@ -72,6 +74,10 @@ export interface WindupVisit {
   tune?: RoverTune;
   /** Each thing that happens on a run, as it happens (the garage names the part that did it). */
   onEvent?: (kind: RunEventKind) => void;
+  /** The host screen that shares focus with the racer (a selector for its closest ancestor, e.g.
+   *  the garage's big track): focus on the host's own bar (Back, Wind again) also moves on to the
+   *  racer's next phase. Absent: only the racer's own screen. */
+  focusScope?: string;
 }
 
 export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission?: WindupVisit }) {
@@ -94,6 +100,12 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
   const [locked, setLocked] = useState(false);
   const [finished, setFinished] = useState(false);
   const [shake, bump] = useShake();
+  // Keyboard and screen reader (wave 6): each phase hands focus to its own control, or the scene.
+  const focusRoot = useRef<HTMLElement | null>(null);
+  const placeRoot = useCallback((el: HTMLElement | null) => {
+    const scope = missionRef.current?.focusScope;
+    focusRoot.current = el && scope ? el.closest<HTMLElement>(scope) ?? el : el;
+  }, []);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null), keyRef = useRef<HTMLButtonElement | null>(null), handRef = useRef<HTMLDivElement | null>(null);
   const fxRef = useRef<PlayFxHandle | null>(null);
@@ -604,9 +616,11 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
     beginWinding();
   }, [G, beginWinding, flashToast]);
 
+  useStepFocus(focusRoot, windupFocusStep(phase, chapter, finished), windupFocusTarget(finished ? 'finished' : phase, courses[chapter].gusts.length > 0), true);
+
   if (finished) {
     return <GameShell fullBleed autoNarrate={false} worldId="windup-race" title={w.title} instruction={w.instruction}>
-      <section className="wr" data-adventure="windup-race" dir={lang === 'he' ? 'rtl' : 'ltr'}>
+      <section ref={placeRoot} className="wr" data-adventure="windup-race" dir={lang === 'he' ? 'rtl' : 'ltr'}>
         <GameFinish title={w.finish} subtitle={w.transfer} onPlayAgain={onAgain} playAgainLabel={shared.again} homeLabel={shared.home} />
       </section>
     </GameShell>;
@@ -624,10 +638,10 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
   const hearIt = `${coach.line} ${w.instruction} ${w.keys}`;
 
   return <GameShell fullBleed autoNarrate={false} worldId="windup-race" title={w.title} instruction={w.instruction} hearIt={hearIt}>
-    <section className="wr" data-adventure="windup-race" data-phase={phase} data-chapter={CHAPTERS[chapter]} data-clicks={clicks} data-line={line} data-light={light} data-gust={gusty < 0 ? 'head' : gusty > 0 ? 'tail' : undefined} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+    <section ref={placeRoot} className="wr" data-adventure="windup-race" data-phase={phase} data-chapter={CHAPTERS[chapter]} data-clicks={clicks} data-line={line} data-light={light} data-gust={gusty < 0 ? 'head' : gusty > 0 ? 'tail' : undefined} dir={lang === 'he' ? 'rtl' : 'ltr'}>
       <PlayStage id="windup-race" grade="day" shake={shake} setPiece={framed}
         world={<div className="play-layer wr-world" dir="ltr" onPointerMove={onStageMove}>
-          <canvas ref={canvasRef} className="play-layer wr-canvas" role="img" aria-label={w.scene}
+          <canvas ref={canvasRef} className="play-layer wr-canvas" role="img" aria-label={w.scene} tabIndex={-1} data-wr-scene=""
             onPointerDown={onCanvasDown} onPointerMove={moveDrag} onPointerUp={onCanvasUp} onPointerCancel={onCanvasUp} />
           <button ref={keyRef} type="button" className="wr-key" data-wr-key="" hidden={!windingNow} aria-label={fillLine(w.key, w.tension[tension(clicks)])}
             onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={event => endDrag(event, true)} onPointerCancel={event => endDrag(event, false)}

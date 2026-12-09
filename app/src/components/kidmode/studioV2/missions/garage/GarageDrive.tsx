@@ -111,6 +111,9 @@ export default function GarageDrive({ child, lang, build: bench, older, onBuild,
     const build = state.build;
     const visit: WindupVisit = {
       chapter: course.chapter, seed: course.seed, tune,
+      // Wave 6: Back and Wind again on this bar share focus with the racer, so its next phase
+      // (winding after a rest, the run after Go) takes focus on from them too.
+      focusScope: "[data-garage-drive-stage]",
       onGoal: () => { setSeenAtGoal(new Set(seen.current)); dispatch({ type: "goal" }); },
       onStop: () => dispatch({ type: "stop" }),
       onEvent: (kind) => {
