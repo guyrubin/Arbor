@@ -43,7 +43,7 @@ const phoneGroups = (run: string): number => {
   return 0;
 };
 
-/** Masks only phone-shaped runs (from a 0 or +), keeping dates, times and small numbers; also used by the server's family-plan extract redaction. */
+/** Masks only phone-shaped runs (from a 0 or +), keeping dates, times and small numbers (device only; the server's extract redaction is main's `createRedaction`). */
 export const maskPhones = (line: string, mark: string) =>
   line.replace(PHONE_RUN, (run) => {
     const k = phoneGroups(run);

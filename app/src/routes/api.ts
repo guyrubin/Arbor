@@ -73,7 +73,7 @@ import { buildGrant, type ShareStore } from "../sharing/shares.js";
 import { getStorySpec } from "../lib/heroJourneys.js";
 import { ARBOR_PROFESSIONALS, filterProfessionals } from "../services/professionals.js";
 import { Type, Modality } from "@google/genai";
-import { createHouseholdRedaction, createRedaction, redactChildNameOnly, REDACTION_DIRECTIVE, type RedactionContext } from "../server/redaction.js";
+import { createRedaction, REDACTION_DIRECTIVE, type RedactionContext } from "../server/redaction.js";
 import { runAccountDeletion, createFirestoreDeletionOps } from "../server/accountDeletion.js";
 import { screenModelOutput, screenModelOutputLexical, renderBlockedOutputMarkdown, outputClassifierEnabled, type OutputScreenVerdict } from "../safety/outputScreen.js";
 import { screenStructuredModelOutput } from "../safety/structuredOutput.js";
@@ -90,7 +90,6 @@ import { ChildErasedError } from "../families/familyService.js";
 import { createBookAssetsDocStore, createBookSheetRouter } from "../server/bookSheet.js";
 import { createPlansRouter } from "../server/plans.js";
 import { createPlanPlatesRouter, isPlatePainter } from "../server/planPlates.js";
-import { createHouseholdNameSource } from "../server/householdNames.js";
 import { createBookNarrationRouter, FirestoreNarrationChildSource, googleBookTts, localNarrationChildSource, mockBookTts } from "../server/bookNarration.js";
 import { createPlanNarrationRouter, FirestorePlanBookSource, localPlanBookSource } from "../server/planNarration.js";
 import { localBookAssetBucket } from "../server/localBookAssetBucket.js";
@@ -159,8 +158,6 @@ import { createCarerRouter } from "../server/carer.js";
 import { createVoiceClipPurger, type VoiceClipPurger } from "../server/voiceClipPurge.js";
 
 type ApiDeps = {
-  /** H05 S7: the household's children's names, for the family-plan extract's redaction (injectable for tests). */
-  householdNames?: import("../server/householdNames.js").HouseholdNameSource;
   config: ArborConfig;
   modelProvider: ModelProvider;
   memoryStore: MemoryStore;
@@ -540,9 +537,8 @@ const escalationFallbackLogged = (parsed: unknown, language: "en" | "he", req: P
   return value;
 };
 
-export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore: pushTokenStoreIn, phoneAlertSender: phoneAlertSenderIn, planDateSource: planDateSourceIn, phoneAlertsJobVerifier, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger, householdNames: householdNamesIn }: ApiDeps) => {
+export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore, consentStore, framework, entitlementStore, referralStore, counters, consultStore, adminMetrics, waitlistStore, waitlistNotifier, pushTokenStore: pushTokenStoreIn, phoneAlertSender: phoneAlertSenderIn, planDateSource: planDateSourceIn, phoneAlertsJobVerifier, sharedChildSource, companionLedgerSource, cohortMetricsStore, digestOptInStore, verifiedEmailResolver, digestEmailSender, digestJobSource, jobCallerVerifier, aiCapabilityRegistry, heroPoseSource, liveBudgetStore, opsAlerts, prepayCounter, voiceClipPurger }: ApiDeps) => {
   const router = express.Router();
-  const householdNames = householdNamesIn ?? createHouseholdNameSource(config);
   // B-AIOPS-04: activate the eval-only dark prompt candidates (none in production:
   // config/env refuses ARBOR_PROMPT_CANDIDATES when ARBOR_ENV=prod).
   applyPromptCandidates(config.promptCandidates ?? []);
@@ -2599,32 +2595,12 @@ export const createApiRouter = ({ config, modelProvider, memoryStore, shareStore
     const lang = captureLanguage(language, message);
     const budget = createRouteBudget(res, "analysis");
     try {
-      // H05 S7: every household child's name is redacted (a school note, or its
-      // photo read on the device, names siblings too), not only the one sent.
-      // A failed read keeps the client's name only; the request still runs.
-      const uid = (req as any).user?.uid as string | undefined;
-      const household = uid ? await householdNames(uid).catch(() => { logger.warn("Arbor family-plan extract: household names unavailable", { requestId: requestIdOf(req) }); return []; }) : [];
-      // The signed-in parent's own name (from the verified token) gives the
-      // family surname when the household stores first names only.
-      const parentName = (req as any).user?.name as string | undefined;
-      // The client's whole name is redacted, as createRedaction does (one
-      // literal form); createHouseholdRedaction caps the forms derived from it.
-      const named = typeof childName === "string" ? childName : undefined;
-      const privacy = createHouseholdRedaction(named, household, [parentName]);
-      // The household redaction runs on the parent's message (and today's
-      // line) only, never on Arbor's own instructions, where a short sibling
-      // or surname form ("Or", "Day", "Do") would rewrite the safety contract
-      // and the date rules. The whole prompt then gets main's named-child-only
-      // redaction, so nothing is redacted less than before.
-      const prompt = redactChildNameOnly(buildFamilyPlanExtractPrompt({
-        today: privacy.redact(todayLine(day)),
-        lines: lines.map((line) => privacy.redact(line)),
-        language: lang,
-      }), privacy.childName);
+      const prompt = buildFamilyPlanExtractPrompt({ today: todayLine(day), lines, language: lang });
+      const privacy = createRedaction(typeof childName === "string" ? childName : undefined);
       const raw = await raceWithAbort(modelProvider.generateJson({
         route: "analysis_structured",
         eligibility: { capability: "structured_text", audience: "parent", dataClasses: ["child_profile"] },
-        prompt: prompt + REDACTION_DIRECTIVE,
+        prompt: privacy.redact(prompt) + REDACTION_DIRECTIVE,
         temperature: 0.1,
         budget: budget.budget,
         promptVersion: PROMPT_VERSIONS.family_plan_extract.version,
