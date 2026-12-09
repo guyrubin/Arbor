@@ -22,8 +22,8 @@
  * only their one date.
  */
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
-import { HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, changedAtOf, dropCarriedChild, homeFirst, parseMarker, stampChild, type ScopeMarker } from "../lib/scopeHomes.js";
-import { FAMILY_PLAN_COLLECTION, isPlanDate, mergePlanWrites, type FamilyPlanDate } from "../lib/familyPlan/model.js";
+import { ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, SCOPE_MIGRATIONS_COLLECTION, changedAtOf, dropCarriedChild, homeFirst, isErased, parseErased, parseMarker, stampChild, withoutErased, type ErasedChildren, type ScopeMarker } from "../lib/scopeHomes.js";
+import { DEPARTED_ADULTS_DOC, FAMILY_PLAN_COLLECTION, departedKeysOf, isPlanDate, mergePlanWrites, parseDeparted, withoutDeparted, type DepartedAdults, type DepartingAdult, type FamilyPlanDate } from "../lib/familyPlan/model.js";
 
 export { HOUSEHOLD_PLAN_COLLECTION };
 
@@ -41,6 +41,36 @@ const markerRef = (db: Firestore, ownerUid: string): DocumentReference =>
   ownerDoc(db, ownerUid).collection(SCOPE_MIGRATIONS_COLLECTION).doc(HOUSEHOLD_PLAN_COLLECTION);
 
 const plainGet = (ref: DocumentReference) => ref.get();
+
+const erasedRef = (db: Firestore, ownerUid: string): DocumentReference =>
+  ownerDoc(db, ownerUid).collection(SCOPE_MIGRATIONS_COLLECTION).doc(ERASED_CHILDREN_DOC);
+
+/**
+ * H05 S2: the owner's erase record as a server writer applies it: every child in it, listed or
+ * not. A server erase records the child (step 1a) before it rewrites the household (1b), so a
+ * writer that reads this inside its transaction can never put an erased child back: a write
+ * that read the record before the child joined it conflicts with that write and is retried.
+ */
+export async function erasedChildrenOf(db: Firestore, ownerUid: string, tx?: Transaction): Promise<ErasedChildren> {
+  const snap = await (tx ? tx.get(erasedRef(db, ownerUid)) : plainGet(erasedRef(db, ownerUid)));
+  return parseErased(snap.exists ? snap.data() : null);
+}
+
+const departedRef = (db: Firestore, ownerUid: string): DocumentReference =>
+  ownerDoc(db, ownerUid).collection(SCOPE_MIGRATIONS_COLLECTION).doc(DEPARTED_ADULTS_DOC);
+
+/**
+ * H05 S3: the owner's departed-adults record as a server writer applies it, without the keys of
+ * `spare` (the live adult writing: their own grant was just checked, so a stale entry never
+ * strips them). Read inside the writer's transaction, a removal's record write conflicts with it
+ * and the writer is retried, so a late answer cannot put a removed adult back on the row.
+ */
+export async function departedAdultsOf(db: Firestore, ownerUid: string, tx?: Transaction, spare?: DepartingAdult): Promise<DepartedAdults> {
+  const snap = await (tx ? tx.get(departedRef(db, ownerUid)) : plainGet(departedRef(db, ownerUid)));
+  const record = parseDeparted(snap.exists ? snap.data() : null);
+  if (spare) for (const k of departedKeysOf(spare)) delete record[k];
+  return record;
+}
 
 /** The household marker: the children whose old rows are carried, and each one's watermark. */
 export async function householdMarker(db: Firestore, ownerUid: string, tx?: Transaction): Promise<ScopeMarker> {
@@ -80,17 +110,20 @@ export async function ownerChildIds(db: Firestore, ownerUid: string, first?: str
  * One date: the household row first, else the first old row of a child not yet carried
  * (`childIds` in order: the household is every child, the first wins a shared id); a
  * carried child's late old row (past its watermark, newer than the household's) wins.
+ * A child in the owner's erase record is neither looked up nor kept on the row (H05 S2); an
+ * adult on the owner's departed record (other than `spare`) is not kept on it either (H05 S3).
  */
-export async function findPlanDate(db: Firestore, ownerUid: string, childIds: string | readonly string[], dateId: string, tx?: Transaction): Promise<FoundDate> {
+export async function findPlanDate(db: Firestore, ownerUid: string, childIds: string | readonly string[], dateId: string, tx?: Transaction, spare?: DepartingAdult): Promise<FoundDate> {
   const read: Reader["get"] = tx ? (r) => tx.get(r) : plainGet;
   const ref = householdDateRef(db, ownerUid, dateId);
-  const [row, marker] = await Promise.all([read(ref), householdMarker(db, ownerUid, tx)]);
+  const [row, marker, erased, departed] = await Promise.all([read(ref), householdMarker(db, ownerUid, tx), erasedChildrenOf(db, ownerUid, tx), departedAdultsOf(db, ownerUid, tx, spare)]);
   if (row.exists && !isPlanDate(row.data())) return { item: null, ref };
   const homeRow = row.exists ? ({ ...(row.data() as FamilyPlanDate), id: dateId }) : null;
   const legacy = [];
   const complete: string[] = [];
   for (const childId of typeof childIds === "string" ? [childIds] : childIds) {
-    if (!childId) continue;
+    // An erased child's old row is never found, so never copied forward naming them (H05 S2).
+    if (!childId || isErased(erased, childId)) continue;
     const old = await read(legacyDateRef(db, ownerUid, childId, dateId));
     const data = old.exists ? old.data() : null;
     // The one id this looks up was read exactly: its absence is a fact for that id.
@@ -98,7 +131,11 @@ export async function findPlanDate(db: Firestore, ownerUid: string, childIds: st
     legacy.push({ childId, rows: isPlanDate(data) ? [{ ...(data as FamilyPlanDate), id: dateId }] : [] });
   }
   const merged = homeFirst<FamilyPlanDate>(homeRow ? [homeRow] : [], legacy, marker.children, planOpts(marker, complete));
-  return { item: merged.rows.find((r) => r.id === dateId) ?? null, ref };
+  const found = merged.rows.find((r) => r.id === dateId) ?? null;
+  // A household row not yet rewritten by the erase loses the erased child; one naming only them is not there.
+  const kept = found ? withoutErased(found, erased) : null;
+  // H05 S3: an adult on the departed record is not on the row a server writer writes (role only).
+  return { item: kept ? withoutDeparted(kept, departed) : null, ref };
 }
 
 /**

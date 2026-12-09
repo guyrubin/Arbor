@@ -9,7 +9,9 @@ import { lanes } from "../../lib/familyPlan/week";
 import { familyPlanCopy } from "../familyPlan/familyPlanCopy";
 import { adultInitial, adultLabel } from "../familyPlan/format";
 import { localized } from "../../lib/routines";
-import { routineIdOfPlan } from "../../lib/routineTemplates";
+import { routineIdOfPlan, routineTemplatesForAge } from "../../lib/routineTemplates";
+import { ageMonthsFromProfile } from "../../lib/childAge";
+import { routeHash } from "../../lib/routes";
 import { ROUTINES } from "../../lib/routines";
 import { programPageModel } from "../../lib/programPage";
 import { validEnrolments, type ProgramEnrolment } from "../../lib/programs/enrolment";
@@ -75,7 +77,7 @@ export function routinePlanTitle(plan: ActionPlan, lang: "en" | "he"): string {
 /** Opens a routine plan's run board (the one place its steps tick) over the page. */
 export function useRoutineBoard(lang: "en" | "he") {
   const [planId, setPlanId] = useState<string | null>(null);
-  const { actionPlans = [] } = useArbor();
+  const { actionPlans = [], childProfile } = useArbor();
   const plan = actionPlans.find((p) => p.id === planId) ?? null;
   const compact = useCompactSurface();
   const Surface = compact ? Sheet : Modal;
@@ -86,7 +88,19 @@ export function useRoutineBoard(lang: "en" | "he") {
       </div>
     </Surface>
   ) : null;
-  return { open: (id: string) => setPlanId(id), node };
+  // V15 lane B2: a ready-made routine has ONE object, its sheet at #/practice?routine=<id>
+  // (the catalog opens it from the address, same id, selection and return). Only a
+  // routine with no template (made from an answer, or not offered at this age) runs here.
+  const open = (id: string) => {
+    const target = actionPlans.find((p) => p.id === id);
+    const rid = target ? routineIdOfPlan(target) : null;
+    const offered = rid !== null && routineTemplatesForAge(ageMonthsFromProfile(childProfile)).some((r) => r.id === rid);
+    if (offered) {
+      try { window.location.replace(`#${routeHash("practice", { routine: rid })}`); return; } catch { /* no address: the sheet below */ }
+    }
+    setPlanId(id);
+  };
+  return { open, node };
 }
 
 export default function TogetherFrame({ tab, cards, aiAction, lede, more }: {

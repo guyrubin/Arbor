@@ -36,6 +36,8 @@ so the web app's relative `/api/*` calls are rewritten to an absolute base:
 # Build the web app pointed at the prod API, then copy into the native projects:
 VITE_API_BASE=https://arborparentingapp.com npm run build
 npx cap sync                 # copies dist/ + plugins into ios/ and android/
+                             # (H05: the on-device note reader is web only; a native build and the
+                             #  capacitor:copy:after hook keep dist/assets/ocr out of both apps, ADR 0008)
 
 npx cap open android         # opens Android Studio  (works on Windows/macOS/Linux)
 npx cap open ios             # opens Xcode           (macOS only)

@@ -77,37 +77,41 @@ export function YesSteps({ item, c, lang, meUid }: { item: FamilyPlanDate; c: Fa
 }
 
 /** A history line starts with its actor; the line itself starts with a capital (EN "You asked Yoav"). */
-function historyLine(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCopy, lang: Lang, meUid: string, plan: FamilyPlanApi): string {
+export function historyLine(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCopy, lang: Lang, meUid: string, plan: FamilyPlanApi): string {
   const line = historyText(h, item, c, lang, meUid, plan);
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 function historyText(h: FamilyPlanHistory, item: FamilyPlanDate, c: FamilyPlanCopy, lang: Lang, meUid: string, plan: FamilyPlanApi): string {
-  const who = (uid?: string) => {
-    if (!uid) return "";
+  const who = (uid?: string, role?: FamilyPlanHistory["byRole"]) => {
+    // H05 S3: an adult who left keeps only the role on the line ("a co-parent took it").
+    if (!uid) return role === "carer" ? c.formerCarer : role === "co_parent" ? c.formerCoParent : "";
     const adult = plan.roster.adults.find((a) => a.uid === uid) ?? (item.holder?.uid === uid ? item.holder : null) ?? (item.request?.toUid === uid ? { uid, email: item.request.toEmail } : null);
     return adult ? adultLabel(adult, meUid, c, true) : c.coParent;
   };
   const old = h.date ? whenLabel({ date: h.date, time: h.time }, lang) : "";
   switch (h.kind) {
-    case "added": return c.history.added(who(h.by));
-    case "asked": return c.history.asked(who(h.by), who(h.who));
-    case "took": return c.history.took(who(h.by));
-    case "accepted": return c.history.accepted(who(h.by), c.versionLabel(h.version ?? item.version));
-    case "declined": return c.history.declined(who(h.by));
+    case "added": return c.history.added(who(h.by, h.byRole));
+    case "asked": return c.history.asked(who(h.by, h.byRole), who(h.who, h.whoRole));
+    case "took": return c.history.took(who(h.by, h.byRole));
+    case "accepted": return c.history.accepted(who(h.by, h.byRole), c.versionLabel(h.version ?? item.version));
+    case "declined": return c.history.declined(who(h.by, h.byRole));
     case "changed": return c.history.changed(old);
     case "reminder_stopped": return c.history.reminder_stopped(old);
     // H06: a withdrawn ask names who withdrew it and from whom; a closed-by-change line has no actor.
-    case "request_closed": return h.by && h.who ? c.historyWithdrawn(who(h.by), who(h.who)) : c.history.request_closed;
-    case "prep_added": return c.history.prep_added(who(h.by));
-    case "done": return c.history.done(who(h.by));
-    case "cancelled": return c.history.cancelled(who(h.by));
-    case "edited": return c.history.edited(who(h.by));
+    case "request_closed": return (h.by || h.byRole) && (h.who || h.whoRole) ? c.historyWithdrawn(who(h.by, h.byRole), who(h.who, h.whoRole)) : c.history.request_closed;
+    case "prep_added": return c.history.prep_added(who(h.by, h.byRole));
+    case "done": return c.history.done(who(h.by, h.byRole));
+    case "cancelled": return c.history.cancelled(who(h.by, h.byRole));
+    case "edited": return c.history.edited(who(h.by, h.byRole));
+    case "left": return c.history.left;
+    // A kind a newer server writes that this build does not know: no line, never a crash.
+    default: return "";
   }
 }
 
 /** One date, prepared and closed: who has it, what to prepare, the message line, the history. */
-export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar }: { item: FamilyPlanDate | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onAsk: (id: string) => void; onCalendar: (items: FamilyPlanDate[]) => void }) {
+export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar, onBoard, boardLabel }: { item: FamilyPlanDate | null; onClose: () => void; plan: FamilyPlanApi; lang: Lang; c: FamilyPlanCopy; onAsk: (id: string) => void; onCalendar: (items: FamilyPlanDate[]) => void; /** V15 B4: the same date on the coordination board (absent when the sheet opened from the board). */ onBoard?: (id: string) => void; boardLabel?: string }) {
   const [prepText, setPrepText] = useState("");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: "", kind: "event", date: "", time: "" });
@@ -201,6 +205,7 @@ export function DateSheet({ item, onClose, plan, lang, c, onAsk, onCalendar }: {
           ))}
         </ol>
         <span className="small">{c.historyKeeps}</span>
+        {onBoard && boardLabel && <button type="button" className="ds-link" style={{ minHeight: 44, alignSelf: "flex-start" }} onClick={() => onBoard(item.id)} data-testid="family-plan-see-board">{boardLabel}</button>}
       </section>
 
       {plan.error && <p role="alert" className="fp-err">{c.saveError}</p>}

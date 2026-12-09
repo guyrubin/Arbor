@@ -4,6 +4,7 @@ import { useLanguage } from "../../../context/LanguageContext";
 import { useNoticeActions } from "../../../hooks/useNoticeActions";
 import { DOMAIN_IDS, domainShortName, type DomainId } from "../../../lib/domains/registry";
 import { fmtDayV10 as fmtDay } from "../../../lib/formatDate";
+import { useAskAbout } from "../../coach/objects/askAbout";
 import { milestoneText } from "../../../lib/milestoneData";
 import { milestoneAgeLine } from "../../../lib/milestoneAgeLine";
 import { openNoticeDetail } from "../../../lib/noticeNavigation";
@@ -101,9 +102,10 @@ export interface LeafSourceProps {
  * them removed, each with Undo. A word or a note is changed where it lives.
  */
 export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen, onDone, onAsk }: LeafSourceProps) {
-  const { childProfile, milestones, behaviorLogs, openCaptureSheet, deleteLog, restoreLog, fileMomentOnShelf, restoreMilestone, seedCoach } = useArbor();
+  const { childProfile, milestones, behaviorLogs, openCaptureSheet, deleteLog, restoreLog, fileMomentOnShelf, restoreMilestone } = useArbor();
   const { t, uiLang } = useLanguage();
   const notices = useNoticeActions();
+  const askAbout = useAskAbout();
   const lang = uiLang === "he" ? "he" : "en";
   const gender = childProfile.gender ?? null;
   const [moving, setMoving] = useState(false);
@@ -140,7 +142,9 @@ export default function LeafSource({ leaf, siblings, name, copy, onBack, onOpen,
   const askDraft = askRecordDraft(copy.askRecordDraft, fmtDay(leaf.at, lang), story.words);
   const ask = () => {
     if (!askDraft) return;
-    const open = () => seedCoach?.({ prompt: askDraft, source: "leaf-source" });
+    // V15 context-in: the composer shows "About: <day> · <words>" (removable), the draft is unchanged.
+    const label = story.words ? `${fmtDay(leaf.at, lang).replace(/[\u2066-\u2069]/g, "")} · ${story.words.trim()}` : fmtDay(leaf.at, lang);
+    const open = () => askAbout({ kind: "record", id: leaf.id, area: leaf.domain, label }, askDraft, "leaf-source");
     if (onAsk) onAsk(open); else open();
   };
 

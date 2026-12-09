@@ -175,6 +175,7 @@ describe("/api/council lens sub-deadline (B-AIOPS-07)", () => {
     expect(status).toBe(504);
     expect(body).toEqual({
       error: "Arbor is taking longer than usual",
+      code: "deadline",
       details: "Nothing is wrong with your question — the answer just took too long to prepare. Please try again in a moment.",
     });
     expect(ms).toBeLessThan(COACH_BUDGET_MS);

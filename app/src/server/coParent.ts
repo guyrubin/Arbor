@@ -2,6 +2,8 @@ import express from "express";
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Transaction, type DocumentReference } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
+import type { HouseholdPlanLifecycle } from "./householdPlanLifecycle.js";
+import { logger } from "./logger.js";
 import { buildGrant, canAcceptCoParent, type ShareGrant, type ShareStore } from "../sharing/shares.js";
 import type { CoParentWorkspace, CoParentActivity, CoParentActivitySelection } from "../sharing/coParentTypes.js";
 import { buildMomentLog } from "../content/behaviorTaxonomy.js";
@@ -146,7 +148,7 @@ export class FirestoreCoParentSource implements CoParentSource {
   async completeActivity(g: ShareGrant, actor: Identity, id: string) { await this.mutate(g, actor, "activity", "", id); }
 }
 
-export function createCoParentRouter(deps: { config: ArborConfig; shareStore: ShareStore; requireOwnership: express.RequestHandler; source?: CoParentSource }) {
+export function createCoParentRouter(deps: { config: ArborConfig; shareStore: ShareStore; requireOwnership: express.RequestHandler; source?: CoParentSource; householdPlan?: HouseholdPlanLifecycle }) {
   const router = express.Router();
   const source = deps.source ?? (deps.config.memoryAdapter === "firestore" ? new FirestoreCoParentSource(deps.config) : null);
   const identity = (req: express.Request): Identity => {
@@ -219,6 +221,27 @@ export function createCoParentRouter(deps: { config: ArborConfig; shareStore: Sh
       const grant = await deps.shareStore.acceptCoParent(req.params.grantId, actor.uid, actor.email);
       if (!grant) { res.status(403).json({ error: "access_ended" }); return; }
       res.json(grant);
+      // H05 S3: an adult who left this household and is invited again is live once more: off the
+      // owner's departed record, only AFTER the accept succeeded and AFTER the response, best effort
+      // (the accept never waits on or fails with the plan). A removal racing this accept reads the
+      // live grant in its own transaction (removeAdult spareLive), so the order cannot leave them
+      // recorded departed; a failed readmit is queued for the phone-alerts run's retry.
+      const lifecycle = deps.householdPlan;
+      if (lifecycle && grant.ownerUid) {
+        void (async () => {
+          try {
+            await lifecycle.readmitAdult(grant.ownerUid, actor.uid);
+          } catch (err: any) {
+            // Queued for the phone-alerts run's retry: otherwise every owner write would strip a live adult.
+            try {
+              await lifecycle.queueReadmit(grant.ownerUid, actor.uid);
+              logger.warn("Co-parent accept: departed record not updated (readmit queued)", { errorMessage: err?.message });
+            } catch (queueErr: any) {
+              logger.error("Co-parent accept: departed record not updated and the readmit could not be queued", undefined, { errorMessage: err?.message, queueErrorMessage: queueErr?.message });
+            }
+          }
+        })();
+      }
     } catch { res.status(503).json({ error: "sharing_unavailable" }); }
   });
   router.use("/co-parent/:grantId/workspace", async (req, res, next) => {

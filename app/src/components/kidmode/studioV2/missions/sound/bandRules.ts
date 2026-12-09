@@ -54,6 +54,9 @@ export interface BandState {
   take: number;
   /** The piece the child touched last (its line), or null. */
   last: { layer: BandLayer; on: boolean } | null;
+  /** A mix brought back from earlier in this app session (bandResume) waits, silent, for the
+   *  child's own tap: nothing auto-plays on opening. Any tap in the build clears it. */
+  held?: boolean;
 }
 
 export type BandAction =
@@ -88,12 +91,12 @@ export function bandReduce(state: BandState, action: BandAction): BandState {
       if (s !== "build" || !BAND_LAYERS.includes(action.layer)) return state;
       const was = state.on.includes(action.layer);
       const on = BAND_LAYERS.filter((l) => (l === action.layer ? !was : state.on.includes(l)));
-      return { ...state, on, last: { layer: action.layer, on: !was } };
+      return { ...state, on, last: { layer: action.layer, on: !was }, held: false };
     }
     case "perform":
       // The first time, the tune is back with three pieces; a remix may play any pieces at all.
-      if (s === "build" && (bandReady(state.on) || (state.remix && state.on.length > 0))) return { ...state, stage: "perform", take: state.take + 1, last: null };
-      if (s === "finish") return { ...state, stage: "perform", take: state.take + 1, last: null };
+      if (s === "build" && (bandReady(state.on) || (state.remix && state.on.length > 0))) return { ...state, stage: "perform", take: state.take + 1, last: null, held: false };
+      if (s === "finish") return { ...state, stage: "perform", take: state.take + 1, last: null, held: false };
       return state;
     case "end": return s === "perform" ? { ...state, stage: "finish", remix: true } : state;
     case "remix": return s === "finish" ? { ...state, stage: "build", remix: true, last: null } : state;
@@ -101,10 +104,45 @@ export function bandReduce(state: BandState, action: BandAction): BandState {
       if (s !== "build" || !state.remix) return state;
       const tunes = bandTunes(action.own);
       const at = tunes.indexOf(state.tune);
-      return { ...state, tune: tunes[(at + 1) % tunes.length], last: null };
+      return { ...state, tune: tunes[(at + 1) % tunes.length], last: null, held: false };
     }
   }
 }
+
+/* ---------- the session mix (memory only) ---------- */
+
+/** The child's last mix: the pieces playing, the tune, and whether the tune was already played
+ *  for the band (then the build reopens as a remix). */
+export interface BandMix { on: readonly BandLayer[]; tune: BandTune; remix: boolean }
+
+/** In memory, for the rest of this app session only (this page; a reload forgets it). No storage,
+ *  no record, no schema: coming back to the band in the same session finds the mix as it was left.
+ *  Keyed by child, so another child never finds it. Nothing here is a saved creation. */
+const mixes = new Map<string, BandMix>();
+
+/** Remember the mix as it stands (called on every change while the band is open). A first build
+ *  with nothing on is forgotten (the next visit starts at the invite). */
+export function bandKeepMix(childId: string, state: Pick<BandState, "on" | "tune" | "remix">): void {
+  if (!childId) return;
+  const on = BAND_LAYERS.filter((l) => state.on.includes(l));
+  if (!state.remix && on.length === 0) { mixes.delete(childId); return; }
+  mixes.set(childId, { on, tune: bandTunes(true).includes(state.tune) ? state.tune : "valley", remix: !!state.remix });
+}
+
+/** This child's mix from earlier in this session, or null. */
+export function bandMixFor(childId: string): BandMix | null {
+  const mix = childId ? mixes.get(childId) : undefined;
+  return mix ? { on: [...mix.on], tune: mix.tune, remix: mix.remix } : null;
+}
+
+/** Where the band opens: the invite, or (with a mix from earlier this session) straight back in
+ *  the build with that mix, silent until the child taps (held). */
+export function bandResume(mix: BandMix | null): BandState {
+  if (!mix) return bandStart();
+  return { stage: "build", on: BAND_LAYERS.filter((l) => mix.on.includes(l)), tune: mix.tune, remix: mix.remix, take: 0, last: null, held: true };
+}
+
+export function resetBandMixesForTests(): void { mixes.clear(); }
 
 /** A kept melody that went away (another child, a refused read) leaves "my tune" for the valley's. */
 export function bandTuneFor(tune: BandTune, own: boolean): BandTune {

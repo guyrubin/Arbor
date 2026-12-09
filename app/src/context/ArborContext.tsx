@@ -193,6 +193,7 @@ import { attachmentMetadata, parseCompanionAttachments, type ComposerAttachment,
 import { requestCompanionConversation } from "../lib/companionConversation";
 import { councilConversation } from "../lib/councilConversation";
 import { forgetMomentAttempt, readMomentAttempt, rememberMomentAttempt } from "../lib/momentRetryStore";
+import { askAboutCandidates, learnConnectedCandidates, type AskAbout } from "../components/coach/objects/askAbout";
 
 export type ChatMessage = {
   attachments?: AttachmentReceipt[];
@@ -228,6 +229,8 @@ export type ChatMessage = {
   question?: string;
   /** H12 · D3: the server marked this answer a governed Right-now answer (X-Arbor-Answer-Kind). */
   answerKind?: "right_now";
+  /** V15 context-in: on a USER turn, the object the question was asked about (the composer's About chip). */
+  about?: AskAbout;
 };
 export type ChatResponsePayload = { attachmentContext?: AttachmentContext; text: string; memoryReviewItems?: MemoryReviewItem[]; contract?: CoachContract; council?: CouncilTake[] };
 export type Conversation = { topicId?: string; id: string; title: string; messages: ChatMessage[]; updatedAt: string };
@@ -388,8 +391,13 @@ function useArborState() {
    * scholar frame passes one; callers that respect the parent's current lens
    * omit it). `source` tags where the seed came from for telemetry.
    */
-  const seedCoach = (opts: { prompt?: string; lens?: string; source?: string }) => {
+  // V15 context-in: the object the next question is about (the composer's
+  // removable "About" chip, components/coach/objects/askAbout useAskAbout).
+  // Display + grounding only; set by seedCoach, consumed by a sent question.
+  const [askAbout, setAskAbout] = useState<AskAbout | null>(null);
+  const seedCoach = (opts: { prompt?: string; lens?: string; source?: string; about?: AskAbout | null }) => {
     if (activeConversationId && conversationTopicRef.current !== activeFamilyTopic?.id) newConversation();
+    setAskAbout(opts.about ?? null);
     if (opts.prompt !== undefined) setChatInput(current => current.trim() && current.trim() !== opts.prompt?.trim() ? `${current}\n\n${opts.prompt}` : opts.prompt ?? current);
     if (opts.lens) setSelectedLens(opts.lens);
     requestCompanionConversation({ source: opts.source });
@@ -974,6 +982,7 @@ function useArborState() {
     setChatInput("");
     setApiError(null);
     setChatStreamStatus(null);
+    setAskAbout(null);
   };
   // Explicit topic choices end the current thread. Opening history below uses
   // the raw selector so the saved conversation remains readable as recorded.
@@ -1224,6 +1233,8 @@ function useArborState() {
       } else if (eventName === "done") {
         finalPayload = data as ChatResponsePayload;
       } else if (eventName === "error") {
+        // V15 UX-05: a streamed deadline is the same timeout as the 504 JSON path.
+        if (data?.code === "deadline") throw new ApiError(data.details || data.error || "Streaming chat failed", 504);
         throw new Error(data.details || data.error || "Streaming chat failed");
       }
     };
@@ -1288,6 +1299,10 @@ function useArborState() {
 
     const sentDraft = !customPrompt ? chatInput : "";
     if (!customPrompt) setChatInput("");
+    // V15 context-in: a typed question consumes the About chip (restored with the draft on failure).
+    const sentAbout = !customPrompt ? askAbout : null;
+    if (sentAbout) setAskAbout(null);
+    const restoreAbout = () => { if (sentAbout) setAskAbout((current) => current ?? sentAbout); };
     setApiError(null);
     setApiErrorStatus(null);
     setChatStreamStatus(t("coach.status.connecting"));
@@ -1302,7 +1317,9 @@ function useArborState() {
     // thread already ends with this exact question, so Retry never re-appends.
     setChatMessages((prev) =>
       appendChatAck((() => {
-        const next = appendChatUser(prev, promptValue, selectedLens, opts?.displayText, activeFamilyTopic?.id);
+        const appended = appendChatUser(prev, promptValue, selectedLens, opts?.displayText, activeFamilyTopic?.id);
+        // V15 context-in: the turn remembers what it was asked about (the composer's chip).
+        const next = sentAbout && appended !== prev && !customPrompt ? [...appended.slice(0, -1), { ...appended[appended.length - 1], about: sentAbout }] : appended;
         if (!attachments.length) return next;
         return [...next.slice(0, -1), { ...next[next.length - 1], attachments: attachmentMetadata(attachments) }];
       })(), t("coach.ack"), selectedLens),
@@ -1327,6 +1344,14 @@ function useArborState() {
           scholarLens: selectedLens || "Integrated Balanced",
           language: getAiLanguage(),
           ...(isArborPaused() ? { paused: true } : {}),
+          // V15 AI-02: existing objects this answer may point to (the About
+          // chip's object and what connects to the matched read). Untrusted
+          // here; the server re-validates every one into its turn catalog.
+          ...(() => {
+            const match = attachments.length ? undefined : matchLearnCards(LEARN_CARDS, { concerns: concernsForBehaviors([promptValue]), ageYears: ageYearsFromProfile(childProfile) }, 1)[0];
+            const objectContext = attachments.length ? [] : [...askAboutCandidates(sentAbout), ...learnConnectedCandidates(match?.id)].slice(0, 6);
+            return objectContext.length ? { objectContext } : {};
+          })(),
           // LL-A9 — Learn Library grounding: attach the catalogue read that
           // matches this question (EN fields; the model localizes per the
           // language directive). Server sanitizes + caps; absent when no match.
@@ -1372,6 +1397,7 @@ function useArborState() {
         // inline instead of an error.
         if (res.status === 402) {
           if (sentDraft) setChatInput(current => current.trim() ? current : sentDraft);
+          restoreAbout();
           // H12 (board AB-Plus, "Calm, never a wall"): after the trial an
           // everyday question gets the calm card in the thread — the question
           // kept, a door to plans, to keeping it as a moment, and to the free
@@ -1427,6 +1453,7 @@ function useArborState() {
       if (!isCurrent()) return false;
       if (err.name === "AbortError") {
         if (sentDraft) setChatInput(current => current.trim() ? current : sentDraft);
+        restoreAbout();
         // ASK-8: keep any screened partial prose (parity with the voice loop);
         // an ack-only bubble is dropped so no placeholder survives the stop.
         // No cancel bubble is appended — a stop is the parent's own action,
@@ -1439,6 +1466,7 @@ function useArborState() {
       // is appended, so no Firestore/index/provider internals ever land in a
       // stressed parent's thread or in the persisted conversation.
       if (sentDraft) setChatInput(current => current.trim() ? current : sentDraft);
+      restoreAbout();
       setApiErrorStatus(err instanceof ApiError ? err.status : null);
       setApiError(err.message || "An exception occurred while connecting to Arbor services.");
       setChatMessages((prev) => abortChatStream(prev));
@@ -2226,6 +2254,8 @@ function useArborState() {
     closeHardMomentNow,
     askHardMomentRef,
     setAskHardMomentRef,
+    askAbout,
+    setAskAbout,
     selectedLens,
     setSelectedLens: chooseLens,
     chatInput,

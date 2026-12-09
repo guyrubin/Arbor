@@ -143,7 +143,10 @@ for (const lang of ["en", "he"] as const) describe(`V15 IA-04 · a routine step,
     el.props.onClick();
     expect(h.seeds).toHaveLength(1);
     const seed = h.seeds[0];
-    expect(Object.keys(seed).sort()).toEqual(["prompt", "source"]);
+    // V15 context-in: the seed also carries the composer's removable "About" chip (display + grounding, never a send).
+    expect(Object.keys(seed).sort()).toEqual(["about", "prompt", "source"]);
+    expect(seed.about).toMatchObject({ kind: "routine", id: "potty", step: 2 });
+    expect((seed.about as { label: string }).label).toContain(routine.title[lang]);
     expect(seed).not.toHaveProperty("send");
     expect(seed.prompt).toContain(routine.title[lang]);
     expect(seed.prompt).toContain("Wash hands");

@@ -45,13 +45,20 @@ import { createProgramPilotRouter } from "./programPilotRoute.js";
  * (popup iframe + token endpoints), Firestore, and the Gemini Live direct
  * browser session (HTTPS + WSS). Local dev keeps CSP off because the Vite dev
  * middleware injects inline/eval scripts and a websocket.
+ *
+ * H05 (ADR 0008): 'wasm-unsafe-eval' lets the on-device note reader compile
+ * its self-hosted WebAssembly (tesseract core under /assets/ocr/<version>/,
+ * loaded in a dedicated worker whose CSP comes from its own script response).
+ * It allows WebAssembly compilation only, never JavaScript eval: no
+ * 'unsafe-eval', and connect-src gains no origin (the worker fetches only
+ * Arbor's own /assets/ocr/ files).
  */
-const cspDirectives = () => ({
+export const cspDirectives = () => ({
   defaultSrc: ["'self'"],
   baseUri: ["'self'"],
   objectSrc: ["'none'"],
   frameAncestors: ["'self'"],
-  scriptSrc: ["'self'", "https://apis.google.com"],
+  scriptSrc: ["'self'", "'wasm-unsafe-eval'", "https://apis.google.com"],
   // B-SHELL-24: every font is self-hosted (/fonts), so no Google Fonts origin is allowed.
   styleSrc: ["'self'", "'unsafe-inline'"],
   fontSrc: ["'self'", "data:"],

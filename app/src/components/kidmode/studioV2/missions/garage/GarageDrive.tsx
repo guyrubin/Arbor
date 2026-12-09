@@ -5,7 +5,7 @@
  *  (only what really happened), and the child may change ONE part and drive again, drive the
  *  same build again, or go back to the garage. Leaving mid-run unmounts the racer (loop, timers
  *  and sound stop). No score, time or record: the build stays the garage's session draft. */
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, RotateCw } from "lucide-react";
 import type { AgedChild } from "../../../../../lib/age/forChild";
 import { STUDIO3_CAST, STUDIO3_GARAGE } from "../../../../../lib/studio3Art";
@@ -20,6 +20,7 @@ import {
   garageDriveCourse, garageDriveReduce, garageDriveStart, garageDriveSummary, garageImproveChoices, garageLiveLine, garageTune,
   type GarageDriveState, type GarageImprove, type GarageLiveLine, type GaragePart,
 } from "./garageDriveRules";
+import { useReturnFocus, useStepFocus } from "../useStepFocus";
 import "../../studioGame.css";
 import "./garageDrive.css";
 
@@ -91,6 +92,15 @@ export default function GarageDrive({ child, lang, build: bench, older, onBuild,
   const arrived = state.stage === "arrival";
   useGameVoice({ childId: child?.id ?? "", lang, text: arrived ? [c.arrival, ...(readBack.length ? readBack : [c.plain])] : "", cueKey: `garage-drive:${state.round}:${state.stage}`, enabled: arrived });
 
+  // Keyboard and screen reader: each new stage (and each fresh drive) puts focus on its own
+  // control — on the track the way back (the one control that stays while the racer's own buttons
+  // come and go with its phases), Wind again at rest, Drive again at the flower — never on the page
+  // body. Also on arrival from the garage bench, whose door this screen replaced.
+  // Closed: focus goes back to the door in the room that opened it.
+  useReturnFocus("[data-garage-track]");
+  const rootRef = useRef<HTMLElement | null>(null);
+  useStepFocus(rootRef, `${state.stage}:${state.round}`, state.stage === "rest" ? "[data-garage-drive-wind]" : state.stage === "arrival" ? "[data-garage-drive-again]" : "[data-garage-drive-leave]", true);
+
   const leaveButton = (extra = "") => <button type="button" className={`studio-game-button-v2 garage-drive__leave${extra}`} data-garage-drive-leave="" onClick={() => dispatch({ type: "leave" })}>
     <ArrowLeft size={18} aria-hidden="true" className="garage-drive__back-icon" />{c.backToGarage}
   </button>;
@@ -113,7 +123,7 @@ export default function GarageDrive({ child, lang, build: bench, older, onBuild,
     // At rest the way on (Wind again) always shows; a slide back down the ramp says why it stopped.
     const resting = state.stage === "rest";
     const strip = resting ? (live === "steep" ? c.live.steep : c.rest) : live ? c.live[live] : hint ? opening : null;
-    return <div className="studio-game-view studio-game-view--play garage-drive garage-drive--track" data-garage-drive-stage={state.stage} data-garage-drive-chapter={course.chapter} data-garage-drive-build={`${build.wheels}:${build.winds}:${build.addon}`} role="region" aria-label={c.title} dir={dir}>
+    return <div ref={rootRef as RefObject<HTMLDivElement>} className="studio-game-view studio-game-view--play garage-drive garage-drive--track" data-garage-drive-stage={state.stage} data-garage-drive-chapter={course.chapter} data-garage-drive-build={`${build.wheels}:${build.winds}:${build.addon}`} role="region" aria-label={c.title} dir={dir}>
       <div className="studio-game-view__mechanic">
         <WindupRound key={state.round} onAgain={noop} mission={visit} />
       </div>
@@ -130,7 +140,7 @@ export default function GarageDrive({ child, lang, build: bench, older, onBuild,
 
   const plate = STUDIO3_GARAGE.plate;
   const choices: GarageImprove[] = garageImproveChoices(state.build, older);
-  return <section className="studio-game-view garage-drive" data-garage-drive-stage={state.stage} data-garage-drive-build={`${state.build.wheels}:${state.build.winds}:${state.build.addon}`} aria-label={c.title} dir={dir}>
+  return <section ref={rootRef} className="studio-game-view garage-drive" data-garage-drive-stage={state.stage} data-garage-drive-build={`${state.build.wheels}:${state.build.winds}:${state.build.addon}`} aria-label={c.title} dir={dir}>
     <div className="studio-game-view__environment" aria-hidden="true"><img src={plate.src800} alt="" draggable={false} decoding="async" /></div>
     <div className="studio-game-card studio-game-card--result">
       <div className="studio-game-card__window garage-drive-scene" dir="ltr" role="img" aria-label={c.sceneArrival}>

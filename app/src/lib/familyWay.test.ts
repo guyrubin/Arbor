@@ -165,7 +165,8 @@ describe("B-PLAY-21 · where it lives: export holds both, account deletion remov
     const rules = readFileSync(path.join(REPO, "firestore.rules"), "utf8");
     expect(rules).toMatch(/function isOwner\(userId\) \{\s*return signedIn\(\) && request\.auth\.uid == userId;/);
     // The open account match excludes familyWay, which has its own strict match.
-    expect(rules).toMatch(/match \/\{top\}\/\{rest=\*\*\} \{\s*allow read, write: if isOwner\(userId\) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads';/);
+    const excluded = "isOwner\\(userId\\) && top != 'children' && top != 'familyWay' && top != 'calendarFeed' && top != 'parentLearnReads'";
+    expect(rules).toMatch(new RegExp(`match /\\{top\\}/\\{rest=\\*\\*\\} \\{\\s*allow read: if ${excluded};\\s*allow write: if ${excluded}\\s*&& noServerGroup\\(request\\.path\\);`));
     expect(rules).toMatch(/match \/familyWay\/\{docId\} \{\s*allow read, delete: if isOwner\(userId\);\s*allow create, update: if isOwner\(userId\) && docId == 'current' && validFamilyWay\(\);/);
     expect(rules).toContain("d.keys().hasOnly(['charter', 'lens', 'updatedAt'])");
   });
@@ -181,7 +182,10 @@ describe("B-PLAY-21 · where it lives: export holds both, account deletion remov
 
   it("account deletion removes both: the recursive users/{uid} delete and the arbor.* device wipe", () => {
     const deletion = readFileSync(path.join(SRC, "server", "accountDeletion.ts"), "utf8");
-    expect(deletion).toContain("await db.recursiveDelete(db.doc(`users/${uid}`));");
+    expect(deletion).toContain("const userRef = db.doc(`users/${uid}`);");
+    expect(deletion).toContain("await db.recursiveDelete(userRef);");
+    // OWN-1: when a child profile's ownership cannot be decided, every other subcollection (familyWay included) still goes.
+    expect(deletion).toMatch(/if \(sub\.id !== "children"\) \{\s*await db\.recursiveDelete\(sub\);/);
     for (const key of [FAMILY_CHARTER_KEY, LENS_KEY, FAMILY_WAY_STAMP_KEY]) expect(key.startsWith("arbor.")).toBe(true);
   });
 

@@ -25,6 +25,8 @@ const fx = vi.hoisted(() => ({
   failCollection: "",
   serverErase: "ok" as "ok" | "offline",
   erased: { memoryEvents: 0, shares: 0, consents: 0, consultRequests: 0 },
+  /** H05 S2: what the server erase reports it did to the household plan (absent: not reached). */
+  familyPlan: null as null | { householdPlanDates: number; legacyPlanDates: number },
   /** Owned Storage objects actually written for the fixture child (and sibling). */
   objects: new Set<string>(),
   firebaseEnabled: true,
@@ -110,6 +112,7 @@ vi.mock("./api", () => ({
       return {
         erased: { ...fx.erased, storageFiles: photos + books },
         storage: { photos, books },
+        ...(fx.familyPlan ? { familyPlan: fx.familyPlan } : {}),
         childId,
         erasedAt: "t",
       };
@@ -135,7 +138,7 @@ vi.mock("./bookAssetExport", () => ({
   }),
 }));
 
-import { CHILD_SUBCOLLECTIONS, eraseEverything, exportChildData } from "./childData";
+import { CHILD_SUBCOLLECTIONS, HOUSEHOLD_PLAN_EXPORT_SCOPE, eraseEverything, exportChildData, mergeServerPlanSinks } from "./childData";
 import { childSinkIds, erasedRecordCount, OTHER_CHILD_SINKS, subcollectionSinkId } from "./childDataSinks";
 import { receiptFinished } from "./pendingErase";
 import { parseErased } from "./scopeHomes";
@@ -302,7 +305,8 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     fx.docs.set(`${home}/family`, { id: "family", title: "Family day" });
     fx.docs.set(`users/${UID}/parentSavedLearn/serve-and-return`, { savedAt: "2026-11-28T10:00:00.000Z" });
     const out = await exportChildData(UID, { id: CHILD, name: "Synthetic" } as ChildProfile);
-    expect((out.accountScoped?.householdPlanDates ?? []).map((r) => (r as { id: string }).id).sort()).toEqual(["both", "family", "only"]);
+    // H05 S4: plus d1, the child's own old familyPlanDates row the carry has not handled yet.
+    expect((out.accountScoped?.householdPlanDates ?? []).map((r) => (r as { id: string }).id).sort()).toEqual(["both", "d1", "family", "only"]);
     expect(out.accountScoped?.parentSavedLearn).toHaveLength(1);
     expect(out.exportReceipt.status).toBe("complete");
 
@@ -312,6 +316,61 @@ describe("B-BOOK-20 · a synthetic child through export, then erase", () => {
     expect(fx.docs.get(`${home}/both`)).toMatchObject({ childIds: [SIBLING] });
     expect(fx.docs.get(`${home}/family`)).toEqual({ id: "family", title: "Family day" });
     expect(fx.docs.has(`users/${UID}/parentSavedLearn/serve-and-return`)).toBe(true);
+  });
+
+  it("H05 S2: the server already erased the household plan: the receipt shows the server's counts merged with the client's, never '· 0'", async () => {
+    fx.familyPlan = { householdPlanDates: 2, legacyPlanDates: 3 };
+    try {
+      const receipt = await eraseEverything(UID, CHILD);
+      // The client found no household date left (the server took them); its old-row delete
+      // found the fixture's one row, so the legacy sink is the server's 3 plus the client's 1.
+      expect(receipt.sinks!["household:planDates"]).toBe(2);
+      expect(receipt.sinks![subcollectionSinkId("familyPlanDates")]).toBe(4);
+    } finally {
+      fx.familyPlan = null;
+    }
+  });
+
+  it("H05 S2: mergeServerPlanSinks adds counts, fills a sink the client did not reach, and never invents one", () => {
+    const sinks: Record<string, number | "cleared" | "not-reached"> = { "household:planDates": 1, [subcollectionSinkId("familyPlanDates")]: "not-reached" };
+    mergeServerPlanSinks(sinks, { householdPlanDates: 2, legacyPlanDates: 5 });
+    expect(sinks).toEqual({ "household:planDates": 3, [subcollectionSinkId("familyPlanDates")]: 5 });
+    const untouched: Record<string, number | "cleared" | "not-reached"> = { "household:planDates": "not-reached" };
+    mergeServerPlanSinks(untouched, undefined);
+    mergeServerPlanSinks(untouched, { householdPlanDates: "x" as unknown as number });
+    expect(untouched).toEqual({ "household:planDates": "not-reached" });
+  });
+
+  it("H05 S4: one child's export holds its dates, the family's and the usual week; no sibling-only date, no erased child, no other adult's email or uid", async () => {
+    const home = `users/${UID}/householdPlanDates`;
+    const CO = "synthetic-co-parent-uid";
+    const ERASED = "synthetic-erased-child";
+    const ISO = "2026-12-01T09:00:00.000Z";
+    const date = (id: string, extra: Record<string, unknown>) => ({ id, kind: "event", title: "Synthetic date", date: "2026-12-10", origin: "manual", version: 1, status: "open", history: [{ at: ISO, kind: "added", by: UID }], createdBy: UID, createdAt: ISO, updatedAt: ISO, ...extra });
+    fx.docs.set(`${home}/mine`, date("mine", { childIds: [CHILD], holder: { uid: CO, role: "co_parent", email: "co@example.test", grantId: "g-co" }, history: [{ at: ISO, kind: "took", by: CO }] }));
+    fx.docs.set(`${home}/sibling`, date("sibling", { childIds: [SIBLING] }));
+    fx.docs.set(`${home}/with-erased`, date("with-erased", { childIds: [CHILD, ERASED], request: { toUid: CO, toEmail: "co@example.test", grantId: "g-co", fromUid: UID, note: "Can you?", askedAt: ISO, forVersion: 1, status: "asked" } }));
+    fx.docs.set(`${home}/erased-only`, date("erased-only", { childIds: [ERASED] }));
+    fx.docs.set(`${home}/family`, date("family", { childIds: [], holder: { uid: UID, role: "owner", email: "owner@example.test" } }));
+    fx.docs.set(`${home}/usual-week`, { id: "usual-week", kind: "usual", usual: { [UID]: "Mornings", [CO]: "Thursdays" }, updatedAt: ISO, updatedBy: UID });
+    fx.docs.set(`users/${UID}/scopeMigrations/erased`, { children: { [ERASED]: ISO }, at: ISO });
+    const out = await exportChildData(UID, { id: CHILD, name: "Synthetic" } as ChildProfile);
+    const rows = (out.accountScoped?.householdPlanDates ?? []) as Array<Record<string, any>>;
+    expect(rows.map((r) => r.id).sort()).toEqual(["d1", "family", "mine", "usual-week", "with-erased"]);
+    const text = JSON.stringify(rows);
+    expect(text).not.toContain(CO);
+    expect(text).not.toContain("co@example.test");
+    expect(text).not.toContain("g-co");
+    expect(text).not.toContain(ERASED);
+    expect(rows.find((r) => r.id === "mine")!.holder).toEqual({ uid: "", role: "co_parent" });
+    // A request keeps its status as it was (an export describes, it never changes the date).
+    expect(rows.find((r) => r.id === "with-erased")!.request).toMatchObject({ toUid: "", fromUid: UID, status: "asked", note: "Can you?" });
+    expect(rows.find((r) => r.id === "with-erased")!.childIds).toEqual([CHILD]);
+    // The parent's own entries stay as stored; another adult's usual-week line (their own words) is left out.
+    expect(rows.find((r) => r.id === "family")!.holder).toEqual({ uid: UID, role: "owner", email: "owner@example.test" });
+    expect(rows.find((r) => r.id === "usual-week")!.usual).toEqual({ [UID]: "Mornings" });
+    expect(out.exportReceipt.householdPlanScope).toBe(HOUSEHOLD_PLAN_EXPORT_SCOPE);
+    expect(out.exportReceipt.status).toBe("complete");
   });
 
   it("A2-03 review 6: a write that lands on a household date while the erase runs survives; the child still comes off", async () => {

@@ -1,0 +1,65 @@
+/* V15 AI-02 — typed answer objects + the "About" context chip. Tokens only. */
+
+.aobj { margin-block: 18px 4px; padding-block-start: 14px; border-block-start: 1px solid var(--arbor-rule); }
+.aobj-h { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--arbor-muted); }
+.aobj-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.aobj-card {
+  --aobj-soft: var(--arbor-paper-deep); --aobj-ink: var(--arbor-ink);
+  position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-block-size: 64px; padding: 10px 10px 10px 10px; padding-inline-start: 12px;
+  border-radius: 14px; border: 1px solid var(--arbor-rule); background: var(--arbor-paper-elevated);
+  color: var(--arbor-ink); text-decoration: none;
+}
+.aobj-card::before { content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; inline-size: 3px; border-radius: 3px; background: var(--aobj-ink); opacity: .55; }
+.aobj-card:hover { border-color: var(--arbor-rule-strong); }
+.aobj-card:focus-visible { outline: 2px solid var(--arbor-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .aobj-card { transition: border-color .15s ease, transform .15s ease; }
+  .aobj-card:hover { transform: translateY(-1px); }
+}
+.aobj-tile { display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 12px; background: var(--aobj-soft); color: var(--aobj-ink); }
+.aobj-body { min-inline-size: 0; display: grid; gap: 1px; }
+.aobj-top { display: flex; align-items: center; gap: 6px; min-inline-size: 0; font-size: 11px; font-weight: 700; color: var(--aobj-ink); }
+.aobj-kind { text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.aobj-state { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--arbor-paper-deep); color: var(--arbor-ink-soft); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.aobj-title { font-size: 15px; font-weight: 800; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.aobj-what { font-size: 12px; line-height: 1.35; color: var(--arbor-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aobj-go { color: var(--arbor-muted); }
+
+.aobj-card[data-kind="learn"] { --aobj-soft: var(--arbor-lav-soft); --aobj-ink: var(--arbor-lav-ink); }
+.aobj-card[data-kind="routine"] { --aobj-soft: var(--arbor-green-soft); --aobj-ink: var(--arbor-green-ink); }
+.aobj-card[data-kind="program"] { --aobj-soft: var(--arbor-clay-soft); --aobj-ink: var(--arbor-clay-deep); }
+.aobj-card[data-kind="area"] { --aobj-soft: var(--arbor-domain-talking-soft); --aobj-ink: var(--arbor-domain-talking-ink); }
+.aobj-card[data-area="moving"] { --aobj-soft: var(--arbor-domain-moving-soft); --aobj-ink: var(--arbor-domain-moving-ink); }
+.aobj-card[data-area="hands"] { --aobj-soft: var(--arbor-domain-hands-soft); --aobj-ink: var(--arbor-domain-hands-ink); }
+.aobj-card[data-area="thinking"] { --aobj-soft: var(--arbor-domain-thinking-soft); --aobj-ink: var(--arbor-domain-thinking-ink); }
+.aobj-card[data-area="playing"] { --aobj-soft: var(--arbor-domain-playing-soft); --aobj-ink: var(--arbor-domain-playing-ink); }
+.aobj-card[data-area="feelings"] { --aobj-soft: var(--arbor-domain-feelings-soft); --aobj-ink: var(--arbor-domain-feelings-ink); }
+.aobj-card[data-area="body"] { --aobj-soft: var(--arbor-domain-body-soft); --aobj-ink: var(--arbor-domain-body-ink); }
+.aobj-card[data-area="family"] { --aobj-soft: var(--arbor-domain-family-soft); --aobj-ink: var(--arbor-domain-family-ink); }
+
+/* The composer's "About" chip and the asked turn's quiet echo of it. */
+.about-chip {
+  display: inline-flex; align-items: center; gap: 2px; max-inline-size: 100%;
+  margin-block-end: 8px; padding-inline-start: 4px; border-radius: 999px;
+  background: var(--arbor-paper-deep); border: 1px solid var(--arbor-rule); color: var(--arbor-ink);
+}
+.about-chip-open {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--touch-min, 44px); min-inline-size: 0;
+  padding-inline: 8px 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; border-radius: 999px;
+}
+.about-chip-open:focus-visible, .about-chip-x:focus-visible { outline: 2px solid var(--arbor-ink); outline-offset: 1px; }
+.about-chip-ic { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 8px; background: var(--aobj-soft, var(--arbor-paper-elevated)); color: var(--aobj-ink, var(--arbor-ink)); flex: none; }
+.about-chip-k { font-weight: 700; color: var(--arbor-muted); flex: none; }
+.about-chip-t { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+.about-chip-x { display: grid; place-items: center; inline-size: var(--touch-min, 44px); block-size: var(--touch-min, 44px); border: 0; background: none; color: var(--arbor-muted); border-radius: 999px; cursor: pointer; flex: none; }
+.about-chip[data-kind="learn"] { --aobj-soft: var(--arbor-lav-soft); --aobj-ink: var(--arbor-lav-ink); }
+.about-chip[data-kind="routine"] { --aobj-soft: var(--arbor-green-soft); --aobj-ink: var(--arbor-green-ink); }
+.about-chip[data-kind="program"] { --aobj-soft: var(--arbor-clay-soft); --aobj-ink: var(--arbor-clay-deep); }
+.about-chip[data-kind="area"] { --aobj-soft: var(--arbor-domain-talking-soft); --aobj-ink: var(--arbor-domain-talking-ink); }
+.about-chip[data-kind="record"] { --aobj-soft: var(--arbor-peach-soft); --aobj-ink: var(--arbor-peach-ink); }
+/* On the parent's own (navy) bubble the echo takes the bubble's colours. */
+.about-chip.turn { display: flex; inline-size: fit-content; margin: 0 0 6px; background: transparent; border: 1px dashed currentColor; color: inherit; }
+.about-chip.turn .about-chip-open { min-block-size: 32px; font-size: 12px; }
+.about-chip.turn .about-chip-k { color: inherit; opacity: .75; }
+.about-chip.turn .about-chip-ic { inline-size: 20px; block-size: 20px; }

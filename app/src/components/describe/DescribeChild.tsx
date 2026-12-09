@@ -102,9 +102,11 @@ export interface DescribeChildProps {
   opening?: string;
   /** "Tell Arbor by voice": the mic comes first and takes the focus. */
   voice?: boolean;
+  /** V15 UX-05: the wait / recovery card, right under the parent's words. */
+  notice?: React.ReactNode;
 }
 
-export default function DescribeChild({ name, lang, value, onChange, disabled, autoFocus, onVoiceText, aspect = null, onAspect, opening, voice = false }: DescribeChildProps) {
+export default function DescribeChild({ name, lang, value, onChange, disabled, autoFocus, onVoiceText, aspect = null, onAspect, opening, voice = false, notice }: DescribeChildProps) {
   const { t, uiLang } = useLanguage();
   const fieldId = useId();
   const hintsId = useId();
@@ -137,6 +139,7 @@ export default function DescribeChild({ name, lang, value, onChange, disabled, a
         onChange={(event) => onChange(event.target.value)} />
     </label>
     {!micFirst && mic}
+    {notice}
     {/* B-GA-11: the Art. 50 line where the conversation starts, as Talk's
         composer foot, in the screen's language (the AI language may differ). */}
     <AiDisclosureLine language={uiLang === "he" ? "he" : "en"} />

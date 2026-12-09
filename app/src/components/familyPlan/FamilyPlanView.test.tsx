@@ -1,8 +1,8 @@
 /**
  * Family (route `family-plan`) — the default address, rendered (node, static
  * markup) with synthetic data and with none, in EN and HE, desk and phone.
- * FAMILY-06 (AB-Family-D / AB-Family-Week): two views, Inbox (the default)
- * and Next two weeks; the retired "This week" address opens the inbox. The
+ * FAMILY-06 (AB-Family-D / AB-Family-Week): Inbox (the default) and Next two
+ * weeks, plus (V15 B4) the coordination Board; the retired "This week" address opens the inbox. The
  * held change the old view reviewed is rehomed on the inbox (old time struck
  * through, the new one large, nothing applied until the parent decides).
  * JOURNEY-06: the family opening's first arrival. FAMILY-04: a read reviewed
@@ -58,6 +58,7 @@ vi.mock("../../hooks/useFamilyPlan", () => ({
 import FamilyPlanView from "./FamilyPlanView";
 import { familyPlanCopy } from "./familyPlanCopy";
 import { ReviewSheet } from "./ReviewSheet";
+import { translate } from "../../lib/i18n";
 
 const seed = () => {
   const form = takeIt(createDate({ id: "form", kind: "deadline", title: "Return the visit form", date: day(2), origin: "message", messageId: "m1", sourceLine: "Please return the signed form by Wednesday.", sourceLineNo: 2 }, me.uid, ISO), me, ISO);
@@ -72,15 +73,17 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, 
 
 beforeEach(() => { h.lang = "en"; h.composition = "desk"; h.rows = seed(); h.query = ""; });
 
-describe("FAMILY-06 · two views, Inbox by default", () => {
-  it.each(["", "view=overview", "view=inbox"])("address '%s' opens the inbox; the switch has two segments, Inbox pressed, no This week", (q) => {
+describe("FAMILY-06 · Inbox by default (V15 B4 adds the Board as a third segment)", () => {
+  it.each(["", "view=overview", "view=inbox"])("address '%s' opens the inbox; the switch has Inbox, Next two weeks and Board, Inbox pressed, no This week", (q) => {
     h.query = q;
     const html = render();
     const c = familyPlanCopy.en;
     expect(html).toContain('data-view="inbox"');
     expect(html).toMatch(/aria-pressed="true"[^>]*>Inbox</);
     expect(count(html, 'data-testid="family-plan-views"')).toBe(1);
-    expect((html.match(/<div class="fp-views"[\s\S]*?<\/div>/)?.[0].match(/<button/g) ?? []).length).toBe(2);
+    const segs = html.match(/<div class="fp-views"[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect((segs.match(/<button/g) ?? []).length).toBe(3);
+    expect(text(segs).trim()).toBe(`${c.views.inbox} ${c.views.weeks} Board`);
     expect(text(html)).not.toContain("This week");
     expect(text(html)).toContain(c.readHero);
     expect(count(html, "<h1")).toBe(1);
@@ -215,5 +218,19 @@ describe("FAMILY-04 · a read reviewed inline on desk", () => {
     expect(open).not.toContain("data-fp-dialog");
     expect(open).toContain('id="fp-message"');
     expect(renderToStaticMarkup(<ReviewSheet open={false} inline onClose={() => {}} plan={plan} lang="en" c={familyPlanCopy.en} onSafety={() => {}} />)).toBe("");
+  });
+  // H05 S7 (ADR 0008): "Photo or screenshot" sits under the message box, read on this device, with the AI line still shown.
+  it.each(["en", "he"] as const)("the paste step offers a photo or screenshot, read on this device (%s)", (lang) => {
+    const html = renderToStaticMarkup(<ReviewSheet open inline onClose={() => {}} plan={plan} lang={lang} c={familyPlanCopy[lang]} onSafety={() => {}} />).replace(/&#x27;/g, "'");
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="image\/\*"/);
+    expect(html).not.toMatch(/capture=/);
+    expect(html).toContain(translate(lang, "fp.photo.choose"));
+    expect(html).toContain(translate(lang, "fp.photo.hint"));
+    expect(html).toContain("data-ai-disclosure");
+    expect(html.indexOf('id="fp-message"')).toBeLessThan(html.indexOf('data-testid="note-photo"'));
+  });
+  it("a shared or spoken message gets no photo picker", () => {
+    const html = renderToStaticMarkup(<ReviewSheet open inline onClose={() => {}} plan={plan} lang="en" c={familyPlanCopy.en} onSafety={() => {}} inbound={{ text: "Trip Friday", via: "share", at: 1 }} />);
+    expect(html).not.toContain('data-testid="note-photo"');
   });
 });

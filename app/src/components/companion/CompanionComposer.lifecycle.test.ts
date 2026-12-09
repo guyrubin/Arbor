@@ -35,7 +35,7 @@ export default function Slot({ childProfile, activeConversationId, conversationR
 const controls = ["newConversation", "prepareTopicConversation", "openConversation"].map(name =>
   oneSource(contextSource, node => ts.isVariableStatement(node) && node.declarationList.declarations.some(declaration => ts.isIdentifier(declaration.name) && declaration.name.text === name)),
 ).join("\n");
-const controlsSource = `export default function Controls({ activeConversationId, chatMessages, activeFamilyTopic, conversationTopicRef, chatAbortRef, conversationsCol, topicState, setConversationRevision, setActiveConversationId, setIsChatLoading, setChatMessages, setChatInput, setApiError, setChatStreamStatus, threadForTopic }) {
+const controlsSource = `export default function Controls({ activeConversationId, chatMessages, activeFamilyTopic, conversationTopicRef, chatAbortRef, conversationsCol, topicState, setConversationRevision, setActiveConversationId, setIsChatLoading, setChatMessages, setChatInput, setApiError, setChatStreamStatus, setAskAbout, threadForTopic }) {
 ${controls}
 return { newConversation, prepareTopicConversation, openConversation }; }`;
 const voiceEffects = find(coachSource, node => {
@@ -172,7 +172,7 @@ function harness(options: { send?: () => Promise<boolean | undefined>; text?: st
     setActiveConversationId: (value: string | null) => { state.activeConversationId = value; },
     setIsChatLoading: (value: boolean) => { state.isChatLoading = value; },
     setChatMessages: (value: any[]) => { state.chatMessages = value; },
-    setApiError: vi.fn(), setChatStreamStatus: vi.fn(), threadForTopic,
+    setApiError: vi.fn(), setChatStreamStatus: vi.fn(), setAskAbout: vi.fn(), threadForTopic,
     handleChatSend: onSend, toggleVoice: vi.fn(), openCaptureSheet, stopVoice,
     // Parity 9 Oct: the composer reports how many files it holds (a count).
     setComposerFiles: (count: number) => { state.composerFiles = count; },

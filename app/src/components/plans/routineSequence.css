@@ -1,0 +1,99 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Arbor 3.0 V15 lane B2 — the routine SEQUENCE object (RoutineRunBoard).
+   Tokens only, logical properties only (the connector and the numbering
+   mirror in RTL), 44 px floors on every control, motion only when the reader
+   has not asked for less. The step marks carry state (done · now · later),
+   never a share, a bar or a score.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.rs { container-type: inline-size; min-inline-size: 0; }
+.rs :is(button, a):focus-visible { outline: 2px solid var(--arbor-clay); outline-offset: 2px; }
+
+/* ── the day / instance header ───────────────────────────────────────────── */
+.rs-head { display: grid; gap: 10px; padding-block-end: 14px; border-block-end: 1px solid var(--arbor-rule); }
+.rs-meta { margin: 0; font-size: 15px; color: var(--arbor-muted); }
+.rs-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.rs-fact { display: inline-flex; align-items: center; gap: 6px; padding-block: 6px; padding-inline: 10px 12px; border-radius: 999px; background: var(--arbor-paper-deep); font-size: 13px; }
+.rs-fact dt { display: inline-flex; align-items: center; gap: 4px; color: var(--arbor-muted); }
+.rs-fact dd { margin: 0; font-weight: 600; color: var(--arbor-ink); }
+
+/* ── the day strip (earlier days, read from the stored record) ─────────────── */
+.rs-days { display: grid; gap: 8px; }
+.rs-days-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.rs-days-head b { font-size: 14px; font-weight: 600; color: var(--arbor-ink); }
+.rs-days-head span { font-size: 12px; color: var(--arbor-muted); }
+.rs-days-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rs-day { display: grid; justify-items: center; gap: 2px; inline-size: 100%; min-block-size: 64px; padding-block: 6px; padding-inline: 2px; border: 1px solid var(--arbor-rule); border-radius: 12px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); cursor: pointer; }
+.rs-day:hover:not(:disabled) { border-color: var(--arbor-rule-strong); }
+.rs-day[aria-pressed="true"] { border-color: var(--arbor-clay); background: var(--arbor-tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--arbor-clay) 14%, transparent); }
+.rs-day:disabled { cursor: default; opacity: .5; }
+.rs-day-wd { font-size: 11px; line-height: 1.2; color: var(--arbor-muted); }
+.rs-day-n { font-size: 16px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.rs-day-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-block-size: 6px; }
+.rs-day-dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--arbor-rule-strong); }
+.rs-day-dots i.d { background: var(--arbor-k-plan); }
+.rs-day-dots i.none { inline-size: 12px; block-size: 2px; border-radius: 1px; margin-block-start: 2px; }
+
+/* ── the layout: inspector + sequence (side by side once there is room) ───── */
+.rs-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@container (min-width: 700px) {
+  .rs-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "seq pane"; gap: 24px; }
+  .rs-grid > .rs-pane { grid-area: pane; position: sticky; inset-block-start: 0; }
+  .rs-grid > .rs-seq { grid-area: seq; }
+}
+.rs-pane { min-inline-size: 0; }
+
+/* the step now (the shipped block) wears the object's accent edge */
+.rs-current { position: relative; }
+.rs-current::before, .rs-insp::before { content: ""; position: absolute; inset-block: 10px; inset-inline-start: -1px; inline-size: 4px; border-radius: 4px; background: var(--arbor-clay); }
+.rs-current > [data-testid="routine-run-current-day"] { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--arbor-clay-deep) !important; }
+.rs-current > [data-testid="routine-run-current-text"] { font-family: var(--font-display); font-size: 22px; line-height: 1.25; }
+
+/* the selected step's inspector */
+.rs-insp { position: relative; display: grid; gap: 10px; padding-block: 14px 8px; padding-inline: 16px; border: 1px solid var(--arbor-rule); border-radius: 16px; background: var(--arbor-paper-elevated); }
+.rs-insp::before { background: var(--arbor-rule-strong); }
+.rs-insp[data-state="done"]::before { background: var(--arbor-k-plan); }
+.rs-eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--arbor-clay-deep); }
+.rs-insp-text { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--arbor-ink); }
+.rs-pill { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin: 0; padding-block: 4px; padding-inline: 8px 12px; border-radius: 999px; background: var(--arbor-paper-deep); font-size: 13px; font-weight: 600; color: var(--arbor-ink-soft); }
+.rs-pill[data-state="done"] { background: var(--arbor-k-plan-w); color: var(--arbor-k-plan-i); }
+.rs-act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; inline-size: 100%; min-block-size: var(--touch-min); padding-inline: 16px; border: 1px solid var(--arbor-rule-strong); border-radius: 999px; background: var(--arbor-paper-elevated); color: var(--arbor-ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+.rs-act:hover:not(:disabled) { background: var(--arbor-paper-deep); }
+.rs-act:disabled { opacity: .6; cursor: default; }
+.rs-note { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 13px; color: var(--arbor-muted); }
+.rs-insp-back { display: flex; flex-wrap: wrap; gap: 4px; border-block-start: 1px solid var(--arbor-rule); padding-block-start: 4px; }
+.rs-insp-back:empty { display: none; }
+.rs-link { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--touch-min); padding-inline: 4px; border: 0; background: none; color: var(--arbor-clay-deep); font-size: 14px; font-weight: 600; cursor: pointer; }
+.rs-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ── the sequence: numbered nodes on one connector ────────────────────────── */
+.rs-seq { display: grid; gap: 8px; min-inline-size: 0; }
+.rs-nodes { margin: 0; padding: 0; list-style: none; }
+.rs-node { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 10px; padding-block: 5px; }
+.rs-node:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: 21px; inset-block-start: 49px; inset-block-end: -5px; inline-size: 2px; border-radius: 1px; background: var(--arbor-rule-strong); }
+.rs-node[data-state="done"]:not(:last-child)::after { background: var(--arbor-k-plan); }
+.rs-mark { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; }
+span.rs-mark { cursor: default; }
+.rs-badge { display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; border: 1.5px solid var(--arbor-rule-strong); border-radius: 12px; background: var(--arbor-paper-elevated); color: var(--arbor-ink-soft); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background-color var(--t-tap, 120ms) var(--ease-out, ease), border-color var(--t-tap, 120ms) var(--ease-out, ease); }
+.rs-node[data-state="done"] .rs-badge { border-color: var(--arbor-k-plan); background: var(--arbor-k-plan); color: var(--arbor-on-accent); }
+.rs-node[data-state="current"] .rs-badge { border: 2px solid var(--arbor-clay); background: var(--arbor-tint); color: var(--arbor-clay-deep); box-shadow: 0 0 0 4px color-mix(in srgb, var(--arbor-clay) 14%, transparent); }
+.rs-node[data-state="unmarked"] .rs-badge { border-style: dashed; color: var(--arbor-muted); }
+button.rs-mark:hover .rs-badge { border-color: var(--arbor-clay); }
+.rs-pick { display: flex; align-items: center; gap: 8px; inline-size: 100%; min-block-size: 50px; padding-block: 6px; padding-inline: 12px 8px; border: 1px solid transparent; border-radius: 14px; background: none; color: var(--arbor-ink); text-align: start; cursor: pointer; }
+.rs-pick:hover { background: var(--arbor-paper-deep); }
+.rs-pick[aria-pressed="true"] { border-color: color-mix(in srgb, var(--arbor-clay) 30%, transparent); background: var(--arbor-tint); }
+.rs-pick-body { display: grid; flex: 1; gap: 1px; min-inline-size: 0; }
+.rs-step { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.rs-state { font-size: 13px; color: var(--arbor-muted); }
+.rs-node[data-state="current"] .rs-state { color: var(--arbor-clay-deep); font-weight: 600; }
+.rs-node[data-state="done"] .rs-step { color: var(--arbor-ink-soft); }
+.rs-chev { flex: none; color: var(--arbor-muted); }
+[dir="rtl"] .rs-flip { transform: scaleX(-1); }
+.rs-fold { justify-self: start; }
+
+/* ── motion: compact ↔ full and a new selection settle in, unless reduced ── */
+@media (prefers-reduced-motion: no-preference) {
+  .rs-node { animation: rs-in var(--t-keep, 280ms) var(--ease-out, ease) both; }
+  .rs-pane > section { animation: rs-in var(--t-keep, 280ms) var(--ease-out, ease) both; }
+}
+@keyframes rs-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

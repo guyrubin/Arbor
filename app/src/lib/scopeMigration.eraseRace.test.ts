@@ -80,9 +80,10 @@ const {
   accountHomeKey, ERASED_CHILDREN_DOC, HOUSEHOLD_PLAN_COLLECTION, PARENT_SAVED_LEARN_COLLECTION, PARENT_LEARN_READS_COLLECTION, SCOPE_MIGRATIONS_COLLECTION,
   readErased, isErased, sandboxCarryDecision, sandboxRowsWithoutErased, watchErased, knownErased, householdRowForWrite, laterRead,
   healHouseholdDate, healHouseholdRows, _resetHouseholdHeals, HEALS_PER_DATE,
+  watchDeparted, knownDeparted, healDepartedRows, _resetDepartedHeals,
 } = await import("./scopeMigration");
 const { visitPlanWrites } = await import("./care/visitPlanSync");
-const { createDate, editDate, mergeDateWrites } = await import("./familyPlan/model");
+const { createDate, editDate, mergeDateWrites, addDeparted, DEPARTED_ADULTS_DOC } = await import("./familyPlan/model");
 type P = import("./familyPlan/model").FamilyPlanDate;
 
 const OWNER = "owner-1";
@@ -147,7 +148,7 @@ async function settle(kids: string[], oldRows: Record<string, P[]>, uid: string 
   return writes;
 }
 
-beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; fs.serverNow = Date.parse(T3); fs.unreachable = false; fs.listeners.clear(); fs.subscribed.length = 0; _resetHouseholdHeals(); });
+beforeEach(() => { fs.docs.clear(); fs.transactions = 0; fs.beforeCommit = null; fs.serverNow = Date.parse(T3); fs.unreachable = false; fs.listeners.clear(); fs.subscribed.length = 0; _resetHouseholdHeals(); _resetDepartedHeals(); });
 
 describe("A2-03 erase race · a carry computed before a child's erase never puts the child back", () => {
   it("P1: a first carry of the erased child's date (expected null) does not recreate it", async () => {
@@ -743,5 +744,47 @@ describe("A2-10 self-heal · a date a stale writer put an erased child back on i
     expect(next.ops).toEqual([{ kind: "remove", id: "fp-2", expected: T1 }]);
     await carry(next.ops, next.from);
     expect(stored("fp-2")).toBeUndefined();
+  });
+});
+
+describe("H05 S3 · an adult who left the household is never written back", () => {
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+  const DEPARTED = `${MIG}/${DEPARTED_ADULTS_DOC}`;
+  const CO = "synthetic-co";
+  // A date well ahead: the holder who left makes it open again (nobody yet).
+  const held = (id = "fp-co") => ({
+    ...createDate({ id, kind: "join", title: "Synthetic pickup", date: "2099-01-10", origin: "manual" }, OWNER, T0),
+    holder: { uid: CO, role: "co_parent" as const, email: "co@example.test", grantId: "g-co" },
+  }) as P;
+  const recordLeft = () => { fs.docs.set(DEPARTED, { adults: addDeparted({}, { uids: [CO], grantIds: ["g-co"] }, T3), at: T3 }); notify(DEPARTED); };
+
+  it("a write from a stale copy (offline edit, Undo, an Ask sheet with an old roster) drops the adult once the record is here", async () => {
+    const leave = watchDeparted(OWNER);
+    try {
+      await tick();
+      expect(householdRowForWrite<P>(OWNER, held())).toEqual(held());
+      recordLeft();
+      expect(Object.keys(knownDeparted(OWNER))).toHaveLength(2);
+      const kept = householdRowForWrite<P>(OWNER, held())!;
+      expect(kept.holder).toBeNull();
+      expect(JSON.stringify(kept)).not.toMatch(/synthetic-co|co@example|g-co/);
+      // An Ask that re-adds them as the adult asked.
+      const ask = { ...held(), holder: null, request: { toUid: CO, toEmail: "co@example.test", grantId: "g-co", fromUid: OWNER, note: "", askedAt: T2, forVersion: 1, status: "asked" as const } };
+      expect(householdRowForWrite<P>(OWNER, ask)!.request).toMatchObject({ toUid: "", status: "closed" });
+    } finally { leave(); }
+  });
+
+  it("a reader holding the record heals a row a stale device wrote back, once; a carry of an older copy never brings them back", async () => {
+    recordLeft();
+    put(held("fp-a"));
+    const rows = [stored("fp-a")!].map((r) => ({ ...r, id: "fp-a" }));
+    const record = addDeparted({}, { uids: [CO], grantIds: ["g-co"] }, T3);
+    expect(await healDepartedRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, rows, record)).toEqual(["fp-a"]);
+    expect(stored("fp-a")!.holder).toBeNull();
+    expect(await healDepartedRows<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, rows, record)).toEqual([]);
+    // A carry put of an old copy that still names them.
+    await carryWrite<P>(OWNER, HOUSEHOLD_PLAN_COLLECTION, { kind: "put", row: held("fp-b"), expected: null }, merge);
+    expect(stored("fp-b")).toBeTruthy();
+    expect(JSON.stringify(stored("fp-b"))).not.toMatch(/synthetic-co|co@example|g-co/);
   });
 });

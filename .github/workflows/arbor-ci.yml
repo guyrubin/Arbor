@@ -267,6 +267,15 @@ jobs:
           path: app/output/kids-performance/story-catalogue/plan-plan-stay-in-bed-*/**
           retention-days: 7
       - run: npm test
+      # OWN-1: the Firestore rules suite (src/firestore.rules.test.ts) is skipped by
+      # npm test without an emulator. Run it here against the local emulator (Java
+      # 21 for the emulator jar; demo- project id, so no credentials are used).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Firestore rules suite (emulator)
+        run: npx --yes firebase-tools@15.38.1 emulators:exec --project demo-arbor-rules --only firestore "npx vitest run --config scripts/vitest.config.mjs src/firestore.rules.test.ts"
       - name: Validate mission packs (editorial pipeline, offline)
         run: npm run missions:validate
       - run: npm run check:framework
@@ -274,6 +283,21 @@ jobs:
       - run: npm run eval:safety
       - run: npm run check:acceptance
       - run: npm run build
+      # H05 S6 (ADR 0008): the on-device note reader, offline, 9 synthetic notes (3 EN, 3 HE, 3 mixed) drawn in
+      # the page (EN/HE), under Arbor's production CSP and with no CSP: same-origin
+      # /assets/ocr/ files only, no CSP error, nothing stored, ≥95% of date/time tokens kept.
+      - name: Verify the on-device note reader (offline, production CSP and none, EN/HE)
+        run: npm run eval:ocr -- --quick
+      # H05: a language file that 404s or drops mid-download ends the reader's worker
+      # (none left alive after three picks) and is told apart: 'failed' vs 'network'.
+      - name: Verify the note reader leaves no worker after a failed language load (offline)
+        run: node scripts/note-ocr-worker-browser.mjs
+      # H05: the BUILT app's lazy reader through "Photo or screenshot" in the Family plan
+      # (API stubbed, production CSP): a synthetic EN and HE note's words land in the
+      # message box; no other origin, no image bytes in any request (extract is JSON
+      # text), nothing stored, no worker left.
+      - name: Verify the built Family plan reads a note photo on this device (offline, EN/HE)
+        run: npx tsx scripts/note-ocr-plan-browser.mts
       - name: Verify closing voice review in English and Hebrew (offline)
         run: node scripts/voice-close-browser.mjs
       # B-SHELL-40: the describe door against the mock server (started by the

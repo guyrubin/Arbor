@@ -42,6 +42,8 @@ import { forYouCopy } from "../foryou/forYouCopy";
 import { AreaForm } from "../foryou/AreaForm";
 import { ForYouPrograms, openProgramPage, programWeekLine, useForYouProgram } from "../foryou/ForYouPrograms";
 import YourPlaybook from "../foryou/YourPlaybook";
+import KnowledgeAtlas from "../foryou/atlas/KnowledgeAtlas";
+import { ATLAS_COPY } from "../foryou/atlas/atlasCopy";
 import { CheckIn, CoachEntry, parentHelpLine, ForYouViews, NextForYou, ScriptCard, WeekRead, YourPath, forYouViewOf, weekSignals } from "../foryou/ForYouWeek";
 import { FOR_YOU_WEEK_COPY } from "../foryou/forYouWeekCopy";
 import { focusBriefPick, topicInSentence, weekFocus } from "../foryou/weekFocus";
@@ -213,7 +215,7 @@ export default function Masterclasses() {
   // generic library — the courses-by-area catalogue, the Library door and the
   // ritual door left this place. A course is reached from Your path (its next
   // lesson) and #/learn still opens a read from the brief.
-  const goProgram = () => openProgramPage(setActiveTab as never);
+  const goProgram = (program?: unknown) => openProgramPage(setActiveTab as never, { program: typeof program === "string" ? program : undefined, from: "masterclasses" });
   const fy = FOR_YOU_WEEK_COPY[lang];
   // H22 (fix): the parent line "I need help" dials, from the market order Safety uses.
   const helpLine = parentHelpLine(uiLang);
@@ -346,7 +348,7 @@ export default function Masterclasses() {
               so the page draws no "You" chip of its own. */}
           <span className="fyw-eyebrow">{fy.eyebrow(new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(today))}</span>
         </span>
-        <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : fy.h1Week}</i></h1>
+        <h1 className="fyw-h1">{fy.h1Lead} <i>{view === "playbook" ? fy.h1Book : view === "atlas" ? ATLAS_COPY[lang].h1 : fy.h1Week}</i></h1>
       </div>
       <ForYouViews view={view} c={fy} count={savedAnswers.length} />
     </div>
@@ -360,6 +362,8 @@ export default function Masterclasses() {
           <div className="fyw-book">
             <YourPlaybook />
           </div>
+        ) : view === "atlas" ? (
+          <KnowledgeAtlas lang={lang} />
         ) : (
           <div className={desk ? "fyw-grid" : "fyw-stack"}>
             <div className="fyw-col" style={{ gap: 16, minWidth: 0 }}>
@@ -468,7 +472,7 @@ export function MasterclassReader({ m, isDone: isDoneProp, onDone: onDoneProp, o
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5 max-w-[760px]">
       <button onClick={onBack} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold" style={{ color: "var(--arbor-muted)" }}>
-        <Icon name="arrow_back" size={16} /> {t("master.all")}
+        <Icon name="arrow_back" size={16} className="rtl:-scale-x-100" /> {t("master.all")}
       </button>
 
       <div>

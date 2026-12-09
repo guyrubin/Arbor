@@ -66,6 +66,7 @@ import { declaredAudio, DEV_NARRATION_ROOT, NARRATION_ROOT, narrationKey, narrat
 import type { AnyBook, BookLang, BookReaderChild, Page } from "../../lib/library/types";
 import "./bookReader.css";
 import { useBookProgress } from "./useBookProgress";
+import { useReaderFocus } from "./useReaderFocus";
 import { usePlanPlatePicture, usePlanPlateSrcs } from "../../lib/plans/planPlateSource";
 import { BEDTIME_PLAYBACK_RATE, BEDTIME_SFX_GAIN, TOGETHER_TYPE_SCALE, togetherPrompt, type ReadMode } from "../../lib/library/readMode";
 import type { BookProgressPosition } from "../../lib/library/bookBookmarks";
@@ -444,6 +445,12 @@ export function BookReader({
     voice.playClip(declaredAudio(book.cover.audio, lang, gender) ?? via(probe ? narrationKey({ ...keyBase, pageId: "cover" }, root) : null));
   };
 
+  // ── focus: into the reader on open, onto the new page's main control on a turn ──
+  const readerRef = useRef<HTMLDivElement | null>(null);
+  // An art state's hold disables Next under the child's finger: the hold is a step too (focus goes to
+  // the words while Next waits, and back to Next when it is ready).
+  useReaderFocus(readerRef, stageRef, `${state.at}:${choosing ? "pick" : "read"}:${holding ? "hold" : "go"}`);
+
   // ── keyboard: arrows (mirrored in HE), Space, Esc ──────────────────────────
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -617,7 +624,7 @@ export function BookReader({
   ) : null;
 
   return (
-    <div className="bk-reader" data-book-reader="" data-kid-studio="" data-read-mode={readMode} data-mode={layout.mode} data-page-type={atEnd ? "end" : layout.pageType} dir={dir} lang={lang} role="region" aria-label={bookString("reader.aria", lang, { title: book.title[lang] })}>
+    <div ref={readerRef} className="bk-reader" data-book-reader="" data-kid-studio="" data-read-mode={readMode} data-mode={layout.mode} data-page-type={atEnd ? "end" : layout.pageType} dir={dir} lang={lang} role="region" aria-label={bookString("reader.aria", lang, { title: book.title[lang] })}>
       <header className="bk-bar" style={{ blockSize: px(wide ? BAR_WIDE : BAR_NARROW) }}>
         <KidToy tone="paper" shape="round" size="s" glyph="close" data-book-close="" aria-label={bookString("close", lang)} onClick={onClose} />
         <span className="bk-bar-fill" style={progressNotice ? { minWidth: 0, textAlign: "center" } : undefined}>{progressNotice}</span>
@@ -671,6 +678,7 @@ export function BookReader({
             ) : (
               <section
                 className="bk-text"
+                tabIndex={-1}
                 data-book-text=""
                 data-end={atEnd ? "" : undefined}
                 data-kind={layout.pageType === "spread" ? "panel" : layout.mode === "wide" ? "page" : "sheet"}

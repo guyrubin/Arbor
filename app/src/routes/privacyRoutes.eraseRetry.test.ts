@@ -67,14 +67,14 @@ vi.mock("firebase-admin/firestore", () => {
     collectionGroup: (name: string) => query((p) => parentOf(p).split("/").at(-1) === name),
     doc: (path: string) => ref(path),
     runTransaction: async <T>(fn: (t: any) => Promise<T>): Promise<T> =>
-      fn({ get: (r: any) => r.get(), set: (r: any, data: Record<string, unknown>, opts?: { merge?: boolean }) => { void r.set(data, opts); } }),
+      fn({ get: (r: any) => r.get(), set: (r: any, data: Record<string, unknown>, opts?: { merge?: boolean }) => { void r.set(data, opts); }, delete: (r: any) => { void r.delete(); } }),
     batch: () => {
       const doomed: string[] = [];
       return { delete: (r: { path: string }) => { doomed.push(r.path); }, commit: async () => { for (const p of doomed) docs.delete(p); } };
     },
     recursiveDelete: async (r: { path: string }) => { for (const p of [...docs.keys()]) if (p === r.path || p.startsWith(`${r.path}/`)) docs.delete(p); },
   };
-  return { getFirestore: () => db, FieldPath: { documentId: () => "__id__" }, FieldValue: { arrayRemove: (v: unknown) => ({ __arrayRemove: v }) } };
+  return { getFirestore: () => db, FieldPath: { documentId: () => "__id__" }, FieldValue: { arrayRemove: (v: unknown) => ({ __arrayRemove: v }), serverTimestamp: () => "2026-12-08T09:00:00.000Z" } };
 });
 vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({ revokeRefreshTokens: async () => undefined, deleteUser: async (uid: string) => { authDeleted.push(uid); } }) }));
 vi.mock("firebase-admin/storage", () => {
@@ -192,6 +192,29 @@ function failConsentsOnce() {
     return real(childId);
   };
 }
+
+describe("H05 S2 · /privacy/erase alone erases the child from the household plan", () => {
+  it("the erase record names the child, household dates lose it, its old rows go, and the receipt counts them; the retry counts 0", async () => {
+    const base = await serve();
+    const home = `users/${OWNER}/householdPlanDates`;
+    docs.set(`${home}/only`, { kind: "event", date: "2026-12-10", title: "Synthetic", childIds: [CHILD] });
+    docs.set(`${home}/shared`, { kind: "event", date: "2026-12-11", title: "Synthetic", childIds: [CHILD, "kid-b"] });
+    docs.set(`${home}/family`, { kind: "event", date: "2026-12-12", title: "Synthetic", childIds: [] });
+    docs.set(`users/${OWNER}/children/${CHILD}/familyPlanDates/o1`, { kind: "event", date: "2026-12-10", title: "Synthetic" });
+    const res = await erase(base);
+    expect(res.status).toBe(200);
+    const body = await res.json() as { familyPlan?: Record<string, number> };
+    expect(body.familyPlan).toEqual({ householdPlanDates: 2, legacyPlanDates: 1 });
+    expect(docs.has(`${home}/only`)).toBe(false);
+    expect(docs.get(`${home}/shared`)?.childIds).toEqual(["kid-b"]);
+    expect(docs.has(`${home}/family`)).toBe(true);
+    expect(docs.has(`users/${OWNER}/children/${CHILD}/familyPlanDates/o1`)).toBe(false);
+    expect(Object.keys((docs.get(`users/${OWNER}/scopeMigrations/erased`)?.children ?? {}) as object)).toEqual([CHILD]);
+    const again = await erase(base);
+    expect(again.status).toBe(200);
+    expect((await again.json() as { familyPlan?: Record<string, number> }).familyPlan).toEqual({ householdPlanDates: 0, legacyPlanDates: 0 });
+  });
+});
 
 describe("B-GA-09 · a retried erase still passes the owner check", () => {
   it("Storage fails once: the anchor survives the failure, the retry passes the owner check and finishes", async () => {
@@ -360,6 +383,38 @@ describe("B-GA-09 round 7 · account deletion never erases another family's chil
     const base = await serve();
     const res = await fetch(`${base}/api/privacy/erase`, { method: "POST", headers: { "Content-Type": "application/json", "x-test-user": STRANGER }, body: JSON.stringify({ childId: "kid-gone" }) });
     expect(res.status).toBe(403);
+  });
+
+  it("a profile doc planted under the account's own tree for another family's child: account deletion removes only that copy", async () => {
+    otherFamilysChild();
+    // Any account may write users/{self}/children/{anyId}; the copy names the child, it does not make it this account's.
+    docs.set(`users/${OWNER}/children/kid-x`, { id: "kid-x", name: "Planted" });
+    await coParentConsult("kid-x");
+    const base = await serve();
+    const receipt = await (await deleteAccount(base)).json() as { complete: boolean; classes: Array<{ class: string; note?: string }> };
+    expect(receipt.complete).toBe(true);
+    expect(receipt.classes.find((c) => c.class === "childData")?.note).toMatch(/1 profile copy\(ies\) of a child this account does not own removed/);
+    // The other family's child is untouched: its doc, ledger, pointer, consult request and book files.
+    expect(docs.has("children/kid-x")).toBe(true);
+    expect(docs.has("children/kid-x/memoryEvents/e1")).toBe(true);
+    expect(docs.has("families/fam-2/childRefs/kid-x")).toBe(true);
+    expect(docs.has("erasedChildren/kid-x")).toBe(false);
+    expect([...objects]).toContain("children/kid-x/books/synthetic-book/manifest.json");
+    expect(await consultStore.listByChild("synthetic-co-parent", "kid-x")).toHaveLength(1);
+    // The account's own copy went with its users tree; its own child was erased as before.
+    expect(docs.has(`users/${OWNER}/children/kid-x`)).toBe(false);
+    expect(docs.has(`children/${CHILD}`)).toBe(false);
+  });
+
+  it("a planted profile for a legacy child (placeholder family) does not erase it either", async () => {
+    docs.set("children/kid-legacy", { childId: "kid-legacy", familyId: "default-family" });
+    docs.set("children/kid-legacy/memoryEvents/e1", { childId: "kid-legacy", familyId: "default-family" });
+    docs.set(`users/${OWNER}/children/kid-legacy`, { id: "kid-legacy", name: "Planted" });
+    const base = await serve();
+    expect((await deleteAccount(base)).status).toBe(200);
+    expect(docs.has("children/kid-legacy")).toBe(true);
+    expect(docs.has("children/kid-legacy/memoryEvents/e1")).toBe(true);
+    expect(docs.has("erasedChildren/kid-legacy")).toBe(false);
   });
 
   it("a second /account/delete does not 500 (critic r6 probe)", async () => {

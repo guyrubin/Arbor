@@ -1,7 +1,7 @@
 import { getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ArborConfig } from "../config/env.js";
-import { ChildErasedError, ERASED_CHILDREN_COLLECTION, ERASE_TOMBSTONE_DAYS, FamilyService } from "../families/familyService.js";
+import { ChildErasedError, ERASED_CHILDREN_COLLECTION, ERASE_TOMBSTONE_DAYS, FamilyService, type EraseStanding } from "../families/familyService.js";
 import type { MemoryLedgerEvent, MemoryStore } from "./types.js";
 
 export class FirestoreMemoryStore implements MemoryStore {
@@ -25,7 +25,16 @@ export class FirestoreMemoryStore implements MemoryStore {
       query = query.where("childId", "==", childId) as FirebaseFirestore.Query;
     }
     const snapshot = await query.get();
-    return snapshot.docs.map((doc) => doc.data() as MemoryLedgerEvent);
+    // The ledger lives at children/{childId}/memoryEvents/* only (appendEvent).
+    // A memoryEvents doc anywhere else, or one whose childId disagrees with its
+    // path, is not this child's memory and is never folded into it.
+    return snapshot.docs.flatMap((doc) => {
+      const event = doc.data() as MemoryLedgerEvent;
+      const segs = doc.ref.path.split("/");
+      const inLedger = segs.length === 4 && segs[0] === "children" && segs[2] === "memoryEvents"
+        && segs[1] === event?.childId && (!childId || segs[1] === childId);
+      return inLedger ? [event] : [];
+    });
   }
 
   async appendEvent(event: MemoryLedgerEvent) {
@@ -64,7 +73,7 @@ export class FirestoreMemoryStore implements MemoryStore {
     childProfile?: Record<string, unknown>;
   }) {
     await this.families.ensureFamilyMembership(input.familyId, input.userId);
-    await this.families.ensureChild(input.familyId, input.childId, input.childProfile);
+    await this.families.ensureChild(input.familyId, input.childId, input.childProfile, input.userId);
   }
 
   /** B-DATA-15: a new child id, issued and parented server-side. */
@@ -81,6 +90,11 @@ export class FirestoreMemoryStore implements MemoryStore {
   /** B-GA-09: the owner, or a member of the family that erased this child (FamilyService.mayEraseChild). */
   mayEraseChild(uid: string, childId: string): Promise<boolean> {
     return this.families.mayEraseChild(uid, childId);
+  }
+
+  /** mayEraseChild with its reason, for account deletion (FamilyService.eraseStanding). */
+  childEraseStanding(uid: string, childId: string): Promise<EraseStanding> {
+    return this.families.eraseStanding(uid, childId);
   }
 
   /** The family that owns (or owned) the child: the child doc, else its erase record. */

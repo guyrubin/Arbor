@@ -94,6 +94,29 @@ firebase deploy --only hosting,firestore --project <PROD_PROJECT_ID>
 > If `VITE_FIREBASE_*` are omitted, the client runs in open **sandbox mode** (no
 > login gate) — fine for demos, not for production.
 
+> **OWN-1 legacy claim and the `children.id` index.** `FamilyService.legacyClaim`
+> queries the `children` collection group by `id` (a field override in
+> `firestore.indexes.json`). Arbor Deploy requests the index build
+> (`firebase deploy --only firestore:indexes`) before it shifts traffic, but
+> index builds are asynchronous and the workflow does not wait for them. On the
+> release that first adds the override the query fails until the index has
+> built: every legacy owner's claim answers `lookup-failed`, and
+> `/onboarding/family-child`, export and erase 403 for that child. Account
+> deletion by such an owner keeps the child's profile, fails the child-data
+> class and keeps the sign-in (nothing is lost; the parent retries). The app
+> retries the claim on the next load. To avoid the window entirely, deploy the
+> indexes by hand first and wait for them to show Enabled before merging.
+>
+> **Inventory of unclaimed legacy children** (before a manual migration): the
+> server's warn line is per instance and resets on restart, so count with a
+> one-off Admin SDK query instead: `children` where `familyId == "default-family"`
+> (plus docs with no `familyId`), and `collectionGroup("memoryEvents")` hits whose
+> parent `children/{id}` doc is missing. Expect the last count to be zero.
+> Ids in the server-only `legacyShared` collection are ids two accounts could
+> claim; the claim stays refused for them even after one of the two accounts
+> is deleted. A manual migration of such an id decides which household each
+> ledger fact belongs to, then removes its `legacyShared/{id}` record.
+
 ## 4. Post-deploy verification
 
 - `curl https://<hosting-domain>/api/health` (or the chat route) returns 200.
