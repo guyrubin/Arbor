@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFamilyPlanPrivacy, MAX_OTHER_CHILD_NAMES } from "./householdRedaction.js";
+import { createFamilyPlanPrivacy, fold, MAX_OTHER_CHILD_NAMES } from "./householdRedaction.js";
 import { createRedaction, REDACTION_DIRECTIVE } from "./redaction.js";
 import { messageLines, uncutMessageLines } from "./familyPlanExtract.js";
 
@@ -656,6 +656,26 @@ describe("A2-13 household name redaction for the family-plan read", () => {
       const main = mainPrompt(sel, [line]);
       if (!main.includes(sel)) expect(sent(p).includes(sel), JSON.stringify({ sel, sib, line })).toBe(false);
     }
+  });
+
+  // Round 17.
+  it("finds a sibling written with ẞ or ß either way round", () => {
+    expect(createFamilyPlanPrivacy("Noa", ["Jonas Weiß"], ["NOA UND JONAS WEIẞ: AUSFLUG AM FREITAG"]).lines[0]).toBe("[Child A] UND [Child B]: AUSFLUG AM FREITAG");
+    expect(createFamilyPlanPrivacy("Noa", ["JONAS WEIẞ"], ["Noa and Jonas Weiß: trip Friday"]).lines[0]).toBe("[Child A] and [Child B]: trip Friday");
+  });
+
+  it("the presence check is never stricter than the matcher, for every case pair in the BMP", () => {
+    const misses: string[] = [];
+    for (let cp = 0x41; cp <= 0xffff; cp++) {
+      if (cp >= 0xd800 && cp <= 0xdfff) continue;
+      const c = String.fromCharCode(cp);
+      if (!/\p{L}/u.test(c)) continue;
+      const re = new RegExp(`^${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "iu");
+      for (const d of new Set([c.toUpperCase(), c.toLowerCase()])) {
+        if (d !== c && re.test(d) && !fold(d).includes(fold(c))) misses.push(`${c}→${d}`);
+      }
+    }
+    expect(misses).toEqual([]);
   });
 });
 

@@ -123,7 +123,7 @@ const startsUpper = (s: string) => s.charAt(0) !== s.charAt(0).toLocaleLowerCase
  * one apostrophe, one quote, and a single space for any dash or whitespace.
  * Looser than the matcher, never stricter, so it only skips text a name cannot match.
  */
-const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase().toLowerCase().replace(/ς/gu, "σ")
+export const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/ẞ/gu, "ß").toUpperCase().toLowerCase().replace(/ς/gu, "σ")
   .replace(/['’׳`]/gu, "'").replace(/["״]/gu, '"').replace(new RegExp(`${DASH}|\\s+`, "gu"), " ").replace(/ {2,}/g, " ");
 let foldedText = { text: "", folded: "" };
 const foldOf = (text: string) => (foldedText.text === text ? foldedText.folded : (foldedText = { text, folded: fold(text) }).folded);
