@@ -103,6 +103,10 @@ export interface LayoutOpts {
    *  measured the real words and controls taller than the estimate. Never
    *  below the short-phone floor (`stackedArtFloors`). */
   artGive?: number;
+  /** Wide facing only (wave 7): the first text-page width to try because the reader
+   *  measured the real words (a Hebrew cover title wrapping word by word)
+   *  taller than the estimate. Each step gives the words a wider page. */
+  widen?: number;
 }
 
 /** A sprite's geometry: aspect = width / height of the (tight) image; footX =
@@ -181,6 +185,16 @@ export interface BookPageLayout {
   /** Stacked: how many more pixels the picture can give (`artGive`) before it
    *  reaches the short-phone floor; 0 when it cannot give any more. */
   artGiveRoom?: number;
+  /** Stacked (wave 7): an upright tablet. The column is a framed book page
+   *  inside the stage's margins; the picture fills its width and shows the
+   *  WHOLE plate or a window up to square (never stretched, never letterboxed). */
+  tablet?: boolean;
+  /** Wide facing (wave 7): how many more text-page widths the reader may try
+   *  (`widen`) when it measures the real words taller than the estimate. */
+  widenRoom?: number;
+  /** Wide facing: the text-page width in use (pass `widthStep + 1` as `widen`
+   *  for the next wider page). */
+  widthStep?: number;
   /** Height of the choice-card row (0 when none), and one card's width and
    *  picture height. */
   cardsPx: number;
@@ -355,6 +369,8 @@ interface Ctx {
   cover: boolean;
   /** A phone held sideways (isSidewaysPhone). */
   sideways: boolean;
+  /** Wide facing: text-page widths to skip (LayoutOpts.widen). */
+  widen: number;
 }
 
 /** Largest type in [max, floor] whose words fit in the room left at this width. */
@@ -442,22 +458,31 @@ function layoutFacing(c: Ctx): BookPageLayout {
   // (same art page, column and type rule — its cards never size the page);
   // its cards are planned into the text box afterwards.
   // a sideways phone may widen its text page past the page's height
-  const widths = c.sideways ? [0.66, 0.74, 0.82, 0.9, 1.0, 1.15, 1.3] : [0.66, 0.74, 0.82, 0.9, 1.0];
+  const geometry = (t: number) => {
+    let P = availH;
+    let pm = Math.round(clamp(P * 0.016, 8, 16));
+    const widthAt = (p: number, margin: number) => (p - 2 * margin) * aspect + 2 * margin + t * p;
+    if (widthAt(P, pm) > availW) {
+      P = (availW + 2 * pm * aspect - 2 * pm) / (aspect + t);
+      pm = Math.round(clamp(P * 0.016, 8, 16));
+      P = (availW + 2 * pm * aspect - 2 * pm) / (aspect + t);
+    }
+    P = Math.floor(P);
+    const plateH = P - 2 * pm;
+    const plateW = Math.round(plateH * aspect);
+    const artPageW = plateW + 2 * pm;
+    return { P, pm, plateH, plateW, artPageW, textW: Math.floor(Math.min(t * P, availW - artPageW)) };
+  };
+  // wave 7: only the widths that really widen the text page (a short book's
+  // page is held by the art page beside it until the plate yields)
+  const allWidths = (c.sideways ? [0.66, 0.74, 0.82, 0.9, 1.0, 1.15, 1.3] : [0.66, 0.74, 0.82, 0.9, 1.0])
+    .filter((t, i, all) => i === 0 || geometry(t).textW > geometry(all[i - 1]).textW);
+  // the reader measured the words taller than the estimate; start wider
+  const skip = clamp(Math.round(c.widen), 0, allWidths.length - 1);
+  const widths = allWidths.slice(skip);
   for (const floor of c.floors) {
     for (const t of widths) {
-      let P = availH;
-      let pm = Math.round(clamp(P * 0.016, 8, 16));
-      const widthAt = (p: number, margin: number) => (p - 2 * margin) * aspect + 2 * margin + t * p;
-      if (widthAt(P, pm) > availW) {
-        P = (availW + 2 * pm * aspect - 2 * pm) / (aspect + t);
-        pm = Math.round(clamp(P * 0.016, 8, 16));
-        P = (availW + 2 * pm * aspect - 2 * pm) / (aspect + t);
-      }
-      P = Math.floor(P);
-      const plateH = P - 2 * pm;
-      const plateW = Math.round(plateH * aspect);
-      const artPageW = plateW + 2 * pm;
-      const textW = Math.floor(Math.min(t * P, availW - artPageW));
+      const { P, pm, plateH, plateW, artPageW, textW } = geometry(t);
       const padI = Math.round(clamp(textW * 0.09, 24, 56));
       const padB = Math.round(clamp(P * 0.065, 24, 60));
       const navPx = 96;
@@ -505,6 +530,8 @@ function layoutFacing(c: Ctx): BookPageLayout {
         shadow: shadowFor(c.slot, art, hero, anchor),
         spine: dir === "ltr" ? "left" : "right",
         fits,
+        widthStep: skip + widths.indexOf(t),
+        widenRoom: allWidths.length - 1 - (skip + widths.indexOf(t)),
       };
       if (fits) return best;
     }
@@ -871,6 +898,133 @@ function widenWindow(w: { x0: number; x1: number }, wf: number): { x0: number; x
   return { x0, x1: x0 + f };
 }
 
+/** An upright tablet (768x1024, 820x1180, ...): portrait and wide enough
+ *  that the phone's 3:4 window would crop the cast and float in empty
+ *  margins. Phones are under 500 px wide. */
+export function isUprightTablet(box: Box): boolean {
+  return box.width >= 700 && box.height > box.width;
+}
+
+/** Wave 7 (tablet): the span of the plate (fractions) the window must hold
+ *  whole — the phone window's hero, after-repair hero and repair items, and
+ *  every companion sprite drawn on the page. */
+function tabletCast(page: Page, slot: Slot | null | undefined, plateAspect: number, anchorOf?: AnchorOf): { lo: number; hi: number } {
+  const spans = requiredIntervals(page, slot, plateAspect, anchorOf);
+  for (const o of page.overlays ?? []) {
+    const w = (o.scale * (o.aspect ?? 1)) / plateAspect;
+    const fx = o.anchor === "center" ? 0.5 : o.footX ?? 0.5;
+    spans.push([o.x - fx * w, o.x + (1 - fx) * w]);
+  }
+  if (!spans.length) return { lo: 0.5, hi: 0.5 };
+  return { lo: clamp(Math.min(...spans.map((s) => s[0])) - CROP_MARGIN, 0, 1), hi: clamp(Math.max(...spans.map((s) => s[1])) + CROP_MARGIN, 0, 1) };
+}
+
+/** The phone window widened to `wf` (plate fractions), then moved only as far
+ *  as needed to hold the whole cast. */
+function tabletWindow(w: { x0: number; x1: number }, cast: { lo: number; hi: number }, wf: number): { x0: number; x1: number } {
+  const f = Math.min(1, wf);
+  let x0 = clamp((w.x0 + w.x1) / 2 - f / 2, 0, 1 - f);
+  if (cast.hi > x0 + f) x0 = cast.hi - f;
+  if (cast.lo < x0) x0 = cast.lo;
+  x0 = clamp(x0, 0, 1 - f);
+  return { x0, x1: x0 + f };
+}
+
+/** Wave 7 (tablet): the stacked page as a framed book page. The picture takes
+ *  the column's width and is as tall as the words allow — from the whole plate
+ *  (3:2) up to a square window centred like the phone's (it holds the hero,
+ *  the after-repair hero and every repair item), never stretched and never
+ *  letterboxed. A page whose words need more room shows the whole plate
+ *  smaller, centred. The paper sheet below keeps a margin on every side. */
+function layoutStackedTablet(c: Ctx, artGive = 0): BookPageLayout {
+  const { box, aspect, dir, content, page } = c;
+  const W = box.width;
+  const H = box.height;
+  const m = Math.round(clamp(W * 0.04, 24, 40));
+  const gap = 16;
+  const colW = Math.min(W - 2 * m, 760);
+  const colX = Math.round((W - colW) / 2);
+  const padI = 32;
+  const padB = content.ending ? 20 : 24;
+  const actions = Math.max(1, content.actions ?? 2);
+  // the compact END (56 px actions in a column) or the 80 px Next toy + the sheet's gap
+  const navPx = content.ending ? actions * 56 + (actions - 1) * 8 + 48 + 24 : 80 + SHEET_GAP;
+  const textW = colW - 2 * padI;
+  const promptPx = content.prompt ? 56 : 0;
+  const titlePx = 40;
+  const buffer = 8;
+  const fixed = navPx + promptPx + titleHeight(content.title ?? 0, textW, titlePx) + 2 * padB + buffer;
+  const room = H - 2 * m - gap; // art + sheet
+  const fullH = colW / aspect; // the whole plate at the column's width
+  // the tallest window: square, and never so narrow that it cuts the cast
+  // (the hero, a repair item or a companion sprite) at its edge
+  const cast = tabletCast(page, c.slot, aspect, c.anchorOf);
+  const squareH = Math.max(fullH, Math.min(colW, colW / (Math.max(cast.hi - cast.lo, 1e-3) * aspect)));
+  const minH = Math.min(fullH, Math.max(160, Math.round(room * 0.3))); // a dense page's smallest whole plate
+  const words = (type: number) => estimateTextHeight(content.paras, textW, type, c.lineHeight);
+  const floorType = Math.ceil(c.tokenPx);
+  const maxType = Math.max(floorType, Math.round(clamp(W * 0.034, 24, 30)));
+  let typePx = 0;
+  for (let t = maxType; t >= floorType && !typePx; t--) if (room - fixed - words(t) >= fullH) typePx = t;
+  for (let t = floorType; t >= 18 && !typePx; t--) if (room - fixed - words(t) >= minH) typePx = t;
+  const fits = typePx > 0;
+  typePx ||= 18;
+  const natural = Math.floor(room - fixed - words(typePx));
+  let artH = clamp(natural, minH, squareH);
+  // the reader measured the real sheet taller: the picture gives (never under minH)
+  artH = Math.max(minH, artH - Math.max(0, Math.round(artGive)));
+  // the decision page's cards: the picture yields to the whole plate (or less)
+  // until three cards a child can see and tap fit the sheet
+  const cardsIn = (a: number) => (content.choices ? planChoices(textW, room - a - 2 * padB - navPx - buffer, "second", content.choices, { minAcrossPic: PHONE_ACROSS_PIC_MIN }) : null);
+  let choosingPlan: ChoicePlan | null = null;
+  if (content.choices && content.choosing) {
+    for (const a of [Math.min(artH, fullH), ...[0.8, 0.6, 0.4].map((f) => Math.min(artH, fullH) * f), 0]) {
+      const p = cardsIn(a);
+      if ((p && p.picH >= PHONE_CARD_PIC_MIN) || a === 0) { artH = Math.floor(a); choosingPlan = p; break; }
+    }
+  }
+  const artW = Math.floor(Math.min(colW, artH * aspect));
+  const art: Rect = { x: Math.round((W - artW) / 2), y: m, w: artW, h: artH };
+  const plateDisplayW = artH * aspect;
+  const crop = artW >= plateDisplayW - 0.5 ? { x0: 0, x1: 1 } : tabletWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), cast, artW / plateDisplayW);
+  const plate: Rect = { x: art.x - crop.x0 * plateDisplayW, y: m, w: plateDisplayW, h: artH };
+  const sheetY = artH > 0 ? m + artH + gap : m;
+  const textPage: Rect = { x: colX, y: sheetY, w: colW, h: Math.max(0, H - m - sheetY) };
+  const text: Rect = { x: colX + padI, y: sheetY + padB, w: textW, h: Math.max(0, textPage.h - 2 * padB) };
+  const plan = choosingPlan ?? (content.choices ? cardsIn(artH) ?? decisionPlan(content, textW, text.h, navPx, 0, 0, false) : null);
+  const anchor = anchorFor(c, c.slot);
+  const hero = artH > 0 ? heroRect(c.slot, plate, art, anchor) : null;
+  return {
+    mode: "stacked",
+    pageType: "facing",
+    dir,
+    book: { x: colX, y: m, w: colW, h: H - 2 * m },
+    artPage: art,
+    art,
+    plate,
+    crop,
+    textPage,
+    text,
+    pad: { inline: padI, block: padB },
+    typePx,
+    lineHeight: c.lineHeight,
+    titlePx,
+    navPx,
+    tablet: true,
+    artGiveRoom: choosingPlan || content.choosing ? 0 : Math.max(0, artH - minH),
+    cardsPx: 0,
+    cardW: plan?.cardW ?? 0,
+    cardPicH: plan?.picH ?? 0,
+    sheetOverlap: 0,
+    choicePlan: plan,
+    hero,
+    heroBody: artH > 0 ? bodyRect(c.slot, plate, anchor) : null,
+    shadow: hero ? shadowFor(c.slot, plate, hero, anchor) : null,
+    spine: dir === "ltr" ? "left" : "right",
+    fits,
+  };
+}
+
 /** A phone held sideways: landscape, under the open-book width, and wide
  *  enough for two pages (an iPhone SE sideways is 667 x 375). */
 export function isSidewaysPhone(box: Box): boolean {
@@ -923,6 +1077,7 @@ export function computeBookPageLayout(page: Page, box: Box, lang: BookLang, opts
     floors: [Math.ceil(tokenPx), Math.max(20, Math.ceil(tokenPx) - 4)],
     cover: !!opts.cover,
     sideways: isSidewaysPhone(box),
+    widen: opts.widen ?? 0,
   };
   if (c.sideways && c.content.choices && c.content.choosing) return sidewaysCards(layoutFacing(c), c.content.choices);
   if (c.sideways && !c.cover) return layoutSideways(c);
@@ -939,6 +1094,7 @@ export function computeBookPageLayout(page: Page, box: Box, lang: BookLang, opts
     }
     return layoutFacing(c);
   }
+  if (isUprightTablet(c.box)) return layoutStackedTablet(c, opts.artGive);
   return layoutStacked(c, opts.artGive);
 }
 
