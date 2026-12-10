@@ -121,6 +121,19 @@ jobs:
           name: kids-studio3-evidence
           path: app/output/kids-studio3
           retention-days: 7
+      # Kids W7 guard: rendered asserts that lock in waves 5-6 (Sound room targets >= 48 px, Wind-up
+      # Racer focus across phases, Festival book fits the smallest phone, Escape closes the reader,
+      # nothing under the kid bar on the mission surfaces); phone se + one 768x1024 tablet, EN/HE.
+      - name: Verify Kids waves 5-6 stay shipped (targets, racer focus, reader fit and Escape, kid bar; EN/HE)
+        timeout-minutes: 8
+        run: node scripts/kids-wave-guard-browser.mjs
+      - name: Retain Kids waves 5-6 guard evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-wave-guard-evidence
+          path: app/output/kids-wave-guard
+          retention-days: 7
       - name: Retain synthetic Kids records and core browser evidence
         if: always()
         uses: actions/upload-artifact@v4
