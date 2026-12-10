@@ -58,6 +58,11 @@
   .s3-beat__card{inline-size:52px;block-size:52px;border-radius:16px}
   .s3-beat__card .s3-beat__inst{inline-size:40px;block-size:42px}
 }
+/* Wave 7 (tablet): an upright tablet's kid bar reaches the middle of the screen (the room's name),
+   so the crew stand just below it instead of on top of the name. */
+@media (min-width:641px) and (max-width:1023.98px) and (min-height:700px){
+  .s3-beat__crew{inset-block-start:84px}
+}
 @media (max-height:520px){
   .s3-beat{gap:4px;padding-block-start:8px}
   .s3-beat__row>.s3-beat__inst{block-size:28px}

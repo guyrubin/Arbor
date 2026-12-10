@@ -27,6 +27,9 @@
 .fest .fest__go{display:inline-flex;align-items:center;gap:8px;min-block-size:52px;padding:0 18px;border:0;border-radius:999px;background:var(--studio-surface);color:var(--studio-text);font:inherit;font-weight:800;font-size:16px;box-shadow:0 4px 12px var(--studio-shade);cursor:pointer}
 .fest .fest__go--main{background:var(--studio-action);color:var(--studio-action-ink)}
 .fest .fest__go--quiet{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:3px}
+/* Wave 7 (tablet): on a tablet the stage, the line and the choices stand in the middle of the
+   panel under its title, not at the top over an empty lower half; a taller page still scrolls. */
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){.fest__body{margin-block:auto}}
 @keyframes fest-in{from{opacity:0}to{opacity:1}}
 @keyframes fest-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
