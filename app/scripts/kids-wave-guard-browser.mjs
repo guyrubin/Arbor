@@ -253,6 +253,8 @@ async function checkFestivalFit(cell, record) {
     if (await page.locator('[data-book-end-screen]').count()) break;
     const at = await page.locator('[data-book-page]').first().getAttribute('data-book-page');
     if (await page.locator('[data-book-choose]').count()) {
+      await readerFits(cell, `page ${at}`);
+      if (!seen.includes(at)) { seen.push(at); await cell.shot(`festival-${String(seen.length).padStart(2, '0')}-${at}`); }
       await cell.press('[data-book-choose]');
       await page.locator('[data-choice-card]').first().waitFor();
       await cell.press('[data-choice-card="a"]');
@@ -272,7 +274,7 @@ async function checkFestivalFit(cell, record) {
   await readerFits(cell, 'THE END');
   seen.push('end');
   await cell.shot('festival-99-end');
-  assert.ok(seen.length >= 8, `${cell.tag} Festival: the walk read the whole book (${seen.join(', ')})`);
+  assert.ok(seen.length >= 9, `${cell.tag} Festival: the walk read the whole book (${seen.join(', ')})`);
   record.festival = seen;
 }
 async function checkEscape(cell, record) {
