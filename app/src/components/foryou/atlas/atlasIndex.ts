@@ -14,7 +14,7 @@
  */
 import type { ContentConcern, LocalizedText } from "../../../content/governance";
 import { AREA_DEFINITION } from "../../../content/areaContent";
-import { LEARN_SHELF_DOMAINS } from "../../../learn/courseAreas";
+import { LEARN_SHELF_DOMAINS, alsoInArea } from "../../../learn/courseAreas";
 import { LEARN_CATEGORIES, cardConcerns, type LearnCard, type LearnCategoryId } from "../../../learn/learnLibrary";
 import { en as DOMAIN_EN, he as DOMAIN_HE } from "../../../lib/i18nElevation/domains";
 import { DOMAIN_ICONS } from "../../../lib/domains/icons";
@@ -119,6 +119,9 @@ const AREA_QUESTION: Record<DomainId, LocalizedText> = {
   family: L("What around the child shapes every area?", "מה סביב הילד/ה מעצב כל תחום?"),
 };
 
+const ALSO_LABEL = L("Hand skills", "מיומנויות ידיים");
+const ALSO_BLURB = L("Grip, drawing, the hand that leads, and jobs done by hand.", "אחיזה, ציור, היד המובילה, ומשימות שעושים בידיים.");
+
 function childDomains(): DomainDefA[] {
   return CHILD_AREA_ORDER.map((area) => ({
     id: `area-${area}`,
@@ -130,7 +133,9 @@ function childDomains(): DomainDefA[] {
     area,
     families: LEARN_CATEGORIES
       .filter((c) => LEARN_SHELF_DOMAINS[c.id] === area)
-      .map((c) => ({ id: `area-${area}.${c.id}`, label: c.label, blurb: SHELF_BLURB[c.id], rule: { cats: [c.id] } })),
+      .map((c): FamilyDef => ({ id: `area-${area}.${c.id}`, label: c.label, blurb: SHELF_BLURB[c.id], rule: { cats: [c.id] } }))
+      // V15 Hands shelf: published reads that also serve this area (learn/courseAreas LEARN_CARD_ALSO_IN).
+      .concat(alsoInArea(area).length ? [{ id: `area-${area}.also`, label: ALSO_LABEL, blurb: ALSO_BLURB, rule: { ids: alsoInArea(area) } }] : []),
   }));
 }
 

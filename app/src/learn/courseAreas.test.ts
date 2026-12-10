@@ -93,3 +93,19 @@ describe("courseAreaCounts — plain integers in registry order", () => {
     expect(counts.length).toBeGreaterThan(1);
   });
 });
+
+describe("V15 Hands shelf — reads that also serve an area", () => {
+  it("every also-in read is a live, published card, kept on its own shelf first", async () => {
+    const { liveLearnCards } = await import("./learnCards");
+    const { LEARN_CARD_ALSO_IN, readAreas, alsoInArea, readArea } = await import("./courseAreas");
+    const live = new Map(liveLearnCards().map((c) => [c.id, c]));
+    for (const id of Object.keys(LEARN_CARD_ALSO_IN)) {
+      const card = live.get(id);
+      expect(card, id).toBeTruthy();
+      expect(readAreas(card!)[0]).toBe(readArea(card!.category));
+    }
+    expect(alsoInArea("hands").length).toBeGreaterThanOrEqual(3);
+    expect(readAreas(live.get("fine-motor-writing")!)).toEqual(["moving", "hands"]);
+  });
+});
+

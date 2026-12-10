@@ -49,7 +49,11 @@ describe("atlas index — eligible only", () => {
     for (const d of index.layers.flatMap((l) => l.domains)) {
       if (!d.available) { expect(d.area, d.id).toBeTruthy(); expect(d.families).toEqual([]); }
     }
-    expect(index.domain("area-hands")?.available).toBe(false);
+    // V15 Hands shelf: Hands now holds the published hand-skill reads that also serve it.
+    const hands = index.domain("area-hands");
+    expect(hands?.available).toBe(true);
+    expect(hands?.families.map((f) => f.id)).toEqual(["area-hands.also"]);
+    expect(hands?.families[0].cards.map((c) => c.id)).toEqual(expect.arrayContaining(["fine-motor-writing", "handedness", "crossing-midline"]));
     const none = buildAtlasIndex([]);
     expect(none.layers.find((l) => l.id === "self")!.domains).toEqual([]);
     expect(none.layers.find((l) => l.id === "child")!.domains.every((d) => !d.available)).toBe(true);

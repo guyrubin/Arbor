@@ -45,6 +45,31 @@ export const LEARN_SHELF_DOMAINS: Readonly<Record<LearnCategoryId, DomainId>> = 
   parent: "family",
 };
 
+/**
+ * V15 Hands shelf: already-published reads that ALSO serve an area their shelf
+ * does not. Hands has no shelf of its own, but its parts (fine motor, drawing
+ * and writing, self-care skills) are the subject of these reads. They keep
+ * their home shelf; this only lets the area show them too. Ids only, no copy.
+ */
+export const LEARN_CARD_ALSO_IN: Readonly<Record<string, readonly DomainId[]>> = {
+  "fine-motor-writing": ["hands"],
+  "handedness": ["hands"],
+  "crossing-midline": ["hands"],
+  "process-over-product": ["hands"],
+  "chores-by-development": ["hands"],
+};
+
+/** Every area a read sits in: its shelf's area first, then any it also serves. */
+export function readAreas(card: { id: string; category: LearnCategoryId }): DomainId[] {
+  const home = LEARN_SHELF_DOMAINS[card.category];
+  return [home, ...(LEARN_CARD_ALSO_IN[card.id] ?? []).filter((d) => d !== home)];
+}
+
+/** The reads placed in an area only through LEARN_CARD_ALSO_IN. */
+export function alsoInArea(area: DomainId): string[] {
+  return Object.keys(LEARN_CARD_ALSO_IN).filter((id) => LEARN_CARD_ALSO_IN[id].includes(area));
+}
+
 /** The area a course serves, or null for a course nobody has placed yet. */
 export function courseArea(courseId: string): DomainId | null {
   return MASTERCLASS_DOMAINS[courseId] ?? null;

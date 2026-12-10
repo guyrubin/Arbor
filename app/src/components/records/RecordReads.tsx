@@ -21,12 +21,12 @@ export function useLiveReads(): LearnCard[] | null {
   return cards;
 }
 
-/** Shelf → area, as the For you hub places them (learn/courseAreas), loaded with the catalogue. */
-function useShelfArea(): ((c: LearnCard) => DomainId) | null {
-  const [fn, setFn] = useState<((c: LearnCard) => DomainId) | null>(null);
+/** Read → its areas (shelf area, then any it also serves; learn/courseAreas), loaded with the catalogue. */
+function useShelfArea(): ((c: LearnCard) => DomainId[]) | null {
+  const [fn, setFn] = useState<((c: LearnCard) => DomainId[]) | null>(null);
   useEffect(() => {
     let live = true;
-    void import("../../learn/courseAreas").then((m) => { if (live) setFn(() => (c: LearnCard) => m.readArea(c.category)); }).catch(() => undefined);
+    void import("../../learn/courseAreas").then((m) => { if (live) setFn(() => (c: LearnCard) => m.readAreas(c)); }).catch(() => undefined);
     return () => { live = false; };
   }, []);
   return fn;
@@ -42,7 +42,7 @@ export function useConnectedReads(subs: readonly (string | null)[], areas: reado
   return useMemo(() => {
     if (!cards || !shelfArea) return null;
     const byId = new Map(cards.map((c) => [c.id, c]));
-    const areaReads = (d: DomainId) => cards.filter((c) => shelfArea(c) === d).map((c) => c.id);
+    const areaReads = (d: DomainId) => cards.filter((c) => shelfArea(c).includes(d)).map((c) => c.id);
     const ids = readIdsFor(subs.filter((s) => s !== null), areas, areaReads, max);
     const resolve = (list: string[]) => list.map((id) => byId.get(id)).filter((c): c is LearnCard => !!c);
     return { sub: resolve(ids.sub), area: resolve(ids.area) };
