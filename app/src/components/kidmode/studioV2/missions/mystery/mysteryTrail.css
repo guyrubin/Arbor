@@ -59,6 +59,8 @@
   .mys-sign__post{display:none}
   .mys-sign__hear{position:static;translate:none}
 }
+/* Wave 7 (tablet): the panel's close and "read the sign" are 48 px targets on a tablet. */
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){.mys-panel__close,.mys-sign__hear{inline-size:48px;block-size:48px}}
 @media (prefers-reduced-motion:reduce){
   .s3-room .mys-entry,.s3-room .mys-clue,.s3-room .mys-panel,.mys-sign__board{animation:none!important;transition:none!important}
 }

@@ -101,6 +101,9 @@
   .band__body:has(>.band-stage)>:not(.band-stage){grid-column:2}
 }
 
+/* Wave 7 (tablet): on a tablet the picture, the line and the choices stand in the middle of the
+   body under the title, not at the top over an empty lower half; a taller page still scrolls. */
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){.band__body>:first-child{margin-block-start:auto}.band__body>:last-child{margin-block-end:auto}}
 @media (prefers-reduced-motion:reduce){
   .band,.band *{animation:none!important;transition:none!important}
   .band-sprite[data-playing]{background-position:0 0}

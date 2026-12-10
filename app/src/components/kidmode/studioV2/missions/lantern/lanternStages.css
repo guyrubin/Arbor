@@ -41,5 +41,7 @@
    row, so "Back to the toybox" stays inside the screen under the retry strip. */
 @media (max-height:520px) and (orientation:landscape){.lantern-drive__bar{inset-block-start:calc(76px + 60px)}}
 
+/* Wave 7 (tablet): Wind again and the way back are 48 px tall targets on a tablet. */
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){.lantern-strip__again,.lantern-leave--drive{min-block-size:48px}}
 @media (prefers-reduced-motion:reduce){.lantern-scene[data-lit]>.lantern-scene__lantern{animation:none}}
 @media (forced-colors:active){.lantern-route{border:2px solid ButtonText}.lantern-route[aria-pressed=true]{outline:3px solid Highlight}}

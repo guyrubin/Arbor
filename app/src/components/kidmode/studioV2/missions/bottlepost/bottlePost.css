@@ -72,6 +72,9 @@
   .bp__note-art{inline-size:36px;block-size:36px}
 }
 
+/* Wave 7 (tablet): on a tablet the picture, the line and the choices stand in the middle of the
+   body under the title, not at the top over an empty lower half; a taller page still scrolls. */
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){.bp__body>:first-child{margin-block-start:auto}.bp__body>:last-child{margin-block-end:auto}}
 @media (prefers-reduced-motion:reduce){
   .bp,.bp *,.s3-room .bp-door,.s3-room .bp-door .bp-door__art{animation:none!important;transition:none!important}
 }

@@ -149,9 +149,13 @@
   .s3-home .s3-home__main>.s3-sheet{inset:68px 12px calc(max(12px,env(safe-area-inset-bottom)) + 132px)}
 }
 @media (min-width:761px) and (orientation:portrait){
-  .s3-home__main{grid-template-rows:minmax(260px,40%) max-content}
+  /* Wave 7 (tablet): the cards keep their height and Sprout's stage takes what is left, so both rows
+     of places sit fully above the rail on a 768 x 1024 tablet (the second row's names were cut). */
+  .s3-home__main{grid-template-rows:minmax(180px,1fr) max-content}
   .s3-home__places{grid-template-columns:repeat(3,minmax(0,1fr))}
   .s3-home .s3-home__main>.s3-sheet{inset:84px 16px 120px}
+  /* Wave 7 (tablet): three tiles a row in All games, not two half-screen pictures. */
+  .s3-sheet__tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (max-width:640px){
   .s3-home__hello{font-size:22px;padding:6px 14px}
