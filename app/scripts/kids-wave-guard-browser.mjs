@@ -1,0 +1,432 @@
+/** Kids Studio waves 5–6 guard (W7 gap 4): rendered asserts that lock in what waves 5 and 6
+ * shipped, so none of it can regress silently. Driven through the REAL Kid Mode overlay on the
+ * synthetic preview adapters (`dist-studio-preview`, `?studio3Overlay`), like kids-studio3-browser.
+ *
+ *   A. Sound room (W6 gap 5): every beat pad and control (Play, Mix it up, speeds, Sound off) is
+ *      at least 48 x 48 CSS px, and no two pads' hit areas overlap.
+ *   B. Wind-up Racer focus (W6 gap 3): keyboard only, from the Chaos Garage's Big track through
+ *      opening → wind → crouch → run → rest → wind again → arrival, focus is never left on <body>
+ *      or outside the Kid Mode dialog after a phase change (beyond a brief hand-over), and the
+ *      arrival card takes it. The same walk checks E on the drive (winding, rest, arrival).
+ *   C. The Festival of Many Flowers (W6 gap 1): on the smallest phone box (se, 375 x 667) the
+ *      cover, every page and THE END fit without the text sheet scrolling, nothing of the
+ *      reader below the fold, EN and HE.
+ *   D. Escape (W6 gap 2): Escape closes the Kid Mode book reader, Kid Mode stays open, and focus
+ *      returns to the book tile that opened it.
+ *   E. Under the kid bar (W5 D2/D5/D7): on the wave-4/5 mission surfaces (The Lost Tune, The
+ *      Bottle Post; the Garage → Big track drive and its arrival card in B) no control or text sits
+ *      under the kid bar, at the top of each state and scrolled to its end.
+ *
+ * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
+ * (768 x 1024, defined here, not in the shared release config), EN and HE, reduced motion
+ * (B, direction-free, runs on se-en and tablet768-he; C on the phone box only). About 3.5 min.
+ * Objects are found by their existing data attributes, never by coordinates.
+ * Synthetic child, no API or external request, no speech, no microphone.
+ *
+ * Run (CI, after the preview build):
+ *   npx vite build --config scripts/studio-v2-preview/vite.config.ts
+ *   node scripts/kids-wave-guard-browser.mjs               # all checks, all cells
+ *   node scripts/kids-wave-guard-browser.mjs --check A,D   # a subset while developing
+ * Evidence: output/kids-wave-guard (screenshots and results.json). */
+import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
+
+const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
+await mkdir(output, { recursive: true });
+const checkArg = process.argv.indexOf('--check');
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E']);
+const cellArg = process.argv.indexOf('--cell');
+
+/** The smallest phone box of record (read from the shared config, never changed here) and one
+ *  tablet held upright, defined locally. */
+const PHONE = DEVICE_VIEWPORTS.filter(viewport => viewport.id.startsWith('se-'));
+assert.equal(PHONE.length, 2, 'The release config still names the se phone box (EN and HE)');
+const TABLET = [{ id: 'tablet768-en', w: 768, h: 1024, lang: 'en' }, { id: 'tablet768-he', w: 768, h: 1024, lang: 'he' }];
+const CELLS = [...PHONE, ...TABLET].filter(cell => cellArg < 0 || process.argv[cellArg + 1].split(',').includes(cell.id));
+const MIN_TARGET = 48;
+const LAYER = '[data-kid-mode-layer][role="dialog"]';
+const KID_BAR = 'header:has([data-kid-bar-title])';
+
+// ── Static server for the preview build (same layout as kids-studio3-browser) ──────────
+const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (pathname.includes('..') || pathname.startsWith('/_proof') || pathname.startsWith('/api')) { res.statusCode = 404; res.end('{}'); return; }
+    const root = /^\/(visuals|fonts|audio)\//.test(pathname) ? 'public' : 'dist-studio-preview';
+    const file = path.join(root, pathname === '/' ? 'index.html' : pathname);
+    res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
+    res.end(await readFile(file));
+  } catch { res.statusCode = 404; res.end('Not found'); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+/** One browser context per cell and check: synthetic, muted, offline, reduced motion. */
+async function openCell(browser, viewport, { months = 86 } = {}) {
+  const phone = viewport.w < 500;
+  const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, reducedMotion: 'reduce', hasTouch: true, isMobile: phone });
+  const problems = [];
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    // The preview probes the optional sandbox proof art; the synthetic child has none.
+    if (url.origin === base && url.pathname.startsWith('/_proof/')) return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+    if (url.origin === base && !url.pathname.startsWith('/api/')) return route.continue();
+    problems.push(`unexpected request ${url.href}`);
+    return route.abort();
+  });
+  await context.addInitScript(() => {
+    localStorage.setItem('arbor.kid.readAloud.muted.studio-v2-synthetic-review', '1');
+    Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { throw new Error('No microphone in the wave guard'); };
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  page.on('pageerror', error => problems.push(`page error: ${error.message}`));
+  const press = async selector => { const locator = page.locator(selector).first(); await locator.scrollIntoViewIfNeeded().catch(() => {}); await (phone ? locator.tap() : locator.click()); };
+  const cell = { context, page, problems, viewport, press, phone, months, tag: viewport.id };
+  cell.go = async () => {
+    // Start each surface from the valley: forget the restored Kid Mode place from a previous visit.
+    if (page.url().startsWith(base)) await page.evaluate(() => { localStorage.removeItem('arbor.kidmode.active'); sessionStorage.clear(); });
+    await page.goto(`${base}/?studio3Overlay&lang=${viewport.lang}&months=${months}`);
+    await page.locator(LAYER).waitFor();
+    await page.locator('[data-studio3-home]').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+  };
+  cell.shot = name => page.screenshot({ path: path.join(output, `${viewport.id}-${name}.png`), animations: 'disabled' });
+  return cell;
+}
+const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+// ── A. Sound room targets ────────────────────────────────────────────────────────────
+/** Every button the room draws: its spots, cast, the mission door, the scroll arrows, the guide's
+ *  replay, the beat pads and the beat controls (Play, Mix it up, the speeds). */
+const SOUND_TARGETS = '[data-studio3-room="sound"] button, [data-studio3-room="sound"] [role="button"]';
+async function checkSound(cell, record) {
+  const { page } = cell;
+  await cell.go();
+  await cell.press('[data-studio3-portal="sound"]');
+  await page.locator('[data-studio3-room="sound"]').waitFor();
+  await page.locator('[data-beat-pad]').first().waitFor();
+  await page.locator('[data-beat-pad]').first().scrollIntoViewIfNeeded();
+  await settle(page);
+  const measured = await page.locator(SOUND_TARGETS).evaluateAll(elements => elements.filter(element => {
+    const style = getComputedStyle(element);
+    return style.display !== 'none' && style.visibility !== 'hidden' && element.getClientRects().length;
+  }).map(element => {
+    const box = element.getBoundingClientRect();
+    const key = [...element.attributes].filter(attribute => attribute.name.startsWith('data-')).slice(0, 1).map(attribute => `${attribute.name}=${attribute.value}`).join('');
+    return { pad: element.hasAttribute('data-beat-pad'), name: `${key} ${(element.getAttribute('aria-label') || element.textContent).trim().slice(0, 24)}`, x: box.x, y: box.y, w: box.width, h: box.height };
+  }));
+  const pads = measured.filter(target => target.pad);
+  assert.ok(pads.length >= 24, `${cell.tag} Sound room: the beat grid shows its pads (${pads.length})`);
+  assert.ok(measured.some(target => !target.pad), `${cell.tag} Sound room: the beat controls are drawn`);
+  for (const target of measured) assert.ok(target.w >= MIN_TARGET - 0.5 && target.h >= MIN_TARGET - 0.5, `${cell.tag} Sound room: "${target.name}" is at least ${MIN_TARGET} x ${MIN_TARGET} (${target.w.toFixed(1)} x ${target.h.toFixed(1)})`);
+  for (let i = 0; i < pads.length; i++) for (let j = i + 1; j < pads.length; j++) {
+    const a = pads[i], b = pads[j];
+    const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    assert.ok(overlapX <= 0.5 || overlapY <= 0.5, `${cell.tag} Sound room: pads "${a.name}" and "${b.name}" do not overlap (${overlapX.toFixed(1)} x ${overlapY.toFixed(1)})`);
+  }
+  await cell.shot('sound-room-pads');
+  record.sound = { targets: measured.length, pads: pads.length, smallest: Math.min(...measured.map(target => Math.min(target.w, target.h))).toFixed(1) };
+}
+
+// ── B. Wind-up Racer focus across phases (keyboard only, Garage → Big track) ──────────
+async function watchFocus(page) {
+  await page.evaluate(() => {
+    window.__guardFocus = [];
+    let last = '';
+    window.__guardFocusTimer = setInterval(() => {
+      const racer = document.querySelector('[data-adventure="windup-race"]');
+      const drive = document.querySelector('[data-garage-drive-stage]');
+      const phase = `${drive ? `${drive.getAttribute('data-garage-drive-stage')}/` : ''}${racer?.getAttribute('data-phase') ?? (racer ? 'finished' : '-')}`;
+      const active = document.activeElement;
+      const where = !active || active === document.body ? 'BODY' : active.closest('[data-kid-mode-layer][role="dialog"]') ? 'dialog' : 'OUTSIDE';
+      const name = !active || active === document.body ? 'body' : `${active.tagName.toLowerCase()}${[...active.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}]`).slice(0, 2).join('')}`;
+      const line = `${phase} -> ${name} ${where}`;
+      if (line !== last) { window.__guardFocus.push({ line, at: performance.now() }); last = line; }
+    }, 40);
+  });
+}
+async function keyOn(page, selector, times = 1) {
+  await page.locator(selector).first().focus();
+  for (let i = 0; i < times; i++) await page.keyboard.press('Enter');
+}
+/** A phase swap may blur focus for a frame or two while the new phase mounts and takes it
+ *  (useStepFocus runs after paint; 10–130 ms measured on 10 Dec 2026). Before wave 6 it stayed on
+ *  <body> for whole phases (seconds). Anything left outside the dialog this long is a regression. */
+const FOCUS_HANDOVER_MS = 500;
+async function checkRacerFocus(cell, record) {
+  const { page } = cell;
+  record.underBar = {};
+  await cell.go();
+  await cell.press('[data-studio3-all][aria-controls="s3-all-games"]');
+  await cell.press('#s3-all-games [data-studio3-sheet-tile="chaos-garage"]');
+  await page.locator('[data-studio3-garage]').waitFor();
+  await keyOn(page, '[data-garage-track]');
+  await page.locator('[data-garage-drive-stage="drive"] [data-adventure="windup-race"]').waitFor();
+  await watchFocus(page);
+  await page.locator('[data-play-skip]').waitFor({ timeout: 10_000 }).catch(() => {});
+  if (await page.locator('[data-play-skip]').count()) await keyOn(page, '[data-play-skip]');
+  await page.locator('[data-adventure="windup-race"][data-phase="winding"]').waitFor({ timeout: 20_000 });
+  // E (W5 D2): the drive's bar and Back keep clear of the kid bar.
+  await clearOfBar(cell, record, '[data-garage-drive-stage]', 'Big track winding');
+  await cell.shot('big-track-winding');
+  // A short wind first (one turn): the racer stops short and rests; then full winds to the flower.
+  await keyOn(page, '[data-wr-wind]');
+  await keyOn(page, '[data-wr-go]');
+  let arrived = false;
+  for (let leg = 0; leg < 6 && !arrived; leg++) {
+    const stage = await Promise.race([
+      page.locator('[data-garage-drive-stage="arrival"]').waitFor({ timeout: 60_000 }).then(() => 'arrival'),
+      page.locator('[data-garage-drive-stage="rest"]').waitFor({ timeout: 60_000 }).then(() => 'rest'),
+    ]);
+    if (stage === 'arrival') { arrived = true; break; }
+    await page.waitForTimeout(400);
+    if (leg === 0) await clearOfBar(cell, record, '[data-garage-drive-stage]', 'Big track rest');
+    await keyOn(page, '[data-garage-drive-wind]');
+    await page.locator('[data-adventure="windup-race"][data-phase="winding"]').waitFor({ timeout: 20_000 });
+    await keyOn(page, '[data-wr-wind]', 12);
+    await keyOn(page, '[data-wr-go]');
+  }
+  assert.ok(arrived, `${cell.tag} Wind-up Racer: the Big track reaches its arrival card by keyboard`);
+  await page.waitForTimeout(FOCUS_HANDOVER_MS + 200);
+  const trail = await page.evaluate(() => { clearInterval(window.__guardFocusTimer); const now = performance.now(); return window.__guardFocus.map((entry, i, all) => ({ line: entry.line, ms: Math.round((all[i + 1]?.at ?? now) - entry.at) })); });
+  record.racerFocus = trail;
+  const phases = new Set(trail.map(({ line }) => line.split(' -> ')[0].split('/').pop()));
+  for (const phase of ['winding', 'crouching', 'running']) assert.ok(phases.has(phase), `${cell.tag} Wind-up Racer: the walk passed through ${phase} (${[...phases].join(', ')})`);
+  assert.ok(trail.some(({ line }) => line.startsWith('rest/')), `${cell.tag} Wind-up Racer: the walk passed through a rest`);
+  const dropped = trail.filter(({ line, ms }) => !line.endsWith(' dialog') && ms >= FOCUS_HANDOVER_MS);
+  assert.deepEqual(dropped, [], `${cell.tag} Wind-up Racer: after each phase change focus is on a control inside the Kid Mode dialog within ${FOCUS_HANDOVER_MS} ms`);
+  record.focusBlurs = trail.filter(({ line }) => !line.endsWith(' dialog'));
+  assert.equal(await page.evaluate(() => document.activeElement?.closest('[data-garage-drive-stage="arrival"]') ? 'arrival' : document.activeElement?.tagName), 'arrival', `${cell.tag} Wind-up Racer: the arrival card takes focus`);
+  await clearOfBar(cell, record, '[data-garage-drive-stage]', 'Big track arrival');
+  await cell.shot('big-track-arrival');
+}
+
+// ── C/D. The Festival of Many Flowers in the Kid Mode reader ─────────────────────────
+const FESTIVAL_TILE = 'button[data-kid-library-book="festival-of-many-flowers"]';
+async function openFestival(cell) {
+  const { page } = cell;
+  await cell.press('[data-studio3-read]');
+  const tile = page.locator(FESTIVAL_TILE).first();
+  await tile.waitFor();
+  await tile.scrollIntoViewIfNeeded();
+  await tile.focus();
+  await tile.press('Enter');
+  await page.locator('[data-book-reader]').waitFor();
+  await page.waitForTimeout(700);
+  return tile;
+}
+async function readerFits(cell, where) {
+  const { page } = cell;
+  await page.waitForTimeout(350);
+  const audit = await page.evaluate(() => {
+    const sheet = document.querySelector('section[data-book-text]');
+    const below = [];
+    for (const element of document.querySelectorAll('[data-book-reader] button, [data-book-reader] [data-book-para]')) {
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      if (box.bottom > innerHeight + 0.5) below.push(`${(element.getAttribute('aria-label') || element.textContent || '').trim().slice(0, 24)} @${Math.round(box.bottom)}`);
+    }
+    return { scrolls: sheet ? sheet.scrollHeight - sheet.clientHeight : 0, below, docScroll: document.scrollingElement.scrollHeight - innerHeight };
+  });
+  assert.ok(audit.scrolls <= 1, `${cell.tag} Festival ${where}: the text sheet fits without scrolling (${audit.scrolls} px more)`);
+  assert.deepEqual(audit.below, [], `${cell.tag} Festival ${where}: nothing of the reader sits below the fold`);
+  assert.ok(audit.docScroll <= 1, `${cell.tag} Festival ${where}: the page itself does not scroll`);
+  return audit;
+}
+async function checkFestivalFit(cell, record) {
+  const { page } = cell;
+  await cell.go();
+  await openFestival(cell);
+  const seen = ['cover'];
+  await readerFits(cell, 'cover');
+  await cell.shot('festival-00-cover');
+  await cell.press('[data-book-open]');
+  for (let step = 0; step < 30; step++) {
+    await page.waitForTimeout(700);
+    if (await page.locator('[data-book-end-screen]').count()) break;
+    const at = await page.locator('[data-book-page]').first().getAttribute('data-book-page');
+    if (await page.locator('[data-book-choose]').count()) {
+      await readerFits(cell, `page ${at}`);
+      if (!seen.includes(at)) { seen.push(at); await cell.shot(`festival-${String(seen.length).padStart(2, '0')}-${at}`); }
+      await cell.press('[data-book-choose]');
+      await page.locator('[data-choice-card]').first().waitFor();
+      await cell.press('[data-choice-card="a"]');
+      await cell.press('[data-book-go]');
+      continue;
+    }
+    const items = page.locator('[data-book-item]:not([data-done])');
+    for (let n = 0; n < 8 && await items.count(); n++) { await items.first().click({ force: true }); await page.waitForTimeout(400); }
+    await readerFits(cell, `page ${at}`);
+    if (!seen.includes(at)) { seen.push(at); await cell.shot(`festival-${String(seen.length).padStart(2, '0')}-${at}`); }
+    const next = page.locator('[data-book-next]:not([disabled])').first();
+    await next.waitFor({ timeout: 10_000 });
+    await (cell.phone ? next.tap() : next.click());
+  }
+  await page.locator('[data-book-end-screen]').waitFor();
+  await page.waitForTimeout(600);
+  await readerFits(cell, 'THE END');
+  seen.push('end');
+  await cell.shot('festival-99-end');
+  assert.ok(seen.length >= 9, `${cell.tag} Festival: the walk read the whole book (${seen.join(', ')})`);
+  record.festival = seen;
+}
+async function checkEscape(cell, record) {
+  const { page } = cell;
+  await cell.go();
+  await openFestival(cell);
+  assert.equal(await page.evaluate(() => !!document.activeElement?.closest('[data-book-reader]')), true, `${cell.tag} Reader: focus moves into the book reader`);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-book-reader]').waitFor({ state: 'detached', timeout: 5_000 }).catch(() => assert.fail(`${cell.tag} Reader: Escape closes the Kid Mode book reader`));
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator(LAYER).count(), 1, `${cell.tag} Reader: Escape leaves Kid Mode open`);
+  assert.equal(await page.locator(FESTIVAL_TILE).count(), 1, `${cell.tag} Reader: the book shelf is back`);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-kid-library-book')), 'festival-of-many-flowers', `${cell.tag} Reader: focus returns to the book that opened it`);
+  await cell.shot('reader-escape-returned');
+  record.escape = 'closed, focus on the opener';
+}
+
+// ── E. Nothing under the kid bar on the mission surfaces ───────────────────────────────
+/** Every visible control and text line in `scope` that overlaps the kid bar and is covered by it
+ *  there. The surface's top, then each of its scrollers moved to the end. */
+async function underBar(page, scope) {
+  return page.evaluate(({ scope, KID_BAR }) => {
+    const bar = document.querySelector(KID_BAR);
+    if (!bar) return ['(no kid bar)'];
+    const barBox = bar.getBoundingClientRect();
+    const roots = [...document.querySelectorAll(scope)];
+    const label = element => (element.getAttribute('aria-label') || element.textContent || element.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
+    const visible = element => { const style = getComputedStyle(element), box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && Number(style.opacity) > 0.05; };
+    const out = new Set();
+    for (const root of roots) {
+      const candidates = [...root.querySelectorAll('button, a[href], input, [tabindex="0"], h1, h2, h3, p, li')];
+      for (const element of candidates) {
+        if (!visible(element) || element.closest(KID_BAR)) continue;
+        const box = element.getBoundingClientRect();
+        if (!(box.top < barBox.bottom - 2 && box.bottom > barBox.top && box.left < barBox.right && box.right > barBox.left)) continue;
+        const x = Math.min(Math.max(box.left + box.width / 2, barBox.left + 1), barBox.right - 1);
+        const y = Math.max(box.top + 2, barBox.bottom - 4);
+        const hit = document.elementFromPoint(x, y);
+        if (hit && bar.contains(hit)) out.add(label(element));
+      }
+    }
+    return [...out];
+  }, { scope, KID_BAR });
+}
+async function scrollEnd(page, scope) {
+  await page.evaluate(scope => {
+    for (const root of document.querySelectorAll(scope)) for (const element of [root, ...root.querySelectorAll('*')]) {
+      if (element.scrollHeight > element.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(element).overflowY)) element.scrollTop = element.scrollHeight;
+    }
+  }, scope);
+  await settle(page);
+}
+async function scrollTop(page, scope) {
+  await page.evaluate(scope => { for (const root of document.querySelectorAll(scope)) for (const element of [root, ...root.querySelectorAll('*')]) if (element.scrollTop) element.scrollTop = 0; }, scope);
+  await settle(page);
+}
+async function clearOfBar(cell, record, scope, state) {
+  const { page } = cell;
+  await page.waitForTimeout(350);
+  await scrollTop(page, scope);
+  const top = await underBar(page, scope);
+  await scrollEnd(page, scope);
+  const end = await underBar(page, scope);
+  await scrollTop(page, scope);
+  record.underBar[state] = { top, end };
+  assert.deepEqual(top, [], `${cell.tag} ${state}: nothing under the kid bar`);
+  assert.deepEqual(end, [], `${cell.tag} ${state} (scrolled to its end): nothing under the kid bar`);
+}
+async function checkUnderBar(cell, record) {
+  const { page, press } = cell;
+  record.underBar = {};
+  // (The Big track drive and its arrival card are checked in B, on the same keyboard walk.)
+  // The Lost Tune (sound room).
+  await cell.go();
+  await press('[data-studio3-portal="sound"]');
+  await page.locator('[data-studio3-room="sound"]').waitFor();
+  await press('[data-band-entry]');
+  await press('[data-band-open]');
+  await page.locator('[data-band="invite"]').waitFor();
+  await clearOfBar(cell, record, '.band', 'Lost Tune invite');
+  await press('[data-band-go="build"]');
+  await page.locator('[data-band="build"]').waitFor();
+  for (const layer of ['beat', 'bass', 'melody']) { await press(`[data-band-layer="${layer}"]`); await page.waitForTimeout(300); }
+  await clearOfBar(cell, record, '.band', 'Lost Tune build');
+  await cell.shot('lost-tune-build');
+  await press('[data-band-go="perform"]');
+  await page.locator('[data-band="finish"]').waitFor({ timeout: 25_000 });
+  await clearOfBar(cell, record, '.band', 'Lost Tune finish');
+  await press('[data-band-close]');
+  // The Bottle Post (trail room, no kept bottle: the ready path).
+  await cell.go();
+  await press('[data-studio3-portal="trail"]');
+  await page.locator('[data-studio3-room="trail"]').waitFor();
+  await press('[data-bottle-post-door]');
+  await page.locator('[data-bottle-post="invite"]').waitFor();
+  await clearOfBar(cell, record, '.bp', 'Bottle Post invite');
+  await press('[data-bottle-post-go="ready"]');
+  await page.locator('[data-bottle-post="ready"]').waitFor();
+  await press('[data-bottle-post-go="pick"]');
+  await page.locator('[data-bottle-post="pick"]').waitFor();
+  await press('button[data-bottle-post-note="sun"]');
+  await clearOfBar(cell, record, '.bp', 'Bottle Post pick');
+  await cell.shot('bottle-post-pick');
+  await press('[data-bottle-post-cap]');
+  await press('[data-bottle-post-go="float"]');
+  await page.locator('[data-bottle-post="float"]').waitFor();
+  await press('[data-bottle-post-go="finish"]');
+  await page.locator('[data-bottle-post="finish"]').waitFor();
+  await clearOfBar(cell, record, '.bp', 'Bottle Post finish');
+  await press('[data-bottle-post-close]');
+}
+
+// ── Run ─────────────────────────────────────────────────────────────────────────────────
+const CHECK_RUNS = [
+  ['A', 'Sound room targets', checkSound, () => true],
+  // Focus order is direction-free: the phone in English and the tablet in Hebrew (keeps CI short).
+  ['B', 'Wind-up Racer focus', checkRacerFocus, viewport => viewport.id === 'se-en' || viewport.id === 'tablet768-he'],
+  ['C', 'Festival fits the smallest phone', checkFestivalFit, viewport => viewport.id.startsWith('se-')],
+  ['D', 'Escape closes the reader', checkEscape, () => true],
+  ['E', 'Nothing under the kid bar', checkUnderBar, () => true],
+];
+const browser = await chromium.launch();
+const results = [];
+const failures = [];
+const started = Date.now();
+for (const viewport of CELLS) {
+  for (const [id, name, run, applies] of CHECK_RUNS) {
+    if (!CHECKS.has(id) || !applies(viewport)) continue;
+    const cell = await openCell(browser, viewport);
+    const record = { cell: viewport.id, check: `${id} ${name}` };
+    const t0 = Date.now();
+    try {
+      await run(cell, record);
+      assert.deepEqual(cell.problems, [], `${viewport.id} ${name}: no page errors or outside requests`);
+      record.ok = true;
+    } catch (error) {
+      record.ok = false;
+      record.error = error.message;
+      failures.push(`${viewport.id} ${id}: ${error.message}`);
+      await cell.page.screenshot({ path: path.join(output, `${viewport.id}-${id}-failure.png`) }).catch(() => {});
+    }
+    record.ms = Date.now() - t0;
+    results.push(record);
+    console.log(`${record.ok ? 'ok  ' : 'FAIL'} ${viewport.id} ${id} ${name} (${(record.ms / 1000).toFixed(1)} s)${record.ok ? '' : `\n     ${record.error.split('\n')[0]}`}`);
+    await cell.context.close();
+  }
+}
+await browser.close();
+server.close();
+await writeFile(path.join(output, 'results.json'), JSON.stringify({ cells: CELLS.map(cell => cell.id), seconds: Math.round((Date.now() - started) / 1000), results }, null, 1));
+if (failures.length) {
+  console.error(`\nKids wave guard: ${failures.length} failure(s)\n${failures.join('\n')}`);
+  process.exit(1);
+}
+console.log(`Kids wave guard: ${results.length} checks passed in ${Math.round((Date.now() - started) / 1000)} s`);
