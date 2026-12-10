@@ -10,6 +10,7 @@ import { learnCategoryById, type LearnCard } from "../../../learn/learnLibrary";
 import { briefSources } from "../../../learn/briefSources";
 import { SUB_AREA_NAME } from "../../../content/areaContent";
 import { areaPageHash } from "../../../lib/areas/areaRoute";
+import { areaHashWith } from "../../records/recordsModel";
 import { domainDef, type DomainId } from "../../../lib/domains/registry";
 import { en as DOMAIN_EN, he as DOMAIN_HE } from "../../../lib/i18nElevation/domains";
 import { keptByArea, portraitLeaves } from "../../companion/portrait/portraitRings";
@@ -468,6 +469,11 @@ function AreaRecordStrip({ ctx, area }: { ctx: Ctx; area: DomainId }) {
         <h3 className="atl-hd"><i />{slash(c.r2.recordTitle)}</h3>
         <p className="atl-record-n">{count ? c.r2.recordCount(String(count), short) : c.r2.recordNone(short)}</p>
         <a className="atl-btn" href={`#${areaPageHash(area)}`}>{c.r2.recordOpen(short)}</a>
+        {count > 0 && (
+          <a className="atl-btn" href={`#${areaHashWith(area, { mode: "timeline" })}`} data-testid="atlas-record-timeline">
+            <Icon name="history" size={16} />{c.r2.recordOverTime}
+          </a>
+        )}
       </div>
       <div className="atl-col">
         <span className="atl-small">{c.r2.tracks}</span>

@@ -5,9 +5,14 @@
  * language, the Hebrew forms by the profile's gender. Full screen over the
  * kid shell: the reader's own close toy is the ONE way back (to the kid
  * home); no DEV query parameters, no DEV files (dev={false}).
+ * Wave 6: Escape closes it too (Kid Mode swallows Escape for the whole page,
+ * so the reader listens at the same capture stage, as a mission does), and
+ * focus goes back to whatever opened the book.
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BookReader } from "../library/BookReader";
+import { useReaderOpener } from "../library/useReaderFocus";
+import { useMissionEscape } from "./studioV2/missions/useStepFocus";
 import { useArbor } from "../../context/ArborContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
@@ -46,12 +51,25 @@ export default function KidBookReaderView({ bookId, onClose, together = false, o
   const owner = useSyncExternalStore(subscribeHeroSheetOwner, heroSheetOwnerKey, heroSheetOwnerKey);
   const edition = useMemo(() => entry ? bookEdition(entry.book, entry.doc) : "", [entry]);
   const recordOwner = firebaseEnabled ? user?.uid ?? "signed-out" : "local-sandbox";
+  useReaderOpener(`button[data-kid-library-book=${JSON.stringify(bookId)}]`);
   if (!entry || owner !== recordOwner || owner === "signed-out") return <KidStageFallback />;
   return <OwnedBookReader key={JSON.stringify([owner, childProfile.id, bookId, edition])} entry={entry} edition={edition} owner={owner} lang={lang} onClose={onClose} together={together} onPlayMoment={onPlayMoment} mission={mission} />;
 }
 
-function OwnedBookReader({ entry, edition, owner, lang, onClose, together, onPlayMoment, mission }: { entry: LibraryBookEntry; edition: string; owner: string; lang: "en" | "he"; onClose: () => void; together: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: () => void } }) {
+function OwnedBookReader({ entry, edition, owner, lang, onClose: close, together, onPlayMoment, mission }: { entry: LibraryBookEntry; edition: string; owner: string; lang: "en" | "he"; onClose: () => void; together: boolean; onPlayMoment?: (title: BookLabel) => void; mission?: { label: string; onGo: () => void } }) {
   const { childProfile } = useArbor();
+  // One close per opening: Escape is heard here (Kid Mode's capture lock) and, where no lock
+  // stops it, by the reader's own key handler too.
+  const closed = useRef(false);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const onClose = useCallback(() => {
+    if (closed.current) return;
+    closed.current = true;
+    closeRef.current();
+  }, []);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  useMissionEscape(rootRef, onClose);
   // B-BOOK-45 / B-BOOK-46: the read's mode is fixed at open — Together when a
   // grown-up's door asked for it, else bedtime by the parent's time, else alone.
   const [readMode] = useState<ReadMode>(() => readModeFor({ together, bedtimeFrom: childProfile.bedtimeFrom, now: new Date() }));
@@ -112,7 +130,7 @@ function OwnedBookReader({ entry, edition, owner, lang, onClose, together, onPla
     [childProfile.id, childProfile.name, childProfile.nameLatin, lang, childProfile.gender, doc?.sheetId, entry.stock],
   );
   return (
-    <div className="arbor-play" data-kid-library-book={entry.book.id} style={{ position: "fixed", inset: 0, zIndex: 80 }}>
+    <div ref={rootRef} className="arbor-play" data-kid-library-book={entry.book.id} style={{ position: "fixed", inset: 0, zIndex: 80 }}>
       {resolved && progress.initialState ? (
         <BookReader book={entry.book} lang={lang} child={child} onClose={onClose} dev={false} readMode={readMode} sheet={resolved.sheet} assets={resolved.narration} voiceSet={entry.doc.setId} initialState={progress.initialState} onProgress={progress.save} playMoment={mission ? { label: mission.label, onPlay: mission.onGo } : onPlayMoment ? { label: storyStageCopy(lang).playMoment, onPlay: () => onPlayMoment(entry.book.title) } : undefined} onComplete={() => {
           if (progress.current() && souvenirs.loaded && souvenirs.isCurrent()) void souvenirs.awardOnce("book", entry.book.id).catch(() => undefined);

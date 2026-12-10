@@ -113,7 +113,7 @@
 .ds .rc-read-ic { flex: none; display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 9px; background: var(--k-note-w); color: var(--k-note-i); }
 .ds .rc-read-b { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .ds .rc-read-t { font-size: 13.5px; font-weight: 600 !important; line-height: 1.3; }
-.ds .rc-read-s { font-size: 12px; line-height: 1.35; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds .rc-read-s { font-size: 12px; line-height: 1.35; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ── The object frame (timeline, comparison) ─────────────────────────────── */
 .ds .rc-object { display: flex; flex-direction: column; min-width: 0; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-tile); overflow: clip; animation: rc-in var(--t-keep, 280ms) var(--ease-out, ease) both; }
@@ -245,4 +245,11 @@
 @media (prefers-reduced-motion: reduce) {
   .ds .rc-object, .ds .rc-inspector.is-sel, .ds .rc-tl-more { animation: none; }
   .ds button.rc-region, .ds .rc-tl-card { transition: none; }
+}
+
+/* V15 visual QA: the comparison fits a 320px phone without sideways scroll */
+@media (max-width: 420px) {
+  .ds .rc-table { table-layout: fixed; font-size: 13px; }
+  .ds .rc-table th, .ds .rc-table td { padding: 9px 8px; overflow-wrap: anywhere; hyphens: auto; }
+  .ds .rc-table tbody th { inline-size: 26%; font-size: 11.5px; }
 }

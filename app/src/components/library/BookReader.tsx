@@ -271,7 +271,7 @@ export function BookReader({
   const [choosingAt, setChoosingAt] = useState<string | null>(() => (initialChoosing || (decision && state.selected) ? state.at : null));
   const endFrame = atEnd && lastPage.closing ? lineFor(lastPage.closing, lang, gender) : "";
   const content: LayoutContent = atEnd
-    ? { paras: paragraphChars([endFrame || " "], name), title: bookString("theEnd", lang).length, ending: true }
+    ? { paras: paragraphChars([endFrame || " "], name), title: bookString(readMode === "bedtime" ? "goodnight" : "theEnd", lang).length, ending: true, actions: readMode === "bedtime" ? 1 : playMoment ? 3 : 2 }
     : onCover
     ? {
         paras: [book.coverLine[lang].length, ...(book.coverNameLine ? [book.coverNameLine[lang].length + name.length] : [])],
@@ -387,7 +387,18 @@ export function BookReader({
   // art state has come (the live composite returns under the dust / the
   // state plate). The layout ALWAYS uses the plate's own size: no frame jump.
   const print = story || onCover || atEnd ? (prints && !(costume && page.heroAlt?.[costume]) && !(staged && stage > 0) ? heroPrint(sheet, page.id) : null) : null;
-  const layout = computeBookPageLayout(page, box, lang, { plate, slot, content, anchorOf, cover: onCover });
+  // ── the words fit (DOM safety net over the layout's estimate) ──────────────
+  // Wave 6: on a phone the picture gives the measured overflow first (down to
+  // its short floor), then the type steps down to 18 px; only then does the
+  // complete paper page scroll.
+  const wordsRef = useRef<HTMLDivElement | null>(null);
+  const textRef = useRef<HTMLElement | null>(null);
+  const fitKey = `${state.at}|${box.width}x${box.height}|${paras.join("|")}|${choosingAt === state.at ? "pick" : "read"}`;
+  const [fit, setFit] = useState({ key: fitKey, shrink: 0, scroll: false, give: 0, over: 0 });
+  const shrink = fit.key === fitKey ? fit.shrink : 0;
+  const scrollReading = fit.key === fitKey && fit.scroll;
+  const artGive = fit.key === fitKey ? fit.give : 0;
+  const layout = computeBookPageLayout(page, box, lang, { plate, slot, content, anchorOf, cover: onCover, artGive });
   const coverFront = onCover && layout.mode === "wide" && layout.pageType === "cover";
 
   // ── the decision page (fix round 2): the same book as every page; its cards
@@ -473,20 +484,24 @@ export function BookReader({
     return () => window.removeEventListener("keydown", onKey);
   }, [dir, onClose, next, back]);
 
-  // ── the words fit (DOM safety net over the layout's estimate) ──────────────
-  const wordsRef = useRef<HTMLDivElement | null>(null);
-  const fitKey = `${state.at}|${box.width}x${box.height}|${paras.join("|")}`;
-  const [fit, setFit] = useState({ key: fitKey, shrink: 0, scroll: false });
-  const shrink = fit.key === fitKey ? fit.shrink : 0;
-  const scrollReading = fit.key === fitKey && fit.scroll;
   const typePx = Math.max(18, Math.round(layout.typePx * (readMode === "together" ? TOGETHER_TYPE_SCALE : 1)) - shrink);
   useIsoLayoutEffect(() => {
+    if (scrollReading) return;
     const el = wordsRef.current;
-    if (!el) return;
-    if (el.scrollHeight > el.clientHeight + 1 && !scrollReading) {
-      if (typePx > 18) setFit({ key: fitKey, shrink: shrink + 1, scroll: false });
-      else setFit({ key: fitKey, shrink, scroll: true });
-    }
+    const sheet = textRef.current;
+    const wordsOver = el ? el.scrollHeight - el.clientHeight : 0;
+    // the END screen and a cover sheet overflow the paper page itself
+    const sheetOver = sheet ? sheet.scrollHeight - sheet.clientHeight : 0;
+    const over = Math.max(wordsOver, sheetOver);
+    if (over <= 1) return;
+    const room = layout.artGiveRoom ?? 0;
+    // a give that did not shrink the overflow (it is not the sheet's height) is not repeated
+    const lastOver = fit.key === fitKey ? fit.over : 0;
+    const helps = artGive === 0 || over < lastOver;
+    const was = { key: fitKey, shrink, scroll: false, give: artGive, over };
+    if (layout.mode === "stacked" && room > 0 && helps) setFit({ ...was, give: artGive + Math.min(room, Math.ceil(over)) });
+    else if (wordsOver > 1 && typePx > 18) setFit({ ...was, shrink: shrink + 1 });
+    else if (wordsOver > 1) setFit({ ...was, scroll: true });
   });
 
   // ── art inputs ─────────────────────────────────────────────────────────────
@@ -677,6 +692,7 @@ export function BookReader({
               </>
             ) : (
               <section
+                ref={textRef}
                 className="bk-text"
                 tabIndex={-1}
                 data-book-text=""

@@ -48,10 +48,15 @@ export interface FamilyPlanDraftItem {
 
 /** The message as numbered non-empty lines (what the prompt shows and the draft points at). */
 export function messageLines(text: string): string[] {
+  return uncutMessageLines(text).map((l) => l.slice(0, LINE_MAX));
+}
+
+/** The same lines before each is cut at LINE_MAX (index for index), so a name the cut splits can be hidden whole. */
+export function uncutMessageLines(text: string): string[] {
   return text
     .slice(0, MESSAGE_MAX)
     .split(/\r?\n/)
-    .map((l) => l.replace(/\s+/g, " ").trim().slice(0, LINE_MAX))
+    .map((l) => l.replace(/\s+/g, " ").trim())
     .filter(Boolean)
     .slice(0, LINES_MAX);
 }

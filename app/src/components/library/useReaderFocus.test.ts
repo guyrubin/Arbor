@@ -16,7 +16,9 @@ vi.mock("react", async (original) => {
   };
 });
 
-import { READER_FOCUS_ORDER, readerFocusShouldMove, readerFocusTarget, useReaderFocus } from "./useReaderFocus";
+import { readFileSync } from "node:fs";
+import { READER_FOCUS_ORDER, readerFocusShouldMove, readerFocusTarget, returnReaderFocus, useReaderFocus } from "./useReaderFocus";
+import { missionEscape } from "../kidmode/studioV2/missions/useStepFocus";
 
 class El {
   isConnected = true;
@@ -97,5 +99,54 @@ describe("the book reader's focus", () => {
     expect(readerFocusShouldMove(false, inPage as never, reader as never, stage as never, d)).toBe(true);
     expect(readerFocusShouldMove(false, inBar as never, reader as never, stage as never, d)).toBe(false);
     expect(readerFocusShouldMove(false, null, reader as never, stage as never, d)).toBe(true);
+  });
+});
+
+// Wave 6: Escape did nothing in the Kid Mode reader (KidModeOverlay swallows Escape at document
+// capture, so the reader's own window listener never heard it). The Kid Mode reader now listens at
+// the same capture stage, the way a mission does, closes once, and focus goes back to the opener.
+describe("Escape closes the Kid Mode book reader and focus returns to the opener", () => {
+  const kidView = readFileSync(new URL("../kidmode/KidBookReaderView.tsx", import.meta.url), "utf8");
+  it("the Kid Mode reader is wired like a mission: a capture-stage Escape on its own root, one close, the opener remembered", () => {
+    expect(kidView).toMatch(/useMissionEscape\(rootRef, onClose\)/);
+    expect(kidView).toMatch(/<div ref=\{rootRef\} className="arbor-play" data-kid-library-book=/);
+    expect(kidView).toMatch(/useReaderOpener\(`button\[data-kid-library-book=/);
+    // the reader's close toy, END Close and Escape all go through the one-shot close
+    expect(kidView).toMatch(/if \(closed\.current\) return;/);
+    expect(kidView).toMatch(/<BookReader [^>]*onClose=\{onClose\}/);
+  });
+  it("an Escape pressed inside the reader closes it; one pressed elsewhere does not", () => {
+    const words = new El("words");
+    const reader = new El("reader", [words]);
+    const onClose = vi.fn();
+    const prevented = vi.fn();
+    expect(missionEscape({ key: "Escape", target: words as never, preventDefault: prevented }, reader as never, onClose)).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(prevented).toHaveBeenCalledTimes(1);
+    expect(missionEscape({ key: "Escape", target: new El("tile") as never, preventDefault: prevented }, reader as never, onClose)).toBe(false);
+    expect(missionEscape({ key: "ArrowRight", target: words as never, preventDefault: prevented }, reader as never, onClose)).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it("returnReaderFocus: the opener gets focus back when it was lost; a gone opener falls back to the book's tile; a live focus is left alone", () => {
+    const tile = new El("tile", [], ['button[data-kid-library-book="festival-of-many-flowers"]']);
+    const shelf = new El("shelf", [tile]);
+    const d = { ...doc, activeElement: body as unknown, querySelector: (sel: string) => shelf.querySelector(sel) };
+    d.activeElement = body;
+    const opener = new El("plan rail book");
+    opener.focus = function () { this.focused += 1; d.activeElement = this; };
+    returnReaderFocus(opener as never, 'button[data-kid-library-book="festival-of-many-flowers"]', d as never);
+    expect(opener.focused).toBe(1);
+    // the opener is gone (the screen behind re-rendered): the book's own tile
+    d.activeElement = body;
+    opener.isConnected = false;
+    tile.focus = function () { this.focused += 1; d.activeElement = this; };
+    returnReaderFocus(opener as never, 'button[data-kid-library-book="festival-of-many-flowers"]', d as never);
+    expect(tile.focused).toBe(1);
+    // the child went on (a mission took focus): nothing moves
+    const mission = new El("mission");
+    d.activeElement = mission;
+    returnReaderFocus(tile as never, null, d as never);
+    expect(tile.focused).toBe(1);
+    expect(d.activeElement).toBe(mission);
   });
 });

@@ -575,7 +575,7 @@ export const api = {
   describeChild: (payload: import("./describeChild").DescribeRequest) =>
     post<import("./describeChild").DescribeDraft>("/api/describe-child", payload),
   /** Family plan v1: the dated things a pasted school message asks of the family (nothing is stored). */
-  extractFamilyPlan: (payload: { text: string; language: "en" | "he"; today: string; childName?: string }) =>
+  extractFamilyPlan: (payload: { text: string; language: "en" | "he"; today: string; childName?: string; otherChildNames?: string[] }) =>
     post<import("./familyPlan/draft").FamilyPlanExtractResult>("/api/family-plan/extract", payload),
   /** H18 (Guy 2 Dec 2026: child_voice approved for the clip coach only): the parent's
    *  2-minute play clip → the words heard, counts and one line about the parent's

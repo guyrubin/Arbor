@@ -86,7 +86,7 @@
   .s3-room .band{padding-block-start:calc(82px + env(safe-area-inset-top,0px))}
   .band__bar{padding-block:0 6px}
   .band__title{font-size:18px}
-  .band .band__close{inline-size:44px;block-size:44px}
+  .band .band__close{inline-size:48px;block-size:48px}
   .band__body{gap:var(--studio-space-2)}
   .band-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
   .band .band-tile{min-block-size:96px;padding-block:8px 6px}

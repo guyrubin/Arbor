@@ -77,6 +77,15 @@ export function FamilyBoard(props: FamilyBoardProps) {
   const range = rangeLabel(plan.window.days[0], last < plan.window.days[0] ? plan.window.days[0] : last, lang, c, true);
   // Phone: a card opens the inspector in place (compact → expanded), with the up path back to the board.
   const phoneInspect = !desk && !!selectedId && !!selected;
+  const phoneRef = React.useRef<HTMLElement>(null);
+  // Opening a card on the phone keeps the board's scroll position; bring the
+  // inspector's top (the way back and the title) into view and move focus to it.
+  React.useEffect(() => {
+    const el = phoneRef.current;
+    if (!phoneInspect || !el) return;
+    el.scrollIntoView?.({ block: "start" });
+    el.querySelector<HTMLElement>("#fb-sel-title")?.focus({ preventScroll: true });
+  }, [phoneInspect, selectedId]);
 
   const header = (
     <div className="fb-head">
@@ -112,7 +121,7 @@ export function FamilyBoard(props: FamilyBoardProps) {
 
   if (phoneInspect) {
     return (
-      <section className="fb fb-phone-inspect" aria-labelledby="fb-sel-title" data-testid="family-board" data-by={by}>
+      <section ref={phoneRef} className="fb fb-phone-inspect" aria-labelledby="fb-sel-title" data-testid="family-board" data-by={by}>
         <a className="fb-up" href={boardHref(by)} data-testid="family-board-up"><Icon name="arrow_back" size={18} className="rtl:-scale-x-100" />{b.backToBoard}</a>
         <div className="fb-panel" {...stamp.module("family-board-selected")}>
           <Inspector {...props} item={selected!} clashOf={cl} isPrimary={needsSomeone} />
@@ -279,7 +288,7 @@ function Inspector({ item, plan, lang, c, kids, identity, stamp, isPrimary, clas
           <small>{weekdayShort(item.date, lang)}</small><b>{dayNum(item.date)}</b>{item.time && <span>{item.time}</span>}
         </div>
         <div className="fp-col" style={{ gap: 4, minWidth: 0 }}>
-          <h2 className="fb-sel-t" id="fb-sel-title" dir="auto">{item.title}</h2>
+          <h2 className="fb-sel-t" id="fb-sel-title" tabIndex={-1} dir="auto">{item.title}</h2>
           <span className="small">{c.kinds[item.kind]} · {whenLabel(item, lang)}</span>
           {forWho && <span className="fw-for"><bdi>{c.forChild(forWho)}</bdi></span>}
         </div>

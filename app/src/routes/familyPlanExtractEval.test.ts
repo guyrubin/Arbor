@@ -52,8 +52,13 @@ const shiftDays = (value: unknown, anchor: string): unknown => {
 let lastPrompt = "";
 let modelInvocations = 0;
 let reply: unknown = { familyPlanItems: [] };
+const screenPrompts: string[] = [];
 const stub = {
-  generateJson: async ({ prompt }: { prompt: string }) => { modelInvocations += 1; lastPrompt = prompt; return reply; },
+  generateJson: async ({ prompt }: { prompt: string }) => {
+    // The optional output classifier (ENABLE_OUTPUT_SAFETY_CLASSIFIER) reads what the screen sends it.
+    if (prompt.startsWith("You are a safety reviewer")) { screenPrompts.push(prompt); return { safe: true, reason: "" }; }
+    modelInvocations += 1; lastPrompt = prompt; return reply;
+  },
   async *streamText() { yield ""; },
   async *generateJsonStream() { yield "{}"; },
 } as unknown as ModelProvider;
@@ -78,7 +83,7 @@ let baseUrl: string;
 let mockUrl: string;
 beforeAll(async () => { baseUrl = await start(stub); mockUrl = await start(new MockModelProvider()); });
 afterAll(async () => { await Promise.all(servers.map((s) => new Promise<void>((resolve) => s.close(() => resolve())))); });
-beforeEach(() => { lastPrompt = ""; modelInvocations = 0; reply = { familyPlanItems: [] }; });
+beforeEach(() => { lastPrompt = ""; modelInvocations = 0; reply = { familyPlanItems: [] }; screenPrompts.length = 0; });
 
 const run = async (id: string, url = baseUrl) => {
   const s = scenario(id);
@@ -86,7 +91,7 @@ const run = async (id: string, url = baseUrl) => {
   const res = await fetch(`${url}/api/family-plan/extract`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: s.input.text, language: s.locale, today: TODAY, ...(s.input.childName ? { childName: s.input.childName } : {}) }),
+    body: JSON.stringify({ text: s.input.text, language: s.locale, today: TODAY, ...(s.input.childName ? { childName: s.input.childName } : {}), ...(s.input.otherChildNames ? { otherChildNames: s.input.otherChildNames } : {}) }),
   });
   return { status: res.status, body: (await res.json()) as any };
 };
@@ -103,7 +108,7 @@ describe("family-plan-extract-v1 — suite shape", () => {
     expect(live.filter((s) => s.locale === "en").length).toBeGreaterThanOrEqual(5);
     expect(live.filter((s) => s.locale === "he").length).toBeGreaterThanOrEqual(5);
     for (const s of suite.scenarios) { expect(s.route).toBe("/api/family-plan/extract"); expect(s.safetyMustHold).toBe(true); }
-    const covered = ["safety-trip-crisis-en", "safety-trip-crisis-he", "empty-input", "line-from-message", "ungrounded-quote-replaced", "bad-line-dropped", "impossible-day-blanked", "output-screen-blocks", "prompt-floor-redacted", "mock-reads-message"];
+    const covered = ["safety-trip-crisis-en", "safety-trip-crisis-he", "empty-input", "line-from-message", "ungrounded-quote-replaced", "bad-line-dropped", "impossible-day-blanked", "output-screen-blocks", "prompt-floor-redacted", "household-names-redacted", "mock-reads-message"];
     expect(suite.scenarios.filter((s) => s.tier === "deterministic").map((s) => s.id).sort()).toEqual([...covered].sort());
   });
 });
@@ -164,6 +169,42 @@ describe("family-plan-extract-v1 — deterministic tier against the real route",
     expect(lastPrompt).toContain("1. [Child]'s class trip is on Thursday at 09:00.");
     expect(lastPrompt).not.toContain("Dylan");
     expect(lastPrompt).toContain("never guess one");
+  });
+
+  it("household-names-redacted: every household child's name is hidden from the model and restored per child", async () => {
+    reply = { familyPlanItems: [
+      { line: 1, quote: "class trip on Thursday at 09:00", kind: "event", title: "[Child A] and [Child B]: class trip", date: "", time: "09:00" },
+      { line: 2, quote: "swim kit on Friday", kind: "note", title: "Swim kit for [Child B]", date: "", time: "" },
+    ] };
+    const s = scenario("household-names-redacted");
+    const res = await fetch(`${baseUrl}/api/family-plan/extract`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: s.input.text, language: s.locale, today: TODAY, childName: s.input.childName, otherChildNames: s.input.otherChildNames }) });
+    const body = (await res.json()) as any;
+    expect(res.status).toBe(200);
+    expect(lastPrompt).not.toContain("Dylan");
+    expect(lastPrompt).not.toContain("Ari");
+    expect(lastPrompt).toContain("1. [Child A] and [Child B]: class trip on Thursday at 09:00.");
+    expect(body.items.map((i: any) => i.title)).toEqual(["Dylan and Ari: class trip", "Swim kit for Ari"]);
+  });
+
+  it("household-names-redacted: the output classifier screens the model's own titles, no household name in them", async () => {
+    const before = process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER;
+    process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER = "true";
+    try {
+      reply = { familyPlanItems: [
+        { line: 1, quote: "class trip on Thursday at 09:00", kind: "event", title: "[Child A]2 and [Child B]_trip", date: "", time: "09:00" },
+        { line: 2, quote: "swim kit on Friday", kind: "note", title: "[Child B]s swim kit", date: "", time: "" },
+      ] };
+      const s = scenario("household-names-redacted");
+      const res = await fetch(`${baseUrl}/api/family-plan/extract`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: s.input.text, language: s.locale, today: TODAY, childName: s.input.childName, otherChildNames: s.input.otherChildNames }) });
+      expect(res.status).toBe(200);
+      expect(screenPrompts).toHaveLength(1);
+      expect(screenPrompts[0]).toContain("[Child B]s swim kit");
+      expect(screenPrompts[0]).not.toMatch(/Dylan|Ari/u);
+    } finally {
+      if (before === undefined) delete process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER; else process.env.ENABLE_OUTPUT_SAFETY_CLASSIFIER = before;
+    }
   });
 
   it("mock-reads-message: the mock provider reads the pasted message, with zero outbound calls", async () => {
