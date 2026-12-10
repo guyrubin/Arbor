@@ -100,6 +100,9 @@
   isolation: isolate;
 }
 .arbor-play .bk-reader[data-mode="stacked"] .bk-art { border-radius: 0 0 6px 6px; }
+/* Wave 7 (upright tablet): the stacked page is a framed book page — the picture and the paper sheet
+   sit inside the stage's margins with rounded corners, not flush to the screen's edges. */
+.arbor-play .bk-reader[data-tablet] .bk-art { border-radius: 20px; box-shadow: var(--studio-lift); }
 .arbor-play .bk-plate { position: absolute; pointer-events: none; }
 .arbor-play .bk-fill { display: block; inline-size: 100%; block-size: 100%; object-fit: fill; animation: bk-fade 260ms var(--kid-ease-out, ease-out) both; }
 .arbor-play .bk-fill-cover { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; animation: bk-fade 260ms var(--kid-ease-out, ease-out) both; }
@@ -276,6 +279,7 @@
   box-shadow: 0 -10px 30px -16px var(--studio-shade);
   gap: 10px;
 }
+.arbor-play .bk-reader[data-tablet] .bk-text[data-kind="sheet"] { border-radius: 28px; box-shadow: var(--studio-lift); }
 
 .arbor-play .bk-words,
 .arbor-play .bk-cover-words {
@@ -560,6 +564,10 @@
 .arbor-play .bk-end[data-compact] .bk-end-toys .kid-toy { min-block-size: 56px; padding: 10px 12px; font-size: 20px; gap: 8px; }
 .arbor-play .bk-end[data-compact] .bk-end-toys .kid-toy .msr { font-size: 24px !important; }
 .arbor-play .bk-reader[data-mode="stacked"] .bk-end[data-compact] .bk-end-toys { grid-template-columns: minmax(0, 1fr); }
+/* Wave 7 (tablet on its side, 1024x768): an open book's narrow paper page that cannot hold THE END's
+   80 px actions sets them as the compact column; each label keeps one line, sized to its column. */
+.arbor-play .bk-text[data-end-fit] .bk-end[data-compact] .bk-end-toys { grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+.arbor-play .bk-text[data-end-fit] .bk-end[data-compact] .bk-end-toys .kid-toy { font-size: min(20px, 7.6cqi); padding-inline: min(12px, 4cqi); }
 .arbor-play .bk-grownup-toggle {
   appearance: none;
   display: inline-flex;

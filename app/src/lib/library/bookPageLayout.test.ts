@@ -595,3 +595,110 @@ describe("The Festival of Many Flowers fits every phone without scrolling (wave 
     expect(all.artGiveRoom).toBe(0);
   });
 });
+
+// Wave 7 (10 Dec 2026): tablets. Upright (768x1024, 820x1180) the reader used the phone's 3:4 window,
+// which cropped the cast (Gobgob, the fifth friend on THE END) and floated the sheet against the screen's
+// lower edge; on its side (1024x768) the book's narrow paper page could not hold THE END's actions; a phone
+// held sideways (844x390) wrapped the Hebrew cover title word by word and scrolled 21 px.
+describe("The Festival of Many Flowers on tablets and sideways phones (wave 7)", () => {
+  const title = festivalOfManyFlowers;
+  const plates = bookPlatesFor(title);
+  const UPRIGHT = [
+    { width: 768, height: 1024 - 56 },
+    { width: 820, height: 1180 - 56 },
+  ];
+  const names = ["Noa", "Alexander", "נועה"];
+  it("upright tablet: every page and path is a framed stacked page — the whole cast in the picture, never stretched, words fit at a readable size", () => {
+    for (const box of UPRIGHT) for (const lang of LANGS) {
+      for (const choiceId of bookChoices(title).map((c) => c.id)) {
+        for (const page of [title.cover, ...readPath(title, choiceId)]) for (const repaired of page.repair ? [[], page.repair.items.map((item) => item.id)] : [[]]) {
+          for (const name of names) {
+            const cover = page.id === title.cover.id;
+            const paras = cover ? [title.coverLine[lang].length] : paragraphChars(pageParagraphs(page, { lang, gender: "f", choiceId, repaired }), name);
+            const plate = plates[page.plateId];
+            const decision = decisionOf(title)?.pageId === page.id;
+            const content: LayoutContent = { paras, title: cover ? title.title[lang].length : undefined, prompt: !!page.repair && !repaired.length, choices: decision ? 3 : undefined };
+            const l = computeBookPageLayout(page, box, lang, { plate, content, cover });
+            const tag = `${box.width}/${lang}/${page.id}/${choiceId}/${repaired.length}/${name}`;
+            expect(l.mode, tag).toBe("stacked");
+            expect(l.tablet, tag).toBe(true);
+            expect(l.fits, tag).toBe(true);
+            // type at or above the token, and within the reader's scale
+            expect(l.typePx, tag).toBeGreaterThanOrEqual(Math.ceil(kidBookTokenPx(box.width)));
+            expect(l.typePx, tag).toBeLessThanOrEqual(30);
+            // a margin on every side: nothing flush to the screen's edges, nothing under them
+            expect(l.art.y, tag).toBeGreaterThanOrEqual(24);
+            expect(l.textPage.x, tag).toBeGreaterThanOrEqual(24);
+            expect(l.textPage.y + l.textPage.h, tag).toBeLessThanOrEqual(box.height - 24);
+            expect(overlapArea(l.art, l.textPage), tag).toBe(0);
+            expect(estimateTextHeight(paras, l.text.w, l.typePx, l.lineHeight) + l.navPx + (content.prompt ? 56 : 0) + (cover ? l.titlePx * 1.5 : 0), tag).toBeLessThanOrEqual(l.text.h);
+            // the picture spans the column (no thin strip), from the whole plate up to a square window
+            expect(l.art.w, tag).toBeGreaterThanOrEqual(l.textPage.w * 0.75);
+            expect(l.art.h, tag).toBeLessThanOrEqual(l.art.w + 0.5);
+            expect(l.plate.w / l.plate.h, tag).toBeCloseTo(plate.width / plate.height, 5);
+            expect(l.crop.x0, tag).toBeGreaterThanOrEqual(-1e-9);
+            expect(l.crop.x1, tag).toBeLessThanOrEqual(1 + 1e-9);
+            if (l.hero) expect(l.hero.inWindow, tag).toBe(true);
+            // every companion sprite is whole in the window (never cut at its edge)
+            for (const o of page.overlays ?? []) {
+              const r = { x: l.plate.x + o.x * l.plate.w - (o.anchor === "center" ? 0.5 : o.footX ?? 0.5) * o.scale * l.plate.h * (o.aspect ?? 1), w: o.scale * l.plate.h * (o.aspect ?? 1) };
+              expect(r.x, `${tag}/${o.id}`).toBeGreaterThanOrEqual(l.art.x - 1);
+              expect(r.x + r.w, `${tag}/${o.id}`).toBeLessThanOrEqual(l.art.x + l.art.w + 1);
+            }
+            if (decision) {
+              const cards = computeBookPageLayout(page, box, lang, { plate, content: { ...content, choosing: true } });
+              expect(cards.choicePlan!.picH, tag).toBeGreaterThanOrEqual(96);
+              expect(cards.art.h, tag).toBeLessThanOrEqual(l.art.h);
+              expect(cards.textPage.y + 2 * cards.pad.block + plansHeight(cards.choicePlan!) + cards.navPx, tag).toBeLessThanOrEqual(cards.textPage.y + cards.textPage.h + 0.5);
+            }
+          }
+        }
+      }
+    }
+  });
+  it("upright tablet: THE END and Goodnight fit under the whole last picture", () => {
+    for (const box of UPRIGHT) for (const lang of LANGS) for (const choiceId of bookChoices(title).map((c) => c.id)) {
+      const last = readPath(title, choiceId).at(-1)!;
+      for (const [actions, word] of [[3, lang === "en" ? "The End" : "הסוף"], [1, lang === "en" ? "Goodnight" : "לילה טוב"]] as const) {
+        const paras = paragraphChars([lineFor(last.closing!, lang, "f")], "Alexander");
+        const end = computeBookPageLayout(last, box, lang, { plate: plates[last.plateId], content: { paras, title: word.length, ending: true, actions } });
+        const tag = `${box.width}/${lang}/${choiceId}/${actions}`;
+        expect(end.fits, tag).toBe(true);
+        expect(estimateTextHeight(paras, end.text.w, end.typePx, end.lineHeight) + end.titlePx * 1.5 + end.navPx, tag).toBeLessThanOrEqual(end.text.h);
+        expect(end.textPage.y + end.textPage.h, tag).toBeLessThanOrEqual(box.height - 24);
+        // the closing scene's friends are all whole in the picture, never cut at its edge
+        for (const o of last.overlays ?? []) {
+          const w = o.scale * end.plate.h * (o.aspect ?? 1);
+          const x = end.plate.x + o.x * end.plate.w - (o.anchor === "center" ? 0.5 : o.footX ?? 0.5) * w;
+          expect(x, `${tag}/${o.id}`).toBeGreaterThanOrEqual(end.art.x - 1);
+          expect(x + w, `${tag}/${o.id}`).toBeLessThanOrEqual(end.art.x + end.art.w + 1);
+        }
+        expect(end.plate.w / end.plate.h, tag).toBeCloseTo(plates[last.plateId].width / plates[last.plateId].height, 5);
+      }
+    }
+  });
+  it("phones are untouched: a 430 px phone stays the 3:4 stack, a phone on its side stays the open book", () => {
+    const page = title.pages[0];
+    const plate = plates[page.plateId];
+    const content = { paras: paragraphChars(pageParagraphs(page, { lang: "en", gender: "f", choiceId: "a", repaired: [] }), "Noa") };
+    expect(computeBookPageLayout(page, { width: 430, height: 740 - 56 }, "en", { plate, content }).tablet).toBeUndefined();
+    expect(computeBookPageLayout(page, { width: 844, height: 390 - 56 }, "en", { plate, content }).mode).toBe("wide");
+  });
+  it("a sideways cover whose title ran taller than the estimate takes a wider text page each step (the reader's widen)", () => {
+    const box = { width: 844, height: 390 - 56 };
+    const plate = plates[title.cover.plateId];
+    const content: LayoutContent = { paras: [title.coverLine.he.length], title: title.title.he.length };
+    const base = computeBookPageLayout(title.cover, box, "he", { plate, content, cover: true });
+    expect(base.mode).toBe("wide");
+    expect(base.widenRoom).toBeGreaterThan(0);
+    const wider = computeBookPageLayout(title.cover, box, "he", { plate, content, cover: true, widen: base.widthStep! + 1 });
+    expect(wider.textPage.w).toBeGreaterThan(base.textPage.w);
+    expect(wider.widenRoom).toBeLessThan(base.widenRoom!);
+    // the book stays inside the stage and the plate keeps its aspect
+    expect(wider.book.x).toBeGreaterThanOrEqual(0);
+    expect(wider.book.x + wider.book.w).toBeLessThanOrEqual(box.width);
+    expect(wider.art.w / wider.art.h).toBeCloseTo(plate.width / plate.height, 2);
+    const max = computeBookPageLayout(title.cover, box, "he", { plate, content, cover: true, widen: 99 });
+    expect(max.widenRoom).toBe(0);
+  });
+});

@@ -394,11 +394,13 @@ export function BookReader({
   const wordsRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLElement | null>(null);
   const fitKey = `${state.at}|${box.width}x${box.height}|${paras.join("|")}|${choosingAt === state.at ? "pick" : "read"}`;
-  const [fit, setFit] = useState({ key: fitKey, shrink: 0, scroll: false, give: 0, over: 0 });
+  const [fit, setFit] = useState({ key: fitKey, shrink: 0, scroll: false, give: 0, over: 0, widen: 0, endCompact: false });
   const shrink = fit.key === fitKey ? fit.shrink : 0;
   const scrollReading = fit.key === fitKey && fit.scroll;
   const artGive = fit.key === fitKey ? fit.give : 0;
-  const layout = computeBookPageLayout(page, box, lang, { plate, slot, content, anchorOf, cover: onCover, artGive });
+  const widen = fit.key === fitKey ? fit.widen : 0;
+  const endCompact = fit.key === fitKey && fit.endCompact;
+  const layout = computeBookPageLayout(page, box, lang, { plate, slot, content, anchorOf, cover: onCover, artGive, widen });
   const coverFront = onCover && layout.mode === "wide" && layout.pageType === "cover";
 
   // ── the decision page (fix round 2): the same book as every page; its cards
@@ -492,14 +494,22 @@ export function BookReader({
     const wordsOver = el ? el.scrollHeight - el.clientHeight : 0;
     // the END screen and a cover sheet overflow the paper page itself
     const sheetOver = sheet ? sheet.scrollHeight - sheet.clientHeight : 0;
-    const over = Math.max(wordsOver, sheetOver);
+    // an END action wider than its paper page overflows sideways
+    const sheetWide = atEnd && sheet ? sheet.scrollWidth - sheet.clientWidth : 0;
+    const over = Math.max(wordsOver, sheetOver, sheetWide);
     if (over <= 1) return;
     const room = layout.artGiveRoom ?? 0;
     // a give that did not shrink the overflow (it is not the sheet's height) is not repeated
     const lastOver = fit.key === fitKey ? fit.over : 0;
     const helps = artGive === 0 || over < lastOver;
-    const was = { key: fitKey, shrink, scroll: false, give: artGive, over };
-    if (layout.mode === "stacked" && room > 0 && helps) setFit({ ...was, give: artGive + Math.min(room, Math.ceil(over)) });
+    const was = { key: fitKey, shrink, scroll: false, give: artGive, over, widen, endCompact };
+    // Wave 7: a wide END whose actions do not fit its paper page (a 1024x768
+    // tablet) sets them as the compact column; a wide page whose words run
+    // taller than the estimate (a Hebrew title wrapping word by word on a
+    // phone held sideways) first takes a wider text page.
+    if (atEnd && layout.mode === "wide" && box.height >= 500 && !endCompact) setFit({ ...was, endCompact: true });
+    else if (!atEnd && layout.mode === "wide" && layout.pageType === "facing" && (layout.widenRoom ?? 0) > 0) setFit({ ...was, widen: (layout.widthStep ?? widen) + 1 });
+    else if (layout.mode === "stacked" && room > 0 && helps) setFit({ ...was, give: artGive + Math.min(room, Math.ceil(over)) });
     else if (wordsOver > 1 && typePx > 18) setFit({ ...was, shrink: shrink + 1 });
     else if (wordsOver > 1) setFit({ ...was, scroll: true });
   });
@@ -639,7 +649,7 @@ export function BookReader({
   ) : null;
 
   return (
-    <div ref={readerRef} className="bk-reader" data-book-reader="" data-kid-studio="" data-read-mode={readMode} data-mode={layout.mode} data-page-type={atEnd ? "end" : layout.pageType} dir={dir} lang={lang} role="region" aria-label={bookString("reader.aria", lang, { title: book.title[lang] })}>
+    <div ref={readerRef} className="bk-reader" data-book-reader="" data-kid-studio="" data-read-mode={readMode} data-mode={layout.mode} data-tablet={layout.tablet ? "" : undefined} data-page-type={atEnd ? "end" : layout.pageType} dir={dir} lang={lang} role="region" aria-label={bookString("reader.aria", lang, { title: book.title[lang] })}>
       <header className="bk-bar" style={{ blockSize: px(wide ? BAR_WIDE : BAR_NARROW) }}>
         <KidToy tone="paper" shape="round" size="s" glyph="close" data-book-close="" aria-label={bookString("close", lang)} onClick={onClose} />
         <span className="bk-bar-fill" style={progressNotice ? { minWidth: 0, textAlign: "center" } : undefined}>{progressNotice}</span>
@@ -697,6 +707,7 @@ export function BookReader({
                 tabIndex={-1}
                 data-book-text=""
                 data-end={atEnd ? "" : undefined}
+                data-end-fit={atEnd && endCompact ? "" : undefined}
                 data-kind={layout.pageType === "spread" ? "panel" : layout.mode === "wide" ? "page" : "sheet"}
                 data-choosing={choosing ? "" : undefined}
                 data-reading-scroll={scrollReading ? "" : undefined}
@@ -704,7 +715,7 @@ export function BookReader({
                 style={textStyle}
               >
                 {atEnd ? (
-                  <BookEnd book={book} lang={lang} gender={gender} name={name} titlePx={layout.titlePx} typePx={typePx} compact={layout.mode === "stacked" || box.height < 500} onReadAgain={() => {
+                  <BookEnd book={book} lang={lang} gender={gender} name={name} titlePx={layout.titlePx} typePx={typePx} compact={layout.mode === "stacked" || box.height < 500 || endCompact} onReadAgain={() => {
                     // A fresh read begins with its question and first picture
                     // state, and may speak its repair prompts again.
                     setChoosingAt(null);
