@@ -289,11 +289,16 @@ async function checkFestivalFit(cell, record) {
       continue;
     }
     const items = page.locator('[data-book-item]:not([data-done])');
-    // W9 gap 4: sewing a flower on never moves or resizes the picture (its window and the plate in it)
-    const picture = () => page.evaluate(() => ['[data-book-art]', '.bk-plate'].map(sel => {
-      const r = document.querySelector(`[data-book-reader] ${sel}`)?.getBoundingClientRect();
-      return r ? [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(',') : '-';
-    }).join(' '));
+    // W9 gap 4: sewing a flower on never moves or resizes the picture (its window and the plate in it).
+    // The plate is read where the layout puts it (the harness's click scrolls an edge item into view).
+    const picture = () => page.evaluate(() => {
+      const art = document.querySelector('[data-book-reader] [data-book-art]');
+      return ['[data-book-art]', '.bk-plate'].map(sel => {
+        const r = document.querySelector(`[data-book-reader] ${sel}`)?.getBoundingClientRect();
+        const dx = sel === '.bk-plate' && art ? art.scrollLeft : 0, dy = sel === '.bk-plate' && art ? art.scrollTop : 0;
+        return r ? [r.x + dx, r.y + dy, r.width, r.height].map(v => Math.round(v)).join(',') : '-';
+      }).join(' ');
+    });
     const unrepaired = await items.count() ? await picture() : null;
     for (let n = 0; n < 8 && await items.count(); n++) {
       await items.first().click({ force: true });
