@@ -5,13 +5,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Slot = { value?: unknown; deps?: readonly unknown[] };
-const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[] }));
+const h = vi.hoisted(() => ({ cursor: 0, slots: [] as Slot[], layout: 0, passive: 0 }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
   const equal = (a?: readonly unknown[], b?: readonly unknown[]) => !!a && !!b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
   return { ...actual,
     useRef(initial: unknown) { return (h.slots[h.cursor++] ??= { value: { current: initial } }).value; },
-    useEffect(run: () => void, deps?: readonly unknown[]) { const i = h.cursor++, old = h.slots[i]; if (equal(old?.deps, deps)) return; h.slots[i] = { deps }; run(); },
+    useEffect(run: () => void, deps?: readonly unknown[]) { h.passive += 1; const i = h.cursor++, old = h.slots[i]; if (equal(old?.deps, deps)) return; h.slots[i] = { deps }; run(); },
+    useLayoutEffect(run: () => void, deps?: readonly unknown[]) { h.layout += 1; const i = h.cursor++, old = h.slots[i]; if (equal(old?.deps, deps)) return; h.slots[i] = { deps }; run(); },
   };
 });
 
@@ -28,12 +29,12 @@ class FakeEl {
 const body = new FakeEl("body");
 const doc = { body, documentElement: new FakeEl("html"), activeElement: body as unknown };
 
-beforeEach(() => { h.slots = []; doc.activeElement = body; vi.stubGlobal("document", doc); });
+beforeEach(() => { h.slots = []; h.layout = 0; h.passive = 0; doc.activeElement = body; vi.stubGlobal("document", doc); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-function render(root: FakeEl, step: string, selector?: string | null, onMount = false) {
+function render(root: FakeEl, step: string, selector?: string | null, onMount = false, sync?: boolean) {
   h.cursor = 0;
-  useStepFocus({ current: root as never }, step, selector, onMount);
+  useStepFocus({ current: root as never }, step, selector, onMount, sync);
 }
 
 describe("stepFocusTarget / stepFocusLost", () => {
@@ -84,6 +85,29 @@ describe("useStepFocus", () => {
     render(root, "b");
     expect(btn.focused).toBe(0);
     expect(doc.activeElement).toBe(outside);
+  });
+});
+
+describe("useStepFocus sync (wave 8: the Wind-up Racer's phases and the big track's stages)", () => {
+  it("moves focus in a layout effect (the same commit as the step swap); the default stays after paint", () => {
+    const wind = new FakeEl("wind", [], ["[data-garage-drive-wind]", "button:not([disabled])"]);
+    const root = new FakeEl("root", [wind]);
+    render(root, "drive:0", "[data-garage-drive-wind]", true, true);
+    doc.activeElement = body; // the step swap removed the focused control
+    render(root, "rest:0", "[data-garage-drive-wind]", true, true);
+    expect(h.layout).toBe(2); expect(h.passive).toBe(0);
+    expect(wind.focused).toBe(2); expect(doc.activeElement).toBe(wind);
+    render(root, "arrival:0", "[data-garage-drive-wind]", true);
+    expect(h.passive).toBe(1); expect(h.layout).toBe(2);
+  });
+  it("sync still never steals focus from a control outside the mission", () => {
+    const outside = new FakeEl("sound toggle");
+    const btn = new FakeEl("btn", [], ["button:not([disabled])"]);
+    const root = new FakeEl("root", [btn]);
+    render(root, "a", null, false, true);
+    doc.activeElement = outside;
+    render(root, "b", null, false, true);
+    expect(btn.focused).toBe(0); expect(doc.activeElement).toBe(outside);
   });
 });
 

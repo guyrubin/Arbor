@@ -16,10 +16,13 @@
  *   E. Under the kid bar (W5 D2/D5/D7): on the wave-4/5 mission surfaces (The Lost Tune, The
  *      Bottle Post; the Garage → Big track drive and its arrival card in B) no control or text sits
  *      under the kid bar, at the top of each state and scrolled to its end.
+ *   F. Games behind All games (W8 gap 2): Hero Band's move pads sit inside its stage (not
+ *      clipped), and on the tablet its pads and controls and Calm Builder's HUD buttons are 48 px.
+ *   B is 0 ms since W8 gap 3: no 40 ms sample and no painted frame has focus off the dialog.
  *
  * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
  * (768 x 1024, defined here, not in the shared release config), EN and HE, reduced motion
- * (B, direction-free, runs on se-en and tablet768-he; C on the phone box only). About 3.5 min.
+ * (B and F run on se-en and tablet768-he; C on the phone box only). About 3.7 min.
  * Objects are found by their existing data attributes, never by coordinates.
  * Synthetic child, no API or external request, no speech, no microphone.
  *
@@ -38,7 +41,7 @@ import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
 await mkdir(output, { recursive: true });
 const checkArg = process.argv.indexOf('--check');
-const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E']);
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F']);
 const cellArg = process.argv.indexOf('--cell');
 
 /** The smallest phone box of record (read from the shared config, never changed here) and one
@@ -150,6 +153,19 @@ async function watchFocus(page) {
       const line = `${phase} -> ${name} ${where}`;
       if (line !== last) { window.__guardFocus.push({ line, at: performance.now() }); last = line; }
     }, 40);
+    // W8 gap 3: also every painted frame (rAF runs before each paint), so a hand-over shorter than
+    // the 40 ms sample above is still seen if focus sits on <body> or outside the dialog for a paint.
+    window.__guardFocusFrames = [];
+    const frame = () => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !active.closest('[data-kid-mode-layer][role="dialog"]')) {
+        const racer = document.querySelector('[data-adventure="windup-race"]');
+        const drive = document.querySelector('[data-garage-drive-stage]');
+        window.__guardFocusFrames.push(`${drive?.getAttribute('data-garage-drive-stage') ?? '-'}/${racer?.getAttribute('data-phase') ?? '-'} -> ${!active || active === document.body ? 'body' : active.tagName.toLowerCase()}`);
+      }
+      if (window.__guardFocusTimer) window.__guardFocusRaf = requestAnimationFrame(frame);
+    };
+    window.__guardFocusRaf = requestAnimationFrame(frame);
   });
 }
 async function keyOn(page, selector, times = 1) {
@@ -158,7 +174,9 @@ async function keyOn(page, selector, times = 1) {
 }
 /** A phase swap may blur focus for a frame or two while the new phase mounts and takes it
  *  (useStepFocus runs after paint; 10–130 ms measured on 10 Dec 2026). Before wave 6 it stayed on
- *  <body> for whole phases (seconds). Anything left outside the dialog this long is a regression. */
+ *  <body> for whole phases (seconds). Anything left outside the dialog this long is a regression.
+ *  W8 gap 3: the racer and the big track now hand focus on in the same commit as the swap (a
+ *  layout effect), so the walk asserts 0 ms: no sample and no painted frame off the dialog. */
 const FOCUS_HANDOVER_MS = 500;
 async function checkRacerFocus(cell, record) {
   const { page } = cell;
@@ -195,7 +213,8 @@ async function checkRacerFocus(cell, record) {
   }
   assert.ok(arrived, `${cell.tag} Wind-up Racer: the Big track reaches its arrival card by keyboard`);
   await page.waitForTimeout(FOCUS_HANDOVER_MS + 200);
-  const trail = await page.evaluate(() => { clearInterval(window.__guardFocusTimer); const now = performance.now(); return window.__guardFocus.map((entry, i, all) => ({ line: entry.line, ms: Math.round((all[i + 1]?.at ?? now) - entry.at) })); });
+  const trail = await page.evaluate(() => { clearInterval(window.__guardFocusTimer); window.__guardFocusTimer = 0; cancelAnimationFrame(window.__guardFocusRaf); const now = performance.now(); return window.__guardFocus.map((entry, i, all) => ({ line: entry.line, ms: Math.round((all[i + 1]?.at ?? now) - entry.at) })); });
+  const offFrames = await page.evaluate(() => window.__guardFocusFrames);
   record.racerFocus = trail;
   const phases = new Set(trail.map(({ line }) => line.split(' -> ')[0].split('/').pop()));
   for (const phase of ['winding', 'crouching', 'running']) assert.ok(phases.has(phase), `${cell.tag} Wind-up Racer: the walk passed through ${phase} (${[...phases].join(', ')})`);
@@ -203,6 +222,9 @@ async function checkRacerFocus(cell, record) {
   const dropped = trail.filter(({ line, ms }) => !line.endsWith(' dialog') && ms >= FOCUS_HANDOVER_MS);
   assert.deepEqual(dropped, [], `${cell.tag} Wind-up Racer: after each phase change focus is on a control inside the Kid Mode dialog within ${FOCUS_HANDOVER_MS} ms`);
   record.focusBlurs = trail.filter(({ line }) => !line.endsWith(' dialog'));
+  record.focusOffFrames = offFrames;
+  assert.deepEqual(record.focusBlurs, [], `${cell.tag} Wind-up Racer: focus is never sampled off the Kid Mode dialog at a phase change (0 ms hand-over, W8)`);
+  assert.deepEqual(offFrames, [], `${cell.tag} Wind-up Racer: no painted frame has focus off the Kid Mode dialog at a phase change (0 ms hand-over, W8)`);
   assert.equal(await page.evaluate(() => document.activeElement?.closest('[data-garage-drive-stage="arrival"]') ? 'arrival' : document.activeElement?.tagName), 'arrival', `${cell.tag} Wind-up Racer: the arrival card takes focus`);
   await clearOfBar(cell, record, '[data-garage-drive-stage]', 'Big track arrival');
   await cell.shot('big-track-arrival');
@@ -387,6 +409,46 @@ async function checkUnderBar(cell, record) {
   await press('[data-bottle-post-close]');
 }
 
+// ── F. Games behind All games (W8 gap 2) ───────────────────────────────────────────────
+/** Hero Band: every move pad is inside its stage, not clipped off (The Lost Tune's 1600:893
+ *  .band-stage once reached it and hid the pads on every screen); on the tablet each pad, Pause
+ *  and the guide's "Hear it again" are 48 px targets. Calm Builder: its HUD buttons are 48 px on
+ *  the tablet. */
+async function checkGames(cell, record) {
+  const { page } = cell;
+  const tablet = !cell.phone;
+  await cell.go();
+  await cell.press('[data-studio3-all][aria-controls="s3-all-games"]');
+  await cell.press('#s3-all-games [data-studio3-sheet-tile="rhythm-garden"]');
+  await page.locator('[data-studio-start]').waitFor();
+  await cell.press('[data-studio-start]');
+  await page.locator('.adventure--band .band-pad').first().waitFor({ state: 'attached' });
+  await settle(page);
+  const band = await page.evaluate(() => {
+    const stage = document.querySelector('.adventure--band .band-stage').getBoundingClientRect();
+    const box = el => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 24), x: r.x, y: r.y, w: r.width, h: r.height }; };
+    return { stage: { x: stage.x, y: stage.y, w: stage.width, h: stage.height }, pads: [...document.querySelectorAll('.adventure--band .band-pad')].map(box), controls: [...document.querySelectorAll('.adventure--band .adventure-guide-replay, .adventure--band .adventure-actions button')].filter(el => el.getClientRects().length).map(box) };
+  });
+  assert.ok(band.pads.length >= 3, `${cell.tag} Hero Band: the move pads are drawn (${band.pads.length})`);
+  for (const pad of band.pads) assert.ok(pad.y >= band.stage.y - 0.5 && pad.y + pad.h <= band.stage.y + band.stage.h + 0.5 && pad.x >= band.stage.x - 0.5 && pad.x + pad.w <= band.stage.x + band.stage.w + 0.5,
+    `${cell.tag} Hero Band: pad "${pad.name}" sits inside its stage, not clipped (pad ${pad.y.toFixed(0)}..${(pad.y + pad.h).toFixed(0)}, stage ${band.stage.y.toFixed(0)}..${(band.stage.y + band.stage.h).toFixed(0)})`);
+  if (tablet) for (const target of [...band.pads, ...band.controls]) assert.ok(target.w >= MIN_TARGET - 0.5 && target.h >= MIN_TARGET - 0.5, `${cell.tag} Hero Band: "${target.name}" is at least ${MIN_TARGET} x ${MIN_TARGET} (${target.w.toFixed(1)} x ${target.h.toFixed(1)})`);
+  await cell.shot('hero-band');
+  record.heroBand = { pads: band.pads.length, stageH: Math.round(band.stage.h) };
+  if (!tablet) return;
+  await cell.go();
+  await cell.press('[data-studio3-all][aria-controls="s3-all-games"]');
+  await cell.press('#s3-all-games [data-studio3-sheet-tile="calm-builder"]');
+  await page.locator('[data-studio-start], [data-cc-undo]').first().waitFor();
+  if (await page.locator('[data-studio-start]').count()) await cell.press('[data-studio-start]');
+  await page.locator('[data-cc-undo]').waitFor();
+  await settle(page);
+  const hud = await page.locator('.cc-actions .play-button').evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return { name: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; }));
+  assert.ok(hud.length >= 3, `${cell.tag} Calm Builder: its HUD buttons are drawn (${hud.length})`);
+  for (const target of hud) assert.ok(target.w >= MIN_TARGET - 0.5 && target.h >= MIN_TARGET - 0.5, `${cell.tag} Calm Builder: "${target.name}" is at least ${MIN_TARGET} x ${MIN_TARGET} (${target.w.toFixed(1)} x ${target.h.toFixed(1)})`);
+  record.calmHud = hud.length;
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────────────────
 const CHECK_RUNS = [
   ['A', 'Sound room targets', checkSound, () => true],
@@ -395,6 +457,8 @@ const CHECK_RUNS = [
   ['C', 'Festival fits the smallest phone', checkFestivalFit, viewport => viewport.id.startsWith('se-')],
   ['D', 'Escape closes the reader', checkEscape, () => true],
   ['E', 'Nothing under the kid bar', checkUnderBar, () => true],
+  // W8 gap 2: the phone in English, the tablet in Hebrew.
+  ['F', 'Games behind All games', checkGames, viewport => viewport.id === 'se-en' || viewport.id === 'tablet768-he'],
 ];
 const browser = await chromium.launch();
 const results = [];

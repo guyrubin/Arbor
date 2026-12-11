@@ -267,3 +267,11 @@ button.play-coach__portrait:focus-visible, .play-button:focus-visible, .play-chi
   .play-button, .play-chip, .play-quest, .play-coach__bubble, .play-toast__body, .play-setpiece__caption { border: 2px solid ButtonText; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .play-quest__step[data-state=done] .play-quest__pip { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
+
+/* W8 (games tablet audit, 11 Dec 2026): every maker's HUD button is at least 48 x 48 on a tablet
+   (Calm Builder's Undo/place/light, the Paper Boat's wheel turns, How Things Move's Turn measured
+   44-46 px there; HudButton sizes itself inline from --kid-touch); phones and the desktop keep
+   their shipped size. */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) {
+  .play-button { --kid-touch: 48px; min-block-size: 48px; min-inline-size: 48px; }
+}

@@ -25,6 +25,12 @@ vi.mock('react', async original => {
       if (same(old, deps)) return;
       const slot = h.slots[index] = { deps, cleanup: old?.cleanup }; h.effects.push(() => { slot.cleanup?.(); slot.cleanup = effect() || undefined; });
     },
+    // Wave 8: the racer's step focus runs as a layout effect (same commit); this harness runs it with the others.
+    useLayoutEffect(effect: () => void | (() => void), deps: readonly unknown[]) {
+      const index = h.cursor++, old = h.slots[index];
+      if (same(old, deps)) return;
+      const slot = h.slots[index] = { deps, cleanup: old?.cleanup }; h.effects.push(() => { slot.cleanup?.(); slot.cleanup = effect() || undefined; });
+    },
   };
 });
 vi.mock('../../../../../../context/LanguageContext', () => ({ useLanguage: () => ({ uiLang: h.lang }) }));

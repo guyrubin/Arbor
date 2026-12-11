@@ -12,6 +12,10 @@
 
 .band-stage { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 14px; border-radius: var(--studio-radius-window); border: 2px solid var(--studio-surface); background: var(--studio-mist); box-shadow: 0 12px 30px var(--studio-shade); }
 .band-stage > .bop-scene { z-index: -2; object-position: center 72%; }
+/* W8 (games tablet audit): The Lost Tune's own .band-stage (missions/sound/band.css, 7 Dec) is a
+   fixed 1600:893 picture box. It reached Hero Band's stage too and clipped the move pads off every
+   screen ("Your turn" with nothing to tap). Hero Band's stage grows with what it holds again. */
+.adventure--band .band-stage { aspect-ratio: auto; inline-size: auto; border-radius: var(--studio-radius-window); background: var(--studio-mist); box-shadow: 0 12px 30px var(--studio-shade); }
 .band-floor { position: relative; flex: 1; display: flex; align-items: end; justify-content: center; min-block-size: 200px; }
 .band-floor::after { content: ''; position: absolute; inset-block-end: -4px; inline-size: 210px; block-size: 46px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--studio-teal) 55%, transparent); background: radial-gradient(ellipse, color-mix(in srgb, var(--studio-graphite) 16%, transparent), transparent 70%); z-index: -1; }
 .band-dancer { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
