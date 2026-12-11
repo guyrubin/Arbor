@@ -118,3 +118,97 @@ button.band-step { min-inline-size: 44px; max-inline-size: 52px; }
   .adventure--band .band-floor { min-block-size: 170px; }
   .adventure--band .band-pad { min-block-size: 84px; }
 }
+
+/* W9 (phones): on every phone box a child reached the second row of move pads, the dance steps
+   and the buttons only by scrolling. On a phone held upright Hero Band now fits one screen in
+   every phase: the HUD row is one line, the dancer stands a little smaller, the pads are lower
+   (the dancer's pose on each stays), the dance and the buttons sit in single rows of 48 px
+   targets, and the "try it at home" line waits for the finish card, which says it too.
+   Phones only: tablets and the desktop keep their sizes. */
+@media (max-width: 600px) {
+  .studio-game-view:has(.adventure--band) { padding: 6px 6px 8px; align-content: start; }
+  .adventure.adventure--band { padding: 8px; }
+  .adventure--band .adventure-toolbar { flex-wrap: nowrap; gap: 6px; margin-block-end: 6px; }
+  .adventure--band .adventure-toolbar .adventure-challenge { flex: 1 1 auto; inline-size: auto; min-inline-size: 0; padding: 3px; }
+  .adventure--band .adventure-toolbar .adventure-challenge button { min-inline-size: 0; padding: 4px 6px; gap: 4px; line-height: 1.1; }
+  .adventure--band .adventure-toolbar .adventure-steps { flex: none; gap: 4px; }
+  .adventure--band .adventure-toolbar .adventure-steps span { inline-size: 24px; block-size: 24px; }
+  .adventure--band .adventure-prompt { margin-block: 0 6px; }
+  .arbor-play .adventure--band .adventure-heading { font-size: 17px !important; line-height: 1.2; padding: 6px 52px 6px 12px; padding-inline: 12px 52px; min-block-size: 48px; display: flex; align-items: center; }
+  .adventure--band .adventure-guide-replay { inline-size: 48px; block-size: 48px; top: calc(50% - 24px); inset-inline-end: 2px; }
+  .adventure--band .band-stage { padding: 6px; gap: 6px; }
+  .adventure--band .band-floor, .adventure--band[data-phase=jam] .band-floor { min-block-size: 100px; }
+  .adventure--band .band-floor > .band-dancer, .adventure--band[data-phase=jam] .band-floor > .band-dancer { zoom: .54; }
+  .adventure--band .band-floor::after { inline-size: 150px; block-size: 30px; }
+  .adventure--band .band-sprout { zoom: .6; }
+  .adventure--band .band-track { padding: 4px; }
+  .adventure--band .band-track:has(> button.band-step) { grid-template-columns: repeat(4, 48px); gap: 4px; }
+  .adventure--band button.band-step { inline-size: 48px; min-inline-size: 48px; max-inline-size: 48px; }
+  .adventure--band .band-pads { gap: 6px; }
+  .adventure--band .band-pad, .adventure--band[data-phase=jam] .band-pad { min-block-size: 62px; padding: 3px 2px 5px; border-radius: 14px; }
+  .adventure--band .band-pad__hero { block-size: 38px; }
+  .adventure--band .band-pad__hero .studio-play-hero { zoom: .7; }
+  .adventure--band .band-tempo, .adventure--band[data-phase=jam] .band-tempo { margin-block: 6px 0; padding: 2px; }
+  .adventure--band .band-tempo button { min-inline-size: 64px; min-block-size: 48px; }
+  /* Building your own dance adds the eight steps, the speeds and three buttons: the dancer and
+     the pads step down once more there. */
+  .adventure--band[data-phase=jam] .band-floor { min-block-size: 76px; }
+  .adventure--band[data-phase=jam] .band-floor > .band-dancer { zoom: .4; }
+  .adventure--band[data-phase=jam] .band-sprout { zoom: .45; }
+  .adventure--band[data-phase=jam] .band-pad { min-block-size: 58px; }
+  .adventure--band[data-phase=jam] .band-pad__hero { block-size: 34px; }
+  .adventure--band[data-phase=jam] .band-pad__hero .studio-play-hero { zoom: .62; }
+  .adventure--band .adventure-quiet { margin-block: 4px 0; font-size: 13px; }
+  .adventure--band .adventure-status:not(:empty) { min-block-size: 0; margin-block: 4px 0; padding-block: 3px; font-size: 13px; line-height: 1.2; }
+  /* A try-again or "every step is full" line takes its room from the dancer while it shows. */
+  .adventure--band:has(.adventure-status:not(:empty)) .band-floor { min-block-size: 64px; }
+  .adventure--band:has(.adventure-status:not(:empty)) .band-floor > .band-dancer { zoom: .34; }
+  .adventure--band[data-phase=jam]:has(.adventure-status:not(:empty)) .band-floor { min-block-size: 44px; }
+  .adventure--band[data-phase=jam]:has(.adventure-status:not(:empty)) .band-floor > .band-dancer { zoom: .23; }
+  .adventure--band:has(.adventure-status:not(:empty)) .band-sprout { display: none; }
+  .adventure--band .adventure-actions { flex-wrap: nowrap; gap: 6px; margin-block-start: 6px; }
+  .adventure--band .adventure-actions button { flex: 1 1 0; min-inline-size: 0; min-block-size: 48px; padding: 4px 6px; gap: 4px; font-size: 14px; line-height: 1.1; }
+  .adventure--band .adventure-actions button > svg { flex: none; inline-size: 18px; block-size: 18px; }
+  .adventure--band[data-phase=jam] .adventure-transfer, .adventure--band[data-phase=stage] .adventure-transfer { display: none; }
+}
+/* W9 (phones): a phone on its side (844 x 390) has about 310 px under the kid bar. The stage
+   takes the left side with the dancer, the dance in one row and the six pads in one row; the
+   choice, the cue, the speeds and the buttons stand beside it. Tablets are never this short. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .studio-game-view:has(.adventure--band) { min-block-size: 0; padding: 6px; align-content: start; }
+  .adventure.adventure--band { display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-auto-rows: min-content; align-content: start; align-items: start; gap: 6px 10px; padding: 6px; max-inline-size: none; }
+  .adventure--band > :not(.band-stage) { grid-column: 2; margin: 0; }
+  .adventure--band .band-stage, .adventure--band[data-phase=jam] .band-stage, .adventure--band[data-phase=stage] .band-stage { grid-column: 1; grid-row: 1 / span 8; align-self: stretch; min-block-size: 0; margin: 0; padding: 6px; gap: 6px; }
+  .adventure--band .adventure-toolbar { flex-wrap: nowrap; gap: 6px; }
+  .adventure--band .adventure-toolbar .adventure-challenge { flex: 1 1 auto; inline-size: auto; min-inline-size: 0; padding: 3px; }
+  .adventure--band .adventure-toolbar .adventure-challenge button { flex: 1; min-inline-size: 0; padding: 4px 6px; gap: 4px; font-size: 13px; line-height: 1.1; }
+  .adventure--band .adventure-toolbar .adventure-steps { flex: none; gap: 4px; }
+  .adventure--band .adventure-toolbar .adventure-steps span { inline-size: 24px; block-size: 24px; }
+  .arbor-play .adventure--band .adventure-heading { font-size: 16px !important; line-height: 1.2; padding-block: 6px; padding-inline: 12px 52px; min-block-size: 48px; display: flex; align-items: center; }
+  .adventure--band .adventure-guide-replay { inline-size: 48px; block-size: 48px; top: calc(50% - 24px); inset-inline-end: 2px; }
+  .adventure--band .band-floor, .adventure--band[data-phase=jam] .band-floor { flex: 1; min-block-size: 84px; }
+  .adventure--band .band-floor > .band-dancer, .adventure--band[data-phase=jam] .band-floor > .band-dancer { zoom: .44; }
+  .adventure--band .band-floor::after { inline-size: 130px; block-size: 26px; }
+  .adventure--band .band-sprout { zoom: .5; }
+  .adventure--band[data-phase=stage] .band-floor { min-block-size: 0; }
+  .adventure--band[data-phase=stage] .band-floor > .band-dancer { zoom: .64; }
+  .adventure--band .band-track { padding: 4px; }
+  .adventure--band .band-track:has(> button.band-step) { display: flex; flex-wrap: nowrap; gap: 4px; }
+  .adventure--band button.band-step { inline-size: 48px; min-inline-size: 48px; max-inline-size: 48px; flex: none; }
+  .adventure--band .band-pads, .adventure--band .band-pads[data-count='4'] { grid-template-columns: repeat(var(--band-pad-count, 6), minmax(0, 1fr)); gap: 6px; }
+  .adventure--band .band-pads[data-count='3'] { --band-pad-count: 3; }
+  .adventure--band .band-pads[data-count='4'] { --band-pad-count: 4; }
+  .adventure--band .band-pad, .adventure--band[data-phase=jam] .band-pad { min-block-size: 62px; padding: 3px 2px 5px; border-radius: 14px; }
+  .adventure--band .band-pad__hero { block-size: 38px; }
+  .adventure--band .band-pad__hero .studio-play-hero { zoom: .7; }
+  .adventure--band .band-pad__name { font-size: 13px; }
+  .adventure--band .band-tempo { padding: 2px; inline-size: auto; }
+  .adventure--band .band-tempo button { flex: 1; min-block-size: 48px; padding: 4px; font-size: 13px; }
+  .adventure--band .adventure-quiet { font-size: 12px; line-height: 1.2; }
+  .adventure--band .adventure-status:empty { display: none; }
+  .adventure--band .adventure-status:not(:empty) { min-block-size: 0; padding-block: 3px; font-size: 12px; line-height: 1.2; }
+  .adventure--band .adventure-actions { flex-wrap: nowrap; gap: 6px; }
+  .adventure--band .adventure-actions button, .adventure--band .adventure-actions .adventure-go { flex: 1 1 0; min-inline-size: 0; min-block-size: 48px; padding: 4px 6px; gap: 4px; font-size: 13px; line-height: 1.1; }
+  .adventure--band .adventure-actions button > svg { flex: none; inline-size: 18px; block-size: 18px; }
+  .adventure--band[data-phase=jam] .adventure-transfer, .adventure--band[data-phase=stage] .adventure-transfer { display: none; }
+}

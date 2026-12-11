@@ -26,20 +26,27 @@
 .arbor-play>.studio-v2-bar>[data-kid-bar-title]{display:block!important;-webkit-line-clamp:unset!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Under ~400 px the Back pill is its arrow alone (its accessible name still says where it goes). */
 @media(max-width:400px){.arbor-play>.studio-v2-bar>button[data-kid-back]>[data-kid-back-label]{display:none}}
-@media(max-width:440px){.arbor-play>.studio-v2-bar{gap:6px!important}.arbor-play>.studio-v2-bar>button[data-kid-bar-creations]{min-inline-size:44px!important;padding-inline:0}}
+@media(max-width:440px){.arbor-play>.studio-v2-bar{gap:6px!important}.arbor-play>.studio-v2-bar>button[data-kid-bar-creations]{min-inline-size:48px!important;padding-inline:0}}
 /* KS-00 §4 on a phone: the full HUD (back, title, My creations, sun, sound, leaf) leaves the place's
-   name its whole width. The controls tighten to the 44 px touch floor, the leaf's caption hangs
+   name its whole width. The controls keep the 48 px touch floor (W9; 44 px before), the leaf's caption hangs
    under the leaf instead of widening it, and a name that still does not fit takes a second line
    rather than an ellipsis, so "Chaos Garage" is never cut to "Chao…". */
 @media(max-width:440px){
-  .arbor-play>.studio-v2-bar{gap:4px!important;padding-inline:8px!important}
-  .arbor-play:not([data-kid-young])>.studio-v2-bar>button[data-kid-back]{min-inline-size:44px;min-block-size:44px;padding-inline:0!important;justify-content:center}
-  .arbor-play>.studio-v2-bar>button:not([data-kid-back]){min-inline-size:44px!important}
+  .arbor-play>.studio-v2-bar{gap:3px!important;padding-inline:6px!important}
+  .arbor-play:not([data-kid-young])>.studio-v2-bar>button[data-kid-back]{min-inline-size:48px;min-block-size:48px;padding-inline:0!important;justify-content:center}
+  .arbor-play>.studio-v2-bar>button:not([data-kid-back]){min-inline-size:48px!important}
   .arbor-play>.studio-v2-bar .kid-sun{inline-size:34px;block-size:34px}
   .arbor-play>.studio-v2-bar .kid-sun svg{inline-size:30px;block-size:30px}
   .arbor-play>.studio-v2-bar>div:has(>[data-kid-exit-caption]){flex:none}
   .arbor-play>.studio-v2-bar>div>[data-kid-exit-caption]{position:absolute;inset-block-start:calc(100% + 2px);inset-inline-end:0}
   .arbor-play>.studio-v2-bar>div>button:has(>[data-kid-exit-leaf]){inline-size:48px!important;block-size:48px!important}
   .arbor-play>.studio-v2-bar>[data-kid-bar-title]{font-size:16px!important;line-height:1.15!important;white-space:normal;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;text-overflow:clip}
-  .arbor-play>.studio-v2-bar[data-kid-bar-overlay]>[data-kid-bar-title]{padding:6px 10px}
+  .arbor-play>.studio-v2-bar[data-kid-bar-overlay]>[data-kid-bar-title]{padding:6px 8px}
 }
+/* W9: every control on the kid bar is a 48 px target on every screen, phones included. The bar's
+   buttons carry an inline 44 px floor (KidModeOverlay), which the 48 px rules above did not
+   outweigh; My creations and Back measured 44 px. On a phone the bar gives the 4 px per button
+   back from its gaps, its edges and the frosted name pill, so no place's name takes a new line. */
+.arbor-play>.studio-v2-bar>button:not([data-kid-back]){min-block-size:48px!important}
+.arbor-play>.studio-v2-bar>button[data-kid-back]{min-inline-size:max(48px,var(--kid-touch,44px))!important;min-block-size:max(48px,var(--kid-touch,44px))!important}
+.arbor-play>.studio-v2-bar>button[data-kid-bar-creations]{min-inline-size:48px!important}
