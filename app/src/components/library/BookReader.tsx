@@ -60,7 +60,7 @@ import { bookPlatesFor } from "../../lib/library/books";
 import { bookChoices, decisionOf, narrationBookId } from "../../lib/library/bookShape";
 import { bookString } from "../../lib/library/bookStrings";
 import { TURN_GLYPHS } from "../../lib/library/bookGlyphs";
-import { heGender, heroDisplayName, heroParts, labelFor, lineFor, pageParagraphs, paragraphChars } from "../../lib/library/bookText";
+import { heGender, heroDisplayName, heroParts, labelFor, lineFor, pageParagraphs, paragraphChars, repairStateParagraphs } from "../../lib/library/bookText";
 import { choicePictureSources, heroPrint, heroSpriteUrl, resolveHeroSheet, resolvePose, sheetAnchorOf, type HeroSheet } from "../../lib/library/heroSheet";
 import { declaredAudio, DEV_NARRATION_ROOT, NARRATION_ROOT, narrationKey, narrationSetsPath, pageNarrationSrc, pickNarrationSet } from "../../lib/library/narration";
 import type { AnyBook, BookLang, BookReaderChild, Page } from "../../lib/library/types";
@@ -282,6 +282,8 @@ export function BookReader({
         choices: decision ? choices.length : undefined,
         choosing: decision && choosingAt === state.at,
         prompt: pending,
+        // wave 9: one picture through the repair (no shift when a flower is sewn on)
+        ...(repair ? { repairStates: repairStateParagraphs(page, { lang, gender, choiceId: state.choiceId }).map((s) => ({ paras: paragraphChars(s.paras, name), prompt: s.prompt })) } : {}),
       };
 
   // ── narration ──────────────────────────────────────────────────────────────
@@ -397,7 +399,12 @@ export function BookReader({
   const [fit, setFit] = useState({ key: fitKey, shrink: 0, scroll: false, give: 0, over: 0, widen: 0, endCompact: false });
   const shrink = fit.key === fitKey ? fit.shrink : 0;
   const scrollReading = fit.key === fitKey && fit.scroll;
-  const artGive = fit.key === fitKey ? fit.give : 0;
+  // Wave 9: the picture's give is the page's, not one repair state's — a
+  // flower sewn on (new words, same page) keeps the picture where it was.
+  const giveKey = `${state.at}|${box.width}x${box.height}|${choosingAt === state.at ? "pick" : "read"}`;
+  const [pageGive, setPageGive] = useState({ key: giveKey, give: 0 });
+  const ownGive = fit.key === fitKey ? fit.give : 0;
+  const artGive = Math.max(ownGive, pageGive.key === giveKey ? pageGive.give : 0);
   const widen = fit.key === fitKey ? fit.widen : 0;
   const endCompact = fit.key === fitKey && fit.endCompact;
   const layout = computeBookPageLayout(page, box, lang, { plate, slot, content, anchorOf, cover: onCover, artGive, widen });
@@ -501,7 +508,7 @@ export function BookReader({
     const room = layout.artGiveRoom ?? 0;
     // a give that did not shrink the overflow (it is not the sheet's height) is not repeated
     const lastOver = fit.key === fitKey ? fit.over : 0;
-    const helps = artGive === 0 || over < lastOver;
+    const helps = ownGive === 0 || over < lastOver;
     const was = { key: fitKey, shrink, scroll: false, give: artGive, over, widen, endCompact };
     // Wave 7: a wide END whose actions do not fit its paper page (a 1024x768
     // tablet) sets them as the compact column; a wide page whose words run
@@ -509,7 +516,11 @@ export function BookReader({
     // phone held sideways) first takes a wider text page.
     if (atEnd && layout.mode === "wide" && box.height >= 500 && !endCompact) setFit({ ...was, endCompact: true });
     else if (!atEnd && layout.mode === "wide" && layout.pageType === "facing" && (layout.widenRoom ?? 0) > 0) setFit({ ...was, widen: (layout.widthStep ?? widen) + 1 });
-    else if (layout.mode === "stacked" && room > 0 && helps) setFit({ ...was, give: artGive + Math.min(room, Math.ceil(over)) });
+    else if (layout.mode === "stacked" && room > 0 && helps) {
+      const give = artGive + Math.min(room, Math.ceil(over));
+      setFit({ ...was, give });
+      setPageGive({ key: giveKey, give });
+    }
     else if (wordsOver > 1 && typePx > 18) setFit({ ...was, shrink: shrink + 1 });
     else if (wordsOver > 1) setFit({ ...was, scroll: true });
   });

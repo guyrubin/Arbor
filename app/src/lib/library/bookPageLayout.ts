@@ -72,6 +72,11 @@ export interface LayoutContent {
   choosing?: boolean;
   /** The closing page reserves both actions and the grown-up toggle. */
   ending?: boolean;
+  /** Wave 9 (phones): every state a repair page passes through (the prompt
+   *  with none, some and — repaired — all of its items done), the current one
+   *  included. The stacked picture is sized for the tightest of them, so its
+   *  window never changes size or place when a flower is sewn on. */
+  repairStates?: readonly LayoutContent[];
   /** The closing page's actions (Read again, Close and, in Kid Mode, the
    *  hand-off; bedtime has only Close). Default 2. A stacked ending sets them
    *  one per row, so each one is a row of height the sheet must hold. */
@@ -822,7 +827,13 @@ function layoutStacked(c: Ctx, artGive = 0): BookPageLayout {
   // A compact page gives the spare pixels to real glyph wrapping, rather
   // than growing its picture and reclaiming the font buffer as artwork.
   const shortFloor = shortType !== undefined ? floors.hard : floorArtH;
-  const fitArtH = compactNav ? floorArtH : Math.floor(Math.max(natural, shortFloor));
+  const ownArtH = compactNav ? floorArtH : Math.floor(Math.max(natural, shortFloor));
+  // Wave 9: a repair page keeps ONE picture through its states — the height
+  // the tightest state can hold (each sibling laid out on its own, no give).
+  // The window's width and place follow from its height, so sewing a flower
+  // on never moves or resizes the picture. Decision pages have no repair.
+  const siblings = content.choices ? [] : content.repairStates ?? [];
+  const fitArtH = Math.min(ownArtH, ...siblings.map((s) => layoutStacked({ ...c, content: { ...s, repairStates: undefined } }).art.h));
   // The reader measured the real page taller than this estimate: the picture
   // gives those pixels too, never under the short floor.
   const giveFloor = Math.min(fitArtH, floors.hard);
@@ -1008,7 +1019,9 @@ function layoutStackedTablet(c: Ctx, artGive = 0): BookPageLayout {
   const fits = typePx > 0;
   typePx ||= 18;
   const natural = Math.floor(room - fixed - words(typePx));
-  let artH = clamp(natural, minH, squareH);
+  // wave 9: a repair page keeps one picture through its states (see layoutStacked)
+  const siblings = content.choices ? [] : content.repairStates ?? [];
+  let artH = Math.min(clamp(natural, minH, squareH), ...siblings.map((s) => layoutStackedTablet({ ...c, content: { ...s, repairStates: undefined } }).art.h));
   // the reader measured the real sheet taller: the picture gives (never under minH)
   artH = Math.max(minH, artH - Math.max(0, Math.round(artGive)));
   // the decision page's cards: the picture yields to the whole plate (or less)

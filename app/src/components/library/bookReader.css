@@ -100,6 +100,11 @@
   isolation: isolate;
 }
 .arbor-play .bk-reader[data-mode="stacked"] .bk-art { border-radius: 0 0 6px 6px; }
+/* Wave 9: the boxes the layout places (the picture, the sheet, its words, hint, cards and nav) take
+   their new size in the same frame. Under reduced motion the app-wide 0.01ms transition made them
+   transition `all`, so the reader's fit pass measured the previous state's padding and footer and
+   gave the picture away on a page that fit — the picture moved when the last flower was sewn on. */
+.arbor-play .bk-reader :is(.bk-art, .bk-plate, .bk-text, .bk-words, .bk-hint, .bk-choices, .bk-nav) { transition-property: none; }
 /* Wave 7 (upright tablet): the stacked page is a framed book page — the picture and the paper sheet
    sit inside the stage's margins with rounded corners, not flush to the screen's edges. */
 .arbor-play .bk-reader[data-tablet] .bk-art { border-radius: 20px; box-shadow: var(--studio-lift); }

@@ -78,6 +78,24 @@ export function pageParagraphs(
   return out;
 }
 
+/** Wave 9: the paragraphs of EVERY state a repair page passes through — the
+ *  prompt with none, then some (ordered: each prefix; unordered: each set of
+ *  items, in authored order — the estimate counts characters, so the tap
+ *  order does not change it), then all items done. [] for a page without a
+ *  repair. The phone picture is sized for the tightest of them. */
+export function repairStateParagraphs(
+  page: Page,
+  opts: { lang: BookLang; gender: HeGender; choiceId: string | null },
+): { paras: string[]; prompt: boolean }[] {
+  const items = page.repair?.items ?? [];
+  if (!page.repair || !items.length) return [];
+  const ids = items.map((it) => it.id);
+  const sets: string[][] = page.repair.ordered || ids.length > 6
+    ? ids.map((_, k) => ids.slice(0, k + 1))
+    : Array.from({ length: (1 << ids.length) - 1 }, (_, m) => ids.filter((_, i) => (m + 1) & (1 << i)));
+  return [[], ...sets].map((done) => ({ paras: pageParagraphs(page, { ...opts, repaired: done }), prompt: done.length < ids.length }));
+}
+
 /** Characters per paragraph once the name is filled in (layout estimates). */
 export function paragraphChars(paras: readonly string[], name: string): number[] {
   // Combining marks (Hebrew nikud) take no width of their own.
