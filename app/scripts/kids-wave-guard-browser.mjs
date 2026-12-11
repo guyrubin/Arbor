@@ -24,6 +24,11 @@
  *   G. Games behind All games (W8 gap 2): Hero Band's move pads sit inside its stage (not
  *      clipped), and on the tablet its pads and controls and Calm Builder's HUD buttons are 48 px.
  *   B is 0 ms since W8 gap 3: no 40 ms sample and no painted frame has focus off the dialog.
+ *   H. Room spots on phones (W9 gaps 1-3): the same as F at every phone box of record
+ *      (DEVICE_VIEWPORTS se, mobile, safari, plus and landscape; the se cell is resized, EN and HE),
+ *      plus: the scroll arrows never sit over a spot, its pin, the crew, a mission door or the
+ *      guide's button (start, quarters and end of the pan), and a chosen spot's Play pill follows
+ *      a turn of the phone (upright → on its side → upright): below the bar, on screen, off its spot.
  *
  * Cells: the smallest phone box (DEVICE_VIEWPORTS `se`, read only) and ONE tablet box
  * (768 x 1024, defined here, not in the shared release config), EN and HE, reduced motion
@@ -46,7 +51,7 @@ import { DEVICE_VIEWPORTS } from './capture/release-config.mjs';
 const output = path.resolve(process.env.KIDS_WAVE_GUARD_EVIDENCE_DIR || 'output/kids-wave-guard');
 await mkdir(output, { recursive: true });
 const checkArg = process.argv.indexOf('--check');
-const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F']);
+const CHECKS = new Set(checkArg > 0 ? process.argv[checkArg + 1].split(',') : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
 const cellArg = process.argv.indexOf('--cell');
 
 /** The smallest phone box of record (read from the shared config, never changed here) and one
@@ -555,6 +560,107 @@ async function checkGames(cell, record) {
   record.calmHud = hud.length;
 }
 
+// ── H. Room spots on phones ──────────────────────────────────────────────────────────────
+/** The phone boxes of record, read from the shared config (never changed here). */
+const PHONE_BOXES = [...new Map(DEVICE_VIEWPORTS.filter(viewport => /^(se|mobile|safari|plus|landscape)-/.test(viewport.id)).map(viewport => [`${viewport.w}x${viewport.h}`, [viewport.w, viewport.h]])).values()];
+assert.equal(PHONE_BOXES.length, 5, 'The release config still names the five phone boxes');
+const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+/** Every visible pan arrow and whatever tappable thing it sits over (screen boxes). */
+async function arrowsOver(page) {
+  return page.evaluate(KID_BAR => {
+    const bar = document.querySelector(KID_BAR).getBoundingClientRect(), out = [];
+    const things = [...document.querySelectorAll('.s3-room__plate button, .s3-room__plate [role="button"], .s3-room__plate .s3-pin, .s3-room .s3-host button')]
+      .filter(element => !element.closest('.s3-play')).map(element => [element, element.getBoundingClientRect()]).filter(([, box]) => box.width > 0);
+    for (const arrow of document.querySelectorAll('.s3-pan')) {
+      if (getComputedStyle(arrow).visibility === 'hidden') continue;
+      const a = arrow.getBoundingClientRect();
+      if (a.top < bar.bottom - 1) out.push(`${arrow.dataset.side} arrow under the kid bar`);
+      for (const [element, t] of things) if (Math.min(a.right, t.right) - Math.max(a.left, t.left) > 0.5 && Math.min(a.bottom, t.bottom) - Math.max(a.top, t.top) > 0.5)
+        out.push(`${arrow.dataset.side} arrow over "${element.getAttribute('data-studio3-spot') || element.getAttribute('data-studio3-cast') || element.getAttribute('aria-label') || element.className}"`);
+    }
+    return out;
+  }, KID_BAR);
+}
+async function checkPhoneRooms(cell, record) {
+  const { page } = cell;
+  record.rooms = {};
+  for (const room of ROOMS) {
+    await page.setViewportSize({ width: cell.viewport.w, height: cell.viewport.h });
+    await cell.go();
+    await cell.press(`[data-studio3-portal="${room}"]`);
+    await page.locator(`[data-studio3-room="${room}"]`).waitFor();
+    for (const [w, h] of PHONE_BOXES) {
+      await page.setViewportSize({ width: w, height: h });
+      await settle(page); await settle(page);
+      const where = `${cell.tag} ${room} at ${w}x${h}`;
+      const { barBottom, targets } = await plateTargets(page);
+      record.rooms[`${room} ${w}x${h}`] = targets.length;
+      for (const t of targets) {
+        assert.ok(t.y >= barBottom - 1, `${where}: "${t.name}" is clear of the kid bar (top ${t.y.toFixed(1)} < ${barBottom.toFixed(1)})`);
+        assert.ok(t.w >= MIN_TARGET - 0.5 && t.h >= MIN_TARGET - 0.5, `${where}: "${t.name}" is at least ${MIN_TARGET} px (${t.w.toFixed(1)} x ${t.h.toFixed(1)})`);
+      }
+      for (let i = 0; i < targets.length; i++) for (let j = i + 1; j < targets.length; j++) {
+        const a = targets[i], b = targets[j];
+        const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        assert.ok(overlapX <= 0.5 || overlapY <= 0.5, `${where}: "${a.name}" and "${b.name}" do not overlap (${overlapX.toFixed(1)} x ${overlapY.toFixed(1)})`);
+      }
+      // The arrows, at the start, the quarters and the end of the pan.
+      for (const at of [0, 0.25, 0.5, 0.75, 1]) {
+        await page.locator('.s3-room__scroll').evaluate((element, f) => {
+          const max = element.scrollWidth - element.clientWidth;
+          element.scrollTo({ left: (getComputedStyle(element).direction === 'rtl' ? -1 : 1) * max * f, behavior: 'instant' });
+        }, at);
+        await settle(page); await settle(page);
+        assert.deepEqual(await arrowsOver(page), [], `${where}: the scroll arrows are clear of every spot at ${at * 100}% of the pan`);
+      }
+      // A door near the top: its Play pill opens below the bar.
+      const high = await page.locator('.s3-room__plate [data-studio3-spot][aria-expanded]').evaluateAll((elements, bar) => elements
+        .filter(element => element.getBoundingClientRect().top < bar + 160).map(element => element.getAttribute('data-studio3-spot')), barBottom);
+      for (const key of high) {
+        const spot = page.locator(`.s3-room__plate [data-studio3-spot="${key}"]`);
+        await spot.evaluate(element => { const box = element.getBoundingClientRect(); element.closest('.s3-room__scroll').scrollBy({ left: box.x + box.width / 2 - innerWidth / 2, behavior: 'instant' }); });
+        await spot.tap();
+        const pill = page.locator(`[data-studio3-open="${key}"]`);
+        await pill.waitFor();
+        await settle(page);
+        const pillTop = await pill.evaluate(element => element.getBoundingClientRect().top);
+        const barNow = await page.locator(KID_BAR).evaluate(element => element.getBoundingClientRect().bottom);
+        assert.ok(pillTop >= barNow - 1, `${where}: the Play pill of "${key}" opens below the kid bar (top ${pillTop.toFixed(1)} < ${barNow.toFixed(1)})`);
+        await page.locator('.s3-room__plate [data-studio3-cast]').first().evaluate(element => element.click());
+        await page.locator(`[data-studio3-open="${key}"]`).waitFor({ state: 'detached' });
+      }
+    }
+    await cell.shot(`phone-${room}`);
+  }
+  // A turn of the phone while a spot is chosen: the Play pill follows (the Toybox's garage door).
+  await page.setViewportSize({ width: cell.viewport.w, height: cell.viewport.h });
+  await cell.go();
+  await cell.press('[data-studio3-portal="toybox"]');
+  await page.locator('[data-studio3-room="toybox"]').waitFor();
+  const door = page.locator('.s3-room__plate [data-studio3-spot="chaosGarage"]');
+  await door.evaluate(element => { const box = element.getBoundingClientRect(); element.closest('.s3-room__scroll').scrollBy({ left: box.x + box.width / 2 - innerWidth / 2, behavior: 'instant' }); });
+  await door.tap();
+  const pill = page.locator('[data-studio3-open="chaosGarage"]');
+  await pill.waitFor();
+  const landscape = PHONE_BOXES.find(([w, h]) => w > h);
+  for (const [w, h] of [landscape, [cell.viewport.w, cell.viewport.h]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(450); // the chosen spot's smooth scroll back into view lands
+    await settle(page);
+    const placed = await page.evaluate(KID_BAR => {
+      const p = document.querySelector('[data-studio3-open="chaosGarage"]').getBoundingClientRect(), s = document.querySelector('[data-studio3-spot="chaosGarage"]').getBoundingClientRect();
+      return { pill: p.toJSON(), spot: s.toJSON(), bar: document.querySelector(KID_BAR).getBoundingClientRect().bottom, vw: innerWidth, vh: innerHeight };
+    }, KID_BAR);
+    const where = `${cell.tag} toybox turned to ${w}x${h}`;
+    assert.ok(placed.pill.top >= placed.bar - 1, `${where}: the Play pill stays below the kid bar (${placed.pill.top.toFixed(1)} < ${placed.bar.toFixed(1)})`);
+    assert.ok(placed.pill.left >= -0.5 && placed.pill.right <= placed.vw + 0.5 && placed.pill.bottom <= placed.vh + 0.5, `${where}: the Play pill is on screen (${placed.pill.left.toFixed(0)}..${placed.pill.right.toFixed(0)} x ${placed.pill.top.toFixed(0)}..${placed.pill.bottom.toFixed(0)})`);
+    assert.ok(!overlaps(placed.pill, placed.spot), `${where}: the Play pill does not cover its door`);
+    assert.ok((placed.spot.left + placed.spot.right) / 2 >= 0 && (placed.spot.left + placed.spot.right) / 2 <= placed.vw, `${where}: the chosen door is back in view`);
+    assert.ok(Math.abs((placed.pill.left + placed.pill.right) / 2 - (placed.spot.left + placed.spot.right) / 2) <= placed.vw / 2, `${where}: the Play pill stands by its door`);
+  }
+  record.turned = true;
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────────────────
 const CHECK_RUNS = [
   ['A', 'Sound room targets', checkSound, () => true],
@@ -566,6 +672,7 @@ const CHECK_RUNS = [
   ['F', 'Room spots on tablets', checkTabletRooms, viewport => viewport.id.startsWith('tablet')],
   // W8 gap 2: the phone in English, the tablet in Hebrew.
   ['G', 'Games behind All games', checkGames, viewport => viewport.id === 'se-en' || viewport.id === 'tablet768-he'],
+  ['H', 'Room spots on phones', checkPhoneRooms, viewport => viewport.id.startsWith('se-')],
 ];
 const browser = await chromium.launch();
 const results = [];
