@@ -506,3 +506,11 @@
   .s3-garage>.s3-tray .s3-wind{min-block-size:50px}
   .s3-garage>.s3-tray .s3-tray__go{flex-wrap:wrap}
 }
+/* W8 (tablets): an object with a tablet place (studio3Rooms STUDIO3_TABLET_PLACES, carried as
+   --s3-t* custom properties) takes it here, so no spot sits under the kid bar and no two hit areas
+   overlap; phones and desktop never match this query and keep their places. The query is
+   STUDIO3_TABLET_MEDIA (studio3Rooms.ts); keep the two the same. */
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){
+  .s3-room__plate [data-s3-tablet]{left:var(--s3-tx)!important;top:var(--s3-ty)!important;height:var(--s3-th)!important}
+  .s3-room__plate [data-s3-tablet][data-zone]{width:var(--s3-tw)!important}
+}

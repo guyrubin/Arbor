@@ -155,3 +155,49 @@ export function studio3RoomForActivity(id: string): Studio3RoomId | null {
 export function isStudio3Room(id: unknown): id is Studio3RoomId {
   return typeof id === "string" && (STUDIO3_ROOM_ORDER as readonly string[]).includes(id);
 }
+
+/** W8 (11 Dec 2026, tablets): a tablet sees the whole picture taller than a phone, so the kid bar
+ *  (a transparent strip of about 78 px over the top of the room) covers more of the plate's top,
+ *  and the spots' 56 px floors meet sooner on the sound and cozy plates (shorter: their tray sits
+ *  below). On a tablet (STUDIO3_TABLET_MEDIA: 768 x 1024, 820 x 1180, 1024 x 768, 1180 x 820)
+ *  these objects take a tablet place so no spot sits under the bar and no two hit areas overlap,
+ *  each still on its object in the picture. Phones and desktop keep STUDIO3_ROOMS (and the cast
+ *  and lantern places) exactly: the tablet place is only read through studio3.css's tablet query.
+ *  Keys are spot keys, "cast:<who>" for the cast and "lantern" / "lamp" for those two objects. */
+export const STUDIO3_TABLET_MEDIA = "(min-width:700px) and (max-width:1199.98px) and (min-height:700px)";
+export type Studio3TabletPlace = Partial<{ x: number; y: number; h: number; w: number }>;
+export const STUDIO3_TABLET_PLACES: Readonly<Partial<Record<Studio3RoomId, Readonly<Record<string, Studio3TabletPlace>>>>> = {
+  // The shelf toys keep their foot on the shelf (18.6 %) and stand lower, clear of the bar.
+  toybox: { jack: { h: 8 }, crank: { h: 8 }, lantern: { h: 8 } },
+  story: {
+    stage: { y: 65, h: 40 }, // the theatre from its roof (the flag's foot) to its base, above the toys
+    clay: { x: 12.75, w: 21.5 }, // ends at the felt book
+    boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, // the pond and its paper boat, above the books
+    "cast:bebe": { x: 94 }, // Bebe stands just past the pond's edge
+  },
+  sound: {
+    chimes: { h: 19 }, // hangs from the same point, shorter: clear of the bar on a landscape tablet
+    "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, // the cushions' lower half
+    speakerBox: { w: 11.4 }, // ends where the amber cushion starts
+  },
+  trail: {
+    bush: { y: 60.5, h: 34.5 }, // the bush above Chock
+    crate: { x: 40.5, w: 8 }, // ends where the barrel starts
+  },
+  cozy: {
+    lamp: { h: 12 }, // a little shorter: between the bottles and the blue cushion, under the window
+    bottles: { x: 49.7, w: 8.6 },
+    "cushion-blue": { x: 69.75, w: 19.5 },
+    "cushion-amber": { x: 30.2, w: 19.4 }, // ends at the teacup
+    throw: { y: 93, h: 19 }, // starts where the blue cushion ends
+    calm: { y: 91, h: 17 }, // starts where the amber cushion ends
+  },
+};
+/** The CSS custom properties that carry an object's tablet place (studio3.css reads them only in
+ *  its tablet query), or nothing when the object keeps its place on a tablet. */
+export function studio3TabletVars(room: Studio3RoomId, key: string, place: { x: number; y: number; h: number; w?: number }): Record<string, string> | undefined {
+  const tablet = STUDIO3_TABLET_PLACES[room]?.[key];
+  if (!tablet) return undefined;
+  const p = { ...place, ...tablet };
+  return { "--s3-tx": `${p.x}%`, "--s3-ty": `${p.y}%`, "--s3-th": `${p.h}%`, ...(p.w === undefined ? {} : { "--s3-tw": `${p.w}%` }) };
+}
