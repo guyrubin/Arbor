@@ -125,15 +125,15 @@ const render = T => {
   for (const g of s.grows) g.n.style.setProperty('--g', ease((local - g.at) / 0.7).toFixed(3));
   if (i !== shown) {
     shown = i;
-    chapterBtns.forEach((b, k) => { b.setAttribute('aria-current', String(k === i)); if (k !== i) b.style.setProperty('--p', 0); });
+    chapterBtns.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'step'); else { b.removeAttribute('aria-current'); b.style.setProperty('--p', 0); } });
     if (cap) cap.textContent = captions[i];
   }
   chapterBtns[i].style.setProperty('--p', (local / s.len).toFixed(3));
   return i;
 };
 
-const PLAYS = 2;
-const state = { t: 0, playing: false, paused: false, plays: 0, onScreen: false, last: 0, raf: 0 };
+const PLAYS = 1;
+const state = { t: 0, playing: false, paused: true, plays: 0, preview: true, onScreen: false, last: 0, raf: 0 };
 const setCtl = () => {
   if (!ctl) return;
   const done = state.plays >= PLAYS, idle = state.paused || done;
@@ -153,24 +153,28 @@ const tick = now => {
   render(state.t);
   state.raf = requestAnimationFrame(tick);
 };
-/* the film only runs while it is on screen, and never restarts by itself after its two passes */
-const play = () => { if (state.raf || reduced || filmOnly || !state.onScreen || state.plays >= PLAYS) return; state.playing = true; state.last = performance.now(); state.raf = requestAnimationFrame(tick); };
+/* The walkthrough starts only on request, pauses offscreen, and plays once. */
+const play = () => { if (state.raf || state.paused || reduced || filmOnly || !state.onScreen || state.plays >= PLAYS) return; state.playing = true; state.last = performance.now(); state.raf = requestAnimationFrame(tick); };
 const showScene = k => { state.t = starts[k] + scenes[k].len - 0.02; firstPass = true; render(state.t); };
 
 film.classList.add('live');
-if (reduced) showScene(0);
-else render(0);
+if (filmOnly) render(0);
+else showScene(0);
 chapterBtns.forEach((b, k) => b.addEventListener('click', () => {
-  if (reduced) { showScene(k); return; }
-  firstPass = false; state.t = starts[k]; state.plays = Math.min(state.plays, PLAYS - 1); state.paused = false; setCtl(); render(state.t); play();
+  state.paused = true; state.preview = true; state.plays = 0;
+  showScene(k); setCtl();
 }));
 if (ctl) ctl.addEventListener('click', () => {
-  if (state.plays >= PLAYS) { state.plays = 0; state.t = 0; firstPass = false; state.paused = false; }
-  else state.paused = !state.paused;
+  if (state.plays >= PLAYS) { state.plays = 0; state.t = 0; firstPass = false; state.preview = false; state.paused = false; }
+  else if (state.paused) { if (state.preview) { state.t = starts[Math.max(0, shown)]; state.preview = false; render(state.t); }
+    state.paused = false; }
+  else state.paused = true;
   setCtl(); play();
 });
 if (!reduced && !filmOnly) {
-  new IntersectionObserver(es => es.forEach(e => { state.onScreen = e.isIntersecting; state.playing = state.onScreen && state.plays < PLAYS; if (state.playing) play(); }), { threshold: 0.35 }).observe(film);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => es.forEach(e => { state.onScreen = e.isIntersecting; state.playing = state.onScreen && !state.paused && state.plays < PLAYS; if (state.playing) play(); }), { threshold: 0.35 }).observe(film);
+  } else state.onScreen = true;
   document.addEventListener('visibilitychange', () => { if (!document.hidden) play(); });
   setCtl();
 }
