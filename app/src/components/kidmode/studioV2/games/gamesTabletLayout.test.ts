@@ -84,6 +84,7 @@ describe("wave 8 games tablet fixes: on the tablets, never on a phone or the des
     // HudButton sizes itself inline from --kid-touch (44 px by default), so the tablet raises that too.
     ["makers/play/makerPlay.css", ".play-button", "--kid-touch"],
     ["makers/makerDesk/makerDesk.css", ".md-tile", "min-block-size"],
+    ["makers/clayTheatre/clayTheatre.css", ".ct-lump", "min-block-size"],
   ])("%s: %s is a 48 px target on every tablet", (file, selector, prop) => {
     const r = find(file, selector, prop, onTablets);
     expect(parseFloat(r.decls[prop])).toBeGreaterThanOrEqual(48);
@@ -131,5 +132,14 @@ describe("wave 8: Hero Band's stage is its own, not The Lost Tune's picture box"
     const r = find("adventures/heroBand.css", ".adventure--band .band-stage", "aspect-ratio", (m) => m === "");
     expect(r.decls["aspect-ratio"]).toBe("auto");
     expect(r.decls["inline-size"]).toBe("auto");
+  });
+});
+
+describe("wave 8: Hero Band on a landscape tablet shows all its pads without scrolling", () => {
+  it.each([".band-stage", ".band-floor", ".band-pad"])("%s is trimmed on landscape tablets only", (part) => {
+    const r = find("adventures/heroBand.css", `.adventure--band ${part}`, "min-block-size", onTablets);
+    for (const b of TABLETS.filter((t) => t.w > t.h)) expect(matches(r.media, b)).toBe(true);
+    for (const b of PORTRAIT_TABLETS) expect(matches(r.media, b)).toBe(false);
+    expect(tabletOnly(r.media)).toBe(true);
   });
 });

@@ -109,3 +109,12 @@ button.band-step { min-inline-size: 44px; max-inline-size: 52px; }
   .adventure--band[data-phase=jam] .band-pad { min-block-size: 78px; }
   .adventure--band[data-phase=jam] .band-tempo { margin-block-start: 8px; }
 }
+
+/* W8 (games tablet audit): with its stage whole again, a landscape tablet (768/820 px tall) put the
+   second row of move pads below the fold. There the floor and pads are a little lower, so the
+   dancer, the dance and all six pads show at once. Phones and the desktop keep their sizes. */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) and (orientation: landscape) {
+  .adventure--band .band-stage { min-block-size: 0; }
+  .adventure--band .band-floor { min-block-size: 170px; }
+  .adventure--band .band-pad { min-block-size: 84px; }
+}
