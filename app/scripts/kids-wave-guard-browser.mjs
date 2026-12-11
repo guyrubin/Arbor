@@ -10,7 +10,8 @@
  *      arrival card takes it. The same walk checks E on the drive (winding, rest, arrival).
  *   C. The Festival of Many Flowers (W6 gap 1): on the smallest phone box (se, 375 x 667) the
  *      cover, every page and THE END fit without the text sheet scrolling, nothing of the
- *      reader below the fold, EN and HE.
+ *      reader below the fold, EN and HE. (W9 gap 4) Sewing each flower on leaves the picture's
+ *      window and plate exactly where they were.
  *   D. Escape (W6 gap 2): Escape closes the Kid Mode book reader, Kid Mode stays open, and focus
  *      returns to the book tile that opened it.
  *   E. Under the kid bar (W5 D2/D5/D7): on the wave-4/5 mission surfaces (The Lost Tune, The
@@ -288,7 +289,17 @@ async function checkFestivalFit(cell, record) {
       continue;
     }
     const items = page.locator('[data-book-item]:not([data-done])');
-    for (let n = 0; n < 8 && await items.count(); n++) { await items.first().click({ force: true }); await page.waitForTimeout(400); }
+    // W9 gap 4: sewing a flower on never moves or resizes the picture (its window and the plate in it)
+    const picture = () => page.evaluate(() => ['[data-book-art]', '.bk-plate'].map(sel => {
+      const r = document.querySelector(`[data-book-reader] ${sel}`)?.getBoundingClientRect();
+      return r ? [r.x, r.y, r.width, r.height].map(v => Math.round(v)).join(',') : '-';
+    }).join(' '));
+    const unrepaired = await items.count() ? await picture() : null;
+    for (let n = 0; n < 8 && await items.count(); n++) {
+      await items.first().click({ force: true });
+      await page.waitForTimeout(400);
+      assert.equal(await picture(), unrepaired, `${cell.tag} Festival page ${at}: the picture stays put when piece ${n + 1} is sewn on`);
+    }
     await readerFits(cell, `page ${at}`);
     await castWhole(cell, `page ${at}`);
     if (!seen.includes(at)) { seen.push(at); await cell.shot(`festival-${String(seen.length).padStart(2, '0')}-${at}`); }
