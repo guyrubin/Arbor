@@ -240,6 +240,28 @@ async function readerFits(cell, where) {
   assert.ok(audit.docScroll <= 1, `${cell.tag} Festival ${where}: the page itself does not scroll`);
   return audit;
 }
+/** W8 gap 4: no cast cut-out (Gobgob on p1/p4/p5) is cut at the picture's edge — each one is whole in
+ *  the picture or wholly out of it — and the picture is drawn at its own aspect (never stretched). */
+async function castWhole(cell, where) {
+  const { page } = cell;
+  const audit = await page.evaluate(() => {
+    const art = document.querySelector('[data-book-reader] [data-book-art]');
+    const ar = art?.getBoundingClientRect();
+    const cut = [];
+    if (ar && ar.width && ar.height) for (const el of art.querySelectorAll('[data-book-overlay] .bk-overlay')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const inside = Math.min(r.right, ar.right) - Math.max(r.left, ar.left);
+      if (inside > 1 && inside < r.width - 1 && r.width < ar.width - 1) cut.push(`${el.closest('[data-book-overlay]').getAttribute('data-book-overlay')} ${Math.round(inside)}/${Math.round(r.width)}`);
+    }
+    const img = document.querySelector('[data-book-reader] .bk-plate img');
+    const pr = document.querySelector('[data-book-reader] .bk-plate')?.getBoundingClientRect();
+    const stretch = img?.naturalWidth && pr?.height ? (pr.width / pr.height) / (img.naturalWidth / img.naturalHeight) : 1;
+    return { cut, stretch };
+  });
+  assert.deepEqual(audit.cut, [], `${cell.tag} Festival ${where}: every character is whole in the picture (none cut at its edge)`);
+  assert.ok(Math.abs(audit.stretch - 1) <= 0.02, `${cell.tag} Festival ${where}: the picture keeps its own aspect (${audit.stretch.toFixed(3)})`);
+}
 async function checkFestivalFit(cell, record) {
   const { page } = cell;
   await cell.go();
@@ -264,6 +286,7 @@ async function checkFestivalFit(cell, record) {
     const items = page.locator('[data-book-item]:not([data-done])');
     for (let n = 0; n < 8 && await items.count(); n++) { await items.first().click({ force: true }); await page.waitForTimeout(400); }
     await readerFits(cell, `page ${at}`);
+    await castWhole(cell, `page ${at}`);
     if (!seen.includes(at)) { seen.push(at); await cell.shot(`festival-${String(seen.length).padStart(2, '0')}-${at}`); }
     const next = page.locator('[data-book-next]:not([disabled])').first();
     await next.waitFor({ timeout: 10_000 });

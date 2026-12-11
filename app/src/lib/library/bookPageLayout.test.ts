@@ -18,7 +18,7 @@ import { bookPlatesFor, getPlate } from "./books";
 import { PLAN_FIXTURE_BOOKS } from "./plans/planBooks";
 import { bookChoices, decisionOf } from "./bookShape";
 import { readPath } from "./bookFlow";
-import { computeBookPageLayout, estimateTextHeight, kidBookTokenPx, overlapArea, phoneWindow, planChoices, plansHeight, platePoint, stackedArtFloors, type Box, type LayoutContent } from "./bookPageLayout";
+import { computeBookPageLayout, estimateTextHeight, kidBookTokenPx, overlapArea, phoneWindow, planChoices, plansHeight, platePoint, stackedArtFloors, wholeCastWindow, type Box, type LayoutContent } from "./bookPageLayout";
 import { festivalOfManyFlowers } from "./books/festivalOfManyFlowers";
 import { heroDisplayName, lineFor, pageParagraphs, paragraphChars } from "./bookText";
 import type { BookLang, Page } from "./types";
@@ -700,5 +700,92 @@ describe("The Festival of Many Flowers on tablets and sideways phones (wave 7)",
     expect(wider.art.w / wider.art.h).toBeCloseTo(plate.width / plate.height, 2);
     const max = computeBookPageLayout(title.cover, box, "he", { plate, content, cover: true, widen: 99 });
     expect(max.widenRoom).toBe(0);
+  });
+});
+
+// Wave 8 (11 Dec 2026): on phones the 3:4 window (centred on the page's phoneCrop) cut Gobgob 3-12 px at
+// the picture's left edge on Festival p1, p4 and p5 — the window held the hero and the repair items but
+// not the companion cut-outs. It now moves just far enough that every sprite is whole (or, when that
+// cannot be, wholly out), keeping its width and height: nothing is stretched and the page's fit is the same.
+describe("The Festival of Many Flowers keeps every character whole on phones (wave 8)", () => {
+  const title = festivalOfManyFlowers;
+  const plates = bookPlatesFor(title);
+  const phones = DEVICE_VIEWPORTS.filter((cell) => /^(se|mobile|safari|plus)-/.test(cell.id));
+  const spriteX = (l: ReturnType<typeof computeBookPageLayout>, o: NonNullable<Page["overlays"]>[number]) => {
+    const w = o.scale * l.plate.h * (o.aspect ?? 1);
+    return { x: l.plate.x + o.x * l.plate.w - (o.anchor === "center" ? 0.5 : o.footX ?? 0.5) * w, w };
+  };
+  it("every page, every path, before and after a repair, the cards state: no sprite cut at the picture's edge", () => {
+    for (const cell of phones) {
+      const box = { width: cell.w, height: cell.h - 56 };
+      const lang = cell.lang as BookLang;
+      for (const choiceId of bookChoices(title).map((c) => c.id)) {
+        for (const page of [title.cover, ...readPath(title, choiceId)]) {
+          const cover = page.id === title.cover.id;
+          const decision = decisionOf(title)?.pageId === page.id;
+          const plate = plates[page.plateId];
+          for (const repaired of page.repair ? [[], page.repair.items.map((item) => item.id)] : [[]]) for (const choosing of decision ? [false, true] : [false]) {
+            const paras = cover ? [title.coverLine[lang].length] : paragraphChars(pageParagraphs(page, { lang, gender: "f", choiceId, repaired }), "Alexander");
+            const content: LayoutContent = { paras, title: cover ? title.title[lang].length : undefined, prompt: !!page.repair && !repaired.length, choices: decision ? 3 : undefined, choosing };
+            const l = computeBookPageLayout(page, box, lang, { plate, content, cover });
+            const tag = `${cell.id}/${page.id}/${choiceId}/${repaired.length}/${choosing}`;
+            expect(l.mode, tag).toBe("stacked");
+            if (!l.art.w || !l.art.h) continue;
+            expect(l.plate.w / l.plate.h, tag).toBeCloseTo(plate.width / plate.height, 5);
+            expect(l.crop.x0, tag).toBeGreaterThanOrEqual(-1e-9);
+            expect(l.crop.x1, tag).toBeLessThanOrEqual(1 + 1e-9);
+            for (const o of page.overlays ?? []) {
+              const r = spriteX(l, o);
+              const inside = r.x >= l.art.x - 0.5 && r.x + r.w <= l.art.x + l.art.w + 0.5;
+              const outside = r.x + r.w <= l.art.x + 0.5 || r.x >= l.art.x + l.art.w - 0.5;
+              expect(inside || outside, `${tag}/${o.id} ${r.x.toFixed(1)}+${r.w.toFixed(1)} in ${l.art.x}+${l.art.w}`).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+  it("Gobgob is whole in the picture on p1, p4 and p5 (it was cut 3-12 px); Aya stays whole beside him", () => {
+    for (const cell of phones) {
+      const box = { width: cell.w, height: cell.h - 56 };
+      for (const id of ["p1", "p4", "p5"]) {
+        const page = title.pages.find((p) => p.id === id)!;
+        const l = computeBookPageLayout(page, box, cell.lang as BookLang, { plate: plates[page.plateId], content: { paras: paragraphChars(pageParagraphs(page, { lang: cell.lang as BookLang, gender: "f", choiceId: "a", repaired: [] }), "Noa") } });
+        for (const who of ["gobgob", "aya"]) {
+          const r = spriteX(l, page.overlays!.find((o) => o.id === who)!);
+          expect(r.x, `${cell.id}/${id}/${who}`).toBeGreaterThanOrEqual(l.art.x - 0.5);
+          expect(r.x + r.w, `${cell.id}/${id}/${who}`).toBeLessThanOrEqual(l.art.x + l.art.w + 0.5);
+        }
+      }
+    }
+  });
+  it("only the window's place changes: the picture keeps its size, and a page with nothing cut keeps its window", () => {
+    const p1 = title.pages.find((p) => p.id === "p1")!;
+    const plate = plates[p1.plateId];
+    const box = { width: 375, height: 667 - 56 };
+    const content = { paras: paragraphChars(pageParagraphs(p1, { lang: "en", gender: "f", choiceId: "a", repaired: [] }), "Noa") };
+    const now = computeBookPageLayout(p1, box, "en", { plate, content });
+    const bare = computeBookPageLayout({ ...p1, overlays: [] }, box, "en", { plate, content });
+    expect(now.art).toEqual(bare.art);
+    expect(now.typePx).toBe(bare.typePx);
+    expect(now.crop.x1 - now.crop.x0).toBeCloseTo(bare.crop.x1 - bare.crop.x0, 9);
+    expect(now.crop.x0).toBeLessThan(bare.crop.x0);
+    const p6 = title.pages.find((p) => p.id === "p6")!;
+    const six = computeBookPageLayout(p6, box, "en", { plate: plates[p6.plateId], content });
+    expect(six.crop).toEqual(computeBookPageLayout({ ...p6, overlays: [] }, box, "en", { plate: plates[p6.plateId], content }).crop);
+  });
+  it("wholeCastWindow: whole when it can be, wholly out when it cannot; a sprite wider than the window is ignored", () => {
+    const base: Page = { ...title.pages[0], hero: null, repair: undefined };
+    const stand = (id: string, x: number, scale: number) => ({ id, file: "x.webp", aspect: 1, x, y: 1, scale, anchor: "center" as const });
+    // a sprite cut at the left edge: the window moves left to hold it
+    const a = wholeCastWindow({ x0: 0.25, x1: 0.75 }, { ...base, overlays: [stand("a", 0.27, 0.15)] }, null, 1.5);
+    expect(a.x0).toBeLessThanOrEqual(0.27 - 0.05);
+    expect(a.x1 - a.x0).toBeCloseTo(0.5, 9);
+    // two sprites that cannot both be whole: one stays whole, the other leaves the window entirely
+    const b = wholeCastWindow({ x0: 0.25, x1: 0.75 }, { ...base, overlays: [stand("l", 0.24, 0.3), stand("r", 0.76, 0.3)] }, null, 1.5);
+    const spans = [[0.14, 0.34], [0.66, 0.86]];
+    for (const [lo, hi] of spans) expect((lo >= b.x0 - 1e-6 && hi <= b.x1 + 1e-6) || hi <= b.x0 + 1e-6 || lo >= b.x1 - 1e-6).toBe(true);
+    // a dust cloud wider than the window leaves it where it was
+    expect(wholeCastWindow({ x0: 0.25, x1: 0.75 }, { ...base, overlays: [stand("dust", 0.5, 1)] }, null, 1.5)).toEqual({ x0: 0.25, x1: 0.75 });
   });
 });

@@ -30,7 +30,8 @@
  * top (never under 300 px wide), the words on a paper sheet below. The window
  * centre is the page's phoneCrop (else the plate's authored window), moved
  * only as far as needed to hold the hero, the after-repair hero and every
- * repair item. The decision page's cards never cover the art (or the hero):
+ * repair item — and then (wave 8) far enough that no companion cut-out is
+ * cut at its edge. The decision page's cards never cover the art (or the hero):
  * on a phone they take the sheet's place after the words (two states). In the
  * cards state the window yields height (to nothing on a landscape phone) until
  * the three cards have pictures a child can see and labels that do not wrap
@@ -848,7 +849,9 @@ function layoutStacked(c: Ctx, artGive = 0): BookPageLayout {
   const artW = short ? Math.floor(Math.min(colW, artH * aspect, Math.max(artH * PHONE_WINDOW, floors.minW))) : Math.floor(artH * PHONE_WINDOW);
   const art: Rect = { x: Math.round((W - artW) / 2), y: 0, w: artW, h: artH };
   const plateDisplayW = artH * aspect;
-  const crop = short ? widenWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), artW / plateDisplayW) : phoneWindow(page, c.slot, c.plate, c.anchorOf);
+  const win = short ? widenWindow(phoneWindow(page, c.slot, c.plate, c.anchorOf), artW / plateDisplayW) : phoneWindow(page, c.slot, c.plate, c.anchorOf);
+  // wave 8: no companion sprite (Gobgob on Festival p1/p4/p5) cut at the picture's edge
+  const crop = wholeCastWindow(win, page, c.slot, aspect, c.anchorOf);
   const plate: Rect = { x: art.x - crop.x0 * plateDisplayW, y: 0, w: plateDisplayW, h: artH };
   const sheetY = artH - sheetOverlap;
   const textPage: Rect = { x: colX, y: sheetY, w: colW, h: Math.max(0, H - sheetY) };
@@ -905,16 +908,51 @@ export function isUprightTablet(box: Box): boolean {
   return box.width >= 700 && box.height > box.width;
 }
 
+/** Every companion sprite drawn on the page (cast cut-outs, felt props; in
+ *  every repair and art state), as plate-width spans — overlayRect's rule. */
+function overlaySpans(page: Page, plateAspect: number): [number, number][] {
+  return (page.overlays ?? []).map((o) => {
+    const w = (o.scale * (o.aspect ?? 1)) / plateAspect;
+    const fx = o.anchor === "center" ? 0.5 : o.footX ?? 0.5;
+    return [o.x - fx * w, o.x + (1 - fx) * w];
+  });
+}
+
+/** Wave 8 (phones): the stacked window moved only as far as needed so that no
+ *  companion sprite is cut at the picture's edge — each one is whole in the
+ *  window (preferred: the sprites it already showed stay, now whole) or, when
+ *  that cannot be, wholly outside it. A sprite wider than the window (an
+ *  effect such as a dust cloud) is not cast and cannot be whole; it is ignored. Everything the window held whole (the
+ *  hero, the after-repair hero, the repair items) stays inside; the window
+ *  keeps its width, so the picture is never stretched and its size (the
+ *  page's fit) does not change. The sprites of every repair and art state
+ *  count, so sewing a flower on never moves the picture. */
+export function wholeCastWindow(win: { x0: number; x1: number }, page: Page, slot: Slot | null | undefined, plateAspect: number, anchorOf?: AnchorOf): { x0: number; x1: number } {
+  const f = win.x1 - win.x0;
+  const eps = 1e-4;
+  // a sprite wider than the window (Five Smooth Stones' dust cloud) can never be whole in it
+  const sprites = overlaySpans(page, plateAspect).filter(([lo, hi]) => hi - lo <= f - eps);
+  if (f >= 1 - 1e-9 || !sprites.length) return win;
+  const inside = ([lo, hi]: [number, number], x0: number) => lo >= x0 - eps && hi <= x0 + f + eps;
+  const outside = ([lo, hi]: [number, number], x0: number) => hi <= x0 + eps || lo >= x0 + f - eps;
+  const cut = (x0: number) => sprites.some((s) => !inside(s, x0) && !outside(s, x0));
+  if (!cut(win.x0)) return win;
+  const held = requiredIntervals(page, slot, plateAspect, anchorOf).filter((r) => inside(r, win.x0));
+  const shown = sprites.filter((s) => !outside(s, win.x0));
+  const m = CROP_MARGIN;
+  const cands = sprites.flatMap(([lo, hi]) => [lo - m, lo, hi + m - f, hi - f, hi, hi + m, lo - f, lo - m - f])
+    .filter((x0) => x0 >= -eps && x0 <= 1 - f + eps && !cut(x0) && held.every((r) => inside(r, x0)))
+    .map((x0) => clamp(x0, 0, 1 - f))
+    .sort((a, b) => Math.abs(a - win.x0) - Math.abs(b - win.x0));
+  const x0 = cands.find((x) => shown.every((s) => inside(s, x))) ?? cands[0];
+  return x0 === undefined ? win : { x0, x1: x0 + f };
+}
+
 /** Wave 7 (tablet): the span of the plate (fractions) the window must hold
  *  whole — the phone window's hero, after-repair hero and repair items, and
  *  every companion sprite drawn on the page. */
 function tabletCast(page: Page, slot: Slot | null | undefined, plateAspect: number, anchorOf?: AnchorOf): { lo: number; hi: number } {
-  const spans = requiredIntervals(page, slot, plateAspect, anchorOf);
-  for (const o of page.overlays ?? []) {
-    const w = (o.scale * (o.aspect ?? 1)) / plateAspect;
-    const fx = o.anchor === "center" ? 0.5 : o.footX ?? 0.5;
-    spans.push([o.x - fx * w, o.x + (1 - fx) * w]);
-  }
+  const spans = [...requiredIntervals(page, slot, plateAspect, anchorOf), ...overlaySpans(page, plateAspect)];
   if (!spans.length) return { lo: 0.5, hi: 0.5 };
   return { lo: clamp(Math.min(...spans.map((s) => s[0])) - CROP_MARGIN, 0, 1), hi: clamp(Math.max(...spans.map((s) => s[1])) + CROP_MARGIN, 0, 1) };
 }
