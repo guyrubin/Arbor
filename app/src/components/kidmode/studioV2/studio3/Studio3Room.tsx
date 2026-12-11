@@ -11,7 +11,7 @@ import { sneakFreezeFlagOn } from "../../kidWorlds";
 import { studioCopy } from "../studioCopy";
 import { studioActivity, type StudioActivityId } from "../studioCatalog";
 import { useKidSouvenirs } from "../../rewards/useKidSouvenirs";
-import { STUDIO3_TABLET_MEDIA, studio3Spots, studio3TabletVars, type Studio3Spot } from "./studio3Rooms";
+import { STUDIO3_LANDSCAPE_MEDIA, STUDIO3_PHONE_MEDIA, STUDIO3_TABLET_MEDIA, studio3PhonePillVars, studio3PhoneVars, studio3Spots, studio3TabletVars, type Studio3Spot } from "./studio3Rooms";
 import { studio3Copy } from "./studio3Copy";
 import { storyStageCopy } from "./storyStageModel";
 import { useGameVoice } from "../../game/useGameVoice";
@@ -88,14 +88,43 @@ export function studio3PlayTop(spotTop: number, spotBottom: number, pillHeight: 
   return { top: Math.max(topMargin, above), at: "above" };
 }
 
-/** W8 (tablets): the kid bar floats over the top of the room, so on a tablet (STUDIO3_TABLET_MEDIA)
- *  the Play pill keeps this far from the plate's top: below the bar, plus a gap. Elsewhere (phones,
- *  desktop) it is the plain margin, as before. */
+/** W8 (tablets) / W9 (phones): the kid bar floats over the top of the room, so on a tablet
+ *  (STUDIO3_TABLET_MEDIA) or a phone (STUDIO3_PHONE_MEDIA, STUDIO3_LANDSCAPE_MEDIA) the Play pill
+ *  keeps this far from the plate's top: below the bar, plus a gap. On desktop it is the plain
+ *  margin, as before. */
 export function studio3PlayTopMargin(plateTop: number, win: Pick<Window, "matchMedia"> | undefined = typeof window === "undefined" ? undefined : window,
   doc: Pick<Document, "querySelector"> | undefined = typeof document === "undefined" ? undefined : document): number {
-  if (!win?.matchMedia?.(STUDIO3_TABLET_MEDIA).matches) return STUDIO3_PLAY_MARGIN;
+  // W9: phones too (upright and on their side), where the bar covers more of a shorter room.
+  if (![STUDIO3_TABLET_MEDIA, STUDIO3_PHONE_MEDIA, STUDIO3_LANDSCAPE_MEDIA].some((query) => win?.matchMedia?.(query).matches)) return STUDIO3_PLAY_MARGIN;
   const bar = doc?.querySelector("[data-kid-bar-title]")?.closest("header");
   return Math.max(STUDIO3_PLAY_MARGIN, bar ? bar.getBoundingClientRect().bottom - plateTop + 8 : 0);
+}
+
+/** W9: a box on the screen (px). */
+export interface Studio3Box { l: number; r: number; t: number; b: number }
+/** W9: a pan arrow keeps this far from every tappable thing in the room (px). */
+export const STUDIO3_PAN_GAP = 8;
+/** W9 gap 3: where a pan arrow's top goes (px, the room's frame) so it never sits over a spot, a
+ *  pin, the crew or a mission door at the current scroll: its own place (`preferred`, 45 % down
+ *  the picture) when that is clear, else the nearest clear top between `min` (below the kid bar)
+ *  and `max` (the picture's visible foot); null when its whole column is taken. Only the things
+ *  in the arrow's column count; every box (targets and column) is in the same frame. */
+export function studio3PanTop(preferred: number, size: number, column: { l: number; r: number }, targets: readonly Studio3Box[], min: number, max: number, gap = STUDIO3_PAN_GAP): number | null {
+  const inColumn = targets.filter((t) => t.r > column.l - gap && t.l < column.r + gap);
+  const clear = (top: number) => top >= min - 0.5 && top + size <= max + 0.5 && inColumn.every((t) => t.b <= top - gap + 0.5 || t.t >= top + size + gap - 0.5);
+  let best: number | null = null;
+  for (const c of [preferred, min, max - size, ...inColumn.flatMap((t) => [t.t - gap - size, t.b + gap])]) {
+    if (clear(c) && (best === null || Math.abs(c - preferred) < Math.abs(best - preferred))) best = c;
+  }
+  return best;
+}
+
+/** W9 gap 2: the room picture's own width (px). The scroller's scrollWidth also counts a Play pill
+ *  still standing where the last screen put it, so just after a turn it can be wider than the
+ *  picture; every scroll sum uses the picture. */
+function plateWidth(scroller: HTMLElement): number {
+  const plate = scroller.firstElementChild as HTMLElement | null;
+  return plate?.offsetWidth || scroller.scrollWidth;
 }
 
 export interface Studio3RoomProps {
@@ -142,6 +171,9 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const [chosen, setChosen] = useState<string | null>(null);
   // Valley Missions: the lantern on the Toybox shelf (missions switch + the racer's own age fit).
   const lantern = room === "toybox" && lanternEntryOffered(childProfile, lang) ? lanternCopy(lang) : null;
+  // W9 (phones): the lantern's phone places, and its Play pill's (just below its hit area).
+  const lanternPhone = studio3PhoneVars(room, "lantern", LANTERN_SPOT);
+  const lanternPillPhone = studio3PhonePillVars(room, "lantern", LANTERN_SPOT);
   // Valley Missions: arriving from the valley guide's ask opens the room straight on its mission.
   const [launch] = useState(() => valleyLaunchFor(room));
   useEffect(() => { clearValleyLaunch(); }, []);
@@ -215,11 +247,39 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const readEdges = () => {
     const el = scroller.current;
     if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
+    const max = plateWidth(el) - el.clientWidth;
     const pos = Math.abs(el.scrollLeft);
-    setEdge({ start: pos > 8, end: pos < max - 8 });
+    setEdge((prev) => prev.start === pos > 8 && prev.end === pos < max - 8 ? prev : { start: pos > 8, end: pos < max - 8 });
   };
   const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
+  // W9 gap 2: a turned (or resized) screen measures the room again: the arrows, the chosen spot
+  // brought back into view and its Play pill placed anew (see the pill's layout below).
+  const [viewSize, setViewSize] = useState(0);
+  // W9 gap 3: the pan arrows step clear of the room's objects as the picture scrolls under them.
+  const [scrolled, setScrolled] = useState(0);
+  const frame = useRef(0);
+  const onScroll = () => {
+    readEdges();
+    if (typeof window === "undefined" || frame.current) return;
+    frame.current = window.requestAnimationFrame(() => { frame.current = 0; setScrolled((n) => n + 1); });
+  };
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let id = 0;
+    const onResize = () => { window.cancelAnimationFrame(id); id = window.requestAnimationFrame(() => setViewSize((n) => n + 1)); };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    // The room's own box, once laid out at its new size (a resize event can come before layout).
+    const observer = typeof ResizeObserver === "undefined" || !scroller.current ? null : new ResizeObserver(onResize);
+    if (observer && scroller.current) observer.observe(scroller.current);
+    return () => {
+      observer?.disconnect();
+      window.cancelAnimationFrame(id);
+      if (frame.current) window.cancelAnimationFrame(frame.current);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, []);
   useLayout(() => {
     const el = scroller.current;
     if (!el) return;
@@ -311,7 +371,7 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const reveal = (s: Pick<Studio3Spot, "x">) => {
     const el = scroller.current;
     if (!el) return;
-    const plateW = el.scrollWidth;
+    const plateW = plateWidth(el);
     const target = (s.x / 100) * plateW - el.clientWidth / 2;
     const max = plateW - el.clientWidth;
     const left = Math.max(0, Math.min(max, target));
@@ -338,11 +398,21 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   const [pillAt, setPillAt] = useState<{ key: string; left: number; top: number; at: "above" | "below" } | null>(null);
   const [tightKey, setTightKey] = useState<string | null>(null);
   const tight = !!chosenSpot && tightKey === chosenSpot.key;
+  // W9 gap 2: after a turn the chosen spot comes back into view (the window it lands on is the
+  // pill's), the arrows are read again and the pill is measured afresh (it may no longer need, or
+  // may now need, its tight form). The first pass (viewSize 0) is the arrival, handled above.
+  useLayout(() => {
+    if (!viewSize) return;
+    readEdges();
+    setTightKey(null);
+    const spot = chosen === "lantern" ? LANTERN_SPOT : chosenSpot;
+    if (spot) reveal(spot); else view.current = null;
+  }, [viewSize]);
   useLayout(() => {
     const el = scroller.current, button = pill.current;
     if (!chosenSpot || !el || !button) return;
     // Layout sizes (not the pop-in's scale); offset sizes round, so allow one pixel for the sub-pixel rest.
-    const plateW = el.scrollWidth, width = button.offsetWidth + 1, height = button.offsetHeight + 1;
+    const plateW = plateWidth(el), width = button.offsetWidth + 1, height = button.offsetHeight + 1;
     if (!(plateW > 0 && width > 0)) return;
     const win = view.current ?? { start: 0, width: el.clientWidth };
     if (!tight && width > win.width - 2 * STUDIO3_PLAY_EDGE) { setTightKey(chosenSpot.key); return; }
@@ -352,7 +422,42 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
     const p = plate.getBoundingClientRect(), r = spotEl.getBoundingClientRect();
     const { top, at } = studio3PlayTop(r.top - p.top, r.bottom - p.top, height, p.height, undefined, undefined, undefined, studio3PlayTopMargin(p.top));
     setPillAt((prev) => prev?.key === chosenSpot.key && prev.at === at && Math.abs(prev.left - left) < 1 && Math.abs(prev.top - top) < 1 ? prev : { key: chosenSpot.key, left, top, at });
-  }, [chosenSpot?.key, lang, tight]);
+  }, [chosenSpot?.key, lang, tight, viewSize]);
+
+  // W9 gap 3: each pan arrow keeps its place (45 % down the picture) unless something tappable on
+  // the plate (a spot, its pin, the crew, a mission door) or the guide's button sits under it at
+  // this scroll; then it takes the nearest clear top below the kid bar, or steps aside when its
+  // whole column is taken (the picture still scrolls by touch).
+  const panStart = useRef<HTMLButtonElement | null>(null), panEnd = useRef<HTMLButtonElement | null>(null);
+  const [panTop, setPanTop] = useState<{ start: number | null | undefined; end: number | null | undefined }>({ start: undefined, end: undefined });
+  useLayout(() => {
+    const el = scroller.current, roomEl = el?.parentElement;
+    if (!el || !roomEl || typeof document === "undefined") return;
+    const room = roomEl.getBoundingClientRect(), pic = el.getBoundingClientRect();
+    const box = (r: DOMRect): Studio3Box => ({ l: r.left, r: r.right, t: r.top - room.top, b: r.bottom - room.top });
+    const targets: Studio3Box[] = [];
+    const plateEl = el.querySelector(".s3-room__plate");
+    for (const t of plateEl ? Array.from(plateEl.querySelectorAll<HTMLElement>("button, [role=\"button\"]")) : []) {
+      if (t.closest(".s3-play") || t.classList.contains("s3-play")) continue;
+      const r = t.getBoundingClientRect();
+      if (r.width && r.height) targets.push(box(r));
+      const pin = t.querySelector(".s3-pin")?.getBoundingClientRect();
+      if (pin?.width) targets.push(box(pin));
+    }
+    for (const t of Array.from(roomEl.querySelectorAll<HTMLElement>(".s3-host button"))) { const r = t.getBoundingClientRect(); if (r.width) targets.push(box(r)); }
+    const bar = document.querySelector("[data-kid-bar-title]")?.closest("header")?.getBoundingClientRect();
+    const min = Math.max(pic.top - room.top, bar ? bar.bottom - room.top : 0) + STUDIO3_PAN_GAP;
+    const max = Math.min(pic.bottom, typeof window === "undefined" ? pic.bottom : window.innerHeight) - room.top - STUDIO3_PAN_GAP;
+    const preferred = pic.top - room.top + pic.height * 0.45;
+    const place = (arrow: HTMLButtonElement | null) => {
+      if (!arrow) return undefined;
+      const r = arrow.getBoundingClientRect();
+      return studio3PanTop(preferred, r.height, { l: r.left, r: r.right }, targets, min, max);
+    };
+    const next = { start: place(panStart.current), end: place(panEnd.current) };
+    setPanTop((prev) => prev.start === next.start && prev.end === next.end ? prev : next);
+  }, [edge.start, edge.end, chosen, viewSize, scrolled, room, lang, spots.length, festivalOn, bandOn, bottlePostOn, !!lantern]);
+  const panStyle = (top: number | null | undefined) => top === undefined ? undefined : top === null ? { visibility: "hidden" as const } : { insetBlockStart: `${top}px` };
 
   // Valley Missions: the first tap on the lantern shows itself and Pep's ask; the second (or its
   // Play pill) opens the invite, which has its own "Not now".
@@ -381,18 +486,18 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
   return <section className="studio-v2 s3-room" dir={lang === "he" ? "rtl" : "ltr"} data-studio3-room={room} data-s3-beat={beatRoom ? "" : undefined}
     data-s3-cozy={cozyRoom ? "" : undefined} data-s3-evening={cozyRoom && cozy.room.evening ? "" : undefined}
     style={beatRoom ? { ["--s3-beat-ms" as string]: `${beat.stepMs}ms` } : undefined} onPointerDownCapture={onGamePiecePointerDown}>
-    <div className="s3-room__scroll" ref={scroller} onScroll={readEdges}>
+    <div className="s3-room__scroll" ref={scroller} onScroll={onScroll}>
       {/* The picture never mirrors with the language; only the HUD does. */}
       <div className="s3-room__plate" dir="ltr" style={{ ["--s3-ar" as string]: plate.aspect }}>
         <img src={plate.src800} srcSet={`${plate.src800} 800w, ${plate.srcLarge} ${plate.largeWidth}w`} sizes="(max-width: 640px) 220vw, 140vw" alt="" draggable={false} decoding="async" fetchPriority="high" />
         {cozyRoom && <CozyRoomPlate childId={childProfile.id} lang={lang} room={cozy.room} onChange={decorate} />}
         {castHere.map((c, i) => {
           const art = STUDIO3_CAST[c.who];
-          const tablet = studio3TabletVars(room, `cast:${c.who}`, c);
-          return <button key={c.who} type="button" className="s3-cast" data-studio3-cast={c.who} data-flip={c.flip ? "" : undefined} data-s3-tablet={tablet ? "" : undefined}
+          const tablet = studio3TabletVars(room, `cast:${c.who}`, c), phone = studio3PhoneVars(room, `cast:${c.who}`, c);
+          return <button key={c.who} type="button" className="s3-cast" data-studio3-cast={c.who} data-flip={c.flip ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-s3-phone={phone ? "" : undefined}
             data-beat-dance={beatRoom && beat.playing && c.who === "gobgob" ? "" : undefined}
             data-hop={castHop?.who === c.who ? castHop.n : undefined} aria-label={castCopy.talkTo(castCopy.names[c.who])} onClick={() => talk(c)}
-            style={{ left: `${c.x}%`, top: `${c.y}%`, height: `${c.h}%`, aspectRatio: `${art.aspect} / 1`, animationDelay: `${i * -0.9}s`, ...tablet }}>
+            style={{ left: `${c.x}%`, top: `${c.y}%`, height: `${c.h}%`, aspectRatio: `${art.aspect} / 1`, animationDelay: `${i * -0.9}s`, ...tablet, ...phone }}>
             <img key={castHop?.who === c.who ? castHop.n : 0} src={art.src360} srcSet={`${art.src360} 1x, ${art.src} 2x`} alt="" draggable={false} decoding="async" />
           </button>;
         })}
@@ -401,11 +506,11 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
           const zone = !s.toy && !s.sprite;
           const sheet = s.sprite ? STUDIO3_SPRITES[s.sprite] : null;
           const kept = keptOf(s);
-          const tablet = studio3TabletVars(room, s.key, s);
-          return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
+          const tablet = studio3TabletVars(room, s.key, s), phone = studio3PhoneVars(room, s.key, s);
+          return <button key={s.key} type="button" className="s3-spot" data-studio3-spot={s.key} data-zone={zone ? "" : undefined} data-s3-tablet={tablet ? "" : undefined} data-s3-phone={phone ? "" : undefined} data-kept={s.target.kind === "activity" ? kept : undefined}
             data-react={react?.key === s.key ? s.reaction : undefined} aria-expanded={s.target.kind === "toy" ? undefined : chosen === s.key}
             aria-label={title ? [title, s.target.kind === "activity" ? copy.spotNames[s.key] : undefined, kept ? copy.kept : undefined].filter(Boolean).join(", ") : copy.spotNames[s.key] ?? copy.rooms[room].title} onClick={() => touch(s, i)}
-            style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ...tablet }}>
+            style={{ left: `${s.x}%`, top: `${s.y}%`, height: `${s.h}%`, width: zone ? `${s.w}%` : undefined, ...tablet, ...phone }}>
             {s.toy && <img src={STUDIO3_TOYS[s.toy]} alt="" draggable={false} decoding="async" />}
             {s.decor === "glassDiscs" && <span className="s3-glass" aria-hidden="true" data-studio3-glass="">
               {STUDIO3_GLASS_SHELF.discs.map((d, k) => <img key={d.tint} src={d.src} alt="" draggable={false} decoding="async" style={{ bottom: `${k * 15}%`, aspectRatio: `${STUDIO3_GLASS_SHELF.aspect}` }} />)}
@@ -417,15 +522,15 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
               : <span className="s3-pin" aria-hidden="true" style={{ animationDelay: `${i * -0.4}s` }}><Play size={16} /></span>)}
           </button>;
         })}
-        {lantern && <button type="button" className="s3-spot lantern-entry" data-lantern-entry="" data-react={react?.key === "lantern" ? "wobble" : undefined} data-s3-tablet={studio3TabletVars(room, "lantern", LANTERN_SPOT) ? "" : undefined}
+        {lantern && <button type="button" className="s3-spot lantern-entry" data-lantern-entry="" data-react={react?.key === "lantern" ? "wobble" : undefined} data-s3-tablet={studio3TabletVars(room, "lantern", LANTERN_SPOT) ? "" : undefined} data-s3-phone={lanternPhone ? "" : undefined}
           aria-expanded={chosen === "lantern"} aria-label={lantern.title} onClick={touchLantern}
-          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y}%`, height: `${LANTERN_SPOT.h}%`, ...studio3TabletVars(room, "lantern", LANTERN_SPOT) }}>
+          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y}%`, height: `${LANTERN_SPOT.h}%`, ...studio3TabletVars(room, "lantern", LANTERN_SPOT), ...lanternPhone }}>
           <LanternGlyph className="lantern-glyph" />
           {react?.key === "lantern" && <span className="s3-ping" key={react.n} aria-hidden="true"><Sparkle size={18} /></span>}
           {chosen !== "lantern" && <span className="s3-pin" aria-hidden="true"><Play size={16} /></span>}
         </button>}
-        {lantern && chosen === "lantern" && <button type="button" className="s3-play" dir={lang === "he" ? "rtl" : "ltr"} data-lantern-open="" data-at="below"
-          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y + 1}%` }} onClick={() => { setChosen(null); setMission(true); }}>
+        {lantern && chosen === "lantern" && <button type="button" className="s3-play" dir={lang === "he" ? "rtl" : "ltr"} data-lantern-open="" data-at="below" data-s3-phone-pill={lanternPillPhone ? "" : undefined}
+          style={{ left: `${LANTERN_SPOT.x}%`, top: `${LANTERN_SPOT.y + 1}%`, ...lanternPillPhone }} onClick={() => { setChosen(null); setMission(true); }}>
           <Play size={20} aria-hidden="true" /><span className="s3-play__text"><span>{lantern.title}</span></span>
         </button>}
         {bandOn && <BandEntry lang={lang} chosen={chosen === "band"} react={react?.key === "band" ? react.n : null} onTouch={touchBand} onOpen={() => { setChosen(null); setBand(true); }} />}
@@ -454,8 +559,8 @@ export default function Studio3Room({ room, onActivity, onGarage, onBooks, onSta
       </div>
     </div>
     {/* KS3-I B3: while a spot is chosen its Play pill is the one control; the pan arrows step aside. */}
-    {!chosen && edge.start && <button type="button" className="s3-pan" data-side="start" aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
-    {!chosen && edge.end && <button type="button" className="s3-pan" data-side="end" aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
+    {!chosen && edge.start && <button type="button" ref={panStart} className="s3-pan" data-side="start" style={panStyle(panTop.start)} aria-hidden={panTop.start === null ? true : undefined} tabIndex={panTop.start === null ? -1 : undefined} aria-label={lang === "he" ? copy.look.right : copy.look.left} onClick={() => pan(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>}
+    {!chosen && edge.end && <button type="button" ref={panEnd} className="s3-pan" data-side="end" style={panStyle(panTop.end)} aria-hidden={panTop.end === null ? true : undefined} tabIndex={panTop.end === null ? -1 : undefined} aria-label={lang === "he" ? copy.look.left : copy.look.right} onClick={() => pan(1)}><ChevronRight size={26} aria-hidden="true" /></button>}
     <div className="s3-host" data-cheer={cheer} data-studio3-host={host.crew} data-studio3-guide={guide}>
       {/* KS3-I B3: tapping the host says the line again (and brings the bubble back). */}
       <button type="button" data-studio3-host-replay="" aria-label={HEAR_AGAIN[lang]} onClick={() => setSaid((n) => n + 1)}

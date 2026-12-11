@@ -201,3 +201,100 @@ export function studio3TabletVars(room: Studio3RoomId, key: string, place: { x: 
   const p = { ...place, ...tablet };
   return { "--s3-tx": `${p.x}%`, "--s3-ty": `${p.y}%`, "--s3-th": `${p.h}%`, ...(p.w === undefined ? {} : { "--s3-tw": `${p.w}%` }) };
 }
+
+/** W9 (11 Dec 2026, phones): on a phone the kid bar (a transparent strip of 76-78 px over the top
+ *  of the room) covers the top of a shorter picture: the Toybox shelf toys, the chimes, the dome
+ *  and the Festival flag sat under it, and the spots' 56 px floors made neighbours overlap. On a
+ *  phone held upright (STUDIO3_PHONE_MEDIA: 375-430 px wide) and on its side
+ *  (STUDIO3_LANDSCAPE_MEDIA: 844 x 390) these objects take a phone place, each still on its object
+ *  in the picture. Desktop and tablets never match either query and keep their places.
+ *  Fields as STUDIO3_ROOMS (%), plus two in CSS px for objects at the top of a short picture:
+ *  `clear`: the object stands no higher than this far below the plate's top (its height shrinks
+ *  to fit between the bar and its foot); `d`: its hit area reaches this far below its foot, so it
+ *  stays a full target while its picture keeps standing on its object. */
+export const STUDIO3_PHONE_MEDIA = "(max-width:699.98px)";
+export const STUDIO3_LANDSCAPE_MEDIA = "(min-width:700px) and (max-width:1199.98px) and (max-height:699.98px)";
+export type Studio3PhonePlace = Partial<{ x: number; y: number; h: number; w: number; clear: number; d: number }>;
+/** Below the bar (76 px upright, 78.4 px on its side) plus a small gap. */
+const BAR_CLEAR = 82;
+export const STUDIO3_PHONE_PLACES: Readonly<Record<"portrait" | "landscape", Readonly<Partial<Record<Studio3RoomId, Readonly<Record<string, Studio3PhonePlace>>>>>>> = {
+  portrait: {
+    // The shelf toys keep their foot on the shelf and stand between it and the bar.
+    toybox: { jack: { clear: BAR_CLEAR, d: 12 }, crank: { clear: BAR_CLEAR, d: 12 }, lantern: { clear: BAR_CLEAR, d: 12 } },
+    story: {
+      stage: { y: 65, h: 40 }, clay: { x: 12.75, w: 21.5 }, boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, "cast:bebe": { x: 94 },
+    },
+    sound: {
+      chimes: { clear: BAR_CLEAR, d: 12 },
+      "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, speakerBox: { w: 11.4 },
+      // The drum, Aya and the little drum stand a step further back, behind the cushions' lower half.
+      drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 },
+      maracas: { x: 85.5 }, // beside the music box, not on it (both are 56 px wide on a short room)
+    },
+    trail: { bush: { y: 60.5, h: 34.5 }, crate: { x: 40.5, w: 8 }, dome: { clear: BAR_CLEAR, d: 8 } },
+    cozy: {
+      // The teacup (56 px at the least) stands in the gap between the amber cushion and the bottles.
+      lamp: { h: 12 }, bottles: { x: 50.1, w: 8 }, "cushion-blue": { x: 69.75, w: 19.5 }, "cushion-amber": { x: 29.8, w: 18.6 },
+      throw: { y: 93, h: 19 }, calm: { y: 91, h: 17 },
+    },
+  },
+  landscape: {
+    // The shelf is under the bar on a phone on its side: the shelf toys stand on the window sill.
+    toybox: { jack: { x: 34, y: 56.5, h: 12 }, crank: { x: 45, y: 56.5, h: 12 }, lantern: { x: 55, y: 56.5, h: 11 } },
+    story: {
+      // The Festival flag's hit area reaches down over the roof (studio3.css): the theatre's starts below it.
+      stage: { y: 65, h: 34 }, clay: { x: 12.75, w: 21.5 }, boat: { x: 79.25, y: 78, w: 20.5, h: 11 }, "cast:bebe": { x: 94 },
+    },
+    sound: {
+      chimes: { clear: BAR_CLEAR },
+      "pad-amber": { y: 91.5, h: 8 }, "pad-blue": { y: 91.5, h: 8 }, "pad-violet": { y: 91.5, h: 8 }, speakerBox: { w: 11.4 },
+      drum: { y: 75.5, h: 28 }, drumtoy: { y: 75.5 }, "cast:aya": { y: 75.5 },
+    },
+    trail: { bush: { y: 60.5, h: 34.5 }, crate: { x: 40.3, w: 7.6 }, dome: { clear: BAR_CLEAR, d: 10 } },
+    cozy: {
+      window: { y: 56, clear: BAR_CLEAR }, // the window's lower edge, above the bottles and the teacup
+      lamp: { x: 57.3, h: 12.7 }, bottles: { x: 50.3, w: 8 }, "cushion-blue": { x: 70, w: 19 }, "cushion-amber": { x: 29, w: 17 },
+      teacup: { x: 42.3 }, throw: { y: 93, h: 19 }, calm: { y: 91, h: 17 },
+    },
+  },
+};
+/** One phone place as the CSS values its query sets (left, top, height, width, padding below). */
+export function studio3PhoneCss(place: { x: number; y: number; h: number; w?: number }, phone: Studio3PhonePlace | undefined) {
+  const p = { ...place, ...phone };
+  const d = p.d ?? 0;
+  const h = p.clear === undefined ? `${p.h}%` : `min(${p.h}%, calc(${p.y}% - ${p.clear}px))`;
+  return {
+    x: `${p.x}%`,
+    y: d ? `calc(${p.y}% + ${d}px)` : `${p.y}%`,
+    h: d ? `calc(${h} + ${d}px)` : h,
+    w: p.w === undefined ? undefined : `${p.w}%`,
+    d: `${d}px`,
+  };
+}
+/** The CSS custom properties that carry an object's phone places (studio3.css reads --s3-p* only
+ *  in its upright-phone query and --s3-l* only in its phone-on-its-side query), or nothing when
+ *  the object keeps its place on every phone. */
+export function studio3PhoneVars(room: Studio3RoomId, key: string, place: { x: number; y: number; h: number; w?: number }): Record<string, string> | undefined {
+  const portrait = STUDIO3_PHONE_PLACES.portrait[room]?.[key], landscape = STUDIO3_PHONE_PLACES.landscape[room]?.[key];
+  if (!portrait && !landscape) return undefined;
+  const vars: Record<string, string> = {};
+  for (const [prefix, phone] of [["--s3-p", portrait], ["--s3-l", landscape]] as const) {
+    const css = studio3PhoneCss(place, phone);
+    vars[`${prefix}x`] = css.x; vars[`${prefix}y`] = css.y; vars[`${prefix}h`] = css.h; vars[`${prefix}d`] = css.d;
+    if (css.w) vars[`${prefix}w`] = css.w;
+  }
+  return vars;
+}
+/** A "below" Play pill's phone places (an object whose pill stands just under its foot, the
+ *  lantern): its left and its top, 1 % under the foot and clear of the hit area's reach. */
+export function studio3PhonePillVars(room: Studio3RoomId, key: string, place: { x: number; y: number; h: number }): Record<string, string> | undefined {
+  const portrait = STUDIO3_PHONE_PLACES.portrait[room]?.[key], landscape = STUDIO3_PHONE_PLACES.landscape[room]?.[key];
+  if (!portrait && !landscape) return undefined;
+  const vars: Record<string, string> = {};
+  for (const [prefix, phone] of [["--s3-pq", portrait], ["--s3-lq", landscape]] as const) {
+    const p = { ...place, ...phone };
+    vars[`${prefix}x`] = `${p.x}%`;
+    vars[`${prefix}y`] = p.d ? `calc(${p.y + 1}% + ${p.d}px)` : `${p.y + 1}%`;
+  }
+  return vars;
+}

@@ -303,6 +303,9 @@
 .s3-pan{position:absolute;inset-block-start:45%;z-index:6;display:grid;place-items:center;inline-size:52px;block-size:52px;border:0;border-radius:50%;background:var(--studio-frost);box-shadow:0 6px 14px var(--studio-shade)}
 .s3-pan[data-side=start]{inset-inline-start:10px}.s3-pan[data-side=end]{inset-inline-end:10px}
 .studio-v2[dir=rtl] .s3-pan svg{transform:scaleX(-1)}
+/* W9: the arrow glides to a clear place as the picture scrolls under it (Studio3Room studio3PanTop;
+   reduced motion: it simply moves, the rule at the end). */
+.s3-pan{transition:inset-block-start .2s var(--studio-ease-soft)}
 
 /* ── Chaos Garage: builder and run ─────────────────────────────────────────── */
 /* The garage and its run are full-bleed stages: not the 1180px rounded home card (studioV2.css). */
@@ -513,4 +516,27 @@
 @media (min-width:700px) and (max-width:1199.98px) and (min-height:700px){
   .s3-room__plate [data-s3-tablet]{left:var(--s3-tx)!important;top:var(--s3-ty)!important;height:var(--s3-th)!important}
   .s3-room__plate [data-s3-tablet][data-zone]{width:var(--s3-tw)!important}
+}
+/* W9 (phones): an object with a phone place (studio3Rooms STUDIO3_PHONE_PLACES, carried as --s3-p*
+   upright and --s3-l* on its side) takes it here, so no spot sits under the kid bar and no two hit
+   areas overlap; desktop and tablets never match these queries. The queries are
+   STUDIO3_PHONE_MEDIA and STUDIO3_LANDSCAPE_MEDIA (studio3Rooms.ts); keep them the same. */
+@media (max-width:699.98px){
+  .s3-room__plate [data-s3-phone]{left:var(--s3-px)!important;top:var(--s3-py)!important;height:var(--s3-ph)!important;padding-block-end:var(--s3-pd)!important}
+  .s3-room__plate [data-s3-phone][data-zone]{width:var(--s3-pw)!important}
+  .s3-room__plate [data-s3-phone-pill]{left:var(--s3-pqx)!important;top:var(--s3-pqy)!important}
+  /* The Festival flag (missions/festival FESTIVAL_FLAG_SPOT: foot 24.5 %, 14 % tall) stands on the
+     theatre's roof, no higher than the bar's foot; the lamp and the Bottle Post's bottle are full targets. */
+  .s3-room__plate .fest-flag{height:min(14%, calc(24.5% - 82px))!important}
+  .s3-room .s3-room__plate :is(.fest-flag,.bp-door,.s3-cozy__lamp){min-inline-size:48px;min-block-size:48px}
+}
+@media (min-width:700px) and (max-width:1199.98px) and (max-height:699.98px){
+  .s3-room__plate [data-s3-phone]{left:var(--s3-lx)!important;top:var(--s3-ly)!important;height:var(--s3-lh)!important;padding-block-end:var(--s3-ld)!important}
+  .s3-room__plate [data-s3-phone][data-zone]{width:var(--s3-lw)!important}
+  .s3-room__plate [data-s3-phone-pill]{left:var(--s3-lqx)!important;top:var(--s3-lqy)!important}
+  /* On its side the roof is at the bar's foot: the flag keeps standing on it (its picture shows
+     through the bar) and its hit area is the 56 px below the bar, over the roof's top. */
+  .s3-room__plate .fest-flag{top:calc(24.5% + 28px)!important;height:56px!important;inline-size:48px;aspect-ratio:auto;padding-block-end:28px}
+  .s3-room__plate .fest-flag img{position:absolute;inset-block-end:28px;inset-inline-start:50%;translate:-50% 0;inline-size:auto;block-size:14cqh}
+  .s3-room .s3-room__plate :is(.fest-flag,.bp-door,.s3-cozy__lamp){min-inline-size:48px;min-block-size:48px}
 }
