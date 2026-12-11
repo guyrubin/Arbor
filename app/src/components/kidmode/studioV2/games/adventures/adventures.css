@@ -515,3 +515,14 @@
 .adventure-challenge button[aria-pressed=true] { box-shadow: inset 0 -3px 0 currentColor; }
 .adventure-actions button:active:not(:disabled) { box-shadow: 0 1px 0 var(--studio-line); }
 .adventure .adventure-status:not(:empty) { padding-inline: 12px; border-radius: 12px; background: var(--studio-frost); box-shadow: inset 0 0 0 1px var(--studio-line); color: var(--studio-graphite); }
+
+/* W8 (games tablet audit, 11 Dec 2026): on a tablet (and on no phone or desktop box) the guide's
+   "Hear it again" is a 48 px target, and on an upright tablet the adventure card stands in the
+   middle of the screen instead of leaving its lower third empty (safe: a tall card still starts
+   at the top and scrolls). */
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px) {
+  .adventure-guide-replay { width:48px; height:48px; top:calc(50% - 24px); inset-inline-end:3px; }
+}
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:700px) and (orientation:portrait) {
+  .studio-game-view.studio-game-view--play:has(.studio-game-view__mechanic .adventure) { align-content:safe center; }
+}

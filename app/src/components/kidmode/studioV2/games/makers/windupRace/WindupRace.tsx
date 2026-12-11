@@ -616,7 +616,8 @@ export function WindupRound({ onAgain, mission }: { onAgain: () => void; mission
     beginWinding();
   }, [G, beginWinding, flashToast]);
 
-  useStepFocus(focusRoot, windupFocusStep(phase, chapter, finished), windupFocusTarget(finished ? 'finished' : phase, courses[chapter].gusts.length > 0), true);
+  // Wave 8: in the same commit as the phase swap (sync), so focus is never left on the page body.
+  useStepFocus(focusRoot, windupFocusStep(phase, chapter, finished), windupFocusTarget(finished ? 'finished' : phase, courses[chapter].gusts.length > 0), true, true);
 
   if (finished) {
     return <GameShell fullBleed autoNarrate={false} worldId="windup-race" title={w.title} instruction={w.instruction}>

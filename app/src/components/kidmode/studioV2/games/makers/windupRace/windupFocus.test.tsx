@@ -9,7 +9,7 @@ type Slot = { value?: any; deps?: readonly unknown[]; cleanup?: () => void };
 const h = vi.hoisted(() => {
   const voice = () => vi.fn((..._args: unknown[]): boolean => true);
   const racer: Record<string, ReturnType<typeof voice>> = {};
-  return { focus: [] as [string, string | null | undefined, boolean][], root: null as null | { current: unknown }, cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: 'en', frame: null as null | ((time: number) => void), keys: {} as Record<string, (event: any) => void>,
+  return { sync: [] as boolean[], focus: [] as [string, string | null | undefined, boolean][], root: null as null | { current: unknown }, cursor: 0, slots: [] as Slot[], effects: [] as (() => void)[], lang: 'en', frame: null as null | ((time: number) => void), keys: {} as Record<string, (event: any) => void>,
     play: { tap: voice(), pick: voice(), place: voice(), back: voice(), chapter: voice(), setPiece: voice(), ambience: voice(), note: voice(), breath: voice(), stop: vi.fn(), dispose: vi.fn() },
     racer: new Proxy(racer, { get: (target, name: string) => (target[name] ??= voice()) }) };
 });
@@ -32,7 +32,7 @@ vi.mock('../../../../../../context/LanguageContext', () => ({ useLanguage: () =>
 vi.mock('../../../../../../lib/native', () => ({ selectionHaptic: async () => {} }));
 vi.mock('../../../../game/GameShell', () => ({ GameShell: () => null, GameFinish: () => null }));
 vi.mock('../../../../audio/kidAudio', () => ({ kidSfx: vi.fn(), kidAudioAllowed: () => false, kidAudioContext: () => null, onKidHush: () => () => {} }));
-vi.mock('../../../missions/useStepFocus', () => ({ useStepFocus: (root: { current: unknown }, step: string, selector?: string | null, onMount?: boolean) => { h.root = root; const last = h.focus.at(-1); if (!last || last[0] !== step) h.focus.push([step, selector, !!onMount]); } }));
+vi.mock('../../../missions/useStepFocus', () => ({ useStepFocus: (root: { current: unknown }, step: string, selector?: string | null, onMount?: boolean, sync?: boolean) => { h.root = root; h.sync.push(!!sync); const last = h.focus.at(-1); if (!last || last[0] !== step) h.focus.push([step, selector, !!onMount]); } }));
 vi.mock('./windupRaceAudio', () => ({ createRacerSound: () => h.racer }));
 vi.mock('../play/playSound', async original => ({ ...(await original<typeof import('../play/playSound')>()), createPlaySound: () => h.play }));
 import { WindupRound, type WindupVisit } from './WindupRace';
@@ -63,7 +63,7 @@ const button = (tree: Node[], key: string) => tree.find(n => n.type === HudButto
 const press = (node: Node | undefined) => { expect(node, 'control is on the screen').toBeTruthy(); node!.props.onClick!(); };
 
 beforeEach(() => {
-  h.slots = []; h.focus = []; h.lang = 'en'; h.frame = null; h.keys = {}; clock = 0; again.mockClear(); vi.clearAllMocks();
+  h.slots = []; h.focus = []; h.sync = []; h.lang = 'en'; h.frame = null; h.keys = {}; clock = 0; again.mockClear(); vi.clearAllMocks();
   vi.useFakeTimers();
   vi.stubGlobal('requestAnimationFrame', (fn: (time: number) => void) => { h.frame = fn; return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => { h.frame = null; });
@@ -143,5 +143,15 @@ describe('Wind-up Racer: focus follows every phase', () => {
     const seen = new Set(h.focus.map(f => f[0].split(':')[0]));
     for (const phase of ['openShot', 'winding', 'crouching', 'running', 'resting', 'flourish']) expect(seen.has(phase), phase).toBe(true);
     expect(new Set(h.focus.map(f => f[0].split(':')[1]).filter(Boolean)).size).toBeGreaterThan(1);
+  });
+
+  it('wave 8: every phase hands focus on in the same commit as the swap (sync), never after a paint on <body>', () => {
+    let tree = render();
+    tree.find(n => n.type === PlayOpening)!.props.onDone(); tree = render();
+    press(button(tree, 'data-wr-wind')); tree = render();
+    press(button(tree, 'data-wr-go')); tree = render();
+    for (let guard = 0; guard < 400 && at(tree, 'data-phase') !== 'winding'; guard++) { frames(3); tree = render(); }
+    expect(h.sync.length).toBeGreaterThan(4);
+    expect(h.sync.every(Boolean)).toBe(true);
   });
 });

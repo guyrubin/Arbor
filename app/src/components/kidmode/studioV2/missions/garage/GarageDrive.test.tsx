@@ -6,11 +6,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoverTune } from "../../games/makers/windupRace/windupRaceRules";
 
-const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", visits: [] as { chapter: string; seed: number; tune?: RoverTune }[], scopes: [] as (string | undefined)[], voice: [] as unknown[], months: 72, focus: [] as [string, string | null, boolean][] }));
+const h = vi.hoisted(() => ({ lang: "en" as "en" | "he", visits: [] as { chapter: string; seed: number; tune?: RoverTune }[], scopes: [] as (string | undefined)[], voice: [] as unknown[], months: 72, focus: [] as [string, string | null, boolean][], sync: [] as boolean[] }));
 vi.mock("../../games/makers/windupRace/WindupRace", () => ({
   WindupRound: (props: { mission?: { chapter: string; seed: number; tune?: RoverTune; focusScope?: string } }) => { if (props.mission) h.visits.push({ chapter: props.mission.chapter, seed: props.mission.seed, tune: props.mission.tune }); h.scopes.push(props.mission?.focusScope); return <div data-stub-racer={props.mission?.chapter ?? "full"} />; },
 }));
-vi.mock("../useStepFocus", () => ({ useReturnFocus: () => {}, useStepFocus: (_root: unknown, step: string, selector?: string | null, onMount?: boolean) => { h.focus.push([step, selector ?? null, !!onMount]); } }));
+vi.mock("../useStepFocus", () => ({ useReturnFocus: () => {}, useStepFocus: (_root: unknown, step: string, selector?: string | null, onMount?: boolean, sync?: boolean) => { h.focus.push([step, selector ?? null, !!onMount]); h.sync.push(!!sync); } }));
 vi.mock("../../../game/useGameVoice", () => ({ useGameVoice: (o: { text: unknown; enabled: boolean }) => { if (o.enabled) h.voice.push(o.text); return { speaking: false }; } }));
 vi.mock("../../../../../context/ArborContext", () => ({ useArbor: () => ({ childProfile: { id: "kid", name: "Synthetic", ageMonths: h.months, ageMonthsAsOf: new Date().toISOString().slice(0, 10), languages: ["English"] } }) }));
 vi.mock("../../../../../context/LanguageContext", () => ({ useLanguage: () => ({ uiLang: h.lang }) }));
@@ -114,6 +114,16 @@ describe("wave 5: keyboard and screen reader", () => {
     h.focus = []; const html = view("en", true, { stage: "arrival", round: 3 });
     expect(h.focus.at(-1)).toEqual(["arrival:3", "[data-garage-drive-again]", true]);
     expect(html).toContain("data-garage-drive-again");
+  });
+});
+
+describe("wave 8: the track's stages hand focus on in the same commit", () => {
+  it("drive, rest and arrival move focus synchronously with the stage swap (never a paint on <body>)", () => {
+    for (const initial of [undefined, { stage: "rest" as const }, { stage: "arrival" as const, round: 2 }]) {
+      h.sync = []; view("en", false, initial);
+      expect(h.sync.length).toBeGreaterThan(0);
+      expect(h.sync.every(Boolean)).toBe(true);
+    }
   });
 });
 

@@ -429,3 +429,15 @@
 .md :is(button, [tabindex]):focus-visible { outline-color: var(--studio-teal-ink); }
 .md[data-input=pointer] :focus { outline: none; }
 .md[data-input=pointer] .md-term__typing:focus-within { outline: none; }
+
+/* W8 (games tablet audit, 11 Dec 2026). On a tablet: Power up and the music pads are 48 px
+   targets. On an upright tablet the phone's 124%-wide bench overflowed both edges and rose so
+   high that Aya's spot sat under the kid bar; the bench is sized by the screen's height there
+   instead, so the whole bench, its lid and the room's windows show. Phones keep their bench. */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) {
+  .md-frontbar { block-size: max(9%, 48px); }
+  .md-tile { min-block-size: 48px; }
+}
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) and (orientation: portrait) {
+  .md-room { --bench-w: min(124cqi, 78cqb); --bench-b: 14cqb; }
+}

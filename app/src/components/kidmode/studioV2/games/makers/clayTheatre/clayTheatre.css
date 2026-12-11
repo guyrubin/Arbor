@@ -207,3 +207,9 @@
 .ct-stage-prop { position: absolute; display: block; background-size: 300% 200%; background-repeat: no-repeat; filter: drop-shadow(0 6px 5px var(--studio-shade)); animation: ct-stage-prop-in .5s var(--studio-ease-spring) both; transform-origin: 50% 100%; }
 @keyframes ct-stage-prop-in { from { scale: .6; opacity: 0; } to { scale: 1; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ct-stage-prop { animation: none; } }
+
+/* W8 (games tablet audit, 11 Dec 2026): on a landscape tablet the rug's clay lumps measured
+   59 x 47.6 px; on every tablet each lump is a 48 px target. Phones keep their rug. */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 700px) {
+  .ct-lump { min-block-size: 48px; }
+}

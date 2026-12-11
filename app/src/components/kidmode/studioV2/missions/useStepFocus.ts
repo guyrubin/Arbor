@@ -5,7 +5,7 @@
  *  from where the child is. It never steals focus from something still on screen (the bar's Sound
  *  or Home, a picture the child is still choosing from): it acts only when focus was lost (body,
  *  nothing, or a node no longer in the page) or sits inside the mission itself. */
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 /** Where focus may move: the first match of `selector` in the mission, else its first button. */
 export function stepFocusTarget(root: ParentNode | null, selector?: string | null): HTMLElement | null {
@@ -25,10 +25,14 @@ export function stepFocusLost(active: Element | null, root: Node | null, doc: Do
  * Move focus to the new step's first control whenever `step` changes. `onMount` also does it on the
  * first render (a mission that replaces the screen it was opened from). `selector` picks the step's
  * main control when its first button is not the right one.
+ * `sync` (Kids Studio wave 8, Wind-up Racer): move it in the same commit that swapped the step (a
+ * layout effect, before the browser paints or runs another task), so the page body never holds
+ * focus between two steps; fixed per call site. Default: after paint, as before.
  */
-export function useStepFocus(root: RefObject<HTMLElement | null>, step: string, selector?: string | null, onMount = false): void {
+export function useStepFocus(root: RefObject<HTMLElement | null>, step: string, selector?: string | null, onMount = false, sync = false): void {
   const first = useRef(true);
-  useEffect(() => {
+  const useStepEffect = sync ? useLayoutEffect : useEffect;
+  useStepEffect(() => {
     const skip = first.current && !onMount;
     first.current = false;
     if (skip || typeof document === "undefined") return;

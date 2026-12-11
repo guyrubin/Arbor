@@ -96,10 +96,11 @@ export default function GarageDrive({ child, lang, build: bench, older, onBuild,
   // control — on the track the way back (the one control that stays while the racer's own buttons
   // come and go with its phases), Wind again at rest, Drive again at the flower — never on the page
   // body. Also on arrival from the garage bench, whose door this screen replaced.
-  // Closed: focus goes back to the door in the room that opened it.
+  // Closed: focus goes back to the door in the room that opened it. Wave 8: in the same commit
+  // as the stage swap (sync), so the page body never holds focus at rest or at the flower.
   useReturnFocus("[data-garage-track]");
   const rootRef = useRef<HTMLElement | null>(null);
-  useStepFocus(rootRef, `${state.stage}:${state.round}`, state.stage === "rest" ? "[data-garage-drive-wind]" : state.stage === "arrival" ? "[data-garage-drive-again]" : "[data-garage-drive-leave]", true);
+  useStepFocus(rootRef, `${state.stage}:${state.round}`, state.stage === "rest" ? "[data-garage-drive-wind]" : state.stage === "arrival" ? "[data-garage-drive-again]" : "[data-garage-drive-leave]", true, true);
 
   const leaveButton = (extra = "") => <button type="button" className={`studio-game-button-v2 garage-drive__leave${extra}`} data-garage-drive-leave="" onClick={() => dispatch({ type: "leave" })}>
     <ArrowLeft size={18} aria-hidden="true" className="garage-drive__back-icon" />{c.backToGarage}
